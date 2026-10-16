@@ -51,3 +51,11 @@ L'evidència de SHA, comprovacions i límits es conserva a [UC-063/24](../../05-
 **Dins l'abast propi auditat** —alta i reús genèrics, wrapper CURS/USOC, resposta privada, correlació amb callback signat, estat read-only, journal, notificació, cua, imports i resultat del worker— existeix implementació canònica a main + candidat acotat #1019. No s'ha identificat cap altre buit executable reproduït d'aquest lector després d'aquesta ampliació. Les funcionalitats d'altres canals conserven fronts propis i gates fiscals/de PAY; no s'han duplicat. Aquest resultat no certifica tota la UC-063 com desplegada o E2E completada.
 
 **DOCUMENTAT/IMPLEMENTAT:** en branca per les noves correccions. **REVISIÓ ESTÀTICA/PHP MICROFIXTURES:** PASS per les comprovacions indicades. **EXECUCIÓ PHP COMPLETA / MYSQL / ENTORN:** NO EXECUTAT. **INTEGRAT A MAIN:** no per #1019. **DESPLEGAT:** no. **NO-GO fins a integració autoritzada i validació posterior.**
+
+## Addenda final — 17/10/2026, SHA i regressions
+
+El HEAD de codi de la passada ha estat revalidat amb **57/57 PASS estàtics** sobre els 10 blobs GitHub exactes (vegeu evidència JSON /24), incloent el guard de `RESULT_JSON` i els canvis del runner MySQL. El fitxer final del servei és `428ee0501b9e51aaca50eba08768f89b77891585`; l'endpoint HMAC és `4bf54aed61da9bc1a4c87ae37f9123345fae15e7`; el workflow és `62a2af6b9792d1db87b7a7125506a2132272ffb2`.
+
+Els **64 + 22 + 14 PASS de PHP local** corresponen a tres exercicis de contractes **sintètics**, no a les classes del checkout GitHub. El `php -l` és dels tres arxius sintètics. La nova execució GitHub Actions [38980116096](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38980116096), sobre head de PR anterior a aquesta nota `b940db412a0cc18052c572cc37d1f40dfd9822ab`, registra 3 jobs completed/failure però `runner_id=null` i `steps=null`; per tant **CI_BLOCKED/NO EXECUTAT**, no pas fallada PHP/MySQL demostrada. No s'ha fet cap canvi fiscal, escrit a BD real, rebase, merge, FTP, activació ni desplegament.
+
+**Classificació de desenvolupament:** sense altres pendents executables **propis demostrats** al perímetre contrastat d'aquest lector. Els tests natius, el manifest/clients d'altres propietaris, l'entorn i el merge autoritzat continuen fora d'aquest tancament de codi. No equivale a UC-063 desplegada, GO ni proves bancàries realitzades.
