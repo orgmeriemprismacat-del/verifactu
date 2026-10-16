@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * Executes the real GIFT repository + redemption service from the checkout.
+ * Strict PDO protocol double; no network, DB, writes, finance or new rights.
+ */
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\CommercialEntitlementRepository;
+use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
+use Prisma\Sif\Service\GiftRedemptionService;
+
+final class Uc117ReplayPdo extends PDO
+{
+    public bool $active = false;
+    public int $writes = 0;
+    public array $queries = [];
+    public ?array $event = null;
+    public array $entitlement = [];
+    public bool $originReached = false;
+
+    public function __construct() {}
+    public function inTransaction(): bool { return $this->active; }
+    public function beginTransaction(): bool { $this->active = true; return true; }
+    public function rollBack(): bool { $this->active = false; return true; }
+    public function commit(): bool { throw new LogicException('Test forbids committing'); }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        $this->queries[] = $query;
+        if (str_starts_with(ltrim($query), 'UPDATE') || str_starts_with(ltrim($query), 'INSERT')) {
+            $this->writes++;
+            throw new LogicException('Test must never write');
+        }
+        if (str_contains($query, 'SELECT * FROM commercial_entitlement_event')) {
+            return new Uc117ReplayStatement($this, 'event');
+        }
+        if (str_contains($query, 'SELECT * FROM commercial_entitlement WHERE CODE_HASH = ?')) {
+            return new Uc117ReplayStatement($this, 'entitlement');
+        }
+        if (str_contains($query, 'FROM commercial_operation')) {
+            $this->originReached = true;
+            throw new RuntimeException('REACHED_ORIGIN_AFTER_REPLAY_PROOF');
+        }
+        throw new LogicException('Unexpected GIFT replay query: ' . $query);
+    }
+}
+final class Uc117ReplayStatement extends PDOStatement
+{
+    private array $parameters = [];
+    public function __construct(private Uc117ReplayPdo $db, private string $kind) {}
+    public function execute(?array $params = null): bool
+    {
+        $this->parameters = $params ?? [];
+        if ($this->kind === 'event') {
+            if (count($this->parameters) !== 3) throw new LogicException('Event must bind exactly three filters');
+        }
+        if ($this->kind === 'entitlement' && count($this->parameters) !== 1) {
+            throw new LogicException('Entitlement lookup must bind one hash');
+        }
+        return true;
+    }
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        if ($this->kind === 'entitlement') return $this->db->entitlement;
+        $row = $this->db->event;
+        if ($row === null) return false;
+        if ((string) ($row['UUID_ENTITLEMENT'] ?? '') !== (string) $this->parameters[0]
+            || (string) ($row['ACTION'] ?? '') !== (string) $this->parameters[1]
+            || (string) ($row['CAUSATION_ID'] ?? '') !== (string) $this->parameters[2]) {
+            return false;
+        }
+        return $row;
+    }
+}
+$entitlement = [
+    'UUID_ENTITLEMENT'=>'00000000-0000-4000-8000-000000000001',
+    'ENTITLEMENT_TYPE'=>'GIFT',
+    'STATUS'=>'CONSUMED',
+    'CONSUMED_AT'=>'2026-10-17 12:00:00',
+    'CONSUMED_UUID_OPERATION'=>'00000000-0000-4000-8000-000000000002',
+    'HOLDER_PARTY_KEY'=>'synthetic-person',
+    'ORIGIN_UUID_OPERATION'=>'00000000-0000-4000-8000-000000000003',
+];
+$consume = [
+    'UUID_ENTITLEMENT'=>$entitlement['UUID_ENTITLEMENT'],
+    'ACTION'=>'CONSUME','RESULT'=>'SUCCESS','FROM_STATUS'=>'RESERVED',
+    'TO_STATUS'=>'CONSUMED',
+    'UUID_OPERATION'=>$entitlement['CONSUMED_UUID_OPERATION'],
+    'CAUSATION_ID'=>'synthetic-key',
+];
+$reserved = array_replace($entitlement,['STATUS'=>'RESERVED','CONSUMED_AT'=>null,'CONSUMED_UUID_OPERATION'=>null]);
+$reserve = array_replace($consume,['ACTION'=>'RESERVE','FROM_STATUS'=>'ACTIVE','TO_STATUS'=>'RESERVED','UUID_OPERATION'=>null]);
+$repo = new CommercialEntitlementRepository(new UuidGenerator());
+$service = new GiftRedemptionService($repo,new EnrollmentFundMovementRepository(new UuidGenerator()));
+$pass=0;
+$check=static function(bool $ok,string $label)use(&$pass):void{if(!$ok)throw new RuntimeException('FAIL '.$label);$pass++;echo 'PASS '.$label."\n";};
+$reject=static function(callable $run,string $label)use($check):void{
+    try{$run();}catch(SifException $e){$check($e->getCode()===409,$label);return;}
+    throw new RuntimeException('FAIL accepted forbidden '.$label);
+};
+$db=new Uc117ReplayPdo();$db->entitlement=$entitlement;$db->event=$consume;
+$check($repo->consume($db,$entitlement,$entitlement['CONSUMED_UUID_OPERATION'],'corr','actor','synthetic-key')['reused']===true,'repository valid consume replay');
+$check($db->writes===0,'repository replay no SQL writes');
+$db->event=null;
+$reject(static fn()=> $repo->consume($db,$entitlement,$entitlement['CONSUMED_UUID_OPERATION'],'corr','actor','synthetic-key'),'repository refuses consumed without event');
+$db->event=array_replace($consume,['RESULT'=>'FAILED']);
+$reject(static fn()=> $repo->consume($db,$entitlement,$entitlement['CONSUMED_UUID_OPERATION'],'corr','actor','synthetic-key'),'repository refuses failed event');
+$db->entitlement=$reserved;$db->event=$reserve;
+$check($repo->reserve($db,$reserved,'corr','actor','synthetic-key')['reused']===true,'repository valid reservation replay');
+$db->event=null;
+$reject(static fn()=> $repo->reserve($db,$reserved,'corr','actor','synthetic-key'),'repository refuses reservation without event');
+$command=[
+ 'code'=>'SYNTHETIC-GIFT','holder_party_key'=>'synthetic-person',
+ 'destination_operation_uuid'=>$entitlement['CONSUMED_UUID_OPERATION'],
+ 'idempotency_key'=>'synthetic-key','correlation_id'=>'test-corr','actor_id'=>'test-actor',
+];
+$db->entitlement=$entitlement;$db->event=null;
+$reject(static fn()=> $service->redeem($db,$command),'service blocks missing event before origin read');
+$check(!$db->active && !$db->originReached && $db->writes===0,'service rolls back without origin or writes');
+$db->event=$consume;
+try { $service->redeem($db,$command);throw new RuntimeException('Origin was not reached'); }
+catch(RuntimeException $e){$check($e->getMessage()==='REACHED_ORIGIN_AFTER_REPLAY_PROOF','service validates event before continuing origin');}
+$check(!$db->active && $db->originReached && $db->writes===0,'service rollback after synthetic origin boundary');
+echo "UC117 GIFT replay full wiring: $pass PASS (PDO protocol double, no DB).\n";
