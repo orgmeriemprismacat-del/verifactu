@@ -1,5 +1,12 @@
 # Registre de decisions
 
+## 2026-10-16 — DEC-GOV-UC-DEV-2026-10-16-01: certificar desenvolupament de les UC independentment de les proves
+
+**Estat: ACORDADA per instrucció explícita de la responsable (16/10/2026).** Quan es pregunti si un cas d'ús està acabat, qualificar primer **DESENVOLUPAMENT** amb revisió estàtica del `main` actual, sense executar proves tret d'encàrrec específic. No usar MySQL/CI/E2E pendents com a defecte de desenvolupament per si sols; continuar marcant defectes reals de codi/decisió/dependències com a pendents. **PROVAT, VERIFICAT, GO i DESPLEGAT continuen independents i no s'infereixen.**
+
+[Contracte íntegre](DEC-GOV-UC-DEV-2026-10-16-01.md) · [Aplicació UC-003](../../../documentacio/04-casos-us/UC-003/16-certificacio-desenvolupament-2026-10-16.md). **SUPERADA PARCIALMENT:** la confusió històrica d'estat de desenvolupament amb proves pendents, sense superar els gates d'entorn/fiscalitat ni esborrar els antecedents.
+
+
 ## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
 
 **Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.
