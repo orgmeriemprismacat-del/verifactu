@@ -738,6 +738,7 @@ final class RedsysCoursePaymentIntentService
             'discount_amount' => $price['discount_amount'],
             'contract_amount' => $price['contract_amount'],
             'contract_ref' => $price['contract_ref'],
+            'approval_ref' => $price['approval_ref'],
             'price_id' => $price['price_id'],
             'tipus_desc' => 4,
             'valid_desc' => 1,
