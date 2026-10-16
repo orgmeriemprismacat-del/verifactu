@@ -1624,6 +1624,7 @@
     "inc/Uc107EnrollmentWriteScope.php",
     "inc/Uc107EnrollmentBatchScope.php",
     "inc/Uc107EnrollmentReceipt.php",
+    "inc/Uc107ConfirmationTokenV2.php",
     "inc/Uc106EnrollmentAttemptJournal.php",
     "js1619773569/uc107-request.js"
   ],

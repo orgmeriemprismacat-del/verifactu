@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/Uc107EnrollmentMutex.php';
+require_once __DIR__ . '/Uc107ConfirmationTokenV2.php';
 
 /**
  * Durable receipt for ONE browser capability. No PII or raw request secret stored.
@@ -99,11 +100,11 @@ final class Uc107EnrollmentReceipt
                 throw new RuntimeException('UC107_ATTEMPT_REVIEW_REQUIRED');
             }
             if ($attempt['status'] === 'COMMITTED' && is_string($attempt['token']) && $attempt['token'] !== '') {
-                self::assertReceiptToken($attempt['token'], $this->enrollmentId, $encryptionKey);
+                self::assertReceiptToken($attempt['token'], $this->enrollmentId, $encryptionKey, $this->channel);
                 return $attempt['token'];
             }
             // Crash after durable enrollment but before receipt acknowledgement.
-            $token = self::confirmationToken($this->enrollmentId, $encryptionKey);
+            $token = self::confirmationToken($this->enrollmentId, $encryptionKey, $this->channel);
             $this->saveReceipt($idpag, $this->enrollmentId, $token);
             return $token;
         }
@@ -148,7 +149,7 @@ final class Uc107EnrollmentReceipt
     public function complete(int $idpag, int $id, string $encryptionKey): string
     {
         if ($id <= 0 || $idpag <= 0) throw new RuntimeException('UC107_INVALID_RECEIPT');
-        $token = self::confirmationToken($id, $encryptionKey);
+        $token = self::confirmationToken($id, $encryptionKey, $this->channel);
         $this->saveReceipt($idpag, $id, $token);
         $this->enrollmentId = $id;
         return $token;
@@ -184,26 +185,21 @@ final class Uc107EnrollmentReceipt
         return $this->rows($sql . ' LIMIT 2 FOR UPDATE', $types, $values, ['id','idpag']);
     }
 
-    private static function confirmationToken(int $id, string $key): string
+    private static function confirmationToken(int $id, string $key, string $channel): string
     {
-        if ($key === '') throw new RuntimeException('UC107_CONFIRMATION_KEY_REQUIRED');
-        $iv = random_bytes(openssl_cipher_iv_length('AES-128-CBC'));
-        $ciphertext = openssl_encrypt((string) $id, 'AES-128-CBC', $key, OPENSSL_RAW_DATA, $iv);
-        if ($ciphertext === false) throw new RuntimeException('UC107_CONFIRMATION_FAILED');
-        return base64_encode($iv . hash_hmac('sha256', $ciphertext, $key, true) . $ciphertext);
+        // The confirmation token must bind IV, ciphertext and purpose.
+        // V1 CBC (HMAC over ciphertext alone) is unsafe to promote to readers.
+        return Uc107ConfirmationTokenV2::issue($id, $key, $channel === 'TALLER' ? 'TALLER' : 'COURSE');
     }
 
-    private static function assertReceiptToken(string $token, int $id, string $key): void
+    private static function assertReceiptToken(string $token, int $id, string $key, string $channel): void
     {
-        $raw = strlen($token) <= 4096 ? base64_decode($token, true) : false;
-        if ($key === '' || $raw === false || strlen($raw) < 64) {
-            throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED');
+        try {
+            $decoded = Uc107ConfirmationTokenV2::decode($token, $key, $channel === 'TALLER' ? 'TALLER' : 'COURSE');
+        } catch (Throwable $invalid) {
+            throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED', 0, $invalid);
         }
-        $iv = substr($raw, 0, 16);
-        $mac = substr($raw, 16, 32);
-        $ciphertext = substr($raw, 48);
-        if (!hash_equals($mac, hash_hmac('sha256', $ciphertext, $key, true))
-            || openssl_decrypt($ciphertext, 'AES-128-CBC', $key, OPENSSL_RAW_DATA, $iv) !== (string) $id) {
+        if ($decoded !== $id) {
             throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED');
         }
     }
