@@ -1,0 +1,67 @@
+# UC-112/34 · Auditoria independent i contractes de recuperació al main actual
+
+**Data de tall:** 17/10/2026. **Repositori:** `orgmeriemprismacat-del/verifactu`. **SHA de main auditat:** `1d8538ad50af6da47e3db4f64a36acf041528d50`. **Estat:** PARCIAL / NO-GO E2E. Aquesta auditoria no pressuposa que una PR sigui integrada o desplegada.
+
+**Fonts normatives consultades:** `AGENTS.md@8ece6077a291e927a528219a3fc70a4564fadaef`, `registre-decisions.md`, `PROTOCOL-DECISIONS-2026-10-11.md`, [DEC-UC112-RENEWAL-2026-10-16-01](../../../00-control/01-governanca/DEC-UC112-RENEWAL-2026-10-16-01.md), DEC-UC106 i DEC-FRAC. UC-115 segueix PAUSADA. La verificació del banc **no** es pot substituir per l'absència de callback.
+
+## 1. Correcció de baseline després dels merges paral·lels
+
+**SUPERADA PER aquest tall** la referència històrica dels dossiers 27/32 i del text antic de la PR #1010 a «vuit fitxers absents del manifest». En el main d'aquesta auditoria, `sif/config/pay-domain-deployment.json@ed6511e40884ec3a30455ffbce048158e8d9900f` conté **891 entrades `sifFiles`, cap duplicada, i els 8/8 fitxers de recuperació tant declarats com existents**:
+
+- `src/Service/VerifiedIntentRetirementService.php` — `6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988`
+- `src/Service/VerifiedCourseIntentRetirementService.php` — `60b25b66ce8aae52022557544fdb85835ca675f0`
+- `src/Service/VerifiedSharedIntentRetirementService.php` — `7513656a93da9d78ac3a526f24021829b150ee03`
+- `src/Service/VerifiedSharedIntentRetirementPolicy.php` — `277ac4990adae45d34c5c758f57bfbb229c36a87`
+- `scripts/lib/verified-intent-retirement-cli.php` — `11ca374024bcf270c085177414f91c0c49ebb89d`
+- `scripts/retire-verified-course-intent.php` — `9760efc5968699e24638ea68449390a35e043b77`
+- `scripts/retire-verified-shared-intent.php` — `0dbf097812a0a4db9529f1ff0ef1d1ecf66f4e1f`
+- `database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql` — `27ad8e1933a08df99e26fd48013061e629dc9437`
+
+**Això acredita declaració i existència en Git, no package construït, BD migrada, grant, execució de CLI ni deploy.** El manifest ha avançat de 888 a 891 entrades des del tall documentat al dossier 33. No sobreescriure'l amb el d'una PR antiga.
+
+## 2. Recorregut auditat i propietaris
+
+1. **WEB:** `web/ajax/enviarInscripcio.php` conserva l'ID/IDPAG (DEC-UC106) i `web/pagina_efectuar_pagament_automatic.php` / `pagina_efectuar_pagament_grup_automatic.php` preparen el checkout del canal. El client de curs `web/SifRedsysCourseIntentClient.php` firma l'API interna; la sessió d'alumne i el seu dret a pagar són precondicions independents.
+2. **PAY HTTP autenticat:** `sif/public/api/redsys/course-intent.php`, `group-intent.php` i `intents/create.php` verifiquen autorització d'actor/rol; el tall GRUP i el consentiment fiscal s'han de validar abans de qualsevol TPV. No confiar en import ni receptor del navegador.
+3. **Congelació/creació:** stagers comercials -> `commercial_operation` (i línies/parts) -> `RedsysPaymentIntentService`/`redsys_payment_intent` amb `SNAPSHOT_JSON`, `EXPECTED_AMOUNT`, `CURRENCY`, `TERMINAL`, `DS_ORDER`, `EXPIRES_AT`; el reús exigeix coherència de la mateixa identitat comercial. No s'ha certificat reserva universal de places (UC-115 PAUSADA).
+4. **Callback i incidència:** `sif/public/api/redsys/callback.php` valida signatura; `RedsysCallbackService` compara estat/venciment i destina autorització tardana o contradictòria a `REVIEW`, evidència signada i incident. `redsys_notifications`, `redsys_signed_callback_evidence`, `redsys_callback_queue`, claims i `payment_transaction` tenen valor de bloqueig de retirada.
+5. **Consumidors postconfirmació:** worker de cua, servei de cobrament, assignacions, cobertura fiscal, factura immutable, registre/AEAT, PDF/QR i outbox/correu són circuits posteriors; la seva existència no prova finalització. GRUP/PACK poden tenir rebuts previs; no crear una segona factura ni alterar `payment_allocation`.
+6. **Recuperació sense cobrament:** operador verifica al banc que l'ordre està definitivament tancada sense càrrec; aporta data UTC, actor, referència i digest d'evidència privada. CLI privada DEV/TEST en preview per defecte -> `VerifiedIntentRetirementService` amb locks de font/ordre, relectures, journal, cobertura i saldo -> `redsys_verified_intent_retirement` + `CANCELLED` + deslligament del punter actual quan correspongui. Només llavors una nova ordre pot passar pel checkout habitual. `--apply`, la BD i el banc **NO s'han executat** en aquest tall.
+7. **Recuperació de contradiccions:** callback tardà, cobrament/claim/cua, prova bancària no concloent, relectura diferent, fiscalitat plural o import/terms divergents => `REVIEW` / conciliació, **no** generació automàtica d'una ordre nova. El lector status CURS és integrat; la identitat signada de consulta addicional correspon a #1019.
+
+## 3. Matriu canònica / branques i contractes pendents
+
+| Fitxer o àmbit | Estat a main@1d8538a | Acció i owner |
+| --- | --- | --- |
+| `RedsysPaymentIntentRepository.php@735edecb4` | **Ja consolidat**: exclusions durables amb ledger + `NOT EXISTS` | Preservar; no substituir |
+| `RedsysCoursePaymentStatusService.php@eb6c9b1e` | **Ja consolidat**: custòdia signada i REVIEW | Prolongació de consulta amb identitat signada: **#1019**, no duplicar |
+| Vuit fitxers de motor/CLI/DDL i manifest PAY `ed6511e4` | **Ja consolidats a Git**: declaració 8/8 | Migració només **preparada**; sense executar |
+| `RedsysGroupPaymentIntentService.php@23f019d4` | **Adaptat** per caducitat a #981, **pendent de promoció** reús verificat/UTC/ordre literal | **#976** owner actual, candidat `6cf9ef904872ebe141eead5340bf7cbee13e54c0`; preservar outbox i WEB recents |
+| `RedsysPackPaymentIntentService.php@fd3acea2` | **Adaptat** per #981, **pendent de promoció** fracció + exclusió bancària/UTC/ordre literal | **#856** owner, candidat `032574ecf55c74b2710b76d1ba38ab136421bcb4` |
+| `VerifiedIntentRetirementService.php@6e2ca59e` | **Ja consolidat**, però **pendent d'adaptar** relectura de 5 termes i replay segur | **#976** owner, candidat `698585c38ab158ac98e9f1f7cb609c59b2ae238a` |
+| `RedsysPaymentIntentService.php@4c6af797` | **Ja consolidat**, però **pendent d'adaptar** `EXPIRES_AT=NULL` vs buit/absent | **#852** owner, candidat `dc3de2f4a4bc32c457e48853860bb92fe2bcb3d5` |
+| Prova read-only `sif/tests/run-uc112-main-consolidation-contract.php` | **En PR #1010**, no en main | **Adaptada aquí**: diagnòstic JSON, unicitat del manifest, prova bancària i gate CLI; no altera runtime |
+| Dossiers 27/32/33, README i addenda de decisió | **En PR #1010**, no en main | **Documentació adaptada** en aquesta mateixa PR, històric preservat |
+
+**Cap correcció funcional nova no s'ha duplicat dins de #1010.** Tot el contingut de #852/#856/#976 no és una release única ni una fusió autoritzada. No restaurar vies fiscals retirades, fonts originals ni secrets.
+
+## 4. Contrast de procedència: codi-drive / original
+
+| Traça | Original (blob) | codi-drive (blob) | Canonical main (blob) | Classificació |
+| --- | --- | --- | --- | --- |
+| Pàgina curs | `8f3487a2` | `9b291ea0` | `361cfe89` | **Substituït** l'antic retorn V1; **adaptat** WEB/PAY amb guards d'entorn |
+| Client curs signat | sense equivalència directa indicada | `81b6a19c` (PAY de referència) | `5d448ab6` (`web/`) | **Adaptat**, amb confirmació de cobrament i validació de resposta |
+| Pàgina GRUP | `340b05b7` | `dc9f6b99` | `ca980c04` | **Adaptat**, conserva tall i verificacions; no copiar origen |
+| Writer `enviarInscripcio.php` | `2c730d91` | `8bbb14c7` | `981782d9` | **Adaptat**: reserva IDPAG/guàrdies WEB; matrícula impagada persistent |
+
+Els SHA abreujats d'aquesta matriu només són per facilitar-ne la lectura; els SHA complets del tall de main i dels executors consten més amunt. **Diferent de codi-drive/original no implica incorrecte.** No s'ha comprovat cap desplegament de PROD contra aquestes còpies, i no es declaren equivalències de producció.
+
+## 5. Verificació i límits
+
+**Executat ara via lectura directa dels blobs GitHub a main@1d8538a:** 19 assertions de codi/font i paquet **11 PASS / 8 FAIL estàtics**, amb 891 entrades úniques i 8/8 rutes presents. Els 8 FAIL corresponen a quatre fitxers de servei sota propietat de #976, #856 i #852, no a fitxers inexistents. **Composició estàtica separada, NO arbre executable:** els 8/8 predicats absents són presents als blobs candidats dels tres HEAD propietaris. Aquest contrast no prova un merge ni compatibilitat de totes les PR.
+
+**Codi de prova publicat en aquesta PR:** contracte read-only ampliat de 19 a 22 comprovacions (tres nous gates), amb sortida llegible i opcional `--json`. Les tres noves comprovacions són declaratives; no s'ha executat el runner PHP complet contra un checkout físic de main en aquesta sessió. Els resultats `11/8` són de la inspecció GitHub de 19 condicions, **no** `php ...` executat.
+
+**NO EXECUTAT (ajornat a proves d'entorn):** runners PHP complets, PHP 8.2/8.4 en 3 zones sobre checkout íntegre, MySQL 8 i concurrència, migració/grants, CLI `--apply`, banc extern, signatura Redsys, HMAC/HTTP, reclamacions tardanes reals, recheckout, worker/CHARGE/F1/assignacions, AEAT, PDF i SMTP; tampoc s'ha construït el paquet ni validat DEV/PRE/PROD. CI sense passos/logs no és PASS. Les proves històriques dels dossiers previs tenen els seus propis SHA.
+
+**Resultat:** documentació i contracte de prova publicats a la branca #1010; implementació de codi funcional **PARCIAL A MAIN + COMPLEMENTS EN BRANQUES**. Cap merge, FTP, canvi de BD, flag, desplegament ni operació bancària. El tancament funcional depèn de promoció selectiva dels quatre deltes propietaris i comprovació posterior; el GO d'entorn es decideix separadament.
