@@ -4,7 +4,7 @@
 
 **Blob Git de la font executada i publicada:** cef9148edb9821cc39610981b4c07e5024b50856 (validat amb git hash-object local i SHA GitHub coincident). Commit de publicació 00d75d870897a56118569080d78a199e6ba36c96.
 
-| Prova real amb preg_match('/\\S/u', value) | Esperat | Resultat |
+| Prova real amb preg_match('/\S/u', value) | Esperat | Resultat |
 | --- | --- | --- |
 | Nom ordinari, nom accentuat, ciutat accentuada, CP, frase amb blancs al voltant | contenidor real | 5 PASS |
 | Buit, blancs ASCII, NBSP, EM SPACE, NARROW NBSP, UTF-8 invàlid | rebutjat | 6 PASS |
