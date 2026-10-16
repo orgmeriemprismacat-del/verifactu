@@ -5,6 +5,7 @@
 -- No és una migració; interpretar junt amb web/database/preflight/
 -- 2026_10_14_course_promotion_atomicity.sql.
 SELECT DATABASE() AS schema_name,
+       @@session.transaction_isolation AS mysql_coupon_isolation,
        @@session.time_zone AS mysql_session_timezone,
        @@global.time_zone AS mysql_global_timezone,
        TIMEDIFF(NOW(), UTC_TIMESTAMP()) AS current_session_utc_offset;
