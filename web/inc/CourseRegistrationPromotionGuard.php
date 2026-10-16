@@ -127,11 +127,7 @@ final class CourseRegistrationPromotionGuard
         // the code typed by the buyer. Freeze the database's actual, canonical
         // code instead of persisting browser spelling as fiscal provenance.
         // Fail closed if collation equality matched a noncanonical DB value.
-        if (!is_string($storedCode)
-            || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $storedCode) !== 1
-            || strcasecmp($storedCode, $code) !== 0) {
-            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_CODE_NONCANONICAL');
-        }
+        $storedCode = self::canonicalUniqueCode($code, $storedCode);
         if ((int) $used !== 0 || (int) $accum !== 0) {
             // ACUM=1 is documented as NOT implemented in the original schema.
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_UNAVAILABLE');
@@ -188,6 +184,22 @@ final class CourseRegistrationPromotionGuard
                 'PREU_FIX' => $fixed, 'ACUM' => $accum,
             ]),
         ];
+    }
+
+    /**
+     * Canonicalize a unique coupon from the matched WEB database row.
+     * The lookup collation may accept ASCII case variations; only the stored
+     * code is frozen in WEB/SIF, and all other collation aliases fail closed.
+     */
+    public static function canonicalUniqueCode(string $requested, mixed $stored): string
+    {
+        if (!is_string($stored)
+            || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $requested) !== 1
+            || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $stored) !== 1
+            || strcasecmp($stored, $requested) !== 0) {
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_CODE_NONCANONICAL');
+        }
+        return $stored;
     }
 
     public static function percentageNet(int $baseCents, int $percent): int
