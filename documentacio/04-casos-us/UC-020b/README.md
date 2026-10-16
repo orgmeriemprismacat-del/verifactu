@@ -96,3 +96,14 @@ Ordre equivalent a la còpia local: `php sif/tests/run-uc020b-sensitive-invoice-
 **Acceptació d'entorn posterior**: contractes de BD WEB/SIF, secrets/roles separats, punt de custòdia privat, flags existents sense modificar, SMTP de prova, entorn DEV del mateix canal, dades sintètiques, proves HTTP navegador/PDF, Redsys sandbox només quan existeixi el circuit d'autorització i GO específic. `SIF_UC007_QUERY_ENABLED` no s'activa en aquesta PR. Cap publicació ni desplegament.
 
 **Resultat actual:** mitigació a la lectura fiscal **en branca**, UC-020b **no acabada**.
+
+
+## 7. Contenció de l'alta WEB (16/10/2026)
+
+Nova correcció a aquesta mateixa PR #973, NO integrada a main: el writer web/ajax/enviarInscripcio.php rebia TIPUS_DESC=5..8 del navegador i podia arribar a INSERT/IDPAG/correus que explicaven circumstàncies personals, sense dret documental acreditat ni custòdia UC-116. La consulta de descomptes comercials no és prova del dret.
+
+S'han afegit web/inc/UC020bSensitiveDiscountAdmission.php, web/tests/uc020b_sensitive_admission_pure.php i dos guards al writer. El primer denega 5..8 amb HTTP 503 abans de crear connexió BD, el segon repeteix el bloqueig després del recàlcul autoritatiu i abans de generar URL de pagament. Els valors no numèrics/canònics retornen 422. No canvia la regla dels altres tipus ni les factures ja persistides.
+
+PHP 8.4.24: 20/20 casos purs PASS al sandbox, lint del helper i runner PASS. La prova de wiring en checkout complet, lint del writer i HTTP/DB/SMTP continuen NO EXECUTAT. En sandbox sense el writer la prova de wiring és SKIP (no compta com PASS). Cap DDL, flags, correu real o deploy.
+
+Això és contenció, no un executor UC-020b: les decisions de categories, imports, compatibilitat, text genèric, custòdia, retenció i permisos continuen pendents. No copiar el P05 legacy ni reclassificar el flux USOC de la PR #987 (només tipus 4) com a implementació de tipus 5..8. Original i codi-drive queden intactes. Manté la vigència SUPERADA PARCIALMENT de la fotografia històrica només per la presència de transport i lectura fiscal, no pel circuit de decisió.

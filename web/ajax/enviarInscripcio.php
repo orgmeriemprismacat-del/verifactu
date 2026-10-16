@@ -83,6 +83,16 @@ try {
 		$textComentaris = null;
 	$textMailing = new Text($_POST['mailing']);
 	$numTipusDescompte = new Numero($_POST['tipusDescompte']);
+	// UC-020b: deny documentary discounts before DB, IDPAG, mail and fiscal effects.
+	require_once __DIR__ . '/../inc/UC020bSensitiveDiscountAdmission.php';
+	$uc020bRejection = UC020bSensitiveDiscountAdmission::rejectionStatus($numTipusDescompte->obtenirNumero());
+	if ($uc020bRejection !== null) {
+		http_response_code($uc020bRejection);
+		header('Cache-Control: no-store');
+		echo 'Error: aquesta sol·licitud de descompte no està disponible.';
+		return;
+	}
+
 	$numPreuCar = new Numero($_POST['preuCar']);
 	$numPreuDescompte = new Numero($_POST['preuDescompte']);
 	$promocioATrobadaplicada = $_POST['promocioATrobadaplicada'];
@@ -276,6 +286,16 @@ try {
 			return;
 		}
 		$tipusDescompte = $approvedPrice['discount_type'];
+		// Repeat after SERVER-authoritative repricing, without trusting POST.
+		$uc020bRejection = UC020bSensitiveDiscountAdmission::rejectionStatus($tipusDescompte);
+		if ($uc020bRejection !== null) {
+			http_response_code($uc020bRejection);
+			header('Cache-Control: no-store');
+			$connexio->desconectarBD();
+			echo 'Error: aquesta sol·licitud de descompte no està disponible.';
+			return;
+		}
+
 		$preuCar = $approvedPrice['base'];
 		$preuDescompte = $approvedPrice['net'];
 		$promotion = $approvedPrice['promotion'] ?? null;
