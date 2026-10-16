@@ -60,6 +60,39 @@ $confirm['action'] = 'confirm';
 $confirm['confirmed_fiscal_snapshot'] = true;
 $confirm['expected_fingerprint'] = str_repeat('a', 64);
 
+$check('Explicit fiscal NIF correction remains in normalized signed intent', static function () use ($confirm): void {
+    $data = $confirm;
+    $data['billing_document'] = 'B12345674';
+    $data['billing_id_type'] = 'NIF';
+    $valid = SifUc004IssueRequestValidator::normalize($data);
+    if ($valid['billing_document'] !== 'B12345674'
+        || $valid['billing_id_type'] !== 'NIF') {
+        throw new RuntimeException('Operator fiscal document changed during validation');
+    }
+});
+$check('Foreign IDOtro document case survives typed V2 normalization', static function () use ($confirm): void {
+    $data = $confirm;
+    $data['billing_country'] = 'FR';
+    $data['billing_id_type'] = '03';
+    $data['billing_id_country'] = 'DE';
+    $data['billing_document'] = 'pA-1234/7';
+    $valid = SifUc004IssueRequestValidator::normalize($data);
+    if ($valid['billing_document'] !== 'pA-1234/7'
+        || $valid['billing_id_country'] !== 'DE') {
+        throw new RuntimeException('Foreign document was lost or uppercased');
+    }
+});
+$check('Malformed or invisible fiscal document denied before signing', static function () use ($confirm, $deny422): void {
+    foreach ([null, false, '', ' ', "\u{00A0}", "\u{200B}",
+        "p\u{202E}assport", '<ID>', "\xFF", str_repeat('X', 21),
+        'pA-1234/7'] as $document) {
+        $bad = $confirm;
+        $bad['billing_id_type'] = 'NIF';
+        $bad['billing_document'] = $document;
+        $deny422($bad);
+    }
+});
+
 $check('Missing fiscal country fails before the signed V2 client', static function () use ($confirm, $deny422): void {
     $bad = $confirm;
     unset($bad['billing_country']);
@@ -133,4 +166,4 @@ $check('Invalid fingerprint fails before signing', static function () use ($conf
 });
 
 printf("UC-069 INTRANET typed V2 boundary: %d PASS / 0 FAIL\n", $passed);
-exit($passed === 37 ? 0 : 1);
+exit($passed === 40 ? 0 : 1);
