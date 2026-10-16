@@ -74,6 +74,32 @@ namespace {
         && !isset($fr['payload']['billing']['id_country']));
     $check('Same commercial identity requires a fresh fiscal fingerprint',
         $es['payload']['idempotency_key'] === $fr['payload']['idempotency_key'] && $es['fingerprint'] !== $fr['fingerprint']);
+    $corrected = $prep->prepare($pdo, $pdo, [11, 12], 7, [
+        'billing_country' => 'ES', 'billing_id_type' => 'NIF',
+        'billing_province' => 'Girona', 'billing_document' => 'B12345674',
+        'fiscal_year' => 2026,
+    ]);
+    $check('Explicit fiscal ID correction is frozen only for this SIF proposal',
+        $corrected['payload']['billing']['nif'] === 'B12345674'
+        && $corrected['billing']['nif'] === 'B12345674'
+        && ($corrected['payload']['uc004_context']['billing_document_source'] ?? null)
+            === 'OPERATOR_DECLARED');
+    $check('Changing fiscal ID does not reprice or alter the enrollment selection',
+        $corrected['payload']['totals'] === $es['payload']['totals']
+        && $corrected['payload']['lines'] === $es['payload']['lines']
+        && $corrected['selection'] === $es['selection']);
+    $check('Corrected ID requires a fresh operator preview fingerprint',
+        $corrected['payload']['idempotency_key'] === $es['payload']['idempotency_key']
+        && $corrected['fingerprint'] !== $es['fingerprint']);
+    $approvedCorrection = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $corrected, $corrected['fingerprint'], 'operator-test',
+        ['actor_role' => 'FACTURACIO']
+    );
+    $check('Signed correction and actor acceptance preserve fiscal ID provenance',
+        $approvedCorrection['snapshot']['billing']['nif'] === 'B12345674'
+        && $approvedCorrection['snapshot']['uc004_context']['billing_document_source']
+            === 'OPERATOR_DECLARED');
+
     $accepted = InvoiceBeforePaymentFiscalConfirmation::fromPreview($es, $es['fingerprint'], 'operator-test', ['actor_role' => 'FACTURACIO']);
     $check('Real assembled ES snapshot is explicitly confirmed', $accepted['snapshot']['billing']['province'] === 'Girona'
         && $accepted['snapshot']['uc004_context']['billing_country_source'] === 'OPERATOR_DECLARED');
