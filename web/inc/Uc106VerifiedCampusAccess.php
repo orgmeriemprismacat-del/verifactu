@@ -14,11 +14,6 @@ require_once __DIR__ . '/ExistingCoursePaymentAccess.php';
  */
 final class Uc106VerifiedCampusAccess
 {
-    private const COLUMNS = <<<'SQL'
-i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
-       i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES
-SQL;
-
     public const COURSES_SQL = <<<'SQL'
 SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
        i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES,
