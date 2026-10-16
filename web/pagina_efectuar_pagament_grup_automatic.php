@@ -2,6 +2,7 @@
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 require_once __DIR__ . '/inc/RedsysExactMoney.php';
+require_once __DIR__ . '/inc/RedsysGroupIntentSourceIdGuard.php';
 // Validate the direct callback origin before any SIF intent can be created.
 if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
     PrismaPayUrls::assertPayUrl(trim((string) getenv('SIF_REDSYS_CALLBACK_URL')));
@@ -202,13 +203,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $validatedGroupBilling
                 );
                 $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
+                // SIF indexes each real installment by IDPAG and the preceding
+                // confirmed amount in integer cents, not by IDPAG alone.
+                RedsysGroupIntentSourceIdGuard::assertMatches(
+                    (int) $preflightIdpag, $validatedGroupIntent
+                );
                 // Validate the immutable SIF contract before preparing Redsys.
                 if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $groupOrder)
                     || trim((string) ($validatedGroupIntent['uuid_intent'] ?? '')) === ''
                     || (int) ($validatedGroupIntent['idpag'] ?? 0) !== (int) $preflightIdpag
                     || (string) ($validatedGroupIntent['source_type'] ?? '') !== 'GRUP'
-                    || (string) ($validatedGroupIntent['source_id'] ?? '')
-                        !== 'IDPAG:' . (string) (int) $preflightIdpag
                     || (string) ($validatedGroupIntent['expected_amount'] ?? '') !== $requestedGroupAmount
                     || (string) ($validatedGroupIntent['amount'] ?? '') !== $requestedGroupAmount
                     || (string) ($validatedGroupIntent['currency'] ?? '') !== 'EUR'
