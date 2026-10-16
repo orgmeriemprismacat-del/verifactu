@@ -8,6 +8,11 @@ on:
       - "sif/config/pay-domain*.json"
       - "sif/scripts/preflight-pay-domain.php"
       - "sif/scripts/build-pay-dev-overlay.cjs"
+      - "sif/scripts/inspect-redsys-callback-queue.php"
+      - "sif/scripts/verify-redsys-callback-queue-health.php"
+      - "sif/src/Service/WebInvoiceRelationWriter.php"
+      - "sif/src/Service/WebInvoiceRelationOutbox.php"
+      - "sif/src/Service/RedsysWorkerResultClassifier.php"
       - "documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md"
       - "sif/src/Http/PayWebRouter.php"
       - "sif/src/Service/RedsysGroupInvoiceService.php"
@@ -44,6 +49,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Validate UC-003 and UC-052 declared PAY release files (no DB)
+        run: |
+          php sif/tests/run-uc003-release-manifest-contract.php
+          php sif/tests/run-uc052-release-manifest-contract.php
       - name: Check release guide and inspector failure handling offline
         run: node web/tests/pay_domain_release_safety_test.cjs
       - run: php sif/tests/run-pay-domain-tests.php --mysql
