@@ -149,6 +149,17 @@ final class LegacyUsocSnapshotRepositoryTest
         Assert::throws(SifException::class, fn() => $this->load($this->db(quote:$revoked)), 409);
     }
 
+    public function testRejectsMissingOrAmbiguousCourseBeforeQuoteRead(): void
+    {
+        $course = ['ID_PREU'=>42, 'NOM_CURS'=>'Curs sintetic', 'HORES'=>20];
+        foreach ([[], [$course, $course]] as $rows) {
+            $db = $this->db();
+            $db->courseRows = $rows;
+            Assert::throws(SifException::class, fn() => $this->load($db), 409);
+            Assert::same(3, count($db->preparedSql));
+        }
+    }
+
     public function testChangedWEBEnrollmentPayableFailsBeforeQuoteRead(): void
     {
         foreach ([['11.00', 409], ['10.001', 422], ['1e1', 422], [10.0, 422], ['0', 422]] as [$changedPayable, $expectedCode]) {
@@ -173,6 +184,7 @@ final class LegacyUsocSnapshotRepositoryTest
 
 final class LegacyUsocCurrentSpyPdo extends \PDO
 {
+    public ?array $courseRows = null;
     public array $preparedSql = [];
     public array $executedParams = [];
     public function __construct(
@@ -194,7 +206,7 @@ final class LegacyUsocCurrentSpyPdo extends \PDO
                 'ENTITAT'=>$this->model==='ENTITY_FINANCING' ? 'USOC' : '',
             ]],
             str_contains($query, 'FROM inscripcions') => [$this->enrollment],
-            str_contains($query, 'FROM curs') => [[
+            str_contains($query, 'FROM curs') => $this->courseRows ?? [[
                 'ID_PREU'=>42, 'NOM_CURS'=>'Curs sintetic', 'HORES'=>20,
             ]],
             default => throw new \RuntimeException('Unexpected USOC select'),
