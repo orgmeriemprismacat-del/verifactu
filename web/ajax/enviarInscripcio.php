@@ -856,11 +856,12 @@ try {
 	else if ($tipusDescompte==7) $carnetJove = 'Carnet de familia monoparental';
 	$perenne = 'X';
 	if (is_array($promotion) && ($promotion['kind'] ?? null) === 'UNIQUE') {
-		// The third coupon component is TIPUS_CALC, not an amount. Preserve
-		// the validated monetary explanation, never browser-supplied text.
-		$carnetJove .= CourseRegistrationPriceGuard::uniquePromotionNote(
-			$promotion, (string) $preuCar, (string) $preuDescompte
-		);
+		// Already checked and frozen during price validation, before any
+		// recovery SMTP or IDPAG. Never recalculate from browser fields.
+		if (!is_string($promotion['observation_note'] ?? null)) {
+			throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+		}
+		$carnetJove .= $promotion['observation_note'];
 	}
 
 	$tipusDesc=$tipusDescompte;
