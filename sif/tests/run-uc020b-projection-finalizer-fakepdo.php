@@ -34,6 +34,8 @@ final class FinalizerSifPdo extends PDO
     public bool $failWork=false;
     public bool $failReview=false;
     public bool $extraReview=false;
+    public bool $returnFalseBegin=false;
+    public bool $returnFalseCommit=false;
     public int $updates=0;
     private array $snap=[];
     public function __construct()
@@ -70,9 +72,10 @@ final class FinalizerSifPdo extends PDO
     public function inTransaction():bool{return $this->active;}
     public function beginTransaction():bool{
         if($this->active)throw new RuntimeException('Nested SIF transaction');
+        if($this->returnFalseBegin)return false;
         $this->snap=[$this->case,$this->review,$this->projection];$this->active=true;return true;
     }
-    public function commit():bool{$this->active=false;return true;}
+    public function commit():bool{if($this->returnFalseCommit)return false;$this->active=false;return true;}
     public function rollBack():bool{[$this->case,$this->review,$this->projection]=$this->snap;$this->active=false;return true;}
     public function prepare(string $query,array $options=[]):PDOStatement|false{return new FinalizerSifStmt($this,$query);}
 }
@@ -202,6 +205,13 @@ try{finalize($sif,$web);check(false,'review update failure surfaces');}catch(Run
 check(!$sif->inTransaction()&&$sif->review['STATUS']==='PENDING_PROJECTION'&&$sif->projection['STATUS']==='READY_FOR_WEB','second SIF write failure rolls back both');
 $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$web->active=true;
 rejects(409,fn()=>finalize($sif,$web),'external WEB transaction is never borrowed');
+$sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->returnFalseBegin=true;
+rejects(503,fn()=>finalize($sif,$web),'SIF finalization BEGIN false cannot run without lock');
+check($sif->updates===0,'false BEGIN cannot update either SIF journal');
+$sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->returnFalseCommit=true;
+rejects(409,fn()=>finalize($sif,$web),'SIF finalization COMMIT false cannot report DONE');
+check($sif->review['STATUS']==='PENDING_PROJECTION'&&$sif->projection['STATUS']==='READY_FOR_WEB','false COMMIT rolls back both SIF updates');
+
 try{new SensitiveDiscountProjectionFinalizer([],static fn()=>true,static fn()=>true,static fn()=>[],static fn()=>[]);check(false,'empty policy denied');}catch(SifException $e){check($e->getCode()===503,'empty policy denied');}
 
 echo "UC020b projection finalizer: {$passed} PASS / {$failed} FAIL\n";

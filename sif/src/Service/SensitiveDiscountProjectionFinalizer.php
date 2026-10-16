@@ -73,7 +73,9 @@ final class SensitiveDiscountProjectionFinalizer
         $operationId=(string)($owner['UUID_OPERATION']??'');
         if(!self::uuid($operationId))throw SifException::conflict('UC020b projection owner cannot be resolved.');
 
-        $sifDb->beginTransaction();
+        if ($sifDb->beginTransaction() !== true) {
+            throw SifException::unavailable('UC020b cannot begin SIF finalization transaction.');
+        }
         try {
             $op=$this->one($sifDb,
                 'SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, STATUS, CURRENCY,
@@ -195,7 +197,10 @@ final class SensitiveDiscountProjectionFinalizer
                     || $payload['web_receipt_at_utc']!==$receipt['recorded_at_utc']) {
                     throw SifException::conflict('UC020b completed SIF projection does not match WEB receipt.');
                 }
-                $sifDb->commit();return self::result($validation,true);
+                if ($sifDb->commit() !== true) {
+                    throw SifException::conflict('UC020b SIF completed replay commit outcome is ambiguous.');
+                }
+                return self::result($validation,true);
             }
             if($reviews[0]['STATUS']!=='PENDING_PROJECTION') {
                 throw SifException::conflict('UC020b review cannot be finished before projection receipt.');
@@ -219,7 +224,10 @@ final class SensitiveDiscountProjectionFinalizer
             if($s===false)throw SifException::unavailable('UC020b review completion update unavailable.');
             $s->execute([$validation,$reviews[0]['PAYLOAD_HASH']]);
             if($s->rowCount()!==1)throw SifException::conflict('UC020b review completion changed concurrently.');
-            $sifDb->commit();return self::result($validation,false);
+            if ($sifDb->commit() !== true) {
+                throw SifException::conflict('UC020b SIF finalization commit outcome requires reconciliation.');
+            }
+            return self::result($validation,false);
         }catch(\Throwable $error){if($sifDb->inTransaction())$sifDb->rollBack();throw $error;}
     }
 

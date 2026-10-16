@@ -66,7 +66,9 @@ final class SensitiveDiscountWebProjectionWriter
         $webCommitted = false;
         $commitAmbiguous = false;
         $webStarted = false;
-        $sifDb->beginTransaction();
+        if ($sifDb->beginTransaction() !== true) {
+            throw SifException::unavailable('UC020b cannot begin SIF writer transaction.');
+        }
         try {
             $op = self::one($sifDb,
                 'SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE',
@@ -172,7 +174,9 @@ final class SensitiveDiscountWebProjectionWriter
                 throw SifException::unavailable('UC020b all-channel payment fence is not proven.');
             }
 
-            $webDb->beginTransaction();
+            if ($webDb->beginTransaction() !== true) {
+                throw SifException::unavailable('UC020b cannot begin WEB writer transaction.');
+            }
             $webStarted = true;
             $rows = self::rows($webDb,
                 'SELECT ID, TIPUS_DESC, VALID_DESC, A_PAGAR, CURS, MES
@@ -282,10 +286,14 @@ final class SensitiveDiscountWebProjectionWriter
             // Failure can be ambiguous after this commit. Never retry blindly:
             // the next run must look for and verify the durable WEB receipt.
             $commitAmbiguous = true;
-            $webDb->commit();
+            if ($webDb->commit() !== true) {
+                throw SifException::conflict('UC020b WEB commit outcome requires durable receipt reconciliation.');
+            }
             $webCommitted = true;
             $commitAmbiguous = false;
-            $sifDb->commit();
+            if ($sifDb->commit() !== true) {
+                throw SifException::conflict('UC020b SIF post-WEB commit outcome requires reconciliation.');
+            }
             return [
                 'status' => 'WEB_APPLIED_AWAITING_SIF',
                 'idempotency_reused' => $reused,

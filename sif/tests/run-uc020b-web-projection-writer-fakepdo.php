@@ -35,14 +35,17 @@ final class Uc020bWriterFakePdo extends PDO
     public bool $failReceiptInsert=false;
     public bool $failCommit=false;
     public bool $failCommitSif=false;
+    public bool $returnFalseBegin=false;
+    public bool $returnFalseCommit=false;
     private array $backup=[];
     public function __construct(public string $side) {}
     public function inTransaction():bool { return $this->active; }
-    public function beginTransaction():bool {if($this->active)throw new RuntimeException('Nested fake TX');$this->backup=unserialize(serialize($this->data));$this->active=true;return true;}
+    public function beginTransaction():bool {if($this->active)throw new RuntimeException('Nested fake TX');if($this->returnFalseBegin)return false;$this->backup=unserialize(serialize($this->data));$this->active=true;return true;}
     public function commit():bool {
         if(!$this->active)throw new RuntimeException('Commit without transaction');
         if($this->failCommit){$this->active=false;throw new RuntimeException('WEB_COMMIT_AMBIGUOUS');}
         if($this->failCommitSif){$this->active=false;throw new RuntimeException('SIF_COMMIT_FAILED');}
+        if($this->returnFalseCommit){return false;}
         ++$this->commits;$this->active=false;return true;
     }
     public function rollBack():bool {if(!$this->active)throw new RuntimeException('Rollback without TX');$this->data=$this->backup;++$this->rollbacks;$this->active=false;return true;}
@@ -217,6 +220,19 @@ try{sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal);check(false,'receipt f
 check($web->data['receipt']===null&&$web->data['web']['VALID_DESC']===0&&$web->rollbacks===1,'failed receipt insert also rolls back WEB CAS');
 [$sif,$web,$proposal]=specimen();$web->failCommit=true;
 fails(409,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'ambiguous WEB commit requires reconciliation');
+[$sif,$web,$proposal]=specimen();$sif->returnFalseBegin=true;
+fails(503,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'SIF BEGIN false blocks before any WEB write');
+check($web->writes===0,'failed SIF BEGIN has no WEB mutation');
+[$sif,$web,$proposal]=specimen();$web->returnFalseBegin=true;
+fails(503,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'WEB BEGIN false blocks CAS and receipt');
+check($web->writes===0&&!$sif->inTransaction(),'failed WEB BEGIN leaves no open SIF transaction');
+[$sif,$web,$proposal]=specimen();$web->returnFalseCommit=true;
+fails(409,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'WEB COMMIT false requires durable receipt reconciliation');
+check(!$sif->inTransaction()&&!$web->inTransaction(),'WEB COMMIT false never returns success');
+[$sif,$web,$proposal]=specimen();$sif->returnFalseCommit=true;
+fails(409,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'SIF COMMIT false after WEB requires reconciliation');
+check($web->data['receipt']!==null,'SIF COMMIT false preserves committed WEB receipt');
+
 [$sif,$web,$proposal]=specimen();$sif->failCommitSif=true;
 fails(409,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'SIF commit failure after WEB commit requires review');
 check($web->data['receipt']!==null,'SIF failure does not falsely delete committed WEB receipt');
