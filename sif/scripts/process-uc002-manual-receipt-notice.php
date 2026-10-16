@@ -20,6 +20,7 @@ use Prisma\Sif\Service\ManualCourseReceiptDeliveryWorker;
 use Prisma\Sif\Service\ManualCourseReceiptMailComposer;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\NotificationPhpMailerTransport;
+use Prisma\Sif\Service\Uc002ManualNoticeWebReader;
 
 $args = array_slice($argv, 1);
 $send = count($args) === 2 && $args[1] === '--send';
@@ -47,7 +48,7 @@ if ($send && ($env !== 'development'
 try {
     $config = require dirname(__DIR__) . '/config/sif.php';
     $sif = ConnectionFactory::make($config);
-    $web = ConnectionFactory::makeLegacy($config);
+    $web = Uc002ManualNoticeWebReader::connect($env, $sif, $config);
     $actualSif = (string) $sif->query('SELECT DATABASE()')->fetchColumn();
     $actualWeb = (string) $web->query('SELECT DATABASE()')->fetchColumn();
     $expected = match ($env) {
