@@ -49,13 +49,15 @@ PHP CLI **8.4.24** sobre reconstrucció aïllada dels **bytes exactes de GitHub*
 | --- | --- | --- |
 | `php web/tests/uc128_billing_minimum_test.php` | `9aad13114002016b15997158dc6b364d6ebe6171` / `6f26710465d700070e97ff5e878d51c38b5f3e89` | **9/9 PASS**, lint dels dos PASS |
 | `php sif/tests/run-uc128-fiscal-address-pure.php` | `eff0e093df63762a90e42ad6429a456083c7d3ba` / `ab501ff393c24cde9409b6df39a918332c82b7b1` | **11/11 PASS**, lint dels dos més autoload i exception PASS |
+| `php web/tests/uc014_billing_confirmation_test.php` | token `29e6da71b943837fe7c6d281931829a1bdcde12b` / runner `a45503b746170f29cf2026635219e39d3056eef9` | **9/9 PASS**, PHP lint PASS |
+| `php sif/tests/run-course-billing-confirmation-pure.php` | runner `0691d2741c042de028c7efffeca704095a8f92b5` | **9/9 PASS**, PHP lint PASS |
 | Controls negatius sobre els blocs exactes de main | PAY `2ad824d326163c186003d239e42b505adcf55007` i SIF `7ef1d6981e13538cda6d0d3dc17e71651f53e373` | **FAIL esperat als dos**: main admet província ES buida |
 | Revisió estàtica de les quatre pàgines actuals (8 invariants de runner i 2 nous controls escapament) | Blobs UI: CURS `e25b8e73a0c3b84d583e7f86e6d964db0acf27a5`; GRUP `0f28ae3293e96ed156a77c9d0afd29220891b825`; PACK `e11f00a46677bb3033b79267a0cc91575a0ac8b4`; REGAL `274a4bc32edbbd557f2c7300f5b32e94c4e014d3` | **4/4 PASS ESTÀTIC** |
 | GitHub Actions del HEAD inicial `bc6b122...`, run `38838293153` | Jobs 8.2/8.4 `steps=[]`, log no disponible (404) | **FAIL CI sense execució demostrada**; no és prova de regressió PHP |
-| Node runner complet i PHP lint de les quatre pàgines, regressions UC-014 sobre aquest HEAD, PHP 8.2 | S'han activat tests focals al workflow, però no acreditats executats remotament | **NO EXECUTAT** localment |
+| Node runner complet i PHP lint de les quatre pàgines, PHP 8.2 | S'han activat tests focals al workflow, però no acreditats executats remotament | **NO EXECUTAT** localment |
 | MySQL 8, HTTP real, navegadors/CSP efectiva, REDSYS, AEAT, PDF/QR, SMTP, E2E, PRE/PROD | Entorns i proves ajornades | **NO EXECUTAT** |
 
-Els 41 PASS del dossier 01 i de l'evidència antiga pertanyen **només** als blobs i al HEAD històrics, **SUPERATS PARCIALMENT PER aquesta revalidació**; no sumar-los amb el 9+11 d'ara. El contracte nou guarda `country=ES => province no buida`, no la consistència CP–població.
+**TOTAL executat del HEAD actual: 38/38 PHP PASS** (9 PAY UC-128 + 11 SIF UC-128 + 9 PAY UC-014 + 9 SIF UC-014), `node --check` PASS i 4/4 PASS de revisió estàtica UI. Els 41 PASS del dossier 01 i de l'evidència antiga pertanyen **només** als blobs i al HEAD històrics, **SUPERATS PARCIALMENT PER aquesta revalidació**; no sumar-los amb el 9+11 d'ara. El contracte nou guarda `country=ES => province no buida`, no la consistència CP–població.
 
 ## Pendents sense crear fronts competidors
 
