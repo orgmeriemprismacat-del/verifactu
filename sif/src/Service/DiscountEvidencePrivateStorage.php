@@ -49,6 +49,23 @@ final class DiscountEvidencePrivateStorage
     }
 
     /**
+     * Trusted internal preflight: inspect real bytes without creating a storage
+     * folder. Never use a browser filename or claimed MIME as evidence.
+     * @return array{content_hash:string,mime_type:string,size_bytes:int}
+     */
+    public function inspectSource(string $sourcePath): array
+    {
+        if (is_link($sourcePath) || !is_file($sourcePath) || !is_readable($sourcePath)) {
+            throw SifException::unavailable('Discount evidence input is unavailable.');
+        }
+        $source = realpath($sourcePath);
+        if ($source === false) {
+            throw SifException::unavailable('Discount evidence input is unavailable.');
+        }
+        return $this->inspectFile($source);
+    }
+
+    /**
      * Store already-authorized local bytes under a caller-generated opaque UUIDv4
      * reference, without overwriting on concurrent requests or retries.
      * @return array{storage_ref:string,content_hash:string,mime_type:string,size_bytes:int,idempotency_reused:bool}
@@ -64,14 +81,11 @@ final class DiscountEvidencePrivateStorage
         if ($expectedSizeBytes < 1 || $expectedSizeBytes > $this->maxBytes) {
             throw SifException::validation('Discount evidence size exceeds the configured limit.');
         }
-        if (is_link($sourcePath) || !is_file($sourcePath) || !is_readable($sourcePath)) {
-            throw SifException::unavailable('Discount evidence input is unavailable.');
-        }
+        $observed = $this->inspectSource($sourcePath);
         $source = realpath($sourcePath);
         if ($source === false) {
             throw SifException::unavailable('Discount evidence input is unavailable.');
         }
-        $observed = $this->inspectFile($source);
         if ($observed['size_bytes'] !== $expectedSizeBytes
             || !hash_equals($expectedSha256, $observed['content_hash'])
         ) {
