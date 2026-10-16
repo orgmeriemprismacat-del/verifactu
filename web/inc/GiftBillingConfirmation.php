@@ -35,7 +35,6 @@ final class GiftBillingConfirmation
     public static function confirm(array $trusted, string $token, string $csrf, array $input): array
     {
         self::assertGift($trusted, $token);
-        $billing = CourseBillingConfirmation::normalize($input);
         self::open();
         $entry = $_SESSION[self::KEY] ?? null;
         if (!self::matches($entry, $trusted, $token)
@@ -43,6 +42,14 @@ final class GiftBillingConfirmation
             || !hash_equals($entry['csrf'], $csrf)) {
             session_write_close();
             throw new RuntimeException('GIFT_BILLING_CSRF_INVALID');
+        }
+        // Do not classify a fiscal field error as correctable until the
+        // session CSRF, scope and expiry have all been verified.
+        try {
+            $billing = CourseBillingConfirmation::normalize($input);
+        } catch (\Throwable $error) {
+            session_write_close();
+            throw $error;
         }
         // Confirmation is single-use: a replay of the same CSRF must not
         // overwrite a fiscal recipient already confirmed in this checkout.
