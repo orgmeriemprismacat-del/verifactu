@@ -97,9 +97,16 @@ $checks = [
     ]) && $has('intranet_js', [
         "'/ajax/sif/sifIncidents.php'", "'/ajax/sif/sifPanelLaunch.php'",
     ]),
-    'intranet_notification_sync_cli' => $has('sync', [
-        "PHP_SAPI", "incidentNotificationProjectionPage(",
-    ]),
+    // El worker canonic encara esta en quarantena per #819. Veure el
+    // consumidor al fitxer NO implica que pugui executar-se: exit(2)
+    // s'ha de trobar abans de qualsevol require / connexio / HMAC.
+    'intranet_notification_sync_quarantined' => $has('sync', [
+        'PHP_SAPI', 'Alternate incident projection is disabled; see issue #819.',
+        'exit(2);', 'incidentNotificationProjectionPage(',
+    ]) && strpos($sources['sync'], "\nexit(2);\n") !== false
+       && strpos($sources['sync'], "\nrequire dirname(__DIR__)") !== false
+       && strpos($sources['sync'], "\nexit(2);\n")
+          < strpos($sources['sync'], "\nrequire dirname(__DIR__)"),
     'alternate_notification_writer_is_gated' => $has('alternate_sync', [
         'SIF notification synchronization is disabled',
         'SIF notification synchronization is authorized only in intra_dev',
