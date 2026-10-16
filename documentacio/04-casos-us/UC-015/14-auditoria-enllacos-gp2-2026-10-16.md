@@ -1,0 +1,73 @@
+# UC-015 — Auditoria selectiva i consolidació del transport PACK/GRUP gp2 (16/10/2026)
+
+**Abast exacte:** productor d'invitació PACK, productor compartit GRUP, pàgina PAY /pagaments/, consumidor AJAX, manifest privat PAY i proves sense BD. No equival a auditar o donar per executables tots els camins fiscals de la UC. **NO-GO activació, PRE i PROD.**
+
+**Baseline:** `main` `ec5b776ce2a7c9146a2577744c2adc0c705aa092` (16/10/2026). **Branca:** `fix/uc015-gp2-selective-browser-cutover-20261016`. Els SHA de PR alienes descriuen aquella implementació i no garanteixen integració; contrastar sempre amb el `main` vigent abans d'un merge. No s'ha fet merge, desplegament, FTP, migració ni activació de flags.
+
+## Regles vigents i límits de decisió
+
+- Aplicables: `DEC-FRAC-2026-10-11-01..06`, `DEC-INT-PACK-GRUP-2026-10-12-01`, `DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01` i protocol de governança del registre. Cap canvi nou de política comercial o fiscal en aquesta branca.
+- **SUPERADA PER `DEC-INT-PACK-GRUP-2026-10-12-01`:** la lectura antiga que tota compra PACK comporta forçosament una sola factura i que cap rebut pot ser fraccionat. Cal distingir **alta pública**, **fraccions cobrades** i **factures segons cobertura fiscal real**.
+- Les **decisions pendents** d'antiguitat, durada i reemissió d'enllaços de pagament no es resolen amb una constant de codi. `SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED` resta **OFF** i `SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS` no té valor per defecte. En activar el cutover, el valor explícit ha d'estar entre 300 segons i 30 dies i la clau privada de `params.keyEncriptar` ha de tenir prou entropia/longitud (mínim 32 bytes al codec).
+- No retornar el titular de la targeta com a titular bancari acreditat: el **pagador declarat PAY** és una declaració funcional, el **receptor de factura** és fiscal i la **propietat dels fons** exigeix evidència diferent.
+- No atribuir als `gp2` cap permís de cobrament o emissió: són identitat d'accés **amb caducitat**; el servidor continua reconstruint la compra i exigint la confirmació fiscal, l'intent signat i el saldo autoritzat.
+
+## Recorregut tècnic, errors i recuperació
+
+1. **Alta PACK WEB:** `web/ajax/enviarInscripcioPack.php` valida l'alta POST i la idempotència `REQUEST_ID`, reserva `IDPAG` amb el comptador persistent i guarda les inscripcions `TIPUS_INSC=P` amb instantània comercial. `web/Pack.php`, formulari/pàgines i els correus de plantilla continuen actuant sobre l'alta; l'email duu l'enllaç de pagament, no una F1 fiscal.
+2. **Enllaç inicial:** sense cutover manté exactament el format V1 històric i la ruta `/pagaments/<token>`. Amb cutover emet `GroupedPaymentAccessToken::encode(IDPAG, clau, caducitat)`, que autentica IV+ciphertext+claims `iat/exp`, i crea `/pagaments/#gp2.***` (fragment, no query ni path). `web/DescompteGrup.php` usa la mateixa política per al productor GRUP i continua persistint el token opac en `group_enrollment_attempts.RETURN_TOKEN`, sense reformatar el journal ni duplicar reserves.
+3. **Pont de navegador PAY:** `sif/src/Http/PayWebRouter.php` admet POST a `/pagaments/`; `sif/src/Http/PayBrowserPrivacy.php` exigeix host/origen PAY i `accessToken` en POST, crea una cookie `Secure/HttpOnly/SameSite=Strict` restringida al consumidor AJAX i redirigeix 303 cap a `/pagaments/?view=<selector>`. La pàgina `web/pagina_pagament_grup_automatic.php` retira el fragment de l'historial abans de fer aquest POST. No mostrar ni enviar tokens a analytics, query o localStorage.
+4. **Lectura PAY:** `web/ajax/mostrar_pagina_pagament_grup_automatic.php` només obté el token de `PayBrowserAccess`. Si comença amb `gp2.`, HMAC/IV/TTL i identitat són verificats per `GroupedPaymentAccessToken`. V1 continua a `LegacyPaymentToken` amb cutover OFF; amb cutover ON només s'accepten les empremtes SHA-256 explícites, flag de drenatge i data límit de `GroupedPaymentLegacyCompatibility`. Un token manipulat o caducat rebutja l'accés **sense escriure pagaments**. La reemissió segura d'enllaços caducats per secretaria és un procés administratiu pendent, no un fallback silenciós a V1.
+5. **Preflight comercial i fiscal posterior (integrat d'altres PRs):** `PagamentGrupAutomatic` prepara dades; `PackPaymentGate` rellegeix les matrícules, preu base, descompte separat, receptor i saldo projectat. `PackBillingScope` fixa cobertura amb hash, `PackBillingConfirmation` requereix CSRF+nonce i pagador declarat independent del receptor. L'import de navegador no autoritza res. Un lector de fraccions que tingui els tres flags ON però `SIF_ENV` inadequat és un defecte de **#868 oberta**, no corregit en aquesta branca.
+6. **Intent/TPV/SIF:** `pagina_efectuar_pagament_grup_automatic.php` reconstrueix i confirma scope abans d'invocar `SifPaymentIntentClient`, exigeix resposta completa i genera cèntims exactes. `RedsysPackPaymentIntentService` immobilitza confirmació i intenció; `PackSharedProjectedBalanceGuard` confronta WEB amb saldo SIF sota locks. Callback Redsys signat entra al journal/worker; el retorn HTTP del navegador no liquida. El camí compartit opt-in `SharedReceiptWorkerBridge`→`InvoiceService::settleSharedConfirmedReceipt` ha de produir **un CHARGE per DS_ORDER** i assignacions/lots atòmics, amb factures F1 **només per cobertura no emesa**. La projecció WEB, notificacions i custòdia/PDF/AEAT són passos postcommit idempotents i/o cues separades; no certificats en aquest lot.
+7. **Recuperació:** error de token/CSRF/identitat/saldo/consentiment → resposta tancada, no reintentar ni cobrar sense nou intent. Error de callback/worker → revisió i replay sobre el mateix DS_ORDER; error de projecció o email després de commit → reprendre el consumidor sense recrear CHARGE ni F1. Estat REVIEW o vinculació fiscal inconsistent → intervenció administrativa. El callback V1 històric es conserva com evidència signada, no com emissió fiscal legacy.
+8. **Multireceptor:** `PackMultiRecipientReceiptPartitionPlanner` i preflight estan al `main` (#806) però **no hi ha executor transaccional complet de N F1 + 1 CHARGE** acreditat. #856 és una PR oberta que tracta congelació/consentiment; no duplicar-la ni aprovar-la com a GO. Fins al tancament de #778, el circuit fiscal multireceptor és NO-GO.
+
+## Procedència i classificació (aquest tall)
+
+| Fitxer / peça | Canonical blob `main` | Origen / situació | Classificació |
+| --- | --- | --- | --- |
+| `web/ajax/enviarInscripcioPack.php` | `c01bf78c3c6fbf4e6fe3609220ab888b60bce050` | `codi-drive/web-actual` `2984d114...`; `original/web` `817cf52d...` | **Adaptat**: no substituir alta idempotent/IDPAG; només opt-in gp2 en branca |
+| `web/DescompteGrup.php` | `bef6e2b9686cc988bfce4feaeaa6b54ab8e60a6c` | `codi-drive` `75967f7e...`; `original` `dcda092f...` | **Adaptat**: preservats journal i IDPAG; opt-in gp2 en branca |
+| `web/ajax/mostrar_pagina_pagament_grup_automatic.php` | `d13a1907a9f2162285a548b6ec4d5d282bea7f63` | `codi-drive` i `original` `a74d0daa...` | **Adaptat**: cookie PAY canònica; descodificador gp2/V1 en branca |
+| `web/pagina_pagament_grup_automatic.php` | `a836c394c50ea76efd094989a39061b0db23b1b2` | `codi-drive` i `original` `586cb764...` | **Adaptat**: PAY privat actual; nou handoff de fragment en branca |
+| `web/PagamentGrupAutomatic.php` | `b872b28974cddc3c6609f8f414ebb28f756a04b1` | `codi-drive` `36f0ad92...`; `original` `172d1d17...` | **Ja consolidat/adaptat** al SIF actual; no restaurar l'origen |
+| `web/js1619773569/mostrarPagamentGrupAutomatic.min.js` | `b21455226b85699570be6806960c0c1b7cc18803` | `codi-drive` i `original` `009cea22...` | **Ja adaptat** a cookies `view`; no sobreescriure'l |
+| `web/inc/GroupedPaymentAccessToken.php`, `GroupedPaymentTokenPolicy.php`, `GroupedPaymentLegacyCompatibility.php` | `1162aa0d...`, `a3a562a8...`, `347a0ab4...` | Components nous, canònic via #763 | **Ja consolidats**, fins ara inerts al consumidor |
+| `web/inc/PackPaymentGate.php`, proves i README UC-015 | `22abf17d...` | #868 **oberta**, propietària del guard d'entorn | **Pendent promoció per altre front**; no implementació competidora |
+| `sif/src/Service/RedsysPackPaymentIntentService.php` i guard receptor | `188bfcb1...` | #856 **oberta** modifica els mateixos fitxers | **Pendent promoció d'altre front**; multireceptor incomplet |
+| `sif/config/pay-web-dependencies.json` | `7f2ebc15...` | manifest privat canònic | **Adaptat**: incloure 3 helpers gp2 al paquet PAY |
+| Executor multireceptor N F1/1 CHARGE | No identificat al `main` revisat | Planner/preflight #806 no són emissor | **Funcionalitat realment absent/no acreditada**; no desenvolupada aquí |
+
+Les diferències respecte d'`original` no impliquen defecte: el codi canònic conserva controls actuals de privacitat, idempotència, DB fiscal única i callbacks signats. `original/` i `codi-drive/` no s'han modificat ni restaurat.
+
+## Fitxers i proves d'aquest increment
+
+Canvis executables: dos productors (`enviarInscripcioPack.php`, `DescompteGrup.php`), consumidor AJAX, pàgina PAY i manifest `pay-web-dependencies.json`. Prova nova `web/tests/uc015_grouped_gp2_browser_cutover_test.php`, sense connexió DB, SMTP ni Redsys.
+
+Ordres reproduïbles a un checkout local que disposi de PHP 8.4:
+
+```sh
+php -l web/ajax/enviarInscripcioPack.php
+php -l web/DescompteGrup.php
+php -l web/ajax/mostrar_pagina_pagament_grup_automatic.php
+php -l web/pagina_pagament_grup_automatic.php
+php -l web/tests/uc015_grouped_gp2_browser_cutover_test.php
+php web/tests/run-grouped-payment-token-pure.php
+php web/tests/pay_legacy_token_consumers_test.php
+php web/tests/uc015_grouped_gp2_browser_cutover_test.php
+```
+
+**Mètode d'evidència:** diferenciar estàtica (comparar hashes/estats/codi), prova PHP real (executar i conservar stdout/stderr/exit), i prova d'entorn (WEB/PAY/SIF MySQL/Redsys/SMTP/PDF/QR/AEAT). Una compilació de codi o test escrit **no és PASS**. Sense checkout íntegre disponible en aquest entorn, els runners natius poden quedar NO EXECUTATS i cal conservar-ne la traça. No extrapolar a E2E. La resolució `/pagaments/` amb POST i les dependències PAY també requereixen preflight de l'overlay abans de qualsevol publicació.
+
+## Dependències alienes i següents gates
+
+- **#868 oberta:** addició `SIF_ENV` DEV/TEST al `PackPaymentGate`; no duplicar els fitxers propietat d'aquesta PR. El commit de #868 és `96ae7ec919ca0958d020e93e295057b677d294cf`, però **no està integrat al `main`**.
+- **#856 oberta:** consentiment/fiscal multireceptor, no és emissió multi-F1; **#778** manté el seguiment de l'executor.
+- **#861 tancada sense merge:** preservació del pagador precharge; comprovar cobertura actual abans de donar per integrada la seva proposta.
+- **#840, #806, #798, #788, #838, #898 integrades:** no recrear intencions, worker o writer de relacions com a part d'aquesta PR.
+- **#729 i #271:** helpers gp2 de #763 ja integrats; #271 tancada sense fusió, conserva antecedents. Aquesta branca promociona únicament els productors/consumidor del circuit que faltaven amb adaptació al PAY privat actual, sense copiar codi-drive.
+- **Política d'enllaços V1 pendents:** decidir caducitat comercial de gp2, reemissió d'invitacions, temporalitat de compatibilitat i allowlist; inspeccionar enllaços enviats abans del cutover. Sense una finestra d'extinció aprovada no activar el flag.
+- **Proves posteriors:** sobre checkout/CI natiu, `php -l`, proves PHP/JS, overlay privat i rutes; després MySQL WEB/SIF, doble callback, navegador real amb cookie/tab i fonts externes, Redsys sandbox, outbox SMTP, PDF/QR/AEAT. Qualsevol GO requereix decisió d'activació separada.
+
+**Veredicte d'abast:** pont gp2 en **branca**, no en `main`; comportament legacy preservat per defecte; **UC-015 continua parcial**, sense GO fiscal ni funcional global. Els controls ajornats explícitament no bloquegen la revisió i integració del codi inert, però sí l'activació en entorn.
