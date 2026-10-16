@@ -77,6 +77,13 @@ final class RedsysCallbackWorker
                     ->assertWorkerMaySettle($db, $dsOrder);
                 $result = $this->processor->process($db, $job);
                 $this->assertCompletedResult($result);
+                // InvoiceService returns a fiscal projection under status.
+                // At the queue boundary status is the terminal worker state;
+                // retain the projection without passing an array to the CLI.
+                if (is_array($result['status'] ?? null)) {
+                    $result['fiscal_status'] = $result['status'];
+                    $result['status'] = 'PROCESSED';
+                }
                 $this->queue->markProcessed(
                     $db, (int) $job['ID'], $result, $now,
                     (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
