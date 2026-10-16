@@ -18,9 +18,13 @@ final class PaymentActionGateway
     {
         $this->assertIndependentRequest();
         $auditContext['causation_id'] = $this->appendRequested($auditContext);
+        $commitConfirmed = false;
+        $runner = $this->transactions->withAfterCommit(static function (\PDO $db, mixed $result) use (&$commitConfirmed): void {
+            $commitConfirmed = true;
+        });
 
         try {
-            return $this->transactions->run(function (\PDO $db) use ($auditContext, $operation): mixed {
+            return $runner->run(function (\PDO $db) use ($auditContext, $operation): mixed {
                 $result = $operation($db);
 
                 $this->events->append($db, $this->terminalEvent($auditContext, $result));
@@ -28,7 +32,11 @@ final class PaymentActionGateway
                 return $result;
             });
         } catch (\Throwable $exception) {
-            $this->appendFailed($auditContext, $exception);
+            // A post-commit observer may throw after the economic/audit commit.
+            // Keep the durable terminal instead of appending a false FAILED.
+            if (!$commitConfirmed) {
+                $this->appendFailed($auditContext, $exception);
+            }
             throw $exception;
         }
     }

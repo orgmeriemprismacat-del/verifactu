@@ -1,6 +1,6 @@
 # UC-086 · Revalidació de main i límit postcommit — 16/10/2026
 
-**Estat:** UC-086 **PARCIAL / NO-GO**, implementació i documentació de la correcció en la mateixa PR #927 **EN BRANCA**; no fusionada, no provada en entorn, no desplegada. No s'ha creat una implementació competidora. Aquesta nota **SUPERADA PER** l'afirmació anterior segons la qual tota excepció de runService comporta necessàriament una transacció econòmica revertida; conserva intactes els dossiers 00–03 com a antecedents.
+**Estat:** UC-086 **PARCIAL / NO-GO**, implementació i documentació de la correcció en la mateixa PR #927 **EN BRANCA**; no fusionada, no provada en entorn, no desplegada. No s'ha creat una implementació competidora. Aquesta nota deixa **SUPERADA** l'afirmació anterior segons la qual tota excepció del gateway comporta necessàriament una transacció econòmica revertida; conserva intactes els dossiers 00–03 com a antecedents.
 
 ## SHA, fonts i decisions
 
@@ -23,11 +23,11 @@
 
 ## Defecte concret corregit en el mateix front #927
 
-**D-086-POSTCOMMIT-01 — sif/src/Service/PaymentActionGateway.php i sif/src/Database/TransactionRunner.php.** En runService, una transacció podia haver fet COMMIT amb terminal SUCCEEDED/REUSED i després el servei fallar en una operació postcommit; el catch afegia un terminal FAILED, suggerint falsament rollback del moviment econòmic. Ara TransactionRunner ofereix hook withAfterCommit() només després de confirmació de commit, preserva hooks anteriors i marca el límit durable abans que un postcommit preexistent pugui fallar. runService **no** escriu FAILED si el commit ja s'ha confirmat, però propaga l'error original; els errors abans del commit conserven la via FAILED independent i rollback. No crea reintents ni altera els moviments o el receptor.
+**D-086-POSTCOMMIT-01 — sif/src/Service/PaymentActionGateway.php i sif/src/Database/TransactionRunner.php.** En runService i també en run amb un hook postcommit preexistent, una transacció podia haver fet COMMIT amb terminal SUCCEEDED/REUSED i després fallar en una operació postcommit; el catch afegia un terminal FAILED, suggerint falsament rollback del moviment econòmic. Ara TransactionRunner ofereix hook withAfterCommit() només després de confirmació de commit, preserva hooks anteriors i marca el límit durable abans que un postcommit preexistent pugui fallar. runService i run **no** escriuen FAILED si el commit ja s'ha confirmat, però propaguen l'error original; els errors abans del commit conserven la via FAILED independent i rollback. No crea reintents ni altera els moviments o el receptor.
 
 **Límits conscients:** un COMMIT fallit o físicament indeterminat encara no té resultat fiable i requereix conciliació externa, no es marca èxit. Un servei de múltiples commits no pot usar runService per fer veure que tota la saga és atòmica; si un pas postcommit falla, cal un event de fase/incident del consumidor responsable sense compensar o sobreescriure un cobrament existent. El nou hook és genèric i no substitueix outbox o journal durable.
 
-**Regressions versionades:** PaymentActionServiceAuditTest::testPostCommitFailureDoesNotWriteContradictoryFailedTerminal i testPreviousAfterCommitHookFailureStillPreservesCommittedTerminal. Exerciten una transacció confirmada + excepció immediata i l'excepció d'un hook preexistent. Conserven una parella REQUESTED/SUCCEEDED i la propagació de l'error. La suite unitària completa encara no s'ha reexecutat en aquesta sessió.
+**Regressions versionades:** PaymentActionServiceAuditTest::testPostCommitFailureDoesNotWriteContradictoryFailedTerminal, testPreviousAfterCommitHookFailureStillPreservesCommittedTerminal i testDirectRunPostCommitHookFailurePreservesCommittedTerminal. Exerciten una transacció confirmada + excepció immediata i l'excepció d'un hook preexistent als dos mètodes. Conserven una parella REQUESTED/SUCCEEDED i la propagació de l'error. La suite unitària completa encara no s'ha reexecutat en aquesta sessió.
 
 ## Comparació canònica / codi-drive / original i estat de promoció
 
@@ -46,9 +46,9 @@ Una diferència de blob amb l'origen no és una regressió per si mateixa. Cap f
 
 ## Proves i barreres
 
-- **PASS executat en aquesta continuació, amb classes de producció de la correcció reconstruïdes i PDO/events sintètics PHP 8.4.24:** 6 casos (3 runner i 3 gateway) i php -l dels dos fitxers productius. S'ha comprovat amb el hash del blob que les fonts modificades corresponen als bytes publicats; aquests casos **no** són les proves del runner versionat complet, ni MySQL.
+- **PASS executat en aquesta continuació, amb classes de producció de la correcció reconstruïdes i PDO/events sintètics PHP 8.4.24:** 7 casos (3 runner i 4 gateway) i php -l dels dos fitxers productius. S'ha comprovat amb el hash del blob que les fonts modificades corresponen als bytes publicats; aquests casos **no** són les proves del runner versionat complet, ni MySQL.
 - **PROVES HISTÒRIQUES de #927@a63c82d5, NO REEXECUTADES ARA:** 115 PHP PASS / 0 FAIL i 19 comprovacions SQL SQLite PASS / 0 FAIL, sobre una branca amb dobles en diferents dominis. Les noves dues regressions queden versionades però no comptabilitzades entre els sis tests aïllats.
-- **FAIL de negoci reproduït:** terminal FAILED contradictori després de COMMIT confirmat en el contracte antic, corregit a la candidata; no s'ha fet una prova MySQL física.
+- **FAIL reproduït amb control negatiu:** 3 de 4 escenaris aïllats fallen amb el gateway anterior (dos de runService i un de run), mentre que la candidata corregida passa 4/4; el quart escenari ja passava i protegeix el rollback precommit. No s'ha fet una prova MySQL física.
 - **NO EXECUTAT:** suite PHP global i nova execució íntegra de run-uc086-audit-no-db.php (mbstring no disponible en aquest entorn); MySQL 8/FK/permisos, concurrència/crash/COMMIT incert, HTTP/sessió/HMAC/CSRF, Redsys bancari, PDF/SMTP/Moodle/AEAT, CI nova, navegador, hosting i E2E. Respectar ajornaments existents.
 
 ## Dependències, configuració i criteris de sortida

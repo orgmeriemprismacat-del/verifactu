@@ -48,7 +48,8 @@
   ],
   "new_tests": [
     "PaymentActionServiceAuditTest::testPostCommitFailureDoesNotWriteContradictoryFailedTerminal",
-    "PaymentActionServiceAuditTest::testPreviousAfterCommitHookFailureStillPreservesCommittedTerminal"
+    "PaymentActionServiceAuditTest::testPreviousAfterCommitHookFailureStillPreservesCommittedTerminal",
+    "PaymentActionServiceAuditTest::testDirectRunPostCommitHookFailurePreservesCommittedTerminal"
   ],
   "executed_this_turn": {
     "runtime": "PHP 8.4.24",
@@ -58,7 +59,7 @@
       "fail": 0
     },
     "gateway_commit": {
-      "pass": 3,
+      "pass": 4,
       "fail": 0
     },
     "php_lint_production": {
@@ -67,7 +68,17 @@
     },
     "known_local_production_blob_shas": {
       "TransactionRunner": "e43a227b50be71ab4f0e7ef38adec9b4ad86ecf8",
-      "PaymentActionGateway": "cef27d1de33899970a7040b08c3f139ca975788e"
+      "PaymentActionGateway": "406ec893f2bf44c7037877480a527d4662ca5cc3"
+    },
+    "negative_control": {
+      "against_unfixed_gateway": {
+        "expected_fails": 3,
+        "passes": 1
+      },
+      "against_corrected_gateway": {
+        "passes": 4,
+        "fails": 0
+      }
     }
   },
   "historical_not_rerun": {
@@ -91,5 +102,25 @@
     "no DB migration",
     "no flags"
   ],
-  "status": "PARTIAL_NO_GO"
+  "status": "PARTIAL_NO_GO",
+  "increment_2_parent": "0ea893f803b02b27a432892b0354beadc5a2cee9",
+  "additional_modified_blobs": [
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "sha": "406ec893f2bf44c7037877480a527d4662ca5cc3"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionServiceAuditTest.php",
+      "sha": "75f39388cbef858a2fb026198d458f9e9acd13d8"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/04-revalidacio-main-i-postcommit-2026-10-16.md",
+      "sha": "d3bff67e5ce398c398db37b703dc05018019b61a"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/03-connectors-redsys-i-canvi-curs-2026-10-16.md",
+      "sha": "5fce50ab26f6befc76b2441ead669f08837fa75b"
+    }
+  ],
+  "scope_update": "same postcommit commitment rule applies to PaymentActionGateway::run and ::runService"
 }

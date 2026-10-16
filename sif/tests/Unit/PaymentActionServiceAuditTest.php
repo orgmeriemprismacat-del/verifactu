@@ -128,6 +128,26 @@ final class PaymentActionServiceAuditTest
         Assert::same(['REQUESTED', 'SUCCEEDED'], array_column($events->events, 'result'));
     }
 
+    public function testDirectRunPostCommitHookFailurePreservesCommittedTerminal(): void
+    {
+        $db = new GatewayMemoryPdo(); $events = new ServiceAuditEvents();
+        $failure = new \DomainException('postcommit failure in direct run');
+        $tx = new TransactionRunner($db, null, static function (\PDO $db, mixed $result) use ($failure): never {
+            throw $failure;
+        });
+        $gateway = new PaymentActionGateway($db, $tx, $events);
+        $caught = Assert::throws(\DomainException::class, static fn () => $gateway->run(
+            self::context(), static function (\PDO $db): array {
+                $db->balance = 73;
+                return ['uuid_run' => 'direct-run'];
+            }
+        ));
+        Assert::same($failure, $caught);
+        Assert::same(73, $db->balance);
+        Assert::same(false, $db->inTransaction());
+        Assert::same(['REQUESTED', 'SUCCEEDED'], array_column($events->events, 'result'));
+    }
+
     private static function context(): array
     {
         return ['request_id' => 'same-request', 'correlation_id' => 'same-correlation',

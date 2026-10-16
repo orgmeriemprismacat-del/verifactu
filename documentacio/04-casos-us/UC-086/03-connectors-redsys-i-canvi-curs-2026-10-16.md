@@ -1,4 +1,4 @@
-> **Vigència posterior 16/10/2026:** [revalidació de main i correcció del límit postcommit](04-revalidacio-main-i-postcommit-2026-10-16.md). **SUPERADA PER aquest increment de #927** la hipòtesi que tota excepció de runService significa rollback: un commit confirmat preserva el terminal i no s'afegeix FAILED contradictori. La resta d'històric, decisions, límits i dependències d'aquest dossier es conserva.
+> **Vigència posterior 16/10/2026:** [revalidació de main i correcció del límit postcommit](04-revalidacio-main-i-postcommit-2026-10-16.md). **SUPERADA PER aquest increment de #927** la hipòtesi que tota excepció de run o runService significa rollback: un commit confirmat preserva el terminal i no s'afegeix FAILED contradictori. La resta d'històric, decisions, límits i dependències d'aquest dossier es conserva.
 
 # UC-086 · Connectors Redsys i canvi de curs
 
