@@ -19,6 +19,7 @@ final class SummaryDb extends PDO {
     public ?int $dropUpdateId = null;
     public ?int $failReadId = null;
     public bool $failCommit = false;
+    public array $engines = ['inscripcions'=>'InnoDB', 'regal'=>'InnoDB'];
     private bool $active = false;
     private array $before = [];
     public function __construct(array $inscriptions, array $gifts = []) {
@@ -44,10 +45,14 @@ final class SummaryDb extends PDO {
     }
 }
 final class SummaryStatement extends PDOStatement {
-    private array|false $selected = false;
+    private array|string|false $selected = false;
     public function __construct(private SummaryDb $db, private string $sql) {}
     public function execute(?array $params=null): bool {
         $params ??= [];
+        if (str_contains($this->sql,'information_schema.TABLES')) {
+            $this->selected = $this->db->engines[(string)$params[0]] ?? false;
+            return true;
+        }
         if (str_starts_with($this->sql,'SELECT ')) {
             $id=(int)$params[0];
             if ($this->db->failReadId === $id) return false;
@@ -81,6 +86,7 @@ final class SummaryStatement extends PDOStatement {
         throw new RuntimeException('Unexpected query: '.$this->sql);
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed { return $this->selected; }
+    public function fetchColumn(int $column=0): mixed { return $this->selected; }
 }
 function check(bool $ok,string $msg): void { if(!$ok) throw new RuntimeException($msg); }
 function conflict(callable $action,string $label,int $code=409): void {
@@ -141,6 +147,13 @@ $unknownCommit=new SummaryDb([11=>insc(),12=>insc()]);
 $unknownCommit->failCommit=true;
 conflict(fn()=>$proj->sync($unknownCommit,$rel,$uuid,'A2026/7','PAID'),'failed commit is retryable',503);
 check($unknownCommit->inscriptions[11]['OBSERVACIONS']==='Earlier note','Rollback after failed commit mock');
+$nonTransactional = new SummaryDb([11=>insc()]);
+$nonTransactional->engines['inscripcions']='MyISAM';
+conflict(fn()=>$proj->sync($nonTransactional,[['source_type'=>'INSCRIPCIO','source_id'=>11]],$uuid,'A2026/7','PAID'),'MyISAM WEB table rejected');
+check($nonTransactional->inscriptions[11]['OBSERVACIONS']==='Earlier note','No write when legacy engine is nontransactional');
+$engineUnknown = new SummaryDb([11=>insc()]);
+unset($engineUnknown->engines['inscripcions']);
+conflict(fn()=>$proj->sync($engineUnknown,[['source_type'=>'INSCRIPCIO','source_id'=>11]],$uuid,'A2026/7','PAID'),'missing WEB engine metadata rejected');
 final class SummarySifDb extends PDO {
     public function __construct(private bool $inTx=false) {}
     public function inTransaction(): bool { return $this->inTx; }
