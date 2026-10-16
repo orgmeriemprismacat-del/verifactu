@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\TpvReconciliationRepository;
 
@@ -42,12 +43,25 @@ final class TpvReconciliationService
             throw SifException::validation('TPV reconciliation requires 1 to 5000 rows');
         }
 
+        // Validate the full normalized batch before writes and before any
+        // replay: a client-supplied file hash is not proof of row identity.
+        if (!array_is_list($rows)) {
+            throw SifException::validation('TPV reconciliation rows must be a list');
+        }
+        $normalizedRows = [];
+        foreach ($rows as $index => $row) {
+            if (!is_array($row)) {
+                throw SifException::validation('Invalid TPV reconciliation row ' . ($index + 1));
+            }
+            $normalizedRows[] = $this->normalizeRow($row, $index);
+        }
+
         return $this->transactions->run(function (\PDO $db) use (
             $inputHash,
             $idempotencyKey,
             $actorId,
             $correlationId,
-            $rows
+            $normalizedRows
         ): array {
             $existing = $this->reconciliations->findRunByIdempotencyKey(
                 $db,
@@ -64,11 +78,14 @@ final class TpvReconciliationService
                     );
                 }
 
-                return $this->projection(
-                    $db,
-                    $existing,
-                    true
-                );
+                if ((string) ($existing['STATUS'] ?? '') !== 'COMPLETED') {
+                    throw SifException::conflict('TPV reconciliation run is not complete');
+                }
+
+                $projection = $this->projection($db, $existing, true);
+                $this->assertReplayMatches($normalizedRows, $projection['items']);
+
+                return $projection;
             }
 
             $run = $this->reconciliations->createRun(
@@ -87,9 +104,8 @@ final class TpvReconciliationService
                 'missing_source' => 0,
             ];
 
-            foreach ($rows as $index => $row) {
-                $normalized = $this->normalizeRow($row, $index);
-                $item = $this->reconcileRow($db, $normalized);
+            foreach ($normalizedRows as $row) {
+                $item = $this->reconcileRow($db, $row);
                 $this->reconciliations->appendItem(
                     $db,
                     (string) $run['uuid_run'],
@@ -484,28 +500,58 @@ final class TpvReconciliationService
         return $rows;
     }
 
+    /**
+     * Verify the actual normalized source rows against their immutable
+     * stored item snapshots, including on runs created before this guard.
+     * A matching external INPUT_HASH alone is not enough for replay.
+     */
+    private function assertReplayMatches(array $normalizedRows, array $storedItems): void
+    {
+        if (count($normalizedRows) !== count($storedItems)) {
+            throw SifException::conflict('TPV reconciliation rows differ from stored run');
+        }
+
+        foreach ($normalizedRows as $index => $row) {
+            $stored = $storedItems[$index];
+            $detail = $stored['difference'] ?? null;
+            if (!is_array($detail)
+                || (string) ($stored['SOURCE_REFERENCE'] ?? '') !== $row['ds_order']
+                || (string) ($detail['source_line'] ?? '') !== (string) $row['source_line']
+                || (string) ($detail['movement_type'] ?? '') !== $row['movement_type']
+                || (string) ($detail['amount'] ?? '') !== $row['amount']
+                || (string) ($detail['movement_date'] ?? '') !== $row['movement_date']
+            ) {
+                throw SifException::conflict('TPV reconciliation rows differ from stored run');
+            }
+        }
+    }
+
     private function money(mixed $value): string
     {
+        // Accept the same JSON numeric/string types, without floating-point
+        // arithmetic or rounding away fractional cents in the ledger.
         if (!is_int($value) && !is_float($value) && !is_string($value)) {
             throw SifException::validation('Invalid TPV amount');
         }
-
-        $raw = trim((string) $value);
-        if (preg_match('/^\d+(?:\.\d{1,2})?$/D', $raw) !== 1) {
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid TPV amount');
+        }
+        if ($cents <= 0) {
             throw SifException::validation('Invalid TPV amount');
         }
 
-        $amount = (float) $raw;
-        if ($amount <= 0) {
-            throw SifException::validation('Invalid TPV amount');
-        }
-
-        return number_format($amount, 2, '.', '');
+        return DecimalAmount::format($cents);
     }
 
     private function sameMoney(string $left, string $right): bool
     {
-        return (int) round(((float) $left) * 100)
-            === (int) round(((float) $right) * 100);
+        try {
+            return DecimalAmount::cents($left) === DecimalAmount::cents($right);
+        } catch (\InvalidArgumentException $exception) {
+            // Invalid stored amounts must never be treated as MATCHED.
+            throw SifException::conflict('Invalid stored amount in TPV reconciliation');
+        }
     }
 }
