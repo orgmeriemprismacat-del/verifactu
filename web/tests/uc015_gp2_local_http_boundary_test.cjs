@@ -142,6 +142,14 @@ async function run() {
     let tampered=tokens.valid.slice(0,15)+(tokens.valid[15]==='A'?'B':'A')+tokens.valid.slice(16);
     check((await ajax(await post(tampered))).status===400,'tampered token denied');
     check((await ajax(await post(tokens.legacy))).status===200,'legacy drain unchanged when OFF');
+    // Historical V1 path links remain readable even though ALL new links
+    // use #fragments. The canonical PAY gateway strips the path bearer.
+    const oldPath = await request(n, '/pagaments/' + encodeURIComponent(tokens.legacy));
+    check(oldPath.status === 303, 'historical V1 path returns redirect');
+    check(/^\/pagaments\/\?view=[0-9a-f]{16}$/.test(oldPath.headers.location), 'historical path bearer scrubbed');
+    check((await ajax(oldPath)).status === 200, 'historical V1 path remains usable');
+    const badOldPath = await request(n, '/pagaments/' + encodeURIComponent('tampered!bearer'));
+    check(badOldPath.status === 400, 'malformed old path rejected at gateway');
     check((await request(n,'/pagaments/','POST','accessToken=X','','https://other.invalid')).status===403,'foreign origin denied');
     check((await request(n,'/pagaments/','POST','accessToken=X')).status===403,'missing origin denied');
     check((await request(n,'/pagaments/','POST','accessToken%5B%5D=X','','https://pay-dev.prisma.cat')).status===400,'array token rejected');
