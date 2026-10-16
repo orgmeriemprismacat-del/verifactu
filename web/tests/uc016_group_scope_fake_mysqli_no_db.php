@@ -18,6 +18,7 @@ class mysqli
     public array $statements = [];
     public bool $breakExecute = false;
     public bool $breakResponsibleFetch = false;
+    public bool $breakFetch = false;
     public function __construct(public array $members, public array $responsibles) {}
     public function prepare(string $sql): FakeGroupStmt
     {
@@ -60,10 +61,11 @@ final class FakeGroupStmt
         $this->num_rows = count($this->rows);
         return true;
     }
-    public function fetch(): bool
+    public function fetch(): ?bool
     {
         if ($this->responsible && $this->db->breakResponsibleFetch) return false;
-        if (!isset($this->rows[$this->offset])) return false;
+        if (!$this->responsible && $this->db->breakFetch && $this->offset >= 1) return false;
+        if (!isset($this->rows[$this->offset])) return null;
         $row = $this->rows[$this->offset++];
         foreach ($this->refs as $key => &$target) $target = $row[$key] ?? null;
         return true;
@@ -135,6 +137,12 @@ $test('missing responsible fetch after store_result rejected', static function (
     $db = new mysqli($members, $responsible);
     $db->breakResponsibleFetch = true;
     $expectReject($db, '1.00', 'GROUP_BILLING_RESPONSIBLE_NOT_AVAILABLE');
+});
+$test('truncated fetch error cannot return partial group scope', static function () use ($members, $responsible, $expectReject, $check): void {
+    $db = new mysqli($members, $responsible);
+    $db->breakFetch = true;
+    $expectReject($db, '10.00', 'GROUP_PAYMENT_FETCH_FAILED');
+    $check(count($db->queries) === 1, 'fetch error contacted responsible before full scope');
 });
 $test('database exception still closes active cursor', static function () use ($members, $responsible, $expectReject): void {
     $db = new mysqli($members, $responsible);
