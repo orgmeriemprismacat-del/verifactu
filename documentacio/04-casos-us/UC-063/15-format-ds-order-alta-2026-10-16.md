@@ -87,6 +87,10 @@ Ara, immediatament després dels guards de source/entorn i **abans** de validar 
 - [Run UC-063 #38834985678](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38834985678) a aquest merge i [SIF MySQL #38834985630](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38834985630): tots els jobs consultats amb `steps=null` i `runner_id=null`, classificats **NO EXECUTATS de forma observable**. Incidència ja oberta #793.
 - La prova amb PHP 8.4.24 ha comprovat el patró de manera independent amb **1.020/1.020 casos PASS**, però **no** ha executat ni el servei real ni les proves versionades, perquè el checkout privat no està disponible per al PHP local i `pdo_mysql` no està instal·lat.
 
+## Inventari de proves versionades al head revisat
+
+Les dues classes del runner offline contenen **29 mètodes d'intenció i 7 de correlació del callback = 36 tests escrits**, dels quals **6 mètodes són nous** en aquesta PR (2 per ordre, 3 per moneda/terminal, 1 per bloqueig precoç del ledger REGAL). Aquest nombre correspon a les definicions `public function test...` als blobs de GitHub, **no** a proves executades ni superades en PHP8.2/8.4. Els runners MySQL especialitzats i la resta del SIF continuen pendents d'execució amb entorn propi.
+
 ## Estat
 
 **DOCUMENTAT:** sí. **IMPLEMENTAT:** només en la branca d'aquesta PR, no a main. **PROVAT:** patró PHP 18/18 local, no classe/suite integrades. **VERIFICAT:** pendent (test offline, 7 casos MySQL de dues sessions sobre `sif_test*`, callbacks signats, journal/worker, E2E Redsys sandbox). **DESPLEGAT:** NO.
