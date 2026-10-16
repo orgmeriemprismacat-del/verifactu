@@ -156,18 +156,5 @@ value="<?= packBillingEscape($billing[$field] ?? '') ?>">
 <p><button type="submit">Confirmar dades de facturació</button></p>
 </form>
 <?php endif; ?>
-</main><script>
-/* UC-128: client feedback only. The PAY and SIF servers revalidate this. */
-(() => {
-    'use strict';
-    const province = document.querySelector('input[name="billing_province"]');
-    const country = document.querySelector('input[name="billing_country"]');
-    if (!province || !country) return;
-    const sync = () => {
-        province.required = country.value.trim().toUpperCase() === 'ES';
-    };
-    country.addEventListener('input', sync);
-    sync();
-})();
-</script>
+</main>
 </body></html>
