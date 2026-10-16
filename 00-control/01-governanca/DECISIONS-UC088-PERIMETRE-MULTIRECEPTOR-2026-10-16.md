@@ -19,7 +19,7 @@
 
 ## DEC-UC088-DESCOMPTE-AMICS-APARCAT-2026-10-16-02
 
-- **Estat:** **ACORDADA LA SUSPENSIÓ DE PRIORITAT** de la variant **descompte d'amics** (no és una exclusió definitiva de producte).
+- **Estat:** **APARCADA — ACORDADA LA SUSPENSIÓ DE PRIORITAT** de la variant **descompte d'amics** (no és una exclusió definitiva de producte). No esborrar ni retirar codi o històrics per aquest acord.
 - **Confirmació:** «el descompte d'amics no se si el tornarem a aplicar. de moment aparca aquest cas».
 - **Aplicació:** no utilitzar aquesta variant per decidir les regles universals de UC-088 ni continuar-ne ara el desenvolupament o les proves específiques. Preservar-ne l'històric i la traçabilitat. **La PR #948**, de reserva d'IDPAG de la ruta `web/DescompteAmic.php`, queda com a **esborrany en espera de decisió de reactivació**, no s'ha de fusionar ni desplegar per aquesta resposta.
 - **No supera** `DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01` per a la resta de productes. No desactiva automàticament una ruta real en hosting ni n'autoritza la retirada; això exigiria decisió operativa separada.
