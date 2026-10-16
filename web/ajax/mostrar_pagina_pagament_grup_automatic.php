@@ -68,6 +68,13 @@ catch(Throwable $e) {
     if (isset($connexio) && is_object($connexio)) {
         try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
     }
+    // A DB/service error must never look like a successful AJAX checkout.
+    // Preserve a 400 from the authenticated token guard; unknown failures
+    // are temporarily unavailable, not proof of missing or paid debt.
+    $status = http_response_code();
+    if (!is_int($status) || $status < 400) {
+        http_response_code($e->getCode() === 404 ? 404 : 503);
+    }
     if ($e->getCode() === 404) echo mostrarPagina404();
     else echo missatgeError('1501');
 }
