@@ -232,7 +232,7 @@ final class CourseRegistrationPromotionGuard
             }
             $values[] = (string) $value;
         }
-        if (!ctype_digit($values[0]) || (int) $values[0] <= 0 || $values[4] !== '1') {
+        if (preg_match('/^[0-9]+$/D', $values[0]) !== 1 || (int) $values[0] <= 0 || $values[4] !== '1') {
             throw new RuntimeException('COURSE_MEETING_PROMOTION_EVIDENCE_INVALID');
         }
         return hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
