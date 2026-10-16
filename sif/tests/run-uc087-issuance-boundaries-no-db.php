@@ -71,6 +71,48 @@ try {
     uc087BoundaryPass('frozen billing preserves domicile and explicit type',
         $snapshot['invoice']['billing'] === $billing);
 
+    // ES province is a confirmed operational field, not a country inference.
+    // It must be checked even when a direct issuer bypasses the PAY forms.
+    $spanish = $payload;
+    $spanish['billing']['country'] = 'ES';
+    $spanish['billing']['province'] = 'Barcelona';
+    $spanishSnapshot = $factory->freeze($spanish, 'A2026/000003', $date);
+    uc087BoundaryPass('ES nonblank province survives fiscal freeze',
+        $spanishSnapshot['invoice']['billing']['province'] === 'Barcelona');
+
+    foreach ([
+        'absent' => null,
+        'empty' => '',
+        'ascii spaces' => '   ',
+        'unicode nbsp' => "\\u{00A0}",
+        'unicode em space' => "\\u{2003}",
+        'unicode narrow nbsp' => "\\u{202F}",
+        'invalid UTF-8' => "\\xFF",
+    ] as $label => $province) {
+        $candidate = $spanish;
+        if ($label === 'absent') {
+            unset($candidate['billing']['province']);
+        } else {
+            $candidate['billing']['province'] = $province;
+        }
+        uc087BoundaryReject('ES province before freeze: ' . $label, 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000004', $date));
+    }
+
+    $foreignWithoutRegion = $payload;
+    $foreignWithoutRegion['billing']['province'] = '';
+    $foreignSnapshot = $factory->freeze($foreignWithoutRegion, 'A2026/000005', $date);
+    uc087BoundaryPass('non-ES domicile need not invent a Spanish province',
+        $foreignSnapshot['invoice']['billing']['country'] === 'FR'
+        && $foreignSnapshot['invoice']['billing']['province'] === '');
+
+    $simplifiedWithoutRegion = $spanish;
+    $simplifiedWithoutRegion['type'] = 'F2';
+    unset($simplifiedWithoutRegion['billing']['province']);
+    $f2Snapshot = $factory->freeze($simplifiedWithoutRegion, 'A2026/000006', $date);
+    uc087BoundaryPass('F2 province exception is unchanged',
+        $f2Snapshot['invoice']['type'] === 'F2');
+
     $unclassified = $billing;
     unset($unclassified['id_type']);
     $foreign = $billing;
