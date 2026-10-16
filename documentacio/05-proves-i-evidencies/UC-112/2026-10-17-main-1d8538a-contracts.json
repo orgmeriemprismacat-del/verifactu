@@ -179,5 +179,40 @@
       "json_valid": true
     },
     "scope": "No main sources exercised by PHP; synthetic strings only; no DB, bank, or other side effects"
+  },
+  "latest_main_recheck": {
+    "main_commit": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+    "compared_to_original": "1d8538ad50af6da47e3db4f64a36acf041528d50",
+    "ahead_by": 14,
+    "finding": "No differences in seven UC-112 production/runtime/repository/status and PAY manifest blobs revisited; the main 11/8 result remains valid for these unchanged paths at this SHA",
+    "unchanged_sha": {
+      "sif/config/pay-domain-deployment.json": "ed6511e40884ec3a30455ffbce048158e8d9900f",
+      "sif/src/Service/RedsysGroupPaymentIntentService.php": "23f019d41060a96517bb6ef98cc5192047c6617b",
+      "sif/src/Service/RedsysPackPaymentIntentService.php": "fd3acea2b09ab81a5836b5e419685b688381cb32",
+      "sif/src/Service/VerifiedIntentRetirementService.php": "6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988",
+      "sif/src/Service/RedsysPaymentIntentService.php": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a",
+      "sif/src/Repository/RedsysPaymentIntentRepository.php": "735edecb4cd2247693c1fd6e1a6786937d054204",
+      "sif/src/Service/RedsysCoursePaymentStatusService.php": "eb6c9b1e026c8592686b0b07f5cf101bdb2359b6"
+    },
+    "side_change_scope": "UC-106/107 enrollment/confirmation sources not reused for UC112 defects; compare_commit_files checked; not a full E2E retest"
+  },
+  "latest_ci": {
+    "workflow": "UC-112 offline frozen intent and expiry",
+    "run_id": 38979801064,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38979801064",
+    "head_commit": "0110946a529bc213054e188127ed1e7357015af1",
+    "observed_jobs": [
+      {
+        "name": "PHP 8.2",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "name": "PHP 8.4",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "interpretation": "CI_BLOCKED: no job steps observed; no PHP execution/functional FAIL accredited"
   }
 }
