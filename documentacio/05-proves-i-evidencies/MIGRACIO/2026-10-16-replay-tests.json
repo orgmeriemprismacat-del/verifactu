@@ -1,0 +1,99 @@
+{
+  "baseline_sha": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "unit_tests": {
+    "engine": "Python 3 / SQLite 3",
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "command": "python -m unittest discover -s scripts/migration/tests -p 'test_historical_replay.py' -v"
+  },
+  "real_snapshot_rehearsal": {
+    "engine": "SQLite 3 / Python 3; not MySQL",
+    "package_sha256": "e52b53f07c0f3590d45c7376be69b7fa3cb60859063a96fd717380414ebafb68",
+    "tables": 24,
+    "rows": 1104036,
+    "first_replay": {
+      "ok": true,
+      "mode": "REPLAYED",
+      "tables": {
+        "billing_profile_history": "INSERTED_AND_VERIFIED",
+        "commercial_operation": "INSERTED_AND_VERIFIED",
+        "commercial_operation_line": "INSERTED_AND_VERIFIED",
+        "commercial_operation_party": "INSERTED_AND_VERIFIED",
+        "credit_balance": "INSERTED_AND_VERIFIED",
+        "enrollment_fund_movement": "INSERTED_AND_VERIFIED",
+        "enrollment_fund_movement_provenance": "INSERTED_AND_VERIFIED",
+        "enrollment_import_item": "INSERTED_AND_VERIFIED",
+        "enrollment_import_run": "INSERTED_AND_VERIFIED",
+        "fact_rels": "INSERTED_AND_VERIFIED",
+        "fact_rels_context": "INSERTED_AND_VERIFIED",
+        "factura": "INSERTED_AND_VERIFIED",
+        "factura_documents": "INSERTED_AND_VERIFIED",
+        "factura_linia": "INSERTED_AND_VERIFIED",
+        "factura_rectificacio": "INSERTED_AND_VERIFIED",
+        "invoice_before_payment_coverage": "INSERTED_AND_VERIFIED",
+        "operation_line_invoice_link": "INSERTED_AND_VERIFIED",
+        "operational_event": "INSERTED_AND_VERIFIED",
+        "payment_allocation": "INSERTED_AND_VERIFIED",
+        "payment_external_receipt_claim": "INSERTED_AND_VERIFIED",
+        "payment_transaction": "INSERTED_AND_VERIFIED",
+        "reconciliation_item": "INSERTED_AND_VERIFIED",
+        "reconciliation_run": "INSERTED_AND_VERIFIED",
+        "sif_audit_event": "INSERTED_AND_VERIFIED"
+      },
+      "production_ready": false
+    },
+    "second_replay": {
+      "ok": true,
+      "mode": "REPLAYED",
+      "tables": {
+        "billing_profile_history": "REUSED_IDENTICAL",
+        "commercial_operation": "REUSED_IDENTICAL",
+        "commercial_operation_line": "REUSED_IDENTICAL",
+        "commercial_operation_party": "REUSED_IDENTICAL",
+        "credit_balance": "INSERTED_AND_VERIFIED",
+        "enrollment_fund_movement": "REUSED_IDENTICAL",
+        "enrollment_fund_movement_provenance": "REUSED_IDENTICAL",
+        "enrollment_import_item": "REUSED_IDENTICAL",
+        "enrollment_import_run": "REUSED_IDENTICAL",
+        "fact_rels": "REUSED_IDENTICAL",
+        "fact_rels_context": "REUSED_IDENTICAL",
+        "factura": "REUSED_IDENTICAL",
+        "factura_documents": "INSERTED_AND_VERIFIED",
+        "factura_linia": "REUSED_IDENTICAL",
+        "factura_rectificacio": "REUSED_IDENTICAL",
+        "invoice_before_payment_coverage": "REUSED_IDENTICAL",
+        "operation_line_invoice_link": "REUSED_IDENTICAL",
+        "operational_event": "REUSED_IDENTICAL",
+        "payment_allocation": "REUSED_IDENTICAL",
+        "payment_external_receipt_claim": "REUSED_IDENTICAL",
+        "payment_transaction": "REUSED_IDENTICAL",
+        "reconciliation_item": "REUSED_IDENTICAL",
+        "reconciliation_run": "REUSED_IDENTICAL",
+        "sif_audit_event": "REUSED_IDENTICAL"
+      },
+      "production_ready": false
+    },
+    "elapsed_seconds": 108.49,
+    "production_ready": false
+  },
+  "schema_inventory": {
+    "main_migrations": 99,
+    "dump_ledger": 58,
+    "matching_recorded_hashes": 58,
+    "unrecorded_files": 41
+  },
+  "not_executed": [
+    "MySQL 8 schema creation and replay",
+    "MySQL FK/trigger/concurrency validation",
+    "Complete legacy-to-SIF transformation",
+    "PRE and PROD",
+    "Live WEB/PAY/SIF integration"
+  ],
+  "source_code_sha256": "1162fe68ebe84811717c538d866ae1359c4bb9481393c56c55f659708de0f1aa",
+  "notes": [
+    "Real snapshot replay exercised data path; post_steps_required reporting added afterward and covered by the final unit run.",
+    "No real rows or private evidence included in this repository evidence.",
+    "SQLite rehearsal has no MySQL semantics certification."
+  ]
+}
