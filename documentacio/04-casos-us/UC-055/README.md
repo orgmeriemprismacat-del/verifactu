@@ -14,3 +14,9 @@ L'històric es conserva. Les seves etiquetes de disseny que afirmaven que el wor
 Vegeu **§6 del dossier** per la revalidació contra `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`, la reproducció local sobre blobs idèntics (**10/10 PASS** de la protecció de bytes buits; **FAIL esperat** amb el blob antic), l'estat real de CI (jobs sense passos acreditats), i l'evidència **E2E local sintètica del 14/10** ja present a main, datada al commit `c2d4ecb45e1ccb792bfec2708a0505dce76b59ba`. Aquesta última evidència no acredita l'estat del hosting ni substitueix una execució al SHA actual.
 
 **Estat invariable:** codi corregit només a la #921; dependència de lectura #876 sense fusionar. UC-055 **PARCIAL / NO-GO**, sense merge, publicació web ni canvis d'entorn.
+
+## Protecció SQL addicional — revisió 16/10/2026
+
+El [dossier d'auditoria, §7](00-auditoria-consolidacio-2026-10-15.md) documenta una segona correcció **en la mateixa PR #921**: evitar un fals `READY` de metadades quan `PDO::prepare`/`execute` retornen `false`, o quan l'ID insertat és fals/zero. Els quatre errors s'han contrastat amb el blob anterior, i el runner aïllat passa **14/14** amb el nou codi (9 entrades buides, 1 positiva, 4 negatives SQL/ID). No és una prova MySQL real ni substitueix la verificació d'entorn.
+
+La dependència **#876/UC-080** continua oberta i sense duplicació; el resultat del cas és **PARCIAL / NO-GO** fins validació de CI, integració i gates d'entorn.
