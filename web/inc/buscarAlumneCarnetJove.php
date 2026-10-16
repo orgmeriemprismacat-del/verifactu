@@ -15,5 +15,10 @@ if (filter_var(getenv('WEB_CARNET_JOVE_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN
         'login' => $login, 'password' => $password, 'numeroDocument' => $doc,
     ]]);
     $value = is_object($result) ? ($result->return ?? null) : (is_array($result) ? ($result['return'] ?? null) : null);
+    // Only an explicit provider denial allows Alumne PrisMa fallback.
+    // Null, unknown shapes and empty answers are verification failures.
+    if (!in_array($value, [true, false, 'true', 'false'], true)) {
+        throw new RuntimeException('CARNET_JOVE_RESPONSE_INVALID', 503);
+    }
     $carnetJove = $value === true || $value === 'true';
 }
