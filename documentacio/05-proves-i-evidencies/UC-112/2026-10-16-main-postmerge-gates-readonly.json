@@ -105,14 +105,22 @@
       "status": "PASS",
       "source": "sif/src/Service/RedsysCoursePaymentStatusService.php",
       "detail": "Contains signedEvidenceRequiresReview and journal query; structural only"
+    },
+    {
+      "id": "retirement-locked-bank-terms-immutable",
+      "status": "FAIL",
+      "source": "sif/src/Service/VerifiedIntentRetirementService.php",
+      "detail": "main@23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c omits five-way initial-versus-locked comparison; #976 owner commit 794921c1004fd52f14c2173a58fe0a6e8755f805 implements it; not integrated",
+      "owner": "#976",
+      "owner_head_blob": "1291051247c9b20071f73ee63aa9ef7917164d20"
     }
   ],
   "totals": {
     "pass": 3,
-    "fail": 10
+    "fail": 11
   },
   "checker": "sif/tests/run-uc112-main-consolidation-contract.php",
-  "checker_status": "Published in audit PR #1010; NOT executed on complete authenticated checkout; deliberately not placed in blocking CI",
+  "checker_status": "14 read-only source checks; new locked bank terms guard FAIL on main, PASS in #976 owner by static exact blob. Not executed on full checkout.",
   "local_checker_lint": {
     "language": "PHP",
     "php_version": "8.4.24",
@@ -147,7 +155,9 @@
     "worker/invoice CHARGE",
     "SMTP/PDF/QR/AEAT",
     "package build",
-    "DEV/PRE/PROD"
+    "DEV/PRE/PROD",
+    "full original course/shared retirement runners from owner #976",
+    "CI jobs PHP 8.2/8.4 (runner did not start)"
   ],
   "constraints": [
     "no merges",
@@ -159,8 +169,19 @@
   "owners": {
     "group": "#852 / #976",
     "pack": "#856",
-    "manifest": "#976"
+    "manifest": "#976",
+    "locked_bank_terms": "#976"
   },
   "pull_request": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1010",
-  "overall": "PARCIAL / NO-GO"
+  "overall": "PARCIAL / NO-GO",
+  "main_third": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+  "local_immutable_comparator": {
+    "synthetic": true,
+    "php": "8.4.24",
+    "lint": "PASS",
+    "cases": 40,
+    "pass": 40,
+    "fail": 0,
+    "notes": "Extracted immutable comparison predicate only, NOT full original PHP service or PDO integration"
+  }
 }
