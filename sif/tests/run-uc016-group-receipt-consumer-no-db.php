@@ -5,6 +5,8 @@ declare(strict_types=1);
 /** Pure fake-PDO regression: no MySQL driver, network, SMTP or fiscal writes. */
 require __DIR__ . '/../src/Domain/DecimalAmount.php';
 require __DIR__ . '/../src/Service/GroupReceiptMailPolicy.php';
+require __DIR__ . '/../src/Service/NotificationMailComposer.php';
+require __DIR__ . '/../src/Service/PrivatePaymentNotificationWorker.php';
 
 use Prisma\Sif\Service\GroupReceiptMailPolicy;
 
@@ -178,5 +180,43 @@ foreach ($rejected as $name => $mutate) {
         fwrite(STDERR, "FAIL unexpected error {$name}: " . $error->getMessage() . "\n");
     }
 }
+// Exercise the *real* UC-019 mail composer and its private-worker allowlist,
+// not just the isolated GRUP policy. No PDO driver or SMTP transport.
+try {
+    $row = $fixture['row'];
+    $row['TEMPLATE_VERSION'] = 'v1';
+    $row['UUID_NOTIFICATION'] = '44444444-4444-4444-8444-444444444444';
+    $row['PAYLOAD_JSON'] = json_encode($fixture['payload'], JSON_THROW_ON_ERROR);
+    $db = new Uc016MailFakeDb($fixture['tables']);
+    $composed = (new Prisma\Sif\Service\NotificationMailComposer())
+        ->prepare($db, $db, $row, '');
+    if (($composed['ready'] ?? false) !== true
+        || ($composed['to'] ?? '') !== 'responsable@example.test'
+        || ($composed['attachments'] ?? null) !== []
+        || !str_contains((string) ($composed['subject'] ?? ''), 'grup')
+        || str_contains((string) ($composed['html'] ?? ''), 'F2026/')
+        || str_contains((string) ($composed['text'] ?? ''), '11111111-1111-')) {
+        throw new RuntimeException('GRUP composer leaked invoice data or omitted receipt');
+    }
+    $passed++;
+} catch (Throwable $error) {
+    $failed++;
+    fwrite(STDERR, "FAIL composer integration: " . $error->getMessage() . "\n");
+}
+try {
+    $allowed = (new ReflectionClass(Prisma\Sif\Service\PrivatePaymentNotificationWorker::class))
+        ->getConstant('APPROVED_CODES');
+    if (!is_array($allowed)
+        || count(array_filter($allowed, static fn(string $code): bool =>
+            $code === 'GROUP_RECEIPT_CONFIRMED')) !== 1
+        || in_array('COURSE_PAYMENT_CONFIRMED', $allowed, true)) {
+        throw new RuntimeException('GRUP consumer selection competes with COURSE');
+    }
+    $passed++;
+} catch (Throwable $error) {
+    $failed++;
+    fwrite(STDERR, "FAIL worker selection: " . $error->getMessage() . "\n");
+}
+
 printf("UC-016 GRUP private SMTP preflight: PASS %d / FAIL %d\n", $passed, $failed);
 exit($passed > 0 && $failed === 0 ? 0 : 1);
