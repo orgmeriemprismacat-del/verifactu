@@ -38,6 +38,9 @@ final class LegacySyncPostCommitVerifier
         if ($targets === []) {
             throw SifException::conflict('UC-047 has no syncable legacy relations');
         }
+        // PDO transactions do not make MyISAM tables transactional. A mixed
+        // legacy storage engine could otherwise persist half of this batch.
+        $this->assertTransactionalTables($legacyDb, $targets);
         if (!$legacyDb->beginTransaction()) {
             throw SifException::unavailable('UC-047 cannot begin WEB summary transaction');
         }
@@ -87,6 +90,32 @@ final class LegacySyncPostCommitVerifier
                 $legacyDb->rollBack();
             }
             throw $error;
+        }
+    }
+
+    /** @param list<array{type:string,id:int,legacy_invoice:?int}> $targets */
+    private function assertTransactionalTables(\PDO $db, array $targets): void
+    {
+        $tables = [];
+        foreach ($targets as $target) {
+            $tables[$target['type'] === 'INSCRIPCIO' ? 'inscripcions' : 'regal'] = true;
+        }
+        $names = array_keys($tables);
+        sort($names, SORT_STRING);
+        $query = $db->prepare(
+            'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?'
+        );
+        if ($query === false) {
+            throw SifException::unavailable('UC-047 cannot inspect WEB storage engine');
+        }
+        foreach ($names as $name) {
+            if (!$query->execute([$name])) {
+                throw SifException::unavailable('UC-047 WEB storage engine inspection failed');
+            }
+            $engine = $query->fetchColumn();
+            if (!is_string($engine) || strcasecmp(trim($engine), 'InnoDB') !== 0) {
+                throw SifException::conflict('UC-047 requires transactional WEB summary tables');
+            }
         }
     }
 
