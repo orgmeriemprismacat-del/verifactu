@@ -1,6 +1,10 @@
 # UC-112 · Congelar oferta, places i fiscalitat abans del TPV — auditoria canònica parcial
 
 
+> **REVALIDACIÓ SOBRE EL MAIN POSTERIOR #1008 — 16/10/2026, main@1253b53091fbee6b62f107f80cffe83199d0d39b:** continua **3 PASS / 10 FAIL** estructurals UC-112: el manifest PAY ha canviat a blob a0317b3b3f541e8156ffa9c06f938b5543d73bbb però encara omet vuit fitxers, i els blobs GRUP/PACK mantenen els dos blockers. WEB/enviarInscripcio sí ha avançat (blob 1ed5040aa695d1c281ead8975a10d17ba2aa89f5): el SHA anterior del dossier és foto històrica, **SUPERADA PER dossier 27** només per aquest fitxer. [Evidència JSON](../../05-proves-i-evidencies/UC-112/2026-10-16-main-postmerge-gates-readonly.json). Sense merge ni proves d'entorn des d'aquest lot.
+
+
+
 > **ESTAT CANÒNIC POSTMERGE · 16/10/2026, main@cbcb547c31967f43592a79a1cb36bfa18f8e5565 — [dossier 27](27-estat-main-i-bloquejos-postmerge-2026-10-16.md).**
 > Les PR **#993, #998, #1001, #962 i #862 ja estan integrades a main**, no només en branques: lector de journal/recuperació CURS/USOC/GRUP/PACK, resultat fiscal del worker i productor d'outbox GRUP, respectivament. **SUPERADA PER aquesta revalidació** la descripció d'aquests cinc lots com a «integració pendent» als apartats històrics inferiors, **sense esborrar-ne el text, els SHA o els resultats datats**. El nou test de contracte read-only detecta 10 pendents estructurals (8 omissions del manifest PAY de #976, reconnexió GRUP amb #852/#976 i PACK amb #856); 3 comprovacions estàtiques conformes. La migració de retirada està preparada però NO aplicada, cap prova MySQL/Redsys/SMTP/AEAT/E2E ni desplegament acreditats. **UC-112 PARCIAL / NO-GO**. No fer merge global de #852/#856 ni reactivar codi fiscal legacy.
 
