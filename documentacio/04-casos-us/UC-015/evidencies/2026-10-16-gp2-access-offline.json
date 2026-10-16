@@ -85,5 +85,77 @@
     "PR #856 multirecipient fiscal consent",
     "issue #741 PACK link revocation absent"
   ],
-  "safety": "No merge, no flags, no deployment, no FTP, no DB migrations, no real personal data; tests run on synthetic data only"
+  "safety": "No merge, no flags, no deployment, no FTP, no DB migrations, no real personal data; tests run on synthetic data only",
+  "continuation_2026_10_16_http_and_legacy_fragment": {
+    "scope": "UC-015 selective GP2/V1 new invitation privacy, PAY HTTP error recovery, no activation",
+    "code": {
+      "web/ajax/enviarInscripcioPack.php": "c434609d5aefef2470703f90ae8aaa428832e959",
+      "web/DescompteGrup.php": "773661b8ef19ca21d5b296ae0e6425cca649f118",
+      "web/ajax/mostrar_pagina_pagament_grup_automatic.php": "971c6642742a18552ff6e8cf5c7921ab4288bb1f",
+      "web/tests/uc015_gp2_cookie_denial_no_db_test.php": "dd9582dee11aa8d65c8c05f902f59682723662d1",
+      "web/tests/uc015_gp2_local_http_boundary_test.cjs": "9626710a6e886395bf5d73fb59f248b35fce5e03",
+      "web/tests/uc015_grouped_gp2_browser_cutover_test.php": "1662b845e70eba62c15a99f72e9bb8d011fc8838",
+      "web/inc/PrismaPayUrls.php": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
+      "web/js1619773569/pay-browser-privacy.js": "a7e711b9ab63746403bffbac9993137302a75763",
+      "sif/src/Http/PayBrowserPrivacy.php": "5a3dbecb05b4e4e0d5a181e7daf783d0f871ad34"
+    },
+    "tests": [
+      {
+        "tool": "PHP CLI 8.4.24",
+        "command": "php -d output_buffering=0 web/tests/uc015_gp2_cookie_denial_no_db_test.php",
+        "status": "PASS",
+        "cases": 9,
+        "stdout": "UC-015 synthetic PAY read boundary: 9 PASS, 0 FAIL; no real DB, network or checkout"
+      },
+      {
+        "tool": "Node 22 with localhost PHP built-in server",
+        "command": "node web/tests/uc015_gp2_local_http_boundary_test.cjs",
+        "status": "PASS",
+        "cases": 25,
+        "stdout": "UC015 gp2 loopback HTTP: 25 PASS / 0 FAIL (synthetic DB, no bank)",
+        "boundaries": [
+          "POST /pagaments/ 303",
+          "private secure HttpOnly SameSite Strict cookie",
+          "view selector per tab",
+          "valid GP2 read HTTP 200",
+          "expired GP2 HTTP 400",
+          "tampered GP2 HTTP 400",
+          "V1 existing drain HTTP 200 with cutover OFF",
+          "outage HTTP 503 and no DB error disclosure",
+          "wrong/no cookie HTTP 400",
+          "wrong/missing Origin HTTP 403",
+          "array-shaped/oversized token HTTP 400"
+        ]
+      },
+      {
+        "tool": "Static GitHub exact-blob comparison",
+        "status": "PASS",
+        "cases": 12,
+        "notes": "Both producers issue new V1/GP2 invites on fragments; old V1 route remains available; no journal/confirmation change; canonical JS handles V1 and GP2 with POST/cookie"
+      }
+    ],
+    "commands_for_unexecuted": [
+      "php -l web/ajax/enviarInscripcioPack.php",
+      "php -l web/DescompteGrup.php",
+      "php web/tests/uc015_grouped_gp2_browser_cutover_test.php",
+      "node web/tests/pay_domain_release_test.cjs",
+      "MySQL8 two-connection atomic intent/worker tests",
+      "real WEB-DEV/PAY-DEV browser and sandbox Redsys",
+      "document PDF/QR/AEAT and SMTP tests"
+    ],
+    "pending_release_dependencies": [
+      "PR #860 physical gp2 helpers in WEB-DEV and PAY-DEV overlay + CI ownership",
+      "PR #862 / #899 / #902 shared release manifests",
+      "PR #868 environment gate",
+      "issue #741 PACK link revocation",
+      "PR #856 and issue #778 fiscal multi-recipient",
+      "Business TTL and legacy reissue/cutoff decision"
+    ],
+    "caveats": [
+      "The localhost PHP test is not a real hosted integration; academic/DB dependencies synthetic and read-only.",
+      "New V1 invites are moved to fragments but V1 ciphertext MAC does not authenticate its IV.",
+      "No flag activation, merge, FTP, deploy, migrations, real payments, real data or billing."
+    ],
+    "status": "NO-GO"
+  }
 }
