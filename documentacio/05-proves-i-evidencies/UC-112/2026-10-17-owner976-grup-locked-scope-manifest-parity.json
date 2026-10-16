@@ -90,7 +90,39 @@
       "path": "web/inc/PrismaPayUrls.php",
       "blob": "f430a9e5b4630ab2e2c471cad641d47792e8945e"
     },
-    "result": "NO-GO release: builder closure and main runtime parity not satisfied in owner PR; do not merely copy main JSON without runtime"
+    "result": "NO-GO release: builder closure and main runtime parity not satisfied in owner PR; do not merely copy main JSON without runtime",
+    "latest_main_snapshot": {
+      "main_commit": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+      "main_manifest_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+      "new_gate": {
+        "path": "sif/src/Service/RedsysGenericIntentSourceGuard.php",
+        "blob": "5094e460c066267700684370f57664d29baa756e",
+        "consumer": "sif/public/api/redsys/intents/create.php@1b64fdab5f1cc029dc0626d135e8c196148c97c2",
+        "not_in_owner": true
+      },
+      "main": {
+        "sifFiles": 900,
+        "webFiles": 124,
+        "webRuntimeFiles": 650
+      },
+      "owner": {
+        "sifFiles": 879,
+        "webFiles": 123,
+        "webRuntimeFiles": 633
+      },
+      "main_only": {
+        "sifFiles": 21,
+        "webFiles": 1,
+        "webRuntimeFiles": 17,
+        "total": 39
+      },
+      "owner_files_of_39": {
+        "missing": 37,
+        "exists_but_old": 1,
+        "exists_identical_but_undeclared": 1
+      },
+      "note": "SUPERADES PER this snapshot: earlier 38-path count at main 252cb75, not the code change or history"
+    }
   },
   "not_executed": [
     "MySQL 8 live row-lock race",
