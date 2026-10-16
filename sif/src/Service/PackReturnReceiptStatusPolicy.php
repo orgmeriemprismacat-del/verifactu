@@ -18,7 +18,8 @@ final class PackReturnReceiptStatusPolicy
         ?array $notification,
         ?array $job,
         array $charges = [],
-        array $allocations = []
+        array $allocations = [],
+        array $funds = []
     ): array {
         $out = static fn (string $state, ?string $payment = null, int $invoices = 0): array => [
             'status' => $state,
@@ -85,7 +86,29 @@ final class PackReturnReceiptStatusPolicy
             $sum += $amount;
             $uniqueInvoices[$invoice] = true;
         }
-        if ($sum !== $expected || !isset($uniqueInvoices[$jobInvoice])) return $out('REVIEW');
+        if ($sum !== $expected || !isset($uniqueInvoices[$jobInvoice]) || $funds === []) return $out('REVIEW');
+        // Allocation totals are not sufficient unless original enrollment fund
+        // lots are present and attributable to the same fiscal invoice lines.
+        $fundSums = [];
+        foreach ($funds as $fund) {
+            $invoice = strtolower(trim((string) ($fund['UUID_FACTURA'] ?? '')));
+            $amount = self::cents($fund['IMPORT'] ?? null);
+            $enrollment = (string) ($fund['ID_INSC_DESTI'] ?? '');
+            if (!isset($uniqueInvoices[$invoice]) || $amount === null || $amount < 1
+                || (string) ($fund['CURRENCY'] ?? '') !== 'EUR'
+                || !preg_match('/^[1-9][0-9]*$/D', $enrollment)
+                || (string) ($fund['SOURCE_TYPE'] ?? '') !== 'INSCRIPCIO'
+                || (string) ($fund['SOURCE_ID'] ?? '') !== $enrollment) return $out('REVIEW');
+            $fundSums[$invoice] = ($fundSums[$invoice] ?? 0) + $amount;
+        }
+        $allocated = [];
+        foreach ($allocations as $allocation) {
+            $invoice = strtolower((string) $allocation['UUID_FACTURA']);
+            $allocated[$invoice] = ($allocated[$invoice] ?? 0) + self::cents($allocation['IMPORT_ASSIGNAT']);
+        }
+        ksort($fundSums);
+        ksort($allocated);
+        if ($fundSums !== $allocated) return $out('REVIEW');
         return $out('CONFIRMED', $jobPayment, count($uniqueInvoices));
     }
 
