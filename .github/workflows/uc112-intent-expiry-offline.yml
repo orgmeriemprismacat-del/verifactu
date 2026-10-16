@@ -67,7 +67,7 @@ permissions:
 
 jobs:
   uc112-offline:
-    name: UC-112 PHP ${{ matrix.php }} (136 tests x 3 timezones; no database)
+    name: UC-112 PHP ${{ matrix.php }} (138 tests x 3 timezones; no database)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -123,7 +123,7 @@ jobs:
             sif/tests/run-uc112-pack-balance-guard-offline.php; do
             php -l "$file"
           done
-      - name: Execute 136 isolated regressions in three host timezones
+      - name: Execute 138 isolated regressions in three host timezones
         shell: bash
         run: |
           set -euo pipefail

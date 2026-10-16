@@ -188,6 +188,45 @@ final class Uc112VerifiedSharedIntentRetirementTest
         $db = $this->database('GRUP'); $db->operation['UUID_INTENT'] = 'competing'; $this->rejects($db);
     }
 
+    public function testOriginalFullPackProducerShapeCanRecoverWithoutInventingPaymentBlock(): void
+    {
+        $db = $this->legacyPack(); $snapshot = $db->intent['SNAPSHOT_JSON'];
+        $this->apply($db);
+        Assert::same('CANCELLED', $db->intent['STATUS']);
+        Assert::same($snapshot, $db->intent['SNAPSHOT_JSON']);
+        Assert::same(null, $db->operation['UUID_INTENT']);
+    }
+
+    public function testMissingPaymentBlockCannotHideFractionForeignPayerOrAlteredItems(): void
+    {
+        $db = $this->legacyPack(); $db->intent['EXPECTED_AMOUNT'] = '150.00'; $this->rejects($db);
+        foreach (['IDPAG', 'TOTAL', 'ID', 'operation_line_uuid'] as $field) {
+            $db = $this->legacyPack();
+            $this->changeSnapshot($db, function (array $s) use ($field): array {
+                if ($field === 'operation_line_uuid') $s['items'][1][$field] = $s['items'][0][$field];
+                else $s['items'][1]['inscription'][$field] = $field === 'ID' ? 1 : '99';
+                return $s;
+            });
+            $this->rejects($db);
+        }
+        $db = $this->database('PACK', true);
+        $this->changeSnapshot($db, function (array $s): array { unset($s['payment']); return $s; });
+        $this->rejects($db);
+    }
+
+    private function legacyPack(): Uc112SharedRetirementPdo
+    {
+        $db = $this->database('PACK'); $db->intent['EXPECTED_AMOUNT'] = '200.00';
+        $s = json_decode($db->intent['SNAPSHOT_JSON'], true);
+        unset($s['payment'], $s['legacy_paid_before'], $s['legacy_pending_amount']);
+        foreach ($db->lines as $index => $line) {
+            $s['items'][] = ['ordinal' => $index + 1, 'operation_line_uuid' => $line['UUID_LINE'],
+                'inscription' => ['ID' => $index + 1, 'IDPAG' => 42, 'TOTAL' => '100.00']];
+        }
+        $db->intent['SNAPSHOT_JSON'] = json_encode($s);
+        return $db;
+    }
+
     private function proof(): array
     {
         return ['ds_order' => '1120Retired', 'bank_verified_unpaid' => true, 'bank_final_closed' => true,

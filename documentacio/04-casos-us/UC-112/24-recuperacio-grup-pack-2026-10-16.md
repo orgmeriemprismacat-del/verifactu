@@ -13,6 +13,8 @@ DEC-UC112-RENEWAL-2026-10-16-01 continua vigent: el silenci del callback no acre
 5. El nou PAY revalida contracte, saldo, consentiment i receptor pels creadors habituals. GRUP (#852) consulta `findUnnotifiedBySource(..., true)`; PACK fraccionat (#856) usa el mateix repositori amb PACK, IDPAG i FOR UPDATE. PACK inicial pot reprendre perquè s'ha deslligat el punter de l'intent vell. Només CANCELLED amb registre durable concordant (UUID, ordre binària, origen, IDPAG i hash) queda exclòs. Sense la taula additiva el lookup manté el bloqueig conservador; altres errors SQL no s'amaguen. La nova ordre és diferent; mai s'allarga l'anterior.
 6. Callback tardà d'una ordre retirada requereix REVIEW/conciliació; no passa per renovació. Callback vàlid del nou intent, worker/factura/CHARGE/outbox/projecció segueixen el recorregut dels dossiers 22/23. #962 corregeix el contracte de resultat del worker compartit; no es considera integrada.
 
+El productor PACK inicial anterior no crea `snapshot.payment`: aquesta forma es valida pels ítems congelats (mínim dos, IDPAG exacte per ítem, ID/ordinal/línia UUID únics i suma de totals igual al contracte SIF). Només s'admet com a primer rebut complet, saldo pagat zero i cap factura emesa; no es permet usar l'absència del bloc nou per ocultar fraccions, un pagador aliè o cobertura prèvia. Els snapshots no es reescriuen.
+
 ## Consolidació i procedència
 
 | Fitxers necessaris | Classificació / procedència |
@@ -29,7 +31,7 @@ DEC-UC112-RENEWAL-2026-10-16-01 continua vigent: el silenci del callback no acre
 
 ## Proves i límits
 
-**PASS executat PHP 8.3.6:** workflow exacte, 60 casos existents + 21 estat/productor + 31 retirada CURS/USOC + 24 compartida = **136 casos, 408 execucions** en UTC/Europe-Madrid/Asia-Tokyo. Classes completes, PDO simulat; el lector fiscal compartit és el de main. Lint de tots els PHP del workflow i YAML PASS. Reusos dels candidats exactes #852/#856: 7 GRUP + 8 PACK × 3 zones = 45 PASS addicionals (Reflection/dobles, sense executar guard escola ni planner plural). Les dues CLI rebutgen production abans de config/connexió. Evidència JSON al mateix lot.
+**PASS executat PHP 8.3.6:** workflow exacte, 60 casos existents + 21 estat/productor + 31 retirada CURS/USOC + 26 compartida = **138 casos, 414 execucions** en UTC/Europe-Madrid/Asia-Tokyo. Classes completes, PDO simulat; el lector fiscal compartit és el de main. Lint de tots els PHP del workflow i YAML PASS. Reusos dels candidats exactes #852/#856: 7 GRUP + 8 PACK × 3 zones = 45 PASS addicionals (Reflection/dobles, sense executar guard escola ni planner plural). Les dues CLI rebutgen production abans de config/connexió. Evidència JSON al mateix lot.
 
 **Revisió estàtica:** hunk GRUP habilita exclusió opt-in; hunk PACK conserva filtre de comprador i FOR UPDATE; cap guard propietari eliminat. Aquesta connexió està inspeccionada, no és un PASS de checkout públic. Les 73 proves #962 del dossier 23 segueixen evidència separada.
 
