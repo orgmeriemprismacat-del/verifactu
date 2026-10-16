@@ -196,6 +196,11 @@ final class LegacySyncService
         return array_values($ids);
     }
 
+    /**
+     * UC-047: project only an already committed SIF summary to WEB/legacy.
+     * Validate every target row and its postcondition in an owned WEB transaction.
+     * Payment projections for PACK/GROUP remain separate and unchanged.
+     */
     public function syncAfterSifSuccess(
         \PDO $legacyDb,
         array $relations,
@@ -203,40 +208,9 @@ final class LegacySyncService
         string $numVisible,
         string $estatCobrament
     ): void {
-        foreach ($relations as $relation) {
-            $sourceType = strtoupper(trim((string) ($relation['source_type'] ?? '')));
-            if (!isset($relation['source_id'])) {
-                continue;
-            }
-
-            if ($sourceType === 'REGAL') {
-                $this->repository->syncGiftSummary(
-                    $legacyDb,
-                    (int) $relation['source_id'],
-                    $uuidFactura,
-                    $numVisible,
-                    $estatCobrament
-                );
-                continue;
-            }
-
-            if ($sourceType !== 'INSCRIPCIO') {
-                continue;
-            }
-
-            $facturaRelacionada = isset($relation['factura_relacionada'])
-                ? (int) $relation['factura_relacionada']
-                : null;
-
-            $this->repository->syncInscripcioSummary(
-                $legacyDb,
-                (int) $relation['source_id'],
-                $facturaRelacionada,
-                $uuidFactura,
-                $numVisible,
-                $estatCobrament
-            );
-        }
+        (new LegacySyncPostCommitVerifier($this->repository))->sync(
+            $legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament
+        );
     }
 
     private function toCents(string $amount): int
