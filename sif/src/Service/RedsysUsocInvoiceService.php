@@ -43,6 +43,9 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
             throw SifException::validation('Invalid Redsys USOC entity amount snapshot');
         }
 
+        // The worker must not accept an old or tampered funded-course intent.
+        // Check before the first commercial/fiscal write, not only at checkout.
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
         $basePayload = $this->legacyPayloads->buildStudentPayload($snapshot);
         $basePayload = $this->stageStudentPayload(
             $sifDb,
@@ -99,6 +102,9 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
             $usocAmount,
             $inscriptionId
         );
+        // The worker must not accept an old or tampered funded-course intent.
+        // Check before the first commercial/fiscal write, not only at checkout.
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
         $basePayload = $this->legacyPayloads->buildStudentPayload($snapshot);
         $basePayload = $this->stageStudentPayload(
             $sifDb,

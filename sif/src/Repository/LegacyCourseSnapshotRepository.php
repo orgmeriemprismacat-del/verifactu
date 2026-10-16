@@ -33,22 +33,49 @@ final class LegacyCourseSnapshotRepository
 
         $inscription = $this->findInscriptionByIdpag($legacyDb, $idpag);
         if ($inscription === null) {
-            throw SifException::conflict('Legacy inscription not found for IDPAG');
+            throw SifException::conflict('Course inscription missing, excluded or ambiguous for IDPAG');
         }
 
         $inscription['IDPAG'] = $idpag;
+        // WEB owns this classification; TIPUS_DESC=4 is shared by both modes.
+        if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
+            $inscription['USOC_PAYMENT_MODEL'] =
+                (new UsocWebEnrollmentClassificationReader())->load(
+                    $legacyDb, (int) $inscription['ID'], $idpag
+                );
+        }
         $course = $this->findCourse($legacyDb, $inscription);
         if ($course === null) {
             throw SifException::conflict('Legacy course not found for inscription');
         }
 
+        if (($inscription['USOC_PAYMENT_MODEL'] ?? null) === 'AFFILIATE_DISCOUNT') {
+            // Ordinary USOC affiliation pays the full reduced NET amount.
+            // These server-read amounts are for the affiliate discount only.
+            $affiliate = (new UsocAffiliateDiscountSnapshotReader())->load(
+                $legacyDb, $inscription, $course
+            );
+            $inscription['IMPORT_BASE'] = $affiliate['base_amount'];
+            $inscription['DESC_IMPORT'] = $affiliate['discount_amount'];
+        }
         $context = ['inscription' => $inscription, 'course' => $course];
+        if (($inscription['USOC_PAYMENT_MODEL'] ?? null) === 'ENTITY_FINANCING') {
+            // This reader selects only WEB-approved, unrevoked contract prices
+            // for this specific inscription and course edition.
+            $context['usoc_approved_terms'] = (new UsocApprovedContractQuoteReader())
+                ->load($legacyDb, $inscription, $course);
+        }
         // Off by default on PAY/SIF to preserve current courses until WEB
         // migration, dual-host configuration and fiscal regression tests pass.
         // Enabling the WEB writer alone is not permission to issue invoices.
         if (getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1') {
             $discount = $this->loadFrozenPromotionalDiscount($legacyDb, $inscription, $idpag);
             if ($discount !== null) {
+                if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
+                    // No combination with a promotional discount has been
+                    // approved for either USOC model. Avoid silent stacking.
+                    throw SifException::conflict('USOC discount cannot silently stack with a promotion');
+                }
                 $context['discount'] = $discount;
             }
         }
@@ -62,7 +89,13 @@ final class LegacyCourseSnapshotRepository
                     Poblacio, FACTURA_RELACIONADA, A_PAGAR, `INSC CURS`, PAGAMENT, FRACCIONAT, FRACCIO,
                     TIPUS_DESC, VALID_DESC
              FROM inscripcions
-             WHERE IDPAG = ? AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')'
+             WHERE IDPAG = ? AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')
+               AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> \'T\')
+               AND NOT EXISTS (
+                   SELECT 1 FROM inscripcions AS other
+                   WHERE other.IDPAG = inscripcions.IDPAG
+                     AND other.ID <> inscripcions.ID
+               )'
         );
         $stmt->execute([$idpag]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);

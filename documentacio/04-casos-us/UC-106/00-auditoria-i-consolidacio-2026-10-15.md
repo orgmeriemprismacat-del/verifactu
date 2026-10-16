@@ -326,3 +326,8 @@ CI del codi `7a90a1981af68eca5792842091bb9a9a6a864966`: `SIF PHP MySQL tests` ru
 La branca està reconciliada amb main (0 commits behind, sense conflictes al tall), amb el delta revisat, propietaris delimitats i proves disponibles executades. Es manté draft perquè #938 encara no està integrada i no hi ha validació PHP/MySQL/entorn ni CI verd acreditat. **Preparació de branca completada; gate d'integració encara pendent.** No declarar-la ready-to-merge ni la UC completada.
 
 Pendents concrets: integrar/revalidar lector propietari #938 amb el main del moment; validar alta concurrent i recuperació amb #900/#937; verificar reintent TPV sense segona alta amb UC-014; inventari real de crons/triggers i prova posterior sobre la mateixa matrícula. UC-115 PAUSADA i fora d'aquests bloquejos. Cap duplicació de writers, callback ni fiscalitat; cap canvi de flags, DDL, BD real o hosting.
+
+
+## 20. Integració coordinada de dependències · 16/10/2026
+
+#933 ja integrada; #900 fusionada a `8eed1ba7385305f3ef4fd46fa547468496c7bb2a`; #937 a `3f0a7c7daca4612bd8aa94e808e7a4540bd28287`. Aquest lot #938 incorpora el lector PAY/SIF únic amb IDPAG/TALLER/DecimalAmount/USOC i les proves de lectura ampliades. [Evidència de candidats, execució PHP/Node i límits](../UC-019/2026-10-16-integracio-coordinada-938.md). SUPERADA PER aquest tall la qualificació d'aquests lots com a draft/no autoritzats a integrar quan l'estat terminal de la PR sigui merged. Es conserva l'històric; no s'ha desplegat res. Proves operatives diferides al final del desenvolupament; pendent connectar mutex als writers, cutover canònic de secretaria i validació funcional completa. UC106 PARCIAL / NO-GO operatiu.

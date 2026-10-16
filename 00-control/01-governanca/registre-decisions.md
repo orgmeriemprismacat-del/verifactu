@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-16 · Consolidació de decisions UC-019 i lector CURS
+
+[DEC-UC019-DESCOMPTE-CONVENI-2026-10-16-01](DEC-UC019-DESCOMPTE-CONVENI-2026-10-16-01.md): descompte comercial real als cursos finançats USOC, diferent de l'aportació d'entitat; afiliació ordinària i finançament separat. Regla comercial acordada; tractament fiscal pendent de validació; cap preu de conveni inventat.
+
+[DEC-LECTOR-CURS-OWNER-2026-10-16-01](DEC-LECTOR-CURS-OWNER-2026-10-16-01.md): #938 és l'única propietària de la reconciliació de LegacyCourseSnapshotRepository (IDPAG únic, exclusió TALLER, DecimalAmount, lectures USOC); #933 conserva WEB. Les descripcions «només en branca» dels documents són fotografies prèvies; consultar l'estat de [#938](https://github.com/orgmeriemprismacat-del/verifactu/pull/938) i l'[evidència d'integració coordinada](../../documentacio/04-casos-us/UC-019/2026-10-16-integracio-coordinada-938.md). Integració de codi no equival a migració, validació fiscal, entorn ni desplegament.
+
 ## 2026-10-16 · DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01 · Criteri de matrícula duplicada ja vigent al llegat
 
 **Estat: ACORDADA / RATIFICADA**, per confirmació expressa de la responsable el 16/10/2026 d'una **regla funcional preexistent**, no una proposta nova. **Predicat:** mateixa fila acadèmica en `inscripcions` per `DNI + CURS + ANY + MES` amb `INSC CURS IN ('0','1')` implica DUPLICAT i bloqueig d'una segona alta. No depèn que s'hagi pagat. Una altra edició/document o una fila fora d'aquests dos estats no activa aquesta consulta, sense dispensar altres controls acadèmics. No utilitzar correu, IDPAG o DS_ORDER com a clau funcional de duplicat; PACK/GRUP poden compartir IDPAG legítimament. Una detecció acadèmica no muta cobraments ni factures.

@@ -218,9 +218,10 @@ final class LegacyUsocInvoicePayloadBuilder
 
     private function studentLineAmounts(array $snapshot, array $inscription, string $studentAmount): array
     {
-        // A funded personalized course is NOT a discount: the student's
-        // ten euros and the entity's remaining share are separate contractual
-        // obligations, not "original course - USOC discount".
+        // A funded course can ALSO have a commercial discount on the original
+        // price. That discount reduces the course contract value; it is not the
+        // entity's payment, nor an additional discount on the student's invoice.
+        // Each separate invoice covers only its own contractual share.
         $entityInput = $this->optional($snapshot['usoc'] ?? [], ['entity_amount', 'ENTITY_AMOUNT']);
         if ($entityInput !== null && $entityInput !== '') {
             $entity = $this->positiveMoney($entityInput, 'Invalid USOC entity financing amount');
@@ -228,9 +229,19 @@ final class LegacyUsocInvoicePayloadBuilder
             if ($baseTotal === null || $baseTotal === '') {
                 throw SifException::conflict('USOC split financing needs approved total course amount');
             }
+            $courseDiscountRaw = $this->optional($snapshot['usoc'] ?? [], ['discount_amount', 'DISCOUNT_AMOUNT']);
+            $courseDiscount = $courseDiscountRaw === null || $courseDiscountRaw === ''
+                ? '0.00'
+                : (string) $courseDiscountRaw;
             $baseCents = $this->moneyCents($baseTotal);
-            if ($baseCents !== $this->moneyCents($studentAmount) + $this->moneyCents($entity)) {
-                throw SifException::conflict('USOC student and entity financing shares do not sum to approved course price');
+            $discountCents = $this->moneyCents($courseDiscount);
+            if ($discountCents >= $baseCents
+                || $baseCents - $discountCents
+                    !== $this->moneyCents($studentAmount) + $this->moneyCents($entity)
+            ) {
+                throw SifException::conflict(
+                    'USOC original price minus commercial discount must equal student plus entity obligations'
+                );
             }
             return [
                 'import_base' => $studentAmount,

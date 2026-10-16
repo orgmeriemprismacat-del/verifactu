@@ -736,6 +736,9 @@ final class RedsysCoursePaymentIntentService
             'entity_amount' => $price['entity_amount'],
             'base_amount' => $price['base_amount'],
             'discount_amount' => $price['discount_amount'],
+            'contract_amount' => $price['contract_amount'],
+            'contract_ref' => $price['contract_ref'],
+            'approval_ref' => $price['approval_ref'],
             'price_id' => $price['price_id'],
             'tipus_desc' => 4,
             'valid_desc' => 1,
@@ -745,6 +748,9 @@ final class RedsysCoursePaymentIntentService
             'amount' => $price['student_amount'],
         ];
 
+        // Reject a missing, stale or altered discount/financing split before
+        // preparing any commercial operation or bank payment intent.
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
         $payload = $this->usocPayloads->buildStudentPayload($snapshot);
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {

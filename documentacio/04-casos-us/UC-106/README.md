@@ -1,3 +1,11 @@
+# UC-106 · integració coordinada de dependències (16/10/2026)
+
+#933, #900 i #937 ja fusionades; aquest lot #938 consolida el lector PAY/SIF i les seves proves. [Traça, commits, proves i límits](../UC-019/2026-10-16-integracio-coordinada-938.md). Registre de decisions preservat i indexat.
+
+**UC-106 PARCIAL / NO-GO operatiu.** Integració de PRs no acredita alta atòmica global, recuperació ni E2E. Les proves pures PHP i Node detallades a l'evidència passen; proves d'entorn/MySQL/Redsys/concurrència real diferides al final del desenvolupament. Cap desplegament o migració executats.
+
+**SUPERADA PER aquest tall** la informació d'integració/draft dels antecedents, que es conserva a continuació.
+
 # UC-106 — Inscripció persistent abans del pagament
 
 **Estat vigent 16/10/2026:** branca #933 reconciliada amb `main@c3480e175eb1b1015c6df021c577022576521187`; codi verificat `7a90a1981af68eca5792842091bb9a9a6a864966`. Preparació de branca completada; **gate d'integració pendent**, PR draft i UC PARCIAL / NO-GO. Sense merge ni desplegament.

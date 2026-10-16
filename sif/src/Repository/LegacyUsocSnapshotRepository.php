@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyUsocSnapshotRepository
@@ -23,6 +24,11 @@ final class LegacyUsocSnapshotRepository
 
         $inscription['IDPAG'] = $idpag;
         $this->assertValidatedUsocInscription($inscription);
+        $inscription['USOC_PAYMENT_MODEL'] =
+            (new UsocWebEnrollmentClassificationReader())->load($legacyDb, $inscriptionId, $idpag);
+        if ($inscription['USOC_PAYMENT_MODEL'] !== 'ENTITY_FINANCING') {
+            throw SifException::conflict('An affiliate discount must not generate an USOC entity invoice');
+        }
 
         $course = $this->findCourse($legacyDb, $inscription);
         if ($course === null) {
@@ -30,16 +36,29 @@ final class LegacyUsocSnapshotRepository
         }
 
         $studentAmount = $this->positiveMoney($studentPaymentAmount, 'Invalid current USOC student payment amount');
-        $entityAmount = $usocAmount === null || $usocAmount === ''
-            ? null
-            : $this->positiveMoney($usocAmount, 'Invalid USOC entity amount');
+        $entityAmount = $this->positiveMoney($usocAmount, 'Invalid USOC entity amount');
+        $approved = (new UsocApprovedContractQuoteReader())->load($legacyDb, $inscription, $course);
+        if ($approved['student_amount'] !== $studentAmount
+            || $approved['entity_amount'] !== $entityAmount
+        ) {
+            throw SifException::conflict(
+                'USOC student/entity amounts differ from approved course discount terms'
+            );
+        }
 
         return [
             'inscription' => $this->normalise($inscription),
             'course' => $course,
+            'usoc_checkout_model' => 'ENTITY_FINANCING',
             'usoc' => [
                 'student_amount' => $studentAmount,
                 'entity_amount' => $entityAmount,
+                'base_amount' => $approved['base_amount'],
+                'discount_amount' => $approved['discount_amount'],
+                'contract_amount' => $approved['contract_amount'],
+                'price_id' => $approved['price_id'],
+                'contract_ref' => $approved['contract_ref'],
+                'approval_ref' => $approved['approval_ref'],
                 'tipus_desc' => 4,
                 'valid_desc' => 1,
             ],
@@ -76,7 +95,7 @@ final class LegacyUsocSnapshotRepository
         }
 
         $stmt = $legacyDb->prepare(
-            'SELECT NOM_CURS, DATAI, DATAF, HORES
+            'SELECT NOM_CURS, DATAI, DATAF, HORES, ID_PREU
              FROM curs
              WHERE `ANY` = ? AND MES = ? AND CURS = ?'
         );
@@ -127,15 +146,17 @@ final class LegacyUsocSnapshotRepository
 
     private function positiveMoney(mixed $value, string $message): string
     {
-        if (!is_numeric($value)) {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation($message . ': exact decimal required');
+        }
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation($message . ': exact cents required');
+        }
+        if ($cents <= 0) {
             throw SifException::validation($message);
         }
-
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
-            throw SifException::validation($message);
-        }
-
-        return number_format($amount, 2, '.', '');
+        return DecimalAmount::format($cents);
     }
 }
