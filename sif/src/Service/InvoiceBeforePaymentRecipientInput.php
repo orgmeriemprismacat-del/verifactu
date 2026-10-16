@@ -41,7 +41,8 @@ final class InvoiceBeforePaymentRecipientInput
                 || preg_match('/\\A[\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]+\\z/uD', $document) !== 1) {
                 throw SifException::validation('UC069 invalid declared fiscal document');
             }
-            $type = $result['billing_id_type'] ?? null;
+            $type = $result['billing_id_type']
+                ?? (($result['billing_country'] ?? 'ES') === 'ES' ? 'NIF' : null);
             if ($type === 'NIF' && preg_match('/^[A-Z0-9]{9}$/D', $document) !== 1) {
                 throw SifException::validation('UC069 invalid declared fiscal NIF');
             }
