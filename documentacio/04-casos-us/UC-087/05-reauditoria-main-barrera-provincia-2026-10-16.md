@@ -51,6 +51,8 @@ Es manté la distinció **país de domicili ≠ país/tipus del document ≠ sub
 
 **PASS real, limitat:** PHP CLI 8.4.24 en prova de l'expressió `preg_match('/\\S/u', value)`: 7/7 valors sintètics (Barcelona, buit, blanc ASCII, NBSP, espai em, NBSP estret i UTF-8 invàlid) produeixen la distinció prevista. Aquesta és una **prova de la regla**, no una execució del runner real. El runner nou exercita també F2, FR sense província i el `FiscalSnapshotFactory` real, però **NO EXECUTAT** localment en aquest lot: checkout PHP de GitHub no disponible per al contenidor, `mbstring` i `DOM` no instal·lats; no atribuir PASS artificial. `php -l` dels fitxers exactes, XML/XSD del nou HEAD, suite completa, PDO/MySQL, HTTP real, Redsys, AEAT, PDF/QR, SMTP, DEV/PRE/PROD: **NO EXECUTAT**.
 
+**Evidència executada d'aquest lot:** [7/7 regressions d'expressió PHP i límits](../../05-proves-i-evidencies/UC-087/2026-10-16-main-provincia-regex-7-pass.json), que no substitueix cap runner de classes.
+
 **Evidències anteriors a aquest canvi, només del HEAD històric de les PR:** #942 115 casos focals + 6 regressions locals, #945 180 PHP/104 render i #880 12+111 locals en els seus respectius entorns; cap d'aquests recomptes és PASS del nou delta. El workflow de #942 anterior va fallar sense passos (`steps=[]`), per tant no provar execució remota. Cal consultar la CI **del HEAD nou** i el resultat amb passes abans de cap GO.
 
 **Estat:** implementació additiva a #942 amb cobertura executable preparada, **pendent reconciliació amb main** i proves. Per internacional continua **PENDENT VALIDACIÓ FISCAL · NO-GO**, flag OFF i sense actuació en entorn.
