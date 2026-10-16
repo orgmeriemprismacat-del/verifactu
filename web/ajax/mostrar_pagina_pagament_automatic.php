@@ -27,10 +27,22 @@ try {
 	$mostrar = '';
 	$originalIdPag = LegacyPaymentToken::decode(PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php'), (string) $keyEncr);
 
-	$cnsInsc = "SELECT TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1')";
+	// Select the payment product only when the durable IDPAG has one
+	// academic source across all states. PACK/GRUP use different routes.
+	// Never select an arbitrary eligible sibling or cast IDPAG to double.
+	$cnsInsc = "SELECT TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1')
+		AND NOT EXISTS (SELECT 1 FROM inscripcions other
+						WHERE other.IDPAG = inscripcions.IDPAG
+						  AND other.ID <> inscripcions.ID)
+		LIMIT 2";
 	$stmt=$connexio->prepare($cnsInsc);
-	$stmt->bind_param("d", $originalIdPag);
+	$stmt->bind_param("s", $originalIdPag);
 	$stmt->execute();
+	$stmt->store_result();
+	if ($stmt->num_rows !== 1) {
+		$connexio->closeStmt();
+		throw new RuntimeException('PAYMENT_ENROLLMENT_NOT_UNIQUE', 409);
+	}
 	$stmt->bind_result($tipusInsc);
 	$stmt->fetch();
 	$connexio->closeStmt();
