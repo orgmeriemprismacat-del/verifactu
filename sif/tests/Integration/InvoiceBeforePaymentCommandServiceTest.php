@@ -43,29 +43,47 @@ final class InvoiceBeforePaymentCommandServiceTest
             $coverage
         );
 
+        // An entity has no verified legacy province. Preview remains
+        // available, but issuing without a confirmed province must fail.
+        $missingProvince = $commands->preview(
+            [11], 7, 'gestio-test', ['fiscal_year' => 2026]
+        );
+        Assert::same(null, $missingProvince['billing']['province']);
+        Assert::throws(SifException::class, static function () use ($commands, $missingProvince): void {
+            $commands->confirm(
+                [11], 7, 'gestio-test', $missingProvince['fingerprint'],
+                ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO']
+            );
+        }, 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+
+        // An authorized operator may declare the genuine province explicitly.
+        // It is NOT inferred from the postcode or the participant address.
         $preview = $commands->preview(
             [11],
             7,
             'gestio-test',
-            ['fiscal_year' => 2026]
+            ['fiscal_year' => 2026, 'billing_province' => 'Barcelona']
         );
 
         Assert::same('preview', $preview['action']);
         Assert::same([11], $preview['selection']['ids']);
+        Assert::same('Barcelona', $preview['billing']['province']);
+        Assert::same('OPERATOR_DECLARED', $preview['payload']['uc004_context']['billing_province_source']);
 
         $first = $commands->confirm(
             [11],
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO']
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_province' => 'Barcelona']
         );
         $second = $commands->confirm(
             [11],
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO']
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_province' => 'Barcelona']
         );
 
         Assert::same(false, $first['idempotency_reused']);
