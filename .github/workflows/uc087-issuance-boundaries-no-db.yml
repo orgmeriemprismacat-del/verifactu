@@ -4,6 +4,8 @@ on:
     paths:
       - "sif/tests/run-uc087-issuance-boundaries-no-db.php"
       - "sif/tests/run-uc087-unicode-presence-pure.php"
+      - "sif/tests/run-uc087-xml-text-pure.php"
+      - "sif/src/Service/FiscalTextXmlGuard.php"
       - "sif/src/Service/InvoicePayloadValidator.php"
       - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
       - "sif/src/Aeat/FiscalSnapshotFactory.php"
@@ -29,6 +31,10 @@ jobs:
       - name: Lint and exercise real issuance guards without database
         run: |
           php -l sif/tests/run-uc087-unicode-presence-pure.php
+          php -l sif/src/Service/FiscalTextXmlGuard.php
+          php -l sif/tests/run-uc087-xml-text-pure.php
+          php sif/tests/run-uc087-xml-text-pure.php
+          php -n sif/tests/run-uc087-xml-text-pure.php
           php sif/tests/run-uc087-unicode-presence-pure.php
           php -l sif/src/Aeat/FiscalSnapshotFactory.php
           php -l sif/src/Service/InvoicePayloadValidator.php
