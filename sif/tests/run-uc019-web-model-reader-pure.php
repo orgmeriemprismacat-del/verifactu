@@ -11,6 +11,7 @@ use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 final class Uc019ModelReadPdo extends PDO
 {
     public int $modelReads = 0;
+    public int $quoteReads = 0;
     public function __construct(
         public array $modelRows,
         public bool $columnAbsent = false,
@@ -25,6 +26,20 @@ final class Uc019ModelReadPdo extends PDO
                 throw new PDOException('Unknown column USOC_PAYMENT_MODEL');
             }
             return new Uc019ModelReadStmt($this->modelRows);
+        }
+        if (str_contains($query, 'usoc_enrollment_contract_quote')) {
+            ++$this->quoteReads;
+            return new Uc019ModelReadStmt([[
+                'ID_INSC' => 101, 'IDPAG' => 201, 'ID_PREU' => 10,
+                'COURSE_YEAR' => 2026, 'COURSE_MONTH' => '10', 'COURSE_CODE' => 'EX',
+                'CONTRACT_REF' => 'TEST-COURSE-USOC', 'APPROVAL_REF' => 'TEST-APPROVAL',
+                'APPROVED_BY' => 'WEB-SECRETARIA',
+                'APPROVED_AT' => '2026-10-15 12:00:00.000000',
+                'VALID_UNTIL' => '2028-10-15 12:00:00.000000',
+                'BASE_AMOUNT' => '100.00', 'DISCOUNT_AMOUNT' => '20.00',
+                'CONTRACT_AMOUNT' => '80.00', 'STUDENT_AMOUNT' => '10.00',
+                'ENTITY_AMOUNT' => '70.00', 'REVOKED_QUOTE_ID' => null,
+            ]]);
         }
         if (str_contains($query, 'FROM inscripcions')) {
             return new Uc019ModelReadStmt([[
@@ -82,11 +97,14 @@ $financing = new Uc019ModelReadPdo([[
 $ctx = (new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($financing, 201);
 $eq('ENTITY_FINANCING', $ctx['inscription']['USOC_PAYMENT_MODEL'], 'funded');
 $eq(1, $financing->modelReads, 'single classification read');
+$eq(1, $financing->quoteReads, 'single approved contract quote read');
+$eq('70.00', $ctx['usoc_approved_terms']['entity_amount'], 'funded entity share');
 $affiliate = new Uc019ModelReadPdo([[
     'USOC_PAYMENT_MODEL' => 'AFFILIATE_DISCOUNT', 'ENTITAT' => '',
 ]]);
 $ctx = (new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($affiliate, 201);
 $eq('AFFILIATE_DISCOUNT', $ctx['inscription']['USOC_PAYMENT_MODEL'], 'affiliate');
+$eq(0, $affiliate->quoteReads, 'affiliate never creates entity quote');
 
 foreach ([
     [],
