@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Service/SpanishNifControlDiagnostic.php"
+      - "sif/tests/run-uc087-nif-control-diagnostic-no-db.php"
       - "sif/src/Aeat/AeatRecipientCountryCatalog.php"
       - "sif/tests/run-uc087-country-xsd-no-db.php"
       - "sif/src/Service/InvoicePayloadValidator.php"
@@ -41,6 +43,8 @@ jobs:
       - name: Lint changed PHP
         run: |
           php -l sif/src/Service/FiscalRecipientIdentificationBoundary.php
+          php -l sif/src/Service/SpanishNifControlDiagnostic.php
+          php -l sif/tests/run-uc087-nif-control-diagnostic-no-db.php
           php -l sif/src/Aeat/AeatRecipientCountryCatalog.php
           php -l sif/tests/run-uc087-country-xsd-no-db.php
           php -l sif/src/Service/InvoicePayloadValidator.php
@@ -52,6 +56,7 @@ jobs:
       - name: Run UC087 pure regressions (no DB or network)
         run: |
           php sif/tests/run-uc087-recipient-no-db.php
+          php sif/tests/run-uc087-nif-control-diagnostic-no-db.php
           php sif/tests/run-uc087-country-xsd-no-db.php
           php sif/tests/run-uc087-aeat-mapper-no-db.php
       - name: Run existing central mapper unit regressions (no DB or network)
