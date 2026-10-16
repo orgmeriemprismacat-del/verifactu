@@ -48,6 +48,9 @@ try {
     $_SERVER['HTTP_ORIGIN']='https://www.prisma.cat';
     no(fn()=>PayPackReturnContext::remember($intent,950), 'cross site form');
     $_SERVER['HTTP_ORIGIN']='https://pay-dev.prisma.cat';
+    $_SERVER['HTTP_SEC_FETCH_SITE']='cross-site';
+    no(fn()=>PayPackReturnContext::remember($intent,950), 'inconsistent cross-site browser signal');
+    $_SERVER['HTTP_SEC_FETCH_SITE']='same-origin';
     $_SERVER['REQUEST_METHOD']='GET';
     no(fn()=>PayPackReturnContext::remember($intent,950), 'read cannot register new intent');
     $_SERVER['REQUEST_METHOD']='POST';
