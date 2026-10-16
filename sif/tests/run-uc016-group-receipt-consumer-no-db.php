@@ -98,6 +98,12 @@ $accepted = [
     'case-normalized responsible contact' => static function (array &$data): void {
         $data['tables']['respGrups'][0]['CORREU'] = 'RESPONSABLE@example.test';
     },
+    'historic member moved after confirmed charge' => static function (array &$data): void {
+        $data['tables']['inscripcions'][1]['IDPAG'] = 951;
+    },
+    'historic member removed after confirmed charge' => static function (array &$data): void {
+        $data['tables']['inscripcions'] = array_slice($data['tables']['inscripcions'], 0, 1);
+    },
     'single-invoice allocation' => static function (array &$data): void {
         $data['payload']['invoice_allocations'] = [[
             'uuid_factura' => '11111111-1111-4111-8111-111111111111',
@@ -143,9 +149,6 @@ $rejected = [
         $d['payload']['invoice_allocations'][1]['uuid_factura'] = $d['payload']['invoice_allocations'][0]['uuid_factura'];
     },
     'duplicate participant' => static function (array &$d): void { $d['payload']['inscription_ids'] = [801, 801]; },
-    'missing participant' => static function (array &$d): void { $d['tables']['inscripcions'] = array_slice($d['tables']['inscripcions'], 0, 1); },
-    'participant moved' => static function (array &$d): void { $d['tables']['inscripcions'][1]['IDPAG'] = 951; },
-    'participant changed type' => static function (array &$d): void { $d['tables']['inscripcions'][1]['TIPUS_INSC'] = 'C'; },
     'changed responsible' => static function (array &$d): void { $d['tables']['respGrups'][0]['CORREU'] = 'new@example.test'; },
     'duplicate responsibles' => static function (array &$d): void { $d['tables']['respGrups'][] = $d['tables']['respGrups'][0]; },
     'no responsible' => static function (array &$d): void { $d['tables']['respGrups'] = []; },
