@@ -1,0 +1,224 @@
+{
+  "audit": "UC-016",
+  "date": "2026-10-16",
+  "baseline_main": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+  "branch": "integration/uc016-grup-unificat-20261016",
+  "source_pr_heads": {
+    "858": "a6332e656a874ba7ebbecdda4968b66717e61e97",
+    "862": "a876f93e44c43fbddb2c61458db3963ba12c49db",
+    "872": "753e44b60d529dc941f855e95509c139f7bc2db3",
+    "882": "2eadce6db2aa0f5c8c7e531a8e16fb552a156231",
+    "899": "389b28aabfac7bf73a3e223b7c324ab48db8a330",
+    "964": "1abf0c9d854a5081244fc7762741f1a946c79734"
+  },
+  "selected_outbox_source": "#862 with adapted structural test from #882, no competing worker",
+  "main_diff_before_evidence": {
+    "status": "ahead",
+    "commit_count": 9,
+    "files": [
+      {
+        "path": ".github/workflows/shared-pack-group-atomic.yml",
+        "status": "modified"
+      },
+      {
+        "path": ".github/workflows/uc016-group-intent-snapshot-no-db.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/uc016-group-payload-money.yml",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/uc016-grup-integracio-pura.yml",
+        "status": "added"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-016/01-fitxa-tracabilitat-2026-10-09.md",
+        "status": "modified"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-016/12-grup-receipt-outbox-2026-10-14.md",
+        "status": "added"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-016/13-auditoria-consolidacio-imports-2026-10-14.md",
+        "status": "added"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-016/14-client-intencio-i-snapshot-import-2026-10-16.md",
+        "status": "added"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-016/15-unificacio-branques-grup-2026-10-16.md",
+        "status": "added"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/uc016-money-2026-10-14/resultats.json",
+        "status": "added"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/uc016-pay-snapshot-2026-10-16/resultats.json",
+        "status": "added"
+      },
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "status": "modified"
+      },
+      {
+        "path": "sif/scripts/process-redsys-callback-queue.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/src/Service/GroupPaymentNotificationService.php",
+        "status": "added"
+      },
+      {
+        "path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/src/Service/SharedAtomicIntentConfirmationGate.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/src/Service/SharedDeclaredPayerIdentityPolicy.php",
+        "status": "added"
+      },
+      {
+        "path": "sif/src/Service/SharedReceiptCheckoutPayerResolver.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/tests/Contract/group-receipt-outbox-wiring-no-db.php",
+        "status": "added"
+      },
+      {
+        "path": "sif/tests/Integration/RedsysIngressRecoveryTest.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/tests/Integration/SharedReceiptAtomicSettlementTest.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/tests/Unit/SharedAtomicIntentConfirmationGateTest.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/tests/Unit/SharedReceiptCheckoutPayerResolverTest.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/tests/run-group-receipt-outbox-pure.php",
+        "status": "added"
+      },
+      {
+        "path": "sif/tests/run-shared-atomic-receipt-mysql.php",
+        "status": "modified"
+      },
+      {
+        "path": "sif/tests/run-shared-payer-precharge-pure.php",
+        "status": "added"
+      },
+      {
+        "path": "sif/tests/run-uc016-group-payload-money-no-db.php",
+        "status": "added"
+      },
+      {
+        "path": "sif/tests/run-uc016-group-snapshot-money-no-db.php",
+        "status": "added"
+      },
+      {
+        "path": "web/inc/SifRedsysGroupIntentClient.php",
+        "status": "modified"
+      },
+      {
+        "path": "web/tests/uc016_group_intent_curl_no_network.php",
+        "status": "added"
+      }
+    ]
+  },
+  "checks": {
+    "static_contract": {
+      "passed": 14,
+      "failed": 0,
+      "names": [
+        "single notification runtime",
+        "single payer policy runtime",
+        "worker injects exactly once",
+        "worker retains PACK/GIFT",
+        "receipt-only idempotency per DS_ORDER",
+        "DecimalAmount and sum range",
+        "pre-Redsys frozen scope",
+        "transactional outbox hook",
+        "pre-Redsys payer classification",
+        "invoice builder exact",
+        "snapshot amount exact",
+        "curl configured before request",
+        "WEB cent-exact balance conservation",
+        "SUPERADA PER retained"
+      ],
+      "method": "Read exact GitHub branch blobs and assert wiring, manifests, decimals, guards and documentation in JavaScript; does not execute PHP."
+    },
+    "php_pure_reexecuted": {
+      "environment": "PHP 8.4.24 CLI; local isolated file copies with exact Git blob hashes matching the unified branch",
+      "runs": [
+        {
+          "command": "php -n web/tests/uc016_group_intent_curl_no_network.php",
+          "pass": 20,
+          "fail": 0,
+          "exit": 0,
+          "source_blob": "e1fefc6e9a5f555becf5e34561e5c971dca05823",
+          "test_blob": "d8ca1eacffbaa2266a448ced3fcb394f5ba73216"
+        },
+        {
+          "command": "php sif/tests/run-uc016-group-snapshot-money-no-db.php",
+          "pass": 20,
+          "fail": 0,
+          "exit": 0,
+          "source_blob": "adb053358143e20f9bb91ce5e346dc7cf60c3210",
+          "test_blob": "0108e47893037f278965867f3a8b27a7fd3d9503"
+        }
+      ]
+    },
+    "origin_historical_only": {
+      "872": "181/181 PASS recorded at source head; not rerun here",
+      "899": "Source PR includes pure tests; not rerun here"
+    }
+  },
+  "not_executed": [
+    "php sif/tests/run-group-receipt-outbox-pure.php",
+    "php sif/tests/Contract/group-receipt-outbox-wiring-no-db.php",
+    "php sif/tests/run-shared-payer-precharge-pure.php",
+    "full PHP lint and SIF suite",
+    "MySQL8 and two-session concurrency",
+    "HTTP/Redsys sandbox",
+    "SMTP/PDF/QR/AEAT/E2E",
+    "deployment/FTP/flags/migrations"
+  ],
+  "remote_ci": {
+    "new_integration_workflow": "created; run not yet verified",
+    "prior_pr964_run": "38838710883 FAILURE with steps=[] and log 404 BlobNotFound; not PHP failure evidence"
+  },
+  "constraints": {
+    "merged_to_main": false,
+    "deployed": false,
+    "migrations_executed": false,
+    "flags_activated": false,
+    "original_modified": false,
+    "codi_drive_modified": false
+  },
+  "goal_status": "UC016_PARTIAL_NO_GO_PRE_PROD"
+}
