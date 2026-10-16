@@ -56,6 +56,16 @@ $check($db->attempts[hash('sha256', $request['requestToken'])]['status'] === 'ID
 $token = $attempt->complete(17, 91, 'synthetic-key');
 $writes = $db->writes;
 $check($make($request)->begin('synthetic-key') === $token && $db->writes === $writes, 'same committed receipt, no new effects');
+// A second active academic row on ANOTHER IDPAG prevents replay of even
+// the original token until the conflicting academic state is reconciled.
+$db->enrollments[]=['id'=>99,'idpag'=>99,'dni'=>'X123A','curs'=>'TEA',
+    'any'=>2026,'mes'=>'10','state'=>'1'];
+$expect(fn() => $make($request)->begin('synthetic-key'),
+    'UC107_ATTEMPT_REVIEW_REQUIRED');
+$check($db->writes === $writes, 'different-IDPAG duplicate cannot mint or rewrite V2 on replay');
+array_pop($db->enrollments);
+$check($make($request)->begin('synthetic-key') === $token,
+    'original confirmed token remains reusable after explicit academic conflict resolution');
 $expect(fn() => $make($other)->start(), 'UC107_EXISTING_ACTIVE_ENROLLMENT');
 $encoded = json_encode($db->attempts);
 $check(!str_contains($encoded, $request['requestToken']) && !str_contains($encoded, 'X123A'), 'no raw capability or identity in journal');

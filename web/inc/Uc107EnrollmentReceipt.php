@@ -106,10 +106,16 @@ final class Uc107EnrollmentReceipt
             $allRows = $idpag > 0 ? $this->rows(
                 'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 2', 'i', [$idpag], ['id']
             ) : [];
-            $matches = count($allRows) === 1 ? $this->matching($idpag) : [];
-            if (count($matches) !== 1) {
-                // No row does not prove that pre-INSERT SMTP never happened.
-                // Do not allocate/resend again. Reconcile this attempt explicitly.
+            // Replays must recheck the entire active academic key, not only
+            // rows using the receipt's IDPAG. Otherwise an unguarded legacy
+            // writer could create another 0/1 enrollment on a different IDPAG
+            // while we would still return a seemingly valid original token.
+            $matches = count($allRows) === 1 ? $this->matching(null) : [];
+            if (count($matches) !== 1 || $idpag <= 0
+                || (int) ($matches[0]['idpag'] ?? 0) !== $idpag
+                || (int) ($allRows[0]['id'] ?? 0) !== (int) ($matches[0]['id'] ?? 0)) {
+                // No row or competing row never proves SMTP was not sent.
+                // Reconcile explicitly; no new token, IDPAG or email.
                 throw new RuntimeException('UC107_ATTEMPT_REVIEW_REQUIRED');
             }
             $this->enrollmentId = (int) $matches[0]['id'];

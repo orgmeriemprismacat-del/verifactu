@@ -224,3 +224,21 @@ mutex, simulant un caller llegat que no adopta UC107. S'espera
 ni emetre V2. **Proves preparades, NO EXECUTADES**.
 La correcció defensiva no substitueix connectar totes les vies
 d'alta rellevants al mateix mutex ni les proves MySQL reals.
+
+## Regla de replay coherent amb la unicitat acadèmica
+
+La mateixa exigència de **fila activa única per DNI/CURS/ANY/MES** també
+s'aplica a `Uc107EnrollmentReceipt::begin()` quan es presenta una
+capacitat original d'intent individual. Ara reconsulta la clau sencera
+amb `matching(null) LIMIT 2 FOR UPDATE`, i compara IDPAG i ID_INSC
+amb la fila única obtinguda per l'IDPAG del rebut. Un segon registre
+actiu `0/1` amb IDPAG diferent, o múltiples files compartint IDPAG,
+obliga a `UC107_ATTEMPT_REVIEW_REQUIRED`: no es torna un token
+anterior aparentment vàlid mentre l'estat acadèmic sigui ambigu.
+No es cancel·la ni es corregeix automàticament cap matrícula.
+Els estats D/M no bloquegen el predicat ratificat.
+
+Prova sintètica preparada: replay vàlid inicial, incorporació d'una
+segona matrícula activa amb IDPAG diferent → denegació sense nou
+rebut; retirada sintètica del conflicte → replay del mateix token
+original. **NO EXECUTADA** per l'ajornament.
