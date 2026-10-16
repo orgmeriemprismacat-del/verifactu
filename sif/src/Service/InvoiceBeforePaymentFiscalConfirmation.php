@@ -43,6 +43,26 @@ final class InvoiceBeforePaymentFiscalConfirmation
             }
         }
 
+        // UC-128 / UC-087: for ES the province and postal code must be
+        // explicitly present in the accepted recipient snapshot. The old
+        // entitats reader has no proven province source; never infer it from
+        // the student's address, city, or postcode. Leave that operation
+        // pending until an authorized source and new preview are available.
+        $country = strtoupper(trim($billing['country']));
+        if (preg_match('/^[A-Z]{2}$/D', $country) !== 1) {
+            throw SifException::validation('UC069 invalid billing country');
+        }
+        if ($country === 'ES') {
+            foreach (['cp', 'province'] as $field) {
+                if (!is_string($billing[$field] ?? null)
+                    || trim($billing[$field]) === '') {
+                    throw SifException::validation(
+                        'UC069 ES billing recipient requires confirmed ' . $field
+                    );
+                }
+            }
+        }
+
         $expectedFingerprint = strtolower(trim($expectedFingerprint));
         $storedFingerprint = $prepared['fingerprint'] ?? null;
         if (!preg_match('/^[a-f0-9]{64}$/D', $expectedFingerprint)
