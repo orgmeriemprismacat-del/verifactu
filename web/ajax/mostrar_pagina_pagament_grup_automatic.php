@@ -1,6 +1,12 @@
 <?php
+// Legacy includes may emit trailing whitespace after a PHP closing tag.
+// Buffer it so rejected gp2/V1 tokens still return HTTP 400 with buffering disabled.
+ob_start();
 require_once __DIR__ . '/../inc/PayBrowserAccess.php';
 require_once __DIR__ . '/../inc/LegacyPaymentToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
+require_once __DIR__ . '/../inc/GroupedPaymentLegacyCompatibility.php';
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -27,8 +33,25 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
-	// Autenticar abans de desxifrar: rebutjar base64, MAC i ID invalids.
-	$original_idInsc = LegacyPaymentToken::decode($encr, (string) $keyEncr);
+	// Token failures MUST be HTTP denials, not HTTP 200 error pages.
+	// This wrapper contains only crypto/allowlist verification, never SQL effects.
+	try {
+		// gp2 covers IV, ciphertext and expiry before decrypting. The
+		// historical V1 link stays readable while the opt-in cutover is OFF.
+		// After cutover, V1 requires an explicit token SHA-256 allowlist + end date.
+		if (str_starts_with($encr, GroupedPaymentAccessToken::PREFIX)) {
+			$original_idInsc = GroupedPaymentAccessToken::decode($encr, (string) $keyEncr);
+		} else {
+			if (GroupedPaymentTokenPolicy::cutoverEnabled()
+				&& !GroupedPaymentLegacyCompatibility::isTokenAllowed($encr)) {
+				throw new RuntimeException('GROUPED_PAYMENT_LEGACY_LINK_REVIEW_REQUIRED', 400);
+			}
+			$original_idInsc = LegacyPaymentToken::decode($encr, (string) $keyEncr);
+		}
+	} catch (RuntimeException $tokenError) {
+		http_response_code(400);
+		throw $tokenError;
+	}
 if ($original_idInsc > 0) {
 		$pagament = new PagamentGrupAutomatic($original_idInsc);
 		$mostrar = $pagament->mostrar();
@@ -45,8 +68,16 @@ catch(Throwable $e) {
     if (isset($connexio) && is_object($connexio)) {
         try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
     }
+    // A DB/service error must never look like a successful AJAX checkout.
+    // Preserve a 400 from the authenticated token guard; unknown failures
+    // are temporarily unavailable, not proof of missing or paid debt.
+    $status = http_response_code();
+    if (!is_int($status) || $status < 400) {
+        http_response_code($e->getCode() === 404 ? 404 : 503);
+    }
     if ($e->getCode() === 404) echo mostrarPagina404();
     else echo missatgeError('1501');
 }
 
+ob_end_flush();
 ?>

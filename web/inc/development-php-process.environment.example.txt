@@ -15,6 +15,16 @@ SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED=0
 SIF_SHARED_RECEIPT_ATOMIC_ENABLED=0
 SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0
 
+# UC-015/016: gp2 payment invitation cutover (OFF, no authorized TTL yet).
+# WEB and PAY for the SAME environment must agree before enablement.
+# The key is read from the private WEB `params.keyEncriptar` and must be >=32 bytes
+# before enabling; do not put the key or real token allowlist into this template.
+SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED=0
+GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=0
+# Set SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS only after business approval (300..2592000).
+# A temporary V1 drain also needs GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL
+# and GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST in PRIVATE config.
+
 # PAY/SIF-DEV has three INDEPENDENT database credential groups in its PRIVATE
 # runtime-secrets.ini, not here: SIF_DB_* (sif_dev), SIF_LEGACY_DB_* (web_dev),
 # SIF_LEGACY_INTRANET_DB_* (intra_dev). This WEB_DB_PASSWORD is only for

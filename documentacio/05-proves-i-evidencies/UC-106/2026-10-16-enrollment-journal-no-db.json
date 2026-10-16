@@ -1,0 +1,86 @@
+{
+  "date": "2026-10-16",
+  "owner_pr": 990,
+  "parent_head": "08c400e4e46245624f2dd14488b4af8942273926",
+  "main_reviewed": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "scope": "UC-106 durable attempt metadata and assisted review, within UC-107 writer owner",
+  "runtime": "PHP 8.3.6 CLI; real mysqli extension absent",
+  "executed": [
+    {
+      "command": "php web/tests/uc106_enrollment_journal_no_db_test.php",
+      "pass": 39,
+      "fail": 0,
+      "kind": "real journal/scope with mysqli/store fixtures; no database or SMTP"
+    },
+    {
+      "kind": "php -l",
+      "files": 7,
+      "result": "PASS"
+    }
+  ],
+  "sources": [
+    {
+      "path": "web/inc/Uc107EnrollmentWriteScope.php",
+      "blob_sha": "398baf1ef831f85d219b07e94154e11e38715ad2"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentMutex.php",
+      "blob_sha": "0a13c092ab5836cfaddd0ce74ee8d8ec830b00bf"
+    },
+    {
+      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+      "blob_sha": "c260a3b7acc7bc878400f6258bec2a031a833a0b"
+    },
+    {
+      "path": "web/inc/WebDatabaseConfig.php",
+      "blob_sha": "3f2b3d374d2e107f6d5c2feaa7b986d2d307be9d"
+    },
+    {
+      "path": "web/MailSMTPComvive.php",
+      "blob_sha": "a94b99f3219e5c91923721722d3acc64a2125c33"
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "blob_sha": "a1f2ba3fa070d92921fcfd1160f481a2c19d708f"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioAfiliat.php",
+      "blob_sha": "b122e3417eadeb59f56edb474bb2fde3f0e745a8"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioTaller.php",
+      "blob_sha": "d92dca924c6141383470d55648d9fc11fb3c39c6"
+    }
+  ],
+  "design": [
+    "Fresh nonpersistent autocommit WEB journal connection, InnoDB required",
+    "STARTED before IDPAG/SMTP; reserved IDPAG recorded immediately",
+    "PERSISTED only after source row visible independently and academic/schema/IDPAG match",
+    "Postcommit or SMTP errors preserve known identifiers and require operator review",
+    "SMTP false fails; explicitly configured DEV mock remains non-delivery",
+    "No automatic retry, mail resend, new checkout token, payment or invoice"
+  ],
+  "not_executed": [
+    "DDL/MySQL transaction durability and physical constraints",
+    "Full writer scope functional suite: deferred by owner",
+    "Concurrent requests, HTTP, SMTP real, Redsys, PDF/QR/AEAT, E2E, hosting"
+  ],
+  "deployment_dependencies": [
+    "Prepare WEB course_enrollment_attempt_journal schema separately",
+    "Release manifest owners #967/#976 must include inc/Uc106EnrollmentAttemptJournal.php and UC107 helpers",
+    "Keep CLI review tool outside public delivery"
+  ],
+  "limits": [
+    "PERSISTED means enrollment, never payment or mail delivery",
+    "STARTED may survive process death; requires reconciliation, not a blind retry",
+    "Private CLI assisted recovery implemented; new authenticated buyer handoff/UI remains UC-014/019 dependency"
+  ],
+  "actions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "database_access": false,
+    "migration_applied": false,
+    "flags": false
+  }
+}

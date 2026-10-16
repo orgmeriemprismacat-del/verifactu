@@ -35,7 +35,7 @@ class InscripcioTaller{
          $stm->bind_param("d", $idUrl);
          $stm->execute();
          $stm->store_result();
-         if ( $stm->num_rows() <= 0 ) {
+         if ( $stm->num_rows <= 0 ) {
             $this->estat=0;
             throw new Exception('',3301);
          }
@@ -53,7 +53,7 @@ class InscripcioTaller{
          $stm->bind_param("s", $codiTaller);
          $stm->execute();
          $stm->store_result();
-         if ( $stm->num_rows() <= 0 ) {
+         if ( $stm->num_rows <= 0 ) {
             $this->estat=0;
              throw new Exception('',3302);
          }
@@ -520,3 +520,4 @@ class InscripcioTaller{
 
 }
 ?>
+

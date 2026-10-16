@@ -1,5 +1,10 @@
 <?php
 require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
+require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
+require_once dirname(__DIR__) . '/inc/Uc107EnrollmentBatchScope.php';
+$uc107Batch = null;
+$uc107Attempted = false;
+$uc107Acknowledged = false;
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -14,6 +19,8 @@ include("../Template.php");
 include("../MailSMTPComvive.php");
 include("../MailSMTP.php");
 require_once __DIR__ . '/../inc/PackConfirmationToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
 
 function uc015PackRequestPayload(array $request) {
 	$fields = [
@@ -461,7 +468,7 @@ try {
 		$documentacio = $textDocumentacio->obtenirText();
 	   $stmt->execute();
 	   $stmt->store_result();
-		if ($stmt->num_rows() > 0) {
+		if ($stmt->num_rows > 0) {
 			$esAlumne = 1;
 		}
 	   $connexio->closeStmt();
@@ -471,16 +478,53 @@ try {
 	}
 
 	/* ######################################################################### */
+	// Preserve REQUEST_ID replay above; new requests share every component lock
+	// with ordinary/USOC enrollment writers, in deterministic order.
+	$uc107Attempted = true;
+	$uc107Identities = [];
+	foreach ($edicions as $uc107Edition) {
+		$uc107Identities[] = [
+			'dni' => $textDocumentacio->obtenirText(),
+			'curs' => $uc107Edition->obtenirCodiCurs()->obtenirText(),
+			'any' => $uc107Edition->obtenirAny()->obtenirNumero(),
+			'mes' => $uc107Edition->obtenirMes()->obtenirText(),
+		];
+	}
+	$uc107Batch = Uc107EnrollmentBatchScope::begin(
+		new Uc107MysqliEnrollmentMutexStore($connexio->connexio), $uc107Identities
+	);
+	$uc107Engine = $connexio->connexio->prepare(
+		"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'"
+	);
+	if (!$uc107Engine || !$uc107Engine->execute() || !$uc107Engine->bind_result($uc107Storage)
+		|| !$uc107Engine->fetch() || strtoupper((string) $uc107Storage) !== 'INNODB') {
+		throw new RuntimeException('UC107_INNODB_REQUIRED');
+	}
+	$uc107Engine->close();
+	$uc107Batch->assertOwned();
+	$uc107Batch->startReceipts($connexio->connexio, 'PACK', $requestId, $requestHash);
 	$idPag = $connexio->reserveIdPag();
+	$uc107Batch->recordIdpag((int) $idPag);
 	// La reserva és persistent i el lock queda alliberat dins reserveIdPag().
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
-
-	$urlIdPag = PrismaPayUrls::url('/pagaments/').$hashIdPag;
+	// UC-015 SEC-015-02: new invitation tokens are opt-in until the
+	// historical-link TTL/reissue policy is approved. The secret stays private.
+	if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+		$hashIdPag = GroupedPaymentAccessToken::encode(
+			$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
+		);
+	} else {
+		// Historical format only for the inactive cutover/drainage period.
+		$ivlen = openssl_cipher_iv_length($cipher);
+		$iv = openssl_random_pseudo_bytes($ivlen);
+		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
+		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
+		$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
+	}
+	// Even with the gp2 cutover OFF, never emit a NEW historical V1
+	// bearer in an HTTP URL path. Old path URLs remain readable on PAY.
+	// The canonical privacy script exchanges either token via POST/cookie.
+	$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $hashIdPag;
 
 	$titolPack = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
@@ -742,20 +786,29 @@ try {
 				$requestHash
 			);
 
+			$uc107Batch->assertOwned();
 			if (!$stmt->execute()) {
 				throw new Exception('',2915);
 			}
+			$uc107LastPackId = (int) $connexio->lastInsertId();
+			$uc107Batch->completeReceipt(
+				['dni'=>$documentacioBD,'curs'=>$codiCursEd,'any'=>$anyEd,'mes'=>$mesEd],
+				$uc107LastPackId
+			);
 		}
 
 		if ((int) round($aux * 100) !== 0 || $totalPackLinesCents !== $preuPackCents) {
 			throw new Exception('',2915);
 		}
 
-		$idInserit = $connexio->lastInsertId();
+		$idInserit = $uc107LastPackId;
 		$connexio->closeStmt();
+		$uc107Batch->assertOwned();
 		$connexio->commitTransaction();
 		$packTransactionStarted = false;
 		$packEnrollmentCommitted = true;
+		$uc107Batch->confirmPersisted((int) $idInserit);
+		$uc107Acknowledged = true;
 		$connexio->releaseNamedLock($packRequestLockName);
 		$packRequestLockReserved = false;
 	}
@@ -786,7 +839,7 @@ try {
 			$stmt->bind_param("s", $emailBD);
 			$stmt->execute();
 			$stmt->store_result();
-			if ( $stmt->num_rows() <= 0 ) {
+			if ( $stmt->num_rows <= 0 ) {
 				$connexio->closeStmt();
 
 				$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
@@ -807,7 +860,7 @@ try {
 		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() <= 0 ) {
+		if ( $stmt->num_rows <= 0 ) {
 			$connexio->closeStmt();
 
 			$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
@@ -870,13 +923,22 @@ try {
 	$connexio->desconectarBD();
 
 }
-catch(Exception $e) {
+catch(Throwable $e) {
 	if ($packTransactionStarted && isset($connexio)) {
-		$connexio->rollbackTransaction();
+		try { $connexio->rollbackTransaction(); }
+		catch (Throwable $rollbackFailure) { error_log('UC107_PACK_ROLLBACK_FAILED'); }
 		$packTransactionStarted = false;
 	}
-
-	if ($packEnrollmentCommitted) {
+	if ($uc107Batch !== null) {
+		try { $uc107Batch->release($e); }
+		catch (Throwable $cleanup) { $e = $cleanup; }
+	}
+	if ($uc107Attempted && !$uc107Acknowledged) {
+		error_log('UC107_PACK_REVIEW_REQUIRED ' . get_class($e));
+		http_response_code(409);
+		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
+	}
+	else if ($packEnrollmentCommitted) {
 		// La inscripció principal ja és persistent: no convertir una fallada auxiliar
 		// (mailing, poblacions, credencials o correu) en un fals error de navegador.
 		error_log('UC-015 PACK post-commit auxiliary failure; code=' . (int) $e->getCode());
@@ -887,6 +949,10 @@ catch(Exception $e) {
       echo missatgeError($e->getCode());
 }
 finally {
+	if ($uc107Batch !== null) {
+		try { $uc107Batch->release(); }
+		catch (Throwable $cleanup) { error_log('UC107_PACK_UNLOCK_FAILED'); }
+	}
 	if ($packTransactionStarted && isset($connexio)) {
 		$connexio->rollbackTransaction();
 	}
@@ -896,3 +962,4 @@ finally {
 }
 
 ?>
+

@@ -1617,7 +1617,15 @@
     "inc/CourseRegistrationPromotionGuard.php",
     "inc/CourseRedsysGatewayGuard.php",
     "scripts/preflight-course-dev.php",
-    "inc/CourseRegistrationDevActivation.php"
+    "inc/CourseRegistrationDevActivation.php",
+    "inc/PersonalPromotionPreview.php",
+    "inc/Uc107EnrollmentMutex.php",
+    "inc/Uc107MysqliEnrollmentMutexStore.php",
+    "inc/Uc107EnrollmentWriteScope.php",
+    "inc/Uc107EnrollmentBatchScope.php",
+    "inc/Uc107EnrollmentReceipt.php",
+    "inc/Uc106EnrollmentAttemptJournal.php",
+    "js1619773569/uc107-request.js"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

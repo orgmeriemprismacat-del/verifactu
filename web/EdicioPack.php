@@ -408,7 +408,7 @@ class EdicioPack {
          $stmt->execute();
          $stmt->bind_result($idParam);
          $stmt->store_result();
-         if ($stmt->num_rows() > 0) {
+         if ($stmt->num_rows > 0) {
             $mostrar .= " <span role='button' class='llista-espera font-weight-bold'
             data-toggle='modal' data-target='#modalLlista'>Vols que t'avisem si s'allibera una plaça?</span>";
 
@@ -567,7 +567,7 @@ class EdicioPack {
       $sentencia->execute();
       $sentencia->bind_result($text_horari);
       $sentencia->store_result();
-      if ( $sentencia->num_rows() == 0 )
+      if ( $sentencia->num_rows == 0 )
 	  	$text_horari="de <span class='font-weight-bold'>17:30 a 19:30 h</span>";
 	  else {
 	  	$sentencia->fetch();
@@ -584,3 +584,4 @@ class EdicioPack {
    }
 }
 ?>
+
