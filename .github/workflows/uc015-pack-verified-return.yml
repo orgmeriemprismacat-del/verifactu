@@ -9,6 +9,7 @@ on:
       - 'sif/src/Service/RedsysPackPaymentStatusService.php'
       - 'sif/public/api/redsys/pack-status.php'
       - 'sif/tests/run-uc015-pack-return-no-db.php'
+      - 'sif/tests/run-uc015-pack-status-service-no-db.php'
       - 'web/inc/PayPackReturnContext.php'
       - 'web/inc/PayPackStatusClient.php'
       - 'web/ajax/consultar_estat_pagament_pack.php'
@@ -44,6 +45,7 @@ jobs:
           php -l sif/src/Http/PayBrowserPrivacy.php
           php -l sif/tests/run-uc015-pay-return-privacy-no-db.php
           php -l sif/src/Service/RedsysPackPaymentStatusService.php
+          php -l sif/tests/run-uc015-pack-status-service-no-db.php
           php -l sif/public/api/redsys/pack-status.php
           php -l web/inc/PayPackReturnContext.php
           php -l web/inc/PayPackStatusClient.php
@@ -53,6 +55,8 @@ jobs:
           php -l sif/config/pay-web-routes.php
       - name: SIF PACK read-only classifier (synthetic)
         run: php sif/tests/run-uc015-pack-return-no-db.php
+      - name: SIF PACK intent-locked reader service (fake PDO)
+        run: php sif/tests/run-uc015-pack-status-service-no-db.php
       - name: PAY PACK route and bank return privacy (synthetic)
         run: php sif/tests/run-uc015-pay-return-privacy-no-db.php
       - name: PAY PACK dependency manifest contract
