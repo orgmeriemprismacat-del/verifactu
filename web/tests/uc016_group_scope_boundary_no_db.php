@@ -101,10 +101,10 @@ foreach ([
         str_contains($checkout, 'http_response_code($knownType ? 409 : 503);')
         && str_contains($checkout, "exit('Aquest pagament no està disponible. Contacta amb secretaria.');"),
     'no old conditional catch paths with empty type bypass' =>
-        !str_contains($checkout, "if ($groupCutoverEnabled && in_array('G', $preflightTypes, true)) {\n                $preflightDb->desconectarBD();"),
+        !str_contains($checkout, "if (\$groupCutoverEnabled && in_array('G', \$preflightTypes, true)) {\n                \$preflightDb->desconectarBD();"),
     'exact IDPAG parser rejects nonstrings before casting' =>
         str_contains($scope, '!is_string($value)')
-        && str_contains($scope, "(string) (int) $value !== $value"),
+        && str_contains($scope, '(string) (int) $value !== $value'),
     'type classification closes cursor on errors' =>
         str_contains($scope, "throw new RuntimeException('PAYMENT_GROUP_TYPE_UNAVAILABLE');")
         && str_contains($scope, '$stmt->close();'),
