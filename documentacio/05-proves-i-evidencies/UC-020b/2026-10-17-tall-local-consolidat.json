@@ -1,0 +1,89 @@
+{
+  "schema": "uc020b-2026-10-17-consolidated-offline-evidence-v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "source_head": "9c3c673f6bb4bf8e30b386ca584bc55ed61d5eeb",
+  "latest_main_checked": "252cb7514c709f800c64b14638e5df1cfabff8e3",
+  "runtime": "PHP 8.4.24 CLI; no pdo_mysql driver",
+  "local_runners": [
+    {
+      "path": "sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php",
+      "passed": 49,
+      "failed": 0,
+      "source_sha": "a0e32de251dadc811f06f26e274d3853d478e0bc",
+      "runner_sha": "2dcaa769e3d3a75ed7a6480cba388cc21fbdc842"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-coordinator-pure.php",
+      "passed": 37,
+      "failed": 0,
+      "source_sha": "a94600350905f66283a77ce3fbba2dff9bfb8a48",
+      "runner_sha": "1f064d566afb318491f63f62bbbfdf6d94a792ce"
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-plan-pure.php",
+      "passed": 34,
+      "failed": 0,
+      "source_sha": "8f9821858df18960085871528b67441e84448247",
+      "runner_sha": "927839a19ab5a7a8c3fdc0de24ea6b765a79ae20"
+    }
+  ],
+  "local_summary": {
+    "cases_pass": 120,
+    "cases_fail": 0,
+    "selected_runners_pass": 3,
+    "selected_runners_fail": 0,
+    "php_lints_pass": 7,
+    "source_matches_git_blob": true
+  },
+  "offline_manifest": {
+    "path": "sif/tests/run-uc020b-offline-suite.php",
+    "blob": "dcfacb51a0d50054caab4c22170863de9d5303f8",
+    "registered": 16,
+    "full_check": "NOT_EXECUTED: full repo not mounted",
+    "missing_files_fail_not_skip": true
+  },
+  "other_changes_versioned_not_reexecuted": [
+    {
+      "scope": "BEGIN/COMMIT explicit checks in 6 pipeline services",
+      "status": "STATIC_GIT_VERIFIED"
+    },
+    {
+      "scope": "New cases added to 6 existing fakePDO runners",
+      "status": "VERSIONED_NOT_RUN_IN_THIS_SESSION"
+    }
+  ],
+  "ci": {
+    "runs_returned": 0,
+    "status": "NO_PASS_CI_EVIDENCE"
+  },
+  "dependencies": {
+    "unmerged_prs": [
+      958,
+      972,
+      996,
+      950,
+      963
+    ],
+    "payment_fence": "NOT_VERIFIED",
+    "real_web_p05": "NOT_ACTIVATED",
+    "policy_approval": "PENDING"
+  },
+  "not_executed": [
+    "Full 16-runner suite with complete repository",
+    "PHP lint of remote-only modified pipeline services",
+    "MySQL 8/InnoDB multi-connection transactions and concurrent writers",
+    "Live internal HMAC/CSRF/role authorization",
+    "WEB/INTRANET UI, SMTP mock, payment, Redsys, PDF/AEAT, E2E",
+    "DDL migrations and deployment"
+  ],
+  "operational_changes": [
+    "No merge",
+    "No FTP",
+    "No DDL executed",
+    "No flags enabled",
+    "No SMTP or real enrollment changes"
+  ]
+}
