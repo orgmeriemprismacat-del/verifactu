@@ -95,5 +95,40 @@
     "deploy"
   ],
   "status": "CODE_CANDIDATE_PUBLISHED__NOT_MERGED__NO_GO",
-  "restrictions": "Do not upgrade static/microfixture status to native E2E PASS or claim integration. Explicit approval required for merge and operations."
+  "restrictions": "Do not upgrade static/microfixture status to native E2E PASS or claim integration. Explicit approval required for merge and operations.",
+  "ci_latest_head": {
+    "head_before_evidence_append": "9c576229e871f8a5708032a4f68cac1645ff3e35",
+    "workflow": "UC-063 offline idempotency regression",
+    "run_id": 38962779686,
+    "run_status": "completed",
+    "conclusion": "failure",
+    "classification": "CI_BLOCKED_NO_RUNNER_OR_STEPS_NOT_CODE_FAILURE",
+    "jobs": [
+      {
+        "job_id": 117181724826,
+        "name": "PHP 8.4 PDO simulation",
+        "status": "failure",
+        "steps": null,
+        "runner_id": null,
+        "started_at": null
+      },
+      {
+        "job_id": 117181725083,
+        "name": "PHP 8.2 PDO simulation",
+        "status": "failure",
+        "steps": null,
+        "runner_id": null,
+        "started_at": null
+      },
+      {
+        "job_id": 117181725103,
+        "name": "MySQL 8.4 races/PACK replay",
+        "status": "failure",
+        "steps": null,
+        "runner_id": null,
+        "started_at": null
+      }
+    ],
+    "notes": "No step executed, therefore no PHP/MySQL result established. Failure is job status only; root cause not yet verified."
+  }
 }
