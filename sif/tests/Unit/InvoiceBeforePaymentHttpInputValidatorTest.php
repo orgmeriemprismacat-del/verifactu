@@ -110,6 +110,37 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         Assert::same(200, count(InvoiceBeforePaymentHttpInputValidator::normalize($payload)['inscription_ids']));
     }
 
+    public function testUc069SignedProvinceIsNormalizedForPreviewAndConfirm(): void
+    {
+        $payload = $this->payload();
+        $payload['billing_province'] = '  Barcelona  ';
+        Assert::same(
+            ['billing_province' => 'Barcelona'],
+            InvoiceBeforePaymentHttpInputValidator::normalize($payload)['context']
+        );
+
+        $payload['action'] = 'confirm';
+        $payload['confirmed_fiscal_snapshot'] = true;
+        $payload['expected_fingerprint'] = str_repeat('a', 64);
+        Assert::same(
+            ['billing_province' => 'Barcelona'],
+            InvoiceBeforePaymentHttpInputValidator::normalize($payload)['context']
+        );
+    }
+
+    public function testUc069SignedProvinceRejectsInvalidValues(): void
+    {
+        foreach ([null, '', ' ', 5, false, [], '<script>', str_repeat('x', 101)] as $bad) {
+            $payload = $this->payload();
+            $payload['billing_province'] = $bad;
+            Assert::throws(
+                SifException::class,
+                static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload),
+                422
+            );
+        }
+    }
+
     public function testUc069RejectsConfirmWithoutExplicitBooleanAcceptance(): void
     {
         foreach ([null, false, 0, 1, 'true', ['confirmed' => true]] as $value) {
