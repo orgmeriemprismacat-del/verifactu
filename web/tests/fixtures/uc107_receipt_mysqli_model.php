@@ -6,6 +6,7 @@ class mysqli
     public array $attempts = [];
     public array $enrollments = [];
     public int $writes = 0;
+    public bool $operationalJournalPresent = true;
     public function prepare(string $sql): mysqli_stmt { return new mysqli_stmt($this, $sql); }
 }
 class mysqli_stmt
@@ -20,7 +21,13 @@ class mysqli_stmt
     {
         $p = $this->params; $s = $this->sql;
         if (str_contains($s, '@@autocommit')) $this->result = [[1]];
-        elseif (str_contains($s, 'information_schema')) $this->result = [['inscripcions','InnoDB'],['uc107_enrollment_receipt','InnoDB']];
+        elseif (str_contains($s, 'information_schema')) {
+            $this->result = [['inscripcions','InnoDB'],['uc107_enrollment_receipt','InnoDB']];
+            if (str_contains($s, 'course_enrollment_attempt_journal')
+                && $this->db->operationalJournalPresent) {
+                $this->result[] = ['course_enrollment_attempt_journal','InnoDB'];
+            }
+        }
         elseif (str_starts_with($s, 'SELECT ACADEMIC_KEY')) {
             $a = $this->db->attempts[$p[0]] ?? null;
             $this->result = $a ? [array_values($a)] : [];
