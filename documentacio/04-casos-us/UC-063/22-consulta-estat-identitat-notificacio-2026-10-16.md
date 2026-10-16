@@ -1,5 +1,7 @@
 # UC-063/22 · Identitat de notificació signada, correlació i tancament de codi del lector
 
+> **AMPLIADA / SUPERADA PARCIALMENT PER [UC-063/23 · Validació de signatura, IDPAG i cua](23-finalitzacio-contracte-estat-curs-usoc-2026-10-17.md)** per les noves garanties tècniques i fixtures del 17/10. Les proves 27 estàtiques i 35 PHP microfixture d'aquest dossier són històriques, no s'han convertit en proves de la versió posterior. La informació de procedència es conserva íntegrament.
+
 **Revisió 16/10/2026.** Inici d'aquest front: `main@d86dbe48e24dc3156296b071f99cc0354ad4f418`. Revalidació concurrent: `main@ee8a0c1db9c89a8e9158818d86420eb4440926a1`, que conserva idèntics els blobs de producció UC-063 abans del delta. **Branca única:** `audit/uc063-status-request-identity-20261016`, PR **#1019**; sense merge/desplegament/FTP/DDL/flags ni escriptures econòmiques.
 
 Aquest dossier **amplia i SUPERA PARCIALMENT el límit de codi diagnosticat a [21](21-reauditoria-postmerge-dsorder-status-2026-10-16.md)**. Conserva intactes els dossiers 01–20 i la seva evidència històrica. El README UC-063 pertany a **#955**; se n'ha informat la PR propietària, no es crea un canvi documental competidor.
