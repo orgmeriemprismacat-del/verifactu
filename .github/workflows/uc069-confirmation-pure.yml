@@ -8,6 +8,10 @@ on:
       - "sif/src/Service/InvoiceBeforePaymentCommandService.php"
       - "sif/src/Service/InvoiceBeforePaymentService.php"
       - "sif/tests/run-uc069-confirmation-no-db.php"
+      - "sif/tests/run-uc069-persistence-no-db.php"
+      - "intranet/SifUc004IssueRequestValidator.php"
+      - "intranet/tests/test-uc004-issue-request-validator.php"
+      - "intranet/js/alumnes-genera-factura-abans-pagar.js"
       - ".github/workflows/uc069-confirmation-pure.yml"
   workflow_dispatch:
 
@@ -24,7 +28,14 @@ jobs:
           php -l sif/src/Service/InvoiceBeforePaymentService.php
           php -l sif/public/api/factures/before-payment.php
           php -l sif/tests/run-uc069-confirmation-no-db.php
+          php -l sif/tests/run-uc069-persistence-no-db.php
+          php -l intranet/SifUc004IssueRequestValidator.php
+          php -l intranet/tests/test-uc004-issue-request-validator.php
       - name: UC-069 pure fiscal acceptance
         run: php sif/tests/run-uc069-confirmation-no-db.php
+      - name: UC-069 persistence and replay seam (no database)
+        run: php sif/tests/run-uc069-persistence-no-db.php
+      - name: UC-069 explicit browser acceptance
+        run: php intranet/tests/test-uc004-issue-request-validator.php
       - name: Intranet JavaScript parse
         run: node --check intranet/js/alumnes-genera-factura-abans-pagar.js
