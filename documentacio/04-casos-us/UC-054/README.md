@@ -62,3 +62,20 @@ Les afirmacions antigues «un lock obsolet torna automàticament a `RETRY`», «
 - Operació posterior: verificar llindars `SIF_AEAT_DEAD_LETTER_ALERT`, `SIF_AEAT_DUE_ALERT`, `SIF_AEAT_STALE_LOCK_SECONDS` per entorn i registre de `aeat_submission_attempt`, sense exposar secrets.
 
 **Criteri de tancament:** el lot corregeix un fals positiu del diagnòstic i documenta l'estat tècnic; UC-054 **no es declara acabada** fins a verificacions d'entorn, operació de revisió/recuperació, interfície autoritzada i decisió de desplegament.
+
+
+## Revalidació de concurrència entre fronts — 2026-10-16
+
+**Base de contrast observada:** `main` a `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`; aquesta revalidació **no** afirma que #924 estigui integrada. El defecte `REVIEW > 0` que permetia un preflight verd continua a `main`; la correcció i els tests segueixen en aquesta branca.
+
+**Propietat dels fitxers i no-duplicació:** la PR #924 és propietària de `sif/scripts/preflight-aeat-worker.php`, `sif/src/Service/AeatQueueOperationalAlerts.php`, `sif/tests/Integration/AeatWorkerPreflightScriptTest.php`, `sif/tests/run-uc054-queue-alerts-pure.php` i aquest dossier. No s'ha proposat un worker alternatiu, ni una nova via d'enviament, ni un reenviament automàtic de `REVIEW`.
+
+**Dependències addicionals identificades:**
+- [#975](https://github.com/orgmeriemprismacat-del/verifactu/pull/975) (UC-009) modifica `intranet/js/sif-registres-aeat.js` per separar `SENT` de l'acceptació AEAT. No duplicar-la en UC-054 ni considerar la pantalla activada.
+- [#979](https://github.com/orgmeriemprismacat-del/verifactu/pull/979) (UC-009) treballa el runner `run-uc009-tests.php` i el workflow de la regressió del release gate. Les comprovacions de CI de #924 no es poden donar per superades per això.
+- [#995](https://github.com/orgmeriemprismacat-del/verifactu/pull/995) (UC-009) treballa `AeatReleaseGate.php` i els controls de metadades; la revisió d'aquest gate correspon al seu front.
+- [#922](https://github.com/orgmeriemprismacat-del/verifactu/pull/922) (UC-077) tracta la visibilitat dels conflictes d'integritat a `AeatOperationsReadRepository.php`. Cap canvi duplicat aquí.
+
+**Contracte comprovat per lectura:** `FiscalQueueMetricsRepository::snapshot` ja proporciona `counts.REVIEW`; `SerialWorker::runOnce` no salta el primer registre no `SENT` i retorna `HEAD_REQUIRES_REVIEW` per un capçal retingut. `AeatQueueOperationalAlerts` aporta el tall conservador `AEAT_REVIEW_REQUIRED`, sense alterar la cua ni la decisió de reintent. La verificació és estàtica; no acredita execució MySQL ni AEAT.
+
+**Límits:** la pantalla `intranet/sif-registres-aeat.php` segueix amb HTTP 503 a `main`. No s'ha fet merge, migració, desplegament, reexecució del worker ni activació de flags en aquesta revalidació. El tancament real de UC-054 requereix codi integrat, CI/proves reproduïbles i verificació d'operació/reconciliació en entorn autoritzat; la prova pura 5/5 declarada a #924 no substitueix aquestes portes.
