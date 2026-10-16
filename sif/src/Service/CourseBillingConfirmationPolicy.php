@@ -44,9 +44,6 @@ final class CourseBillingConfirmationPolicy
             throw SifException::validation('Invalid UC014 fiscal document or email');
         }
 
-        // Validate before creating a Redsys intent, not after bank settlement.
-        FiscalRecipientIdentificationBoundary::assertRepresentableAsNif($billing);
-
         $payer = $input['payer'];
         $payerName = $payer['name'] ?? null;
         $payerDocument = $payer['document'] ?? null;
