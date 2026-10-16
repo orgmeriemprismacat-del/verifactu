@@ -24,16 +24,31 @@
   "regressions": {
     "php": {
       "source": "sif/tests/run-uc112-grup-retirement-locked-scope-no-db.php",
-      "blob": "56eb36e55ec3578206d21590c44f3929d65972ec",
+      "blob": "702ae367ed33752d4ca3784421f804c2a5bc0bc0",
       "php_version": "8.4.24",
       "lint": "PASS",
       "native_repository_cases_pass": 11,
       "static_owner_callsite_checked_against_github": 2,
       "full_checkout_runner_executed": false,
-      "missing_local_source_effect": "Without the complete owner service locally, both callsite checks returned FAIL; direct GitHub source inspection separately confirms both predicates. This is a fixture limitation, not a demonstrated runtime defect.",
+      "missing_local_source_effect": "SUPERADA PER --repository-only: prior partial mode emitted 2 FAIL because GRUP service absent. Now 11 PASS / 0 FAIL and 2 explicit NOT EXECUTED; source wiring independently checked via GitHub exact blob.",
       "root_repository_php_blob_verified_local": "735edecb4cd2247693c1fd6e1a6786937d054204",
       "root_autoload_php_blob_verified_local": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
-      "runner_php_blob_verified_local": "56eb36e55ec3578206d21590c44f3929d65972ec"
+      "runner_php_blob_verified_local": "56eb36e55ec3578206d21590c44f3929d65972ec",
+      "previous_runner_blob": "56eb36e55ec3578206d21590c44f3929d65972ec",
+      "new_runner_commit": "12ea10c71ff18302958250d9aad15ef131212f22",
+      "local_execution": {
+        "mode": "--repository-only",
+        "php_version": "8.4.24",
+        "lint": "PASS",
+        "git_blob_exact": "702ae367ed33752d4ca3784421f804c2a5bc0bc0",
+        "source_repository_sha": "735edecb4cd2247693c1fd6e1a6786937d054204",
+        "source_autoload_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+        "passed": 11,
+        "failed": 0,
+        "exit_code": 0,
+        "service_callsites_not_executed": 2,
+        "native_checkout_full_mode_executed": false
+      }
     },
     "node": {
       "source": "sif/tests/run-pay-main-manifest-parity-no-db.cjs",
