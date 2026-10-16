@@ -1,11 +1,23 @@
 <?php
 
-require dirname(__DIR__) . '/src/autoload.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
 
 $baseDir = dirname(__DIR__);
-$config = require $baseDir . '/config/sif.php';
+try {
+    require $baseDir . '/src/autoload.php';
+    $config = require $baseDir . '/config/sif.php';
+} catch (\Throwable $exception) {
+    echo json_encode([
+        'ok' => false,
+        'read_only' => true,
+        'environment' => null,
+        'checks' => [],
+        'failed' => ['runtime_configuration'],
+        'errors' => ['runtime_configuration' => 'REDSYS_CALLBACK_QUEUE_PREFLIGHT_FAILED'],
+        'error' => 'REDSYS_CALLBACK_QUEUE_PREFLIGHT_FAILED',
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit(1);
+}
 $allowProductionWorker = filter_var(
     getenv('SIF_REDSYS_WORKER_ALLOW_PRODUCTION') ?: '0',
     FILTER_VALIDATE_BOOLEAN
