@@ -50,3 +50,7 @@ Llegits `AGENTS.md`, `README.md`, `sif/README.md`, `documentacio/README.md`, `00
 ## Gate d'acceptació i resultat
 
 La PR és **candidata de codi/documentació**, no un GO de l'UC. Abans d'integrar: executar `php -l` dels PHP tocats, mètodes de `ManualInstallmentPaymentPayloadBuilderTest`, suites de `ManualInstallmentPaymentServiceTest` i `InternalInstallmentPaymentGatewayTest`; revisar PR concurrents. Per activar UC-023: recuperar de manera autoritzada el canal intranet complet, validar la configuració de rutes HMAC i rols, MySQL de dues sessions, cobrament manual/replay/rollback amb dades sintètiques, cobertura fiscal i confirmació d'outbox i projecció. **DESPLEGAT: no.**
+
+## Seguiment 16/10/2026 — regressió de compatibilitat
+
+A la mateixa PR #929 s'ha afegit `testCanonicalInscriptionAliasesKeepTheSamePaymentIdentity` a `sif/tests/Unit/ManualInstallmentPaymentPayloadBuilderTest.php`: verifica que `id_insc`, `id_inscripcio` i `inscription_id` amb valor decimal canònic `77` conserven el mateix `inscription_id`, `idempotency_key` i `provider_ref`, i passen pel validador. No es canvia el parser, l'API, l'estructura de pagaments ni cap clau històrica. La regressió **s'ha afegit, però encara no s'ha executat** en un checkout complet del repositori: resultat de test **NO EXECUTAT**, no PASS. Es mantenen els gates PHP/MySQL/E2E i la prohibició de desbloquejar INTRANET o fusionar sense autorització.
