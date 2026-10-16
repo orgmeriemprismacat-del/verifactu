@@ -43,7 +43,7 @@ test('Operator document correction uses an editable scoped field, never legacy m
   && source.includes('billing_document = document')
   && source.includes("$('#uc069-billing-document').val('')"));
 test('Changed document number participates in preview invalidation', () =>
-  source.includes('#uc069-billing-document\').on(\'input\'')
+  source.includes("#uc069-billing-document').on('input'")
   && source.includes('uc004PreviewRecipient = JSON.stringify(requestRecipient)'));
 test('Response must echo the document number and operator provenance', () =>
   source.includes('requestRecipient.billing_document !== undefined')
