@@ -87,6 +87,10 @@ node web/tests/pay_domain_release_test.cjs   # necessita checkout/overlay comple
 
 **Nou gate versionat:** `pay-domain-tests.yml` executarà `php -l` dels tres productors/consumidors modificats, `node --check` del builder i test, i els tests PHP/Node offline **abans de MySQL** quan Actions disposi de runner; el test existent `pay_domain_release_test.cjs` verificarà la còpia efectiva. Els fallos `steps=[]` no acrediten errors del codi.
 
+**Reexecució real dels components de token (continuació 16/10):** sobre fitxers reconstruïts idèntics als blobs de GitHub, s'han executat `php -l` de `GroupedPaymentAccessToken` (`1162aa0db380183c367cc262aa86c82093dd3d52`), `GroupedPaymentTokenPolicy` (`a3a562a84cd43968bea8572a6a324c7396779d13`), `GroupedPaymentLegacyCompatibility` (`347a0ab408c93f3caf8a82763f65b389e38e564f`) i `run-grouped-payment-token-pure.php` (`0925a5bc3f058c59f6e96fc359e7db370fb0164e`): **4/4 PASS de lint**. El runner pur PHP ha donat **20/20 PASS**; proves complementàries locals de política TTL **8/8 PASS** i compatibilitat V1 **7/7 PASS**. Tots aquests casos són **offline, sintètics i sense cap escriptura**. No constitueixen proves dels productors WEB complets, ni del checkout HTTP/DB/TPV.
+
+**Límit de cobertura actual del HEAD:** `web/tests/uc015_grouped_gp2_browser_cutover_test.php` complet i `web/tests/pay_domain_release_test.cjs` sobre checkout íntegre continuen **NO EXECUTATS** en aquesta sessió. Els dos controls ja tenen les ordres i el workflow versionats; cap FAIL de runner previ es requalifica com a resultat del PHP.
+
 **Verificació negativa:** no s'ha activat `SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED`, no s'ha afegit cap TTL d'explotació per defecte, no s'han migrat dades ni fet proves sobre un cobrament real. Cap PASS del codec o del navegador simulat certifica que la UC-015 sigui executable end-to-end.
 
 ## Dependències alienes i següents gates
