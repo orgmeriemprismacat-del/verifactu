@@ -23,3 +23,14 @@ Les proves invoquen `existingIntentResult()` via Reflection amb PDO simulat i au
 **Dependències:** PR #856 és l'únic propietari del fitxer de producció en aquest tall; no duplicar la implementació a #935. Les restriccions fiscals multireceptor de #856 continuen sent gates independents. Guard genèric de caducitat #875 integrat; contracte `DS_ORDER` #960 pendent en una PR separada; UC-115 aforament real ajornat en compres ordinàries sense límit, sense afectar aquest control bancari.
 
 Històric preservat, sense canviar `original/`, `codi-drive/`, ni aprovar una nova política fiscal. Vegeu el dossier i l'evidència específica PACK a PR #935.
+
+## Dependències restaurades i proves ampliades
+
+El servei PACK de #856 havia perdut respecte del main el `PackSharedProjectedBalanceGuard::assertMatches` que compara el saldo WEB projectat amb el ledger fiscal SIF bloquejat abans del nou DS_ORDER. La crida s'ha recuperat sense alterar el fail-closed de receptors fiscals de la PR. Atès que el branch antic **no contenia la classe**, s'han incorporat **sense modificar-ne cap byte** des de main:
+- `sif/src/Service/PackSharedProjectedBalanceGuard.php`, blob `982ffaebaf545ec13df23f7b747e3150da4e3b65`, commit `5402c271ce02c1b93dc499dd1e25dc7ec5de3028`.
+- `sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php`, blob `59b6d0e7c4dceac1a1ee170def8078abdae54c95`, commit `05b996f6b87e00af8e1b75651f754c62a5034f24`.
+- Runner nou `sif/tests/run-uc112-pack-balance-guard-offline.php`, commit `434d77ba19b6ef6218f0d66e81934375576444f9`.
+
+**Proves sobre hashes exactes de la branca #856:** 8/8 casos de reús PACK més 8/8 casos del guard del saldo bloquejat, amb PHP 8.4.24 en UTC, Europe/Madrid i Asia/Tokyo: **48 PASS / 0 FAIL**. Sintaxi PHP PASS. El guard pur no obre connexions i les proves especialitzades de reús utilitzen PDO simulat; no equival a E2E de fraccions ni de consentiment multireceptor.
+
+**Gate de PR:** #856 conserva divergència substancial respecte del main, i cal validar la resta de dependències del circuit abans d'integrar-la. #960 (contracte d'ordre bancària) està en un altre front; no copiar-lo aquí. Mantindre el fail-closed fiscal i no activar fraccionament, flags o desplegament sense autorització. **Sense merge ni GO.**
