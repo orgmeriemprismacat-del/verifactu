@@ -1,5 +1,9 @@
 # Portal de l'alumne · Increment UC-106
 
+> **UC-106 · Codi d'identitat a main** per PR [#1048](https://github.com/orgmeriemprismacat-del/verifactu/pull/1048), merge `1d8538ad50af6da47e3db4f64a36acf041528d50`. La vinculació aprovada a una matrícula és **imprescindible** per a l'autoservei. La migració, el procediment de verificació dels comptes i l'aplicació en servidor continuen **PENDENTS**; sense taula/vinculació la pantalla denega l'accés, no prova que el compte no tingui cursos. [UC-106/17](../documentacio/04-casos-us/UC-106/17-contracte-vinculacio-moodle-web-2026-10-17.md).
+
+
+
 > **Identitat UC-106 (17/10/2026):** el codi del portal consulta `Uc106VerifiedCampusAccess` per `CampusPaymentSession::principal()`, que recull de la sessió real l'**origen HTTPS i l'ID estable Moodle**. Només permet veure o pagar **matrícules vinculades individualment amb estat VERIFIED, prova registrada i instantànies ID/IDPAG/USUARI idèntiques a WEB**. `WEB.USUARI` **no és** el Moodle user ID, i el username tampoc no és una prova d'identitat per si sol. [UC-106/17](../documentacio/04-casos-us/UC-106/17-contracte-vinculacio-moodle-web-2026-10-17.md). La migració de la taula i la revisió humana de comptes estan PENDENTS; cap vinculació real aprovada ni desplegada. Un campus sense la taula/vinculació falla tancat, sense fallback. Secretaria continua amb la seva autorització separada.
 
 
