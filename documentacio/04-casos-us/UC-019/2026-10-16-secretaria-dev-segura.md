@@ -43,3 +43,7 @@ Secretaria consulta/valida la resposta d'afiliació de FEUSOC; el procés admini
 - **#985**: el nou flux no canvia les tarifes ni la quote InnoDB aprovada. **#867** i fiscalitat d'UC-013 encara s'han de conciliar; aquesta PR no emet factures.
 
 **Conclusió:** circuit de secretaria preparat amb vies d'èxit i recuperació de WEB/SIF, **NO completat fins a notificacions/enllaç i evidència d'entorn**, ni operatiu amb flag OFF. Estats: DOCUMENTAT sí · IMPLEMENTAT EN BRANCA sí · PROVES purament estructurals parcials · VERIFICAT A HOSTING no · DESPLEGAT no.
+
+## Tall de verificació estàtica del candidat
+
+S'han executat **18/18 comprovacions estàtiques PASS** llegint els continguts exactes dels fitxers ja publicats a GitHub, incloent-hi comptes WEB separats, HMAC, sessió/CSRF, ordre REQUESTED→WEB→COMMITTED, InnoDB abans de journal, CAS, no-enviament de correu i persistència del requestId. Evidència: [2026-10-16-secretaria-static-boundary.json](../../05-proves-i-evidencies/UC-019/2026-10-16-secretaria-static-boundary.json). Aquestes 18 comprovacions són **predicats de codi**, no `php -l`, no una execució del runner Node versionat ni prova del servei real. Lint, PHP no-DB, Node, MySQL i E2E segueixen pendents d'execució contra aquest head.
