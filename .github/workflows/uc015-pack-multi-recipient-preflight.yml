@@ -6,6 +6,8 @@ on:
       - "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php"
       - "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php"
       - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/tests/run-uc112-pack-retirement-owner-no-db.php"
       - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
       - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
       - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
@@ -20,6 +22,8 @@ on:
       - "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php"
       - "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php"
       - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/tests/run-uc112-pack-retirement-owner-no-db.php"
       - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
       - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
       - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
@@ -45,5 +49,9 @@ jobs:
           php -l sif/tests/run-pack-multi-recipient-no-db.php
           php -l sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php
           php -l sif/tests/run-pack-multi-recipient-mysql.php
+          php -l sif/src/Service/RedsysPackPaymentIntentService.php
+          php -l sif/tests/run-uc112-pack-retirement-owner-no-db.php
       - name: Run pure partition and locked-reader contracts
         run: php sif/tests/run-pack-multi-recipient-no-db.php
+      - name: UC112 PACK bank-verified intent reuse and payer scope (no DB)
+        run: php sif/tests/run-uc112-pack-retirement-owner-no-db.php
