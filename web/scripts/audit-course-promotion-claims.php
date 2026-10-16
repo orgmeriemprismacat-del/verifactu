@@ -71,6 +71,28 @@ GROUP BY p.ID, p.USED
 SQL;
         $data = $db->query($sql);
         $summary = CoursePromotionClaimAudit::summarize($data);
+        // Two integrity views not reachable via a promocions-first LEFT JOIN.
+        // UNIQUE snapshots with a null or missing promotion reference still
+        // require review; MEETING snapshots must not be counted as orphans.
+        $orphanSql = <<<'SQL'
+SELECT COUNT(*) AS orphan_unique_snapshot_count
+FROM course_enrollment_pricing_snapshot AS s
+LEFT JOIN promocions AS p ON p.ID = s.PROMOTION_REF_ID
+WHERE s.DISCOUNT_KIND = 'UNIQUE'
+  AND (s.PROMOTION_REF_ID IS NULL OR p.ID IS NULL)
+SQL;
+        $duplicateSql = <<<'SQL'
+SELECT COUNT(*) AS duplicate_promotion_code_groups
+FROM (
+    SELECT CODI_DESCOMPTE FROM promocions
+    WHERE CODI_DESCOMPTE IS NOT NULL
+    GROUP BY CODI_DESCOMPTE HAVING COUNT(*) > 1
+) AS duplicate_codes
+SQL;
+        $integrity = CoursePromotionClaimAudit::summarizeIntegrity([
+            'orphan_unique_snapshot_count' => $db->query($orphanSql)->fetchColumn(),
+            'duplicate_promotion_code_groups' => $db->query($duplicateSql)->fetchColumn(),
+        ]);
         $db->exec('ROLLBACK');
     } catch (Throwable $error) {
         // Explicit SQL transaction: do not rely on PDO::inTransaction() state.
@@ -81,6 +103,7 @@ SQL;
         'uc' => 'UC-020d', 'mode' => 'READ_ONLY',
         'scope' => $environment, 'payment_authority' => 'NOT_VERIFIED',
         'automatic_release' => false, 'result' => $summary,
+        'global_integrity' => $integrity,
     ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT) . "\n";
 } catch (Throwable $error) {
     // No connection details, coupon code, DNI or SQL values may be logged.
