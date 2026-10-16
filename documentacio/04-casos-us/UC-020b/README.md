@@ -162,3 +162,8 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 ## 17. Verificació independent del rebut WEB — 17/10/2026
 
 [Rebut WEB verificat de forma independent](17-validacio-independent-rebut-web-2026-10-17.md): 49 casos PHP CLI amb PDO simulat PASS; lectura WEB InnoDB bloquejada, verificació de SHA, consentiment, matrícula, import i data, sense activar el pagament. Dependència del fence compartit #996 abans de GO.
+
+
+## 18. Coordinador i retorns BEGIN/COMMIT fail-closed (17/10/2026)
+
+[Coordinació del pipeline i retorns de commit](18-coordinador-i-commit-fail-closed-2026-10-17.md): coordinador intern de prepare→acknowledge→WEB CAS→SIF finalizer i reconcile sense segon WEB write; **32/32 PASS purs** i **2/2 lint**. Writer/finalitzador tenen ara guard de false retorn de PDO amb tests fakePDO nous pendents d'execució al checkout. Cap activació de pagament ni publicació HTTP.

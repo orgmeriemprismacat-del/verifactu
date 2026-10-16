@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * UC-020b internal composition of the existing SIF and WEB projection steps.
+ *
+ * Do not expose this as a public route. It is not a payment fence and does not
+ * implement case ACL, pricing, WEB authorization, HMAC or documentary storage.
+ * All four injected services MUST enforce their own backend trust boundaries.
+ * The WEB/SIF commits are not atomic; after a partial commit, ONLY reconcile()
+ * can finish without rerunning the WEB CAS.
+ */
+final class SensitiveDiscountProjectionCoordinator
+{
+    public function __construct(
+        private \Closure $prepare,
+        private \Closure $acknowledge,
+        private \Closure $applyWeb,
+        private \Closure $finalizeSif
+    ) {}
+
+    /** Compose actual UC-020b services without implementing a competing writer. */
+    public static function fromServices(
+        SensitiveDiscountProjectionJournal $journal,
+        SensitiveDiscountProjectionReconfirmation $reconfirmation,
+        SensitiveDiscountWebProjectionWriter $webWriter,
+        SensitiveDiscountProjectionFinalizer $finalizer
+    ): self {
+        return new self(
+            static fn (\PDO $db, string $actor, string $id, array $proposal): array =>
+                $journal->prepare($db, $actor, $id, $proposal),
+            static fn (\PDO $db, string $actor, string $id, array $proposal, string $proof, \DateTimeImmutable $now): array =>
+                $reconfirmation->acknowledge($db, $actor, $id, $proposal, $proof, $now),
+            static fn (\PDO $sif, \PDO $web, string $actor, string $id, array $proposal): array =>
+                $webWriter->apply($sif, $web, $actor, $id, $proposal),
+            static fn (\PDO $sif, \PDO $web, string $actor, string $id): array =>
+                $finalizer->finalize($sif, $web, $actor, $id)
+        );
+    }
+
+    /** Records the pending price projection in SIF; never reserves payment. */
+    public function prepare(\PDO $sif, string $actor, string $requestId, array $proposal): array
+    {
+        self::identity($sif, null, $actor, $requestId);
+        $result = ($this->prepare)($sif, $actor, $requestId, $proposal);
+        self::assertStage($result, ['WAITING_RECONFIRMATION', 'READY_FOR_WEB'], false, $requestId);
+        return $result;
+    }
+
+    /** Requires explicit, backend-verified price reconfirmation. */
+    public function acknowledge(
+        \PDO $sif, string $actor, string $requestId, array $proposal,
+        string $opaqueProof, \DateTimeImmutable $now
+    ): array {
+        self::identity($sif, null, $actor, $requestId);
+        if (strlen($opaqueProof) < 16 || strlen($opaqueProof) > 4096) {
+            throw SifException::validation('UC020b confirmation proof is invalid.');
+        }
+        $result = ($this->acknowledge)($sif, $actor, $requestId, $proposal, $opaqueProof, $now);
+        self::assertStage($result, ['READY_FOR_WEB'], false, $requestId);
+        return $result;
+    }
+
+    /**
+     * Apply WEB CAS once and finalize SIF only after WEB reports durable receipt.
+     * If either commit is ambiguous the exception is propagated, NOT converted
+     * to success. Retry through reconcile() first, never blind repeat of apply.
+     */
+    public function complete(
+        \PDO $sif, \PDO $web, string $actor, string $requestId, array $proposal
+    ): array {
+        self::identity($sif, $web, $actor, $requestId);
+        $applied = ($this->applyWeb)($sif, $web, $actor, $requestId, $proposal);
+        self::assertStage($applied, ['WEB_APPLIED_AWAITING_SIF'], true, $requestId, false);
+        if (!isset($applied['receipt']) || !is_array($applied['receipt'])
+            || ($applied['receipt']['committed'] ?? null) !== true) {
+            throw SifException::conflict('UC020b WEB writer did not return a verified durable receipt.');
+        }
+        $done = ($this->finalizeSif)($sif, $web, $actor, $requestId);
+        self::assertStage($done, ['DONE'], true, $requestId, false);
+        return self::done($done);
+    }
+
+    /**
+     * Crash/timeout recovery after possibly committed WEB CAS: no second WEB
+     * mutation is attempted. Finalizer itself must read an authentic WEB receipt
+     * and keep a verified all-channel payment fence until DONE is committed.
+     */
+    public function reconcile(\PDO $sif, \PDO $web, string $actor, string $requestId): array
+    {
+        self::identity($sif, $web, $actor, $requestId);
+        $done = ($this->finalizeSif)($sif, $web, $actor, $requestId);
+        self::assertStage($done, ['DONE'], true, $requestId, false);
+        return self::done($done);
+    }
+
+    private static function identity(\PDO $sif, ?\PDO $web, string $actor, string $requestId): void
+    {
+        if (trim($actor) === '' || strlen($actor) > 100
+            || preg_match('/^[A-Za-z0-9._:-]{8,120}$/D', $requestId) !== 1) {
+            throw SifException::validation('UC020b coordinator identity is invalid.');
+        }
+        if ($sif->inTransaction() || ($web !== null && $web->inTransaction())) {
+            throw SifException::conflict('UC020b coordinator will not borrow database transactions.');
+        }
+    }
+
+    /** Distinguish real phase success from a future or malformed adapter response. */
+    private static function assertStage(
+        mixed $result, array $statuses, bool $webApplied,
+        string $requestId, bool $checkRequest = true
+    ): void {
+        if (!is_array($result)
+            || !in_array($result['status'] ?? null, $statuses, true)
+            || ($result['payment_enabled'] ?? null) !== false
+            || ($result['web_applied'] ?? null) !== $webApplied
+            || !is_bool($result['idempotency_reused'] ?? null)
+            || ($checkRequest && ($result['request_id'] ?? null) !== $requestId)) {
+            throw SifException::conflict('UC020b service response violates the durable stage contract.');
+        }
+    }
+
+    private static function done(array $result): array
+    {
+        return [
+            'uuid_validation' => (string)($result['uuid_validation'] ?? ''),
+            'status' => 'DONE',
+            'idempotency_reused' => $result['idempotency_reused'],
+            'web_applied' => true,
+            'payment_enabled' => false,
+        ];
+    }
+}
