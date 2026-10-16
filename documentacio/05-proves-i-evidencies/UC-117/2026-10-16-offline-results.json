@@ -88,5 +88,31 @@
     "sif/tests/uc117_frozen_discount_offline_test.php": "f97d2f7d006d251f2285ec7c4e75c8ba882d23cc",
     "web/tests/uc117_personal_timestamp_contract_test.php": "80f80104a50800f6dcd97c81d731ea9ec98de924",
     "web/tests/uc117_preview_release_contract_test.cjs": "feac99123f4b889b307518db7f534c7651f8a113"
+  },
+  "continuation": {
+    "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+    "personal_preview_commit": "17be72ff9d72e7105923cfa6703e4875b8740275",
+    "release_commit": "fa199061348284b6a1dec7a0f77b1395f8e2deda",
+    "observed_release_head": "3f4e9596d51999590dc9d7489e152a46ef5d5dee",
+    "release_manifest_blob": "0cb80ee990b9f5621ea12fa7926f84c39b392a50",
+    "tests": {
+      "personal_helper": 27,
+      "exact_endpoint_connector_double": 8,
+      "utc_contract": "PASS",
+      "php_lint": 4,
+      "preview_release": 6,
+      "fingerprint_release": 7,
+      "real_claim_with_mysqli_double": 20,
+      "node_syntax": "PASS"
+    },
+    "scope": "runtime changes in their owning PRs; no merge, DB, deployment or flags",
+    "status": "PARTIAL pending explicit UNIQUE consumption/reservation contract",
+    "ci": "not accredited for new heads",
+    "personal_blobs": {
+      "helper": "4920c1e78f6022916cca0e6afdea6553ae3a1a31",
+      "endpoint": "38688a5f45cf5749a903896f2632a24bad4c7697",
+      "pure_test": "ba8a570812faac3139dfdcd49acaf700b8203920",
+      "endpoint_test": "8733eeaa821dd6d973b9c2690df6334d0968f4a8"
+    }
   }
 }

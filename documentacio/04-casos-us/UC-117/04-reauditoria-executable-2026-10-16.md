@@ -1,3 +1,5 @@
+> **Continuació posterior:** els FAIL temporals i de manifest i la qualificació general d'SMTP previ queden **SUPERADA PER** [la implementació i precisions del mateix dia](05-implementacio-preview-release-2026-10-16.md). El TOCTOU de main continua pendent d'integrar #967. Aquest document es conserva com a tall històric.
+
 # UC-117 · Reauditoria executable i consolidació selectiva · 16/10/2026
 
 ## Tall i criteri
