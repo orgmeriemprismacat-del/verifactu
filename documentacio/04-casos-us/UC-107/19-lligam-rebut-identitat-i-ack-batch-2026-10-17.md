@@ -128,3 +128,7 @@ Contracte pur preparat:
 `web/tests/uc107_receipt_diagnostic_readonly_contract_test.cjs`.
 No s'executa ara perquè es manté l'ajornament fins al final de
 desenvolupament.
+
+## Evidència estàtica del lot (sense proves finals)
+
+[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **61/61 invariants estàtiques PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.

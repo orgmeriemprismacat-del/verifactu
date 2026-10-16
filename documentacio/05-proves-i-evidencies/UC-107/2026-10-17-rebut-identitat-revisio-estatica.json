@@ -1,0 +1,53 @@
+{
+  "uc": "UC-107",
+  "date": "2026-10-17",
+  "scope": "UC107/19 academic receipt identity + batch acknowledgement + read-only diagnostics",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main_sha": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
+  "reviewed_code_commit": "bd74236f60b6f51c82d971d60a4010a9794f7a51",
+  "branch": "fix/uc107-batch-ack-enrollment-ids-20261017",
+  "method": "JavaScript assertions run against GitHub file blobs through the authenticated GitHub connector; source-order, guards, regression fixtures and read-only SQL structure; not PHP/Node CLI or real database execution",
+  "checks": {
+    "static": {
+      "PASS": 61,
+      "FAIL": 0
+    },
+    "php_cli": "NO_EXECUTAT_AJORNAT",
+    "node_cli": "NO_EXECUTAT_AJORNAT",
+    "mysql_innodb": "NO_EXECUTAT_AJORNAT",
+    "smtp_redsys_sif_aeat": "NO_EXECUTAT_AJORNAT",
+    "e2e_uc107_fin_01_17": "NO_EXECUTAT_AJORNAT"
+  },
+  "reviewed_source_blobs": [
+    {
+      "path": "web/inc/Uc107EnrollmentReceipt.php",
+      "sha": "74ed7b1b622d89a9ff8eec1b33d504f542a97de5"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentBatchScope.php",
+      "sha": "e83614c81025f0de9d4104279b2bfcb3c912851b"
+    },
+    {
+      "path": "web/tests/uc107_attempt_receipt_offline_test.php",
+      "sha": "bc4e2e6ea864cb2cf37ba4db4520299f9454f627"
+    },
+    {
+      "path": "web/tests/uc107_batch_receipt_offline_test.php",
+      "sha": "5022f6f9129064790b2156834b78808c04e27b55"
+    },
+    {
+      "path": "web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql",
+      "sha": "336c771cc331d8bf3a3314b0c5ca664ed5fa57c2"
+    },
+    {
+      "path": "web/tests/uc107_receipt_diagnostic_readonly_contract_test.cjs",
+      "sha": "7f17689a4aeb50c79a48160831642c017bde65eb"
+    }
+  ],
+  "limitations": [
+    "Static assertions cannot establish PHP runtime correctness or transaction commitment",
+    "Real MySQL engine, schemas and contents not inspected",
+    "No deployment, FTP, DDL, flags, secrets, financial mutations or real environment changes",
+    "UC107-FIN-01..17 explicitly deferred to end of development"
+  ]
+}
