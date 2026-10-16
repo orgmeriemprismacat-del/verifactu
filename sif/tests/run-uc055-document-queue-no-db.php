@@ -1,0 +1,173 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\DocumentJobRepository;
+
+// Deliberately never connects to MySQL: the fake driver can return false
+// without throwing, as supported by PDO in non-exception error modes.
+final class Uc055DocumentQueueFakePdo extends PDO
+{
+    public int $lookups = 0;
+    public int $inserts = 0;
+    public int $executions = 0;
+    private string $key = '';
+
+    public function __construct(public string $scenario)
+    {
+    }
+
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        $lookup = str_contains($query, 'SELECT * FROM document_job WHERE IDEMPOTENCY_KEY');
+        if (!$lookup && !str_contains($query, 'INSERT INTO document_job')) {
+            throw new RuntimeException('Unexpected SQL');
+        }
+        if ($lookup) {
+            ++$this->lookups;
+            if ($this->scenario === 'lookup_prepare_false') {
+                return false;
+            }
+        } else {
+            ++$this->inserts;
+            if ($this->scenario === 'insert_prepare_false') {
+                return false;
+            }
+        }
+
+        return new Uc055DocumentQueueFakeStatement($this, $lookup);
+    }
+
+    public function executeFake(bool $lookup, ?array $params): bool
+    {
+        ++$this->executions;
+        if ($lookup) {
+            $this->key = (string) ($params[0] ?? '');
+            return $this->scenario !== 'lookup_execute_false';
+        }
+        if ($this->scenario === 'insert_duplicate') {
+            throw new PDOException('Duplicate entry', 23000);
+        }
+
+        return $this->scenario !== 'insert_execute_false';
+    }
+
+    public function fetchFake(): array|false
+    {
+        if ($this->scenario === 'existing'
+            || ($this->scenario === 'insert_duplicate' && $this->lookups > 1)) {
+            return [
+                'ID' => 7,
+                'UUID_JOB' => '33333333-3333-4333-8333-333333333333',
+                'UUID_FACTURA' => '11111111-1111-4111-8111-111111111111',
+                'DOCUMENT_TYPE' => 'PDF',
+                'GENERATOR_VERSION' => 'uc055-v1',
+                'STATUS' => 'PENDING',
+                'IDEMPOTENCY_KEY' => $this->key,
+                'CORRELATION_ID' => 'UC055|existing',
+            ];
+        }
+
+        return false;
+    }
+
+    public function lastInsertId(?string $name = null): string|false
+    {
+        return match ($this->scenario) {
+            'insert_id_false' => false,
+            'insert_id_zero' => '0',
+            default => '8',
+        };
+    }
+}
+
+final class Uc055DocumentQueueFakeStatement extends PDOStatement
+{
+    public function __construct(
+        private Uc055DocumentQueueFakePdo $db,
+        private bool $lookup
+    ) {
+    }
+
+    public function execute(?array $params = null): bool
+    {
+        return $this->db->executeFake($this->lookup, $params);
+    }
+
+    public function fetch(
+        int $mode = PDO::FETCH_DEFAULT,
+        int $cursorOrientation = PDO::FETCH_ORI_NEXT,
+        int $cursorOffset = 0
+    ): mixed {
+        if (!$this->lookup) {
+            throw new RuntimeException('Unexpected SELECT on INSERT');
+        }
+
+        return $this->db->fetchFake();
+    }
+}
+
+$repo = new DocumentJobRepository();
+$uuid = '11111111-1111-4111-8111-111111111111';
+$count = 0;
+
+foreach ([
+    'lookup_prepare_false' => 'Document job idempotency lookup failed',
+    'lookup_execute_false' => 'Document job idempotency lookup failed',
+    'insert_prepare_false' => 'Document job could not be enqueued',
+    'insert_execute_false' => 'Document job could not be enqueued',
+    'insert_id_false' => 'Document job insert id is invalid',
+    'insert_id_zero' => 'Document job insert id is invalid',
+] as $scenario => $expected) {
+    $db = new Uc055DocumentQueueFakePdo($scenario);
+    try {
+        $repo->ensurePending($db, $uuid, 'PDF', 'uc055-v1', 'UC055|test');
+        throw new RuntimeException("{$scenario} falsely reported a queued job");
+    } catch (SifException $exception) {
+        if ($exception->getCode() !== 503 || $exception->getMessage() !== $expected) {
+            throw new RuntimeException("Unexpected {$scenario} exception", 0, $exception);
+        }
+    }
+    if ($scenario === 'lookup_execute_false' && $db->inserts !== 0) {
+        throw new RuntimeException('Lookup failure unexpectedly reached INSERT');
+    }
+    ++$count;
+}
+
+foreach (['created', 'existing', 'insert_duplicate'] as $scenario) {
+    $db = new Uc055DocumentQueueFakePdo($scenario);
+    $result = $repo->ensurePending($db, $uuid, 'PDF', 'uc055-v1', 'UC055|test');
+    if ($result['ok'] !== true
+        || $result['document_type'] !== 'PDF'
+        || $result['document_job_id'] !== ($scenario === 'created' ? 8 : 7)
+        || $result['reused'] !== ($scenario !== 'created')
+        || $db->inserts !== ($scenario === 'existing' ? 0 : 1)) {
+        throw new RuntimeException('Queue regression in ' . $scenario);
+    }
+    ++$count;
+}
+
+foreach ([
+    [$uuid, 'ZIP', 'v1', 'corr'],
+    [$uuid, 'PDF', '', 'corr'],
+    [$uuid, 'PDF', 'v1', ''],
+    ['invalid', 'PDF', 'v1', 'corr'],
+] as [$invoice, $type, $version, $correlation]) {
+    $db = new Uc055DocumentQueueFakePdo('created');
+    try {
+        $repo->ensurePending($db, $invoice, $type, $version, $correlation);
+        throw new RuntimeException('Invalid document job accepted');
+    } catch (SifException $exception) {
+        if ($exception->getCode() !== 422) {
+            throw $exception;
+        }
+    }
+    if ($db->lookups !== 0 || $db->inserts !== 0) {
+        throw new RuntimeException('Invalid document job metadata reached SQL');
+    }
+    ++$count;
+}
+
+echo "UC-055 document queue boundary: {$count}/13 PASS (no database)\n";
