@@ -73,3 +73,28 @@ S'ha extret el SELECT de lectura de `inscripcions` del fitxer de branca (blob `0
 ```
 
 Aquest segon contrast comprova la semàntica del predicat correlacionat en SQLite; **no substitueix** la prova MySQL InnoDB ni el contracte d'idempotència/concurrència dels escriptors WEB.
+
+## Tall addicional — IDPAG compartit amb inscripció inactiva (16/10/2026)
+
+**SUPERADA PARCIALMENT l'evidència anterior:** els 6/6 PHP i 5/5 SQLite de les seccions precedents corresponen al lector que només rebutjava *altres inscripcions elegibles*. El contracte de seguretat s'ha endurit: una ruta CURS individual no pot reutilitzar un IDPAG que consti també en una altra fila d'`inscripcions`, encara que aquella fila sigui inactiva. PACK/GRUP poden compartir IDPAG legítimament, però han d'utilitzar els seus circuits específics. L'eventual reutilització aprovada entre matrícules (p. ex. canvi de curs) requereix reconciliació operativa, no un selector arbitrari. Aquest canvi **no dóna de baixa ni modifica cap matrícula**.
+
+- Producció en PR #933: `sif/src/Repository/LegacyCourseSnapshotRepository.php` blob `567c51bf7b68518bf5ee51673c1ceaf8b52052e7`; canvi commit `882d13cba0da01706f55a8c7936a03ca94870ee7`. La subconsulta `NOT EXISTS` busca *qualsevol* segona fila amb el mateix IDPAG, independentment d'`INSC CURS`.
+- Unitari PHP: `sif/tests/Unit/Uc106PersistentEnrollmentReadTest.php` — **8 mètodes**, inclosos alta impagada antiga de 2018, segona inscripció inactiva compartint IDPAG i una única inscripció inactiva. Afegits en commits `48ce172a` i `4975fce8`. **NO EXECUTAT sobre el nou HEAD**, en absència d'una execució exacta del runner amb aquests nous blobs.
+- Integració MySQL: `sif/tests/Integration/Uc106UnpaidEnrollmentLookupTest.php` — **6 mètodes**, fixtures TEMPORARY, data antiga configurable; commits `bc9f24a1`, `7444e36c`. **NO EXECUTAT**. No executar el runner destructiu de la suite contra cap BD WEB/SIF real.
+- Diagnòstic addicional `web/database/diagnostics/UC106_SHARED_IDPAG_READ_ONLY.sql` (commit `342897ee`): agregats per classe, sense DNI ni llistat d'IDPAG. No és una migració i **NO EXECUTAT contra dades del projecte**. Les compres PACK/GRUP compartides s'han de separar dels incidents CURS individuals abans de determinar si hi ha registres que requereixen revisió.
+
+**Comprovació independent del predicat en SQLite temporal en memòria (no PHP, no MySQL):**
+
+```text
+PASS pending-only [710]
+PASS two-eligible []
+PASS inactive-sibling []
+PASS M-status [710]
+PASS missing []
+PASS inactive-only []
+6 passed, 0 failed
+```
+
+El SELECT comprovat utilitza la forma `NOT EXISTS (... other.IDPAG = inscripcions.IDPAG AND other.ID <> inscripcions.ID)`, sense filtrar per estat la segona inscripció. El diagnòstic agregat s'ha validat també amb dades sintètiques en SQLite: tres classes esperades, quatre IDPAG compartits i vuit files, **PASS**. És contrast del predicat, no d'execució del PHP o comportament de MySQL InnoDB.
+
+**Gates pendents:** executar vuit regressions PHP exactes sobre aquest HEAD i les sis MySQL en entorn de test aïllat quan es permeti; verificar el pla SQL/índexs IDPAG reals; classificar els IDPAG compartits amb titular/operació comercial, sense exposar dades personals; comprovar reintents TPV/SMTP i concurrència d'alta WEB. No interpretar aquesta evidència com un GO de la UC-106.
