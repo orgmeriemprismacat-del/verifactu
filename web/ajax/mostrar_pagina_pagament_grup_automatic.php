@@ -30,6 +30,9 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
+	// Token failures MUST be HTTP denials, not HTTP 200 error pages.
+	// This wrapper contains only crypto/allowlist verification, never SQL effects.
+	try {
 	// gp2 covers IV, ciphertext and expiry before decrypting. The
 	// historical V1 link stays readable while the opt-in cutover is OFF.
 	// After cutover, V1 requires an explicit token SHA-256 allowlist + end date.
@@ -41,6 +44,10 @@ try {
 			throw new RuntimeException('GROUPED_PAYMENT_LEGACY_LINK_REVIEW_REQUIRED', 400);
 		}
 		$original_idInsc = LegacyPaymentToken::decode($encr, (string) $keyEncr);
+	}
+	} catch (RuntimeException $tokenError) {
+		http_response_code(400);
+		throw $tokenError;
 	}
 if ($original_idInsc > 0) {
 		$pagament = new PagamentGrupAutomatic($original_idInsc);
