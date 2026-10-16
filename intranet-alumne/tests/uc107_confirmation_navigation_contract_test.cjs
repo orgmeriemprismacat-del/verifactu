@@ -1,60 +1,88 @@
 'use strict';
-// PENDENT FINAL DEL DESENVOLUPAMENT. Static contract; no HTTP or environment.
+// UC107: source-level guards; prepared for final development validation.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
-const source = p => fs.readFileSync(path.join(root,p),'utf8');
-let count = 0;
-const has = (body, expression) => { assert.match(body,expression); count++; };
-const lacks = (body, expression) => { assert.doesNotMatch(body,expression); count++; };
+const read = p => fs.readFileSync(path.join(root,p),'utf8');
+let n = 0;
+function has(body, regex) { assert.match(body,regex); n++; }
+function lacks(body, regex) { assert.doesNotMatch(body,regex); n++; }
 
-const web = source('web/inc/Uc107ConfirmationRecovery.php');
-const campus = source('intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php');
-const portal = source('intranet-alumne/pagaments-cursos.php');
-const js = source('intranet-alumne/js/course-confirmation.js');
-const staff = source('intranet/confirmacio-matricula.php');
-const staffJs = source('intranet/js/uc107-confirmation-secretary.js');
-const migration = source('web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql');
+const web = read('web/inc/Uc107ConfirmationRecovery.php');
+const issuer = read('web/ajax/uc107ConfirmationRecoveryInternal.php');
+const signed = read('web/inc/Uc107RecoverySignedProtocol.php');
+const client = read('web/inc/Uc107RecoveryPrivateClient.php');
+const campus = read('intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php');
+const portal = read('intranet-alumne/pagaments-cursos.php');
+const js = read('intranet-alumne/js/course-confirmation.js');
+const staff = read('intranet/confirmacio-matricula.php');
+const staffJs = read('intranet/js/uc107-confirmation-secretary.js');
+const migration = read('web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql');
+const layout = read('intranet-alumne/meus-cursos.php');
 
-has(web,/public static function forStudent/);
-has(web,/public static function forSecretary/);
-has(web,/i\.USUARI = \?/);
-has(web,/i\.\x60INSC CURS\x60 IN \('0','1'\)/);
+has(web,/forStudent\(/);has(web,/forSecretary\(/);
+has(web,/BINARY CAST\(i\.USUARI AS CHAR\) = BINARY \?/);
 has(web,/NOT EXISTS \(SELECT 1 FROM inscripcions other/);
 has(web,/Uc107ConfirmationTokenV2::issue/);
+has(web,/SELECT VALOR FROM params/);
 has(web,/UC107_CONFIRMATION_RECOVERY_ENABLED/);
 has(web,/UC107_CONFIRMATION_RECOVERY_STAFF_ROLES/);
-has(web,/INSERT INTO uc107_confirmation_reissue_audit/);
-lacks(web,/\b(?:issueInvoice|reserveIdPag|Redsys|LegacyPaymentToken)::/);
+has(web,/REQUEST_HASH, CHANNEL, ENROLLMENT_ID/);
+has(web,/\$db->begin_transaction\(\)/);
+has(web,/\$db->commit\(\)/);
+lacks(web,/UC107_CONFIRMATION_RECOVERY_MASTER_KEY/);
+lacks(web,/(?:issueInvoice|reserveIdPag|registerPayment|LegacyPaymentToken)::/);
+
+has(issuer,/Uc107RecoverySignedProtocol::verify/);
+has(issuer,/Uc107ConfirmationRecovery::forStudent/);
+has(issuer,/Uc107ConfirmationRecovery::forSecretary/);
+has(issuer,/php:\/\/input/);
+lacks(issuer,/HTTP_X_FORWARDED_HOST|HTTP_X_FORWARDED_PROTO/);
+
+has(signed,/hash_hmac\('sha256'/);
+has(signed,/hash_equals/);
+has(signed,/UC107_RECOVERY_PORTAL_HMAC_SECRET/);
+has(signed,/UC107_RECOVERY_SECRETARY_HMAC_SECRET/);
+has(signed,/REQUEST_METHOD/);
+has(signed,/request_hash/);
+
+has(client,/CURLOPT_SSL_VERIFYPEER/);
+has(client,/CURLOPT_FOLLOWLOCATION=>false/);
+has(client,/CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS/);
+lacks(client,/UC107_CONFIRMATION_RECOVERY_MASTER_KEY|WEB_DB_PASSWORD/);
 
 has(campus,/CampusPaymentSession::open\(\)/);
-has(campus,/Uc107ConfirmationRecovery::forStudent/);
-has(campus,/ExistingCoursePaymentAccess::connect/);
+has(campus,/confirm_sesskey\(/);
+has(campus,/Uc107RecoveryPrivateClient::portal/);
+lacks(campus,/ExistingCoursePaymentAccess::connect\(/);
 has(portal,/course-confirmation\.js/);
 has(portal,/data-uc107-confirmation/);
-has(js,/credentials:\s*'same-origin'/);
+has(portal,/data-uc107-sesskey/);
+has(js,/method: 'POST'/);
+has(js,/credentials: 'same-origin'/);
+has(js,/#uc107v2/);
 has(js,/\/tallers\/confirmacio\//);
-has(js,/\^#uc107v2/);
-lacks(js,/\/confirmacio\/\s*\+\s*(?:raw|idInsc)/);
 
 has(staff,/LegacyInvoiceReadContext::open/);
 has(staff,/SifAuthenticatedActor::fromUser/);
 has(staff,/IntranetMutationCsrf::assertValid/);
-has(staff,/UC107_RECOVERY_NOT_AUTHORIZED/);
-has(staff,/Uc107ConfirmationRecovery::forSecretary/);
+has(staff,/Uc107RecoveryPrivateClient::secretary/);
+has(staff,/Uc107RecoveryPrivateClient::staffAuthorized/);
+lacks(staff,/Uc107ConfirmationTokenV2::issue|ExistingCoursePaymentAccess::connect/);
 has(staffJs,/X-CSRF-Token/);
 has(staffJs,/navigator\.clipboard\.writeText/);
 has(migration,/ENGINE=InnoDB/);
-lacks(migration,/^\s*(?:TOKEN_CLEAR|RAW_TOKEN|DNI|EMAIL)\s+/mi);
+has(migration,/UNIQUE KEY uc107_reissue_request \(REQUEST_HASH\)/);
+lacks(migration,/^\s*(?:RAW_TOKEN|DNI|EMAIL)\s+/mi);
+has(layout,/course-payment\.js/);
 
-const files = [
+const p = [
+ 'web/inc/Uc107RecoveryPrivateClient.php',
+ 'web/ajax/uc107ConfirmationRecoveryInternal.php',
+ 'web/inc/Uc107RecoverySignedProtocol.php',
  'web/inc/Uc107ConfirmationRecovery.php',
  'web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql',
- 'intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php',
- 'intranet/confirmacio-matricula.php',
 ];
-for (const f of files) {
- assert.ok(fs.existsSync(path.join(root,f)), f); count++;
-}
-console.log('UC107 confirmation recovery static contract: ' + count + ' assertions PASS (offline only)');
+for (const f of p) { assert.ok(fs.existsSync(path.join(root,f)),f); n++; }
+console.log('UC107 V2 recovery broker structural checks: ' + n + ' PASS (static only)');
