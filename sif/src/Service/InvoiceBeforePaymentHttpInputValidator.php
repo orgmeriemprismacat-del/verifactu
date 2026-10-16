@@ -81,6 +81,11 @@ final class InvoiceBeforePaymentHttpInputValidator
         }
 
         $context = array_merge($context, InvoiceBeforePaymentRecipientInput::normalize($payload));
+        // An explicit document correction requires the signed V2 contract;
+        // V1 remains preview-only and cannot silently drop this material ID.
+        if (array_key_exists('billing_document', $context) && $version !== 'UC004-V2') {
+            throw SifException::validation('UC087 document correction requires UC004-V2');
+        }
 
         $rawAction = $payload['action'] ?? null;
         $action = is_string($rawAction) ? strtolower(trim($rawAction)) : '';
