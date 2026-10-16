@@ -56,3 +56,8 @@ php "$root/tests/uc002-multi-enrollment-full-payment-test.php"
 # UC-002 fail-closed read completeness and claim precedence, no database writes.
 php -l "$root/tests/uc002-sif-read-integrity-test.php" >/dev/null
 php "$root/tests/uc002-sif-read-integrity-test.php"
+
+# UC-002 staged read endpoint: all HTTP methods must fail before any session/DB.
+php -l "$root/ajax/alumnes/mostrarModalInfoPag.php" >/dev/null
+php -l "$root/tests/uc002-detail-read-boundary-test.php" >/dev/null
+php "$root/tests/uc002-detail-read-boundary-test.php"
