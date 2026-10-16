@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/RedsysExactMoney.php';
+
 final class SifRedsysGroupIntentClient
 {
     public function create(int $idPag, string $requestedAmount, string $terminal, ?array $billingConfirmation = null): array
@@ -123,11 +125,34 @@ final class SifRedsysGroupIntentClient
         }
 
         $intent = $response['intent'];
-        foreach (['ds_order', 'amount', 'total_amount', 'paid_before', 'pending_before'] as $field) {
-            $value = trim((string) ($intent[$field] ?? ''));
-            if ($value === '') {
-                throw new RuntimeException('SIF group intent response is incomplete');
+        $dsOrder = $intent['ds_order'] ?? null;
+        if (!is_string($dsOrder) || $dsOrder === '') {
+            throw new RuntimeException('SIF group intent response is incomplete');
+        }
+        // Never display a contradictory total or open Redsys with an amount
+        // that differs from the confirmed, immutable SIF receipt. The web
+        // exact-money helper already enforces canonical decimal cents.
+        $cents = [];
+        foreach (['expected_amount', 'amount', 'total_amount', 'paid_before', 'pending_before'] as $field) {
+            $value = $intent[$field] ?? null;
+            if (!is_string($value)) {
+                throw new RuntimeException('SIF group intent monetary response is not canonical');
             }
+            try {
+                $cents[$field] = RedsysExactMoney::cents($value);
+            } catch (RuntimeException $error) {
+                throw new RuntimeException('SIF group intent monetary response is not canonical', 0, $error);
+            }
+        }
+        if ($cents['amount'] <= 0
+            || $cents['expected_amount'] !== $cents['amount']
+            || $cents['amount'] !== RedsysExactMoney::cents($requestedAmount)
+            || $cents['total_amount'] <= 0
+            || $cents['pending_before'] <= 0
+            || $cents['amount'] > $cents['pending_before']
+            || $cents['total_amount'] !== $cents['paid_before'] + $cents['pending_before']
+        ) {
+            throw new RuntimeException('SIF group intent amount or balance mismatch');
         }
         $billing = $intent['billing'] ?? null;
         if (!is_array($billing)
