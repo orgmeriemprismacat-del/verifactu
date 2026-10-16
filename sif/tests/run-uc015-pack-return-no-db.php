@@ -9,12 +9,21 @@ use Prisma\Sif\Service\PackReturnReceiptStatusPolicy as Policy;
 $A = '00000000-0000-4000-8000-000000000001';
 $B = '00000000-0000-4000-8000-000000000002';
 $C = '00000000-0000-4000-8000-000000000003';
+$D = '00000000-0000-4000-8000-000000000004';
+$order = '123456789012';
 $intent = ['IDPAG' => 950, 'SOURCE_ID' => '17', 'SOURCE_TYPE' => 'PACK',
+    'DS_ORDER' => $order, 'UUID_INTENT' => $D,
     'EXPECTED_AMOUNT' => '80.00', 'CURRENCY' => 'EUR', 'TERMINAL' => '1', 'STATUS' => 'PENDING'];
-$notification = ['STATUS' => 'VALIDATED', 'SIGNATURE_VALID' => 1, 'IDPAG' => 950,
-    'IMPORT' => '80.00', 'CURRENCY_CODE' => 'EUR', 'TERMINAL' => '1'];
-$job = ['STATUS' => 'PROCESSED', 'UUID_PAYMENT' => $A, 'UUID_FACTURA' => $B];
-$charge = [['UUID_PAYMENT' => $A, 'IMPORT' => '80.00', 'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED']];
+$notification = ['ID' => 11, 'DS_ORDER' => $order,
+    'STATUS' => 'VALIDATED', 'SIGNATURE_VALID' => 1, 'IDPAG' => 950,
+    'IMPORT' => '80.00', 'CURRENCY_CODE' => '978', 'RESPONSE_CODE' => '0000', 'TERMINAL' => '1'];
+$job = [
+    'UUID_INTENT' => $D, 'NOTIFICATION_ID' => 11,
+    'STATUS' => 'PROCESSED', 'UUID_PAYMENT' => $A, 'UUID_FACTURA' => $B,
+    'RESULT_JSON' => json_encode(['ok' => true, 'uuid_payment' => $A, 'uuid_factura' => $B]),
+];
+$charge = [['UUID_PAYMENT' => $A, 'DS_ORDER' => $order, 'IDPAG' => 950,
+    'IMPORT' => '80.00', 'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED']];
 $allocation = [
     ['UUID_FACTURA' => $B, 'IMPORT_ASSIGNAT' => '30.00', 'ESTAT_FACTURA' => 'ISSUED'],
     ['UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA' => 'ISSUED'],
@@ -90,4 +99,21 @@ checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [array
 checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [array_replace($funds[0], ['CURRENCY'=>'USD']), $funds[1]]);
 checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [array_replace($funds[0], ['UUID_FACTURA'=>$A]), $funds[1]]);
 checkStatus('CONFIRMED', $intent, $notification, $job, $charge, $allocation, [$funds[1], $funds[0]]);
+checkStatus('REVIEW', $intent, array_replace($notification, ['CURRENCY_CODE' => 'EUR']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['DS_ORDER' => '123456789013']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['ID' => 12]), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['RESPONSE_CODE' => '0100']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['RESPONSE_CODE' => 'BAD']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['UUID_INTENT' => $A]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['NOTIFICATION_ID' => 12]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['RESULT_JSON' => '{"ok":false}']), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['RESULT_JSON' => 'invalid']), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['RESULT_JSON' => json_encode(['ok'=>true,'uuid_payment'=>$C,'uuid_factura'=>$B])]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['RESULT_JSON' => json_encode(['ok'=>true,'uuid_payment'=>$A,'uuid_factura'=>$C])]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, [array_replace($charge[0], ['DS_ORDER' => '123456789013'])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, [array_replace($charge[0], ['IDPAG' => 951])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, [array_replace($charge[0], ['TIPUS_MOVIMENT' => 'REFUND'])], $allocation);
+checkStatus('REVIEW', array_replace($intent, ['UUID_INTENT' => $A]), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['DS_ORDER' => 'A']), $notification, $job, $charge, $allocation);
+checkStatus('CONFIRMED', $intent, array_replace($notification, ['RESPONSE_CODE' => '0099']), $job, $charge, $allocation);
 echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";
