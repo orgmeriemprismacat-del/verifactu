@@ -6,7 +6,7 @@
 
 - Regla **ACORDADA**: `DEC-USOC-JASOM-SALDOS-2026-10-15-01`, a `00-control/01-governanca/`: secretaria aprova/denega sense concedir saldo; dret promocional nominatiu únic només amb JASOM íntegrament cobrat i conciliat; parcialment consumible, vigència preservada i **codi no obligatori**. El benefici del destí no és un cobrament bancari. Validació fiscal d'entorn separada.
 - Font de la decisió manual: `WEB.recent_titulat.VALIDAT`, de JASOM real i **una única fila**. Els valors canònics són `0` pendent, `1` aprovat, `2` denegat. PDO pot retornar `0/1/2` com `int` o `string`. No admetre `NULL`, booleans, floats, zeros no canònics, notació científica ni cadenes corruptes com a decisions.
-- **Defecte nou independent A111-01/A111-03:** `(int) $raw` a quatre serveis SIF podia transformar `NULL/false/'x'` en `0`, o `'1junk'` en `1`. Es corregeix amb `NovicePromotionLegacyStatus::fromDatabase()` i fallada tancada 409; no canvia l'acceptació de valors legítims.
+- **Defecte nou independent A111-01/A111-03:** `(int) $raw` a cinc lectors SIF (quatre serveis i un repositori) podia transformar `NULL/false/'x'` en `0`, o `'1junk'` en `1`. Es corregeix amb `NovicePromotionLegacyStatus::fromDatabase()` i fallada tancada 409; no canvia l'acceptació de valors legítims.
 - Font històrica: `original/web/ajax/enviarImatgeSocRecentTitulat.php` blob `7be648bf...`, `codi-drive/web-actual/ajax/enviarImatgeSocRecentTitulat.php` i `web/ajax/enviarImatgeSocRecentTitulat.php` blob **igual** `5719ff2b...` a main. La igualtat entre codi-drive i main **no** el fa segur; PR #878 el posa en quarantena.
 - La funció de secretaria en main segueix **503 incondicional abans de qualsevol include**, blob `b65a832d...`; l'origen `codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatProfessorNovell.php` és `98c90c8f...`, però no és substitut executable. Els claims de dossiers antics sobre aquest handler queden **SUPERATS PER** #762/#900 quant a runtime; l'històric es conserva.
 
@@ -27,6 +27,12 @@
 | A111-11 Review refund JASOM | `NovicePromotionRootRefundReviewService` → review/freeze | Bloquejar noves aplicacions mentre es determina recuperació; no executar reemborsament automàtic |
 | A111-12 Refund/recovery | `NovicePromotionRootRefundExecutionService` i serveis de recovery | Evidència externa, fiscalitat i verificació de recuperació pendents |
 
+## Incidència independent localitzada durant la traça: alta WEB no atòmica (P0, no implementada aquí)
+
+A `web/ajax/enviarInscripcio.php` del main revisat, el **COMMIT d'`inscripcions` es fa a la línia 872** i l'`INSERT INTO recent_titulat (ID_INSC)` ve **després, línies 880–887**, sense comprovar `$stmt2->execute()`. Si aquesta segona inserció falla, queda una matrícula JASOM amb petició `novell` però sense fila pendent; l'stager SIF rebutja l'origen i la secretaria no pot processar-lo. En aquesta ruta WEB tampoc s'observa cap crida directa a `NovicePromotionEnrollmentStager::stage`.
+
+**Dependència i prova requerida:** la correcció ha d'anar coordinada amb els propietaris de matrícula WEB/UC-107 (PR #937 fusionada i altres fronts actius), mantenint el mutex i la reserva comercial: inserir `recent_titulat` dins la mateixa transacció, comprovar `execute/affected rows`, garantir idempotència a reintents i generar un staging durable amb identitat i preu autoritatius després del COMMIT. Provar fallada de la segona inserció + retry i una matrícula JASOM confirmada; el resultat esperat és cap confirmació òrfena i una única operació SIF. **No es toca `web/ajax/enviarInscripcio.php` en aquest lot**, perquè comparteix àmbit amb altres PR de matrícula; no s'inventa una crida SIF sense contracte d'identitat i snapshot aprovat.
+
 ## Inventari de codi i procedència d'aquest lot
 
 | Fitxer | Blob main d'origen | Classificació |
@@ -41,7 +47,8 @@
 | `intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php`, `web/ajax/enviarImatgeSocRecentTitulat.php` | `b65a832d`, `5719ff2b` | **PENDENTS DE PROMOCIÓ SEGURA** per #915/#878, mantenir 503/quarantena |
 | `sif/src/Service/FilesystemNovicePromotionPrivateEvidenceStorage.php`, `sif/src/Service/NovicePromotionEvidenceService.php` | `2cd4e5d9`, `47544cff` | **PENDENTS**: #965; no duplicar ni desactivar garanties |
 | `intranet/ajax/alumnes/mostrarPromocioDocentNovell.php`, `intranet/js/alumnes-mostrar-alumne-uc111.js` | absents de main | **PENDENTS**: #970, consulta inactiva i manquen consumidors revalidats |
-| `sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php` + gates SMTP | `68b96c75`, `15f6698c` | **CONSOLIDAT PARCIAL** al main, antecedent #817 **TANCADA SENSE MERGE**; no modificar journal ni runner sense reconciliació de la procedència |
+| `sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php` | `68b96c75` | **ADAPTAT**: checkpoints journal rebutgen `VALIDAT` cru no canònic; #817 tancada sense merge, runner històric sense tocar |
+| `sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php` + gates SMTP | `15f6698c` | **JA CONSOLIDATS parcialment** a main, cap activació ni SMTP real en aquest lot |
 | `original/` i `codi-drive/` | fonts històriques diferents | **REFERÈNCIA / NO MODIFICATS** |
 
 ## Dependències i prova
@@ -49,7 +56,7 @@
 - #900/#937/#938: **fusionades** el 16/10; això no habilita secretaria. #589/#590/#598/#762: fusionades i preparatòries.
 - #915 (journal abans del commit WEB + outbox), #878 (endpoints i upload), #965 (custòdia) i #970 (lectura intranet): **PR obertes DRAFT, no main**. **#817 està tancada sense merge**; hi ha guard/journal parcial integrat a main per altres vies, que no equival a tall de servei activat. Totes requereixen reconciliació d'últim SHA; no duplicades aquí.
 - Aquest lot només canvia lectura/validació del `VALIDAT` brut en serveis SIF sense connexions ni activació, sense migració, sense escriptura fiscal ni SMTP. La fallada es propaga com a conflicte 409/rollback on correspon.
-- **Proves disponibles:** `php sif/tests/run-uc111-legacy-status-pure.php` (6 mètodes, PDO fictici, cap accés real); `php sif/tests/run-uc111-pure-tests.php` (contracte #817, no modificat); `php sif/tests/run-uc111-tests.php` **exigeix MySQL i queda diferit**. El resultat d'execució concret s'ha de documentar sobre el SHA del HEAD de PR, mai heretar 537/821/156 PASS dels dossiers antics.
+- **Proves disponibles:** `php sif/tests/run-uc111-legacy-status-pure.php` (7 mètodes, PDO fictici, cap accés real); `php sif/tests/run-uc111-pure-tests.php` (contracte #817, no modificat); `php sif/tests/run-uc111-tests.php` **exigeix MySQL i queda diferit**. El resultat d'execució concret s'ha de documentar sobre el SHA del HEAD de PR, mai heretar 537/821/156 PASS dels dossiers antics.
 - **NO EXECUTAT / verificació d'entorn posterior:** MySQL 8, dues sessions de concurrència, DDL/migracions, HTTP real, cookies/CSRF/rols, titulacions i retenció, enviament SMTP, Redsys, DEV/PRE/PROD, CI i E2E. Configuració privada HMAC/SIF/WEB, credencials segregades i versió de claus: comprovar en preflight autoritzat, sense exposar secrets. Sense merge/desplegament/FTP/flags per aquest lot.
 
-**Límit d'acceptació:** aquesta correcció elimina només coercions del `VALIDAT` en els quatre lectors esmentats. Encara existeixen lectures amb cast a `sif/public/api/novice-promotion/manage.php` (#915/#878) i `sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php` (antecedent #817, tancada sense merge); coordinar les comprovacions de valors malformats amb els fronts responsables abans del cutover. **UC-111 global: PARCIAL / NO-GO**.
+**Límit d'acceptació:** aquesta correcció elimina coercions del `VALIDAT` en els cinc lectors esmentats. Encara existeixen validacions/coercions a `sif/public/api/novice-promotion/manage.php` (#915/#878) i `intranet/LegacyNoviceValidationLookup.php` (#915); coordinar amb aquests fronts abans del cutover. **UC-111 global: PARCIAL / NO-GO**.

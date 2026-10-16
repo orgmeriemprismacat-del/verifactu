@@ -6,6 +6,8 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\NoviceSecretaryDecisionJournalRepository;
+use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
 use Prisma\Sif\Service\NovicePromotionDecisionReconciler;
 use Prisma\Sif\Service\NovicePromotionEnrollmentStager;
 use Prisma\Sif\Service\NovicePromotionLegacyStatus;
@@ -87,6 +89,23 @@ final class NovicePromotionLegacyStatusTest
             $db = new Uc111LegacyStatusPdoStub([['VALIDAT' => $raw]]);
             Assert::throws(SifException::class, static fn (): int =>
                 $read->invoke($reconciler, $db, 10), 409);
+        }
+    }
+
+    public function testSecretaryJournalRejectsMalformedLegacyStatusBeforeParticipantLookup(): void
+    {
+        $journal = new NoviceSecretaryDecisionJournalRepository(
+            new UuidGenerator(), new NoviceSecretaryDecisionJournalPolicy()
+        );
+        $read = new \ReflectionMethod(NoviceSecretaryDecisionJournalRepository::class, 'matchingLegacyStatus');
+        foreach ([null, false, '1partial', '2.9', '01', '0e0'] as $raw) {
+            $sif = new Uc111LegacyStatusPdoStub();
+            $legacy = new Uc111LegacyStatusPdoStub([['VALIDAT' => $raw, 'DNI' => '12345678Z']]);
+            Assert::throws(SifException::class, static fn (): int =>
+                $read->invoke($journal, $sif, $legacy, [
+                    'ID_INSC' => 10, 'UUID_OPERATION' => 'operation-10',
+                ]), 409);
+            Assert::same(false, $sif->transactionStarted);
         }
     }
 
