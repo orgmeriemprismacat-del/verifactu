@@ -19,6 +19,7 @@ $expected = [
     'uc020d_canonical_coupon_code_test.php' => 19,
     'uc020d_snapshot_provenance_pure_test.php' => 18,
     'uc020d_mysql_isolation_policy_test.php' => 14,
+    'uc020d_meeting_claim_guard_pure_test.php' => 19,
 ];
 
 $selected = $expected;
