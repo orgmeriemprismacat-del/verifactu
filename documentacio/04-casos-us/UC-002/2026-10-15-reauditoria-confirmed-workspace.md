@@ -74,3 +74,11 @@ L'adaptador JS actual envia l'import manual amb el valor string de .val(). Aques
 **Dependències separades i sense implementació competidora:** #911 UC-024 corregeix imports de reclamacions; #927 UC-086 revisa auditoria; #838 writer WEB i #902 SMTP són fronts independents. No s'han editat llurs fitxers. #738 i #751 preserven pendents d'atribució per inscripció, consumidor intranet i modal de notificació.
 
 **NO EXECUTAT:** checkout complet/suite global, MySQL multi-connexió, HTTP HMAC/CSRF/sessió, navegador, Redsys, SMTP, AEAT o PRE/PROD. Cap merge, desplegament, migració, secret o flag. UC-002 continua parcial i NO-GO.
+
+### Addenda de frontera UC-024 (16/10/2026)
+
+A l'antic builder SifPaymentWorkspace::decide, marcar is_claim=true o derivar una factura amb variant RECLAMACIO permetia mutation_allowed=true, tot i que el handler acabava enviant CLAIM_PAYMENT al registre genèric UC-002, que ho rebutja. Això no habilitava un cobrament de reclamació, però presentava erròniament una mutació com autoritzada. Ara decide retorna ROUTE_CLAIM_PAYMENT / UC-24 / mutation_allowed=false, i buildPaymentPayload no pot construir un payload de reclamació per a registerPayment. És una protecció local de frontera, sense crear endpoint ni duplicar l'executor UC-024 de #911. Quan UC-024 disposi d'adaptador autenticat, caldrà provar-lo i connectar-lo explícitament; aquesta derivació és deliberadament NO-GO.
+
+Evidència addicional executada sobre els blobs publicats: **60 PASS / 0 FAIL** en el runner offline, incloent reclamació explícita, inferida de les relacions de factura i rebuig de construcció de payload genèric. Helper blob 58e698c0294b63de8d276f9607b9bd664d6c8d35; test blob 3e86d6902305682c7120c21b891573a75e343a05. Lint PHP PASS per a tots dos. El recompte anterior de 57 continua com a fotografia històrica del commit previ; no és el recompte final.
+
+L'execució real de reclamar, fer pagaments, enviar correus o fer el cutover continua bloquejada, i les suites d'entorn no s'han executat. No s'ha retirat 503/410, ni s'han modificat secrets, BD, flags, codi-drive o original.
