@@ -91,6 +91,41 @@ final class PaymentActionEventRepositoryTest
         }
     }
 
+    public function testStorageBoundariesAcceptUnicodeCharactersAndTrimmedValues(): void
+    {
+        $repository = new PaymentActionEventRepository(new UuidGenerator());
+        $pdo = new PaymentActionBoundaryPdo();
+        $repository->append($pdo, self::event([
+            'request_id' => '  ' . str_repeat('à', 120) . '  ',
+            'correlation_id' => str_repeat('C', 120),
+            'uuid_payment' => str_repeat('P', 36),
+            'payment_idempotency_key' => str_repeat('K', 120),
+            'causation_id' => str_repeat('T', 120),
+            'actor_id' => str_repeat('A', 120),
+            'actor_role' => str_repeat('R', 80),
+            'reason_code' => str_repeat('N', 80),
+            'error_code' => str_repeat('E', 80),
+        ]));
+        Assert::same(1, count($pdo->writes));
+        $values = $pdo->writes[0];
+        foreach ([1 => 36, 2 => 120, 3 => 120, 4 => 120, 5 => 120,
+                  12 => 120, 13 => 80, 14 => 80, 18 => 80] as $index => $limit) {
+            Assert::same($limit, mb_strlen($values[$index], 'UTF-8'));
+        }
+        Assert::same(str_repeat('à', 120), $values[3]);
+    }
+
+    public function testUnicodeOverflowIsRejectedBeforeDatabaseWrite(): void
+    {
+        $repository = new PaymentActionEventRepository(new UuidGenerator());
+        $pdo = new PaymentActionBoundaryPdo();
+        $error = Assert::throws(SifException::class, static function () use ($repository, $pdo): void {
+            $repository->append($pdo, self::event(['request_id' => str_repeat('à', 121)]));
+        });
+        Assert::stringContainsString('request_id', $error->getMessage());
+        Assert::same([], $pdo->writes);
+    }
+
     private static function event(array $overrides): array
     {
         return array_merge([
@@ -104,5 +139,23 @@ final class PaymentActionEventRepositoryTest
             'actor_type' => 'HUMAN',
             'occurred_at' => '2026-09-15 12:00:00.000000',
         ], $overrides);
+    }
+}
+
+// Records the repository's actual prepared values without a connection or SQL.
+final class PaymentActionBoundaryPdo extends \PDO
+{
+    public array $writes = [];
+    public function __construct() {}
+    public function prepare(string $query, array $options = []): \PDOStatement|false
+    {
+        return new class($this) extends \PDOStatement {
+            public function __construct(private PaymentActionBoundaryPdo $owner) {}
+            public function execute(?array $params = null): bool
+            {
+                $this->owner->writes[] = $params;
+                return true;
+            }
+        };
     }
 }

@@ -11,11 +11,23 @@
 -- its terminal; grouping by ACTION would incorrectly report an orphan.
 -- An untrusted or reused request ID may also group unrelated operations:
 -- investigate individual chronological rows, do not auto-create terminals.
+-- Group by known operation family and actor: direct VIEW/ACCESS_DENIED events
+-- must not hide a missing CREATE terminal. UC-023 changes terminal ACTION.
+-- Reused request identifiers can still mask attempts; this is not a pairing proof.
+WITH audit_families AS (
+    SELECT *, CASE
+        WHEN ACTION IN ('CREATE_REQUEST', 'CREATE', 'IDEMPOTENCY_REUSE')
+          OR (ACTION IN ('VALIDATION_REJECTED', 'MARK_ERROR')
+              AND REASON_CODE IN ('UC023_REJECTED', 'UC023_FAILED'))
+        THEN 'CREATE' ELSE ACTION END AS ACTION_FAMILY
+    FROM payment_action_event
+)
 SELECT
     REQUEST_ID,
     CORRELATION_ID,
     SOURCE_ENVIRONMENT,
     SOURCE_CHANNEL,
+    ACTOR_TYPE, ACTOR_ID, ACTOR_ROLE, ACTION_FAMILY,
     COUNT(*) AS EVENTS_TOTAL,
     SUM(CASE WHEN RESULT = 'REQUESTED' AND IS_TERMINAL = 0 THEN 1 ELSE 0 END)
         AS REQUESTED_COUNT,
@@ -24,8 +36,9 @@ SELECT
     MIN(CASE WHEN RESULT = 'REQUESTED' THEN RECORDED_AT END)
         AS FIRST_REQUEST_RECORDED_AT,
     MAX(RECORDED_AT) AS LAST_EVENT_RECORDED_AT
-FROM payment_action_event
-GROUP BY REQUEST_ID, CORRELATION_ID, SOURCE_ENVIRONMENT, SOURCE_CHANNEL
+FROM audit_families
+GROUP BY REQUEST_ID, CORRELATION_ID, SOURCE_ENVIRONMENT, SOURCE_CHANNEL,
+         ACTOR_TYPE, ACTOR_ID, ACTOR_ROLE, ACTION_FAMILY
 HAVING REQUESTED_COUNT > TERMINAL_COUNT
    AND FIRST_REQUEST_RECORDED_AT < NOW(6) - INTERVAL 15 MINUTE
 ORDER BY FIRST_REQUEST_RECORDED_AT, REQUEST_ID;

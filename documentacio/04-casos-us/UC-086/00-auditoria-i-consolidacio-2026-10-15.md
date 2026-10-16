@@ -1,3 +1,5 @@
+> **Vigència 16/10/2026:** [reauditoria independent](01-reauditoria-i-proves-2026-10-16.md). **SUPERADA PER aquest tall** la presentació de l'AJAX Intranet com a consumidor executable (té 503 abans dels includes), la manca de proves PHP locals i l'agrupació antiga del diagnòstic. Es preserven aquest text i els SHA com a antecedent; els PASS nous no acrediten MySQL/E2E ni desplegament.
+
 # UC-086 — Registrar accions sobre pagaments: auditoria de recorregut i consolidació
 
 **Tall comprovat:** 2026-10-15 · `main` `6f72def5b5b638e0582733a174190da7717bd9c6`.

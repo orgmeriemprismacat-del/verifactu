@@ -1,0 +1,411 @@
+{
+  "date": "2026-10-16",
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "status": "PARTIAL",
+  "existing_pr": 927,
+  "initial_pr_head": "c3c4d4537b82c900c3634eb07ec1a8623f67c7da",
+  "branch": "audit/uc-086-traca-pagaments-20261015",
+  "branch_base": "6f72def5b5b638e0582733a174190da7717bd9c6",
+  "initial_compare": {
+    "ahead": 4,
+    "behind": 259
+  },
+  "runtime": {
+    "php": "8.3.6",
+    "mbstring": "real Ubuntu module extracted into scratch; no polyfill",
+    "database": "none; PDO doubles and SQLite in-memory"
+  },
+  "sources": [
+    {
+      "path": "README.md",
+      "blob_sha": "387f259d868d93c534b7522287ea178b8d3a6de0"
+    },
+    {
+      "path": "documentacio/README.md",
+      "blob_sha": "032f0d2803c38df4ff654711e84844e1d227e8ff"
+    },
+    {
+      "path": "sif/README.md",
+      "blob_sha": "86847e678a5d08b7f38179a020994cedd8f721e4"
+    },
+    {
+      "path": "intranet/README.md",
+      "blob_sha": "12bbe5f7e0e331f01df9b2b06a12cba2bd958a9d"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "blob_sha": "3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904"
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "blob_sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da"
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "blob_sha": "1138901b8c50c0509c0cb8d7f348af2787dd7a06"
+    },
+    {
+      "path": "00-control/01-governanca/PROCEDIMENT-PACK-GRUP-TITULARITAT-FONS-2026-10-12.md",
+      "blob_sha": "3b1f4a961d78d9ab4e69dad5b7d74040f4122c31"
+    },
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "blob_sha": "c3573d393dae5c1204c1d0986f837a28cd6eaa18"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventRepository.php",
+      "blob_sha": "b96173bf35977ba7ef5a8ce2e5d02d1a0b90b11e"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventWriter.php",
+      "blob_sha": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "blob_sha": "1c3495d4e86a15963a8183597b8bc80c2a467987"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "blob_sha": "a4d951e371e6f64d8301f13baa9a0d26233f93c8"
+    },
+    {
+      "path": "sif/src/Service/PaymentService.php",
+      "blob_sha": "7688c46987764e4b2bb23aaf5e269755c61aa20e"
+    },
+    {
+      "path": "sif/src/Service/PaymentAuditContextFactory.php",
+      "blob_sha": "37bd0aba3d3cc655c96fa65a2b485e568159404c"
+    },
+    {
+      "path": "sif/src/Service/InternalInstallmentPaymentGateway.php",
+      "blob_sha": "1e641253b188505f7fd0b0a62cf303b122a5232f"
+    },
+    {
+      "path": "sif/src/Service/InstallmentPaymentAuditTrail.php",
+      "blob_sha": "12be36d80ac5a584a84c7f14da5fa7c9eb6b497c"
+    },
+    {
+      "path": "sif/src/Service/StudentEconomicReadGateway.php",
+      "blob_sha": "0b410c09007222487d0899f18fdaca2cf4768e9f"
+    },
+    {
+      "path": "sif/src/Service/StudentEconomicReadService.php",
+      "blob_sha": "c259d13227820a5a1c84155697a92080cca059ca"
+    },
+    {
+      "path": "sif/src/Service/InternalStudentEconomicScopeResolver.php",
+      "blob_sha": "936a46d7a299de1b242d8db3a43282880e32e2ff"
+    },
+    {
+      "path": "sif/public/api/payments/register.php",
+      "blob_sha": "0dad5dad51f4bf23be9e7ff29ace2ed3c48072f4"
+    },
+    {
+      "path": "sif/public/api/payments/installment.php",
+      "blob_sha": "a9b3dbe551139fe7ca6d7e0d3309c3a4f00e5ef8"
+    },
+    {
+      "path": "sif/public/api/payments/reconcile.php",
+      "blob_sha": "0645a4d8afe1b55a31b9a0a5e87e7f0e0124696f"
+    },
+    {
+      "path": "sif/public/api/students/economics.php",
+      "blob_sha": "584307bb0de727e96bf87140ea10f48bd758cb49"
+    },
+    {
+      "path": "sif/src/Service/TpvReconciliationService.php",
+      "blob_sha": "a81b214f7354f2aebbb992c2d3ed66bf65d3a98b"
+    },
+    {
+      "path": "sif/src/Repository/TpvReconciliationRepository.php",
+      "blob_sha": "db86789cd691af232887f88deb9cc34c048fd570"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "blob_sha": "fbbbe4430615c08f9d7e659bae877c82e54a1221"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackWorker.php",
+      "blob_sha": "3758593ff86ec2f136b22ac6612fe9a832befc94"
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseSettlementHandler.php",
+      "blob_sha": "4e017c7c3ad8da5db3d1f7f2ae28358310894e74"
+    },
+    {
+      "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "blob_sha": "7853919c63bbe39d712ffb715c89f1283badbdd9"
+    },
+    {
+      "path": "intranet/ajax/alumnes/efectuarPagament.php",
+      "blob_sha": "d79af654a4caccc6764b646f9cd3649641b5d4b8"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php",
+      "blob_sha": "c8494ae641e924352e5cb92b81bfd1278761c659"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/efectuarPagament.php",
+      "blob_sha": "ff46d67acc3e3a85ccca76b13b9add6f3d55deb3"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/analitzarFitxerTPV.php",
+      "blob_sha": "eb105544b12a77c7d52750dc07b5c8d64a77b3e0"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/analitzarFitxerTPV.php",
+      "blob_sha": "53eec59f457333b8c110ea432d9cc8bc0202cb01"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/buscarInfomacioPagament.php",
+      "blob_sha": "45761c1d984aa55f0036b48cdbe95b42cd302026"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/buscarInfomacioPagament.php",
+      "blob_sha": "c5672dfc7b8665ad7459ce32f51a355bc3d7d537"
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-086.md",
+      "blob_sha": "8935f22b37b19f6474945eec5ab814b277e24252"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-086-auditar-accio-pagament.md",
+      "blob_sha": "8b09d09378db4ba8594ce527c0f37e851b60442c"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionGatewayTest.php",
+      "blob_sha": "622074c1dde4107ca4e76b26f562b800fd6c4890"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionGatewayTransactionTest.php",
+      "blob_sha": "ea6a5b3dc42de149c01d1683cc6c3443a06f97c9"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionEventRepositoryTest.php",
+      "blob_sha": "f10ca803f0b4375ebc894682a7fd75370646259c"
+    }
+  ],
+  "branches": [
+    {
+      "pr": 903,
+      "head": "6110e2808ada517a52d37796dda195e108357cc4",
+      "state": "open",
+      "merged": false,
+      "files": [
+        "documentacio/04-casos-us/UC-002/2026-10-15-reauditoria-confirmed-workspace.md",
+        "documentacio/05-proves-i-evidencies/2026-10-16-uc002-local-gates.log",
+        "documentacio/05-proves-i-evidencies/2026-10-16-uc002-multi-full-only-branch.md",
+        "documentacio/05-proves-i-evidencies/2026-10-16-uc002-sif-read-integrity.md",
+        "documentacio/05-proves-i-evidencies/2026-10-16-uc002-workspace-attribution-offline.md",
+        "intranet/SifPaymentWorkspace.php",
+        "intranet/ajax/alumnes/mostrarModalInfoPag.php",
+        "intranet/js/alumnes-pagaments.js",
+        "intranet/tests/run-uc002-tombstones.sh",
+        "intranet/tests/uc002-confirmed-projection-test.php",
+        "intranet/tests/uc002-detail-read-boundary-test.php",
+        "intranet/tests/uc002-enrollment-attribution-test.php",
+        "intranet/tests/uc002-multi-enrollment-full-payment-test.php",
+        "intranet/tests/uc002-read-integrity-ui.test.cjs",
+        "intranet/tests/uc002-sif-read-integrity-test.php"
+      ]
+    },
+    {
+      "pr": 916,
+      "head": "8470a7c303087fa778470cadc4a56d7abceb9968",
+      "state": "open",
+      "merged": false,
+      "files": [
+        "documentacio/04-casos-us/UC-025/00-auditoria-uc025-uc025a-2026-10-15.md",
+        "documentacio/04-casos-us/UC-025/01-consolidacio-main-2026-10-16.md",
+        "sif/src/Service/TpvReconciliationService.php",
+        "sif/tests/Integration/TpvReconciliationReplayTest.php",
+        "sif/tests/Unit/TpvReconciliationContractTest.php",
+        "sif/tests/run-uc025-contract-no-db.php"
+      ]
+    },
+    {
+      "pr": 917,
+      "head": "88847014ed728f15c038e2f35b82086c7a3f8a96",
+      "state": "open",
+      "merged": false,
+      "files": [
+        "documentacio/04-casos-us/UC-051/2026-10-15-auditoria-callback-redsys.md"
+      ]
+    },
+    {
+      "pr": 929,
+      "head": "10b252b0bee3571f1307b511bfa14ec9033a433c",
+      "state": "open",
+      "merged": false,
+      "files": [
+        "documentacio/04-casos-us/UC-023/2026-10-15-auditoria-consolidacio-main-i-origens.md",
+        "sif/src/Service/ManualInstallmentPaymentPayloadBuilder.php",
+        "sif/tests/Unit/ManualInstallmentPaymentPayloadBuilderTest.php",
+        "sif/tests/run-uc023-payload-no-db.php"
+      ]
+    },
+    {
+      "pr": 927,
+      "head": "c3c4d4537b82c900c3634eb07ec1a8623f67c7da",
+      "state": "open",
+      "merged": false,
+      "files": [
+        "documentacio/04-casos-us/UC-086/00-auditoria-i-consolidacio-2026-10-15.md",
+        "sif/database/diagnostics/2026_10_15_uc086_payment_action_trace_readonly.sql",
+        "sif/src/Repository/PaymentActionEventRepository.php",
+        "sif/tests/Unit/PaymentActionEventRepositoryTest.php"
+      ]
+    }
+  ],
+  "open_pr_file_inventory_reviewed": [
+    990,
+    987,
+    983,
+    980,
+    979,
+    978,
+    977,
+    976,
+    975,
+    974,
+    973,
+    972,
+    970,
+    969,
+    968,
+    967,
+    966,
+    965,
+    964,
+    963,
+    962,
+    961,
+    958,
+    957,
+    956,
+    955,
+    954,
+    953,
+    950,
+    948,
+    946,
+    945,
+    944,
+    943,
+    942,
+    941,
+    940,
+    939,
+    936,
+    934,
+    932,
+    930,
+    929,
+    928,
+    927,
+    926,
+    925,
+    924,
+    923,
+    922,
+    921,
+    920,
+    919,
+    918,
+    917,
+    916,
+    915,
+    912,
+    911,
+    910,
+    908,
+    907,
+    906,
+    905,
+    903,
+    902,
+    899,
+    885,
+    884,
+    883,
+    882,
+    880,
+    879,
+    878,
+    877,
+    876,
+    874,
+    873,
+    872,
+    871,
+    870,
+    869,
+    868,
+    867,
+    865,
+    864,
+    862,
+    860,
+    859,
+    858,
+    856,
+    853,
+    852,
+    851,
+    849,
+    843,
+    837
+  ],
+  "overlaps": "Only #927 modifies UC086 repository/tests/diagnostic; no other open PR touched gateway unit test paths at the cutoff.",
+  "negative_control": {
+    "old_sql_grouping": "FAIL expected at read cannot mask orphan",
+    "missing_mbstring": "exit 2 expected; no tests executed"
+  },
+  "tested_blobs": [
+    {
+      "path": "sif/src/Repository/PaymentActionEventRepository.php",
+      "sha": "c17c807384a3d557868c6ef8c60c0350bd262b72"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionEventRepositoryTest.php",
+      "sha": "7ff43d68588e16c3be063c6f8bd0995bb102a5ab"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionGatewayTransactionTest.php",
+      "sha": "1b60c7696d8f0ab848fa026355ee077761f56a24"
+    },
+    {
+      "path": "sif/tests/run-uc086-audit-no-db.php",
+      "sha": "e1416a18445df4ddf90b41b7408e143a636435cf"
+    },
+    {
+      "path": "sif/tests/uc086-trace-diagnostic-sqlite-test.py",
+      "sha": "8f6808a0faf723d74f8bfecc08240e18892bc8ca"
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_15_uc086_payment_action_trace_readonly.sql",
+      "sha": "41f241611a6e18fc56c3162b0196d198a7b298fa"
+    }
+  ],
+  "php_output": "[PASS] PaymentActionEventRepositoryTest::testRequestedEventCannotBeTerminal\n[PASS] PaymentActionEventRepositoryTest::testTerminalResultIsRequiredForNonRequestedEvent\n[PASS] PaymentActionEventRepositoryTest::testUnknownResultIsRejectedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testUnknownActionIsRejectedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testPersistedFieldLengthsFailClosedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testStorageBoundariesAcceptUnicodeCharactersAndTrimmedValues\n[PASS] PaymentActionEventRepositoryTest::testUnicodeOverflowIsRejectedBeforeDatabaseWrite\n[PASS] PaymentActionGatewayTest::testAuditFailureBlocksOperationBeforeMutation\n[PASS] PaymentActionGatewayTest::testSuccessfulOperationWritesRequestedAndTerminalEvent\n[PASS] PaymentActionGatewayTest::testIdempotentReuseIsRecordedAsReused\n[PASS] PaymentActionGatewayTest::testOperationFailureWritesFailedEventAndRethrows\n[PASS] PaymentActionGatewayTest::testTerminalAuditFailureRollsBackOperationAndRecordsFailure\n[PASS] PaymentActionGatewayTransactionTest::testFailureRollsBackEconomicMutationAndPreservesAudit\n[PASS] PaymentActionGatewayTransactionTest::testSuccessCommitsOperationAndTerminalAudit\n[PASS] PaymentActionGatewayTransactionTest::testTerminalAuditFailureRollsBackOperation\n[PASS] PaymentActionGatewayTransactionTest::testIdempotencyReuseProducesReusedTerminalAudit\n[PASS] PaymentActionGatewayTransactionTest::testRequestedAuditFailurePreventsEconomicOperation\n[PASS] PaymentActionGatewayTransactionTest::testFailedAuditFailurePreservesOriginalErrorAndOrphanRequest\n[PASS] PaymentActionGatewayTransactionTest::testTerminalAndFailedAuditFailuresNeverReturnSuccess\n19 passed, 0 failed\n",
+  "sqlite_output": "PASS orphan\nPASS success\nPASS reuse\nPASS failure\nPASS read cannot mask orphan\nPASS denial cannot mask orphan\nPASS other actor cannot mask orphan\nPASS installment success\nPASS installment reuse\nPASS installment rejected\nPASS installment failed\nPASS recent request\nPASS two attempts one terminal\n13 PASS, 0 FAIL; SQLite semantics only\n",
+  "not_executed": [
+    "global suite/MySQL",
+    "MySQL8 diagnostic SQL",
+    "physical schema/FK/privileges/timezone",
+    "HTTP/HMAC/session/CSRF",
+    "Redsys",
+    "crash/commit uncertainty",
+    "SMTP/PDF/AEAT",
+    "hosting/E2E"
+  ],
+  "actions_not_performed": [
+    "merge",
+    "rebase",
+    "deploy",
+    "FTP",
+    "database migration",
+    "flag activation",
+    "operational data access"
+  ]
+}

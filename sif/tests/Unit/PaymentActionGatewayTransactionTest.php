@@ -124,6 +124,54 @@ final class PaymentActionGatewayTransactionTest
         }
     }
 
+    public function testFailedAuditFailurePreservesOriginalErrorAndOrphanRequest(): void
+    {
+        $db = new GatewayMemoryPdo();
+        $events = new GatewayMemoryEvents();
+        $events->failFailure = true;
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $original = new \DomainException('economic failure');
+        try {
+            $gateway->run(self::context(), static function (\PDO $db) use ($original): void {
+                $db->balance = 200;
+                throw $original;
+            });
+            throw new \RuntimeException('Expected original failure');
+        } catch (\Throwable $caught) {
+            if ($caught !== $original) {
+                throw new \RuntimeException('Audit failure replaced original error', 0, $caught);
+            }
+        }
+        if ($db->balance !== 0 || $db->inTransaction()
+            || array_column($events->events, 'result') !== ['REQUESTED']) {
+            throw new \RuntimeException('Orphan request must survive without economic mutation');
+        }
+    }
+
+    public function testTerminalAndFailedAuditFailuresNeverReturnSuccess(): void
+    {
+        $db = new GatewayMemoryPdo();
+        $events = new GatewayMemoryEvents();
+        $events->failSuccess = true;
+        $events->failFailure = true;
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        try {
+            $gateway->run(self::context(), static function (\PDO $db): array {
+                $db->balance = 200;
+                return ['uuid_payment' => 'payment-failure'];
+            });
+            throw new \RuntimeException('Expected terminal audit failure');
+        } catch (\RuntimeException $caught) {
+            if ($caught->getMessage() !== 'terminal audit unavailable') {
+                throw $caught;
+            }
+        }
+        if ($db->balance !== 0 || $db->inTransaction()
+            || array_column($events->events, 'result') !== ['REQUESTED']) {
+            throw new \RuntimeException('Double audit failure must roll back and leave only REQUESTED');
+        }
+    }
+
     private static function context(): array
     {
         return ['request_id' => 'req-gateway-test', 'correlation_id' => 'corr-gateway-test'];
@@ -172,9 +220,13 @@ final class GatewayMemoryEvents implements PaymentActionEventWriter
     public array $events = [];
     public bool $failSuccess = false;
     public bool $failRequested = false;
+    public bool $failFailure = false;
 
     public function append(\PDO $db, array $event): string
     {
+        if ($this->failFailure && ($event['result'] ?? '') === 'FAILED') {
+            throw new \RuntimeException('failure audit unavailable');
+        }
         if ($this->failRequested && ($event['result'] ?? '') === 'REQUESTED') {
             throw new \RuntimeException('requested audit unavailable');
         }
