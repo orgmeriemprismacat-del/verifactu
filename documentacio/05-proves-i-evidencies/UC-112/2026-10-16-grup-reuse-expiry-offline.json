@@ -1,0 +1,87 @@
+{
+  "uc": "UC-112",
+  "executed_on": "2026-10-16",
+  "runtime": "PHP 8.4.24 CLI",
+  "baseline": {
+    "main_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+    "source_path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+    "source_git_blob": "97df39103957c7d6090bc76d415f43a003690522",
+    "test_path": "sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php",
+    "test_git_blob": "ffdce73613a6a57634e5791383d2f3b6ea6acd28",
+    "runner_path": "sif/tests/run-uc112-group-intent-reuse-probe.php",
+    "runner_git_blob": "90ff4981a2281ddc2746a539e2b5177a1dda6240"
+  },
+  "environment": {
+    "source_reconstruction": "Full source and test files reconstructed locally; git hash-object checked against GitHub blob SHA",
+    "autoload_and_helpers": "Equivalent isolated autoloader, SifException and Assert methods reproduced locally; not independently Git-blob verified",
+    "database": "No database connection or migration",
+    "bank": "No Redsys call",
+    "hosting": "No DEV/PRE/PROD connection"
+  },
+  "main_run": {
+    "command": "php sif/tests/run-uc112-group-intent-reuse-probe.php",
+    "passed": 5,
+    "failed": 2,
+    "exit_code": 1,
+    "failed_tests": [
+      {
+        "name": "testInvalidCalendarDateMustNotBeReused",
+        "error": "Expected exception Prisma\\Sif\\Exception\\SifException was not thrown"
+      },
+      {
+        "name": "testUtcDeadlineMustNotDependOnHostTimezone",
+        "error": "Existing group Redsys intent expired and requires reconciliation"
+      }
+    ]
+  },
+  "local_candidate_run": {
+    "code_change": "Local temporary copy only: DateTimeZone('UTC') for createFromFormat/now and strict format roundtrip comparison",
+    "passed": 7,
+    "failed": 0,
+    "exit_code": 0,
+    "php_lint": "PASS",
+    "source_owner": [
+      "#852",
+      "#862"
+    ],
+    "production_committed": false
+  },
+  "scope": {
+    "tested": "Private reuseIntent() on the exact main service class with PHP reflection, no constructor side effects",
+    "not_tested": [
+      "Full service::create() orchestration",
+      "MySQL concurrency and row locks",
+      "Redsys callback and signature",
+      "E2E payment/fiscal issuance",
+      "PHP 8.2",
+      "DEV/PRE/PROD runtime configuration",
+      "GitHub Actions steps"
+    ]
+  },
+  "conclusion": "Red tests confirm stale specialised GRUP expiry gate; owner PR must reconcile fix. Do not infer real charge or active limited-capacity flow.",
+  "ci": {
+    "latest_checked_commit": "c639eec85d65cdd6660deabd2a8e56fef08150e2",
+    "workflow_run": 38834614421,
+    "workflow": "UC-112 frozen intent and expiry regressions",
+    "jobs": [
+      {
+        "id": 116760818033,
+        "php": "8.2",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 116760818209,
+        "php": "8.4",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "classification": "CI_BLOCKED / NO TEST EXECUTION EVIDENCE (not functional test FAIL or PASS)"
+  },
+  "coord": {
+    "pr_852_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/852#issuecomment-6205848683",
+    "pr_862_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/862#issuecomment-6205849055",
+    "pr_935_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/935#issuecomment-6205862802"
+  }
+}

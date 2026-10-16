@@ -1,0 +1,92 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-16",
+  "base_main_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+  "scope": "GRUP and PACK specialised Redsys intent reuse expiry, generic regression compatibility with #852, preservation of SIF precharge controls",
+  "status": "CODE CORRECTED IN OWNER DRAFT BRANCHES, OFFLINE TESTS PASS, NOT MERGED TO MAIN, ENVIRONMENT NO-GO",
+  "published_changes": {
+    "PR_852": {
+      "branch": "feat/f03-school-assumption-atomic-guard-20261014",
+      "grup_expiry_commit": "e58ead5a678d97f1686ef137d992cc6ea44ae8a4",
+      "generic_reconciliation_commit": "ca2646cc3fb33658f1409d3e8aae9c8efa79aaf2",
+      "group_retry_contract_commit": "5cbc54643bc2503ed937833f7ff89932edc5260d",
+      "docs_commit": "0ea489d3a2e9fb3e01a5a84c448eacc77bfa6506",
+      "generic_blob": "0e8c023d9e58e8111c06d609c121c505f6790d36",
+      "group_blob": "aac2aaf2b8dcd40d9f71cce0b47f0fe592f6f53d",
+      "restored_main_features": [
+        "#875 strict UTC generic expiry, including duplicate-key replay",
+        "GRUP complete PAY-safe retry contract"
+      ],
+      "preserved_owner_features": [
+        "GroupSchoolPayerTakeoverGuard"
+      ]
+    },
+    "PR_856": {
+      "branch": "feat/f01-multirecipient-fiscal-boundary-20261014",
+      "pack_expiry_commit": "051e3844566846fb663d182475d3dab3d032be40",
+      "main_balance_call_restore_commit": "5456c16d6b4d67e6f1219fefd15e32870e6e9044",
+      "promoted_main_class_commit": "5402c271ce02c1b93dc499dd1e25dc7ec5de3028",
+      "promoted_main_test_commit": "05b996f6b87e00af8e1b75651f754c62a5034f24",
+      "runner_commit": "434d77ba19b6ef6218f0d66e81934375576444f9",
+      "docs_commit": "87fd02d5ba85e4db67459a2e6a4fd2c4fe4347a8",
+      "pack_service_blob": "52026958cc6abf18fa700fb06b5d6ecad875ad71",
+      "balance_guard_blob": "982ffaebaf545ec13df23f7b747e3150da4e3b65",
+      "balance_guard_test_blob": "59b6d0e7c4dceac1a1ee170def8078abdae54c95",
+      "preserved_owner_features": [
+        "fail-closed PACK fiscal recipients"
+      ],
+      "restored_main_features": [
+        "PackSharedProjectedBalanceGuard::assertMatches, with class and 8 existing unit tests byte-identical to main"
+      ]
+    },
+    "PR_935": {
+      "generic_fixture_commit": "525e42e8c499c305dda2cd25d340988e93d436e2",
+      "group_response_assertions_commit": "28e3df524d3e15e9f75c55f3942a971faae62006",
+      "pack_response_assertions_commit": "29a8f1711502697afce6ead2e9a9e8a45038e85f",
+      "generic_test_blob": "6de48fc427a432e7cac4dbc690cbf1542e133bd9",
+      "group_test_blob": "82fccc19adabac7f4b2f3feb921e56eafb47c2fc",
+      "pack_test_blob": "32e460414e327910e0897b9a5c2823225b4464ae",
+      "generic_fixture": "IDPAG=42; mocked SELECT DATABASE() returns sif_pre; valid DS_ORDER 2026UC11201"
+    }
+  },
+  "executed_tests": {
+    "runtime": "PHP 8.4.24 CLI",
+    "timezones": [
+      "UTC",
+      "Europe/Madrid",
+      "Asia/Tokyo"
+    ],
+    "per_timezone": {
+      "generic_creator": 13,
+      "specialised_group_reuse": 7,
+      "specialised_pack_reuse": 8,
+      "pack_locked_balance_guard": 8
+    },
+    "distinct_cases": 36,
+    "total_executions": 108,
+    "passed": 108,
+    "failed": 0,
+    "php_lint": "PASS on exact service/test source files",
+    "checksums": "git hash-object of locally reconstructed files match GitHub blobs listed above"
+  },
+  "test_boundaries": [
+    "Generic suite uses PDO simulation and a narrow school-guard stand-in; the actual school takeover ledger is not exercised",
+    "GRUP and PACK reuse probes invoke private methods via reflection; no real SELECT/UPDATE/lock",
+    "PACK balance guard unit tests operate on arrays; no database",
+    "No paid bank transaction, late real callback, fiscal emission, AEAT, HTTP, SMTP, migration, or hosting deployment"
+  ],
+  "coordination": {
+    "PR_862": "RedsysGroupPaymentIntentService is also changed there for notification preflight; its branch does not yet contain this owner's UTC fix; reconcile before merger, do not duplicate",
+    "PR_960": "Strict DS_ORDER producer validation is pending and separate; UC-112 fixtures conform to its 4-12 character bank pattern",
+    "PR_837": "REGAL paused; no cutover or unrelated gift work",
+    "UC_115": "Limited-capacity reservation deferred for ordinary courses without capacity limits; not a universal P1 gate"
+  },
+  "CI": "Previous GitHub Actions jobs were failure with steps=[] (CI_BLOCKED/NO_TEST_EXECUTION_EVIDENCE); local PASS is not CI or E2E green.",
+  "deferred": [
+    "owner branch vs main reconciliation: #852 and #856 are hundreds of commits behind at current compare; no merge performed",
+    "PHP/MySQL 8 lock and race tests",
+    "real Redsys signed callback and REVIEW recovery",
+    "payment and invoice/AEAT/outbox/PDF/SMTP in DEV/PRE",
+    "deploy/flags/DB migrations require explicit authorization"
+  ]
+}
