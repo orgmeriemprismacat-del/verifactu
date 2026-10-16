@@ -90,6 +90,14 @@ $cases = [
         'DS_ORDER' => '0630Status02'], $processed, 'REVIEW'],
     ['notification-missing-order', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
         'DS_ORDER' => null], $processed, 'REVIEW'],
+    ['notification-matching-idpag', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IDPAG' => '701'], $processed, 'CONFIRMED'],
+    ['notification-other-idpag', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IDPAG' => 702], $processed, 'REVIEW'],
+    ['notification-floating-idpag', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IDPAG' => 701.0], $processed, 'REVIEW'],
+    ['notification-leading-zero-idpag', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IDPAG' => '0701'], $processed, 'REVIEW'],
     ['incomplete-processed', [], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'PROCESSED'], 'REVIEW'],
     ['incident', [], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'INCIDENT'], 'REVIEW'],
     ['cancelled-with-callback', ['STATUS' => 'CANCELLED'], ['STATUS' => 'VALIDATED'], $processed, 'REVIEW'],
@@ -114,7 +122,7 @@ foreach ($sources as $source) {
             Assert::same($expected === 'CONFIRMED' ? 'invoice-anchor' : null, $result['uuid_factura']);
             Assert::same($expected === 'CONFIRMED' ? 'payment-anchor' : null, $result['uuid_payment']);
             Assert::same([$order], $db->reads[0][1]);
-            if (str_starts_with($name, 'notification-')) {
+            if (str_starts_with($name, 'notification-') && $expected === 'REVIEW') {
                 // Intent, notification and journal only; never read the
                 // possibly unrelated PROCESSED queue row.
                 Assert::same(3, count($db->reads));
