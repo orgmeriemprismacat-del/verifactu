@@ -45,7 +45,7 @@ No s'ha escrit ni a original/ ni a codi-drive/. Una diferència respecte de l'or
 - PR **#940** (oberta): auditoria general d'UC-020/020a-d. Crea un document diferent; no es dona per integrada ni es duplica.
 - PR **#943** (oberta): UC-117, ja assenyala la filtració de DNI i les decisions de cicle; no tocar la seva documentació.
 - PR **#900** (oberta): modifica enviarInscripcio.php. No crear implementació competidora. **Defectes a qualificar allà:** quan el preu autoritatiu no està habilitat queda un camí legacy amb imports del navegador; comprovar que cap codi nou s'accepta sense autoritat. El claim a l'alta no té compensació post-Redsys KO demostrada. Exigir prova de fallback AP i de reintent.
-- PR **#947** tracta el client PAY i **#939** la integració d'escriptors; els canvis no equivalen a main.
+- PR **#947 FUSIONADA** el 16/10/2026 (merge 94c00768ee1e04074305431adf3d19035f5b4e6d): client PAY ja incorporat al main posterior ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1, **no prova un E2E amb promoció**. PR **#939 OBERTA**: integració d'escriptors encara en branca. Aquest main posterior incorpora 3 commits sense solapament dels sis fitxers d'aquest lot.
 
 ## 5. Proves i gates
 
