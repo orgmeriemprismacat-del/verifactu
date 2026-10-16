@@ -29,7 +29,7 @@ $verifyDurableWebReceipt = static fn (PDO $web, array $case, array $op, array $p
 
 Runner nou: `sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php`, **46/46 PASS**, PHP 8.4.24 CLI. `php -l` dels dos fitxers **PASS**. El fitxer de servei i el runner locals coincideixen byte a byte amb els Git blobs publicats: servei `a0e32de251dadc811f06f26e274d3853d478e0bc`, test `92db43068b86aa830d8acbd53df564119929e434`.
 
-La prova local utilitza una reproducció lleugera dels mètodes rellevants de `SensitiveDiscountWebReceipt`, `DecimalAmount` i `SifException`, no un checkout complet d'aquells blobs. Els tests versionats inclouen les dependències **reals** del repositori i s'han de tornar a executar dins del checkout per acreditar la integració completa. Els casos cobreixen aprovació, denegació AP/ordinària, camps exactes, ordre de locks, gestió de transacció, manca de DDL, duplicats, hashes/temps/curs/import falsos, precisió i rollback.
+La prova local final ha tornat a executar **46/46 PASS amb els blobs exactes** de `SensitiveDiscountWebReceipt` (`333f98a8`), `DecimalAmount` (`1cc97a41`) i `SifException` (`666b776e`). Les cinc fonts noves i reutilitzades s'han contrastat amb `git hash-object`. No és un checkout complet del repositori ni substitueix MySQL/HTTP. Els casos cobreixen aprovació, denegació AP/ordinària, camps exactes, ordre de locks, gestió de transacció, manca de DDL, duplicats, hashes/temps/curs/import falsos, precisió i rollback.
 
 **NO EXECUTAT:** MySQL/InnoDB amb dues connexions reals, pagaments/locks, HTTP HMAC/CSRF, SMTP, PDF/AEAT, dades personals, migracions, desplegaments, DEV/PRE i E2E. No es declaren PASS d'entorn.
 

@@ -11,7 +11,7 @@
   "cases_fail": 0,
   "lints_pass": 2,
   "source_and_test_blob_match_local": true,
-  "dependencies": "The local isolated harness uses functional stand-ins for three existing repo dependency classes; rerun on full checkout required.",
+  "dependencies": "The local isolated test now uses EXACT Git blobs of SensitiveDiscountWebReceipt, DecimalAmount and SifException from PR #973/main; does not substitute classes.",
   "types_of_checks": [
     "approved and rejected AP/ordinary",
     "mandatory database engine InnoDB",
@@ -23,11 +23,16 @@
     "strict input and transaction outcomes"
   ],
   "unrun": [
-    "Full checkout using actual SIF dependency blobs",
     "MySQL/InnoDB real transactions",
     "HTTP/HMAC/CSRF",
     "payment fence #996",
-    "SMTP/AEAT/Redsys/E2E"
+    "SMTP/AEAT/Redsys/E2E",
+    "Other unrelated services and the entire repository bootstrap"
   ],
-  "note": "This verifier implements read-only receipt sourcing for a trusted finalizer callback, not an authentication service or an all-channel payment fence."
+  "note": "This verifier implements read-only receipt sourcing for a trusted finalizer callback, not an authentication service or an all-channel payment fence.",
+  "exact_dependency_blobs": {
+    "sif/src/Service/SensitiveDiscountWebReceipt.php": "333f98a8d4b15023e407044e65095aabe7e43e3a",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  }
 }
