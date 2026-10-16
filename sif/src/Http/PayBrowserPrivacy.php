@@ -69,20 +69,32 @@ final class PayBrowserPrivacy
             }
             return false;
         }
-        // Only a non-authorizing public selector survives on canonical CURS returns.
+        // The two generic return pages are shared by CURS and GRUP.
+        // Preserve one *non-authorizing* read selector of exactly one channel.
+        // Both selectors together or any bank query fields are stripped.
+        // UC-016 owns the GRUP reader; only the common privacy boundary lives
+        // here, avoiding a second competing implementation of that reader.
         if (in_array($route['file'] ?? '', ['respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php'], true)
             && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
             $clean = '/' . $route['file'];
             $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
-            $selectors = [];
+            $course = [];
+            $group = [];
             foreach (explode('&', $query) as $part) {
-                if (str_starts_with($part, 'view=')) $selectors[] = substr($part, 5);
+                if (str_starts_with($part, 'view=')) $course[] = substr($part, 5);
+                if (str_starts_with($part, 'groupview=')) $group[] = substr($part, 10);
             }
-            $allowed = count($selectors) === 1 && preg_match('/^[a-f0-9]{32}$/D', $selectors[0]) === 1
-                ? 'view=' . $selectors[0] : '';
-            if (($method === 'POST' && $allowed !== '') || $query !== $allowed) {
+            $allowed = '';
+            if (count($course) === 1 && $group === []
+                && preg_match('/^[a-f0-9]{32}$/D', $course[0]) === 1) {
+                $allowed = 'view=' . $course[0];
+            } elseif (count($group) === 1 && $course === []
+                && preg_match('/^[a-f0-9]{32}$/D', $group[0]) === 1) {
+                $allowed = 'groupview=' . $group[0];
+            }
+            if ($method === 'POST' || $query !== $allowed) {
                 header('Location: ' . $clean . ($allowed === '' ? '' : '?' . $allowed), true, 303);
-                return true; // Ignore all bank POST fields; refresh becomes a GET.
+                return true; // Never render Redsys POST parameters.
             }
             return false;
         }
