@@ -4,6 +4,7 @@
 
 - [Connexió actual del workspace, contracte de reintent, fons, configuració i proves](2026-10-16-connexio-workspace-dedicada.md).
 - [Gate de família fiscal activa (17/10): noves fraccions, rectificatives, replay i evidència local](2026-10-17-gate-familia-fiscal-i-replay.md).
+- [Evidència PHP local byte-idèntica](../../05-proves-i-evidencies/UC-023/2026-10-17-policy-local-php84.md): `php sif/tests/run-uc023-policies-no-db.php`, 6 PASS; no substitueix MySQL/E2E.
 - [Auditoria i històric de procedència, SHA i correccions](2026-10-15-auditoria-consolidacio-main-i-origens.md).
 
 El consumidor propietari #903 deriva les fraccions a la ruta dedicada de #929, conservant el payload/clau/hash i el mateix writer de lots en transacció. El registre conserva la factura i el rebut; no reemet F1. El client compartit i els fluxos ordinaris es preserven.
