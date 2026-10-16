@@ -58,5 +58,30 @@
       "GitHub Actions steps"
     ]
   },
-  "conclusion": "Red tests confirm stale specialised GRUP expiry gate; owner PR must reconcile fix. Do not infer real charge or active limited-capacity flow."
+  "conclusion": "Red tests confirm stale specialised GRUP expiry gate; owner PR must reconcile fix. Do not infer real charge or active limited-capacity flow.",
+  "ci": {
+    "latest_checked_commit": "c639eec85d65cdd6660deabd2a8e56fef08150e2",
+    "workflow_run": 38834614421,
+    "workflow": "UC-112 frozen intent and expiry regressions",
+    "jobs": [
+      {
+        "id": 116760818033,
+        "php": "8.2",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 116760818209,
+        "php": "8.4",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "classification": "CI_BLOCKED / NO TEST EXECUTION EVIDENCE (not functional test FAIL or PASS)"
+  },
+  "coord": {
+    "pr_852_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/852#issuecomment-6205848683",
+    "pr_862_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/862#issuecomment-6205849055",
+    "pr_935_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/935#issuecomment-6205862802"
+  }
 }
