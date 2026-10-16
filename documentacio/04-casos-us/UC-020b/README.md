@@ -130,3 +130,14 @@ Commit ba10bdcbea5a8dd1416bcea10b5d839290d6ef2b: onze workflow-runs GitHub Actio
 ## 11. Enduriment del test de wiring WEB
 
 El runner `web/tests/uc020b_sensitive_admission_pure.php` ara exigeix que els guards apareguin abans de `ConnexioBBDDSTMT`, de la reserva real `reserveIdPag()` i del primer SMTP executable, no només abans de construir l'URL de pagament. Les vint entrades de tipologia del helper romanen inalterades. El test de wiring requereix el writer complet al checkout; en el sandbox limitat de PHP continua SKIP, i s'ha contrastat per separat sobre el fitxer de GitHub `9f7cfb4a...`. Les comprovacions del servei de decisió i custòdia encara resten pendents.
+
+
+## 12. Nucli addicional executat i preparació d'integració (16/10/2026)
+
+**[Dossier detallat del pont d'expedient i cotització](12-pont-expedient-revisio-projeccio-2026-10-16.md)** · **[Evidència local 82/82 PASS](../../05-proves-i-evidencies/UC-020b/2026-10-16-implementacio-pont-local.json)**.
+
+A #973 s'han implementat quatre serveis nous amb contractes fail-closed: registrar expedient PENDING vinculat a `commercial_operation`, vincular després de UC-116 l'import APPROVED revalidat, preparar un component de factura neutre i proposar després de REJECTED la tarifa Alumne PrisMa si elegible o ordinària amb reconfirmació. **Cap nou endpoint ni activació automàtica:** les policies, cotitzacions i permisos s'han de resoldre amb dades autoritatives. PHP 8.4.24 i dependències SIF exactes: 24+22+16+20 = **82 PASS**, 0 FAIL, 8 lints PHP PASS. PDO simulat; MySQL/HTTP/E2E NO EXECUTAT.
+
+La barrera WEB s'ha tornat a reconciliar amb `main@1253b53091fbee6b62f107f80cffe83199d0d39b`: nou blob de writer candidat `5e8d0d98d4e6823309c927ac7243968e553501c1`, igual al blob main `1ed5040aa695d1c281ead8975a10d17ba2aa89f5` si se n'eliminen exactament els dos guards UC-020b. Conserva `PublicWebMutationAuthorization`, UC-107 i els altres enduriments integrats. Comprovació estàtica PASS; execució HTTP/BD pendent.
+
+**Estat:** IMPLEMENTACIÓ PARCIAL EN BRANCA. Falten productor d'operació sensible des del canal, integració HTTP amb UC-116 #958/#972, consumidor de `PENDING_PROJECTION`, mutació WEB/reconfirmació, comunicacions, regles funcionals i validació fiscal. No es pot declarar UC acabada ni fusionada. Els apartats previs són fotografies històriques del mateix 16/10 i queden **SUPERATS PARCIALMENT** en quant a l'existència d'aquests serveis, no en quant al GO ni a les proves d'entorn.
