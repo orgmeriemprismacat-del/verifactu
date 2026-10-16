@@ -63,3 +63,25 @@ $partialConflict = $manifest; $partialConflict['sources']['WEB']['scope_complete
 uc082Assert($service->inspect($partialConflict, '{"sif":2}', '{"web":1}', $old)['status'] === 'CONFLICT_DIFFERENT_INPUT_SAME_KEY', 'idempotency conflict not masked by partial input');
 $offset = $manifest; $offset['sources']['WEB']['captured_at'] = '2026-10-15T08:00:00Z';
 uc082Assert($service->inspect($offset, '1', '2')['capture_times_differ'] === false, 'equivalent timezones not flagged as different instant');
+
+
+$otherScope = $manifest;
+$otherScope['scope_key'] = 'DEV:INSCRIPCIO:20261016';
+uc082Assert(
+    $service->inspect($otherScope, '{"sif":1}', '{"web":1}', $old)['status'] === 'CONFLICT_DIFFERENT_INPUT_SAME_KEY',
+    'same key different scope is conflict'
+);
+$otherActor = $manifest;
+$otherActor['actor_id'] = 'another-auditor';
+uc082Assert(
+    $service->inspect($otherActor, '{"sif":1}', '{"web":1}', $old)['status'] === 'SAME_INPUT_REPLAY_CANDIDATE',
+    'actor change does not redefine source identity'
+);
+$oversize = str_repeat('x', 5_000_001);
+uc082Invalid(fn() => $service->inspect($manifest, $oversize, '2'), 'oversized snapshot rejected');
+$nonBoolean = $manifest;
+$nonBoolean['sources']['SIF']['scope_complete'] = 1;
+uc082Invalid(fn() => $service->inspect($nonBoolean, '1', '2'), 'integer completeness rejected');
+$invalidKey = $manifest;
+$invalidKey['idempotency_key'] = '';
+uc082Invalid(fn() => $service->inspect($invalidKey, '1', '2'), 'empty idempotency key rejected');
