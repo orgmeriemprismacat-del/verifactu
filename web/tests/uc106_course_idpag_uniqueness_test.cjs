@@ -59,6 +59,8 @@ const selectorMatch = selectorSource.match(/\$cnsInsc\s*=\s*"(SELECT TIPUS_INSC[
 assert.ok(selectorMatch, 'AJAX payment selector must read a bounded enrollment query');
 const selectorSql = selectorMatch[1];
 assert.match(selectorSql, /WHERE IDPAG=\?/);
+assert.match(selectorSql, /`INSC CURS`='M'\s+AND\s+\(TIPUS_INSC\s*<>\s*'T'\s+OR\s+TIPUS_INSC\s+IS\s+NULL\)/,
+  'M state is eligible only for CURS, not paused TALLER checkout');
 assert.match(selectorSql, /\bNOT EXISTS\s*\(\s*SELECT 1 FROM inscripcions other/i);
 assert.match(selectorSql, /other\.IDPAG\s*=\s*inscripcions\.IDPAG/);
 assert.match(selectorSql, /other\.ID\s*<>\s*inscripcions\.ID/);
