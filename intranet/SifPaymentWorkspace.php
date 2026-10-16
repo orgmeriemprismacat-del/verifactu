@@ -15,7 +15,7 @@ final class SifPaymentWorkspace
             ? $view['resolved_relations']
             : $relations;
 
-        $total = self::money((string) (($invoice['totals']['total'] ?? '0.00')));
+        $total = self::money($invoice['totals']['total'] ?? '0.00');
         $paidCents = 0;
 
         foreach ($payments as $payment) {
@@ -29,7 +29,7 @@ final class SifPaymentWorkspace
             if (!is_string($status) || strtoupper(trim($status)) !== 'CONFIRMED') {
                 continue;
             }
-            $amount = self::cents((string) ($payment['IMPORT_ASSIGNAT'] ?? '0'));
+            $amount = self::cents(self::money($payment['IMPORT_ASSIGNAT'] ?? '0.00'));
             $type = strtoupper(trim((string) ($payment['TIPUS_MOVIMENT'] ?? '')));
             if (in_array($type, ['CHARGE', 'COMPENSATION'], true)) {
                 $paidCents += $amount;
@@ -109,7 +109,7 @@ final class SifPaymentWorkspace
 
         $amount = self::positiveMoney($input['amount'] ?? null);
         $outstanding = self::money(
-            (string) (($context['financial']['outstanding'] ?? '0.00'))
+            $context['financial']['outstanding'] ?? '0.00'
         );
         if (self::cents($amount) > self::cents($outstanding)) {
             return [
@@ -458,7 +458,7 @@ final class SifPaymentWorkspace
 
     private static function positiveMoney(mixed $value): string
     {
-        if (!is_int($value) && !is_float($value) && !is_string($value)) {
+        if (!is_int($value) && !is_string($value)) {
             throw new InvalidArgumentException('Import no vàlid');
         }
 
@@ -475,23 +475,38 @@ final class SifPaymentWorkspace
         return self::amount($cents);
     }
 
-    private static function money(string $value): string
+    private static function money(mixed $value): string
     {
-        $raw = str_replace(',', '.', trim($value));
-        if (preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $raw) !== 1) {
-            return '0.00';
+        if (!is_int($value) && !is_string($value)) {
+            throw new InvalidArgumentException('Import monetari SIF no vàlid');
         }
-
+        $raw = str_replace(',', '.', trim((string) $value));
+        // An unparseable ledger/total must never silently become zero.
         return self::amount(self::cents($raw));
     }
 
     private static function cents(string $amount): int
     {
-        return (int) round(((float) $amount) * 100);
+        $raw = trim($amount);
+        if (preg_match('/^-?\d{1,10}(?:\.\d{1,2})?$/D', $raw) !== 1) {
+            throw new InvalidArgumentException('Import monetari SIF no vàlid');
+        }
+
+        $negative = str_starts_with($raw, '-');
+        $parts = explode('.', $negative ? substr($raw, 1) : $raw, 2);
+        $whole = (int) $parts[0];
+        $fraction = str_pad($parts[1] ?? '', 2, '0', STR_PAD_RIGHT);
+        $cents = ($whole * 100) + (int) $fraction;
+        return $negative ? -$cents : $cents;
     }
 
     private static function amount(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        $negative = $cents < 0;
+        $magnitude = abs($cents);
+        return ($negative && $magnitude > 0 ? '-' : '')
+            . intdiv($magnitude, 100)
+            . '.'
+            . str_pad((string) ($magnitude % 100), 2, '0', STR_PAD_LEFT);
     }
 }
