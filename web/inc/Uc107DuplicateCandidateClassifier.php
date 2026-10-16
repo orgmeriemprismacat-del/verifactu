@@ -56,7 +56,7 @@ final class Uc107DuplicateCandidateClassifier
             }
         }
         return [
-            'status' => $matching > 0 ? 'REVIEW_REQUIRED' : 'NO_MATCH_OBSERVED',
+            'status' => $matching > 0 ? 'DUPLICATE' : 'NO_MATCH_OBSERVED',
             'candidate_count' => $matching,
             'enrollment_authorized' => false,
             'payment_authorized' => false,
