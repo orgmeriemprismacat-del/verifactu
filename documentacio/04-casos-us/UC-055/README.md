@@ -8,3 +8,9 @@
 - Decisions vigents: [cua PDF transversal](../../../00-control/01-governanca/DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md), [recuperació immutable](../../../00-control/01-governanca/DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md), [lectura real del QR final](../../../00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md).
 
 L'històric es conserva. Les seves etiquetes de disseny que afirmaven que el worker, el renderer o la descàrrega no existien estan **SUPERADES PER** la inspecció dels components integrats a main; els gates de MySQL/hosting i els circuits XML/QR continuen pendents de verificació.
+
+## Revisió del 16/10/2026
+
+Vegeu **§6 del dossier** per la revalidació contra `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`, la reproducció local sobre blobs idèntics (**10/10 PASS** de la protecció de bytes buits; **FAIL esperat** amb el blob antic), l'estat real de CI (jobs sense passos acreditats), i l'evidència **E2E local sintètica del 14/10** ja present a main, datada al commit `c2d4ecb45e1ccb792bfec2708a0505dce76b59ba`. Aquesta última evidència no acredita l'estat del hosting ni substitueix una execució al SHA actual.
+
+**Estat invariable:** codi corregit només a la #921; dependència de lectura #876 sense fusionar. UC-055 **PARCIAL / NO-GO**, sense merge, publicació web ni canvis d'entorn.
