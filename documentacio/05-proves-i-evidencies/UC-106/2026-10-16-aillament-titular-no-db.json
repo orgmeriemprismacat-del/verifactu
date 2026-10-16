@@ -161,5 +161,42 @@
       "current CI not certified",
       "no schema, secrets, notifications, Redsys, AEAT or hosting changes"
     ]
+  },
+  "typed_owner_increment": {
+    "code_blob": "6fbe049fec621fd87de5ddac582b6bf79a75b65c",
+    "php_owner_predicate_literal_reproduction": {
+      "status": "PASS",
+      "assertions": 10,
+      "runtime": "PHP 8.4.24 -n local",
+      "syntax": "PASS PHP -n -l",
+      "exact_helper_confirmed": true,
+      "covers": [
+        "integer owner 12345678 exact Moodle username",
+        "leading zeros denied",
+        "case-different text denied",
+        "float denied",
+        "bool denied",
+        "NULL denied",
+        "string exact positive"
+      ],
+      "limitation": "isolated PHP reproduction of the exact helper body, not the full GitHub class or mysqli connector"
+    },
+    "source_checks": {
+      "status": "PASS",
+      "checks": [
+        "same ownerMatches used in course list and paid link",
+        "Moodle identity remains a string",
+        "no implicit float/numeric normalization",
+        "course_payment_portal_test.php extended",
+        "uc106_campus_owner_contract_test.cjs extended"
+      ],
+      "limitation": "static source assertions, not full PHP/Node suite"
+    },
+    "deferred": [
+      "Full PHP portal regression with synthetic mysqli in complete checkout",
+      "MySQL 8 native bind_result integer versus string",
+      "Moodle session and actual WEB.usuari mapping",
+      "WEB/PAY/SMTP/Redsys/AEAT E2E"
+    ]
   }
 }
