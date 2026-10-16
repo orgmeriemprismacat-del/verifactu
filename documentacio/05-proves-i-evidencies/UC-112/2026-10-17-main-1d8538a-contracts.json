@@ -109,7 +109,8 @@
         "status": "FAIL",
         "evidence": "main 4c6af7971804e6a61b8742a035d6cc7db5e5b02a; owned by #852 candidate dc3de2f4a4bc32c457e48853860bb92fe2bcb3d5"
       }
-    ]
+    ],
+    "note": "11 PASS / 8 FAIL applies to pinned main files and does not include owner PR changes"
   },
   "pr_head_predicate_comparison": {
     "passed": 8,
@@ -217,5 +218,37 @@
       }
     ],
     "interpretation": "CI_BLOCKED: no job steps observed; no PHP execution/functional FAIL accredited"
+  },
+  "owner_852_progress": {
+    "status": "in_branch_not_main",
+    "new_blob": "93f879c02d7b0eee68340fadcd65c004bb42fe1c",
+    "runtime_commit": "2ddfdbb7123582e6c13d6b197c7b34defed48e38",
+    "test_blob": "d13c10eb51e7aa680898be3f2d63ae86145bfd47",
+    "sources_static": {
+      "pass": 10,
+      "fail": 0,
+      "meaning": "three private methods byte-identical to main, bank validation before school guard, strict NULL retained"
+    },
+    "isolated_php": {
+      "php": "8.4.24",
+      "test_git_blob_verified": true,
+      "pass": 38,
+      "fail": 0,
+      "source_scope": "mirror of relevant class methods and create prologue; complete production class not executed"
+    },
+    "dossier": "documentacio/04-casos-us/UC-112/35-identitat-bancaria-abans-guard-escolar-pr852-2026-10-17.md"
+  },
+  "owner_976_manifest_safety": {
+    "main_blob": "ed6511e40884ec3a30455ffbce048158e8d9900f",
+    "main_sifFiles": 891,
+    "pr_976_blob": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
+    "pr_976_sifFiles": 879,
+    "main_only_declared_SIF_paths": 12,
+    "missing_source_files_on_owner_branch": 11,
+    "existing_but_old_source_files_on_owner_branch": 1,
+    "additional_main_only_WEB_files": 1,
+    "additional_main_only_WEB_runtime_files": 16,
+    "comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6226607434",
+    "prohibition": "Do not copy the manifest alone; owner branch lacks runtime dependencies. No changes made to its manifest."
   }
 }
