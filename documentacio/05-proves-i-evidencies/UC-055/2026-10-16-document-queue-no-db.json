@@ -1,0 +1,68 @@
+{
+  "uc": "UC-055",
+  "date": "2026-10-16",
+  "source_repo": "orgmeriemprismacat-del/verifactu",
+  "main_snapshot": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "pr_number": 921,
+  "pr_head_when_recorded": "988937dd964daa1b090b829edbf226b65d3736dd",
+  "source_blobs": {
+    "DocumentJobRepository.php": "de8cd18c2a8905068e5039a03d4ef43fa055f4dd",
+    "run-uc055-document-queue-no-db.php": "024cf1cadfca6d02bbc00232a6cab21196f3efc2",
+    "DocumentRepository.php": "af4d36d675c751989dd3f5363a561974c9bb7dc3",
+    "run-uc055-document-metadata-no-db.php": "746a79eec88221a25ee9a6ec04cd0887feee6ae3",
+    "uc055-document-boundaries.yml": "97dd50441bd8c34aace8a78e40b911b76cd2ee55"
+  },
+  "local_execution": {
+    "php": "8.4.24 CLI",
+    "database_connected": false,
+    "code_coverage_scope": "SELECTIVELY_REPRODUCED_METHODS_AND_FAKE_PDO_NOT_FULL_GIT_CHECKOUT",
+    "queue_boundary": {
+      "result": "PASS",
+      "checks_passed": 15,
+      "checks_failed": 0,
+      "categories": {
+        "silent_pdo_failures": 6,
+        "normal_and_duplicate_paths": 3,
+        "invalid_inputs": 4,
+        "transaction_commit_and_rollback": 2
+      },
+      "negative_baseline": "FAIL_EXPECTED_EXIT_255_WITH_UNGUARDED_EXECUTE_ON_FALSE",
+      "notes": "Regression exercised on a locally reconstructed subset of exact methods and transaction semantics, not a checkout of the full GitHub class"
+    },
+    "metadata_boundary": {
+      "result": "PREVIOUS_LOCAL_PASS",
+      "checks_passed": 14,
+      "notes": "Previously reported on exact Git blob copies; not reexecuted as part of this queue addition"
+    },
+    "lint": {
+      "local_extracted_php": "PASS",
+      "full_pr_checkout": "NOT_RUN"
+    }
+  },
+  "github_ci": {
+    "workflow": "UC-055 document boundaries (no DB)",
+    "first_new_workflow_run_id": 38895572295,
+    "reported_conclusion": "failure",
+    "observed_job_step_count": 0,
+    "assertion": "NO_PHP_EXECUTION_EVIDENCE",
+    "notes": "No steps reported by GitHub. Do not attribute to UC-055 PHP code without step logs."
+  },
+  "environment": {
+    "real_mysql": "NOT_RUN",
+    "isolated_db_migrations": "NOT_RUN",
+    "concurrent_worker": "NOT_RUN",
+    "document_http_hmac_acl": "NOT_RUN",
+    "hosting_php_storage_permissions": "NOT_RUN",
+    "smtp_aeat": "NOT_RUN",
+    "physical_crash_696": "DEFERRED_EXPLICITLY"
+  },
+  "dependencies_open_prs": [
+    876,
+    923,
+    928,
+    939,
+    977
+  ],
+  "restrictions": "No merge, FTP, deployment, SQL migration, rearming ERROR or flags performed.",
+  "status": "UC055_PARTIAL_NO_GO"
+}
