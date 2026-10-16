@@ -177,3 +177,18 @@ Els cinc escriptors canònics segueixen utilitzant les crides existents
 compatibles. La negativa de replay afegida abans també preserva el journal
 de producte. Regressions sintètiques versionades però **NO EXECUTADES**
 per l'ajornament de la suite.
+
+### Atomicitat obligatòria de l'inici de lot
+
+`Uc107EnrollmentReceipt::start()` és un mètode públic utilitzat pels
+canals individuals. En PACK/GRUP queda expressament prohibit
+(`UC107_BATCH_ATOMIC_CLAIM_REQUIRED`) **abans de crear cap STARTED**.
+Així s'evita que una crida equivocada iniciï només un participant i deixi
+un intent durable orfe abans d'IDPAG o SMTP. L'única via correcta
+és `Uc107EnrollmentReceipt::startBatch()`, que prepara els participants
+i usa un únic `INSERT` InnoDB atòmic. El caller PACK/GRUP existent
+ja utilitza aquest mètode i no canvia.
+
+Regressió preparada sobre el model sense DB: `start()` individual amb
+canal PACK ha de donar `UC107_BATCH_ATOMIC_CLAIM_REQUIRED` i no ha
+de crear cap claim ni escriptura. **NO EXECUTADA** (ajornament vigent).

@@ -131,6 +131,12 @@ final class Uc107EnrollmentReceipt
     /** Claim only AFTER admission/price guards, immediately before reserving IDPAG. */
     public function start(): void
     {
+        // Product batches MUST create all member STARTED claims through the
+        // single atomic INSERT in startBatch(). A stand-alone component claim
+        // could survive while another participant fails, before any IDPAG.
+        if ($this->channel === 'PACK' || $this->channel === 'GRUP') {
+            throw new RuntimeException('UC107_BATCH_ATOMIC_CLAIM_REQUIRED');
+        }
         $this->assertStartAllowed();
         $this->write(
             "INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')",

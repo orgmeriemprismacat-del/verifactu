@@ -34,6 +34,21 @@ $n = 0;
 $check = static function(bool $ok, string $label) use (&$n): void { ++$n; if (!$ok) throw new LogicException($label); };
 $a = ['dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10'];
 $b = array_replace($a,['curs'=>'TDAH']);
+// A product batch must claim all participant STARTED receipts atomically.
+$isolatedDb = new mysqli();
+$isolated = new Uc107EnrollmentReceipt($isolatedDb,'web_dev',$a,'PACK',[
+    'payloadHash'=>str_repeat('c',64), 'requestToken'=>str_repeat('f',64)
+]);
+try {
+    $isolated->start();
+    throw new LogicException('non-atomic PACK STARTED');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_BATCH_ATOMIC_CLAIM_REQUIRED',
+        'standalone product receipt may not skip atomic batch claim');
+}
+$check($isolatedDb->attempts === [] && $isolatedDb->writes === 0,
+    'forbidden product start() leaves no orphan durable claim');
+
 $db = new mysqli(); $store = new BatchReceiptStore($db);
 $batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
 $batch->startReceipts($db, 'PACK', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', str_repeat('c',64));
