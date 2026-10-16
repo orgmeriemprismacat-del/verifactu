@@ -1,0 +1,69 @@
+{
+  "uc": "UC-128",
+  "date": "2026-10-17",
+  "owner_pr": 945,
+  "branch": "audit/uc-128-postal-boundary-20261016",
+  "runtime": "PHP 8.4.24 CLI, local isolated small checkout",
+  "actual_runs": [
+    {
+      "runner": "web/tests/uc128_billing_minimum_test.php",
+      "runner_blob": "0a8144f7fb5aaafcd78e9fba3636f614d9683deb",
+      "real_class": "web/inc/CourseBillingConfirmation.php",
+      "class_blob": "c91e490124bf0051c9eaaa41a951ab7ca28d73ec",
+      "blob_verification": "git hash-object exact GitHub SHA",
+      "result": "PASS",
+      "output": "UC128 PAY minimum fiscal address: 43/43 PASS",
+      "assertions": 43,
+      "lint": "PASS",
+      "double": "FiscalRecipientIdentification minimal test-only normalizer; full UC087 not executed"
+    },
+    {
+      "runner": "sif/tests/run-uc128-fiscal-address-pure.php",
+      "runner_blob": "996be42d87c3efd15b57a209286279f8266d0fbb",
+      "real_class": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "class_blob": "27795cd91ae785bb4b99997005a4603337db45bb",
+      "blob_verification": "git hash-object exact GitHub SHA",
+      "result": "PASS",
+      "output": "UC128 SIF signed billing minimum: 49/49 PASS",
+      "assertions": 49,
+      "lint": "PASS",
+      "doubles": [
+        "test PSR autoload",
+        "minimal SifException with 422/409",
+        "FiscalRecipientIdentificationBoundary minimal test-only normalizer; full UC087 not executed"
+      ]
+    }
+  ],
+  "total_actual_runner_pass": 92,
+  "previous_isolated_contracts": "15/15 Unicode + 12/12 POST type + 8/8 payer are distinct isolated-excerpt tests, not additional source-runner test coverage",
+  "not_executed": [
+    {
+      "runner": "sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "expected": 135
+    },
+    {
+      "runner": "web/tests/uc128_form_recovery_test.py",
+      "expected": 206
+    },
+    {
+      "runner": "web/tests/uc087_checkout_identity_test.php",
+      "expected": null
+    },
+    {
+      "runner": "web/tests/uc128_billing_forms_csp_test.cjs",
+      "expected": 4
+    }
+  ],
+  "excluded": [
+    "MySQL/locks",
+    "HTTP/TLS/CSRF/HMAC real",
+    "Redsys/worker/callback",
+    "PDF/QR/XML/AEAT",
+    "SMTP",
+    "Hosting DEV/PRE/PROD",
+    "Complete UC087 fiscal ID boundary"
+  ],
+  "ci": "No GitHub Actions run proved for this HEAD",
+  "change_status": "No merge, rebase, FTP, deploy, SQL, flags, secrets, original/ or codi-drive/ modifications",
+  "conclusion": "Two real SHA-exact UC128 PHP validators+runner pairs pass with declared UC087 stubs; UC128 globally PARCIAL / NO-GO"
+}
