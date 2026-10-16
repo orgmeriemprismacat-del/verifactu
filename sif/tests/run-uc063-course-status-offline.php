@@ -72,7 +72,8 @@ $order = '0630Status01';
 $base = ['DS_ORDER' => $order, 'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
     'SOURCE_TYPE' => 'CURS', 'IDPAG' => 701,
     'STATUS' => 'PENDING', 'EXPIRES_AT' => null];
-$processed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'];
+$processed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor',
+    'RESULT_JSON' => '{"ok":true,"uuid_factura":"invoice-anchor","uuid_payment":"payment-anchor"}'];
 $cases = [
     ['legacy-null', [], null, null, 'PENDING'],
     ['future', ['EXPIRES_AT' => '2099-01-01 00:00:00'], null, null, 'PENDING'],
@@ -143,6 +144,19 @@ $cases = [
     ['queue-missing-intent', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
         ['STATUS' => 'PROCESSED', 'UUID_INTENT' => null,
         'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'], 'REVIEW'],
+    ['queue-missing-result-json', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor',
+         'UUID_PAYMENT' => 'payment-anchor', 'RESULT_JSON' => null], 'REVIEW'],
+    ['queue-false-result-json', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor',
+         'UUID_PAYMENT' => 'payment-anchor', 'RESULT_JSON' => '{"ok":false}'], 'REVIEW'],
+    ['queue-contradictory-result-json', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor',
+         'UUID_PAYMENT' => 'payment-anchor',
+         'RESULT_JSON' => '{"ok":true,"uuid_factura":"invoice-anchor","uuid_payment":"alien-payment"}'], 'REVIEW'],
+    ['queue-malformed-result-json', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor',
+         'UUID_PAYMENT' => 'payment-anchor', 'RESULT_JSON' => '{invalid'], 'REVIEW'],
     ['notification-invalid-row-id', [], ['ID' => '017', 'STATUS' => 'VALIDATED'],
         $processed, 'REVIEW'],
     ['incomplete-processed', [], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'PROCESSED'], 'REVIEW'],
