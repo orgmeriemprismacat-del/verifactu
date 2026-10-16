@@ -56,6 +56,15 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
         $bad['billing']['province'] = $province;
         rejects(static fn () => $normalize($bad), 422, "$name rejects missing ES province");
     }
+        // Delegates must reject format-only Unicode at the common SIF boundary.
+    foreach (["\u{200B}", "\u{202E}", "\u{FEFF}"] as $formatOnly) {
+        foreach (['province', 'name', 'address', 'cp', 'city'] as $field) {
+            $bad = $raw;
+            $bad['billing'][$field] = $formatOnly;
+            rejects(static fn () => $normalize($bad), 422,
+                "$name rejects invisible-only fiscal $field");
+        }
+    }
     foreach (['name', 'address', 'cp', 'city'] as $requiredField) {
         $bad = $raw;
         $bad['billing'][$requiredField] = "\u{00A0}\u{00A0}";
@@ -76,4 +85,4 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $changed[$key]['amount'] = '91.00';
     rejects(static fn () => $normalize($changed), 409, "$name cannot switch commercial scope");
 }
-echo "UC128 delegated SIF policies: {$passed}/48 PASS\n";
+echo "UC128 delegated SIF policies: {$passed}/93 PASS\n";
