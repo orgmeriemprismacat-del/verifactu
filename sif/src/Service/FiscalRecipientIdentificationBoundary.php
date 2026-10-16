@@ -7,42 +7,90 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 
 /**
- * UC-087: guard for the ONLY recipient identifier representation currently
- * supported by the official AEAT mapper: Destinatarios/IDDestinatario/NIF.
- *
- * The country on the form defaults to ES by an approved functional decision.
- * A declared foreign country is not proof that an arbitrary ID is a Spanish
- * NIF; the existing mapper has no IDOtro / IDType mapping. Do not guess.
- *
- * This is a representability guard, NOT a legal or checksum verification of
- * the Spanish NIF, and not an exclusion of foreign recipients as a product.
+ * UC-087. Pure mapping of an explicitly classified fiscal identification.
+ * The receptor's country is a postal/fiscal domicile, not a document type.
+ * A default of ES is agreed for the domicile but MUST NOT invent an ID type.
  */
 final class FiscalRecipientIdentificationBoundary
 {
-    public static function assertRepresentableAsNif(array $billing): void
+    private const OTHER_ID_TYPES = ['02', '03', '04', '05', '06'];
+
+    /** @return array{NIF: string}|array{IDOtro: array{CodigoPais: string, IDType: string, ID: string}} */
+    public static function toAeatIdentifier(array $billing): array
     {
-        $rawCountry = array_key_exists('country', $billing) ? $billing['country'] : 'ES';
-        if (!is_string($rawCountry)) {
-            throw SifException::validation('Invalid recipient fiscal country');
+        $countryRaw = array_key_exists('country', $billing) ? $billing['country'] : 'ES';
+        $country = self::country($countryRaw, 'recipient country');
+
+        $rawType = array_key_exists('id_type', $billing)
+            ? $billing['id_type']
+            : ($country === 'ES' ? 'NIF' : null);
+        if (!is_string($rawType)) {
+            throw SifException::validation('UC087 recipient identification type must be confirmed');
+        }
+        $type = strtoupper(trim($rawType));
+
+        $document = $billing['nif'] ?? null;
+        if (!is_string($document) || trim($document) === ''
+            || preg_match('/[\x00-\x1F\x7F<>]/', $document) === 1) {
+            throw SifException::validation('Invalid UC087 recipient identification value');
+        }
+        $document = trim($document);
+
+        if ($type === 'NIF') {
+            $nif = strtoupper($document);
+            if (preg_match('/^[A-Z0-9]{9}$/D', $nif) !== 1) {
+                throw SifException::validation('Recipient identifier is not a supported AEAT NIF');
+            }
+            if (isset($billing['id_country']) && $billing['id_country'] !== '') {
+                throw SifException::validation('AEAT NIF must not include IDOtro country');
+            }
+            return ['NIF' => $nif];
         }
 
-        $country = strtoupper(trim($rawCountry));
+        if (!in_array($type, self::OTHER_ID_TYPES, true)) {
+            throw SifException::validation('Unapproved UC087 AEAT foreign identification type');
+        }
+        $length = preg_match('//u', $document) === 1
+            ? preg_match_all('/./us', $document) : false;
+        if ($length === false || $length > 20) {
+            throw SifException::validation('Foreign identification exceeds AEAT 20-character maximum');
+        }
+        $idCountry = self::country($billing['id_country'] ?? null, 'identifier country');
+        if ($idCountry === 'ES') {
+            throw SifException::validation('Foreign document country cannot be ES with this ID type');
+        }
+
+        return ['IDOtro' => [
+            'CodigoPais' => $idCountry,
+            'IDType' => $type,
+            'ID' => $document,
+        ]];
+    }
+
+    /**
+     * Runtime fail-closed gate. Mapping alone never authorizes fiscal issuance.
+     * The flag defaults OFF until classification and AEAT validation are approved.
+     */
+    public static function assertReadyToIssue(array $billing): void
+    {
+        $identifier = self::toAeatIdentifier($billing);
+        if (isset($identifier['IDOtro'])
+            && getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED') !== '1') {
+            throw SifException::conflict(
+                'UC087 foreign identification is awaiting authorized fiscal classification'
+            );
+        }
+    }
+
+    private static function country(mixed $value, string $label): string
+    {
+        if (!is_string($value)) {
+            throw SifException::validation('Invalid UC087 ' . $label);
+        }
+        $country = strtoupper(trim($value));
         if (preg_match('/^[A-Z]{2}$/D', $country) !== 1) {
-            throw SifException::validation('Invalid recipient fiscal country');
+            throw SifException::validation('Invalid UC087 ' . $label);
         }
-
-        if ($country !== 'ES') {
-            throw SifException::validation(
-                'UC087 foreign recipient identification needs classified AEAT IDOtro before this checkout or invoice'
-            );
-        }
-
-        $rawNif = $billing['nif'] ?? null;
-        if (!is_string($rawNif)
-            || preg_match('/^[A-Z0-9]{9}$/D', strtoupper(trim($rawNif))) !== 1) {
-            throw SifException::validation(
-                'Recipient NIF is not representable by the current AEAT NIF field'
-            );
-        }
+        return $country;
     }
 }
