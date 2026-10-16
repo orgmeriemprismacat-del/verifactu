@@ -49,6 +49,24 @@ checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.p
     'course return must still sanitize bank parameters');
 checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.php?view=' . $view, 'POST') === true,
     'course POST semantics unchanged');
+// Both generic return pages are shared by CURS and the GRUP reader of #1002.
+// This test covers only the router; it does not implement the GRUP reader.
+checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.php?groupview=' . $view, 'GET') === false,
+    'valid GRUP selector must survive on the common return page');
+checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.php?groupview=' . $view, 'HEAD') === false,
+    'valid GRUP selector must survive HEAD');
+checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.php?groupview=' . $view, 'POST') === true,
+    'GRUP bank POST always redirects to GET');
+checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.php', 'POST') === true,
+    'bank POST with no selector also redirects and discards the payload');
+checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.php?view=' . $view . '&groupview=' . $view, 'GET') === true,
+    'CURS and GRUP selectors must not coexist');
+checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.php?groupview=' . $view . '&groupview=' . $view, 'GET') === true,
+    'duplicate GRUP selectors are rejected');
+checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.php?groupview=' . $view . '&Ds_Order=SECRET', 'GET') === true,
+    'GRUP return strips bank parameters');
+checkReturn(PayBrowserPrivacy::exchange($course, '/respostaOkPagamentAutomatic.php?groupview=invalid', 'GET') === true,
+    'invalid GRUP selector is stripped');
 $gift = $router->resolve('/respostaOkPagamentRegal.php?auth=SECRET', 'GET');
 checkReturn(PayBrowserPrivacy::exchange($gift, '/respostaOkPagamentRegal.php?auth=SECRET', 'GET') === true,
     'legacy gift query remains stripped');
