@@ -78,6 +78,14 @@ const checks = [
   ['canonical alias integration uses explicitly CI code collation',
     mysql.includes('CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
       && mysql.includes('claim requires the exact canonical database code')],
+  ['unique coupon database fetch checked before business decision',
+    promotion.includes('COURSE_UNIQUE_PROMOTION_READ_FAILED')],
+  ['unique coupon state must be exactly unused and noncumulative',
+    promotion.includes("if ((string) $used !== '0' || (string) $accum !== '0')")],
+  ['unique discount calculation mode rejects null and malformed values',
+    promotion.includes("in_array((string) $mode, ['0', '1', '2'], true)")],
+  ['snapshot regression freezes exact stored code after case alias',
+    mysql.includes('case alias writes canonical WEB code in frozen snapshot')],
   ['MySQL fixtures cover stale amount/window and meeting',
     mysql.includes('changed base tariff blocked:')
       && mysql.includes('reusable meeting snapshot rejects changed base tariff')],
