@@ -1,0 +1,79 @@
+# UC-020b — Aplicar descompte sensible: auditoria i consolidació acotada
+
+**Data:** 16/10/2026. **Estat:** PARCIAL / NO-GO, ni implementació completa ni desplegament.
+**Tall del codi comparat:** `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`.
+**Consolidació proposada:** branca `audit/uc020b-sensitive-invoice-projection-20261016`, **encara no integrada a main**.
+**Abast:** privacitat del motiu dels descomptes sensibles en la lectura fiscal, traça dels punts d'entrada i dependències imprescindibles. No s'executen ni s'habiliten cobraments, ajustos, validacions manuals, migracions, flags ni emissions.
+
+## 1. Regla i vigència
+
+La regla funcional de la UC-020b és mantenir **el motiu personal/prova de dret protegit** i mostrar al receptor de factura **únicament una descripció genèrica autoritzada del descompte**. La validació d'un dret no és una emissió ni un cobrament. `DESC_MOTIU_INTERN` / `discount_internal_reason` no són camps públics; ni un rol que pugui llegir la factura sencera (`FULL`) rep automàticament dret a consultar l'evidència personal.
+
+Fonts revalidades: [fitxa UC-020b històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-020b.md), [UML UC-020b històric](../../../documentacio-pendent-validacio/07-uml-integrat/uc-020b-aplicar-descompte-sensible.md), [catàleg 33](../../../documentacio-pendent-validacio/04-estat-final/33-casos-us-sif.md), [registre de decisions](../../../00-control/01-governanca/registre-decisions.md), [protocol de decisions](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md) i [fraccionament, DEC-FRAC-03](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md). Les variants de família nombrosa/monoparental, discapacitat, violència de gènere i altres motius esmentades en decisions generals **no equivalen a un catàleg UC-020b implementat**, ni aproven per si soles percentatges, proves, retenció, combinació de descomptes o text públic.
+
+**PENDENT DECISIÓ FUNCIONAL / PRIVACITAT:** categories sensibles exactes, política d'acreditació, responsables i permisos per categoria, custòdia/retenció de justificants, textos genèrics per context, aplicació i combinació amb altres regles. **PENDENT VALIDACIÓ FISCAL:** com reflectir cada descompte en la línia i les correccions després d'una factura emesa. Sense aquestes decisions no es pot obrir el circuit. No es declara cap nova decisió ACORDADA.
+
+La nota `[DISSENY]` del catàleg històric és una **fotografia datada**; queda **SUPERADA PER aquesta auditoria únicament quant a l'existència de peces de transport, línia fiscal i consulta** que ja hi són a main. Continua vigent com a advertiment de l'absència d'una aplicació UC-020b autoritzada i acreditada. La documentació històrica es preserva sense promocionar-la en bloc.
+
+## 2. Recorregut real verificat i punts de tall
+
+1. **Entrada de validació administrativa**: hi ha JS a `intranet/js/alumnes-validar-descomptes.js`, però la pàgina `intranet/alumnes-validar-descomptes.php` no figura al canal canònic consultat. `intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` respon **HTTP 503, `UNAVAILABLE`**, abans d'incloure connexions, iniciar sessió, fer SMTP o mutar inscripcions. Aquest és un **bloqueig explícit**, no un flux UC-020b usable.
+2. **Antecedent llegat**: el mètode de validació a `original/intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` acceptava GET sense controls suficients; la variant `codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php` hi afegeix POST/CSRF i tracking USOC però no és codi canònic. **No** s'ha copiat ni reactivat. El gran `Intranet.php` no ha pogut ser inspeccionat completament amb la lectura actual del connector: el seu mètode concret i els correus/efectes laterals continuen pendents de traça executable.
+3. **Preparació d'import fiscal genèric**: `sif/src/Service/LegacyCourseInvoicePayloadBuilder.php` accepta `discount_text` i `discount_internal_reason`. `sif/src/Service/InvoiceDiscountLineSplitter.php` crea línia negativa de descompte i conserva el motiu intern en el payload; això és **transport comercial**, no prova del dret, custòdia, aprovació o emissió UC-020b.
+4. **Persistència fiscal condicionada al circuit que origini la factura**: quan s'emet legítimament, `factura_linia` conserva imports, text públic i camps interns. La factura, cobrament, assignacions, registre, cadena, PDF i cua AEAT pertanyen a les UC fiscals/de pagament que corresponguin; **UC-020b no produeix cap moviment per si sola**.
+5. **Lectura de factura**: `POST /api/factures/query.php` valida l'autenticació interna i escollida de `FULL/MINIMAL`; `InvoiceReadRepository::findLines()` recupera la línia completa, i `InvoiceQueryService::view()` aplica `ResolvedInvoiceVisibilityPolicy`. A main, `FULL` retornava les línies sense filtrar (`DESC_MOTIU_INTERN`). **Aquesta branca** elimina `DESC_MOTIU_INTERN` i els àlies `discount_internal_reason` i `internal_reason` de les línies `FULL`, sense modificar cap registre o import. `MINIMAL` segueix sense línies.
+6. **Documents**: `FiscalInvoiceDocumentModelBuilder` selecciona camps visibles i no passa `DESC_MOTIU_INTERN` al model de PDF. `VerifactuFiscalPdfRenderer` representa `concept` i imports; `InvoiceDocumentAccessService` comprova autorització, hash i registra accés. **Això no verifica tots els valors lliures de `CONCEPTE`/`DETALL`, tots els consumidors de documents, ni PDFs reals**. No s'ha regenerat ni modificat cap document fiscal.
+
+## 3. Errors, idempotència i recuperació
+
+- **Permís/CSRF/documentació no vàlids**: no s'autoritza el descompte ni es confon el motiu intern amb el text visible; no es fa fallback a una escriptura fiscal legacy.
+- **Endpoint P05 inhabilitat**: HTTP 503 i cap efecte lateral, també per intents repetits. No equival a una comanda idempotent operativa; `requestId`/lock transaccional i reconciliació USOC s'han de provar un cop existeixi un executor segur.
+- **Reintents de consultes**: projecció de lectura determinista; en aquesta branca no s'escriu a BD ni es regenera cap factura.
+- **Canvi d'import o descompte després del cobrament/emissió**: derivar a UC-090 i classificació fiscal UC-073/074; cap UPDATE de factura emesa, cap `REFUND` inferit d'una casella.
+- **Fallada de custòdia, SIF, BD, SMTP o consulta documental**: bloqueig/revisió i evidència correlacionada, no mutació alternativa; casos no executats en aquest tall.
+
+## 4. Inventari i comparació de procedència
+
+| Fitxer / font | SHA blob a main (si inspeccionat) | Classificació i justificació |
+| --- | --- | --- |
+| `original/intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` | `69258e6048c7128a39120ce1519308b5595ae26a` | **SUBSTITUÏT com a patró**: GET sense guards suficients; no importar |
+| `codi-drive/intranet-actual/ajax/alumnes/sendMsgValidatCurosDescomptes.php` | `a8ff0df3782e5e2cf53400cc48f9c044804427af` | **PENDENT DE PROMOCIÓ condicionada** a executor segur, UC-019/116 i revalidació; no copiar per semblança |
+| `intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` | `453bae55207bd2e7ab85b289fb27131342102afc` | **JA CONSOLIDAT com a barrera 503**, no com a servei activat |
+| `intranet/js/alumnes-validar-descomptes.js` | `42e4823e544496cfb873edffc9143ac1da3ea516` | **JA PRESENT / PARCIAL**; PR #906 propietària d'un canvi de reintent, no duplicar |
+| `intranet/alumnes-validar-descomptes.php` | No trobat | **PENDENT DE DETERMINAR** promoció de pàgina i dependències, abans de provar l'entrada real |
+| `intranet/Intranet.php`, còpies de `original/` i `codi-drive/` | Inspecció de contingut incompleta | **PENDENT DE DETERMINAR** l'exactitud del mètode/SMTP/SQL per límit de lectura del connector |
+| `sif/src/Service/LegacyCourseInvoicePayloadBuilder.php` | `84e74296781706bf9a029667448b5d601957c046` | **JA CONSOLIDAT com a transport**, no com a verificador de dret |
+| `sif/src/Service/InvoiceDiscountLineSplitter.php` | `9390cc01485662a960751a347d4fca08a9f40dd7` | **JA CONSOLIDAT**; `detail` inclou `discount_origin`: risc de divulgació indirecta pendent |
+| `sif/src/Repository/InvoiceReadRepository.php` | `f6760847ad4fbcb918afe56bae35c1cf2f7c91e1` | **JA CONSOLIDAT** com a lector intern; no convertir `SELECT *` en resposta pública |
+| `sif/src/Service/InvoiceQueryService.php` | `aff75c383f55279b1cbff0426cb4ba01d0ad1550` | **JA CONSOLIDAT** amb projecció de resposta posterior |
+| `sif/src/Service/ResolvedInvoiceVisibilityPolicy.php` | `b93d7fc44749d679393f749b077cd68ab7f69e27` | **ADAPTAT A LA BRANCA**: ocultar motiu intern a `FULL`; no fet a main |
+| `sif/tests/Unit/ResolvedInvoiceVisibilityPolicyTest.php` | `ed7aa05cf2fb38d31827c50682f81b4bef970e93` | **ADAPTAT A LA BRANCA**: regressió de filtratge i preservació de totals |
+| `sif/tests/run-uc020b-sensitive-invoice-projection-pure.php` | Fitxer nou | **CREAT A LA BRANCA**: suite pura, cap connexió externa |
+| `sif/src/Service/FiscalInvoiceDocumentModelBuilder.php` | `b20862cf50f831796a932f7f8abe7f328d77b2bc` | **JA CONSOLIDAT** amb selecció explícita; resultat real no validat |
+| `sif/src/Service/VerifactuFiscalPdfRenderer.php` | `62c65ba0240bb644b397237ebbda5ae774fcd814` | **JA CONSOLIDAT** com a renderitzador, no prova E2E de privacitat |
+| `sif/src/Service/InvoiceDocumentAccessService.php` | `c8a81f2afa767af7e929b62eacb5a3687337d76a` | **JA CONSOLIDAT** accés/custòdia; proves de rol document pendents |
+| Històric UC-020b i UML a `documentacio-pendent-validacio/` | `9a3f714f837913196a5119a0c0c3d38faad9641b`, `86ce9f3502e2c3e841f496abf2025b08166789fa` | **HISTÒRIC REVALIDAT PARCIALMENT**, preservat sense còpia canònica indiscriminada |
+
+**No confondre canvis respecte d'original amb errors**: POST/CSRF/SIF i la barrera 503 són enduriments respecte del GET històric, encara que el flux manual continuï inhabilitat.
+
+## 5. Propietat d'altres fronts i límits del canvi
+
+- **#940 (draft)**: auditoria general UC-020/variants; aquesta fitxa és específica de UC-020b i no modifica el document de #940.
+- **#906 (draft, UC-019)**: `intranet/js/alumnes-validar-descomptes.js`; no competir amb la correcció de `requestId`.
+- **#876 (UC-007)**: `intranet/ajax/alumnes/sifFactures.php` i `PrivateDocumentStore`; no modificar la seva frontera. El filtratge nou queda al SIF, després de l'autenticació i abans de la resposta.
+- **#923 (UC-036)**: `sif/public/api/documents/download.php`; no modificar descàrregues.
+- **#963 (draft, UC-020/020a)**: fallback Alumne PrisMa després de denegació; no confondre'l amb la decisió de descompte sensible.
+- **#967 (draft, UC-020d)**: claim atòmic de codi promocional; fora de l'abast de UC-020b.
+- **#637 (tancada sense merge)**: candidat P05 legacy; no recuperar-lo directament. **#634/#112/#655** consten fusionades però no acrediten aquest executor ni una prova d'entorn.
+
+## 6. Proves, riscos no resolts i acceptació posterior
+
+**Proves disponibles per executar sobre la branca**: `php sif/tests/run-uc020b-sensitive-invoice-projection-pure.php` (unitàries `ResolvedInvoiceVisibilityPolicyTest`: scopes `FULL` i `MINIMAL`, UUID, eliminació d'àlies de motiu, import/text preservats); `php -l` de política, test i runner. L'existència de les proves no n'acredita execució en CI. Els resultats i l'entorn exacte s'han d'anotar al PR quan s'executin. **NO EXECUTAT en aquesta auditoria**: MySQL, SMTP, navegadors, fitxers reals de justificació, PDF/QR de factura UC-020b, portals, FTP, AEAT, Redsys i E2E.
+
+**Limitació de privacitat important:** només es garanteix en el codi d'aquesta candidata l'eliminació de camps **explícits** de motiu intern a les línies retornades per `ResolvedInvoiceVisibilityPolicy::project(FULL)`. `DESC_ORIGEN`, `DETALL`, `CONCEPTE`, comentaris, rectificacions, notificacions i documents poden contenir, si la font els ha contaminat, dades indirectes o textos sensibles. Cal una política de camps visibles al punt d'origen, catàleg concret, proves de serialització i lectura per rol; no interpretar aquesta correcció com una certificació completa de confidencialitat.
+
+**Acceptació de codi posterior**: decidir política de categories/text/visibilitat; implementar validador de dret i custòdia restringida amb UC-116; vincular decisió/actor/inscripció/versió amb locks i idempotència; confirmar el punt d'entrada canònic amb sessió/CSRF; provar preu definitiu i no-acumulabilitat si escau; verificar cap filtració per JSON, HTML, PDF, QR, correus, exports i receptor d'empresa; classificar correccions post-emissió; proves MySQL i concurrència.
+
+**Acceptació d'entorn posterior**: contractes de BD WEB/SIF, secrets/roles separats, punt de custòdia privat, flags existents sense modificar, SMTP de prova, entorn DEV del mateix canal, dades sintètiques, proves HTTP navegador/PDF, Redsys sandbox només quan existeixi el circuit d'autorització i GO específic. `SIF_UC007_QUERY_ENABLED` no s'activa en aquesta PR. Cap publicació ni desplegament.
+
+**Resultat actual:** mitigació a la lectura fiscal **en branca**, UC-020b **no acabada**.
