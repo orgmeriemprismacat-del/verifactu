@@ -127,3 +127,15 @@ El dump `web_dev (4).sql` de 16/10/2026 declarava `preu` en **InnoDB** amb `IMPO
 **PASS executat, PHP 8.4.24 i `php -n`:** **19/19** casos purs sobre el test exacte amb hash Git idèntic i una reconstrucció aïllada dels dos mètodes purs. Les 24 proves fingerprint i 4 de dates també s'han tornat a executar sobre blobs Git idèntics (**28/28**); total local **47/47 proves pures**, però amb la limitació descrita per les 19 noves. **PASS revisió estàtica** de 15 invariants sobre els blobs exactes de les classes i tests actualitzats a GitHub. La prova de concurrència MySQL, els lints del fitxer complet de guard/preu i l'E2E continuen **NO EXECUTATS**.
 
 **Dependència compartida addicional:** la revalidació bloqueja `preu.ID` i `IMPORT/DATAI/DATAF`, però no pot certificar aquí un canvi concurrent de l'associació acadèmica `curs.ID_PREU` a una edició/any, perquè el guard no disposa del context complet de `curs`. El front propietari del writer #990 ha de confirmar-lo o incloure'l sota bloqueig/reconfirmació abans de l'alta. No crear un writer paral·lel.
+
+
+### Addenda de seguretat — camps de promoció del POST estrictes (16/10/2026)
+
+**SUPERADA PER aquesta addenda** la xifra acumulada «47/47» i els SHA anteriors del PriceGuard/tests que s'hi esmenten. `CourseRegistrationPriceGuard::promotionClaims()` rebutja els camps `promocioAplicada` i `promocioATrobadaplicada` si arriben com a arrays, enters, booleans o objectes en lloc de text, sense coerció PHP a `"Array"`; conserva la normalització `trim` i la decisió d'exclusió/validació del `CourseRegistrationPromotionGuard`. És enduriment de l'entrada ja prevista, no una ampliació de formats de codi ni un nou criteri comercial.
+
+- `web/inc/CourseRegistrationPriceGuard.php` blob vigent d'aquest increment `2aa9b679f0943d885093f945e2b8bc88d433a597` (commit `1fd93b9255f9243bf20ca2046043b126282de53e`).
+- `web/tests/uc020d_promotion_input_pure_test.php` blob `875901bdc4e7b130b383cfe8289ffac2c08a37f8` (commit `6941cc7c2532f938e00064e1d5dd32128ebe0594`), **11/11 PASS** PHP 8.4.24 amb `php -n` sobre el test exacte i el mètode pur copiat aïlladament; encara no prova tot el formulari ni el hosting.
+- `web/tests/course_registration_promotion_mysql_test.php` blob `8c45af2e5c502a881e254943a58cc586cb18f846`: dos casos MySQL preparats de POST array; **NO EXECUTAT**.
+- `web/tests/uc020d_base_tariff_wiring_contract_test.cjs` blob `fe41cb1cba9bf6c38f281aab90d8977228e8e247`; revisió estàtica de **19/19 invariants PASS** dels fonts actuals GitHub, incloent el cablejat de l'entrada. El runner Node íntegre no s'ha executat com a procés del checkout complet.
+
+**Recompte local actual:** 24/24 prova exacta de fingerprint, 4/4 prova exacta UTC/Madrid, 19/19 tarifa amb mètodes reproduïts aïlladament, 11/11 entrada amb mètode reproduït aïlladament = **58/58 PASS purs**; no són 58 E2E, proves MySQL, ni lints PHP dels dos fitxers complets. **NO EXECUTAT per limitació d'entorn:** MySQL/mysqli, PHP de checkout complet, integració front #990, Redis/Redsys/SMTP/AEAT i hosting. Cap merge/deploy/DDL/flags.
