@@ -50,15 +50,11 @@ final class LegacyUsocPriceSnapshotResolver
         }
 
         $stmt = $legacyDb->prepare(
-            "SELECT p.IMPORT AS BASE_AMOUNT, d.PREU AS STUDENT_AMOUNT
+            "SELECT p.IMPORT AS BASE_AMOUNT
              FROM preu p
-             INNER JOIN descomptes d ON d.ID_PREU = p.ID
              WHERE p.ID = ?
-               AND d.TIPUS = 4
                AND p.DATAI <= CURRENT_TIMESTAMP
-               AND (p.DATAF IS NULL OR CURRENT_TIMESTAMP <= p.DATAF)
-               AND d.DATAI <= CURRENT_TIMESTAMP
-               AND (d.DATAF IS NULL OR CURRENT_TIMESTAMP <= d.DATAF)"
+               AND (p.DATAF IS NULL OR CURRENT_TIMESTAMP <= p.DATAF)"
         );
         $stmt->execute([$priceId]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -72,25 +68,12 @@ final class LegacyUsocPriceSnapshotResolver
             $rows[0]['BASE_AMOUNT'] ?? null,
             'Invalid USOC base price'
         );
+        // Student advance originates in this validated WEB enrollment, not in
+        // descomptes.PREU (which also serves the ordinary affiliate tariff).
         $studentCents = $this->positiveMoneyToCents(
-            $rows[0]['STUDENT_AMOUNT'] ?? null,
-            'Invalid USOC student price'
-        );
-        if ($studentCents >= $baseCents) {
-            throw SifException::conflict(
-                'USOC discount must leave a positive entity-funded difference'
-            );
-        }
-
-        $legacyStudentCents = $this->positiveMoneyToCents(
             $inscription['A_PAGAR'] ?? null,
             'Invalid USOC inscription payable amount'
         );
-        if ($legacyStudentCents !== $studentCents) {
-            throw SifException::conflict(
-                'USOC inscription payable amount differs from the active discount price'
-            );
-        }
 
         if (($terms['price_id'] ?? null) !== $priceId
             || !is_string($terms['discount_amount'] ?? null)
