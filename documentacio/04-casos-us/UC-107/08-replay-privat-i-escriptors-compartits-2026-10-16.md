@@ -69,7 +69,7 @@ WebCrypto/sessionStorage falla abans d'enviar l'alta.
 
 `Uc107EnrollmentReceipt` guarda SHA-256 del nonce, hash del payload i canal,
 clau acadèmica opaca, estat, IDPAG, ID_INSC i comprovant opac. No guarda DNI,
-correu o payload complet. El comprovant és sensible i requereix permisos i
+correu o payload complet. Són metadades vinculables protegides, no dades anònimes. El comprovant és sensible i requereix permisos i
 backups de WEB privats; no s'exporta en diagnòstics públics.
 
 1. Mateix mutex/connexió/schema WEB des d'abans de l'assignació IDPAG.
@@ -149,9 +149,12 @@ entre compra individual, PACK i GRUP d'una mateixa matrícula.
 **#954** conserva la seva propietat d'enviarInscripcioPack.php i DescompteGrup.php:
 els locks s'apliquen abans d'IDPAG/SMTP i fins al COMMIT. Es preserven REQUEST_ID,
 fingerprints, el journal GRUP existent, replay i IDPAG compartida legítima.
-No s'ha publicat una versió competidora d'aquests fitxers a #990. La recuperació
-pre-INSERT de correus incerts dels lots continua sota els seus contractes
-UC015/016; el nou journal individual no s'hi presenta com connectat.
+No s'ha publicat una versió competidora d'aquests fitxers a #990. Els lots creen també rebuts durables per component/participant abans
+ d'IDPAG/SMTP, amb checkpoints de la IDPAG compartida i confirmació dins de
+ la mateixa transacció de lot. No generen handoffs alternatius per component:
+ el replay conserva el token i el journal originals de PACK/GRUP. Un error
+ pre-INSERT queda bloquejat fins a reconciliació explícita; una nova clau de
+ petició no evita el pendent acadèmic.
 
 **#967** és el front on s'amplia el manifest amb els helpers/mòduls UC107 i el journal UC106,
 preservant també els preview helpers afegits concurrentment. #976 manté el seu
@@ -182,3 +185,21 @@ autoritativa; el preu declarat no queda certificat per la deduplicació.
 els fronts, validar els escriptors aparcats si tornen a l'abast, i fer el paquet
 de proves finals. El codi de deduplicació no acredita factura, cobrament,
 notificació única o desplegament de tot el recorregut.
+
+
+### Increment final dels rebuts de lot
+
+PACK/GRUP creen un rebut per clau acadèmica després de comprovar totes les
+claus i abans d'IDPAG/SMTP. La reserva compartida queda anotada a tots els
+rebuts; cada ID_INSC es confirma en la transacció de lot. Si falta un rebut,
+no s'acknowledge el lot. No s'emeten handoffs alternatius per component.
+La recuperació confirmada utilitza el REQUEST_ID/hash o la sessió/journal
+originals del producte; un intent sense matrícula però amb efectes incerts
+no es repeteix canviant la clau. L'eina privada de reconciliació només pot
+retirar rebuts pendents després de comprovar absència d'inscripcions de tota
+la IDPAG. El test de model de lot queda preparat, NO EXECUTAT.
+
+Les dependències de renderització de formularis/edicions també es revisen
+pel contracte mysqli: InscripcioCurs, InscripcioCursAfiliat, InscripcioTaller,
+InscripcioPack i les classes d'edició afectades. Només s'adapta num_rows()
+a la propietat nativa, sense canviar criteris acadèmics ni copiar origen.

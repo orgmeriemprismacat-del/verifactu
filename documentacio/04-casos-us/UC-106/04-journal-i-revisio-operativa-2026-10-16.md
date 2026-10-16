@@ -54,3 +54,11 @@ Procedència: els tres writers i scope són **ADAPTATS sobre els blobs de #990**
 
 **SUPERADA PER aquest increment de #990** la manca de journal connectat que constava a les auditories anteriors, només en branca i per aquests tres writers. La recuperació assistida és implementada; l'emissió segura d'un nou enllaç/UI segueix pendent al front de handoff. **UC-106 encara no s'ha de declarar acabada globalment.** Sense merge, desplegament, FTP, DDL executat ni flags.
 
+
+
+## Reconciliació posterior UC107 a la mateixa candidata
+
+**SUPERADA PARCIALMENT PER** [08 · replay privat i escriptors compartits](../UC-107/08-replay-privat-i-escriptors-compartits-2026-10-16.md) la manca de retorn al navegador que posseeix l'intent original. El journal operatiu, migració, CLI read-only i comprovacions SMTP d'aquest document es conserven. El nou rebut vinculat a nonce/payload és una responsabilitat diferent, no un journal alternatiu de l'operació.
+
+Els writers fan acquire del mutex, inspeccionen el replay privat i només després dels guards creen el rebut i startJournal; noteIdpag i persisted en connexió independent es mantenen. Un replay no crea un segon intent operatiu ni envia correus. PACK/GRUP preserven els seus journals de producte i afegeixen rebuts pendents per component, sense traces individuals UC106 incompletes. Els 39 PASS d'aquest document corresponen al commit e71f09b...; no s'han reexecutat sobre el nou head, respectant les proves UC107 ajornades. No acredita identitat civil, migració aplicada, SMTP real, merge o hosting.
+

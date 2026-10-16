@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+// PENDENT FINAL. Simulated two-component receipt lifecycle, not MySQL.
+if (extension_loaded('mysqli')) { echo "UC107 batch model SKIP: native mysqli enabled\n"; exit(0); }
+require_once __DIR__ . '/fixtures/uc107_receipt_mysqli_model.php';
+require_once __DIR__ . '/../inc/Uc107EnrollmentBatchScope.php';
+final class BatchReceiptStore implements Uc107EnrollmentMutexStore
+{
+    public array $locks = [];
+    public function __construct(private mysqli $db) {}
+    public function databaseScope(): string { return 'web_dev'; }
+    public function acquire(string $name, int $seconds): bool
+    {
+        if (isset($this->locks[$name])) return false;
+        $this->locks[$name] = true; return true;
+    }
+    public function assertOwned(string $name): void
+    { if (!isset($this->locks[$name])) throw new RuntimeException('LOST'); }
+    public function hasMatchingEnrollment(array $key): bool
+    {
+        foreach ($this->db->enrollments as $r) {
+            if ([$r['dni'],$r['curs'],$r['any'],$r['mes']] === array_values($key)
+                && in_array($r['state'], ['0','1'], true)) return true;
+        }
+        return false;
+    }
+    public function release(string $name): void { unset($this->locks[$name]); }
+}
+$n = 0;
+$check = static function(bool $ok, string $label) use (&$n): void { ++$n; if (!$ok) throw new LogicException($label); };
+$a = ['dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10'];
+$b = array_replace($a,['curs'=>'TDAH']);
+$db = new mysqli(); $store = new BatchReceiptStore($db);
+$batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
+$batch->startReceipts($db, 'PACK', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', str_repeat('c',64));
+$check(count($db->attempts) === 2, 'durable claim for every component before allocation');
+$batch->recordIdpag(17);
+foreach ($db->attempts as $r) $check($r['status'] === 'ID_RESERVED' && $r['idpag'] === 17, 'shared IDPAG checkpoint');
+foreach ([$a,$b] as $i=>$key) {
+    $db->enrollments[] = $key+['id'=>91+$i,'idpag'=>17,'state'=>'0'];
+    $batch->completeReceipt($key, 91+$i);
+}
+foreach ($db->attempts as $r) $check($r['status'] === 'COMMITTED' && $r['token'] === null, 'no alternate component token');
+$batch->confirmPersisted(92);
+$check($store->locks === [], 'successful receipt batch unlocks all keys');
+try { Uc107EnrollmentBatchScope::begin($store, [$a,$b]); throw new LogicException('missing duplicate'); }
+catch (RuntimeException $e) { $check($e->getMessage() === 'UC107_EXISTING_ACTIVE_ENROLLMENT', 'new product request cannot duplicate active components'); }
+
+$db = new mysqli(); $store = new BatchReceiptStore($db);
+$batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
+$batch->startReceipts($db, 'GRUP', str_repeat('a',32), str_repeat('c',64));
+$batch->recordIdpag(18);
+$batch->release(new RuntimeException('SYNTHETIC_SMTP_UNCERTAIN'));
+$writes = $db->writes;
+$retry = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
+try {
+    $retry->startReceipts($db,'GRUP',str_repeat('b',32),str_repeat('c',64));
+    throw new LogicException('missing uncertain-attempt refusal');
+} catch (RuntimeException $e) {
+    $check($e->getMessage() === 'UC107_ATTEMPT_REVIEW_REQUIRED', 'different request key cannot bypass uncertain participant');
+} finally { $retry->release(); }
+$check($db->writes === $writes && count($db->attempts) === 2, 'no second allocation claim or SMTP authorization');
+$check($store->locks === [], 'refusal path releases all locks');
+echo "UC107 batch receipt model: {$n} checks PASS (synthetic only)\n";

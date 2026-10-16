@@ -1,11 +1,17 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/Uc107EnrollmentWriteScope.php';
+require_once __DIR__ . '/Uc107EnrollmentReceipt.php';
 
 /** PACK components use the SAME locks as individual enrollments, in a global order. */
 final class Uc107EnrollmentBatchScope
 {
     private array $scopes = [];
+    private array $identities = [];
+    private array $receipts = [];
+    private array $completed = [];
+    private string $database;
+    private int $idpag = 0;
     private function __construct() {}
 
     public static function begin(Uc107EnrollmentMutexStore $store, array $identities): self
@@ -22,6 +28,8 @@ final class Uc107EnrollmentBatchScope
         }
         ksort($ordered, SORT_STRING);
         $batch = new self();
+        $batch->identities = $ordered;
+        $batch->database = $database;
         try {
             foreach ($ordered as $identity) {
                 $batch->scopes[] = Uc107EnrollmentWriteScope::begin($store, $identity, 5, null, false);
@@ -43,8 +51,53 @@ final class Uc107EnrollmentBatchScope
     public function confirmPersisted(int $lastId): void
     {
         if ($lastId <= 0) throw new RuntimeException('UC107_PERSISTENCE_NOT_CONFIRMED');
+        if (count($this->completed) !== count($this->receipts)) {
+            throw new RuntimeException('UC107_BATCH_RECEIPT_INCOMPLETE');
+        }
         $this->assertOwned();
         $this->release();
+    }
+
+    /** Product replay is handled by its original journal BEFORE this new-attempt path. */
+    public function startReceipts(mysqli $db, string $channel, string $requestKey, string $payloadHash): void
+    {
+        $this->assertOwned();
+        if (!in_array($channel, ['PACK','GRUP'], true) || strlen($requestKey) < 32
+            || preg_match('/^[a-f0-9]{64}$/D', $payloadHash) !== 1 || $this->receipts !== []) {
+            throw new RuntimeException('UC107_INVALID_BATCH_RECEIPT');
+        }
+        foreach ($this->identities as $name => $identity) {
+            $receipt = new Uc107EnrollmentReceipt($db, $this->database, $identity, $channel, [
+                'payloadHash' => $payloadHash,
+                'requestToken' => hash('sha256', $requestKey . '|' . $name),
+            ]);
+            // Never issue an alternate product confirmation token from a component.
+            // An existing or uncertain receipt requires the original product replay/review.
+            if ($receipt->begin('') !== null) throw new RuntimeException('UC107_BATCH_REVIEW_REQUIRED');
+            $receipt->assertStartAllowed();
+            $this->receipts[$name] = $receipt;
+        }
+        foreach ($this->receipts as $receipt) $receipt->start();
+    }
+
+    public function recordIdpag(int $idpag): void
+    {
+        $this->assertOwned();
+        if ($idpag <= 0 || $this->receipts === []) throw new RuntimeException('UC107_INVALID_BATCH_RECEIPT');
+        foreach ($this->receipts as $receipt) $receipt->recordIdpag($idpag);
+        $this->idpag = $idpag;
+    }
+
+    /** In the product's enrollment transaction, immediately after each INSERT. */
+    public function completeReceipt(array $identity, int $id): void
+    {
+        $this->assertOwned();
+        $name = Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($identity), $this->database);
+        if (!isset($this->receipts[$name]) || isset($this->completed[$name]) || $this->idpag <= 0) {
+            throw new RuntimeException('UC107_INVALID_BATCH_RECEIPT');
+        }
+        $this->receipts[$name]->completeComponent($this->idpag, $id);
+        $this->completed[$name] = true;
     }
 
     public function release(?Throwable $primary = null): void

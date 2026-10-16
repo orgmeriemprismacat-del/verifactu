@@ -22,7 +22,7 @@ final class Uc107EnrollmentReceipt
         private string $channel,
         array $request
     ) {
-        if (!in_array($channel, ['CURS', 'USOC', 'TALLER'], true)) {
+        if (!in_array($channel, ['CURS', 'USOC', 'TALLER', 'PACK', 'GRUP'], true)) {
             throw new InvalidArgumentException('UC107_INVALID_CHANNEL');
         }
         $secret = $request['requestToken'] ?? null;
@@ -113,6 +113,16 @@ final class Uc107EnrollmentReceipt
     /** Claim only AFTER admission/price guards, immediately before reserving IDPAG. */
     public function start(): void
     {
+        $this->assertStartAllowed();
+        $this->write(
+            "INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')",
+            'ssss', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel]
+        );
+    }
+
+    /** Batch preflight checks every component before creating its first claim. */
+    public function assertStartAllowed(): void
+    {
         if ($this->matching(null) !== []) {
             throw new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT');
         }
@@ -121,10 +131,6 @@ final class Uc107EnrollmentReceipt
             's', [$this->academicKey], ['request']
         );
         if ($pending !== []) throw new RuntimeException('UC107_ATTEMPT_REVIEW_REQUIRED');
-        $this->write(
-            "INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')",
-            'ssss', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel]
-        );
     }
 
     /** MUST precede all SMTP and the business BEGIN. */
@@ -148,9 +154,17 @@ final class Uc107EnrollmentReceipt
         return $token;
     }
 
+    /** A batch keeps its original product token; do not mint component handoffs. */
+    public function completeComponent(int $idpag, int $id): void
+    {
+        if ($id <= 0 || $idpag <= 0) throw new RuntimeException('UC107_INVALID_RECEIPT');
+        $this->saveReceipt($idpag, $id, null);
+        $this->enrollmentId = $id;
+    }
+
     public function enrollmentId(): int { return $this->enrollmentId; }
 
-    private function saveReceipt(int $idpag, int $id, string $token): void
+    private function saveReceipt(int $idpag, int $id, ?string $token): void
     {
         $this->write(
             "UPDATE uc107_enrollment_receipt SET ID_INSC=?,RETURN_TOKEN=?,STATUS='COMMITTED',UPDATED_AT=CURRENT_TIMESTAMP(6) " .
