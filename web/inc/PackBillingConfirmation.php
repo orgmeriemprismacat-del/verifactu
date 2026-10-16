@@ -71,7 +71,13 @@ final class PackBillingConfirmation
             $_SESSION[self::SESSION_KEY]['confirmed'] = $confirmed;
         } else {
             $entries = self::liveEntries();
-            $entries[self::scopeSlot($scope)]['confirmed'] = $confirmed;
+            $slot = self::scopeSlot($scope);
+            // Expiry may occur between CSRF validation and this write.
+            if (!isset($entries[$slot]) || !self::entryMatches($entries[$slot], $scope, $token)) {
+                session_write_close();
+                throw new RuntimeException('PACK_BILLING_CONFIRMATION_STALE');
+            }
+            $entries[$slot]['confirmed'] = $confirmed;
             $_SESSION[self::SESSION_KEY] = ['entries' => $entries];
         }
         session_write_close();
