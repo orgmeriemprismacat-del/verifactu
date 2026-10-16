@@ -105,15 +105,19 @@ final class DocumentJobRepository
             return $this->result($existing, true);
         }
 
-        $documentJobId = $db->lastInsertId();
-        if ($documentJobId === false || !ctype_digit($documentJobId) || (int) $documentJobId <= 0) {
+        $documentJobId = filter_var(
+            $db->lastInsertId(),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        if ($documentJobId === false) {
             throw SifException::unavailable('Document job insert id is invalid');
         }
 
         return [
             'ok' => true,
             'reused' => false,
-            'document_job_id' => (int) $documentJobId,
+            'document_job_id' => $documentJobId,
             'uuid_job' => $uuidJob,
             'uuid_factura' => $uuidFactura,
             'document_type' => $documentType,
@@ -516,12 +520,17 @@ final class DocumentJobRepository
         string $generatorVersion,
         string $idempotencyKey
     ): void {
+        $jobId = filter_var($row['ID'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $jobUuid = strtolower(trim((string) ($row['UUID_JOB'] ?? '')));
+        $status = strtoupper(trim((string) ($row['STATUS'] ?? '')));
+
         if (strtolower(trim((string) ($row['UUID_FACTURA'] ?? ''))) !== $uuidFactura
             || strtoupper(trim((string) ($row['DOCUMENT_TYPE'] ?? ''))) !== $documentType
             || (string) ($row['GENERATOR_VERSION'] ?? '') !== $generatorVersion
             || (string) ($row['IDEMPOTENCY_KEY'] ?? '') !== $idempotencyKey
-            || (int) ($row['ID'] ?? 0) < 1
-            || trim((string) ($row['UUID_JOB'] ?? '')) === '') {
+            || $jobId === false
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $jobUuid) !== 1
+            || !in_array($status, ['PENDING', 'RETRY', 'PROCESSING', 'COMPLETED', 'ERROR'], true)) {
             throw SifException::conflict('Document job idempotency record mismatch');
         }
     }
