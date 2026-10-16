@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+// Minimal canonical UC-019 page; the generic mostrarMain dispatcher is for
+// UC-001 only. No legacy Intranet.php or copied production host URLs.
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+
+try {
+    require_once __DIR__ . '/UC019SecretaryAccess.php';
+    UC019SecretaryAccess::assertEnabled();
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        throw new RuntimeException('Metode no permes', 405);
+    }
+    require __DIR__ . '/inc/comprovarSessio.php';
+    [$actorId] = UC019SecretaryAccess::actor((bool) ($configOk ?? false));
+    if (!isset($_SESSION['csrf_validar_descomptes'])
+        || !is_string($_SESSION['csrf_validar_descomptes'])
+        || preg_match('/^[a-f0-9]{64}$/D', $_SESSION['csrf_validar_descomptes']) !== 1) {
+        $_SESSION['csrf_validar_descomptes'] = bin2hex(random_bytes(32));
+    }
+    $csrfToken = $_SESSION['csrf_validar_descomptes'];
+    $actorScope = hash('sha256', $actorId);
+} catch (\Throwable $error) {
+    $code = (int) $error->getCode();
+    http_response_code(in_array($code, [401, 403, 405, 503], true) ? $code : 503);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'Validacio USOC no disponible o no autoritzada.';
+    return;
+}
+
+header('Content-Type: text/html; charset=utf-8');
+?>
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token-validar-descomptes" content="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+<title>Secretaria · Validació USOC</title>
+<style>
+:root { font-family: system-ui, sans-serif; color-scheme: light; }
+body { max-width: 790px; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; }
+label { display: block; margin: 0.7rem 0 0.3rem; }
+input, select, button { padding: .65rem; font: inherit; }
+input[type=number] { width: 13rem; max-width: 100%; }
+button { margin: .8rem .5rem .8rem 0; cursor: pointer; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+section { padding: 1rem; border: 1px solid #999; border-radius: .5rem; margin: 1rem 0; }
+output { display: block; white-space: pre-wrap; min-height: 2rem; }
+.error { color: #a11919; }
+small { color: #444; }
+</style>
+</head>
+<body data-uc019-actor="<?= htmlspecialchars($actorScope, ENT_QUOTES, 'UTF-8') ?>">
+<main>
+<h1>Validar afiliació USOC</h1>
+<p>Consulta una inscripció i confirma l'afiliació comunicada per FEUSOC. L'acceptació no genera cap cobrament ni factura per si mateixa.</p>
+<section aria-labelledby="uc019-cua-titol">
+<h2 id="uc019-cua-titol">Inscripcions pendents</h2>
+<button type="button" id="uc019-carregar">Actualitzar pendents</button>
+<button type="button" id="uc019-seguents" hidden>Veure següents</button>
+<output id="uc019-cua-estat" role="status" aria-live="polite"></output>
+<ul id="uc019-cua"></ul>
+</section>
+<section>
+<form id="uc019-consulta">
+<label for="uc019-id">Identificador de la inscripció WEB</label>
+<input id="uc019-id" type="number" min="1" step="1" required inputmode="numeric">
+<button type="submit">Consultar estat</button>
+</form>
+<output id="uc019-resultat" role="status" aria-live="polite"></output>
+<button type="button" id="uc019-acces" hidden>Generar enllaç segur de matrícula (24 h)</button>
+<a id="uc019-enllac" hidden rel="noreferrer noopener" target="_blank">Obrir matrícula i pagament</a>
+</section>
+<section id="uc019-decisio" hidden>
+<h2>Decisió de secretaria</h2>
+<p id="uc019-resum"></p>
+<label for="uc019-sentit">Resolució segons la confirmació de FEUSOC</label>
+<select id="uc019-sentit">
+<option value="1">Aprovar afiliació</option>
+<option value="0">Denegar afiliació</option>
+</select>
+<label><input type="checkbox" id="uc019-acreditacio"> He revisat la resposta de FEUSOC per aquesta inscripció.</label>
+<small>Els reintents conserven el mateix identificador. Una decisió acceptada o denegada no s'inverteix automàticament: qualsevol rectificació requereix un procediment separat.</small>
+<div><button type="button" id="uc019-confirmar">Registrar decisió al WEB i SIF</button></div>
+<output id="uc019-missatge" role="status" aria-live="polite"></output>
+</section>
+<p><small>Els avisos, enllaços de pagament i documents tenen circuits separats. No s'envia cap correu automàtic des d'aquesta pantalla.</small></p>
+</main>
+<script defer src="js/uc019-secretaria.js"></script>
+</body>
+</html>
