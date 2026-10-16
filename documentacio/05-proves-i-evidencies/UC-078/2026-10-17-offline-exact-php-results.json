@@ -1,0 +1,121 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-078",
+  "source_branch": "audit/uc078-private-custody-boundary-20261015",
+  "source_head_before_evidence": "f353d086253c411611ef996f41bfb3272b82bfca",
+  "runtime": {
+    "php": "8.4.24 CLI Linux",
+    "database": false,
+    "production_data": false,
+    "hosting": false,
+    "network": false,
+    "filesystem": "synthetic isolated temporary fixtures"
+  },
+  "method": "Selective local copies of exact GitHub blob bytes; every fetched source file cross-checked with `git hash-object`; no full repository checkout",
+  "sources": [
+    {
+      "path": "sif/src/Contract/DocumentStorageWriterInterface.php",
+      "blob_sha": "5d53464cfcae727a206ca43d3c9108b96418e17e"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentWriter.php",
+      "blob_sha": "7654b5a29e5efbae9559555bb369ed649c7b18ee"
+    },
+    {
+      "path": "sif/tests/Integration/PrivateDocumentWriterTest.php",
+      "blob_sha": "206b8d4a227d447bbf9534b37f4060365aabbcd8"
+    },
+    {
+      "path": "sif/tests/run-uc078-private-custody-pure.php",
+      "blob_sha": "941ae0cab01d9eab60bb3d6e427844b253caceeb"
+    },
+    {
+      "path": "sif/tests/run-immutable-pdf-custody-offline.php",
+      "blob_sha": "0c78d3900611b1c6adf511fa7241c6247903108a"
+    },
+    {
+      "path": "sif/scripts/run-document-worker.php",
+      "blob_sha": "adfe7bc0c9a3c5ee45669ccd6a675ce41ec72b89"
+    },
+    {
+      "path": "sif/tests/run-uc078-worker-root-boundary-pure.php",
+      "blob_sha": "fdcb30be01c1f21b601ec3a0b1d3bf2239745d79"
+    }
+  ],
+  "executed": [
+    {
+      "command": "php sif/tests/run-immutable-pdf-custody-offline.php",
+      "status": "PASS",
+      "exit": 0,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "output_tail": "RESULT: 12 passed, 0 skipped, 0 failed",
+      "checks": "immutable write, SHA/bytes readback, same-key idempotence, no overwrite, traversal and symlink protections, 0600/0700 POSIX, original file preserved"
+    },
+    {
+      "command": "php sif/tests/run-uc078-private-custody-pure.php",
+      "status": "PASS",
+      "exit": 0,
+      "passed": 6,
+      "failed": 0,
+      "output_tail": "UC-078 private custody: 6 PASS, 0 FAIL",
+      "checks": "writer/immutable recovery, internal/external/dangling symlinks, creation side effects, path traversal"
+    },
+    {
+      "command": "php sif/tests/run-uc078-worker-root-boundary-pure.php",
+      "status": "PASS",
+      "exit": 0,
+      "passed": 9,
+      "failed": 0,
+      "output_tail": "UC-078 worker root boundary: 9 PASS, 0 FAIL",
+      "checks": "private siblings allowed, HTTP root/descendant/symlink denied, absent roots denied; exact real worker CLI entrypoint with synthetic SQL factory sentinel proves pre-SQL rejection"
+    },
+    {
+      "command": "php -l on each of 10 listed files",
+      "status": "PASS",
+      "exit": 0,
+      "files": 10,
+      "failed": 0
+    }
+  ],
+  "totals": {
+    "runtime_assertions_passed": 27,
+    "runtime_assertions_failed": 0,
+    "runtime_assertions_skipped": 0,
+    "php_files_lint_passed": 10
+  },
+  "not_executed": [
+    "run-uc078-render-custody-no-db.php full runner (lint only earlier)",
+    "run-uc078-renderer-pure.php full runner",
+    "run-uc087-pdf-identity-no-db.php full runner",
+    "run-pdf-fiscal-unit.php full runner",
+    "processor SQL/MySQL real; claims, retry, concurrent leases",
+    "HTTP/HMAC/ACL, full document download",
+    "actual final PDF rasterization and independent QR decode",
+    "SMTP/AEAT and production scheduler",
+    "host filesystem physical alias checks and deploy",
+    "PDF crash #696 deliberately deferred",
+    "GitHub Actions CI positive status"
+  ],
+  "actions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "migrations": false,
+    "persistent_flags": false,
+    "operational_database": false
+  }
+}
