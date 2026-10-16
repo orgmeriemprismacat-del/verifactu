@@ -25,6 +25,14 @@ final class UsocSecretaryLegacyWriter
         if ($webDb->inTransaction()) {
             throw SifException::conflict('Unexpected open WEB transaction for secretary decision');
         }
+        // Transactional compare-and-swap must never run against historical MyISAM.
+        $engine = $webDb->query(
+            "SELECT ENGINE FROM information_schema.TABLES "
+            . "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'"
+        )->fetchColumn();
+        if (strtoupper((string) $engine) !== 'INNODB') {
+            throw SifException::conflict('WEB inscripcions requires InnoDB for secretary mutations');
+        }
         $webDb->beginTransaction();
         try {
             $current = $this->read($webDb, $idInsc, true);
