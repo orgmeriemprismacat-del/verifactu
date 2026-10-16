@@ -184,6 +184,41 @@ foreach ($invalid as $name=>[$modify,$amount]) {
     });
 }
 
+multiCase('lost HTTP response after full multi-enrollment COMMIT may reuse same receipt', function (): void {
+    $v=multiFixture();
+    $v['payments']=[[ 'UUID_PAYMENT'=>'33333333-3333-4333-8333-333333333333',
+        'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','METODE'=>'MANUAL',
+        'REFERENCIA_BANCARIA'=>'RECEIPT-GROUP-20261016','IMPORT_ASSIGNAT'=>'100.00' ]];
+    $context=SifPaymentWorkspace::projectInvoiceView($v);
+    expectMulti('0.00',$context['financial']['outstanding']);
+    $decision=SifPaymentWorkspace::decide($context,multiForm());
+    expectMulti(true,$decision['replay_candidate']);
+    expectMulti('REGISTER_PAYMENT',$decision['action']);
+    $payload=SifPaymentWorkspace::buildPaymentPayload($context,multiForm(),'operator-7');
+    expectMulti(['60.00','40.00'],array_column($payload['enrollment_allocations'],'amount'));
+});
+multiCase('multi-enrollment replay cannot infer fund plan from unrelated prior CHARGE', function (): void {
+    $v=multiFixture();
+    $v['payments']=[[ 'UUID_PAYMENT'=>'33333333-3333-4333-8333-333333333333',
+        'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','METODE'=>'MANUAL',
+        'REFERENCIA_BANCARIA'=>'OTHER-RECEIPT','IMPORT_ASSIGNAT'=>'100.00' ]];
+    $decision=multiDecision($v);
+    expectMulti('ROUTE_UC104',$decision['action']);
+});
+multiCase('two unrelated historical receipts never qualify as one full replay', function (): void {
+    $v=multiFixture();
+    $v['payments']=[
+        ['UUID_PAYMENT'=>'33333333-3333-4333-8333-333333333333',
+          'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','METODE'=>'MANUAL',
+          'REFERENCIA_BANCARIA'=>'RECEIPT-GROUP-20261016','IMPORT_ASSIGNAT'=>'60.00'],
+        ['UUID_PAYMENT'=>'44444444-4444-4444-8444-444444444444',
+          'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','METODE'=>'MANUAL',
+          'REFERENCIA_BANCARIA'=>'OTHER-RECEIPT','IMPORT_ASSIGNAT'=>'40.00'],
+    ];
+    $decision=multiDecision($v,'60.00');
+    expectMulti('REVIEW_ENROLLMENT_ATTRIBUTION',$decision['action']);
+});
+
 multiCase('direct invoice line without fact_rels permits only its installment enrollment', function (): void {
     $v=multiFixture();
     $v['relations']=[];
