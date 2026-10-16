@@ -116,3 +116,9 @@ El lector no tenia newline final a GitHub: s'ha preservat byte a byte abans del 
 Abans de provar en entorn: validar WEB-DEV→PAY-DEV, credencials separades, clock/fus de sessió, índex de codi i taules InnoDB, migració de snapshot existent sense presumir que s'ha aplicat, coherència dels dos gates promocionals i SMTP a mock/sink/redirect. No s'ha modificat cap flag ni dada real.
 
 **Lliurament:** proves i dossier a la mateixa PR #943, preservant el primer contrast. Runtime d'altres fronts intacte; original/codi-drive intactes. **Sense merge, desplegament, FTP, migracions, activacions o emissió fiscal. La UC no queda acabada.**
+
+## Evidència de publicació i CI
+
+Commit de proves publicat a #943: `63d49534420037058fbd4d99af3a8e2b8b5a6016`. Els quatre blobs de test publicats coincideixen amb els locals executats (manifest a l'evidència JSON). PR OPEN/DRAFT; sense merge.
+
+Al commit de proves s'han consultat **10 workflows FAILED i els seus 11 jobs**: tots els jobs retornen `steps=[]`. No s'ha observat cap pas de test executat. **CI: NO EXECUTAT / NO VERIFICABLE**, sense atribuir aquestes conclusions d'infraestructura als FAIL funcionals reproduïts localment. La comprovació CI es refereix a aquest SHA, no anticipa l'estat d'un commit documental posterior.
