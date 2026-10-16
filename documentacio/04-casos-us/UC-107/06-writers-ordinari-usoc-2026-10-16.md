@@ -1,5 +1,9 @@
 # UC-107 · Reauditoria i connexió dels writers ordinari i USOC
 
+> **SUPERADA PARCIALMENT PER [07](07-extensio-taller-i-dependencies-2026-10-16.md)**:
+> la candidata #990 amplia el wiring a TALLER i conserva els valors originals
+> en la consulta SQL. Els límits de recuperació, PACK i entorn continuen oberts.
+
 **PARCIAL / NO-GO. Implementació candidata; no integrada ni desplegada.**
 Tall nou de lectura: `main@b33d94f703ebfa86b2d2e3a61f114433cc859b9c`.
 No s'ha assumit que els informes previs fossin una verificació del runtime.

@@ -106,8 +106,19 @@ $scope = Uc107EnrollmentWriteScope::begin($a, $identity);
 $a->releaseFails = true;
 $fails(fn() => $scope->confirmPersisted(74), 'UC107_UNLOCK_UNCERTAIN');
 
+// Case-sensitive schema model: mutex canonicalization must not rewrite the SQL lookup.
+$caseState = new ScopeModelState();
+$lowerIdentity = array_replace($identity, ['curs' => 'tea']);
+$caseKey = ['dni' => 'X123A', 'curs' => 'tea', 'any' => 2026, 'mes' => '10'];
+$caseState->rows['web_dev'][json_encode($caseKey)] = true;
+$caseStore = new ScopeModelStore($caseState, 'CASE');
+$fails(fn() => Uc107EnrollmentWriteScope::begin($caseStore, $lowerIdentity), 'UC107_EXISTING_ACTIVE_ENROLLMENT');
+$upper = Uc107EnrollmentWriteScope::begin($caseStore, $identity);
+$upper->confirmPersisted(75);
+$check($caseState->locks === [], 'coarser lock preserves distinct SQL case-sensitive identities');
+
 // Structural checks on the real procedural endpoints; no endpoint is executed.
-foreach (['enviarInscripcio.php', 'enviarInscripcioAfiliat.php'] as $file) {
+foreach (['enviarInscripcio.php', 'enviarInscripcioAfiliat.php', 'enviarInscripcioTaller.php'] as $file) {
     $source = file_get_contents(__DIR__ . '/../ajax/' . $file);
     $begin = strpos($source, 'Uc107EnrollmentWriteScope::begin(');
     $allocate = strpos($source, '$connexio->reserveIdPag()');

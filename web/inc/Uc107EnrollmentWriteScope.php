@@ -27,6 +27,15 @@ final class Uc107EnrollmentWriteScope
             throw new InvalidArgumentException('UC107_INVALID_LOCK_TIMEOUT');
         }
         $key = Uc107EnrollmentMutex::normalize($identity);
+        // Hash a canonical key for exclusion, but let SQL compare the actual
+        // values to be inserted. Uppercasing a lookup would miss existing rows
+        // on a case-sensitive schema (the coarser lock is harmless there).
+        $lookup = [
+            'dni' => (string) $identity['dni'],
+            'curs' => (string) $identity['curs'],
+            'any' => $key['any'],
+            'mes' => (string) $identity['mes'],
+        ];
         $database = $store->databaseScope();
         $name = Uc107EnrollmentMutex::lockName($key, $database);
         if (!$store->acquire($name, $timeoutSeconds)) {
@@ -35,7 +44,7 @@ final class Uc107EnrollmentWriteScope
         $scope = new self($store, $name, $database);
         try {
             $scope->assertOwned();
-            if ($store->hasMatchingEnrollment($key)) {
+            if ($store->hasMatchingEnrollment($lookup)) {
                 throw new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT');
             }
             $scope->assertOwned();
