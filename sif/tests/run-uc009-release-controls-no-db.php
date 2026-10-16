@@ -11,6 +11,10 @@ $failed = 0;
 foreach ([
     Prisma\Sif\Tests\Unit\AeatReleaseGateTest::class,
     Prisma\Sif\Tests\Unit\FlowControlledTransportFailClosedTest::class,
+    Prisma\Sif\Tests\Unit\AeatRuntimeTemplatesTest::class,
+    Prisma\Sif\Tests\Integration\AeatIntranetUiContractTest::class,
+    Prisma\Sif\Tests\Integration\AeatWorkerGateContractTest::class,
+    Prisma\Sif\Tests\Integration\AeatOperationsPreflightContractTest::class,
 ] as $class) {
     $test = new $class();
     foreach (get_class_methods($test) as $method) {

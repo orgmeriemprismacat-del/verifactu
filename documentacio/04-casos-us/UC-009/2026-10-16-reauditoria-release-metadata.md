@@ -1,3 +1,5 @@
+> **Continuació:** [implementació de plantilles, accés compartit i panell preparat](2026-10-16-continuacio-implementacio.md). **SUPERADA PER aquesta continuació** la dimensió del lot limitada a sis fitxers i set mètodes offline. Es preserven els resultats i SHA d'aquesta primera passada; no es dona per integrada cap PR ni s'activa el panell.
+
 # UC-009 · Reauditoria i correcció de metadades del release gate (16/10/2026)
 
 **Tall funcional immutable:** `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`.
