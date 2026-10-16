@@ -68,6 +68,7 @@ final class DocumentJobRepository
 
         $existing = $this->findByIdempotencyKey($db, $idempotencyKey, true);
         if ($existing !== null) {
+            $this->assertMatchingIdempotentJob($existing, $uuidFactura, $documentType, $generatorVersion, $idempotencyKey);
             return $this->result($existing, true);
         }
 
@@ -100,6 +101,7 @@ final class DocumentJobRepository
                 throw $exception;
             }
 
+            $this->assertMatchingIdempotentJob($existing, $uuidFactura, $documentType, $generatorVersion, $idempotencyKey);
             return $this->result($existing, true);
         }
 
@@ -500,6 +502,28 @@ final class DocumentJobRepository
             . $documentType
             . '|'
             . hash('sha256', $uuidFactura . '|' . $generatorVersion);
+    }
+
+    /**
+     * A persisted idempotency key must not turn into a successful response
+     * for a different invoice, document type or renderer version. Fail closed
+     * both on normal reuse and after a concurrent duplicate-key insertion.
+     */
+    private function assertMatchingIdempotentJob(
+        array $row,
+        string $uuidFactura,
+        string $documentType,
+        string $generatorVersion,
+        string $idempotencyKey
+    ): void {
+        if (strtolower(trim((string) ($row['UUID_FACTURA'] ?? ''))) !== $uuidFactura
+            || strtoupper(trim((string) ($row['DOCUMENT_TYPE'] ?? ''))) !== $documentType
+            || (string) ($row['GENERATOR_VERSION'] ?? '') !== $generatorVersion
+            || (string) ($row['IDEMPOTENCY_KEY'] ?? '') !== $idempotencyKey
+            || (int) ($row['ID'] ?? 0) < 1
+            || trim((string) ($row['UUID_JOB'] ?? '')) === '') {
+            throw SifException::conflict('Document job idempotency record mismatch');
+        }
     }
 
     private function result(array $row, bool $reused): array
