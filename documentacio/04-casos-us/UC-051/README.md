@@ -1,4 +1,4 @@
-> **Continuació vigent:** [completament del receptor](2026-10-16-completament-receptor.md). Nucli propi implementat en candidata #968; resposta 5xx sanititzada, bootstrap protegit i resposta única després de release. Sis runners offline PASS, inclosa frontera 15/15. Això supera només la qualificació anterior de desenvolupament propi; integració, proves d'entorn i dependències continuen pendents. No és autorització ni certificació d'explotació.
+> **Continuació vigent (17/10/2026):** [replay canònic REVIEW i conciliació de fronts](2026-10-17-replay-canonic-i-consolidacio.md). Corregida a #968 la incidència duplicada d'una autorització tardana repetida, sense nou settlement; 15 casos offline nous PASS. #994/#919/#902 ja són a main, #968 encara en branca i proves MySQL/E2E pendents. [Dossier precedent del receptor](2026-10-16-completament-receptor.md) preservat, **SUPERAT PARCIALMENT** només pel nou replay i estat dels fronts.
 
 # UC-051 · Callback Redsys denegat, tardà, duplicat o contradictori
 
@@ -10,7 +10,7 @@
 - [Dossier antecedent revalidat de #917](2026-10-15-auditoria-callback-redsys.md): font històrica conservada; les fotografies de branca no equivalen a main actual.
 - [Evidència de recuperació](evidencia-recuperacio-2026-10-16.json) i [evidència anterior](evidencia-reauditoria-2026-10-16.json).
 
-Reproducció sense BD: `php sif/tests/run-uc051-offline.php` (cinc runners). MySQL: `php sif/tests/run-redsys-callback-review-tests.php`, **només en una BD de test efímera autoritzada**, no executat en aquesta passada.
+Reproducció sense BD: `php sif/tests/run-uc051-offline.php` (set runners, inclòs el nou replay canònic). MySQL: `php sif/tests/run-redsys-callback-review-tests.php`, **només en una BD de test efímera autoritzada**, no executat en aquesta passada.
 
 Abans de donar la UC per completada: integració expressament autoritzada; MySQL i persistència real; HTTP/HMAC; dues ordres/dos workers, fraccions legítimes i factura prèvia; conciliació bancària; verificació dels consumidors i de configuració/cutover legacy. #994, #919 i #852 mantenen els seus àmbits. Cap devolució, factura o notificació es dona per feta només pel callback.
 
