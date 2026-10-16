@@ -66,3 +66,20 @@ La nota `OBSERVACIONS` només deduplica per UUID, no per **versió d'estat**. Am
 - Pendent contrast d'entorn amb dos workers/retorn Redsys, factura fiscal original immutable, variants PACK/GRUP/REGAL i evolució de l'estat de cobrament. Els tests històrics de PACK i la compatibilitat dels consumers pendents de reexecució després dels canvis mereixen revisió separada.
 
 **Estat de lliurament UC-047 al tall:** DOCUMENTAT a PR #946; IMPLEMENTAT PARCIALMENT a la branca; PROVAT parcialment (offline); VERIFICAT EN MYSQL/DEV: NO; DESPLEGAT: NO. **NO-GO**. Cap merge, FTP, dades, migracions o flags executats.
+
+## Contrast concret de codi-drive / original / canònic (sense promoció cega)
+
+| Fitxer i procedència | SHA blob consultat | Classificació | Per què |
+| --- | --- | --- | --- |
+| `sif/src/Service/LegacySyncService.php` · main | `3e01a8825cdf8a112e970a2f8e08b65e86dfcd07` | **Adaptat en #946**, no integrat encara | Conserva les millores de saldo fresc PACK/GRUP; el resum deriva al verificador |
+| `sif/src/Repository/LegacySyncRepository.php` · main | `050ebcdca74bce47325087e8c79c947176bea3ed` | **Ja consolidat, amb límits** | No s'ha restaurat el write antic de pagament; el nou control verifica la postcondició |
+| PR #234 arxivada · servei/repositori | `e3551bd58b32651d57e9c2fa9741318147812e38` / `63487d18a58cab1a03bef15e1ad7f121ad1db418` | **Substituïts; NO promocionar** | Incloïen `PAGAMENT=A_PAGAR` directe en PACK/GRUP sense comprovació fresca del ledger |
+| `intranet/ajax/alumnes/efectuarPagament.php` · main | `d79af654a4caccc6764b646f9cd3649641b5d4b8` | **Canònic adaptat però circuit bloquejat** | El fitxer retorna HTTP 503 i `return` abans del seu codi de pagament SIF; no afirmar funcionalitat activa |
+| `codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php` | `c8494ae641e924352e5cb92b81bfd1278761c659` | **Referència candidata; no promoció directa** | Conté `issueInvoiceWithPayment` i `registerPayment`, però la barrera 503 de main és una contenció explícita pendent de cutover |
+| `original/intranet/ajax/alumnes/efectuarPagament.php` | `ff46d67acc3e3a85ccca76b13b9add6f3d55deb3` | **Substituït** | Retorna a `Intranet::efectuarPagament` amb paràmetres GET; no restaurar escriptura fiscal llegada |
+| `web/PagamentRegalAutomatic.php` · main | `b26cc6c77ef84b84237143b37962cd4a69404e9b` | **Canònic amb consumidor de marcador pendent de determinar** | La lectura contrastada no mostra el reconeixement `sifPaid` que apareix a la candidata |
+| `codi-drive/pay-prisma-cat-canvis-verifactu/PagamentRegalAutomatic.php` | `edd9cdda901956ed334284f8d9ed0035cde06506` | **Pendent de revalidar al front REGAL** | Detecta `SIF ... PAID UUID` en `regal.OBSERVACIONS`; coordinar amb UC-017/018, PR #934 i front aparcat #837, no copiar en bloc |
+
+**Límit transaccional no verificat:** els tests PHP amb PDO simulat assumeixen semàntica de rollback. Abans d'utilitzar la projecció en entorn real cal confirmar que `inscripcions` i `regal` utilitzen motors amb transaccions efectives (p. ex. InnoDB); una transacció PDO sobre MyISAM **no** garanteix rollback. També cal assegurar `PDO::ERRMODE_EXCEPTION` al hosting i provar les dues connexions SIF/WEB amb permisos acotats.
+
+**Pendents addicionals:** revisar la persistència real del consumidor `RedsysLegacySyncingProcessor` davant error postcommit i l'estat terminal del job, sense duplicar les correccions de UC-003; verificar que la UI de regal llegeix el marcador del document correcte abans de concedir drets. L'activació del pagament de la intranet és una decisió i prova de canal diferent d'UC-047.
