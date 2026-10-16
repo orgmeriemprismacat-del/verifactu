@@ -1,5 +1,7 @@
 # UC-058 — Gestionar l'outbox de notificacions
 
+> **Consolidació selectiva de desenvolupament · 16/10/2026 · candidata encara en branca:** el worker CURS a `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8` no prohibeix explícitament SMTP per a `local`/`test`/entorns desconeguts i pot ometre la bústia QA si `SIF_ENV` usa majúscules. Aquesta branca proposa un guard *fail-closed* només per a enviaments `PENDING`, després de la consulta terminal de només lectura i abans de WEB/SMTP/`claim`, i normalitza el mode DEV. **No és integrat a `main`; no hi ha proves executades, merge ni desplegament.** [Dossier de defecte i correcció](2026-10-16-guard-entorn-worker-curs.md). Les afirmacions històriques de més avall continuen conservades amb les actualitzacions posteriors explícites.
+
 
 > **Actualització d'integració · 16/10/2026 · `main@7953aaea0cf8ab52aa799a7030ce5b412f9967b9`:** #909 i #951 estan **fusionades**. El consumidor CURS ja prepara SMTP abans de `claim(PENDING)` i retorna els estats terminals sense necessitar configuració SMTP ni WEB. No es reclamen ni es reenvien automàticament notificacions `SENT`, `SENDING`, `FAILED` o `CANCELLED`. Les frases més avall que deien «correcció en branca, no a main» són antecedents **SUPERATS PER aquesta nota**. Proves i lliurament SMTP reals continuen ajornats; això no tanca globalment UC-058, que cobreix més tipus de notificació.
 
