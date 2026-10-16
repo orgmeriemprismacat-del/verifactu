@@ -59,3 +59,25 @@ CLI: exit 3 = diagnòstic NO-GO, inclòs candidat de replay; exit 1 = conflicte 
 - PHP 8.4.24 local: php -l sobre els 3 PHP nous **PASS**; test propi **20 PASS, 0 FAIL** amb fixtures sintètics (mateix input, hash/cursor/versió nous, replay, incompletes, horaris, JSON/identificadors invàlids). CLI nominal/replay retorna exit 3 **esperat**, entrada JSON trencada retorna exit 2 **esperat**.
 - **NO EXECUTAT:** tests de PR en CI, MySQL 8/migracions, HTTP/autenticació, cursors d'origen comprovats, BD DEV/TEST/PRE/PROD, conciliació de dades reals, concurrència, recovery de RUNNING/RESOLVED amb items persistits, Redsys, AEAT, SMTP, notificacions, documents i deployment.
 - **Per GO posterior:** contracte d'exportador i política de snapshots aprovada, permisos i autenticació backend, atomicitat local i idempotència/collision a reconciliation_run/item compatible amb #532/UC-025, consumidor del diagnòstic #918 integrat, incidències UC-081, reparació individual UC-053, relectura de SIF i WEB després de reparar, proves de dos servidors/fracassos parcials, ledger d'imports per inscrit i validació fiscal quan pertoqui. Cap merge, FTP, flags o migració autoritzats per aquesta PR.
+
+
+## Revalidació incremental 16/10/2026 — main actual (no substitueix el tall històric)
+
+**Tall verificat:** `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`, comparat amb la base d'aquesta PR `6f72def5b5b638e0582733a174190da7717bd9c6`: `main` ha avançat 12 commits; la PR manté quatre commits exclusius. La fotografia anterior que situava el writer WEB↔SIF #838 només «en branca» queda **SUPERADA PER aquesta revalidació en allò relatiu a integració de codi**, no en verificació funcional.
+
+### Diferenciar projecció ordinària i reconciliació de lots
+
+- **Integrat a main:** `sif/src/Service/WebInvoiceRelationWriter.php` (blob `a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf`), `WebInvoiceRelationOutbox.php` (blob `bd1889f6c2ac80f22ec59b5099a2f256e1af6f08`), `sif/scripts/sync-web-invoice-relations.php`, migració `2026_10_14_000001_add_web_invoice_relation_outbox.sql` i proves pròpies. Són projeccions d'enllaços a WEB després de confirmar documents SIF; **no** són un exportador autoritzat ni un comparador global UC-082. L'esquema versionat no acredita l'estat físic de cada entorn.
+- **Encara en aquesta PR #926:** fingerprint de dues captures locals, diagnòstic read-only i proves sintètiques. `main` no conté `sif/tools/uc082/RunIdentity.php` al tall. Aquests components no declaren cap lot persistent i no reparen dades.
+- **En un altre front #918:** comparador offline de la UC-053; cal consumir-lo quan s'integri, no recrear-lo aquí. Les reparacions individuals continuen fora de l'abast de l'empremta de lot.
+- **No acreditat a main ni a #926:** execució UC-082 completa amb lectura autoritzada de dues BD, abast/cursors comprovats, persistència i locks de run/items, resum/reinici transaccional, preservació d'items RESOLVED, relectura posterior i incidències UC-081.
+
+### Contracte d'errors i recuperació pendent d'implementació
+
+L'exportador només pot declarar abast complet després de verificar que ha acabat la lectura. Si cau una font, canvia el cursor o les lectures corresponen a instants diferents, no s'infereix «zero divergències». Un hash estable només identifica els bytes i descriptors facilitats; no demostra completitud real, causalitat entre hosts ni seguretat fiscal. Si un lot està RUNNING amb items parcials o hi ha execució concurrent, cal tancament transaccional i reconciliació de l'estat persistent abans de reprendre. Un item RESOLVED no es reaplica sense nova revisió traçada de la UC-053. No reutilitzar `reconciliation_run/item` de TPV com si fos automàticament un executor SIF–WEB: primer validar discriminadors, contractes i propietat amb la UC-025.
+
+### Matriu de proves d'aquest tall
+
+- **PASS — revisió estàtica:** comparació GitHub `6f72def...main` i presència del writer/outbox; divergència de quatre fitxers #926 sense solapament amb els nous fitxers de main.
+- **NO EXECUTAT en aquesta revalidació:** PHP CLI, suite #926 en CI, MySQL, cursors reals, transaccions, HTTP/rols, concurrència, reparació UC-053, Redsys, AEAT, notificacions, DEV/PRE/PROD. Les proves PHP indicades més amunt corresponen al tall anterior de la PR, no es reatribueixen al SHA nou.
+- **Dictamen:** DOCUMENTAT en aquesta PR, IMPLEMENTAT només diagnòstic parcial; NO-GO de reconciliació UC-082. Sense merge, desplegament, migració, FTP ni activació de flags.
