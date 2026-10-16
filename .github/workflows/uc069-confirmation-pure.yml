@@ -26,6 +26,7 @@ on:
       - "intranet/SifUc004IssueCommand.php"
       - "intranet/ajax/alumnes/sifFacturaAbansPagar.php"
       - "intranet/tests/test-uc069-old-client-gate.php"
+      - "intranet/tests/test-uc087-operator-document-old-client-gate.php"
       - "sif/tests/run-uc069-signed-chain-no-db.php"
       - "intranet/tests/test-uc004-issue-request-validator.php"
       - "intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php"
@@ -67,6 +68,7 @@ jobs:
           php -l sif/tests/run-uc069-signed-chain-no-db.php
           php -l intranet/tests/test-uc004-issue-request-validator.php
           php -l intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
+          php -l intranet/tests/test-uc087-operator-document-old-client-gate.php
       - name: UC-069 pure fiscal acceptance
         run: php sif/tests/run-uc069-confirmation-no-db.php
       - name: UC-069 persistence and replay seam (no database)
@@ -93,6 +95,8 @@ jobs:
           php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
       - name: UC-069 old signed-client fails closed
         run: php intranet/tests/test-uc069-old-client-gate.php
+      - name: UC-087 explicit document cannot downgrade to signed-client v1
+        run: php intranet/tests/test-uc087-operator-document-old-client-gate.php
       - name: UC-069 browser preview contract
         run: node intranet/tests/test-uc069-preview-boundary.cjs
       - name: UC-069 asynchronous preview runtime seams
