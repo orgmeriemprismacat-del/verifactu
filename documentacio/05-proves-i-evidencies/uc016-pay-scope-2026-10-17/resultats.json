@@ -4,28 +4,33 @@
   "base_main_sha": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
   "candidate_branch": "audit/uc016-main-money-regression-20261017",
   "source_blobs": {
-    "web_group_scope": "bdac3d4b4582dcb31ec81768ee78aeb29421eab5",
-    "web_checkout": "7c4be5a86ef24c2d4b80c3cefa23d6b9f2ef2eff",
-    "fake_mysqli_runner": "04b451f969bd54a6b7c001d8c4385ef311bd75fb",
-    "pure_wiring_runner": "1de983e51137d6947e07cb6c240b02dea4a0f4ae"
+    "web_group_scope": "a17a34d9e0d837987f2e4078ace5548612f7adb3",
+    "web_checkout": "123f3f444feaae8a292a5f3af30cd3451f518a3a",
+    "fake_mysqli_runner": "b39277995e5c5d33e933d6d3fcb0c7bacad6fa9a",
+    "pure_wiring_runner": "568d943c040f810ddff8448cbae489e24fc2c62e",
+    "rejected_request_runner": "691a4c960b09a99112727b671d3e1fc2ee407d52",
+    "workflow": "599a139c171324b9110b411fd45c011a8a114012"
   },
   "executed": {
-    "php -n -l GroupBillingScopeReader.php": "PASS / exit 0 / PHP 8.4.24 / exact blob",
-    "php -n -l uc016_group_scope_fake_mysqli_no_db.php": "PASS / exit 0 / PHP 8.4.24 / exact blob",
-    "php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 18 / FAIL 0 / exit 0 / fake mysqli in exact-blob local mirror",
-    "isolated Reflection participantBalance() cases": "PASS 16 / FAIL 0 / exit 0 / PHP 8.4.24 / class byte-identical",
-    "GitHub-blob structural checks": "PASS 10 / FAIL 0 / exact source read / static only",
+    "php -n -l GroupBillingScopeReader.php": "PASS / exit 0 / PHP 8.4.24 / exact GitHub blob a17a34d9e0d837987f2e4078ace5548612f7adb3",
+    "php -n -l uc016_group_scope_fake_mysqli_no_db.php": "PASS / exit 0 / PHP 8.4.24 / exact GitHub blob b39277995e5c5d33e933d6d3fcb0c7bacad6fa9a",
+    "php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 53 / FAIL 0 / exit 0 / PHP 8.4.24; exact GitHub reader+test blobs validated with git hash-object; synthetic mysqli, no server",
+    "isolated Reflection participantBalance() cases": "PASS 16 / FAIL 0 / included within fake mysqli total 53, not additive",
+    "GitHub-blob structural checks": "PASS 20 / FAIL 0 / checked exact reader+checkout+runner source blobs with independent JS assertions; review STATIC only",
     "php -n -l web/tests/uc016_group_scope_boundary_no_db.php": "PASS / exit 0 / PHP 8.4.24 / exact GitHub blob 1de983e51137d6947e07cb6c240b02dea4a0f4ae"
   },
   "previous_reproduction": {
     "fake_mysql_exception_before_early_try": "PASS 14 / FAIL 1 (leaked cursor on execute), fixed",
     "first_closed_cursor_fix": "PASS 15 / FAIL 0",
     "bounded_buffers_and_fetch_error_fix": "PASS 18 / FAIL 0",
-    "significance": "These are independent unit/fake-model results; not MySQL integration, release build or bank settlement."
+    "significance": "All exact-blob offline PHP fixtures test code without a MySQL driver. No real HTTP, fiscal writes, real card charging, CI steps or release build are claimed.",
+    "group_scope_before_grouped_preflight_methods": "PASS 18 / FAIL 0 (SUPERADA PER current 53/53)",
+    "grouped_preflight_candidate": "PASS 46 / FAIL 0 (SUPERADA PER 53/53 after additional failure coverage)",
+    "current_group_scope_fake_mysqli": "PASS 53 / FAIL 0"
   },
   "not_executed": [
-    "php -l full canonical checkout web/pagina_efectuar_pagament_grup_automatic.php",
-    "combined web/tests/uc016_group_scope_boundary_no_db.php against a complete private checkout",
+    "php -l full canonical checkout and combined web/tests/uc016_group_scope_boundary_no_db.php on complete private checkout",
+    "php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php (17 child request cases, added to workflow; not executed yet on complete checkout)",
     "GitHub Actions PHP steps absent (run 38981740688, job 117243942855, steps=[]); script not executed",
     "MySQL 8 real transactions, concurrent workers and recovery",
     "Redsys TEST HTTP, callback signature E2E and browser",
@@ -50,5 +55,11 @@
     "conclusion": "failure",
     "steps": [],
     "interpretation": "NO EXECUTAT de cap pas PHP; la conclusió de GitHub Actions sense steps no és un FAIL del codi ni un PASS de proves."
+  },
+  "further_code": {
+    "scope": "GroupBillingScopeReader::canonicalIdpag() and activePaymentType() are pure/readonly additions to already declared PAY runtime reader",
+    "preflight": "WEB payment page delegates canonical IDPAG and exactly-one G/P classification before SIF intent",
+    "recovery": "catch(Throwable) is now unconditional exit for any failure including unclassified/unknown type; no fallback order",
+    "sources": "No editing of owner #976/#1017 settlement, notification or shared deployment manifests"
   }
 }
