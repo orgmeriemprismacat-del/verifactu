@@ -602,8 +602,8 @@ try {
 		$missatge = "<p>Benvolgut/da ".$nom.",</p>";
 		$missatge .= "<p>Hem rebut la teva sol·licitud amb les dades següents:</p>";
 		$missatge .= $reqDadesPersonalsCurs;
-		$missatge .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el
-			procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>
+		$missatge .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades
+			per fer el pagament de la inscripció. La sol·licitud no implica una plaça reservada.</p>
 			<p>I un cop confirmat el títol i rebut el pagament rebràs un codi de descompte
 			per valor de ".$preuDescompte." euros per al pròxim curs de PrisMa a què et matriculis.</p>
 			<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";

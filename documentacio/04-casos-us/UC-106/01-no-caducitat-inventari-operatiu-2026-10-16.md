@@ -1,3 +1,5 @@
+> **Nota de vigència, 16/10/2026:** [reauditoria de main@b33d94f7](02-reauditoria-main-2026-10-16.md). **SUPERADA PER aquest tall** la qualificació de #933/#900/#937/#938 i DEC-UC106 com a no integrades. Aquest document conserva evidències històriques; consultar la reauditoria per a pendents i proves actuals. UC-115 continua PAUSADA; cap GO operatiu ni desplegament.
+
 # UC-106 · Inventari operatiu de caducitat acadèmica (16/10/2026)
 
 **Estat: EN BRANCA #933 · PARCIAL / NO-GO**. Tall de partida `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8` i `#933@6c0fd2cb20e66af52e514f2e10b7da163e6cecc5`. La publicació d'aquest annex **no** equival a merge, prova d'entorn, desplegament ni activació.

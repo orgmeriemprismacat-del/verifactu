@@ -1,3 +1,21 @@
+# UC-106 · Inscripció persistent abans del pagament
+
+**Reauditoria vigent (16/10/2026):** main `b33d94f703ebfa86b2d2e3a61f114433cc859b9c`.
+**PARCIAL; pendent desenvolupament compartit i proves finals.**
+
+- [Recorregut, contrast de procedència, PR/SHA, errors i pendents actuals](02-reauditoria-main-2026-10-16.md).
+- [Evidència de fonts i proves executades](../../05-proves-i-evidencies/UC-106/2026-10-16-reauditoria-main.json).
+- **Integrades:** #933, #900, #937 i #938. El mutex UC-107 existeix però encara no s'invoca als POST revisats. La lectura d'estat CURS encara no comprova EXPIRES_AT en la branca PENDING sense notificació.
+- **Regla integrada:** DEC-UC106-2026-10-16-01: matrícula impagada sense caducitat automàtica, pagament posterior amb la mateixa identitat; no garantia de plaça. UC-115 PAUSADA.
+- **Aquest lot en branca:** correcció del correu novell que prometia reserva, regressió executable dels quatre SQL i revalidació documental. No altera el writer fiscal ni duplica els fronts actius.
+- **PASS local:** 52 escenaris SQLite sintètics i quatre contractes Node. **NO EXECUTAT:** PHP/MySQL; proves d'entorn/SMTP/Redsys/E2E ajornades fins al final del desenvolupament.
+- [Proves finals diferides UC-107](../../05-proves-i-evidencies/UC-107/PROVES-DIFERIDES-FINAL-DESENVOLUPAMENT.md). Sense merge ni desplegament.
+
+**SUPERADA PER aquesta reauditoria** qualsevol afirmació antiga de no-integració dels quatre lots o de la decisió; antecedents preservats amb els seus SHA. No s'hereten PASS antics ni s'acredita el hosting.
+
+<details>
+<summary>Antecedents preservats: talls anteriors, amb estats històrics</summary>
+
 # UC-106 · integració coordinada de dependències (16/10/2026)
 
 #933, #900 i #937 ja fusionades; aquest lot #938 consolida el lector PAY/SIF i les seves proves. [Traça, commits, proves i límits](../UC-019/2026-10-16-integracio-coordinada-938.md). Registre de decisions preservat i indexat.
@@ -62,5 +80,7 @@
 - La decisió `DEC-UC106-2026-10-16-01` continua **en aquesta PR, no en main**. Les proves MySQL/SMTP, dos POST concurrents, crons reals, recuperació `DS_ORDER` i E2E WEB-DEV/PAY-DEV i PRE continuen **NO EXECUTATS**. **UC-106 PARCIAL / NO-GO**; UC-115 PAUSADA.
 
 Cap merge, desplegament, FTP, execució SQL d'entorn, migració o activació de flags.
+
+</details>
 
 </details>
