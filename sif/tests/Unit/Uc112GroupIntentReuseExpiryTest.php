@@ -79,6 +79,14 @@ final class Uc112GroupIntentReuseExpiryTest
         );
     }
 
+    public function testMalformedFrozenBankOrderNeverReopensGroup(): void
+    {
+        foreach (['', ' ', ' 2026UC112G1', '2026UC112G1 ', 'ABCD5678', '2026-112G1', '2026UC112G12345'] as $order) {
+            Assert::throws(SifException::class,
+                fn () => $this->reuse(null, 'PENDING', null, false, $order), 409);
+        }
+    }
+
     public function testReviewIntentCannotBeReused(): void
     {
         Assert::throws(SifException::class, fn () => $this->reuse('2099-12-31 23:59:59', 'REVIEW'), 409);
@@ -93,13 +101,13 @@ final class Uc112GroupIntentReuseExpiryTest
         );
     }
 
-    private function reuse(?string $expiry, string $status = 'PENDING', ?array $snapshotOverride = null, bool $omitExpiry = false): array
+    private function reuse(?string $expiry, string $status = 'PENDING', ?array $snapshotOverride = null, bool $omitExpiry = false, ?string $overrideOrder = null): array
     {
         $source = 'IDPAG:42|PAID_BEFORE:0';
         $frozen = ['reference' => 'uc112-group'];
         $record = [
             'UUID_INTENT' => 'existing-uc112-group',
-            'DS_ORDER' => '2026UC112G1',
+            'DS_ORDER' => $overrideOrder ?? '2026UC112G1',
             'STATUS' => $status,
             'IDPAG' => 42,
             'SOURCE_TYPE' => 'GRUP',
