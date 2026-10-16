@@ -30,7 +30,11 @@ final class PackReturnReceiptStatusPolicy
         $intentState = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         $source = strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? '')));
         $expected = self::cents($intent['EXPECTED_AMOUNT'] ?? null);
-        if ($source !== 'PACK' || $idpag === false || $idpag < 1
+        $order = $intent['DS_ORDER'] ?? null;
+        $intentUuid = $intent['UUID_INTENT'] ?? null;
+        if (!is_string($order) || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($intentUuid) || preg_match(self::UUID, $intentUuid) !== 1
+            || $source !== 'PACK' || $idpag === false || $idpag < 1
             || !preg_match('/^[1-9][0-9]*$/D', (string) ($intent['SOURCE_ID'] ?? ''))
             || (string) ($intent['CURRENCY'] ?? '') !== 'EUR'
             || $expected === null || $expected < 1) {
@@ -51,6 +55,13 @@ final class PackReturnReceiptStatusPolicy
             return $out('PENDING');
         }
         $status = strtoupper(trim((string) ($notification['STATUS'] ?? '')));
+        // The DB may compare DS_ORDER case-insensitively: compare signed
+        // physical identifiers exactly, including the notification identity.
+        if (($notification['DS_ORDER'] ?? null) !== $order
+            || (int) ($notification['ID'] ?? 0) < 1
+            || (string) ($notification['IDPAG'] ?? '') !== (string) $idpag) {
+            return $out('REVIEW');
+        }
         if ($status === 'ERROR') {
             // Contradictory terminal queue evidence cannot prove a rejection.
             return $out($job !== null && strtoupper((string) ($job['STATUS'] ?? '')) === 'PROCESSED'
@@ -58,25 +69,40 @@ final class PackReturnReceiptStatusPolicy
         }
         if ($status === 'REVIEW') return $out('REVIEW');
         if ($status !== 'VALIDATED') return $out('REVIEW');
+        $responseCode = (string) ($notification['RESPONSE_CODE'] ?? '');
         if ((int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
-            || (int) ($notification['IDPAG'] ?? 0) !== $idpag
+            || preg_match('/^[0-9]{1,4}$/D', $responseCode) !== 1
+            || (int) $responseCode > 99
             || self::cents($notification['IMPORT'] ?? null) !== $expected
-            || strtoupper(trim((string) ($notification['CURRENCY_CODE'] ?? ''))) !== 'EUR'
+            // Redsys persists ISO 4217 numeric 978, NOT SIF's 'EUR'.
+            || (string) ($notification['CURRENCY_CODE'] ?? '') !== '978'
             || trim((string) ($notification['TERMINAL'] ?? '')) !== trim((string) ($intent['TERMINAL'] ?? ''))) {
             return $out('REVIEW');
         }
         if ($job === null) return $out('PROCESSING');
+        if (($job['UUID_INTENT'] ?? null) !== $intentUuid
+            || (string) ($job['NOTIFICATION_ID'] ?? '') !== (string) $notification['ID']) {
+            return $out('REVIEW');
+        }
         $queueState = strtoupper(trim((string) ($job['STATUS'] ?? '')));
         if ($queueState === 'INCIDENT') return $out('REVIEW');
         if (in_array($queueState, ['QUEUED', 'RETRY', 'PROCESSING'], true)) return $out('PROCESSING');
         if ($queueState !== 'PROCESSED') return $out('REVIEW');
 
+        $result = json_decode((string) ($job['RESULT_JSON'] ?? ''), true);
+        if (!is_array($result) || ($result['ok'] ?? null) !== true) {
+            return $out('REVIEW');
+        }
         $jobPayment = strtolower(trim((string) ($job['UUID_PAYMENT'] ?? '')));
         $jobInvoice = strtolower(trim((string) ($job['UUID_FACTURA'] ?? '')));
         if (!preg_match(self::UUID, $jobPayment) || !preg_match(self::UUID, $jobInvoice)
+            || strtolower((string) ($result['uuid_payment'] ?? '')) !== $jobPayment
+            || strtolower((string) ($result['uuid_factura'] ?? '')) !== $jobInvoice
             || count($charges) !== 1 || count($allocations) < 1) return $out('REVIEW');
         $charge = $charges[0];
         if (strtolower(trim((string) ($charge['UUID_PAYMENT'] ?? ''))) !== $jobPayment
+            || ($charge['DS_ORDER'] ?? null) !== $order
+            || (string) ($charge['IDPAG'] ?? '') !== (string) $idpag
             || strtoupper(trim((string) ($charge['TIPUS_MOVIMENT'] ?? ''))) !== 'CHARGE'
             || strtoupper(trim((string) ($charge['ESTAT'] ?? ''))) !== 'CONFIRMED'
             || self::cents($charge['IMPORT'] ?? null) !== $expected) return $out('REVIEW');
