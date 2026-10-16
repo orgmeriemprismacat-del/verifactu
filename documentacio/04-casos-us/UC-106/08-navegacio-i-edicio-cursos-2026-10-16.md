@@ -71,3 +71,6 @@ Hi ha escenaris repetits entre runners; no sumar com a casos independents. Sinta
 Codi d'adaptació i presentació **IMPLEMENTAT EN BRANCA**; deltes dels layouts **PREPARATS**. **UC-106 global PARCIAL:** aplicar/reconciliar els deltes als layouts del canal, integrar dependències #990/#1004/#983/#998 i guard AP #996, configurar privadament i passar acceptació final. Menú/campus complet i altres models no es donen per consolidats.
 
 Cap merge, desplegament, FTP, migració de BD, dada, grant, configuració operativa o flag executats.
+
+
+**Contrast estàtic amb el canònic de main:** s'ha llegit el blob complet `intranet/Intranet.php` `5fbd833c4e04922101ceb49d6df71c00b67d8d7d` i aïllat `modalConsultaInformacio_resultatCerca`. Conserva l'ID `id-insc` i el contenidor `dades-pagament` que consumeix l'adaptador nou. Això comprova el contracte de DOM al codi canònic, no només a original/drive; no executa el modal ni acredita la seva autenticació o BD. No s'ha modificat el monòlit compartit.

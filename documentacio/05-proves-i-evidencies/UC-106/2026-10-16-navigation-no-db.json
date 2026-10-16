@@ -166,5 +166,15 @@
     "db_migration": false,
     "flags": false,
     "reference_tree_mutation": false
+  },
+  "static_canonical_review": {
+    "path": "intranet/Intranet.php",
+    "blob": "5fbd833c4e04922101ceb49d6df71c00b67d8d7d",
+    "method": "modalConsultaInformacio_resultatCerca",
+    "checks": {
+      "id-insc": true,
+      "dades-pagament": true
+    },
+    "scope": "static source; no modal runtime/authentication/DB execution"
   }
 }
