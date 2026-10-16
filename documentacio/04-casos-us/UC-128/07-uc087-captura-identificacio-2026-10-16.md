@@ -18,3 +18,12 @@
 **Límits:** gate internacional OFF en entorns; no habilitació comercial. #856 ha de revalidar claus/agrupacions abans d'internacional; operadors UC004 estrangers i validació fiscal/NIF semàntica no es donen per resolts. Transport HTTP HMAC, MySQL, Redsys, documents, AEAT/SMTP/hosting i E2E NO EXECUTATS. Sense merge/rebase, deploy, FTP, migracions, dades reals ni flags.
 
 La fase mínima UC128 continua implementada en candidates; UC087 global parcial. Aquest lot no substitueix els dossiers 06 o els antecedents més enllà del tram d'identificació especificat.
+
+
+## Addenda UC-087 · Validació de documents invisibles (16/10/2026)
+
+**SUPERADA PARCIALMENT** la incidència UC087-IDOTRO-WHITESPACE-01 com a codi en la PR propietària (no a main). Amb el guard canònic #942 corregit, s'han sincronitzat exactament `sif/src/Service/FiscalRecipientIdentificationBoundary.php` i `web/inc/uc087/FiscalRecipientIdentificationBoundary.php`: blob compartit **33ebfedaddca438fd23169f72bd800b370953c93**. Publicacions `153929fb24fcaebc90579969ff166af69e3ccd9b` i `eff55b7389fc22a39b3233f5d95f423377832242`. La paritat anterior continua exigida; no es crea normalitzador rival.
+
+`web/tests/uc087_checkout_identity_test.php` afegeix **12 comprovacions preparades** de documents IDOtro amb només U+00A0/U+2003/U+202F o barreja, al confirmador WEB, política SIF i servei d'intenció (commit `62b48c710be0756014b2c97bb293236764d6fe40`). Workflow #945 estès amb lint dels dos guards i el runner (`811cb079b358fa4789748017817460984a9cfa93`). **NO EXECUTAT** en aquest HEAD: suite completa WEB/PAY, HTTP/BD/E2E i CI sense evidència de passos, no reutilitzar PASS de HEAD històrics.
+
+La prova **52/52 PASS** és només del runner canònic #942 sobre classe exacta amb SifException/CountryCatalog doblats (veure [evidència del front principal](../../../05-proves-i-evidencies/UC-087/2026-10-16-guard-idotro-52-pass.md) a #942). No prova aquesta captura/nonce ni autoritza activar IDOtro. Gate real OFF, resta d'UC-128 i contracte internacional pendents d'integració, validació i proves d'entorn. Cap merge, FTP, DDL, deploy ni flag.
