@@ -134,3 +134,43 @@ PHP 8.4.24 en entorn local; bytes exactes verificats amb `git hash-object` i blo
 **Pendents de codi:** atribució completa de factures multiinscripció amb descompte separat i diversos receptors, resolver/worker per al modal antic «desar/enviar», reactivació del workspace només després de composició de dependències, i proves de seguretat/recoveries del recorregut real. #738/#751 es mantenen oberts. No deduir GO a partir de l'existència del pla pur.
 
 **Entorn ajornat:** MySQL 8 `sif_test`, càrrega de migracions real verificable, connexió HMAC/CSRF/rol/identitat amb Intranet, rebut duplicat sota concurrència, PDF/SMTP i preproducció. **DESPLEGAT: NO.** Sense merge, FTP, flags, secrets o dades.
+
+
+## Addenda 16/10/2026 — cobrament complet multiinscripció i alineament ORIGIN del fraccionament
+
+**Tall de main auditat:** `16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`. La PR #903 conté el desenvolupament en branca; `main` no s'ha modificat des d'aquest front. L'afirmació de l'addenda anterior que només es pot preparar una inscripció és **SUPERADA PER aquest increment estrictament delimitat**; no es modifica cap regla fiscal o comercial aprovada. La restricció dels descomptes i les dades no verificades es manté.
+
+### Contracte nou, preparat (no activat)
+
+`completeMultiEnrollmentAttribution()` genera `N enrollment_allocations` a partir de la lectura SIF només si:
+- és una factura ordinària CURS, no la ruta especial PACK, GRUP, USOC, empresa o reclamacions;
+- cada línia fiscal és positiva, identifica una **inscripció diferent** i conté `ID`, `ORDRE`, `SOURCE_ID`, `TOTAL` íntegres;
+- `fact_rels` no presenta cap relació contradictòria entre línia i inscripció i les línies pertanyen a la factura consultada;
+- l'operació és pel **total exacte** d'una factura sense moviments previs, i la suma de totes les línies és exactament el total facturat;
+- no hi ha descomptes en línies separades, línies negatives, impostos separats o atribucions que requereixin netejar la cobertura comercial.
+
+Exemple: factura preemesa de 100 EUR, línia d'inscripció 11 de 60 EUR i línia d'inscripció 12 de 40 EUR, sense pagaments ⇒ **un sol CHARGE nou i dues destinacions de fons** (60 i 40). El servidor SIF continua exigint transacció/locks i torna a comprovar `findInvoiceLineForInscription`, `assertPlanMatchesInvoiceAllocations` i les capacitats de la línia. No s'ha executat aquest recorregut contra MySQL en aquest tall. Un import parcial (40/100), tres pagaments previs, un descompte -10 en una línia diferenciada o un GRUP ⇒ `REVIEW_ENROLLMENT_ATTRIBUTION` sense registrar res.
+
+En un reintent del mateix pagament complet després d'un COMMIT amb resposta HTTP perduda, es reconstruirà el mateix pla **només si** la cronologia mostra un únic CHARGE CONFIRMED verificable amb import, referència, banc i mètode coherents. El resultat és una *candidatura* que cal validar amb el guard d'idempotència i els saldos sota locks; no és una autorització per crear un segon CHARGE.
+
+### Troballa de compatibilitat UC-023 amb el repositori real
+
+El backend `PaymentRepository::assertInstallmentAllocationsAllowed()` **no** accepta la sola presència d'una línia `factura_linia.SOURCE_TYPE=INSCRIPCIO` per a `INSTALLMENT_PAYMENT`: exigeix `fact_rels` directe amb `RELATION_TYPE='ORIGIN'`, `SOURCE_TYPE='INSCRIPCIO'` i `SOURCE_ID` de la mateixa factura. Per això:
+- `enrollment_ids` continua informant dels orígens directes de línia i de les relacions per consultar l'històric;
+- `installment_enrollment_ids` és una projecció **separada**, només de relacions ORIGIN directes, coherent amb el SIF;
+- el builder del workspace exigeix que la inscripció escollida consti en **totes dues vistes** i rebutja identificadors truncats, orfes i d'una altra factura;
+- el JS `intranet/js/alumnes-pagaments.js` utilitza exclusivament `installment_enrollment_ids` per habilitar i mostrar opcions del selector. Si la relació ORIGIN manca, el fraccionament roman desactivat, encara que la línia conegui l'ID de la inscripció.
+
+Aquest reforç no altera el contracte SIF ni prova un cobrament fraccionat real; impedeix que l'adaptador ofereixi una opció que el repositori rebutjaria.
+
+### Estat d'aquest increment
+
+- **DOCUMENTAT:** dossier UC-002, evidència [2026-10-16-uc002-multi-full-only-branch.md](../../05-proves-i-evidencies/2026-10-16-uc002-multi-full-only-branch.md) i decisió preexistent contrastada.
+- **IMPLEMENTAT:** exclusivament a PR #903, helper, test dedicat, runner i selector JS. Cap merge a `main`.
+- **PROVAT:** PHP CLI 8.4.24 **60 + 56 + 42 = 158 PASS, 0 FAIL**, quatre PHP `php -l` PASS i `bash -n` PASS. SHA exactes de blobs i logs publicats al document d'evidència. L'últim test ha detectat i permès corregir una incompatibilitat real del selector d'instalments amb `fact_rels`.
+- **NO PROVAT:** fitxer JS final amb Node/browser, runner global, MySQL `sif_test`, duplicitat concurrent, HMAC/sessions/CSRF, reintent postcommit en entorn, PDF/QR, SMTP, AEAT o PRE/PROD.
+- **NO DESPLEGAT:** cap fitxer transferit, cap secret, SQL, flag, `503` o `410` alterat. El circuit HTTP de cobrament continua deshabilitat.
+
+**Límit pendent de desenvolupament:** planificador autoritatiu amb preus i descomptes separats, repartiment explícit de fraccions multiinscripció, titularitat de fons i variants especials; test/reconciliació del worker i recuperació efectiva. No substituir el codi `original/` ni promocionar `codi-drive/` en bloc. Les issues #738/#751 es mantenen obertes, i UC-024/#911, UC-086/#927, WEB/#838 i notificacions/#902 continuen per la seva pròpia autoria.
+
+**Dictamen:** UC-002 encara **PARCIAL / NO-GO** per executar el workspace; la novetat és un subconjunt executable preparat i regressions fiables, no el tancament del cas.
