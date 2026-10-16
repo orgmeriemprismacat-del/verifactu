@@ -64,6 +64,8 @@ El builder `sif/scripts/build-pay-dev-overlay.cjs` només copia a PAY els paths 
 
 **Històric NO reexecutat amb el checkout íntegre en aquest lot:** 87 PASS / 0 FAIL publicats per #919/#976/#994 al dossier anterior per SHA i fonts separades. El runner `run-uc052-inspect-cli-no-db.php` ampliat està publicat però no se li atribueixen 20 PASS actuals sense execució exacta.
 
+**CI remota (intent automàtic, no suite executada):** al HEAD observat `409387ef3549ac5f508703a98ad0ff92d10b8723`, [workflow UC-052 #38916071685](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38916071685): dos jobs (PHP 8.2 i 8.4) amb `conclusion=failure`, però consulta dels dos jobs amb **`steps=[]`** i logs **404 BlobNotFound**. Per tant, **CI FAIL/INFRA NO DETERMINADA; PHP DEL WORKFLOW NO EXECUTAT**, no és prova de regressió funcional ni PASS. No s'ha reexecutat manualment. 
+
 **NO EXECUTAT / ajornat:** MySQL8 de tests descartable (no executar `TestDatabase::fresh` en BD compartida), worker concurrents en dues sessions, crash real postcommit, SIF/WEB/INTRANET entorn i schema aplicat, Redsys sandbox/HTTP, observabilitat cron/hosting, PDF/QR, AEAT, outbox/SMTP, CI remota i build complet de paquet.
 
 ## Estat/decisions pendents
