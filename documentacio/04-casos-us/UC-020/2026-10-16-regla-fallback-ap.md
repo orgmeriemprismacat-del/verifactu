@@ -36,3 +36,16 @@ No implica acumular AP amb un descompte que s'hagi concedit. Les promocions i ju
 - **PASS aïllat — PHP CLI 8.4.24:** 15 casos del mètode pur `allowsPrismaStudentFallback` reproduït en un harness local, `php -l` sense errors. No equival a executar `web/tests/uc020_ap_fallback_policy_test.php` des del checkout íntegre.
 - **CI de PR:** els workflows `Developed channels checks`, `UC-014 SIF course checks` i `Staged web and intranet route checks` acaben `failure` però els jobs consultats tenen `steps=[]`: **cap test acreditat com a executat**. No interpretar com a fallada de codi d'aquest PR.
 - **NO EXECUTAT:** node real del test versionat, suite PHP completa, MySQL, SOAP del proveïdor, HTTP real, navegació, Redsys i E2E. Sense flags ni dades.
+
+## Procedència i classificació (sense copiar fitxers d'origen)
+
+| Fitxer necessari | Contrast amb `codi-drive` / `original` | Classificació |
+|---|---|---|
+| `web/ajax/calcularPreu.php` | A `main@16e9b30` era idèntic al blob `codi-drive/web-actual/ajax/calcularPreu.php` (`fd75ef966e3e46aeb01c3976e94d4d0c8fbb4653`); aquesta PR hi adapta el fallback CJ→AP. L'`original` divergeix. | **ADAPTAT** |
+| `web/inc/buscarAlumnePrisMa.php` | Coincideix exactament amb `codi-drive` (`6ee42e205412a3cc925f22a262ab527cf2558749`); `original` conserva una antiga condició de factura no cobrada, superada. | **JA CONSOLIDAT** |
+| `web/inc/buscarAlumneCarnetJove.php` | `main` utilitza HTTPS/configuració privada i guard; `codi-drive`/`original` mantenen integració nuSOAP amb HTTP i credencials embegudes: **NO PROMOCIONAR** cap d'aquests dos fitxers. | **SUBSTITUÏT AMB HARDENING** |
+| `web/js1619773569/mostrarInscripcions.min.js` | `main` difereix de `codi-drive` i `original` per controls nous de preu i requests. Aquesta PR corregeix el fail-open del callback AJAX, sense restaurar versions antigues. | **ADAPTAT** |
+| `web/inc/CourseRegistrationPriceGuard.php` | No té un homòleg directe als arbres d'origen revisats; és el validador autoritatiu desenvolupat i ja present a `main`. | **JA CONSOLIDAT, ARA ADAPTAT** |
+| `intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` | El canònic manté bloqueig HTTP 503; el candidat `codi-drive` conté una implementació llegada incompatible amb donar-la per executable sense migració i proves. | **PENDENT DE PROMOCIÓ CONTROLADA EN UN ALTRE FRONT** |
+
+Aquesta comparació és de blobs i fronteres revisades, no certifica el desplegament. Una diferència respecte d'`original` no és per si mateixa un defecte. Cap credencial històrica es copia o es publica en aquesta PR.
