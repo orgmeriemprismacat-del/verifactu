@@ -86,7 +86,8 @@
         "GRUP",
         "PACK"
       ],
-      "notes": "new script measured with PHP8.4.24; sha256 not yet recorded"
+      "notes": "PHP 8.4.24, four snippets all linted; invalid order vs valid order in 3 zones, 2 channels; no full service",
+      "sha256_local_script": "c7a821e5e83ef0ee4a4918d91be702285b64e16552c55d813acbf0053d392107"
     }
   ],
   "local_results": {
