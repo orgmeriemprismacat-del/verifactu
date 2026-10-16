@@ -87,8 +87,32 @@ final class CourseRegistrationPriceGuard
                 && ($type < 11 || $type > 99)) {
                 throw new RuntimeException('COURSE_DISCOUNT_UNSUPPORTED');
             }
-            self::assertEntitlement($db, $type, $courseCode, $document, $posted);
-
+            try {
+                self::assertEntitlement($db, $type, $courseCode, $document, $posted);
+            } catch (RuntimeException $eligibilityError) {
+                // A definitive denial is not a technical failure or a pending
+                // documentary verification. Try Alumne PrisMa before ordinary.
+                // The final price must still match the browser's displayed
+                // price, or COURSE_PRICE_CHANGED_RECONFIRM prevents INSERT.
+                $denied = $eligibilityError->getMessage();
+                if (($type === 2 && $denied === 'COURSE_CARNET_JOVE_NOT_ELIGIBLE')
+                    || ($type === 3 && $denied === 'COURSE_DISCOUNT_NOT_ELIGIBLE')) {
+                    try {
+                        self::assertEntitlement($db, 1, $courseCode, $document, $posted);
+                        $type = 1;
+                    } catch (RuntimeException $apError) {
+                        if ($apError->getMessage() !== 'COURSE_DISCOUNT_NOT_ELIGIBLE') {
+                            throw $apError;
+                        }
+                        $type = 0;
+                    }
+                } else {
+                    throw $eligibilityError;
+                }
+            }
+            if ($type === 0) {
+                $netCents = $baseCents;
+            } else {
             $stmt = $db->prepare("SELECT PREU FROM descomptes
                 WHERE ID_PREU = ? AND TIPUS = ?
                 AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
@@ -112,6 +136,7 @@ final class CourseRegistrationPriceGuard
             $netCents = self::cents((string) $discountValue);
             if ($netCents > $baseCents) {
                 throw new RuntimeException('COURSE_DISCOUNT_PRICE_INVALID');
+            }
             }
         }
 
