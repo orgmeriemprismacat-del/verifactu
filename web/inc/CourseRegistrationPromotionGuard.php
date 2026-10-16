@@ -240,6 +240,32 @@ final class CourseRegistrationPromotionGuard
                 throw new RuntimeException('COURSE_PROMOTION_REQUIRES_INNODB');
             }
         }
+        if ($unique) {
+            // CODI_DESCOMPTE is historically indexed but NOT UNIQUE. A
+            // current-value locking read of a nonunique code must retain
+            // InnoDB next-key/gap locks until the enrollment commits.
+            // READ COMMITTED disables most gap locking and could permit a
+            // concurrent duplicate insert after SELECT ... FOR UPDATE.
+            // Only accept MySQL 8 isolation levels with suitable range locks;
+            // never silently reconfigure the session or server here.
+            $isolationQuery = $db->prepare('SELECT @@session.transaction_isolation');
+            if (!$isolationQuery) {
+                throw new RuntimeException('COURSE_PROMOTION_ISOLATION_READ_FAILED');
+            }
+            try {
+                $isolationQuery->execute();
+                $isolationQuery->bind_result($isolation);
+                if ($isolationQuery->fetch() !== true) {
+                    throw new RuntimeException('COURSE_PROMOTION_ISOLATION_READ_FAILED');
+                }
+            } finally {
+                $isolationQuery->close();
+            }
+            if (!in_array(strtoupper((string) $isolation),
+                ['REPEATABLE-READ', 'SERIALIZABLE'], true)) {
+                throw new RuntimeException('COURSE_PROMOTION_REQUIRES_REPEATABLE_READ');
+            }
+        }
     }
 
     /**
