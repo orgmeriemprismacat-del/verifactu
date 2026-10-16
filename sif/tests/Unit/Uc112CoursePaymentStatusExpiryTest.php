@@ -175,7 +175,8 @@ final class Uc112CoursePaymentStatusExpiryTest
     private function database(?string $expiry): Uc112StatusPdo
     {
         $db = new Uc112StatusPdo();
-        $db->intent = ['DS_ORDER' => '1120StatusA', 'SOURCE_TYPE' => 'CURS',
+        $db->intent = ['DS_ORDER' => '1120StatusA', 'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
+            'SOURCE_TYPE' => 'CURS',
             'IDPAG' => 42, 'STATUS' => 'PENDING', 'EXPIRES_AT' => $expiry];
         return $db;
     }
@@ -234,7 +235,9 @@ final class Uc112StatusStatement extends \PDOStatement
     {
         if (str_contains($this->sql, 'redsys_payment_intent')) return $this->db->intent ?: false;
         if (str_contains($this->sql, 'redsys_notifications')) return $this->db->notification ?? false;
-        if (str_contains($this->sql, 'redsys_callback_queue')) return $this->db->job ?? false;
+        if (str_contains($this->sql, 'redsys_callback_queue')) return $this->db->job === null ? false
+            : $this->db->job + ['UUID_INTENT' => $this->db->intent['UUID_INTENT'] ?? null,
+                'NOTIFICATION_ID' => $this->db->notification['ID'] ?? null];
         throw new \LogicException('Unexpected status query');
     }
 }
