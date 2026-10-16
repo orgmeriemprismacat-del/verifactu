@@ -42,9 +42,19 @@
 
 Les diferències respecte d'`original` no impliquen defecte: el codi canònic conserva controls actuals de privacitat, idempotència, DB fiscal única i callbacks signats. `original/` i `codi-drive/` no s'han modificat ni restaurat.
 
+## Release DEV: dependències efectives, sense competir per manifests
+
+A `main@ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1`, `sif/config/pay-domain-deployment.json` **no** enumera els tres helpers gp2 en cap dels arrays `webFiles` ni `webRuntimeFiles`, malgrat que la PR #954 els afegeix al contracte `pay-web-dependencies.json`. El generador `sif/scripts/build-pay-dev-overlay.cjs` només copia aquests dos arrays i excepcions expresses; **un manifest de dependències no equival a un fitxer lliurat**. Sense correcció, l'overlay WEB-DEV/PAY-DEV es quedaria incomplet.
+
+**Correcció selectiva en aquesta branca:** `build-pay-dev-overlay.cjs` afegeix tres fitxers PHP revisats i declarats al conjunt de destinacions `web-dev/htdocs/inc/` i `pay-dev/htdocs/private/checkout-release/inc/`; no els publica a PAY `public/`, no els torna a copiar si un manifest futur els inclou i conserva els hashes `release-manifest.json`. El test `web/tests/pay_domain_release_test.cjs` exigeix existència física als dos destins, SHA registrat al paquet i absència del directori públic. **Ni builder ni test executats amb l'overlay complet en aquest lot**: passar la revisió estàtica no és acreditar el paquet.
+
+**Frontera de propietat:** `pay-domain-deployment.json` es modifica a les PR **#862** i **#902**, amb cap integració acreditada d'aquest delta gp2; per tant aquest lot no l'edita. Incidència registrada a la conversa de la PR #862, comentari `6205516548`. La reconciliació general del manifest ha d'afegir els tres helpers en el front de desplegament responsable, i posteriorment comparar l'overlay complet. La solució excepcional actual és només **DEV**, no una publicació automàtica de PRE/PROD.
+
+**Configuració:** `web/inc/development-php-process.environment.example.txt` documenta `SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED=0` i `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=0`, sense TTL comercial ni claus reals. `sif/config/load-runtime-secrets.php` importa de l'INI privat PAY **només** claus `SIF_*`; `GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT`, `..._UNTIL` i `..._SHA256_ALLOWLIST` han de provenir d'un **entorn de procés PAY configurat explícitament**, no d'afegir-los ingènuament a l'INI. Els fronts #902 i #862 són propietaris de fitxers PAY compartits: no s'ha deixat cap canvi competidor en els seus manifests o exemples de PAY.
+
 ## Fitxers i proves d'aquest increment
 
-Canvis executables: dos productors (`enviarInscripcioPack.php`, `DescompteGrup.php`), consumidor AJAX i manifest `pay-web-dependencies.json`. **La pàgina PAY no es modifica** perquè el transport existent ja és correcte. Proves noves `web/tests/uc015_grouped_gp2_browser_cutover_test.php` i `web/tests/uc015_gp2_browser_handoff_test.cjs`; dues invocacions afegides al workflow `pay-domain-tests.yml`. Cap test nou fa pagaments, connexions DB o SMTP.
+Canvis executables: dos productors (`enviarInscripcioPack.php`, `DescompteGrup.php`), consumidor AJAX i manifest de dependències `pay-web-dependencies.json`; l'overlay DEV inclou explícitament els helpers. **La pàgina PAY no es modifica** perquè el transport existent ja és correcte. Proves noves `web/tests/uc015_grouped_gp2_browser_cutover_test.php` i `web/tests/uc015_gp2_browser_handoff_test.cjs`; regressió de paquet ampliada a `web/tests/pay_domain_release_test.cjs`; control de sintaxi i proves offline al principi del workflow `pay-domain-tests.yml`. Cap test nou fa pagaments, connexions DB o SMTP.
 
 Ordres reproduïbles a un checkout local que disposi de PHP 8.4:
 
@@ -58,6 +68,7 @@ php web/tests/run-grouped-payment-token-pure.php
 php web/tests/pay_legacy_token_consumers_test.php
 php web/tests/uc015_grouped_gp2_browser_cutover_test.php
 node web/tests/uc015_gp2_browser_handoff_test.cjs
+node web/tests/pay_domain_release_test.cjs   # necessita checkout/overlay complet
 ```
 
 **Mètode d'evidència:** diferenciar estàtica (comparar hashes/estats/codi), prova PHP real (executar i conservar stdout/stderr/exit), i prova d'entorn (WEB/PAY/SIF MySQL/Redsys/SMTP/PDF/QR/AEAT). Una compilació de codi o test escrit **no és PASS**. Sense checkout íntegre disponible en aquest entorn, els runners natius poden quedar NO EXECUTATS i cal conservar-ne la traça. No extrapolar a E2E. La resolució `/pagaments/` amb POST i les dependències PAY també requereixen preflight de l'overlay abans de qualsevol publicació.
@@ -74,7 +85,7 @@ node web/tests/uc015_gp2_browser_handoff_test.cjs
 - **FAIL infraestructura CI / NO EXECUTAT codi en Actions**: al commit `615ad5e...`, 10 workflow runs (entre ells **UC-015 SIF pack checks** `38827878194`, **PAY domain boundary** `38827878182` i rutes `38827878202`) figuren fallits, però els jobs consultats retornen `steps=[]`. El log de `uc015-tests` (`job 116739494907`) no és recuperable (BlobNotFound). No hi ha evidència que s'hagi executat cap prova PHP d'aquests jobs; **no atribuir l'estat failure a codi**.
 - **NO EXECUTAT sobre el HEAD actual:** `php web/tests/uc015_grouped_gp2_browser_cutover_test.php` complet nou, `php -l` dels dos productors de milers de línies, suite completa UC-015, test `pay_legacy_token_consumers_test.php` complet, MySQL, HTTP/navegador real, overlay PAY, Redsys i resultats fiscals. La manca de checkout íntegre i els jobs sense passos ho impedeixen; les comandes queden reproduïbles a la secció precedent.
 
-**Nou gate versionat:** `pay-domain-tests.yml` executarà el test Node i el PHP de la PR quan Actions disposi d'un runner (els fallos `steps=[]` no acrediten errors del codi). En recuperar CI cal comprovar també el manifest PAY privat real.
+**Nou gate versionat:** `pay-domain-tests.yml` executarà `php -l` dels tres productors/consumidors modificats, `node --check` del builder i test, i els tests PHP/Node offline **abans de MySQL** quan Actions disposi de runner; el test existent `pay_domain_release_test.cjs` verificarà la còpia efectiva. Els fallos `steps=[]` no acrediten errors del codi.
 
 **Verificació negativa:** no s'ha activat `SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED`, no s'ha afegit cap TTL d'explotació per defecte, no s'han migrat dades ni fet proves sobre un cobrament real. Cap PASS del codec o del navegador simulat certifica que la UC-015 sigui executable end-to-end.
 
