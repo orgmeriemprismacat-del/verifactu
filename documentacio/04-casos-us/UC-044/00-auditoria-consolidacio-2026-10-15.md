@@ -74,3 +74,7 @@ A la publicació inicial del head a57f8a20c8ca62c40ea068b0e67b6f10aa688dc2 es de
 ### Addenda de frontera de permisos — 16/10/2026
 L'inspector CLI no utilitza més `ConnectionFactory::make($config)`, perquè les credencials generals `SIF_DB_*` poden disposar d'escriptura. Exigeix ara les variables privades independents `UC044_SIF_READ_DSN`, `UC044_SIF_READ_USER`, `UC044_SIF_READ_PASSWORD` apuntant a `sif_dev`, a més del lector `WEB_BRIDGE_DEV_*` apuntant a `web_dev`. Sense aquests valors falla tancat amb `UC044_READ_PREVIEW_UNAVAILABLE`, exit 2; no hi ha fallback a usuari fiscal. Ambdues connexions comproven `DATABASE()`.
 **Limitació:** el codi no pot certificar els GRANT reals de MySQL; operacions ha de crear i verificar comptes exclusivament SELECT. No executar amb comptes d'escriptura, no publicar credencials al repositori ni activar res. Regressions PHP i MySQL sobre aquest nou HEAD encara pendents.
+
+
+### Addenda de sortida fail-closed — 16/10/2026
+El camí d'error del CLI retorna explícitament els mateixos booleans negatius de permisos que el camí nominal (`payment_authorized`, `fiscal_mutation_authorized`, `individual_invoice_access_authorized`, `ready_for_write`). Un error de configuració, connexió o lectura no ha de deixar camps d'autorització omesos i interpretables com a desconeguts pel consumidor. Continua retornant únicament `UC044_READ_PREVIEW_UNAVAILABLE` i exit 2. **Revisió estàtica**; no hi ha prova d'execució actual acreditada. El model complet de reparació continua pendent de decisió i desenvolupament.
