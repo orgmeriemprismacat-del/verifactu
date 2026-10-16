@@ -43,7 +43,7 @@ final class CourseRegistrationPromotionGuard
         mysqli $db, string $code, int $baseCents, string $courseCode, string $edition
     ): array {
         self::assertTransactionalTables($db, false);
-        $stmt = $db->prepare("SELECT ID, CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI
+        $stmt = $db->prepare("SELECT ID, CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI, ESTAT
             FROM trobades WHERE ESTAT = 1 AND SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ?");
         if (!$stmt) {
             throw new RuntimeException('COURSE_MEETING_PROMOTION_READ_FAILED');
@@ -55,8 +55,10 @@ final class CourseRegistrationPromotionGuard
             if ($stmt->num_rows !== 1) {
                 throw new RuntimeException('COURSE_MEETING_PROMOTION_NOT_UNIQUE');
             }
-            $stmt->bind_result($id, $rawCode, $scope, $starts);
-            $stmt->fetch();
+            $stmt->bind_result($id, $rawCode, $scope, $starts, $state);
+            if ($stmt->fetch() !== true) {
+                throw new RuntimeException('COURSE_MEETING_PROMOTION_READ_FAILED');
+            }
         } finally {
             $stmt->close();
         }
@@ -76,16 +78,7 @@ final class CourseRegistrationPromotionGuard
         if ($percent < 1 || $percent > 100) {
             throw new RuntimeException('COURSE_MEETING_PROMOTION_PERCENT_INVALID');
         }
-        $tz = new DateTimeZone('Europe/Madrid');
-        $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', (string) $starts, $tz);
-        if (!$start || $start->format('Y-m-d H:i:s') !== (string) $starts) {
-            throw new RuntimeException('COURSE_MEETING_PROMOTION_DATE_INVALID');
-        }
-        $now = new DateTimeImmutable('now', $tz);
-        $expiry = $start->modify('+' . $days . ' days')->setTime(23, 59, 59);
-        if ($start > $now || $expiry < $now) {
-            throw new RuntimeException('COURSE_MEETING_PROMOTION_EXPIRED');
-        }
+        self::assertMeetingWindow((string) $rawCode, $starts);
         return [
             'kind' => 'MEETING',
             'mode' => 'PERCENT',
@@ -94,6 +87,10 @@ final class CourseRegistrationPromotionGuard
             'code' => $code,
             'canonical' => $code . '|' . $percent . '|' . $edition,
             'id' => (int) $id,
+            'meeting_row_fingerprint' => self::meetingRowFingerprint([
+                'ID' => $id, 'CODI_DESCOMPTE' => $rawCode,
+                'CURS_DESCOMPTE' => $scope, 'DATA_INICI' => $starts, 'ESTAT' => $state,
+            ]),
         ];
     }
 
@@ -218,6 +215,104 @@ final class CourseRegistrationPromotionGuard
     }
 
     /**
+     * Proof of the exact, active reusable meeting row. Only metadata in the
+     * validated WEB row contributes: neither buyer input nor fiscal output
+     * supplies any of these values. Status must be exactly active.
+     */
+    public static function meetingRowFingerprint(array $row): string
+    {
+        $values = [];
+        foreach (['ID', 'CODI_DESCOMPTE', 'CURS_DESCOMPTE', 'DATA_INICI', 'ESTAT'] as $field) {
+            if (!array_key_exists($field, $row)) {
+                throw new RuntimeException('COURSE_MEETING_PROMOTION_EVIDENCE_INCOMPLETE');
+            }
+            $value = $row[$field];
+            if ($value === null || !is_scalar($value)) {
+                throw new RuntimeException('COURSE_MEETING_PROMOTION_EVIDENCE_INVALID');
+            }
+            $values[] = (string) $value;
+        }
+        if (!ctype_digit($values[0]) || (int) $values[0] <= 0 || $values[4] !== '1') {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_EVIDENCE_INVALID');
+        }
+        return hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * Meeting DATA_INICI is a DATETIME in WEB (unlike promotion TIMESTAMP).
+     * Preserve the historically documented Madrid-calendar inclusive expiry.
+     * $now is injectable ONLY for deterministic, offline pure tests.
+     */
+    public static function assertMeetingWindow(
+        string $rawCode, mixed $starts, ?DateTimeImmutable $now = null
+    ): void {
+        $codeParts = explode('|', $rawCode);
+        if (count($codeParts) !== 2
+            || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $codeParts[0]) !== 1
+            || preg_match('/^[1-9][0-9]{0,3}$/D', $codeParts[1]) !== 1) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_SCOPE_INVALID');
+        }
+        $tz = new DateTimeZone('Europe/Madrid');
+        $start = is_string($starts)
+            ? DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $starts, $tz)
+            : false;
+        if (!$start || $start->format('Y-m-d H:i:s') !== $starts) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_DATE_INVALID');
+        }
+        $current = $now ?? new DateTimeImmutable('now', $tz);
+        $expiry = $start->modify('+' . (int) $codeParts[1] . ' days')->setTime(23, 59, 59);
+        if ($start > $current || $expiry < $current) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_EXPIRED');
+        }
+    }
+
+    /**
+     * Only run inside the existing enrollment InnoDB transaction. We must
+     * re-read the entire active-code scope, not just ID, to detect a newly
+     * duplicated active meeting discount or any change of commercial terms.
+     * On WEB's small unindexed trobades table this may lock a wide range:
+     * benchmark in a disposable MySQL 8 schema before enabling the route.
+     */
+    private static function lockMeetingRow(mysqli $db, array $promotion): void
+    {
+        $code = $promotion['code'] ?? null;
+        $proof = $promotion['meeting_row_fingerprint'] ?? null;
+        if (!is_string($code) || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $code) !== 1
+            || !is_string($proof) || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_PROOF_REQUIRED');
+        }
+        $stmt = $db->prepare(
+            "SELECT ID, CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI, ESTAT
+             FROM trobades WHERE ESTAT = 1
+               AND SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ? FOR UPDATE"
+        );
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_LOCK_FAILED');
+        }
+        try {
+            $stmt->bind_param('s', $code);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('COURSE_MEETING_PROMOTION_CHANGED_RECONFIRM');
+            }
+            $stmt->bind_result($id, $raw, $scope, $starts, $state);
+            if ($stmt->fetch() !== true) {
+                throw new RuntimeException('COURSE_MEETING_PROMOTION_READ_FAILED');
+            }
+        } finally {
+            $stmt->close();
+        }
+        if (!hash_equals($proof, self::meetingRowFingerprint([
+            'ID' => $id, 'CODI_DESCOMPTE' => $raw,
+            'CURS_DESCOMPTE' => $scope, 'DATA_INICI' => $starts, 'ESTAT' => $state,
+        ]))) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_CHANGED_RECONFIRM');
+        }
+        self::assertMeetingWindow((string) $raw, $starts);
+    }
+
+    /**
      * MySQL 8 / InnoDB: range locks on a non-unique coupon index require
      * REPEATABLE READ (or stricter SERIALIZABLE) to prevent a phantom row
      * being inserted after the locked uniqueness check.
@@ -234,11 +329,11 @@ final class CourseRegistrationPromotionGuard
     {
         $expected = $unique
             ? ['inscripcions', 'promocions', 'course_enrollment_pricing_snapshot', 'preu']
-            : ['inscripcions', 'course_enrollment_pricing_snapshot', 'preu'];
+            : ['inscripcions', 'course_enrollment_pricing_snapshot', 'preu', 'trobades'];
         $stmt = $db->prepare(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN
-              ('inscripcions', 'promocions', 'course_enrollment_pricing_snapshot', 'preu')"
+              ('inscripcions', 'promocions', 'course_enrollment_pricing_snapshot', 'preu', 'trobades')"
         );
         if (!$stmt) {
             throw new RuntimeException('COURSE_PROMOTION_ENGINE_READ_FAILED');
@@ -258,7 +353,9 @@ final class CourseRegistrationPromotionGuard
                 throw new RuntimeException('COURSE_PROMOTION_REQUIRES_INNODB');
             }
         }
-        if ($unique) {
+        // UNIQUE and MEETING use nonunique coupon strings. Both require
+        // InnoDB range locking to exclude duplicate active rows during claim.
+        {
             // CODI_DESCOMPTE is historically indexed but NOT UNIQUE. A
             // current-value locking read of a nonunique code must retain
             // InnoDB next-key/gap locks until the enrollment commits.
@@ -376,6 +473,9 @@ final class CourseRegistrationPromotionGuard
         self::assertTransactionalTables($db, ($promotion['kind'] ?? null) === 'UNIQUE');
         // Also applies to reusable MEETING codes, which have no claimUnique().
         self::lockBaseTariff($db, $promotion);
+        if (($promotion['kind'] ?? '') === 'MEETING') {
+            self::lockMeetingRow($db, $promotion);
+        }
         $discount = CourseRegistrationPriceGuard::amount($base - $net);
         $kind = (string) $promotion['kind'];
         $code = (string) $promotion['code'];
