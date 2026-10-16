@@ -28,6 +28,8 @@ Sense configuració/dependències coherents es retorna 503 genèric. No s'han co
 
 USUARI ve exclusivament de l'usuari autenticat del campus. El nom d'usuari es compara amb USUARI sense convertir-lo a float; si les dades no acrediten la correspondència exacta, no hi ha fallback cap a DNI, correu o una altra matrícula.
 
+**Esquema d'origen:** els dos DDL WEB versionats declaren `inscripcions.usuari INT`; el writer ordinari en deriva el valor dels dígits del document. Aquesta implementació no presumeix que un `username` alfanumèric tingui correspondència amb aquest enter i no el converteix automàticament. La consulta MySQL podria fer coerció implícita, però el resultat es filtra per identitat literal. El tipus físic i els comptes de prova s'han de contrastar a DEV/PRE amb els quatre SELECT de [UC-106/12](../documentacio/04-casos-us/UC-106/12-contracte-usuari-moodle-web-2026-10-16.md) abans d'habilitar la via. No es fa cap lectura de dades reals ni canvi d'esquema en aquest lot.
+
 Només s'emet accés per una matrícula individual activa 0/1/M amb deute positiu, IDPAG únic en tots els estats i afiliació USOC validada si correspon. G/P/T no passen per aquesta entrada: resten als fronts dels seus productes, sense aplicar-los indegudament la unicitat individual.
 
 Es reutilitza `CourseCheckoutToken` amb la seva signatura, ID d'inscripció i TTL preexistent de 30 minuts. L'enllaç és `https://pay-ENTORN.prisma.cat/pagament/#v1.…`; el fragment es consumeix pel mecanisme privat existent de PAY. Per regenerar-lo, cal tornar a validar sessió i matrícula. La matrícula no caduca ni es recrea. No es crea DS_ORDER, intenció, cobrament, factura, notificació o escriptura fiscal.
@@ -38,6 +40,7 @@ Es reutilitza `CourseCheckoutToken` amb la seva signatura, ID d'inscripció i TT
 
 ```sh
 php -n intranet-alumne/tests/course_payment_portal_test.php
+php -n intranet-alumne/tests/course_payment_owner_type_pure_test.php
 php intranet-alumne/tests/course_payment_runtime_test.php
 php intranet-alumne/tests/course_payment_secretary_runtime_test.php
 python3 intranet-alumne/tests/course_payment_sql_test.py
