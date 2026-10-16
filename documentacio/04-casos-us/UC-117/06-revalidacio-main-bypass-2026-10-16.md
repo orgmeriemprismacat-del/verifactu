@@ -1,3 +1,5 @@
+> **Actualització posterior de proves (16/10/2026):** [Evidència d'execució PHP actual sobre blobs exactes](../../../05-proves-i-evidencies/UC-117/2026-10-16-main-d86d-execucio-offline.md): 27/27 PHP preview personal **PASS**, 8/8 subprocessos PHP endpoint sintètic **PASS**, regressió UTC **PASS** sobre els blobs exactes de main, 10/10 PHP trobades **PASS només a la branca #953**, 7 lints PHP **PASS** i sintaxi Node del nou diagnòstic **PASS**. **SUPERADA PARCIALMENT PER aquesta reexecució** qualsevol indicació inferior de PHP offline «NO EXECUTAT» per aquests subrecorreguts concrets; MySQL, HTTP/hosting, pay/SIF, AEAT, concurrència i E2E continuen NO EXECUTATS. El bypass del writer continua **FAIL/GAP**. Cap merge ni flags.
+
 # UC-117 — Revalidació de `main`, recorregut i bypass del camí de compatibilitat (16/10/2026)
 
 **Estat:** UC-117 **PARCIAL / NO-GO funcional**. Aquesta és una revalidació nova dels blobs de `main`; **SUPERADA PARCIALMENT PER aquest tall** la fotografia d'integració dels documents 01, 04 i 05, que es conserven com a evidència històrica. No representa merge, desplegament, DDL ni flags.
