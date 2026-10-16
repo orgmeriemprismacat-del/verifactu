@@ -26,7 +26,10 @@ try {
 $testFiles = array_merge(
     glob(__DIR__ . '/Integration/NovicePromotion*Test.php') ?: [],
     glob(__DIR__ . '/Unit/NovicePromotion*Test.php') ?: [],
-    [__DIR__ . '/Unit/JasomNovicePaymentGateTest.php']
+    [
+        __DIR__ . '/Integration/StudentBalanceSummaryServiceTest.php',
+        __DIR__ . '/Unit/JasomNovicePaymentGateTest.php',
+    ]
 );
 
 $testFiles = array_values(array_unique(array_filter($testFiles, 'is_file')));
@@ -43,6 +46,7 @@ $classes = array_filter(
         && str_ends_with($class, 'Test')
         && (
             str_contains($class, 'NovicePromotion')
+            || str_ends_with($class, 'StudentBalanceSummaryServiceTest')
             || str_ends_with($class, 'JasomNovicePaymentGateTest')
         )
 );
