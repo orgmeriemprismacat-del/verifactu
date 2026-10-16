@@ -27,7 +27,7 @@ final class UsocFundedCourseAmounts
 
     private static function cents(string $value): int
     {
-        if (!preg_match('/^(0|[1-9][0-9]{0,8})\.[0-9]{2}$/D', $value)) {
+        if (!preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $value)) {
             throw new \InvalidArgumentException('USOC amount must use exact two-decimal notation');
         }
         [$euros, $fraction] = explode('.', $value, 2);
