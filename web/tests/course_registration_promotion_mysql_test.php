@@ -161,6 +161,57 @@ try {
             $db->rollback();
         }
     }
+
+    // The base tariff was verified before mail/IDPAG. A later edit to
+    // its amount or validity window must be rejected under FOR SHARE,
+    // not paired with an otherwise unchanged personal promotion.
+    foreach ([
+        'base tariff amount' => "UPDATE preu SET IMPORT = '120.00' WHERE ID = 1",
+        'base tariff validity' => "UPDATE preu SET DATAF = NOW() + INTERVAL 3 DAY WHERE ID = 1",
+    ] as $label => $sql) {
+        $db->begin_transaction();
+        try {
+            $db->query($sql);
+            CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
+            throw new LogicException('Accepted changed base tariff: ' . $label);
+        } catch (RuntimeException $e) {
+            if ($e instanceof LogicException) { throw $e; }
+            $assert($e->getMessage() === 'COURSE_BASE_PRICE_CHANGED_RECONFIRM',
+                'changed base tariff blocked: ' . $label);
+        } finally {
+            $db->rollback();
+        }
+    }
+    $withoutTariffProof = $res['promotion'];
+    unset($withoutTariffProof['base_price_proof']);
+    $db->begin_transaction();
+    try {
+        CourseRegistrationPromotionGuard::claimUnique($db, $withoutTariffProof);
+        throw new LogicException('Accepted claim without server tariff proof');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_BASE_TARIFF_PROOF_REQUIRED',
+            'missing authoritative tariff proof fails closed');
+    } finally {
+        $db->rollback();
+    }
+
+    // MEETING has no claimUnique(), so the snapshot writer itself must
+    // revalidate the original tariff inside the enrollment transaction.
+    $db->begin_transaction();
+    try {
+        $db->query("UPDATE preu SET IMPORT = '120.00' WHERE ID = 1");
+        CourseRegistrationPromotionGuard::insertPriceSnapshot(
+            $db, $resMeeting['promotion'], 77, 77, '100.00', '80.00'
+        );
+        throw new LogicException('Meeting snapshot accepted a changed base tariff');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_BASE_PRICE_CHANGED_RECONFIRM',
+            'reusable meeting snapshot rejects changed base tariff');
+    } finally {
+        $db->rollback();
+    }
     // A promotion array created by hand or an older consumer cannot claim
     // without the server-derived row fingerprint.
     $withoutProof = $res['promotion'];
