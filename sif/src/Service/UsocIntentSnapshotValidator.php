@@ -174,8 +174,17 @@ final class UsocIntentSnapshotValidator
 
     private function positiveInt(mixed $value, string $field): int
     {
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid Redsys USOC ' . $field);
+        }
         $normalized = trim((string) $value);
-        if ($normalized === '' || !ctype_digit($normalized) || (int) $normalized <= 0) {
+        $digits = ltrim($normalized, '0');
+        $maximum = (string) PHP_INT_MAX;
+        // Check the decimal text before casting: PHP saturates overflowing
+        // strings, which could make distinct enrollment/payment IDs compare equal.
+        if ($normalized === '' || !ctype_digit($normalized) || $digits === ''
+            || strlen($digits) > strlen($maximum)
+            || (strlen($digits) === strlen($maximum) && strcmp($digits, $maximum) > 0)) {
             throw SifException::validation('Invalid Redsys USOC ' . $field);
         }
 
