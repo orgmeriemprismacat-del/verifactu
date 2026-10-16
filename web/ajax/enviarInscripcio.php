@@ -103,8 +103,14 @@ try {
 	$numTipusDescompte = new Numero($submittedDiscountType);
 	$numPreuCar = new Numero($_POST['preuCar']);
 	$numPreuDescompte = new Numero($_POST['preuDescompte']);
-	$promocioATrobadaplicada = $_POST['promocioATrobadaplicada'];
-	$promocioAplicada = $_POST['promocioAplicada'];
+	$promocioATrobadaplicada = $_POST['promocioATrobadaplicada'] ?? '';
+	$promocioAplicada = $_POST['promocioAplicada'] ?? '';
+	// Invalid form types fail before any database access or external effect.
+	if (!is_string($promocioAplicada) || !is_string($promocioATrobadaplicada)) {
+		http_response_code(400);
+		echo 'Error: el codi promocional no és vàlid.';
+		return;
+	}
 	$textCodiCurs = new Text($_POST['codiCurs']);
 	$textTitolCurs = new Text($_POST['titolCurs']);
 
@@ -184,14 +190,14 @@ try {
 	/* ######################################################################### */
 	$datesRealitzacio = $textDates->obtenirText();
 
-	$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL, ID_PREU FROM curs WHERE CURS=? AND ANY=? AND MES=?";
+	$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL, ID_PREU, ESTAT FROM curs WHERE CURS=? AND ANY=? AND MES=?";
 	$stmt=$connexio->prepare($cnsDatesCurs);
 	$stmt->bind_param("sds", $codiCurs, $any, $mes);
 	$codiCurs = $textCodiCurs->obtenirText();
 	$any = $numAny->obtenirNumero();
 	$mes = $textEdicio->obtenirText();
 	$stmt->execute();
-	$stmt->bind_result($datai, $dataf, $hores, $data_resol, $idPreuServidor);
+	$stmt->bind_result($datai, $dataf, $hores, $data_resol, $idPreuServidor, $cursEstatServidor);
 	$stmt->fetch();
 	$connexio->closeStmt();
 
@@ -295,8 +301,20 @@ try {
 	require_once __DIR__ . '/../inc/CourseRegistrationDevActivation.php';
 	// UC-020a: if CJ is claimed, verify entitlement even when general pricing is OFF.
 	// The mutex/receipt replay from UC-106/107 are preserved before this check.
+	$uc020dPricingEnabled = CourseRegistrationDevActivation::pricingFromEnvironment();
+	// A flag rollback must never resurrect the legacy browser-priced coupon.
+	// Keep UC-107's academic lock/receipt and release on a blocked attempt.
+	if (CourseRegistrationDevActivation::promoBlockedByPricingRollback(
+		$uc020dPricingEnabled, $promocioAplicada, $promocioATrobadaplicada
+	)) {
+		http_response_code(409);
+		$uc107Scope->release();
+		$connexio->desconectarBD();
+		echo 'Error: els codis promocionals requereixen validació del preu al servidor.';
+		return;
+	}
 	if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(
-		CourseRegistrationDevActivation::pricingFromEnvironment(),
+		$uc020dPricingEnabled,
 		$tipusDescompte
 	)) {
 		// Authoritative pre-INSERT price: browser values are only compared, never
@@ -864,6 +882,11 @@ try {
 	$connexio->beginTransaction();
 	$enrollmentTransactionActive = true;
 	if ($hasPromotion) {
+		// Hold the academic course/edition -> ID_PREU binding until COMMIT.
+		CourseRegistrationPromotionGuard::assertCourseTariffBinding(
+			$connexio->connexio, $promotion, $codiCursBD, (int) $any,
+			$edicioBD, (string) $hores, (string) $cursEstatServidor
+		);
 		CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
 	}
 	$uc107Scope->assertOwned();
