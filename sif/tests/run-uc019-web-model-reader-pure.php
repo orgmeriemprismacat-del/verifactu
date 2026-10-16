@@ -22,7 +22,7 @@ final class Uc019ModelReadPdo extends PDO
         if (str_contains($query, 'USOC_PAYMENT_MODEL')) {
             ++$this->modelReads;
             if ($this->columnAbsent) {
-                throw new PDOException('Unknown column USOC_PAYMENT_MODEL', '42S22');
+                throw new PDOException('Unknown column USOC_PAYMENT_MODEL');
             }
             return new Uc019ModelReadStmt($this->modelRows);
         }
