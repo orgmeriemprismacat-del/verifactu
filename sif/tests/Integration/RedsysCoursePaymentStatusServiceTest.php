@@ -398,6 +398,42 @@ final class RedsysCoursePaymentStatusServiceTest
         Assert::same(null, $status['uuid_payment']);
     }
 
+    public function testUnknownSignedNotificationStatusIsReview(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, '063000000858', 858);
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000858', 858, '50.00', '0000', true,
+            $this->rawPayload('063000000858'), 'VALIDATED'
+        );
+        // The corrupt state is intentionally written only to sif_test*.
+        $db->prepare('UPDATE redsys_notifications SET STATUS = ? WHERE DS_ORDER = ?')
+            ->execute(['UNKNOWN', '063000000858']);
+        $result = $this->service()->status($db, '063000000858', 858);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['uuid_payment']);
+        Assert::same(null, $result['uuid_factura']);
+    }
+
+    public function testUnknownQueueStatusIsReviewNotProcessing(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000859', 859);
+        $receipt = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000859', 859, '50.00', '0000', true,
+            $this->rawPayload('063000000859'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $receipt['notification_id'], (string) $intent['UUID_INTENT']);
+        $db->prepare('UPDATE redsys_callback_queue SET STATUS = ? WHERE ID = ?')
+            ->execute(['UNKNOWN', $job['ID']]);
+        $result = $this->service()->status($db, '063000000859', 859);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same('UNKNOWN', $result['queue_status']);
+        Assert::same(null, $result['uuid_payment']);
+        Assert::same(null, $result['uuid_factura']);
+    }
+
     private function service(): RedsysCoursePaymentStatusService
     {
         return new RedsysCoursePaymentStatusService(
