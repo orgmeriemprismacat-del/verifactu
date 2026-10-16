@@ -47,3 +47,8 @@ php "$root/tests/uc002-confirmed-projection-test.php"
 # This is not the transactional PaymentEnrollmentFundAllocationService MySQL test.
 php -l "$root/tests/uc002-enrollment-attribution-test.php" >/dev/null
 php "$root/tests/uc002-enrollment-attribution-test.php"
+
+# UC-002 full-only multi-enrollment allocation: 1 CHARGE + N verified shares.
+# Discounts, prior receipts and special payer routes remain fail-closed.
+php -l "$root/tests/uc002-multi-enrollment-full-payment-test.php" >/dev/null
+php "$root/tests/uc002-multi-enrollment-full-payment-test.php"
