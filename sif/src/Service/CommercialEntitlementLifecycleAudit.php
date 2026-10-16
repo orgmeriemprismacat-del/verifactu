@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/**
+ * UC-117: read-only structural integrity audit of the *existing* SIF ledger.
+ * No coupon, holder, amount, code hash, UUID or PII leaves this service.
+ * This is not a lifecycle writer, approval or fiscal/E2E qualification.
+ */
+final class CommercialEntitlementLifecycleAudit
+{
+    private const REQUIRED_ENGINES = ['commercial_entitlement', 'commercial_entitlement_event'];
+
+    /** @var array<string,string> */
+    private const QUERIES = [
+        'entitlements' => 'SELECT COUNT(*) FROM commercial_entitlement',
+        'events' => 'SELECT COUNT(*) FROM commercial_entitlement_event',
+        'consumed_missing_proof' => "SELECT COUNT(*) FROM commercial_entitlement
+             WHERE STATUS = 'CONSUMED' AND (CONSUMED_AT IS NULL OR CONSUMED_UUID_OPERATION IS NULL)",
+        'reserved_missing_timestamp' => "SELECT COUNT(*) FROM commercial_entitlement
+             WHERE STATUS = 'RESERVED' AND RESERVED_AT IS NULL",
+        'expiry_before_issue' => 'SELECT COUNT(*) FROM commercial_entitlement
+             WHERE EXPIRES_AT IS NOT NULL AND EXPIRES_AT < ISSUED_AT',
+        'consumed_event_missing_operation' => "SELECT COUNT(*) FROM commercial_entitlement_event
+             WHERE ACTION = 'CONSUME' AND RESULT = 'SUCCESS' AND UUID_OPERATION IS NULL",
+        'duplicate_action_causation' => 'SELECT COUNT(*) FROM (
+             SELECT UUID_ENTITLEMENT, ACTION, CAUSATION_ID
+             FROM commercial_entitlement_event
+             WHERE CAUSATION_ID IS NOT NULL AND CAUSATION_ID <> \'\'
+             GROUP BY UUID_ENTITLEMENT, ACTION, CAUSATION_ID
+             HAVING COUNT(*) > 1
+             ) duplicate_groups',
+        'consumed_without_matching_event' => "SELECT COUNT(*) FROM commercial_entitlement e
+             WHERE e.STATUS = 'CONSUMED'
+               AND NOT EXISTS (
+                 SELECT 1 FROM commercial_entitlement_event v
+                 WHERE v.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                   AND v.ACTION = 'CONSUME' AND v.RESULT = 'SUCCESS'
+                   AND v.TO_STATUS = 'CONSUMED'
+                   AND v.UUID_OPERATION = e.CONSUMED_UUID_OPERATION
+               )",
+    ];
+
+    /** @return array<string,mixed> */
+    public function inspect(\PDO $db): array
+    {
+        // Caller must begin a MySQL READ ONLY consistent transaction, never a DML transaction.
+        if (!$db->inTransaction()) {
+            throw new \LogicException('UC117 audit requires an active read-only transaction');
+        }
+
+        $engines = $db->prepare(
+            "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
+              WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME IN ('commercial_entitlement', 'commercial_entitlement_event')"
+        );
+        if (!$engines || !$engines->execute()) {
+            throw new \RuntimeException('UC117_SCHEMA_UNAVAILABLE');
+        }
+        $found = [];
+        foreach ($engines->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $found[(string) ($row['TABLE_NAME'] ?? '')] = strtoupper((string) ($row['ENGINE'] ?? ''));
+        }
+        foreach (self::REQUIRED_ENGINES as $table) {
+            if (($found[$table] ?? '') !== 'INNODB') {
+                throw new \RuntimeException('UC117_INNODB_REQUIRED');
+            }
+        }
+
+        $counts = [];
+        foreach (self::QUERIES as $name => $sql) {
+            $stmt = $db->query($sql);
+            if (!$stmt) {
+                throw new \RuntimeException('UC117_AUDIT_QUERY_FAILED');
+            }
+            $value = $stmt->fetchColumn();
+            if (!is_int($value) && (!is_string($value) || !ctype_digit($value))) {
+                throw new \RuntimeException('UC117_AUDIT_COUNT_INVALID');
+            }
+            $number = filter_var((string) $value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if ($number === false) {
+                throw new \RuntimeException('UC117_AUDIT_COUNT_INVALID');
+            }
+            $counts[$name] = $number;
+        }
+
+        $findings = [];
+        foreach ($counts as $check => $count) {
+            if (!in_array($check, ['entitlements', 'events'], true) && $count > 0) {
+                $findings[$check] = $count;
+            }
+        }
+        // Explicitly do not turn empty DBs or clean counts into a release GO.
+        return [
+            'scope' => 'UC-117 SIF entitlement ledger structural integrity',
+            'read_only' => true,
+            'environment_verified' => false,
+            'production_authorized' => false,
+            'lifecycle_complete' => false,
+            'totals' => [
+                'entitlements' => $counts['entitlements'],
+                'events' => $counts['events'],
+            ],
+            'finding_counts' => $findings,
+            'structural_checks_passed' => $findings === [] && $counts['entitlements'] > 0,
+            'note' => 'Not a payment, migration, event-order, historical-coverage or AEAT certification.',
+        ];
+    }
+
+    /** @return array<string,string> Pure SELECT plan for offline verification. */
+    public static function queryPlan(): array
+    {
+        return self::QUERIES;
+    }
+}
