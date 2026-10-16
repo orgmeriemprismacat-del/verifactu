@@ -75,7 +75,12 @@ final class InvoiceBeforePaymentRecipientInput
         // A non-ES domicile must never silently become an ES document.
         if (class_exists(FiscalRecipientIdentificationBoundary::class)) {
             FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
-        } elseif ($country !== 'ES' || $type !== 'NIF' || isset($billing['id_country'])) {
+        } elseif ($country !== 'ES' || $type !== 'NIF'
+            || isset($billing['id_country'])
+            || array_key_exists('billing_document_source', $payload['uc004_context'] ?? [])) {
+            // A declared fiscal ID replacement is NEW functionality, not
+            // part of the historical ES/NIF fallback. It must not be issued
+            // without the actual UC-087 identification boundary installed.
             throw SifException::conflict('UC069 recipient identification dependency UC087 is not installed');
         }
     }
