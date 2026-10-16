@@ -4,11 +4,11 @@ on:
   pull_request:
     paths:
       - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
-      - "sif/src/Service/CourseBillingConfirmationPolicy.php"
       - "sif/src/Service/InvoicePayloadValidator.php"
       - "sif/src/Aeat/FiscalSnapshotFactory.php"
       - "sif/src/Aeat/RegistrationSnapshot.php"
-      - "web/inc/CourseBillingConfirmation.php"
+      - "sif/src/Aeat/FiscalMapper.php"
+      - "sif/tests/run-uc087-aeat-mapper-no-db.php"
       - "sif/tests/run-uc087-recipient-no-db.php"
       - ".github/workflows/uc087-recipient-no-db.yml"
   push:
@@ -29,14 +29,17 @@ jobs:
           php-version: "8.4"
           tools: none
           coverage: none
+          extensions: dom, libxml, xml, xmlwriter
       - name: Lint changed PHP
         run: |
           php -l sif/src/Service/FiscalRecipientIdentificationBoundary.php
-          php -l sif/src/Service/CourseBillingConfirmationPolicy.php
           php -l sif/src/Service/InvoicePayloadValidator.php
           php -l sif/src/Aeat/FiscalSnapshotFactory.php
           php -l sif/src/Aeat/RegistrationSnapshot.php
-          php -l web/inc/CourseBillingConfirmation.php
+          php -l sif/src/Aeat/FiscalMapper.php
+          php -l sif/tests/run-uc087-aeat-mapper-no-db.php
           php -l sif/tests/run-uc087-recipient-no-db.php
       - name: Run UC087 pure regressions (no DB or network)
-        run: php sif/tests/run-uc087-recipient-no-db.php
+        run: |
+          php sif/tests/run-uc087-recipient-no-db.php
+          php sif/tests/run-uc087-aeat-mapper-no-db.php
