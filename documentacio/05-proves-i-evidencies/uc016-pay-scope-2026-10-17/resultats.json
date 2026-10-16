@@ -1,0 +1,45 @@
+{
+  "scope": "UC-016 PAY group ordinary checkout, no real DB/bank/fiscal writes",
+  "recorded_on": "2026-10-17",
+  "base_main_sha": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
+  "candidate_branch": "audit/uc016-main-money-regression-20261017",
+  "source_blobs": {
+    "web_group_scope": "bdac3d4b4582dcb31ec81768ee78aeb29421eab5",
+    "web_checkout": "7c4be5a86ef24c2d4b80c3cefa23d6b9f2ef2eff",
+    "fake_mysqli_runner": "04b451f969bd54a6b7c001d8c4385ef311bd75fb",
+    "pure_wiring_runner": "1de983e51137d6947e07cb6c240b02dea4a0f4ae"
+  },
+  "executed": {
+    "php -n -l GroupBillingScopeReader.php": "PASS / exit 0 / PHP 8.4.24 / exact blob",
+    "php -n -l uc016_group_scope_fake_mysqli_no_db.php": "PASS / exit 0 / PHP 8.4.24 / exact blob",
+    "php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 18 / FAIL 0 / exit 0 / fake mysqli in exact-blob local mirror",
+    "isolated Reflection participantBalance() cases": "PASS 16 / FAIL 0 / exit 0 / PHP 8.4.24 / class byte-identical",
+    "GitHub-blob structural checks": "PASS 10 / FAIL 0 / exact source read / static only"
+  },
+  "previous_reproduction": {
+    "fake_mysql_exception_before_early_try": "PASS 14 / FAIL 1 (leaked cursor on execute), fixed",
+    "first_closed_cursor_fix": "PASS 15 / FAIL 0",
+    "bounded_buffers_and_fetch_error_fix": "PASS 18 / FAIL 0",
+    "significance": "These are independent unit/fake-model results; not MySQL integration, release build or bank settlement."
+  },
+  "not_executed": [
+    "php -l full canonical checkout web/pagina_efectuar_pagament_grup_automatic.php",
+    "combined web/tests/uc016_group_scope_boundary_no_db.php against a complete private checkout",
+    "GitHub Actions steps for new workflow",
+    "MySQL 8 real transactions, concurrent workers and recovery",
+    "Redsys TEST HTTP, callback signature E2E and browser",
+    "PDF/QR, AEAT, SMTP transport and Comvive deployment",
+    "PAY-DEV overlay --require-complete and live flags"
+  ],
+  "release_manifest_review": "Existing pay-domain-deployment.json declares group checkout as webFiles and GroupBillingScopeReader as webRuntimeFiles. No manifest edit.",
+  "state": "CODE_CANDIDATE_TESTED_OFFLINE; UC016_NOT_COMPLETE; NO_GO_PRE_PROD",
+  "prohibited_actions_not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "database migration",
+    "live flags",
+    "real payment",
+    "real SMTP"
+  ]
+}
