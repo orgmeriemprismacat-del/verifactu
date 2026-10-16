@@ -1,3 +1,5 @@
+> **Reconsulta de `main` durant la publicació:** ha avançat fins a `d457be972dbef5c3a3f210e652a7c494d8e2f3ca` (12 commits després del tall `d86dbe48...`). La comparació mostra **només 8 paths canviats d'UC-107/WEB**, cap fitxer UC-052 ni del nucli Redsys afectat. Per tant, la matriu de blobs d'aquesta UC es manté aplicable al tall avançat; cap canvi d'un altre front no es considera promocionat a #919. Aquest és un segon tall contrastat, no una fusió d'aquesta candidata.
+
 # UC-052 — auditoria complementària de cua Redsys i consolidació selectiva (16/10/2026)
 
 > **Tall nou i independent.** No es presumeixen vàlides les auditories prèvies; les seves proves i SHA es preserven com a històric. Cap afirmació d'aquest document acredita hosting, CI, fusió ni explotació.
