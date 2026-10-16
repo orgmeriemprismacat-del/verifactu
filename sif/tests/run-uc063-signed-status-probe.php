@@ -27,7 +27,9 @@ final class Uc063JournalStatusPdo extends PDO
         foreach ([
             'redsys_signed_callback_evidence' => $this->evidence,
             'redsys_payment_intent' => [$this->intent],
-            'redsys_notifications' => $this->notification === null ? [] : [$this->notification],
+            'redsys_notifications' => $this->notification === null ? [] : [
+                $this->notification + ['DS_ORDER' => $this->intent['DS_ORDER'] ?? null]
+            ],
             'redsys_callback_queue' => $this->job === null ? [] : [$this->job],
         ] as $table => $rows) {
             if (preg_match('/\bFROM\s+' . $table . '\b/i', $query)) {
@@ -63,6 +65,15 @@ $review = array_replace($captured, ['STATUS' => 'REVIEW_REQUIRED']);
 $rejected = array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0190']);
 $cases = [
     ['captured-confirmed-coherent', $notification, $job, [$captured], 'CONFIRMED'],
+    ['captured-case-alias-in-notification',
+        array_replace($notification, ['DS_ORDER' => '0630journal1']),
+        $job, [$captured], 'REVIEW'],
+    ['captured-contradictory-notification-order',
+        array_replace($notification, ['DS_ORDER' => '0630Journal2']),
+        $job, [$captured], 'REVIEW'],
+    ['captured-missing-notification-order',
+        array_replace($notification, ['DS_ORDER' => null]),
+        $job, [$captured], 'REVIEW'],
     ['captured-ko-coherent', $rejected, null, [array_replace($captured, ['RESPONSE_CODE' => '0190'])], 'REJECTED'],
     ['captured-without-notification', null, null, [$captured], 'REVIEW'],
     ['captured-hash-mismatch', $notification, $job, [array_replace($captured, ['PAYLOAD_HASH' => str_repeat('b', 64)])], 'REVIEW'],
