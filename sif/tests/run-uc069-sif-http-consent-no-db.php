@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+/** UC-069 SIF HMAC input contract, no DB, no network, no credentials. */
+require __DIR__ . '/bootstrap.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\InvoiceBeforePaymentHttpInputValidator;
+
+$base = [
+    'contract_version' => 'UC004-V1',
+    'action' => 'confirm',
+    'inscription_ids' => [11],
+    'entity_id' => 7,
+    'expected_fingerprint' => str_repeat('a', 64),
+];
+
+$pass = 0;
+$fail = 0;
+$run = static function (string $description, callable $fn) use (&$pass, &$fail): void {
+    try {
+        $fn();
+        $pass++;
+        echo '[PASS] ' . $description . PHP_EOL;
+    } catch (Throwable $error) {
+        $fail++;
+        fwrite(STDERR, '[FAIL] ' . $description . ': ' . $error->getMessage() . PHP_EOL);
+    }
+};
+
+foreach ([null, false, 0, 1, 'true', ['confirmed' => true]] as $value) {
+    $name = $value === null ? 'missing' : get_debug_type($value) . ':' . json_encode($value);
+    $run('SIF rejects consent ' . $name, static function () use ($base, $value): void {
+        $payload = $base;
+        if ($value !== null) {
+            $payload['confirmed_fiscal_snapshot'] = $value;
+        }
+        try {
+            InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+        } catch (SifException $error) {
+            if ($error->getCode() === 422) {
+                return;
+            }
+            throw $error;
+        }
+        throw new RuntimeException('Unconfirmed SIF fiscal request was accepted');
+    });
+}
+
+$run('SIF accepts signed explicit boolean consent', static function () use ($base): void {
+    $payload = $base;
+    $payload['confirmed_fiscal_snapshot'] = true;
+    $result = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+    if (($result['action'] ?? null) !== 'confirm'
+        || ($result['expected_fingerprint'] ?? null) !== str_repeat('a', 64)) {
+        throw new RuntimeException('Unexpected normalized fiscal acceptance');
+    }
+});
+
+$run('Preview is still read-only without consent', static function () use ($base): void {
+    $payload = $base;
+    $payload['action'] = 'preview';
+    unset($payload['expected_fingerprint']);
+    $result = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+    if (($result['action'] ?? null) !== 'preview'
+        || ($result['expected_fingerprint'] ?? false) !== null) {
+        throw new RuntimeException('Preview contract changed');
+    }
+});
+
+printf("UC-069 SIF HMAC consent: %d PASS / %d FAIL\n", $pass, $fail);
+exit($pass === 8 && $fail === 0 ? 0 : 1);
