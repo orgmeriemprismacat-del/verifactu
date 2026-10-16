@@ -29,7 +29,7 @@ final class Uc019AffiliateStmt extends PDOStatement
     public function __construct(private array $rows) {}
     public function execute(?array $params = null): bool
     {
-        if ($params !== [42]) {
+        if ($params !== [42, 'CURS-ALFA', '20', '10']) {
             throw new RuntimeException('Unexpected affiliate price identifier');
         }
         return true;
@@ -41,11 +41,11 @@ final class Uc019AffiliateStmt extends PDOStatement
 }
 
 $insc = [
-    'ID' => 101, 'TIPUS_DESC' => 4, 'VALID_DESC' => 1,
+    'ID' => 101, 'CURS' => 'CURS-ALFA', 'MES' => '10', 'TIPUS_DESC' => 4, 'VALID_DESC' => 1,
     'USOC_PAYMENT_MODEL' => 'AFFILIATE_DISCOUNT',
     'A_PAGAR' => '80.00',
 ];
-$course = ['ID_PREU' => 42];
+$course = ['ID_PREU' => 42, 'HORES' => 20];
 $rows = [['BASE_AMOUNT' => '100.00', 'AFFILIATE_AMOUNT' => '80.00']];
 $pass = 0;
 $eq = static function (mixed $expected, mixed $actual, string $name) use (&$pass): void {
@@ -74,6 +74,7 @@ $eq('20.00', $values['discount_amount'], 'discount');
 $eq('80.00', $values['net_amount'], 'affiliate net');
 $eq('AFILIACIO_USOC', $values['origin'], 'origin');
 $eq(1, count($db->sql), 'one read-only query');
+$eq(true, str_contains($db->sql[0], 'd.CURS') && str_contains($db->sql[0], 'd.MES'), 'course-edition scope matches WEB');
 
 $context = [
     'inscription' => $insc + ['IMPORT_BASE' => $values['base_amount'],
