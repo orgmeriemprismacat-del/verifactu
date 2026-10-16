@@ -9,6 +9,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\RedsysGenericIntentSourceGuard;
 use Prisma\Sif\Service\RedsysPackPaymentIntentService;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 
@@ -65,12 +66,17 @@ try {
     // Actor identity is authoritative from the signed request, never from JSON.
     $payload['created_by'] = (string) ($actor['actor_id'] ?? '');
 
+    // Authorised internal actors must still use channel-specific economic
+    // preflight. A signed caller cannot create an extra CURS/GRUP/REGAL/USOC
+    // DS_ORDER through this generic fallback.
+    $sourceType = strtoupper(trim((string) ($payload['source_type'] ?? '')));
+    (new RedsysGenericIntentSourceGuard())->assertAllowed($sourceType);
+
     $service = new RedsysPaymentIntentService(
         new RedsysPaymentIntentRepository(),
         new UuidGenerator()
     );
 
-    $sourceType = strtoupper(trim((string) ($payload['source_type'] ?? '')));
     $intent = $sourceType === 'PACK'
         ? (new RedsysPackPaymentIntentService($service))->create($db, $payload)
         : $service->create($db, $payload);

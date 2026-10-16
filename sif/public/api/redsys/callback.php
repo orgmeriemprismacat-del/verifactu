@@ -7,8 +7,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     exit;
 }
 
-require dirname(__DIR__, 3) . '/src/autoload.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Http\JsonResponse;
@@ -17,13 +15,20 @@ use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\RedsysCallbackService;
+use Prisma\Sif\Service\RedsysSignedCallbackReviewService;
 use Prisma\Sif\Service\RedsysSignatureValidator;
 use Prisma\Sif\Service\RedsysOrderCriticalSection;
 use Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository;
 use Prisma\Sif\Exception\SifException;
 
 try {
-    $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    $bootstrap = dirname(__DIR__, 3) . '/src/autoload.php';
+    $configPath = dirname(__DIR__, 3) . '/config/sif.php';
+    if (!is_file($bootstrap) || !is_file($configPath)) {
+        throw new \RuntimeException('REDSYS_CALLBACK_DEPENDENCY_UNAVAILABLE');
+    }
+    require $bootstrap;
+    $config = require $configPath;
     $db = ConnectionFactory::make($config);
     $merchantCode = trim((string) ($config['redsys']['merchant_code'] ?? ''));
     if ($merchantCode === '') {
@@ -65,6 +70,7 @@ try {
     // One DS_ORDER advisory lock serializes authenticated ingress with the
     // fiscal worker, including independent journal commits.
     $redsysOrderLock = RedsysOrderCriticalSection::acquire($db, (string) $payload['ds_order']);
+    $response = null;
     try {
     $journal = new RedsysSignedCallbackEvidenceRepository();
     // Separate committed transaction; if canonical processing later rolls
@@ -75,37 +81,16 @@ try {
     $hash = (string) $evidence['payload_hash'];
 
     $quarantineSigned = static function (string $reason) use (
-        $db, $journal, $order, $hash, $evidence
+        $db, $journal, $order, $hash, $evidence, &$response
     ): void {
-        $db->beginTransaction();
-        try {
-            $journal->markReview($db, $order, $hash);
-            (new IncidentRepository())->openDetailedWithJournal($db, [
-                'source_type' => 'REDSYS',
-                'source_id' => $order,
-                'type' => 'REDSYS_SIGNED_REVIEW',
-                'message' => json_encode([
-                    'ds_order' => $order,
-                    'reason_code' => $reason,
-                    'evidence_hash' => $hash,
-                    'action' => 'FINANCE_RECONCILIATION_NO_AUTO_SETTLEMENT',
-                ], JSON_THROW_ON_ERROR),
-                'severity' => 'HIGH',
-                'correlation_id' => 'REDSYS_SIGNED_REVIEW:' . $order,
-                'idempotency_key' => 'REDSYS_SIGNED_REVIEW|' . $order . '|' . substr($hash, 0, 32),
-                'reason_code' => $reason,
-            ]);
-            $db->commit();
-        } catch (\Throwable $failure) {
-            if ($db->inTransaction()) $db->rollBack();
-            throw $failure;
-        }
-        JsonResponse::send([
+        (new RedsysSignedCallbackReviewService($journal, new IncidentRepository()))
+            ->quarantine($db, $order, $hash, $reason);
+        $response = [
             'ok' => true,
             'duplicate' => (bool) $evidence['duplicate'],
             'ds_order' => $order, 'status' => 'REVIEW',
             'queue_status' => null,
-        ]);
+        ];
     };
 
     // Retry incident creation even when the first committed receipt already
@@ -115,12 +100,9 @@ try {
         return;
     }
     if ($evidence['review_required']) {
-        // No automatic reprocessing after a review decision, even if a
-        // subsequent intent appears with the same legacy DS_ORDER.
-        JsonResponse::send([
-            'ok' => true, 'ds_order' => $order, 'duplicate' => true,
-            'status' => 'REVIEW', 'queue_status' => null,
-        ]);
+        // Repair a missing incident after a crash/storage failure, without
+        // passing the quarantined receipt back into canonical processing.
+        $quarantineSigned('SIGNED_EVIDENCE_REVIEW_REQUIRED');
         return;
     }
 
@@ -142,10 +124,24 @@ try {
     if (($result['status'] ?? null) === 'REVIEW') {
         $journal->markReview($db, $order, $hash);
     }
-    JsonResponse::send($result);
+    $response = $result;
     } finally {
         RedsysOrderCriticalSection::release($db, $redsysOrderLock);
+        // Publish one response only after cleanup succeeds. A release failure
+        // must not append a second JSON document after an already-sent success.
+        if ($response !== null) {
+            JsonResponse::send($response);
+        }
     }
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Native response also works when autoload/JsonResponse itself failed.
+    // Only deliberate client errors retain their public validation message.
+    $clientError = $exception instanceof SifException
+        && $exception->getCode() >= 400 && $exception->getCode() < 500;
+    http_response_code($clientError ? $exception->getCode() : 500);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'error' => $clientError ? $exception->getMessage() : 'REDSYS_CALLBACK_FAILED',
+    ], JSON_INVALID_UTF8_SUBSTITUTE);
 }
