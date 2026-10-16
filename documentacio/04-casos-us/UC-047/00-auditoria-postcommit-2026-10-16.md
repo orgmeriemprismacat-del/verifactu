@@ -130,3 +130,8 @@ La implementació no assumeix que `PDO::beginTransaction()` garanteixi reversibi
 ## Complement de revisió UC-047 — bloqueig preprojecció d'un resultat terminal incomplet
 
 A `RedsysCallbackWorker::assertCompletedResult()`, `PROCESSED` exigeix `ok=true`, `uuid_factura` i `uuid_payment` no buits. La via `legacy_sync` de `RedsysLegacySyncingProcessor` comprovava `ok` i el final de transacció SIF, però podia començar la projecció WEB amb `uuid_payment` absent: després, el worker rebutjaria igualment el resultat terminal. Aquesta branca afegeix una comprovació prèvia de `uuid_payment` (cadena no buida), sense canviar l'emissió ni el cobrament SIF. La regressió `sif/tests/run-uc047-postcommit-no-db.php` incorpora absent/buit i verifica cap mutació llegada. **Proves noves no executades en aquesta revisió**, i no equival a E2E ni a política de recuperació resolta.
+
+
+## Regressió d'integració antiga reemplaçada (UC-047 / PACK)
+
+`sif/tests/Integration/RedsysLegacySyncingProcessorTest.php` encara donava per esperada l'escriptura directa `PAGAMENT = A_PAGAR` i un PACK sense `uuid_payment`. Això és incompatible amb el `LegacyPackLedgerProjectionGuard` canònic i amb `RedsysCallbackWorker::assertCompletedResult()`. El test s'ha **adaptat**: exigeix `409` i cap escriptura WEB quan falta l'identificador de cobrament, i el doble PDO declara que no hi ha transacció SIF oberta. La prova positiva PACK amb fons originals verificats continua sent responsabilitat de la seva suite i de MySQL; aquí no es declara PACK complet. **Test adaptat NO EXECUTAT en aquesta revisió.**
