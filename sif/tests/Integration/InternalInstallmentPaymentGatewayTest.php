@@ -266,6 +266,75 @@ final class InternalInstallmentPaymentGatewayTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
     }
 
+
+    public function testWorkspaceRejectsNewChargeOnInactiveInvoiceAndAuditsNoMoney(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $db->prepare("UPDATE factura SET ESTAT_FACTURA = 'CANCELLED' WHERE UUID_FACTURA = ?")
+            ->execute([$invoice['uuid_factura']]);
+
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->gateway($db, ['FACTURACIO'])->register(
+                $db,
+                $this->actor('gestio-real', ['FACTURACIO'], '88888888-8888-4888-8888-888888888888'),
+                [
+                    'contract_version' => 'UC023-WORKSPACE-V1',
+                    'uuid_factura' => $invoice['uuid_factura'],
+                    'payment_payload' => $this->workspacePayload($invoice['uuid_factura']),
+                ]
+            );
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same('REQUESTED,REJECTED', (string) $db->query(
+            "SELECT GROUP_CONCAT(RESULT ORDER BY ID) FROM payment_action_event"
+        )->fetchColumn());
+    }
+
+    public function testWorkspaceReplayAfterFiscalFamilyChangeReusesSamePaymentAndFund(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $prepared = $this->workspacePayload($invoice['uuid_factura']);
+        $gateway = $this->gateway($db, ['FACTURACIO']);
+        $first = $gateway->register(
+            $db,
+            $this->actor('gestio-real', ['FACTURACIO'], '99999999-9999-4999-8999-999999999999'),
+            [
+                'contract_version' => 'UC023-WORKSPACE-V1',
+                'uuid_factura' => $invoice['uuid_factura'],
+                'payment_payload' => $prepared,
+            ]
+        );
+        $db->prepare("UPDATE factura SET ESTAT_FACTURA = 'CANCELLED' WHERE UUID_FACTURA = ?")
+            ->execute([$invoice['uuid_factura']]);
+        $replayed = $gateway->register(
+            $db,
+            $this->actor('gestio-real', ['FACTURACIO'], 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+            [
+                'contract_version' => 'UC023-WORKSPACE-V1',
+                'uuid_factura' => $invoice['uuid_factura'],
+                'payment_payload' => $prepared,
+            ]
+        );
+
+        Assert::same(true, $replayed['idempotency_reused']);
+        Assert::same($first['uuid_payment'], $replayed['uuid_payment']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same('REQUESTED,SUCCEEDED,REQUESTED,REUSED', (string) $db->query(
+            "SELECT GROUP_CONCAT(RESULT ORDER BY ID) FROM payment_action_event"
+        )->fetchColumn());
+    }
+
     private function workspacePayload(string $uuid): array
     {
         return [
