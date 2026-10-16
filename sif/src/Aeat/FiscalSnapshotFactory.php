@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Aeat;
 
+use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
 use Prisma\Sif\Exception\SifException;
 
 /**
@@ -79,6 +80,9 @@ final class FiscalSnapshotFactory
                 );
             }
         }
+        // UC-087: no immutable snapshot for a foreign ID that the official
+        // NIF-only AEAT recipient mapper cannot currently represent.
+        FiscalRecipientIdentificationBoundary::assertRepresentableAsNif($billing);
     }
 
     /** The renderer never substitutes an absent VAT quota or classification. */
