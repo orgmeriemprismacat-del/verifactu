@@ -38,22 +38,29 @@ header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html>
 <html lang="ca">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagaments dels meus cursos · PrisMa</title><script defer src="js/course-payment.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagaments dels meus cursos · PrisMa</title><script defer src="js/course-payment.js"></script><script defer src="js/course-confirmation.js"></script></head>
 <body data-pay-origin="<?= $html($payOrigin) ?>">
 <main><h1>Pagaments dels meus cursos</h1>
-<p>Pots continuar el pagament de la teva inscripció. Si necessites ajuda, contacta amb secretaria.</p>
+<p>Pots continuar el pagament o recuperar el comprovant segur d’una matrícula existent, encara que ja estigui pagada. Si necessites ajuda, contacta amb secretaria.</p>
 <p id="course-payment-message" role="status" aria-live="polite"></p>
 <?php if ($courses === []): ?><p>No hi ha cursos disponibles en aquest compte.</p><?php else: ?>
-<table><thead><tr><th>Curs</th><th>Edició</th><th>Inscripció</th><th>Pagament</th></tr></thead><tbody>
+<table><thead><tr><th>Curs</th><th>Edició</th><th>Inscripció</th><th>Pagament</th><th>Confirmació</th></tr></thead><tbody>
 <?php foreach ($courses as $course):
     $canPay = true;
     try { ExistingCoursePaymentAccess::assertPayable($course, $username); ExistingCoursePaymentAccess::idpag((string) $course['IDPAG']); }
     catch (Throwable $error) { $canPay = false; }
+    // Display only; obtainUrlConfirmacio.php rechecks session, owner, state,
+    // product, IDPAG uniqueness and the configured recovery gate on each request.
+    $canConfirm = in_array((string)($course['INSC CURS'] ?? ''), ['0','1'], true)
+        && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true);
 ?>
 <tr><td><?= $html($course['CURS']) ?></td><td><?= $html($course['MES']) ?>/<?= $html($course['ANY']) ?></td><td><?= $html($course['ID']) ?></td><td>
 <?php if ($canPay): ?><button type="button" class="payInsc" data-idpag="<?= $html($course['IDPAG']) ?>">Continuar el pagament</button>
 <?php elseif (ExistingCoursePaymentAccess::balanceState($course) === 'NO_PENDING_AMOUNT'): ?>Sense import pendent.
 <?php else: ?>Consulta el pagament amb secretaria.<?php endif; ?>
+</td><td>
+<?php if ($canConfirm): ?><button type="button" data-uc107-confirmation="1" data-id-insc="<?= $html($course['ID']) ?>">Obtenir confirmació segura</button>
+<?php else: ?>Consulta secretaria.<?php endif; ?>
 </td></tr>
 <?php endforeach; ?></tbody></table><?php endif; ?>
 </main></body></html>
