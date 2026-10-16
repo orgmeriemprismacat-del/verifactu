@@ -25,7 +25,9 @@ try {
         throw new RuntimeException('PACK_STATUS_ORIGIN_INVALID', 403);
     }
     $identity = PayPackReturnContext::resolve($_GET['view'] ?? null);
-    $payment = (new PayPackStatusClient())->read($identity['ds_order'], $identity['idpag']);
+    $payment = (new PayPackStatusClient())->read(
+        $identity['ds_order'], $identity['idpag'], $identity['uuid_intent']
+    );
     echo json_encode(['ok' => true, 'payment' => $payment], JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     $code = in_array($error->getCode(), [403, 410], true) ? $error->getCode() : 503;
