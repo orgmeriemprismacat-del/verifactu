@@ -71,3 +71,39 @@ php sif/tests/run-uc002-manual-notice-offline.php
 **Proves locals afegides fora del checkout remot:** V8 ha compilat el JS canònic de la PR i ha executat sis casos reals sobre `paymentRowsHtml`: **6 PASS / 0 FAIL** (autoritzat, lector, PENDING, REDSYS, REFUND, CLAIM). Comprovació estàtica SHA de les dues capçaleres PHP: els 503 apareixen abans de qualsevol require, consulta de config o autenticació (PASS). El runner de 21 casos i les proves noves de HTTP/Node del repositori complet **continuen NO EXECUTAT en aquesta sessió**; no convertir la inspecció en proves de servidor.
 
 **Límit deliberat:** encara no existeix cap prova d'E2E real amb un operador, WEB/SIF MySQL, sessió, HMAC i SMTP. El botó visible en el codi desenvolupat no serà accessible mentre el workspace general continuï en 503. La correcció del test de font canònica és la PR separada #1016, sense solapament; ha de reexecutar-se amb la versió final de #903. El token de CSRF no substitueix el rol HMAC al SIF. Cap activació ni merge feta.
+
+## Lector WEB separat i verificació final del lot
+
+Per evitar una elevació de permisos del connector llegat, les dues CLI i l'API PAY han deixat d'utilitzar `ConnectionFactory::makeLegacy` i invoquen la nova `Uc002ManualNoticeWebReader::connect`. El lector exigeix una connexió privada explícita i no pot reutilitzar el DSN del SIF ni el del legacy genèric. Variables **a configurar només durant la fase d'entorn, fora de Git**:
+
+```text
+SIF_UC002_WEB_NOTICE_READER_DSN
+SIF_UC002_WEB_NOTICE_READER_USER
+SIF_UC002_WEB_NOTICE_READER_PASSWORD
+```
+
+Les credencials han de ser d'un compte WEB amb **SELECT exclusivament sobre els camps necessaris d'inscripcions** i metadades imprescindibles, sense UPDATE ni privilegis sobre SIF, GESTIO o INTRANET. La funció revalida la parella real de noms de base de dades: DEV `sif_dev / web_dev`, PRE `sif_pre / web_pre`, TEST sintètic aïllat `sif_test_uc002_notice / sif_test_uc002_notice_web`. L'entorn production és prohibit. La validació de grants, servidors, DSN, esquema físic i existència de les dades **NO EXECUTAT**. Les variables actuals no s'han creat ni activat.
+
+### Evidència complementària de codi i barreres (mateix 17/10)
+
+S'han tornat a consultar els blobs exactes de GitHub i materialitzat selectivament els fitxers executables en un directori de proves temporal; `git hash-object` ha coincidit amb els blobs publicats, inclosos planificador, servei, compositor, worker, lector, dues CLI i dos endpoints. Amb **PHP 8.4.24**:
+
+| Abast real | Resultat |
+| --- | --- |
+| Funcions pures (import, UUID, hash, replay i errors) | **23 PASS, 0 FAIL** |
+| Servei d'origen, encolat, rollback i anchor amb PDO sintètic | **10 PASS, 0 FAIL** |
+| Compositor, destinatari, dry-run, SENDING sense doble SMTP | **9 PASS, 0 FAIL** |
+| Lector dedicat: prod prohibida, secrets absents, DSN SIF prohibit | **3 PASS, 0 FAIL** |
+| Javascript de cronologia real executat en V8 (editor/lector/PENDING/Redsys/REFUND/CLAIM) | **6 PASS, 0 FAIL** |
+| HTTP loopback GET/POST/PUT/HEAD/DELETE sobre els dos PHP exactes, sense sessió | **10 PASS, 0 FAIL** |
+| `php -l` sobre nou serveis/CLI/endpoints exactes | **9 PASS, 0 FAIL** |
+
+**No sumar aquests resultats com si fossin 70 proves independents:** els 9 lints i les 8 invocacions CLI de barreres verifiquen propietats ja incloses en part a les altres proves; total de proves dirigides de comportament **45 PHP + 6 JS + 10 HTTP**, sense afirmar suite GitHub completa. Les execucions amb PDO sintètic no acrediten SQL real, FKs, locks d'InnoDB, transport SMTP o sessió autenticada. El runner GitHub de 21 escenaris i l'script agregador de lint/503 s'han publicat però **NO EXECUTAT aquí sobre el checkout complet de #903**.
+
+El consumidor JS presenta PENDING com «en cua, no enviat», SENT com «ja consta notificat» i SENDING/FAILED/CANCELLED com «requereix revisió», sense reintentar el cobrament. La comprovació addicional de la línia fiscal requereix coincidència d'`ID_FACTURA_LINIA` amb una línia positiva de la mateixa matrícula; `receipt_reference_hash` forma part del snapshot outbox per detectar alteracions del rebut original. Aquestes garanties ja estan a la candidata, **no** al main revisat.
+
+**NO EXECUTAT** després de la darrera composició: tests reals HMAC+ACL+CSRF després de retirar les barreres 503, HTML/DOM de navegador, fonts/receptors multiinscripció, MySQL8/concurrència de 2 connexions, SMTP DEV cap a QA, directoris/configuració del hosting, BDs separades i CI executable. Cap prèvia es reetiqueta com a PASS general ni com a permís de deploy.
+
+**Revalidació del main:** després de `main@89859625...`, s'ha observat `main@f7a85d919c9f53d51771c89d99b6684b4ed0d483`; comparació amb 92 commits i 65 paths de delta, **cap dels 16 paths propis de notificació coincidents**. #929 i #946 continuen avançant independentment; no se n'ha absorbit cap delta. No executar merge sense permís.
+
+**Estat de tancament:** el **codi preparatori del rebut manual opt-in** està desenvolupat, documentat i amb proves dirigides sobre fonts exactes. **NO GO operatiu i UC-002 global encara PARCIAL** mentre continuïn 503, modal legacy save/send, variants d'altres UCs, dependències compartides i proves d'entorn.
