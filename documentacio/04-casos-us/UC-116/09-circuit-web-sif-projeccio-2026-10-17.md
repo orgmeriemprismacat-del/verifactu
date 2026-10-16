@@ -32,3 +32,7 @@ Consultats AGENTS.md, registre/protocol DEC-GOV, la fitxa històrica v2.2 UC-116
 **Configuració posterior:** secrets HMAC fora de Git, SIF_ENV, SIF_LEGACY_DB_DSN, WEB_UC116_SIF_KEY_ID/SECRET/ACTOR/ROLE, SIF_UC116_ENROLLMENT_ACTOR/ROLE, SIF_UC116_SUBMIT_GRANT_TTL, SIF_UC116_ROLES_BY_ACTION_JSON, root privat, InnoDB i SIF_UC116_PROJECTION_ENABLED (OFF). No s'autoritza activació per haver publicat aquests fitxers.
 
 **Resultat:** implementació de fronts no compartits i documentació versionable, sense suposar UC completada, integrada o desplegada.
+
+## Addenda 17/10 — compte WEB de projecció segregat
+
+La revisió del runtime ha confirmat que `ConnectionFactory::makeLegacy` s'alimenta del compte `SIF_LEGACY_DB`, definit com a lector. **SUPERADA PER aquesta addenda** qualsevol instrucció anterior que el fes servir per INSERT/UPDATE de projecció. El CLI fa servir `DiscountEvidenceWebWriterConnection` amb credencials independents `SIF_UC116_WEB_WRITE_DSN`, `SIF_UC116_WEB_WRITE_USER`, `SIF_UC116_WEB_WRITE_PASSWORD`, `SIF_UC116_PROJECTION_ENABLED=1` i SIF_ENV DEV/TEST/PRE; cap valor predeterminat, activació o secret. El compte s'ha de provisionar amb privilegis mínims de SELECT de fonts comercials, INSERT/SELECT de `discount_documentary_projection` i UPDATE estrictament de `inscripcions.VALID_DESC`, després de revisar SQL real i proves. No reutilitzar el compte d'UC-019 ni ampliar el lector. Sense proves de BD o permisos provisionats, la projecció roman NO-GO.
