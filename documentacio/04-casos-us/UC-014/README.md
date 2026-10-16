@@ -1,5 +1,13 @@
 # UC-014 — compra i cobrament de CURS: estat revalidat
 
+
+> **ESTAT CANÒNIC DE DESENVOLUPAMENT · 16/10/2026 · integració #952:** les PR #949, #835, #838, #875, #909, #947 i #951 estan fusionades a `main`; la PR #952 incorpora a `main`, en el mateix merge que publica aquesta nota, el contracte estricte d'identitat/import/UUID de l'outbox de CURS i la regressió associada. **Quan #952 consti `merged=true`, el desenvolupament conegut del cobrament ordinari UC-014 queda COMPLET/INTEGRAT**: checkout i dades fiscals, intenció, pagament total/fraccions, factura prèvia o mixta, Redsys/worker/ledger, projecció WEB, outbox i retorn consultable. Aquesta qualificació és per revisió de codi i fusions verificades, **no equival a prova funcional ni desplegament**. `original/` i `codi-drive/` són històrics, no font de codi pendent.
+>
+> **VALIDACIÓ I OPERACIÓ AJORNADES per indicació de la responsable:** PHP/Node/MySQL/E2E, Redsys sandbox, SMTP, AEAT i evidències d'entorn; migració additiva #838 versionada, **no aplicada**; flags de tall/worker OFF, cap FTP o producció. No presentar aquests gates com a funcionalitats per programar ni com a proves PASS. El cas UC-014a/TALLER i la resta de variants/UC externes mantenen els seus estats separats.
+>
+> Les notes datades de sota («#947/#951/#952 en branca», «#949 no integrat», «#835/#838 no integrat» i «retorn sense consulta») queden **SUPERADES PER aquest estat canònic després de fusionar #952**; es preserven literalment com a antecedents. Detall: [revalidació de fusions](2026-10-16-revalidacio-postmerge-cinc-pr.md), [frontera d'identitats de notificació](2026-10-16-notificacio-curs-identitat-import-exacte.md) i [enduriment PAY](2026-10-16-curl-configuracio-fail-closed.md).
+
+
 > **REVALIDACIÓ D'INTEGRACIÓ · 16/10/2026 · `main@94c00768ee1e04074305431adf3d19035f5b4e6d`:** #947 ha estat **fusionada** (transport cURL fail-closed, confirmació de `billing` retornada, pantalla de pagament i bindings exactes). #949/#835/#838/#875/#909 continuen integrades. #951 (consulta terminal CURS) i #952 (validació estricta de notificacions) són encara propostes de codi a data d'aquest tall; no comptar-les com a `main` fins a la seva fusió. Les notes inferiors que descriuen #947 com a draft o que indiquen «cap de les tres PR fusionada» queden **SUPERADES PER aquest estat** i es conserven com a antecedents. Les proves i evidències d'entorn continuen ajornades i els flags operatius no s'han activat.
 
 
