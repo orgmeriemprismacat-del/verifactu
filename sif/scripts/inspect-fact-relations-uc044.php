@@ -90,7 +90,10 @@ try {
             throw new RuntimeException('TOO_MANY_WEB_SOURCES');
         }
     }
-    $stmt = $web->prepare('SELECT FACTURA_RELACIONADA, SIF_UUID_FACTURA, SYNC_STATE FROM fact_rels WHERE SIF_UUID_FACTURA = ? LIMIT 501');
+    // WEB.SIF_UUID_FACTURA uses ascii_bin; historical mixed-case UUIDs must
+    // remain visible to this inspector, consistently with the integrated writer.
+    // This is a DEV/SELECT-only diagnostic; benchmark the LOWER predicate on real data.
+    $stmt = $web->prepare('SELECT FACTURA_RELACIONADA, SIF_UUID_FACTURA, SYNC_STATE FROM fact_rels WHERE LOWER(SIF_UUID_FACTURA) = ? LIMIT 501');
     $stmt->execute([$uuid]);
     $webLinks = $stmt->fetchAll(PDO::FETCH_ASSOC);
     if (count($webLinks) > 500) {
