@@ -88,3 +88,67 @@ La comprovació del **call graph** dels scripts SIF existents detecta dues vies 
 4. Tests `InvoiceBeforePaymentServiceTest` i `InvoiceBeforePaymentLegacyScriptsTest`: els primers exerciten el servei fiscal aïllat com a fixture i **no proven acceptació UC-069**; el segon contenia una asserció obsoleta sobre `issueBeforePayment($prepared['input'])` que es va actualitzar per exigir `fromPreview`, callback i escriptor d'auditoria, sense relaxar la prohibició de pagament/sync legacy.
 
 **Pendents funcionals separats:** (a) propietari i política dels CLI de test, (b) validació end-to-end de la crida interna signada amb consentiment d'operador; `SifInternalApiClient.php` és fitxer ocupat per PR #852; (c) qualsevol via d'emissió UC-001/004 addicional no comprovada. Cap canvi de flags, autorització d'entorn ni migració. **No promocionar els scripts CLI a un GO d'UC-069.**
+
+
+## Enduriment del commit i frontera signada (continuació de la PR #944)
+
+**FRONTERA SIF — UC069-SIGNED-03:** `sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php` ara rebutja `action=confirm` quan el cos HMAC no conté `confirmed_fiscal_snapshot === true`, encara que el proxy o el navegador hagin validat el fingerprint. `preview` continua sense consentiment. El camp **no és encara transmès per** `intranet/SifInternalApiClient.php` de `main`: el fitxer és responsabilitat de la PR #852, on s'ha deixat la incidència i la prova exacta. **No integrar ni activar el circuit fins que productor i SIF coincideixin.**
+
+**BYPASS CLI — UC069-ISSUE-04:** `InvoiceBeforePaymentService::issueBeforePayment()` rebutja un caller que no proporcioni callback `beforeCommit` en `local/DEV/PRE/PROD`; es manté el contracte sense callback únicament en `test/testing` per a proves sintètiques. El guard és `InvoiceBeforePaymentFiscalConsentGate`. Això tanca el bypass directe de l'adaptador a entorns reals, però **no converteix una funció callback arbitrària en prova d'acceptació**.
+
+**POSTCONDICIÓ TRANSACCIONAL — UC069-COMMIT-05:** abans de donar per bona una factura, `InvoiceBeforePaymentService` calcula el hash canònic del payload i executa el callback d'acceptació, seguit de `InvoiceBeforePaymentFiscalConfirmationRepository::assertRecorded()`, encara dins de la mateixa transacció propietat de `InvoiceService`. La postcondició exigeix `billing_profile_history` (versió 1, hash correcte, JSON que coincideix amb el payload) **i exactament un** `sif_audit_event` `CONFIRM_FISCAL_SNAPSHOT/SUCCEEDED` per aquell `UUID_FACTURA` i hash. Callback buit, perfil sense auditoria, duplicat o snapshot manipulat → **409 abans del COMMIT**. No es crea una via fiscal alternativa ni es registra cobrament.
+
+### Seqüència del codi candidat i punts de fallada
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Operador as Operador INTRANET
+    participant UI as UI UC-004 (503 actual)
+    participant Proxy as Proxy autenticat (503 actual)
+    participant Client as Client HMAC (#852 pendent)
+    participant API as API SIF before-payment
+    participant Prep as Preparació i confirmació UC-069
+    participant Invoice as InvoiceService
+    participant Evidence as Repositori evidència UC-069
+    participant DB as BD SIF
+    Operador->>UI: Revisa receptor, domicili, línies, total, IVA
+    UI->>Proxy: POST confirm + acceptació=true + fingerprint + CSRF
+    Proxy->>Client: Normalitza IDs i exigeix acceptació
+    Client->>API: POST signat amb acceptació=true (pendent #852)
+    API->>API: HMAC, rol escriptura, contracte UC004
+    API->>Prep: Reconstruir dades autoritatives + comprovar fingerprint
+    Prep->>Invoice: issueBeforePayment amb callback acceptació
+    Invoice->>DB: BEGIN, locks, factura+registre+hash+jobs
+    Invoice->>Evidence: callback dins de la transacció
+    Evidence->>DB: INSERT perfil fiscal i audit
+    Invoice->>Evidence: assertRecorded(UUID, hash)
+    alt Evidència íntegra
+        Evidence-->>Invoice: OK
+        Invoice->>DB: COMMIT
+        Invoice-->>Operador: UUID, versió confirmada; documents en cua
+    else Acceptació/integritat incorrecta
+        Evidence-->>Invoice: Error 403/409/422
+        Invoice->>DB: ROLLBACK
+        Invoice-->>Operador: Revisar dades; cap emissió nova
+    end
+```
+
+### Execució local i límits (PHP 8.4.24)
+
+| Runner | Resultat executat | Què prova i què NO prova |
+| --- | --- | --- |
+| `sif/tests/run-uc069-confirmation-no-db.php` | **7 PASS / 0 FAIL** | Receptor/actor/fingerprint; no credencials ni BD |
+| `sif/tests/run-uc069-persistence-no-db.php` | **15 PASS / 0 FAIL** | Perfil/auditoria/replay/rollback **en doble PDO**, no SQL MySQL |
+| `sif/tests/run-uc069-sif-http-consent-no-db.php` | **8 PASS / 0 FAIL** | Contracte HTTP del SIF i booleà estricte, no HMAC real |
+| `sif/tests/run-uc069-issue-gate-no-db.php` | **12 PASS / 0 FAIL** | Entorns sintètics i entrada real del servei sense callback, no emissió |
+| Lint dels PHP selectius | **PASS** | Sintaxi, no comportament integral |
+| MySQL8/dues sessions, HTTP signat, sessió/CSRF real, PDF/QR/AEAT/SMTP, DEV/PRE/PROD | **NO EXECUTAT** | Ajornat expressament; no s'ha fet cap DDL, flag, FTP ni desplegament |
+
+**Evidència de reproducció:** còpies locals selectives dels fitxers PHP, amb `git hash-object` igual als blobs GitHub de cada executant. No és un checkout íntegre. Les CI de la branca reporten jobs amb `steps=[]` en les consultes fetes: *fallada d'infraestructura*, no atribuir-les a cap test PHP executat.
+
+**Pendents de dades/decisió:** UC-128 / UC-087 exigeixen província i política d'identificació del receptor segons país. `InvoiceBeforePaymentBillingPartyRepository` llegeix la taula legacy `entitats` sense camp de província i exposa `province=null`. No suposar Barcelona per CP/població, ni inventar un `BILLING_PROVINCE` en una factura; cal una font/captura fiable i el seu transport HMAC per resoldre aquest prerequisit. La confirmació integrada de comanda WEB/PAY i els diferents receptors de PACK/GRUP segueixen fronts independents, sense GO.
+
+**Separació dels callers:** el bypass per `InvoiceBeforePaymentService` queda limitat als tests sintètics; un caller que invoqui directament `InvoiceService::issueInvoice()` amb flags UC-004 fora de la frontera de servei **requereix comprovació/guard propi al front de l'emissor central** (fitxer compartit reservat, no modificar en aquesta PR). Els CLI antics no constitueixen evidència humana i no són canals validats d'UC-069.
+
+**Estat:** IMPLEMENTACIÓ PARCIAL PUBLICADA A PR #944; NO-GO d'activació i tancament de la UC. Cap merge, desplegament, FTP, migració física, flag ni escriptura de dades reals.
