@@ -1,0 +1,29 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__) . '/inc/PersonalPromotionPreview.php';
+$base = ['DNI'=>'DOC-A','MES'=>'10','CURS'=>'CURS','PERCENTATGE'=>20,'USED'=>0,
+ 'DATAI'=>'2026-10-15 10:00:00','DATAF'=>'2026-10-17 23:59:59',
+ 'TIPUS_CALC'=>0,'PREU'=>'0.00','PREU_FIX'=>'0.00','ACUM'=>0];
+$now = new DateTimeImmutable('2026-10-16 12:00:00', new DateTimeZone('Europe/Madrid'));
+$cases = [
+ ['valid', $base, 'DOC-A','CURS','10',true],
+ ['other holder',$base,'DOC-B','CURS','10',false],
+ ['missing holder',$base,'','CURS','10',false],
+ ['other course',$base,'DOC-A','OTHER','10',false],
+ ['other edition',$base,'DOC-A','CURS','11',false],
+ ['used',array_replace($base,['USED'=>1]),'DOC-A','CURS','10',false],
+ ['accumulation',array_replace($base,['ACUM'=>1]),'DOC-A','CURS','10',false],
+ ['expired',array_replace($base,['DATAF'=>'2026-10-15 23:59:59']),'DOC-A','CURS','10',false],
+ ['future',array_replace($base,['DATAI'=>'2026-10-17 10:00:00']),'DOC-A','CURS','10',false],
+ ['bad percentage',array_replace($base,['PERCENTATGE'=>120]),'DOC-A','CURS','10',false],
+ ['holderless',array_replace($base,['DNI'=>'']),'','CURS','10',true],
+ ['bad amount',array_replace($base,['TIPUS_CALC'=>2,'PREU_FIX'=>'invalid']),'DOC-A','CURS','10',false]
+];
+foreach ($cases as [$name,$row,$holder,$course,$edition,$expected]) {
+ $response=PersonalPromotionPreview::render($row,$holder,$course,'30',$edition,$now);
+ if (($response!=='0')!==$expected || str_contains($response,'DOC-A')
+     || ($expected && (explode('|',$response)[3]??null)!=='')) {
+  throw new RuntimeException('Failed: '.$name);
+ }
+}
+echo 'PASS '.count($cases)." checks\n";
