@@ -69,10 +69,14 @@ final class SifUc004IssueRequestValidator
                 throw new InvalidArgumentException('Invalid billing_province', 422);
             }
             $province = trim($province);
+            // Keep the proxy's exact character-level rule aligned with
+            // InvoiceBeforePaymentProvinceInput on SIF, including php -n.
             $length = function_exists('mb_strlen')
-                ? mb_strlen($province, 'UTF-8') : strlen($province);
-            if ($length < 2 || $length > 100
-                || preg_match('/\S/u', $province) !== 1
+                ? mb_strlen($province, 'UTF-8')
+                : preg_match_all('/./us', $province);
+            if (!is_int($length) || $length < 2 || $length > 100
+                || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
+                || preg_match('/\p{Cf}/u', $province) === 1
                 || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
                 throw new InvalidArgumentException('Invalid billing_province', 422);
             }
