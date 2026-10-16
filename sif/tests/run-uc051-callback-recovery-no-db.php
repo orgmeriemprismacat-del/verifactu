@@ -45,23 +45,31 @@ namespace Prisma\Sif\Database {
             $this->snapshot = null; return true;
         }
         public function prepare(string $query, array $options = []): \PDOStatement|false {
-            if (!str_contains($query, 'FROM errors_verifactu WHERE IDEMPOTENCY_KEY = ?')) {
-                throw new \RuntimeException('Unexpected SQL');
-            }
+            // On unknown/mismatch/conflict there is no matching canonical
+            // late-authorized notification to reuse. Production looks this up
+            // before deciding to repair the generic signed-review incident.
+            $kind = str_contains($query, 'FROM redsys_notifications')
+                ? 'canonical-notification'
+                : (str_contains($query, 'FROM errors_verifactu WHERE IDEMPOTENCY_KEY = ?')
+                    ? 'incident' : null);
+            if ($kind === null) throw new \RuntimeException('Unexpected SQL');
             if ($this->failLookup) throw new \RuntimeException('Synthetic lookup failure');
-            return new FixtureStatement($this);
+            return new FixtureStatement($this, $kind);
         }
     }
     final class FixtureStatement extends \PDOStatement {
-        public function __construct(private FixtureDb $db) {}
+        public function __construct(private FixtureDb $db, private string $kind) {}
         public function execute(?array $params = null): bool {
-            if ($params !== ['REDSYS_SIGNED_REVIEW|051000000001|' . str_repeat('a', 32)]) {
-                throw new \RuntimeException('Wrong incident binding');
-            }
+            $expected = $this->kind === 'canonical-notification'
+                ? ['051000000001', '051000000001']
+                : ['REDSYS_SIGNED_REVIEW|051000000001|' . str_repeat('a', 32)];
+            if ($params !== $expected) throw new \RuntimeException('Wrong review binding');
             return true;
         }
         public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed {
-            return $this->db->incident ?? false;
+            return $this->kind === 'canonical-notification'
+                ? false // no late-authorized REVIEW notification in these paths
+                : ($this->db->incident ?? false);
         }
     }
 }
