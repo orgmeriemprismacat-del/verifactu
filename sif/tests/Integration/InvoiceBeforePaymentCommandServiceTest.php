@@ -58,19 +58,32 @@ final class InvoiceBeforePaymentCommandServiceTest
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026]
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO']
         );
         $second = $commands->confirm(
             [11],
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026]
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO']
         );
 
         Assert::same(false, $first['idempotency_reused']);
         Assert::same(true, $second['idempotency_reused']);
         Assert::same($first['uuid_factura'], $second['uuid_factura']);
+        Assert::same($preview['fingerprint'], $first['fiscal_confirmation_hash']);
+        Assert::same(1, (int) $first['fiscal_confirmation_version']);
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM billing_profile_history WHERE SUBJECT_TYPE = 'FACTURA'"
+        )->fetchColumn());
+        $storedHash = $db->prepare(
+            'SELECT SNAPSHOT_HASH FROM billing_profile_history WHERE SUBJECT_ID = ?'
+        );
+        $storedHash->execute([$first['uuid_factura']]);
+        Assert::same($preview['fingerprint'], $storedHash->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'CONFIRM_FISCAL_SNAPSHOT'"
+        )->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(
             1,
