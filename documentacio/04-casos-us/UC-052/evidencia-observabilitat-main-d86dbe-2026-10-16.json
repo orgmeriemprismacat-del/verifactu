@@ -155,5 +155,12 @@
     "commits": 12,
     "files_changed": 8,
     "classification": "UC-107 WEB and docs only; no UC-052 or shared Redsys path"
+  },
+  "main_sha_after_recheck_final": "b3673d625adf2ded061e26f5eda278ae0b26a674",
+  "main_final_delta": {
+    "base": "d457be972dbef5c3a3f210e652a7c494d8e2f3ca",
+    "head": "b3673d625adf2ded061e26f5eda278ae0b26a674",
+    "commits": 10,
+    "changed_scope": "UC-020, UC-020a, UC-107 and WEB pricing/enrollment; no UC-052 or SIF Redsys paths"
   }
 }
