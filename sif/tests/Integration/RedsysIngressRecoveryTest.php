@@ -106,6 +106,75 @@ final class RedsysIngressRecoveryTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testSharedReviewEvidenceBlocksProcessorBeforeAnyFiscalOrEconomicWrite(): void
+    {
+        $db = TestDatabase::fresh();
+        $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
+        $order = '1234PACK901';
+        $this->queuedSharedJob($db, $order, 'PACK');
+        $receipt = $this->receiptFor($order);
+        (new RedsysSignedCallbackEvidenceRepository())->archiveVerified($db, $receipt, true);
+
+        $processor = new class implements RedsysJobProcessor {
+            public int $calls = 0;
+            public function process(\PDO $sifDb, array $job): array
+            {
+                $this->calls++;
+                return ['ok' => true,
+                    'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+                    'uuid_payment' => '22222222-2222-4222-8222-222222222222'];
+            }
+        };
+        $worker = new RedsysCallbackWorker($queue, $processor, new IncidentRepository(), 5);
+        $result = $worker->runOneForDsOrder(
+            $db, $order, 'worker-shared-review', new \DateTimeImmutable('2030-06-19T10:00:00Z')
+        );
+
+        Assert::same(0, $processor->calls);
+        Assert::same('INCIDENT', $result['status']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
+    public function testSharedRevokedIntentBlocksProcessorBeforeAnyFiscalOrEconomicWrite(): void
+    {
+        $db = TestDatabase::fresh();
+        $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
+        $order = '1234GRUP902';
+        $intent = $this->queuedSharedJob($db, $order, 'GRUP');
+        $receipt = $this->receiptFor($order);
+        (new RedsysSignedCallbackEvidenceRepository())->archiveVerified($db, $receipt);
+        $db->prepare(
+            'INSERT INTO redsys_payment_intent_revocation
+                (UUID_INTENT, DS_ORDER, IDPAG, SOURCE_TYPE, SOURCE_ID,
+                 REASON_CODE, ACTOR_ID, REVOKED_AT)
+             VALUES (?, ?, ?, ?, ?, ?, ?, NOW(6))'
+        )->execute([
+            $intent['uuid_intent'], $order, 700, 'GRUP', '700',
+            'ADMIN_INVALIDATION', 'integration-test',
+        ]);
+
+        $processor = new class implements RedsysJobProcessor {
+            public int $calls = 0;
+            public function process(\PDO $sifDb, array $job): array
+            {
+                $this->calls++;
+                return ['ok' => true,
+                    'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+                    'uuid_payment' => '22222222-2222-4222-8222-222222222222'];
+            }
+        };
+        $worker = new RedsysCallbackWorker($queue, $processor, new IncidentRepository(), 5);
+        $result = $worker->runOneForDsOrder(
+            $db, $order, 'worker-shared-revoked', new \DateTimeImmutable('2030-06-19T10:00:00Z')
+        );
+
+        Assert::same(0, $processor->calls);
+        Assert::same('INCIDENT', $result['status']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     private function receipt(): array
     {
         // Fixture at the already-verified repository boundary, not a MAC test.
@@ -116,6 +185,50 @@ final class RedsysIngressRecoveryTest
             'currency' => 'EUR', 'terminal' => '1', 'merchant_code' => '123456789',
             'redsys' => ['merchant_parameters' => $parameters, 'received_signature' => 'fixture-mac'],
         ];
+    }
+
+    private function receiptFor(string $order): array
+    {
+        $receipt = $this->receipt();
+        $parameters = base64_encode(json_encode([
+            'Ds_Order' => $order,
+            'Ds_Amount' => '8000',
+            'Ds_Response' => '0000',
+        ], JSON_THROW_ON_ERROR));
+        $receipt['ds_order'] = $order;
+        $receipt['amount'] = '80.00';
+        $receipt['payload_hash'] = hash('sha256', $parameters);
+        $receipt['redsys']['merchant_parameters'] = $parameters;
+        return $receipt;
+    }
+
+    private function queuedSharedJob(\PDO $db, string $order, string $source): array
+    {
+        $intent = (new RedsysPaymentIntentService(
+            new RedsysPaymentIntentRepository(), new UuidGenerator()
+        ))->create($db, [
+            'ds_order' => $order, 'idpag' => 700,
+            'source_type' => $source, 'source_id' => '700',
+            'expected_amount' => '80.00', 'currency' => 'EUR', 'terminal' => '1',
+            'snapshot' => [
+                'operation' => ['uuid' => '11111111-1111-4111-8111-111111111111'],
+                'payment' => ['idpag' => 700, 'amount' => '80.00'],
+            ],
+        ]);
+        $receipt = $this->receiptFor($order);
+        $notification = (new RedsysNotificationRepository())->recordReceived(
+            $db, $order, 700, '80.00', '0000', true,
+            [
+                'source' => 'shared-worker-guard-test',
+                'signature_version' => 'HMAC_SHA256_V1',
+                'payload_hash' => $receipt['payload_hash'],
+            ],
+            'VALIDATED'
+        );
+        (new RedsysCallbackQueueRepository(new UuidGenerator()))->enqueue(
+            $db, (int) $notification['notification_id'], $intent['uuid_intent']
+        );
+        return $intent;
     }
 
     private function queuedJob(\PDO $db, string $order): void
