@@ -1,7 +1,5 @@
 <?php
 
-require dirname(__DIR__, 4) . '/src/autoload.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -17,6 +15,14 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
+try {
+    $bootstrap = dirname(__DIR__, 4) . '/src/autoload.php';
+    $configPath = dirname(__DIR__, 4) . '/config/sif.php';
+    if (!is_file($bootstrap) || !is_file($configPath)) {
+        throw new \RuntimeException('REDSYS_INTENT_DEPENDENCY_UNAVAILABLE');
+    }
+    require $bootstrap;
+
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
     return;
@@ -28,8 +34,7 @@ if ($rawBody === false) {
     return;
 }
 
-try {
-    $config = require dirname(__DIR__, 4) . '/config/sif.php';
+    $config = require $configPath;
     $db = ConnectionFactory::make($config);
 
     $internalApi = $config['internal_api'] ?? [];
@@ -90,5 +95,23 @@ try {
         'intent' => $intent,
     ]);
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Preserve intentional 4xx validation/auth/role errors, but never return
+    // PDO, bootstrap, host, secret or stack messages in 5xx responses.
+    // Native fallback also works if autoload or JsonResponse is unavailable.
+    $clientError = $exception instanceof SifException
+        && $exception->getCode() >= 400 && $exception->getCode() < 500;
+    if ($clientError && class_exists(JsonResponse::class, false)) {
+        JsonResponse::fromThrowable($exception);
+        return;
+    }
+    $status = $clientError ? $exception->getCode()
+        : ($exception instanceof SifException
+            && $exception->getCode() >= 500 && $exception->getCode() < 600
+            ? $exception->getCode() : 500);
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'error' => $clientError ? $exception->getMessage() : 'REDSYS_INTENT_CREATE_FAILED',
+    ], JSON_INVALID_UTF8_SUBSTITUTE);
 }
