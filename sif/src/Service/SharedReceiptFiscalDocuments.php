@@ -93,8 +93,17 @@ final class SharedReceiptFiscalDocuments
             }
             $result['uuid_factura'] = $anchorUuid;
             $result['num_visible'] = $document['num_visible'];
-            $result['status'] = $document['status'];
             break;
+        }
+        // The Redsys script classifies this terminal field as a STRING.
+        // Invoice/payment/AEAT states belong to the fiscal document, not to
+        // the callback worker state. Otherwise a settled CHARGE may be marked
+        // as INCIDENT merely because PHP casts a status array to 'Array'.
+        $result['status'] = 'PROCESSED';
+        if (count($documents) === 1) {
+            $result['fiscal_status'] = $documents[0]['status'];
+        } else {
+            unset($result['fiscal_status']);
         }
         return $result;
     }
