@@ -7,6 +7,7 @@ require __DIR__ . '/bootstrap.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\InvoiceBeforePaymentFiscalConsentGate;
+use Prisma\Sif\Service\InvoiceBeforePaymentService;
 
 $ok = 0;
 $failed = 0;
@@ -51,5 +52,33 @@ foreach (['development', 'production'] as $environment) {
     }
 }
 
+// Exercise the actual service entry point before any invoice builder or DB
+// dependency is initialized. A malicious/no-callback caller must fail early.
+$previousEnv = getenv('SIF_ENV');
+putenv('SIF_ENV=development');
+try {
+    $reflection = new ReflectionClass(InvoiceBeforePaymentService::class);
+    $uninitializedService = $reflection->newInstanceWithoutConstructor();
+    try {
+        $uninitializedService->issueBeforePayment([], null);
+        throw new RuntimeException('Unconfirmed service call passed the UC-069 gate');
+    } catch (SifException $error) {
+        if ($error->getCode() !== 403) {
+            throw $error;
+        }
+        $ok++;
+        echo '[PASS] Real InvoiceBeforePaymentService entry point rejects no callback' . PHP_EOL;
+    }
+} catch (Throwable $error) {
+    $failed++;
+    fwrite(STDERR, '[FAIL] Service gate: ' . $error->getMessage() . PHP_EOL);
+} finally {
+    if ($previousEnv === false) {
+        putenv('SIF_ENV');
+    } else {
+        putenv('SIF_ENV=' . $previousEnv);
+    }
+}
+
 printf("UC-069 UC004 consent gate: %d PASS / %d FAIL\n", $ok, $failed);
-exit($ok === 11 && $failed === 0 ? 0 : 1);
+exit($ok === 12 && $failed === 0 ? 0 : 1);
