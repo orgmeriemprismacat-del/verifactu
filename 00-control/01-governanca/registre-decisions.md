@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC047-STATE-2026-10-16-01 — Resum de l'últim estat SIF
+
+**ACORDADA per Meriem**, resposta expressa «sí clar» a mostrar l'últim estat confirmat del SIF, conservar l'històric i impedir retrocessos causats per reintents antics. [Regla, motiu, alternatives i límits](DEC-UC047-STATE-2026-10-16-01.md). Substitueix la proposta UC047-STATE-01. Implementació en [PR #946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946), encara no integrada. No autoritza merge, DDL, flags ni desplegament.
+
 ## 2026-10-16 · UC-107: recuperació de confirmació V2 per portal o secretaria (ACORDADA)
 
 [DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03](DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03.md): la responsable aprova explícitament que l'alumne obtingui un **nou enllaç de confirmació V2 des del seu portal autenticat o sol·licitant-lo a secretaria**. No és un nou pagament: es reutilitza l'ID de matrícula original fins i tot si està pagada; no es crea IDPAG, matrícula, factura o SMTP. Portal: sessió Moodle i USUARI exacte. Secretaria: sessió, rol, comprovació d'identitat, CSRF i auditoria prèvia (hash de token, no bearer). **IMPLEMENTAT A `main` per PR #1034** (merge `fe615c8e48d8fb01352ee9b7fc538d5fca6fec58`), **NO ACTIU**; el broker HMAC WEB, els canals, la correspondència real d'identitat i la taula additiva requereixen revisió i configuració autoritzades; la clau mestra V2 roman exclusivament a WEB. V1 continua rebutjada. [Dossier del circuit i proves ajornades](../../documentacio/04-casos-us/UC-107/16-recuperacio-confirmacio-portal-secretaria-2026-10-16.md). **SUPERADA PARCIALMENT PER la DEC-03** la frase antiga «estratègia de recuperació per decidir», sense superar els gates operatius de DEC-02 ni els 17 tests finals.

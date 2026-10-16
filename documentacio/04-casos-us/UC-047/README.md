@@ -1,0 +1,13 @@
+# UC-047 — Resum postcommit SIF → WEB/llegat
+
+**Implementació candidata a #946; no integrada, verificada a entorn ni desplegada.**
+
+- [Regla aprovada, estat versionat, consumidor WEB, recorregut i proves vigents](03-estat-vigent-versionat-2026-10-16.md).
+- [Journal durable i recuperació; fotografia anterior, regla pendent superada pel dossier 03](02-journal-i-recuperacio-2026-10-16.md).
+- [Reauditoria de main i signatures CLI](01-reauditoria-main-cli-2026-10-16.md).
+- [Auditoria i addendes precedents conservades](00-auditoria-postcommit-2026-10-16.md).
+- [Fitxa històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-047.md).
+- [UML històric parcialment superat](../../../documentacio-pendent-validacio/07-uml-integrat/uc-047-sincronitzar-estat-cap-llegat.md).
+
+La regla vigent és l'últim estat confirmat SIF, amb revisions operatives creixents, historial i reintents sense regressió (DEC-UC047-STATE-2026-10-16-01). Recuperar/refrescar el resum no emet ni cobra. Les proves locals no substitueixen MySQL, HTTP, reconciliació amb main ni autorització de migracions/desplegament.
+
