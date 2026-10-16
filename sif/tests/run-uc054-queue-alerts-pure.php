@@ -38,6 +38,10 @@ foreach ([
     ['counts_not_array', ['counts' => 'invalid', 'due' => 0, 'stale_locks' => 0], 1, 100],
     ['invalid_due_threshold', $healthy, 1, 0],
     ['invalid_negative_dead_letter_threshold', $healthy, -1, 100],
+    ['missing_review_count', ['counts' => ['DEAD_LETTER' => 0], 'due' => 0, 'stale_locks' => 0], 1, 100],
+    ['negative_review_count', ['counts' => ['DEAD_LETTER' => 0, 'REVIEW' => -1], 'due' => 0, 'stale_locks' => 0], 1, 100],
+    ['missing_due', ['counts' => ['DEAD_LETTER' => 0, 'REVIEW' => 0], 'stale_locks' => 0], 1, 100],
+    ['negative_stale_locks', ['counts' => ['DEAD_LETTER' => 0, 'REVIEW' => 0], 'due' => 0, 'stale_locks' => -1], 1, 100],
 ] as [$label, $metrics, $deadThreshold, $dueThreshold]) {
     try {
         $policy->evaluate($metrics, $deadThreshold, $dueThreshold);
