@@ -67,3 +67,12 @@ Les quatre pàgines envien `Content-Security-Policy: default-src 'none'; ... sty
 4. Proves d'entorn expressament ajornades: PHP/PAY real, MySQL, REDSYS signat, factura, AEAT, PDF/QR, concurrència i E2E; sense autoritzar un desplegament implícit.
 
 **L'estat correcte és PARCIAL / NO-GO, fins i tot amb la UI estàticament conforme.**
+## Addenda posterior — canvi de propietari acordat entre PR #942 i #945
+
+Aquesta nota preserva el tall històric de rebase anterior. La **PR #942** (HEAD revisat `c0e0b14f02589221670609d32716a27766ab0222`) confirma ara en la seva descripció que **ha retirat les modificacions dels dos validadors compartits** `web/inc/CourseBillingConfirmation.php` i `sif/src/Service/CourseBillingConfirmationPolicy.php` perquè siguin propietat de **#945**. Els seus fitxers canviats, reconsultats, no inclouen aquests dos camins. Això **SUPERa PARCIALMENT** l'atribució anterior a #942, no la resta d'auditoria.
+
+En conseqüència, #945 ha recuperat exclusivament el guard `country=ES ⇒ trim(province)!==''` als dos validadors, amb confirmació explícita de receptor i sense normalitzar CP–població, canviar snapshots emesos ni implementar `IDOtro`. Commits del nou lot: `6cdb56da5733249a02439f0ce8346fd03a862e44` (PAY), `9b757854559e4afdb5bfab9ed43b8a8313038536` (SIF). Manté els tests focals PAY/SIF a #945.
+
+**No confondre:** el guard d'adreça mínima de UC-128 i la classificació d'identificadors AEAT UC-087 són dues regles diferents. Els tests de província estrangera no donen suport implícit al cobrament internacional: els gates de #942 continuen separats i no es poden desactivar per fer passar una prova. #944 manté el seu propi defecte `InvoiceBeforePaymentFiscalConfirmation::fromPreview` de província ES en la via INTRANET, encara fora de #945.
+
+**Verificació d'aquesta addenda:** diff/llista de fitxers i inspecció de codi Git; execució PHP del nou HEAD, CI amb passos reals i MySQL/E2E **encara NO ACREDITATS**. La mateixa evidència històrica de 41 PASS continua vinculada a l'HEAD anterior, no es trasllada a aquest canvi sense tornar-la a executar.
