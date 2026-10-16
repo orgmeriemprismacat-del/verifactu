@@ -40,6 +40,7 @@ final class LegacySummaryProjectionJournal
     {
         $row = $this->load($db, $key);
         return ['projection_key' => $key, 'status' => $row['STATUS'],
+            'superseded_by' => $row['SUPERSEDED_BY'] ?? null,
             'attempts' => (int) $row['ATTEMPTS'], 'last_error_code' => $row['LAST_ERROR_CODE'],
             'payload' => $row['payload'],
             'relations' => $this->query($db,
@@ -134,6 +135,28 @@ final class LegacySummaryProjectionJournal
             );
             // Do not erase the item evidence of the unresolved conflict.
             $this->event($db, $key, 'REOPEN', trim($actor), trim($reason), null);
+        });
+    }
+
+    public function supersede(\PDO $db, string $oldKey, string $newKey): void
+    {
+        if ($oldKey === $newKey) return;
+        $this->transaction($db, function () use ($db, $oldKey, $newKey): void {
+            $this->query($db, 'SELECT PROJECTION_KEY FROM sif_legacy_summary_projection WHERE PROJECTION_KEY = ? FOR UPDATE', [$oldKey]);
+            $old = $this->load($db, $oldKey);
+            $new = $this->load($db, $newKey);
+            if ($new['STATUS'] !== 'VERIFIED' || strtolower($old['payload']['uuid_factura']) !== strtolower($new['payload']['uuid_factura'])
+                || (int) ($new['payload']['revision'] ?? 0) <= (int) ($old['payload']['revision'] ?? 0)) {
+                throw SifException::conflict('UC-047 supersession requires a verified newer revision of the same invoice');
+            }
+            if (!empty($old['SUPERSEDED_BY'])) {
+                $existing = $this->load($db, $old['SUPERSEDED_BY']);
+                if ((int) ($existing['payload']['revision'] ?? 0) >= (int) $new['payload']['revision']) return;
+            }
+            $this->query($db, "UPDATE sif_legacy_summary_projection SET STATUS = 'SUPERSEDED', SUPERSEDED_BY = ?,
+                UPDATED_AT = CURRENT_TIMESTAMP(6) WHERE PROJECTION_KEY = ?", [$newKey, $oldKey]);
+            // Keep the original per-relation outcomes and add the replacement link.
+            $this->event($db, $oldKey, 'SUPERSEDED', 'uc047-summary-projector', 'LATEST_SIF_STATE', ['projection_key' => $newKey]);
         });
     }
 

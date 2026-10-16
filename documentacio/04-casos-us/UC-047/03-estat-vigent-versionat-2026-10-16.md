@@ -1,0 +1,84 @@
+# UC-047 — Estat vigent versionat i consum WEB
+
+Data: 16/10/2026. **IMPLEMENTAT EN BRANCA #946; no integrat, verificat a entorn ni desplegat.**
+
+## Abast i fonts fixades
+
+Main revalidat: `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. Parent d'aquest lot: `84d82173272f09ab0ff763a6fbb9472f2e7e3592` (journal), precedit de `6915822d849c20fedc7dbc14f5bea90536f4e4d6` (CLI). PR propietària #946, branca `audit/uc-047-postcommit-legacy-20261016`. El commit que conté aquest document fixa el codi d'aquest lot.
+
+AGENTS, protocol DEC-GOV-2026-10-11-01, registre, dossiers previs i paths de **111 PR obertes** consultats. Cap altre front obert portava el verificador, serveis/respositoris del resum o `web/PagamentRegalAutomatic.php`. No s'ha atribuït a main feina candidata. La branca és 257 commits darrere del main revisat; requereix reconciliació i revisió abans d'integració. No s'ha fet merge/rebase ni copiat globalment main.
+
+**Regla aprovada:** [DEC-UC047-STATE-2026-10-16-01](../../../00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md), Meriem «sí clar» a l'últim estat confirmat SIF, historial i reintents sense regressió.
+
+**SUPERADA PER aquest lot:** proposta UC047-STATE-01 i bloqueig funcional del canvi legítim d'estat a [02](02-journal-i-recuperacio-2026-10-16.md), lock per petició i absència de lector estructurat. Es preserven l'històric, conflictes d'identitat/grup/pertinença i reobertura explícita REVIEW_REQUIRED.
+
+## Recorregut comprovat al codi
+
+1. Els sis CLI manual/Redsys CURS/PACK/GRUP i el wrapper `RedsysLegacySyncingProcessor` entren després del commit SIF. PACK/GRUP mantenen la fase monetària anterior al resum. No es repeteix emissió ni cobrament per recuperar UC-047.
+2. Els camins anticipats CURS, SHARED_RECEIPT i WITHDRAWN_COURSE_DEBT ara refresquen el resum després del seu projector monetari. El guard exigeix èxit, UUID de factura/pagament i sessió SIF sense transacció abans de qualsevol projector. El refresc d'un pagament tracta **totes les factures assignades**, no només la primera.
+3. `LegacySummaryRecoveryService` normalitza fonts INSCRIPCIO/REGAL, serialitza per UUID de factura amb GET_LOCK i rellegeix SIF.factura, SIF.fact_rels i, si pertoca, payment_allocation + payment_transaction CONFIRMED. Els estats del domini són PENDING, PARTIAL, PAID, OVERPAID, REFUNDED i PARTIALLY_REFUNDED.
+4. `LegacySummaryRevisionRepository` confirma un cursor operatiu monotònic per factura. Canvi del hash de número/estat incrementa la revisió, fins i tot si l'estat torna legítimament a un valor anterior. Mateix estat conserva revisió; no és una versió fiscal ni historial de tots els moviments.
+5. El journal confirma la petició immutable v2 (revisió, hash, pagament desencadenant i fonts) abans del resum. V1 existent continua recuperable; mai es reescriu el payload antic.
+6. El verificador comprova InnoDB i bloqueja les files WEB en ordre. Manté el resum i notes històriques existents. `VersionedLegacySummaryRepository` escriu estat estructurat i historial en **la mateixa transacció WEB**; rebutja revisió antiga, divergència de la mateixa revisió i historial absent. Rellegim les postcondicions abans de commit.
+7. Només després del commit WEB es confirmen els checkpoints per font UPDATED/ALREADY_SYNCED al SIF. El servei rellegeix l'estat SIF després del commit; si ha canviat, convergeix de nou, màxim tres passades. Canvi continu retorna 503.
+8. Recuperació antiga rellegeix l'estat vigent i, després de verificar-lo, enllaça la petició anterior com SUPERSEDED. L'enllaç també està protegit contra retrocés de revisió; els items i events antics es conserven.
+9. `web/inc/SifLegacySummaryReader.php` llegeix l'estat estructurat. `web/PagamentRegalAutomatic.php`, amb el cutover REGAL existent, deixa de prendre FACT_REL com a prova d'estat vigent si existeix projecció: PAID/OVERPAID pagat, avisos explícits per parcial/devolucions. No s'anuncia l'import original com a saldo pendent parcial. Zero projeccions conserva fallback històric; diverses factures per font o esquema inaccessible fallen explícitament. No es canvien drets acadèmics ni imports.
+10. Notificació CURS s'encua després del resum verificat. UC-047 no genera PDF, factura, correu ni enviament AEAT. El worker existent propaga errors a la seva incidència general; el journal UC-047 no crea per si mateix errors_verifactu ni reobre jobs.
+
+La sincronització és **eventual**: cap transacció distribuïda ni lock fiscal entre servidors. Un canvi després de l'última observació necessita refresc posterior. L'historial conserva els estats observats/projectats, no promet capturar transicions no observades.
+
+## Errors i eines de recuperació
+
+- Indisponibilitat/lock ocupat: error transitori i RETRY quan existeix petició durable. Conflicte de font/identitat/grup o postcondició: REVIEW_REQUIRED; reobertura amb actor i motiu. La fase de captura del cursor pot fallar abans de crear petició.
+- Rollback WEB no confirma items. Commit WEB amb ack SIF perdut es revalida idempotentment, inclòs canvi posterior d'estat.
+- `php sif/scripts/recover-legacy-summary.php --key=HASH`: inspecció de només lectura; aplicar/reobrir requereix les opcions explícites documentades a 02.
+- `php sif/scripts/refresh-legacy-summaries.php --max=50`: selecció de factures conegudes, sense escriptures. `--apply` refresca un lot finit (1..200); rotació LAST_CHECKED_AT evita que una font fallida bloquegi les altres.
+- `php sif/scripts/refresh-legacy-summaries.php --invoice=UUID`: recuperació dirigida, també si la caiguda va ser abans del primer journal/cursor. Afegir `--apply` només a entorn autoritzat; no crida el productor fiscal. No es combina invoice amb max.
+- Ambdues CLI privades validen parella física DEV (sif_dev/web_dev), TEST fixture (sif_test/sif_legacy_test), PRE (sif_pre/web_pre). **Producció/entorn desconegut continuen bloquejats.** No s'ha programat cap cron ni activat flags. El refresc automàtic no descobreix factures sense cursor: necessiten replay del productor o UUID explícit.
+
+## Consolidació i procedència
+
+Classificació relativa al parent indicat; els dossiers 00/01/02 conserven els SHA i comparacions prèvies amb codi-drive/original. Diferència respecte de l'origen no implica defecte.
+
+| Fitxer o lot necessari | Classificació i justificació |
+| --- | --- |
+| Sis CLI i recover-legacy-summary.php | Ja consolidats **a la candidata anterior**, no a main; contracte estàtic reexecutat |
+| LegacySummaryProjectionJournal, LegacySummaryRecoveryService, LegacySyncPostCommitVerifier, LegacySyncService, RedsysLegacySyncingProcessor | Adaptats al codi canònic de #946; es preserven guards, checks monetaris, journal i procedència anteriors |
+| LegacySummaryRevisionRepository, VersionedLegacySummaryRepository, refresh-legacy-summaries.php | Implementació canònica nova; manca real de cursor/estat ordenat/refresc, no restauració de via antiga |
+| web/PagamentRegalAutomatic.php | Adaptat sobre blob canònic `b26cc6c77ef84b84237143b37962cd4a69404e9b`; preserva identificació, URL de cobrament i flag existent. Referència codi-drive consultada; no promocionada sense adaptar |
+| web/inc/SifLegacySummaryReader.php | Implementació canònica nova, substitueix la deducció de l'estat vigent a partir de FACT_REL per a projeccions SIF |
+| Migracions SIF 000048 i WEB 000047 | Noves, pendents d'aplicació autoritzada. Journal SIF 000047 ja preparat en el parent |
+| Runners offline, versioned, WEB reader, fixtures i CourseTest | Adaptats/nous a la candidata; tests existents preservats i ampliats |
+| CourseLegacyPaymentSyncService i PrismaPayUrls | Ja consolidats; llegits per executar proves, sense canvi en aquest lot |
+| original/ i codi-drive/ | Referència històrica intacta; cap desenvolupament ni promoció cega |
+| ConnexioBBDDSTMT del hosting | Pendent de determinar en entorn: absent del tree parcial/camí consultat. Lector reprodueix la interfície que usa la pàgina real; falta constructor/HTTP amb wrapper real |
+
+No queda cap fitxer d'aquest lot pendent de promoció des de codi-drive. La promoció pendent és integració autoritzada de la candidata al main després de reconciliar-la, no còpia de fonts històriques.
+
+## Proves executades
+
+PHP 8.3.6, PDO sense drivers de BD; fixtures simulades. `php sif/tests/run-uc047-offline.php`: **exit 0, 135 etiquetes PASS, 0 FAIL**:
+
+| Runner | Resultat |
+| --- | --- |
+| Contracte CLI (estàtic) | 23 PASS |
+| Focalitzat + CourseTest real sobre doubles | 7 PASS |
+| Versionat (inclou recuperació i verificador anteriors) | 75 PASS |
+| Lector WEB i predicates de la pàgina real | 30 PASS |
+
+Sintaxi: **37 fitxers PHP PASS**, incloses dependències sense canvis. CLI amb arguments invàlids: exit 2 abans de config/connexions (recovery buit; refresh max=0 i invoice invàlid).
+
+Cobertura: parcial→pagat, devolucions i retorns legítims, reintents antics, mateix estat idempotent, revisions obsoletes, conflicte de hash/identitat, fonts/pagaments aliens, rollback i ack perdut, historial absent, actualització estructurada perduda, motor MyISAM rebutjat, canvi durant commit, canvi continu, cursor SIF restaurat antic rebutjat, múltiples factures d'un rebut, guard abans dels tres camins especials. CourseTest executa el wrapper i servei monetari CURS reals sobre PDO simulats.
+
+**NO EXECUTAT:** MySQL real, DDL, FK/collation/permisos, concurrència multiprocés/deadlocks/GET_LOCK físic, pèrdua de connexió real, constructor/templates/HTTP REGAL, wrapper BBDD hosting, camins monetaris nominals shared/withdrawn complets, suite oficial/CI, cues/CLI fiscals complets, PDF/AEAT/Redsys/SMTP, DEV/PRE/PROD. No s'han executat verificacions d'entorn expressament ajornades. Els doubles no proven durabilitat física.
+
+## Dependències i passos posteriors
+
+#994 worker UC-003, #976 GRUP, #969 notificacions CURS, #902 PACK/REGAL, #918 UC-053 i #883 històric continuen fronts separats. #838 writer WEB.fact_rels és merged i d'un altre circuit. No s'ha implementat cap correcció competidora ni s'han modificat els seus serveis propietaris.
+
+Ordre de preparació autoritzable: journal SIF 000047, cursor/enllaç SIF 000048 i taules WEB 000047 abans de carregar el codi que les necessita. Validar collation de FK amb factura.UUID_FACTURA, InnoDB de totes les taules tocades, permisos del projector (lectura origen + operatius SIF + resum/estat/història WEB) i lectura WEB del nou estat. Les migracions només estan escrites. No inclouen backfill, secrets ni modificacions de ledger/factura.
+
+A DEV/PRE cal comprovar amb dades sintètiques: pagament parcial/complet, devolució, mateix UUID amb diverses fonts, rebut compartit amb diverses factures, dos processos i reintent antic, crash abans de journal i després de commit WEB, caiguda SIF/WEB, conflicte grup i reobertura; després HTTP REGAL amb la configuració existent sense activar-la en aquest lot, notificacions idempotents i absència de nova emissió/cobrament. Producció i eventual programació del refresc necessiten revisió/configuració autoritzada separada.
+
+**DOCUMENTAT: sí. IMPLEMENTAT EN BRANCA: sí, regla aprovada inclosa. PROVAT LOCALMENT: PASS acotat. VERIFICAT A ENTORN / INTEGRAT / DESPLEGAT: no.** UC-047 global no es declara acabada per aquests PASS locals. Cap merge, FTP, migració aplicada, flag ni correu.
+

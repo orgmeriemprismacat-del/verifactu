@@ -6,6 +6,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacySyncRepository;
+use Prisma\Sif\Repository\VersionedLegacySummaryRepository;
 
 /**
  * UC-047: verifies the WEB/legacy summary, not the underlying fiscal operation.
@@ -23,7 +24,8 @@ final class LegacySyncPostCommitVerifier
         array $relations,
         string $uuidFactura,
         string $numVisible,
-        string $estatCobrament
+        string $estatCobrament,
+        ?array $version = null
     ): array {
         foreach ([$uuidFactura, $numVisible, $estatCobrament] as $value) {
             if (trim($value) === '' || strlen($value) > 120 || preg_match('/[\x00-\x1F\x7F]/', $value)) {
@@ -40,7 +42,7 @@ final class LegacySyncPostCommitVerifier
         }
         // PDO transactions do not make MyISAM tables transactional. A mixed
         // legacy storage engine could otherwise persist half of this batch.
-        $this->assertTransactionalTables($legacyDb, $targets);
+        $this->assertTransactionalTables($legacyDb, $targets, $version !== null);
         if (!$legacyDb->beginTransaction()) {
             throw SifException::unavailable('UC-047 cannot begin WEB summary transaction');
         }
@@ -77,8 +79,18 @@ final class LegacySyncPostCommitVerifier
 
                 // A successful execute() and rowCount() alone do not prove
                 // an idempotent UPDATE materially reached the intended row.
+                if ($version !== null) {
+                    $structured = (new VersionedLegacySummaryRepository())->apply(
+                        $legacyDb, $uuidFactura, $type, $id, $numVisible, $estatCobrament, $version
+                    );
+                    // The legacy note is historical once a structured revision exists.
+                    $wasSynced = $structured === 'ALREADY_SYNCED'
+                        && ($type !== 'INSCRIPCIO' || $expectedLegacyInvoice === null
+                            || (string) ($before['FACTURA_RELACIONADA'] ?? '') === (string) $expectedLegacyInvoice);
+                    if ($structured === 'UPDATED') $wasSynced = false;
+                }
                 $after = $this->lockedRow($legacyDb, $type, $id);
-                if (!str_contains((string) ($after['OBSERVACIONS'] ?? ''), $expectedMarker)) {
+                if ($version === null && !str_contains((string) ($after['OBSERVACIONS'] ?? ''), $expectedMarker)) {
                     // A different state for the same UUID needs a versioned
                     // projection policy; do not silently call it synchronized.
                     throw SifException::conflict('UC-047 legacy summary postcondition not met');
@@ -105,11 +117,15 @@ final class LegacySyncPostCommitVerifier
     }
 
     /** @param list<array{type:string,id:int,legacy_invoice:?int}> $targets */
-    private function assertTransactionalTables(\PDO $db, array $targets): void
+    private function assertTransactionalTables(\PDO $db, array $targets, bool $versioned): void
     {
         $tables = [];
         foreach ($targets as $target) {
             $tables[$target['type'] === 'INSCRIPCIO' ? 'inscripcions' : 'regal'] = true;
+        }
+        if ($versioned) {
+            $tables['sif_legacy_summary_state'] = true;
+            $tables['sif_legacy_summary_history'] = true;
         }
         $names = array_keys($tables);
         sort($names, SORT_STRING);

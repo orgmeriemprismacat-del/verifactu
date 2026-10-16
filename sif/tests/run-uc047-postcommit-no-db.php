@@ -3,6 +3,8 @@
 // Run: php sif/tests/run-uc047-postcommit-no-db.php
 require dirname(__DIR__) . '/src/Exception/SifException.php';
 require dirname(__DIR__) . '/src/Repository/LegacySyncRepository.php';
+require dirname(__DIR__) . '/src/Repository/LegacySummaryRevisionRepository.php';
+require dirname(__DIR__) . '/src/Repository/VersionedLegacySummaryRepository.php';
 require dirname(__DIR__) . '/src/Service/LegacySyncPostCommitVerifier.php';
 require dirname(__DIR__) . '/src/Service/LegacySyncService.php';
 require dirname(__DIR__) . '/src/Repository/LegacySummaryProjectionJournal.php';
@@ -19,10 +21,14 @@ final class SummaryDb extends PDO {
     public array $inscriptions;
     public array $gifts;
     public array $locks = [];
+    public array $states = [];
+    public array $history = [];
+    public ?Closure $afterCommit = null;
+    public ?int $dropStructuredId = null;
     public ?int $dropUpdateId = null;
     public ?int $failReadId = null;
     public bool $failCommit = false;
-    public array $engines = ['inscripcions'=>'InnoDB', 'regal'=>'InnoDB'];
+    public array $engines = ['inscripcions'=>'InnoDB', 'regal'=>'InnoDB', 'sif_legacy_summary_state'=>'InnoDB', 'sif_legacy_summary_history'=>'InnoDB'];
     private bool $active = false;
     private array $before = [];
     public function __construct(array $inscriptions, array $gifts = []) {
@@ -32,14 +38,14 @@ final class SummaryDb extends PDO {
     public function inTransaction(): bool { return $this->active; }
     public function beginTransaction(): bool {
         if ($this->active) return false;
-        $this->before = [$this->inscriptions, $this->gifts];
+        $this->before = [$this->inscriptions, $this->gifts, $this->states, $this->history];
         $this->active = true;
         return true;
     }
-    public function commit(): bool { if (!$this->active || $this->failCommit) return false; $this->active=false; $this->before=[]; return true; }
+    public function commit(): bool { if (!$this->active || $this->failCommit) return false; $this->active=false; $this->before=[]; if ($this->afterCommit !== null) { $hook=$this->afterCommit; $this->afterCommit=null; $hook(); } return true; }
     public function rollBack(): bool {
         if (!$this->active) return false;
-        [$this->inscriptions,$this->gifts] = $this->before;
+        [$this->inscriptions,$this->gifts,$this->states,$this->history] = $this->before;
         $this->active = false;
         return true;
     }
@@ -54,6 +60,36 @@ final class SummaryStatement extends PDOStatement {
         $params ??= [];
         if (str_contains($this->sql,'information_schema.TABLES')) {
             $this->selected = $this->db->engines[(string)$params[0]] ?? false;
+            return true;
+        }
+        if (str_contains($this->sql, 'FROM sif_legacy_summary_state')) {
+            $this->selected = $this->db->states[$params[0].':'.$params[1].':'.$params[2]] ?? false;
+            return true;
+        }
+        if (str_contains($this->sql, 'FROM sif_legacy_summary_history')) {
+            $this->selected = $this->db->history[$params[0].':'.$params[1].':'.$params[2].':'.$params[3]] ?? false;
+            return true;
+        }
+        if (str_starts_with($this->sql, 'INSERT INTO sif_legacy_summary_')) {
+            $row = array_combine(['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID','VERSION_NO','NUM_VISIBLE','ESTAT_COBRAMENT','SNAPSHOT_HASH','PROJECTION_KEY'], $params);
+            $key = $params[0].':'.$params[1].':'.$params[2];
+            if (str_contains($this->sql, 'INSERT INTO sif_legacy_summary_history')) {
+                $key .= ':'.$params[3];
+                if (isset($this->db->history[$key])) throw new PDOException('duplicate history',23000);
+                $this->db->history[$key] = $row;
+            } elseif ($this->db->dropStructuredId !== (int) $params[2]) {
+                $this->db->states[$key] = $row;
+            }
+            return true;
+        }
+        if (str_starts_with($this->sql, 'UPDATE sif_legacy_summary_state')) {
+            $key = $params[5].':'.$params[6].':'.$params[7];
+            if ($this->db->dropStructuredId !== (int) $params[7]
+                && isset($this->db->states[$key]) && $this->db->states[$key]['VERSION_NO'] < $params[8]) {
+                $this->db->states[$key] = ['UUID_FACTURA'=>$params[5], 'SOURCE_TYPE'=>$params[6], 'SOURCE_ID'=>$params[7],
+                    'VERSION_NO'=>$params[0], 'NUM_VISIBLE'=>$params[1], 'ESTAT_COBRAMENT'=>$params[2],
+                    'SNAPSHOT_HASH'=>$params[3], 'PROJECTION_KEY'=>$params[4]];
+            }
             return true;
         }
         if (str_starts_with($this->sql,'SELECT ')) {

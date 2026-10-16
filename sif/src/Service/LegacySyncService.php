@@ -221,6 +221,29 @@ final class LegacySyncService
         );
     }
 
+    /** All allocated invoices of an already committed receipt, including shared receipts. */
+    public function refreshPaymentSummaries(\PDO $sifDb, \PDO $legacyDb, string $payment): array
+    {
+        if ($sifDb->inTransaction() || $legacyDb->inTransaction() || $sifDb === $legacyDb) {
+            throw SifException::conflict('UC-047 receipt summaries require separate postcommit sessions');
+        }
+        if (!preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/iD', $payment)) {
+            throw SifException::validation('Invalid UC-047 confirmed receipt identity');
+        }
+        $statement = $sifDb->prepare("SELECT DISTINCT pa.UUID_FACTURA FROM payment_allocation pa
+            INNER JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+            WHERE pa.UUID_PAYMENT = ? AND pt.ESTAT = 'CONFIRMED' ORDER BY pa.UUID_FACTURA");
+        if ($statement === false || !$statement->execute([$payment])) {
+            throw SifException::unavailable('UC-047 receipt allocation source unavailable');
+        }
+        $invoices = $statement->fetchAll(\PDO::FETCH_COLUMN);
+        if ($invoices === []) throw SifException::conflict('UC-047 receipt has no confirmed invoice allocations');
+        $service = new LegacySummaryRecoveryService(new LegacySyncPostCommitVerifier($this->repository));
+        $results = [];
+        foreach ($invoices as $invoice) $results[] = $service->refresh($sifDb, $legacyDb, (string) $invoice, $payment);
+        return ['status' => 'VERIFIED', 'uuid_payment' => $payment, 'invoices' => $results];
+    }
+
     private function toCents(string $amount): int
     {
         $normalized = trim(str_replace(',', '.', $amount));

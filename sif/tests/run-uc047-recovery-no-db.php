@@ -52,7 +52,7 @@ check($retrySif->projections[$key]['STATUS'] === 'VERIFIED', 'Technical retry su
 echo "[PASS] automatic technical recovery retains original identity\n";
 
 $ackSif = new Uc047JournalPdo(); $ackWeb = new SummaryDb([11 => insc(), 12 => insc()]);
-$ackSif->failCommitAt = 2;
+$ackSif->failCommitAt = 3;
 conflict(fn () => $recovery->project($ackSif, $ackWeb, $rel, $uuid, 'A2026/7', 'PAID'), 'lost checkpoint after WEB commit is recoverable', 503);
 check($ackSif->projections[$key]['STATUS'] === 'PENDING', 'Immutable request survives missing acknowledgement');
 check(str_contains($ackWeb->inscriptions[11]['OBSERVACIONS'], $uuid), 'WEB really committed in the double');
@@ -65,14 +65,14 @@ $downSif = new Uc047JournalPdo(); $downWeb = new SummaryDb([11 => insc(), 12 => 
 $downSif->failQuery = 'INSERT INTO sif_legacy_summary_projection ';
 conflict(fn () => $recovery->project($downSif, $downWeb, $rel, $uuid, 'A2026/7', 'PAID'), 'journal unavailable blocks WEB', 503);
 check($downWeb->locks === [], 'No WEB access before durable request');
-$downSif->failQuery = null; $downSif->failCommitAt = 1;
+$downSif->failQuery = null; $downSif->failCommitAt = $downSif->commits + 1;
 conflict(fn () => $recovery->project($downSif, $downWeb, $rel, $uuid, 'A2026/7', 'PAID'), 'failed request commit blocks WEB', 503);
 check($downWeb->locks === [] && $downSif->projections === [], 'No projected uncommitted request');
 
 $staleSif = new Uc047JournalPdo(); $staleWeb = new SummaryDb([11 => insc(), 12 => insc()]);
 $staleSif->invoice['ESTAT_COBRAMENT'] = 'PARTIALLY_PAID';
-conflict(fn () => $recovery->project($staleSif, $staleWeb, $rel, $uuid, 'A2026/7', 'PAID'), 'stale frozen state goes to review');
-check($staleWeb->locks === [] && $staleSif->projections[$key]['STATUS'] === 'REVIEW_REQUIRED', 'No stale WEB write');
+conflict(fn () => $recovery->project($staleSif, $staleWeb, $rel, $uuid, 'A2026/7', 'PAID'), 'unknown SIF state goes to review');
+check($staleWeb->locks === [] && current($staleSif->projections)['STATUS'] === 'REVIEW_REQUIRED', 'No invalid SIF state WEB write');
 $foreignSif = new Uc047JournalPdo(); $foreignSif->sources = [];
 conflict(fn () => $recovery->project($foreignSif, $staleWeb, $rel, $uuid, 'A2026/7', 'PAID'), 'foreign SIF relation blocked');
 check($staleWeb->locks === [], 'No write for foreign invoice source');
@@ -94,7 +94,7 @@ check($reverse['projection_key'] === $key, 'Relation ordering is canonical');
 echo "[PASS] canonical identity survives JSON normalization and relation order\n";
 
 $sif->invoice['ESTAT_COBRAMENT'] = 'PARTIALLY_PAID';
-conflict(fn () => $recovery->project($sif, $web, $rel, $uuid, 'A2026/7', 'PARTIALLY_PAID'), 'new state for same UUID remains explicit review');
+conflict(fn () => $recovery->project($sif, $web, $rel, $uuid, 'A2026/7', 'PARTIALLY_PAID'), 'unrecognized state label remains explicit review');
 check(count($sif->projections) === 2, 'State attempt has its own immutable request; no rewrite of prior checkpoint');
 $checkpointDown = new Uc047JournalPdo();
 $checkpointWeb = new SummaryDb([11 => insc(), 12 => insc()]);

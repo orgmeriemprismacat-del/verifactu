@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC047-STATE-2026-10-16-01 — Resum de l'últim estat SIF
+
+**ACORDADA per Meriem**, resposta expressa «sí clar» a mostrar l'últim estat confirmat del SIF, conservar l'històric i impedir retrocessos causats per reintents antics. [Regla, motiu, alternatives i límits](DEC-UC047-STATE-2026-10-16-01.md). Substitueix la proposta UC047-STATE-01; implementació a #946 encara no integrada. Sense nova factura/cobrament ni autorització de merge, DDL, flags o desplegament.
+
 ## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
 
 **Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.

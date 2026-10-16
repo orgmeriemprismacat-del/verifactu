@@ -22,6 +22,7 @@ spl_autoload_register(static function (string $class): void {
 $classes = [
     Prisma\Sif\Tests\Integration\RedsysLegacySyncingProcessorTest::class,
     Prisma\Sif\Tests\Integration\GiftLegacySyncProjectionTest::class,
+    Prisma\Sif\Tests\Unit\RedsysLegacySyncingProcessorCourseTest::class,
 ];
 $passed = $failed = 0;
 foreach ($classes as $class) {

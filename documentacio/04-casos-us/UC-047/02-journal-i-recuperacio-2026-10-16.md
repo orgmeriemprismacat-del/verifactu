@@ -1,5 +1,7 @@
 # UC-047 — Journal durable i recuperació exclusiva del resum
 
+**SUPERADA PER [03-estat-vigent-versionat-2026-10-16.md](03-estat-vigent-versionat-2026-10-16.md) i DEC-UC047-STATE-2026-10-16-01**, pel que fa a proposta d'estat pendent, lock per petició i absència de versionat/lector WEB. Es conserva aquesta fotografia i les proves del lot anterior.
+
 Data: 16/10/2026. Continuació expressament sol·licitada per Meriem: «continuem fins a accabar d'implementar el cas d'ús».
 
 **Main revalidat:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. **Parent candidat:** `6915822d849c20fedc7dbc14f5bea90536f4e4d6`, PR #946 oberta i draft. Aquest lot és implementació candidata, sense merge ni desplegament.
@@ -99,3 +101,4 @@ Casos nous: petició/item/event confirmats, replay, ordre JSON de MySQL, rollbac
 Cal acordar aquest criteri i revisar els consumidors abans de dissenyar el cursor monotònic i la representació estructurada WEB. En particular, un lector que cerca qualsevol nota PAID antiga no pot resoldre per si sol un canvi posterior legítim.
 
 **Estat del lot:** codi/journal/recuperació mínima implementats i provats localment en candidata; transicions versionades i validació d'entorn pendents. **UC-047 global continua parcial.** Cap merge, FTP, deploy, migració aplicada, flag ni correu enviat.
+
