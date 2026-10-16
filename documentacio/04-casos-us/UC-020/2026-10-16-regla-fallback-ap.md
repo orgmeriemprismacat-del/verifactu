@@ -61,3 +61,21 @@ Les PR **#957 (preview personal), #953 (preview trobades) i #956 (auditoria de c
 
 ### Prova simulada del validador real
 `web/tests/uc020_ap_fallback_validate_simulated_test.php` invoca la implementació completa de `CourseRegistrationPriceGuard::validate()` amb `mysqli` i `SoapClient` sintètics (`php -n`). Casos: benefici Carnet Jove concedit; denegat amb o sense AP; reconfirmació del tipus; error SOAP o servei desactivat sense fallback; jornada elegible/no elegible; consulta d'historial fallida; AP amb preu incoherent; import antic; descompte documental conservat com a documental. El test està **versionat, però no hi ha execució contra el checkout ni MySQL real acreditada** en aquest tall.
+
+## Matriu de procedència i promoció selectiva (main@16e9b300, PR #963)
+Aquesta comparació prové dels **Git blobs**, no assumeix que una diferència respecte de l'origen sigui un error. Només s'ha alterat codi canònic WEB, sense escriure a `codi-drive/` ni a `original/`.
+
+| Fitxer / font | Main | Origen i classificació | Decisió del lot |
+|---|---|---|---|
+| `web/ajax/calcularPreu.php` | `fd75ef966e3e46aeb01c3976e94d4d0c8fbb4653` | Igual que `codi-drive/web-actual/ajax/calcularPreu.php`; `original/web/ajax/calcularPreu.php` diferent | **ADAPTAT** per continuar a AP si Carnet Jove es denega; no copiar origen en bloc |
+| `web/inc/buscarAlumneCarnetJove.php` | `7287d90f3a7c9d6d585e7b77ad7958ea091021a3` | `codi-drive` i `original` són un mateix blob anterior `e83205b7a79e0162dcc2b8f37cfd50e23ee622eb` | **ADAPTAT**: exigir resposta booleana explícita i respectar el gate HTTPS/credencials del codi canònic |
+| `web/inc/buscarAlumnePrisMa.php` | `6ee42e205412a3cc925f22a262ab527cf2558749` | Igual a `codi-drive`, `original` diferent | **JA CONSOLIDAT**, sense reemplaçament |
+| `web/inc/CourseRegistrationPriceGuard.php` | `20e5d4f3b33f444e6aeefd56aee836d1944d6025` | Només existeix al canal canònic, no a fonts legacy | **ADAPTAT**: fallback de denegació real amb reconfirmació obligatòria |
+| `web/js1619773569/mostrarInscripcions.min.js` | `62beec20edb7009eecb86b5b1288e2287a032c94` | Diferent de codi-drive `b425a4bf8b80f14f54c3796cddaea906db20aac2` i original `73368bf3e290dc273754bffdccb78462ff913f42` | **ADAPTAT** per tancar errors de preview; **pendent de reconciliar amb PR #957**, que també modifica aquest fitxer |
+| `web/ajax/enviarInscripcio.php` | `e07c92e348e414e16296e76194e1a8450722facd` | Divergeix de codi-drive i original; preserva validacions noves | **JA CONSOLIDAT en main** en el tall de confirmació, sense reemplaçament |
+| `intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` | `453bae55207bd2e7ab85b289fb27131342102afc` | Ruta canònica explícitament barrada amb HTTP 503 | **PENDENT D'INTEGRACIÓ D'UN ALTRE FRONT**: no habilitar sense dependències UC-019/UC-116 |
+| `sif/src/Domain/PrismaStudentDiscountPolicy.php` | `23919c1fef8d3241b7a12611864f878bbc67005c` (tall 15/10) | Política canònica AP v2 | **JA CONSOLIDAT**; no duplicar la regla SIF |
+
+**Solapaments:** PR #957 toca `web/js1619773569/mostrarInscripcions.min.js`; PR #956 toca el `README.md` del dossier UC-020; totes dues continuen obertes en branca. Qualsevol merge requereix reconciliació explícita del fitxer compartit, encara que els hunks aparentment no se solapin.
+
+**Proves:** reproducció local sintètica de la política i del validador (16 comprovacions PASS) sobre codi reconstruït aïlladament, amb PHP 8.4; no és certificació de blob exacte ni d'execució MySQL. El test versionat `web/tests/uc020_ap_fallback_validate_simulated_test.php` queda disponible per executar-lo amb `php -n` sobre el HEAD real. GitHub Actions retornava `steps=[]` en els runs consultats, i no es classifica com a prova executada. Pendents proves native sobre blobs exactes, MySQL 8, navegació, SOAP, PAY/SIF, Redsys i outbox.
