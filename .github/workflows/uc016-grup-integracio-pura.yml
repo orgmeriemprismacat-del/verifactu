@@ -1,0 +1,67 @@
+name: UC016 GRUP unified static and pure regressions
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/GroupPaymentNotificationService.php'
+      - 'sif/src/Service/RedsysGroupInvoiceService.php'
+      - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/src/Service/LegacyGroupInvoicePayloadBuilder.php'
+      - 'sif/src/Service/SharedDeclaredPayerIdentityPolicy.php'
+      - 'sif/src/Service/SharedAtomicIntentConfirmationGate.php'
+      - 'sif/src/Service/SharedReceiptCheckoutPayerResolver.php'
+      - 'sif/src/Repository/LegacyGroupSnapshotRepository.php'
+      - 'web/inc/SifRedsysGroupIntentClient.php'
+      - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'sif/tests/run-group-receipt-outbox-pure.php'
+      - 'sif/tests/Contract/group-receipt-outbox-wiring-no-db.php'
+      - 'sif/tests/run-shared-payer-precharge-pure.php'
+      - 'sif/tests/run-uc016-group-*.php'
+      - 'web/tests/uc016_group_intent_curl_no_network.php'
+      - '.github/workflows/uc016-grup-integracio-pura.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-and-pure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Lint selected runtimes and tests
+        run: |
+          php -l sif/src/Service/GroupPaymentNotificationService.php
+          php -l sif/src/Service/RedsysGroupInvoiceService.php
+          php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/src/Service/LegacyGroupInvoicePayloadBuilder.php
+          php -l sif/src/Service/SharedDeclaredPayerIdentityPolicy.php
+          php -l sif/src/Service/SharedAtomicIntentConfirmationGate.php
+          php -l sif/src/Service/SharedReceiptCheckoutPayerResolver.php
+          php -l sif/src/Repository/LegacyGroupSnapshotRepository.php
+          php -l web/inc/SifRedsysGroupIntentClient.php
+          php -l sif/scripts/process-redsys-callback-queue.php
+          php -l sif/tests/run-group-receipt-outbox-pure.php
+          php -l sif/tests/Contract/group-receipt-outbox-wiring-no-db.php
+          php -l sif/tests/run-shared-payer-precharge-pure.php
+          php -l sif/tests/run-uc016-group-payload-money-no-db.php
+          php -l sif/tests/run-uc016-group-snapshot-money-no-db.php
+          php -l web/tests/uc016_group_intent_curl_no_network.php
+      - name: Pure UC016 fiscal amounts and snapshot
+        run: |
+          php sif/tests/run-uc016-group-payload-money-no-db.php
+          php sif/tests/run-uc016-group-snapshot-money-no-db.php
+      - name: Pure WEB-to-SIF intent contract (mock cURL)
+        run: php -n web/tests/uc016_group_intent_curl_no_network.php
+      - name: GRUP original receipt-only outbox
+        run: |
+          php sif/tests/run-group-receipt-outbox-pure.php
+          php sif/tests/Contract/group-receipt-outbox-wiring-no-db.php
+      - name: Shared payer precharge and settlement identity
+        run: php sif/tests/run-shared-payer-precharge-pure.php
