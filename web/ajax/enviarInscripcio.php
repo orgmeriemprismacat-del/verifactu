@@ -622,8 +622,8 @@ try {
 		$missatge = "<p>Benvolgut/da ".$nom.",</p>";
 		$missatge .= "<p>Hem rebut la teva sol·licitud amb les dades següents:</p>";
 		$missatge .= $reqDadesPersonalsCurs;
-		$missatge .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el
-			procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>
+		$missatge .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades
+			per fer el pagament de la inscripció. La sol·licitud no implica una plaça reservada.</p>
 			<p>I un cop confirmat el títol i rebut el pagament rebràs un codi de descompte
 			per valor de ".$preuDescompte." euros per al pròxim curs de PrisMa a què et matriculis.</p>
 			<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
@@ -796,6 +796,9 @@ try {
 	$validDesc=1;
 	if ( $tipusDescompte == 4 || $tipusDescompte == 5 || $tipusDescompte == 6 || $tipusDescompte == 7 || $tipusDescompte == 8 )
 		$validDesc = 0;
+	// En la inscripció ordinària TIPUS_DESC=4 significa afiliació USOC.
+	// No implica que USOC assumeixi cap part del preu del curs.
+	$usocPaymentModel = $tipusDescompte == 4 ? 'AFFILIATE_DISCOUNT' : null;
 
 	if ( $tipusCurs == 'S' ) $preuDescompte = 0;
 
@@ -814,14 +817,15 @@ try {
 	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
-					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_DESC, VALID_DESC)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_DESC, VALID_DESC,
+					 USOC_PAYMENT_MODEL)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$stmt=$connexio->prepare($insertBD);
-	$stmt->bind_param("dsssssssssssdssdssddssdd", $any, $edicioBD, $codiCursBD, $nomBD,
+	$stmt->bind_param("dsssssssssssdssdssddssdds", $any, $edicioBD, $codiCursBD, $nomBD,
 		$cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
-		$tipusDesc, $validDesc);
+		$tipusDesc, $validDesc, $usocPaymentModel);
 	if (!$stmt->execute()) {
 		throw new RuntimeException('COURSE_ENROLLMENT_INSERT_FAILED');
 	}

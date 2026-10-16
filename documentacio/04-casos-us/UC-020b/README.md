@@ -115,3 +115,8 @@ A la mateixa PR #973, ResolvedInvoiceVisibilityPolicy::project(FULL) elimina els
 
 
 [Resultat reproduïble de proves PHP exactes per SHA](../../05-proves-i-evidencies/UC-020b/2026-10-16-sha-proves-pures.json): 7/7 projecció i 20/20 admissió PASS aïllat; ordre del writer verificat estàticament. No és E2E ni executa PHP de l'endpoint complet.
+
+
+## 9. Reconciliació del writer amb main nou (16/10/2026)
+
+El primer commit del guard WEB en aquesta PR partia del blob antic e07c92e348e414e16296e76194e1a8450722facd. Al main@ac7ca979, el writer ja és bdf5e99a683c0d89a1effe1ff4e4435807e0b052 i incorpora USOC_PAYMENT_MODEL / AFFILIATE_DISCOUNT (integració coordinada #900/#938) i el text de plaça no reservada. **Adaptació realitzada**: el writer candidat s'ha reconstruït sobre el blob exacte de main afegint exclusivament els dos guards UC-020b. Prova estàtica reproduïble: eliminant aquests dos fragments afegits, el fitxer resultant coincideix byte a byte amb el blob main citat. Això preserva el treball integrat i no importa codi-drive/original. La branca global continua no fusionada i requereix futura comprovació contra el main del moment d'integrar.
