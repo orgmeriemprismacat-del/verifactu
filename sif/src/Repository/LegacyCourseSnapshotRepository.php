@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyCourseSnapshotRepository
@@ -32,7 +33,7 @@ final class LegacyCourseSnapshotRepository
 
         $inscription = $this->findInscriptionByIdpag($legacyDb, $idpag);
         if ($inscription === null) {
-            throw SifException::conflict('Legacy inscription not found for IDPAG');
+            throw SifException::conflict('Course inscription missing or ambiguous for IDPAG');
         }
 
         $inscription['IDPAG'] = $idpag;
@@ -61,7 +62,13 @@ final class LegacyCourseSnapshotRepository
                     Poblacio, FACTURA_RELACIONADA, A_PAGAR, `INSC CURS`, PAGAMENT, FRACCIONAT, FRACCIO,
                     TIPUS_DESC, VALID_DESC
              FROM inscripcions
-             WHERE IDPAG = ? AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')'
+             WHERE IDPAG = ? AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')
+               AND NOT EXISTS (
+                   SELECT 1 FROM inscripcions AS other
+                   WHERE other.IDPAG = inscripcions.IDPAG
+                     AND other.ID <> inscripcions.ID
+                     AND (other.`INSC CURS` = \'0\' OR other.`INSC CURS` = \'1\' OR other.`INSC CURS` = \'M\')
+               )'
         );
         $stmt->execute([$idpag]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
@@ -168,10 +175,17 @@ final class LegacyCourseSnapshotRepository
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid current payment amount');
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Current payment amount must be an exact decimal');
         }
-
-        return number_format((float) $value, 2, '.', '');
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid current payment amount: exact cents required');
+        }
+        if ($cents <= 0) {
+            throw SifException::validation('Current payment amount must be positive');
+        }
+        return DecimalAmount::format($cents);
     }
 }
