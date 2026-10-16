@@ -198,3 +198,8 @@ S'ha incorporat **a la mateixa PR #903** `intranet/ajax/alumnes/mostrarModalInfo
 Regressió nova del lector: GET, POST, PUT i ordre del guard **4/4 PHP PASS**, sense obrir sessió ni consultar SIF. Combinada amb les altres proves del helper, **190 PHP PASS / 0 FAIL locals**. Els quatre checks V8 del render UI també passen sense DOM/xarxa; prova CJS de Node només sintaxi comprovada. Les evidències i hashes exactes són a [2026-10-16-uc002-sif-read-integrity.md](../../05-proves-i-evidencies/2026-10-16-uc002-sif-read-integrity.md).
 
 **DOCUMENTAT:** sí. **IMPLEMENTAT:** només en PR #903, amb 503. **PROVAT:** PHP/V8 offline acotat. **VERIFICAT EN SERVIDOR:** NO. **DESPLEGAT:** NO. **UC-002 segueix PARCIAL/NO-GO** fins a consolidar la cerca, sessió/CSRF/rols, HMAC amb PAY, planificador de descomptes i repartiments parcials multiinscripció, notificacions, base de dades amb concurrència i recuperació real.
+
+
+## Reauditoria main i resultat ambigu — 16/10/2026
+
+[Revisió nova contra main ac7ca979, matriu de fonts i recuperació](2026-10-16-main-resultat-i-recuperacio.md). Continuació a la mateixa #903: acusament estricte del cobrament i preservació del UUID després de fallada de relectura. El resultat desconegut no es declara rollback. Runner intranet 237 PASS, Node 7 PASS; proves SIF principals amb nou casos d'auditoria fallits per manca de mbstring, no ocultats. Els 503/410 continuen. SUPERADA PER aquesta addenda només la limitació anterior que Node no s'havia executat; l'execució és VM sense navegador. La resta de límits i l'històric es conserven. UC-002 PARCIAL / DRAFT / NO-GO.

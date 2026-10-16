@@ -80,4 +80,56 @@ check('untrusted payment never sends any AJAX', () => {
     assert.match(alertText, /lectura SIF és incompleta/i);
 });
 
+function deliverPaymentResult(response) {
+    let command = 'original-command';
+    let success = 0;
+    let refreshed = 0;
+    let html = '';
+    const stub = {
+        ...sandbox,
+        path: '/ajax/',
+        sifShowSuccess: () => {++success;},
+        sifShowError: () => {throw Error('Unexpected validation error');},
+        loadWorkspace: () => {++refreshed;},
+        sifAjaxJson: () => ({done(fn) {fn(response); return {fail() {}};}}),
+    };
+    const register = vm.runInNewContext(
+        functionSource('registerWorkspacePayment', 'renderReconciliation')
+            + '; registerWorkspacePayment;', stub
+    );
+    register({
+        attr: () => 'true',
+        data(key, value) {
+            if (value !== undefined) {command = value;}
+            return key === 'command' ? command : '11111111-1111-4111-8111-111111111111';
+        },
+        find(selector) {
+            const values = {'.sif-method': 'MANUAL', '.sif-reference': 'RECEIPT-1', '.sif-amount': '10.00'};
+            return {val: () => values[selector] || '', is: () => false};
+        },
+        siblings: () => ({html(value) {html = value;}}),
+        closest: () => ({}),
+    });
+    return {command, success, refreshed, html};
+}
+check('reused confirmed receipt is success even without a new mutation', () => {
+    const result = deliverPaymentResult({ok: true, command_confirmed: true, idempotency_reused: true, mutation_performed: false});
+    assert.equal(result.success, 1);
+    assert.equal(result.refreshed, 1);
+    assert.notEqual(result.command, 'original-command');
+});
+check('ambiguous acknowledgement preserves command and never announces success', () => {
+    const result = deliverPaymentResult({ok: false, command_confirmed: false, mutation_performed: null, recovery_required: true, error: 'Resultat no confirmat'});
+    assert.equal(result.success, 0);
+    assert.equal(result.refreshed, 0);
+    assert.equal(result.command, 'original-command');
+    assert.match(result.html, /Resultat no confirmat/);
+});
+check('ordinary route refusal still displays its route without resetting command', () => {
+    const result = deliverPaymentResult({ok: false, mutation_performed: false, route: 'UC-104', reason: 'Excés'});
+    assert.equal(result.success, 0);
+    assert.equal(result.command, 'original-command');
+    assert.match(result.html, /UC-104/);
+});
+
 console.log('UC002 read-integrity UI: ' + passed + ' passed, 0 failed');

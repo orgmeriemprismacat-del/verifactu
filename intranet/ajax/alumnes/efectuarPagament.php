@@ -27,6 +27,7 @@ require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/SifInternalApiClient.php';
 require_once $root . '/SifPaymentWorkspace.php';
+require_once $root . '/SifPaymentCommandResult.php';
 
 $user = null;
 $intranet = null;
@@ -97,12 +98,12 @@ try {
             (string) ($draft['allocation_type'] ?? 'INVOICE_PAYMENT')
         );
 
-        $response = $client->issueInvoiceWithPayment(
+        $response = SifPaymentCommandResult::execute(fn (): array => $client->issueInvoiceWithPayment(
             $actorId,
             $roles,
             $invoicePayload,
             $initialPayment
-        );
+        ));
         $status = (int) ($response['_http_status'] ?? 200);
         unset($response['_http_status']);
 
@@ -135,9 +136,12 @@ try {
     }
 
     $view = $client->viewInvoice($actorId, $roles, $uuidFactura);
-    $viewStatus = (int) ($view['_http_status'] ?? 200);
+    $viewStatus = $view['_http_status'] ?? null;
     unset($view['_http_status']);
-    if ($viewStatus >= 400 || $viewStatus === 0) {
+    if (!is_int($viewStatus) || $viewStatus < 200 || $viewStatus >= 300
+        || ($view['ok'] ?? null) !== true
+        || ($view['invoice']['uuid_factura'] ?? null) !== $uuidFactura
+    ) {
         throw new RuntimeException('No es pot rellegir la factura SIF', 502);
     }
 
@@ -191,7 +195,7 @@ try {
             $paymentInput['target_enrollment_id'] = $targetEnrollmentId;
         }
 
-        $response = $client->applyCredit(
+        $command = fn (): array => $client->applyCredit(
             $actorId,
             $roles,
             $uuidCredit,
@@ -204,14 +208,28 @@ try {
             $input,
             $actorId
         );
-        $response = $client->registerPayment(
+        $command = fn (): array => $client->registerPayment(
             $actorId,
             $roles,
             $paymentPayload
         );
     }
 
-    $status = (int) ($response['_http_status'] ?? 200);
+    $response = SifPaymentCommandResult::execute(
+        $command,
+        static function () use ($client, $actorId, $roles, $uuidFactura): array {
+            $fresh = $client->viewInvoice($actorId, $roles, $uuidFactura);
+            $status = $fresh['_http_status'] ?? null;
+            if (!is_int($status) || $status < 200 || $status >= 300
+                || ($fresh['ok'] ?? null) !== true
+                || ($fresh['invoice']['uuid_factura'] ?? null) !== $uuidFactura
+            ) {
+                throw new RuntimeException('No es pot rellegir la factura SIF', 502);
+            }
+            return SifPaymentWorkspace::projectInvoiceView($fresh);
+        }
+    );
+    $status = (int) $response['_http_status'];
     unset($response['_http_status']);
     if ($status >= 400 || $status === 0) {
         http_response_code($status >= 400 && $status <= 599 ? $status : 502);
@@ -222,17 +240,9 @@ try {
         return;
     }
 
-    $fresh = $client->viewInvoice($actorId, $roles, $uuidFactura);
-    $freshStatus = (int) ($fresh['_http_status'] ?? 200);
-    unset($fresh['_http_status']);
-
     $response['resolution'] = $decision['action'];
     $response['route'] = $decision['route'] ?? null;
-    $response['mutation_performed'] = true;
     $response['invoice_before_payment'] = $context['invoice_before_payment'];
-    $response['workspace'] = $freshStatus < 400
-        ? SifPaymentWorkspace::projectInvoiceView($fresh)
-        : null;
 
     http_response_code(200);
     echo json_encode(
@@ -253,3 +263,4 @@ try {
 } finally {
     LegacyInvoiceReadContext::persist($user, $intranet);
 }
+

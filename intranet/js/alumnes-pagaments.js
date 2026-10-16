@@ -383,7 +383,7 @@ function registerWorkspacePayment($form) {
         .done(function (response) {
             const $result = $form.siblings('.sif-payment-result');
 
-            if (response && response.mutation_performed === false) {
+            if (response && response.ok !== true && response.mutation_performed === false) {
                 let text = '<div class="alert alert-warning"><strong>' +
                     sifEscape(response.route || response.resolution || 'Revisió requerida') +
                     '.</strong> ' + sifEscape(response.reason || '') + '</div>';
