@@ -63,6 +63,7 @@ final class RedsysCallbackWorker
         // Once PROCESSED has been persisted, a failed RELEASE_LOCK must not
         // lead to a new RETRY/INCIDENT for an already settled receipt.
         $terminalPersisted = false;
+        $lockReleaseFailed = false;
         try {
             $dsOrder = (string) ($job['DS_ORDER'] ?? '');
             $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
@@ -87,10 +88,15 @@ final class RedsysCallbackWorker
                 $terminalPersisted = true;
                 return $result;
             } finally {
-                RedsysOrderCriticalSection::release($db, $orderLock);
+                try {
+                    RedsysOrderCriticalSection::release($db, $orderLock);
+                } catch (\Throwable $releaseFailure) {
+                    $lockReleaseFailed = true;
+                    throw $releaseFailure;
+                }
             }
         } catch (\Throwable $exception) {
-            if ($terminalPersisted) {
+            if ($terminalPersisted || $lockReleaseFailed) {
                 // A RELEASE_LOCK failure after markProcessed cannot reverse
                 // the committed invoice/payment or change the queue outcome.
                 // Surface the operational failure without touching the claim.
