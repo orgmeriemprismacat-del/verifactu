@@ -21,7 +21,7 @@ final class FiscalRecipientIdentificationBoundary
 {
     public static function assertRepresentableAsNif(array $billing): void
     {
-        $rawCountry = $billing['country'] ?? 'ES';
+        $rawCountry = array_key_exists('country', $billing) ? $billing['country'] : 'ES';
         if (!is_string($rawCountry)) {
             throw SifException::validation('Invalid recipient fiscal country');
         }
