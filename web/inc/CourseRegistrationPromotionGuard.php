@@ -355,31 +355,29 @@ final class CourseRegistrationPromotionGuard
         }
         // UNIQUE and MEETING use nonunique coupon strings. Both require
         // InnoDB range locking to exclude duplicate active rows during claim.
-        {
-            // CODI_DESCOMPTE is historically indexed but NOT UNIQUE. A
-            // current-value locking read of a nonunique code must retain
-            // InnoDB next-key/gap locks until the enrollment commits.
-            // READ COMMITTED disables most gap locking and could permit a
-            // concurrent duplicate insert after SELECT ... FOR UPDATE.
-            // Verify session default only. MySQL also supports SET TRANSACTION
-            // ISOLATION LEVEL for the next transaction without changing this
-            // variable; the caller must not override it and must have an
-            // explicit active transaction. Never silently reconfigure hosting.
-            $isolationQuery = $db->prepare('SELECT @@session.transaction_isolation');
-            if (!$isolationQuery) {
+        // CODI_DESCOMPTE is historically indexed but NOT UNIQUE. A
+        // current-value locking read of a nonunique code must retain
+        // InnoDB next-key/gap locks until the enrollment commits.
+        // READ COMMITTED disables most gap locking and could permit a
+        // concurrent duplicate insert after SELECT ... FOR UPDATE.
+        // Verify session default only. MySQL also supports SET TRANSACTION
+        // ISOLATION LEVEL for the next transaction without changing this
+        // variable; the caller must not override it and must have an
+        // explicit active transaction. Never silently reconfigure hosting.
+        $isolationQuery = $db->prepare('SELECT @@session.transaction_isolation');
+        if (!$isolationQuery) {
+            throw new RuntimeException('COURSE_PROMOTION_ISOLATION_READ_FAILED');
+        }
+        try {
+            $isolationQuery->execute();
+            $isolationQuery->bind_result($isolation);
+            if ($isolationQuery->fetch() !== true) {
                 throw new RuntimeException('COURSE_PROMOTION_ISOLATION_READ_FAILED');
             }
-            try {
-                $isolationQuery->execute();
-                $isolationQuery->bind_result($isolation);
-                if ($isolationQuery->fetch() !== true) {
-                    throw new RuntimeException('COURSE_PROMOTION_ISOLATION_READ_FAILED');
-                }
-            } finally {
-                $isolationQuery->close();
-            }
-            self::assertUniqueClaimIsolation($isolation);
+        } finally {
+            $isolationQuery->close();
         }
+        self::assertUniqueClaimIsolation($isolation);
     }
 
     /**
