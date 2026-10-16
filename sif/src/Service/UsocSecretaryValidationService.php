@@ -11,7 +11,8 @@ final class UsocSecretaryValidationService
 {
     public function __construct(
         private UsocValidationDecisionService $decisions,
-        private UsocSecretaryLegacyWriter $webWriter
+        private UsocSecretaryLegacyWriter $webWriter,
+        private UsocSecretaryNotificationService $notifications
     ) {}
 
     public function preview(\PDO $webDb, int $idInsc): array
@@ -76,7 +77,17 @@ final class UsocSecretaryValidationService
             || ($completed['state'] ?? null) !== 'COMMITTED') {
             throw SifException::conflict('USOC secretary decision requires journal reconciliation');
         }
+        // If the first response died between COMMITTED and outbox insertion,
+        // the same requestId recovers here without repeating the WEB update.
+        // Never claim that a queued item was delivered by SMTP.
+        $notice = $this->notifications->enqueueCommitted(
+            $sifDb, $webReadDb, $requestId, $actorId, $idInsc, $desired
+        );
         return [
+            'notification_status' => $notice['status'],
+            'uuid_notification' => $notice['uuid_notification'],
+            'notification_idempotency_reused' => $notice['idempotency_reused'],
+            'payment_link_created' => false,
             'request_id' => $requestId,
             'id_insc' => $idInsc,
             'valid_desc' => $desired,
