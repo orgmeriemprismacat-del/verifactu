@@ -69,7 +69,7 @@ Les fonts **original/** i **codi-drive/** no s'han editat. La diferència d'over
 |---|---|
 | Revisió estàtica GitHub, inventari de SHA/main/PR/fonts i ordre de les crides | **PASS revisió estàtica**; no significa PHP/BD executats |
 | Dos PHP nous: php -l, byte-for-byte igual als blobs Git publicats | **PASS 2/2** en PHP 8.4.24 local |
-| Runner pur sense BD/AEAT, amb autoload reduït i stub equivalent de SifException::conflict (409); blobs de classe/runner idèntics | **PASS 11/11, FAIL 0**, local aïllat; no prova del repositori complet |
+| Runner pur sense BD/AEAT amb autoload i SifException originals (4 blobs Git idèntics) | **PASS 11/11, FAIL 0**, local aïllat; no prova del repositori complet |
 | Lint del servei i test MySQL modificats, runner amb autoload real, suite php sif/tests/run-uc009-tests.php | **NO EXECUTAT** en entorn complet (manca del projecte local i pdo_mysql) |
 | Workflow GitHub amb passos reals, MySQL 8, concurrència/retry, AEAT TEST, certificat i HTTP, E2E sessió/rols/CSRF, notificacions i PRE | **NO EXECUTAT / PENDENT EVIDÈNCIA** |
 | Merge, migracions, flags, FTP, producció | **NO FET — NO-GO** |
@@ -91,3 +91,8 @@ Després de publicar la PR [#1026](https://github.com/orgmeriemprismacat-del/ver
 - Condició pendent abans de cap fusió: recuperar un runner Actions amb passos realment executats o reproduir els mateixos comandos al checkout complet, i obtenir la regressió MySQL en una BD aïllada.
 
 No s'ha corregit la infraestructura general d'Actions en aquesta branca perquè és una dependència transversal i no es vol crear una implementació competidora.
+
+
+### Reexecució pura reforçada amb dependències reals del repositori
+
+S'ha substituït l'autoload reduït i stub locals per còpies **byte a byte idèntiques** al main auditat de sif/src/autoload.php (blob 90a706911186688d3f4e81cdcd3ef137dddadbd8) i sif/src/Exception/SifException.php (blob 666b776e462322f5112b52908a178e9a026cc979). La classe nova (d97ef4303d7edf0aeb4a4bfe5435d26cb465a5b6) i el runner nou (a99ab8e9eedfa7a53ae5aa0fc3563c9a5e14c781) mantenen igualment els SHA de GitHub. PHP CLI 8.4.24: **4/4 php -l PASS, 11/11 comprovacions pures PASS, 0 FAIL** amb aquests quatre fitxers reals en un arbre aïllat. No cal pdo_mysql per aquesta prova. **No és** una execució MySQL, una prova del checkout sencer ni una execució de CI.
