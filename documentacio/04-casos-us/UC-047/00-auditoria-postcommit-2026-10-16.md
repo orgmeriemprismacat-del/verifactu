@@ -97,3 +97,18 @@ Lectura de `sif/src/Service/RedsysCallbackWorker.php` (blob `3758593ff86ec2f136b
 PHP 8.4.24: **16 escenaris PASS** (14 originals + fallada transitòria de SELECT i COMMIT ambigu) amb mocks PDO. Els blobs Git verificats coincideixen: verificador `316ac2c3850a8d2d469bb3dfbcc30c33f0a48d04`, runner `6efd1b37de13613d966ec310be8ca7ff7d282e17` i repositori canònic `050ebcdca74bce47325087e8c79c947176bea3ed`; sintaxi `php -l` PASS. També s'ha executat **PASS** el mètode nominal de regal adaptat en un harness focalitzat que usa el blob Git exacte del test `9e7a817ec998ad04c6458b617a35dd03f63a84d5` i un delegador equivalent, **no la suite oficial completa**.
 
 Els workflows GitHub del HEAD de #946 indiquen `failure`, però els jobs `sif-tests`, `php-and-sif-tests` i `pay-domain` inspeccionats tenien **zero passos**. No atribuir aquests vermells al codi sense logs d'errors executats. Proves MySQL/InnoDB i E2E encara **NO EXECUTADES**.
+
+## Tall posterior: barrera explícita de commit SIF i 19 regressions offline
+
+**Nou fitxer adaptat a la PR #946:** `sif/src/Service/RedsysLegacySyncingProcessor.php`, canònic anterior `9465957d4b90405398ce73223e9e507bd584b639`, nou blob `5a14dcd766be009badf46dc107191afa0a2ea088`. Només quan `result['legacy_sync']` és un array, comprova `result['ok'] === true` i `!$sifDb->inTransaction()` abans d'invocar projectors de PACK/GRUP o el resum `syncAfterSifSuccess`. Rebutja una operació no confirmada amb 409 sense escriure cap fila WEB.
+
+**Abast de la barrera:** no modifica els camins diferenciats `WITHDRAWN_COURSE_DEBT`, `shared_receipt_sync` ni CURS sense payload `legacy_sync`. Els seus controls segueixen essent propis dels altres fronts. `result['ok']=true` i `inTransaction=false` són requisits necessaris, però no una prova criptogràfica d'un commit ni una conciliació independent de la BD fiscal.
+
+**Proves addicionals:** al runner `sif/tests/run-uc047-postcommit-no-db.php` (blob `b43fccc385bfe770db865b0e4e10efd338d067e3`) s'han afegit 3 casos de wrapper Redsys:
+- amb SIF encara dins transacció, cap anotació WEB (409);
+- amb processador fiscal `ok=false`, cap anotació WEB (409);
+- amb `ok=true` i transacció SIF finalitzada, el resum s'aplica i `legacy_sync_executed=true`.
+
+**Evidència real d'aquesta revalidació:** PHP 8.4.24 CLI, 19 escenaris **PASS** amb mocks PDO; `php -l` PASS dels fitxers verificats. Els blobs del verificador `316ac2c3850a8d2d469bb3dfbcc30c33f0a48d04`, wrapper `5a14dcd766be009badf46dc107191afa0a2ea088`, repositori original canònic `050ebcdca74bce47325087e8c79c947176bea3ed` i runner `b43fccc385bfe770db865b0e4e10efd338d067e3` coincideixen byte a byte amb els fitxers executats localment. **L'harness local substitueix temporalment només `LegacySyncService` i `SifException` amb delegadors equivalents** per aquests tests focalitzats; no és una execució de tota l'aplicació. Cap controlador SQL PDO real està disponible en aquest entorn. Per tant PDO MySQL, efectes a InnoDB, concurrència, Redsys sandbox, CI funcional i E2E **NO EXECUTATS**.
+
+**Pendents expressos abans de marcar UC-047 acabada:** política/versionat de notes quan canvia l'estat per al mateix UUID, reparació i checkpoints per inscripció, recuperar manualment els jobs amb incident sense repetir l'operació fiscal, confirmació de motors transaccionals `inscripcions`/`regal`, regressions sobre els consumidors complets amb PDO MySQL i comprovació d'entorn DEV. Conservem NO-GO funcional, PR esborrany i cap merge/deploy.
