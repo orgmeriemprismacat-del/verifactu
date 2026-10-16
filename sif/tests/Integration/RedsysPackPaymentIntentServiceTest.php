@@ -324,7 +324,7 @@ final class RedsysPackPaymentIntentServiceTest
         try {
             putenv('SIF_ENV=test');
             putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
-            $dsOrder = '910PACKOUTBOXFAIL';
+            $dsOrder = '910000000090';
             $input = $this->input($dsOrder);
             $input['expected_amount'] = '80.00';
             $input['snapshot']['payment']['amount'] = '80.00';
