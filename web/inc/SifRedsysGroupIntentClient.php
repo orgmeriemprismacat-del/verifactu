@@ -75,7 +75,8 @@ final class SifRedsysGroupIntentClient
             throw new RuntimeException('Could not initialize SIF group intent request');
         }
 
-        curl_setopt_array($ch, [
+        // A partially configured cURL handle must never submit a signed intent.
+        if (curl_setopt_array($ch, [
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $body,
             CURLOPT_RETURNTRANSFER => true,
@@ -94,7 +95,10 @@ final class SifRedsysGroupIntentClient
                 'X-SIF-Actor-Roles: ' . $roles,
                 'X-SIF-Signature: ' . $signature,
             ],
-        ]);
+        ]) !== true) {
+            curl_close($ch);
+            throw new RuntimeException('Could not configure SIF group intent request');
+        }
 
         $raw = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
