@@ -26,12 +26,13 @@ final class GiftLegacySyncProjectionTest
             'PAID'
         );
 
-        Assert::same(3, count($db->preparedSql));
-        Assert::stringContainsString('FOR UPDATE', $db->preparedSql[0]);
-        Assert::stringContainsString('UPDATE regal', $db->preparedSql[1]);
-        Assert::stringContainsString('OBSERVACIONS', $db->preparedSql[1]);
+        Assert::same(4, count($db->preparedSql));
+        Assert::stringContainsString('information_schema.TABLES', $db->preparedSql[0]);
+        Assert::stringContainsString('FOR UPDATE', $db->preparedSql[1]);
+        Assert::stringContainsString('UPDATE regal', $db->preparedSql[2]);
+        Assert::stringContainsString('OBSERVACIONS', $db->preparedSql[2]);
 
-        if (str_contains($db->preparedSql[1], 'FACT_REL')) {
+        if (str_contains($db->preparedSql[2], 'FACT_REL')) {
             Assert::fail('Gift SIF projection must not invent or overwrite legacy FACT_REL.');
         }
 
@@ -41,7 +42,7 @@ final class GiftLegacySyncProjectionTest
                 "\nSIF A2026/77 PAID 11111111-1111-4111-8111-111111111111",
                 77,
             ],
-            $db->executedParams[1]
+            $db->executedParams[2]
         );
     }
 
@@ -129,6 +130,11 @@ final class GiftLegacySyncSpyStatement extends \PDOStatement
     {
         $this->db->recordParams($this->sql, $params);
         return true;
+    }
+
+    public function fetchColumn(int $column = 0): mixed
+    {
+        return 'InnoDB';
     }
 
     public function fetch(
