@@ -31,7 +31,7 @@ permissions:
 
 jobs:
   uc112-offline:
-    name: UC-112 PHP ${{ matrix.php }} (36 tests; no database)
+    name: UC-112 PHP ${{ matrix.php }} (60 offline tests; no database)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
