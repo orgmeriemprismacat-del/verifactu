@@ -35,10 +35,6 @@ final class GroupBillingConfirmation
     ): array
     {
         self::assertToken($scope, $token);
-        $fiscal = CourseBillingConfirmation::normalize($billing);
-        // A payer distinct from the fiscal recipient is declared explicitly
-        // on the CSRF-protected confirmation screen, not inferred from NIF.
-        $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
         self::openSession();
         $session = $_SESSION[self::SESSION_KEY] ?? null;
         if (!self::entryMatches($session, $scope, $token)
@@ -46,6 +42,15 @@ final class GroupBillingConfirmation
             || !hash_equals($session['csrf'], $csrf)) {
             session_write_close();
             throw new RuntimeException('GROUP_BILLING_CONFIRMATION_STALE');
+        }
+        // A payer distinct from the fiscal recipient is explicitly declared;
+        // authenticate the session CSRF before any correctable field error.
+        try {
+            $fiscal = CourseBillingConfirmation::normalize($billing);
+            $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
+        } catch (\Throwable $error) {
+            session_write_close();
+            throw $error;
         }
         $nonce = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY]['confirmed'] = [
