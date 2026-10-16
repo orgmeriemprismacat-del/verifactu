@@ -1,0 +1,60 @@
+# DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01 · Regla existent de matrícula duplicada
+
+**Estat de la decisió:** ACORDADA / RATIFICACIÓ DE COMPORTAMENT HISTÒRIC (16/10/2026).  
+**Origen:** consulta ja implementada al codi original de la WEB i confirmació expressa de la responsable del projecte (16/10/2026): el mateix document, curs, any i edició, amb matrícula vigent, és un duplicat. Aquesta decisió **no introdueix una política nova** ni requereix tornar-la a aprovar.  
+**Aplicació a `main`:** el precheck heretat aplica el predicat, però la protecció atòmica a tots els escriptors encara no està integrada. **Document i adaptacions en PR #937, NO a `main` fins a merge autoritzat.**
+
+## Regla de negoci exacta i base de codi
+
+Una nova petició és una **matrícula duplicada** si la WEB ja té alguna fila `inscripcions` que compleix simultàniament:
+
+```sql
+SELECT 1
+FROM inscripcions
+WHERE DNI = :dni
+  AND CURS = :curs
+  AND ANY = :any
+  AND MES = :mes
+  AND (`INSC CURS` = '0' OR `INSC CURS` = '1')
+LIMIT 1;
+```
+
+Aquesta equivalència, amb les conversions que utilitza realment el llegat i el collation de WEB, és **el contracte funcional que s'ha de conservar**. La transició a un servei concurrent no pot substituir-la per correu, `IDPAG`, `DS_ORDER` o una correspondència només de curs sense edició.
+
+**Exemples i límits de la regla vigent:**
+
+- Mateix `DNI/CURS/ANY/MES` amb `INSC CURS=0` o `1`: **DUPLICAT**, impedir nova inscripció, nova IDPAG i efectes econòmics addicionals per simple reintent.
+- La matrícula `0/1` pot tenir pagament pendent. **No** caduca automàticament pel pas del temps ni per una intenció Redsys caducada (coherent amb DEC-UC106-2026-10-16-01).
+- Una altra edició (`ANY` o `MES` diferent) o document diferent: **no és duplicat segons aquest predicat**. Això no eximeix altres validacions acadèmiques o fiscals.
+- Una fila que no tingui `INSC CURS` en `0/1`, incloent baixes històriques `D` o `M`, **no activa per si sola aquest detector**. No es crea una regla nova de reingrés ni es dispensa de requisits externs; es respecta la selecció històrica.
+- Mateix correu per dues persones, diferents pagadors o persones legítimes amb un `IDPAG` compartit de PACK/GRUP: **no** és prova de duplicitat de matrícula.
+- Detectar una coincidència és una **decisió acadèmica de no duplicar l'alta**, no una autorització per modificar, anul·lar o duplicar cobraments, factures o registres AEAT.
+
+**Matís verificat:** el precheck original **compara el valor `DNI` registrat**; no executa, per si mateix, una comprovació documental o de titularitat autenticada. Les autoritzacions d'entrada i consulta pública són un control de seguretat independent, no una excusa per considerar pendent la regla de duplicitat.
+
+## Fonts i SHA
+
+- `original/web/ajax/inscripcioDuplicada.php` — blob `1fc459fbbf84cafddfe81165a1bd26c3f5256dc2`; consulta GET amb aquest predicat, preexistent a la modernització.
+- `codi-drive/web-actual/ajax/inscripcioDuplicada.php` — blob `b023109f45ee7306273371e72f4312716e768fbd`, idèntic al `web/ajax/inscripcioDuplicada.php` de `main@c3480e175eb1b1015c6df021c577022576521187`.
+- `documentacio-pendent-validacio/06-fitxes-funcionals/uc-107.md` i UML històric — **fitxes anteriors amb pregunta [PENDENT] SUPERADA PER aquesta ratificació del predicat**, conservades sense reescriptura. No inferir que tota la implementació històrica està verificada.
+- Codi parcial de `web/inc/Uc107EnrollmentMutex.php` i `web/inc/Uc107MysqliEnrollmentMutexStore.php` en PR #937: consulta `0/1` preparada, però no connectada als POST.
+- `web/ajax/enviarInscripcio.php` i `enviarInscripcioAfiliat.php` en `main` i #900: reserves IDPAG + insercions; la consulta AJAX de la UI no substitueix el control de concurrència dins del servidor.
+
+## Implementació i recuperació (sense decisions noves)
+
+1. Adoptar el **mateix** predicat `0/1` sota bloqueig compartit en els escriptors que creen matrícules del mateix domini, abans de qualsevol efecte no idempotent.
+2. Si hi ha duplicat, no crear una segona matrícula, IDPAG, correu contradictori, pagament ni factura. La reutilització del resultat/URL d'una alta ja existent requereix comprovar-ne la titularitat; en cas contrari, resposta neutra de conflicte.
+3. Si no hi ha coincidència, el detector permet continuar **subjecte a les altres validacions** del cas d'ús; no és una autorització autònoma de cobrament/factura.
+4. En error de DB, d'alliberament de lock o de commit incert, no repetir una alta cega; conciliar el resultat existent i preservar moviments bancaris/fiscals immutables.
+
+**Alternatives descartades per al criteri de duplicat:** redefinir-lo amb correu/IDPAG/DS_ORDER; considerar impagament com a caducitat automàtica; imposar `UNIQUE(IDPAG)` (grups/pack legítims) o `UNIQUE(DNI,CURS,ANY,MES)` sense filtrar estats vigents.
+
+## Estat de lliurament i proves diferides
+
+- **DECISIÓ:** ratificada i registrada a PR #937; encara no integrada a `main`.
+- **IMPLEMENTAT a `main`:** predicat de la consulta AJAX original, però no verificació atòmica a tots els escriptors.
+- **IMPLEMENTAT EN BRANCA:** precheck revisat, classificador i mutex de #937; aquests components no són un recorregut E2E.
+- **PROVES:** els resultats locals ja obtinguts conserven valor històric. **Les proves pendents d'entorn, concurrència, E2E, SMTP, Redsys, AEAT i privacitat es programen per al FINAL DEL DESENVOLUPAMENT, sense executar-les ara.**
+- **Referència de proves a fer:** `documentacio/05-proves-i-evidencies/UC-107/PROVES-DIFERIDES-FINAL-DESENVOLUPAMENT.md`. El fet que estiguin ajornades no elimina els requisits d'implementació encara pendents.
+
+**Traçabilitat:** UC-107 / PR #937; integració coordinada amb #900 i UC-106/#933; titularitat de consulta amb #957; UC-115 pausada. Cap merge, desplegament, migració, execució sobre BD real ni activació de flags autoritzats per aquesta ratificació.

@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationLineRepository;
@@ -355,29 +356,36 @@ final class CoursePaymentCommercialStager
 
     private function money(mixed $value, string $label): string
     {
-        if (!is_numeric($value)) {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid ' . $label . ': exact decimal expected');
+        }
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid ' . $label . ': exact cents required');
+        }
+        if ($cents < 0) {
             throw SifException::validation('Invalid ' . $label);
         }
-
-        $amount = number_format((float) $value, 2, '.', '');
-        if ((float) $amount < 0) {
-            throw SifException::validation('Invalid ' . $label);
-        }
-
-        return $amount;
+        return DecimalAmount::format($cents);
     }
 
     private function moneyToCents(string $value): int
     {
-        return (int) round((float) $value * 100);
+        return DecimalAmount::cents($value);
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        if ((!is_string($left) && !is_int($left))
+            || (!is_string($right) && !is_int($right))) {
+            return false;
+        }
+        try {
+            return DecimalAmount::cents($left) === DecimalAmount::cents($right);
+        } catch (\InvalidArgumentException $exception) {
+            return false;
+        }
     }
 
     private function json(array $value): string

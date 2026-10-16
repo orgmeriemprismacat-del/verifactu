@@ -98,6 +98,15 @@ final class Uc106UnpaidEnrollmentLookupTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
     }
 
+    public function testUniqueTallerCannotEnterCourseRoute(): void
+    {
+        $db = $this->database();
+        $this->insertEnrollment($db, 710, 700, '0', '0.00');
+        $db->exec("UPDATE inscripcions SET TIPUS_INSC = 'T' WHERE ID = 710");
+        Assert::throws(SifException::class, fn () => $this->lookup($db, 700), 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
+    }
+
     private function database(): PDO
     {
         $db = TestDatabase::fresh();
@@ -122,6 +131,7 @@ final class Uc106UnpaidEnrollmentLookupTest
                 PAGAMENT DECIMAL(12,2) NOT NULL DEFAULT 0,
                 FRACCIONAT TINYINT NOT NULL DEFAULT 0,
                 FRACCIO VARCHAR(30) NOT NULL DEFAULT '',
+                TIPUS_INSC VARCHAR(1) NULL,
                 TIPUS_DESC INT NULL,
                 VALID_DESC INT NULL,
                 INDEX idx_uc106_idpag (IDPAG)

@@ -65,3 +65,25 @@
 - UC compartides: cobrament/facturació, Redsys, UC-020d (descompte al destí), Consulta/Modifica alumne (UC-042), canvis de curs i baixes. Reutilitzar components, no duplicar-los.
 
 **Decisions expressament obertes:** justificants legacy, clau/transport privat, política fiscal de dret versus crèdit, lligam dels connectors operatius i validació del desplegament. Vegeu [GAPs](03-proves-evidencies-i-bloquejos.md).
+
+## Actualització 15/10/2026 — saldo nominatiu sense codi obligatori
+
+Decisió funcional registrada a `DEC-USOC-JASOM-SALDOS-2026-10-15-01`:
+
+- l'aprovació de secretaria no crea saldo disponible;
+- el saldo promocional es concedeix només després que JASOM estigui íntegrament
+  cobrat i conciliat;
+- una concessió única manté import original, disponible i caducitat;
+- el saldo es pot consumir parcialment en compres futures;
+- el codi promocional deixa de ser requisit d'UX: el titular autenticat pot reservar
+  el seu únic dret promocional per identitat;
+- el camí de codi es conserva temporalment per compatibilitat, però el consum per
+  titular no exigeix `DELIVERY_STATUS=SENT`;
+- `StudentBalanceSummaryService` prepara la lectura conjunta de saldo monetari
+  i promocional, conservant-ne el desglossament i sense exposar UUID/NIF.
+
+La validació de secretaria candidata substitueix el writer legacy amb SMTP per
+`LegacyNoviceDecisionWriter`, i el SIF registra els checkpoints
+`REQUESTED -> LEGACY_COMMITTED -> SIF_PROJECTED` abans de retornar èxit.
+Les notificacions continuen desacoblades; cap correu prematur forma part del commit
+de la decisió.

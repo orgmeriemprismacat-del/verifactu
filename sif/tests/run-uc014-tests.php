@@ -49,6 +49,7 @@ $relativeFiles = [
     'Integration/RedsysInvoicePayloadBuilderTest.php',
     'Integration/RedsysPaymentIntentTest.php',
     'Unit/CourseBillingConfirmationPolicyTest.php',
+    'Unit/CoursePaymentNotificationContractTest.php',
     'Unit/CourseLegacyPaymentSyncServiceTest.php',
     'Unit/JasomNovicePaymentGateTest.php',
     'Unit/LegacyCourseSnapshotRepositoryTest.php',

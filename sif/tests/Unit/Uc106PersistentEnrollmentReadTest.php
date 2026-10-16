@@ -106,6 +106,16 @@ final class Uc106PersistentEnrollmentReadTest
         Assert::same(0, $db->writes);
     }
 
+    public function testUniqueTallerCannotEnterCourseCheckout(): void
+    {
+        $row = $this->enrollment();
+        $row['TIPUS_INSC'] = 'T';
+        $db = new Uc106EnrollmentReadPdo([$row], [$this->course()]);
+        Assert::throws(SifException::class, fn () => $this->lookup($db, 700), 409);
+        Assert::same(1, count($db->queries));
+        Assert::same(0, $db->writes);
+    }
+
     private function lookup(Uc106EnrollmentReadPdo $db, int $idpag): array
     {
         $key = 'SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED';
@@ -186,6 +196,7 @@ final class Uc106EnrollmentReadStatement extends PDOStatement
                 || !str_contains($this->sql, 'other.IDPAG = inscripcions.IDPAG')
                 || !str_contains($this->sql, 'other.ID <> inscripcions.ID')
                 || str_contains($this->sql, 'other.`INSC CURS`')
+                || !str_contains($this->sql, "TIPUS_INSC IS NULL OR TIPUS_INSC <> 'T'")
             ) {
                 throw new \RuntimeException('UC-106 ambiguous IDPAG guard missing from SELECT');
             }
@@ -194,7 +205,8 @@ final class Uc106EnrollmentReadStatement extends PDOStatement
                 static fn (array $row): bool => (int) $row['IDPAG'] === (int) ($params[0] ?? 0)
             ));
             if (count($matching) === 1
-                && in_array((string) $matching[0]['INSC CURS'], ['0', '1', 'M'], true)) {
+                && in_array((string) $matching[0]['INSC CURS'], ['0', '1', 'M'], true)
+                && ($matching[0]['TIPUS_INSC'] ?? null) !== 'T') {
                 $this->result = [$matching[0]];
             }
         } elseif (str_contains($this->sql, 'FROM curs')) {

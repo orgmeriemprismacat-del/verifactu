@@ -8,6 +8,16 @@ on:
       - "sif/tests/Unit/InvoicePayloadValidatorTest.php"
       - "sif/tests/Unit/DecimalAmountTest.php"
       - "sif/tests/run-invoice-money-precision-no-db.php"
+      - "sif/src/Aeat/FiscalMapper.php"
+      - "sif/src/Service/CoursePaymentCommercialStager.php"
+      - "sif/src/Service/RedsysCoursePaymentIntentService.php"
+      - "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php"
+      - "sif/src/Service/CourseInstallmentDiscountComponentsAllocator.php"
+      - "sif/src/Service/CourseInstallmentDiscountAllocator.php"
+      - "sif/src/Repository/LegacyCourseSnapshotRepository.php"
+      - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
+      - "sif/tests/run-course-jornada-money-precision-pure.php"
+      - "sif/tests/run-course-routing-discounts-property-pure.php"
       - ".github/workflows/sif-invoice-money-precision.yml"
   push:
     branches: [main]
@@ -17,6 +27,16 @@ on:
       - "sif/tests/Unit/InvoicePayloadValidatorTest.php"
       - "sif/tests/Unit/DecimalAmountTest.php"
       - "sif/tests/run-invoice-money-precision-no-db.php"
+      - "sif/tests/run-course-jornada-money-precision-pure.php"
+      - "sif/tests/run-course-routing-discounts-property-pure.php"
+      - "sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php"
+      - "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php"
+      - "sif/src/Service/CourseInstallmentDiscountComponentsAllocator.php"
+      - "sif/src/Service/CourseInstallmentDiscountAllocator.php"
+      - "sif/src/Repository/LegacyCourseSnapshotRepository.php"
+      - "sif/src/Service/RedsysCoursePaymentIntentService.php"
+      - "sif/src/Service/CoursePaymentCommercialStager.php"
+      - "sif/src/Aeat/FiscalMapper.php"
 
 jobs:
   invoice-money-precision:
@@ -28,5 +48,20 @@ jobs:
           php -l sif/src/Service/InvoicePayloadValidator.php
           php -l sif/tests/Unit/InvoicePayloadValidatorTest.php
           php -l sif/tests/run-invoice-money-precision-no-db.php
+          php -l sif/tests/run-course-jornada-money-precision-pure.php
+          php -l sif/tests/run-course-routing-discounts-property-pure.php
+          php -l sif/src/Service/ConfirmedReceiptInvoiceRoutingPolicy.php
+          php -l sif/src/Service/LegacyCourseInvoicePayloadBuilder.php
+          php -l sif/src/Service/CourseInstallmentDiscountAllocator.php
+          php -l sif/src/Service/CourseInstallmentDiscountComponentsAllocator.php
+          php -l sif/src/Repository/LegacyCourseSnapshotRepository.php
+          php -l sif/src/Service/RedsysCoursePaymentIntentService.php
+          php -l sif/src/Service/CoursePaymentCommercialStager.php
+          php -l sif/src/Aeat/FiscalMapper.php
       - name: Run exact fiscal money tests (no database)
-        run: php sif/tests/run-invoice-money-precision-no-db.php
+        run: |
+          php sif/tests/run-invoice-money-precision-no-db.php
+          php sif/tests/run-confirmed-receipt-fiscal-routing-pure.php
+          php sif/tests/run-uc023-discount-installments-pure.php
+          php sif/tests/run-course-jornada-money-precision-pure.php
+          php sif/tests/run-course-routing-discounts-property-pure.php

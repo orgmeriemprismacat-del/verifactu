@@ -77,3 +77,18 @@ El valor `USOC_PAYMENT_MODEL` o `DESC_ORIGEN` reconegut ha de sortir d'una dada 
 
 **NO-GO addicional:** es mantenen els guards de fraccionament de l'operació AP i del finançament contractual USOC en el checkout fins que comercial_operation/factura/worker admetin diverses ordres, pagaments i factures per fracció sense duplicats. No confondre una decisió funcional de permetre fraccionar amb una ruta operativa ja provada.
 
+## 7. Reconciliació amb la decisió del 15/10/2026
+
+La responsable confirma que, per al circuit funcional actual, la ruta diferenciada
+`web/ajax/enviarInscripcioAfiliat.php` correspon al curs personalitzat on l'alumne
+paga la seva aportació i USOC assumeix la resta. La ruta ordinària amb `TIPUS_DESC=4`
+continua sent afiliació/descompte.
+
+La implementació candidata persisteix:
+- ordinari: `USOC_PAYMENT_MODEL=AFFILIATE_DISCOUNT`;
+- diferenciat: `ENTITAT=USOC` + `USOC_PAYMENT_MODEL=ENTITY_FINANCING`.
+
+Això elimina l'ambigüitat del sol `TIPUS_DESC=4`. Les files històriques no es
+reclassifiquen automàticament. La distribució econòmica alumne/USOC queda acordada;
+si el conveni exigeix una forma fiscal documental diferent, cal nova decisió fiscal,
+sense convertir la part d'USOC en descompte fictici.

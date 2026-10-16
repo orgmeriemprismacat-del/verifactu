@@ -62,6 +62,14 @@ if ($useSifCourseCheckout) {
         http_response_code(503);
         exit('El callback del circuit SIF no està configurat.');
     }
+    // Check merchant credentials before authorising enrollment or persisting a SIF intent.
+    // Otherwise a missing key/code can strand a pending order before the TPV form exists.
+    if (trim((string) getenv('REDSYS_MERCHANT_CODE')) === ''
+        || trim((string) getenv('REDSYS_MERCHANT_KEY')) === '') {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('El TPV de pagament no està configurat.');
+    }
 }
 
 // UC-111: authoritative payment gate BEFORE rendering or building Redsys data.
@@ -163,6 +171,21 @@ if ($useSifCourseCheckout) {
             $terminalForIntent,
             $billingConfirmation
         );
+        // Some SIF flows (e.g. financed USOC) return an explicit billing
+        // recipient. Validate it BEFORE remembering the browser return and
+        // before output starts; an ordinary CURS need not return this field.
+        if (array_key_exists('billing', $sifCourseIntent)) {
+            $authorisedBilling = $sifCourseIntent['billing'];
+            if (!is_array($authorisedBilling)) {
+                throw new RuntimeException('SIF_AUTHORISED_BILLING_MISMATCH');
+            }
+            foreach (['name', 'nif', 'address', 'cp', 'city', 'province', 'country', 'email'] as $field) {
+                if (!is_string($authorisedBilling[$field] ?? null)
+                    || $authorisedBilling[$field] !== $billingConfirmation['billing'][$field]) {
+                    throw new RuntimeException('SIF_AUTHORISED_BILLING_MISMATCH');
+                }
+            }
+        }
         require_once __DIR__ . '/inc/PayCourseReturnContext.php';
         $courseReturnView = PayCourseReturnContext::remember(
             $sifCourseIntent, (int) $validatedCheckout['idpag']
@@ -220,9 +243,9 @@ if ($useSifCourseCheckout) {
       $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
       $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
       $email = (string) ($_POST['email'] ?? '');
-      $importAPagar = (float) $validatedCheckout['total_amount'];
+      $importAPagar = (string) $validatedCheckout['total_amount'];
       $importPagare = (string) $validatedCheckout['payment_amount'];
-      $importPagat = (float) $validatedCheckout['already_paid_amount'];
+      $importPagat = (string) $validatedCheckout['already_paid_amount'];
       $frac = $validatedCheckout['fractional'] ? '1' : '0';
 
       $nomAlumnePag = (string) ($_POST['nom-alumne'] ?? '');
@@ -247,17 +270,6 @@ if ($useSifCourseCheckout) {
       if ($useSifCourseCheckout) {
          $order = (string) $sifCourseIntent['ds_order'];
          $importPagare = (string) $sifCourseIntent['amount'];
-         $billing = $sifCourseIntent['billing'] ?? null;
-         if (is_array($billing)) {
-            // A fiscal recipient (e.g. USOC student) must not overwrite the
-            // payer or cardholder declared in the PAY checkout form.
-            foreach (['name', 'nif', 'address', 'cp', 'city', 'province', 'country', 'email'] as $field) {
-               if (!is_string($billing[$field] ?? null)
-                   || $billing[$field] !== $billingConfirmation['billing'][$field]) {
-                  throw new RuntimeException('SIF_AUTHORISED_BILLING_MISMATCH');
-               }
-            }
-         }
       } else {
          $order = (string) random_int(100000000000, 999999999999);
       }
@@ -321,14 +333,14 @@ if ($useSifCourseCheckout) {
             <?php
                if ($frac=='0') {
             ?>
-               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo $importAPagar; ?> euros</p>
+               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo htmlspecialchars($importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>
             <?php
                }
                else {
             ?>
-               <p><span class='font-weight-bold'>Preu del curs: </span><?php echo $importAPagar; ?> euros</p>
-               <p><span class='font-weight-bold'>Import pagat: </span><?php echo $importPagat; ?> euros</p>
-               <p><span class='font-weight-bold'>Import a pagar ara: </span><?php echo $importPagare; ?> euros</p>
+               <p><span class='font-weight-bold'>Preu del curs: </span><?php echo htmlspecialchars($importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>
+               <p><span class='font-weight-bold'>Import pagat: </span><?php echo htmlspecialchars($importPagat, ENT_QUOTES, 'UTF-8'); ?> euros</p>
+               <p><span class='font-weight-bold'>Import a pagar ara: </span><?php echo htmlspecialchars($importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>
             <?php
                }
             ?>
