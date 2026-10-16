@@ -45,3 +45,34 @@ Aplicar DEC-REDSYS-2026-10-12-01 i DEC-REDSYS-REVIEW-FIRST-2026-10-12-01, descri
 ## PR i dependències
 
 #660/#698 són antecedents del control de caducitat/REVIEW ara observable a main. #852 i #681 són fronts de dependència per cobertura i revocacions: **no copiar-ne funcionalitat ni considerar-la integrada sense revisar SHA i estat de fusió**. Les PR que modifiquen handlers/worker compartits es reconcilien abans de crear un patch competidor. Aquest lot documenta el perímetre de UC-051 sense modificar les vies econòmiques o fiscals.
+
+
+## Continuació 16/10/2026 — múltiples ordres bancàries per la mateixa inscripció
+
+**Tall revalidat:** `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`. Aquesta secció actualitza la fotografia inicial; no modifica les decisions aprovades ni afirma que el present dossier estigui integrat a `main`.
+
+### Proteccions reals de CURS
+
+- `sif/public/api/redsys/course-intent.php` crida `RedsysCoursePaymentIntentService::createForPayCheckout`: bloqueig d'origen `sif:uc014:course:<ID_INSC>`, reutilització de la mateixa intenció pendent sense notificació i denegació d'intents pendents múltiples, caducats o en REVIEW.
+- `RedsysCoursePaymentIntentService::createUsingTrustedContext` adquireix `EnrollmentPaymentFlowLockRepository::lockInscription`, reconcilia `RedsysCourseSifBalanceGuard` amb fons confirmats, valida `CourseReceiptCoveragePlanner` i limita l'import al saldo pendent. `CoursePaymentCommercialStager` defineix la identitat per `ID_INSC|IDPAG|PAID_BEFORE`; el fraccionament legítim pot generar diferents ordres quan avança el saldo.
+- El worker canònic `sif/scripts/process-redsys-callback-queue.php` injecta `RedsysCourseSettlementHandler`: bloqueig d'inscripció `SIF.CURS.<hash>`, recuperació idempotent del rebut de la mateixa ordre, consulta de cobraments confirmats i rebuig si `confirmedCents + amountCents > contractCents`. Un conflicte funcional del processament passa a incidència del worker, no s'ha de comptabilitzar com un nou cobrament SIF.
+- **Distinció crítica:** `RedsysCallbackService` només valida i deduplica per `DS_ORDER`; dos callbacks signats diferents poden entrar tots dos a la cua. Un segon CHARGE bancari pot existir encara que el SIF rebutgi la segona liquidació. No declarar que s'ha evitat un segon càrrec a la targeta, ni que un REVIEW implica devolució executada.
+
+### Frontera que requereix revisió separada
+
+`sif/public/api/redsys/intents/create.php` autentica HMAC/rol, però la bifurcació vista al tall envia només `PACK` a `RedsysPackPaymentIntentService`; altres `SOURCE_TYPE` passen a `RedsysPaymentIntentService::create`, que fa unicitat/reutilització per `DS_ORDER` però no acredita per si mateix la relectura autoritativa del saldo CURS. `course-intent.php` és la via especialitzada efectiva, però falta provar que l'actor autoritzat del genèric no pugui crear una ordre alternativa `CURS` o `USOC_ALUMNE` sense els guards corresponents. **Defecte potencial, no bypass reproduït:** revisar clients i configuració real d'actors/rols abans d'escollir fix. No bloquejar `SOURCE_TYPE` compartits indiscriminadament ni alterar política d'accés sense reconciliar altres UC.
+
+### Proves de regressió imprescindibles
+
+1. Dues autoritzacions signades **amb `DS_ORDER` diferents**, mateix `ID_INSC/IDPAG` i total de 100 €: després de liquidar-ne una, la segona ha de conservar evidència bancària, no crear segona F1/CHARGE/assignació ni excedir el deute, i ha de tenir incidència conciliable.
+2. Dues sessions de worker processen simultàniament ordres diferents: comprovar serialització per inscripció, propietat de lease i `FOR UPDATE` sobre MySQL 8.
+3. Dos pagaments fraccionats **legítims** de 40 € i 60 €, amb saldo confirmat avançat entre intents: no han de quedar bloquejats com a duplicats. Facturació segons pla fiscal vigent (no assumir factura única).
+4. Repetició exacta de la primera `DS_ORDER`, diferències d'import o hash i autorització tardana després d'expiració/REVIEW: cap segon job/effecte fiscal indegut.
+5. Endpoint genèric amb actor autoritzat per `CURS`, `USOC_ALUMNE` i `GRUP` contra endpoint especialitzat: comprovar que cap ruta admissible evita el guard econòmic ni escriptores legacy; sense secrets ni pagaments reals.
+6. Errors entre journal signat, cua, processament i incidència: persistència de prova bancària i recuperació controlada sense devolució/settlement automàtic.
+
+**No executat en aquesta continuació:** tests PHP/MySQL, dues sessions, CI, sandbox i hosting. `TestDatabase::fresh()` pot destruir dades de la BD de prova configurada; només BD efímera segregada. Es preserven UC-003/052 i les PR compartides.
+
+### Dependències i estat revisat
+
+Al tall actual, #681 i #875 consten fusionades a `main`; #852 (escola), #919 (operació de cua) i aquesta #917 continuen obertes. No tractar #852/#919 com a integrades ni duplicar el seu worker/guards. `UC-051` continua **PARCIAL**, amb receptor canònic real i cobertura per inscripció especialitzada però sense demostració E2E transversal de múltiples ordres ni protocol de conciliació/devolució real.
