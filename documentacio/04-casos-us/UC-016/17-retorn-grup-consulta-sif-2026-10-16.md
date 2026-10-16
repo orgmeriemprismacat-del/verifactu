@@ -1,5 +1,8 @@
 # UC-016 · Retorn segur Redsys GRUP i consulta real de l'estat SIF (16/10/2026)
 
+> **REVALIDACIÓ 17/10/2026 · política d'assignacions SIF (estat vigent):** sobre `main@89859625f94629c56d83649cf7c62358a962f22d`, la PR #1002 continua **DRAFT sense merge**. El lector `RedsysGroupPaymentStatusService` ara consulta també `pa.TIPUS_ASSIGNACIO` i `RedsysGroupPaymentStatusPolicy` exigeix `INVOICE_PAYMENT` abans de mostrar `CONFIRMED`. Una assignació amb tipus aliè o sense tipus queda `REVIEW`, sense afirmar cobrament fiscal complet. La comparació amb la política antiga (blob `669ab23e...`) reprodueix **2 FAIL** esperats del runner nou, que abans retornaven `CONFIRMED`; la candidata (blob `c9da60731f04b506e80a79597d4a5d96ba1a239a`) supera **48/48 PASS locals PHP 8.4.24**, amb runner Git exacte `909b4cfe8609d45ff815306a1178dcd6b09eb764`. Es manté el cas **101 files** de `payment_allocation` sobre dues factures i la partició en cèntims; cap límit inventat per files. [Evidència exacta 17/10](../../05-proves-i-evidencies/uc016-group-return-2026-10-17-assignacions.json). **SUPERADA PARCIALMENT** l'evidència 46 PASS del 16/10 només quant a aquest contracte nou; l'històric es conserva. Servei HTTP/MySQL/CI/E2E **NO EXECUTAT**. No canvia cap decisió fiscal ni s'autoritza deploy.
+>
+
 **Tall canònic inicial:** `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. **Lot:** [PR #1002](https://github.com/orgmeriemprismacat-del/verifactu/pull/1002), en branca **DRAFT**, no integrat, sense activacions. Abast: **GRUP ordinari**, un rebut/intenció `DS_ORDER` per vegada, incloent fraccions i imputació a múltiples factures ja acreditades. No incorpora UC-016A/B, F-03 escola, PACK, consumer SMTP ni una via nova de cobrament.
 
 ## Governança i regla vigent
