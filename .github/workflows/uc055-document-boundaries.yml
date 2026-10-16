@@ -8,9 +8,13 @@ on:
       - "sif/src/Repository/DocumentJobRepository.php"
       - "sif/src/Exception/SifException.php"
       - "sif/src/Domain/UuidGenerator.php"
+      - "sif/src/Database/TransactionRunner.php"
+      - "sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php"
+      - "sif/src/Service/InvoiceBeforePaymentDocumentQueueService.php"
       - "sif/src/autoload.php"
       - "sif/tests/run-uc055-document-metadata-no-db.php"
       - "sif/tests/run-uc055-document-queue-no-db.php"
+      - "sif/tests/run-uc055-invoice-queue-no-db.php"
   workflow_dispatch:
 
 permissions:
@@ -36,11 +40,14 @@ jobs:
           set -euo pipefail
           php -l sif/src/Repository/DocumentRepository.php
           php -l sif/src/Repository/DocumentJobRepository.php
+          php -l sif/src/Service/InvoiceBeforePaymentDocumentQueueService.php
           php -l sif/tests/run-uc055-document-metadata-no-db.php
           php -l sif/tests/run-uc055-document-queue-no-db.php
+          php -l sif/tests/run-uc055-invoice-queue-no-db.php
       - name: Run UC-055 non-destructive PDO boundary regressions
         shell: bash
         run: |
           set -euo pipefail
           php sif/tests/run-uc055-document-metadata-no-db.php
           php sif/tests/run-uc055-document-queue-no-db.php
+          php sif/tests/run-uc055-invoice-queue-no-db.php
