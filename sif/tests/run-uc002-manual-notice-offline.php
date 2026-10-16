@@ -114,7 +114,7 @@ function uc002NoticeFixture(): array
         ],
         'fund' => [
             'UUID_PAYMENT' => $paymentId, 'UUID_FACTURA' => $invoiceId,
-            'ID_INSC_DESTI' => '42', 'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION',
+            'ID_FACTURA_LINIA' => '7', 'ID_INSC_DESTI' => '42', 'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION',
             'IMPORT' => '80.00', 'CURRENCY' => 'EUR',
         ],
         'enrollment' => [
@@ -136,7 +136,7 @@ function uc002NoticeDbs(array $f): array
     $sif = new Uc002NoticeFakePdo([
         'payment' => [$f['payment']], 'allocations' => [$f['allocation']],
         'invoice' => [$f['invoice']], 'funds' => [$f['fund']],
-        'lines' => [['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42']],
+        'lines' => [['ID' => '7', 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42', 'TOTAL' => '100.00']],
         'relations' => [['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42']],
     ]);
     $web = new Uc002NoticeFakePdo(['enrollment' => [$f['enrollment']]]);
@@ -150,6 +150,7 @@ $cases = [
         Assert::same('NOTIFY|MANUAL_COURSE_RECEIPT|PAYMENT:' . $f['payment']['UUID_PAYMENT'], $plan['idempotency_key']);
         Assert::same('RECEIPT_ONLY', $plan['payload']['confirmation_scope']);
         Assert::same('80.00', $plan['payload']['receipt_amount']);
+        Assert::same(hash('sha256','BANCO-123'), $plan['payload']['receipt_reference_hash']);
         Assert::same('ALUMNE', $plan['recipient_type']);
         Assert::same(hash('sha256', 'alumna.exemple@example.org'), $plan['recipient_hash']);
         Assert::same(false, str_contains(json_encode($plan), 'alumna.exemple@example.org'));
@@ -204,6 +205,25 @@ $cases = [
         Assert::same(uc002NoticePlan($f), $service->preview($sif, $web, $f['payment']['UUID_PAYMENT']));
         Assert::same(false, $sif->inTransaction());
     },
+    'wrong fiscal line anchor fails closed' => static function (): void {
+        $f = uc002NoticeFixture(); [$sif,$web] = uc002NoticeDbs($f);
+        $sif->source['funds'][0]['ID_FACTURA_LINIA'] = '9';
+        $service = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
+        Assert::throws(SifException::class, static fn() => $service->preview($sif,$web,$f['payment']['UUID_PAYMENT']));
+    },
+    'negative fiscal anchor fails closed' => static function (): void {
+        $f = uc002NoticeFixture(); [$sif,$web] = uc002NoticeDbs($f);
+        $sif->source['lines'][0]['TOTAL'] = '-100.00';
+        $service = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
+        Assert::throws(SifException::class, static fn() => $service->preview($sif,$web,$f['payment']['UUID_PAYMENT']));
+    },
+    'reference tampering blocked before outgoing email' => static function (): void {
+        $f = uc002NoticeFixture(); [$sif,$web] = uc002NoticeDbs($f);
+        $plan = uc002NoticePlan($f);
+        $sif->source['payment'][0]['REFERENCIA_BANCARIA'] = 'OTHER-RECEIPT';
+        $fresh = (new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator())))->preview($sif,$web,$f['payment']['UUID_PAYMENT']);
+        Assert::notSame($plan['payload'], $fresh['payload']);
+    },
     'multiple distinct fund rows fail closed' => static function (): void {
         $f = uc002NoticeFixture(); [$sif,$web] = uc002NoticeDbs($f);
         $sif->source['funds'][] = $f['fund'];
@@ -212,7 +232,7 @@ $cases = [
     },
     'foreign fiscal line fails closed' => static function (): void {
         $f = uc002NoticeFixture(); [$sif,$web] = uc002NoticeDbs($f);
-        $sif->source['lines'][] = ['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'49'];
+        $sif->source['lines'][] = ['ID'=>'8','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'49','TOTAL'=>'50.00'];
         $service = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
         Assert::throws(SifException::class, static fn() => $service->preview($sif,$web,$f['payment']['UUID_PAYMENT']));
     },
