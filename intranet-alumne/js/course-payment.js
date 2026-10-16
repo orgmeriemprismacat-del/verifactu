@@ -7,7 +7,12 @@ let coursePaymentOriginRequest;
 
 async function coursePaymentOrigin() {
     const configured = document.body.dataset.payOrigin;
-    if (configured) return configured;
+    if (configured) {
+        if (!/^https:\/\/pay(?:-dev|-pre|-test)?\.prisma\.cat$/.test(configured)) {
+            throw new Error('ACCESS_UNAVAILABLE');
+        }
+        return configured;
+    }
     // Existing Meus cursos does not have a PAY-origin attribute. Resolve the
     // environment from the authenticated server, never from a query parameter.
     if (!coursePaymentOriginRequest) {
@@ -86,7 +91,7 @@ document.addEventListener('click', async function (event) {
         if (!response.ok) throw new Error('ACCESS_UNAVAILABLE');
         const result = await response.json();
         const target = new URL(result.url);
-        if (result.ok !== true || target.origin !== expectedOrigin
+        if (result.ok !== true || !target.hash.startsWith('#v1.' + raw + '.') || target.origin !== expectedOrigin
             || target.username || target.password || target.search || target.pathname !== '/pagament/'
             || !/^#v1\.[1-9][0-9]*\.[1-9][0-9]*\.[1-9][0-9]*\.[A-Za-z0-9_-]{43}$/.test(target.hash)) {
             throw new Error('ACCESS_UNAVAILABLE');
