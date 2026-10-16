@@ -49,3 +49,14 @@ Els fitxers `original/` i `codi-drive/` es conserven intactes. La comparació hi
 - **Criteris per acabar UC-014:** reconciliar #947, executar regressions en executor segur quan es permeti, recorregut HTTP real CURS amb import/descomptes/fraccions/factura preemesa, callback/replay/recovery, comprovacions ledger→WEB, outbox/SMTP/PDF i validació separada d'AEAT quan pertoqui.
 
 **Conclusió:** CODI DE LES CINC PR INTEGRAT A `main`, però UC-014 encara **OBERTA i NO-GO operatiu**. La documentació datada abans del 16/10 que descriu #835/#838/#875/#909 com a no integrades queda **SUPERADA PER aquesta revalidació d'estat**; se'n preserven decisions i històric.
+
+## 6. Criteri de tancament de DESENVOLUPAMENT, separat de les proves
+
+Per instrucció expressa de la responsable, **les proves i l'evidència dels entorns WEB-DEV/PAY-DEV/PRE/PROD no són una precondició del tancament del desenvolupament** mentre el codi no s'hagi publicat. Tampoc ho són executar migracions, activar el cutover Redsys, enviar correus, processar cron o demostrar AEAT. Aquests són gates d'operació posteriors, no programes que falten desenvolupar.
+
+Encara sí que són pendents de **consolidació de codi** les PR:
+- **#947:** fallada de configuració cURL abans del transport, resposta fiscal `billing` opcional però validada abans del retorn, inicialització de `$vistaPag`, SQL per IDPAG sense doble i absència d'`echo` en error de duplicat.
+- **#951:** consulta informativa d'estat terminal CURS sense dependències SMTP ni WEB, preservant el claim exclusiu de PENDING.
+- **#952:** productor d'outbox de CURS amb `IDPAG`/`ID_INSC` canònics, DS_ORDER exacte, cèntims sense float i UUID fiscal/econòmic validat.
+
+**Condició per declarar el desenvolupament complet a `main`:** comprovar que les tres PR s'han fusionat amb els seus blobs i sense sobreescriure la feina dels altres fronts, actualitzar aquest tall, i no identificar altres absències de codi en el recorregut ordinari UC-014. Els fitxers i proves ja versionats s'executaran quan la responsable autoritzi la fase d'entorn. Sense cap fusió implícita en aquesta addenda.
