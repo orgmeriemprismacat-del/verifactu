@@ -35,3 +35,8 @@ Per a la ruta futura: estats d'errors abans de commit → rollback fiscal i econ
 - **Sense merge/desplegament/FTP/migracions/flags**. Revisió de fitxers d'altres fronts: **NO** s'han modificat els 10 fitxers reservats a #856, ni els 3 de #932. No declarar UC-088 acabada.
 
 **Estat:** DOCUMENTAT i IMPLEMENTAT només en la branca d'aquesta PR; proves pures locals aïllades PASS, suite integrada i entorns NO EXECUTAT; DESPLEGAT NO.
+
+
+## Primera execució de CI publicada
+
+Workflow **UC-088 fail-closed shared worker**, run [#38834342198](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38834342198), job `uc088-worker-guard` **116759964075**: `conclusion=failure`, **`runner_id=0`** i **`steps=[]`** (16/10/2026 01:17:51–01:17:52 UTC). És **FAIL d'infraestructura / NO EXECUTAT de les ordres PHP**. No atribuir a la classe un FAIL funcional ni un PASS integrat. Es preserva el PASS local de 23 proves pures aïllades, amb SHA de blobs idèntics al repositori, independent de CI. Quan hi hagi runner, executar `php -l` dels tres PHP i el runner sobre el checkout complet.
