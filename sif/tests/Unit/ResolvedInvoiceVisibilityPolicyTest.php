@@ -147,4 +147,45 @@ final class ResolvedInvoiceVisibilityPolicyTest
         Assert::same('Descompte aplicat', $result['lines'][0]['CONCEPTE']);
         Assert::same([['SOURCE_ID' => 7]], $result['relations']);
     }
+    public function testFullProjectionRemovesNestedProtectedMetadata(): void
+    {
+        $policy = new ResolvedInvoiceVisibilityPolicy();
+        $actor = ['invoice_scope' => ['all' => true, 'projection' => 'FULL']];
+        $view = [
+            'ok' => true,
+            'invoice' => [
+                'uuid_factura' => 'invoice-a',
+                'internal_reason' => 'PRIVATE_A',
+                'total' => '90.00',
+            ],
+            'lines' => [[
+                'DESC_MOTIU_INTERN' => 'PRIVATE_B',
+                'DESC_TEXT_VISIBLE' => 'Descompte aplicat',
+                'TOTAL' => '-10.00',
+            ]],
+            'rectifications' => [[
+                'DISCOUNT_INTERNAL_REASON' => 'PRIVATE_C',
+                'MOTIU' => 'Correccio autoritzada',
+            ]],
+            'fiscal_record' => [
+                'discount_evidence_storage_ref' => 'private/path',
+                'ESTAT_AEAT' => 'PENDING',
+            ],
+            'documents' => [[
+                'Sensitive_Evidence_Ref' => 'private-uuid',
+                'ID' => 99,
+            ]],
+        ];
+        $out = $policy->project($actor, $view);
+        Assert::same(false, array_key_exists('internal_reason', $out['invoice']));
+        Assert::same(false, array_key_exists('DESC_MOTIU_INTERN', $out['lines'][0]));
+        Assert::same(false, array_key_exists('DISCOUNT_INTERNAL_REASON', $out['rectifications'][0]));
+        Assert::same(false, array_key_exists('discount_evidence_storage_ref', $out['fiscal_record']));
+        Assert::same(false, array_key_exists('Sensitive_Evidence_Ref', $out['documents'][0]));
+        Assert::same('90.00', $out['invoice']['total']);
+        Assert::same('Descompte aplicat', $out['lines'][0]['DESC_TEXT_VISIBLE']);
+        Assert::same('-10.00', $out['lines'][0]['TOTAL']);
+        Assert::same('PRIVATE_B', $view['lines'][0]['DESC_MOTIU_INTERN']);
+    }
+
 }

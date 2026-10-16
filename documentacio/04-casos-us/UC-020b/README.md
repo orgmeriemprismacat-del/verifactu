@@ -107,3 +107,8 @@ S'han afegit web/inc/UC020bSensitiveDiscountAdmission.php, web/tests/uc020b_sens
 PHP 8.4.24: 20/20 casos purs PASS al sandbox, lint del helper i runner PASS. La prova de wiring en checkout complet, lint del writer i HTTP/DB/SMTP continuen NO EXECUTAT. En sandbox sense el writer la prova de wiring és SKIP (no compta com PASS). Cap DDL, flags, correu real o deploy.
 
 Això és contenció, no un executor UC-020b: les decisions de categories, imports, compatibilitat, text genèric, custòdia, retenció i permisos continuen pendents. No copiar el P05 legacy ni reclassificar el flux USOC de la PR #987 (només tipus 4) com a implementació de tipus 5..8. Original i codi-drive queden intactes. Manté la vigència SUPERADA PARCIALMENT de la fotografia històrica només per la presència de transport i lectura fiscal, no pel circuit de decisió.
+
+
+## 8. Protecció recursiva de metadades explícites de lectura
+
+A la mateixa PR #973, ResolvedInvoiceVisibilityPolicy::project(FULL) elimina els camps explícits DESC_MOTIU_INTERN / discount_internal_reason / internal_reason i referències privades d'evidència a qualsevol nivell de l'array de resposta, no només a lines. Conserva imports, text visible aprovat i el snapshot persistent. Una regressió addicional comprova invoice, lines, rectifications, fiscal_record i documents, sense modificar l'input. El runner de la PR descobrirà el cas nou per reflexió; execució d'aquest HEAD contra PHP i tots els canals **pendent**. Els camps de text lliure CONCEPTE, DETALL, DESC_ORIGEN i serialitzacions JSON com a string continuen sense una política de confidencialitat acreditada: no es declara GO.
