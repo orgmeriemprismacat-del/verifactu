@@ -71,6 +71,25 @@ try {
         }
     }
 
+    // SENT és un estat de cua remot, no ACCEPTED: provar els dos usos visibles.
+    $require(
+        str_contains($content['script'], "SENT: 'text-bg-secondary'"),
+        'UC-009 SENT must not display as a confirmed AEAT acceptance'
+    );
+    $require(
+        str_contains($content['script'], "ACCEPTED: 'text-bg-success'"),
+        'UC-009 confirmed AEAT acceptance must retain its distinct status'
+    );
+    $require(
+        str_contains($content['script'], 'Tramesa processada; no implica acceptació AEAT.'),
+        'UC-009 SENT status explanation must be visible to operators'
+    );
+    $require(
+        str_contains($content['script'], 'queueBadge(row.STATUS)')
+            && str_contains($content['script'], 'queueBadge(queue.STATUS)'),
+        'UC-009 status explanation must cover queue list and detail'
+    );
+
     $require(
         !str_contains($content['bridge'], '$_GET['),
         'UC-009 bridge cannot mutate through GET'
