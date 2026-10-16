@@ -112,3 +112,16 @@ Els workflows GitHub del HEAD de #946 indiquen `failure`, però els jobs `sif-te
 **Evidència real d'aquesta revalidació:** PHP 8.4.24 CLI, 19 escenaris **PASS** amb mocks PDO; `php -l` PASS dels fitxers verificats. Els blobs del verificador `316ac2c3850a8d2d469bb3dfbcc30c33f0a48d04`, wrapper `5a14dcd766be009badf46dc107191afa0a2ea088`, repositori original canònic `050ebcdca74bce47325087e8c79c947176bea3ed` i runner `b43fccc385bfe770db865b0e4e10efd338d067e3` coincideixen byte a byte amb els fitxers executats localment. **L'harness local substitueix temporalment només `LegacySyncService` i `SifException` amb delegadors equivalents** per aquests tests focalitzats; no és una execució de tota l'aplicació. Cap controlador SQL PDO real està disponible en aquest entorn. Per tant PDO MySQL, efectes a InnoDB, concurrència, Redsys sandbox, CI funcional i E2E **NO EXECUTATS**.
 
 **Pendents expressos abans de marcar UC-047 acabada:** política/versionat de notes quan canvia l'estat per al mateix UUID, reparació i checkpoints per inscripció, recuperar manualment els jobs amb incident sense repetir l'operació fiscal, confirmació de motors transaccionals `inscripcions`/`regal`, regressions sobre els consumidors complets amb PDO MySQL i comprovació d'entorn DEV. Conservem NO-GO funcional, PR esborrany i cap merge/deploy.
+
+## Tancament de la verificació estructural transaccional (branca #946)
+
+La implementació no assumeix que `PDO::beginTransaction()` garanteixi reversibilitat quan la taula és MyISAM. El verificador fa ara un preflight de lectura a `information_schema.TABLES` per cadascuna de les taules del lot (`inscripcions` i/o `regal`, de la BD connectada amb `DATABASE()`) i només permet escriure si `ENGINE = InnoDB`. No executa cap `ALTER TABLE`, DDL ni migració. Si no existeix informació del motor o és no transaccional, retorna **409** i no s'inicia la projecció. Si la consulta d'inspecció falla per infraestructura, retorna **503**. El preflight és una salvaguarda, no equival a haver validat el motor o els permisos efectius del hosting.
+
+**Arxius actualitzats, blobs verificats byte a byte local/GitHub:**
+- `sif/src/Service/LegacySyncPostCommitVerifier.php`: `76db931d66a305e47567d9c6a6058544dfe5fe76` (nou preflight InnoDB);
+- `sif/tests/run-uc047-postcommit-no-db.php`: `63aff47abfff9b3286d6b78c47f35a3aa581376d` (19 escenaris anteriors + 2 casos de motor);
+- `sif/tests/Integration/GiftLegacySyncProjectionTest.php`: `1aeeca7dfc888a0c0cee09f6d5fc2a3efae3b4e9` (mock de metadata del motor).
+
+**Provat:** PHP 8.4.24, **21 PASS** amb simulacions PDO, prova focalitzada nominal de regal PASS amb el test publicat i servei delegador equivalent, `php -l` PASS dels fitxers revisats. **NO EXECUTAT:** transaccions MySQL/InnoDB reals, dos workers, proves d'entorn, tota la suite oficial o Redsys sandbox. Les dades i motors reals de `web_dev`/`web_pre` i `gestio` no s'han consultat: el preflight pot retornar NO-GO fins que estiguin comprovats.
+
+**Estat UC-047:** millora funcional de seguretat implementada **a la branca** i no a `main`. Seguim amb **NO-GO funcional** per absència d'un contracte aprovat de versió de cobrament, checkpoint per relació i verificació E2E. Cap merge, FTP, migració, flags ni desplegament.
