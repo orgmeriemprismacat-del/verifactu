@@ -16,6 +16,7 @@ $packOrder = null;
 $groupOrder = null;
 $packCallbackUrl = null;
 $groupCallbackUrl = null;
+$groupReturnView = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
 $packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
@@ -240,6 +241,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($groupCallbackUrl === '' || !$callbackSecure) {
                     throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
                 }
+                // Browser return remains read-only. Create its opaque PAY session
+                // BEFORE emitting HTML and only after validating the signed intent.
+                require_once __DIR__ . '/inc/PayGroupReturnContext.php';
+                $groupReturnView = PayGroupReturnContext::remember(
+                    $validatedGroupIntent, (int) $preflightIdpag
+                );
             }
         } catch (Throwable $exception) {
             if (in_array('P', $preflightTypes, true)) {
@@ -415,6 +422,15 @@ if ($validatedGroupIntent !== null) {
       $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
+      if ($validatedGroupIntent !== null) {
+         // One selector per DS_ORDER/IDPAG held privately in the PAY session.
+         // Do not expose the bank order, participant or recipient to the URL.
+         if (!is_string($groupReturnView) || !preg_match('/^[a-f0-9]{32}$/D', $groupReturnView)) {
+            throw new RuntimeException('GROUP_RETURN_CONTEXT_UNAVAILABLE');
+         }
+         $urlOK .= '?groupview=' . $groupReturnView;
+         $urlKO .= '?groupview=' . $groupReturnView;
+      }
       if ($validatedPackCheckout === null) {
 
 
