@@ -47,6 +47,15 @@ final class InvoiceBeforePaymentHttpInputValidator
             }
         }
 
+        // The operator may supply a missing province without mutating the
+        // legacy entitats row. The signed preview and confirmation must carry
+        // the same value: its normalized form becomes part of the fingerprint.
+        if (array_key_exists('billing_province', $payload)) {
+            $context['billing_province'] = InvoiceBeforePaymentProvinceInput::normalize(
+                $payload['billing_province']
+            );
+        }
+
         $rawAction = $payload['action'] ?? null;
         $action = is_string($rawAction) ? strtolower(trim($rawAction)) : '';
         if (!in_array($action, ['preview', 'confirm'], true)) {
