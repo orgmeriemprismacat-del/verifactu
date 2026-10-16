@@ -1,3 +1,5 @@
+> **Vigència: [reauditoria independent 04](04-reauditoria-main-i-delegacio-2026-10-16.md). SUPERADA PARCIALMENT** la informació següent sobre #944, #935 i proves no executades. El tall nou acredita 62/62 PHP amb PHP 8.3.6, Node natiu 4/4 i lint 17 PHP; conserva els resultats històrics i els seus SHA.
+
 # UC-128 · Dades postals del receptor fiscal abans de congelar factura
 
 **Estat a 16/10/2026:** **PARCIAL / NO-GO**. La UC no està acabada ni desplegada. La normalització automàtica país–CP–població queda per a una fase posterior; no és per si mateixa un requisit per continuar desenvolupant WEB → PAY → SIF.

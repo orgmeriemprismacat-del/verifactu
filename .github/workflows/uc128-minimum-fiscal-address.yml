@@ -14,6 +14,10 @@ on:
       - "web/pagina_confirmar_facturacio_pack.php"
       - "web/pagina_confirmar_facturacio_regal.php"
       - "sif/src/Service/CourseBillingConfirmationPolicy.php"
+      - "sif/src/Service/GroupBillingConfirmationPolicy.php"
+      - "sif/src/Service/PackBillingConfirmationPolicy.php"
+      - "sif/src/Service/GiftBillingConfirmationPolicy.php"
+      - "sif/tests/run-uc128-delegated-fiscal-address-pure.php"
       - "sif/src/Exception/SifException.php"
       - "sif/src/autoload.php"
       - "sif/tests/run-uc128-fiscal-address-pure.php"
@@ -53,6 +57,10 @@ jobs:
             web/pagina_confirmar_facturacio_regal.php \
             web/tests/uc128_billing_minimum_test.php \
             sif/src/Service/CourseBillingConfirmationPolicy.php \
+            sif/src/Service/GroupBillingConfirmationPolicy.php \
+            sif/src/Service/PackBillingConfirmationPolicy.php \
+            sif/src/Service/GiftBillingConfirmationPolicy.php \
+            sif/tests/run-uc128-delegated-fiscal-address-pure.php \
             sif/src/Exception/SifException.php \
             sif/tests/run-uc128-fiscal-address-pure.php \
             sif/tests/run-course-billing-confirmation-pure.php; do
@@ -64,6 +72,8 @@ jobs:
         run: php web/tests/uc128_billing_minimum_test.php
       - name: UC-128 signed SIF minimum fiscal address contract
         run: php sif/tests/run-uc128-fiscal-address-pure.php
+      - name: UC-128 delegated GRUP PACK REGAL policies and frozen consent
+        run: php sif/tests/run-uc128-delegated-fiscal-address-pure.php
       - name: Four PAY forms retain CSP and billing confirmation
         run: node web/tests/uc128_billing_forms_csp_test.cjs
       - name: Existing UC-014 PAY confirmation regression (isolated session)
