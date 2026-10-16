@@ -56,10 +56,7 @@ try {
     }
 
     $dsOrder = RedsysCoursePaymentStatusService::assertLiteralOrder($payload['ds_order'] ?? null);
-    $idpagRaw = trim((string) ($payload['idpag'] ?? ''));
-    if ($idpagRaw === '' || !ctype_digit($idpagRaw)) {
-        throw SifException::validation('Invalid IDPAG');
-    }
+    $idpag = RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag'] ?? null);
 
     $service = new RedsysCoursePaymentStatusService(
         new RedsysPaymentIntentRepository(),
@@ -69,7 +66,7 @@ try {
 
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status($db, $dsOrder, (int) $idpagRaw),
+        'payment' => $service->status($db, $dsOrder, $idpag),
     ]);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
