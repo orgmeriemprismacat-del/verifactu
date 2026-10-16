@@ -86,6 +86,44 @@ $report('Locked bank retirement rechecks all five immutable intent terms',
     $lockedTermsMatch,
     'owner #976 has the hardened reread; main must reject any frozen term drift before writes');
 
+$report('Retirement checks for late signed/bank evidence before idempotent replay',
+    $retirement !== null
+        && ($journalPos = strpos($retirement, 'redsys_signed_callback_evidence')) !== false
+        && ($replayPos = strpos($retirement, '$saved = $db->prepare')) !== false
+        && $journalPos < $replayPos
+        && str_contains($retirement, 'payment_external_receipt_claim')
+        && str_contains($retirement, 'redsys_callback_queue'),
+    'owner #976 checks late callback, charge/claim and queue before replay result');
+
+$ledgerFields = ['DS_ORDER', 'UUID_OPERATION', 'IDPAG', 'SOURCE_TYPE', 'SOURCE_ID'];
+$ledgerMatches = $retirement !== null;
+foreach ($ledgerFields as $name) {
+    if ($retirement === null || !str_contains($retirement, "\$retired['{$name}']")) {
+        $ledgerMatches = false;
+    }
+}
+$report('Retirement replay validates full immutable ledger identity',
+    $ledgerMatches, 'owner #976 compares all five ledger scope keys before returning success');
+
+$report('GRUP reuse accepts only historical NULL and literal bank DS_ORDER',
+    $group !== null && str_contains($group, "array_key_exists('EXPIRES_AT', \$intent)")
+        && str_contains($group, '$expiresAt !== null')
+        && str_contains($group, "/^[0-9]{4}[A-Za-z0-9]{0,8}$/D"),
+    'owner #976 rejects missing/blank expiry and invalid merchant order');
+
+$report('PACK reuse accepts only historical NULL and literal bank DS_ORDER',
+    $pack !== null && str_contains($pack, "array_key_exists('EXPIRES_AT', \$intent)")
+        && str_contains($pack, '$expiresAt !== null')
+        && str_contains($pack, "/^[0-9]{4}[A-Za-z0-9]{0,8}$/D"),
+    'owner #856 rejects missing/blank expiry and invalid merchant order');
+
+$generic = $read('src/Service/RedsysPaymentIntentService.php');
+$report('Generic reuse distinguishes explicit invalid deadline from SQL NULL',
+    $generic !== null
+        && str_contains($generic, "array_key_exists('EXPIRES_AT', \$existing)")
+        && str_contains($generic, '$raw === null'),
+    'owner #852 only treats historical SQL NULL as lacking an expiry');
+
 $passed = count(array_filter($results));
 $failed = count($results) - $passed;
 echo "UC-112 static contract: {$passed} PASS / {$failed} FAIL; no I/O mutations." . PHP_EOL;
