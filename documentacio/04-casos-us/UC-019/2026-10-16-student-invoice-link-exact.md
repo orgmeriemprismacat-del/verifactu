@@ -35,3 +35,14 @@ La PR #867 modifica UsocEntityInvoiceService i UsocFinancingCaseRepository, per�
 **SUPERADA PER aquesta reparació:** la comparació float/number_format de la lectura de factura alumne de main al SHA auditat. No modifica l'import real d'una factura emesa, ni autoritza regenerar-la o cobrar sense evidència bancària.
 
 Estat: DOCUMENTAT, IMPLEMENTAT EN BRANCA, PROVAT LOCALMENT. No integrat ni desplegat; UC-019/019b globals continuen PARCIALS fins consolidar #867/#1004/#991, les proves d'entorn i la validació fiscal quan calgui.
+
+## Revisió posterior de dependències que NO cobreix aquest lot
+
+La vinculació de la factura alumne queda endurida en aquesta branca, però hi ha dues etapes del flux que **encara** fan conversions amb pèrdua al main auditat:
+
+- **sif/src/Service/LegacyUsocInvoicePayloadBuilder.php**, blob **29409be27f3d93e92cecc4e1c7b477fc6707c5f8**: money() usa number_format((float),2); studentLineAmounts també suma/resta floats en vies de compatibilitat. La validació de la quota principal ja és exacta en alguns camins, però no permet declarar l'entrada completa sense decimals binaris.
+- **sif/src/Service/RedsysUsocInvoiceService.php**, blob **94351474c1be722a4e543c622d738d935e6870a1**: issueFromIntentSnapshot i stageStudentPayload comparen imports amb number_format((float),2), i amount/usocAmount normalitzen valors numèrics amb float. L'upstream UsocIntentSnapshotValidator es corregeix al front #991, però això no prova el contracte exacte de totes les entrades de servei.
+
+**Requisit de codi P0 encara pendent:** eliminar arrodoniments implícits d'aquestes fronteres, preservar els totals congelats amb DecimalAmount::cents/format i donar 409/422 abans de qualsevol intent o emissió si es rep 10.004, 10e0, floats, quotes discordants o replays amb imports diferents. Provar sobre classes reals sense tocar #991, #867, #1004 o #996, i revalidar les suites de facturació/worker. No s'ha atribuït aquesta reparació a la PR #1033.
+
+**CI del HEAD  ae1248e26099c73d1603a29d5e5db5d164d0703c:** nou workflows completed/failure, inclosos SIF PHP MySQL run 38923284279 / job 117048342321 i SIF checks run 38923284324 / job 117048342753; tots dos amb steps=[] en consulta. **CI FAIL / execució funcional no acreditada**, sense prova que hagi fallat cap asserció. No es reintenten automàticament. Els PASS locals 50+23 queden separats.
