@@ -50,6 +50,14 @@ for (const file of pages) {
     source.includes('method="post"'),
     diagnostic('confirmation step must remain a POST'),
   );
+  const confirmStart = source.indexOf('<?php if ($confirmed): ?>');
+  const paymentFormStart = source.indexOf('<form', confirmStart);
+  assert.ok(
+    confirmStart >= 0 && paymentFormStart > confirmStart &&
+      source.slice(confirmStart, paymentFormStart).includes('Província / regió:') &&
+      source.slice(confirmStart, paymentFormStart).includes("billing['province']"),
+    diagnostic('fiscal province must be visible in the confirmed summary before payment'),
+  );
   passed++;
 }
 
