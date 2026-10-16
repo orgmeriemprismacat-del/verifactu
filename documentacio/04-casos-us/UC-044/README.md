@@ -1,6 +1,7 @@
 # UC-044 · Consulta i manteniment de relacions d'origen
 
-**Vista vigent:** [implementació de consulta, mapping WEB i recuperació](01-manteniment-mapping-web-2026-10-16.md).
+**Vista vigent (reauditoria de main, 16/10/2026):** [SHAs, procedència, recorregut, dependències, regressions i NO-GO](02-reauditoria-main-d86dbe-2026-10-16.md).
+**Contracte de la candidata:** [implementació de consulta, mapping WEB i recuperació](01-manteniment-mapping-web-2026-10-16.md).
 **Estat:** CODIFICAT EN BRANCA #930; proves locals acotades; NO verificat a MySQL/HTTP/hosting ni desplegat. Cap tancament global acreditat.
 
 - [Auditoria i procedència, amb addendes històriques](00-auditoria-consolidacio-2026-10-15.md).
