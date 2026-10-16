@@ -32,3 +32,14 @@ Casos verificats: CJ concedit → TIPUS 2/import de catàleg; CJ denegat → con
 - **NO EXECUTAT / DIFERIT:** pricing OFF + POST real, PHP/JS navegador, MySQL 8 i transaccions, concurrència/journal UC107, SOAP del proveïdor, dades/tarifes efectives, privadesa i transport del document, SMTP, Redsys, PAY/SIF i E2E. Cap test real que exigeixi intervenció de la responsable s'ha forçat.
 
 **Criteri:** aquest lot tanca el buit de prova sintètica del preview però **no declara UC-020a completada, integrada, verificada d'entorn o desplegada**. Cal executar l'ordre de dependències #990 → #1000, reconciliar #957/#963 i integrar #974 + aquesta regressió, sempre amb autorització de merge.
+
+
+## Troballa P0 de la mateixa UC fora del lot executable — POST `tipusDescompte` malformat
+
+**Front propietari:** [#1000](https://github.com/orgmeriemprismacat-del/verifactu/pull/1000), apilada sobre #990. Vegeu el [comentari amb defecte i prova requerida](https://github.com/orgmeriemprismacat-del/verifactu/pull/1000#issuecomment-6216603206). **No es modifica cap dels seus fitxers competidors aquí.**
+
+Sobre #1000@1170147cce2b03f10428d81005f46a9a11ba007a: `web/ajax/enviarInscripcio.php` llegeix `tipusDescompte` mitjançant `Numero::obtenirNumero()`, que conserva el valor rebut, i passa aquest valor a `CourseRegistrationDevActivation::mustValidateSubmittedDiscount()`. Amb pricing OFF, `"2spoof"` no activa la validació CJ (el test pur de #1000 fins i tot espera `false`). Més tard el mateix valor arriba a `$tipusDesc` i a un `bind_param` de tipus **`d`** per a `TIPUS_DESC`.
+
+**Reproducció PHP 8.4.24 sense dades:** `"2spoof" == 2` dóna `false`, mentre que `(float) "2spoof"` dóna `2.0`. Això és un **risc potencial** de persistència d'un tipus CJ sense que s'hagi validat l'elegibilitat; **el comportament real de mysqli/HTTP/MySQL no s'ha executat ni es presenta com a explotació acreditada**. El cas és diferent del preview sintètic 28/28 d'aquesta PR.
+
+**Correcció delegada a #1000:** validar fail-closed el valor **cru** de `$_POST['tipusDescompte']` com a enter decimal canònic i tipus admès abans de decidir el guard o la branca legacy, mantenint el mutex/journal i la revalidació SOAP. Proves negatives amb pricing OFF: `"2spoof"`, `"02"`, `"2e0"`, `"2.00"`, whitespace, array, `checkCarnet=0` i import CJ manipulat → rebuig **abans d'IDPAG/SMTP/INSERT**; cas `"2"` vàlid → només després d'eligibilitat/preu servidor. **PENDENT de codi al front #1000; NO-GO per a UC-020a completa.**
