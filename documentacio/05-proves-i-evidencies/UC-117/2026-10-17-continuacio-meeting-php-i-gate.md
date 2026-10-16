@@ -34,3 +34,21 @@ Entorn de treball efímer: PHP CLI **8.4.24**, Node **22.16.0**. Es van reconstr
 - La vulnerabilitat del fallback queda en **#978**, sense implementació duplicada des de #943; incidència revalidada al [comentari de la PR #978](https://github.com/orgmeriemprismacat-del/verifactu/pull/978#issuecomment-6225899197).
 - Relectura sota lock i fingerprint en **#967**; composició final de manifest amb altres branques pendent. El muntatge local no equival a merge ni a release verificat.
 - Es mantenen expressament ajornades les proves compartides UC-107 d'entorn. La UC-117 continua **PARCIAL / NO-GO**; cap política nova de recuperació/TTL/consum ha estat aprovada aquí.
+
+
+## Control addicional del manifest després del merge #1041
+
+**Nou tall de main:** `62939a416fcce1029a1275879a18b01fcc55bc5b`, manifest `ae24f6b95d7f18f3984fab3423a0aab5cda584a2`. Els manifests propietaris #967 `cd658498236ed33fcc86aa3a545c1b289d084822` i #976 `7834898f0cffdb6eb969fd3b375addb4180ac0e6` no cobreixen tots els `webFiles/webRuntimeFiles` de main. Comparació directa dels arrays JSON retornats per GitHub: #967 manca 1+4 entrades de main i afegeix 2 helpers UC-117; #976 manca 1+12 entrades i no afegeix cap ruta als dos arrays. **No** s'ha creat cap release composta ni fet merge.
+
+**Test publicat a #943:** `web/tests/uc117_preview_release_contract_test.cjs` blob `199fab41f33aab847c309ecfc4173be3408762b0`. Ara suporta un manifest base opcional de main i conserva la comprovació de dependències d'ambdós previews; exigeix el fingerprint quan el guard el referencia i denega empaquetar l'escriptor legacy 2023 `ajax/obtenirCorreusValidsPromo.php`.
+
+Execució Node 22.16.0 en directori sintètic:
+
+| Escenari de test de manifest | Resultat |
+| --- | --- |
+| `node --check` del fitxer exacte | **PASS** |
+| Fonts sintètiques + candidat additiu complet + manifest base fictici | **15 PASS / 0 FAIL**, exit 0 |
+| Eliminar una dependència del base `inc/Uc107ConfirmationRecovery.php` | **14 PASS / 1 FAIL**, exit 1 esperat |
+| Afegir el generador de campanya retirat al manifest | **14 PASS / 1 FAIL**, exit 1 esperat |
+
+**Precisió:** les tres proves Node anteriors són fixtures de manifests; el diagnòstic de 5/13 rutes absents de #967/#976 sí deriva dels arrays reals de GitHub, però no s'ha executat aquesta CLI amb un paquet físic WEB/PAY ni E2E. Les incidències s'han notificat als propietaris [#967](https://github.com/orgmeriemprismacat-del/verifactu/pull/967#issuecomment-6225955284) i [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6225955799). Sense cap substitució de manifest ni validació d'entorn.
