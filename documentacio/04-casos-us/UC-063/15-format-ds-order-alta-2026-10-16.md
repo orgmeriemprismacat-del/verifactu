@@ -6,6 +6,12 @@
 
 **Incoherència encara present en main al tall:** `sif/src/Service/RedsysPaymentIntentService.php::dsOrder` només comprovava no-buit i longitud màxima **40**, però `RedsysSignedCallbackEvidenceRepository::archiveVerified` exigeix estrictament `^[0-9]{4}[A-Za-z0-9]{0,8}$`. Les UCs de CURS i REGAL també imposen aquest format, i el generador de la resta emet 12 dígits. Una petició interna genèrica podia persistir un `DS_ORDER` que la custòdia signada rebutjaria després del callback, sense cap possibilitat de liquidació automàtica. És una divergència d'invariants tècniques, **no una política funcional ni fiscal nova**.
 
+## Contrast amb la documentació oficial de Redsys
+
+La [taula oficial de paràmetres de Redsys](https://pagosonline.redsys.es/desarrolladores-inicio/integrate-con-nosotros/parametros-de-entrada-y-salida/) defineix `DS_MERCHANT_ORDER` com a número de comanda **alfanumèric de fins a 12 posicions** i **recomana** que els primers quatre caràcters siguin numèrics per evitar incidències de liquidació; els caràcters restants s'han de limitar als ASCII `0-9A-Za-z`.
+
+**Precisió important:** el requisit dels quatre dígits és una recomanació en la taula oficial actual, però el nostre **contracte intern vigent** el tracta com a invariant estricta de la custòdia `RedsysSignedCallbackEvidenceRepository`, del checkout CURS i de REGAL. Aquesta PR alinea el creador amb aquest subconjunt més restrictiu; **no afirma** que Redsys rebutgi necessàriament tota ordre externa que no comenci amb quatre dígits. Les ordres històriques, si n'hi hagués de diferents, continuen sota la política de verificació i conciliació legacy, no se'n fa cap alteració automàtica.
+
 ## Correcció a la branca d'UC-063
 
 - En les **noves crides** de `RedsysPaymentIntentService::create`, validar abans de qualsevol lectura/INSERT que `DS_ORDER` té **entre 4 i 12 caràcters alfanumèrics ASCII, els primers quatre numèrics**. 422 si és invàlid.
