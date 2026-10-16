@@ -53,8 +53,8 @@ final class GroupReceiptMailPolicy
             if (!self::uuid($uuid) || isset($seenInvoices[$uuid])) {
                 throw new \RuntimeException('GRUP receipt has invalid or duplicate fiscal references');
             }
-            $seenInvoices[$uuid] = true;
             $part = self::cents($allocation['amount'] ?? null);
+            $seenInvoices[$uuid] = $part;
             if ($allocatedCents > 999999999999 - $part) {
                 throw new \RuntimeException('GRUP receipt amount overflow');
             }
@@ -76,6 +76,34 @@ final class GroupReceiptMailPolicy
             || ($payment['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
             || self::cents($payment['IMPORT'] ?? null) !== $chargedCents) {
             throw new \RuntimeException('GRUP receipt has no matching confirmed original CHARGE');
+        }
+
+        // The outbox is an immutable snapshot, not a replacement for the
+        // committed allocation ledger. Before SMTP, verify the *same* invoice
+        // amounts still exist for this CHARGE; extra, missing or changed rows
+        // must stay in REVIEW, not produce a misleading receipt.
+        $allocationQuery = $sif->prepare(
+            'SELECT UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO
+             FROM payment_allocation WHERE UUID_PAYMENT = ?'
+        );
+        $allocationQuery->execute([$paymentUuid]);
+        $storedAllocations = $allocationQuery->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($storedAllocations) || count($storedAllocations) !== count($seenInvoices)) {
+            throw new \RuntimeException('GRUP receipt stored allocations do not match original charge');
+        }
+        $storedSeen = [];
+        foreach ($storedAllocations as $stored) {
+            if (!is_array($stored)) {
+                throw new \RuntimeException('GRUP receipt stored allocation row is invalid');
+            }
+            $uuid = strtolower(trim((string) ($stored['UUID_FACTURA'] ?? '')));
+            if (!self::uuid($uuid) || !array_key_exists($uuid, $seenInvoices)
+                || isset($storedSeen[$uuid])
+                || ($stored['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'
+                || self::cents($stored['IMPORT_ASSIGNAT'] ?? null) !== $seenInvoices[$uuid]) {
+                throw new \RuntimeException('GRUP receipt stored invoice allocations are inconsistent');
+            }
+            $storedSeen[$uuid] = true;
         }
 
         $ids = $payload['inscription_ids'] ?? null;
