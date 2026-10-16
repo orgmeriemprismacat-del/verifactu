@@ -39,6 +39,12 @@ El worker `sif/scripts/process-course-notification-outbox.php` només executava 
 | `sif/scripts/run-payment-notifications.php` i transports associats de #902 | **PENDENTS DE PROMOCIÓ PER UN ALTRE FRONT**, excloure d'aquesta PR |
 | `GroupPaymentNotificationService.php` de #882 | **EN BRANCA, UN ALTRE FRONT**, no duplicar |
 
+## Selecció temporal dels reintents pendents
+
+El `nextCourseNotification` de `main` utilitzava `NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6)` i, per tant, depenia del fus de sessió MySQL. El guard bloquejant `NotificationOutboxDeliveryService::claim` compara `NEXT_ATTEMPT_AT` amb un `DateTimeImmutable('now', Europe/Madrid)`. Amb MySQL en UTC, els dos filtres podien discrepar i retardar la recuperació d'una notificació elegible.
+
+**Canvi de codi en aquesta mateixa branca:** seleccionar amb consulta preparada i paràmetre `$nowMadrid` de `Europe/Madrid`, el mateix domini temporal que el servei de claim. No altera valors de BD, schema, `NEXT_ATTEMPT_AT`, SMTP ni la política de reintents; només alinea el filtre previ. La prova de contracte estàtic detectarà la reintroducció de `CURRENT_TIMESTAMP(6)` en la selecció CURS. Prova amb sessió MySQL UTC/Madrid, canvi d'hora d'estiu i instant de venciment **NO EXECUTADA**; ajornada.
+
 ## Errors, límits i recuperació
 
 - Rebuig abans de claim: l'outbox roman `PENDING`, sense intent `SENDING` nou.
