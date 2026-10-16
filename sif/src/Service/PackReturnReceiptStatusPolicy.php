@@ -51,7 +51,11 @@ final class PackReturnReceiptStatusPolicy
             return $out('PENDING');
         }
         $status = strtoupper(trim((string) ($notification['STATUS'] ?? '')));
-        if ($status === 'ERROR') return $out('REJECTED');
+        if ($status === 'ERROR') {
+            // Contradictory terminal queue evidence cannot prove a rejection.
+            return $out($job !== null && strtoupper((string) ($job['STATUS'] ?? '')) === 'PROCESSED'
+                ? 'REVIEW' : 'REJECTED');
+        }
         if ($status === 'REVIEW') return $out('REVIEW');
         if ($status !== 'VALIDATED') return $out('REVIEW');
         if ((int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
