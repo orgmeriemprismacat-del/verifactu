@@ -57,7 +57,7 @@ final class RedsysGroupPaymentStatusService
                         'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, f.ESTAT_FACTURA
                          FROM payment_allocation pa
                          JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
-                         WHERE pa.UUID_PAYMENT = ? ORDER BY pa.ID LIMIT 101'
+                         WHERE pa.UUID_PAYMENT = ? ORDER BY pa.ID'
                     );
                     $stmt->execute([(string) ($payment['UUID_PAYMENT'] ?? '')]);
                     $allocations = $stmt->fetchAll(\PDO::FETCH_ASSOC);
