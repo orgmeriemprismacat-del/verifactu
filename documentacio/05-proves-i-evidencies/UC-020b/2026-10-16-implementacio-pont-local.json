@@ -9,11 +9,11 @@
   "php_cli_version": "8.4.24",
   "local_checkout": "isolated exact Git blobs, fakePDO, no MySQL driver",
   "source_blobs": {
-    "sif/src/Service/SensitiveDiscountCaseRegistrationService.php": "0fd83bbd89b7b5716d83b24e36a9a622adf9e1bb",
+    "sif/src/Service/SensitiveDiscountCaseRegistrationService.php": "a9f2bc0c53de4ad039d3ef6cf928da4e303d23df",
     "sif/src/Service/SensitiveDiscountApprovedAmountBinder.php": "7c168c4bfb87018e666dd96c3e7c86abe790af4d",
     "sif/src/Service/SensitiveDiscountPublicLineFactory.php": "fd1b42d1481d0f86ee552ac5d85c8f4d597265f7",
     "sif/src/Service/SensitiveDiscountDenialOfferPlanner.php": "9be9e1c4988e366b2478235693af26f493ceb1ee",
-    "sif/tests/run-uc020b-case-registration-fakepdo.php": "c0b1f75a4c5fc64e817e37d8be77927877d20901",
+    "sif/tests/run-uc020b-case-registration-fakepdo.php": "41ca66cc450c0860d70e190d8c006a156332a961",
     "sif/tests/run-uc020b-approved-amount-fakepdo.php": "701e70cc418a33b15095571d7ca204f7ebd5c5ee",
     "sif/tests/run-uc020b-public-line-pure.php": "60fdf68ae0b54fa4d2a92ebec61a3e559191162e",
     "sif/tests/run-uc020b-denial-offer-pure.php": "2492dea4009477796e98db8aec7d27c5afb13922"
@@ -26,9 +26,9 @@
   "runs": [
     {
       "command": "php sif/tests/run-uc020b-case-registration-fakepdo.php",
-      "passes": 24,
+      "passes": 25,
       "failures": 0,
-      "scope": "transaction and SQL contract simulated"
+      "scope": "transaction and SQL fake, concurrency by operation lock, reject documentary category stacking without approved rule"
     },
     {
       "command": "php sif/tests/run-uc020b-approved-amount-fakepdo.php",
@@ -50,7 +50,7 @@
     }
   ],
   "summary": {
-    "new_passes": 87,
+    "new_passes": 88,
     "new_failures": 0,
     "new_source_php_lints_pass": 8,
     "tests_actual_source_blob_match": true,
@@ -75,7 +75,7 @@
     "post-review durable commercial projection and WEB/reconfirm/pay flow unwired",
     "business/fiscal approvals, category grants/retention/copy policy unresolved"
   ],
-  "note": "87/87 PASS against exact source and core dependency Git blobs with local fake PDO/pure tests. No MySQL, HTTP, real E2E or deployment. Historic 27 PASS were earlier HEAD, not rerun now.",
+  "note": "88/88 PASS, 8 PHP lints, exact Git source/dependency blobs in sandbox; FakePDO and pure tests only. No real MySQL/HTTP/SMTP/payment/E2E.",
   "main_last_static_reconciliation": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
   "writer_latest_static_reconciliation": {
     "main_blob": "1ed5040aa695d1c281ead8975a10d17ba2aa89f5",
@@ -90,5 +90,10 @@
     "steps_executed": 0,
     "status": "NO_EXECUTAT",
     "note": "All jobs inspected exposed steps=[]; cannot attribute the failure to code or credit CI tests."
+  },
+  "decision_guards": {
+    "sensitive_category_stacking": "DENY by default for same commercial operation/beneficiary",
+    "normal_alternative": "PENDING/REVIEW required; no permissive fallback",
+    "business_rule_approval": "not inferred"
   }
 }
