@@ -264,8 +264,10 @@ final class CourseRegistrationPromotionGuard
             // InnoDB next-key/gap locks until the enrollment commits.
             // READ COMMITTED disables most gap locking and could permit a
             // concurrent duplicate insert after SELECT ... FOR UPDATE.
-            // Only accept MySQL 8 isolation levels with suitable range locks;
-            // never silently reconfigure the session or server here.
+            // Verify session default only. MySQL also supports SET TRANSACTION
+            // ISOLATION LEVEL for the next transaction without changing this
+            // variable; the caller must not override it and must have an
+            // explicit active transaction. Never silently reconfigure hosting.
             $isolationQuery = $db->prepare('SELECT @@session.transaction_isolation');
             if (!$isolationQuery) {
                 throw new RuntimeException('COURSE_PROMOTION_ISOLATION_READ_FAILED');
