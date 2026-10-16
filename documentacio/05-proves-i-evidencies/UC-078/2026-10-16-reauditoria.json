@@ -309,5 +309,23 @@
     "migrations": false,
     "flags": false,
     "operational_database": false
+  },
+  "ci_observed": {
+    "commit": "d579f659a2d9fe31f293fc652f9d2d6653f2439b",
+    "workflow_runs": 9,
+    "conclusion": "failure",
+    "inspected_jobs": [
+      {
+        "id": 116946502469,
+        "name": "pay-domain",
+        "steps": []
+      },
+      {
+        "id": 116946501991,
+        "name": "sif-tests",
+        "steps": []
+      }
+    ],
+    "interpretation": "No executed test steps evidenced in the two inspected jobs; no functional failure attribution or CI PASS"
   }
 }
