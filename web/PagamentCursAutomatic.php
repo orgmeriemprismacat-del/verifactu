@@ -29,14 +29,15 @@ class PagamentCursAutomatic {
    	$connexio->connectarBD();
 
       $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
+         AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> 'T')
          AND NOT EXISTS (SELECT 1 FROM inscripcions AS other
                          WHERE other.IDPAG = inscripcions.IDPAG
                            AND other.ID <> inscripcions.ID)";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("d", $idPag);
+		$stmt->bind_param("s", $idPag);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() == 1 ) {
+		if ( $stmt->num_rows == 1 ) {
 			$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc);
 			$stmt->fetch();
          require_once 'Text.php';
@@ -111,8 +112,7 @@ class PagamentCursAutomatic {
             $this->dataf = null;
          }
 		}
-      else if ( $stmt->num_rows() > 1 ) {
-        echo $idPag;
+      else if ( $stmt->num_rows > 1 ) {
          throw new Exception('',1512);
 		}
       else {
@@ -309,7 +309,7 @@ class PagamentCursAutomatic {
         $stmt->bind_param("d", $idInsc);
         $stmt->execute();
         $stmt->store_result();
-        if ( $stmt->num_rows() == 1 ) {
+        if ( $stmt->num_rows == 1 ) {
           $recentTitulat = 1;
         }
         $connexio->closeStmt();
@@ -378,7 +378,7 @@ class PagamentCursAutomatic {
          $stmt->bind_param("d", $idInsc);
          $stmt->execute();
          $stmt->store_result();
-         if ( $stmt->num_rows() == 1 ) $recentTitulat = 1;
+         if ( $stmt->num_rows == 1 ) $recentTitulat = 1;
          $connexio->closeStmt();
          $connexio->desconectarBD();
       }
