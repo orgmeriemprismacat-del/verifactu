@@ -35,7 +35,12 @@
   ],
   "consumer_dependency": {
     "pr": 1004,
-    "reviewed_head": "8bf15928394acfdef8e2aa20526dcec0435b40a8"
+    "reviewed_head": "8bf15928394acfdef8e2aa20526dcec0435b40a8",
+    "uc106_course_token_status": "INTEGRATED_IN_MAIN",
+    "integrated_via_pr": 1037,
+    "merge_commit": "ee8a0c1db9c89a8e9158818d86420eb4440926a1",
+    "selector_git_blob": "e5f181a4ee9bdccdcb45b7213d1609af895dadd1",
+    "owner_pr_other_usoc_flows_not_merged": true
   },
   "blocked_payment_dependency": {
     "pr": 996,
@@ -47,6 +52,33 @@
     "Keep private shared code outside the DocumentRoot; PRISMA_COURSE_ACCESS_CODE_ROOT selects it.",
     "Existing intranet authentication/read dependencies remain required.",
     "Layout sources need a fresh hash check before applying an overlay.",
-    "No automatic DB/flag/configuration changes or deployment."
+    "No automatic DB/flag/configuration changes or deployment.",
+    "All integrated entries refer to GitHub code, not deployed hosting or approved activation.",
+    "The physical Moodle-to-WEB identity mapping, legacy layout integration, WEB journals/receipts schema, and E2E are still unresolved."
+  ],
+  "integrated_course_access": [
+    {
+      "pr": 998,
+      "feature": "authenticated campus and secretary access",
+      "status": "MAIN"
+    },
+    {
+      "pr": 1012,
+      "merge_commit": "c0982d16e30d93a559d3d1444e4f00f827b8a347",
+      "feature": "WEB/Moodle exact owner and IDPAG unicity",
+      "status": "MAIN"
+    },
+    {
+      "pr": 1031,
+      "merge_commit": "5de30febb4c2ee367a876786988bafc632381a51",
+      "feature": "strict CURS client navigation",
+      "status": "MAIN"
+    },
+    {
+      "pr": 1037,
+      "merge_commit": "ee8a0c1db9c89a8e9158818d86420eb4440926a1",
+      "feature": "CURS HMAC v1 PAY selector",
+      "status": "MAIN"
+    }
   ]
 }
