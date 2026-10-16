@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__, 3) . '/src/autoload.php';
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\RedsysPackPaymentStatusService;
+
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
+    return;
+}
+$raw = file_get_contents('php://input');
+if (!is_string($raw)) {
+    JsonResponse::send(['ok' => false, 'error' => 'Invalid input'], 400);
+    return;
+}
+try {
+    $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    $db = ConnectionFactory::make($config);
+    $auth = $config['internal_api'] ?? [];
+    $actor = (new InternalApiAuthenticator(
+        $db,
+        new InternalApiRequestRepository(),
+        (string) ($auth['key_id'] ?? ''),
+        (string) ($auth['secret'] ?? ''),
+        (int) ($auth['max_clock_skew_seconds'] ?? 300)
+    ))->authenticate(
+        $_SERVER, $raw, 'POST',
+        (string) ($auth['redsys_pack_status_signed_path'] ?? '/api/redsys/pack-status.php')
+    );
+    if (!in_array('PAYMENT_CHANNEL', (array) ($actor['roles'] ?? []), true)) {
+        throw SifException::forbidden('PAYMENT_CHANNEL role is required');
+    }
+    $payload = json_decode($raw, true);
+    if (!is_array($payload) || !is_string($payload['ds_order'] ?? null)
+        || !is_int($payload['idpag'] ?? null)) {
+        throw SifException::validation('Invalid PACK status request');
+    }
+    $service = new RedsysPackPaymentStatusService(
+        new RedsysPaymentIntentRepository(),
+        new RedsysNotificationRepository(),
+        new RedsysCallbackQueueRepository(new UuidGenerator())
+    );
+    JsonResponse::send([
+        'ok' => true,
+        'payment' => $service->status($db, $payload['ds_order'], $payload['idpag']),
+    ]);
+} catch (\Throwable $error) {
+    JsonResponse::fromThrowable($error);
+}
