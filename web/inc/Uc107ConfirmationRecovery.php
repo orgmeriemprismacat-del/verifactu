@@ -153,7 +153,9 @@ SQL;
 
     private static function confirmationUrl(array $row, string $key, string $expectedId): string
     {
-        if ($row['id'] !== $expectedId || self::positiveId($row['idpag']) === ''
+        // Validate a usable original IDPAG without ever allocating a new one.
+        self::positiveId($row['idpag']);
+        if ($row['id'] !== $expectedId
             || !in_array($row['status'], ['0','1'], true)) {
             throw new RuntimeException('UC107_RECOVERY_NOT_AVAILABLE', 409);
         }
