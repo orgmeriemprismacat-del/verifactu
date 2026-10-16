@@ -1,3 +1,5 @@
+> **Coordinació posterior del 16/10/2026:** #990 ja conté el journal connectat als tres writers i la revisió privada assistida, commit `e71f09b574ba5ba11803bb2d1c9baf7eed9e3707`, encara **EN BRANCA**. [Implementació, migració preparada i límits](https://github.com/orgmeriemprismacat-del/verifactu/blob/e71f09b574ba5ba11803bb2d1c9baf7eed9e3707/documentacio/04-casos-us/UC-106/04-journal-i-revisio-operativa-2026-10-16.md). **SUPERADA PER aquest increment** la manca de journal implementat indicada a continuació; es conserva el tall original. Continuen pendents el manifest, integració, esquema/configuració autoritzats i el handoff segur/UI al comprador. La CLI no reemet enllaços ni cobra.
+
 > **Continuació de desenvolupament, 16/10/2026:** [correcció de l'estat CURS caducat, 81 comprovacions PHP i dependències #990](03-estat-caducat-i-dependencies-2026-10-16.md). #988 ja integrada. Aquest nou lot és EN BRANCA; #990 també és en branca al tall. PHP 8.3 ara disponible: lector 9/9 i política diferida 8/8 PASS; proves d'entorn continuen diferides. No declarar la UC acabada per aquesta correcció.
 
 # UC-106 · Inscripció persistent abans del pagament

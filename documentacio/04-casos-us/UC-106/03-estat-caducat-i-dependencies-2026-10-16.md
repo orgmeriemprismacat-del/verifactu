@@ -1,3 +1,5 @@
+> **Coordinació posterior del 16/10/2026:** #990 ja conté el journal connectat als tres writers i la revisió privada assistida, commit `e71f09b574ba5ba11803bb2d1c9baf7eed9e3707`, encara **EN BRANCA**. [Implementació, migració preparada i límits](https://github.com/orgmeriemprismacat-del/verifactu/blob/e71f09b574ba5ba11803bb2d1c9baf7eed9e3707/documentacio/04-casos-us/UC-106/04-journal-i-revisio-operativa-2026-10-16.md). **SUPERADA PER aquest increment** la manca de journal implementat indicada a continuació; es conserva el tall original. Continuen pendents el manifest, integració, esquema/configuració autoritzats i el handoff segur/UI al comprador. La CLI no reemet enllaços ni cobra.
+
 # UC-106 · Estat de pagament caducat i continuació de la implementació
 
 **Baseline:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, 16/10/2026. Aquest lot és posterior a #988, ja integrada; no reobre original/codi-drive ni els lectors consolidats.
