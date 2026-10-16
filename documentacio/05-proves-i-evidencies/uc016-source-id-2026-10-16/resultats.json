@@ -54,7 +54,7 @@
     "E2E/preproduction/production"
   ],
   "forbidden_actions_performed": [],
-  "note": "No connector-executed PHP, no database, no E2E. Pure PHP locally executed on content-identical Git blobs; GitHub Actions pending.",
+  "note": "No connected PHP execution and no E2E. Local pure PHP executed on content-identical Git blobs. GitHub Actions run completed with failure but job reported steps=[]; execution/cause unproven.",
   "ci_remote": {
     "workflow": "UC-016 GRUP source-ID exact contract",
     "run_id": 38895926677,
