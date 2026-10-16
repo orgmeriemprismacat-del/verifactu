@@ -62,7 +62,7 @@ No hi ha un equivalent fiscal de LegacyGroupSnapshotRepository que s'hagi de res
 - **Sintaxi:** php -l sobre els dos executables, els dos runners i RedsysExactMoney.php: **5/5 PASS**.
 - [Resultats JSON amb SHA-256 de sortides](../../05-proves-i-evidencies/uc016-pay-snapshot-2026-10-16/resultats.json).
 
-La branca incorpora el workflow focalitzat .github/workflows/uc016-group-intent-snapshot-no-db.yml, amb lint i tots dos runners purs, sense connexions a BD o HTTP. La presència del workflow no és una execució de GitHub Actions acreditada.
+La branca incorpora el workflow focalitzat .github/workflows/uc016-group-intent-snapshot-no-db.yml, amb lint i tots dos runners purs, sense connexions a BD o HTTP. **GitHub Actions ha retornat FAIL al run #38838710883** sobre head f286441ca9939aeeeda077fe725b61d92c0d24bc (16/10 02:06 UTC): job 116773561298 completat amb failure, però l'API retorna **steps=[]** i el log **404 BlobNotFound**. La causa és **PENDENT DE DETERMINAR**; no es pot afirmar que els tests PHP s'hagin executat remotament ni classificar-ho com FAIL de codi. L'evidència del run i els PASS locals es mantenen separats.
 
 Els tests fan servir cURL i PDO sintètics. **NO EXECUTAT:** suite completa, MySQL 8, dues connexions, Redsys HTTP, E2E, SMTP, PDF/QR, AEAT, hosting o FTP. Les proves d'entorn ajornades continuen ajornades.
 
