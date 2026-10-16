@@ -1,5 +1,8 @@
 # UC-107 — Guard de concurrència preparat, sense activació (16/10/2026)
 
+
+> **REVALIDACIÓ 16/10 — SUPERADA PARCIALMENT PER [02](02-precheck-web-privadesa-2026-10-16.md):** les 43 assercions/6 lints d'aquest tall es mantenen com a evidència històrica, ampliada posteriorment a 66 assercions/9 lints sobre blobs exactes, amb correcció runtime de precheck i gestió d'error BES CANVIA. No equival a control transaccional integrat.
+
 **Estat: CODIFICAT PARCIALMENT A #937 · NO CONNECTAT · NO-GO FUNCIONAL.** Aquesta nota actualitza la revalidació de `00-auditoria-frontera-2026-10-16.md`. Les evidències anteriors de proves locals amb bytes diferents queden **SUPERADES PER** la comprovació exacta de blobs indicada aquí. No supera les decisions funcionals pendents ni és un desplegament.
 
 ## Tall contrastat
