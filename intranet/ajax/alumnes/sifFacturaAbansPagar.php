@@ -1,10 +1,13 @@
 <?php
-// DRAFT boundary: dependencies and cutover remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
+// UC-069: code can be staged without activating issuance or data access.
+// A literal server-side release bit is required; absent/ambiguous values fail closed.
+header('Cache-Control: private, no-store, max-age=0');
+if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1') {
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(503);
+    echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
+    return;
+}
 
 
 $root = dirname(__DIR__, 2);
