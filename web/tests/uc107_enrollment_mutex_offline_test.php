@@ -8,15 +8,23 @@ final class FakeUc107MutexStore implements Uc107EnrollmentMutexStore
     public bool $canAcquire = true;
     public bool $found = false;
     public bool $failLookup = false;
+    public bool $owned = true;
+    public bool $loseOwnerAfterLookup = false;
     public function acquire(string $lockName, int $timeoutSeconds): bool
     {
         $this->events[] = 'lock';
         return $this->canAcquire;
     }
+    public function assertOwned(string $lockName): void
+    {
+        $this->events[] = 'owned';
+        if (!$this->owned) throw new RuntimeException('UC107_LOCK_OWNERSHIP_LOST');
+    }
     public function hasMatchingEnrollment(array $key): bool
     {
         $this->events[] = 'query';
         if ($this->failLookup) throw new RuntimeException('sql unavailable');
+        if ($this->loseOwnerAfterLookup) $this->owned = false;
         return $this->found;
     }
     public function release(string $lockName): void { $this->events[] = 'unlock'; }
@@ -43,12 +51,12 @@ $result = Uc107EnrollmentMutex::run($store, $id, function () use (&$called, $sto
     return ['persisted'=>true,'id_insc'=>42];
 });
 $check($result['status'] === 'WRITE_ACKNOWLEDGED' && $called === 1, 'acknowledged callback');
-$check($store->events === ['lock','query','commit','unlock'], 'held until writer finishes');
+$check($store->events === ['lock','owned','query','owned','commit','owned','unlock'], 'held until writer finishes');
 $check($result['write_authorized'] === false, 'no fiscal or functional authorization');
 $store = new FakeUc107MutexStore(); $store->found = true;
 $result = Uc107EnrollmentMutex::run($store, $id, function () use (&$called): array { ++$called; return ['persisted'=>true]; });
 $check($result['status'] === 'REVIEW_REQUIRED' && $called === 1, 'duplicate fail-closed');
-$check($store->events === ['lock','query','unlock'], 'candidate releases');
+$check($store->events === ['lock','owned','query','unlock'], 'candidate releases');
 $store = new FakeUc107MutexStore(); $store->canAcquire = false;
 $result = Uc107EnrollmentMutex::run($store, $id, function () use (&$called): array { ++$called; return []; });
 $check($result['status'] === 'RETRY_LATER' && $called === 1, 'timeout blocks writer');
@@ -59,7 +67,7 @@ try {
     throw new RuntimeException('FAIL should throw');
 } catch (RuntimeException $expected) {
     $check($expected->getMessage() === 'sql unavailable' && $called === 1, 'db errors fail-closed');
-    $check($store->events === ['lock','query','unlock'], 'db failure unlock');
+    $check($store->events === ['lock','owned','query','unlock'], 'db failure unlock');
 }
 $store = new FakeUc107MutexStore();
 try {
@@ -67,7 +75,34 @@ try {
     throw new RuntimeException('FAIL should throw');
 } catch (RuntimeException $expected) {
     $check($expected->getMessage() === 'smtp uncertain' && $called === 2, 'writer failure propagated');
-    $check($store->events === ['lock','query','unlock'], 'writer failure unlock');
+    $check($store->events === ['lock','owned','query','owned','unlock'], 'writer failure unlock');
+}
+$store = new FakeUc107MutexStore(); $store->owned = false;
+try {
+    Uc107EnrollmentMutex::run($store, $id, function () use (&$called): array { ++$called; return ['persisted'=>true]; });
+    throw new LogicException('expected ownership loss');
+} catch (RuntimeException $expected) {
+    $check($expected->getMessage() === 'UC107_LOCK_OWNERSHIP_LOST', 'lost owner before lookup');
+    $check($store->events === ['lock','owned','unlock'] && $called === 2, 'no writer without owner');
+}
+$store = new FakeUc107MutexStore(); $store->loseOwnerAfterLookup = true;
+try {
+    Uc107EnrollmentMutex::run($store, $id, function () use (&$called): array { ++$called; return ['persisted'=>true]; });
+    throw new LogicException('expected loss during lookup');
+} catch (RuntimeException $expected) {
+    $check($expected->getMessage() === 'UC107_LOCK_OWNERSHIP_LOST', 'lost owner after lookup');
+    $check($store->events === ['lock','owned','query','owned','unlock'] && $called === 2, 'no writer after lock loss');
+}
+$store = new FakeUc107MutexStore();
+try {
+    Uc107EnrollmentMutex::run($store, $id, static function () use ($store): array {
+        $store->owned = false;
+        return ['persisted' => true];
+    });
+    throw new LogicException('expected uncertain commit');
+} catch (RuntimeException $expected) {
+    $check($expected->getMessage() === 'UC107_LOCK_OWNERSHIP_LOST', 'commit not acknowledged after lock loss');
+    $check($store->events === ['lock','owned','query','owned','owned','unlock'], 'lost owner still attempts cleanup');
 }
 $store = new FakeUc107MutexStore();
 try {
@@ -75,7 +110,7 @@ try {
     throw new RuntimeException('FAIL should throw');
 } catch (RuntimeException $expected) {
     $check($expected->getMessage() === 'UC107_PERSISTENCE_NOT_CONFIRMED', 'uncertain persist');
-    $check($store->events === ['lock','query','unlock'], 'uncertain persist unlock');
+    $check($store->events === ['lock','owned','query','owned','owned','unlock'], 'uncertain persist unlock');
 }
 foreach ([['dni'=>''],['any'=>'20A6'], ['dni'=>['wrong']],['mes'=>"\0"],['curs'=>str_repeat('x',11)],['dni'=>'Á1234'],['curs'=>'TÉA']] as $bad) {
     $store = new FakeUc107MutexStore();
