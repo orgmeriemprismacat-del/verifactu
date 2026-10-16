@@ -70,6 +70,26 @@ foreach ([
             'country' => 'ES', 'nif' => $emptyDocument, 'id_type' => 'NIF'
         ]), 422);
 }
+// Invisible Unicode formatting is not a legitimate document code. XML's
+// permitted code-point ranges alone do not protect against bidi spoofing.
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=1');
+foreach ([
+    'ZERO WIDTH SPACE' => "\u{200B}",
+    'BOM' => "\u{FEFF}",
+    'RIGHT-TO-LEFT OVERRIDE' => "\u{202E}",
+    'WORD JOINER' => "\u{2060}",
+    'embedded bidi override' => "a\u{202E}b-123",
+] as $label => $formatDocument) {
+    $spoof = ['country' => 'FR', 'nif' => $formatDocument,
+        'id_type' => '03', 'id_country' => 'FR'];
+    reject('format control document: ' . $label,
+        fn() => Guard::toAeatIdentifier($spoof), 422);
+    reject('checkout format control: ' . $label,
+        fn() => Guard::normalizeForCheckout($spoof), 422);
+    reject('issuance format control: ' . $label,
+        fn() => Guard::assertReadyToIssue($spoof), 422);
+}
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
 putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
 echo "UC087 no-DB {$passes} PASS\n";
 } finally {
