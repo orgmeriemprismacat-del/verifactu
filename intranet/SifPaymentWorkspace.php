@@ -52,6 +52,12 @@ final class SifPaymentWorkspace
             'relations' => $relations,
             'resolved_relations' => $resolvedRelations,
             'enrollment_ids' => $enrollmentIds,
+            // PaymentRepository::assertInstallmentAllocationsAllowed checks
+            // a direct fact_rels ORIGIN, not merely a linked invoice line.
+            'installment_enrollment_ids' => self::installmentEnrollmentIds(
+                $relations,
+                trim((string) ($invoice['uuid_factura'] ?? ''))
+            ),
             'rectifications' => is_array($view['rectifications'] ?? null)
                 ? $view['rectifications']
                 : [],
@@ -252,7 +258,8 @@ final class SifPaymentWorkspace
         if ($isInstallment) {
             $chosen = $input['inscription_id'] ?? null;
             $inscriptionId = self::positiveId($chosen) ?? 0;
-            $enrollmentIds = (array) ($context['enrollment_ids'] ?? []);
+            $enrollmentIds = (array) ($context['installment_enrollment_ids'] ?? []);
+            $resolvedEnrollmentIds = (array) ($context['enrollment_ids'] ?? []);
             if ($chosen !== null && $inscriptionId === 0) {
                 throw new InvalidArgumentException('Inscripció del pagament fraccionat no vàlida');
             }
@@ -263,6 +270,7 @@ final class SifPaymentWorkspace
             // arbitrary target. SIF still rechecks under lock after this guard.
             if ($inscriptionId <= 0 || $enrollmentIds === []
                 || !in_array($inscriptionId, $enrollmentIds, true)
+                || !in_array($inscriptionId, $resolvedEnrollmentIds, true)
             ) {
                 throw new InvalidArgumentException(
                     'Cal seleccionar una inscripció de la factura per al pagament fraccionat'
@@ -784,6 +792,44 @@ final class SifPaymentWorkspace
             return null;
         }
         return (int) $value;
+    }
+
+    /**
+     * Exact match for PaymentRepository::assertInstallmentAllocationsAllowed:
+     * only direct SIF fact_rels(SOURCE_TYPE=INSCRIPCIO, RELATION_TYPE=ORIGIN)
+     * qualify for installments. A direct invoice line alone is insufficient.
+     */
+    private static function installmentEnrollmentIds(
+        array $relations,
+        string $uuidFactura
+    ): array {
+        if ($uuidFactura === '') {
+            return [];
+        }
+        $ids = [];
+        foreach ($relations as $relation) {
+            if (!is_array($relation)) {
+                return [];
+            }
+            if (strtoupper(trim((string) ($relation['SOURCE_TYPE'] ?? ''))) !== 'INSCRIPCIO'
+                || strtoupper(trim((string) ($relation['RELATION_TYPE'] ?? ''))) !== 'ORIGIN'
+            ) {
+                continue;
+            }
+            if (array_key_exists('UUID_FACTURA', $relation)
+                && (string) $relation['UUID_FACTURA'] !== $uuidFactura
+            ) {
+                return [];
+            }
+            $id = self::positiveId($relation['SOURCE_ID'] ?? null);
+            if ($id === null) {
+                return [];
+            }
+            $ids[$id] = true;
+        }
+        $result = array_keys($ids);
+        sort($result, SORT_NUMERIC);
+        return $result;
     }
 
     private static function enrollmentIds(array $relations, array $lines): array
