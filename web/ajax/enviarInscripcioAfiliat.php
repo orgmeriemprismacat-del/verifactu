@@ -1,5 +1,7 @@
 <?php
 require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
+require_once dirname(__DIR__) . '/inc/UsocFinancingTariff.php';
+$usocTransaction = false;
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -142,6 +144,14 @@ try {
 	$stmt->bind_result($datai, $dataf, $hores, $data_resol, $idPreu);
 	$stmt->fetch();
 	$connexio->closeStmt();
+
+	// Contract price comes from a private descomptes tariff, never the browser.
+	UsocFinancingTariff::assertTransactional($connexio->connexio);
+	$usocQuote = UsocFinancingTariff::load(
+		$connexio->connexio, (int) $idPreu, (int) $any, (string) $mes,
+		(string) $codiCurs, $anticipiPreu
+	);
+	$anticipiPreu = $usocQuote['student_amount'];
 
 	/* ######################################################################### */
 	$textCursReconegut = "<p>Aquest curs està reconegut pel Departament d'Educació
@@ -380,73 +390,6 @@ try {
 		$subjectMailInsc .= " + O";
 	/* ######################################################################### */
 
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$usernameInsc = $autentificacioInscripcio[0];
-	$passwordInsc = $autentificacioInscripcio[1];
-	$nameUserInsc = $autentificacioInscripcio[2];
-
-	$tipusParam = 'autentificacioInscripcio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$username = $autentificacioInscripcio[0];
-	$password = $autentificacioInscripcio[1];
-	$nameUser = $autentificacioInscripcio[2];
-
-	$connexio->closeStmt();
-
-	/* ######################################################################### */
-
-	$subject = "Inscripció al curs ".$titolCurs;
-
-	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'inscripcions@prisma.cat';
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subjectMailInsc, $msgInsc);
-
-	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'secretaria@prisma.cat';
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
-
-	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject2, $missatge);
-
-	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject, $missatge);
-
-	/* ######################################################################### */
 	$nomBD = $textNom->obtenirText();
 	$cogBD = $textCog->obtenirText();
 	$nomCognomsBD = $nomBD." ".$cogBD;
@@ -522,6 +465,8 @@ try {
 	$entitatBD = 'USOC';
 	$usocPaymentModel = 'ENTITY_FINANCING';
 
+	$connexio->beginTransaction();
+	$usocTransaction = true;
 	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
@@ -529,16 +474,90 @@ try {
 					 ENTITAT, USOC_PAYMENT_MODEL)
 					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$stmt=$connexio->prepare($insertBD);
-	$stmt->bind_param("dsssssssssssdssdsdddssddss", $any, $edicioBD, $codiCursBD, $nomBD,
+	$stmt->bind_param("dsssssssssssdssdssddssddss", $any, $edicioBD, $codiCursBD, $nomBD,
 		$cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
 		$tipusDesc, $validDesc, $entitatBD, $usocPaymentModel);
-	$stmt->execute();
+	if (!$stmt->execute()) {
+		throw new RuntimeException('USOC_ENROLLMENT_WRITE_FAILED');
+	}
 	$idInserit = $connexio->lastInsertId();
 	$stmt->fetch();
 	$connexio->closeStmt();
+	UsocFinancingTariff::freeze($connexio->connexio, (int) $idInserit, (int) $idPag, $usocQuote);
+	$connexio->commitTransaction();
+	$usocTransaction = false;
 	// El lock IDPAG ja s'ha alliberat dins reserveIdPag().
+
+	//buscar el username i el password d'autentificació de prisma
+	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+	$stmt=$connexio->prepare($cnsParam);
+	$stmt->bind_param("s", $tipusParam);
+
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
+	$stmt->execute();
+	$stmt->bind_result($valor);
+	$stmt->fetch();
+	$autentificacioInscripcio = explode('|',$valor);
+	$usernameInsc = $autentificacioInscripcio[0];
+	$passwordInsc = $autentificacioInscripcio[1];
+	$nameUserInsc = $autentificacioInscripcio[2];
+
+	$tipusParam = 'autentificacioInscripcio';
+	$stmt->execute();
+	$stmt->bind_result($valor);
+	$stmt->fetch();
+	$autentificacioInscripcio = explode('|',$valor);
+	$username = $autentificacioInscripcio[0];
+	$password = $autentificacioInscripcio[1];
+	$nameUser = $autentificacioInscripcio[2];
+
+	$connexio->closeStmt();
+
+	/* ######################################################################### */
+
+	$subject = "Inscripció al curs ".$titolCurs;
+
+	$nomFromHead = 'Secretaria PrisMa';
+	$correuFromHead = 'inscripcions@prisma.cat';
+	$nomReplyHead = $nomCognoms;
+	$correuReplyHead = $email;
+
+	$nomTo = 'Secretaria PrisMa';
+	$correuTo = 'inscripcions@prisma.cat';
+	// $correuTo = 'meriem.prisma.cat@gmail.com';
+
+	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
+										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+										$subjectMailInsc, $msgInsc);
+
+	$nomFromHead = 'Secretaria PrisMa';
+	$correuFromHead = 'secretaria@prisma.cat';
+	$nomReplyHead = $nomCognoms;
+	$correuReplyHead = $email;
+
+	$nomTo = "PrisMa Secretaria";
+	$correuTo = "resguard.secretaria@prisma.cat";
+	// $correuTo = 'meriem.prisma.cat@gmail.com';
+
+	$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
+
+	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+										$subject2, $missatge);
+
+	$nomTo = 'Secretaria PrisMa';
+	$correuTo = 'inscripcions@prisma.cat';
+	// $correuTo = 'meriem.prisma.cat@gmail.com';
+
+	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+										$subject, $missatge);
+
+	/* ######################################################################### */
+
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
@@ -645,7 +664,10 @@ try {
 
 	$connexio->desconectarBD();
 }
-catch(Exception $e) {
+catch(Throwable $e) {
+	if ($usocTransaction && isset($connexio)) {
+		$connexio->rollbackTransaction();
+	}
 	if ($e->getCode()==404)
       echo mostrarPagina404();
    else
@@ -653,3 +675,4 @@ catch(Exception $e) {
 }
 
 ?>
+
