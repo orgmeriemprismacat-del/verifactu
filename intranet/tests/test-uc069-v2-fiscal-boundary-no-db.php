@@ -95,6 +95,9 @@ foreach ([str_repeat('à', 501), str_repeat('a', 501), "\xFF\xFF", "A\xC3"] as $
 $check('Duplicate inscription IDs fail before signing', static function () use ($base, $deny422): void {
     $deny422(array_replace($base, ['inscription_ids' => [11, '11']]));
 });
+$check('Object-style inscription identifiers cannot become a fiscal selection', static function () use ($base, $deny422): void {
+    $deny422(array_replace($base, ['inscription_ids' => ['unexpected_object_key' => 11]]));
+});
 $check('Foreign ID type 07 is not silently authorized', static function () use ($confirm, $deny422): void {
     $deny422(array_replace($confirm, ['billing_id_type' => '07']));
 });
@@ -103,4 +106,4 @@ $check('Invalid fingerprint fails before signing', static function () use ($conf
 });
 
 printf("UC-069 INTRANET typed V2 boundary: %d PASS / 0 FAIL\n", $passed);
-exit($passed === 33 ? 0 : 1);
+exit($passed === 34 ? 0 : 1);
