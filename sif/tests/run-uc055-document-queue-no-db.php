@@ -118,6 +118,19 @@ final class Uc055DocumentQueueFakePdo extends PDO
                 case 'existing_bad_uuid':
                     $row['UUID_JOB'] = '';
                     break;
+                case 'existing_bad_uuid_syntax':
+                    $row['UUID_JOB'] = 'not-a-uuid';
+                    break;
+                case 'existing_bad_status':
+                case 'insert_duplicate_bad_status':
+                    $row['STATUS'] = 'UNKNOWN';
+                    break;
+                case 'existing_bad_id_text':
+                    $row['ID'] = '7abc';
+                    break;
+                case 'existing_bad_id_overflow':
+                    $row['ID'] = '9223372036854775808';
+                    break;
             }
             return $row;
         }
@@ -130,6 +143,7 @@ final class Uc055DocumentQueueFakePdo extends PDO
         return match ($this->scenario) {
             'insert_id_false' => false,
             'insert_id_zero' => '0',
+            'insert_id_overflow' => '9223372036854775808',
             default => '8',
         };
     }
@@ -172,6 +186,7 @@ foreach ([
     'insert_execute_false' => 'Document job could not be enqueued',
     'insert_id_false' => 'Document job insert id is invalid',
     'insert_id_zero' => 'Document job insert id is invalid',
+    'insert_id_overflow' => 'Document job insert id is invalid',
 ] as $scenario => $expected) {
     $db = new Uc055DocumentQueueFakePdo($scenario);
     try {
@@ -210,6 +225,11 @@ foreach ([
     'existing_bad_id',
     'existing_bad_uuid',
     'insert_duplicate_bad_version',
+    'existing_bad_uuid_syntax',
+    'existing_bad_status',
+    'existing_bad_id_text',
+    'existing_bad_id_overflow',
+    'insert_duplicate_bad_status',
 ] as $scenario) {
     $db = new Uc055DocumentQueueFakePdo($scenario);
     try {
@@ -276,4 +296,4 @@ foreach ([['insert_execute_false', false], ['created', true]] as [$scenario, $su
     ++$count;
 }
 
-echo "UC-055 document queue boundary: {$count}/23 PASS (no database)\n";
+echo "UC-055 document queue boundary: {$count}/29 PASS (no database)\n";
