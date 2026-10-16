@@ -210,6 +210,26 @@ final class RedsysCoursePaymentStatusService
             if ($uuidFactura === null || $uuidPayment === null) {
                 return $this->result($dsOrder, $idpag, 'REVIEW', $queueStatus, null, null);
             }
+            // The worker writes these UUIDs and RESULT_JSON in one terminal
+            // UPDATE. A historical/corrupt PROCESSED row without a matching
+            // successful result is not independently credible as payment.
+            $rawResult = $job['RESULT_JSON'] ?? null;
+            if (!is_string($rawResult) || $rawResult === '') {
+                return $this->result($dsOrder, $idpag, 'REVIEW', $queueStatus, null, null);
+            }
+            try {
+                $workerResult = json_decode($rawResult, true, 64, JSON_THROW_ON_ERROR);
+            } catch (\JsonException $error) {
+                return $this->result($dsOrder, $idpag, 'REVIEW', $queueStatus, null, null);
+            }
+            if (!is_array($workerResult) || ($workerResult['ok'] ?? null) !== true
+                || !is_string($workerResult['uuid_factura'] ?? null)
+                || !is_string($workerResult['uuid_payment'] ?? null)
+                || !hash_equals($uuidFactura, $workerResult['uuid_factura'])
+                || !hash_equals($uuidPayment, $workerResult['uuid_payment'])
+            ) {
+                return $this->result($dsOrder, $idpag, 'REVIEW', $queueStatus, null, null);
+            }
 
             return $this->result(
                 $dsOrder,
