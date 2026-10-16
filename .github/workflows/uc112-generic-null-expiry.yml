@@ -4,11 +4,13 @@ on:
     paths:
       - 'sif/src/Service/RedsysPaymentIntentService.php'
       - 'sif/tests/run-uc112-generic-null-expiry-owner-no-db.php'
+      - 'sif/tests/run-uc112-generic-bank-identity-owner-no-db.php'
       - '.github/workflows/uc112-generic-null-expiry.yml'
   push:
     paths:
       - 'sif/src/Service/RedsysPaymentIntentService.php'
       - 'sif/tests/run-uc112-generic-null-expiry-owner-no-db.php'
+      - 'sif/tests/run-uc112-generic-bank-identity-owner-no-db.php'
       - '.github/workflows/uc112-generic-null-expiry.yml'
 permissions:
   contents: read
@@ -30,5 +32,8 @@ jobs:
         run: |
           php -l sif/src/Service/RedsysPaymentIntentService.php
           php -l sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
+          php -l sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
       - name: Run original-class reflection regression
-        run: php sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
+        run: |
+          php sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
+          php sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
