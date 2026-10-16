@@ -1,0 +1,70 @@
+{
+  "uc": "UC-055",
+  "date": "2026-10-16",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_reviewed": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "pr_number": 921,
+  "pr_head_examined": "efca29fd1408f7edc55d4b9af211808967e9f828",
+  "new_code_blobs": {
+    "sif/src/Repository/DocumentJobRepository.php": "9c986a597b478bb646ffc0f9d7c20c1965a433af",
+    "sif/tests/run-uc055-document-queue-no-db.php": "b95874026fafeb1cbb799f530e72dbcfe118111f"
+  },
+  "issue": "Previously DocumentJobRepository::ensurePending reused a row found by its key without checking that persisted identity fields matched invoice/type/version/key (on normal lookup and duplicate-key recovery); wrong or damaged rows could produce an incorrect reused result. This is a fail-closed invariant, not a known production incident.",
+  "implementation": "assertMatchingIdempotentJob checks UUID_FACTURA/DOCUMENT_TYPE/GENERATOR_VERSION/IDEMPOTENCY_KEY plus nonzero ID/UUID_JOB before returning reused success at both read paths. Correlation ID is intentionally not part of the idempotency identity; terminal ERROR is still reused, never rearmed.",
+  "tests_defined_in_pr": {
+    "runner": "sif/tests/run-uc055-document-queue-no-db.php",
+    "target": 23,
+    "previous_runner_success": 15,
+    "added_checks": 8,
+    "categories": [
+      "six invalid existing rows",
+      "one invalid row after duplicate exception",
+      "one existing ERROR reused without insert"
+    ],
+    "executed_on_exact_new_repo_blob": false
+  },
+  "local_selective_check": {
+    "php": "PHP 8.4.24 CLI Linux",
+    "scope": "MANUALLY_REPRODUCED_GUARD_BODY_ONLY_NOT_EXACT_GITHUB_CLASS",
+    "result": "8/8 PASS",
+    "syntax": "php -l PASS",
+    "cases": [
+      "identical positive",
+      "mismatched invoice",
+      "mismatched document type",
+      "mismatched version",
+      "mismatched key",
+      "zero row ID",
+      "empty UUID_JOB",
+      "lowercase document type normalization"
+    ]
+  },
+  "format_decision": {
+    "id": "DEC-UC078-FORMATS-2026-10-16-01",
+    "status": "ACORDADA (recorded in open PR #928, not present in main)",
+    "decision_blob": "649e301a66b654441ccfb0fedf39519c268a69d9",
+    "recipient_document": "PDF containing fiscal QR",
+    "xml": "AEAT submission only",
+    "out_of_current_scope": [
+      "independent Facturae/XML to recipient",
+      "standalone QR PNG download"
+    ]
+  },
+  "dependency_state": {
+    "876": "open draft, safe read",
+    "923": "open draft, download ID validation",
+    "928": "open draft, includes writer/worker/renderer, absorbs closed #977 without merge",
+    "939": "open draft, shares read blob from #876",
+    "977": "closed unmerged; selectively absorbed by #928"
+  },
+  "not_executed": [
+    "exact new 23-case runner",
+    "MySQL and concurrent workers",
+    "hosted storage and HMAC/ACL download",
+    "QR optical on new PR head",
+    "crash test #696 explicitly deferred"
+  ],
+  "git_actions": "New code remains in draft PR #921; no CI PASS claimed.",
+  "operation": "No merges, FTP, deployment, migrations, flags, AEAT or operational DB writes.",
+  "status": "CODE_IN_BRANCH_STATIC_CHECK_AND_SELECTIVE_PHP_ONLY_NO_GO"
+}
