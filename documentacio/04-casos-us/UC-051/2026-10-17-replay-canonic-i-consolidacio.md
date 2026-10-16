@@ -62,3 +62,29 @@ La qualificació antiga «replay REVIEW crea una nova incidència genèrica» qu
 - Les tres proves SQL anteriors i la nova prova de replay canònic queden connectades al runner `run-redsys-callback-review-tests.php`, però **no s'executen** en una BD sense autorització; `TestDatabase::fresh()` reinicialitza el seu esquema de test dedicat.
 
 **SUPERADA PARCIALMENT** la fotografia inicial del 16/10 sobre base `ac7ca979`; la seva evidència històrica no s'elimina i no s'extrapola a la composició nova. La integració a `main` i l'acceptació real d'entorn continuen pendents d'autorització i proves.
+
+
+## Continuació d'implementació — formes malformades, contracte HTTP i regressió del doble PDO
+
+**Nou codi propi a la mateixa PR #968 (sense tocar els serveis dels altres fronts):**
+
+- `sif/public/api/redsys/callback.php`: el formulari Redsys pot codificar `Ds_Signature[]`, `Ds_MerchantParameters[]` o `Ds_SignatureVersion[]` com a array. L'antic decoder compartit convertia l'array a la cadena `Array` amb un avís PHP visible, abans de l'error de validació. El receptor rebutja estrictament aquests tres camps no textuals **després del bootstrap i abans de carregar configuració o obrir BD**, amb un únic JSON 422 i `Invalid Redsys signature envelope`. No rebaixa la validació de MAC ni activa V1.
+- `sif/public/api/redsys/intents/create.php`: `source_type` d'entrada HMAC ha de ser un string. Objectes o arrays generaven un avís a `(string)`; ara retornen 422 abans de construir l'intent. El gate CURS/USOC_ALUMNE/GRUP/REGAL i els preflights propis de PACK/deute es conserven.
+- `sif/tests/run-uc051-callback-boundary-no-db.php`: tres regressions del formulari malformat amb `display_errors=1`; comproven JSON únic i absència d'activitat del processador.
+- `sif/tests/run-uc051-generic-endpoint-no-db.php`: dues regressions de font array/objecte; HMAC/autenticació/rols són dobles de prova, no una prova de xarxa.
+- `sif/tests/run-uc051-callback-recovery-no-db.php`: reparat el *doble PDO*, que no reconeixia la lectura nova de `redsys_notifications` del servei de quarantena. **Control negatiu reproduït després del servei nou: 10 PASS / 3 FAIL**. El doble ara retorna absència de notificació canònica per a les vies UNKNOWN/MISMATCH/CONFLICT, i comprova els dos tipus de binding; no dissimula una excepció real de BD.
+
+**Execució local real sobre fitxers productius i runners amb SHA Git exacte:** PHP 8.4.24, sense MySQL, HTTP real ni secrets. S'han reconstruït selectivament aïllats i s'ha contrastat `git hash-object` amb els blobs de #968:
+
+| Runner | Verificació |
+| --- | --- |
+| `run-uc051-callback-boundary-no-db.php` (blob `c8e589ee50fadb9ef92b238816315b83e29fcb44`) amb `callback.php` blob `e82e51372269fc061031f09e09b892a13339c8cc` | **18 PASS / 0 FAIL** |
+| `run-uc051-generic-endpoint-no-db.php` (blob `8427ad58da6f659db8c854d257ff62a763d38cc4`) amb `intents/create.php` blob `5c93e9e3a647ea81d02489b9b1da9a0d9762e797` | **19 PASS / 0 FAIL** |
+| `run-uc051-generic-intent-source-no-db.php` (blob `50d794a2c8d746849ffdba312e51391f107713e3`) | **10 PASS / 0 FAIL** |
+| `run-uc051-callback-recovery-no-db.php` (blob `a875e8f87ab0af4c1c4bc662048d88f96bcac8af`) | **13 PASS / 0 FAIL** després de reparar el doble; no hi ha cap reentrada al cobrament |
+| `run-uc051-canonical-review-replay-no-db.php` (blob `5adc10318e1a41c340c0e9c7c70abf30395b8953`) amb `RedsysSignedCallbackReviewService` blob `14e98d9f262d1111ee537e4f27583c0ee9e58078` | **15 PASS / 0 FAIL** |
+
+Les **75 assercions** inclouen comprovacions solapades, no són 75 E2E ni s'atribueixen a GitHub Actions. Els runners de signatura independent i UC-063 del llançador complet `run-uc051-offline.php` no s'han reexecutat en aquest tall; cap `7/7` del llançador es declara sense haver-lo executat. Les proves MySQL i d'entorn expressament ajornades continuen **NO EXECUTADES**.
+
+**Evidència versionada:** [frontera i reproducció del 17/10](evidencia-frontera-malformada-2026-10-17.json). Els FAIL reproduïts dels dobles antics són històrics i queden **SUPERATS PER la correcció del runner**; no impliquen errors MySQL observats. Aquest lot no crea migracions ni canvia el contracte fiscal.
+
