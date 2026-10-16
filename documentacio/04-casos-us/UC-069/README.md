@@ -2,6 +2,10 @@
 
 **Estat:** PARCIAL — codi i documentació a la PR [#944](https://github.com/orgmeriemprismacat-del/verifactu/pull/944), **no integrat a main ni desplegat**. El circuit INTRANET UC-004 conserva els bloquejos `503`. La confirmació unificada WEB/PAY no queda certificada per aquest lot.
 
+## Continuació actual: contracte connectat en candidates
+
+[Proxy, signador i emissor central coordinats](04-continuacio-contracte-signat-i-emissor-2026-10-16.md). El transport fiscal i el guard central UC004 ja estan implementats entre #944 i la PR propietària #852. **SUPERADA PARCIALMENT** la seva manca de codi indicada al tall següent; cap merge ni activació. Prova conjunta: 21 casos signador/proxy, 8 receptor SIF, 6 entrada central PASS amb dobles, més 69 SIF, 67 validador i els controls JS. No equival a HTTP/MySQL reals ni completa totes les variants UC-069.
+
 ## Reauditoria actual (16/10/2026)
 
 [Main fixat, recorreguts, consolidació de captura i dependències](03-reauditoria-main-i-captura-provincia-2026-10-16.md): `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, candidata pare `a428a0ba8a3e5f80c48869791b2dfed68bb4225b`. Captura de província i consentiment normalitzat completats en aquesta branca; proxy/client HMAC encara pendents de #852. Entrades 503 preservades.

@@ -285,6 +285,32 @@ namespace {
         $denies(static fn () => $repo->assertRecorded($db, $created, str_repeat('0', 64)), 409);
     });
 
+    $verify('central issuer wrapper rejects a no-op acceptance callback', static function () use ($snapshot, $created, $denies): void {
+        $db = new Uc069TestPDO();
+        $wrapped = \Prisma\Sif\Service\InvoiceBeforePaymentFiscalConsentGate::wrapForIssuer(
+            $snapshot, static function (PDO $db, array $invoice): void {}, 'development'
+        );
+        $denies(static fn () => $wrapped($db, $created), 409);
+    });
+    $verify('central issuer wrapper accepts exact persisted evidence', static function () use ($snapshot, $confirmation, $created): void {
+        $db = new Uc069TestPDO();
+        $wrapped = \Prisma\Sif\Service\InvoiceBeforePaymentFiscalConsentGate::wrapForIssuer(
+            $snapshot, static function (PDO $db, array $invoice) use ($confirmation): void {
+                (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($db, $confirmation, $invoice);
+            }, 'development'
+        );
+        $wrapped($db, $created);
+        if (count($db->profiles) !== 1 || count($db->audits) !== 1) throw new RuntimeException('Central evidence not recorded');
+    });
+    $verify('central issuer wrapper forbids missing acceptance outside synthetic test', static function () use ($snapshot, $denies): void {
+        $denies(static fn () => \Prisma\Sif\Service\InvoiceBeforePaymentFiscalConsentGate::wrapForIssuer(
+            $snapshot, null, 'production'
+        ), 403);
+        if (\Prisma\Sif\Service\InvoiceBeforePaymentFiscalConsentGate::wrapForIssuer($snapshot, null, 'test') !== null) {
+            throw new RuntimeException('Synthetic compatibility changed');
+        }
+    });
+
     printf("UC-069 persistence seam: %d PASS / %d FAIL\n", $tests, $failures);
-    exit($tests === 15 && $failures === 0 ? 0 : 1);
+    exit($tests === 18 && $failures === 0 ? 0 : 1);
 }

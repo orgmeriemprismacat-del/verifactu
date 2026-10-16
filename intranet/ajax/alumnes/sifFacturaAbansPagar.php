@@ -35,6 +35,7 @@ require_once $root . '/Date.php';
 require_once $root . '/Intranet.php';
 require_once $root . '/SifInvoiceBeforePaymentAccess.php';
 require_once $root . '/SifUc004IssueRequestValidator.php';
+require_once $root . '/SifUc004IssueCommand.php';
 require_once $root . '/SifInternalApiClient.php';
 
 $user = null;
@@ -80,11 +81,6 @@ try {
         return;
     }
 
-    $action = $validated['action'];
-    $normalizedIds = $validated['inscription_ids'];
-    $entityId = $validated['entity_id'];
-    $observations = $validated['observations'];
-
     $url = trim((string) (getenv('SIF_INTERNAL_UC004_URL') ?: ''));
     $signedPath = trim((string) (
         getenv('SIF_INTERNAL_UC004_SIGNED_PATH') ?: '/api/factures/before-payment.php'
@@ -92,25 +88,7 @@ try {
 
     $client = new SifInternalApiClient($url, $signedPath);
 
-    if ($action === 'preview') {
-        $response = $client->previewInvoiceBeforePayment(
-            $actor['actor_id'],
-            $actor['roles'],
-            $normalizedIds,
-            $entityId,
-            $observations
-        );
-    } else {
-        $fingerprint = $validated['expected_fingerprint'];
-        $response = $client->confirmInvoiceBeforePayment(
-            $actor['actor_id'],
-            $actor['roles'],
-            $normalizedIds,
-            $entityId,
-            $fingerprint,
-            $observations
-        );
-    }
+    $response = SifUc004IssueCommand::dispatch($client, $actor, $validated);
 
     $status = (int) ($response['_http_status'] ?? 0);
     unset($response['_http_status']);
@@ -131,6 +109,9 @@ try {
     if ($status === 401) {
         http_response_code(401);
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment session not authorized']);
+    } elseif ($status === 503) {
+        http_response_code(503);
+        echo json_encode(['ok' => false, 'error' => 'SIF fiscal confirmation contract unavailable']);
     } elseif ($status === 403) {
         http_response_code(403);
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment access denied']);

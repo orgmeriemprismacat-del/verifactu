@@ -27,4 +27,23 @@ final class InvoiceBeforePaymentFiscalConsentGate
             'UC069 fiscal confirmation writer is required before invoice-before-payment issuance'
         );
     }
+
+    /** Central UC-004 issuer guard, including direct callers and replays. */
+    public static function wrapForIssuer(
+        array $payload,
+        ?callable $confirmationWriter,
+        string $environment
+    ): ?callable {
+        self::assertCanIssue($confirmationWriter, $environment);
+        if ($confirmationWriter === null) {
+            return null; // Explicit synthetic TEST compatibility only.
+        }
+        $expectedHash = (new PayloadIdempotencyValidator())->calculateHash($payload);
+        return static function (\PDO $db, array $invoice) use ($confirmationWriter, $expectedHash): void {
+            $confirmationWriter($db, $invoice);
+            (new \Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository())
+                ->assertRecorded($db, $invoice, $expectedHash);
+        };
+    }
+
 }
