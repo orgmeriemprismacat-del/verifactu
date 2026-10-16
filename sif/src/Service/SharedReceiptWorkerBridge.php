@@ -51,35 +51,34 @@ final class SharedReceiptWorkerBridge
             $billing = $frozenSnapshot['confirmed_billing'];
         }
 
+        // The fiscal reconciliation must happen inside InvoiceService's
+        // transaction, BEFORE its only commit (including idempotent replay).
+        // Keep the existing PACK notification callback in the same transaction.
+        $verifiedFiscalResult = null;
+        $validateBeforeCommit = function (\PDO $tx, array $settled) use (
+            &$verifiedFiscalResult, $intent, $onSettledInTransaction
+        ): array {
+            $verifiedFiscalResult = (new SharedReceiptFiscalDocumentReader())
+                ->projectLocked($tx, $settled, (string) $intent['EXPECTED_AMOUNT']);
+            return $onSettledInTransaction !== null
+                ? $onSettledInTransaction($tx, $settled) : [];
+        };
         $result = $invoices->settleSharedConfirmedReceipt(
             $uuidOperation, $dsOrder, $billing,
             [new SharedReceiptCheckoutPayerResolver(), 'resolve'],
             'ON_RECEIPT',
-            $onSettledInTransaction
+            $validateBeforeCommit
         );
-        // A receipt may legitimately allocate to several pre-issued F1s,
-        // plus a new F1. Never select the first allocation as the only invoice.
-        $documents = [];
-        $invoiceStmt = $db->prepare(
-            'SELECT NUM_VISIBLE, ESTAT_FACTURA, ESTAT_COBRAMENT, ESTAT_AEAT
-             FROM factura WHERE UUID_FACTURA = ?'
-        );
-        foreach (($result['invoice_allocations'] ?? []) as $allocation) {
-            if (!is_array($allocation)) {
-                throw SifException::validation('Invalid shared receipt invoice allocation');
-            }
-            $uuid = (string) ($allocation['uuid_factura'] ?? '');
-            $invoiceStmt->execute([$uuid]);
-            $fiscal = $invoiceStmt->fetch(\PDO::FETCH_ASSOC);
-            if (!is_array($fiscal)) {
-                throw SifException::conflict('Shared receipt references a missing issued invoice');
-            }
-            $fiscal['uuid_factura'] = $uuid;
-            $documents[] = $fiscal;
+        if ($verifiedFiscalResult === null) {
+            throw SifException::conflict('Shared receipt did not validate fiscal documents before commit');
         }
-        $result = SharedReceiptFiscalDocuments::project(
-            $result, (string) $intent['EXPECTED_AMOUNT'], $documents
-        );
+        // The callback projection contains only validated scalar/display
+        // fields and leaves notification_outbox produced by the original
+        // in-transaction callback intact.
+        $result = array_replace($result, $verifiedFiscalResult);
+        if ($onSettledInTransaction === null) {
+            unset($result['notification_outbox']);
+        }
         $notification = (new \Prisma\Sif\Repository\RedsysNotificationRepository())
             ->findByDsOrder($db, $dsOrder);
         $date = is_array($notification)
