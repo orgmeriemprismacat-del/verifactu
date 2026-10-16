@@ -21,10 +21,25 @@ final class SensitiveDiscountApprovedAmountBinder
      *   Returns ['gross'=>'100.00','discount'=>'20.00','net'=>'80.00',
      *            'rule_version'=>'v1','confirmed'=>true] from trusted sources.
      */
+    /** @var array<string, true> */
+    private array $allowedStatuses = [];
+
+    /** @param list<string> $allowedOperationStatuses Confirmed pending commercial states. */
     public function __construct(
+        array $allowedOperationStatuses,
         private \Closure $authorizePriceBinding,
         private \Closure $resolveAuthoritativeQuote
-    ) {}
+    ) {
+        if ($allowedOperationStatuses === []) {
+            throw SifException::unavailable('UC020b approved quote status policy is not configured.');
+        }
+        foreach ($allowedOperationStatuses as $status) {
+            if (!is_string($status) || preg_match('/^[A-Z][A-Z0-9_]{1,39}$/D', $status) !== 1) {
+                throw SifException::validation('Invalid UC020b approved quote status configuration.');
+            }
+            $this->allowedStatuses[$status] = true;
+        }
+    }
 
     /** @return array{uuid_validation:string,amount:string,idempotency_reused:bool,commercial_applied:false,payment_enabled:false} */
     public function bind(\PDO $db, string $actorId, string $uuidValidation): array
@@ -58,8 +73,24 @@ final class SensitiveDiscountApprovedAmountBinder
             }
             if (!is_array($op) || (string)($op['UUID_OPERATION']??'')!==(string)$case['UUID_OPERATION']
                 || (string)($op['SOURCE_TYPE']??'')!=='INSCRIPCIO'
+                || (string)($op['CURRENCY']??'')!=='EUR'
+                || !isset($this->allowedStatuses[(string)($op['STATUS']??'')])
                 || !empty($op['UUID_FACTURA']) || !empty($op['UUID_PAYMENT']) || !empty($op['UUID_INTENT'])) {
                 throw SifException::conflict('UC020b binding target is not an unfiscalized enrollment.');
+            }
+            // Reject cases not created with the exact non-public UC020b rule
+            // snapshot; a manual DB STATUS edit is not a qualified decision.
+            try {
+                $rule = json_decode((string)($case['RULE_SNAPSHOT_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR);
+            } catch (\JsonException $e) { $rule = null; }
+            if (!is_array($rule)
+                || ($rule['kind'] ?? null) !== 'SENSITIVE_DOCUMENTARY_PENDING'
+                || ($rule['discount_type'] ?? null) !== (string)$case['DISCOUNT_TYPE']
+                || ($rule['rule_version'] ?? null) !== (string)$case['RULE_VERSION']
+                || ($rule['public_text'] ?? null) !== 'Descompte aplicat'
+                || ($rule['price_applied'] ?? null) !== 'NO'
+                || !preg_match('/^[a-f0-9]{64}$/D', (string)($rule['request_actor_sha256'] ?? ''))) {
+                throw SifException::conflict('UC020b approved case has no trusted pending rule snapshot.');
             }
             // The review must originate in the UC-116 signed, authorized flow.
             // Multiple review versions are intentionally not auto-reconciled.
