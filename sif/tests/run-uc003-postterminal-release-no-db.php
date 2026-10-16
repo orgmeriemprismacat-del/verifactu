@@ -121,11 +121,19 @@ namespace {
     [$q,$p,$i,$e,$x]=scenario(false);
     $assert($e===null && $q->processed===1 && ($x['status']??null)==='PROCESSED',
         'normal release returns committed success');
+    [$q,$p,$i,$e,$x]=scenario(true,true);
+    $assert($e instanceof \RuntimeException && $e->getMessage()==='REDSYS_ORDER_LOCK_RELEASE_FAILED'
+        && $q->processed===0 && $q->retryCalls===0 && $q->incidentCalls===0 && $p->calls===1,
+        'failed lock release before terminal leaves PROCESSING for safe recovery');
+    [$q,$p,$i,$e,$x]=scenario(true,true,false,5);
+    $assert($e instanceof \RuntimeException && $e->getMessage()==='REDSYS_ORDER_LOCK_RELEASE_FAILED'
+        && $q->processed===0 && $q->incidentCalls===0 && $i->opens===0,
+        'failed lock release at final attempt cannot create unowned incident');
     [$q,$p,$i,$e,$x]=scenario(false,true);
     $assert($e===null && $q->processed===0 && $q->retryCalls===1 && ($x['status']??null)==='RETRY',
         'preterminal technical error keeps retry contract');
     [$q,$p,$i,$e,$x]=scenario(false,false,true);
     $assert($e instanceof StaleRedsysJobClaimException && $q->processed===0 && $q->retryCalls===0 && $p->calls===0,
         'stale claim cannot enter economic processor');
-    echo "UC-003 real-worker release boundary: 8 PASS, 0 FAIL; PDO and economic processor simulated\n";
+    echo "UC-003 real-worker release boundary: 10 PASS, 0 FAIL; PDO and economic processor simulated\n";
 }
