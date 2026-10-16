@@ -81,10 +81,11 @@ final class Uc107EnrollmentBatchScope
             // Never issue an alternate product confirmation token from a component.
             // An existing or uncertain receipt requires the original product replay/review.
             if ($receipt->begin('') !== null) throw new RuntimeException('UC107_BATCH_REVIEW_REQUIRED');
-            $receipt->assertStartAllowed();
             $this->receipts[$name] = $receipt;
         }
-        foreach ($this->receipts as $receipt) $receipt->start();
+        // A partial failure must not strand prior participants with durable
+        // STARTED claims when no IDPAG or SMTP has yet been attempted.
+        Uc107EnrollmentReceipt::startBatch($db, array_values($this->receipts));
     }
 
     public function recordIdpag(int $idpag): void
