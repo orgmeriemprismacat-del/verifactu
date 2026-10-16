@@ -47,6 +47,15 @@ final class SifUc004IssueRequestValidator
 
         $fingerprint = null;
         if ($action === 'confirm') {
+            // UC-069: an explicit acceptance is required in addition to the
+            // preview fingerprint. A client-side checkbox alone is not a gate.
+            if (($payload['confirmed_fiscal_snapshot'] ?? null) !== true) {
+                throw new InvalidArgumentException(
+                    'Explicit fiscal preview acceptance is required',
+                    422
+                );
+            }
+
             $fingerprint = $payload['expected_fingerprint'] ?? null;
             if (!is_string($fingerprint)
                 || preg_match('/^[a-fA-F0-9]{64}$/D', $fingerprint) !== 1
