@@ -1,0 +1,89 @@
+{
+  "uc": "UC-019",
+  "audited_at": "2026-10-16",
+  "main_sha": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "branch": "audit/uc019-affiliate-tariff-scope-20261016",
+  "change": "Scope ordinary affiliate USOC tariff by authoritative WEB course, course-hours and edition to match WEB price guard",
+  "changed_files": {
+    "sif/src/Repository/UsocAffiliateDiscountSnapshotReader.php": {
+      "from_blob": "b51eb42c4b8e2a8e8a9a288309d3bf29faf97318",
+      "to_blob": "5f6588fdc4f0ae424a8717c6c13bce82adf16b5c"
+    },
+    "sif/tests/run-uc019-affiliate-discount-pure.php": {
+      "from_blob": "ffe4db58293d1033aae8faeb3b6d99c48dfa25bb",
+      "to_blob": "b3fea787d341701f4f9d7e146faca4468721ab14"
+    },
+    "sif/tests/run-uc019-affiliate-tariff-scope-pure.php": {
+      "from_blob": null,
+      "to_blob": "66587bf1b26659f18b4ec4b43935c0a6db3a02e2"
+    }
+  },
+  "environment": {
+    "php": "8.4.24",
+    "pdo_driver": "simulated",
+    "mysql": false,
+    "redsys": false,
+    "hosting": false
+  },
+  "checks": [
+    {
+      "kind": "regression_before",
+      "source": "main reader",
+      "result": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "reason": "other-course and other-edition rows remain visible; false ambiguity"
+    },
+    {
+      "kind": "regression_after",
+      "script": "php sif/tests/run-uc019-affiliate-tariff-scope-pure.php",
+      "result": "PASS",
+      "checks": 12,
+      "fail": 0
+    },
+    {
+      "kind": "updated_existing_runner",
+      "script": "php sif/tests/run-uc019-affiliate-discount-pure.php",
+      "result": "PASS",
+      "checks": 15,
+      "fail": 0
+    },
+    {
+      "kind": "syntax",
+      "script": "php -l on changed three PHP files",
+      "result": "PASS",
+      "files": 3
+    }
+  ],
+  "exact_dependency_blobs": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e026cc979",
+    "sif/src/Service/UsocCheckoutModelPolicy.php": "1153070a171c8c63399a32c2050477e7cddd6ac0"
+  },
+  "tests_deferred": [
+    "MySQL8/InnoDB/real data",
+    "two concurrent transactions",
+    "HTTP/session/roles/CSRF/HMAC",
+    "SMTP",
+    "Redsys sandbox and worker",
+    "PDF/QR/AEAT",
+    "CI successful execution",
+    "DEV/PRE/PROD E2E"
+  ],
+  "unmerged_front_dependencies": {
+    "secretary": 1004,
+    "identity": 991,
+    "entity_precision": 867,
+    "retry_js": 906,
+    "web_lookup": 907,
+    "denial_fallback": 963,
+    "generic_intent_guard": 968,
+    "documentary_guard": 996,
+    "historical_terms_issue": 708
+  },
+  "deployment": "NO",
+  "merge": "NO",
+  "flags": "UNCHANGED",
+  "migrations": "NOT_APPLIED",
+  "uc_status": "PARTIAL_NO_GO"
+}
