@@ -110,7 +110,14 @@ final class VerifiedIntentRetirementService
                 if (!$intent || $intent['UUID_INTENT'] !== $initial['UUID_INTENT']
                     || $intent['DS_ORDER'] !== $order || $intent['SOURCE_ID'] !== $initial['SOURCE_ID']
                     || $intent['SOURCE_TYPE'] !== $initial['SOURCE_TYPE'] || $intent['IDPAG'] !== $initial['IDPAG']
-                    || ($this->shared && $intent['SNAPSHOT_JSON'] !== $initial['SNAPSHOT_JSON'])) {
+                    // CURS/USOC have immutable TPV terms too, not just GRUP/PACK.
+                    // A source row may have changed between the unlocked first
+                    // read and this authoritative reread under the order lock.
+                    || ($intent['SNAPSHOT_JSON'] ?? null) !== ($initial['SNAPSHOT_JSON'] ?? null)
+                    || ($intent['EXPECTED_AMOUNT'] ?? null) !== ($initial['EXPECTED_AMOUNT'] ?? null)
+                    || ($intent['CURRENCY'] ?? null) !== ($initial['CURRENCY'] ?? null)
+                    || ($intent['TERMINAL'] ?? null) !== ($initial['TERMINAL'] ?? null)
+                    || ($intent['EXPIRES_AT'] ?? null) !== ($initial['EXPIRES_AT'] ?? null)) {
                     throw SifException::conflict('Course intent changed during bank reconciliation');
                 }
                 $saved = $db->prepare('SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT = ? FOR UPDATE');
