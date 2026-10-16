@@ -11,3 +11,10 @@ Defecte comprovat estàticament: el lookup GRUP recuperava encara la fila CANCEL
 **NO EXECUTAT:** DDL/MySQL, concurrrència amb callback, CLI --apply/banc real, nou checkout HTTP, worker/outbox/PDF/SMTP/AEAT i hosting. Proves d'entorn ajornades a final de desenvolupament. #962 continua propietària del contracte del bridge. Els NO-GO i dependències F-03/escola anteriors continuen vigents; no autoritzar-ne el runtime a partir d'UC-112.
 
 DOCUMENTAT/IMPLEMENTAT en branca; no integrat a main. Cap merge, DDL, flags, FTP o desplegament. **SUPERADA PER** aquesta nota únicament la manca del hook de recuperació en aquest servei.
+
+
+## Continuació UC-112 · creador genèric, NULL històric
+
+Al mateix front #852 (cap quarta implementació): commit `3f238b0479b9bc11d02e2c8354c5f30d1daa6ada`, blob `RedsysPaymentIntentService.php@dc3de2f4a4bc32c457e48853860bb92fe2bcb3d5`. A la reutilització d'intent existent, la falta de columna, data explícita buida, padded, no textual o impossible retorna 409; `EXPIRES_AT === null` històric segueix acceptat. No es canvia `assertValidNewExpiry` ni s'imposa TTL comercial nou als callers interns: la creació amb `NULL` continua disponible sota la política existent.
+
+S'ha publicat `sif/tests/run-uc112-generic-null-expiry-owner-no-db.php` (30 casos de reflexió, 3 zones) i workflow `.github/workflows/uc112-generic-null-expiry.yml` per a PHP8.2/8.4. **30/30 PASS** amb PHP8.4.24 local sobre els dos mètodes privats exactes extrets, més `php -l` PASS; no prova del constructor complet ni un test MySQL. CI [38972607081](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38972607081) sense passos/logs, **CI_BLOCKED**. No fusionar F-03/escola per aquest hunk; escola/fiscalitat i entorn continuen NO-GO.
