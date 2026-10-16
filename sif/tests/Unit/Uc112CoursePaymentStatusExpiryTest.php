@@ -183,7 +183,8 @@ final class Uc112CoursePaymentStatusExpiryTest
     private function notified(string $status): Uc112StatusPdo
     {
         $db = $this->database('2000-01-01 00:00:00');
-        $db->notification = ['ID' => 7, 'STATUS' => $status, 'DS_ORDER' => '1120StatusA'];
+        $db->notification = ['ID' => 7, 'STATUS' => $status, 'DS_ORDER' => '1120StatusA',
+            'SIGNATURE_VALID' => 1];
         return $db;
     }
 
