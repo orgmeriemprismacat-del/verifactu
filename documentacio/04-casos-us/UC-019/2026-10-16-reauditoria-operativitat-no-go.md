@@ -1,3 +1,5 @@
+> **Vigència revalidada a main@ac7ca979 (16/10/2026):** [auditoria independent, correcció d'identitat i proves noves](2026-10-16-auditoria-identitat-i-estat-actual.md). **SUPERADA PER aquest tall** la qualificació de #900/#938/#985 i del writer de tarifa/quotes com a absents o només en branca: estan integrats. El procediment d'afiliació existent es conserva segons DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01; no cal una nova aprovació individual. Secretaria #987 i enllaç segur continuen pendents; UC parcial, cap GO operatiu. Els SHA/PASS següents són històrics.
+
 # Reauditoria d'operativitat UC-019 / UC-019a / UC-019b — 16/10/2026
 
 **VEREDICTE: NO FUNCIONAL A `main`; #938 EN BRANCA I NO-GO.** La presència de classes i de proves pures no equival a alta validada → decisió de secretaria → cobrament alumne → factura i cobrament entitat complet, verificat i desplegat.
