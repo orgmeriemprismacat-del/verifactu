@@ -147,3 +147,9 @@ L'[evidència local](../../05-proves-i-evidencies/UC-044/2026-10-16-maintenance-
 **Proves d'entorn encara NO EXECUTADES:** aplicació dels DDL amb autorització; GRANT i triggers reals; sessions/rols/CSRF/HMAC end-to-end; dos operadors i worker simultanis; deadlock i timeout; caiguda de connexió en cada commit; recuperació amb el mateix item; constraints/índexs i dades històriques reals; navegador i recàrrega amb resultat ambigu; parelles de BD i no accés a altres entorns. Les verificacions expressament diferides es mantenen per al final autoritzat. No es fan proves de diners, AEAT, SMTP o documents per deducció d'aquests PASS.
 
 **Codi implementat en branca per a les accions enumerades. No hi ha autorització operativa. UC-044 no es declara acabada globalment:** resta integrar la candidata quan s'autoritzi, verificar el circuit real i resoldre amb els fronts propietaris els errors d'origen/conciliació que no admeten una correcció documental local.
+
+## Automatització de les regressions i publicació
+
+El commit de codi `2f294d8a070562447f47344ce72b91f44313521b` conserva el main revisat com a pare i només afegeix 24 paths UC-044. L'head anterior es conserva a la branca archive indicada; no s'ha fusionat a main.
+
+`.github/workflows/uc044-maintenance-checks.yml` connecta els set runners locals a un job offline independent, sense serveis MySQL, secrets ni activacions. No es modifica cap workflow compartit dels altres fronts. YAML parsejat localment, set rutes comprovades i flags UC-044 explícitament a 0. L'execució GitHub del nou HEAD es consulta a la PR; aquest wiring no és un PASS de CI per si sol. Els hashes del log fixen els bytes del codi provat; les addendes documentals posteriors no canvien aquests PHP/JS.
