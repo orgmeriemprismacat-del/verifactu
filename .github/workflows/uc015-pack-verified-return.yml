@@ -20,6 +20,8 @@ on:
       - 'sif/config/pay-web-dependencies.json'
       - 'web/tests/uc015_pack_return_offline_test.php'
       - 'web/tests/uc015_pack_return_idempotency_no_db.php'
+      - 'sif/scripts/check-uc015-pack-release.cjs'
+      - 'sif/tests/run-uc015-pack-release-no-db.cjs'
       - 'web/tests/uc015_pack_return_browser_test.cjs'
       - '.github/workflows/uc015-pack-verified-return.yml'
   workflow_dispatch:
@@ -68,5 +70,9 @@ jobs:
         run: php web/tests/uc015_pack_return_offline_test.php
       - name: PAY PACK browser return idempotency and TTL (synthetic)
         run: php web/tests/uc015_pack_return_idempotency_no_db.php
+      - name: Pure PAY/SIF release manifest gate contract
+        run: node sif/tests/run-uc015-pack-release-no-db.cjs
+      - name: Report release status (non-authorizing)
+        run: node sif/scripts/check-uc015-pack-release.cjs
       - name: Browser PACK read-only return (synthetic)
         run: node web/tests/uc015_pack_return_browser_test.cjs
