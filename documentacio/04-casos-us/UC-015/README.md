@@ -1,5 +1,7 @@
 # UC-015 — Comprar pack
 
+**Proves incrementals 17/10/2026:** 146/146 comprovacions PASS als cinc runners originals no-DB/Node sobre blobs Git exactes en un subconjunt aïllat (72 política, 25 servei, 18 browser, 15 release, 16 parser). [Evidència i límits](16-retorn-pack-readonly-sif-2026-10-16.md). No són MySQL/Redsys/E2E; CI sense runner (`steps=[]`) i UC global NO-GO.
+
 **17/10/2026 · Fix de retorn PACK contra saldo contradictori:** #1006, commit `f3c9d9380337`. El lector PAY–SIF ara comprova `payment_transaction` per `DS_ORDER` fins i tot davant ERROR, cancel·lació o callback encara absent; la presència d'un moviment sense worker `PROCESSED` impedeix mostrar REJECTED/CANCELLED/PENDING i passa a REVIEW. [Dossier i proves](16-retorn-pack-readonly-sif-2026-10-16.md). Proves locals aïllades PASS 25+17 i lint 2; suites completes/MySQL/banc pendents. No és GO ni merge.
 
 ## Tall UC-015 — 17/10/2026 · PR #1006 DRAFT, sense merge
