@@ -1,5 +1,11 @@
 # UC-003 — Revalidació postintegració i error d'alliberament del lock (17/10/2026)
 
+## Verificació acotada de l'extracte PHP local
+
+La còpia PHP utilitzada a l'arnés de 7 casos es va reconstruir manualment, però **el fragment crític** entre `private function processClaimedJob(` i `if ($exception instanceof StaleRedsysJobClaimException)` es va contrastar amb la branca: **2.222 bytes i empremta FNV-1a 32 `45fb210f`** als dos costats. És una empremta no criptogràfica i **no certifica el blob complet** del fitxer reconstruït. El test comprova realment el camí de decisió postterminal amb PDO, repositori i servei de lock simulats; no substitueix el runner canònic ni MySQL.
+
+---
+
 ## Addenda — avenç concurrent del manifest PAY, 17/10/2026
 
 **Reconsulta posterior:** `main@907d07c1ca3dad0d71f5679bde8fe27ccdd70424`; el manifest `sif/config/pay-domain-deployment.json` ha avançat al blob `ae24f6b95d7f18f3984fab3423a0aab5cda584a2`. El nou tall té **693** fitxers PHP/SQL obligatoris, dels quals **només 3** no consten a `sifFiles`:
