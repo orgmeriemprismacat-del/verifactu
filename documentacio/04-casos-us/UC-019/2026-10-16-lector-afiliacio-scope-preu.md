@@ -121,3 +121,29 @@ Contrasta `IDPAG` unívoc, fila del curs/edició única, tarifa de tipus 4 en `p
 **Proves realment executades:** `python -m unittest web.tests.uc019_affiliate_tariff_diagnostic_sqlite_test -v`, runner blob `b6525f30483408cc87e72963e11b1e72af361dfe`: **3 tests PASS / 0 FAIL**. Durant el primer intent, una fixture `TOTS` provocava ambigüitat legítima per a altres cursos; s'ha corregit l'escenari sintètic perquè la segona tarifa només s'apliqui a les hores de DELTA. El SQL final, blob `c026eec...`, i el test final, blob `b6525...`, coincideixen byte a byte amb GitHub. Aquesta execució **és SQLite sintètic**, no MySQL 8: no verifica tipus DECIMAL, plans d'execució, índexs reals, zona horària, PDO, privilegis ni concurrència. Executar la consulta contra WEB real queda ajornat a les proves d'entorn i requereix autorització. La fixture SQLite utilitza `CREATE TABLE` només en una base efímera de memòria; el fitxer SQL entregat és exclusivament SELECT.
 
 **Total d'aquesta continuació, proves locals:** 47 PHP + 16 Node + 3 Python/SQLite = **66 PASS / 0 FAIL** en els respectius arnesos, separats de CI/entorn. El resultat global de l'UC segueix **PARCIAL / NO-GO**.
+
+## Increment UC-019b · lectura exacta i deute de les dues potes (17/10/2026)
+
+**Abast:** sif/src/Repository/LegacyUsocSnapshotRepository.php. Cap PR activa relacionada (#1004, #991, #867, #1033, #1036, #978, #968) toca aquest fitxer en la comparació de propietat. No es modifica cap servei fiscal d'aquests fronts.
+
+**SHA font main:** 1db9196cfda9db7de92c31abed413ac4a6d7f80b. **Blob corregit:** b0d3049a9284b437aacdb80701d311de22f30358.
+
+### Correccions efectives
+
+1. El requiredInt() antic acceptava is_numeric i cast a int, i per tant podia acceptar 4.0, 1e0 o saturar un ID fora de rang a PHP_INT_MAX. Ara només reconeix enters PHP o literals decimals de dígits purs dins de rang, sense floats, exponents o prefixos; conserva els enters representables i normalitza zeros inicials.
+2. Contrasta literalment ID_INSC i IDPAG de la fila WEB amb el que s'ha demanat abans de normalitzar, classificar o llegir la quote. Un mismatch retorna 409 i les representacions malformades es rebutgen amb 422.
+3. El SELECT individual exclou TIPUS_INSC=T i qualsevol altra inscripció que comparteixi IDPAG. És coherent amb el lector CURS canònic i rebutja TALLER, altres tipus o identificadors de pagament ambiguos.
+4. Exigeix que A_PAGAR WEB coincideixi en cèntims exactes amb l'import de la pota alumne congelada, abans de llegir usoc_enrollment_contract_quote. Si el WEB passa de 10,00 a 11,00 o aporta una quantitat malformada, no habilita la factura de l'entitat. La incidència requereix conciliació; no esborra automàticament un deute ni modifica una factura històrica.
+
+Preserva el model contractual: preu base - descompte real = 10 EUR alumne + resta USOC. Dades fiscals, UUID de factura alumne, verificació del receptor USOC, data de revocació de quote i reintents continuen en #867/#1033/#1036. Quotes revocades o caducades després de cobrar l'alumne no anul·len el deute automàticament i requereixen recuperació documentada.
+
+### Execucions reals locals d'aquest increment
+
+- sif/tests/run-uc019-entity-legacy-identity-pure.php: 33 PASS / 0 FAIL. Blob 170215400d3a7fe072cfa0ba61dd819283ae694a. Crida la classe real del lector, el classificador i el lector de cotització reals, amb PDO simulat.
+- sif/tests/Unit/LegacyUsocSnapshotRepositoryTest.php: 11 mètodes PASS / 0 FAIL via sif/tests/run-uc019-entity-unit-no-db.php. Blobs 28dff10d1ce36b73912d762ad845304bdb880c58 i 5a05e04cdc9c09af92f1cc2e21f0ca4da5dd30ba. La unitat històrica que exigia només dues consultes i imports 75+25 ha estat revalidada al circuit de quatre SELECTs + quote immutable 10+70; no s'ha eliminat cobertura essencial.
+- sif/tests/uc019_entity_legacy_sql_scope_test.py: 4 tests SQLite en memòria PASS / 0 FAIL. Blob 769cba76f3eedaa24be7413c53b418882e36515c. Extreu el SELECT literal del PHP i prova exclusió TALLER, IDPAG compartit, matrícula inactiva i coincidència de fila, sense duplicar SQL en un fixture.
+- PHP CLI 8.4.24: lint del lector PHP i runners PHP PASS. SHA locals amb git hash-object iguals als blobs publicats. Autoload, SifException, DecimalAmount, lector WEB de classificació, lector quote, càlcul USOC i Assert rellegits amb hashes exactes.
+
+**Increment 48 comprovacions locals PASS / 0 FAIL (33+11+4).** PDO simulat i SQLite no són MySQL 8 ni E2E. No executats els locks reals, dues sessions, HTTP/sessió/CSRF/HMAC, Redsys, factures, PDF/QR/AEAT, SMTP, PRE/PROD i CI del HEAD actual. Les proves d'entorn expressament ajornades no s'han avançat.
+
+**Estat:** implementat, provat localment i documentat EN BRANCA, no integrat ni desplegat. No merge/DDL/dades reals/FTP/flags/SMTP. UC-019 i les seves potes globals encara PARCIAL / NO-GO, condicionades als fronts independents.
