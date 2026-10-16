@@ -9,6 +9,7 @@
 ## Correcció a la branca d'UC-063
 
 - En les **noves crides** de `RedsysPaymentIntentService::create`, validar abans de qualsevol lectura/INSERT que `DS_ORDER` té **entre 4 i 12 caràcters alfanumèrics ASCII, els primers quatre numèrics**. 422 si és invàlid.
+- Exigir el valor **literal exacte** sense retallar espais del principi o final: ` 1234`, `1234 ` i `1234\t` són invàlids (422), no s'han de normalitzar silenciosament cap a una altra ordre signada. Només el valor totalment buit o en blanc conserva el missatge de camp obligatori. Regressions amb PDO simulat que exigeixen zero consultes i zero INSERT.
 - No modificar cap registre històric, índex, col·lació, numeració, flag, Redsys actual, journal ni worker.
 - Conservar íntegrament la idempotència/relectura amb `FOR UPDATE`, la igualtat exacta `DS_ORDER`, el control de caducitat i el contracte de retorn incorporats a main per #652 i #875.
 - La validació prèvia de la intenció complementa el journal de #898; no s'autoritza cobrar automàticament cap callback que no supera la seva custòdia.
