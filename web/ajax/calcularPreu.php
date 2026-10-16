@@ -43,7 +43,7 @@ try {
    $stmtDesc->bind_param("dsss", $idPreu, $codi, $hores, $edicio);
    $stmtDesc->execute();
    $stmtDesc->store_result();
-   if ($stmtDesc->num_rows() > 0) {
+   if ($stmtDesc->num_rows > 0) {
       $stmtDesc->bind_result($tipus, $msgInsc, $msgInscModal, $preu);
       while ($stmtDesc->fetch()) {
          $descomptes[$i]=[$tipus, $msgInsc, $msgInscModal, $preu];

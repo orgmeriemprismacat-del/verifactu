@@ -82,3 +82,7 @@ Les 22 asserts cobreixen 1 flag desactivat sense xarxa, 4 configuracions invàli
 
 ## Reconciliació posterior al main@d86dbe48 (16/10/2026)
 Aquest dossier conserva els SHA i estats històrics. La dependència de la correcció pricing OFF atribuïda inicialment a #900 queda **SUPERADA PARCIALMENT PER #1000@cecd1389** (parser cru + guard CJ fins i tot amb flag OFF), seleccionada en una candidata d'integració sobre el main posterior a UC107. S'inclou també la prova de preview real-file #1009 28/28 i els deltes #963. No està a main, ni verificada en entorn, ni desplegada. [Dossier d'integració](2026-10-16-integracio-selectiva-main.md).
+
+
+## Addenda mysqli (candidata d'integració, 16/10)
+**SUPERADA** la frase «`buscarAlumnePrisMa.php` ja consolidat» només en el sentit de compatibilitat executable: el codi existent utilitzava `mysqli_stmt->num_rows()`, igual que `calcularPreu.php` i `buscarAlumneJornada.php`. Aquesta candidata ha adaptat els tres a la propietat nativa `num_rows`; prova offline amb doble fidel **31/31 PASS**. No confirma MySQL real ni modifica l'històric anterior.

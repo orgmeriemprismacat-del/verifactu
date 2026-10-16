@@ -45,6 +45,7 @@ final class PreviewSyntheticData
 
 final class PreviewSyntheticStatement
 {
+    public int $num_rows = 0;
     private array $rows = [];
     private array $bindings = [];
     private int $cursor = 0;
@@ -72,8 +73,11 @@ final class PreviewSyntheticStatement
         return true;
     }
 
-    public function store_result(): bool { return true; }
-    public function num_rows(): int { return count($this->rows); }
+    public function store_result(): bool
+    {
+        $this->num_rows = count($this->rows);
+        return true;
+    }
 
     public function bind_result(mixed &...$values): bool
     {
@@ -248,6 +252,19 @@ try {
     $assert($onlyAP['body'] === '1|90.00|Alumne PrisMa|Modal Alumne PrisMa',
         'unselected CJ: existing AP eligibility preserved');
     $assert($onlyAP['soap_calls'] === 0, 'unselected CJ: no SOAP');
+
+    $assert(!method_exists(PreviewSyntheticStatement::class, 'num_rows'),
+        'mysqli_stmt exposes num_rows property, never a method');
+
+    $connexio = new ConnexioBBDDSTMT();
+    $codi = 'CURS_SYNTH';
+    $doc = '00000000T';
+    PreviewSyntheticData::$prismaStudent = true;
+    include $root . '/inc/buscarAlumneJornada.php';
+    $assert($alumneJornada === true, 'jornada existing student uses mysqli num_rows property');
+    PreviewSyntheticData::$prismaStudent = false;
+    include $root . '/inc/buscarAlumneJornada.php';
+    $assert($alumneJornada === false, 'jornada ineligible returns false through native-style statement');
 
     echo "UC-020a preview real-file synthetic: {$checks} PASS (no DB/network/E2E)\n";
 } finally {

@@ -52,3 +52,7 @@ Els runs GitHub Actions [PAY domain boundary #38908717461](https://github.com/or
 
 ## Superació parcial de P0 a la candidata
 La troballa històrica sobre el valor `tipusDescompte=2spoof` queda **SUPERADA EN LA PR #1000@cecd13893771347a7ff16542542b835bb590e7c0** i ara seleccionada en la candidata d'integració: el POST aplica un parser canònic al valor cru abans de WEB/lock/IDPAG/SMTP/INSERT. Blob helper `b6bbf16a1ce5d921c58cdf433c81a049235629ed`, test `0b42bed06ef12f53b31c4f860f873d286c4d108e`, PHP 8.4.24 **48/48 PASS**, 2 lints. No s'ha provat el mateix cas amb mysqli/HTTP, ni integrat a main.
+
+
+## Regressió del contracte mysqli_stmt — 16/10/2026
+**FAIL reproduït sobre el codi anterior:** el preview cridava `num_rows()`, inexistent en `mysqli_stmt` natiu, als fitxers calcularPreu/CJ→AP/Jornada. El doble inicial que exposava indegudament un mètode amagava l'error; quan el test es va adaptar a la **propietat** `num_rows`, l'execució va fallar exactament a `calcularPreu.php:46`. **SUPERADA PER** la candidata d'integració: tres substitucions locals `->num_rows()` → `->num_rows`, sense modificar les consultes ni l'estratègia fiscal. Test real-file ampliat a **31/31 PASS** i `php -n -l` dels quatre fitxers **4/4 PASS**; proves MySQL/HTTP/host NO EXECUTADES. Evidència de l'error anterior preservada en aquest apartat.
