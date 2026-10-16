@@ -62,6 +62,19 @@ foreach (["\u{00A0}", "\u{2003}", "\u{202F}", "\xFF"] as $blankOrMalformed) {
         'Unicode-whitespace or malformed UTF-8 cannot identify an ES province');
 }
 
+// Unicode format controls are not visible fiscal text: a single U+200B,
+// bidi override or BOM must not satisfy the mandatory province/other fields.
+foreach (["\u{200B}", "\u{202E}", "\u{FEFF}"] as $formatOnly) {
+    uc128PayReject(static fn () => CourseBillingConfirmation::normalize(
+        array_replace($billing, ['province' => $formatOnly])),
+        'Invisible-only ES province is not confirmed');
+    foreach (['name', 'address', 'cp', 'city'] as $field) {
+        uc128PayReject(static fn () => CourseBillingConfirmation::normalize(
+            array_replace($billing, [$field => $formatOnly])),
+            'Invisible-only mandatory fiscal field ' . $field);
+    }
+}
+
 foreach (['name', 'address', 'cp', 'city'] as $requiredField) {
     uc128PayReject(static fn () => CourseBillingConfirmation::normalize(
         array_replace($billing, [$requiredField => "\u{00A0}\u{00A0}"])),
@@ -94,4 +107,4 @@ uc128PayReject(
     'Unsafe province text is rejected'
 );
 
-echo "UC128 PAY minimum fiscal address: {$passed}/18 PASS\n";
+echo "UC128 PAY minimum fiscal address: {$passed}/33 PASS\n";
