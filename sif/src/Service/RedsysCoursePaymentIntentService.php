@@ -76,6 +76,7 @@ final class RedsysCoursePaymentIntentService
         $confirmation = CourseBillingConfirmationPolicy::normalize($input['billing_confirmation'] ?? null);
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        $this->assertDocumentaryDiscountPayable($context['inscription']);
         $context['confirmed_billing'] = $confirmation['billing'];
         $context['declared_payer'] = $confirmation['payer'];
         $context['billing_confirmed_at'] = $confirmation['confirmed_at'];
@@ -152,6 +153,15 @@ final class RedsysCoursePaymentIntentService
         }
     }
 
+    /** UC-116: authoritative snapshot only; a browser claim never approves proof. */
+    private function assertDocumentaryDiscountPayable(array $inscription): void
+    {
+        if (in_array((int) ($inscription['TIPUS_DESC'] ?? 0), [5, 6, 7, 8], true)
+            && !in_array($inscription['VALID_DESC'] ?? null, [1, '1'], true)) {
+            throw SifException::conflict('Documentary discount is not in a payable state.');
+        }
+    }
+
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
         return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, null);
@@ -172,6 +182,7 @@ final class RedsysCoursePaymentIntentService
 
         $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
+        $this->assertDocumentaryDiscountPayable($inscription);
         // Includes direct internal callers that do not use the PAY named lock.
         // Source-level revocations must not be bypassed by a fresh DS_ORDER.
         (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(

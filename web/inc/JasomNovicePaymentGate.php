@@ -57,7 +57,7 @@ final class JasomNovicePaymentGate
             'already_paid' => $alreadyPaid,
             'fractional' => (int) $fractional,
             'discount_type' => (int) $discountType,
-            'discount_status' => (int) $discountStatus,
+            'discount_status' => $discountStatus,
             'novice_row_present' => $noviceRowId !== null,
             'novice_decision' => $noviceDecision,
         ], $post);
@@ -92,6 +92,13 @@ final class JasomNovicePaymentGate
         $fractional = (int) ($enrollment['fractional'] ?? 0) === 1;
         $discountType = (int) ($enrollment['discount_type'] ?? 0);
         $discountStatus = (int) ($enrollment['discount_status'] ?? 1);
+
+        // UC-116: only the server-read, explicit approval permits preparing
+        // a documentary discount payment. Missing/denied/unknown is blocked.
+        if (in_array($discountType, [5, 6, 7, 8], true)
+            && !in_array($enrollment['discount_status'] ?? null, [1, '1'], true)) {
+            throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
+        }
 
         // UC-020 / #655: validated Alumne PrisMa may be fractional.
         // The SIF intent/settlement layer enforces coverage and confirmed balance.
