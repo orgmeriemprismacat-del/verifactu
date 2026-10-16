@@ -34,3 +34,40 @@ Aquesta decisió **SUPERADA PER** el nou criteri l'afirmació anterior de «via 
 
 Dossier: documentacio/04-casos-us/UC-107/16-recuperacio-confirmacio-portal-secretaria-2026-10-16.md.
 Proves de codi preparades, NO EXECUTADES (ajornament acordat UC107-FIN-01..17). Cap merge, despliegament, FTP, DDL aplicat, dades ni flags modificats.
+
+## Estat postintegració UC-106 / UC-107 — 17/10/2026
+
+La frase del primer punt de «Regla vigent» que utilitza
+`inscripcions.USUARI` com si acredités el compte Moodle és una
+**descripció històrica del contracte tècnic anterior**, no la regla
+d'identitat executable actual. `USUARI` prové dels dígits del document
+al writer WEB. **SUPERADA PARCIALMENT PER** el contracte UC-106 de binding
+individual `VERIFIED` i per la [PR #1053](https://github.com/orgmeriemprismacat-del/verifactu/pull/1053),
+**fusionada a main** amb commit
+`04f2d65dadc08b91f0449bb32157fe5e251b5dd2`.
+
+El portal continua exigint sessió Moodle i `sesskey`, però ara porta
+per HMAC privat origen Moodle HTTPS i ID de compte estable. L'emissor
+WEB torna a consultar la vinculació acreditada de la matrícula sota
+`FOR UPDATE` dins de la transacció que emet i audita el comprovant V2.
+No es dedueix propietat per DNI, username, correu o comparació
+literal de `WEB.USUARI`; Secretaria manté el seu rol, referència
+d'expedient i verificació humana independent. Això **no canvia**
+la decisió funcional d'accés pel portal o Secretaria.
+
+**Enduriment postmerge proposat, encara NO integrat:** branca
+`fix/uc107-binding-engine-preflight-post1053-20261017` exigeix
+que `uc106_campus_enrollment_binding` també tingui engine InnoDB
+abans de confiar en el seu `FOR UPDATE`. L'issuer integrat per #1053
+comprovava InnoDB per `inscripcions` i
+`uc107_confirmation_reissue_audit`, però no pel binding. Amb una
+taula de binding accidentalment MyISAM, el lock no garantiria
+serialització; la proposta denega el PORTAL abans de signar V2.
+No obliga Secretariat a disposar de binding Moodle, i no afegeix
+cap SQL d'instal·lació ni un nou criteri d'identitat.
+
+**Aprovat i operatiu són estats separats:** migracions de WEB
+UC-106/UC-107 preparades però NO executades, cap alta real VERIFIED
+acreditada, HMAC/hosts/roles/flags pendents d'entorn i
+`UC107-FIN-01..17` ajornades expressament. Sense merge ni deploy
+d'aquest enduriment fins a revisió i autorització.
