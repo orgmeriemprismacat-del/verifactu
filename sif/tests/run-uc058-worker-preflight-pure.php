@@ -50,19 +50,36 @@ namespace Prisma\Sif\Tests\Uc058 {
                 throw new \LogicException('Only fixture SELECT is allowed');
             }
             event($this->legacy ? 'WEB_SELECT' : 'SIF_SELECT');
-            return new FixtureStatement($this->legacy);
+            return new FixtureStatement($this->legacy, str_contains($query, 'NEXT_ATTEMPT_AT'));
         }
     }
     final class FixtureStatement extends \PDOStatement {
-        public function __construct(private bool $legacy) {}
-        public function execute(?array $params = null): bool { return true; }
+        private ?string $uuid = null;
+        public function __construct(private bool $legacy, private bool $selector = false) {}
+        public function execute(?array $params = null): bool {
+            $this->uuid = isset($params[0]) ? (string) $params[0] : null;
+            return true;
+        }
         public function fetch(int $mode = \PDO::FETCH_DEFAULT,
             int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed {
-            return json_decode((string) file_get_contents(
+            $fixture = json_decode((string) file_get_contents(
                 (string) getenv('UC058_FIXTURE_ROW')
             ), true, 512, JSON_THROW_ON_ERROR);
+            if (isset($fixture['batch_rows'])) {
+                foreach ($fixture['batch_rows'] as $row) {
+                    if ($row['UUID_NOTIFICATION'] === $this->uuid) { return $row; }
+                }
+                return false;
+            }
+            return $fixture;
         }
         public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array {
+            if ($this->selector && $mode === \PDO::FETCH_COLUMN) {
+                $fixture = json_decode((string) file_get_contents(
+                    (string) getenv('UC058_FIXTURE_ROW')
+                ), true, 512, JSON_THROW_ON_ERROR);
+                return array_column(array_slice($fixture['batch_rows'] ?? [], 0, 20), 'UUID_NOTIFICATION');
+            }
             if (!$this->legacy) { throw new \LogicException('Unexpected fetchAll'); }
             return [['NOM' => 'Prova', 'COGNOMS' => 'Sintetica',
                 'CORREU' => getenv('UC058_FIXTURE_EMAIL') ?: 'student@example.test']];
@@ -100,6 +117,31 @@ namespace Prisma\Sif\Service {
 STUBS
 );
 
+// Synthetic vendor: accidental send can only hit this sentinel, never a socket.
+mkdir($fixtureRoot . '/vendor/phpmailer/src', 0700, true);
+file_put_contents($fixtureRoot . '/vendor/phpmailer/src/Exception.php', '<?php');
+file_put_contents($fixtureRoot . '/vendor/phpmailer/src/SMTP.php', '<?php');
+file_put_contents($fixtureRoot . '/vendor/phpmailer/src/PHPMailer.php', <<<'MAILER'
+<?php
+namespace PHPMailer\PHPMailer;
+\Prisma\Sif\Tests\Uc058\event('PHPMAILER_LOAD');
+#[\AllowDynamicProperties]
+final class PHPMailer {
+    public function __construct(bool $exceptions = false) {}
+    public function isSMTP(): void {}
+    public function isHTML(bool $enabled): void {}
+    public function setFrom(string $email, string $name): void {}
+    public function addReplyTo(string $email, string $name): void {}
+    public function addAddress(string $email, string $name): void {
+        \Prisma\Sif\Tests\Uc058\event('MAIL_ADDRESS');
+    }
+    public function send(): bool {
+        \Prisma\Sif\Tests\Uc058\event('SMTP_SEND');
+        throw new \LogicException('Synthetic transport must never send');
+    }
+}
+MAILER
+);
 $uuid = '33333333-3333-4333-8333-333333333333';
 $baseRow = [
     'UUID_NOTIFICATION' => $uuid,
@@ -237,11 +279,49 @@ try {
         [$exit, $result, $events] = $run($baseRow, ['--unknown']);
         $expect($exit === 1 && $events === [], 'Unknown option reached DB');
     });
+    $check('bad PENDING does not block next dry-run in bounded batch', static function () use (
+        $baseRow, $run, $expect
+    ): void {
+        $bad = $baseRow;
+        $bad['TEMPLATE_VERSION'] = 'v2';
+        $good = $baseRow;
+        $good['UUID_NOTIFICATION'] = '44444444-4444-4444-8444-444444444444';
+        [$exit, $result, $events] = $run(['batch_rows' => [$bad, $good]], ['--dry-run']);
+        $expect($exit === 1 && ($result['status'] ?? '') === 'BATCH_COMPLETED', 'Batch did not finish with error report');
+        $expect(($result['processed'] ?? null) === 2 && ($result['failed'] ?? null) === 1, 'Incorrect batch accounting');
+        $expect(($result['results'][0]['reason'] ?? '') === 'PRECLAIM_FAILED', 'First failure not reported');
+        $expect(($result['results'][1]['status'] ?? '') === 'DRY_RUN_READY', 'Second row was blocked');
+        $expect(!in_array('CLAIM', $events, true) && !in_array('WRITE_SQL', $events, true), 'Batch changed delivery state');
+    });
+    $check('failure at claim stops before second message', static function () use (
+        $baseRow, $run, $expect
+    ): void {
+        $next = $baseRow;
+        $next['UUID_NOTIFICATION'] = '44444444-4444-4444-8444-444444444444';
+        [$exit, $result, $events] = $run(['batch_rows' => [$baseRow, $next]], [], [
+            'SIF_SMTP_HOST' => 'smtp.example.test',
+            'SIF_SMTP_PORT' => '587',
+            'SIF_SMTP_USERNAME' => 'synthetic',
+            'SIF_SMTP_PASSWORD' => 'synthetic-not-a-secret',
+            'SIF_SMTP_FROM_EMAIL' => 'qa@example.test',
+            'SIF_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
+        ]);
+        $expect($exit === 1 && ($result['status'] ?? '') === 'BATCH_STOPPED', 'Claim failure did not stop batch');
+        $expect(($result['processed'] ?? null) === 1, 'Second row was processed after claim failure');
+        $expect(count(array_filter($events, static fn ($event): bool => $event === 'CLAIM')) === 1, 'Unexpected claim count');
+        $expect(!in_array('SMTP_SEND', $events, true), 'SMTP send escaped claim failure');
+    });
+    $check('empty batch is idle', static function () use ($run, $expect): void {
+        [$exit, $result, $events] = $run(['batch_rows' => []], ['--dry-run']);
+        $expect($exit === 0 && ($result['status'] ?? '') === 'IDLE', 'Empty batch not idle');
+    });
 } finally {
-    foreach (['scripts/worker.php', 'src/autoload.php', 'config/sif.php', 'row.json', 'events.txt'] as $file) {
+    foreach (['scripts/worker.php', 'src/autoload.php', 'config/sif.php', 'row.json', 'events.txt',
+        'vendor/phpmailer/src/Exception.php', 'vendor/phpmailer/src/SMTP.php',
+        'vendor/phpmailer/src/PHPMailer.php'] as $file) {
         if (is_file($fixtureRoot . '/' . $file)) { unlink($fixtureRoot . '/' . $file); }
     }
-    foreach (['scripts', 'src', 'config'] as $directory) {
+    foreach (['vendor/phpmailer/src', 'vendor/phpmailer', 'vendor', 'scripts', 'src', 'config'] as $directory) {
         rmdir($fixtureRoot . '/' . $directory);
     }
     rmdir($fixtureRoot);

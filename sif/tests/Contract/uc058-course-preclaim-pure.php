@@ -68,7 +68,7 @@ if (strpos($source, "if ((\$row['TEMPLATE_VERSION'] ?? null) !== 'v1')") === fal
 $dryRunStart = strpos($source, "    if (\$dryRun) {");
 $dryRunEnd = strpos($source, '    // Prevalidate DEV delivery', $dryRunStart);
 $dryRunBody = substr($source, $dryRunStart, $dryRunEnd - $dryRunStart);
-if (strpos($dryRunBody, 'exit(0);') === false
+if (strpos($dryRunBody, "return ['exit_code' => 0, 'result' => [") === false
     || strpos($dryRunBody, "'status' => 'DRY_RUN_READY'") === false
     || strpos($dryRunBody, '->claim(') !== false
     || strpos($dryRunBody, '->send(') !== false
@@ -111,8 +111,24 @@ foreach ([
         exit(1);
     }
 }
-if (preg_match('/if \\(isset\\(\\$terminalReasons\\[\\$status\\]\\)\\) \\{[\\s\\S]*?exit\\(0\\);/', $source) !== 1) {
+if (strpos($source, "return ['exit_code' => 0, 'result' => [") === false) {
     fwrite(STDERR, "FAIL: terminal lookup must exit without SMTP\n");
+    exit(1);
+}
+// DEC-UC058-BATCH-PRECLAIM-2026-10-16-01: bounded selection and
+// a failed postclaim outcome stop, while a preclaim error can continue.
+foreach (['LIMIT 20', 'foreach ($uuids as $uuid)', '$claimAttempted = true;',
+    "'PRECLAIM_FAILED'", "'BATCH_STOPPED'", "'BATCH_COMPLETED'"] as $marker) {
+    if (strpos($source, $marker) === false) {
+        fwrite(STDERR, "FAIL: missing bounded batch marker\n");
+        exit(1);
+    }
+}
+if (strpos($source, 'if ($claimAttempted) {') === false
+    || strpos($source, 'break;') === false
+    || strpos($source, 'pot no reflectir el saldo actual') === false
+) {
+    fwrite(STDERR, "FAIL: missing conservative stop or historical receipt wording\n");
     exit(1);
 }
 echo "PASS: UC-058 COURSE static pre-claim contract\n";
