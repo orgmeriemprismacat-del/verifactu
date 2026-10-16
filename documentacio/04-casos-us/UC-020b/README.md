@@ -134,9 +134,9 @@ El runner `web/tests/uc020b_sensitive_admission_pure.php` ara exigeix que els gu
 
 ## 12. Nucli addicional executat i preparació d'integració (16/10/2026)
 
-**[Dossier detallat del pont d'expedient i cotització](12-pont-expedient-revisio-projeccio-2026-10-16.md)** · **[Evidència local 82/82 PASS](../../05-proves-i-evidencies/UC-020b/2026-10-16-implementacio-pont-local.json)**.
+**[Dossier detallat del pont d'expedient i cotització](12-pont-expedient-revisio-projeccio-2026-10-16.md)** · **[Evidència local 87/87 PASS](../../05-proves-i-evidencies/UC-020b/2026-10-16-implementacio-pont-local.json)**.
 
-A #973 s'han implementat quatre serveis nous amb contractes fail-closed: registrar expedient PENDING vinculat a `commercial_operation`, vincular després de UC-116 l'import APPROVED revalidat, preparar un component de factura neutre i proposar després de REJECTED la tarifa Alumne PrisMa si elegible o ordinària amb reconfirmació. **Cap nou endpoint ni activació automàtica:** les policies, cotitzacions i permisos s'han de resoldre amb dades autoritatives. PHP 8.4.24 i dependències SIF exactes: 24+22+16+20 = **82 PASS**, 0 FAIL, 8 lints PHP PASS. PDO simulat; MySQL/HTTP/E2E NO EXECUTAT.
+A #973 s'han implementat quatre serveis nous amb contractes fail-closed: registrar expedient PENDING vinculat a `commercial_operation`, vincular després de UC-116 l'import APPROVED revalidat, preparar un component de factura neutre i proposar després de REJECTED la tarifa Alumne PrisMa si elegible o ordinària amb reconfirmació. **Cap nou endpoint ni activació automàtica:** les policies, cotitzacions i permisos s'han de resoldre amb dades autoritatives. PHP 8.4.24 i dependències SIF exactes: 24+27+16+20 = **87 PASS**, 0 FAIL, 8 lints PHP PASS. PDO simulat; MySQL/HTTP/E2E NO EXECUTAT.
 
 La barrera WEB s'ha tornat a reconciliar amb `main@1253b53091fbee6b62f107f80cffe83199d0d39b`: nou blob de writer candidat `5e8d0d98d4e6823309c927ac7243968e553501c1`, igual al blob main `1ed5040aa695d1c281ead8975a10d17ba2aa89f5` si se n'eliminen exactament els dos guards UC-020b. Conserva `PublicWebMutationAuthorization`, UC-107 i els altres enduriments integrats. Comprovació estàtica PASS; execució HTTP/BD pendent.
 
