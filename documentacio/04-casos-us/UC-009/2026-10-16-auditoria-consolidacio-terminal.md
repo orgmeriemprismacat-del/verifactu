@@ -79,3 +79,15 @@ Les fonts **original/** i **codi-drive/** no s'han editat. La diferència d'over
 **Paràmetres i entorns:** DEV pay-dev.prisma.cat / sif_dev; TEST pay-test.prisma.cat / sif_test; PRE pay-pre.prisma.cat / sif_pre; PROD pay.prisma.cat / factures. Cal comprovar configuració física real, SIF_ENV, SIF_AEAT_MODE, endpoint, certificat mTLS, evidencia privada, HMAC, release file privada i RELEASE_ID PROD, esquema RELEASE_ID, permisos i SQL del hosting sense exposar secrets. Plantilles .ini **no** acrediten paràmetres desplegats. En PROD, production_enabled continua sense activació expressa. No s'ha iniciat cap prova de xarxa ni migració.
 
 **Resultat:** DOCUMENTAT aquest estat; IMPLEMENTAT només a branca; PROVAT únicament PHP pur delimitat; VERIFICAT A PRE/PROD no; DESPLEGAT no. **UC-009 NO TANCADA**.
+
+
+## 7. Contrast posterior amb main i resultat real d'Actions (16/10)
+
+Després de publicar la PR [#1026](https://github.com/orgmeriemprismacat-del/verifactu/pull/1026), la branca principal ha avançat des del tall d86dbe48e24dc3156296b071f99cc0354ad4f418 fins a **d457be972dbef5c3a3f210e652a7c494d8e2f3ca** (12 commits en un altre front UC-107). La comparació main...branca proposada mostra exactament els **6 fitxers d'aquest lot** i cap fitxer compartit amb els nous canvis de main; el repositori informa mergeable=true. Això no autoritza una fusió.
+
+- [Workflow pur de la PR, run 38915689798](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38915689798): estat de GitHub **failure**, però el job terminal-response-pure té **steps=[]**. **FAIL CI/infraestructura de llançament; NO EXECUTAT funcionalment**; no es pot atribuir aquest failure a una assertion ni declarar PASS remot.
+- [Workflow SIF MySQL, run 38915690252](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38915690252): estat **failure**, job sif-tests amb **steps=[]**. Igualment **NO EXECUTAT funcionalment**.
+- El PASS 11/11 d'aquest dossier és només de l'execució local delimitada i no es transfereix a aquests runs.
+- Condició pendent abans de cap fusió: recuperar un runner Actions amb passos realment executats o reproduir els mateixos comandos al checkout complet, i obtenir la regressió MySQL en una BD aïllada.
+
+No s'ha corregit la infraestructura general d'Actions en aquesta branca perquè és una dependència transversal i no es vol crear una implementació competidora.
