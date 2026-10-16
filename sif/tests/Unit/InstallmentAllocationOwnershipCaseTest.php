@@ -40,4 +40,24 @@ final class InstallmentAllocationOwnershipCaseTest
             }
         }
     }
+    public function testInstallmentDoesNotAllowRefundOrCompensationMovement(): void
+    {
+        $repository = new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator());
+        $guard = new \ReflectionMethod($repository, 'assertInstallmentAllocationsAllowed');
+        foreach (['REFUND', 'COMPENSATION'] as $movement) {
+            $payload = (new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice(
+                '11111111-1111-4111-8111-111111111111',
+                ['amount' => '40.00', 'movement_date' => '2026-06-12', 'id_insc' => 10, 'user' => 'adam']
+            );
+            $payload['movement_type'] = $movement;
+            $db = new Uc023RecordingPdo();
+            Assert::throws(
+                SifException::class,
+                static fn () => $guard->invoke($repository, $db, $payload),
+                422
+            );
+            Assert::same([], $db->executions);
+        }
+    }
+
 }
