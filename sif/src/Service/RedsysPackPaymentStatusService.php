@@ -18,15 +18,17 @@ final class RedsysPackPaymentStatusService
         private RedsysCallbackQueueRepository $queue
     ) {}
 
-    public function status(\PDO $db, string $dsOrder, int $idpag): array
+    public function status(\PDO $db, string $dsOrder, int $idpag, string $uuidIntent): array
     {
-        if ($idpag < 1 || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+        if ($idpag < 1 || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuidIntent) !== 1) {
             throw SifException::validation('Invalid PACK receipt status selector');
         }
         $intent = $this->intents->findByDsOrder($db, $dsOrder);
         if (!is_array($intent) || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'PACK'
             || (int) ($intent['IDPAG'] ?? 0) !== $idpag
-            || (string) ($intent['DS_ORDER'] ?? '') !== $dsOrder) {
+            || (string) ($intent['DS_ORDER'] ?? '') !== $dsOrder
+            || strtolower((string) ($intent['UUID_INTENT'] ?? '')) !== strtolower($uuidIntent)) {
             throw SifException::notFound('PACK receipt status unavailable');
         }
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
@@ -79,6 +81,7 @@ final class RedsysPackPaymentStatusService
         return [
             'ds_order' => $dsOrder,
             'idpag' => $idpag,
+            'uuid_intent' => strtolower($uuidIntent),
             'source_type' => 'PACK',
             'status' => $result['status'],
             'uuid_payment' => $result['uuid_payment'],
