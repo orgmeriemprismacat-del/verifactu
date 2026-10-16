@@ -43,6 +43,57 @@ final class RedsysSignedCallbackReviewServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
     }
 
+    public function testCanonicalLateAuthorizedIncidentIsNotDuplicatedBySignedReplay(): void
+    {
+        $db = TestDatabase::fresh();
+        [$service, $hash] = $this->fixture($db);
+        $order = '051000000001';
+
+        // Model the committed result of the canonical first late
+        // authorization: one signed REVIEW notification and its original
+        // incident (both committed together by RedsysCallbackService).
+        $statement = $db->prepare(
+            'INSERT INTO redsys_notifications
+               (DS_ORDER, IMPORT, CURRENCY_CODE, TERMINAL, RESPONSE_CODE,
+                STATUS, SIGNATURE_VALID, SIGNATURE_VERSION, PAYLOAD_HASH)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $statement->execute([
+            $order, '10.00', '978', '1', '0000',
+            'REVIEW', 1, 'HMAC_SHA256_V1', $hash,
+        ]);
+        (new IncidentRepository())->openDetailedWithJournal($db, [
+            'source_type' => 'CURS',
+            'source_id' => '123',
+            'type' => 'REDSYS_CALLBACK_LATE_AUTHORIZED',
+            'message' => json_encode([
+                'ds_order' => $order,
+                'uuid_intent' => 'test-uuid-intent',
+                'source_type' => 'CURS',
+                'source_id' => '123',
+                'expires_at' => '2026-10-15 01:00:00',
+                'message' => 'Authorized callback requires reconciliation for non-pending or expired intent',
+            ], JSON_THROW_ON_ERROR),
+            'severity' => 'HIGH',
+            'correlation_id' => 'REDSYS_LATE_AUTHORIZED:' . $order,
+            'idempotency_key' => 'INCIDENT|REDSYS_LATE_AUTHORIZED|ORDER:' . $order,
+            'reason_code' => 'REDSYS_LATE_AUTHORIZED',
+        ]);
+        $before = $db->query('SELECT * FROM errors_verifactu')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+
+        $service->quarantine($db, $order, $hash, 'SIGNED_EVIDENCE_REVIEW_REQUIRED');
+        $service->quarantine($db, $order, $hash, 'SIGNED_EVIDENCE_REVIEW_REQUIRED');
+
+        Assert::same('REVIEW_REQUIRED',
+            $db->query('SELECT STATUS FROM redsys_signed_callback_evidence')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM errors_verifactu')->fetchColumn());
+        Assert::same($before, $db->query('SELECT * FROM errors_verifactu')->fetch(\PDO::FETCH_ASSOC));
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     public function testNestedTransactionIsRejectedBeforeMarkerAndLeavesCallerInControl(): void
     {
         $db = TestDatabase::fresh();
