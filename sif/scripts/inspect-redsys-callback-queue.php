@@ -46,7 +46,9 @@ try {
     // immutable snapshots, raw error messages, payment details or credentials.
     $statement = $db->prepare(
         'SELECT q.UUID_JOB, q.UUID_INTENT, i.SOURCE_TYPE, q.STATUS, q.ATTEMPTS,
-                q.AVAILABLE_AT, q.LOCKED_AT, q.LOCKED_BY, q.LAST_ERROR,
+                q.AVAILABLE_AT, q.LOCKED_AT,
+                CASE WHEN LENGTH(TRIM(q.LOCKED_BY)) > 0 THEN 1 ELSE 0 END AS HAS_OWNER,
+                CASE WHEN LENGTH(TRIM(q.LAST_ERROR)) > 0 THEN 1 ELSE 0 END AS HAS_ERROR,
                 q.UUID_FACTURA, q.UUID_PAYMENT, q.PROCESSED_AT, q.CREATED_AT
          FROM redsys_callback_queue q
          JOIN redsys_notifications n ON n.ID = q.NOTIFICATION_ID
@@ -62,7 +64,7 @@ try {
         $status = (string) ($row['STATUS'] ?? '');
         $invoice = trim((string) ($row['UUID_FACTURA'] ?? ''));
         $payment = trim((string) ($row['UUID_PAYMENT'] ?? ''));
-        $lockedBy = trim((string) ($row['LOCKED_BY'] ?? ''));
+        $hasOwner = (int) ($row['HAS_OWNER'] ?? 0) === 1;
         $lockedAt = $row['LOCKED_AT'] ?? null;
         $result['jobs'][] = [
             'uuid_job' => (string) ($row['UUID_JOB'] ?? ''),
@@ -72,14 +74,14 @@ try {
             'attempts' => (int) ($row['ATTEMPTS'] ?? 0),
             'available_at' => $row['AVAILABLE_AT'] ?? null,
             'locked_at' => $lockedAt,
-            'has_owner' => $lockedBy !== '',
-            'has_error' => trim((string) ($row['LAST_ERROR'] ?? '')) !== '',
+            'has_owner' => $hasOwner,
+            'has_error' => (int) ($row['HAS_ERROR'] ?? 0) === 1,
             'uuid_factura' => $invoice === '' ? null : $invoice,
             'uuid_payment' => $payment === '' ? null : $payment,
             'processed_at' => $row['PROCESSED_AT'] ?? null,
             'created_at' => $row['CREATED_AT'] ?? null,
             'requires_review' => $status === 'INCIDENT'
-                || ($status === 'PROCESSING' && ($lockedAt === null || $lockedBy === ''))
+                || ($status === 'PROCESSING' && ($lockedAt === null || !$hasOwner))
                 || ($status === 'PROCESSED' && ($invoice === '' || $payment === '')),
         ];
     }
