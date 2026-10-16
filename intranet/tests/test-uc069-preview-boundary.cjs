@@ -1,0 +1,46 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+/** UC-069 browser wiring contract. No DOM, network or payment. */
+const source = fs.readFileSync(
+  path.join(__dirname, '../js/alumnes-genera-factura-abans-pagar.js'),
+  'utf8'
+);
+let passed = 0;
+const test = (name, predicate) => {
+  assert.ok(predicate(), name);
+  passed++;
+  console.log('[PASS] ' + name);
+};
+
+new vm.Script(source, { filename: 'alumnes-genera-factura-abans-pagar.js' });
+passed++;
+console.log('[PASS] JavaScript parses');
+
+test('SIF preview presents fiscal recipient and address', () =>
+  source.includes('Receptor fiscal:')
+  && source.includes('Domicili fiscal:')
+  && source.includes('billing.province'));
+test('ES missing postcode/province is detected', () =>
+  source.includes("toUpperCase() === 'ES'")
+  && source.includes('!String(billing.cp ||')
+  && source.includes('!String(billing.province ||'));
+test('Incomplete fiscal preview disables acceptance', () =>
+  source.includes(".prop('disabled', fiscalPreviewIncomplete)"));
+test('Operator must consciously check acceptance', () =>
+  source.includes("$('#uc069-accept-fiscal-preview').is(':checked')"));
+test('Confirmation sends exact JSON boolean true', () =>
+  source.includes('confirmed_fiscal_snapshot: true'));
+test('Changing inputs invalidates accepted preview', () =>
+  source.includes('invalidateUc004Preview()')
+  && source.includes('refreshUc004Preview(true)'));
+test('All fiscal values inserted as text rather than HTML', () =>
+  source.includes('wrapper.append($')
+  && source.includes('.text(')
+  && !source.includes('fiscalLines.append($("<li>").html('));
+
+console.log('UC-069 browser boundary: ' + passed + ' PASS / 0 FAIL');
