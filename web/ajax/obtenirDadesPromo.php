@@ -1,64 +1,77 @@
 <?php
+declare(strict_types=1);
 
-include("../ConnexioBBDD_PreparedStatment.php");
-include("../inc/buscarPaginaStmt.php");
-include("../inc/missatgesError.php");
+// UC-020d: a read-only, private coupon preview. GET used to expose DNI and
+// coupon data in URLs/browser logs; only POST is supported now.
+header('Content-Type: text/plain; charset=UTF-8');
+header('Cache-Control: no-store, private');
+header('X-Content-Type-Options: nosniff');
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    echo '0';
+    exit;
+}
 
+$input = [];
+foreach (['promo', 'codi', 'hores', 'edicio', 'dni'] as $key) {
+    if (!isset($_POST[$key]) || !is_string($_POST[$key]) || strlen($_POST[$key]) > 80) {
+        http_response_code(400);
+        echo '0';
+        exit;
+    }
+    $input[$key] = trim($_POST[$key]);
+}
+
+require_once __DIR__ . '/../ConnexioBBDD_PreparedStatment.php';
+require_once __DIR__ . '/../inc/CoursePromotionPreviewPolicy.php';
+
+$connection = null;
 try {
-   $promo = $_GET['promo'];
-   $codiCurs = $_GET['codi'];
-
-   $mostrar = '';
-
-   $connexio = new ConnexioBBDDSTMT();
-   $connexio->connectarBD();
-
-   //Busco la promocio $promo
-   // $cns = "SELECT DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF FROM promocions WHERE CODI_DESCOMPTE = ? ";
-   // $cns = "SELECT DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF FROM promocions
-   // WHERE CODI_DESCOMPTE = ? AND CURS = ?";
-   $cns = "SELECT DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF,
-   TIPUS_CALC, PREU, PREU_FIX, ACUM
-   FROM promocions
-   WHERE CODI_DESCOMPTE = ? AND
-   ( CURS = 'TOTS' OR CURS = '30' OR CURS = '40' OR CURS = '60' OR CURS = '100'
-      OR CURS = '15' OR CURS = '50' OR CURS = ? )";
-   if ( $stmt = $connexio->prepare($cns) ) {
-      // $stmt->bind_param("s", $promo);
-      $stmt->bind_param("ss", $promo, $codiCurs);
-      $stmt->execute();
-      $stmt->store_result();
-      if ( $stmt->num_rows() > 0 ) {
-         $stmt->bind_result($dni, $mes, $curs, $percentatge, $used, $datai, $dataf, $tipusCalc, $preu, $preufix, $acum);
-         $stmt->fetch();
-
-         $dataAct = new DateTime("now");
-         $dataInici = new DateTime($datai);
-         $dataFi = new DateTime($dataf);
-
-         if ( $dataInici >= $dataAct ) $actiu = 2;
-         else if ( $dataInici <= $dataAct && $dataAct <= $dataFi ) $actiu = 1;
-         else $actiu = 0;
-
-         $dadesPromo = "1|".$actiu."|".$used."|".$dni."|".$mes."|".$curs."|".$percentatge."|".$tipusCalc."|".$preu."|".$preufix."|".$acum;
-      }
-      else {
-         $dadesPromo = "0";
-      }
-      $connexio->closeStmt();
-      $connexio->desconectarBD();
-      echo $dadesPromo;
-   }
-   else {
-      $connexio->desconectarBD();
-      throw new Exception('', 1305);
-   }
+    $connection = new ConnexioBBDDSTMT();
+    $connection->connectarBD();
+    $statement = $connection->prepare(
+        'SELECT CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED,
+                DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM
+           FROM promocions WHERE CODI_DESCOMPTE = ?'
+    );
+    if (!$statement) {
+        throw new RuntimeException('PROMOTION_PREVIEW_PREPARE_FAILED');
+    }
+    try {
+        $statement->bind_param('s', $input['promo']);
+        $statement->execute();
+        $statement->store_result();
+        if ($statement->num_rows !== 1) {
+            echo '0';
+        } else {
+            $statement->bind_result($code, $holder, $month, $course, $percent, $used,
+                $from, $until, $mode, $amount, $fixed, $accumulative);
+            if (!$statement->fetch()) {
+                throw new RuntimeException('PROMOTION_PREVIEW_FETCH_FAILED');
+            }
+            echo CoursePromotionPreviewPolicy::response(
+                [
+                    'CODI_DESCOMPTE' => $code, 'DNI' => $holder,
+                    'MES' => $month, 'CURS' => $course,
+                    'PERCENTATGE' => $percent, 'USED' => $used,
+                    'DATAI' => $from, 'DATAF' => $until,
+                    'TIPUS_CALC' => $mode, 'PREU' => $amount,
+                    'PREU_FIX' => $fixed, 'ACUM' => $accumulative,
+                ],
+                $input['promo'], $input['codi'], $input['hores'],
+                $input['edicio'], $input['dni']
+            );
+        }
+    } finally {
+        $statement->close();
+    }
+} catch (Throwable $error) {
+    http_response_code(503);
+    error_log('UC020D PROMOTION_PREVIEW_FAILED ' . get_class($error));
+    echo '0';
+} finally {
+    if ($connection instanceof ConnexioBBDDSTMT) {
+        $connection->desconectarBD();
+    }
 }
-catch(Exception $e) {
-   if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
-}
-
-?>
