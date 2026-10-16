@@ -126,6 +126,12 @@ try {
         file_put_contents($large, "%PDF-1.5\n" . str_repeat('A', 1024));
         uc116Reject(static fn () => $storage->putVerified($large, $ref, hash_file('sha256', $large), filesize($large)), 422);
     });
+    uc116Case('read-only source preflight exposes no public path', static function () use ($storage, $source, $hash, $size, $private): void {
+        $metadata = $storage->inspectSource($source);
+        uc116Ok($metadata['content_hash'] === $hash && $metadata['size_bytes'] === $size);
+        uc116Ok($metadata['mime_type'] === 'application/pdf');
+        uc116Ok(!is_dir($private . '/discount-evidence'), 'preflight must not create the storage folder');
+    });
     uc116Case('valid synthetic PDF is stored under opaque reference', static function () use ($storage, $source, $ref, $hash, $size, $private): void {
         $meta = $storage->putVerified($source, $ref, $hash, $size);
         uc116Ok($meta['storage_ref'] === $ref && $meta['content_hash'] === $hash && $meta['mime_type'] === 'application/pdf');
