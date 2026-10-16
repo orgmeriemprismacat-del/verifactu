@@ -28,15 +28,17 @@ try {
     $viewA = PayPackReturnContext::remember($intent, 950);
     $cookie = session_id();
     yes(preg_match('/^[a-f0-9]{32}$/', $viewA) === 1 && $cookie !== '', 'opaque view with session');
+    $_COOKIE['PRISMA_PAY_PACK_RETURN'] = $cookie;
+    // A CURS session alone must not authorize a PACK view.
     $_COOKIE['PRISMA_PAY_RETURN'] = $cookie;
     $viewB = PayPackReturnContext::remember(array_replace($intent, ['ds_order'=>'123456789013', 'idpag'=>951]), 951);
     yes($viewB !== $viewA, 'independent operations and tabs');
     yes(PayPackReturnContext::resolve($viewA)['idpag'] === 950, 'A resolved');
     yes(PayPackReturnContext::resolve($viewB)['ds_order'] === '123456789013', 'B resolved');
     no(fn()=>PayPackReturnContext::resolve('bad-view'), 'bad capability');
-    unset($_COOKIE['PRISMA_PAY_RETURN']);
-    no(fn()=>PayPackReturnContext::resolve($viewA), 'missing cookie');
-    $_COOKIE['PRISMA_PAY_RETURN'] = $cookie;
+    unset($_COOKIE['PRISMA_PAY_PACK_RETURN']);
+    no(fn()=>PayPackReturnContext::resolve($viewA), 'missing cookie even when CURS cookie exists');
+    $_COOKIE['PRISMA_PAY_PACK_RETURN'] = $cookie;
     no(fn()=>PayPackReturnContext::resolve(str_repeat('f',32)), 'unknown session view');
     $_SERVER['HTTP_HOST'] = 'www.prisma.cat';
     no(fn()=>PayPackReturnContext::resolve($viewA), 'wrong host');
@@ -49,7 +51,7 @@ try {
     $_SERVER['REQUEST_METHOD']='GET';
     no(fn()=>PayPackReturnContext::remember($intent,950), 'read cannot register new intent');
     $_SERVER['REQUEST_METHOD']='POST';
-    session_name('PRISMA_PAY_RETURN');session_id($cookie);session_start();
+    session_name('PRISMA_PAY_PACK_RETURN');session_id($cookie);session_start();
     $_SESSION['pack_return_v1'][$viewA]['expires_at'] = time()-1;
     session_write_close();
     no(fn()=>PayPackReturnContext::resolve($viewA), 'expired view');
