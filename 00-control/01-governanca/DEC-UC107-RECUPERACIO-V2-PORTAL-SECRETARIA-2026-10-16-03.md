@@ -14,14 +14,17 @@
 
 L'accés individual requereix matrícula en estat 0/1, IDPAG positiu i únic en tots els estats, i tipologia CURS/USOC individual o TALLER. PACK, GRUP i REGAL conserven les seves vies i tokens propis: un únic IDPAG legítim de múltiples participants no autoritza un comprovant individual d'aquest servei. No s'accepten V1 antics als lectors V2.
 
-## Contracte de codi i seguretat
+## Contracte de codi i seguretat · candidat actual
 
-- Autoritat comuna: web/inc/Uc107ConfirmationRecovery.php, amb SELECT de matrícula, verificació de titularitat, estat, producte i IDPAG, i Uc107ConfirmationTokenV2::issue() per l'ID original.
-- Portal: intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php, vista de pagaments-cursos.php i JS de confirmació. La sessió la valida CampusPaymentSession; el nou enllaç només viatja a PAY al fragment.
-- Secretaria: intranet/confirmacio-matricula.php amb LegacyInvoiceReadContext, SifAuthenticatedActor i IntranetMutationCsrf; només POST same-origin de reemissió. L'actor i els rols queden validats de nou al backend.
-- Traça de secretaria: migració additiva WEB 2026_10_16_uc107_confirmation_reissue_audit.sql, InnoDB, actor, ID de matrícula, referència i SHA-256 del bearer, sense DNI, correu ni token. Sense taula o INSERT restringit a aquesta taula, la reemissió és denegada.
-- Configuració privada: UC107_CONFIRMATION_RECOVERY_ENABLED=1, UC107_CONFIRMATION_RECOVERY_MASTER_KEY i UC107_CONFIRMATION_RECOVERY_STAFF_ROLES. Per a l'AEAD V2 el master ha de coincidir amb la clau actual WEB de params.keyEncriptar que utilitza el lector PAY. No es desa, es genera ni es transmet cap clau a GitHub. Abans del desplegament cal revisar expressament el risc de distribuir la clau històrica entre els processos del campus, intranet i WEB, o substituir aquesta distribució per un emissor privat que la mantingui dins WEB. Fins llavors, flag OFF.
-- Es reutilitzen WEB_DB_* i PRISMA_COURSE_ACCESS_CODE_ROOT per als clients autenticats; cap dependència de la BD de DEV apuntarà a PAY/WEB de producció.
+- **Autoritat exclusiva WEB:** web/inc/Uc107ConfirmationRecovery.php consulta WEB.inscripcions amb identitat acadèmica exacta i emet Uc107ConfirmationTokenV2::issue amb la clau vigent WEB.params.keyEncriptar. Aquesta clau no s'exporta ni al campus ni a la intranet.
+- **Broker signat:** web/ajax/uc107ConfirmationRecoveryInternal.php només accepta POST HTTPS del vhost WEB del mateix entorn, JSON acotat, timestamp ±90 segons, nonce de 128 bits i HMAC-SHA256 vinculat a mètode, ruta, canal i body. Uc107RecoverySignedProtocol separa credencials de portal i secretaria i denega secrets iguals. Uc107RecoveryPrivateClient connecta amb TLS verificat i sense redirects. Les peticions repetides queden bloquejades per UNIQUE REQUEST_HASH de la taula WEB d'auditoria.
+- **Portal:** intranet-alumne/meus-cursos.php, pagaments-cursos.php i ajax/cursos/obtenirUrlConfirmacio.php. CampusPaymentSession::open + confirm_sesskey per POST, sense dades civils del navegador; HMAC només de portal. El comprovant és accessible encara que estigui pagat. USUARI de WEB s'ha de correspondre literalment amb username de Moodle; no s'inventa mapatge a partir de DNI.
+- **Secretaria:** intranet/confirmacio-matricula.php, LegacyInvoiceReadContext, SifAuthenticatedActor i IntranetMutationCsrf; rol extra configurat, POST HTTPS same-origin, comprovació de la identitat pel personal i referència de cas. HMAC secretaria separat. WEB revalida el rol i la matrícula abans de lliurar un token.
+- **Auditoria per ambdós canals:** migració WEB 2026_10_16_uc107_confirmation_reissue_audit.sql, InnoDB, REQUEST_HASH únic, canal, actor (pseudònim per portal), ID original, referència i SHA-256 del bearer. Sense el bearer, clau, DNI o email. La transacció confirma aquesta auditoria abans del retorn de l'URL. DDL preparada, NO executada.
+- **Configuració privada i fallada tancada:** UC107_CONFIRMATION_RECOVERY_ENABLED=1 només després del cutover autoritzat; UC107_RECOVERY_PORTAL_HMAC_SECRET i UC107_RECOVERY_SECRETARY_HMAC_SECRET diferents i d'almenys 32 bytes; UC107_CONFIRMATION_RECOVERY_STAFF_ROLES explícit. La clau V2 continua exclusivament a WEB.params.keyEncriptar. WEB_DB_* només al servidor WEB emissor per a aquest circuit; els dos clients necessiten el client HMAC privat i les seves sessions vigents.
+- **Dependències d'entorn:** mateix SIF_ENV i origen WEB/PAY, PHP cURL/HTTPS, permisos staff i Moodle, taula i grants preparats, manifest de runtime de WEB i canal. Cap secret, flag, DDL ni servidor s'ha modificat en aquest desenvolupament.
+
+**SUPERADA PER la versió signada** la primera proposta de distribuir la clau mestra V2 als servidors Moodle/Intranet; no és una decisió funcional diferent ni activa V1.
 
 ## Alternatives descartades i historial
 
