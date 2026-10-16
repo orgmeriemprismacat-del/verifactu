@@ -29,7 +29,7 @@ class InscripcioPack{
          $stm->bind_param("d", $idUrl);
          $stm->execute();
          $stm->store_result();
-         if ( $stm->num_rows() <= 0 ) {
+         if ( $stm->num_rows <= 0 ) {
             $this->estat=0;
              throw new Exception('',2901);
          }
@@ -502,3 +502,4 @@ class InscripcioPack{
 
 }
 ?>
+
