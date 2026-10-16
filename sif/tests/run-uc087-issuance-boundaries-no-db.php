@@ -174,6 +174,36 @@ try {
         $foreignSnapshot['invoice']['billing']['country'] === 'FR'
         && $foreignSnapshot['invoice']['billing']['province'] === '');
 
+    // Non-ES province is genuinely optional, but a supplied value cannot
+    // contain invisible-only or XML-illegal codepoints in immutable billing.
+    foreach ([
+        'missing' => null,
+        'null' => null,
+    ] as $label => $unused) {
+        $candidate = $payload;
+        if ($label === 'missing') unset($candidate['billing']['province']);
+        else $candidate['billing']['province'] = null;
+        $frozen = $factory->freeze($candidate, 'A2026/000031', $date);
+        uc087BoundaryPass('foreign province optional: '.$label,
+            $frozen['invoice']['billing'] === $candidate['billing']);
+    }
+    foreach ([
+        'only NBSP' => "\u{00A0}",
+        'zero width only' => "\u{200B}",
+        'embedded NUL' => "Par\x00is",
+        'embedded U+FFFE' => "Par\u{FFFE}is",
+    ] as $label => $illegalProvince) {
+        $candidate = $payload;
+        $candidate['billing']['province'] = $illegalProvince;
+        uc087BoundaryReject('invalid optional foreign province: '.$label, 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000032', $date));
+    }
+    $accentedRegion = $payload;
+    $accentedRegion['billing']['province'] = 'Île-de-France';
+    $regionSnapshot = $factory->freeze($accentedRegion, 'A2026/000033', $date);
+    uc087BoundaryPass('legitimate accented foreign province stays immutable',
+        $regionSnapshot['invoice']['billing']['province'] === 'Île-de-France');
+
     $simplifiedWithoutRegion = $spanish;
     $simplifiedWithoutRegion['type'] = 'F2';
     unset($simplifiedWithoutRegion['billing']['province']);
