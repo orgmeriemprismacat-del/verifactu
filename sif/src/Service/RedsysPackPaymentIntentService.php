@@ -433,8 +433,12 @@ final class RedsysPackPaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
-            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
+            // Reuse must respect the exact UTC deadline, never the server timezone.
+            $utc = new \DateTimeZone('UTC');
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, $utc);
+            if (!$expiry instanceof \DateTimeImmutable
+                || $expiry->format('Y-m-d H:i:s') !== $expiresAt
+                || $expiry <= new \DateTimeImmutable('now', $utc)) {
                 throw SifException::conflict(
                     'PACK payment intent expired and requires reconciliation before retry'
                 );
