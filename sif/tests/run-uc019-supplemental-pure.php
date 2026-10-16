@@ -5,6 +5,7 @@ declare(strict_types=1);
 /**
  * No DB, no SMTP, no network. Ensures supplemental worker ownership cannot
  * overlap with main's existing COURSE worker or WEB gift sender.
+ * GRUP is receipt-only; it never attaches individual fiscal invoices.
  */
 require dirname(__DIR__) . '/src/autoload.php';
 
@@ -16,6 +17,7 @@ $codes = $cls->getConstant('APPROVED_CODES');
 if ($codes !== [
     'PACK_PAYMENT_CONFIRMED',
     'PACK_RECEIPT_CONFIRMED',
+    'GROUP_RECEIPT_CONFIRMED',
     'GIFT_PAYMENT_CONFIRMED',
 ]) {
     throw new RuntimeException('Supplemental SMTP worker template ownership changed');
