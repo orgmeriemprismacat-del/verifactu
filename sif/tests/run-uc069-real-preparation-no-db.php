@@ -152,6 +152,20 @@ namespace {
         $check('Missing owner policy blocks foreign domicile', $denied);
     }
     $commands = new \Prisma\Sif\Service\InvoiceBeforePaymentCommandService($pdo, $pdo, $prep);
+    $correctedPreview = $commands->preview([11, 12], 8, 'operator-test', [
+        'actor_role' => 'FACTURACIO', 'billing_country' => 'ES',
+        'billing_id_type' => 'NIF', 'billing_province' => 'Girona',
+        'billing_document' => 'B12345674', 'fiscal_year' => 2026,
+    ]);
+    $withCoreGuard = class_exists(\Prisma\Sif\Service\FiscalRecipientIdentificationBoundary::class);
+    $check('Incomplete legacy CIF preview is readable but never bypasses missing UC087 guard',
+        $correctedPreview['ok'] === true
+        && $correctedPreview['billing']['nif'] === 'B12345674'
+        && ($correctedPreview['context']['billing_document_source'] ?? null) === 'OPERATOR_DECLARED'
+        && $correctedPreview['fiscal_confirmation_ready'] === $withCoreGuard
+        && ($withCoreGuard
+            ? $correctedPreview['fiscal_confirmation_error'] === null
+            : ($correctedPreview['fiscal_confirmation_error']['code'] ?? null) === 409));
     $ready = $commands->preview([11, 12], 7, 'operator-test', [
         'actor_role' => 'FACTURACIO', 'billing_country' => 'ES', 'billing_id_type' => 'NIF',
         'billing_province' => 'Girona', 'fiscal_year' => 2026,
