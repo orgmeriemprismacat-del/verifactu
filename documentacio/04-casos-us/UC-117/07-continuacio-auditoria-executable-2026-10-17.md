@@ -26,6 +26,8 @@
 | `web/inc/CourseRegistrationPromotionGuard.php` | `1fde33b90f89` | #967 `b47a87b4addf` | **PENDENT RECONCILIACIÓ** de lock, comprovació de regla i fingerprint |
 | `sif/config/pay-domain-deployment.json` | `7f9f0398a404` | #967 `cd658498236e`; #976 també toca manifest | **RECONCILIACIÓ PENDENT**; main empaqueta personal, #967 afegeix trobades i fingerprint |
 
+**Fitxer legacy deliberadament NO PROMOCIONAT:** `codi-drive/web-actual/ajax/obtenirCorreusValidsPromo.php` i `original/web/ajax/obtenirCorreusValidsPromo.php` són el mateix blob `4cd6843a9d9a55c353ceeba8bd255cb4f2f73270`. La ruta homòloga a `web/ajax/` és absent al main examinat. És un script històric de campanya novembre 2023 amb `INSERT INTO promocions`, any/data/percentatge/codi literals, lectures de mailing/DNI i cap comprovació visible d'autorització. **Classificació: SUBSTITUÏT/NO PROMOCIONAR**; reintroduir-lo vulneraria la prohibició de restaurar escriptures antigues. No confondre aquest generador amb un servei idempotent d'emissió UC-117. No s'ha executat.
+
 No s'han alterat `original/` ni `codi-drive/`. Cap còpia massiva ni cap escriptura fiscal anterior ha estat recuperada.
 
 ## 3. Recorregut executable i excepcions
