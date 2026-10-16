@@ -40,23 +40,23 @@ final class RedsysPackPaymentStatusService
             // A PROCESSED job is necessary but not sufficient. A charge without
             // complete fiscal allocation must never be shown as CONFIRMED.
             $statement = $db->prepare(
-                "SELECT UUID_PAYMENT, IMPORT, TIPUS_MOVIMENT, ESTAT
+                "SELECT UUID_PAYMENT, DS_ORDER, IDPAG, IMPORT, TIPUS_MOVIMENT, ESTAT
                    FROM payment_transaction
-                  WHERE DS_ORDER = ? AND IDPAG = ? AND TIPUS_MOVIMENT = 'CHARGE'
-                  ORDER BY UUID_PAYMENT LIMIT 3"
+                  WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
+                  ORDER BY UUID_PAYMENT LIMIT 2"
             );
-            $statement->execute([$dsOrder, $idpag]);
+            $statement->execute([$dsOrder, $dsOrder]);
             $charges = $statement->fetchAll(\PDO::FETCH_ASSOC);
             if (count($charges) === 1) {
                 $statement = $db->prepare(
                     'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, f.ESTAT_FACTURA
                        FROM payment_allocation pa
                   LEFT JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
-                      WHERE pa.UUID_PAYMENT = ? ORDER BY pa.ID LIMIT 1001'
+                      WHERE pa.UUID_PAYMENT = ? ORDER BY pa.ID LIMIT 10001'
                 );
                 $statement->execute([(string) $charges[0]['UUID_PAYMENT']]);
                 $allocations = $statement->fetchAll(\PDO::FETCH_ASSOC);
-                if (count($allocations) > 1000) $allocations = [];
+                if (count($allocations) > 10000) $allocations = [];
                 $statement = $db->prepare(
                     "SELECT fm.UUID_FACTURA, fm.IMPORT, fm.ID_INSC_DESTI,
                             fm.CURRENCY, fl.SOURCE_TYPE, fl.SOURCE_ID
@@ -64,11 +64,11 @@ final class RedsysPackPaymentStatusService
                   LEFT JOIN factura_linia fl ON fl.ID = fm.ID_FACTURA_LINIA
                        AND fl.UUID_FACTURA = fm.UUID_FACTURA
                       WHERE fm.UUID_PAYMENT = ? AND fm.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
-                   ORDER BY fm.ID LIMIT 2001"
+                   ORDER BY fm.ID LIMIT 20001"
                 );
                 $statement->execute([(string) $charges[0]['UUID_PAYMENT']]);
                 $funds = $statement->fetchAll(\PDO::FETCH_ASSOC);
-                if (count($funds) > 2000) $funds = [];
+                if (count($funds) > 20000) $funds = [];
             }
         }
         $result = PackReturnReceiptStatusPolicy::classify(
