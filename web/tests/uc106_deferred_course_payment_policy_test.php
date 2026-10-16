@@ -14,7 +14,7 @@ if (PHP_SAPI !== 'cli') {
 
 require dirname(__DIR__) . '/inc/JasomNovicePaymentGate.php';
 
-function enrollment(array $overrides = []): array
+function uc106Enrollment(array $overrides = []): array
 {
     return array_replace([
         'enrollment_id' => 710,
@@ -32,7 +32,7 @@ function enrollment(array $overrides = []): array
     ], $overrides);
 }
 
-function requestPayment(array $overrides = []): array
+function uc106PaymentRequest(array $overrides = []): array
 {
     return array_replace([
         'idPag' => '700',
@@ -41,7 +41,7 @@ function requestPayment(array $overrides = []): array
     ], $overrides);
 }
 
-function mustReject(callable $callback, string $reason): void
+function uc106MustReject(callable $callback, string $reason): void
 {
     try {
         $callback();
@@ -56,7 +56,7 @@ function mustReject(callable $callback, string $reason): void
 
 $tests = [
     'unpaid_years_old_keeps_original_enrollment' => static function (): void {
-        $result = JasomNovicePaymentGate::authorizeEnrollment(enrollment(), requestPayment());
+        $result = JasomNovicePaymentGate::authorizeEnrollment(uc106Enrollment(), uc106PaymentRequest());
         if ($result['idpag'] !== '700' || $result['enrollment_id'] !== 710
             || $result['payment_amount'] !== '120.00' || $result['already_paid_amount'] !== '0.00'
             || $result['total_amount'] !== '120.00') {
@@ -69,8 +69,8 @@ $tests = [
         }
     },
     'repeat_preview_keeps_same_enrollment_and_data' => static function (): void {
-        $source = enrollment();
-        $post = requestPayment();
+        $source = uc106Enrollment();
+        $post = uc106PaymentRequest();
         $first = JasomNovicePaymentGate::authorizeEnrollment($source, $post);
         $second = JasomNovicePaymentGate::authorizeEnrollment($source, $post);
         if ($first !== $second || $source['enrollment_id'] !== 710 || $source['already_paid'] !== '0.00') {
@@ -78,15 +78,15 @@ $tests = [
         }
     },
     'unapproved_partial_charge_rejected' => static function (): void {
-        mustReject(
-            static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(enrollment(), requestPayment(['importPagare' => '50.00'])),
+        uc106MustReject(
+            static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(uc106Enrollment(), uc106PaymentRequest(['importPagare' => '50.00'])),
             'Non-fractional partial payment'
         );
     },
     'authorized_fractional_charge_uses_current_debt' => static function (): void {
         $result = JasomNovicePaymentGate::authorizeEnrollment(
-            enrollment(['fractional' => 1, 'already_paid' => '20.00']),
-            requestPayment(['importPagare' => '50.00'])
+            uc106Enrollment(['fractional' => 1, 'already_paid' => '20.00']),
+            uc106PaymentRequest(['importPagare' => '50.00'])
         );
         if ($result['enrollment_id'] !== 710 || $result['payment_amount'] !== '50.00'
             || $result['already_paid_amount'] !== '20.00' || $result['fractional'] !== true) {
@@ -94,35 +94,35 @@ $tests = [
         }
     },
     'fully_paid_cannot_generate_another_payment' => static function (): void {
-        mustReject(
-            static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(enrollment(['already_paid' => '120.00']), requestPayment()),
+        uc106MustReject(
+            static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(uc106Enrollment(['already_paid' => '120.00']), uc106PaymentRequest()),
             'Fully paid course'
         );
     },
     'wrong_course_and_noncanonical_idpag_rejected' => static function (): void {
-        mustReject(
-            static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(enrollment(), requestPayment(['codiCurs' => 'DIFFERENT'])),
+        uc106MustReject(
+            static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(uc106Enrollment(), uc106PaymentRequest(['codiCurs' => 'DIFFERENT'])),
             'Different course'
         );
-        mustReject(
-            static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(enrollment(), requestPayment(['idPag' => '7e2'])),
+        uc106MustReject(
+            static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(uc106Enrollment(), uc106PaymentRequest(['idPag' => '7e2'])),
             'Scientific-notation IDPAG'
         );
     },
     'pending_novice_validation_not_bypassed_by_later_payment' => static function (): void {
-        mustReject(
+        uc106MustReject(
             static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(
-                enrollment(['course_code' => 'JASOM', 'novice_row_present' => true, 'novice_decision' => 0]),
-                requestPayment(['codiCurs' => 'JASOM'])
+                uc106Enrollment(['course_code' => 'JASOM', 'novice_row_present' => true, 'novice_decision' => 0]),
+                uc106PaymentRequest(['codiCurs' => 'JASOM'])
             ),
             'Unvalidated novice enrollment'
         );
     },
     'unvalidated_prisma_student_discount_not_bypassed' => static function (): void {
-        mustReject(
+        uc106MustReject(
             static fn (): array => JasomNovicePaymentGate::authorizeEnrollment(
-                enrollment(['discount_type' => 1, 'discount_status' => 0]),
-                requestPayment()
+                uc106Enrollment(['discount_type' => 1, 'discount_status' => 0]),
+                uc106PaymentRequest()
             ),
             'Unvalidated student discount'
         );
