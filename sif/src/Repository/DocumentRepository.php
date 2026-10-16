@@ -36,14 +36,22 @@ final class DocumentRepository
 
         $hash = hash('sha256', $contents);
 
-        $db->prepare(
+        $statement = $db->prepare(
             'INSERT INTO factura_documents (UUID_FACTURA, TIPUS, PATH_FITXER, HASH_FITXER, ESTAT)
              VALUES (?, ?, ?, ?, ?)'
-        )->execute([$uuidFactura, $type, $path, $hash, $status]);
+        );
+        if ($statement === false || !$statement->execute([$uuidFactura, $type, $path, $hash, $status])) {
+            throw SifException::unavailable('Document metadata could not be persisted');
+        }
+
+        $documentId = $db->lastInsertId();
+        if ($documentId === false || !ctype_digit($documentId) || (int) $documentId <= 0) {
+            throw SifException::unavailable('Document metadata insert id is invalid');
+        }
 
         return [
             'ok' => true,
-            'document_id' => (int) $db->lastInsertId(),
+            'document_id' => (int) $documentId,
             'hash' => $hash,
             'status' => $status,
         ];
