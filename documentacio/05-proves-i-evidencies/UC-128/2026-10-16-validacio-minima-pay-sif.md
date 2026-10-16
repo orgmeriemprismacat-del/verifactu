@@ -1,5 +1,7 @@
 # UC-128 · Evidència de correcció mínima PAY → SIF — 16/10/2026
 
+> **EVIDÈNCIA HISTÒRICA — SUPERADA PARCIALMENT PER [dossier 02](../../04-casos-us/UC-128/02-coordinacio-uc087-csp-2026-10-16.md).** Els 41/41 PASS atribuïts al conjunt anterior només pertanyen als blobs indicats aquí, **no** al HEAD actual de #945: s'han retirat els dos canvis de validador per evitar una implementació competidora de #942; els scripts inline també s'han eliminat perquè la CSP els bloquejava. Proves noves de contracte 9+11 pendents d'integració al front propietari, sense PASS del HEAD actual; UI revisada 4/4 amb comprovacions estàtiques sobre blobs reals.
+
 **Abast:** només dada `billing.province` quan el país fiscal confirmat és `ES`. No és una verificació postal CP–població, ni un E2E ni una certificació fiscal.
 
 ## Fonts exactes provades i procedència
