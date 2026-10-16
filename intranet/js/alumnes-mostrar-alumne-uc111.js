@@ -150,6 +150,19 @@
 		});
 	}
 
+	// Standalone staff consultation; reuse the existing SIF renderer rather
+	// than promoting the unrelated legacy AJAX general page dispatcher.
+	$(document).on('submit.uc111', '#uc111-promotion-lookup', function (event) {
+		event.preventDefault();
+		var dni = String($('#uc111-identity').val() || '').trim();
+		if (!dni || dni.length > 30) {
+			$('#promocio-docent-novell').remove();
+			$('#resultats-cerca').html("<p role='alert'>Identificació de l’alumne no vàlida.</p>");
+			return;
+		}
+		loadPromotion(dni);
+	});
+
 	$(document).on('ajaxComplete.uc111', function (_event, _xhr, settings) {
 		var url = String((settings && settings.url) || '');
 		if (url.indexOf('alumnes/mostrarInformacioUsuari.php') === -1) return;
