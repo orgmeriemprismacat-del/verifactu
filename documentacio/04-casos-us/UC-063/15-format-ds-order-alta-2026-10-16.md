@@ -23,8 +23,10 @@
 - `RedsysCallbackTest`: disset identificadors de prova substituïts per ordres bancàries, incloses les rutes de callback desconegut, REVIEW, resposta KO i col·lisió. A més, els **tres escenaris de callback per intenció caducada** ja no creen una intenció amb data 2000 (prohibit pel guard integrat de #875): primer creen la intenció amb termini futur i després simulen el transcurs del temps mitjançant `UPDATE redsys_payment_intent SET EXPIRES_AT = ...` en la BD de proves. La semàntica del callback continua sent l'objectiu de cada test.
 - `RedsysCallbackWorkerTest`: tretze ordres literals i el cas indexat de resultat invàlid substituïts per identificadors compatibles, sense canviar `claim`, `fencing`, revocació ni expectatives de facturació.
 - `RedsysCoursePaymentStatusServiceTest`: nou ordres literals `STATUS...` substituïdes per identificadors vàlids, mantenint les transicions, consultes i identitats d'inscripció.
+- `RedsysGiftPaymentStatusServiceTest`: cinc ordres `GIFTSTATUS...` fictícies adaptades al format del circuit signat, mantenint els estats i la traça de REGAL.
+- `RedsysPackPaymentIntentServiceTest`: a més de l'outbox, les dues ordres dinàmiques `910PACKFRAC1/2` del test de fraccions compartides passen a `910000000101/102`, sense perdre'n la distinció.
 - El test `RedsysGiftWorkerEndToEndTest` ja usava `770000000101` i no necessita canvis.
-- **Execució PHP local focalitzada** sobre el patró: PHP 8.4.24, 8 formats vàlids acceptats + 10 invàlids rebutjats = **18/18 PASS del patró**. No és execució de `RedsysPaymentIntentService` ni dels tests versionats.
+- **Execució PHP local focalitzada** sobre el patró: PHP 8.4.24, 8 formats vàlids acceptats + 10 invàlids rebutjats + 1.000 ordres generades + 2 ordres dinàmiques PACK = **1.020/1.020 PASS del patró**, inclòs lint del script local. No és execució de `RedsysPaymentIntentService` ni dels tests versionats.
 - Els dos nous tests unitaris estan **escrits**, però no es pot afirmar que s'han executat com a suite; la instal·lació local no té checkout GitHub autenticat, `pdo_mysql` ni MySQL. GitHub Actions dels runs anteriors tenia `steps=null` i logs `BlobNotFound`; issue d'infraestructura #793.
 
 ## Fronts compartits i decisions
