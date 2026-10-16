@@ -14,6 +14,7 @@ $classes = [
     \Prisma\Sif\Tests\Unit\ManualInstallmentPaymentPayloadBuilderTest::class,
     \Prisma\Sif\Tests\Unit\InstallmentAllocationOwnershipCaseTest::class,
     \Prisma\Sif\Tests\Unit\InstallmentInvoiceEligibilityPolicyTest::class,
+    \Prisma\Sif\Tests\Unit\ManualInstallmentReceiptIdentityPolicyTest::class,
     \Prisma\Sif\Tests\Unit\InstallmentPaymentAuditTrailTest::class,
     \Prisma\Sif\Tests\Unit\InternalInstallmentPaymentGatewayBoundaryTest::class,
     \Prisma\Sif\Tests\Unit\InstallmentReceiptSemanticsTest::class,
