@@ -8,6 +8,12 @@
 - **Font normativa tècnica local real**: `sif/resources/aeat/SuministroInformacion.xsd`, Git blob `4f1dff055944561b500db64d4a31921ae15a31d4`. `PersonaFisicaJuridicaType` té `NombreRazon` i un `choice` **NIF o IDOtro**; `IDOtroType` conté `CodigoPais` (CountryType2), `IDType` (02/03/04/05/06/07) i `ID` (TextMax20Type). No s'ha d'inferir un tipus documental a partir del domicili.
 - Referència AEAT: [identificació fiscal d'estrangers](https://sede.agenciatributaria.gob.es/Sede/impuestos-tasas/iva/iva-libros-registro-iva-traves-aeat/preguntas-tecnicas-frecuentes.html) i [FAQ registres de facturació](https://www3.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/registros-facturacion-alta.html). **PENDENT VALIDACIÓ FISCAL** del contracte aplicat als serveis formatius de PrisMa.
 
+## Enduriment additiu de país contra l'XSD (revisió posterior)
+
+El camp país del receptor fiscal conserva **ES com a default inicial** i el país documental és una dada diferent. S'ha detectat que el control pur anterior només validava dues lletres; el `CountryType2` del XSD oficial conté una enumeració tancada de **246 codis** (blob `4f1dff055944561b500db64d4a31921ae15a31d4`). Ara el guard consulta `sif/src/Aeat/AeatRecipientCountryCatalog.php`, amb un test de paritat de la mateixa enumeració a `sif/tests/run-uc087-country-xsd-no-db.php`. Per exemple `GB` és admès i `UK`/`ZZ` no; es rebutgen abans d'emetre un registre fiscal incompatible.
+
+**Provat localment:** PHP 8.4.24 lint dels nous fitxers i 22/22 regressions del guard + 9/9 comprovacions del catàleg; tots els fitxers provats corresponen als blobs publicats. La paritat local és contra l'extracte fidel dels codis CountryType2 obtingut del XSD, **no** contra l'XSD complet; el runner remot fa la comprovació amb el fitxer íntegre quan s'executi. Veure [evidència separada](../../05-proves-i-evidencies/UC-087/2026-10-16-paritat-pais-xsd.md). No equival a test d'XML complet, emissió real o habilitació d'IDOtro.
+
 ## Regles que no canvien
 
 La responsable ha concretat sis dades del receptor fiscal: identificació (etiquetada DNI al formulari), nom fiscal/raó social, direcció, població, província i país fiscal. **El país es preselecciona ES** i es pot canviar. Codi postal i correu consten en altres circuits i tenen dependències operatives; no es confirma aquí cap obligatorietat nova general. Participant, pagador i receptor fiscal poden ser diferents. L'emissor, impostos, imports i detalls de la factura els fixa el SIF, no el formulari.
