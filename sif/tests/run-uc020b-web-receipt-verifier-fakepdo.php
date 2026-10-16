@@ -123,6 +123,8 @@ $db=new Uc020bVerifierPdo();$db->receipts=[makeReceipt('APPROVED',8,1,'81.00','8
 $db=new Uc020bVerifierPdo();$projection=projectionData();$projection['web_receipt_sha256']=str_repeat('f',64);blocked(409,fn()=>verify($db,null,null,$projection),'DONE checksum changed');
 $db=new Uc020bVerifierPdo();$projection=projectionData();$projection['web_receipt_at_utc']='2026-10-16 11:22:34';blocked(409,fn()=>verify($db,null,null,$projection),'DONE recorded time changed');
 $db=new Uc020bVerifierPdo();$op=opData();$op['SOURCE_TYPE']='PAGAMENT';blocked(409,fn()=>verify($db,null,$op),'non enrollment operation');
+$db=new Uc020bVerifierPdo();$op=opData();$op['SOURCE_ID']=true;blocked(409,fn()=>verify($db,null,$op),'boolean enrollment source rejected');
+$db=new Uc020bVerifierPdo();$op=opData();$op['SOURCE_ID']=712.0;blocked(409,fn()=>verify($db,null,$op),'float enrollment source rejected');
 $db=new Uc020bVerifierPdo();$case=caseData();$case['STATUS']='PENDING';blocked(409,fn()=>verify($db,$case),'unresolved case');
 $db=new Uc020bVerifierPdo();$case=caseData();$case['DISCOUNT_TYPE']='4';blocked(409,fn()=>verify($db,$case),'USOC not sensitive');
 $db=new Uc020bVerifierPdo();$db->receipts[0]['QUOTE_REVISION']='tamper';blocked(409,fn()=>verify($db),'receipt metadata tamper');

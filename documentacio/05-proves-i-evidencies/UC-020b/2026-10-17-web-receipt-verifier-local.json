@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-17",
+  "pr": 973,
+  "scope": "UC020b independent WEB receipt verifier",
+  "previous_pr_head": "9464e902793878ca796393679874965c6a2ddcd9",
+  "source_blob_sha": "a0e32de251dadc811f06f26e274d3853d478e0bc",
+  "test_blob_sha": "92db43068b86aa830d8acbd53df564119929e434",
+  "test_command": "php sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php",
+  "php_version": "8.4.24",
+  "cases_pass": 46,
+  "cases_fail": 0,
+  "lints_pass": 2,
+  "source_and_test_blob_match_local": true,
+  "dependencies": "The local isolated harness uses functional stand-ins for three existing repo dependency classes; rerun on full checkout required.",
+  "types_of_checks": [
+    "approved and rejected AP/ordinary",
+    "mandatory database engine InnoDB",
+    "same order of FOR UPDATE locks as WEB writer",
+    "receipt SHA checksum & SIF projection hashes",
+    "WEB enrollment and course matching",
+    "retry for DONE",
+    "no writes, rollback on failure",
+    "strict input and transaction outcomes"
+  ],
+  "unrun": [
+    "Full checkout using actual SIF dependency blobs",
+    "MySQL/InnoDB real transactions",
+    "HTTP/HMAC/CSRF",
+    "payment fence #996",
+    "SMTP/AEAT/Redsys/E2E"
+  ],
+  "note": "This verifier implements read-only receipt sourcing for a trusted finalizer callback, not an authentication service or an all-channel payment fence."
+}

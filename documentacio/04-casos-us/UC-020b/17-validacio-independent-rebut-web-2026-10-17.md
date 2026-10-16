@@ -27,7 +27,7 @@ $verifyDurableWebReceipt = static fn (PDO $web, array $case, array $op, array $p
 
 ## Proves executades i no executades
 
-Runner nou: `sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php`, **44/44 PASS**, PHP 8.4.24 CLI. `php -l` dels dos fitxers **PASS**. El fitxer de servei i el runner locals coincideixen byte a byte amb els Git blobs publicats: servei `bfaa19a51f22c3c93dba62e4260d63e8a42553ab`, test `4d33841a98190692db687c724f5b16a79ccd2328`.
+Runner nou: `sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php`, **46/46 PASS**, PHP 8.4.24 CLI. `php -l` dels dos fitxers **PASS**. El fitxer de servei i el runner locals coincideixen byte a byte amb els Git blobs publicats: servei `a0e32de251dadc811f06f26e274d3853d478e0bc`, test `92db43068b86aa830d8acbd53df564119929e434`.
 
 La prova local utilitza una reproducció lleugera dels mètodes rellevants de `SensitiveDiscountWebReceipt`, `DecimalAmount` i `SifException`, no un checkout complet d'aquells blobs. Els tests versionats inclouen les dependències **reals** del repositori i s'han de tornar a executar dins del checkout per acreditar la integració completa. Els casos cobreixen aprovació, denegació AP/ordinària, camps exactes, ordre de locks, gestió de transacció, manca de DDL, duplicats, hashes/temps/curs/import falsos, precisió i rollback.
 
@@ -36,3 +36,5 @@ La prova local utilitza una reproducció lleugera dels mètodes rellevants de `S
 ## Pendents de codi i decisions
 
 Productor WEB/INTRANET autenticat amb operació comercial i permisos vigents; configuració de `paymentFence` universal al front propietari #996; composició real del finalitzador amb aquest verificador i el resolvedor de cotització; notificacions postcommit; decisions sobre regla fiscal/compatibilitat/retenció i verificació dels textos lliures. El P05 de main continua sota el seu contracte separat: no reactivar llegat.
+
+**Enduriment del tall final:** comprovar la resposta estricta d'inici/commit de la transacció WEB, rebutjar `SOURCE_ID` booleà/float (encara que PHP els pugui convertir), i retornar sempre error abans d'inferir una lectura confirmada. Dues regressions noves: **46/46 PASS**.

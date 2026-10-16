@@ -40,7 +40,7 @@ final class SensitiveDiscountWebReceiptVerifier
         if (!self::uuid($validation) || !self::uuid($operationId)
             || $operationId !== ($operation['UUID_OPERATION'] ?? null)
             || ($operation['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO'
-            || !is_scalar($sourceId) || !preg_match('/^[1-9][0-9]{0,9}$/D', (string)$sourceId)
+            || (!is_string($sourceId) && !is_int($sourceId)) || !preg_match('/^[1-9][0-9]{0,9}$/D', (string)$sourceId)
             || (int)$sourceId > 2147483647
             || !in_array($case['STATUS'] ?? null, ['APPROVED','REJECTED'], true)
             || !in_array((string)($case['DISCOUNT_TYPE'] ?? ''), ['5','6','7','8'], true)
@@ -65,7 +65,9 @@ final class SensitiveDiscountWebReceiptVerifier
             throw SifException::unavailable('UC020b WEB receipt tables are not transactional.');
         }
 
-        $webDb->beginTransaction();
+        if ($webDb->beginTransaction() !== true) {
+            throw SifException::unavailable('UC020b cannot begin verified WEB read transaction.');
+        }
         try {
             // Lock in the same order as SensitiveDiscountWebProjectionWriter:
             // enrollment first, receipt second. Neither query mutates data.
@@ -116,7 +118,9 @@ final class SensitiveDiscountWebReceiptVerifier
                     && $projection['web_receipt_at_utc'] !== $receipt['recorded_at_utc'])) {
                 throw SifException::conflict('UC020b WEB receipt and current enrollment are not reconciled.');
             }
-            $webDb->commit();
+            if ($webDb->commit() !== true) {
+                throw SifException::conflict('UC020b WEB read transaction could not commit.');
+            }
             return $receipt;
         } catch (\Throwable $e) {
             if ($webDb->inTransaction()) $webDb->rollBack();

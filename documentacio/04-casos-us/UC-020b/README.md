@@ -158,3 +158,7 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 ## 15. Finalització SIF amb rebut WEB verificat — 16/10/2026
 
 [Servei, errors, proves i dependències](15-finalitzacio-sif-rebut-web-2026-10-16.md): `SensitiveDiscountProjectionFinalizer` conclou SIF amb dos UPDATE transaccionals únicament després de verificar actor, REVIEW, proposta, **fence de tots els cobraments**, rebut WEB durable i imports exactes. Replays iguals no dupliquen; fallades parcials fan rollback SIF. **29/29 PASS** addicionals i 2 lint PHP, acumulat del lot **273/273 PASS i 20/20 lints** aïllats. El finalitzador no executa WEB CAS ni existeix encara el productor real de rebut; per això cap flag, merge o pagament s'ha activat i la UC no és finalitzada.
+
+## 17. Verificació independent del rebut WEB — 17/10/2026
+
+[Rebut WEB verificat de forma independent](17-validacio-independent-rebut-web-2026-10-17.md): 46 casos PHP CLI amb PDO simulat PASS; lectura WEB InnoDB bloquejada, verificació de SHA, consentiment, matrícula, import i data, sense activar el pagament. Dependència del fence compartit #996 abans de GO.
