@@ -9,6 +9,7 @@ on:
       - 'sif/tests/Integration/PrivateDocumentWriterTest.php'
       - 'sif/tests/Unit/VerifactuFiscalPdfRendererTest.php'
       - 'sif/tests/run-uc078-*.php'
+      - 'sif/tests/run-uc087-pdf-identity-no-db.php'
       - 'sif/config/pay-domain-deployment.json'
       - '.github/workflows/uc078-pdf-custody.yml'
   workflow_dispatch:
@@ -36,6 +37,7 @@ jobs:
           php -l sif/tests/run-uc078-private-custody-pure.php
           php -l sif/tests/run-uc078-worker-root-boundary-pure.php
           php -l sif/tests/run-uc078-renderer-pure.php
+          php -l sif/tests/run-uc087-pdf-identity-no-db.php
       - name: PAY runtime files remain in deployment allowlist
         run: |
           node - <<'NODE'
@@ -57,3 +59,5 @@ jobs:
         run: php sif/tests/run-uc078-worker-root-boundary-pure.php
       - name: PDF renderer contract (synthetic engine)
         run: php sif/tests/run-uc078-renderer-pure.php
+      - name: UC-087 official recipient choice in PDF (no DB or PDF engine)
+        run: php sif/tests/run-uc087-pdf-identity-no-db.php
