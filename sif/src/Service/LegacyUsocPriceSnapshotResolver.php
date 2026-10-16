@@ -79,6 +79,10 @@ final class LegacyUsocPriceSnapshotResolver
             || !is_string($terms['discount_amount'] ?? null)
             || !is_string($terms['contract_amount'] ?? null)
             || !is_string($terms['student_amount'] ?? null)
+            || !is_string($terms['entity_amount'] ?? null)
+            || !is_string($terms['base_amount'] ?? null)
+            || !is_string($terms['approval_ref'] ?? null)
+            || trim($terms['approval_ref']) === ''
         ) {
             throw SifException::conflict('USOC contract terms are incomplete or for another price');
         }
@@ -94,6 +98,8 @@ final class LegacyUsocPriceSnapshotResolver
         }
         if ($amounts['contract_amount'] !== $terms['contract_amount']
             || $amounts['student_amount'] !== $terms['student_amount']
+            || $amounts['base_amount'] !== $terms['base_amount']
+            || $amounts['entity_amount'] !== $terms['entity_amount']
         ) {
             throw SifException::conflict('USOC approved contract terms differ from WEB amounts');
         }
@@ -106,6 +112,7 @@ final class LegacyUsocPriceSnapshotResolver
             'student_amount' => $amounts['student_amount'],
             'entity_amount' => $amounts['entity_amount'],
             'contract_ref' => $terms['contract_ref'],
+            'approval_ref' => $terms['approval_ref'],
             'financing_mode' => 'ENTITY_SHARE',
             'discount_type' => 4,
         ];
