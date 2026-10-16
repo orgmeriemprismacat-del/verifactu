@@ -94,36 +94,52 @@ final class ManualInstallmentPaymentService
     private function persistForInvoice(array $invoice, array $payload, ?callable $afterPersist, bool $workspace = false): array
     {
         $fundResult = null;
-        $wrappedAfterPersist = $afterPersist === null && !$workspace
-            ? null
-            : function (\PDO $db, array $paymentPayload, array $paymentResult) use (
-                $afterPersist,
-                $invoice,
-                $workspace,
-                &$fundResult
-            ): void {
-                if ($workspace) {
-                    // Same writer and transaction as the staged generic route.
-                    // An attribution failure rolls back before a success audit.
-                    $fundResult = (new InstallmentEnrollmentFundAllocationService(
-                        new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator())
-                    ))->allocate($db, $paymentPayload, $paymentResult);
+        // Every NEW direct or workspace installment uses the same canonical
+        // enrollment-fund writer in the payment transaction. Historical
+        // MANUAL|FRACCIO replays must never create missing funds as a backfill.
+        $wrappedAfterPersist = function (
+            \PDO $db,
+            array $paymentPayload,
+            array $paymentResult
+        ) use ($afterPersist, $invoice, $workspace, &$fundResult): void {
+            $reused = ($paymentResult['idempotency_reused'] ?? false) === true;
+            if ($workspace || !$reused) {
+                $movements = new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(
+                    new \Prisma\Sif\Domain\UuidGenerator()
+                );
+                if ($workspace && $reused
+                    && $movements->findExternalAllocationsForPayment(
+                        $db,
+                        (string) ($paymentResult['uuid_payment'] ?? ''),
+                        true
+                    ) === []
+                ) {
+                    // Never let a route change silently manufacture an
+                    // attribution for a historical confirmed receipt.
+                    throw SifException::conflict(
+                        'Confirmed installment has no enrollment fund lot; reconcile before replay'
+                    );
                 }
-                $enriched = $paymentResult;
-                $enriched['uuid_factura'] = $invoice['UUID_FACTURA'];
-                $enriched['num_visible'] = $invoice['NUM_VISIBLE'];
-                if ($fundResult !== null) {
-                    $enriched['enrollment_fund_allocation'] = $fundResult;
-                }
-                if ($afterPersist !== null) {
-                    $afterPersist($db, $paymentPayload, $enriched);
-                }
-            };
+                $fundResult = (new InstallmentEnrollmentFundAllocationService(
+                    $movements
+                ))->allocate($db, $paymentPayload, $paymentResult);
+            }
+
+            $enriched = $paymentResult;
+            $enriched['uuid_factura'] = $invoice['UUID_FACTURA'];
+            $enriched['num_visible'] = $invoice['NUM_VISIBLE'];
+            if ($fundResult !== null) {
+                $enriched['enrollment_fund_allocation'] = $fundResult;
+            }
+            if ($afterPersist !== null) {
+                $afterPersist($db, $paymentPayload, $enriched);
+            }
+        };
 
         $result = $this->payments->registerPayment($payload, $wrappedAfterPersist);
         $result['uuid_factura'] = $invoice['UUID_FACTURA'];
         $result['num_visible'] = $invoice['NUM_VISIBLE'];
-        if ($workspace) {
+        if ($fundResult !== null) {
             $result['enrollment_fund_allocation'] = $fundResult;
         }
 
