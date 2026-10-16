@@ -41,6 +41,28 @@ try {
 			throw new RuntimeException('COURSE_ACCESS_ENROLLMENT_CHANGED', 409);
 		}
 		$originalIdPag = $courseAccess['idpag'];
+	} elseif (UsocPaymentHandoffToken::matches($accessToken)) {
+		$claims = UsocPaymentHandoffToken::verify($accessToken);
+		$stmt = $connexio->prepare('SELECT ID, IDPAG, CORREU, TIPUS_DESC, VALID_DESC, '
+			. 'USOC_PAYMENT_MODEL, ENTITAT, `INSC CURS`, TIPUS_INSC '
+			. 'FROM inscripcions WHERE IDPAG = ? LIMIT 2');
+		$idpagClaim = (string) $claims['idpag'];
+		$stmt->bind_param('s', $idpagClaim);
+		$stmt->execute();
+		$stmt->store_result();
+		if ($stmt->num_rows !== 1) {
+			throw new RuntimeException('USOC_HANDOFF_ENROLLMENT_NOT_UNIQUE', 409);
+		}
+		$stmt->bind_result($id, $idpag, $email, $type, $valid, $model, $entity, $state, $product);
+		$stmt->fetch();
+		UsocPaymentHandoffToken::assertEnrollment($claims, [
+			'ID' => $id, 'IDPAG' => $idpag, 'CORREU' => $email,
+			'TIPUS_DESC' => $type, 'VALID_DESC' => $valid,
+			'USOC_PAYMENT_MODEL' => $model, 'ENTITAT' => $entity,
+			'INSC CURS' => $state, 'TIPUS_INSC' => $product,
+		]);
+		$connexio->closeStmt();
+		$originalIdPag = $claims['idpag'];
 	} else {
 		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";

@@ -18,6 +18,7 @@ use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 use Prisma\Sif\Repository\UsocStudentInvoiceLinkRepository;
 use Prisma\Sif\Repository\UsocValidationDecisionRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\EnrollmentCancellationEventRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RectificationRepository;
@@ -38,6 +39,10 @@ use Prisma\Sif\Service\UsocEntityPaymentService;
 use Prisma\Sif\Service\UsocLifecycleGuardService;
 use Prisma\Sif\Service\UsocLifecyclePlanService;
 use Prisma\Sif\Service\UsocValidationDecisionService;
+use Prisma\Sif\Service\UsocSecretaryLegacyWriter;
+use Prisma\Sif\Service\UsocSecretaryValidationService;
+use Prisma\Sif\Service\UsocSecretaryNotificationService;
+use Prisma\Sif\Service\UsocSecretaryNotificationPlan;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
 use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\ManualRefundPayloadBuilder;
@@ -155,6 +160,74 @@ try {
                 $idInsc,
                 $idpag,
                 $operation
+            ),
+        ]);
+        return;
+    }
+
+    if (in_array($action, ['secretary_validation_list', 'secretary_payment_access', 'secretary_validation_preview', 'secretary_validation_apply'], true)) {
+        // A source-controlled implementation is not an authorization to
+        // mutate DEV/TEST/PROD. Real cutover remains explicitly gated.
+        if (($config['env'] ?? null) !== 'development'
+            || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
+            throw SifException::unavailable('UC-019 secretary validation is not enabled');
+        }
+        $legacyDb = ConnectionFactory::makeLegacy($config);
+        if ((string) $db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev'
+            || (string) $legacyDb->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
+            throw SifException::unavailable('UC-019 secretary databases are not the DEV pair');
+        }
+        $secretary = new UsocSecretaryValidationService(
+            new UsocValidationDecisionService(
+                new UsocValidationDecisionRepository(new UuidGenerator())
+            ),
+            new UsocSecretaryLegacyWriter(),
+            new UsocSecretaryNotificationService(
+                new NotificationOutboxRepository(new UuidGenerator()),
+                new UsocSecretaryNotificationPlan()
+            )
+        );
+        if ($action === 'secretary_validation_list') {
+            $afterId = $payload['after_id'] ?? 0;
+            if (!is_int($afterId) || $afterId < 0 || $afterId > 999999999999) {
+                throw SifException::validation('Invalid USOC queue cursor');
+            }
+            JsonResponse::send(['ok' => true, 'queue' => $secretary->pending($legacyDb, $afterId)]);
+            return;
+        }
+        $idInsc = $payload['id_insc'] ?? null;
+        if (!is_int($idInsc) || $idInsc < 1 || $idInsc > 999999999999) {
+            throw SifException::validation('Invalid canonical USOC enrollment ID');
+        }
+        if ($action === 'secretary_payment_access') {
+            // This HMAC request already has the authorized actor/roles and its
+            // own internal API audit/nonce. No mail, invoice or bank intent.
+            JsonResponse::send(['ok' => true, 'access' =>
+                (new \Prisma\Sif\Service\UsocSecretaryPaymentAccessService())->create($db, $legacyDb, $idInsc)]);
+            return;
+        }
+        if ($action === 'secretary_validation_preview') {
+            JsonResponse::send([
+                'ok' => true,
+                'enrollment' => $secretary->preview($db, $legacyDb, $idInsc),
+            ]);
+            return;
+        }
+        // Never escalate the shared SIF_LEGACY_DB read-only account.
+        // This additional WEB credential may update only VALID_DESC in DEV.
+        $writerDb = ConnectionFactory::makeUsocSecretaryWriter($config);
+        if ((string) $writerDb->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
+            throw SifException::unavailable('UC-019 writer database is not web_dev');
+        }
+        JsonResponse::send([
+            'ok' => true,
+            'decision' => $secretary->decide(
+                $db, $legacyDb, $writerDb,
+                requiredRequestId($payload['request_id'] ?? null),
+                $idInsc,
+                desiredValidDesc($payload['desired_valid_desc'] ?? null),
+                (string) ($actor['actor_id'] ?? ''),
+                (array) ($actor['roles'] ?? [])
             ),
         ]);
         return;

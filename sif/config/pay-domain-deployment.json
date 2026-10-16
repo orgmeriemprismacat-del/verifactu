@@ -891,7 +891,15 @@
     "src/Service/NotificationPhpMailerTransport.php",
     "src/Service/NotificationPreSendRetryService.php",
     "src/Service/PrivatePaymentNotificationWorker.php",
-    "scripts/run-payment-notifications.php"
+    "scripts/run-payment-notifications.php",
+    "scripts/process-usoc-secretary-notifications.php",
+    "src/Service/UsocSecretaryDenialOffer.php",
+    "src/Service/UsocSecretaryLegacyWriter.php",
+    "src/Service/UsocSecretaryNoticeDeliverySource.php",
+    "src/Service/UsocSecretaryNotificationPlan.php",
+    "src/Service/UsocSecretaryNotificationService.php",
+    "src/Service/UsocSecretaryPaymentAccessService.php",
+    "src/Service/UsocSecretaryValidationService.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1668,7 +1676,8 @@
     "js1619773569/uc107-request.js",
     "inc/ExistingCoursePaymentAccess.php",
     "inc/Uc106VerifiedCampusAccess.php",
-    "inc/PrismaPayUrls.php"
+    "inc/PrismaPayUrls.php",
+    "inc/UsocFinancingTariff.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
