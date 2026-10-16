@@ -1,0 +1,70 @@
+# UC-128 · Evidència de correcció mínima PAY → SIF — 16/10/2026
+
+**Abast:** només dada `billing.province` quan el país fiscal confirmat és `ES`. No és una verificació postal CP–població, ni un E2E ni una certificació fiscal.
+
+## Fonts exactes provades i procedència
+
+Els fitxers següents es van reconstruir en un directori temporal aïllat a partir del contingut de la PR #945. Abans d'executar, `git hash-object` de cadascun **coincidia exactament** amb el SHA de blob retornat per GitHub de la mateixa branca:
+
+| Fitxer GitHub | Blob revisat / provat |
+|---|---|
+| `web/inc/CourseBillingConfirmation.php` | `102a3484a599b52c7c66f124b9056efcff896561` |
+| `web/tests/uc128_billing_minimum_test.php` | `0308c99f390b09cdef5799eb6a5174d3902a46c1` |
+| `sif/src/Service/CourseBillingConfirmationPolicy.php` | `12f25bdff7be540482e82c6ff96de878df6fd4f5` |
+| `sif/tests/run-uc128-fiscal-address-pure.php` | `c525581b1954ccf13a233e1f6608db1784b6d977` |
+| `sif/src/Exception/SifException.php` | `666b776e462322f5112b52908a178e9a026cc979` |
+| `sif/src/autoload.php` | `90a706911186688d3f4e81cdcd3ef137dddadbd8` |
+
+**Runtime local:** PHP 8.4.24 CLI, sense bases de dades, xarxa ni credencials. Directoris temporals externs al repositori; no són una instal·lació real del projecte.
+
+## Resultats executats
+
+| Comprovació | Resultat |
+|---|---|
+| `php -l web/inc/CourseBillingConfirmation.php` | PASS |
+| `php -l web/tests/uc128_billing_minimum_test.php` | PASS |
+| `php web/tests/uc128_billing_minimum_test.php` | **11/11 PASS** |
+| `php -l sif/src/Service/CourseBillingConfirmationPolicy.php` | PASS |
+| `php -l sif/src/Exception/SifException.php` | PASS |
+| `php -l sif/src/autoload.php` | PASS |
+| `php -l sif/tests/run-uc128-fiscal-address-pure.php` | PASS |
+| `php sif/tests/run-uc128-fiscal-address-pure.php` | **12/12 PASS** |
+| Script JS compartit pels 4 formularis: mateixa font exacta a les quatre pàgines; `node --check` sobre còpia textual | PASS sintaxi amb Node 22.16.0 |
+
+Sortides reals:
+```text
+UC128 PAY minimum fiscal address: 11/11 PASS
+UC128 SIF signed billing minimum: 12/12 PASS
+```
+
+Cobertura exercitada: país ES i minúscules `es`; província absent, espais i tipus erroni; país FR amb província opcional; regió US; receptor fiscal empresa independent del pagador declarat; NIF/nom/adreça obligatoris preexistents; cadena de control inacceptable; manteniment explícit de CP–població *sense* geovalidació; equivalència de snapshot; conflicte quan es canvia la província congelada. Les proves no fan cap escriptura.
+
+## Inspecció estàtica de UI
+
+S'han llegit els quatre blobs de formulari amb el codi del branch:
+- CURS: `b2716a8852f6b1a427a785c11c4bfdc4031b40e1`.
+- GRUP: `119ae70a11c9781bec8b80d8aced6f4288ca649f`.
+- PACK: `9d2d92fe5eddd2385e96c9d0db874b4c85559709`.
+- REGAL: `a63dacd23ecb9bf4c89a99fcec00928192bf13fd`.
+
+Els quatre mostren «Província (obligatòria si país ES)», tenen els camps `billing_country`/`billing_province` i el mateix JS per a `required` segons país. El JS és **ajuda al navegador**: PAY i SIF imposen la mateixa restricció al servidor. **NO EXECUTAT**: `php -l` dels quatre fitxers PHP de pàgina, HTML/navegador real i política CSP del hosting.
+
+## CI remota — no comptar com a prova de fallada PHP
+
+GitHub Actions `UC-128 minimum fiscal address (PAY and SIF)`, run **38830180381**, sobre `f73fc4aaa8621005df5dbd05da60b03ac3d1cbad`, va retornar `failure` per als jobs PHP 8.2 i 8.4. L'API de jobs va retornar **0 passos per job** i no es van poder obtenir logs (404 BlobNotFound). Per tant, **CI REMOTA = FAIL sense evidència d'execució**, no pas prova de regressió funcional. No atribuir els 23 PASS locals al CI.
+
+## Contrast amb codi-drive i original
+
+- `original/web/ajax/enviarInscripcio.php` blob `2c730d9193ff36b698d341e329a8f77273e3f089` capturava dades amb GET i inseria candidats a `poblacions_validar`; `codi-drive/web-actual/ajax/enviarInscripcio.php` blob `8bbb14c764ca4e576ef5da61812e7a3775a5c970` usa POST; canònic `web/ajax/enviarInscripcio.php` blob `e07c92e348e414e16296e76194e1a8450722facd` preserva POST i té evolució addicional. **Classificació: canònic adaptat**, no substituir-lo amb la versió font. La inserció a `poblacions_validar` **no acredita validació** de correspondència postal.
+- `original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php` blob `bf502220098c3f5151bc28c80b36c27ec0dc77b2` delegava una edició via GET; `codi-drive/intranet-actual/ajax/alumnes/guardarDadesFactura_Factures.php` blob `9c460c5f50cc575f85dbb93b0a492a7ce01bf812` migrava a POST amb guard; `intranet/ajax/alumnes/guardarDadesFactura_Factures.php` blob `20548601e3e226e056567daea0d6f6125ac2d7e2` desactiva l'edició directa del llegat. **Classificació: substituït/retirat intencionadament**; no tornar a promocionar l'editor antic.
+- Els fitxers nous de confirmació `CourseBillingConfirmation.php` i `pagina_confirmar_facturacio_*.php` **no tenen homòleg amb el mateix nom** a `codi-drive/` o `original/`; són un circuit modern nou. Classificació: ja consolidats com a entrada, adaptats en aquesta PR; no inferir que manquen perquè no existeixin a l'origen.
+
+## Pendents sense GO
+
+- SIF manual/intranet i altres orígens que entren a `InvoicePayloadValidator` **no estan coberts per aquesta nova comprovació**.
+- UC-069 i UC-087: decisions de confirmació i camps aprovats només a les seves PR de documentació #944/#942; no afirmar-les a `main` fins a fusionar.
+- El lector GRUP i REGAL preomple `province='' / country='ES'`: després de l'enduriment, l'usuari haurà d'introduir la província abans de confirmar. Revisar missatges reals, UX i protecció CSP a DEV abans de desplegar.
+- Intencions Redsys preexistents amb província ES buida poden requerir tractament de compatibilitat/revisió; no reescriure el snapshot per evitar-ho.
+- Inspecció exhaustiva dels altres 17 writers llegats i dels executors intranet, concurrència, permisos, persistència, PDF/QR, SMTP, AEAT i E2E: pendents i verificacions d'entorn ajornades.
+
+**Cap merge, FTP, canvi de flags, migració ni dada real modificats. UC-128 continua parcial.**
