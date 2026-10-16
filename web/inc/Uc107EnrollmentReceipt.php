@@ -171,7 +171,7 @@ final class Uc107EnrollmentReceipt
         // begin('') is read-only for a new PACK/GRUP component, and an
         // existing claim is explicitly refused by the product replay guard.
         $first = $receipts[0] ?? null;
-        if (!$first instanceof self || $first->db !== $db
+        if (!($first instanceof self) || $first->db !== $db
             || !in_array($first->channel, ['PACK','GRUP'], true)) {
             throw new RuntimeException('UC107_INVALID_BATCH_RECEIPT');
         }
@@ -182,7 +182,7 @@ final class Uc107EnrollmentReceipt
         $channel = null;
         $parameters = [];
         foreach ($receipts as $receipt) {
-            if (!$receipt instanceof self || $receipt->db !== $db
+            if (!($receipt instanceof self) || $receipt->db !== $db
                 || !in_array($receipt->channel, ['PACK', 'GRUP'], true)
                 || ($channel !== null && $channel !== $receipt->channel)
                 || isset($seen[$receipt->academicKey])) {
