@@ -72,3 +72,28 @@ GitHub Actions del head anterior: workflows en **FAIL**, jobs amb `steps=[]`; **
 - **NO EXECUTAT:** comprovació PHP amb mysqli real, MySQL transaccional i E2E de regal; respectar l'ajornament explícit de #837. Tampoc no s'ha inferit que l'escriptor de regal estigui complet perquè conté un `FOR UPDATE`.
 
 **SUPERADA PARCIALMENT** qualsevol lectura anterior de BES CANVIA com a sense protecció transaccional: hi ha control per codi de regal, encara que manté el defecte API i no és la protecció global d'UC-107.
+
+## Quarta revisió del mutex — reentrada i pèrdua de sessió (16/10/2026)
+
+**Aquest apartat SUPERA PARCIALMENT el recompte anterior de 72 assercions, però no canvia el NO-GO.** `main` revalidat: `16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`. La PR #937 continua aïllada, sense modificar cap escriptor compartit.
+
+### Defecte i correcció en branca
+
+La documentació oficial de MySQL 8 [GET_LOCK / IS_USED_LOCK](https://dev.mysql.com/doc/refman/8.0/en/locking-functions.html) confirma que la **mateixa sessió pot adquirir repetidament el mateix nom de lock**, i ha de fer tantes alliberacions com adquisicions. El mutex anterior considerava qualsevol `GET_LOCK()=1` suficient i no verificava el propietari en sortir del callback. Això podia permetre reentrada amb una connexió reutilitzada, o un resultat d'èxit quan la connexió es perdia durant l'operació.
+
+S'ha adaptat, **només en #937**:
+
+- `web/inc/Uc107MysqliEnrollmentMutexStore.php`: abans de `GET_LOCK()` consulta `SELECT COALESCE(IS_USED_LOCK(?), 0) = CONNECTION_ID()` i **rebutja la reentrada pròpia** amb `UC107_REENTRANT_LOCK_FORBIDDEN`, sense incrementar el comptador. El nou `assertOwned()` comprova que el lock pertany a **aquesta** connexió, no només a un altre usuari del mateix servidor. Error/no propietat: bloqueig conservador.
+- `web/inc/Uc107EnrollmentMutex.php`: afegeix `assertOwned` obligatori al contracte de l'adaptador i comprova la propietat immediatament després d'adquirir, després de llegir els candidats i **després que el callback torni**, abans de reconèixer `WRITE_ACKNOWLEDGED`. `finally` manté la crida a `RELEASE_LOCK()` i la comprovació d'error. **Una pèrdua després de COMMIT és resultat incert, mai èxit acreditat**: cal reconciliar abans de reintentar.
+- Els mocks de proves s'han actualitzat al nou contracte; s'han afegit casos de connexió perduda abans de consulta, entre consulta i escriptura, i després que el callback retornés `persisted=true`; i de doble adquisició del mateix lock per la sessió MySQL simulada.
+
+Aquests guards no acrediten autorització acadèmica, transacció confirmada ni deduplicació contra escriptors aliens que no utilitzin el mateix nom/servidor. El callback continua essent responsable de confirmar l'escriptura abans de `persisted=true`. L'ús de locks nominats requereix revisar topologia de servidores MySQL, `IS_USED_LOCK` disponible, permisos i esquemes DEV/PRE reals abans d'integrar-lo.
+
+### Evidència del nou HEAD
+
+- **PASS PHP CLI 8.4.24**: `php -l` en 9 fitxers; cinc runners: **9 + 16 + 32 + 11 + 16 = 84 assercions PASS**, sense MySQL real ni efectes externs. Els **nou blobs PHP exactes** coincideixen amb `git hash-object` local i GitHub de la branca.
+- **JS**: es conserva el PASS V8 anterior de **65 assercions** sobre BES CANVIA, sense canvi del JS en aquest increment; no és navegador real.
+- SHA exactes dels cinc fitxers PHP modificats: mutex `de896cb644e470687475fa0e5684c037d44e2177`; adapter mysqli `41ab73dd16655f5fbef72853b9abc98ea2e4aa78`; test mutex `a9404f272e34284672106a456ed411fe26320762`; test intercalació `dff2b97d7a887919e49345c73c708cd1d6599107`; test adapter `e5404fe72dcec3a4a82eee2421ab734eef32e818`.
+- **NO EXECUTAT**: dues connexions MySQL 8 reals, locks de sessió reentrants efectius, fallada de xarxa enmig d'un COMMIT, HTTP/Apache, SMTP, Redsys i E2E DEV/PRE. No es fa cap operació de dades. Els FAIL de GitHub Actions sense passos acreditats continuen sense permetre afirmar CI PASS o FAIL de codi.
+
+**Dependència per al front #900**: en integrar el mutex cal implementar el nou `assertOwned`, garantir que l'adaptador utilitza la mateixa connexió WEB que persisteix la matrícula, i no tornar a obrir una connexió silenciosament dins del callback. La consulta pot implicar latència; els timeouts i el resultat econòmic incert s'han de provar. **Cap canvi de #900, #933, #957 ni #837 en aquest increment.** UC-115 continua pausada i la política de reingrés no s'ha inventat.
