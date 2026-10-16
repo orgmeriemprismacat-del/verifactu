@@ -62,7 +62,11 @@ checkStatus('REVIEW', $intent, $notification, array_replace($job, ['STATUS' => '
 checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'REVIEW']), $notification, $job, $charge, $allocation);
 checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'CANCELLED']), $notification, $job, $charge, $allocation);
 checkStatus('CANCELLED', array_replace($intent, ['STATUS' => 'CANCELLED']), null, null);
-checkStatus('REJECTED', $intent, array_replace($notification, ['STATUS' => 'ERROR']), null);
+checkStatus('REJECTED', $intent, array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0180']), null);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR']), null);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0180']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0180', 'SIGNATURE_VALID' => 0]), null);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0180', 'CURRENCY_CODE' => 'EUR']), null);
 checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR']), $job, $charge, $allocation);
 checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'REVIEW']), null);
 checkStatus('REVIEW', $intent, array_replace($notification, ['SIGNATURE_VALID' => 0]), $job, $charge, $allocation);
