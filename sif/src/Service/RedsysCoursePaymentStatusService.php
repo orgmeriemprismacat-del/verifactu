@@ -16,7 +16,12 @@ final class RedsysCoursePaymentStatusService
     ) {
     }
 
-    public function status(\PDO $db, string $dsOrder, int $idpag): array
+    public function status(
+        \PDO $db,
+        string $dsOrder,
+        int $idpag,
+        ?\DateTimeImmutable $now = null
+    ): array
     {
         $dsOrder = trim($dsOrder);
         if ($dsOrder === '' || strlen($dsOrder) > 40 || $idpag < 1) {
@@ -53,7 +58,7 @@ final class RedsysCoursePaymentStatusService
         if ($notification === null) {
             return $this->result(
                 $dsOrder, $idpag,
-                $intentStatus === 'PENDING' ? 'PENDING' : 'REVIEW',
+                $this->pendingStatus($intent, $now),
                 null, null, null
             );
         }
@@ -70,7 +75,7 @@ final class RedsysCoursePaymentStatusService
         }
 
         if ($notificationStatus !== 'VALIDATED') {
-            return $this->result($dsOrder, $idpag, 'PENDING', null, null, null);
+            return $this->result($dsOrder, $idpag, $this->pendingStatus($intent, $now), null, null, null);
         }
 
         $job = $this->queue->findByNotificationId($db, (int) $notification['ID']);
@@ -102,6 +107,37 @@ final class RedsysCoursePaymentStatusService
         }
 
         return $this->result($dsOrder, $idpag, 'PROCESSING', $queueStatus, null, null);
+    }
+
+    /**
+     * Read-only presentation, never a renewal or an academic cancellation.
+     * Confirmed/rejected bank evidence is handled before this fallback.
+     * NULL is the historical no-expiry contract; malformed explicit dates
+     * must not look like an unexpired intent. The clock is internal only.
+     */
+    private function pendingStatus(array $intent, ?\DateTimeImmutable $now): string
+    {
+        if (strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING') {
+            return 'REVIEW';
+        }
+        if (array_key_exists('EXPIRES_AT', $intent) && $intent['EXPIRES_AT'] === null) {
+            return 'PENDING';
+        }
+        $raw = $intent['EXPIRES_AT'] ?? '';
+        if (!is_string($raw)
+            || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $raw) !== 1
+        ) {
+            return 'REVIEW';
+        }
+        $utc = new \DateTimeZone('UTC');
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
+        if (!$expiry instanceof \DateTimeImmutable
+            || $expiry->format('Y-m-d H:i:s') !== $raw
+        ) {
+            return 'REVIEW';
+        }
+        $now ??= new \DateTimeImmutable('now', $utc);
+        return $expiry > $now ? 'PENDING' : 'REVIEW';
     }
 
     private function result(

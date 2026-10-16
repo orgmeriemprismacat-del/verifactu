@@ -1,3 +1,5 @@
+> **Continuació de desenvolupament, 16/10/2026:** [correcció de l'estat CURS caducat, 81 comprovacions PHP i dependències #990](03-estat-caducat-i-dependencies-2026-10-16.md). #988 ja integrada. Aquest nou lot és EN BRANCA; #990 també és en branca al tall. PHP 8.3 ara disponible: lector 9/9 i política diferida 8/8 PASS; proves d'entorn continuen diferides. No declarar la UC acabada per aquesta correcció.
+
 # UC-106 · Inscripció persistent abans del pagament
 
 **Reauditoria vigent (16/10/2026):** main `b33d94f703ebfa86b2d2e3a61f114433cc859b9c`.
@@ -84,3 +86,4 @@ Cap merge, desplegament, FTP, execució SQL d'entorn, migració o activació de 
 </details>
 
 </details>
+
