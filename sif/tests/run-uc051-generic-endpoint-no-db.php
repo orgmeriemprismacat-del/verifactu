@@ -92,6 +92,8 @@ $cases[] = ['PACK normalized', '{"source_type":" pack "}', 'POST', 'allow', 'FIN
 $cases[] = ['debt dispatch only (flags not exercised)', '{"source_type":"WITHDRAWN_COURSE_DEBT"}', 'POST', 'allow', 'FINANCE', 200, ['construct', 'generic-create']];
 $cases[] = ['auth before dispatch', '{"source_type":"PACK"}', 'POST', 'deny', 'FINANCE', 403, []];
 $cases[] = ['role before dispatch', '{"source_type":"PACK"}', 'POST', 'allow', 'OTHER', 403, []];
+$cases[] = ['array source rejected without PHP warning', '{"source_type":["CURS"]}', 'POST', 'allow', 'FINANCE', 422, []];
+$cases[] = ['object source rejected without PHP warning', '{"source_type":{"value":"PACK"}}', 'POST', 'allow', 'FINANCE', 422, []];
 $cases[] = ['invalid JSON', '{', 'POST', 'allow', 'FINANCE', 422, []];
 $cases[] = ['GET rejected', '{}', 'GET', 'allow', 'FINANCE', 405, []];
 $passed = $failed = 0;
