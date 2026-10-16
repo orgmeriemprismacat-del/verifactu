@@ -1,0 +1,53 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-16",
+  "baseline_main": "094250c2f6c4a2628de351429d81ea3b97642814",
+  "source_blobs": {
+    "portal_original": "f409d45f582c9b51a36d82caff2bc9448054084a",
+    "portal_drive": "f409d45f582c9b51a36d82caff2bc9448054084a",
+    "secretary_drive": "83d6165b3e0fb243e475cbf5663b0dd6cc316e69"
+  },
+  "resulting_git_blobs": {
+    "intranet-alumne/meus-cursos.php": "1797857208b3f15bdba32f3bdaf46f5358a86c3e",
+    "intranet/alumnes-mostrar-alumne.php": "e5963a2d16321f82285a67583d6cb6d192c30d76",
+    "test_before_manifest_checks": "748e97d56872158e22572d19a976ecdf05303804"
+  },
+  "native_execution": {
+    "status": "PASS",
+    "cli": "PHP 8.4.24 and Python 3.13, installed system CLI",
+    "git_blob_matching": "3/3 exact GitHub candidate blobs used by test fixture (2 PHP pages + Python test), original reference SHA checked",
+    "command": "python3 intranet-alumne/tests/course_payment_canonical_layout_test.py",
+    "first_candidate_test": {
+      "assertions": 30,
+      "failed": 0
+    },
+    "files": [
+      "original PHP layouts pinned and reconstructed by exact Git SHA",
+      "PHP -l on both real page blobs",
+      "render in temporary directory using synthetic config.php and session context",
+      "UC106 script only under authorized synthetic context",
+      "Secretaria feature flags remain intact",
+      "same-origin URLs and CSP-independent no-store headers"
+    ],
+    "note": "The 30/30 native run was on the test file blob 748e97..., before two manifest inventory checks were appended. Rerun the updated 32 assertion test after publication for final attribution."
+  },
+  "current_scope": "Code-only selective promotion and navigation hooks; no full legacy asset cutover, no real Moodle auth, DB, filesystem or network.",
+  "unverified": [
+    "Actual deployed legacy JS/CSS/config.php/comprovarSessio.php dependencies",
+    "Absolute PROD URLs embedded in legacy JS",
+    "Live Moodle/secretary authorization",
+    "MySQL WEB and IDPAG identity mapping",
+    "HTTP/browser/SMTP/Redsys/SIF/AEAT",
+    "Dev/preproduction/production deployments"
+  ],
+  "deliberately_not_done": [
+    "FTP",
+    "hosting deployment",
+    "DDL",
+    "database mutations",
+    "flags",
+    "SMTP",
+    "Redsys"
+  ],
+  "final_status": "LAYOUT_CODE_IMPLEMENTED / ENVIRONMENT_NOT_VALIDATED"
+}

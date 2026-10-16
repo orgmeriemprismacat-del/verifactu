@@ -122,6 +122,10 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
                   and "alumnes-mostrar-alumne-uc111.js" in proc.stdout,
                   "Unrelated legacy conditional scripts were lost")
     manifest = json.loads((root / "intranet-alumne/config/uc106-channel-module.json").read_text())
+    check("meus-cursos.php" in manifest["portal_public_files"],
+          "Student page missing from channel release inventory")
+    check("alumnes-mostrar-alumne.php" in manifest["intranet_public_files"],
+          "Secretary page missing from channel release inventory")
     check(manifest["status"] == "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
           "Layout status must not imply deployment")
     check(all(item["applied"] is True

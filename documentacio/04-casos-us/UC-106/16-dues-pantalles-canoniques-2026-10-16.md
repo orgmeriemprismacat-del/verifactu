@@ -32,3 +32,22 @@ Nou runner `python3 intranet-alumne/tests/course_payment_canonical_layout_test.p
 **NO EXECUTAT/ajornat**: autentificació real a Moodle/Secretaria, fitxers i JS legacy efectius al servidor, modal/AJAX de navegació en navegador, BD i collation WEB, permisos, HOST DEV/PRE, SMTP, Redsys, SIF/AEAT i E2E. No alterar DDL, flags, FTP ni hosting.
 
 **Estat d'aquestes dues pantalles:** **IMPLEMENTADES EN CODI CANDIDAT**, pendents de publicació/contrast d'entorn. **Estat global UC-106:** parcial fins tancament de contracte WEB–Moodle, variant USOC/AP i acceptacions finals; UC-115 continua pausada.
+
+## Inventari per al paquet de canal
+
+Els dos fitxers s'han afegit també al manifest UC-106 (versió 3):
+`portal_public_files` inclou `meus-cursos.php` i
+`intranet_public_files` inclou `alumnes-mostrar-alumne.php`.
+Les dependències privades ja existents del codi compartit i els serveis
+HTTP de recuperació de link mantenen la seva ubicació i permisos.
+La presència al manifest **no** aplica cap fitxer a la instal·lació real.
+
+**Proves offline executades sobre fitxers amb blobs Git exactes:** `meus-cursos.php`
+`1797857208b3f15bdba32f3bdaf46f5358a86c3e`,
+`alumnes-mostrar-alumne.php` `e5963a2d16321f82285a67583d6cb6d192c30d76`,
+runner Python `748e97d56872158e22572d19a976ecdf05303804`.
+El runner inicial ha donat **30/30 PASS** en PHP 8.4.24
+(2 `php -l`, fonts històriques SHA intactes, render amb sessió
+simulada autoritzada i denegada, controls de CSRF/flags i recursos same-origin).
+Una segona passada amb inventari de paquet explícit afegeix dues assertions
+sense alterar cap dels dos HTML. [Evidència JSON](../../05-proves-i-evidencies/UC-106/2026-10-16-layouts-canonic-no-hosting.json).
