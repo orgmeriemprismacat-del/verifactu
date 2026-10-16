@@ -44,3 +44,17 @@ Resum local reproduïble, sense dades personals, SHA-256 del fitxer `evidence/20
 El workspace continua inhabilitat explícitament per HTTP 503 a la pàgina i a `efectuarPagament.php`. El dossier i les incidències #751/#738 encara requereixen reconciliació d'entrades i consumidors, proves de sessió, permís i CSRF, base MySQL controlada, liquidació amb descomptes, recuperació post-commit i notificacions. No retirar els 503 fins a acreditar aquests controls.
 
 **Estat: DOCUMENTAT, IMPLEMENTAT en branca, PROVAT només offline, NO VERIFICAT en servidor, NO DESPLEGAT. No hi ha GO UC-002.**
+
+## Addenda — promoció selectiva del detall fiscal, encara inactiva
+
+Al tall de `main` els dos endpoints encara no hi són. Aquesta mateixa PR #903 ara conté **només** `intranet/ajax/alumnes/mostrarModalInfoPag.php`, promocionat de manera selectiva de la referència `codi-drive` i endurit amb verificació de POST, sessió/ACL, CSRF, mateix origen, límit del cos JSON, UUID vàlid i contracte de lectura SIF signada. **La primera instrucció executable de la ruta és sempre HTTP 503, abans de totes les dependències i de cap efecte de servidor; no existeix flag per eludir-ho.**
+
+S'ha incorporat `intranet/tests/uc002-detail-read-boundary-test.php`, 4 comprovacions PHP PASS: bloqueig predependències i respostes GET/POST/PUT sempre 503, `ok=false` i `mutation_performed=false`.
+
+- PHP del lector, Git blob: `4ecae7beca0a4c583a99de6a3cb5bbe3154814a2`.
+- Test del lector, Git blob: `d8274b8f94d7d56106916a79cfcf39384c80fced`.
+- Runner actualitzat, Git blob: `859c48a15e3ca69c9f2fa51c1e98a9ad3e55a486`.
+- **Total PHP repetit sobre els blobs canònics:** 60+56+42+28+4 = **190 PASS / 0 FAIL**, lint de 7 PHP i Bash PASS, `node --check` del CJS PASS. El CJS íntegre contra un checkout real encara no s'ha executat; sí 4 comprovacions UI directes sobre el codi JavaScript real mitjançant V8.
+- Log versionat a [2026-10-16-uc002-local-gates.log](2026-10-16-uc002-local-gates.log), Git blob `881d0161c9676d3c9bd2e04c32d32c9439a42ace`, SHA-256 `9bde74322af7afeb685d7df45c512f7b8de9487b32db119d7cd09198e0940502`.
+
+**No s'ha promocionat encara `buscarInfomacioPagament.php`** perquè integra cerques i relacions històriques WEB i requereix validació expressa de lector WEB, credencials i criteris de cerca. La pàgina i el handler de cobrament mantenen `503`; el detall preparat també. Falta provar el codi sota el 503 després d'una revisió de dependències, permisos, CSRF, HMAC, SQL i recuperació. Cap validació de hosting, cap merge ni desplegament.
