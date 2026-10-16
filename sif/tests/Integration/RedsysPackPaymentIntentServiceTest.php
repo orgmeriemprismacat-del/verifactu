@@ -230,7 +230,7 @@ final class RedsysPackPaymentIntentServiceTest
             $operation = null;
             $uuids = [];
             foreach (['80.00', '130.00'] as $index => $amount) {
-                $input = $this->input('910PACKFRAC' . ($index + 1));
+                $input = $this->input('9100000001' . str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT));
                 $input['expected_amount'] = $amount;
                 $input['snapshot']['payment']['amount'] = $amount;
                 $intent = $intents->create($db, $input);
