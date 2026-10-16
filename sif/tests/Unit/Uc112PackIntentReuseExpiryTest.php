@@ -40,6 +40,12 @@ final class Uc112PackIntentReuseExpiryTest
         Assert::same('pack-existing', $result['uuid_intent']);
         Assert::same('2026UC112P1', $result['ds_order']);
         Assert::same(true, $result['idempotency_reused']);
+        Assert::same(42, $result['idpag']);
+        Assert::same('PACK', $result['source_type']);
+        Assert::same('13', $result['source_id']);
+        Assert::same('12.30', $result['expected_amount']);
+        Assert::same('EUR', $result['currency']);
+        Assert::same('1', $result['terminal']);
     }
 
     public function testPastDeadlineIsRejected(): void
