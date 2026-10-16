@@ -217,7 +217,8 @@ final class RedsysGroupPaymentIntentService
             $unnotified = $this->intentRecords->findUnnotifiedBySource(
                 $sifDb,
                 'GRUP',
-                $eventSourceId
+                $eventSourceId,
+                true // Only durably bank-verified retired attempts may be excluded.
             );
             if (count($unnotified) > 1) {
                 throw SifException::conflict(
@@ -392,6 +393,14 @@ final class RedsysGroupPaymentIntentService
             );
         }
 
+        // The same literal DS_ORDER must survive the whole bank-signature flow.
+        // An old malformed row must not be offered back as a usable checkout.
+        $dsOrder = $intent['DS_ORDER'] ?? null;
+        if (!is_string($dsOrder)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Existing group Redsys intent has an invalid DS_ORDER');
+        }
+
         $status = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         if ($status !== 'PENDING') {
             throw SifException::conflict(
@@ -399,8 +408,16 @@ final class RedsysGroupPaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
+        // Only an explicit SQL NULL is the historical no-TTL contract.
+        // Empty/malformed dates must never silently reopen a Redsys checkout.
+        if (!array_key_exists('EXPIRES_AT', $intent)) {
+            throw SifException::conflict('Existing Redsys intent has no expiry field');
+        }
+        $expiresAt = $intent['EXPIRES_AT'];
+        if ($expiresAt !== null) {
+            if (!is_string($expiresAt)) {
+                throw SifException::conflict('Existing Redsys intent has an invalid expiry');
+            }
             // Strict UTC bank-intent deadline; PHP must not normalize an invalid calendar date.
             $utc = new \DateTimeZone('UTC');
             $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, $utc);
@@ -418,7 +435,7 @@ final class RedsysGroupPaymentIntentService
         // so PAY can reject tampered or stale Redsys terms before redirect.
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
-            'ds_order' => (string) $intent['DS_ORDER'],
+            'ds_order' => $dsOrder,
             'status' => (string) $intent['STATUS'],
             'idempotency_reused' => true,
             'idpag' => $idpag,
