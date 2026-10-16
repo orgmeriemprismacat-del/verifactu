@@ -171,6 +171,7 @@ final class Uc112RedsysIntentExpiryTest
         return [
             'ds_order' => '2026UC11201',
             'source_type' => 'GRUP',
+            'idpag' => 42,
             'source_id' => '42',
             'expected_amount' => '12.30',
             'currency' => 'EUR',
@@ -188,7 +189,7 @@ final class Uc112RedsysIntentExpiryTest
             'UUID_INTENT' => 'existing-uc112',
             'DS_ORDER' => '2026UC11201',
             'STATUS' => 'PENDING',
-            'IDPAG' => null,
+            'IDPAG' => 42,
             'SOURCE_TYPE' => 'GRUP',
             'SOURCE_ID' => '42',
             'EXPECTED_AMOUNT' => '12.30',
@@ -216,11 +217,28 @@ final class Uc112ExpiryPdo extends \PDO
     {
         return new Uc112ExpiryStatement($this, $query);
     }
+
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): \PDOStatement|false
+    {
+        if ($query !== 'SELECT DATABASE()') {
+            throw new \LogicException('Unexpected query in UC-112 fake PDO: ' . $query);
+        }
+        return new Uc112ExpiryStatement($this, $query);
+    }
 }
 
 final class Uc112ExpiryStatement extends \PDOStatement
 {
     public function __construct(private Uc112ExpiryPdo $db, private string $sql) {}
+
+    public function fetchColumn(int $column = 0): mixed
+    {
+        if ($this->sql !== 'SELECT DATABASE()') {
+            throw new \LogicException('Unexpected fetchColumn in UC-112 fake PDO');
+        }
+        // No real BD is queried. School takeover is not an active PRE feature.
+        return 'sif_pre';
+    }
 
     public function execute(?array $params = null): bool
     {
