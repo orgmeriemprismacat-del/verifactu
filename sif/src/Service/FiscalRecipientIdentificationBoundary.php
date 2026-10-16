@@ -56,7 +56,7 @@ final class FiscalRecipientIdentificationBoundary
         $type = strtoupper(trim($rawType));
 
         $document = $billing['nif'] ?? null;
-        if (!is_string($document) || trim($document) === ''
+        if (!is_string($document) || preg_match('/\S/u', $document) !== 1
             || preg_match('/[\x00-\x1F\x7F<>]/', $document) === 1
             // An XML string cannot contain invalid UTF-8, U+FFFE or U+FFFF.
             // Reject before any invoice is frozen, not in the later codec.
