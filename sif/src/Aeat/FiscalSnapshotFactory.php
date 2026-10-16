@@ -82,7 +82,7 @@ final class FiscalSnapshotFactory
         }
         // UC-087: no immutable snapshot for a foreign ID that the official
         // NIF-only AEAT recipient mapper cannot currently represent.
-        FiscalRecipientIdentificationBoundary::assertRepresentableAsNif($billing);
+        FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
     }
 
     /** The renderer never substitutes an absent VAT quota or classification. */
