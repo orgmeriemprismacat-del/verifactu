@@ -30,3 +30,5 @@ No es canvien el productor GRUP, l'outbox de #862, el contracte de PACK #856, el
 Origen del motor a main: #1001; en aquest front propietari #976 també hi treballen els serveis de GRUP/PACK i el manifest PAY. **No hi ha una quarta implementació competidora.** `original/` i `codi-drive/` són únicament referències; cap via fiscal legacy restaurada. El test compara fila inicial amb relectura exacta per SHA de branca; **no modifica cap valor comercial existent**.
 
 **Estats:** DOCUMENTAT i IMPLEMENTAT al front #976; TESTS CODIFICATS però execució remota completa no acreditada; PROVAT només el micro-probe PHP específic; INTEGRAT a main: encara NO per aquest guard; ENTORN/DESPLEGAT: NO. Les proves de banc/BD/HTTP corresponen a la fase final acordada i no condicionen la publicació de codi.
+
+**Control de fonts exactes ampliat:** [evidència JSON de 14/14 comprovacions estàtiques de propietaris](../../05-proves-i-evidencies/UC-112/2026-10-16-locked-reread-owner-static.json), amb els blobs del runtime/fixtures/manifest/hook GRUP/PACK. No s'ha executat la suite completa ni s'ha fet cap fusió per obtenir aquest resultat.
