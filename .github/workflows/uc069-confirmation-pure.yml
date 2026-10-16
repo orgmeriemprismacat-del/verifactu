@@ -42,6 +42,8 @@ on:
       - "intranet/js/alumnes-genera-factura-abans-pagar.js"
       - "intranet/tests/test-uc069-preview-boundary.cjs"
       - "intranet/tests/test-uc069-preview-runtime.cjs"
+      - "intranet/Date.php"
+      - "intranet/tests/test-uc069-date-dependency-no-db.php"
       - ".github/workflows/uc069-confirmation-pure.yml"
   workflow_dispatch:
 
@@ -87,6 +89,8 @@ jobs:
           php -l intranet/tests/test-uc087-operator-document-old-client-gate.php
           php -l intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
           php -l intranet/tests/test-uc087-entity-cif-selector-static.php
+          php -l intranet/Date.php
+          php -l intranet/tests/test-uc069-date-dependency-no-db.php
       - name: UC-069 pure fiscal acceptance
         run: php sif/tests/run-uc069-confirmation-no-db.php
       - name: UC-087 legacy ES compatibility and operator replacement require installed guard
@@ -133,6 +137,8 @@ jobs:
         run: node intranet/tests/test-uc069-preview-boundary.cjs
       - name: UC-069 asynchronous preview runtime seams
         run: node intranet/tests/test-uc069-preview-runtime.cjs
+      - name: UC-069 canonical Date dependency (no database)
+        run: php -n intranet/tests/test-uc069-date-dependency-no-db.php
       - name: Intranet JavaScript parse
         run: node --check intranet/js/alumnes-genera-factura-abans-pagar.js
 
