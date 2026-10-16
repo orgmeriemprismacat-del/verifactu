@@ -17,7 +17,7 @@ final class SifUc004IssueRequestValidator
         }
 
         $rawIds = $payload['inscription_ids'] ?? null;
-        if (!is_array($rawIds) || $rawIds === [] || count($rawIds) > 200) {
+        if (!is_array($rawIds) || !array_is_list($rawIds) || $rawIds === [] || count($rawIds) > 200) {
             throw new InvalidArgumentException('Invalid inscription_ids', 422);
         }
 
