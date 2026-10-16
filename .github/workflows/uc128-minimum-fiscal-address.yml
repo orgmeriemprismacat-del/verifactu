@@ -12,6 +12,7 @@ on:
       - "sif/src/Aeat/AeatRecipientCountryCatalog.php"
       - "web/CourseCheckoutToken.php"
       - "web/tests/uc128_form_recovery_test.py"
+      - "web/tests/uc128_pay_session_smoke_no_db.php"
       - "web/tests/uc014_group_billing_confirmation_test.php"
       - "web/tests/uc015_pack_billing_confirmation_test.php"
       - "web/tests/uc017_gift_billing_confirmation_test.php"
@@ -87,6 +88,7 @@ jobs:
             web/pagina_confirmar_facturacio_pack.php \
             web/pagina_confirmar_facturacio_regal.php \
             web/tests/uc128_billing_minimum_test.php \
+            web/tests/uc128_pay_session_smoke_no_db.php \
             sif/src/Service/CourseBillingConfirmationPolicy.php \
             sif/src/Service/GroupBillingConfirmationPolicy.php \
             sif/src/Service/PackBillingConfirmationPolicy.php \
@@ -101,6 +103,8 @@ jobs:
       # Keep them enabled on this PR; no MySQL/hosting/payment credentials needed.
       - name: UC-128 PAY minimum fiscal address contract
         run: php web/tests/uc128_billing_minimum_test.php
+      - name: UC-128 real PAY session CSRF nonce smoke (synthetic token, no DB)
+        run: php web/tests/uc128_pay_session_smoke_no_db.php
       - name: UC-087 classified recipient PAY to SIF and session contract
         run: php web/tests/uc087_checkout_identity_test.php
       - name: UC-128 signed SIF minimum fiscal address contract
