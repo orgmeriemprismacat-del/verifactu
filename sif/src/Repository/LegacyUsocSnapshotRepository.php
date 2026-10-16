@@ -22,6 +22,12 @@ final class LegacyUsocSnapshotRepository
             throw SifException::conflict('Legacy USOC inscription not found for IDPAG');
         }
 
+        // Re-check the exact row identity before normalisation. Casting a
+        // malformed or out-of-range numeric string can alias another row.
+        if ($this->requiredInt($inscription, 'ID', 'Invalid legacy USOC inscription ID') !== $inscriptionId
+            || $this->requiredInt($inscription, 'IDPAG', 'Invalid legacy USOC IDPAG') !== $idpag) {
+            throw SifException::conflict('Legacy USOC inscription identity differs from requested IDPAG/ID');
+        }
         $inscription['IDPAG'] = $idpag;
         $this->assertValidatedUsocInscription($inscription);
         $inscription['USOC_PAYMENT_MODEL'] =
@@ -137,11 +143,27 @@ final class LegacyUsocSnapshotRepository
 
     private function requiredInt(array $data, string $field, string $message): int
     {
-        if (!array_key_exists($field, $data) || $data[$field] === '' || !is_numeric($data[$field])) {
+        if (!array_key_exists($field, $data)
+            || (!is_string($data[$field]) && !is_int($data[$field]))) {
             throw SifException::validation($message);
         }
-
-        return (int) $data[$field];
+        $literal = (string) $data[$field];
+        // PDO may return MySQL integers as decimal strings. Reject floats,
+        // fractions, scientific notation and numeric prefixes rather than
+        // converting or rounding any identity/validation status.
+        if ($literal === '' || preg_match('/^[0-9]{1,64}$/D', $literal) !== 1) {
+            throw SifException::validation($message);
+        }
+        $digits = ltrim($literal, '0');
+        if ($digits === '') {
+            return 0;
+        }
+        $max = (string) PHP_INT_MAX;
+        if (strlen($digits) > strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)) {
+            throw SifException::validation($message);
+        }
+        return (int) $digits;
     }
 
     private function positiveMoney(mixed $value, string $message): string
