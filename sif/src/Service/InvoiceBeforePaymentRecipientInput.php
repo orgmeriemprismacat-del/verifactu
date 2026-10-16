@@ -67,6 +67,10 @@ final class InvoiceBeforePaymentRecipientInput
             && ($payload['uc004_context']['billing_id_country_source'] ?? null) !== 'OPERATOR_DECLARED') {
             throw SifException::validation('UC069 document country must be explicitly declared');
         }
+        if (array_key_exists('billing_document_source', $payload['uc004_context'] ?? [])
+            && ($payload['uc004_context']['billing_document_source'] ?? null) !== 'OPERATOR_DECLARED') {
+            throw SifException::validation('UC087 document override has no operator provenance');
+        }
         // UC087 owns the catalog, NIF/IDOtro mapping and OFF-by-default gate.
         // A non-ES domicile must never silently become an ES document.
         if (class_exists(FiscalRecipientIdentificationBoundary::class)) {
