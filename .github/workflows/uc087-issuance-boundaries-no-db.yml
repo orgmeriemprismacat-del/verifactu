@@ -1,0 +1,31 @@
+name: UC087 issuance boundaries no-DB
+on:
+  pull_request:
+    paths:
+      - "sif/tests/run-uc087-issuance-boundaries-no-db.php"
+      - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Aeat/FiscalSnapshotFactory.php"
+      - "sif/src/Aeat/RegistrationSnapshot.php"
+      - ".github/workflows/uc087-issuance-boundaries-no-db.yml"
+  workflow_dispatch:
+jobs:
+  issuance-boundaries:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.2", "8.4"]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+          extensions: mbstring
+      - name: Lint and exercise real issuance guards without database
+        run: |
+          php -l sif/tests/run-uc087-issuance-boundaries-no-db.php
+          php sif/tests/run-uc087-issuance-boundaries-no-db.php

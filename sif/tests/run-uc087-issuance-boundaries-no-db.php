@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Aeat\FiscalSnapshotFactory;
+use Prisma\Sif\Aeat\RegistrationSnapshot;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\InvoicePayloadValidator;
+
+// Real production classes; only PDO is a tripwire, never a simulated success.
+final class Uc087NoDatabase extends PDO
+{
+    public function __construct() {}
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        throw new RuntimeException('UC087 reached PDO before rejecting recipient');
+    }
+}
+
+$passes = 0;
+function uc087BoundaryPass(string $name, bool $condition): void
+{
+    global $passes;
+    if (!$condition) throw new RuntimeException('FAIL UC087 boundary: ' . $name);
+    ++$passes;
+    echo "PASS UC087 boundary: {$name}\n";
+}
+function uc087BoundaryReject(string $name, int $code, callable $call): void
+{
+    try { $call(); }
+    catch (SifException $error) {
+        uc087BoundaryPass($name, $error->getCode() === $code);
+        return;
+    }
+    throw new RuntimeException('FAIL UC087 accepted recipient: ' . $name);
+}
+
+$environment = [
+    'SIF_UC087_IDOTRO_ISSUANCE_ENABLED' => null,
+    'SIF_ENV' => 'TEST',
+    'SIF_ISSUER_ADDRESS' => 'Synthetic address 1',
+    'SIF_ISSUER_POSTAL_CODE' => '08001',
+    'SIF_ISSUER_CITY' => 'Synthetic city',
+    'SIF_ISSUER_COUNTRY' => 'ES',
+];
+$previous = [];
+foreach ($environment as $name => $value) {
+    $previous[$name] = getenv($name);
+    putenv($value === null ? $name : $name . '=' . $value);
+}
+try {
+    $billing = ['name' => 'Synthetic recipient', 'nif' => '12345678Z',
+        'address' => 'Synthetic address 2', 'cp' => '75001', 'city' => 'Paris',
+        'province' => 'Paris', 'country' => 'FR', 'id_type' => 'NIF'];
+    $totals = ['import_base' => '120.00', 'taxable_base' => '120.00',
+        'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1',
+        'iva_pct' => '0.00', 'iva_import' => '0.00', 'total' => '120.00'];
+    // E1 is synthetic fixture data, not a decision on foreign tax treatment.
+    $payload = ['idempotency_key' => 'uc087-synthetic-boundaries', 'series' => 'A',
+        'type' => 'F1', 'source_channel' => 'TEST', 'billing' => $billing,
+        'totals' => $totals, 'lines' => [$totals + ['concept' => 'Synthetic service',
+            'quantity' => '1', 'unit_price' => '120.00', 'base' => '120.00']]];
+    $validator = new InvoicePayloadValidator();
+    $factory = new FiscalSnapshotFactory();
+    $date = new DateTimeImmutable('2026-10-16T12:00:00+02:00');
+    $validated = $validator->validate($payload);
+    uc087BoundaryPass('NIF abroad survives validator unchanged', $validated['billing'] === $billing);
+    $snapshot = $factory->freeze($validated, 'A2026/000001', $date);
+    uc087BoundaryPass('frozen billing preserves domicile and explicit type',
+        $snapshot['invoice']['billing'] === $billing);
+
+    $unclassified = $billing;
+    unset($unclassified['id_type']);
+    $foreign = $billing;
+    $foreign['nif'] = 'pA-1234/7';
+    $foreign['id_type'] = '03';
+    $foreign['id_country'] = 'FR';
+    $badCountry = $billing;
+    $badCountry['country'] = 'ZZ';
+    $badNif = $billing;
+    $badNif['nif'] = 'ABC';
+    $cases = [
+        'unclassified foreign domicile' => [$unclassified, 422],
+        'classified passport with gate OFF' => [$foreign, 409],
+        'country absent from XSD' => [$badCountry, 422],
+        'unrepresentable NIF' => [$badNif, 422],
+    ];
+    foreach (['F1', 'R1', 'R3', 'R4'] as $type) {
+        foreach ($cases as $label => [$recipient, $code]) {
+            $candidate = $payload;
+            $candidate['type'] = $type;
+            $candidate['series'] = $type === 'F1' ? 'A' : 'R';
+            $candidate['billing'] = $recipient;
+            uc087BoundaryReject("validator {$type}: {$label}", $code,
+                static fn() => $validator->validate($candidate));
+        }
+    }
+    $registration = new RegistrationSnapshot();
+    $db = new Uc087NoDatabase();
+    foreach ($cases as $label => [$recipient, $code]) {
+        $candidate = $payload;
+        $candidate['billing'] = $recipient;
+        uc087BoundaryReject('freeze: ' . $label, $code,
+            static fn() => $factory->freeze($candidate, 'A2026/000002', $date));
+        $recordCandidate = $snapshot;
+        $recordCandidate['invoice']['billing'] = $recipient;
+        // Nonempty chain would force a database read if the guard moved later.
+        uc087BoundaryReject('registration before PDO: ' . $label, $code,
+            static fn() => $registration->invoice($db,
+                ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date));
+    }
+    uc087BoundaryPass('original payload and frozen identity remain immutable',
+        $payload['billing'] === $billing && $snapshot['invoice']['billing'] === $billing);
+    echo "UC087 issuance boundaries no-DB: {$passes} PASS\n";
+} finally {
+    foreach ($previous as $name => $value) {
+        putenv($value === false ? $name : $name . '=' . $value);
+    }
+}

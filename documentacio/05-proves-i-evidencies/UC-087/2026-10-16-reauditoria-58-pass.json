@@ -1,0 +1,138 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "candidate_head": "93b0c7a362c98765cf94039ba7b025e217933d10",
+  "php": "8.3.6",
+  "source_scope": "Selective exact blobs, not full checkout",
+  "results": {
+    "recipient": 22,
+    "country_full_xsd": 9,
+    "issuance_boundaries": 27,
+    "total_pass": 58,
+    "php_lint_files": 18,
+    "negative_main": "Expected failure: unclassified F1 accepted",
+    "rectification_probe": "GAP reproduced 422, classification absent",
+    "mapper": "Blocked: mbstring/DOM missing; no functional result"
+  },
+  "sources": [
+    {
+      "path": ".github/workflows/uc087-recipient-no-db.yml",
+      "blob_sha": "5ef009f735e46191b06d15a64f14cf64fb932987"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC087-DADES-FACTURACIO-2026-10-16.md",
+      "blob_sha": "73861290634aa8cd32206af8b77c82b2fbed8279"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-087/00-auditoria-frontera-receptor-estranger-2026-10-16.md",
+      "blob_sha": "7cf9e60d9e326fa4499f3b7a0c5ef5824d718816"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-087/01-contracte-identificacio-nif-idotro-2026-10-16.md",
+      "blob_sha": "4493d81fca33968427ed6943a403a6988c11c320"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-16-frontera-identificacio-no-db.md",
+      "blob_sha": "a35dde69c5fb5edf32588be1ef76129af3aebe6b"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-16-paritat-pais-xsd.md",
+      "blob_sha": "39a8f1f34a4a7d590bbb03ded4c43011a1c0f689"
+    },
+    {
+      "path": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180"
+    },
+    {
+      "path": "sif/src/Aeat/FiscalMapper.php",
+      "blob_sha": "94cdfb4c5775e69bb261e6d3bae41e43f4c4f217"
+    },
+    {
+      "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "blob_sha": "e52fe03b648453a92ec30dd6bf0e300d55ffc34e"
+    },
+    {
+      "path": "sif/src/Aeat/RegistrationSnapshot.php",
+      "blob_sha": "9fbac91883b8d8e1b9b6643261603a94909d4884"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "blob_sha": "ae6dfc74f81880e7cdc706b60637555e69d6e57e"
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "blob_sha": "a0374a2aa1a838bb9d1a39acae4843ddd8fb8e4e"
+    },
+    {
+      "path": "sif/tests/run-uc087-aeat-mapper-no-db.php",
+      "blob_sha": "a4ca409d58e03f506a0cb9c6dadc26f0f9f35b63"
+    },
+    {
+      "path": "sif/tests/run-uc087-country-xsd-no-db.php",
+      "blob_sha": "3254b704caab01814673ac1e3bcecde4ae25e0f8"
+    },
+    {
+      "path": "sif/tests/run-uc087-recipient-no-db.php",
+      "blob_sha": "0a48820e5daf0d1a6c85420f0bb681ad39e18603"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/Aeat/RecordFactory.php",
+      "blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4"
+    },
+    {
+      "path": "sif/src/Aeat/RecordHash.php",
+      "blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18"
+    },
+    {
+      "path": "sif/src/Aeat/XmlCodec.php",
+      "blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd"
+    },
+    {
+      "path": "sif/src/Aeat/SchemaManifest.php",
+      "blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f"
+    },
+    {
+      "path": "sif/resources/aeat/SuministroInformacion.xsd",
+      "blob_sha": "4f1dff055944561b500db64d4a31921ae15a31d4"
+    },
+    {
+      "path": "sif/resources/aeat/SuministroLR.xsd",
+      "blob_sha": "0800e246cd7d6533202f15d955255c098b46c30d"
+    },
+    {
+      "path": "sif/resources/aeat/xmldsig-core-schema.xsd",
+      "blob_sha": "fde79bfc8077d847ce26cdf04a5e6c646588cb75"
+    },
+    {
+      "path": "sif/resources/aeat/manifest.json",
+      "blob_sha": "456063c15682c3eecda59ab0b073ad88ab029a24"
+    },
+    {
+      "path": "sif/resources/aeat/RespuestaSuministro.xsd",
+      "blob_sha": "7268573de5ee475e014154a777d28823c018171f"
+    },
+    {
+      "path": "sif/resources/aeat/SistemaFacturacion.wsdl",
+      "blob_sha": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1"
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "blob_sha": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+    },
+    {
+      "path": "sif/src/Service/FiscalYearResolver.php",
+      "blob_sha": "74970ea0cb520aefefc75c4e6d9ccca82ad98172"
+    }
+  ],
+  "environment_tests": "NOT EXECUTED",
+  "uc_status": "PARTIAL / NO-GO"
+}
