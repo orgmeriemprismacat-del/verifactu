@@ -1,5 +1,10 @@
 # UC-020a — Validar Carnet Jove · auditoria executiva (16/10/2026)
 
+## Estat vigent postmerge — 16/10/2026
+
+**IMPLEMENTADA I DOCUMENTADA A `main`** des de la [PR #1013](https://github.com/orgmeriemprismacat-del/verifactu/pull/1013), merge `b3673d625adf2ded061e26f5eda278ae0b26a674`. La validació del Carnet Jove (CJ), el fallback a Alumne PrisMa (AP) només davant denegació definitiva, la reconfirmació de tipus/import, el POST fail-closed amb pricing OFF i la correcció `mysqli_stmt->num_rows` estan integrats. **PASS CLI sintètic 31/31 preview, 48/48 POST; lints PHP 7/7; wiring JS 38/38 + 20/20.** **NO VERIFICADA** encara en MySQL/HTTP/SOAP real, ni desplegada. Sense migracions o flags. Els estats de «DRAFT/NO MAIN» de les seccions inferiors són **talls històrics SUPERATS PARCIALMENT PER** aquest merge; es conserven per traçabilitat. Llegir [l'auditoria postmerge](../../05-proves-i-evidencies/UC-020a/2026-10-16-postmerge-1013.md) abans de donar cap GO operatiu.
+
+
 **ESTAT: PARCIAL / NO-GO**. Aquest dossier és un nou document específic revalidat, no una promoció automàtica de la fitxa històrica. No certifica hosting, cobrament o factura; no autoritza merge, FTP, migracions o flags.
 
 ## 1. Baseline i governança
