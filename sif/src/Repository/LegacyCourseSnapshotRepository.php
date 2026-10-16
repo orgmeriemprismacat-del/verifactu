@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyCourseSnapshotRepository
@@ -36,8 +37,7 @@ final class LegacyCourseSnapshotRepository
         }
 
         $inscription['IDPAG'] = $idpag;
-        // Only WEB's explicit model distinguishes an ordinary affiliate
-        // discount from an entity-financed course. TYPE=4 cannot infer it.
+        // WEB owns this classification; TIPUS_DESC=4 is shared by both modes.
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
             $this->attachVerifiedUsocModel($legacyDb, $inscription, $idpag);
         }
@@ -202,10 +202,17 @@ final class LegacyCourseSnapshotRepository
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid current payment amount');
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Current payment amount must be an exact decimal');
         }
-
-        return number_format((float) $value, 2, '.', '');
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid current payment amount: exact cents required');
+        }
+        if ($cents <= 0) {
+            throw SifException::validation('Current payment amount must be positive');
+        }
+        return DecimalAmount::format($cents);
     }
 }
