@@ -133,6 +133,9 @@ final class RedsysGroupPaymentIntentService
                 (new SharedAtomicIntentConfirmationGate())->assertConfirmed(
                     $snapshot, 'GRUP', $idpag, $requestedAmount
                 );
+                // Reject an invalid responsible/contact BEFORE Redsys can charge.
+                // The notification must not be the first post-charge failure.
+                GroupPaymentNotificationService::assertFrozenSourceReady($snapshot);
                 (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($sifDb);
                 // This is only a pre-Redsys guard. The callback will re-read
                 // the signed intent, fiscal family and money under its own

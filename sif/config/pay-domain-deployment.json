@@ -519,6 +519,7 @@
     "src/Service/GroupLegacyFullInvoiceGuard.php",
     "src/Service/GroupPaymentAllocationPayloadAdapter.php",
     "src/Service/GroupPaymentAllocationPlanner.php",
+    "src/Service/GroupPaymentNotificationService.php",
     "src/Service/HistoricalGiftEntitlementBackfillService.php",
     "src/Service/HistoricalInvoiceDocumentCustodyService.php",
     "src/Service/HistoricalInvoiceInventoryService.php",
