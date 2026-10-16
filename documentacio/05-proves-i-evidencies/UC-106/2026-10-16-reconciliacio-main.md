@@ -28,3 +28,7 @@ Data: 16/10/2026. Petició expressa: «RECONCILIA LA PR #933 AMB EL MAIN».
 ## Estat
 
 DOCUMENTAT i IMPLEMENTAT en la branca reconciliada; dues regressions estructurals PASS; verificació funcional completa pendent. UC-106 PARCIAL / NO-GO de tancament i desplegament. PR conservada en draft. Les descripcions anteriors de compatibilitat amb main queden SUPERADES PER aquest tall; l'històric de proves es conserva amb el seu SHA.
+
+## SUPERADA PARCIALMENT · propietat del lector coordinada amb #938
+
+Per petició expressa de la responsable, #938 assumeix en exclusiva LegacyCourseSnapshotRepository.php, amb unicitat IDPAG, exclusió TALLER, DecimalAmount i lectures USOC. #933 retira el delta del lector i trasllada les tres proves SIF de persistència a #938. El codi WEB i les proves WEB continuen aquí. Contracte: [DEC-LECTOR-CURS-OWNER-2026-10-16-01 a #938](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc019-019a-019b-revalidacio-20261016/00-control/01-governanca/DEC-LECTOR-CURS-OWNER-2026-10-16-01.md). Dependència no integrada a main. Els resultats anteriors corresponen al seu tall, no a l'execució de la nova branca USOC.

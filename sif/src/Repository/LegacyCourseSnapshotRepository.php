@@ -33,7 +33,7 @@ final class LegacyCourseSnapshotRepository
 
         $inscription = $this->findInscriptionByIdpag($legacyDb, $idpag);
         if ($inscription === null) {
-            throw SifException::conflict('Course inscription missing or ambiguous for IDPAG');
+            throw SifException::conflict('Legacy inscription not found for IDPAG');
         }
 
         $inscription['IDPAG'] = $idpag;
@@ -57,20 +57,12 @@ final class LegacyCourseSnapshotRepository
 
     private function findInscriptionByIdpag(\PDO $legacyDb, int $idpag): ?array
     {
-        // A CURS payment must not silently relink an old IDPAG to another
-        // enrollment, even when the other enrollment is now inactive.
-        // PACK/GRUP shared IDPAG must use their dedicated payment flows.
         $stmt = $legacyDb->prepare(
             'SELECT ID, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, CORREU, ADRECA, Codi_Postal,
                     Poblacio, FACTURA_RELACIONADA, A_PAGAR, `INSC CURS`, PAGAMENT, FRACCIONAT, FRACCIO,
                     TIPUS_DESC, VALID_DESC
              FROM inscripcions
-             WHERE IDPAG = ? AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')
-               AND NOT EXISTS (
-                   SELECT 1 FROM inscripcions AS other
-                   WHERE other.IDPAG = inscripcions.IDPAG
-                     AND other.ID <> inscripcions.ID
-               )'
+             WHERE IDPAG = ? AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')'
         );
         $stmt->execute([$idpag]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
