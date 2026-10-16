@@ -50,7 +50,7 @@ final class ManualCourseReceiptNoticePlan
         $invoiceNumber = $invoice['NUM_VISIBLE'] ?? null;
         if (!is_string($invoiceNumber) || trim($invoiceNumber) === ''
             || strlen($invoiceNumber) > 80
-            || preg_match('/[\\x00-\\x1F\\x7F]/', $invoiceNumber) === 1) {
+            || preg_match('/[\x00-\x1F\x7F]/', $invoiceNumber) === 1) {
             throw SifException::conflict('Manual notice lacks issued invoice identity');
         }
 
