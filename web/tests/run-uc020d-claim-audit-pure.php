@@ -42,12 +42,44 @@ if ($summary['total'] !== 3 || $summary['requires_review'] !== 2
     throw new RuntimeException('FAIL aggregate result');
 }
 ++$checks;
+// Global integrity: separate aggregate from per-promotion classifications.
+$healthy = CoursePromotionClaimAudit::summarizeIntegrity([
+    'orphan_unique_snapshot_count' => '0', 'duplicate_promotion_code_groups' => '0',
+]);
+if ($healthy !== [
+    'counts' => ['orphan_unique_snapshot_count'=>0, 'duplicate_promotion_code_groups'=>0],
+    'requires_review' => false,
+]) throw new RuntimeException('FAIL no integrity anomalies');
+++$checks;
+foreach ([
+    ['orphan_unique_snapshot_count'=>'1','duplicate_promotion_code_groups'=>'0'],
+    ['orphan_unique_snapshot_count'=>'0','duplicate_promotion_code_groups'=>'2'],
+] as $anomaly) {
+    $result = CoursePromotionClaimAudit::summarizeIntegrity($anomaly);
+    if (!$result['requires_review']) throw new RuntimeException('FAIL integrity anomaly not flagged');
+    ++$checks;
+}
+foreach ([
+    ['orphan_unique_snapshot_count'=>null,'duplicate_promotion_code_groups'=>'0'],
+    ['orphan_unique_snapshot_count'=>'-1','duplicate_promotion_code_groups'=>'0'],
+] as $invalid) {
+    try {
+        CoursePromotionClaimAudit::summarizeIntegrity($invalid);
+        throw new LogicException('FAIL invalid integrity accepted');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) throw $e;
+        if ($e->getMessage() !== 'COURSE_PROMOTION_AUDIT_INTEGRITY_INVALID') throw $e;
+    }
+    ++$checks;
+}
 // Guard execution contract without any network or DB credentials.
 $script = file_get_contents(dirname(__DIR__) . '/scripts/audit-course-promotion-claims.php');
 if (!str_contains($script, "START TRANSACTION READ ONLY")
     || !str_contains($script, 'SIF_ENV')
     || !str_contains($script, '--read-only')
     || !str_contains($script, "PDO::ATTR_EMULATE_PREPARES => false")
+    || !str_contains($script, "s.DISCOUNT_KIND = 'UNIQUE'")
+    || !str_contains($script, "HAVING COUNT(*) > 1")
     || preg_match('/\b(?:INSERT|UPDATE|DELETE|ALTER|DROP)\s+(?:INTO\s+|TABLE\s+)?(?:promocions|inscripcions)\b/i', $script)) {
     throw new RuntimeException('FAIL read-only script contract');
 }
