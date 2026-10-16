@@ -25,7 +25,9 @@ foreach (['dni', 'any', 'edicio', 'codiCurs'] as $field) {
 }
 
 // Els camps de cerca han de respectar l'esquema de WEB abans d'obrir la BD.
-// La política d'identitat/reingrés de UC-107 segueix pendent de decisió.
+// Criteri de duplicat JA ACORDAT a DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01:
+// DNI + CURS + ANY + MES + INSC CURS IN ('0','1').
+// Titularitat i permisos de consulta són controls separats.
 if (!preg_match('/^[0-9]{4}$/D', trim((string) $input['any']))) {
     http_response_code(400);
     echo 'Error: format de consulta invàlid';
