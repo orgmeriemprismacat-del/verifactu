@@ -17,6 +17,23 @@ final class UsocSecretaryLegacyWriter
         return $this->read($webDb, $idInsc, false);
     }
 
+    public function assertTransactionalWeb(\PDO $webDb): void
+    {
+        // Validate physical engine before creating a SIF journal record.
+        try {
+            $stmt = $webDb->query(
+                "SELECT ENGINE FROM information_schema.TABLES "
+                . "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'"
+            );
+            $engine = $stmt === false ? null : $stmt->fetchColumn();
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('WEB enrollment engine preflight is unavailable');
+        }
+        if (strtoupper((string) $engine) !== 'INNODB') {
+            throw SifException::conflict('WEB inscripcions requires InnoDB for secretary mutations');
+        }
+    }
+
     public function apply(\PDO $webDb, int $idInsc, int $desiredValidDesc): array
     {
         if (!in_array($desiredValidDesc, [1, 2], true)) {
@@ -25,14 +42,7 @@ final class UsocSecretaryLegacyWriter
         if ($webDb->inTransaction()) {
             throw SifException::conflict('Unexpected open WEB transaction for secretary decision');
         }
-        // Transactional compare-and-swap must never run against historical MyISAM.
-        $engine = $webDb->query(
-            "SELECT ENGINE FROM information_schema.TABLES "
-            . "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'inscripcions'"
-        )->fetchColumn();
-        if (strtoupper((string) $engine) !== 'INNODB') {
-            throw SifException::conflict('WEB inscripcions requires InnoDB for secretary mutations');
-        }
+        $this->assertTransactionalWeb($webDb);
         $webDb->beginTransaction();
         try {
             $current = $this->read($webDb, $idInsc, true);
