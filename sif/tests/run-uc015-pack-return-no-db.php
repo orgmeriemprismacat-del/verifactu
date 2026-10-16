@@ -54,6 +54,7 @@ checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'REVIEW']), $notificat
 checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'CANCELLED']), $notification, $job, $charge, $allocation);
 checkStatus('CANCELLED', array_replace($intent, ['STATUS' => 'CANCELLED']), null, null);
 checkStatus('REJECTED', $intent, array_replace($notification, ['STATUS' => 'ERROR']), null);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR']), $job, $charge, $allocation);
 checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'REVIEW']), null);
 checkStatus('REVIEW', $intent, array_replace($notification, ['SIGNATURE_VALID' => 0]), $job, $charge, $allocation);
 checkStatus('REVIEW', $intent, array_replace($notification, ['IDPAG' => 951]), $job, $charge, $allocation);
