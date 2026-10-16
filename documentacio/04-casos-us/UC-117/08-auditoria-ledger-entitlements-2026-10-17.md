@@ -1,0 +1,48 @@
+# UC-117 — Consolidació executiva del diagnòstic del ledger de drets (17/10/2026)
+
+**Estat:** component de diagnòstic IMPLEMENTAT EN BRANCA, PROVAT offline; **UC-117 PARCIAL / NO-GO**, cap prova real ni autorització de desplegament.
+
+## Baseline, decisions i fronteres
+
+- Main rellegit abans del nou lot: `40a7c5cfae8b277d2aa4dbe923025b81388d72bb`; reconsulta posterior `04f2d65dadc08b91f0449bb32157fe5e251b5dd2` (12 commits més sense modificacions als fitxers UC-117 o d'entitlement seleccionats).
+- `AGENTS.md`, registre canònic de decisions i protocol de governança revisats. La decisió històrica del bloc de promocions exigeix validar codi, titular i vigència a WEB/ecommerce abans de facturar; SIF congela el resultat fiscal i no reescriu factures.
+- La fitxa funcional UC-117 de `documentacio-pendent-validacio/` encara és un esborrany, amb polítiques generals de reserva, caducitat, transferència i restitució sense aprovar. No es promou ni s'inventa una política.
+- `sif/src/Repository/CommercialEntitlementRepository.php` (main blob `89741eb98c3ac42772ae2b216327f2d874304e96`) ja gestiona específicament drets **GIFT**, incloent ISSUE/CLAIM/RESERVE/CONSUME/RELEASE en coordinació amb els seus serveis. Això **no és** gestor general de codis comercials, crèdits JASOM o promocions temporals.
+- La migració `sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql` (blob `4a7c29a2e92c7869835d567dcbd971a07abfca8b`) declara `commercial_entitlement` i `commercial_entitlement_event`. La seva existència a Git **no** prova que estigui aplicada a un entorn.
+
+## Codi nou independent a #943
+
+| Ruta | Blob revisat | Funció |
+| --- | --- | --- |
+| `sif/src/Service/CommercialEntitlementLifecycleAudit.php` | `71cb3ffeeb0e9c2e46950f0947a2cde727e4e406` | Vuit recomptes estructurals de només lectura; comprova InnoDB i transacció existent; no exposa titular, codi, hash, UUID o import |
+| `sif/scripts/audit-uc117-entitlement-lifecycle.php` | `279b8525c7d9538f663ac59b2a7fc5cf55302813` | CLI privat amb `--read-only`, mapatge explícit SIF_ENV/BD, opt-in addicional per inspeccionar producció, `SET TRANSACTION READ ONLY`, rollback |
+| `sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php` | `f8b48955e0a4bf8f9756e33834e4c047743decbe` | Proves reals del component PHP amb protocol PDO simulat, sense motor ni connexions MySQL |
+
+Els vuit recomptes cobreixen volum de drets/esdeveniments, consum sense dada de consum/operació, reserva sense data, expiració anterior a emissió, event de consum sense operació, duplicat `UUID_ENTITLEMENT+ACTION+CAUSATION_ID` i consum sense event coincident. Els recomptes són **indicis estructurals**; un legacy backfill pot requerir investigació humana. Mai es repara una fila automàticament.
+
+**No hi ha endpoint web nou, ni INSERT/UPDATE/DELETE, ni numeració fiscal, ni emissió de correus, ni nous flags**. Aquest script s'executa manualment en CLI només quan l'operador ha configurat un entorn autoritzat. El retorn `structural_checks_passed=true` **no** vol dir UC-117 implementada, GO comercial, fiscal o de release.
+
+## Comprovacions executades
+
+- PHP 8.4.24, `php sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php`: **14/14 PASS**, amb PDO fake. Inclou esquema no InnoDB, transacció absent, valors no enters, overflow, fallada de consulta, incidències múltiples, esquema buit, consulta SELECT-only i privadesa.
+- `php -l` sobre els **3 PHP**: **3/3 PASS**.
+- CLI sense `--read-only`: **REFUSED, exit 2**. El fitxer `sif/src/autoload.php` s'ha simulat en el checkout offline per reproduir la càrrega de classes, **no** s'ha editat al repositori.
+- Comparació Git blob local/remot: **3/3 idèntics** als SHA de la taula.
+- No executat: connexió MySQL real/dues sessions, credencials, producció, SMTP, Redsys, promocions WEB, històric de codis, facturació, PDF/QR, AEAT ni E2E. GitHub Actions no acredita per si sola aquestes proves.
+
+## Ús posterior, només en entorn autoritzat
+
+```bash
+php sif/scripts/audit-uc117-entitlement-lifecycle.php --read-only
+```
+
+Es requereixen `SIF_ENV` coherent i `SIF_DB_DSN`; l'objectiu és `sif_dev`, `sif_test`, `sif_pre` o `factures`. Per a producció es requereix a més `SIF_UC117_EXPECTED_DATABASE=factures`. La consulta és de lectura i no executa cap migració. Cal verificar primer la presència real de les taules i el runtime privat. No executar al hosting fins a la fase d'entorn autoritzada.
+
+## Altres fronts i límit real del tancament
+
+- #953: lectura de promocions `trobades`; #967: claim atòmic/fingerprint; #978: writer WEB temporal i bypass promocional quan pricing OFF; #963/#976: reconciliació JS i manifests. **No s'han duplicat** aquestes implementacions.
+- El defecte amb `tipusDescompte=0` i promocions no verificades quan pricing OFF encara és un **bloqueig funcional** sota #978. No donar GO abans de corregir-lo.
+- **PENDENT DE DECISIÓ DE NEGOCI:** contractes per tipus de dret de reserva/consum en matrícula persistent UC106 encara impagada, cancel·lació, restitució, expiració, acumulació i transferibilitat. El mòdul de diagnòstic no activa aquestes transicions ni pressuposa una política.
+- Les proves d'entorn UC107 expressament diferides continuen diferides. Els controls fiscals i cobrament exigeixen verificació posterior.
+
+**Estat independent:** DOCUMENTAT EN BRANCA; COMPONENT DE DIAGNÒSTIC IMPLEMENTAT i PROVAT OFFLINE; CICLE UC-117 NO COMPLET; CI/ENTORN NO VERIFICATS; DESPLEGAMENT NO. Sense merge, rebase, FTP, migracions ni flags.
