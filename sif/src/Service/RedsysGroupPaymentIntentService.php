@@ -218,7 +218,9 @@ final class RedsysGroupPaymentIntentService
                 $sifDb,
                 'GRUP',
                 $eventSourceId,
-                true // Only durably bank-verified retired attempts may be excluded.
+                true, // Exclude ONLY durably bank-verified retired intents.
+                $idpag, // Scope the query to the exact payer obligation.
+                true // Lock the pending rows while the operation transaction is open.
             );
             if (count($unnotified) > 1) {
                 throw SifException::conflict(
