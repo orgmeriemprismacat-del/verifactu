@@ -47,6 +47,7 @@ final class UsocCommercialStager
             $inscription,
             $course,
             [
+                'approved_usoc' => $this->requiredArray($snapshot, 'usoc'),
                 'operation_key' => $operationKey,
                 'operation_type' => 'USOC_STUDENT_INVOICE',
                 'source_type' => 'USOC_ALUMNE',
@@ -94,6 +95,7 @@ final class UsocCommercialStager
             $inscription,
             $course,
             [
+                'approved_usoc' => $this->requiredArray($snapshot, 'usoc'),
                 'operation_key' => $operationKey,
                 'operation_type' => 'USOC_ENTITY_INVOICE',
                 'source_type' => 'USOC_ENTITAT',
@@ -187,6 +189,50 @@ final class UsocCommercialStager
             throw SifException::conflict('USOC invoice totals do not reconcile');
         }
 
+        // Before touching any commercial table, compare this leg to the
+        // immutable original course quotation: a discount is not a payment
+        // from USOC and must never be billed twice.
+        $quote = $this->requiredArray($context, 'approved_usoc');
+        foreach (['base_amount', 'discount_amount', 'contract_amount',
+                    'student_amount', 'entity_amount'] as $field) {
+            if (!is_string($quote[$field] ?? null)) {
+                throw SifException::conflict('USOC staging lacks approved contract amount ' . $field);
+            }
+        }
+        try {
+            $approved = UsocFundedCourseAmounts::split(
+                $quote['base_amount'],
+                $quote['discount_amount'],
+                $quote['student_amount']
+            );
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::conflict('USOC commercial staging has invalid course discount');
+        }
+        foreach ($approved as $field => $value) {
+            if (($quote[$field] ?? null) !== $value) {
+                throw SifException::conflict('USOC commercial amounts differ from frozen quote: ' . $field);
+            }
+        }
+        $contractRef = trim((string) ($quote['contract_ref'] ?? ''));
+        $approvalRef = trim((string) ($quote['approval_ref'] ?? ''));
+        if ($contractRef === '' || $approvalRef === '') {
+            throw SifException::conflict('USOC staging lacks contractual approval evidence');
+        }
+        $leg = (string) ($context['source_type'] ?? '');
+        $expectedLeg = match ($leg) {
+            'USOC_ALUMNE' => $approved['student_amount'],
+            'USOC_ENTITAT' => $approved['entity_amount'],
+            default => throw SifException::conflict('Invalid USOC commercial leg'),
+        };
+        if ($net !== $expectedLeg || $gross !== $net || $discount !== '0.00') {
+            throw SifException::conflict('USOC fiscal leg differs from its approved financing share');
+        }
+        if ((int) ($quote['price_id'] ?? 0) !== (int) ($course['ID_PREU'] ?? 0)
+            || (int) ($quote['price_id'] ?? 0) <= 0
+        ) {
+            throw SifException::conflict('USOC quote and course price identifiers differ');
+        }
+
         $courseCode = $this->requiredString(
             $inscription['CURS'] ?? null,
             'USOC course code'
@@ -210,6 +256,16 @@ final class UsocCommercialStager
             'gross_amount' => $gross,
             'discount_amount' => $discount,
             'net_amount' => $net,
+            'approved_contract' => [
+                'contract_ref' => $contractRef,
+                'approval_ref' => $approvalRef,
+                'price_id' => (int) $quote['price_id'],
+                'base_amount' => $approved['base_amount'],
+                'discount_amount' => $approved['discount_amount'],
+                'contract_amount' => $approved['contract_amount'],
+                'student_amount' => $approved['student_amount'],
+                'entity_amount' => $approved['entity_amount'],
+            ],
         ]);
         $taxSnapshot = $this->json([
             'regime' => 'EXEMPT',
