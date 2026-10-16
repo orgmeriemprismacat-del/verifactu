@@ -4,12 +4,12 @@
   "scope": "UC107/19 academic receipt identity + batch acknowledgement + read-only diagnostics",
   "repository": "orgmeriemprismacat-del/verifactu",
   "base_main_sha": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
-  "reviewed_code_commit": "51814b86ebb34c768da47c5f7c03141bd247d365",
+  "reviewed_code_commit": "34e5de9ac5163ba53482a7fb1494480c349b6718",
   "branch": "fix/uc107-batch-ack-enrollment-ids-20261017",
   "method": "JavaScript assertions run against GitHub file blobs through the authenticated GitHub connector; source-order, guards, regression fixtures and read-only SQL structure; not PHP/Node CLI or real database execution",
   "checks": {
     "static": {
-      "PASS": 104,
+      "PASS": 124,
       "FAIL": 0
     },
     "php_cli": "NO_EXECUTAT_AJORNAT",
@@ -21,19 +21,23 @@
   "reviewed_source_blobs": [
     {
       "path": "web/inc/Uc107EnrollmentReceipt.php",
-      "sha": "033a37b57ca1da0838c799f8bbc9ab678b359c64"
+      "sha": "171e638faa861f33a8607e4bacdefe71c2281d62"
     },
     {
       "path": "web/inc/Uc107EnrollmentBatchScope.php",
       "sha": "e83614c81025f0de9d4104279b2bfcb3c912851b"
     },
     {
+      "path": "web/tests/fixtures/uc107_receipt_mysqli_model.php",
+      "sha": "a8498cd5dcfb5acb2b1193a3de25b4a50dacef0d"
+    },
+    {
       "path": "web/tests/uc107_attempt_receipt_offline_test.php",
-      "sha": "937317548537e7ff9dbd647057ae474ab64656a1"
+      "sha": "3a2423d61f10fd0602825c49e40fc1cb1aa78504"
     },
     {
       "path": "web/tests/uc107_batch_receipt_offline_test.php",
-      "sha": "2a020233bf4f693c52d80508f60fdc76dd922fda"
+      "sha": "7c6f4f2b6c84fc9b144227276045b9e0b7784e2d"
     },
     {
       "path": "web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql",
@@ -51,14 +55,16 @@
     "UC107-FIN-01..17 explicitly deferred to end of development"
   ],
   "additional_verified_invariants": [
-    "PACK/GRUP existing receipt cannot use individual V2 replay even with nonempty valid master key",
-    "GRUP one-participant unique IDPAG replay remains product-only",
-    "Complete() accepts only CURS/USOC/TALLER",
-    "CompleteComponent() accepts only PACK/GRUP",
-    "PACK/GRUP start() cannot create isolated STARTED claim; must use atomic startBatch()",
-    "Synthetic PHP regressions added but NOT EXECUTED",
-    "Five real writer call chains still use receipts before COMMIT and ACK after"
+    "Receipt complete and replay verify exactly one active academic enrollment across ALL IDPAG, plus matching ID_INSC and reserved IDPAG",
+    "Individual channel complete() cannot issue a product component V2; product completeComponent() cannot create an individual tokenless receipt",
+    "Product component start() is refused, only atomic PACK/GRUP startBatch()",
+    "Atomic startBatch() independently invokes read-only begin('') durable preflight before any bulk claim",
+    "Preflight refuses autocommit disabled, missing receipt table and MyISAM even if caller skips preliminary begin",
+    "Existing PACK/GRUP receipt cannot issue individual V2 on replay even for one-participant GRUP",
+    "Current five individual and product writers use insert/receipt before COMMIT and ACK after COMMIT",
+    "Seven SQL diagnostics are SELECT-only, project no individual IDs, tokens or personal values",
+    "All PHP/Node/DB/HTTP/SMTP/Redsys/AEAT/E2E test suites remain deferred and NOT executed"
   ],
-  "status": "STATIC_SOURCE_REVIEW_ONLY_NO_NATIVE_SUITE_EXECUTED",
-  "explanation": "104 individually evaluated source/path/ordering/query checks against pinned GitHub blobs from 51814b86. No PHP CLI, Node CLI, MySQL, browser, SMTP, Redsys, PAY, AEAT, UC107-FIN or E2E execution."
+  "status": "STATIC_REVIEW_ONLY_FULL_NATIVE_SUITE_EXPLICITLY_DEFERRED",
+  "explanation": "124 individual source-level assertions and path/ordering/SQL checks evaluated on GitHub blobs at 34e5de9. This check suite differs from the intermediate 104-count suite: counts are not additive and do not indicate native PHP or Node PASS. No MySQL, browser, HTTP, SMTP, Redsys, PAY, AEAT, UC107-FIN or E2E execution."
 }

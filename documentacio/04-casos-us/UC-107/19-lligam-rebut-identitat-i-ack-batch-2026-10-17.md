@@ -131,7 +131,7 @@ desenvolupament.
 
 ## Evidència estàtica del lot (sense proves finals)
 
-[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **104/104 invariants estàtiques PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
+[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **124/124 comprovacions estàtiques PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
 
 ## Enduriment de la frontera del replay PACK/GRUP
 
@@ -264,3 +264,18 @@ fixtures 0/MyISAM/taula absent; la prova preparada exigeix errors
 l'absència d'una transacció explícita; els callers canònics mantenen
 l'ordre obligatori del journal abans de l'inici de transacció i això
 s'haurà de verificar en MySQL real a les proves finals.
+
+## Revisió de coherència del lot ampliat — tall final del 17/10/2026
+
+**HEAD de codi revisat:** `34e5de9ac5163ba53482a7fb1494480c349b6718`.
+**PASS estàtic: 124/124; FAIL estàtic: 0.** Aquesta és una bateria
+redefinida de comprovacions de textos/blobs, ordre d'invocació, preflights,
+segregació de canals i SQL sense escriptures; els recomptes de 61 i 104
+anteriors són fotografies històriques, **SUPERADES PARCIALMENT PER** aquesta.
+L'evidència JSON sobreescrita conserva SHA exactes de set fonts crítiques.
+
+Les proves `php -n`, Node CLI, lints natius, MySQL 8, HTTP, Moodle,
+SMTP, Redsys, SIF/AEAT i `UC107-FIN-01..17` romanen expressament
+**NO EXECUTADES** fins a la fase final acordada. Els canvis d'aquest lot
+segueixen en PR draft no fusionada, sense migracions, configuració de
+secrets, flags ni desplegament.
