@@ -132,13 +132,13 @@ final class SensitiveDiscountCaseRegistrationService
                 $db->commit();
                 return self::result($existing, true);
             }
-            // No two active or resolved cases for the same operation, person
-            // and documentary category without explicit version reconciliation.
+            // No second documentary case of ANY category for the same operation
+            // and person without a separately approved stacking/revision rule.
             $duplicate = $this->one($db,
                 'SELECT UUID_VALIDATION FROM discount_validation '
-                . 'WHERE UUID_OPERATION=? AND SUBJECT_PARTY_KEY=? AND DISCOUNT_TYPE=? '
+                . 'WHERE UUID_OPERATION=? AND SUBJECT_PARTY_KEY=? '
                 . 'ORDER BY CREATED_AT DESC LIMIT 2 FOR UPDATE',
-                [$uuidOperation, $subjectPartyKey, $discountType]);
+                [$uuidOperation, $subjectPartyKey]);
             if ($duplicate !== null) {
                 throw SifException::conflict('UC020b duplicate documentary case needs explicit reconciliation.');
             }
