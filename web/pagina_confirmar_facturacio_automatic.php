@@ -135,6 +135,9 @@ try {
   <h2>Dades confirmades</h2>
   <p><strong><?= billingEscape($billing['name']) ?></strong> · <?= billingEscape($billing['nif']) ?></p>
   <p><?= billingEscape($billing['address']) ?>, <?= billingEscape($billing['cp']) ?> <?= billingEscape($billing['city']) ?> (<?= billingEscape($billing['country']) ?>)</p>
+<?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
+  <p>Província / regió: <?= billingEscape($billing['province']) ?></p>
+<?php endif; ?>
   <p><?= billingEscape($billing['email']) ?></p>
   <form action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
     <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
