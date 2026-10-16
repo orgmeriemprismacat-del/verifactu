@@ -1,0 +1,111 @@
+# UC-107/19 · Rebut acadèmic exacte i ACK PACK/GRUP consistent
+
+**Data:** 17/10/2026. **Basat en `main@31f60eeddc10f329ec202f0b7886756b0f8bc14f`.**
+**Branca de desenvolupament:** `fix/uc107-batch-ack-enrollment-ids-20261017`. **Cap merge/desplegament.**
+Regles vigents: `DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01`
+(`DNI+CURS+ANY+MES`, `INSC CURS=0/1`, incloses matrícules impagades)
+i decisions V2/recuperació del mateix cas. Aquesta correcció no modifica
+cap política comercial/fiscal.
+
+## Defecte de codi verificat en el main inicial
+
+El nou rebut `Uc107EnrollmentReceipt::complete()` i
+`completeComponent()` només exigia dos enters positius, després escrivia
+`uc107_enrollment_receipt.ID_INSC`/status COMMITTED. No contrastava
+en aquella transacció que l'ID de matrícula lliurat fos realment la
+fila de **la mateixa identitat acadèmica i IDPAG** que tenia el mutex.
+Això deixava un marge d'error d'integració amb un lastInsertId d'un altre
+escriptor/participant, fins i tot sense duplicar GET_LOCK. No equival a
+afirmar que ja s'hagi reproduït amb MySQL real.
+
+La protecció batch `Uc107EnrollmentBatchScope::completeReceipt()` retenia
+només booleanos de components; `confirmPersisted(lastId)` reconeixia un
+últim ID arbitrari >0 mentre el recompte de components fos igual.
+El caller actual de PACK i GRUP passa l'ID obtingut del darrer INSERT
+**després de COMMIT**, però aquest invariant no era exigit pel servei.
+
+## Correcció executable publicada en aquesta branca
+
+1. `web/inc/Uc107EnrollmentReceipt.php`: nou guard privat
+   `assertExactEnrollment(IDPAG,ID_INSC)`. Executa
+   `matching($idpag)` ja existent, consulta preparada
+   `SELECT ID,IDPAG FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=?
+   AND MES=? AND INSC CURS IN ('0','1') AND IDPAG=? LIMIT 2 FOR UPDATE`
+   sobre **la mateixa connexió mysqli que ha fet l'INSERT**. Exigeix una
+   única fila i ID/IDPAG exactes **abans** d'emetre V2 o marcar el rebut
+   COMMITTED. El lock acadèmic es conserva; la consulta veu la fila
+   inserida en la mateixa transacció, però **no acredita per si sola
+   que COMMIT ja s'hagi executat**.
+2. `web/inc/Uc107EnrollmentBatchScope.php`: conserva ID_INSC real per
+   nom de lock, impedeix reutilitzar un ID de participant en un segon
+   component abans d'alterar-ne el rebut, i exigeix que
+   `confirmPersisted(lastId)` rebi l'ID del darrer component completat
+   i que tots els IDs siguin únics. Com abans, els escriptors han de
+   cridar aquesta confirmació **només després del COMMIT**.
+3. `web/tests/uc107_attempt_receipt_offline_test.php`: prova preparada
+   de denegació de matrícula d'ID estrany o IDPAG incorrecte abans de
+   COMMITTED, seguit del cas original positiu.
+4. `web/tests/uc107_batch_receipt_offline_test.php`: regressions
+   preparades de component ambigu, dos components amb el mateix ID,
+   ACK d'ID arbitrari/antic, retenció de mutex i desbloqueig positiu.
+   Les proves s'han **versionat, no executat**, d'acord amb ajornament.
+
+## Circuit i errors
+
+- **CURS/USOC/TALLER:** `enviarInscripcio*.php` fa autorització i
+  relectures comercials, mutex UC107, receipt `STARTED`, IDPAG
+  persistent, SMTP/journal UC106, transacció WEB, INSERT de matrícula,
+  `complete()` verificat, COMMIT i `confirmPersisted` del scope.
+  `UC107_RECEIPT_ENROLLMENT_MISMATCH` provoca rollback/review,
+  no reenviament cec ni un segon IDPAG.
+- **PACK:** `web/ajax/enviarInscripcioPack.php`, i **GRUP**:
+  `web/DescompteGrup.php`, continuen amb journal del producte,
+  mutexos acadèmics ordenats, `startReceipts()` atòmic abans d'IDPAG,
+  IDPAG compartit legítim, transacció conjunta i
+  `completeReceipt()` per persona. Aquest guard rebutja
+  `UC107_INVALID_BATCH_RECEIPT` si es reutilitza el mateix ID en
+  dues claus diferents; un ID final absent/incorrecte dóna
+  `UC107_BATCH_RECEIPT_INCOMPLETE`, sense ACK positiu.
+- **Recuperació:** errors d'INSERT, SMTP, commit/connexió incerts,
+  alliberament fallit de locks i claims persistents passen pel
+  circuit de revisió; no es reconstrueix automàticament un pagament,
+  ni s'escriu una factura/AEAT per resoldre una duplicació.
+  El cas històric d'un pagament bancari real té recuperació separada
+  (UC-003/UC-009 i la conciliació corresponent).
+
+## Classificació de procedència
+
+| Fitxer | Blob inicial | Classificació |
+| --- | --- | --- |
+| `web/inc/Uc107EnrollmentBatchScope.php` | `41441a42aae9e2575790e2750c1b0952839239c4` | **Adaptat** sense alterar el lock order ni l'IDPAG compartit |
+| `web/inc/Uc107EnrollmentReceipt.php` | `c8675ba4c111046e8d03008df975a18f18c6980d` | **Adaptat** reutilitzant `matching()` existent; sense nou model de dades |
+| `web/tests/uc107_batch_receipt_offline_test.php` | `25f6fa93b251f9b9cee2b181d719a5597c7255f4` | **Adaptat**, regressions versionades però NO EXECUTADES |
+| `web/tests/uc107_attempt_receipt_offline_test.php` | `592b26ec72e18a7f9d91128706e1022e797c510b` | **Adaptat**, regressions versionades però NO EXECUTADES |
+| `web/ajax/enviarInscripcioPack.php`, `web/DescompteGrup.php` | `2a9199efa57bdeca8ddc9ebe7b03cbd95f59d3e5`, `f92159e04b20d891bf1fbb5f8b6c97a2a698304d` | **Ja consolidats a main, NO tocats**; preservats altres fronts i les transaccions |
+| `codi-drive/web-actual/ajax/enviarInscripcioPack.php`, `codi-drive/web-actual/DescompteGrup.php` | `2984d114e02b2686e1756856a281706117e364d8`, `75967f7ee77ad68654619cc74071dfa7bb2a4d8b` | **Referències històriques, substituïdes/adaptades** per canònic; no restaurar |
+| `original/web/ajax/enviarInscripcioPack.php`, `original/web/DescompteGrup.php` | `817cf52d1cbc6bd6f85bf95ad1e9bbc551bb0ec1`, `dcda092f484ddf962d0ad4869514b32aa093846e` | **No modificar; originals preconsolidació** |
+| `web/database/migrations/2026_10_16_uc107_enrollment_receipt.sql` | `052a52b0941534f9213c54b493cd7329a8e99c9f` | **Ja versionada; no aplicada**, no cal DDL nova |
+| `documentacio/04-casos-us/UC-107/README.md` | Arxiu compartit amb PR #1055 | **No tocat per evitar col·lisió**; aquest dossier queda enllaçat des de les proves diferides i PR pròpia |
+
+Els helpers de rebuts/mutexos són implementació UC107 nova sense un
+homòleg directe a `original/` o `codi-drive/`. «Diferent de legacy»
+**no** és «incorrecte». No es modifiquen els canals fiscals ni
+`original/`, `codi-drive/`, `sif/`, les PR propietàries de
+preus/CJ/USOC o la pantalla del portal en #1054.
+
+## Proves preparades, NO executades i límit real
+
+Aquesta sessió només acredita **revisió estàtica del codi publicat**.
+No s'han executat `php -n`/Node, MySQL real, dos threads de concurrència,
+HTTP, Moodle, SMTP, Redsys, SIF/AEAT ni E2E: les 17
+`UC107-FIN-01..17` continuen expressament ajornades al final del
+desenvolupament. Queda per validar també que el mapping `INSC CURS`
+i les collations dels esquemes reals compleixen el contracte vigent,
+i verificar l'aïllament del lock amb dues sessions reals.
+
+**Gates independents:** #1054 (botó de portal UC106), #1055 (engine
+InnoDB del binding Moodle), altres fronts USOC/PACK/GRUP segons propietat,
+migracions WEB preparades i no aplicades, permisos del hosting, flags
+OFF i secrets no provisionats. L'existència dels helpers nous o
+d'aquest dossier **no** acredita UC107 completada, desplegada ni
+proves E2E superades.

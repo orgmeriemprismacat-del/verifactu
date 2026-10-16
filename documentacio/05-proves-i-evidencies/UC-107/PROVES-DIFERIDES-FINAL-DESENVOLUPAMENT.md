@@ -43,3 +43,18 @@ Per cada `UC107-FIN-XX` guardar: entorn, data/hora, `main` SHA exacte, scripts/v
 **No confondre amb proves ja executades abans:** en revisions anteriors de la PR #937 es van fer proves PHP offline (fins a 115 assercions sobre el HEAD llavors) i V8 sintètic (65), però **no són proves de la integració final**. Els nous canvis d'UC-107 i les proves finals d'aquesta llista encara no s'han executat; queda expressament programat fer-les quan acabi tot el desenvolupament.
 
 **Estat funcional de UC-107 independent:** predicat de duplicat **ACORDAT**; connexió del mutex a tots els escriptors **PENDENT DE DESENVOLUPAMENT**, no per manca de decisió; validació d'entorn i E2E **PENDENT · PROVES FINALS**; desplegament **NO AUTORITZAT**.
+
+## Addenda de codi del 17/10/2026 — UC107/19 (NO EXECUTAR ARA)
+
+En la fase final, estendre **UC107-FIN-09/12/16** amb els negatius
+de `documentacio/04-casos-us/UC-107/19-lligam-rebut-identitat-i-ack-batch-2026-10-17.md`:
+ID_INSC aliè a la matrícula, IDPAG aliè, dos components PACK/GRUP
+amb el mateix ID, un ACK que passa un lastInsertId arbitrari o anterior
+i un únic participant amb rebut durador després d'un error abans de
+COMMIT. Comprovar que fallen tancat, no generen un nou efecte econòmic
+ni un comprovant V2 incorrecte, preserven el journal/review i no
+alliberen com a èxit un lot incomplet. Els tests sintètics
+`uc107_attempt_receipt_offline_test.php` i
+`uc107_batch_receipt_offline_test.php` incorporen negatives
+preparades però **NO EXECUTADES**. Les 17 proves originals
+continuen pendents de la validació de final de desenvolupament.
