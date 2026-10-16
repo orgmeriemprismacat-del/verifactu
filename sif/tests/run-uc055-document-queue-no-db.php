@@ -4,12 +4,16 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Repository\DocumentJobRepository;
 
 // Deliberately never connects to MySQL: the fake driver can return false
 // without throwing, as supported by PDO in non-exception error modes.
 final class Uc055DocumentQueueFakePdo extends PDO
 {
+    public int $commits = 0;
+    public int $rollbacks = 0;
+    private bool $inTransaction = false;
     public int $lookups = 0;
     public int $inserts = 0;
     public int $executions = 0;
@@ -17,6 +21,31 @@ final class Uc055DocumentQueueFakePdo extends PDO
 
     public function __construct(public string $scenario)
     {
+    }
+
+    public function beginTransaction(): bool
+    {
+        $this->inTransaction = true;
+        return true;
+    }
+
+    public function inTransaction(): bool
+    {
+        return $this->inTransaction;
+    }
+
+    public function commit(): bool
+    {
+        ++$this->commits;
+        $this->inTransaction = false;
+        return true;
+    }
+
+    public function rollBack(): bool
+    {
+        ++$this->rollbacks;
+        $this->inTransaction = false;
+        return true;
     }
 
     public function prepare(string $query, array $options = []): PDOStatement|false
@@ -170,4 +199,32 @@ foreach ([
     ++$count;
 }
 
-echo "UC-055 document queue boundary: {$count}/13 PASS (no database)\n";
+foreach ([['insert_execute_false', false], ['created', true]] as [$scenario, $success]) {
+    $db = new Uc055DocumentQueueFakePdo($scenario);
+    try {
+        (new TransactionRunner($db))->run(
+            fn (PDO $connection): array => $repo->ensurePending(
+                $connection,
+                $uuid,
+                'PDF',
+                'uc055-v1',
+                'UC055|transaction'
+            )
+        );
+        if (!$success) {
+            throw new RuntimeException('Failed document job INSERT incorrectly committed');
+        }
+    } catch (SifException $exception) {
+        if ($success || $exception->getCode() !== 503) {
+            throw $exception;
+        }
+    }
+    if ($db->commits !== ($success ? 1 : 0)
+        || $db->rollbacks !== ($success ? 0 : 1)
+        || $db->inTransaction()) {
+        throw new RuntimeException('Document job transaction contract broken for ' . $scenario);
+    }
+    ++$count;
+}
+
+echo "UC-055 document queue boundary: {$count}/15 PASS (no database)\n";
