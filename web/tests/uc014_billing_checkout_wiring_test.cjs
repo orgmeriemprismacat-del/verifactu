@@ -29,6 +29,14 @@ assert.match(page, /billing_confirmation_nonce/);
 assert.match(page, /\/efectPagAuto\//);
 assert.match(checkout, /url\(\$cutover\s*\?\s*'\/confirmarFacturacioAuto\/'\s*:\s*'\/efectPagAuto\/'\)/);
 
+const courseViewStart = checkout.indexOf('public function mostrar()');
+const courseViewInitialised = checkout.indexOf("$vistaPag = '';", courseViewStart);
+const courseViewFirstAppend = checkout.indexOf('$vistaPag .=', courseViewStart);
+assert.ok(courseViewStart > 0 && courseViewInitialised > courseViewStart
+    && courseViewFirstAppend > courseViewInitialised,
+    'course payment page must initialise its view before concatenating markup');
+
+
 const guard = payment.indexOf('CourseBillingConfirmation::requireConfirmed');
 const createIntent = payment.indexOf('(new SifRedsysCourseIntentClient())->create');
 const merchantParams = payment.indexOf('createMerchantParametersV2()');
