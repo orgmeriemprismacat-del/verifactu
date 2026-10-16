@@ -1,3 +1,5 @@
+> **Continuació vigent: [lot de recuperació i estat d'implementació 05](05-recuperacio-formularis-i-estat-implementacio-2026-10-16.md).** Lot mínim WEB/PAY implementat a #945: errors corregibles amb formulari 422, dades conservades i cap nonce fins a confirmació vàlida. **106/106 PHP + 60/60 comprovacions de render PHP PASS**, Node 4/4 i lint 28 PHP. La UC transversal continua parcial per transport INTRA propietat de #852/#944 i verificació d'entorn. Normalitzador avançat ajornat. Els recomptes i la recuperació 409 genèrica descrits a continuació queden **SUPERATS PARCIALMENT PER el dossier 05**; evidències històriques preservades.
+
 > **Vigència: [reauditoria independent 04](04-reauditoria-main-i-delegacio-2026-10-16.md). SUPERADA PARCIALMENT** la informació següent sobre #944, #935 i proves no executades. El tall nou acredita 62/62 PHP amb PHP 8.3.6, Node natiu 4/4 i lint 17 PHP; conserva els resultats històrics i els seus SHA.
 
 # UC-128 · Dades postals del receptor fiscal abans de congelar factura

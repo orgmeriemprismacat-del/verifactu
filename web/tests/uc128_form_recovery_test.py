@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Render exact PAY PHP templates with real tokens/sessions/confirmation code.
+
+Only DB adapters and authoritative readers are doubles. No network, HTTP server,
+Redsys, business DB or deployment configuration is used. A temporary session store
+and synthetic process-only flags/secrets are removed after the test.
+"""
+from html.parser import HTMLParser
+from pathlib import Path
+import json
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Inputs(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.values = {}
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'input' and 'name' in attrs:
+            self.values[attrs['name']] = attrs.get('value', '')
+
+
+def run():
+    assertions = 0
+
+    def check(condition, label):
+        nonlocal assertions
+        if not condition:
+            raise AssertionError(label)
+        assertions += 1
+
+    with tempfile.TemporaryDirectory(prefix='uc128-form-') as temp:
+        fixture = Path(temp)
+        (fixture / 'inc').mkdir()
+        (fixture / 'sessions').mkdir()
+        for name in ['Course', 'Group', 'Pack', 'Gift']:
+            shutil.copyfile(ROOT / f'{name}CheckoutToken.php', fixture / f'{name}CheckoutToken.php')
+            shutil.copyfile(ROOT / f'inc/{name}BillingConfirmation.php', fixture / f'inc/{name}BillingConfirmation.php')
+        shutil.copyfile(ROOT / 'inc/PackBillingScope.php', fixture / 'inc/PackBillingScope.php')
+        variants = {'automatic': ('Course', 'billing_confirmation_nonce'),
+                    'grup': ('Group', 'group_billing_nonce'),
+                    'pack': ('Pack', 'pack_billing_nonce'),
+                    'regal': ('Gift', 'gift_billing_nonce')}
+        for variant in variants:
+            name = f'pagina_confirmar_facturacio_{variant}.php'
+            shutil.copyfile(ROOT / name, fixture / name)
+        doubles = {
+            'inc/PrismaPayUrls.php': "class PrismaPayUrls { static function base(){return 'https://pay.example.invalid';} static function webBase(){return 'https://web.example.invalid';} static function url($p){return self::base().$p;} }",
+            'CourseCheckoutPostGuard.php': "class CourseCheckoutPostGuard { static function authorize($m,$p,$reader){return $GLOBALS['course'];} }",
+            'inc/JasomNovicePaymentGate.php': '',
+            'inc/GroupBillingScopeReader.php': "class GroupBillingScopeReader { static function read($db,$id,$a){return $GLOBALS['group'];} }",
+            'inc/PackPaymentGate.php': "class PackPaymentGate { static function assertCanPrepare($db,$p){return $GLOBALS['pack'];} }",
+            'inc/GiftBillingScopeReader.php': "class GiftBillingScopeReader { static function read($db,$id){return $GLOBALS['gift'];} }",
+            'ConnexioBBDD_PreparedStatment.php': '''
+class ConnexioBBDDSTMT {
+ public $connexio;
+ function connectarBD(){$this->connexio=$this;}
+ function desconectarBD(){}
+ function prepare($sql){return new FixtureStatement;}
+}
+class FixtureStatement {
+ private array $outputs=[];
+ function bind_param($types,&...$args){}
+ function execute(){}
+ function bind_result(&...$args){$this->outputs=&$args;}
+ function fetch(){
+  $b=$GLOBALS['billing'];
+  $v=['Persona','Acadèmica','12345678Z',$b['address'],$b['cp'],$b['city'],$b['email']];
+  foreach($v as $i=>$value){$this->outputs[$i]=$value;}
+  return true;
+ }
+ function close(){}
+}''',
+        }
+        for path, code in doubles.items():
+            (fixture / path).write_text('<?php\n' + code)
+        driver = r'''<?php
+error_reporting(E_ALL);
+ini_set('display_errors','0');
+ini_set('session.save_path',__DIR__.'/sessions');
+ob_start();
+register_shutdown_function(static function(){
+ $html=ob_get_clean();
+ echo json_encode(['status'=>http_response_code() ?: 200,'html'=>$html,'session'=>session_id()],JSON_THROW_ON_ERROR);
+});
+$request=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
+$variant=$request['variant'];
+$billing=['name'=>'Empresa fiscal','nif'=>'B12345678','address'=>"Carrer d'Exemple 10",'cp'=>'08001','city'=>'Barcelona','province'=>'','country'=>'ES','email'=>'fiscal@example.invalid'];
+$course=['idpag'=>41,'enrollment_id'=>11,'payment_amount'=>'90.00','course_title'=>'Curs sintètic'];
+$group=['amount'=>'90.00','billing'=>$billing,'group_scope'=>['idpag'=>41,'amount'=>'90.00','inscription_ids'=>[11,12]]];
+$pack=['idpag'=>41,'pack_id'=>7,'payment_amount'=>'90.00','snapshot'=>['pack'=>['ID_PACK'=>7],'billing'=>$billing,'items'=>[['inscription'=>['ID'=>11,'IDPAG'=>41]],['inscription'=>['ID'=>12,'IDPAG'=>41]]]]];
+$gift=['amount'=>'90.00','title'=>'Regal sintètic','billing'=>$billing,'gift_scope'=>['gift_id'=>9,'amount'=>'90.00','code_sha256'=>hash('sha256','SYNTHETIC')]];
+foreach(['UC014_COURSE_CHECKOUT_HMAC_SECRET','SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET','UC014_GROUP_CHECKOUT_HMAC_SECRET','SIF_UC015_PACK_CHECKOUT_HMAC_SECRET','SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'] as $key){putenv($key.'=synthetic-test-key-local-only-32-characters-plus');}
+foreach(['SIF_REDSYS_COURSE_CUTOVER_ENABLED','SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED','SIF_REDSYS_GROUP_CUTOVER_ENABLED','SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED','SIF_REDSYS_GIFT_CUTOVER_ENABLED','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'] as $key){putenv($key.'=1');}
+$_SERVER=['REQUEST_METHOD'=>'POST','HTTP_HOST'=>'pay.example.invalid','HTTP_ORIGIN'=>'https://pay.example.invalid','HTTP_SEC_FETCH_SITE'=>'same-origin'];
+if(($request['session'] ?? '')!==''){session_id($request['session']);}
+foreach(['Course','Group','Pack','Gift'] as $name){require_once __DIR__.'/'.$name.'CheckoutToken.php';}
+if(isset($request['post'])){$_POST=$request['post'];}
+else {
+ $_POST=['idPag'=>'41','dni'=>'12345678Z','nom-titular'=>'Persona pagadora','importPagare'=>'90.00'];
+ if($variant==='automatic'){$_POST['checkout_token']=CourseCheckoutToken::issue(41,11);}
+ elseif($variant==='grup'){$_POST['group_checkout_token']=GroupCheckoutToken::issue(41);}
+ elseif($variant==='pack'){$_POST['pack_checkout_token']=PackCheckoutToken::issue(41);}
+ else {$_POST['giftToken']=GiftCheckoutToken::issue(9);}
+}
+require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
+'''
+        (fixture / 'driver.php').write_text(driver)
+
+        def render(variant, post=None, session=''):
+            request = dict(variant=variant, session=session)
+            if post is not None:
+                request['post'] = post
+            result = subprocess.run(['php', str(fixture / 'driver.php')],
+                                    input=json.dumps(request), text=True, capture_output=True)
+            if result.returncode != 0:
+                raise AssertionError(f'{variant}: PHP failed: {result.stderr}')
+            data = json.loads(result.stdout)
+            if 'PHP Warning' in result.stderr or 'PHP Fatal' in result.stderr:
+                raise AssertionError(result.stderr)
+            return data, Inputs(data['html']).values
+
+        for variant, (_, nonce_field) in variants.items():
+            initial, post = render(variant)
+            check(initial['status'] == 200 and bool(post.get('billing_csrf')), f'{variant}: initial form')
+            check(not post.get(nonce_field), f'{variant}: initial form cannot pay')
+            post.update(billing_name='Empresa editada', billing_nif='B12345678',
+                        billing_address="Carrer d'Exemple 10", billing_cp='08001',
+                        billing_city='Barcelona', billing_province='', billing_country='ES',
+                        billing_email='edited@example.invalid')
+            bad, recovered = render(variant, post, initial['session'])
+            check(bad['status'] == 422 and 'role="alert"' in bad['html'], f'{variant}: correctable error')
+            check(not recovered.get(nonce_field), f'{variant}: no consent/checkout after invalid input')
+            check(all(recovered.get(k) == v for k, v in post.items() if k.startswith('billing_')),
+                  f'{variant}: retains fields and CSRF')
+            for field in ['name', 'nif', 'address', 'cp', 'city', 'country', 'email']:
+                missing = dict(recovered, billing_province='Barcelona')
+                missing['billing_' + field] = ''
+                invalid, invalid_form = render(variant, missing, initial['session'])
+                check(invalid['status'] == 422 and 'role="alert"' in invalid['html']
+                      and not invalid_form.get(nonce_field)
+                      and invalid_form.get('billing_' + field) == '',
+                      f'{variant}: missing {field} remains editable, no consent')
+            injected = dict(recovered, billing_province='<script>alert(1)</script>')
+            unsafe, safe_form = render(variant, injected, initial['session'])
+            check(unsafe['status'] == 422 and '<script>' not in unsafe['html']
+                  and safe_form.get('billing_province') == injected['billing_province'],
+                  f'{variant}: retained invalid input is escaped')
+            forged = dict(recovered, billing_province='Barcelona', billing_csrf='forged')
+            denied, denied_fields = render(variant, forged, initial['session'])
+            check(denied['status'] == 409 and not denied_fields.get(nonce_field), f'{variant}: CSRF still fails closed')
+            fixed = dict(recovered, billing_province='Barcelona')
+            valid, payment = render(variant, fixed, initial['session'])
+            check(valid['status'] == 200 and len(payment.get(nonce_field, '')) == 64
+                  and 'Província / regió: Barcelona' in valid['html'], f'{variant}: corrected form can confirm')
+    print(f'UC128 PHP template recovery: {assertions}/60 PASS (DB/readers doubled; no HTTP)')
+
+
+if __name__ == '__main__':
+    run()

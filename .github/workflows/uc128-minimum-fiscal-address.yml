@@ -6,6 +6,18 @@ on:
       - ".github/workflows/uc128-minimum-fiscal-address.yml"
       - "web/inc/CourseBillingConfirmation.php"
       - "web/CourseCheckoutToken.php"
+      - "web/tests/uc128_form_recovery_test.py"
+      - "web/tests/uc014_group_billing_confirmation_test.php"
+      - "web/tests/uc015_pack_billing_confirmation_test.php"
+      - "web/tests/uc017_gift_billing_confirmation_test.php"
+      - "web/GroupCheckoutToken.php"
+      - "web/PackCheckoutToken.php"
+      - "web/GiftCheckoutToken.php"
+      - "web/inc/GroupBillingConfirmation.php"
+      - "web/inc/PackBillingConfirmation.php"
+      - "web/inc/GiftBillingConfirmation.php"
+      - "web/inc/PackBillingScope.php"
+      - "web/inc/GiftBillingScopeReader.php"
       - "web/tests/uc014_billing_confirmation_test.php"
       - "web/tests/uc128_billing_minimum_test.php"
       - "web/tests/uc128_billing_forms_csp_test.cjs"
@@ -50,6 +62,17 @@ jobs:
           for file in \
             web/inc/CourseBillingConfirmation.php \
             web/CourseCheckoutToken.php \
+            web/tests/uc014_group_billing_confirmation_test.php \
+            web/tests/uc015_pack_billing_confirmation_test.php \
+            web/tests/uc017_gift_billing_confirmation_test.php \
+            web/GroupCheckoutToken.php \
+            web/PackCheckoutToken.php \
+            web/GiftCheckoutToken.php \
+            web/inc/GroupBillingConfirmation.php \
+            web/inc/PackBillingConfirmation.php \
+            web/inc/GiftBillingConfirmation.php \
+            web/inc/PackBillingScope.php \
+            web/inc/GiftBillingScopeReader.php \
             web/tests/uc014_billing_confirmation_test.php \
             web/pagina_confirmar_facturacio_automatic.php \
             web/pagina_confirmar_facturacio_grup.php \
@@ -80,3 +103,10 @@ jobs:
         run: php web/tests/uc014_billing_confirmation_test.php
       - name: Existing UC-014 SIF confirmation regression (no DB)
         run: php sif/tests/run-course-billing-confirmation-pure.php
+      - name: Existing GRUP PACK REGAL session confirmation regressions
+        run: |
+          php web/tests/uc014_group_billing_confirmation_test.php
+          php web/tests/uc015_pack_billing_confirmation_test.php
+          php web/tests/uc017_gift_billing_confirmation_test.php
+      - name: Recoverable fiscal input on exact PHP templates (readers doubled)
+        run: python3 web/tests/uc128_form_recovery_test.py

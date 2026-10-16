@@ -36,6 +36,7 @@ function billingEscape(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+$billingError = null;
 $posted = $_POST;
 $db = null;
 try {
@@ -104,9 +105,19 @@ try {
     if ($db !== null) {
         try { $db->desconectarBD(); } catch (Throwable $ignored) {}
     }
-    error_log('UC014 billing confirmation denied: ' . get_class($error));
-    http_response_code(409);
-    exit('No s\'ha pogut confirmar la facturació. Torna a la pàgina de pagament o contacta amb secretaria.');
+    $billingError = CourseBillingConfirmation::validationMessage($error);
+    if (($confirmed ?? false) && $billingError !== null && isset($input)) {
+        // Validation did not create a nonce; retain edits and the submitted
+        // challenge. A subsequent POST still passes normal CSRF/scope checks.
+        $billing = $input;
+        $csrf = (string) ($_POST['billing_csrf'] ?? '');
+        $confirmed = false;
+        http_response_code(422);
+    } else {
+        error_log('UC014 billing confirmation denied: ' . get_class($error));
+        http_response_code(409);
+        exit('No s\'ha pogut confirmar la facturació. Torna a la pàgina de pagament o contacta amb secretaria.');
+    }
 }
 ?>
 <!doctype html>
@@ -131,6 +142,9 @@ try {
   <h1>Confirma les dades de facturació</h1>
   <p class="info">Inscripció: <?= billingEscape($approved['course_title']) ?> · Import a pagar ara: <strong><?= billingEscape($amount) ?> €</strong>.</p>
   <p>Revisa el destinatari de la factura abans de continuar. Aquestes dades són diferents del titular de la targeta. La confirmació no efectua cap cobrament.</p>
+<?php if ($billingError !== null): ?>
+<p role="alert"><?= billingEscape($billingError) ?></p>
+<?php endif; ?>
 <?php if ($confirmed): ?>
   <h2>Dades confirmades</h2>
   <p><strong><?= billingEscape($billing['name']) ?></strong> · <?= billingEscape($billing['nif']) ?></p>

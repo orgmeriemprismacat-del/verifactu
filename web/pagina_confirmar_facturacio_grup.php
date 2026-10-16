@@ -31,6 +31,7 @@ function groupBillingEscape(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+$billingError = null;
 try {
     $token = (string) ($_POST['group_checkout_token'] ?? '');
     $identity = GroupCheckoutToken::verify($token);
@@ -79,9 +80,23 @@ try {
         $billing = $approved['billing'];
     }
 } catch (Throwable $error) {
-    error_log('Group billing confirmation denied: ' . get_class($error));
-    http_response_code(409);
-    exit('No podem confirmar aquest pagament de grup. Torna a la pàgina anterior o contacta amb secretaria.');
+    $billingError = CourseBillingConfirmation::validationMessage($error);
+    if (($confirmed ?? false) && $billingError !== null && isset($input)) {
+        // Validation did not create a nonce; retain edits and the submitted
+        // challenge. A subsequent POST still passes normal CSRF/scope checks.
+        $billing = $input;
+        $csrf = (string) ($_POST['billing_csrf'] ?? '');
+        $confirmed = false;
+        $payer = [
+            'name' => (string) ($_POST['payer_name'] ?? ''),
+            'document' => (string) ($_POST['payer_document'] ?? ''),
+        ];
+        http_response_code(422);
+    } else {
+        error_log('Group billing confirmation denied: ' . get_class($error));
+        http_response_code(409);
+        exit('No podem confirmar aquest pagament de grup. Torna a la pàgina anterior o contacta amb secretaria.');
+    }
 }
 ?>
 <!doctype html>
@@ -100,6 +115,9 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <h1>Confirma la facturació del grup</h1>
 <p><?= count($approved['group_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= groupBillingEscape($amount) ?> €</strong>.</p>
 <p>Revisa les dades de la factura. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
+<?php if ($billingError !== null): ?>
+<p role="alert"><?= groupBillingEscape($billingError) ?></p>
+<?php endif; ?>
 <?php if ($confirmed): ?>
 <h2>Pagador declarat d'aquest rebut</h2>
 <p><strong><?= groupBillingEscape($payer['name']) ?></strong> — <?= groupBillingEscape($payer['document']) ?></p>

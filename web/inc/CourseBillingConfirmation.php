@@ -118,6 +118,29 @@ final class CourseBillingConfirmation
         return $result;
     }
 
+    /** Safe UI text only for correctable billing-input validation failures. */
+    public static function validationMessage(\Throwable $error): ?string
+    {
+        if (!$error instanceof \RuntimeException) {
+            return null;
+        }
+        $labels = [
+            'name' => 'el nom o la raó social', 'nif' => 'el NIF o document fiscal',
+            'address' => "l'adreça fiscal", 'cp' => 'el codi postal',
+            'city' => 'la població', 'province' => 'la província o regió (obligatòria si el país és ES)',
+            'country' => 'el país', 'email' => 'el correu de facturació',
+        ];
+        foreach ($labels as $field => $label) {
+            if ($error->getMessage() === 'BILLING_FIELD_INVALID_' . $field) {
+                return 'Revisa ' . $label . ' i torna a confirmar les dades de facturació.';
+            }
+        }
+        if ($error->getMessage() === 'BILLING_DOCUMENT_OR_EMAIL_INVALID') {
+            return 'Revisa el document fiscal, el país i el correu de facturació abans de confirmar.';
+        }
+        return null;
+    }
+
     private static function payer(array $data): array
     {
         $name = trim((string) ($data['name'] ?? ''));

@@ -36,6 +36,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
     exit('Confirmació fiscal de regal no disponible.');
 }
 
+$billingError = null;
 try {
     $token = (string) ($_POST['giftToken'] ?? '');
     $giftId = GiftCheckoutToken::verify($token);
@@ -68,9 +69,19 @@ try {
         $billing = $trusted['billing'];
     }
 } catch (Throwable $error) {
-    error_log('UC017 gift billing confirmation denied: ' . get_class($error));
-    http_response_code(409);
-    exit('No hem pogut confirmar la facturació del regal. Torna a la pàgina de pagament.');
+    $billingError = CourseBillingConfirmation::validationMessage($error);
+    if (($confirmed ?? false) && $billingError !== null && isset($fields)) {
+        // Validation did not create a nonce; retain edits and the submitted
+        // challenge. A subsequent POST still passes normal CSRF/scope checks.
+        $billing = $fields;
+        $csrf = (string) ($_POST['billing_csrf'] ?? '');
+        $confirmed = false;
+        http_response_code(422);
+    } else {
+        error_log('UC017 gift billing confirmation denied: ' . get_class($error));
+        http_response_code(409);
+        exit('No hem pogut confirmar la facturació del regal. Torna a la pàgina de pagament.');
+    }
 }
 ?>
 <!doctype html>
@@ -88,6 +99,9 @@ p.info{padding:14px;background:#f2f4f7}
 <h1>Confirma les dades de facturació del regal</h1>
 <p class="info"><?= giftBillingEscape($trusted['title']) ?> · Import: <strong><?= giftBillingEscape($trusted['amount']) ?> €</strong></p>
 <p>Pots corregir les dades del destinatari fiscal. La persona que paga i el destinatari de la factura poden ser diferents. Aquest pas no efectua cap cobrament.</p>
+<?php if ($billingError !== null): ?>
+<p role="alert"><?= giftBillingEscape($billingError) ?></p>
+<?php endif; ?>
 <?php if ($confirmed): ?>
 <h2>Dades confirmades</h2>
 <p><strong><?= giftBillingEscape($billing['name']) ?></strong> · <?= giftBillingEscape($billing['nif']) ?></p>
