@@ -2,20 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__ . '/Uc107ConfirmationTokenV2.php';
 require_once __DIR__ . '/PrismaPayUrls.php';
+require_once __DIR__ . '/Uc106VerifiedCampusAccess.php';
 
 /** WEB-only V2 issuer. The Moodle and secretary servers NEVER get keyEncriptar. */
 final class Uc107ConfirmationRecovery
 {
-    public const OWNED_SQL = <<<'SQL'
-SELECT i.ID, i.IDPAG, i.USUARI, i.`INSC CURS`, i.TIPUS_INSC
-FROM inscripcions i
-WHERE i.ID = ? AND BINARY CAST(i.USUARI AS CHAR) = BINARY ?
-  AND i.USUARI <> '0' AND i.`INSC CURS` IN ('0','1')
-  AND NOT EXISTS (SELECT 1 FROM inscripcions other
-                  WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID)
-LIMIT 2 FOR UPDATE
-SQL;
-
     public const SECRETARY_SQL = <<<'SQL'
 SELECT i.ID, i.IDPAG, i.USUARI, i.`INSC CURS`, i.TIPUS_INSC
 FROM inscripcions i
@@ -31,17 +22,24 @@ INSERT INTO uc107_confirmation_reissue_audit
 VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))
 SQL;
 
+    /**
+     * A Moodle username is not WEB.USUARI: the legacy column contains
+     * document digits. Require a verified, individual enrollment binding.
+     * @param array{origin:string,user_id:string,username:string} $principal
+     */
     public static function forStudent(
-        mysqli $db, string $username, mixed $rawId, string $requestHash
+        mysqli $db, array $principal, mixed $rawId, string $requestHash
     ): string {
-        if ($username === '' || $username === '0' || trim($username) !== $username
-            || strlen($username)>100 || preg_match('/[\x00-\x20\x7f]/',$username)) {
-            throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED',401);
-        }
         $id=self::positiveId($rawId);
         self::requestHash($requestHash);
-        return self::issue($db,'PORTAL',$id,$username,
-            'P:'.hash('sha256',$username),'SELF_SERVICE',$requestHash);
+        $origin=$principal['origin'] ?? null;
+        $moodleId=$principal['user_id'] ?? null;
+        if (!is_string($origin) || !is_string($moodleId)) {
+            throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED',403);
+        }
+        $actor='P:'.hash('sha256',json_encode([$origin,$moodleId],JSON_THROW_ON_ERROR));
+        return self::issue($db,'PORTAL',$id,$principal,
+            $actor,'SELF_SERVICE',$requestHash);
     }
 
     public static function forSecretary(
@@ -75,7 +73,7 @@ SQL;
     }
 
     private static function issue(
-        mysqli $db,string $channel,string $id,?string $username,
+        mysqli $db,string $channel,string $id,?array $principal,
         string $actor,string $reference,string $requestHash
     ): string {
         if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED')!=='1') {
@@ -87,11 +85,14 @@ SQL;
         try {
             if (!$db->begin_transaction()) throw new RuntimeException('UC107_RECOVERY_DB_UNAVAILABLE',503);
             $active=true;
-            $row=self::readOne($db,$username===null?self::SECRETARY_SQL:self::OWNED_SQL,
-                $username===null?'s':'ss',$username===null?[$id]:[$id,$username]);
-            if ($username!==null && !hash_equals($username,$row['owner'])) {
-                throw new RuntimeException('UC107_RECOVERY_NOT_AVAILABLE',409);
+            if ($principal !== null) {
+                // Same WEB transaction, both enrollment and verified binding
+                // locked before any V2 issuance or durable audit insert.
+                Uc106VerifiedCampusAccess::assertBoundEnrollment(
+                    $db,$principal,$id,true
+                );
             }
+            $row=self::readOne($db,self::SECRETARY_SQL,'s',[$id]);
             $url=self::confirmationUrl($row,self::masterKey($db),$id);
             self::recordAudit($db,$requestHash,$channel,$id,$actor,$reference,
                 (string)parse_url($url,PHP_URL_FRAGMENT));
