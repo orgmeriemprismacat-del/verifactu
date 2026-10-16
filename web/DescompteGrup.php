@@ -1714,7 +1714,9 @@ class DescompteGrup {
 		try {
       // Reserva global d'IDPAG: comparteix el mateix allocator que CURS i PACK.
       // El mateix IDPAG es reutilitza intencionadament per al responsable i tots els membres del grup.
+      $uc107GroupBatch->startReceipts($connexio->connexio, 'GRUP', $groupRequestKey, $groupPayloadHash);
       $idPag = $connexio->reserveIdPag();
+      $uc107GroupBatch->recordIdpag((int) $idPag);
       // El comptador ja s'ha confirmat i el lock ja s'ha alliberat a reserveIdPag().
 
 		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
@@ -2134,6 +2136,10 @@ class DescompteGrup {
 				throw new RuntimeException('No es pot registrar un participant GRUP');
 			}
 			$uc107LastGroupId = (int) $connexio->lastInsertId();
+			$uc107GroupBatch->completeReceipt(
+				['dni'=>$dniAlumne,'curs'=>$codiCurs,'any'=>$any,'mes'=>$edicio],
+				$uc107LastGroupId
+			);
 			$stmt->fetch();
 			$connexio->closeStmt();
 

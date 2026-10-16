@@ -15,8 +15,12 @@ El codi afegit de num_rows respecta la propietat nativa de mysqli_stmt.
 Dependència obligatòria de #990: Uc107EnrollmentMutex, MysqliEnrollmentMutexStore,
 EnrollmentWriteScope i EnrollmentBatchScope. No executar el paquet de #954
 sense els helpers ni donar per feta la reconciliació del manifest #967/#976.
-La recuperació de notificacions pre-INSERT incertes dels lots conserva els
-contractes UC015/016; el journal individual UC107 no s'hi presenta connectat.
+Els rebuts UC107 per component/participant es creen abans d'IDPAG/SMTP,
+amb checkpoints de la IDPAG compartida i confirmació dins el COMMIT de lot.
+No es generen tokens de confirmació individuals: es preserva el replay del
+producte. Una clau nova no evita un intent acadèmic incert pendent. El CLI
+privat de reconciliació comprova absència de tota matrícula de la IDPAG abans
+de permetre tancar manualment el rebut, sense esborrar-ne la història.
 
 PASS: sintaxi/revisió estàtica únicament. NO EXECUTAT: model de batch,
 MySQL/concurrència, SMTP, Redsys/AEAT/E2E. Proves FIN-01/08/09/12/16/17 al

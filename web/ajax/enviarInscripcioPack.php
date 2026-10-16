@@ -502,7 +502,9 @@ try {
 	}
 	$uc107Engine->close();
 	$uc107Batch->assertOwned();
+	$uc107Batch->startReceipts($connexio->connexio, 'PACK', $requestId, $requestHash);
 	$idPag = $connexio->reserveIdPag();
+	$uc107Batch->recordIdpag((int) $idPag);
 	// La reserva és persistent i el lock queda alliberat dins reserveIdPag().
 
 	// UC-015 SEC-015-02: new invitation tokens are opt-in until the
@@ -788,13 +790,18 @@ try {
 			if (!$stmt->execute()) {
 				throw new Exception('',2915);
 			}
+			$uc107LastPackId = (int) $connexio->lastInsertId();
+			$uc107Batch->completeReceipt(
+				['dni'=>$documentacioBD,'curs'=>$codiCursEd,'any'=>$anyEd,'mes'=>$mesEd],
+				$uc107LastPackId
+			);
 		}
 
 		if ((int) round($aux * 100) !== 0 || $totalPackLinesCents !== $preuPackCents) {
 			throw new Exception('',2915);
 		}
 
-		$idInserit = $connexio->lastInsertId();
+		$idInserit = $uc107LastPackId;
 		$connexio->closeStmt();
 		$uc107Batch->assertOwned();
 		$connexio->commitTransaction();
