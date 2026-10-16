@@ -106,9 +106,10 @@ $reject(fn()=>ExistingCoursePaymentAccess::link($db, '012345678', '310'),
 foreach ([12.34, true, null] as $unsupportedOwner) {
     mysqli::$data = [array_replace($base, ['ID'=>'110', 'IDPAG'=>'310',
         'USUARI'=>$unsupportedOwner])];
-    $assert(ExistingCoursePaymentAccess::courses($db, (string) $unsupportedOwner) === [],
+    $claimedUsername = $unsupportedOwner === null ? '12345678' : (string) $unsupportedOwner;
+    $assert(ExistingCoursePaymentAccess::courses($db, $claimedUsername) === [],
         'Unexpected owner type cannot authorize the listing');
-    $reject(fn()=>ExistingCoursePaymentAccess::link($db, (string) $unsupportedOwner, '310'),
+    $reject(fn()=>ExistingCoursePaymentAccess::link($db, $claimedUsername, '310'),
         'Unexpected owner type cannot issue a token');
 }
 mysqli::$data = [$base, array_replace($base, ['ID'=>'102','IDPAG'=>'202','USUARI'=>'other'])];
