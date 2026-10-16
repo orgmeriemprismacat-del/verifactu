@@ -6,7 +6,7 @@
   "code": {
     "course_service": {
       "baseline_blob": "104540ba91ec596e95264ce46b15950caa6c852b",
-      "candidate_blob": "ee106faea48a8c904fda7e20bd7fb36901a7cddc",
+      "candidate_blob": "feb885e16323a0910437b066a2b7553d997af254",
       "modified_gates": [
         "createForPayCheckout early candidate read",
         "existingIntentResult CURS",
@@ -32,12 +32,15 @@
   "regressions": {
     "new_test": "sif/tests/Unit/Uc112CourseUsocExpiryTest.php",
     "new_runner": "sif/tests/run-uc112-course-usoc-expiry-offline.php",
-    "number_new_tests": 19,
+    "number_new_tests": 24,
     "owner_960_patch_hunks": {
       "unit_and_integration_files": 9,
       "workflow_files": 1,
       "conflicts": 0
-    }
+    },
+    "covers": "Exact CURS/USOC bank DS_ORDER in existing/reused intents, no whitespace normalization; 3 UTC expiry gates and review/notified/NULL invariants",
+    "test_sha": "3870ef81607cea158b7f018bab2aee55bf424fc9",
+    "integration_test_suites_execution": "NOT_EXECUTED (GitHub runner status pending; 25 PASS are isolated PHP contract checks)"
   },
   "native_isolated_validation": {
     "executable": "PHP 8.4.24",
