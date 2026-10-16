@@ -183,6 +183,23 @@ $failedProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
 );
 conflict(fn()=>$failedProcessor->process(new SummarySifDb(false),[]),'unsuccessful SIF result rejected');
 check($failedSif->inscriptions[11]['OBSERVACIONS']==='Earlier note','No legacy change after failed fiscal processor');
+$missingPayment = $settlement;
+unset($missingPayment['uuid_payment']);
+$missingPaymentWeb = new SummaryDb([11=>insc()]);
+$missingPaymentProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($missingPayment),$missingPaymentWeb,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+);
+conflict(fn()=>$missingPaymentProcessor->process(new SummarySifDb(false),[]),'missing SIF payment UUID blocks legacy write');
+check($missingPaymentWeb->inscriptions[11]['OBSERVACIONS']==='Earlier note','No WEB mutation with absent UUID_PAYMENT');
+$missingPayment['uuid_payment'] = '   ';
+$blankPaymentWeb = new SummaryDb([11=>insc()]);
+$blankPaymentProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($missingPayment),$blankPaymentWeb,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+);
+conflict(fn()=>$blankPaymentProcessor->process(new SummarySifDb(false),[]),'blank SIF payment UUID blocks legacy write');
+check($blankPaymentWeb->inscriptions[11]['OBSERVACIONS']==='Earlier note','No WEB mutation with blank UUID_PAYMENT');
 $completedSif = new SummaryDb([11=>insc()]);
 $completedProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
     new SummarySifProcessor($settlement),$completedSif,

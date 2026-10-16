@@ -125,3 +125,8 @@ La implementació no assumeix que `PDO::beginTransaction()` garanteixi reversibi
 **Provat:** PHP 8.4.24, **21 PASS** amb simulacions PDO, prova focalitzada nominal de regal PASS amb el test publicat i servei delegador equivalent, `php -l` PASS dels fitxers revisats. **NO EXECUTAT:** transaccions MySQL/InnoDB reals, dos workers, proves d'entorn, tota la suite oficial o Redsys sandbox. Les dades i motors reals de `web_dev`/`web_pre` i `gestio` no s'han consultat: el preflight pot retornar NO-GO fins que estiguin comprovats.
 
 **Estat UC-047:** millora funcional de seguretat implementada **a la branca** i no a `main`. Seguim amb **NO-GO funcional** per absència d'un contracte aprovat de versió de cobrament, checkpoint per relació i verificació E2E. Cap merge, FTP, migració, flags ni desplegament.
+
+
+## Complement de revisió UC-047 — bloqueig preprojecció d'un resultat terminal incomplet
+
+A `RedsysCallbackWorker::assertCompletedResult()`, `PROCESSED` exigeix `ok=true`, `uuid_factura` i `uuid_payment` no buits. La via `legacy_sync` de `RedsysLegacySyncingProcessor` comprovava `ok` i el final de transacció SIF, però podia començar la projecció WEB amb `uuid_payment` absent: després, el worker rebutjaria igualment el resultat terminal. Aquesta branca afegeix una comprovació prèvia de `uuid_payment` (cadena no buida), sense canviar l'emissió ni el cobrament SIF. La regressió `sif/tests/run-uc047-postcommit-no-db.php` incorpora absent/buit i verifica cap mutació llegada. **Proves noves no executades en aquesta revisió**, i no equival a E2E ni a política de recuperació resolta.

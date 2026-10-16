@@ -63,6 +63,16 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             throw SifException::conflict('UC-047 legacy sync requires a committed SIF result');
         }
 
+        // The queue worker requires the UUID of the committed payment before
+        // accepting PROCESSED. Do not mutate WEB for an incomplete terminal
+        // result that would later be rejected by RedsysCallbackWorker.
+        if (is_array($sync) && (
+            !is_string($result['uuid_payment'] ?? null)
+            || trim($result['uuid_payment']) === ''
+        )) {
+            throw SifException::conflict('UC-047 legacy sync requires a confirmed SIF payment UUID');
+        }
+
         if (!is_array($sync)) {
             if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) !== 'CURS'
                 || $this->coursePaymentSync === null
