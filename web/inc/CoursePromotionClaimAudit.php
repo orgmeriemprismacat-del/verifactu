@@ -78,6 +78,30 @@ final class CoursePromotionClaimAudit
         return $summary;
     }
 
+    /**
+     * Report anomalies that are invisible when the audit starts at promocions:
+     * UNIQUE snapshots referencing a missing promotion, and duplicate codes.
+     * Counts are aggregated; never return coupons, IDPAG or holder details.
+     * @return array{counts:array<string,int>,requires_review:bool}
+     */
+    public static function summarizeIntegrity(array $metrics): array
+    {
+        $names = ['orphan_unique_snapshot_count', 'duplicate_promotion_code_groups'];
+        $counts = [];
+        foreach ($names as $name) {
+            $value = self::nonNegativeInt($metrics[$name] ?? null);
+            if ($value === null) {
+                throw new RuntimeException('COURSE_PROMOTION_AUDIT_INTEGRITY_INVALID');
+            }
+            $counts[$name] = $value;
+        }
+        return [
+            'counts' => $counts,
+            'requires_review' => $counts['orphan_unique_snapshot_count'] > 0
+                || $counts['duplicate_promotion_code_groups'] > 0,
+        ];
+    }
+
     private static function nonNegativeInt(mixed $value): ?int
     {
         if (!is_int($value) && !is_string($value)) {
