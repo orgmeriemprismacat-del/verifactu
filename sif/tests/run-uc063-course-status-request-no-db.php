@@ -66,6 +66,52 @@ foreach ($rejected as $label => $value) {
     $check('422 for: ' . $label, $rejectedAsValidation);
 }
 
+// The signed internal API must reject coercion, overflow and ambiguous
+// numeric identity before the first intent SELECT. The canonical PAY client
+// emits integers; historical internal callers may send decimal strings.
+foreach ([
+    'integer one' => 1,
+    'integer idpag' => 701,
+    'string idpag' => '701',
+    'maximum integer' => PHP_INT_MAX,
+    'maximum decimal string' => (string) PHP_INT_MAX,
+] as $label => $input) {
+    try {
+        $result = RedsysCoursePaymentStatusService::requireCanonicalIdpag($input);
+        $check('canonical IDPAG accepted: ' . $label, $result === (int) $input);
+    } catch (Throwable $error) {
+        $check('canonical IDPAG accepted: ' . $label, false);
+    }
+}
+foreach ([
+    'zero int' => 0,
+    'negative int' => -1,
+    'empty string' => '',
+    'zero string' => '0',
+    'zero prefixed string' => '0701',
+    'space prefix' => ' 701',
+    'space suffix' => '701 ',
+    'decimal string' => '701.0',
+    'float integral' => 701.0,
+    'float fractional' => 701.9,
+    'null idpag' => null,
+    'true idpag' => true,
+    'false idpag' => false,
+    'array idpag' => [701],
+    'int overflow string' => (string) PHP_INT_MAX . '0',
+    'negative string' => '-701',
+] as $label => $input) {
+    $rejectedAsValidation = false;
+    try {
+        RedsysCoursePaymentStatusService::requireCanonicalIdpag($input);
+    } catch (SifException $error) {
+        $rejectedAsValidation = $error->getCode() === 422;
+    } catch (Throwable $error) {
+        $rejectedAsValidation = false;
+    }
+    $check('422 for signed IDPAG: ' . $label, $rejectedAsValidation);
+}
+
 $endpoint = file_get_contents(__DIR__ . '/../public/api/redsys/course-status.php');
 $service = file_get_contents(__DIR__ . '/../src/Service/RedsysCoursePaymentStatusService.php');
 
@@ -83,6 +129,14 @@ if (is_string($endpoint) && is_string($service)) {
         && $authPos < $rolePos && $rolePos < $pos);
     $check('service also enforces literal validation',
         str_contains($service, 'self::assertLiteralOrder($dsOrder);'));
+    $idPos = strpos($endpoint, "RedsysCoursePaymentStatusService::requireCanonicalIdpag(\$payload['idpag'] ?? null)");
+    $check('signed IDPAG canonical at API before database lookup',
+        $idPos !== false && $rolePos < $idPos);
+    $check('no lossy status IDPAG HTTP cast',
+        !str_contains($endpoint, "trim((string) (\$payload['idpag']")
+        && !str_contains($endpoint, '(int) $idpagRaw'));
+    $check('status call receives validated integer IDPAG',
+        str_contains($endpoint, '$service->status($db, $dsOrder, $idpag)'));
 }
 
 $check('original normalization would have aliased another order',
