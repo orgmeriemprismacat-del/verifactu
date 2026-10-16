@@ -55,7 +55,7 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
-    $dsOrder = trim((string) ($payload['ds_order'] ?? ''));
+    $dsOrder = RedsysCoursePaymentStatusService::assertLiteralOrder($payload['ds_order'] ?? null);
     $idpagRaw = trim((string) ($payload['idpag'] ?? ''));
     if ($idpagRaw === '' || !ctype_digit($idpagRaw)) {
         throw SifException::validation('Invalid IDPAG');
