@@ -84,6 +84,14 @@ final class InvoiceBeforePaymentCommandServiceTest
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'CONFIRM_FISCAL_SNAPSHOT'"
         )->fetchColumn());
+        Assert::same('HUMAN', (string) $db->query(
+            "SELECT ACTOR_TYPE FROM sif_audit_event
+             WHERE ACTION = 'ISSUE_INVOICE' ORDER BY ID DESC LIMIT 1"
+        )->fetchColumn());
+        Assert::same('FACTURACIO', (string) $db->query(
+            "SELECT ACTOR_ROLE FROM sif_audit_event
+             WHERE ACTION = 'ISSUE_INVOICE' ORDER BY ID DESC LIMIT 1"
+        )->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(
             1,
