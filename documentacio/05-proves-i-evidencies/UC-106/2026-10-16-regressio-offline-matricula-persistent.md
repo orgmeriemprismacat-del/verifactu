@@ -162,3 +162,31 @@ Les 33 comprovacions cobreixen consulta preparada, unicitat d'IDPAG davant germa
 - M amb matrícula germana inactiva, M amb germana elegible, matrícula només inactiva i IDPAG inexistent: sense resultat.
   
 Aquesta és una prova independent del predicat SQL en SQLite; **no** és el test MySQL, ni el test Node complet contra un checkout local, ni una prova d'HTTP, Redsys, SMTP o dades reals. No s'ha desplegat ni activat cap flag.
+
+## Regressions de pagament posterior (UC-106) — 16/10/2026
+
+**Nou test exclusiu:** `web/tests/uc106_deferred_course_payment_policy_test.php`, blob Git `40820c8144a55871f37c37d8208f95f3616f1430`. **Servei real provat:** `web/inc/JasomNovicePaymentGate.php`, blob `e92d580c5f312649620f9b947c02b9f3b20a5be8`, recuperat de la PR #933. Tots dos blobs reproduïts localment i comprovats amb `git hash-object` abans de l'execució. No s'ha modificat el servei ni el POST compartit.
+
+**Entorn:** PHP CLI 8.4.24, sense `mysqli` o PDO MySQL; el test invoca exclusivament `JasomNovicePaymentGate::authorizeEnrollment()` (política pura), no `assertCanPrepare(mysqli)`, ni DB, HTTP, Redsys o SMTP.
+
+**Execució real (fitxers exactes):**
+```text
+php -l web/inc/JasomNovicePaymentGate.php
+No syntax errors detected
+php -l web/tests/uc106_deferred_course_payment_policy_test.php
+No syntax errors detected
+php web/tests/uc106_deferred_course_payment_policy_test.php
+[PASS] unpaid_years_old_keeps_original_enrollment
+[PASS] repeat_preview_keeps_same_enrollment_and_data
+[PASS] unapproved_partial_charge_rejected
+[PASS] authorized_fractional_charge_uses_current_debt
+[PASS] fully_paid_cannot_generate_another_payment
+[PASS] wrong_course_and_noncanonical_idpag_rejected
+[PASS] pending_novice_validation_not_bypassed_by_later_payment
+[PASS] unvalidated_prisma_student_discount_not_bypassed
+8 passed, 0 failed
+```
+
+**Lectura correcta del PASS:** la política pura del PAY WEB permet preparar un pagament més endavant per la inscripció original, sense derivar-ne una caducitat acadèmica de `enrolled_at`, i no elimina els guards econòmics, de JASOM ni de descompte. No és prova del selector MySQL `assertCanPrepare`, del token del navegador, de l'obertura de la intenció Redsys, de la seva caducitat, del cobrament o de la reconciliació. La continuïtat després d'un intent bancari expirat continua **PENDENT** del front UC-014/112.
+
+**Dependència documental sense competir:** `web/ajax/enviarInscripcio.php` (propietat de la PR #900) conserva a la variant novell el text «acabarem el procés de reserva de la plaça», contrari a la pausa UC-115. S'ha notificat a #900 amb les línies, el text i una prova suggerida; no s'ha modificat el seu writer SMTP.
