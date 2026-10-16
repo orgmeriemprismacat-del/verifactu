@@ -32,6 +32,7 @@ La persistència `redsys_payment_intent.SOURCE_ID`, factura, relacions, pagament
 
 - **PASS EXECUTAT LOCAL:** PHP 8.4.24; `php web/tests/uc016_group_source_id_no_db.php`: **22 PASS / 0 FAIL** (6 casos vàlids, 16 negatius). `php -l` dels dos PHP nous: **2 PASS**. Reproducció amb còpia exacta del helper monetari main verificat per SHA de blob; els dos nous fitxers locals coincideixen amb els blobs Git publicats.
 - **REVISIÓ ESTÀTICA PASS:** el productor retorna el SOURCE_ID amb l'estat `PAID_BEFORE` i la validació anterior del consumidor només reconeixia IDPAG. La correcció rebutja inconsistències sense fabricar ordres.
+- **CI preparada, no acreditada com a executada:** el workflow nou `.github/workflows/uc016-group-source-id-no-db.yml` comprova sintaxi de la pàgina, cablejat del guard, absència del check IDPAG obsolet i el runner pur. GitHub Actions no equival a PASS fins veure passos i resultats.
 - **NO EXECUTAT:** render HTTP i PHP lint de tota la pàgina principal, suite SIF/MySQL 8 completa, concurrència, navegador, Redsys sandbox, callbacks reals, SMTP, AEAT, PDF/QR, PRE/PROD i E2E. La CI i les proves d'entorn ajornades es mantenen separades d'aquest PASS pur.
 - **Recuperació:** una resposta SIF inconsistent es bloqueja sense banc; una transacció bancària real pendent o postcommit s'ha de conciliar/reintentar via SIF, no tornar a cobrar des de WEB.
 
