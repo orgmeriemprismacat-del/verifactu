@@ -84,7 +84,13 @@ final class LegacyUsocSnapshotRepository
              FROM inscripcions
              WHERE IDPAG = ?
                AND ID = ?
-               AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')'
+               AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')
+               AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> \'T\')
+               AND NOT EXISTS (
+                   SELECT 1 FROM inscripcions AS other
+                   WHERE other.IDPAG = inscripcions.IDPAG
+                     AND other.ID <> inscripcions.ID
+               )'
         );
         $stmt->execute([$idpag, $inscriptionId]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
