@@ -120,3 +120,8 @@ A la mateixa PR #973, ResolvedInvoiceVisibilityPolicy::project(FULL) elimina els
 ## 9. Reconciliació del writer amb main nou (16/10/2026)
 
 El primer commit del guard WEB en aquesta PR partia del blob antic e07c92e348e414e16296e76194e1a8450722facd. Al main@ac7ca979, el writer ja és bdf5e99a683c0d89a1effe1ff4e4435807e0b052 i incorpora USOC_PAYMENT_MODEL / AFFILIATE_DISCOUNT (integració coordinada #900/#938) i el text de plaça no reservada. **Adaptació realitzada**: el writer candidat s'ha reconstruït sobre el blob exacte de main afegint exclusivament els dos guards UC-020b. Prova estàtica reproduïble: eliminant aquests dos fragments afegits, el fitxer resultant coincideix byte a byte amb el blob main citat. Això preserva el treball integrat i no importa codi-drive/original. La branca global continua no fusionada i requereix futura comprovació contra el main del moment d'integrar.
+
+
+## 10. Verificació CI del tall reconciliat
+
+Commit ba10bdcbea5a8dd1416bcea10b5d839290d6ef2b: onze workflow-runs GitHub Actions conclouen failure; inspeccionats dotze jobs amb **steps=[]** tots dotze. No s'ha executat cap pas de CI; aquests failures no s'han comptat com regressions de codi. Els 27 casos purs PASS són execució local aïllada de blobs SHA exactes anteriors a la reconciliació del writer; el helper i la política no han canviat durant la reconciliació. Al checkout complet i a hosting continua sense haver-hi execució acreditada.

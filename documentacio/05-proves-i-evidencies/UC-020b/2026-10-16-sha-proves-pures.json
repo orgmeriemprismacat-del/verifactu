@@ -52,7 +52,8 @@
       "first rejectionStatus before ConnexioBBDDSTMT creation",
       "server-type rejectionStatus after price guard and before IDPAG",
       "no reassignment of tipusDescompte after second guard before historic sensitive SMTP branch"
-    ]
+    ],
+    "note": "Original remote_static.blob_sha represents pre-reconciliation branch writer. Latest writer is documented in reconciliation.branch_writer_blob_sha; both had the same two guards."
   },
   "not_executed": [
     "full web writer php-lint",
@@ -65,5 +66,25 @@
     "DEV/PRE/PROD hosting",
     "migration, deployment and flags"
   ],
-  "caveat": "Pure PASS proves do not establish UC-020b business eligibility, custody, approval or E2E."
+  "caveat": "Pure PASS proves do not establish UC-020b business eligibility, custody, approval or E2E.",
+  "reconciliation": {
+    "main_at_reconciliation": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+    "main_writer_blob_sha": "bdf5e99a683c0d89a1effe1ff4e4435807e0b052",
+    "branch_writer_blob_sha": "9f7cfb4a84bf6fe2717ab6790530efd1388430fe",
+    "branch_commit_sha": "ba10bdcbea5a8dd1416bcea10b5d839290d6ef2b",
+    "source_writer_changed_by_main_since_original_base": true,
+    "status": "PASS_STATIC",
+    "exact_main_after_removing_two_added_guard_snippets": true,
+    "retained_main_features": [
+      "USOC_PAYMENT_MODEL / AFFILIATE_DISCOUNT",
+      "Novell registration: place not reserved"
+    ]
+  },
+  "ci_at_postreconciliation": {
+    "git_commit": "ba10bdcbea5a8dd1416bcea10b5d839290d6ef2b",
+    "workflow_runs_failure": 11,
+    "jobs_inspected": 12,
+    "jobs_with_steps": 0,
+    "qualification": "NO_EXECUTAT: workflow jobs failed before steps; no GitHub Actions tests counted"
+  }
 }
