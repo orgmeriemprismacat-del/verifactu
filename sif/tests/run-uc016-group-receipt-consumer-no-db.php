@@ -21,6 +21,10 @@ final class Uc016MailFakeDb extends PDO
                 return array_values(array_filter($this->tables['payment_transaction'] ?? [],
                     static fn(array $row): bool => $row['UUID_PAYMENT'] === ($params[0] ?? '')));
             }
+            if (str_contains($query, 'FROM payment_allocation')) {
+                return array_values(array_filter($this->tables['payment_allocation'] ?? [],
+                    static fn(array $row): bool => $row['UUID_PAYMENT'] === ($params[0] ?? '')));
+            }
             if (str_contains($query, 'FROM inscripcions')) {
                 return array_values(array_filter($this->tables['inscripcions'] ?? [],
                     static fn(array $row): bool => in_array((int) $row['ID'], $params, true)));
@@ -81,6 +85,12 @@ $fixture = [
             'DS_ORDER' => '202610160001', 'ESTAT' => 'CONFIRMED',
             'TIPUS_MOVIMENT' => 'CHARGE', 'IMPORT' => '80.00',
         ]],
+        'payment_allocation' => [
+            ['UUID_PAYMENT' => $uuidPay, 'UUID_FACTURA' => $invoiceA,
+                'IMPORT_ASSIGNAT' => '50.00', 'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT'],
+            ['UUID_PAYMENT' => $uuidPay, 'UUID_FACTURA' => $invoiceB,
+                'IMPORT_ASSIGNAT' => '30.00', 'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT'],
+        ],
         'inscripcions' => [
             ['ID' => 801, 'IDPAG' => 950, 'TIPUS_INSC' => 'G'],
             ['ID' => 802, 'IDPAG' => 950, 'TIPUS_INSC' => 'G'],
@@ -110,6 +120,12 @@ $accepted = [
         $data['payload']['invoice_allocations'] = [[
             'uuid_factura' => '11111111-1111-4111-8111-111111111111',
             'amount' => '80.00',
+        ]];
+        $data['tables']['payment_allocation'] = [[
+            'UUID_PAYMENT' => $data['payload']['uuid_payment'],
+            'UUID_FACTURA' => '11111111-1111-4111-8111-111111111111',
+            'IMPORT_ASSIGNAT' => '80.00',
+            'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT',
         ]];
     },
 ];
@@ -163,6 +179,34 @@ $rejected = [
     'missing allocations' => static function (array &$d): void { $d['payload']['invoice_allocations'] = []; },
     'missing scope' => static function (array &$d): void { $d['payload']['inscription_ids'] = []; },
     'invalid invoice UUID' => static function (array &$d): void { $d['payload']['invoice_allocations'][1]['uuid_factura'] = '../../invoice.pdf'; },
+    'no stored fiscal allocations' => static function (array &$d): void {
+        $d['tables']['payment_allocation'] = [];
+    },
+    'missing one stored invoice' => static function (array &$d): void {
+        array_pop($d['tables']['payment_allocation']);
+    },
+    'extra stored invoice' => static function (array &$d): void {
+        $d['tables']['payment_allocation'][] = [
+            'UUID_PAYMENT' => $d['payload']['uuid_payment'],
+            'UUID_FACTURA' => '55555555-5555-4555-8555-555555555555',
+            'IMPORT_ASSIGNAT' => '0.01', 'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT',
+        ];
+    },
+    'stored invoice amount differs from outbox' => static function (array &$d): void {
+        $d['tables']['payment_allocation'][1]['IMPORT_ASSIGNAT'] = '29.99';
+    },
+    'stored invoice UUID differs from outbox' => static function (array &$d): void {
+        $d['tables']['payment_allocation'][1]['UUID_FACTURA'] = '55555555-5555-4555-8555-555555555555';
+    },
+    'stored invoice allocation repeated' => static function (array &$d): void {
+        $d['tables']['payment_allocation'][1] = $d['tables']['payment_allocation'][0];
+    },
+    'foreign stored allocation kind' => static function (array &$d): void {
+        $d['tables']['payment_allocation'][1]['TIPUS_ASSIGNACIO'] = 'CREDIT';
+    },
+    'stored invoice has subcent precision' => static function (array &$d): void {
+        $d['tables']['payment_allocation'][1]['IMPORT_ASSIGNAT'] = '30.005';
+    },
     'not persisted charge' => static function (array &$d): void { $d['tables']['payment_transaction'] = []; },
     'bad participant ID' => static function (array &$d): void { $d['payload']['inscription_ids'] = [801, '1e2']; },
 ];
