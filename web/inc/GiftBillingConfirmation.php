@@ -12,7 +12,7 @@ final class GiftBillingConfirmation
         $name = trim((string) ($payer['name'] ?? ''));
         $document = strtoupper(trim((string) ($payer['document'] ?? '')));
         if (strlen($name) < 2 || strlen($name) > 150
-            || preg_match('/[^\\p{Z}\\p{C}]/u', $name) !== 1
+            || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/', $name)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
             throw new RuntimeException('GIFT_DECLARED_PAYER_INVALID');
