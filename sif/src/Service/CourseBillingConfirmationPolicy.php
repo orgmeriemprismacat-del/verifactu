@@ -19,13 +19,14 @@ final class CourseBillingConfirmationPolicy
             throw SifException::validation('UC014 billing confirmation is required');
         }
 
+        $declaredBilling = FiscalRecipientIdentificationBoundary::normalizeForCheckout($input['billing']);
         $billing = [];
         foreach ([
-            'name' => [2, 150], 'nif' => [5, 20], 'address' => [3, 180],
+            'name' => [2, 150], 'nif' => [1, 80], 'address' => [3, 180],
             'cp' => [2, 20], 'city' => [2, 100], 'province' => [0, 100],
             'country' => [2, 2], 'email' => [3, 190],
         ] as $key => [$min, $max]) {
-            $value = $input['billing'][$key] ?? null;
+            $value = $declaredBilling[$key] ?? null;
             if (!is_string($value)) {
                 throw SifException::validation('Invalid UC014 billing ' . $key);
             }
@@ -37,14 +38,15 @@ final class CourseBillingConfirmationPolicy
             }
             $billing[$key] = $value;
         }
-        $billing['nif'] = strtoupper(preg_replace('/[\s.\-]/', '', $billing['nif']));
+        foreach (['id_type', 'id_country'] as $field) {
+            if (array_key_exists($field, $declaredBilling)) $billing[$field] = $declaredBilling[$field];
+        }
         $billing['country'] = strtoupper($billing['country']);
         // UC-128: frontera signada; mateixa validació mínima que PAY.
         if ($billing['country'] === 'ES' && preg_match('/\S/u', $billing['province']) !== 1) {
             throw SifException::validation('Invalid UC014 billing province');
         }
-        if (!preg_match('/^[A-Z0-9]{5,20}$/D', $billing['nif'])
-            || !preg_match('/^[A-Z]{2}$/D', $billing['country'])
+        if (!preg_match('/^[A-Z]{2}$/D', $billing['country'])
             || filter_var($billing['email'], FILTER_VALIDATE_EMAIL) === false) {
             throw SifException::validation('Invalid UC014 fiscal document or email');
         }

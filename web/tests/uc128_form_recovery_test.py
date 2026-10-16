@@ -19,12 +19,22 @@ class Inputs(HTMLParser):
     def __init__(self, html):
         super().__init__()
         self.values = {}
+        self.select_name = None
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == 'input' and 'name' in attrs:
             self.values[attrs['name']] = attrs.get('value', '')
+        elif tag == 'select' and 'name' in attrs:
+            self.select_name = attrs['name']
+            self.values[self.select_name] = ''
+        elif tag == 'option' and self.select_name and 'selected' in attrs:
+            self.values[self.select_name] = attrs.get('value', '')
+
+    def handle_endtag(self, tag):
+        if tag == 'select':
+            self.select_name = None
 
 
 def run():
@@ -44,6 +54,8 @@ def run():
             shutil.copyfile(ROOT / f'{name}CheckoutToken.php', fixture / f'{name}CheckoutToken.php')
             shutil.copyfile(ROOT / f'inc/{name}BillingConfirmation.php', fixture / f'inc/{name}BillingConfirmation.php')
         shutil.copyfile(ROOT / 'inc/PackBillingScope.php', fixture / 'inc/PackBillingScope.php')
+        shutil.copyfile(ROOT / 'inc/FiscalRecipientIdentification.php', fixture / 'inc/FiscalRecipientIdentification.php')
+        shutil.copytree(ROOT / 'inc/uc087', fixture / 'inc/uc087')
         variants = {'automatic': ('Course', 'billing_confirmation_nonce'),
                     'grup': ('Group', 'group_billing_nonce'),
                     'pack': ('Pack', 'pack_billing_nonce'),
@@ -131,6 +143,8 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             initial, post = render(variant)
             check(initial['status'] == 200 and bool(post.get('billing_csrf')), f'{variant}: initial form')
             check(not post.get(nonce_field), f'{variant}: initial form cannot pay')
+            check('billing_id_type' in post and 'billing_id_country' in post,
+                  f'{variant}: conditional document controls are present')
             post.update(billing_name='Empresa editada', billing_nif='B12345678',
                         billing_address="Carrer d'Exemple 10", billing_cp='08001',
                         billing_city='Barcelona', billing_province='', billing_country='ES',
@@ -140,6 +154,18 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             check(not recovered.get(nonce_field), f'{variant}: no consent/checkout after invalid input')
             check(all(recovered.get(k) == v for k, v in post.items() if k.startswith('billing_')),
                   f'{variant}: retains fields and CSRF')
+            unclassified = dict(recovered, billing_province='Paris', billing_country='FR', billing_id_type='')
+            missing_type, missing_fields = render(variant, unclassified, initial['session'])
+            check(missing_type['status'] == 422 and not missing_fields.get(nonce_field)
+                  and missing_fields.get('billing_country') == 'FR',
+                  f'{variant}: foreign domicile requires classification without replacing country')
+            passport = dict(unclassified, billing_nif='pA-1234/7', billing_id_type='03', billing_id_country='FR')
+            review, review_fields = render(variant, passport, initial['session'])
+            check(review['status'] == 422 and not review_fields.get(nonce_field)
+                  and review_fields.get('billing_nif') == 'pA-1234/7'
+                  and review_fields.get('billing_id_type') == '03'
+                  and review_fields.get('billing_id_country') == 'FR',
+                  f'{variant}: IDOtro OFF blocks payment and preserves correction fields')
             for field in ['name', 'nif', 'address', 'cp', 'city', 'country', 'email']:
                 missing = dict(recovered, billing_province='Barcelona')
                 missing['billing_' + field] = ''
@@ -173,7 +199,15 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             valid, payment = render(variant, fixed, initial['session'])
             check(valid['status'] == 200 and len(payment.get(nonce_field, '')) == 64
                   and 'Província / regió: Barcelona' in valid['html'], f'{variant}: corrected form can confirm')
-    print(f'UC128 PHP template recovery: {assertions}/88 PASS (DB/readers doubled; no HTTP)')
+            fresh, fresh_fields = render(variant)
+            abroad = dict(fresh_fields, billing_name='Resident a França', billing_nif='12345678Z',
+                          billing_address='Synthetic address', billing_cp='75001', billing_city='Paris',
+                          billing_province='Paris', billing_country='FR', billing_email='fiscal@example.invalid',
+                          billing_id_type='NIF', billing_id_country='')
+            foreign_nif, foreign_payment = render(variant, abroad, fresh['session'])
+            check(foreign_nif['status'] == 200 and len(foreign_payment.get(nonce_field, '')) == 64
+                  and 'NIF espanyol' in foreign_nif['html'], f'{variant}: Spanish NIF abroad can confirm')
+    print(f'UC128 PHP template recovery: {assertions}/104 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':

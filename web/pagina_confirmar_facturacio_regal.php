@@ -56,6 +56,11 @@ try {
             }
             $fields[$key] = $_POST['billing_' . $key];
         }
+        foreach (['id_type', 'id_country'] as $identityField) {
+            if (array_key_exists('billing_' . $identityField, $_POST)) {
+                $fields[$identityField] = $_POST['billing_' . $identityField];
+            }
+        }
         $result = GiftBillingConfirmation::confirm(
             $trusted, $token, (string) ($_POST['billing_csrf'] ?? ''), $fields
         );
@@ -105,6 +110,7 @@ p.info{padding:14px;background:#f2f4f7}
 <?php if ($confirmed): ?>
 <h2>Dades confirmades</h2>
 <p><strong><?= giftBillingEscape($billing['name']) ?></strong> · <?= giftBillingEscape($billing['nif']) ?></p>
+<?= FiscalRecipientIdentification::summaryHtml($billing) ?>
 <p><?= giftBillingEscape($billing['address']) ?>, <?= giftBillingEscape($billing['cp']) ?> <?= giftBillingEscape($billing['city']) ?> (<?= giftBillingEscape($billing['country']) ?>)</p>
 <?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
   <p>Província / regió: <?= giftBillingEscape($billing['province']) ?></p>
@@ -131,6 +137,7 @@ p.info{padding:14px;background:#f2f4f7}
 <?= $field !== 'province' ? 'required' : '' ?> <?= $field === 'email' ? 'type="email"' : 'type="text"' ?>
 maxlength="<?= $field === 'country' ? '2' : '190' ?>" value="<?= giftBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
+<?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
 <p><button type="submit">Confirmar dades fiscals</button></p>
 </form>
 <?php endif; ?>

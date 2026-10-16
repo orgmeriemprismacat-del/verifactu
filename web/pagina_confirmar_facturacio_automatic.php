@@ -63,6 +63,11 @@ try {
             }
             $input[$key] = $posted['billing_' . $key];
         }
+        foreach (['id_type', 'id_country'] as $identityField) {
+            if (array_key_exists('billing_' . $identityField, $posted)) {
+                $input[$identityField] = $posted['billing_' . $identityField];
+            }
+        }
         $result = CourseBillingConfirmation::confirm(
             $approved, $checkoutToken, (string) ($posted['billing_csrf'] ?? ''), $input
         );
@@ -148,6 +153,7 @@ try {
 <?php if ($confirmed): ?>
   <h2>Dades confirmades</h2>
   <p><strong><?= billingEscape($billing['name']) ?></strong> · <?= billingEscape($billing['nif']) ?></p>
+<?= FiscalRecipientIdentification::summaryHtml($billing) ?>
   <p><?= billingEscape($billing['address']) ?>, <?= billingEscape($billing['cp']) ?> <?= billingEscape($billing['city']) ?> (<?= billingEscape($billing['country']) ?>)</p>
 <?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
   <p>Província / regió: <?= billingEscape($billing['province']) ?></p>
@@ -190,7 +196,8 @@ try {
     </div></div>
     <label for="bill-email">Correu per a la factura</label>
     <input required type="email" id="bill-email" maxlength="190" name="billing_email" value="<?= billingEscape($billing['email']) ?>">
-    <p><button type="submit">Confirmar dades de facturació</button></p>
+    <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
+<p><button type="submit">Confirmar dades de facturació</button></p>
   </form>
 <?php endif; ?>
 </main>

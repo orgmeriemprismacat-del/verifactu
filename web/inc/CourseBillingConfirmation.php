@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/FiscalRecipientIdentification.php';
+
 /**
  * PAY-only, server-held UC-014 billing confirmation.
  * A billing confirmation is not a receipt and never authorizes a Redsys charge.
@@ -87,8 +89,9 @@ final class CourseBillingConfirmation
     /** @return array<string,string> */
     public static function normalize(array $input): array
     {
+        $input = FiscalRecipientIdentification::normalize($input);
         $rules = [
-            'name' => [2, 150], 'nif' => [5, 20], 'address' => [3, 180],
+            'name' => [2, 150], 'nif' => [1, 80], 'address' => [3, 180],
             'cp' => [2, 20], 'city' => [2, 100], 'province' => [0, 100],
             'country' => [2, 2], 'email' => [3, 190],
         ];
@@ -105,14 +108,15 @@ final class CourseBillingConfirmation
             }
             $result[$field] = $value;
         }
-        $result['nif'] = strtoupper(preg_replace('/[\s.\-]/', '', $result['nif']));
+        foreach (['id_type', 'id_country'] as $field) {
+            if (array_key_exists($field, $input)) $result[$field] = $input[$field];
+        }
         $result['country'] = strtoupper($result['country']);
         // UC-128: no infereix província a partir de CP o població.
         if ($result['country'] === 'ES' && preg_match('/\S/u', $result['province']) !== 1) {
             throw new RuntimeException('BILLING_FIELD_INVALID_province');
         }
-        if (!preg_match('/^[A-Z0-9]{5,20}$/D', $result['nif'])
-            || !preg_match('/^[A-Z]{2}$/D', $result['country'])
+        if (!preg_match('/^[A-Z]{2}$/D', $result['country'])
             || filter_var($result['email'], FILTER_VALIDATE_EMAIL) === false) {
             throw new RuntimeException('BILLING_DOCUMENT_OR_EMAIL_INVALID');
         }
@@ -124,6 +128,12 @@ final class CourseBillingConfirmation
     {
         if (!$error instanceof \RuntimeException) {
             return null;
+        }
+        if ($error->getMessage() === 'BILLING_IDENTIFICATION_REVIEW_REQUIRED') {
+            return 'Aquest document necessita revisió de secretaria abans del pagament. No s’ha iniciat cap cobrament.';
+        }
+        if ($error->getMessage() === 'BILLING_IDENTIFICATION_INVALID') {
+            return 'Revisa el número, el tipus i el país emissor del document fiscal.';
         }
         $labels = [
             'name' => 'el nom o la raó social', 'nif' => 'el NIF o document fiscal',

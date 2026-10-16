@@ -5,6 +5,11 @@ on:
     paths:
       - ".github/workflows/uc128-minimum-fiscal-address.yml"
       - "web/inc/CourseBillingConfirmation.php"
+      - "web/inc/FiscalRecipientIdentification.php"
+      - "web/inc/uc087/**"
+      - "web/tests/uc087_checkout_identity_test.php"
+      - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Aeat/AeatRecipientCountryCatalog.php"
       - "web/CourseCheckoutToken.php"
       - "web/tests/uc128_form_recovery_test.py"
       - "web/tests/uc014_group_billing_confirmation_test.php"
@@ -93,6 +98,8 @@ jobs:
       # Keep them enabled on this PR; no MySQL/hosting/payment credentials needed.
       - name: UC-128 PAY minimum fiscal address contract
         run: php web/tests/uc128_billing_minimum_test.php
+      - name: UC-087 classified recipient PAY to SIF and session contract
+        run: php web/tests/uc087_checkout_identity_test.php
       - name: UC-128 signed SIF minimum fiscal address contract
         run: php sif/tests/run-uc128-fiscal-address-pure.php
       - name: UC-128 delegated GRUP PACK REGAL policies and frozen consent

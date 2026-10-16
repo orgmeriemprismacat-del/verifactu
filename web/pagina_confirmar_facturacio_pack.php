@@ -67,6 +67,11 @@ try {
             }
             $input[$field] = $_POST['billing_' . $field];
         }
+        foreach (['id_type', 'id_country'] as $identityField) {
+            if (array_key_exists('billing_' . $identityField, $_POST)) {
+                $input[$identityField] = $_POST['billing_' . $identityField];
+            }
+        }
         $result = PackBillingConfirmation::confirm(
             $verifiedScope, $token, (string) ($_POST['billing_csrf'] ?? ''), $input,
             [
@@ -130,6 +135,7 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <p>És una declaració al checkout, no una comprovació del titular de la targeta.</p>
 <h2>Dades fiscals confirmades</h2>
 <p><strong><?= packBillingEscape($billing['name']) ?></strong> — <?= packBillingEscape($billing['nif']) ?></p>
+<?= FiscalRecipientIdentification::summaryHtml($billing) ?>
 <p><?= packBillingEscape($billing['address']) ?>, <?= packBillingEscape($billing['cp']) ?> <?= packBillingEscape($billing['city']) ?> (<?= packBillingEscape($billing['country']) ?>)</p>
 <?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
   <p>Província / regió: <?= packBillingEscape($billing['province']) ?></p>
@@ -174,6 +180,7 @@ foreach ($labels as $field => $label):
 maxlength="<?= $field === 'country' ? '2' : '180' ?>"
 value="<?= packBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
+<?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
 <p><button type="submit">Confirmar dades de facturació</button></p>
 </form>
 <?php endif; ?>
