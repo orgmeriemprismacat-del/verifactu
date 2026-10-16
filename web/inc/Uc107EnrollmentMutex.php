@@ -1,0 +1,102 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * UC-107: safety boundary for a single enrollment attempt.
+ * The store must use the SAME WEB MySQL server as the enrollment writer.
+ * Every writer for the same academic key must adopt this guard for mutual exclusion.
+ */
+interface Uc107EnrollmentMutexStore
+{
+    public function acquire(string $lockName, int $timeoutSeconds): bool;
+    /** Current active enrollment ('0'/'1') visible under the acquired lock. */
+    public function hasMatchingEnrollment(array $key): bool;
+    public function release(string $lockName): void;
+}
+
+final class Uc107EnrollmentMutex
+{
+    /**
+     * Lock spans the full callback, INCLUDING any pre-insert IDPAG/SMTP and DB commit.
+     * Caller must finish durable insertion before returning persisted=true.
+     * This does not decide eligibility, re-entry, invoice or payment semantics.
+     *
+     * @return array{status:string,reason?:string,result?:array,write_authorized:bool}
+     */
+    public static function run(
+        Uc107EnrollmentMutexStore $store,
+        array $identity,
+        callable $persistEnrollment,
+        int $timeoutSeconds = 5
+    ): array {
+        if ($timeoutSeconds < 0 || $timeoutSeconds > 30) {
+            throw new InvalidArgumentException('UC107_INVALID_LOCK_TIMEOUT');
+        }
+        $key = self::normalize($identity);
+        $name = self::lockName($key);
+        if (!$store->acquire($name, $timeoutSeconds)) {
+            return [
+                'status' => 'RETRY_LATER',
+                'reason' => 'LOCK_UNAVAILABLE',
+                'write_authorized' => false,
+            ];
+        }
+        try {
+            if ($store->hasMatchingEnrollment($key)) {
+                return [
+                    'status' => 'REVIEW_REQUIRED',
+                    'reason' => 'EXISTING_ENROLLMENT',
+                    'write_authorized' => false,
+                ];
+            }
+            // This technical guard cannot replace other business/fiscal authorizations.
+            $result = $persistEnrollment();
+            if (!is_array($result) || ($result['persisted'] ?? null) !== true) {
+                throw new RuntimeException('UC107_PERSISTENCE_NOT_CONFIRMED');
+            }
+            return ['status' => 'WRITE_ACKNOWLEDGED', 'result' => $result, 'write_authorized' => false];
+        } finally {
+            // Release only AFTER the callback has finished or failed; never before commit.
+            $store->release($name);
+        }
+    }
+
+    /** @return array{dni:string,curs:string,any:int,mes:string} */
+    public static function normalize(array $input): array
+    {
+        $data = [];
+        foreach (['dni', 'curs', 'any', 'mes'] as $field) {
+            if (!isset($input[$field]) || !is_string($input[$field]) && !is_int($input[$field])) {
+                throw new InvalidArgumentException('UC107_INVALID_' . strtoupper($field));
+            }
+            $raw = trim((string) $input[$field]);
+            if ($raw === '' || preg_match('/[\x00-\x1f\x7f]/', $raw) === 1) {
+                throw new InvalidArgumentException('UC107_INVALID_' . strtoupper($field));
+            }
+            $data[$field] = $raw;
+        }
+        if (!preg_match('/^[0-9]{4}$/D', $data['any'])) {
+            throw new InvalidArgumentException('UC107_INVALID_ANY');
+        }
+        // Match WEB's DNI / CURS / MES source fields, not email or IDPAG.
+        if (strlen($data['dni']) > 10 || strlen($data['curs']) > 10 || strlen($data['mes']) > 2) {
+            throw new InvalidArgumentException('UC107_INVALID_LENGTH');
+        }
+        return [
+            'dni' => strtoupper($data['dni']),
+            'curs' => strtoupper($data['curs']),
+            'any' => (int) $data['any'],
+            'mes' => strtoupper($data['mes']),
+        ];
+    }
+
+    /** A hashed key avoids putting personal data in a MySQL named lock. */
+    public static function lockName(array $normalized): string
+    {
+        $encoded = json_encode(
+            [$normalized['dni'], $normalized['curs'], $normalized['any'], $normalized['mes']],
+            JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
+        );
+        return 'uc107:reg:' . substr(hash('sha256', $encoded), 0, 54);
+    }
+}
