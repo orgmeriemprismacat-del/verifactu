@@ -52,6 +52,25 @@ final class ResolvedInvoiceVisibilityPolicy implements InvoiceVisibilityPolicyIn
         }
 
         if ($projection === 'FULL') {
+            // A full invoice view does not grant access to protected discount
+            // evidence. Keep the persisted fiscal line intact; redact only
+            // the query response, including legacy/canonical field aliases.
+            if (is_array($view['lines'] ?? null)) {
+                foreach ($view['lines'] as $index => $line) {
+                    if (!is_array($line)) {
+                        continue;
+                    }
+                    foreach (array_keys($line) as $key) {
+                        if (is_string($key) && in_array(strtoupper($key), [
+                            'DESC_MOTIU_INTERN',
+                            'DISCOUNT_INTERNAL_REASON',
+                            'INTERNAL_REASON',
+                        ], true)) {
+                            unset($view['lines'][$index][$key]);
+                        }
+                    }
+                }
+            }
             return $view;
         }
 
