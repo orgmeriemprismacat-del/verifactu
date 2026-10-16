@@ -30,3 +30,38 @@ GitHub Actions al commit `ffac942c5da38da617888c86689973f85526bf1f` va crear el 
 4. **Decisions comercials/fiscals pendents:** codis `#` històrics i ambigüitats, alliberament manual després de baixa/TPV KO, visibilitat de codi en PDF.
 
 **Resultat:** PROVAT parcialment aïllat; implementació en branca; **NO VERIFICAT EN ENTORN**; **NO DESPLEGAT**. Mai fer GO simplement perquè la PR sigui `mergeable`.
+
+
+## Addenda verificada al HEAD `bfe8b74a23357e83673e442ea73b49aed154f027` — 17/10/2026
+
+**Supera parcialment** el recompte anterior 16/16 i 154 tests esperats; el nou control incorpora la identitat física original `ID_CURS` a la fila de curs bloquejada.
+
+### PHP 8.4.24 local real amb `-n`
+
+| Test | Font exacta / classe | Estat |
+| --- | --- | --- |
+| `uc020d_course_binding_pure_test.php` | Blob `9088e065eb6927d2c687acc4674fe7bcfcf57427` **idèntic al fitxer executat**, amb còpia aïllada del mètode `assertCourseBindingFields` del guard actual | **20/20 PASS** |
+| `uc020d_atomic_coupon_fingerprint_test.php` | Blob `f0fc8e3d2bd260f8ecb354ebcf02123058ff561f`; classe completa `CoursePromotionClaimFingerprint.php@133cccc06099b726816b802cb5e5f01d4801b94d` | **24/24 PASS** |
+| `uc020d_pricing_rollback_pure_test.php` | Blob `7c16f302a1dcf2b8e02df0eaa4587a8ca0b8bfa3`; classe completa `CourseRegistrationDevActivation.php@2162de8109bf4096112dc798bf18289e35ca23fc` | **10/10 PASS** |
+| `uc117_meeting_promotion_preview_test.php` | Blob `b5a375bbc18cfa182fb4fd785f5899e9275ce9ce`; classe completa `MeetingPromotionPreview.php@341fb01574170b2dfed72e61010948508168ccde` | **10/10 PASS** |
+
+**Total nou d'execució offline local:** **64/64 PHP PASS**, amb `php -n -l` PASS als fitxers executats. No s'ha executat la classe completa `CourseRegistrationPromotionGuard.php`, el writer WEB ni cap connexió `mysqli`. La prova d'`ID_CURS` utilitza la funció pura copiada, no tot el guard.
+
+### Contractes JavaScript exactes de GitHub sota V8 aïllat
+
+S'ha executat **el text exacte** dels sis scripts versionats amb imports `node:fs`, `node:path`, `node:assert/strict` substituïts per dobles que llegeixen els continguts exactes dels blobs Github actuals. No és `node` sobre un checkout del repositori ni una simulació de MySQL:
+
+- `uc020d_main_forwardport_contract_test.cjs@ddbf0e90a242c231b4d42b46923267ac5f24ffc1` → **20/20 PASS**.
+- `uc020d_enrollment_transaction_contract_test.cjs@58ed9c215fcd4b109ef8a03a05e8834e26c26115` → **16/16 PASS**.
+- `uc020d_base_tariff_wiring_contract_test.cjs@0ea655333000aa1c20d86a1241ca0b260b8b7390` → **26/26 PASS**.
+- `uc020d_meeting_snapshot_contract_test.cjs@3d7a607d47bae134da1addc93b0ed377246e500d` → **12/12 PASS**.
+- `uc020d_release_dependency_contract_test.cjs@d03e345475e69d108d7445bf21ffb6f31f034b74` → **7/7 PASS**.
+- `uc020d_release_staged_dependencies_gate.cjs@1fdccab10a32273337f6202355d33ca54074a895` → **5/5 PASS**.
+
+**Total: 86/86 comprovacions estructurals PASS.** Inspecció directa de manifest: totes les entrades de main preservades i dos helpers UC020d afegits; no s'ha generat el paquet físic ni executat Node en checkout complet.
+
+### CI i verificacions diferides
+
+- HEAD `bfe8b74a23357e83673e442ea73b49aed154f027`, run `38981066137`, job `117241798924`: GitHub Actions conclou `failure`, però **`steps=[]`**. Això és **NO EXECUTAT / NO VERIFICABLE** per als tests d'aquest workflow, no un error funcional acreditat ni un PASS.
+- **NO EXECUTATS**: runner PHP global de 158 asserts, `php -l` de guard i writer íntegres, dos tests MySQL amb `FOR SHARE/FOR UPDATE` i doble sessió, HTTP/identitat, SMTP sink, Redsys sandbox, lector WEB→SIF/factura/AEAT, paquet real, migracions o flags.
+- **PENDENT DE DECISIÓ**: format històric amb `#`, reutilització/alliberament postbaixa/TPV, i **PENDENT VALIDACIÓ FISCAL**: visibilitat del codi de promoció en factura/PDF. El codi de reclamació actual no inventa una política automàtica.

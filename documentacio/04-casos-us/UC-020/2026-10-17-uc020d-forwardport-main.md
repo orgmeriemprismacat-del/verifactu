@@ -54,3 +54,16 @@ node web/tests/uc020d_release_staged_dependencies_gate.cjs --require-complete
 ## Evidència tècnica del forward-port
 
 - [Resultats locals purs, invariants estàtiques, manifest i CI sense steps (17/10/2026)](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md). **PASS:** 26 proves pures de mètodes aïllats, 19 invariants estàtiques, 14 dependències de manifest. **NO EXECUTAT:** suite integrada de 154, tests MySQL i E2E.
+
+
+## Addenda — identitat física ID_CURS i regressions verificades el 17/10/2026
+
+**SUPERADA PARCIALMENT PER aquest increment** l'afirmació que la vinculació acadèmica es revalidava només per `CURS+ANY+MES → ID_PREU/HORES/ESTAT`. Ara l'alta llegeix també `curs.ID_CURS` original **directament de la BD WEB**, i la consulta amb `FOR SHARE` exigeix el mateix identificador físic amb `hash_equals`, a més del mateix import base, hores i estat. Una fila de curs eliminada/recreada o un canvi de `ID_CURS` entre el pressupost i el commit queda rebutjada sense consumir el codi. No s'afegeix cap camp al snapshot ni es modifica l'esquema de BD.
+
+**Codi:** commit `bfe8b74a23357e83673e442ea73b49aed154f027`: `web/ajax/enviarInscripcio.php`, `web/inc/CourseRegistrationPromotionGuard.php`, proves PHP/MySQL/JS i runner. El test MySQL de fixtures descartables comprova mutació de `ID_CURS` i conserva els casos previs `ID_PREU,HORES,ESTAT`; el test de dues connexions passa el mateix ID servidor. **No s'han executat** les dues suites MySQL; romanen dependents de MySQL8 descartable i opt-in.
+
+**RESULTATS LOCALS NO D'ENTORN:** 20/20 PASS del test exacte `uc020d_course_binding_pure_test.php` (blob Git `9088e065eb6927d2c687acc4674fe7bcfcf57427`) sota PHP 8.4.24 `-n` amb còpia aïllada del mètode pur del guard; syntax PASS. També PASS exactes dels helpers i tests de fingerprint 24/24, pricing rollback 10/10 i preview trobades 10/10: **64/64 PHP de focus, sense BD**. Sis scripts CJS del HEAD executats sota V8 amb `require('node:fs')` / `require('node:path')` simulats i contingut de GitHub: **86 PASS estructurals** (20+16+26+12+7+5), no execució d'un checkout Node complet. Detall a [evidència complementària](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md).
+
+**Runner versionat** ara declara **158 assertions esperades** (154 prèvies + 4 addicionals `ID_CURS`); **NO EXECUTAT íntegrament** i mai representar 158 com PASS. PHP lint dels guards/consumidor complets i MySQL/HTTP/SMTP/Redsys/PAY/SIF/AEAT/hosting continuen **NO EXECUTATS**.
+
+**Manifest i concurrència de branques:** comparació per inventari amb `main@44a360f1af8f18d5d172bd16ed2f71b35241851b`: el manifest de la branca conserva totes les entrades de `main` i afegeix exactament `inc/CoursePromotionClaimFingerprint.php` i `inc/MeetingPromotionPreview.php`. El main continua avançant; cal repetir l'últim compare just abans de fusionar. La PR segueix draft, sense merge/FTP/migracions/flags. `ID_CURS` no resol les decisions comercials/fiscals pendents sobre codis `#`, alliberament després de baixa o visibilitat del codi al PDF.
