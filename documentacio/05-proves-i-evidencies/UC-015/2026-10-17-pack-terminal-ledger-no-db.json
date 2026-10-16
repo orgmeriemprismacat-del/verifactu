@@ -1,0 +1,61 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main_sha": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "code_commit_sha": "f3c9d938033783d57c568f128874b83b0b8b8e26",
+  "scope": "Fail-closed bank terminal state when the PACK DS_ORDER already has a payment_transaction row",
+  "prior_bug": {
+    "result": "FAIL reproduced",
+    "scenario": "signed ERROR code 0180 with stored CHARGE for same DS_ORDER",
+    "expected": "REVIEW",
+    "actual": "REJECTED"
+  },
+  "runtime": {
+    "php_cli": "8.4.24",
+    "mysql": "not used",
+    "http": "not used",
+    "redsys": "not used"
+  },
+  "exact_source_blobs": {
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "cfc88fb5805a9c868b3bbe0b8e9cc34af53900d0",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "444e37d683e550007d708c23e4a84f91006b3258"
+  },
+  "native_local_executions": [
+    {
+      "kind": "real policy class with synthetic test harness",
+      "result": "PASS",
+      "checks": 25,
+      "prior_result": "FAIL on signed rejection with stored charge"
+    },
+    {
+      "kind": "real service + policy with fake PDO and repository classes",
+      "result": "PASS",
+      "checks": 17,
+      "prior_result": "FAIL on missing ledger read for PENDING"
+    },
+    {
+      "kind": "php -l each real production class",
+      "result": "PASS",
+      "checks": 2
+    }
+  ],
+  "repository_tests_extended": [
+    "sif/tests/run-uc015-pack-return-no-db.php",
+    "sif/tests/run-uc015-pack-status-service-no-db.php"
+  ],
+  "repository_runners_executed_on_final_head": false,
+  "explicitly_not_executed": [
+    "GitHub Actions on final commit",
+    "real MySQL8/two sessions",
+    "Redsys sandbox and signed HTTP callback",
+    "WEB-PAY-SIF browser",
+    "SMTP/outbox",
+    "PDF/QR/AEAT",
+    "PRE/PROD",
+    "full E2E"
+  ],
+  "runtime_release_gate": "NO_GO: three PACK status SIF manifest paths not declared in shared release front; no competing edit",
+  "overall": "IMPLEMENTED_IN_DRAFT_PR_NOT_MERGED_OR_DEPLOYED"
+}

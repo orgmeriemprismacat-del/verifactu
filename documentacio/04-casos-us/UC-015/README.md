@@ -1,5 +1,7 @@
 # UC-015 — Comprar pack
 
+**17/10/2026 · Fix de retorn PACK contra saldo contradictori:** #1006, commit `f3c9d9380337`. El lector PAY–SIF ara comprova `payment_transaction` per `DS_ORDER` fins i tot davant ERROR, cancel·lació o callback encara absent; la presència d'un moviment sense worker `PROCESSED` impedeix mostrar REJECTED/CANCELLED/PENDING i passa a REVIEW. [Dossier i proves](16-retorn-pack-readonly-sif-2026-10-16.md). Proves locals aïllades PASS 25+17 i lint 2; suites completes/MySQL/banc pendents. No és GO ni merge.
+
 ## Tall UC-015 — 17/10/2026 · PR #1006 DRAFT, sense merge
 
 [Retorn PACK read-only, guard d'assignacions, matriu de fonts i límits de proves](16-retorn-pack-readonly-sif-2026-10-16.md) · [Evidència de proves natives dirigides](../../05-proves-i-evidencies/UC-015/2026-10-17-pack-allocation-type-guard-native.json).

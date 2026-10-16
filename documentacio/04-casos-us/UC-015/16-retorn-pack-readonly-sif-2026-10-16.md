@@ -171,3 +171,15 @@ No s'ha fet merge, rebase, FTP, DDL, activació de flags ni cap canvi a original
 **No executat en aquest tall:** els dos runners PHP complets versionats, el checkout complet, CI del nou HEAD, `--strict` sobre els manifests complets i el builder, MySQL8, Redsys, HTTP i cookies reals, notificacions, WEB.fact_rels, PDF/QR, AEAT, DEV/PRE/PROD. Per contrast estàtic, el manifest SIF de main manca de les tres rutes requerides; el resultat de release continua **NO-GO**. No atribuir els tests d'altres commits al nou SHA.
 
 **Evidència versionada:** [2026-10-17-pack-allocation-type-guard-native.json](../../05-proves-i-evidencies/UC-015/2026-10-17-pack-allocation-type-guard-native.json). El registre diferencia `PASS` local d'`NO EXECUTAT` E2E i conserva SHA i límits. No s'ha fet merge, FTP, DDL, activació de flags ni modificació d'original o codi-drive.
+
+## Lliurament incremental — lectura del ledger abans d'ERROR/CANCELLED/PENDING (17/10/2026)
+
+**Base reconciliada:** `main@04f2d65dadc08b91f0449bb32157fe5e251b5dd2`. Codi de la correcció: commit `f3c9d938033783d57c568f128874b83b0b8b8e26` de la PR #1006; sense merge a main.
+
+**Defecte reproduït:** la política read-only PACK permetia `REJECTED` per un callback bancari signat de codi 0180 encara que ja existís un moviment `payment_transaction` de la mateixa ordre. El servei no consultava el ledger quan el worker no era `PROCESSED`. També es podia mostrar `PENDING` o `CANCELLED` amb moviment ocult. Test sintètic de regressió de la classe anterior: esperat `REVIEW`, obtingut `REJECTED`.
+
+**Solució de codi, sense cap escriptura:** la consulta SIF llegeix com a màxim dos moviments per `DS_ORDER` amb comparació binària per a TOTS els estats, no només `PROCESSED`. Si hi ha moviment i worker absent/no terminal (o notificació absent), la política retorna `REVIEW`; només admet `REJECTED` amb resposta signada i sense prova econòmica contradictòria. El `CONFIRMED` conserva els seus requisits estrictes d'un CHARGE, invoice allocations de tipus `INVOICE_PAYMENT` i lots conciliats. La consulta només fa SELECT; el navegador no crea ni reintenta cap CHARGE.
+
+**Tests inclosos a la mateixa PR:** `sif/tests/run-uc015-pack-return-no-db.php` afegeix casos negatius sobre ERROR signat, cancel·lació amb moviment, absència de callback i worker RETRY amb moviment. `sif/tests/run-uc015-pack-status-service-no-db.php` força consulta del ledger també per PENDING i distingeix ERROR sense moviment de ERROR amb moviment. Arnesos PHP locals amb blobs exactes: política 25/25 PASS, servei amb PDO simulat 17/17 PASS, php -l 2/2 PASS; FALLADA esperada a la versió precedent. **Runners PHP complets del repositori, CI, MySQL 8 i banc no executats encara al tall d'aquest increment**; no confondre arnesos amb E2E.
+
+[Registre versionat de la prova i els SHA](../../05-proves-i-evidencies/UC-015/2026-10-17-pack-terminal-ledger-no-db.json). Requisits pendents: composició del manifest SIF que coordina #976, executor fiscal multireceptor de #856/#778/#679, revisió de fraccions, HTML/cookies reals, BD/worker, SMTP/outbox, AEAT/PDF/QR i proves d'entorn. Sense merge, DDL, FTP, desplegament ni activació de flags.
