@@ -106,7 +106,8 @@ final class SifPaymentWorkspace
             ],
             'invoice_before_payment' =>
                 (int) ($invoice['emesa_abans_cobrament'] ?? 0) === 1,
-            'flow_variant' => self::flowVariant($resolvedRelations),
+            // Direct claims must never disappear behind an incomplete resolved graph.
+            'flow_variant' => self::flowVariant(array_merge($relations, $resolvedRelations)),
         ];
     }
 
