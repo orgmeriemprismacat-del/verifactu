@@ -68,7 +68,21 @@
     "reported": "38 PASS / 0 FAIL",
     "negative_cases_pre_sql": 10,
     "private_method_cases": 28,
-    "limits": "Local harness uses a manually transcribed isolated replica of the 3 original private methods and beginning of create(); it does NOT execute the complete production class from GitHub; the source-level bytewise comparison is independent evidence. No network/DB."
+    "limits": "Local harness uses a manually transcribed isolated replica of the 3 original private methods and beginning of create(); it does NOT execute the complete production class from GitHub; the source-level bytewise comparison is independent evidence. No network/DB.",
+    "existing_expiry_runner": {
+      "blob": "84be3df0e5c973d7ac2d47f52b6eea6d75275af2",
+      "exact_test_file_hash_verified": true,
+      "php_version": "8.4.24",
+      "lint": "PASS",
+      "pass": 30,
+      "fail": 0,
+      "scope": "test file byte-identical to GitHub, against isolated mirror of assertUnexpiredExistingIntent/futureUtcExpiry, NOT entire service"
+    },
+    "total_local_mirrored_offline": {
+      "pass": 68,
+      "fail": 0,
+      "meaning": "38 bank identity + 30 expiry; separate tests on same mirrored partial class, not repository native checkout"
+    }
   },
   "not_executed": [
     "complete owner source tree with real constructor and dependencies",
@@ -90,5 +104,9 @@
     "This record is not proof of a merged or executable composite across #976/#856/#852",
     "The previous 8 failing controls on main remain until selective integration",
     "No secret, data, migrations, flags or configuration changed"
-  ]
+  ],
+  "main_advanced": {
+    "current_main": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
+    "since_previous_check": "four commits in UC019 financing/invoicing dependencies, no touched generic RedsysPaymentIntentService, USOC E2E not validated"
+  }
 }
