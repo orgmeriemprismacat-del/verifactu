@@ -61,6 +61,17 @@ final class RedsysCoursePaymentStatusService
         if ($this->signedEvidenceRequiresReview($db, $dsOrder, $notification)) {
             return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
         }
+        // The notification repository uses the database collation for its
+        // lookup. A case-insensitive match is NOT a signed DS_ORDER match:
+        // never project a different notification/job as a confirmed receipt.
+        // SELECT * from redsys_notifications always supplies DS_ORDER; missing
+        // or malformed identity also fails closed without queue access.
+        if ($notification !== null
+            && (!is_string($notification['DS_ORDER'] ?? null)
+                || !hash_equals($dsOrder, $notification['DS_ORDER']))
+        ) {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
         $intentStatus = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         $notificationStatus = $notification === null
             ? '' : strtoupper(trim((string) ($notification['STATUS'] ?? '')));
