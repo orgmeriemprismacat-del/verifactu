@@ -1,0 +1,80 @@
+# UC-020d — Revalidació atòmica del codi abans del claim (16/10/2026)
+
+> **IMPLEMENTAT EN BRANCA, NO INTEGRAT · UC-020d PARCIAL / NO-GO.** Canvi únicament de protecció comercial pre-INSERT. No decideix el cicle d'alliberament, no canvia pagaments, no activa flags, no modifica DDL, no fa merge ni desplegament.
+
+## Fonts i punt de tall
+
+- Repositori: `orgmeriemprismacat-del/verifactu`; **main de la branca** `16e9b300680c1b1f8705ab7a26aabe5f6165d6f8` (16/10/2026).
+- `AGENTS.md` blob `c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3`; `00-control/01-governanca/registre-decisions.md` blob `088fe59cccbf3d1bdc1db92927956c9ff2f41dad`; `00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md` blob `cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da`.
+- Dossier `documentacio/04-casos-us/UC-020/README.md`, fitxa històrica `documentacio-pendent-validacio/06-fitxes-funcionals/uc-020d.md` i UML `documentacio-pendent-validacio/07-uml-integrat/uc-020d-aplicar-codi-promocional.md`. Aquest lot conserva les fonts; no les promociona com a runtime.
+- **DEC-UC014-PREU-WEB-SALDO-2026-10-14-01:** el preu és autoritatiu al servidor WEB. **DEC-UC106-2026-10-16-01**, documentada a #933: una matrícula sense pagar no caduca automàticament. No modificar la política del codi sense decisió.
+- **#956**, auditoria read-only de claims: cap canvi aquí. **#957**, preview privat: cap canvi aquí. **#900** modifica `web/ajax/enviarInscripcio.php`, consumidor que aquest lot deliberadament no toca. **#953** trobades reutilitzables: cap canvi.
+
+## Defecte observat a main
+
+`CourseRegistrationPromotionGuard::fromUnique()` validava `DNI`, `MES`, `CURS`, `PERCENTATGE`, `TIPUS_CALC`, `PREU/PREU_FIX`, dates, `USED` i `ACUM` **abans** de SMTP/reserva d'IDPAG/alta. Més tard, l'UPDATE de `claimUnique()` només comprovava ID, cadena del codi, USED, ACUM i dates. Un administrador o altre writer podia canviar titular, curs o import en aquesta finestra, i l'UPDATE acceptaria un preu congelat amb condicions comercials obsoletes.
+
+El defecte és verificable estructuralment per les dues consultes de main, però **no s'ha executat una concurrència real** en MySQL en aquest xat.
+
+## Canvi executable sense nova regla de negoci
+
+1. `fromUnique()` obté també `CODI_DESCOMPTE` real i crea `row_fingerprint` transitori SHA-256 de totes les columnes comercials rellevants. Inclou titular i codi **només dins del hash transitori**, sense publicar-los; el fingerprint no s'escriu al snapshot fiscal.
+2. El consumidor existent `web/ajax/enviarInscripcio.php` ja fa `beginTransaction()` abans d'invocar `claimUnique()`. Dins aquesta transacció, `claimUnique()` ara fa **SELECT ... FOR UPDATE** de la cadena i exigeix exactament una fila.
+3. La fila bloquejada es compara íntegrament amb el fingerprint emès per la validació del servidor. Canvi de titular/àmbit/import/modalitat/codi/dates/USED/ACUM: **RECONFIRM** o **ALREADY_CLAIMED**, abans de cap UPDATE.
+4. **Revalidació de vigència amb el rellotge MySQL**: tant `fromUnique()` com el `SELECT ... FOR UPDATE` calculen `VALID_NOW` amb `DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP`; l'UPDATE final manté el mateix predicat. El `TIMESTAMP` es converteix segons la sessió MySQL; reinterpretar-ne el text com a data `Europe/Madrid` des de PHP podia acceptar una previsualització massa aviat o rebutjar un codi vàlid. Eliminar aquesta suposició no canvia la regla comercial de vigència.
+5. El consumidor conserva la mateixa transacció per `USED=1`, INSERT d'inscripció i `course_enrollment_pricing_snapshot`; si algun pas falla, el seu handler fa rollback. El lock es conserva fins al commit/rollback de la transacció, **no** fins a Redsys.
+6. No hi ha implementació de release post-TPV KO, ni de consum fiscal definitiu o de reemissió. La matrícula persisteix segons UC-106. Aquesta PR evita **acceptar una oferta modificada**, no resol l'economia posterior.
+
+## Classificació i procedència
+
+| Fitxer | Blob main inicial | Estat |
+| --- | --- | --- |
+| `web/inc/CourseRegistrationPromotionGuard.php` | `1fde33b90f89461e355f54431c254404bd96ab40` | **Adaptat selectivament**: valoració inicial, lock/relectura, nou invariant de dades |
+| `web/inc/CoursePromotionClaimFingerprint.php` | Absent | **Nou**: comprovador pur de row-fingerprint, sense dependència BD |
+| `web/tests/uc020d_atomic_coupon_fingerprint_test.php` | Absent | **Nou**: proves pures |
+| `web/tests/course_registration_promotion_mysql_test.php` | `362fd05490e4b36a622c36e14b98c4fd440e3b3e` | **Adaptat** en el test existent, executiu només en schema descartable |
+| `web/ajax/enviarInscripcio.php` | `e07c92e348e414e16296e76194e1a8450722facd` | **No modificat, propietat compartida #900** |
+| `web/ajax/obtenirDadesPromo.php` i `web/js1619773569/mostrarInscripcions.min.js` | `be54e211...` / `62beec20...` | **No modificats, #957** |
+| `sif/src/Repository/LegacyCourseSnapshotRepository.php` | `759ef726bd145659ccffc880d2f02915ea56491b` | **Ja consolidat**, no adaptat aquí |
+
+No restaurar versions `original/` ni `codi-drive/`. Els fitxers canònics ja incorporen garanties absents de l'origen i la seva diferència no és un defecte per si sola.
+
+## Proves
+
+- **PASS / EXECUTADES en PHP 8.4.24 local:** `php -l` de la classe de fingerprint, test pur i model temporal; `php web/tests/uc020d_atomic_coupon_fingerprint_test.php`: **24/24 PASS**; `php web/tests/uc020d_timestamp_zone_model_test.php`: **4/4 PASS**. El model UTC/Madrid és reproducció del defecte horari, **no** prova MySQL.
+- **PASS estructural** sobre blobs reals de GitHub: dues expressions `VALID_NOW` al guard (validació i lectura sota lock), `UPDATE` amb `CURRENT_TIMESTAMP`, absència de `self::date` per a promocions `UNIQUE`. Helper i model temporal comparats per SHA.
+- **PASS estructural 7/7**: el manifest WEB/PAY inclou exactament una còpia de `inc/CoursePromotionClaimFingerprint.php`, el guard el requereix i l'overlay preveu WEB i PAY privat. El test Node versionat `web/tests/uc020d_release_dependency_contract_test.cjs` passa `node --check` sobre el mateix blob; l'execució integral del generador i de la release **NO EXECUTADA**.
+- **REVISIÓ ESTÀTICA:** el guard implementa `SELECT ... FOR UPDATE`, fingerprint en la validació, relectura sota el mateix lock i data de negoci abans del CAS. **No atribuir a la revisió estàtica una prova PHP/MySQL executada del guard complet**.
+- **NO EXECUTAT**: l'extensió `mysqli` i MySQL no estan disponibles localment. El test `web/tests/course_registration_promotion_mysql_test.php` incorpora els casos de canvis comercials/duplicats i ara reprodueix un esquema `TIMESTAMP`, amb connexió UTC, caducitat a `UTC_TIMESTAMP()+30 MINUTE` (ha de continuar vàlid) i a `UTC_TIMESTAMP()-1 SECOND` (ha de ser rebutjat). Només executar sobre `sif_legacy_test_priceguard*` descartable buit.
+- **NO EXECUTAT**: concurrència real entre dues connexions, WEB/PAY/Redsys, callback/worker, SIF, facturació, notificacions, entorns DEV/PRE. Són gates separats i ajornats.
+
+## Límits i dependències pendents
+
+- La regla funcional de reserva/consum/reutilització després de TPV KO o abandonament continua pendent. No fer UPDATE `USED=0` ni caducar automàticament la matrícula UC-106.
+- Aquesta revalidació cobreix **les columnes de `promocions`**, no un canvi concurrent a la taula base `preu` o `descomptes` entre els dos passos. Necessita revisió coordinada al front del writer #900 si es vol congelar també l'autoritat del preu base.
+- Un `SELECT FOR UPDATE` requereix la **transacció d'alta existent**; no és garantia suficient si algun altre consumidor invoca `claimUnique()` fora d'una transacció. El test estructural i el runbook ho exigeixen.
+- **Esquema històric contrastat:** `web/database/bootstrap/web_dev_2026-10-10.sql` conté `promocions` amb `DATAI`/`DATAF` `TIMESTAMP`, motor `MyISAM`, `PRIMARY KEY(ID)` i **cap índex ni UNIQUE sobre `CODI_DESCOMPTE`**. És una font de procedència, no la configuració efectiva de `web_dev`. El canvi exigeix InnoDB (ja ho comprova el guard) i pot fer un scan bloquejant en `SELECT ... FOR UPDATE` si no existeix índex per codi. Cal qualificar-ne rendiment/concurrència i valorar índex/UNIQUE amb preflight, dades i autorització específica. No s'executa ni es proposa aplicar DDL automàticament.
+- Revisar visibilitat del codi privat al PDF i codis històrics amb `#` abans de qualsevol GO.
+
+**Resultat del lot:** defecte TOCTOU de la fila promocional corregit **en branca**; UC-020d **PARCIAL / NO-GO**, sense cap merge, migració, desplegament ni flag.
+
+
+## Consolidació addicional de paquet i preflight (16/10/2026)
+
+- `sif/config/pay-domain-deployment.json` és **llista explícita**: a main contenia `inc/CourseRegistrationPromotionGuard.php` però no el helper requerit `inc/CoursePromotionClaimFingerprint.php`. S'hi ha incorporat només aquest nou fitxer, perquè el paquet WEB-DEV i la còpia PAY privada no puguin ometre la classe. **No** s'ha generat ni desplegat cap overlay/FTP.
+- `web/tests/uc020d_release_dependency_contract_test.cjs` comprova exactament set invariants del guard, manifest i generador; validació estàtica 7/7 sobre fitxers de GitHub i sintaxi Node PASS. Prova d'overlay real pendent.
+- `web/database/preflight/2026_10_16_uc020d_claim_index_time_readonly.sql`: SELECTs d'esquema, engines, tipus `TIMESTAMP`, zona de sessió, índexs `CODI_DESCOMPTE`, unicitat i índex BTREE. **NO EXECUTAT** al servidor; no aplica DDL.
+- El manifest de main tampoc no inclou encara `inc/PersonalPromotionPreview.php` (PR #957) ni `inc/MeetingPromotionPreview.php` (PR #953). S'ha comunicat als fronts corresponents, **no** s'han editat les seves fonts o política de release en aquesta PR.
+- **Bloqueig d'índex:** la font històrica MyISAM no disposa d'índex per codi. La consulta bloquejant sobre InnoDB podria escanejar moltes files i no garanteix una restricció de codi únic si hi ha escriptors externs. Cal provar estructura efectiva i concurrència abans d'autoritzar cap cutover; aquest lot no fa migracions ni activa promocions.
+
+## Dependències UC-117 del manifest únic (16/10/2026)
+
+Aquesta continuació resol l'omissió dels previews al manifest de release. S'afegeixen a `webRuntimeFiles` els helpers `inc/MeetingPromotionPreview.php` (#953) i `inc/PersonalPromotionPreview.php` (#957), preservant l'entrada del fingerprint, tots els arrays de main i el test de dues sessions afegit simultàniament en aquesta branca.
+
+**Dependència explícita:** les fonts dels previews continuen exclusivament als seus fronts; #967 requereix #953 i #957 al candidat final. No generar el paquet amb entrades que apuntin a fonts absents. El candidat combinat ha passat **6/6** comprovacions existència/include/declaració única, i el contracte del fingerprint **7/7 PASS** (Node 24.19.0). Guard #967 real amb mysqli simulat: **20/20 PASS**, sense locks MySQL reals.
+
+#957 `17be72ff9d72e7105923cfa6703e4875b8740275` corregeix el veredicte temporal MySQL. Aquest lot no altera els seus helpers, ni JS/writers, ni el nou test de concurrència MySQL de #967. Aquell test no s'ha executat aquí: es conserva sense crear BD, migracions ni connexions.
+
+**Altres manifests actius:** #976 també porta dependències GRUP i #990 ha comunicat helpers UC107; preservar-los en la reconciliació final. No s'absorbeixen fonts d'aquests fronts en aquest lot de UC-117.
+
+Sense merge, FTP, desplegament, migracions ni flags. Generació íntegra del paquet, MySQL i E2E pendents. **SUPERADA PER aquest increment** només la nota històrica que deia que els helpers dels previews no estaven declarats en aquesta branca.

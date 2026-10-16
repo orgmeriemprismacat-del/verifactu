@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/CoursePromotionClaimFingerprint.php';
+require_once __DIR__ . '/CourseRegistrationPriceGuard.php';
+
 /**
  * UC-014: only server-sourced promotional values can change A_PAGAR.
  * Distinguishes reusable trobades codes from unique promocions.
@@ -101,7 +104,8 @@ final class CourseRegistrationPromotionGuard
     ): array {
         self::assertTransactionalTables($db);
         $stmt = $db->prepare(
-            'SELECT ID, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM
+            'SELECT ID, CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM,
+                    CASE WHEN DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS VALID_NOW
              FROM promocions WHERE CODI_DESCOMPTE = ?'
         );
         if (!$stmt) {
@@ -114,7 +118,7 @@ final class CourseRegistrationPromotionGuard
             if ($stmt->num_rows !== 1) {
                 throw new RuntimeException('COURSE_UNIQUE_PROMOTION_NOT_UNIQUE');
             }
-            $stmt->bind_result($id, $holder, $month, $course, $percentage, $used, $from, $to, $mode, $amount, $fixed, $accum);
+            $stmt->bind_result($id, $storedCode, $holder, $month, $course, $percentage, $used, $from, $to, $mode, $amount, $fixed, $accum, $validNow);
             $stmt->fetch();
         } finally {
             $stmt->close();
@@ -123,10 +127,9 @@ final class CourseRegistrationPromotionGuard
             // ACUM=1 is documented as NOT implemented in the original schema.
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_UNAVAILABLE');
         }
-        $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
-        $fromDate = self::date($from);
-        $toDate = self::date($to);
-        if ($fromDate > $now || $toDate < $now) {
+        // Historical DATAI/DATAF are MySQL TIMESTAMP. Compare their value
+        // with the DB session's CURRENT_TIMESTAMP, not a PHP timezone guess.
+        if ((int) $validNow !== 1) {
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_EXPIRED');
         }
         if (((string) $holder !== '' && strcasecmp(trim((string) $holder), $document) !== 0)
@@ -166,17 +169,16 @@ final class CourseRegistrationPromotionGuard
             'code' => $code,
             'canonical' => $code . '|' . $display . '|' . $calc,
             'id' => (int) $id,
+            // Commercial rule proof is computed from DB values, never POST.
+            // The claim reloads this exact row under FOR UPDATE before WRITE.
+            'row_fingerprint' => CoursePromotionClaimFingerprint::fingerprint([
+                'ID' => $id, 'CODI_DESCOMPTE' => $storedCode, 'DNI' => $holder,
+                'MES' => $month, 'CURS' => $course, 'PERCENTATGE' => $percentage,
+                'USED' => $used, 'DATAI' => $from, 'DATAF' => $to,
+                'TIPUS_CALC' => $mode, 'PREU' => $amount,
+                'PREU_FIX' => $fixed, 'ACUM' => $accum,
+            ]),
         ];
-    }
-
-    private static function date(mixed $raw): DateTimeImmutable
-    {
-        $tz = new DateTimeZone('Europe/Madrid');
-        $result = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', (string) $raw, $tz);
-        if (!$result || $result->format('Y-m-d H:i:s') !== (string) $raw) {
-            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_DATE_INVALID');
-        }
-        return $result;
     }
 
     public static function percentageNet(int $baseCents, int $percent): int
@@ -192,12 +194,12 @@ final class CourseRegistrationPromotionGuard
     public static function assertTransactionalTables(mysqli $db, bool $unique = true): void
     {
         $expected = $unique
-            ? ['inscripcions', 'promocions', 'course_enrollment_pricing_snapshot']
-            : ['inscripcions', 'course_enrollment_pricing_snapshot'];
+            ? ['inscripcions', 'promocions', 'course_enrollment_pricing_snapshot', 'preu']
+            : ['inscripcions', 'course_enrollment_pricing_snapshot', 'preu'];
         $stmt = $db->prepare(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN
-              ('inscripcions', 'promocions', 'course_enrollment_pricing_snapshot')"
+              ('inscripcions', 'promocions', 'course_enrollment_pricing_snapshot', 'preu')"
         );
         if (!$stmt) {
             throw new RuntimeException('COURSE_PROMOTION_ENGINE_READ_FAILED');
@@ -220,6 +222,58 @@ final class CourseRegistrationPromotionGuard
     }
 
     /**
+     * UC-020d: lock the authoritative base tariff before locking the unique
+     * promotion. An administrator must not change IMPORT or its effective
+     * window between the initial price validation and the enrollment commit.
+     *
+     * The caller MUST hold an outer WEB InnoDB transaction. This method does
+     * not start/commit one; a FOR SHARE lock in autocommit mode is insufficient.
+     */
+    private static function lockBaseTariff(mysqli $db, array $promotion): void
+    {
+        $id = $promotion['base_price_id'] ?? null;
+        $expectedCents = $promotion['base_price_cents'] ?? null;
+        $proof = $promotion['base_price_proof'] ?? null;
+        if (!is_int($id) || $id <= 0 || !is_int($expectedCents) || $expectedCents <= 0
+            || !is_string($proof) || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1) {
+            throw new RuntimeException('COURSE_BASE_TARIFF_PROOF_REQUIRED');
+        }
+        $stmt = $db->prepare(
+            'SELECT IMPORT, DATAI, DATAF,
+                    CASE WHEN DATAI <= CURRENT_TIMESTAMP
+                          AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+                         THEN 1 ELSE 0 END AS VALID_NOW
+               FROM preu WHERE ID = ? FOR SHARE'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_BASE_TARIFF_LOCK_FAILED');
+        }
+        try {
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('COURSE_BASE_PRICE_CHANGED_RECONFIRM');
+            }
+            $stmt->bind_result($amount, $starts, $ends, $validNow);
+            if ($stmt->fetch() !== true) {
+                throw new RuntimeException('COURSE_BASE_TARIFF_READ_FAILED');
+            }
+        } finally {
+            $stmt->close();
+        }
+        if (CourseRegistrationPriceGuard::cents((string) $amount) !== $expectedCents
+            || !hash_equals($proof, CourseRegistrationPriceGuard::baseTariffProof(
+                $id, $amount, $starts, $ends
+            ))) {
+            throw new RuntimeException('COURSE_BASE_PRICE_CHANGED_RECONFIRM');
+        }
+        if ((int) $validNow !== 1) {
+            throw new RuntimeException('COURSE_BASE_PRICE_EXPIRED_RECONFIRM');
+        }
+    }
+
+    /**
      * Freeze WEB tariff and discount origin in the SAME transaction as the
      * enrollment and the optional unique-code claim. SIF must read this
      * snapshot by ID_INSC and verify matching IDPAG/A_PAGAR before issuance.
@@ -229,6 +283,8 @@ final class CourseRegistrationPromotionGuard
         string $baseAmount, string $netAmount
     ): void {
         self::assertTransactionalTables($db, ($promotion['kind'] ?? null) === 'UNIQUE');
+        // Also applies to reusable MEETING codes, which have no claimUnique().
+        self::lockBaseTariff($db, $promotion);
         $base = CourseRegistrationPriceGuard::cents($baseAmount);
         $net = CourseRegistrationPriceGuard::cents($netAmount);
         $expected = (int) ($promotion['net_cents'] ?? -1);
@@ -263,8 +319,12 @@ final class CourseRegistrationPromotionGuard
     }
 
     /**
-     * Call inside the very same WEB InnoDB transaction as the INSERT.
-     * A competing request must lose the conditional update and roll back.
+     * Must run in the already-open WEB InnoDB enrollment transaction.
+     * SELECT FOR UPDATE is the serialization point: no edited holder, scope,
+     * mode or amount can slip in between validation and the irreversible
+     * USED=1 claim. The caller commits the enrollment+snapshot together.
+     *
+     * This does not release codes on payment failure, nor prove SIF payment.
      */
     public static function claimUnique(mysqli $db, array $promotion): void
     {
@@ -274,20 +334,76 @@ final class CourseRegistrationPromotionGuard
         self::assertTransactionalTables($db);
         $id = (int) ($promotion['id'] ?? 0);
         $code = (string) ($promotion['code'] ?? '');
-        if ($id <= 0 || $code === '') {
+        $proof = $promotion['row_fingerprint'] ?? null;
+        if ($id <= 0 || $code === '' || !is_string($proof)
+            || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1) {
             throw new RuntimeException('COURSE_PROMOTION_CLAIM_INVALID');
         }
+
+        // First lock/revalidate the base tariff. An updated course price
+        // must not be combined with an old, otherwise valid coupon claim.
+        self::lockBaseTariff($db, $promotion);
+
+        // Do not lock only by ID: the same coupon string must still identify
+        // exactly one row at claim time. Requires an active outer transaction.
+        $locked = $db->prepare(
+            'SELECT ID, CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED,
+                    DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM,
+                    CASE WHEN DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS VALID_NOW
+               FROM promocions WHERE CODI_DESCOMPTE = ? FOR UPDATE'
+        );
+        if (!$locked) {
+            throw new RuntimeException('COURSE_PROMOTION_CLAIM_LOCK_FAILED');
+        }
+        try {
+            $locked->bind_param('s', $code);
+            $locked->execute();
+            $locked->store_result();
+            if ($locked->num_rows !== 1) {
+                throw new RuntimeException('COURSE_PROMOTION_CHANGED_RECONFIRM');
+            }
+            $locked->bind_result(
+                $lockedId, $storedCode, $holder, $month, $course, $percentage,
+                $used, $from, $to, $mode, $amount, $fixed, $accum, $validAtClaim
+            );
+            if ($locked->fetch() !== true) {
+                throw new RuntimeException('COURSE_PROMOTION_CLAIM_READ_FAILED');
+            }
+        } finally {
+            $locked->close();
+        }
+
+        if ((int) $used !== 0) {
+            throw new RuntimeException('COURSE_PROMOTION_ALREADY_CLAIMED');
+        }
+        $latest = [
+            'ID' => $lockedId, 'CODI_DESCOMPTE' => $storedCode,
+            'DNI' => $holder, 'MES' => $month, 'CURS' => $course,
+            'PERCENTATGE' => $percentage, 'USED' => $used,
+            'DATAI' => $from, 'DATAF' => $to, 'TIPUS_CALC' => $mode,
+            'PREU' => $amount, 'PREU_FIX' => $fixed, 'ACUM' => $accum,
+        ];
+        if (!CoursePromotionClaimFingerprint::matches($proof, $latest)) {
+            throw new RuntimeException('COURSE_PROMOTION_CHANGED_RECONFIRM');
+        }
+
+        // The same database clock is authoritative for TIMESTAMP validity
+        // on both reads and the final conditional UPDATE. Never reinterpret
+        // DB-session TIMESTAMP text as a Europe/Madrid DATETIME in PHP.
+        if ((int) $validAtClaim !== 1) {
+            throw new RuntimeException('COURSE_PROMOTION_EXPIRED_RECONFIRM');
+        }
         $stmt = $db->prepare(
-            'UPDATE promocions SET USED = 1 WHERE ID = ? AND CODI_DESCOMPTE = ?
-              AND USED = 0 AND ACUM = 0 AND DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP'
+            'UPDATE promocions SET USED = 1
+               WHERE ID = ? AND CODI_DESCOMPTE = ? AND USED = 0 AND ACUM = 0
+                 AND DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP'
         );
         if (!$stmt) {
             throw new RuntimeException('COURSE_PROMOTION_CLAIM_PREPARE_FAILED');
         }
         try {
             $stmt->bind_param('is', $id, $code);
-            $stmt->execute();
-            if ($stmt->affected_rows !== 1) {
+            if (!$stmt->execute() || $stmt->affected_rows !== 1) {
                 throw new RuntimeException('COURSE_PROMOTION_ALREADY_CLAIMED');
             }
         } finally {

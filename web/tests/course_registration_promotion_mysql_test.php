@@ -50,7 +50,7 @@ try {
     $db->query("CREATE TABLE promocions (
         ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25), DNI VARCHAR(30) NULL,
         MES VARCHAR(10), CURS VARCHAR(30), PERCENTATGE INT, USED INT,
-        DATAI DATETIME, DATAF DATETIME, TIPUS_CALC INT,
+        DATAI TIMESTAMP, DATAF TIMESTAMP, TIPUS_CALC INT,
         PREU DECIMAL(10,2), PREU_FIX DECIMAL(10,2), ACUM INT
     ) ENGINE=InnoDB");
     $db->query("CREATE TABLE course_enrollment_pricing_snapshot (
@@ -103,6 +103,126 @@ try {
     } catch (RuntimeException $e) {
         if ($e instanceof LogicException) { throw $e; }
         $assert($e->getMessage() === 'COURSE_PRICE_CHANGED_RECONFIRM', 'altered amount rejected');
+    }
+    // TIMESTAMP is rendered in the MySQL SESSION time zone. In Europe/Madrid
+    // a displayed UTC expiry 30 minutes away would be misread by PHP as
+    // already past (winter +1h, summer +2h). The DB clock must decide.
+    $db->query("SET time_zone = '+00:00'");
+    $db->query("UPDATE promocions SET DATAF = UTC_TIMESTAMP() + INTERVAL 30 MINUTE WHERE ID = 1");
+    $utcValid = CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
+    );
+    $db->begin_transaction();
+    CourseRegistrationPromotionGuard::claimUnique($db, $utcValid['promotion']);
+    $db->rollback();
+    $assert((int) $db->query('SELECT USED FROM promocions WHERE ID = 1')->fetch_row()[0] === 0,
+        'UTC timestamp near expiry stays eligible and rollback is atomic');
+    $db->query("UPDATE promocions SET DATAF = UTC_TIMESTAMP() - INTERVAL 1 SECOND WHERE ID = 1");
+    try {
+        CourseRegistrationPriceGuard::validate(
+            $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
+        );
+        throw new LogicException('Accepted expired MySQL TIMESTAMP');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_UNIQUE_PROMOTION_EXPIRED',
+            'expired UTC timestamp rejected by the database clock');
+    }
+    $db->query("UPDATE promocions SET DATAF = UTC_TIMESTAMP() + INTERVAL 1 DAY WHERE ID = 1");
+    $res = CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
+    );
+    // UC-020d: the original preview may have been valid, but an operator can
+    // change the commercial row before the enrollment transaction claims it.
+    // The lock must re-read the EXACT holder, scope, dates and calculation.
+    foreach ([
+        'holder change' => "UPDATE promocions SET DNI = '11111111H' WHERE ID = 1",
+        'course scope change' => "UPDATE promocions SET CURS = 'OTHER' WHERE ID = 1",
+        'edition scope change' => "UPDATE promocions SET MES = '11' WHERE ID = 1",
+        'percentage change' => "UPDATE promocions SET PERCENTATGE = 20 WHERE ID = 1",
+        'amount change' => "UPDATE promocions SET PREU = '4.00' WHERE ID = 1",
+        'mode change' => "UPDATE promocions SET TIPUS_CALC = 1 WHERE ID = 1",
+        'expiry change' => "UPDATE promocions SET DATAF = NOW() + INTERVAL 2 DAY WHERE ID = 1",
+        'code ambiguity' => "INSERT INTO promocions
+            SELECT 2, CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED,
+                DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM
+            FROM promocions WHERE ID = 1",
+    ] as $label => $sql) {
+        $db->begin_transaction();
+        try {
+            $db->query($sql);
+            CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
+            throw new LogicException('Accepted changed promotion: ' . $label);
+        } catch (RuntimeException $e) {
+            if ($e instanceof LogicException) { throw $e; }
+            $assert($e->getMessage() === 'COURSE_PROMOTION_CHANGED_RECONFIRM',
+                'changed promotion blocked: ' . $label);
+        } finally {
+            $db->rollback();
+        }
+    }
+
+    // The base tariff was verified before mail/IDPAG. A later edit to
+    // its amount or validity window must be rejected under FOR SHARE,
+    // not paired with an otherwise unchanged personal promotion.
+    foreach ([
+        'base tariff amount' => "UPDATE preu SET IMPORT = '120.00' WHERE ID = 1",
+        'base tariff validity' => "UPDATE preu SET DATAF = NOW() + INTERVAL 3 DAY WHERE ID = 1",
+    ] as $label => $sql) {
+        $db->begin_transaction();
+        try {
+            $db->query($sql);
+            CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
+            throw new LogicException('Accepted changed base tariff: ' . $label);
+        } catch (RuntimeException $e) {
+            if ($e instanceof LogicException) { throw $e; }
+            $assert($e->getMessage() === 'COURSE_BASE_PRICE_CHANGED_RECONFIRM',
+                'changed base tariff blocked: ' . $label);
+        } finally {
+            $db->rollback();
+        }
+    }
+    $withoutTariffProof = $res['promotion'];
+    unset($withoutTariffProof['base_price_proof']);
+    $db->begin_transaction();
+    try {
+        CourseRegistrationPromotionGuard::claimUnique($db, $withoutTariffProof);
+        throw new LogicException('Accepted claim without server tariff proof');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_BASE_TARIFF_PROOF_REQUIRED',
+            'missing authoritative tariff proof fails closed');
+    } finally {
+        $db->rollback();
+    }
+
+    // MEETING has no claimUnique(), so the snapshot writer itself must
+    // revalidate the original tariff inside the enrollment transaction.
+    $db->begin_transaction();
+    try {
+        $db->query("UPDATE preu SET IMPORT = '120.00' WHERE ID = 1");
+        CourseRegistrationPromotionGuard::insertPriceSnapshot(
+            $db, $resMeeting['promotion'], 77, 77, '100.00', '80.00'
+        );
+        throw new LogicException('Meeting snapshot accepted a changed base tariff');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_BASE_PRICE_CHANGED_RECONFIRM',
+            'reusable meeting snapshot rejects changed base tariff');
+    } finally {
+        $db->rollback();
+    }
+    // A promotion array created by hand or an older consumer cannot claim
+    // without the server-derived row fingerprint.
+    $withoutProof = $res['promotion'];
+    unset($withoutProof['row_fingerprint']);
+    try {
+        CourseRegistrationPromotionGuard::claimUnique($db, $withoutProof);
+        throw new LogicException('Accepted claim without row proof');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_PROMOTION_CLAIM_INVALID',
+            'claim without DB proof rejected');
     }
     $db->begin_transaction();
     CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
