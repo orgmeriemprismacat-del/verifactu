@@ -3,6 +3,7 @@
 class SifInternalApiClient
 {
     private const UC004_CONTRACT_VERSION = 'UC004-V1';
+    public const UC004_FISCAL_CONTEXT_VERSION = 1;
     private string $url;
     private string $signedPath;
     private string $keyId;
@@ -222,15 +223,16 @@ class SifInternalApiClient
         array $roles,
         array $inscriptionIds,
         int $entityId,
-        string $observations = ''
+        string $observations = '',
+        array $fiscalContext = []
     ): array {
-        return $this->request($actorId, $roles, [
+        return $this->request($actorId, $roles, array_merge([
             'contract_version' => self::UC004_CONTRACT_VERSION,
             'action' => 'preview',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
             'observations' => trim($observations),
-        ]);
+        ], $this->uc004FiscalContext($fiscalContext, false)));
     }
 
     public function confirmInvoiceBeforePayment(
@@ -239,16 +241,44 @@ class SifInternalApiClient
         array $inscriptionIds,
         int $entityId,
         string $expectedFingerprint,
-        string $observations = ''
+        string $observations = '',
+        array $fiscalContext = []
     ): array {
-        return $this->request($actorId, $roles, [
+        return $this->request($actorId, $roles, array_merge([
             'contract_version' => self::UC004_CONTRACT_VERSION,
             'action' => 'confirm',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
             'expected_fingerprint' => strtolower(trim($expectedFingerprint)),
             'observations' => trim($observations),
-        ]);
+        ], $this->uc004FiscalContext($fiscalContext, true)));
+    }
+
+    /** UC-069: only explicitly accepted fiscal context enters the signed body. */
+    private function uc004FiscalContext(array $input, bool $confirm): array
+    {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot']) !== []) {
+            throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
+        }
+        $result = [];
+        if (array_key_exists('billing_province', $input)) {
+            if (!is_string($input['billing_province'])) {
+                throw new InvalidArgumentException('Invalid UC004 billing province', 422);
+            }
+            $province = trim($input['billing_province']);
+            $length = function_exists('mb_strlen') ? mb_strlen($province, 'UTF-8') : strlen($province);
+            if ($length < 2 || $length > 100 || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
+                throw new InvalidArgumentException('Invalid UC004 billing province', 422);
+            }
+            $result['billing_province'] = $province;
+        }
+        if ($confirm) {
+            if (($input['confirmed_fiscal_snapshot'] ?? null) !== true) {
+                throw new InvalidArgumentException('Explicit UC004 fiscal acceptance is required', 422);
+            }
+            $result['confirmed_fiscal_snapshot'] = true;
+        }
+        return $result;
     }
 
     /**
