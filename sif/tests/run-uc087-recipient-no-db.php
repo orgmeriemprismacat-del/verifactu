@@ -11,6 +11,8 @@ yes('resident FR Spanish NIF explicitly classified',fn()=>Guard::toAeatIdentifie
 reject('resident FR type absent',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'12345678Z']),422);
 reject('null country not default',fn()=>Guard::toAeatIdentifier(['country'=>null,'nif'=>'12345678Z']),422);
 reject('country invalid',fn()=>Guard::toAeatIdentifier(['country'=>'FRE','nif'=>'12345678Z']),422);
+reject('country must be uppercase canonical',fn()=>Guard::toAeatIdentifier(['country'=>'fr','nif'=>'12345678Z','id_type'=>'NIF']),422);
+reject('document country must be canonical',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'AA-1','id_type'=>'03','id_country'=>' FR ']),422);
 reject('NIF non-9',fn()=>Guard::toAeatIdentifier(['country'=>'ES','nif'=>'ABC1234567']),422);
 reject('other type absent id country',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'FA1234567','id_type'=>'03']),422);
 reject('foreign with issuer ES blocked',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'FA1234567','id_type'=>'03','id_country'=>'ES']),422);
@@ -27,4 +29,4 @@ putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=1');
 yes('gate accepts classified foreign only with flag enabled',function(){Guard::assertReadyToIssue(['country'=>'FR','nif'=>'a-1234/7','id_type'=>'03','id_country'=>'FR']);return true;},true);
 putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
 reject('replay after flag disabled rejects',fn()=>Guard::assertReadyToIssue(['country'=>'FR','nif'=>'a-1234/7','id_type'=>'03','id_country'=>'FR']),409);
-echo "UC087 no-DB 20 cases $passes/20 PASS\n";
+echo "UC087 no-DB 22 cases $passes/22 PASS\n";
