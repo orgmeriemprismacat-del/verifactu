@@ -88,6 +88,10 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
 
         $billing = is_array($payload['billing'] ?? null) ? $payload['billing'] : [];
         $this->assertRecipientDocumentRequirements($invoiceType, $billing);
+        // Present only the identification choice of the immutable AEAT alta.
+        // An international ID is not a Spanish NIF, and the PDF may be
+        // regenerated later with the issuance flag disabled.
+        $recipientIdentifier = $this->immutableRecipientIdentifier($invoiceType, $billing, $payload);
         $operationDate = $this->operationDateMetadata($invoice, $payload);
         $lines = is_array($payload['lines'] ?? null) ? $payload['lines'] : [];
         $rows = '';
@@ -138,7 +142,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . 'Data d’emissió: ' . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br>'
             . $operationDate . '<br>'
             . '<strong>Destinatari:</strong> ' . $this->e((string) ($billing['name'] ?? '')) . ' — '
-            . $this->e((string) ($billing['nif'] ?? '')) . '<br>'
+            . $this->e($recipientIdentifier) . '<br>'
             . $this->e(implode(' · ', $address)) . '<br>'
             . $rectificationMeta . $taxMeta . '</div>'
             . '<table class="grid"><thead><tr><th>Concepte</th><th>Quantitat</th><th>Preu unitari</th><th>Total</th></tr></thead><tbody>'
@@ -182,6 +186,67 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
                 );
             }
         }
+    }
+
+    /**
+     * UC-087: the printable recipient MUST match the immutable AEAT choice.
+     * No current checkout feature flag is consulted to re-render historical
+     * documents: this is a read-only integrity check, never an issuance path.
+     */
+    private function immutableRecipientIdentifier(string $type, array $billing, array $payload): string
+    {
+        if (in_array($type, ['F2', 'R5'], true)) {
+            // Simplified invoices have no AEAT Destinatarios choice.
+            return (string) ($billing['nif'] ?? '');
+        }
+
+        $frozen = $payload['fiscal_snapshot']['invoice']['billing'] ?? null;
+        if (is_array($frozen) && $frozen !== $billing) {
+            throw SifException::conflict('PDF recipient differs from immutable fiscal snapshot');
+        }
+
+        $recipients = $payload['aeat']['record']['Destinatarios']['IDDestinatario'] ?? null;
+        if (!is_array($recipients) || !array_is_list($recipients)
+            || count($recipients) !== 1 || !is_array($recipients[0])) {
+            throw SifException::conflict('PDF requires one immutable AEAT recipient');
+        }
+        $recipient = $recipients[0];
+        $name = $recipient['NombreRazon'] ?? null;
+        if (!is_string($name) || trim($name) === ''
+            || !is_string($billing['name'] ?? null)
+            || !hash_equals(trim($name), trim($billing['name']))) {
+            throw SifException::conflict('PDF recipient name differs from immutable AEAT record');
+        }
+
+        $hasNif = array_key_exists('NIF', $recipient);
+        $hasOther = array_key_exists('IDOtro', $recipient);
+        if ($hasNif === $hasOther || !is_string($billing['nif'] ?? null)) {
+            throw SifException::conflict('PDF requires an unambiguous immutable recipient ID');
+        }
+
+        if ($hasNif) {
+            $nif = $recipient['NIF'];
+            if (!is_string($nif) || $nif === ''
+                || !hash_equals($nif, strtoupper(trim($billing['nif'])))
+                || (array_key_exists('id_type', $billing)
+                    && $billing['id_type'] !== 'NIF')
+                || (isset($billing['id_country']) && $billing['id_country'] !== '')) {
+                throw SifException::conflict('PDF NIF differs from immutable AEAT recipient');
+            }
+            return 'NIF: ' . $nif;
+        }
+
+        $other = $recipient['IDOtro'];
+        if (!is_array($other)
+            || !is_string($other['ID'] ?? null) || $other['ID'] === ''
+            || !is_string($other['IDType'] ?? null)
+            || !is_string($other['CodigoPais'] ?? null)
+            || !hash_equals($other['ID'], $billing['nif'])
+            || ($billing['id_type'] ?? null) !== $other['IDType']
+            || ($billing['id_country'] ?? null) !== $other['CodigoPais']) {
+            throw SifException::conflict('PDF IDOtro differs from immutable AEAT recipient');
+        }
+        return 'IDOtro (' . $other['IDType'] . ', ' . $other['CodigoPais'] . '): ' . $other['ID'];
     }
 
     private function operationDateMetadata(array $invoice, array $payload): string
