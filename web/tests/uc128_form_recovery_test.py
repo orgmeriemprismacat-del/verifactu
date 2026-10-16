@@ -144,17 +144,16 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             check(initial['status'] == 200 and bool(post.get('billing_csrf')), f'{variant}: initial form')
             check(not post.get(nonce_field), f'{variant}: initial form cannot pay')
             # The initial fiscal editor must not start with an invisible-only
-            # declared payer; PACK confirmator remains owned outside this PR.
-            if variant != 'pack':
-                flag = 'confirmar_facturacio' if variant == 'automatic' else (
-                    'confirmar_facturacio_' + variant)
-                for non_visible in ['\u00a0\u00a0', '\u200b\u200b',
-                                    '\ue000\ue000', '\u0378\u0378']:
-                    begin_post = dict(post, **{'nom-titular': non_visible, 'dni': '12345678Z'})
-                    begin_post.pop(flag, None)
-                    denied_payer, denied_form = render(variant, begin_post, initial['session'])
-                    check(denied_payer['status'] == 409 and not denied_form.get(nonce_field),
-                          f'{variant}: invisible-only declared payer cannot begin consent')
+            # declared payer; PACK is checked at its page boundary, not in #1003.
+            flag = 'confirmar_facturacio' if variant == 'automatic' else (
+                'confirmar_facturacio_' + variant)
+            for non_visible in ['\u00a0\u00a0', '\u200b\u200b',
+                                '\ue000\ue000', '\u0378\u0378']:
+                begin_post = dict(post, **{'nom-titular': non_visible, 'dni': '12345678Z'})
+                begin_post.pop(flag, None)
+                denied_payer, denied_form = render(variant, begin_post, initial['session'])
+                check(denied_payer['status'] == 409 and not denied_form.get(nonce_field),
+                      f'{variant}: invisible-only declared payer cannot begin consent')
 
             check('billing_id_type' in post and 'billing_id_country' in post,
                   f'{variant}: conditional document controls are present')
@@ -171,6 +170,16 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                 check(malformed['status'] == 409 and not malformed_form.get(nonce_field)
                       and 'role="alert"' not in malformed['html'],
                       f'{variant}: array-valued {identity_key} is rejected, no editable consent')
+            if variant == 'pack':
+                # PACK's closed/unmerged confirmator is deliberately not edited.
+                # Its owner template now denies invisible payer POST before nonce.
+                for invalid_name in ['\u00a0\u00a0', '\u200b\u200b',
+                                     '\ue000\ue000', '\u0378\u0378']:
+                    malformed_payer = dict(post, billing_province='Barcelona',
+                                          payer_name=invalid_name)
+                    denied_payer, denied_form = render(variant, malformed_payer, initial['session'])
+                    check(denied_payer['status'] == 409 and not denied_form.get(nonce_field),
+                          'pack: invalid declared payer is not fiscal consent')
             bad, recovered = render(variant, post, initial['session'])
             check(bad['status'] == 422 and 'role="alert"' in bad['html'], f'{variant}: correctable error')
             check(not recovered.get(nonce_field), f'{variant}: no consent/checkout after invalid input')
@@ -273,7 +282,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             foreign_nif, foreign_payment = render(variant, abroad, fresh['session'])
             check(foreign_nif['status'] == 200 and len(foreign_payment.get(nonce_field, '')) == 64
                   and 'NIF espanyol' in foreign_nif['html'], f'{variant}: Spanish NIF abroad can confirm')
-    print(f'UC128 PHP template recovery: {assertions}/198 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/206 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
