@@ -1,3 +1,5 @@
+> **Increment de codi posterior, 16/10/2026:** [productors portal/secretaria, autenticació, dependències i proves](07-acces-portal-secretaria-2026-10-16.md). CURS individual implementat en aquesta candidata; selector adaptat dins del front propietari #1004, commit `bdcac772516511504e5c25a7f61389cf8b4d2011`. Ratificació indexada al front #983, commit `912c3d17e8e7e8981b3f9cb3c19201d5ed322b1f`, encara **EN BRANQUES**. **SUPERADA PER aquest increment** la manca dels productors segurs d'aquest abast i el pendent d'indexació del tall anterior. Es conserven els antecedents; integració del menú/portal instal·lat, altres models i proves finals continuen pendents. Cap merge ni desplegament.
+
 # UC-106 · Tres vies d'accés al pagament existent
 
 **ID:** RAT-UC106-TRES-VIES-2026-10-16-01. **Estat funcional: RATIFICADA** per la responsable el 16/10/2026. Confirmació: còpia amb enllaç de pagament; secretaria proporciona l'enllaç generat des de la intranet si es demana; accés des dels cursos del portal de l'alumne. Motiu: conservar el recorregut existent, sense forçar a escollir un únic canal.

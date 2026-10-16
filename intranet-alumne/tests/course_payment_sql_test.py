@@ -1,0 +1,33 @@
+"""Execute the production portal SQL on synthetic SQLite; not a MySQL test."""
+import pathlib
+import re
+import sqlite3
+
+source = (pathlib.Path(__file__).parents[2] / 'web/inc/ExistingCoursePaymentAccess.php').read_text()
+queries = dict(re.findall(r"public const (\w+) = <<<'SQL'\n(.*?)\nSQL;", source, re.S))
+db = sqlite3.connect(':memory:')
+db.execute('CREATE TABLE inscripcions (ID TEXT, IDPAG TEXT, USUARI TEXT, CURS TEXT, A_PAGAR TEXT, PAGAMENT TEXT, `INSC CURS` TEXT, TIPUS_INSC TEXT, TIPUS_DESC TEXT, VALID_DESC TEXT, ANY TEXT, MES TEXT)')
+base = ['101','201','student.one','COURSE','90.10','10.10','0','I','0','1','2026','10']
+checks = 0
+def check(ok):
+    global checks
+    assert ok
+    checks += 1
+for state in ['0', '1', 'M', 'D']:
+    db.execute('DELETE FROM inscripcions')
+    row = base.copy()
+    row[6] = state
+    db.execute('INSERT INTO inscripcions VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', row)
+    check(len(db.execute(queries['OWNED_COURSE_SQL'], ('201','student.one')).fetchall()) == 1)
+    check(len(db.execute(queries['SECRETARY_COURSE_SQL'], ('101',)).fetchall()) == 1)
+    check(db.execute(queries['OWNED_COURSE_SQL'], ('201','other')).fetchall() == [])
+    check(len(db.execute(queries['COURSES_SQL'], ('student.one',)).fetchall()) == (0 if state == 'D' else 1))
+    # A duplicate owned by another person, even inactive, prevents rebind.
+    other = base.copy()
+    other[0], other[2], other[6] = '102', 'other', 'D'
+    db.execute('INSERT INTO inscripcions VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', other)
+    check(db.execute(queries['OWNED_COURSE_SQL'], ('201','student.one')).fetchall() == [])
+    check(db.execute(queries['SECRETARY_COURSE_SQL'], ('101',)).fetchall() == [])
+check(db.execute(queries['OWNED_COURSE_SQL'], ('201', "' OR 1=1 --")).fetchall() == [])
+check(db.execute(queries['OWNED_COURSE_SQL'], ('999','student.one')).fetchall() == [])
+print(f'UC106 portal production SQL: {checks} PASS / 0 FAIL (SQLite, not MySQL)')
