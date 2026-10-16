@@ -1,0 +1,30 @@
+name: UC-069 fiscal confirmation no-db
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php"
+      - "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php"
+      - "sif/src/Service/InvoiceBeforePaymentCommandService.php"
+      - "sif/src/Service/InvoiceBeforePaymentService.php"
+      - "sif/tests/run-uc069-confirmation-no-db.php"
+      - ".github/workflows/uc069-confirmation-pure.yml"
+  workflow_dispatch:
+
+jobs:
+  uc069-no-db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PHP syntax
+        run: |
+          php -l sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php
+          php -l sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php
+          php -l sif/src/Service/InvoiceBeforePaymentCommandService.php
+          php -l sif/src/Service/InvoiceBeforePaymentService.php
+          php -l sif/public/api/factures/before-payment.php
+          php -l sif/tests/run-uc069-confirmation-no-db.php
+      - name: UC-069 pure fiscal acceptance
+        run: php sif/tests/run-uc069-confirmation-no-db.php
+      - name: Intranet JavaScript parse
+        run: node --check intranet/js/alumnes-genera-factura-abans-pagar.js
