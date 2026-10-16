@@ -59,4 +59,4 @@ feedback = '';
 ajax.error({status: 503});
 assert.ok(feedback.includes('secretaria'), 'server outage also leaves clear instructions');
 assert.equal(ajaxCalls, 1, '503 does not retry a charge or leak data');
-console.log('UC015 PAY rejected-link recovery: 15 assertions PASS (synthetic/no HTTP)');
+console.log('PASS: UC015 PAY rejected-link recovery (synthetic/no HTTP)');
