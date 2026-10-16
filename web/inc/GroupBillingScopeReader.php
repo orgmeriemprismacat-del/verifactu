@@ -5,6 +5,53 @@ declare(strict_types=1);
 /** Read PAY group members and fiscal defaults from the authoritative legacy DB. */
 final class GroupBillingScopeReader
 {
+    /**
+     * PAY receives HTTP POST strings, never identifiers normalized from
+     * arrays, floats, whitespace, prefixes or scientific notation.
+     * This is shared by PACK/GRUP before opening any DB or bank intent.
+     */
+    public static function canonicalIdpag(mixed $value): int
+    {
+        if (!is_string($value)
+            || preg_match('/^[1-9][0-9]*$/D', $value) !== 1
+            || (string) (int) $value !== $value) {
+            throw new RuntimeException('GROUPED_PAYMENT_IDPAG_INVALID');
+        }
+        return (int) $value;
+    }
+
+    /**
+     * Full bounded classification of active inscriptions for one IDPAG.
+     * Exactly one distinct type, G or P, must be read successfully.
+     * A partial/error result must not permit a new Redsys intent.
+     */
+    public static function activePaymentType(mysqli $db, int $idpag): string
+    {
+        if ($idpag < 1) throw new RuntimeException('GROUPED_PAYMENT_IDPAG_INVALID');
+
+        $stmt = $db->prepare(
+            "SELECT TIPUS_INSC
+               FROM inscripcions
+              WHERE IDPAG=?
+                AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
+              GROUP BY TIPUS_INSC LIMIT 2"
+        );
+        if (!$stmt) throw new RuntimeException('PAYMENT_GROUP_TYPE_UNAVAILABLE');
+        try {
+            if (!$stmt->bind_param('i', $idpag)
+                || !$stmt->execute()
+                || !$stmt->store_result()
+                || $stmt->num_rows !== 1
+                || !$stmt->bind_result($type)
+                || $stmt->fetch() !== true
+                || !in_array($type, ['G', 'P'], true)) {
+                throw new RuntimeException('PAYMENT_GROUP_TYPE_UNAVAILABLE');
+            }
+            return $type;
+        } finally {
+            $stmt->close();
+        }
+    }
     public static function read(mysqli $db, int $idpag, string $amount): array
     {
         if ($idpag < 1 || !preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount)) {
