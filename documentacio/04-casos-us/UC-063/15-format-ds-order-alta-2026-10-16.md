@@ -21,6 +21,9 @@
 - `RedsysAsyncFlowTest`: dues ordres fictícies ajustades, sense canviar les assercions del worker ni de concurrència.
 - `RedsysCourseEndToEndSimulatedTest`: sis ordres E2E ajustades, inclosos els valors d'idempotència i les claus d'outbox esperades; es mantenen els casos de cobrament complet, fraccions i cèntims exactes.
 - `RedsysCallbackTest`: disset identificadors de prova substituïts per ordres bancàries, incloses les rutes de callback desconegut, REVIEW, resposta KO i col·lisió. A més, els **tres escenaris de callback per intenció caducada** ja no creen una intenció amb data 2000 (prohibit pel guard integrat de #875): primer creen la intenció amb termini futur i després simulen el transcurs del temps mitjançant `UPDATE redsys_payment_intent SET EXPIRES_AT = ...` en la BD de proves. La semàntica del callback continua sent l'objectiu de cada test.
+- `RedsysCallbackWorkerTest`: tretze ordres literals i el cas indexat de resultat invàlid substituïts per identificadors compatibles, sense canviar `claim`, `fencing`, revocació ni expectatives de facturació.
+- `RedsysCoursePaymentStatusServiceTest`: nou ordres literals `STATUS...` substituïdes per identificadors vàlids, mantenint les transicions, consultes i identitats d'inscripció.
+- El test `RedsysGiftWorkerEndToEndTest` ja usava `770000000101` i no necessita canvis.
 - **Execució PHP local focalitzada** sobre el patró: PHP 8.4.24, 8 formats vàlids acceptats + 10 invàlids rebutjats = **18/18 PASS del patró**. No és execució de `RedsysPaymentIntentService` ni dels tests versionats.
 - Els dos nous tests unitaris estan **escrits**, però no es pot afirmar que s'han executat com a suite; la instal·lació local no té checkout GitHub autenticat, `pdo_mysql` ni MySQL. GitHub Actions dels runs anteriors tenia `steps=null` i logs `BlobNotFound`; issue d'infraestructura #793.
 
