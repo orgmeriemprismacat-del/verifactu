@@ -9,7 +9,7 @@
 - [Revalidació 02](02-coordinacio-uc087-csp-2026-10-16.md): fotografia de coordinació, **SUPERADA PARCIALMENT** per canvi de propietat entre #942 i #945.
 - **[Reauditoria vigent 03](03-consolidacio-head-i-proves-2026-10-16.md):** recorregut i procedència, responsabilitats, fixes publicats, SHA, execució local focal i límits NO-GO.
 - [Evidència històrica i limitacions](../../05-proves-i-evidencies/UC-128/2026-10-16-validacio-minima-pay-sif.md): 41 PASS vinculats únicament a HEAD antic.
-- **[Evidència nova exacta del HEAD](../../05-proves-i-evidencies/UC-128/2026-10-16-uc128-head-945-php-real.md):** PHP 8.4 9/9 PAY + 11/11 SIF PASS, Node lint PASS, baseline main FAIL esperat.
+- **[Evidència nova exacta del HEAD](../../05-proves-i-evidencies/UC-128/2026-10-16-uc128-head-945-php-real.md):** PHP 8.4 9/9 PAY + 11/11 SIF + 9/9 PAY UC-014 + 9/9 SIF UC-014 = **38/38 PASS**, Node lint PASS, baseline main FAIL esperat.
 
 ## Fronteres i propietaris — no duplicar canvis
 
@@ -27,9 +27,9 @@
 
 - **PASS (estàtic sobre GitHub):** 4/4 pàgines PAY preserven POST, CSRF, nonce, país/província, política compartida i CSP.
 - **PASS (sintaxi exacta):** `node --check` del test `web/tests/uc128_billing_forms_csp_test.cjs`, SHA de blob Git comprovat.
-- **PASS executat sobre bytes exactes del HEAD actual:** contractes PHP UC-128 PAY (9/9) i SIF (11/11), PHP 8.4.24; comprovats SHA dels validadors, runners i auxiliars. Controls negatius sobre blobs de main: FAIL esperat per absència del guard.
+- **PASS executat sobre bytes exactes del HEAD actual:** contractes PHP UC-128 PAY (9/9) i SIF (11/11), regressions UC-014 PAY (9/9) i SIF (9/9), total **38/38 PASS** amb PHP 8.4.24; comprovats SHA dels validadors, runners i auxiliars. Controls negatius sobre blobs de main: FAIL esperat per absència del guard.
 - **CI REMOTA:** s'han observat jobs `failure` amb **0 passos**; no proven regressió del codi ni un PASS.
-- **NO EXECUTAT:** runner Node complet contra checkout, regressions UC-014 locals del HEAD, PHP 8.2, proves d'entorn, BD, navegador/CSP host, SMTP, Redsys, AEAT, PDF/QR, concurrència i E2E ajornats.
+- **NO EXECUTAT:** runner Node complet contra checkout, PHP 8.2, proves d'entorn, BD, navegador/CSP host, SMTP, Redsys, AEAT, PDF/QR, concurrència i E2E ajornats.
 
 **Addenda posterior:** #942 ha retirat els validadors PAY/SIF del seu delta i declara que són propietat de #945. El guard UC-128 de província ES es troba a #945 i s'ha executat amb les proves **9+11 PASS sobre blobs exactes actuals**; la política AEAT de #942 resta independent. La revalidació 02 queda **SUPERADA PARCIALMENT PER** el dossier 03, sense traslladar els 41 PASS històrics.
 
