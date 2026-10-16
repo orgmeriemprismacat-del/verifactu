@@ -97,9 +97,10 @@ final class RedsysCallbackWorker
             }
         } catch (\Throwable $exception) {
             if ($terminalPersisted || $lockReleaseFailed) {
-                // A RELEASE_LOCK failure after markProcessed cannot reverse
-                // the committed invoice/payment or change the queue outcome.
-                // Surface the operational failure without touching the claim.
+                // A failed lock release leaves session ownership uncertain:
+                // never reuse this connection for another queue transition.
+                // A committed PROCESSED result stays final; otherwise leave
+                // PROCESSING for the fenced reaper to recover safely.
                 throw $exception;
             }
             if ($exception instanceof StaleRedsysJobClaimException) {
