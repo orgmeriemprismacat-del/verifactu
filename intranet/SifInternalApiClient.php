@@ -3,7 +3,9 @@
 class SifInternalApiClient
 {
     private const UC004_CONTRACT_VERSION = 'UC004-V1';
+    private const UC004_RECIPIENT_CONTRACT_VERSION = 'UC004-V2';
     public const UC004_FISCAL_CONTEXT_VERSION = 1;
+    public const UC004_RECIPIENT_CONTEXT_VERSION = 1;
     private string $url;
     private string $signedPath;
     private string $keyId;
@@ -227,7 +229,9 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => self::UC004_CONTRACT_VERSION,
+            'contract_version' => array_intersect(array_keys($fiscalContext),
+                ['billing_country', 'billing_id_type', 'billing_id_country']) !== []
+                ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION,
             'action' => 'preview',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -245,7 +249,7 @@ class SifInternalApiClient
         array $fiscalContext = []
     ): array {
         return $this->request($actorId, $roles, array_merge([
-            'contract_version' => self::UC004_CONTRACT_VERSION,
+            'contract_version' => self::UC004_RECIPIENT_CONTRACT_VERSION,
             'action' => 'confirm',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
@@ -257,7 +261,7 @@ class SifInternalApiClient
     /** UC-069: only explicitly accepted fiscal context enters the signed body. */
     private function uc004FiscalContext(array $input, bool $confirm): array
     {
-        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot']) !== []) {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country']) !== []) {
             throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
         }
         $result = [];
@@ -272,7 +276,18 @@ class SifInternalApiClient
             }
             $result['billing_province'] = $province;
         }
+        foreach (['billing_country', 'billing_id_type', 'billing_id_country'] as $field) {
+            if (!array_key_exists($field, $input)) continue;
+            if (!is_string($input[$field])) throw new InvalidArgumentException('Invalid UC004 ' . $field, 422);
+            $value = strtoupper(trim($input[$field]));
+            $valid = $field === 'billing_id_type'
+                ? in_array($value, ['NIF', '02', '03', '04', '05', '06'], true)
+                : preg_match('/^[A-Z]{2}$/D', $value) === 1;
+            if (!$valid) throw new InvalidArgumentException('Invalid UC004 ' . $field, 422);
+            $result[$field] = $value;
+        }
         if ($confirm) {
+            if (!isset($result['billing_country'])) throw new InvalidArgumentException('Explicit UC004 fiscal country is required', 422);
             if (($input['confirmed_fiscal_snapshot'] ?? null) !== true) {
                 throw new InvalidArgumentException('Explicit UC004 fiscal acceptance is required', 422);
             }

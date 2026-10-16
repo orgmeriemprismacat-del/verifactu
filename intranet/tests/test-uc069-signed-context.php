@@ -65,12 +65,12 @@ try {
     });
     $check('Confirm signs exact true and the declared province', static function () use ($client, $assert): void {
         $client->confirmInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, str_repeat('A', 64), '', [
-            'billing_province' => 'Girona', 'confirmed_fiscal_snapshot' => true,
+            'billing_province' => 'Girona', 'billing_country' => 'ES', 'confirmed_fiscal_snapshot' => true,
         ]);
         $request = Uc069CaptureHttps::$requests[array_key_last(Uc069CaptureHttps::$requests)];
         $body = json_decode($request['options']['http']['content'], true, 512, JSON_THROW_ON_ERROR);
         $assert($body['billing_province'] === 'Girona' && $body['confirmed_fiscal_snapshot'] === true
-            && $body['expected_fingerprint'] === str_repeat('a', 64), 'Confirmation context lost');
+            && $body['expected_fingerprint'] === str_repeat('a', 64) && $body['contract_version'] === 'UC004-V2', 'Confirmation context lost');
     });
     $check('HMAC covers the exact body plus path, actor, role, timestamp and request ID', static function () use ($secret, $signedPath, $assert): void {
         $request = Uc069CaptureHttps::$requests[array_key_last(Uc069CaptureHttps::$requests)];
@@ -90,7 +90,7 @@ try {
     foreach ([[], ['confirmed_fiscal_snapshot' => false], ['confirmed_fiscal_snapshot' => 1],
         ['confirmed_fiscal_snapshot' => 'true'], ['confirmed_fiscal_snapshot' => null]] as $context) {
         $check('Unaccepted confirm denied before signing #' . $passed, static function () use ($client, $deny, $context): void {
-            $deny(static fn () => $client->confirmInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, str_repeat('a', 64), '', $context));
+            $deny(static fn () => $client->confirmInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, str_repeat('a', 64), '', array_merge(['billing_country' => 'ES'], $context)));
         });
     }
     foreach ([null, [], true, '', ' ', '<b>x</b>', "Gi\x00rona", str_repeat('a', 101)] as $province) {
@@ -105,7 +105,33 @@ try {
         $client->previewInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7);
         $request = Uc069CaptureHttps::$requests[array_key_last(Uc069CaptureHttps::$requests)];
         $body = json_decode($request['options']['http']['content'], true);
-        $assert(!array_key_exists('billing_province', $body) && !array_key_exists('confirmed_fiscal_snapshot', $body) && $body['action'] === 'preview', 'Preview invented acceptance');
+        $assert(!array_key_exists('billing_province', $body) && !array_key_exists('confirmed_fiscal_snapshot', $body) && $body['action'] === 'preview' && $body['contract_version'] === 'UC004-V1', 'Preview invented acceptance');
+    });
+
+    $check('Consent alone cannot invent a fiscal country for confirm', static function () use ($client, $deny): void {
+        $deny(static fn () => $client->confirmInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7,
+            str_repeat('a', 64), '', ['confirmed_fiscal_snapshot' => true]));
+    });
+    $check('Fiscal domicile and Spanish NIF type remain separate in signed JSON', static function () use ($client, $assert): void {
+        $client->previewInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, '', [
+            'billing_country' => ' fr ', 'billing_id_type' => ' nif ',
+        ]);
+        $body = json_decode(end(Uc069CaptureHttps::$requests)['options']['http']['content'], true);
+        $assert($body['billing_country'] === 'FR' && $body['billing_id_type'] === 'NIF'
+            && !array_key_exists('billing_id_country', $body), 'Domicile reclassified document');
+    });
+    $check('Foreign document country is not overwritten by fiscal domicile', static function () use ($client, $assert): void {
+        $client->previewInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, '', [
+            'billing_country' => 'FR', 'billing_id_type' => '03', 'billing_id_country' => 'MA',
+        ]);
+        $body = json_decode(end(Uc069CaptureHttps::$requests)['options']['http']['content'], true);
+        $assert($body['billing_country'] === 'FR' && $body['billing_id_country'] === 'MA' && $body['billing_id_type'] === '03', 'Document context lost');
+    });
+    $check('Malformed country and unapproved document type rejected before transport', static function () use ($client, $deny): void {
+        foreach ([['billing_country' => null], ['billing_country' => 'ESP'], ['billing_id_country' => []],
+            ['billing_id_type' => true], ['billing_id_type' => '07']] as $context) {
+            $deny(static fn () => $client->previewInvoiceBeforePayment('operator-test', ['FACTURACIO'], [11], 7, '', $context));
+        }
     });
 
     // Optional combined-candidate test seam: use the *real* proxy dispatcher
@@ -117,7 +143,7 @@ try {
         $check('Real proxy preview signs a declaration without confirming it', static function () use ($client, $assert): void {
             SifUc004IssueCommand::dispatch($client, ['actor_id' => 'operator-test', 'roles' => ['FACTURACIO']], [
                 'action' => 'preview', 'inscription_ids' => ['11'], 'entity_id' => '7',
-                'billing_province' => ' Girona ',
+                'billing_province' => ' Girona ', 'billing_country' => 'ES',
             ]);
             $request = Uc069CaptureHttps::$requests[array_key_last(Uc069CaptureHttps::$requests)];
             $body = json_decode($request['options']['http']['content'], true);
@@ -126,19 +152,19 @@ try {
         $check('Real proxy rejects missing acceptance before signer transport', static function () use ($client, $deny): void {
             $deny(static fn () => SifUc004IssueCommand::dispatch($client, ['actor_id' => 'operator-test', 'roles' => ['FACTURACIO']], [
                 'action' => 'confirm', 'inscription_ids' => [11], 'entity_id' => 7,
-                'expected_fingerprint' => str_repeat('a', 64), 'billing_province' => 'Girona',
+                'expected_fingerprint' => str_repeat('a', 64), 'billing_province' => 'Girona', 'billing_country' => 'ES',
             ]));
         });
         $check('Real proxy dispatcher feeds verified context into the real signer', static function () use ($client, $assert): void {
             SifUc004IssueCommand::dispatch($client, ['actor_id' => 'operator-test', 'roles' => ['FACTURACIO']], [
                 'action' => 'confirm', 'inscription_ids' => ['11'], 'entity_id' => '7',
                 'expected_fingerprint' => str_repeat('a', 64), 'confirmed_fiscal_snapshot' => true,
-                'billing_province' => ' Girona ',
+                'billing_province' => ' Girona ', 'billing_country' => 'ES',
             ]);
             $request = Uc069CaptureHttps::$requests[array_key_last(Uc069CaptureHttps::$requests)];
             $body = json_decode($request['options']['http']['content'], true);
             $assert($body['billing_province'] === 'Girona' && $body['confirmed_fiscal_snapshot'] === true
-                && $body['inscription_ids'] === [11] && $body['entity_id'] === 7, 'Proxy dropped verified data');
+                && $body['billing_country'] === 'ES' && $body['inscription_ids'] === [11] && $body['entity_id'] === 7, 'Proxy dropped verified data');
         });
     }
     if (in_array('--capture-json', $argv, true)) {
