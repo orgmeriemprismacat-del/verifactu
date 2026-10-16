@@ -37,7 +37,14 @@ final class PDO {
         } elseif (str_contains($sql, 'FROM inscripcions WHERE ID IN')) {
             $rows=[['ID'=>'1','FACTURA_RELACIONADA'=>'45']];
         } elseif (str_contains($sql, 'SELECT FACTURA_RELACIONADA, SIF_UUID_FACTURA')) {
-            $rows=[['FACTURA_RELACIONADA'=>'45','SIF_UUID_FACTURA'=>$uuid,'SYNC_STATE'=>'VERIFIED']];
+            // The real WEB column uses ascii_bin: bare equality cannot resolve
+            // historic mixed-case UUIDs. Exercise the actual query contract.
+            $upper=getenv('UC044_TEST_UPPERCASE_LINK')==='1';
+            if ($upper && !str_contains($sql, 'WHERE LOWER(SIF_UUID_FACTURA) = ?')) {
+                throw new RuntimeException('Case-sensitive WEB link lookup');
+            }
+            $rows=[['FACTURA_RELACIONADA'=>'45',
+                'SIF_UUID_FACTURA'=>$upper?strtoupper($uuid):$uuid,'SYNC_STATE'=>'VERIFIED']];
         } elseif (str_contains($sql, 'FROM fact_rels') && str_contains($sql, 'ORDER BY ID ASC')) {
             $rows=[['UUID_FACTURA'=>$uuid,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'1',
                 'FACTURA_RELACIONADA'=>'45','ID_FACTURA_LINIA'=>'9']];
@@ -68,6 +75,7 @@ $base = [
 $uuid='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 $cases = [
     ['dedicated_read_accounts_without_fiscal_credentials', [$uuid], [], 0],
+    ['legacy_uppercase_web_uuid_is_detected', [$uuid], ['UC044_TEST_UPPERCASE_LINK'=>'1'], 0],
     ['missing_uuid', [], [], 2],
     ['invalid_uuid', ['synthetic_secret'], [], 2],
     ['extra_argument', [$uuid,'extra'], [], 2],
