@@ -146,6 +146,24 @@ try {
                 'malformed promotion input rejected: ' . $label);
         }
     }
+    // A caller with the correct discounted NET but a different gross
+    // cannot freeze an invented discount, even with a valid server coupon.
+    foreach ([
+        'UNIQUE' => [$res['promotion'], '90.00'],
+        'MEETING' => [$resMeeting['promotion'], '80.00'],
+    ] as $kind => [$promotionUnderTest, $knownNet]) {
+        try {
+            CourseRegistrationPromotionGuard::insertPriceSnapshot(
+                $db, $promotionUnderTest, 999, 999, '110.00', $knownNet
+            );
+            throw new LogicException('Accepted an invented snapshot base: ' . $kind);
+        } catch (RuntimeException $e) {
+            if ($e instanceof LogicException) { throw $e; }
+            $assert($e->getMessage() === 'COURSE_PRICING_SNAPSHOT_INVALID',
+                'snapshot rejects forged gross with unchanged net: ' . $kind);
+        }
+    }
+
     // TIMESTAMP is rendered in the MySQL SESSION time zone. In Europe/Madrid
     // a displayed UTC expiry 30 minutes away would be misread by PHP as
     // already past (winter +1h, summer +2h). The DB clock must decide.
