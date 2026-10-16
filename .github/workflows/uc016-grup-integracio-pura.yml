@@ -6,6 +6,9 @@ on:
       - 'sif/src/Service/GroupPaymentNotificationService.php'
       - 'sif/src/Service/RedsysGroupInvoiceService.php'
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/src/Repository/RedsysPaymentIntentRepository.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/tests/run-uc112-grup-release-owner-no-db.php'
       - 'sif/src/Service/LegacyGroupInvoicePayloadBuilder.php'
       - 'sif/src/Service/SharedDeclaredPayerIdentityPolicy.php'
       - 'sif/src/Service/SharedAtomicIntentConfirmationGate.php'
@@ -41,6 +44,8 @@ jobs:
           php -l sif/src/Service/GroupPaymentNotificationService.php
           php -l sif/src/Service/RedsysGroupInvoiceService.php
           php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/src/Repository/RedsysPaymentIntentRepository.php
+          php -l sif/tests/run-uc112-grup-release-owner-no-db.php
           php -l sif/src/Service/LegacyGroupInvoicePayloadBuilder.php
           php -l sif/src/Service/SharedDeclaredPayerIdentityPolicy.php
           php -l sif/src/Service/SharedAtomicIntentConfirmationGate.php
@@ -70,3 +75,5 @@ jobs:
 
       - name: UC052 worker CLI error boundary (no database)
         run: php sif/tests/run-uc052-worker-cli-errors-no-db.php
+      - name: UC112 GRUP bank-verified reuse and PAY release contract (no DB)
+        run: php sif/tests/run-uc112-grup-release-owner-no-db.php
