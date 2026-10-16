@@ -117,7 +117,7 @@ Aquest UML descriu el codi de #930 després d'aquest lot, no main ni PROD. El di
 ## Procedència, promoció i fronts
 
 - Nous: contracte de store, política, servei, adapter PDO, API, access boundary, proxy, pàgina/JS, migracions preparades i tests específics. Implementació a les carpetes canòniques, sense desenvolupar a codi-drive.
-- Conservats byte a byte: els quatre PHP de diagnòstic de #930, els repositoris de lectura/auditoria, el transport signat, l'ACL i els escriptors de main. La pantalla legacy continua substituïda per les vies canòniques; cap mutador antic restaurat.
+- Els repositoris de lectura/auditoria, el transport signat, l'ACL i els escriptors de main continuen conservats. **SUPERADA PER [la reauditoria de main i la correcció de l'inspector DEV](02-reauditoria-main-d86dbe-2026-10-16.md):** la frase històrica «quatre PHP de diagnòstic de #930 conservats byte a byte»; el CLI `inspect-fact-relations-uc044.php` ara normalitza la cerca del UUID WEB `ascii_bin`, amb regressió pròpia. La pantalla legacy continua substituïda; cap mutador antic restaurat.
 - #838 MERGED: planner amb ENTITAT NULL i writer/outbox; dependència integrada al main revisat. S'utilitza el planner, no es crea un writer automàtic competidor.
 - #946 OPEN: resum llegat; cap fitxer seu modificat.
 - #997 OPEN: recompte durable del worker de mapping; no es modifica el worker ni es pressuposa integrada aquesta correcció.
