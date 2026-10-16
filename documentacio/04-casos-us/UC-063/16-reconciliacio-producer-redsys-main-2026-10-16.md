@@ -1,3 +1,5 @@
+> **Nota de reauditoria 16/10/2026:** [17 · Estat CURS, recuperació i proves sobre main actual](17-reauditoria-estat-i-recuperacio-2026-10-16.md). **SUPERADA PER aquest nou tall** la manca d'execució offline indicada més avall: 36 + 2 proves del nucli i 23 del lector corregit executades en tres fusos. El fix de consulta d'estat només és en la branca d'aquesta reauditoria; MySQL, Redsys i E2E continuen NO EXECUTATS. No confondre els dos talls ni els seus SHA.
+
 # UC-063 · Contracte d'alta Redsys reconciliat amb main — 16/10/2026
 
 > **ESTAT POSTMERGE — 2026-10-16 · SUPERADA PER:** la integració del contracte bancari abans pendent en #960 s'ha fet mitjançant [PR #984](https://github.com/orgmeriemprismacat-del/verifactu/pull/984) i es verifica a `main@2a9852a77d4fc60875759f567464c053610cf4eb`. El fitxer `RedsysPaymentIntentService.php` té blob `4c6af7971804e6a61b8742a035d6cc7db5e5b02a`, byte-idèntic al servei de #960. Els **9 fitxers de tests** han estat reconciliats exactament, i el workflow conservat; #960 tancada sense merge en bloc com a **SUPERADA PER #984**. El criteri intern de 4 primers dígits és més estricte que la recomanació Redsys, no una nova obligació del banc. CI/MySQL/Redsys/E2E pendents. Cap desplegament, migració ni flags.
@@ -31,3 +33,4 @@ El dossier històric [#960](https://github.com/orgmeriemprismacat-del/verifactu/
 La reproducció focalitzada sobre PHP 8.4.24 dona **25 PASS / 0 FAIL** entre UTC i banc (`DS_ORDER`, EUR, terminals), **no** és la suite de `RedsysPaymentIntentService`. Els mètodes unitaris de #960 han estat transportats al checkout de la branca, però falta executar-los realment contra una còpia autenticada. CI GitHub de PAY/SIF continua sota la incidència [#793](https://github.com/orgmeriemprismacat-del/verifactu/issues/793) pels jobs sense passos.
 
 **Pendents postmerge:** PHP 8.2/8.4 CI real, MySQL 8 concurrència i transaccions, Redsys sandbox i callback signat, WEB/PAY DEV/PRE i verificació fiscal. **No desplegat**, sense canvis de BD, FTP ni flags.
+
