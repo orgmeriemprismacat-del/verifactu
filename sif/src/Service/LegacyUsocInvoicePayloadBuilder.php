@@ -233,7 +233,7 @@ final class LegacyUsocInvoicePayloadBuilder
             $courseDiscountRaw = $this->optional($snapshot['usoc'] ?? [], ['discount_amount', 'DISCOUNT_AMOUNT']);
             $courseDiscount = $courseDiscountRaw === null || $courseDiscountRaw === ''
                 ? '0.00'
-                : (string) $courseDiscountRaw;
+                : $this->money($courseDiscountRaw);
             $baseCents = $this->moneyCents($baseTotal);
             $discountCents = $this->moneyCents($courseDiscount);
             if ($discountCents >= $baseCents
