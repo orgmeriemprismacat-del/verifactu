@@ -213,3 +213,10 @@ El dump `web_dev (4).sql` de 16/10/2026 declarava `preu` en **InnoDB** amb `IMPO
 El test de dues connexions ara inclou **dos compradors simultanis** sobre `MEETING` (ID_INSC 88/89 diferents), edit d'un administrador i inserció d'una fila amb el mateix prefix mentre la primera matrícula encara manté el `FOR SHARE`. Expectatives: ambdós compradors legítims completen, editor/duplicador rep lock wait timeout 1205. Fitxer `web/tests/uc020d_claim_two_connections_mysql_test.php` blob `952b895f03f6670f5c58941e66ff4c724f141628`; **NO EXECUTAT** MySQL. Contracte estructural `web/tests/uc020d_meeting_snapshot_contract_test.cjs` blob `3d7a607d47bae134da1addc93b0ed377246e500d`; inspecció directa dels blobs de GitHub, **15/15 PASS** de tots els invariants, sense afirmar execució integrada de l'script Node. L'SQL de preflight conté **7 SELECT-only** i no s'ha executat físicament.
 
 El risc de bloqueig ampli per l'absència d'índex de prefix es conserva: fins i tot un `FOR SHARE` sobre un escaneig pot bloquejar escriptors sobre molta taula. No fixar rendiment ni aptitud de PROD sense MySQL i diagnòstic d'índexs; no crear DDL sense autorització. Cap canvi a #953, `original/`, `codi-drive/`, cobraments o flags.
+
+
+### Evidència addicional de `trobades` al dump WEB-DEV
+
+Anàlisi **local i només lectura** del dump aportat `web_dev (4).sql` (SHA-256 `f6aa7f7fc21ae3c84e801c6f2d3e835bd279e5f375670d918b56bf7604724d65`): taula `trobades` amb **15 registres**, **8 marcats `ESTAT=1`**, **6 d'aquests amb codi no nul**, i **0 grups de prefix actiu repetit** segons comparació normalitzada `casefold` Python. L'esquema exportat és **InnoDB** amb índex primari d'`ID` i índex d'`ID_URL`, **sense índex pel prefix del codi**. No s'exposen codis, DNI ni registres particulars.
+
+Aquestes xifres només descriuen el dump del 16/10/2026, **no** el MySQL actual, la col·lació exacta ni una prova de locks/rendiment. El preflight versionat calcula per SQL de lectura exclusiva el nombre de prefixos duplicats actius; la prova real queda ajornada. **No deduir** que els codis de trobades del dump encara són vigents o compatibles amb tots els consumidors.
