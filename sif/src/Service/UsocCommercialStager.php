@@ -654,10 +654,12 @@ final class UsocCommercialStager
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        try {
+            return $this->toCents($this->money($left, 'USOC stored amount'))
+                === $this->toCents($this->money($right, 'USOC expected amount'));
+        } catch (SifException $exception) {
+            return false;
+        }
     }
 
     private function canonicalNif(string $value): string
