@@ -23,6 +23,12 @@ try {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
     }
     $username = CampusPaymentSession::open();
+    // Moodle CSRF is required only for the new recovery action. If unavailable,
+    // retain the existing payment page without offering an unsafe fallback.
+    $recoveryEnabled = getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'
+        && function_exists('sesskey');
+    $recoverySesskey = $recoveryEnabled ? (string)sesskey() : '';
+    if ($recoverySesskey === '') $recoveryEnabled = false;
     $db = ExistingCoursePaymentAccess::connect();
     try { $courses = ExistingCoursePaymentAccess::courses($db, $username); }
     finally { $db->close(); }
@@ -39,7 +45,7 @@ header('Content-Type: text/html; charset=utf-8');
 <!doctype html>
 <html lang="ca">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagaments dels meus cursos · PrisMa</title><script defer src="js/course-payment.js"></script><script defer src="js/course-confirmation.js"></script></head>
-<body data-pay-origin="<?= $html($payOrigin) ?>">
+<body data-pay-origin="<?= $html($payOrigin) ?>" data-uc107-sesskey="<?= $html($recoverySesskey) ?>">
 <main><h1>Pagaments dels meus cursos</h1>
 <p>Pots continuar el pagament o recuperar el comprovant segur d’una matrícula existent, encara que ja estigui pagada. Si necessites ajuda, contacta amb secretaria.</p>
 <p id="course-payment-message" role="status" aria-live="polite"></p>
@@ -51,7 +57,7 @@ header('Content-Type: text/html; charset=utf-8');
     catch (Throwable $error) { $canPay = false; }
     // Display only; obtainUrlConfirmacio.php rechecks session, owner, state,
     // product, IDPAG uniqueness and the configured recovery gate on each request.
-    $canConfirm = getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'
+    $canConfirm = $recoveryEnabled
         && in_array((string)($course['INSC CURS'] ?? ''), ['0','1'], true)
         && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true);
 ?>
