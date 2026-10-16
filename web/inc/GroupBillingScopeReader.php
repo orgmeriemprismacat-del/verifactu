@@ -14,17 +14,26 @@ final class GroupBillingScopeReader
             "SELECT ID, TIPUS_INSC, A_PAGAR, PAGAMENT
                FROM inscripcions
               WHERE IDPAG = ? AND \x60INSC CURS\x60 IN ('0','1','M')
-              ORDER BY ID"
+              ORDER BY ID LIMIT 2001"
         );
         if (!$stmt) throw new RuntimeException('GROUP_PAYMENT_QUERY_UNAVAILABLE');
         $ids = [];
         $totalCents = 0;
         $paidCents = 0;
         try {
-            $stmt->bind_param('i', $idpag);
-            $stmt->execute();
-            $stmt->bind_result($id, $kind, $aPagar, $paid);
-            while ($stmt->fetch()) {
+            if (!$stmt->bind_param('i', $idpag)
+                || !$stmt->execute()
+                || !$stmt->bind_result($id, $kind, $aPagar, $paid)) {
+                throw new RuntimeException('GROUP_PAYMENT_QUERY_UNAVAILABLE');
+            }
+            while (true) {
+                // mysqli_stmt::fetch(): false = SQL error; null = end of rows.
+                // Never treat an interrupted stream as a complete group scope.
+                $fetched = $stmt->fetch();
+                if ($fetched === null) break;
+                if ($fetched !== true) {
+                    throw new RuntimeException('GROUP_PAYMENT_FETCH_FAILED');
+                }
                 $rawId = (string) $id;
                 if ($kind !== 'G' || !preg_match('/^[1-9][0-9]*$/D', $rawId)
                     || (string) (int) $rawId !== $rawId
@@ -58,14 +67,16 @@ final class GroupBillingScopeReader
         );
         if (!$responsible) throw new RuntimeException('GROUP_BILLING_QUERY_UNAVAILABLE');
         try {
-            $responsible->bind_param('i', $idpag);
-            $responsible->execute();
-            $responsible->store_result();
+            if (!$responsible->bind_param('i', $idpag)
+                || !$responsible->execute()
+                || !$responsible->store_result()) {
+                throw new RuntimeException('GROUP_BILLING_QUERY_UNAVAILABLE');
+            }
             if ($responsible->num_rows !== 1) {
                 throw new RuntimeException('GROUP_BILLING_RESPONSIBLE_NOT_AVAILABLE');
             }
-            $responsible->bind_result($name, $surname, $nif, $email, $address, $postcode, $city);
-            if (!$responsible->fetch()) {
+            if (!$responsible->bind_result($name, $surname, $nif, $email, $address, $postcode, $city)
+                || $responsible->fetch() !== true) {
                 throw new RuntimeException('GROUP_BILLING_RESPONSIBLE_NOT_AVAILABLE');
             }
         } finally {
