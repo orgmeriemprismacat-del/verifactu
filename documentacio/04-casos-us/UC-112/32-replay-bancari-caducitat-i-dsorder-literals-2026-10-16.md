@@ -41,3 +41,10 @@ No es copia `original/`, ni `codi-drive/` ni vies fiscals antigues. Les PR #852 
 **Ajornades expressament a fase de proves:** MySQL8/dues transaccions, sessió i grants, migració preparada sense aplicar, evidència bancària real, CLI `--apply`, HMAC/HTTP i callback Redsys real o sandbox, worker/postcommit, integritat de factura i assignacions, canvis de preu/receptor, correus SMTP, PDF/QR/AEAT i verificació DEV/PRE. Proves d'entorn no són un motiu per no versionar el codi ara.
 
 **Estat:** DOCUMENTAT i CODI IMPLEMENTAT en branques propietàries; la integració canònica a main i la qualificació d'entorn **NO** estan completades. No declarar UC-112 acabada ni desplegada a partir d'aquests extractes.
+
+
+## Verificació amb el main posterior al lot (16/10/2026)
+
+**Main reconsultat** `f5adf29c7ba5ca2d3a0beacd797b966ae80b827c`. Han canviat el worker/classificador/queue de UC-003/052, però els blobs del motor de retirada, creador GRUP/PACK i genèric segueixen sense els enduriments nous; no declarar-los integrats. El nou `pay-domain-deployment.json` main (blob `02210f2c193f8c5b01c25821233b65c373288302`, **862 sifFiles**) encara omet les vuit peces UC-112. El manifest del propietari #976 conserva 879 paths i els vuit UC-112, però li manquen **dos scripts que sí declara el main**: `scripts/inspect-redsys-callback-queue.php` (no existeix a la branca antiga) i `scripts/verify-redsys-callback-queue-health.php` (existeix amb blob `406dcb8356e207b9b6932a3b4ab6c8b5dfb6d6d1`, diferent del main `54eed805c12b96a0ea3f6350096c9a80ded28aee`). **No promocionar una simple entrada de manifest sense el runtime i proves del front UC-003/052**. Aquestes dues dependències es documenten per a la reconciliació del paquet; no es crea una implementació competidora. El lector UC-112 continua exigint job real `PROCESSED` amb UUID_PAYMENT i UUID_FACTURA, coherent amb el classificador main, però no hi ha E2E provada.
+
+**Estat d'UC-112:** correccions de codi preparades a #976/#856/#852 i contractes estàtics 19/19 en composició; encara manca integració autoritzada i verificació real. Cap merge, package build, FTP, DDL, flags ni deploy executats.
