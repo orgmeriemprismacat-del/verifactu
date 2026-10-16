@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+php -n intranet/tests/uc111-secretary-disabled-http-test.php
 php -n intranet/tests/uc111-secretary-cutover-guard-test.php
 php -n intranet/tests/uc111-legacy-decision-writer-runtime-test.php
 php -n sif/tests/run-uc111-manage-input-pure.php

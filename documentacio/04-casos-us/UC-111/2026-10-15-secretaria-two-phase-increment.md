@@ -41,3 +41,12 @@
 - La CI de les PR prèvies estava bloquejada sense passos; no confondre això amb prova funcional superada.
 
 **NO-GO:** merge, deploy, flags, SMTP, DDL o migracions sense revisió autoritzada. 
+
+## Revalidació 16/10/2026 — reparació del candidat de secretaria (sense activació)
+
+- Sobre el HEAD `4c9b53b3c2827c694e62927b0bd0a0e93f62f9ef` s'ha detectat a `sif/public/api/novice-promotion/manage.php` una **doble declaració** de `use NoviceSecretaryDecisionJournalRepository` i `use NoviceSecretaryDecisionJournalPolicy`. PHP respon amb error fatal de sintaxi, abans d'autenticar HMAC. Aquest lot elimina només les declaracions duplicades, conservant l'API en dues fases i les validacions.
+- El handler de la branca importava `ConnexioMoodle.php`, `ConnexioMoodleAntic.php` i `Date.php`, absents del canal canònic, i feia `unserialize()` de la sessió abans de revalidar credencials/rols. Ara usa `LegacyInvoiceReadContext::open('/alumnes/validar-descomptes/')` i `LegacyInvoiceMutationAuthorization::assertCanEdit()` amb rols i contrasenya comprovats al backend. Això no restaura cap `Intranet::sendMsgValidatCurosProfessorNovell()` amb SMTP.
+- `SIF_NOVICE_SECRETARY_DECISION_ENABLED` és una porta **nova, OFF per defecte**, abans de qualsevol include/session. No s'ha activat a cap host. La resposta és 503 amb `mutation_performed=false` i `notification_queued=false` fins a autorització posterior. L’endpoint només retorna un missatge genèric i estat HTTP no-2xx davant fallades, evitant que el client interpreti com a èxit un HTML ambigu.
+- Nou test `intranet/tests/uc111-secretary-disabled-http-test.php`: GET/POST/PUT amb `SIF_NOVICE_SECRETARY_DECISION_ENABLED=0`, sense carregar sessió ni SIF/WEB/SMTP, i runner pur ampliat. Lint PHP i execució del runner de la branca pendents d'acreditar en checkout íntegre; la CI GitHub pot continuar fallant abans dels passos.
+- **Dependència de pantalla:** la ruta `intranet/alumnes-validar-descomptes.php` no és a main; el codi de `codi-drive` fa `/ajax/mostrarMain.php`, que a main només autoritza la ruta UC-001, per tant no es pot considerar UI integrada. Cal una pàgina/consumidor canònic amb CSRF i rols, sense reactivar dispatch genèric.
+- **NO EXECUTAT:** MySQL, POST HMAC, dues sessions de secretaria, certificat i entorn, correu, migracions, navegador i E2E. Cap merge ni desplegament. La #915 continua DRAFT/NO-GO.

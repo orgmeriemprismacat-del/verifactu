@@ -9,12 +9,10 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\NoviceSecretaryDecisionJournalRepository;
-use Prisma\Sif\Repository\NoviceSecretaryDecisionJournalRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\NovicePromotionSecretaryDecisionProjector;
 use Prisma\Sif\Service\NovicePromotionSecretaryNotificationPlan;
 use Prisma\Sif\Service\NovicePromotionSecretaryNotificationService;
-use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
 use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
 
 header('Cache-Control: private, no-store, max-age=0');
