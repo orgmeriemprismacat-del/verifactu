@@ -174,3 +174,17 @@ Aquest reforç no altera el contracte SIF ni prova un cobrament fraccionat real;
 **Límit pendent de desenvolupament:** planificador autoritatiu amb preus i descomptes separats, repartiment explícit de fraccions multiinscripció, titularitat de fons i variants especials; test/reconciliació del worker i recuperació efectiva. No substituir el codi `original/` ni promocionar `codi-drive/` en bloc. Les issues #738/#751 es mantenen obertes, i UC-024/#911, UC-086/#927, WEB/#838 i notificacions/#902 continuen per la seva pròpia autoria.
 
 **Dictamen:** UC-002 encara **PARCIAL / NO-GO** per executar el workspace; la novetat és un subconjunt executable preparat i regressions fiables, no el tancament del cas.
+
+## Addenda 16/10/2026 — consulta SIF parcial i orígens de reclamació
+
+**Nou increment a PR #903, sense activar el workspace.** El blob anterior del helper tractava `view.payments` absent com llista buida i podia oferir un `REGISTER_PAYMENT` amb saldo aparent total, encara que la consulta fos incompleta. La variant `RECLAMACIO` també podia quedar subordinada a PACK/GRUP/EMPRESA si coexistien relacions. Contraproves reproduïdes en PHP CLI sobre el helper canònic.
+
+**Ara** `read_integrity` marca les respostes SIF incompletes o incoherents; `decide()` retorna `REVIEW_SIF_SNAPSHOT` sense mutació i el builder no crea payload. Les reclamacions es prioritzen abans de les altres variants; l'origen fiscal es detecta tant en relacions directes com en resoltes. El JS mostra una advertència i desactiva la presentació de cobrament quan no existeix aquesta garantia. Sense substituir els guards de `PaymentService` ni `PaymentRepository`.
+
+**Blobs**: helper `d0c3bba438d30ba74ce44fd7eb41210688fd3692`, prova SIF `3a6b7b4663a1dd227a1b0e3269d93069df4a958c`, runner `09f67fe824fc554f60a99d4cb0c5dddd848e367e`, JS `981079fced0db1b724772fca487211c56c48e36e`, prova CJS `9a11869bf48c7c38f62327ef59b1b937e21938cd`.
+
+**PROVAT localment:** 60+56+42+28 = **186 comprovacions PHP PASS**, zero FAIL; lint de cinc PHP i sintaxi de Bash PASS. El JS real de GitHub compila i s'han executat en V8 quatre comprovacions inerts de render, desactivació i absència de crida AJAX; no són proves de navegador ni un test Node complet sobre un checkout Git. Evidència: [consulta SIF i UI](../../05-proves-i-evidencies/2026-10-16-uc002-sif-read-integrity.md).
+
+**Cutover nou inventariat:** el JS consumeix `buscarInfomacioPagament.php` i `mostrarModalInfoPag.php`, que no són presents al directori canònic `intranet/ajax/alumnes/`. Les implementacions POST de referència figuren a `codi-drive/intranet-actual/ajax/alumnes/` (no és documentació absent), mentre les de `original/` són GET legacy. No promoure els mutadors GET ni declarar complet el workspace. El `503` de la pàgina i el del handler de pagament es mantenen expressament. Les issues #751/#738 i les verificacions de permisos, CSRF, MySQL, recuperació de rebut i notificació no estan tancades.
+
+**Estat:** DOCUMENTAT, IMPLEMENTAT en branca, PROVAT offline acotat; VERIFICAT en hosting NO, DESPLEGAT NO, UC-002 PARCIAL/NO-GO.
