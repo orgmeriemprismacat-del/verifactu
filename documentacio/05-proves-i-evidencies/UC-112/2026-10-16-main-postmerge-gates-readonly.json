@@ -113,14 +113,49 @@
       "detail": "main@23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c omits five-way initial-versus-locked comparison; #976 owner commit 794921c1004fd52f14c2173a58fe0a6e8755f805 implements it; not integrated",
       "owner": "#976",
       "owner_head_blob": "1291051247c9b20071f73ee63aa9ef7917164d20"
+    },
+    {
+      "id": "retirement-late-bank-before-replay",
+      "status": "FAIL",
+      "source": "sif/src/Service/VerifiedIntentRetirementService.php",
+      "owner": "#976",
+      "detail": "Main checks bank only after early replay return. Owner branch rejects late signed callback/payment/claim/queue before idempotent success."
+    },
+    {
+      "id": "retirement-replay-ledger-identity",
+      "status": "FAIL",
+      "source": "sif/src/Service/VerifiedIntentRetirementService.php",
+      "owner": "#976",
+      "detail": "Main replay does not compare DS_ORDER/UUID_OPERATION/IDPAG/SOURCE_TYPE/SOURCE_ID ledger fields. Fixed on owner."
+    },
+    {
+      "id": "group-explicit-expiry-and-literal-order",
+      "status": "FAIL",
+      "source": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "owner": "#976",
+      "detail": "Main can normalize empty explicit expiry or return malformed historic order; owner rejects."
+    },
+    {
+      "id": "pack-explicit-expiry-and-literal-order",
+      "status": "FAIL",
+      "source": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "owner": "#856",
+      "detail": "Main can normalize empty explicit expiry or trim malformed merchant order; owner rejects."
+    },
+    {
+      "id": "generic-reuse-strict-null",
+      "status": "FAIL",
+      "source": "sif/src/Service/RedsysPaymentIntentService.php",
+      "owner": "#852",
+      "detail": "Main treats trimmed empty EXPIRES_AT like historical NULL; owner validates explicit field and values."
     }
   ],
   "totals": {
     "pass": 3,
-    "fail": 11
+    "fail": 16
   },
   "checker": "sif/tests/run-uc112-main-consolidation-contract.php",
-  "checker_status": "14 read-only source checks; new locked bank terms guard FAIL on main, PASS in #976 owner by static exact blob. Not executed on full checkout.",
+  "checker_status": "19 source controls in PR #1010; 3 PASS / 16 FAIL on main, all 19 satisfied in an unmerged composition of #976/#856/#852 sources. No PHP main checker run.",
   "local_checker_lint": {
     "language": "PHP",
     "php_version": "8.4.24",
@@ -183,5 +218,17 @@
     "pass": 40,
     "fail": 0,
     "notes": "Extracted immutable comparison predicate only, NOT full original PHP service or PDO integration"
+  },
+  "main_current": "8de7182483d30fae0b4a469e4826575542841a6d",
+  "composed_owner_sources": {
+    "pass": 19,
+    "fail": 0,
+    "claim": "static comparison of exact blobs from three open branches, NOT a merged or runnable tree"
+  },
+  "local_excerpt_checks": {
+    "pass": 214,
+    "fail": 0,
+    "evidence": "2026-10-16-replay-null-bankorder-offline.json",
+    "scope": "PHP 8.4.24 isolated extracted methods and snippets, no full service run"
   }
 }
