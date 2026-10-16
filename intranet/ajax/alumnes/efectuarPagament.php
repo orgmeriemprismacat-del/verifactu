@@ -186,11 +186,21 @@ try {
             $input,
             $actorId
         );
-        $command = fn (): array => $client->registerPayment(
-            $actorId,
-            $roles,
-            $paymentPayload
-        );
+        if (($input['is_installment'] ?? false) === true) {
+            $installmentModule = $root . '/SifInternalInstallmentClient.php';
+            if (!is_file($installmentModule)) {
+                throw new RuntimeException('El connector UC-023 encara no està integrat', 503);
+            }
+            require_once $installmentModule;
+            $installmentClient = new SifInternalInstallmentClient();
+            $command = fn (): array => $installmentClient->registerWorkspace(
+                $actorId, $roles, $uuidFactura, $paymentPayload
+            );
+        } else {
+            $command = fn (): array => $client->registerPayment(
+                $actorId, $roles, $paymentPayload
+            );
+        }
     }
 
     $response = SifPaymentCommandResult::execute(
