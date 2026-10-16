@@ -21,6 +21,15 @@
       "checks": 52,
       "failed": 0,
       "limitations": "NOT a native Node CLI run, not PHP source execution, not MySQL, not real browser/HTTP"
+    },
+    {
+      "name": "Run UC107 #1053 source-level recovery broker CJS under V8 with simulated CommonJS fs/path/assert against main merged #1053 and PR#1054 modified UC106 portal page",
+      "status": "PASS",
+      "checks": 64,
+      "failed": 0,
+      "source_test_blob": "5fa682ada36986de69db1a1e1a7f01c346563a3b",
+      "portal_page_blob": "6aca6ee014caf7d3b8c0755270f90f2f7c22bdf1",
+      "limitations": "Static structural assertions with V8 shim; not native Node/PHP/MySQL/HTTP or actual V2 reissue"
     }
   ],
   "github_actions": [
