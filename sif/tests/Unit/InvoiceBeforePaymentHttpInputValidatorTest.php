@@ -128,6 +128,38 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         );
     }
 
+    public function testUc087DocumentCorrectionRequiresV2AndKeepsDocumentCase(): void
+    {
+        $old = $this->payload();
+        $old['contract_version'] = 'UC004-V1';
+        $old['billing_document'] = 'B12345674';
+        Assert::throws(SifException::class,
+            static fn() => InvoiceBeforePaymentHttpInputValidator::normalize($old), 422);
+
+        $es = $this->payload();
+        $es['billing_document'] = 'B12345674';
+        $es['billing_id_type'] = 'NIF';
+        $parsed = InvoiceBeforePaymentHttpInputValidator::normalize($es);
+        Assert::same('B12345674', $parsed['context']['billing_document']);
+
+        $foreign = $this->payload();
+        $foreign['billing_country'] = 'FR';
+        $foreign['billing_id_type'] = '03';
+        $foreign['billing_id_country'] = 'DE';
+        $foreign['billing_document'] = 'pA-1234/7';
+        $parsed = InvoiceBeforePaymentHttpInputValidator::normalize($foreign);
+        Assert::same('pA-1234/7', $parsed['context']['billing_document']);
+        Assert::same('DE', $parsed['context']['billing_id_country']);
+
+        foreach ([null, '', "\u{200B}", "p\u{202E}assport", "<ID>",
+            str_repeat('X', 21)] as $bad) {
+            $candidate = $foreign;
+            $candidate['billing_document'] = $bad;
+            Assert::throws(SifException::class,
+                static fn() => InvoiceBeforePaymentHttpInputValidator::normalize($candidate), 422);
+        }
+    }
+
     public function testUc069SignedProvinceRejectsInvalidValues(): void
     {
         foreach ([null, '', ' ', 5, false, [], '<script>', str_repeat('x', 101)] as $bad) {
