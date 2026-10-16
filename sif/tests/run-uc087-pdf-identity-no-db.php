@@ -94,6 +94,16 @@ try {
     uc087PdfReject('frozen billing disagrees with display', static fn() =>
         $identity->invoke($renderer, 'F1', $foreign, $badPayload));
 
+    $missingFreeze = $foreignPayload;
+    unset($missingFreeze['fiscal_snapshot']['invoice']['billing']);
+    uc087PdfReject('missing fiscal snapshot cannot render recipient', static fn() =>
+        $identity->invoke($renderer, 'F1', $foreign, $missingFreeze));
+
+    $invalidFreeze = $foreignPayload;
+    $invalidFreeze['fiscal_snapshot']['invoice']['billing'] = 'not-an-array';
+    uc087PdfReject('invalid fiscal billing snapshot cannot render recipient', static fn() =>
+        $identity->invoke($renderer, 'F1', $foreign, $invalidFreeze));
+
     $badPayload = $foreignPayload;
     unset($badPayload['aeat']['record']['Destinatarios']);
     uc087PdfReject('missing AEAT recipient choice', static fn() =>
