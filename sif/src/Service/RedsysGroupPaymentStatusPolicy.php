@@ -114,6 +114,7 @@ final class RedsysGroupPaymentStatusPolicy
         foreach ($allocations as $row) {
             if (!is_array($row) || !is_string($row['UUID_FACTURA'] ?? null)
                 || preg_match(self::UUID, $row['UUID_FACTURA']) !== 1
+                || ($row['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'
                 || !in_array((string) ($row['ESTAT_FACTURA'] ?? ''), ['ISSUED', 'RECTIFIED'], true)) {
                 return $pending('REVIEW', $jobStatus);
             }
