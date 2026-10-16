@@ -48,7 +48,7 @@ try {
     $statement = $db->prepare(
         'SELECT q.UUID_JOB, q.UUID_INTENT, i.SOURCE_TYPE, q.STATUS, q.ATTEMPTS,
                 q.AVAILABLE_AT, q.LOCKED_AT,
-                CASE WHEN q.STATUS = 'PROCESSING' AND q.LOCKED_AT IS NOT NULL
+                CASE WHEN q.STATUS = \'PROCESSING\' AND q.LOCKED_AT IS NOT NULL
                            AND q.LOCKED_AT < ?
                      THEN 1 ELSE 0 END AS STALE_PROCESSING_CANDIDATE,
                 CASE WHEN LENGTH(TRIM(q.LOCKED_BY)) > 0 THEN 1 ELSE 0 END AS HAS_OWNER,
