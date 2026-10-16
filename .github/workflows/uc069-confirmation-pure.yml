@@ -20,6 +20,7 @@ on:
       - "sif/tests/run-uc069-issue-gate-no-db.php"
       - "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php"
       - "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php"
+      - "sif/public/api/factures/before-payment.php"
       - "sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php"
       - "intranet/SifUc004IssueRequestValidator.php"
       - "intranet/SifUc004IssueCommand.php"
