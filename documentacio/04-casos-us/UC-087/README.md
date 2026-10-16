@@ -1,10 +1,11 @@
 # UC-087 · Receptor estranger o amb dades fiscals incompletes
 
-> **Tall vigent (16/10/2026):** [11 · Paritat exacta de l'operador i fallback fiscal fail-closed](11-paritat-operador-guard-i-proves-2026-10-16.md). Main revalidat a 094250c2: els nous commits són de UC-106, sense UC-087 integrada. Correccions i proves publicades a #944/#852, gate IDOtro OFF, sense merge, deploy ni declaració GO.
+> **Tall vigent (17/10/2026):** [12 · Text fiscal XML 1.0 abans del freeze i dependència de CP estranger](12-xml-text-immutabilitat-i-dependencia-cp-2026-10-17.md). Revalidat sobre main 89859625 i els propietaris #942/#945/#928; nou guard tècnic i proves executades, sense integració ni habilitació IDOtro. El requisit de CP no-ES resta pendent de decisió i coordinació.
 
 **Estat vigent: PARCIAL / NO-GO.** Codi de la candidata #942, encara no integrat a main ni desplegat.
 
-- [11 · Fallback de número fiscal declarat, província Unicode i contracte V2](11-paritat-operador-guard-i-proves-2026-10-16.md) — **tall vigent**: 23/23 fallback, 9/9 composició amb catàleg doblat, 24/24 proxy, 22/22 província i 12/12 document V2; suites separades, no E2E.
+- [12 · Text XML 1.0 abans d'immobilitzar la factura i CP exterior pendent](12-xml-text-immutabilitat-i-dependencia-cp-2026-10-17.md) — **tall vigent**: 25/25 PASS PHP guard pur exacte, 31 assertions integrades publicades però no executades, coordinació CP #945/#928 sense canvi competidor.
+- [11 · Fallback de número fiscal declarat, província Unicode i contracte V2](11-paritat-operador-guard-i-proves-2026-10-16.md) — tall històric: 23/23 fallback, 9/9 composició amb catàleg doblat, 24/24 proxy, 22/22 província i 12/12 document V2; **SUPERADA PARCIALMENT pel 12** la manca de validació XML 1.0 abans de freeze, no les dependències globals.
 - [10 · Diagnòstic matemàtic de NIF sense consulta censal](10-nif-control-matematic-no-censal-2026-10-16.md) — tall anterior: 28/28 PASS de classe real exacta; no es connecta a emissió, no verifica cens ni valida fiscalitat internacional.
 - [09 · Receptor immutable al PDF i operador UC004/UC069 en candidates](09-connexio-pdf-operador-2026-10-16.md) — tall previ: fixes a #928/#944; control addicional del PDF **SUPERADA PARCIALMENT** per evidència posterior #928. Suites completes pendents.
 - [08 · Format Unicode invisible (ZWSP, BOM, bidi) i paritat de les candidates](08-controls-format-invisible-2026-10-16.md) — tall previ: 67/67 PASS guard amb auxiliars doblats, +15/+15/+10 assertions noves; **SUPERADA PARCIALMENT per 09** la mancança PDF/operador, sense E2E.
@@ -17,7 +18,8 @@
 - [01 · Contracte NIF/IDOtro](01-contracte-identificacio-nif-idotro-2026-10-16.md) — contracte tècnic i gate OFF, sense aprovació fiscal internacional.
 - [00 · Auditoria inicial i procedència](00-auditoria-frontera-receptor-estranger-2026-10-16.md) — antecedent preservat.
 - [Decisió funcional parcial](../../../00-control/01-governanca/DEC-UC087-DADES-FACTURACIO-2026-10-16.md).
-- [Evidència actual: 28/28 PASS classe matemàtica exacta, cens NO COMPROVAT](../../05-proves-i-evidencies/UC-087/2026-10-16-nif-control-28-pass.md).
+- [Evidència actual: 25/25 PASS del guard pur XML 1.0, SHA local i GitHub exactes](../../05-proves-i-evidencies/UC-087/2026-10-17-xml-text-pure-25-pass.md).
+- [Evidència històrica: 28/28 PASS classe matemàtica exacta, cens NO COMPROVAT](../../05-proves-i-evidencies/UC-087/2026-10-16-nif-control-28-pass.md).
 - [Evidència anterior: 67/67 PASS guard amb auxiliars doblats i 16/16 PASS del runner pur fiscal](../../05-proves-i-evidencies/UC-087/2026-10-16-format-invisible-67-pass.md).
 - [Evidència anterior: 52/52 PASS amb auxiliars doblats](../../05-proves-i-evidencies/UC-087/2026-10-16-guard-idotro-52-pass.md).
 - [Evidència del tall previ: prova pura 11/11 PASS, blob exacte](../../05-proves-i-evidencies/UC-087/2026-10-16-presencia-unicode-11-pass.md).
