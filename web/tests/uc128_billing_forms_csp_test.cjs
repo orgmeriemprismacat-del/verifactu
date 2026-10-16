@@ -33,8 +33,10 @@ for (const file of pages) {
     diagnostic('Spanish province field must be clearly explained'),
   );
   assert.ok(
-    source.includes('billing_country') && source.includes('billing_province'),
-    diagnostic('country/province fields must both be editable'),
+    (source.includes('billing_country') && source.includes('billing_province')) ||
+      (source.includes('name="billing_<?=') &&
+        /'country'\s*=>/.test(source) && /'province'\s*=>/.test(source)),
+    diagnostic('country/province fields must both be editable (literal or PHP loop)'),
   );
   assert.ok(
     source.includes('billing_csrf') && source.includes('nonce'),
