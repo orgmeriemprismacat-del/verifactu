@@ -13,3 +13,12 @@
 - Els 67 inclouen 32 casos originals, 20 de blancs Unicode i 15 de formats Cf. El gate internacional es va habilitar **només com a variable temporal del procés de proves**; no s'ha habilitat a cap servidor.
 
 **Límit tècnic:** en aquest entorn de prova només els fitxers del guard i del runner són bytes exactes de GitHub. `SifException` i `AeatRecipientCountryCatalog` són *dobles sintètics* per a codis 422/409 i països FR/DE/ES/PT/GB/QU. No presenta execució amb el catàleg/XSD oficial ni el repositori complet. També resten **NO EXECUTAT** el nou test checkout/nonce #945 i builder/rectificació #880, MySQL/PDO real, HTTP/HMAC, Redsys, PDF, QR, XML/AEAT, SMTP i entorns. El resultat de CI necessita passos/logs reals del HEAD final; no es dedueix per l'existència de workflows.
+
+
+## Extensió SIF · Presència de dades obligatòries
+
+**Classe i runner exactes de presència fiscal (PHP CLI 8.4.24):** el runner pur `sif/tests/run-uc087-unicode-presence-pure.php` actual és blob **cff14219f94232bda3a592f5ec05021a0d0cef07**, comprovat `git hash-object` contra la mateixa font PHP local. `php -l`: **PASS**. Resultat **16/16 PASS**. Inclou NBSP, U+2003, U+202F, U+200B, BOM, control bidi, barreges només invisibles, UTF-8 invàlid i casos positius amb text accentuat legítim. Les fixtures no depenen de serveis ni secrets.
+
+**Canvis de classes SIF que encara no s'han exercitat com a classes completes:** `FiscalSnapshotFactory` blob **cf1cff249e38729f0c4c1b1f15252943580b78d8** i `InvoicePayloadValidator` blob **fc6317517de68fa3ab4564ee8762aff217ce7ac0**. El runner real de barreres s'ha ampliat en **24 assertions**, blob **a3e77706b1c5c577a8c2c8a70e3fad1c4648ce36**, però la suite amb totes les classes reals, env i autoload complets és **NO EXECUTADA** en el HEAD nou. Els 16 PASS demostren la semàntica de la regex real versionada, no la integració transaccional ni el PDF.
+
+**Totals sense doble recompte:** 67 PASS del runner d'identificador sobre guard exacte i auxiliars doblats; 16 PASS nous de runner pur sobre regex de presència; cap recompte de PASS de #945/#880 o de proves MySQL/AEAT/entorn.
