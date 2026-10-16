@@ -56,6 +56,9 @@ final class LegacyCourseSnapshotRepository
 
     private function findInscriptionByIdpag(\PDO $legacyDb, int $idpag): ?array
     {
+        // A CURS payment must not silently relink an old IDPAG to another
+        // enrollment, even when the other enrollment is now inactive.
+        // PACK/GRUP shared IDPAG must use their dedicated payment flows.
         $stmt = $legacyDb->prepare(
             'SELECT ID, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, CORREU, ADRECA, Codi_Postal,
                     Poblacio, FACTURA_RELACIONADA, A_PAGAR, `INSC CURS`, PAGAMENT, FRACCIONAT, FRACCIO,
@@ -66,7 +69,6 @@ final class LegacyCourseSnapshotRepository
                    SELECT 1 FROM inscripcions AS other
                    WHERE other.IDPAG = inscripcions.IDPAG
                      AND other.ID <> inscripcions.ID
-                     AND (other.`INSC CURS` = \'0\' OR other.`INSC CURS` = \'1\' OR other.`INSC CURS` = \'M\')
                )'
         );
         $stmt->execute([$idpag]);
