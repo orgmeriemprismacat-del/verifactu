@@ -79,7 +79,7 @@ try {
     // The client cannot supply a fiscal confirmation role or request ID.
     // These fields come from the independently authenticated/authorized
     // INTERNAL actor and do not change the commercial preview fingerprint.
-    $context['actor_role'] = (string) ($actor['roles'][0] ?? '');
+    $context['actor_role'] = (string) ($actor['invoice_before_payment_write_role'] ?? '');
     $context['request_id'] = (string) ($actor['request_id'] ?? '');
 
     $legacyWebDb = ConnectionFactory::makeLegacy($config);
