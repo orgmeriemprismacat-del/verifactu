@@ -18,13 +18,14 @@ final class Uc107ConfirmationTokenV2
     private const TAG_LENGTH = 16;
     private const MAX_TOKEN_LENGTH = 256;
 
-    public static function issue(int $enrollmentId, string $masterKey): string
+    public static function issue(int $enrollmentId, string $masterKey, string $scope): string
     {
         if ($enrollmentId <= 0) {
             throw new InvalidArgumentException('UC107_INVALID_CONFIRMATION_ID');
         }
 
         $key = self::deriveKey($masterKey);
+        $aad = self::associatedData($scope);
         $iv = random_bytes(self::IV_LENGTH);
         $tag = '';
         $ciphertext = openssl_encrypt(
@@ -34,7 +35,7 @@ final class Uc107ConfirmationTokenV2
             OPENSSL_RAW_DATA,
             $iv,
             $tag,
-            self::AAD,
+            $aad,
             self::TAG_LENGTH
         );
         if ($ciphertext === false || strlen($tag) !== self::TAG_LENGTH) {
@@ -45,7 +46,7 @@ final class Uc107ConfirmationTokenV2
         return self::PREFIX . self::base64UrlEncode($iv . $tag . $ciphertext);
     }
 
-    public static function decode(string $token, string $masterKey): int
+    public static function decode(string $token, string $masterKey, string $scope): int
     {
         // Explicitly reject old IV-unbound CBC tokens, including ones that
         // happen to decrypt to a valid numeric enrollment ID.
@@ -70,6 +71,7 @@ final class Uc107ConfirmationTokenV2
         }
 
         $key = self::deriveKey($masterKey);
+        $aad = self::associatedData($scope);
         $iv = substr($raw, 0, self::IV_LENGTH);
         $tag = substr($raw, self::IV_LENGTH, self::TAG_LENGTH);
         $ciphertext = substr($raw, self::IV_LENGTH + self::TAG_LENGTH);
@@ -81,7 +83,7 @@ final class Uc107ConfirmationTokenV2
             OPENSSL_RAW_DATA,
             $iv,
             $tag,
-            self::AAD
+            $aad
         );
         if (!is_string($plaintext)
             || preg_match('/^[1-9][0-9]*$/D', $plaintext) !== 1
@@ -90,6 +92,16 @@ final class Uc107ConfirmationTokenV2
         }
 
         return (int) $plaintext;
+    }
+
+    private static function associatedData(string $scope): string
+    {
+        // CURS and USOC use the normal-course confirmation reader; TALLER
+        // must never reinterpret that token as a workshop confirmation.
+        if ($scope !== 'COURSE' && $scope !== 'TALLER') {
+            throw new InvalidArgumentException('UC107_CONFIRMATION_SCOPE_INVALID');
+        }
+        return self::AAD . ':' . $scope;
     }
 
     private static function deriveKey(string $masterKey): string
