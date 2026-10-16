@@ -12,7 +12,6 @@ if (PHP_SAPI !== 'cli') {
 }
 require dirname(__DIR__) . '/src/autoload.php';
 
-use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Service\FactRelationAuditPolicy;
 
@@ -28,6 +27,14 @@ try {
     if (!in_array(strtolower((string) ($config['env'] ?? '')), ['dev', 'development'], true)) {
         throw new RuntimeException('DEV_ONLY');
     }
+    $sifReadDsn = trim((string) (getenv('UC044_SIF_READ_DSN') ?: ''));
+    $sifReadUser = trim((string) (getenv('UC044_SIF_READ_USER') ?: ''));
+    $sifReadPassword = getenv('UC044_SIF_READ_PASSWORD');
+    if ($sifReadDsn === '' || $sifReadUser === ''
+        || !is_string($sifReadPassword) || $sifReadPassword === ''
+        || preg_match('/(?:^|;)dbname=sif_dev(?:;|$)/i', $sifReadDsn) !== 1) {
+        throw new RuntimeException('SIF_READ_ONLY_CONFIG_REQUIRED');
+    }
     $dsn = trim((string) (getenv('WEB_BRIDGE_DEV_DSN') ?: ''));
     $user = trim((string) (getenv('WEB_BRIDGE_DEV_USER') ?: ''));
     $password = getenv('WEB_BRIDGE_DEV_PASSWORD');
@@ -35,7 +42,13 @@ try {
         || preg_match('/(?:^|;)dbname=web_dev(?:;|$)/i', $dsn) !== 1) {
         throw new RuntimeException('WEB_READ_ONLY_CONFIG_REQUIRED');
     }
-    $sif = ConnectionFactory::make($config);
+    // Dedicated SELECT-only DB accounts must be provisioned by operations.
+    // The CLI never falls back to the fiscal application's write-capable SIF account.
+    $sif = new PDO($sifReadDsn, $sifReadUser, $sifReadPassword, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_EMULATE_PREPARES => false,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
     $web = new PDO($dsn, $user, $password, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_EMULATE_PREPARES => false,
