@@ -5,11 +5,11 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../js/course-payment.js'), 'utf8');
 let pass = 0;
-async function run({url, status = true, ok = true, busy = false, raw = '201', type = 'I', thrown = false, buttonId, ownIdpag = false} = {}) {
+async function run({url, status = true, ok = true, busy = false, raw = '201', type = 'I', thrown = false, buttonId, ownIdpag = false, ownIdpagValue} = {}) {
   let listener, target, calls = [], messages = [], stopped = false;
   const message = {set textContent(value) { messages.push(value); }};
   const button = {id: buttonId === undefined ? 'pay-' + raw + '-' + type : buttonId, dataset: busy ? {paymentBusy: '1'} : {}, disabled: false};
-  if (ownIdpag) button.dataset.idpag = raw;
+  if (ownIdpag) button.dataset.idpag = ownIdpagValue === undefined ? raw : ownIdpagValue;
   const document = {
     currentScript: {src: 'https://campus-dev.example.test/intranet-alumnes/js/course-payment.js'},
     body: {dataset: {payOrigin: 'https://pay-dev.prisma.cat'}},
@@ -86,6 +86,14 @@ async function run({url, status = true, ok = true, busy = false, raw = '201', ty
     assert.equal(result.calls.length, 0); ++pass;
     assert.equal(result.stopped, false); ++pass;
   }
+  for (const ownIdpagValue of ['202', '0', '0201', '201&x=1']) {
+    result = await run({buttonId:'pay-201-I', ownIdpag:true, ownIdpagValue});
+    assert.equal(result.calls.length, 0, 'conflicting attribute cannot select a different enrollment'); ++pass;
+    assert.equal(result.target, undefined); ++pass;
+    assert.ok(result.messages.at(-1).includes('secretaria')); ++pass;
+  }
+  result = await run({buttonId:'pay-201-I', ownIdpag:true});
+  assert.equal(result.calls.length, 1, 'matching legacy ID and dataset remain usable'); ++pass;
   result = await run({buttonId:'', ownIdpag:true});
   assert.equal(result.calls.length, 1); ++pass;
   console.log(`UC106 browser payment adapter: ${pass} PASS / 0 FAIL (VM, no browser/HTTP)`);
