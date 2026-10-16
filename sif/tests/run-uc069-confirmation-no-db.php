@@ -69,11 +69,18 @@ $check('versioned snapshot from authenticated actor', static function () use ($p
         throw new RuntimeException('UC-069 acceptance evidence mismatch');
     }
 });
-$check('Operator-declared fiscal document is frozen with provenance', static function () use ($prepared, $actor): void {
+$check('Declared fiscal document requires canonical UC087 guard; preserves provenance when installed',
+    static function () use ($prepared, $actor, $mustDeny): void {
     $adjusted = $prepared;
     $adjusted['payload']['billing']['nif'] = 'B12345674';
     $adjusted['payload']['uc004_context']['billing_document_source'] = 'OPERATOR_DECLARED';
     $adjusted['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($adjusted['payload']);
+    if (!class_exists(\\Prisma\\Sif\\Service\\FiscalRecipientIdentificationBoundary::class)) {
+        $mustDeny(static fn() => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $adjusted, $adjusted['fingerprint'], 'operador-test', $actor
+        ), 409);
+        return;
+    }
     $receipt = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
         $adjusted, $adjusted['fingerprint'], 'operador-test', $actor
     );
