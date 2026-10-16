@@ -4,7 +4,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Tests\Support\Assert;
 
-require_once dirname(__DIR__, 3) . '/codi-drive/intranet-actual/SifPaymentWorkspace.php';
+require_once dirname(__DIR__, 3) . '/intranet/SifPaymentWorkspace.php';
 
 final class SifPaymentWorkspaceTest
 {
@@ -281,6 +281,14 @@ final class SifPaymentWorkspaceTest
                 ],
                 'meriem'
             )
+        );
+    }
+
+    public function testLoadsCanonicalWorkspaceInsteadOfDriveSnapshot(): void
+    {
+        Assert::same(
+            realpath(dirname(__DIR__, 3) . '/intranet/SifPaymentWorkspace.php'),
+            realpath((string) (new \ReflectionClass(\SifPaymentWorkspace::class))->getFileName())
         );
     }
 
