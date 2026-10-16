@@ -44,14 +44,18 @@ final class DocumentRepository
             throw SifException::unavailable('Document metadata could not be persisted');
         }
 
-        $documentId = $db->lastInsertId();
-        if ($documentId === false || !ctype_digit($documentId) || (int) $documentId <= 0) {
+        $documentId = filter_var(
+            $db->lastInsertId(),
+            FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1]]
+        );
+        if ($documentId === false) {
             throw SifException::unavailable('Document metadata insert id is invalid');
         }
 
         return [
             'ok' => true,
-            'document_id' => (int) $documentId,
+            'document_id' => $documentId,
             'hash' => $hash,
             'status' => $status,
         ];
