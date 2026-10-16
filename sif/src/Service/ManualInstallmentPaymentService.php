@@ -75,16 +75,12 @@ final class ManualInstallmentPaymentService
         $existing=$sifDb->prepare('SELECT PROVIDER_REF FROM payment_transaction WHERE IDEMPOTENCY_KEY=?');
         $existing->execute([$payload['idempotency_key']]);
         $stored=$existing->fetch(\PDO::FETCH_ASSOC);
-        if ($stored === false
-            && str_starts_with((string) $payload['idempotency_key'], 'MANUAL|FRACCIO|ID_INSC:')
-        ) {
-            // Historical keys without a real event identity are replay-only.
-            // Two distinct same-day receipts of the same amount could otherwise
-            // collapse to one key and silently lose a valid collection.
-            throw SifException::validation(
-                'New manual installment requires an immutable operation_id'
-            );
-        }
+        // Preserve the historical key ONLY when an identical receipt was
+        // already persisted. Distinct same-day new receipts need event identity.
+        (new ManualInstallmentReceiptIdentityPolicy())->assertNewReceiptIdentity(
+            (string) $payload['idempotency_key'],
+            $stored !== false
+        );
         if($stored!==false) {
             if($stored['PROVIDER_REF']===null) {unset($payload['provider_ref']);}
             else {
