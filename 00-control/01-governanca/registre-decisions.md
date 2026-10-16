@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-16 · Assaig reproduïble de migració històrica
+
+[DEC-MIGRACIO-ASSAIG-REPRODUIBLE-2026-10-16-01](DEC-MIGRACIO-ASSAIG-REPRODUIBLE-2026-10-16-01.md): Meriem demana inventariar i preparar les migracions per reconstruir des de zero abans de PROD. Eina de restauració de snapshot només en sif_test_rebuild_*; transformació completa des de l’origen pendent de recuperar els scripts locals. `inscripcions.ENTITAT` buit/NULL és normal: no es corregeix ni justifica exclusions. [Inventari, límits i procediment](../../documentacio/07-operacio-i-desplegaments/MIGRACIO-HISTORICA-REPRODUIBLE-2026-10-16.md). Sense autorització de producció, merge o desplegament.
+
 ## 2026-10-16 · Preu de conveni USOC a descomptes
 
 [DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01](DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01.md): aprovada per Meriem la incorporació del preu contractual final a descomptes, separat de l’afiliació ordinària; repartiment de 10 € alumne i resta USOC, amb descompte real respecte de preu. Es conserva el circuit existent d’acreditació d’afiliació. Writer WEB i còpia immutable d’imports implementats en branca; cap tarifa real, DDL, merge o desplegament executat. [Implementació i proves](../../documentacio/04-casos-us/UC-019/2026-10-16-tarifa-conveni-descomptes.md).
