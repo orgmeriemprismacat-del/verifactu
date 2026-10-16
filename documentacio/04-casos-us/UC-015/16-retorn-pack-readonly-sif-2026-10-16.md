@@ -3,7 +3,7 @@
 **Tall de main revisat:** ac7ca979e6e9019bf425f60054038c9f60a8b6d4 · 16/10/2026.
 **Regles consultades:** AGENTS.md (blob c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3), registre-decisions, protocol, DEC-FRAC-2026-10-11-01..06, DEC-INT-PACK-GRUP-2026-10-12-01 i DEC-PAY-BILLING-CONFIRM-2026-10-12-01.
 **Canvi proposat:** branca feat/uc015-pack-verified-return-status-20261016, sense merge, FTP, migració, canvi de dades, pagament ni flag.
-**Estat:** implementació de codi PACK en branca; proves aïllades executades; release, MySQL/HTTP/Redsys/E2E i UC-015 general NO-GO. #971 continua obert pel perímetre GRUP i l'acceptació d'entorn.
+**Estat:** implementació de codi PACK en branca / PR #1006 (DRAFT, unmerged); proves aïllades executades; CI sense executar passos; release, MySQL/HTTP/Redsys/E2E i UC-015 general NO-GO. #971 continua obert pel perímetre GRUP i l'acceptació d'entorn.
 
 ## Contracte funcional i fiscal preservat
 
@@ -54,7 +54,7 @@
 | php web/tests/uc015_pack_return_offline_test.php | **25/25 PASS** — capacitats en dues pestanyes, mateixa sessió, expiració, origen, resposta HMAC i fail closed |
 | node web/tests/uc015_pack_return_browser_test.cjs | **18/18 PASS** — view, UI, fetch same-origin, bfcache, errors, no segon POST |
 | Node router real / servidor local amb HTTP real / MySQL 8 dues connexions / sandbox Redsys / callback end-to-end / GP2 / DEV-PRE-PROD / AEAT / PDF-QR | **NO EXECUTAT** |
-| GitHub Actions nou | **PENDENT DE VERIFICAR**; antecedent d'infraestructura steps=[] en altres PR |
+| GitHub Actions de PR #1006 | **FAIL d'infraestructura, sense passos executats**: run 38901785063, job 116975540230, `steps=[]`. UC-015 SIF checks al mateix HEAD (run 38901785167, job 116975541000) igual. **PHP/Node a CI NO EXECUTATS**, no inferir defecte funcional |
 
 Els blobs de codi i les proves de la branca s'han contrastat amb els fitxers provats localment per hash; el helper PrismaPayUrls.php prové de main. No s'ha reproduït un host complet ni fet cap certificació real de SIF.
 
@@ -62,7 +62,8 @@ Els blobs de codi i les proves de la branca s'han contrastat amb els fitxers pro
 
 - **#954** és propietari de sif/config/pay-web-dependencies.json. La branca encara **NO** declara les noves dependències privades PAY. El propietari ha d'afegir: inc/PayPackReturnContext.php, inc/PayPackStatusClient.php, ajax/consultar_estat_pagament_pack.php, respostaPagamentPack.php, js1619773569/pay-pack-return.js, i executar el builder/route checks. No sobreescriure el manifest en una PR competidora.
 - **#976** (amb altres fronts de GRUP) és propietari de sif/config/pay-domain-deployment.json. Ha d'incorporar en sifFiles les tres peces SIF noves (src/Service/PackReturnReceiptStatusPolicy.php, src/Service/RedsysPackPaymentStatusService.php, public/api/redsys/pack-status.php). El builder de PAY exigeix un manifest SIF complet; sense aquest pas, la release és **NO-GO**.
-- **#1003** incorpora una correcció separada de sessions de confirmació fiscal PACK, no és prerequisit tècnic per al nou selector però sí una regressió de navegador pendent d'integrar.
+- **#1003** incorpora una correcció separada de sessions de confirmació fiscal PACK (encara draft/no merged), no és prerequisit tècnic per al nou selector però sí una regressió de navegador pendent d'integrar.
+- **#886** (IDPAG persistent WEB/INTRANET) ja figura **MERGED** a GitHub al tall del 16/10/2026. No se'n dedueix execució de migració, disponibilitat de dades o desplegament. **#954** conserva els deltes gp2/enllaços que només són en branca.
 - **#868** corregeix PackPaymentGate de fraccions DEV/TEST; aquesta branca no el modifica.
 - **#856 / #778 / #679** tenen els buits de receptor multifactura i validació fiscal; aquesta consulta no fabrica cap nova F1.
 - **#899 / #976 / #962** tracten titularitat i worker compartit; no alterar les seves dependències.
