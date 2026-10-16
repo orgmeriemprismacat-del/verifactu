@@ -62,6 +62,14 @@ històrics. Prova necessària: token amb IV alterat rebutjat pel consumidor
 final, sense trencar enllaços antics de forma improvisada. No es canvia
 unilateralment `LegacyPaymentToken.php`, #990 ni el format dels correus.
 
+**Gate explícit de seguretat abans de promocionar els lectors:** mantenir
+aquesta PR en **DRAFT / NO-MERGE** fins que el propietari del contracte de
+token acrediti mitigació efectiva del problema de l'IV i compatibilitat dels
+enllaços existents (o un control de consum equivalent verificat per als dos
+endpoints). Corregir la crida mysqli sense resoldre la integritat podria
+habilitar un recorregut abans inoperant amb un token manipulable.
+No declarar GO ni recomanar una fusió aïllada d'aquest patch.
+
 ## Verificació i recuperació
 
 - **Revisió estàtica:** exactitud dels dos punts `mysqli_stmt`, del bind de
