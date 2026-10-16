@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Aeat\AeatRecipientCountryCatalog;
 
 /**
  * UC-087. Pure mapping of an explicitly classified fiscal identification.
@@ -88,7 +89,8 @@ final class FiscalRecipientIdentificationBoundary
             throw SifException::validation('Invalid UC087 ' . $label);
         }
         $country = strtoupper(trim($value));
-        if (preg_match('/^[A-Z]{2}$/D', $country) !== 1 || $country !== $value) {
+        if (preg_match('/^[A-Z]{2}$/D', $country) !== 1 || $country !== $value
+            || !AeatRecipientCountryCatalog::allows($country)) {
             throw SifException::validation('Invalid or noncanonical UC087 ' . $label);
         }
         return $country;
