@@ -1,0 +1,45 @@
+# UC-106 — Evidència local de lectura de matrícula pendent de pagament
+
+**Data:** 16/10/2026. **Abast:** lector `LegacyCourseSnapshotRepository` i verificació de la preservació d'ID_INSC/IDPAG en relectures; control de capacitat UC-115 **PAUSAT**. Cap accés a WEB/INTRANET/SIF de DEV, PRE o PROD; cap secret, SMTP, Redsys, migració, FTP, merge ni flag.
+
+## Codi auditat per blob Git
+
+Els fitxers s'han reproduït en una carpeta temporal local i s'ha contrastat cadascun amb `git hash-object` i el blob obtingut de la branca de la PR #933:
+
+| Fitxer | SHA de blob verificat |
+| --- | --- |
+| `sif/src/Repository/LegacyCourseSnapshotRepository.php` | `06cdb4f2bfb550e9d1c205778849028de2807ce4` |
+| `sif/tests/Unit/Uc106PersistentEnrollmentReadTest.php` | `8f8da239e6ea5112dbf9058281459d94b04dfe9f` |
+| `sif/tests/run-uc106-persistent-enrollment-offline.php` | `d41d40e20419043ec18e495a9d876eb2a266772e` |
+| `sif/src/autoload.php` | `90a706911186688d3f4e81cdcd3ef137dddadbd8` |
+| `sif/src/Exception/SifException.php` | `666b776e462322f5112b52908a178e9a026cc979` |
+| `sif/tests/bootstrap.php` | `09006c1a13385290e249d24cc0f7306fc6c3b98f` |
+| `sif/tests/Support/Assert.php` | `d0d2e652fd7129cc9009d9fd1091e0ef1230721f` |
+
+## Execució real
+
+**Runtime:** PHP CLI 8.4.24 (Linux). `PDO` disponible; `pdo_mysql` i `pdo_sqlite` no instal·lats. Comprovació de sintaxi (`php -l`) de repositori, test i executor: **PASS**.
+
+```text
+php sif/tests/run-uc106-persistent-enrollment-offline.php
+[PASS] testUnpaidEnrollmentSurvivesRepeatedCheckoutReads
+[PASS] testAmbiguousIdpagFailsClosedBeforeCourseRead
+[PASS] testInactiveSiblingDoesNotBlockPendingEnrollment
+[PASS] testExistingMStatusRemainsEligible
+[PASS] testMissingAndInvalidIdpagFailClosedWithoutWriting
+[PASS] testMissingCourseDoesNotChangeOrDeleteEnrollment
+6 passed, 0 failed
+```
+
+La ruta de l'executor s'ha invocat sobre la reproducció local exacta dels fitxers versionats (identitats de blob confirmades), no sobre cap desplegament. Els PDO doubles intercepten SELECT i simulen les files: acrediten el **contracte PHP**, el predicat de detecció d'IDPAG ambigu, la relectura de dades i l'absència d'escriptures en aquest lector; **no executen el motor SQL de MySQL**, no acrediten bloquejos transaccionals ni cobraments reals.
+
+## Verificacions pendents, no confondre amb PASS
+
+- `sif/tests/Integration/Uc106UnpaidEnrollmentLookupTest.php` i el conjunt de regressions MySQL: **NO EXECUTAT**. Requereixen `sif_test*` aïllada, `pdo_mysql` i fixtures reals de base de dades.
+- Reintents concurrents de POST WEB sobre una sola matrícula: **NO EXECUTAT**, responsabilitat UC-107.
+- Correus SMTP, situació de COMMIT fallit i recuperació posterior: **NO EXECUTAT**, fronts WEB/UC-014.
+- Intenció Redsys vencuda i conciliació segura mantenint l'alta: **NO EXECUTAT**, fronts UC-112/014.
+- Reconeixement del cobrament, factura correcta i sincronització WEB/SIF: **NO EXECUTAT** en entorn.
+- Revisió transversal dels processos que podrien donar de baixa una matrícula per impagament: **PENDENT**.
+
+Aquesta evidència no modifica la decisió DEC-UC106-2026-10-16-01 ni autoritza fusió o desplegament.
