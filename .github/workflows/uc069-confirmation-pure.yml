@@ -22,6 +22,7 @@ on:
       - "intranet/tests/test-uc004-issue-request-validator.php"
       - "intranet/js/alumnes-genera-factura-abans-pagar.js"
       - "intranet/tests/test-uc069-preview-boundary.cjs"
+      - "intranet/tests/test-uc069-preview-runtime.cjs"
       - ".github/workflows/uc069-confirmation-pure.yml"
   workflow_dispatch:
 
@@ -66,5 +67,8 @@ jobs:
         run: php intranet/tests/test-uc004-issue-request-validator.php
       - name: UC-069 browser preview contract
         run: node intranet/tests/test-uc069-preview-boundary.cjs
+      - name: UC-069 asynchronous preview runtime seams
+        run: node intranet/tests/test-uc069-preview-runtime.cjs
       - name: Intranet JavaScript parse
         run: node --check intranet/js/alumnes-genera-factura-abans-pagar.js
+

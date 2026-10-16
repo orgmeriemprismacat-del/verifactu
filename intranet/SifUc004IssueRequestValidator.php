@@ -45,6 +45,21 @@ final class SifUc004IssueRequestValidator
             throw new InvalidArgumentException('Invalid observations', 422);
         }
 
+        $province = null;
+        if (array_key_exists('billing_province', $payload)) {
+            $province = $payload['billing_province'];
+            if (!is_string($province)) {
+                throw new InvalidArgumentException('Invalid billing_province', 422);
+            }
+            $province = trim($province);
+            $length = function_exists('mb_strlen')
+                ? mb_strlen($province, 'UTF-8') : strlen($province);
+            if ($length < 2 || $length > 100
+                || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
+                throw new InvalidArgumentException('Invalid billing_province', 422);
+            }
+        }
+
         $fingerprint = null;
         if ($action === 'confirm') {
             // UC-069: an explicit acceptance is required in addition to the
@@ -65,13 +80,20 @@ final class SifUc004IssueRequestValidator
             $fingerprint = strtolower($fingerprint);
         }
 
-        return [
+        $normalized = [
             'action' => $action,
             'inscription_ids' => $ids,
             'entity_id' => $entityId,
             'observations' => $observations,
             'expected_fingerprint' => $fingerprint,
+            // Preserve verified consent for the signed-client adapter. Never
+            // derive it later from the existence of a fingerprint alone.
+            'confirmed_fiscal_snapshot' => $action === 'confirm',
         ];
+        if ($province !== null) {
+            $normalized['billing_province'] = $province;
+        }
+        return $normalized;
     }
 
     private static function positiveId(mixed $value): int
@@ -87,3 +109,4 @@ final class SifUc004IssueRequestValidator
         return $id;
     }
 }
+

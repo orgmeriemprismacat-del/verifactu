@@ -87,6 +87,38 @@ foreach ($invalid as $payload) {
     $passed++;
 }
 
+// UC-069: normalization must retain the values the HMAC adapter needs.
+foreach (['preview', 'confirm'] as $action) {
+    $input = array_replace($base, [
+        'action' => $action, 'billing_province' => '  Girona  ',
+        'confirmed_fiscal_snapshot' => true,
+        'expected_fingerprint' => str_repeat('a', 64),
+    ]);
+    $normalized = SifUc004IssueRequestValidator::normalize($input);
+    if ($normalized['billing_province'] !== 'Girona'
+        || $normalized['confirmed_fiscal_snapshot'] !== ($action === 'confirm')) {
+        throw new RuntimeException('Verified fiscal context lost during proxy normalization');
+    }
+    $passed++;
+}
+$normalized = SifUc004IssueRequestValidator::normalize($base);
+if (array_key_exists('billing_province', $normalized)
+    || $normalized['confirmed_fiscal_snapshot'] !== false) {
+    throw new RuntimeException('Missing declaration must not be guessed or accepted');
+}
+$passed++;
+foreach ([null, true, 7, [], '', ' ', 'A', '<b>Girona</b>', "Gi\x00rona", str_repeat('a', 101)] as $province) {
+    try {
+        SifUc004IssueRequestValidator::normalize(array_replace($base, [
+            'billing_province' => $province,
+        ]));
+        throw new LogicException('Invalid declared province accepted by proxy');
+    } catch (InvalidArgumentException $error) {
+        if ($error->getCode() !== 422) throw $error;
+    }
+    $passed++;
+}
+
 // Browser acceptance must reach the typed HTTP boundary.
 $frontend = file_get_contents(dirname(__DIR__) . '/js/alumnes-genera-factura-abans-pagar.js');
 if (!is_string($frontend)
@@ -116,3 +148,4 @@ if (!str_contains($proxy, 'if ($status === 401)')
 $passed++;
 
 echo "[PASS] {$passed} UC-004 preview/confirm request boundary tests (no network/DB)\n";
+

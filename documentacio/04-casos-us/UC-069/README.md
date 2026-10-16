@@ -2,6 +2,12 @@
 
 **Estat:** PARCIAL — codi i documentació a la PR [#944](https://github.com/orgmeriemprismacat-del/verifactu/pull/944), **no integrat a main ni desplegat**. El circuit INTRANET UC-004 conserva els bloquejos `503`. La confirmació unificada WEB/PAY no queda certificada per aquest lot.
 
+## Reauditoria actual (16/10/2026)
+
+[Main fixat, recorreguts, consolidació de captura i dependències](03-reauditoria-main-i-captura-provincia-2026-10-16.md): `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, candidata pare `a428a0ba8a3e5f80c48869791b2dfed68bb4225b`. Captura de província i consentiment normalitzat completats en aquesta branca; proxy/client HMAC encara pendents de #852. Entrades 503 preservades.
+
+**Execució d'aquesta sessió:** 133 casos PHP PASS (66 SIF + 67 INTRANET), 12 casos JavaScript amb dobles PASS, 12 comprovacions estàtiques JS PASS, 31 lint PHP PASS. PHP 8.3.6 amb mbstring i Node 24.19.0; no MySQL, HTTP ni navegador real. [Evidència i hashes](../../05-proves-i-evidencies/UC-069/2026-10-16-reauditoria-execucio.json). Els resultats anteriors es conserven com a fotografies històriques.
+
 ## Font funcional vigent
 
 - [DEC-UC069-CONFIRM-2026-10-16-01](../../../00-control/01-governanca/DEC-UC069-CONFIRM-2026-10-16-01.md): confirmació web integrada a la comanda quan sigui equivalent i editable, o confirmació d'operador autenticat a intranet. **SUPERADA PARCIALMENT** l'obligació de pantalla fiscal independent, no els controls.

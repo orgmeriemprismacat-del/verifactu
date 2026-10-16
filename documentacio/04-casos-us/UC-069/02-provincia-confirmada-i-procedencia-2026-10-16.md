@@ -57,3 +57,8 @@ En l'anàlisi estàtica del JavaScript `intranet/js/alumnes-genera-factura-abans
 **Proves i límits:** compilació sintàctica V8 PASS dels dos blobs JS i 11 invariants estructurals PASS sobre el codi exacte; `intranet/tests/test-uc069-preview-boundary.cjs` incorpora comprovacions focalitzades **preparades però NO EXECUTADES dins d'un checkout complet**, igual que les proves de navegador/JQuery/CSRF. [Evidència estàtica amb SHA](../../05-proves-i-evidencies/UC-069/2026-10-16-preview-concurrency-static.json).
 
 Aquest canvi és específic de la gestió de previsualització; no modifica l'API fiscal, cap entorn ni el 503 actual. **No converteix el recorregut UC-004/UC-069 en operatiu.**
+
+
+## Revalidació posterior de captura (mateixa PR #944)
+
+**SUPERADA PARCIALMENT** la indicació que la UI i el validador no capturen/conserven la província: la [reauditoria 03](03-reauditoria-main-i-captura-provincia-2026-10-16.md) incorpora la declaració editable, enviament a la frontera INTRANET, invalidació immediata i retorn tipat de consentiment/província. El proxy/client signat encara no els transporten fins al SIF: dependència #852, **NO-GO**, sense activació ni canvi del 503. Cap equivalència amb verificació postal externa.

@@ -6,6 +6,7 @@ let uc004CsrfToken = '';
 let uc004Fingerprint = '';
 let uc004PreviewGeneration = 0;
 let uc004PreviewObservations = '';
+let uc004PreviewProvince = '';
 let uc004Preview = null;
 let uc004IssuedUuid = '';
 let uc004DocumentPollTimer = null;
@@ -81,6 +82,7 @@ requestMain.done(function(message) {
         $(this).parent().parent().prev().addClass('active');
 
         if ($(this).parent().parent().attr('id') === 'entitat-dispo') {
+            $('#uc069-billing-province').val('');
             uc004EntityId = parseInt($(this).attr('data-entity-id'), 10) || 0;
             invalidateUc004Preview();
 
@@ -158,7 +160,11 @@ requestMain.done(function(message) {
         });
     });
 
-    $('#observacions').on('change blur', function() {
+    $('#observacions, #uc069-billing-province').on('input', function() {
+        invalidateUc004Preview();
+        clearUc004PreviewFields();
+    });
+    $('#observacions, #uc069-billing-province').on('change blur', function() {
         if (uc004EntityId > 0 && selectedInscriptionIds().length > 0) {
             refreshUc004Preview(true);
         } else {
@@ -185,11 +191,13 @@ requestMain.done(function(message) {
         }
 
         var observations = $('#observacions').val().trim();
+        var province = uc069DeclaredProvince();
 
         if (
             uc004Fingerprint === ''
             || uc004Preview === null
             || observations !== uc004PreviewObservations
+            || province !== uc004PreviewProvince
         ) {
             refreshUc004Preview(true);
             return;
@@ -202,14 +210,14 @@ requestMain.done(function(message) {
             return;
         }
 
-        secureUc004Request({
+        secureUc004Request(Object.assign({
             action: 'confirm',
             confirmed_fiscal_snapshot: true,
             inscription_ids: idsInsc,
             entity_id: uc004EntityId,
             expected_fingerprint: uc004Fingerprint,
             observations: observations
-        }).done(function(response) {
+        }, province === '' ? {} : { billing_province: province })).done(function(response) {
             if (!response || response.ok !== true) {
                 showUc004Error(
                     response && response.error
@@ -308,7 +316,26 @@ function initializeSecureUc004() {
     });
 }
 
+function uc069DeclaredProvince() {
+    return String($('#uc069-billing-province').val() || '').trim();
+}
+
 function setUc004AuthoritativeFields() {
+    // Keep the editable declaration outside the preview that is invalidated
+    // on every input. Never fill it from another entity or a student's address.
+    if ($('#uc069-billing-province').length === 0) {
+        var declaration = $('<div>').addClass('form-group mt-3');
+        declaration.append($('<label>').attr('for', 'uc069-billing-province')
+            .text('Província fiscal de l’entitat (declarada per l’operador)'));
+        declaration.append($('<input>').attr({
+            id: 'uc069-billing-province', type: 'text',
+            minlength: 2, maxlength: 100, autocomplete: 'off'
+        }).addClass('form-control'));
+        declaration.append($('<small>').text(
+            'Indica la província fiscal i revisa una nova previsualització abans de confirmar.'
+        ));
+        $('#genera-factura-pas-2 .card-body').append(declaration);
+    }
     $('#concepte1').prop('readonly', true).attr('aria-readonly', 'true');
     $('#preu').prop('readonly', true).attr('aria-readonly', 'true');
 }
@@ -447,6 +474,7 @@ function refreshUc004Preview(requireReviewAgain) {
     var observations = $('#observacions').val().trim();
     var requestIds = idsInsc.slice();
     var requestEntityId = uc004EntityId;
+    var requestProvince = uc069DeclaredProvince();
 
     // A new preview invalidates any prior operator acceptance immediately.
     // Sequence fencing also prevents late responses from restoring stale data.
@@ -454,14 +482,15 @@ function refreshUc004Preview(requireReviewAgain) {
     clearUc004PreviewFields();
     var requestGeneration = uc004PreviewGeneration;
 
-    secureUc004Request({
+    secureUc004Request(Object.assign({
         action: 'preview',
         inscription_ids: requestIds,
         entity_id: requestEntityId,
         observations: observations
-    }).done(function(response) {
+    }, requestProvince === '' ? {} : { billing_province: requestProvince })).done(function(response) {
         if (requestGeneration !== uc004PreviewGeneration
             || requestEntityId !== uc004EntityId
+            || requestProvince !== uc069DeclaredProvince()
             || observations !== $('#observacions').val().trim()
             || JSON.stringify(requestIds) !== JSON.stringify(selectedInscriptionIds())) {
             return;
@@ -480,7 +509,10 @@ function refreshUc004Preview(requireReviewAgain) {
         var returnedIds = (response.selection || {}).ids || [];
         var returnedEntityId = Number((response.billing || {}).entity_id || 0);
         if (JSON.stringify(returnedIds) !== JSON.stringify(requestIds)
-            || returnedEntityId !== requestEntityId) {
+            || returnedEntityId !== requestEntityId
+            || (requestProvince !== ''
+                && (String((response.billing || {}).province || '').trim() !== requestProvince
+                    || (response.context || {}).billing_province_source !== 'OPERATOR_DECLARED'))) {
             invalidateUc004Preview();
             showUc004Error('La previsualització no correspon a la selecció actual.');
             return;
@@ -489,6 +521,7 @@ function refreshUc004Preview(requireReviewAgain) {
         uc004Preview = response;
         uc004Fingerprint = String(response.fingerprint || '');
         uc004PreviewObservations = observations;
+        uc004PreviewProvince = requestProvince;
 
         if (!/^[a-f0-9]{64}$/.test(uc004Fingerprint)) {
             invalidateUc004Preview();
@@ -570,8 +603,8 @@ function renderUc004Preview(response) {
     wrapper.append(fiscalLines);
     // An operator may review an incomplete preview, but must never
     // confirm a fiscal invoice whose ES recipient lacks province/postcode.
-    // The input/transport for an operator-declared province is a separate
-    // dependency; showing the missing data is not an authorization to guess.
+    // The signed-client transport remains a separate dependency (#852).
+    // A displayed value is never an authorization to guess its provenance.
     var fiscalPreviewIncomplete = !String(billing.name || '').trim()
         || !String(billing.nif || '').trim()
         || !String(billing.address || '').trim()
@@ -939,6 +972,7 @@ function invalidateUc004Preview() {
     uc004PreviewGeneration++;
     uc004Fingerprint = '';
     uc004PreviewObservations = '';
+    uc004PreviewProvince = '';
     uc004Preview = null;
     $('#uc004-sif-preview-info').remove();
 }
@@ -971,3 +1005,4 @@ function showUc004Error(message) {
     afegirTextModalError(String(message));
     mostrarModalError();
 }
+
