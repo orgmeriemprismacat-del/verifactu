@@ -18,6 +18,8 @@
 | Workflow GitHub Actions | **FAIL infraestructura / tests NO EXECUTATS** | Run `38830609691`, job `116748277700`, `conclusion=failure`, `steps=[]`. Cap test/lint PHP remot acreditat |
 | E2E HTTP, DB, Redsys, PDF, QR, AEAT, SMTP, DEV/PRE/PROD | **NO EXECUTAT** | Depenen de publicació d'entorn, dades, configuració o aprovacions futures; no inventar evidència |
 
+**Recomprovació de CI després d'actualitzar la documentació:** workflow run `38831702279`, job `116751721724`, `conclusion=failure` i `steps=[]` (com en el primer tall). Es manté **FAIL infraestructura / NO EXECUTAT** i no es computen les 15 proves integrades com a PASS o FAIL.
+
 ## Defecte observat, comportament i risc conegut
 
 La captura `CourseBillingConfirmation` (WEB/PAY) i `CourseBillingConfirmationPolicy` (SIF) acceptaven un país de dues lletres i un identificador de 5–20 caràcters; el mapper oficial `sif/src/Aeat/FiscalMapper.php` inscriu únicament `Destinatarios.IDDestinatario.NIF` i requereix nou caràcters. Abans de la correcció, una captura podia sobrepassar el contracte de mapper, potencialment arribant a fallada tardana o classificació incorrecta.
