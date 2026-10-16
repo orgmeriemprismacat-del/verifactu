@@ -1,3 +1,35 @@
+# ACTUALITZACIÓ VIGENT · UC-020d · 16/10/2026
+
+> **SUPERADA PER PR #957 LA PART EXECUTABLE DE PREVIEW PRIVAT.**
+> Les notes originals d'aquest fitxer queden conservades **com a antecedent** del primer delta de PR #956, no com a descripció del diff vigent. PR #956 retira els canvis PHP/JS del preview per no competir amb PR #957 (encara no integrada a main).
+> **PR #956 conserva exclusivament diagnòstic de consum/claim read-only, tests i documents. UC-020d PARCIAL / NO-GO.**
+
+## Nou codi efectiu d'aquesta PR (sense escriptures)
+
+- web/inc/CoursePromotionClaimAudit.php: classifica USED, nombre de snapshots UNIQUE, inscripció, IDPAG, net i valor PAGAMENT legacy sense inferir cobrament SIF.
+- web/scripts/audit-course-promotion-claims.php: script CLI que exigeix --read-only i entorn no productiu, comprova InnoDB i executa només SELECT dins START TRANSACTION READ ONLY; sortida només de recomptes sense DNI, codis ni identificadors.
+- web/tests/run-uc020d-claim-audit-pure.php: regressions sintètiques de consistència, sense connexió MySQL ni dades reals.
+
+## Proves noves i límits
+
+- **PASS** php -l dels tres PHP nous (PHP 8.4). Blobs GitHub comparats amb els fitxers provats.
+- **PASS 16/16** execució local del runner pur. Barrera CLI sense configuració: REFUSED exit 2.
+- **NO EXECUTAT** MySQL DEV/PRE, SQL de diagnòstic sobre dades reals, concurrència, sandbox Redsys, callback, factura, outbox i entorn.
+- USED=1 al commit de l'alta **no equival** a confirmació de pagament. PAGAMENT>0 legacy tampoc no acredita ledger SIF.
+- Un claim sense snapshot pot ser històric. L'alta sense pagar **no caduca automàticament** segons DEC-UC106-2026-10-16-01 registrada al seu front. Cap diagnòstic autoritza alliberar/reutilitzar el codi.
+- **PENDENT DECISIÓ** reserva, consum després de cobrar, recuperació Redsys KO, compatibilitat de codis antics amb # i visibilitat del codi al PDF.
+
+## Separació de PRs
+
+- **#957:** únic front responsable del preview privat de codis personals i del consumidor WEB; no assumir els seus canvis a main.
+- **#953:** previsualització trobades; **#900:** enviarInscripcio.php; **#933:** inscripció pendent de pagament; **#939:** integració transversal. No modificar fitxers competidors.
+- **#947:** fusionada; millora PAY, però no demostra el recorregut promocional E2E.
+
+## Document històric preservat més avall
+
+El registre següent descriu el tall anterior de la PR #956, inclosos els tests purs del preview que el front #957 substitueix en titularitat. **No aplicar-lo com a instrucció de merge o desplegament.**
+
+---
 # UC-020d — Aplicar codi promocional: auditoria i consolidació (16/10/2026)
 
 > **PARCIAL / NO-GO del circuit complet.** Aquesta és una auditoria nova acotada a UC-020d i dependències. La protecció del preview està implementada només en una branca. Ni els tests purs ni la PR autoritzen merge, desplegament, migracions ni activació de flags.
