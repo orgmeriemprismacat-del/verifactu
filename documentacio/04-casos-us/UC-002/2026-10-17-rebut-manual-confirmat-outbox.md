@@ -104,6 +104,6 @@ El consumidor JS presenta PENDING com «en cua, no enviat», SENT com «ja const
 
 **NO EXECUTAT** després de la darrera composició: tests reals HMAC+ACL+CSRF després de retirar les barreres 503, HTML/DOM de navegador, fonts/receptors multiinscripció, MySQL8/concurrència de 2 connexions, SMTP DEV cap a QA, directoris/configuració del hosting, BDs separades i CI executable. Cap prèvia es reetiqueta com a PASS general ni com a permís de deploy.
 
-**Revalidació del main:** després de `main@89859625...`, s'ha observat `main@f7a85d919c9f53d51771c89d99b6684b4ed0d483`; comparació amb 92 commits i 65 paths de delta, **cap dels 16 paths propis de notificació coincidents**. #929 i #946 continuen avançant independentment; no se n'ha absorbit cap delta. No executar merge sense permís.
+**Revalidació del main:** després de `main@89859625...`, s'ha observat `main@f7a85d919c9f53d51771c89d99b6684b4ed0d483`; comparació amb 92 commits i 65 paths de delta, **cap dels 17 paths propis de notificació coincidents**. #929 i #946 continuen avançant independentment; no se n'ha absorbit cap delta. No executar merge sense permís.
 
 **Estat de tancament:** el **codi preparatori del rebut manual opt-in** està desenvolupat, documentat i amb proves dirigides sobre fonts exactes. **NO GO operatiu i UC-002 global encara PARCIAL** mentre continuïn 503, modal legacy save/send, variants d'altres UCs, dependències compartides i proves d'entorn.
