@@ -5,9 +5,12 @@ confirmació des del portal Moodle o sol·licitant-la a secretaria.
 [DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03](../../../00-control/01-governanca/DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03.md).
 
 **Baseline inicial:** main 23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c.
-Candidata PR #1034. No es copien original/, codi-drive/ ni es reobren
-els escriptors antics, el decoder V1, la facturació o la fiscalitat.
-**Implementació en branca; no activada.** Proves d'entorn i UC107-FIN ajornades.
+**PR #1034 INTEGRADA A MAIN**, merge
+fe615c8e48d8fb01352ee9b7fc538d5fca6fec58. Arbre HEAD
+f39445cc34c8bdfb7d351c49e09202eed1e0809d idèntic a l'arbre
+postmerge de main. No es copien original/, codi-drive/ ni es reobren
+els escriptors antics, decoder V1, facturació o fiscalitat.
+**Codi implementat a main, NO activat.** Proves d'entorn i UC107-FIN ajornades.
 
 ## Seguretat: WEB conserva la clau mestra de confirmació
 
@@ -148,10 +151,10 @@ UC107_CONFIRMATION_RECOVERY_ENABLED roman OFF.
 **NO EXECUTAT:** proves UC107-FIN-01..17, MySQL,
 sessions reals, HTTP/cookies/TLS, Chrome/Moodle, SMTP,
 Redsys, AEAT, E2E, FTP, DDL aplicada o flags.
-El codi candidat no prova funcionament al hosting
+El codi integrat no prova funcionament al hosting
 ni suposa que tot l'alumnat tingui mapatge Moodle compatible.
 
 **Resultat:** via programada de recuperació des del portal o
 secretaria, sense exposar la clau V2 als dos canals.
-Abans de GO cal integració al main i validació d'entorn,
-no repetir inscripcions.
+Abans de GO cal configuració autoritzada i validació d'entorn,
+no repetir inscripcions. Les fonts de la PR #1034 ja són a main.
