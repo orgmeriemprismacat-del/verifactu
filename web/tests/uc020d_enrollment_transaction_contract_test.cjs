@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const code = fs.readFileSync(path.resolve(__dirname, '../ajax/enviarInscripcio.php'), 'utf8');
+const connection = fs.readFileSync(path.resolve(__dirname, '../ConnexioBBDD_PreparedStatment.php'), 'utf8');
 
 const occurrences = needle => code.split(needle).length - 1;
 const first = needle => code.indexOf(needle);
@@ -18,6 +19,10 @@ const rollback = first('$connexio->rollbackTransaction();');
 const mailed = first('new MailSMTPComvive(');
 const ack = first('echo $hashIdInserit;');
 const check = [
+  ['connection wrapper opens an actual mysqli transaction',
+    connection.includes('$this->connexio->begin_transaction()')],
+  ['checkout and wrapper do not locally override session transaction isolation',
+    !/\\bSET\\s+(?:SESSION\\s+)?TRANSACTION\\s+ISOLATION\\s+LEVEL\\b/i.test(code + connection)],
   ['a single checkout price validator call', occurrences('CourseRegistrationPriceGuard::validate(') === 1],
   ['server price checked before allocating IDPAG', validate >= 0 && idpag > validate],
   ['internal recoverability SMTP happens after price check', mailed > validate],
