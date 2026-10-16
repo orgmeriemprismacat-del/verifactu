@@ -132,6 +132,49 @@ final class Uc112CourseUsocExpiryTest
         ), 409);
     }
 
+    public function testPrePayRejectsWhitespaceInStoredBankOrder(): void
+    {
+        Assert::throws(SifException::class, fn () => $this->invokePrePay(
+            $this->record('CURS', '2099-12-31 23:59:59', 'PENDING', ' 2026UC112C1')
+        ), 409);
+    }
+
+    public function testCourseReuseRejectsMalformedStoredBankOrder(): void
+    {
+        Assert::throws(SifException::class, fn () => $this->reuseCourse(
+            '2099-12-31 23:59:59', 'PENDING', false, '2026UC112C1 '
+        ), 409);
+    }
+
+    public function testUsocReuseRejectsMalformedStoredBankOrder(): void
+    {
+        Assert::throws(SifException::class, fn () => $this->reuseUsoc(
+            '2099-12-31 23:59:59', 'PENDING', false, null, ' 2026UC112U1'
+        ), 409);
+    }
+
+    public function testCourseProducerDoesNotTrimSuppliedBankOrder(): void
+    {
+        Assert::throws(SifException::class, fn () => $this->requestedOrder(
+            ' 2026UC112C1'
+        ), 422);
+        Assert::throws(SifException::class, fn () => $this->requestedOrder(
+            '2026UC112C1 '
+        ), 422);
+    }
+
+    public function testCourseProducerPreservesValidCaseExactOrder(): void
+    {
+        Assert::same('2026AbCd1234', $this->requestedOrder('2026AbCd1234'));
+    }
+
+    private function requestedOrder(string $value): string
+    {
+        $service = $this->service();
+        return (new \ReflectionMethod(RedsysCoursePaymentIntentService::class, 'dsOrder'))
+            ->invoke($service, $value);
+    }
+
     private function rejectPrePay(?string $expiresAt): void
     {
         Assert::throws(SifException::class, fn () => $this->invokePrePay(
@@ -149,7 +192,8 @@ final class Uc112CourseUsocExpiryTest
     private function reuseCourse(
         ?string $expiresAt,
         string $status = 'PENDING',
-        bool $notified = false
+        bool $notified = false,
+        ?string $storedOrder = null
     ): array {
         $db = new Uc112CourseUsocFakePdo();
         $db->notification = $notified ? ['STATUS' => 'VALIDATED'] : null;
@@ -158,7 +202,7 @@ final class Uc112CourseUsocExpiryTest
             ->invoke(
                 $service,
                 $db,
-                $this->record('CURS', $expiresAt, $status),
+                $this->record('CURS', $expiresAt, $status, $storedOrder),
                 '',
                 42,
                 101,
@@ -172,13 +216,14 @@ final class Uc112CourseUsocExpiryTest
         ?string $expiresAt,
         string $status = 'PENDING',
         bool $notified = false,
-        ?array $snapshotOverride = null
+        ?array $snapshotOverride = null,
+        ?string $storedOrder = null
     ): array {
         $db = new Uc112CourseUsocFakePdo();
         $db->notification = $notified ? ['STATUS' => 'VALIDATED'] : null;
         $service = $this->service();
         $frozen = ['reference' => 'usoc', 'course' => ['id' => 101]];
-        $record = $this->record('USOC_ALUMNE', $expiresAt, $status);
+        $record = $this->record('USOC_ALUMNE', $expiresAt, $status, $storedOrder);
         $record['SNAPSHOT_JSON'] = json_encode($frozen, JSON_THROW_ON_ERROR);
         return (new \ReflectionMethod(RedsysCoursePaymentIntentService::class, 'reuseUsocIntent'))
             ->invoke(
