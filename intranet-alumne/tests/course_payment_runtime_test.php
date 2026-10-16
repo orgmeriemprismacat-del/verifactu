@@ -31,7 +31,8 @@ $row = ['ID'=>'101','IDPAG'=>'201','USUARI'=>'student.one','CURS'=>'COURSE',
  'A_PAGAR'=>'90.00','PAGAMENT'=>'10.00','INSC CURS'=>'0','TIPUS_INSC'=>'I','TIPUS_DESC'=>'0','VALID_DESC'=>'1','ANY'=>'2026','MES'=>'10'];
 $binding=['enrollment_id'=>'101','idpag_snapshot'=>'201',
  'web_owner_snapshot'=>'student.one','moodle_origin'=>'https://campus-dev.example.test',
- 'moodle_user_id'=>'19','status'=>'VERIFIED','verified_at'=>'2026-10-17 00:00:00','revoked_at'=>null];
+ 'moodle_user_id'=>'19','status'=>'VERIFIED','verified_at'=>'2026-10-17 00:00:00','revoked_at'=>null,
+ 'verified_by'=>'staff-fixture','verification_ref_sha256'=>str_repeat('a',64)];
 $env=array_merge(getenv(),['FIXTURE_ROOT'=>$root,'FIXTURE_LOGGED_IN'=>'1','FIXTURE_GUEST'=>'0','FIXTURE_ENDPOINT'=>'obtenirUrlPagament.php',
  'PRISMA_COURSE_ACCESS_CODE_ROOT'=>$root.'/web','FIXTURE_USERNAME'=>'student.one','FIXTURE_MOODLE_ID'=>'19',
  'FIXTURE_ROWS'=>json_encode([$row]),'FIXTURE_BINDINGS'=>json_encode([$binding]),'FIXTURE_METHOD'=>'GET',

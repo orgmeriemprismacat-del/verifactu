@@ -59,6 +59,10 @@ class mysqli_stmt
                         && ($binding['status'] ?? null) === 'VERIFIED'
                         && !empty($binding['verified_at'])
                         && empty($binding['revoked_at'])
+                        && is_string($binding['verified_by'] ?? null)
+                        && $binding['verified_by'] !== ''
+                        && preg_match('/^[a-f0-9]{64}$/D',
+                            (string) ($binding['verification_ref_sha256'] ?? '')) === 1
                         && (string) ($binding['web_owner_snapshot'] ?? '') === (string) ($row['USUARI'] ?? '')
                         && (string) ($binding['idpag_snapshot'] ?? '') === (string) ($row['IDPAG'] ?? '')
                         && (string) ($row['USUARI'] ?? '') !== '0') {

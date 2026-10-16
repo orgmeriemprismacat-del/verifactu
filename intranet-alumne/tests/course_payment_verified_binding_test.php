@@ -24,7 +24,8 @@ $binding = [
     'web_owner_snapshot'=>'12345678',
     'moodle_origin'=>'https://campus-dev.example.test',
     'moodle_user_id'=>'19','status'=>'VERIFIED',
-    'verified_at'=>'2026-10-17 00:00:00','revoked_at'=>null
+    'verified_at'=>'2026-10-17 00:00:00','revoked_at'=>null,
+    'verified_by'=>'staff-fixture','verification_ref_sha256'=>str_repeat('a',64)
 ];
 $principal = [
     'origin'=>'https://campus-dev.example.test',
@@ -64,6 +65,9 @@ foreach ([
     'pending'=>['status'=>'PENDING'],
     'revoked'=>['status'=>'REVOKED','revoked_at'=>'2026-10-17 00:00:10'],
     'unverified_date'=>['verified_at'=>null],
+    'missing_proof'=>['verification_ref_sha256'=>null],
+    'invalid_proof'=>['verification_ref_sha256'=>'not-a-sha256'],
+    'missing_verifier'=>['verified_by'=>null],
     'wrong_origin'=>['moodle_origin'=>'https://campus-pre.example.test'],
     'other_moodle_account'=>['moodle_user_id'=>'20'],
     'other_academic_owner'=>['web_owner_snapshot'=>'87654321'],
