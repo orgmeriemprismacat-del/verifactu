@@ -23,25 +23,27 @@ final class GroupBillingScopeReader
         $ids = [];
         $totalCents = 0;
         $paidCents = 0;
-        while ($stmt->fetch()) {
-            $rawId = (string) $id;
-            if ($kind !== 'G' || !preg_match('/^[1-9][0-9]*$/D', $rawId)
-                || (string) (int) $rawId !== $rawId
-                || isset($ids[(int) $rawId]) || count($ids) >= 2000) {
-                $stmt->close();
-                throw new RuntimeException('GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
+        try {
+            while ($stmt->fetch()) {
+                $rawId = (string) $id;
+                if ($kind !== 'G' || !preg_match('/^[1-9][0-9]*$/D', $rawId)
+                    || (string) (int) $rawId !== $rawId
+                    || isset($ids[(int) $rawId]) || count($ids) >= 2000) {
+                    throw new RuntimeException('GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
+                }
+                $ids[(int) $rawId] = true;
+                // An aggregate can look payable even if one enrolment is already
+                // over-collected. Block that legacy inconsistency before checkout;
+                // neither another enrolment's debt nor a new Redsys intent fixes it.
+                [$lineTotalCents, $linePaidCents] = self::participantBalance(
+                    (string) $aPagar, (string) $paid
+                );
+                $totalCents = self::add($totalCents, $lineTotalCents);
+                $paidCents = self::add($paidCents, $linePaidCents);
             }
-            $ids[(int) $rawId] = true;
-            // An aggregate can look payable even if one enrolment is already
-            // over-collected. Block that legacy inconsistency before checkout;
-            // neither another enrolment's debt nor a new Redsys intent fixes it.
-            [$lineTotalCents, $linePaidCents] = self::participantBalance(
-                (string) $aPagar, (string) $paid
-            );
-            $totalCents = self::add($totalCents, $lineTotalCents);
-            $paidCents = self::add($paidCents, $linePaidCents);
+        } finally {
+            $stmt->close(); // Also release the cursor on validation/SQL errors.
         }
-        $stmt->close();
         if ($ids === [] || $totalCents <= 0 || $paidCents >= $totalCents) {
             throw new RuntimeException('GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
         }
@@ -55,16 +57,20 @@ final class GroupBillingScopeReader
                FROM respGrups WHERE IDPAG = ? LIMIT 2'
         );
         if (!$responsible) throw new RuntimeException('GROUP_BILLING_QUERY_UNAVAILABLE');
-        $responsible->bind_param('i', $idpag);
-        $responsible->execute();
-        $responsible->store_result();
-        if ($responsible->num_rows !== 1) {
+        try {
+            $responsible->bind_param('i', $idpag);
+            $responsible->execute();
+            $responsible->store_result();
+            if ($responsible->num_rows !== 1) {
+                throw new RuntimeException('GROUP_BILLING_RESPONSIBLE_NOT_AVAILABLE');
+            }
+            $responsible->bind_result($name, $surname, $nif, $email, $address, $postcode, $city);
+            if (!$responsible->fetch()) {
+                throw new RuntimeException('GROUP_BILLING_RESPONSIBLE_NOT_AVAILABLE');
+            }
+        } finally {
             $responsible->close();
-            throw new RuntimeException('GROUP_BILLING_RESPONSIBLE_NOT_AVAILABLE');
         }
-        $responsible->bind_result($name, $surname, $nif, $email, $address, $postcode, $city);
-        $responsible->fetch();
-        $responsible->close();
         $ordered = array_keys($ids);
         sort($ordered, SORT_NUMERIC);
         return [
