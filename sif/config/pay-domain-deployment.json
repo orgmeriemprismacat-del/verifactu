@@ -1614,6 +1614,7 @@
     "ajax/dev-course-preflight.php",
     "inc/CourseRegistrationPriceGuard.php",
     "inc/CourseRegistrationPromotionGuard.php",
+    "inc/CoursePromotionClaimFingerprint.php",
     "inc/CourseRedsysGatewayGuard.php",
     "scripts/preflight-course-dev.php",
     "inc/CourseRegistrationDevActivation.php"
