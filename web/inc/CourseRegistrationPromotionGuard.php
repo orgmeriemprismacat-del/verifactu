@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/CoursePromotionClaimFingerprint.php';
+require_once __DIR__ . '/CourseRegistrationPriceGuard.php';
 
 /**
  * UC-014: only server-sourced promotional values can change A_PAGAR.
@@ -193,12 +194,12 @@ final class CourseRegistrationPromotionGuard
     public static function assertTransactionalTables(mysqli $db, bool $unique = true): void
     {
         $expected = $unique
-            ? ['inscripcions', 'promocions', 'course_enrollment_pricing_snapshot']
-            : ['inscripcions', 'course_enrollment_pricing_snapshot'];
+            ? ['inscripcions', 'promocions', 'course_enrollment_pricing_snapshot', 'preu']
+            : ['inscripcions', 'course_enrollment_pricing_snapshot', 'preu'];
         $stmt = $db->prepare(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN
-              ('inscripcions', 'promocions', 'course_enrollment_pricing_snapshot')"
+              ('inscripcions', 'promocions', 'course_enrollment_pricing_snapshot', 'preu')"
         );
         if (!$stmt) {
             throw new RuntimeException('COURSE_PROMOTION_ENGINE_READ_FAILED');
@@ -221,6 +222,58 @@ final class CourseRegistrationPromotionGuard
     }
 
     /**
+     * UC-020d: lock the authoritative base tariff before locking the unique
+     * promotion. An administrator must not change IMPORT or its effective
+     * window between the initial price validation and the enrollment commit.
+     *
+     * The caller MUST hold an outer WEB InnoDB transaction. This method does
+     * not start/commit one; a FOR SHARE lock in autocommit mode is insufficient.
+     */
+    private static function lockBaseTariff(mysqli $db, array $promotion): void
+    {
+        $id = $promotion['base_price_id'] ?? null;
+        $expectedCents = $promotion['base_price_cents'] ?? null;
+        $proof = $promotion['base_price_proof'] ?? null;
+        if (!is_int($id) || $id <= 0 || !is_int($expectedCents) || $expectedCents <= 0
+            || !is_string($proof) || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1) {
+            throw new RuntimeException('COURSE_BASE_TARIFF_PROOF_REQUIRED');
+        }
+        $stmt = $db->prepare(
+            'SELECT IMPORT, DATAI, DATAF,
+                    CASE WHEN DATAI <= CURRENT_TIMESTAMP
+                          AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+                         THEN 1 ELSE 0 END AS VALID_NOW
+               FROM preu WHERE ID = ? FOR SHARE'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_BASE_TARIFF_LOCK_FAILED');
+        }
+        try {
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('COURSE_BASE_PRICE_CHANGED_RECONFIRM');
+            }
+            $stmt->bind_result($amount, $starts, $ends, $validNow);
+            if ($stmt->fetch() !== true) {
+                throw new RuntimeException('COURSE_BASE_TARIFF_READ_FAILED');
+            }
+        } finally {
+            $stmt->close();
+        }
+        if (CourseRegistrationPriceGuard::cents((string) $amount) !== $expectedCents
+            || !hash_equals($proof, CourseRegistrationPriceGuard::baseTariffProof(
+                $id, $amount, $starts, $ends
+            ))) {
+            throw new RuntimeException('COURSE_BASE_PRICE_CHANGED_RECONFIRM');
+        }
+        if ((int) $validNow !== 1) {
+            throw new RuntimeException('COURSE_BASE_PRICE_EXPIRED_RECONFIRM');
+        }
+    }
+
+    /**
      * Freeze WEB tariff and discount origin in the SAME transaction as the
      * enrollment and the optional unique-code claim. SIF must read this
      * snapshot by ID_INSC and verify matching IDPAG/A_PAGAR before issuance.
@@ -230,6 +283,8 @@ final class CourseRegistrationPromotionGuard
         string $baseAmount, string $netAmount
     ): void {
         self::assertTransactionalTables($db, ($promotion['kind'] ?? null) === 'UNIQUE');
+        // Also applies to reusable MEETING codes, which have no claimUnique().
+        self::lockBaseTariff($db, $promotion);
         $base = CourseRegistrationPriceGuard::cents($baseAmount);
         $net = CourseRegistrationPriceGuard::cents($netAmount);
         $expected = (int) ($promotion['net_cents'] ?? -1);
@@ -284,6 +339,10 @@ final class CourseRegistrationPromotionGuard
             || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1) {
             throw new RuntimeException('COURSE_PROMOTION_CLAIM_INVALID');
         }
+
+        // First lock/revalidate the base tariff. An updated course price
+        // must not be combined with an old, otherwise valid coupon claim.
+        self::lockBaseTariff($db, $promotion);
 
         // Do not lock only by ID: the same coupon string must still identify
         // exactly one row at claim time. Requires an active outer transaction.
