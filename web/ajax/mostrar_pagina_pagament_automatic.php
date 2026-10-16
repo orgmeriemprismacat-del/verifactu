@@ -15,7 +15,31 @@ try {
 	$connexio->connectarBD();
 
 	$accessToken = PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php');
-	if (UsocPaymentHandoffToken::matches($accessToken)) {
+	if (str_starts_with($accessToken, 'v1.')) {
+		// UC106 portal: reuse UC014's signed, expiring CURS handoff.
+		// The issuer checked the logged-in student; PAY rechecks durable identity.
+		require_once dirname(__DIR__) . '/CourseCheckoutToken.php';
+		$courseAccess = CourseCheckoutToken::verify($accessToken);
+		$idpagClaim = (string) $courseAccess['idpag'];
+		$stmt = $connexio->prepare("SELECT ID FROM inscripcions WHERE IDPAG = ?
+			AND (TIPUS_INSC IS NULL OR TIPUS_INSC IN ('', 'I', 'R'))
+			AND `INSC CURS` IN ('0', '1', 'M')
+			AND (TIPUS_DESC IS NULL OR TIPUS_DESC <> 4 OR VALID_DESC = 1)
+			LIMIT 2");
+		$stmt->bind_param('s', $idpagClaim);
+		$stmt->execute();
+		$stmt->store_result();
+		if ($stmt->num_rows !== 1) {
+			throw new RuntimeException('COURSE_ACCESS_ENROLLMENT_NOT_UNIQUE', 409);
+		}
+		$stmt->bind_result($currentEnrollmentId);
+		$stmt->fetch();
+		$connexio->closeStmt();
+		if ((string) $currentEnrollmentId !== (string) $courseAccess['enrollment_id']) {
+			throw new RuntimeException('COURSE_ACCESS_ENROLLMENT_CHANGED', 409);
+		}
+		$originalIdPag = $courseAccess['idpag'];
+	} elseif (UsocPaymentHandoffToken::matches($accessToken)) {
 		$claims = UsocPaymentHandoffToken::verify($accessToken);
 		$stmt = $connexio->prepare('SELECT ID, IDPAG, CORREU, TIPUS_DESC, VALID_DESC, '
 			. 'USOC_PAYMENT_MODEL, ENTITAT, `INSC CURS`, TIPUS_INSC '
@@ -96,5 +120,3 @@ catch(Throwable $e) {
 	else
 		echo missatgeError('1501');
 }
-
-?>
