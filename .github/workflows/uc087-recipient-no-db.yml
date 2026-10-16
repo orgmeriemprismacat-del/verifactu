@@ -1,0 +1,42 @@
+name: UC087 fiscal recipient boundary no-DB
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Service/CourseBillingConfirmationPolicy.php"
+      - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Aeat/FiscalSnapshotFactory.php"
+      - "sif/src/Aeat/RegistrationSnapshot.php"
+      - "web/inc/CourseBillingConfirmation.php"
+      - "sif/tests/run-uc087-recipient-no-db.php"
+      - ".github/workflows/uc087-recipient-no-db.yml"
+  push:
+    branches:
+      - "audit/uc087-foreign-recipient-boundary-20261016"
+  workflow_dispatch:
+
+jobs:
+  uc087-no-db:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PHP 8.4 CLI
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: none
+          coverage: none
+      - name: Lint changed PHP
+        run: |
+          php -l sif/src/Service/FiscalRecipientIdentificationBoundary.php
+          php -l sif/src/Service/CourseBillingConfirmationPolicy.php
+          php -l sif/src/Service/InvoicePayloadValidator.php
+          php -l sif/src/Aeat/FiscalSnapshotFactory.php
+          php -l sif/src/Aeat/RegistrationSnapshot.php
+          php -l web/inc/CourseBillingConfirmation.php
+          php -l sif/tests/run-uc087-recipient-no-db.php
+      - name: Run UC087 pure regressions (no DB or network)
+        run: php sif/tests/run-uc087-recipient-no-db.php
