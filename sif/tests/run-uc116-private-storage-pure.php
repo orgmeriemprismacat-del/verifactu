@@ -174,6 +174,12 @@ try {
         uc116Ok(!file_exists($outside . '/' . basename($ref2)), 'escaped storage write');
         unlink($folder);
     });
+    uc116Case('verified read never creates missing storage folder', static function () use ($storage, $private, $ref2, $hash, $size): void {
+        $folder = $private . '/discount-evidence';
+        uc116Ok(!file_exists($folder));
+        uc116Reject(static fn () => $storage->verifyPrivate($ref2, $hash, $size), 503);
+        uc116Ok(!file_exists($folder), 'read verification unexpectedly created a folder');
+    });
     uc116Case('symlinked source file rejected', static function () use ($storage, $base, $source, $ref2, $hash, $size): void {
         $srcLink = $base . '/source-link.pdf';
         symlink($source, $srcLink);
