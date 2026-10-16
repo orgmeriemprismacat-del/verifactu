@@ -64,6 +64,21 @@ final class Uc112GroupIntentReuseExpiryTest
         Assert::same(true, $this->reuse(null)['idempotency_reused']);
     }
 
+    public function testExplicitBlankOrWhitespaceExpiryNeverMeansLegacyNull(): void
+    {
+        foreach (['', ' ', '2099-12-31 23:59:59 ', ' 2099-12-31 23:59:59', '2099-12-31T23:59:59Z'] as $expiry) {
+            Assert::throws(SifException::class, fn () => $this->reuse($expiry), 409);
+        }
+    }
+
+    public function testMissingExpiryColumnCannotMasqueradeAsHistoricalNull(): void
+    {
+        Assert::throws(SifException::class,
+            fn () => $this->reuse(null, 'PENDING', null, true),
+            409
+        );
+    }
+
     public function testReviewIntentCannotBeReused(): void
     {
         Assert::throws(SifException::class, fn () => $this->reuse('2099-12-31 23:59:59', 'REVIEW'), 409);
@@ -78,7 +93,7 @@ final class Uc112GroupIntentReuseExpiryTest
         );
     }
 
-    private function reuse(?string $expiry, string $status = 'PENDING', ?array $snapshotOverride = null): array
+    private function reuse(?string $expiry, string $status = 'PENDING', ?array $snapshotOverride = null, bool $omitExpiry = false): array
     {
         $source = 'IDPAG:42|PAID_BEFORE:0';
         $frozen = ['reference' => 'uc112-group'];
@@ -95,6 +110,7 @@ final class Uc112GroupIntentReuseExpiryTest
             'SNAPSHOT_JSON' => json_encode($frozen, JSON_THROW_ON_ERROR),
             'EXPIRES_AT' => $expiry,
         ];
+        if ($omitExpiry) unset($record['EXPIRES_AT']);
         // Pure branch of the private method; dependencies are not invoked.
         $instance = (new \ReflectionClass(RedsysGroupPaymentIntentService::class))
             ->newInstanceWithoutConstructor();
