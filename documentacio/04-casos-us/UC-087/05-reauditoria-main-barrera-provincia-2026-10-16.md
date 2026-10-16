@@ -43,7 +43,7 @@ Es manté la distinció **país de domicili ≠ país/tipus del document ≠ sub
 
 ## Fitxers realment canviats en aquest lot
 
-- `sif/src/Aeat/FiscalSnapshotFactory.php`: commit `a6a56843328bf14e9428a9dfc7b4c406bfc147de`, blob `e252e6c7ef7eed88228f4d95d2d653ae9a7a97e5`.
+- `sif/src/Aeat/FiscalSnapshotFactory.php`: commit funcional `a6a56843328bf14e9428a9dfc7b4c406bfc147de` i normalització de regex `3f86f0227b6fe6a54bac66dd32a009fdd1ea55d0`, blob **final** `415e004e117cb6f8b11d12f1856e2ab2478d0f41`.
 - `sif/tests/run-uc087-issuance-boundaries-no-db.php`: commit `727c87f1be897980300f55401c7acced2a993a39`, seguit de correcció de literals Unicode a `604b49dc4afefbbf7479ad18f1e8c65341757b2f`, blob final `e421878454273c343dafada494ca6b72645c5b60`.
 - Aquest dossier i el README de UC-087, només a #942.
 
