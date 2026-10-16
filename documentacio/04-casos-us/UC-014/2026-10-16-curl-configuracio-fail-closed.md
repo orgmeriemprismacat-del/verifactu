@@ -43,3 +43,9 @@ La comprovació s'ha mogut al `try/catch` que crea la intenció, **abans** de cr
 Fitxers addicionals adaptats en aquesta PR: `web/pagina_efectuar_pagament_automatic.php` i `web/tests/uc014_billing_checkout_wiring_test.cjs`. La regressió de wiring exigeix la seqüència `client->create` → control del `billing` eventual → `PayCourseReturnContext::remember` → signatura del formulari. Ni els handlers de cobrament, ni els workers fiscals, ni el retorn autenticat es modifiquen.
 
 **Verificació:** revisió estàtica de l'ordre i de la ruta de recuperació; proves de regressió, PHP lint, MySQL/HTTP/Redsys i entorns **NO EXECUTADES** per ajornament exprés. No és autorització de merge ni de desplegament.
+
+## Inicialització de la pantalla de pagament de CURS (16/10, mateix lot)
+
+`web/PagamentCursAutomatic.php::mostrar()` feia servir `$vistaPag .= ...` en totes les vies (curs pendent, validació acadèmica, saldo liquidat) sense inicialitzar la variable. Això pot generar `Undefined variable $vistaPag` a PHP abans de generar la plantilla, i segons la configuració del gestor d'errors pot interrompre la pantalla. **Correcció:** inicialitzar `$vistaPag = ''` abans de la primera concatenació. Manté íntegres les regles de preu, fraccionament, JASOM i l'HTML que se'n deriva; no reserva places, crea cobraments ni modifica BD.
+
+`web/tests/uc014_billing_checkout_wiring_test.cjs` incorpora una comprovació estàtica d'ordre entre la inicialització i el primer `$vistaPag .=`. Aquest canvi es compara amb el canònic revisat a `main` (blob anterior `635f18db89fc1f19ac248a00d73360d6175d3054`), **sense promocionar** codi de `codi-drive` o `original`. Proves PHP/Node i E2E: **NO EXECUTADES per ajornament exprés**.
