@@ -1,3 +1,5 @@
+> **Continuació vigent:** [completament del receptor](2026-10-16-completament-receptor.md). Nucli propi implementat en candidata #968; resposta 5xx sanititzada, bootstrap protegit i resposta única després de release. Sis runners offline PASS, inclosa frontera 15/15. Això supera només la qualificació anterior de desenvolupament propi; integració, proves d'entorn i dependències continuen pendents. No és autorització ni certificació d'explotació.
+
 # UC-051 · Callback Redsys denegat, tardà, duplicat o contradictori
 
 **Codi de les correccions implementat en la candidata #968 sobre main `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`; no fusionat ni desplegat. UC global PARCIAL / NO-GO PRE-PROD.**

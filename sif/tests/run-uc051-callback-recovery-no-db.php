@@ -147,8 +147,15 @@ function check($name, $ok): void {
 }
 function invokeEndpoint($db): array {
     $GLOBALS['db'] = $db; $GLOBALS['responses'] = [];
-    // Buffer avoids headers-after-output warnings between CLI scenarios.
+    // Capture the native fail-closed response even if autoload/JsonResponse
+    // are unavailable; keep the success spy for the simulated collaborators.
+    ob_start();
+    http_response_code(200);
     require __DIR__ . '/public/api/redsys/callback.php';
+    $raw = ob_get_clean();
+    if ($raw !== '') {
+        $GLOBALS['responses'][] = [http_response_code(), json_decode($raw, true, 512, JSON_THROW_ON_ERROR)];
+    }
     return $GLOBALS['responses'];
 }
 ob_start();

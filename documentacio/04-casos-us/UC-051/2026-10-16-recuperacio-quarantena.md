@@ -48,3 +48,8 @@ Les dues correccions pròpies del receptor/entrada estan **IMPLEMENTADES EN BRAN
 **UC global encara no certificada com acabada:** manca integració autoritzada, regressió MySQL i qualificació transversal de dues ordres/factura prèvia/fraccionaments, resultat terminal del worker i conciliació de l'ingrés bancari real. Aquesta PR no implementa un UI de devolució ni acredita tots els consumidors d'events, documents i notificacions. Qualsevol mancança de domini compartit ha de continuar al front propietari, sense crear-ne un de competidor.
 
 Les afirmacions anteriors «quarantena normal i incidència en una mateixa transacció» i «replay REVIEW sense reparar incidència» queden **SUPERADES PER aquesta candidata quan s'integri**. Els talls anteriors i la divergència de 247 commits es conserven com a històric; queden superats per la reconciliació selectiva actual només quant a la base de #968. **No GO PRE/PROD ni desplegament.**
+
+
+## Continuació del receptor i resposta
+
+[Completament de la frontera de resposta](2026-10-16-completament-receptor.md): el bootstrap es carrega dins el try i els errors interns retornen JSON 500 constant; la resposta només es publica després d'alliberar el lock. 15 regressions de frontera PASS, sis runners offline PASS. **SUPERADA PER aquesta continuació** la qualificació de desenvolupament parcial del nucli propi; es mantenen els pendents d'integració, dependències i proves d'entorn, i tot l'històric anterior. Cap merge/hosting/BD/flag.

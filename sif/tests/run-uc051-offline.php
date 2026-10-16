@@ -11,6 +11,7 @@ $runners = [
     'run-uc051-generic-intent-source-no-db.php',
     'run-uc051-generic-endpoint-no-db.php',
     'run-uc051-callback-recovery-no-db.php',
+    'run-uc051-callback-boundary-no-db.php',
     'run-uc063-offline.php',
 ];
 $failed = 0;
