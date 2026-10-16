@@ -33,6 +33,7 @@ final class FactRelationAuditPolicy
         }
 
         $sources = [];
+        $groupEvidence = [];
         foreach ($sifRelations as $relation) {
             if (!is_array($relation)) {
                 $add('INVALID_SIF_RELATION');
@@ -50,6 +51,10 @@ final class FactRelationAuditPolicy
             $group = $groupRaw === null || $groupRaw === '' ? null : self::positiveId($groupRaw);
             if ($groupRaw !== null && $groupRaw !== '' && $group === null) {
                 $add('INVALID_SIF_GROUP');
+            }
+            $groupEvidence[$id][$group === null ? 'ABSENT' : 'PRESENT'] = true;
+            if (count($groupEvidence[$id]) > 1) {
+                $add('MIXED_SIF_GROUP_EVIDENCE');
             }
             if (isset($sources[$id]) && $sources[$id] !== $group && $group !== null
                 && $sources[$id] !== null) {
