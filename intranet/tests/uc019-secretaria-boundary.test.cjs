@@ -41,6 +41,10 @@ check('Authenticated HMAC calls stay on SIF client',
 check('SIF management role and database pair bound',
     api.includes("assertUsocRole($actor, $manageRoles, 'manage')") &&
     api.includes("'web_dev'") && api.includes("'sif_dev'"));
+check('Separate and scoped WEB writer credentials',
+    api.includes('makeUsocSecretaryWriter') &&
+    api.includes("$writerDb->query('SELECT DATABASE()')") &&
+    service.includes('$webReadDb') && service.includes('$webWriteDb'));
 check('No generic money creation',
     !service.includes('issueInvoice(') && !service.includes('registerPayment('));
 check('Durable begin before WEB mutation then complete',
