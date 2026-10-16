@@ -45,3 +45,9 @@ La mateixa PR conté [`.github/workflows/uc055-document-boundaries.yml`](../../.
 **Revalidació que supera la limitació de les proves de còpia selectiva dels apartats anteriors, sense esborrar-ne l'històric:** [dossier §11](00-auditoria-consolidacio-2026-10-15.md) i [evidència JSON completa](../../05-proves-i-evidencies/UC-055/2026-10-16-exact-php-runner-evidence.json). PHP 8.4.24, **8 fitxers amb blob SHA exacte verificat**, `php -l` **PASS**, runner de metadades **14/14 PASS** i runner de cua **15/15 PASS** (29/29), tots dos executats amb el codi complet publicat a #921 i PDO simulat. Dos controls negatius locals fallen com s'esperava en retirar guards, sense modificar GitHub.
 
 Aquest PASS **no** cobreix MySQL8 real, locks concurrents, HTTP autenticat, custòdia i permisos reals, XML/QR standalone o desplegament; CI GitHub continua sense passos acreditats i la dependència #696 conserva l'ajornament exprés. Estat **UC-055 PARCIAL / NO-GO**.
+
+## Contracte productor UC-004 → cua UC-055
+
+La prova [`sif/tests/run-uc055-invoice-queue-no-db.php`](../../../sif/tests/run-uc055-invoice-queue-no-db.php) verifica el productor real `InvoiceBeforePaymentDocumentQueueService` amb el `DocumentJobRepository` corregit, la interfície i el `TransactionRunner` reals (blobs SHA exactes). **5/5 PASS** amb PHP 8.4.24 i PDO simulat: alta, replay, rollback en fallada de consulta, rollback en fallada d'INSERT i versió invàlida. Vegeu el [dossier §12](00-auditoria-consolidacio-2026-10-15.md) i [l'evidència JSON](../../05-proves-i-evidencies/UC-055/2026-10-16-producer-queue-contract.json).
+
+Els tres runners de la PR acumulen **34/34 PASS locals sense BD** sobre les fonts PHP completes de GitHub; no són proves MySQL, ni E2E amb storage/HTTP/AEAT, ni execució de CI amb passos. La PR #921 continua *draft* i no fusionada; **UC-055 PARCIAL / NO-GO**.
