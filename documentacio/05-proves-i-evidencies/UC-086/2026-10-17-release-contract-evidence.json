@@ -1,0 +1,47 @@
+{
+  "uc": "UC-086",
+  "date": "2026-10-17",
+  "main": "8f3fcab39b89dcd67d9331b82b5fee90eb886b8e",
+  "pr": 927,
+  "prior_head": "e17d4ee4f6d6dea683196c9782ee5000396e15b4",
+  "release_pr": 976,
+  "release_pr_head": "a3043d6e317cfdce9bbfa049ed4d7c895b6462f9",
+  "manifests": {
+    "main": "653a27df0fbd288f1c12b27bfcdd058890ea3c53",
+    "pr976": "7834898f0cffdb6eb969fd3b375addb4180ac0e6"
+  },
+  "code_blob": "59fa17582d2ce31ba70aea6571fbda7a6f97bd97",
+  "required_paths": [
+    "src/Service/RedsysWorkerPaymentAuditTrail.php",
+    "src/Exception/CommitOutcomeUnknownException.php",
+    "src/Repository/PaymentActionHistoryRepository.php",
+    "src/Service/PaymentActionHistoryService.php",
+    "public/api/payments/audit.php"
+  ],
+  "main_manifest_omissions": 5,
+  "pr976_manifest_omissions": 5,
+  "executed": {
+    "runtime": "PHP 8.4.24",
+    "lint": "PASS",
+    "full_synthetic_manifest": {
+      "pass": 5,
+      "fail": 0,
+      "exit": 0
+    },
+    "missing_one_negative_control": {
+      "pass": 4,
+      "fail": 1,
+      "exit": 1
+    },
+    "source_script_sha256": "0fe7c3266adb9fc720a8ec186959008ea2a84e487f6793b5e2d4a39458b91fea",
+    "limit": "Synthetic manifest and placeholder files only; static inspection of real JSON via GitHub, not complete PAY build"
+  },
+  "not_executed": [
+    "release builder actual output",
+    "real checkout CLI test against published candidate",
+    "CI pipeline green",
+    "hosting E2E"
+  ],
+  "owned_by_other_front": "sif/config/pay-domain-deployment.json is owned by PR #976; no competing edit",
+  "status": "NO_GO_RELEASE_COMPOSITION"
+}

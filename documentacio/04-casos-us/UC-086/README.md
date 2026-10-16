@@ -1,3 +1,5 @@
+> **Vigència 17/10/2026:** [contracte de manifest PAY #976 i bloqueig de paquet](07-contracte-release-pay-2026-10-17.md). Codi #927 preparat però release NO-GO: manquen cinc fitxers UC-086 al manifest de main i de #976; una prova read-only ho valida. No es toca el fitxer propietat del front de release.
+
 > **Vigència 17/10/2026:** [protecció explícita de COMMIT físicament incert](06-commit-incert-i-recuperacio-2026-10-17.md). SUPERADA PER aquest increment la inferència de FAILED econòmic després d'un COMMIT que retorna false/llança; el resultat exigeix conciliació read-only. La resta de la traça de worker i lectura del dossier 05 continua vigent. L'increment és a #927, no a main.
 
 > **Vigència 17/10/2026:** [compleció traça del worker Redsys i SEARCH/VIEW_ALLOCATIONS UC-042](05-worker-redsys-i-lectures-2026-10-17.md). SUPERADA PER aquest increment la dependència de worker #994 com a PR sense fusionar: ara és a main; la traça pròpia UC-086 del worker queda codificada en #927 però no integrada ni provada amb MySQL. No substitueix els altres pendents ni la revalidació del postcommit.

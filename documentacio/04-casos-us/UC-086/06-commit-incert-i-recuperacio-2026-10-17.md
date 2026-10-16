@@ -1,3 +1,5 @@
+> **Vigència 17/10/2026:** [contracte de manifest PAY #976 i bloqueig de paquet](07-contracte-release-pay-2026-10-17.md). Codi #927 preparat però release NO-GO: manquen cinc fitxers UC-086 al manifest de main i de #976; una prova read-only ho valida. No es toca el fitxer propietat del front de release.
+
 # UC-086 · Commit físicament incert i prohibició de reintent cec — 17/10/2026
 
 **Estat:** ampliació de codi de la mateixa PR #927, EN BRANCA, sense merge ni accés a BD operativa. La UC continua PARCIAL fins als connectors dels altres fronts i les proves d'entorn. **SUPERADA PER aquest increment** l'afirmació que un COMMIT fallit pot certificar un FAILED econòmic; no queda demostrat un rollback físic per rebre false o una excepció després de cridar PDO::commit.
