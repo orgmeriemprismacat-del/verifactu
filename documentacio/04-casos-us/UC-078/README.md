@@ -1,3 +1,7 @@
+> **Reauditoria vigent 16/10/2026:** [main@ac7ca979, recorregut, procedència, dependències i proves](02-reauditoria-main-2026-10-16.md). **PARCIAL / NO-GO.** #928 té 6/6 proves de custòdia PASS; #977 té 8/8 PASS locals, però continua en branca i amb dependència del manifest #976/#967. #876/#921/#923 obertes. [SHA i evidència](../../05-proves-i-evidencies/UC-078/2026-10-16-reauditoria.json). No s'ha fet merge ni desplegament.
+>
+> **SUPERADA PER aquesta reauditoria** la qualificació anterior del runner com a no executat; els talls històrics següents es conserven. PDF/QR del 14/10 és evidència històrica separada, no verificació nova del hosting.
+
 # UC-078 — Generar i custodiar PDF, QR i XML
 
 **Tall auditat:** `main@6f72def5b5b638e0582733a174190da7717bd9c6`, 15/10/2026.  
