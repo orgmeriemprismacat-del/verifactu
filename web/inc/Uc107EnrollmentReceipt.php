@@ -94,6 +94,14 @@ final class Uc107EnrollmentReceipt
             if ($attempt['status'] === 'RECONCILED_ABORTED') {
                 throw new RuntimeException('UC107_RECONCILED_REQUEST_RETIRED');
             }
+            // PACK/GRUP confirmations belong exclusively to their product
+            // replay journal. An individual component receipt is never an
+            // authorization to mint a COURSE V2 token, even if a caller
+            // accidentally supplies a valid master key instead of ''.
+            // Preserve all existing durable evidence for manual reconciliation.
+            if (!$individual) {
+                throw new RuntimeException('UC107_BATCH_REVIEW_REQUIRED');
+            }
             $idpag = (int) $attempt['idpag'];
             $allRows = $idpag > 0 ? $this->rows(
                 'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 2', 'i', [$idpag], ['id']

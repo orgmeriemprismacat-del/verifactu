@@ -47,6 +47,24 @@ foreach ([$a,$b] as $i=>$key) {
 foreach ($db->attempts as $r) $check($r['status'] === 'COMMITTED' && $r['token'] === null, 'no alternate component token');
 $batch->confirmPersisted(92);
 $check($store->locks === [], 'successful receipt batch unlocks all keys');
+// Even when a valid key is provided accidentally, an existing PACK
+// component cannot be recovered as an individual COURSE V2 token.
+$componentLock=Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($a),'web_dev');
+$productRequestKey='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+$componentReplay=new Uc107EnrollmentReceipt($db,'web_dev',$a,'PACK',[
+    'payloadHash'=>str_repeat('c',64),
+    'requestToken'=>hash('sha256',$productRequestKey.'|'.$componentLock),
+]);
+$beforeComponentReplayWrites=$db->writes;
+try {
+    $componentReplay->begin('synthetic-valid-master-key');
+    throw new LogicException('PACK component reissued a COURSE bearer');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_BATCH_REVIEW_REQUIRED',
+        'PACK member cannot reissue individual confirmation even with key');
+}
+$check($db->writes===$beforeComponentReplayWrites,
+    'failed component recovery makes no additional durable write');
 try { Uc107EnrollmentBatchScope::begin($store, [$a,$b]); throw new LogicException('missing duplicate'); }
 catch (RuntimeException $e) { $check($e->getMessage() === 'UC107_EXISTING_ACTIVE_ENROLLMENT', 'new product request cannot duplicate active components'); }
 

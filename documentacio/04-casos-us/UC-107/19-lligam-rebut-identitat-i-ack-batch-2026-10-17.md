@@ -132,3 +132,22 @@ desenvolupament.
 ## Evidència estàtica del lot (sense proves finals)
 
 [Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **61/61 invariants estàtiques PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
+
+## Enduriment de la frontera del replay PACK/GRUP
+
+`Uc107EnrollmentReceipt::begin()` és compartit pels clients individuals i
+pel preflight de components PACK/GRUP. Quan troba un receipt anterior del
+mateix `REQUEST_HASH`, els canals `PACK`/`GRUP` **no poden reemetre un
+comprovant individual V2**, fins i tot si un futur caller els passa una clau
+mestra vàlida. El canvi introdueix la denegació explícita
+`UC107_BATCH_REVIEW_REQUIRED` **després** de validar el hash de payload,
+canal i `RECONCILED_ABORTED`, i **abans** de qualsevol lectura/reemissió
+acadèmica, `saveReceipt()` o generació d'un bearer. Els intents nous
+continuen retornant `null` i `startBatch()` els gestiona com abans; les
+confirmacions legítimes es recuperen exclusivament pel journal PACK/GRUP.
+No es perd ni es modifica cap evidència durable davant del conflicte.
+
+Regressió sintètica preparada en `web/tests/uc107_batch_receipt_offline_test.php`:
+component PACK COMMITTED + clau sintètica no buida →
+`UC107_BATCH_REVIEW_REQUIRED`, sense cap escriptura. **NO EXECUTADA**
+perquè pertany al paquet final expressament ajornat.
