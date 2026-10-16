@@ -1,5 +1,8 @@
 # UC-107 · Mutex amb aïllament per base de dades WEB (16/10/2026)
 
+> **RECTIFICACIÓ FUNCIONAL 16/10 — SUPERADA PER** [DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01](../../../00-control/01-governanca/DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01.md): el criteri de duplicat **ja existia al codi original** i és **DNI + CURS + ANY + MES amb `INSC CURS` 0/1** (pagament pendent inclòs). Les mencions antigues «decisió de clau/estats pendent» descriuen un tall obsolet, **no** la situació funcional vigent. Queden pendents el control transaccional dins dels escriptors, la recuperació i la privacitat. **Proves d'entorn, concurrència i E2E: [PENDENTS AL FINAL DE TOT EL DESENVOLUPAMENT](../../05-proves-i-evidencies/UC-107/PROVES-DIFERIDES-FINAL-DESENVOLUPAMENT.md), sense executar ara**. Els PASS locals citats són històrics i NO acrediten el nou HEAD.
+
+
 **ESTAT: PARCIAL · Codi/contracte revisats i provats offline EN BRANCA · NO-GO.** Aquest tall **SUPERA PARCIALMENT** el [dossier 04](04-error-doble-mutex-2026-10-16.md) només pel que fa a la identitat del mutex i les proves actuals; en conserva íntegrament les conclusions de recuperació. No és una nova decisió funcional, no autoritza activar altes i no equival a una prova MySQL real.
 
 ## SHA, fonts i abast
