@@ -40,6 +40,7 @@ Es reutilitza `CourseCheckoutToken` amb la seva signatura, ID d'inscripció i TT
 
 ```sh
 php -n intranet-alumne/tests/course_payment_portal_test.php
+php -n intranet-alumne/tests/course_payment_owner_type_pure_test.php
 php intranet-alumne/tests/course_payment_runtime_test.php
 php intranet-alumne/tests/course_payment_secretary_runtime_test.php
 python3 intranet-alumne/tests/course_payment_sql_test.py
