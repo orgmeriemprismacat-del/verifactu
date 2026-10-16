@@ -29,6 +29,7 @@ final class JasomNovicePaymentGate
              LEFT JOIN curs c ON c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS
              WHERE i.IDPAG = ?
                AND i.`INSC CURS` IN ('0', '1', 'M')
+               AND (i.TIPUS_INSC IS NULL OR i.TIPUS_INSC <> 'T')
                AND NOT EXISTS (
                    SELECT 1 FROM inscripcions other
                    WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID
