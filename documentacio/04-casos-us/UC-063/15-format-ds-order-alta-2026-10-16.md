@@ -36,6 +36,13 @@
 - Respecta `AGENTS.md`, el registre de decisions i els criteris de fraccionament: múltiples `DS_ORDER` vàlids per inscripció són compatibles; no s'imposa una factura única ni es pressuposa cap GO fiscal.
 - L'índex canònic UC-063 continua amb la PR documental específica #955; no modificar-lo simultàniament en aquesta branca.
 
+## Revalidació de la branca actual i execució disponible
+
+- `main` va avançar al commit `16e9b300680c1b1f8705ab7a26aabe5f6165d6f8` amb cinc fitxers exclusius d'UC-014, sense solapaments amb aquest delta. Reconciliat per merge de dos pares al commit `7fe22f2dd1f47d75e7988de434c9b6efb344ea26`, amb **zero commits per darrere** i sense restaurar codi antic. `main` no s'ha modificat per aquesta PR.
+- Auditoria focalitzada sobre **115 valors literals de DS_ORDER** utilitzats en les crides de tests d'intencions/callbacks/worker/estat (8 fitxers): tots coincideixen amb el patró bancari després dels ajustos, amb els negatius previstos exclosos. L'índex dinàmic PACK s'ha verificat també amb PHP 8.4 natiu. Aquesta lectura no substitueix l'execució real d'aquests tests.
+- [Run UC-063 #38834985678](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38834985678) a aquest merge i [SIF MySQL #38834985630](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38834985630): tots els jobs consultats amb `steps=null` i `runner_id=null`, classificats **NO EXECUTATS de forma observable**. Incidència ja oberta #793.
+- La prova amb PHP 8.4.24 ha comprovat el patró de manera independent amb **1.020/1.020 casos PASS**, però **no** ha executat ni el servei real ni les proves versionades, perquè el checkout privat no està disponible per al PHP local i `pdo_mysql` no està instal·lat.
+
 ## Estat
 
 **DOCUMENTAT:** sí. **IMPLEMENTAT:** només en la branca d'aquesta PR, no a main. **PROVAT:** patró PHP 18/18 local, no classe/suite integrades. **VERIFICAT:** pendent (test offline, 7 casos MySQL de dues sessions sobre `sif_test*`, callbacks signats, journal/worker, E2E Redsys sandbox). **DESPLEGAT:** NO.
