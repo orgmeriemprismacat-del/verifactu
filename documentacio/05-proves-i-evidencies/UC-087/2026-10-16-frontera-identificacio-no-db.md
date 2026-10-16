@@ -1,5 +1,7 @@
 # UC-087 · Evidència parcial de la frontera de NIF — 16/10/2026
 
+> **ACTUALITZACIÓ 16/10/2026 · SUPERADA PARCIALMENT PER [contracte nou](../../04-casos-us/UC-087/01-contracte-identificacio-nif-idotro-2026-10-16.md).** Aquest fitxer manté la traça del primer guard NIF-only (13/13) com a antecedent. La versió nova del guard mapeja NIF o IDOtro amb tipus explícit i flag d'IDOtro desactivat per defecte. **Executat:** PHP 8.4.24 lint i 20/20 casos locals del guard amb còpia SHA idèntica al blob Git `022d3df48fd746e9915ad24dc0599af58d51f37a`; runner de regressió `sif/tests/run-uc087-recipient-no-db.php` (blob `aa77c275689efd4c09cbc7b81a88a1ccaf3bdd94`) executat amb les dependències mínimes reproduïdes localment: 20/20 PASS. **Només sintaxi PASS:** runner de mapa/XSD `sif/tests/run-uc087-aeat-mapper-no-db.php` (blob `a4ca409d58e03f506a0cb9c6dadc26f0f9f35b63`), encara NO EXECUTAT amb checkout complet. E2E i entorn no executats. No extrapolar cap PASS a un cobrament/registre AEAT.
+
 ## Fonts / límits
 
 - Base inicial: `main@e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`; `main` posterior reconsultat: `ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1`.
