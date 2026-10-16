@@ -88,5 +88,39 @@ foreach (['downgrade', 'missing-country'] as $case) {
     });
 }
 
+$run('SIF accepts 500 Unicode characters with no dependency on mbstring', static function () use ($base): void {
+    $payload = $base;
+    $payload['confirmed_fiscal_snapshot'] = true;
+    $payload['observations'] = str_repeat('à', 500);
+    $normalized = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+    if (($normalized['context']['observations'] ?? null) !== str_repeat('à', 500)) {
+        throw new RuntimeException('SIF did not retain valid Unicode observations');
+    }
+});
+$run('SIF denies 501 Unicode characters before fiscal preparation', static function () use ($base): void {
+    $payload = $base;
+    $payload['confirmed_fiscal_snapshot'] = true;
+    $payload['observations'] = str_repeat('à', 501);
+    try {
+        InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+    } catch (SifException $error) {
+        if ($error->getCode() === 422) return;
+        throw $error;
+    }
+    throw new RuntimeException('Overlong Unicode observations accepted');
+});
+$run('SIF denies invalid UTF-8 observations before fiscal preparation', static function () use ($base): void {
+    $payload = $base;
+    $payload['confirmed_fiscal_snapshot'] = true;
+    $payload['observations'] = "\xFF\xFF";
+    try {
+        InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+    } catch (SifException $error) {
+        if ($error->getCode() === 422) return;
+        throw $error;
+    }
+    throw new RuntimeException('Invalid UTF-8 observations accepted');
+});
+
 printf("UC-069 SIF HMAC consent: %d PASS / %d FAIL\n", $pass, $fail);
-exit($pass === 11 && $fail === 0 ? 0 : 1);
+exit($pass === 14 && $fail === 0 ? 0 : 1);
