@@ -11,6 +11,9 @@ final class FakeUc107MutexStore implements Uc107EnrollmentMutexStore
     public bool $owned = true;
     public bool $loseOwnerAfterLookup = false;
     public bool $failRelease = false;
+    public string $scope = 'web_dev';
+    public bool $changeScopeAfterLookup = false;
+    public function databaseScope(): string { return $this->scope; }
     public function acquire(string $lockName, int $timeoutSeconds): bool
     {
         $this->events[] = 'lock';
@@ -26,6 +29,7 @@ final class FakeUc107MutexStore implements Uc107EnrollmentMutexStore
         $this->events[] = 'query';
         if ($this->failLookup) throw new RuntimeException('sql unavailable');
         if ($this->loseOwnerAfterLookup) $this->owned = false;
+        if ($this->changeScopeAfterLookup) $this->scope = 'web_pre';
         return $this->found;
     }
     public function release(string $lockName): void {
@@ -42,11 +46,13 @@ $check = static function (bool $ok, string $what) use (&$n): void {
 $id = ['dni'=>'  x123a  ', 'curs'=>' tea ', 'any'=>'2026', 'mes'=>'10'];
 $normal = Uc107EnrollmentMutex::normalize($id);
 $check($normal === ['dni'=>'X123A', 'curs'=>'TEA', 'any'=>2026, 'mes'=>'10'], 'normalization');
-$hashed = Uc107EnrollmentMutex::lockName($normal);
-$check(strlen($hashed) <= 64 && !str_contains($hashed, 'X123A'), 'opaque bounded lock');
-$check($hashed === Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize(['dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10'])), 'same business key');
-$check($hashed !== Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize(['dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'11'])), 'different edition');
-$check($hashed !== Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize(['dni'=>'X123B','curs'=>'TEA','any'=>2026,'mes'=>'10'])), 'different identity');
+$hashed = Uc107EnrollmentMutex::lockName($normal, 'web_dev');
+$check(strlen($hashed) <= 64 && !str_contains($hashed, 'X123A') && !str_contains($hashed, 'web_dev'), 'opaque bounded lock');
+$check($hashed !== Uc107EnrollmentMutex::lockName($normal, 'web_pre'), 'same enrollment separated by WEB schema');
+$check($hashed === Uc107EnrollmentMutex::lockName($normal, 'web_dev'), 'same selected WEB schema deterministic');
+$check($hashed === Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize(['dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10']), 'web_dev'), 'same business key');
+$check($hashed !== Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize(['dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'11']), 'web_dev'), 'different edition');
+$check($hashed !== Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize(['dni'=>'X123B','curs'=>'TEA','any'=>2026,'mes'=>'10']), 'web_dev'), 'different identity');
 $store = new FakeUc107MutexStore();
 $called = 0;
 $result = Uc107EnrollmentMutex::run($store, $id, function () use (&$called, $store): array {
@@ -115,6 +121,36 @@ try {
 } catch (RuntimeException $expected) {
     $check($expected->getMessage() === 'UC107_PERSISTENCE_NOT_CONFIRMED', 'uncertain persist');
     $check($store->events === ['lock','owned','query','owned','owned','unlock'], 'uncertain persist unlock');
+}
+// A selected-DB switch during read/write must not be mistaken for a safe commit.
+$store = new FakeUc107MutexStore(); $store->changeScopeAfterLookup = true;
+try {
+    Uc107EnrollmentMutex::run($store, $id, static fn () => ['persisted' => true]);
+    throw new LogicException('expected DB switch detection');
+} catch (RuntimeException $expected) {
+    $check($expected->getMessage() === 'UC107_DATABASE_SCOPE_CHANGED', 'DB switch before write refused');
+    $check($store->events === ['lock','owned','query','owned','unlock'], 'DB switch never calls writer');
+}
+$store = new FakeUc107MutexStore();
+try {
+    Uc107EnrollmentMutex::run($store, $id, static function () use ($store): array {
+        $store->scope = 'web_pre';
+        return ['persisted' => true];
+    });
+    throw new LogicException('expected DB switch during commit');
+} catch (RuntimeException $expected) {
+    $check($expected->getMessage() === 'UC107_DATABASE_SCOPE_CHANGED', 'DB switch after write is uncertain');
+    $check($store->events === ['lock','owned','query','owned','owned','unlock'], 'DB switch cleanup attempted');
+}
+foreach (['', "\0", str_repeat('x', 257)] as $badScope) {
+    $store = new FakeUc107MutexStore(); $store->scope = $badScope;
+    try {
+        Uc107EnrollmentMutex::run($store, $id, static fn () => ['persisted' => true]);
+        throw new LogicException('expected invalid WEB schema');
+    } catch (RuntimeException $expected) {
+        $check($expected->getMessage() === 'UC107_DATABASE_SCOPE_INVALID', 'invalid DB scope rejected before lock');
+        $check($store->events === [], 'invalid scope has no side effects');
+    }
 }
 // Release failure must block a successful return (persisted write is uncertain).
 $store = new FakeUc107MutexStore(); $store->failRelease = true;
