@@ -9,10 +9,10 @@ if (extension_loaded('mysqli')) {
 class mysqli
 {
     public array $seen = [];
-    public array $answers = ['owner' => 0, 'lock' => 1, 'match' => 1, 'unlock' => 1];
+    public array $answers = ['scope' => 'web_dev', 'owner' => 0, 'lock' => 1, 'match' => 1, 'unlock' => 1];
     public function prepare(string $sql): mysqli_stmt
     {
-        $op = str_contains($sql, 'IS_USED_LOCK') ? 'owner' : (str_contains($sql, 'GET_LOCK') ? 'lock' : (str_contains($sql, 'RELEASE_LOCK') ? 'unlock' : 'match'));
+        $op = str_contains($sql, 'SELECT DATABASE()') ? 'scope' : (str_contains($sql, 'IS_USED_LOCK') ? 'owner' : (str_contains($sql, 'GET_LOCK') ? 'lock' : (str_contains($sql, 'RELEASE_LOCK') ? 'unlock' : 'match')));
         $this->seen[] = ['sql' => $sql, 'op' => $op];
         return new mysqli_stmt($this, $op);
     }
@@ -51,6 +51,14 @@ $check = static function (bool $ok, string $what) use (&$n): void {
 };
 $db = new mysqli();
 $adapter = new Uc107MysqliEnrollmentMutexStore($db);
+$check($adapter->databaseScope() === 'web_dev', 'selected WEB schema comes from mysqli');
+$check($db->seen[0]['sql'] === 'SELECT DATABASE()', 'database scope query does not use client values');
+$db->answers['scope'] = 'web_pre';
+$check($adapter->databaseScope() === 'web_pre', 'same connection schema switch detected');
+$db->answers['scope'] = null;
+try { $adapter->databaseScope(); throw new LogicException('expected no selected DB'); }
+catch (RuntimeException $expected) { $check($expected->getMessage() === 'UC107_DATABASE_NOT_SELECTED', 'no default schema fails closed'); }
+$db->answers['scope'] = 'web_dev';
 $lockName = 'uc107:reg:' . str_repeat('a', 54);
 $check($adapter->acquire($lockName, 5), 'lock acquired');
 $db->answers['owner'] = 1;
@@ -58,11 +66,11 @@ $adapter->assertOwned($lockName);
 $check(true, 'ownership verified after acquire');
 $check($adapter->hasMatchingEnrollment(['dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10']), 'matching active row');
 $adapter->release($lockName);
-$check(array_column($db->seen, 'op') === ['owner','lock','owner','match','unlock'], 'preflight and ownership query order');
-$check($db->seen[0]['types'] === 's' && str_contains($db->seen[0]['sql'], 'IS_USED_LOCK'), 'owner preflight uses a prepared query');
-$check($db->seen[3]['types'] === 'ssis', 'prepared argument types');
-$check(str_contains($db->seen[3]['sql'], 'FOR UPDATE') && str_contains($db->seen[3]['sql'], '`INSC CURS`'), 'current read and backticks');
-$check(!str_contains($db->seen[3]['sql'], 'X123A'), 'no PII in query SQL');
+$check(array_slice(array_column($db->seen, 'op'), -5) === ['owner','lock','owner','match','unlock'], 'preflight and ownership query order');
+$check($db->seen[3]['types'] === 's' && str_contains($db->seen[3]['sql'], 'IS_USED_LOCK'), 'owner preflight uses a prepared query');
+$check($db->seen[6]['types'] === 'ssis', 'prepared argument types');
+$check(str_contains($db->seen[6]['sql'], 'FOR UPDATE') && str_contains($db->seen[6]['sql'], '`INSC CURS`'), 'current read and backticks');
+$check(!str_contains($db->seen[6]['sql'], 'X123A'), 'no PII in query SQL');
 $prior = count($db->seen);
 try { $adapter->acquire($lockName, 0); throw new LogicException('expected reentrance failure'); }
 catch (RuntimeException $expected) { $check($expected->getMessage() === 'UC107_REENTRANT_LOCK_FORBIDDEN', 'same connection reentrance prohibited'); }
