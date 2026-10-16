@@ -115,6 +115,12 @@ $report('Retirement checks for late signed/bank evidence before idempotent repla
         && ($journalPos = strpos($retirement, 'redsys_signed_callback_evidence')) !== false
         && ($replayPos = strpos($retirement, '$saved = $db->prepare')) !== false
         && $journalPos < $replayPos
+        && ($journalGuard = strpos($retirement, '$check->fetchColumn() !== false')) !== false
+        && $journalGuard < $replayPos
+        && ($claimGuard = strpos($retirement, '$claim->fetchColumn() !== false')) !== false
+        && $claimGuard < $replayPos
+        && ($queueGuard = strpos($retirement, '$queued->fetchColumn() !== false')) !== false
+        && $queueGuard < $replayPos
         && str_contains($retirement, 'payment_external_receipt_claim')
         && str_contains($retirement, 'redsys_callback_queue'),
     'owner #976 checks late callback, charge/claim and queue before replay result');
