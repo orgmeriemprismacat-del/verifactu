@@ -7,7 +7,7 @@
 - Runtime: PHP CLI **8.4.24**.
 - Comandaments: `php -l /tmp/uc128-visible-fiscal-regex-check.php` → `No syntax errors detected`; `php /tmp/uc128-visible-fiscal-regex-check.php` → `UC128 isolated PHP 8.4 regex contract: 13/13 PASS`.
 - Dades sintètiques: NBSP U+00A0, EM SPACE U+2003, NNBSP U+202F, ZWSP U+200B, RLO U+202E, BOM U+FEFF, `Àlaba / Araba`, `Carrer Fiscal 10`, cadena buida i bytes UTF-8 invàlids.
-- Matriu de resultats: nou patró `/[^\\s\\p{Cf}]/u` → 0 per sis blancs/formats sols; antic `/\\S/u` → 1 per U+200B/U+202E/U+FEFF (control negatiu que reproduïa el defecte); nou patró → 1 per dos textos visibles; `preg_match('//u', "\\xFF")` → diferent d'1; cadena buida → 0. **13 PASS, 0 FAIL observats en aquest programa aïllat**.
+- Matriu de resultats: nou patró `/[^\s\p{Cf}]/u` → 0 per sis blancs/formats sols; antic `/\S/u` → 1 per U+200B/U+202E/U+FEFF (control negatiu que reproduïa el defecte); nou patró → 1 per dos textos visibles; `preg_match('//u', "\xFF")` → diferent d'1; cadena buida → 0. **13 PASS, 0 FAIL observats en aquest programa aïllat**.
 - El programa aïllat no és un test versionat de l'HEAD de GitHub i no invoca els confirmadors reals; només verifica que l'expressió té el comportament descrit en PHP 8.4.24.
 
 ## PASS revisió estàtica de codi publicat
