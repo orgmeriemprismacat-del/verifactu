@@ -158,7 +158,7 @@
   ],
   "local_php_fixture_evidence": {
     "runtime": "PHP 8.4.24 CLI",
-    "source": "manually mirrored exact latest GitHub script into isolated /tmp copy",
+    "source": "exact GitHub version in isolated local /tmp test harness, SHA-1 Git blob verified byte-for-byte",
     "lint": "PASS",
     "json_output_valid": "PASS",
     "positive_fixture": {
@@ -178,7 +178,10 @@
       "exit_code": 1,
       "json_valid": true
     },
-    "scope": "No main sources exercised by PHP; synthetic strings only; no DB, bank, or other side effects"
+    "scope": "No main sources exercised by PHP; synthetic strings only; no DB, bank, or other side effects",
+    "git_blob_verified_against_github": "a4d776f9170c200cede64ecf9733dcffa6659ae2",
+    "verification_command": "git hash-object /tmp/uc112-static-check/sif/tests/run-uc112-main-consolidation-contract.php",
+    "verification_result": "PASS: local executed script bytes identical to GitHub blob in PR #1010 HEAD"
   },
   "latest_main_recheck": {
     "main_commit": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
