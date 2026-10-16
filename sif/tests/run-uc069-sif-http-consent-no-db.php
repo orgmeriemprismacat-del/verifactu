@@ -64,7 +64,8 @@ $run('Preview is still read-only without consent', static function () use ($base
     unset($payload['expected_fingerprint']);
     $result = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
     if (($result['action'] ?? null) !== 'preview'
-        || ($result['expected_fingerprint'] ?? false) !== null) {
+        || !array_key_exists('expected_fingerprint', $result)
+        || $result['expected_fingerprint'] !== null) {
         throw new RuntimeException('Preview contract changed');
     }
 });
