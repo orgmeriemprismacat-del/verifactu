@@ -65,3 +65,14 @@ S'han recuperat els fitxers de #967 i rellegit els SHA Git locals abans d'execut
 ### Estat CI del SHA `26b98f81b680063744ad88fd1362da4d0bc6f721`
 
 GitHub Actions mostra diverses conclusions `failure`, però els tres jobs inspeccionats de `channel-scope` (116952019220), `pay-domain` (116952019248) i `uc111-tests` (116952019030) retornen `steps=[]`. Per tant, **no es pot atribuir aquest failure al codi UC-020d ni certificar tests CI executats**. Els 28 PASS purs descrits a l'addenda provenen d'execució PHP 8.4.24 local sobre blobs exactes. Repetir validació CI només quan hi hagi runners amb passos reals.
+
+## Verificació adicional del paquet multi-front (16/10/2026)
+
+**Test nou (no destructiu):** `web/tests/uc020d_release_staged_dependencies_gate.cjs`, blob `9112f17b065ac5b3608f8db9653ea3961fe071b1`, commit `ae173a27d48cfe1950259f101a020a89033cb85a`. No genera paquet ni executa cap escriptura. Modes:
+
+- `node web/tests/uc020d_release_staged_dependencies_gate.cjs` → **5/5 PASS** de fixtures pures (llistat complet, font absent, entrada no declarada, duplicació, manifest malformat). `node --check`: **PASS**.
+- `node web/tests/uc020d_release_staged_dependencies_gate.cjs --require-complete` → comprova físicament que els deu helpers/JS transversals estiguin presents i declarats exactament una vegada al manifest; si no, `NO-GO` amb codi de sortida **2**, no pas un PASS de release.
+- **Reproducció local en mini-checkout sintètic:** amb el manifest previst i només el helper fingerprint, la comprovació reporta 9 dependències absents i retorna exit **2**. Això és un test del gate, **no** una generació d'overlay sobre el repositori complet.
+- **Contrast directe de GitHub:** en la branca #967 s'han comprovat per lectura les nou absències: `MeetingPromotionPreview.php` (#953), `PersonalPromotionPreview.php` (#957), i set dependències de #990 (`Uc107EnrollmentMutex.php`, `Uc107MysqliEnrollmentMutexStore.php`, `Uc107EnrollmentWriteScope.php`, `Uc107EnrollmentBatchScope.php`, `Uc107EnrollmentReceipt.php`, `Uc106EnrollmentAttemptJournal.php` i `js1619773569/uc107-request.js`). El fingerprint propi és present. **Cap publicació autoritzada** fins a integrar fonts i reevaluar el gate.
+
+**No és permissible 'arreglar' el gate eliminant les entrades del manifest ni copiant qualsevol còpia de codi-drive/original.** Les dependències s'han de promocionar des dels fronts propietaris, reconciliar amb #976 i tornar a provar el bundle i el host.
