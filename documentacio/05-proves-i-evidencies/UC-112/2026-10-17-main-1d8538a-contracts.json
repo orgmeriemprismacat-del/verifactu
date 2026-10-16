@@ -257,5 +257,24 @@
     "ahead_by": 3,
     "scope": "28 changed files, UC-019 funding readers/validator and related diagnostics/tests; none of the seven UC112 source/manifest blobs examined earlier changed",
     "caveat": "Downstream USOC snapshot interactions from the UC019 changes are NOT executed/tested as part of this UC112 isolated audit; preserve owner front and rerun in later integrated checkout"
+  },
+  "latest_ci_recheck": {
+    "run_id": 38981719892,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38981719892",
+    "observed_commit": "2b4de2c6c22c8551383c2eb63a51504973091182",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "php": "8.4",
+        "job_id": 117243873148,
+        "steps": []
+      },
+      {
+        "php": "8.2",
+        "job_id": 117243873252,
+        "steps": []
+      }
+    ],
+    "classification": "CI_BLOCKED, no evidence that PHP steps executed; do not count PASS or runtime functional FAIL"
   }
 }
