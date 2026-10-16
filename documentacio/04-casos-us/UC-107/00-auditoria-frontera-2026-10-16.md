@@ -70,3 +70,12 @@ UC-106 i UC-115 (reserva/aforament), UC-014 i UC-112 (alta, checkout, intenció/
 - **Prova diagnòstica:** SQL revisat estàticament, **NO EXECUTAT en MySQL**; cap dada real llegida, cap migració aplicada, cap activació. La consulta no és una prova de concurrència; continua pendent DU-107-07 i decisió funcional sobre estats/reingressos.
 
 **Classificació de nou artefacte:** diagnòstic creat i versionat; no modifica escriptors, no altera les fonts històriques i no interfereix amb els treballs de GRUP/UC-014.
+
+
+## Increment de codi aïllat — classificació conservadora (16/10/2026)
+
+- Creat `web/inc/Uc107DuplicateCandidateClassifier.php`, classificador pur sense connexió BD ni efectes. Només compara documents normalitzats textualment amb CURS, ANY i MES exactes; no utilitza correu ni IDPAG com a identitat. Qualsevol coincidència exigeix `REVIEW_REQUIRED`; cap coincidència només dona `NO_MATCH_OBSERVED`, **mai autorització d'alta**. Tots els resultats declaren fals `enrollment_authorized`, `payment_authorized` i `invoice_authorized`.
+- Creat `web/tests/uc107_duplicate_candidate_classifier_test.php`: casos sense coincidència, doble candidat, edició diferent, correu compartit, IDPAG indiferent i dades invàlides.
+- **PASS local:** `php -l` per dos fitxers i runner PHP CLI amb 9 assercions, sobre contingut preparat i publicat de manera equivalent a la branca. **NO EXECUTAT:** prova contra MySQL, HTTP, concurrència, integració als writers i DEV/PRE; no significa una UC implementada.
+- El classificador **no està connectat** als endpoints compartits, no decideix reingrés/baixa/canvis i no és un lock ni una garantia de concurrència. És una peça preparatòria segura per al front que integri una decisió funcional aprovada. No s'ha tocat `original/`, `codi-drive/`, ni cap escriptor de l'alta.
+- Main ha evolucionat fins `ec5b776ce2a7c9146a2577744c2adc0c705aa092` en aquest tall; cal tornar a comparar immediatament abans d'integrar la PR. **GO continua NO-GO.**
