@@ -131,7 +131,7 @@ desenvolupament.
 
 ## Evidència estàtica del lot (sense proves finals)
 
-[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **61/61 invariants estàtiques PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
+[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **104/104 invariants estàtiques PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
 
 ## Enduriment de la frontera del replay PACK/GRUP
 
@@ -192,3 +192,15 @@ ja utilitza aquest mètode i no canvia.
 Regressió preparada sobre el model sense DB: `start()` individual amb
 canal PACK ha de donar `UC107_BATCH_ATOMIC_CLAIM_REQUIRED` i no ha
 de crear cap claim ni escriptura. **NO EXECUTADA** (ajornament vigent).
+
+### Revisió del HEAD ampliat
+
+Els 61 controls estàtics del tall inicial **SUPERATS PARCIALMENT PER**
+la nova revisió de **104/104** del commit
+`51814b86ebb34c768da47c5f7c03141bd247d365`.
+La revisió addicional inclou les fronteres individuals vs producte,
+replay, `startBatch()` atòmic, GRUP d'un membre, ID/IDPAG exactes,
+l'ordre dels cinc escriptors i les set consultes SELECT sense projecció
+de PII. Resultat i SHA de blobs a
+`documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json`.
+No s'ha executat cap prova PHP/Node/SQL ni prova final d'entorn.

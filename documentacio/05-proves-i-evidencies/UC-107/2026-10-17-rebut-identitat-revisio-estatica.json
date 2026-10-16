@@ -4,12 +4,12 @@
   "scope": "UC107/19 academic receipt identity + batch acknowledgement + read-only diagnostics",
   "repository": "orgmeriemprismacat-del/verifactu",
   "base_main_sha": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
-  "reviewed_code_commit": "bd74236f60b6f51c82d971d60a4010a9794f7a51",
+  "reviewed_code_commit": "51814b86ebb34c768da47c5f7c03141bd247d365",
   "branch": "fix/uc107-batch-ack-enrollment-ids-20261017",
   "method": "JavaScript assertions run against GitHub file blobs through the authenticated GitHub connector; source-order, guards, regression fixtures and read-only SQL structure; not PHP/Node CLI or real database execution",
   "checks": {
     "static": {
-      "PASS": 61,
+      "PASS": 104,
       "FAIL": 0
     },
     "php_cli": "NO_EXECUTAT_AJORNAT",
@@ -21,7 +21,7 @@
   "reviewed_source_blobs": [
     {
       "path": "web/inc/Uc107EnrollmentReceipt.php",
-      "sha": "74ed7b1b622d89a9ff8eec1b33d504f542a97de5"
+      "sha": "033a37b57ca1da0838c799f8bbc9ab678b359c64"
     },
     {
       "path": "web/inc/Uc107EnrollmentBatchScope.php",
@@ -29,11 +29,11 @@
     },
     {
       "path": "web/tests/uc107_attempt_receipt_offline_test.php",
-      "sha": "bc4e2e6ea864cb2cf37ba4db4520299f9454f627"
+      "sha": "937317548537e7ff9dbd647057ae474ab64656a1"
     },
     {
       "path": "web/tests/uc107_batch_receipt_offline_test.php",
-      "sha": "5022f6f9129064790b2156834b78808c04e27b55"
+      "sha": "2a020233bf4f693c52d80508f60fdc76dd922fda"
     },
     {
       "path": "web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql",
@@ -49,5 +49,16 @@
     "Real MySQL engine, schemas and contents not inspected",
     "No deployment, FTP, DDL, flags, secrets, financial mutations or real environment changes",
     "UC107-FIN-01..17 explicitly deferred to end of development"
-  ]
+  ],
+  "additional_verified_invariants": [
+    "PACK/GRUP existing receipt cannot use individual V2 replay even with nonempty valid master key",
+    "GRUP one-participant unique IDPAG replay remains product-only",
+    "Complete() accepts only CURS/USOC/TALLER",
+    "CompleteComponent() accepts only PACK/GRUP",
+    "PACK/GRUP start() cannot create isolated STARTED claim; must use atomic startBatch()",
+    "Synthetic PHP regressions added but NOT EXECUTED",
+    "Five real writer call chains still use receipts before COMMIT and ACK after"
+  ],
+  "status": "STATIC_SOURCE_REVIEW_ONLY_NO_NATIVE_SUITE_EXECUTED",
+  "explanation": "104 individually evaluated source/path/ordering/query checks against pinned GitHub blobs from 51814b86. No PHP CLI, Node CLI, MySQL, browser, SMTP, Redsys, PAY, AEAT, UC107-FIN or E2E execution."
 }
