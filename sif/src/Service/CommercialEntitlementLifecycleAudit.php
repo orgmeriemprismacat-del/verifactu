@@ -17,6 +17,11 @@ final class CommercialEntitlementLifecycleAudit
     private const QUERIES = [
         'entitlements' => 'SELECT COUNT(*) FROM commercial_entitlement',
         'events' => 'SELECT COUNT(*) FROM commercial_entitlement_event',
+        'entitlements_without_event' => 'SELECT COUNT(*) FROM commercial_entitlement e
+             WHERE NOT EXISTS (
+                 SELECT 1 FROM commercial_entitlement_event v
+                 WHERE v.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+             )',
         'consumed_missing_proof' => "SELECT COUNT(*) FROM commercial_entitlement
              WHERE STATUS = 'CONSUMED' AND (CONSUMED_AT IS NULL OR CONSUMED_UUID_OPERATION IS NULL)",
         'reserved_missing_timestamp' => "SELECT COUNT(*) FROM commercial_entitlement
@@ -104,7 +109,8 @@ final class CommercialEntitlementLifecycleAudit
                 'events' => $counts['events'],
             ],
             'finding_counts' => $findings,
-            'structural_checks_passed' => $findings === [] && $counts['entitlements'] > 0,
+            'structural_checks_passed' => $findings === [] && $counts['entitlements'] > 0
+                && $counts['events'] > 0,
             'note' => 'Not a payment, migration, event-order, historical-coverage or AEAT certification.',
         ];
     }
