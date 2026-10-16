@@ -160,6 +160,47 @@ final class Uc112VerifiedSharedIntentRetirementTest
         Assert::throws(SifException::class, fn () => (new VerifiedSharedIntentRetirementService())->retire($db, $proof, 'finance-test', true), 409);
     }
 
+    public function testSharedReplayRefusesLateBankEvidenceWithoutChangingHistoricalInvoices(): void
+    {
+        foreach (['GRUP', 'PACK'] as $source) {
+            foreach ([
+                'redsys_signed_callback_evidence',
+                'redsys_notifications',
+                'payment_transaction',
+                'payment_external_receipt_claim',
+                'redsys_callback_queue',
+            ] as $table) {
+                $db = $this->database($source, true);
+                $this->apply($db);
+                $before = $db->state();
+                $db->blocked = $table;
+                Assert::throws(SifException::class, fn () => $this->apply($db), 409);
+                Assert::same($before, $db->state());
+                Assert::same(2, $db->writes);
+                Assert::same([], $db->locks);
+            }
+        }
+    }
+
+    public function testSharedRetirementReplayRejectsForeignLedgerIdentity(): void
+    {
+        foreach (['GRUP', 'PACK'] as $source) {
+            foreach ([
+                'DS_ORDER' => '9999Other',
+                'UUID_OPERATION' => '33333333-3333-4333-8333-333333333333',
+                'IDPAG' => 99,
+                'SOURCE_TYPE' => 'OTHER',
+                'SOURCE_ID' => 'UNKNOWN',
+            ] as $column => $bad) {
+                $db = $this->database($source, true);
+                $this->apply($db);
+                $db->retired[$column] = $bad;
+                $this->rejects($db);
+                Assert::same(2, $db->writes);
+            }
+        }
+    }
+
     public function testPointerReleaseFailureRollsBackRetirementAndIntent(): void
     {
         $db = $this->database('GRUP'); $db->failRelease = true; $this->rejects($db);
@@ -212,6 +253,37 @@ final class Uc112VerifiedSharedIntentRetirementTest
         $db = $this->database('PACK', true);
         $this->changeSnapshot($db, function (array $s): array { unset($s['payment']); return $s; });
         $this->rejects($db);
+    }
+
+    /**
+     * Shared receipts must not permit a changed bank amount, currency,
+     * terminal or expiry after the first read, even when a previous F1
+     * and confirmed allocations must otherwise remain untouched.
+     */
+    public function testFrozenSharedTermsDriftingBeforeLockedReadFailClosed(): void
+    {
+        foreach (['GRUP', 'PACK'] as $channel) {
+            $initial = $this->database($channel, true);
+            $snapshot = json_decode($initial->intent['SNAPSHOT_JSON'], true);
+            $snapshot['price_revision'] = 'changed-after-checkout';
+            foreach ([
+                ['SNAPSHOT_JSON' => json_encode($snapshot, JSON_THROW_ON_ERROR)],
+                ['EXPIRES_AT' => '2000-01-02 00:00:00'],
+                ['EXPECTED_AMOUNT' => '140.00'],
+                ['CURRENCY' => 'USD'],
+                ['TERMINAL' => '2'],
+            ] as $change) {
+                $db = $this->database($channel, true);
+                $db->intent['CURRENCY'] = 'EUR';
+                $db->intent['TERMINAL'] = '1';
+                $db->concurrentIntentChangeOnSourceLock = $change;
+                Assert::throws(SifException::class, fn () => $this->apply($db), 409);
+                Assert::same(0, $db->writes);
+                Assert::same(null, $db->retired);
+                Assert::same([], $db->locks);
+                Assert::same(false, $db->inTransaction());
+            }
+        }
     }
 
     private function legacyPack(): Uc112SharedRetirementPdo
