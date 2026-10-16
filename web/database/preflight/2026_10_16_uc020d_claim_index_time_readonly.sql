@@ -1,0 +1,40 @@
+-- UC-020d · Comprovació NOMÉS DE LECTURA, per executar manualment
+-- a la BD WEB de DEV/PRE abans d'homologar SELECT ... FOR UPDATE.
+-- NO aplicar en producció sense autorització específica.
+-- No modifica estructura ni dades, no revela DNI, codi ni imports individuals.
+-- No és una migració; interpretar junt amb web/database/preflight/
+-- 2026_10_14_course_promotion_atomicity.sql.
+SELECT DATABASE() AS schema_name,
+       @@session.time_zone AS mysql_session_timezone,
+       @@global.time_zone AS mysql_global_timezone,
+       TIMEDIFF(NOW(), UTC_TIMESTAMP()) AS current_session_utc_offset;
+
+SELECT TABLE_NAME, ENGINE
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('promocions','inscripcions','course_enrollment_pricing_snapshot')
+ORDER BY TABLE_NAME;
+
+SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, COLUMN_TYPE, IS_NULLABLE, COLLATION_NAME
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND ((TABLE_NAME = 'promocions' AND COLUMN_NAME IN
+       ('ID','CODI_DESCOMPTE','DNI','MES','CURS','PERCENTATGE',
+        'USED','DATAI','DATAF','TIPUS_CALC','PREU','PREU_FIX','ACUM'))
+       OR (TABLE_NAME = 'course_enrollment_pricing_snapshot' AND COLUMN_NAME IN
+       ('ID_INSC','IDPAG','DISCOUNT_KIND','PROMOTION_REF_ID')))
+ORDER BY TABLE_NAME, ORDINAL_POSITION;
+
+-- Only schema metadata: list whether a B-tree can seek by coupon code,
+-- and whether it actually enforces uniqueness (NON_UNIQUE = 0).
+-- Having an index is not a substitute for verifying concurrency in MySQL.
+SELECT INDEX_NAME,
+       MIN(NON_UNIQUE) AS NON_UNIQUE,
+       GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS indexed_columns,
+       MAX(CASE WHEN SEQ_IN_INDEX = 1 AND COLUMN_NAME = 'CODI_DESCOMPTE'
+                THEN 1 ELSE 0 END) AS code_is_leading_column
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME = 'promocions'
+GROUP BY INDEX_NAME
+ORDER BY code_is_leading_column DESC, NON_UNIQUE ASC, INDEX_NAME;
