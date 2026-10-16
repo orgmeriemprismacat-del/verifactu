@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * WEB owns the enrollment. Only its existing membership validation state changes.
+ * No repricing, payer reassignment, fiscal writes, or SMTP.
+ */
+final class UsocSecretaryLegacyWriter
+{
+    public function inspect(\PDO $webDb, int $idInsc): array
+    {
+        return $this->read($webDb, $idInsc, false);
+    }
+
+    public function apply(\PDO $webDb, int $idInsc, int $desiredValidDesc): array
+    {
+        if (!in_array($desiredValidDesc, [1, 2], true)) {
+            throw SifException::validation('Invalid USOC secretary decision');
+        }
+        if ($webDb->inTransaction()) {
+            throw SifException::conflict('Unexpected open WEB transaction for secretary decision');
+        }
+        $webDb->beginTransaction();
+        try {
+            $current = $this->read($webDb, $idInsc, true);
+            $before = $current['valid_desc'];
+            if ($before === $desiredValidDesc) {
+                $webDb->commit();
+                return $current;
+            }
+            if ($before !== 0) {
+                throw SifException::conflict('The WEB enrollment already has a different validation decision');
+            }
+            $stmt = $webDb->prepare(
+                'UPDATE inscripcions SET VALID_DESC = ? '
+                . 'WHERE ID = ? AND TIPUS_DESC = 4 AND VALID_DESC = 0 '
+                . 'AND USOC_PAYMENT_MODEL = ?'
+            );
+            $stmt->execute([$desiredValidDesc, $idInsc, $current['payment_model']]);
+            if ($stmt->rowCount() !== 1) {
+                throw SifException::conflict('USOC validation changed concurrently; reconcile before retry');
+            }
+            $webDb->commit();
+            $current['valid_desc'] = $desiredValidDesc;
+            return $current;
+        } catch (\Throwable $error) {
+            if ($webDb->inTransaction()) {
+                $webDb->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function read(\PDO $webDb, int $idInsc, bool $forUpdate): array
+    {
+        if ($idInsc <= 0) {
+            throw SifException::validation('Invalid USOC enrollment identifier');
+        }
+        $sql = 'SELECT ID, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT, '
+            . 'NOM, COGNOMS, CURS, MES, IDPAG '
+            . 'FROM inscripcions WHERE ID = ? LIMIT 2';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+        $stmt = $webDb->prepare($sql);
+        $stmt->execute([$idInsc]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1 || !is_array($rows[0])) {
+            throw SifException::conflict('USOC enrollment missing or ambiguous in WEB');
+        }
+        $row = $rows[0];
+        if ((int) ($row['ID'] ?? 0) !== $idInsc
+            || (int) ($row['TIPUS_DESC'] ?? -1) !== 4
+            || !in_array((int) ($row['VALID_DESC'] ?? -1), [0, 1, 2], true)) {
+            throw SifException::conflict('Enrollment is not an eligible USOC validation case');
+        }
+        $model = (string) ($row['USOC_PAYMENT_MODEL'] ?? '');
+        if (!in_array($model, ['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'], true)
+            || ($model === 'ENTITY_FINANCING'
+                && strtoupper(trim((string) ($row['ENTITAT'] ?? ''))) !== 'USOC')) {
+            throw SifException::conflict('WEB enrollment has an ambiguous USOC payment model');
+        }
+        return [
+            'id_insc' => $idInsc,
+            'payment_model' => $model,
+            'valid_desc' => (int) $row['VALID_DESC'],
+            'name' => trim((string) ($row['NOM'] ?? '') . ' ' . (string) ($row['COGNOMS'] ?? '')),
+            'course' => (string) ($row['CURS'] ?? ''),
+            'edition' => (string) ($row['MES'] ?? ''),
+            'idpag' => (int) ($row['IDPAG'] ?? 0),
+        ];
+    }
+}
