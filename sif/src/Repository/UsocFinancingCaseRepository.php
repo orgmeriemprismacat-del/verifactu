@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 
@@ -208,11 +209,20 @@ final class UsocFinancingCaseRepository
             throw SifException::conflict('USOC financing case already references another student invoice');
         }
 
-        if (
-            number_format((float) $existing['STUDENT_AMOUNT'], 2, '.', '') !== number_format((float) $studentAmount, 2, '.', '')
-            || number_format((float) $existing['ENTITY_AMOUNT'], 2, '.', '') !== number_format((float) $entityAmount, 2, '.', '')
-        ) {
-            throw SifException::conflict('USOC financing case amount mismatch');
+        // A replay must match exact frozen amounts, not rounded approximations.
+        foreach (['STUDENT_AMOUNT' => $studentAmount, 'ENTITY_AMOUNT' => $entityAmount] as $field => $amount) {
+            $stored = $existing[$field] ?? null;
+            if (!is_int($stored) && !is_string($stored)) {
+                throw SifException::conflict('USOC financing case amount mismatch');
+            }
+            try {
+                $matches = DecimalAmount::cents($stored) === DecimalAmount::cents($amount);
+            } catch (\InvalidArgumentException) {
+                $matches = false;
+            }
+            if (!$matches) {
+                throw SifException::conflict('USOC financing case amount mismatch');
+            }
         }
     }
 }
