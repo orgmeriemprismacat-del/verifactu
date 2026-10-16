@@ -126,3 +126,10 @@ S'han reexecutat **sis runners, tots PASS** sobre fonts amb blob Git exacte, en 
 **Manifest:** el test `run-uc051-release-manifest-contract.php` ha estat executat localment amb manifest sintètic que declara quatre fitxers (**PASS 4/4**) i amb una variant sintètica que omet dos serveis (**FAIL esperat, exit 1**). El manifest real de main blob `ed6511e...` s'ha llegit i també omet els dos serveis, però **NO** s'ha executat el builder de release ni modificat el manifest d'un altre front. Dependència a #976, [comentari](https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6226465128). La PR #968 manté aquest guard vermell de composició fins a reconciliar-lo.
 
 **Evidència exacta i límits:** [evidencia-errors-intent-2026-10-17.json](evidencia-errors-intent-2026-10-17.json). Cap merge de #968, desplegament, FTP, DDL, flags, dades operatives, enviaments ni pagaments bancaris. La implementació del nucli receptor queda en branca i les proves pròpies disponibles tenen resultat PASS; **integració principal i verificació d'entorn continuen NO-GO**.
+
+
+## Últim tall de reconciliació (17/10, sense merge a main)
+
+El codi i la documentació de #968 s'han tornat a promoure selectivament, **byte-per-byte**, sobre `main@44a360f1af8f18d5d172bd16ed2f71b35241851b` (un commit nou UC-019 sense cap overlap amb aquest lot), al commit `873e1db6d530497ce9d4121d4e4ce1c71a8abe61`. S'han contrastat **30 paths de #968** davant els 14 paths modificats pel main nou: **zero conflictes directes**. L'anterior cap `8ae47c975dd8f9066c9fa15d03533de265172f59` es preserva a `archive/uc051-before-main-refresh-8ae47c97-20261017`.
+
+Aquesta reconciliació **no altera els blobs executables que es van provar localment**; l'evidència exacta de **95 assercions PASS** és aplicable a aquests fitxers, amb els seus límits explícits (PDO/HMAC simulats, no DB/HTTP real). La branca continua pendent de merge autoritzat. El manifest PAY continua sense els dos serveis nous a la revisió documentada de main i el front propietari ha rebut la dependència; **no s'edita aquí**. Cap SQL, FTP, flags o deploy.
