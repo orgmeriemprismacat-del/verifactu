@@ -75,7 +75,7 @@ $check('Declared fiscal document requires canonical UC087 guard; preserves prove
     $adjusted['payload']['billing']['nif'] = 'B12345674';
     $adjusted['payload']['uc004_context']['billing_document_source'] = 'OPERATOR_DECLARED';
     $adjusted['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($adjusted['payload']);
-    if (!class_exists(\\Prisma\\Sif\\Service\\FiscalRecipientIdentificationBoundary::class)) {
+    if (!class_exists(\Prisma\Sif\Service\FiscalRecipientIdentificationBoundary::class)) {
         $mustDeny(static fn() => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
             $adjusted, $adjusted['fingerprint'], 'operador-test', $actor
         ), 409);
