@@ -1,6 +1,6 @@
 # UC-128 · Auditoria del límit postal i consolidació controlada (16/10/2026)
 
-**Estat:** AUDITORIA ESTÀTICA PARCIAL · NO-GO · PENDENT DECISIÓ FUNCIONAL. Aquest document no acredita execució E2E ni implementació postal completa.
+**Estat:** AUDITORIA ESTÀTICA PARCIAL · NO-GO · **FASES FUNCIONALS ACORDADES**; resten decisions operatives/fiscals i implementació. Aquest document no acredita execució E2E ni implementació postal completa.
 
 ## Tall exacte
 - main: `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`.
@@ -16,7 +16,7 @@
 ## Regla vigent / límit
 La factura emesa i el seu snapshot fiscal són immutables. La normalització postal és **abans** de congelar receptor i adreça; no s'actualitzen retroactivament `BILLING_*` o PDF. El receptor empresa no hereta automàticament l'adreça de la inscripció. No s'accepta una proposta geogràfica com a confirmació del receptor.
 
-**PENDENT DE DECISIÓ (UC128-DEC-001):** font postal autoritativa i versionat, formats per país, responsable de discrepàncies, què bloqueja emissió i què passa amb una intenció Redsys ja congelada. No introduir heurístiques de CP espanyol universals ni aprovar automàticament `poblacions_validar`.
+**ACORDADA PRIORITZACIÓ** segons [DEC-UC128-MINIM-2026-10-16-01](../../../00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md): primer identificació/confirmació de receptor i dades fiscals necessàries; la manca de normalitzador geogràfic no bloqueja per si sola el desenvolupament; validació automàtica CP–població, propostes i servei extern queden per a una fase posterior. **PENDENT UC128-DEC-001 parcial:** requisits precisos per país i tipus de document, qui resol contradiccions conegudes i en quins casos és obligatòria la revisió; no són aprovats per aquest acord. No introduir heurístiques de CP espanyol universals ni aprovar automàticament `poblacions_validar`.
 
 ## Recorregut efectivament comprovat al codi (parcial)
 1. `LegacyCourseSnapshotRepository::findInscriptionByIdpag` llegeix `ADRECA`, `Codi_Postal`, `Poblacio` de `inscripcions`.
@@ -34,11 +34,12 @@ La factura emesa i el seu snapshot fiscal són immutables. La normalització pos
 | `InvoiceRepository.php` | Ja consolidat com a writer fiscal immutable | Preservar |
 | `documentacio-pendent-validacio/06-fitxes-funcionals/uc-128.md` | Històric; pendent revalidació completa | No promocionar en bloc |
 | `documentacio-pendent-validacio/07-uml-integrat/uc-128-*.md` | Històric; models OBJECTIU i PARCIAL | Conservar i distingir d'executable |
-| Adaptador/servei postal, decisió, repositori i proves finals | Pendent de determinar / implementar | Esperar contracte aprovat i coordinar dependències |
+| Confirmació mínima del receptor i dades pre-snapshot | Parcial / pendent de traça E2E | Aplicar la decisió aprovada; coordinar amb UC-112 i UC-069, sense competir |
+| Normalitzador geogràfic avançat (font/versió/catàleg/propostes) | Fase posterior acordada, no acreditada | No condicionar el desenvolupament nominal només a aquesta integració |
 | `codi-drive/` i `original/` de formularis i writers | Comparació funcional pendent per fitxer | No restaurar GET, SQL fiscal antic ni copiar en bloc |
 
 ## Errors i recuperació exigits, no acreditats
-- CP/població discrepants: proposar revisió; cap correcció silenciosa.
+- CP/població **conegudament** discrepants: no corregir-les silenciosament; el criteri exacte de revisió manual abans d'emetre resta pendent. L'absència d'un servei postal extern no bloqueja per si sola el desenvolupament.
 - País estranger: no forçar CP espanyol; política de país encara no aprovada.
 - Receptor empresa diferent d'alumne: utilitzar la font fiscal confirmada.
 - Canvi després de `DS_ORDER`: mantenir snapshot signat immutable; determinar nova confirmació/intenció.
@@ -56,6 +57,6 @@ UC-112 (snapshot pre-TPV; PR #935 oberta), UC-069 (receptor entitat), UC-120 (ca
 - **DESPLEGAT:** NO. Sense merge, FTP, migració, flags o dades modificades.
 
 ## Criteris pendents abans de GO
-Aprovar la política postal amb ID al registre; inspeccionar writers i adaptadors WEB/INTRA respecte de `codi-drive` i `original`; integrar gate pre-snapshot en el front propietari sense competir amb #935; persistir original/proposta/font/decisió/versió, idempotència i traça; proves CP/ciutat, països, receptor empresa, DS_ORDER antic, concurrència, fallo de propagació i factura emesa; validar amb MySQL i E2E d'entorn autoritzat.
+Prioritat acordada i registrada (DEC-UC128-MINIM-2026-10-16-01): comprovar dades fiscals exigibles i confirmació del receptor abans de snapshot, sense condicionar-ho a una API postal avançada. **Resten pendents:** contrastar camps fiscals obligatoris per país/tipus de factura, autorització/confirmació, i gestió de contradiccions conegudes; inspeccionar writers i adaptadors WEB/INTRA respecte de `codi-drive` i `original`; integrar el gate mínim pre-snapshot en el front propietari sense competir amb #935; acreditar traça, idempotència i proves de receptor empresa, DS_ORDER, concurrència, fallada de propagació i factura emesa; validar amb MySQL i E2E autoritzat. La font postal, proposta, regla versionada, validació CP/ciutat i normalitzador automàtic són **fase posterior**, no un gate de desenvolupament per si sols.
 
 **Aquest dossier és una peça de consolidació documental limitada i no un tancament funcional.**
