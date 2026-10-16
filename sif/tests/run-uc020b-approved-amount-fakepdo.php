@@ -14,6 +14,7 @@ final class Uc020bAmountPdo extends PDO
 {
     public array $op; public array $case; public array $works;
     public bool $active=false;public bool $failUpdate=false;public bool $duplicateWork=false;
+    public bool $returnFalseBegin=false;public bool $returnFalseCommit=false;
     private array $backup=[];
     public function __construct(){
         $uuid='11111111-1111-4111-8111-111111111111';
@@ -31,8 +32,8 @@ final class Uc020bAmountPdo extends PDO
             'PAYLOAD_JSON'=>json_encode(['decision'=>'APPROVED','validation'=>$validation,'operation'=>$uuid,'subject'=>'BENEF:712'],JSON_THROW_ON_ERROR)]];
     }
     public function inTransaction():bool{return $this->active;}
-    public function beginTransaction():bool{$this->backup=[$this->case,$this->works];$this->active=true;return true;}
-    public function commit():bool{$this->active=false;return true;}
+    public function beginTransaction():bool{if($this->returnFalseBegin)return false;$this->backup=[$this->case,$this->works];$this->active=true;return true;}
+    public function commit():bool{if($this->returnFalseCommit)return false;$this->active=false;return true;}
     public function rollBack():bool{[$this->case,$this->works]=$this->backup;$this->active=false;return true;}
     public function prepare(string $query,array $options=[]):PDOStatement|false{return new Uc020bAmountStatement($this,$query);}
 }
@@ -119,6 +120,15 @@ code(422,fn()=>binder()->bind(new Uc020bAmountPdo(),'secretary','bad-id'),'malfo
 try { new SensitiveDiscountApprovedAmountBinder([],static fn()=>true,static fn()=>[]);ok(false,'missing status policy'); }
 catch(SifException $e) {ok($e->getCode()===503,'missing status policy');}
 
+
+$db=new Uc020bAmountPdo();$db->returnFalseBegin=true;
+code(503,fn()=>binder()->bind($db,'secretary',VALIDATION),'approved binder refuses BEGIN false');
+ok(!$db->inTransaction()&&$db->case['RESULT_DISCOUNT_AMOUNT']===null,'BEGIN false never records amount');
+$db=new Uc020bAmountPdo();$db->returnFalseCommit=true;
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'approved binder refuses COMMIT false');
+ok(!$db->inTransaction()&&$db->case['RESULT_DISCOUNT_AMOUNT']===null,'COMMIT false rolls back tentative amount');
+$db=new Uc020bAmountPdo();binder()->bind($db,'secretary',VALIDATION);$db->returnFalseCommit=true;
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'approved binder replay requires COMMIT true');
 
 echo 'UC020b approved amount: '.$passed.' PASS / '.$failed.' FAIL'.PHP_EOL;
 exit($failed?1:0);
