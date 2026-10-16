@@ -4,7 +4,7 @@
 **Límit explícit:** recepció i processament **asíncron compartit Redsys en PAY/SIF**, des d'un callback signat amb intenció vàlida fins a resultat de liquidació, projecció prevista i transició terminal o incidència; no és una certificació global de tots els checkouts i variants P1.  
 **Baseline revisat:** `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8` (16/10/2026).  
 **Tipus d'avaluació:** lectura, traçabilitat i contrast **estàtic** de codi/PR; **cap prova executada en aquesta passada**, per instrucció expressa de la responsable.  
-**Regla de classificació:** [DEC-GOV-UC-DEV-2026-10-16-01](../../../../00-control/01-governanca/DEC-GOV-UC-DEV-2026-10-16-01.md).
+**Regla de classificació:** [DEC-GOV-UC-DEV-2026-10-16-01](../../../00-control/01-governanca/DEC-GOV-UC-DEV-2026-10-16-01.md).
 
 ## Què queda certificat com a desenvolupament integrat
 
