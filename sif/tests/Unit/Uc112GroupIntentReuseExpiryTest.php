@@ -9,10 +9,10 @@ use Prisma\Sif\Service\RedsysGroupPaymentIntentService;
 use Prisma\Sif\Tests\Support\Assert;
 
 /**
- * UC-112: specialised GRUP reuse needs the same strict UTC expiry as the
- * generic Redsys intent creator. No banking, database or E2E is exercised.
- * This probe is deliberately RED against main until #852/#862 reconcile
- * the production file. Do not enable in the green CI workflow yet.
+ * UC-112 specialised GRUP reuse: enforce exact UTC deadline and immutable PAY
+ * terms through a narrow reflection-based unit boundary. This test is now
+ * expected GREEN against the selective owner-derived UTC integration.
+ * No real database, bank or end-to-end checkout is exercised.
  */
 final class Uc112GroupIntentReuseExpiryTest
 {
