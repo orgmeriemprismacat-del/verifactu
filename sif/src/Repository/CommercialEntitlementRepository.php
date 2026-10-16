@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\CommercialEntitlementReplayEvidence;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 
@@ -133,10 +134,10 @@ final class CommercialEntitlementRepository
 
         if ($status === 'RESERVED') {
             $event = $this->findEquivalentEvent($db, (string) $entitlement['UUID_ENTITLEMENT'], 'RESERVE', $idempotencyKey);
-            if ($event !== null) {
-                return ['status' => 'RESERVED', 'reused' => true];
-            }
-            throw SifException::conflict('Gift entitlement is already reserved');
+            // An event with the same key is not automatically a successful
+            // reservation; it must prove the committed transition.
+            CommercialEntitlementReplayEvidence::assertReserved($entitlement, $event, $idempotencyKey);
+            return ['status' => 'RESERVED', 'reused' => true];
         }
 
         if (!in_array($status, ['ISSUED', 'ACTIVE'], true)) {
@@ -187,10 +188,10 @@ final class CommercialEntitlementRepository
 
         if ($status === 'CONSUMED') {
             if ((string) ($entitlement['CONSUMED_UUID_OPERATION'] ?? '') === $uuidOperation) {
-                $event = $this->findEquivalentEvent($db, $uuidEntitlement, 'CONSUME', $idempotencyKey);
+                $this->assertConsumedReplay($db, $entitlement, $uuidOperation, $idempotencyKey);
                 return [
                     'status' => 'CONSUMED',
-                    'reused' => $event !== null,
+                    'reused' => true,
                     'uuid_operation' => $uuidOperation,
                 ];
             }
@@ -228,6 +229,33 @@ final class CommercialEntitlementRepository
         ]);
 
         return ['status' => 'CONSUMED', 'reused' => false, 'uuid_operation' => $uuidOperation];
+    }
+
+    /**
+     * Prove an already consumed GIFT really has the matching successful
+     * immutable CONSUME event. Called by the live redemption replay path
+     * under its existing entitlement row lock and SIF transaction.
+     * Never creates, consumes, releases or repairs a right.
+     */
+    public function assertConsumedReplay(
+        \PDO $db,
+        array $entitlement,
+        string $uuidOperation,
+        string $idempotencyKey
+    ): void {
+        $this->assertGift($entitlement);
+        $event = $this->findEquivalentEvent(
+            $db,
+            (string) ($entitlement['UUID_ENTITLEMENT'] ?? ''),
+            'CONSUME',
+            $idempotencyKey
+        );
+        CommercialEntitlementReplayEvidence::assertConsumed(
+            $entitlement,
+            $event,
+            $uuidOperation,
+            $idempotencyKey
+        );
     }
 
     public function release(
