@@ -20,7 +20,7 @@ final class InvoiceBeforePaymentFiscalConfirmation
         if ($actorId === '' || strlen($actorId) > 120
             || preg_match('/[\x00-\x1f\x7f]/D', $actorId) === 1
             || $actorRole === '' || strlen($actorRole) > 80
-            || preg_match('/[^A-Z0-9_:\-]/D', $actorRole) === 1) {
+            || preg_match('/[\x00-\x1f\x7f,]/D', $actorRole) === 1) {
             throw SifException::forbidden('UC069 requires an identified, authorized INTRANET actor and role');
         }
 
