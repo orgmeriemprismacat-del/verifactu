@@ -13,6 +13,7 @@ const writer = read('web/ajax/enviarInscripcio.php');
 const meeting = read('web/ajax/obtenirCodisPromo.php');
 const mailTemplate = read('web/templates/inscripcions/enviamentInscripcioCurt.php');
 const mailFormatter = read('web/inc/CoursePromotionMailDescription.php');
+const pureRunner = read('web/tests/run-uc020d-pure.php');
 const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
 const entries = [...(manifest.webFiles || []), ...(manifest.webRuntimeFiles || [])];
 const occurrences = (str,needle) => str.split(needle).length-1;
@@ -61,6 +62,11 @@ const check = [
       && !mailTemplate.includes("explode('|', $promocioAplicada)[2]")],
   ['strict mail helper included once in runtime manifest',
     entries.filter(x=>x==='inc/CoursePromotionMailDescription.php').length === 1],
+  ['no undefined optional fragments in real mail template',
+    mailTemplate.includes("$textPagament = '';")
+      && mailTemplate.includes("$textTipusDescompte = '';")],
+  ['synthetic real-template regression is in the pure runner',
+    pureRunner.includes("'uc020d_promotion_email_template_pure_test.php' => 18")],
   ['fingerprint listed once in manifest', entries.filter(x=>x==='inc/CoursePromotionClaimFingerprint.php').length === 1],
   ['meeting helper listed once in manifest', entries.filter(x=>x==='inc/MeetingPromotionPreview.php').length === 1],
   ['no claim when pricing rollback disables commercial validation', writer.indexOf('promoBlockedByPricingRollback(') < writer.indexOf('mustValidateSubmittedDiscount(')],
