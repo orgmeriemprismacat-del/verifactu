@@ -67,6 +67,13 @@ final class InvoicePayloadValidator
             $payload['billing'][$key] = trim($payload['billing'][$key]);
         }
 
+        // All full invoices/rectifications must be representable by the current
+        // official AEAT recipient identifier field before any fiscal write.
+        // F2 (simplified invoice) remains outside this recipient-specific guard.
+        if ($payload['type'] !== 'F2') {
+            FiscalRecipientIdentificationBoundary::assertRepresentableAsNif($payload['billing']);
+        }
+
         if (!is_array($payload['totals'])) {
             throw SifException::validation('Invalid totals block');
         }
