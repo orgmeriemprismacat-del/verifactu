@@ -74,6 +74,18 @@ $cases = [
     ['captured-missing-notification-order',
         array_replace($notification, ['DS_ORDER' => null]),
         $job, [$captured], 'REVIEW'],
+    ['captured-matching-notification-idpag',
+        array_replace($notification, ['IDPAG' => 701]),
+        $job, [$captured], 'CONFIRMED'],
+    ['captured-contradictory-notification-idpag',
+        array_replace($notification, ['IDPAG' => 702]),
+        $job, [$captured], 'REVIEW'],
+    ['captured-floating-notification-idpag',
+        array_replace($notification, ['IDPAG' => 701.0]),
+        $job, [$captured], 'REVIEW'],
+    ['captured-leading-zero-notification-idpag',
+        array_replace($notification, ['IDPAG' => '0701']),
+        $job, [$captured], 'REVIEW'],
     ['captured-ko-coherent', $rejected, null, [array_replace($captured, ['RESPONSE_CODE' => '0190'])], 'REJECTED'],
     ['captured-without-notification', null, null, [$captured], 'REVIEW'],
     ['captured-hash-mismatch', $notification, $job, [array_replace($captured, ['PAYLOAD_HASH' => str_repeat('b', 64)])], 'REVIEW'],
@@ -103,6 +115,9 @@ foreach (['CURS', 'USOC_ALUMNE'] as $source) {
                 'captured-case-alias-in-notification',
                 'captured-contradictory-notification-order',
                 'captured-missing-notification-order',
+                'captured-contradictory-notification-idpag',
+                'captured-floating-notification-idpag',
+                'captured-leading-zero-notification-idpag',
             ], true)) {
                 // A corrupted notification must not permit access to
                 // another callback's processed queue/job.
