@@ -8,6 +8,7 @@ on:
       - "sif/src/Service/InvoiceBeforePaymentCommandService.php"
       - "sif/src/Service/InvoiceBeforePaymentService.php"
       - "sif/tests/run-uc069-confirmation-no-db.php"
+      - "sif/tests/run-uc087-owner-fallback-no-db.php"
       - "sif/tests/run-uc069-persistence-no-db.php"
       - "sif/tests/run-uc069-sif-http-consent-no-db.php"
       - "sif/tests/run-uc069-province-no-db.php"
@@ -53,6 +54,7 @@ jobs:
           php -l sif/src/Service/InvoiceBeforePaymentService.php
           php -l sif/public/api/factures/before-payment.php
           php -l sif/tests/run-uc069-confirmation-no-db.php
+          php -l sif/tests/run-uc087-owner-fallback-no-db.php
           php -l sif/tests/run-uc069-persistence-no-db.php
           php -l sif/tests/run-uc069-sif-http-consent-no-db.php
           php -l sif/tests/run-uc069-province-no-db.php
@@ -79,6 +81,8 @@ jobs:
           php -l intranet/tests/test-uc087-entity-cif-selector-static.php
       - name: UC-069 pure fiscal acceptance
         run: php sif/tests/run-uc069-confirmation-no-db.php
+      - name: UC-087 legacy ES compatibility and operator replacement require installed guard
+        run: php sif/tests/run-uc087-owner-fallback-no-db.php
       - name: UC-069 persistence and replay seam (no database)
         run: php sif/tests/run-uc069-persistence-no-db.php
       - name: UC-069 full HTTP validator unit methods (no database)
