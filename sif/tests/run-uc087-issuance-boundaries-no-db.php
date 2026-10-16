@@ -106,6 +106,35 @@ try {
             }
         }
     }
+    // A visible name/address can still contain XML 1.0-illegal codepoints.
+    // Reject those at validation/freeze, never after an immutable ALTA.
+    $xmlInvalidText = [
+        'embedded NUL' => "Jo\x00an",
+        'embedded U+0001' => "Jo\x01an",
+        'embedded vertical tab' => "Jo\x0Ban",
+        'embedded U+FFFE' => "Jo\u{FFFE}an",
+        'embedded U+FFFF' => "Jo\u{FFFF}an",
+    ];
+    foreach (['name', 'address', 'cp', 'city', 'province'] as $field) {
+        foreach ($xmlInvalidText as $label => $badValue) {
+            $candidate = $spanish;
+            $candidate['billing'][$field] = $badValue;
+            uc087BoundaryReject("XML-unsafe {$field}: {$label}", 422,
+                static fn() => $factory->freeze($candidate, 'A2026/000020', $date));
+            if ($field === 'name') {
+                uc087BoundaryReject("validator XML-unsafe name: {$label}", 422,
+                    static fn() => $validator->validate($candidate));
+            }
+        }
+    }
+    $xmlEscapable = $spanish;
+    $xmlEscapable['billing']['name'] = 'Société & Associats';
+    $xmlEscapable['billing']['address'] = 'Carrer del <Pont>, 2';
+    $safeXmlValidated = $validator->validate($xmlEscapable);
+    $safeXmlFrozen = $factory->freeze($safeXmlValidated, 'A2026/000021', $date);
+    uc087BoundaryPass('XML-escapable recipient text stays frozen unchanged',
+        $safeXmlFrozen['invoice']['billing'] === $safeXmlValidated['billing']);
+
     $accented = $spanish;
     $accented['billing']['name'] = 'Société Côte d’Azur';
     $accented['billing']['address'] = 'Carrer Àngel, 12';
