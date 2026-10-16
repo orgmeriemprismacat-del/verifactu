@@ -14,9 +14,14 @@ declare(strict_types=1);
  */
 $sifRoot = dirname(__DIR__);
 $results = [];
-$report = static function (string $name, bool $ok, string $detail) use (&$results): void {
+$records = [];
+$jsonMode = in_array('--json', $argv ?? [], true);
+$report = static function (string $name, bool $ok, string $detail) use (&$results, &$records, $jsonMode): void {
     $results[] = $ok;
-    echo ($ok ? '[PASS] ' : '[FAIL] ') . $name . ': ' . $detail . PHP_EOL;
+    $records[] = ['name' => $name, 'status' => $ok ? 'PASS' : 'FAIL', 'detail' => $detail];
+    if (!$jsonMode) {
+        echo ($ok ? '[PASS] ' : '[FAIL] ') . $name . ': ' . $detail . PHP_EOL;
+    }
 };
 
 $read = static function (string $relative) use ($sifRoot): ?string {
@@ -31,6 +36,10 @@ $sifFiles = is_array($manifest) && isset($manifest['sifFiles'])
 $report('PAY manifest parses and has sifFiles',
     is_array($manifest) && isset($manifest['sifFiles']) && is_array($manifest['sifFiles']),
     'sif/config/pay-domain-deployment.json');
+
+$report('PAY manifest has no duplicate sifFiles',
+    count($sifFiles) === count(array_unique($sifFiles)),
+    'duplicate package paths must not silently mask a missing dependency');
 
 // The additive migration must be *packaged*, not executed by this script.
 $needed = [
@@ -74,7 +83,22 @@ $report('Status reader checks signed callback evidence',
         && str_contains($status, 'redsys_signed_callback_evidence'),
     'structural guard only; no actual bank response or worker executed');
 
+$retirementCli = $read('scripts/lib/verified-intent-retirement-cli.php');
+$report('Private retirement CLI refuses non-DEV/TEST environments',
+    $retirementCli !== null
+        && str_contains($retirementCli, "PHP_SAPI !== 'cli'")
+        && str_contains($retirementCli, "getenv('SIF_ENV')")
+        && str_contains($retirementCli, "'development', 'dev', 'test', 'testing'"),
+    'static only; runtime environment and private evidence custody not exercised');
+
 $retirement = $read('src/Service/VerifiedIntentRetirementService.php');
+$report('Retirement requires final unpaid bank proof and an evidence digest',
+    $retirement !== null
+        && str_contains($retirement, "bank_verified_unpaid")
+        && str_contains($retirement, "bank_final_closed")
+        && str_contains($retirement, "evidence_sha256")
+        && str_contains($retirement, "verified_at"),
+    'static proof gate only; bank verification is performed outside this check');
 $lockedTermsMatch = $retirement !== null;
 foreach (['SNAPSHOT_JSON', 'EXPECTED_AMOUNT', 'CURRENCY', 'TERMINAL', 'EXPIRES_AT'] as $field) {
     $predicate = "(\$intent['{$field}'] ?? null) !== (\$initial['{$field}'] ?? null)";
@@ -126,5 +150,15 @@ $report('Generic reuse distinguishes explicit invalid deadline from SQL NULL',
 
 $passed = count(array_filter($results));
 $failed = count($results) - $passed;
-echo "UC-112 static contract: {$passed} PASS / {$failed} FAIL; no I/O mutations." . PHP_EOL;
+if ($jsonMode) {
+    echo json_encode([
+        'scope' => 'read_only_static_source_contract',
+        'passed' => $passed,
+        'failed' => $failed,
+        'checks' => $records,
+        'environment_or_bank_test' => false,
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), PHP_EOL;
+} else {
+    echo "UC-112 static contract: {$passed} PASS / {$failed} FAIL; no I/O mutations." . PHP_EOL;
+}
 exit($failed === 0 ? 0 : 1);
