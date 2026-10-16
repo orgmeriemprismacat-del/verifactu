@@ -1713,15 +1713,27 @@ class DescompteGrup {
 		$stmt->fetch();
 		$connexio->closeStmt();
 
-		$cipher = "AES-128-CBC";
-
-		$ivlen = openssl_cipher_iv_length($cipher);
-		$iv = openssl_random_pseudo_bytes($ivlen);
-		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-		$hashIdPag = base64_encode( $iv.$hmac.$ciphertext_raw );
-
-		$urlIdPag = PrismaPayUrls::url('/pagaments/').$hashIdPag;
+		// UC-015/016: shared PACK/GRUP invitation format, inactive unless
+		// the WEB token cutover and business TTL have both been configured.
+		require_once __DIR__ . '/inc/GroupedPaymentAccessToken.php';
+		require_once __DIR__ . '/inc/GroupedPaymentTokenPolicy.php';
+		if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
+			$hashIdPag = GroupedPaymentAccessToken::encode(
+				$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
+			);
+		} else {
+			// Historical token for existing non-cutover workflows only.
+			$cipher = "AES-128-CBC";
+			$ivlen = openssl_cipher_iv_length($cipher);
+			$iv = openssl_random_pseudo_bytes($ivlen);
+			$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
+			$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
+			$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
+		}
+		// The persisted journal RETURN_TOKEN is the opaque token, not a URL.
+		$urlIdPag = PrismaPayUrls::url('/pagaments/')
+			. (str_starts_with($hashIdPag, GroupedPaymentAccessToken::PREFIX) ? '#' : '')
+			. $hashIdPag;
 
 		// El responsable es guardara atomicament amb els alumnes DESPRES del correu intern.
 
