@@ -1,5 +1,34 @@
 # Adaptacions de la intranet principal
 
+## Control de vigència de l'esquema INTRANET — 14/10/2026
+
+**Aquest apartat preval sobre els recomptes històrics datats de 10–11/10 que es conserven més avall.** No són quatre revisions que s'hagin d'importar en cadena, sinó *variants de composició i data*. El nombre de taules, per si sol, no certifica el seu DDL, desplegament ni migracions aplicades.
+
+| Variant | Total | Composició / motor | Funció |
+| --- | ---: | --- | --- |
+| **Bootstrap legacy** | **14** | Export històric de `intranet_prisma`, MyISAM | Reproducció estricta de l'esquema antic; **no** barrejar amb el greenfield. |
+| **Greenfield base** | **15** | **11** taules històriques conservades + **4** de nova arquitectura, InnoDB/utf8mb4 | Model nou de referència, sense les dues taules de notificacions. |
+| **Variant intermèdia** | **16** | Conserva `model_calendaris` del model antic, exclosa del greenfield vigent | Compatible amb un import anterior; **no** fer `DROP` ni tornar a importar sense inspecció. |
+| **Model nou ampliat** | **17** | **15** del greenfield + `notificacions` + `notificacions_usuaris` | Ampliació separada per al circuit de notificacions SIF→INTRANET. |
+
+**Baselines conegudes, sense inspecció live en aquesta revisió:**
+- `intra_dev`: l'export DDL del tall **11/10/2026** descriu **17 taules**, incloses les dues de notificacions. És evidència d'aquell tall, **no** una revalidació de l'estat desplegat avui ni del funcionament del writer/consumer.
+- `intra_pre`: **baseline físic pendent de contrast** (taules, motors, claus, índexs, migracions, dades i permisos); no extrapolar-li ni el recompte de DEV ni la declaració anterior de BD buida.
+- `intranet_prisma` (PROD): el dump **10/10/2026** descriu **14 taules MyISAM**. És la referència històrica, no una consulta actual a producció, i **no s'ha modificat**.
+- No hi ha una BD TEST d'INTRANET independent confirmada. Els recomptes de scripts SQL no són un inventari de les bases físiques.
+
+**Regla d'importació:** inventariar la baseline de cada entorn i confrontar-la amb els SQL per taula i per migració, sense repetir cap bootstrap ni aplicar a cegues migracions additives que ja estiguin incorporades. El preflight ha de distingir, com a mínim, 15/16/17 taules, presència de `model_calendaris`, taules de notificacions, motors, codificació, FKs, índexs i estat dels permisos. Conservar la taula antiga fins a decidir-ne la retirada amb dades i consumidors verificats. Registrar resultat, data i procedència de cada import real.
+
+**Permisos:** les taules `intra_user_role`, `intra_role_permission` i `intra_apartat_permission` no activen per si soles l'autorització nova. Mapar els ACL legacy (`usuaris.ROLS`, `funcionalitats.ROLS`, `apartats.ROLS_*`), preparar backfill verificable, provar accessos per rol i revocacions, fer el tall de lectura/escriptura amb control de regressió i rollback, i només després retirar els controls antics.
+
+**Frontera fiscal:** mantenir `motiu_canvi` com a traça **administrativa** del canvi de curs i vincular-la, en els esdeveniments nous, amb `course_change_event` del **SIF**, autoritat econòmica/fiscal. La presència d'estructura i de lectors no acredita un writer INTRANET idempotent ni el circuit E2E.
+
+**Límit d'aquesta revisió:** s'han contrastat fitxers i exports versionats; **no s'ha consultat ni modificat cap base de dades live**. No se'n deriva cap obligació de redisseny general de la BD.
+
+Referències: [arquitectura objectiu](../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md), [auditoria de traça i migracions](../documentacio/05-bases-de-dades/AUDITORIA-INTRA-DEV-CURS-TRACABILITAT-I-NORMALITZACIO-2026-10-11.md), [notificacions SIF→INTRANET](../documentacio/05-bases-de-dades/IMPLEMENTACIO-TRES-CIRCUITS-DEV-2026-10-11.md) i [mapa físic del tall 11/10](../documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md).
+
+---
+
 **UC-001, cercadors i històric (12/10/2026):** [lectors selectius WEB/GESTIO amb política FULL](../documentacio/04-casos-us/UC-001/32-cercadors-i-historic-separat-2026-10-12.md). Tres adapters POST, sense objecte Intranet serialitzat ni escriptures. 128 comprovacions HTTP/MySQL locals, 185 assertions de quatre regressions i10 lints PASS. `ConnexioGestio` exigeix configuració externa i només DEV/TEST; cap fallback cap a WEB o PROD. Resten5/42 dependències i proves del canal complet. Fixture SQL només per a test sintètic. Part del lot ja observada al commit4a828, nous deltes locals per pujada manual; no desplegat.
 
 **UC-001, increment de formulari (12/10/2026):** [adaptador GET restringit, renderer i errors genèrics](../documentacio/04-casos-us/UC-001/30-continuacio-formulari-i-precisio-2026-10-12.md). Sense dispatch Intranet legacy, amb sessió/rol/origen/flags/pins. Canal local 63/63 PASS; 8/39 prerequisits absents, pàgina completa encara bloquejada. Nous canvis locals per revisió i pujada manual; cap activació. La nota següent és la fotografia del lot anterior.
@@ -12,7 +41,7 @@
 **Model recomanat per INTRANET nova (10/10/2026):** [15 taules greenfield InnoDB/utf8mb4, amb rols/permisos i journal SIF](../documentacio/05-bases-de-dades/ARQUITECTURA-OBJECTIU-WEB-INTRANET-2026-10-10.md). Els scripts de `intranet/database/bootstrap/` segueixen sent una alternativa de reproducció estricta legacy (14 taules MyISAM). **No executar totes dues variants** a `intra_dev`/`intra_pre`. La BD productiva `intranet_prisma` no es modifica.
 
 
-**Bases de dades INTRANET:** `intra_dev` i `intra_pre` estan comunicades com a buides; els [dos imports structure-only des de `intranet_prisma`](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md) creen 14 taules per destí. Cap import s'ha executat als servidors.
+**Pla històric de bootstrap (10/10/2026; superat com a fotografia de `intra_dev`):** `intra_dev` i `intra_pre` es van comunicar inicialment com a buides. Els [dos imports structure-only des de `intranet_prisma`](../documentacio/05-bases-de-dades/BOOTSTRAP-WEB-INTRANET-DEV-PRE-2026-10-10.md) proposaven 14 taules per destí; no eren el model greenfield. La nota d'aquell dia deia que no s'havia executat l'import, però l'export posterior de DEV descriu 17 taules. No extrapolar l'estat de DEV a PRE.
 
 
 
