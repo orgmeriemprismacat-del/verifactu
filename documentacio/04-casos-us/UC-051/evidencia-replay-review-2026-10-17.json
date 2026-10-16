@@ -87,5 +87,20 @@
     "environment_verified": false,
     "deployed": false
   },
-  "crossreference": "documentacio/04-casos-us/UC-051/2026-10-17-replay-canonic-i-consolidacio.md"
+  "crossreference": "documentacio/04-casos-us/UC-051/2026-10-17-replay-canonic-i-consolidacio.md",
+  "reconciliation": {
+    "base_main_sha": "62939a416fcce1029a1275879a18b01fcc55bc5b",
+    "rebase_commit": "efbff8fda104d62d62e2f79aa038f3002a808f01",
+    "previous_head": "c20310384b0c942477b52c89678f6bbd914cd9ba",
+    "archived_as": "archive/uc051-before-main-refresh-c2031038-20261017",
+    "preserved_files": 24,
+    "direct_overlap_files": 0,
+    "new_workflow": ".github/workflows/uc051-callback-offline.yml",
+    "workflow_commits": [
+      "7dce4fbaa4fd3ee70e35254a1842cc4a1f3e4726",
+      "3ef592721e3953e07902394bc37996deae493267"
+    ],
+    "workflow_remote_result": "NOT_EXECUTED_OR_NOT_CONFIRMED",
+    "no_merge_to_main": true
+  }
 }
