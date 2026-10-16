@@ -104,6 +104,7 @@ jobs:
           php -l sif/src/Aeat/SoapTransport.php
           php -l sif/src/Aeat/FlowControlledTransport.php
           php -l sif/src/Aeat/AeatReleaseGate.php
+          php -l sif/tests/Unit/AeatReleaseGateTest.php
           php -l sif/src/Aeat/SerialWorker.php
           php -l sif/src/Service/AeatPreflight.php
           php -l sif/src/Service/InvoiceTypeCoverageAuditService.php
