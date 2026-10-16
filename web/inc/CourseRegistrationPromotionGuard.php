@@ -308,9 +308,12 @@ final class CourseRegistrationPromotionGuard
         self::lockBaseTariff($db, $promotion);
         $base = CourseRegistrationPriceGuard::cents($baseAmount);
         $net = CourseRegistrationPriceGuard::cents($netAmount);
-        $expected = (int) ($promotion['net_cents'] ?? -1);
+        $expectedBase = $promotion['base_price_cents'] ?? null;
+        $expectedNet = $promotion['net_cents'] ?? null;
         if ($idInsc <= 0 || $idpag <= 0 || $base <= $net
-            || $net !== $expected || !in_array($promotion['kind'] ?? '', ['UNIQUE', 'MEETING'], true)) {
+            || !is_int($expectedBase) || $base !== $expectedBase
+            || !is_int($expectedNet) || $net !== $expectedNet
+            || !in_array($promotion['kind'] ?? '', ['UNIQUE', 'MEETING'], true)) {
             throw new RuntimeException('COURSE_PRICING_SNAPSHOT_INVALID');
         }
         $discount = CourseRegistrationPriceGuard::amount($base - $net);
