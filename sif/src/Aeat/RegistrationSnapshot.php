@@ -48,7 +48,8 @@ final class RegistrationSnapshot
         $invoice = $fiscalSnapshot['invoice'] ?? null;
         if (is_array($invoice) && ($invoice['type'] ?? null) !== 'F2'
             && is_array($invoice['billing'] ?? null)) {
-            // A second, read-only guard at the official AEAT registration edge.
+            // Recheck the country/document classification and IDOtro OFF gate
+            // at the official AEAT registration edge without mutating history.
             FiscalRecipientIdentificationBoundary::assertReadyToIssue($invoice['billing']);
         }
         $previous = $this->previous($db, $chain);
