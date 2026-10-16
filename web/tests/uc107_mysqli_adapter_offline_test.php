@@ -9,10 +9,10 @@ if (extension_loaded('mysqli')) {
 class mysqli
 {
     public array $seen = [];
-    public array $answers = ['lock' => 1, 'match' => 1, 'unlock' => 1];
+    public array $answers = ['owner' => 0, 'lock' => 1, 'match' => 1, 'unlock' => 1];
     public function prepare(string $sql): mysqli_stmt
     {
-        $op = str_contains($sql, 'GET_LOCK') ? 'lock' : (str_contains($sql, 'RELEASE_LOCK') ? 'unlock' : 'match');
+        $op = str_contains($sql, 'IS_USED_LOCK') ? 'owner' : (str_contains($sql, 'GET_LOCK') ? 'lock' : (str_contains($sql, 'RELEASE_LOCK') ? 'unlock' : 'match'));
         $this->seen[] = ['sql' => $sql, 'op' => $op];
         return new mysqli_stmt($this, $op);
     }
@@ -51,18 +51,34 @@ $check = static function (bool $ok, string $what) use (&$n): void {
 };
 $db = new mysqli();
 $adapter = new Uc107MysqliEnrollmentMutexStore($db);
-$check($adapter->acquire('uc107:reg:' . str_repeat('a', 54), 5), 'lock acquired');
+$lockName = 'uc107:reg:' . str_repeat('a', 54);
+$check($adapter->acquire($lockName, 5), 'lock acquired');
+$db->answers['owner'] = 1;
+$adapter->assertOwned($lockName);
+$check(true, 'ownership verified after acquire');
 $check($adapter->hasMatchingEnrollment(['dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10']), 'matching active row');
-$adapter->release('uc107:reg:' . str_repeat('a', 54));
-$check(count($db->seen) === 3 && array_column($db->seen, 'op') === ['lock','match','unlock'], 'query order');
-$check($db->seen[1]['types'] === 'ssis', 'prepared argument types');
-$check(str_contains($db->seen[1]['sql'], 'FOR UPDATE') && str_contains($db->seen[1]['sql'], '`INSC CURS`'), 'current read and backticks');
-$check(!str_contains($db->seen[1]['sql'], 'X123A'), 'no PII in query SQL');
+$adapter->release($lockName);
+$check(array_column($db->seen, 'op') === ['owner','lock','owner','match','unlock'], 'preflight and ownership query order');
+$check($db->seen[0]['types'] === 's' && str_contains($db->seen[0]['sql'], 'IS_USED_LOCK'), 'owner preflight uses a prepared query');
+$check($db->seen[3]['types'] === 'ssis', 'prepared argument types');
+$check(str_contains($db->seen[3]['sql'], 'FOR UPDATE') && str_contains($db->seen[3]['sql'], '`INSC CURS`'), 'current read and backticks');
+$check(!str_contains($db->seen[3]['sql'], 'X123A'), 'no PII in query SQL');
+$prior = count($db->seen);
+try { $adapter->acquire($lockName, 0); throw new LogicException('expected reentrance failure'); }
+catch (RuntimeException $expected) { $check($expected->getMessage() === 'UC107_REENTRANT_LOCK_FORBIDDEN', 'same connection reentrance prohibited'); }
+$check(count($db->seen) === $prior + 1 && $db->seen[$prior]['op'] === 'owner', 'same connection never repeats GET_LOCK');
+$db->answers['owner'] = 0;
+try { $adapter->assertOwned($lockName); throw new LogicException('expected lost ownership'); }
+catch (RuntimeException $expected) { $check($expected->getMessage() === 'UC107_LOCK_OWNERSHIP_LOST', 'lost ownership recognized'); }
 $db->answers['lock'] = 0;
 $check(!$adapter->acquire('uc107:reg:' . str_repeat('b',54), 0), 'timeout');
 $db->answers['lock'] = null;
 try { $adapter->acquire('uc107:reg:' . str_repeat('c',54), 0); throw new LogicException('expected error'); }
 catch (RuntimeException $expected) { $check($expected->getMessage() === 'UC107_LOCK_DB_ERROR', 'DB error fail closed'); }
+$db->answers['owner'] = null;
+try { $adapter->assertOwned($lockName); throw new LogicException('expected owner query error'); }
+catch (RuntimeException $expected) { $check($expected->getMessage() === 'UC107_LOCK_OWNER_UNCERTAIN', 'unknown ownership fails closed'); }
+$db->answers['owner'] = 0;
 $db->answers['match'] = 0;
 $check(!$adapter->hasMatchingEnrollment(['dni'=>'X','curs'=>'Y','any'=>2026,'mes'=>'10']), 'absent row');
 $db->answers['unlock'] = 0;
