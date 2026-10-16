@@ -140,6 +140,13 @@ final class CourseRegistrationPriceGuard
             }
         }
 
+        // A definitive denial can resolve to AP or ordinary, but a changed
+        // discount TYPE also needs explicit browser reconfirmation, even when
+        // the resulting amount happens to be the same. No silent relabeling.
+        if ($type !== (int) $discountTypeRaw) {
+            throw new RuntimeException('COURSE_DISCOUNT_CHANGED_RECONFIRM');
+        }
+
         // Promotional calculation always starts from the original course price.
         // The browser merely presents a promotion code; percentage/value and
         // scope come only from the WEB database. One-use claims happen later,
