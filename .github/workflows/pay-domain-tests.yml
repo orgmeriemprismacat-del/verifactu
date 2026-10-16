@@ -46,8 +46,10 @@ jobs:
       - run: php sif/tests/run-pay-domain-tests.php --mysql
       - run: node web/tests/pay_domain_frontend_test.cjs
       - run: node web/tests/pay_browser_privacy_contract_test.cjs
+      - run: node web/tests/uc015_gp2_browser_handoff_test.cjs
       - run: node web/tests/pay_privacy_course_cutover_contract_test.cjs
       - run: php web/tests/pay_legacy_token_consumers_test.php
+      - run: php web/tests/uc015_grouped_gp2_browser_cutover_test.php
       - run: node web/tests/pay_browser_privacy_http_test.cjs
       - name: Install browser privacy test runtime
         run: |
