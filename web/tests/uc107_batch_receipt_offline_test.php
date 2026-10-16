@@ -65,6 +65,34 @@ try {
 }
 $check($db->writes===$beforeComponentReplayWrites,
     'failed component recovery makes no additional durable write');
+
+// A one-person GRUP has an IDPAG with exactly one academic row. Before the
+// channel guard, begin(validKey) could incorrectly create an individual V2
+// because the generic individual replay recovery saw a unique enrollment.
+$singleDb=new mysqli(); $singleStore=new BatchReceiptStore($singleDb);
+$singleKey=str_repeat('g',32);
+$single=Uc107EnrollmentBatchScope::begin($singleStore,[$a]);
+$single->startReceipts($singleDb,'GRUP',$singleKey,str_repeat('d',64));
+$single->recordIdpag(200);
+$singleDb->enrollments[]=$a+['id'=>201,'idpag'=>200,'state'=>'0'];
+$single->completeReceipt($a,201);
+$single->confirmPersisted(201);
+$oneLock=Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($a),'web_dev');
+$oneReplay=new Uc107EnrollmentReceipt($singleDb,'web_dev',$a,'GRUP',[
+    'payloadHash'=>str_repeat('d',64),
+    'requestToken'=>hash('sha256',$singleKey.'|'.$oneLock),
+]);
+$singleBefore=$singleDb->writes;
+try {
+    $oneReplay->begin('synthetic-valid-master-key');
+    throw new LogicException('single-member GRUP minted individual V2');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_BATCH_REVIEW_REQUIRED',
+        'single-member GRUP cannot be mistaken for individual COURSE replay');
+}
+$check($singleDb->writes===$singleBefore,
+    'single-member GRUP replay does not rewrite component receipt');
+
 try { Uc107EnrollmentBatchScope::begin($store, [$a,$b]); throw new LogicException('missing duplicate'); }
 catch (RuntimeException $e) { $check($e->getMessage() === 'UC107_EXISTING_ACTIVE_ENROLLMENT', 'new product request cannot duplicate active components'); }
 

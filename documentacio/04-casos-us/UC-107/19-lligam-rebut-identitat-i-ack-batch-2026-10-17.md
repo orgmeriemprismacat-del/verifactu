@@ -151,3 +151,15 @@ Regressió sintètica preparada en `web/tests/uc107_batch_receipt_offline_test.p
 component PACK COMMITTED + clau sintètica no buida →
 `UC107_BATCH_REVIEW_REQUIRED`, sense cap escriptura. **NO EXECUTADA**
 perquè pertany al paquet final expressament ajornat.
+
+### Cas límit de regressió: GRUP amb un únic participant
+
+El guard de canals PACK/GRUP no és redundant: un GRUP amb un únic membre
+pot tenir exactament una fila per IDPAG, de manera que l'antic camí genèric
+de replay podria arribar a emetre un V2 individual si rebés una clau
+vàlida. S'afegeix fixture d'aquest cas amb registre del producte
+`GRUP` ja COMMITTED i una única matrícula, seguit de
+`begin('synthetic-valid-master-key')`: s'ha d'obtenir exclusivament
+`UC107_BATCH_REVIEW_REQUIRED`, i el recompte d'escriptures ha de
+mantenir-se constant. **Prova PREPARADA, NO EXECUTADA** per l'ajornament
+explícit de la suite.
