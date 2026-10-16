@@ -190,3 +190,22 @@ php web/tests/uc106_deferred_course_payment_policy_test.php
 **Lectura correcta del PASS:** la política pura del PAY WEB permet preparar un pagament més endavant per la inscripció original, sense derivar-ne una caducitat acadèmica de `enrolled_at`, i no elimina els guards econòmics, de JASOM ni de descompte. No és prova del selector MySQL `assertCanPrepare`, del token del navegador, de l'obertura de la intenció Redsys, de la seva caducitat, del cobrament o de la reconciliació. La continuïtat després d'un intent bancari expirat continua **PENDENT** del front UC-014/112.
 
 **Dependència documental sense competir:** `web/ajax/enviarInscripcio.php` (propietat de la PR #900) conserva a la variant novell el text «acabarem el procés de reserva de la plaça», contrari a la pausa UC-115. S'ha notificat a #900 amb les línies, el text i una prova suggerida; no s'ha modificat el seu writer SMTP.
+
+## Tall executable del 16/10/2026 — propietat mysqli i tipus CURS/TALLER (COMPLEMENT, NO substitueix MySQL)
+
+Després de revalidar `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8` i les PR #933 i #938, s'han publicat a #933:
+
+| Fitxer canviat | SHA del blob verificat a GitHub després del canvi |
+| --- | --- |
+| `web/PagamentCursAutomatic.php` | `3bb9fbf764b85d2d14ff53052fe03b339562d1e9` |
+| `web/inc/JasomNovicePaymentGate.php` | `dc32241a09fa1151f700bf829ce205d3066af662` |
+| `web/tests/uc106_course_idpag_uniqueness_test.cjs` | `c2cafdb3b2bb78888b4e56d732f2662126b97948` |
+| `web/ajax/mostrar_pagina_pagament_automatic.php` (ja en #933, sense alteració al nou lot) | `368c09bffa4c1e2bd1229f4675fcbf2cbd81d1b4` |
+
+**Resultat executat en aquest tall: 39/39 assercions PASS**. S'ha recuperat el contingut exacte del fitxer `.cjs` i els tres PHP de la branca amb el connector GitHub i s'ha executat el programa JavaScript en V8, substituint exclusivament els mòduls `node:fs`, `node:path` i `node:assert/strict` per adaptadors d'execució, de manera que `readFileSync` rebia els continguts exactes recuperats de GitHub. Missatge del programa: `PASS UC-106 WEB COURSE IDPAG cross-status uniqueness contract (structural)`. Els 39 controls inclouen els guards d'IDPAG compartit encara que la matrícula germana sigui inactiva, el selector de M només per CURS, la prohibició de TALLER en vista/POST CURS, `num_rows` com a propietat de `mysqli_stmt`, `bind_param("s", $idPag)` i absència d'`echo $idPag` executiu.
+
+**Limitació explícita:** no és execució Node CLI en un checkout local; s'ha executat el mateix contracte JS amb els tres mòduls substituïts per doubles. El PHP de producció no s'ha invocat; tampoc MySQL, HTTP, banc o dades operatives. La incompatibilitat de `$stmt->num_rows()` amb l'API nativa `mysqli_stmt` s'ha deduït de l'API i del codi revisat, **no** reproduït amb una connexió MySQL. Els 16/16 PASS de PHP offline dels apartats anteriors corresponen a un altre tall previ, i no els reatribuïm als commits nous.
+
+**Integració SIF encara sense correcció competidora:** el lector `sif/src/Repository/LegacyCourseSnapshotRepository.php` és solapat amb la [PR #938](https://github.com/orgmeriemprismacat-del/verifactu/pull/938); incidència publicada amb prova requerida de TALLER únic i conciliació del guard #933. Fins a validar aquest lector, els dos guards WEB no constitueixen cobertura E2E.
+
+**NO EXECUTAT:** PHP CLI del nou HEAD, Node CLI complet, sis proves MySQL InnoDB, execució de diagnòstic read-only contra dades de l'aplicació, HTTP/SMTP, Redsys, worker, AEAT, cron/hosting i E2E DEV/PRE. **CI global sobre el HEAD anterior `5195ef1`: FAIL** (13 checks acabats en 1-2 s; sense acreditar execució efectiva de les suites). Revisar la causa amb els logs abans de qualsevol GO. Sense merge, deploy, migració, FTP ni flags.
