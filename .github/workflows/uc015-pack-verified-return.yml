@@ -1,0 +1,78 @@
+name: UC-015 PACK verified return (read only)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/PackReturnReceiptStatusPolicy.php'
+      - 'sif/src/Http/PayBrowserPrivacy.php'
+      - 'sif/tests/run-uc015-pay-return-privacy-no-db.php'
+      - 'sif/src/Service/RedsysPackPaymentStatusService.php'
+      - 'sif/public/api/redsys/pack-status.php'
+      - 'sif/tests/run-uc015-pack-return-no-db.php'
+      - 'sif/tests/run-uc015-pack-status-service-no-db.php'
+      - 'web/inc/PayPackReturnContext.php'
+      - 'web/inc/PayPackStatusClient.php'
+      - 'web/ajax/consultar_estat_pagament_pack.php'
+      - 'web/js1619773569/pay-pack-return.js'
+      - 'web/respostaPagamentPack.php'
+      - 'web/pagina_efectuar_pagament_grup_automatic.php'
+      - 'sif/config/pay-web-routes.php'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'web/tests/uc015_pack_return_offline_test.php'
+      - 'web/tests/uc015_pack_return_idempotency_no_db.php'
+      - 'sif/scripts/check-uc015-pack-release.cjs'
+      - 'sif/tests/run-uc015-pack-release-no-db.cjs'
+      - 'web/tests/uc015_pack_return_browser_test.cjs'
+      - '.github/workflows/uc015-pack-verified-return.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack-return:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: PHP syntax (no DB or SMTP)
+        run: |
+          php -l sif/src/Service/PackReturnReceiptStatusPolicy.php
+          php -l sif/src/Http/PayBrowserPrivacy.php
+          php -l sif/tests/run-uc015-pay-return-privacy-no-db.php
+          php -l sif/src/Service/RedsysPackPaymentStatusService.php
+          php -l sif/tests/run-uc015-pack-status-service-no-db.php
+          php -l sif/public/api/redsys/pack-status.php
+          php -l web/inc/PayPackReturnContext.php
+          php -l web/tests/uc015_pack_return_idempotency_no_db.php
+          php -l web/inc/PayPackStatusClient.php
+          php -l web/ajax/consultar_estat_pagament_pack.php
+          php -l web/respostaPagamentPack.php
+          php -l web/pagina_efectuar_pagament_grup_automatic.php
+          php -l sif/config/pay-web-routes.php
+      - name: SIF PACK read-only classifier (synthetic)
+        run: php sif/tests/run-uc015-pack-return-no-db.php
+      - name: SIF PACK intent-locked reader service (fake PDO)
+        run: php sif/tests/run-uc015-pack-status-service-no-db.php
+      - name: PAY PACK route and bank return privacy (synthetic)
+        run: php sif/tests/run-uc015-pay-return-privacy-no-db.php
+      - name: PAY PACK dependency manifest contract
+        run: |
+          node -e "const files=require('./sif/config/pay-web-dependencies.json');for(const f of ['inc/PayPackReturnContext.php','inc/PayPackStatusClient.php','ajax/consultar_estat_pagament_pack.php','respostaPagamentPack.php','js1619773569/pay-pack-return.js']){if(!files.includes(f))throw Error('Missing PAY dependency: '+f)}; console.log('PACK PAY manifest PASS')"
+      - name: PAY PACK session and signed adapter (synthetic)
+        run: php web/tests/uc015_pack_return_offline_test.php
+      - name: PAY PACK browser return idempotency and TTL (synthetic)
+        run: php web/tests/uc015_pack_return_idempotency_no_db.php
+      - name: Pure PAY/SIF release manifest gate contract
+        run: node sif/tests/run-uc015-pack-release-no-db.cjs
+      - name: Report release status (non-authorizing)
+        run: node sif/scripts/check-uc015-pack-release.cjs
+      - name: Browser PACK read-only return (synthetic)
+        run: node web/tests/uc015_pack_return_browser_test.cjs
