@@ -19,8 +19,8 @@ const checks = [
     guard.includes("'meeting_row_fingerprint' => self::meetingRowFingerprint(")],
   ['meeting source includes InnoDB precondition',
     guard.includes("'course_enrollment_pricing_snapshot', 'preu', 'trobades'")],
-  ['meeting locks all active matching prefixes',
-    guard.includes("SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ? FOR UPDATE")],
+  ['meeting shared-locks active matching prefixes to permit concurrent reuse',
+    guard.includes("SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ? FOR SHARE")],
   ['unique row required at claim time',
     guard.includes('COURSE_MEETING_PROMOTION_CHANGED_RECONFIRM')
       && guard.includes('if ($stmt->num_rows !== 1)')],
