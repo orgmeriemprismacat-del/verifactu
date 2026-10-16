@@ -1,5 +1,8 @@
 # UC-107 · Inscripcions duplicades i absència d'efectes econòmics dobles
 
+> **Revisió independent del 17/10/2026:** [17 · frontera de connexió física PACK/GRUP i ACK no buit](17-frontera-connexio-i-ack-batch-2026-10-17.md). Candidata selectiva sobre main `8f3fcab39b89dcd67d9331b82b5fee90eb886b8e`. Els STARTED, IDPAG i COMMIT de lots s'han de protegir amb **la mateixa connexió mysqli** que posseeix els locks; cap confirmació sense rebuts/IDPAG. No altera decisions UC107, canal V2, preus, fiscalitat o fronts REGAL/AMICS aparcats. Proves d'entorn expressament ajornades.
+
+
 > **Nova regla ACORDADA per a confirmacions històriques V1:** la responsable disposa que el titular obtingui un **enllaç de confirmació V2 nou des del portal Moodle autenticat o per secretaria després de verificar-ne la identitat**. [DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03](../../../00-control/01-governanca/DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03.md) · [16 · codi candidat i gates revalidats](16-recuperacio-confirmacio-portal-secretaria-2026-10-16.md). La funcionalitat està **integrada a `main` per #1034, però NO ACTIVA**,  amb WEB emissor exclusiu del V2, peticions HMAC separades per canal, Moodle sesskey/secretaria CSRF, auditoria anti-replay i configuració d'entorn pendents; no reobre V1, no genera una nova matrícula ni modifica pagaments. No confondre l'enllaç de confirmació amb l'enllaç de cobrament UC-106.
 
 

@@ -4,11 +4,15 @@ declare(strict_types=1);
 if (extension_loaded('mysqli')) { echo "UC107 batch model SKIP: native mysqli enabled\n"; exit(0); }
 require_once __DIR__ . '/fixtures/uc107_receipt_mysqli_model.php';
 require_once __DIR__ . '/../inc/Uc107EnrollmentBatchScope.php';
-final class BatchReceiptStore implements Uc107EnrollmentMutexStore
+final class BatchReceiptStore implements Uc107EnrollmentConnectionBoundStore
 {
     public array $locks = [];
     public function __construct(private mysqli $db) {}
     public function databaseScope(): string { return 'web_dev'; }
+    public function assertSameConnection(mysqli $db): void
+    {
+        if ($this->db !== $db) throw new RuntimeException('UC107_WRITE_CONNECTION_CHANGED');
+    }
     public function acquire(string $name, int $seconds): bool
     {
         if (isset($this->locks[$name])) return false;
@@ -77,4 +81,36 @@ try {
 $check($db->attempts === [] && $db->writes === 0,
     'no first-component STARTED claim survives a failed second component');
 $check($store->locks === [], 'failed atomic claim releases all academic locks');
+// PENDENT FINAL: a second (same-schema) connection MUST NOT write receipts
+// while the academic named locks belong to the first MySQL session.
+$db = new mysqli();
+$store = new BatchReceiptStore($db);
+$batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
+$foreign = new mysqli();
+try {
+    $batch->startReceipts($foreign, 'PACK', str_repeat('a',32), str_repeat('c',64));
+    throw new LogicException('missing connection mismatch refusal');
+} catch (RuntimeException $e) {
+    $check($e->getMessage() === 'UC107_WRITE_CONNECTION_CHANGED',
+        'second mysqli session cannot borrow the academic locks');
+} finally { $batch->release(); }
+$check($db->writes === 0 && $foreign->writes === 0
+    && $db->attempts === [] && $foreign->attempts === [],
+    'no durable receipt claim on either connection');
+$check($store->locks === [], 'second-session refusal unlocks all components');
+
+// A positive last insert ID is not sufficient to acknowledge a batch that
+// has not claimed and committed EVERY component.
+$db = new mysqli();
+$store = new BatchReceiptStore($db);
+$batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
+try {
+    $batch->confirmPersisted(99);
+    throw new LogicException('missing empty-batch refusal');
+} catch (RuntimeException $e) {
+    $check($e->getMessage() === 'UC107_BATCH_RECEIPT_INCOMPLETE',
+        'cannot acknowledge an empty batch with an arbitrary insert ID');
+} finally { $batch->release(); }
+$check($store->locks === [] && $db->writes === 0,
+    'empty-batch acknowledgment refusal leaves no side effects');
 echo "UC107 batch receipt model: {$n} checks PASS (synthetic only)\n";

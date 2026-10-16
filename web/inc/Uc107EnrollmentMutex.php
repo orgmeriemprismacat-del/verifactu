@@ -19,6 +19,16 @@ interface Uc107EnrollmentMutexStore
 }
 
 /**
+ * Additional proof needed by multi-participant writers. All mutexes, receipt
+ * claims and final enrollment INSERTs must use the SAME physical mysqli
+ * session; matching schema names alone does not prove mutual exclusion.
+ */
+interface Uc107EnrollmentConnectionBoundStore extends Uc107EnrollmentMutexStore
+{
+    public function assertSameConnection(mysqli $db): void;
+}
+
+/**
  * Preserve BOTH causes if cleanup fails while another failure is in flight.
  * The operation must be reconciled before a retry; neither outcome is success.
  */
