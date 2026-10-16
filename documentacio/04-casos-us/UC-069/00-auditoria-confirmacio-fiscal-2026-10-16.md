@@ -56,3 +56,15 @@ Mínims regressió: CF-69-01 receptor en text no autoritatiu; 02 DOM manipulat; 
 5. Separar i deixar expressament ajornades les proves de dades, credencials, host i activacions. **Cap merge, FTP, migració, flag ni deploy.**
 
 **Criteri de tancament:** NO-GO fins que existisca confirmador real o una traça equivalent demostrada per tots els canals afectats, proves reals, dependències resoltes i verificació d'entorn separada. Aquesta auditoria és una fotografia parcial del tall citat i no certifica que UC-069 estigui acabada.
+
+## Addenda aprovada 16/10/2026 — comanda i confirmació fiscal en un sol pas quan siguin equivalents
+
+**Decisió ACORDADA:** [DEC-UC069-CONFIRM-2026-10-16-01](../../../00-control/01-governanca/DEC-UC069-CONFIRM-2026-10-16-01.md), indexada al [registre canònic](../../../00-control/01-governanca/registre-decisions.md). La responsable confirma que, quan les dades fiscals es mostren i poden corregir-se al checkout, la **confirmació explícita de la mateixa comanda** pot ser la confirmació fiscal. A la intranet, la confirmació correspon a operador amb permís i previsualització del receptor i del detall fiscal.
+
+No és una aprovació de saltar la validació o acceptar dades desactualitzades. Exigeix server-side: instantània fiscal i comercial exacta, hash/versió, actor/rol, data, IDs i referència traçable amb intenció i factura; reacceptació en canvis materials. No obliga a eliminar la pàgina específica PAY integrada ni a canviar les rutes, i **SUPERADA PARCIALMENT** la necessitat d'una pantalla addicional universal de DEC-PAY-BILLING-CONFIRM-2026-10-12-01. Els controls específics de descompte/identitat/abast de cada canal romanen vigents.
+
+**Revalidació acotada de main a ec5b776ce2a7c9146a2577744c2adc0c705aa092:** existeix el handler de CURS web/pagina_confirmar_facturacio_automatic.php, amb frontera POST/host PAY, token, selecció de dades i pas posterior; la PR #743 consta fusionada. No s'ha executat el recorregut complet i **no s'ha acreditat que la confirmació integrada de comanda estigui implementada**. Les afirmacions antigues de la fitxa sobre absència del pas s'han de llegir per variant i baseline, no com a descripció de tots els checkouts actuals.
+
+**Matriu de verificació addicional pendent (NO EXECUTAT):** confirmar comanda amb dades visibles/editorables; bloqueig quan són absents; discrepància de receptor, import o curs; intent Redsys antic; replay idempotent i dades divergents; rol inadequat a intranet; diferència receptor i contacte; preservació immutable posterior a l'emissió. No modificar handlers WEB/PAY, policies SIF ni stagers ocupats per fronts actius sense revisió de PR i proves.
+
+**Dependències:** PR #856 DRAFT per multireceptor; UC-128 per límit de dades postals obligatòries; UC-112/121 per canvis sobre DS_ORDER en curs. La PR #944 continua documentació parcial/NO-GO: cap canvi de runtime, merge, FTP, migració BD, flag o desplegament.
