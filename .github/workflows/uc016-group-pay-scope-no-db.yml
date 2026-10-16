@@ -28,7 +28,10 @@ jobs:
           php -l web/pagina_efectuar_pagament_grup_automatic.php
           php -l web/tests/uc016_group_scope_boundary_no_db.php
           php -n -l web/tests/uc016_group_scope_fake_mysqli_no_db.php
+          php -n -l web/tests/uc016_group_checkout_rejected_requests_no_db.php
       - name: Pure participant balance and checkout wiring
         run: php -n web/tests/uc016_group_scope_boundary_no_db.php
       - name: Full group scope reader with fake mysqli and rollback paths
         run: php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php
+      - name: Actual PAY negative request boundary (PHP -n child processes)
+        run: php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php
