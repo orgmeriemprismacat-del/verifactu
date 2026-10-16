@@ -51,7 +51,7 @@ console.log('PASS STATIC HARNESS: ' + fixturesPass + '/' + fixtures.length);
 const writer = path.resolve(process.argv[2] || path.join(__dirname, '..', 'ajax', 'enviarInscripcio.php'));
 const source = fs.readFileSync(writer, 'utf8');
 const authorized = source.indexOf('if (CourseRegistrationDevActivation::pricingFromEnvironment())');
-const beforeIdpag = source.indexOf('$uc107Attempt->start()', authorized);
+const beforeIdpag = source.indexOf('$connexio->reserveIdPag()', authorized);
 if (authorized < 0 || beforeIdpag <= authorized) {
   console.error('FAIL: unknown writer control-flow anchors; manually re-audit ' + writer);
   process.exit(1);
