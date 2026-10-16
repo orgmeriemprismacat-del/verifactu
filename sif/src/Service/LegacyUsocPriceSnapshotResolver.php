@@ -30,6 +30,20 @@ final class LegacyUsocPriceSnapshotResolver
             );
         }
 
+        // Contractual course discount and entity contribution are different amounts.
+        // Only a server-loaded, agreement-scoped price snapshot may authorize this split.
+        // Legacy TIPUS_DESC=4 or descomptes.PREU alone cannot prove the entity's debt.
+        $terms = $context['usoc_approved_terms'] ?? null;
+        if (!is_array($terms)
+            || ($terms['source'] ?? null) !== 'WEB_USOC_CONTRACT'
+            || !is_string($terms['contract_ref'] ?? null)
+            || trim($terms['contract_ref']) === ''
+        ) {
+            throw SifException::conflict(
+                'USOC funded course requires verified contract discount terms'
+            );
+        }
+
         $priceId = (int) ($course['ID_PREU'] ?? 0);
         if ($priceId <= 0) {
             throw SifException::validation('USOC course price identifier is missing');
@@ -78,14 +92,37 @@ final class LegacyUsocPriceSnapshotResolver
             );
         }
 
+        if (($terms['price_id'] ?? null) !== $priceId
+            || !is_string($terms['discount_amount'] ?? null)
+            || !is_string($terms['contract_amount'] ?? null)
+            || !is_string($terms['student_amount'] ?? null)
+        ) {
+            throw SifException::conflict('USOC contract terms are incomplete or for another price');
+        }
+
+        try {
+            $amounts = UsocFundedCourseAmounts::split(
+                $this->amount($baseCents),
+                $terms['discount_amount'],
+                $this->amount($studentCents)
+            );
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::conflict('USOC funded course amounts are not reconcilable');
+        }
+        if ($amounts['contract_amount'] !== $terms['contract_amount']
+            || $amounts['student_amount'] !== $terms['student_amount']
+        ) {
+            throw SifException::conflict('USOC approved contract terms differ from WEB amounts');
+        }
+
         return [
             'price_id' => $priceId,
-            'base_amount' => $this->amount($baseCents),
-            'student_amount' => $this->amount($studentCents),
-            'entity_amount' => $this->amount($baseCents - $studentCents),
-            // The entity's real payment is a financing share, NOT a
-            // discount granted by PrisMa to the student.
-            'discount_amount' => '0.00',
+            'base_amount' => $amounts['base_amount'],
+            'discount_amount' => $amounts['discount_amount'],
+            'contract_amount' => $amounts['contract_amount'],
+            'student_amount' => $amounts['student_amount'],
+            'entity_amount' => $amounts['entity_amount'],
+            'contract_ref' => $terms['contract_ref'],
             'financing_mode' => 'ENTITY_SHARE',
             'discount_type' => 4,
         ];
