@@ -43,14 +43,17 @@ final class Uc106PersistentEnrollmentReadTest
         Assert::same(0, $db->writes);
     }
 
-    public function testInactiveSiblingDoesNotBlockPendingEnrollment(): void
+    public function testInactiveSiblingCannotRebindOriginalIdpag(): void
     {
         $other = $this->enrollment();
         $other['ID'] = 711;
         $other['INSC CURS'] = '2';
         $db = new Uc106EnrollmentReadPdo([$this->enrollment(), $other], [$this->course()]);
 
-        Assert::same(710, (int) $this->lookup($db, 700)['inscription']['ID']);
+        // The old IDPAG still identifies two academic records: never guess
+        // the current payer by ignoring the inactive sibling.
+        Assert::throws(SifException::class, fn () => $this->lookup($db, 700), 409);
+        Assert::same(1, count($db->queries));
         Assert::same(0, $db->writes);
     }
 
@@ -158,16 +161,17 @@ final class Uc106EnrollmentReadStatement extends PDOStatement
             if (preg_match('/\bNOT\s+EXISTS\s*\(\s*SELECT\s+1\s+FROM\s+inscripcions\s+AS\s+other/i', $this->sql) !== 1
                 || !str_contains($this->sql, 'other.IDPAG = inscripcions.IDPAG')
                 || !str_contains($this->sql, 'other.ID <> inscripcions.ID')
+                || str_contains($this->sql, 'other.`INSC CURS`')
             ) {
                 throw new \RuntimeException('UC-106 ambiguous IDPAG guard missing from SELECT');
             }
-            $eligible = array_values(array_filter(
+            $matching = array_values(array_filter(
                 $this->db->enrollments,
                 static fn (array $row): bool => (int) $row['IDPAG'] === (int) ($params[0] ?? 0)
-                    && in_array((string) $row['INSC CURS'], ['0', '1', 'M'], true)
             ));
-            if (count($eligible) === 1) {
-                $this->result = [$eligible[0]];
+            if (count($matching) === 1
+                && in_array((string) $matching[0]['INSC CURS'], ['0', '1', 'M'], true)) {
+                $this->result = [$matching[0]];
             }
         } elseif (str_contains($this->sql, 'FROM curs')) {
             $matching = array_values(array_filter(
