@@ -101,7 +101,7 @@ $missatge = "
       <form id='frm' name='frm' action='[URL_PAY]' method='post'>
          [FORM_NOM]
          [FORM_DNI]
-         ".$textImportAPagar."
+         ".$vistaImportAPagar."
          ".$inputsHidden."
          <div class='d-flex cnt_enviar_dades border-0 justify-content-center'>
             <a id='form_enviar_dades' role='button' class='boto-blau
