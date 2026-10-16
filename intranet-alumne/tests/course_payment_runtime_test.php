@@ -93,6 +93,21 @@ try {
  $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
  if($exit!==0||$err!==''||!str_contains($out,'Sense import pendent.')||str_contains($out,'data-idpag='))throw new RuntimeException('Paid course rendering failed');
  ++$pass;
+ // A shared IDPAG or malformed ID is not payable even when a debt exists.
+ // Keep the academic course visible and show the Secretary recovery message.
+ foreach ([
+   'shared-idpag' => [$row, array_replace($row, ['ID'=>'102','USUARI'=>'other','INSC CURS'=>'D'])],
+   'invalid-enrollment-id' => [array_replace($row, ['ID'=>'0'])],
+ ] as $case => $rows) {
+   $pageEnv['FIXTURE_ROWS'] = json_encode($rows);
+   $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/page.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$pageEnv);
+   $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
+   if($exit!==0||$err!==''||!str_contains($out,'Consulta el pagament amb secretaria.')
+      ||str_contains($out,'data-idpag=')||!str_contains($out,'10/2026')) {
+     throw new RuntimeException('Unpayable course rendering failed: '.$case.' '.$err);
+   }
+   ++$pass;
+ }
 } finally {
  foreach(glob($temp.'/*') as $file)unlink($file);
  rmdir($temp);

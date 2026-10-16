@@ -94,5 +94,46 @@
     "database migration",
     "schema DDL",
     "operational flags"
-  ]
+  ],
+  "incremental_2026_10_16": {
+    "reviewed_main": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+    "code_commit": "4209b57074da5ad8e580aac236519b9e96239856",
+    "production_code_blob": "edd07420a6b3f9c0b94dd97d1dccc44bf239165a",
+    "changes": [
+      "COURSES_SQL derives IDPAG_UNIQUE across all academic states",
+      "assertPayable requires canonical enrollment/IDPAG and verified uniqueness when supplied",
+      "case-sensitive owner filter preserved",
+      "page regression added for shared IDPAG and malformed ID"
+    ],
+    "executed": [
+      {
+        "command": "python3 synthetic sql_gate.py",
+        "environment": "Python SQLite NOCASE in-memory",
+        "status": "PASS",
+        "assertions": 19,
+        "limitation": "exact SQL query manually copied from named Git blob; not production MySQL"
+      },
+      {
+        "command": "php -n -l synthetic php_gate.php",
+        "environment": "PHP 8.4.24 synthetic class",
+        "status": "PASS",
+        "limitation": "partial class scaffold, not full source file lint"
+      },
+      {
+        "command": "php -n synthetic php_gate.php",
+        "environment": "PHP 8.4.24 fake mysqli",
+        "status": "PASS",
+        "assertions": 28,
+        "limitation": "methods copied literally from named blob with stubs for surrounding methods; not the full repo runner"
+      }
+    ],
+    "deferred": [
+      "Existing full portal test suite including new cases",
+      "Actual portal page subprocess test with copied GitHub tree",
+      "MySQL 8 query plans/collation on same-environment WEB database",
+      "Moodle/HTTP/cookies and E2E WEB–PAY–SIF",
+      "Full UC107-FIN acceptance deferred to the end of development"
+    ],
+    "no_environment_mutations": true
+  }
 }
