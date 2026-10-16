@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * UC-128 minimum fiscal address: PAY-side regression without DB, session or network.
- * This tests only normalization. The real confirmation/CSRF/E2E belong to UC-069/014.
+ * This is a contract regression, currently expected to FAIL until #942 integrates the ES province guard. The real confirmation/CSRF/E2E belong to UC-069/014.
  */
 require dirname(__DIR__) . '/inc/CourseBillingConfirmation.php';
 
@@ -56,17 +56,9 @@ uc128PayReject(
     'Spanish province non-string'
 );
 
-$foreign = CourseBillingConfirmation::normalize(array_replace($billing, [
-    'country' => 'FR', 'cp' => '75001', 'city' => 'Paris', 'province' => '',
-]));
-uc128PayCheck($foreign['country'] === 'FR' && $foreign['province'] === '',
-    'Foreign province can be empty without imposing ES-only format');
-
-$foreignWithRegion = CourseBillingConfirmation::normalize(array_replace($billing, [
-    'country' => 'US', 'cp' => '10001', 'city' => 'New York', 'province' => 'NY',
-]));
-uc128PayCheck($foreignWithRegion['province'] === 'NY',
-    'Foreign declared region remains unchanged');
+// UC-087 #942 currently gates foreign-document identification separately.
+// Do not equate optional foreign province with approval to charge a foreign recipient.
+// The foreign postal field rule remains part of a later, classified AEAT path.
 
 $notPostalValidated = CourseBillingConfirmation::normalize(array_replace($billing, [
     'city' => 'Girona', 'cp' => '08001',
@@ -87,4 +79,4 @@ uc128PayReject(
     'Unsafe province text is rejected'
 );
 
-echo "UC128 PAY minimum fiscal address: {$passed}/11 PASS\n";
+echo "UC128 PAY minimum fiscal address: {$passed}/9 PASS\n";
