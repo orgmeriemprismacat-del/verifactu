@@ -86,6 +86,31 @@ $assert(count($strictCourses) === 1 && $strictCourses[0]['ID'] === '101'
 $reject(fn()=>ExistingCoursePaymentAccess::link($db, 'student.one', '203'),
     'Case-variant account cannot obtain an access token');
 mysqli::$caseInsensitiveUsernames = false;
+// Real mysqli prepared statements may decode an INT column as PHP int.
+// A typed int is not a different academic identity from its exact
+// decimal representation in Moodle's authenticated username.
+mysqli::$data = [array_replace($base, [
+    'ID'=>'110', 'IDPAG'=>'310', 'USUARI'=>12345678, 'CURS'=>'NUMERIC_OWNER'
+])];
+$numericCourses = ExistingCoursePaymentAccess::courses($db, '12345678');
+$assert(count($numericCourses) === 1 && $numericCourses[0]['CURS'] === 'NUMERIC_OWNER',
+    'Integer WEB owner matches the exact Moodle username');
+$numericUrl = ExistingCoursePaymentAccess::link($db, '12345678', '310');
+$numericClaims = CourseCheckoutToken::verify(parse_url($numericUrl, PHP_URL_FRAGMENT));
+$assert($numericClaims['idpag'] === 310 && $numericClaims['enrollment_id'] === 110,
+    'Integer owner has a link to the original enrollment');
+$assert(ExistingCoursePaymentAccess::courses($db, '012345678') === [],
+    'Leading-zero variant never rebinds integer owner');
+$reject(fn()=>ExistingCoursePaymentAccess::link($db, '012345678', '310'),
+    'Leading-zero variant cannot issue a checkout token');
+foreach ([12.34, true, null] as $unsupportedOwner) {
+    mysqli::$data = [array_replace($base, ['ID'=>'110', 'IDPAG'=>'310',
+        'USUARI'=>$unsupportedOwner])];
+    $assert(ExistingCoursePaymentAccess::courses($db, (string) $unsupportedOwner) === [],
+        'Unexpected owner type cannot authorize the listing');
+    $reject(fn()=>ExistingCoursePaymentAccess::link($db, (string) $unsupportedOwner, '310'),
+        'Unexpected owner type cannot issue a token');
+}
 mysqli::$data = [$base, array_replace($base, ['ID'=>'102','IDPAG'=>'202','USUARI'=>'other'])];
 $assert($courses[0]['ANY']==='2026'&&$courses[0]['MES']==='10','Edition of the original enrollment');
 $assert(ExistingCoursePaymentAccess::balanceState($base)==='PENDING','Positive debt shown');

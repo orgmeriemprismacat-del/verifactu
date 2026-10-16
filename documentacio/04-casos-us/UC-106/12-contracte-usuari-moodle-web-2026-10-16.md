@@ -25,3 +25,13 @@
 - **Entorn/final:** comprovar esquema WEB-DEV/PRE i la correspondència consentida dels comptes de prova Moodle amb `USUARI` numèric, inclosos zeros inicials i comptes no numèrics; el cost del nou `EXISTS`, permisos SELECT, taules InnoDB del journal/rebut, versions de navegador, crons, SMTP, Redsys i E2E. Proves UC-107-FIN expressament ajornades fins al final del desenvolupament.
 
 **Estat:** DOCUMENTAT i diagnòstic/test **EN BRANCA**, dades i hosting NO EXECUTATS, cap merge/desplegament/FTP/migració/flag. UC-106 **PARCIAL / NO-GO**; s'ha conservat històric amb la font `SUPERADA PER` només per als lots ja integrats.
+
+## Precisió PHP/MySQL: USUARI INT recuperat per mysqli
+
+**Incidència reproduïble amb tipus PHP:** `mysqli_stmt::bind_result` pot retornar `inscripcions.USUARI` com a `int` si la columna WEB és `INT`, mentre Moodle proporciona `$USER->username` com a `string`. La comparació `$owner === $username` podia ocultar les matrícules legítimes dels comptes numèrics; el llistat i el link no compartirien criteri.
+
+**Correcció de codi dins #1012:** `ExistingCoursePaymentAccess::ownerMatches()` accepta exclusivament un `int` o una `string` procedents del resultat MySQL i exigeix `(string) $owner === $username`. El mateix predicat s'usa al llistat i en `assertPayable()`, per evitar criteris divergents. No s'accepten floats, booleans, NULL, prefixos numèrics, zeros inicials diferents, ni es reconstrueix DNI o Moodle ID. El paràmetre original del SQL continua lligat com a cadena i el token continua requerint ID/IDPAG originals.
+
+**Regressions afegides:** propietari enter 12345678, token correcte vinculat a 110/310, variant 012345678 rebutjada i tipus inesperats rebutjats. Test estructural comprova que no hi ha dos predicats diferents. La correspondència entre usuaris Moodle reals i WEB instal·lat i l'efecte de la collation/índex es manté **PENDENT DE VERIFICAR a l'entorn**, sense consulta de dades ni migració en aquest lot.
+
+**SUPERADA PER aquesta correcció:** la interpretació que la igualtat de **tipus PHP** entre USUARI i username era obligatòria. Es manté obligatòria la igualtat exacta del valor textual; no es canvia la decisió de propietat ni la fitxa històrica.

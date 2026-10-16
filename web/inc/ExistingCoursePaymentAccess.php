@@ -98,7 +98,7 @@ SQL;
             // WEB collation. It cannot authorize the campus course listing.
             // Always enforce literal account identity before rendering data.
             return array_values(array_filter($rows, static fn (array $row): bool =>
-                ($row['USUARI'] ?? null) === $username
+                self::ownerMatches($row['USUARI'] ?? null, $username)
             ));
         } finally {
             $stmt->close();
@@ -141,7 +141,7 @@ SQL;
             && !in_array($row['IDPAG_UNIQUE'], [1, '1'], true)) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 409);
         }
-        if (($username !== null && (string) ($row['USUARI'] ?? '') !== $username)
+        if (($username !== null && !self::ownerMatches($row['USUARI'] ?? null, $username))
             || !in_array((string) ($row['INSC CURS'] ?? ''), ['0', '1', 'M'], true)
             || !in_array($row['TIPUS_INSC'] ?? null, [null, '', 'I', 'R'], true)
             || ((string) ($row['TIPUS_DESC'] ?? '') === '4'
@@ -165,6 +165,17 @@ SQL;
             return 'REVIEW';
         }
         return $paid >= $total ? 'NO_PENDING_AMOUNT' : 'PENDING';
+    }
+
+    /**
+     * mysqli may return an INT owner as PHP int while Moodle's authenticated
+     * username is always a string. Compare the *exact decimal/text bytes*
+     * without SQL-coercion, trimming, uppercasing, or casting floats.
+     */
+    private static function ownerMatches(mixed $owner, string $username): bool
+    {
+        return (is_int($owner) || is_string($owner))
+            && (string) $owner === $username;
     }
 
     private static function username(string $username): void

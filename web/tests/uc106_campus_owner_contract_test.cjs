@@ -30,6 +30,9 @@ ok(read('web/ajax/enviarInscripcio.php').includes("$usuariBD = implode(' ', $num
 ok(read('intranet-alumne/inc/CampusPaymentSession.php').includes('$user->username'),
    'Campus username taken from authenticated Moodle object');
 const access = read('web/inc/ExistingCoursePaymentAccess.php');
-ok(access.includes("($row['USUARI'] ?? null) === $username"), 'Literal owner revalidation after SQL');
+ok(access.includes("self::ownerMatches($row['USUARI'] ?? null, $username)"), 'Shared owner policy used after SQL');
+ok(access.includes("(is_int($owner) || is_string($owner))"), 'SQL INT and text only');
+ok(access.includes("(string) $owner === $username"), 'Owner revalidated by exact textual equality');
+ok(access.includes("!self::ownerMatches($row['USUARI'] ?? null, $username)"), 'Checkout uses same owner predicate');
 ok(access.includes("self::idpag((string) ($row['IDPAG'] ?? ''))"), 'Canonical IDPAG');
 console.log('UC106 WEB/Moodle owner: ' + pass + ' PASS / 0 FAIL (static; no MySQL)');
