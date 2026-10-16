@@ -167,3 +167,20 @@ S'ha incorporat també en **#921** `.github/workflows/uc055-document-boundaries.
 **CI del commit que amplia el runner:** workflow [38895788892](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38895788892), `failure` amb `steps=[]` també després de les dues comprovacions de rollback/commit. **Sense execució acreditada de cap pas**; no atribuir-li fallada PHP. El lloc correcte per reexecutar és l'entorn de CI del repositori en recuperar runner disponible, sense alterar dades.
 
 **Resultat:** codi defensiu i proves pures **publicats en PR #921**, sense solapament de runtime amb #928/#977/#876/#923/#939. La UC-055 encara no és verificable funcionalment de cap a cap amb aquesta única PR: les dependències d'integració, validació de versions PDF/QR i entorn continuen obertes. Estats **DOCUMENTAT / IMPLEMENTAT EN BRANCA / PROVAT SELECTIVAMENT / CI NO ACREDITADA / NO DESPLEGAT**. NO-GO.
+
+## 11. Proves PHP exactes de la PR (16/10/2026)
+
+**Aquesta revalidació SUPERÀ, exclusivament pel que fa a la fidelitat del codi executat, la limitació de la reproducció selectiva dels apartats 8–10.** Es preserven els seus resultats històrics. El nou contrast utilitza els **fitxers complets**, traslladats byte a byte des de GitHub, amb verificació de `git hash-object` igual al blob de la PR. Referència machine-readable: [2026-10-16-exact-php-runner-evidence.json](../../05-proves-i-evidencies/UC-055/2026-10-16-exact-php-runner-evidence.json).
+
+**Main contrastat:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`; **PR #921 revisada:** `bbaa761281914289d19f6434ff61c6eef3140190`. Les quatre fonts essencials tenen blobs `DocumentRepository=af4d36d675c751989dd3f5363a561974c9bb7dc3`, `DocumentJobRepository=de8cd18c2a8905068e5039a03d4ef43fa055f4dd`, runner metadata `746a79eec88221a25ee9a6ec04cd0887feee6ae3` i runner cua `024cf1cadfca6d02bbc00232a6cab21196f3efc2`. Les dependències `SifException`, `UuidGenerator`, `TransactionRunner` i `autoload.php` són exactament les versions documentades al JSON.
+
+**Execució local real:** PHP **8.4.24 CLI (Linux)**, **8 fitxers PHP amb `php -l` PASS**, sense connexió MySQL ni secrets. Els runners originals executats des de la seva ruta real dins l'arbre reconstruït d'aquests fitxers:
+
+- `php sif/tests/run-uc055-document-metadata-no-db.php` → **14/14 PASS**, exit 0.
+- `php sif/tests/run-uc055-document-queue-no-db.php` → **15/15 PASS**, exit 0, inclòs `TransactionRunner` real amb un PDO simulat.
+
+**Controls negatius executats sobre còpies temporals locals, sense tocar cap font de GitHub:** eliminant només el guard de bytes buits de `DocumentRepository`, el runner falla, exit 255, en intentar `PDO::prepare`; eliminant només el guard de consulta idempotent de `DocumentJobRepository`, el runner falla, exit 255, amb `execute()` sobre `false`. Restaurada la font exacta, ambdós runners passen. Això prova sensibilitat dels tests a dues regressions concretes; no és evidència de fallada MySQL ni d'una execució productiva anterior.
+
+**Classificació actualitzada:** `PASS` de **29/29 comprovacions unitàries sense BD** sobre fonts exactes de PR, `PASS` dels controls negatius (FAIL esperat), `NO EXECUTAT` MySQL/concurrència real, PDF/QR E2E del head actual, HMAC/ACL HTTP, permisos de hosting, SMTP, AEAT i crash #696 expressament ajornat. GitHub Actions continua sense passos recuperables: el `failure` del workflow no equival a un FAIL d'asser­ció PHP observat. La prova PDF E2E sintètica del 14/10 manté validesa només per al SHA propi que declara.
+
+**No altera la regla fiscal ni la capacitat efectiva del hosting.** La #921 continua draft, sense merge ni desplegament; #928/#977/#876/#923/#939 segueixen essent dependències que només es poden qualificar per les seves pròpies PR i tests. UC-055 es manté **PARCIAL / NO-GO de tancament i operació**, encara que els dos reforços del seu repositori ara estiguin comprovats amb font executable íntegra.
