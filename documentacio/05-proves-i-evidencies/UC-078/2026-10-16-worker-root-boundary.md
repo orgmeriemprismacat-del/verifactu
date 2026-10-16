@@ -36,3 +36,12 @@ L'enduriment afegeix `PrivateDocumentRootGuard::assertOutsidePublic()` just desp
 - **XML/QR independents:** mantenir decisió i implementació separades. `Aeat/XmlCodec` codifica XML AEAT, no Facturae; worker existent restringit a PDF.
 
 **Criteri d'integració:** revalidar base HEAD i proves pures, comprovar que el destí `SIF_DOCUMENT_ROOT` real és físicament privat i que el manifest de publicació inclou la nova classe abans d'activar el worker. No executar migracions ni desplegar amb aquesta PR.
+
+
+## Bloqueig de paquet PAY-DEV — detectat després de la publicació
+
+La confecció de PAY-DEV és **allowlist**, no descoberta automàtica de fitxers: `sif/scripts/build-pay-dev-overlay.cjs` comprova que tots els `sif/src/**/*.php` consten a `sif/config/pay-domain-deployment.json`; el test `sif/tests/ftp-uc014-release-manifest.test.cjs` exigeix també aquesta cobertura. A `main@16e9b300`, la llista inclou `scripts/run-document-worker.php` però **NO** inclou la classe nova `src/Service/PrivateDocumentRootGuard.php`. Comprovació estàtica del JSON: **FAIL esperat / NO-GO empaquetat** fins a declarar-la.
+
+El manifest compartit es troba modificat a les **PR obertes #976 i #967**. Per evitar una tercera implementació competidora sobre el mateix fitxer, aquesta PR no el modifica. Cal reconciliar les addicions d'aquests fronts i incorporar explícitament `src/Service/PrivateDocumentRootGuard.php` al manifest en un canvi coordinat **abans de fer merge o preparar cap paquet FTP**; repetir llavors els tests estàtics i validar que el fitxer físic es distribueix fora de `public/`. Els PASS de la prova pura no anul·len aquesta dependència.
+
+El `ReleaseManifestBuilder` genèric recorre l'arbre SIF, però això no equival a publicar el fitxer mitjançant el paquet PAY-DEV allowlist. No s'ha generat ni pujat cap paquet en aquesta auditoria.
