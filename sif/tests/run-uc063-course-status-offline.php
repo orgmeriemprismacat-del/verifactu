@@ -103,7 +103,7 @@ $run = static function (string $name, callable $test) use (&$passed, &$failed): 
 $sources = ['CURS', 'USOC_ALUMNE'];
 foreach ($sources as $source) {
     foreach ($cases as [$name, $changes, $notification, $job, $expected]) {
-        $run($source . ':' . $name, static function () use ($service, $base, $source, $order, $changes, $notification, $job, $expected): void {
+        $run($source . ':' . $name, static function () use ($service, $base, $source, $order, $changes, $notification, $job, $expected, $name): void {
             $intent = array_replace($base, ['SOURCE_TYPE' => $source], $changes);
             $db = new Uc063StatusReadPdo($intent, $notification, $job);
             $result = $service->status($db, $order, 701);
