@@ -91,6 +91,24 @@ for (const file of courseReturnFiles) {
     if (!dependencies.includes(file)) throw new Error('Missing declared return dependency: ' + file);
     if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
 }
+// UC-015/016: gp2 helpers are already declared in pay-web-dependencies,
+// but historical deployment manifests are owned by separate active PRs.
+// Include ONLY these reviewed, code-only PHP helpers in both DEV channels.
+// Do not infer global release completeness or enable any cutover flag.
+const groupedPaymentTokenFiles = [
+    'inc/GroupedPaymentAccessToken.php',
+    'inc/GroupedPaymentLegacyCompatibility.php',
+    'inc/GroupedPaymentTokenPolicy.php',
+];
+for (const file of groupedPaymentTokenFiles) {
+    if (!dependencies.includes(file)) throw new Error('PAY gp2 dependency not declared: ' + file);
+    for (const destination of [
+        payPrefix + file,
+        'web-dev/htdocs/' + file,
+    ]) {
+        if (!destinations.has(destination)) copy('web/' + file, destination);
+    }
+}
 const delivered = new Set(files.filter(file => file.destination.startsWith(payPrefix))
     .map(file => file.destination.slice(payPrefix.length)));
 const missingRuntimeDependencies = dependencies.filter(file => !delivered.has(file));
