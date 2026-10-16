@@ -161,4 +161,4 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 
 ## 17. Verificació independent del rebut WEB — 17/10/2026
 
-[Rebut WEB verificat de forma independent](17-validacio-independent-rebut-web-2026-10-17.md): 46 casos PHP CLI amb PDO simulat PASS; lectura WEB InnoDB bloquejada, verificació de SHA, consentiment, matrícula, import i data, sense activar el pagament. Dependència del fence compartit #996 abans de GO.
+[Rebut WEB verificat de forma independent](17-validacio-independent-rebut-web-2026-10-17.md): 49 casos PHP CLI amb PDO simulat PASS; lectura WEB InnoDB bloquejada, verificació de SHA, consentiment, matrícula, import i data, sense activar el pagament. Dependència del fence compartit #996 abans de GO.
