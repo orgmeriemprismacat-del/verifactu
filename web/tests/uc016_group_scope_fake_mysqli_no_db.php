@@ -22,10 +22,15 @@ class mysqli
     public bool $breakEnd = false;
     public bool $breakTypeFetch = false;
     public bool $breakTypeStore = false;
+    public bool $breakTypePrepare = false;
+    public bool $breakTypeBind = false;
+    public bool $breakTypeExecuteReturnFalse = false;
+    public bool $breakTypeEarlyEnd = false;
     public function __construct(public array $members, public array $responsibles, public array $paymentTypes = [['G']]) {}
-    public function prepare(string $sql): FakeGroupStmt
+    public function prepare(string $sql): FakeGroupStmt|false
     {
         $this->queries[] = $sql;
+        if ($this->breakTypePrepare && str_contains($sql, 'GROUP BY TIPUS_INSC')) return false;
         $stmt = new FakeGroupStmt($this, str_contains($sql, 'FROM respGrups'), str_contains($sql, 'GROUP BY TIPUS_INSC'));
         $this->statements[] = $stmt;
         return $stmt;
@@ -45,6 +50,7 @@ final class FakeGroupStmt
     }
     public function bind_param(string $types, &...$values): bool
     {
+        if ($this->paymentType && $this->db->breakTypeBind) return false;
         if ($types !== 'i' || count($values) !== 1 || $values[0] !== 950) {
             throw new RuntimeException('GROUP_IDPAG_BIND_NOT_INTEGER');
         }
@@ -52,6 +58,7 @@ final class FakeGroupStmt
     }
     public function execute(): bool
     {
+        if ($this->paymentType && $this->db->breakTypeExecuteReturnFalse) return false;
         if ($this->db->breakExecute) throw new RuntimeException('SYNTHETIC_QUERY_FAILURE');
         return true;
     }
@@ -70,6 +77,7 @@ final class FakeGroupStmt
     {
         if ($this->responsible && $this->db->breakResponsibleFetch) return false;
         if ($this->paymentType && $this->db->breakTypeFetch) return false;
+        if ($this->paymentType && $this->db->breakTypeEarlyEnd) return null;
         if (!$this->responsible && $this->db->breakFetch && $this->offset >= 1) return false;
         if (!$this->responsible && $this->db->breakEnd && $this->offset >= 1) return null;
         if (!isset($this->rows[$this->offset])) return null;
@@ -221,6 +229,9 @@ foreach ([
     'zero active types' => [],
     'mixed PACK and GRUP' => [['G'], ['P']],
     'unsupported type' => [['CURS']],
+    'three mixed types still fail at LIMIT 2' => [['G'], ['P'], ['X']],
+    'lowercase type' => [['g']],
+    'empty type' => [['']],
 ] as $name => $types) {
     $test('checkout classification rejects ' . $name, static function () use ($members, $responsible, $types, $check): void {
         $db = new mysqli($members, $responsible, $types);
@@ -233,7 +244,10 @@ foreach ([
         throw new RuntimeException('invalid or mixed group type admitted');
     });
 }
-foreach (['breakExecute', 'breakTypeStore', 'breakTypeFetch'] as $property) {
+foreach ([
+    'breakExecute', 'breakTypeStore', 'breakTypeFetch',
+    'breakTypeBind', 'breakTypeExecuteReturnFalse', 'breakTypeEarlyEnd',
+] as $property) {
     $test('classification cursor closed on ' . $property, static function () use ($members, $responsible, $property, $check): void {
         $db = new mysqli($members, $responsible, [['G']]);
         $db->{$property} = true;
@@ -245,6 +259,17 @@ foreach (['breakExecute', 'breakTypeStore', 'breakTypeFetch'] as $property) {
         throw new RuntimeException('failed SQL returned authorized type');
     });
 }
+$test('failed SQL prepare cannot authorize checkout', static function () use ($members, $responsible, $check): void {
+    $db = new mysqli($members, $responsible, [['G']]);
+    $db->breakTypePrepare = true;
+    try { GroupBillingScopeReader::activePaymentType($db, 950); }
+    catch (RuntimeException $e) {
+        $check($e->getMessage() === 'PAYMENT_GROUP_TYPE_UNAVAILABLE', 'wrong prepare denial');
+        $check($db->statements === [], 'prepare returned a statement unexpectedly');
+        return;
+    }
+    throw new RuntimeException('failed prepare authorized a bank intent');
+});
 $test('invalid classification IDPAG never opens a query', static function () use ($members, $responsible, $check): void {
     $db = new mysqli($members, $responsible);
     try { GroupBillingScopeReader::activePaymentType($db, 0); }
