@@ -47,3 +47,34 @@ Secretaria consulta/valida la resposta d'afiliació de FEUSOC; el procés admini
 ## Tall de verificació estàtica del candidat
 
 S'han executat **18/18 comprovacions estàtiques PASS** llegint els continguts exactes dels fitxers ja publicats a GitHub, incloent-hi comptes WEB separats, HMAC, sessió/CSRF, ordre REQUESTED→WEB→COMMITTED, InnoDB abans de journal, CAS, no-enviament de correu i persistència del requestId. Evidència: [2026-10-16-secretaria-static-boundary.json](../../05-proves-i-evidencies/UC-019/2026-10-16-secretaria-static-boundary.json). Aquestes 18 comprovacions són **predicats de codi**, no `php -l`, no una execució del runner Node versionat ni prova del servei real. Lint, PHP no-DB, Node, MySQL i E2E segueixen pendents d'execució contra aquest head.
+
+## Continuació: notificació de decisió i recuperació d'avís (16/10/2026)
+
+### Producció de notificació a SIF
+
+`UsocSecretaryValidationService` ara invoca `UsocSecretaryNotificationService::enqueueCommitted()` **després** de reconciliar `WEB.VALID_DESC` i `SIF.usoc_validation_decision=COMMITTED`. El productor torna a llegir la inscripció única WEB (model, entitat, IDPAG i email), comprova el journal SIF sota lock d'actor i requestId i encola dins d'una transacció SIF. Usa el `NotificationOutboxRepository` existent, amb clau única estable per inscripció `NOTIFY|UC019|VALIDATION|ID_INSC:<id>`, mai per cada reintent. `USOC_VALIDATION_APPROVED_ALUMNE` o `USOC_VALIDATION_REJECTED_ALUMNE`; sense email, nom, preu, targeta, token ni URL de pagament dins `PAYLOAD_JSON`. Un canvi en destinatari/model/decisió genera conflicte, no un segon avís.
+
+Si falla la cua després d'haver-se confirmat el journal, el navegador conserva el mateix requestId; tornar a cridar `decide` recupera el `COMMITTED` i prova a encolar sense actualitzar novament la BD WEB. La resposta separa `notificationStatus` (PENDING/SENDING/SENT) de `notificationSent=false` i `paymentLinkCreated=false`. La pantalla de consulta mostra també l'estat real d'outbox després d'una recàrrega. `SENT` és evidència de transport i no significa que el destinatari hagi obert el missatge.
+
+### Consumidor privat de comunicacions
+
+`sif/scripts/process-usoc-secretary-notifications.php` és un **nou consumidor exclusiu UC019**, no el worker de pagament `COURSE_PAYMENT_CONFIRMED` ni els altres templates de #902. Només PHP CLI, DEV, sempre **dry-run** sense `--send`. Revalida journal COMMITTED, WEB VALID_DESC/model, hash del destinatari, referències i absència de factura/pagament abans de `NotificationOutboxDeliveryService::claim`. Per enviar a la **bústia de prova**, cal el triple opt-in `SIF_UC019_SECRETARIA_DEV_ENABLED=1`, `SIF_UC019_NOTIFICATION_SMTP_DEV_ENABLED=1` i `--send`, configuració `SIF_DEV_SMTP_TEST_RECIPIENT` més PHPMailer/SIF_SMTP_*; sense la flag/credentials no fa cap SMTP. SENDING ambigu es deixa en revisió, mai es torna a enviar automàticament.
+
+Exemples de diagnòstic, **no executats sobre cap servidor**:
+```bash
+SIF_ENV=development php sif/scripts/process-usoc-secretary-notifications.php --dry-run
+SIF_ENV=development php sif/scripts/process-usoc-secretary-notifications.php --uuid=<UUID> --dry-run
+# L'enviament a QA requereix revisió i opt-in explícit, NO fer cron per defecte.
+```
+
+### Enllaç de pagament: frontera encara no tancada
+
+L'enllaç es manté com `payment_link_status=PENDING_SECURE_HANDOFF` només si l'afiliació és aprovada. **No es crea ni envia una URL de pagament**, ni s'inventa un bearer sobre IDPAG. El `CourseCheckoutToken` de WEB té TTL 1800 s i és per a la transició immediata entre formularis, no per a un email asíncron. `PaymentLinkService::issue` de SIF necessita primer una `commercial_operation` BILLABLE en estat READY_FOR_PAYMENT/PAYMENT_PENDING, vinculada al pagador i als imports congelats; això passa en un pas separat del checkout i no és una postcondició automàtica de secretaria. La ruta existent `/pagament/<legacy>` incorpora un token AES-CBC antic: no restaurar aquest generador ni emetre un token caduc/insegur només per donar aparença de cas tancat.
+
+**Pendent real** per completar la comunicació d'enllaç: orquestrador de WEB/PAY que emeti un bearer nou **després** de validar l'estat comercial/cotització, amb caducitat, un sol propietari de l'enviament, revocació i reintents segurs. Abans, la notificació de decisió només comunica la resolució i indica que el pagament s'ha de tramitar per canal segur separat. Una denegació mai crea un enllaç.
+
+### Evidència
+
+Prova pura sobre còpies locals **byte-idèntiques** als Git blobs de `UsocSecretaryNotificationPlan.php` SHA `f383a6de77ad8a0728dc0ec2d33623a4b25d14fa` i `run-uc019-secretaria-notification-plan-pure.php` SHA `bd2365c13d7269ab1fb0e865e09105583ed71629`, només substituint el require de l'autoloader per l'excepció SIF mínima i la classe original: **24 PASS / 0 FAIL**, `php -l` PASS. Aquesta prova no executa SQL/SMTP. `sif/tests/run-uc019-secretaria-outbox-no-db.php` preparat però **no executat**. Consumidor CLI, MySQL, permisos, DEV HMAC/HTTP i correus QA **no executats**. Evidència JSON: `documentacio/05-proves-i-evidencies/UC-019/2026-10-16-secretaria-notificacions-evidencia.json`.
+
+**NO-GO funcional complet:** el codi de decisions + outbox està en branca; la notificació física i el lliurament del link segur continuen pendents de verificació/integració. No declarar l'enllaç enviat, el cobrament efectuat ni la UC totalment tancada.
