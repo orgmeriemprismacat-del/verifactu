@@ -82,7 +82,7 @@ final class Uc106UnpaidEnrollmentLookupTest
             "CREATE TEMPORARY TABLE inscripcions (
                 ID BIGINT UNSIGNED NOT NULL PRIMARY KEY,
                 IDPAG BIGINT UNSIGNED NOT NULL,
-                \`ANY\` INT NOT NULL,
+                `ANY` INT NOT NULL,
                 MES VARCHAR(10) NOT NULL,
                 CURS VARCHAR(50) NOT NULL,
                 DATA_INSC DATETIME NULL,
@@ -95,7 +95,7 @@ final class Uc106UnpaidEnrollmentLookupTest
                 Poblacio VARCHAR(120) NULL,
                 FACTURA_RELACIONADA VARCHAR(100) NULL,
                 A_PAGAR DECIMAL(12,2) NOT NULL,
-                \`INSC CURS\` VARCHAR(2) NOT NULL,
+                `INSC CURS` VARCHAR(2) NOT NULL,
                 PAGAMENT DECIMAL(12,2) NOT NULL DEFAULT 0,
                 FRACCIONAT TINYINT NOT NULL DEFAULT 0,
                 FRACCIO VARCHAR(30) NOT NULL DEFAULT '',
@@ -106,7 +106,7 @@ final class Uc106UnpaidEnrollmentLookupTest
         );
         $db->exec(
             "CREATE TEMPORARY TABLE curs (
-                \`ANY\` INT NOT NULL,
+                `ANY` INT NOT NULL,
                 MES VARCHAR(10) NOT NULL,
                 CURS VARCHAR(50) NOT NULL,
                 NOM_CURS VARCHAR(150) NOT NULL,
@@ -117,7 +117,7 @@ final class Uc106UnpaidEnrollmentLookupTest
             ) ENGINE=InnoDB"
         );
         $db->exec(
-            "INSERT INTO curs (\`ANY\`, MES, CURS, NOM_CURS, DATAI, DATAF, HORES, ID_PREU)
+            "INSERT INTO curs (`ANY`, MES, CURS, NOM_CURS, DATAI, DATAF, HORES, ID_PREU)
              VALUES (2026, '10', 'ABC', 'Curs sintètic', '2026-10-01', '2026-10-31', 30, 1)"
         );
 
@@ -133,8 +133,8 @@ final class Uc106UnpaidEnrollmentLookupTest
     ): void {
         $stmt = $db->prepare(
             "INSERT INTO inscripcions (
-                ID, IDPAG, \`ANY\`, MES, CURS, DATA_INSC,
-                NOM, COGNOMS, DNI, CORREU, A_PAGAR, \`INSC CURS\`, PAGAMENT
+                ID, IDPAG, `ANY`, MES, CURS, DATA_INSC,
+                NOM, COGNOMS, DNI, CORREU, A_PAGAR, `INSC CURS`, PAGAMENT
             ) VALUES (?, ?, 2026, '10', 'ABC', NOW(),
                       'Persona', 'Prova', '00000000T', 'alumne@example.invalid',
                       '120.00', ?, ?)"
