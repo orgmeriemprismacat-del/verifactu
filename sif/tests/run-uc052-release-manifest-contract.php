@@ -16,6 +16,8 @@ if (PHP_SAPI !== 'cli' || count($argv) > 2) {
 }
 
 $required = [
+    'scripts/process-redsys-callback-queue.php',
+    'scripts/preflight-redsys-callback-queue.php',
     'scripts/verify-redsys-callback-queue-health.php',
     'scripts/inspect-redsys-callback-queue.php',
 ];
