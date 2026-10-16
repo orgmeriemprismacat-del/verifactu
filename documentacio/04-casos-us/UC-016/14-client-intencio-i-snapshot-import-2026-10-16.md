@@ -66,6 +66,12 @@ La branca incorpora el workflow focalitzat .github/workflows/uc016-group-intent-
 
 Els tests fan servir cURL i PDO sintètics. **NO EXECUTAT:** suite completa, MySQL 8, dues connexions, Redsys HTTP, E2E, SMTP, PDF/QR, AEAT, hosting o FTP. Les proves d'entorn ajornades continuen ajornades.
 
+## Troballa complementària: brut i descompte per participant
+
+**Estàtica, no executada amb dades reals.** A main, LegacyGroupSnapshotRepository::findGroupInscriptionsByIdpag (blob original d864120d3389c01780b12a59e333dade6f890158) llegeix A_PAGAR però no carrega camps d'import base o descompte per inscripció. El builder de #872/main cerca IMPORT_BASE, PREU_BASE, DESC_IMPORT i altres àlies; sense aquests valors torna base=total=A_PAGAR i descompte=0.00. Per tant la ruta ordinària no acredita un descompte explícit separat, encara que el preu net sigui vàlid.
+
+Contrast parcial WEB/codi-drive: web/DescompteGrup.php (bef6e2b9686cc988bfce4feaeaa6b54ab8e60a6c) i codi-drive/web-actual/DescompteGrup.php (75967f7ee77ad68654619cc74071dfa7bb2a4d8b) utilitzen preuSenseDescompte i taula descomptes_grup; això no prova persistència immutable de brut i descompte al moment de la inscripció. La comprovació ha quedat documentada a #872, **sense tocar-ne el constructor ni alterar la política fiscal**. Prova pendent sobre dades autoritatives: tarifa 100.00, preu de grup 80.00 i descompte 20.00 amb procedència congelada; si no hi ha evidència, no reconstruir imports a partir de tarifes actuals ni donar la línia com a descompte provat. PENDENT VALIDACIÓ FUNCIONAL/FISCAL de la presentació i font.
+
 ## Dependències i recuperació
 
 - Productor outbox de rebut GRUP: #862 i #882 se solapen. Coordinar una única implementació, no fusionar les dues sense reconciliació.
