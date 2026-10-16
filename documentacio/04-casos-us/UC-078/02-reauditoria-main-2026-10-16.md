@@ -87,3 +87,7 @@ L'evidència existent del 14/10, `2026-10-14-pdf-worker-sql-e2e.json`, registra 
 
 DOCUMENTAT i PROVAT LOCALMENT el lot; IMPLEMENTAT a branques separades; VERIFICACIÓ OPERATIVA i DESPLEGAMENT pendents.
 Cap merge, deploy, FTP, migració, BD operativa, activació de flags o missatge a tercers.
+
+## CI observada després de publicar
+
+Sobre `d579f659a2d9fe31f293fc652f9d2d6653f2439b`, nou workflows consten `failure`. Els jobs inspeccionats `pay-domain` (116946502469) i `sif-tests` (116946501991) retornen `steps=[]`. **CI NO ACREDITADA**: no consta execució de proves en aquests dos jobs i no s'atribueix la fallada al codi. Els PASS locals continuen separats. Aquesta anotació documental no canvia les fonts PHP provades.
