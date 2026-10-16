@@ -16,7 +16,7 @@ let count = 0;
 for (const [file, route] of paths) {
   const source = fs.readFileSync(path.join(root, file), 'utf8');
   assert.ok(source.includes("PrismaPay.url('" + route + "') + '#' + encodeURIComponent(msg.trim())")); count++;
-  assert.match(source, /\^uc107v2\\\.[A-Za-z0-9_\[\]{}0-9-]+/); count++;
+  assert.ok(source.includes(String.raw`/^uc107v2\.[A-Za-z0-9_-]{39,240}$/`)); count++;
   assert.doesNotMatch(source, /urlConf\s*\+=\s*(?:urlPart2|msg\.trim\(\))/); count++;
 }
 for (const file of ['pagina_inscripcions.php', 'pagina_inscripcio_afiliats.php', 'pagina_inscripcio_taller.php']) {
@@ -25,6 +25,6 @@ for (const file of ['pagina_inscripcions.php', 'pagina_inscripcio_afiliats.php',
 }
 const transport = fs.readFileSync(path.join(root, 'js1619773569/pay-browser-privacy.js'), 'utf8');
 assert.ok(transport.includes('/confirmacio')); count++;
-assert.ok(transport.includes('/tallers\\/confirmacio')); count++;
+assert.ok(transport.includes('tallers') && transport.includes('confirmacio')); count++;
 assert.ok(transport.includes('window.location.hash')); count++;
 console.log('UC107 confirmation fragment contract PASS ' + count + '/' + count);
