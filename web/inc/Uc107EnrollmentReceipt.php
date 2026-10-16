@@ -100,11 +100,11 @@ final class Uc107EnrollmentReceipt
                 throw new RuntimeException('UC107_ATTEMPT_REVIEW_REQUIRED');
             }
             if ($attempt['status'] === 'COMMITTED' && is_string($attempt['token']) && $attempt['token'] !== '') {
-                self::assertReceiptToken($attempt['token'], $this->enrollmentId, $encryptionKey);
+                self::assertReceiptToken($attempt['token'], $this->enrollmentId, $encryptionKey, $this->channel);
                 return $attempt['token'];
             }
             // Crash after durable enrollment but before receipt acknowledgement.
-            $token = self::confirmationToken($this->enrollmentId, $encryptionKey);
+            $token = self::confirmationToken($this->enrollmentId, $encryptionKey, $this->channel);
             $this->saveReceipt($idpag, $this->enrollmentId, $token);
             return $token;
         }
@@ -149,7 +149,7 @@ final class Uc107EnrollmentReceipt
     public function complete(int $idpag, int $id, string $encryptionKey): string
     {
         if ($id <= 0 || $idpag <= 0) throw new RuntimeException('UC107_INVALID_RECEIPT');
-        $token = self::confirmationToken($id, $encryptionKey);
+        $token = self::confirmationToken($id, $encryptionKey, $this->channel);
         $this->saveReceipt($idpag, $id, $token);
         $this->enrollmentId = $id;
         return $token;
@@ -185,17 +185,17 @@ final class Uc107EnrollmentReceipt
         return $this->rows($sql . ' LIMIT 2 FOR UPDATE', $types, $values, ['id','idpag']);
     }
 
-    private static function confirmationToken(int $id, string $key): string
+    private static function confirmationToken(int $id, string $key, string $channel): string
     {
         // The confirmation token must bind IV, ciphertext and purpose.
         // V1 CBC (HMAC over ciphertext alone) is unsafe to promote to readers.
-        return Uc107ConfirmationTokenV2::issue($id, $key);
+        return Uc107ConfirmationTokenV2::issue($id, $key, $channel === 'TALLER' ? 'TALLER' : 'COURSE');
     }
 
-    private static function assertReceiptToken(string $token, int $id, string $key): void
+    private static function assertReceiptToken(string $token, int $id, string $key, string $channel): void
     {
         try {
-            $decoded = Uc107ConfirmationTokenV2::decode($token, $key);
+            $decoded = Uc107ConfirmationTokenV2::decode($token, $key, $channel === 'TALLER' ? 'TALLER' : 'COURSE');
         } catch (Throwable $invalid) {
             throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED', 0, $invalid);
         }
