@@ -289,15 +289,10 @@ final class RedsysPackPaymentIntentService
                 'PACK_INTENT_PREFLIGHT:' . $idpag, 'ON_RECEIPT'
             );
 
-            $pendingStmt = $db->prepare(
-                "SELECT i.* FROM redsys_payment_intent i
-                 LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
-                 WHERE i.SOURCE_TYPE = 'PACK' AND i.IDPAG = ? AND i.SOURCE_ID = ?
-                   AND n.ID IS NULL
-                 ORDER BY i.DS_ORDER FOR UPDATE"
+            // Same exact retirement ledger as CURS/GRUP; retain purchaser scope and locks.
+            $pending = $this->intentRecords->findUnnotifiedBySource(
+                $db, 'PACK', (string) $packId, true, $idpag, true
             );
-            $pendingStmt->execute([$idpag, (string) $packId]);
-            $pending = $pendingStmt->fetchAll(\PDO::FETCH_ASSOC);
             if (count($pending) > 1) {
                 throw SifException::conflict('Multiple outstanding Redsys intents for one PACK');
             }
