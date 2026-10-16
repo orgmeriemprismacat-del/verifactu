@@ -78,13 +78,23 @@ final class SharedReceiptFiscalDocuments
 
         $result['fiscal_documents'] = $documents;
         $result['fiscal_document_count'] = count($documents);
-        if (count($documents) === 1) {
-            $result['uuid_factura'] = $documents[0]['uuid_factura'];
-            $result['num_visible'] = $documents[0]['num_visible'];
-            $result['status'] = $documents[0]['status'];
-        } else {
-            // The receipt is real but no single invoice represents it.
-            unset($result['uuid_factura'], $result['num_visible'], $result['status']);
+        $result['fiscal_document_scope'] = count($documents) === 1 ? 'SINGLE' : 'MULTIPLE';
+
+        // Current RedsysCallbackWorker/QueueRepository still require a scalar
+        // UUID_FACTURA. Keep a backward-compatible ANCHOR while making clear
+        // that it does not represent the whole multi-document receipt.
+        // A newly issued F1 retains historical priority; otherwise use the
+        // first routed existing invoice, consistently with earlier callers.
+        $anchorUuid = $newInvoice === null
+            ? $documents[0]['uuid_factura'] : self::uuid($newInvoice);
+        foreach ($documents as $document) {
+            if ($document['uuid_factura'] !== $anchorUuid) {
+                continue;
+            }
+            $result['uuid_factura'] = $anchorUuid;
+            $result['num_visible'] = $document['num_visible'];
+            $result['status'] = $document['status'];
+            break;
         }
         return $result;
     }
