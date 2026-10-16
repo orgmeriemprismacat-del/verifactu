@@ -9,6 +9,16 @@ final class SifPaymentWorkspace
             throw new InvalidArgumentException('Resposta SIF sense factura');
         }
 
+        // A missing/partial query result must never be interpreted as an
+        // invoice with no previous money. Keep a readable chronology but mark
+        // it untrusted for every financial mutation.
+        $readIntegrity = is_array($view['payments'] ?? null)
+            && is_array($view['lines'] ?? null)
+            && is_array($view['relations'] ?? null)
+            && (!array_key_exists('resolved_relations', $view)
+                || is_array($view['resolved_relations']))
+            && is_array($invoice['totals'] ?? null)
+            && array_key_exists('total', $invoice['totals']);
         $payments = is_array($view['payments'] ?? null) ? $view['payments'] : [];
         $relations = is_array($view['relations'] ?? null) ? $view['relations'] : [];
         $resolvedRelations = is_array($view['resolved_relations'] ?? null)
@@ -20,17 +30,31 @@ final class SifPaymentWorkspace
 
         foreach ($payments as $payment) {
             if (!is_array($payment)) {
+                $readIntegrity = false;
                 continue;
             }
-            // The invoice query includes PENDING and FAILED rows for chronology.
-            // Only CONFIRMED movements affect the effective balance; all rows
-            // remain in 'payments' for read-only inspection and reconciliation.
+            // Preserve non-confirmed chronology, but never allow a malformed
+            // ledger row to turn into a fictitious zero-payment invoice.
             $status = $payment['ESTAT'] ?? null;
-            if (!is_string($status) || strtoupper(trim($status)) !== 'CONFIRMED') {
+            if (!is_string($status) || trim($status) === '') {
+                $readIntegrity = false;
                 continue;
             }
-            $amount = self::cents(self::money($payment['IMPORT_ASSIGNAT'] ?? '0.00'));
+            if (strtoupper(trim($status)) !== 'CONFIRMED') {
+                continue;
+            }
             $type = strtoupper(trim((string) ($payment['TIPUS_MOVIMENT'] ?? '')));
+            if (!in_array($type, ['CHARGE', 'COMPENSATION', 'REFUND'], true)
+                || !array_key_exists('IMPORT_ASSIGNAT', $payment)
+            ) {
+                $readIntegrity = false;
+                continue;
+            }
+            $amount = self::cents(self::money($payment['IMPORT_ASSIGNAT']));
+            if ($amount <= 0) {
+                $readIntegrity = false;
+                continue;
+            }
             if (in_array($type, ['CHARGE', 'COMPENSATION'], true)) {
                 $paidCents += $amount;
             } elseif ($type === 'REFUND') {
@@ -39,6 +63,12 @@ final class SifPaymentWorkspace
         }
 
         $totalCents = self::cents($total);
+        if ($totalCents < 0 || $paidCents < 0) {
+            // Negative rectifications and negative net cash are not ordinary
+            // positive-payable invoices. Overpaid invoices remain readable,
+            // but the subsequent pending-balance preflight blocks new CHARGEs.
+            $readIntegrity = false;
+        }
         $outstandingCents = max(0, $totalCents - $paidCents);
 
         $enrollmentIds = self::enrollmentIds(
@@ -62,6 +92,7 @@ final class SifPaymentWorkspace
                 ? $view['rectifications']
                 : [],
             'payments' => $payments,
+            'read_integrity' => $readIntegrity,
             'documents' => is_array($view['documents'] ?? null) ? $view['documents'] : [],
             'document_jobs' => is_array($view['document_jobs'] ?? null)
                 ? $view['document_jobs']
@@ -129,6 +160,14 @@ final class SifPaymentWorkspace
                 'route' => 'UC-002/UC-025',
                 'mutation_allowed' => false,
                 'reason' => 'La referència externa ja consta amb dades econòmiques o estat incompatibles; cal conciliació abans de continuar.',
+            ];
+        }
+        if (($context['read_integrity'] ?? false) !== true) {
+            return [
+                'action' => 'REVIEW_SIF_SNAPSHOT',
+                'route' => 'UC-002/UC-025',
+                'mutation_allowed' => false,
+                'reason' => 'La lectura SIF és incompleta o econòmicament incoherent; cal rellegir i conciliar abans de cobrar.',
             ];
         }
         $outstanding = self::money(
@@ -888,13 +927,15 @@ final class SifPaymentWorkspace
         }
 
         $joined = implode('|', array_keys($types));
+        // Claim origin takes precedence over incidental PACK/GRUP/COMPANY
+        // relations. UC-024 owns claim settlement, never generic UC-002.
         foreach ([
+            'RECLAMACIO' => ['RECLAMACIO', 'CLAIM'],
             'GRUP' => ['GRUP', 'GROUP'],
             'PACK' => ['PACK'],
             'REGAL' => ['REGAL', 'GIFT'],
             'USOC' => ['USOC'],
             'EMPRESA_RESPONSABLE' => ['EMPRESA', 'COMPANY', 'RESPONSABLE', 'ENTITY'],
-            'RECLAMACIO' => ['RECLAMACIO', 'CLAIM'],
         ] as $variant => $needles) {
             foreach ($needles as $needle) {
                 if (str_contains($joined, $needle)) {
