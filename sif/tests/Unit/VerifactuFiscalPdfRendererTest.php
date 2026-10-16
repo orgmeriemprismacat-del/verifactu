@@ -18,7 +18,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -159,7 +159,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -287,7 +287,7 @@ final class VerifactuFiscalPdfRendererTest
         $pdf = new class implements PdfEngineInterface {
             public function renderHtml(string $html): string
             {
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -346,7 +346,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -449,7 +449,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -510,7 +510,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -588,6 +588,50 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Base rectificada:</strong> -1000.00', $pdf->html);
         Assert::stringContainsString('Variació de base:</strong> 200.00', $pdf->html);
         Assert::stringContainsString('Variació de quota IVA:</strong> 42.00', $pdf->html);
+    }
+
+    public function testRejectsTruncatedEngineOutputBeforeCustody(): void
+    {
+        $pdf = new class implements PdfEngineInterface {
+            public string $bytes = '';
+            public function renderHtml(string $html): string
+            {
+                return $this->bytes;
+            }
+        };
+        $qr = new class implements QrCodePngEncoderInterface {
+            public function encode(string $payload, string $errorCorrection = 'M'): string
+            {
+                return "\x89PNG\r\n\x1a\nsynthetic";
+            }
+        };
+        $renderer = new VerifactuFiscalPdfRenderer(
+            $pdf, $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'G00000000', 'Associacio PrisMa'
+        );
+        $snapshot = $this->withFrozenAeat([
+            'invoice' => ['type' => 'F1', 'num_visible' => 'A-2026-EOF', 'issued_at' => '2026-10-16'],
+            'payload' => [
+                'type' => 'F1', 'billing' => ['name' => 'Client Sintètic', 'nif' => '12345678Z'],
+                'totals' => ['total' => '120.00', 'taxable_base' => '120.00', 'iva_import' => '0.00',
+                    'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1'],
+                'lines' => [['concept' => 'Curs sintètic', 'quantity' => '1.00', 'unit_price' => '120.00',
+                    'taxable_base' => '120.00', 'iva_import' => '0.00', 'iva_regim' => 'EXEMPT',
+                    'iva_pct' => '0.00', 'exemption_reason' => 'E1', 'total' => '120.00']],
+            ],
+        ]);
+        foreach (['', '<html>engine error</html>', '%PDF-1.4', "%PDF-1.7\ntruncated object", '%%EOF'] as $invalid) {
+            $pdf->bytes = $invalid;
+            Assert::throws(SifException::class, static function () use ($renderer, $snapshot): void {
+                $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+        }
+        // Minimal recognizability contract, not a PDF parser or optical check.
+        $pdf->bytes = "%PDF-1.4\nsynthetic complete output\n%%EOF\n";
+        $result = $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::same($pdf->bytes, $result['contents']);
+        Assert::same('pdf', $result['extension']);
     }
 
     private function withFrozenAeat(array $snapshot): array
