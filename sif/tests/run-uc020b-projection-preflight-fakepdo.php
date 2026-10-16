@@ -31,6 +31,11 @@ final class Uc020bProjectionFakePdo extends PDO
                 'STATUS'=>'APPROVED', 'VALIDATED_AT'=>'2026-10-16 10:00:00',
                 'VALIDATED_BY'=>'secretary', 'RULE_VERSION'=>'r1',
                 'RESULT_DISCOUNT_AMOUNT'=>'20.00',
+                'RULE_SNAPSHOT_JSON'=>json_encode([
+                    'kind'=>'SENSITIVE_DOCUMENTARY_PENDING', 'discount_type'=>'8',
+                    'rule_version'=>'r1', 'public_text'=>'Descompte aplicat',
+                    'price_applied'=>'NO','request_actor_sha256'=>str_repeat('a',64),
+                ],JSON_THROW_ON_ERROR),
             ];
             $this->data['operation'] = [
                 'UUID_OPERATION'=>OPERATION, 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'712',
@@ -203,6 +208,16 @@ $dbs=fixtures();$dbs[0]->transaction=true;
 expectCode(409,fn()=>inspect(sut(),$dbs),'preflight cannot be mistaken for writer lock');
 $dbs=fixtures();$dbs[0]->data['case']['RESULT_DISCOUNT_AMOUNT']=null;
 expectCode(409,fn()=>inspect(sut(),$dbs),'unbound approved result denied');
+$dbs=fixtures();$dbs[0]->data['case']['RULE_SNAPSHOT_JSON']='{}';
+expectCode(409,fn()=>inspect(sut(),$dbs),'missing trusted pending-rule snapshot blocked');
+$dbs=fixtures();$rule=json_decode($dbs[0]->data['case']['RULE_SNAPSHOT_JSON'],true);$rule['public_text']='Private circumstance';
+$dbs[0]->data['case']['RULE_SNAPSHOT_JSON']=json_encode($rule,JSON_THROW_ON_ERROR);
+expectCode(409,fn()=>inspect(sut(),$dbs),'private rule public text blocked');
+$dbs=fixtures();$rule=json_decode($dbs[0]->data['case']['RULE_SNAPSHOT_JSON'],true);$rule['discount_type']='5';
+$dbs[0]->data['case']['RULE_SNAPSHOT_JSON']=json_encode($rule,JSON_THROW_ON_ERROR);
+expectCode(409,fn()=>inspect(sut(),$dbs),'foreign documentary rule blocked');
+$dbs=fixtures();$bad=quote();$bad['net']=80.0;
+expectCode(409,fn()=>inspect(sut(true,true,$bad),$dbs),'floating point quote rejected');
 try{new SensitiveDiscountProjectionPreflight([],static fn()=>true,static fn()=>[],static fn()=>true);check(false,'no default status grants');}
 catch(SifException $error){check($error->getCode()===503,'no default status grants');}
 

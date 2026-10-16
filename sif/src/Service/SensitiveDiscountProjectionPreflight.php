@@ -66,6 +66,20 @@ final class SensitiveDiscountProjectionPreflight
             || trim((string) ($case['VALIDATED_AT'] ?? '')) === '') {
             throw SifException::conflict('UC020b has no manually resolved documentary case.');
         }
+        // A row manually marked APPROVED/REJECTED without its original
+        // non-public pending-rule snapshot is not a commercial authorization.
+        try {
+            $rule = json_decode((string) ($case['RULE_SNAPSHOT_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) { $rule = null; }
+        if (!is_array($rule)
+            || ($rule['kind'] ?? null) !== 'SENSITIVE_DOCUMENTARY_PENDING'
+            || ($rule['discount_type'] ?? null) !== (string)$case['DISCOUNT_TYPE']
+            || ($rule['rule_version'] ?? null) !== (string)($case['RULE_VERSION'] ?? '')
+            || ($rule['public_text'] ?? null) !== 'Descompte aplicat'
+            || ($rule['price_applied'] ?? null) !== 'NO'
+            || !preg_match('/^[a-f0-9]{64}$/D', (string)($rule['request_actor_sha256'] ?? ''))) {
+            throw SifException::conflict('UC020b pending documentary rule snapshot is not trusted.');
+        }
         $operationId = (string) ($case['UUID_OPERATION'] ?? '');
         if (!self::uuid($operationId)) {
             throw SifException::conflict('UC020b case has no bound operation.');
@@ -168,6 +182,10 @@ final class SensitiveDiscountProjectionPreflight
             || preg_match('/^[A-Za-z0-9_.:-]{2,80}$/D', $quote['revision']) !== 1
             || ($quote['rule_version'] ?? null) !== (string)($case['RULE_VERSION'] ?? '')) {
             throw SifException::unavailable('UC020b quote lacks a trusted policy/version.');
+        }
+        if (!is_string($quote['gross']) || !is_string($quote['discount'])
+            || !is_string($quote['net'])) {
+            throw SifException::conflict('UC020b quote must contain exact decimal strings.');
         }
         $decision = (string) $case['STATUS'];
         if ($quote['outcome'] !== $decision) {
