@@ -52,3 +52,8 @@ Execució Node 22.16.0 en directori sintètic:
 | Afegir el generador de campanya retirat al manifest | **14 PASS / 1 FAIL**, exit 1 esperat |
 
 **Precisió:** les tres proves Node anteriors són fixtures de manifests; el diagnòstic de 5/13 rutes absents de #967/#976 sí deriva dels arrays reals de GitHub, però no s'ha executat aquesta CLI amb un paquet físic WEB/PAY ni E2E. Les incidències s'han notificat als propietaris [#967](https://github.com/orgmeriemprismacat-del/verifactu/pull/967#issuecomment-6225955284) i [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6225955799). Sense cap substitució de manifest ni validació d'entorn.
+
+
+## GitHub Actions després dels commits d'aquesta continuació
+
+Candidat #943 HEAD `7d578121dd9cb03729f5995cc46eb183d3a27e3c`. GitHub mostra **10 workflow runs de PR amb conclusió failure** i cap status combinat detallat. S'han inspeccionat els jobs `channel-scope` (117227888481), `isolated-php-checks` (117227889397) i `sif-tests` (117227888872): tots consten `failure` i la consulta de steps retorna `[]`. **No es pot atribuir el vermell a un assert ni afirmar que la suite hagi arribat a executar-se.** Les execucions CLI locals d'aquest document són proves separades i amb blobs exactes verificats. CI **NO VERIFICADA**; GO prohibit.
