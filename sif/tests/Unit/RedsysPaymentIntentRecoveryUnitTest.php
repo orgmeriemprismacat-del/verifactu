@@ -330,6 +330,128 @@ final class RedsysPaymentIntentRecoveryUnitTest
         }
     }
 
+    public function testInvalidBankOrderNeverReachesDatabase(): void
+    {
+        $invalid = [
+            '123', 'ABCD1234', '1234567890123', '1234-invalid',
+            '1234 invalid', '1234/1234', "1234\nX", '1234é',
+            ' 1234', '1234 ', "1234\t",
+        ];
+        foreach ($invalid as $badOrder) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['ds_order'] = $badOrder;
+
+            $error = Assert::throws(SifException::class, function () use ($db, $input): void {
+                $this->service()->create($db, $input);
+            }, 422);
+            Assert::same(
+                'Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits',
+                $error->getMessage()
+            );
+            Assert::same(0, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
+    public function testBankOrderBoundaryLengthsCanCreateFreshIntents(): void
+    {
+        foreach (['1234', '1234AbCd5678', '987654321012'] as $bankOrder) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['ds_order'] = $bankOrder;
+            $result = $this->service()->create($db, $input);
+            Assert::same($bankOrder, $result['ds_order']);
+            Assert::same(false, $result['idempotency_reused']);
+            Assert::same(1, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
+    public function testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase(): void
+    {
+        foreach (['USD', 'GBP', 'JPY', 'EUR ', ' EUR', 'EURO'] as $currency) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['currency'] = $currency;
+            $error = Assert::throws(SifException::class, function () use ($db, $input): void {
+                $this->service()->create($db, $input);
+            }, 422);
+            Assert::same('Redsys payment intent currency must be EUR', $error->getMessage());
+            Assert::same(0, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
+    public function testInvalidBankTerminalsRejectedBeforeDatabase(): void
+    {
+        foreach (['ABC', '1234', '01x', ' 1', '1 ', "1\n", '+1', '1.0'] as $terminal) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['terminal'] = $terminal;
+            $error = Assert::throws(SifException::class, function () use ($db, $input): void {
+                $this->service()->create($db, $input);
+            }, 422);
+            Assert::same('Redsys payment intent terminal must be 1-3 digits', $error->getMessage());
+            Assert::same(0, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
+    public function testEuroAndBankTerminalBoundariesAcceptedForFreshIntents(): void
+    {
+        foreach (['1', '01', '001', '123'] as $terminal) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['currency'] = 'eur';
+            $input['terminal'] = $terminal;
+            $result = $this->service()->create($db, $input);
+            Assert::same('EUR', $result['currency']);
+            Assert::same($terminal, $result['terminal']);
+            Assert::same('PENDING', $result['status']);
+            Assert::same(1, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
+    public function testInvalidBankIdentityCannotReachGiftCommercialLedger(): void
+    {
+        foreach ([
+            ['ds_order', 'BAD-ORDER'],
+            ['currency', 'USD'],
+            ['terminal', 'ABC'],
+        ] as [$field, $bad]) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['source_type'] = 'REGAL';
+            $input['source_id'] = '77';
+            $input['snapshot'] = [
+                'gift' => ['ID' => 77, 'IMPORT' => '12.30', 'CODI' => 'UC063-GIFT-77'],
+            ];
+            $input[$field] = $bad;
+
+            // The fake PDO throws on commercial_operation SELECT. Reaching
+            // the gift ledger therefore fails this expected 422 assertion.
+            Assert::throws(SifException::class, function () use ($db, $input): void {
+                $this->service()->create($db, $input);
+            }, 422);
+            Assert::same(0, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
     private function assertIdentityConflict(Uc063RacePdo $db): void
     {
         $error = Assert::throws(SifException::class, function () use ($db): void {
