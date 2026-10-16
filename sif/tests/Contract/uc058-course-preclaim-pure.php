@@ -19,6 +19,7 @@ if (!is_string($source)) {
 $markers = [
     'notification_lookup' => '    $row = loadCourseNotification($sifDb, $uuid);',
     'terminal_guard' => '    if (isset($terminalReasons[$status])) {',
+    'environment_guard' => 'COURSE_NOTIFICATION_DELIVERY_ENV_NOT_ALLOWED',
     'legacy_setup' => '    $legacyDb = ConnectionFactory::makeLegacy($config);',
     'vendor_runtime' => "    \$mailerDir = dirname(__DIR__) . '/vendor/phpmailer/src';",
     'dev_guard' => 'SIF_DEV_SMTP_TEST_RECIPIENT_REQUIRED',
@@ -38,7 +39,8 @@ foreach ($markers as $label => $marker) {
     $positions[$label] = $position;
 }
 if (!($positions['notification_lookup'] < $positions['terminal_guard']
-    && $positions['terminal_guard'] < $positions['legacy_setup']
+    && $positions['terminal_guard'] < $positions['environment_guard']
+    && $positions['environment_guard'] < $positions['legacy_setup']
     && $positions['legacy_setup'] < $positions['dev_guard']
     && $positions['dev_guard'] < $positions['vendor_runtime']
     && $positions['vendor_runtime'] < $positions['smtp_setup']
@@ -53,6 +55,16 @@ if (!($positions['notification_lookup'] < $positions['terminal_guard']
     fwrite(STDERR, "FAIL: unsafe COURSE preparation/claim order\n");
     exit(1);
 }
+// Local/test/unknown environments cannot start outbound delivery, while the
+// normalized DEV spelling must still route to the QA recipient.
+if (strpos($source, "['development', 'preproduction', 'production']") === false
+    || strpos($source, "if (\$deliveryEnv === 'development')") === false
+    || strpos($source, "strtolower(trim((string) (\$config['env'] ?? '')))") === false
+) {
+    fwrite(STDERR, "FAIL: missing normalized fail-closed SMTP environment guard\n");
+    exit(1);
+}
+
 // Terminal statuses are read-only observations, never an SMTP retry.
 foreach ([
     "'SENT' => 'ALREADY_SENT'",
