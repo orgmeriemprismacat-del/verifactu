@@ -122,5 +122,35 @@ $run('SIF denies invalid UTF-8 observations before fiscal preparation', static f
     throw new RuntimeException('Invalid UTF-8 observations accepted');
 });
 
+$run('SIF rejects numeric-key JSON object despite associative decode to a list', static function (): void {
+    $raw = '{"contract_version":"UC004-V2","inscription_ids":{"0":11},"entity_id":7}';
+    if (!array_is_list(json_decode($raw, true)['inscription_ids'])) {
+        throw new RuntimeException('Numeric-key fixture cannot reproduce parser ambiguity');
+    }
+    try {
+        InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($raw);
+    } catch (SifException $error) {
+        if ($error->getCode() === 422) return;
+        throw $error;
+    }
+    throw new RuntimeException('JSON object was accepted as fiscal selection');
+});
+$run('SIF permits an actual JSON inscription array', static function (): void {
+    InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray(
+        '{"contract_version":"UC004-V2","inscription_ids":[11,12],"entity_id":7}'
+    );
+});
+$run('SIF rejects JSON object with named inscription keys', static function (): void {
+    try {
+        InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray(
+            '{"contract_version":"UC004-V2","inscription_ids":{"other":11},"entity_id":7}'
+        );
+    } catch (SifException $error) {
+        if ($error->getCode() === 422) return;
+        throw $error;
+    }
+    throw new RuntimeException('Object array bypassed boundary');
+});
+
 printf("UC-069 SIF HMAC consent: %d PASS / %d FAIL\n", $pass, $fail);
-exit($pass === 14 && $fail === 0 ? 0 : 1);
+exit($pass === 17 && $fail === 0 ? 0 : 1);
