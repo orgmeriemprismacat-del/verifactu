@@ -30,7 +30,8 @@ try {
 	// Select the payment product only when the durable IDPAG has one
 	// academic source across all states. PACK/GRUP use different routes.
 	// Never select an arbitrary eligible sibling or cast IDPAG to double.
-	$cnsInsc = "SELECT TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1')
+	$cnsInsc = "SELECT TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1'
+			OR (`INSC CURS`='M' AND (TIPUS_INSC <> 'T' OR TIPUS_INSC IS NULL)))
 		AND NOT EXISTS (SELECT 1 FROM inscripcions other
 						WHERE other.IDPAG = inscripcions.IDPAG
 						  AND other.ID <> inscripcions.ID)
