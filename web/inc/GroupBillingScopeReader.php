@@ -17,13 +17,13 @@ final class GroupBillingScopeReader
               ORDER BY ID"
         );
         if (!$stmt) throw new RuntimeException('GROUP_PAYMENT_QUERY_UNAVAILABLE');
-        $stmt->bind_param('i', $idpag);
-        $stmt->execute();
-        $stmt->bind_result($id, $kind, $aPagar, $paid);
         $ids = [];
         $totalCents = 0;
         $paidCents = 0;
         try {
+            $stmt->bind_param('i', $idpag);
+            $stmt->execute();
+            $stmt->bind_result($id, $kind, $aPagar, $paid);
             while ($stmt->fetch()) {
                 $rawId = (string) $id;
                 if ($kind !== 'G' || !preg_match('/^[1-9][0-9]*$/D', $rawId)
