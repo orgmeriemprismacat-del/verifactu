@@ -89,7 +89,8 @@ final class PaymentActionServiceAuditTest
     private static function context(): array
     {
         return ['request_id' => 'same-request', 'correlation_id' => 'same-correlation',
-            'causation_id' => 'parent-command', 'action' => 'RECONCILE'];
+            'causation_id' => 'parent-command', 'action' => 'RECONCILE',
+            'changeset' => ['audit_scope' => 'TPV_RECONCILIATION']];
     }
 
     public function testFailedBeginNeverRunsOperation(): void
@@ -104,6 +105,16 @@ final class PaymentActionServiceAuditTest
             (new TransactionRunner($db))->run(static function () use (&$called): void { $called = true; });
         });
         Assert::same(false, $called);
+    }
+
+    public function testGenericReconciliationDoesNotClaimThatNoMoneyWasCreated(): void
+    {
+        $db = new GatewayMemoryPdo(); $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $context = self::context(); unset($context['changeset']);
+        $gateway->run($context, static fn () => ['uuid_payment' => 'payment-1']);
+        Assert::same(null, $events->events[1]['changeset']);
+        Assert::same('payment-1', $events->events[1]['uuid_payment']);
     }
 
     public function testFailedCommitRollsBackInsteadOfReturningSuccess(): void

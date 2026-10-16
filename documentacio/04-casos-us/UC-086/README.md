@@ -2,10 +2,11 @@
 
 **UC completa PARCIAL; consolidació #927 en branca, no desplegada.**
 
-- [Implementació del nucli, API de consulta, proves i connectors pendents](02-implementacio-nucli-i-consulta-2026-10-16.md).
-- 39 proves unitàries, 24 casos d'endpoints amb dobles i 19 escenaris SQL sintètics PASS. No són MySQL/HTTP/E2E reals.
+- [Connectors Redsys i canvi de curs, proves i dependències actuals](03-connectors-redsys-i-canvi-curs-2026-10-16.md).
+- [Implementació del nucli i API de consulta](02-implementacio-nucli-i-consulta-2026-10-16.md).
+- 115 proves PHP i 19 escenaris SQL sintètics PASS. Inclou 40 unitàries, 24 casos d'endpoints, 14 de callback, 17 d'executor econòmic i 20 de command, amb els dobles indicats al dossier. No són MySQL/HTTP/E2E reals.
 - Implementats refusos de l'API general/cobrament bancari/compensació, auditoria de conciliació, causalitat del gateway i consulta/export JSON de metadades amb permisos explícits (buit = denegat).
-- Causalitat de fraccions dependent de #929; no es publica una versió competidora del seu audit trail. Redsys, baixes, USOC, lifecycle i inventari de canals continuen pendents.
+- Implementats també servei canònic del callback i fases de canvi de curs, amb terminal i moviments individuals atòmics. Causalitat de fraccions dependent de #929; receptor/quarantena #968, worker #994, baixes #908 i USOC #1004 continuen pendents de connector. Cap implementació competidora publicada.
 
 ## Antecedents preservats
 

@@ -1,3 +1,5 @@
+> **Vigència:** [increment de connectors Redsys i canvi de curs](03-connectors-redsys-i-canvi-curs-2026-10-16.md). **SUPERADA PER aquest increment** la manca total d'auditoria del servei canònic de callback i de les fases del canvi de curs, la propietat antiga USOC i el recompte de proves. Es preserven aquest dossier i els seus SHA com a històric; no s'assumeix resolta la resta de canals.
+
 # UC-086 · Implementació del nucli i consulta auditada
 
 **Main:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. **Pare d'aquest increment:** `018519d7f046dbf76f661b037e4405b273cfef3f`, mateixa #927. Implementació EN BRANCA; **UC completa PARCIAL** per connectors dependents encara absents. No hi ha merge, rebase, desplegament, FTP, migracions, flags o accés a dades operatives.

@@ -50,7 +50,7 @@ final class PaymentActionGateway
             $terminalWritten = true;
         });
         try {
-            $result = $operation($runner);
+            $result = $operation($runner, $auditContext);
             if (!$terminalWritten) {
                 throw new \LogicException('Audited service did not use its transaction runner');
             }
@@ -83,11 +83,36 @@ final class PaymentActionGateway
     {
         $resultData = is_array($result) ? $result : [];
 
-        if (($auditContext['action'] ?? '') === 'RECONCILE') {
+        // This action describes accepted ingress/queueing, never bank settlement.
+        if (($auditContext['action'] ?? '') === 'REDSYS_CALLBACK') {
+            $resultData['payment_audit_result'] = match ($resultData['status'] ?? null) {
+                'REVIEW' => 'PARTIAL',
+                'ERROR' => 'REJECTED',
+                default => ($resultData['duplicate'] ?? false) === true ? 'REUSED'
+                    : (($resultData['queue_status'] ?? null) !== null ? 'QUEUED' : 'SUCCEEDED'),
+            };
+        }
+
+        if (($auditContext['changeset']['audit_scope'] ?? null) === 'TPV_RECONCILIATION') {
             $auditContext['changeset'] = array_merge((array) ($auditContext['changeset'] ?? []), [
                 'uuid_run' => $resultData['uuid_run'] ?? null,
                 'creates_payments' => false,
                 'creates_invoices' => false,
+            ]);
+        }
+
+        if (($auditContext['changeset']['audit_scope'] ?? null) === 'COURSE_CHANGE_ECONOMIC') {
+            $auditContext['changeset'] = array_merge($auditContext['changeset'], [
+                'economic_status' => $resultData['status'] ?? null,
+                'uuid_operational_event' => $resultData['uuid_operational_event'] ?? null,
+                'execution_types' => array_keys((array) ($resultData['executions'] ?? [])),
+            ]);
+        }
+
+        if (($auditContext['changeset']['audit_scope'] ?? null) === 'COURSE_CHANGE_COMMAND') {
+            $auditContext['changeset'] = array_merge($auditContext['changeset'], [
+                'uuid_change' => $resultData['uuid_event'] ?? null,
+                'phase_status' => $resultData['status'] ?? null,
             ]);
         }
 
@@ -105,9 +130,11 @@ final class PaymentActionGateway
 
     private function appendFailed(array $auditContext, \Throwable $exception): void
     {
+        $denied = $exception instanceof \Prisma\Sif\Exception\SifException && $exception->getCode() === 403;
         try {
             $this->events->append($this->db, array_merge($auditContext, [
-                'result' => 'FAILED',
+                'action' => $denied ? 'ACCESS_DENIED' : ($auditContext['action'] ?? 'MARK_ERROR'),
+                'result' => $denied ? 'REJECTED' : 'FAILED',
                 'is_terminal' => true,
                 'error_code' => $this->errorCode($exception),
             ]));

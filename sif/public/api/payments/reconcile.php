@@ -108,6 +108,7 @@ try {
         throw $exception;
     }
     $context['changeset'] = [
+        'audit_scope' => 'TPV_RECONCILIATION',
         'reconciliation_key_hash' => hash('sha256', (string) ($payload['idempotency_key'] ?? '')),
         'creates_payments' => false, 'creates_invoices' => false,
     ];
