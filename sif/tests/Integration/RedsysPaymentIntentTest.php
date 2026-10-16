@@ -490,14 +490,14 @@ final class RedsysPaymentIntentTest
         }, 422);
     }
 
-    public function testRejectsDsOrderLongerThanColumn(): void
+    public function testRejectsDsOrderLongerThanBankLimit(): void
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput(str_repeat('A', 41));
+        $input = $this->intentInput('1234567890123'); // 13 digits; bank maximum is 12.
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
             $service->create($db, $input);
