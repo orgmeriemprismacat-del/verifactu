@@ -1,0 +1,76 @@
+{
+  "uc": "UC-055",
+  "review_date": "2026-10-16",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "examined_main_sha": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "examined_pr": 921,
+  "examined_pr_head": "bbaa761281914289d19f6434ff61c6eef3140190",
+  "method": "Fetched exact GitHub PHP file contents and recreated them locally byte for byte; checked git hash-object against remote blob SHAs before executing.",
+  "environment": {
+    "php": "8.4.24 CLI",
+    "os": "Linux",
+    "mysql": "NOT_CONNECTED",
+    "data": "Synthetic only",
+    "real_aeat": false,
+    "hosting": false
+  },
+  "source_blobs": {
+    "sif/src/Repository/DocumentRepository.php": "af4d36d675c751989dd3f5363a561974c9bb7dc3",
+    "sif/src/Repository/DocumentJobRepository.php": "de8cd18c2a8905068e5039a03d4ef43fa055f4dd",
+    "sif/tests/run-uc055-document-metadata-no-db.php": "746a79eec88221a25ee9a6ec04cd0887feee6ae3",
+    "sif/tests/run-uc055-document-queue-no-db.php": "024cf1cadfca6d02bbc00232a6cab21196f3efc2",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Database/TransactionRunner.php": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "php_lint": {
+    "result": "PASS",
+    "files_checked": 8
+  },
+  "executed_tests": [
+    {
+      "command": "php sif/tests/run-uc055-document-metadata-no-db.php",
+      "stdout": "UC-055 document metadata boundary: 14/14 PASS (no database)",
+      "exit_code": 0,
+      "result": "PASS",
+      "coverage": "No DB; exact real Repository + fake PDO"
+    },
+    {
+      "command": "php sif/tests/run-uc055-document-queue-no-db.php",
+      "stdout": "UC-055 document queue boundary: 15/15 PASS (no database)",
+      "exit_code": 0,
+      "result": "PASS",
+      "coverage": "No DB; exact real Repository + real TransactionRunner + fake PDO"
+    }
+  ],
+  "negative_controls": [
+    {
+      "scope": "Local temporary copy only; removes DocumentRepository empty-content guard",
+      "result": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "observed": "Unexpected persistence in validation-only test in PDO::prepare"
+    },
+    {
+      "scope": "Local temporary copy only; removes DocumentJobRepository idempotency lookup guard",
+      "result": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "observed": "Call to a member function execute() on false"
+    }
+  ],
+  "ci": {
+    "status": "NOT_ACREDITED",
+    "detail": "GitHub Actions jobs report failure with zero steps; not an execution of PHP assertions",
+    "relevant_run": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38895788892"
+  },
+  "not_executed": [
+    "MySQL8 real transactions and locks",
+    "Concurrent workers",
+    "POST document download with real HMAC+ACL",
+    "DEV/TEST hosting and private storage",
+    "Production or AEAT",
+    "Physical crash tests deferred in issue #696"
+  ],
+  "status": "PASS_LOCAL_EXACT_SOURCE_ONLY",
+  "restrictions": "No PR merge, deployment, FTP, DB migration, flags, AEAT submissions, or user data modification."
+}
