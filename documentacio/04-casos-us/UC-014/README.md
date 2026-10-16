@@ -1,5 +1,8 @@
 # UC-014 — compra i cobrament de CURS: estat revalidat
 
+> **REVALIDACIÓ D'INTEGRACIÓ · 16/10/2026 · `main@94c00768ee1e04074305431adf3d19035f5b4e6d`:** #947 ha estat **fusionada** (transport cURL fail-closed, confirmació de `billing` retornada, pantalla de pagament i bindings exactes). #949/#835/#838/#875/#909 continuen integrades. #951 (consulta terminal CURS) i #952 (validació estricta de notificacions) són encara propostes de codi a data d'aquest tall; no comptar-les com a `main` fins a la seva fusió. Les notes inferiors que descriuen #947 com a draft o que indiquen «cap de les tres PR fusionada» queden **SUPERADES PER aquest estat** i es conserven com a antecedents. Les proves i evidències d'entorn continuen ajornades i els flags operatius no s'han activat.
+
+
 
 > **DESENVOLUPAMENT PENDENT D'INTEGRACIÓ · 16/10/2026:** #947 (client HMAC/cURL, comprovació de `billing` abans de guardar el retorn i inicialització/lectura SQL exacta de la pàgina de pagament), #951 (lectura terminal de notificació CURS sense SMTP) i #952 (IDPAG, import, DS_ORDER i UUID exactes al productor d'outbox CURS) tenen implementacions publicades en PR separades. **Cap d'aquestes tres PR està fusionada** al tall; no comptar el seu codi com a `main`. Un cop integrades sense regressions de codi, es podrà reavaluar el tancament **del desenvolupament** d'UC-014 ordinària sense exigir encara les proves d'entorn ajornades. Això no amplia UC-014 a l'alta UC-001, descomptes UC-020, altres canals o operació fiscal general.
 
