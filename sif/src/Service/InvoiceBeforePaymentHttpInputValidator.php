@@ -7,6 +7,20 @@ use Prisma\Sif\Exception\SifException;
 /** Validate the signed UC-004 HTTP contract before loading legacy data. */
 final class InvoiceBeforePaymentHttpInputValidator
 {
+    /**
+     * PHP associative JSON decoding converts {"0":11} into [11].
+     * Refuse an object masquerading as a signed selection array.
+     */
+    public static function assertRawJsonSelectionArray(string $rawBody): void
+    {
+        $wire = json_decode($rawBody, false);
+        if (!$wire instanceof \stdClass
+            || !property_exists($wire, 'inscription_ids')
+            || !is_array($wire->inscription_ids)) {
+            throw SifException::validation('Invoice before payment inscription_ids must be a JSON array');
+        }
+    }
+
     public static function normalize(array $payload): array
     {
         $version = $payload['contract_version'] ?? null;
