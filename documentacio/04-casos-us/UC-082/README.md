@@ -88,3 +88,12 @@ L'exportador només pot declarar abast complet després de verificar que ha acab
 Commit `f26be0ca0a6d7cc3ba1ea5f6232b924153629ffb`: cinc nous asserts sintètics al test de `RunIdentity`: mateixa clau però abast diferent provoca conflicte, l'actor diferent no altera la identitat de les dues fonts, bytes de més de 5 MB es rebutgen, la completitud exigeix boolean estricte i no s'accepta una clau idempotent buida. El nombre de comprovacions codificades passa de 20 a 25.
 
 **Proves noves: NO EXECUTAT en aquesta sessió.** Els PASS/0 FAIL anteriors només acrediten el tall anterior de 20 casos; no s'ha atribuït cap PASS als cinc casos afegits, ni a MySQL/CI. La modificació només amplia proves de la utilitat offline de la PR #926; no habilita la reconciliació de dades reals.
+
+
+## Correcció UC082-PRECISION-01 — continuació 16/10/2026
+
+La reproducció de #992 va demostrar que PHP acceptava més de sis decimals i els truncava, fent coincidir metadades diferents. La regex de RunIdentity ara admet d'1 a 6 decimals; la precisió superior es rebutja explícitament abans de DateTimeImmutable. No es modifica el format de cap captura vàlida ni es calcula una identitat alternativa. Correcció dins aquesta mateixa PR #926, sense implementació competidora.
+
+SUPERADA PER aquesta correcció només la descripció anterior que admetia fracció arbitrària: la precisió màxima suportada és de microsegons. El FAIL publicat a #992 es conserva com a evidència històrica i es reexecuta contra aquest canvi. Dues proves noves cobreixen el rebuig de set decimals i la preservació exacta de sis. No hi ha canvi fiscal, escriptura de BD, merge, flags o desplegament.
+
+PHP 8.3.6 local: 27/27 comprovacions del runner PASS; contracte black-box #992 12/12 PASS contra aquests bytes, PHP lint 2/2 PASS. Són proves locals sintètiques, no MySQL, CI ni entorn. El coordinador de lots i la seva revalidació continuen a #992, separats d'aquest fingerprint pur.

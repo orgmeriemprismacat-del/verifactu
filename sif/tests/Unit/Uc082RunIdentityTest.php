@@ -85,3 +85,10 @@ uc082Invalid(fn() => $service->inspect($nonBoolean, '1', '2'), 'integer complete
 $invalidKey = $manifest;
 $invalidKey['idempotency_key'] = '';
 uc082Invalid(fn() => $service->inspect($invalidKey, '1', '2'), 'empty idempotency key rejected');
+
+$tooPrecise = $manifest;
+$tooPrecise['sources']['SIF']['captured_at'] = '2026-10-15T10:00:00.1234561Z';
+uc082Invalid(fn() => $service->inspect($tooPrecise, '1', '2'), 'submicrosecond precision rejected instead of silent truncation');
+$microsecond = $manifest;
+$microsecond['sources']['SIF']['captured_at'] = '2026-10-15T10:00:00.123456Z';
+uc082Assert($service->inspect($microsecond, '1', '2')['source_evidence']['SIF']['captured_at'] === '2026-10-15T10:00:00.123456+00:00', 'six digit capture precision preserved exactly');

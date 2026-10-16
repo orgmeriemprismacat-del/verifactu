@@ -38,7 +38,7 @@ final class RunIdentity
                 throw new \InvalidArgumentException('Incomplete source descriptor');
             }
             $capture = $descriptor['captured_at'];
-            if (!preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/D', $capture)) {
+            if (!preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/D', $capture)) {
                 throw new \InvalidArgumentException('Capture must include explicit timezone');
             }
             try {
