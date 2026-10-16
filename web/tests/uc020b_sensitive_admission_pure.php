@@ -33,18 +33,24 @@ $writer = @file_get_contents(__DIR__ . '/../ajax/enviarInscripcio.php');
 if ($writer === false) {
     echo '[SKIP] HTTP writer unavailable in isolated sandbox', PHP_EOL;
 } else {
-    $first = strpos($writer, 'UC020bSensitiveDiscountAdmission::rejectionStatus($numTipusDescompte->obtenirNumero())');
+    $first = strpos($writer, 'UC020bSensitiveDiscountAdmission::rejectionStatus($submittedDiscountType)');
+    $parser = strpos($writer, 'CourseRegistrationDevActivation::parseSubmittedDiscountType(');
     $connect = strpos($writer, '$connexio = new ConnexioBBDDSTMT()');
     $second = strpos($writer, 'UC020bSensitiveDiscountAdmission::rejectionStatus($tipusDescompte)');
     $idpag = strpos($writer, '$connexio->reserveIdPag()');
     $smtp = strpos($writer, '$mailCopiaInsc = new MailSMTPComvive');
-    if ($first === false || $second === false || $connect === false
-        || $idpag === false || $smtp === false
-        || !($first < $connect && $second < $idpag && $second < $smtp)) {
+    $secondClose = strpos($writer, "\n\t\t}", $second);
+    $secondBlock = $second !== false && $secondClose !== false
+        ? substr($writer, $second, $secondClose - $second) : '';
+    $mutexReleased = str_contains($secondBlock, '$uc107Scope->release();');
+
+    if ($first === false || $second === false || $connect === false || $parser === false
+        || $idpag === false || $smtp === false || !$mutexReleased
+        || !($parser < $first && $first < $connect && $second < $idpag && $second < $smtp)) {
         ++$failed;
         fwrite(STDERR, '[FAIL] writer guards not before DB/IDPAG reserve/SMTP' . PHP_EOL);
     } else {
-        echo '[PASS] writer guards precede DB / IDPAG reserve / SMTP', PHP_EOL;
+        echo '[PASS] normalized type guarded before DB; postprice mutex released before IDPAG/SMTP', PHP_EOL;
     }
 }
 echo 'UC-020b admission: ', count($cases), ' cases, ', $failed, ' failures', PHP_EOL;
