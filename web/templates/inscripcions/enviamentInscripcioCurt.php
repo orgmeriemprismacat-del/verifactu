@@ -4,6 +4,7 @@
 /* #################      Preu, idpag, url pagament       ################## */
 /* ######################## ################################################# */
 $textSubv = '';
+$textPagament = '';
 if ( $tipusCurs == 'S' )
    $textSubv = "<p><strong>Preu:</strong> Subvencionat</p>";
 else {
@@ -53,6 +54,7 @@ else $textMailing = 'No';
 /* ######################################################################### */
 /* ################ Preparem el text del tipus de descompte ################# */
 /* ######################## ################################################# */
+$textTipusDescompte = '';
 if ($tipusDescompte==2) $textTipusDescompte = '<p>Carnet Jove</p>';
 else if ($tipusDescompte==4) $textTipusDescompte = '<p>Carnet USOC</p>';
 else if ($tipusDescompte==5) $textTipusDescompte = '<p>Carnet de discapacitat</p>';
