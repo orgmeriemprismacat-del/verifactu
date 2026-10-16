@@ -20,13 +20,13 @@ $check($a['enrollment_authorized'] === false && $a['payment_authorized'] === fal
 $active0 = array_replace($base, ['INSC CURS' => '0']);
 $active1 = array_replace($base, ['INSC CURS' => '1']);
 $b = Uc107DuplicateCandidateClassifier::classify($base, [$active0, $active1]);
-$check($b['status'] === 'REVIEW_REQUIRED' && $b['candidate_count'] === 2, 'both original active statuses are duplicate candidates');
+$check($b['status'] === 'DUPLICATE' && $b['candidate_count'] === 2, 'both original active statuses are duplicate candidates');
 $c = Uc107DuplicateCandidateClassifier::classify($base, [array_replace($active0, ['mes' => '11'])]);
 $check($c['status'] === 'NO_MATCH_OBSERVED', 'other edition not duplicate');
 $d = Uc107DuplicateCandidateClassifier::classify($base, [array_replace($active1, ['dni' => 'XYZ', 'email' => 'shared@example.test'])]);
 $check($d['candidate_count'] === 0, 'shared email not identity');
 $e = Uc107DuplicateCandidateClassifier::classify($base, [array_replace($active0, ['idpag' => '99'])]);
-$check($e['status'] === 'REVIEW_REQUIRED', 'IDPAG does not affect candidate match');
+$check($e['status'] === 'DUPLICATE', 'IDPAG does not affect candidate match');
 $inactive = [
     array_replace($base, ['INSC CURS' => 'D']),
     array_replace($base, ['INSC CURS' => 'M']),
