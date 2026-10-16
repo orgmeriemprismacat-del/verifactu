@@ -116,7 +116,7 @@ try {
    $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
    $reviewText = $case === 'shared-idpag'
        ? 'Consulta el pagament amb secretaria.'
-       : 'No hi ha cursos disponibles en aquest compte.';
+       : 'No hi ha matrícules vinculades de manera verificada a aquest compte.';
    if($exit!==0||$err!==''||!str_contains($out,$reviewText)
       ||str_contains($out,'data-idpag=')||($case === 'shared-idpag' && !str_contains($out,'10/2026'))) {
      throw new RuntimeException('Unpayable course rendering failed: '.$case.' '.$err);
