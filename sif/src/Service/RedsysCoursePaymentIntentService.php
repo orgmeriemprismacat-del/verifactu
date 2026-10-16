@@ -106,12 +106,13 @@ final class RedsysCoursePaymentIntentService
             }
             if ($unnotified !== []) {
                 $existing = $unnotified[0];
-                $existingOrder = trim((string) ($existing['DS_ORDER'] ?? ''));
+                // The signed bank order must be compared byte for byte.
+                $existingOrder = (string) ($existing['DS_ORDER'] ?? '');
                 $existingExpiry = trim((string) ($existing['EXPIRES_AT'] ?? ''));
                 // An unresolved/expired PAY order must never be resumed.
                 // This enforces the same strict UTC calendar as generic Redsys.
                 $this->assertPrePayIntentReusable($existing, $existingOrder);
-                $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
+                $requestedOrder = (string) ($input['ds_order'] ?? '');
                 if (($requestedOrder !== '' && !hash_equals($existingOrder, $requestedOrder))
                     || (int) ($existing['IDPAG'] ?? 0) !== $idpag
                     || (string) ($existing['SOURCE_ID'] ?? '') !== $sourceId
@@ -656,7 +657,10 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
+        $dsOrder = (string) ($intent['DS_ORDER'] ?? '');
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Stored course bank order is not safe to reuse');
+        }
         if ($requestedDsOrder !== '' && !hash_equals($dsOrder, $requestedDsOrder)) {
             throw SifException::conflict(
                 'Course payment event is already linked to another Redsys order'
@@ -932,9 +936,9 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::conflict('Existing USOC Redsys intent has no DS_ORDER');
+        $dsOrder = (string) ($intent['DS_ORDER'] ?? '');
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Existing USOC Redsys intent has invalid DS_ORDER');
         }
         if ($this->notifications->findByDsOrder($db, $dsOrder) !== null) {
             throw SifException::conflict(
@@ -1003,11 +1007,9 @@ final class RedsysCoursePaymentIntentService
 
     private function dsOrder(string $requested): string
     {
-        $dsOrder = trim($requested);
-        if ($dsOrder === '') {
-            $dsOrder = $this->orders->generate();
-        }
-        if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
+        // Never silently trim a signed bank identity supplied by a caller.
+        $dsOrder = $requested === '' ? $this->orders->generate() : $requested;
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
             throw SifException::validation(
                 'Redsys course DS_ORDER must be 4-12 alphanumeric characters and start with four digits'
             );
