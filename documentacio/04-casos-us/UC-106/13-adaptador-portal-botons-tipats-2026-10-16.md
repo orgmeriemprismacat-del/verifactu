@@ -26,3 +26,16 @@ Regressions afegides al runner existent `intranet-alumne/tests/course_payment_br
 - Les fitxes/UML originals amb reserva de plaça queden com a històric, **SUPERADES PER DEC-UC106** per a la regla de caducitat, sense reclassificació en bloc.
 
 **UC-106 continua PARCIAL / NO-GO**: aquest increment elimina un bug de navegació del client, no acredita la funcionalitat E2E de les tres vies ni l'entorn final.
+
+## Continuació executable i regressió aïllada
+
+**HEAD inspeccionat:** `9e2da7e04fee89389377b4253939de27f47e9aac`, blob del client `fa4e5a7cc6b34fc72db99083c891e6910af52924`.
+
+- Quan el botó `pay-IDPAG-I/R` aporta també `data-idpag`, s'exigeix que els dos valors siguin idèntics; els identificadors discordants no arriben a l'AJAX.
+- `coursePaymentOrigin()` comprova l'origen HTML amb el mateix allowlist HTTPS que l'origen consultat per AJAX. No accepta una URL arbitrària ni la producció com a substituta de DEV.
+- El fragment `#v1` retornat pel servidor ha de contenir literalment l'`IDPAG` seleccionada pel botó abans de navegar. No és una substitució de la signatura HMAC, de l'autenticació Moodle ni de la relectura obligatòria a PAY.
+- El test `intranet-alumne/tests/course_payment_browser_test.cjs` inclou aquests refusos i conserva G/P/T i el botó autònom.
+
+**PASS executat:** 47 assertions en un motor JavaScript V8 sobre el blob real publicat, amb classes `URL`, DOM i `fetch` simulades. Cobertura: CURS/G/P/T, IDs incomplets, conflictes `data-idpag`, origen PAGE/PAY, diferència entre IDPAG sol·licitada i retornada i botó de pantalla nova. **Límit:** no és Node CLI complet, navegador real, HTTP, CORS ni MySQL; les proves finals continuen NO EXECUTADES. Fitxer de resultats: [evidència del client](../../05-proves-i-evidencies/UC-106/2026-10-16-portal-client-defenses-no-env.json).
+
+**Pendent:** #1004 (consum real del token a PAY), #1012 (tipus d'USUARI i titularitat), #996 (reclassificació AP) i overlays de layout. La preparació del codebase no autoritza merge ni desplegament.
