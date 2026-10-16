@@ -21,7 +21,8 @@ final class UsocSecretaryValidationService
 
     public function decide(
         \PDO $sifDb,
-        \PDO $webDb,
+        \PDO $webReadDb,
+        \PDO $webWriteDb,
         string $requestId,
         int $idInsc,
         int $desired,
@@ -34,17 +35,17 @@ final class UsocSecretaryValidationService
             throw SifException::validation('Invalid secretary USOC decision identity');
         }
         // Do not open SIF journal for non-USOC discount categories.
-        $current = $this->webWriter->inspect($webDb, $idInsc);
+        $current = $this->webWriter->inspect($webReadDb, $idInsc);
         if ($current['valid_desc'] !== 0 && $current['valid_desc'] !== $desired) {
             throw SifException::conflict('This enrollment has an incompatible prior decision');
         }
 
         // An old MyISAM WEB cannot support the required rollback/CAS. Check
         // before leaving a REQUESTED journal in the fiscal database.
-        $this->webWriter->assertTransactionalWeb($webDb);
+        $this->webWriter->assertTransactionalWeb($webWriteDb);
         // Persist the identity/actor/direction before the WEB mutation.
         $begin = $this->decisions->begin(
-            $sifDb, $webDb, $requestId, $idInsc, $desired, $actorId, $roles
+            $sifDb, $webReadDb, $requestId, $idInsc, $desired, $actorId, $roles
         );
         if (($begin['tracked'] ?? false) !== true
             || ($begin['request_id'] ?? null) !== $requestId
@@ -62,12 +63,12 @@ final class UsocSecretaryValidationService
             }
             // Once WEB has committed, never repeat this write with a new requestId.
             // A timeout after this point is recoverable with the same requestId.
-            $this->webWriter->apply($webDb, $idInsc, $desired);
+            $this->webWriter->apply($webWriteDb, $idInsc, $desired);
         } elseif ($state !== 'COMMITTED') {
             throw SifException::conflict('Unexpected USOC journal state');
         }
 
-        $completed = $this->decisions->complete($sifDb, $webDb, $requestId, $actorId);
+        $completed = $this->decisions->complete($sifDb, $webReadDb, $requestId, $actorId);
         if (($completed['tracked'] ?? false) !== true
             || ($completed['request_id'] ?? null) !== $requestId
             || ($completed['id_insc'] ?? null) !== $idInsc
