@@ -22,6 +22,8 @@
 
 **Recomprovació de CI després d'actualitzar la documentació:** workflow run `38831702279`, job `116751721724`, `conclusion=failure` i `steps=[]` (com en el primer tall). Es manté **FAIL infraestructura / NO EXECUTAT** i no es computen les 15 proves integrades com a PASS o FAIL.
 
+**Darrer control CI de la PR #942 (head anterior al commit d'aquesta anotació):** run `38836461599`, job `116766599315`, status `completed`, conclusion `failure`, **0 passos retornats**. Classificació: **FAIL infraestructura / NO EXECUTAT PHP/XSD**. Els resultats locals de 22/22 casos del guard proven únicament el guard amb dependència d'excepció simulada, no el mapper complet ni el servidor.
+
 ## Defecte observat, comportament i risc conegut
 
 La captura `CourseBillingConfirmation` (WEB/PAY) i `CourseBillingConfirmationPolicy` (SIF) acceptaven un país de dues lletres i un identificador de 5–20 caràcters; el mapper oficial `sif/src/Aeat/FiscalMapper.php` inscriu únicament `Destinatarios.IDDestinatario.NIF` i requereix nou caràcters. Abans de la correcció, una captura podia sobrepassar el contracte de mapper, potencialment arribant a fallada tardana o classificació incorrecta.
