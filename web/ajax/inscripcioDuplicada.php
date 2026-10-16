@@ -24,6 +24,22 @@ foreach (['dni', 'any', 'edicio', 'codiCurs'] as $field) {
     }
 }
 
+// Els camps de cerca han de respectar l'esquema de WEB abans d'obrir la BD.
+// La política d'identitat/reingrés de UC-107 segueix pendent de decisió.
+if (!preg_match('/^[0-9]{4}$/D', trim((string) $input['any']))) {
+    http_response_code(400);
+    echo 'Error: format de consulta invàlid';
+    return;
+}
+foreach (['dni' => 10, 'edicio' => 2, 'codiCurs' => 10] as $field => $limit) {
+    $value = trim((string) $input[$field]);
+    if (strlen($value) > $limit || preg_match('/[\x00-\x1f\x7f]/', $value) === 1) {
+        http_response_code(400);
+        echo 'Error: format de consulta invàlid';
+        return;
+    }
+}
+
 include('../ConnexioBBDD_PreparedStatment.php');
 include('../inc/buscarPaginaStmt.php');
 include('../inc/missatgesError.php');
