@@ -50,7 +50,7 @@ try {
     $db->query("CREATE TABLE promocions (
         ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25), DNI VARCHAR(30) NULL,
         MES VARCHAR(10), CURS VARCHAR(30), PERCENTATGE INT, USED INT,
-        DATAI DATETIME, DATAF DATETIME, TIPUS_CALC INT,
+        DATAI TIMESTAMP, DATAF TIMESTAMP, TIPUS_CALC INT,
         PREU DECIMAL(10,2), PREU_FIX DECIMAL(10,2), ACUM INT
     ) ENGINE=InnoDB");
     $db->query("CREATE TABLE course_enrollment_pricing_snapshot (
@@ -104,6 +104,34 @@ try {
         if ($e instanceof LogicException) { throw $e; }
         $assert($e->getMessage() === 'COURSE_PRICE_CHANGED_RECONFIRM', 'altered amount rejected');
     }
+    // TIMESTAMP is rendered in the MySQL SESSION time zone. In Europe/Madrid
+    // a displayed UTC expiry 30 minutes away would be misread by PHP as
+    // already past (winter +1h, summer +2h). The DB clock must decide.
+    $db->query("SET time_zone = '+00:00'");
+    $db->query("UPDATE promocions SET DATAF = UTC_TIMESTAMP() + INTERVAL 30 MINUTE WHERE ID = 1");
+    $utcValid = CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
+    );
+    $db->begin_transaction();
+    CourseRegistrationPromotionGuard::claimUnique($db, $utcValid['promotion']);
+    $db->rollback();
+    $assert((int) $db->query('SELECT USED FROM promocions WHERE ID = 1')->fetch_row()[0] === 0,
+        'UTC timestamp near expiry stays eligible and rollback is atomic');
+    $db->query("UPDATE promocions SET DATAF = UTC_TIMESTAMP() - INTERVAL 1 SECOND WHERE ID = 1");
+    try {
+        CourseRegistrationPriceGuard::validate(
+            $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
+        );
+        throw new LogicException('Accepted expired MySQL TIMESTAMP');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_UNIQUE_PROMOTION_EXPIRED',
+            'expired UTC timestamp rejected by the database clock');
+    }
+    $db->query("UPDATE promocions SET DATAF = UTC_TIMESTAMP() + INTERVAL 1 DAY WHERE ID = 1");
+    $res = CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
+    );
     // UC-020d: the original preview may have been valid, but an operator can
     // change the commercial row before the enrollment transaction claims it.
     // The lock must re-read the EXACT holder, scope, dates and calculation.
