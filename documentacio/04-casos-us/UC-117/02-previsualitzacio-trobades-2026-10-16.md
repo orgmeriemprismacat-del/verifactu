@@ -17,13 +17,13 @@
 - `web/inc/MeetingPromotionPreview.php` **NOU**; lògica sense connexió BD.
 - `web/tests/uc117_meeting_promotion_preview_test.php` **NOU**; prova pura del contracte, no és E2E.
 - `web/js1619773569/mostrarInscripcions.min.js` **JA CONSOLIDAT/NO MODIFICAT**; contracte CSV antic conservat.
-- `web/ajax/obtenirDadesPromo.php` **PENDENT**: encara retorna DNI; no es modifica aquí perquè canviar la resposta sense adaptar el JS seria regressiu. Cal coordinar la correcció pública i la validació server-side, amb una prova de no exposició.
+- `web/ajax/obtenirDadesPromo.php` **PENDENT EN MAIN**: encara retorna DNI; la PR #957 conté una correcció en branca sense merge; no es modifica aquí perquè canviar la resposta sense adaptar el JS seria regressiu. Cal coordinar la correcció pública i la validació server-side, amb una prova de no exposició.
 - Dossier previ `PR #943` és una revalidació parcial sobre `e786a4c`, no substitut d'aquest canvi; consultar decisions a `00-control/01-governanca/registre-decisions.md` i `AGENTS.md`.
 
 ## Proves, dependències i no-go
 
 - Prova pura disponible: `php web/tests/uc117_meeting_promotion_preview_test.php` (10 comprovacions: vàlid, curs diferent, %, futura, expirada, data invàlida, durada, delimitador, inclusió inici/final).
-- Revisió estàtica: consulta exacta i separadors validats per inspecció de fonts. Prova PHP: **NO EXECUTAT amb evidència d'aquest canvi**. Proves MySQL/HTTP/browser: **NO EXECUTAT**.
+- Revisió estàtica: consulta exacta i separadors validats per inspecció de fonts. Prova PHP: **PASS 10/10** amb PHP 8.4.24 sobre blobs exactes de GitHub del helper (`341fb01574170b2dfed72e61010948508168ccde`) i del test (`b5a375bbc18cfa182fb4fd785f5899e9275ce9ce`). `php -l` de helper, test i endpoint (`c368bf203cb1010e42bfb2b25737bca24477fd34`) també **PASS**. Proves MySQL/HTTP/browser del circuit `trobades`: **NO EXECUTAT**.
 - Prova d'entorn posterior: consultar dues files vigents més una expirada, percentatges per curs/edició, HTTP amb `%` i `_`, confirmació del preu amb autoritat WEB i bridge SIF; no activar flags ni aplicar migracions.
 - Dependències externes: UC-014 (#874/#885), UC-111 (#878); no se n'han editat fitxers en aquest lot.
 - Decisions generals del cicle de drets (TTL, reversió, transferibilitat, acumulació i multiús): **PENDENT DE DECISIÓ**, no inventades aquí.
