@@ -56,7 +56,10 @@ class ConnexioBBDDSTMT {
 STUB);
     $write('web/inc/missatgesError.php', '<?php function missatgeError($code): string { return "PAY_DENIED"; } function mostrarPagina404(): string { return "NOT_FOUND"; }');
     $write('web/PagamentGrupAutomatic.php', '<?php class PagamentGrupAutomatic { public function __construct(private int $id) {} public function mostrar(): string { return "PAY_VIEW:" . $this->id; } }');
-    foreach (['web/inc/buscarPaginaStmt.php','web/Text.php','web/Numero.php','web/Edicio.php'] as $stub) $write($stub,'<?php // no DB or business behavior in synthetic token test');
+    foreach (['web/inc/buscarPaginaStmt.php','web/Numero.php','web/Edicio.php'] as $stub) $write($stub,'<?php // no DB or business behavior in synthetic token test');
+    // Historical WEB includes end with ?> plus a newline. This must NOT
+    // prevent http_response_code(400) even with PHP output_buffering=0.
+    $write('web/Text.php', "<?php // deliberately outputs trailing whitespace\\n?>\\n");
     $write('web/ajax/runner.php', <<<'RUNNER'
 <?php
 http_response_code(200);
