@@ -166,17 +166,23 @@ function renderSearchResults(response) {
     $target.html(html);
 }
 
-function paymentRowsHtml(payments) {
+function paymentRowsHtml(payments, canNotify, uuidInvoice) {
     if (!Array.isArray(payments) || payments.length === 0) {
         return '<div class="text-muted">Encara no hi ha moviments assignats a aquesta factura.</div>';
     }
 
     let html = '<div class="table-responsive"><table class="table table-sm table-striped">' +
         '<thead><tr>' +
-        '<th>Data</th><th>Moviment</th><th>Mètode</th><th>Banc</th><th>Import assignat</th><th>Assignació</th><th>Referència</th>' +
+        '<th>Data</th><th>Moviment</th><th>Mètode</th><th>Banc</th><th>Import assignat</th><th>Assignació</th><th>Referència</th><th>Confirmació</th>' +
         '</tr></thead><tbody>';
 
     payments.forEach(function (payment) {
+        const eligible = canNotify === true &&
+            payment.ESTAT === 'CONFIRMED' && payment.TIPUS_MOVIMENT === 'CHARGE' &&
+            payment.SOURCE_CHANNEL === 'INTRANET' &&
+            ['MANUAL', 'TRANSFERENCIA'].indexOf(payment.METODE) !== -1 &&
+            payment.TIPUS_ASSIGNACIO === 'INVOICE_PAYMENT' &&
+            /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(String(payment.UUID_PAYMENT || ''));
         html += '<tr>' +
             '<td>' + sifEscape(payment.DATA_MOVIMENT || '—') + '</td>' +
             '<td>' + sifEscape(payment.TIPUS_MOVIMENT || '—') + '</td>' +
@@ -185,6 +191,12 @@ function paymentRowsHtml(payments) {
             '<td>' + sifMoney(payment.IMPORT_ASSIGNAT) + '</td>' +
             '<td>' + sifEscape(payment.TIPUS_ASSIGNACIO || '—') + '</td>' +
             '<td>' + sifEscape(payment.REFERENCIA_BANCARIA || payment.DS_ORDER || '—') + '</td>' +
+            '<td>' + (eligible
+                ? '<button type="button" class="btn btn-sm btn-outline-primary sif-manual-receipt-notice" ' +
+                  'data-payment="' + sifEscape(payment.UUID_PAYMENT) + '" ' +
+                  'data-invoice="' + sifEscape(uuidInvoice) + '">' +
+                  'Preparar avís de rebut</button>'
+                : '—') + '</td>' +
             '</tr>';
     });
 
@@ -243,7 +255,7 @@ function renderWorkspace($target, data) {
         '<div class="col-md-3"><strong>Flux</strong><br>' + sifEscape(data.flow_variant || 'CURS') + '</div>' +
         '</div>' +
         '<h6>Cronologia de moviments</h6>' +
-        paymentRowsHtml(data.payments) +
+        paymentRowsHtml(data.payments, readIntegrity && canRegister, uuid) +
         '<hr>' +
         '<form class="sif-payment-form" data-sif-can-register="' + (canRegister ? 'true' : 'false') + '" data-sif-read-integrity="' + (readIntegrity ? 'true' : 'false') + '" data-uuid="' + sifEscape(uuid) + '" data-command="' + sifEscape(commandId) + '">' +
         '<div class="form-row">' +
@@ -543,6 +555,34 @@ $(function () {
     $('#resultats-cerca').on('submit', '.sif-payment-form', function (event) {
         event.preventDefault();
         registerWorkspacePayment($(this));
+    });
+
+    // Receipt notification is an independent, explicitly requested POST.
+    // This action never calls registerPayment and never changes the CHARGE key.
+    $('#resultats-cerca').on('click', '.sif-manual-receipt-notice', function () {
+        const $button = $(this);
+        if ($button.data('sif-sending') === true) return;
+        const uuidPayment = String($button.attr('data-payment') || '');
+        const uuidInvoice = String($button.attr('data-invoice') || '');
+        $button.data('sif-sending', true).prop('disabled', true);
+        sifAjaxJson(path + 'alumnes/enviarRebutManual.php', {
+            uuid_payment: uuidPayment,
+            uuid_factura: uuidInvoice
+        }).done(function (reply) {
+            if (reply && reply.ok === true && reply.notice_queued === true &&
+                reply.mail_sent === false && reply.uuid_payment === uuidPayment) {
+                sifShowSuccess('Avís del rebut preparat a la cua SIF. El correu encara no s’ha enviat. UUID: ' +
+                    sifEscape(reply.uuid_notification || ''));
+            } else {
+                sifShowError('No es pot acreditar la cua del rebut. No repetiu el cobrament; reviseu només la notificació.');
+            }
+        }).fail(function (xhr) {
+            const response = xhr.responseJSON || {};
+            sifShowError((response.error || 'L’avís no s’ha pogut confirmar.') +
+                ' El cobrament SIF no s’ha repetit. Reviseu la cua abans de reintentar només l’avís.');
+        }).always(function () {
+            $button.data('sif-sending', false).prop('disabled', false);
+        });
     });
 
     $('#resultats-cerca').on('click', '.sif-route-reallocate', function () {
