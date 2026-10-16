@@ -1,0 +1,63 @@
+# UC-107 — Tercer tall: validació del precheck i BES CANVIA (16/10/2026)
+
+**ESTAT: PARCIAL · NO-GO.** Aquest tall **SUPERA PARCIALMENT** el dossier [02](02-precheck-web-privadesa-2026-10-16.md) i conserva els antecedents 00/01. Cap merge, desplegament, FTP, DDL, activació de flags ni migració.
+
+## SHA i governança
+
+- Base original de #937: `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`; darrer `main` revisat: `16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`. Cap modificació a `main` dels fitxers UC-107.
+- Llegits: `AGENTS.md`, protocol/registre de decisions, READMEs i fitxa/UML històrics UC-107. No hi ha política de reingrés aprovada per aquest canvi.
+- Front #900: propietari d'`enviarInscripcio.php` i `enviarInscripcioAfiliat.php`, **NO fusionat**. Front #933: guard d'IDPAG ambigu a PAY/SIF, **NO fusionat**. Front #957: propietari vigent de `mostrarInscripcions.min.js`; #956 ha retirat la modificació competidora. #950 també afecta aquest JS. Comentari de dependència publicat a #957.
+- No s'han modificat fitxers compartits amb #900/#933/#950/#957.
+
+## Comparació amb fonts històriques
+
+| Fitxer | Original | Codi-drive | Main (inici de PR) | Branca #937 |
+|---|---|---|---|---|
+| `web/ajax/inscripcioDuplicada.php` | `1fc459f` GET / ID / num_rows() | `b023109` | `b023109` | **adaptat** `ca16842`: num_rows propietat, no ID, validació |
+| `web/js1619773569/mostrarBescanvia.min.js` | `f5a9e62` GET + DNI a URL | `a67f8fb` POST | `f689917` POST i URL per entorn | **adaptat** `dd3df07`: valors explícits, errors fail-closed |
+
+**No s'ha copiat cap fitxer antic**. La diferència de hash no implica error; s'han preservat POST, rutes WEB/PAY per entorn i la lògica actual de bescanvi.
+
+## Correccions runtime publicades
+
+**Precheck PHP** (`web/ajax/inscripcioDuplicada.php`, blob `ca168422637e419caafaaf9938fc88a5e4163b1c`):
+- SQL preparat `SELECT 1 ... LIMIT 1`, resposta buida o `DUPLICATE` sense ID_INSC.
+- Repara l'error de tractar `mysqli_stmt::num_rows` com a mètode.
+- Validació abans d'obrir la BD: camps escalars no buits, any amb quatre dígits, longitud de DNI 10, edició 2 i curs 10 (màxims WEB), caràcters de control. GET/POST preservats per compatibilitat, errors genèrics 400/405/503, headers no-store/text/plain/nosniff.
+- **Límit:** continua existint un oracle binari d'existència de matrícula. GET amb DNI als altres consumidors i l'autorització de titularitat queden a coordinar amb #957.
+
+**BES CANVIA JS** (`web/js1619773569/mostrarBescanvia.min.js`, blob `dd3df07bccbdb3b3597f803c82738dd9345c9095`):
+- La consulta al precheck ja és **POST**, heretada de codi-drive i preservada a main.
+- Només `msgInscDupl === ''` permet enviar el POST d'alta; només `'DUPLICATE'` es classifica com a coincidència. Les respostes inesperades (també `[]`, `0`, HTML d'error o IDs històrics) bloquegen l'alta amb error genèric.
+- El callback de fallada de transport amaga els modals i **no repeteix el POST**. No s'han canviat cobraments, codi del regal ni confirmació.
+
+**Mutex / adapter PHP**: preparats a la mateixa PR, sense caller connectat, sense prova MySQL. No es pot declarar una única alta transaccional per la mera existència d'una classe.
+
+## Proves i evidència reproduïble
+
+| Exercici | Resultat | Límit |
+|---|---|---|
+| PHP 8.4.24: 9 lints | **PASS 9/9** | Sense MySQL real |
+| Classificador | **PASS 9** | Offline |
+| Endpoint real amb BD simulada | **PASS 16** | Sis casos 400 abans de BD; sense Apache |
+| Mutex | **PASS 26** | Fake store |
+| Intercalació Fibers | **PASS 11** | Simulació, no dues connexions MySQL |
+| mysqli adapter | **PASS 10** | Adapter simulat |
+| **PHP total** | **72/72 PASS** | SHA dels fitxers iguals als blobs GitHub |
+| V8: test versionat del BES CANVIA real, emulació de mòduls Node | **65/65 PASS** | No Node CLI/browser real |
+
+Blobs PHP revalidats byte a byte: endpoint `ca168422637e419caafaaf9938fc88a5e4163b1c` i test `8b850cad8e23fa43e587cac0a786ddd4a515ac9f`. Blobs JS/test: `dd3df07bccbdb3b3597f803c82738dd9345c9095` i `dfb3952c2886e5d0267bd53ac4376d7a6d18a846`.
+
+GitHub Actions del head anterior: workflows en **FAIL**, jobs amb `steps=[]`; **no acreditar execució de CI** ni atribuir fallades al codi d'UC-107.
+
+**NO EXECUTAT:** MySQL 8 amb dues connexions, HTTP/Apache, sessions/autenticació, enviament SMTP, Redsys, AEAT, execució E2E WEB-PAY-SIF, PRE/DEV, migracions i proves d'entorn expressament ajornades.
+
+## Bloquejos reals i continuació
+
+1. **Decisió funcional pendent:** identitat verificada, document/correu, estats 0/1/D/M, baixa, reingrés, nova edició, canvi de curs, importacions. No imposar UNIQUE(IDPAG) ni UNIQUE(DNI,CURS,ANY,MES) sense validar excepcions.
+2. **#900**: integrar el mateix mutex amb tots els writers rellevants abans d'IDPAG i SMTP, mantenir-lo fins al COMMIT de matrícula i provar concurrència. Sense patch competidor a #937.
+3. **#957**: autorització de consulta prèvia, privacitat GET i coherència amb la UI principal. El POST per si sol no demostra titularitat.
+4. **BES CANVIA i altres canals**: el JS està fail-closed, però l'alta server-side continua sense la garantia universal d'unicitat. Cal integrar la política i provar el recorregut complet.
+5. **Entorn**: verificar esquema/índexs/collations reals, IDPAG i recuperació després d'SMTP/INSERT incert, conciliació del pagament i factura sense duplicació.
+
+**VEREDICTE: PARCIAL / NO-GO.** No confondre proves offline satisfactòries amb una UC acabada o desplegada.
