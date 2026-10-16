@@ -1,8 +1,11 @@
 <?php
+
 declare(strict_types=1);
+
 /**
- * UC-107: classificador read-only. Mai autoritza alta, pagament ni factura.
- * Les files han de procedir d'una lectura servidor autoritzada.
+ * UC-107 read-only candidate classifier. This class NEVER authorizes an enrollment,
+ * reuses an operation, or treats IDPAG/email as a person identifier.
+ * Callers must fetch rows from an authorized server-side read model.
  */
 final class Uc107DuplicateCandidateClassifier
 {
