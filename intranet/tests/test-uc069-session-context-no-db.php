@@ -82,6 +82,7 @@ foreach ($paths as $path) {
     $check(is_string($source)
         && str_contains($source, 'SifUc004SessionContext::decode($_SESSION)')
         && !str_contains($source, 'unserialize(')
+        && str_contains($source, "!is_string(\$_SESSION['intranet'] ?? null)")
         && str_contains($source, "if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1')"),
         'all AJAX routes use shared safe session decoder: ' . $path);
 }
