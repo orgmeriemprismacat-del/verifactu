@@ -1,0 +1,51 @@
+# UC-020d — Regressió real de dues sessions i bloquejos de tancament (16/10/2026)
+
+> **Implementació del test a la branca de #967, no integrada a main.**
+> **UC-020d continua PARCIAL / NO-GO**. Cap merge, deploy, FTP, migració, activació de flags o dades reals.
+
+## Fonts revalidades
+
+- main observat: `ac7ca979e6e9019bf425f60054038c9f60a8b6d4` (16/10/2026).
+- `web/ajax/enviarInscripcio.php` a main: blob `bdf5e99a683c0d89a1effe1ff4e4435807e0b052` (#900 integrat).
+- `web/inc/CourseRegistrationPromotionGuard.php` a main: blob `1fde33b90f89461e355f54431c254404bd96ab40` (sense CAS de #967).
+- PR #967: un sol front del lock/fingerprint; #957: propietària del preview privat; #956: diagnòstic read-only; #990: propietària del writer d'alta ordinària.
+- Decisions: `AGENTS.md`, registre canònic, DEC-UC014-PREU-WEB-SALDO-2026-10-14-01 i DEC-UC106-2026-10-16-01. **Cap decisió nova** de consum/alliberament del codi.
+
+## Prova nova publicada
+
+`web/tests/uc020d_claim_two_connections_mysql_test.php` (commit `1c86a7e5a3cb234f6b7f132868ce7caf83070753`; blob `d3a95eae1e314fc13f472081933cbd4b34edb9cf`):
+
+1. Refusa qualsevol execució sense CLI, `SIF_ENV=test`, doble opt-in (`COURSE_PRICEGUARD_DESTRUCTIVE_TEST=1`, `UC020D_TWO_CONNECTION_TEST=1`) i nom de BD `sif_legacy_test_priceguard*`.
+2. Verifica que ambdues connexions usen **la mateixa BD descartable i buida** abans de crear les tres taules de test InnoDB.
+3. La connexió A marca `USED=1` i insereix la matrícula i el snapshot **en una sola transacció**. B prova el mateix claim sota bloqueig i ha de rebre MySQL error 1205 per espera curta; després del COMMIT d'A, el replay de B es rebutja amb `COURSE_PROMOTION_ALREADY_CLAIMED`.
+4. En una segona fixture sintètica, A reclama però fa ROLLBACK; B només pot completar el claim després del rollback d'A. Verifica un únic snapshot.
+5. El `finally` desfà transaccions obertes i retira **només les taules creades pel runner**. No hi ha cap UPDATE `USED=0` en dades de negoci: l'únic reset és a la fixture descartable.
+
+### Evidència executada sobre el blob publicat
+
+- **PASS** `php -l` i `php -n -l` amb PHP 8.4.24; hash Git local = blob publicat.
+- **PASS del gate de denegació:** execució sense opt-in, exit 2 `REFUSED`.
+- Amb els opt-ins però sense `mysqli`: exit 2 `NO EXECUTAT`, sense connexió de BD.
+- **NO EXECUTAT:** prova positiva MySQL 8/dues connexions, lock, insert i rollback reals. No s'ha tocat cap esquema o entorn.
+- Per executar després d'autorització: crear **una BD de test buida** amb nom `sif_legacy_test_priceguard_uc020d`; configurar privadament `WEB_DB_HOST/PORT/USER/PASSWORD/NAME`, `SIF_ENV=test` i ambdós opt-ins; executar el runner, registrar resultat i comparar sha. Mai reutilitzar WEB-DEV, PRE ni PROD.
+
+## Dos bloquejos estàtics confirmats a main (sense implementació competidora)
+
+### A. Camí legacy amb promoció i preu del navegador quan el guard no està activat
+
+A `web/ajax/enviarInscripcio.php`, aproximadament línies 218–305, `$promotion` només s'obté si `CourseRegistrationDevActivation::pricingFromEnvironment()` és true. En el camí `else`, els imports es llegeixen del POST mentre `promocioAplicada`/ `promocioATrobadaplicada` provinents del POST no es rebutgen; més endavant `$hasPromotion = is_array($promotion)` dona false i no hi ha claim ni snapshot. **Possible persistència legacy d'un codi i import no autoritatius.** Revisió estàtica: no és evidència d'explotació ni desplegament.
+
+**Dependència:** no editar aquí el writer perquè és un fitxer de #990. Exigir prova negativa que, amb `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED=0`, qualsevol codi promocional personal/trobada es rebutja **abans d'IDPAG, SMTP i INSERT**, sense alliberar cap nova ruta de preu no autoritatiu. Conservar el fallback Alumne PrisMa validat ja existent. Un test ha de comprovar POST forjat i imports alterats, i retorn 409/503 sense efectes.
+
+### B. Correu intern abans de bloquejar i reclamar el codi
+
+Al mateix handler, aproximadament línies 660–700, hi ha constructors `MailSMTPComvive` interns abans de `beginTransaction()/claimUnique()` de les línies 785–795. Una denegació tardana del claim pot deixar correus de recuperació ja enviats **sense matrícula**; no es reverteixen amb el ROLLBACK. Cal respectar la decisió d'IDPAG i SMTP previs a INSERT, però documentar el missatge com a *petició pendent* o fer-lo recuperable/compensable segons un contracte aprovat, i provar una competència de dues altes amb SMTP de prova. **No** allargar una transacció InnoDB al voltant d'una operació de xarxa ni canviar la política aquí per conjectura.
+
+### C. Schema i paquet de release
+
+- Inspeccionar InnoDB real, unicitat de `CODI_DESCOMPTE`, BTREE i `TIMESTAMP` via SQL read-only de #967. L'esquema històric MyISAM no acredita l'estat actual.
+- #967 modifica el manifest WEB/PAY; la reconciliació ha de preservar també #990 (UC-107 mutex) i #976 (GRUP), i els helpers de #957/#953 abans de publicar paquets. No promoure només un subconjunt dels `require_once`.
+
+## Criteri de tancament
+
+**IMPLEMENTAT EN BRANCA:** control atòmic #967, preview privat #957, diagnòstic #956, prova de dues connexions en #967. **NO IMPLEMENTAT COMPLET EN MAIN:** els fronts no fusionats i les dues deficiències del writer que requereixen coordinació. **PENDENT DECISIÓ FUNCIONAL:** reserva, consum, Redsys KO, matrícula impagada persistent, cancel·lació i reutilització; no fer `UPDATE USED=0` automàtic. **PROVES D'ENTORN I E2E:** pendents. Una UC no es declara completada únicament per aquests documents o asserts.
