@@ -634,6 +634,155 @@ final class VerifactuFiscalPdfRendererTest
         Assert::same('pdf', $result['extension']);
     }
 
+    public function testUc087PdfUsesOnlyImmutableAeatNifOrIdOtro(): void
+    {
+        $pdf = new class implements PdfEngineInterface {
+            public string $html = '';
+            public function renderHtml(string $html): string
+            {
+                $this->html = $html;
+                return "%PDF-1.4 synthetic\n%%EOF\n";
+            }
+        };
+        $qr = new class implements QrCodePngEncoderInterface {
+            public function encode(string $payload, string $errorCorrection = 'M'): string
+            {
+                return "\x89PNG\r\n\x1a\nsynthetic";
+            }
+        };
+        $renderer = new VerifactuFiscalPdfRenderer(
+            $pdf,
+            $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'G00000000',
+            'Associacio PrisMa'
+        );
+        $synthetic = [
+            'invoice' => [
+                'type' => 'F1',
+                'num_visible' => 'A-2026-0887',
+                'issued_at' => '2026-10-16 12:00:00',
+            ],
+            'payload' => [
+                'type' => 'F1',
+                'billing' => [
+                    'name' => 'Société Côte',
+                    'nif' => '12345678Z',
+                    'id_type' => 'NIF',
+                    'country' => 'FR',
+                    'address' => 'Rue Synthétique 1',
+                    'cp' => '75001',
+                    'city' => 'Paris',
+                    'province' => '',
+                ],
+                'totals' => [
+                    'total' => '100.00',
+                    'taxable_base' => '100.00',
+                    'iva_import' => '0.00',
+                    'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
+                ],
+                'lines' => [[
+                    'concept' => 'Formació sintètica',
+                    'quantity' => '1',
+                    'unit_price' => '100.00',
+                    'taxable_base' => '100.00',
+                    'iva_pct' => '0.00',
+                    'iva_import' => '0.00',
+                    'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
+                    'total' => '100.00',
+                ]],
+            ],
+        ];
+        $nif = $this->withFrozenAeat($synthetic);
+        $nif['payload']['fiscal_snapshot']['invoice']['billing'] = $nif['payload']['billing'];
+        $previousGate = getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+        putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+        try {
+            $renderer->render($nif, ['DOCUMENT_TYPE' => 'PDF']);
+            Assert::stringContainsString('NIF: 12345678Z', $pdf->html);
+            Assert::stringContainsString('Société Côte', $pdf->html);
+
+            $other = $nif;
+            $other['payload']['billing']['nif'] = 'pA-1234/7';
+            $other['payload']['billing']['id_type'] = '03';
+            $other['payload']['billing']['id_country'] = 'DE';
+            $other['payload']['fiscal_snapshot']['invoice']['billing'] = $other['payload']['billing'];
+            $other['payload']['aeat']['record']['Destinatarios']['IDDestinatario'] = [[
+                'NombreRazon' => 'Société Côte',
+                'IDOtro' => ['CodigoPais' => 'DE', 'IDType' => '03', 'ID' => 'pA-1234/7'],
+            ]];
+            // A PDF of an ALREADY issued immutable document must not require
+            // today's gate to be ON. The identifier choice comes from AEAT.
+            $renderer->render($other, ['DOCUMENT_TYPE' => 'PDF']);
+            Assert::stringContainsString('IDOtro (03, DE): pA-1234/7', $pdf->html);
+            Assert::same(false, str_contains($pdf->html, 'NIF: pA-1234/7'));
+
+            $wrongNumber = $other;
+            $wrongNumber['payload']['billing']['nif'] = 'pA-OTHER';
+            $wrongNumber['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $wrongNumber['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $wrongNumber): void {
+                $renderer->render($wrongNumber, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $wrongCountry = $other;
+            $wrongCountry['payload']['billing']['id_country'] = 'FR';
+            $wrongCountry['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $wrongCountry['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $wrongCountry): void {
+                $renderer->render($wrongCountry, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $wrongName = $other;
+            $wrongName['payload']['aeat']['record']['Destinatarios']['IDDestinatario'][0]['NombreRazon'] =
+                'Other fiscal recipient';
+            Assert::throws(SifException::class, static function () use ($renderer, $wrongName): void {
+                $renderer->render($wrongName, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $wrongFrozen = $other;
+            $wrongFrozen['payload']['fiscal_snapshot']['invoice']['billing']['nif'] = 'SPOOF';
+            Assert::throws(SifException::class, static function () use ($renderer, $wrongFrozen): void {
+                $renderer->render($wrongFrozen, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $ambiguous = $other;
+            $ambiguous['payload']['aeat']['record']['Destinatarios']['IDDestinatario'][0]['NIF'] =
+                '12345678Z';
+            Assert::throws(SifException::class, static function () use ($renderer, $ambiguous): void {
+                $renderer->render($ambiguous, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $multirecipient = $other;
+            $multirecipient['payload']['aeat']['record']['Destinatarios']['IDDestinatario'][] =
+                $multirecipient['payload']['aeat']['record']['Destinatarios']['IDDestinatario'][0];
+            Assert::throws(SifException::class, static function () use ($renderer, $multirecipient): void {
+                $renderer->render($multirecipient, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $missing = $other;
+            unset($missing['payload']['aeat']['record']['Destinatarios']);
+            Assert::throws(SifException::class, static function () use ($renderer, $missing): void {
+                $renderer->render($missing, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            // F2 contains no Destinatarios; retaining that exemption matters.
+            $simplified = $nif;
+            $simplified['invoice']['type'] = 'F2';
+            $simplified['payload']['type'] = 'F2';
+            $simplified['payload']['aeat']['record']['TipoFactura'] = 'F2';
+            unset($simplified['payload']['aeat']['record']['Destinatarios']);
+            $renderer->render($simplified, ['DOCUMENT_TYPE' => 'PDF']);
+            Assert::stringContainsString('Factura simplificada', $pdf->html);
+        } finally {
+            putenv($previousGate === false
+                ? 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED'
+                : 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED=' . $previousGate);
+        }
+    }
+
     private function withFrozenAeat(array $snapshot): array
     {
         $invoice = $snapshot['invoice'];
