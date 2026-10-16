@@ -179,3 +179,30 @@ Font: main web/ajax/enviarInscripcio.php, blob e07c92e348e414e16296e76194e1a8450
 - L'IDPAG compartit entre matriculacions pot ser legítim en altres productes o processos. La pantalla CURS individual ha de fallar tancada i portar el cas a revisió, no triar arbitràriament una matrícula ni reservar plaça fictícia. El `num_rows()==0` de la pantalla pot conservar el missatge legacy de registre no disponible; UX específica d'incidència requereix verificació posterior.
 
 **UC-115 continua PAUSADA.** No es toca `capacity_reservation`, no hi ha timeout acadèmic, baixa automàtica, nous efectes fiscals ni canvis d'esquema. El pagament posterior segueix subjecte a reintents segurs i conciliació d'intencions Redsys de les altres UC.
+
+
+## 13. Recorregut WEB d'entrada i POST directe — revalidació 16/10/2026
+
+**SUPERADA PARCIALMENT la fotografia de les seccions anteriors:** la protecció d'IDPAG ambigu no es limita als lectors PAY/SIF i a la vista \`PagamentCursAutomatic.php\`. Hi havia dues entrades WEB complementàries que podien decidir el cobrament a partir de la primera inscripció elegible, ignorant una altra fila inactiva amb el mateix IDPAG. Aquesta observació afecta **selecció i correlació**, no política d'aforament.
+
+### Rutes i guardes revisades
+
+| Entrada | Seqüència i verificació | Estat a #933 |
+| --- | --- | --- |
+| AJAX de visualització | \`web/ajax/mostrar_pagina_pagament_automatic.php\` → \`PayBrowserAccess::token()\` → \`LegacyPaymentToken::decode()\` → consulta de tipus d'inscripció → \`PagamentCursAutomatic\` o lector de TALLER | **ADAPTAT** amb \`NOT EXISTS\` de qualsevol altra inscripció que comparteixi IDPAG, \`mysqli_stmt::store_result()\` i \`num_rows !== 1\`, \`LIMIT 2\`, \`bind_param("s")\`. Error genèric, sense crear cobrament ni reconduir arbitràriament a TALLER. Commit \`0f76054b6d8f51978815947d5fff0a650cee3df5\`, blob \`f1625b199c13b688af8e9946b28ca786a34f285d\` |
+| Formulari curs | \`web/PagamentCursAutomatic.php\` rellegeix curs/saldo per IDPAG i mostra les opcions disponibles, sense fer cap transacció de cobrament | **ADAPTAT**: rebutja qualsevol segon registre amb el mateix IDPAG, encara que sigui inactiu, i preserva al merge virtual el \`bind_param("s")\` de #947. També s'han retirat dues frases que prometien «reserva de la plaça», no acreditable amb UC-115 pausada. Commit \`f80d1497964b70956f6386d751c2c852b66a196e\` |
+| POST directe anterior a Redsys | \`web/pagina_efectuar_pagament_automatic.php\` → \`CourseCheckoutPostGuard\` quan hi ha cutover → \`JasomNovicePaymentGate::assertCanPrepare()\` → retorn server-owned → intenció PAY/SIF o circuit legacy segons flags | **ADAPTAT** només \`web/inc/JasomNovicePaymentGate.php\`: guard \`NOT EXISTS\` sobre altres inscripcions de qualsevol estat, abans d'autoritzar import, JASOM o render Redsys, sense mutacions. Commit \`d353f25db0b655f7350490d520f3fe6ee3792261\`, blob \`e92d580c5f312649620f9b947c02b9f3b20a5be8\` |
+| PAY/SIF | \`/api/redsys/course-intent.php\` signada → \`RedsysCoursePaymentIntentService\` → \`LegacyCourseSnapshotRepository::loadCourseContextByIdpag()\` → intent / outbox | **ADAPTAT** a la branca com a guard de lectura d'origen, sense tocar callback, import ni emissió. Blob de la combinació virtual \`afd48e9aff68c4fa8d9a017eacc255e3f2afaaa5\` que preserva \`DecimalAmount\` |
+
+### Errors i recuperació
+
+- IDPAG compartit o inexistent: l'AJAX i el POST fallen de forma controlada **abans de qualsevol Redsys nou**; el lector PAY/SIF també falla amb conflicte, sense decidir unilateralment quina inscripció queda vàlida. Cal revisió administrativa/conciliació del vincle, no una matrícula, intent, \`CHARGE\` o factura ficticis.
+- IDPAG únic pendent de pagament: la matrícula persisteix i el lector conserva \`ID_INSC\`/IDPAG; no s'hi afegeix venciment acadèmic. La intenció TPV té caducitat pròpia, que pot bloquejar un nou checkout fins a reconciliació (UC-112/014).
+- L'AJAX de selecció decideix també entre CURS i TALLER, però aquest canvi **només impedeix triar una fila arbitrària**. No s'ha implementat ni alterat el checkout de TALLER, ajornat en el seu front; PACK/GRUP continuen fent ús de rutes diferenciades.
+- **Pendent sota titularitat UC-014/cutover:** \`web/realitzaPagamentAutomatic.php\`, callback legacy anterior a tall SIF, comprova \`num_rows !== 1\` només sobre inscripcions elegibles a les línies 126–134, però pot ignorar un germà inactiu, i manté escriptures de factura/inscripció legacy a les línies 330–380. **No s'ha modificat ni reactivat aquest callback**. Requereix prova de notificació Redsys signada en entorn i política de drenatge/cutover; no implementar una correcció competidora de les vies fiscals retirades. El callback retorna 410 amb els dos flags de cutover confirmats.
+
+### Codi, proves i límits
+
+El nou test \`web/tests/uc106_course_idpag_uniqueness_test.cjs\`, blob \`2ab5f75ad6c6d4fae5ff892a6949e05c33f0176a\`, incorpora **33 assercions** de contracte estàtic sobre pantalla, POST i selector AJAX. Les 23 primeres s'han contrastat amb JS en els fitxers exactes retornats per GitHub: **23/23 PASS**. **Les 33 assercions de l'arxiu Node no han estat executades encara com a script sobre una còpia íntegra**, i les verificacions SQL MySQL, HTTP, SMTP, Redsys i de concurrència de la UC continuen **NO EXECUTADES**. El merge virtual de GitHub inclou els quatre guards i preserva la precisió monetària i la vinculació de text dels IDs. Cap merge real.
+
+**No s'han introduït migracions, canvis fiscals ni secrets.** UC-115 continua PAUSADA i no es dedueix reserva de plaça de l'alta ni del pagament.
