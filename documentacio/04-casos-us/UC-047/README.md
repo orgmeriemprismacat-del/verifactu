@@ -1,10 +1,11 @@
 # UC-047 — Resum postcommit SIF → WEB/llegat
 
-**PARCIAL / NO-GO.** El codi de reforç és a #946, no integrat al main revisat.
+**PARCIAL. Implementació candidata a #946; no integrada ni desplegada.**
 
-- [Reauditoria actual, signatures CLI corregides, fonts i resultats PASS/FAIL](01-reauditoria-main-cli-2026-10-16.md).
-- [Auditoria i addendes anteriors, conservades com a historial](00-auditoria-postcommit-2026-10-16.md).
-- [Fitxa històrica pendent de validació](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-047.md).
+- [Journal durable, recuperació per relació, ús preparat i decisió d'estat pendent](02-journal-i-recuperacio-2026-10-16.md).
+- [Reauditoria de main i correcció de signatures CLI](01-reauditoria-main-cli-2026-10-16.md).
+- [Auditoria i addendes precedents conservades](00-auditoria-postcommit-2026-10-16.md).
+- [Fitxa històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-047.md).
 - [UML històric parcialment superat](../../../documentacio-pendent-validacio/07-uml-integrat/uc-047-sincronitzar-estat-cap-llegat.md).
 
-El fracàs de la projecció no autoritza una altra factura ni un altre cobrament. La projecció d'estat versionada i la recuperació per relació continuen pendents.
+La petició durable és immutable; recuperar el resum no crida cap emissor ni servei de cobrament. El canvi legítim d'estat del mateix UUID continua bloquejat fins a acordar-ne versionat i consumidors. Les proves locals no substitueixen MySQL ni una autorització d'activació.

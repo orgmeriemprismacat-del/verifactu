@@ -5,6 +5,9 @@ require dirname(__DIR__) . '/src/Exception/SifException.php';
 require dirname(__DIR__) . '/src/Repository/LegacySyncRepository.php';
 require dirname(__DIR__) . '/src/Service/LegacySyncPostCommitVerifier.php';
 require dirname(__DIR__) . '/src/Service/LegacySyncService.php';
+require dirname(__DIR__) . '/src/Repository/LegacySummaryProjectionJournal.php';
+require dirname(__DIR__) . '/src/Service/LegacySummaryRecoveryService.php';
+require __DIR__ . '/Support/Uc047JournalPdo.php';
 require dirname(__DIR__) . '/src/Service/RedsysJobProcessor.php';
 require dirname(__DIR__) . '/src/Service/RedsysLegacySyncingProcessor.php';
 
@@ -154,9 +157,8 @@ check($nonTransactional->inscriptions[11]['OBSERVACIONS']==='Earlier note','No w
 $engineUnknown = new SummaryDb([11=>insc()]);
 unset($engineUnknown->engines['inscripcions']);
 conflict(fn()=>$proj->sync($engineUnknown,[['source_type'=>'INSCRIPCIO','source_id'=>11]],$uuid,'A2026/7','PAID'),'missing WEB engine metadata rejected');
-final class SummarySifDb extends PDO {
-    public function __construct(private bool $inTx=false) {}
-    public function inTransaction(): bool { return $this->inTx; }
+final class SummarySifDb extends \Prisma\Sif\Tests\Support\Uc047JournalPdo {
+    public function __construct(bool $inTx=false) { parent::__construct(); $this->active=$inTx; }
 }
 final class SummarySifProcessor implements \Prisma\Sif\Service\RedsysJobProcessor {
     public function __construct(private array $result) {}

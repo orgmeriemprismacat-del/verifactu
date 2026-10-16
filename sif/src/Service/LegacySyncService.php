@@ -206,9 +206,17 @@ final class LegacySyncService
         array $relations,
         string $uuidFactura,
         string $numVisible,
-        string $estatCobrament
-    ): void {
-        (new LegacySyncPostCommitVerifier($this->repository))->sync(
+        string $estatCobrament,
+        ?\PDO $sifDb = null,
+        ?string $uuidPayment = null
+    ): array {
+        if ($sifDb !== null) {
+            return (new LegacySummaryRecoveryService(new LegacySyncPostCommitVerifier($this->repository)))->project(
+                $sifDb, $legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament, $uuidPayment
+            );
+        }
+        // Low-level verifier remains available to isolated tests/internal callers.
+        return (new LegacySyncPostCommitVerifier($this->repository))->sync(
             $legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament
         );
     }

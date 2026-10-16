@@ -24,7 +24,7 @@ final class LegacySyncPostCommitVerifier
         string $uuidFactura,
         string $numVisible,
         string $estatCobrament
-    ): void {
+    ): array {
         foreach ([$uuidFactura, $numVisible, $estatCobrament] as $value) {
             if (trim($value) === '' || strlen($value) > 120 || preg_match('/[\x00-\x1F\x7F]/', $value)) {
                 throw SifException::validation('UC-047 invalid postcommit summary identity');
@@ -46,12 +46,18 @@ final class LegacySyncPostCommitVerifier
         }
 
         try {
+            $outcomes = [];
             $expectedMarker = "\nSIF {$numVisible} {$estatCobrament} {$uuidFactura}";
             foreach ($targets as $target) {
                 $type = $target['type'];
                 $id = $target['id'];
                 $before = $this->lockedRow($legacyDb, $type, $id);
+                $wasSynced = str_contains((string) ($before['OBSERVACIONS'] ?? ''), $expectedMarker);
                 $expectedLegacyInvoice = $target['legacy_invoice'];
+                if ($type === 'INSCRIPCIO' && $expectedLegacyInvoice !== null
+                    && (string) ($before['FACTURA_RELACIONADA'] ?? '') !== (string) $expectedLegacyInvoice) {
+                    $wasSynced = false;
+                }
 
                 if ($type === 'INSCRIPCIO') {
                     $previous = $before['FACTURA_RELACIONADA'] ?? null;
@@ -81,10 +87,15 @@ final class LegacySyncPostCommitVerifier
                     && (string) ($after['FACTURA_RELACIONADA'] ?? '') !== (string) $expectedLegacyInvoice) {
                     throw SifException::conflict('UC-047 legacy invoice group postcondition not met');
                 }
+                $outcomes[] = [
+                    'source_type' => $type, 'source_id' => $id,
+                    'result' => $wasSynced ? 'ALREADY_SYNCED' : 'UPDATED',
+                ];
             }
             if (!$legacyDb->commit()) {
                 throw SifException::unavailable('UC-047 WEB summary commit failed');
             }
+            return $outcomes;
         } catch (\Throwable $error) {
             if ($legacyDb->inTransaction()) {
                 $legacyDb->rollBack();
@@ -141,7 +152,7 @@ final class LegacySyncPostCommitVerifier
     }
 
     /** @return list<array{type:string,id:int,legacy_invoice:?int}> */
-    private function targets(array $relations): array
+    public function targets(array $relations): array
     {
         $targets = [];
         foreach ($relations as $relation) {

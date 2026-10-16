@@ -75,5 +75,19 @@ foreach ([
     }
     uc047Check($call['position'] < $summary['position'], "{$kind}: monetary projection before summary");
 }
+foreach ([
+    'scripts/process-manual-course.php', 'scripts/process-manual-pack.php',
+    'scripts/process-manual-group.php', 'scripts/process-redsys-course.php',
+    'scripts/process-redsys-pack.php', 'scripts/process-redsys-group.php',
+    'src/Service/RedsysLegacySyncingProcessor.php',
+] as $path) {
+    $source = file_get_contents(dirname(__DIR__, 2) . '/' . $path);
+    if (!is_string($source)) throw new RuntimeException('Missing summary caller: ' . $path);
+    $call = uc047Call($source, 'syncAfterSifSuccess');
+    uc047Check(count($call['arguments']) === 7 && $call['arguments'][5] === '$sifDb',
+        $path . ': durable SIF journal session is wired');
+    uc047Check(str_contains($source, "$" . "result['legacy_summary_projection']"),
+        $path . ': durable result is propagated');
+}
 echo "UC-047 CLI static contract: {$passed} PASS / {$failed} FAIL\n";
 exit($failed === 0 ? 0 : 1);

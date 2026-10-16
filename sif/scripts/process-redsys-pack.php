@@ -108,12 +108,14 @@ try {
             );
         }
         // Match the queue wrapper: monetary projection first, then summary.
-        $legacySyncService->syncAfterSifSuccess(
+        $result['legacy_summary_projection'] = $legacySyncService->syncAfterSifSuccess(
             $legacyDb,
             $legacySync['relations'] ?? [],
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
-            (string) ($legacySync['estat_cobrament'] ?? 'PAID')
+            (string) ($legacySync['estat_cobrament'] ?? 'PAID'),
+            $sifDb,
+            isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
         );
 
         $result['legacy_sync_executed'] = true;

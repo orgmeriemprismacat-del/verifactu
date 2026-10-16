@@ -166,12 +166,14 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             );
         }
 
-        $this->legacySync->syncAfterSifSuccess(
+        $result['legacy_summary_projection'] = $this->legacySync->syncAfterSifSuccess(
             $this->legacyDb,
             $relations,
             $uuidFactura,
             $numVisible,
-            $estatCobrament
+            $estatCobrament,
+            $sifDb,
+            $result['uuid_payment']
         );
 
         $result['legacy_sync_executed'] = true;
