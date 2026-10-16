@@ -57,24 +57,29 @@ final class SharedReceiptWorkerBridge
             'ON_RECEIPT',
             $onSettledInTransaction
         );
-        $invoiceUuid = (string) ($result['new_invoice_uuid'] ?? '');
-        if ($invoiceUuid === '') {
-            $allocation = $result['invoice_allocations'][0] ?? null;
-            $invoiceUuid = is_array($allocation)
-                ? (string) ($allocation['uuid_factura'] ?? '') : '';
-        }
-        if ($invoiceUuid === '') {
-            throw SifException::conflict('Shared receipt has no fiscal invoice identity');
-        }
-        $stmt = $db->prepare(
+        // A receipt may legitimately allocate to several pre-issued F1s,
+        // plus a new F1. Never select the first allocation as the only invoice.
+        $documents = [];
+        $invoiceStmt = $db->prepare(
             'SELECT NUM_VISIBLE, ESTAT_FACTURA, ESTAT_COBRAMENT, ESTAT_AEAT
              FROM factura WHERE UUID_FACTURA = ?'
         );
-        $stmt->execute([$invoiceUuid]);
-        $fiscal = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($fiscal) || (string) $fiscal['ESTAT_FACTURA'] !== 'ISSUED') {
-            throw SifException::conflict('Shared receipt references an invalid issued invoice');
+        foreach (($result['invoice_allocations'] ?? []) as $allocation) {
+            if (!is_array($allocation)) {
+                throw SifException::validation('Invalid shared receipt invoice allocation');
+            }
+            $uuid = (string) ($allocation['uuid_factura'] ?? '');
+            $invoiceStmt->execute([$uuid]);
+            $fiscal = $invoiceStmt->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($fiscal)) {
+                throw SifException::conflict('Shared receipt references a missing issued invoice');
+            }
+            $fiscal['uuid_factura'] = $uuid;
+            $documents[] = $fiscal;
         }
+        $result = SharedReceiptFiscalDocuments::project(
+            $result, (string) $intent['EXPECTED_AMOUNT'], $documents
+        );
         $notification = (new \Prisma\Sif\Repository\RedsysNotificationRepository())
             ->findByDsOrder($db, $dsOrder);
         $date = is_array($notification)
@@ -84,13 +89,6 @@ final class SharedReceiptWorkerBridge
         if ($date === '') {
             throw SifException::conflict('Missing confirmed shared receipt date');
         }
-        $result['uuid_factura'] = $invoiceUuid;
-        $result['num_visible'] = (string) $fiscal['NUM_VISIBLE'];
-        $result['status'] = [
-            'invoice' => (string) $fiscal['ESTAT_FACTURA'],
-            'payment' => (string) $fiscal['ESTAT_COBRAMENT'],
-            'aeat' => (string) $fiscal['ESTAT_AEAT'],
-        ];
         // A postcommit adapter reads the SIF ledger again; the worker is not
         // completed until its legacy projection succeeds or is retried.
         $result['shared_receipt_sync'] = [
