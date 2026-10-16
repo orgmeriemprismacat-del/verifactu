@@ -22,9 +22,9 @@
 
 **main:** web/inc/PackBillingConfirmation.php blob ef5c78eff7da1be465b5b87719a96388425f905a escrivia un únic valor a la sessió. Obrir la confirmació PACK B invalidava la del PACK A de la mateixa sessió de navegador, fins i tot si tenien IDPAG diferents. **FAIL inicial reproduït:** test nou sobre el blob original PHP8.4, PACK_BILLING_CONFIRMATION_STALE en confirmar A després de començar B.
 
-**Canvi de branca:** web/inc/PackBillingConfirmation.php blob 3c4d36562dafe92eee0c6463b0cda9505c0789c3 manté un màxim de vuit confirmacions temporals per sessió, indexades per IDPAG. Obrir de nou el mateix IDPAG invalida el seu nonce anterior; obrir un altre IDPAG no revoca el primer. Manté la verificació de HMAC, CSRF, immutable scope, expiració, nonce SHA-256 i pagador declarat diferenciat. Descarta entrades vençudes i expulsa les antigues sota límit; cal confirmar de nou si s'han expulsat. Llegeix la sessió v1 preexistent fins a caducar; iniciar una nova confirmació pot exigir reconfirmar la v1, en lloc d'una acceptació insegura. No altera el SIF ni escriu cap dada fiscal nova.
+**Canvi de branca:** web/inc/PackBillingConfirmation.php blob 7f79058c7e54f57be73d541fd76dacb661fffc04 manté un màxim de vuit confirmacions temporals per sessió, indexades per IDPAG. Obrir de nou el mateix IDPAG invalida el seu nonce anterior; obrir un altre IDPAG no revoca el primer. Manté la verificació de HMAC, CSRF, immutable scope, expiració, nonce SHA-256 i pagador declarat diferenciat. Si el token de sessió venç entre validar el CSRF i guardar el nonce, rebutja igualment l'operació sense desar cap consentiment incomplet. Descarta entrades vençudes i expulsa les antigues sota límit; cal confirmar de nou si s'han expulsat. Llegeix la sessió v1 preexistent fins a caducar; iniciar una nova confirmació pot exigir reconfirmar la v1, en lloc d'una acceptació insegura. No altera el SIF ni escriu cap dada fiscal nova.
 
-**Fitxers del lot:** web/inc/PackBillingConfirmation.php (**ADAPTAT**); web/tests/uc015_pack_parallel_checkouts_test.php (**NOU**); aquesta fitxa (**NOVA**). No s'edita documentacio/04-casos-us/UC-015/README.md, propietat de #868, ni el document històric v1.18. No s'han copiat fonts senceres de codi-drive ni original.
+**Fitxers del lot:** web/inc/PackBillingConfirmation.php (**ADAPTAT**); web/tests/uc015_pack_parallel_checkouts_test.php (**NOU**); .github/workflows/uc015-pack-billing-session-isolation.yml (**NOU**, runner en PR, resultat remot pendent); aquesta fitxa (**NOVA**). No s'edita documentacio/04-casos-us/UC-015/README.md, propietat de #868, ni el document històric v1.18. No s'han copiat fonts senceres de codi-drive ni original.
 
 ## Contrast selectiu de fonts (blob SHA, només fitxers rellevants)
 
@@ -55,7 +55,7 @@ Les proves natives s'han executat en una còpia **aïllada** dels fitxers PHP im
 | PHP -l classe adaptada i test nou; dependències natives reconstruïdes amb blobs exactes | **PASS** |
 | php web/tests/uc015_pack_billing_confirmation_test.php (test base existent) | **PASS 10/10** |
 | php web/tests/uc015_pack_parallel_checkouts_test.php (test nou) | **PASS 19/19** (CSRF, nonce i tabs creuades, mateixa operació, v1, limitació, caducitat) |
-| node web/tests/uc015_pack_billing_wiring_test.cjs i runners globals | **NO EXECUTAT**, checkout integral no disponible en aquesta execució |
+| GitHub Actions de la nova workflow; node web/tests/uc015_pack_billing_wiring_test.cjs i runners globals | **NO EXECUTAT**, checkout integral no disponible en aquesta execució |
 | MySQL 8, dues connexions, callbacks, concurrència, SMTP/outbox, WEB–PAY–SIF, Redsys sandbox, AEAT/PDF/QR, PRE/PROD | **NO EXECUTAT**, proves d'entorn posteriors; cap GO |
 
 La prova de sessió no valida emissió fiscal, idempotència de CHARGE, reassignació de fraccions, integritat de fact_rels ni correu. Respectar els ajornaments explícits de proves fins al final del desenvolupament.
