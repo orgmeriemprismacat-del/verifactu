@@ -8,6 +8,29 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentMutexStore
 {
     public function __construct(private mysqli $db) {}
 
+    public function databaseScope(): string
+    {
+        // Source of truth is the selected database on the write connection,
+        // never SIF_ENV, the browser, or a second (potentially stale) handle.
+        $stmt = $this->db->prepare('SELECT DATABASE()');
+        if ($stmt === false) {
+            throw new RuntimeException('UC107_DB_SCOPE_PREPARE_FAILED');
+        }
+        try {
+            if (!$stmt->execute()) {
+                throw new RuntimeException('UC107_DB_SCOPE_QUERY_FAILED');
+            }
+            $schema = null;
+            if (!$stmt->bind_result($schema) || !$stmt->fetch()
+                || !is_string($schema) || $schema === '') {
+                throw new RuntimeException('UC107_DATABASE_NOT_SELECTED');
+            }
+            return $schema;
+        } finally {
+            $stmt->close();
+        }
+    }
+
     public function acquire(string $lockName, int $timeoutSeconds): bool
     {
         // MySQL 8 GET_LOCK is reentrant within the SAME connection. Refuse
