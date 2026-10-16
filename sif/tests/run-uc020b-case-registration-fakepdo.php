@@ -57,7 +57,7 @@ final class Uc020bRegistrationFakeStatement extends PDOStatement
         } elseif(str_contains($this->sql,'WHERE IDEMPOTENCY_KEY')) {
             foreach($this->db->cases as $c){if($c['IDEMPOTENCY_KEY']===$p[0]){$this->row=$c;break;}}
         } elseif(str_contains($this->sql,'ORDER BY CREATED_AT DESC')){
-            foreach($this->db->cases as $c){if($c['UUID_OPERATION']===$p[0]&&$c['SUBJECT_PARTY_KEY']===$p[1]&&$c['DISCOUNT_TYPE']===$p[2]){$this->row=$c;break;}}
+            foreach($this->db->cases as $c){if($c['UUID_OPERATION']===$p[0]&&$c['SUBJECT_PARTY_KEY']===$p[1]){$this->row=$c;break;}}
         } elseif(str_contains($this->sql,'INSERT INTO discount_validation')){
             if($this->db->failInsert)throw new RuntimeException('FAKE_DB_INSERT_FAIL');
             $this->db->cases[]=[
@@ -118,6 +118,7 @@ $third=$req($s,$db);
 assertCase($third['idempotency_reused']===true,'replay accepts MySQL reordered JSON');
 
 expectCode(409,fn()=>$req($s,$db,'another-request:20'), 'different key same case conflicts');
+expectCode(409,fn()=>$req($s,$db,'another-request:21','6'),'different sensitive type cannot stack without decision');
 expectCode(409,fn()=>$req($s,$db,KEY,'6'),'same key different discount category conflicts');
 expectCode(422,fn()=>$req($s,$db,KEY,'4'),'USOC not UC020b');
 expectCode(422,fn()=>$req($s,$db,'tiny'),'short request rejected');
