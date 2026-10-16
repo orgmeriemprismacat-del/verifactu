@@ -77,7 +77,7 @@ final class FiscalSnapshotFactory
             $value = $billing[$field] ?? null;
             // Presence must be meaningful UTF-8, not just nonempty under
             // ASCII trim (which accepts a field of Unicode whitespace).
-            if (!is_string($value) || preg_match('/\S/u', $value) !== 1) {
+            if (!is_string($value) || preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1) {
                 throw SifException::validation(
                     'Missing mandatory full invoice recipient field: billing.' . $field
                 );
@@ -89,7 +89,7 @@ final class FiscalSnapshotFactory
         // A non-ES domicile does not acquire a fictitious Spanish province.
         if (($billing['country'] ?? null) === 'ES'
             && (!is_string($billing['province'] ?? null)
-                || preg_match('/\S/u', $billing['province']) !== 1)) {
+                || preg_match('/[^\p{Z}\p{C}]/u', $billing['province']) !== 1)) {
             throw SifException::validation('Full ES invoice recipient requires billing.province');
         }
 
