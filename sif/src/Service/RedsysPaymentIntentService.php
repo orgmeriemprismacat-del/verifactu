@@ -436,8 +436,10 @@ final class RedsysPaymentIntentService
 
     private function dsOrder(mixed $value): string
     {
-        $dsOrder = trim((string) $value);
-        if ($dsOrder === '') {
+        // Never silently normalize an externally supplied bank identifier:
+        // the merchant signature and the persisted order must use exact bytes.
+        $dsOrder = (string) $value;
+        if (trim($dsOrder) === '') {
             throw SifException::validation('Redsys payment intent DS_ORDER is required');
         }
         // The signed Redsys ingress journal accepts only 4-12 alphanumeric
