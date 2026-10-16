@@ -7,6 +7,7 @@ declare(strict_types=1);
 putenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED=0');
 $target = dirname(__DIR__) . '/ajax/alumnes/sendMsgValidatProfessorNovell.php';
 $passed = 0;
+$messages = [];
 foreach (['GET', 'POST', 'PUT'] as $method) {
     $_SERVER['REQUEST_METHOD'] = $method;
     $_POST = ['idInsc' => '13', 'verificat' => '1', 'requestId' => 'test-only'];
@@ -24,7 +25,8 @@ foreach (['GET', 'POST', 'PUT'] as $method) {
     ) {
         throw new RuntimeException('UC-111 disabled boundary failed for ' . $method);
     }
-    echo '[PASS] UC-111 disabled ' . $method . " without dependencies or side effects\n";
+    $messages[] = '[PASS] UC-111 disabled ' . $method . ' without dependencies or side effects';
     ++$passed;
 }
+echo implode(PHP_EOL, $messages), PHP_EOL;
 echo "UC-111 secretary default-off: {$passed} PASS / 0 FAIL (offline)\n";

@@ -24,6 +24,12 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
+// PAY must explicitly opt in as well as INTRA; HMAC alone does not activate this cutover.
+if (getenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED') !== '1') {
+    JsonResponse::send(['ok' => false, 'error' => 'UC111_SECRETARY_CUTOVER_PENDING'], 503);
+    return;
+}
+
 $rawBody = file_get_contents('php://input');
 if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);

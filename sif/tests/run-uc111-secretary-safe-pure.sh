@@ -2,9 +2,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 php -n intranet/tests/uc111-secretary-disabled-http-test.php
+php -n intranet/tests/uc111-novice-client-host-contract.php
+php -n sif/tests/run-uc111-secretary-mail-template-pure.php
+php -n sif/tests/run-uc111-secretary-mail-worker-disabled.php
 php -n intranet/tests/uc111-secretary-cutover-guard-test.php
 php -n intranet/tests/uc111-legacy-decision-writer-runtime-test.php
 php -n sif/tests/run-uc111-manage-input-pure.php
+php -l sif/scripts/process-uc111-secretary-outbox.php
+php -l sif/src/Service/NoviceSecretaryNotificationTemplate.php
 php -l intranet/NoviceSecretaryCutoverGuard.php
 php -l intranet/LegacyNoviceDecisionWriter.php
 php -l intranet/LegacyNoviceValidationLookup.php
