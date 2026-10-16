@@ -5,6 +5,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\DiscountEvidenceCommercialProjectionService;
+use Prisma\Sif\Service\DiscountEvidenceWebWriterConnection;
 
 $apply = count($argv) === 2 && ($argv[1] ?? '') === '--apply';
 if (count($argv) > 2 || (isset($argv[1]) && !in_array($argv[1],['--dry-run','--apply'],true))) {
@@ -20,7 +21,7 @@ try {
     }
     $config=require dirname(__DIR__) . '/config/sif.php';
     $sif=ConnectionFactory::make($config);
-    $web=ConnectionFactory::makeLegacy($config);
+    $web=DiscountEvidenceWebWriterConnection::make();
     $query=$sif->prepare("SELECT REQUEST_ID FROM discount_evidence_work WHERE WORK_KIND='REVIEW' "
         ."AND STATUS='PENDING_PROJECTION' ORDER BY CREATED_AT,REQUEST_ID LIMIT 50");
     $query->execute();$jobs=$query->fetchAll(PDO::FETCH_COLUMN);
