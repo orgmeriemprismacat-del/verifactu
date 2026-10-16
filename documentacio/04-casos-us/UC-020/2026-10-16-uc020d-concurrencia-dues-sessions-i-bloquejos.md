@@ -154,3 +154,8 @@ En la mateixa anàlisi offline, **totes les 141.672 cadenes amb `#` tenen exacta
 - El camp `curs.ID_PREU` és propietat de l'escriptor UC107 i la seva stabilitat o revalidació sota lock és un defecte/documentat al front #990. `preu.IMPORT/DATAI/DATAF` ja està protegit en el guard #967. El format històric `#` i la política de consum/reutilització romanen **PENDENT DECISIÓ**.
 
 **Estats independents:** DOCUMENTAT i IMPLEMENTAT en branques/revisions de main diferents; **NO ACREDITAT** un checkout combinat executable, `php -l` del conjunt, SQL/HTTP/SMTP/Redsys/SIF E2E, entorn ni desplegament. No s'ha fet merge, cap import/migració, FTP o activació.
+
+
+### Qualificació addicional dels codis sense # (dump 16/10/2026)
+
+Nova passada local de només lectura sobre el mateix dump amb SHA-256 `f6aa7f7fc21ae3c84e801c6f2d3e835bd279e5f375670d918b56bf7604724d65`: de **146.985** files, **5.313** compleixen el regex canònic `^[A-Za-z0-9_-]{1,25}$` i **141.672** en queden excloses. En aquestes 5.313 files hi ha **5.313 codis diferents** sota `casefold` Python, **cap grup repetit** i cap fila no interpretable pel parser offline. Això suggereix que els duplicats històrics es concentren en el format `#`, **però no demostra unicitat a la col·lació MySQL efectiva, ni que un writer pugui crear nous duplicats**. És imprescindible preservar la lectura d'exactament una fila sota lock i la prova read-only sobre el server real. No imposar índex UNIQUE sense la decisió i migració homologada; no assumir vigència actual dels codis compatibles.
