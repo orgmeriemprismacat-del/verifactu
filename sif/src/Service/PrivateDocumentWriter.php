@@ -9,11 +9,34 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
 {
     private string $root;
 
-    public function __construct(string $root, private int $maxBytes = 20971520)
+    public function __construct(
+        string $root,
+        private int $maxBytes = 20971520,
+        ?string $publicRoot = null
+    )
     {
         $resolved = realpath(trim($root));
         if ($resolved === false || !is_dir($resolved) || !is_writable($resolved)) {
             throw new \RuntimeException('Private document root is not configured or writable');
+        }
+
+        // Operational workers supply their physical HTTP root before opening
+        // SQL. Keep this boundary in the existing deployed storage component.
+        if ($publicRoot !== null) {
+            $public = realpath(trim($publicRoot));
+            if ($public === false || !is_dir($public)) {
+                throw new \RuntimeException('SIF public root could not be resolved');
+            }
+            $public = rtrim($public, DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR;
+            $publicPrefix = $public === DIRECTORY_SEPARATOR
+                ? DIRECTORY_SEPARATOR
+                : $public . DIRECTORY_SEPARATOR;
+            if ($resolved === $public || str_starts_with($resolved, $publicPrefix)) {
+                throw SifException::conflict(
+                    'Private document root must be outside the HTTP document root. '
+                    . 'For flat PAY FTP deployments, use private/documents next to public/.'
+                );
+            }
         }
 
         $this->root = rtrim($resolved, DIRECTORY_SEPARATOR);
