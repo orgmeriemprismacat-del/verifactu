@@ -30,6 +30,7 @@ ORDER BY TABLE_NAME, ORDINAL_POSITION;
 -- Having an index is not a substitute for verifying concurrency in MySQL.
 SELECT INDEX_NAME,
        MIN(NON_UNIQUE) AS NON_UNIQUE,
+       GROUP_CONCAT(DISTINCT INDEX_TYPE ORDER BY INDEX_TYPE SEPARATOR ',') AS index_types,
        GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS indexed_columns,
        MAX(CASE WHEN SEQ_IN_INDEX = 1 AND COLUMN_NAME = 'CODI_DESCOMPTE'
                 THEN 1 ELSE 0 END) AS code_is_leading_column
