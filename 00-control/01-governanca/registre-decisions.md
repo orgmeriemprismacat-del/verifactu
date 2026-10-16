@@ -1,5 +1,16 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC020-FALLBACK-2026-10-16-01 · Prioritat Alumne PrisMa després de denegació
+
+**ACORDADA expressament per la responsable**: «si no té descompte que ha volgut es mira si té descompte d'alumne i se li aplica automàticament». Quan es denega definitivament el descompte sol·licitat, consultar elegibilitat Alumne PrisMa; si és elegible, aplicar l'oferta AP; només si tampoc ho és, tarifa ordinària. No acumular descomptes incompatibles.
+
+**Excepcions:** verificació tècnica fallida o no disponible, estat documental pendent i conflicte de dades no equivalen a denegació; fallar tancat. Reconfirmar la tarifa resultant i el tipus abans de reservar IDPAG o escriure l'alta quan canvien. No modificar factures emeses ni saltar la validació SIF.
+
+**Estat de lliurament:** documentat i implementació WEB **PARCIAL EN BRANCA** per Carnet Jove i avantatge de jornada; la resta de variants i la denegació documental P05 depenen d'UC-019/UC-116 i altres fronts. Tests específics versionats, proves natives/MySQL/E2E pendents. **Cap merge, activació ni desplegament** implícits.
+
+**Traçabilitat:** [dossier UC-020](../../documentacio/04-casos-us/UC-020/2026-10-16-regla-fallback-ap.md), `web/ajax/calcularPreu.php`, `web/inc/CourseRegistrationPriceGuard.php`, `web/js1619773569/mostrarInscripcions.min.js`, `web/tests/uc020_ap_fallback_policy_test.php` i `web/tests/uc020_ap_fallback_wiring_test.cjs`. Les descripcions que prescrivien passar directament a preu ordinari queden **SUPERADES PER DEC-UC020-FALLBACK-2026-10-16-01** en aquest punt concret.
+
+
 ## 2026-10-16 · UC-107: confirmació privada i seguretat V2 (pendent validació operativa)
 
 [DEC-UC107-CONFIRMATION-V2-2026-10-16-02](DEC-UC107-CONFIRMATION-V2-2026-10-16-02.md): token AES-256-GCM autenticat amb scope COURSE/TALLER, rebut únic i retorn WEB→PAY per fragment privat; lectors CURS/TALLER V2 amb mysqli/bind ID correctes. **IMPLEMENTACIÓ INTEGRADA A `main`:** #1008 merge `1253b53091fbee6b62f107f80cffe83199d0d39b`, #1011 merge `d86dbe48e24dc3156296b071f99cc0354ad4f418` i #1024 merge `d457be972dbef5c3a3f210e652a7c494d8e2f3ca` (journal UC106 preflight, STARTED PACK/GRUP atòmic, esquema WEB verificat). **PENDENT VALIDACIÓ OPERATIVA** d'enllaços V1 antics: IV CBC no autenticat, no crear fallback sense comprovació de titularitat. [Dossiers 14](../../documentacio/04-casos-us/UC-107/14-comprovant-v2-confirmacio-segura-2026-10-16.md) i [15](../../documentacio/04-casos-us/UC-107/15-preflight-journal-i-batch-atomic-2026-10-16.md). Codi integrat no equival a DDL, flags, hosting, desplegament ni proves d'entorn; 17 proves finals ajornades.
