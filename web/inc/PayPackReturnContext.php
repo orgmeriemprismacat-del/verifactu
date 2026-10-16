@@ -24,10 +24,11 @@ final class PayPackReturnContext
     {
         self::assertPayHost();
         $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-        $sameOriginForm = $origin === 'null'
-            && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin';
+        $fetchSite = (string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '');
+        $sameOriginForm = $origin === 'null' && $fetchSite === 'same-origin';
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
-            || ($origin !== PrismaPayUrls::base() && !$sameOriginForm)) {
+            || ($origin !== PrismaPayUrls::base() && !$sameOriginForm)
+            || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
             throw new RuntimeException('PACK_RETURN_ORIGIN_INVALID', 403);
         }
         $dsOrder = $intent['ds_order'] ?? null;
