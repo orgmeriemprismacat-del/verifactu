@@ -19,6 +19,12 @@ assert.match(source, /COMMITTED_WITHOUT_MATCHING_WEB_ROW/);
 assert.match(source, /REPEATED_COMMITTED_ENROLLMENT_GROUPS/);
 assert.match(source, /BATCH_COMMITTED_WITH_MEMBER_BEARER/);
 assert.match(source, /INDIVIDUAL_COMMITTED_WITHOUT_RETURN_TOKEN/);
-// Aggregations may use bearer columns as predicates but never project them.
-assert.doesNotMatch(source, /SELECT\s+(?:.*\s)?(?:DNI|EMAIL|REQUEST_HASH|RETURN_TOKEN|ID_INSC)\b/i);
+// Read-only predicates may reference private columns, but the *outer*
+// SELECT projection must not expose sensitive enrollment/request IDs or tokens.
+for (const statement of statements) {
+    const projection = statement.slice(0, statement.indexOf('FROM'));
+    assert.doesNotMatch(projection,
+        /\b(?:DNI|EMAIL|REQUEST_HASH|RETURN_TOKEN|ID_INSC)\b/i,
+        'no personally identifying values in the outer SQL projection');
+}
 console.log('UC107 receipt read-only aggregate diagnostic: static contract PASS (no DB)');
