@@ -159,12 +159,16 @@ final class RedsysPaymentIntentService
     /** An unchanged PENDING status does not extend an expired bank intent. */
     private function assertUnexpiredExistingIntent(array $existing): void
     {
-        $raw = trim((string) ($existing['EXPIRES_AT'] ?? ''));
-        if ($raw === '') {
-            // Historical NULL deadlines remain valid for compatibility.
+        if (!array_key_exists('EXPIRES_AT', $existing)) {
+            throw SifException::conflict('Existing Redsys intent has no expiry field');
+        }
+        $raw = $existing['EXPIRES_AT'];
+        if ($raw === null) {
+            // Historical SQL NULL remains valid. Explicit empty/malformed
+            // values do not inherit that compatibility.
             return;
         }
-        if (!$this->futureUtcExpiry($raw)) {
+        if (!is_string($raw) || !$this->futureUtcExpiry($raw)) {
             throw SifException::conflict(
                 'Redsys payment intent expired and requires reconciliation before retry'
             );
