@@ -40,7 +40,16 @@ final class InvoiceBeforePaymentHttpInputValidator
                 throw SifException::validation('Invalid invoice before payment observations');
             }
             $observations = trim($payload['observations']);
-            if (mb_strlen($observations, 'UTF-8') > 500) {
+            // Reject malformed Unicode before signing-dependent business
+            // preparation. Count characters, not bytes, without assuming
+            // that mbstring is installed on the PHP runtime.
+            if (preg_match('//u', $observations) !== 1) {
+                throw SifException::validation('Invalid invoice before payment observations UTF-8');
+            }
+            $length = function_exists('mb_strlen')
+                ? mb_strlen($observations, 'UTF-8')
+                : preg_match_all('/./us', $observations);
+            if (!is_int($length) || $length > 500) {
                 throw SifException::validation('Invoice before payment observations are too long');
             }
             if ($observations !== '') {
