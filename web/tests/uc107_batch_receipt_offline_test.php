@@ -48,6 +48,39 @@ try {
 }
 $check($isolatedDb->attempts === [] && $isolatedDb->writes === 0,
     'forbidden product start() leaves no orphan durable claim');
+// Calling static startBatch directly must also fail closed if its durable
+// statement would otherwise run on a nontransactional/missing schema.
+$firstClaim=new Uc107EnrollmentReceipt($isolatedDb,'web_dev',$a,'PACK',[
+    'payloadHash'=>str_repeat('d',64),'requestToken'=>str_repeat('e',64)
+]);
+$isolatedDb->autocommitFlag=0;
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim]);
+    throw new LogicException('batch STARTED allowed without autocommit');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_JOURNAL_REQUIRES_AUTOCOMMIT',
+        'direct atomic batch validates autocommit preflight');
+}
+$isolatedDb->autocommitFlag=1;
+$isolatedDb->receiptEngine='MyISAM';
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim]);
+    throw new LogicException('batch STARTED allowed MyISAM');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_INNODB_REQUIRED',
+        'direct atomic batch rejects nontransactional receipt table');
+}
+$isolatedDb->receiptEngine=null;
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim]);
+    throw new LogicException('batch STARTED allowed missing receipt table');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_JOURNAL_SCHEMA_REQUIRED',
+        'direct atomic batch rejects missing receipt table');
+}
+$check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
+    'unsafe direct batch preflight leaves no orphan STARTED');
+
 
 $db = new mysqli(); $store = new BatchReceiptStore($db);
 $batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);

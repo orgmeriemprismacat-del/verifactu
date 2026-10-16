@@ -242,3 +242,25 @@ Prova sintètica preparada: replay vàlid inicial, incorporació d'una
 segona matrícula activa amb IDPAG diferent → denegació sense nou
 rebut; retirada sintètica del conflicte → replay del mateix token
 original. **NO EXECUTADA** per l'ajornament.
+
+## Preflight addicional al punt atòmic d'inici de lot
+
+`Uc107EnrollmentReceipt::startBatch()` ara també exigeix directament
+les condicions de durabilitat del primer component, abans de fer el
+`INSERT` multinivell. Reutilitza `begin('')` del canal PACK/GRUP
+(no emet bearer ni fa escriptures si l'intent és nou) per comprovar
+`@@autocommit`, les taules `inscripcions`/
+`uc107_enrollment_receipt` amb InnoDB i l'absència d'una petició
+anterior no reconciliada. La inspecció usa la **mateixa connexió mysqli**.
+És una defensa de l'API per si un caller futur invoca la funció estàtica
+sense haver executat el preflight habitual de `startReceipts()`.
+
+El mock SQL conserva valors InnoDB/autocommit per defecte i afegeix
+fixtures 0/MyISAM/taula absent; la prova preparada exigeix errors
+`UC107_JOURNAL_REQUIRES_AUTOCOMMIT`,
+`UC107_INNODB_REQUIRED` i
+`UC107_JOURNAL_SCHEMA_REQUIRED` abans de cap STARTED.
+**NO EXECUTADA**. `@@autocommit=1` no certifica per si sol
+l'absència d'una transacció explícita; els callers canònics mantenen
+l'ordre obligatori del journal abans de l'inici de transacció i això
+s'haurà de verificar en MySQL real a les proves finals.

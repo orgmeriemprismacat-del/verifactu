@@ -165,6 +165,19 @@ final class Uc107EnrollmentReceipt
         if ($count < 1 || $count > 500) {
             throw new InvalidArgumentException('UC107_INVALID_BATCH_RECEIPT');
         }
+        // Enforce the same autocommit/InnoDB prerequisites even when a future
+        // caller invokes startBatch() directly without first calling begin().
+        // The first receipt is on the SAME mysqli connection and channel;
+        // begin('') is read-only for a new PACK/GRUP component, and an
+        // existing claim is explicitly refused by the product replay guard.
+        $first = $receipts[0] ?? null;
+        if (!$first instanceof self || $first->db !== $db
+            || !in_array($first->channel, ['PACK','GRUP'], true)) {
+            throw new RuntimeException('UC107_INVALID_BATCH_RECEIPT');
+        }
+        if ($first->begin('') !== null) {
+            throw new RuntimeException('UC107_BATCH_REVIEW_REQUIRED');
+        }
         $seen = [];
         $channel = null;
         $parameters = [];

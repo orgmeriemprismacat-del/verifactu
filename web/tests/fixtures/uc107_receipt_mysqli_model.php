@@ -7,6 +7,9 @@ class mysqli
     public array $enrollments = [];
     public int $writes = 0;
     public bool $operationalJournalPresent = true;
+    public int $autocommitFlag = 1;
+    public ?string $enrollmentEngine = 'InnoDB';
+    public ?string $receiptEngine = 'InnoDB';
     public int $failBatchComponent = 0;
     public function prepare(string $sql): mysqli_stmt { return new mysqli_stmt($this, $sql); }
 }
@@ -21,9 +24,13 @@ class mysqli_stmt
     public function execute(): bool
     {
         $p = $this->params; $s = $this->sql;
-        if (str_contains($s, '@@autocommit')) $this->result = [[1]];
+        if (str_contains($s, '@@autocommit')) $this->result = [[$this->db->autocommitFlag]];
         elseif (str_contains($s, 'information_schema')) {
-            $this->result = [['inscripcions','InnoDB'],['uc107_enrollment_receipt','InnoDB']];
+            $this->result = [];
+            if ($this->db->enrollmentEngine !== null)
+                $this->result[] = ['inscripcions', $this->db->enrollmentEngine];
+            if ($this->db->receiptEngine !== null)
+                $this->result[] = ['uc107_enrollment_receipt', $this->db->receiptEngine];
             if (str_contains($s, 'course_enrollment_attempt_journal')
                 && $this->db->operationalJournalPresent) {
                 $this->result[] = ['course_enrollment_attempt_journal','InnoDB'];
