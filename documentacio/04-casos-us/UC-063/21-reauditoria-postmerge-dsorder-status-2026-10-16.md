@@ -1,5 +1,7 @@
 # UC-063/21 · Reauditoria postmerge i identitat literal a la consulta d'estat
 
+> **AMPLIADA / SUPERADA PARCIALMENT PER [22 · Identitat de la notificació signada i IDPAG](22-consulta-estat-identitat-notificacio-2026-10-16.md)** únicament pel que fa als nous guards del lector i als resultats d'aquest lot. Es conserva la resta del diagnòstic, de la procedència i dels SHAs històrics d'aquest document. No inferir cap merge/GO de la nova addenda.
+
 **Data:** 16/10/2026. **Repositori:** `orgmeriemprismacat-del/verifactu`. **Base de lectura/creació de branca:** `main@d86dbe48e24dc3156296b071f99cc0354ad4f418`. **Abast acotat:** alta/reús d'intenció Redsys d'ecommerce, callback com a frontera, consulta de resultat CURS/USOC_ALUMNE i dependències estrictament necessàries. **No** s'ha fusionat cap PR, desplegat, executat SQL, activat flags ni operat diners.
 
 ## Estat reconciliat; no traslladar fotografies històriques
