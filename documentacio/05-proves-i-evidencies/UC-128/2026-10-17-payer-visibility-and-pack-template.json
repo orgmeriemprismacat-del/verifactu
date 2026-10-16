@@ -1,0 +1,77 @@
+{
+  "uc": "UC-128",
+  "date": "2026-10-17",
+  "scope": "Visible declared payer name for CURS/GRUP/REGAL and shared SIF; PACK guarded at existing PHP template without editing closed owner PR #1003",
+  "pre_doc_main": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "owner_pr": 945,
+  "code_blobs": {
+    "web/inc/CourseBillingConfirmation.php": "c91e490124bf0051c9eaaa41a951ab7ca28d73ec",
+    "web/inc/GroupBillingConfirmation.php": "e0bec04db6e3378584fd73636c29600a22da8d08",
+    "web/inc/GiftBillingConfirmation.php": "ba791f8fb5bcf148f3b4f70ea6a53c3e2be8a3b1",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "27795cd91ae785bb4b99997005a4603337db45bb",
+    "web/pagina_confirmar_facturacio_pack.php": "d09e2650d51169817e483f6097979db39cc1053d",
+    "web/tests/uc128_form_recovery_test.py": "1e32c6a91d478fc89a8d6d84cc1383f12c7ac3c0",
+    "sif/tests/run-uc128-fiscal-address-pure.php": "996be42d87c3efd15b57a209286279f8266d0fbb",
+    "sif/tests/run-uc128-delegated-fiscal-address-pure.php": "024ddf949ddb21496bd5b37f8a9fd397b7b3d460"
+  },
+  "executed_local_php_8_4_24": [
+    {
+      "scope": "Visible fiscal name/address Unicode isolated guard",
+      "assertions": 15,
+      "result": "PASS"
+    },
+    {
+      "scope": "Typed optional fiscal identification POST isolated guard",
+      "assertions": 12,
+      "result": "PASS"
+    },
+    {
+      "scope": "Visible payer name isolated guard",
+      "assertions": 8,
+      "result": "PASS"
+    }
+  ],
+  "prior_bad_escape_negative_control": {
+    "result": "FAIL_EXPECTED_ON_WRONG_PATTERN",
+    "detail": "Accidentally double-escaped PCRE property pattern accepts private-use and format-only payer names; corrected in four source blobs and statically verified 0 occurrences of wrong pattern",
+    "fixed": true
+  },
+  "static_result": "PASS",
+  "prepared_not_executed": [
+    {
+      "cmd": "php web/tests/uc128_billing_minimum_test.php",
+      "assertions": 43
+    },
+    {
+      "cmd": "php sif/tests/run-uc128-fiscal-address-pure.php",
+      "assertions": 49
+    },
+    {
+      "cmd": "php sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "assertions": 135
+    },
+    {
+      "cmd": "python3 web/tests/uc128_form_recovery_test.py",
+      "assertions": 206
+    }
+  ],
+  "pack_owner": {
+    "pr": 1003,
+    "state": "closed_without_merge",
+    "confirmator_file": "web/inc/PackBillingConfirmation.php",
+    "status": "NOT_FIXED",
+    "reason": "CSRF must be authenticated before correctable fiscal errors; this PR updates only PACK page payer preflight, not owner confirmator"
+  },
+  "not_run": [
+    "Full repo PHP runners",
+    "Full PHP template renderer",
+    "MySQL",
+    "Real HTTP/TLS/CSRF/HMAC",
+    "Redsys callbacks/workers",
+    "PDF/QR/XML/AEAT",
+    "SMTP",
+    "Hosting"
+  ],
+  "scope_decision": "Advanced CP-city normalization and reconciliation postponed; no new postal provider or fiscal policy.",
+  "writes": "No merge, deploy, FTP, migration, flags, secrets, original or codi-drive changes"
+}
