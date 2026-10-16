@@ -22,6 +22,31 @@ final class InvoiceBeforePaymentRecipientInput
             if (!$valid) throw SifException::validation('UC069 invalid ' . $field);
             $result[$field] = $value;
         }
+        // UC087: an authorized operator may explicitly correct the fiscal
+        // identifier for THIS invoice, never the legacy entity record.
+        // Preserve IDOtro case/punctuation; only a canonical NIF is accepted
+        // without the shared cross-host UC087 classifier installed.
+        if (array_key_exists('billing_document', $input)) {
+            $document = $input['billing_document'];
+            if (!is_string($document)) {
+                throw SifException::validation('UC069 invalid declared fiscal document');
+            }
+            $document = trim($document);
+            $length = preg_match('//u', $document) === 1
+                ? preg_match_all('/./us', $document) : false;
+            if (!is_int($length) || $length < 1 || $length > 20
+                || preg_match('/\\S/u', $document) !== 1
+                || preg_match('/\\p{Cf}/u', $document) === 1
+                || preg_match('/[\\x00-\\x1F\\x7F<>]/', $document) === 1
+                || preg_match('/\\A[\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]+\\z/uD', $document) !== 1) {
+                throw SifException::validation('UC069 invalid declared fiscal document');
+            }
+            $type = $result['billing_id_type'] ?? null;
+            if ($type === 'NIF' && preg_match('/^[A-Z0-9]{9}$/D', $document) !== 1) {
+                throw SifException::validation('UC069 invalid declared fiscal NIF');
+            }
+            $result['billing_document'] = $document;
+        }
         return $result;
     }
 
