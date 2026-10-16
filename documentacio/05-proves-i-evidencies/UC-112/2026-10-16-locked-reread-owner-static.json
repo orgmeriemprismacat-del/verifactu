@@ -1,0 +1,75 @@
+{
+  "scope": "UC-112 bank-verified intent retirement, exact source/fixture assertions; read-only provenance checks",
+  "date": "2026-10-16",
+  "main_baseline": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+  "owner_branch": "integration/uc016-grup-unificat-20261016",
+  "owner_runtime_commit": "794921c1004fd52f14c2173a58fe0a6e8755f805",
+  "owner_source_blobs": {
+    "VerifiedIntentRetirementService": "1291051247c9b20071f73ee63aa9ef7917164d20",
+    "Uc112VerifiedCourseIntentRetirementTest": "d5e95b1704f88611a1a7bd47cc4217b08befbb83",
+    "Uc112VerifiedSharedIntentRetirementTest": "4f26ac45394046b96e57f86f0ae2495e867c1c5d",
+    "workflow": "09ba94dd70ae7e591eb965eb3ba16ddd7d851998",
+    "groupIntentService": "f0544aa21b98f279f05f8472f1892d33abbb9596",
+    "packIntentService_from_PR856": "93f639787d299f549f96533ba01f49c276f9687f",
+    "payManifest": "7834898f0cffdb6eb969fd3b375addb4180ac0e6"
+  },
+  "owner_static_check": {
+    "pass": 14,
+    "fail": 0,
+    "scope": "5 field equality checks; PDO race tests; 2 runners; matrix versions and zones; 8 manifest paths; GRUP/PACK hooks",
+    "claim": "review-only, no PHP service executed"
+  },
+  "local_php_predicate_smoke": {
+    "php": "8.4.24",
+    "pass": 40,
+    "fail": 0,
+    "synthetic": true,
+    "lint": "PASS",
+    "limits": "isolated cloned predicate; does not execute real service/test suite"
+  },
+  "published_php_tests": {
+    "course_methods": 32,
+    "shared_methods": 27,
+    "executed_on_exact_remote_head": false,
+    "tests": [
+      "concurrent drift SNAPSHOT_JSON",
+      "EXPECTED_AMOUNT",
+      "CURRENCY",
+      "TERMINAL",
+      "EXPIRES_AT",
+      "rollback/zero-writes/lock release",
+      "legacy verified retirement cases"
+    ]
+  },
+  "actions_run": {
+    "run_id": 38922052057,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38922052057",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "name": "verified-retirement (8.2)",
+        "steps": null,
+        "logs": null
+      },
+      {
+        "name": "verified-retirement (8.4)",
+        "steps": null,
+        "logs": null
+      }
+    ],
+    "classification": "CI_BLOCKED - no evidence of PHP execution"
+  },
+  "not_executed": [
+    "PHP original runners on complete owner checkout",
+    "MySQL transaction & simultaneous sessions",
+    "real bank verification",
+    "CLI --apply",
+    "HTTP/HMAC Redsys",
+    "worker, invoice, outbox, docs",
+    "SMTP/PDF/QR/AEAT",
+    "DEV/PRE/PROD"
+  ],
+  "prohibited_operations_done": false,
+  "integrated_in_main": false,
+  "overall": "runtime implemented on owner branch; integration and environment verification pending; UC-112 not complete"
+}
