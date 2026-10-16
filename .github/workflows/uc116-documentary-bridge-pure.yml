@@ -31,6 +31,7 @@ jobs:
             sif/src/Service/DiscountEvidenceEnrollmentStager.php \
             sif/src/Service/DiscountEvidenceCommercialProjectionPolicy.php \
             sif/src/Service/DiscountEvidenceCommercialProjectionService.php \
+            sif/src/Service/DiscountEvidenceWebWriterConnection.php \
             sif/public/api/discount-evidence/enrollment.php \
             sif/scripts/project-discount-evidence.php \
             web/inc/Uc116SifDocumentClient.php \
@@ -39,6 +40,7 @@ jobs:
             sif/tests/run-uc116-enrollment-stager-fakepdo.php \
             sif/tests/run-uc116-commercial-projection-policy-pure.php \
             sif/tests/run-uc116-commercial-projection-fakepdo.php \
+            sif/tests/run-uc116-web-writer-guard-pure.php \
             web/tests/uc116_sif_client_pure_test.php
           do
             php -l "$f"
@@ -52,3 +54,4 @@ jobs:
           php web/tests/uc116_sif_client_pure_test.php
           php sif/tests/run-uc116-commercial-projection-policy-pure.php
           php sif/tests/run-uc116-commercial-projection-fakepdo.php
+          php sif/tests/run-uc116-web-writer-guard-pure.php
