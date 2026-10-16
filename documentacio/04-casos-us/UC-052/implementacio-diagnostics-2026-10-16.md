@@ -1,3 +1,5 @@
+> **SUPERADA PARCIALMENT, 16/10/2026:** C02 ja està implementat directament a #976, commit `b10b22b6b40cc185760ac214c1a9b15a5d0c6bb0`; queda integració, no una nova implementació pendent. [Estat del recorregut i 87 comprovacions locals](estat-desenvolupament-2026-10-16.md). El contingut següent conserva el tall anterior de 56 PASS.
+
 # UC-052 — correcció executable dels diagnòstics (16/10/2026)
 
 ## Autorització, baseline i abast

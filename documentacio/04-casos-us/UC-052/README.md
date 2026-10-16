@@ -1,3 +1,5 @@
+> **Estat vigent 16/10/2026:** [recorregut base implementat en candidates](estat-desenvolupament-2026-10-16.md). C01/C02/C03 resolts; C02 publicat directament a #976. **87 comprovacions locals PASS / 0 FAIL**. Dependències #919/#976/#994 pendents d’integració expressament autoritzada; verificació d’entorn ajornada. Aquesta nota supera els pendents de codi C02 dels talls anteriors, no els seus fets històrics.
+
 > **Continuació d’implementació 16/10/2026:** [correcció dels diagnòstics i estat pendent compartit](implementacio-diagnostics-2026-10-16.md). C01 resolt en aquesta branca; **56 PASS / 0 FAIL locals**. Preflight corregit; C02/worker compartit pendent; sense merge ni desplegament. Aquesta nota supera només el FAIL C01 de la reauditoria següent.
 
 > **Reauditoria nova 16/10/2026:** [tall main ac7ca979, regressió de configuració i dependències](reauditoria-main-2026-10-16.md). **48 PASS / 1 FAIL reproduït**; desenvolupament pendent, cap integració o GO inferit dels informes anteriors.
