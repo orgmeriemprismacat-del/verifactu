@@ -7,6 +7,7 @@ class mysqli
     public array $enrollments = [];
     public int $writes = 0;
     public bool $operationalJournalPresent = true;
+    public int $failBatchComponent = 0;
     public function prepare(string $sql): mysqli_stmt { return new mysqli_stmt($this, $sql); }
 }
 class mysqli_stmt
@@ -44,10 +45,27 @@ class mysqli_stmt
                     && (count($p) === 4 || $r['idpag'] === $p[4])) $this->result[] = [$r['id'],$r['idpag']];
             }
         } elseif (str_starts_with($s, 'INSERT INTO uc107_')) {
-            if (isset($this->db->attempts[$p[0]])) return false;
-            $this->db->attempts[$p[0]] = ['academic'=>$p[1],'payload'=>$p[2],'channel'=>$p[3],
-                'status'=>'STARTED','idpag'=>null,'id'=>null,'token'=>null];
-            $this->affected_rows = 1; ++$this->db->writes;
+            // InnoDB treats one multi-row INSERT as a statement-atomic claim.
+            // Injecting failure at a later tuple must not persist earlier ones.
+            $count = substr_count($s, "'STARTED'");
+            if ($count < 1 || count($p) !== $count * 4) {
+                throw new LogicException('unexpected UC107 claim shape');
+            }
+            $staged = [];
+            for ($i = 0; $i < $count; $i++) {
+                $offset = $i * 4;
+                $request = $p[$offset];
+                if ($this->db->failBatchComponent === $i + 1
+                    || isset($this->db->attempts[$request]) || isset($staged[$request])) {
+                    return false;
+                }
+                $staged[$request] = ['academic'=>$p[$offset+1],
+                    'payload'=>$p[$offset+2],'channel'=>$p[$offset+3],
+                    'status'=>'STARTED','idpag'=>null,'id'=>null,'token'=>null];
+            }
+            foreach ($staged as $key => $row) $this->db->attempts[$key] = $row;
+            $this->affected_rows = $count;
+            $this->db->writes += $count;
         } elseif (str_contains($s, "SET IDPAG=?")) {
             $a = &$this->db->attempts[$p[1]];
             if ($a['status'] === 'STARTED' && $a['idpag'] === null) {
