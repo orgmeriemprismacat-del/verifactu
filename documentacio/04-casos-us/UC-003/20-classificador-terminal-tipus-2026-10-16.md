@@ -1,5 +1,22 @@
 # UC-003 — Classificador de terminal: estats textuals estrictes (16/10/2026)
 
+## Tercer increment — manifest PAY resolt en candidata #976 (sense merge)
+
+**Nou tall reconsultat:** `main@5de30febb4c2ee367a876786988bafc632381a51` (16/10/2026), després de 156 commits respecte de `ac7ca979...`; no hi ha superposició de paths amb #994 o #1014, segons comparació GitHub. `main` encara conserva el manifest anterior que ometia tres dependències.
+
+**Correcció feta per un altre front, no duplicada:** `#976@740ff7c8431f60ad03fb9a9f21ee47108d939479`, manifest `sif/config/pay-domain-deployment.json@7834898f0cffdb6eb969fd3b375addb4180ac0e6`. Aquest manifest **sí** que inclou `RedsysWorkerResultClassifier.php`, `WebInvoiceRelationOutbox.php` i `WebInvoiceRelationWriter.php`. Comparació read-only de l'arbre exacte de #976 contra els manifests:
+
+| Predicat estàtic | Resultat al HEAD #976 |
+| --- | --- |
+| Fitxers PHP `src/`, `public/api/` i SQL `database/migrations/` requerits | 684 declarats, 0 omissions |
+| Entrades `sifFiles` | 879, 0 duplicats, 0 absents al mateix arbre |
+| Entrades `webFiles` | 123, 0 absents al mateix arbre |
+| Entrades `webRuntimeFiles` | 633, 0 absents al mateix arbre |
+
+Això **supera parcialment** l'observació històrica de l'addenda 19 de #994 que presentava el manifest de #976 com a FAIL. La fotografia anterior segueix essent certa per al SHA antic, però no per aquest HEAD nou. **NO EXECUTAT**: builder real `build-pay-dev-overlay.cjs --require-complete`, inspectors de dependències, proves PHP/MySQL ni desplegament. No certificar package GO sense aquests checks. Coordinació enregistrada en comentaris de PR #994 i #976; cap fitxer propietari de les altres PR s'ha modificat aquí.
+
+---
+
 ## Segon increment — invariant al repositori de cua i regressió offline
 
 **Revalidació de main el 16/10/2026:** `23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c`, 24 commits després de la base d'aquesta PR. El comparador de commits no identifica cap fitxer UC-003/SIF afectat en aquest avanç. El `RedsysCallbackQueueRepository.php` canònic conserva el blob `c5fcbe6c8b15fb655657b7e10940fb39a41be920` abans del canvi; no s'ha copiat ni restaurat un fitxer antic.
