@@ -14,7 +14,8 @@
     "php -n -l uc016_group_scope_fake_mysqli_no_db.php": "PASS / exit 0 / PHP 8.4.24 / exact blob",
     "php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 18 / FAIL 0 / exit 0 / fake mysqli in exact-blob local mirror",
     "isolated Reflection participantBalance() cases": "PASS 16 / FAIL 0 / exit 0 / PHP 8.4.24 / class byte-identical",
-    "GitHub-blob structural checks": "PASS 10 / FAIL 0 / exact source read / static only"
+    "GitHub-blob structural checks": "PASS 10 / FAIL 0 / exact source read / static only",
+    "php -n -l web/tests/uc016_group_scope_boundary_no_db.php": "PASS / exit 0 / PHP 8.4.24 / exact GitHub blob 1de983e51137d6947e07cb6c240b02dea4a0f4ae"
   },
   "previous_reproduction": {
     "fake_mysql_exception_before_early_try": "PASS 14 / FAIL 1 (leaked cursor on execute), fixed",
@@ -25,7 +26,7 @@
   "not_executed": [
     "php -l full canonical checkout web/pagina_efectuar_pagament_grup_automatic.php",
     "combined web/tests/uc016_group_scope_boundary_no_db.php against a complete private checkout",
-    "GitHub Actions steps for new workflow",
+    "GitHub Actions PHP steps absent (run 38981740688, job 117243942855, steps=[]); script not executed",
     "MySQL 8 real transactions, concurrent workers and recovery",
     "Redsys TEST HTTP, callback signature E2E and browser",
     "PDF/QR, AEAT, SMTP transport and Comvive deployment",
@@ -41,5 +42,13 @@
     "live flags",
     "real payment",
     "real SMTP"
-  ]
+  ],
+  "remote_ci_observation": {
+    "workflow": "UC-016 PAY group scope and canonical checkout (no DB)",
+    "run_id": 38981740688,
+    "job_id": 117243942855,
+    "conclusion": "failure",
+    "steps": [],
+    "interpretation": "NO EXECUTAT de cap pas PHP; la conclusió de GitHub Actions sense steps no és un FAIL del codi ni un PASS de proves."
+  }
 }
