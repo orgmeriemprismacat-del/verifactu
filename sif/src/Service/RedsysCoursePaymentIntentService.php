@@ -92,8 +92,8 @@ final class RedsysCoursePaymentIntentService
                 $sifDb, (int) $sourceId, $idpag
             );
             $unnotified = array_merge(
-                $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId),
-                $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId)
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true),
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId, true)
             );
             if (count($unnotified) > 1) {
                 throw SifException::conflict('Multiple unsettled course intents require reconciliation');
@@ -106,19 +106,13 @@ final class RedsysCoursePaymentIntentService
             }
             if ($unnotified !== []) {
                 $existing = $unnotified[0];
-                $existingOrder = trim((string) ($existing['DS_ORDER'] ?? ''));
+                // The signed bank order must be compared byte for byte.
+                $existingOrder = (string) ($existing['DS_ORDER'] ?? '');
                 $existingExpiry = trim((string) ($existing['EXPIRES_AT'] ?? ''));
-                $expiry = \DateTimeImmutable::createFromFormat(
-                    '!Y-m-d H:i:s', $existingExpiry, new \DateTimeZone('UTC')
-                );
-                if ((string) ($existing['STATUS'] ?? '') !== 'PENDING'
-                    || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $existingOrder)
-                    || !$expiry instanceof \DateTimeImmutable
-                    || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
-                ) {
-                    throw SifException::conflict('Unresolved or expired course intent requires reconciliation');
-                }
-                $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
+                // An unresolved/expired PAY order must never be resumed.
+                // This enforces the same strict UTC calendar as generic Redsys.
+                $this->assertPrePayIntentReusable($existing, $existingOrder);
+                $requestedOrder = (string) ($input['ds_order'] ?? '');
                 if (($requestedOrder !== '' && !hash_equals($existingOrder, $requestedOrder))
                     || (int) ($existing['IDPAG'] ?? 0) !== $idpag
                     || (string) ($existing['SOURCE_ID'] ?? '') !== $sourceId
@@ -176,6 +170,17 @@ final class RedsysCoursePaymentIntentService
             throw SifException::validation('Invalid Redsys course terminal');
         }
 
+        $rawOrder = $input['ds_order'] ?? '';
+        if (!is_string($rawOrder) && !is_int($rawOrder)) {
+            throw SifException::validation('Invalid Redsys course DS_ORDER');
+        }
+        $requestedDsOrder = (string) $rawOrder;
+        if ($requestedDsOrder !== '') {
+            // Validate the public producer input before reading/staging. The
+            // helper alone cannot protect it if the caller trims beforehand.
+            $this->dsOrder($requestedDsOrder);
+        }
+
         $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
         // Includes direct internal callers that do not use the PAY named lock.
@@ -211,8 +216,6 @@ final class RedsysCoursePaymentIntentService
         if (!$fractional && $requestedCents !== $pendingCents) {
             throw SifException::conflict('Partial payment is not enabled for this course inscription');
         }
-
-        $requestedDsOrder = trim((string) ($input['ds_order'] ?? ''));
 
         // Special discount/USOC handlers are not authorized to collect a
         // UC-004 invoice through their separate fiscal workflows.
@@ -619,6 +622,34 @@ final class RedsysCoursePaymentIntentService
         }
     }
 
+    /**
+     * Verify the original PAY order before resuming its checkout.
+     * A missing deadline remains a conflict here: this new PAY wrapper
+     * requires a bounded intent, unlike explicit legacy internal callers.
+     */
+    private function assertPrePayIntentReusable(array $existing, string $dsOrder): void
+    {
+        if ((string) ($existing['STATUS'] ?? '') !== 'PENDING'
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1
+            || !$this->futureUtcExpiry(trim((string) ($existing['EXPIRES_AT'] ?? '')))
+        ) {
+            throw SifException::conflict('Unresolved or expired course intent requires reconciliation');
+        }
+    }
+
+    /** Never let DateTime silently normalize invalid calendar dates. */
+    private function futureUtcExpiry(string $raw): bool
+    {
+        if ($raw === '') {
+            return false;
+        }
+        $utc = new \DateTimeZone('UTC');
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
+        return $expiry instanceof \DateTimeImmutable
+            && $expiry->format('Y-m-d H:i:s') === $raw
+            && $expiry > new \DateTimeImmutable('now', $utc);
+    }
+
     private function existingIntentResult(
         \PDO $db,
         ?array $intent,
@@ -635,7 +666,10 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
+        $dsOrder = (string) ($intent['DS_ORDER'] ?? '');
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Stored course bank order is not safe to reuse');
+        }
         if ($requestedDsOrder !== '' && !hash_equals($dsOrder, $requestedDsOrder)) {
             throw SifException::conflict(
                 'Course payment event is already linked to another Redsys order'
@@ -672,8 +706,7 @@ final class RedsysCoursePaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
-            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))) {
+            if (!$this->futureUtcExpiry($expiresAt)) {
                 throw SifException::conflict(
                     'Course payment intent expired and requires reconciliation before retry'
                 );
@@ -736,6 +769,9 @@ final class RedsysCoursePaymentIntentService
             'entity_amount' => $price['entity_amount'],
             'base_amount' => $price['base_amount'],
             'discount_amount' => $price['discount_amount'],
+            'contract_amount' => $price['contract_amount'],
+            'contract_ref' => $price['contract_ref'],
+            'approval_ref' => $price['approval_ref'],
             'price_id' => $price['price_id'],
             'tipus_desc' => 4,
             'valid_desc' => 1,
@@ -745,6 +781,9 @@ final class RedsysCoursePaymentIntentService
             'amount' => $price['student_amount'],
         ];
 
+        // Reject a missing, stale or altered discount/financing split before
+        // preparing any commercial operation or bank payment intent.
+        (new UsocIntentSnapshotValidator())->validateFrozenForEmission($snapshot);
         $payload = $this->usocPayloads->buildStudentPayload($snapshot);
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {
@@ -906,9 +945,9 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::conflict('Existing USOC Redsys intent has no DS_ORDER');
+        $dsOrder = (string) ($intent['DS_ORDER'] ?? '');
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Existing USOC Redsys intent has invalid DS_ORDER');
         }
         if ($this->notifications->findByDsOrder($db, $dsOrder) !== null) {
             throw SifException::conflict(
@@ -923,10 +962,7 @@ final class RedsysCoursePaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
-            if (!$expiry instanceof \DateTimeImmutable
-                || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
-            ) {
+            if (!$this->futureUtcExpiry($expiresAt)) {
                 throw SifException::conflict(
                     'Existing USOC Redsys intent expired and requires reconciliation'
                 );
@@ -980,11 +1016,9 @@ final class RedsysCoursePaymentIntentService
 
     private function dsOrder(string $requested): string
     {
-        $dsOrder = trim($requested);
-        if ($dsOrder === '') {
-            $dsOrder = $this->orders->generate();
-        }
-        if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
+        // Never silently trim a signed bank identity supplied by a caller.
+        $dsOrder = $requested === '' ? $this->orders->generate() : $requested;
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
             throw SifException::validation(
                 'Redsys course DS_ORDER must be 4-12 alphanumeric characters and start with four digits'
             );
