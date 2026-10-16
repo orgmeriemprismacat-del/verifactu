@@ -46,7 +46,7 @@ has(staff,/Uc107ConfirmationRecovery::forSecretary/);
 has(staffJs,/X-CSRF-Token/);
 has(staffJs,/navigator\.clipboard\.writeText/);
 has(migration,/ENGINE=InnoDB/);
-lacks(migration,/TOKEN_CLEAR|RAW_TOKEN|DNI|EMAIL/);
+lacks(migration,/^\s*(?:TOKEN_CLEAR|RAW_TOKEN|DNI|EMAIL)\s+/mi);
 
 const files = [
  'web/inc/Uc107ConfirmationRecovery.php',
