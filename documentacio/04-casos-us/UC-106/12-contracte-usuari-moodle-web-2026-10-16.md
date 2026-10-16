@@ -1,0 +1,27 @@
+# UC-106/12 · Titular acadèmic WEB i identitat autenticada Moodle
+
+**Contrast de codi:** main inicial `d86dbe48e24dc3156296b071f99cc0354ad4f418`; davant la integració concurrent de #1013, main posterior `b3673d625adf2ded061e26f5eda278ae0b26a674`. Implementació d'aquest increment a la PR #1012, DRAFT i no integrada.
+
+## Fonts i regla
+
+- Les dues estructures WEB versionades (`web/database/bootstrap/web_dev_2026-10-10.sql`, blob `3bd79d719f7fea584112a419430c0820b1aed395`, i `web/database/schema-next/web_dev_greenfield_2026-10-10.sql`, blob `1268df21ce052bd17ee21cf10786d45a0f9bceab`) declaren `inscripcions.usuari INT NOT NULL`. No impliquen que aquest sigui el tipus físic instal·lat avui.
+- El writer `web/ajax/enviarInscripcio.php`, revisat inicialment al blob `1ed5040aa695d1c281ead8975a10d17ba2aa89f5`, deriva `$usuariBD` a partir dels dígits del document identificatiu. Els canvis nous de #1013 al writer no són una prova de correspondència amb Moodle i s'han de tornar a revisar al seu SHA.
+- `original/intranet-alumne/IntranetAlumne.php` i `codi-drive/intranet-alumne-actual/IntranetAlumne.php` contenien el lector `USUARI = ?` i l'emissor V1 antic. Aquestes vies no es recuperen; el bind 'd' històric pot perdre precisió i l'emissor AES-CBC no és la via segura.
+- La UC-106 revalidada usa `CampusPaymentSession::open()` per obtenir `$USER->username` de la sessió Moodle. `ExistingCoursePaymentAccess` exigeix coincidència **literal** amb el valor llegit de WEB, sense confiar en identificadors del navegador, sense convertir un text arbitrari a INT ni substituir-lo per `$USER->id`, DNI o correu.
+- La comparació SQL amb una columna INT pot convertir implícitament cadenes; el postfiltre literal evita mostrar una matrícula atribuïda a un altre nom, però un compte Moodle alfanumèric podria no trobar el seu expedient. No inventar un nou mapatge: és una dependència **de dades i identitat a determinar**. La via autoritzada de Secretaria no crea cap inscripció.
+
+## Verificació preparada, no executada en cap servidor
+
+[`web/database/diagnostics/UC106_CAMPUS_OWNER_METADATA_READ_ONLY.sql`](../../../web/database/diagnostics/UC106_CAMPUS_OWNER_METADATA_READ_ONLY.sql) té quatre SELECT de metadades del schema WEB seleccionat: nom/versió, `ID`/`IDPAG`/`usuari` amb tipus i col·lació, motor de `inscripcions` i índexs declarats. No llegeix DNI, correus ni registres d'alumnes i no executa USE, DML o DDL. Els resultats de DEV/PRE s'han de captar amb permisos de lectura autoritzats, no en aquest lot.
+
+[`web/tests/uc106_campus_owner_contract_test.cjs`](../../../web/tests/uc106_campus_owner_contract_test.cjs) valida estàticament les fonts versionades, el diagnòstic i la comprovació estricta del lector. Aquest runner no pot provar el mapatge d'un alumne real ni el motor/índex del hosting. El diagnòstic complementa el preflight `UC106_SHARED_IDPAG_READ_ONLY.sql` i els diagnòstics acadèmics existents; no els substitueix.
+
+## Pendents i coordinació
+
+- **A main:** matrícula persistent, mutex, journal, reintents i confirms V2 (#1008/#1011); els deltes de #1013 afecten preu/alta i són independents del lector d'aquest annex.
+- **PR #1012:** correcció de privadesa i coherència de botó amb IDPAG inequívoc; diagnòstic de contracte físic publicat; no codi alternatiu de cobrament.
+- **PR #1004:** propietària del consumidor `CourseCheckoutToken` al selector PAY i del decoder legacy; hi ha comentari de defecte d'IV no autenticat amb prova sintètica. **PR #996:** propietària de guard documental d'oferta AP. No es fan correccions competidores.
+- **Layouts:** overlays de `meus-cursos.php` i `alumnes-mostrar-alumne.php` encara no són pàgines canòniques integrades. No promoure en bloc un portal que manté URLs de producció, classes llegades i altres fluxos.
+- **Entorn/final:** comprovar esquema WEB-DEV/PRE i la correspondència consentida dels comptes de prova Moodle amb `USUARI` numèric, inclosos zeros inicials i comptes no numèrics; el cost del nou `EXISTS`, permisos SELECT, taules InnoDB del journal/rebut, versions de navegador, crons, SMTP, Redsys i E2E. Proves UC-107-FIN expressament ajornades fins al final del desenvolupament.
+
+**Estat:** DOCUMENTAT i diagnòstic/test **EN BRANCA**, dades i hosting NO EXECUTATS, cap merge/desplegament/FTP/migració/flag. UC-106 **PARCIAL / NO-GO**; s'ha conservat històric amb la font `SUPERADA PER` només per als lots ja integrats.
