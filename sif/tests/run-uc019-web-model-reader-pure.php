@@ -41,11 +41,18 @@ final class Uc019ModelReadPdo extends PDO
                 'ENTITY_AMOUNT' => '70.00', 'REVOKED_QUOTE_ID' => null,
             ]]);
         }
+        if (str_contains($query, 'FROM preu p INNER JOIN descomptes')) {
+            return new Uc019ModelReadStmt([[
+                'BASE_AMOUNT' => '100.00', 'AFFILIATE_AMOUNT' => '80.00',
+            ]]);
+        }
         if (str_contains($query, 'FROM inscripcions')) {
             return new Uc019ModelReadStmt([[
                 'ID' => 101, 'IDPAG' => 201, 'ANY' => 2026, 'MES' => '10',
                 'CURS' => 'EX', 'TIPUS_DESC' => $this->discountType,
-                'VALID_DESC' => 1, 'A_PAGAR' => '10.00',
+                'VALID_DESC' => 1,
+                'A_PAGAR' => (($this->modelRows[0]['USOC_PAYMENT_MODEL'] ?? null)
+                    === 'AFFILIATE_DISCOUNT' ? '80.00' : '10.00'),
             ]]);
         }
         if (str_contains($query, 'FROM curs')) {
@@ -104,6 +111,9 @@ $affiliate = new Uc019ModelReadPdo([[
 ]]);
 $ctx = (new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($affiliate, 201);
 $eq('AFFILIATE_DISCOUNT', $ctx['inscription']['USOC_PAYMENT_MODEL'], 'affiliate');
+$eq('100.00', $ctx['inscription']['IMPORT_BASE'], 'affiliate original course price');
+$eq('20.00', $ctx['inscription']['DESC_IMPORT'], 'affiliate true discount');
+$eq('80.00', $ctx['inscription']['A_PAGAR'], 'affiliate pays complete reduced price');
 $eq(0, $affiliate->quoteReads, 'affiliate never creates entity quote');
 
 foreach ([
