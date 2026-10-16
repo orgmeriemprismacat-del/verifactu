@@ -1,5 +1,8 @@
 # UC-112 · Congelar oferta, places i fiscalitat abans del TPV — auditoria canònica parcial
 
+> **ESTAT POSTMERGE VERIFICAT — 16/10/2026:** la [PR #981](https://github.com/orgmeriemprismacat-del/verifactu/pull/981) ha estat **fusionada** a `main@070d8827d0d6353c3694fcaa6d0a2895b8756e6b`. Els guards de reús UTC GRUP (`30e1145dc096758e534c42cfd90e0501403f7e94`) i PACK (`fd3acea2b09ab81a5836b5e419685b688381cb32`) i totes les regressions UC-112 estan ara **INTEGRATS A MAIN**. La PR #935 s'ha tancat **SUPERADA PER #981**, sense merge duplicat. **108/108 PASS PHP 8.4 local**; CI GitHub `steps=[]`/no executat, MySQL/Redsys/E2E/entorn NO EXECUTAT. El codi d'expiració queda integrat, però **UC-112 global PARCIAL / NO-GO d'entorn**, no desplegada. Cap FTP/DDL/flags. Les notes anteriors «pendent de promoció» d'aquest dossier queden **SUPERADES PER** aquesta comprovació de `main`.
+
+
 > **REVALIDACIÓ CANÒNICA (16/10/2026):** L'estat vigent de la consolidació selectiva de GRUP/PACK es descriu a [20-integracio-selectiva-grup-pack-2026-10-16.md](20-integracio-selectiva-grup-pack-2026-10-16.md). Les afirmacions antigues sobre una correcció encara absent de tot el projecte o regressions no executades queden **SUPERADES PER** l'evidència i el SHA més recent. El merge de codi no certifica MySQL, Redsys, entorn ni producció; UC-112 NO-GO E2E fins a obtenir aquesta evidència.
 
 
