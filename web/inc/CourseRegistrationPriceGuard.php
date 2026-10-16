@@ -28,6 +28,25 @@ final class CourseRegistrationPriceGuard
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
+    /**
+     * Opaque proof of the WEB base tariff read by the authoritative price
+     * validator. It is compared again under FOR SHARE before any coupon claim.
+     * Use canonical cents so MySQL INT/DECIMAL/string fetches agree.
+     */
+    public static function baseTariffProof(int $priceId, mixed $rawAmount, mixed $starts, mixed $ends): string
+    {
+        if ($priceId <= 0 || !is_string($starts) || $starts === ''
+            || ($ends !== null && !is_string($ends))) {
+            throw new RuntimeException('COURSE_BASE_TARIFF_PROOF_INVALID');
+        }
+        return hash('sha256', json_encode([
+            $priceId,
+            self::cents((string) $rawAmount),
+            $starts,
+            $ends,
+        ], JSON_THROW_ON_ERROR));
+    }
+
     /** @return array{base:string,net:string,discount_type:int} */
     public static function validate(
         mysqli $db,
@@ -50,7 +69,7 @@ final class CourseRegistrationPriceGuard
             throw new RuntimeException('COURSE_PRICE_CONTEXT_INVALID');
         }
 
-        $stmt = $db->prepare('SELECT IMPORT FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)');
+        $stmt = $db->prepare('SELECT IMPORT, DATAI, DATAF FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)');
         if (!$stmt) {
             throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED');
         }
@@ -61,7 +80,7 @@ final class CourseRegistrationPriceGuard
             if ($stmt->num_rows !== 1) {
                 throw new RuntimeException('COURSE_BASE_PRICE_NOT_UNIQUE');
             }
-            $stmt->bind_result($baseValue);
+            $stmt->bind_result($baseValue, $baseStarts, $baseEnds);
             $stmt->fetch();
         } finally {
             $stmt->close();
@@ -130,6 +149,13 @@ final class CourseRegistrationPriceGuard
             $promotion = CourseRegistrationPromotionGuard::validate(
                 $db, $uniqueClaim, $meetingClaim, $baseCents,
                 $courseCode, $courseHours, $edition, $document, $type
+            );
+            // Server-issued proof travels only inside this request. The
+            // consumer never trusts a tariff ID or hash supplied by POST.
+            $promotion['base_price_id'] = $idPrice;
+            $promotion['base_price_cents'] = $baseCents;
+            $promotion['base_price_proof'] = self::baseTariffProof(
+                $idPrice, $baseValue, $baseStarts, $baseEnds
             );
             $netCents = $promotion['net_cents'];
         }
