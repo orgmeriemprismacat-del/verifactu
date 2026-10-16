@@ -1,5 +1,21 @@
 # UC-003 — Revalidació postintegració i error d'alliberament del lock (17/10/2026)
 
+## Consolidació de la passada actual — 10 PASS exactes i dues fases del lock
+
+La correcció del worker en [PR #1043](https://github.com/orgmeriemprismacat-del/verifactu/pull/1043) s'ha ampliat de manera acotada: un `RELEASE_LOCK` fallit **abans o després** de `markProcessed` no ha de provocar una segona transició de cua. Ara `terminalPersisted` identifica exclusivament l'èxit ja persistit, mentre que `lockReleaseFailed` propaga un error de cleanup *preefecte terminal* i deixa el job `PROCESSING` per a recuperació governada pel reaper/lock del mateix `DS_ORDER`. Aquest comportament evita que una connexió amb lock incert continuï processant feines. No es passa un error de negoci ocult per un PASS; l'error operacional es propaga al CLI.
+
+**Evidència local exacta, PHP 8.4.24:**
+- Worker PHP de producció, **Git blob `8dd37c82e6ce6ba8ffe5205cfcca438bb263b391`**: `php -l` PASS.
+- Runner aïllat incorporat a `sif/tests/run-uc003-postterminal-release-no-db.php`, **Git blob `e8d3e01549324ef3c613e7eec21c9516500cd4c0`**: `php -l` PASS.
+- Execució literal del runner Git sobre el worker Git (amb dobles de repositoris, connexió PDO, lock, classificador i processador econòmic): **10 PASS / 0 FAIL**. Comprova resultat ja PROCESSED, cinquè intent, errors de cleanup abans del terminal en primer i últim intent, retorn normal, RETRY tècnic normal i claim obsolet. Ambdues empremtes calculades amb `git hash-object` local coincideixen amb els blobs publicats per GitHub.
+- El workflow `.github/workflows/uc003-redsys-guard-unit.yml` inclou ara el runner de 10 casos i el contracte de manifest, amb `php -l`, sense MySQL. **NO EXECUTAT en Actions:** els jobs CI anteriors fallen abans de fer passos; el rerun del job `guard-unit` (run `38979631618`, intent 2) també ha fallat sense executar PHP. La suite canònica de **20 escenaris** i les proves MySQL/HTTP continuen NO EXECUTADES.
+
+**Packaging en `main@04f2d65dadc08b91f0449bb32157fe5e251b5dd2`:** `sif/config/pay-domain-deployment.json` (blob `ed6511e40884ec3a30455ffbce048158e8d9900f`) declara **693 de 693** fitxers PHP/SQL obligatoris, 891 entrades SIF, sense duplicats. El contracte UC-003 de release declara 23 paths del nucli + 2 de projecció; contrast estàtic sobre el JSON dona **25/25**, sense omissions. **SUPERADA PER aquest SHA** la fotografia del dossier que descrivia 15 i després 3 omissions. Aquest control **no és** l'execució del runner PHP, del builder complet ni dels inspectors de release; no acredita desplegament.
+
+**Estat real:** codi del nucli integrat prèviament (#994/#1014), correcció residual i proves dirigides en la PR #1043 (OPEN/DRAFT, no a `main`). Altres fronts #968 (receptor), #946 (postcommit WEB), #976 (GRUP i CLI) i #966 (documentació) continuen amb estat propi; aquesta PR no els modifica. Sense merge, migracions, FTP, activacions ni operacions econòmiques.
+
+---
+
 ## Revalidació final del lot — proves exactes i manifest ja complet en main
 
 **Tall reconsultat:** `main@04f2d65dadc08b91f0449bb32157fe5e251b5dd2` (17/10/2026). El worker, runner canònic de recuperació i workflow UC-003 no han estat modificats a `main` entre la base d'aquest lot i aquest SHA, segons comparació de fitxers. La PR #1043 continua OPEN/DRAFT i no integrada.
