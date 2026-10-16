@@ -19,3 +19,7 @@ Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`
 - Resoldre la concurrència multioperador del P05 amb lock/CAS.
 - Comprovar el resultat real de `VALID_DESC` quan es denega un descompte però es reconeix Alumne PrisMa, i absència de notificacions duplicades.
 - Fer E2E/cutover autoritzat; el merge no equival a un desplegament.
+
+## UC-020d · consolidació executable de codis promocionals
+
+- [Forward-port al main del 17/10/2026: UNIQUE, MEETING, preu, curs, privadesa, paquet i límits de verificació](2026-10-17-uc020d-forwardport-main.md). **IMPLEMENTAT EN BRANCA; NO MERGED / NO DESPLEGAT.** Els dossiers del 16/10 de #967/#953/#956 es conserven com a evidències d'origen i queden **SUPERATS PARCIALMENT** pel forward-port respecte a la versió de `main`.

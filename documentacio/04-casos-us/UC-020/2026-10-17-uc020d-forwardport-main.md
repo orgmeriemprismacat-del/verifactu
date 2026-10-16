@@ -1,0 +1,52 @@
+# UC-020d — Forward-port executable de codis promocionals sobre main
+
+**Tall:** 17/10/2026 · **Repositori:** `orgmeriemprismacat-del/verifactu` · **base exacta de la branca:** `8f3fcab39b89dcd67d9331b82b5fee90eb886b8e`.
+**Lliurament:** IMPLEMENTAT EN BRANCA / integració de codi preparada; proves MySQL/HTTP/Redsys/SIF ajornades; **NO MERGE / NO DESPLEGAT / NO-GO operatiu** fins a qualificació, decisions i autorització.
+
+## Procedència i prevenció de conflictes
+
+- #967 (head `383ef92a52bc51736a30b34d1553966e1461134a`): helper fingerprint, claim UNIQUE atòmic, guard de tarifa i MEETING, tests, preflights i dossiers. La branca anterior estava **637 commits darrere de main**. Només se n'han portat components i tests revisats; **no** s'ha substituït el manifest ni el writer de main.
+- #953 (head `05c1c6d63a9de8eed5f6d9bf06c60136e50485fd`): preview `obtenirCodisPromo.php` + `MeetingPromotionPreview.php` i 10 regressions; incorporats aquí de forma selectiva. No fusionar un altre cop la PR antiga sense reconciliació.
+- #956 (head `eadcba5974cb4b6247509aacfab3e7d8a3f9d223`): diagnòstic CLI **read-only** de claims/snapshots duplicats/orfes; incorporat sense capacitat de release o claim/reuse.
+- `main` al punt de partida incloïa `obtenirDadesPromo.php` i `PersonalPromotionPreview.php` (privadesa de #957), `enviarInscripcio.php` i el mutex/journal d'UC-106/107, a més de l'últim fallback CJ→Alumne PrisMa→tarifa ordinària. S'han **preservat** aquests comportaments i el seu codi, en comptes de copiar els blobs anteriors de #967.
+- Governança: `AGENTS.md`, `PROTOCOL-DECISIONS-2026-10-11`, DEC-UC106-2026-10-16-01 (matrícula impagada persistent), DEC-UC014-ACTIVACIO-DEV-2026-10-15-01 (activació de pricing), DEC-UC020-FALLBACK-2026-10-16-01. Aquesta PR **no aprova cap nova política comercial o fiscal**. Font històrica: `documentacio-pendent-validacio/06-fitxes-funcionals/uc-020d.md` i UML UC-020d, sense editar-los.
+
+## Recorregut final implementat a WEB (quan estigui autoritzat el cutover)
+
+1. Entrada POST: `web/ajax/enviarInscripcio.php` valida el tipus dels dos camps de promoció **abans de connexió i IDPAG**. `CourseRegistrationDevActivation::promoBlockedByPricingRollback()` denega qualsevol promoció si el pricing autoritatiu és OFF; es neteja el scope UC107 i no es passa per la branca de preus del navegador. Es conserva la validació específica Carnet Jove fins i tot amb el pricing general OFF.
+2. `CourseRegistrationPriceGuard::validate` consulta el `preu` vigent i la regla promocional, calcula cèntims sense floats, rebutja descomptes incompatibles, compara base/net amb el que es va mostrar i emet prova de tarifa `base_price_id/cents/proof` calculada **només amb dades WEB**.
+3. Per UNIQUE: `CourseRegistrationPromotionGuard` revalida titular, codi canònic, curs, edició, import, modalitat, vigència i `USED=0/ACUM=0`. Per MEETING: revalida percentatge/dies/edició i genera `meeting_row_fingerprint`. No retornar ni inferir DNI del titular a partir del codi; el preview personal a main és POST i sense DNI a la resposta.
+4. La inscripció ordinària entra a la transacció WEB InnoDB; abans de cap claim, `assertCourseTariffBinding` bloqueja amb `FOR SHARE` la fila `curs` identificada per `CURS+ANY+MES` i verifica que `ID_PREU/HORES/ESTAT` continuïn com a la primera lectura servidor. Exigeix `curs` InnoDB; una fila absent, duplicada o canviada obliga a reconfirmació sense concedir el codi.
+5. `claimUnique` rellegeix `preu` amb `FOR SHARE`, `promocions` amb `FOR UPDATE`, exigeix fila única i fingerprint idèntic, i marca `USED=1` condicionat dins de la transacció. La relectura de `TIMESTAMP` usa `CURRENT_TIMESTAMP` de MySQL, mai reinterpretació PHP en un fus diferent.
+6. `insertPriceSnapshot` torna a verificar import base/net i `preu`. Per MEETING (reutilitzable), també fa `trobades ... FOR SHARE` sobre el prefix complet de codis actius, exigeix una fila i proof idèntic, i comprova l'expiració inclusiva de calendari. Dos compradors vàlids poden compartir bloqueig lector; les edicions/duplicats concurrents han d'esperar fins al commit. El snapshot guarda `ID_INSC,IDPAG,BASE/DISCOUNT/NET,KIND/CODE/MODE/PCT/REF` en la mateixa transacció de matrícula/claim.
+7. El consumidor UC106/107 conserva el rebut privat, el journal i el mutex; `COMMIT` abans d'enviar resposta de confirmació. En excepció, `ROLLBACK`, unlock i missatge neutre de revisió; no informar èxit si la persistència no està confirmada. El diagnòstic UC-020d llegeix només agregats, no executa claims ni alliberaments.
+
+## Contracte fiscal i ús de drets: què NO es canvia
+
+- El descompte és comercial, **no moviment bancari**. PAY/SIF ha de consumir el snapshot de WEB amb `IDPAG/A_PAGAR` coincidents i separar base/descompte/net en la línia fiscal. Les flags `WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED` i `SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED` **no s'han activat**. Cap factura ni cobrament pot donar-se per verificat només pel builder.
+- DEC-UC106: l'alta impagada persisteix, **no caduca automàticament**. El code UNIQUE queda reclamat en l'alta; un Redsys KO/abandonament no fa `UPDATE USED=0` automàtic i un retry ha de reprendre la matrícula original. La proposta històrica de reservar/consumir després del cobrament no equival a una decisió aprovada per substituir aquesta implementació.
+- **PENDENT DE DECISIÓ comercial explícita:** tractament/autorització de reutilització o alliberament després de baixa, anul·lació definitiva, canvi de curs o retrocés, i compatibilitat de codis històrics personals amb `#`/duplicats. No ampliar automàticament el regex ni crear un índex UNIQUE sobre dades duplicades; l'anàlisi agregada del dump s'ha documentat sense PII.
+- **PENDENT VALIDACIÓ FISCAL:** visibilitat del codi personal al text del PDF/factura, variants comercial/fiscal i snapshots realment consumits a PAY.
+- **Dependència operativa UC106/107:** els correus interns de recuperació poden precedir el claim. Una excepció tardana pot tenir un enviament no compensable; s'ha de validar la semàntica del missatge i recuperació del journal. **No** s'ha mogut SMTP a dins de la transacció ni s'ha duplicat l'outbox sense decisió/propietari.
+
+## Proves i gates
+
+**Portades amb SHA d'origen**: regressions pures UNIQUE, codi canònic, preu base, import snapshot, data UTC/Madrid, aïllament, MEETING i tipus d'entrada; runner `web/tests/run-uc020d-pure.php` ara espera **154 assertions** (128 històriques + 16 de vincle curs + 10 de rollback promocional). Les noves proves preparades no es presenten com PASS sense executar-les.
+
+**Comandes offline proposades en el checkout complet:**
+
+```sh
+php -n web/tests/run-uc020d-pure.php
+php -n web/tests/run-uc020d-claim-audit-pure.php
+php -n web/tests/uc117_meeting_promotion_preview_test.php
+node web/tests/uc020d_main_forwardport_contract_test.cjs
+node web/tests/uc020d_enrollment_transaction_contract_test.cjs
+node web/tests/uc020d_base_tariff_wiring_contract_test.cjs
+node web/tests/uc020d_meeting_snapshot_contract_test.cjs
+node web/tests/uc020d_release_dependency_contract_test.cjs
+node web/tests/uc020d_release_staged_dependencies_gate.cjs --require-complete
+```
+
+**Pendent d'entorn i permís específic:** test MySQL 8 de dues connexions amb `sif_legacy_test_priceguard*` buit i doble opt-in; comprovació d'engines, índexs i duplicats del servidor real, SELECT-only del preflight `2026_10_17_uc020d_course_binding_readonly.sql`; navegador/POST/DNI, SMTP sink/redirect, Redsys sandbox, treballador/cua, payload fiscal, AEAT/Factura/QR, paquet WEB/PAY real i proves DEV/PRE. Cap operació d'aquestes s'ha executat ni s'ha activat cap flag.
+
+**Conclusió de codi:** els camins UNIQUE i MEETING, la privadesa del preview, la persistència acadèmica i el snapshot fiscal tenen implementació preparada a la branca de consolidació. **NO-GO d'acceptació operativa** fins a la decisió comercial pendent, reconciliació final amb qualsevol nou merge a main i qualificació dels entorns. Les branques històriques es preserven com a antecedents i queden **SUPERADES PARCIALMENT** per aquesta consolidació, no es tanquen automàticament.
