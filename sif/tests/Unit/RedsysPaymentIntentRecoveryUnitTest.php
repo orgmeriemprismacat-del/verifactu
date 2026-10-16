@@ -424,6 +424,34 @@ final class RedsysPaymentIntentRecoveryUnitTest
         }
     }
 
+    public function testInvalidBankIdentityCannotReachGiftCommercialLedger(): void
+    {
+        foreach ([
+            ['ds_order', 'BAD-ORDER'],
+            ['currency', 'USD'],
+            ['terminal', 'ABC'],
+        ] as [$field, $bad]) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['source_type'] = 'REGAL';
+            $input['source_id'] = '77';
+            $input['snapshot'] = [
+                'gift' => ['ID' => 77, 'IMPORT' => '12.30', 'CODI' => 'UC063-GIFT-77'],
+            ];
+            $input[$field] = $bad;
+
+            // The fake PDO throws on commercial_operation SELECT. Reaching
+            // the gift ledger therefore fails this expected 422 assertion.
+            Assert::throws(SifException::class, function () use ($db, $input): void {
+                $this->service()->create($db, $input);
+            }, 422);
+            Assert::same(0, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
     private function assertIdentityConflict(Uc063RacePdo $db): void
     {
         $error = Assert::throws(SifException::class, function () use ($db): void {
