@@ -108,16 +108,9 @@ final class RedsysCoursePaymentIntentService
                 $existing = $unnotified[0];
                 $existingOrder = trim((string) ($existing['DS_ORDER'] ?? ''));
                 $existingExpiry = trim((string) ($existing['EXPIRES_AT'] ?? ''));
-                $expiry = \DateTimeImmutable::createFromFormat(
-                    '!Y-m-d H:i:s', $existingExpiry, new \DateTimeZone('UTC')
-                );
-                if ((string) ($existing['STATUS'] ?? '') !== 'PENDING'
-                    || !preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $existingOrder)
-                    || !$expiry instanceof \DateTimeImmutable
-                    || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
-                ) {
-                    throw SifException::conflict('Unresolved or expired course intent requires reconciliation');
-                }
+                // An unresolved/expired PAY order must never be resumed.
+                // This enforces the same strict UTC calendar as generic Redsys.
+                $this->assertPrePayIntentReusable($existing, $existingOrder);
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 if (($requestedOrder !== '' && !hash_equals($existingOrder, $requestedOrder))
                     || (int) ($existing['IDPAG'] ?? 0) !== $idpag
@@ -619,6 +612,34 @@ final class RedsysCoursePaymentIntentService
         }
     }
 
+    /**
+     * Verify the original PAY order before resuming its checkout.
+     * A missing deadline remains a conflict here: this new PAY wrapper
+     * requires a bounded intent, unlike explicit legacy internal callers.
+     */
+    private function assertPrePayIntentReusable(array $existing, string $dsOrder): void
+    {
+        if ((string) ($existing['STATUS'] ?? '') !== 'PENDING'
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1
+            || !$this->futureUtcExpiry(trim((string) ($existing['EXPIRES_AT'] ?? '')))
+        ) {
+            throw SifException::conflict('Unresolved or expired course intent requires reconciliation');
+        }
+    }
+
+    /** Never let DateTime silently normalize invalid calendar dates. */
+    private function futureUtcExpiry(string $raw): bool
+    {
+        if ($raw === '') {
+            return false;
+        }
+        $utc = new \DateTimeZone('UTC');
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
+        return $expiry instanceof \DateTimeImmutable
+            && $expiry->format('Y-m-d H:i:s') === $raw
+            && $expiry > new \DateTimeImmutable('now', $utc);
+    }
+
     private function existingIntentResult(
         \PDO $db,
         ?array $intent,
@@ -672,8 +693,7 @@ final class RedsysCoursePaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
-            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))) {
+            if (!$this->futureUtcExpiry($expiresAt)) {
                 throw SifException::conflict(
                     'Course payment intent expired and requires reconciliation before retry'
                 );
@@ -929,10 +949,7 @@ final class RedsysCoursePaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, new \DateTimeZone('UTC'));
-            if (!$expiry instanceof \DateTimeImmutable
-                || $expiry <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
-            ) {
+            if (!$this->futureUtcExpiry($expiresAt)) {
                 throw SifException::conflict(
                     'Existing USOC Redsys intent expired and requires reconciliation'
                 );
