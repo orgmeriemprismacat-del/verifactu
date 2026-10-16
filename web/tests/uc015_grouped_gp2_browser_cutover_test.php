@@ -96,13 +96,17 @@ try {
     $check(str_contains($consumer, 'GroupedPaymentLegacyCompatibility::isTokenAllowed('), 'V1 allowlist after cutover');
     $check(str_contains($consumer, 'LegacyPaymentToken::decode('), 'V1 controlled drain');
 
+    // Existing synchronous PAY privacy script owns gp2 fragment exchange.
     $page = $read($web . '/pagina_pagament_grup_automatic.php');
-    foreach (['window.history.replaceState(', "form.method = 'POST'", "form.action = '/pagaments/'",
-              "input.name = 'accessToken'", 'form.submit()'] as $step) {
-        $check(str_contains($page, $step), 'browser handoff ' . $step);
-    }
-    $check(!str_contains($page, '?accessToken='), 'no query token');
-
+    $privacy = $read($web . '/js1619773569/pay-browser-privacy.js');
+    $check(str_contains($page, 'pay-browser-privacy.js?ver=1'), 'canonical privacy loader');
+    $check(strpos($page, 'pay-browser-privacy.js') < strpos($page, 'mostrarPagamentGrupAutomatic.min.js'), 'privacy before checkout script');
+    $check(!str_contains($page, 'window.prismaGroupedTokenExchange'), 'no competing inline exchange');
+    $check(str_contains($privacy, 'var fragment = window.location.hash;'), 'fragment transport');
+    $check(str_contains($privacy, 'window.history.replaceState('), 'URL cleanup');
+    $check(str_contains($privacy, 'form.submit();'), 'immediate PAY POST');
+    $check(str_contains($privacy, "input.name = 'accessToken'"), 'existing scoped cookie exchange');
+    $check(!str_contains($privacy, '?accessToken='), 'no bearer in query');
     $router = new \Prisma\Sif\Http\PayWebRouter(require $root . '/sif/config/pay-web-routes.php');
     $check(($router->resolve('/pagaments/', 'POST')['status'] ?? null) === 200, 'PAY same-origin POST route');
     $check(\Prisma\Sif\Http\PayBrowserPrivacy::TOKEN_ROUTES['pagaments'] ===
