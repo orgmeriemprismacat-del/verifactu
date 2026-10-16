@@ -41,3 +41,16 @@
 - Aquest increment no canvia `web/ajax/enviarInscripcio.php`, ni `original/` o `codi-drive/`, la facturació, SIF, Redsys, UC-115 ni les decisions aprovades sobre matrícula persistent.
 
 **NO EXECUTAT:** cap SQL, connexió a WEB/Moodle real, grants, sessió/HTTP, SMTP, TPV/SIF/AEAT, continguts històrics al hosting ni prova E2E. DDL, provisió de vinculacions i proves d'entorn són gates posteriors expressos. No és correcte dir que les identitats reals ja estan reconciliades.
+
+## Límits de revocació dels enllaços ja emesos
+
+El registre `REVOKED` talla **immediatament la consulta del portal i l'emissió d'enllaços nous**, però no revoca per si sol un `CourseCheckoutToken` bearer HMAC de 30 minuts **ja emès**: el consumidor PAY de main #1037 revalida matrícula, saldo, estat i unicitat, però no l'origen/ID Moodle al seu token `v1`. El token continua subjecte al TTL màxim i als guards econòmics. Una revocació instantània de tots els bearers vigents requereix un altre contracte de revocació de tokens amb PAY; **NO IMPLEMENTADA** en aquesta UC, no es presenta com a garantia. No augmentar el TTL ni exposar el token en URL de consulta o logs.
+
+## Estat de les proves de desenvolupament en aquesta branca
+
+- **PASS executat, contracte JS sobre blobs GitHub reals:** **39/39** assertions amb motor V8 i dobles `fs/path/assert`. El test `web/tests/uc106_verified_binding_contract_test.cjs` queda versionat per Node; no és una execució de `node` natiu.
+- **PASS executat, model SQL sintètic SQLite local:** **16/16** escenaris de vinculació, revocació, dues matrícules d'un mateix Moodle ID, compte aliè, comprovant absent/incorrecte, IDPAG reutilitzada i absència de registre; `web/tests/uc106_verified_binding_sqlite_model_test.py` queda versionat, però no s'ha contrastat byte a byte la seva execució nativa en aquest tall.
+- **PREPARATS / NO EXECUTATS en el checkout complet:** `php -n intranet-alumne/tests/course_payment_verified_binding_test.php`, `php intranet-alumne/tests/course_payment_runtime_test.php`, `php -l` de tots els fitxers PHP, Node CLI i workflow `.github/workflows/uc106-verified-campus-binding-no-db.yml`.
+- **AJORNATS:** host/MySQL 8 real, grants i transaccions, verificació humana i dades de comptes, sessions HTTP Moodle, confirmació UC-107, Redsys, SIF/AEAT, E2E i desplegament.
+
+No s'ha executat `CREATE TABLE`, cap inserció/assignació d'un compte, import, flag, FTP, SMTP ni activació.
