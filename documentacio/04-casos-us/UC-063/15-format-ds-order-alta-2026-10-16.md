@@ -1,0 +1,35 @@
+# UC-063 · Alinear format DS_ORDER entre alta d'intent i custòdia signada — 16/10/2026
+
+## Context i abast
+
+**Font executable contrastada:** `main@ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1` (16/10/2026, 00:14:47 UTC). La PR #875 ja està fusionada (merge `46439fa7fc3927cc236812608a6ee2fd4a27fe32`). El seu callback valida el `DS_ORDER` exacte i el servei genèric ja evita intents caducats. #904 està fusionada i arregla el checkout de CURS.
+
+**Incoherència encara present en main al tall:** `sif/src/Service/RedsysPaymentIntentService.php::dsOrder` només comprovava no-buit i longitud màxima **40**, però `RedsysSignedCallbackEvidenceRepository::archiveVerified` exigeix estrictament `^[0-9]{4}[A-Za-z0-9]{0,8}$`. Les UCs de CURS i REGAL també imposen aquest format, i el generador de la resta emet 12 dígits. Una petició interna genèrica podia persistir un `DS_ORDER` que la custòdia signada rebutjaria després del callback, sense cap possibilitat de liquidació automàtica. És una divergència d'invariants tècniques, **no una política funcional ni fiscal nova**.
+
+## Correcció a la branca d'UC-063
+
+- En les **noves crides** de `RedsysPaymentIntentService::create`, validar abans de qualsevol lectura/INSERT que `DS_ORDER` té **entre 4 i 12 caràcters alfanumèrics ASCII, els primers quatre numèrics**. 422 si és invàlid.
+- No modificar cap registre històric, índex, col·lació, numeració, flag, Redsys actual, journal ni worker.
+- Conservar íntegrament la idempotència/relectura amb `FOR UPDATE`, la igualtat exacta `DS_ORDER`, el control de caducitat i el contracte de retorn incorporats a main per #652 i #875.
+- La validació prèvia de la intenció complementa el journal de #898; no s'autoritza cobrar automàticament cap callback que no supera la seva custòdia.
+
+## Regressions i fixtures de MySQL
+
+- Dos nous mètodes a `RedsysPaymentIntentRecoveryUnitTest`: descartar format invàlid abans de consultar o inserir, i acceptar els límits de 4 i 12 caràcters.
+- `RedsysPaymentIntentTest`: substituïts 31 literals `ORDER...` per `0630...` conformes a Redsys, amb **casos idèntics excepte majúscules/minúscules** que continuen testant la col·lació case-insensitive i el rebuig del replay diferent. Els 7 tests MySQL centrals i la resta del fitxer mantenen la seva intenció original.
+- `RedsysPackPaymentIntentServiceTest`: reemplaçada l'ordre `910PACKOUTBOXFAIL`, invàlida per al circuit signat, per `910000000090` en el test d'outbox.
+- **Execució PHP local focalitzada** sobre el patró: PHP 8.4.24, 8 formats vàlids acceptats + 10 invàlids rebutjats = **18/18 PASS del patró**. No és execució de `RedsysPaymentIntentService` ni dels tests versionats.
+- Els dos nous tests unitaris estan **escrits**, però no es pot afirmar que s'han executat com a suite; la instal·lació local no té checkout GitHub autenticat, `pdo_mysql` ni MySQL. GitHub Actions dels runs anteriors tenia `steps=null` i logs `BlobNotFound`; issue d'infraestructura #793.
+
+## Fronts compartits i decisions
+
+- #852 continua en draft i modifica el mateix `RedsysPaymentIntentService` per validar assumpció escolar; no s'ha copiat ni interferit en aquest guard. Integrar qualsevol delta de #852 selectivament amb el productor central ja protegit.
+- #899 és propietària del precharge PACK/GRUP; aquesta branca no toca pagador, facturació ni cobrament.
+- Respecta `AGENTS.md`, el registre de decisions i els criteris de fraccionament: múltiples `DS_ORDER` vàlids per inscripció són compatibles; no s'imposa una factura única ni es pressuposa cap GO fiscal.
+- L'índex canònic UC-063 continua amb la PR documental específica #955; no modificar-lo simultàniament en aquesta branca.
+
+## Estat
+
+**DOCUMENTAT:** sí. **IMPLEMENTAT:** només en la branca d'aquesta PR, no a main. **PROVAT:** patró PHP 18/18 local, no classe/suite integrades. **VERIFICAT:** pendent (test offline, 7 casos MySQL de dues sessions sobre `sif_test*`, callbacks signats, journal/worker, E2E Redsys sandbox). **DESPLEGAT:** NO.
+
+NO-GO per PRE/PROD, pagaments reals, FTP, migracions i flags. El criteri de fusió de codi requereix com a mínim revisió de compatibilitat de fixtures i reexecutar la suite offline sobre l'últim SHA quan hi hagi executor disponible.
