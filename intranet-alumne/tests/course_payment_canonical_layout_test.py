@@ -26,6 +26,11 @@ CASES = [
         "injection": '\t\t<script defer src="/intranet-alumnes/js/course-payment.js?ver=uc106-2"></script>',
         "guards": ["inc/comprovarSessio.php", "$configOk", "meus-cursos.js?ver=5.2",
                    "general.js?ver=7.0"],
+        "uc106_static_navigation": (
+            '\t\t\t\t<nav data-uc106-navigation="1" aria-label="Pagaments dels cursos">\n'
+            '\t\t\t\t\t<a href="/intranet-alumnes/pagaments-cursos.php">Pagaments dels meus cursos</a>\n'
+            '\t\t\t\t</nav>'
+        ),
     },
     {
         "source": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
@@ -62,6 +67,12 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
         check(blob == case["sha"], "Legacy source Git SHA changed " + case["source"])
         expected = source.decode("utf8")
         expected = expected.replace(case["origin"], case["path"])
+        if "uc106_static_navigation" in case:
+            original_panel = '\t\t\t<div class="mainpanel h-100 position-relative float-right ps active">\n'
+            check(expected.count(original_panel) == 1, "Legacy mainpanel insertion anchor drift")
+            expected = expected.replace(
+                original_panel, original_panel + case["uc106_static_navigation"] + "\n", 1
+            )
         if case["extra_origin"]:
             expected = expected.replace(case["extra_origin"], case["extra_path"])
         check(expected.count(case["anchor"]) == 1, "Original insertion anchor drift")
@@ -70,6 +81,9 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
         actual = (root / case["target"]).read_text(encoding="utf8")
         check(actual == expected, "Canonical page differs beyond reviewed deltas: " + case["target"])
         check(actual.count(case["injection"]) == 1, "Script hook not exactly once")
+        if "uc106_static_navigation" in case:
+            check(actual.count(case["uc106_static_navigation"]) == 1,
+                  "Static payment navigation missing or duplicated")
         check(case["origin"] not in actual, "Unexpected production host in page")
         check(all(flag in actual for flag in case["guards"]), "Lost legacy controls")
         check(actual.count("Cache-Control: private, no-store") == 1, "No-store header absent")
@@ -102,6 +116,9 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
                   "Offline fixture runtime failed " + process.stderr)
             check((case["injection"] in process.stdout) is authorized,
                   "UC106 script leaked to unauthorized page")
+            if "uc106_static_navigation" in case:
+                check((case["uc106_static_navigation"] in process.stdout) is authorized,
+                      "Static payment route disclosed outside authenticated layout")
             if authorized:
                 check("https://campus.prisma.cat" not in process.stdout
                       and "https://intranet.prisma.cat" not in process.stdout,

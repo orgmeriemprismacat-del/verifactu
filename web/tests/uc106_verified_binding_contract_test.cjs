@@ -15,6 +15,8 @@ const sql=read('web/database/migrations/2026_10_17_uc106_verified_campus_binding
 const diagnostic=read('web/database/diagnostics/UC106_VERIFIED_BINDING_PREFLIGHT_READ_ONLY.sql');
 const manifest=JSON.parse(read('intranet-alumne/config/uc106-channel-module.json'));
 const portalFixture=read('intranet-alumne/tests/course_payment_runtime_test.php');
+const legacyLayout=read('intranet-alumne/meus-cursos.php');
+const layoutTest=read('intranet-alumne/tests/course_payment_canonical_layout_test.py');
 let pass=0;
 function ok(value,label){assert.ok(value,label);++pass;}
 ok(a.includes('JOIN uc106_campus_enrollment_binding b'),'per-enrollment verified join');
@@ -72,4 +74,10 @@ ok(portalFixture.includes("function sesskey(){return 'fixture-sesskey';}"),'isol
 ok(portalFixture.includes("Verified numeric WEB owner must see UC107 recovery"),'numeric owner can see recovery button');
 ok(portalFixture.includes("Paid original enrollment must retain V2 recovery"),'paid course V2 recovery stays visible');
 ok(portalFixture.includes("Different Moodle ID must not see UC107 recovery"),'unrelated Moodle identity hidden');
+ok(legacyLayout.includes('data-uc106-navigation="1"'),'UC106 static fallback navigation exists on legacy page');
+ok(legacyLayout.includes('href="/intranet-alumnes/pagaments-cursos.php"'),'static route is same-origin and environment neutral');
+ok(legacyLayout.split('data-uc106-navigation="1"').length===2,'static nav present only once');
+ok(legacyLayout.indexOf('data-uc106-navigation="1"')>legacyLayout.indexOf('else {'),'static link in authenticated legacy layout');
+ok(legacyLayout.includes('js/course-payment.js?ver=uc106-2'),'existing typed CURS adapter retained');
+ok(layoutTest.includes('uc106_static_navigation'),'legacy exact-layout fixture includes reviewed additive nav');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');

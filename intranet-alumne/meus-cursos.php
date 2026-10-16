@@ -46,6 +46,9 @@ else {
 		<div class="contingut">
 			<div class="sidebar active h-100 position-fixed bg-white active"></div>
 			<div class="mainpanel h-100 position-relative float-right ps active">
+				<nav data-uc106-navigation="1" aria-label="Pagaments dels cursos">
+					<a href="/intranet-alumnes/pagaments-cursos.php">Pagaments dels meus cursos</a>
+				</nav>
 			</div>
 		</div>
 		<link rel="stylesheet" href="/intranet-alumnes/css/forms.css?ver=6.0"/>
