@@ -31,10 +31,10 @@ try {
 if ($original_id > 0) {
 		$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("d", $original_id);
+		$stmt->bind_param("i", $original_id);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() > 0 ) {
+		if ( $stmt->num_rows > 0 ) {
 			$stmt->bind_result($idPag);
 			$stmt->fetch();
 			$pagamentInscripcio= new PagamentTallerAutomatic($idPag);

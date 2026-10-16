@@ -28,10 +28,10 @@ try {
 
 	$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
 	$stmt=$connexio->prepare($cnsInsc);
-	$stmt->bind_param("d", $originalId);
+	$stmt->bind_param("i", $originalId);
 	$stmt->execute();
 	$stmt->store_result();
-	if ( $stmt->num_rows() > 0 ) {
+	if ( $stmt->num_rows > 0 ) {
 		$stmt->bind_result($idPag);
 		$stmt->fetch();
 		$pagamentInscripcio= new PagamentCursAutomatic($idPag);
