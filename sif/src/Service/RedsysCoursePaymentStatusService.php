@@ -7,6 +7,7 @@ use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
+/** Read-only status of the canonical course checkout, including its USOC student leg. */
 final class RedsysCoursePaymentStatusService
 {
     public function __construct(
@@ -26,7 +27,9 @@ final class RedsysCoursePaymentStatusService
         $intent = $this->intents->findByDsOrder($db, $dsOrder);
         if ($intent === null
             || (string) ($intent['DS_ORDER'] ?? '') !== $dsOrder
-            || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'CURS'
+            // The canonical course checkout also creates the student's
+            // funded USOC leg. This capability never covers USOC_ENTITAT.
+            || !in_array((string) ($intent['SOURCE_TYPE'] ?? ''), ['CURS', 'USOC_ALUMNE'], true)
             || (int) ($intent['IDPAG'] ?? 0) !== $idpag
         ) {
             // Do not disclose whether a different DS_ORDER or IDPAG exists.

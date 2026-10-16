@@ -85,32 +85,43 @@ $run = static function (string $name, callable $test) use (&$passed, &$failed): 
     try { $test(); echo '[PASS] ' . $name . PHP_EOL; $passed++; }
     catch (Throwable $error) { echo '[FAIL] ' . $name . ': ' . $error->getMessage() . PHP_EOL; $failed++; }
 };
-foreach ($cases as [$name, $changes, $notification, $job, $expected]) {
-    $run($name, static function () use ($service, $base, $order, $changes, $notification, $job, $expected): void {
-        $intent = array_replace($base, $changes);
-        $db = new Uc063StatusReadPdo($intent, $notification, $job);
-        $result = $service->status($db, $order, 701);
-        Assert::same($expected, $result['status']);
-        Assert::same($order, $result['ds_order']);
-        Assert::same(701, $result['idpag']);
-        Assert::same($intent, $db->intent); // No persisted state or enrollment changes.
-        Assert::same($expected === 'CONFIRMED' ? 'invoice-anchor' : null, $result['uuid_factura']);
-        Assert::same($expected === 'CONFIRMED' ? 'payment-anchor' : null, $result['uuid_payment']);
-        Assert::same([$order], $db->reads[0][1]);
-    });
+$sources = ['CURS', 'USOC_ALUMNE'];
+foreach ($sources as $source) {
+    foreach ($cases as [$name, $changes, $notification, $job, $expected]) {
+        $run($source . ':' . $name, static function () use ($service, $base, $source, $order, $changes, $notification, $job, $expected): void {
+            $intent = array_replace($base, ['SOURCE_TYPE' => $source], $changes);
+            $db = new Uc063StatusReadPdo($intent, $notification, $job);
+            $result = $service->status($db, $order, 701);
+            Assert::same($expected, $result['status']);
+            Assert::same($order, $result['ds_order']);
+            Assert::same(701, $result['idpag']);
+            Assert::same($intent, $db->intent); // No persisted state or enrollment changes.
+            Assert::same($expected === 'CONFIRMED' ? 'invoice-anchor' : null, $result['uuid_factura']);
+            Assert::same($expected === 'CONFIRMED' ? 'payment-anchor' : null, $result['uuid_payment']);
+            Assert::same([$order], $db->reads[0][1]);
+        });
+    }
+    $sourceBase = array_replace($base, ['SOURCE_TYPE' => $source]);
+    foreach ([
+        'case-insensitive-lookup' => array_replace($sourceBase, ['DS_ORDER' => '0630status01']),
+        'missing-stored-order' => array_diff_key($sourceBase, ['DS_ORDER' => true]),
+        'wrong-idpag' => array_replace($sourceBase, ['IDPAG' => 702]),
+        'missing-intent' => null,
+    ] as $name => $intent) {
+        $run($source . ':' . $name, static function () use ($service, $intent, $order): void {
+            $db = new Uc063StatusReadPdo($intent, ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'PROCESSED']);
+            Assert::throws(SifException::class, static fn () => $service->status($db, $order, 701), 404);
+            Assert::same(1, count($db->reads)); // Identity failure must precede notification/queue reads.
+        });
+    }
 }
-foreach ([
-    'case-insensitive-lookup' => array_replace($base, ['DS_ORDER' => '0630status01']),
-    'missing-stored-order' => array_diff_key($base, ['DS_ORDER' => true]),
-    'wrong-idpag' => array_replace($base, ['IDPAG' => 702]),
-    'wrong-source' => array_replace($base, ['SOURCE_TYPE' => 'PACK']),
-    'missing-intent' => null,
-] as $name => $intent) {
-    $run($name, static function () use ($service, $intent, $order): void {
-        $db = new Uc063StatusReadPdo($intent, ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'PROCESSED']);
+$unsupported = ['PACK', 'GRUP', 'REGAL', 'USOC_ENTITAT', 'WITHDRAWN_COURSE_DEBT', 'UNKNOWN'];
+foreach ($unsupported as $source) {
+    $run('excluded-source:' . $source, static function () use ($service, $base, $order, $source): void {
+        $db = new Uc063StatusReadPdo(array_replace($base, ['SOURCE_TYPE' => $source]), null, null);
         Assert::throws(SifException::class, static fn () => $service->status($db, $order, 701), 404);
-        Assert::same(1, count($db->reads)); // Identity failure must precede notification/queue reads.
+        Assert::same(1, count($db->reads));
     });
 }
 echo $passed . ' passed, ' . $failed . ' failed' . PHP_EOL;
-exit($failed === 0 && $passed === count($cases) + 5 ? 0 : 1);
+exit($failed === 0 && $passed === count($sources) * (count($cases) + 4) + count($unsupported) ? 0 : 1);

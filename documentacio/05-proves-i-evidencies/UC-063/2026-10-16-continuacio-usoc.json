@@ -1,0 +1,570 @@
+{
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent_commit": "0732fc53becad2b4bc2b0ecf4a6c0c94d943021f",
+  "request": "continuem fins a accabar d'implementar el cas d'ús",
+  "scope": "UC-063 course checkout result recovery including USOC student leg",
+  "development": "Own code gaps resolved in candidate; core creation already in main; integration and environment validation pending",
+  "sources": [
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "git_blob_sha": "feb885e16323a0910437b066a2b7553d997af254"
+    },
+    {
+      "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+      "git_blob_sha": "94351474c1be722a4e543c622d738d935e6870a1"
+    },
+    {
+      "path": "web/inc/PayCourseReturnContext.php",
+      "git_blob_sha": "3700c1695a65050cced7ec53770cad2d5863bf30"
+    },
+    {
+      "path": "web/inc/PayCourseStatusClient.php",
+      "git_blob_sha": "ff2e36a6e631677ce808e4e848260a8aed09bab0"
+    },
+    {
+      "path": "web/inc/PrismaPayUrls.php",
+      "git_blob_sha": "f430a9e5b4630ab2e2c471cad641d47792e8945e"
+    },
+    {
+      "path": "web/ajax/consultar_estat_pagament_curs.php",
+      "git_blob_sha": "887617609cc609ab72c89b1224342785ecf324a3"
+    },
+    {
+      "path": "web/js1619773569/pay-course-return.js",
+      "git_blob_sha": "2e02ae2537972fcac2c323d37fed95bffce2ebf5"
+    },
+    {
+      "path": "sif/tests/run-uc112-course-usoc-expiry-offline.php",
+      "git_blob_sha": "c1fb9f7a567e8c39638d21f527f301a87ad213b8"
+    },
+    {
+      "path": "sif/tests/Unit/Uc112CourseUsocExpiryTest.php",
+      "git_blob_sha": "3870ef81607cea158b7f018bab2aee55bf424fc9"
+    }
+  ],
+  "composition_test": {
+    "path": "web/tests/course_candidate_intent_return_contract_test.php",
+    "git_blob_sha": "f80834eb9cba98d7aa485407b7361688259d106c",
+    "unchanged": true
+  },
+  "comparison_885": [
+    {
+      "path": "web/SifRedsysCourseIntentClient.php",
+      "main": "5d448ab6b97cc2a29b5bbb4fba683176072099b6",
+      "branch": "a73b5e5c2c778aee88b9a0b6a3530b37da96c0af",
+      "equal": false
+    },
+    {
+      "path": "web/pagina_efectuar_pagament_automatic.php",
+      "main": "361cfe89ca969c24c8742a84da45db31609c5d6e",
+      "branch": "4feffee3011ec59515ba1229ac554218e83da6a9",
+      "equal": false
+    },
+    {
+      "path": "web/inc/PayCourseReturnContext.php",
+      "main": "3700c1695a65050cced7ec53770cad2d5863bf30",
+      "branch": "3700c1695a65050cced7ec53770cad2d5863bf30",
+      "equal": true
+    },
+    {
+      "path": "web/inc/PayCourseStatusClient.php",
+      "main": "ff2e36a6e631677ce808e4e848260a8aed09bab0",
+      "branch": "ff2e36a6e631677ce808e4e848260a8aed09bab0",
+      "equal": true
+    },
+    {
+      "path": "web/ajax/consultar_estat_pagament_curs.php",
+      "main": "887617609cc609ab72c89b1224342785ecf324a3",
+      "branch": "887617609cc609ab72c89b1224342785ecf324a3",
+      "equal": true
+    },
+    {
+      "path": "web/js1619773569/pay-course-return.js",
+      "main": "2e02ae2537972fcac2c323d37fed95bffce2ebf5",
+      "branch": "2e02ae2537972fcac2c323d37fed95bffce2ebf5",
+      "equal": true
+    },
+    {
+      "path": "web/respostaOkPagamentAutomatic.php",
+      "main": "a23760921f405a2e936d447224324ca19ba37844",
+      "branch": "a23760921f405a2e936d447224324ca19ba37844",
+      "equal": true
+    },
+    {
+      "path": "web/respostaKoPagamentAutomatic.php",
+      "main": "d900f1a73f8b0277b296299cccec92be19940893",
+      "branch": "d900f1a73f8b0277b296299cccec92be19940893",
+      "equal": true
+    },
+    {
+      "path": "sif/config/pay-web-routes.php",
+      "main": "5c0f8c9b61f25bc638b5a2136fa974a86f10f0bc",
+      "branch": "5c0f8c9b61f25bc638b5a2136fa974a86f10f0bc",
+      "equal": true
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "main": "7f2ebc1595b3b1fad71df7777a00381a5c1056ab",
+      "branch": "7f2ebc1595b3b1fad71df7777a00381a5c1056ab",
+      "equal": true
+    }
+  ],
+  "not_executed": [
+    "MySQL/InnoDB two sessions",
+    "HTTP server HMAC verification",
+    "Redsys signed callbacks and sandbox",
+    "fiscal worker/E2E/SMTP/PDF/AEAT",
+    "Hosting/deployment"
+  ],
+  "no_merge": true,
+  "no_deploy": true,
+  "no_migrations": true,
+  "no_flags": true,
+  "executed": [
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc063-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc063-expiry-probe.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] initial-read: expired intent rejected\n[PASS] duplicate-key-recovery: expired intent rejected\n2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc063-course-status-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] CURS:legacy-null\n[PASS] CURS:future\n[PASS] CURS:near-future-utc\n[PASS] CURS:near-past-utc\n[PASS] CURS:expired\n[PASS] CURS:invalid-calendar\n[PASS] CURS:malformed-expiry\n[PASS] CURS:cancelled\n[PASS] CURS:review\n[PASS] CURS:unknown-state\n[PASS] CURS:bank-rejected-after-ttl\n[PASS] CURS:review-notification\n[PASS] CURS:validated-no-job-after-ttl\n[PASS] CURS:queued-after-ttl\n[PASS] CURS:confirmed-after-ttl\n[PASS] CURS:incomplete-processed\n[PASS] CURS:incident\n[PASS] CURS:cancelled-with-callback\n[PASS] CURS:case-insensitive-lookup\n[PASS] CURS:missing-stored-order\n[PASS] CURS:wrong-idpag\n[PASS] CURS:missing-intent\n[PASS] USOC_ALUMNE:legacy-null\n[PASS] USOC_ALUMNE:future\n[PASS] USOC_ALUMNE:near-future-utc\n[PASS] USOC_ALUMNE:near-past-utc\n[PASS] USOC_ALUMNE:expired\n[PASS] USOC_ALUMNE:invalid-calendar\n[PASS] USOC_ALUMNE:malformed-expiry\n[PASS] USOC_ALUMNE:cancelled\n[PASS] USOC_ALUMNE:review\n[PASS] USOC_ALUMNE:unknown-state\n[PASS] USOC_ALUMNE:bank-rejected-after-ttl\n[PASS] USOC_ALUMNE:review-notification\n[PASS] USOC_ALUMNE:validated-no-job-after-ttl\n[PASS] USOC_ALUMNE:queued-after-ttl\n[PASS] USOC_ALUMNE:confirmed-after-ttl\n[PASS] USOC_ALUMNE:incomplete-processed\n[PASS] USOC_ALUMNE:incident\n[PASS] USOC_ALUMNE:cancelled-with-callback\n[PASS] USOC_ALUMNE:case-insensitive-lookup\n[PASS] USOC_ALUMNE:missing-stored-order\n[PASS] USOC_ALUMNE:wrong-idpag\n[PASS] USOC_ALUMNE:missing-intent\n[PASS] excluded-source:PACK\n[PASS] excluded-source:GRUP\n[PASS] excluded-source:REGAL\n[PASS] excluded-source:USOC_ENTITAT\n[PASS] excluded-source:WITHDRAWN_COURSE_DEBT\n[PASS] excluded-source:UNKNOWN\n50 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc112-course-usoc-expiry-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testPrePayRejectsImpossibleCalendarDate\n[PASS] testPrePayRejectsExpiredDeadline\n[PASS] testPrePayRejectsMissingDeadline\n[PASS] testPrePayRejectsReviewState\n[PASS] testPrePayRejectsBankIncompatibleOrder\n[PASS] testPrePayPreservesValidUtcDeadlineWithNonUtcHost\n[PASS] testPrePayRejectsUnnormalizedIsoTimestamp\n[PASS] testCourseReuseRejectsImpossibleCalendarDate\n[PASS] testCourseReuseRejectsExpiredDeadline\n[PASS] testCourseReusePreservesHistoricalNullDeadline\n[PASS] testCourseReuseReturnsFrozenOperationReferences\n[PASS] testCourseReuseRejectsNotifiedIntent\n[PASS] testUsocReuseRejectsImpossibleCalendarDate\n[PASS] testUsocReuseRejectsExpiredDeadline\n[PASS] testUsocReusePreservesHistoricalNullDeadline\n[PASS] testUsocReuseReturnsFrozenOrder\n[PASS] testUsocReuseRejectsSnapshotTampering\n[PASS] testUsocReuseRejectsReviewState\n[PASS] testUsocReuseRejectsExistingNotification\n[PASS] testPrePayRejectsWhitespaceInStoredBankOrder\n[PASS] testCourseReuseRejectsMalformedStoredBankOrder\n[PASS] testUsocReuseRejectsMalformedStoredBankOrder\n[PASS] testCourseProducerDoesNotTrimSuppliedBankOrder\n[PASS] testCourseProducerPreservesValidCaseExactOrder\n24 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc063-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc063-expiry-probe.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] initial-read: expired intent rejected\n[PASS] duplicate-key-recovery: expired intent rejected\n2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc063-course-status-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] CURS:legacy-null\n[PASS] CURS:future\n[PASS] CURS:near-future-utc\n[PASS] CURS:near-past-utc\n[PASS] CURS:expired\n[PASS] CURS:invalid-calendar\n[PASS] CURS:malformed-expiry\n[PASS] CURS:cancelled\n[PASS] CURS:review\n[PASS] CURS:unknown-state\n[PASS] CURS:bank-rejected-after-ttl\n[PASS] CURS:review-notification\n[PASS] CURS:validated-no-job-after-ttl\n[PASS] CURS:queued-after-ttl\n[PASS] CURS:confirmed-after-ttl\n[PASS] CURS:incomplete-processed\n[PASS] CURS:incident\n[PASS] CURS:cancelled-with-callback\n[PASS] CURS:case-insensitive-lookup\n[PASS] CURS:missing-stored-order\n[PASS] CURS:wrong-idpag\n[PASS] CURS:missing-intent\n[PASS] USOC_ALUMNE:legacy-null\n[PASS] USOC_ALUMNE:future\n[PASS] USOC_ALUMNE:near-future-utc\n[PASS] USOC_ALUMNE:near-past-utc\n[PASS] USOC_ALUMNE:expired\n[PASS] USOC_ALUMNE:invalid-calendar\n[PASS] USOC_ALUMNE:malformed-expiry\n[PASS] USOC_ALUMNE:cancelled\n[PASS] USOC_ALUMNE:review\n[PASS] USOC_ALUMNE:unknown-state\n[PASS] USOC_ALUMNE:bank-rejected-after-ttl\n[PASS] USOC_ALUMNE:review-notification\n[PASS] USOC_ALUMNE:validated-no-job-after-ttl\n[PASS] USOC_ALUMNE:queued-after-ttl\n[PASS] USOC_ALUMNE:confirmed-after-ttl\n[PASS] USOC_ALUMNE:incomplete-processed\n[PASS] USOC_ALUMNE:incident\n[PASS] USOC_ALUMNE:cancelled-with-callback\n[PASS] USOC_ALUMNE:case-insensitive-lookup\n[PASS] USOC_ALUMNE:missing-stored-order\n[PASS] USOC_ALUMNE:wrong-idpag\n[PASS] USOC_ALUMNE:missing-intent\n[PASS] excluded-source:PACK\n[PASS] excluded-source:GRUP\n[PASS] excluded-source:REGAL\n[PASS] excluded-source:USOC_ENTITAT\n[PASS] excluded-source:WITHDRAWN_COURSE_DEBT\n[PASS] excluded-source:UNKNOWN\n50 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc112-course-usoc-expiry-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testPrePayRejectsImpossibleCalendarDate\n[PASS] testPrePayRejectsExpiredDeadline\n[PASS] testPrePayRejectsMissingDeadline\n[PASS] testPrePayRejectsReviewState\n[PASS] testPrePayRejectsBankIncompatibleOrder\n[PASS] testPrePayPreservesValidUtcDeadlineWithNonUtcHost\n[PASS] testPrePayRejectsUnnormalizedIsoTimestamp\n[PASS] testCourseReuseRejectsImpossibleCalendarDate\n[PASS] testCourseReuseRejectsExpiredDeadline\n[PASS] testCourseReusePreservesHistoricalNullDeadline\n[PASS] testCourseReuseReturnsFrozenOperationReferences\n[PASS] testCourseReuseRejectsNotifiedIntent\n[PASS] testUsocReuseRejectsImpossibleCalendarDate\n[PASS] testUsocReuseRejectsExpiredDeadline\n[PASS] testUsocReusePreservesHistoricalNullDeadline\n[PASS] testUsocReuseReturnsFrozenOrder\n[PASS] testUsocReuseRejectsSnapshotTampering\n[PASS] testUsocReuseRejectsReviewState\n[PASS] testUsocReuseRejectsExistingNotification\n[PASS] testPrePayRejectsWhitespaceInStoredBankOrder\n[PASS] testCourseReuseRejectsMalformedStoredBankOrder\n[PASS] testUsocReuseRejectsMalformedStoredBankOrder\n[PASS] testCourseProducerDoesNotTrimSuppliedBankOrder\n[PASS] testCourseProducerPreservesValidCaseExactOrder\n24 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc063-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc063-expiry-probe.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] initial-read: expired intent rejected\n[PASS] duplicate-key-recovery: expired intent rejected\n2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc063-course-status-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] CURS:legacy-null\n[PASS] CURS:future\n[PASS] CURS:near-future-utc\n[PASS] CURS:near-past-utc\n[PASS] CURS:expired\n[PASS] CURS:invalid-calendar\n[PASS] CURS:malformed-expiry\n[PASS] CURS:cancelled\n[PASS] CURS:review\n[PASS] CURS:unknown-state\n[PASS] CURS:bank-rejected-after-ttl\n[PASS] CURS:review-notification\n[PASS] CURS:validated-no-job-after-ttl\n[PASS] CURS:queued-after-ttl\n[PASS] CURS:confirmed-after-ttl\n[PASS] CURS:incomplete-processed\n[PASS] CURS:incident\n[PASS] CURS:cancelled-with-callback\n[PASS] CURS:case-insensitive-lookup\n[PASS] CURS:missing-stored-order\n[PASS] CURS:wrong-idpag\n[PASS] CURS:missing-intent\n[PASS] USOC_ALUMNE:legacy-null\n[PASS] USOC_ALUMNE:future\n[PASS] USOC_ALUMNE:near-future-utc\n[PASS] USOC_ALUMNE:near-past-utc\n[PASS] USOC_ALUMNE:expired\n[PASS] USOC_ALUMNE:invalid-calendar\n[PASS] USOC_ALUMNE:malformed-expiry\n[PASS] USOC_ALUMNE:cancelled\n[PASS] USOC_ALUMNE:review\n[PASS] USOC_ALUMNE:unknown-state\n[PASS] USOC_ALUMNE:bank-rejected-after-ttl\n[PASS] USOC_ALUMNE:review-notification\n[PASS] USOC_ALUMNE:validated-no-job-after-ttl\n[PASS] USOC_ALUMNE:queued-after-ttl\n[PASS] USOC_ALUMNE:confirmed-after-ttl\n[PASS] USOC_ALUMNE:incomplete-processed\n[PASS] USOC_ALUMNE:incident\n[PASS] USOC_ALUMNE:cancelled-with-callback\n[PASS] USOC_ALUMNE:case-insensitive-lookup\n[PASS] USOC_ALUMNE:missing-stored-order\n[PASS] USOC_ALUMNE:wrong-idpag\n[PASS] USOC_ALUMNE:missing-intent\n[PASS] excluded-source:PACK\n[PASS] excluded-source:GRUP\n[PASS] excluded-source:REGAL\n[PASS] excluded-source:USOC_ENTITAT\n[PASS] excluded-source:WITHDRAWN_COURSE_DEBT\n[PASS] excluded-source:UNKNOWN\n50 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc112-course-usoc-expiry-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] testPrePayRejectsImpossibleCalendarDate\n[PASS] testPrePayRejectsExpiredDeadline\n[PASS] testPrePayRejectsMissingDeadline\n[PASS] testPrePayRejectsReviewState\n[PASS] testPrePayRejectsBankIncompatibleOrder\n[PASS] testPrePayPreservesValidUtcDeadlineWithNonUtcHost\n[PASS] testPrePayRejectsUnnormalizedIsoTimestamp\n[PASS] testCourseReuseRejectsImpossibleCalendarDate\n[PASS] testCourseReuseRejectsExpiredDeadline\n[PASS] testCourseReusePreservesHistoricalNullDeadline\n[PASS] testCourseReuseReturnsFrozenOperationReferences\n[PASS] testCourseReuseRejectsNotifiedIntent\n[PASS] testUsocReuseRejectsImpossibleCalendarDate\n[PASS] testUsocReuseRejectsExpiredDeadline\n[PASS] testUsocReusePreservesHistoricalNullDeadline\n[PASS] testUsocReuseReturnsFrozenOrder\n[PASS] testUsocReuseRejectsSnapshotTampering\n[PASS] testUsocReuseRejectsReviewState\n[PASS] testUsocReuseRejectsExistingNotification\n[PASS] testPrePayRejectsWhitespaceInStoredBankOrder\n[PASS] testCourseReuseRejectsMalformedStoredBankOrder\n[PASS] testUsocReuseRejectsMalformedStoredBankOrder\n[PASS] testCourseProducerDoesNotTrimSuppliedBankOrder\n[PASS] testCourseProducerPreservesValidCaseExactOrder\n24 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-n",
+        "web/tests/course_candidate_intent_return_contract_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "{\n    \"scope\": \"client-intent -> private PHP session -> client-status; offline contracts only\",\n    \"setup_complete\": true,\n    \"exception_class\": null,\n    \"expected_checks\": 50,\n    \"checks\": [\n        {\n            \"name\": \"intent returns the original validated values\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"return selector contains no enrollment or order\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"same intent reuses its selector\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"same intent does not extend expiry\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"validated string ID becomes exact session ID\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"session lock is released before status transport\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"session file really exists in isolated directory\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"intent signs its original body and correct endpoint\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"intent preserves the supplied billing object\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"intent retains TLS verification options\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"two attempts receive distinct selectors\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"first selector still resolves to first attempt\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"second selector resolves only to second attempt\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"read preserves authoritative synthetic state PENDING\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"read preserves authoritative synthetic state PROCESSING\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"read preserves authoritative synthetic state REJECTED\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"read preserves authoritative synthetic state REVIEW\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"read preserves authoritative synthetic state CANCELLED\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"read preserves authoritative synthetic state CONFIRMED\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status refreshes never invoke the intent creator\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"all status reads release the session lock\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status request has correct identity and HMAC 0\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status request has correct identity and HMAC 1\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status request has correct identity and HMAC 2\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status request has correct identity and HMAC 3\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status request has correct identity and HMAC 4\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status request has correct identity and HMAC 5\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"each status read gets a fresh anti-replay request ID\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"CONFIRMED without uuid_payment is not success\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"CONFIRMED without uuid_factura is not success\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status cannot coerce a fractional enrollment ID\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status cannot change the order case\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"unknown status is not bank rejection or confirmation\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status timeout is recoverable unavailability\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status failures do not call the intent creator\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"invalid intent rejected before remember: fractional id\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"invalid intent rejected before remember: wrong amount\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"invalid intent rejected before remember: wrong currency\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"invalid intent rejected before remember: terminal coercion\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"invalid intents created no extra return contexts\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"missing selector never resolves latest attempt\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"unrelated selector never resolves latest attempt\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"lost session cannot recover from public selector alone\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"DEV selector is not accepted on another host\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"status cannot leave DEV with mismatched config\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"invalid environment rejected before status transport\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"same-origin no-referrer POST reuses its context\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"cross-site null origin cannot bind context\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"expired first context cannot fall back to second\",\n            \"passed\": true\n        },\n        {\n            \"name\": \"second context survives first expiry\",\n            \"passed\": true\n        }\n    ],\n    \"passed\": 50,\n    \"failed\": 0,\n    \"not_executed\": [\n        \"registration handler\",\n        \"full checkout HTTP\",\n        \"browser SameSite\",\n        \"MySQL\",\n        \"callback and worker\",\n        \"Redsys\",\n        \"SMTP\",\n        \"PDF\",\n        \"AEAT\",\n        \"hosting\",\n        \"complete repository suites\"\n    ],\n    \"ready_to_activate\": false\n}\n",
+      "stderr": ""
+    }
+  ],
+  "lint": [
+    {
+      "path": "sif/public/api/redsys/callback.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/public/api/redsys/callback.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/public/api/redsys/course-intent.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/public/api/redsys/course-intent.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/public/api/redsys/course-status.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/public/api/redsys/course-status.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/public/api/redsys/gift-intent.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/public/api/redsys/gift-intent.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/public/api/redsys/group-intent.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/public/api/redsys/group-intent.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/public/api/redsys/intents/create.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/scripts/process-redsys-callback-queue.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/scripts/process-redsys-callback-queue.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Domain/UuidGenerator.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Exception/SifException.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Repository/RedsysCallbackQueueRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Repository/RedsysNotificationRepository.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Repository/RedsysNotificationRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Repository/RedsysPaymentIntentRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/CourseIntentSnapshotValidator.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/PrismaStudentCourseCheckoutService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysCallbackService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackWorker.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysCallbackWorker.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysCoursePaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysCoursePaymentStatusService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysDsOrderGenerator.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysDsOrderGenerator.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysGiftPaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysGiftPaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysGroupPaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysOrderCriticalSection.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysOrderCriticalSection.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysPackPaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysPaymentIntentService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysSignatureValidator.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysSignatureValidator.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/RedsysUsocInvoiceService.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/Service/UsocCheckoutModelPolicy.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Service/UsocCheckoutModelPolicy.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/autoload.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Support/Assert.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Unit/Uc112CourseUsocExpiryTest.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Unit/Uc112CourseUsocExpiryTest.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/run-uc063-course-status-offline.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc063-course-status-offline.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/run-uc063-expiry-probe.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc063-expiry-probe.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/run-uc063-mysql-races.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc063-mysql-races.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/run-uc063-offline.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc063-offline.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/run-uc112-course-usoc-expiry-offline.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc112-course-usoc-expiry-offline.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/SifRedsysCourseIntentClient.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/SifRedsysCourseIntentClient.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/ajax/consultar_estat_pagament_curs.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/ajax/consultar_estat_pagament_curs.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/inc/PayCourseReturnContext.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/inc/PayCourseReturnContext.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/inc/PayCourseStatusClient.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/inc/PayCourseStatusClient.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/inc/PrismaPayUrls.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/inc/PrismaPayUrls.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/pagina_efectuar_pagament_automatic.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/pagina_efectuar_pagament_automatic.php\n",
+      "stderr": ""
+    },
+    {
+      "path": "web/tests/course_candidate_intent_return_contract_test.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/tests/course_candidate_intent_return_contract_test.php\n",
+      "stderr": ""
+    }
+  ],
+  "parent_regression": {
+    "parent_commit": "0732fc53becad2b4bc2b0ecf4a6c0c94d943021f",
+    "exit_code": 1,
+    "stdout": "[PASS] CURS:legacy-null\n[PASS] CURS:future\n[PASS] CURS:near-future-utc\n[PASS] CURS:near-past-utc\n[PASS] CURS:expired\n[PASS] CURS:invalid-calendar\n[PASS] CURS:malformed-expiry\n[PASS] CURS:cancelled\n[PASS] CURS:review\n[PASS] CURS:unknown-state\n[PASS] CURS:bank-rejected-after-ttl\n[PASS] CURS:review-notification\n[PASS] CURS:validated-no-job-after-ttl\n[PASS] CURS:queued-after-ttl\n[PASS] CURS:confirmed-after-ttl\n[PASS] CURS:incomplete-processed\n[PASS] CURS:incident\n[PASS] CURS:cancelled-with-callback\n[PASS] CURS:case-insensitive-lookup\n[PASS] CURS:missing-stored-order\n[PASS] CURS:wrong-idpag\n[PASS] CURS:missing-intent\n[FAIL] USOC_ALUMNE:legacy-null: Course payment status not found\n[FAIL] USOC_ALUMNE:future: Course payment status not found\n[FAIL] USOC_ALUMNE:near-future-utc: Course payment status not found\n[FAIL] USOC_ALUMNE:near-past-utc: Course payment status not found\n[FAIL] USOC_ALUMNE:expired: Course payment status not found\n[FAIL] USOC_ALUMNE:invalid-calendar: Course payment status not found\n[FAIL] USOC_ALUMNE:malformed-expiry: Course payment status not found\n[FAIL] USOC_ALUMNE:cancelled: Course payment status not found\n[FAIL] USOC_ALUMNE:review: Course payment status not found\n[FAIL] USOC_ALUMNE:unknown-state: Course payment status not found\n[FAIL] USOC_ALUMNE:bank-rejected-after-ttl: Course payment status not found\n[FAIL] USOC_ALUMNE:review-notification: Course payment status not found\n[FAIL] USOC_ALUMNE:validated-no-job-after-ttl: Course payment status not found\n[FAIL] USOC_ALUMNE:queued-after-ttl: Course payment status not found\n[FAIL] USOC_ALUMNE:confirmed-after-ttl: Course payment status not found\n[FAIL] USOC_ALUMNE:incomplete-processed: Course payment status not found\n[FAIL] USOC_ALUMNE:incident: Course payment status not found\n[FAIL] USOC_ALUMNE:cancelled-with-callback: Course payment status not found\n[PASS] USOC_ALUMNE:case-insensitive-lookup\n[PASS] USOC_ALUMNE:missing-stored-order\n[PASS] USOC_ALUMNE:wrong-idpag\n[PASS] USOC_ALUMNE:missing-intent\n[PASS] excluded-source:PACK\n[PASS] excluded-source:GRUP\n[PASS] excluded-source:REGAL\n[PASS] excluded-source:USOC_ENTITAT\n[PASS] excluded-source:WITHDRAWN_COURSE_DEBT\n[PASS] excluded-source:UNKNOWN\n32 passed, 18 failed\n",
+    "stderr": ""
+  },
+  "candidate_files": [
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "git_blob_sha": "524c3d80459e4ca47a1476f0b6235d1d31b5f54e"
+    },
+    {
+      "path": "sif/tests/run-uc063-course-status-offline.php",
+      "git_blob_sha": "c63b721db929e0c8dba118618042b8388bde7639"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/17-reauditoria-estat-i-recuperacio-2026-10-16.md",
+      "git_blob_sha": "dc023cdac6364c2434a3d2e18a3226c06bec3018"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-063/18-cobertura-nucli-i-retorn-usoc-2026-10-16.md",
+      "git_blob_sha": "44b4e09c8778c63fb31f1a927f8a9357daff576d"
+    }
+  ]
+}

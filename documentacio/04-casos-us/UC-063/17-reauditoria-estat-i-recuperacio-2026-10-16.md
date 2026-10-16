@@ -1,5 +1,7 @@
 # UC-063 · Reauditoria i correcció de recuperació CURS
 
+> **Continuació:** [18 · Cobertura del nucli i retorn USOC](18-cobertura-nucli-i-retorn-usoc-2026-10-16.md). **SUPERADA PER l'ampliació de #993** la limitació a CURS i els recomptes del primer commit: lector CURS/USOC_ALUMNE i 50 casos. La resta d'aquest document conserva el tall i les evidències originals; cap merge o prova d'entorn queda implícit.
+
 **Tall immutable:** `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4` (arbre `4acbe126b9719c44bcd8c030f28129cff73d4df5`). Reconsultat abans de preparar la publicació. **UC PARCIAL, no acabada; NO-GO operatiu.** Fonts completes recuperades selectivament via connector, no clon complet ni prova d'instal·lació. Els blobs de base i les execucions consten a [l'evidència](../../05-proves-i-evidencies/UC-063/2026-10-16-estat-recuperacio.json).
 
 ## Regles i límit de la revisió
