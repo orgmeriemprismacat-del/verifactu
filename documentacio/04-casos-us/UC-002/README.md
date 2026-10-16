@@ -5,9 +5,10 @@
 - [Implementació actual del canal ordinari, cerca i repartiment transaccional](2026-10-16-canal-ordinari-i-repartiment.md): components, regles, proves i bloquejos.
 - [Projecció monetària WEB postcommit i recuperació](2026-10-16-projeccio-web-postcommit.md): projector per lots, handoff CURS, configuració i dependències actuals.
 - [Reauditoria main, procedència i recuperació del resultat](2026-10-16-main-resultat-i-recuperacio.md).
+- [Confirmació opt-in de rebut manual, outbox, rol/CSRF/HMAC i recuperació](2026-10-17-rebut-manual-confirmat-outbox.md): implementat en branca; 503 als endpoints; cap SMTP activat.
 - [Històric de la candidata: projecció, atribució i integritat](2026-10-15-reauditoria-confirmed-workspace.md).
 
-La pàgina i els tres AJAX de cerca, detall i cobrament mantenen 503 incondicional. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
+La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
 
 Ordres de prova local (PHP amb mbstring):
 
@@ -19,6 +20,7 @@ php sif/tests/run-uc002-net-capacity-offline.php
 php sif/tests/run-uc002-ordered-enrollment-offline.php
 php sif/tests/run-uc002-web-projection-offline.php
 php sif/tests/run-uc002-web-projection-cli-offline.php
+bash sif/tests/run-uc002-manual-notice-offline.sh
 ```
 
-Les proves amb PDO simulat i HTTP a loopback no substitueixen MySQL 8, HMAC/sessió reals, SMTP, navegador ni PRE/PROD. La projecció WEB ordinària ja està implementada en candidata, desactivada i pendent d'entorn; no cobreix totes les variants ni dades històriques inconsistents. Continuen pendents notificació manual/modal, origen sense factura, circuits específics i integració. El probe separat de notificació retorna exit 3 KNOWN GAP. Els documents anteriors es conserven amb SUPERADA PER acotada i els seus límits.
+Les proves amb PDO simulat i HTTP a loopback no substitueixen MySQL 8, HMAC/sessió reals, SMTP, navegador ni PRE/PROD. La projecció WEB ordinària ja està implementada en candidata, desactivada i pendent d'entorn; no cobreix totes les variants ni dades històriques inconsistents. El rebut manual ordinari ja té productor, cua, compositor i consumidor preparats en #903 (amb ruta HTTP expressament inactiva); la notificació d'observacions/fraccions del modal antic continua pendent i no s'ha assimilat al rebut. Continuen pendents l'origen sense factura, els circuits específics i la integració. El probe separat de notificació retorna exit 3 KNOWN GAP. Els documents anteriors es conserven amb SUPERADA PER acotada i els seus límits.
