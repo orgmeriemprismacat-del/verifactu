@@ -37,6 +37,13 @@ final class RedsysPaymentIntentService
             throw SifException::conflict('Withdrawn-course payment intent is disabled');
         }
 
+        // Preserve the canonical signed-bank identity boundary from main:
+        // validate BEFORE the school-takeover guard or any legacy SQL reads.
+        // These exact values are the ones persisted and signed by Redsys.
+        $dsOrder = $this->dsOrder($input['ds_order'] ?? null);
+        $currency = $this->currency($input['currency'] ?? 'EUR');
+        $terminal = $this->terminal($input['terminal'] ?? null);
+
         // Defense in depth against lower-level callers bypassing the
         // original course/group checkout endpoints. The assumption ledger
         // remains authoritative after switching the execution flag OFF.
@@ -71,13 +78,13 @@ final class RedsysPaymentIntentService
 
         $intent = [
             'uuid_intent' => $this->uuidGenerator->generate(),
-            'ds_order' => $this->dsOrder($input['ds_order'] ?? null),
+            'ds_order' => $dsOrder,
             'idpag' => $idpag,
             'source_type' => $sourceType,
             'source_id' => $sourceId,
             'expected_amount' => $expectedAmount,
-            'currency' => $this->currency($input['currency'] ?? 'EUR'),
-            'terminal' => $this->terminal($input['terminal'] ?? null),
+            'currency' => $currency,
+            'terminal' => $terminal,
             'snapshot_json' => $snapshotJson,
             'status' => 'PENDING',
             'created_by' => isset($input['created_by']) ? trim((string) $input['created_by']) : null,
@@ -456,12 +463,20 @@ final class RedsysPaymentIntentService
 
     private function dsOrder(mixed $value): string
     {
-        $dsOrder = trim((string) $value);
-        if ($dsOrder === '') {
+        // Never silently normalize an externally supplied bank identifier:
+        // the merchant signature and the persisted order must use exact bytes.
+        $dsOrder = (string) $value;
+        if (trim($dsOrder) === '') {
             throw SifException::validation('Redsys payment intent DS_ORDER is required');
         }
-        if (strlen($dsOrder) > 40) {
-            throw SifException::validation('Redsys payment intent DS_ORDER is too long');
+        // The signed Redsys ingress journal accepts only 4-12 alphanumeric
+        // characters with four leading digits. Enforce the same contract
+        // before persisting a new intent, not after the customer has paid.
+        // Existing historical rows remain untouched by this input guard.
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::validation(
+                'Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits'
+            );
         }
 
         return $dsOrder;
@@ -488,9 +503,11 @@ final class RedsysPaymentIntentService
 
     private function currency(mixed $value): string
     {
-        $currency = strtoupper(trim((string) $value));
-        if (strlen($currency) !== 3) {
-            throw SifException::validation('Redsys payment intent currency must have three characters');
+        // The signed Redsys callback boundary only accepts EUR (978).
+        // Do not create an intent the fiscal consumer cannot correlate.
+        $currency = strtoupper((string) $value);
+        if ($currency !== 'EUR') {
+            throw SifException::validation('Redsys payment intent currency must be EUR');
         }
 
         return $currency;
@@ -511,12 +528,14 @@ final class RedsysPaymentIntentService
 
     private function terminal(mixed $value): string
     {
-        $terminal = trim((string) $value);
-        if ($terminal === '') {
+        // The merchant terminal is a 1-3 digit bank identifier; do not
+        // normalize signed terminal bytes from a generic API caller.
+        $terminal = (string) $value;
+        if (trim($terminal) === '') {
             throw SifException::validation('Redsys payment intent terminal is required');
         }
-        if (strlen($terminal) > 20) {
-            throw SifException::validation('Redsys payment intent terminal is too long');
+        if (preg_match('/^[0-9]{1,3}$/D', $terminal) !== 1) {
+            throw SifException::validation('Redsys payment intent terminal must be 1-3 digits');
         }
 
         return $terminal;
