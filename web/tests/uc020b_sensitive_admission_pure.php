@@ -36,13 +36,15 @@ if ($writer === false) {
     $first = strpos($writer, 'UC020bSensitiveDiscountAdmission::rejectionStatus($numTipusDescompte->obtenirNumero())');
     $connect = strpos($writer, '$connexio = new ConnexioBBDDSTMT()');
     $second = strpos($writer, 'UC020bSensitiveDiscountAdmission::rejectionStatus($tipusDescompte)');
-    $idpag = strpos($writer, '$hashIdPag = base64_encode');
-    if ($first === false || $second === false || $connect === false || $idpag === false
-        || !($first < $connect && $second < $idpag)) {
+    $idpag = strpos($writer, '$connexio->reserveIdPag()');
+    $smtp = strpos($writer, '$mailCopiaInsc = new MailSMTPComvive');
+    if ($first === false || $second === false || $connect === false
+        || $idpag === false || $smtp === false
+        || !($first < $connect && $second < $idpag && $second < $smtp)) {
         ++$failed;
-        fwrite(STDERR, '[FAIL] writer gates not before connection/IDPAG' . PHP_EOL);
+        fwrite(STDERR, '[FAIL] writer guards not before DB/IDPAG reserve/SMTP' . PHP_EOL);
     } else {
-        echo '[PASS] writer guards precede DB / payment URL', PHP_EOL;
+        echo '[PASS] writer guards precede DB / IDPAG reserve / SMTP', PHP_EOL;
     }
 }
 echo 'UC-020b admission: ', count($cases), ' cases, ', $failed, ' failures', PHP_EOL;

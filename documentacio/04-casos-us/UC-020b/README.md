@@ -125,3 +125,8 @@ El primer commit del guard WEB en aquesta PR partia del blob antic e07c92e348e41
 ## 10. Verificació CI del tall reconciliat
 
 Commit ba10bdcbea5a8dd1416bcea10b5d839290d6ef2b: onze workflow-runs GitHub Actions conclouen failure; inspeccionats dotze jobs amb **steps=[]** tots dotze. No s'ha executat cap pas de CI; aquests failures no s'han comptat com regressions de codi. Els 27 casos purs PASS són execució local aïllada de blobs SHA exactes anteriors a la reconciliació del writer; el helper i la política no han canviat durant la reconciliació. Al checkout complet i a hosting continua sense haver-hi execució acreditada.
+
+
+## 11. Enduriment del test de wiring WEB
+
+El runner `web/tests/uc020b_sensitive_admission_pure.php` ara exigeix que els guards apareguin abans de `ConnexioBBDDSTMT`, de la reserva real `reserveIdPag()` i del primer SMTP executable, no només abans de construir l'URL de pagament. Les vint entrades de tipologia del helper romanen inalterades. El test de wiring requereix el writer complet al checkout; en el sandbox limitat de PHP continua SKIP, i s'ha contrastat per separat sobre el fitxer de GitHub `9f7cfb4a...`. Les comprovacions del servei de decisió i custòdia encara resten pendents.
