@@ -50,3 +50,7 @@ node web/tests/uc020d_release_staged_dependencies_gate.cjs --require-complete
 **Pendent d'entorn i permís específic:** test MySQL 8 de dues connexions amb `sif_legacy_test_priceguard*` buit i doble opt-in; comprovació d'engines, índexs i duplicats del servidor real, SELECT-only del preflight `2026_10_17_uc020d_course_binding_readonly.sql`; navegador/POST/DNI, SMTP sink/redirect, Redsys sandbox, treballador/cua, payload fiscal, AEAT/Factura/QR, paquet WEB/PAY real i proves DEV/PRE. Cap operació d'aquestes s'ha executat ni s'ha activat cap flag.
 
 **Conclusió de codi:** els camins UNIQUE i MEETING, la privadesa del preview, la persistència acadèmica i el snapshot fiscal tenen implementació preparada a la branca de consolidació. **NO-GO d'acceptació operativa** fins a la decisió comercial pendent, reconciliació final amb qualsevol nou merge a main i qualificació dels entorns. Les branques històriques es preserven com a antecedents i queden **SUPERADES PARCIALMENT** per aquesta consolidació, no es tanquen automàticament.
+
+## Evidència tècnica del forward-port
+
+- [Resultats locals purs, invariants estàtiques, manifest i CI sense steps (17/10/2026)](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md). **PASS:** 26 proves pures de mètodes aïllats, 19 invariants estàtiques, 14 dependències de manifest. **NO EXECUTAT:** suite integrada de 154, tests MySQL i E2E.
