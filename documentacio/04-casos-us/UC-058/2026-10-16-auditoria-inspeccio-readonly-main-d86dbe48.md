@@ -1,0 +1,70 @@
+# UC-058 — Auditoria de l'outbox i inspecció privada de només lectura (16/10/2026)
+
+**Abast:** gestor d'outbox de notificacions SIF i dependències estrictament relacionades; no es crea cap segon consumidor SMTP. **Main auditat:** `d86dbe48e24dc3156296b071f99cc0354ad4f418`. Treball selectiu propi: `audit/uc058-outbox-inspection-20261016` (aquesta branca). **Estat:** implementat només en branca, NO integrat/no desplegat, NO-GO operatiu global.
+
+## Governança i versions
+
+Revisats `AGENTS.md`, `README.md`, `documentacio/README.md`, `sif/README.md`, `sif/config/ENVIRONMENTS.md`, `00-control/01-governanca/registre-decisions.md` i `PROTOCOL-DECISIONS-2026-10-11.md`. Respectar la decisió `DEC-UC014-PAY-PHPMAILER-2026-10-14-04`, la bústia QA de DEV, els límits de transport i l'estricta jerarquia `SUPERADA PER`.
+
+- **Integrades a main:** [#909](https://github.com/orgmeriemprismacat-del/verifactu/pull/909) (preparació de plantilla/SMTP abans del claim CURS) i [#951](https://github.com/orgmeriemprismacat-del/verifactu/pull/951) (consulta de `SENT/SENDING/FAILED/CANCELLED` sense WEB/SMTP). La [fitxa canònica](README.md) conté antecedents que ja es declaren SUPERATS PER la nota d'integració del 16/10; no reescriure la història.
+- **Només en PR, no integrades:** [#969](https://github.com/orgmeriemprismacat-del/verifactu/pull/969), HEAD `fcdc879fcf33d2548b53a648577750b0c07a04a5` (CURS: versió v1 estricta, entorns normalitzats, dry-run, lot, replay històric). La branca té 2 commits propis i, en comparar amb el main auditat, **102 commits per darrere**. Les decisions `DEC-UC058-BATCH-PRECLAIM-2026-10-16-01` i `DEC-UC058-HISTORICAL-RECEIPT-2026-10-16-02` consten al registre **d'aquesta PR** com a aprovades i implementades en branca; no consten encara a `main`, ni s'han repetit/aprovat en aquest lot. Abans de fusionar-la cal conciliació selectiva amb main i el registre actual, no substituir-lo amb la versió antiga.
+- **Altres fronts propietaris:** [#902](https://github.com/orgmeriemprismacat-del/verifactu/pull/902), HEAD `7bd5c3344b1dd2eb8cb10776cbb77b44ed3b34e1`, transport PACK/compra REGAL + manifest PAY; [#882](https://github.com/orgmeriemprismacat-del/verifactu/pull/882), HEAD `2eadce6db2aa0f5c8c7e531a8e16fb552a156231`, i [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976), HEAD `38583e0042d39bc80a21445cb16ef46a42892dc5`, productor/recuperació GRUP. Cap d'aquests fitxers propietaris no s'ha modificat aquí.
+
+## Recorregut auditat (estàtic, no equival a E2E)
+
+1. Productors `CoursePaymentNotificationService`, `PackPaymentNotificationService`, `GiftPaymentNotificationService`, `GroupPaymentNotificationService` i els bundles de reserva/bescanvi REGAL creen missatges amb `NotificationOutboxRepository::enqueue()`, hash del destinatari, versió i clau d'idempotència. Cal comprovar per canal la ruta invocant, transacció real i confirmació de cobrament; la presència de la classe no garanteix connexió. PACK/GRUP tenen vies de liquidació compartida que admeten callback dins del commit SIF; REGAL conserva punts postcommit pendents de recuperació del front propietari.
+2. `notification_outbox` conserva missatge/estat/dades congelades i `notification_delivery_attempt` conserva intent/canal/estat/resultat. Esquemes a `sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql` i cancel·lació a `2026_10_08_000002_add_notification_cancellation.sql`. **La presència dels DDL a Git no acredita migracions aplicades al hosting.**
+3. `NotificationOutboxDeliveryService::claim` bloqueja sota transacció (journal UC-111 abans de fila outbox quan aplica), deixa un intent `SENDING` i només un claim positiu autoritza el transport. `complete()` marca `SENT` davant acceptació SMTP acreditada o `FAILED` davant no-acceptació coneguda. `cancelPending()` conserva traça d'obsolescència.
+4. CURS té worker privat `sif/scripts/process-course-notification-outbox.php`, hash SHA-256 revalidat amb inscripció WEB, vendor PHPMailer propi PAY, redirecció DEV a `SIF_DEV_SMTP_TEST_RECIPIENT` i ordenació preclaim integrada #909/#951. El lot/dry-run/replay de #969 **no** és funcionalitat de main. El worker CURS no adjunta PDF.
+5. Error abans del claim: no es pot marcar `SENDING` si manca WEB/SMTP/plantilla; l'automatització de la selecció i errors repetits de main té límits documentats. Error/timeout després de claim: `SENDING` ambigu, **no reenviament automàtic**. `FAILED` exigeix revisió; `SENT` acredita acceptació del canal, no lliurament o lectura pel destinatari. Un enllaç o PDF requereix els seus permisos i artefactes verificats.
+6. Altres plantilles: #902 prepara transport PACK i compra REGAL sense CURS; GRUP té propietaris #882/#976; reserva/bescanvi REGAL, USOC, TALLER, avisos UC-111 i panell SIF/INTRANET tenen contractes propis. `DashboardNotificationService` tracta la safata `sif_panel_notification`, **no** és el journal SMTP de `notification_outbox`.
+
+## Matriu de procedència i classificació
+
+| Fitxer o família | SHA / referència revisada | Classificació |
+| --- | --- | --- |
+| `sif/src/Repository/NotificationOutboxRepository.php` | main blob `40e45329e0ce462b345871d7519d4a52abc56282` | **JA CONSOLIDAT**; alta idempotent |
+| `sif/src/Service/NotificationOutboxDeliveryService.php` | main blob `635a8767f80a9d8749b7c7062c2bfe478f0f28ad` | **JA CONSOLIDAT**; claim, complete, cancel i journal |
+| `sif/tests/Integration/NotificationOutboxDeliveryServiceTest.php` | main blob `6111a563e7663749748e0f9a43ca4c7c0d958c41` | **JA CONSOLIDAT**; proves MySQL no executades aquí |
+| `sif/scripts/process-course-notification-outbox.php` | main blob `191537d9479b36836d36429fbec5cd25cd6c3162` | **JA CONSOLIDAT PARCIAL** a main; **PENDENT DE PROMOCIÓ** funcionalitats de #969 (blob `f5009ba8cda9bafc47336c39ed01e8f32ff375d5`) |
+| `sif/src/Service/CoursePaymentNotificationService.php` | main blob `945c7c8be60f951d1670d2df5d994d5e27c587fb` | **JA CONSOLIDAT PARCIAL**; replay històric **PENDENT DE PROMOCIÓ** #969 |
+| `sif/src/Service/{Pack,Gift,Group}PaymentNotificationService.php` | main; propietat específica per canal | **JA CONSOLIDAT PARCIAL**; transport/recuperació encara de #902/#882/#976 |
+| `sif/scripts/run-payment-notifications.php` i `NotificationMailComposer/Transport` | #902; no al main consultat | **PENDENT DE PROMOCIÓ**; no duplicar |
+| `sif/src/Service/NotificationOutboxStatusInspector.php` | nou d'aquest lot | **ADAPTAT / NOU EN BRANCA**; lector genèric acotat |
+| `sif/scripts/inspect-notification-outbox.php` | nou d'aquest lot | **ADAPTAT / NOU EN BRANCA**; CLI privat read-only |
+| `sif/tests/run-uc058-status-inspector-pure.php` | nou d'aquest lot | **ADAPTAT / NOU EN BRANCA**; regressió sintètica, pendent execució |
+| `sif/config/pay-domain-deployment.json` | main blob `c1d4e4d2e8cdb4696edaf2f9117a37e2e5d70082` | **PENDENT DE PROMOCIÓ/REVISIÓ** de dues entrades del nou lector per **propietari #902**; cap segon manifest |
+| `codi-drive/web-actual/MailSMTPComvive.php` | blob `8fd9d1f625a2045cdd628df88b906d6d7f6894df` | **SUBSTITUÏT com a patró SIF**; `send()` en constructor |
+| `original/web/MailSMTPComvive.php` | blob `012059c0c2a08b19b1662c77a4097c76810ae7cd` | **HISTÒRIC** immutable; no copiar |
+| `web/MailSMTPComvive.php` | main blob `a94b99f3219e5c91923721722d3acc64a2125c33` | **PENDENT DE DETERMINAR** per canal WEB; no retirar dins UC-058 |
+| Fitxa antiga `documentacio-pendent-validacio/06-fitxes-funcionals/uc-058.md` i UML | document històric no revalidat | **SUBSTITUÏT PARCIALMENT COM A DIAGNÒSTIC** per main/README actual; conservar sense promoció global |
+
+Les divergències del llegat amb SIF **no impliquen per si soles un error**: corresponen a canals i contractes diferents; només es rebutja copiar el patró de correu amb efecte de constructor al worker SIF.
+
+## Nou lot implementat: consulta SIF informativa sense efectes
+
+L'outbox tenia `claim/complete`, però no una consulta genèrica privada i independent de transport per examinar les metadades dels intents en una incidència. S'afegeixen un servei reutilitzable i un CLI **fora de `sif/public/`**. Invocació prevista (no executada):
+
+```sh
+php sif/scripts/inspect-notification-outbox.php 11111111-1111-4111-8111-111111111111
+```
+
+Accepta exactament un UUID vàlid i torna JSON de només observació: plantilla, versió, estat, disposició, si requereix revisió, temps i **màxim cinc** intents recents amb estat/codi sanititzat i només un indicador de presència de referència del proveïdor. No retorna `PAYLOAD_JSON`, correu, hash, `PROVIDER_REF` ni `ERROR_DETAIL`; no fa `claim`, `complete`, `cancel`, ni transport, documents, fiscalitat o enviament. Només SELECT de negoci; la factoria de connexió executa `SET NAMES utf8mb4` a nivell de sessió. La consulta són dues lectures sense snapshot transaccional i pot veure una cursa: `consistent_snapshot=false`. `SENDING` i `FAILED` són de revisió manual, `SENT` no significa recepció acreditada. Cap operació correctiva automàtica.
+
+**Límit crític:** nova classe/CLI estan només en branca. El manifest PAY està en el front #902. Si se'n vol l'ús al hosting, el propietari del manifest haurà d'afegir `src/Service/NotificationOutboxStatusInspector.php` i `scripts/inspect-notification-outbox.php` dins la llista PAY i passar el preflight del builder; no editar en competència. Desplegament i drets CLI del compte operador requereixen autorització separada.
+
+## Proves i evidència — estats independents
+
+- **Revisió estàtica real:** comparativa GitHub de main/#969 i fitxers canònics, DDL, codi legacy i propietat PR. El test de contracte estructural V8 del nou lector, si s'executa, ha de registrar resultat independent dels de PHP.
+- **Prova PHP escrita, encara NO EXECUTADA per ajornament exprés vigent:** `php sif/tests/run-uc058-status-inspector-pure.php`, amb PDO simulat: consulta únicament SELECT, UUID correcte, cinc intents màxim, presència de ref sense exposar-la, `SENDING`, `SENT`, `FAILED`, `CANCELLED`, desconegut i absent. `php -l` dels tres nous PHP també ajornat.
+- **NO EXECUTAT (gate d'entorn):** MySQL8/pdo_mysql de `NotificationOutboxDeliveryServiceTest`, migracions efectives, dos workers reals, bloquejos de journal, SMTP sandbox/captura, fallada preclaim, timeout i accident postacceptació, prova PAY-DEV/TEST/PRE, PDF/QR, Redsys i E2E. No declarar CI PASS sense jobs/steps efectius.
+- **NO AUTORITZAT:** merge, deploy, FTP, migracions BD, flags i enviament real.
+
+## Dependències i criteris de sortida
+
+1. **#969:** reconciliar amb main nou i `registre-decisions.md`, preservar aprovacions i tests propis, no copiar versions antigues; executar els casos ajornats quan s'autoritzi. Sense això el worker CURS complet és només candidat en PR.
+2. **#902:** garantir un sol consumidor per plantilla; reconciliar manifest i incloure el lector privat si és necessari operativament. No suposar PDF READY només per outbox. Tractar la finestra fiscal-postcommit REGAL en el seu front.
+3. **#882/#976:** integrar productor GRUP i transport quan tingui pròpia evidència, sense competir aquí.
+4. **Entorn i govern:** verificar esquema `notification_outbox/notification_delivery_attempt`, cancel·lació, permisos de lectura i correlació d'intents; definir procediment humà d'incident `SENDING` amb evidència externa. Les proves i desplegaments requereixen aprovació separada.
+
+**Resultat d'aquest lot:** implementació **parcial** del diagnòstic, documentada i versionada en branca pròpia; **UC-058 global NO TANCADA**. Cap merge ni canvi d'entorn.
