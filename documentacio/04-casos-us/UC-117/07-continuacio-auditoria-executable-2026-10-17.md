@@ -1,3 +1,11 @@
+> **RECONSULTA POSTERIOR DEL MAIN — 17/10/2026.** `main` avança de `89859625f94629c56d83649cf7c62358a962f22d` a `62939a416fcce1029a1275879a18b01fcc55bc5b` (#1041 PAY-DEV GRUP). Dins aquest delta, el canvi rellevant per la composició UC-117 és `sif/config/pay-domain-deployment.json`; els PHP directes d'UC-117 del tall anterior no consten modificats. **SUPERADA PARCIALMENT PER aquest advertiment** qualsevol suposició que es pugui aplicar en bloc el manifest d'una branca.
+>
+> - Manifest main `ae24f6b95d7f18f3984fab3423a0aab5cda584a2` (124 `webFiles`, 645 `webRuntimeFiles`).
+> - #967 `cd658498236ed33fcc86aa3a545c1b289d084822` (123+643): **manca** `ajax/uc107ConfirmationRecoveryInternal.php` i els quatre helpers `inc/Uc107ConfirmationTokenV2.php`, `inc/Uc107ConfirmationRecovery.php`, `inc/Uc107RecoverySignedProtocol.php`, `inc/Uc107RecoveryPrivateClient.php`; **afegeix** els dos helpers UC-117 `inc/CoursePromotionClaimFingerprint.php` i `inc/MeetingPromotionPreview.php`. [Dependència notificada a #967](https://github.com/orgmeriemprismacat-del/verifactu/pull/967#issuecomment-6225955284).
+> - #976 `7834898f0cffdb6eb969fd3b375addb4180ac0e6` (123+633): **manca** l'endpoint anterior i dotze dependències `webRuntimeFiles` del main, incloent `PersonalPromotionPreview.php`, `Uc106EnrollmentAttemptJournal.php`, `uc107-request.js` i components de mutex/rebut/recuperació UC107. [Dependència notificada a #976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6225955799).
+>
+> **Acció necessària a la consolidació propietària:** reconciliar selectivament els arrays amb prova de fitxers físics i sense duplicats, mai restaurar en bloc el JSON antic. No s'ha fet merge, rebase, release ni activació.
+
 # UC-117 — Continuació de consolidació i revalidació (17/10/2026)
 
 **Conclusió:** UC **PARCIAL / NO-GO**, amb una regressió executable nova i detector del writer actualitzat. No és implementació del cicle universal ni validació d'entorn. **SUPERADA PARCIALMENT PER aquesta revalidació** la fotografia de SHA i l'àncora del test antic del dossier 06; es manté íntegrament la resta de l'històric.
