@@ -65,7 +65,7 @@ $check($store->events === ['lock','owned','query','owned','commit','owned','unlo
 $check($result['write_authorized'] === false, 'no fiscal or functional authorization');
 $store = new FakeUc107MutexStore(); $store->found = true;
 $result = Uc107EnrollmentMutex::run($store, $id, function () use (&$called): array { ++$called; return ['persisted'=>true]; });
-$check($result['status'] === 'REVIEW_REQUIRED' && $called === 1, 'duplicate fail-closed');
+$check($result['status'] === 'DUPLICATE' && $called === 1, 'duplicate blocked by existing active enrollment');
 $check($store->events === ['lock','owned','query','unlock'], 'candidate releases');
 $store = new FakeUc107MutexStore(); $store->canAcquire = false;
 $result = Uc107EnrollmentMutex::run($store, $id, function () use (&$called): array { ++$called; return []; });
