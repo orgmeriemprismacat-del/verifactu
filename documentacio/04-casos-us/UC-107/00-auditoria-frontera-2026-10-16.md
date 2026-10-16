@@ -79,3 +79,10 @@ UC-106 i UC-115 (reserva/aforament), UC-014 i UC-112 (alta, checkout, intenció/
 - **PASS local:** `php -l` per dos fitxers i runner PHP CLI amb 9 assercions, sobre contingut preparat i publicat de manera equivalent a la branca. **NO EXECUTAT:** prova contra MySQL, HTTP, concurrència, integració als writers i DEV/PRE; no significa una UC implementada.
 - El classificador **no està connectat** als endpoints compartits, no decideix reingrés/baixa/canvis i no és un lock ni una garantia de concurrència. És una peça preparatòria segura per al front que integri una decisió funcional aprovada. No s'ha tocat `original/`, `codi-drive/`, ni cap escriptor de l'alta.
 - Main ha evolucionat fins `ec5b776ce2a7c9146a2577744c2adc0c705aa092` en aquest tall; cal tornar a comparar immediatament abans d'integrar la PR. **GO continua NO-GO.**
+
+
+## Revalidació d'evidència de proves — 16/10/2026, continuació
+
+S'han executat `php -l` dels dos PHP i `php web/tests/uc107_duplicate_candidate_classifier_test.php` sobre còpies locals a `/mnt/data/uc107`: **PASS de sintaxi 2/2 i 9 assercions**. Tanmateix, la verificació Git blob amb `git hash-object` ha identificat SHA locals `0386eb7cbcb3745a3332334521b3605d80c249d3` i `8690e0614f32d172e1156dc04fcfab57eb6eafb1`, diferents dels blobs de la PR `23b67759e22ec4d8f670e5b177b8c9e0c4d2cfdf` i `400451417c2bf7af5830d395c35c9b9c61b172f5`. Així, les proves **NO acrediten execució byte a byte del codi publicat**; mantenir com a **NO VERIFICAT sobre head PR** fins a materialització/comparació exacta. No presentar aquest PASS local com CI ni com prova de la versió publicada. Sense canvi en el runtime ni en el gate NO-GO.
+
+El `main` observat en aquesta represa és `94c00768ee1e04074305431adf3d19035f5b4e6d`, mentre que la PR #937 encara basa en `e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`. Reconciliar i revisar els canvis sobre main abans de qualsevol integració; no fer merge automàtic.
