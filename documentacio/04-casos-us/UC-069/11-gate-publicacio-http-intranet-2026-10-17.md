@@ -35,3 +35,9 @@ Nou runner `php -n intranet/tests/test-uc069-http-release-gate-no-db.php`: **48 
 - Les versions de `00-control/01-governanca/registre-decisions.md` de #944 i main han divergit i s'han de reconciliar **sense perdre cap acord** durant la integració futura autoritzada.
 
 **Tancament:** codi de cutover preparat i bloquejat per defecte; **UC-069 global encara no acabada ni desplegada**. Per al GO cal integració coherent de fronts i proves reals diferides. Cap merge, rebase, FTP, DDL, flag ON ni dades reals.
+
+## Evidència revalidada 17/10/2026 · gate encara OFF
+
+[Manifest exactament distingit per abast](../../05-proves-i-evidencies/UC-069/2026-10-17-intranet-gate-off-local.json): **48/48 PASS de PHP** sobre els sis prefixes literalment reproduïts (downstream omès expressament), amb vuit valors falsos/absents; **6/6 PHP lint** sobre aquests prefixes aïllats, i **6/6 comprovacions estàtiques** dels fitxers complets GitHub publicats. La prova formal `test-uc069-http-release-gate-no-db.php` està **versionada i connectada al workflow, però no executada sobre un checkout complet**; no se li atribueixen falsament 54 PASS. Flag ON, sessions/CSRF, MySQL, HMAC i documents reals ajornats.
+
+El fallback central de TEST HTTP ja s'ha corregit **a la PR propietària #852** per [`b8fbd50`](https://github.com/orgmeriemprismacat-del/verifactu/commit/b8fbd50aa85f0963bfd52f6bce3eabd3f36c2234), sense duplicar `InvoiceService` en #944. #1006 és la nova propietària del confirmador PACK abans portat per #1003 (tancada sense merge). Continuen **NO INTEGRATS** i sense proves d'entorn aquests fronts. Cap flag activat.
