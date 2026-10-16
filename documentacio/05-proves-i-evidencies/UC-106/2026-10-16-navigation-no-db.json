@@ -1,0 +1,180 @@
+{
+  "date": "2026-10-16",
+  "uc": "UC-106",
+  "main_baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent_candidate": "15ecf72694cdd65d541381e727df53eb69111dd0",
+  "consumer_head": "8bf15928394acfdef8e2aa20526dcec0435b40a8",
+  "guard_dependency_head": "6d3940b0d21d2483691e1afb1ff51d27ab3b29cd",
+  "executed": [
+    {
+      "command": "php -n intranet-alumne/tests/course_payment_portal_test.php",
+      "exit_code": 0,
+      "result": "UC106 portal: 74 PASS / 0 FAIL (real classes, synthetic mysqli; no environment)"
+    },
+    {
+      "command": "php intranet-alumne/tests/course_payment_runtime_test.php",
+      "exit_code": 0,
+      "result": "UC106 actual portal AJAX/page: 24 PASS / 0 FAIL (isolated campus/DB adapters; no HTTP)"
+    },
+    {
+      "command": "php intranet-alumne/tests/course_payment_secretary_runtime_test.php",
+      "exit_code": 0,
+      "result": "UC106 actual secretary entry: 6 PASS / 0 FAIL (permission/DB adapters; no live authentication)"
+    },
+    {
+      "command": "python3 intranet-alumne/tests/course_payment_sql_test.py",
+      "exit_code": 0,
+      "result": "UC106 portal production SQL: 26 PASS / 0 FAIL (SQLite, not MySQL)"
+    },
+    {
+      "command": "node intranet-alumne/tests/course_payment_browser_test.cjs",
+      "exit_code": 0,
+      "result": "UC106 browser payment adapter: 52 PASS / 0 FAIL (VM, no browser/HTTP)"
+    },
+    {
+      "command": "node intranet-alumne/tests/course_payment_navigation_test.cjs",
+      "exit_code": 0,
+      "result": "UC106 navigation adapters: 32 PASS / 0 FAIL (DOM/fetch fixtures, no browser)"
+    },
+    {
+      "command": "UC106_NAVIGATION_REFERENCE_FIXTURES=/workspace/scratch/3d95ea6d6d05/nav-reference-fixtures.json python3 intranet-alumne/tests/course_payment_integration_patch_test.py",
+      "exit_code": 0,
+      "result": "UC106 integration patches: 15 PASS / 0 FAIL (temporary exact-reference copies; not applied to channels)"
+    },
+    {
+      "command": "php web/tests/uc106_portal_payment_selector_test.php",
+      "exit_code": 0,
+      "result": "UC106 + UC019 actual PAY selector: 18 PASS / 0 FAIL (isolated adapters, no real DB)"
+    },
+    {
+      "command": "php web/tests/uc019_payment_handoff_selector_test.php",
+      "exit_code": 0,
+      "result": "UC019 actual PAY selector: 15 PASS / 0 FAIL (isolated adapters, no real DB)"
+    }
+  ],
+  "syntax": {
+    "php": 12,
+    "js": 4,
+    "python": 2,
+    "status": "PASS"
+  },
+  "files": [
+    {
+      "path": "web/inc/ExistingCoursePaymentAccess.php",
+      "sha256": "d78e24b51102bc0d88b071ceffce1dd240de8a24611a7dfe5aef2a0d259d9cfb"
+    },
+    {
+      "path": "intranet/js/uc106-course-payment-navigation.js",
+      "sha256": "8988b9d8f93f1cf3e04d05861072c9af9162c20ef828de9488894b1c1752c844"
+    },
+    {
+      "path": "intranet/integration/uc106-consulta-alumne.patch",
+      "sha256": "a0cdda048950d33df2649ae613531ac803cdb8f6db29f1331fa4d34019d4236f"
+    },
+    {
+      "path": "intranet-alumne/integration/uc106-meus-cursos.patch",
+      "sha256": "977a19cb076eff7e00eace27b7752c95c3bb0ebcd14f1cc1c3c1dc31b482e6e9"
+    },
+    {
+      "path": "intranet-alumne/ajax/cursos/contextPagament.php",
+      "sha256": "c62f06c1a7225cd1b42dc2a2e7de3e40115054af630a4d11dc3d44e5fe3c36b5"
+    },
+    {
+      "path": "intranet-alumne/pagaments-cursos.php",
+      "sha256": "5187c49ab3877a3b92cfaa657cf299064f796412b3e011bbe733f2a6c10628e2"
+    },
+    {
+      "path": "intranet-alumne/js/course-payment.js",
+      "sha256": "0c4f12978802be5a31e89523c6c53b72224836fec8d2eb4784d3385a2d4d76c8"
+    },
+    {
+      "path": "intranet-alumne/README.md",
+      "sha256": "5b8a90b099f1fea0a0dfb611606fcc14085b883729a4835aef206b984dc32535"
+    },
+    {
+      "path": "intranet-alumne/tests/Support/PortalDatabaseFixture.php",
+      "sha256": "08ff5ad093c97085660e8dacdefa5e413e9e7930fa90ac3cc2034a5271315cba"
+    },
+    {
+      "path": "intranet-alumne/tests/course_payment_portal_test.php",
+      "sha256": "cdab8f0d6577fd98cfd934a03627933e51fd5137092b0ee2ad1f9793ee7c85d0"
+    },
+    {
+      "path": "intranet-alumne/tests/course_payment_runtime_test.php",
+      "sha256": "b660d17ccdb0060fcb304434aba5d70d355d84b8d244d840a1eb39b654938288"
+    },
+    {
+      "path": "intranet-alumne/tests/course_payment_browser_test.cjs",
+      "sha256": "db6ff0a180b064cef8ea93a2a0f13e2dc6c39c9a89180a39687d3dd7ba0c3903"
+    },
+    {
+      "path": "intranet-alumne/tests/course_payment_navigation_test.cjs",
+      "sha256": "95bab621a5465ec46602ecdd8f05839504d876680fdae94738e00ef4fc200ca6"
+    },
+    {
+      "path": "intranet-alumne/tests/course_payment_integration_patch_test.py",
+      "sha256": "21e16c222acc55f601e8c7347ad857a4db9cff33c133e74ab500d789c4aa65a1"
+    }
+  ],
+  "source_pages": [
+    {
+      "target": "intranet-alumne/meus-cursos.php",
+      "source_blob": "f409d45f582c9b51a36d82caff2bc9448054084a",
+      "delta": "intranet-alumne/integration/uc106-meus-cursos.patch"
+    },
+    {
+      "target": "intranet/alumnes-mostrar-alumne.php",
+      "source_blob": "83d6165b3e0fb243e475cbf5663b0dd6cc316e69",
+      "delta": "intranet/integration/uc106-consulta-alumne.patch"
+    }
+  ],
+  "patch_testing": "Applied only to exact-source temporary copies; fixture JSON is a local cache of the exact GitHub blobs, checked by git blob SHA. In a full checkout the runner reads the tracked references directly.",
+  "runtime_limitations": [
+    "Synthetic campus, permission, mysqli, DOM and renderer adapters",
+    "SQLite is not MySQL",
+    "No HTTP/browser or live authentication",
+    "No independent scenario count across runners"
+  ],
+  "not_executed": [
+    "live campus/intranet sessions",
+    "MySQL/project data",
+    "HTTP/browser",
+    "SMTP/Redsys",
+    "E2E/hosting",
+    "deferred UC107 runners"
+  ],
+  "unresolved": [
+    {
+      "kind": "code dependency",
+      "pr": 996,
+      "detail": "AP VALID_DESC=2 requires frozen denial-offer proof in existing WEB/SIF guards; not implemented competitively here"
+    },
+    {
+      "kind": "integration",
+      "detail": "Layout deltas prepared and tested; not applied to channel layouts or hosting"
+    },
+    {
+      "kind": "integration",
+      "detail": "Shared PRs are not main; no merge authorization"
+    }
+  ],
+  "global_status": "PARTIAL",
+  "operations_performed": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "db_migration": false,
+    "flags": false,
+    "reference_tree_mutation": false
+  },
+  "static_canonical_review": {
+    "path": "intranet/Intranet.php",
+    "blob": "5fbd833c4e04922101ceb49d6df71c00b67d8d7d",
+    "method": "modalConsultaInformacio_resultatCerca",
+    "checks": {
+      "id-insc": true,
+      "dades-pagament": true
+    },
+    "scope": "static source; no modal runtime/authentication/DB execution"
+  }
+}

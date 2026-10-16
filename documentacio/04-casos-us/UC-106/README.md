@@ -1,3 +1,13 @@
+> **Continuació de codi del 16/10/2026:** [adaptadors de navegació, context autenticat, edició/saldo i deltes mínims dels layouts](08-navegacio-i-edicio-cursos-2026-10-16.md). Adaptadors implementats i provats; deltes HTML només aplicats a còpies temporals, encara pendents d'integrar al canal. El guard AP de #996 continua pendent. Cap canvi d'entorn ni tancament global de la UC.
+
+> **Increment de codi posterior, 16/10/2026:** [productors portal/secretaria, autenticació, dependències i proves](07-acces-portal-secretaria-2026-10-16.md). CURS individual implementat en aquesta candidata; selector adaptat dins del front propietari #1004, commit `bdcac772516511504e5c25a7f61389cf8b4d2011`. Ratificació indexada al front #983, commit `912c3d17e8e7e8981b3f9cb3c19201d5ed322b1f`, encara **EN BRANQUES**. **SUPERADA PER aquest increment** la manca dels productors segurs d'aquest abast i el pendent d'indexació del tall anterior. Es conserven els antecedents; integració del menú/portal instal·lat, altres models i proves finals continuen pendents. Cap merge ni desplegament.
+
+> **Ratificació de les tres vies, 16/10/2026:** [correu, secretaria/intranet i cursos del portal](05-tres-vies-acces-pagament-2026-10-16.md). Es conserven totes tres; no cal escollir-ne una. Revisió original/codi-drive amb SHA i defecte d'autorització del generador del portal. #1004 substitueix #987 i ja implementa handoff USOC **en branca**; #990 ha avançat a `948475e2c53193938b207dc54d0fa2a4dfeb2087`. **SUPERADA PER aquest tall** qualsevol lectura de «handoff absent» com a absència global o decisió funcional pendent. El portal canònic complet encara no està promocionat. Proves d'entorn ajornades; UC-106 parcial.
+
+> **Coordinació posterior del 16/10/2026:** #990 ja conté el journal connectat als tres writers i la revisió privada assistida, commit `e71f09b574ba5ba11803bb2d1c9baf7eed9e3707`, encara **EN BRANCA**. [Implementació, migració preparada i límits](https://github.com/orgmeriemprismacat-del/verifactu/blob/e71f09b574ba5ba11803bb2d1c9baf7eed9e3707/documentacio/04-casos-us/UC-106/04-journal-i-revisio-operativa-2026-10-16.md). **SUPERADA PER aquest increment** la manca de journal implementat indicada a continuació; es conserva el tall original. Continuen pendents el manifest, integració, esquema/configuració autoritzats i el handoff segur/UI al comprador. La CLI no reemet enllaços ni cobra.
+
+> **Continuació de desenvolupament, 16/10/2026:** [correcció de l'estat CURS caducat, 81 comprovacions PHP i dependències #990](03-estat-caducat-i-dependencies-2026-10-16.md). #988 ja integrada. Aquest nou lot és EN BRANCA; #990 també és en branca al tall. PHP 8.3 ara disponible: lector 9/9 i política diferida 8/8 PASS; proves d'entorn continuen diferides. No declarar la UC acabada per aquesta correcció.
+
 # UC-106 · Inscripció persistent abans del pagament
 
 **Reauditoria vigent (16/10/2026):** main `b33d94f703ebfa86b2d2e3a61f114433cc859b9c`.
@@ -84,3 +94,4 @@ Cap merge, desplegament, FTP, execució SQL d'entorn, migració o activació de 
 </details>
 
 </details>
+

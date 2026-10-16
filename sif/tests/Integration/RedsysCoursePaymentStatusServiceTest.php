@@ -226,6 +226,23 @@ final class RedsysCoursePaymentStatusServiceTest
         Assert::same('PROCESSING', $this->service()->status($db, '112000000603', 803)['status']);
     }
 
+    public function testExpiredUnnotifiedIntentIsReviewWithoutMutatingStoredIntent(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, '106000000010', 710);
+        // Only the test changes the expiry. The reader must never cancel or renew it.
+        $db->prepare('UPDATE redsys_payment_intent SET EXPIRES_AT = ? WHERE DS_ORDER = ?')
+            ->execute(['2000-01-01 00:00:00', '106000000010']);
+
+        $result = $this->service()->status($db, '106000000010', 710);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['uuid_factura']);
+        Assert::same(null, $result['uuid_payment']);
+        $stored = (new RedsysPaymentIntentRepository())->findByDsOrder($db, '106000000010');
+        Assert::same('PENDING', $stored['STATUS']);
+        Assert::same('2000-01-01 00:00:00', $stored['EXPIRES_AT']);
+    }
+
     private function service(): RedsysCoursePaymentStatusService
     {
         return new RedsysCoursePaymentStatusService(

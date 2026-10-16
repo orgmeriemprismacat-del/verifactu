@@ -34,4 +34,8 @@ foreach ($methods as $method) {
     }
 }
 echo $passed . ' passed, ' . $failed . ' failed' . PHP_EOL;
-exit($failed === 0 && $passed > 0 ? 0 : 1);
+if ($failed !== 0 || $passed === 0) {
+    exit(1);
+}
+// Keep the established UC-106 command covering both persistence and status.
+require __DIR__ . '/run-uc106-course-status-no-db.php';

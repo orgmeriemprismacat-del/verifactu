@@ -1,0 +1,59 @@
+<?php
+declare(strict_types=1);
+header('Cache-Control: private, no-store, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+require_once __DIR__ . '/inc/CampusPaymentSession.php';
+try {
+    $configuredRoot = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
+    $codeRoot = is_string($configuredRoot) ? realpath($configuredRoot) : false;
+    if ($codeRoot === false || !str_starts_with($codeRoot, '/')) {
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+    }
+    foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
+        'inc/PrismaPayUrls.php', 'inc/WebDatabaseConfig.php'] as $dependency) {
+        if (!is_file($codeRoot . '/' . $dependency) || !is_readable($codeRoot . '/' . $dependency)) {
+            throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+        }
+    }
+    require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
+    }
+    $username = CampusPaymentSession::open();
+    $db = ExistingCoursePaymentAccess::connect();
+    try { $courses = ExistingCoursePaymentAccess::courses($db, $username); }
+    finally { $db->close(); }
+    $payOrigin = PrismaPayUrls::base();
+} catch (Throwable $error) {
+    $code = $error->getCode();
+    http_response_code(in_array($code, [401, 403, 405], true) ? $code : 503);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('No es poden consultar els cursos. Accedeix al campus o contacta amb secretaria.');
+}
+$html = static fn (mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+header('Content-Type: text/html; charset=utf-8');
+?>
+<!doctype html>
+<html lang="ca">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagaments dels meus cursos · PrisMa</title><script defer src="js/course-payment.js"></script></head>
+<body data-pay-origin="<?= $html($payOrigin) ?>">
+<main><h1>Pagaments dels meus cursos</h1>
+<p>Pots continuar el pagament de la teva inscripció. Si necessites ajuda, contacta amb secretaria.</p>
+<p id="course-payment-message" role="status" aria-live="polite"></p>
+<?php if ($courses === []): ?><p>No hi ha cursos disponibles en aquest compte.</p><?php else: ?>
+<table><thead><tr><th>Curs</th><th>Edició</th><th>Inscripció</th><th>Pagament</th></tr></thead><tbody>
+<?php foreach ($courses as $course):
+    $canPay = true;
+    try { ExistingCoursePaymentAccess::assertPayable($course, $username); ExistingCoursePaymentAccess::idpag((string) $course['IDPAG']); }
+    catch (Throwable $error) { $canPay = false; }
+?>
+<tr><td><?= $html($course['CURS']) ?></td><td><?= $html($course['MES']) ?>/<?= $html($course['ANY']) ?></td><td><?= $html($course['ID']) ?></td><td>
+<?php if ($canPay): ?><button type="button" class="payInsc" data-idpag="<?= $html($course['IDPAG']) ?>">Continuar el pagament</button>
+<?php elseif (ExistingCoursePaymentAccess::balanceState($course) === 'NO_PENDING_AMOUNT'): ?>Sense import pendent.
+<?php else: ?>Consulta el pagament amb secretaria.<?php endif; ?>
+</td></tr>
+<?php endforeach; ?></tbody></table><?php endif; ?>
+</main></body></html>
