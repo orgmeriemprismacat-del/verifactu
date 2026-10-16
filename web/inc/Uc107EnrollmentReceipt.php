@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/Uc107EnrollmentMutex.php';
+require_once __DIR__ . '/Uc107ConfirmationTokenV2.php';
 
 /**
  * Durable receipt for ONE browser capability. No PII or raw request secret stored.
@@ -186,24 +187,19 @@ final class Uc107EnrollmentReceipt
 
     private static function confirmationToken(int $id, string $key): string
     {
-        if ($key === '') throw new RuntimeException('UC107_CONFIRMATION_KEY_REQUIRED');
-        $iv = random_bytes(openssl_cipher_iv_length('AES-128-CBC'));
-        $ciphertext = openssl_encrypt((string) $id, 'AES-128-CBC', $key, OPENSSL_RAW_DATA, $iv);
-        if ($ciphertext === false) throw new RuntimeException('UC107_CONFIRMATION_FAILED');
-        return base64_encode($iv . hash_hmac('sha256', $ciphertext, $key, true) . $ciphertext);
+        // The confirmation token must bind IV, ciphertext and purpose.
+        // V1 CBC (HMAC over ciphertext alone) is unsafe to promote to readers.
+        return Uc107ConfirmationTokenV2::issue($id, $key);
     }
 
     private static function assertReceiptToken(string $token, int $id, string $key): void
     {
-        $raw = strlen($token) <= 4096 ? base64_decode($token, true) : false;
-        if ($key === '' || $raw === false || strlen($raw) < 64) {
-            throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED');
+        try {
+            $decoded = Uc107ConfirmationTokenV2::decode($token, $key);
+        } catch (Throwable $invalid) {
+            throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED', 0, $invalid);
         }
-        $iv = substr($raw, 0, 16);
-        $mac = substr($raw, 16, 32);
-        $ciphertext = substr($raw, 48);
-        if (!hash_equals($mac, hash_hmac('sha256', $ciphertext, $key, true))
-            || openssl_decrypt($ciphertext, 'AES-128-CBC', $key, OPENSSL_RAW_DATA, $iv) !== (string) $id) {
+        if ($decoded !== $id) {
             throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED');
         }
     }
