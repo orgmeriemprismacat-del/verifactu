@@ -7,6 +7,8 @@ on:
       - 'sif/scripts/verify-redsys-callback-queue-health.php'
       - 'sif/scripts/inspect-redsys-callback-queue.php'
       - 'sif/scripts/preflight-redsys-callback-queue.php'
+      - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'sif/config/pay-domain-deployment.json'
       - 'sif/tests/run-uc052-*.php'
   workflow_dispatch:
 
@@ -41,6 +43,9 @@ jobs:
           php -l sif/tests/run-uc052-health-cli-no-db.php
           php -l sif/tests/run-uc052-inspect-cli-no-db.php
           php -l sif/tests/run-uc052-health-config-error-no-db.php
+          php -l sif/tests/run-uc052-release-manifest-contract.php
+      - name: Check UC-052 PAY release files (read only)
+        run: php sif/tests/run-uc052-release-manifest-contract.php
       - name: Run 48 cases with synthetic dependencies
         run: |
           set -eu
