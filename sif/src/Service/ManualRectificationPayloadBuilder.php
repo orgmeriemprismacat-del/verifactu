@@ -31,7 +31,7 @@ final class ManualRectificationPayloadBuilder
         $mode = $this->mode($this->requiredString($input, ['mode', 'mode_rectificacio'], 'rectification mode'));
         $numVisible = $this->requiredString($invoice, ['NUM_VISIBLE'], 'original invoice number');
         $sourceId = (int) ($invoice['ID'] ?? 0);
-        $billing = $this->billing($invoice, $input, $mode);
+        $billing = $this->billing($invoice, $input, $mode, $originalAeat);
 
         $hasNormalizedLines = array_key_exists('fiscal_lines', $input);
         if ($hasNormalizedLines && (
@@ -411,7 +411,7 @@ final class ManualRectificationPayloadBuilder
         return $this->fromCents($cents);
     }
 
-    private function billing(array $invoice, array $input, string $mode): array
+    private function billing(array $invoice, array $input, string $mode, ?array $originalAeat = null): array
     {
         $original = [
             'name' => $this->requiredString($invoice, ['BILLING_NOM_RAO'], 'billing name'),
@@ -424,9 +424,46 @@ final class ManualRectificationPayloadBuilder
             'email' => $invoice['BILLING_EMAIL'] ?? null,
         ];
 
+        // Classification comes from the original immutable AEAT choice, never
+        // from the postal country or today's client profile. Invoice identity
+        // and date are also checked by rectificationSnapshot before returning.
+        if ($originalAeat !== null) {
+            $record = $this->officialOriginalRecord($originalAeat);
+            $recipients = $record['Destinatarios']['IDDestinatario'] ?? null;
+            if ($recipients !== null) {
+                if (!is_array($recipients) || !array_is_list($recipients)
+                    || count($recipients) !== 1 || !is_array($recipients[0])) {
+                    throw SifException::validation('Original fiscal recipient is ambiguous');
+                }
+                $recipient = $recipients[0];
+                $hasNif = array_key_exists('NIF', $recipient);
+                $hasOther = array_key_exists('IDOtro', $recipient);
+                if ($hasNif === $hasOther) {
+                    throw SifException::validation('Original fiscal recipient identification is ambiguous');
+                }
+                if ($hasNif) {
+                    if (!is_string($recipient['NIF'])
+                        || strtoupper(trim($recipient['NIF'])) !== strtoupper(trim($original['nif']))) {
+                        throw SifException::validation('Original fiscal recipient differs from invoice');
+                    }
+                    $original['id_type'] = 'NIF';
+                } else {
+                    $other = $recipient['IDOtro'];
+                    if (!is_array($other) || !is_string($other['ID'] ?? null)
+                        || $other['ID'] !== $original['nif']
+                        || !is_string($other['IDType'] ?? null)
+                        || !is_string($other['CodigoPais'] ?? null)) {
+                        throw SifException::validation('Original foreign recipient differs from invoice');
+                    }
+                    $original['id_type'] = $other['IDType'];
+                    $original['id_country'] = $other['CodigoPais'];
+                }
+            }
+        }
+
         $correction = $input['billing'] ?? null;
         if ($correction === null) {
-            return $original;
+            return $this->checkedIdentification($original);
         }
         if (!is_array($correction)) {
             throw SifException::validation('Invalid rectification billing block');
@@ -444,6 +481,8 @@ final class ManualRectificationPayloadBuilder
             'province' => ['province', 'provincia'],
             'country' => ['country', 'pais'],
             'email' => ['email', 'correu'],
+            'id_type' => ['id_type'],
+            'id_country' => ['id_country'],
         ];
 
         $result = $original;
@@ -453,14 +492,32 @@ final class ManualRectificationPayloadBuilder
                 continue;
             }
 
+            if (in_array($target, ['id_type', 'id_country'], true) && !is_string($value)) {
+                throw SifException::validation('Invalid corrected fiscal identification ' . $target);
+            }
+
             $result[$target] = trim((string) $value);
+            if (in_array($target, ['id_type', 'id_country'], true)) {
+                $result[$target] = strtoupper($result[$target]);
+            }
         }
 
         if ($result['name'] === '' || $result['nif'] === '') {
             throw SifException::validation('Corrected billing requires name and NIF');
         }
+        if (($result['id_type'] ?? null) === 'NIF' && !array_key_exists('id_country', $correction)) {
+            unset($result['id_country']);
+        }
 
-        return $result;
+        return $this->checkedIdentification($result);
+    }
+
+    private function checkedIdentification(array $billing): array
+    {
+        if (array_key_exists('id_type', $billing) || array_key_exists('id_country', $billing)) {
+            FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
+        }
+        return $billing;
     }
 
     private function fiscalTotals(array $invoice, array $input, ?array $originalAeat = null): array

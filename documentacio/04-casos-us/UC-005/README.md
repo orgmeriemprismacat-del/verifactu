@@ -1,3 +1,5 @@
+> **Continuació UC087:** [identificació fiscal del registre original](2026-10-16-uc087-identificacio-original.md). Builder/proxy preserven NIF/IDOtro i el país documental, amb gate OFF i comprovacions de discrepància. 12 casos nous i 111 regressions PASS locals; no tancament de tota UC005 ni entorn.
+
 # UC-005 · Crear rectificativa — índex reconciliat
 
 **Tall revisat:** `main@78e6878c15b86092f80fc294c69df74a97a77d6c`, 14/10/2026.

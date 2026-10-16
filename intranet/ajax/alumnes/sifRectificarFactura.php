@@ -277,6 +277,8 @@ function normalizeBilling(mixed $value): array
         'province' => ['province', 'provincia'],
         'country' => ['country', 'pais'],
         'email' => ['email', 'correu'],
+        'id_type' => ['id_type'],
+        'id_country' => ['id_country'],
     ];
     $limits = [
         'name' => 180,
@@ -287,6 +289,8 @@ function normalizeBilling(mixed $value): array
         'province' => 120,
         'country' => 2,
         'email' => 180,
+        'id_type' => 3,
+        'id_country' => 2,
     ];
 
     $result = [];
@@ -295,12 +299,16 @@ function normalizeBilling(mixed $value): array
             if (!array_key_exists($key, $value)) {
                 continue;
             }
+            if (in_array($target, ['id_type', 'id_country'], true) && !is_string($value[$key])) {
+                throw new RuntimeException('Identificació fiscal corregida invàlida', 422);
+            }
             $text = trim((string) $value[$key]);
             if ($text !== '' && mb_strlen($text, 'UTF-8') > $limits[$target]) {
                 throw new RuntimeException('Camp de receptor massa llarg: ' . $target, 422);
             }
             if ($text !== '') {
-                $result[$target] = $target === 'country' ? strtoupper($text) : $text;
+                $result[$target] = in_array($target, ['country', 'id_type', 'id_country'], true)
+                    ? strtoupper($text) : $text;
             }
             break;
         }
