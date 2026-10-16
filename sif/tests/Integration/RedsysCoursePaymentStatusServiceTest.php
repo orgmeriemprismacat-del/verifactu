@@ -301,6 +301,35 @@ final class RedsysCoursePaymentStatusServiceTest
         Assert::same(null, $result['uuid_payment']);
     }
 
+    public function testProcessedQueueFromDifferentIntentCannotConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000853', 853);
+        $otherIntent = $this->createIntent($db, '063000000854', 854);
+        $notification = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000853', 853, '50.00', '0000', true,
+            $this->rawPayload('063000000853'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
+
+        // Deliberately corrupt only this disposable database fixture with
+        // another existing intent UUID that satisfies the reference FK.
+        $db->prepare(
+            "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
+             UUID_INTENT = ?, UUID_FACTURA = ?, UUID_PAYMENT = ?, PROCESSED_AT = NOW()
+             WHERE ID = ?"
+        )->execute([
+            $otherIntent['UUID_INTENT'],
+            '11111111-1111-4111-8111-111111111111',
+            '22222222-2222-4222-8222-222222222222', $job['ID']
+        ]);
+        $result = $this->service()->status($db, '063000000853', 853);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['uuid_factura']);
+        Assert::same(null, $result['uuid_payment']);
+    }
+
     private function service(): RedsysCoursePaymentStatusService
     {
         return new RedsysCoursePaymentStatusService(
