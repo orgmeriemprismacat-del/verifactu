@@ -1,0 +1,72 @@
+{
+  "uc": "UC-128",
+  "date": "2026-10-17",
+  "pr": 945,
+  "main": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "branch_before_evidence": "dccc94ddda451f4c8f93869ec34bd69063e01e9b",
+  "goal": "Align PAY/SIF minimal visible fiscal address presence with UC069 operator Unicode category policy",
+  "sources": {
+    "pay": "0d1583c88542a43b3bdd053fdf92940f9bbb510f",
+    "sif": "54aa7831202ecae7cb45bd1eefbd03c6324bacb9",
+    "payRunner": "0a8144f7fb5aaafcd78e9fba3636f614d9683deb",
+    "sifRunner": "f7876ecb318d8ec651fb4d938f8446ec2dd7f741",
+    "delegatedRunner": "ba888b2c5c0af9d4c3c59ca362c3a909cbb50c97",
+    "fourFormRender": "69973a5120c6d4bc83a159d77aa2e6042045ba1f",
+    "operatorReference": "688275023643acfe3f191aaae71b54af56bd22a3"
+  },
+  "localExecutions": [
+    {
+      "test": "Isolated PHP 8.4.24 visible Unicode category contract",
+      "result": "PASS",
+      "assertions": 15,
+      "syntax": "PASS",
+      "cmd": "php -l /mnt/data/uc128_local_test/visible_contract.php && php /mnt/data/uc128_local_test/visible_contract.php"
+    },
+    {
+      "test": "Isolated PHP 8.4.24 identity POST typing contract",
+      "result": "PASS",
+      "assertions": 12,
+      "syntax": "PASS",
+      "cmd": "php -l /mnt/data/uc128_local_test/identity_post_shape.php && php /mnt/data/uc128_local_test/identity_post_shape.php"
+    }
+  ],
+  "staticStatus": "PASS on six exact new GitHub blobs; two occurrences of Unicode category Z/C visible-presence regex in each PAY/SIF policy",
+  "expectedNotExecuted": [
+    {
+      "cmd": "php web/tests/uc128_billing_minimum_test.php",
+      "expected": 43
+    },
+    {
+      "cmd": "php sif/tests/run-uc128-fiscal-address-pure.php",
+      "expected": 45
+    },
+    {
+      "cmd": "php sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "expected": 123
+    },
+    {
+      "cmd": "python3 web/tests/uc128_form_recovery_test.py",
+      "expected": 186
+    }
+  ],
+  "notExecuted": [
+    "Full repo PHP tests",
+    "Browser/CSP",
+    "MySQL",
+    "Real HTTP/TLS/HMAC/CSRF",
+    "Redsys callback/worker",
+    "Fiscal PDF/XML/AEAT",
+    "SMTP",
+    "Hosting"
+  ],
+  "noActions": [
+    "merge",
+    "rebase",
+    "deploy",
+    "FTP",
+    "DB migration",
+    "flags",
+    "secrets"
+  ],
+  "state": "Coded in owner PR, static PASS and isolated PHP contract PASS, full UC-128 not completed, advanced postal normalization deferred"
+}
