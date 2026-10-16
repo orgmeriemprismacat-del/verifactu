@@ -92,6 +92,29 @@ final class SifUc004IssueRequestValidator
             $recipient[$field] = $value;
         }
 
+        if (array_key_exists('billing_document', $payload)) {
+            $document = $payload['billing_document'];
+            if (!is_string($document)) {
+                throw new InvalidArgumentException('Invalid UC004 billing_document', 422);
+            }
+            $document = trim($document);
+            $length = preg_match('//u', $document) === 1
+                ? preg_match_all('/./us', $document) : false;
+            if (!is_int($length) || $length < 1 || $length > 20
+                || preg_match('/\\S/u', $document) !== 1
+                || preg_match('/\\p{Cf}/u', $document) === 1
+                || preg_match('/[\\x00-\\x1F\\x7F<>]/', $document) === 1
+                || preg_match('/\\A[\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]+\\z/uD', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 billing_document', 422);
+            }
+            $type = $recipient['billing_id_type']
+                ?? (($recipient['billing_country'] ?? 'ES') === 'ES' ? 'NIF' : null);
+            if ($type === 'NIF' && preg_match('/^[A-Z0-9]{9}$/D', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 canonical NIF document', 422);
+            }
+            $recipient['billing_document'] = $document;
+        }
+
         // UC004-V2 cannot confirm a fiscal receiver whose domicile country
         // was never explicitly declared. Legacy previews may still be read.
         if ($action === 'confirm' && !isset($recipient['billing_country'])) {
