@@ -58,7 +58,9 @@ final class SensitiveDiscountProjectionJournal
         $validation = $proposal['uuid_validation'];
         $operationId = $proposal['uuid_operation'];
 
-        $db->beginTransaction();
+        if ($db->beginTransaction() !== true) {
+            throw SifException::unavailable('UC020b cannot begin projection journal transaction.');
+        }
         try {
             // Locks ordered OPERATION -> CASE -> REVIEW -> PROJECTION, matching
             // the case-registration/binder order. A pending WEB payment must
@@ -165,7 +167,7 @@ final class SensitiveDiscountProjectionJournal
                     || ($decoded['actor_sha256'] ?? null) !== $payload['actor_sha256']) {
                     throw SifException::conflict('UC020b projection replay binding changed.');
                 }
-                $db->commit();
+                if ($db->commit() !== true) throw SifException::conflict('UC020b journal replay commit outcome is uncertain.');
                 return self::result($requestId, $validation, $state, true);
             }
             if ($requireExisting) {
@@ -187,7 +189,7 @@ final class SensitiveDiscountProjectionJournal
             if ($insert->rowCount() !== 1) {
                 throw SifException::conflict('UC020b projection journal insert did not persist.');
             }
-            $db->commit();
+            if ($db->commit() !== true) throw SifException::conflict('UC020b journal commit outcome is uncertain.');
             return self::result($requestId, $validation, 'WAITING_RECONFIRMATION', false);
         } catch (\Throwable $error) {
             if ($db->inTransaction()) $db->rollBack();

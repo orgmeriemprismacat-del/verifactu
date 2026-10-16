@@ -61,7 +61,9 @@ final class SensitiveDiscountProjectionReconfirmation
         $validation = (string)$freshProposal['uuid_validation'];
         $operationId = (string)$freshProposal['uuid_operation'];
 
-        $db->beginTransaction();
+        if ($db->beginTransaction() !== true) {
+            throw SifException::unavailable('UC020b cannot begin reconfirmation transaction.');
+        }
         try {
             $op = $this->one($db,
                 'SELECT UUID_OPERATION, STATUS, UUID_INTENT, UUID_PAYMENT, UUID_FACTURA
@@ -102,7 +104,7 @@ final class SensitiveDiscountProjectionReconfirmation
                 if (($stored['confirmation_sha256'] ?? null) !== $proofHash) {
                     throw SifException::conflict('UC020b confirmation replay differs from durable proof.');
                 }
-                $db->commit();
+                if ($db->commit() !== true) throw SifException::conflict('UC020b confirmation replay commit outcome is uncertain.');
                 return self::result($requestId, true);
             }
             if ($work['STATUS'] !== 'WAITING_RECONFIRMATION'
@@ -124,7 +126,7 @@ final class SensitiveDiscountProjectionReconfirmation
             if ($update->rowCount() !== 1) {
                 throw SifException::conflict('UC020b projection confirmation concurrently changed.');
             }
-            $db->commit();
+            if ($db->commit() !== true) throw SifException::conflict('UC020b confirmation commit outcome is uncertain.');
             return self::result($requestId,false);
         } catch (\Throwable $e) {
             if ($db->inTransaction()) $db->rollBack();

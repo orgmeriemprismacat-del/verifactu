@@ -58,7 +58,9 @@ final class SensitiveDiscountApprovedAmountBinder
         if(!is_array($parent) || trim((string)($parent['UUID_OPERATION']??''))==='') {
             throw SifException::conflict('UC020b unknown documentary case.');
         }
-        $db->beginTransaction();
+        if ($db->beginTransaction() !== true) {
+            throw SifException::unavailable('UC020b cannot begin approved-amount binding transaction.');
+        }
         try {
             $s=$db->prepare('SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE');
             $s->execute([$parent['UUID_OPERATION']]);$op=$s->fetch(\PDO::FETCH_ASSOC);
@@ -139,7 +141,7 @@ final class SensitiveDiscountApprovedAmountBinder
                 try{$existing=DecimalAmount::cents($case['RESULT_DISCOUNT_AMOUNT']);}
                 catch(\InvalidArgumentException $e){$existing=-1;}
                 if($existing!==$discount)throw SifException::conflict('UC020b stored amount conflicts with the current approved quote.');
-                $db->commit();return self::result($uuidValidation,$amount,true);
+                if ($db->commit() !== true) throw SifException::conflict('UC020b binder replay commit outcome is uncertain.');return self::result($uuidValidation,$amount,true);
             }
             if((string)$works[0]['STATUS']!=='PENDING_PROJECTION'){
                 throw SifException::conflict('UC020b binding cannot modify a completed projection.');
@@ -148,7 +150,7 @@ final class SensitiveDiscountApprovedAmountBinder
                 WHERE UUID_VALIDATION=? AND STATUS=\'APPROVED\' AND RESULT_DISCOUNT_AMOUNT IS NULL');
             $s->execute([$amount,$uuidValidation]);
             if($s->rowCount()!==1)throw SifException::conflict('UC020b approved amount changed concurrently.');
-            $db->commit();return self::result($uuidValidation,$amount,false);
+            if ($db->commit() !== true) throw SifException::conflict('UC020b binder commit outcome is uncertain.');return self::result($uuidValidation,$amount,false);
         } catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     }
 

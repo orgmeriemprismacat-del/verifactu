@@ -88,7 +88,9 @@ final class SensitiveDiscountCaseRegistrationService
             throw SifException::validation('Invalid UC020b case identity or unconfigured documentary category.');
         }
 
-        $db->beginTransaction();
+        if ($db->beginTransaction() !== true) {
+            throw SifException::unavailable('UC020b cannot begin registration transaction.');
+        }
         try {
             // Lock the parent first. All requests for the same operation
             // serialize here, including different request ids.
@@ -129,7 +131,7 @@ final class SensitiveDiscountCaseRegistrationService
                     || !$this->sameSnapshot($snapshot, $existing['RULE_SNAPSHOT_JSON'] ?? null)) {
                     throw SifException::conflict('UC020b idempotency key was reused for a different case or rule.');
                 }
-                $db->commit();
+                if ($db->commit() !== true) throw SifException::conflict('UC020b registration replay commit outcome is uncertain.');
                 return self::result($existing, true);
             }
             // No second documentary case of ANY category for the same operation
@@ -156,7 +158,7 @@ final class SensitiveDiscountCaseRegistrationService
             if ($insert->rowCount() !== 1) {
                 throw SifException::conflict('UC020b pending case was not durably inserted.');
             }
-            $db->commit();
+            if ($db->commit() !== true) throw SifException::conflict('UC020b registration commit outcome is uncertain.');
             return self::result(['UUID_VALIDATION' => $uuidValidation, 'STATUS' => 'PENDING'], false);
         } catch (\Throwable $error) {
             if ($db->inTransaction()) {
