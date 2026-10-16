@@ -89,5 +89,11 @@ $run('second_ds_order_is_not_inferred_as_second_invoice', static function () use
     $r=$policy->inspect($uuid,[$a,$b],[$web('1')],[$link()],true);
     $assert($r['counts']['explicit_enrollment_sources']===1 && !$has($r,'DUPLICATED_WEB_SOURCE'), 'payment order fabricated');
 });
+$run('mixed_null_and_known_sif_group_is_flagged', static function () use ($policy,$uuid,$invoice,$web,$link,$assert,$has): void {
+    $r=$policy->inspect($uuid,[$invoice('1',null),$invoice('1','45')],[$web('1')],[$link()],true);
+    $assert($has($r,'MIXED_SIF_GROUP_EVIDENCE'),'mixed group evidence silently collapsed');
+    $r2=$policy->inspect($uuid,[$invoice('1','45'),$invoice('1',null)],[$web('1')],[$link()],true);
+    $assert($has($r2,'MIXED_SIF_GROUP_EVIDENCE'),'order-sensitive detection');
+});
 echo json_encode(['suite'=>'UC044_RELATIONS_NO_DB', 'passed'=>$passed, 'failed'=>$failed, 'mysql_executed'=>false], JSON_THROW_ON_ERROR),PHP_EOL;
 exit($failed===0 && $passed>0 ? 0 : 1);
