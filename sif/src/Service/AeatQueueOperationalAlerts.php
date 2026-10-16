@@ -25,7 +25,7 @@ final class AeatQueueOperationalAlerts
                 || !is_int($counts[$status]) && !(is_string($counts[$status]) && ctype_digit($counts[$status]))
                 || (int) $counts[$status] < 0
             ) {
-                throw new \\InvalidArgumentException('Invalid AEAT queue status count.');
+                throw new \InvalidArgumentException('Invalid AEAT queue status count.');
             }
         }
         foreach (['due', 'stale_locks'] as $field) {
@@ -33,7 +33,7 @@ final class AeatQueueOperationalAlerts
                 || !is_int($metrics[$field]) && !(is_string($metrics[$field]) && ctype_digit($metrics[$field]))
                 || (int) $metrics[$field] < 0
             ) {
-                throw new \\InvalidArgumentException('Invalid AEAT queue metric.');
+                throw new \InvalidArgumentException('Invalid AEAT queue metric.');
             }
         }
 
