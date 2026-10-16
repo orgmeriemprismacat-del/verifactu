@@ -113,6 +113,13 @@ final class InvoiceBeforePaymentCommandService
         $confirmation = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
             $prepared, $expectedFingerprint, $actorId, $context
         );
+        // Trace only: the idempotency validator excludes request/actor
+        // metadata, so these authenticated fields cannot change the accepted
+        // commercial/fiscal snapshot or create a second invoice on replay.
+        $prepared['input']['actor_type'] = 'HUMAN';
+        $prepared['input']['actor_role'] = $confirmation['actor_role'];
+        $prepared['input']['request_id'] = $confirmation['request_id'];
+
         $recorder = new InvoiceBeforePaymentFiscalConfirmationRepository();
         $result = $this->issuer->issueBeforePayment(
             $prepared['input'],
