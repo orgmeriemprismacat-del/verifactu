@@ -123,9 +123,22 @@
                 || !['APPLIED', 'ALREADY_APPLIED'].includes(response.status)) {
                 throw new Error('Resposta incompleta: conserva el mateix identificador de reintent.');
             }
+            if (response.notificationStatus !== 'PENDING'
+                && response.notificationStatus !== 'SENDING'
+                && response.notificationStatus !== 'SENT') {
+                throw new Error('La decisio esta registrada, pero l estat de notificacio exigeix revisio.');
+            }
             clear(idInsc);
             details.hidden = true;
-            show(response.message || 'Decisio conciliada. Enviament de correus pendent.', false, result);
+            const notice = response.notificationStatus === 'PENDING'
+                ? 'Avís enregistrat, encara no enviat.'
+                : (response.notificationStatus === 'SENDING'
+                    ? 'Avís en curs, sense confirmacio del servidor de correu.'
+                    : 'Avís enregistrat com enviat al transport; confirmar destinatari.');
+            const payment = response.paymentLinkCreated === false
+                ? ' Enllac segur de pagament pendent de tramitacio.'
+                : '';
+            show((response.message || 'Decisio conciliada.') + ' ' + notice + payment, false, result);
         } catch (error) {
             // An uncertain timeout, 409 or 503 must reuse the same requestId.
             if ([401, 403, 405, 422].includes(Number(error.status))) clear(idInsc);
