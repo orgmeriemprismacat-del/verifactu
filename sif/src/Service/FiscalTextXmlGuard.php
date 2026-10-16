@@ -14,6 +14,13 @@ namespace Prisma\Sif\Service;
  */
 final class FiscalTextXmlGuard
 {
+    /** A non-ES province may be absent, but not technically malformed. */
+    public static function isAbsentOrMeaningful(mixed $value): bool
+    {
+        return $value === null || $value === ''
+            || self::hasMeaningfulXmlCharacters($value);
+    }
+
     public static function hasMeaningfulXmlCharacters(mixed $value): bool
     {
         return is_string($value)
