@@ -1,0 +1,155 @@
+{
+  "schema": "uc112_static_source_and_package_gates/v1",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_commit": "1d8538ad50af6da47e3db4f64a36acf041528d50",
+  "agencies": {
+    "agents_md_blob": "8ece6077a291e927a528219a3fc70a4564fadaef",
+    "decision": "DEC-UC112-RENEWAL-2026-10-16-01"
+  },
+  "scope": "Direct GitHub contents reads of production code and manifest; sources at pinned main SHA, no repository checkout or PHP runtime execution",
+  "mode": "executed_static_source_assertions_only",
+  "main_assertions": {
+    "passed": 11,
+    "failed": 8,
+    "total": 19,
+    "checks": [
+      {
+        "name": "manifest_json_891_unique",
+        "status": "PASS",
+        "evidence": "sif/config/pay-domain-deployment.json@ed6511e40884ec3a30455ffbce048158e8d9900f: 891 entries, 891 distinct"
+      },
+      {
+        "name": "package_verified_intent_retirement_service",
+        "status": "PASS",
+        "evidence": "6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988"
+      },
+      {
+        "name": "package_verified_course_adapter",
+        "status": "PASS",
+        "evidence": "60b25b66ce8aae52022557544fdb85835ca675f0"
+      },
+      {
+        "name": "package_verified_shared_adapter",
+        "status": "PASS",
+        "evidence": "7513656a93da9d78ac3a526f24021829b150ee03"
+      },
+      {
+        "name": "package_verified_shared_policy",
+        "status": "PASS",
+        "evidence": "277ac4990adae45d34c5c758f57bfbb229c36a87"
+      },
+      {
+        "name": "package_private_cli_library",
+        "status": "PASS",
+        "evidence": "11ca374024bcf270c085177414f91c0c49ebb89d"
+      },
+      {
+        "name": "package_retire_course_cli",
+        "status": "PASS",
+        "evidence": "9760efc5968699e24638ea68449390a35e043b77"
+      },
+      {
+        "name": "package_retire_shared_cli",
+        "status": "PASS",
+        "evidence": "0dbf097812a0a4db9529f1ff0ef1d1ecf66f4e1f"
+      },
+      {
+        "name": "package_ddl_additive",
+        "status": "PASS",
+        "evidence": "27ad8e1933a08df99e26fd48013061e629dc9437"
+      },
+      {
+        "name": "repository_verified_bank_retirement_exclusion",
+        "status": "PASS",
+        "evidence": "735edecb4cd2247693c1fd6e1a6786937d054204"
+      },
+      {
+        "name": "course_status_signed_evidence_review",
+        "status": "PASS",
+        "evidence": "eb6c9b1e026c8592686b0b07f5cf101bdb2359b6"
+      },
+      {
+        "name": "group_verified_retirement_hook",
+        "status": "FAIL",
+        "evidence": "main 23f019d41060a96517bb6ef98cc5192047c6617b; owned by #976 candidate 6cf9ef904872ebe141eead5340bf7cbee13e54c0"
+      },
+      {
+        "name": "pack_verified_retirement_hook",
+        "status": "FAIL",
+        "evidence": "main fd3acea2b09ab81a5836b5e419685b688381cb32; owned by #856 candidate 032574ecf55c74b2710b76d1ba38ab136421bcb4"
+      },
+      {
+        "name": "retirement_locked_five_terms",
+        "status": "FAIL",
+        "evidence": "main 6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988; owned by #976 candidate 698585c38ab158ac98e9f1f7cb609c59b2ae238a"
+      },
+      {
+        "name": "retirement_replay_bank_recheck_pre_idempotency",
+        "status": "FAIL",
+        "evidence": "main 6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988; owned by #976 candidate 698585c38ab158ac98e9f1f7cb609c59b2ae238a"
+      },
+      {
+        "name": "retirement_ledger_exact_identity",
+        "status": "FAIL",
+        "evidence": "main 6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988; owned by #976 candidate 698585c38ab158ac98e9f1f7cb609c59b2ae238a"
+      },
+      {
+        "name": "group_strict_expiry_and_literal_dsorder",
+        "status": "FAIL",
+        "evidence": "main 23f019d41060a96517bb6ef98cc5192047c6617b; owned by #976 candidate 6cf9ef904872ebe141eead5340bf7cbee13e54c0"
+      },
+      {
+        "name": "pack_strict_expiry_and_literal_dsorder",
+        "status": "FAIL",
+        "evidence": "main fd3acea2b09ab81a5836b5e419685b688381cb32; owned by #856 candidate 032574ecf55c74b2710b76d1ba38ab136421bcb4"
+      },
+      {
+        "name": "generic_strict_sql_null_only",
+        "status": "FAIL",
+        "evidence": "main 4c6af7971804e6a61b8742a035d6cc7db5e5b02a; owned by #852 candidate dc3de2f4a4bc32c457e48853860bb92fe2bcb3d5"
+      }
+    ]
+  },
+  "pr_head_predicate_comparison": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "meaning": "static presence of the 8 missing predicates in separate PR heads ONLY, not merged/executable composite",
+    "heads": {
+      "852": "5d5b88abf0efa89c3bd4d91d3b03f8b2c88a09fa",
+      "856": "3ef0a31010f9bc19d285635ad229e1838fb07ac0",
+      "976": "a3043d6e317cfdce9bbfa049ed4d7c895b6462f9"
+    }
+  },
+  "pr_1010_test_changes": {
+    "commit": "7801337247cd52de5c4f0b5f0aebd5c9fedeba92",
+    "blob": "956862310c2af065fab1323f17e115384273b65a",
+    "new_static_checks": [
+      "sifFiles contains no duplicates",
+      "private CLI restricted to CLI and development/test",
+      "bank proof has unpaid, final closed, digest, verification time"
+    ],
+    "json_output": "--json",
+    "expected_total_checks": 22,
+    "php_executed": false
+  },
+  "unexecuted": [
+    "PHP lint",
+    "updated PHP runner on complete checkout",
+    "PHP full UC-112 offline suites",
+    "MySQL 8 real concurrency / locks",
+    "bank verification",
+    "CLI --apply",
+    "Redsys signed HTTP HMAC callback",
+    "worker and invoice/payment allocation",
+    "AEAT, PDF/QR, mail outbox SMTP",
+    "real PAY package assembly",
+    "DEV/PRE/PROD deployment"
+  ],
+  "decision_notes": [
+    "No merge, flags, deployment, migration, bank operations or FTP performed",
+    "Missing manifest path findings in prior dossiers superseded: 8/8 present in 891 unique entries",
+    "Only 11/8 refer to checks executed at pinned main; 22-check PHP runner created but not run"
+  ]
+}
