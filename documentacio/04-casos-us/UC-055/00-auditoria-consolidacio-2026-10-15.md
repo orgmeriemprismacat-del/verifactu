@@ -82,3 +82,17 @@ Els fitxers fiscals nous de `sif/` **no tenen contrapart equivalent a `original/
 **Dependències:** #876 continua `draft/open` sense fusió i modifica `PrivateDocumentStore.php`, no `DocumentRepository.php`. El rebuig de bytes buits en lectura no és part del canvi #921; no duplicar-lo. Continua pendent validació real de descàrrega HMAC/ACL, notificacions, XML/QR com a processos executables, host/custòdia/cron, i proves destructives o de caiguda expressament ajornades. Cap canvi fiscal, configuració, DB, fitxer històric, FTP, flag, merge o desplegament.
 
 **Estat després d'aquesta revalidació:** protecció de metadades **PROVADA LOCALMENT / IMPLEMENTADA NOMÉS EN BRANCA**; infraestructura PDF **INTEGRADA A MAIN**, amb evidència E2E sintètica **datada i no reexecutada aquí**. UC-055 **PARCIAL · NO-GO** fins revisió final i gates independents.
+
+## 7. Extensió de la protecció SQL de metadades (16/10/2026)
+
+**Defecte addicional reproduït (UC055-META-SILENT-SQL):** la forma prèvia `$db->prepare(...)->execute(...)` no comprovava el resultat booleà. Amb PDO en mode no-throw, `execute() === false` podia retornar `ok=true` i un `document_id` obsolet. També s'acceptava `lastInsertId() === false` o `'0'` i es retornava `document_id=0`. No és un error d'AEAT ni prova que el worker complet ho fes en producció; és un defecte de la frontera compartida, identificat amb PDO simulat. `TransactionRunner` fa rollback quan es propaga l'excepció en el recorregut real del worker.
+
+**Correcció publicada dins #921 (sense PR competidora):** `sif/src/Repository/DocumentRepository.php` fa fail-closed amb `SifException::unavailable(...)` codi 503 quan `PDO::prepare` o `PDOStatement::execute` retornen `false`, o quan el nou identificador no és un enter decimal estrictament positiu. No canvia la sentència INSERT, els paràmetres, el hash, la semàntica `READY`, cap migració ni cap fitxer de lectura UC-080. Els `PDOException` continuen propagant-se i provocant el rollback del worker.
+
+**Proves locals executades, PHP 8.4.24, sense connexió BD:**
+- Còpia exacta de la font prèvia de #921: blob `4ed91584544790e5910478507d13dce98da249ac`. Prova adversarial per mode: `prepare_false` acaba en `Error`; `execute_false` retorna **fals èxit** amb `ok=true, document_id=123`; `insert_id_false` i `insert_id_zero` retornen **fals èxit** amb `document_id=0`.
+- Font corregida: blob `af4d36d675c751989dd3f5363a561974c9bb7dc3`. Els quatre modes adversarials retornen `SifException` 503; cap `ok=true`.
+- Runner original de 10 casos ampliat a **14/14 PASS**, blob `746a79eec88221a25ee9a6ec04cd0887feee6ae3`: 9 combinacions PDF/XML/QR × CREATED/READY/ARCHIVED buides, 1 registre vàlid amb hash i paràmetres intactes, 4 errors SQL/ID. `php -l` dels dos PHP modificats, **PASS**. Els SHA són de blobs Git contrastats amb els fitxers exactes executats; no hi ha accés a dades fiscals.
+- **NO EXECUTAT:** integració MySQL real, cursa de dos workers, fallada real de connexió en hosting, CI efectiva, PDF/QR E2E al nou SHA i HTTP/SMTP/AEAT. L'evidència PDF sintètica de 14/10 ja versionada al §6 segueix referida al seu commit històric, no al present.
+
+**Dependència i estat:** #876 modifica `PrivateDocumentStore.php` i no s'ha tocat. La #921 continua **DRAFT/NO-GO**, sense rebase, merge, deploy, FTP, flags, SQL o tests destructius. La correcció de no-throw SQL és **implementada en branca, revisada i provada localment**, no integrada a main fins autorització.
