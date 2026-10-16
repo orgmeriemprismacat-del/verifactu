@@ -270,6 +270,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $preflightDb->desconectarBD();
     }
 }
+// This endpoint is PACK/GRUP only: a new bank form must have exactly ONE
+// SIF-validated intent bound to the authoritative preflight type. Never
+// manufacture a legacy time()-based Redsys order if an intent is missing.
+$hasPackIntent = is_array($validatedPackCheckout);
+$hasGroupIntent = is_array($validatedGroupIntent);
+$authorizedType = $preflightTypes[0] ?? null;
+if ($hasPackIntent === $hasGroupIntent
+    || ($authorizedType === 'P' && !$hasPackIntent)
+    || ($authorizedType === 'G' && !$hasGroupIntent)
+    || !in_array($authorizedType, ['P', 'G'], true)) {
+    http_response_code(409);
+    exit('Aquest pagament requereix una intenció SIF verificada.');
+}
 $checkoutDisplayDni = (string) ($_POST['dni'] ?? '');
 $checkoutDisplayName = (string) ($_POST['nom-titular'] ?? '');
 $checkoutDisplayImport = (string) ($_POST['import'] ?? '');
