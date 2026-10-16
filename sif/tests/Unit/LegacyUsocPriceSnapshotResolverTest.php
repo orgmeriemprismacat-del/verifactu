@@ -12,7 +12,6 @@ final class LegacyUsocPriceSnapshotResolverTest
     {
         $db = new LegacyUsocPriceSpyPdo([[
             'BASE_AMOUNT' => '100.00',
-            'STUDENT_AMOUNT' => '10.00',
         ]]);
 
         $result = (new LegacyUsocPriceSnapshotResolver())->resolve(
@@ -30,14 +29,14 @@ final class LegacyUsocPriceSnapshotResolverTest
         Assert::same('ENTITY_SHARE', $result['financing_mode']);
         Assert::same(4, $result['discount_type']);
         Assert::same([10], $db->executedParams[0]);
-        Assert::stringContainsString('d.TIPUS = 4', $db->preparedSql[0]);
+        Assert::stringContainsString('p.IMPORT AS BASE_AMOUNT', $db->preparedSql[0]);
+        Assert::same(false, str_contains($db->preparedSql[0], 'descomptes'));
     }
 
-    public function testRejectsLegacyPayableAmountThatDiffersFromActiveUsocPrice(): void
+    public function testRejectsStudentAdvanceNotMatchingApprovedFundedTerms(): void
     {
         $db = new LegacyUsocPriceSpyPdo([[
             'BASE_AMOUNT' => '100.00',
-            'STUDENT_AMOUNT' => '10.00',
         ]]);
 
         Assert::throws(
@@ -50,7 +49,7 @@ final class LegacyUsocPriceSnapshotResolverTest
         );
     }
 
-    public function testRejectsMissingOrAmbiguousActiveUsocPrice(): void
+    public function testRejectsMissingOrAmbiguousActiveCourseBasePrice(): void
     {
         foreach ([[], [
             ['BASE_AMOUNT' => '100.00', 'STUDENT_AMOUNT' => '10.00'],
@@ -73,7 +72,6 @@ final class LegacyUsocPriceSnapshotResolverTest
     {
         $db = new LegacyUsocPriceSpyPdo([[
             'BASE_AMOUNT' => '100.00',
-            'STUDENT_AMOUNT' => '10.00',
         ]]);
         $context = $this->context('10.00');
         unset($context['usoc_approved_terms']);
@@ -95,8 +93,7 @@ final class LegacyUsocPriceSnapshotResolverTest
         ] as $altered) {
             $db = new LegacyUsocPriceSpyPdo([[
                 'BASE_AMOUNT' => '100.00',
-                'STUDENT_AMOUNT' => '10.00',
-            ]]);
+                ]]);
             $context = $this->context('10.00');
             $context['usoc_approved_terms'] = array_replace($context['usoc_approved_terms'], $altered);
             Assert::throws(SifException::class,
