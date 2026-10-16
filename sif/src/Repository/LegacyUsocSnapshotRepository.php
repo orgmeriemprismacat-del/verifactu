@@ -43,6 +43,16 @@ final class LegacyUsocSnapshotRepository
 
         $studentAmount = $this->positiveMoney($studentPaymentAmount, 'Invalid current USOC student payment amount');
         $entityAmount = $this->positiveMoney($usocAmount, 'Invalid USOC entity amount');
+        // A frozen quote and an existing student invoice cannot authorize an
+        // entity invoice if the current WEB enrollment has a different debt.
+        // Review the original enrollment rather than silently billing USOC.
+        $enrolledAmount = $this->positiveMoney(
+            $inscription['A_PAGAR'] ?? null,
+            'Invalid current USOC enrollment payable amount'
+        );
+        if ($enrolledAmount !== $studentAmount) {
+            throw SifException::conflict('USOC current enrollment payable differs from frozen student obligation');
+        }
         $approved = (new UsocApprovedContractQuoteReader())->load($legacyDb, $inscription, $course);
         if ($approved['student_amount'] !== $studentAmount
             || $approved['entity_amount'] !== $entityAmount
