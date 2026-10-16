@@ -46,7 +46,7 @@ UC-111 = dret futur per una persona amb sol·licitud de docent novell en una ins
 | `sif/public/api/novice-promotion/manage.php` | main `285c42cfcd652e2c397d6af3b821b99d7ed1f816` | **Ja consolidat parcial** (HMAC i projecció); validació estricta de ID i preclaim en #878/#915. |
 | `sif/src/Service/NovicePromotionEvidenceService.php` | main `47544cff5e2308bb7465b7c6bb519b5f8c0908fb` | **Ja consolidat com a servei intern, no com a upload HTTP**; MIME declarat a `store` exigeix comprovació fiable de contingut al futur adaptador. |
 | `sif/src/Service/FilesystemNovicePromotionPrivateEvidenceStorage.php` | main `2cd4e5d9c92c63d9c6e8bd66272a26948d90b76d` → candidata `5be192b00d8fe21a255fc9e6c9e4de28e3e99921` | **ADAPTAT EN AQUESTA BRANCA** (sense substituir res de #878/#915). |
-| `sif/tests/run-uc111-private-storage-offline.php` | nou blob `7dca2ee99762bb6f816232b660f00c8919af03a7` | **NOU**, proves aïllades, sense migracions ni dades reals. |
+| `sif/tests/run-uc111-private-storage-offline.php` | nou blob `5128a06191d45eecc7d5c55aaa2cb1a4e10dcc17` | **NOU**, proves aïllades, sense migracions ni dades reals. |
 
 Ni `original/` ni `codi-drive/` modificats. Les diferències actuals són en part enduriments correctes i no justifiquen reposar fitxers originals. No s'ha revisat un per un tot el codi de les accions A111-06…12: són inventari i dependències, no afirmacions de completitud.
 
@@ -60,7 +60,7 @@ Aquesta protecció del filesystem no substitueix un endpoint autenticat, la insp
 
 ## QA i operació pendent
 
-- **PASS local PHP 8.4.24:** 2 lints (`php -l` sobre classe i runner), **11/11 casos, 0 FAIL** executant `php sif/tests/run-uc111-private-storage-offline.php` en una còpia local exacta per SHA. Són fitxers temporals sintètics, nets al final; cobreixen checksum, permisos, replay, hash diferent, symlinks, eliminació, i competició de dos processos via `pcntl_fork` en aquest PHP. **PASS verificació de blobs** local/publicat.
+- **PASS local PHP 8.4.24:** 2 lints (`php -l` sobre classe i runner), **11/11 casos, 0 FAIL** executant `php sif/tests/run-uc111-private-storage-offline.php` en una còpia local exacta per SHA. Són fitxers temporals sintètics, nets al final; cobreixen checksum, permisos, replay, hash diferent, symlinks, eliminació, i competició de dos processos via `pcntl_fork` en aquest PHP; el runner informa SKIP explícit si el platform no admet symlink o pcntl. **PASS verificació de blobs** local/publicat.
 - **FAIL de recorregut actiu al tall main:** upload WEB insegur; secretaria respon intencionadament 503. Això no és un FAIL de les 11 proves del lot sinó un bloqueig de negoci/seguretat preexistent.
 - **NO EXECUTAT:** suite UC111 MySQL (connexions/migracions reals), HTTP WEB→PAY amb HMAC/actor/sessió/CSRF, lectura/retenció de document, dos workers en filesystem d'hosting, SMTP, navegador, callbacks Redsys, import real, AEAT, rectificatives, DEV/TEST/PRE/PROD, E2E i CI remota.
 - **Configuració i dades posteriors:** inspeccionar sense mutació l'arrel privada i modes 0700/0600, disponibilitat `link()`, taules `discount_validation`/`discount_evidence` i migracions `000031` i `000038…040`, rols, secrets/HMAC des d'entorn, URL WEB→PAY homòloga, destinataris verificats, contracte de retenció, desplegament coordinat de frontend/backend. No aplicar cap DDL fins a autorització.
