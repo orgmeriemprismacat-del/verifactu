@@ -74,7 +74,10 @@ final class FiscalSnapshotFactory
             throw SifException::validation('Full fiscal invoice requires frozen recipient billing');
         }
         foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
-            if (trim((string) ($billing[$field] ?? '')) === '') {
+            $value = $billing[$field] ?? null;
+            // Presence must be meaningful UTF-8, not just nonempty under
+            // ASCII trim (which accepts a field of Unicode whitespace).
+            if (!is_string($value) || preg_match('/\S/u', $value) !== 1) {
                 throw SifException::validation(
                     'Missing mandatory full invoice recipient field: billing.' . $field
                 );
