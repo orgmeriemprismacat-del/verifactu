@@ -54,7 +54,7 @@ final class RedsysGroupPaymentStatusService
                 if (count($payments) === 1) {
                     $payment = $payments[0];
                     $stmt = $db->prepare(
-                        'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, f.ESTAT_FACTURA
+                        'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO, f.ESTAT_FACTURA
                          FROM payment_allocation pa
                          JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
                          WHERE pa.UUID_PAYMENT = ? ORDER BY pa.ID'
