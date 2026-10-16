@@ -66,6 +66,30 @@ final class Uc106PersistentEnrollmentReadTest
         Assert::same('M', $this->lookup($db, 700)['inscription']['INSC CURS']);
     }
 
+    public function testVeryOldUnpaidEnrollmentDoesNotExpireOnRead(): void
+    {
+        $old = $this->enrollment();
+        $old['DATA_INSC'] = '2018-01-01 09:00:00';
+        $db = new Uc106EnrollmentReadPdo([$old], [$this->course()]);
+
+        $context = $this->lookup($db, 700);
+        Assert::same(710, (int) $context['inscription']['ID']);
+        Assert::same('2018-01-01 09:00:00', $context['inscription']['DATA_INSC']);
+        Assert::same('0.00', $context['inscription']['PAGAMENT']);
+        Assert::same(0, $db->writes);
+    }
+
+    public function testInactiveEnrollmentAloneIsNotPayable(): void
+    {
+        $inactive = $this->enrollment();
+        $inactive['INSC CURS'] = '2';
+        $db = new Uc106EnrollmentReadPdo([$inactive], [$this->course()]);
+
+        Assert::throws(SifException::class, fn () => $this->lookup($db, 700), 409);
+        Assert::same(1, count($db->queries));
+        Assert::same(0, $db->writes);
+    }
+
     public function testMissingAndInvalidIdpagFailClosedWithoutWriting(): void
     {
         $db = new Uc106EnrollmentReadPdo([], [$this->course()]);
