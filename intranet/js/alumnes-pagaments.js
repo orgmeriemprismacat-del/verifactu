@@ -204,8 +204,9 @@ function renderWorkspace($target, data) {
     const uuid = data.invoice.uuid_factura;
     const commandId = sifUuidV4();
     const today = sifTodayLocal();
-    const enrollmentIds = Array.isArray(data.enrollment_ids)
-        ? data.enrollment_ids.map(Number).filter(function (id) { return Number.isInteger(id) && id > 0; })
+    // Installments require a direct SIF fact_rels ORIGIN, not only a fiscal line.
+    const enrollmentIds = Array.isArray(data.installment_enrollment_ids)
+        ? data.installment_enrollment_ids.map(Number).filter(function (id) { return Number.isSafeInteger(id) && id > 0; })
         : [];
 
     let warning = '';
@@ -281,7 +282,7 @@ function renderWorkspace($target, data) {
         (enrollmentIds.length === 0 ? ' disabled' : '') + '>' +
         '<label class="form-check-label" for="installment-' + sifEscape(uuid) + '">Pagament parcial / fracció (UC-23)</label>' +
         (enrollmentIds.length === 0
-            ? '<small class="form-text text-muted">No hi ha cap inscripció SIF resolta per aquesta factura.</small>'
+            ? '<small class="form-text text-muted">No hi ha cap inscripció amb relació ORIGIN a SIF per al fraccionament.</small>'
             : '') +
         '</div>' +
         (enrollmentIds.length > 1
