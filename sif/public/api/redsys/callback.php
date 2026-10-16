@@ -28,6 +28,17 @@ try {
         throw new \RuntimeException('REDSYS_CALLBACK_DEPENDENCY_UNAVAILABLE');
     }
     require $bootstrap;
+    // PHP form fields may be arrays (e.g. Ds_Signature[]=...), which the
+    // shared signature decoder would cast to "Array" and emit a warning.
+    // Reject malformed bank envelopes before config/DB, without a warning
+    // before the single JSON response or any trusted-evidence write.
+    foreach ($_POST as $field => $value) {
+        if (in_array(strtolower((string) $field), [
+            'ds_signatureversion', 'ds_merchantparameters', 'ds_signature',
+        ], true) && !is_string($value)) {
+            throw SifException::validation('Invalid Redsys signature envelope');
+        }
+    }
     $config = require $configPath;
     $db = ConnectionFactory::make($config);
     $merchantCode = trim((string) ($config['redsys']['merchant_code'] ?? ''));
