@@ -2063,3 +2063,14 @@ Els cinc writers vigents disposen de locks acadèmics comuns. Els tres individua
 **PASS executat: sintaxi 26 PHP + 4 JS**, parseig/paths JSON i invariants estàtiques. Els models individuals/de lot i el paquet funcional UC107 **NO s'han executat**, ajornats al final. Cinc workflows del head 948475e2c531 fallen amb cinc jobs steps=[]; cap execució de proves acreditada. Dues migracions preparades, NO aplicades. REGAL/AMICS aparcats, criteri fiscal/preu TALLER i validació física no certificats. No merge, deploy, FTP, DDL o flags.
 
 [Implementació, procedència i límits revalidats](https://github.com/orgmeriemprismacat-del/verifactu/blob/948475e2c53193938b207dc54d0fa2a4dfeb2087/documentacio/04-casos-us/UC-107/08-replay-privat-i-escriptors-compartits-2026-10-16.md). No presentar l'UC global com acabada per haver completat aquest lot candidat.
+
+
+## 2026-10-16 · RAT-UC106-TRES-VIES-2026-10-16-01 · Conservar les tres vies existents de pagament
+
+**RATIFICADA expressament per Meriem** el 16/10/2026: còpia de la inscripció amb enllaç; secretaria facilita l'enllaç generat des de la intranet quan es demana; accés des dels cursos del portal de l'alumne. És confirmació del comportament existent, no una elecció pendent entre canals.
+
+**Motiu i alternativa descartada:** preservar les tres entrades i pagar sobre la matrícula/IDPAG originals; es descarta obligar a escollir secretaria o portal i tornar a inscriure's per recuperar un pagament. **SUPERADA PER aquesta ratificació** la qualificació d'aquesta elecció com a decisió funcional absent. No substitueix DEC-UC106-2026-10-16-01 ni la pausa UC-115.
+
+**Traçabilitat i fonts revalidades:** [dossier de les tres vies](../../documentacio/04-casos-us/UC-106/05-tres-vies-acces-pagament-2026-10-16.md), publicat a #998 commit `c1b1d7cb2caec8ebe4b254c5df7b079943ca3afc`; blobs originals i codi-drive identificats al dossier. Portal: comprovació actual de sessió campus i titularitat USUARI abans d'emetre l'accés. Secretaria: permís vigent de `/alumnes/mostrar-alumne/`. L'enllaç no autoritza cobrament ni emissió fiscal.
+
+**Estat independent:** DOCUMENTADA EN BRANCA, **no integrada a main**. Productors en desenvolupament a #998; consumidor PAY al mateix front propietari #1004, commit `bdcac772516511504e5c25a7f61389cf8b4d2011`, sense duplicar el selector. Writers/receipt/journal #990 continuen dependència. Proves locals sintètiques no equivalen a autenticació, MySQL, SMTP, navegador ni TPV d'entorn. Proves d'entorn ajornades fins al final del desenvolupament. No hi ha merge, desplegament, migració o flags autoritzats.
