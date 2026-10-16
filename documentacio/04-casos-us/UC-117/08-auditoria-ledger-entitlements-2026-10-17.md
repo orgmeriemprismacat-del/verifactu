@@ -56,3 +56,7 @@ Afegit `sif/tests/run-uc117-audit-cli-synthetic-test.php` (blob `d841e7284840627
 ## Evidència automatitzada i CI
 
 [Evidència estructurada JSON](../../05-proves-i-evidencies/UC-117/2026-10-17-ledger-readonly-offline.json) amb els quatre blobs exactes, les dues ordres PHP, els 23 PASS i els límits. Workflow independent `.github/workflows/uc117-entitlement-ledger-offline.yml` publicat a #943, amb matriu PHP 8.2/8.4 i sense serveis MySQL ni dades reals. **No s'afirma CI PASS**: consultar els passos i el resultat real del HEAD abans de considerar-lo verificat.
+
+## Estat GitHub Actions del workflow específic
+
+Al tall HEAD `9d6bd630e643767fb54dd0d46211d437b217085c`, workflow `UC-117 entitlement ledger read-only offline` run **38980302511**: conclusió GitHub **failure** en ambdues variants PHP 8.2 (job **117239336108**) i 8.4 (job **117239336478**). La lectura dels dos jobs retorna **`steps=[]`**; no hi ha proves executades verificables ni diagnòstic d'assert. **CI = FALLIDA / MOTIU NO DETERMINAT**, sense atribuir el problema a PHP o al component. Les 23 proves PASS locals continuen com a evidència separada; no és possible certificar CI verd ni GO.
