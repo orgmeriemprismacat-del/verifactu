@@ -219,7 +219,8 @@ final class RedsysGroupPaymentIntentService
             $unnotified = $this->intentRecords->findUnnotifiedBySource(
                 $sifDb,
                 'GRUP',
-                $eventSourceId
+                $eventSourceId,
+                true // Only durable, bank-verified retired attempts may be excluded.
             );
             if (count($unnotified) > 1) {
                 throw SifException::conflict(
