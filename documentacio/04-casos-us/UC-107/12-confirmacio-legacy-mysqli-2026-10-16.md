@@ -91,3 +91,12 @@ No declarar GO ni recomanar una fusió aïllada d'aquest patch.
 els lectors sense corregir la crida `num_rows()`. **No supera** els bloquejos
 de mutex/replay de #990, PACK/GRUP de #954, integritat V1 ni les proves finals.
 Vegeu `UC-107/README.md` per als antecedents 00–05 i les PR coordinades.
+
+## Actualització posterior — SUPERADA PARCIALMENT PER [14](14-comprovant-v2-confirmacio-segura-2026-10-16.md)
+
+El bloqueig original de #1007 («NO-MERGE mentre el V1 no autentiqui l'IV»)
+continua vàlid **si es vol promocionar el lector llegat V1**. El nou candidat
+no ho fa: combina la reparació mysqli dels dos lectors amb un decoder exclusiu
+AEAD V2 (IV/tag i scope verificats) i la negativa neutra de V1. La pèrdua de
+compatibilitat automàtica dels enllaços V1 històrics resta **PENDENT VALIDACIÓ
+OPERATIVA** abans de qualsevol desplegament. Cap E2E executat, no GO.
