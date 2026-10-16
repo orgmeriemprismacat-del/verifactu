@@ -7,6 +7,7 @@ on:
       - "sif/src/Service/RedsysPaymentIntentService.php"
       - "sif/src/Service/RedsysGroupPaymentIntentService.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/src/Service/RedsysCoursePaymentIntentService.php"
       - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
       - "sif/tests/Unit/Uc112*"
       - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
@@ -18,6 +19,7 @@ on:
       - "sif/src/Service/RedsysPaymentIntentService.php"
       - "sif/src/Service/RedsysGroupPaymentIntentService.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/src/Service/RedsysCoursePaymentIntentService.php"
       - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
       - "sif/tests/Unit/Uc112*"
       - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
@@ -29,7 +31,7 @@ permissions:
 
 jobs:
   uc112-offline:
-    name: UC-112 PHP ${{ matrix.php }} (36 tests; no database)
+    name: UC-112 PHP ${{ matrix.php }} (60 offline tests; no database)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -52,14 +54,17 @@ jobs:
             sif/src/Service/RedsysPaymentIntentService.php \
             sif/src/Service/RedsysGroupPaymentIntentService.php \
             sif/src/Service/RedsysPackPaymentIntentService.php \
+            sif/src/Service/RedsysCoursePaymentIntentService.php \
             sif/src/Service/PackSharedProjectedBalanceGuard.php \
             sif/src/Repository/RedsysPaymentIntentRepository.php \
             sif/src/Repository/RedsysNotificationRepository.php \
             sif/tests/Unit/Uc112RedsysIntentExpiryTest.php \
+            sif/tests/Unit/Uc112CourseUsocExpiryTest.php \
             sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php \
             sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php \
             sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php \
             sif/tests/run-uc112-intent-expiry-offline.php \
+            sif/tests/run-uc112-course-usoc-expiry-offline.php \
             sif/tests/run-uc112-group-intent-reuse-probe.php \
             sif/tests/run-uc112-pack-intent-reuse-probe.php \
             sif/tests/run-uc112-pack-balance-guard-offline.php; do
@@ -73,3 +78,4 @@ jobs:
           php sif/tests/run-uc112-group-intent-reuse-probe.php
           php sif/tests/run-uc112-pack-intent-reuse-probe.php
           php sif/tests/run-uc112-pack-balance-guard-offline.php
+          php sif/tests/run-uc112-course-usoc-expiry-offline.php

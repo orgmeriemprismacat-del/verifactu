@@ -1,0 +1,68 @@
+{
+  "uc": "UC-112/UC-063",
+  "date": "2026-10-16",
+  "baseline_main": "f3fb5bfca3583fc6964a29643a91b7830b34b5c3",
+  "implementation_branch": "integration/uc112-course-usoc-uc063-order-20261016",
+  "code": {
+    "course_service": {
+      "baseline_blob": "104540ba91ec596e95264ce46b15950caa6c852b",
+      "candidate_blob": "feb885e16323a0910437b066a2b7553d997af254",
+      "modified_gates": [
+        "createForPayCheckout early candidate read",
+        "existingIntentResult CURS",
+        "reuseUsocIntent USOC_ALUMNE"
+      ],
+      "preserved_from_main": [
+        "#938 USOC contract/financing readers",
+        "amountEquals exact cents"
+      ]
+    },
+    "generic_service": {
+      "baseline_blob": "4093537bfbc757ba503a2fcd16ba0f6ec28ec658",
+      "candidate_blob": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a",
+      "origin_pr": 960,
+      "validation": "DS_ORDER 4-12 digits-prefix ASCII, EUR and 1-3 digit terminal before REGAL ledger",
+      "preserved": [
+        "#875 expiry guard",
+        "sameIntent",
+        "1062 re-read/lock"
+      ]
+    }
+  },
+  "regressions": {
+    "new_test": "sif/tests/Unit/Uc112CourseUsocExpiryTest.php",
+    "new_runner": "sif/tests/run-uc112-course-usoc-expiry-offline.php",
+    "number_new_tests": 24,
+    "owner_960_patch_hunks": {
+      "unit_and_integration_files": 9,
+      "workflow_files": 1,
+      "conflicts": 0
+    },
+    "covers": "Exact CURS/USOC bank DS_ORDER in existing/reused intents, no whitespace normalization; 3 UTC expiry gates and review/notified/NULL invariants",
+    "test_sha": "3870ef81607cea158b7f018bab2aee55bf424fc9",
+    "integration_test_suites_execution": "NOT_EXECUTED (GitHub runner status pending; 25 PASS are isolated PHP contract checks)"
+  },
+  "native_isolated_validation": {
+    "executable": "PHP 8.4.24",
+    "source": "/mnt/data/uc112_uc063_isolated_contract_check.php",
+    "cases": 25,
+    "passed": 25,
+    "failed": 0,
+    "php_lint": "PASS",
+    "classification": "ISOLATED_PREDICATE_REPRODUCTION, NOT REPOSITORY_TEST_RUN"
+  },
+  "full_repository_php_runner": "NOT_EXECUTED",
+  "mysql8": "NOT_EXECUTED",
+  "redsys": "NOT_EXECUTED",
+  "hosting": "NOT_DEPLOYED",
+  "independent_fronts": [
+    "#938 merged in main; no reversal",
+    "UC112 #981/#982 GRUP/PACK left unchanged",
+    "#960 owner PR remains open until selective integration verified",
+    "#793 CI runner investigation"
+  ],
+  "notes": [
+    "Historic dates and bank order literals in tests repaired only in synthetic fixtures",
+    "No payment, refund, fiscal invoice, outbox, real WEB mutation, DDL, FTP or flags"
+  ]
+}

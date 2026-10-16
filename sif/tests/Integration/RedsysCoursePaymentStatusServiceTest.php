@@ -17,9 +17,9 @@ final class RedsysCoursePaymentStatusServiceTest
     public function testPendingBeforeServerCallback(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'STATUS000001', 701);
+        $this->createIntent($db, '063000000501', 701);
 
-        $result = $this->service()->status($db, 'STATUS000001', 701);
+        $result = $this->service()->status($db, '063000000501', 701);
 
         Assert::same('PENDING', $result['status']);
         Assert::same(null, $result['queue_status']);
@@ -30,19 +30,19 @@ final class RedsysCoursePaymentStatusServiceTest
     public function testRejectedNotificationIsAuthoritative(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'STATUS000002', 702);
+        $this->createIntent($db, '063000000502', 702);
         (new RedsysNotificationRepository())->recordReceived(
             $db,
-            'STATUS000002',
+            '063000000502',
             702,
             '50.00',
             '0190',
             true,
-            $this->rawPayload('STATUS000002'),
+            $this->rawPayload('063000000502'),
             'ERROR'
         );
 
-        $result = $this->service()->status($db, 'STATUS000002', 702);
+        $result = $this->service()->status($db, '063000000502', 702);
 
         Assert::same('REJECTED', $result['status']);
         Assert::same(null, $result['queue_status']);
@@ -51,22 +51,22 @@ final class RedsysCoursePaymentStatusServiceTest
     public function testValidatedQueuedAndProcessedStates(): void
     {
         $db = TestDatabase::fresh();
-        $intent = $this->createIntent($db, 'STATUS000003', 703);
+        $intent = $this->createIntent($db, '063000000503', 703);
         $notifications = new RedsysNotificationRepository();
         $record = $notifications->recordReceived(
             $db,
-            'STATUS000003',
+            '063000000503',
             703,
             '50.00',
             '0000',
             true,
-            $this->rawPayload('STATUS000003'),
+            $this->rawPayload('063000000503'),
             'VALIDATED'
         );
         $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
         $job = $queue->enqueue($db, (int) $record['notification_id'], (string) $intent['UUID_INTENT']);
 
-        $processing = $this->service()->status($db, 'STATUS000003', 703);
+        $processing = $this->service()->status($db, '063000000503', 703);
         Assert::same('PROCESSING', $processing['status']);
         Assert::same('QUEUED', $processing['queue_status']);
 
@@ -80,7 +80,7 @@ final class RedsysCoursePaymentStatusServiceTest
             $job['ID'],
         ]);
 
-        $confirmed = $this->service()->status($db, 'STATUS000003', 703);
+        $confirmed = $this->service()->status($db, '063000000503', 703);
         Assert::same('CONFIRMED', $confirmed['status']);
         Assert::same('PROCESSED', $confirmed['queue_status']);
         Assert::same('11111111-1111-4111-8111-111111111111', $confirmed['uuid_factura']);
@@ -90,15 +90,15 @@ final class RedsysCoursePaymentStatusServiceTest
     public function testProcessedWithoutInvoiceOrPaymentIsReview(): void
     {
         $db = TestDatabase::fresh();
-        $intent = $this->createIntent($db, 'STATUS000006', 706);
+        $intent = $this->createIntent($db, '063000000506', 706);
         $record = (new RedsysNotificationRepository())->recordReceived(
             $db,
-            'STATUS000006',
+            '063000000506',
             706,
             '50.00',
             '0000',
             true,
-            $this->rawPayload('STATUS000006'),
+            $this->rawPayload('063000000506'),
             'VALIDATED'
         );
         $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
@@ -106,7 +106,7 @@ final class RedsysCoursePaymentStatusServiceTest
         $db->prepare("UPDATE redsys_callback_queue SET STATUS = 'PROCESSED', PROCESSED_AT = NOW() WHERE ID = ?")
             ->execute([$job['ID']]);
 
-        $result = $this->service()->status($db, 'STATUS000006', 706);
+        $result = $this->service()->status($db, '063000000506', 706);
 
         Assert::same('REVIEW', $result['status']);
         Assert::same('PROCESSED', $result['queue_status']);
@@ -117,15 +117,15 @@ final class RedsysCoursePaymentStatusServiceTest
     public function testIncidentIsPresentedAsReview(): void
     {
         $db = TestDatabase::fresh();
-        $intent = $this->createIntent($db, 'STATUS000004', 704);
+        $intent = $this->createIntent($db, '063000000504', 704);
         $record = (new RedsysNotificationRepository())->recordReceived(
             $db,
-            'STATUS000004',
+            '063000000504',
             704,
             '50.00',
             '0000',
             true,
-            $this->rawPayload('STATUS000004'),
+            $this->rawPayload('063000000504'),
             'VALIDATED'
         );
         $queue = new RedsysCallbackQueueRepository(new UuidGenerator());
@@ -133,7 +133,7 @@ final class RedsysCoursePaymentStatusServiceTest
         $db->prepare("UPDATE redsys_callback_queue SET STATUS = 'INCIDENT' WHERE ID = ?")
             ->execute([$job['ID']]);
 
-        $result = $this->service()->status($db, 'STATUS000004', 704);
+        $result = $this->service()->status($db, '063000000504', 704);
 
         Assert::same('REVIEW', $result['status']);
         Assert::same('INCIDENT', $result['queue_status']);
@@ -142,21 +142,21 @@ final class RedsysCoursePaymentStatusServiceTest
     public function testOrderAndIdpagMustBelongToSameCourseIntent(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'STATUS000005', 705);
+        $this->createIntent($db, '063000000505', 705);
 
         Assert::throws(SifException::class, function () use ($db): void {
-            $this->service()->status($db, 'STATUS000005', 999);
+            $this->service()->status($db, '063000000505', 999);
         }, 404);
     }
 
     public function testCancelledIntentWithoutCallbackNeverAppearsPending(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'STATUS000007', 707);
+        $this->createIntent($db, '063000000507', 707);
         $db->prepare("UPDATE redsys_payment_intent SET STATUS = 'CANCELLED' WHERE DS_ORDER = ?")
-            ->execute(['STATUS000007']);
+            ->execute(['063000000507']);
 
-        $result = $this->service()->status($db, 'STATUS000007', 707);
+        $result = $this->service()->status($db, '063000000507', 707);
         Assert::same('CANCELLED', $result['status']);
         Assert::same(null, $result['uuid_factura']);
         Assert::same(null, $result['uuid_payment']);
@@ -165,25 +165,25 @@ final class RedsysCoursePaymentStatusServiceTest
     public function testReviewIntentWithoutCallbackNeverAppearsPending(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'STATUS000008', 708);
+        $this->createIntent($db, '063000000508', 708);
         $db->prepare("UPDATE redsys_payment_intent SET STATUS = 'REVIEW' WHERE DS_ORDER = ?")
-            ->execute(['STATUS000008']);
+            ->execute(['063000000508']);
 
-        Assert::same('REVIEW', $this->service()->status($db, 'STATUS000008', 708)['status']);
+        Assert::same('REVIEW', $this->service()->status($db, '063000000508', 708)['status']);
     }
 
     public function testLateAuthorizedCallbackAfterCancellationIsReview(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'STATUS000009', 709);
+        $this->createIntent($db, '063000000509', 709);
         $db->prepare("UPDATE redsys_payment_intent SET STATUS = 'CANCELLED' WHERE DS_ORDER = ?")
-            ->execute(['STATUS000009']);
+            ->execute(['063000000509']);
         (new RedsysNotificationRepository())->recordReceived(
-            $db, 'STATUS000009', 709, '50.00', '0000', true,
-            $this->rawPayload('STATUS000009'), 'REVIEW'
+            $db, '063000000509', 709, '50.00', '0000', true,
+            $this->rawPayload('063000000509'), 'REVIEW'
         );
 
-        $result = $this->service()->status($db, 'STATUS000009', 709);
+        $result = $this->service()->status($db, '063000000509', 709);
         Assert::same('REVIEW', $result['status']);
         Assert::same(null, $result['uuid_factura']);
         Assert::same(null, $result['uuid_payment']);
