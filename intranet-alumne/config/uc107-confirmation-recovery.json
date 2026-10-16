@@ -1,0 +1,58 @@
+{
+  "uc": "UC-107",
+  "version": 1,
+  "status": "PREPARED_DISABLED_NOT_DEPLOYED",
+  "portal_public_files": [
+    "pagaments-cursos.php",
+    "ajax/cursos/obtenirUrlConfirmacio.php",
+    "js/course-confirmation.js"
+  ],
+  "intranet_public_files": [
+    "confirmacio-matricula.php",
+    "js/uc107-confirmation-secretary.js",
+    "enllac-pagament-curs.php"
+  ],
+  "private_web_files": [
+    "CourseCheckoutToken.php",
+    "inc/ExistingCoursePaymentAccess.php",
+    "inc/Uc107ConfirmationRecovery.php",
+    "inc/Uc107ConfirmationTokenV2.php",
+    "inc/PrismaPayUrls.php",
+    "inc/WebDatabaseConfig.php"
+  ],
+  "web_database_migrations_prepared_not_executed": [
+    "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql"
+  ],
+  "existing_policies": [
+    "DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01",
+    "DEC-UC107-CONFIRMATION-V2-2026-10-16-02",
+    "DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03"
+  ],
+  "environment_configuration_required": [
+    "SIF_ENV",
+    "PRISMA_CAMPUS_CONFIG_FILE",
+    "PRISMA_CAMPUS_EXPECTED_ORIGIN",
+    "PRISMA_COURSE_ACCESS_CODE_ROOT",
+    "WEB_DB_HOST",
+    "WEB_DB_NAME",
+    "WEB_DB_USER",
+    "WEB_DB_PASSWORD",
+    "WEB_DB_PORT",
+    "UC107_CONFIRMATION_RECOVERY_ENABLED",
+    "UC107_CONFIRMATION_RECOVERY_MASTER_KEY",
+    "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES"
+  ],
+  "tests_prepared_not_executed": [
+    "web/tests/uc107_confirmation_recovery_no_db.php",
+    "intranet-alumne/tests/uc107_confirmation_navigation_contract_test.cjs"
+  ],
+  "rollout_gates": [
+    "Keep UC107_CONFIRMATION_RECOVERY_ENABLED unset/off until the campus and secretary hosts, permissions, existing WEB key distribution and routes are approved.",
+    "Private V2 master key must equal selected environment WEB params.keyEncriptar; avoid distributing secret until security review or move issuing to private WEB service.",
+    "Secretary requires applied InnoDB audit table and restricted INSERT for that table only.",
+    "PAY private confirmation readers must accept V2 on the same environment and browser fragment transport.",
+    "No legacy V1 reactivation, no DB migration execution, no FTP/deployment, no email or fiscal writes in this change.",
+    "Original campus meus-cursos.php layout injection remains separate and must be rebased on the real deployment."
+  ],
+  "notes": "Only an optional partial-channel overlay: never copy the whole repository, original or codi-drive into either hosting document root."
+}
