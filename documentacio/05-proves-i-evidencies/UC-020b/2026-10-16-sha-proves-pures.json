@@ -3,7 +3,7 @@
   "date": "2026-10-16",
   "source_pr": 973,
   "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
-  "pr_head_under_test": "6846be662099138c7bb554f6585983828576ce86",
+  "pr_head_under_test": "d8baed5cdc3ec05df37853e4081b536af7f27a19",
   "main_baseline_at_start": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
   "runtime": {
     "php": "8.4.24",
@@ -24,13 +24,14 @@
     },
     {
       "path": "web/tests/uc020b_sensitive_admission_pure.php",
-      "runner_blob_sha": "3eee75dc2dd6472bc9b5b812fd2129da1e42a210",
+      "runner_blob_sha": "b09df6f4529950a1ccdc3f9245c2da60fbae55a9",
       "policy_blob_sha": "7e8f5f2d8423d9a71438c5353f2303fcca435e44",
       "passes": 20,
       "failures": 0,
       "runner_executed": true,
       "source_hashes_matched": true,
-      "writer_wiring_test": "SKIP - writer not in sandbox; independently inspected remotely"
+      "writer_wiring_test": "SKIP in isolated sandbox; tested separately as remote exact-source position check before DB, reserveIdPag, SMTP",
+      "rerun_latest_blob": true
     }
   ],
   "lint_php": {
@@ -46,14 +47,14 @@
   },
   "remote_static": {
     "path": "web/ajax/enviarInscripcio.php",
-    "blob_sha": "ac1ad1fa844f3c6c287237f1825a2d871c25dd43",
+    "blob_sha": "9f7cfb4a84bf6fe2717ab6790530efd1388430fe",
     "status": "PASS",
     "observations": [
-      "first rejectionStatus before ConnexioBBDDSTMT creation",
-      "server-type rejectionStatus after price guard and before IDPAG",
-      "no reassignment of tipusDescompte after second guard before historic sensitive SMTP branch"
+      "first guard before ConnexioBBDDSTMT constructor",
+      "second guard after server repricing but before reserveIdPag() and first SMTP constructor",
+      "writer minus exactly two UC-020b guard snippets byte-identical to main bdf5e99a683c0d89a1effe1ff4e4435807e0b052"
     ],
-    "note": "Original remote_static.blob_sha represents pre-reconciliation branch writer. Latest writer is documented in reconciliation.branch_writer_blob_sha; both had the same two guards."
+    "note": "Post-reconciliation branch writer; all inspected strings are present in the exact remote blob, no HTTP execution."
   },
   "not_executed": [
     "full web writer php-lint",
@@ -85,6 +86,6 @@
     "workflow_runs_failure": 11,
     "jobs_inspected": 12,
     "jobs_with_steps": 0,
-    "qualification": "NO_EXECUTAT: workflow jobs failed before steps; no GitHub Actions tests counted"
+    "qualification": "NO_EXECUTAT: eleven workflow runs conclusion failure; all 12 jobs inspected steps=[]; no GitHub Actions tests counted"
   }
 }
