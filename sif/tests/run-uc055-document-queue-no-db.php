@@ -76,7 +76,7 @@ final class Uc055DocumentQueueFakePdo extends PDO
             $this->key = (string) ($params[0] ?? '');
             return $this->scenario !== 'lookup_execute_false';
         }
-        if ($this->scenario === 'insert_duplicate') {
+        if (str_starts_with($this->scenario, 'insert_duplicate')) {
             throw new PDOException('Duplicate entry', 23000);
         }
 
@@ -86,17 +86,40 @@ final class Uc055DocumentQueueFakePdo extends PDO
     public function fetchFake(): array|false
     {
         if ($this->scenario === 'existing'
-            || ($this->scenario === 'insert_duplicate' && $this->lookups > 1)) {
-            return [
+            || str_starts_with($this->scenario, 'existing_')
+            || (str_starts_with($this->scenario, 'insert_duplicate') && $this->lookups > 1)) {
+            $row = [
                 'ID' => 7,
                 'UUID_JOB' => '33333333-3333-4333-8333-333333333333',
                 'UUID_FACTURA' => '11111111-1111-4111-8111-111111111111',
                 'DOCUMENT_TYPE' => 'PDF',
                 'GENERATOR_VERSION' => 'uc055-v1',
-                'STATUS' => 'PENDING',
+                'STATUS' => $this->scenario === 'existing_error' ? 'ERROR' : 'PENDING',
                 'IDEMPOTENCY_KEY' => $this->key,
                 'CORRELATION_ID' => 'UC055|existing',
             ];
+            switch ($this->scenario) {
+                case 'existing_bad_invoice':
+                    $row['UUID_FACTURA'] = '22222222-2222-4222-8222-222222222222';
+                    break;
+                case 'existing_bad_type':
+                    $row['DOCUMENT_TYPE'] = 'QR';
+                    break;
+                case 'existing_bad_version':
+                case 'insert_duplicate_bad_version':
+                    $row['GENERATOR_VERSION'] = 'uc055-v2';
+                    break;
+                case 'existing_bad_key':
+                    $row['IDEMPOTENCY_KEY'] = 'DOCUMENT|PDF|invalid';
+                    break;
+                case 'existing_bad_id':
+                    $row['ID'] = 0;
+                    break;
+                case 'existing_bad_uuid':
+                    $row['UUID_JOB'] = '';
+                    break;
+            }
+            return $row;
         }
 
         return false;
@@ -165,15 +188,41 @@ foreach ([
     ++$count;
 }
 
-foreach (['created', 'existing', 'insert_duplicate'] as $scenario) {
+foreach (['created', 'existing', 'existing_error', 'insert_duplicate'] as $scenario) {
     $db = new Uc055DocumentQueueFakePdo($scenario);
     $result = $repo->ensurePending($db, $uuid, 'PDF', 'uc055-v1', 'UC055|test');
     if ($result['ok'] !== true
         || $result['document_type'] !== 'PDF'
         || $result['document_job_id'] !== ($scenario === 'created' ? 8 : 7)
         || $result['reused'] !== ($scenario !== 'created')
-        || $db->inserts !== ($scenario === 'existing' ? 0 : 1)) {
+        || $result['status'] !== ($scenario === 'existing_error' ? 'ERROR' : 'PENDING')
+        || $db->inserts !== (in_array($scenario, ['existing', 'existing_error'], true) ? 0 : 1)) {
         throw new RuntimeException('Queue regression in ' . $scenario);
+    }
+    ++$count;
+}
+
+foreach ([
+    'existing_bad_invoice',
+    'existing_bad_type',
+    'existing_bad_version',
+    'existing_bad_key',
+    'existing_bad_id',
+    'existing_bad_uuid',
+    'insert_duplicate_bad_version',
+] as $scenario) {
+    $db = new Uc055DocumentQueueFakePdo($scenario);
+    try {
+        $repo->ensurePending($db, $uuid, 'PDF', 'uc055-v1', 'UC055|test');
+        throw new RuntimeException('Inconsistent document job was reused: ' . $scenario);
+    } catch (SifException $exception) {
+        if ($exception->getCode() !== 409
+            || $exception->getMessage() !== 'Document job idempotency record mismatch') {
+            throw new RuntimeException('Unexpected mismatch error: ' . $scenario, 0, $exception);
+        }
+    }
+    if ($db->inserts !== (str_starts_with($scenario, 'insert_duplicate') ? 1 : 0)) {
+        throw new RuntimeException('Mismatched job was incorrectly re-enqueued: ' . $scenario);
     }
     ++$count;
 }
@@ -227,4 +276,4 @@ foreach ([['insert_execute_false', false], ['created', true]] as [$scenario, $su
     ++$count;
 }
 
-echo "UC-055 document queue boundary: {$count}/15 PASS (no database)\n";
+echo "UC-055 document queue boundary: {$count}/23 PASS (no database)\n";
