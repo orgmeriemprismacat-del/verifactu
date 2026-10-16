@@ -83,3 +83,17 @@ La nota `OBSERVACIONS` només deduplica per UUID, no per **versió d'estat**. Am
 **Límit transaccional no verificat:** els tests PHP amb PDO simulat assumeixen semàntica de rollback. Abans d'utilitzar la projecció en entorn real cal confirmar que `inscripcions` i `regal` utilitzen motors amb transaccions efectives (p. ex. InnoDB); una transacció PDO sobre MyISAM **no** garanteix rollback. També cal assegurar `PDO::ERRMODE_EXCEPTION` al hosting i provar les dues connexions SIF/WEB amb permisos acotats.
 
 **Pendents addicionals:** revisar la persistència real del consumidor `RedsysLegacySyncingProcessor` davant error postcommit i l'estat terminal del job, sense duplicar les correccions de UC-003; verificar que la UI de regal llegeix el marcador del document correcte abans de concedir drets. L'activació del pagament de la intranet és una decisió i prova de canal diferent d'UC-047.
+
+## Precisió de recuperació comprovada a `main` — 16/10/2026
+
+Lectura de `sif/src/Service/RedsysCallbackWorker.php` (blob `3758593ff86ec2f136b22ac6612fe9a832befc94`): el worker **no** tracta tots els errors postcommit igual.
+- `SifException` amb codi **409 o 422**: `INCIDENT` terminal de la cua del job, via `markIncident()` i `IncidentRepository::openDetailedWithJournal()`; **no hi ha RETRY automàtic**. Exemples UC-047: fila inexistent, grup contradictori, UUID amb nou estat no projectat o dades d'entrada invàlides. La reparació/reobertura posterior requereix procediment autoritzat i contrast del SIF; cap segona factura.
+- Error de lectura/preparació WEB o transacció WEB que no pot començar/confirmar-se: la branca UC-047 retorna ara **503** mitjançant `SifException::unavailable()`, classificable pel worker com a **RETRY** amb backoff fins al màxim configurat; si s'esgota, deriva a `INCIDENT`. Una fallada de COMMIT pot ser ambigua: el replay ha de verificar marcador/estat abans de crear cap canvi.
+- `RedsysCallbackWorker::assertCompletedResult()` i `RedsysCallbackQueueRepository::markProcessed()` impedeixen marcar el job `PROCESSED` si no hi ha `ok=true` i UUID de factura/pagament. Això no prova, per si sol, una recuperació per cadascuna de les relacions d'UC-047.
+
+**SUPERADA PER aquest contrast:** qualsevol formulació anterior del dossier que descrigui de manera genèrica una excepció UC-047 com «retryable» o que negui l'existència d'incidència durable de job. Hi ha incidència durable **per job**, però no checkpoint ni semàntica de reparació **per relació**.
+
+### Evidència local actualitzada
+PHP 8.4.24: **16 escenaris PASS** (14 originals + fallada transitòria de SELECT i COMMIT ambigu) amb mocks PDO. Els blobs Git verificats coincideixen: verificador `316ac2c3850a8d2d469bb3dfbcc30c33f0a48d04`, runner `6efd1b37de13613d966ec310be8ca7ff7d282e17` i repositori canònic `050ebcdca74bce47325087e8c79c947176bea3ed`; sintaxi `php -l` PASS. També s'ha executat **PASS** el mètode nominal de regal adaptat en un harness focalitzat que usa el blob Git exacte del test `9e7a817ec998ad04c6458b617a35dd03f63a84d5` i un delegador equivalent, **no la suite oficial completa**.
+
+Els workflows GitHub del HEAD de #946 indiquen `failure`, però els jobs `sif-tests`, `php-and-sif-tests` i `pay-domain` inspeccionats tenien **zero passos**. No atribuir aquests vermells al codi sense logs d'errors executats. Proves MySQL/InnoDB i E2E encara **NO EXECUTADES**.
