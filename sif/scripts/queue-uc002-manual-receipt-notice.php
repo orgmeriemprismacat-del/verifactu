@@ -19,6 +19,7 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\ManualCourseReceiptNoticeService;
+use Prisma\Sif\Service\Uc002ManualNoticeWebReader;
 
 $args = array_slice($argv, 1);
 $apply = false;
@@ -46,7 +47,7 @@ try {
     $config = require dirname(__DIR__) . '/config/sif.php';
     $sif = ConnectionFactory::make($config);
     // Must be a WEB reader, never the SIF writer or INTRANET DB.
-    $web = ConnectionFactory::makeLegacy($config);
+    $web = Uc002ManualNoticeWebReader::connect($env, $sif, $config);
     $actualSif = (string) $sif->query('SELECT DATABASE()')->fetchColumn();
     $actualWeb = (string) $web->query('SELECT DATABASE()')->fetchColumn();
     $expected = match ($env) {
