@@ -58,6 +58,7 @@ $packMethods = [
 $statusMethods = [
     'testUnsignedHistoricalNotificationCannotConfirm',
     'testContradictoryNotificationIdpagCannotConfirm',
+    'testProcessedQueueFromDifferentIntentCannotConfirm',
 ];
 
 $passed = 0;
