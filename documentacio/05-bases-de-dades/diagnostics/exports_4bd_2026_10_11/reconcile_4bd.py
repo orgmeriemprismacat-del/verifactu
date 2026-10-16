@@ -152,7 +152,7 @@ def reconcile(folder: Path):
         metric['invoice.web_type_conflict'] = sum(
             1 for r in wr if uid(r['SIF_UUID_FACTURA']) in fact
             and code(r['TIPUS_DOCUMENT']) != (
-                'RECTIFICATION' if code(fact[uid(r['SIF_UUID_FACTURA'])]['TIPUS_FACTURA']).startswith('R')
+                'RECTIFICATIVA' if code(fact[uid(r['SIF_UUID_FACTURA'])]['TIPUS_FACTURA']).startswith('R')
                 else 'INVOICE'
             )
         )
