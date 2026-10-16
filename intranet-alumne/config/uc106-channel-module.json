@@ -1,7 +1,7 @@
 {
   "uc": "UC-106",
-  "version": 2,
-  "status": "PREPARED_NOT_DEPLOYED",
+  "version": 3,
+  "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "pagaments-cursos.php",
     "inc/CampusPaymentSession.php",
@@ -24,13 +24,21 @@
       "target": "intranet-alumne/meus-cursos.php",
       "source_git_blob": "f409d45f582c9b51a36d82caff2bc9448054084a",
       "patch": "intranet-alumne/integration/uc106-meus-cursos.patch",
-      "applied": false
+      "applied": true,
+      "canonical_path": "intranet-alumne/meus-cursos.php",
+      "integration_method": "selective-reviewed-legacy-HTML-promotion-with-origin-neutral-assets",
+      "original_patch_directly_applied": false,
+      "runtime_dependencies_verified_on_hosting": false
     },
     {
       "target": "intranet/alumnes-mostrar-alumne.php",
       "source_git_blob": "83d6165b3e0fb243e475cbf5663b0dd6cc316e69",
       "patch": "intranet/integration/uc106-consulta-alumne.patch",
-      "applied": false
+      "applied": true,
+      "canonical_path": "intranet/alumnes-mostrar-alumne.php",
+      "integration_method": "selective-reviewed-legacy-HTML-promotion-with-origin-neutral-assets",
+      "original_patch_directly_applied": false,
+      "runtime_dependencies_verified_on_hosting": false
     }
   ],
   "consumer_dependency": {
@@ -54,7 +62,10 @@
     "Layout sources need a fresh hash check before applying an overlay.",
     "No automatic DB/flag/configuration changes or deployment.",
     "All integrated entries refer to GitHub code, not deployed hosting or approved activation.",
-    "The physical Moodle-to-WEB identity mapping, legacy layout integration, WEB journals/receipts schema, and E2E are still unresolved."
+    "The physical Moodle-to-WEB identity mapping, legacy layout integration, WEB journals/receipts schema, and E2E are still unresolved.",
+    "Both canonical PHP layouts now include the UC106 adapters, preserve the legacy page features, and use same-origin asset paths; reference patches remain historical.",
+    "Existing legacy JS/CSS, config.php and comprovSessio.php files needed by these host pages have not been ported or verified; this remains a partial channel, not a self-contained standalone release.",
+    "Only the page resources have been made same-origin; embedded hardcoded absolute URLs inside separately hosted legacy JS are not certified safe for DEV/PRE until inspected at deployment."
   ],
   "integrated_course_access": [
     {

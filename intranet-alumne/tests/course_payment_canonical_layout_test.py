@@ -1,0 +1,132 @@
+"""UC-106: canonical layout promotion, pinned source blobs and offline fixture rendering.
+
+Requires only PHP CLI + Python. No real Moodle/DB/HTTP, FTP or hosting changes.
+"""
+from pathlib import Path
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[2]
+HEADER = ("header('Cache-Control: private, no-store, max-age=0');\n"
+          "header('Referrer-Policy: no-referrer');\n"
+          "header('X-Content-Type-Options: nosniff');\n")
+CASES = [
+    {
+        "source": "original/intranet-alumne/meus-cursos.php",
+        "sha": "f409d45f582c9b51a36d82caff2bc9448054084a",
+        "target": "intranet-alumne/meus-cursos.php",
+        "origin": "https://campus.prisma.cat/intranet-alumnes/",
+        "path": "/intranet-alumnes/",
+        "extra_origin": "https://campus.prisma.cat/login",
+        "extra_path": "/login",
+        "anchor": '\t\t<script src="/intranet-alumnes/js/meus-cursos.js?ver=5.2"></script>',
+        "injection": '\t\t<script defer src="/intranet-alumnes/js/course-payment.js?ver=uc106-2"></script>',
+        "guards": ["inc/comprovarSessio.php", "$configOk", "meus-cursos.js?ver=5.2",
+                   "general.js?ver=7.0"],
+    },
+    {
+        "source": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
+        "sha": "83d6165b3e0fb243e475cbf5663b0dd6cc316e69",
+        "target": "intranet/alumnes-mostrar-alumne.php",
+        "origin": "https://intranet.prisma.cat/",
+        "path": "/",
+        "extra_origin": None,
+        "extra_path": None,
+        "anchor": ("<?php if (getenv('SIF_NOVICE_PROMOTION_UI_ENABLED') === '1') { ?>\n"
+                   '\t\t<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=1.1"></script>\n'
+                   "<?php } ?>"),
+        "injection": '\t\t<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>',
+        "guards": ["inc/comprovarSessio.php", "$configOk", "csrf_alumnes_lifecycle",
+                   "SIF_COURSE_CHANGE_UI_ENABLED", "SIF_ENROLLMENT_CANCELLATION_UI_ENABLED",
+                   "SIF_USOC_UI_ENABLED", "SIF_NOVICE_PROMOTION_UI_ENABLED",
+                   "/js/alumnes-mostrar-alumne.js?ver=2.1"],
+    }
+]
+
+checks = 0
+def check(condition: bool, message: str) -> None:
+    global checks
+    if not condition:
+        raise AssertionError(message)
+    checks += 1
+
+with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
+    sandbox = Path(folder)
+    (sandbox / "config.php").write_text("<?php\n", encoding="utf8")
+    for case in CASES:
+        source = (root / case["source"]).read_bytes()
+        blob = hashlib.sha1(b"blob " + str(len(source)).encode() + b"\0" + source).hexdigest()
+        check(blob == case["sha"], "Legacy source Git SHA changed " + case["source"])
+        expected = source.decode("utf8")
+        expected = expected.replace(case["origin"], case["path"])
+        if case["extra_origin"]:
+            expected = expected.replace(case["extra_origin"], case["extra_path"])
+        check(expected.count(case["anchor"]) == 1, "Original insertion anchor drift")
+        expected = expected.replace(case["anchor"], case["anchor"] + "\n" + case["injection"], 1)
+        expected = expected.replace("<?php\n", "<?php\n" + HEADER, 1)
+        actual = (root / case["target"]).read_text(encoding="utf8")
+        check(actual == expected, "Canonical page differs beyond reviewed deltas: " + case["target"])
+        check(actual.count(case["injection"]) == 1, "Script hook not exactly once")
+        check(case["origin"] not in actual, "Unexpected production host in page")
+        check(all(flag in actual for flag in case["guards"]), "Lost legacy controls")
+        check(actual.count("Cache-Control: private, no-store") == 1, "No-store header absent")
+        check(subprocess.run(["php", "-l", str(root / case["target"])],
+                             capture_output=True, text=True).returncode == 0,
+              "PHP syntax error")
+        dest = sandbox / case["target"]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(actual, encoding="utf8")
+        include = dest.parent / "inc" / "comprovarSessio.php"
+        include.parent.mkdir(parents=True, exist_ok=True)
+        include.write_text(
+            "<?php\n"
+            "if (session_status() !== PHP_SESSION_ACTIVE) session_start();\n"
+            "$configOk = getenv('UC106_FIXTURE_AUTH') === '1';\n",
+            encoding="utf8")
+        for authorized in (True, False):
+            env = dict(os.environ)
+            env["UC106_FIXTURE_AUTH"] = "1" if authorized else "0"
+            env["SIF_ENV"] = "development"
+            # These flags belong to other UCs and remain disabled by default.
+            for key in ("SIF_COURSE_CHANGE_UI_ENABLED", "SIF_ENROLLMENT_CANCELLATION_UI_ENABLED",
+                        "SIF_USOC_UI_ENABLED", "SIF_NOVICE_PROMOTION_UI_ENABLED",
+                        "SIF_UC042_ECONOMIC_UI_ENABLED"):
+                env.pop(key, None)
+            process = subprocess.run(["php", "-d", "display_errors=1", dest.name],
+                                     cwd=dest.parent, env=env,
+                                     capture_output=True, text=True)
+            check(process.returncode == 0 and not process.stderr,
+                  "Offline fixture runtime failed " + process.stderr)
+            check((case["injection"] in process.stdout) is authorized,
+                  "UC106 script leaked to unauthorized page")
+            if authorized:
+                check("https://campus.prisma.cat" not in process.stdout
+                      and "https://intranet.prisma.cat" not in process.stdout,
+                      "Production legacy host emitted by canonical layout")
+        if case["target"].startswith("intranet/"):
+            env = dict(os.environ)
+            env["UC106_FIXTURE_AUTH"] = "1"
+            env["SIF_COURSE_CHANGE_UI_ENABLED"] = "1"
+            env["SIF_ENROLLMENT_CANCELLATION_UI_ENABLED"] = "1"
+            env["SIF_USOC_UI_ENABLED"] = "1"
+            env["SIF_NOVICE_PROMOTION_UI_ENABLED"] = "1"
+            proc = subprocess.run(["php", "-d", "display_errors=1", dest.name],
+                                  cwd=dest.parent, env=env, capture_output=True, text=True)
+            check(proc.returncode == 0 and not proc.stderr, "Legacy feature flag render error")
+            check("alumnes-canvi-curs-sif.js" in proc.stdout
+                  and "alumnes-baixa-sif.js" in proc.stdout
+                  and "alumnes-usoc-lifecycle-preview.js" in proc.stdout
+                  and "alumnes-mostrar-alumne-uc111.js" in proc.stdout,
+                  "Unrelated legacy conditional scripts were lost")
+    manifest = json.loads((root / "intranet-alumne/config/uc106-channel-module.json").read_text())
+    check(manifest["status"] == "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
+          "Layout status must not imply deployment")
+    check(all(item["applied"] is True
+              and item["runtime_dependencies_verified_on_hosting"] is False
+              for item in manifest["layout_deltas"]),
+          "Both layouts must be integrated in code but unverified on hosting")
+print(f"UC106 canonical legacy layout integration: {checks} PASS / 0 FAIL "
+      "(pinned git sources; PHP CLI stubs, no hosting or Moodle)")
