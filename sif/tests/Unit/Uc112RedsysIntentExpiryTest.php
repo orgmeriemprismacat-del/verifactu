@@ -95,6 +95,50 @@ final class Uc112RedsysIntentExpiryTest
         Assert::same(1, $db->lockingReads);
     }
 
+    public function testFreshFutureOrderInsertsSuccessfully(): void
+    {
+        $db = $this->db(null);
+        $db->winner = null;
+        $db->allowInsert = true;
+        $result = $this->service()->create($db, $this->input('2099-12-31 23:59:59'));
+        Assert::same(false, $result['idempotency_reused']);
+        Assert::same('PENDING', $result['status']);
+        Assert::same(1, $db->inserts);
+        Assert::same(0, $db->lockingReads);
+    }
+
+    public function testNewNullDeadlineIsStillCompatibleWithLegacyCallers(): void
+    {
+        $db = $this->db(null);
+        $db->winner = null;
+        $db->allowInsert = true;
+        $result = $this->service()->create($db, $this->input(null));
+        Assert::same(false, $result['idempotency_reused']);
+        Assert::same(1, $db->inserts);
+    }
+
+    public function testConcurrentFutureEquivalentWinnerReusesIdempotently(): void
+    {
+        $db = $this->db('2099-12-31 23:59:59');
+        $result = $this->service()->create($db, $this->input('2099-12-31 23:59:59'));
+        Assert::same(true, $result['idempotency_reused']);
+        Assert::same('existing-uc112', $result['uuid_intent']);
+        Assert::same(1, $db->inserts);
+        Assert::same(1, $db->lockingReads);
+    }
+
+    public function testCaseDistinctDsOrderNeverReusesAnIndexedMatch(): void
+    {
+        $db = $this->db('2099-12-31 23:59:59');
+        $db->visibleAtFirstRead = true;
+        $db->winner['DS_ORDER'] = '2026uc11201';
+        Assert::throws(SifException::class, fn () => $this->service()->create(
+            $db,
+            $this->input('2099-12-31 23:59:59')
+        ), 409);
+        Assert::same(0, $db->inserts);
+    }
+
     public function testDistinctFrozenSnapshotStillConflictsForPendingOrder(): void
     {
         $db = $this->db('2099-12-31 23:59:59');
@@ -164,6 +208,7 @@ final class Uc112ExpiryPdo extends \PDO
     public bool $visibleAtFirstRead = false;
     public int $inserts = 0;
     public int $lockingReads = 0;
+    public bool $allowInsert = false;
 
     public function __construct() {}
 
@@ -181,9 +226,12 @@ final class Uc112ExpiryStatement extends \PDOStatement
     {
         if (str_starts_with($this->sql, 'INSERT INTO redsys_payment_intent')) {
             $this->db->inserts++;
-            $error = new \PDOException('Simulated duplicate-key collision');
-            $error->errorInfo = ['23000', 1062, 'simulated'];
-            throw $error;
+            if (!$this->db->allowInsert) {
+                $error = new \PDOException('Simulated duplicate-key collision');
+                $error->errorInfo = ['23000', 1062, 'simulated'];
+                throw $error;
+            }
+            return true;
         }
         if (!str_starts_with($this->sql, 'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?')) {
             throw new \LogicException('Unexpected query in UC-112 fake PDO');
