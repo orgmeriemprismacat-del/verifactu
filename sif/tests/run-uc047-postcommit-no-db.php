@@ -14,6 +14,8 @@ final class SummaryDb extends PDO {
     public array $gifts;
     public array $locks = [];
     public ?int $dropUpdateId = null;
+    public ?int $failReadId = null;
+    public bool $failCommit = false;
     private bool $active = false;
     private array $before = [];
     public function __construct(array $inscriptions, array $gifts = []) {
@@ -27,7 +29,7 @@ final class SummaryDb extends PDO {
         $this->active = true;
         return true;
     }
-    public function commit(): bool { if (!$this->active) return false; $this->active=false; $this->before=[]; return true; }
+    public function commit(): bool { if (!$this->active || $this->failCommit) return false; $this->active=false; $this->before=[]; return true; }
     public function rollBack(): bool {
         if (!$this->active) return false;
         [$this->inscriptions,$this->gifts] = $this->before;
@@ -45,6 +47,7 @@ final class SummaryStatement extends PDOStatement {
         $params ??= [];
         if (str_starts_with($this->sql,'SELECT ')) {
             $id=(int)$params[0];
+            if ($this->db->failReadId === $id) return false;
             $this->db->locks[] = $id;
             $this->selected = str_contains($this->sql,'FROM regal')
                 ? ($this->db->gifts[$id]??false)
@@ -127,4 +130,12 @@ $pending->rollBack();
 $badPayload=new SummaryDb([11=>insc()]);
 conflict(fn()=>$proj->sync($badPayload,[['source_type'=>'INSCRIPCIO','source_id'=>11]],$uuid,"A2026/7\nFAKE",'PAID'),'marker newline rejected',422);
 check($badPayload->inscriptions[11]['OBSERVACIONS']==='Earlier note','No write on bad marker');
+$transient=new SummaryDb([11=>insc(),12=>insc()]);
+$transient->failReadId=12;
+conflict(fn()=>$proj->sync($transient,$rel,$uuid,'A2026/7','PAID'),'transient WEB read failure retries',503);
+check($transient->inscriptions[11]['OBSERVACIONS']==='Earlier note','Rollback after transient read error');
+$unknownCommit=new SummaryDb([11=>insc(),12=>insc()]);
+$unknownCommit->failCommit=true;
+conflict(fn()=>$proj->sync($unknownCommit,$rel,$uuid,'A2026/7','PAID'),'failed commit is retryable',503);
+check($unknownCommit->inscriptions[11]['OBSERVACIONS']==='Earlier note','Rollback after failed commit mock');
 echo "UC-047 no-DB verifier tests: PASS\n";
