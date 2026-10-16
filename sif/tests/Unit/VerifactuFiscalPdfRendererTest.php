@@ -748,6 +748,17 @@ final class VerifactuFiscalPdfRendererTest
                 $renderer->render($wrongFrozen, ['DOCUMENT_TYPE' => 'PDF']);
             }, 409);
 
+            $missingFrozen = $other;
+            unset($missingFrozen['payload']['fiscal_snapshot']['invoice']['billing']);
+            Assert::throws(SifException::class, static function () use ($renderer, $missingFrozen): void {
+                $renderer->render($missingFrozen, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+            $invalidFrozen = $other;
+            $invalidFrozen['payload']['fiscal_snapshot']['invoice']['billing'] = 'untrusted';
+            Assert::throws(SifException::class, static function () use ($renderer, $invalidFrozen): void {
+                $renderer->render($invalidFrozen, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
             $ambiguous = $other;
             $ambiguous['payload']['aeat']['record']['Destinatarios']['IDDestinatario'][0]['NIF'] =
                 '12345678Z';
