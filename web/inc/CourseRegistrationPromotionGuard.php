@@ -123,6 +123,15 @@ final class CourseRegistrationPromotionGuard
         } finally {
             $stmt->close();
         }
+        // MySQL's utf8mb4_unicode_ci lookup can match a case variation of
+        // the code typed by the buyer. Freeze the database's actual, canonical
+        // code instead of persisting browser spelling as fiscal provenance.
+        // Fail closed if collation equality matched a noncanonical DB value.
+        if (!is_string($storedCode)
+            || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $storedCode) !== 1
+            || strcasecmp($storedCode, $code) !== 0) {
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_CODE_NONCANONICAL');
+        }
         if ((int) $used !== 0 || (int) $accum !== 0) {
             // ACUM=1 is documented as NOT implemented in the original schema.
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_UNAVAILABLE');
@@ -166,8 +175,8 @@ final class CourseRegistrationPromotionGuard
             'mode' => $calc === 0 ? 'PERCENT' : ($calc === 1 ? 'AMOUNT' : 'FIXED'),
             'pct' => $calc === 0 ? $pct : null,
             'net_cents' => $net,
-            'code' => $code,
-            'canonical' => $code . '|' . $display . '|' . $calc,
+            'code' => $storedCode,
+            'canonical' => $storedCode . '|' . $display . '|' . $calc,
             'id' => (int) $id,
             // Commercial rule proof is computed from DB values, never POST.
             // The claim reloads this exact row under FOR UPDATE before WRITE.
