@@ -57,14 +57,20 @@ document.addEventListener('click', async function (event) {
     event.preventDefault();
     event.stopImmediatePropagation();
     if (button.dataset.paymentBusy === '1') return;
-    const raw = button.dataset.idpag || (button.id || '').split('-')[1];
+    const legacyIdpag = button.id ? legacyParts[1] : null;
+    const ownIdpag = hasOwnIdpag ? button.dataset.idpag : null;
+    // Never let a second, conflicting DOM attribute silently select a
+    // different course from the one named by the legacy typed button.
+    const raw = legacyIdpag === null ? ownIdpag : legacyIdpag;
+    const inconsistentSelection = legacyIdpag !== null
+        && hasOwnIdpag && ownIdpag !== legacyIdpag;
     const message = document.getElementById('course-payment-message');
     const fail = () => {
         const text = 'No es pot obrir aquest pagament. Torna als teus cursos o contacta amb secretaria.';
         if (message) message.textContent = text;
         else window.alert(text);
     };
-    if (!/^[1-9][0-9]*$/.test(raw || '')) { fail(); return; }
+    if (inconsistentSelection || !/^[1-9][0-9]*$/.test(raw || '')) { fail(); return; }
     button.dataset.paymentBusy = '1';
     button.disabled = true;
     if (message) message.textContent = 'Obrint el pagament…';
