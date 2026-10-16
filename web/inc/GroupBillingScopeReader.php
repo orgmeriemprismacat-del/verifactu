@@ -23,17 +23,25 @@ final class GroupBillingScopeReader
         try {
             if (!$stmt->bind_param('i', $idpag)
                 || !$stmt->execute()
+                || !$stmt->store_result()
                 || !$stmt->bind_result($id, $kind, $aPagar, $paid)) {
                 throw new RuntimeException('GROUP_PAYMENT_QUERY_UNAVAILABLE');
             }
+            // The SELECT is capped at 2001 scalar rows. Buffering this small,
+            // bounded result lets us detect both fetch(false) SQL errors and
+            // fetch(null) before all expected rows (including truncation).
+            $expectedRows = (int) $stmt->num_rows;
+            if ($expectedRows < 1 || $expectedRows > 2000) {
+                throw new RuntimeException('GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
+            }
+            $fetchedRows = 0;
             while (true) {
-                // mysqli_stmt::fetch(): false = SQL error; null = end of rows.
-                // Never treat an interrupted stream as a complete group scope.
                 $fetched = $stmt->fetch();
                 if ($fetched === null) break;
                 if ($fetched !== true) {
                     throw new RuntimeException('GROUP_PAYMENT_FETCH_FAILED');
                 }
+                ++$fetchedRows;
                 $rawId = (string) $id;
                 if ($kind !== 'G' || !preg_match('/^[1-9][0-9]*$/D', $rawId)
                     || (string) (int) $rawId !== $rawId
@@ -49,6 +57,9 @@ final class GroupBillingScopeReader
                 );
                 $totalCents = self::add($totalCents, $lineTotalCents);
                 $paidCents = self::add($paidCents, $linePaidCents);
+            }
+            if ($fetchedRows !== $expectedRows) {
+                throw new RuntimeException('GROUP_PAYMENT_FETCH_FAILED');
             }
         } finally {
             $stmt->close(); // Also release the cursor on validation/SQL errors.
