@@ -28,3 +28,13 @@
 **Dependència sense codi competidor:** [#938](https://github.com/orgmeriemprismacat-del/verifactu/pull/938) modifica també `sif/src/Repository/LegacyCourseSnapshotRepository.php` (USOC i precisió). El lector SIF de CURS encara necessita excloure explícitament TALLER, **preservant tant l'unicitat IDPAG de #933 com el codi USOC de #938**; [incidència amb prova i fitxer a #938](https://github.com/orgmeriemprismacat-del/verifactu/pull/938#issuecomment-6206982111). No s'ha creat cap canvi competidor a SIF.
 
 [Detall executiu, classificació i recuperació](00-auditoria-i-consolidacio-2026-10-15.md#18-revalidació-executiva-de-la-lectura-mysqli-i-la-frontera-curstaller-16102026) i [evidència de 39 assercions](../../05-proves-i-evidencies/UC-106/2026-10-16-regressio-offline-matricula-persistent.md). **UC-106 PARCIAL / NO-GO** fins a coordinació de dependències i proves d'entorn. Sense merge, desplegament, FTP, migracions ni flags.
+
+## Annex complementari · inventari operatiu de no-caducitat (16/10/2026)
+
+- [Inventari, límits de credencials i crons, recuperació d'errors i distinció entre TTL Redsys i matrícula](01-no-caducitat-inventari-operatiu-2026-10-16.md).
+- [SQL SELECT-only de metadades WEB](../../../web/database/diagnostics/UC106_ACADEMIC_EXPIRY_INVENTORY_READ_ONLY.sql) i [prova del contracte de només lectura](../../../web/tests/uc106_academic_expiry_inventory_readonly_test.cjs): **18/18 PASS de comprovacions estructurals en V8 amb adaptadors sobre blobs GitHub; MySQL no executat**. Aquest diagnòstic no tracta dades d'alumnes i no detecta crons de hosting.
+- **Tall complementari executat:** la prova estructural prèvia de la PR #933 (`uc106_course_idpag_uniqueness_test.cjs`) s'ha repetit sobre els seus fitxers exactes de HEAD `6c0fd2cb20e66af52e514f2e10b7da163e6cecc5`: **39/39 PASS en V8 amb adaptadors**. No equiparar aquest resultat a Node CLI íntegre, MySQL, PHP real, HTTP ni Redsys.
+- **Precisió revalidada contra main:** `RedsysPaymentIntentService::assertUnexpiredExistingIntent()` ja rebutja el reús d'una intenció PENDING caducada a main; `RedsysCoursePaymentStatusService` encara pot exposar PENDING sense comprovar `EXPIRES_AT`. Aquesta segona lectura és un pendent a coordinar amb UC-112/#935, no una caducitat de matrícula.
+- La decisió `DEC-UC106-2026-10-16-01` continua **en aquesta PR, no en main**. Les proves MySQL/SMTP, dos POST concurrents, crons reals, recuperació `DS_ORDER` i E2E WEB-DEV/PAY-DEV i PRE continuen **NO EXECUTATS**. **UC-106 PARCIAL / NO-GO**; UC-115 PAUSADA.
+
+Cap merge, desplegament, FTP, execució SQL d'entorn, migració o activació de flags.
