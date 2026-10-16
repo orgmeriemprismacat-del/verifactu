@@ -80,4 +80,6 @@ ok(legacyLayout.split('data-uc106-navigation="1"').length===2,'static nav presen
 ok(legacyLayout.indexOf('data-uc106-navigation="1"')>legacyLayout.indexOf('else {'),'static link in authenticated legacy layout');
 ok(legacyLayout.includes('js/course-payment.js?ver=uc106-2'),'existing typed CURS adapter retained');
 ok(layoutTest.includes('uc106_static_navigation'),'legacy exact-layout fixture includes reviewed additive nav');
+ok(layoutTest.includes('uc107_recovery_markup'),'layout parity retains post-#1034 gated UC107 script');
+ok(layoutTest.includes('enabled_env["UC107_CONFIRMATION_RECOVERY_ENABLED"] = "1"'),'UC107 gated script render has isolated on/off fixture');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');

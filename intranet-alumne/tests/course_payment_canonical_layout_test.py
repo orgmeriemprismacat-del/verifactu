@@ -31,6 +31,11 @@ CASES = [
             '\t\t\t\t\t<a href="/intranet-alumnes/pagaments-cursos.php">Pagaments dels meus cursos</a>\n'
             '\t\t\t\t</nav>'
         ),
+        "uc107_recovery_markup": (
+            "\t\t<?php if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'): ?>\n"
+            '\t\t<script defer src="/intranet-alumnes/js/course-confirmation.js?ver=uc107-1"></script>\n'
+            '\t\t<?php endif; ?>'
+        ),
     },
     {
         "source": "codi-drive/intranet-actual/alumnes-mostrar-alumne.php",
@@ -77,6 +82,9 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
             expected = expected.replace(case["extra_origin"], case["extra_path"])
         check(expected.count(case["anchor"]) == 1, "Original insertion anchor drift")
         expected = expected.replace(case["anchor"], case["anchor"] + "\n" + case["injection"], 1)
+        if "uc107_recovery_markup" in case:
+            expected = expected.replace(case["injection"],
+                case["injection"] + "\n" + case["uc107_recovery_markup"], 1)
         expected = expected.replace("<?php\n", "<?php\n" + HEADER, 1)
         actual = (root / case["target"]).read_text(encoding="utf8")
         check(actual == expected, "Canonical page differs beyond reviewed deltas: " + case["target"])
@@ -84,6 +92,9 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
         if "uc106_static_navigation" in case:
             check(actual.count(case["uc106_static_navigation"]) == 1,
                   "Static payment navigation missing or duplicated")
+        if "uc107_recovery_markup" in case:
+            check(actual.count(case["uc107_recovery_markup"]) == 1,
+                  "UC107 gated confirmation script lost or duplicated")
         check(case["origin"] not in actual, "Unexpected production host in page")
         check(all(flag in actual for flag in case["guards"]), "Lost legacy controls")
         check(actual.count("Cache-Control: private, no-store") == 1, "No-store header absent")
@@ -104,6 +115,7 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
             env = dict(os.environ)
             env["UC106_FIXTURE_AUTH"] = "1" if authorized else "0"
             env["SIF_ENV"] = "development"
+            env.pop("UC107_CONFIRMATION_RECOVERY_ENABLED", None)
             # These flags belong to other UCs and remain disabled by default.
             for key in ("SIF_COURSE_CHANGE_UI_ENABLED", "SIF_ENROLLMENT_CANCELLATION_UI_ENABLED",
                         "SIF_USOC_UI_ENABLED", "SIF_NOVICE_PROMOTION_UI_ENABLED",
@@ -119,6 +131,20 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
             if "uc106_static_navigation" in case:
                 check((case["uc106_static_navigation"] in process.stdout) is authorized,
                       "Static payment route disclosed outside authenticated layout")
+            if "uc107_recovery_markup" in case:
+                check("course-confirmation.js" not in process.stdout,
+                      "UC107 opt-in script emitted when recovery flag is OFF")
+                enabled_env = dict(env)
+                enabled_env["UC107_CONFIRMATION_RECOVERY_ENABLED"] = "1"
+                enabled_process = subprocess.run(
+                    ["php", "-d", "display_errors=1", dest.name],
+                    cwd=dest.parent, env=enabled_env,
+                    capture_output=True, text=True
+                )
+                check(enabled_process.returncode == 0 and not enabled_process.stderr,
+                      "UC107 conditional layout render failed")
+                check(("course-confirmation.js" in enabled_process.stdout) is authorized,
+                      "UC107 script exposed to an unauthorized session or hidden when enabled")
             if authorized:
                 check("https://campus.prisma.cat" not in process.stdout
                       and "https://intranet.prisma.cat" not in process.stdout,
