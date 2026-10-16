@@ -116,6 +116,19 @@ $accepted = [
     'historic member removed after confirmed charge' => static function (array &$data): void {
         $data['tables']['inscripcions'] = array_slice($data['tables']['inscripcions'], 0, 1);
     },
+    'two stored rows may cover one fiscal invoice' => static function (array &$data): void {
+        $first = $data['tables']['payment_allocation'][0];
+        $data['tables']['payment_allocation'][0]['IMPORT_ASSIGNAT'] = '25.00';
+        $first['IMPORT_ASSIGNAT'] = '25.00';
+        $data['tables']['payment_allocation'][] = $first;
+    },
+    '101 stored allocation rows without artificial limit' => static function (array &$data): void {
+        $first = $data['tables']['payment_allocation'][0];
+        $first['IMPORT_ASSIGNAT'] = '0.50';
+        $second = $data['tables']['payment_allocation'][1];
+        $data['tables']['payment_allocation'] = array_fill(0, 100, $first);
+        $data['tables']['payment_allocation'][] = $second;
+    },
     'single-invoice allocation' => static function (array &$data): void {
         $data['payload']['invoice_allocations'] = [[
             'uuid_factura' => '11111111-1111-4111-8111-111111111111',
