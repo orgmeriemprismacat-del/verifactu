@@ -71,7 +71,7 @@ final class ManualCourseReceiptNoticeService
                 . ($lock ? ' FOR UPDATE' : ''),
             [$uuidPayment]);
         $funds = $this->all($sif,
-            'SELECT UUID_PAYMENT, UUID_FACTURA, ID_INSC_DESTI, MOVEMENT_TYPE, IMPORT, CURRENCY
+            'SELECT UUID_PAYMENT, UUID_FACTURA, ID_FACTURA_LINIA, ID_INSC_DESTI, MOVEMENT_TYPE, IMPORT, CURRENCY
              FROM enrollment_fund_movement WHERE UUID_PAYMENT = ? ORDER BY ID LIMIT 2'
                 . ($lock ? ' FOR UPDATE' : ''),
             [$uuidPayment]);
@@ -92,18 +92,35 @@ final class ManualCourseReceiptNoticeService
         // One enrolled person must be the unambiguous fiscal source.
         // Discount lines are allowed only when tied to that same enrollment.
         $lines = $this->all($sif,
-            'SELECT SOURCE_TYPE, SOURCE_ID FROM factura_linia
+            'SELECT ID, SOURCE_TYPE, SOURCE_ID, TOTAL FROM factura_linia
              WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201',
             [(string) $allocation['UUID_FACTURA']]);
         $fundEnrollmentId = self::id($fund['ID_INSC_DESTI'] ?? null);
         if ($lines === [] || count($lines) > 200) {
             throw SifException::conflict('Manual receipt fiscal source is incomplete');
         }
+        $anchorId = self::id($fund['ID_FACTURA_LINIA'] ?? null);
+        $seenLineIds = [];
+        $anchorVerified = false;
         foreach ($lines as $line) {
-            if (($line['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO'
+            $lineId = self::id($line['ID'] ?? null);
+            if (isset($seenLineIds[$lineId])
+                || ($line['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO'
                 || self::id($line['SOURCE_ID'] ?? null) !== $fundEnrollmentId) {
-                throw SifException::conflict('Manual receipt invoice contains another source');
+                throw SifException::conflict('Manual receipt invoice contains duplicate or foreign line');
             }
+            $seenLineIds[$lineId] = true;
+            if ($lineId === $anchorId) {
+                $totalRaw = $line['TOTAL'] ?? null;
+                if (!is_string($totalRaw)
+                    || \Prisma\Sif\Domain\StrictMoneyCents::parse($totalRaw) <= 0) {
+                    throw SifException::conflict('Manual receipt has no positive fiscal line anchor');
+                }
+                $anchorVerified = true;
+            }
+        }
+        if (!$anchorVerified) {
+            throw SifException::conflict('Manual receipt fund is bound to another fiscal line');
         }
         $relations = $this->all($sif,
             'SELECT SOURCE_TYPE, SOURCE_ID FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201',
