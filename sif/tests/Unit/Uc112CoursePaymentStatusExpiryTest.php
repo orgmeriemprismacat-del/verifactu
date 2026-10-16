@@ -41,9 +41,9 @@ final class Uc112CoursePaymentStatusExpiryTest
         $this->assertResult($this->database(null), 'PENDING');
     }
 
-    public function testHistoricalEmptyHasNoInventedExpiry(): void
+    public function testEmptyExplicitDeadlineRequiresReview(): void
     {
-        $this->assertResult($this->database(''), 'PENDING');
+        $this->assertResult($this->database(''), 'REVIEW');
     }
 
     public function testUtcDoesNotFollowHostTimezone(): void
@@ -85,9 +85,15 @@ final class Uc112CoursePaymentStatusExpiryTest
     public function testWrongSourceDoesNotDiscloseOrder(): void
     {
         $db = $this->database(null);
-        $db->intent['SOURCE_TYPE'] = 'USOC_ALUMNE';
+        $db->intent['SOURCE_TYPE'] = 'USOC_ENTITAT';
         Assert::throws(SifException::class,
             fn () => $this->service()->status($db, '1120StatusA', 42), 404);
+    }
+
+    public function testStudentUsocUsesTheSameStatusCapability(): void
+    {
+        $db = $this->database(null); $db->intent['SOURCE_TYPE'] = 'USOC_ALUMNE';
+        $this->assertResult($db, 'PENDING');
     }
 
     public function testCancelledWithoutNotificationStaysCancelled(): void
@@ -206,7 +212,7 @@ final class Uc112StatusPdo extends \PDO
     public function __construct() {}
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
-        if (!str_starts_with($query, 'SELECT * FROM ')) {
+        if (!preg_match('/^SELECT\b/', $query)) {
             throw new \LogicException('Status must not write or start recovery actions');
         }
         $this->queries[] = $query;
@@ -218,6 +224,11 @@ final class Uc112StatusStatement extends \PDOStatement
 {
     public function __construct(private Uc112StatusPdo $db, private string $sql) {}
     public function execute(?array $params = null): bool { return true; }
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        if (str_contains($this->sql, 'FROM redsys_signed_callback_evidence')) return [];
+        throw new \LogicException('Unexpected status list query');
+    }
     public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
         if (str_contains($this->sql, 'redsys_payment_intent')) return $this->db->intent ?: false;

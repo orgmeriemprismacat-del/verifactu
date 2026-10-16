@@ -29,6 +29,7 @@ on:
       - "sif/tests/Support/Assert.php"
       - "sif/tests/Unit/Uc112*"
       - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
+      - "sif/tests/run-uc063-signed-status-probe.php"
       - "sif/tests/run-uc112-*"
   push:
     branches: [main]
@@ -59,6 +60,7 @@ on:
       - "sif/tests/Support/Assert.php"
       - "sif/tests/Unit/Uc112*"
       - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
+      - "sif/tests/run-uc063-signed-status-probe.php"
       - "sif/tests/run-uc112-*"
   workflow_dispatch:
 
@@ -67,7 +69,7 @@ permissions:
 
 jobs:
   uc112-offline:
-    name: UC-112 PHP ${{ matrix.php }} (138 tests x 3 timezones; no database)
+    name: UC-112 PHP ${{ matrix.php }} (175 tests x 3 timezones; no database)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -115,6 +117,7 @@ jobs:
             sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php \
             sif/tests/run-uc112-intent-expiry-offline.php \
             sif/tests/run-uc112-course-usoc-expiry-offline.php \
+            sif/tests/run-uc063-signed-status-probe.php \
             sif/tests/run-uc112-course-status-offline.php \
             sif/tests/run-uc112-verified-shared-retirement-offline.php \
             sif/tests/run-uc112-verified-retirement-offline.php \
@@ -123,7 +126,7 @@ jobs:
             sif/tests/run-uc112-pack-balance-guard-offline.php; do
             php -l "$file"
           done
-      - name: Execute 138 isolated regressions in three host timezones
+      - name: Execute 175 isolated regressions in three host timezones
         shell: bash
         run: |
           set -euo pipefail
@@ -134,6 +137,7 @@ jobs:
             php -d "date.timezone=$timezone" sif/tests/run-uc112-pack-intent-reuse-probe.php
             php -d "date.timezone=$timezone" sif/tests/run-uc112-pack-balance-guard-offline.php
             php -d "date.timezone=$timezone" sif/tests/run-uc112-course-usoc-expiry-offline.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc063-signed-status-probe.php
             php -d "date.timezone=$timezone" sif/tests/run-uc112-course-status-offline.php
             php -d "date.timezone=$timezone" sif/tests/run-uc112-verified-retirement-offline.php
             php -d "date.timezone=$timezone" sif/tests/run-uc112-verified-shared-retirement-offline.php
