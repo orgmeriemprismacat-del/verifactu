@@ -1,0 +1,76 @@
+{
+  "case_use": "UC-117",
+  "date": "2026-10-17",
+  "scope": "SIF read-only structural entitlement ledger diagnostics, no domain transitions",
+  "baseline_main_sha": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
+  "environment": {
+    "php": "8.4.24",
+    "database": "NONE / PDO protocol double",
+    "http": false,
+    "smtp": false,
+    "tpv": false,
+    "aeat": false,
+    "ddl": false,
+    "flags_changed": false
+  },
+  "github_blobs": {
+    "sif/src/Service/CommercialEntitlementLifecycleAudit.php": "134081ebbf29a7248ba33a393cadbbe94e899677",
+    "sif/scripts/audit-uc117-entitlement-lifecycle.php": "279b8525c7d9538f663ac59b2a7fc5cf55302813",
+    "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php": "e66036d1ea330d295ce1cc44057f887301258ebd",
+    "sif/tests/run-uc117-audit-cli-synthetic-test.php": "d841e7284840627de35aab573c934814ac952477"
+  },
+  "results": [
+    {
+      "command": "php sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php",
+      "pass": 16,
+      "fail": 0,
+      "mode": "PHP service+PDO double"
+    },
+    {
+      "command": "php sif/tests/run-uc117-audit-cli-synthetic-test.php",
+      "pass": 7,
+      "fail": 0,
+      "mode": "isolated real PHP CLI subprocess+synthetic database/config"
+    },
+    {
+      "command": "php -l <four new PHP files>",
+      "pass": 4,
+      "fail": 0,
+      "mode": "lint"
+    },
+    {
+      "command": "php sif/scripts/audit-uc117-entitlement-lifecycle.php",
+      "expected_exit": 2,
+      "actual_exit": 2,
+      "mode": "missing mandatory --read-only option"
+    }
+  ],
+  "checks": [
+    "SELECT only query plan",
+    "InnoDB required",
+    "transaction required",
+    "empty ledger not GO",
+    "entitlement missing event",
+    "consumed missing proof or event",
+    "reserved missing timestamp",
+    "duplicate action causation",
+    "expiry before issue",
+    "wrong DB rejected",
+    "production opt-in required",
+    "aggregate output contains no holder information"
+  ],
+  "ci": {
+    "status": "NOT_VERIFIED",
+    "reason": "GitHub Actions may be queued or failed without runnable steps; no CI PASS assertion"
+  },
+  "limits": [
+    "No real MySQL or MariaDB",
+    "No HTTP/browser",
+    "No concurrency/locks",
+    "No test environment",
+    "No payment reconciliation",
+    "No entitlement issuance/reservation/consumption policy",
+    "No AEAT or PDF",
+    "Not authorization to merge or deploy"
+  ]
+}
