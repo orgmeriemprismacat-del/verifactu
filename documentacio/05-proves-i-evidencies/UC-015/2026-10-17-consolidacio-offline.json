@@ -3,9 +3,8 @@
   "as_of": "2026-10-17",
   "baseline_main": "89859625f94629c56d83649cf7c62358a962f22d",
   "target_pull_request": 1006,
-  "moved_source_pull_request": 1003,
   "historical_backup_branch": "backup/uc015-pack-return-pre-rebase-20261017",
-  "status": "CODE_IN_DRAFT_PR_NOT_IN_MAIN",
+  "status": "CODE_CONSOLIDATED_IN_DRAFT_PR_NOT_MAIN_NOT_DEPLOYED",
   "scope": "PACK PAY fiscal confirmation and read-only bank return",
   "rebase": {
     "parent_main": "89859625f94629c56d83649cf7c62358a962f22d",
@@ -84,5 +83,20 @@
     "production payment",
     "SMTP sending"
   ],
-  "decision": "NO_GO_UC_GENERAL"
+  "decision": "NO_GO_UC_GENERAL",
+  "moved_source_pull_requests": [
+    1003,
+    868
+  ],
+  "consolidated_fraction_guard": {
+    "source_pr": 868,
+    "source_head": "96ae7ec919ca0958d020e93e295057b677d294cf",
+    "files_count": 5,
+    "guard_blob": "8093c0723aad330b0c00027362d985823290bba2",
+    "test_blob": "3cb57898ae50ffbcecbb6d74d997a1cc576fca81",
+    "copied_byte_identical": true,
+    "source_pr_closed_without_merge": true,
+    "previous_source_pass": 108,
+    "rerun_on_new_head": false
+  }
 }
