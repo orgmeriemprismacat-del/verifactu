@@ -87,6 +87,27 @@ foreach ([
     uc087RectReject(static fn() => $builder->forOriginalInvoice(
         $invisibleInvoice, $input, $invisibleOriginal), 422);
 }
+// Identifiers containing invisible format controls must not flow from the
+// immutable original or from a corrected substitution, even with gate ON.
+foreach ([
+    'ZWSP' => "\u{200B}",
+    'BOM' => "\u{FEFF}",
+    'RLO' => "\u{202E}",
+    'WORD JOINER' => "\u{2060}",
+    'embedded bidi' => "a\u{202E}b-123",
+] as $label => $spoofedDocument) {
+    $spoofedCorrection = $correction;
+    $spoofedCorrection['billing'] = ['nif' => $spoofedDocument,
+        'id_type' => '03', 'id_country' => 'DE'];
+    uc087RectReject(static fn() => $builder->forOriginalInvoice(
+        $foreignInvoice, $spoofedCorrection, $foreign), 422);
+    $spoofedOriginal = $foreign;
+    $spoofedOriginal['record']['Destinatarios']['IDDestinatario'][0]['IDOtro']['ID'] = $spoofedDocument;
+    $spoofedInvoice = $foreignInvoice;
+    $spoofedInvoice['BILLING_NIF_CIF'] = $spoofedDocument;
+    uc087RectReject(static fn() => $builder->forOriginalInvoice(
+        $spoofedInvoice, $input, $spoofedOriginal), 422);
+}
 $bad = $original; $bad['record']['Destinatarios']['IDDestinatario'][] = $bad['record']['Destinatarios']['IDDestinatario'][0];
 uc087RectReject(static fn() => $builder->forOriginalInvoice($invoice, $input, $bad));
 $bad = $foreign; $bad['record']['Destinatarios']['IDDestinatario'][0]['NIF'] = '12345678Z';
