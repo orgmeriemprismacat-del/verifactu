@@ -77,9 +77,14 @@ final class NovicePromotionSecretaryDecisionProjector
                 [(int) $enrollmentId]
             );
 
+            // Do not accept "1junk", scientific notation, NULL or booleans
+            // as a secretary approval/rejection.
+            $legacyStatus = count($legacy) === 1
+                ? NovicePromotionLegacyStatus::fromDatabase($legacy[0]['VALIDAT'] ?? null)
+                : null;
             if (count($legacy) !== 1
                 || (string) $legacy[0]['CURS'] !== 'JASOM'
-                || !in_array((int) $legacy[0]['VALIDAT'], [1, 2], true)
+                || !in_array($legacyStatus, [1, 2], true)
             ) {
                 throw SifException::conflict('Legacy secretary decision must be recorded before projection.');
             }
@@ -99,7 +104,7 @@ final class NovicePromotionSecretaryDecisionProjector
                 throw SifException::conflict('Legacy enrollment and canonical SIF participant disagree.');
             }
 
-            $approved = (int) $legacy[0]['VALIDAT'] === 1;
+            $approved = $legacyStatus === 1;
             $status = $approved ? 'VALIDATED' : 'REJECTED';
 
             $existing = $this->many(
@@ -114,7 +119,7 @@ final class NovicePromotionSecretaryDecisionProjector
             $timestamp = $decidedAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
             $ruleSnapshot = json_encode([
                 'rule' => NovicePromotionGrantService::RULE_VERSION,
-                'legacy_decision_status' => (int) $legacy[0]['VALIDAT'],
+                'legacy_decision_status' => $legacyStatus,
                 'secretary_manual_review' => true,
                 'origin_program' => 'JASOM',
                 'not_an_origin_course_discount' => true,
