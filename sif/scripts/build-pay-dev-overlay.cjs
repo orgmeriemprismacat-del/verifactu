@@ -112,6 +112,19 @@ for (const file of courseReturnFiles) {
     if (!dependencies.includes(file)) throw new Error('Missing declared return dependency: ' + file);
     if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
 }
+// Reviewed GRUP return is a PAY-only read path. It must not be copied as
+// public web-dev AJAX/JS: only the server-side checkout on PAY may query SIF.
+const groupReturnFiles = [
+    'inc/RedsysGroupIntentSourceIdGuard.php',
+    'inc/PayGroupReturnContext.php',
+    'inc/PayGroupStatusClient.php',
+    'ajax/consultar_estat_pagament_grup.php',
+    'js1619773569/pay-group-return.js',
+];
+for (const file of groupReturnFiles) {
+    if (!dependencies.includes(file)) throw new Error('Missing declared group return dependency: ' + file);
+    if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
+}
 const delivered = new Set(files.filter(file => file.destination.startsWith(payPrefix))
     .map(file => file.destination.slice(payPrefix.length)));
 const missingRuntimeDependencies = dependencies.filter(file => !delivered.has(file));
