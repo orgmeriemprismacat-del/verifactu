@@ -26,7 +26,7 @@ final class DiscountEvidenceResolutionService
                 if($previous['WORK_KIND']!=='REVIEW'||$previous['UUID_VALIDATION']!==$validation
                     ||!hash_equals($previous['PAYLOAD_HASH'],$hash)||$status!==$decision)
                     throw SifException::conflict('UC116 decision replay differs from its persisted binding.');
-                $db->commit();return ['uuid_validation'=>$validation,'status'=>$decision,'idempotency_reused'=>true];
+                $db->commit();return ['uuid_validation'=>$validation,'status'=>$decision,'projection_status'=>(string)$previous['STATUS'],'idempotency_reused'=>true];
             }
             $proof=$this->gate->assertDecidable($db,$actor,$roles,$validation,$operation,$subject);
             if(!hash_equals($expectedContentHash,$proof['content_hash']))throw SifException::conflict('UC116 reviewed evidence version changed.');
@@ -46,7 +46,7 @@ final class DiscountEvidenceResolutionService
             $s=$db->prepare('UPDATE discount_evidence SET DELETE_AFTER=? WHERE UUID_EVIDENCE=? AND STORAGE_STATUS=\'READY\' AND DELETED_AT IS NULL');
             $s->execute([$due,$proof['uuid_evidence']]);
             $db->commit();
-            return ['uuid_validation'=>$validation,'status'=>$decision,'retention_scheduled'=>$due!==null,'idempotency_reused'=>false];
+            return ['uuid_validation'=>$validation,'status'=>$decision,'projection_status'=>'PENDING_PROJECTION','retention_scheduled'=>$due!==null,'idempotency_reused'=>false];
         }catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
     }
 }
