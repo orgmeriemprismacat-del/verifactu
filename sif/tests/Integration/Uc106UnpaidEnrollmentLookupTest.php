@@ -52,15 +52,16 @@ final class Uc106UnpaidEnrollmentLookupTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
     }
 
-    public function testOnlyEligibleEnrollmentIsSelectedWhenOtherOneIsInactive(): void
+    public function testInactiveSiblingStillMakesIdpagAmbiguous(): void
     {
         $db = $this->database();
         $this->insertEnrollment($db, 710, 700, '0', '0.00');
         $this->insertEnrollment($db, 711, 700, '2', '0.00');
 
-        $context = $this->lookup($db, 700);
-        Assert::same(710, (int) $context['inscription']['ID']);
-        Assert::same(700, (int) $context['inscription']['IDPAG']);
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->lookup($db, 700);
+        }, 409);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
     }
 
     public function testMissingIdpagCannotCreateEnrollmentOnLookup(): void
