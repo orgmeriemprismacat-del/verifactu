@@ -27,7 +27,7 @@ final class DiscountEvidencePrivateStorage
         $root = realpath(trim($privateRoot));
         $public = realpath(trim($httpDocumentRoot));
         if ($root === false || $public === false || !is_dir($root) || !is_dir($public)
-            || is_link($privateRoot) || is_link($httpDocumentRoot)
+            || is_link(rtrim($privateRoot, '/\\')) || is_link(rtrim($httpDocumentRoot, '/\\'))
             || !is_writable($root) || $this->overlaps($root, $public)
         ) {
             throw SifException::unavailable('Discount evidence private root is not safely configured.');
@@ -77,7 +77,7 @@ final class DiscountEvidencePrivateStorage
         ) {
             throw SifException::conflict('Discount evidence content does not match its expected snapshot.');
         }
-        $target = $this->target($storageRef);
+        $target = $this->target($storageRef, true);
         if (is_link($target)) {
             throw SifException::forbidden('Discount evidence target cannot be a symbolic link.');
         }
@@ -121,7 +121,7 @@ final class DiscountEvidencePrivateStorage
     {
         $this->assertRef($storageRef);
         $this->assertDigest($expectedSha256);
-        $target = $this->target($storageRef);
+        $target = $this->target($storageRef, false);
         if (is_link($target) || !is_file($target) || !is_readable($target)) {
             throw SifException::unavailable('Private discount evidence is unavailable.');
         }
@@ -137,7 +137,7 @@ final class DiscountEvidencePrivateStorage
         return array_merge(['storage_ref' => $storageRef], $meta);
     }
 
-    private function target(string $storageRef): string
+    private function target(string $storageRef, bool $allowCreate): string
     {
         $directory = $this->root . DIRECTORY_SEPARATOR . 'discount-evidence';
         // Inspect BEFORE mkdir: an existing symlink must not create files outside
@@ -145,8 +145,10 @@ final class DiscountEvidencePrivateStorage
         if (is_link($directory)) {
             throw SifException::forbidden('Private evidence folder cannot be a symbolic link.');
         }
-        if (!is_dir($directory) && !@mkdir($directory, 0700)) {
-            throw SifException::unavailable('Private evidence folder could not be created.');
+        if (!is_dir($directory)) {
+            if (!$allowCreate || !@mkdir($directory, 0700)) {
+                throw SifException::unavailable('Private evidence folder is unavailable.');
+            }
         }
         if (is_link($directory) || realpath($directory) !== $directory
             || (fileperms($directory) & 0077) !== 0
@@ -177,7 +179,8 @@ final class DiscountEvidencePrivateStorage
     /** @param array{content_hash:string,mime_type:string,size_bytes:int} $expected */
     private function assertExisting(string $target, array $expected): void
     {
-        if ((fileperms($target) & 0077) !== 0 || $this->inspectFile($target) !== $expected) {
+        if (is_link($target) || (fileperms($target) & 0077) !== 0
+            || $this->inspectFile($target) !== $expected) {
             throw SifException::conflict('Private discount evidence reference already has different or exposed bytes.');
         }
     }
