@@ -74,19 +74,22 @@ final class DocumentJobRepository
         $uuidJob = $this->uuidGenerator->generate();
 
         try {
-            $db->prepare(
+            $statement = $db->prepare(
                 'INSERT INTO document_job (
                     UUID_JOB, UUID_FACTURA, DOCUMENT_TYPE, IDEMPOTENCY_KEY,
                     GENERATOR_VERSION, STATUS, CORRELATION_ID
                  ) VALUES (?, ?, ?, ?, ?, \'PENDING\', ?)'
-            )->execute([
+            );
+            if ($statement === false || !$statement->execute([
                 $uuidJob,
                 $uuidFactura,
                 $documentType,
                 $idempotencyKey,
                 $generatorVersion,
                 $correlationId,
-            ]);
+            ])) {
+                throw SifException::unavailable('Document job could not be enqueued');
+            }
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() !== '23000') {
                 throw $exception;
@@ -100,10 +103,15 @@ final class DocumentJobRepository
             return $this->result($existing, true);
         }
 
+        $documentJobId = $db->lastInsertId();
+        if ($documentJobId === false || !ctype_digit($documentJobId) || (int) $documentJobId <= 0) {
+            throw SifException::unavailable('Document job insert id is invalid');
+        }
+
         return [
             'ok' => true,
             'reused' => false,
-            'document_job_id' => (int) $db->lastInsertId(),
+            'document_job_id' => (int) $documentJobId,
             'uuid_job' => $uuidJob,
             'uuid_factura' => $uuidFactura,
             'document_type' => $documentType,
@@ -475,7 +483,9 @@ final class DocumentJobRepository
         }
 
         $stmt = $db->prepare($sql);
-        $stmt->execute([$idempotencyKey]);
+        if ($stmt === false || !$stmt->execute([$idempotencyKey])) {
+            throw SifException::unavailable('Document job idempotency lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return is_array($row) ? $row : null;
