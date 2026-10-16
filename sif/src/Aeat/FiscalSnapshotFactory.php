@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Aeat;
 
 use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
+use Prisma\Sif\Service\FiscalTextXmlGuard;
 use Prisma\Sif\Exception\SifException;
 
 /**
@@ -77,7 +78,7 @@ final class FiscalSnapshotFactory
             $value = $billing[$field] ?? null;
             // Presence must be meaningful UTF-8, not just nonempty under
             // ASCII trim (which accepts a field of Unicode whitespace).
-            if (!is_string($value) || preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1) {
+            if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($value)) {
                 throw SifException::validation(
                     'Missing mandatory full invoice recipient field: billing.' . $field
                 );
@@ -89,7 +90,7 @@ final class FiscalSnapshotFactory
         // A non-ES domicile does not acquire a fictitious Spanish province.
         if (($billing['country'] ?? null) === 'ES'
             && (!is_string($billing['province'] ?? null)
-                || preg_match('/[^\p{Z}\p{C}]/u', $billing['province']) !== 1)) {
+                || !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['province']))) {
             throw SifException::validation('Full ES invoice recipient requires billing.province');
         }
 
