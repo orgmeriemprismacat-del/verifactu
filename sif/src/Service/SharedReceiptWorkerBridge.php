@@ -38,6 +38,12 @@ final class SharedReceiptWorkerBridge
         if (!is_array($frozenSnapshot)) {
             throw SifException::conflict('Shared checkout intent has an invalid frozen snapshot');
         }
+        // The current shared executor creates at most one new fiscal F1.
+        // Explicit per-inscription recipient maps must not be silently reduced
+        // to its single confirmed_billing (even if upstream intent checks change).
+        SharedSingleRecipientWorkerBoundary::assertSupported(
+            $frozenSnapshot, (string) $intent['SOURCE_TYPE']
+        );
         if (array_key_exists('confirmed_billing', $frozenSnapshot)) {
             if (!is_array($frozenSnapshot['confirmed_billing'])) {
                 throw SifException::conflict('Shared checkout has invalid confirmed recipient');
