@@ -55,6 +55,13 @@ final class InvoiceBeforePaymentHttpInputValidator
 
         $fingerprint = null;
         if ($action === 'confirm') {
+            // UC-069: verify consent at the SIF trust boundary, not solely
+            // in the browser or INTRANET proxy. The signed internal client
+            // must relay the explicit operator acceptance as a JSON boolean.
+            if (($payload['confirmed_fiscal_snapshot'] ?? null) !== true) {
+                throw SifException::validation('Explicit fiscal snapshot acceptance is required');
+            }
+
             $rawFingerprint = $payload['expected_fingerprint'] ?? null;
             if (!is_string($rawFingerprint)
                 || preg_match('/^[a-fA-F0-9]{64}$/D', trim($rawFingerprint)) !== 1) {
