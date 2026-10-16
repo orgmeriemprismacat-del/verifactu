@@ -1,5 +1,11 @@
 # UC-014 — Revalidació del recorregut després de cinc fusions a main (16/10/2026)
 
+
+> **Revalidació FINAL DE CODI · 16/10/2026:** posterior a la fotografia de les cinc fusions: #947 fusionada com `94c00768ee1e04074305431adf3d19035f5b4e6d`; #951 fusionada com `7953aaea0cf8ab52aa799a7030ce5b412f9967b9`. La PR #952 afegeix el contracte estricte del productor de notificacions CURS i aquest dossier de tancament del desenvolupament. **Quan #952 sigui `merged=true`, cap dels tres blocs de codi identificats quedarà en una PR pendent de promoció.** El recorregut funcional ordinari està cobert pel codi integrat, pendent únicament de qualificació/acceptació operativa i d'eventuals defectes que es detectin després. Les referències inferiors que descriuen #947/#951/#952 com a pendents corresponen a un tall anterior i són **SUPERADES PER aquesta addenda**. No s'han executat proves.
+>
+> **Criteri acordat:** `desenvolupament complet` és diferent de `verificat` i `desplegat`. No utilitzar la manca d'evidència E2E, migració #838 sense aplicar, flags OFF, SMTP/AEAT pendents o el codi d'altres UC per reobrir automàticament el desenvolupament ordinari de CURS.
+
+
 > **Actualització seqüencial de fusió (16/10/2026):** #947 ha passat a **merged=true**, `main@94c00768ee1e04074305431adf3d19035f5b4e6d`. La seva correcció cURL/billing/lector PAY està integrada. Les referències inferiors de la fotografia inicial que encara descriuen #947 com a oberta queden SUPERADES PER aquesta actualització. La correcció de notificacions terminal #951 i l'enduriment del productor #952 són encara PRs en curs d'integració en aquest tall. No s'han executat proves, migracions, FTP, ni flags.
 
 
