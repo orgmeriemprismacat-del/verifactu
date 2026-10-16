@@ -47,8 +47,31 @@ reject('checkout IDOtro OFF before intent',fn()=>Guard::normalizeForCheckout(['c
 putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=1');
 yes('checkout preserves foreign ID case',fn()=>Guard::normalizeForCheckout(['country'=>'de','nif'=>' pA-1234/7 ','id_type'=>'03','id_country'=>'fr']),
     ['country'=>'DE','nif'=>'pA-1234/7','id_type'=>'03','id_country'=>'FR']);
+// Regression: a Unicode-only-whitespace identifier must never reach the
+// IDOtro gate or a fiscal freeze, even if explicitly enabled in this process.
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=1');
+foreach ([
+    'NBSP' => "\u{00A0}",
+    'EM SPACE' => "\u{2003}",
+    'NARROW NBSP' => "\u{202F}",
+    'mixed whites' => " \u{00A0}\u{2003} ",
+    'ASCII whitespace' => " \t ",
+] as $label => $emptyDocument) {
+    $other = ['country' => 'FR', 'nif' => $emptyDocument,
+        'id_type' => '03', 'id_country' => 'FR'];
+    reject('IDOtro Unicode-empty ' . $label,
+        fn() => Guard::toAeatIdentifier($other), 422);
+    reject('checkout IDOtro Unicode-empty ' . $label,
+        fn() => Guard::normalizeForCheckout($other), 422);
+    reject('issuer IDOtro Unicode-empty ' . $label,
+        fn() => Guard::assertReadyToIssue($other), 422);
+    reject('NIF Unicode-empty ' . $label,
+        fn() => Guard::toAeatIdentifier([
+            'country' => 'ES', 'nif' => $emptyDocument, 'id_type' => 'NIF'
+        ]), 422);
+}
 putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
-echo "UC087 no-DB 32 cases $passes/32 PASS\n";
+echo "UC087 no-DB {$passes} PASS\n";
 } finally {
     putenv($previousGate === false ? 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED'
         : 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED=' . $previousGate);
