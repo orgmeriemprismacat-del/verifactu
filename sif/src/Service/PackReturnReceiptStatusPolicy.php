@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/**
+ * Read-only PACK intent status; neither browser return nor worker status alone
+ * is evidence of an issued invoice and its confirmed, allocated CHARGE.
+ * Incomplete, contradictory or uncertain fiscal evidence fails to REVIEW.
+ */
+final class PackReturnReceiptStatusPolicy
+{
+    private const UUID = '/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di';
+
+    public static function classify(
+        array $intent,
+        ?array $notification,
+        ?array $job,
+        array $charges = [],
+        array $allocations = []
+    ): array {
+        $out = static fn (string $state, ?string $payment = null, int $invoices = 0): array => [
+            'status' => $state,
+            'uuid_payment' => $payment,
+            'invoice_count' => $invoices,
+        ];
+        $idpag = filter_var($intent['IDPAG'] ?? null, FILTER_VALIDATE_INT);
+        $intentState = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
+        $source = strtoupper(trim((string) ($intent['SOURCE_TYPE'] ?? '')));
+        $expected = self::cents($intent['EXPECTED_AMOUNT'] ?? null);
+        if ($source !== 'PACK' || $idpag === false || $idpag < 1
+            || !preg_match('/^[1-9][0-9]*$/D', (string) ($intent['SOURCE_ID'] ?? ''))
+            || (string) ($intent['CURRENCY'] ?? '') !== 'EUR'
+            || $expected === null || $expected < 1) {
+            return $out('REVIEW');
+        }
+        if ($intentState === 'CANCELLED' || $intentState === 'REVOKED') {
+            return $out($notification === null ? 'CANCELLED' : 'REVIEW');
+        }
+        if ($intentState === 'REVIEW' || !in_array($intentState, ['PENDING', 'PROCESSING', 'PROCESSED'], true)) {
+            return $out('REVIEW');
+        }
+        if ($notification === null) {
+            $expires = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+            if ($expires !== '') {
+                $dt = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expires, new \DateTimeZone('UTC'));
+                if (!$dt || $dt->getTimestamp() <= time()) return $out('REVIEW');
+            }
+            return $out('PENDING');
+        }
+        $status = strtoupper(trim((string) ($notification['STATUS'] ?? '')));
+        if ($status === 'ERROR') return $out('REJECTED');
+        if ($status === 'REVIEW') return $out('REVIEW');
+        if ($status !== 'VALIDATED') return $out('REVIEW');
+        if ((int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
+            || (int) ($notification['IDPAG'] ?? 0) !== $idpag
+            || self::cents($notification['IMPORT'] ?? null) !== $expected
+            || strtoupper(trim((string) ($notification['CURRENCY_CODE'] ?? ''))) !== 'EUR'
+            || trim((string) ($notification['TERMINAL'] ?? '')) !== trim((string) ($intent['TERMINAL'] ?? ''))) {
+            return $out('REVIEW');
+        }
+        if ($job === null) return $out('PROCESSING');
+        $queueState = strtoupper(trim((string) ($job['STATUS'] ?? '')));
+        if ($queueState === 'INCIDENT') return $out('REVIEW');
+        if (in_array($queueState, ['QUEUED', 'RETRY', 'PROCESSING'], true)) return $out('PROCESSING');
+        if ($queueState !== 'PROCESSED') return $out('REVIEW');
+
+        $jobPayment = strtolower(trim((string) ($job['UUID_PAYMENT'] ?? '')));
+        $jobInvoice = strtolower(trim((string) ($job['UUID_FACTURA'] ?? '')));
+        if (!preg_match(self::UUID, $jobPayment) || !preg_match(self::UUID, $jobInvoice)
+            || count($charges) !== 1 || count($allocations) < 1) return $out('REVIEW');
+        $charge = $charges[0];
+        if (strtolower(trim((string) ($charge['UUID_PAYMENT'] ?? ''))) !== $jobPayment
+            || strtoupper(trim((string) ($charge['TIPUS_MOVIMENT'] ?? ''))) !== 'CHARGE'
+            || strtoupper(trim((string) ($charge['ESTAT'] ?? ''))) !== 'CONFIRMED'
+            || self::cents($charge['IMPORT'] ?? null) !== $expected) return $out('REVIEW');
+        $sum = 0;
+        $uniqueInvoices = [];
+        foreach ($allocations as $allocation) {
+            $invoice = strtolower(trim((string) ($allocation['UUID_FACTURA'] ?? '')));
+            $amount = self::cents($allocation['IMPORT_ASSIGNAT'] ?? null);
+            if (!preg_match(self::UUID, $invoice) || $amount === null || $amount < 1
+                || strtoupper(trim((string) ($allocation['ESTAT_FACTURA'] ?? ''))) !== 'ISSUED') return $out('REVIEW');
+            $sum += $amount;
+            $uniqueInvoices[$invoice] = true;
+        }
+        if ($sum !== $expected || !isset($uniqueInvoices[$jobInvoice])) return $out('REVIEW');
+        return $out('CONFIRMED', $jobPayment, count($uniqueInvoices));
+    }
+
+    private static function cents(mixed $value): ?int
+    {
+        // MySQL DECIMAL values are strings, never round-trip via float.
+        if (!is_string($value) || preg_match('/^(?:0|[1-9][0-9]{0,10})(?:\.([0-9]{1,2}))?$/D', $value, $m) !== 1) {
+            return null;
+        }
+        [$integer] = explode('.', $value, 2);
+        return (int) $integer * 100 + (int) str_pad($m[1] ?? '', 2, '0', STR_PAD_RIGHT);
+    }
+}
