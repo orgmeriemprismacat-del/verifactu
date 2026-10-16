@@ -41,7 +41,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in             sif/public/api/redsys/callback.php             sif/public/api/redsys/intents/create.php             sif/src/Service/RedsysSignedCallbackReviewService.php             sif/src/Service/RedsysGenericIntentSourceGuard.php             sif/tests/Integration/RedsysSignedCallbackReviewServiceTest.php             sif/tests/run-redsys-callback-review-tests.php             sif/tests/run-uc051-*.php; do
+          for file in \
+            sif/public/api/redsys/callback.php \
+            sif/public/api/redsys/intents/create.php \
+            sif/src/Service/RedsysSignedCallbackReviewService.php \
+            sif/src/Service/RedsysGenericIntentSourceGuard.php \
+            sif/tests/Integration/RedsysSignedCallbackReviewServiceTest.php \
+            sif/tests/run-redsys-callback-review-tests.php \
+            sif/tests/run-uc051-*.php; do
             php -l "$file"
           done
       - name: Execute isolated signed ingress and replay regressions
