@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\DocumentRepository;
 use Prisma\Sif\Service\AeatInvoiceQrUrlBuilder;
 use Prisma\Sif\Service\PdfEngineFactory;
 use Prisma\Sif\Service\FiscalDocumentJobProcessor;
+use Prisma\Sif\Service\PrivateDocumentRootGuard;
 use Prisma\Sif\Service\PrivateDocumentWriter;
 use Prisma\Sif\Service\QrCodePngEncoderFactory;
 use Prisma\Sif\Service\VerifactuFiscalPdfRenderer;
@@ -28,6 +29,11 @@ try {
     if ($root === '') {
         throw new RuntimeException('SIF_DOCUMENT_ROOT is required');
     }
+
+    // The optional runtime preflight is not a replacement for enforcing the
+    // approved private-custody boundary on every operational worker start.
+    // Reject a writable public/ storage root before opening the DB or claiming a job.
+    PrivateDocumentRootGuard::assertOutsidePublic($root, dirname(__DIR__) . '/public');
 
     $db = ConnectionFactory::make($config);
     $renderer = new VerifactuFiscalPdfRenderer(
