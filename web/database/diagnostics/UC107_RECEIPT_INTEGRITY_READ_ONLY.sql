@@ -1,0 +1,66 @@
+-- UC-107/19 · Only read-only operational preflight/aggregated diagnostics.
+-- STAGED FOR FUTURE APPROVED WEB ENVIRONMENT. NOT EXECUTED HERE.
+-- Requires SELECT on selected WEB schema. No USE, DDL, data mutation, PII
+-- identifiers, return bearers, request hashes or fiscal tables in result sets.
+-- Run first metadata SELECT safely; subsequent queries require the approved
+-- uc107_enrollment_receipt migration and inscripcions in the same WEB schema.
+-- All counts are *candidates*, not permission to repair/delete invoices,
+-- bank events, academic statuses, or the UC106/UC107 durable attempt journal.
+
+-- 01: safe even before installing the optional receipt schema.
+SELECT TABLE_NAME, ENGINE
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN (
+    'inscripcions',
+    'uc107_enrollment_receipt',
+    'course_enrollment_attempt_journal'
+  )
+ORDER BY TABLE_NAME;
+
+-- 02: counts by channel/status; pending states need case-by-case review.
+SELECT CHANNEL, STATUS, COUNT(*) AS ATTEMPTS
+FROM uc107_enrollment_receipt
+GROUP BY CHANNEL, STATUS
+ORDER BY CHANNEL, STATUS;
+
+-- 03: committed receipt missing the required original enrollment/payment ID.
+SELECT COUNT(*) AS COMMITTED_WITHOUT_VALID_IDS
+FROM uc107_enrollment_receipt
+WHERE STATUS = 'COMMITTED'
+  AND (ID_INSC IS NULL OR ID_INSC = 0 OR IDPAG IS NULL OR IDPAG = 0);
+
+-- 04: receipt points to missing/mismatched WEB row (no individual IDs shown).
+-- Do NOT treat a later academic withdrawal/change of state as an auto-repair.
+SELECT COUNT(*) AS COMMITTED_WITHOUT_MATCHING_WEB_ROW
+FROM uc107_enrollment_receipt AS r
+LEFT JOIN inscripcions AS i ON i.ID = r.ID_INSC
+WHERE r.STATUS = 'COMMITTED'
+  AND (i.ID IS NULL OR NOT (i.IDPAG <=> r.IDPAG));
+
+-- 05: two committed receipt rows pointing to one original enrollment.
+-- An observed duplicate is a reconciliation candidate, NEVER a delete command.
+SELECT COUNT(*) AS REPEATED_COMMITTED_ENROLLMENT_GROUPS
+FROM (
+    SELECT ID_INSC
+    FROM uc107_enrollment_receipt
+    WHERE STATUS = 'COMMITTED' AND ID_INSC IS NOT NULL
+    GROUP BY ID_INSC
+    HAVING COUNT(*) > 1
+) AS repeated;
+
+-- 06: product PACK/GRUP receipts must not carry a per-member bearer.
+-- Reads ONLY aggregated counts; never SELECT the RETURN_TOKEN itself.
+SELECT COUNT(*) AS BATCH_COMMITTED_WITH_MEMBER_BEARER
+FROM uc107_enrollment_receipt
+WHERE STATUS = 'COMMITTED'
+  AND CHANNEL IN ('PACK', 'GRUP')
+  AND RETURN_TOKEN IS NOT NULL;
+
+-- 07: individual completed receipt without a recovery token; requires review.
+-- This query does NOT read the token and does NOT issue a new one.
+SELECT COUNT(*) AS INDIVIDUAL_COMMITTED_WITHOUT_RETURN_TOKEN
+FROM uc107_enrollment_receipt
+WHERE STATUS = 'COMMITTED'
+  AND CHANNEL IN ('CURS', 'USOC', 'TALLER')
+  AND (RETURN_TOKEN IS NULL OR RETURN_TOKEN = '');

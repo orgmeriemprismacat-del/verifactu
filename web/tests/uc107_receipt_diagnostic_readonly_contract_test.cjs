@@ -1,0 +1,24 @@
+'use strict';
+// Prepared static contract: execute only with Node during final development.
+// It never opens the selected WEB database and never handles PII/bearers.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const file = path.join(__dirname, '../database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql');
+const source = fs.readFileSync(file, 'utf8');
+const statements = source.split('\n').filter(line => !/^\s*--/.test(line))
+    .join('\n').split(';').map(s => s.trim()).filter(Boolean);
+assert.equal(statements.length, 7, 'seven aggregated read-only SQL statements');
+for (const statement of statements) {
+    assert.match(statement, /^SELECT\b/i, 'each query must be SELECT');
+    assert.doesNotMatch(statement, /\b(?:INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE|REPLACE|CALL|DO|EXEC|USE|SET)\b/i,
+        'no mutation/DDL or session writes');
+}
+assert.match(source, /information_schema\.TABLES/);
+assert.match(source, /COMMITTED_WITHOUT_MATCHING_WEB_ROW/);
+assert.match(source, /REPEATED_COMMITTED_ENROLLMENT_GROUPS/);
+assert.match(source, /BATCH_COMMITTED_WITH_MEMBER_BEARER/);
+assert.match(source, /INDIVIDUAL_COMMITTED_WITHOUT_RETURN_TOKEN/);
+// Aggregations may use bearer columns as predicates but never project them.
+assert.doesNotMatch(source, /SELECT\s+(?:.*\s)?(?:DNI|EMAIL|REQUEST_HASH|RETURN_TOKEN|ID_INSC)\b/i);
+console.log('UC107 receipt read-only aggregate diagnostic: static contract PASS (no DB)');

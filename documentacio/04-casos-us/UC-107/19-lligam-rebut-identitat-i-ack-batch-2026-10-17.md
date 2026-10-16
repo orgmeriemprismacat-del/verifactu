@@ -109,3 +109,22 @@ migracions WEB preparades i no aplicades, permisos del hosting, flags
 OFF i secrets no provisionats. L'existència dels helpers nous o
 d'aquest dossier **no** acredita UC107 completada, desplegada ni
 proves E2E superades.
+
+## Diagnosi preparada sense tocar BD
+
+`web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql`
+afegeix **set SELECT**, primer de metadata de motor i després només
+recomptes agregats: estat per canal, rebut COMMITTED sense ID,
+referència a matrícula/IDPAG inexistent o diferent, repetits per
+ID_INSC, component PACK/GRUP amb token individual i rebut individual
+sense token. **No retorna cap DNI, nom, ID individual, hash de request
+ni el bearer**. Un recompte no autoritza corregir dades: casos històrics
+postbaixa/pagament requereixen revisió acadèmica i econòmica.
+La taula `uc107_enrollment_receipt` només està definida en DDL
+preparada; executar els SELECT 02–07 abans d'instal·lar-la produiria
+error SQL. **Cap consulta s'ha executat aquí.**
+
+Contracte pur preparat:
+`web/tests/uc107_receipt_diagnostic_readonly_contract_test.cjs`.
+No s'executa ara perquè es manté l'ajornament fins al final de
+desenvolupament.
