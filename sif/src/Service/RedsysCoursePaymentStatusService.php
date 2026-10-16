@@ -160,7 +160,34 @@ final class RedsysCoursePaymentStatusService
             return $this->result($dsOrder, $idpag, $this->pendingStatus($intent, $now), null, null, null);
         }
 
-        $job = $this->queue->findByNotificationId($db, (int) $notification['ID']);
+        // Avoid interpreting a corrupt or aliased notification identifier
+        // as job ID 0 or another numeric row. A MySQL AUTO_INCREMENT PK is
+        // represented as an integer or its canonical decimal string.
+        $notificationId = $notification['ID'] ?? null;
+        if ((!is_int($notificationId) && !is_string($notificationId))
+            || preg_match('/^[1-9][0-9]*$/D', (string) $notificationId) !== 1
+            || strlen((string) $notificationId) > strlen((string) PHP_INT_MAX)
+            || (strlen((string) $notificationId) === strlen((string) PHP_INT_MAX)
+                && strcmp((string) $notificationId, (string) PHP_INT_MAX) > 0)
+        ) {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
+        $job = $this->queue->findByNotificationId($db, (int) $notificationId);
+        if ($job !== null) {
+            // The queue's result can only describe the exact intent and the
+            // exact signed notification that was just checked. Never publish
+            // an unrelated job's fiscal UUIDs or terminal status.
+            $intentUuid = $intent['UUID_INTENT'] ?? null;
+            $jobUuid = $job['UUID_INTENT'] ?? null;
+            $jobNotificationId = $job['NOTIFICATION_ID'] ?? null;
+            if (!is_string($intentUuid) || $intentUuid === ''
+                || !is_string($jobUuid) || !hash_equals($intentUuid, $jobUuid)
+                || (!is_int($jobNotificationId) && !is_string($jobNotificationId))
+                || (string) $jobNotificationId !== (string) $notificationId
+            ) {
+                return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+            }
+        }
         if ($job === null) {
             // VALIDATED and not yet materialised in the queue is treated as transient.
             return $this->result($dsOrder, $idpag, 'PROCESSING', null, null, null);
