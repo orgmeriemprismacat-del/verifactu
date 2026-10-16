@@ -19,7 +19,7 @@ El control de presència de `InvoicePayloadValidator` i `FiscalSnapshotFactory` 
 - `sif/tests/run-uc087-xml-text-pure.php`: Git blob **099d37fcc2adde301bd2cba5e727c953734f3b96**; **32/32 PASS / 0 FAIL** amb PHP CLI 8.4.24 normal i amb `php -n`; lint de classe i runner PASS. Tots dos fitxers executats localment coincideixen amb el Git blob de GitHub verificat per `git hash-object`. **No és prova de congelació integrada.**
 - Workflows `.github/workflows/uc087-issuance-boundaries-no-db.yml` Git blob **67c0609ae59bbc3061c7fe1bb01b72b8d5434d77** (PHP 8.2/8.4 + `php -n`) i `.github/workflows/uc087-recipient-no-db.yml` Git blob **a98c45616cb39f1e8d09ac0315391d28d374be3f**: paths, lints i execució del nou runner. La CI remota encara no aporta PASS acreditat.
 
-**Proves i font tècnica:** XML 1.0 Fifth Edition, regla `Char`: https://www.w3.org/TR/xml/#charsets ; [evidència exacta](../../05-proves-i-evidencies/UC-087/2026-10-17-xml-text-pure-25-pass.md). Revisió estàtica del lot: **10/10 PASS** sobre els blobs publicats.
+**Proves i font tècnica:** XML 1.0 Fifth Edition, regla `Char`: https://www.w3.org/TR/xml/#charsets ; [evidència vigent 32/32](../../05-proves-i-evidencies/UC-087/2026-10-17-xml-text-pure-32-pass.md). Revisió estàtica del lot: **10/10 PASS** sobre els blobs publicats.
 
 ## Dependència funcional real no modificada unilateralment: CP destinatari no-ES
 
