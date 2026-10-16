@@ -78,3 +78,36 @@ Els SHA de codi-drive/original són només *blobs de comparació*, no aprovacion
 **Release:** el manifest compartit de PAY sobre la branca de comparació `sif/config/pay-domain-deployment.json@ed6511e40884ec3a30455ffbce048158e8d9900f` ja declara `pagina_efectuar_pagament_grup_automatic.php` a `webFiles` i `inc/GroupBillingScopeReader.php` a `webRuntimeFiles`. `pay-web-dependencies.json` també declara el lector. **Cap canvi competidor de manifests.** Verificació d'existència declarada no és build `--require-complete` ni desplegament.
 
 **Límits:** aquesta millora fail-closed protegeix la pantalla abans de Redsys, però **no reconcilia** sobraments històrics, no atribueix fons a alumnes, no emet ni valida factures, no activa fraccions mixtes ni substitueix les proves MySQL/SIF. Les correccions de l'import `float` del settlement segueixen reservades a #976; guarda de ledger abans d'SMTP a #1017. Documentat / implementat en aquesta PR / parcialment provat offline / NO verificat a Comvive / NO desplegat.
+
+
+## Continuació 2 — tall fail-closed sense fallback i proves executables (17/10/2026)
+
+Aquesta secció **SUPERADA PARCIALMENT** les xifres de les continuacions anteriors del present dossier només quant a l'evidència de PAY. La prova del lector ja no queda limitada als **18 PASS** originals ni als **46 PASS** intermedis; el resultat més recent verificat és **53 PASS / 0 FAIL**. No s'alteren decisions fiscals aprovades ni s'elimina l'històric.
+
+### Defecte crític de recuperació abans del TPV, corregit en branca
+
+A la ruta compartida `web/pagina_efectuar_pagament_grup_automatic.php`, el `catch(Throwable)` antic només finalitzava amb `exit` si `$preflightTypes` ja havia identificat `P` o `G`. Quan `prepare/execute/fetch` fallaven **abans de determinar el tipus**, l'array romania buit i el codi podia continuar fins a una segona lectura legacy i una via de construcció de l'ordre no necessàriament autoritzada pel SIF. No s'ha acreditat cap càrrec bancari real incorrecte; el defecte és un **camí de fallback accessible en font** que no ha d'existir.
+
+**Solució:** `catch` únic amb **sortida incondicional**, codi HTTP 409 si el tipus conegut havia fallat o 503 si la classificació no s'havia pogut determinar, tancament prudent de la connexió i error públic constant sense dades personals, secrets ni SQL. Cap error de preflight pot construir un nou formulari Redsys, i cap via V1 fiscal ha estat reactivada.
+
+### Preflight refactoritzat i provat sense afegir dependències
+
+- `web/inc/GroupBillingScopeReader.php` **blob Git `a17a34d9e0d837987f2e4078ace5548612f7adb3`**: `canonicalIdpag(mixed)` només accepta POST `string` decimal positiu, enter canònic (sense zeros inicials, exponent, espais, tipus alternatius ni overflow). `activePaymentType(mysqli,int)` consulta inscripcions actives amb `GROUP BY TIPUS_INSC LIMIT 2`; exigeix exactament una fila `G` o `P`, `store_result` vàlid, `fetch()===true`, paràmetre `i`, i `finally` que tanca el cursor fins i tot amb excepcions. `read()` conserva els guards de sobrecobrament per participant i el màxim 2000 membres verificats.
+- `web/pagina_efectuar_pagament_grup_automatic.php` **blob Git `123f3f444feaae8a292a5f3af30cd3451f518a3a`**: invoca ambdós mètodes abans d'obrir una intenció SIF o construir el banc; errors de bootstrap DB queden sanejats; el `catch` sempre retorna i surt. S'han preservat intenció SIF HMAC, `DS_ORDER` original i retorn navegador read-only, així com els controls PACK compartits.
+- **Sense editar el manifest PAY**: `GroupBillingScopeReader.php` ja és `webRuntimeFiles` i `pay-web-dependencies.json` inclou aquesta font. Sense classes duplicades, cap còpia de `original` o `codi-drive`, cap nova migració ni canvi de flag.
+
+### Proves exactes i límits
+
+- **PASS executat localment:** PHP CLI **8.4.24**, `php -n` i classe/runner amb `git hash-object` coincident **exactament** amb els blobs publicats; `web/tests/uc016_group_scope_fake_mysqli_no_db.php` blob **`b39277995e5c5d33e933d6d3fcb0c7bacad6fa9a`** → **53 PASS / 0 FAIL / exit 0**. Inclou 2000 membres, interrupcions de SELECT, responsabilitat, saldo individual, classificació única G/P, mixed/0/3 tipus, `prepare` fals, `bind` fals, `execute` fals/excepció, `store_result` fals, `fetch` fals o null i IDPAG malformat. `php -n -l` del lector i runner: **PASS**. És fake mysqli: ni xarxa ni transacció real.
+- **PASS estàtic (no PHP):** 20/20 controls sobre blobs del lector, pàgina i runner de contracte (POST exclusiu, identitat pre-DB, una classificació acotada, sense fallback després d'error, HMAC SIF, Redsys callback signat, diners exactes i no escriptura a BD en el lector).
+- **Preparat però NO EXECUTAT en aquest tall:** `web/tests/uc016_group_checkout_rejected_requests_no_db.php` (17 casos de GET/HEAD, POST invàlid/arrays/overflow i falta de configuració), que invoca **la pàgina real** en subprocessos `php -n` sense extensió mysqli ni accés al banc. Afegit al workflow de PAY per detectar directament qualsevol retorn del formulari Redsys quan s'hauria d'haver denegat. Cal executar-lo sobre el checkout sencer; cap PASS imputat a aquest runner.
+- **NO EXECUTAT:** `php -l` de la pàgina real completa, suite conjunta de checkout, GitHub Actions amb passos, MySQL 8, Redsys TEST, SIF/AEAT, concurrència, recuperació postcommit, SMTP, PDF/QR, build complet, PAY-DEV/WEB-DEV i PRE/PROD. GitHub Actions anterior run **38981740688**, job **117243942855**, `steps=[]`, marcada `failure`: **cap pas PHP executat**, no prova de fallada del codi.
+
+### Estat davant fronts concurrents
+
+- `main` evoluciona en paral·lel. Base d'aquesta PR: `40a7c5cfae8b277d2aa4dbe923025b81388d72bb`. Reconsultar HEAD abans de qualsevol integració, sense fer merge en aquesta tasca.
+- #976 continua propietària de `RedsysGroupInvoiceService`, `RedsysGroupPaymentIntentService`, els floats de cobrament/saldo, l'orquestració SIF i altres deltes: **no modificats** aquí.
+- #1017 continua propietària del guard sobre les assignacions confirmades abans d'enviar el correu: **cap composer competidor**.
+- #856 i #714 mantenen pendents de receptor fiscal mixt, tarifa/descompte, titularitat i revalidació fiscal segons les decisions vigents. Cap generació automàtica multireceptor nova en aquest lot.
+
+**Resultat:** millora executiva WEB/PAY implementada en la PR #1051, proves offline del lector superades, regressions restants preparades. La UC-016 completa continua **NO TANCADA / NO-GO PRE/PROD** sense proves E2E, decisió fiscal de variants pendents i integració coordinada dels fronts propietaris. Cap merge, DDL, desplegament, FTP, emissió fiscal ni cobrament real autoritzat o executat aquí.
