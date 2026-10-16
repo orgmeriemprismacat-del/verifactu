@@ -61,6 +61,15 @@ final class InvoiceBeforePaymentFiscalConfirmation
                     );
                 }
             }
+            // A value copied or guessed from another person's address is
+            // not evidence that the operator confirmed the fiscal province.
+            // The current UC-004 legacy entity source has no verified province.
+            if (($payload['uc004_context']['billing_province_source'] ?? null)
+                !== 'OPERATOR_DECLARED') {
+                throw SifException::validation(
+                    'UC069 ES billing province requires explicit confirmation provenance'
+                );
+            }
         }
 
         $expectedFingerprint = strtolower(trim($expectedFingerprint));
