@@ -262,7 +262,7 @@ final class CourseRegistrationPromotionGuard
         } finally {
             $stmt->close();
         }
-        if (CourseRegistrationPriceGuard::cents((string) $amount) !== $expectedCents
+        if (CourseRegistrationPriceGuard::cents($amount) !== $expectedCents
             || !hash_equals($proof, CourseRegistrationPriceGuard::baseTariffProof(
                 $id, $amount, $starts, $ends
             ))) {
