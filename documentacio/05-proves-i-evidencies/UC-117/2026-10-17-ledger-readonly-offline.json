@@ -60,8 +60,23 @@
     "aggregate output contains no holder information"
   ],
   "ci": {
-    "status": "NOT_VERIFIED",
-    "reason": "GitHub Actions may be queued or failed without runnable steps; no CI PASS assertion"
+    "status": "FAILED_NO_STEPS_VERIFIABLE",
+    "run_id": 38980302511,
+    "jobs": [
+      {
+        "id": 117239336108,
+        "php": "8.2",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 117239336478,
+        "php": "8.4",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "interpretation": "No job steps available. Do not infer failed assertions or completed CI test executions."
   },
   "limits": [
     "No real MySQL or MariaDB",
