@@ -69,7 +69,27 @@
       "pr_902": "GROUP_RECEIPT_CONFIRMED consumer SMTP not yet implemented/accredited"
     }
   },
-  "github_actions": "Workflow extended; remote CI not claimed PASS. Previous runs returned failure with steps=[]; inspect latest run separately before merging.",
+  "github_actions": {
+    "latest_verified_run_id": 38902980371,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38902980371",
+    "head_sha": "91497b17d8993d8007d14b663ce75d3a45fdbe35",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "name": "group-browser-no-db",
+        "id": 116979514943,
+        "steps": 0
+      },
+      {
+        "name": "php-no-db",
+        "id": 116979515245,
+        "steps": 0
+      }
+    ],
+    "classification": "CI_BLOCKED_NO_EXECUTED_STEPS",
+    "php_or_node_test_failure_evidenced": false,
+    "note": "GitHub reports failure and steps=[]; no evidence a PHP/Node command executed. Preserve local PASS separately."
+  },
   "not_executed": [
     "end-to-end MySQL 8 and multi-connection",
     "HTTP HMAC on deployed PAY/SIF",
