@@ -194,29 +194,11 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
                 // linking the intent to the operation.
                 $invoiceAmount = $payload['totals']['total'] ?? null;
                 $expectedAmount = $intent['EXPECTED_AMOUNT'] ?? null;
-                // The stored EXPECTED_AMOUNT and invoice total must agree
-                // cent-for-cent; rounding to 2 decimals hides overprecision.
-                if ((!is_string($invoiceAmount) && !is_int($invoiceAmount))
-                    || (!is_string($expectedAmount) && !is_int($expectedAmount))) {
-                    throw SifException::conflict(
-                        'Redsys USOC intent amount/currency does not match student invoice'
-                    );
-                }
-                try {
-                    $invoiceCents = DecimalAmount::cents($invoiceAmount);
-                    $expectedCents = DecimalAmount::cents($expectedAmount);
-                } catch (\InvalidArgumentException $exception) {
-                    throw SifException::conflict(
-                        'Redsys USOC intent amount/currency does not match student invoice'
-                    );
-                }
-                if ($invoiceCents <= 0 || $invoiceCents !== $expectedCents
-                    || strtoupper(trim((string) ($intent['CURRENCY'] ?? ''))) !== 'EUR'
-                ) {
-                    throw SifException::conflict(
-                        'Redsys USOC intent amount/currency does not match student invoice'
-                    );
-                }
+                $this->assertMatchingIntentMoney(
+                    $invoiceAmount,
+                    $expectedAmount,
+                    (string) ($intent['CURRENCY'] ?? '')
+                );
 
                 $this->commercialStager->attachIntent(
                     $sifDb,
@@ -277,6 +259,29 @@ final class RedsysUsocInvoiceService implements RedsysIntentHandler
     private function usocAmount(mixed $value): string
     {
         return $this->positiveMoney($value, 'Invalid USOC entity amount');
+    }
+
+    /** Exact student fiscal total must match the signed intent amount. */
+    private function assertMatchingIntentMoney(
+        mixed $invoiceAmount,
+        mixed $expectedAmount,
+        string $currency
+    ): void {
+        $conflict = 'Redsys USOC intent amount/currency does not match student invoice';
+        if ((!is_string($invoiceAmount) && !is_int($invoiceAmount))
+            || (!is_string($expectedAmount) && !is_int($expectedAmount))) {
+            throw SifException::conflict($conflict);
+        }
+        try {
+            $invoiceCents = DecimalAmount::cents($invoiceAmount);
+            $expectedCents = DecimalAmount::cents($expectedAmount);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::conflict($conflict);
+        }
+        if ($invoiceCents <= 0 || $invoiceCents !== $expectedCents
+            || strtoupper(trim($currency)) !== 'EUR') {
+            throw SifException::conflict($conflict);
+        }
     }
 
     private function positiveMoney(mixed $value, string $message): string
