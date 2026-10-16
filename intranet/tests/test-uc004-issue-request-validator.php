@@ -9,6 +9,7 @@ $base = [
     'inscription_ids' => [9, '2', 5],
     'entity_id' => '7',
     'observations' => '',
+    'billing_country' => 'ES',
 ];
 $passed = 0;
 
@@ -113,6 +114,47 @@ foreach ([null, true, 7, [], '', ' ', 'A', '<b>Girona</b>', "Gi\x00rona", str_re
             'billing_province' => $province,
         ]));
         throw new LogicException('Invalid declared province accepted by proxy');
+    } catch (InvalidArgumentException $error) {
+        if ($error->getCode() !== 422) throw $error;
+    }
+    $passed++;
+}
+
+// UC069-V2: INTRANET must reject missing country BEFORE the signed client.
+// V1 preview remains a non-issuing read-only compatibility route.
+$legacyPreview = $base;
+unset($legacyPreview['billing_country']);
+if (array_key_exists('billing_country', SifUc004IssueRequestValidator::normalize($legacyPreview))) {
+    throw new RuntimeException('Legacy preview invented an explicit fiscal country');
+}
+$passed++;
+$missingCountryConfirm = array_replace($legacyPreview, [
+    'action' => 'confirm',
+    'expected_fingerprint' => str_repeat('a', 64),
+    'confirmed_fiscal_snapshot' => true,
+]);
+try {
+    SifUc004IssueRequestValidator::normalize($missingCountryConfirm);
+    throw new LogicException('UC004 V2 confirmed without billing_country');
+} catch (InvalidArgumentException $error) {
+    if ($error->getCode() !== 422) throw $error;
+}
+$passed++;
+
+// Character limits must be consistent across INTRANET and SIF even when
+// mbstring is absent, and malformed bytes must never reach JSON/HMAC.
+$unicodeObservations = array_replace($base, ['observations' => str_repeat('à', 500)]);
+if (SifUc004IssueRequestValidator::normalize($unicodeObservations)['observations']
+    !== str_repeat('à', 500)) {
+    throw new RuntimeException('Valid Unicode observations were rejected or altered');
+}
+$passed++;
+foreach ([str_repeat('à', 501), "\xFF\xFF", "valid\xC3"] as $badObservations) {
+    try {
+        SifUc004IssueRequestValidator::normalize(array_replace($base, [
+            'observations' => $badObservations,
+        ]));
+        throw new LogicException('Invalid/overlong Unicode observations accepted');
     } catch (InvalidArgumentException $error) {
         if ($error->getCode() !== 422) throw $error;
     }
