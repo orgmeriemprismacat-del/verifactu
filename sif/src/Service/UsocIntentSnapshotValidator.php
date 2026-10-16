@@ -138,6 +138,12 @@ final class UsocIntentSnapshotValidator
         ) {
             throw SifException::conflict('USOC funded intent lacks a contractual pricing reference');
         }
+        $approvalRef = $usoc['approval_ref'] ?? null;
+        if (!is_string($approvalRef) || trim($approvalRef) === ''
+            || strlen($approvalRef) > 180
+        ) {
+            throw SifException::conflict('USOC funded intent has no approved commercial price evidence');
+        }
         $priceId = $this->positiveInt($course['ID_PREU'] ?? null, 'course.ID_PREU');
         if ($priceId !== $this->positiveInt($usoc['price_id'] ?? null, 'usoc.price_id')) {
             throw SifException::conflict('USOC frozen pricing belongs to another course price');
