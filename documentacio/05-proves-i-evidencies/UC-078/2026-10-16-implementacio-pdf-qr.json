@@ -1,0 +1,228 @@
+{
+  "date": "2026-10-16",
+  "uc": "UC-078",
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "candidate_code_commit": "7002f2f7186c913923bdc3745f7d0f1f37144295",
+  "decision": {
+    "id": "DEC-UC078-FORMATS-2026-10-16-01",
+    "approval": "Meriem explicitly selected PDF amb QR",
+    "path": "00-control/01-governanca/DEC-UC078-FORMATS-2026-10-16.md"
+  },
+  "implementation": "Unified candidate #928; root guard adapted from #977 into existing writer constructor; operational worker passes physical publicRoot before SQL; renderer rejects missing EOF",
+  "core": {
+    "php": "8.3.6",
+    "local_only": true,
+    "results": [
+      {
+        "command": "php sif/tests/run-uc078-private-custody-pure.php",
+        "exit": 0,
+        "stdout": "PASS testWritesVerifiesAndReusesImmutablePrivateBytes\nPASS testReadsOnlyAlreadyPublishedVerifiedOriginalBytes\nPASS testRejectsSymlinkedAncestorWithinPrivateRoot\nPASS testRejectsExternalAncestorBeforeCreatingDirectoriesOutsideCustody\nPASS testRejectsDanglingAncestorWithoutRepairingItsTarget\nPASS testRejectsTraversalStorageKey\nUC-078 private custody: 6 PASS, 0 FAIL\n",
+        "stderr": ""
+      },
+      {
+        "command": "php sif/tests/run-uc078-worker-root-boundary-pure.php",
+        "exit": 0,
+        "stdout": "PASS private sibling is allowed\nPASS similar-name sibling is allowed\nPASS exact public root is rejected\nPASS public descendant is rejected\nPASS missing private root is rejected\nPASS missing public root is rejected\nPASS symlink into public is rejected\nPASS worker entrypoint rejects public custody before SQL\nPASS worker guard executes before database or rendering\nUC-078 worker root boundary: 9 PASS, 0 FAIL\n",
+        "stderr": ""
+      },
+      {
+        "command": "php sif/tests/run-uc078-renderer-pure.php",
+        "exit": 0,
+        "stdout": "PASS testRendersMandatoryQrLegendAndExact35MmQrFromImmutablePayload\nPASS testRectificativaRequiresImmutableReferencesAndRendersBothFiscalModes\nPASS testRejectsMismatchBetweenFrozenLineTaxesAndInvoiceHeader\nPASS testShowsSeparate21And10PercentTaxGroups\nPASS testNonSubjectInvoicePrintsAeatN1WithoutFakeVatRate\nPASS testSubstitutionCanRectifyEarlierNegativeRectification\nPASS testRejectsTruncatedEngineOutputBeforeCustody\nUC-078 renderer: 7 PASS, 0 FAIL\n",
+        "stderr": ""
+      }
+    ],
+    "lint_files": 16,
+    "runtime_manifest_paths": [
+      "src/Service/PrivateDocumentWriter.php",
+      "src/Service/VerifactuFiscalPdfRenderer.php",
+      "scripts/run-document-worker.php"
+    ],
+    "sources": [
+      {
+        "path": "sif/scripts/run-document-worker.php",
+        "blob_sha": "adfe7bc0c9a3c5ee45669ccd6a675ce41ec72b89"
+      },
+      {
+        "path": "sif/tests/run-uc078-private-custody-pure.php",
+        "blob_sha": "941ae0cab01d9eab60bb3d6e427844b253caceeb"
+      },
+      {
+        "path": "sif/tests/run-uc078-renderer-pure.php",
+        "blob_sha": "484266c0d7ec7d73575727f7f8b54a53b0e07d32"
+      },
+      {
+        "path": "sif/tests/run-uc078-worker-root-boundary-pure.php",
+        "blob_sha": "fdcb30be01c1f21b601ec3a0b1d3bf2239745d79"
+      },
+      {
+        "path": "sif/src/autoload.php",
+        "blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+      },
+      {
+        "path": "sif/tests/Unit/VerifactuFiscalPdfRendererTest.php",
+        "blob_sha": "968c7e0a90da956a3a881a07d76e63498f2e3617"
+      },
+      {
+        "path": "sif/tests/Integration/PrivateDocumentWriterTest.php",
+        "blob_sha": "206b8d4a227d447bbf9534b37f4060365aabbcd8"
+      },
+      {
+        "path": "sif/tests/Support/Assert.php",
+        "blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+      },
+      {
+        "path": "sif/src/Contract/DocumentStorageWriterInterface.php",
+        "blob_sha": "5d53464cfcae727a206ca43d3c9108b96418e17e"
+      },
+      {
+        "path": "sif/src/Contract/QrCodePngEncoderInterface.php",
+        "blob_sha": "aeda965a249daad5b88d9d379087052ca23abb0b"
+      },
+      {
+        "path": "sif/src/Contract/FiscalDocumentRendererInterface.php",
+        "blob_sha": "6570a486a5baa73b5f3cbf7fdab38e56318d207d"
+      },
+      {
+        "path": "sif/src/Contract/PdfEngineInterface.php",
+        "blob_sha": "bc68e42053e72109931e600aa3c1339f9de4e783"
+      },
+      {
+        "path": "sif/src/Service/VerifactuFiscalPdfRenderer.php",
+        "blob_sha": "b7ec032e40da15b39bf11528ec050f2221f79ac1"
+      },
+      {
+        "path": "sif/src/Service/PrivateDocumentWriter.php",
+        "blob_sha": "7654b5a29e5efbae9559555bb369ed649c7b18ee"
+      },
+      {
+        "path": "sif/src/Service/AeatInvoiceQrUrlBuilder.php",
+        "blob_sha": "8c083352284616eb8eccafa94b8f2e8113f656cf"
+      },
+      {
+        "path": "sif/src/Exception/SifException.php",
+        "blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
+      }
+    ]
+  },
+  "negative_controls": [
+    {
+      "control": "truncated_pdf",
+      "exit": 1,
+      "stdout": "PASS testRendersMandatoryQrLegendAndExact35MmQrFromImmutablePayload\nPASS testRectificativaRequiresImmutableReferencesAndRendersBothFiscalModes\nPASS testRejectsMismatchBetweenFrozenLineTaxesAndInvoiceHeader\nPASS testShowsSeparate21And10PercentTaxGroups\nPASS testNonSubjectInvoicePrintsAeatN1WithoutFakeVatRate\nPASS testSubstitutionCanRectifyEarlierNegativeRectification\nUC-078 renderer: 6 PASS, 1 FAIL\n",
+      "stderr": "FAIL testRejectsTruncatedEngineOutputBeforeCustody: Expected exception Prisma\\Sif\\Exception\\SifException was not thrown\n"
+    },
+    {
+      "control": "worker_before_sql",
+      "exit": 1,
+      "stdout": "PASS private sibling is allowed\nPASS similar-name sibling is allowed\nPASS exact public root is rejected\nPASS public descendant is rejected\nPASS missing private root is rejected\nPASS missing public root is rejected\nPASS symlink into public is rejected\nUC-078 worker root boundary: 7 PASS, 2 FAIL\n",
+      "stderr": "FAIL worker entrypoint rejects public custody before SQL: Worker did not enforce the expected pre-SQL boundary for public\nFAIL worker guard executes before database or rendering: Worker custody guard must precede DB and processing\n"
+    }
+  ],
+  "dependency_checks": [
+    {
+      "command": "php sif/tests/run-uc055-document-metadata-no-db.php",
+      "exit": 0,
+      "stdout": "UC-055 document metadata boundary: 14/14 PASS (no database)\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc055-document-queue-no-db.php",
+      "exit": 0,
+      "stdout": "UC-055 document queue boundary: 15/15 PASS (no database)\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc036-document-id-pure.php",
+      "exit": 0,
+      "stdout": "[PASS] JSON integer 1\n[PASS] JSON integer max\n[PASS] decimal string 1\n[PASS] decimal string max\n[PASS] missing\n[PASS] zero integer\n[PASS] negative integer\n[PASS] overflow integer\n[PASS] zero string\n[PASS] negative string\n[PASS] overflow string\n[PASS] leading zeros\n[PASS] trailing garbage\n[PASS] leading space\n[PASS] trailing space\n[PASS] scientific notation\n[PASS] decimal notation\n[PASS] empty string\n[PASS] JSON float\n[PASS] JSON boolean\n[PASS] JSON false\n[PASS] JSON array\n[PASS] JSON object\n[PASS] unicode digits\n[PASS] JSON decoded invalid identifier\n[PASS] JSON decoded invalid identifier\n[PASS] JSON decoded invalid identifier\n27 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc007-read-boundary-no-db.php",
+      "exit": 0,
+      "stdout": "{\n    \"suite\": \"UC007_READ_BOUNDARY_NO_DB\",\n    \"php_version\": \"8.3.6\",\n    \"total\": 52,\n    \"passed\": 52,\n    \"failed\": 0,\n    \"environment_tests\": \"NO EXECUTAT: MySQL, authenticated HTTP/browser, PDF renderer/crash, SMTP, AEAT, deployment\",\n    \"results\": [\n        {\n            \"case\": \"store.relative_binary_bytes\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.absolute_inside\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.normalized_hash\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.exact_limit\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_empty_even_with_matching_hash\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_oversize\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_missing\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_missing_path\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_malformed_hash\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_hash_mismatch\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_directory\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_relative_escape\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_sibling_prefix\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"store.reject_symlink_escape\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.valid_empty\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.merge_order_and_dedup\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.limit_sets_has_more\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.upstream_has_more_preserved\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.upstream_error_401\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.upstream_error_403\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.upstream_error_422\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.upstream_error_503\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_ok_false\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_missing_ok\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_missing_results\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_nonlist_results\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_null_results\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_missing_count\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_count_mismatch\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_count_string\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_missing_has_more\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_has_more_string\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_row_not_array\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_missing_uuid\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_empty_uuid\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_uuid_array\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_duplicate_uuid_in_one_response\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_missing_status\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_status_zero\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_status_string\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_redirect\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_no_content\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.reject_invalid_status\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"search.guard_wired_before_enrollment_resolution\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"identity.reject_execute_failure_and_close\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"identity.reject_store_failure_and_close\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"identity.reject_bind_failure_and_close\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"identity.reject_fetch_failure_and_close\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"identity.reject_partial_fetch_failure_and_close\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"identity.complete_rows_dedup_and_close\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"identity.empty_complete_result\",\n            \"status\": \"PASS\"\n        },\n        {\n            \"case\": \"identity.too_many_matches_close\",\n            \"status\": \"PASS\"\n        }\n    ]\n}\n",
+      "stderr": ""
+    }
+  ],
+  "dependency_sources": [
+    {
+      "path": "sif/tests/run-uc007-read-boundary-no-db.php",
+      "sha": "586ffa9a9d4830f30b46414938bf9d0d25d2df8a",
+      "ref": "e5e60fccc4840f25534ad1611792f58926ed67d7",
+      "pr": 876
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentStore.php",
+      "sha": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+      "ref": "e5e60fccc4840f25534ad1611792f58926ed67d7",
+      "pr": 876
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "sha": "fa0a317449b1de00a159991e89f029825be6790e",
+      "ref": "e5e60fccc4840f25534ad1611792f58926ed67d7",
+      "pr": 876
+    },
+    {
+      "path": "sif/tests/run-uc055-document-metadata-no-db.php",
+      "sha": "746a79eec88221a25ee9a6ec04cd0887feee6ae3",
+      "ref": "bbaa761281914289d19f6434ff61c6eef3140190",
+      "pr": 921
+    },
+    {
+      "path": "sif/tests/run-uc055-document-queue-no-db.php",
+      "sha": "024cf1cadfca6d02bbc00232a6cab21196f3efc2",
+      "ref": "bbaa761281914289d19f6434ff61c6eef3140190",
+      "pr": 921
+    },
+    {
+      "path": "sif/src/Repository/DocumentRepository.php",
+      "sha": "af4d36d675c751989dd3f5363a561974c9bb7dc3",
+      "ref": "bbaa761281914289d19f6434ff61c6eef3140190",
+      "pr": 921
+    },
+    {
+      "path": "sif/src/Repository/DocumentJobRepository.php",
+      "sha": "de8cd18c2a8905068e5039a03d4ef43fa055f4dd",
+      "ref": "bbaa761281914289d19f6434ff61c6eef3140190",
+      "pr": 921
+    },
+    {
+      "path": "sif/tests/run-uc036-document-id-pure.php",
+      "sha": "9b593b38a2f146ca382f9f67c8782bafaf218e32",
+      "ref": "f57e0258cd0561c76a97d839050dd877465fa3c2",
+      "pr": 923
+    },
+    {
+      "path": "sif/src/Service/DocumentDownloadId.php",
+      "sha": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+      "ref": "f57e0258cd0561c76a97d839050dd877465fa3c2",
+      "pr": 923
+    }
+  ],
+  "source_pr977": {
+    "head": "95d75fc0500f3bdedf90ee048643c9a2aee6e828",
+    "disposition": "Covered selectively by #928; original branch and commits preserved, not merged",
+    "coverage": "guard -> existing writer constructor; worker -> early storage; 8 tests -> 9 tests including real CLI entrypoint with synthetic configuration/SQL sentinel"
+  },
+  "not_executed": [
+    "Full checkout build",
+    "MySQL or transaction/concurrency against real driver",
+    "Full FiscalDocumentJobProcessor execution",
+    "Real rendering/optical QR for this HEAD",
+    "HTTP/HMAC/ACL",
+    "SMTP/AEAT",
+    "Hosting/FTP",
+    "Deferred crash #696",
+    "Operational migration or flags"
+  ],
+  "actions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "migrations": false,
+    "operational_database": false,
+    "persistent_flags": false
+  }
+}
