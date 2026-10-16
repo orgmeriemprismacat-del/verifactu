@@ -1,0 +1,65 @@
+# UC-020d — Aplicar codi promocional: auditoria i consolidació (16/10/2026)
+
+> **PARCIAL / NO-GO del circuit complet.** Aquesta és una auditoria nova acotada a UC-020d i dependències. La protecció del preview està implementada només en una branca. Ni els tests purs ni la PR autoritzen merge, desplegament, migracions ni activació de flags.
+
+## 1. Base, governança i estat de fonts
+
+- Repositori: orgmeriemprismacat-del/verifactu. **main@ec5b776ce2a7c9146a2577744c2adc0c705aa092** (consulta 16/10/2026).
+- AGENTS.md: blob c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3; protocol de decisions 00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md: cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da; registre 00-control/01-governanca/registre-decisions.md: 088fe59cccbf3d1bdc1db92927956c9ffb42f41dad.
+- Dossier UC-020/README.md: 55b99a9cabdbfbedda6cb44044e224c9c1b25f1c. Fitxa genèrica original en documentacio-pendent-validacio/06-fitxes-funcionals/uc-020d.md: 2699462fe3db9df39c224c037d3b8637f5c8d357. UML històric 020d-aplicar-codi-promocional.md: aa2af0d549eaa6011befb1682726542d5b8820fd.
+- **SUPERADA PER aquest contrast només quant a la disponibilitat de peces WEB i la privadesa del preview:** l'antic dossier descriu un servei de consum no acreditat, però el main actual ja inclou CourseRegistrationPromotionGuard::claimUnique. La seva existència **no** garanteix reserva i alliberament post-TPV. Fonts històriques intactes, no promocionades en bloc.
+- Regla vigent DEC-UC014-PREU-WEB-SALDO-2026-10-14-01: WEB recalcula l'import autoritatiu; POST és només un valor a contrastar. La promoció no equival a saldo prepagat, cobrament ni emissió de factura. UC-020d és un codi de la taula promocions; diferent de trobades (UC-020c), regal/crèdit i descompte Alumne PrisMa (UC-020).
+
+## 2. Recorregut d'entrada, persistència, errors i recuperació
+
+1. La UI WEB InscripcioCurs.php presenta el camp promo. El JS mostrarInscripcions.min.js calcula només la previsualització i usa uc020RequestVersion per descartar AJAX obsolet.
+2. **Defecte en main:** GET web/ajax/obtenirDadesPromo.php rebia el codi i tornava onze camps separats per barra vertical, amb **DNI del titular en clar** al camp 3. El JS el llegia i escrivia dades en console.log. El codi per si sol no acredita titularitat: divulgació de dades a qui coneix el codi.
+3. **Canvi només en aquesta branca:** el consumidor demana el preview per POST amb promo, codi de curs, hores, edició i document; GET ara retorna 405. La política pura comprova codi, titular, vigència, curs/hores, edició, ús i acumulació abans de respondre. Els codis invàlids, d'un altre titular, usats, caducats o amb diversos registres obtenen resposta genèrica 0. La resposta vàlida conserva els onze camps però el camp 3 és buit. No s'exposa DNI ni se'n fa log al JS. Error de BD: 503 i sense detalls personals.
+4. La UI que rebutja un codi executa calcularPreuSenseCodiPromo() i torna a consultar web/ajax/calcularPreu.php. La regla funcional acordada és **comprovar automàticament si té dret a Alumne PrisMa** abans de deixar la tarifa ordinària; la crida existeix però el resultat E2E no està acreditat. No s'ha de persistir una tarifa nova sense nova confirmació.
+5. web/ajax/enviarInscripcio.php, **fitxer compartit amb PR #900 i no modificat aquí**, en mode de preu autoritatiu invoca CourseRegistrationPriceGuard::validate. CourseRegistrationPromotionGuard::fromUnique comprova el codi contra WEB: DNI, MES, CURS/hores, DATAI/DATAF, USED=0, ACUM=0, mode i imports. El navegador no pot imposar percentatges ni cèntims. Codi/preu obsolet o contradicció: HTTP 409, reconfirmació.
+6. Amb WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=1 i l'esquema InnoDB correcte, el handler intenta una transacció que marca USED=1 amb UPDATE condicional, insereix inscripcions i congela course_enrollment_pricing_snapshot(ID_INSC, IDPAG, base, descompte, net, codi, mode i origen). Error d'INSERT/snapshot: rollback. La reserva persistent d'IDPAG i els correus anteriors tenen recuperació **separada**.
+7. SIF llegeix el snapshot únicament quan SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED=1 i valida IDPAG, A_PAGAR i aritmètica exacta. LegacyCourseInvoicePayloadBuilder pot conservar el descompte i DESC_CODI_PROMO en la línia fiscal; l'existència del builder **no prova** PAY→Redsys→callback→registre cobrament/factura→projecció WEB→notificacions. El callback i la recuperació pertanyen a UC-003/UC-014/UC-001 i requereixen prova pròpia.
+
+**Defecte de cicle no resolt:** el main consumeix USED=1 en el moment de l'alta, abans de confirmar un cobrament. No s'ha acreditat alliberament davant Redsys KO, reintent després d'un abandonament, cancel·lació o alta sense pagament. Cal decisió comercial i recuperació idempotent, no un UPDATE legacy ad hoc.
+
+## 3. Origen, adaptació i responsabilitat
+
+| Fitxer | SHA inicial a main | Procedència i classificació |
+| --- | --- | --- |
+| web/InscripcioCurs.php | 934c1a2519255e454e3fc452279817e98f2f4ac1 | UI canònica amb camp promo; **ja consolidat** per a l'entrada |
+| web/js1619773569/mostrarInscripcions.min.js | 62beec20edb7009eecb86b5b1288e2287a032c94 | codi-drive b425a4bf8b80f14f54c3796cddaea906db20aac2; original 73368bf3e290dc273754bffdccb78462ff913f42. **Adaptat en branca**, preservant races i càlculs nous |
+| web/ajax/obtenirDadesPromo.php | be54e211f7f05af64d3de3232140925b7af00d61 | **Mateix blob** a codi-drive/web-actual i original/web; exposava DNI; **substituït selectivament en branca** |
+| web/inc/CoursePromotionPreviewPolicy.php | absent | Política pura nova per seguretat i regressions, **en branca** |
+| web/inc/CourseRegistrationPriceGuard.php | 20e5d4f3b33f444e6aeefd56aee836d1944d6025 | **Ja consolidat**; autoritat de preu servidor |
+| web/inc/CourseRegistrationPromotionGuard.php | 1fde33b90f89461e355f54431c254404bd96ab40 | **Ja consolidat** com a peça de claim/snapshot, no cicle postpagament |
+| web/ajax/enviarInscripcio.php | e07c92e348e414e16296e76194e1a8450722facd | codi-drive 8bbb14c764ca4e576ef5da61812e7a3775a5c970; original 2c730d9193ff36b698d341e329a8f77273e3f089. **Pendent de reconciliar amb #900**, no competim |
+| web/database/migrations/2026_10_14_course_enrollment_pricing_snapshot.sql | 5e3abb9f9aefbbeea66d60768e1b7ab80ce0d9e5 | DDL **ja consolidat com a fitxer**, migració **no comprovada** |
+| sif/src/Repository/LegacyCourseSnapshotRepository.php | 759ef726bd145659ccffc880d2f02915ea56491b | Lector fiscal **ja consolidat**, flag i E2E pendents |
+| sif/src/Service/LegacyCourseInvoicePayloadBuilder.php | 84e74296781706bf9a029667448b5d601957c046 | Constructor fiscal **ja consolidat**, no acreditació de pagament |
+| web/tests/course_registration_promotion_mysql_test.php | 362fd05490e4b36a622c36e14b98c4fd440e3b3e | Prova destructiva només per a schema disposable test; **NO EXECUTADA** |
+
+No s'ha escrit ni a original/ ni a codi-drive/. Una diferència respecte de l'origen no significa incorrecció. Altres fitxers no contrastats individualment: **PENDENT DE DETERMINAR**, no declarats absents.
+
+## 4. PR en paral·lel i defectes delegats
+
+- PR **#940** (oberta): auditoria general d'UC-020/020a-d. Crea un document diferent; no es dona per integrada ni es duplica.
+- PR **#943** (oberta): UC-117, ja assenyala la filtració de DNI i les decisions de cicle; no tocar la seva documentació.
+- PR **#900** (oberta): modifica enviarInscripcio.php. No crear implementació competidora. **Defectes a qualificar allà:** quan el preu autoritatiu no està habilitat queda un camí legacy amb imports del navegador; comprovar que cap codi nou s'accepta sense autoritat. El claim a l'alta no té compensació post-Redsys KO demostrada. Exigir prova de fallback AP i de reintent.
+- PR **#947** tracta el client PAY i **#939** la integració d'escriptors; els canvis no equivalen a main.
+
+## 5. Proves i gates
+
+- **PASS (PHP 8.4 local):** php -l de web/ajax/obtenirDadesPromo.php, web/inc/CoursePromotionPreviewPolicy.php i web/tests/run-uc020d-promo-preview-pure.php. Els blobs comprovats localment coincideixen amb els SHA publicats: endpoint 9cf21b23ce9e337722c2534500ea9e151d2259a0, policy 70a637b19be87337cf4ddbe3ba102b32a36d95aa, runner 5abea61353b37c198e73ca8653cd36564573d6ab.
+- **PASS (18/18):** php web/tests/run-uc020d-promo-preview-pure.php; codi privat correcte, DNI absent en resposta, titular absent/diferent, equivalència de majúscules, codi públic, usat, acumulació no admesa, codi/curs/edició invàlids, dates anteriors/posteriors, data i imports malformats, patró històric no admès.
+- **PASS (V8/estàtic):** el fitxer JS complet de branca compila, petició POST amb 5 camps, sense logs del DNI i amb la gestió existent de resposta obsoleta.
+- **NO EXECUTAT:** test MySQL de promocions: exigeix SIF_ENV=test, schema aïllat buit sif_legacy_test_priceguard*, autorització destructiva, absents aquí. Tampoc E2E HTTP/navegador, competència MySQL, configuració privada, PAY/Redsys sandbox, SMTP, PDF, AEAT ni publicació real.
+
+## 6. Pendents no ocultables abans del tancament
+
+1. Decidir **reserva / consum / alliberament** del codi en alta amb pagament pendent, TPV KO i cancel·lació; provar reintents i exclusió mútua sense permetre reús indegut.
+2. Confirmar la forma de codis admesos. El guard canònic accepta ASCII d'1–25 caràcters, sense #; exemples antics com MACABODETITULAR#... són incompatibles. No reactivar-los sense política aprovada.
+3. Decidir si el codi privat s'ha de mostrar al text fiscal: el lector SIF actual prepara “Descompte promocional + codi”. No publicar secrets comercials innecessaris.
+4. Verificar preflight SQL només de lectura, motor InnoDB, taules i dades, flags WEB/PAY/SIF, tipus 11–99 si escau, i el tractament d'Alumne PrisMa després d'un codi rebutjat.
+5. Provar amb entorn autoritzat inscripció + tarifa congelada + intenció + Redsys + callback idempotent + factura_linia + cobrament + projecció/notificació i errors de tots els trams. Revisar altres consumidors del GET anterior abans de desplegar.
+
+**Tancament d'aquest lot:** resolta en branca la filtració de DNI del preview i afegits tests purs. **UC-020d continua PARCIAL, NO-GO** de punta a punta.
