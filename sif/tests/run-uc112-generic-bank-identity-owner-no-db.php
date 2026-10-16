@@ -10,9 +10,7 @@ declare(strict_types=1);
  */
 require __DIR__ . '/../src/autoload.php';
 
-use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 
 final class Uc112BankIdentityNoSqlPdo extends PDO
@@ -118,10 +116,10 @@ foreach ([
     ['terminal-symbol', ['terminal' => '-1']],
 ] as [$name, $changes]) {
     $db = new Uc112BankIdentityNoSqlPdo();
-    $service = new RedsysPaymentIntentService(
-        new RedsysPaymentIntentRepository(),
-        new UuidGenerator()
-    );
+    // These invalid inputs MUST fail before touching any constructor-injected
+    // dependency. Calling the original create() on an unconstructed instance
+    // makes an accidental late validation a deterministic test failure.
+    $service = $instance;
     $before = $db->calls;
     $ok = false;
     try {
