@@ -19,7 +19,10 @@ if (!is_string($source)) {
 $markers = [
     'notification_lookup' => '    $row = loadCourseNotification($sifDb, $uuid);',
     'terminal_guard' => '    if (isset($terminalReasons[$status])) {',
+    'version_guard' => 'COURSE_NOTIFICATION_TEMPLATE_VERSION_NOT_SUPPORTED',
+    'environment_guard' => 'COURSE_NOTIFICATION_DELIVERY_ENV_NOT_ALLOWED',
     'legacy_setup' => '    $legacyDb = ConnectionFactory::makeLegacy($config);',
+    'dry_run' => "    if (\$dryRun) {",
     'vendor_runtime' => "    \$mailerDir = dirname(__DIR__) . '/vendor/phpmailer/src';",
     'dev_guard' => 'SIF_DEV_SMTP_TEST_RECIPIENT_REQUIRED',
     'smtp_setup' => '    $mail = buildMailer();',
@@ -38,12 +41,15 @@ foreach ($markers as $label => $marker) {
     $positions[$label] = $position;
 }
 if (!($positions['notification_lookup'] < $positions['terminal_guard']
-    && $positions['terminal_guard'] < $positions['legacy_setup']
-    && $positions['legacy_setup'] < $positions['dev_guard']
+    && $positions['terminal_guard'] < $positions['version_guard']
+    && $positions['version_guard'] < $positions['environment_guard']
+    && $positions['environment_guard'] < $positions['legacy_setup']
+    && $positions['legacy_setup'] < $positions['dry_run']
+    && $positions['dry_run'] < $positions['dev_guard']
     && $positions['dev_guard'] < $positions['vendor_runtime']
     && $positions['vendor_runtime'] < $positions['smtp_setup']
     && $positions['dev_guard'] < $positions['smtp_setup']
-    && $positions['smtp_setup'] < $positions['html_render']
+    && $positions['legacy_setup'] < $positions['html_render']
     && $positions['html_render'] < $positions['claim']
     && $positions['text_render'] < $positions['claim']
     && $positions['claim'] < $positions['send'])
@@ -53,6 +59,46 @@ if (!($positions['notification_lookup'] < $positions['terminal_guard']
     fwrite(STDERR, "FAIL: unsafe COURSE preparation/claim order\n");
     exit(1);
 }
+// Unsupported versions cannot reach WEB, SMTP or claim for a PENDING row.
+if (strpos($source, "if ((\$row['TEMPLATE_VERSION'] ?? null) !== 'v1')") === false) {
+    fwrite(STDERR, "FAIL: missing strict template version guard\n");
+    exit(1);
+}
+// A dry-run must exit before DEV SMTP setup, PHPMailer or any claim.
+$dryRunStart = strpos($source, "    if (\$dryRun) {");
+$dryRunEnd = strpos($source, '    // Prevalidate DEV delivery', $dryRunStart);
+$dryRunBody = substr($source, $dryRunStart, $dryRunEnd - $dryRunStart);
+if (strpos($dryRunBody, 'exit(0);') === false
+    || strpos($dryRunBody, "'status' => 'DRY_RUN_READY'") === false
+    || strpos($dryRunBody, '->claim(') !== false
+    || strpos($dryRunBody, '->send(') !== false
+    || strpos($dryRunBody, '->complete(') !== false
+    || strpos($dryRunBody, "'transport_verified' => false") === false
+) {
+    fwrite(STDERR, "FAIL: dry-run may have delivery side effects\n");
+    exit(1);
+}
+// Local/test/unknown environments cannot start outbound delivery, while the
+// normalized DEV spelling must still route to the QA recipient.
+if (strpos($source, "['development', 'preproduction', 'production']") === false
+    || strpos($source, "if (\$deliveryEnv === 'development')") === false
+    || strpos($source, "strtolower(trim((string) (\$config['env'] ?? '')))") === false
+) {
+    fwrite(STDERR, "FAIL: missing normalized fail-closed SMTP environment guard\n");
+    exit(1);
+}
+
+// Batch selection and locked claim must compare NEXT_ATTEMPT_AT in the
+// same Europe/Madrid clock domain, not in the DB session's assumed timezone.
+if (strpos($source, "NEXT_ATTEMPT_AT <= ?") === false
+    || strpos($source, "new \\DateTimeZone('Europe/Madrid')") === false
+    || strpos($source, '$stmt->execute([$nowMadrid]);') === false
+    || strpos($source, 'NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6)') !== false
+) {
+    fwrite(STDERR, "FAIL: COURSE due-time selection differs from claim clock\n");
+    exit(1);
+}
+
 // Terminal statuses are read-only observations, never an SMTP retry.
 foreach ([
     "'SENT' => 'ALREADY_SENT'",

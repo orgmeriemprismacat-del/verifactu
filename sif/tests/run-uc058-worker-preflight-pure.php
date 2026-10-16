@@ -1,0 +1,250 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC-058 real CLI source in a disposable fixture tree.
+ * No real config, PDO driver, SMTP, PHPMailer, network or fiscal service.
+ * Written for deferred execution: php sif/tests/run-uc058-worker-preflight-pure.php
+ */
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+$source = file_get_contents(__DIR__ . '/../scripts/process-course-notification-outbox.php');
+if (!is_string($source)) {
+    throw new RuntimeException('Cannot read canonical COURSE worker');
+}
+$fixtureRoot = sys_get_temp_dir() . '/uc058-worker-' . bin2hex(random_bytes(8));
+foreach (['scripts', 'src', 'config'] as $directory) {
+    if (!mkdir($fixtureRoot . '/' . $directory, 0700, true)) {
+        throw new RuntimeException('Cannot create isolated fixture tree');
+    }
+}
+file_put_contents($fixtureRoot . '/scripts/worker.php', $source);
+file_put_contents($fixtureRoot . '/config/sif.php', <<<'CONFIG'
+<?php
+return ['env' => getenv('UC058_FIXTURE_ENV') ?: 'test'];
+CONFIG
+);
+file_put_contents($fixtureRoot . '/src/autoload.php', <<<'STUBS'
+<?php
+namespace Prisma\Sif\Exception {
+    final class SifException extends \RuntimeException {
+        public static function conflict(string $message): self { return new self($message, 409); }
+        public static function validation(string $message): self { return new self($message, 422); }
+    }
+}
+namespace Prisma\Sif\Domain {
+    final class UuidGenerator {}
+}
+namespace Prisma\Sif\Tests\Uc058 {
+    function event(string $name): void {
+        file_put_contents((string) getenv('UC058_FIXTURE_EVENTS'), $name . "\n", FILE_APPEND);
+    }
+    final class FixturePdo extends \PDO {
+        public function __construct(private bool $legacy = false) {}
+        public function prepare(string $query, array $options = []): \PDOStatement|false {
+            if (!preg_match('/^\s*SELECT\b/i', $query)) {
+                event('WRITE_SQL');
+                throw new \LogicException('Only fixture SELECT is allowed');
+            }
+            event($this->legacy ? 'WEB_SELECT' : 'SIF_SELECT');
+            return new FixtureStatement($this->legacy);
+        }
+    }
+    final class FixtureStatement extends \PDOStatement {
+        public function __construct(private bool $legacy) {}
+        public function execute(?array $params = null): bool { return true; }
+        public function fetch(int $mode = \PDO::FETCH_DEFAULT,
+            int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed {
+            return json_decode((string) file_get_contents(
+                (string) getenv('UC058_FIXTURE_ROW')
+            ), true, 512, JSON_THROW_ON_ERROR);
+        }
+        public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array {
+            if (!$this->legacy) { throw new \LogicException('Unexpected fetchAll'); }
+            return [['NOM' => 'Prova', 'COGNOMS' => 'Sintetica',
+                'CORREU' => getenv('UC058_FIXTURE_EMAIL') ?: 'student@example.test']];
+        }
+    }
+}
+namespace Prisma\Sif\Database {
+    final class ConnectionFactory {
+        public static function make(array $config): \PDO {
+            \Prisma\Sif\Tests\Uc058\event('SIF_OPEN');
+            return new \Prisma\Sif\Tests\Uc058\FixturePdo();
+        }
+        public static function makeLegacy(array $config): \PDO {
+            \Prisma\Sif\Tests\Uc058\event('WEB_OPEN');
+            if (getenv('UC058_FIXTURE_STOP_AT_WEB') === '1') {
+                throw new \LogicException('WEB_BOUNDARY_SENTINEL');
+            }
+            return new \Prisma\Sif\Tests\Uc058\FixturePdo(true);
+        }
+    }
+}
+namespace Prisma\Sif\Service {
+    final class NotificationOutboxDeliveryService {
+        public function __construct(mixed $uuids) {}
+        public function claim(mixed ...$arguments): array {
+            \Prisma\Sif\Tests\Uc058\event('CLAIM');
+            throw new \LogicException('Fixture must never claim');
+        }
+        public function complete(mixed ...$arguments): array {
+            \Prisma\Sif\Tests\Uc058\event('COMPLETE');
+            throw new \LogicException('Fixture must never complete');
+        }
+    }
+}
+STUBS
+);
+
+$uuid = '33333333-3333-4333-8333-333333333333';
+$baseRow = [
+    'UUID_NOTIFICATION' => $uuid,
+    'TEMPLATE_CODE' => 'COURSE_PAYMENT_CONFIRMED',
+    'TEMPLATE_VERSION' => 'v1',
+    'RECIPIENT_TYPE' => 'ALUMNE',
+    'RECIPIENT_HASH' => hash('sha256', 'student@example.test'),
+    'UUID_FACTURA' => '11111111-1111-4111-8111-111111111111',
+    'UUID_PAYMENT' => '22222222-2222-4222-8222-222222222222',
+    'STATUS' => 'PENDING',
+    'PAYLOAD_JSON' => json_encode([
+        'inscription_id' => 34, 'idpag' => 12,
+        'course_title' => 'Curs sintetic', 'payment_amount' => '10.00',
+        'num_visible' => 'F1-TEST-1', 'payment_status' => 'PARTIALLY_PAID',
+        'remaining_after' => '90.00',
+    ], JSON_THROW_ON_ERROR),
+];
+$passed = 0;
+$failed = 0;
+$run = static function (array $row, array $arguments, array $extraEnvironment = []) use (
+    $fixtureRoot
+): array {
+    $rowPath = $fixtureRoot . '/row.json';
+    $eventPath = $fixtureRoot . '/events.txt';
+    file_put_contents($rowPath, json_encode($row, JSON_THROW_ON_ERROR));
+    file_put_contents($eventPath, '');
+    // Do not inherit any SIF/WEB/SMTP credentials from the invoking process.
+    $environment = array_replace([
+        'UC058_FIXTURE_ENV' => 'development',
+        'UC058_FIXTURE_ROW' => $rowPath,
+        'UC058_FIXTURE_EVENTS' => $eventPath,
+        'UC058_FIXTURE_STOP_AT_WEB' => '0',
+        'UC058_FIXTURE_EMAIL' => 'student@example.test',
+    ], $extraEnvironment);
+    $pipes = [];
+    $process = proc_open(
+        array_merge([PHP_BINARY, $fixtureRoot . '/scripts/worker.php'], $arguments),
+        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        $pipes,
+        $fixtureRoot,
+        $environment
+    );
+    if (!is_resource($process)) {
+        throw new RuntimeException('Cannot start isolated PHP fixture');
+    }
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $exit = proc_close($process);
+    $events = file($eventPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+    $result = json_decode((string) $stdout, true);
+    return [$exit, $result, $events, $stderr];
+};
+$check = static function (string $name, callable $case) use (&$passed, &$failed): void {
+    try {
+        $case();
+        echo "[PASS] {$name}\n";
+        $passed++;
+    } catch (Throwable $exception) {
+        echo "[FAIL] {$name}: ", $exception->getMessage(), "\n";
+        $failed++;
+    }
+};
+$expect = static function (bool $condition, string $message): void {
+    if (!$condition) { throw new RuntimeException($message); }
+};
+try {
+    foreach (['v2', '', null, 1, true, ' v1 '] as $version) {
+        $check('unsupported version ' . json_encode($version), static function () use (
+            $baseRow, $version, $run, $expect, $uuid
+        ): void {
+            $row = $baseRow;
+            $row['TEMPLATE_VERSION'] = $version;
+            [$exit, $result, $events] = $run($row, [$uuid],
+                ['UC058_FIXTURE_STOP_AT_WEB' => '1']);
+            $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR', 'Expected controlled failure');
+            $expect($events === ['SIF_OPEN', 'SIF_SELECT'], 'Unsupported version reached WEB or delivery');
+        });
+    }
+    $check('supported v1 reaches existing WEB boundary', static function () use (
+        $baseRow, $run, $expect, $uuid
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid],
+            ['UC058_FIXTURE_STOP_AT_WEB' => '1']);
+        $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR', 'Expected WEB sentinel');
+        $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'WEB_OPEN'], 'Supported version was not dispatched');
+    });
+    foreach (['SENT', 'SENDING', 'FAILED', 'CANCELLED'] as $status) {
+        $check('historical terminal ' . $status, static function () use (
+            $baseRow, $status, $run, $expect, $uuid
+        ): void {
+            $row = $baseRow;
+            $row['STATUS'] = $status;
+            $row['TEMPLATE_VERSION'] = 'historical-version';
+            [$exit, $result, $events] = $run($row, [$uuid],
+                ['UC058_FIXTURE_ENV' => 'test']);
+            $expect($exit === 0 && ($result['status'] ?? '') === $status, 'Terminal lookup changed');
+            $expect($events === ['SIF_OPEN', 'SIF_SELECT'], 'Terminal query reached WEB or delivery');
+        });
+    }
+    foreach (['development', 'test', 'local'] as $environment) {
+        $check('dry-run without SMTP in ' . $environment, static function () use (
+            $baseRow, $environment, $run, $expect, $uuid
+        ): void {
+            [$exit, $result, $events] = $run($baseRow, [$uuid, '--dry-run'],
+                ['UC058_FIXTURE_ENV' => $environment]);
+            $expect($exit === 0 && ($result['status'] ?? '') === 'DRY_RUN_READY', 'Dry-run did not complete');
+            $expect(($result['transport_verified'] ?? null) === false, 'Dry-run claimed SMTP validation');
+            $expect(($result['smtp_attempted'] ?? null) === false, 'Dry-run claimed SMTP attempt');
+            $expect(($result['delivery_attempt_created'] ?? null) === false, 'Dry-run created an attempt');
+            $expect($events === ['SIF_OPEN', 'SIF_SELECT', 'WEB_OPEN', 'WEB_SELECT'], 'Unexpected dry-run side effect');
+            $expect(!str_contains(json_encode($result), 'student@example.test'), 'Dry-run disclosed email');
+        });
+    }
+    $check('dry-run rejects recipient mismatch', static function () use (
+        $baseRow, $run, $expect, $uuid
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, ['--dry-run', $uuid],
+            ['UC058_FIXTURE_EMAIL' => 'different@example.test']);
+        $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR', 'Hash mismatch accepted');
+        $expect(!in_array('CLAIM', $events, true), 'Hash mismatch claimed an attempt');
+    });
+    $check('test send remains blocked before WEB', static function () use (
+        $baseRow, $run, $expect, $uuid
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid], ['UC058_FIXTURE_ENV' => 'test']);
+        $expect($exit === 1 && ($result['status'] ?? '') === 'ERROR', 'TEST send was not blocked');
+        $expect($events === ['SIF_OPEN', 'SIF_SELECT'], 'TEST send reached WEB');
+    });
+    $check('unknown CLI option rejected before DB', static function () use (
+        $baseRow, $run, $expect
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, ['--unknown']);
+        $expect($exit === 1 && $events === [], 'Unknown option reached DB');
+    });
+} finally {
+    foreach (['scripts/worker.php', 'src/autoload.php', 'config/sif.php', 'row.json', 'events.txt'] as $file) {
+        if (is_file($fixtureRoot . '/' . $file)) { unlink($fixtureRoot . '/' . $file); }
+    }
+    foreach (['scripts', 'src', 'config'] as $directory) {
+        rmdir($fixtureRoot . '/' . $directory);
+    }
+    rmdir($fixtureRoot);
+}
+echo "UC-058 worker preflight: {$passed} passed, {$failed} failed\n";
+exit($failed > 0 || $passed === 0 ? 1 : 0);
