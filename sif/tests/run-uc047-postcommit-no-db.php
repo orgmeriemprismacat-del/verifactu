@@ -4,6 +4,9 @@
 require dirname(__DIR__) . '/src/Exception/SifException.php';
 require dirname(__DIR__) . '/src/Repository/LegacySyncRepository.php';
 require dirname(__DIR__) . '/src/Service/LegacySyncPostCommitVerifier.php';
+require dirname(__DIR__) . '/src/Service/LegacySyncService.php';
+require dirname(__DIR__) . '/src/Service/RedsysJobProcessor.php';
+require dirname(__DIR__) . '/src/Service/RedsysLegacySyncingProcessor.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacySyncRepository;
@@ -138,4 +141,42 @@ $unknownCommit=new SummaryDb([11=>insc(),12=>insc()]);
 $unknownCommit->failCommit=true;
 conflict(fn()=>$proj->sync($unknownCommit,$rel,$uuid,'A2026/7','PAID'),'failed commit is retryable',503);
 check($unknownCommit->inscriptions[11]['OBSERVACIONS']==='Earlier note','Rollback after failed commit mock');
+final class SummarySifDb extends PDO {
+    public function __construct(private bool $inTx=false) {}
+    public function inTransaction(): bool { return $this->inTx; }
+}
+final class SummarySifProcessor implements \Prisma\Sif\Service\RedsysJobProcessor {
+    public function __construct(private array $result) {}
+    public function process(PDO $sifDb, array $job): array { return $this->result; }
+}
+$settlement = [
+    'ok'=>true, 'uuid_factura'=>$uuid, 'uuid_payment'=>'22222222-2222-4222-8222-222222222222',
+    'num_visible'=>'A2026/7',
+    'legacy_sync'=>['relations'=>[['source_type'=>'INSCRIPCIO','source_id'=>11]],'estat_cobrament'=>'PAID'],
+];
+$beforeCommit = new SummaryDb([11=>insc()]);
+$processor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($settlement),$beforeCommit,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+);
+conflict(fn()=>$processor->process(new SummarySifDb(true),[]),'summary before SIF COMMIT rejected');
+check($beforeCommit->inscriptions[11]['OBSERVACIONS']==='Earlier note','No legacy change before fiscal commit');
+$unsuccessful = $settlement;
+$unsuccessful['ok']=false;
+$failedSif = new SummaryDb([11=>insc()]);
+$failedProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($unsuccessful),$failedSif,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+);
+conflict(fn()=>$failedProcessor->process(new SummarySifDb(false),[]),'unsuccessful SIF result rejected');
+check($failedSif->inscriptions[11]['OBSERVACIONS']==='Earlier note','No legacy change after failed fiscal processor');
+$completedSif = new SummaryDb([11=>insc()]);
+$completedProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($settlement),$completedSif,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+);
+$completed = $completedProcessor->process(new SummarySifDb(false),[]);
+check(($completed['legacy_sync_executed']??false)===true,'Committed SIF result projected');
+check(str_contains($completedSif->inscriptions[11]['OBSERVACIONS'],$uuid),'SIF summary persisted');
+echo "[PASS] successful committed SIF projects summary\n";
 echo "UC-047 no-DB verifier tests: PASS\n";
