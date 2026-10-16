@@ -116,3 +116,28 @@ Les xifres de duplicats `casefold` es calculen amb Python i **no garanteixen equ
 En la mateixa anàlisi offline, **totes les 141.672 cadenes amb `#` tenen exactament un separador `#`**, sense separador inicial/final, i encaixen a la forma sintàctica `[A-Za-z0-9_-]+#[A-Za-z0-9_-]+` (sense publicar cap valor). Això és **inventari de dades**, no consentiment per acceptar-les al checkout.
 
 **PROPOSTA / PENDENT DE DECISIÓ**, no implementada: revalidar una promoció `#` històrica només si el servidor obté exactament una fila aplicable per codi complet, document/titular, curs/edició, dates, `USED=0` i `ACUM=0`; cap fallback que infereixi titular només del codi, cap emparellament ambigu i cap pagament/factura abans del snapshot autoritatiu. També cal resoldre els codis repetits de diversos registres històrics i el cicle de reserva/consum/alliberament amb UC-106. L'alternativa conservadora és continuar rebutjant el format `#` i gestionar reemissió o substitució de manera explícita i traçable. La selecció d'alternativa i qualsevol canvi de regex en #957/#967 requereixen confirmació expressa i registre de decisió; **NO habilitat** en aquesta PR.
+
+
+## Addenda final d'implementació — tarifa base protegida i dependències (16/10/2026)
+
+**IMPLEMENTAT A LA BRANCA #967; NO INTEGRAT A MAIN**. La línia històrica d'aquesta fitxa que descrivia únicament bloqueig de `promocions` queda **SUPERADA PARCIALMENT** pel [dossier del canvi de tarifa](2026-10-16-uc020d-claim-atomic-cas.md#increment-uc-020d--protecció-de-tarifa-base-sota-bloqueig-16102026). La política de consum/reutilització després de TPV KO **no** canvia.
+
+| Etapa | Comportament executable en #967 | Condició / recuperació |
+| --- | --- | --- |
+| PRE-INSERT | `CourseRegistrationPriceGuard::validate` rellegeix `preu.IMPORT/DATAI/DATAF` i aporta prova temporal a la promoció | Error preu/valor POST contradit → 409, abans de reservar IDPAG |
+| Reclamar UNIQUE | `lockBaseTariff` fa `SELECT preu ... FOR SHARE` abans de `promocions ... FOR UPDATE`, revalida fingerprint/temps, marca USED condicional | Preu/temps/condició promocional canviats → exception, transacció WEB rollback, no `USED` ni INSERT nous |
+| Snapshot UNIQUE/MEETING | Torna a contrastar `preu` dins de la mateixa transacció abans de congelar base/descompte/net | Incoherència → rollback; la recuperació d'eventual SMTP intern previ és del consumidor #990, **no garantida** per aquesta funció |
+| COMMIT | La transacció externa de matrícula conserva tots els locks fins a COMMIT/ROLLBACK | Reintent ha d'usar la mateixa matrícula/IDPAG quan procedeixi, segons UC-106 i #990; cap alliberament automàtic del codi |
+| PAY/SIF | Lector promocional de main consumeix snapshot quan el flag autoritzat estigui ON | No assumir que l'E2E, emissió, notificació o flag ja estiguin verificats |
+
+**Nous fitxers i proves publicats en aquest increment**:
+- `web/inc/CourseRegistrationPriceGuard.php` blob `b06097cb46c291be59942c7c7d88c5703d8f2764` i `web/inc/CourseRegistrationPromotionGuard.php` blob `eac296a6c0839a1b2a1dc3d49271bf39b1b7d906` (precisió estricta, bloqueig de base).
+- `web/tests/uc020d_base_tariff_proof_test.php` blob `27746b476271a80cff94d502fb5b6c6be0922134` (**19/19 PASS amb una còpia aïllada dels mètodes purs**, hash del fitxer de test coincident; no execució del PHP complet).
+- `web/tests/uc020d_base_tariff_wiring_contract_test.cjs` blob `847d7d12fdd8560e5a915572da8821ac60765253`; inspecció de **15/15 invariants estàtiques** en els PHP/tests remots. Execució nativa completa del CJS en un checkout íntegre pendent.
+- `web/tests/course_registration_promotion_mysql_test.php` blob `7e976a7a6673cb4519983b23d5d1706bc0aa0394`: nous errors de preu/caducitat, prova de missing proof i MEETING; **MySQL no executat**.
+- `web/tests/uc020d_claim_two_connections_mysql_test.php` blob `b13d61dce45132b900e4a2f6a5306d2730c90ad7`: doble connexió, bloqueig de `preu` mentre una altra sessió reclama, error MySQL 1205, rollback i replay; **MySQL no executat**.
+- `web/database/preflight/2026_10_16_uc020d_claim_index_time_readonly.sql` blob `21bb563125b24b8faaa7975a85043f81b5a5eb94`: **5 SELECT-only PASS estàtic**, afegeix `preu` a engine, columnes i índex. Juntament amb `2026_10_16_uc020d_historical_code_inventory_readonly.sql` (**4 SELECT-only PASS estàtic**), total 9 consultes només lectura **no executades** al hosting.
+
+**PASS offline verificats en aquesta represa:** 24/24 fingerprint UNIQUE i 4/4 regressió fus horari sobre blobs Git exactes, **19/19** prova pura de tarifa contra mètodes aïllats (no el guard complet); total **47/47** proves pures acotades. El guard complet, MySQL 8, SET SESSION, concurrència, connexions múltiples, HTTP/SMTP, Redsys, SIF E2E, privadesa real, migracions i flags **NO EXECUTATS**. Cap CI de jobs buits es transforma en PASS.
+
+**Bloquejos encara reals:** #957 (preview/DNI, codi històric amb `#`), #990 (pricing OFF que permet promoció POST sense snapshot, SMTP abans de claim i associació `curs.ID_PREU` no rellegida sota lock), #953 (trobades), #956 (diagnòstic), compatibilitat del manifest amb els fronts UC107/GRUP i decisions comercials d'alliberament/reutilització. **NO GO de publicació**, sense tocar `original/`, `codi-drive/`, FTP, DDL, flags ni merge.
