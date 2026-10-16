@@ -33,7 +33,7 @@
 | Callback validat, worker en cua/retry | PROCESSING, sense cap garantia de pagament final |
 | Worker INCIDENT o qualsevol parcialitat fiscal, invoices o lots | REVIEW, secretària i reconciliació |
 | Intenció cancel·lada sense callback | CANCELLED; amb callback tardà -> REVIEW |
-| Notificació Redsys ERROR | REJECTED si l'estat és coherent; no inferir reintents ni càrrec nou |
+| Notificació Redsys ERROR | REJECTED només sense evidència de worker PROCESSED; si hi ha contradicció amb processament, REVIEW i reconciliació manual |
 | Q PROCESSED + factura(s), CHARGE i lots perfectament reconciliats | CONFIRMED per aquest rebut, PDF NOT_CHECKED |
 | Web WEB.fact_rels o notificació SMTP encara pendent | No reconstruir ni reescriure amb el navegador: workflow de conciliació propi |
 
@@ -50,7 +50,7 @@
 | Comprovació | Estat |
 | --- | --- |
 | php -l serveis i endpoint SIF, classes i endpoint PAY, pàgina de retorn | PASS |
-| php sif/tests/run-uc015-pack-return-no-db.php | **43/43 PASS** — estats, CHARGE, import, factures i lots fiscals |
+| php sif/tests/run-uc015-pack-return-no-db.php | **44/44 PASS** — estats, CHARGE, import, factures i lots fiscals |
 | php web/tests/uc015_pack_return_offline_test.php | **25/25 PASS** — capacitats en dues pestanyes, mateixa sessió, expiració, origen, resposta HMAC i fail closed |
 | node web/tests/uc015_pack_return_browser_test.cjs | **18/18 PASS** — view, UI, fetch same-origin, bfcache, errors, no segon POST |
 | Node router real / servidor local amb HTTP real / MySQL 8 dues connexions / sandbox Redsys / callback end-to-end / GP2 / DEV-PRE-PROD / AEAT / PDF-QR | **NO EXECUTAT** |
