@@ -39,7 +39,7 @@ final class LegacySyncPostCommitVerifier
             throw SifException::conflict('UC-047 has no syncable legacy relations');
         }
         if (!$legacyDb->beginTransaction()) {
-            throw SifException::conflict('UC-047 cannot begin WEB summary transaction');
+            throw SifException::unavailable('UC-047 cannot begin WEB summary transaction');
         }
 
         try {
@@ -80,7 +80,7 @@ final class LegacySyncPostCommitVerifier
                 }
             }
             if (!$legacyDb->commit()) {
-                throw SifException::conflict('UC-047 WEB summary commit failed');
+                throw SifException::unavailable('UC-047 WEB summary commit failed');
             }
         } catch (\Throwable $error) {
             if ($legacyDb->inTransaction()) {
@@ -98,7 +98,7 @@ final class LegacySyncPostCommitVerifier
             : 'SELECT OBSERVACIONS FROM regal WHERE ID = ? FOR UPDATE';
         $query = $db->prepare($sql);
         if ($query === false || !$query->execute([$id])) {
-            throw SifException::conflict('UC-047 cannot read legacy summary row');
+            throw SifException::unavailable('UC-047 cannot read legacy summary row');
         }
         $row = $query->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($row)) {
