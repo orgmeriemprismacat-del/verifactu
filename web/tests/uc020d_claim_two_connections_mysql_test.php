@@ -143,6 +143,18 @@ try {
     } finally {
         $b->rollback();
     }
+    // Even an independent commercial editor must not mutate the coupon
+    // after winner A has locked it but before its enrollment COMMIT.
+    $b->begin_transaction();
+    try {
+        $b->query("UPDATE promocions SET PERCENTATGE = 25 WHERE ID = 1");
+        throw new LogicException('Competing promotion edit bypassed row lock');
+    } catch (mysqli_sql_exception $e) {
+        $check($e->getCode() === 1205,
+            'concurrent promotion edit waits for enrollment transaction');
+    } finally {
+        $b->rollback();
+    }
     $a->commit();
     $check((int) $a->query('SELECT USED FROM promocions WHERE ID=1')->fetch_row()[0] === 1,
         'first winner commits USED=1');
