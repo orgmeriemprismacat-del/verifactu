@@ -107,7 +107,7 @@ if (array_key_exists('billing_province', $normalized)
     throw new RuntimeException('Missing declaration must not be guessed or accepted');
 }
 $passed++;
-foreach ([null, true, 7, [], '', ' ', 'A', '<b>Girona</b>', "Gi\x00rona", str_repeat('a', 101)] as $province) {
+foreach ([null, true, 7, [], '', ' ', 'A', '<b>Girona</b>', "Gi\x00rona", str_repeat('a', 101), "\u{00A0}\u{00A0}", "\u{2003}\u{2003}", "\xFF\xFF"] as $province) {
     try {
         SifUc004IssueRequestValidator::normalize(array_replace($base, [
             'billing_province' => $province,
