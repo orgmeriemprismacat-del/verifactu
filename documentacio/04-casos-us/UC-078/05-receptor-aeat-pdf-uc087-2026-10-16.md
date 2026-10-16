@@ -26,3 +26,16 @@ La correcció a `sif/src/Service/VerifactuFiscalPdfRenderer.php` (commits `7c0b4
 - Els codis compartits de NIF/IDOtro viuen a #942/#945/#880; el renderer és només consumidor. #928 encara necessita reconciliació amb main i les PR documentals #876/#921/#923.
 
 **No s'aprova cap tipus de document o règim fiscal estranger.** Tipus 07, validesa substantiva NIF/NIE/CIF, jurisdiccions IDOtro i activació internacional continuen pendents. El PDF recuperable no converteix la UC087 global en implementada ni activa.
+
+
+## Addenda posterior · Fail closed del snapshot congelat (16/10/2026)
+
+**SUPERADA PARCIALMENT** la limitació del guard inicial que comprovava l'igualtat només quan `fiscal_snapshot.invoice.billing` era un array. Una factura completa **sempre exigeix** el receptor fiscal congelat; absent, no-array o diferent de `payload.billing` → 409, sense imprimir una projecció mutable. No canvia l'excepció F2, ni imports, flags, política de re-render immutable o custòdia.
+
+- Codi `VerifactuFiscalPdfRenderer.php` commit **bf52c667dca33bc45af8d309e554f471e5237180**, **blob a45e4660418162b55490f191be30609596a627fc**.
+- Test unit existent: fixtures ara inclouen `fiscal_snapshot.invoice.billing` exacte, commit **3869072583622a002e404d2aa3ae546ba99afcb4**; proves negatives absent/no-array, commit **0b8387554f07142658392eb3bcba035c4434bebe**, test blob **b3d7f9133f9477af2ee1e0bd5c34d14811b55085**.
+- Runner `run-uc087-pdf-identity-no-db.php` ampliat amb dos rebutjos, commit **3baa366774b3cd7b405f3b36101f9e15d06fa435**, blob **53d8abfc0808c3133bcfd67008896d2789eadb2a**.
+- Prova local del **mètode exacte** amb excepció simulada PHP 8.4.24: **14 PASS, 0 FAIL** i lint PASS; codi original 2727 unitats UTF16 FNV32 `b2e32c9b` **acceptava indegudament** NIF amb fiscal_snapshot.billing absent; nou mètode 2948 unitats FNV32 `80a0adab` el rebutja. Fonts verificades per empremta. [Evidència exacta](../../05-proves-i-evidencies/UC-087/2026-10-16-pdf-frozen-recipient-14-pass.md).
+- **NO EXECUTAT:** runner amb autoload real, suite completa de renderer amb engine sintètic, worker de custòdia, MySQL, PDF/QR, SMTP/AEAT, CI amb passes i hosting. No extrapolar els 14 PASS al conjunt.
+
+**No merge, FTP, DDL, desplegament ni flags activats.** #928 continua propietària d'aquest codi; la UC-087 global encara requereix reconciliació de branques i validació fiscal.
