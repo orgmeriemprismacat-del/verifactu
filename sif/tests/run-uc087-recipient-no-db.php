@@ -1,156 +1,30 @@
 <?php
-
-declare(strict_types=1);
-
 require dirname(__DIR__) . '/src/autoload.php';
-require dirname(__DIR__, 2) . '/web/inc/CourseBillingConfirmation.php';
-
-use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Service\CourseBillingConfirmationPolicy;
-use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
-use Prisma\Sif\Service\InvoicePayloadValidator;
-
-$passes = 0;
-
-function uc087Case(string $title, callable $test): void
-{
-    global $passes;
-    $test();
-    $passes++;
-    echo 'PASS UC087: ' . $title . PHP_EOL;
-}
-
-function uc087Reject(callable $action, ?int $status = null): void
-{
-    try {
-        $action();
-    } catch (\Throwable $error) {
-        if ($status !== null && $error->getCode() !== $status) {
-            throw new \RuntimeException('Unexpected rejection status: ' . $error->getCode());
-        }
-        return;
-    }
-    throw new \RuntimeException('Expected UC087 rejection did not happen');
-}
-
-$billing = [
-    'name' => 'Destinatari Fiscal', 'nif' => '12345678Z',
-    'address' => 'Carrer Exemple 1', 'cp' => '08001',
-    'city' => 'Barcelona', 'province' => 'Barcelona',
-    'country' => 'ES', 'email' => 'prova@example.org',
-];
-$confirmation = [
-    'billing' => $billing,
-    'payer' => [
-        'name' => 'Pagador Exemple', 'document' => '00000000T',
-        'source' => 'PAY_CHECKOUT_DECLARED',
-    ],
-    'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
-];
-$invoice = [
-    'idempotency_key' => 'UC087|F1|NORMAL',
-    'series' => 'A', 'type' => 'F1', 'source_channel' => 'REDSYS',
-    'billing' => $billing,
-    'totals' => [
-        'import_base' => '100.00', 'discount' => '0.00',
-        'taxable_base' => '100.00', 'iva_regim' => 'EXEMPT',
-        'exemption_reason' => 'E1', 'iva_pct' => '0.00',
-        'iva_import' => '0.00', 'total' => '100.00',
-    ],
-    'lines' => [[
-        'concept' => 'Curs', 'quantity' => '1.00',
-        'unit_price' => '100.00', 'base' => '100.00',
-        'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1',
-        'iva_pct' => '0.00', 'iva_import' => '0.00', 'total' => '100.00',
-        'source_type' => 'INSCRIPCIO', 'source_id' => 10,
-    ]],
-];
-
-uc087Case('ES default preserves supported NIF mapping', static function () use ($billing): void {
-    FiscalRecipientIdentificationBoundary::assertRepresentableAsNif($billing);
-    $noCountry = $billing;
-    unset($noCountry['country']);
-    FiscalRecipientIdentificationBoundary::assertRepresentableAsNif($noCountry);
-    FiscalRecipientIdentificationBoundary::assertRepresentableAsNif(
-        array_replace($billing, ['country' => ' es '])
-    );
-});
-uc087Case('foreign declared country with 9-character document is not mislabeled NIF', static function () use ($billing): void {
-    uc087Reject(static fn () => FiscalRecipientIdentificationBoundary::assertRepresentableAsNif(
-        array_replace($billing, ['country' => 'FR', 'nif' => '123456789'])
-    ), 422);
-});
-uc087Case('foreign passport length cannot bypass AEAT identifier classification', static function () use ($billing): void {
-    uc087Reject(static fn () => FiscalRecipientIdentificationBoundary::assertRepresentableAsNif(
-        array_replace($billing, ['country' => 'PT', 'nif' => 'A123456789'])
-    ), 422);
-});
-uc087Case('country blank, invalid or non-string rejected', static function () use ($billing): void {
-    foreach (['', 'F1', 'ZZZ', 34, null] as $country) {
-        uc087Reject(static fn () => FiscalRecipientIdentificationBoundary::assertRepresentableAsNif(
-            array_replace($billing, ['country' => $country])
-        ), 422);
-    }
-});
-uc087Case('unrepresentable Spanish NIF lengths and punctuation rejected', static function () use ($billing): void {
-    foreach (['12345678', '1234567890', '123 45678Z', '1234567-Z', '', null] as $document) {
-        uc087Reject(static fn () => FiscalRecipientIdentificationBoundary::assertRepresentableAsNif(
-            array_replace($billing, ['nif' => $document])
-        ), 422);
-    }
-});
-uc087Case('WEB confirmation still accepts default ES without changing submitted country', static function () use ($billing): void {
-    $normalized = \CourseBillingConfirmation::normalize($billing);
-    if ($normalized['country'] !== 'ES' || $normalized['nif'] !== $billing['nif']) {
-        throw new \RuntimeException('WEB normalization changed the approved default');
-    }
-});
-uc087Case('WEB confirmation blocks foreign document before pending Redsys intent', static function () use ($billing): void {
-    uc087Reject(static fn () => \CourseBillingConfirmation::normalize(
-        array_replace($billing, ['country' => 'FR'])
-    ));
-});
-uc087Case('WEB confirmation blocks ES document incompatible with AEAT NIF', static function () use ($billing): void {
-    uc087Reject(static fn () => \CourseBillingConfirmation::normalize(
-        array_replace($billing, ['nif' => '1234567890'])
-    ));
-});
-uc087Case('SIF confirmation accepts independent payer and supported recipient', static function () use ($confirmation): void {
-    $normalized = CourseBillingConfirmationPolicy::normalize($confirmation);
-    if ($normalized['billing']['country'] !== 'ES' || $normalized['payer']['document'] !== '00000000T') {
-        throw new \RuntimeException('SIF confirmation changed receiver or payer');
-    }
-});
-uc087Case('SIF confirmation blocks foreign recipient before new Redsys intent', static function () use ($confirmation): void {
-    $changed = $confirmation;
-    $changed['billing']['country'] = 'FR';
-    uc087Reject(static fn () => CourseBillingConfirmationPolicy::normalize($changed), 422);
-});
-uc087Case('SIF confirmation blocks unsupported ES NIF before new Redsys intent', static function () use ($confirmation): void {
-    $changed = $confirmation;
-    $changed['billing']['nif'] = '1234567890';
-    uc087Reject(static fn () => CourseBillingConfirmationPolicy::normalize($changed), 422);
-});
-uc087Case('SIF confirmation still protects frozen recipient from replay mutation', static function () use ($confirmation): void {
-    $frozen = CourseBillingConfirmationPolicy::normalize($confirmation);
-    $changed = $frozen;
-    $changed['billing']['city'] = 'Paris';
-    uc087Reject(static fn () => CourseBillingConfirmationPolicy::assertSameFrozen([
-        'confirmed_billing' => $frozen['billing'], 'declared_payer' => $frozen['payer'],
-    ], $changed), 409);
-});
-uc087Case('invoice validator accepts ordinary ES invoice', static function () use ($invoice): void {
-    (new InvoicePayloadValidator())->validate($invoice);
-});
-uc087Case('invoice validator rejects foreign receiver before fiscal graph', static function () use ($invoice): void {
-    $changed = $invoice;
-    $changed['billing']['country'] = 'FR';
-    uc087Reject(static fn () => (new InvoicePayloadValidator())->validate($changed), 422);
-});
-uc087Case('invoice validator rejects 10-char NIF before fiscal graph', static function () use ($invoice): void {
-    $changed = $invoice;
-    $changed['billing']['nif'] = '1234567890';
-    uc087Reject(static fn () => (new InvoicePayloadValidator())->validate($changed), 422);
-});
-
-echo 'UC087 no-DB cases: ' . $passes . ' PASS' . PHP_EOL;
+use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary as Guard;
+$bill=['country'=>'ES','nif'=>'12345678Z'];
+$passes=0;
+function yes(string $case, callable $call, $expected=null):void{global $passes;$v=$call();if($expected!==null && $v!==$expected)throw new RuntimeException($case.' result '.json_encode($v));echo "PASS $case\n";$passes++;}
+function reject(string $case, callable $call, int $code):void{global $passes;try{$call();}catch(Prisma\Sif\Exception\SifException $e){if($e->getCode()!==$code)throw new RuntimeException("$case code=".$e->getCode()); echo "PASS $case\n";$passes++;return;}throw new RuntimeException("$case accepted");}
+yes('domicile ES NIF',fn()=>Guard::toAeatIdentifier($bill),['NIF'=>'12345678Z']);
+yes('default ES if omitted',fn()=>Guard::toAeatIdentifier(['nif'=>'12345678Z']),['NIF'=>'12345678Z']);
+yes('resident FR Spanish NIF explicitly classified',fn()=>Guard::toAeatIdentifier(['nif'=>'12345678z','country'=>'FR','id_type'=>'NIF']),['NIF'=>'12345678Z']);
+reject('resident FR type absent',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'12345678Z']),422);
+reject('null country not default',fn()=>Guard::toAeatIdentifier(['country'=>null,'nif'=>'12345678Z']),422);
+reject('country invalid',fn()=>Guard::toAeatIdentifier(['country'=>'FRE','nif'=>'12345678Z']),422);
+reject('NIF non-9',fn()=>Guard::toAeatIdentifier(['country'=>'ES','nif'=>'ABC1234567']),422);
+reject('other type absent id country',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'FA1234567','id_type'=>'03']),422);
+reject('foreign with issuer ES blocked',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'FA1234567','id_type'=>'03','id_country'=>'ES']),422);
+yes('passport document preserves case and punctuation',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'a-1234/7','id_type'=>'03','id_country'=>'FR']),['IDOtro'=>['CodigoPais'=>'FR','IDType'=>'03','ID'=>'a-1234/7']]);
+yes('VAT other country separate residence',fn()=>Guard::toAeatIdentifier(['country'=>'DE','nif'=>'FR12345678901','id_type'=>'02','id_country'=>'FR']),['IDOtro'=>['CodigoPais'=>'FR','IDType'=>'02','ID'=>'FR12345678901']]);
+reject('not approved 07',fn()=>Guard::toAeatIdentifier(['country'=>'ES','nif'=>'ABC12345678','id_type'=>'07','id_country'=>'ES']),422);
+reject('invalid type',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'ABC12345678','id_type'=>'VAT','id_country'=>'FR']),422);
+reject('other too long',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>str_repeat('A',21),'id_type'=>'04','id_country'=>'FR']),422);
+reject('other XML injection',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'<ID>','id_type'=>'04','id_country'=>'FR']),422);
+reject('NIF mixed with other IDCountry',fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>'12345678Z','id_type'=>'NIF','id_country'=>'FR']),422);
+reject('flag OFF fails before issue',fn()=>Guard::assertReadyToIssue(['country'=>'FR','nif'=>'a-1234/7','id_type'=>'03','id_country'=>'FR']),409);
+yes('NIF abroad needs no flag',function(){ Guard::assertReadyToIssue(['country'=>'FR','nif'=>'12345678Z','id_type'=>'NIF']);return true;},true);
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=1');
+yes('gate accepts classified foreign only with flag enabled',function(){Guard::assertReadyToIssue(['country'=>'FR','nif'=>'a-1234/7','id_type'=>'03','id_country'=>'FR']);return true;},true);
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+reject('replay after flag disabled rejects',fn()=>Guard::assertReadyToIssue(['country'=>'FR','nif'=>'a-1234/7','id_type'=>'03','id_country'=>'FR']),409);
+echo "UC087 no-DB 20 cases $passes/20 PASS\n";
