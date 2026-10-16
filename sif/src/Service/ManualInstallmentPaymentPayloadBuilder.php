@@ -6,6 +6,49 @@ use Prisma\Sif\Exception\SifException;
 
 final class ManualInstallmentPaymentPayloadBuilder
 {
+    /** Preserve the already staged workspace command's exact ledger identity. */
+    public function forWorkspacePayment(string $uuidFactura, array $payload): array
+    {
+        $allowed = ['idempotency_key', 'movement_type', 'method', 'source_channel', 'amount',
+            'movement_date', 'created_by', 'flow_variant', 'allocations', 'inscription_id',
+            'reference', 'bank', 'notes', 'correlation_id'];
+        $key = $payload['idempotency_key'] ?? null;
+        if (array_diff(array_keys($payload), $allowed) !== []
+            || !is_string($key)
+            || preg_match('/^INTRANET\|PAGAMENT\|COMMAND:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $key) !== 1
+            || ($payload['movement_type'] ?? null) !== 'CHARGE'
+            || ($payload['source_channel'] ?? null) !== 'INTRANET'
+            || !in_array($payload['method'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
+            || !is_string($payload['created_by'] ?? null) || trim($payload['created_by']) === ''
+        ) {
+            throw SifException::validation('Invalid workspace installment contract');
+        }
+        $allocations = $payload['allocations'] ?? null;
+        if (!is_array($allocations) || array_keys($allocations) !== [0]
+            || !is_array($allocations[0])
+            || count($allocations[0]) !== 3
+            || array_diff(array_keys($allocations[0]), ['uuid_factura', 'amount', 'allocation_type']) !== []
+            || ($allocations[0]['uuid_factura'] ?? null) !== $uuidFactura
+            || ($allocations[0]['allocation_type'] ?? null) !== 'INSTALLMENT_PAYMENT'
+            || !is_string($payload['amount'] ?? null)
+            || $this->amount($payload['amount']) !== $payload['amount']
+            || $allocations[0]['amount'] !== $payload['amount']
+        ) {
+            throw SifException::validation('Invalid workspace installment allocation');
+        }
+        $this->requiredInt($payload, ['inscription_id'], 'installment inscription');
+        (new PaymentPayloadValidator())->validate($payload);
+        if (!is_string($payload['reference'] ?? null) || trim($payload['reference']) === ''
+            || ($payload['method'] === 'TRANSFERENCIA'
+                && (!is_string($payload['bank'] ?? null) || trim($payload['bank']) === ''))
+        ) {
+            throw SifException::validation('Workspace installment requires stable receipt metadata');
+        }
+        // Do not rebuild with MANUAL|FRACCIO, synthesize provider_ref or add
+        // fields: the generic route may already have committed this command.
+        return $payload;
+    }
+
     public function forExistingInvoice(string $uuidFactura, array $input): array
     {
         $uuidFactura = trim($uuidFactura);

@@ -69,6 +69,28 @@ final class InternalInstallmentPaymentGatewayBoundaryTest
         Assert::same([], $db->executions);
     }
 
+    public function testWorkspaceEnvelopeFailsClosedBeforeAnyMoneyRead(): void
+    {
+        $payment = WorkspaceInstallmentPayloadTest::payload();
+        $base = ['uuid_factura' => WorkspaceInstallmentPayloadTest::invoice(), 'payment_payload' => $payment];
+        foreach ([
+            $base,
+            $base + ['contract_version' => 'old'],
+            $base + ['contract_version' => 'UC023-WORKSPACE-V1', 'input' => []],
+            ['uuid_factura' => WorkspaceInstallmentPayloadTest::invoice(), 'payment_payload' => false, 'contract_version' => 'UC023-WORKSPACE-V1'],
+        ] as $input) {
+            [$gateway, $db, $writer] = $this->gateway();
+            Assert::throws(SifException::class, fn () => $gateway->register($db, $this->actor(), $input), 422);
+            Assert::same(['REQUESTED', 'REJECTED'], array_column($writer->events, 'result'));
+            $this->assertAuditOnly($db);
+        }
+        [$gateway, $db, $writer] = $this->gateway();
+        $base['payment_payload']['idempotency_key'] = 'changed-command';
+        $base['contract_version'] = 'UC023-WORKSPACE-V1';
+        Assert::throws(SifException::class, fn () => $gateway->register($db, $this->actor(), $base), 422);
+        $this->assertAuditOnly($db);
+    }
+
     private function assertAuditOnly(Uc023RecordingPdo $db): void
     {
         foreach ($db->executions as $execution) {

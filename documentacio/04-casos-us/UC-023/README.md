@@ -1,20 +1,14 @@
 # UC-023 — Registrar fracció
 
-**Estat: nucli implementat amb correccions en PR #929; recorregut complet parcial.** No confondre el codi desenvolupat amb l'activació del canal o la validació MySQL.
+**Registre manual sobre factura existent: implementació de desenvolupament coordinada en #929 i #903. UC global parcial, sense activació.**
 
-[Dossier actual: recorregut, procedència, decisions, SHA, proves i dependències](2026-10-15-auditoria-consolidacio-main-i-origens.md). Els documents del 11–12/10 són antecedents que cal llegir amb el tall vigent.
+- [Connexió actual del workspace, contracte de reintent, fons, configuració i proves](2026-10-16-connexio-workspace-dedicada.md).
+- [Auditoria i històric de procedència, SHA i correccions](2026-10-15-auditoria-consolidacio-main-i-origens.md).
 
-El registre sobre factura existent conserva la identitat del rebut i la seva assignació a factura/matrícula, amb actor autenticat, saldo i pertinença al servidor, idempotència i auditoria transaccional positiva. No emet una nova factura quan la cobertura vàlida ja existeix.
+El consumidor propietari #903 deriva les fraccions a la ruta dedicada de #929, conservant el payload/clau/hash i el mateix writer de lots en transacció. El registre conserva la factura i el rebut; no reemet F1. El client compartit i els fluxos ordinaris es preserven.
 
-Correccions desenvolupades: ID exacte; tipus INSTALLMENT_PAYMENT fix a la via dedicada; cap salt de pertinença per capitalització a la via genèrica; rebuig d'imports no monetaris; àlies i terminals de traça coherents amb el ledger. No es reescriuen claus ni hashes històrics.
+PASS locals: 24 tests SIF, 52 comprovacions legacy, 18 d'envelope/configuració, 10 del signador real capturat sense xarxa; en combinació amb #903, 15 de canal/resultat i 21 del seu ACK existent. 12 lint PHP PASS del lot actual. No sumar aquests resultats com si fossin E2E.
 
-Proves locals: **20 tests unitaris PASS**, **52 comprovacions de payload PASS**, **13 lint PHP PASS**. Control negatiu contra main: 11 tests PASS / 9 FAIL esperats. Amb PHP i mbstring nativa:
+NO EXECUTAT: MySQL, concurrència, rollback de BD, HTTP/TLS/HMAC amb nonce real, navegador i serveis externs. Fixtures d'integració afegides i pendents. Les entrades continuen en 503/410.
 
-```bash
-php sif/tests/run-uc023-unit-no-db.php
-php sif/tests/run-uc023-payload-no-db.php
-```
-
-No executats: integració MySQL, concurrència, HTTP/HMAC/CSRF, navegador i serveis externs. La pantalla/AJAX continuen en 503 i els porta #903; SifInternalApiClient té canvis a #852. El cobrament nou després de canvi/baixa/devolució/compensació continua dependent de #702 i fronts lifecycle. No duplicar-los ni declarar l'UC completa pel PASS dels tests de nucli.
-
-Regles: DEC-GOV-2026-10-11-01 i DEC-FRAC-2026-10-11-01..06. Cap nova decisió fiscal. No s'han fet merge, activacions, desplegaments, FTP ni migracions.
+Pendents separats: integració de les PR, configuració/dades i proves d'entorn; avisos/projecció del canal propietari; variants compartides i lifecycle #702. Cap merge, desplegament, FTP, migració o flag activat.

@@ -44,6 +44,17 @@ final class ManualInstallmentPaymentService
         return $this->registerForInvoice($sifDb, $invoice, $input, $afterPersist);
     }
 
+    public function registerWorkspaceByUuid(\PDO $sifDb, string $uuidFactura, array $input, ?callable $afterPersist = null): array
+    {
+        $payload = $this->installments->forWorkspacePayment($uuidFactura, $input);
+        $invoice = $this->invoices->findByUuid($sifDb, $uuidFactura);
+        if ($invoice === null) {
+            throw SifException::validation('SIF invoice not found for workspace installment');
+        }
+        (new SharedManualPaymentAttributionGuard())->assertGenericRouteAllowed($sifDb, $uuidFactura);
+        return $this->persistForInvoice($invoice, $payload, $afterPersist, true);
+    }
+
     private function registerForInvoice(
         \PDO $sifDb,
         array $invoice,
@@ -77,21 +88,44 @@ final class ManualInstallmentPaymentService
             }
         }
 
-        $wrappedAfterPersist = $afterPersist === null
+        return $this->persistForInvoice($invoice, $payload, $afterPersist);
+    }
+
+    private function persistForInvoice(array $invoice, array $payload, ?callable $afterPersist, bool $workspace = false): array
+    {
+        $fundResult = null;
+        $wrappedAfterPersist = $afterPersist === null && !$workspace
             ? null
             : function (\PDO $db, array $paymentPayload, array $paymentResult) use (
                 $afterPersist,
-                $invoice
+                $invoice,
+                $workspace,
+                &$fundResult
             ): void {
+                if ($workspace) {
+                    // Same writer and transaction as the staged generic route.
+                    // An attribution failure rolls back before a success audit.
+                    $fundResult = (new InstallmentEnrollmentFundAllocationService(
+                        new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(new \Prisma\Sif\Domain\UuidGenerator())
+                    ))->allocate($db, $paymentPayload, $paymentResult);
+                }
                 $enriched = $paymentResult;
                 $enriched['uuid_factura'] = $invoice['UUID_FACTURA'];
                 $enriched['num_visible'] = $invoice['NUM_VISIBLE'];
-                $afterPersist($db, $paymentPayload, $enriched);
+                if ($fundResult !== null) {
+                    $enriched['enrollment_fund_allocation'] = $fundResult;
+                }
+                if ($afterPersist !== null) {
+                    $afterPersist($db, $paymentPayload, $enriched);
+                }
             };
 
         $result = $this->payments->registerPayment($payload, $wrappedAfterPersist);
         $result['uuid_factura'] = $invoice['UUID_FACTURA'];
         $result['num_visible'] = $invoice['NUM_VISIBLE'];
+        if ($workspace) {
+            $result['enrollment_fund_allocation'] = $fundResult;
+        }
 
         return $result;
     }

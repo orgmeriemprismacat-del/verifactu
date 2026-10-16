@@ -184,3 +184,8 @@ S'afegeix `php sif/tests/run-uc023-unit-no-db.php`, amb **mbstring nativa obliga
 | Integració a main / desplegament / dades / configuració efectiva | NO FETS en aquest lot |
 
 Per tant, els defectes propis de constructor/ledger/traça assenyalats en aquest xat tenen correcció implementada i verificació unitària. **La UC completa encara no es pot declarar implementada de punta a punta**, perquè el consumidor que porta #903 continua bloquejat i els casos lifecycle/dependents no queden resolts per aquestes correccions. És una dependència concreta de codi/canal, no només una manca d'informe o una petició d'autorització nova. Continuar la integració coordinada d'aquests fronts i després les proves d'entorn; no retirar el 503 o els 409 per ocultar els pendents.
+
+
+## Continuació de connexió dedicada — 16/10/2026
+
+**SUPERADA PER [el contracte i recorregut coordinat amb #903](2026-10-16-connexio-workspace-dedicada.md)** la manca de derivació dedicada del workspace i el client «pendent de determinar» dels talls anteriors. El nou receptor preserva payload/hash i reutilitza el writer de fons. El consumidor s'adapta a la seva PR propietària, sense copiar el workspace ni editar el client compartit de #852. No se substitueixen les proves MySQL/E2E pendents ni els casos lifecycle; els 503 es mantenen.

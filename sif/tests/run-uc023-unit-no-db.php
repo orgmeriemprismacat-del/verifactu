@@ -16,6 +16,7 @@ $classes = [
     \Prisma\Sif\Tests\Unit\InstallmentPaymentAuditTrailTest::class,
     \Prisma\Sif\Tests\Unit\InternalInstallmentPaymentGatewayBoundaryTest::class,
     \Prisma\Sif\Tests\Unit\InstallmentReceiptSemanticsTest::class,
+    \Prisma\Sif\Tests\Unit\WorkspaceInstallmentPayloadTest::class,
 ];
 $passed = $failed = 0;
 set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
