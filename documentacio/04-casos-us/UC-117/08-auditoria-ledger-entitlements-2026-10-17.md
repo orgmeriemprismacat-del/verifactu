@@ -52,3 +52,7 @@ Es requereixen `SIF_ENV` coherent i `SIF_DB_DSN`; l'objectiu és `sif_dev`, `sif
 Afegit `sif/tests/run-uc117-audit-cli-synthetic-test.php` (blob `d841e7284840627de35aab573c934814ac952477`) a la mateixa PR. El test reconstrueix els **dos fitxers reals** del servei i l'entrada CLI, però substitueix la fàbrica de connexions i el PDO per dobles; executa subprocessos PHP reals amb una configuració completament fictícia. **7/7 PASS**: DEV `sif_dev`, falta de `--read-only`, BD que no correspon a l'entorn, PRODUCCIÓ denegada sense confirmació explícita, PRODUCCIÓ en mode inspecció explicitat i TEST/PRE als seus esquemes. No hi ha xarxa, MySQL ni cap crida real a un servidor. `php -l` del nou test PASS; blob local/remot coincident.
 
 **Total nou d'aquest lot:** 16 proves del servei amb PDO simulat + 7 comprovacions de l'entrada CLI simulada = **23 PASS offline**, i 4/4 lints PHP. Les dues suites s'han executat amb PHP 8.4.24 i no acrediten concurrència, esquema real, operacions de domini, producció ni fiscalitat.
+
+## Evidència automatitzada i CI
+
+[Evidència estructurada JSON](../../05-proves-i-evidencies/UC-117/2026-10-17-ledger-readonly-offline.json) amb els quatre blobs exactes, les dues ordres PHP, els 23 PASS i els límits. Workflow independent `.github/workflows/uc117-entitlement-ledger-offline.yml` publicat a #943, amb matriu PHP 8.2/8.4 i sense serveis MySQL ni dades reals. **No s'afirma CI PASS**: consultar els passos i el resultat real del HEAD abans de considerar-lo verificat.
