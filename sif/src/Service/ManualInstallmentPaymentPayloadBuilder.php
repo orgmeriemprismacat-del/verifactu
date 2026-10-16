@@ -34,7 +34,7 @@ final class ManualInstallmentPaymentPayloadBuilder
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => $amount,
-                'allocation_type' => $this->optionalString($input, ['allocation_type'], 'INSTALLMENT_PAYMENT'),
+                'allocation_type' => $this->installmentAllocationType($input),
             ]],
         ];
 
@@ -81,6 +81,24 @@ final class ManualInstallmentPaymentPayloadBuilder
 
         return 'FRACCIO|LEGACY:' . substr(hash('sha256',
             $this->idempotencyKey($idInsc,$amount,$date,$user)),0,40);
+    }
+
+    /**
+     * UC-023 must never let a caller relabel an installment as an ordinary
+     * invoice allocation: the repository enforces inscription ownership only
+     * for INSTALLMENT_PAYMENT.
+     */
+    private function installmentAllocationType(array $input): string
+    {
+        $provided = $this->optional($input, ['allocation_type']);
+        if ($provided !== null
+            && (!is_string($provided)
+                || !in_array(trim($provided), ['', 'INSTALLMENT_PAYMENT'], true))
+        ) {
+            throw SifException::validation('Invalid installment allocation type');
+        }
+
+        return 'INSTALLMENT_PAYMENT';
     }
 
     private function amount(mixed $value): string
