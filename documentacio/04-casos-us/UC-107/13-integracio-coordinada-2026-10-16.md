@@ -49,3 +49,13 @@ El precheck anònim `web/ajax/inscripcioDuplicada.php` del candidat passa a HTTP
 ## Estat de fusió
 
 Aquesta fitxa descriu la candidata preparada; el SHA i les PR realment fusionades s'han de fixar en una nota posterior de verificació de `main`. La publicació de la branca no és una fusió.
+
+## Evidència de merge posterior (16/10/2026)
+
+La [PR #1008](https://github.com/orgmeriemprismacat-del/verifactu/pull/1008)
+**s'ha fusionat a main** amb merge `1253b53091fbee6b62f107f80cffe83199d0d39b`.
+Aquesta nota **SUPERADA PARCIALMENT PER** el resultat de merge la secció
+«candidata, no fusionada» anterior, que queda com a història verificable.
+Els 64 fitxers i la unió de manifest són codi main; #1007/v2 és un front
+posterior fins que s'integri el seu SHA propi. No hi ha desplegament, DDL ni
+proves finals d'entorn acreditades.
