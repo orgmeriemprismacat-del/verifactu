@@ -8,6 +8,7 @@ require __DIR__ . '/bootstrap.php';
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\InvoiceBeforePaymentHttpInputValidator;
 use Prisma\Sif\Service\InvoiceBeforePaymentProvinceInput;
+use Prisma\Sif\Service\InvoiceBeforePaymentRecipientInput;
 
 $success = 0;
 $errors = 0;
@@ -102,5 +103,36 @@ $check('Provenance is deliberately recorded in the SIF preparation service', sta
     }
 });
 
+$check('SIF declared NIF is preserved for fiscal proposal', static function (): void {
+    $a = InvoiceBeforePaymentRecipientInput::normalize([
+        'billing_country' => 'ES', 'billing_id_type' => 'NIF',
+        'billing_document' => 'B12345674',
+    ]);
+    if (($a['billing_document'] ?? null) !== 'B12345674') {
+        throw new RuntimeException('Fiscal NIF override was not preserved');
+    }
+});
+$check('SIF foreign passport number retains exact original case', static function (): void {
+    $a = InvoiceBeforePaymentRecipientInput::normalize([
+        'billing_country' => 'FR', 'billing_id_type' => '03',
+        'billing_id_country' => 'DE', 'billing_document' => 'pA-1234/7',
+    ]);
+    if (($a['billing_document'] ?? null) !== 'pA-1234/7') {
+        throw new RuntimeException('Foreign fiscal document was transformed');
+    }
+});
+$check('SIF document override rejects invisible/malformed data before fiscal preview', static function () use ($denied): void {
+    foreach ([null, false, '', "\u{00A0}", "\u{200B}", "a\u{202E}b",
+        "<ID>", "\xFF", str_repeat('A', 21)] as $bad) {
+        $denied(static fn() => InvoiceBeforePaymentRecipientInput::normalize([
+            'billing_country' => 'FR', 'billing_id_type' => '03',
+            'billing_id_country' => 'DE', 'billing_document' => $bad,
+        ]));
+    }
+    $denied(static fn() => InvoiceBeforePaymentRecipientInput::normalize([
+        'billing_country' => 'ES', 'billing_document' => 'pA-1234/7',
+    ]));
+});
+
 printf("UC-069 province contract: %d PASS / %d FAIL\n", $success, $errors);
-exit($success === 10 && $errors === 0 ? 0 : 1);
+exit($success === 13 && $errors === 0 ? 0 : 1);
