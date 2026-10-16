@@ -74,6 +74,18 @@ $report('Status reader checks signed callback evidence',
         && str_contains($status, 'redsys_signed_callback_evidence'),
     'structural guard only; no actual bank response or worker executed');
 
+$retirement = $read('src/Service/VerifiedIntentRetirementService.php');
+$lockedTermsMatch = $retirement !== null;
+foreach (['SNAPSHOT_JSON', 'EXPECTED_AMOUNT', 'CURRENCY', 'TERMINAL', 'EXPIRES_AT'] as $field) {
+    $predicate = "(\$intent['{$field}'] ?? null) !== (\$initial['{$field}'] ?? null)";
+    if ($retirement === null || !str_contains($retirement, $predicate)) {
+        $lockedTermsMatch = false;
+    }
+}
+$report('Locked bank retirement rechecks all five immutable intent terms',
+    $lockedTermsMatch,
+    'owner #976 has the hardened reread; main must reject any frozen term drift before writes');
+
 $passed = count(array_filter($results));
 $failed = count($results) - $passed;
 echo "UC-112 static contract: {$passed} PASS / {$failed} FAIL; no I/O mutations." . PHP_EOL;
