@@ -59,12 +59,21 @@ final class Uc107EnrollmentReceipt
         if ((int) ($rows[0]['enabled'] ?? 0) !== 1) {
             throw new RuntimeException('UC107_JOURNAL_REQUIRES_AUTOCOMMIT');
         }
+        // Individual writers also require the independent UC106 operational
+        // journal. Refuse a missing/non-InnoDB journal BEFORE creating a
+        // durable UC107 STARTED claim: the writer cannot safely continue.
+        // PACK/GRUP retain their own product journals instead.
+        $individual = in_array($this->channel, ['CURS', 'USOC', 'TALLER'], true);
+        $tableList = "'inscripcions','uc107_enrollment_receipt'";
+        if ($individual) $tableList .= ",'course_enrollment_attempt_journal'";
         $engines = $this->rows(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() " .
-            "AND TABLE_NAME IN ('inscripcions','uc107_enrollment_receipt')",
+            "AND TABLE_NAME IN (" . $tableList . ")",
             '', [], ['name', 'engine']
         );
-        if (count($engines) !== 2) throw new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED');
+        if (count($engines) !== ($individual ? 3 : 2)) {
+            throw new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED');
+        }
         foreach ($engines as $table) {
             if (strtoupper((string) $table['engine']) !== 'INNODB') {
                 throw new RuntimeException('UC107_INNODB_REQUIRED');
@@ -119,6 +128,53 @@ final class Uc107EnrollmentReceipt
             "INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')",
             'ssss', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel]
         );
+    }
+
+    /**
+     * One InnoDB statement makes all PACK/GRUP STARTED claims durable together.
+     * If any member fails, MySQL rolls back the entire INSERT statement:
+     * no orphan STARTED claims before IDPAG, SMTP or the enrollment transaction.
+     * The caller must hold every academic lock on this same WEB connection.
+     * This method NEVER commits a caller's business transaction.
+     *
+     * @param list<self> $receipts
+     */
+    public static function startBatch(mysqli $db, array $receipts): void
+    {
+        $count = count($receipts);
+        if ($count < 1 || $count > 500) {
+            throw new InvalidArgumentException('UC107_INVALID_BATCH_RECEIPT');
+        }
+        $seen = [];
+        $channel = null;
+        $parameters = [];
+        foreach ($receipts as $receipt) {
+            if (!$receipt instanceof self || $receipt->db !== $db
+                || !in_array($receipt->channel, ['PACK', 'GRUP'], true)
+                || ($channel !== null && $channel !== $receipt->channel)
+                || isset($seen[$receipt->academicKey])) {
+                throw new RuntimeException('UC107_INVALID_BATCH_RECEIPT');
+            }
+            $seen[$receipt->academicKey] = true;
+            $channel = $receipt->channel;
+            // Full preflight for ALL components before the single INSERT.
+            $receipt->assertStartAllowed();
+            array_push($parameters, $receipt->requestHash, $receipt->academicKey,
+                $receipt->payloadHash, $receipt->channel);
+        }
+        $tuple = "(?,?,?,?,'STARTED')";
+        $sql = 'INSERT INTO uc107_enrollment_receipt ' .
+            '(REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES ' .
+            implode(',', array_fill(0, $count, $tuple));
+        $stmt = $db->prepare($sql);
+        if ($stmt === false) throw new RuntimeException('UC107_JOURNAL_PREPARE_FAILED');
+        try {
+            $types = str_repeat('ssss', $count);
+            if (!$stmt->bind_param($types, ...$parameters)
+                || !$stmt->execute() || $stmt->affected_rows !== $count) {
+                throw new RuntimeException('UC107_JOURNAL_WRITE_FAILED');
+            }
+        } finally { $stmt->close(); }
     }
 
     /** Batch preflight checks every component before creating its first claim. */

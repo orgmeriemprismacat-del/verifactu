@@ -10,6 +10,7 @@ final class Uc107EnrollmentBatchScope
     private array $identities = [];
     private array $receipts = [];
     private array $completed = [];
+    private Uc107EnrollmentMutexStore $store;
     private string $database;
     private int $idpag = 0;
     private function __construct() {}
@@ -29,6 +30,7 @@ final class Uc107EnrollmentBatchScope
         ksort($ordered, SORT_STRING);
         $batch = new self();
         $batch->identities = $ordered;
+        $batch->store = $store;
         $batch->database = $database;
         try {
             foreach ($ordered as $identity) {
@@ -45,6 +47,11 @@ final class Uc107EnrollmentBatchScope
     public function assertOwned(): void
     {
         if ($this->scopes === []) throw new RuntimeException('UC107_WRITE_SCOPE_CLOSED');
+        // Batch member locks must all protect the same physical WEB schema.
+        // Never let a connection switch DB and still acknowledge an IDPAG/COMMIT.
+        if ($this->store->databaseScope() !== $this->database) {
+            throw new RuntimeException('UC107_DATABASE_SCOPE_CHANGED');
+        }
         foreach ($this->scopes as $scope) $scope->assertOwned();
     }
 
@@ -74,10 +81,11 @@ final class Uc107EnrollmentBatchScope
             // Never issue an alternate product confirmation token from a component.
             // An existing or uncertain receipt requires the original product replay/review.
             if ($receipt->begin('') !== null) throw new RuntimeException('UC107_BATCH_REVIEW_REQUIRED');
-            $receipt->assertStartAllowed();
             $this->receipts[$name] = $receipt;
         }
-        foreach ($this->receipts as $receipt) $receipt->start();
+        // A partial failure must not strand prior participants with durable
+        // STARTED claims when no IDPAG or SMTP has yet been attempted.
+        Uc107EnrollmentReceipt::startBatch($db, array_values($this->receipts));
     }
 
     public function recordIdpag(int $idpag): void
