@@ -252,16 +252,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 );
             }
         } catch (Throwable $exception) {
-            if (in_array('P', $preflightTypes, true)) {
+            // Critical: if type classification itself failed, preflightTypes
+            // is still empty. Never fall through into the legacy fallback
+            // order based on a later DB read or browser POST.
+            try {
                 $preflightDb->desconectarBD();
-                http_response_code(409);
-                exit('Aquest pagament de pack no està disponible. Contacta amb secretaria.');
+            } catch (Throwable) {
+                // Preserve the original fail-closed outcome.
             }
-            if ($groupCutoverEnabled && in_array('G', $preflightTypes, true)) {
-                $preflightDb->desconectarBD();
-                http_response_code(409);
-                exit('Aquest pagament de grup no està disponible. Contacta amb secretaria.');
-            }
+            error_log('PAY grouped checkout preflight denied: ' . get_class($exception));
+            $knownType = in_array('P', $preflightTypes, true)
+                || in_array('G', $preflightTypes, true);
+            http_response_code($knownType ? 409 : 503);
+            exit('Aquest pagament no està disponible. Contacta amb secretaria.');
         }
 
         $preflightDb->desconectarBD();
