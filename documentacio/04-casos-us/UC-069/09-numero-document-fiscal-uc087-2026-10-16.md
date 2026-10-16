@@ -47,3 +47,26 @@ Aquest és un **contracte tècnic de captura i immutabilitat**; no aprova fiscal
 - Les proves d'entorn amb dades i configuracions autoritatives estan **ajornades**. No fer merge, FTP, migracions, canvis de secrets, activacions ni desplegament.
 
 **SUPERADA PARCIALMENT** la referència anterior «captura d'operador sense document fiscal explícit» només quant a la funcionalitat de codi en #944/#852. No implica aprovació fiscal, integració coherent, validació en entorn ni UC087 completa.
+
+
+## Addenda posterior · Fallback segur, UTF-8 i paritat exacta (16/10/2026)
+
+**SUPERADA PARCIALMENT** la hipòtesi anterior que la correcció d'un número de document ES era emetable sense haver instal·lat el guard canònic #942. La lectura ordinària del NIF ES anterior es manté; un `billing_document_source` nou, encara que sigui `OPERATOR_DECLARED` i formalment correcte, exigeix `FiscalRecipientIdentificationBoundary` real. Sense aquesta dependència, `InvoiceBeforePaymentRecipientInput::assertConfirmed` retorna **409**; una procedència falsa retorna **422**. Commit **c69edc09c9a9a1c6b68a1959d914f583049f9e33**, blob de l'input **2bed651071642983cbf3b33d5d26fd29eb814a6e**.
+
+La regressió **real** `sif/tests/run-uc087-owner-fallback-no-db.php` (commit `9471870512c93b59719cbe9b4da29ffd81186511`; blob **261f4c00ceb339d5e0f1182fd49d8c2ab0120326**) es va reconstruir byte a byte en PHP 8.4.24, juntament amb les classes `InvoiceBeforePaymentRecipientInput` i `SifException` exactes, i va obtenir **23/23 PASS** amb `php -n` (cap DB/autoload de guard). El runner està connectat al workflow propietari. També s'han ajustat els runners `run-uc069-confirmation-no-db.php` i `run-uc069-real-preparation-no-db.php` perquè l'absència de #942 no generi falsos PASS de confirmació: el preview continua llegible amb `fiscal_confirmation_ready=false` i 409; quan la dependència hi és, la confirmació torna a poder passar. **Aquests runners complets encara NO EXECUTATS en aquest HEAD.**
+
+**Control de la composició sense merge:** s'han executat **9/9 PASS** amb les dues classes exactes del repositori (#942 guard blob **18baaabd999c65a31ad5f10d9cb248bd982a3b3b** + #944 input blob **2bed651...**), `SifException` real i catàleg de països **doblat** a ES/FR/DE. El gate IDOtro era OFF per defecte; l'escenari sintètic ON es limita al procés de prova. No és execució de les suites combinades de GitHub ni autorització per activar la funcionalitat.
+
+### Paritat de la província als extrems
+
+`intranet/SifUc004IssueRequestValidator.php` corregit a **db7fb0088ecf301a2ce81a1a79a4b08e2809e76a** (commit **7b1d1d6d684706fa716f47201dd81a5a1290f550**) per usar longitud Unicode 2–100 també sense mbstring, contingut significatiu i bloqueig `Cf`, en paritat amb `InvoiceBeforePaymentProvinceInput` SIF (**c06ea78ba3d9269ff4889b1d742cccbc1f3d0b39**). El client signador propietari #852 té la mateixa correcció, sense copiar aquest client a #944.
+
+**Proves executades PHP 8.4.24 amb `-n`, fonts reals amb hash Git verificat:**
+- `intranet/tests/test-uc087-proxy-utf8-no-db.php`, blob **91dacd689cb532239fbb7e03ffd84eb7edb7d88b**: **24/24 PASS** sobre el validador INTRANET exacte.
+- `intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php`, blob **d7766a211ce3b5d69fd59448dffc24b9a9f28d31**: **22/22 PASS**, compara les dues classes exactes INTRANET i SIF, incloent nom amb accents, 100/101 caràcters, BOM, ZWSP, bidi i valors invàlids.
+- `intranet/tests/test-uc087-proxy-sif-document-contract-no-db.php`, blob **50d652e58b4f2bab7139dd1ecedceb077428b43e**: **12/12 PASS** en ambdós validadors reals; `billing_document`, `id_type/id_country`, preview/confirm i V1 rebutjat. **No inclou signatura HMAC real.**
+- Regla pura Unicode aïllada: **15/15 PASS** en PHP -n, control negatiu vell acceptava valors Cf i rebutjava 100 lletres accentuades.
+
+Tots tres runners estan publicats i connectats a `.github/workflows/uc069-confirmation-pure.yml` a la #944; **cap workflow remot PASS s'ha acreditat**. Els canvis a tests antics `test-uc069-v2-fiscal-boundary-no-db.php` (45 casos preparats), `run-uc069-confirmation-no-db.php` i `run-uc069-real-preparation-no-db.php` són codi versionat, però no es consideren executats. La comparació de codi no substitueix la composició total amb #852, HMAC sobre xarxa, MySQL, lock/replay, AEAT, PDF/QR ni SMTP.
+
+**Bloquejos conservats:** UC004 HTTP 503, international IDOtro OFF, polítiques fiscals NIF/IDOtro sense aprovació, F-01 multi-receptor, conciliació de #942/#944/#945/#880/#928/#852/#856 contra main. Sense merge, FTP, BD, desplegament ni flags.
