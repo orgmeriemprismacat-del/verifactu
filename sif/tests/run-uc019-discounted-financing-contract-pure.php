@@ -67,7 +67,8 @@ $context = [
     'usoc_checkout_model' => 'ENTITY_FINANCING',
     'usoc_approved_terms' => [
         'source' => 'WEB_USOC_CONTRACT', 'contract_ref' => 'TEST-2026',
-        'price_id' => 10, 'discount_amount' => '20.00',
+        'approval_ref' => 'APPROVAL-TEST-2026', 'base_amount' => '100.00',
+        'entity_amount' => '70.00', 'price_id' => 10, 'discount_amount' => '20.00',
         'contract_amount' => '80.00', 'student_amount' => '10.00',
     ],
 ];
