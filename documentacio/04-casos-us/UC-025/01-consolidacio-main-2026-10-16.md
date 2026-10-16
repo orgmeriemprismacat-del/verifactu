@@ -47,7 +47,8 @@
 | `sif/database/migrations/2026_10_04_000035_add_tpv_reconciliation_ledger.sql` (blob `cbcf8b6865d94bb13893d508453f7767e5b7da02`) | **Substituït com a definició efectiva** pel setembre; conservat com a històric sense reescriure |
 | `sif/tests/Integration/RedsysSignedCallbackEvidenceTest.php` (blob `94a4cc9039a25256006a1d005dcefb63fad7da9c`) | **Ja consolidat**: tests TPV de signed evidence existien a main; l'auditoria anterior ometia aquesta cobertura |
 | `sif/tests/Unit/TpvReconciliationContractTest.php` i `sif/tests/Integration/TpvReconciliationReplayTest.php` | **Nous en PR**: precisió, reintents, errors |
-| `codi-drive/intranet-actual/facturacio-comprovar-idpags.{php,js,css}` | **Pendent de promoció o substitució**: UI i seguretat no comprovades |
+| `sif/tests/run-uc025-contract-no-db.php` | **Nou en PR**: runner selectiu sense DB, amb prerequisit PHP mbstring |
+| `codi-drive/intranet-actual/facturacio-comprovar-idpags.php` i `codi-drive/intranet-actual/js/` + `css/facturacio-comprovar-idpags.*` | **Pendent de promoció o substitució**: UI i seguretat no comprovades; blobs idèntics a `original/intranet/` a cada ruta |
 | Fonts `original/intranet/` equivalents | **Referència immutable**; cap promoció literal |
 | Fitxes/UML `documentacio-pendent-validacio` | **Històric preservat**, interpretat però no promocionat sense validació |
 | Inspector transversal UC-025A + parser fitxer/consumidor INTRANET UC-025 | **Pendent de determinar/implementar** després d'identitat de dades, permisos i dependències |
@@ -57,10 +58,15 @@
 | Comprovació | Resultat en aquest lot |
 | --- | --- |
 | Relectura de SHA, endpoints, servei, repositori i contractes de setembre | **REVISIÓ ESTÀTICA** |
-| Tests PHP de precisió/replay nous | **VERSIONATS EN BRANCA; execució del checkout complet PENDENT** |
+| 4 tests unitaris UC-025, sobre una còpia mínima dels mètodes revisats | **4 PASS / 0 FAIL** en PHP 8.4.24, amb fitxer unitari i dependències suport SHA-idèntics; `mb_strlen` substituït **només per a casos ASCII** a causa de l'extensió absent al contenidor. No és execució del servei complet ni del runner canònic |
+| `php -l` tests/unit, tests/integration i runner (blobs Git SHA exactes) | **3 PASS / 0 FAIL** (sintaxi), PHP 8.4.24 |
+| Tests PHP/MySQL d'integració UC-025 nous | **VERSIONATS EN BRANCA, NO EXECUTAT** perquè aquest entorn no té el checkout complet, `pdo_mysql` ni BD de proves |
+| `php -l` de `TpvReconciliationService.php` complet | **NO EXECUTAT** en checkout íntegre; comprovació de sintaxi només sobre extracte dels mètodes revisats |
+| 10 inspeccions estructurals sobre els blobs GitHub de la branca | **10 PASS / 0 FAIL**, comprovació estàtica, no runtime |
+| CI GitHub per head de la branca | **FAIL no atribuïble a proves UC-025**: jobs `failure` però passos consultats buits; sense evidència de tests executats |
 | `sif/tests/Integration/RedsysSignedCallbackEvidenceTest.php` | **PRESENT A MAIN**, però no reexecutat en aquest tall |
 | MySQL 8, col·lisió entre dos processos i FK setembre, HTTP HMAC/rol, navegador, pujada de fitxer, Redsys, correus i entorns | **NO EXECUTAT** |
 | Dades i configuració físiques WEB/SIF/INTRANET | **NO INSPECCIONADES** |
 | Entorn / release / migració / flags / FTP | **NO EXECUTAT**, no autoritzat |
 
-**Portes pendents de sortida:** tests PHP/CI del commit exacte, regressions MySQL de concurrència amb dues connexions, inventari read-only de taules i escriptors d'IDPAG, definició d'origen/custòdia de fitxer TPV, prova bancària independent i consumidor segur de la intranet. Cal separar defectes de codi, decisions de negoci i condicions del hosting. **La documentació i el codi en PR no tanquen UC-025 ni UC-025A.**
+**Portes pendents de sortida:** executar el runner `php sif/tests/run-uc025-contract-no-db.php` en un checkout complet amb mbstring i lint del servei complet; executar CI i tests PHP del commit exacte, regressions MySQL de concurrència amb dues connexions, inventari read-only de taules i escriptors d'IDPAG, definició d'origen/custòdia de fitxer TPV, prova bancària independent i consumidor segur de la intranet. Cal separar defectes de codi, decisions de negoci i condicions del hosting. **La documentació i el codi en PR no tanquen UC-025 ni UC-025A.**
