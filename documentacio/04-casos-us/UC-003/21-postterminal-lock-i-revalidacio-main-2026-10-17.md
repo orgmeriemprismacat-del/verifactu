@@ -1,5 +1,27 @@
 # UC-003 — Revalidació postintegració i error d'alliberament del lock (17/10/2026)
 
+## Revalidació final del lot — proves exactes i manifest ja complet en main
+
+**Tall reconsultat:** `main@04f2d65dadc08b91f0449bb32157fe5e251b5dd2` (17/10/2026). El worker, runner canònic de recuperació i workflow UC-003 no han estat modificats a `main` entre la base d'aquest lot i aquest SHA, segons comparació de fitxers. La PR #1043 continua OPEN/DRAFT i no integrada.
+
+### PASS acreditat per bytes canònics de GitHub
+
+- `sif/src/Service/RedsysCallbackWorker.php`, **blob exacte `4d07ff360bc5719946a7693ec05fc9ec096ca5df`** materialitzat localment, SHA recalculat amb `git hash-object`.
+- `sif/tests/run-uc003-postterminal-release-no-db.php`, **blob exacte `45f251aef69c2f998001acefb3f5bbb73a26ec74`** verificat contra el mateix fitxer local.
+- En PHP **8.4.24**, `php -l` dels dos fitxers: **PASS**; `php sif/tests/run-uc003-postterminal-release-no-db.php`: **8 PASS / 0 FAIL** (inclou el cas terminal al cinquè intent). Executa el **worker de producció real**, substituint només repositori/PDO, servei econòmic, lock, redactor i classificador amb dobles de prova dins del runner. No obre configuració ni MySQL.
+- El control negatiu anterior sobre la versió sense guarda postterminal reprodueix la fallada. No s'ha executat de nou després de l'ampliació a vuit casos i no es presenta com un control negatiu actual complet.
+- Aquest resultat **SUPERÀ PER aquest SHA** la limitació històrica anterior del dossier que només havia pogut reconstruir parcialment el worker i comparar un fragment FNV-1a. El resultat de **7 PASS** queda com a antecedent; l'evidència final de l'arnés autònom és **8 PASS**.
+
+La suite canònica principal `run-uc003-worker-recovery-no-db.php` conté **20 escenaris**, però l'execució completa segueix **NO EXECUTADA** perquè no hi ha un checkout íntegre del repositori en el contenidor disponible. El workflow ja ha estat ampliat en #1043 per llançar ambdós runners quan CI funcioni. El rerun **només** del job de guard UC-003, run `38979631618`, intent 2, ha tornat a acabar en failure amb cap pas executat: **FAIL d'infraestructura, no resultat de les proves PHP**.
+
+### Manifest PAY: omissió de codi eliminada en main (verificació estàtica)
+
+`main@04f2d65...`, `sif/config/pay-domain-deployment.json` blob `ed6511e40884ec3a30455ffbce048158e8d9900f`: **693/693** PHP/SQL obligatoris presents a `sifFiles`, **891 entrades SIF** i **0 duplicats**. La llista anterior de tres omissions GRUP, i abans de quinze omissions, queda **SUPERADA PER aquest nou tall**: no és correcte seguir-la com a bloqueig actual de declaracions. Però això no certifica un **paquet executable complet**: el builder, els inspectors i les dependències de WEB no s'han executat sobre aquest checkout, i queda la validació de release.
+
+No s'ha editat cap fitxer propietari de #976, #946, #968 o #966. No s'ha fusionat codi, desplegat, executat DDL, canviat flags ni cridat Redsys, AEAT o SMTP.
+
+---
+
 ## Verificació acotada de l'extracte PHP local
 
 La còpia PHP utilitzada a l'arnés de 7 casos es va reconstruir manualment, però **el fragment crític** entre `private function processClaimedJob(` i `if ($exception instanceof StaleRedsysJobClaimException)` es va contrastar amb la branca: **2.222 bytes i empremta FNV-1a 32 `45fb210f`** als dos costats. És una empremta no criptogràfica i **no certifica el blob complet** del fitxer reconstruït. El test comprova realment el camí de decisió postterminal amb PDO, repositori i servei de lock simulats; no substitueix el runner canònic ni MySQL.
