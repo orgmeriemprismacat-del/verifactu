@@ -41,7 +41,10 @@ final class SifPaymentWorkspace
         $totalCents = self::cents($total);
         $outstandingCents = max(0, $totalCents - $paidCents);
 
-        $enrollmentIds = self::enrollmentIds($resolvedRelations);
+        $enrollmentIds = self::enrollmentIds(
+            $resolvedRelations,
+            is_array($view['lines'] ?? null) ? $view['lines'] : []
+        );
 
         return [
             'invoice' => $invoice,
@@ -256,11 +259,10 @@ final class SifPaymentWorkspace
             if ($inscriptionId === 0 && count($enrollmentIds) === 1) {
                 $inscriptionId = self::positiveId($enrollmentIds[0]) ?? 0;
             }
-            if ($inscriptionId <= 0
-                || ($enrollmentIds !== [] && !in_array($inscriptionId, array_map(
-                    static fn (mixed $v): ?int => self::positiveId($v),
-                    $enrollmentIds
-                ), true))
+            // A missing enrollment snapshot is not permission to choose an
+            // arbitrary target. SIF still rechecks under lock after this guard.
+            if ($inscriptionId <= 0 || $enrollmentIds === []
+                || !in_array($inscriptionId, $enrollmentIds, true)
             ) {
                 throw new InvalidArgumentException(
                     'Cal seleccionar una inscripció de la factura per al pagament fraccionat'
@@ -565,9 +567,18 @@ final class SifPaymentWorkspace
         if ($sourceIds === []) {
             return ['requires_review' => false, 'plan' => []];
         }
-        if (strtoupper(trim((string) ($context['flow_variant'] ?? 'CURS'))) !== 'CURS'
-            || count($sourceIds) !== 1 || count($lines) !== 1
-        ) {
+        if (strtoupper(trim((string) ($context['flow_variant'] ?? 'CURS'))) !== 'CURS') {
+            return self::attributionReview();
+        }
+
+        // An untouched invoice with several independent, positive enrollment
+        // lines has one unique full-payment plan: each line's exact amount.
+        // Partial receipts, discounts and historical fund movements still
+        // require an operator-approved, SIF-verified distribution instead.
+        if (count($sourceIds) > 1 && count($lines) > 1) {
+            return self::completeMultiEnrollmentAttribution($context, $amount, $sourceIds);
+        }
+        if (count($sourceIds) !== 1 || count($lines) !== 1) {
             return self::attributionReview();
         }
 
@@ -613,6 +624,127 @@ final class SifPaymentWorkspace
         ];
     }
 
+    /**
+     * The only multi-enrollment allocation that needs no discretionary split:
+     * a full receipt for an untouched, single-recipient CURS invoice where
+     * every positive invoice line names a distinct enrollment and the sum of
+     * line totals equals the invoice's payable total cent-for-cent.
+     *
+     * The actual ledger writer rechecks line identity, capacity and payment
+     * allocations with database locks; this client-side projection never
+     * authorizes itself or accepts a browser-supplied funding plan.
+     */
+    private static function completeMultiEnrollmentAttribution(
+        array $context,
+        string $amount,
+        array $sourceIds
+    ): array {
+        $invoice = $context['invoice'] ?? null;
+        $financial = $context['financial'] ?? null;
+        $lines = $context['lines'] ?? null;
+        $relations = $context['resolved_relations'] ?? ($context['relations'] ?? []);
+        $payments = $context['payments'] ?? null;
+        if (!is_array($invoice) || !is_array($financial)
+            || !is_array($lines) || !is_array($relations)
+            || !is_array($payments) || $payments !== []
+        ) {
+            return self::attributionReview();
+        }
+        $uuidFactura = trim((string) ($invoice['uuid_factura'] ?? ''));
+        if ($uuidFactura === '' || count($lines) !== count($sourceIds)) {
+            return self::attributionReview();
+        }
+        try {
+            $amountCents = self::cents($amount);
+            $totalCents = self::cents(self::money($financial['total'] ?? null));
+            $outstandingCents = self::cents(self::money($financial['outstanding'] ?? null));
+            $paidCents = self::cents(self::money($financial['paid'] ?? null));
+        } catch (InvalidArgumentException) {
+            return self::attributionReview();
+        }
+        if ($totalCents <= 0 || $amountCents !== $totalCents
+            || $outstandingCents !== $totalCents || $paidCents !== 0
+        ) {
+            return self::attributionReview();
+        }
+
+        $seenInsc = [];
+        $seenLine = [];
+        $seenOrder = [];
+        $lineById = [];
+        $plan = [];
+        $sumCents = 0;
+        foreach ($lines as $line) {
+            if (!is_array($line)
+                || strtoupper(trim((string) ($line['SOURCE_TYPE'] ?? ''))) !== 'INSCRIPCIO'
+            ) {
+                return self::attributionReview();
+            }
+            $idInsc = self::positiveId($line['SOURCE_ID'] ?? null);
+            $lineId = self::positiveId($line['ID'] ?? null);
+            $order = self::positiveId($line['ORDRE'] ?? null);
+            if ($idInsc === null || $lineId === null || $order === null
+                || !isset($sourceIds[$idInsc]) || isset($seenInsc[$idInsc])
+                || isset($seenLine[$lineId]) || isset($seenOrder[$order])
+                || (isset($line['UUID_FACTURA'])
+                    && (string) $line['UUID_FACTURA'] !== $uuidFactura)
+            ) {
+                return self::attributionReview();
+            }
+            try {
+                $lineCents = self::cents(self::money($line['TOTAL'] ?? null));
+            } catch (InvalidArgumentException) {
+                return self::attributionReview();
+            }
+            if ($lineCents <= 0 || $sumCents > PHP_INT_MAX - $lineCents) {
+                return self::attributionReview();
+            }
+            $sumCents += $lineCents;
+            $seenInsc[$idInsc] = true;
+            $seenLine[$lineId] = true;
+            $seenOrder[$order] = true;
+            $lineById[$lineId] = $idInsc;
+            $plan[] = [
+                'uuid_factura' => $uuidFactura,
+                'inscription_id' => $idInsc,
+                'amount' => self::amount($lineCents),
+                'order' => $order,
+            ];
+        }
+
+        if ($sumCents !== $totalCents || count($seenInsc) !== count($sourceIds)) {
+            return self::attributionReview();
+        }
+        foreach ($relations as $relation) {
+            if (!is_array($relation)) {
+                return self::attributionReview();
+            }
+            if (strtoupper(trim((string) ($relation['SOURCE_TYPE'] ?? ''))) !== 'INSCRIPCIO'
+                || !in_array(strtoupper(trim((string) ($relation['RELATION_TYPE'] ?? ''))), ['', 'ORIGIN'], true)
+            ) {
+                continue;
+            }
+            $id = self::positiveId($relation['SOURCE_ID'] ?? null);
+            if ($id === null || !isset($seenInsc[$id])) {
+                return self::attributionReview();
+            }
+            $rawLinkedLine = $relation['ID_FACTURA_LINIA'] ?? null;
+            if ($rawLinkedLine !== null && $rawLinkedLine !== '') {
+                $linkedLineId = self::positiveId($rawLinkedLine);
+                if ($linkedLineId === null
+                    || ($lineById[$linkedLineId] ?? null) !== $id
+                ) {
+                    return self::attributionReview();
+                }
+            }
+        }
+        usort($plan, static fn (array $left, array $right): int =>
+            ($left['order'] <=> $right['order'])
+            ?: ($left['inscription_id'] <=> $right['inscription_id']));
+
+        return ['requires_review' => false, 'plan' => $plan];
+    }
+
     private static function attributionReview(): array
     {
         return [
@@ -639,28 +771,45 @@ final class SifPaymentWorkspace
         return (int) $value;
     }
 
-    private static function enrollmentIds(array $relations): array
+    private static function enrollmentIds(array $relations, array $lines): array
     {
+        // A direct invoice-line attribution is as authoritative as ORIGIN
+        // relations for the installment selector. Never cast malformed source
+        // identifiers (for example "10foo") to a valid enrollment ID.
         $ids = [];
         foreach ($relations as $relation) {
             if (!is_array($relation)) {
-                continue;
+                return [];
             }
-
             $sourceType = strtoupper(trim((string) ($relation['SOURCE_TYPE'] ?? '')));
             $relationType = strtoupper(trim((string) ($relation['RELATION_TYPE'] ?? '')));
-            $sourceId = (int) ($relation['SOURCE_ID'] ?? 0);
-            if ($sourceType === 'INSCRIPCIO'
-                && $sourceId > 0
-                && ($relationType === '' || $relationType === 'ORIGIN')
+            if ($sourceType !== 'INSCRIPCIO'
+                || !in_array($relationType, ['', 'ORIGIN'], true)
             ) {
-                $ids[$sourceId] = true;
+                continue;
             }
+            $id = self::positiveId($relation['SOURCE_ID'] ?? null);
+            if ($id === null) {
+                return [];
+            }
+            $ids[$id] = true;
+        }
+        foreach ($lines as $line) {
+            if (!is_array($line)) {
+                return [];
+            }
+            if (strtoupper(trim((string) ($line['SOURCE_TYPE'] ?? ''))) !== 'INSCRIPCIO') {
+                continue;
+            }
+            $id = self::positiveId($line['SOURCE_ID'] ?? null);
+            if ($id === null) {
+                return [];
+            }
+            $ids[$id] = true;
         }
 
         $result = array_keys($ids);
         sort($result, SORT_NUMERIC);
-
         return $result;
     }
 
