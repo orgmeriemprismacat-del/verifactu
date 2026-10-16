@@ -35,3 +35,9 @@
 **Regressions afegides:** propietari enter 12345678, token correcte vinculat a 110/310, variant 012345678 rebutjada i tipus inesperats rebutjats. Test estructural comprova que no hi ha dos predicats diferents. La correspondència entre usuaris Moodle reals i WEB instal·lat i l'efecte de la collation/índex es manté **PENDENT DE VERIFICAR a l'entorn**, sense consulta de dades ni migració en aquest lot.
 
 **SUPERADA PER aquesta correcció:** la interpretació que la igualtat de **tipus PHP** entre USUARI i username era obligatòria. Es manté obligatòria la igualtat exacta del valor textual; no es canvia la decisió de propietat ni la fitxa històrica.
+
+### Regressió executable sense mysql ni dades
+
+S'afegeix `intranet-alumne/tests/course_payment_owner_type_pure_test.php`: carrega la classe real `ExistingCoursePaymentAccess` del repositori i, per `ReflectionMethod`, executa directament `ownerMatches` en 15 casos. Ordre prevista: `php -n intranet-alumne/tests/course_payment_owner_type_pure_test.php`. Cobreix `INT` retornat per mysqli, username numèric exactament equivalent, zeros inicials, diferències de majúscules/accents, notació científica i tipus inesperats.
+
+**Execució local efectuada:** `php -n -l` PASS i **15/15 PASS** en PHP 8.4 amb un arbre temporal que conté **únicament la còpia literal del mètode** verificat al blob `6fbe049fec621fd87de5ddac582b6bf79a75b65c`; **NO** és una execució del runner contra el checkout complet de GitHub. La suite completa, mysqli/MySQL real, Moodle i E2E queden ajornades. Prova versionada i reproduïble quan existeixi el checkout.
