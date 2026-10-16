@@ -106,7 +106,7 @@ final class RedsysGroupPaymentStatusPolicy
             || (string) ($payment['TIPUS_MOVIMENT'] ?? '') !== 'CHARGE'
             || (string) ($payment['ESTAT'] ?? '') !== 'CONFIRMED'
             || self::cents($payment['IMPORT'] ?? null) !== $expected
-            || count($allocations) < 1 || count($allocations) > 100) {
+            || count($allocations) < 1) {
             return $pending('REVIEW', $jobStatus);
         }
         $sum = 0;
