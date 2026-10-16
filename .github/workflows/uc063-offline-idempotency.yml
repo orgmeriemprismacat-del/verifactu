@@ -15,6 +15,12 @@ on:
       - "sif/tests/Support/Assert.php"
       - "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php"
       - "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php"
+      - "sif/tests/Integration/RedsysAsyncFlowTest.php"
+      - "sif/tests/Integration/RedsysCallbackTest.php"
+      - "sif/tests/Integration/RedsysCallbackWorkerTest.php"
+      - "sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php"
+      - "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php"
+      - "sif/tests/Integration/RedsysGiftPaymentStatusServiceTest.php"
       - "sif/tests/Integration/RedsysPaymentIntentTest.php"
       - "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php"
       - "sif/tests/run-uc063-offline.php"
@@ -58,6 +64,12 @@ jobs:
             sif/tests/Support/Assert.php \
             sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php \
             sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php \
+            sif/tests/Integration/RedsysAsyncFlowTest.php \
+            sif/tests/Integration/RedsysCallbackTest.php \
+            sif/tests/Integration/RedsysCallbackWorkerTest.php \
+            sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php \
+            sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php \
+            sif/tests/Integration/RedsysGiftPaymentStatusServiceTest.php \
             sif/tests/Integration/RedsysPaymentIntentTest.php \
             sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php \
             sif/tests/run-uc063-offline.php \
