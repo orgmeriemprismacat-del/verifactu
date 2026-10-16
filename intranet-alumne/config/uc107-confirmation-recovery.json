@@ -1,8 +1,9 @@
 {
   "uc": "UC-107",
-  "version": 1,
+  "version": 2,
   "status": "PREPARED_DISABLED_NOT_DEPLOYED",
   "portal_public_files": [
+    "meus-cursos.php",
     "pagaments-cursos.php",
     "ajax/cursos/obtenirUrlConfirmacio.php",
     "js/course-confirmation.js"
@@ -12,10 +13,15 @@
     "js/uc107-confirmation-secretary.js",
     "enllac-pagament-curs.php"
   ],
-  "private_web_files": [
-    "CourseCheckoutToken.php",
-    "inc/ExistingCoursePaymentAccess.php",
+  "portal_and_intranet_private_shared_files": [
+    "inc/PrismaPayUrls.php",
+    "inc/Uc107RecoverySignedProtocol.php",
+    "inc/Uc107RecoveryPrivateClient.php"
+  ],
+  "web_authoritative_files": [
+    "ajax/uc107ConfirmationRecoveryInternal.php",
     "inc/Uc107ConfirmationRecovery.php",
+    "inc/Uc107RecoverySignedProtocol.php",
     "inc/Uc107ConfirmationTokenV2.php",
     "inc/PrismaPayUrls.php",
     "inc/WebDatabaseConfig.php"
@@ -23,36 +29,50 @@
   "web_database_migrations_prepared_not_executed": [
     "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql"
   ],
-  "existing_policies": [
+  "policies": [
     "DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01",
     "DEC-UC107-CONFIRMATION-V2-2026-10-16-02",
     "DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03"
   ],
-  "environment_configuration_required": [
-    "SIF_ENV",
-    "PRISMA_CAMPUS_CONFIG_FILE",
-    "PRISMA_CAMPUS_EXPECTED_ORIGIN",
-    "PRISMA_COURSE_ACCESS_CODE_ROOT",
-    "WEB_DB_HOST",
-    "WEB_DB_NAME",
-    "WEB_DB_USER",
-    "WEB_DB_PASSWORD",
-    "WEB_DB_PORT",
-    "UC107_CONFIRMATION_RECOVERY_ENABLED",
-    "UC107_CONFIRMATION_RECOVERY_MASTER_KEY",
-    "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES"
-  ],
+  "configuration": {
+    "shared": [
+      "SIF_ENV",
+      "UC107_CONFIRMATION_RECOVERY_ENABLED"
+    ],
+    "web_only": [
+      "WEB_DB_HOST",
+      "WEB_DB_NAME",
+      "WEB_DB_USER",
+      "WEB_DB_PASSWORD",
+      "WEB_DB_PORT",
+      "UC107_RECOVERY_PORTAL_HMAC_SECRET",
+      "UC107_RECOVERY_SECRETARY_HMAC_SECRET",
+      "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES",
+      "params.keyEncriptar (DB; never export to portal/intranet)"
+    ],
+    "portal_only": [
+      "PRISMA_CAMPUS_CONFIG_FILE",
+      "PRISMA_CAMPUS_EXPECTED_ORIGIN",
+      "PRISMA_COURSE_ACCESS_CODE_ROOT",
+      "UC107_RECOVERY_PORTAL_HMAC_SECRET"
+    ],
+    "secretary_only": [
+      "PRISMA_COURSE_ACCESS_CODE_ROOT",
+      "UC107_RECOVERY_SECRETARY_HMAC_SECRET",
+      "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES"
+    ]
+  },
   "tests_prepared_not_executed": [
     "web/tests/uc107_confirmation_recovery_no_db.php",
     "intranet-alumne/tests/uc107_confirmation_navigation_contract_test.cjs"
   ],
-  "rollout_gates": [
-    "Keep UC107_CONFIRMATION_RECOVERY_ENABLED unset/off until the campus and secretary hosts, permissions, existing WEB key distribution and routes are approved.",
-    "Private V2 master key must equal selected environment WEB params.keyEncriptar; avoid distributing secret until security review or move issuing to private WEB service.",
-    "Secretary requires applied InnoDB audit table and restricted INSERT for that table only.",
-    "PAY private confirmation readers must accept V2 on the same environment and browser fragment transport.",
-    "No legacy V1 reactivation, no DB migration execution, no FTP/deployment, no email or fiscal writes in this change.",
-    "Original campus meus-cursos.php layout injection remains separate and must be rebased on the real deployment."
-  ],
-  "notes": "Only an optional partial-channel overlay: never copy the whole repository, original or codi-drive into either hosting document root."
+  "gates": [
+    "WEB exclusively holds the V2 master key in params.keyEncriptar and signs AEAD V2; portal/staff only hold distinct scoped HMAC credentials.",
+    "Enable only after WEB, campus, intranet, PAY environment and TLS are verified; no redirects or host aliases.",
+    "Moodle POST must have valid live sesskey and current session; staff POST must have role, verification reference, HTTPS Origin and Intranet CSRF.",
+    "Provision InnoDB uc107_confirmation_reissue_audit with UNIQUE REQUEST_HASH; WEB credential requires restricted INSERT and SELECT.",
+    "No V1 fallback, no financial mutation, no direct master-key environment on portal/staff.",
+    "PAY V2 fragment readers must be in the same environment; shared release manifests must include the new WEB endpoint/helpers.",
+    "UC107-FIN-01..17 and real server/DB/HTTP tests deferred to final development."
+  ]
 }
