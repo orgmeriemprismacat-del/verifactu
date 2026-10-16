@@ -10,6 +10,8 @@
     let timer = null;
     let controller = null;
     let stopped = false;
+    // Abort is advisory: ignore late results from superseded state reads.
+    let readVersion = 0;
     const states = {
         PENDING: ['Pagament pendent de confirmació', 'Encara no hi ha confirmació d’aquest rebut. No tornis a pagar.'],
         PROCESSING: ['Cobrament en procés', 'El sistema està conciliant el rebut. Pots tornar a consultar sense repetir el pagament.'],
@@ -30,6 +32,7 @@
         if (controller !== null) { controller.abort(); controller = null; }
     }
     async function read() {
+        const version = ++readVersion;
         if (stopped || !view) {
             show('No es pot consultar aquest rebut', 'La referència de consulta no és vàlida. Contacta amb secretaria i no repeteixis el pagament.');
             return;
@@ -45,8 +48,10 @@
                 redirect: 'error', signal: ownController.signal,
                 headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'}
             });
+            if (version !== readVersion || stopped) return;
             if (!response.ok) throw new Error('unavailable');
             const data = await response.json();
+            if (version !== readVersion || stopped) return;
             const payment = data && data.ok === true ? data.payment : null;
             if (!payment || !Object.prototype.hasOwnProperty.call(states, payment.status)
                 || payment.document_status !== 'NOT_CHECKED') throw new Error('invalid response');
@@ -55,15 +60,17 @@
                 timer = root.setTimeout(function () { timer = null; read(); }, Math.min(1000 * Math.pow(2, attempt), 10000));
             }
         } catch (_error) {
-            show('No podem comprovar el cobrament', 'La consulta no està disponible o la sessió ha caducat. Contacta amb secretaria; no tornis a pagar.');
+            if (version === readVersion && !stopped) {
+                show('No podem comprovar el cobrament', 'La consulta no està disponible o la sessió ha caducat. Contacta amb secretaria; no tornis a pagar.');
+            }
         } finally {
             root.clearTimeout(timeout);
             if (controller === ownController) controller = null;
-            retry.disabled = false;
+            if (version === readVersion && !stopped) retry.disabled = false;
         }
     }
     retry.addEventListener('click', function () { attempt = 0; read(); });
-    root.addEventListener('pagehide', function () { stopped = true; clearPending(); });
+    root.addEventListener('pagehide', function () { stopped = true; ++readVersion; clearPending(); });
     root.addEventListener('pageshow', function (event) {
         stopped = false;
         if (event.persisted) { attempt = 0; read(); }

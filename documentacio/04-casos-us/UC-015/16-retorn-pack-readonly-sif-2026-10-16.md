@@ -193,3 +193,15 @@ S'han executat cinc **runners originals** del repositori, amb els mateixos hashe
 Les proves executen **codi real i fitxers de test exactes**, però no constitueixen un checkout complet ni una instal·lació funcional: sense MySQL8 real, HTTP bancari, cookies de navegador real, workers concurrents, SMTP, PDF/QR, AEAT, o DEV/PRE/PROD. Els dos jobs CI de #1006 observats al HEAD `005ac51664bff6927855fd3900fa613efdb0971c` (`38981366486` / `38981366489`) van fallar amb `runner_id=0`, `steps=[]`; **no són tests fallits de PHP, sinó CI sense cap pas executat**.
 
 [Registre amb els blobs SHA i els límits](../../05-proves-i-evidencies/UC-015/2026-10-17-pack-terminal-ledger-no-db.json). Es manté **NO-GO** de release (3 rutes SIF del retorn PACK encara absents al manifest compartit #976), executor multi-receptor #856/#778, i proves d'entorn. Sense FTP, DDL, flags, merge ni desplegament.
+
+## UC015-PACK-RETURN-RACE-01 · Respostes asíncrones obsoletes (17/10/2026)
+
+**Baseline exacte:** PR #1006 @ `9514593c48e90d8bde31f3cc58175ee258686bf6` i JS `95669fefc6ff9522727c2055661ee3af0c53d0f9`, test base `2bdc9b7e0287cb46e56c70aa3d615e8f7820c285`. El canvi queda en aquesta mateixa candidata, sense solapar serveis de GRUP, manifest SIF de #976 o l'executor multireceptor de #856.
+
+**Defecte reproduït:** la resposta d'una consulta de l'estat PACK podia resoldre's després d'una reconsulta més nova, inclòs un transport que ignora l'AbortSignal i la recuperació bfcache. La primera consulta podia desbloquejar prematurament el botó mentre l'actual continuava pendent i, si arribava tard, substituir la indicació fiscal més recent, fins i tot un REVIEW per un CONFIRMED antic. La regressió executada contra el blob original retorna FAIL ('old request may not unlock the newer read'); no representa un pagament bancari real.
+
+**Correcció executable:** `web/js1619773569/pay-pack-return.js` introdueix una generació per lectura, l'invalida en `pagehide` i comprova la generació després del fetch i del parseig JSON, en errors i al finally. La reconsulta més recent és l'única que pot modificar l'estat visible, reprogramar polling i habilitar el botó. Cap POST, recobrament, canvi de cookie, HMAC o alteració fiscal.
+
+**Regressions a `web/tests/uc015_pack_return_browser_test.cjs`:** fetch obsolet que acaba durant la lectura nova, fallada tardana, èxit tardà i JSON tardà després de bfcache. `node` 22.16.0 amb els blobs exactes del test i JS: **30/30 PASS**; `node --check` dels dos fitxers PASS. Baseline antiga + suite nova: **FAIL esperat**. És una prova sintètica de l'UI, sense browser real, banc, hosting ni MySQL8.
+
+**Evidència versionada:** [2026-10-17-pack-browser-stale-result-no-db.json](../../05-proves-i-evidencies/UC-015/2026-10-17-pack-browser-stale-result-no-db.json). Els resultats de proves fiscals/comptables anteriors es conserven per SHA; no confondre aquesta regressió amb E2E ni amb la completitud de la UC. **NO-GO** fiscal/multireceptor/manifest/entorn; no merge, DDL, FTP ni flags.
