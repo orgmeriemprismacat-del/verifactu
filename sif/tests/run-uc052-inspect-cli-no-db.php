@@ -68,7 +68,9 @@ final class FakeDb
     {
         if (!preg_match('/^\s*SELECT\s/i', $sql)
             || preg_match('/\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|REPLACE)\b/i', $sql)
-            || substr_count($sql, '?') !== 2
+            || substr_count($sql, '?') !== 3
+            || !str_contains($sql, 'AS STALE_PROCESSING_CANDIDATE')
+            || !str_contains($sql, 'q.LOCKED_AT < ?')
             || !str_contains($sql, 'BINARY n.DS_ORDER = BINARY ?')
             || !str_contains($sql, 'LIMIT 51')
             || !str_contains($sql, 'AS HAS_OWNER')
@@ -85,10 +87,13 @@ final class FakeStatement
     private string $order = '';
     public function execute(array $args): bool
     {
-        if (count($args) !== 2 || $args[0] !== $args[1]) {
-            throw new \RuntimeException('DS_ORDER binding mismatch');
+        $threshold = isset($args[0]) ? strtotime((string) $args[0]) : false;
+        if (count($args) !== 3 || $args[1] !== $args[2]
+            || $threshold === false || abs(time() - $threshold - 900) > 60
+        ) {
+            throw new \RuntimeException('Stale threshold or DS_ORDER binding mismatch');
         }
-        $this->order = $args[0];
+        $this->order = $args[1];
         file_put_contents(getenv('UC052_INSPECT_PROBE'), "bound=" . $this->order . "\n", FILE_APPEND);
         return true;
     }
@@ -109,7 +114,7 @@ final class FakeStatement
                 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PROCESSED',
                 'ATTEMPTS' => '1', 'AVAILABLE_AT' => '2026-10-15 09:00:00',
                 'LOCKED_AT' => null, 'HAS_OWNER' => '0',
-                'HAS_ERROR' => '1', 'LAST_ERROR' => 'PASSWORD-MUST-NOT-LEAK',
+                'STALE_PROCESSING_CANDIDATE' => '0', 'HAS_ERROR' => '1', 'LAST_ERROR' => 'PASSWORD-MUST-NOT-LEAK',
                 'UUID_FACTURA' => 'fact-1', 'UUID_PAYMENT' => 'pay-1',
                 'PROCESSED_AT' => '2026-10-15 09:00:03',
                 'CREATED_AT' => '2026-10-15 09:00:00',
@@ -119,11 +124,29 @@ final class FakeStatement
                 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'INCIDENT',
                 'ATTEMPTS' => '5', 'AVAILABLE_AT' => '2026-10-15 08:00:00',
                 'LOCKED_AT' => null, 'HAS_OWNER' => '1',
-                'HAS_ERROR' => '1', 'LOCKED_BY' => 'private-worker-name',
+                'STALE_PROCESSING_CANDIDATE' => '0', 'HAS_ERROR' => '1', 'LOCKED_BY' => 'private-worker-name',
                 'LAST_ERROR' => 'SECRET-ERROR',
                 'UUID_FACTURA' => null, 'UUID_PAYMENT' => null,
                 'PROCESSED_AT' => null,
                 'CREATED_AT' => '2026-10-15 08:00:00',
+            ],
+            [
+                'UUID_JOB' => 'job-3', 'UUID_INTENT' => 'intent-3',
+                'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PROCESSING',
+                'ATTEMPTS' => '2', 'AVAILABLE_AT' => '2026-10-15 08:00:00',
+                'LOCKED_AT' => '2026-10-15 08:00:00', 'HAS_OWNER' => '1',
+                'STALE_PROCESSING_CANDIDATE' => '1', 'HAS_ERROR' => '0',
+                'UUID_FACTURA' => null, 'UUID_PAYMENT' => null,
+                'PROCESSED_AT' => null, 'CREATED_AT' => '2026-10-15 08:00:00',
+            ],
+            [
+                'UUID_JOB' => 'job-4', 'UUID_INTENT' => 'intent-4',
+                'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PROCESSING',
+                'ATTEMPTS' => '1', 'AVAILABLE_AT' => '2026-10-15 08:00:00',
+                'LOCKED_AT' => '2026-10-15 08:00:00', 'HAS_OWNER' => '1',
+                'STALE_PROCESSING_CANDIDATE' => '0', 'HAS_ERROR' => '0',
+                'UUID_FACTURA' => null, 'UUID_PAYMENT' => null,
+                'PROCESSED_AT' => null, 'CREATED_AT' => '2026-10-15 08:00:00',
             ],
         ];
     }
@@ -168,7 +191,14 @@ PHP_SRC,
                 && str_contains($stderr, 'Usage:'),
             'found' => $exit === 0 && $stderr === '' && $events === $expectedEvents
                 && is_array($data) && $data['ok'] === true && $data['found'] === true
-                && $data['count'] === 2 && $data['settlement_verified'] === false
+                && $data['count'] === 4 && $data['settlement_verified'] === false
+                && $data['stale_after_minutes'] === 15
+                && $data['jobs'][0]['stale_processing_candidate'] === false
+                && $data['jobs'][1]['stale_processing_candidate'] === false
+                && $data['jobs'][2]['stale_processing_candidate'] === true
+                && $data['jobs'][2]['requires_review'] === true
+                && $data['jobs'][3]['stale_processing_candidate'] === false
+                && $data['jobs'][3]['requires_review'] === false
                 && $data['jobs'][0]['requires_review'] === false
                 && $data['jobs'][1]['requires_review'] === true
                 && $data['jobs'][0]['uuid_factura'] === 'fact-1'
