@@ -681,6 +681,15 @@ final class VerifactuFiscalPdfRendererTest
             'Desglose' => ['DetalleDesglose' => $details],
         ];
 
+        // Synthetic official AEAT recipient mirrors the invoice selected at
+        // issuance; a full PDF must never silently reinterpret its NIF/IDOtro.
+        if (!in_array((string) $invoice['type'], ['F2', 'R5'], true)) {
+            $record['Destinatarios'] = ['IDDestinatario' => [[
+                'NombreRazon' => (string) ($payload['billing']['name'] ?? ''),
+                'NIF' => strtoupper((string) ($payload['billing']['nif'] ?? '')),
+            ]]];
+        }
+
         $snapshot['payload']['fiscal_snapshot']['issuer']['nif'] = 'G00000000';
         $snapshot['payload']['fiscal_snapshot']['issuer']['name'] = 'Associacio PrisMa';
         $snapshot['payload']['fiscal_snapshot']['issuer']['address'] = 'Carrer de Prova 12';
