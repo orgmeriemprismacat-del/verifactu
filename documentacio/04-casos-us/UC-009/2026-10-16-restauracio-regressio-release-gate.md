@@ -28,6 +28,8 @@ La pàgina i el bridge AEAT d'intranet mantenen HTTP 503 incondicional. Cap merg
 
 **Revisió estàtica:** presència de la classe i tres escenaris crítics; convocatòria exactament una vegada; filtre i passos de workflow preservats. **PASS estàtic**.
 
-**Pendent d'executar al checkout adequat:** `php -l sif/tests/run-uc009-tests.php`, `php -l sif/tests/Unit/AeatReleaseGateTest.php`, `php sif/tests/run-uc009-release-gate-pure.php`, `php sif/tests/run-uc009-tests.php` amb MySQL 8 de proves i extensions necessàries. Aquest canvi no acredita execució de tota la suite. Separar CI amb passos, verificació PRE i prova AEAT real.
+**PASS de sintaxi (PHP 8.4.24):** `php -l` sobre còpia de `sif/tests/run-uc009-tests.php` amb blob **exacte** `c3301a6f77bbb911d9f0094df1f859a58a240e6e`, verificat amb `git hash-object`. Resultat: `No syntax errors detected`. No equival a executar els tests.
+
+**Pendent d'executar al checkout adequat:** `php -l sif/tests/Unit/AeatReleaseGateTest.php`, `php sif/tests/run-uc009-release-gate-pure.php`, `php sif/tests/run-uc009-tests.php` amb MySQL 8 de proves i extensions necessàries. Aquest canvi no acredita execució de tota la suite. Separar CI amb passos, verificació PRE i prova AEAT real.
 
 **Estat:** candidata de desenvolupament DRAFT. UC-009 NO TANCADA. PRE/PROD NO-GO.
