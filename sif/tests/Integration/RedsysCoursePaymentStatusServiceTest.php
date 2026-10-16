@@ -72,11 +72,12 @@ final class RedsysCoursePaymentStatusServiceTest
 
         $db->prepare(
             "UPDATE redsys_callback_queue
-             SET STATUS = 'PROCESSED', UUID_FACTURA = ?, UUID_PAYMENT = ?, PROCESSED_AT = NOW()
+             SET STATUS = 'PROCESSED', UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW()
              WHERE ID = ?"
         )->execute([
             '11111111-1111-4111-8111-111111111111',
             '22222222-2222-4222-8222-222222222222',
+            '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}', 
             $job['ID'],
         ]);
 
@@ -260,10 +261,10 @@ final class RedsysCoursePaymentStatusServiceTest
             ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
         $db->prepare(
             "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
-             UUID_FACTURA = ?, UUID_PAYMENT = ?, PROCESSED_AT = NOW() WHERE ID = ?"
+             UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW() WHERE ID = ?"
         )->execute([
             '11111111-1111-4111-8111-111111111111',
-            '22222222-2222-4222-8222-222222222222', $job['ID']
+            '22222222-2222-4222-8222-222222222222', '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}',  $job['ID']
         ]);
 
         // This intentionally mutates only the disposable test schema.
@@ -287,10 +288,10 @@ final class RedsysCoursePaymentStatusServiceTest
             ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
         $db->prepare(
             "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
-             UUID_FACTURA = ?, UUID_PAYMENT = ?, PROCESSED_AT = NOW() WHERE ID = ?"
+             UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW() WHERE ID = ?"
         )->execute([
             '11111111-1111-4111-8111-111111111111',
-            '22222222-2222-4222-8222-222222222222', $job['ID']
+            '22222222-2222-4222-8222-222222222222', '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}',  $job['ID']
         ]);
 
         $db->prepare('UPDATE redsys_notifications SET IDPAG = ? WHERE DS_ORDER = ?')
@@ -317,12 +318,12 @@ final class RedsysCoursePaymentStatusServiceTest
         // another existing intent UUID that satisfies the reference FK.
         $db->prepare(
             "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
-             UUID_INTENT = ?, UUID_FACTURA = ?, UUID_PAYMENT = ?, PROCESSED_AT = NOW()
+             UUID_INTENT = ?, UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW()
              WHERE ID = ?"
         )->execute([
             $otherIntent['UUID_INTENT'],
             '11111111-1111-4111-8111-111111111111',
-            '22222222-2222-4222-8222-222222222222', $job['ID']
+            '22222222-2222-4222-8222-222222222222', '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}',  $job['ID']
         ]);
         $result = $this->service()->status($db, '063000000853', 853);
         Assert::same('REVIEW', $result['status']);
@@ -342,10 +343,10 @@ final class RedsysCoursePaymentStatusServiceTest
             ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
         $db->prepare(
             "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
-             UUID_FACTURA = ?, UUID_PAYMENT = ?, PROCESSED_AT = NOW() WHERE ID = ?"
+             UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW() WHERE ID = ?"
         )->execute([
             '11111111-1111-4111-8111-111111111111',
-            '22222222-2222-4222-8222-222222222222', $job['ID']
+            '22222222-2222-4222-8222-222222222222', '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}',  $job['ID']
         ]);
         // Synthetic corruption only in the resettable sif_test* database.
         $db->prepare('UPDATE redsys_notifications SET IMPORT = ? WHERE DS_ORDER = ?')
