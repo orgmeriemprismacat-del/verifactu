@@ -4,6 +4,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
 
 final class InvoiceBeforePaymentCommandService
 {
@@ -106,8 +107,22 @@ final class InvoiceBeforePaymentCommandService
             throw new \RuntimeException('Invoice-before-payment issuer is not configured');
         }
 
-        $result = $this->issuer->issueBeforePayment($prepared['input']);
+        // UC-069: the SIF recomputes the same immutable preview and verifies
+        // its explicit confirmation BEFORE issuing. Store fiscal acceptance
+        // atomically with the real invoice, never in a detached best-effort log.
+        $confirmation = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $prepared, $expectedFingerprint, $actorId, $context
+        );
+        $recorder = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $result = $this->issuer->issueBeforePayment(
+            $prepared['input'],
+            static function (\PDO $db, array $invoice) use ($recorder, $confirmation): void {
+                $recorder->record($db, $confirmation, $invoice);
+            }
+        );
 
+        $result['fiscal_confirmation_hash'] = $prepared['fingerprint'];
+        $result['fiscal_confirmation_version'] = 1;
         $result['action'] = 'confirm';
         $result['fingerprint'] = $prepared['fingerprint'];
         $result['fingerprint_verified'] = true;
