@@ -81,6 +81,16 @@ for (const file of manifest.webRuntimeFiles || []) {
 }
 copy('sif/config/pay-domain.development.runtime-secrets.example.ini','configuration/pay-domain.development.runtime-secrets.example.ini');
 const payPrefix = 'pay-dev/htdocs/private/checkout-release/';
+// Reviewed CURS return dependencies are PAY-only, never public WEB handlers.
+// Keep the broad legacy manifest unchanged; final package hashes include this explicit delta.
+const courseReturnFiles = [
+    'inc/PayCourseReturnContext.php', 'inc/PayCourseStatusClient.php',
+    'ajax/consultar_estat_pagament_curs.php', 'js1619773569/pay-course-return.js',
+];
+for (const file of courseReturnFiles) {
+    if (!dependencies.includes(file)) throw new Error('Missing declared return dependency: ' + file);
+    if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
+}
 const delivered = new Set(files.filter(file => file.destination.startsWith(payPrefix))
     .map(file => file.destination.slice(payPrefix.length)));
 const missingRuntimeDependencies = dependencies.filter(file => !delivered.has(file));

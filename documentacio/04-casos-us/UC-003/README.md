@@ -1,5 +1,19 @@
 # UC-003 — Processar cobrament Redsys asíncron
 
+## Revalidació consolidada 15/10/2026
+
+[Auditoria i consolidació](auditoria-consolidacio-2026-10-14.md) · [evidència CLI](evidencia-cli-2026-10-14.json).
+
+Base actual de consolidació: `main@d3a7f647770f2b9995502af99eb3f537f4d0399d`, que ja integra selectivament #898 (journal signat, lock per DS_ORDER, re-check del claim abans d'efectes i guards del worker). **UC-003 continua PARCIAL i sense GO PRE/PROD.**
+
+El delta propi d'aquest dossier corregeix exclusivament la frontera del CLI i el seu comptatge terminal: opcions desconegudes/duplicades fallen abans de config/BD, i només un resultat coherent `ok=true + uuid_factura + uuid_payment` compta com a processat. No duplica `RedsysCallbackWorker`, callback, queue repository ni custòdia de #898.
+
+Les proves de concurrència i recuperació postcommit **ja existeixen al main actual**: `RedsysIngressRecoveryTest` cobreix worker obsolet/reaper amb lock, i `ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt` cobreix retry després del commit sense segona F1/CHARGE. En aquesta represa s'han revisat estàticament, però **no s'han reexecutat amb MySQL**.
+
+**SUPERADA PER aquesta revalidació**, només per als punts contrastats: les lectures antigues que presentaven fencing/resultat terminal/pre-effect claim guard com a absents. Es conserva íntegrament l'antecedent del 09/10 a continuació.
+
+## Antecedent del 09/10/2026 — conservat
+
 Reconciliació documental **del 09/10/2026**, creada sobre `main` a `eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`. No certifica producció ni acceptació final.
 
 - [00 — Fitxa funcional, quatre estats i problemes](00-fitxa-funcional-quatre-estats.md)

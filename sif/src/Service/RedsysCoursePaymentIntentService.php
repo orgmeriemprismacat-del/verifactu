@@ -884,7 +884,7 @@ final class RedsysCoursePaymentIntentService
         $matches = (int) ($intent['IDPAG'] ?? 0) === $idpag
             && (string) ($intent['SOURCE_TYPE'] ?? '') === 'USOC_ALUMNE'
             && (string) ($intent['SOURCE_ID'] ?? '') === (string) $inscriptionId
-            && number_format((float) ($intent['EXPECTED_AMOUNT'] ?? 0), 2, '.', '') === $amount
+            && $this->amountEquals($intent['EXPECTED_AMOUNT'] ?? null, $amount)
             && (string) ($intent['CURRENCY'] ?? '') === 'EUR'
             && (string) ($intent['TERMINAL'] ?? '') === $terminal;
 
@@ -995,10 +995,16 @@ final class RedsysCoursePaymentIntentService
 
     private function amountEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        if ((!is_string($left) && !is_int($left))
+            || (!is_string($right) && !is_int($right))) {
+            return false;
+        }
+        try {
+            return $this->cents($left, 'stored intent amount')
+                === $this->cents($right, 'requested intent amount');
+        } catch (SifException $exception) {
+            return false;
+        }
     }
 
     private function positiveInt(mixed $value, string $label): int
@@ -1013,6 +1019,11 @@ final class RedsysCoursePaymentIntentService
 
     private function cents(mixed $value, string $label): int
     {
+        // Never turn a JSON float into an apparently exact monetary string:
+        // its original decimal precision may already have been lost.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation("Invalid {$label}: exact decimal required");
+        }
         $raw = trim(str_replace(',', '.', (string) $value));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
             throw SifException::validation("Invalid {$label}");

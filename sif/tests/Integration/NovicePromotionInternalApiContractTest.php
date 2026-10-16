@@ -29,7 +29,9 @@ final class NovicePromotionInternalApiContractTest
         Assert::stringContainsString('currentLegacyStatus === $desiredLegacyStatus', $endpoint);
         Assert::stringContainsString('pendent de reconciliació', $endpoint);
         Assert::stringContainsString('LegacyNoviceDecisionWriter', $endpoint);
-        Assert::same(false, str_contains($endpoint, "http_response_code(503);"));
+        Assert::stringContainsString('UC111_SECRETARY_CUTOVER_PENDING', $endpoint);
+        Assert::same(true, strpos($endpoint, 'http_response_code(503);') < strpos($endpoint, "include ("));
+        Assert::same(true, strpos($endpoint, 'return;') < strpos($endpoint, "include ("));
         Assert::same(false, str_contains($endpoint, 'sendMsgValidatCurosProfessorNovell('));
         Assert::same(false, str_contains($writer, 'MailSMTP'));
         Assert::same(false, str_contains($writer, 'mail('));

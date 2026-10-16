@@ -10,6 +10,21 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 $uc015ConfirmationCookie = 'uc015_pack_confirmation';
 $uc015ConfirmationCookiePath = '/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php';
 
+$rejectUc015Confirmation = static function (int $status = 400) use (
+    $uc015ConfirmationCookie, $uc015ConfirmationCookiePath
+): never {
+    setcookie($uc015ConfirmationCookie, '', [
+        'expires' => time() - 3600,
+        'path' => $uc015ConfirmationCookiePath,
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+    http_response_code($status);
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Aquest enllaç de confirmació no és vàlid o ha caducat. Torna a obrir l\'enllaç original o contacta amb secretaria. No repeteixis el pagament.');
+};
+
 $setUc015ConfirmationCookie = static function ($token) use (
     $uc015ConfirmationCookie,
     $uc015ConfirmationCookiePath
@@ -24,7 +39,23 @@ $setUc015ConfirmationCookie = static function ($token) use (
 };
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
-    $postedToken = trim((string) ($_POST['confirmationToken'] ?? ''));
+    $posted = $_POST['confirmationToken'] ?? null;
+    $postedToken = is_string($posted) ? trim($posted) : '';
+    $payHost = (string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST);
+    $allowedHosts = [$payHost];
+    $allowedOrigins = [PrismaPayUrls::base()];
+    try {
+        $allowedHosts[] = (string) parse_url(PrismaPayUrls::webBase(), PHP_URL_HOST);
+        $allowedOrigins[] = PrismaPayUrls::webBase();
+    } catch (Throwable) {
+        // TEST has no WEB origin; never fall back to production.
+    }
+    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+    if (!in_array($host, $allowedHosts, true)
+        || !in_array($origin, $allowedOrigins, true)) {
+        $rejectUc015Confirmation(403);
+    }
     if (strlen($postedToken) <= 2048
         && preg_match('/^v2\.[A-Za-z0-9_-]+$/D', $postedToken) === 1
     ) {
@@ -45,7 +76,7 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) === 'POST') {
         exit;
     }
     else {
-        http_response_code(400);
+        $rejectUc015Confirmation();
     }
 }
 else {
@@ -59,9 +90,15 @@ else {
             $pathMatch
         ) === 1
     ) {
+        if (strlen($pathMatch[1]) > 2048) $rejectUc015Confirmation();
         $setUc015ConfirmationCookie($pathMatch[1]);
         header('Location: /packs/confirmacio/', true, 303);
         exit;
+    }
+    if (is_string($requestPath)
+        && str_starts_with($requestPath, '/packs/confirmacio/')
+        && $requestPath !== '/packs/confirmacio/') {
+        $rejectUc015Confirmation();
     }
 }
 ?>
@@ -81,9 +118,9 @@ else {
 		catch (e) {
 			token = '';
 		}
-		if (!/^v2\.[A-Za-z0-9_-]+$/.test(token)) {
-			window.history.replaceState(null, document.title, window.location.pathname);
-			return;
+		window.prismaPackTokenExchange = true;
+		if (token.length > 2048 || !/^v2\.[A-Za-z0-9_-]+$/.test(token)) {
+			token = ''; // Terminal POST rejection clears any previous cookie.
 		}
 		window.history.replaceState(null, document.title, '/packs/confirmacio/');
 		var form = document.createElement('form');
@@ -108,10 +145,6 @@ else {
    <style>.url-no-mostrar{display:none}</style>
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
    <script src="/js1619773569/jquery-3.5.1.min.js"></script>
-   <script>
-      let pathNom = "/json/confirmacio_regal_curs.jsonld";
-      $.getJSON(pathNom,function(data){$("<script/>",{"type":"application/ld+json",html:JSON.stringify(data)}).appendTo("head");});
-   </script>
 </head>
 <body class="index">
    <header></header>

@@ -1,4 +1,10 @@
-<?php require_once __DIR__ . '/inc/PrismaPayUrls.php'; ?>
+<?php
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
@@ -10,7 +16,7 @@
    <meta charset="utf-8">
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
-   <?php include("./inc/buscarMetaTags.php");flush();?>
+   <title>Estat del pagament · PrisMa</title>
    <style>.url-no-mostrar{display:none}</style>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
    <script src="/js1619773569/jquery-3.5.1.min.js"></script>
@@ -28,11 +34,9 @@
       <div class='container' id='notfound'>
          <div class='col-md-12'>
             <div class='page-error-content text-center'>
-               <h1>El pagament s'ha registrat correctament</h1>
-               <p class='mb-4'>El pagament s'ha registrat correctament.
-               Consulta la safata d'entrada o el correu brossa (<em>spam</em>)
-               del teu correu electrònic
-               per comprovar que has rebut el missatge de confirmació del pagament.</p>
+               <h1>Pagament pendent de confirmació</h1>
+               <p class='mb-4'>El retorn del TPV no confirma per si sol que el cobrament s'hagi registrat. No repeteixis el pagament mentre no tinguis la confirmació del sistema o de secretaria.</p>
+               <p><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
             </div>
          </div>
       </div>
@@ -42,7 +46,7 @@
    ?>
 	<footer class="prisma-footer"></footer>
    <script async>
-      var headerCSS;
+      var headerCSS = '';
       if(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
          headerCSS += "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.0' />";
       }

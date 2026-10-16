@@ -1,0 +1,58 @@
+# UC-106 — Inscripció persistent abans del pagament
+
+**Estat vigent 16/10/2026:** branca #933 reconciliada amb `main@c3480e175eb1b1015c6df021c577022576521187`; codi verificat `7a90a1981af68eca5792842091bb9a9a6a864966`. Preparació de branca completada; **gate d'integració pendent**, PR draft i UC PARCIAL / NO-GO. Sense merge ni desplegament.
+
+- [Tall vigent, propietaris, proves i bloquejos (apartat 19)](00-auditoria-i-consolidacio-2026-10-15.md#19-tall-vigent--preparació-tècnica-coordinada-16102026).
+- [Evidència reproduïble de preparació](../../05-proves-i-evidencies/UC-106/2026-10-16-preparacio-tecnica.json).
+- #933 conserva les correccions WEB. **#938 és l'única propietària del lector PAY/SIF i de les tres proves SIF traslladades**; el guard SIF no forma part del delta de #933.
+- Proves d'aquest tall: dues Node UC106 i wiring UC014 **PASS**; 18/18 hashes de fonts coincidents. PHP/MySQL absents, E2E no executat; CI verd no acreditat.
+- #900 conserva writers i classificació USOC; #937 precheck/mutex; UC-014 intenció/callback/recuperació. Dependències encara obertes.
+- DEC-UC106-2026-10-16-01: matrícula sense caducitat automàtica; UC-115 PAUSADA; no implica plaça reservada.
+
+**SUPERADA PER aquest tall la informació d'estat i propietat del lector que segueix.** Es conserva com a històric, amb resultats limitats als seus SHA.
+
+<details>
+<summary>Històric d'auditoria i evidències</summary>
+
+# UC-106 — Crear reserva o inscripció abans del pagament
+
+**Estat:** PARCIAL per a matrícula persistent pendent de cobrament; control de places UC-115 PAUSAT i fora de l'abast de tancament actual. **Tall de codi:** `main@6f72def5b5b638e0582733a174190da7717bd9c6` (15/10/2026).
+
+- [Auditoria, recorregut executable, comparació d'orígens, proves i dependències](00-auditoria-i-consolidacio-2026-10-15.md).
+- [Evidència de proves offline, tall històric PHP i guard nou WEB/PAY](../../05-proves-i-evidencies/UC-106/2026-10-16-regressio-offline-matricula-persistent.md).
+- [Regressió executable del pagament diferit WEB (8/8 PASS PHP, sense BD)](../../../web/tests/uc106_deferred_course_payment_policy_test.php), amb [evidència dels SHA i sortida](../../05-proves-i-evidencies/UC-106/2026-10-16-regressio-offline-matricula-persistent.md).
+- [Diagnòstic agregat només lectura dels IDPAG compartits](../../../web/database/diagnostics/UC106_SHARED_IDPAG_READ_ONLY.sql) (no executat en dades del projecte).
+- [Fitxa històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-106.md) i [UML històric](../../../documentacio-pendent-validacio/07-uml-integrat/uc-106-crear-reserva-abans-pagament.md), preservats sense promoció automàtica.
+- [Decisions canòniques](../../../00-control/01-governanca/registre-decisions.md) i [protocol de decisions](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md).
+
+**Coherència d'estats al pagament:** el selector AJAX ara admet `INSC CURS=M` només per a CURS (i tipologia legacy no T), igual que el lector de curs i PAY/SIF. **No** obre TALLER M, explícitament ajornat. Registre del canvi i de les 9 proves SQL sintètiques a [l'apartat 15 del dossier](00-auditoria-i-consolidacio-2026-10-15.md) i a [l'evidència de proves](../../05-proves-i-evidencies/UC-106/2026-10-16-regressio-offline-matricula-persistent.md). MySQL/HTTP/TPV no verificats.
+
+**Canvi executable en branca:** quatre lectors del pagament de CURS individual rebutgen qualsevol altre registre amb el mateix IDPAG, inclosa una matrícula inactiva: selector AJAX, pantalla WEB, POST directe JasomNovicePaymentGate i lector PAY/SIF. El text WEB no promet reserva de plaça. No s'ha alterat l'alta POST ni els processadors de cobrament/factura. El merge virtual preserva les millores de main.
+
+**Evidència vigent:** dos lots PHP sense BD amb proves realment executades: **8/8 PASS** del lector SIF i **8/8 PASS** del pagament diferit WEB (total **16/16 PASS**, sobre els seus blobs Git exactes); sintaxi PHP PASS; Node --check del test exacte PASS; **33/33 verificacions estructurals** sobre fonts reals GitHub en branca i fusió virtual, i predicat SQLite sintètic 6/6 PASS. **No executat:** 6 integracions MySQL, proves d'escriptors concurrents, Redsys/SMTP, cron, E2E i diagnòstic sobre dades reals. El test Node complet en un checkout WEB íntegre encara no s'ha executat. Aquesta evidència no acredita producció.
+
+**Clau:** `reserveIdPag()` no reserva plaça; una `commercial_operation` o `redsys_payment_intent` tampoc no prova aforament. Els writers comercials de `main` superen les afirmacions tècniques d'absència del dossier antic, però la UC continua sense orquestració de capacitat acreditada. Decisió aprovada 16/10/2026 (DEC-UC106-2026-10-16-01): la inscripció no caduca automàticament per no haver pagat; el venciment de la intenció Redsys és independent. Verificar encara el reintent i la correlació sense doble alta. No implementar caducitat o alliberament de plaça mentre UC-115 estigui pausada.
+
+## Tall executiu complementari — 16/10/2026
+
+**Regla de decisió vigent en aquesta PR, encara no integrada a main:** DEC-UC106-2026-10-16-01. Matricula acadèmica persistent sense cobrament i sense caducitat automàtica. UC-115 **PAUSADA** (cap garantia de plaça). La caducitat tècnica de Redsys no anul·la la matrícula.
+
+**Correcció del consumidor CURS (en branca #933):** [`PagamentCursAutomatic.php`](../../../web/PagamentCursAutomatic.php) usa `mysqli_stmt->num_rows` com a propietat, no com a mètode (quatre punts), conserva el binding IDPAG com a cadena i no imprimeix l'IDPAG cru en errors. Tant aquesta vista com [`JasomNovicePaymentGate.php`](../../../web/inc/JasomNovicePaymentGate.php) rebutgen `TIPUS_INSC='T'` a CURS; el selector WEB conserva la via TALLER 0/1 i no obre TALLER M. Les lectures no creen cap matrícula ni cap cobrament. **SUPERADA PARCIALMENT** l'afirmació de l'apartat 10 del dossier que la vista WEB ja estava completament coberta: l'ús de `num_rows()` era incompatible amb `mysqli_stmt`.
+
+**Prova d'aquest nou tall:** [test estructural UC106](../../../web/tests/uc106_course_idpag_uniqueness_test.cjs) executat en V8 amb `require('node:fs')` emulat contra els blobs exactes de la branca GitHub, **39/39 assercions PASS**. No és una execució Node CLI amb checkout íntegre. Els 16/16 PHP offline del tall anterior es conserven com a evidència històrica, però no s'han repetit sobre aquest HEAD; MySQL/HTTP/TPV/SMTP/DEV/PRE continuen **NO EXECUTATS**.
+
+**Dependència sense codi competidor:** [#938](https://github.com/orgmeriemprismacat-del/verifactu/pull/938) modifica també `sif/src/Repository/LegacyCourseSnapshotRepository.php` (USOC i precisió). El lector SIF de CURS encara necessita excloure explícitament TALLER, **preservant tant l'unicitat IDPAG de #933 com el codi USOC de #938**; [incidència amb prova i fitxer a #938](https://github.com/orgmeriemprismacat-del/verifactu/pull/938#issuecomment-6206982111). No s'ha creat cap canvi competidor a SIF.
+
+[Detall executiu, classificació i recuperació](00-auditoria-i-consolidacio-2026-10-15.md#18-revalidació-executiva-de-la-lectura-mysqli-i-la-frontera-curstaller-16102026) i [evidència de 39 assercions](../../05-proves-i-evidencies/UC-106/2026-10-16-regressio-offline-matricula-persistent.md). **UC-106 PARCIAL / NO-GO** fins a coordinació de dependències i proves d'entorn. Sense merge, desplegament, FTP, migracions ni flags.
+
+## Annex complementari · inventari operatiu de no-caducitat (16/10/2026)
+
+- [Inventari, límits de credencials i crons, recuperació d'errors i distinció entre TTL Redsys i matrícula](01-no-caducitat-inventari-operatiu-2026-10-16.md).
+- [SQL SELECT-only de metadades WEB](../../../web/database/diagnostics/UC106_ACADEMIC_EXPIRY_INVENTORY_READ_ONLY.sql) i [prova del contracte de només lectura](../../../web/tests/uc106_academic_expiry_inventory_readonly_test.cjs): **18/18 PASS de comprovacions estructurals en V8 amb adaptadors sobre blobs GitHub; MySQL no executat**. Aquest diagnòstic no tracta dades d'alumnes i no detecta crons de hosting.
+- **Tall complementari executat:** la prova estructural prèvia de la PR #933 (`uc106_course_idpag_uniqueness_test.cjs`) s'ha repetit sobre els seus fitxers exactes de HEAD `6c0fd2cb20e66af52e514f2e10b7da163e6cecc5`: **39/39 PASS en V8 amb adaptadors**. No equiparar aquest resultat a Node CLI íntegre, MySQL, PHP real, HTTP ni Redsys.
+- **Precisió revalidada contra main:** `RedsysPaymentIntentService::assertUnexpiredExistingIntent()` ja rebutja el reús d'una intenció PENDING caducada a main; `RedsysCoursePaymentStatusService` encara pot exposar PENDING sense comprovar `EXPIRES_AT`. Aquesta segona lectura és un pendent a coordinar amb UC-112/#935, no una caducitat de matrícula.
+- La decisió `DEC-UC106-2026-10-16-01` continua **en aquesta PR, no en main**. Les proves MySQL/SMTP, dos POST concurrents, crons reals, recuperació `DS_ORDER` i E2E WEB-DEV/PAY-DEV i PRE continuen **NO EXECUTATS**. **UC-106 PARCIAL / NO-GO**; UC-115 PAUSADA.
+
+Cap merge, desplegament, FTP, execució SQL d'entorn, migració o activació de flags.
+
+</details>

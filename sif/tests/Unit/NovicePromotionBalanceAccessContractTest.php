@@ -17,13 +17,13 @@ final class NovicePromotionBalanceAccessContractTest
         }
 
         Assert::stringContainsString('public function reserveForHolder(', $source);
-        Assert::stringContainsString("return $this->reserve(
-            $db,
+        Assert::stringContainsString("return \$this->reserve(
+            \$db,
             '',", $source);
-        Assert::stringContainsString("'HOLDER|' . hash('sha256', $partyKey)", $source);
+        Assert::stringContainsString("'HOLDER|' . hash('sha256', \$partyKey)", $source);
         Assert::stringContainsString("WHERE e.HOLDER_PARTY_KEY = ?", $source);
         Assert::stringContainsString("LEFT JOIN novice_promotion_code_outbox", $source);
-        Assert::stringContainsString("($usesCode && $right['DELIVERY_STATUS'] !== 'SENT')", $source);
+        Assert::stringContainsString("(\$usesCode && \$right['DELIVERY_STATUS'] !== 'SENT')", $source);
         Assert::stringContainsString('A single promotional balance is required for this authenticated person.', $source);
     }
 }

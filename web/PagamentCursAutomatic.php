@@ -28,12 +28,16 @@ class PagamentCursAutomatic {
       $connexio = new ConnexioBBDDSTMT();
    	$connexio->connectarBD();
 
-      $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')";
+      $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
+         AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> 'T')
+         AND NOT EXISTS (SELECT 1 FROM inscripcions AS other
+                         WHERE other.IDPAG = inscripcions.IDPAG
+                           AND other.ID <> inscripcions.ID)";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("d", $idPag);
+		$stmt->bind_param("s", $idPag);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() == 1 ) {
+		if ( $stmt->num_rows == 1 ) {
 			$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc);
 			$stmt->fetch();
          require_once 'Text.php';
@@ -108,12 +112,10 @@ class PagamentCursAutomatic {
             $this->dataf = null;
          }
 		}
-      else if ( $stmt->num_rows() > 1 ) {
-        echo $idPag;
+      else if ( $stmt->num_rows > 1 ) {
          throw new Exception('',1512);
 		}
       else {
-        // echo $idPag;
          throw new Exception('',1502);
 		}
       $connexio->closeStmt();
@@ -303,10 +305,10 @@ class PagamentCursAutomatic {
         $connexio->connectarBD();
         $cnsInsc = "SELECT ID FROM recent_titulat WHERE ID_INSC = ?";
         $stmt=$connexio->prepare($cnsInsc);
-        $stmt->bind_param("d", $idInsc);
+        $stmt->bind_param("i", $idInsc);
         $stmt->execute();
         $stmt->store_result();
-        if ( $stmt->num_rows() == 1 ) {
+        if ( $stmt->num_rows == 1 ) {
           $recentTitulat = 1;
         }
         $connexio->closeStmt();
@@ -314,13 +316,14 @@ class PagamentCursAutomatic {
       }
 
       $titolPage = "Pagament d'inscripci&oacute";
+      $vistaPag = '';
 
       if ($faltaPagarCents > 0) {
          if ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
             if ( $recentTitulat == 1 )
                $vistaPag .= $this->__mostrarPagamentTargeta(1);
             else
-               $vistaPag .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>";
+               $vistaPag .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades per completar el pagament de la inscripció.</p>";
          }
          else {
             $vistaPag .= $this->__mostrarPagamentTargeta(1);
@@ -372,10 +375,10 @@ class PagamentCursAutomatic {
          $connexio->connectarBD();
          $cnsInsc = "SELECT ID FROM recent_titulat WHERE ID_INSC = ?";
          $stmt=$connexio->prepare($cnsInsc);
-         $stmt->bind_param("d", $idInsc);
+         $stmt->bind_param("i", $idInsc);
          $stmt->execute();
          $stmt->store_result();
-         if ( $stmt->num_rows() == 1 ) $recentTitulat = 1;
+         if ( $stmt->num_rows == 1 ) $recentTitulat = 1;
          $connexio->closeStmt();
          $connexio->desconectarBD();
       }
@@ -395,8 +398,7 @@ class PagamentCursAutomatic {
       )
         $mostrar .= $this->__mostrarPagamentTargeta(2);
       else if ($this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 1 )
-        $mostrar .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el
-        procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>";
+        $mostrar .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades per completar el pagament de la inscripció.</p>";
 
       $mostrar .= $this->__modalError();
 
@@ -499,16 +501,17 @@ class PagamentCursAutomatic {
          }
       }
 
+      $mostrar = '';
       if ( $this->validDesc == 1 ) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
-         $formNom .= str_replace($names_template, $names_function, $inputNom);
+         $formNom = str_replace($names_template, $names_function, $inputNom);
 
          $inputDni = $templates->getTemplate_Web_Formulari_Dni();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
-         $formDni .= str_replace($names_template, $names_function, $inputDni);
+         $formDni = str_replace($names_template, $names_function, $inputDni);
 
 
          $input = $templates->getTemplate_Web_Formulari_Fraccionat();
@@ -517,23 +520,18 @@ class PagamentCursAutomatic {
          'importPagare', 'import_erroni', 'import', 'importPagat');
          $formFracc = str_replace($names_template, $names_function, $input);
 
-         if ($this->obtenirFraccionat()) {
-            $valueInputPayOrig = $aPagar;
-            $valueInputPayPayed = $preuPagat;
+         // Client-side installment entry must be bounded by the remaining
+         // course balance, never by the historical full contract amount.
+         // PAY and SIF still recompute and authorise amounts from the DB.
+         $pendingCents = $this->moneyCents($aPagar) - $this->moneyCents($preuPagat);
+         if ($pendingCents <= 0) {
+            throw new RuntimeException('COURSE_PAYMENT_ALREADY_SETTLED');
          }
-         else {
-            // L'import enviat al checkout ha de ser sempre el saldo pendent,
-            // també si aquesta inscripció no està marcada com a fraccionada
-            // però ja té un cobrament parcial previ. Treballem en cèntims
-            // exactes per no introduir arrodoniments float abans del SIF.
-            $pendingCents = $this->moneyCents($aPagar) - $this->moneyCents($preuPagat);
-            if ($pendingCents <= 0) {
-               throw new RuntimeException('COURSE_PAYMENT_ALREADY_SETTLED');
-            }
-            $valueInputPayOrig = $aPagar;
-            $valueInputPayFalta = $this->moneyAmount($pendingCents);
-            $valueInputPayPayed = $preuPagat;
-         }
+         $valueInputPayFalta = $this->moneyAmount($pendingCents);
+         // The existing browser reads #import as the upper limit.
+         $valueInputPayOrig = $this->obtenirFraccionat()
+            ? $valueInputPayFalta : $aPagar;
+         $valueInputPayPayed = $preuPagat;
 
          $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
          if ($cutover) {

@@ -450,8 +450,8 @@ final class FiscalMapper
     private function percentage(mixed $value, string $label): string
     {
         $money = $this->money($value, $label);
-        $number = (float) $money;
-        if ($number < 0.0 || $number > 100.0) {
+        $basisPoints = $this->cents($money);
+        if ($basisPoints < 0 || $basisPoints > 10000) {
             throw SifException::validation("Invalid {$label}");
         }
 
@@ -460,26 +460,32 @@ final class FiscalMapper
 
     private function money(mixed $value, string $label): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation("Invalid {$label}");
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation("Invalid {$label}: exact decimal expected");
         }
-
-        $number = (float) $value;
-        if (!is_finite($number) || abs($number) > 999999999999.99) {
-            throw SifException::validation("Invalid {$label}");
+        $raw = trim((string) $value);
+        // Maintain the AEAT 12-digit euro range without rounding subcents.
+        if (preg_match('/^-?(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation("Invalid {$label}: exact cents required");
         }
-
-        return number_format($number, 2, '.', '');
+        return $this->fromCents($this->cents($raw));
     }
 
     private function cents(string $money): int
     {
-        return (int) round((float) $money * 100, 0, PHP_ROUND_HALF_UP);
+        $negative = str_starts_with($money, '-');
+        $absolute = $negative ? substr($money, 1) : $money;
+        [$whole, $fraction] = array_pad(explode('.', $absolute, 2), 2, '');
+        $cents = ((int) $whole * 100) + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+        return $negative ? -$cents : $cents;
     }
 
     private function fromCents(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        $negative = $cents < 0;
+        $absolute = abs($cents);
+        return ($negative ? '-' : '') . intdiv($absolute, 100) . '.'
+            . str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function requiredArray(array $value, string $key): array
