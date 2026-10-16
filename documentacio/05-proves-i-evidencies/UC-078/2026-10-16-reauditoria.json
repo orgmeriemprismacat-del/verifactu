@@ -1,0 +1,313 @@
+{
+  "date": "2026-10-16",
+  "uc": "UC-078",
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "main_rechecked": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "status": "PARTIAL",
+  "scope": "Selective source audit; filesystem custody regression; PDF pipeline static trace",
+  "runtime": "PHP 8.3.6 CLI Linux, no pdo_mysql or mysqli",
+  "sources": [
+    {
+      "path": "README.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "387f259d868d93c534b7522287ea178b8d3a6de0"
+    },
+    {
+      "path": "AGENTS.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3"
+    },
+    {
+      "path": "codi-drive/README.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "e8607ecc8d71bcf9be82755100f05f83fb4eb216"
+    },
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "c3573d393dae5c1204c1d0986f837a28cd6eaa18"
+    },
+    {
+      "path": "sif/README.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "86847e678a5d08b7f38179a020994cedd8f721e4"
+    },
+    {
+      "path": "documentacio/README.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "032f0d2803c38df4ff654711e84844e1d227e8ff"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/alumnes/descarregaFactura.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "0c3c1d923331409c909684e06d8864a3e57d03c5"
+    },
+    {
+      "path": "sif/config/ENVIRONMENTS.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "25876fadf65abbf6c51e9a73ec25cca7d26e7def"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "9a98b9ca1954be7e94ac27c76c20ec0620cd7940"
+    },
+    {
+      "path": "sif/scripts/recover-missing-pdf-jobs.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "b5225c983443173bc43e5e84482d1f39768b0c3f"
+    },
+    {
+      "path": "sif/scripts/run-document-worker.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "e9ca0e4c96c34e260fcd93ae628aae2b47030eb5"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/src/Repository/DocumentRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "c16b28fd85c56951eb2358056ba12d0fe7a6e446"
+    },
+    {
+      "path": "sif/src/Repository/DocumentJobRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "316e291ae705fe41d8e3e7f832182ef836c2d052"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceDocumentSnapshotRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "13c02c6ef3b00d6a3868dee6c5094f0974702d7d"
+    },
+    {
+      "path": "sif/src/Aeat/XmlCodec.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "098def05cd90f0b1446a5603b42fba219f82fbbd"
+    },
+    {
+      "path": "sif/src/Contract/DocumentStorageWriterInterface.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "5d53464cfcae727a206ca43d3c9108b96418e17e"
+    },
+    {
+      "path": "sif/src/Service/VerifactuDocumentRuntimeVerifier.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "95c411d506cfdc2fd59ad3d212c5a50522b4b469"
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentStore.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "f0cd570e0626347bd39dd8085846a864b4ab24f9"
+    },
+    {
+      "path": "sif/src/Service/FiscalDocumentJobProcessor.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "1f059a4f54b39eb20972697118bd25a3bc1f0a04"
+    },
+    {
+      "path": "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "6a98804ccda22444475253631369e042809510ea"
+    },
+    {
+      "path": "sif/src/Service/VerifactuFiscalPdfRenderer.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "62c65ba0240bb644b397237ebbda5ae774fcd814"
+    },
+    {
+      "path": "sif/src/Service/InvoiceDocumentAccessService.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "c8a81f2afa767af7e929b62eacb5a3687337d76a"
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentWriter.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "a9f70c6dddeac8a7e0541936f9f83c9aabf2b6ff"
+    },
+    {
+      "path": "sif/src/Service/InvoicePdfJobRecoveryService.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "a545497c65add093bbdd61763c1868702420666d"
+    },
+    {
+      "path": "sif/src/Service/AeatInvoiceQrUrlBuilder.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "8c083352284616eb8eccafa94b8f2e8113f656cf"
+    },
+    {
+      "path": "sif/src/Service/InvoiceService.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "c3fa418373b14752b1ad90b1e86c2776dfcd6127"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/public/api/documents/download.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "584c22ab6313b677feb7061a9becbbfc7903d2c7"
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-PDF-EMISSIO-TRANSVERSAL-2026-10-12.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "bfa52ef1bf2a8be3e838ab5a8795776fcb73c7a0"
+    },
+    {
+      "path": "00-control/01-governanca/DECISIO-RECUPERACIO-PDF-IMMUTABLE-2026-10-12.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "d0e4c6765ea5093ec7a9ffc4a5af2c85bef870be"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904"
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "1138901b8c50c0509c0cb8d7f348af2787dd7a06"
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "7cb7dcb57ffc85d10745a4d2004396654166e04e"
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-078.md",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "39c69d1724e93c6a61b5b2cfce49a66718e2f2c0"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/2026-10-14-pdf-worker-sql-e2e.json",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "5adee7563e091929fb559fae6ae1ffac64e0063f"
+    },
+    {
+      "path": "original/intranet/ajax/alumnes/descarregaFactura.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "188667c390d1367d834efb913671e498e427d581"
+    },
+    {
+      "path": "sif/tests/run-uc078-private-custody-pure.php",
+      "ref": "b177794cf5f8697868b921b4bb04d23b10e5f826",
+      "sha": "941ae0cab01d9eab60bb3d6e427844b253caceeb"
+    },
+    {
+      "path": "sif/tests/Integration/PrivateDocumentWriterTest.php",
+      "ref": "dbd4dfcde102c4e7cf82310852411f4d6c405f49",
+      "sha": "206b8d4a227d447bbf9534b37f4060365aabbcd8"
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentWriter.php",
+      "ref": "b177794cf5f8697868b921b4bb04d23b10e5f826",
+      "sha": "2c685662a429982dc8e65fae9ff1d9f70c403a0e"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-078/README.md",
+      "ref": "b177794cf5f8697868b921b4bb04d23b10e5f826",
+      "sha": "75cd78e9b0fe32d7d1bbc4bc55178c96b9d7745c"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-078/01-auditoria-consolidacio-2026-10-15.md",
+      "ref": "b177794cf5f8697868b921b4bb04d23b10e5f826",
+      "sha": "b716d291565aec6dcd120d94d03d1f90681e9be7"
+    },
+    {
+      "path": "sif/scripts/run-document-worker.php",
+      "ref": "95d75fc0500f3bdedf90ee048643c9a2aee6e828",
+      "sha": "5452fa70a7df5904957001e8a1e8e997c47235cd"
+    },
+    {
+      "path": "sif/tests/run-uc078-worker-root-boundary-pure.php",
+      "ref": "95d75fc0500f3bdedf90ee048643c9a2aee6e828",
+      "sha": "ae872701147ee4512fd50797e8fa77ecca860094"
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentRootGuard.php",
+      "ref": "95d75fc0500f3bdedf90ee048643c9a2aee6e828",
+      "sha": "b41129267102b0869f26f4e9639b947fcd7735af"
+    }
+  ],
+  "source_validation": "Git blob SHA-1 matched local bytes before final runs; selective sources, not full checkout",
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc078-private-custody-pure.php",
+      "branch": 928,
+      "test_commit": "dbd4dfcde102c4e7cf82310852411f4d6c405f49",
+      "writer_blob": "2c685662a429982dc8e65fae9ff1d9f70c403a0e",
+      "result": "PASS",
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "command": "same runner with only writer replaced by main blob a9f70c6dddeac8a7e0541936f9f83c9aabf2b6ff",
+      "result": "EXPECTED_NEGATIVE_CONTROL",
+      "passed": 3,
+      "failed": 3,
+      "exit": 1
+    },
+    {
+      "command": "php sif/tests/run-uc078-worker-root-boundary-pure.php",
+      "branch": 977,
+      "ref": "95d75fc0500f3bdedf90ee048643c9a2aee6e828",
+      "result": "PASS",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "command": "php -l, 33 PHP source copies",
+      "result": "PASS",
+      "passed": 33,
+      "failed": 0
+    }
+  ],
+  "static_failures": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "reason": "PrivateDocumentRootGuard missing from allowlist",
+      "owners": [
+        976,
+        967
+      ],
+      "implementation": 977
+    }
+  ],
+  "not_executed": [
+    "MySQL",
+    "HTTP/HMAC/ACL",
+    "New final PDF optical QR readback",
+    "SMTP/AEAT",
+    "hosting/FTP",
+    "Deferred crash #696",
+    "destructive suites",
+    "recover --apply",
+    "CI of published HEAD"
+  ],
+  "historical_evidence_only": {
+    "path": "documentacio/05-proves-i-evidencies/2026-10-14-pdf-worker-sql-e2e.json",
+    "commit": "c2d4ecb45e1ccb792bfec2708a0505dce76b59ba"
+  },
+  "actions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "migrations": false,
+    "flags": false,
+    "operational_database": false
+  }
+}
