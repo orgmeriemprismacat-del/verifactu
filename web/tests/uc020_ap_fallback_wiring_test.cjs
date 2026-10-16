@@ -34,6 +34,8 @@ check(api.includes("self::assertEntitlement($db, 1, $courseCode, $document, $pos
   'server must verify AP from source data');
 check(api.includes('COURSE_DISCOUNT_CHANGED_RECONFIRM'),
   'changed discount type requires confirmation even for same amount');
+check(api.includes('($type === 1 && ($netCents <= 0 || $netCents >= $baseCents))'),
+  'AP tariff must remain positive and strictly below base');
 check(api.includes('COURSE_PRICE_CHANGED_RECONFIRM'),
   'changed total requires confirmation');
 check(api.includes('COURSE_CARNET_JOVE_NOT_VERIFIED'),
