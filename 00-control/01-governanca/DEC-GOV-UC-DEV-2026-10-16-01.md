@@ -27,4 +27,4 @@ Queda **SUPERAT PARCIALMENT** el criteri anterior que equiparava «UC en desenvo
 
 **Alternatives descartades:** exigir proves abans de considerar desenvolupament acabat, o bé declarar «ACABAT» per mera existència documental o per codi en una branca.
 
-**Traçabilitat inicial:** [UC-003 — certificació estàtica 16/10/2026](../../../documentacio/04-casos-us/UC-003/16-certificacio-desenvolupament-2026-10-16.md). Aquesta decisió entra en vigor com a autoritat documental per als agents que llegeixen només `main` quan la PR de consolidació sigui integrada; fins aleshores és una decisió expressa recollida en branca.
+**Traçabilitat inicial:** [UC-003 — certificació estàtica 16/10/2026](../../documentacio/04-casos-us/UC-003/16-certificacio-desenvolupament-2026-10-16.md). Aquesta decisió entra en vigor com a autoritat documental per als agents que llegeixen només `main` quan la PR de consolidació sigui integrada; fins aleshores és una decisió expressa recollida en branca.
