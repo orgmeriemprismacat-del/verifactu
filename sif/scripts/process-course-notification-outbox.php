@@ -17,10 +17,19 @@ if (PHP_SAPI !== 'cli') {
 
 $config = require dirname(__DIR__) . '/config/sif.php';
 
-$uuidRequested = trim((string) ($argv[1] ?? ''));
-$limit = 1;
-if ($uuidRequested !== '' && !preg_match('/^[a-f0-9-]{36}$/iD', $uuidRequested)) {
-    fwrite(STDERR, "Invalid notification UUID.\n");
+// Keep legacy invocation [UUID] valid. Dry-run is explicit and never claims.
+$uuidRequested = '';
+$dryRun = false;
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--dry-run' && !$dryRun) {
+        $dryRun = true;
+        continue;
+    }
+    if ($uuidRequested === '' && preg_match('/^[a-f0-9-]{36}$/iD', $argument)) {
+        $uuidRequested = $argument;
+        continue;
+    }
+    fwrite(STDERR, "Usage: process-course-notification-outbox.php [UUID] [--dry-run]\n");
     exit(1);
 }
 
@@ -61,11 +70,17 @@ try {
         throw SifException::conflict('Course notification is not in a sendable state');
     }
 
-    // Only terminal status lookup above is permitted in local/test/unknown modes.
+    // A persisted template version is part of the immutable message contract.
+    // Terminal observations remain read-only, even for historical versions.
+    if (($row['TEMPLATE_VERSION'] ?? null) !== 'v1') {
+        throw new RuntimeException('COURSE_NOTIFICATION_TEMPLATE_VERSION_NOT_SUPPORTED');
+    }
+
+    // Only terminal status lookup or explicit dry-run is allowed in local/test.
     // Normalize environment before applying the DEV QA-recipient rule so that
     // mixed-case DEVELOPMENT can never bypass redirection to the QA inbox.
     $deliveryEnv = strtolower(trim((string) ($config['env'] ?? '')));
-    if (!in_array($deliveryEnv, ['development', 'preproduction', 'production'], true)) {
+    if (!$dryRun && !in_array($deliveryEnv, ['development', 'preproduction', 'production'], true)) {
         throw new RuntimeException('COURSE_NOTIFICATION_DELIVERY_ENV_NOT_ALLOWED');
     }
 
@@ -77,6 +92,27 @@ try {
     }
 
     $recipient = resolveRecipient($legacyDb, $payload, (string) $row['RECIPIENT_HASH']);
+
+    // Read-only inspection: validate the existing renderers but do not load
+    // PHPMailer, require SMTP credentials, claim, complete or contact SMTP.
+    // This observes one snapshot; it is not a locked delivery authorisation.
+    if ($dryRun) {
+        renderCoursePaymentHtml($payload, $recipient['name']);
+        renderCoursePaymentText($payload, $recipient['name']);
+        echo json_encode([
+            'ok' => true,
+            'status' => 'DRY_RUN_READY',
+            'uuid_notification' => $uuid,
+            'template_code' => 'COURSE_PAYMENT_CONFIRMED',
+            'template_version' => 'v1',
+            'readiness_scope' => 'TEMPLATE_AND_RECIPIENT_ONLY',
+            'transport_verified' => false,
+            'smtp_attempted' => false,
+            'delivery_attempt_created' => false,
+            'document_attached' => false,
+        ], JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(0);
+    }
 
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
     // a bad test address can leave an item stuck in ambiguous SENDING state.

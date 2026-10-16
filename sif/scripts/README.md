@@ -52,3 +52,15 @@ Abans de producció, executar sempre `preflight-aeat-worker.php`. La seva sortid
 
 La porta productiva és deliberadament doble: el script worker valida l'autorització i `SoapTransport` la revalida. Un preflight verd, per si sol, no obre producció.
 
+
+## UC-058 · inspecció de notificació CURS (candidata)
+
+`process-course-notification-outbox.php [UUID] [--dry-run]`:
+
+- Sense --dry-run, conserva el consumidor CLI existent, subjecte als guards d'entorn/DEV i al claim. No invocar-lo com una consulta.
+- Amb --dry-run, només llegeix SIF/WEB i valida versió v1, destinatari/hash i renderitzadors; retorna DRY_RUN_READY sense PHPMailer, credencials SMTP, claim, complete, intents ni enviament.
+- Local/TEST no permeten enviament; sí inspecció explícita. Sense UUID es mira el següent PENDING del selector; amb UUID es mira aquella notificació.
+- Els estats SENT/SENDING/FAILED/CANCELLED es consulten abans de requerir WEB/SMTP. Una versió no suportada en PENDING falla abans de WEB i sense crear intent.
+- DRY_RUN_READY té abast TEMPLATE_AND_RECIPIENT_ONLY: no comprova PDF, acceptació SMTP, venciment sota lock ni autoritza l'enviament. No exposa l'email ni el payload.
+
+Canvis en candidata #969, no desplegats. [Dossier i proves ajornades](../../documentacio/04-casos-us/UC-058/2026-10-16-implementacio-versio-dry-run.md). Regressió CLI aïllada prevista: `php sif/tests/run-uc058-worker-preflight-pure.php` (NO EXECUTADA).
