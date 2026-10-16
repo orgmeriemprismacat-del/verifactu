@@ -238,6 +238,17 @@ try {
     CourseRegistrationPromotionGuard::insertPriceSnapshot(
         $a, $meeting, 88, 888, '100.00', '80.00'
     );
+    // Both purchasers may use the same reusable meeting. The shared row
+    // locks must be compatible even while A is still uncommitted.
+    $b->begin_transaction();
+    CourseRegistrationPromotionGuard::insertPriceSnapshot(
+        $b, $meeting, 89, 889, '100.00', '80.00'
+    );
+    $b->commit();
+    $check((int) $b->query(
+        "SELECT COUNT(*) FROM course_enrollment_pricing_snapshot
+         WHERE ID_INSC=89 AND DISCOUNT_KIND='MEETING'"
+    )->fetch_row()[0] === 1, 'second legitimate meeting enrollment does not block');
     // A holds next-key locks until COMMIT, so B cannot alter the source or
     // introduce a second matching active prefix during this enrollment.
     $b->begin_transaction();
