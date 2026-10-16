@@ -31,7 +31,7 @@ class PagamentRegal {
 		$stmt->bind_param("i", $this->idRegal);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() == 1 ) {
+		if ( $stmt->num_rows == 1 ) {
          $stmt->bind_result($import, $nomCurs, $correuCurs, $codiRegal, $codiCurs, $factrel);
 			$stmt->fetch();
          require_once 'Text.php';
@@ -58,7 +58,7 @@ class PagamentRegal {
          else
             $this->codiRegal = null;
 		}
-      else if ( $stmt->num_rows() > 1 ) {
+      else if ( $stmt->num_rows > 1 ) {
          throw new Exception('',1712);
 		}
       else {

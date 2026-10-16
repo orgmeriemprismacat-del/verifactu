@@ -16,7 +16,7 @@ final class SifLegacySummaryReader
             || $statement->execute() === false || $statement->store_result() === false) {
             throw new RuntimeException('SIF_SUMMARY_UNAVAILABLE', 503);
         }
-        $count = $statement->num_rows();
+        $count = $statement->num_rows; // native mysqli_stmt exposes a property, not a method
         if ($count === 0) return null; // No SIF projection: retain the caller's historical path.
         if ($count !== 1) throw new RuntimeException('SIF_SUMMARY_INVOICE_AMBIGUOUS', 409);
         if ($statement->bind_result($invoice, $revision, $number, $state, $hash) === false

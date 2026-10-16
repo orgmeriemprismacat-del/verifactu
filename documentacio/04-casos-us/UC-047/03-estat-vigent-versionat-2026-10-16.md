@@ -82,3 +82,23 @@ A DEV/PRE cal comprovar amb dades sintètiques: pagament parcial/complet, devolu
 
 **DOCUMENTAT: sí. IMPLEMENTAT EN BRANCA: sí, regla aprovada inclosa. PROVAT LOCALMENT: PASS acotat. VERIFICAT A ENTORN / INTEGRAT / DESPLEGAT: no.** UC-047 global no es declara acabada per aquests PASS locals. Cap merge, FTP, migració aplicada, flag ni correu.
 
+
+## Addenda independent de compatibilitat mysqli i release — 16/10/2026
+
+**Tall comprovat:** main `d86dbe48e24dc3156296b071f99cc0354ad4f418`; #946 HEAD anterior `1579155deca390e8cf64db44ef6db05648faa41a`. L'estat anterior de la secció de proves queda conservat com a fotografia del seu HEAD, no com a resultat de reexecució d'aquest nou lot. Aquest canvi es fa **a la mateixa PR #946**, sense implementació competidora, merge, migració o deploy.
+
+### UC047-MYSQLI-01: incompatibilitat de la lectura WEB (corregida en aquesta candidata)
+
+- `web/ConnexioBBDD_PreparedStatment.php` de main, blob `42776e8d4d7967203fdb254c3fdbac3ec254749d`, retorna un `mysqli_stmt` natiu de `prepare()`.
+- `web/inc/SifLegacySummaryReader.php` cridava `$statement->num_rows()`, i la pàgina `web/PagamentRegalAutomatic.php` ho feia dues vegades abans d'entrar al lector. L'API nativa proporciona la **propietat** `$statement->num_rows` després de `store_result()`. El doble de prova anterior afegia un mètode inexistent i produïa un fals PASS de compatibilitat.
+- Adaptats tots tres llocs de lectura a la propietat; el doble `Uc047WebReadStatement` ara ofereix la propietat `readonly` i cap mètode fictici. Test de contracte estàtic contra el constructor de la pàgina real. No es modifica la procedència legacy ni es restauren vies fiscals.
+- **Reproducció local:** PHP 8.4.24, còpia exacta del lector del HEAD anterior i doble amb forma `mysqli_stmt`: `Call to undefined method NativeLikeStmt::num_rows()`. Amb la substitució puntual del lector: 3 estats (PENDING/PAID/REFUNDED) i absència de files PASS sobre un doble de propietat; lint dels dos lectors copiats PASS. No hi ha extensió `mysqli` ni BD en aquest executor: **NO és una prova real del constructor mysqli/HTTP ni reexecució de la suite #946**.
+
+### UC047-RELEASE-01: manifest incomplet (NO CORREGIT; front propietari)
+
+- `sif/config/pay-domain-deployment.json` és una allowlist. Blobs examinats: main `c1d4e4d2e8cdb4696edaf2f9117a37e2e5d70082`; #946 `9a98b9ca1954be7e94ac27c76c20ec0620cd7940`. Cap dels dos declara `src/Service/LegacySummaryRecoveryService.php`, `src/Service/LegacySyncPostCommitVerifier.php`, `src/Repository/LegacySummaryProjectionJournal.php`, `src/Repository/LegacySummaryRevisionRepository.php`, `src/Repository/VersionedLegacySummaryRepository.php`, `scripts/recover-legacy-summary.php`, `scripts/refresh-legacy-summaries.php` ni el WEB `inc/SifLegacySummaryReader.php`.
+- `sif/scripts/build-pay-dev-overlay.cjs`, main blob `fbfd397803501acb3982136f81e038da160ca3cf`, rebutja explícitament un `src/*.php` no declarat i copia fitxers WEB enumerats. Per tant **FAIL de contracte estàtic de paquet** al tall; no s'ha executat el builder ni generat cap release. El diagnòstic és compatible amb la verificació independent del manifest de #994.
+- **No s'edita el manifest en aquest lot**, perquè els fronts de composició #976/#902 i el builder #860 ja el gestionen. Cal incorporar aquestes dependències mantenint la resta de l'allowlist, verificar la paquetització i les dependències HTTP abans de publicar.
+- #994 (worker), #976 (GRUP), #969 (CURS), #902 (PACK/REGAL), #918 (diagnòstic UC-053) i #883 (migració històrica) romanen dependències separades als seus respectius estats; aquest canvi no toca els seus serveis, flags ni fluxos monetaris.
+
+**Resultat d'aquest lot:** correcció de compatibilitat mysqli dins #946 i prova de regressió ajustada; manifest FAIL en revisió estàtica i pendent del front responsable. Tests propis complets/CI/DDL/MySQL/HTTP/DEV/PRE/PROD **NO EXECUTATS**; els 135 PASS publicats al commit previ no s'han reexecutat. **UC-047 continua NO-GO** fins a conciliació amb main (PR dirty), composició i proves reals. La decisió DEC-UC047-STATE-2026-10-16-01 es conserva sense cap canvi de criteri.

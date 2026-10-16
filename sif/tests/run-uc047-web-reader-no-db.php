@@ -21,11 +21,14 @@ final class Uc047WebReadConnection
 final class Uc047WebReadStatement
 {
     private array $bindings = [];
-    public function __construct(private Uc047WebReadConnection $connection) {}
+    // Mirror the native mysqli_stmt read-only property; do not invent num_rows().
+    public readonly int $num_rows;
+    public function __construct(private Uc047WebReadConnection $connection) {
+        $this->num_rows = count($connection->rows);
+    }
     public function bind_param(string $types, mixed &...$values): bool { return true; }
     public function execute(): bool { return !$this->connection->failExecute; }
     public function store_result(): bool { return true; }
-    public function num_rows(): int { return count($this->connection->rows); }
     public function bind_result(mixed &...$values): bool {
         foreach ($values as &$value) $this->bindings[] =& $value;
         return true;
@@ -45,6 +48,9 @@ function webReject(callable $action, string $label, int $code): void {
     }
     throw new RuntimeException('Expected rejection: ' . $label);
 }
+$pageSource = file_get_contents(dirname(__DIR__, 2) . '/web/PagamentRegalAutomatic.php');
+webCheck(is_string($pageSource) && !str_contains($pageSource, '->num_rows()'),
+    'REGAL page constructor follows native mysqli_stmt num_rows property');
 $invoice = '11111111-1111-4111-8111-111111111111';
 function webRow(string $state): array {
     global $invoice;
