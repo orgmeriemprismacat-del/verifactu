@@ -201,6 +201,8 @@ function renderWorkspace($target, data) {
 
     const beforePayment = data.invoice_before_payment === true;
     const financial = data.financial || {};
+    // A truncated SIF view cannot authorize a payment, even in a draft UI.
+    const readIntegrity = data.read_integrity === true;
     const uuid = data.invoice.uuid_factura;
     const commandId = sifUuidV4();
     const today = sifTodayLocal();
@@ -216,6 +218,13 @@ function renderWorkspace($target, data) {
             '<strong>Factura emesa abans del cobrament.</strong> Aquesta pantalla només pot registrar ' +
             'el cobrament contra <strong>aquesta mateixa factura</strong> mitjançant <code>registerPayment()</code>. ' +
             'No s’emetrà cap factura nova.' +
+            '</div>';
+    }
+    if (!readIntegrity) {
+        warning +=
+            '<div class="alert alert-danger" role="alert">' +
+            '<strong>Lectura SIF incompleta.</strong> No es pot registrar cap cobrament. ' +
+            'Cal recuperar la cronologia i les línies fiscals abans de continuar.' +
             '</div>';
     }
 
@@ -237,7 +246,7 @@ function renderWorkspace($target, data) {
         '<h6>Cronologia de moviments</h6>' +
         paymentRowsHtml(data.payments) +
         '<hr>' +
-        '<form class="sif-payment-form" data-uuid="' + sifEscape(uuid) + '" data-command="' + sifEscape(commandId) + '">' +
+        '<form class="sif-payment-form" data-sif-read-integrity="' + (readIntegrity ? 'true' : 'false') + '" data-uuid="' + sifEscape(uuid) + '" data-command="' + sifEscape(commandId) + '">' +
         '<div class="form-row">' +
         '<div class="form-group col-md-2">' +
         '<label>Import</label>' +
@@ -304,7 +313,8 @@ function renderWorkspace($target, data) {
         'L’excés d’import es deriva a UC-104 i no s’imputa artificialment. ' +
         'La reassignació o repartiment d’un cobrament existent correspon a UC-105 i conserva el mateix <code>UUID_PAYMENT</code>.' +
         '</div>' +
-        '<button type="submit" class="btn btn-success sif-register-payment">Registrar cobrament al SIF</button> ' +
+        '<button type="submit" class="btn btn-success sif-register-payment"' +
+        (readIntegrity ? '' : ' disabled') + '>Registrar cobrament al SIF</button> ' +
         '<button type="button" class="btn btn-outline-secondary sif-route-reallocate">Reassignar/repartir (UC-105)</button>' +
         '</form>' +
         '<div class="sif-payment-result mt-3"></div>' +
@@ -325,6 +335,10 @@ function loadWorkspace(uuid, $target) {
 }
 
 function registerWorkspacePayment($form) {
+    if ($form.attr('data-sif-read-integrity') !== 'true') {
+        sifShowError('La lectura SIF és incompleta; cal rellegir la factura abans de cobrar.');
+        return $.Deferred().reject().promise();
+    }
     const uuid = $form.data('uuid');
     const method = $form.find('.sif-method').val();
     const payload = {
