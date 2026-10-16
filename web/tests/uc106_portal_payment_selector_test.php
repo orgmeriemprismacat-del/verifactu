@@ -6,14 +6,13 @@ putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET=' . str_repeat('fixture-only-',4));
 
 // Run the real selector script in an isolated filesystem with fake DB/renderers.
 // There is no mysqli connection, HTTP server, SMTP, Redsys or fiscal operation.
-putenv('SIF_ENV=development');putenv('SIF_UC019_SECRETARIA_DEV_ENABLED=1');
-putenv('SIF_UC019_PAYMENT_HANDOFF_SECRET=' . str_repeat('test-only-', 8));
-$root = sys_get_temp_dir() . '/uc019-selector-' . bin2hex(random_bytes(8));
+putenv('SIF_ENV=development');
+$root = sys_get_temp_dir() . '/uc106-selector-' . bin2hex(random_bytes(8));
 mkdir($root . '/ajax', 0700, true);mkdir($root . '/inc', 0700);
 copy(dirname(__DIR__) . '/ajax/mostrar_pagina_pagament_automatic.php', $root . '/ajax/selector.php');
 copy(dirname(__DIR__) . '/inc/LegacyPaymentToken.php', $root . '/inc/LegacyPaymentToken.php');
 copy(dirname(__DIR__) . '/CourseCheckoutToken.php', $root . '/CourseCheckoutToken.php');
-file_put_contents($root . '/inc/PayBrowserAccess.php', '<?php final class PayBrowserAccess { public static function token(string $endpoint): string { return getenv("UC019_TEST_TOKEN"); }}');
+file_put_contents($root . '/inc/PayBrowserAccess.php', '<?php final class PayBrowserAccess { public static function token(string $endpoint): string { return getenv("UC106_TEST_TOKEN"); }}');
 file_put_contents($root . '/inc/buscarPaginaStmt.php', '<?php function mostrarPagina404(){ return "ERROR404"; }');
 file_put_contents($root . '/inc/missatgesError.php', '<?php function missatgeError($code){ return "ERROR".$code; }');
 foreach (['Text.php','Numero.php'] as $file) file_put_contents($root . '/' . $file, '<?php');
@@ -28,21 +27,21 @@ class ConnexioBBDDSTMT {
 class StatementFixture {
  public int $num_rows = 1;private array $refs=[];private array $values=[];
  function __construct(string $sql){
-  $row=json_decode(getenv('UC019_TEST_ROW'),true);
+  $row=json_decode(getenv('UC106_TEST_ROW'),true);
   if(str_contains($sql,'SELECT VALOR'))$this->values=['key'];
   elseif(str_contains($sql,'SELECT TIPUS_INSC')){
    $this->num_rows=in_array((string)$row['INSC CURS'],['0','1','M'],true)?1:0;
    $this->values=[$row['TIPUS_INSC']??null];
   }
   elseif(str_contains($sql,'SELECT ID FROM')){
-   $this->num_rows=getenv('UC019_TEST_DUPLICATE')==='1'?2:1;
+   $this->num_rows=getenv('UC106_TEST_DUPLICATE')==='1'?2:1;
    if(!in_array($row['TIPUS_INSC']??null,[null,'','I','R'],true)
     ||!in_array((string)$row['INSC CURS'],['0','1','M'],true)
     ||((string)$row['TIPUS_DESC']==='4'&&(string)$row['VALID_DESC']!=='1'))$this->num_rows=0;
    $this->values=[$row['ID']];
   }
   elseif(str_contains($sql,'SELECT ID, IDPAG')){
-   $this->num_rows=getenv('UC019_TEST_DUPLICATE')==='1'?2:1;
+   $this->num_rows=getenv('UC106_TEST_DUPLICATE')==='1'?2:1;
    foreach(['ID','IDPAG','CORREU','TIPUS_DESC','VALID_DESC','USOC_PAYMENT_MODEL','ENTITAT','INSC CURS','TIPUS_INSC'] as $key)$this->values[]=$row[$key]??null;
   }else throw new RuntimeException('Unexpected SQL fixture');
  }
@@ -76,9 +75,10 @@ try {
     $cases[] = [$course,array_replace($row,['TIPUS_INSC'=>'T']),false,false];
     $cases[] = [$course,array_replace($row,['TIPUS_INSC'=>'G']),false,false];
     $cases[] = [$course,array_replace($row,['TIPUS_DESC'=>4,'VALID_DESC'=>2]),false,false];
+    $cases[] = ['usoc2.not-yet-enabled',$row,false,false];
     foreach ($cases as [$access,$source,$duplicate,$expected]) {
-        $env = array_merge(getenv(), ['UC019_TEST_TOKEN'=>$access,'UC019_TEST_ROW'=>json_encode($source),
-            'UC019_TEST_DUPLICATE'=>$duplicate?'1':'0']);
+        $env = array_merge(getenv(), ['UC106_TEST_TOKEN'=>$access,'UC106_TEST_ROW'=>json_encode($source),
+            'UC106_TEST_DUPLICATE'=>$duplicate?'1':'0']);
         $process=proc_open([PHP_BINARY,'selector.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,$root.'/ajax',$env);
         $stdout=stream_get_contents($pipes[1]);$stderr=stream_get_contents($pipes[2]);
         fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
@@ -92,5 +92,5 @@ try {
     foreach($iterator as $entry){$entry->isDir()?rmdir($entry->getPathname()):unlink($entry->getPathname());}
     rmdir($root);
 }
-echo "UC106 + UC019 actual PAY selector: {$pass} PASS / 0 FAIL (isolated adapters, no real DB)\n";
+echo "UC106 CURS PAY selector: {$pass} PASS / 0 FAIL (isolated adapters, no real DB)\n";
 
