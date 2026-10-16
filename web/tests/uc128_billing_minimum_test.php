@@ -75,6 +75,17 @@ foreach (["\u{200B}", "\u{202E}", "\u{FEFF}"] as $formatOnly) {
     }
 }
 
+// UC-069 category parity: valid Unicode private-use and unassigned codepoints
+// are not visible names/addresses even though they are not whitespace/Cf.
+foreach (["\u{E000}", "\u{0378}"] as $nonVisible) {
+    uc128PayReject(static fn () => CourseBillingConfirmation::normalize(
+            array_replace($billing, ['province' => $nonVisible])), 'Reject Unicode category C-only ES province');
+    foreach (['name', 'address', 'cp', 'city'] as $field) {
+        uc128PayReject(static fn () => CourseBillingConfirmation::normalize(
+                array_replace($billing, [$field => $nonVisible])), 'Reject Unicode category C-only ' . $field);
+    }
+}
+
 foreach (['name', 'address', 'cp', 'city'] as $requiredField) {
     uc128PayReject(static fn () => CourseBillingConfirmation::normalize(
         array_replace($billing, [$requiredField => "\u{00A0}\u{00A0}"])),
@@ -107,4 +118,4 @@ uc128PayReject(
     'Unsafe province text is rejected'
 );
 
-echo "UC128 PAY minimum fiscal address: {$passed}/33 PASS\n";
+echo "UC128 PAY minimum fiscal address: {$passed}/43 PASS\n";
