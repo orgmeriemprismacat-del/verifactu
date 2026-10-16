@@ -40,7 +40,7 @@ final class DiscountEvidenceEnrollmentStager
             $q->execute([$idInsc]);
             $rows = $q->fetchAll(\PDO::FETCH_ASSOC);
             if (count($rows) !== 1) throw SifException::conflict('UC116 enrollment is absent or ambiguous.');
-            $q = $web->prepare('SELECT ID FROM inscripcions WHERE IDPAG = ? LIMIT 2');
+            $q = $web->prepare('SELECT ID FROM inscripcions WHERE IDPAG = ? LIMIT 2 FOR UPDATE');
             $q->execute([$idpag]);
             $idpagRows = $q->fetchAll(\PDO::FETCH_COLUMN);
             if (count($idpagRows) !== 1 || (string) $idpagRows[0] !== (string) $idInsc) {
