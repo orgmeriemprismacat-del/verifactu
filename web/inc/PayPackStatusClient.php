@@ -16,9 +16,10 @@ final class PayPackStatusClient
         $this->transport = $transport === null ? self::send(...) : Closure::fromCallable($transport);
     }
 
-    public function read(string $dsOrder, int $idpag): array
+    public function read(string $dsOrder, int $idpag, string $uuidIntent): array
     {
-        if ($idpag < 1 || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+        if ($idpag < 1 || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuidIntent) !== 1) {
             throw new RuntimeException('PACK_STATUS_IDENTITY_INVALID', 410);
         }
         $origin = PrismaPayUrls::base();
@@ -29,7 +30,9 @@ final class PayPackStatusClient
             || $key === '' || preg_match('/[\x00-\x20\x7f]/', $key) || $secret === '') {
             throw new RuntimeException('PACK_STATUS_CONFIG_INVALID', 503);
         }
-        $body = json_encode(['ds_order' => $dsOrder, 'idpag' => $idpag], JSON_THROW_ON_ERROR);
+        $uuidIntent = strtolower($uuidIntent);
+        $body = json_encode(['ds_order' => $dsOrder, 'idpag' => $idpag,
+            'uuid_intent' => $uuidIntent], JSON_THROW_ON_ERROR);
         $timestamp = (string) time();
         $bytes = random_bytes(16);
         $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
@@ -60,6 +63,7 @@ final class PayPackStatusClient
         if (($result['ok'] ?? null) !== true || !is_array($payment)
             || ($payment['source_type'] ?? null) !== 'PACK'
             || ($payment['ds_order'] ?? null) !== $dsOrder
+            || strtolower((string) ($payment['uuid_intent'] ?? '')) !== $uuidIntent
             || !in_array($payment['idpag'] ?? null, [$idpag, (string) $idpag], true)
             || !in_array($payment['status'] ?? null, self::STATES, true)) {
             throw new RuntimeException('PACK_STATUS_RESPONSE_INVALID', 502);
