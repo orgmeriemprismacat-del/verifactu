@@ -1,0 +1,86 @@
+# UC-003 — Revalidació postintegració i error d'alliberament del lock (17/10/2026)
+
+## Tall i governança
+
+- **Repositori:** `orgmeriemprismacat-del/verifactu`.
+- **Base immutable d'aquest increment:** `main@89859625f94629c56d83649cf7c62358a962f22d`. Contrastats `AGENTS.md`, `00-control/01-governanca/registre-decisions.md`, protocol DEC-GOV-2026-10-11-01, DEC-FRAC-2026-10-11-01..06, dossier UC-003 i PR relacionades.
+- **Fet rellevant verificat:** #994 (worker normalització terminal), #1014 (classificador i guard de persistència), #902 (consumer/manifest) i #860 (builder) ja consten **merged**. Els blobs de `main` són l'autoritat de codi, no els textos de PR anteriors.
+- **Fora de l'abast:** fiscalitat de variants, executor multi-receptor, correus, operació manual d'incidències, instal·lació de BD, deploy i flags. Cap regla fiscal/comercial nova ni decisió aprovada inventada.
+
+## Defecte residual reproduïble: resultat terminal confirmat, però falla RELEASE_LOCK
+
+`RedsysCallbackWorker::processClaimedJob()` manté el lock `DS_ORDER` durant el processament. Si `markProcessed()` té èxit i després `RedsysOrderCriticalSection::release()` llança una excepció, el `finally` sobreescriu el `return`. **Abans d'aquesta correcció**, el `catch` del worker tractava l'error d'alliberament com si el cobrament no hagués acabat: intentava `markRetry()` (o `markIncident()` en l'últim intent). El fencing acaba rebutjant aquesta segona transició perquè la fila ja és `PROCESSED`. Això pot emmascarar l'error real amb una excepció de claim obsolet i comporta una escriptura addicional innecessària; no és evidència que s'hagi revertit el CHARGE.
+
+**Canvi propi a la mateixa frontera:** `sif/src/Service/RedsysCallbackWorker.php` (blob `9ed38792d5c23dbac187b4b8b2e27320b38388e6` → `4d07ff360bc5719946a7693ec05fc9ec096ca5df`) separa `terminalPersisted` del cleanup. El flag es fixa **només després del retorn satisfactori de `markProcessed`**. Si el `finally` falla després d'aquest punt, el worker propaga l'error sense tornar a invocar cap transició `RETRY`/`INCIDENT`. No es retorna un fals èxit silenciós, no esborra el rebut, no reemet la factura ni intenta recuperar un lock desconegut.
+
+**Límit expressament mantingut:** si hi ha una fallada o resultat d'escriptura desconegut *abans* del retorn de `markProcessed`, aquest flag no acredita commit i s'apliquen les regles existents de fencing, conciliació i recuperació. L'alliberament real en MySQL i la pèrdua de connexió no s'han simulat amb dues sessions.
+
+## Recorregut i estats de codi
+
+| Tram/fitxer | Estat al SHA base | Canvi o límit |
+| --- | --- | --- |
+| `sif/public/api/redsys/callback.php` → validació, evidència signada, notificació i cua | Integrat a main | Canvis d'entrada/quarantena de #968 encara **en branca**; no duplicats |
+| `RedsysCallbackQueueRepository` → claim, generació, fencing, resultat terminal | Integrat per #600/#602/#898/#1014 | Preservat; cap canvi de SQL/DDL |
+| `RedsysCallbackWorker.php` → bloqueig DS_ORDER, preefectes, liquidació, terminal | Integrat #994 | **Adaptat en aquesta PR** només per error postterminal de RELEASE_LOCK |
+| `RedsysWorkerResultClassifier.php` | Integrat #1014 | No modificat |
+| `RedsysLegacySyncingProcessor.php` i projeccions postcommit | Integrat parcial | La PR #946 ja n'és propietària per l'extensió de la projecció i validació del CHARGE confirmat. No competir |
+| `sif/scripts/process-redsys-callback-queue.php` | Integrat | El sanititzat de fallades d'arrencada/CLI és de #976, encara branca; no duplicar |
+| `sif/tests/run-uc003-worker-recovery-no-db.php` | Integrat #994 | **Adaptat** amb un cas nou de release després de PROCESSED: 19→20 escenaris |
+| `web/realitzaPagamentAutomatic.php` | Canònic amb cutover i drenatge; no PROD verificat | Còpia de `codi-drive/web-actual` **substituïda** per al circuit SIF, no importar INSERT fiscals antics |
+| `original/web/realitzaPagamentAutomatic.php` | Històric immutable | No editar, no copiar secrets ni vies fiscals retirades |
+| Documents/SMTP/AEAT/WEB.fact_rels | Consumidors separats | Ni `PROCESSED` ni aquesta correcció proven lliurament |
+
+**SUPERADA PER aquesta revalidació:** la descripció de #994/#1014 com a codi pendent d'integrar o el manifest amb les tres dependències de classe absents **a main**. Els documents 17–20 conserven correctament els seus SHA històrics; no s'eliminen ni es donen per revalidats íntegrament. El README UC-003 de #966 segueix reservat a aquell front documental.
+
+## Proves i oracles
+
+1. **Nou test publicat al runner existent:** un PDO simulat provoca que `RELEASE_LOCK` retorni 0 després d'un `markProcessed()` reeixit; comprova una sola transició terminal, fiscal_status conservat, error de cleanup no emmascarat, cap RETRY/INCIDENT ni journal, i una sola crida al processador. El recompte esperat del runner puja de **19 a 20**; no s'han relaxat els 19 casos anteriors.
+2. **Execució local complementària:** arnés PHP aïllat sobre una còpia reconstruïda del worker de la branca amb dependències simulades: **7 PASS / 0 FAIL**; el control negatiu desactivant la nova guarda falla com s'esperava. La còpia local reconstruïda **no ha estat verificada byte a byte contra el blob Git**, de manera que aquests set resultats són una comprovació de comportament de frontera, no una certificació de l'arbre canònic ni de la suite de 20 tests.
+3. **Lint local:** la còpia reconstruïda del worker i l'arnés auxiliar passen `php -l`. **NO EXECUTAT:** lint dels PHP directament des del checkout Git d'aquesta PR, runner complet de 20 escenaris sobre aquesta PR, MySQL/InnoDB real, dues sessions, retorn HTTP, TPV sandbox, PDF/QR, AEAT, correus i hosting. Els failures anteriors de GitHub Actions amb `steps=[]` no són proves PHP fallides ni PASS.
+
+### Comandes reproduïbles després de checkout (sense BD)
+
+```sh
+php -l sif/src/Service/RedsysCallbackWorker.php
+php -l sif/tests/run-uc003-worker-recovery-no-db.php
+php sif/tests/run-uc003-worker-recovery-no-db.php
+php sif/tests/run-uc003-result-classifier.php
+php sif/tests/run-uc003-queue-terminal-contract.php
+```
+
+## Paquet PAY: revisió del manifest *de main*, no de l'entorn
+
+A `main@89859625...`, el manifest `sif/config/pay-domain-deployment.json` (blob `7f9f0398a4045798707152f1b5e1088b0a841efe`) ja conté **les tres dependències** que mancaven a #994. Contrastant el manifest amb l'arbre Git recursiu del mateix SHA (sense executar el builder):
+
+- 869 fitxers SIF, 124 WEB i 645 WEB runtime declarats: **0 rutes inexistents**, 0 duplicats per col·lecció.
+- El builder exigeix tots els PHP de `src/` i `public/api/`, i els SQL de `database/migrations/`: 689 fitxers requerits, **15 no declarats**. Per tant, no afirmar que el paquet és complet o que `--require-complete` pot donar PASS. El builder `6f69d0e6c44c805470489ff02159e6eee965606b` refusa omissions de runtime abans de crear sortida.
+- La #976 (HEAD observat `a3043d6e317cfdce9bbfa049ed4d7c895b6462f9`) és propietària del manifest i es basa en un arbre més antic: la comparació dins del seu HEAD cobreix 684 fitxers requerits. **No s'ha editat el manifest ni creat una branca competidora.**
+
+Rutes actualment pendents de declarar al manifest canònic (atribuir als seus fronts, no al runtime nou UC-003):
+
+```text
+database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql
+database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql
+src/Repository/UsocAffiliateDiscountSnapshotReader.php
+src/Repository/UsocApprovedContractQuoteReader.php
+src/Repository/UsocWebEnrollmentClassificationReader.php
+src/Service/CapacityQuantityGuard.php
+src/Service/SharedReceiptFiscalDocumentReader.php
+src/Service/SharedReceiptFiscalDocuments.php
+src/Service/SharedSingleRecipientWorkerBoundary.php
+src/Service/StudentBalanceSummaryService.php
+src/Service/UsocFundedCourseAmounts.php
+src/Service/VerifiedCourseIntentRetirementService.php
+src/Service/VerifiedIntentRetirementService.php
+src/Service/VerifiedSharedIntentRetirementPolicy.php
+src/Service/VerifiedSharedIntentRetirementService.php
+```
+
+## Pendents i límit de tancament
+
+- **Pendent propi d'aquesta PR:** revisió de la correcció i execució del runner complet en un checkout materialitzat. La PR no és un merge autoritzat.
+- **Altres fronts:** #968 receptor/quarantena, #946 projecció WEB, #976 CLI/manifest i #966 certificació documental. Registrar dependències per fitxer/prova, no copiar-ne la implementació.
+- **Configuració i dades:** comprovar esquema `sif_test` descartable, `redsys_signed_callback_evidence`, `redsys_payment_intent`, `redsys_callback_queue`, `payment_transaction` i `payment_allocation`, claus i URL sandbox en espai privat, flags i cron; no executar DDL ni activar res en aquest lot.
+- **Proves finals expressament ajornades:** concurrència real amb dos workers, autoritzacions/denegacions/duplicats sandbox, replays postcommit, documents i notificacions. Preservar evidència per SHA; cap resultat d'entorn s'infereix de GitHub.
+
+**Estat:** UC-003 amb nucli comú integrat a main i un fix residual proposat **en branca**, però **NO COMPLETADA com a release** i sense GO PRE/PROD. Cap merge, FTP, desplegament, migració, secrets ni flags.
