@@ -1,6 +1,6 @@
 # UC-015 — Auditoria de consolidació del consentiment PACK i de les seves dependències
 
-**Tall:** main SHA ac7ca979e6e9019bf425f60054038c9f60a8b6d4 (16/10/2026); instruccions AGENTS.md, blob c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3. **Lot:** branca fix/uc015-pack-billing-session-isolation-20261016, sense merge ni desplegament. **UC completa: NO. PRE/PROD: NO-GO.** Cap FTP, DDL, flag, pagament bancari ni migració executats.
+**Tall:** main SHA ac7ca979e6e9019bf425f60054038c9f60a8b6d4 (16/10/2026); instruccions AGENTS.md, blob c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3. **Lot:** PR #1003 en esborrany, branca fix/uc015-pack-billing-session-isolation-20261016, sense merge ni desplegament. **UC completa: NO. PRE/PROD: NO-GO.** Cap FTP, DDL, flag, pagament bancari ni migració executats.
 
 ## Decisions vigents, sense redefinició comercial
 
@@ -55,7 +55,7 @@ Les proves natives s'han executat en una còpia **aïllada** dels fitxers PHP im
 | PHP -l classe adaptada i test nou; dependències natives reconstruïdes amb blobs exactes | **PASS** |
 | php web/tests/uc015_pack_billing_confirmation_test.php (test base existent) | **PASS 10/10** |
 | php web/tests/uc015_pack_parallel_checkouts_test.php (test nou) | **PASS 19/19** (CSRF, nonce i tabs creuades, mateixa operació, v1, limitació, caducitat) |
-| GitHub Actions de la nova workflow; node web/tests/uc015_pack_billing_wiring_test.cjs i runners globals | **NO EXECUTAT**, checkout integral no disponible en aquesta execució |
+| GitHub Actions del PR #1003: **FAIL de job amb steps=[]** (workflow UC-015 PACK billing session isolation, run 38896127331, job 116956907611); igual al runner UC-015 SIF pack checks (run 38896127325, job 116956907456). **PHP en CI NO EXECUTAT**: ni checkout ni test arriben a començar. Els runners Node/globals tampoc no s'han executat localment | **FAIL d'infraestructura / proves NO EXECUTADES**, no és un FAIL de codi PHP demostrat |
 | MySQL 8, dues connexions, callbacks, concurrència, SMTP/outbox, WEB–PAY–SIF, Redsys sandbox, AEAT/PDF/QR, PRE/PROD | **NO EXECUTAT**, proves d'entorn posteriors; cap GO |
 
 La prova de sessió no valida emissió fiscal, idempotència de CHARGE, reassignació de fraccions, integritat de fact_rels ni correu. Respectar els ajornaments explícits de proves fins al final del desenvolupament.
