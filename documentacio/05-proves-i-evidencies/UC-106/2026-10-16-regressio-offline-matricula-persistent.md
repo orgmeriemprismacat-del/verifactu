@@ -43,3 +43,18 @@ La ruta de l'executor s'ha invocat sobre la reproducció local exacta dels fitxe
 - Revisió transversal dels processos que podrien donar de baixa una matrícula per impagament: **PENDENT**.
 
 Aquesta evidència no modifica la decisió DEC-UC106-2026-10-16-01 ni autoritza fusió o desplegament.
+
+## Contrast del resultat virtual de fusió (lectura només)
+
+Consulta GitHub de `refs/pull/933/merge` sobre el `main` vigent en aquest tall: `sif/src/Repository/LegacyCourseSnapshotRepository.php` té blob **`3acc4a837aa66ed69fc1d0e42ba477a7bb0856ab`**, que conté tant el `NOT EXISTS` d'UC-106 com el `DecimalAmount::cents()` de precisió ja integrat a main. **No és cap merge real**; només es llegeix la referència sintètica d'avaluació de GitHub.
+
+S'ha reproduït també exactament aquest blob virtual (verificat amb `git hash-object`), mantenint iguals els blobs de test i executor de dalt, i s'ha executat de nou el runner PHP 8.4.24:
+
+```text
+php -l sif/src/Repository/LegacyCourseSnapshotRepository.php
+No syntax errors detected
+php sif/tests/run-uc106-persistent-enrollment-offline.php
+6 passed, 0 failed
+```
+
+**Resultat:** PASS 6/6 en el guard després de la combinació virtual; **no acredita** que el codi s'hagi fusionat realment, ni l'execució MySQL, ni el comportament del pagament de principi a fi. Les proves es van executar en una reproducció local dels blobs; no hi ha una còpia íntegra del repositori ni credencials de cap entorn al contenidor.
