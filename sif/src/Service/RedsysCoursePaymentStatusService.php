@@ -18,13 +18,14 @@ final class RedsysCoursePaymentStatusService
 
     public function status(\PDO $db, string $dsOrder, int $idpag): array
     {
-        $dsOrder = trim($dsOrder);
-        if ($dsOrder === '' || strlen($dsOrder) > 40 || $idpag < 1) {
+        // Read legacy bank orders too, but never normalize signed identity.
+        if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1 || $idpag < 1) {
             throw SifException::validation('Invalid Redsys course payment status input');
         }
 
         $intent = $this->intents->findByDsOrder($db, $dsOrder);
         if ($intent === null
+            || (string) ($intent['DS_ORDER'] ?? '') !== $dsOrder
             || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'CURS'
             || (int) ($intent['IDPAG'] ?? 0) !== $idpag
         ) {
@@ -53,7 +54,7 @@ final class RedsysCoursePaymentStatusService
         if ($notification === null) {
             return $this->result(
                 $dsOrder, $idpag,
-                $intentStatus === 'PENDING' ? 'PENDING' : 'REVIEW',
+                $intentStatus === 'PENDING' && !$this->intentExpired($intent) ? 'PENDING' : 'REVIEW',
                 null, null, null
             );
         }
@@ -102,6 +103,19 @@ final class RedsysCoursePaymentStatusService
         }
 
         return $this->result($dsOrder, $idpag, 'PROCESSING', $queueStatus, null, null);
+    }
+
+    /** Expiry only governs an unnotified order, not a validated receipt. */
+    private function intentExpired(array $intent): bool
+    {
+        $raw = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($raw === '') {
+            return false; // Historical callers without a declared deadline.
+        }
+        $utc = new \DateTimeZone('UTC');
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
+        return !$expiry || $expiry->format('Y-m-d H:i:s') !== $raw
+            || $expiry <= new \DateTimeImmutable('now', $utc);
     }
 
     private function result(

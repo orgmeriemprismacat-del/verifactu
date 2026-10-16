@@ -43,8 +43,36 @@ final class RedsysPaymentIntentRepository
     public function findUnnotifiedBySource(
         \PDO $db,
         string $sourceType,
-        string $sourceId
+        string $sourceId,
+        bool $excludeVerifiedRetired = false
     ): array {
+        if ($excludeVerifiedRetired) {
+            try {
+                // Only a durable, evidence-backed retirement may stop an old
+                // CANCELLED attempt from blocking canonical PAY recovery.
+                $stmt = $db->prepare(
+                    "SELECT i.* FROM redsys_payment_intent i
+                     LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+                     WHERE i.SOURCE_TYPE = ? AND i.SOURCE_ID = ? AND n.ID IS NULL
+                       AND NOT EXISTS (
+                         SELECT 1 FROM redsys_verified_intent_retirement r
+                         WHERE r.UUID_INTENT = i.UUID_INTENT
+                           AND BINARY r.DS_ORDER = BINARY i.DS_ORDER
+                           AND r.IDPAG = i.IDPAG AND r.SOURCE_TYPE = i.SOURCE_TYPE
+                           AND r.SOURCE_ID = i.SOURCE_ID
+                           AND r.SNAPSHOT_SHA256 = SHA2(i.SNAPSHOT_JSON, 256)
+                           AND i.STATUS = 'CANCELLED'
+                       ) LIMIT 2"
+                );
+                $stmt->execute([$sourceType, $sourceId]);
+                return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+            } catch (\PDOException $error) {
+                // Before the additive migration, preserve the old blocking
+                // query. Never ignore connection/permission/other SQL failures.
+                if ((string) ($error->errorInfo[0] ?? '') !== '42S02'
+                    || (int) ($error->errorInfo[1] ?? 0) !== 1146) throw $error;
+            }
+        }
         $stmt = $db->prepare(
             "SELECT i.*
              FROM redsys_payment_intent i

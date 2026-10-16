@@ -8,6 +8,10 @@ on:
       - "sif/src/Service/RedsysGroupPaymentIntentService.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
       - "sif/src/Service/RedsysCoursePaymentIntentService.php"
+      - "sif/src/Service/RedsysCoursePaymentStatusService.php"
+      - "sif/src/Service/VerifiedCourseIntentRetirementService.php"
+      - "sif/src/Service/RedsysOrderCriticalSection.php"
+      - "sif/scripts/retire-verified-course-intent.php"
       - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
       - "sif/src/Service/CourseIntentSnapshotValidator.php"
       - "sif/src/Repository/RedsysPaymentIntentRepository.php"
@@ -27,6 +31,10 @@ on:
       - "sif/src/Service/RedsysGroupPaymentIntentService.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
       - "sif/src/Service/RedsysCoursePaymentIntentService.php"
+      - "sif/src/Service/RedsysCoursePaymentStatusService.php"
+      - "sif/src/Service/VerifiedCourseIntentRetirementService.php"
+      - "sif/src/Service/RedsysOrderCriticalSection.php"
+      - "sif/scripts/retire-verified-course-intent.php"
       - "sif/src/Service/PackSharedProjectedBalanceGuard.php"
       - "sif/src/Service/CourseIntentSnapshotValidator.php"
       - "sif/src/Repository/RedsysPaymentIntentRepository.php"
@@ -45,7 +53,7 @@ permissions:
 
 jobs:
   uc112-offline:
-    name: UC-112 PHP ${{ matrix.php }} (60 tests x 3 timezones; no database)
+    name: UC-112 PHP ${{ matrix.php }} (112 tests x 3 timezones; no database)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -69,22 +77,30 @@ jobs:
             sif/src/Service/RedsysGroupPaymentIntentService.php \
             sif/src/Service/RedsysPackPaymentIntentService.php \
             sif/src/Service/RedsysCoursePaymentIntentService.php \
+            sif/src/Service/RedsysCoursePaymentStatusService.php \
+            sif/src/Service/VerifiedCourseIntentRetirementService.php \
+            sif/src/Service/RedsysOrderCriticalSection.php \
+            sif/scripts/retire-verified-course-intent.php \
             sif/src/Service/PackSharedProjectedBalanceGuard.php \
             sif/src/Repository/RedsysPaymentIntentRepository.php \
             sif/src/Repository/RedsysNotificationRepository.php \
             sif/tests/Unit/Uc112RedsysIntentExpiryTest.php \
             sif/tests/Unit/Uc112CourseUsocExpiryTest.php \
+            sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php \
+            sif/tests/Unit/Uc112VerifiedCourseIntentRetirementTest.php \
             sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php \
             sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php \
             sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php \
             sif/tests/run-uc112-intent-expiry-offline.php \
             sif/tests/run-uc112-course-usoc-expiry-offline.php \
+            sif/tests/run-uc112-course-status-offline.php \
+            sif/tests/run-uc112-verified-retirement-offline.php \
             sif/tests/run-uc112-group-intent-reuse-probe.php \
             sif/tests/run-uc112-pack-intent-reuse-probe.php \
             sif/tests/run-uc112-pack-balance-guard-offline.php; do
             php -l "$file"
           done
-      - name: Execute 60 isolated regressions in three host timezones
+      - name: Execute 112 isolated regressions in three host timezones
         shell: bash
         run: |
           set -euo pipefail
@@ -95,5 +111,7 @@ jobs:
             php -d "date.timezone=$timezone" sif/tests/run-uc112-pack-intent-reuse-probe.php
             php -d "date.timezone=$timezone" sif/tests/run-uc112-pack-balance-guard-offline.php
             php -d "date.timezone=$timezone" sif/tests/run-uc112-course-usoc-expiry-offline.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-course-status-offline.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-verified-retirement-offline.php
           done
 
