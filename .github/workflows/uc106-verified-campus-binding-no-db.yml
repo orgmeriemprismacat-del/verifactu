@@ -33,3 +33,5 @@ jobs:
         run: php intranet-alumne/tests/course_payment_runtime_test.php
       - name: Static release and authorization contract
         run: node web/tests/uc106_verified_binding_contract_test.cjs
+      - name: SQLite synthetic ownership predicate (NOT production MySQL)
+        run: python3 web/tests/uc106_verified_binding_sqlite_model_test.py
