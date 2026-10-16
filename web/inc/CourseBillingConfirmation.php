@@ -111,6 +111,15 @@ final class CourseBillingConfirmation
             || filter_var($result['email'], FILTER_VALIDATE_EMAIL) === false) {
             throw new RuntimeException('BILLING_DOCUMENT_OR_EMAIL_INVALID');
         }
+        // PAY and SIF must agree BEFORE Redsys. The current official AEAT
+        // mapper emits NIF, not IDOtro, and cannot classify foreign documents.
+        // ES remains the approved default, never a forced replacement.
+        if ($result['country'] !== 'ES') {
+            throw new RuntimeException('BILLING_FOREIGN_IDENTIFICATION_REQUIRES_REVIEW');
+        }
+        if (preg_match('/^[A-Z0-9]{9}$/D', $result['nif']) !== 1) {
+            throw new RuntimeException('BILLING_DOCUMENT_NOT_REPRESENTABLE_AS_AEAT_NIF');
+        }
         return $result;
     }
 
