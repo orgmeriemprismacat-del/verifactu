@@ -173,3 +173,34 @@ El dump `web_dev (4).sql` de 16/10/2026 declarava `preu` en **InnoDB** amb `IMPO
 - L'escriptor compartit de #1000, sobre #990, encara pot admetre codis promocionals amb `TIPUS_DESC=0` quan el pricing general està OFF; en aquest camí no s'invoca el nostre guard ni es crea el snapshot. **Defecte i criteri de prova notificats a #1000**, sense implementar un competidor sobre `web/ajax/enviarInscripcio.php`.
 - No es pot donar per resolt `curs.ID_PREU` canviat entre lectura d'edició i transacció; el nou fingerprint només bloqueja l'antiga fila `preu`. Tampoc correus interns enviats abans del claim, titularitat auto-declarada, codis històrics `#` i les seves col·lisions, ni reserva/consum/alliberament davant Redsys KO/impagament. **PENDENT DECISIÓ COMERCIAL / VALIDACIÓ FISCAL** on correspongui, no auto-caducar matrícula (DEC-UC106-2026-10-16-01).
 - Segueix necessari integrar selectivament amb les fonts actives de #953/#957/#990/#1000, qualificar índex/col·lació/timezone/aïllament a WEB-DEV, i executar MySQL de doble connexió i E2E WEB→PAY→SIF amb flags sota autorització separada. **NO-GO PRE/PROD i sense deploy**.
+
+
+## UC-020d · Revalidació de trobades reutilitzables al commit (16/10/2026)
+
+> **IMPLEMENTAT EN BRANCA #967 · NO INTEGRAT / NO DESPLEGAT.** Aquesta secció **SUPERADA PARCIALMENT** la nota anterior que donava per cobert el snapshot de `MEETING` únicament perquè `preu` es rellegia sota `FOR SHARE`. El descompte també depèn de la fila mutable de `trobades`. La correcció NO canvia codis personals, fiscalitat o cicle postpagament i no activa el checkout.
+
+### Recorregut auditat i nou invariant
+
+- El primer `fromMeeting()` consulta `ID, CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI, ESTAT` d'una fila activa única. Només aplica la regla comercial i temporal ja existent: `CODI|dies`, `CURS|percentatge|edició`, inici `DATETIME Europe/Madrid` i venciment inclusiu a les 23:59:59 del darrer dia. Ara emet el `meeting_row_fingerprint` SHA-256 de les cinc columnes **del servidor**, sense dades personals ni valor del POST.
+- `assertTransactionalTables(..., false)` requereix explícitament **InnoDB per `trobades`**, a més de `inscripcions`, `preu` i `course_enrollment_pricing_snapshot`. La sessió ha de ser `REPEATABLE-READ` o `SERIALIZABLE` per conservar els locks de rang en una consulta de codi **no indexada**.
+- Dins de la mateixa transacció de l'alta, `insertPriceSnapshot()` fa `preu FOR SHARE` i després `trobades ... FOR UPDATE`, reconsulta totes les files actives del prefix de codi i exigeix **exactament una fila**. Compara l'empremta, comprova que encara és activa i recalcula la finestra de temps al commit. Canvi de percentatge/curs/edició/inici/codi, desactivació o duplicació activa → `COURSE_MEETING_PROMOTION_CHANGED_RECONFIRM` o `COURSE_MEETING_PROMOTION_EXPIRED` i rollback complet. No existeix claim `USED` per `MEETING`, que continua sent reutilitzable.
+- **Rendiment i concurrència pendents d'homologació:** al dump `web_dev (4).sql` del 16/10 la taula `trobades` és InnoDB i el codi no té índex propi; la condició `SUBSTRING_INDEX` pot obligar a bloquejar un rang ampli, fins i tot la taula petita sencera, mentre dura el commit. Cal executar el preflight, dues sessions MySQL 8 i qualificar l'impacte abans d'un GO, sense crear índex o columna generada per inferència.
+- El consumidor actual **ha de mantenir una transacció explícita**; autocommit invalida la protecció. No ampliar cap flag ni suposar que totes les vies legacy són segures.
+
+### Fitxers i proves nous
+
+| Fitxer | Blob al tall | Estat |
+| --- | --- | --- |
+| `web/inc/CourseRegistrationPromotionGuard.php` | `5fed49d326909af8d357035b4b1496b5b0434342` | Adaptat, inclou `meetingRowFingerprint`, `assertMeetingWindow` i `lockMeetingRow` |
+| `web/tests/uc020d_meeting_claim_guard_pure_test.php` | `52232a7dc4534f9342d0bf76a62eb771cac1f26f` | **19/19 PASS** PHP 8.4.24 amb `php -n`; mateix SHA Git que el test publicat, executat amb còpia local aïllada dels dos mètodes purs |
+| `web/tests/uc020d_meeting_snapshot_contract_test.cjs` | `7dbafabbcdb57a1402dd7f4844901e1728b6b273` | **12/12 PASS estructural** contrastant els blobs de GitHub; no és execució del checkout complet |
+| `web/tests/course_registration_promotion_mysql_test.php` | `3c370e31638a1082cb611b7418e15445aa090643` | 6 escenaris de mutació/duplicació, manca d'empremta i MyISAM; **NO EXECUTATS** |
+| `web/tests/uc020d_claim_two_connections_mysql_test.php` | `635ae5104a0d46f7465cdcc2b763707e8ffa5eed` | Comprovació de writer i inserció de duplicat mentre `MEETING` està bloquejat; **NO EXECUTADA** |
+| `web/database/preflight/2026_10_16_uc020d_claim_index_time_readonly.sql` | `ab1518763a8536d8bcbe687d64d01014c9c9c07e` | **7 SELECT-only PASS estàtic**, motors/índexs i duplicats de trobades; **NO EXECUTAT** |
+| `web/tests/run-uc020d-pure.php` | `db31e374ad74f70192dcb5443872b21bd1cee6d2` | Runner actualitzat a **128 proves esperades**; execució conjunta en checkout actual **NO EXECUTADA** |
+
+**FAIL → CORREGIT en aquest increment:** la primera execució `php -n` va reproduir `Call to undefined function ctype_digit()`; s'ha substituït per un patró numèric estàndard sense extensió. Commit `b8f837ef3a2f11daa290ebceb67a219e481cb2bd`; nova execució dels **19/19 PASS**. `php -n -l` del test i dels mètodes aïllats PASS.
+
+**No heretar resultats indeguts:** les 109 proves pures anteriors són un resultat històric del HEAD corresponent, no 128 PASS acabats de reexecutar; l'únic PASS nou d'aquesta passada és 19 proves pures i 12 comprovacions estructurals, més el gate de SQL només lectura. El guard PHP complet amb mysqli, MySQL 8, bloqueig de rang, HTTP/SMTP, factura, SIF, Redsys i hosting **NO EXECUTATS**.
+
+**No resol:** governança de codis històrics `#`, consum/alliberament post-Redsys KO de `UNIQUE`, binding de `curs.ID_PREU`, bypass del pricing OFF ni habilitació fiscal, que continuen en els seus fronts/decisions. `original/` i `codi-drive/` intactes.
