@@ -21,6 +21,7 @@ $expected = [
     'uc020d_mysql_isolation_policy_test.php' => 14,
     'uc020d_meeting_claim_guard_pure_test.php' => 19,
     'uc020d_course_binding_pure_test.php' => 20,
+    'uc020d_unique_promotion_note_pure_test.php' => 21,
     'uc020d_pricing_rollback_pure_test.php' => 10,
 ];
 
