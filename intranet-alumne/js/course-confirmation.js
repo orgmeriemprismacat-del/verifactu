@@ -3,6 +3,26 @@
 // UC107: a confirmation is separate from payment and from new enrollment.
 // Only our own buttons are handled; no legacy .payInsc handler is intercepted.
 const uc107ConfirmEndpoint = new URL('../ajax/cursos/obtenirUrlConfirmacio.php', document.currentScript.src);
+const uc107RecoveryPage = new URL('../../pagaments-cursos.php', uc107ConfirmEndpoint);
+
+// The canonical meus-cursos.php loads this module when the feature is staged.
+// The legacy AJAX may replace the mainpanel, so restore only this small link.
+function addUc107RecoveryNavigation() {
+    const container = document.querySelector('#content-page') || document.querySelector('.mainpanel');
+    if (!container || container.querySelector('[data-uc107-recovery-navigation]')) return;
+    const nav = document.createElement('nav');
+    nav.setAttribute('data-uc107-recovery-navigation', '1');
+    nav.setAttribute('aria-label', 'Recuperació de comprovants');
+    const link = document.createElement('a');
+    link.href = uc107RecoveryPage.href;
+    link.textContent = 'Recuperar comprovant de matrícula';
+    nav.appendChild(link);
+    container.prepend(nav);
+}
+addUc107RecoveryNavigation();
+new MutationObserver(addUc107RecoveryNavigation).observe(document.documentElement, {
+    childList: true, subtree: true,
+});
 
 document.addEventListener('click', async event => {
     const button = event.target.closest && event.target.closest('[data-uc107-confirmation]');
