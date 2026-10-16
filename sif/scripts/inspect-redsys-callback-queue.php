@@ -20,7 +20,6 @@ if (count($argv) !== 2
 }
 
 $dsOrder = $matches[1];
-require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 
@@ -37,6 +36,7 @@ $result = [
 ];
 
 try {
+    require dirname(__DIR__) . '/src/autoload.php';
     $config = require dirname(__DIR__) . '/config/sif.php';
     $result['environment'] = (string) ($config['env'] ?? 'local');
     $db = ConnectionFactory::make($config);

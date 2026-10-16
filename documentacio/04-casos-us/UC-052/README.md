@@ -1,3 +1,5 @@
+> **Continuació d’implementació 16/10/2026:** [correcció dels diagnòstics i estat pendent compartit](implementacio-diagnostics-2026-10-16.md). C01 resolt en aquesta branca; **54 PASS / 0 FAIL locals**. C02/worker i preflight compartits pendents; sense merge ni desplegament. Aquesta nota supera només el FAIL C01 de la reauditoria següent.
+
 > **Reauditoria nova 16/10/2026:** [tall main ac7ca979, regressió de configuració i dependències](reauditoria-main-2026-10-16.md). **48 PASS / 1 FAIL reproduït**; desenvolupament pendent, cap integració o GO inferit dels informes anteriors.
 
 # UC-052 · Operar la cua Redsys — auditoria canònica i consolidació selectiva

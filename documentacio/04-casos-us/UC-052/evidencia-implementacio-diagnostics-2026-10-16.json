@@ -1,0 +1,62 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent": "1894d36800d3304a6fae7f1a439ed49df4f65113",
+  "php": "8.3.6",
+  "runtime_blobs": {
+    "sif/scripts/verify-redsys-callback-queue-health.php": "54eed805c12b96a0ea3f6350096c9a80ded28aee",
+    "sif/scripts/inspect-redsys-callback-queue.php": "4a0dd8222bb16cdf9aa452fa88d037b3a086a8aa"
+  },
+  "error_test_blob": "41a00f486e1f673b9e0f48f0451739ed14e3dbc3",
+  "tests": [
+    {
+      "command": "php sif/tests/run-uc052-health-cli-no-db.php",
+      "pass": 20,
+      "fail": 0
+    },
+    {
+      "command": "php sif/tests/run-uc052-inspect-cli-no-db.php",
+      "pass": 20,
+      "fail": 0
+    },
+    {
+      "command": "php sif/tests/run-uc052-health-config-error-no-db.php",
+      "pass": 6,
+      "fail": 0,
+      "injected_exceptions_reached": 6
+    },
+    {
+      "command": "php sif/tests/run-redsys-ingress-concurrency-offline-tests.php",
+      "pass": 8,
+      "fail": 0,
+      "pdo": "simulated"
+    }
+  ],
+  "negative_control": {
+    "old_health_blob": "10affdf00f972a76bed5bb09db99683648446ee8",
+    "old_inspection_blob": "4a834b3093ac5e626b69488081935bf49380d11f",
+    "pass": 3,
+    "fail": 3,
+    "exit": 1,
+    "injected_exceptions_reached": 6
+  },
+  "total": {
+    "pass": 54,
+    "fail": 0
+  },
+  "lint_php": {
+    "pass": 5,
+    "fail": 0
+  },
+  "workflow_yaml": "structural PASS, not remote execution",
+  "remaining_code": [
+    "C02 worker CLI error contract, owned by shared front #882",
+    "preflight config failure boundary"
+  ],
+  "database_access": false,
+  "real_configuration_loaded": false,
+  "merged": false,
+  "deployed": false,
+  "flags_changed": false
+}

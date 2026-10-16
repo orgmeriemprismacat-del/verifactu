@@ -1,7 +1,5 @@
 <?php
 
-require dirname(__DIR__) . '/src/autoload.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
 
 if (PHP_SAPI !== 'cli') {
@@ -33,13 +31,10 @@ foreach (array_slice($argv, 1) as $argument) {
     $seenOption = true;
 }
 
-// Validate the complete CLI invocation before loading runtime configuration.
-$config = require dirname(__DIR__) . '/config/sif.php';
-
 $result = [
     'ok' => false,
     'read_only' => true,
-    'environment' => (string) ($config['env'] ?? 'local'),
+    'environment' => null,
     'stale_after_minutes' => $staleAfterMinutes,
     'status_counts' => [],
     'due_backlog' => 0,
@@ -51,6 +46,10 @@ $result = [
 ];
 
 try {
+    // Both bootstrap and private configuration may throw; never print their messages.
+    require dirname(__DIR__) . '/src/autoload.php';
+    $config = require dirname(__DIR__) . '/config/sif.php';
+    $result['environment'] = (string) ($config['env'] ?? 'local');
     $db = ConnectionFactory::make($config);
 
     $stmt = $db->query(
