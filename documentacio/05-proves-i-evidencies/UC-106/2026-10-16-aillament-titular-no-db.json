@@ -1,0 +1,98 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-16",
+  "reviewed_main": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "tested_candidate_commit": "74832945e7cb7e1e3fca83f7526a76d420694824",
+  "tested_php_method_blob": "fa9c822efbc86fbaf947a03714dead2afa10c9b0",
+  "scope": "campus CURS courses() owner isolation",
+  "execution_environment": {
+    "php": "PHP CLI php -n (installed interpreter)",
+    "sql": "Python sqlite3 in-memory SQLite COLLATE NOCASE",
+    "github": "GitHub Actions jobs metadata; no job log execution asserted"
+  },
+  "tests": [
+    {
+      "name": "SQLite synthetic NOCASE query cross-case demonstration",
+      "type": "synthetic_sql",
+      "status": "PASS",
+      "assertions": 2,
+      "observed_sql_rows": 2,
+      "observed_other_literal_username_rows": 1,
+      "limit": "models a case-insensitive SQL collation, not the WEB MySQL instance"
+    },
+    {
+      "name": "PHP -n lint of exact courses() method embedded in synthetic class",
+      "type": "php_lint_partial_class",
+      "status": "PASS",
+      "limit": "not PHP -l of full GitHub file"
+    },
+    {
+      "name": "PHP -n literal courses() method with mysqli double and NOCASE comparison",
+      "type": "php_synthetic",
+      "status": "PASS",
+      "assertions": 6,
+      "failed_assertions": 0,
+      "coverage": [
+        "only exact owner listed",
+        "no foreign username",
+        "no foreign course title",
+        "case-variant owner sees own entry",
+        "missing owner none",
+        "NULL row rejected"
+      ],
+      "limit": "literal method extracted from SHA, not full repository runner"
+    },
+    {
+      "name": "Existing portal test suite intranet-alumne/tests/course_payment_portal_test.php",
+      "status": "NO_EXECUTAT",
+      "reason": "private full checkout not mounted in PHP test runtime; regression committed for later execution"
+    },
+    {
+      "name": "MySQL, HTML/HTTP, Moodle, Redsys/SMTP, E2E, deferred UC107-FIN",
+      "status": "NO_EXECUTAT",
+      "reason": "environment and final-development checks deferred"
+    }
+  ],
+  "ci": {
+    "status": "CI_BLOCKED",
+    "interpretation": "four workflow conclusion=failure with four jobs steps=[]; no evidence tests started; not a demonstrated PHP regression",
+    "runs": [
+      {
+        "id": 38910963919,
+        "name": "PAY domain boundary",
+        "conclusion": "failure",
+        "job_id": 117006399720,
+        "job_steps": 0
+      },
+      {
+        "id": 38910964271,
+        "name": "Staged web and intranet route checks",
+        "conclusion": "failure",
+        "job_id": 117006400621,
+        "job_steps": 0
+      },
+      {
+        "id": 38910963981,
+        "name": "UC-111 integration verification",
+        "conclusion": "failure",
+        "job_id": 117006400624,
+        "job_steps": 0
+      },
+      {
+        "id": 38910963903,
+        "name": "Developed channels checks",
+        "conclusion": "failure",
+        "job_id": 117006400850,
+        "job_steps": 0
+      }
+    ]
+  },
+  "no_changes_executed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "database migration",
+    "schema DDL",
+    "operational flags"
+  ]
+}
