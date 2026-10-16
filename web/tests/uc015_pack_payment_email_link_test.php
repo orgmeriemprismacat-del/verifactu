@@ -26,7 +26,7 @@ try {
     $cipher = openssl_encrypt('8321', 'AES-128-CBC', $key, OPENSSL_RAW_DATA, $iv);
     if (!is_string($cipher)) throw new RuntimeException('Synthetic cipher unavailable');
     $v1 = base64_encode($iv . hash_hmac('sha256', $cipher, $key, true) . $cipher);
-    $check(str_contains($v1, '+') || str_contains($v1, '/') || str_contains($v1, '='),
+    $check(str_contains($v1, '+') && str_contains($v1, '/') && str_contains($v1, '='),
         'legacy fixture exercises reserved URL characters');
 
     foreach (['GP2' => $gp2, 'V1' => $v1] as $version => $token) {
