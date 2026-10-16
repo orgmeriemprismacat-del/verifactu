@@ -149,6 +149,15 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                         billing_address="Carrer d'Exemple 10", billing_cp='08001',
                         billing_city='Barcelona', billing_province='', billing_country='ES',
                         billing_email='edited@example.invalid')
+            # A forged PHP array is never an editable fiscal value: reject it
+            # before mapping an identification exception to a 422 form.
+            for identity_key in ('billing_id_type', 'billing_id_country'):
+                malformed_post = dict(post, billing_province='Barcelona')
+                malformed_post[identity_key] = ['03']
+                malformed, malformed_form = render(variant, malformed_post, initial['session'])
+                check(malformed['status'] == 409 and not malformed_form.get(nonce_field)
+                      and 'role="alert"' not in malformed['html'],
+                      f'{variant}: array-valued {identity_key} is rejected, no editable consent')
             bad, recovered = render(variant, post, initial['session'])
             check(bad['status'] == 422 and 'role="alert"' in bad['html'], f'{variant}: correctable error')
             check(not recovered.get(nonce_field), f'{variant}: no consent/checkout after invalid input')
@@ -220,7 +229,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             foreign_nif, foreign_payment = render(variant, abroad, fresh['session'])
             check(foreign_nif['status'] == 200 and len(foreign_payment.get(nonce_field, '')) == 64
                   and 'NIF espanyol' in foreign_nif['html'], f'{variant}: Spanish NIF abroad can confirm')
-    print(f'UC128 PHP template recovery: {assertions}/110 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/118 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
