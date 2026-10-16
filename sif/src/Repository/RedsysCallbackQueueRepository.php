@@ -6,6 +6,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Service\RedsysOrderCriticalSection;
+use Prisma\Sif\Service\RedsysWorkerResultClassifier;
 
 final class RedsysCallbackQueueRepository
 {
@@ -193,6 +194,18 @@ final class RedsysCallbackQueueRepository
             if (!isset($result[$field]) || !is_string($result[$field]) || trim($result[$field]) === '') {
                 throw SifException::conflict('Cannot mark Redsys callback processed without ' . $field);
             }
+        }
+
+        // Defense in depth for callers other than RedsysCallbackWorker: an
+        // economic success cannot be persisted as PROCESSED with a conflicting,
+        // non-text or false terminal status. The worker normalizes fiscal
+        // projections before reaching this persistence boundary (UC-003 #994).
+        try {
+            if ((new RedsysWorkerResultClassifier())->classify($result) !== 'PROCESSED') {
+                throw new \UnexpectedValueException('Incompatible Redsys terminal state');
+            }
+        } catch (\UnexpectedValueException $exception) {
+            throw SifException::conflict('Cannot mark Redsys callback processed with invalid terminal status');
         }
 
         $json = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

@@ -5,6 +5,7 @@ class mysqli
     public int $connect_errno = 0;
     public static array $data = [];
     public static array $queries = [];
+    public static bool $caseInsensitiveUsernames = false;
     public function __construct(...$args) {}
     public function set_charset($charset): bool { return $charset === 'utf8mb4'; }
     public function close(): bool { return true; }
@@ -40,7 +41,11 @@ class mysqli_stmt
         $single = $this->sql === ExistingCoursePaymentAccess::OWNED_COURSE_SQL;
         $username = $this->params[$single ? 1 : 0];
         $this->rows = array_values(array_filter(mysqli::$data, function($r) use ($single, $username) {
-            if ((string)$r['USUARI'] !== $username || $username === '0') return false;
+            // Simulate a SQL *_ci collation for the security regression.
+            $isMatchingUser = mysqli::$caseInsensitiveUsernames
+                ? strcasecmp((string) $r['USUARI'], (string) $username) === 0
+                : (string) $r['USUARI'] === (string) $username;
+            if (!$isMatchingUser || $username === '0') return false;
             if (!$single) return in_array($r['INSC CURS'], ['0','1','M'], true);
             if ((string)$r['IDPAG'] !== $this->params[0]) return false;
             foreach(mysqli::$data as $other) {
@@ -48,6 +53,20 @@ class mysqli_stmt
             }
             return true;
         }));
+        if (!$single) {
+            foreach ($this->rows as &$row) {
+                $hasSibling = false;
+                foreach (mysqli::$data as $other) {
+                    if ((string) ($other['IDPAG'] ?? '') === (string) ($row['IDPAG'] ?? '')
+                        && (string) ($other['ID'] ?? '') !== (string) ($row['ID'] ?? '')) {
+                        $hasSibling = true;
+                        break;
+                    }
+                }
+                $row['IDPAG_UNIQUE'] = $hasSibling ? '0' : '1';
+            }
+            unset($row);
+        }
         $this->num_rows = count($this->rows); return true;
     }
     public function store_result(): bool { return true; }
@@ -55,7 +74,9 @@ class mysqli_stmt
     public function fetch(): ?bool {
         if (!isset($this->rows[$this->offset])) return null;
         $row = $this->rows[$this->offset++];
-        foreach(['ID','IDPAG','USUARI','CURS','A_PAGAR','PAGAMENT','INSC CURS','TIPUS_INSC','TIPUS_DESC','VALID_DESC','ANY','MES'] as $i=>$key) {
+        $columns = ['ID','IDPAG','USUARI','CURS','A_PAGAR','PAGAMENT','INSC CURS','TIPUS_INSC','TIPUS_DESC','VALID_DESC','ANY','MES'];
+        if ($this->sql === ExistingCoursePaymentAccess::COURSES_SQL) $columns[] = 'IDPAG_UNIQUE';
+        foreach ($columns as $i => $key) {
             $this->refs[$i] = $row[$key] ?? null;
         }
         return true;

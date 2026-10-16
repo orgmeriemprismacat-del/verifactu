@@ -1,8 +1,9 @@
 {
   "uc": "UC-106",
-  "version": 2,
-  "status": "PREPARED_NOT_DEPLOYED",
+  "version": 3,
+  "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
+    "meus-cursos.php",
     "pagaments-cursos.php",
     "inc/CampusPaymentSession.php",
     "ajax/cursos/obtenirUrlPagament.php",
@@ -10,6 +11,7 @@
     "js/course-payment.js"
   ],
   "intranet_public_files": [
+    "alumnes-mostrar-alumne.php",
     "enllac-pagament-curs.php",
     "js/uc106-course-payment-navigation.js"
   ],
@@ -24,18 +26,31 @@
       "target": "intranet-alumne/meus-cursos.php",
       "source_git_blob": "f409d45f582c9b51a36d82caff2bc9448054084a",
       "patch": "intranet-alumne/integration/uc106-meus-cursos.patch",
-      "applied": false
+      "applied": true,
+      "canonical_path": "intranet-alumne/meus-cursos.php",
+      "integration_method": "selective-reviewed-legacy-HTML-promotion-with-origin-neutral-assets",
+      "original_patch_directly_applied": false,
+      "runtime_dependencies_verified_on_hosting": false
     },
     {
       "target": "intranet/alumnes-mostrar-alumne.php",
       "source_git_blob": "83d6165b3e0fb243e475cbf5663b0dd6cc316e69",
       "patch": "intranet/integration/uc106-consulta-alumne.patch",
-      "applied": false
+      "applied": true,
+      "canonical_path": "intranet/alumnes-mostrar-alumne.php",
+      "integration_method": "selective-reviewed-legacy-HTML-promotion-with-origin-neutral-assets",
+      "original_patch_directly_applied": false,
+      "runtime_dependencies_verified_on_hosting": false
     }
   ],
   "consumer_dependency": {
     "pr": 1004,
-    "reviewed_head": "8bf15928394acfdef8e2aa20526dcec0435b40a8"
+    "reviewed_head": "8bf15928394acfdef8e2aa20526dcec0435b40a8",
+    "uc106_course_token_status": "INTEGRATED_IN_MAIN",
+    "integrated_via_pr": 1037,
+    "merge_commit": "ee8a0c1db9c89a8e9158818d86420eb4440926a1",
+    "selector_git_blob": "e5f181a4ee9bdccdcb45b7213d1609af895dadd1",
+    "owner_pr_other_usoc_flows_not_merged": true
   },
   "blocked_payment_dependency": {
     "pr": 996,
@@ -47,6 +62,36 @@
     "Keep private shared code outside the DocumentRoot; PRISMA_COURSE_ACCESS_CODE_ROOT selects it.",
     "Existing intranet authentication/read dependencies remain required.",
     "Layout sources need a fresh hash check before applying an overlay.",
-    "No automatic DB/flag/configuration changes or deployment."
+    "No automatic DB/flag/configuration changes or deployment.",
+    "All integrated entries refer to GitHub code, not deployed hosting or approved activation.",
+    "The physical Moodle-to-WEB identity mapping, installed legacy layout assets, WEB journals/receipts schema, and E2E are still unresolved; the HTML page hooks are integrated in code.",
+    "Both canonical PHP layouts now include the UC106 adapters, preserve the legacy page features, and use same-origin asset paths; reference patches remain historical.",
+    "Existing legacy JS/CSS, config.php and comprovSessio.php files needed by these host pages have not been ported or verified; this remains a partial channel, not a self-contained standalone release.",
+    "Only the page resources have been made same-origin; embedded hardcoded absolute URLs inside separately hosted legacy JS are not certified safe for DEV/PRE until inspected at deployment."
+  ],
+  "integrated_course_access": [
+    {
+      "pr": 998,
+      "feature": "authenticated campus and secretary access",
+      "status": "MAIN"
+    },
+    {
+      "pr": 1012,
+      "merge_commit": "c0982d16e30d93a559d3d1444e4f00f827b8a347",
+      "feature": "WEB/Moodle exact owner and IDPAG unicity",
+      "status": "MAIN"
+    },
+    {
+      "pr": 1031,
+      "merge_commit": "5de30febb4c2ee367a876786988bafc632381a51",
+      "feature": "strict CURS client navigation",
+      "status": "MAIN"
+    },
+    {
+      "pr": 1037,
+      "merge_commit": "ee8a0c1db9c89a8e9158818d86420eb4440926a1",
+      "feature": "CURS HMAC v1 PAY selector",
+      "status": "MAIN"
+    }
   ]
 }

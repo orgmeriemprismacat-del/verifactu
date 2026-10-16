@@ -5,13 +5,14 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../js/course-payment.js'), 'utf8');
 let pass = 0;
-async function run({url, status = true, ok = true, busy = false, raw = '201', type = 'I', thrown = false} = {}) {
+async function run({url, status = true, ok = true, busy = false, raw = '201', type = 'I', thrown = false, buttonId, ownIdpag = false, ownIdpagValue, payOrigin = 'https://pay-dev.prisma.cat'} = {}) {
   let listener, target, calls = [], messages = [], stopped = false;
   const message = {set textContent(value) { messages.push(value); }};
-  const button = {id: 'pay-' + raw + '-' + type, dataset: busy ? {paymentBusy: '1'} : {}, disabled: false};
+  const button = {id: buttonId === undefined ? 'pay-' + raw + '-' + type : buttonId, dataset: busy ? {paymentBusy: '1'} : {}, disabled: false};
+  if (ownIdpag) button.dataset.idpag = ownIdpagValue === undefined ? raw : ownIdpagValue;
   const document = {
     currentScript: {src: 'https://campus-dev.example.test/intranet-alumnes/js/course-payment.js'},
-    body: {dataset: {payOrigin: 'https://pay-dev.prisma.cat'}},
+    body: {dataset: {payOrigin}},
     getElementById() { return message; },
     querySelector() { return null; },
     addEventListener(type, fn, capture) { assert.equal(type, 'click'); assert.equal(capture, true); listener = fn; }
@@ -57,6 +58,9 @@ async function run({url, status = true, ok = true, busy = false, raw = '201', ty
   assert.equal(submitted.children[0].name, 'accessToken'); ++pass;
   assert.equal(submitted.children[0].value, entry.hash.slice(1)); ++pass;
   for (const config of [{status:false}, {ok:false}, {thrown:true},
+    {payOrigin: 'https://pay.prisma.cat'},
+    {payOrigin: 'https://example.invalid'},
+    {url:'https://pay-dev.prisma.cat/pagament/#v1.202.101.9999999999.'+'a'.repeat(43)},
     {url:'https://pay.prisma.cat/pagament/#v1.201.101.9999999999.'+'a'.repeat(43)},
     {url:'https://evil.example.test/'}, {url:'javascript:alert(1)'},
     {url:'https://pay-dev.prisma.cat/pagament/legacy'},
@@ -75,5 +79,25 @@ async function run({url, status = true, ok = true, busy = false, raw = '201', ty
     assert.equal(result.calls.length, 0); ++pass;
     assert.equal(result.stopped, false, 'separate product handler remains active'); ++pass;
   }
+  for (const buttonId of ['pay-201', 'pay-201-X', 'pay-201-I-extra', 'other-201-I', '']) {
+    result = await run({buttonId});
+    assert.equal(result.calls.length, 0); ++pass;
+    assert.equal(result.stopped, false); ++pass;
+  }
+  for (const type of ['G', 'P', 'T']) {
+    result = await run({type, ownIdpag:true});
+    assert.equal(result.calls.length, 0); ++pass;
+    assert.equal(result.stopped, false); ++pass;
+  }
+  for (const ownIdpagValue of ['202', '0', '0201', '201&x=1']) {
+    result = await run({buttonId:'pay-201-I', ownIdpag:true, ownIdpagValue});
+    assert.equal(result.calls.length, 0, 'conflicting attribute cannot select a different enrollment'); ++pass;
+    assert.equal(result.target, undefined); ++pass;
+    assert.ok(result.messages.at(-1).includes('secretaria')); ++pass;
+  }
+  result = await run({buttonId:'pay-201-I', ownIdpag:true});
+  assert.equal(result.calls.length, 1, 'matching legacy ID and dataset remain usable'); ++pass;
+  result = await run({buttonId:'', ownIdpag:true});
+  assert.equal(result.calls.length, 1); ++pass;
   console.log(`UC106 browser payment adapter: ${pass} PASS / 0 FAIL (VM, no browser/HTTP)`);
 })().catch(error => { console.error(error); process.exitCode=1; });
