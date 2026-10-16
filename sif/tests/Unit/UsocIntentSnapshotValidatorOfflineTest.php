@@ -23,6 +23,7 @@ final class UsocIntentSnapshotValidatorOfflineTest
             'usoc_checkout_model' => 'ENTITY_FINANCING',
             'usoc' => ['tipus_desc' => 4, 'valid_desc' => 1,
                 'price_id' => 77, 'contract_ref' => 'USOC-TEST-CONTRACT',
+                'approval_ref' => 'USOC-APPROVAL-TEST',
                 'base_amount' => '100.00', 'discount_amount' => '20.00',
                 'contract_amount' => '80.00',
                 'student_amount' => '10.00', 'entity_amount' => '70.00'],
