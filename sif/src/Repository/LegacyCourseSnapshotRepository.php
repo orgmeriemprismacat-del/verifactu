@@ -36,6 +36,11 @@ final class LegacyCourseSnapshotRepository
         }
 
         $inscription['IDPAG'] = $idpag;
+        // Only WEB's explicit model distinguishes an ordinary affiliate
+        // discount from an entity-financed course. TYPE=4 cannot infer it.
+        if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
+            $this->attachVerifiedUsocModel($legacyDb, $inscription, $idpag);
+        }
         $course = $this->findCourse($legacyDb, $inscription);
         if ($course === null) {
             throw SifException::conflict('Legacy course not found for inscription');
@@ -52,6 +57,35 @@ final class LegacyCourseSnapshotRepository
             }
         }
         return $context;
+    }
+
+    private function attachVerifiedUsocModel(\PDO $db, array &$inscription, int $idpag): void
+    {
+        // Requires the additive WEB USOC_PAYMENT_MODEL migration (#900).
+        // Legacy rows deliberately remain NULL; no fallback from TIPUS_DESC.
+        try {
+            $stmt = $db->prepare(
+                'SELECT USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions '
+                . 'WHERE ID = ? AND IDPAG = ? LIMIT 2'
+            );
+            $stmt->execute([(int) ($inscription['ID'] ?? 0), $idpag]);
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\PDOException $exception) {
+            throw SifException::conflict('WEB USOC payment model is not available');
+        }
+        if (count($rows) !== 1 || !is_array($rows[0])) {
+            throw SifException::conflict('WEB USOC payment model is absent or ambiguous');
+        }
+        $model = trim((string) ($rows[0]['USOC_PAYMENT_MODEL'] ?? ''));
+        if (!in_array($model, ['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'], true)) {
+            throw SifException::conflict('WEB USOC payment model is not classified');
+        }
+        if ($model === 'ENTITY_FINANCING'
+            && strtoupper(trim((string) ($rows[0]['ENTITAT'] ?? ''))) !== 'USOC'
+        ) {
+            throw SifException::conflict('WEB USOC entity financing has no matching entity');
+        }
+        $inscription['USOC_PAYMENT_MODEL'] = $model;
     }
 
     private function findInscriptionByIdpag(\PDO $legacyDb, int $idpag): ?array
