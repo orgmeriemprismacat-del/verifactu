@@ -10,15 +10,15 @@ const path = require('node:path');
 
 const required = Object.freeze({
   'inc/CoursePromotionClaimFingerprint.php': '#967',
-  'inc/PersonalPromotionPreview.php': '#957',
+  'inc/PersonalPromotionPreview.php': 'main (UC-117/#957)',
   'inc/MeetingPromotionPreview.php': '#953',
-  'inc/Uc107EnrollmentMutex.php': 'main/#937',
-  'inc/Uc107MysqliEnrollmentMutexStore.php': 'main/#937',
-  'inc/Uc107EnrollmentWriteScope.php': '#990',
-  'inc/Uc107EnrollmentBatchScope.php': '#990',
-  'inc/Uc107EnrollmentReceipt.php': '#990',
-  'inc/Uc106EnrollmentAttemptJournal.php': '#990',
-  'js1619773569/uc107-request.js': '#990',
+  'inc/Uc107EnrollmentMutex.php': 'main (UC-107)',
+  'inc/Uc107MysqliEnrollmentMutexStore.php': 'main (UC-107)',
+  'inc/Uc107EnrollmentWriteScope.php': 'main (UC-107)',
+  'inc/Uc107EnrollmentBatchScope.php': 'main (UC-107)',
+  'inc/Uc107EnrollmentReceipt.php': 'main (UC-107)',
+  'inc/Uc106EnrollmentAttemptJournal.php': 'main (UC-106)',
+  'js1619773569/uc107-request.js': 'main (UC-107)',
 });
 
 function evaluate(manifest, isSourceFile) {
