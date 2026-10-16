@@ -60,8 +60,8 @@ final class InvoicePayloadValidator
         }
 
         foreach (['name', 'nif'] as $key) {
-            if (!isset($payload['billing'][$key]) || !is_string($payload['billing'][$key])
-                || preg_match('/[^\p{Z}\p{C}]/u', $payload['billing'][$key]) !== 1) {
+            if (!isset($payload['billing'][$key])
+                || !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($payload['billing'][$key])) {
                 throw SifException::validation("Missing billing field {$key}");
             }
             $payload['billing'][$key] = trim($payload['billing'][$key]);
