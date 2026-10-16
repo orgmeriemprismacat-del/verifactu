@@ -72,3 +72,14 @@ Comprovar a DEV/PRE amb autorització: separació d'entorns SIF_APP_ROOT (mai ap
 **Proves afegides:** `php intranet/tests/run-uc111-summary-page-offline.php` (3 fronteres primerenques de no disponibilitat/mètode + contracte estàtic de permisos, CSRF, JS i absència de dispatcher). PHP lint / JS syntax i proves del servidor real són passos separats. No s'ha fet merge, activació de flag, desplegament ni connexió a host real.
 
 **Límits no resolts:** l'autorització de `apartats` per `/alumnes/mostrar-alumne/`, el `SIF_APP_ROOT` del mateix entorn, el CDN de jQuery, la CSP efectiva, navegació des del menú i l'E2E requereixen comprovació posterior; no s'afirma que la pantalla estigui desplegada ni que substitueixi tot Consulta/Modifica alumne.
+
+## Continuació 16/10/2026 — pont de lectura signat INTRANET → PAY
+
+**Correcció executiva:** el candidat anterior exigia `SIF_APP_ROOT` i accés directe de la intranet als fitxers privats del SIF. Això només podia funcionar si les dues aplicacions estaven al mateix servidor; la separació real INTRANET/PAY exigeix una frontera remota autenticada.
+
+- `intranet/ajax/alumnes/mostrarPromocioDocentNovell.php` conserva same-origin, CSRF, rol, sessió revalidada i resposta minimitzada, però **substitueix la connexió local** per `SifInternalNoviceSummaryClient`.
+- `intranet/SifInternalNoviceSummaryClient.php` usa el client intern signat existent `SifInternalIncidentClient`: HMAC d'actor/rols, només HTTPS al host PAY del mateix `SIF_ENV`, ruta exacta `/api/novice-promotion/summary.php`, sense redirects ni fallback a producció. Config privada obligatòria: `SIF_INTERNAL_NOVICE_PROMOTION_SUMMARY_URL`; les claus `SIF_INTERNAL_API_KEY_ID/SECRET` segueixen al runtime, no a Git.
+- `sif/public/api/novice-promotion/summary.php` és un receptor **POST, HMAC, roles manage NOVICE explícits**, només lectura, amb `SIF_NOVICE_PROMOTION_READ_ENABLED` **OFF per defecte**. Revalida identitat, fa servir el read model `NovicePromotionStudentSummaryService` i retorna únicament `rights` (saldo, caducitat, aplicacions i origen sense token ni UUID a la resposta). Sense accés anònim.
+- Nous 5 tests offline del perímetre HTTP/contracte receptor i adaptació de la prova intranet que abans exigia `SIF_APP_ROOT`. També es corregeix el runner de pàgina perquè no enviï sortida de proves abans d'intentar posar un nou codi HTTP en el mateix procés.
+
+**Verificacions ajornades:** SSL, permisos de SIF, objectes MySQL, connexió remota PAY, regles de `apartats`, CDN/jQuery, resposta navegador i E2E. No s'han configurat URL o credencials reals ni activat flags, fet merge, desplegament o migració.

@@ -63,9 +63,10 @@ $source = file_get_contents($endpoint);
 $static = is_string($source)
     && str_contains($source, "LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/')")
     && str_contains($source, 'LegacyInvoiceMutationAuthorization::assertSameOrigin()')
-    && str_contains($source, "getenv('SIF_APP_ROOT')")
+    && str_contains($source, 'SifInternalNoviceSummaryClient')
     && str_contains($source, 'hash_equals($expectedCsrf, $receivedCsrf)')
-    && !str_contains($source, 'LegacyNovicePromotionContext::open');
+    && !str_contains($source, 'LegacyNovicePromotionContext::open')
+    && !str_contains($source, 'ConnectionFactory::make(');
 echo ($static ? '[PASS] ' : '[FAIL] ') . 'static contract and canonical dependencies' . PHP_EOL;
 $static ? $passed++ : $failed++;
 

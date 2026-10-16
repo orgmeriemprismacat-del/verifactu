@@ -13,6 +13,7 @@ if (!is_file($page) || !is_file($js)) {
     throw new RuntimeException('Missing UC111 standalone page or JS.');
 }
 $pass = 0;
+$messages = [];
 foreach ([
     ['disabled GET', '0', 'GET', 404],
     ['disabled POST', '0', 'POST', 404],
@@ -29,7 +30,7 @@ foreach ([
         || session_status() === PHP_SESSION_ACTIVE || $response === '') {
         throw new RuntimeException('UC111 summary page boundary failed: ' . $label);
     }
-    echo "[PASS] {$label}: {$expected} before session/SQL/SIF\n";
+    $messages[] = "[PASS] {$label}: {$expected} before session/SQL/SIF";
     $pass++;
 }
 $source = file_get_contents($page);
@@ -46,6 +47,7 @@ if (!is_string($source) || !is_string($jsSource)
 ) {
     throw new RuntimeException('Standalone UC111 read contract drift.');
 }
-echo "[PASS] canonical read auth, CSRF, UI hook, escaping and no legacy dispatcher\n";
+$messages[] = "[PASS] canonical read auth, CSRF, UI hook, escaping and no legacy dispatcher";
 $pass++;
+echo implode(PHP_EOL, $messages), PHP_EOL;
 echo "UC111 standalone staff summary: {$pass} PASS / 0 FAIL; MySQL/HTTP/browser NO EXECUTATS\n";

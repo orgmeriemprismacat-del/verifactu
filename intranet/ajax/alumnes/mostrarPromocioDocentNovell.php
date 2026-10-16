@@ -33,6 +33,7 @@ try {
     require_once $intranetRoot . '/LegacyInvoiceReadContext.php';
     require_once $intranetRoot . '/LegacyInvoiceMutationAuthorization.php';
     require_once $intranetRoot . '/SifAuthenticatedActor.php';
+    require_once $intranetRoot . '/SifInternalNoviceSummaryClient.php';
 
     // Reject cross-origin requests before opening either intranet or SIF data.
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
@@ -40,7 +41,7 @@ try {
     // Reuse the canonical session revalidation and actual apartats ACL, rather
     // than promoting the historic unrestricted-unserialize UC-111 context.
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/');
-    SifAuthenticatedActor::fromUser($user);
+    [$actorId, $actorRoles] = SifAuthenticatedActor::fromUser($user);
 
     $expectedCsrf = (string) ($_SESSION['csrf_alumnes_lifecycle'] ?? '');
     $receivedCsrf = $_POST['csrfToken'] ?? null;
@@ -59,24 +60,12 @@ try {
         throw new InvalidArgumentException('Invalid identity', 422);
     }
 
-    // Fail closed when PAY/SIF is not mounted locally in this environment.
-    // Do not silently fall back to a production path or another environment.
-    $configuredRoot = trim((string) (getenv('SIF_APP_ROOT') ?: ''));
-    $sifRoot = $configuredRoot === '' ? false : realpath($configuredRoot);
-    if ($sifRoot === false || !is_dir($sifRoot)
-        || !is_file($sifRoot . '/src/autoload.php')
-        || !is_file($sifRoot . '/config/sif.php')) {
-        throw new RuntimeException('SIF read bridge unavailable', 503);
-    }
-
-    require_once $sifRoot . '/src/autoload.php';
-    $config = require $sifRoot . '/config/sif.php';
-    $db = Prisma\Sif\Database\ConnectionFactory::make($config);
-    $summary = (new Prisma\Sif\Service\NovicePromotionStudentSummaryService())
-        ->byIdentity($db, $identity);
-
+    // INTRA and PAY are distinct deployments: the browser never receives
+    // credentials, and the intranet never opens private SIF files or the DB.
+    $rights = (new SifInternalNoviceSummaryClient())
+        ->byIdentity($actorId, $actorRoles, $identity);
     echo json_encode(
-        ['ok' => true] + $summary,
+        ['ok' => true, 'rights' => $rights],
         JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     );
 } catch (Throwable $error) {
