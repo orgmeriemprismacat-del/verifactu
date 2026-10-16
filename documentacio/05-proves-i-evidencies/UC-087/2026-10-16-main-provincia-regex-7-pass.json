@@ -1,0 +1,78 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-16",
+  "main_sha": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "candidate_branch": "audit/uc087-foreign-recipient-boundary-20261016",
+  "code_blobs": {
+    "fiscal_snapshot_factory": "415e004e117cb6f8b11d12f1856e2ab2478d0f41",
+    "test_runner": "e421878454273c343dafada494ca6b72645c5b60"
+  },
+  "method": "Executable PHP CLI 8.4.24 isolated expression preg_match('/\\S/u', $value)===1, not production class / full repo runner.",
+  "checks": [
+    {
+      "name": "Barcelona",
+      "expected": "accepted",
+      "observed": "accepted",
+      "result": "PASS"
+    },
+    {
+      "name": "empty",
+      "expected": "rejected",
+      "observed": "rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "spaces",
+      "expected": "rejected",
+      "observed": "rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "NBSP U+00A0",
+      "expected": "rejected",
+      "observed": "rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "EM_SPACE U+2003",
+      "expected": "rejected",
+      "observed": "rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "NARROW_NBSP U+202F",
+      "expected": "rejected",
+      "observed": "rejected",
+      "result": "PASS"
+    },
+    {
+      "name": "INVALID_UTF8 byte FF",
+      "expected": "rejected",
+      "observed": "rejected",
+      "result": "PASS"
+    }
+  ],
+  "results": {
+    "regex_local": {
+      "pass": 7,
+      "fail": 0
+    },
+    "repository_runner": {
+      "status": "NO EXECUTAT",
+      "reason": "GitHub repo checkout not locally available; mbstring and DOM absent in CLI"
+    },
+    "workflow_remote": {
+      "status": "NO EXECUTAT",
+      "reason": "No workflow run associated with the latest candidate HEAD in current GitHub query"
+    }
+  },
+  "prohibited_actions": [
+    "merge",
+    "rebase",
+    "deploy",
+    "FTP",
+    "DDL",
+    "flag activation"
+  ],
+  "notes": "No full functional PASS inferred; previous PR focal tests refer to prior commits only."
+}
