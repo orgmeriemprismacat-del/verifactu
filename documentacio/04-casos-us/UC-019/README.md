@@ -23,7 +23,8 @@
 | Classificació WEB, tarifa finançada, quota immutable i lector PAY | Integrat a main (#900/#938/#985). DDL real/hosting encara no acreditats |
 | Validació de secretaria | Port segur implementat en branca amb flag DEV OFF; no està integrat ni activat |
 | Reintents i persistència SIF | Journal en main; API + CAS i sessió/web preparats en aquesta branca |
-| Enllaços de pagament, notificacions postdecisió | **Pendent** d'un circuit d'outbox autoritzat, no enviar correu legacy |
+| Notificacions postdecisió | Outbox idempotent i consumidor QA-only DEV implementats en branca; cap SMTP executat, sense correu llegat |
+| Enllaços de pagament | **PENDENT** d'emissió segura amb operació comercial validada; no generar un token antic ni URL a partir d'IDPAG |
 | Factures/payments USOC, denegacions, refunds | Segueixen les UCs fiscals/econòmiques respectives |
 | Proves d'entorn, MYSQL HTTP, navegació i E2E | Pendents per al final del desenvolupament |
 
