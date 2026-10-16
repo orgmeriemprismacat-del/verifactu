@@ -19,6 +19,7 @@ class mysqli
     public bool $breakExecute = false;
     public bool $breakResponsibleFetch = false;
     public bool $breakFetch = false;
+    public bool $breakEnd = false;
     public function __construct(public array $members, public array $responsibles) {}
     public function prepare(string $sql): FakeGroupStmt
     {
@@ -65,6 +66,7 @@ final class FakeGroupStmt
     {
         if ($this->responsible && $this->db->breakResponsibleFetch) return false;
         if (!$this->responsible && $this->db->breakFetch && $this->offset >= 1) return false;
+        if (!$this->responsible && $this->db->breakEnd && $this->offset >= 1) return null;
         if (!isset($this->rows[$this->offset])) return null;
         $row = $this->rows[$this->offset++];
         foreach ($this->refs as $key => &$target) $target = $row[$key] ?? null;
@@ -144,6 +146,12 @@ $test('truncated fetch error cannot return partial group scope', static function
     $expectReject($db, '10.00', 'GROUP_PAYMENT_FETCH_FAILED');
     $check(count($db->queries) === 1, 'fetch error contacted responsible before full scope');
 });
+$test('premature null fetch cannot silently shorten confirmed group', static function () use ($members, $responsible, $expectReject, $check): void {
+    $db = new mysqli($members, $responsible);
+    $db->breakEnd = true;
+    $expectReject($db, '10.00', 'GROUP_PAYMENT_FETCH_FAILED');
+    $check(count($db->queries) === 1, 'premature EOF contacted responsible');
+});
 $test('database exception still closes active cursor', static function () use ($members, $responsible, $expectReject): void {
     $db = new mysqli($members, $responsible);
     $db->breakExecute = true;
@@ -157,6 +165,14 @@ $test('invalid IDPAG rejected before DB query', static function () use ($members
         return;
     }
     throw new RuntimeException('invalid IDPAG accepted');
+});
+$test('exactly 2000 participants accepted with bounded buffered result', static function () use ($responsible, $check): void {
+    $rows = [];
+    for ($i = 1; $i <= 2000; ++$i) $rows[] = [$i, 'G', '0.01', '0.00'];
+    $db = new mysqli($rows, $responsible);
+    $result = GroupBillingScopeReader::read($db, 950, '20.00');
+    $check($result['pending'] === '20.00' && count($result['group_scope']['inscription_ids']) === 2000, 'bounded scope mismatch');
+    foreach ($db->statements as $stmt) $check($stmt->closed, 'cursor leak with 2000 rows');
 });
 $test('more than 2000 participants fail closed', static function () use ($responsible, $expectReject): void {
     $rows = [];
