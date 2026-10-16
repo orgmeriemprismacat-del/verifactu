@@ -145,6 +145,16 @@ final class RedsysCoursePaymentStatusService
             );
         }
 
+        // Do not interpret a signed terminal callback as this intent's
+        // bank outcome unless its frozen amount and bank identity agree.
+        // The signed ingress enforces this on new writes; the read boundary
+        // also checks persisted/historical rows, without mutating them.
+        if (in_array($notificationStatus, ['VALIDATED', 'ERROR'], true)
+            && !$this->matchesFrozenBankTerms($intent, $notification, $notificationStatus)
+        ) {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
+
         if ($notificationStatus === 'ERROR') {
             return $this->result(
                 $dsOrder,
@@ -216,6 +226,51 @@ final class RedsysCoursePaymentStatusService
         }
 
         return $this->result($dsOrder, $idpag, 'PROCESSING', $queueStatus, null, null);
+    }
+
+    /**
+     * Compare exact monetary evidence without float coercion or rounding.
+     * Signed historical rows may lack optional currency/terminal/response
+     * fields; when populated they must agree with the immutable intent.
+     * IMPORT and EXPECTED_AMOUNT are required DECIMAL(12,2) columns.
+     */
+    private function matchesFrozenBankTerms(array $intent, array $notification, string $status): bool
+    {
+        $expected = $intent['EXPECTED_AMOUNT'] ?? null;
+        $received = $notification['IMPORT'] ?? null;
+        $money = '/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D';
+        if (!is_string($expected) || !is_string($received)
+            || preg_match($money, $expected) !== 1
+            || preg_match($money, $received) !== 1
+            || $expected === '0.00' || !hash_equals($expected, $received)
+            || ($intent['CURRENCY'] ?? null) !== 'EUR'
+        ) {
+            return false;
+        }
+        if (array_key_exists('CURRENCY_CODE', $notification)
+            && $notification['CURRENCY_CODE'] !== null
+            && $notification['CURRENCY_CODE'] !== '978'
+        ) {
+            return false;
+        }
+        if (array_key_exists('TERMINAL', $notification)
+            && $notification['TERMINAL'] !== null
+            && (!is_string($notification['TERMINAL'])
+                || !is_string($intent['TERMINAL'] ?? null)
+                || !hash_equals($intent['TERMINAL'], $notification['TERMINAL']))
+        ) {
+            return false;
+        }
+        $response = $notification['RESPONSE_CODE'] ?? null;
+        if ($response !== null) {
+            if (!is_string($response)
+                || preg_match('/^[0-9]{1,4}$/D', $response) !== 1
+                || ((int) $response <= 99) !== ($status === 'VALIDATED')
+            ) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
