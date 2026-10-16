@@ -40,7 +40,12 @@ try {
 <?php
 class SyntheticStatement {
     public function bind_param(string $types,&...$params): void {}
-    public function execute(): bool { return true; }
+    public function execute(): bool {
+        if (getenv('UC015_SYNTHETIC_READ_FAIL') === '1') {
+            throw new RuntimeException('SYNTHETIC_DB_UNAVAILABLE');
+        }
+        return true;
+    }
     public function bind_result(&...$values): void { $values[0] = (string) getenv('UC015_SYNTHETIC_KEY'); }
     public function fetch(): bool { return true; }
 }
@@ -88,12 +93,13 @@ RUNNER);
             'PATH' => (string) getenv('PATH'),
             'UC015_SYNTHETIC_KEY' => $key,
             'UC015_SYNTHETIC_TOKEN' => $token,
+            'UC015_SYNTHETIC_READ_FAIL' => '0',
             'SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED' => '0',
             'GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT' => '0',
             'GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL' => '',
             'GROUPED_PAYMENT_LEGACY_TOKEN_SHA256_ALLOWLIST' => '',
         ],$override);
-        $p = proc_open([PHP_BINARY,$testRoot.'/web/ajax/runner.php'],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,$testRoot.'/web/ajax',$env);
+        $p = proc_open([PHP_BINARY,'-d','output_buffering=0',$testRoot.'/web/ajax/runner.php'],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,$testRoot.'/web/ajax',$env);
         if (!is_resource($p)) throw new RuntimeException('Cannot execute synthetic PAY consumer');
         fclose($pipes[0]);
         $stdout = stream_get_contents($pipes[1]); fclose($pipes[1]);
@@ -103,7 +109,15 @@ RUNNER);
     };
     $ok = static fn(array $result): bool => $result[0] === 0 && str_contains($result[1], 'PAY_VIEW:8321') && str_contains($result[1], 'HTTP_STATUS=200') && $result[2] === '';
     $denied = static fn(array $result): bool => $result[0] === 0 && str_contains($result[1], 'PAY_DENIED') && str_contains($result[1], 'HTTP_STATUS=400') && !str_contains($result[1], 'PAY_VIEW:') && $result[2] === '';
+    $unavailable = static fn(array $result): bool => $result[0] === 0
+        && str_contains($result[1], 'PAY_DENIED')
+        && str_contains($result[1], 'HTTP_STATUS=503')
+        && !str_contains($result[1], 'PAY_VIEW:')
+        && !str_contains($result[1], 'SYNTHETIC_DB_UNAVAILABLE')
+        && $result[2] === '';
     $assert($ok($run($valid)), 'valid gp2 only grants read-only checkout');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_READ_FAIL'=>'1'])),
+        'WEB reader unavailable returns HTTP 503 without exposing DB exception');
     $assert($denied($run($expired)), 'expired gp2 HTTP 400');
     $assert($denied($run($changed)), 'tampered gp2 HTTP 400');
     $assert($denied($run('gp2.not-valid')), 'malformed gp2 HTTP 400');
