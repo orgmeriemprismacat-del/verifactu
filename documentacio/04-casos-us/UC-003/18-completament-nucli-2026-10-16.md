@@ -1,5 +1,7 @@
 # UC-003 — Completament de la implementació del nucli asíncron
 
+> **Revalidació posterior del lliurament:** [19 — dependències del paquet PAY](19-release-closure-2026-10-16.md) identifica tres omissions reals del manifest compartit. L'estat «nucli implementat en branca» es manté acotat al codi; **la composició del paquet té un pendent d'integració de codi en altres fronts**, separat de les proves d'entorn. El nou contracte de release és FAIL sobre els manifests observats, no s'inclou als 109 PASS històrics.
+
 **Encàrrec:** «continuem fins a accabar d'implementar el cas d'ús», 16/10/2026. Continuació de [17 — auditoria amb procedència i dependències](17-reauditoria-consolidacio-2026-10-16.md), a la mateixa PR #994; no es crea un worker competidor.
 
 **Main revalidat:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, sense canvis respecte de la primera passada. **Punt de partida de la branca:** `dd7a8e9acc178d7072e6b9bb1b0225734eec32d3`. AGENTS/decisions del tall anterior continuen aplicables. Aquest canvi completa el contracte tècnic de resultat que el classificador canònic ja exigia; no introdueix una política fiscal o comercial nova.
