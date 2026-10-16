@@ -60,4 +60,13 @@ Aquesta branca conserva exactament el nou replay Uc107EnrollmentReceipt, els con
 
 Comprovacions estàtiques post-rebase: verificar ordre autorització/replay → mutex → validació CJ → IDPAG → SMTP/INSERT, protecció del Throwable i el release, signatures actuals WEB, i cap pèrdua de UC-106/107. Les proves MySQL, HTTP i SOAP real continuen ajornades.
 
+
+## Evidència post-rebase sobre blobs GitHub (16/10, revisió final)
+
+- `web/ajax/enviarInscripcio.php` nou blob 9fe51cd2c8854c682f8a2cdd55c9c5588e2b9ec5: **9/9 comprovacions estàtiques PASS** del recorregut autorització → mutex → guard CJ → alliberament en error → IDPAG → INSERT, incloent replay UC-107 i journal UC-106.
+- Reproducció independent de **37/37 asserts estructurals del runner de wiring** sobre sis blobs GitHub exactes (POST, guard, promocions, JS, formulari i lector SIF): PASS, executada en JavaScript aïllat. **No** és l'execució de `node web/tests/course_registration_price_guard_wiring_test.cjs` ni una prova E2E.
+- Reexecució PHP CLI dels blobs Git exactes: `uc020a_pricing_off_gate_test.php` **21/21 PASS** i `uc020a_carnet_jove_adapter_test.php` de #974 **22/22 PASS**, lint PHP dels quatre fitxers d'aquests tests/adaptadors PASS. No s'ha executat el POST PHP complet.
+- El propietari #990 ha avançat encara a `948475e2c53193938b207dc54d0fa2a4dfeb2087`; el compare fa5→948 només toca altres fitxers (no cap dels cinc fitxers específics de #1000). No s'ha modificat ni rebasat novament el HEAD propietari per no interferir amb treball concurrent. Cal revalidació final del HEAD després de la integració autoritzada de #990.
+- Workflows Actions de #1000 finalitzen `failure` sense execució de passos acreditada; **NO EXECUTAT** per a suite de CI. Sense dades reals, canvis d'entorn, deploy ni merge.
+
 **Sense merge, desplegament, FTP, DDL, migració, secrets ni activació de flags.**
