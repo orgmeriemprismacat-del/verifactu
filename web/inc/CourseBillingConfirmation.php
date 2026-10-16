@@ -106,6 +106,10 @@ final class CourseBillingConfirmation
         }
         $result['nif'] = strtoupper(preg_replace('/[\s.\-]/', '', $result['nif']));
         $result['country'] = strtoupper($result['country']);
+        // UC-128: no infereix província a partir de CP o població.
+        if ($result['country'] === 'ES' && $result['province'] === '') {
+            throw new RuntimeException('BILLING_FIELD_INVALID_province');
+        }
         if (!preg_match('/^[A-Z0-9]{5,20}$/D', $result['nif'])
             || !preg_match('/^[A-Z]{2}$/D', $result['country'])
             || filter_var($result['email'], FILTER_VALIDATE_EMAIL) === false) {
