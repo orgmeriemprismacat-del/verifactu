@@ -146,3 +146,19 @@ Fonts examinades:
 Les 33 comprovacions cobreixen consulta preparada, unicitat d'IDPAG davant germanes inactives, tipus CURS/TALLER no arbitrari, barrera del POST directe i absència de promeses de plaça reservada. **El script Node complet NO ha estat executat amb una còpia íntegra del WEB**: els 33 checks s'han executat per separat sobre els arxius exactes obtinguts de GitHub; això és revisió estructural, no una prova HTTP.
 
 **Segueixen NO EXECUTADES:** sis proves d'integració MySQL sobre sif_test*, dues sessions concurrents, Redsys sandbox i worker, SMTP, rollback/postcommit WEB–SIF, diagnòstic sobre dades reals i E2E DEV/PRE. La referència de fusió virtual és només lectura: cap merge ni desplegament real.
+
+## Tall 16/10/2026 — coherència de l'estat M al selector AJAX de pagament
+
+**Defecte reproduït en revisió estàtica:** `web/ajax/mostrar_pagina_pagament_automatic.php` només consultava les files `INSC CURS=0/1`. En canvi, `web/PagamentCursAutomatic.php`, `web/inc/JasomNovicePaymentGate.php` i el lector PAY/SIF admten també `M` com a estat elegible de CURS individual. La pantalla podia retornar un error de matrícula inexistent per un IDPAG d'estat M malgrat admetre'l les etapes següents.
+
+**Correcció selectiva en branca:** commit `5ea95daec45dbc1cb39b1dbc4946b47f28405c17`, `web/ajax/mostrar_pagina_pagament_automatic.php` blob `368c09bffa4c1e2bd1229f4675fcbf2cbd81d1b4`: s'inclou l'estat `M` **només quan `TIPUS_INSC <> 'T'` o és NULL**, preservant la ruta legacy CURS i sense activar TALLER M. Els estats 0/1 mantenen el comportament anterior. El `NOT EXISTS` contra *qualsevol segona fila del mateix IDPAG* i `num_rows !== 1` es conserven. Cap INSERT, UPDATE, DELETE o facturació.
+
+**Regressió estructural:** `web/tests/uc106_course_idpag_uniqueness_test.cjs` ampliat (commit `616fab0aebb999c42e762979188624054eb209bb`, blob `69692704641b69fdb938016c8fdc3269f8a9427b`), comprovant específicament la branca M/CURS i l'exclusió TALLER. Relectura del SELECT real de GitHub: 9 condicions de contracte (limit, M/CURS, anti-TALLER, NOT EXISTS, IDPAG, fila diferent, sense filtratge de segon estat, unicitat de resultat, paràmetre string): **PASS 9/9** en revisió JS de contingut.
+
+**Execució del SELECT en SQLite en memòria amb dades estrictament sintètiques:** **9 PASS / 0 FAIL**:
+- M/CURS, M amb `TIPUS_INSC=NULL`, CURS ordinari 0: retorn permès.
+- M/TALLER: sense resultat (UC-014a continua ajornada).
+- TALLER ordinari 0/1: comportament anterior conservat.
+- M amb matrícula germana inactiva, M amb germana elegible, matrícula només inactiva i IDPAG inexistent: sense resultat.
+  
+Aquesta és una prova independent del predicat SQL en SQLite; **no** és el test MySQL, ni el test Node complet contra un checkout local, ni una prova d'HTTP, Redsys, SMTP o dades reals. No s'ha desplegat ni activat cap flag.
