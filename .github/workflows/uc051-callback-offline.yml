@@ -12,6 +12,7 @@ on:
       - 'sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php'
       - 'sif/tests/run-uc051-*'
       - 'sif/tests/Integration/RedsysSignedCallbackReviewServiceTest.php'
+      - 'sif/config/pay-domain-deployment.json'
   workflow_dispatch:
 
 permissions:
@@ -53,3 +54,5 @@ jobs:
           done
       - name: Execute isolated signed ingress and replay regressions
         run: php sif/tests/run-uc051-offline.php
+      - name: Check UC-051 PAY release dependencies
+        run: php sif/tests/run-uc051-release-manifest-contract.php
