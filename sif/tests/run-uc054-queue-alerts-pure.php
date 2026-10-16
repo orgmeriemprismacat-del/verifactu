@@ -33,4 +33,19 @@ try {
 } catch (InvalidArgumentException) {
     echo "[PASS] UC054 invalid threshold rejected\n";
 }
+
+foreach ([
+    ['counts_not_array', ['counts' => 'invalid', 'due' => 0, 'stale_locks' => 0], 1, 100],
+    ['invalid_due_threshold', $healthy, 1, 0],
+    ['invalid_negative_dead_letter_threshold', $healthy, -1, 100],
+] as [$label, $metrics, $deadThreshold, $dueThreshold]) {
+    try {
+        $policy->evaluate($metrics, $deadThreshold, $dueThreshold);
+        fwrite(STDERR, '[FAIL] UC054 ' . $label . ' accepted' . PHP_EOL);
+        $failed++;
+    } catch (InvalidArgumentException) {
+        echo '[PASS] UC054 ' . $label . ' rejected' . PHP_EOL;
+    }
+}
+
 exit($failed === 0 ? 0 : 1);
