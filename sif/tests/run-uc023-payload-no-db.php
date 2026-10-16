@@ -75,4 +75,3 @@ foreach ($failures as $failure) {
 }
 printf("UC-023 payload no-DB: %d PASS, %d FAIL\n", $passed, count($failures));
 exit($failures === [] ? 0 : 1);
-
