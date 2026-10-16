@@ -330,6 +330,47 @@ final class RedsysCoursePaymentStatusServiceTest
         Assert::same(null, $result['uuid_payment']);
     }
 
+    public function testStoredSignedAmountDifferentFromFrozenIntentCannotConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000855', 855);
+        $notification = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000855', 855, '50.00', '0000', true,
+            $this->rawPayload('063000000855'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
+        $db->prepare(
+            "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
+             UUID_FACTURA = ?, UUID_PAYMENT = ?, PROCESSED_AT = NOW() WHERE ID = ?"
+        )->execute([
+            '11111111-1111-4111-8111-111111111111',
+            '22222222-2222-4222-8222-222222222222', $job['ID']
+        ]);
+        // Synthetic corruption only in the resettable sif_test* database.
+        $db->prepare('UPDATE redsys_notifications SET IMPORT = ? WHERE DS_ORDER = ?')
+            ->execute(['49.99', '063000000855']);
+        $status = $this->service()->status($db, '063000000855', 855);
+        Assert::same('REVIEW', $status['status']);
+        Assert::same(null, $status['uuid_payment']);
+        Assert::same(null, $status['uuid_factura']);
+    }
+
+    public function testSignedBankDeclineWithWrongCurrencyRequiresReview(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, '063000000856', 856);
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000856', 856, '50.00', '0190', true,
+            $this->rawPayload('063000000856'), 'ERROR'
+        );
+        $db->prepare('UPDATE redsys_notifications SET CURRENCY_CODE = ? WHERE DS_ORDER = ?')
+            ->execute(['840', '063000000856']);
+        $status = $this->service()->status($db, '063000000856', 856);
+        Assert::same('REVIEW', $status['status']);
+        Assert::same(null, $status['uuid_payment']);
+    }
+
     private function service(): RedsysCoursePaymentStatusService
     {
         return new RedsysCoursePaymentStatusService(
