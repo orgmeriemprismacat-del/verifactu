@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Deliberate old-client double: extra userland arguments must not be silently
 // mistaken for signed fiscal context. No HTTP, sessions or database.
-final class SifInternalApiClient {}
+final class SifInternalApiClient { public const UC004_FISCAL_CONTEXT_VERSION = 1; }
 require dirname(__DIR__) . '/SifUc004IssueRequestValidator.php';
 require dirname(__DIR__) . '/SifUc004IssueCommand.php';
 $input = ['action' => 'confirm', 'inscription_ids' => [11], 'entity_id' => 7,

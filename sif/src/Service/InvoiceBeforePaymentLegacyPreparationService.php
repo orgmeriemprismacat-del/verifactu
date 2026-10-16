@@ -36,7 +36,21 @@ final class InvoiceBeforePaymentLegacyPreparationService
             );
         }
 
+        $recipient = InvoiceBeforePaymentRecipientInput::normalize($context);
+        foreach (['billing_country' => 'country', 'billing_id_type' => 'id_type', 'billing_id_country' => 'id_country'] as $key => $field) {
+            if (array_key_exists($key, $recipient)) $billing[$field] = $recipient[$key];
+        }
+
         $input = $this->assembler->buildInput($selection, $billing, $context);
+        // Preserve the identification after the shared monetary assembler,
+        // without touching that file or changing totals/lines owned by #871.
+        foreach (['billing_country' => 'country', 'billing_id_type' => 'id_type', 'billing_id_country' => 'id_country'] as $key => $field) {
+            if (array_key_exists($key, $recipient)) {
+                $input['billing'][$field] = $recipient[$key];
+                $input['uc004_context'][$key . '_source'] = 'OPERATOR_DECLARED';
+            }
+        }
+
         if (array_key_exists('billing_province', $context)) {
             // This provenance participates in the approved preview digest.
             $input['uc004_context']['billing_province_source'] = 'OPERATOR_DECLARED';
@@ -64,6 +78,8 @@ final class InvoiceBeforePaymentLegacyPreparationService
                 'province' => $billing['province'] ?? null,
                 'country' => $billing['country'] ?? 'ES',
                 'email' => $billing['email'] ?? null,
+                'id_type' => $payload['billing']['id_type'] ?? null,
+                'id_country' => $payload['billing']['id_country'] ?? null,
             ],
         ];
     }

@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../js/alumnes-genera-factura-abans-pagar.js'), 'utf8');
 function fixture() {
-    const values = { '#observacions': '', '#uc069-billing-province': ' Girona ' };
+    const values = { '#observacions': '', '#uc069-billing-province': ' Girona ', '#uc069-billing-country': 'ES', '#uc069-billing-id-type': 'NIF', '#uc069-billing-id-country': '' };
     const requests = [], renders = [], errors = [], handlers = new Map();
     function $(selector) {
         return {
@@ -46,7 +46,7 @@ function fixture() {
     const run = code => vm.runInContext(code, ctx);
     const preview = () => { run('refreshUc004Preview(false)'); return requests.at(-1); };
     const response = province => ({ ok: true, fingerprint: 'b'.repeat(64), selection: { ids: [11] },
-        billing: { entity_id: 7, province }, context: { billing_province_source: 'OPERATOR_DECLARED' } });
+        billing: { entity_id: 7, province, country: 'ES', id_type: 'NIF' }, context: { billing_country_source: 'OPERATOR_DECLARED', billing_province_source: 'OPERATOR_DECLARED' } });
     return { values, requests, renders, errors, handlers, run, preview, response };
 }
 let passed = 0;
@@ -110,7 +110,7 @@ test('Actual confirm click sends the same province and explicit boolean consent'
 test('Typing revokes acceptance immediately before any blur or request', () => {
     const f = fixture(); f.preview().resolve(f.response('Girona'));
     f.values['#uc069-billing-province'] = 'Barcelona';
-    f.handlers.get('#observacions, #uc069-billing-province|input|')();
+    f.handlers.get('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country|input|')();
     assert.equal(f.run('uc004Fingerprint'), ''); assert.equal(f.run('uc004Preview'), null);
     assert.equal(f.requests.length, 1);
 });
@@ -120,5 +120,31 @@ test('Confirm after a declaration change requests another preview first', () => 
     f.handlers.get('#genera-factura-pas-2|click|#continue-pas-3')();
     const payload = JSON.parse(f.requests.at(-1).options.data);
     assert.equal(payload.action, 'preview'); assert.equal(payload.billing_province, 'Barcelona');
+});
+test('Preview signs the visible fiscal country and document type', () => {
+    const f = fixture(), payload = JSON.parse(f.preview().options.data);
+    assert.equal(payload.billing_country, 'ES'); assert.equal(payload.billing_id_type, 'NIF');
+    assert.equal('billing_id_country' in payload, false);
+});
+test('Changing fiscal country clears an inherited document classification', () => {
+    const f = fixture(); f.values['#uc069-billing-country'] = 'FR';
+    f.values['#uc069-billing-id-country'] = 'MA';
+    f.handlers.get('#uc069-billing-country|input change|')();
+    assert.equal(f.values['#uc069-billing-id-type'], ''); assert.equal(f.values['#uc069-billing-id-country'], '');
+    assert.equal(f.run('uc004Fingerprint'), '');
+});
+test('Changing domicile during flight discards the previous preview', () => {
+    const f = fixture(), pending = f.preview(); f.values['#uc069-billing-country'] = 'FR';
+    pending.resolve(f.response('Girona')); assert.equal(f.renders.length, 0);
+});
+test('Server cannot silently restore the legacy ES domicile', () => {
+    const f = fixture(); f.values['#uc069-billing-country'] = 'FR';
+    f.preview().resolve(f.response('Girona')); assert.equal(f.renders.length, 0); assert.equal(f.errors.length, 1);
+});
+test('Foreign domicile and document jurisdiction are transmitted independently', () => {
+    const f = fixture(); f.values['#uc069-billing-country'] = 'FR';
+    f.values['#uc069-billing-id-type'] = '03'; f.values['#uc069-billing-id-country'] = 'MA';
+    const payload = JSON.parse(f.preview().options.data);
+    assert.equal(payload.billing_country, 'FR'); assert.equal(payload.billing_id_type, '03'); assert.equal(payload.billing_id_country, 'MA');
 });
 console.log('UC-069 preview runtime seams: ' + passed + ' PASS / 0 FAIL');

@@ -10,7 +10,7 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
 {
     private function payload(): array
     {
-        return ['contract_version' => 'UC004-V1', 'action' => 'preview', 'inscription_ids' => [10], 'entity_id' => 42];
+        return ['contract_version' => 'UC004-V2', 'billing_country' => 'ES', 'action' => 'preview', 'inscription_ids' => [10], 'entity_id' => 42];
     }
 
     public function testValidPreviewPreservesSelectionAndOmitsEmptyObservations(): void
@@ -18,7 +18,7 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         $result = InvoiceBeforePaymentHttpInputValidator::normalize($this->payload());
         Assert::same(42, $result['entity_id']);
         Assert::same([10], $result['inscription_ids']);
-        Assert::same([], $result['context']);
+        Assert::same(['billing_country' => 'ES'], $result['context']);
         Assert::same(null, $result['expected_fingerprint']);
     }
 
@@ -33,7 +33,7 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         $result = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
         Assert::same('confirm', $result['action']);
         Assert::same(42, $result['entity_id']);
-        Assert::same(['observations' => 'Enviar a empresa'], $result['context']);
+        Assert::same(['observations' => 'Enviar a empresa', 'billing_country' => 'ES'], $result['context']);
         Assert::same(str_repeat('ab', 32), $result['expected_fingerprint']);
     }
 
@@ -62,7 +62,7 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
 
     public function testRejectsMalformedVersionActionAndSelection(): void
     {
-        foreach ([[], null, 1, 'UC004-V2'] as $bad) {
+        foreach ([[], null, 1, 'UC004-V3'] as $bad) {
             $payload = $this->payload();
             $payload['contract_version'] = $bad;
             Assert::throws(SifException::class, static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload), 422);
@@ -115,7 +115,7 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         $payload = $this->payload();
         $payload['billing_province'] = '  Barcelona  ';
         Assert::same(
-            ['billing_province' => 'Barcelona'],
+            ['billing_province' => 'Barcelona', 'billing_country' => 'ES'],
             InvoiceBeforePaymentHttpInputValidator::normalize($payload)['context']
         );
 
@@ -123,7 +123,7 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         $payload['confirmed_fiscal_snapshot'] = true;
         $payload['expected_fingerprint'] = str_repeat('a', 64);
         Assert::same(
-            ['billing_province' => 'Barcelona'],
+            ['billing_province' => 'Barcelona', 'billing_country' => 'ES'],
             InvoiceBeforePaymentHttpInputValidator::normalize($payload)['context']
         );
     }

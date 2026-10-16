@@ -58,6 +58,15 @@ namespace Prisma\Sif\Service {
 }
 namespace {
     require __DIR__ . '/bootstrap.php';
+    $recipientSource = getenv('UC069_RECIPIENT_SRC');
+    if (is_string($recipientSource) && $recipientSource !== '') {
+        spl_autoload_register(static function (string $class) use ($recipientSource): void {
+            $prefix = 'Prisma\\Sif\\';
+            if (!str_starts_with($class, $prefix)) return;
+            $path = $recipientSource . '/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+            if (is_file($path)) require $path;
+        });
+    }
 
     use Prisma\Sif\Exception\SifException;
     use Prisma\Sif\Repository\InvoiceBeforePaymentBillingPartyRepository;
@@ -95,9 +104,9 @@ namespace {
         throw new RuntimeException('Expected rejection HTTP ' . $code);
     };
     $plain = $prep->prepare($pdo, $pdo, [11], 7);
-    $explicit = $prep->prepare($pdo, $pdo, [11], 7, ['billing_province' => ' Barcelona ']);
-    $normalized = $prep->prepare($pdo, $pdo, [11], 7, ['billing_province' => 'Barcelona']);
-    $changed = $prep->prepare($pdo, $pdo, [11], 7, ['billing_province' => 'Girona']);
+    $explicit = $prep->prepare($pdo, $pdo, [11], 7, ['billing_country' => 'ES', 'billing_province' => ' Barcelona ']);
+    $normalized = $prep->prepare($pdo, $pdo, [11], 7, ['billing_country' => 'ES', 'billing_province' => 'Barcelona']);
+    $changed = $prep->prepare($pdo, $pdo, [11], 7, ['billing_country' => 'ES', 'billing_province' => 'Girona']);
 
     $check('Legacy province is absent, not inferred', static function () use ($plain): void {
         if ($plain['billing']['province'] !== null || $plain['payload']['billing']['province'] !== null) {
@@ -146,10 +155,59 @@ namespace {
     });
     $check('Invalid province is rejected before fiscal snapshot preparation', static function () use ($prep, $pdo, $expect): void {
         foreach ([null, '', ' ', 11, '<script>'] as $bad) {
-            $expect(static fn () => $prep->prepare($pdo, $pdo, [11], 7, ['billing_province' => $bad]), 422);
+            $expect(static fn () => $prep->prepare($pdo, $pdo, [11], 7, ['billing_country' => 'ES', 'billing_province' => $bad]), 422);
         }
     });
 
+    $check('Country is declared, retained and fingerprinted independently of legacy ES', static function () use ($prep, $pdo, $explicit): void {
+        $fr = $prep->prepare($pdo, $pdo, [11], 7, [
+            'billing_country' => ' fr ', 'billing_id_type' => 'NIF',
+        ]);
+        if ($fr['payload']['billing']['country'] !== 'FR' || $fr['billing']['country'] !== 'FR'
+            || $fr['payload']['billing']['id_type'] !== 'NIF'
+            || $fr['payload']['uc004_context']['billing_country_source'] !== 'OPERATOR_DECLARED'
+            || $fr['fingerprint'] === $explicit['fingerprint']) throw new RuntimeException('Declared country lost or inferred');
+    });
+    $check('Legacy ES default cannot be signed as a country confirmation', static function () use ($prep, $pdo, $actor, $expect): void {
+        $unconfirmed = $prep->prepare($pdo, $pdo, [11], 7, ['billing_province' => 'Girona']);
+        $expect(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $unconfirmed, $unconfirmed['fingerprint'], 'operator-synthetic', $actor
+        ), 422);
+    });
+    $check('Changed identification declaration invalidates the prior accepted fingerprint', static function () use ($prep, $pdo, $explicit, $actor, $expect): void {
+        $changed = $prep->prepare($pdo, $pdo, [11], 7, ['billing_country' => 'ES', 'billing_province' => 'Barcelona', 'billing_id_type' => 'NIF']);
+        $expect(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $changed, $explicit['fingerprint'], 'operator-synthetic', $actor
+        ), 409);
+    });
+    $hasIdentification = class_exists(\Prisma\Sif\Service\FiscalRecipientIdentificationBoundary::class);
+    $check($hasIdentification ? 'FR domicile with explicitly declared Spanish NIF is accepted' : 'Non-ES recipient fails closed without UC087 dependency',
+        static function () use ($hasIdentification, $prep, $pdo, $actor, $expect): void {
+            $fr = $prep->prepare($pdo, $pdo, [11], 7, ['billing_country' => 'FR', 'billing_id_type' => 'NIF']);
+            $confirm = static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview($fr, $fr['fingerprint'], 'operator-synthetic', $actor);
+            if (!$hasIdentification) { $expect($confirm, 409); return; }
+            $accepted = $confirm();
+            if ($accepted['snapshot']['billing']['country'] !== 'FR' || $accepted['snapshot']['billing']['nif'] !== 'B12345678') {
+                throw new RuntimeException('Domicile reclassified document');
+            }
+        }
+    );
+    $check('Identification country and type enter the immutable preview', static function () use ($prep, $pdo): void {
+        $foreign = $prep->prepare($pdo, $pdo, [11], 7, ['billing_country' => 'FR', 'billing_id_type' => '03', 'billing_id_country' => 'MA']);
+        if ($foreign['payload']['billing']['id_type'] !== '03' || $foreign['payload']['billing']['id_country'] !== 'MA'
+            || $foreign['billing']['id_country'] !== 'MA'
+            || $foreign['payload']['uc004_context']['billing_id_country_source'] !== 'OPERATOR_DECLARED') {
+            throw new RuntimeException('Foreign identification lost in assembler/builder');
+        }
+    });
+    $check('Foreign ID remains blocked with issuance flag OFF', static function () use ($prep, $pdo, $actor, $expect): void {
+        $prior = getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED'); putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+        try {
+            $foreign = $prep->prepare($pdo, $pdo, [11], 7, ['billing_country' => 'FR', 'billing_id_type' => '03', 'billing_id_country' => 'MA']);
+            $expect(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview($foreign, $foreign['fingerprint'], 'operator-synthetic', $actor), 409);
+        } finally { $prior === false ? putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED') : putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=' . $prior); }
+    });
+
     printf("UC-069 preparation seam: %d PASS / %d FAIL\n", $pass, $fail);
-    exit($pass === 9 && $fail === 0 ? 0 : 1);
+    exit($pass === 15 && $fail === 0 ? 0 : 1);
 }

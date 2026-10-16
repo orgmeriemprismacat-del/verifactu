@@ -25,7 +25,7 @@ $payload = [
         ['concept' => 'Curs', 'total' => '80.00', 'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1'],
     ],
     'relations' => [['source_type' => 'INSCRIPCIO', 'source_id' => 11]],
-    'uc004_context' => ['billing_entity_id' => 7, 'inscription_ids' => [11], 'billing_province_source' => 'OPERATOR_DECLARED'],
+    'uc004_context' => ['billing_entity_id' => 7, 'inscription_ids' => [11], 'billing_province_source' => 'OPERATOR_DECLARED', 'billing_country_source' => 'OPERATOR_DECLARED'],
 ];
 $hash = (new PayloadIdempotencyValidator())->calculateHash($payload);
 $prepared = ['payload' => $payload, 'fingerprint' => $hash];

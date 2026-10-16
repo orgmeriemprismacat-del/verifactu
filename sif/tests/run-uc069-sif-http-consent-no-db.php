@@ -9,7 +9,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\InvoiceBeforePaymentHttpInputValidator;
 
 $base = [
-    'contract_version' => 'UC004-V1',
+    'contract_version' => 'UC004-V2', 'billing_country' => 'ES',
     'action' => 'confirm',
     'inscription_ids' => [11],
     'entity_id' => 7,
@@ -70,5 +70,23 @@ $run('Preview is still read-only without consent', static function () use ($base
     }
 });
 
+$run('V1 remains available only for read-only draft previews', static function () use ($base): void {
+    $payload = $base; $payload['contract_version'] = 'UC004-V1'; $payload['action'] = 'preview';
+    unset($payload['billing_country']);
+    $normalized = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+    if ($normalized['contract_version'] !== 'UC004-V1' || isset($normalized['context']['billing_country'])) {
+        throw new RuntimeException('V1 preview invented confirmed country');
+    }
+});
+foreach (['downgrade', 'missing-country'] as $case) {
+    $run('V2 protects fiscal acceptance against ' . $case, static function () use ($base, $case): void {
+        $payload = $base; $payload['confirmed_fiscal_snapshot'] = true;
+        if ($case === 'downgrade') $payload['contract_version'] = 'UC004-V1'; else unset($payload['billing_country']);
+        try { InvoiceBeforePaymentHttpInputValidator::normalize($payload); }
+        catch (SifException $error) { if ($error->getCode() === 422) return; throw $error; }
+        throw new RuntimeException('Recipient context downgrade accepted');
+    });
+}
+
 printf("UC-069 SIF HMAC consent: %d PASS / %d FAIL\n", $pass, $fail);
-exit($pass === 8 && $fail === 0 ? 0 : 1);
+exit($pass === 11 && $fail === 0 ? 0 : 1);

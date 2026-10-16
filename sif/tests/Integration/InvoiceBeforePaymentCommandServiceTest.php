@@ -63,7 +63,7 @@ final class InvoiceBeforePaymentCommandServiceTest
             [11],
             7,
             'gestio-test',
-            ['fiscal_year' => 2026, 'billing_province' => 'Barcelona']
+            ['fiscal_year' => 2026, 'billing_country' => 'ES', 'billing_province' => 'Barcelona']
         );
 
         Assert::same('preview', $preview['action']);
@@ -76,14 +76,14 @@ final class InvoiceBeforePaymentCommandServiceTest
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_province' => 'Barcelona']
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_country' => 'ES', 'billing_province' => 'Barcelona']
         );
         $second = $commands->confirm(
             [11],
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_province' => 'Barcelona']
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_country' => 'ES', 'billing_province' => 'Barcelona']
         );
 
         Assert::same(false, $first['idempotency_reused']);

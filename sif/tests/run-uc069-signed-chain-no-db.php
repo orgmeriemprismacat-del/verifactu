@@ -75,7 +75,7 @@ namespace {
     });
     $check('Real SIF validator retains exact consent, province, IDs and fingerprint', static function () use ($body): void {
         $input = InvoiceBeforePaymentHttpInputValidator::normalize(json_decode($body, true));
-        if ($input['action'] !== 'confirm' || $input['context']['billing_province'] !== 'Girona'
+        if ($input['action'] !== 'confirm' || $input['context']['billing_province'] !== 'Girona' || $input['context']['billing_country'] !== 'ES'
             || $input['inscription_ids'] !== [11] || $input['entity_id'] !== 7
             || $input['expected_fingerprint'] !== str_repeat('a', 64)) throw new RuntimeException('Signed context changed at SIF');
     });
@@ -83,6 +83,10 @@ namespace {
         $before = count($claims->claims);
         $deny(static fn () => $auth->authenticate($server, str_replace('Girona', 'Barcelona', $body), 'POST', $path), 401);
         if (count($claims->claims) !== $before) throw new RuntimeException('Tampered request reached claim');
+    });
+    $check('Domicile tampering fails HMAC', static function () use ($auth, $server, $body, $path, $deny): void {
+        $input = json_decode($body, true); $input['billing_country'] = 'FR';
+        $deny(static fn () => $auth->authenticate($server, json_encode($input, JSON_THROW_ON_ERROR), 'POST', $path), 401);
     });
     $check('Role-header tampering fails HMAC', static function () use ($auth, $server, $body, $path, $deny): void {
         $changed = $server; $changed['HTTP_X_SIF_ACTOR_ROLES'] = 'ADMIN';
@@ -94,7 +98,8 @@ namespace {
         $deny(static fn () => (new InternalInvoiceBeforePaymentScopeResolver(['FACTURACIO']))->resolve($actor), 403);
     });
     foreach ([['confirmed_fiscal_snapshot', false], ['billing_province', ''],
-        ['expected_fingerprint', 'invalid'], ['billing_province', "\u{00A0}\u{00A0}"],
+        ['expected_fingerprint', 'invalid'], ['billing_id_type', '07'], ['billing_country', []],
+        ['billing_id_country', '12'], ['billing_province', "\u{00A0}\u{00A0}"],
         ['billing_province', "\u{2003}"], ['billing_province', "\u{202F}"]]
         as [$field, $value]) {
         $check('Authentic but invalid ' . $field . ' fails the SIF contract', static function () use ($field, $value, $body, $server, $sign, $auth, $path, $deny): void {
@@ -104,5 +109,5 @@ namespace {
             $deny(static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($input), 422);
         });
     }
-    echo "UC-069 signed chain: {$passed} PASS / 0 FAIL; signer 21 PASS (no HTTP/SQL)\n";
+    echo "UC-069 signed chain: {$passed} PASS / 0 FAIL; signer 25 PASS (no HTTP/SQL)\n";
 }

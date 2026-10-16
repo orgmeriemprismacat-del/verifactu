@@ -10,10 +10,11 @@ final class InvoiceBeforePaymentHttpInputValidator
     public static function normalize(array $payload): array
     {
         $version = $payload['contract_version'] ?? null;
-        if (!is_string($version) || trim($version) !== 'UC004-V1') {
+        if (!is_string($version) || !in_array(trim($version), ['UC004-V1', 'UC004-V2'], true)) {
             throw SifException::validation('Unsupported invoice-before-payment contract version');
         }
 
+        $version = trim($version);
         $rawIds = $payload['inscription_ids'] ?? null;
         if (!is_array($rawIds) || !array_is_list($rawIds)
             || $rawIds === [] || count($rawIds) > 200) {
@@ -56,14 +57,23 @@ final class InvoiceBeforePaymentHttpInputValidator
             );
         }
 
+        $context = array_merge($context, InvoiceBeforePaymentRecipientInput::normalize($payload));
+
         $rawAction = $payload['action'] ?? null;
         $action = is_string($rawAction) ? strtolower(trim($rawAction)) : '';
         if (!in_array($action, ['preview', 'confirm'], true)) {
             throw SifException::validation('Unknown invoice-before-payment action');
         }
 
+        if (($version === 'UC004-V2' || $action === 'confirm') && !isset($context['billing_country'])) {
+            throw SifException::validation('UC069 explicit fiscal country is required');
+        }
+
         $fingerprint = null;
         if ($action === 'confirm') {
+            if ($version !== 'UC004-V2') {
+                throw SifException::validation('UC069 fiscal confirmation requires UC004-V2; V1 is preview-only');
+            }
             // UC-069: verify consent at the SIF trust boundary, not solely
             // in the browser or INTRANET proxy. The signed internal client
             // must relay the explicit operator acceptance as a JSON boolean.
@@ -80,7 +90,7 @@ final class InvoiceBeforePaymentHttpInputValidator
         }
 
         return [
-            'contract_version' => 'UC004-V1',
+            'contract_version' => $version,
             'inscription_ids' => $ids,
             'entity_id' => $entityId,
             'context' => $context,

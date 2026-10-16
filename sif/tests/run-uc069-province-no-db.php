@@ -31,7 +31,7 @@ $denied = static function (callable $action): void {
     throw new RuntimeException('Invalid province was accepted');
 };
 $base = [
-    'contract_version' => 'UC004-V1',
+    'contract_version' => 'UC004-V2', 'billing_country' => 'ES',
     'action' => 'preview',
     'entity_id' => 7,
     'inscription_ids' => [11],
@@ -65,7 +65,7 @@ $check('SIF preview uses the signed declared province', static function () use (
     $payload = $base;
     $payload['billing_province'] = '  Barcelona  ';
     $parsed = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
-    if ($parsed['context'] !== ['billing_province' => 'Barcelona']) {
+    if ($parsed['context'] !== ['billing_province' => 'Barcelona', 'billing_country' => 'ES']) {
         throw new RuntimeException('Signed province not retained for preview');
     }
 });
@@ -76,13 +76,13 @@ $check('SIF confirmation freezes same declared province', static function () use
     $payload['confirmed_fiscal_snapshot'] = true;
     $payload['billing_province'] = ' Barcelona ';
     $parsed = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
-    if ($parsed['context'] !== ['billing_province' => 'Barcelona']) {
+    if ($parsed['context'] !== ['billing_province' => 'Barcelona', 'billing_country' => 'ES']) {
         throw new RuntimeException('Signed province not retained for confirm');
     }
 });
 $check('No province remains unset rather than guessed', static function () use ($base): void {
     $parsed = InvoiceBeforePaymentHttpInputValidator::normalize($base);
-    if ($parsed['context'] !== []) {
+    if ($parsed['context'] !== ['billing_country' => 'ES']) {
         throw new RuntimeException('SIF invented a province');
     }
 });

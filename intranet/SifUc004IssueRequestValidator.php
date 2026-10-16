@@ -60,6 +60,20 @@ final class SifUc004IssueRequestValidator
             }
         }
 
+        $recipient = [];
+        foreach (['billing_country', 'billing_id_type', 'billing_id_country'] as $field) {
+            if (!array_key_exists($field, $payload)) continue;
+            if (!is_string($payload[$field])) {
+                throw new InvalidArgumentException('Invalid ' . $field, 422);
+            }
+            $value = strtoupper(trim($payload[$field]));
+            $valid = $field === 'billing_id_type'
+                ? in_array($value, ['NIF', '02', '03', '04', '05', '06'], true)
+                : preg_match('/^[A-Z]{2}$/D', $value) === 1;
+            if (!$valid) throw new InvalidArgumentException('Invalid ' . $field, 422);
+            $recipient[$field] = $value;
+        }
+
         $fingerprint = null;
         if ($action === 'confirm') {
             // UC-069: an explicit acceptance is required in addition to the
@@ -93,7 +107,7 @@ final class SifUc004IssueRequestValidator
         if ($province !== null) {
             $normalized['billing_province'] = $province;
         }
-        return $normalized;
+        return array_merge($normalized, $recipient);
     }
 
     private static function positiveId(mixed $value): int

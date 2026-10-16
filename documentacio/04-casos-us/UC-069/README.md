@@ -4,6 +4,12 @@
 
 **Estat:** PARCIAL — codi i documentació a la PR [#944](https://github.com/orgmeriemprismacat-del/verifactu/pull/944), **no integrat a main ni desplegat**. El circuit INTRANET UC-004 conserva els bloquejos `503`. La confirmació unificada WEB/PAY no queda certificada per aquest lot.
 
+## Estat actual: receptor explícit V2
+
+[Consolidació del receptor i prova conjunta amb #942/#871](05-receptor-explicit-v2-i-consolidacio-2026-10-16.md). El tram INTRANET UC004 disposa de captura explícita de país/document, HMAC V2, preview emetable o pendent de revisió, snapshot i evidència/replay. **Implementat en candidates, no main ni activat.** IDOtro continua OFF.
+
+**UC-069 global PARCIAL:** defecte concret WEB/PAY #945 encara reproduït (descarta id_type/id_country abans de #942), multireceptor #856 i proves d'entorn pendents. No es duplica el front #945. Les notes anteriors sobre país fix com a límit de la fotografia fiscal queden SUPERADES PARCIALMENT per aquesta captura declarada.
+
 ## Continuació actual: contracte connectat en candidates
 
 [Proxy, signador i emissor central coordinats](04-continuacio-contracte-signat-i-emissor-2026-10-16.md). El transport fiscal i el guard central UC004 ja estan implementats entre #944 i la PR propietària #852. **SUPERADA PARCIALMENT** la seva manca de codi indicada al tall següent; cap merge ni activació. Prova conjunta: 21 casos signador/proxy, 8 receptor SIF, 6 entrada central PASS amb dobles, més 69 SIF, 67 validador i els controls JS. No equival a HTTP/MySQL reals ni completa totes les variants UC-069.

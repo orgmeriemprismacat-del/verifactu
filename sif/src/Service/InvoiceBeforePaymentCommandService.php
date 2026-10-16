@@ -40,8 +40,20 @@ final class InvoiceBeforePaymentCommandService
         );
 
         $this->assertPreviewCoverageAvailable($prepared['payload']['relations'] ?? []);
+        $confirmationError = null;
+        try {
+            InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+                $prepared, $prepared['fingerprint'], $actorId, $context
+            );
+        } catch (SifException $error) {
+            // A readable draft is not permission to issue it. Surface missing
+            // fiscal data/classification without creating acceptance evidence.
+            $confirmationError = ['code' => $error->getCode(), 'message' => $error->getMessage()];
+        }
 
         return [
+            'fiscal_confirmation_ready' => $confirmationError === null,
+            'fiscal_confirmation_error' => $confirmationError,
             'ok' => true,
             'action' => 'preview',
             'fingerprint' => $prepared['fingerprint'],

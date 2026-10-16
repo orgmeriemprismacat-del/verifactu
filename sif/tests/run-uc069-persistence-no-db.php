@@ -311,6 +311,28 @@ namespace {
         }
     });
 
+    $verify('Profile and replay preserve fiscal domicile and explicit document classification', static function () use ($confirmation, $created, $replay, $uuidInvoice): void {
+        $copy = $confirmation;
+        $copy['snapshot']['billing']['country'] = 'FR';
+        $copy['snapshot']['billing']['id_type'] = 'NIF';
+        $copy['snapshot']['uc004_context']['billing_country_source'] = 'OPERATOR_DECLARED';
+        $copy['snapshot']['uc004_context']['billing_id_type_source'] = 'OPERATOR_DECLARED';
+        $copy['snapshot_hash'] = (new PayloadIdempotencyValidator())->calculateHash($copy['snapshot']);
+        $db = new Uc069TestPDO(); $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $copy, $created); $repo->record($db, $copy, $replay);
+        $json = json_decode($db->profiles[$uuidInvoice]['BILLING_SNAPSHOT_JSON'], true);
+        if ($json['billing']['country'] !== 'FR' || $json['billing']['id_type'] !== 'NIF'
+            || $json['billing']['nif'] !== 'B12345678' || count($db->audits) !== 1) throw new RuntimeException('Profile reclassified recipient');
+    });
+    $verify('Changed document jurisdiction cannot rewrite a stored acceptance', static function () use ($confirmation, $created, $replay, $denies): void {
+        $db = new Uc069TestPDO(); $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $confirmation, $created);
+        $copy = $confirmation; $copy['snapshot']['billing']['id_type'] = '03'; $copy['snapshot']['billing']['id_country'] = 'MA';
+        $copy['snapshot_hash'] = (new PayloadIdempotencyValidator())->calculateHash($copy['snapshot']);
+        $denies(static fn () => $repo->record($db, $copy, $replay), 409);
+        if (count($db->profiles) !== 1 || count($db->audits) !== 1) throw new RuntimeException('Historic acceptance changed');
+    });
+
     printf("UC-069 persistence seam: %d PASS / %d FAIL\n", $tests, $failures);
-    exit($tests === 18 && $failures === 0 ? 0 : 1);
+    exit($tests === 20 && $failures === 0 ? 0 : 1);
 }

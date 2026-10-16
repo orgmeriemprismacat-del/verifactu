@@ -72,6 +72,8 @@ final class InvoiceBeforePaymentFiscalConfirmation
             }
         }
 
+        InvoiceBeforePaymentRecipientInput::assertConfirmed($payload);
+
         $expectedFingerprint = strtolower(trim($expectedFingerprint));
         $storedFingerprint = $prepared['fingerprint'] ?? null;
         if (!preg_match('/^[a-f0-9]{64}$/D', $expectedFingerprint)

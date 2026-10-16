@@ -7,6 +7,7 @@ let uc004Fingerprint = '';
 let uc004PreviewGeneration = 0;
 let uc004PreviewObservations = '';
 let uc004PreviewProvince = '';
+let uc004PreviewRecipient = '';
 let uc004Preview = null;
 let uc004IssuedUuid = '';
 let uc004DocumentPollTimer = null;
@@ -83,6 +84,9 @@ requestMain.done(function(message) {
 
         if ($(this).parent().parent().attr('id') === 'entitat-dispo') {
             $('#uc069-billing-province').val('');
+            $('#uc069-billing-country').val('ES');
+            $('#uc069-billing-id-type').val('NIF');
+            $('#uc069-billing-id-country').val('');
             uc004EntityId = parseInt($(this).attr('data-entity-id'), 10) || 0;
             invalidateUc004Preview();
 
@@ -160,11 +164,20 @@ requestMain.done(function(message) {
         });
     });
 
-    $('#observacions, #uc069-billing-province').on('input', function() {
+    $('#uc069-billing-country').on('input change', function() {
+        $('#uc069-billing-id-type').val(uc069RecipientFields().billing_country === 'ES' ? 'NIF' : '');
+        $('#uc069-billing-id-country').val('');
+        invalidateUc004Preview();
+    });
+    $('#uc069-billing-id-type').on('change', function() {
+        if ($(this).val() === 'NIF') $('#uc069-billing-id-country').val('');
+        invalidateUc004Preview();
+    });
+    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country').on('input', function() {
         invalidateUc004Preview();
         clearUc004PreviewFields();
     });
-    $('#observacions, #uc069-billing-province').on('change blur', function() {
+    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country').on('change blur', function() {
         if (uc004EntityId > 0 && selectedInscriptionIds().length > 0) {
             refreshUc004Preview(true);
         } else {
@@ -198,6 +211,7 @@ requestMain.done(function(message) {
             || uc004Preview === null
             || observations !== uc004PreviewObservations
             || province !== uc004PreviewProvince
+            || JSON.stringify(uc069RecipientFields()) !== uc004PreviewRecipient
         ) {
             refreshUc004Preview(true);
             return;
@@ -217,7 +231,7 @@ requestMain.done(function(message) {
             entity_id: uc004EntityId,
             expected_fingerprint: uc004Fingerprint,
             observations: observations
-        }, province === '' ? {} : { billing_province: province })).done(function(response) {
+        }, uc069RecipientFields(), province === '' ? {} : { billing_province: province })).done(function(response) {
             if (!response || response.ok !== true) {
                 showUc004Error(
                     response && response.error
@@ -316,6 +330,15 @@ function initializeSecureUc004() {
     });
 }
 
+function uc069RecipientFields() {
+    var recipient = { billing_country: String($('#uc069-billing-country').val() || '').trim().toUpperCase() };
+    var type = String($('#uc069-billing-id-type').val() || '').trim().toUpperCase();
+    var country = String($('#uc069-billing-id-country').val() || '').trim().toUpperCase();
+    if (type !== '') recipient.billing_id_type = type;
+    if (country !== '') recipient.billing_id_country = country;
+    return recipient;
+}
+
 function uc069DeclaredProvince() {
     return String($('#uc069-billing-province').val() || '').trim();
 }
@@ -335,6 +358,29 @@ function setUc004AuthoritativeFields() {
             'Indica la província fiscal i revisa una nova previsualització abans de confirmar.'
         ));
         $('#genera-factura-pas-2 .card-body').append(declaration);
+    }
+    if ($('#uc069-billing-country').length === 0) {
+        var recipientFields = $('<div>').addClass('form-group mt-3');
+        recipientFields.append($('<label>').attr('for', 'uc069-billing-country')
+            .text('País fiscal de l’entitat (codi de dues lletres; ES per defecte)'));
+        recipientFields.append($('<input>').attr({id: 'uc069-billing-country', type: 'text', maxlength: 2})
+            .val('ES').addClass('form-control'));
+        recipientFields.append($('<label>').attr('for', 'uc069-billing-id-type').text('Tipus d’identificació fiscal'));
+        var documentType = $('<select>').attr('id', 'uc069-billing-id-type').addClass('form-control');
+        documentType.append($('<option>').attr('value', '').text('Selecciona el tipus de document'));
+        documentType.append($('<option>').attr('value', 'NIF').text('NIF espanyol'));
+        ['02', '03', '04', '05', '06'].forEach(function(code) {
+            documentType.append($('<option>').attr('value', code).text('Identificació AEAT ' + code + ' · pendent d’habilitació fiscal'));
+        });
+        recipientFields.append(documentType.val('NIF'));
+        recipientFields.append($('<label>').attr('for', 'uc069-billing-id-country')
+            .text('País del document estranger (no és el país del domicili)'));
+        recipientFields.append($('<input>').attr({id: 'uc069-billing-id-country', type: 'text', maxlength: 2})
+            .addClass('form-control'));
+        recipientFields.append($('<small>').text(
+            'El país fiscal i el document de l’entitat són independents. Els identificadors estrangers resten pendents de validació fiscal.'
+        ));
+        $('#genera-factura-pas-2 .card-body').append(recipientFields);
     }
     $('#concepte1').prop('readonly', true).attr('aria-readonly', 'true');
     $('#preu').prop('readonly', true).attr('aria-readonly', 'true');
@@ -475,6 +521,7 @@ function refreshUc004Preview(requireReviewAgain) {
     var requestIds = idsInsc.slice();
     var requestEntityId = uc004EntityId;
     var requestProvince = uc069DeclaredProvince();
+    var requestRecipient = uc069RecipientFields();
 
     // A new preview invalidates any prior operator acceptance immediately.
     // Sequence fencing also prevents late responses from restoring stale data.
@@ -487,10 +534,11 @@ function refreshUc004Preview(requireReviewAgain) {
         inscription_ids: requestIds,
         entity_id: requestEntityId,
         observations: observations
-    }, requestProvince === '' ? {} : { billing_province: requestProvince })).done(function(response) {
+    }, requestRecipient, requestProvince === '' ? {} : { billing_province: requestProvince })).done(function(response) {
         if (requestGeneration !== uc004PreviewGeneration
             || requestEntityId !== uc004EntityId
             || requestProvince !== uc069DeclaredProvince()
+            || JSON.stringify(requestRecipient) !== JSON.stringify(uc069RecipientFields())
             || observations !== $('#observacions').val().trim()
             || JSON.stringify(requestIds) !== JSON.stringify(selectedInscriptionIds())) {
             return;
@@ -510,6 +558,12 @@ function refreshUc004Preview(requireReviewAgain) {
         var returnedEntityId = Number((response.billing || {}).entity_id || 0);
         if (JSON.stringify(returnedIds) !== JSON.stringify(requestIds)
             || returnedEntityId !== requestEntityId
+            || String((response.billing || {}).country || '') !== requestRecipient.billing_country
+            || (response.context || {}).billing_country_source !== 'OPERATOR_DECLARED'
+            || (requestRecipient.billing_id_type !== undefined
+                && (response.billing || {}).id_type !== requestRecipient.billing_id_type)
+            || (requestRecipient.billing_id_country !== undefined
+                && (response.billing || {}).id_country !== requestRecipient.billing_id_country)
             || (requestProvince !== ''
                 && (String((response.billing || {}).province || '').trim() !== requestProvince
                     || (response.context || {}).billing_province_source !== 'OPERATOR_DECLARED'))) {
@@ -522,6 +576,7 @@ function refreshUc004Preview(requireReviewAgain) {
         uc004Fingerprint = String(response.fingerprint || '');
         uc004PreviewObservations = observations;
         uc004PreviewProvince = requestProvince;
+        uc004PreviewRecipient = JSON.stringify(requestRecipient);
 
         if (!/^[a-f0-9]{64}$/.test(uc004Fingerprint)) {
             invalidateUc004Preview();
@@ -605,7 +660,13 @@ function renderUc004Preview(response) {
     // confirm a fiscal invoice whose ES recipient lacks province/postcode.
     // The signed-client transport remains a separate dependency (#852).
     // A displayed value is never an authorization to guess its provenance.
-    var fiscalPreviewIncomplete = !String(billing.name || '').trim()
+    wrapper.append($('<div>').text('Identificació fiscal: '
+        + String(billing.id_type || (billing.country === 'ES' ? 'NIF' : 'Pendent'))
+        + (billing.id_country ? ' · País del document: ' + String(billing.id_country) : '')));
+    var fiscalPreviewIncomplete = response.fiscal_confirmation_ready === false
+        || context.billing_country_source !== 'OPERATOR_DECLARED'
+        || (String(billing.country || '').toUpperCase() !== 'ES' && !billing.id_type)
+        || !String(billing.name || '').trim()
         || !String(billing.nif || '').trim()
         || !String(billing.address || '').trim()
         || !String(billing.city || '').trim()
@@ -613,6 +674,14 @@ function renderUc004Preview(response) {
         || (String(billing.country || '').trim().toUpperCase() === 'ES'
             && (!String(billing.cp || '').trim()
                 || !String(billing.province || '').trim()));
+    if (response.fiscal_confirmation_error && response.fiscal_confirmation_error.message) {
+        wrapper.append($('<div>').addClass('alert alert-warning mt-2')
+            .text(response.fiscal_confirmation_error.code === 409
+                ? 'La identificació fiscal requereix revisió abans de poder emetre.'
+                : (response.fiscal_confirmation_error.code === 403
+                    ? 'Cal un operador autoritzat per confirmar aquesta factura.'
+                    : 'Completa i confirma les dades fiscals del receptor abans d’emetre.')));
+    }
     if (fiscalPreviewIncomplete) {
         wrapper.append(
             $('<div>')
@@ -973,6 +1042,7 @@ function invalidateUc004Preview() {
     uc004Fingerprint = '';
     uc004PreviewObservations = '';
     uc004PreviewProvince = '';
+    uc004PreviewRecipient = '';
     uc004Preview = null;
     $('#uc004-sif-preview-info').remove();
 }
