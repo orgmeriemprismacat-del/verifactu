@@ -1,0 +1,46 @@
+'use strict';
+// Code-presence regression for the curated main-based UC-020d forward-port.
+// Checks structure, not actual SQL locks or a deployed checkout.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const price = read('web/inc/CourseRegistrationPriceGuard.php');
+const coupon = read('web/inc/CourseRegistrationPromotionGuard.php');
+const activation = read('web/inc/CourseRegistrationDevActivation.php');
+const writer = read('web/ajax/enviarInscripcio.php');
+const meeting = read('web/ajax/obtenirCodisPromo.php');
+const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
+const entries = [...(manifest.webFiles || []), ...(manifest.webRuntimeFiles || [])];
+const occurrences = (str,needle) => str.split(needle).length-1;
+const begin=writer.indexOf('$connexio->beginTransaction();');
+const academic=writer.indexOf('CourseRegistrationPromotionGuard::assertCourseTariffBinding(');
+const claim=writer.indexOf('CourseRegistrationPromotionGuard::claimUnique(');
+const snapshot=writer.indexOf('CourseRegistrationPromotionGuard::insertPriceSnapshot(');
+const commit=writer.indexOf('$connexio->commitTransaction();');
+const idpag=writer.indexOf('$connexio->reserveIdPag();');
+const rollbackGate=writer.indexOf('CourseRegistrationDevActivation::promoBlockedByPricingRollback(');
+const check = [
+  ['preserve merged AP fallback', price.includes('allowsPrismaStudentFallback(')],
+  ['only WEB DB supplies promotion proof', price.includes("'base_price_proof'] = self::baseTariffProof(")],
+  ['strict coupon POST typing', price.includes('self::promotionClaims($posted)')],
+  ['price quotation includes effective window', price.includes('SELECT IMPORT, DATAI, DATAF FROM preu')],
+  ['no implicit fiscal flag activation', !writer.includes('putenv(')],
+  ['reject promotion in pricing-OFF before IDPAG', rollbackGate >= 0 && rollbackGate < idpag],
+  ['activation helper contains explicit fail-closed rule', activation.includes('function promoBlockedByPricingRollback(')],
+  ['inbound form type check precedes quote lookup', writer.indexOf("!is_string($promocioAplicada)") < writer.indexOf('CourseRegistrationPriceGuard::validate(')],
+  ['academic course row sourced with ESTAT', writer.includes('ID_PREU, ESTAT FROM curs WHERE CURS=?')],
+  ['course binding checked in transaction before coupon claim', begin >= 0 && academic > begin && claim > academic],
+  ['one promo claim and one snapshot', occurrences(writer,'CourseRegistrationPromotionGuard::claimUnique(') === 1 && occurrences(writer,'CourseRegistrationPromotionGuard::insertPriceSnapshot(') === 1],
+  ['freeze snapshot before commit', snapshot > claim && commit > snapshot],
+  ['course uses protected original tariff and InnoDB', coupon.includes('COURSE_PROMOTION_COURSE_REQUIRES_INNODB') && coupon.includes('FROM curs\n               WHERE CURS = ? AND ANY = ? AND MES = ? FOR SHARE')],
+  ['personal code protected by FOR UPDATE', coupon.includes('FROM promocions WHERE CODI_DESCOMPTE = ? FOR UPDATE')],
+  ['reusable meeting code protected by FOR SHARE', coupon.includes("SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ? FOR SHARE")],
+  ['meeting lookup uses reviewed backend helper', meeting.includes("require_once __DIR__ . '/../inc/MeetingPromotionPreview.php'")],
+  ['fingerprint listed once in manifest', entries.filter(x=>x==='inc/CoursePromotionClaimFingerprint.php').length === 1],
+  ['meeting helper listed once in manifest', entries.filter(x=>x==='inc/MeetingPromotionPreview.php').length === 1],
+  ['no claim when pricing rollback disables commercial validation', writer.indexOf('promoBlockedByPricingRollback(') < writer.indexOf('mustValidateSubmittedDiscount(')],
+];
+for (const [label, ok] of check) assert.ok(ok, label);
+console.log('UC020dMainForwardPort: ' + check.length + ' structural PASS; MySQL/E2E NOT EXECUTED');
