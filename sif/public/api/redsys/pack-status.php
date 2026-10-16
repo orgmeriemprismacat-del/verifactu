@@ -48,7 +48,8 @@ try {
     }
     $payload = json_decode($raw, true);
     if (!is_array($payload) || !is_string($payload['ds_order'] ?? null)
-        || !is_int($payload['idpag'] ?? null)) {
+        || !is_int($payload['idpag'] ?? null)
+        || !is_string($payload['uuid_intent'] ?? null)) {
         throw SifException::validation('Invalid PACK status request');
     }
     $service = new RedsysPackPaymentStatusService(
@@ -58,7 +59,9 @@ try {
     );
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status($db, $payload['ds_order'], $payload['idpag']),
+        'payment' => $service->status(
+            $db, $payload['ds_order'], $payload['idpag'], $payload['uuid_intent']
+        ),
     ]);
 } catch (\Throwable $error) {
     JsonResponse::fromThrowable($error);
