@@ -12,11 +12,12 @@ class mysqli
     public function set_charset($charset): bool { return $charset === 'utf8mb4'; }
     public function close(): bool { return true; }
     public function prepare(string $sql): mysqli_stmt|false {
-        $verified = in_array($sql, [
-            Uc106VerifiedCampusAccess::COURSES_SQL,
-            Uc106VerifiedCampusAccess::PAYABLE_SQL,
-            Uc106VerifiedCampusAccess::CONFIRMATION_SQL,
-        ], true);
+        $verified = class_exists('Uc106VerifiedCampusAccess', false) &&
+            in_array($sql, [
+                Uc106VerifiedCampusAccess::COURSES_SQL,
+                Uc106VerifiedCampusAccess::PAYABLE_SQL,
+                Uc106VerifiedCampusAccess::CONFIRMATION_SQL,
+            ], true);
         if (!$verified && !in_array($sql, [
             ExistingCoursePaymentAccess::OWNED_COURSE_SQL,
             ExistingCoursePaymentAccess::COURSES_SQL,
@@ -40,9 +41,10 @@ class mysqli_stmt
         $this->params = $params;return true;
     }
     public function execute(): bool {
-        $verifiedList = $this->sql === Uc106VerifiedCampusAccess::COURSES_SQL;
-        $verifiedPayment = $this->sql === Uc106VerifiedCampusAccess::PAYABLE_SQL;
-        $verifiedConfirmation = $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
+        $hasVerifiedClass = class_exists('Uc106VerifiedCampusAccess', false);
+        $verifiedList = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::COURSES_SQL;
+        $verifiedPayment = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::PAYABLE_SQL;
+        $verifiedConfirmation = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
         if ($verifiedList || $verifiedPayment || $verifiedConfirmation) {
             $origin = $this->params[$verifiedList ? 0 : 1] ?? '';
             $userId = $this->params[$verifiedList ? 1 : 2] ?? '';
@@ -136,15 +138,14 @@ class mysqli_stmt
         if (!isset($this->rows[$this->offset])) return null;
         $row = $this->rows[$this->offset++];
         $columns = ['ID','IDPAG','USUARI','CURS','A_PAGAR','PAGAMENT','INSC CURS','TIPUS_INSC','TIPUS_DESC','VALID_DESC','ANY','MES'];
-        if (in_array($this->sql, [
-            ExistingCoursePaymentAccess::COURSES_SQL,
-            Uc106VerifiedCampusAccess::COURSES_SQL
-        ], true)) $columns[] = 'IDPAG_UNIQUE';
-        if (in_array($this->sql, [
-            Uc106VerifiedCampusAccess::COURSES_SQL,
-            Uc106VerifiedCampusAccess::PAYABLE_SQL,
-            Uc106VerifiedCampusAccess::CONFIRMATION_SQL
-        ], true)) {
+        $hasVerifiedClass = class_exists('Uc106VerifiedCampusAccess', false);
+        $verifiedList = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::COURSES_SQL;
+        $verifiedPayment = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::PAYABLE_SQL;
+        $verifiedConfirmation = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
+        if ($this->sql === ExistingCoursePaymentAccess::COURSES_SQL || $verifiedList) {
+            $columns[] = 'IDPAG_UNIQUE';
+        }
+        if ($verifiedList || $verifiedPayment || $verifiedConfirmation) {
             $columns = array_merge($columns, [
                 '_MOODLE_ORIGIN', '_MOODLE_USER_ID',
                 '_WEB_OWNER_SNAPSHOT', '_IDPAG_SNAPSHOT'
