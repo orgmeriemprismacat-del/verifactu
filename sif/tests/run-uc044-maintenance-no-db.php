@@ -1,0 +1,192 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/src/autoload.php';
+require __DIR__.'/Support/Uc044MemoryPdo.php';
+
+use Prisma\Sif\Tests\Support\Uc044MemoryPdo;
+use Prisma\Sif\Repository\PdoFactRelationMaintenanceStore;
+use Prisma\Sif\Service\FactRelationMaintenanceService;
+use Prisma\Sif\Exception\SifException;
+
+function uc044Fixture(): array {
+    $uuid='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+    $sif=new Uc044MemoryPdo('sif_dev');$web=new Uc044MemoryPdo('web_dev');
+    $sif->data['invoice']=['UUID_FACTURA'=>$uuid,'TIPUS_FACTURA'=>'F1','ESTAT_FACTURA'=>'ISSUED','ESTAT_AEAT'=>'PENDING','SOURCE_CHANNEL'=>'INTRANET'];
+    $sif->data['relations']=[['ID'=>'1','UUID_FACTURA'=>$uuid,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'101',
+        'FACTURA_RELACIONADA'=>'700','ID_FACTURA_LINIA'=>'9','RELATION_TYPE'=>'ORIGIN','VISIBLE_ALUMNE'=>0]];
+    $sif->data['lines']=[['ID'=>'9','UUID_FACTURA'=>$uuid,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'101']];
+    $web->data['enrollments']=[['ID'=>'101','FACTURA_RELACIONADA'=>'700','ANY'=>'2026','ENTITAT'=>null]];
+    $web->data['links']=[['ID'=>'1','FACTURA_RELACIONADA'=>'999','SIF_UUID_FACTURA'=>$uuid,'TIPUS_DOCUMENT'=>'INVOICE',
+        'SYNC_STATE'=>'REVIEW_REQUIRED','IDEMPOTENCY_KEY'=>'historical-key','UPDATED_AT'=>'synthetic-before']];
+    $service=new FactRelationMaintenanceService(new PdoFactRelationMaintenanceStore($sif,$web,'development'),['AUDITOR'],['MAINTAINER']);
+    $actor=['actor_id'=>'staff-1','roles'=>['MAINTAINER'],'request_id'=>'request-00000001'];
+    $payload=['action'=>'preview','uuid_factura'=>$uuid,'link_id'=>1,'operation'=>'REPAIR_GROUP','target_group'=>700];
+    return [$service,$sif,$web,$actor,$payload];
+}
+function uc044Check(bool $ok,string $message='assertion'): void { if (!$ok) throw new RuntimeException($message); }
+function uc044Confirm($service,array $actor,array $previewPayload): array {
+    $r=$service->handle($actor,$previewPayload);
+    return array_merge($previewPayload,['action'=>'confirm','confirmed'=>true,'reason'=>'ORIGIN_MAPPING_CORRECTION',
+        'expected_fingerprint'=>$r['preview']['fingerprint'],'idempotency_key'=>'command-00000001','correlation_id'=>'correlation-00000001']);
+}
+function uc044Throws(callable $f,int $code): void {
+    try { $f(); } catch (Throwable $e) { uc044Check($e->getCode()===$code,'wrong error: '.$e->getMessage());return; }
+    throw new RuntimeException('Expected exception');
+}
+$tests=[];
+$tests['preview_has_no_persistence']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$r=$s->handle($actor,$p);
+    uc044Check($r['preview']['after']['FACTURA_RELACIONADA']===700);
+    uc044Check($a->data['commands']===[] && $b->data['events']===[]);
+};
+$tests['repair_is_audited_preserves_uuid_and_key_and_money']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$before=$a->data;$c=uc044Confirm($s,$actor,$p);$r=$s->handle($actor,$c);
+    uc044Check($r['ok'] && $r['status']==='APPLIED');
+    uc044Check(count($b->data['events'])===1 && count($a->data['audit'])===2 && count($a->data['operational'])===2);
+    uc044Check($b->data['links'][0]['FACTURA_RELACIONADA']===700 && $b->data['links'][0]['IDEMPOTENCY_KEY']==='historical-key');
+    uc044Check($before['invoice']===$a->data['invoice'] && $before['relations']===$a->data['relations'] && $before['lines']===$a->data['lines']);
+    uc044Check(!$r['payment_authorized'] && !$r['individual_invoice_access_authorized']);
+};
+$tests['replay_new_http_request_no_second_write']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$r=$s->handle($actor,$c);
+    $actor['request_id']='new-http-request';$rr=$s->handle($actor,$c);
+    uc044Check($rr['replayed'] && $rr['uuid_item']===$r['uuid_item'] && count($b->data['events'])===1 && count($a->data['audit'])===2);
+};
+$tests['same_key_different_reason_conflicts']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$s->handle($actor,$c);$c['reason']='DIFFERENT_REASON';
+    uc044Throws(fn()=>$s->handle($actor,$c),409);uc044Check(count($b->data['events'])===1);
+};
+$tests['stale_preview_records_review_without_web_write']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$b->data['links'][0]['UPDATED_AT']='other-version';
+    $r=$s->handle($actor,$c);uc044Check(!$r['ok'] && $r['reason_code']==='UC044_PREVIEW_STALE');
+    uc044Check($b->data['links'][0]['FACTURA_RELACIONADA']==='999' && $b->data['events']===[] && count($a->data['audit'])===2);
+};
+$tests['web_commit_failure_rolls_back_and_same_command_resumes']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$b->fail='commit_before';
+    try { $s->handle($actor,$c);throw new RuntimeException('Expected outage'); } catch (PDOException $e) {}
+    uc044Check($b->data['events']===[] && $b->data['links'][0]['FACTURA_RELACIONADA']==='999');
+    $r=$s->handle($actor,$c);uc044Check($r['ok'] && count($b->data['events'])===1 && count($a->data['commands'])===1);
+};
+$tests['web_commit_ack_lost_recovers_from_receipt']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$b->fail='commit_after';
+    try { $s->handle($actor,$c);throw new RuntimeException('Expected outage'); } catch (PDOException $e) {}
+    uc044Check(count($b->data['events'])===1 && array_values($a->data['commands'])[0]['STATUS']==='PREPARED');
+    // A later academic deletion must not force reapplying the already committed mapping.
+    $b->data['enrollments']=[];
+    $r=$s->handle($actor,$c);uc044Check($r['ok'] && $r['recovered_from_web_receipt'] && count($b->data['events'])===1);
+};
+$tests['sif_finalize_outage_recovers_no_second_web_update']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$a->fail='finish';
+    try { $s->handle($actor,$c);throw new RuntimeException('Expected outage'); } catch (PDOException $e) {}
+    uc044Check(count($b->data['events'])===1 && array_values($a->data['commands'])[0]['STATUS']==='PREPARED');
+    $updates=count(array_filter($b->sql,fn($q)=>str_starts_with($q,'UPDATE fact_rels')));
+    $r=$s->handle($actor,$c);uc044Check($r['recovered_from_web_receipt']);
+    uc044Check($updates===count(array_filter($b->sql,fn($q)=>str_starts_with($q,'UPDATE fact_rels'))));
+};
+$tests['zero_affected_rows_is_not_success']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$b->fail='update_zero';
+    $r=$s->handle($actor,$c);uc044Check(!$r['ok'] && $r['reason_code']==='UC044_WEB_UPDATE_NOT_APPLIED' && $b->data['events']===[]);
+};
+$tests['auditor_can_read_cannot_confirm']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$actor['roles']=['AUDITOR'];
+    uc044Check($s->handle($actor,$p)['ok']);uc044Throws(fn()=>$s->handle($actor,$c),403);uc044Check($a->data['commands']===[]);
+};
+$tests['payload_cannot_supply_authority']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$actor['roles']=[];$p['roles']=['MAINTAINER'];$p['actor_id']='admin';
+    uc044Throws(fn()=>$s->handle($actor,$p),403);uc044Check($a->sql===[] && $b->sql===[]);
+};
+$tests['group_scope_reuse_is_rejected']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$b->data['enrollments'][]=['ID'=>'102','FACTURA_RELACIONADA'=>'700','ANY'=>'2025','ENTITAT'=>null];
+    uc044Throws(fn()=>$s->handle($actor,$p),409);
+};
+$tests['null_sif_group_not_invented']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$a->data['relations'][0]['FACTURA_RELACIONADA']=null;
+    uc044Throws(fn()=>$s->handle($actor,$p),409);
+};
+$tests['foreign_fiscal_line_rejected']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$a->data['lines'][0]['SOURCE_ID']='102';uc044Throws(fn()=>$s->handle($actor,$p),409);
+};
+$tests['duplicate_document_group_rejected']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$r=$b->data['links'][0];$r['ID']='2';$r['FACTURA_RELACIONADA']='700';$b->data['links'][]=$r;
+    uc044Throws(fn()=>$s->handle($actor,$p),409);
+};
+$tests['historical_document_not_repaired']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$a->data['invoice']['SOURCE_CHANNEL']='MIGRACIO';uc044Throws(fn()=>$s->handle($actor,$p),409);
+};
+$tests['historical_document_can_be_quarantined']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$a->data['invoice']['SOURCE_CHANNEL']='MIGRACIO';$p['operation']='MARK_REVIEW';unset($p['target_group']);
+    $b->data['links'][0]['SYNC_STATE']='VERIFIED';$r=$s->handle($actor,uc044Confirm($s,$actor,$p));
+    uc044Check($r['ok'] && $b->data['links'][0]['SYNC_STATE']==='REVIEW_REQUIRED');
+};
+$tests['verify_existing_correct_link_and_no_change_replay']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$b->data['links'][0]['FACTURA_RELACIONADA']='700';$p['operation']='VERIFY_LINK';unset($p['target_group']);
+    $r=$s->handle($actor,uc044Confirm($s,$actor,$p));uc044Check($r['ok'] && $r['after']['SYNC_STATE']==='VERIFIED');
+    $c=uc044Confirm($s,$actor,$p);$c['idempotency_key']='command-nochange';$r=$s->handle($actor,$c);
+    uc044Check($r['status']==='NO_CHANGE' && count($b->data['events'])===2);
+};
+$tests['nontransactional_schema_blocks_before_intent']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$b->engine='MyISAM';uc044Throws(fn()=>$s->handle($actor,$c),503);
+    uc044Check($a->data['commands']===[] && $b->data['events']===[]);
+};
+$tests['database_pair_mismatch_blocks_read']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$b->database='gestio';uc044Throws(fn()=>$s->handle($actor,$p),503);
+};
+$tests['confirmation_boolean_strict']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$c['confirmed']='true';uc044Throws(fn()=>$s->handle($actor,$c),422);
+};
+$tests['rectification_uses_immutable_original_source']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$uuid=$p['uuid_factura'];$original='bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee';
+    $a->data['invoice']['TIPUS_FACTURA']='R4';$b->data['links'][0]['TIPUS_DOCUMENT']='RECTIFICATIVA';
+    $a->data['rectifications']=[$uuid=>$original];$a->data['relations'][0]['UUID_FACTURA']=$original;
+    $a->data['lines'][0]['UUID_FACTURA']=$original;
+    $before=$a->data['relations'];$r=$s->handle($actor,uc044Confirm($s,$actor,$p));
+    uc044Check($r['ok'] && $a->data['relations']===$before && count($a->data['invoice'])===5);
+};
+$tests['changed_enrollment_after_preview_never_repaired']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$b->data['enrollments'][0]['FACTURA_RELACIONADA']='701';
+    $r=$s->handle($actor,$c);uc044Check(!$r['ok'] && $b->data['events']===[]);
+};
+$tests['audit_failure_rolls_back_prepared_intent']=function():void {
+    // Nontransactional audit tables are rejected before preparing anything.
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$a->engine='MyISAM';
+    uc044Throws(fn()=>$s->handle($actor,$c),503);uc044Check($a->data['commands']===[]);
+};
+$tests['unsupported_action_and_unconfirmed_intent_do_not_persist']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$p['action']='delete';uc044Throws(fn()=>$s->handle($actor,$p),422);
+    $p['action']='preview';$c=uc044Confirm($s,$actor,$p);unset($c['confirmed']);uc044Throws(fn()=>$s->handle($actor,$c),422);
+    uc044Check($a->data['commands']===[] && $b->data['events']===[]);
+};
+$tests['history_contains_actor_reason_before_after_and_is_paged']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$s->handle($actor,uc044Confirm($s,$actor,$p));
+    $command=array_values($a->data['commands'])[0];
+    $h=$s->handle($actor,['action'=>'history','uuid_factura'=>$p['uuid_factura']]);
+    uc044Check($h['history'][0]['ACTOR_ID']==='staff-1' && $h['history'][0]['BEFORE']['FACTURA_RELACIONADA']===999);
+    uc044Check(!isset($h['history'][0]['INTENT_JSON']) && $h['next_cursor']===null);
+    for($n=1;$n<=60;$n++){$copy=$command;$copy['UUID_ITEM']=sprintf('00000000-0000-4000-8000-%012d',$n);$a->data['commands'][$copy['UUID_ITEM']]=$copy;}
+    $h=$s->handle($actor,['action'=>'history','uuid_factura'=>$p['uuid_factura']]);
+    uc044Check(count($h['history'])===50 && $h['next_cursor']!==null);
+    $next=$s->handle($actor,['action'=>'history','uuid_factura'=>$p['uuid_factura'],'before_item'=>$h['next_cursor']]);
+    uc044Check(count($next['history'])===11 && $next['next_cursor']===null);
+    uc044Check(array_intersect(array_column($h['history'],'UUID_ITEM'),array_column($next['history'],'UUID_ITEM'))===[]);
+};
+$tests['required_audit_failure_prevents_any_web_write']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$a->fail='audit';
+    try{$s->handle($actor,$c);throw new RuntimeException('Expected audit failure');}catch(PDOException $e){}
+    uc044Check($a->data['commands']===[] && $b->data['events']===[]);
+};
+$tests['final_audit_failure_after_web_commit_is_recoverable']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$a->fail='audit_finish';
+    try{$s->handle($actor,$c);throw new RuntimeException('Expected audit failure');}catch(PDOException $e){}
+    uc044Check(count($b->data['events'])===1 && array_values($a->data['commands'])[0]['STATUS']==='PREPARED');
+    $r=$s->handle($actor,$c);uc044Check($r['recovered_from_web_receipt'] && count($a->data['audit'])===2);
+};
+$tests['postcondition_is_re_read_before_success']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$b->fail='postcondition';
+    $r=$s->handle($actor,$c);uc044Check(!$r['ok'] && $r['reason_code']==='UC044_POSTCONDITION_FAILED');
+    uc044Check($b->data['events']===[] && $b->data['links'][0]['FACTURA_RELACIONADA']==='999');
+};
+$passed=0;$failed=0;
+foreach($tests as $name=>$test) { try {$test();$passed++;echo '[PASS] '.$name.PHP_EOL;}
+    catch(Throwable $e) {$failed++;echo '[FAIL] '.$name.': '.$e->getMessage().PHP_EOL;} }
+echo json_encode(['suite'=>'UC044_MAINTENANCE_PDO_SIMULATED','passed'=>$passed,'failed'=>$failed,'mysql_executed'=>false],JSON_THROW_ON_ERROR),PHP_EOL;
+exit($failed===0?0:1);
