@@ -32,3 +32,11 @@ Quan `uc004_invoice_before_payment=1` i faltava `InvoiceBeforePaymentFiscalConse
 - **#942/#945:** NIF/IDOtro / captadors, gate internacional OFF; **#871:** assembler monetari; **#856:** multireceptor; **#885:** checkout CURS. Queden per integrar i provar dins de les seves pròpies candidatures.
 
 La descripció «#852 deixa passar PAY-TEST HTTP si falta el guard» queda **SUPERADA PARCIALMENT** pel commit indicat, **només a aquesta branca**. No es declara UC-069 global acabada o desplegada, i no es fa merge, FTP, DDL, proves financeres reals ni activació.
+
+## Prova addicional real en SAPI HTTP local, publicada 17/10/2026
+
+El front propietari #852 ha afegit els fitxers **només de proves** `sif/tests/fixtures/uc069-test-http-central-guard.php` i `sif/tests/run-uc069-central-http-no-db.php` al commit [`57a1509`](https://github.com/orgmeriemprismacat-del/verifactu/commit/57a15091507c1d41a674409060e181d77cf3215e). El primer carrega `InvoiceService` via l'autoload real, sense construir el graf fiscal, i exigeix **403** a l'emissor sota PHP `cli-server` i `SIF_ENV=test` si manca el callback. El segon només obre un port **127.0.0.1** efímer, fa dues peticions al servidor PHP incorporat, compara codi+cos i el tanca amb `finally`; no connecta a cap BD, banc ni API.
+
+**Execució local real del mecanisme de test, PHP 8.4.24 -n:** dues peticions HTTP `403` i el cos esperat, **2/2 PASS**, dos `php -l` PASS. **Límit imprescindible:** s'ha utilitzat una classe `InvoiceService` *substitutiva* que reprodueix el comportament de denegació, no la classe real de 64 KB del checkout GitHub. Per això el resultat prova que l'arnès PHP/loopback funciona, **no certifica el flux real**. El workflow propietari està actualitzat, però **NO EXECUTAT sobre un checkout complet**. No s'ha fet servir xarxa externa ni dades fiscals reals.
+
+**Pendent:** executar `php -n sif/tests/run-uc069-central-http-no-db.php` des de l'arbre conjunt (primer #852 sol i després amb #944), amb els blobs exactes; verificar absència d'efectes SQL i rebutjar qualsevol desviació de 403. Sense merge, desplegament, DDL, flag o canvi de política fiscal.
