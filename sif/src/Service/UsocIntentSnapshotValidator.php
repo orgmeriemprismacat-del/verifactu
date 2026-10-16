@@ -107,7 +107,47 @@ final class UsocIntentSnapshotValidator
             );
         }
 
-        // positiveMoney already rejects zero, sub-cent values and invalid amounts.
+        // Both a normal USOC affiliate and an entity-financed enrollment
+        // may carry TIPUS_DESC=4. Only the explicit WEB classification may
+        // authorize a second payer on a frozen bank intent.
+        if (($snapshot['usoc_checkout_model'] ?? null) !== UsocCheckoutModelPolicy::ENTITY_FINANCING
+            || ($inscription['USOC_PAYMENT_MODEL'] ?? null) !== UsocCheckoutModelPolicy::ENTITY_FINANCING
+        ) {
+            throw SifException::conflict('USOC funded intent lacks explicit entity-financing classification');
+        }
+
+        $contractRef = $usoc['contract_ref'] ?? null;
+        if (!is_string($contractRef) || trim($contractRef) === ''
+            || strlen($contractRef) > 180
+        ) {
+            throw SifException::conflict('USOC funded intent lacks a contractual pricing reference');
+        }
+        $priceId = $this->positiveInt($course['ID_PREU'] ?? null, 'course.ID_PREU');
+        if ($priceId !== $this->positiveInt($usoc['price_id'] ?? null, 'usoc.price_id')) {
+            throw SifException::conflict('USOC frozen pricing belongs to another course price');
+        }
+
+        foreach (['base_amount', 'discount_amount', 'contract_amount',
+                    'student_amount', 'entity_amount'] as $field) {
+            if (!is_string($usoc[$field] ?? null)) {
+                throw SifException::conflict('USOC funded intent lacks exact frozen amount ' . $field);
+            }
+        }
+        try {
+            $approved = UsocFundedCourseAmounts::split(
+                $usoc['base_amount'],
+                $usoc['discount_amount'],
+                $usoc['student_amount']
+            );
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::conflict('USOC funded intent has invalid contractual amounts');
+        }
+        foreach (['base_amount', 'discount_amount', 'contract_amount',
+                    'student_amount', 'entity_amount'] as $field) {
+            if ($approved[$field] !== $usoc[$field]) {
+                throw SifException::conflict('USOC frozen pricing does not reconcile: ' . $field);
+            }
+        }
     }
 
     private function positiveInt(mixed $value, string $field): int
