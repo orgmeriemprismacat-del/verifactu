@@ -15,6 +15,7 @@
 2. Seleccionava `inscripcions.ID` i retornava aquest identificador intern a qui coneixia DNI/curs/edició. A les tres superfícies consumidores comprovades —`mostrarInscripcions.min.js`, `mostrarInscripcionsAfiliats.min.js`, `mostrarBescanvia.min.js`— només s'utilitza **cadena buida o no buida**.
 3. El codi en branca fa `SELECT 1 ... LIMIT 1` i retorna `DUPLICATE` o cadena buida; consulta preparada, tipus `ssds` com abans, criteri `DNI,CURS,ANY,MES,INSC CURS 0/1` preservat. `GET` i `POST` continuen acceptats. Afegeix `Cache-Control: no-store, private`, `Content-Type: text/plain`, `nosniff`, validació de paràmetres i errors 400/405/503 sense PII.
 4. **Límit de privacitat encara obert:** un GET no autenticat amb DNI permet inferir existència de matrícula i pot exposar el DNI a logs. El marcador no revela `ID_INSC`, però no resol aquesta filtració booleana. Cal coordinar prova de titularitat/sessió i pas a POST amb #950/#956, sense canviar els seus JS dins #937. No usar aquest endpoint com a decisió de pagament ni autorització acadèmica.
+5. **Recuperació UI BES CANVIA:** `web/js1619773569/mostrarBescanvia.min.js` no gestionava errors del precheck. S'afegeix exclusivament la branca `error` de l'Ajax: amaga els modals i informa de consulta no disponible, sense reenviar `enviarInscripcioBescanvia.php`, sense mostrar dades personals ni donar per acreditat un duplicat. Aquest JS **no** figura entre els fitxers solapats a #900/#950/#956. Es preserven la ruta de bescanvi, el POST, els imports i la confirmació. GET/privacitat pendents dels altres dos consumidors.
 
 ## Guarda de concurrència — aclariment tècnic
 
@@ -27,6 +28,7 @@ El mutex continua exigint que **tots** els writers pertinents utilitzin el matei
 | Fitxer | Estat a #937 | Observacions |
 |---|---|---|
 | `web/ajax/inscripcioDuplicada.php` | **Adaptat**, provat offline | Únic endpoint d'UC-107 modificat; mateixa contractació buida/no buida |
+| `web/js1619773569/mostrarBescanvia.min.js` | **Adaptat**, verificació estàtica/V8 | Només recuperació d'error 400/503; no segona alta ni emissió |
 | `web/inc/Uc107DuplicateCandidateClassifier.php` | Creat en branca, aïllat | Detector de candidats sense autorització |
 | `web/inc/Uc107EnrollmentMutex.php` | Creat i endurit en branca, aïllat | Lock per clau acadèmica + refús bytes amb collation ambigua |
 | `web/inc/Uc107MysqliEnrollmentMutexStore.php` | Creat en branca, no connectat | `GET_LOCK`, `FOR UPDATE`, `RELEASE_LOCK`; no SQL de mutació |
@@ -50,6 +52,7 @@ El mutex continua exigint que **tots** els writers pertinents utilitzin el matei
 - SHA del mutex endurit `4cfb9c66ae76b850262cc75b6ca64978c41ff85d`, test `9bfa90c9117817d9938f310673659d4dc205bfc0` i Fiber `4f125b0aa827b700c1f7b67265570934a973b856`.
 - Test de l'endpoint: inclou el fitxer real dins un procés PHP CLI amb classe/statement MySQL simulats; confirma 200/buit, 200/DUPLICATE, POST, 400, 405, 503, i que no torna l'ID. **No és HTTP Apache ni consulta SQL real**.
 - Prova Fiber: intercalació determinista de dos callbacks amb un lock de memòria compartit; comprova espera/conflicte i lectura postcommit, **no és concurrència MySQL**.
+- **JS exactament publicat:** `mostrarBescanvia.min.js` blob `37fd19caa19b0062fcd687230ca2174856c52d8e`, origen `main` blob `f68991700c9a99eb46a1490a8c2d091c3ffbf331`. Compilació de tot el JS amb V8: **PASS en ambdues versions**; comprovació estàtica que la branca d'error és al mateix Ajax del precheck i manté el POST: **PASS**. **NO EXECUTAT:** navegació o DOM/jQuery real.
 
 **NO EXECUTAT:** SQL real, verificació índex/collation, 2 connexions MySQL 8, HTTP Apache, sessió/privacitat, curs WEB–PAY–SIF, SMTP, Redsys, AEAT, notificacions/outbox, CI amb passos confirmats, migracions, DEV/PRE i E2E. Respectar l'ajornament de proves d'entorn.
 
