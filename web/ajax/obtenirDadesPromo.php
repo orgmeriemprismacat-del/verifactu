@@ -1,64 +1,58 @@
 <?php
-
+declare(strict_types=1);
 include("../ConnexioBBDD_PreparedStatment.php");
-include("../inc/buscarPaginaStmt.php");
-include("../inc/missatgesError.php");
+require_once __DIR__ . '/../inc/PersonalPromotionPreview.php';
 
+header('Cache-Control: no-store, private');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('Content-Type: text/plain; charset=utf-8');
+
+$promo = $_POST['promo'] ?? null;
+$course = $_POST['codi'] ?? null;
+$hours = $_POST['hores'] ?? null;
+$edition = $_POST['edicio'] ?? null;
+$document = $_POST['document'] ?? null;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST'
+    || !is_string($promo) || !preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $promo)
+    || !is_string($course) || !preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $course)
+    || !is_string($hours) || !preg_match('/^[0-9]{1,4}$/D', $hours)
+    || !is_string($edition) || !preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $edition)
+    || !is_string($document) || strlen($document) > 32
+) {
+    http_response_code(400);
+    echo '0';
+    return;
+}
 try {
-   $promo = $_GET['promo'];
-   $codiCurs = $_GET['codi'];
-
-   $mostrar = '';
-
-   $connexio = new ConnexioBBDDSTMT();
-   $connexio->connectarBD();
-
-   //Busco la promocio $promo
-   // $cns = "SELECT DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF FROM promocions WHERE CODI_DESCOMPTE = ? ";
-   // $cns = "SELECT DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF FROM promocions
-   // WHERE CODI_DESCOMPTE = ? AND CURS = ?";
-   $cns = "SELECT DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF,
-   TIPUS_CALC, PREU, PREU_FIX, ACUM
-   FROM promocions
-   WHERE CODI_DESCOMPTE = ? AND
-   ( CURS = 'TOTS' OR CURS = '30' OR CURS = '40' OR CURS = '60' OR CURS = '100'
-      OR CURS = '15' OR CURS = '50' OR CURS = ? )";
-   if ( $stmt = $connexio->prepare($cns) ) {
-      // $stmt->bind_param("s", $promo);
-      $stmt->bind_param("ss", $promo, $codiCurs);
-      $stmt->execute();
-      $stmt->store_result();
-      if ( $stmt->num_rows() > 0 ) {
-         $stmt->bind_result($dni, $mes, $curs, $percentatge, $used, $datai, $dataf, $tipusCalc, $preu, $preufix, $acum);
-         $stmt->fetch();
-
-         $dataAct = new DateTime("now");
-         $dataInici = new DateTime($datai);
-         $dataFi = new DateTime($dataf);
-
-         if ( $dataInici >= $dataAct ) $actiu = 2;
-         else if ( $dataInici <= $dataAct && $dataAct <= $dataFi ) $actiu = 1;
-         else $actiu = 0;
-
-         $dadesPromo = "1|".$actiu."|".$used."|".$dni."|".$mes."|".$curs."|".$percentatge."|".$tipusCalc."|".$preu."|".$preufix."|".$acum;
-      }
-      else {
-         $dadesPromo = "0";
-      }
-      $connexio->closeStmt();
-      $connexio->desconectarBD();
-      echo $dadesPromo;
-   }
-   else {
-      $connexio->desconectarBD();
-      throw new Exception('', 1305);
-   }
+    $connection = new ConnexioBBDDSTMT();
+    $connection->connectarBD();
+    $sql = 'SELECT DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF,
+                   TIPUS_CALC, PREU, PREU_FIX, ACUM
+              FROM promocions WHERE CODI_DESCOMPTE = ?';
+    $stmt = $connection->prepare($sql);
+    if (!$stmt) throw new RuntimeException('PROMO_READ_FAILED');
+    $stmt->bind_param('s', $promo);
+    $stmt->execute();
+    $stmt->store_result();
+    $result = '0';
+    if ($stmt->num_rows === 1) {
+        $stmt->bind_result($dni, $mes, $curs, $pct, $used, $from, $to, $mode, $amount, $fixed, $accum);
+        if ($stmt->fetch()) {
+            $result = PersonalPromotionPreview::render([
+                'DNI' => $dni, 'MES' => $mes, 'CURS' => $curs,
+                'PERCENTATGE' => $pct, 'USED' => $used,
+                'DATAI' => $from, 'DATAF' => $to,
+                'TIPUS_CALC' => $mode, 'PREU' => $amount,
+                'PREU_FIX' => $fixed, 'ACUM' => $accum,
+            ], $document, $course, $hours, $edition);
+        }
+    }
+    $stmt->close();
+    $connection->desconectarBD();
+    echo $result;
+} catch (Throwable $error) {
+    error_log('UC117 PERSONAL_PROMOTION_PREVIEW_FAILED ' . get_class($error));
+    http_response_code(500);
+    echo '0';
 }
-catch(Exception $e) {
-   if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
-}
-
-?>
