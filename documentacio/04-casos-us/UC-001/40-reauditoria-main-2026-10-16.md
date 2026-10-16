@@ -1,5 +1,7 @@
 # UC-001 · Reauditoria independent de main i consolidació de proves
 
+> **Continuació posterior:** [41 — lector de PDFs històrics custodiats](41-lector-documents-historics-2026-10-16.md). **SUPERADA PER 41** la manca d'implementació del pont de descàrrega històrica, el bloqueig local de les dues unitàries per mbstring i la classificació pendent de nou dependències petites. El tall i els logs d'aquesta reauditoria es conserven; no s'atribueix a main el codi de la continuació ni es declara custòdia/dades/entorn verificats.
+
 **Tall:** `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, reconsultat abans de publicar. **UC-001 OBERTA / NO-GO operatiu.** Aquesta revisió no pressuposa la validesa de les auditories anteriors. [Evidència, SHA per fitxer i inventari](../../05-proves-i-evidencies/uc001-reauditoria-20261016/results.json).
 
 ## Abast, autoritat i fonts
