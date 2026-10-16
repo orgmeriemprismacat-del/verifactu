@@ -403,9 +403,12 @@ final class RedsysGroupPaymentIntentService
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
+            // Strict UTC bank-intent deadline; PHP must not normalize an invalid calendar date.
+            $utc = new \DateTimeZone('UTC');
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, $utc);
             if (!$expiry instanceof \DateTimeImmutable
-                || $expiry <= new \DateTimeImmutable('now')
+                || $expiry->format('Y-m-d H:i:s') !== $expiresAt
+                || $expiry <= new \DateTimeImmutable('now', $utc)
             ) {
                 throw SifException::conflict(
                     'Existing group Redsys intent expired and requires reconciliation'
