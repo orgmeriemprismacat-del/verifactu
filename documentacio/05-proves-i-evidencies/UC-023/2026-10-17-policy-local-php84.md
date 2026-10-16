@@ -45,3 +45,32 @@ La carpeta `src/`/ `tests/` d'aquest log és un **checkout de prova local select
 **NO EXECUTAT:** `sif/tests/run-uc023-unit-no-db.php` complet (`mbstring` nativa absent al PHP local), `ManualInstallmentPaymentServiceTest`, `InternalInstallmentPaymentGatewayTest`, MySQL 8 i dues connexions, rollback real, HTTP/HMAC/nonce, CI vàlida, navegadors, notificacions, PDF/QR i PRE/PROD. Les regressions de legacy writer/replay/cadena fiscal que s'han afegit a la PR són **només proves preparades**, no PASS aquí.
 
 No atribuir aquests 3 mètodes o 9 escenaris a l'UC sencera, no retirar 503 ni activar flags/merge/deploy a partir d'aquest resultat.
+
+## Continuació: identitat de rebuts manuals (mateix entorn local)
+
+Classe i prova noves, també byte-identical amb GitHub, i independents de MySQL/mbstring:
+
+| Font executada | Git blob SHA |
+| --- | --- |
+| `sif/src/Service/ManualInstallmentReceiptIdentityPolicy.php` | `385f093e19846ec05dd9b0c7f7db5d94687551b2` |
+| `sif/tests/Unit/ManualInstallmentReceiptIdentityPolicyTest.php` | `9efb22ccba7806f297741c9bebc08eb5bc50855d` |
+
+```text
+$ php -l src/ManualInstallmentReceiptIdentityPolicy.php
+No syntax errors detected
+$ php -l tests/Unit/ManualInstallmentReceiptIdentityPolicyTest.php
+No syntax errors detected
+$ php tests/run-receipt-unit.php
+PASS testNewLegacyAmbiguousReceiptIsRejected
+PASS testExistingLegacyReceiptIsReplayOnly
+PASS testImmutableEventWorksForNewAndReusedReceipts
+3 PASS / 0 FAIL
+$ php tests/identity-policy.php
+PASS legacy existing
+PASS legacy new
+PASS modern new
+PASS modern existing
+4 PASS / 0 FAIL
+```
+
+**Resultat agregat d'aquestes dues polítiques pures:** 6 mètodes de test natius i 13 escenaris del probe local, sense fallades. Aquests conjunts es solapen funcionalment: no es presenten com 19 proves independents d'integració. Continuen **NO EXECUTATS** el servei complet, la persistència/replay MySQL i el runner sencer del repositori. Les altes de fons i el preflight bloquejant de factura requereixen MySQL 8 per acreditar-los.
