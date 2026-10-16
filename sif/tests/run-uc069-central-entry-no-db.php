@@ -62,7 +62,7 @@ try {
         }
         $passed++;
     }
-        echo "UC-069 central entry: {$passed} PASS / 0 FAIL (no invoice/DB)\n";
+    echo "UC-069 central entry: {$passed} PASS / 0 FAIL (no invoice/DB)\n";
 } finally {
     $previous === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $previous);
 }
