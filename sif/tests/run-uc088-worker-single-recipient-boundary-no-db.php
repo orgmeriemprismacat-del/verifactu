@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\SharedSingleRecipientWorkerBoundary;
+
+$passed = 0;
+$ok = static function (string $name, callable $fn) use (&$passed): void {
+    $fn();
+    ++$passed;
+    echo "PASS {$name}\n";
+};
+$reject = static function (string $name, int $expectedCode, array $snapshot, string $sourceType = 'PACK') use ($ok): void {
+    $ok($name, static function () use ($name, $expectedCode, $snapshot, $sourceType): void {
+        try {
+            SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, $sourceType);
+        } catch (SifException $error) {
+            if ($error->getCode() !== $expectedCode) {
+                throw new RuntimeException("{$name}: wrong code " . $error->getCode());
+            }
+            return;
+        }
+        throw new RuntimeException("{$name}: invalid scope accepted");
+    });
+};
+
+$normal = [
+    'confirmed_billing' => ['nif' => 'A11111111', 'name' => 'Entitat'],
+    'confirmed_pack_scope' => ['idpag' => 42, 'amount' => '200.00', 'inscription_ids' => [11, 12]],
+    'items' => [['inscription' => ['ID' => 11]], ['inscription' => ['ID' => 12]]],
+];
+$ok('existing single-receiver PACK unchanged', static function () use ($normal): void {
+    SharedSingleRecipientWorkerBoundary::assertSupported($normal, 'PACK');
+});
+$group = $normal;
+$group['confirmed_group_scope'] = $group['confirmed_pack_scope'];
+unset($group['confirmed_pack_scope']);
+$ok('existing single-receiver GRUP unchanged', static function () use ($group): void {
+    SharedSingleRecipientWorkerBoundary::assertSupported($group, 'GRUP');
+});
+
+foreach ([
+    'confirmed_pack_recipients', 'confirmed_group_recipients',
+    'confirmed_recipients', 'confirmed_fiscal_recipients',
+    'billing_recipients', 'recipient_partitions', 'recipient_map',
+] as $key) {
+    $scope = $normal;
+    $scope[$key] = ['NIF:A11111111', 'NIF:B22222222'];
+    $reject('top-level ' . $key, 409, $scope);
+}
+foreach (['recipients', 'billing_recipients', 'recipient_partitions', 'recipient_map'] as $key) {
+    $scope = $normal;
+    $scope['confirmed_pack_scope'][$key] = [];
+    $reject('nested PACK ' . $key, 409, $scope);
+    $groupScope = $group;
+    $groupScope['confirmed_group_scope'][$key] = [];
+    $reject('nested GRUP ' . $key, 409, $groupScope, 'GRUP');
+}
+foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+    $scope = $normal;
+    $scope['items'][1][$key] = 'NIF:B22222222';
+    $reject('item ' . $key, 409, $scope);
+}
+$reject('invalid frozen items', 422, array_merge($normal, ['items' => 'not-an-array']));
+$reject('invalid item entry', 422, array_merge($normal, ['items' => ['bad']]));
+$reject('invalid source type', 422, $normal, 'COURSE');
+
+echo "UC-088 worker fiscal scope guard: {$passed} PASS, 0 FAIL (pure, no DB)\n";
