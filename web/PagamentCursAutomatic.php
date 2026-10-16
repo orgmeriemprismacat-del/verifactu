@@ -323,7 +323,7 @@ class PagamentCursAutomatic {
             if ( $recentTitulat == 1 )
                $vistaPag .= $this->__mostrarPagamentTargeta(1);
             else
-               $vistaPag .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>";
+               $vistaPag .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades per completar el pagament de la inscripció.</p>";
          }
          else {
             $vistaPag .= $this->__mostrarPagamentTargeta(1);
@@ -398,8 +398,7 @@ class PagamentCursAutomatic {
       )
         $mostrar .= $this->__mostrarPagamentTargeta(2);
       else if ($this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 1 )
-        $mostrar .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el
-        procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>";
+        $mostrar .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades per completar el pagament de la inscripció.</p>";
 
       $mostrar .= $this->__modalError();
 
