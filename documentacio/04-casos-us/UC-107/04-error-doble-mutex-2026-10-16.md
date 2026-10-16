@@ -1,5 +1,7 @@
 # UC-107 — Correcció de fallades simultànies del mutex (16/10/2026)
 
+> **REVALIDACIÓ — SUPERADA PARCIALMENT PER [05](05-mutex-scope-web-2026-10-16.md):** el recompte 95/95 és històric. La nova identitat de lock incorpora l'esquema WEB efectiu i les proves són ara **115/115 PHP PASS**. Es conserva íntegrament el contracte de preservació de l'error original quan també falla `RELEASE_LOCK`.
+
 **Estat: IMPLEMENTAT EN BRANCA, NO INTEGRAT ALS WRITERS · NO-GO.** Aquesta revisió **SUPERA PARCIALMENT** els recomptes i la semàntica d'excepcions del [dossier 03](03-precheck-bescanvi-revalidacio-2026-10-16.md). Les fonts històriques 00/01/02/03 es preserven.
 
 ## Tall i fonts
