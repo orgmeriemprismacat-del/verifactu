@@ -1,7 +1,7 @@
 {
   "audit": "UC-016",
   "date": "2026-10-16",
-  "scope": "PURE_GROUP_INTENT_TRANSPORT_AND_SNAPSHOT_PAYMENT_AMOUNT_ONLY",
+  "scope": "PURE_GROUP_INTENT_TRANSPORT_RESPONSE_INVARIANTS_AND_SNAPSHOT_PAYMENT_AMOUNT",
   "main_sha": "ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1",
   "php": "8.4.24",
   "execution": "container local, code byte-identical to GitHub branch blobs",
@@ -14,7 +14,8 @@
     {
       "path": "web/inc/SifRedsysGroupIntentClient.php",
       "baseline_blob": "ba70fa25507b522af8ca23d3588cc0d54af91c30",
-      "candidate_blob": "3fa3dff40f8c122e8c8b5f49b65ab2fa1ce2480a"
+      "candidate_blob": "e1fefc6e9a5f555becf5e34561e5c971dca05823",
+      "previous_c01_candidate_blob": "3fa3dff40f8c122e8c8b5f49b65ab2fa1ce2480a"
     },
     {
       "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php",
@@ -23,7 +24,8 @@
     },
     {
       "path": "web/tests/uc016_group_intent_curl_no_network.php",
-      "candidate_blob": "f9174b5cc6fad258c845e820f686afc6a34678a8"
+      "candidate_blob": "d8ca1eacffbaa2266a448ced3fcb394f5ba73216",
+      "previous_c01_test_blob": "f9174b5cc6fad258c845e820f686afc6a34678a8"
     },
     {
       "path": "sif/tests/run-uc016-group-snapshot-money-no-db.php",
@@ -36,6 +38,10 @@
     {
       "path": "sif/src/Exception/SifException.php",
       "unchanged_blob": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "web/inc/RedsysExactMoney.php",
+      "unchanged_blob": "122141cb55d700f955ba3be31872642487671165"
     }
   ],
   "results": [
@@ -52,7 +58,8 @@
         "failed": 0,
         "exit_code": 0,
         "stdout_sha256": "12acad1d82340c83b3dcb2f04d9a66e9124421d417e8a9eac31eef340c188473"
-      }
+      },
+      "name": "UC016-C01 initial; earlier runner snapshot, retained as history"
     },
     {
       "command": "php sif/tests/run-uc016-group-snapshot-money-no-db.php",
@@ -74,7 +81,43 @@
       "source_files_and_test_runners": 4,
       "passed": 4,
       "failed": 0
+    },
+    {
+      "name": "UC016-C03 monetary response invariants against C01-only and current candidate",
+      "command": "php -n web/tests/uc016_group_intent_curl_no_network.php",
+      "runner_blob": "d8ca1eacffbaa2266a448ced3fcb394f5ba73216",
+      "red_c01": {
+        "source_blob": "3fa3dff40f8c122e8c8b5f49b65ab2fa1ce2480a",
+        "passed": 6,
+        "failed": 14,
+        "exit_code": 1,
+        "stdout_sha256": "08cf961bdaccd1fcccb1606aa358c9f2036488dc681a07dac74f3f5f3e1bcf23"
+      },
+      "green_c01_c03": {
+        "source_blob": "e1fefc6e9a5f555becf5e34561e5c971dca05823",
+        "passed": 20,
+        "failed": 0,
+        "exit_code": 0,
+        "stdout_sha256": "26c2f56fd8ac84093629ab1a830f19a4796a18e1b67c2d7704669cc047a04798"
+      }
+    },
+    {
+      "name": "Current focused lint",
+      "command": "php -l",
+      "files": [
+        "web/inc/SifRedsysGroupIntentClient.php",
+        "web/inc/RedsysExactMoney.php",
+        "web/tests/uc016_group_intent_curl_no_network.php",
+        "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+        "sif/tests/run-uc016-group-snapshot-money-no-db.php"
+      ],
+      "passed": 5,
+      "failed": 0
     }
   ],
-  "note": "Red state is an expected failure of source-level tests against the exact main baseline Git blobs, not evidence of production payment corruption. No real database, HTTP or bank transfer was executed. The green candidate sources and tests were checked for exact Git blob identity against the published branch."
+  "note": "Red state is an expected failure of source-level tests against the exact main baseline Git blobs, not evidence of production payment corruption. No real database, HTTP or bank transfer was executed. The green candidate sources and tests were checked for exact Git blob identity against the published branch. C03 14 RED regressions were reproduced against the prior C01-only branch blob and passed on the exact new published Git blobs. C03 failure means client accepted a synthetic inconsistent SIF response; it does not assert real bank receipt mismatch.",
+  "main_head_rechecked": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+  "main_head_extra_commit": "UC-014 only; none of this PR's paths overlap",
+  "workflow": ".github/workflows/uc016-group-intent-snapshot-no-db.yml",
+  "workflow_execution": "NOT_EXECUTED; CI runs must be independently inspected"
 }
