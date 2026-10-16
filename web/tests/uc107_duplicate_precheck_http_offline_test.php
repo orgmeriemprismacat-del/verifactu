@@ -111,6 +111,19 @@ try {
     $check($r['code'] === 400 && !$r['db_used'], 'missing_document_before_db');
     $r = $execute('POST', 'dni%5B0%5D=ABC&any=2026&edicio=10&codiCurs=TEA', 2);
     $check($r['code'] === 400 && !$r['db_used'], 'malformed_document_before_db');
+    // Les entrades fora del contracte WEB han de fallar abans d'obrir MySQL.
+    $invalidCases = [
+        'dni=ABC1234&any=20A6&edicio=10&codiCurs=TEA',
+        'dni=ABC1234&any=2026.0&edicio=10&codiCurs=TEA',
+        'dni=ABC123456789&any=2026&edicio=10&codiCurs=TEA',
+        'dni=ABC1234&any=2026&edicio=123&codiCurs=TEA',
+        'dni=ABC1234&any=2026&edicio=10&codiCurs=CURSDEMASIATLLARG',
+        'dni=ABC%0A1234&any=2026&edicio=10&codiCurs=TEA',
+    ];
+    foreach ($invalidCases as $invalidQuery) {
+        $r = $execute('POST', $invalidQuery, 2);
+        $check($r['code'] === 400 && !$r['db_used'], 'reject_bad_query_before_db');
+    }
     $r = $execute('PATCH', $query, 2);
     $check($r['code'] === 405 && !$r['db_used'], 'invalid_method_before_db');
     $r = $execute('POST', $query, 2, true);
