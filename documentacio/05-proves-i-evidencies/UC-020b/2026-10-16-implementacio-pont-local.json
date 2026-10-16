@@ -151,7 +151,9 @@
       "sif/tests/run-uc020b-projection-journal-fakepdo.php": "f5d4b0dc2ce22d12464ba0c18f5b09d4213cdc19",
       "sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php": "f9f2f0ee56f845ae287983e8c04cded0118bddaa",
       "sif/tests/run-uc020b-projection-recovery-pure.php": "912728e398d882f47641ee4ca52d671ee2c4e400",
-      "sif/tests/run-uc020b-public-line-pure.php": "6589fbd27259b75f218d1bae64c2d9374b350b30"
+      "sif/tests/run-uc020b-public-line-pure.php": "6589fbd27259b75f218d1bae64c2d9374b350b30",
+      "sif/src/Service/SensitiveDiscountProjectionFinalizer.php": "e2806a2fcba61fd82a364b0ac700e31b775749d1",
+      "sif/tests/run-uc020b-projection-finalizer-fakepdo.php": "fa0635d931c33f351f742d1d3078776283b1de20"
     },
     "all_test_cases": [
       [
@@ -189,11 +191,15 @@
       [
         "run-uc020b-projection-recovery-pure.php",
         26
+      ],
+      [
+        "run-uc020b-projection-finalizer-fakepdo.php",
+        29
       ]
     ],
-    "cases_pass": 244,
+    "cases_pass": 273,
     "cases_fail": 0,
-    "php_lint_pass": 18,
+    "php_lint_pass": 20,
     "tests_executed_locally": true,
     "db_kind": "PDO fake, no pdo_mysql",
     "stages": {
@@ -211,6 +217,22 @@
       "pre-production/production",
       "DDL, migrations, deployment or flags"
     ],
-    "note": "The only code changed in this continuation is new SIF components and the strict existing fiscal component; no shared WEB/UC116/payment runtime files changed."
+    "note": "The only code changed in this continuation is new SIF components and the strict existing fiscal component; no shared WEB/UC116/payment runtime files changed.",
+    "finalizer": {
+      "commit_parent": "551f92260e34bcfdb24e2c6d8dcb13ed6efa3f86",
+      "service_blob": "e2806a2fcba61fd82a364b0ac700e31b775749d1",
+      "runner_blob": "fa0635d931c33f351f742d1d3078776283b1de20",
+      "local_runtime": "PHP 8.4.24",
+      "proof_scope": "signed durable WEB receipt and active payment fence simulated through mandatory callbacks",
+      "actual_web_cas": "NOT_EXECUTED",
+      "mysql": "NOT_EXECUTED",
+      "guards": [
+        "REVIEW/PENDING_PROJECTION plus PRICE_PROJECTION/READY_FOR_WEB",
+        "all-channels payment fence",
+        "server-verified WEB receipt with UUID, amount, type, date and plan hash",
+        "two SIF updates in same transaction",
+        "identical DONE replay/409 contradictory"
+      ]
+    }
   }
 }

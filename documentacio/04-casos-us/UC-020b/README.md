@@ -153,3 +153,8 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 ## 14. Journal, reconfirmació i recuperació inter-BD — continuació 16/10/2026
 
 [Contractes i proves revalidats](14-journal-reconfirmacio-recuperacio-2026-10-16.md): preparació durable `PRICE_PROJECTION/WAITING_RECONFIRMATION`, confirmació server-side `READY_FOR_WEB`, payload SHA-256 canònic malgrat JSON reordenat per MySQL, política de recuperació i bloqueig fiscal fins a `REVIEW/DONE` **i** `PRICE_PROJECTION/DONE` amb rebut WEB verificat. **244/244 PASS en 9 runners i 18/18 lints PHP** sobre còpies locals de blobs exactes, sense MySQL ni HTTP. SUPERADA PARCIALMENT la descripció del factory fiscal de la secció anterior que només exigia REVIEW/DONE. No s'ha creat el projector mutador inter-BD per no obrir una finestra de cobrament sense el fence de #996. Estat UC-020b: PARCIAL / DRAFT / NO-GO; cap merge o activació.
+
+
+## 15. Finalització SIF amb rebut WEB verificat — 16/10/2026
+
+[Servei, errors, proves i dependències](15-finalitzacio-sif-rebut-web-2026-10-16.md): `SensitiveDiscountProjectionFinalizer` conclou SIF amb dos UPDATE transaccionals únicament després de verificar actor, REVIEW, proposta, **fence de tots els cobraments**, rebut WEB durable i imports exactes. Replays iguals no dupliquen; fallades parcials fan rollback SIF. **29/29 PASS** addicionals i 2 lint PHP, acumulat del lot **273/273 PASS i 20/20 lints** aïllats. El finalitzador no executa WEB CAS ni existeix encara el productor real de rebut; per això cap flag, merge o pagament s'ha activat i la UC no és finalitzada.
