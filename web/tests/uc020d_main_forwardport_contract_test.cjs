@@ -25,6 +25,11 @@ const check = [
   ['preserve merged AP fallback', price.includes('allowsPrismaStudentFallback(')],
   ['only WEB DB supplies promotion proof', price.includes("'base_price_proof'] = self::baseTariffProof(")],
   ['strict coupon POST typing', price.includes('self::promotionClaims($posted)')],
+  ['UNIQUE note uses approved money instead of TIPUS_CALC as euros',
+    price.includes('public static function uniquePromotionNote(')
+      && writer.includes('CourseRegistrationPriceGuard::uniquePromotionNote(')
+      && !writer.includes("explode('|', $promocioAplicada)[2]")],
+
   ['price quotation includes effective window', price.includes('SELECT IMPORT, DATAI, DATAF FROM preu')],
   ['no implicit fiscal flag activation', !writer.includes('putenv(')],
   ['reject promotion in pricing-OFF before IDPAG', rollbackGate >= 0 && rollbackGate < idpag],
