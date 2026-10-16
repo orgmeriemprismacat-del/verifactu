@@ -3,6 +3,12 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 require_once __DIR__ . '/inc/RedsysExactMoney.php';
 require_once __DIR__ . '/inc/RedsysGroupIntentSourceIdGuard.php';
+// The PAY route receives a POST handoff, never a browser GET payment request.
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    exit('Method not allowed');
+}
 // Validate the direct callback origin before any SIF intent can be created.
 if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
     PrismaPayUrls::assertPayUrl(trim((string) getenv('SIF_REDSYS_CALLBACK_URL')));
@@ -32,13 +38,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         exit('El pagament no està disponible temporalment.');
     }
 
-    $preflightIdpag = trim((string) ($_POST['idPag'] ?? ''));
-    if ($preflightIdpag === '' || !ctype_digit($preflightIdpag)
-        || (int) $preflightIdpag < 1) {
+    $idpagText = trim((string) ($_POST['idPag'] ?? ''));
+    if ($idpagText === '' || !ctype_digit($idpagText)
+        || (int) $idpagText < 1
+        || (string) (int) $idpagText !== $idpagText) {
         http_response_code(409);
         exit('Identificador de pagament no autoritzat.');
     }
-    if ((int) $preflightIdpag > 0) {
+    $preflightIdpag = (int) $idpagText;
+    if ($preflightIdpag > 0) {
         require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 
         $preflightDb = new ConnexioBBDDSTMT();
@@ -56,7 +64,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if (!$stmtPreflight) {
                 throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
             }
-            $stmtPreflight->bind_param('d', $preflightIdpag);
+            $stmtPreflight->bind_param('i', $preflightIdpag);
             $stmtPreflight->execute();
             $stmtPreflight->bind_result($preflightType);
             while ($stmtPreflight->fetch()) {
@@ -322,7 +330,8 @@ if ($validatedGroupIntent !== null) {
       include("./inc/apiRedsys.php");
       include("./Mail.php");
 
-      $idPag = $_POST['idPag'];
+      // Use only the canonical integer validated before the first DB query.
+      $idPag = $preflightIdpag;
 
       //Buscar el curs i el nom del titol del cursos
       $connexio = new ConnexioBBDDSTMT();
@@ -331,7 +340,7 @@ if ($validatedGroupIntent !== null) {
       $cns = "SELECT c.NOM_CURS, c.CURS, i.TIPUS_INSC FROM inscripcions as i INNER JOIN curs as c
        ON c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS WHERE IDPAG=? ORDER BY A_PAGAR DESC LIMIT 1";
 		if ( $stmt=$connexio->prepare($cns) ) {
-   		$stmt->bind_param("d", $idPag);
+   		$stmt->bind_param("i", $idPag);
    		$stmt->execute();
    		$stmt->store_result();
    		if ( $stmt->num_rows() > 0 ) {
