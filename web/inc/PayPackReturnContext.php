@@ -56,7 +56,7 @@ final class PayPackReturnContext
                 'ds_order' => $dsOrder,
                 'idpag' => $idpag,
                 'source_type' => 'PACK',
-                'intent_hash' => hash('sha256', strtolower($intent['uuid_intent'])),
+                'uuid_intent' => strtolower($intent['uuid_intent']),
                 'origin' => PrismaPayUrls::base(),
                 'expires_at' => $now + self::TTL,
             ];
@@ -67,7 +67,7 @@ final class PayPackReturnContext
         }
     }
 
-    /** No fallback to an unrelated recent attempt. */
+    /** No fallback to a different attempt, including a reused DS_ORDER/IDPAG. */
     public static function resolve(mixed $view): array
     {
         self::assertPayHost();
@@ -86,10 +86,11 @@ final class PayPackReturnContext
             || !is_string($entry['ds_order'] ?? null)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $entry['ds_order']) !== 1
             || !is_int($entry['idpag'] ?? null) || $entry['idpag'] < 1
-            || !preg_match('/^[a-f0-9]{64}$/D', (string) ($entry['intent_hash'] ?? ''))) {
+            || !preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', (string) ($entry['uuid_intent'] ?? ''))) {
             throw new RuntimeException('PACK_RETURN_CONTEXT_UNAVAILABLE', 410);
         }
-        return ['ds_order' => $entry['ds_order'], 'idpag' => $entry['idpag']];
+        return ['ds_order' => $entry['ds_order'], 'idpag' => $entry['idpag'],
+            'uuid_intent' => $entry['uuid_intent']];
     }
 
     private static function open(bool $readonly): void
