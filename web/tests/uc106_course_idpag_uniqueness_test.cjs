@@ -29,4 +29,23 @@ assert.match(source, /\$stmt->num_rows\(\)\s*>\s*1/);
 assert.match(source, /throw new Exception\('',1512\)/);
 assert.ok(!/\b(?:UPDATE|INSERT|DELETE)\s+inscripcions\b/i.test(query), 'Reader must not write to enrollment');
 
+
+// Direct checkout POST must apply the same uniqueness rule as the WEB view
+// and PAY/SIF: navigating around the payment page cannot bypass this guard.
+const gateSource = fs.readFileSync(
+  path.join(__dirname, '..', 'inc', 'JasomNovicePaymentGate.php'),
+  'utf8'
+);
+const gateMatch = gateSource.match(/"SELECT i\.ID,[\s\S]*?FROM inscripcions i[\s\S]*?LIMIT 2"/);
+assert.ok(gateMatch, 'Course checkout must use the legacy prepared enrollment gate');
+const gateSql = gateMatch[0];
+assert.match(gateSql, /WHERE i\.IDPAG\s*=\s*\?/);
+assert.match(gateSql, /i\.\x60INSC CURS\x60 IN \('0', '1', 'M'\)/);
+assert.match(gateSql, /\bNOT EXISTS\s*\(\s*SELECT 1 FROM inscripcions other/i);
+assert.match(gateSql, /other\.IDPAG\s*=\s*i\.IDPAG/);
+assert.match(gateSql, /other\.ID\s*<>\s*i\.ID/);
+assert.doesNotMatch(gateSql, /other\.\x60INSC CURS\x60/, 'Inactive sibling cannot rebind durable IDPAG');
+assert.match(gateSource, /\$stmt->num_rows\s*!==\s*1/);
+assert.doesNotMatch(source, /procés de reserva de la plaça/i, 'UC-115 is paused; do not promise reserved seats');
+
 console.log('PASS UC-106 WEB COURSE IDPAG cross-status uniqueness contract (structural)');
