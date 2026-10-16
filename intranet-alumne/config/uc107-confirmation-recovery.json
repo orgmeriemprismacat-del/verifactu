@@ -1,6 +1,6 @@
 {
   "uc": "UC-107",
-  "version": 2,
+  "version": 3,
   "status": "PREPARED_DISABLED_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -16,7 +16,9 @@
   "portal_and_intranet_private_shared_files": [
     "inc/PrismaPayUrls.php",
     "inc/Uc107RecoverySignedProtocol.php",
-    "inc/Uc107RecoveryPrivateClient.php"
+    "inc/Uc107RecoveryPrivateClient.php",
+    "inc/Uc106VerifiedCampusAccess.php",
+    "inc/ExistingCoursePaymentAccess.php"
   ],
   "web_authoritative_files": [
     "ajax/uc107ConfirmationRecoveryInternal.php",
@@ -24,10 +26,13 @@
     "inc/Uc107RecoverySignedProtocol.php",
     "inc/Uc107ConfirmationTokenV2.php",
     "inc/PrismaPayUrls.php",
-    "inc/WebDatabaseConfig.php"
+    "inc/WebDatabaseConfig.php",
+    "inc/Uc106VerifiedCampusAccess.php",
+    "inc/ExistingCoursePaymentAccess.php"
   ],
   "web_database_migrations_prepared_not_executed": [
-    "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql"
+    "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql",
+    "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql"
   ],
   "policies": [
     "DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01",
@@ -67,12 +72,14 @@
     "intranet-alumne/tests/uc107_confirmation_navigation_contract_test.cjs"
   ],
   "gates": [
+    "PORTAL requires an explicitly VERIFIED enrollment-to-stable-Moodle-account binding. Server-side origin/userId travel in signed HMAC body; WEB rechecks the binding with FOR UPDATE in its V2 issuer transaction, not by equating WEB.USUARI to Moodle.username.",
     "WEB exclusively holds the V2 master key in params.keyEncriptar and signs AEAD V2; portal/staff only hold distinct scoped HMAC credentials.",
     "Enable only after WEB, campus, intranet, PAY environment and TLS are verified; no redirects or host aliases.",
     "Moodle POST must have valid live sesskey and current session; staff POST must have role, verification reference, HTTPS Origin and Intranet CSRF.",
     "Provision InnoDB uc107_confirmation_reissue_audit with UNIQUE REQUEST_HASH; WEB credential requires restricted INSERT and SELECT.",
     "No V1 fallback, no financial mutation, no direct master-key environment on portal/staff.",
     "PAY V2 fragment readers must be in the same environment; shared release manifests must include the new WEB endpoint/helpers.",
-    "UC107-FIN-01..17 and real server/DB/HTTP tests deferred to final development."
+    "UC107-FIN-01..17 and real server/DB/HTTP tests deferred to final development.",
+    "Absent/unverified/revoked binding or missing InnoDB schema fails closed. The human binding issuance/revocation process is UC-106 and remains separately gated; no automatic backfill."
   ]
 }

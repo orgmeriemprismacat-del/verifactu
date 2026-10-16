@@ -34,3 +34,28 @@ Aquesta decisió **SUPERADA PER** el nou criteri l'afirmació anterior de «via 
 
 Dossier: documentacio/04-casos-us/UC-107/16-recuperacio-confirmacio-portal-secretaria-2026-10-16.md.
 Proves de codi preparades, NO EXECUTADES (ajornament acordat UC107-FIN-01..17). Cap merge, despliegament, FTP, DDL aplicat, dades ni flags modificats.
+
+## Nota tècnica candidata del 17/10/2026 — sense nova decisió funcional ni merge
+
+La regla acordada de recuperació des del portal autentificat o per Secretaria
+és vigent. Tanmateix, la interpretació tècnica anterior segons la qual
+`Moodle.username` ha de coincidir literalment amb
+`WEB.inscripcions.USUARI` falla per a comptes legítims: el writer legacy
+desa a `USUARI` els dígits del document; no és l'ID Moodle.
+
+La proposta a `fix/uc107-portal-verified-binding-20261017`, amb traça a
+`documentacio/04-casos-us/UC-107/18-vinculacio-moodle-emissor-2026-10-17.md`,
+reconcilia UC-107 amb el contracte **ja versionat a main** d'UC-106:
+vinculació individual `VERIFIED` per matrícula/origen i ID Moodle estable,
+snapshot WEB, referència d'evidència i verificació humana. El principal
+procedeix de sessió Moodle, es protegeix pel HMAC privat de PORTAL i es
+revalida dins de la **mateixa transacció WEB** de reemissió (InnoDB/lock).
+El username queda només com a context; mai permet establir titularitat.
+Secretaria roman funcional per a qui no tingui vinculació acreditada.
+
+**SUPERADA PARCIALMENT PER aquesta adaptació QUAN S'INTEGRI:**
+l'exigència antiga de coincidència de cadenes Moodle.username–WEB.USUARI.
+No es revoca ni substitueix el requisit d'identitat acreditada, els permisos,
+la custòdia de clau V2, la prohibició de V1, els gates de dades/DDL ni la
+verificació final. Fins que no es fusioni, aquesta nota és proposta
+documentada, no modificació executable de main ni GO d'entorn.

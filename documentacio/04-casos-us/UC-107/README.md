@@ -1,5 +1,8 @@
 # UC-107 · Inscripcions duplicades i absència d'efectes econòmics dobles
 
+> **Candidata tècnica del 17/10/2026 (NO INTEGRADA):** [18 · Vinculació Moodle acreditada en l'emissor WEB V2](18-vinculacio-moodle-emissor-2026-10-17.md). El portal integrat ja revalida el binding UC-106 per matrícula i ID estable Moodle, però l'emissor WEB a main encara feia una comparació `Moodle.username === WEB.inscripcions.USUARI` (camp heretat derivat del document). A la branca `fix/uc107-portal-verified-binding-20261017` la petició PORTAL HMAC conté el principal Moodle acreditat; WEB exigeix el binding `VERIFIED` amb bloqueig de transacció abans de reemetre V2. Secretaria continua independent. Les notes històriques basades en username quedarien **SUPERADES PARCIALMENT PER aquesta candidata només després de la seva integració autoritzada**. DDL, flags, proves i dades reals continuen pendents.
+
+
 > **Revisió independent del 17/10/2026:** [17 · frontera de connexió física PACK/GRUP i ACK no buit](17-frontera-connexio-i-ack-batch-2026-10-17.md). Candidata selectiva sobre main `8f3fcab39b89dcd67d9331b82b5fee90eb886b8e`. Els STARTED, IDPAG i COMMIT de lots s'han de protegir amb **la mateixa connexió mysqli** que posseeix els locks; cap confirmació sense rebuts/IDPAG. No altera decisions UC107, canal V2, preus, fiscalitat o fronts REGAL/AMICS aparcats. Proves d'entorn expressament ajornades.
 
 
