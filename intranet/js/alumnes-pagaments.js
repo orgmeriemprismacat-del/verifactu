@@ -571,8 +571,18 @@ $(function () {
         }).done(function (reply) {
             if (reply && reply.ok === true && reply.notice_queued === true &&
                 reply.mail_sent === false && reply.uuid_payment === uuidPayment) {
-                sifShowSuccess('Avís del rebut preparat a la cua SIF. El correu encara no s’ha enviat. UUID: ' +
-                    sifEscape(reply.uuid_notification || ''));
+                const noticeStatus = String(reply.status || '').toUpperCase();
+                if (noticeStatus === 'PENDING') {
+                    sifShowSuccess('Avís del rebut preparat a la cua SIF. El correu encara no s’ha enviat. UUID: ' +
+                        sifEscape(reply.uuid_notification || ''));
+                } else if (noticeStatus === 'SENT') {
+                    sifShowSuccess('Aquest rebut ja consta notificat. No s’ha tornat a enviar el missatge.');
+                } else if (['SENDING', 'FAILED', 'CANCELLED'].indexOf(noticeStatus) !== -1) {
+                    sifShowError('La confirmació del rebut ja existeix en estat ' +
+                        sifEscape(noticeStatus) + '. Cal revisar-la; no reenvieu ni torneu a cobrar.');
+                } else {
+                    sifShowError('Estat de notificació SIF no reconegut; no repetiu el cobrament.');
+                }
             } else {
                 sifShowError('No es pot acreditar la cua del rebut. No repetiu el cobrament; reviseu només la notificació.');
             }
