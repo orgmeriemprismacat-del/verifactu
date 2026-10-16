@@ -31,6 +31,7 @@ CASES = [
             '\t\t\t\t\t<a href="/intranet-alumnes/pagaments-cursos.php">Pagaments dels meus cursos</a>\n'
             '\t\t\t\t</nav>'
         ),
+        "legacy_host_guard": True,
         "uc107_recovery_markup": (
             "\t\t<?php if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'): ?>\n"
             '\t\t<script defer src="/intranet-alumnes/js/course-confirmation.js?ver=uc107-1"></script>\n'
@@ -65,13 +66,38 @@ def check(condition: bool, message: str) -> None:
 
 with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
     sandbox = Path(folder)
-    (sandbox / "config.php").write_text("<?php\n", encoding="utf8")
+    (sandbox / "config.php").write_text(
+        "<?php\n"
+        "$CFG=(object)['wwwroot'=>getenv('UC106_FIXTURE_CAMPUS_ORIGIN')?:'https://campus-dev.example.test'];\n"
+        "$_SERVER['HTTP_HOST']=getenv('UC106_FIXTURE_HTTP_HOST')?:'campus-dev.example.test';\n",
+        encoding="utf8"
+    )
     for case in CASES:
         source = (root / case["source"]).read_bytes()
         blob = hashlib.sha1(b"blob " + str(len(source)).encode() + b"\0" + source).hexdigest()
         check(blob == case["sha"], "Legacy source Git SHA changed " + case["source"])
         expected = source.decode("utf8")
         expected = expected.replace(case["origin"], case["path"])
+        if case.get("legacy_host_guard"):
+            original_else = "else {\n?>"
+            check(expected.count(original_else) == 1,
+                  "Legacy PHP authenticated-block insertion anchor drift")
+            expected = expected.replace(original_else,
+                "else {\n" + """// UC106: legacy JS has hard-coded campus.prisma.cat requests. Do not load
+// it on unknown DEV/PRE campus hosts: keep the new authenticated payment link
+// available, but never cross from a test campus to production AJAX.
+$uc106LegacyCampusScriptsAllowed = isset($CFG) && is_object($CFG)
+    && ($CFG->wwwroot ?? null) === 'https://campus.prisma.cat'
+    && ($_SERVER['HTTP_HOST'] ?? null) === 'campus.prisma.cat';
+""" + "?>", 1)
+            legacy_scripts = (
+                '\t\t<script src="/intranet-alumnes/js/general.js?ver=7.0"></script>\n'
+                '\t\t<script src="/intranet-alumnes/js/meus-cursos.js?ver=5.2"></script>'
+            )
+            check(expected.count(legacy_scripts) == 1, "Legacy asset pair anchor drift")
+            expected = expected.replace(legacy_scripts,
+                '\t\t<?php if ($uc106LegacyCampusScriptsAllowed): ?>\n' + legacy_scripts +
+                '\n\t\t<?php endif; ?>', 1)
         if "uc106_static_navigation" in case:
             original_panel = '\t\t\t<div class="mainpanel h-100 position-relative float-right ps active">\n'
             check(expected.count(original_panel) == 1, "Legacy mainpanel insertion anchor drift")
@@ -115,6 +141,8 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
             env = dict(os.environ)
             env["UC106_FIXTURE_AUTH"] = "1" if authorized else "0"
             env["SIF_ENV"] = "development"
+            env["UC106_FIXTURE_CAMPUS_ORIGIN"] = "https://campus-dev.example.test"
+            env["UC106_FIXTURE_HTTP_HOST"] = "campus-dev.example.test"
             env.pop("UC107_CONFIRMATION_RECOVERY_ENABLED", None)
             # These flags belong to other UCs and remain disabled by default.
             for key in ("SIF_COURSE_CHANGE_UI_ENABLED", "SIF_ENROLLMENT_CANCELLATION_UI_ENABLED",
@@ -131,6 +159,28 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
             if "uc106_static_navigation" in case:
                 check((case["uc106_static_navigation"] in process.stdout) is authorized,
                       "Static payment route disclosed outside authenticated layout")
+            if case.get("legacy_host_guard"):
+                check('js/meus-cursos.js?ver=5.2' not in process.stdout
+                      and 'js/general.js?ver=7.0' not in process.stdout,
+                      "Non-production host triggered a hard-coded PROD campus script")
+                production_env = dict(env)
+                production_env["UC106_FIXTURE_CAMPUS_ORIGIN"] = "https://campus.prisma.cat"
+                production_env["UC106_FIXTURE_HTTP_HOST"] = "campus.prisma.cat"
+                prod = subprocess.run(["php", "-d", "display_errors=1", dest.name],
+                                      cwd=dest.parent, env=production_env,
+                                      capture_output=True, text=True)
+                check(prod.returncode == 0 and not prod.stderr,
+                      "Verified production campus layout failed")
+                check(('js/meus-cursos.js?ver=5.2' in prod.stdout) is authorized,
+                      "Legacy JS should load only on authenticated verified production host")
+                host_mismatch = dict(production_env)
+                host_mismatch["UC106_FIXTURE_HTTP_HOST"] = "campus-pre.example.test"
+                mismatch = subprocess.run(["php", "-d", "display_errors=1", dest.name],
+                                          cwd=dest.parent, env=host_mismatch,
+                                          capture_output=True, text=True)
+                check(mismatch.returncode == 0 and not mismatch.stderr
+                      and 'js/meus-cursos.js?ver=5.2' not in mismatch.stdout,
+                      "Moodle origin without matching request host cannot load legacy JS")
             if "uc107_recovery_markup" in case:
                 check("course-confirmation.js" not in process.stdout,
                       "UC107 opt-in script emitted when recovery flag is OFF")

@@ -75,3 +75,12 @@ No es copia `meus-cursos.js` ni `general.js` de manera precipitada: tenen depend
 El verificador original `intranet-alumne/tests/course_payment_canonical_layout_test.py` només reconstruïa la plantilla d'#1039 amb `course-payment.js`. En canvi, main també havia incorporat legítimament per UC107 #1034 el bloc condicional `UC107_CONFIRMATION_RECOVERY_ENABLED` + `course-confirmation.js`. La comparació de bytes amb els blobs originals **detecta aquesta diferència just després de l'adaptador UC106**; era un fals FAIL del contracte de procedència, no una prova d'error de la pàgina.
 
 El test ara reconstrueix tres deltes explícits sobre l'original: capçaleres, script UC106 i script condicional UC107; en aquesta PR també el nav HTML autoritzat. Continua exigint paritat exacta amb la pàgina font resultant, sense promocionar un HTML genèric ni ignorar les diferències. Afegeix comprovacions de render de la flag UC107 OFF/ON amb sessió autoritzada i denegada; la flag només es defineix al subprocess de prova, **mai al hosting**.
+
+
+## UC106/18c · tall explícit de Javascript legacy cap a PRODUCCIÓ
+
+`original/intranet-alumne/js/general.js` i `meus-cursos.js` incorporen literalment `https://campus.prisma.cat` en rutes AJAX i navegació (i `meus-cursos.js` té també un enllaç de pagament legacy `https://www.prisma.cat` per a altres productes). No són dependències canòniques revisades per a DEV/PRE. Sense un control, simplement entrar a `meus-cursos.php` des d'un entorn campus diferent podria fer consultar dades/recursos de PROD.
+
+El PHP revisat ara **carrega aquests dos scripts només si** `$CFG->wwwroot` de Moodle és exactament `https://campus.prisma.cat` **i** la petició porta `HTTP_HOST=campus.prisma.cat`. Si qualsevol valor és absent o diferent, no s'emet cap script legacy que apunti a PROD. L'accés HTML segur a `pagaments-cursos.php` i el seu adaptador UC106 continuen disponibles després de la comprovació de sessió. És un control de *fail-closed* basat en la norma d'aïllament d'entorns d'AGENTS.md, no una activació de flag.
+
+**Limitació intencionada:** fora del campus productiu confirmat no es mostra el llistat legacy complet; per fer-lo funcionar en DEV/PRE cal promocionar els scripts i els seus endpoints/dependències després de revalidar-los. No s'ha copiat ni editat `original/` ni `codi-drive/`, ni s'ha alterat cap handler G/P/T, cobrament o fiscalitat. El nou test de plantilla reconstrueix també aquest guard i prepara renders sintètics per DEV, PROD coherent i host falsificat, amb o sense sessió. No és una validació del vhost real.

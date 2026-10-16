@@ -15,6 +15,12 @@ if (!$configOk) {
 	<?php
 }
 else {
+// UC106: legacy JS has hard-coded campus.prisma.cat requests. Do not load
+// it on unknown DEV/PRE campus hosts: keep the new authenticated payment link
+// available, but never cross from a test campus to production AJAX.
+$uc106LegacyCampusScriptsAllowed = isset($CFG) && is_object($CFG)
+    && ($CFG->wwwroot ?? null) === 'https://campus.prisma.cat'
+    && ($_SERVER['HTTP_HOST'] ?? null) === 'campus.prisma.cat';
 ?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
@@ -57,8 +63,10 @@ else {
 		<link rel="stylesheet" href="/intranet-alumnes/css/alerts.css?ver=6.0"/>
 		<link rel="stylesheet" href="/intranet-alumnes/css/modals.css?ver=6.0"/>
 		<link rel="stylesheet" href="/intranet-alumnes/css/meus-cursos.css?ver=6.1"/>
+		<?php if ($uc106LegacyCampusScriptsAllowed): ?>
 		<script src="/intranet-alumnes/js/general.js?ver=7.0"></script>
 		<script src="/intranet-alumnes/js/meus-cursos.js?ver=5.2"></script>
+		<?php endif; ?>
 		<script defer src="/intranet-alumnes/js/course-payment.js?ver=uc106-2"></script>
 		<?php if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'): ?>
 		<script defer src="/intranet-alumnes/js/course-confirmation.js?ver=uc107-1"></script>

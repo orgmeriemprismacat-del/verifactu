@@ -82,4 +82,8 @@ ok(legacyLayout.includes('js/course-payment.js?ver=uc106-2'),'existing typed CUR
 ok(layoutTest.includes('uc106_static_navigation'),'legacy exact-layout fixture includes reviewed additive nav');
 ok(layoutTest.includes('uc107_recovery_markup'),'layout parity retains post-#1034 gated UC107 script');
 ok(layoutTest.includes('enabled_env["UC107_CONFIRMATION_RECOVERY_ENABLED"] = "1"'),'UC107 gated script render has isolated on/off fixture');
+ok(legacyLayout.includes("($CFG->wwwroot ?? null) === 'https://campus.prisma.cat'"),'Moodle origin must be confirmed to load hardcoded legacy scripts');
+ok(legacyLayout.includes("($_SERVER['HTTP_HOST'] ?? null) === 'campus.prisma.cat'"),'Host must also be confirmed before legacy script inclusion');
+ok(legacyLayout.includes('if ($uc106LegacyCampusScriptsAllowed):'),'legacy scripts fail closed unless confirmed production');
+ok(layoutTest.includes('Non-production host triggered a hard-coded PROD campus script'),'cross-environment AJAX regression prepared');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');
