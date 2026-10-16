@@ -68,12 +68,21 @@ final class PayPackStatusClient
             || !in_array($payment['status'] ?? null, self::STATES, true)) {
             throw new RuntimeException('PACK_STATUS_RESPONSE_INVALID', 502);
         }
+        if (($payment['document_status'] ?? null) !== 'NOT_CHECKED') {
+            throw new RuntimeException('PACK_STATUS_DOCUMENT_UNVERIFIED', 502);
+        }
         if ($payment['status'] === 'CONFIRMED') {
             if (!is_string($payment['uuid_payment'] ?? null)
                 || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $payment['uuid_payment']) !== 1
                 || !is_int($payment['invoice_count'] ?? null) || $payment['invoice_count'] < 1) {
                 throw new RuntimeException('PACK_STATUS_RESPONSE_INCOMPLETE', 502);
             }
+        } elseif (($payment['uuid_payment'] ?? null) !== null
+            || ($payment['invoice_count'] ?? null) !== 0) {
+            // Never display "rejected" or "cancelled" when the trusted SIF
+            // response itself contains evidence of a confirmed payment.
+            // A contradictory result requires human fiscal reconciliation.
+            throw new RuntimeException('PACK_STATUS_RESPONSE_CONTRADICTORY', 502);
         }
         // Don't disclose DS_ORDER, UUID_PAYMENT, fiscal identities or PII to HTML/JS.
         return ['status' => $payment['status'], 'document_status' => 'NOT_CHECKED'];
