@@ -82,3 +82,55 @@ A l'antic builder SifPaymentWorkspace::decide, marcar is_claim=true o derivar un
 Evidència addicional executada sobre els blobs publicats: **60 PASS / 0 FAIL** en el runner offline, incloent reclamació explícita, inferida de les relacions de factura i rebuig de construcció de payload genèric. Helper blob 58e698c0294b63de8d276f9607b9bd664d6c8d35; test blob 3e86d6902305682c7120c21b891573a75e343a05. Lint PHP PASS per a tots dos. El recompte anterior de 57 continua com a fotografia històrica del commit previ; no és el recompte final.
 
 L'execució real de reclamar, fer pagaments, enviar correus o fer el cutover continua bloquejada, i les suites d'entorn no s'han executat. No s'ha retirat 503/410, ni s'han modificat secrets, BD, flags, codi-drive o original.
+
+
+## Addenda 16/10/2026 — atribució ordinària i recuperació de rebut existent
+
+**Tall revisat:** `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`, amb la PR #903 encara oberta i no fusionada al moment de preparar aquest increment. **No s'han reintroduït ni executat mutadors legacy.** La documentació datada anterior queda conservada com a historial i el seu recompte de 60 casos és SUPERAT **únicament com a recompte de la bateria focalitzada del nou HEAD**, no com a decisió funcional derogada.
+
+### Canvi executable preparat
+
+El `SifPaymentWorkspace::buildPaymentPayload` deixava absent `enrollment_allocations` fins i tot en una factura amb una única inscripció clara. `PaymentEnrollmentFundAllocationService::assertAttributionContract` exigeix el pla quan les línies o `fact_rels` indiquen cobertura `INSCRIPCIO`.
+
+Ara `SifPaymentWorkspace::decide` i el builder només produeixen un pla quan l'API SIF de lectura ofereix **una sola línia de factura**, amb identificador i font comprovables, vinculada a **una sola inscripció**, i el total de línia concorda exactament amb el total de factura. Per a `CURS`, el pla especifica `uuid_factura`, `inscription_id`, `amount` en cèntims exactes i `order=1`. El JSON del navegador **no determina ni sobreescriu** el pla: es calcula exclusivament de `viewInvoice()` autenticat.
+
+Són explícitament `REVIEW_ENROLLMENT_ATTRIBUTION`, sense mutació:
+- diverses inscripcions, diverses línies, descompte en línia diferenciada o import net divergent;
+- conflictes de `SOURCE_ID`/`ID_FACTURA_LINIA`, font sense vincle inequívoc i identificadors no enters exactes;
+- variants amb finançador/flux especial `PACK`, `GRUP`, `USOC` o empresa/responsable.
+
+Per a `INSTALLMENT_PAYMENT` es conserva l'executor específic i es comprova la selecció d'una inscripció real de la factura, rebutjant casts d'IDs malformats. `is_claim` i `is_installment` han de ser booleans JSON reals (no strings que PHP converteix en `true`). Les compensacions i reclamacions continuen pels seus circuits dedicats.
+
+### Reintents i conflictes
+
+Un cobrament ja confirmat pot fer que el saldo pendent sigui zero quan la resposta HTTP inicial s'ha perdut. El nou preflight reconeix un **candidat a replay** només si la vista SIF mostra un únic `CHARGE CONFIRMED` amb mateix rebut extern, import assignat, mètode, UUID i banc quan toca, sense superar el total facturat. Això només permet passar a `registerPayment`: el SIF ha de verificar idempotència, identitat i economia sota transacció per retornar `REUSED`, mai donar l'èxit des de la intranet. Rebut absent amb excés continua a UC-104. Rebut coincident però PENDING, REFUND, imports/banc incompatibles, UUID absent o múltiples coincidències retorna `REVIEW_RECEIPT_CONFLICT` sense mutació.
+
+**Límit important:** el preview de la intranet no és una comprovació de conciliació bancària independent ni prova recuperació real en cas de COMMIT incert. El contracte de reús per clau i rebuts de `PaymentService/PaymentRepository` no s'ha alterat. Manca prova MySQL multi-connexió amb pagament preexistent, callback parcial i fallada de projecció.
+
+### Recorregut i classificació de fonts
+
+| Fitxer/àmbit | Classificació al nou tall |
+| --- | --- |
+| `intranet/SifPaymentWorkspace.php` | ADAPTAT a la mateixa PR #903; pla determinista, precisió, replay i REVIEW fail-closed |
+| `intranet/tests/uc002-confirmed-projection-test.php` | ADAPTAT per incloure línia SIF en la fixture |
+| `intranet/tests/uc002-enrollment-attribution-test.php` | NOU, regressions de pla, conflictes i recuperació; inclòs al runner |
+| `intranet/tests/run-uc002-tombstones.sh` | ADAPTAT, incorpora les dues bateries noves |
+| `sif/public/api/payments/register.php`, `PaymentService`, `PaymentRepository`, `PaymentEnrollmentFundAllocationService` | JA CONSOLIDATS a `main`; no s'han substituït ni modificat en aquesta PR |
+| `InvoiceReadRepository::findPayments` | JA CONSOLIDAT; retorna `ESTAT`, `REFERENCIA_BANCARIA` i identitat de pagament |
+| `intranet/alumnes-pagaments.php`, `intranet/ajax/alumnes/efectuarPagament.php` | INTEGRATS però encara BLOQUEJATS amb `503`, no s'han habilitat |
+| `sif/tests/Unit/SifPaymentWorkspaceTest.php` | HISTÒRIC que importa `codi-drive`; no és una prova de la versió canònica |
+| `original/`, `codi-drive/` | FONTS IMMUTABLES; cap modificació ni promoció massiva |
+
+No es modifica l'autoria d'altres fronts: UC-024/#911 (reclamacions), UC-086/#927 (auditoria), #838 (WEB.fact_rels) i #902 (SMTP) s'han de reconciliar cadascun al seu propi recorregut.
+
+### Evidència d'aquest increment
+
+PHP 8.4.24 en entorn local; bytes exactes verificats amb `git hash-object` i blobs GitHub:
+- Projecció de saldo: **60 PASS / 0 FAIL**.
+- Atribució, casos ambigus, booleans/IDs i replay: **56 PASS / 0 FAIL**.
+- `php -l` dels 3 PHP i `bash -n` del runner: **PASS**.
+- **116 comprovacions locals**, cap MySQL ni E2E. Detall i hashes a [evidència offline](../../05-proves-i-evidencies/2026-10-16-uc002-workspace-attribution-offline.md).
+
+**Pendents de codi:** atribució completa de factures multiinscripció amb descompte separat i diversos receptors, resolver/worker per al modal antic «desar/enviar», reactivació del workspace només després de composició de dependències, i proves de seguretat/recoveries del recorregut real. #738/#751 es mantenen oberts. No deduir GO a partir de l'existència del pla pur.
+
+**Entorn ajornat:** MySQL 8 `sif_test`, càrrega de migracions real verificable, connexió HMAC/CSRF/rol/identitat amb Intranet, rebut duplicat sota concurrència, PDF/SMTP i preproducció. **DESPLEGAT: NO.** Sense merge, FTP, flags, secrets o dades.
