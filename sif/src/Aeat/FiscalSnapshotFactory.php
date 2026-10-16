@@ -80,6 +80,16 @@ final class FiscalSnapshotFactory
                 );
             }
         }
+        // UC-087 / UC-128: the confirmed ES recipient must retain an actual
+        // province at the immutable fiscal boundary, including direct issuers.
+        // Country is checked canonically by the identification guard below.
+        // A non-ES domicile does not acquire a fictitious Spanish province.
+        if (($billing['country'] ?? null) === 'ES'
+            && (!is_string($billing['province'] ?? null)
+                || preg_match('/\\S/u', $billing['province']) !== 1)) {
+            throw SifException::validation('Full ES invoice recipient requires billing.province');
+        }
+
         // UC-087: seal only a classified AEAT identifier. IDOtro issuance
         // remains fail-closed until separately authorized; foreign domicile
         // with a confirmed Spanish NIF can use the NIF representation.
