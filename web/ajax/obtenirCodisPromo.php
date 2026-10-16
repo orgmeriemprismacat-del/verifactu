@@ -1,63 +1,50 @@
 <?php
+declare(strict_types=1);
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
+require_once __DIR__ . '/../inc/MeetingPromotionPreview.php';
 
 try {
-   $codi = $_GET['codi'];
+    $course = $_GET['codi'] ?? null;
+    if (!is_string($course) || !preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $course)) {
+        http_response_code(400);
+        echo '';
+        return;
+    }
 
-   $mostrar = '';
-
-   $connexio = new ConnexioBBDDSTMT();
-   $connexio->connectarBD();
-
-   //Busco els descomptes que poden tenir
-   $consDesc = "SELECT CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI
-   				FROM trobades WHERE DATA_INICI<=CURRENT_TIMESTAMP AND CURS_DESCOMPTE LIKE ? AND ESTAT=1";
-   $stmtDesc = $connexio->prepare($consDesc);
-   $stmtDesc->bind_param("s", $cursDesc);
-   $cursDesc = $codi."|%";
-   $stmtDesc->execute();
-   $stmtDesc->store_result();
-   if ( $stmtDesc->num_rows() > 0 ) {
-      $stmtDesc->bind_result($codiDesc, $cursDesc, $dataI);
-      while( $stmtDesc->fetch() ) {
-         if ( $mostrar != '' ) $mostrar.=',';
-         $dataAct = new DateTime("now");
-   		$diesCodiDescompte = explode('|', $codiDesc)[1];
-
-         $dataFi = new DateTime($dataI);
-         $dataFi->add(new DateInterval('P'.$diesCodiDescompte.'D'));
-         $dataFiAmbHora = $dataFi->format('Y-m-d')." 23:59:59";
-   		$dataFiCanviHora = new DateTime($dataFiAmbHora);
-
-         $diff = $dataAct->diff($dataFiCanviHora);
-
-         //Encara està disponible
-         if ( $diff->invert == 0 ) {
-            $codiPromo = explode('|', $codiDesc)[0];
-            $percentPromo = explode('|', $cursDesc)[1];
-            $edicioPromo = explode('|', $cursDesc)[2];
-
-            $mostrar .= $codiPromo.'|'.$percentPromo.'|'.$edicioPromo;
-         }
-      }
-
-   }
-
-   $connexio->closeStmt();
-
-   $connexio->desconectarBD();
-
-   echo $mostrar;
-
+    $connection = new ConnexioBBDDSTMT();
+    $connection->connectarBD();
+    // Exact course match: never interpret a user-supplied '%' or '_' as LIKE wildcards.
+    $sql = "SELECT CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI
+            FROM trobades
+            WHERE DATA_INICI <= CURRENT_TIMESTAMP
+              AND SUBSTRING_INDEX(CURS_DESCOMPTE, '|', 1) = ?
+              AND ESTAT = 1";
+    $stmt = $connection->prepare($sql);
+    if (!$stmt) {
+        throw new RuntimeException('MEETING_PROMOTION_READ_FAILED');
+    }
+    $stmt->bind_param('s', $course);
+    $stmt->execute();
+    $stmt->bind_result($rawCode, $rawScope, $starts);
+    $items = [];
+    while ($stmt->fetch()) {
+        $item = MeetingPromotionPreview::fromRow(
+            $course, (string) $rawCode, (string) $rawScope, (string) $starts
+        );
+        if ($item !== null) {
+            $items[] = $item;
+        }
+    }
+    $stmt->close();
+    $connection->desconectarBD();
+    // Keep the established comma-separated contract used by mostrarInscripcions.min.js.
+    // Only append the comma when an item has passed validation.
+    echo implode(',', $items);
+} catch (Throwable $error) {
+    error_log('UC117 MEETING_PROMOTION_PREVIEW_FAILED ' . get_class($error));
+    http_response_code(500);
+    echo '';
 }
-catch(Exception $e) {
-   if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
-}
-
-?>
