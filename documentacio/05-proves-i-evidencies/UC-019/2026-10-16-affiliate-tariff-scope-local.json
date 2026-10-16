@@ -85,5 +85,35 @@
   "merge": "NO",
   "flags": "UNCHANGED",
   "migrations": "NOT_APPLIED",
-  "uc_status": "PARTIAL_NO_GO"
+  "uc_status": "PARTIAL_NO_GO",
+  "ci": {
+    "head_sha_checked": "9bdb223fb34e762b267e3e7ae5ac58d3114f45d1",
+    "workflow_runs_total": 9,
+    "conclusions": [
+      "failure"
+    ],
+    "sample": [
+      {
+        "run_id": 38915476846,
+        "job_id": 117021708888,
+        "steps": [],
+        "logs": "404 BlobNotFound"
+      },
+      {
+        "run_id": 38915476932,
+        "job_id": 117021708800,
+        "steps": [],
+        "logs": "404 BlobNotFound"
+      },
+      {
+        "run_id": 38915476899,
+        "job_id": 117021708713,
+        "steps": [],
+        "logs": "404 BlobNotFound"
+      }
+    ],
+    "functional_test_execution": "NOT_VERIFIABLE",
+    "ci_pass": false,
+    "local_pass_separate": true
+  }
 }
