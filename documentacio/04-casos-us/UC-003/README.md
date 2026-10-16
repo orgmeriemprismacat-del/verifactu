@@ -4,7 +4,7 @@
 
 **DESENVOLUPAMENT ACABAT per al nucli asíncron compartit UC-003**, per revisió estàtica de `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`, sense executar proves per indicació expressa. **NO** implica acceptació E2E, GO d'entorn, activació o desplegament. Les UC productores/consumidores (UC-063 #960, UC-019 #902, UC-052 #919, UC-088 #962) mantenen els pendents de codi que els són propis.
 
-[Certificació i inventari SHA](16-certificacio-desenvolupament-2026-10-16.md) · [Criteri general aprovat](../../../../00-control/01-governanca/DEC-GOV-UC-DEV-2026-10-16-01.md).
+[Certificació i inventari SHA](16-certificacio-desenvolupament-2026-10-16.md) · [Criteri general aprovat](../../../00-control/01-governanca/DEC-GOV-UC-DEV-2026-10-16-01.md).
 
 **SUPERADA PARCIALMENT** la qualificació antiga de «desenvolupament pendent» quan es basava només en proves ajornades; les notes històriques i el NO-GO de desplegament següents es conserven.
 
