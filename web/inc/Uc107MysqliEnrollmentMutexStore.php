@@ -10,6 +10,11 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentMutexStore
 
     public function acquire(string $lockName, int $timeoutSeconds): bool
     {
+        // MySQL 8 GET_LOCK is reentrant within the SAME connection. Refuse
+        // nesting before GET_LOCK increments that connection's lock count.
+        if ($this->isOwnedBySession($lockName)) {
+            throw new RuntimeException('UC107_REENTRANT_LOCK_FORBIDDEN');
+        }
         $stmt = $this->db->prepare('SELECT GET_LOCK(?, ?)');
         if ($stmt === false) {
             throw new RuntimeException('UC107_LOCK_PREPARE_FAILED');
@@ -26,6 +31,34 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentMutexStore
                 throw new RuntimeException('UC107_LOCK_DB_ERROR');
             }
             return (int) $obtained === 1;
+        } finally {
+            $stmt->close();
+        }
+    }
+
+    public function assertOwned(string $lockName): void
+    {
+        if (!$this->isOwnedBySession($lockName)) {
+            throw new RuntimeException('UC107_LOCK_OWNERSHIP_LOST');
+        }
+    }
+
+    /** Lock owner must be THIS mysqli connection, not merely some connection. */
+    private function isOwnedBySession(string $lockName): bool
+    {
+        $stmt = $this->db->prepare('SELECT COALESCE(IS_USED_LOCK(?), 0) = CONNECTION_ID()');
+        if ($stmt === false) {
+            throw new RuntimeException('UC107_LOCK_OWNER_PREPARE_FAILED');
+        }
+        try {
+            if (!$stmt->bind_param('s', $lockName) || !$stmt->execute()) {
+                throw new RuntimeException('UC107_LOCK_OWNER_QUERY_FAILED');
+            }
+            $owned = null;
+            if (!$stmt->bind_result($owned) || !$stmt->fetch() || $owned === null) {
+                throw new RuntimeException('UC107_LOCK_OWNER_UNCERTAIN');
+            }
+            return (int) $owned === 1;
         } finally {
             $stmt->close();
         }
