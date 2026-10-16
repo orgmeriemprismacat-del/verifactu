@@ -6,8 +6,10 @@
 
 - [DEC-UC128-MINIM-2026-10-16-01](../../../00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md): prioritzar receptor fiscal real, dades necessàries confirmades, snapshot preemissió i immutabilitat posterior. No deduir CP/província/població d'un altre subjecte ni validar geografia sense font.
 - [Auditoria inicial 01](01-auditoria-limit-postal-2026-10-16.md): fotografia històrica que queda **SUPERADA PARCIALMENT per** la revisió posterior, sense eliminar-la.
-- **[Revalidació vigent 02](02-coordinacio-uc087-csp-2026-10-16.md):** solapament amb #942, revisió de #944, bug de CSP corregit, rebase sense merge i estats exactes.
-- [Evidència històrica i limitacions](../../05-proves-i-evidencies/UC-128/2026-10-16-validacio-minima-pay-sif.md): els antics 41 PASS de PHP corresponien a un HEAD anterior de #945, **no** al HEAD actual.
+- [Revalidació 02](02-coordinacio-uc087-csp-2026-10-16.md): fotografia de coordinació, **SUPERADA PARCIALMENT** per canvi de propietat entre #942 i #945.
+- **[Reauditoria vigent 03](03-consolidacio-head-i-proves-2026-10-16.md):** recorregut i procedència, responsabilitats, fixes publicats, SHA, execució local focal i límits NO-GO.
+- [Evidència històrica i limitacions](../../05-proves-i-evidencies/UC-128/2026-10-16-validacio-minima-pay-sif.md): 41 PASS vinculats únicament a HEAD antic.
+- **[Evidència nova exacta del HEAD](../../05-proves-i-evidencies/UC-128/2026-10-16-uc128-head-945-php-real.md):** PHP 8.4 9/9 PAY + 11/11 SIF PASS, Node lint PASS, baseline main FAIL esperat.
 
 ## Fronteres i propietaris — no duplicar canvis
 
@@ -25,11 +27,11 @@
 
 - **PASS (estàtic sobre GitHub):** 4/4 pàgines PAY preserven POST, CSRF, nonce, país/província, política compartida i CSP.
 - **PASS (sintaxi exacta):** `node --check` del test `web/tests/uc128_billing_forms_csp_test.cjs`, SHA de blob Git comprovat.
-- **PREPARAT / PENDENT DE REEXECUTAR contra aquest nou HEAD:** contractes PHP UC-128 PAY (9 vectors) i SIF (11 vectors), ara amb el guard reintroduït en #945. No confondre'ls amb 41 PASS històrics.
+- **PASS executat sobre bytes exactes del HEAD actual:** contractes PHP UC-128 PAY (9/9) i SIF (11/11), PHP 8.4.24; comprovats SHA dels validadors, runners i auxiliars. Controls negatius sobre blobs de main: FAIL esperat per absència del guard.
 - **CI REMOTA:** s'han observat jobs `failure` amb **0 passos**; no proven regressió del codi ni un PASS.
-- **NO EXECUTAT:** run Node complet contra checkout, PHP contractual, BD, navegador/CSP host, SMTP, Redsys, AEAT, PDF/QR, concurrència i E2E d'entorns ajornats.
+- **NO EXECUTAT:** runner Node complet contra checkout, regressions UC-014 locals del HEAD, PHP 8.2, proves d'entorn, BD, navegador/CSP host, SMTP, Redsys, AEAT, PDF/QR, concurrència i E2E ajornats.
 
-**Addenda posterior:** #942 ha retirat els validadors PAY/SIF del seu delta i declara que són propietat de #945. El guard UC-128 de província ES s'ha incorporat de nou a #945 sense tocar la política AEAT de #942. La revalidació 02 descriu un tall anterior i queda **SUPERADA PARCIALMENT PER aquesta addenda** en l'assignació de propietaris. No atribuir els antics 41 PASS a aquest nou HEAD fins a reexecutar.
+**Addenda posterior:** #942 ha retirat els validadors PAY/SIF del seu delta i declara que són propietat de #945. El guard UC-128 de província ES es troba a #945 i s'ha executat amb les proves **9+11 PASS sobre blobs exactes actuals**; la política AEAT de #942 resta independent. La revalidació 02 queda **SUPERADA PARCIALMENT PER** el dossier 03, sense traslladar els 41 PASS històrics.
 
 **Consolidació:** base de #945 revalidada contra `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8` amb rebase, cap fusió a main; històric preservat a `backup/uc128-pr945-pre-rebase-20261016`.
 
