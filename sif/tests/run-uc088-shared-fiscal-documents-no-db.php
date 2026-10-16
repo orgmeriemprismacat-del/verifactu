@@ -36,7 +36,8 @@ $rows1 = [$invoice($a, 'A-1')];
 $check('single invoice scalar compatibility', static function () use ($single, $rows1, $a): bool {
     $result = SharedReceiptFiscalDocuments::project($single, '200.00', $rows1);
     return $result['uuid_factura'] === $a && $result['num_visible'] === 'A-1'
-        && $result['status']['invoice'] === 'ISSUED'
+        && $result['status'] === 'PROCESSED'
+        && $result['fiscal_status']['invoice'] === 'ISSUED'
         && $result['fiscal_document_count'] === 1;
 });
 $shared = ['invoice_allocations' => [
@@ -48,6 +49,8 @@ $check('one charge multiple preissued invoices', static function () use ($shared
     $result = SharedReceiptFiscalDocuments::project($shared, '200.00', $rows2);
     return $result['fiscal_document_count'] === 2
         && $result['fiscal_document_scope'] === 'MULTIPLE'
+        && $result['status'] === 'PROCESSED'
+        && !isset($result['fiscal_status'])
         && $result['uuid_factura'] === $result['fiscal_documents'][0]['uuid_factura']
         && $result['num_visible'] === 'A-1'
         && $result['fiscal_documents'][0]['allocated_amount'] === '100.00'
