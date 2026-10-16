@@ -18,6 +18,45 @@ final class UsocSecretaryNotificationService
         private UsocSecretaryNotificationPlan $plan
     ) {}
 
+    /** Read-only operational status for secretary after browser reload. */
+    public function status(\PDO $sifDb, array $enrollment): array
+    {
+        $idInsc = (int) ($enrollment['id_insc'] ?? 0);
+        $validDesc = (int) ($enrollment['valid_desc'] ?? -1);
+        if ($idInsc < 1 || !in_array($validDesc, [0, 1, 2], true)) {
+            throw SifException::validation('Invalid USOC notice inspection identity');
+        }
+        $key = 'NOTIFY|UC019|VALIDATION|ID_INSC:' . $idInsc;
+        $row = $this->outbox->findByIdempotencyKey($sifDb, $key);
+        if ($row === null) {
+            return [
+                'notification_status' => 'NOT_QUEUED',
+                'payment_link_status' => $validDesc === 1
+                    ? 'PENDING_SECURE_HANDOFF' : 'NOT_APPLICABLE',
+            ];
+        }
+        $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true, 32);
+        if (!is_array($payload)
+            || (string) ($row['IDEMPOTENCY_KEY'] ?? '') !== $key
+            || (int) ($payload['inscription_id'] ?? 0) !== $idInsc
+            || (int) ($payload['desired_valid_desc'] ?? 0) !== $validDesc
+            || (string) ($payload['payment_model'] ?? '')
+                !== (string) ($enrollment['payment_model'] ?? '')
+            || (int) ($payload['idpag'] ?? 0) !== (int) ($enrollment['idpag'] ?? 0)
+        ) {
+            throw SifException::conflict('USOC notification disagrees with WEB decision');
+        }
+        $state = strtoupper(trim((string) ($row['STATUS'] ?? '')));
+        if (!in_array($state, ['PENDING', 'SENDING', 'SENT', 'FAILED', 'CANCELLED'], true)) {
+            throw SifException::conflict('Unknown USOC notice delivery state');
+        }
+        return [
+            'notification_status' => $state,
+            'payment_link_status' => $validDesc === 1
+                ? 'PENDING_SECURE_HANDOFF' : 'NOT_APPLICABLE',
+        ];
+    }
+
     public function enqueueCommitted(
         \PDO $sifDb,
         \PDO $webReadDb,
