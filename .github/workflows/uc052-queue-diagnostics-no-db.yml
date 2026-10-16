@@ -44,6 +44,9 @@ jobs:
           php -l sif/tests/run-uc052-inspect-cli-no-db.php
           php -l sif/tests/run-uc052-health-config-error-no-db.php
           php -l sif/tests/run-uc052-release-manifest-contract.php
+          php -l sif/tests/run-uc052-preflight-exact-tables-no-db.php
+      - name: Check UC-052 preflight exact-table identity (synthetic)
+        run: php sif/tests/run-uc052-preflight-exact-tables-no-db.php
       - name: Check UC-052 PAY release files (read only)
         run: php sif/tests/run-uc052-release-manifest-contract.php
       - name: Run 48 cases with synthetic dependencies
