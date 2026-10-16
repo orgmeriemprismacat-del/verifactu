@@ -26,6 +26,7 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
     {
         $payload = $this->payload();
         $payload['action'] = ' CONFIRM ';
+        $payload['confirmed_fiscal_snapshot'] = true;
         $payload['entity_id'] = '42';
         $payload['observations'] = '  Enviar a empresa  ';
         $payload['expected_fingerprint'] = strtoupper(str_repeat('ab', 32));
@@ -109,11 +110,34 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         Assert::same(200, count(InvoiceBeforePaymentHttpInputValidator::normalize($payload)['inscription_ids']));
     }
 
+    public function testUc069RejectsConfirmWithoutExplicitBooleanAcceptance(): void
+    {
+        foreach ([null, false, 0, 1, 'true', ['confirmed' => true]] as $value) {
+            $payload = $this->payload();
+            $payload['action'] = 'confirm';
+            $payload['expected_fingerprint'] = str_repeat('a', 64);
+            if ($value !== null) {
+                $payload['confirmed_fiscal_snapshot'] = $value;
+            }
+            Assert::throws(
+                SifException::class,
+                static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload),
+                422
+            );
+        }
+        $payload = $this->payload();
+        $payload['action'] = 'confirm';
+        $payload['expected_fingerprint'] = str_repeat('a', 64);
+        $payload['confirmed_fiscal_snapshot'] = true;
+        Assert::same('confirm', InvoiceBeforePaymentHttpInputValidator::normalize($payload)['action']);
+    }
+
     public function testRejectsInvalidConfirmFingerprint(): void
     {
         foreach ([null, false, [], 'bad', str_repeat('x', 64)] as $bad) {
             $payload = $this->payload();
             $payload['action'] = 'confirm';
+            $payload['confirmed_fiscal_snapshot'] = true;
             $payload['expected_fingerprint'] = $bad;
             Assert::throws(SifException::class, static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload), 422);
         }
