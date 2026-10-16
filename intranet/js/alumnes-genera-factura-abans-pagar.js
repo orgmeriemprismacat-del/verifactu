@@ -540,6 +540,27 @@ function renderUc004Preview(response) {
         ));
     });
     wrapper.append(fiscalLines);
+    // An operator may review an incomplete preview, but must never
+    // confirm a fiscal invoice whose ES recipient lacks province/postcode.
+    // The input/transport for an operator-declared province is a separate
+    // dependency; showing the missing data is not an authorization to guess.
+    var fiscalPreviewIncomplete = !String(billing.name || '').trim()
+        || !String(billing.nif || '').trim()
+        || !String(billing.address || '').trim()
+        || !String(billing.city || '').trim()
+        || !String(billing.country || '').trim()
+        || (String(billing.country || '').trim().toUpperCase() === 'ES'
+            && (!String(billing.cp || '').trim()
+                || !String(billing.province || '').trim()));
+    if (fiscalPreviewIncomplete) {
+        wrapper.append(
+            $('<div>')
+                .addClass('alert alert-danger mt-2')
+                .text('Falten dades fiscals confirmades del receptor. '
+                    + 'Per a ES són necessaris el codi postal i la província. '
+                    + 'No es pot emetre fins a obtenir una nova previsualització completa.')
+        );
+    }
     wrapper.append($('<div>').text(
         'Versió de la previsualització: ' + uc004Fingerprint.substring(0, 16) + '…'
     ));
@@ -548,7 +569,7 @@ function renderUc004Preview(response) {
         $('<input>').attr({
             type: 'checkbox',
             id: 'uc069-accept-fiscal-preview'
-        }).addClass('mr-2')
+        }).addClass('mr-2').prop('disabled', fiscalPreviewIncomplete)
     );
     consent.append($('<span>').text(
         'He revisat el receptor, el domicili fiscal, els conceptes i els imports. '
