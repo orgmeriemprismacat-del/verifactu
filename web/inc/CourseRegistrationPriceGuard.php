@@ -70,6 +70,48 @@ final class CourseRegistrationPriceGuard
         return [trim($unique), trim($meeting)];
     }
 
+    /**
+     * Persist a correct, server-derived human-readable explanation of the
+     * UNIQUE coupon. The third pipe-delimited component of the canonical
+     * coupon is its CALCULATION MODE (0/1/2), never an amount in euros.
+     * This text is informational; the immutable pricing snapshot remains the
+     * source of fiscal truth.
+     */
+    public static function uniquePromotionNote(
+        array $promotion, string $baseAmount, string $netAmount
+    ): string {
+        $code = $promotion['code'] ?? null;
+        $mode = $promotion['mode'] ?? null;
+        $expectedNet = $promotion['net_cents'] ?? null;
+        if (($promotion['kind'] ?? null) !== 'UNIQUE'
+            || !is_string($code)
+            || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $code) !== 1
+            || !is_int($expectedNet)) {
+            throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+        }
+
+        $base = self::cents($baseAmount);
+        $net = self::cents($netAmount);
+        if ($base <= 0 || $net < 0 || $net >= $base || $net !== $expectedNet) {
+            throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+        }
+        if ($mode === 'PERCENT') {
+            $pct = $promotion['pct'] ?? null;
+            if (!is_int($pct) || $pct < 1 || $pct > 100
+                || $net !== $base - intdiv($base * $pct + 50, 100)) {
+                throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+            }
+            return 'Promoció ' . $code . ' del ' . $pct . '%';
+        }
+        if ($mode === 'AMOUNT') {
+            return 'Promoció ' . $code . ' de ' . self::amount($base - $net) . '€';
+        }
+        if ($mode === 'FIXED') {
+            return 'Promoció ' . $code . ' amb preu final de ' . self::amount($net) . '€';
+        }
+        throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+    }
+
     /** @return array{base:string,net:string,discount_type:int} */
     public static function validate(
         mysqli $db,
