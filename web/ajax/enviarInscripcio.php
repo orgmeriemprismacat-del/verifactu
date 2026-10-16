@@ -1,5 +1,10 @@
 <?php
 require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
+require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
+require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
+header('Cache-Control: no-store, private');
+$uc107Scope = null;
+$uc107Attempted = false;
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -176,7 +181,7 @@ try {
 	$documentacio = $textDocumentacio->obtenirText();
    $stmt->execute();
    $stmt->store_result();
-	if ($stmt->num_rows() > 0) {
+	if ($stmt->num_rows > 0) {
 		$stmt->bind_result($anyReal, $mesReal);
 		$stmt->fetch();
 	   $connexio->closeStmt();
@@ -195,8 +200,9 @@ try {
 		$textHasRealitzatCurs = "<p>Ja has realitzat el curs <strong>".$titolReal."</strong> ";
 		$textHasRealitzatCurs .= "en l'edició <strong>".$textMesReal."</strong> ";
 		$textHasRealitzatCurs .= "de l'any <strong>".$anyReal."</strong>.</p>";
+	} else {
+		$connexio->closeStmt();
 	}
-   $connexio->closeStmt();
 
 	/* ######################################################################### */
 	if ($tipusDescompte == 0) $textAlumne='';
@@ -331,7 +337,7 @@ try {
 			$stmtApHistoric->bind_param("s", $documentacio);
 			$stmtApHistoric->execute();
 			$stmtApHistoric->store_result();
-			$apEligibleServidor = $stmtApHistoric->num_rows() > 0;
+			$apEligibleServidor = $stmtApHistoric->num_rows > 0;
 			$connexio->closeStmt();
 			if (!$apEligibleServidor) {
 				http_response_code(409);
@@ -346,7 +352,7 @@ try {
 			$stmtBaseServidor->bind_param("i", $idPreuServidor);
 			$stmtBaseServidor->execute();
 			$stmtBaseServidor->store_result();
-			if ($stmtBaseServidor->num_rows() !== 1) {
+			if ($stmtBaseServidor->num_rows !== 1) {
 				$connexio->closeStmt();
 				http_response_code(409);
 				$connexio->desconectarBD();
@@ -366,7 +372,7 @@ try {
 			$stmtApServidor->bind_param("isss", $idPreuServidor, $codiCurs, $hores, $edicio);
 			$stmtApServidor->execute();
 			$stmtApServidor->store_result();
-			if ($stmtApServidor->num_rows() !== 1) {
+			if ($stmtApServidor->num_rows !== 1) {
 				$connexio->closeStmt();
 				http_response_code(409);
 				$connexio->desconectarBD();
@@ -401,6 +407,15 @@ try {
 		}
 	}
 	
+	// UC-107: one academic key, same WEB session, BEFORE IDPAG and SMTP.
+	$uc107Attempted = true;
+	$uc107Scope = Uc107EnrollmentWriteScope::begin(
+		new Uc107MysqliEnrollmentMutexStore($connexio->connexio),
+		['dni' => $textDocumentacio->obtenirText(),
+		 'curs' => $textCodiCurs->obtenirText(),
+		 'any' => $numAny->obtenirNumero(),
+		 'mes' => $textEdicio->obtenirText()]
+	);
 	$idPag = $connexio->reserveIdPag();
 
 	$ivlen = openssl_cipher_iv_length($cipher);
@@ -432,7 +447,7 @@ try {
 	$stmtParam->execute();
 	$stmtParam->store_result();
 	// Si té una alerta d'inscripció
-	if ( $stmtParam->num_rows() > 0 ) {
+	if ( $stmtParam->num_rows > 0 ) {
 		$stmtParam->bind_result($valorRes);
 		$stmtParam->fetch();
 		$arrValors = explode('|',$valorRes);
@@ -782,18 +797,16 @@ try {
 
 	if ( $tipusCurs == 'S' ) $preuDescompte = 0;
 
-	// Claim unique promotion and persist enrollment in ONE WEB transaction.
-	// The price guard required InnoDB before IDPAG/SMTP for this variant.
+	// Every enrollment must be durable before the academic mutex is released.
+	// Promotions keep their claim and fiscal-price snapshot in this same transaction.
 	$hasPromotion = is_array($promotion);
-	$promoTransactionActive = false;
-	try {
-		if ($hasPromotion) {
-			// Both UNIQUE and MEETING need the durable fiscal-price snapshot
-			// committed with the enrollment itself.
-			$connexio->beginTransaction();
-			$promoTransactionActive = true;
-			CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
-		}
+	$enrollmentTransactionActive = false;
+	$connexio->beginTransaction();
+	$enrollmentTransactionActive = true;
+	if ($hasPromotion) {
+		CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
+	}
+	$uc107Scope->assertOwned();
 	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
@@ -815,25 +828,16 @@ try {
 	}
 	$stmt->fetch();
 	$connexio->closeStmt();
-		if ($hasPromotion) {
-			CourseRegistrationPromotionGuard::insertPriceSnapshot(
-				$connexio->connexio, $promotion, (int) $idInserit, (int) $idPag,
-				$preuCar, $preuDescompte
-			);
-		}
-		if ($promoTransactionActive) {
-			$connexio->commitTransaction();
-			$promoTransactionActive = false;
-		}
-	} catch (\Throwable $enrollmentError) {
-		if ($promoTransactionActive) {
-			$connexio->rollbackTransaction();
-		}
-		error_log('UC014 ENROLLMENT_PERSISTENCE_FAILED ' . get_class($enrollmentError));
-		http_response_code(409);
-		echo "Error: no s'ha pogut completar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
-		return;
+	if ($hasPromotion) {
+		CourseRegistrationPromotionGuard::insertPriceSnapshot(
+			$connexio->connexio, $promotion, (int) $idInserit, (int) $idPag,
+			$preuCar, $preuDescompte
+		);
 	}
+	$uc107Scope->assertOwned();
+	$connexio->commitTransaction();
+	$enrollmentTransactionActive = false;
+	$uc107Scope->confirmPersisted((int) $idInserit);
 	// reserveIdPag() ja ha alliberat el lock després de persistir la reserva.
 
 	$ivlen = openssl_cipher_iv_length($cipher);
@@ -842,7 +846,6 @@ try {
 	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 	$hashIdInserit = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-	echo $hashIdInserit;
 
 	if ( $codiCursBD == 'JASOM' && $novell ) {
 		$insertBD2 = "INSERT INTO recent_titulat (ID_INSC) VALUES (?)";
@@ -872,7 +875,7 @@ try {
 		$stmt->bind_param("s", $emailBD);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() <= 0 ) {
+		if ( $stmt->num_rows <= 0 ) {
 			$connexio->closeStmt();
 
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
@@ -889,7 +892,7 @@ try {
 	$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
 	$stmt->execute();
 	$stmt->store_result();
-	if ( $stmt->num_rows() <= 0 ) {
+	if ( $stmt->num_rows <= 0 ) {
 		$connexio->closeStmt();
 
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
@@ -982,8 +985,33 @@ try {
 										$subject, $missatge);
 
 	$connexio->desconectarBD();
+	echo $hashIdInserit;
 }
-catch(Exception $e) {
+catch(Throwable $e) {
+	if (isset($connexio) && ($enrollmentTransactionActive ?? false)) {
+		try { $connexio->rollbackTransaction(); }
+		catch (Throwable $rollbackFailure) {
+			error_log('UC107_ROLLBACK_FAILED ' . get_class($rollbackFailure));
+		}
+	}
+	if ($uc107Scope !== null) {
+		try { $uc107Scope->release($e); }
+		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }
+	}
+	if ($uc107Attempted) {
+		// Cleanup before returning, including uncertain COMMIT/unlock outcomes.
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) {
+			error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure));
+		}
+		$uc107Reason = preg_match('/^UC107_[A-Z_]+$/D', $e->getMessage())
+			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
+		error_log($uc107Reason . ' ' . get_class($e));
+		http_response_code(409);
+		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
+		return;
+	}
+
 	if ($e->getCode()==404)
       echo mostrarPagina404();
    else
@@ -991,4 +1019,5 @@ catch(Exception $e) {
 }
 
 ?>
+
 

@@ -1,5 +1,10 @@
 <?php
 require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
+require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
+require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
+header('Cache-Control: no-store, private');
+$uc107Scope = null;
+$uc107Attempted = false;
 require_once dirname(__DIR__) . '/inc/UsocFinancingTariff.php';
 $usocTransaction = false;
 
@@ -192,7 +197,7 @@ try {
 	 $documentacio = $textDocumentacio->obtenirText();
    $stmt->execute();
    $stmt->store_result();
-	if ($stmt->num_rows() > 0) {
+	if ($stmt->num_rows > 0) {
 		$stmt->bind_result($anyReal, $mesReal);
 		$stmt->fetch();
 	   $connexio->closeStmt();
@@ -211,12 +216,22 @@ try {
 		$textHasRealitzatCurs = "<p>Ja has realitzat el curs <strong>".$titolReal."</strong> ";
 		$textHasRealitzatCurs .= "en l'edició <strong>".$textMesReal."</strong> ";
 		$textHasRealitzatCurs .= "de l'any <strong>".$anyReal."</strong>.</p>";
+	} else {
+		$connexio->closeStmt();
 	}
-   $connexio->closeStmt();
 
 	/* ######################################################################### */
 	$textAlumne='';
 
+	// UC-107: one academic key, same WEB session, BEFORE IDPAG and SMTP.
+	$uc107Attempted = true;
+	$uc107Scope = Uc107EnrollmentWriteScope::begin(
+		new Uc107MysqliEnrollmentMutexStore($connexio->connexio),
+		['dni' => $textDocumentacio->obtenirText(),
+		 'curs' => $textCodiCurs->obtenirText(),
+		 'any' => $numAny->obtenirNumero(),
+		 'mes' => $textEdicio->obtenirText()]
+	);
 	$idPag = $connexio->reserveIdPag();
 
 	$ivlen = openssl_cipher_iv_length($cipher);
@@ -467,6 +482,7 @@ try {
 
 	$connexio->beginTransaction();
 	$usocTransaction = true;
+	$uc107Scope->assertOwned();
 	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
@@ -483,11 +499,16 @@ try {
 		throw new RuntimeException('USOC_ENROLLMENT_WRITE_FAILED');
 	}
 	$idInserit = $connexio->lastInsertId();
+	if ($idInserit <= 0) {
+		throw new RuntimeException('USOC_ENROLLMENT_INSERT_ID_MISSING');
+	}
 	$stmt->fetch();
 	$connexio->closeStmt();
 	UsocFinancingTariff::freeze($connexio->connexio, (int) $idInserit, (int) $idPag, $usocQuote);
+	$uc107Scope->assertOwned();
 	$connexio->commitTransaction();
 	$usocTransaction = false;
+	$uc107Scope->confirmPersisted((int) $idInserit);
 	// El lock IDPAG ja s'ha alliberat dins reserveIdPag().
 
 	//buscar el username i el password d'autentificació de prisma
@@ -565,7 +586,6 @@ try {
 	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
 	$hashIdInserit = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-	echo $hashIdInserit;
 
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
@@ -585,7 +605,7 @@ try {
 	$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
 	$stmt->execute();
 	$stmt->store_result();
-	if ( $stmt->num_rows() <= 0 ) {
+	if ( $stmt->num_rows <= 0 ) {
 		$connexio->closeStmt();
 
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
@@ -663,11 +683,33 @@ try {
 										$subject, $missatge);
 
 	$connexio->desconectarBD();
+	echo $hashIdInserit;
 }
 catch(Throwable $e) {
-	if ($usocTransaction && isset($connexio)) {
-		$connexio->rollbackTransaction();
+	if (isset($connexio) && ($usocTransaction ?? false)) {
+		try { $connexio->rollbackTransaction(); }
+		catch (Throwable $rollbackFailure) {
+			error_log('UC107_ROLLBACK_FAILED ' . get_class($rollbackFailure));
+		}
 	}
+	if ($uc107Scope !== null) {
+		try { $uc107Scope->release($e); }
+		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }
+	}
+	if ($uc107Attempted) {
+		// Cleanup before returning, including uncertain COMMIT/unlock outcomes.
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) {
+			error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure));
+		}
+		$uc107Reason = preg_match('/^UC107_[A-Z_]+$/D', $e->getMessage())
+			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
+		error_log($uc107Reason . ' ' . get_class($e));
+		http_response_code(409);
+		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
+		return;
+	}
+
 	if ($e->getCode()==404)
       echo mostrarPagina404();
    else
@@ -675,4 +717,5 @@ catch(Throwable $e) {
 }
 
 ?>
+
 
