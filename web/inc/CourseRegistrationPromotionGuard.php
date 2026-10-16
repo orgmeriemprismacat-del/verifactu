@@ -270,7 +270,9 @@ final class CourseRegistrationPromotionGuard
      * Only run inside the existing enrollment InnoDB transaction. We must
      * re-read the entire active-code scope, not just ID, to detect a newly
      * duplicated active meeting discount or any change of commercial terms.
-     * On WEB's small unindexed trobades table this may lock a wide range:
+     * FOR SHARE allows concurrent legitimate buyers of a reusable code while
+     * holding shared next-key locks against edits and duplicate inserts under
+     * REPEATABLE READ. On WEB's small unindexed trobades table it scans widely:
      * benchmark in a disposable MySQL 8 schema before enabling the route.
      */
     private static function lockMeetingRow(mysqli $db, array $promotion): void
@@ -284,7 +286,7 @@ final class CourseRegistrationPromotionGuard
         $stmt = $db->prepare(
             "SELECT ID, CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI, ESTAT
              FROM trobades WHERE ESTAT = 1
-               AND SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ? FOR UPDATE"
+               AND SUBSTRING_INDEX(CODI_DESCOMPTE, '|', 1) = ? FOR SHARE"
         );
         if (!$stmt) {
             throw new RuntimeException('COURSE_MEETING_PROMOTION_LOCK_FAILED');
