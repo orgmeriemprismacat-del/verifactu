@@ -60,6 +60,14 @@ try {
     $sourceDni = (string) $posted['dni'];
     $confirmed = ($_POST['confirmar_facturacio_pack'] ?? '') === '1';
     if ($confirmed) {
+        // PACK's session confirmator is owned by a separate closed/unmerged PR.
+        // Do not create a competing confirmator; reject an invisible payer
+        // before a PAY page can display confirmation/nonce.
+        $declaredPayerName = $_POST['payer_name'] ?? null;
+        if (!is_string($declaredPayerName)
+            || preg_match('/[^\p{Z}\p{C}]/u', trim($declaredPayerName)) !== 1) {
+            throw new RuntimeException('PACK_DECLARED_PAYER_INVALID');
+        }
         $input = [];
         foreach (['name','nif','address','cp','city','province','country','email'] as $field) {
             if (!is_string($_POST['billing_' . $field] ?? null)) {
@@ -92,6 +100,9 @@ try {
             'name' => trim((string) ($_POST['nom-titular'] ?? '')) ?: (string) $verifiedScope['billing']['name'],
             'document' => $sourceDni,
         ];
+        if (preg_match('/[^\p{Z}\p{C}]/u', (string) $payer['name']) !== 1) {
+            throw new RuntimeException('PACK_DECLARED_PAYER_INVALID');
+        }
         $csrf = PackBillingConfirmation::begin($verifiedScope, $token, $payer);
         $billing = $verifiedScope['billing'];
     }
