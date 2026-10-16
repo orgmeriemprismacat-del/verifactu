@@ -70,6 +70,26 @@ $event = $builder->forExistingInvoice($invoice, $input + ['operation_id' => 'BAN
 $check($event['idempotency_key'] === 'MANUAL|FRACCIO|EVENT:BANK-20260612-0001', 'stable explicit event key');
 $check($event['provider_ref'] === 'FRACCIO|ID_INSC:77|EVENT:BANK-20260612-0001', 'stable explicit event receipt');
 
+
+// External receipt aliases must retain precedence over synthetic provider refs.
+// The existing gateway integration fixture includes reference=TRF-AUDIT-001.
+foreach (['reference', 'referencia', 'referencia_bancaria', 'ds_order', 'dsOrder'] as $alias) {
+    $actual = $builder->forExistingInvoice($invoice, $input + [
+        $alias => 'BANK-RECEIPT-001',
+        'operation_id' => 'BANK-20260612-0001',
+    ]);
+    $field = in_array($alias, ['ds_order', 'dsOrder'], true) ? 'ds_order' : 'reference';
+    $check(!array_key_exists('provider_ref', $actual), 'external receipt overrides synthetic ref:' . $alias);
+    $check($actual[$field] === 'BANK-RECEIPT-001', 'external alias preserved:' . $alias);
+}
+$nullType = $builder->forExistingInvoice($invoice, $input + ['allocation_type' => null]);
+$check($nullType === $base, 'null allocation type compatibility');
+foreach ([PHP_INT_MAX, (string) PHP_INT_MAX] as $maxId) {
+    $other = $input;
+    $other['id_insc'] = $maxId;
+    $check($builder->forExistingInvoice($invoice, $other)['inscription_id'] === PHP_INT_MAX, 'maximum exact inscription:' . get_debug_type($maxId));
+}
+
 foreach ($failures as $failure) {
     fwrite(STDERR, "[FAIL] {$failure}\n");
 }
