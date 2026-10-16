@@ -74,6 +74,7 @@ try {
     // Normalize all invoice-critical identifiers before any signed SIF call.
     // Never rely on PHP casts of booleans, arrays or numeric prefixes.
     try {
+        SifUc004IssueRequestValidator::assertRawJsonSelectionArray($rawBody);
         $validated = SifUc004IssueRequestValidator::normalize($payload);
     } catch (InvalidArgumentException $invalid) {
         http_response_code(422);
