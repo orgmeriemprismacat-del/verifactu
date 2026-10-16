@@ -119,16 +119,18 @@ final class LegacyUsocSnapshotRepository
         $stmt = $legacyDb->prepare(
             'SELECT NOM_CURS, DATAI, DATAF, HORES, ID_PREU
              FROM curs
-             WHERE `ANY` = ? AND MES = ? AND CURS = ?'
+             WHERE `ANY` = ? AND MES = ? AND CURS = ? LIMIT 2'
         );
         $stmt->execute([
             (int) $inscription['ANY'],
             (string) $inscription['MES'],
             (string) $inscription['CURS'],
         ]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return is_array($row) ? $row : null;
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        // A course/edition must have one authoritative price context. The
+        // historical first-row fallback is unsafe for an entity obligation.
+        return is_array($rows) && count($rows) === 1 && is_array($rows[0])
+            ? $rows[0] : null;
     }
 
     private function assertValidatedUsocInscription(array $inscription): void
