@@ -32,7 +32,10 @@ final class CourseBillingConfirmationPolicy
             }
             $value = trim($value);
             if (strlen($value) < $min || strlen($value) > $max
-                || ($min > 0 && preg_match('/\S/u', $value) !== 1)
+                || preg_match('//u', $value) !== 1
+                // A format-only value (ZWSP/BOM/bidi control) is not fiscal data.
+                // Keep legitimate accented text and do not infer postal values.
+                || ($value !== '' && preg_match('/[^\s\p{Cf}]/u', $value) !== 1)
                 || preg_match('/[\x00-\x1F\x7F<>]/', $value)) {
                 throw SifException::validation('Invalid UC014 billing ' . $key);
             }
@@ -43,7 +46,7 @@ final class CourseBillingConfirmationPolicy
         }
         $billing['country'] = strtoupper($billing['country']);
         // UC-128: frontera signada; mateixa validació mínima que PAY.
-        if ($billing['country'] === 'ES' && preg_match('/\S/u', $billing['province']) !== 1) {
+        if ($billing['country'] === 'ES' && preg_match('/[^\s\p{Cf}]/u', $billing['province']) !== 1) {
             throw SifException::validation('Invalid UC014 billing province');
         }
         if (!preg_match('/^[A-Z]{2}$/D', $billing['country'])
