@@ -44,7 +44,7 @@ Es preserven `billing.name`, `billing.nif`, `billing.country`, `address`, `city`
 
 ## Proves i integració pendent
 
-- **Executat localment amb PHP 8.4.24:** lint del guard nou, **20/20 vectors purs PASS**; fitxer local igual al Git blob publicat `022d3df48fd746e9915ad24dc0599af58d51f37a`. El runner de 20 vectors `sif/tests/run-uc087-recipient-no-db.php` s'ha executat sobre classe/còpia sintètica local i coincideix exactament amb blob publicat `aa77c275689efd4c09cbc7b81a88a1ccaf3bdd94`.
+- **Executat localment amb PHP 8.4.24:** lint del guard nou, **22/22 vectors purs PASS**; fitxer local igual al Git blob publicat `1eb7752902be48d3add73c0e86db3c1e28c302d2`. El runner de 22 vectors `sif/tests/run-uc087-recipient-no-db.php` s'ha executat sobre classe/còpia sintètica local i coincideix exactament amb blob publicat `0a48820e5daf0d1a6c85420f0bb681ad39e18603`.
 - **Sintaxi local PASS:** `sif/tests/run-uc087-aeat-mapper-no-db.php` (blob `a4ca409d58e03f506a0cb9c6dadc26f0f9f35b63`). **NO EXECUTAT** en checkout complet: comprova mapatges NIF, IDOtro, residència estrangera, imports i XML `XmlCodec/RecordFactory` contra XSD.
 - **NO EXECUTAT:** PHP funcional integrat del SIF, MySQL, API, Redsys, AEAT real, PDF/QR, SMTP, concurrència, DEV/PRE/PROD.
 - GitHub Actions ha registrat fallades sense passos executats en runs anteriors de #942; una fallada de runner sense steps no és un FAIL funcional.
