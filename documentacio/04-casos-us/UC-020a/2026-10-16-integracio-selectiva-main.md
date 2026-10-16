@@ -1,5 +1,10 @@
 # UC-020a — integració selectiva de Carnet Jove · 16/10/2026
 
+## Veredicte vigent posterior a la fusió — 16/10/2026
+
+Aquesta antiga candidata **ja s'ha integrat a `main`** per [#1013](https://github.com/orgmeriemprismacat-del/verifactu/pull/1013), merge `b3673d625adf2ded061e26f5eda278ae0b26a674`. El text «CANDIDATA IMPLEMENTADA EN BRANCA / NO FUSIONADA» de les seccions següents és la situació històrica anterior al merge, **SUPERADA PER** aquesta secció; es conserva expressament. El codepath UC-020a està integrat, però no ha estat desplegat ni provat en MySQL/HTTP/SOAP real. Vegeu [auditoria postmerge](../../05-proves-i-evidencies/UC-020a/2026-10-16-postmerge-1013.md).
+
+
 **CANDIDATA IMPLEMENTADA EN BRANCA · NO FUSIONADA · NO VERIFICADA EN ENTORN · NO DESPLEGADA.**
 
 ## Baseline, decisions i procedència
