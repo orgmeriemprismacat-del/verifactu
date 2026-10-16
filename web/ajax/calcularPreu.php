@@ -123,9 +123,10 @@ try {
             else {
                $descomptes[$pos][1] = $vectMissInsc[1];
                $descomptes[$pos][2] = $vectMissInscModal[1];
-               $descomptes[$pos][3] = $preuC;
-               $posApl=$pos;
-               $trobat=true;
+               // UC-020: el Carnet Jove denegat no tanca la cerca.
+               // Continuem fins a TIPUS=1 (Alumne PrisMa); només si tampoc
+               // s'acredita aquest dret es pot mostrar la tarifa ordinària.
+               // No confondre una fallada SOAP (excepció) amb una denegació.
                $pos++;
             }
          }
