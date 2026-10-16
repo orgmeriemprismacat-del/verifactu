@@ -39,6 +39,34 @@ try {
     yes(PayPackReturnContext::resolve($viewA)['uuid_intent'] === $intentUuid, 'A binds exact SIF intent');
     yes(PayPackReturnContext::resolve($viewB)['uuid_intent'] === $intentUuidB, 'B cannot reuse A intent');
     yes(PayPackReturnContext::resolve($viewB)['ds_order'] === '123456789013', 'B resolved');
+    // Browser refresh or repeated SIF handoff is NOT a second bank attempt.
+    // It must reuse the same selector for the same signed UUID, without
+    // extending its original expiry or consuming the per-session limit.
+    session_name('PRISMA_PAY_PACK_RETURN');
+    session_id($cookie);
+    session_start();
+    $expiresOriginal = $_SESSION['pack_return_v1'][$viewB]['expires_at'];
+    $originalCount = count($_SESSION['pack_return_v1']);
+    session_write_close();
+    $viewBReplay = PayPackReturnContext::remember(
+        array_replace($intent, ['ds_order'=>'123456789013', 'idpag'=>951, 'uuid_intent'=>$intentUuidB]), 951
+    );
+    yes($viewBReplay === $viewB, 'exact replay reuses view');
+    session_name('PRISMA_PAY_PACK_RETURN');
+    session_id($cookie);
+    session_start();
+    yes($_SESSION['pack_return_v1'][$viewB]['expires_at'] === $expiresOriginal
+        && count($_SESSION['pack_return_v1']) === $originalCount,
+        'replay neither extends TTL nor grows session');
+    session_write_close();
+    // A different SIF UUID on the SAME order/IDPAG needs a new capability.
+    $viewDifferent = PayPackReturnContext::remember(array_replace($intent, [
+        'ds_order'=>'123456789013', 'idpag'=>951,
+        'uuid_intent'=>'00000000-0000-4000-8000-000000000003'
+    ]), 951);
+    yes($viewDifferent !== $viewB, 'another intent on same order cannot reuse view');
+    yes(PayPackReturnContext::resolve($viewDifferent)['uuid_intent']
+        === '00000000-0000-4000-8000-000000000003', 'new view bound to new SIF UUID');
     no(fn()=>PayPackReturnContext::resolve('bad-view'), 'bad capability');
     unset($_COOKIE['PRISMA_PAY_PACK_RETURN']);
     no(fn()=>PayPackReturnContext::resolve($viewA), 'missing cookie even when CURS cookie exists');
