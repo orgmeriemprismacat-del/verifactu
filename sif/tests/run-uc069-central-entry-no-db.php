@@ -40,7 +40,29 @@ try {
             $passed++;
         }
     }
-    echo "UC-069 central entry: {$passed} PASS / 0 FAIL (no invoice/DB)\n";
+    // Inspect the ACTUAL InvoiceService fallback predicate, with synthetic
+    // SAPIs. pay-test HTTP must not become a bypass for UC-069 evidence.
+    $fallback = new ReflectionMethod(InvoiceService::class, 'allowsMissingUc004GateForSyntheticCli');
+    foreach ([
+        ['test', 'cli', true],
+        ['testing', 'cli', true],
+        ['TEST', 'cli', true],
+        [' test ', 'cli', true],
+        ['test', 'cli-server', false],
+        ['test', 'fpm-fcgi', false],
+        ['test', 'cgi-fcgi', false],
+        ['test', 'apache2handler', false],
+        ['test', 'phpdbg', false],
+        ['production', 'cli', false],
+        ['development', 'cli', false],
+        ['', 'cli', false],
+    ] as [$environment, $sapi, $allowed]) {
+        if ($fallback->invoke(null, $environment, $sapi) !== $allowed) {
+            throw new RuntimeException('UC069 missing-gate fallback permits wrong SAPI/environment');
+        }
+        $passed++;
+    }
+        echo "UC-069 central entry: {$passed} PASS / 0 FAIL (no invoice/DB)\n";
 } finally {
     $previous === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $previous);
 }
