@@ -194,6 +194,13 @@ requestMain.done(function(message) {
             return;
         }
 
+        // UC-069: an operator must consciously accept the exact visible
+        // server preview before requesting an irreversible fiscal issuance.
+        if (!$('#uc069-accept-fiscal-preview').is(':checked')) {
+            showUc004Error('Revisa i confirma les dades fiscals i les línies abans de generar la factura.');
+            return;
+        }
+
         secureUc004Request({
             action: 'confirm',
             inscription_ids: idsInsc,
@@ -507,16 +514,46 @@ function renderUc004Preview(response) {
     wrapper.empty();
     wrapper.append($('<strong>').text('Preview SIF autoritatiu'));
     wrapper.append($('<div>').text(
-        'Receptor: ' + String(billing.name || '') + ' · ' + String(billing.nif || '')
+        'Receptor fiscal: ' + String(billing.name || '') + ' · ' + String(billing.nif || '')
+    ));
+    wrapper.append($('<div>').text(
+        'Domicili fiscal: ' + String(billing.address || '') + ', '
+        + String(billing.cp || '') + ' ' + String(billing.city || '')
+        + ' · ' + String(billing.province || '') + ' · ' + String(billing.country || '')
+    ));
+    wrapper.append($('<div>').text(
+        'Contacte de lliurament (no és el receptor): ' + String(billing.email || 'No indicat')
     ));
     wrapper.append($('<div>').text(
         'Inscripcions: ' + String((response.selection || {}).count || idsInsc.length)
         + ' · Línies: ' + String(lines.length)
-        + ' · Total: ' + String(totals.total || '')
+        + ' · Total: ' + String(totals.total || '') + ' €'
+        + ' · Règim IVA: ' + String(totals.iva_regim || '')
+        + (totals.exemption_reason ? ' · Exempció: ' + String(totals.exemption_reason) : '')
     ));
+    var fiscalLines = $('<ul>').addClass('mt-2 mb-2');
+    lines.forEach(function(line) {
+        fiscalLines.append($('<li>').text(
+            String(line.concept || '') + ' · ' + String(line.detail || '')
+            + ' · ' + String(line.total || '') + ' €'
+        ));
+    });
+    wrapper.append(fiscalLines);
     wrapper.append($('<div>').text(
-        'Fingerprint: ' + uc004Fingerprint.substring(0, 16) + '…'
+        'Versió de la previsualització: ' + uc004Fingerprint.substring(0, 16) + '…'
     ));
+    var consent = $('<label>').addClass('d-block mt-3');
+    consent.append(
+        $('<input>').attr({
+            type: 'checkbox',
+            id: 'uc069-accept-fiscal-preview'
+        }).addClass('mr-2')
+    );
+    consent.append($('<span>').text(
+        'He revisat el receptor, el domicili fiscal, els conceptes i els imports. '
+        + 'Confirmo aquestes dades per emetre la factura real abans de cobrar.'
+    ));
+    wrapper.append(consent);
 }
 
 function renderUc004IssuedInvoice(response) {
