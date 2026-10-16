@@ -20,6 +20,8 @@ final class Uc020bRegistrationFakePdo extends PDO
     public array $queries=[];
     public bool $failInsert=false;
     public bool $duplicateParty=false;
+    public bool $returnFalseBegin=false;
+    public bool $returnFalseCommit=false;
     private bool $active=false;
     private array $snapshot=[];
     public function __construct() {
@@ -34,9 +36,10 @@ final class Uc020bRegistrationFakePdo extends PDO
     public function inTransaction():bool{return $this->active;}
     public function beginTransaction():bool{
         if($this->active)throw new RuntimeException('Nested transaction');
+        if($this->returnFalseBegin)return false;
         $this->active=true;$this->snapshot=$this->cases;return true;
     }
-    public function commit():bool{$this->active=false;return true;}
+    public function commit():bool{if($this->returnFalseCommit)return false;$this->active=false;return true;}
     public function rollBack():bool{$this->cases=$this->snapshot;$this->active=false;return true;}
     public function prepare(string $query,array $options=[]):PDOStatement|false{
         $this->queries[]=$query;
@@ -141,6 +144,15 @@ $db=new Uc020bRegistrationFakePdo();$db->failInsert=true;
 try{$req(service(),$db);assertCase(false,'failure surfaced');}catch(RuntimeException $e){assertCase($e->getMessage()==='FAKE_DB_INSERT_FAIL','failure surfaced');}
 assertCase(!$db->inTransaction()&&count($db->cases)===0,'transaction rollback on INSERT failure');
 try{new SensitiveDiscountCaseRegistrationService(new UuidGenerator(),[],['PENDING_VALIDATION'],['BENEFICIARY'],static fn()=>true,static fn()=>[]);assertCase(false,'default disabled');}catch(SifException $e){assertCase($e->getCode()===503,'default disabled');}
+
+$db=new Uc020bRegistrationFakePdo();$db->returnFalseBegin=true;
+expectCode(503,fn()=>$req(service(),$db),'BEGIN false does not open a pending documentary case');
+assertCase(!$db->inTransaction()&&count($db->cases)===0,'BEGIN false leaves no persisted case');
+$db=new Uc020bRegistrationFakePdo();$db->returnFalseCommit=true;
+expectCode(409,fn()=>$req(service(),$db),'COMMIT false is ambiguous, not successful admission');
+assertCase(!$db->inTransaction()&&count($db->cases)===0,'COMMIT false triggers fake rollback, not a success claim');
+$db=new Uc020bRegistrationFakePdo();$req(service(),$db);$db->returnFalseCommit=true;
+expectCode(409,fn()=>$req(service(),$db),'idempotent replay also requires confirmed COMMIT');
 
 echo 'UC020b case-registration: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail>0?1:0);
