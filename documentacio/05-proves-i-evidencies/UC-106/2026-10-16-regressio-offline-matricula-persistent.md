@@ -108,3 +108,41 @@ El SELECT comprovat utilitza la forma `NOT EXISTS (... other.IDPAG = inscripcion
 - Revisió de `original/web/PagamentCursAutomatic.php` (blob `8d3191940ecbd5f4c3b271fe8ef713ef38caa15c`) i `codi-drive/web-actual/PagamentCursAutomatic.php` (blob `28a14e4c864350b2281ecd0fc958c798b6d9b54e`): cap dels dos contenia el guard `NOT EXISTS`. **No** restaurar les versions antigues sobre el WEB actual.
 
 **Estats diferenciats:** Node `--check` executat sobre l'arxiu exacte; els 14 checks de contracte executats sobre el contingut PHP real obtingut de GitHub en JS de verificació; el nou fitxer de test Node no s'ha executat contra una còpia íntegra del repositori. El test PHP actualitzat (8 mètodes) i els MySQL (6 mètodes) segueixen NO EXECUTATS en el nou HEAD. No presentar les verificacions estàtiques com a prova d'HTTP, concurrència o cobrament.
+
+
+## Revalidació posterior del nou HEAD — PHP, POST directe i selector AJAX (16/10/2026)
+
+**SUPERADA PER AQUEST TALL** la declaració anterior que les vuit proves PHP actualitzades no s'havien executat. S'han reproduït els fitxers de GitHub amb els blobs exactes a una carpeta temporal local, sense usar dades operatives ni connexions externes.
+
+| Fitxer | Blob SHA de GitHub verificat localment amb git hash-object |
+| --- | --- |
+| sif/src/Repository/LegacyCourseSnapshotRepository.php (branca) | 567c51bf7b68518bf5ee51673c1ceaf8b52052e7 |
+| sif/src/Repository/LegacyCourseSnapshotRepository.php (fusió virtual) | afd48e9aff68c4fa8d9a017eacc255e3f2afaaa5 |
+| sif/tests/Unit/Uc106PersistentEnrollmentReadTest.php | 393bae1edac9dad4ea1ac654ea8d8dd161a8b34b |
+| sif/tests/run-uc106-persistent-enrollment-offline.php | d41d40e20419043ec18e495a9d876eb2a266772e |
+| web/tests/uc106_course_idpag_uniqueness_test.cjs | 2ab5f75ad6c6d4fae5ff892a6949e05c33f0176a |
+
+**Execució real amb PHP CLI 8.4.24:** php -l de repositori i test: **PASS**. Runner PHP independent, sense MySQL/SMTP/Redsys, sobre la branca: **8/8 PASS**. Repetit sobre el blob exacte de fusió virtual afd48e9: **8/8 PASS**.
+
+~~~text
+[PASS] testUnpaidEnrollmentSurvivesRepeatedCheckoutReads
+[PASS] testAmbiguousIdpagFailsClosedBeforeCourseRead
+[PASS] testInactiveSiblingCannotRebindOriginalIdpag
+[PASS] testExistingMStatusRemainsEligible
+[PASS] testVeryOldUnpaidEnrollmentDoesNotExpireOnRead
+[PASS] testInactiveEnrollmentAloneIsNotPayable
+[PASS] testMissingAndInvalidIdpagFailClosedWithoutWriting
+[PASS] testMissingCourseDoesNotChangeOrDeleteEnrollment
+8 passed, 0 failed
+~~~
+
+**Execució sintàctica Node.js v22.16.0:** node --check sobre el fitxer de prova amb el blob exacte 2ab5f75: **PASS**. S'han avaluat directament les **33 condicions estructurals** sobre el contingut dels fitxers PHP retornats per GitHub, en branca i fusió virtual: **33/33 PASS** en ambdues referències.
+
+Fonts examinades:
+- WEB PagamentCursAutomatic.php: branca 299182103cf28044531237cc8b41d5e3ec147574 / fusió virtual a9e06c1bf4f70e909088ceb853166d0acdba2b8d;
+- WEB inc/JasomNovicePaymentGate.php: e92d580c5f312649620f9b947c02b9f3b20a5be8;
+- WEB ajax/mostrar_pagina_pagament_automatic.php: f1625b199c13b688af8e9946b28ca786a34f285d.
+
+Les 33 comprovacions cobreixen consulta preparada, unicitat d'IDPAG davant germanes inactives, tipus CURS/TALLER no arbitrari, barrera del POST directe i absència de promeses de plaça reservada. **El script Node complet NO ha estat executat amb una còpia íntegra del WEB**: els 33 checks s'han executat per separat sobre els arxius exactes obtinguts de GitHub; això és revisió estructural, no una prova HTTP.
+
+**Segueixen NO EXECUTADES:** sis proves d'integració MySQL sobre sif_test*, dues sessions concurrents, Redsys sandbox i worker, SMTP, rollback/postcommit WEB–SIF, diagnòstic sobre dades reals i E2E DEV/PRE. La referència de fusió virtual és només lectura: cap merge ni desplegament real.
