@@ -154,3 +154,28 @@ Font: main web/ajax/enviarInscripcio.php, blob e07c92e348e414e16296e76194e1a8450
 **Dependències actuals i no solapament:** la [PR #937](https://github.com/orgmeriemprismacat-del/verifactu/pull/937) de UC-107 conté en branca helpers de detecció de duplicats i mutex WEB, però aquests **no són a main ni acrediten encara la connexió efectiva del POST**. Conservar els treballs del seu propietari; no implementar aquí el mateix escriptor. La [PR #947](https://github.com/orgmeriemprismacat-del/verifactu/pull/947) de UC-014 ja és fusionada i endureix `web/PagamentCursAutomatic.php`, on la selecció de matrícula única ja era explícita. Caducitat d'intenció/conciliació i SMTP segueixen sota UC-112/014. UC-115 PAUSADA i fora dels gates d'aquest abast.
 
 **Estat clar:** lectura PAY/SIF davant IDPAG ambigu: corregida en branca, prova sense DB PASS; matrícula sense pagament: regla aprovada, lector satisfà el contracte offline; persistència global, idempotència de l'alta, recuperació de pagament vençut i E2E real: **PENDENT DE VERIFICAR/IMPLEMENTAR** als fronts responsables. No declarar UC-106 completada amb aquests tests.
+
+## 12. Enduriment de lector WEB i PAY per IDPAG compartit entre estats (16/10/2026)
+
+**Motiu / risc:** l'IDPAG de la compra és persistent. El lector CURS individual no ha de redirigir un enllaç antic a una inscripció diferent només perquè l'antiga ja no tingui estat elegible. El guard anterior distingia altres registres elegibles; **SUPERADA PER** aquest guard *entre tots els estats* (no només 0/1/M). No inferir que dues matrícules amb el mateix IDPAG són necessàriament un error: PACK/GRUP poden compartir-lo legítimament i han d'utilitzar circuits diferenciats, i qualsevol reutilització històrica autoritzada necessita conciliació abans d'obrir el PAY de CURS individual.
+
+### Fitxers i contrast de procedència
+
+| Fitxer | Fonts comprovades | Classificació |
+| --- | --- | --- |
+| `sif/src/Repository/LegacyCourseSnapshotRepository.php` | branca blob `567c51bf7b68518bf5ee51673c1ceaf8b52052e7` / commit `882d13cba0da01706f55a8c7936a03ca94870ee7` | **ADAPTAT/PENDENT INTEGRACIÓ**: `NOT EXISTS` rebutja qualsevol segona fila amb IDPAG igual. L'operació és SELECT, sense alterar matrícula, import ni factura |
+| `web/PagamentCursAutomatic.php` | main blob `7326ac783caaca9bb16f9ec34bb268d1e4bfd486` / branca `eea9f2e90757e18aa9e790454e20d8e73d362500` / codi-drive `28a14e4c864350b2281ecd0fc958c798b6d9b54e` / original `8d3191940ecbd5f4c3b271fe8ef713ef38caa15c` | **ADAPTAT, sense restaurar origen**. S'afegeix el mateix guard SQL al SELECT preparat de la pàgina WEB. El `num_rows()>1` preexistent només cobria múltiples elegibles. La resta de validacions recents de main es preserven via fusió virtual |
+| `web/database/diagnostics/UC106_SHARED_IDPAG_READ_ONLY.sql` | nou a #933, commit `342897ee35d87a32d817c55e23ff403cbcb931e1` | **NOU / NOMÉS LECTURA**: recompte agregat per IDPAG compartit sense identificadors ni PII, sense DDL, DML ni migració |
+| `web/tests/uc106_course_idpag_uniqueness_test.cjs` | nou a #933, blob `a4b7c74a642d2af5600102cf0ae15e5dd6a3b7f3` | **NOU / PROVA ESTRUCTURAL** del SELECT WEB i de la branca de duplicat, sense xarxa/DB |
+| `sif/tests/Unit/Uc106PersistentEnrollmentReadTest.php` | blob actual `393bae1edac9dad4ea1ac654ea8d8dd161a8b34b` | **AMPLIAT** a 8 mètodes per matriculació antiga impagada, IDPAG compartit amb una inactiva i inactiva única |
+| `sif/tests/Integration/Uc106UnpaidEnrollmentLookupTest.php` | blob actual `45e7a8af6cf6b5d29d95ba1157fd68257e42e6bd` | **AMPLIAT** a 6 mètodes MySQL sobre BD sintètica aïllada: NO EXECUTAT |
+
+**Fusió virtual, NO merge:** `refs/pull/933/merge` per a `web/PagamentCursAutomatic.php` retorna blob `06239cf7605bfb7492a5d74c87584b0d4b6de5f9`, amb `NOT EXISTS` i el `bind_param("s", $idPag)` integrat a main per #947. En paral·lel el lector SIF conserva `DecimalAmount`. El guard dels dos consumidors és per lectura; no es modifica el POST de matrícula (fronts #900 i #937) ni cap callback/worker Redsys (fronts UC-014/112).
+
+**Proves i estat actualitzat:**
+- **PASS revisió estructural JS**: 14/14 condicions contra el fitxer WEB **real de GitHub** tant en branca com en fusió virtual. `node --check` de la prova nova: PASS; blob local idèntic al publicat a GitHub.
+- **PASS SQLite en memòria**: sis escenaris del nou SELECT (únic pendent, dos elegibles, germà inactiu, estat M, inexistent i només inactiu); tres classes del diagnòstic agregat comprovades amb dades sintètiques. No són proves MySQL ni un desplegament.
+- **NO EXECUTAT** sobre el codi d'aquest nou HEAD: els 8 tests PHP actualitzats, els 6 tests d'integració MySQL, concorrència de POST WEB, Redsys signat, SMTP, E2E DEV/PRE. El resultat històric de 6/6 PHP anterior al guard entre estats queda com a antecedent, **no com a PASS del nou HEAD**.
+- L'IDPAG compartit entre matriculacions pot ser legítim en altres productes o processos. La pantalla CURS individual ha de fallar tancada i portar el cas a revisió, no triar arbitràriament una matrícula ni reservar plaça fictícia. El `num_rows()==0` de la pantalla pot conservar el missatge legacy de registre no disponible; UX específica d'incidència requereix verificació posterior.
+
+**UC-115 continua PAUSADA.** No es toca `capacity_reservation`, no hi ha timeout acadèmic, baixa automàtica, nous efectes fiscals ni canvis d'esquema. El pagament posterior segueix subjecte a reintents segurs i conciliació d'intencions Redsys de les altres UC.
