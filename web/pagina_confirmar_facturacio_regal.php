@@ -106,7 +106,7 @@ p.info{padding:14px;background:#f2f4f7}
 <?php foreach ([
     'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF fiscal',
     'address' => 'Adreça fiscal', 'cp' => 'Codi postal',
-    'city' => 'Població', 'province' => 'Província (opcional)',
+    'city' => 'Població', 'province' => 'Província (obligatòria si país ES)',
     'country' => 'País (ISO, dues lletres)', 'email' => 'Correu de facturació',
 ] as $field => $label): ?>
 <label for="bill-<?= giftBillingEscape($field) ?>"><?= giftBillingEscape($label) ?></label>
@@ -117,4 +117,18 @@ maxlength="<?= $field === 'country' ? '2' : '190' ?>" value="<?= giftBillingEsca
 <p><button type="submit">Confirmar dades fiscals</button></p>
 </form>
 <?php endif; ?>
-</main></body></html>
+</main><script>
+/* UC-128: client feedback only. The PAY and SIF servers revalidate this. */
+(() => {
+    'use strict';
+    const province = document.querySelector('input[name="billing_province"]');
+    const country = document.querySelector('input[name="billing_country"]');
+    if (!province || !country) return;
+    const sync = () => {
+        province.required = country.value.trim().toUpperCase() === 'ES';
+    };
+    country.addEventListener('input', sync);
+    sync();
+})();
+</script>
+</body></html>
