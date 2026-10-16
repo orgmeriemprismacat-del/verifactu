@@ -55,9 +55,15 @@ final class CoursePaymentNotificationService
             throw SifException::conflict('Course notification inscription does not match payment sync');
         }
 
-        $uuidFactura = trim((string) ($invoiceResult['uuid_factura'] ?? ''));
-        $uuidPayment = trim((string) ($invoiceResult['uuid_payment'] ?? ''));
-        $numVisible = trim((string) ($invoiceResult['num_visible'] ?? ''));
+        $uuidFacturaRaw = $invoiceResult['uuid_factura'] ?? null;
+        $uuidPaymentRaw = $invoiceResult['uuid_payment'] ?? null;
+        $numVisibleRaw = $invoiceResult['num_visible'] ?? null;
+        // Avoid converting unexpected arrays/floats to strings (or emitting
+        // PHP warnings) while validating a fiscal/economic identifier.
+        $uuidFactura = is_string($uuidFacturaRaw) ? trim($uuidFacturaRaw) : '';
+        $uuidPayment = is_string($uuidPaymentRaw) ? trim($uuidPaymentRaw) : '';
+        $numVisible = is_string($numVisibleRaw) || is_int($numVisibleRaw)
+            ? trim((string) $numVisibleRaw) : '';
         // The notification may only refer to actual SIF identifiers, never
         // free-form callback/browser values that merely look nonempty.
         $uuidPattern = '/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di';
