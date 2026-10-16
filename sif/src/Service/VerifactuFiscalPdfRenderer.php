@@ -180,11 +180,19 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             return;
         }
         foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
-            if (trim((string) ($billing[$field] ?? '')) === '') {
+            $value = $billing[$field] ?? null;
+            // UC-087: match pre-issuance meaningful UTF-8 presence, rather
+            // than accepting a visually empty field made of Cf/Z characters.
+            if (!is_string($value) || preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1) {
                 throw SifException::conflict(
                     'Complete invoice PDF requires recipient ' . $field . ' in frozen billing'
                 );
             }
+        }
+        if (($billing['country'] ?? null) === 'ES'
+            && (!is_string($billing['province'] ?? null)
+                || preg_match('/[^\p{Z}\p{C}]/u', $billing['province']) !== 1)) {
+            throw SifException::conflict('Complete ES invoice PDF requires recipient province');
         }
     }
 
