@@ -56,6 +56,8 @@ El mutex continua exigint que **tots** els writers pertinents utilitzin el matei
 
 **NO EXECUTAT:** SQL real, verificació índex/collation, 2 connexions MySQL 8, HTTP Apache, sessió/privacitat, curs WEB–PAY–SIF, SMTP, Redsys, AEAT, notificacions/outbox, CI amb passos confirmats, migracions, DEV/PRE i E2E. Respectar l'ajornament de proves d'entorn.
 
+**GitHub Actions observat sobre head `ad4e71e3bfd12003aaf0634c8e76a17adb3e64d3`:** quatre workflows (`PAY domain boundary`, `Developed channels checks`, `Staged web and intranet route checks`, `UC-111 integration verification`) en estat **failure**. Les quatre jobs consultades retornen **0 passos** a l'API; per tant **CI=FAIL, però execució de tests no acreditada i causa no atribuïble al canvi UC-107**. No s'han reexecutat workflows. Les proves locals PASS continuen diferenciades.
+
 ## Per completar la UC (sense inventar política)
 
 - **PENDENT DECISIÓ:** DNI vs identificador acadèmic verificat, documents internacionals, reingrés després de baixa, canvi de curs, estats 0/1/D/M i importació d'històrics.
