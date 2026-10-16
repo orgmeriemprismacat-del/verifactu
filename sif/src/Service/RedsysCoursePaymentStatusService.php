@@ -25,6 +25,7 @@ final class RedsysCoursePaymentStatusService
 
         $intent = $this->intents->findByDsOrder($db, $dsOrder);
         if ($intent === null
+            || (string) ($intent['DS_ORDER'] ?? '') !== $dsOrder
             || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'CURS'
             || (int) ($intent['IDPAG'] ?? 0) !== $idpag
         ) {
@@ -53,7 +54,7 @@ final class RedsysCoursePaymentStatusService
         if ($notification === null) {
             return $this->result(
                 $dsOrder, $idpag,
-                $intentStatus === 'PENDING' ? 'PENDING' : 'REVIEW',
+                $intentStatus === 'PENDING' && !$this->intentExpired($intent) ? 'PENDING' : 'REVIEW',
                 null, null, null
             );
         }
@@ -102,6 +103,20 @@ final class RedsysCoursePaymentStatusService
         }
 
         return $this->result($dsOrder, $idpag, 'PROCESSING', $queueStatus, null, null);
+    }
+
+    /** Read-only projection: expiry cannot undo a validated bank receipt. */
+    private function intentExpired(array $intent): bool
+    {
+        $raw = trim((string) ($intent['EXPIRES_AT'] ?? ''));
+        if ($raw === '') {
+            return false; // Preserve historical NULL deadlines, as the intent producer does.
+        }
+        $utc = new \DateTimeZone('UTC');
+        $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $raw, $utc);
+        return !$expiry instanceof \DateTimeImmutable
+            || $expiry->format('Y-m-d H:i:s') !== $raw
+            || $expiry <= new \DateTimeImmutable('now', $utc);
     }
 
     private function result(
