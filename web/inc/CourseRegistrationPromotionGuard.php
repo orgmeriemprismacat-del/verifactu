@@ -212,6 +212,19 @@ final class CourseRegistrationPromotionGuard
         return $baseCents - $discount;
     }
 
+    /**
+     * MySQL 8 / InnoDB: range locks on a non-unique coupon index require
+     * REPEATABLE READ (or stricter SERIALIZABLE) to prevent a phantom row
+     * being inserted after the locked uniqueness check.
+     */
+    public static function assertUniqueClaimIsolation(mixed $isolation): void
+    {
+        if (!is_string($isolation) || !in_array(strtoupper($isolation),
+            ['REPEATABLE-READ', 'SERIALIZABLE'], true)) {
+            throw new RuntimeException('COURSE_PROMOTION_REQUIRES_REPEATABLE_READ');
+        }
+    }
+
     public static function assertTransactionalTables(mysqli $db, bool $unique = true): void
     {
         $expected = $unique
@@ -261,10 +274,7 @@ final class CourseRegistrationPromotionGuard
             } finally {
                 $isolationQuery->close();
             }
-            if (!in_array(strtoupper((string) $isolation),
-                ['REPEATABLE-READ', 'SERIALIZABLE'], true)) {
-                throw new RuntimeException('COURSE_PROMOTION_REQUIRES_REPEATABLE_READ');
-            }
+            self::assertUniqueClaimIsolation($isolation);
         }
     }
 
