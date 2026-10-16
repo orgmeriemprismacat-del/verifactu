@@ -390,10 +390,11 @@ final class CourseRegistrationPromotionGuard
      */
     public static function assertCourseBindingFields(
         array $promotion, mixed $lockedPriceId, mixed $lockedHours,
-        mixed $lockedStatus, string $expectedHours, string $expectedStatus
+        mixed $lockedStatus, string $expectedHours, string $expectedStatus,
+        mixed $lockedCourseId, string $expectedCourseId
     ): void {
         $expectedPrice = $promotion['base_price_id'] ?? null;
-        if (!is_int($expectedPrice) || $expectedPrice <= 0) {
+        if (!is_int($expectedPrice) || $expectedPrice <= 0 || $expectedCourseId === '') {
             throw new RuntimeException('COURSE_PROMOTION_COURSE_PROOF_REQUIRED');
         }
         foreach ([$lockedPriceId, $lockedHours, $lockedStatus] as $value) {
@@ -401,7 +402,9 @@ final class CourseRegistrationPromotionGuard
                 throw new RuntimeException('COURSE_PROMOTION_COURSE_CHANGED_RECONFIRM');
             }
         }
-        if ((string) $lockedPriceId !== (string) $expectedPrice
+        if (!is_string($lockedCourseId)
+            || !hash_equals($expectedCourseId, $lockedCourseId)
+            || (string) $lockedPriceId !== (string) $expectedPrice
             || (string) $lockedHours !== $expectedHours
             || (string) $lockedStatus !== $expectedStatus) {
             throw new RuntimeException('COURSE_PROMOTION_COURSE_CHANGED_RECONFIRM');
@@ -416,9 +419,11 @@ final class CourseRegistrationPromotionGuard
      */
     public static function assertCourseTariffBinding(
         mysqli $db, array $promotion, string $courseCode, int $year,
-        string $edition, string $expectedHours, string $expectedStatus
+        string $edition, string $expectedHours, string $expectedStatus,
+        string $expectedCourseId
     ): void {
-        if ($courseCode === '' || $year <= 0 || $edition === '') {
+        if ($courseCode === '' || $year <= 0 || $edition === ''
+            || $expectedCourseId === '') {
             throw new RuntimeException('COURSE_PROMOTION_COURSE_CONTEXT_INVALID');
         }
         $engineQuery = $db->prepare(
@@ -443,7 +448,7 @@ final class CourseRegistrationPromotionGuard
             $engineQuery->close();
         }
         $stmt = $db->prepare(
-            'SELECT ID_PREU, HORES, ESTAT FROM curs
+            'SELECT ID_CURS, ID_PREU, HORES, ESTAT FROM curs
                WHERE CURS = ? AND ANY = ? AND MES = ? FOR SHARE'
         );
         if (!$stmt) {
@@ -456,7 +461,7 @@ final class CourseRegistrationPromotionGuard
             if ($stmt->num_rows !== 1) {
                 throw new RuntimeException('COURSE_PROMOTION_COURSE_CHANGED_RECONFIRM');
             }
-            $stmt->bind_result($lockedPrice, $lockedHours, $lockedStatus);
+            $stmt->bind_result($lockedCourseId, $lockedPrice, $lockedHours, $lockedStatus);
             if ($stmt->fetch() !== true) {
                 throw new RuntimeException('COURSE_PROMOTION_COURSE_LOCK_FAILED');
             }
@@ -465,7 +470,7 @@ final class CourseRegistrationPromotionGuard
         }
         self::assertCourseBindingFields(
             $promotion, $lockedPrice, $lockedHours, $lockedStatus,
-            $expectedHours, $expectedStatus
+            $expectedHours, $expectedStatus, $lockedCourseId, $expectedCourseId
         );
     }
 

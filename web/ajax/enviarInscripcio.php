@@ -190,14 +190,14 @@ try {
 	/* ######################################################################### */
 	$datesRealitzacio = $textDates->obtenirText();
 
-	$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL, ID_PREU, ESTAT FROM curs WHERE CURS=? AND ANY=? AND MES=?";
+	$cnsDatesCurs = "SELECT ID_CURS, DATAI, DATAF, HORES, DATA_RESOL, ID_PREU, ESTAT FROM curs WHERE CURS=? AND ANY=? AND MES=?";
 	$stmt=$connexio->prepare($cnsDatesCurs);
 	$stmt->bind_param("sds", $codiCurs, $any, $mes);
 	$codiCurs = $textCodiCurs->obtenirText();
 	$any = $numAny->obtenirNumero();
 	$mes = $textEdicio->obtenirText();
 	$stmt->execute();
-	$stmt->bind_result($datai, $dataf, $hores, $data_resol, $idPreuServidor, $cursEstatServidor);
+	$stmt->bind_result($idCursServidor, $datai, $dataf, $hores, $data_resol, $idPreuServidor, $cursEstatServidor);
 	$stmt->fetch();
 	$connexio->closeStmt();
 
@@ -885,7 +885,8 @@ try {
 		// Hold the academic course/edition -> ID_PREU binding until COMMIT.
 		CourseRegistrationPromotionGuard::assertCourseTariffBinding(
 			$connexio->connexio, $promotion, $codiCursBD, (int) $any,
-			$edicioBD, (string) $hores, (string) $cursEstatServidor
+			$edicioBD, (string) $hores, (string) $cursEstatServidor,
+			(string) $idCursServidor
 		);
 		CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
 	}

@@ -30,7 +30,11 @@ const check = [
   ['reject promotion in pricing-OFF before IDPAG', rollbackGate >= 0 && rollbackGate < idpag],
   ['activation helper contains explicit fail-closed rule', activation.includes('function promoBlockedByPricingRollback(')],
   ['inbound form type check precedes quote lookup', writer.indexOf("!is_string($promocioAplicada)") < writer.indexOf('CourseRegistrationPriceGuard::validate(')],
-  ['academic course row sourced with ESTAT', writer.includes('ID_PREU, ESTAT FROM curs WHERE CURS=?')],
+  ['academic course row identity sourced with ESTAT', writer.includes('SELECT ID_CURS, DATAI, DATAF, HORES, DATA_RESOL, ID_PREU, ESTAT FROM curs WHERE CURS=?')],
+  ['academic claim locks exact ID_CURS identity, not merely price and scope',
+    writer.includes('(string) $idCursServidor')
+      && coupon.includes('SELECT ID_CURS, ID_PREU, HORES, ESTAT FROM curs')
+      && coupon.includes('hash_equals($expectedCourseId, $lockedCourseId)')],
   ['course binding checked in transaction before coupon claim', begin >= 0 && academic > begin && claim > academic],
   ['one promo claim and one snapshot', occurrences(writer,'CourseRegistrationPromotionGuard::claimUnique(') === 1 && occurrences(writer,'CourseRegistrationPromotionGuard::insertPriceSnapshot(') === 1],
   ['freeze snapshot before commit', snapshot > claim && commit > snapshot],

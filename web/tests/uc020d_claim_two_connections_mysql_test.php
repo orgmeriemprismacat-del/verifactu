@@ -46,7 +46,7 @@ $check = static function (bool $condition, string $message) use (&$checks): void
 };
 $claimAndFreeze = static function (mysqli $db, array $promotion, int $idpag): void {
     CourseRegistrationPromotionGuard::assertCourseTariffBinding(
-        $db, $promotion, 'CURS', 2026, '10', '30', '1'
+        $db, $promotion, 'CURS', 2026, '10', '30', '1', '2026CURS10'
     );
     CourseRegistrationPromotionGuard::claimUnique($db, $promotion);
     $stmt = $db->prepare('INSERT INTO inscripcions (DNI, A_PAGAR, IDPAG) VALUES (?, ?, ?)');
@@ -255,7 +255,7 @@ try {
         'meeting source proof originates in WEB database');
     $a->begin_transaction();
     CourseRegistrationPromotionGuard::assertCourseTariffBinding(
-        $a, $meeting, 'CURS', 2026, '10', '30', '1'
+        $a, $meeting, 'CURS', 2026, '10', '30', '1', '2026CURS10'
     );
     CourseRegistrationPromotionGuard::insertPriceSnapshot(
         $a, $meeting, 88, 888, '100.00', '80.00'
@@ -264,7 +264,7 @@ try {
     // locks must be compatible even while A is still uncommitted.
     $b->begin_transaction();
     CourseRegistrationPromotionGuard::assertCourseTariffBinding(
-        $b, $meeting, 'CURS', 2026, '10', '30', '1'
+        $b, $meeting, 'CURS', 2026, '10', '30', '1', '2026CURS10'
     );
     CourseRegistrationPromotionGuard::insertPriceSnapshot(
         $b, $meeting, 89, 889, '100.00', '80.00'

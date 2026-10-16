@@ -477,12 +477,13 @@ try {
     // quoted server tariff when we freeze the promotional snapshot.
     $db->begin_transaction();
     CourseRegistrationPromotionGuard::assertCourseTariffBinding(
-        $db, $res['promotion'], 'CURS', 2026, '10', '30', '1'
+        $db, $res['promotion'], 'CURS', 2026, '10', '30', '1', '2026CURS10'
     );
     $db->rollback();
     $assert(true, 'same academic course and original tariff remain locked');
     foreach ([
         'course price reference' => "UPDATE curs SET ID_PREU=2 WHERE ID_CURS='2026CURS10'",
+        'course row replaced' => "UPDATE curs SET ID_CURS='REPLACED' WHERE ID_CURS='2026CURS10'",
         'course hours' => "UPDATE curs SET HORES=40 WHERE ID_CURS='2026CURS10'",
         'academic state' => "UPDATE curs SET ESTAT='0' WHERE ID_CURS='2026CURS10'",
     ] as $label => $mutation) {
@@ -490,7 +491,7 @@ try {
         try {
             $db->query($mutation);
             CourseRegistrationPromotionGuard::assertCourseTariffBinding(
-                $db, $res['promotion'], 'CURS', 2026, '10', '30', '1'
+                $db, $res['promotion'], 'CURS', 2026, '10', '30', '1', '2026CURS10'
             );
             throw new LogicException('Accepted changed academic binding: ' . $label);
         } catch (RuntimeException $e) {
@@ -504,7 +505,7 @@ try {
     $db->query('ALTER TABLE curs ENGINE=MyISAM');
     try {
         CourseRegistrationPromotionGuard::assertCourseTariffBinding(
-            $db, $res['promotion'], 'CURS', 2026, '10', '30', '1'
+            $db, $res['promotion'], 'CURS', 2026, '10', '30', '1', '2026CURS10'
         );
         throw new LogicException('Allowed nontransactional curs');
     } catch (RuntimeException $e) {
