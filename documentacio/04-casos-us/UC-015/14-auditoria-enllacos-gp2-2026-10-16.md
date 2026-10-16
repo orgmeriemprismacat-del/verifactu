@@ -60,6 +60,19 @@ php web/tests/uc015_grouped_gp2_browser_cutover_test.php
 
 **Mètode d'evidència:** diferenciar estàtica (comparar hashes/estats/codi), prova PHP real (executar i conservar stdout/stderr/exit), i prova d'entorn (WEB/PAY/SIF MySQL/Redsys/SMTP/PDF/QR/AEAT). Una compilació de codi o test escrit **no és PASS**. Sense checkout íntegre disponible en aquest entorn, els runners natius poden quedar NO EXECUTATS i cal conservar-ne la traça. No extrapolar a E2E. La resolució `/pagaments/` amb POST i les dependències PAY també requereixen preflight de l'overlay abans de qualsevol publicació.
 
+## Evidències executades en aquesta auditoria (16/10/2026)
+
+**Tall executat:** branca `615ad5e76917b3504ea9f050eeaa07fd02c1f25b` abans de publicar aquesta addenda. La revisió `main` posterior `7953aaea0cf8ab52aa799a7030ce5b412f9967b9` incorpora **dos commits, 12 fitxers UC-014/UC-058/CURS sense cap solapament amb els set fitxers d'aquesta PR**. No es fa rebase ni merge.
+
+- **PASS estàtic: 23/23.** Fitxers PHP de productor PACK i GRUP, token de confirmació/journal de GRUP preservat, consumidor PAY, POST PAY amb comprovació d'Origin, flags de cookie, 3 dependències de manifest i cap canvi competidor a `PackPaymentGate` o `RedsysPackPaymentIntentService` respecte del tall.
+- **PASS PHP CLI 8.4.24, reconstrucció de blobs exactes: 20/20**: `php web/tests/run-grouped-payment-token-pure.php`, amb runner blob `0925a5bc3f058c59f6e96fc359e7db370fb0164e`; helpers blobs `1162aa0db380183c367cc262aa86c82093dd3d52` / `a3a562a84cd43968bea8572a6a324c7396779d13` / `347a0ab408c93f3caf8a82763f65b389e38e564f`. Inclou tampering d'IV, caducitat, clau feble, TTL, allowlist i límit V1. **No és execució de la compra**.
+- **PASS PHP CLI 8.4.24 `php -l`: 7/7** fitxers byte-idèntics de l'auditoria: els tres helpers esmentats, `LegacyPaymentToken.php` (blob `f1732d7394f522e6dfbc6a3deae3ec14471d15da`), `web/ajax/mostrar_pagina_pagament_grup_automatic.php` (blob de branca `515b7018659a8ccfa7d1a1f171e6d078db6005d2`), `web/pagina_pagament_grup_automatic.php` (blob `f225688a3f58799164962e846b5e8453a1e0e4cf`) i runner pur. La reconstrucció es va verificar comparant `git hash-object` amb el blob GitHub de cadascun.
+- **PASS Node 22, navegador simulat `vm`: 8/8** per l'script inline copiat de la pàgina PAY `f225688a...`: eliminació de fragment abans de POST, token només al cos, preservació del V1 i rebuig de fragments invàlids/grans. **No és un navegador real ni una prova HTTP**.
+- **FAIL infraestructura CI / NO EXECUTAT codi en Actions**: al commit `615ad5e...`, 10 workflow runs (entre ells **UC-015 SIF pack checks** `38827878194`, **PAY domain boundary** `38827878182` i rutes `38827878202`) figuren fallits, però els jobs consultats retornen `steps=[]`. El log de `uc015-tests` (`job 116739494907`) no és recuperable (BlobNotFound). No hi ha evidència que s'hagi executat cap prova PHP d'aquests jobs; **no atribuir l'estat failure a codi**.
+- **NO EXECUTAT:** `php web/tests/uc015_grouped_gp2_browser_cutover_test.php` complet nou, `php -l` dels dos productors de milers de línies, suite completa UC-015, test `pay_legacy_token_consumers_test.php` complet, MySQL, HTTP/navegador real, overlay PAY, Redsys i resultats fiscals. La manca de checkout íntegre i els jobs sense passos ho impedeixen; les comandes queden reproduïbles a la secció precedent.
+
+**Verificació negativa:** no s'ha activat `SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED`, no s'ha afegit cap TTL d'explotació per defecte, no s'han migrat dades ni fet proves sobre un cobrament real. Cap PASS del codec o del navegador simulat certifica que la UC-015 sigui executable end-to-end.
+
 ## Dependències alienes i següents gates
 
 - **#868 oberta:** addició `SIF_ENV` DEV/TEST al `PackPaymentGate`; no duplicar els fitxers propietat d'aquesta PR. El commit de #868 és `96ae7ec919ca0958d020e93e295057b677d294cf`, però **no està integrat al `main`**.
