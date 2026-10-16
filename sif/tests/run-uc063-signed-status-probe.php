@@ -99,6 +99,17 @@ foreach (['CURS', 'USOC_ALUMNE'] as $source) {
             $db = new Uc063JournalStatusPdo(array_replace($intent, ['SOURCE_TYPE' => $source]), $n, $q, $rows);
             $result = $service->status($db, $order, 701);
             Assert::same($expected, $result['status']);
+            if (in_array($label, [
+                'captured-case-alias-in-notification',
+                'captured-contradictory-notification-order',
+                'captured-missing-notification-order',
+            ], true)) {
+                // A corrupted notification must not permit access to
+                // another callback's processed queue/job.
+                Assert::same(3, $db->reads);
+                Assert::same(null, $result['uuid_factura']);
+                Assert::same(null, $result['uuid_payment']);
+            }
             echo '[PASS] ' . $source . ':' . $label . PHP_EOL; $passed++;
         } catch (Throwable $error) {
             echo '[FAIL] ' . $source . ':' . $label . ': ' . $error->getMessage() . PHP_EOL; $failed++;
