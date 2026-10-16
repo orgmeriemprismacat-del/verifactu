@@ -28,6 +28,8 @@ Entorn: PHP **8.4.24** CLI, carpeta temporal de proves `/mnt/data/uc087-local`. 
 
 **Qualificació important:** la paritat local es prova contra una còpia sintètica que conté **només** la subsecció `CountryType2` extreta del XSD oficial verificat a GitHub. El workflow versionat prova la paritat sobre el XSD íntegre quan el runner remot executi passos. No equiparar això a prova de validació completa de XML ni a legalitat fiscal.
 
+**Verificació CI posterior al commit de documentació:** run `38838981028`, job `116774438494`: `conclusion=failure`, `steps=[]`; **FAIL d'infraestructura, NO EXECUTAT** el runner remot. El PASS local de 22/22 i 9/9 és separat i no substitueix cap evidència de CI, MySQL ni hosting.
+
 ## Riscos que es mantenen
 
 Aquest control només impedeix codis país que el XSD no reconeix. **No verifica el DNI/NIF de manera semàntica**, ni aprova els codis de tipus `02..06` per a l'operació comercial, ni resol la captura condicional de `id_type` i `id_country` reservada a UC-128/#945. El país de residència i país del document continuen independents. El flag `SIF_UC087_IDOTRO_ISSUANCE_ENABLED` segueix **OFF**, no s'ha activat.
