@@ -44,7 +44,20 @@ final class InvoiceBeforePaymentFiscalConfirmationRepository
                 || !hash_equals($digest, $canonical->calculateHash($decoded))) {
                 throw SifException::conflict('UC069 existing invoice has a different fiscal acceptance');
             }
-            return; // Exact retry: do not append another confirmation/version.
+            // Both evidences must be present. An isolated profile row is not
+            // enough to claim that an authorized actor confirmed this invoice.
+            $audit = $db->prepare(
+                'SELECT COUNT(*) FROM sif_audit_event
+                 WHERE RESOURCE_TYPE = ? AND RESOURCE_ID = ?
+                   AND ACTION = ? AND RESULT = ? AND AFTER_HASH = ?'
+            );
+            $audit->execute([
+                'FACTURA', $uuidInvoice, 'CONFIRM_FISCAL_SNAPSHOT', 'SUCCEEDED', $digest,
+            ]);
+            if ((int) $audit->fetchColumn() !== 1) {
+                throw SifException::conflict('UC069 fiscal acceptance audit is missing or duplicated');
+            }
+            return; // Exact retry: no new confirmation/version or audit.
         }
 
         if ($reused) {
