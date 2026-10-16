@@ -1,5 +1,21 @@
 # UC-003 — Revalidació postintegració i error d'alliberament del lock (17/10/2026)
 
+## Addenda — avenç concurrent del manifest PAY, 17/10/2026
+
+**Reconsulta posterior:** `main@907d07c1ca3dad0d71f5679bde8fe27ccdd70424`; el manifest `sif/config/pay-domain-deployment.json` ha avançat al blob `ae24f6b95d7f18f3984fab3423a0aab5cda584a2`. El nou tall té **693** fitxers PHP/SQL obligatoris, dels quals **només 3** no consten a `sifFiles`:
+
+```text
+public/api/redsys/group-status.php
+src/Service/RedsysGroupPaymentStatusPolicy.php
+src/Service/RedsysGroupPaymentStatusService.php
+```
+
+El manifest declara 888 SIF + 124 WEB + 645 WEB runtime; cap ruta declarada inexistent i cap duplicat SIF. **SUPERADA PARCIALMENT** la fotografia de 15 omissions del baseline `89859625...` d'aquest dossier: és evidència històrica correcta per aquell SHA, **no el bloqueig actual**. Les tres omissions noves són de GRUP (front propietari #976); no es fan canvis competidors al manifest. El builder complet i els inspectors continuen **NO EXECUTATS**; 3 absències documentals de runtime són suficients per impedir qualificar el paquet com a complet. Un nou merge pot tornar a alterar l'inventari.
+
+El worker `RedsysCallbackWorker.php` i el runner de recuperació no han canviat entre `main@89859625...` i aquest tall, segons compare de paths. La PR #1043 continua separada i sense autorització de merge. GitHub Actions del seu HEAD dóna failure amb job `guard-unit` **sense passos** (run `38976581071`, job `117227367903`): això no executa els 20 escenaris.
+
+---
+
 ## Tall i governança
 
 - **Repositori:** `orgmeriemprismacat-del/verifactu`.
