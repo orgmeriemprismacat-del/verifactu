@@ -43,3 +43,8 @@ Sobre #1000@1170147cce2b03f10428d81005f46a9a11ba007a: `web/ajax/enviarInscripcio
 **Reproducció PHP 8.4.24 sense dades:** `"2spoof" == 2` dóna `false`, mentre que `(float) "2spoof"` dóna `2.0`. Això és un **risc potencial** de persistència d'un tipus CJ sense que s'hagi validat l'elegibilitat; **el comportament real de mysqli/HTTP/MySQL no s'ha executat ni es presenta com a explotació acreditada**. El cas és diferent del preview sintètic 28/28 d'aquesta PR.
 
 **Correcció delegada a #1000:** validar fail-closed el valor **cru** de `$_POST['tipusDescompte']` com a enter decimal canònic i tipus admès abans de decidir el guard o la branca legacy, mantenint el mutex/journal i la revalidació SOAP. Proves negatives amb pricing OFF: `"2spoof"`, `"02"`, `"2e0"`, `"2.00"`, whitespace, array, `checkCarnet=0` i import CJ manipulat → rebuig **abans d'IDPAG/SMTP/INSERT**; cas `"2"` vàlid → només després d'eligibilitat/preu servidor. **PENDENT de codi al front #1000; NO-GO per a UC-020a completa.**
+
+
+## CI del HEAD `967601fef94c87e3968f1201cb47a3095ffdcd53`
+
+Els runs GitHub Actions [PAY domain boundary #38908717461](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38908717461), [Staged web and intranet route checks #38908717629](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38908717629) i [Developed channels checks #38908718263](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38908718263) consten amb `conclusion=failure`, però els tres jobs revisats informen `runner_id=0` i **`steps=[]`**. Això acredita **NO EXECUTAT** per CI (cap pas de prova iniciat), no una regressió PHP fallida ni un PASS CI. Es conserva l'evidència local executada 28/28 i lint sobre els mateixos blobs; no es rellancen aquests workflows.
