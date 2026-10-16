@@ -66,4 +66,10 @@ ok(portalFixture.includes("['FIXTURE_USERNAME'=>'other'],200,true,1"),'renaming 
 ok(portalFixture.includes("['FIXTURE_MOODLE_ID'=>'20'],409,false,1"),'other Moodle ID denied with same academic owner');
 ok(portalFixture.includes("['web_owner_snapshot'=>'87654321']"),'stale WEB snapshot denied by runtime');
 ok(portalFixture.includes("['USUARI'=>87654321]"),'altered WEB owner denied by runtime');
+ok(page.includes("UC107 #1053 uses the verified Moodle origin+stable user ID"),'UI revalidated after merged UC107 issuer');
+ok(!page.includes("=== $principal['username']"),'V2 button not blocked by legacy Moodle username');
+ok(portalFixture.includes("function sesskey(){return 'fixture-sesskey';}"),'isolated V2 page CSRF mock');
+ok(portalFixture.includes("Verified numeric WEB owner must see UC107 recovery"),'numeric owner can see recovery button');
+ok(portalFixture.includes("Paid original enrollment must retain V2 recovery"),'paid course V2 recovery stays visible');
+ok(portalFixture.includes("Different Moodle ID must not see UC107 recovery"),'unrelated Moodle identity hidden');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');

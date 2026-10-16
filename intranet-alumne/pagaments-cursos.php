@@ -62,10 +62,10 @@ header('Content-Type: text/html; charset=utf-8');
         && in_array((string)($course['INSC CURS'] ?? ''), ['0','1'], true)
         && (string)($course['IDPAG_UNIQUE'] ?? '') === '1'
         && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true)
-        // UC107's existing WEB issuer also checks legacy username. Until
-        // its own signed protocol uses verified Moodle ID, offer Secretary
-        // recovery for verified accounts whose username differs from USUARI.
-        && (string)($course['USUARI'] ?? '') === $principal['username'];
+        // UC107 #1053 uses the verified Moodle origin+stable user ID, signed
+        // to WEB and rechecked under lock. Username need not equal WEB.USUARI.
+        // This UI check is only advisory; POST, binding and issuer reauthorize.
+        ;
 ?>
 <tr><td><?= $html($course['CURS']) ?></td><td><?= $html($course['MES']) ?>/<?= $html($course['ANY']) ?></td><td><?= $html($course['ID']) ?></td><td>
 <?php if ($canPay): ?><button type="button" class="payInsc" data-idpag="<?= $html($course['IDPAG']) ?>">Continuar el pagament</button>
