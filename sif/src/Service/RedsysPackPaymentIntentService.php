@@ -413,9 +413,12 @@ final class RedsysPackPaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::conflict('Staged PACK intent has no DS_ORDER');
+        // Never trim or silently normalize a bank identifier already frozen
+        // in SIF: merchant signature and signed callback demand exact bytes.
+        $dsOrder = $intent['DS_ORDER'] ?? null;
+        if (!is_string($dsOrder)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Staged PACK intent has an invalid DS_ORDER');
         }
 
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
