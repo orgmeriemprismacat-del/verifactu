@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "sif/tests/run-uc087-issuance-boundaries-no-db.php"
+      - "sif/tests/run-uc087-unicode-presence-pure.php"
       - "sif/src/Service/InvoicePayloadValidator.php"
       - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
       - "sif/src/Aeat/FiscalSnapshotFactory.php"
@@ -27,5 +28,9 @@ jobs:
           extensions: mbstring
       - name: Lint and exercise real issuance guards without database
         run: |
+          php -l sif/tests/run-uc087-unicode-presence-pure.php
+          php sif/tests/run-uc087-unicode-presence-pure.php
+          php -l sif/src/Aeat/FiscalSnapshotFactory.php
+          php -l sif/src/Service/InvoicePayloadValidator.php
           php -l sif/tests/run-uc087-issuance-boundaries-no-db.php
           php sif/tests/run-uc087-issuance-boundaries-no-db.php
