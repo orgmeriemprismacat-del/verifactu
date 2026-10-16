@@ -372,6 +372,58 @@ final class RedsysPaymentIntentRecoveryUnitTest
         }
     }
 
+    public function testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase(): void
+    {
+        foreach (['USD', 'GBP', 'JPY', 'EUR ', ' EUR', 'EURO'] as $currency) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['currency'] = $currency;
+            $error = Assert::throws(SifException::class, function () use ($db, $input): void {
+                $this->service()->create($db, $input);
+            }, 422);
+            Assert::same('Redsys payment intent currency must be EUR', $error->getMessage());
+            Assert::same(0, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
+    public function testInvalidBankTerminalsRejectedBeforeDatabase(): void
+    {
+        foreach (['ABC', '1234', '01x', ' 1', '1 ', "1\n", '+1', '1.0'] as $terminal) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['terminal'] = $terminal;
+            $error = Assert::throws(SifException::class, function () use ($db, $input): void {
+                $this->service()->create($db, $input);
+            }, 422);
+            Assert::same('Redsys payment intent terminal must be 1-3 digits', $error->getMessage());
+            Assert::same(0, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
+    public function testEuroAndBankTerminalBoundariesAcceptedForFreshIntents(): void
+    {
+        foreach (['1', '01', '001', '123'] as $terminal) {
+            $db = $this->raceDb();
+            $db->winner = null;
+            $db->failInsert = false;
+            $input = $this->input();
+            $input['currency'] = 'eur';
+            $input['terminal'] = $terminal;
+            $result = $this->service()->create($db, $input);
+            Assert::same('EUR', $result['currency']);
+            Assert::same($terminal, $result['terminal']);
+            Assert::same('PENDING', $result['status']);
+            Assert::same(1, $db->insertsAttempted);
+            Assert::same(0, $db->lockingReads);
+        }
+    }
+
     private function assertIdentityConflict(Uc063RacePdo $db): void
     {
         $error = Assert::throws(SifException::class, function () use ($db): void {
