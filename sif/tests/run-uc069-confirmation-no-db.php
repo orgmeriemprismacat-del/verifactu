@@ -18,7 +18,7 @@ $payload = [
     'billing' => [
         'name' => 'Escola Test SL', 'nif' => 'B12345678',
         'address' => 'Carrer Test 1', 'cp' => '08001',
-        'city' => 'Barcelona', 'province' => null, 'country' => 'ES',
+        'city' => 'Barcelona', 'province' => 'Barcelona', 'country' => 'ES',
     ],
     'totals' => ['total' => '80.00', 'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1'],
     'lines' => [
@@ -99,6 +99,49 @@ $check('missing fiscal address rejected', static function () use ($prepared, $ha
         $changed, $changed['fingerprint'], 'operador-test', $actor
     ), 422);
 });
+$check('ES recipient without confirmed province rejected', static function () use ($prepared, $actor, $mustDeny): void {
+    foreach ([null, '', '  ', 7, []] as $province) {
+        $changed = $prepared;
+        $changed['payload']['billing']['province'] = $province;
+        $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+        $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $changed, $changed['fingerprint'], 'operador-test', $actor
+        ), 422);
+    }
+});
+$check('ES recipient without postcode rejected', static function () use ($prepared, $actor, $mustDeny): void {
+    $changed = $prepared;
+    $changed['payload']['billing']['cp'] = '';
+    $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $changed, $changed['fingerprint'], 'operador-test', $actor
+    ), 422);
+});
+$check('changing accepted province requires a fresh preview', static function () use ($prepared, $hash, $actor, $mustDeny): void {
+    $changed = $prepared;
+    $changed['payload']['billing']['province'] = 'Girona';
+    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $changed, $hash, 'operador-test', $actor
+    ), 409);
+    $newHash = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+    $changed['fingerprint'] = $newHash;
+    $accepted = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $changed, $newHash, 'operador-test', $actor
+    );
+    if ($accepted['snapshot']['billing']['province'] !== 'Girona') {
+        throw new RuntimeException('Changed province not frozen into confirmation');
+    }
+});
+$check('country code must be provided precisely', static function () use ($prepared, $actor, $mustDeny): void {
+    foreach (['', 'E', 'ESP', '1S'] as $country) {
+        $changed = $prepared;
+        $changed['payload']['billing']['country'] = $country;
+        $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+        $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $changed, $changed['fingerprint'], 'operador-test', $actor
+        ), 422);
+    }
+});
 $check('external and non-UC004 callers rejected', static function () use ($prepared, $actor, $mustDeny): void {
     $changed = $prepared;
     $changed['payload']['source_channel'] = 'REDSYS';
@@ -118,4 +161,4 @@ $check('no audit or version for unidentified invoice', static function () use ($
 });
 
 printf("UC-069 no-db: %d PASS / %d FAIL\n", $passed, $failed);
-exit($failed === 0 && $passed === 7 ? 0 : 1);
+exit($failed === 0 && $passed === 11 ? 0 : 1);
