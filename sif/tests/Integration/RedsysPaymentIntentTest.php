@@ -534,7 +534,7 @@ final class RedsysPaymentIntentTest
         }, 422);
     }
 
-    public function testRejectsInvalidCurrency(): void
+    public function testRejectsUnsupportedCurrencyEvenWhenThreeLetters(): void
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(
@@ -542,7 +542,7 @@ final class RedsysPaymentIntentTest
             new UuidGenerator()
         );
         $input = $this->intentInput('063000000008');
-        $input['currency'] = 'EURO';
+        $input['currency'] = 'USD'; // valid ISO length but unsupported by signed EUR-only callback
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
             $service->create($db, $input);
@@ -611,7 +611,7 @@ final class RedsysPaymentIntentTest
         }, 422);
     }
 
-    public function testRejectsTerminalLongerThanColumn(): void
+    public function testRejectsTerminalLongerThanBankLimit(): void
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(
@@ -619,7 +619,7 @@ final class RedsysPaymentIntentTest
             new UuidGenerator()
         );
         $input = $this->intentInput('063000000013');
-        $input['terminal'] = str_repeat('1', 21);
+        $input['terminal'] = '1234'; // four digits; Redsys terminal length is 1-3
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
             $service->create($db, $input);
