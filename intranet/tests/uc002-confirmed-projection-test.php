@@ -63,6 +63,7 @@ function view(array $payments = [], string $total = '100.00'): array
             'totals' => ['total' => $total],
         ],
         'payments' => $payments,
+        'lines' => [['ID' => 1001, 'ORDRE' => 1, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 10, 'TOTAL' => $total]],
         'relations' => [['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 10, 'RELATION_TYPE' => 'ORIGIN']],
         'documents' => [['TIPUS' => 'PDF', 'ESTAT' => 'PENDING']],
         'document_jobs' => [['STATUS' => 'PENDING']],
