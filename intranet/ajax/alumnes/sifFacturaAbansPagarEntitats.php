@@ -79,7 +79,11 @@ try {
         $entityName = trim((string) $name);
         $entityNif = trim((string) $nif);
 
-        if ($entityId <= 0 || $entityName === '' || $entityNif === '') {
+        // UC-087: the selection must not hide an otherwise authorized entity
+        // whose historical CIF can be declared explicitly for THIS invoice.
+        // The SIF issuer still rejects missing fiscal ID without signed
+        // billing_document and a new accepted preview.
+        if ($entityId <= 0 || $entityName === '') {
             continue;
         }
 
@@ -87,7 +91,8 @@ try {
             'id' => $entityId,
             'name' => $entityName,
             'nif' => $entityNif,
-            'label' => $entityName . ' · ' . $entityNif,
+            'label' => $entityName . ' · '
+                . ($entityNif === '' ? 'CIF pendent de confirmar' : $entityNif),
         ];
     }
 
