@@ -131,6 +131,30 @@ try {
         $db->rollback();
     }
 
+    // The production schema declares these as integer fields, but a
+    // nullable/corrupt historical fixture must never be coerced to 0.
+    foreach ([
+        'USED' => 'COURSE_UNIQUE_PROMOTION_UNAVAILABLE',
+        'ACUM' => 'COURSE_UNIQUE_PROMOTION_UNAVAILABLE',
+        'TIPUS_CALC' => 'COURSE_UNIQUE_PROMOTION_CALC_INVALID',
+    ] as $column => $errorCode) {
+        $db->begin_transaction();
+        try {
+            $db->query('UPDATE promocions SET ' . $column . ' = NULL WHERE ID = 1');
+            CourseRegistrationPriceGuard::validate(
+                $db, 1, 'CURS', '30', '10', '12345678Z', 'N',
+                $makePost('90.00', 0, 'PROMO10|99|0')
+            );
+            throw new LogicException('Accepted nullable promotion state ' . $column);
+        } catch (RuntimeException $e) {
+            if ($e instanceof LogicException) { throw $e; }
+            $assert($e->getMessage() === $errorCode,
+                'invalid promotion state fails closed: ' . $column);
+        } finally {
+            $db->rollback();
+        }
+    }
+
     $resMeeting = CourseRegistrationPriceGuard::validate(
         $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('80.00', 0, '', 'TROB|99|10')
     );
