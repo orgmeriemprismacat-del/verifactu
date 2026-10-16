@@ -432,8 +432,16 @@ final class RedsysPackPaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
+        // Only an explicit SQL NULL is the historical no-TTL contract.
+        // Empty/malformed dates must never silently reopen a Redsys checkout.
+        if (!array_key_exists('EXPIRES_AT', $intent)) {
+            throw SifException::conflict('Existing Redsys intent has no expiry field');
+        }
+        $expiresAt = $intent['EXPIRES_AT'];
+        if ($expiresAt !== null) {
+            if (!is_string($expiresAt)) {
+                throw SifException::conflict('Existing Redsys intent has an invalid expiry');
+            }
             // Reuse must respect the exact UTC deadline, never the server timezone.
             $utc = new \DateTimeZone('UTC');
             $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, $utc);
