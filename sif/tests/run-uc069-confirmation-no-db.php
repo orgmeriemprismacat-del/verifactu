@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+/** Pure UC-069 contract checks. No MySQL, live fiscal data or network. */
+require __DIR__ . '/bootstrap.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
+use Prisma\Sif\Service\InvoiceBeforePaymentFiscalConfirmation;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
+
+$payload = [
+    'idempotency_key' => 'INTRANET|FACTURA_ABANS_COBRAR|SEL:uc069-test',
+    'uc004_invoice_before_payment' => 1,
+    'source_channel' => 'INTRANET',
+    'created_by' => 'operador-test',
+    'billing' => [
+        'name' => 'Escola Test SL', 'nif' => 'B12345678',
+        'address' => 'Carrer Test 1', 'cp' => '08001',
+        'city' => 'Barcelona', 'province' => null, 'country' => 'ES',
+    ],
+    'totals' => ['total' => '80.00', 'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1'],
+    'lines' => [
+        ['concept' => 'Curs', 'total' => '80.00', 'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1'],
+    ],
+    'relations' => [['source_type' => 'INSCRIPCIO', 'source_id' => 11]],
+    'uc004_context' => ['billing_entity_id' => 7, 'inscription_ids' => [11]],
+];
+$hash = (new PayloadIdempotencyValidator())->calculateHash($payload);
+$prepared = ['payload' => $payload, 'fingerprint' => $hash];
+$actor = ['actor_role' => 'FACTURACIO', 'request_id' => 'request-uc069-001'];
+$passed = 0;
+$failed = 0;
+
+$check = static function (string $name, callable $case) use (&$passed, &$failed): void {
+    try {
+        $case();
+        echo "[PASS] {$name}\n";
+        $passed++;
+    } catch (Throwable $error) {
+        fwrite(STDERR, "[FAIL] {$name}: {$error->getMessage()}\n");
+        $failed++;
+    }
+};
+$mustDeny = static function (callable $case, int $status): void {
+    try {
+        $case();
+    } catch (SifException $error) {
+        if ($error->getCode() === $status) {
+            return;
+        }
+        throw $error;
+    }
+    throw new RuntimeException("Expected SIF denial {$status}");
+};
+
+$check('versioned snapshot from authenticated actor', static function () use ($prepared, $hash, $actor): void {
+    $receipt = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $prepared, $hash, 'operador-test', $actor
+    );
+    if ($receipt['snapshot_hash'] !== $hash
+        || $receipt['actor_id'] !== 'operador-test'
+        || $receipt['actor_role'] !== 'FACTURACIO'
+        || $receipt['request_id'] !== 'request-uc069-001'
+        || $receipt['entity_id'] !== 7
+        || $receipt['inscription_ids'] !== [11]
+        || $receipt['correlation_id'] !== 'UC004:' . hash('sha256', $receipt['idempotency_key'])) {
+        throw new RuntimeException('UC-069 acceptance evidence mismatch');
+    }
+});
+$check('stale amount or recipient rejected', static function () use ($prepared, $hash, $actor, $mustDeny): void {
+    $changed = $prepared;
+    $changed['payload']['billing']['nif'] = 'B87654321';
+    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $changed, $hash, 'operador-test', $actor
+    ), 409);
+    $changed = $prepared;
+    $changed['payload']['totals']['total'] = '90.00';
+    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $changed, $hash, 'operador-test', $actor
+    ), 409);
+});
+$check('tampered fingerprint rejected', static function () use ($prepared, $hash, $actor, $mustDeny): void {
+    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $prepared, str_repeat('0', 64), 'operador-test', $actor
+    ), 409);
+});
+$check('missing actor role rejected', static function () use ($prepared, $hash, $mustDeny): void {
+    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $prepared, $hash, 'operador-test'
+    ), 403);
+});
+$check('missing fiscal address rejected', static function () use ($prepared, $hash, $actor, $mustDeny): void {
+    $changed = $prepared;
+    $changed['payload']['billing']['address'] = null;
+    $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $changed, $changed['fingerprint'], 'operador-test', $actor
+    ), 422);
+});
+$check('external and non-UC004 callers rejected', static function () use ($prepared, $actor, $mustDeny): void {
+    $changed = $prepared;
+    $changed['payload']['source_channel'] = 'REDSYS';
+    $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $changed, $changed['fingerprint'], 'operador-test', $actor
+    ), 422);
+});
+$check('no audit or version for unidentified invoice', static function () use ($prepared, $hash, $actor, $mustDeny): void {
+    $receipt = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $prepared, $hash, 'operador-test', $actor
+    );
+    $fake = new class extends PDO { public function __construct() {} };
+    $mustDeny(static fn () => (new InvoiceBeforePaymentFiscalConfirmationRepository())->record(
+        $fake, $receipt, ['ok' => false, 'uuid_factura' => 'not-a-uuid']
+    ), 409);
+});
+
+printf("UC-069 no-db: %d PASS / %d FAIL\n", $passed, $failed);
+exit($failed === 0 && $passed === 7 ? 0 : 1);
