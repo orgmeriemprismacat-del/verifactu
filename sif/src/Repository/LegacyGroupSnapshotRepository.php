@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyGroupSnapshotRepository
@@ -11,6 +12,9 @@ final class LegacyGroupSnapshotRepository
         if ($idpag <= 0) {
             throw SifException::validation('Invalid legacy group IDPAG');
         }
+        // Validate at the SIF ingress before any legacy SQL or snapshot assembly.
+        // Do not silently round an invalid amount before the fiscal boundary.
+        $paymentAmount = $this->money($currentPaymentAmount);
 
         $inscriptions = $this->findGroupInscriptionsByIdpag($legacyDb, $idpag);
         if ($inscriptions === []) {
@@ -40,7 +44,7 @@ final class LegacyGroupSnapshotRepository
             'responsible' => $responsible,
             'items' => $items,
             'payment' => [
-                'amount' => $this->money($currentPaymentAmount),
+                'amount' => $paymentAmount,
                 'idpag' => $idpag,
             ],
         ];
@@ -101,10 +105,20 @@ final class LegacyGroupSnapshotRepository
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid current group payment amount');
+        // DEC-SIF-2026-10-12: floats, exponents and extra decimal places must
+        // be rejected, never rounded into an apparently valid bank amount.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid current group payment amount type');
+        }
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $error) {
+            throw SifException::validation('Invalid current group payment amount: ' . $error->getMessage());
+        }
+        if ($cents <= 0) {
+            throw SifException::validation('Current group payment amount must be positive');
         }
 
-        return number_format((float) $value, 2, '.', '');
+        return DecimalAmount::format($cents);
     }
 }

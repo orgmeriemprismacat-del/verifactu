@@ -7,6 +7,7 @@ require __DIR__ . '/bootstrap.php';
 use Prisma\Sif\Tests\Integration\SharedReceiptAtomicSettlementTest;
 use Prisma\Sif\Tests\Integration\RedsysPackPaymentIntentServiceTest;
 use Prisma\Sif\Tests\Integration\RedsysGroupPaymentIntentServiceTest;
+use Prisma\Sif\Tests\Integration\RedsysIngressRecoveryTest;
 
 /**
  * Focused MySQL integration gate for the opt-in PACK/GRUP settlement.
@@ -21,8 +22,18 @@ $cases = [
         'testSharedPackInvoiceWorkerSettlesTwoFractionsAndReplays',
         'testAtomicPackOutboxIdempotencyConflictRollsBackFiscalAndEconomicWrites',
     ]],
+    [RedsysIngressRecoveryTest::class, [
+        'testSharedReviewEvidenceBlocksProcessorBeforeAnyFiscalOrEconomicWrite',
+        'testSharedRevokedIntentBlocksProcessorBeforeAnyFiscalOrEconomicWrite',
+    ]],
     [RedsysGroupPaymentIntentServiceTest::class, [
+        'testRetrySameGroupPaymentStateReusesCanonicalIntent',
         'testDevOptInFirstGroupFractionUsesSifBalanceAndReusesPendingOrder',
+        'testDifferentAmountCannotReuseSamePendingGroupState',
+        'testValidatedCallbackBlocksRetryUntilLegacyPaidStateAdvances',
+        'testBeforePaymentGroupInvoiceIsReusedForFirstRedsysCharge',
+        'testSignedGroupPreinvoiceUsesLockedSifCoverageBeforePayment',
+        'testLinkedBeforePaymentInvoiceRequiresLegacyAndSifPaidProjectionToMatch',
     ]],
 ];
 

@@ -1,0 +1,35 @@
+name: UC016 group payload money (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/LegacyGroupInvoicePayloadBuilder.php'
+      - 'sif/src/Service/FiscalYearResolver.php'
+      - 'sif/src/Domain/DecimalAmount.php'
+      - 'sif/src/Exception/SifException.php'
+      - 'sif/tests/run-uc016-group-payload-money-no-db.php'
+      - '.github/workflows/uc016-group-payload-money.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  group-payload-money:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint focused sources and runner
+        run: |
+          php -l sif/src/Service/LegacyGroupInvoicePayloadBuilder.php
+          php -l sif/src/Service/FiscalYearResolver.php
+          php -l sif/src/Domain/DecimalAmount.php
+          php -l sif/src/Exception/SifException.php
+          php -l sif/tests/run-uc016-group-payload-money-no-db.php
+      - name: Run pure UC016 regressions
+        run: php sif/tests/run-uc016-group-payload-money-no-db.php

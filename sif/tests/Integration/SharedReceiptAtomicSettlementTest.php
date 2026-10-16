@@ -86,6 +86,59 @@ final class SharedReceiptAtomicSettlementTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testMixedFiftyIssuedTwentyPaidThenFiftyReceiptAllocatesThirtyPlusTwenty(): void
+    {
+        $db = TestDatabase::fresh();
+        [$operation, $billing] = $this->stageGroup($db);
+        $previous = $this->issueTestPreinvoice($db, $operation, $billing, '50.00');
+
+        // Exact accepted mixed case: an F1 of 50 EUR already has 20 EUR
+        // collected. A new 50 EUR receipt must allocate only the remaining
+        // 30 EUR to that immutable F1 and create 20 EUR of new fiscal coverage.
+        RegisterPaymentTest::paymentServiceFor($db)->registerPayment([
+            'idempotency_key' => 'REDSYS|GROUP|PREVIOUS-20',
+            'movement_type' => 'CHARGE',
+            'method' => 'REDSYS',
+            'source_channel' => 'REDSYS',
+            'amount' => '20.00',
+            'movement_date' => '2026-10-08 10:00:00',
+            'provider_ref' => 'PREVIOUS20',
+            'ds_order' => 'PREVIOUS20',
+            'idpag' => 950,
+            'allocations' => [[
+                'uuid_factura' => $previous,
+                'amount' => '20.00',
+                'allocation_type' => 'INVOICE_PAYMENT',
+            ]],
+        ]);
+
+        $this->signedReceipt($db, $operation, 'TESTGROUPMIX5020950', '50.00', 0);
+        $result = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
+            $operation, 'TESTGROUPMIX5020950', $billing, $this->testVerifiedOwner()
+        );
+
+        Assert::same(true, $result['ok']);
+        Assert::same(false, $result['idempotency_reused']);
+        Assert::same(2, count($result['invoice_allocations']));
+        Assert::same($previous, $result['invoice_allocations'][0]['uuid_factura']);
+        Assert::same('30.00', $result['invoice_allocations'][0]['amount']);
+        Assert::same('20.00', $result['invoice_allocations'][1]['amount']);
+        Assert::notSame($previous, $result['new_invoice_uuid']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+
+        $replay = IssueInvoiceTest::serviceFor($db)->settleSharedConfirmedReceipt(
+            $operation, 'TESTGROUPMIX5020950', $billing, $this->testVerifiedOwner()
+        );
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($result['uuid_payment'], $replay['uuid_payment']);
+        Assert::same($result['new_invoice_uuid'], $replay['new_invoice_uuid']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+    }
+
     /**
      * The real GRUP invoice handler must use the atomic connector for a
      * receipt covering an unpaid preinvoice and a new fiscal remainder.
@@ -275,6 +328,163 @@ final class SharedReceiptAtomicSettlementTest
         }
     }
 
+    public function testLegacyProjectionFailureAfterCommitReplaysSameChargeAndInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        [$operation, $billing] = $this->stageGroup($db);
+        $dsOrder = 'TESTGROUPLEGACYRETRY950';
+        $this->signedReceipt($db, $operation, $dsOrder, '80.00', 0);
+        foreach ([751, 752] as $id) {
+            $db->prepare(
+                'INSERT INTO shared_receipt_verified_owner (
+                    DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC, PAYER_TYPE,
+                    PAYER_REF, OWNER_TYPE, OWNER_REF, OWNERSHIP_BASIS,
+                    EVIDENCE_SOURCE, EVIDENCE_REF, VERIFIED_BY, VERIFIED_AT
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+            )->execute([
+                $dsOrder, $operation, 950, $id,
+                'PERSON', 'provider:test:950', 'PERSON', 'provider:test:950',
+                'DIRECT', 'PROVIDER_VERIFIED', 'synthetic:' . $dsOrder,
+                'authenticated-test-provider',
+            ]);
+        }
+
+        $oldEnv = getenv('SIF_ENV');
+        $oldFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            $bridge = new \Prisma\Sif\Service\SharedReceiptWorkerBridge();
+            $first = $bridge->settle(
+                $db, IssueInvoiceTest::serviceFor($db), $operation, $dsOrder, $billing
+            );
+            Assert::same(true, $first['ok']);
+            Assert::same(false, $first['idempotency_reused']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+
+            $legacy = new SharedProjectionLegacyPdo([
+                751 => ['ID' => 751, 'IDPAG' => 950, 'TIPUS_INSC' => 'G',
+                    'A_PAGAR' => '120.00', 'PAGAMENT' => '0.00', 'INSC CURS' => 'M'],
+                752 => ['ID' => 752, 'IDPAG' => 950, 'TIPUS_INSC' => 'G',
+                    'A_PAGAR' => '80.00', 'PAGAMENT' => '0.00', 'INSC CURS' => 'M'],
+            ], true);
+            $projection = new \Prisma\Sif\Service\SharedReceiptLegacyProjectionService();
+            Assert::throws(\RuntimeException::class, fn () =>
+                $projection->sync($db, $legacy, $first['shared_receipt_sync'])
+            );
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+
+            $replay = $bridge->settle(
+                $db, IssueInvoiceTest::serviceFor($db), $operation, $dsOrder, $billing
+            );
+            Assert::same(true, $replay['idempotency_reused']);
+            Assert::same($first['uuid_payment'], $replay['uuid_payment']);
+            Assert::same($first['uuid_factura'], $replay['uuid_factura']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+
+            $legacy->failUpdates = false;
+            $synced = $projection->sync($db, $legacy, $replay['shared_receipt_sync']);
+            Assert::same(true, $synced['ok']);
+            Assert::same(2, $synced['inscription_count']);
+            Assert::same('80.00', $legacy->rows[751]['PAGAMENT']);
+            Assert::same('0.00', $legacy->rows[752]['PAGAMENT']);
+        } finally {
+            $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
+            $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
+                : putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $oldFlag);
+        }
+    }
+
+    public function testLegacySyncingProcessorRetriesProjectionWithoutSecondChargeOrInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        [$operation, $billing] = $this->stageGroup($db);
+        $dsOrder = 'TESTGROUPPROCESSRETRY950';
+        $this->signedReceipt($db, $operation, $dsOrder, '80.00', 0);
+        foreach ([751, 752] as $id) {
+            $db->prepare(
+                'INSERT INTO shared_receipt_verified_owner (
+                    DS_ORDER, UUID_OPERATION, IDPAG, ID_INSC, PAYER_TYPE,
+                    PAYER_REF, OWNER_TYPE, OWNER_REF, OWNERSHIP_BASIS,
+                    EVIDENCE_SOURCE, EVIDENCE_REF, VERIFIED_BY, VERIFIED_AT
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(6))'
+            )->execute([
+                $dsOrder, $operation, 950, $id,
+                'PERSON', 'provider:test:950', 'PERSON', 'provider:test:950',
+                'DIRECT', 'PROVIDER_VERIFIED', 'synthetic:' . $dsOrder,
+                'authenticated-test-provider',
+            ]);
+        }
+
+        $legacy = new SharedProjectionLegacyPdo([
+            751 => ['ID' => 751, 'IDPAG' => 950, 'TIPUS_INSC' => 'G',
+                'A_PAGAR' => '120.00', 'PAGAMENT' => '0.00', 'INSC CURS' => 'M'],
+            752 => ['ID' => 752, 'IDPAG' => 950, 'TIPUS_INSC' => 'G',
+                'A_PAGAR' => '80.00', 'PAGAMENT' => '0.00', 'INSC CURS' => 'M'],
+        ], true);
+
+        $inner = new class($operation, $dsOrder, $billing) implements \Prisma\Sif\Service\RedsysJobProcessor {
+            public function __construct(
+                private string $operation,
+                private string $order,
+                private array $billing
+            ) {}
+            public function process(\PDO $sifDb, array $job): array
+            {
+                return (new \Prisma\Sif\Service\SharedReceiptWorkerBridge())->settle(
+                    $sifDb,
+                    IssueInvoiceTest::serviceFor($sifDb),
+                    $this->operation,
+                    $this->order,
+                    $this->billing
+                );
+            }
+        };
+        $processor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+            $inner,
+            $legacy,
+            new \Prisma\Sif\Service\LegacySyncService(
+                new \Prisma\Sif\Repository\LegacySyncRepository()
+            )
+        );
+        $job = ['SOURCE_TYPE' => 'GRUP', 'DS_ORDER' => $dsOrder];
+
+        $oldEnv = getenv('SIF_ENV');
+        $oldFlag = getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED');
+        try {
+            putenv('SIF_ENV=test');
+            putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
+            Assert::throws(\RuntimeException::class, fn () => $processor->process($db, $job));
+            $firstPayment = (string) $db->query(
+                'SELECT UUID_PAYMENT FROM payment_transaction WHERE DS_ORDER = "' . $dsOrder . '"'
+            )->fetchColumn();
+            $firstInvoice = (string) $db->query(
+                'SELECT UUID_FACTURA FROM factura ORDER BY ID LIMIT 1'
+            )->fetchColumn();
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+
+            $legacy->failUpdates = false;
+            $retry = $processor->process($db, $job);
+            Assert::same(true, $retry['ok']);
+            Assert::same(true, $retry['idempotency_reused']);
+            Assert::same($firstPayment, $retry['uuid_payment']);
+            Assert::same($firstInvoice, $retry['uuid_factura']);
+            Assert::same(true, $retry['legacy_sync_executed']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same('80.00', $legacy->rows[751]['PAGAMENT']);
+            Assert::same('0.00', $legacy->rows[752]['PAGAMENT']);
+        } finally {
+            $oldEnv === false ? putenv('SIF_ENV') : putenv('SIF_ENV=' . $oldEnv);
+            $oldFlag === false ? putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED')
+                : putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=' . $oldFlag);
+        }
+    }
+
     public function testSharedRuntimeRemainsOffInQualifiedEnvironments(): void
     {
         $env = getenv('SIF_ENV');
@@ -396,5 +606,49 @@ final class SharedReceiptAtomicSettlementTest
                     'ownership_basis' => 'DIRECT', 'evidence_ref' => null],
             ],
         ];
+    }
+}
+
+final class SharedProjectionLegacyPdo extends \PDO
+{
+    public bool $inTransactionFlag = false;
+    public function __construct(public array $rows, public bool $failUpdates = false) {}
+    public function beginTransaction(): bool { $this->inTransactionFlag = true; return true; }
+    public function commit(): bool { $this->inTransactionFlag = false; return true; }
+    public function rollBack(): bool { $this->inTransactionFlag = false; return true; }
+    public function inTransaction(): bool { return $this->inTransactionFlag; }
+    public function prepare(string $query, array $options = []): \PDOStatement|false
+    {
+        return new SharedProjectionLegacyStatement($this, $query);
+    }
+}
+
+final class SharedProjectionLegacyStatement extends \PDOStatement
+{
+    private mixed $result = false;
+    public function __construct(private SharedProjectionLegacyPdo $db, private string $query) {}
+    public function execute(?array $params = null): bool
+    {
+        $params ??= [];
+        if (str_starts_with(ltrim($this->query), 'SELECT ID, IDPAG')) {
+            $this->result = $this->db->rows[(int) ($params[0] ?? 0)] ?? false;
+            return true;
+        }
+        if (str_starts_with(ltrim($this->query), 'UPDATE inscripcions SET PAGAMENT')) {
+            if ($this->db->failUpdates) {
+                throw new \RuntimeException('synthetic legacy projection failure');
+            }
+            $id = (int) ($params[4] ?? 0);
+            if (!isset($this->db->rows[$id])) return true;
+            $this->db->rows[$id]['PAGAMENT'] = (string) ($params[0] ?? '0.00');
+            return true;
+        }
+        throw new \RuntimeException('Unexpected legacy projection SQL in test fixture');
+    }
+    public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        $row = $this->result;
+        $this->result = false;
+        return $row;
     }
 }
