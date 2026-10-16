@@ -60,6 +60,25 @@ El `main` revisat de `sif/src/Service/RedsysGiftInvoiceService.php` (blob `5d0fa
 
 **Fitxer afectat:** `sif/src/Service/RedsysGiftInvoiceService.php` (no modificat en aquesta PR; propietat pendent d'acordar amb el front REGAL/UC-017). **Prova a afegir pel propietari:** forçar una excepció d'`enqueue` després d'un `issueInvoice` confirmat, repetir la mateixa ordre i acreditar recuperació idempotent d'una sola factura, un sol CHARGE i una sola notificació `PENDING`, sense SMTP ni duplicació. **Estat:** pendent de correcció/validació, no defecte reparat per #969.
 
+## Replays Redsys CURS amb saldo acumulat posterior
+
+**Defecte estàtic addicional (main, abans d'aquesta branca):** `RedsysLegacySyncingProcessor::process` torna a projectar el saldo WEB amb `CourseLegacyPaymentSyncService::sync` en cada retry del mateix `DS_ORDER`; el saldo és acumulat sobre tots els CHARGE/REFUND/COMPENSATION confirmats. Si entre la notificació inicial i el retry hi ha un segon rebut, `CoursePaymentNotificationService::enqueue` reconstruïa `confirmed_amount`, `projected_payment`, `remaining_after` i `payment_status` amb els valors nous. `NotificationOutboxRepository` els comparava amb la mateixa clau `NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:{DS_ORDER}` i rebutjava el replay com un payload diferent, fins i tot amb la mateixa factura, el mateix `UUID_PAYMENT`, el mateix destinatari i el mateix import del cobrament inicial. El worker podria acabar en incidència després d'haver persistit un correu vàlid.
+
+**Correcció en aquesta branca, sense tocar #946:** `sif/src/Service/CoursePaymentNotificationService.php` construeix i valida primer el contracte actual, i consulta si el mateix outbox ja està registrat. En aquest cas recupera de la instantània persistent *només* els quatre camps acumulatius esmentats. A continuació passa el missatge complet a `NotificationOutboxRepository::enqueue`, que **continua verificant estrictament** totes les dades, incloent `UUID_FACTURA`, `UUID_PAYMENT`, hash de destinatari, `DS_ORDER`, IDPAG, ID_INSC, import del rebut, curs i plantilla. Ni actualitza una fila `SENT`, ni la torna a `PENDING`, ni modifica saldo, factura o CHARGE. Qualsevol altra discrepància segueix fallant tancada.
+
+**Fitxers / propietat:**
+
+| Fitxer | Estat d'aquest lot |
+| --- | --- |
+| `sif/src/Service/CoursePaymentNotificationService.php` (main blob `945c7c8be60f951d1670d2df5d994d5e27c587fb`) | **ADAPTAT EN #969**, congelació de quatre camps de projecció en replay |
+| `sif/tests/Unit/CoursePaymentNotificationContractTest.php` (main blob `efd6a87e0beaf2e5e6ea6fde08e18d1a181267d3`) | **ADAPTAT EN #969**, casos sense BD de replay després de fraccionament, canvi d'identitat i corrupció |
+| `sif/src/Repository/NotificationOutboxRepository.php` (main blob `40e45329e0ce462b345871d7519d4a52abc56282`) | **JA CONSOLIDAT I INTACTE**, conserva comparació íntegra |
+| `sif/src/Service/RedsysLegacySyncingProcessor.php` (main blob `9465957d4b90405398ce73223e9e507bd584b639`) | **NO TOCAT; PROPIETAT #946 (UC-047)**; la projecció postcommit no s'ha reimplementat |
+
+**Regla aplicada:** el contingut de la notificació d'un cobrament confirmat queda congelat a la primera persistència; no es recalcula el text històric del primer rebut després del segon pagament. Això implementa la idempotència ja vigent, però s'ha de revisar funcionalment la lectura d'un missatge diferit que anunciï un saldo històric. **PENDENT DE VALIDACIÓ FUNCIONAL** abans de fusionar, sense inferir aprovació nova.
+
+**Regressions escrites, no executades:** test amb primer rebut parcial i segona fracció posterior que dona saldo complet; `SENT` reutilitzat amb UUID únic; quatre divergències materials que han de fallar (UUID_PAYMENT, import del rebut, correu, títol); payload històric incomplet que falla abans de `enqueue`. Gates posteriors: MySQL sobre 2 DS_ORDER i dues connexions, fallada de `markProcessed` rere `enqueue`, replay amb missatge ja `SENDING`/`SENT`, conciliació WEB i no doble SMTP. No s'executa cap prova ajornada en aquesta fase.
+
 ## Proves i evidència
 
 **Revisió estàtica:** lectura directa de `main` i de fonts de contrast, inspecció del guard i del lloc de `claim`, comparació dels paths de #902/#882. Aquesta evidència no equival a PASS d'execució.
