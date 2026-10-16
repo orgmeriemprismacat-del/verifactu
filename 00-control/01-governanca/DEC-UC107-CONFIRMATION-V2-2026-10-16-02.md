@@ -1,6 +1,6 @@
 # DEC-UC107-CONFIRMATION-V2-2026-10-16-02 · Token de confirmació verificable
 
-**Estat:** implementació tècnica candidata; **PENDENT VALIDACIÓ OPERATIVA** dels enllaços V1 històrics abans de desplegar.
+**Estat de codi:** INTEGRAT A MAIN per PR #1011, merge `d86dbe48e24dc3156296b071f99cc0354ad4f418`; **ESTAT DE DECISIÓ OPERATIVA:** PENDENT VALIDACIÓ dels enllaços V1 històrics abans de desplegar. La decisió de compatibilitat NO es declara aprovada pel merge.
 **Origen:** auditoria UC-107 de 16/10/2026, integració expressament autoritzada per la responsable. L'autorització de merge **no** equival a aprovació d'invalidar silenciosament tots els enllaços antics a producció.
 **Motiu:** `LegacyPaymentToken` V1 valida HMAC del ciphertext AES-CBC però no de l'IV; un enllaç V1 manipulable no pot autoritzar una consulta privada d'una altra inscripció.
 
