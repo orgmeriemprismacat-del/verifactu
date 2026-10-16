@@ -123,8 +123,8 @@
     }
   },
   "pr_1010_test_changes": {
-    "commit": "7801337247cd52de5c4f0b5f0aebd5c9fedeba92",
-    "blob": "956862310c2af065fab1323f17e115384273b65a",
+    "commit": "f1f08bb72ecdec9a64339fe5871e775f6959e337",
+    "blob": "a4d776f9170c200cede64ecf9733dcffa6659ae2",
     "new_static_checks": [
       "sifFiles contains no duplicates",
       "private CLI restricted to CLI and development/test",
@@ -132,10 +132,12 @@
     ],
     "json_output": "--json",
     "expected_total_checks": 22,
-    "php_executed": false
+    "php_executed": true,
+    "preceding_commit": "7801337247cd52de5c4f0b5f0aebd5c9fedeba92",
+    "replay_checker_refinement": "detect $check/$claim/$queued fetchColumn branch before saved replay rather than only static table names",
+    "php_executed_scope": "Only PHP lint and 22-check synthetic positive/negative fixture with isolated local copy, never main repository full checkout"
   },
   "unexecuted": [
-    "PHP lint",
     "updated PHP runner on complete checkout",
     "PHP full UC-112 offline suites",
     "MySQL 8 real concurrency / locks",
@@ -145,11 +147,37 @@
     "worker and invoice/payment allocation",
     "AEAT, PDF/QR, mail outbox SMTP",
     "real PAY package assembly",
-    "DEV/PRE/PROD deployment"
+    "DEV/PRE/PROD deployment",
+    "PHP test runner against exact main checkout, notwithstanding synthetic fixture PASS"
   ],
   "decision_notes": [
     "No merge, flags, deployment, migration, bank operations or FTP performed",
     "Missing manifest path findings in prior dossiers superseded: 8/8 present in 891 unique entries",
-    "Only 11/8 refer to checks executed at pinned main; 22-check PHP runner created but not run"
-  ]
+    "Only 11/8 refer to checks executed at pinned main; 22-check PHP runner created but not run",
+    "New static-test source itself passed PHP 8.4.24 lint and synthetic fixture positive/negative tests; these do not certify production classes"
+  ],
+  "local_php_fixture_evidence": {
+    "runtime": "PHP 8.4.24 CLI",
+    "source": "manually mirrored exact latest GitHub script into isolated /tmp copy",
+    "lint": "PASS",
+    "json_output_valid": "PASS",
+    "positive_fixture": {
+      "pass": 22,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "negative_fixture": {
+      "pass": 14,
+      "fail": 8,
+      "exit_code": 1,
+      "all_eight_intentionally_removed_guards_reported": "PASS"
+    },
+    "empty_directory_smoke": {
+      "pass": 1,
+      "fail": 21,
+      "exit_code": 1,
+      "json_valid": true
+    },
+    "scope": "No main sources exercised by PHP; synthetic strings only; no DB, bank, or other side effects"
+  }
 }
