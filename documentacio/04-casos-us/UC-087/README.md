@@ -1,10 +1,11 @@
 # UC-087 · Receptor estranger o amb dades fiscals incompletes
 
-> **Tall vigent (16/10/2026):** [08 · Caràcters de format invisibles, guard compartit i 67 PASS locals](08-controls-format-invisible-2026-10-16.md). Còpies del guard exactes a #942/#945/#880; #944/#852/#856 mantenen les dependències pendents. Sense merge ni habilitació internacional; estat global parcial.
+> **Tall vigent (16/10/2026):** [09 · PDF amb receptor AEAT immutable i captura UC004 per operador](09-connexio-pdf-operador-2026-10-16.md). S'han publicat correccions a les PR propietàries #928 (PDF) i #944 (confirmació d'operador); la captura documental de #944 ja existia en branca. Sense merge ni habilitació internacional; estat global parcial.
 
 **Estat vigent: PARCIAL / NO-GO.** Codi de la candidata #942, encara no integrat a main ni desplegat.
 
-- [08 · Format Unicode invisible (ZWSP, BOM, bidi) i paritat de les candidates](08-controls-format-invisible-2026-10-16.md) — **tall vigent**: 67/67 PASS locals amb auxiliars doblats, +15/+15/+10 assertions noves als tres fronts; cap E2E/integració a main.
+- [09 · Receptor immutable al PDF i operador UC004/UC069 en candidates](09-connexio-pdf-operador-2026-10-16.md) — **tall vigent**: fixes publicades a #928/#944; 11 i 15 PASS locals aïllats; suites completes/entorn no executats.
+- [08 · Format Unicode invisible (ZWSP, BOM, bidi) i paritat de les candidates](08-controls-format-invisible-2026-10-16.md) — tall previ: 67/67 PASS guard amb auxiliars doblats, +15/+15/+10 assertions noves; **SUPERADA PARCIALMENT per 09** la mancança PDF/operador, sense E2E.
 - [07 · Correcció IDOtro Unicode en blanc i sincronització de propietaris](07-validacio-invisible-integrada-candidates-2026-10-16.md) — tall anterior 52 PASS locals; **SUPERADA PARCIALMENT PEL 08** quant als caràcters Cf, no quant al NO-GO.
 - [06 · Presència Unicode, origen i dependències respecte al main actual](06-presencia-utf8-i-estat-main-2026-10-16.md) — tall històric: incidència IDOtro declarada pendent **SUPERADA PARCIALMENT PER 07**. Es preserva la resta del NO-GO.
 - [05 · Reauditoria main, contrast d'origen i barrera de província ES](05-reauditoria-main-barrera-provincia-2026-10-16.md) — tall històric amb runner llavors no executat.
