@@ -47,4 +47,17 @@ try {
     if ($e instanceof LogicException) { throw $e; }
     $assert($e->getMessage() === 'COURSE_PRICE_INVALID_MONEY', 'reject subcent');
 }
+foreach ([
+    'float amount' => 100.0,
+    'boolean amount' => true,
+    'array amount' => [],
+] as $label => $invalidAmount) {
+    try {
+        $proof(1, $invalidAmount, $start, $end);
+        throw new LogicException('Unsafe monetary coercion accepted: ' . $label);
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_PRICE_INVALID_MONEY', $label);
+    }
+}
 echo "UC020dBaseTariffProof: {$count} PASS\n";
