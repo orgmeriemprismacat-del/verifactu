@@ -768,6 +768,28 @@ final class VerifactuFiscalPdfRendererTest
                 $renderer->render($missing, ['DOCUMENT_TYPE' => 'PDF']);
             }, 409);
 
+            // The PDF itself remains fail-closed for malformed historical
+            // postal data, even if a caller bypasses the SIF issuance guard.
+            foreach (['name', 'address', 'cp', 'city'] as $field) {
+                foreach (["\u{200B}", "\u{FEFF}", "\u{00A0}", "\xFF"] as $blank) {
+                    $invisible = $nif;
+                    $invisible['payload']['billing'][$field] = $blank;
+                    $invisible['payload']['fiscal_snapshot']['invoice']['billing'] =
+                        $invisible['payload']['billing'];
+                    Assert::throws(SifException::class, static function () use ($renderer, $invisible): void {
+                        $renderer->render($invisible, ['DOCUMENT_TYPE' => 'PDF']);
+                    }, 409);
+                }
+            }
+            $missingProvince = $nif;
+            $missingProvince['payload']['billing']['country'] = 'ES';
+            $missingProvince['payload']['billing']['province'] = "\u{200B}";
+            $missingProvince['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $missingProvince['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $missingProvince): void {
+                $renderer->render($missingProvince, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
             // F2 contains no Destinatarios; retaining that exemption matters.
             $simplified = $nif;
             $simplified['invoice']['type'] = 'F2';
