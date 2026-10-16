@@ -69,6 +69,18 @@ foreach (["\u{00A0}", "\u{2003}", "\u{202F}", "\xFF"] as $blankOrMalformed) {
         'Unicode-whitespace or malformed UTF-8 cannot identify an ES province');
 }
 
+// Format-only Unicode is not a visible confirmed fiscal address.
+foreach (["\u{200B}", "\u{202E}", "\u{FEFF}"] as $formatOnly) {
+    uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
+        uc128SifWithBilling($input, ['province' => $formatOnly])),
+        'Reject invisible-only ES province');
+    foreach (['name', 'address', 'cp', 'city'] as $field) {
+        uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
+            uc128SifWithBilling($input, [$field => $formatOnly])),
+            'Reject invisible-only mandatory ' . $field);
+    }
+}
+
 foreach (['name', 'address', 'cp', 'city'] as $requiredField) {
     uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
         uc128SifWithBilling($input, [$requiredField => "\u{00A0}\u{00A0}"])),
@@ -107,4 +119,4 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::assertSameFrozen
     'declared_payer' => $confirmed['payer'],
 ], $confirmed), 'Changed frozen province cannot reuse intent');
 
-echo "UC128 SIF signed billing minimum: {$passed}/20 PASS\n";
+echo "UC128 SIF signed billing minimum: {$passed}/35 PASS\n";
