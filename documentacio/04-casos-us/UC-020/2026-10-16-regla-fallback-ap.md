@@ -49,3 +49,7 @@ No implica acumular AP amb un descompte que s'hagi concedit. Les promocions i ju
 | `intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` | El canònic manté bloqueig HTTP 503; el candidat `codi-drive` conté una implementació llegada incompatible amb donar-la per executable sense migració i proves. | **PENDENT DE PROMOCIÓ CONTROLADA EN UN ALTRE FRONT** |
 
 Aquesta comparació és de blobs i fronteres revisades, no certifica el desplegament. Una diferència respecte d'`original` no és per si mateixa un defecte. Cap credencial històrica es copia o es publica en aquesta PR.
+
+## Enduriment posterior: contracte de resposta Carnet Jove
+
+Les dues lectures SOAP (`web/inc/buscarAlumneCarnetJove.php` al preview i `CourseRegistrationPriceGuard::assertEntitlement()` al POST) només interpreten com a resposta de dret els valors explícits `true`/`false` o `'true'`/`'false'`. Respostes nul·les, buides, estructures inesperades i problemes tècnics **no** són denegacions. El preview hi retorna 503; el POST falla tancat i no activa fallback AP. El test de wiring comprova les dues fronteres; cal validar encara la forma exacta de resposta del proveïdor en entorn autoritzat.
