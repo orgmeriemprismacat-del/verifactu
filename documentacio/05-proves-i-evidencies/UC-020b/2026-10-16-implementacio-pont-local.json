@@ -82,5 +82,13 @@
     "branch_blob": "5e8d0d98d4e6823309c927ac7243968e553501c1",
     "exact_main_plus_two_guards": true,
     "authenticated_origin_and_uc107_preserved": true
+  },
+  "ci_at_head_3ecffb9c475559e62395a37a4196ab0cc468fe37": {
+    "workflow_runs": 11,
+    "conclusion": "failure",
+    "jobs_checked": 12,
+    "steps_executed": 0,
+    "status": "NO_EXECUTAT",
+    "note": "All jobs inspected exposed steps=[]; cannot attribute the failure to code or credit CI tests."
   }
 }
