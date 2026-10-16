@@ -29,11 +29,13 @@ S'ha reforçat **dins de #921** `DocumentJobRepository::ensurePending()` (consul
 
 - Codi en branca: `sif/src/Repository/DocumentJobRepository.php` (blob `de8cd18c2a8905068e5039a03d4ef43fa055f4dd`).
 - Runner en branca: `sif/tests/run-uc055-document-queue-no-db.php` (blob `5d20fc090ddbfccb905575ea800c401744580efe`).
-- **13/13 PASS local** amb reproducció selectiva dels mètodes i PDO simulat; **NO EXECUTAT** el runner contra el checkout GitHub íntegre, MySQL o hosting. Vegeu [dossier §8](00-auditoria-consolidacio-2026-10-15.md).
+- **13/13 PASS local en el primer tall, ampliat després a 15/15** amb dos casos de `TransactionRunner` (rollback/commit simulats) i PDO simulat; **NO EXECUTAT** el runner contra el checkout GitHub íntegre, MySQL o hosting. Vegeu [dossier §8](00-auditoria-consolidacio-2026-10-15.md).
 - Per repetir al checkout de la PR: `php sif/tests/run-uc055-document-queue-no-db.php` i `php sif/tests/run-uc055-document-metadata-no-db.php`. La suite general MySQL reinicialitza la BD de proves: no executar-la sense autorització i aïllament.
 
 **Fronts separats, sense duplicació:** [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928) writer/symlinks, [#977](https://github.com/orgmeriemprismacat-del/verifactu/pull/977) arrel privada del worker, [#876](https://github.com/orgmeriemprismacat-del/verifactu/pull/876) lectura/bytes buits, [#923](https://github.com/orgmeriemprismacat-del/verifactu/pull/923) ID de descàrrega i [#939](https://github.com/orgmeriemprismacat-del/verifactu/pull/939) integració documental intranet. Totes continuen essent dependències **en branca** a aquest tall, no funcionalitat automàticament integrada. La generació XML/QR tipada no s'ha activat sense regla executable aprovada.
 
 ## CI específica UC-055
 
-La mateixa PR conté [`.github/workflows/uc055-document-boundaries.yml`](../../../.github/workflows/uc055-document-boundaries.yml), que configura PHP 8.4, lint i els dos runners sense DB (`14 + 13` casos). És un gate reproduïble **proposat en branca**; un workflow present no equival a un job efectivament executat, ni substitueix MySQL/hosting/descàrrega autoritzada.
+La mateixa PR conté [`.github/workflows/uc055-document-boundaries.yml`](../../../.github/workflows/uc055-document-boundaries.yml), que configura PHP 8.4, lint i els dos runners sense DB (`14 + 15` casos). És un gate reproduïble **proposat en branca**; un workflow present no equival a un job efectivament executat, ni substitueix MySQL/hosting/descàrrega autoritzada.
+
+**Ampliació i evidència:** [dossier §9](00-auditoria-consolidacio-2026-10-15.md) i [registre JSON local/CI](../../05-proves-i-evidencies/UC-055/2026-10-16-document-queue-no-db.json). Els 15 casos només s'han executat sobre el subconjunt de codi reproduït en local; la CI GitHub del workflow propi va informar `failure` amb **0 passos**, sense prova executada sobre el HEAD. UC-055 **PARCIAL / NO-GO**.
