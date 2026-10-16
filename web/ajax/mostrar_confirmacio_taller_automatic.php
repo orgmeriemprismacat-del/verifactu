@@ -29,7 +29,7 @@ try {
 
 	$mostrar = '';
 	// Autenticar abans de desxifrar: rebutjar base64, MAC i ID invalids.
-	$original_id = Uc107ConfirmationTokenV2::decode($encr, (string) $keyEncr);
+	$original_id = Uc107ConfirmationTokenV2::decode($encr, (string) $keyEncr, 'TALLER');
 if ($original_id > 0) {
 		$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
 		$stmt=$connexio->prepare($cnsInsc);
