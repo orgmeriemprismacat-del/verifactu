@@ -17,7 +17,16 @@ $cases = [
  ['future',array_replace($base,['DATAI'=>'2026-10-17 10:00:00']),'DOC-A','CURS','10',false],
  ['bad percentage',array_replace($base,['PERCENTATGE'=>120]),'DOC-A','CURS','10',false],
  ['holderless',array_replace($base,['DNI'=>'']),'','CURS','10',true],
- ['bad amount',array_replace($base,['TIPUS_CALC'=>2,'PREU_FIX'=>'invalid']),'DOC-A','CURS','10',false]
+ ['bad amount',array_replace($base,['TIPUS_CALC'=>2,'PREU_FIX'=>'invalid']),'DOC-A','CURS','10',false],
+ ['nonnumeric USED',array_replace($base,['USED'=>'invalid']),'DOC-A','CURS','10',false],
+ ['nonnumeric ACUM',array_replace($base,['ACUM'=>'invalid']),'DOC-A','CURS','10',false],
+ ['nonnumeric mode',array_replace($base,['TIPUS_CALC'=>'invalid']),'DOC-A','CURS','10',false],
+ ['nonnumeric percent',array_replace($base,['PERCENTATGE'=>'20units']),'DOC-A','CURS','10',false],
+ ['bad fixed delimiter',array_replace($base,['TIPUS_CALC'=>2,'PREU_FIX'=>'1|DOC-A']),'DOC-A','CURS','10',false],
+ ['bad inactive amount sanitized',array_replace($base,['PREU'=>'private|DOC-A']),'DOC-A','CURS','10',true],
+ ['valid fixed',array_replace($base,['TIPUS_CALC'=>2,'PREU_FIX'=>'50.00']),'DOC-A','CURS','10',true],
+ ['valid amount',array_replace($base,['TIPUS_CALC'=>1,'PREU'=>'5.25']),'DOC-A','CURS','10',true],
+ ['zero reduction',array_replace($base,['TIPUS_CALC'=>1,'PREU'=>'0.00']),'DOC-A','CURS','10',false]
 ];
 foreach ($cases as [$name,$row,$holder,$course,$edition,$expected]) {
  $response=PersonalPromotionPreview::render($row,$holder,$course,'30',$edition,$now);
