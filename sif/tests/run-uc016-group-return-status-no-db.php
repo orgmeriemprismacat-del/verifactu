@@ -31,9 +31,9 @@ $payment = [
     'ESTAT' => 'CONFIRMED',
 ];
 $allocations = [
-    ['UUID_FACTURA' => $job['UUID_FACTURA'], 'IMPORT_ASSIGNAT' => '10.00', 'ESTAT_FACTURA' => 'ISSUED'],
+    ['UUID_FACTURA' => $job['UUID_FACTURA'], 'IMPORT_ASSIGNAT' => '10.00', 'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT', 'ESTAT_FACTURA' => 'ISSUED'],
     ['UUID_FACTURA' => '44444444-4444-4444-8444-444444444444',
-     'IMPORT_ASSIGNAT' => '20.00', 'ESTAT_FACTURA' => 'RECTIFIED'],
+     'IMPORT_ASSIGNAT' => '20.00', 'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT', 'ESTAT_FACTURA' => 'RECTIFIED'],
 ];
 
 $cases = [
@@ -42,11 +42,11 @@ $cases = [
         static function (&$i, &$n, &$j, &$p, &$a): void {
             $a = array_fill(0, 100, [
                 'UUID_FACTURA' => $j['UUID_FACTURA'], 'IMPORT_ASSIGNAT' => '0.01',
-                'ESTAT_FACTURA' => 'ISSUED',
+                'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT', 'ESTAT_FACTURA' => 'ISSUED',
             ]);
             $a[] = [
                 'UUID_FACTURA' => '44444444-4444-4444-8444-444444444444',
-                'IMPORT_ASSIGNAT' => '29.00', 'ESTAT_FACTURA' => 'ISSUED',
+                'IMPORT_ASSIGNAT' => '29.00', 'TIPUS_ASSIGNACIO' => 'INVOICE_PAYMENT', 'ESTAT_FACTURA' => 'ISSUED',
             ];
         }],
     ['no notification', 'PENDING', static function (&$i, &$n, &$j, &$p, &$a): void { $n = null; }],
@@ -88,6 +88,8 @@ $cases = [
     ['subcent allocation', 'REVIEW', static function (&$i, &$n, &$j, &$p, &$a): void { $a[1]['IMPORT_ASSIGNAT'] = '20.001'; }],
     ['zero allocation', 'REVIEW', static function (&$i, &$n, &$j, &$p, &$a): void { $a[1]['IMPORT_ASSIGNAT'] = '0.00'; }],
     ['invalid invoice state', 'REVIEW', static function (&$i, &$n, &$j, &$p, &$a): void { $a[1]['ESTAT_FACTURA'] = 'DRAFT'; }],
+    ['foreign payment allocation type', 'REVIEW', static function (&$i, &$n, &$j, &$p, &$a): void { $a[1]['TIPUS_ASSIGNACIO'] = 'CREDIT'; }],
+    ['missing allocation type', 'REVIEW', static function (&$i, &$n, &$j, &$p, &$a): void { unset($a[1]['TIPUS_ASSIGNACIO']); }],
     ['wrong source ID', 'REVIEW', static function (&$i, &$n, &$j, &$p, &$a): void { $i['SOURCE_ID'] = 'IDPAG:951|PAID_BEFORE:0'; }],
     ['unparsable source', 'REVIEW', static function (&$i, &$n, &$j, &$p, &$a): void { $i['SOURCE_ID'] = 'IDPAG:950'; }],
     ['unrelated source type', 'REVIEW', static function (&$i, &$n, &$j, &$p, &$a): void { $i['SOURCE_TYPE'] = 'CURS'; }],
