@@ -1831,6 +1831,10 @@ La comprovació òptica es fa localment sobre els mateixos bytes descarregats pe
 
 **Traça:** `sif/scripts/verify-custodied-pdf-qr.php`, procediment a `sif/public/maintenance/README.md` i evidència `documentacio/05-proves-i-evidencies/2026-10-12-qr-pdf-sif-real.json`. Implementació local; verificació dels PDF descarregats del hosting pendent de rebre els fitxers i metadades. No acredita autenticitat de metadades aportades ni desplegament.
 
+## 2026-10-16 — DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR per al destinatari
+
+**ACORDADA per Meriem**, selecció explícita «PDF amb QR» en aquesta continuació. Completar PDF amb QR incorporat; XML reservat al transport de registres AEAT. Factura XML de destinatari i PNG QR separat fora de l'abast aprovat actual. **SUPERADA PER aquesta decisió** la necessitat de decidir aquests artefactes com a bloqueig del lliurament UC-078 acordat; cap canvi de dades ni worker multiformat. [Contracte, alternatives, aprovació i límits](DEC-UC078-FORMATS-2026-10-16.md). Documentat a #928; proves/integració/desplegament separats, cap autorització de merge/FTP/BD/flags.
+
 ## 2026-10-12 — DEC-PR-HYGIENE-2026-10-12-01: auditoria i consolidació de PR antigues
 
 **ACORDADA quant a l'encàrrec de Meriem:** «AUDITA LES PRS ANTIGUES ... FUSIONAR-LES O TANCAR-LES. DEIXA ... LES QUALS ESTEM TREBALLANT ARA MATEIX», continuada amb «CONTINUEM?» i «CONTINUA».
@@ -2110,7 +2114,3 @@ Els cinc writers vigents disposen de locks acadèmics comuns. Els tres individua
 **Traçabilitat i fonts revalidades:** [dossier de les tres vies](../../documentacio/04-casos-us/UC-106/05-tres-vies-acces-pagament-2026-10-16.md), publicat a #998 commit `c1b1d7cb2caec8ebe4b254c5df7b079943ca3afc`; blobs originals i codi-drive identificats al dossier. Portal: comprovació actual de sessió campus i titularitat USUARI abans d'emetre l'accés. Secretaria: permís vigent de `/alumnes/mostrar-alumne/`. L'enllaç no autoritza cobrament ni emissió fiscal.
 
 **Estat independent:** DOCUMENTADA EN BRANCA, **no integrada a main**. Productors en desenvolupament a #998; consumidor PAY al mateix front propietari #1004, commit `bdcac772516511504e5c25a7f61389cf8b4d2011`, sense duplicar el selector. Writers/receipt/journal #990 continuen dependència. Proves locals sintètiques no equivalen a autenticació, MySQL, SMTP, navegador ni TPV d'entorn. Proves d'entorn ajornades fins al final del desenvolupament. No hi ha merge, desplegament, migració o flags autoritzats.
-
-## 2026-10-16 — DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR per al destinatari
-
-**ACORDADA per Meriem**, selecció explícita «PDF amb QR» en aquesta continuació. Completar PDF amb QR incorporat; XML reservat al transport de registres AEAT. Factura XML de destinatari i PNG QR separat fora de l'abast aprovat actual. **SUPERADA PER aquesta decisió** la necessitat de decidir aquests artefactes com a bloqueig del lliurament UC-078 acordat; cap canvi de dades ni worker multiformat. [Contracte, alternatives, aprovació i límits](DEC-UC078-FORMATS-2026-10-16.md). Documentat a #928; proves/integració/desplegament separats, cap autorització de merge/FTP/BD/flags.
