@@ -63,3 +63,22 @@ Els fitxers fiscals nous de `sif/` **no tenen contrapart equivalent a `original/
 - **Pendents de decisió o dependència:** política i automatització d'una reobertura explícita d'ERROR sense pèrdua d'auditoria, cobreix XML/QR només després de revalidar els seus productors i workers, gating de notificacions i confirmació d'accés extern UC-080. No elevar cap proposta històrica a decisió aprovada.
 
 **Conclusió:** s'ha consolidat en branca una protecció real de les metadades de documents i una prova; la infraestructura PDF de main és substancial i reutilitzable. UC-055 es manté **PARCIAL**, fins validar dependències i entorn. Aquest document no autoritza merge ni desplegament.
+
+## 6. Revalidació addicional — 16/10/2026 (mateixa PR, sense merge)
+
+**Tall nou:** `main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8` contra `#921@70aa80c9e9a551c414a4a8ed20be92d7d172ced4`. L'anàlisi GitHub `main...head` mostra branques divergents: 12 commits nous a main i 6 propis a #921 des de la base `6f72def5b5b638e0582733a174190da7717bd9c6`. Els quatre fitxers d'aquesta PR no són modificats per aquests 12 commits (comparació de llistes de fitxers). GitHub va indicar `mergeable=true` a la nova consulta, però això **no substitueix** un gate CI/revisió i no s'ha actualitzat la base ni fusionat res.
+
+**Regressió tornada a executar, en PHP 8.4.24 local (còpia mínima dels blobs exactes):**
+- `sif/src/Repository/DocumentRepository.php` de #921, blob `4ed91584544790e5910478507d13dce98da249ac`;
+- runner `sif/tests/run-uc055-document-metadata-no-db.php`, blob `c523c466b21f764eae5748d9e03d18ead331d1b0`;
+- dependències `src/autoload.php` `90a706911186688d3f4e81cdcd3ef137dddadbd8` i `SifException.php` `666b776e462322f5112b52908a178e9a026cc979`.
+- `git hash-object` de cada còpia reproduïda coincideix amb el blob GitHub; `php -l` dels quatre fitxers **PASS**; runner **10/10 PASS, exit 0**, sense BD.
+- Control negatiu: substituint **només** el repositori pel blob de main `c16b28fd85c56951eb2358056ba12d0fe7a6e446`, el mateix runner **FAIL esperat, exit 255**, amb `RuntimeException: Unexpected persistence in validation-only test` dins `PDO::prepare()`. Restaurat el blob de #921, **10/10 PASS**. És prova local aïllada de la frontera de metadades, no del worker complet.
+
+**Evidència PDF E2E que s'ha identificat posteriorment a `main`**: `documentacio/05-proves-i-evidencies/2026-10-14-pdf-worker-sql-e2e.json`, SHA de blob `5adee7563e091929fb559fae6ae1ffac64e0063f`, declara una execució amb `git_head=c2d4ecb45e1ccb792bfec2708a0505dce76b59ba`, PHP 8.4.26 i MySQL 8.4.0, en BD sintètica aïllada `sif_test_pdf_qr_20261014`: 8 variants (tFPDF/Dompdf × F1/R1-I/R1-S/F1-MULTI) amb PDF `READY`, job `COMPLETED`, hash dels bytes generats, SQL i reoberts coincident; comprovació òptica independent del QR dins del PDF (34,97 mm); regressió indicada 28 PASS/0 FAIL. **Aquesta és evidència històrica versionada d'un SHA diferent, no una nova execució ni un PASS automàtic sobre aquest head o el main present.** El text anterior «NO EXECUTAT» es referia a la sessió de #921: queda complementat amb aquesta evidència local aliena, no convertit en validació actual de hosting.
+
+**CI a `#921@70aa80c9`:** s'han consultat els runs associats; nou workflows mostren `failure`. Dos jobs mostrejats (`sif-tests` i `php-and-sif-tests`) retornen `steps=[]`; el log del primer no era recuperable (`BlobNotFound`). **FAIL d'Actions / proves CI NO ACREDITADES**, sense evidència per imputar el resultat al codi de UC-055. No s'ha rellançat cap workflow.
+
+**Dependències:** #876 continua `draft/open` sense fusió i modifica `PrivateDocumentStore.php`, no `DocumentRepository.php`. El rebuig de bytes buits en lectura no és part del canvi #921; no duplicar-lo. Continua pendent validació real de descàrrega HMAC/ACL, notificacions, XML/QR com a processos executables, host/custòdia/cron, i proves destructives o de caiguda expressament ajornades. Cap canvi fiscal, configuració, DB, fitxer històric, FTP, flag, merge o desplegament.
+
+**Estat després d'aquesta revalidació:** protecció de metadades **PROVADA LOCALMENT / IMPLEMENTADA NOMÉS EN BRANCA**; infraestructura PDF **INTEGRADA A MAIN**, amb evidència E2E sintètica **datada i no reexecutada aquí**. UC-055 **PARCIAL · NO-GO** fins revisió final i gates independents.
