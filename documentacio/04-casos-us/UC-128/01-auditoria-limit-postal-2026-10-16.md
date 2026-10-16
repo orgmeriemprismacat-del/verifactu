@@ -59,7 +59,7 @@ UC-112 (snapshot pre-TPV; PR #935 oberta), UC-069 (confirmació fiscal i UI; PR 
 ## Proves i estats
 - **DOCUMENTAT:** aquest dossier, [DEC-UC128-MINIM](../../../00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md) i [evidència de proves](../../05-proves-i-evidencies/UC-128/2026-10-16-validacio-minima-pay-sif.md), en branca.
 - **IMPLEMENTAT PARCIALMENT:** dos validadors PAY/SIF endurits i quatre pantalles amb camp de província condicionat a país ES; cap validació geogràfica ni mutació de factura, cap canvi dels serveis Redsys compartits.
-- **PASS executat local:** PHP 8.4.24, dos runners exactes segons blob Git, `11/11 PAY + 12/12 SIF`; `php -l` dels dos validadors i les seves dependències/runners; `node --check` del JS comú. Comparació estàtica dels quatre scripts de pàgina i dos writers legacy.
+- **PASS executat local:** PHP 8.4.24, dos runners exactes segons blob Git, `11/11 PAY + 12/12 SIF + 9/9 PAY UC-014 + 9/9 SIF UC-014 = 41/41`; `php -l` dels dos validadors i les seves dependències/runners; `node --check` del JS comú. Comparació estàtica dels quatre scripts de pàgina i dos writers legacy.
 - **FAIL CI REMOTA sense passos:** workflow UC-128, run `38830180381`; jobs PHP 8.2/8.4 finalitzats `failure` però amb llista de passos buida i logs 404. **No es presenta com a FAIL de regressió PHP** ni com a PASS de CI.
 - **NO EXECUTAT:** `php -l` de les quatre pàgines, navegador/HTML/CSP real, PHP 8.2 local, MySQL, HTTP, Redsys, SMTP, PDF/QR, AEAT, concurrència i E2E; no atribuir resultats de PR alienes. Comparació exhaustiva dels altres writers i configuració/dades d'entorn pendent.
 - **DESPLEGAT:** NO. Sense merge, FTP, migració, flags o dades modificades.
