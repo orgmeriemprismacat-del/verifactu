@@ -205,6 +205,11 @@ $cases = [
         Assert::same(uc002NoticePlan($f), $service->preview($sif, $web, $f['payment']['UUID_PAYMENT']));
         Assert::same(false, $sif->inTransaction());
     },
+    'invoice header control characters are rejected before mail' => static function (): void {
+        $f = uc002NoticeFixture();
+        $f['invoice']['NUM_VISIBLE'] = "F-2026-88\r\nBcc:untrusted";
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f));
+    },
     'wrong fiscal line anchor fails closed' => static function (): void {
         $f = uc002NoticeFixture(); [$sif,$web] = uc002NoticeDbs($f);
         $sif->source['funds'][0]['ID_FACTURA_LINIA'] = '9';
