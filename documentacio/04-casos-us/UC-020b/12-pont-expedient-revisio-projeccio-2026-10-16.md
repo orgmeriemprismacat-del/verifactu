@@ -53,11 +53,11 @@ Es reutilitzen taules `commercial_operation`, `commercial_operation_party`, `dis
 ## Proves i SHA
 
 **PHP 8.4.24 CLI local, bytes idèntics als blobs publicats:**
-- `run-uc020b-case-registration-fakepdo.php`: **24/24 PASS** (locks simulats, permisos, replay amb JSON reordenat MySQL, duplicats, errors i rollback).
+- `run-uc020b-case-registration-fakepdo.php`: **25/25 PASS** (locks simulats, permisos, replay amb JSON reordenat MySQL, duplicats, errors i rollback).
 - `run-uc020b-approved-amount-fakepdo.php`: **27/27 PASS** (work UC-116 simulada, quotes exactes, no revisió = 409, fallada d'UPDATE i rollback).
 - `run-uc020b-public-line-pure.php`: **16/16 PASS**.
 - `run-uc020b-denial-offer-pure.php`: **20/20 PASS**.
-- **87 PASS / 0 FAIL** nous i **8 lints PHP PASS** (4 serveis + 4 runners). Els tres fitxers dependents reusats `SifException`, `DecimalAmount` i `UuidGenerator` s'han substituït al sandbox per blobs exactes de main (SHA al JSON d'evidència).
+- **88 PASS / 0 FAIL** nous i **8 lints PHP PASS** (4 serveis + 4 runners). Els tres fitxers dependents reusats `SifException`, `DecimalAmount` i `UuidGenerator` s'han substituït al sandbox per blobs exactes de main (SHA al JSON d'evidència).
 - La part anterior de #973 va acreditar **27/27 PASS** aïllats (projecció/guard WEB); no barrejar execucions/HEAD sense distingir-les.
 
 **NO EXECUTAT:** driver MySQL real/dues transaccions, esquemes/grants físics, HTTP HMAC/CSRF/actor, pantalla i navegador, proveïdor real de regla/preu/AP, SMTP/outbox, PDF i export amb dades sintètiques de punta a punta, Redsys, AEAT, DEV/PRE/PROD, DDL, FTP o flags. **Proves d'entorn ajornades**, sense inferir PASS.
@@ -69,3 +69,5 @@ El **nucli de registre, comprovació de revisió, preparació de la línia i ofe
 ### Enduriment posterior del binder (mateixa PR)
 
 Ara el binder exigeix estats pendents explícitament configurats, moneda EUR, snapshot documental segur i hash d'actor, a més de la revisió UC-116 i la cotització versionada. Cinc regressions negatives noves per estat, moneda, regla i absència de configuració: **27/27 PASS**. PHP lint PASS. El resultat continua sent només un import associat al cas, **no** una aplicació a WEB ni permís de cobrament.
+
+**Guarda addicional sense regla de compatibilitat aprovada:** per una mateixa operació i beneficiari, el registre no admet una segona categoria documental distinta amb requestId nou. S'exigeix reconciliació explícita, no acumulació implícita. Cas negatiu afegit: **25/25 PASS**; total nou **88 PASS / 0 FAIL**.
