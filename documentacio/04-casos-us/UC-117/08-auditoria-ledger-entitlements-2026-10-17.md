@@ -14,17 +14,17 @@
 
 | Ruta | Blob revisat | Funció |
 | --- | --- | --- |
-| `sif/src/Service/CommercialEntitlementLifecycleAudit.php` | `71cb3ffeeb0e9c2e46950f0947a2cde727e4e406` | Vuit recomptes estructurals de només lectura; comprova InnoDB i transacció existent; no exposa titular, codi, hash, UUID o import |
+| `sif/src/Service/CommercialEntitlementLifecycleAudit.php` | `134081ebbf29a7248ba33a393cadbbe94e899677` | Nou recomptes estructurals de només lectura; comprova InnoDB i transacció existent; no exposa titular, codi, hash, UUID o import |
 | `sif/scripts/audit-uc117-entitlement-lifecycle.php` | `279b8525c7d9538f663ac59b2a7fc5cf55302813` | CLI privat amb `--read-only`, mapatge explícit SIF_ENV/BD, opt-in addicional per inspeccionar producció, `SET TRANSACTION READ ONLY`, rollback |
-| `sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php` | `f8b48955e0a4bf8f9756e33834e4c047743decbe` | Proves reals del component PHP amb protocol PDO simulat, sense motor ni connexions MySQL |
+| `sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php` | `e66036d1ea330d295ce1cc44057f887301258ebd` | Proves reals del component PHP amb protocol PDO simulat, sense motor ni connexions MySQL |
 
-Els vuit recomptes cobreixen volum de drets/esdeveniments, consum sense dada de consum/operació, reserva sense data, expiració anterior a emissió, event de consum sense operació, duplicat `UUID_ENTITLEMENT+ACTION+CAUSATION_ID` i consum sense event coincident. Els recomptes són **indicis estructurals**; un legacy backfill pot requerir investigació humana. Mai es repara una fila automàticament.
+Els nou recomptes cobreixen volum de drets/esdeveniments, drets sense cap esdeveniment, consum sense dada de consum/operació, reserva sense data, expiració anterior a emissió, event de consum sense operació, duplicat `UUID_ENTITLEMENT+ACTION+CAUSATION_ID` i consum sense event coincident. Els recomptes són **indicis estructurals**; un legacy backfill pot requerir investigació humana. Mai es repara una fila automàticament.
 
 **No hi ha endpoint web nou, ni INSERT/UPDATE/DELETE, ni numeració fiscal, ni emissió de correus, ni nous flags**. Aquest script s'executa manualment en CLI només quan l'operador ha configurat un entorn autoritzat. El retorn `structural_checks_passed=true` **no** vol dir UC-117 implementada, GO comercial, fiscal o de release.
 
 ## Comprovacions executades
 
-- PHP 8.4.24, `php sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php`: **14/14 PASS**, amb PDO fake. Inclou esquema no InnoDB, transacció absent, valors no enters, overflow, fallada de consulta, incidències múltiples, esquema buit, consulta SELECT-only i privadesa.
+- PHP 8.4.24, `php sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php`: **16/16 PASS**, amb PDO fake. Inclou esquema no InnoDB, transacció absent, valors no enters, overflow, fallada de consulta, incidències múltiples, esquema buit, ledger amb drets però zero esdeveniments, drets orfes sense traça, consulta SELECT-only i privadesa.
 - `php -l` sobre els **3 PHP**: **3/3 PASS**.
 - CLI sense `--read-only`: **REFUSED, exit 2**. El fitxer `sif/src/autoload.php` s'ha simulat en el checkout offline per reproduir la càrrega de classes, **no** s'ha editat al repositori.
 - Comparació Git blob local/remot: **3/3 idèntics** als SHA de la taula.
@@ -51,4 +51,4 @@ Es requereixen `SIF_ENV` coherent i `SIF_DB_DSN`; l'objectiu és `sif_dev`, `sif
 
 Afegit `sif/tests/run-uc117-audit-cli-synthetic-test.php` (blob `d841e7284840627de35aab573c934814ac952477`) a la mateixa PR. El test reconstrueix els **dos fitxers reals** del servei i l'entrada CLI, però substitueix la fàbrica de connexions i el PDO per dobles; executa subprocessos PHP reals amb una configuració completament fictícia. **7/7 PASS**: DEV `sif_dev`, falta de `--read-only`, BD que no correspon a l'entorn, PRODUCCIÓ denegada sense confirmació explícita, PRODUCCIÓ en mode inspecció explicitat i TEST/PRE als seus esquemes. No hi ha xarxa, MySQL ni cap crida real a un servidor. `php -l` del nou test PASS; blob local/remot coincident.
 
-**Total nou d'aquest lot:** 14 proves del servei amb PDO simulat + 7 comprovacions de l'entrada CLI simulada = **21 PASS offline**, i 4/4 lints PHP. Les dues suites s'han executat amb PHP 8.4.24 i no acrediten concurrència, esquema real, operacions de domini, producció ni fiscalitat.
+**Total nou d'aquest lot:** 16 proves del servei amb PDO simulat + 7 comprovacions de l'entrada CLI simulada = **23 PASS offline**, i 4/4 lints PHP. Les dues suites s'han executat amb PHP 8.4.24 i no acrediten concurrència, esquema real, operacions de domini, producció ni fiscalitat.
