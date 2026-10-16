@@ -87,6 +87,11 @@ try {
         'country absent from XSD' => [$badCountry, 422],
         'unrepresentable NIF' => [$badNif, 422],
     ];
+    foreach (["AA\u{FFFE}BB", "AA\u{FFFF}BB", "AA\xC3\x28BB"] as $index => $invalid) {
+        $recipient = $foreign;
+        $recipient['nif'] = $invalid;
+        $cases['XML-invalid document ' . $index] = [$recipient, 422];
+    }
     foreach (['F1', 'R1', 'R3', 'R4'] as $type) {
         foreach ($cases as $label => [$recipient, $code]) {
             $candidate = $payload;

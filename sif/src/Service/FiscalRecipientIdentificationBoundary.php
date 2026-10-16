@@ -32,7 +32,10 @@ final class FiscalRecipientIdentificationBoundary
 
         $document = $billing['nif'] ?? null;
         if (!is_string($document) || trim($document) === ''
-            || preg_match('/[\x00-\x1F\x7F<>]/', $document) === 1) {
+            || preg_match('/[\x00-\x1F\x7F<>]/', $document) === 1
+            // An XML string cannot contain invalid UTF-8, U+FFFE or U+FFFF.
+            // Reject before any invoice is frozen, not in the later codec.
+            || preg_match('/\A[\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $document) !== 1) {
             throw SifException::validation('Invalid UC087 recipient identification value');
         }
         $document = trim($document);

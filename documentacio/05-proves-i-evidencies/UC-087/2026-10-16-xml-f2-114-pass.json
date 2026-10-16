@@ -1,0 +1,83 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-16",
+  "base_main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent_candidate": "b34cae5f7c7940c5bff24b8cacc34dc359067acb",
+  "runtime": "PHP 8.3.6; real mbstring and DOM extensions loaded via CLI only",
+  "positive_cases": 114,
+  "focal_cases": 108,
+  "existing_unit_cases": 6,
+  "results": [
+    {
+      "runner": "sif/tests/run-uc087-recipient-no-db.php",
+      "exit_code": 0,
+      "stdout": "PASS domicile ES NIF\nPASS default ES if omitted\nPASS resident FR Spanish NIF explicitly classified\nPASS resident FR type absent\nPASS null country not default\nPASS country invalid\nPASS country must be uppercase canonical\nPASS document country must be canonical\nPASS NIF non-9\nPASS other type absent id country\nPASS foreign with issuer ES blocked\nPASS passport document preserves case and punctuation\nPASS VAT other country separate residence\nPASS not approved 07\nPASS invalid type\nPASS other too long\nPASS other XML injection\nPASS NIF mixed with other IDCountry\nPASS flag OFF fails before issue\nPASS NIF abroad needs no flag\nPASS gate accepts classified foreign only with flag enabled\nPASS gate disabled again blocks new issuance\nPASS XML-invalid document before issuance 0\nPASS XML-invalid document before issuance 1\nPASS XML-invalid document before issuance 2\nUC087 no-DB 25 cases 25/25 PASS\n",
+      "stderr": ""
+    },
+    {
+      "runner": "sif/tests/run-uc087-country-xsd-no-db.php",
+      "exit_code": 0,
+      "stdout": "UC087 country/XSD parity: 9/9 PASS\n",
+      "stderr": ""
+    },
+    {
+      "runner": "sif/tests/run-uc087-issuance-boundaries-no-db.php",
+      "exit_code": 0,
+      "stdout": "PASS UC087 boundary: NIF abroad survives validator unchanged\nPASS UC087 boundary: frozen billing preserves domicile and explicit type\nPASS UC087 boundary: validator F1: unclassified foreign domicile\nPASS UC087 boundary: validator F1: classified passport with gate OFF\nPASS UC087 boundary: validator F1: country absent from XSD\nPASS UC087 boundary: validator F1: unrepresentable NIF\nPASS UC087 boundary: validator F1: XML-invalid document 0\nPASS UC087 boundary: validator F1: XML-invalid document 1\nPASS UC087 boundary: validator F1: XML-invalid document 2\nPASS UC087 boundary: validator R1: unclassified foreign domicile\nPASS UC087 boundary: validator R1: classified passport with gate OFF\nPASS UC087 boundary: validator R1: country absent from XSD\nPASS UC087 boundary: validator R1: unrepresentable NIF\nPASS UC087 boundary: validator R1: XML-invalid document 0\nPASS UC087 boundary: validator R1: XML-invalid document 1\nPASS UC087 boundary: validator R1: XML-invalid document 2\nPASS UC087 boundary: validator R3: unclassified foreign domicile\nPASS UC087 boundary: validator R3: classified passport with gate OFF\nPASS UC087 boundary: validator R3: country absent from XSD\nPASS UC087 boundary: validator R3: unrepresentable NIF\nPASS UC087 boundary: validator R3: XML-invalid document 0\nPASS UC087 boundary: validator R3: XML-invalid document 1\nPASS UC087 boundary: validator R3: XML-invalid document 2\nPASS UC087 boundary: validator R4: unclassified foreign domicile\nPASS UC087 boundary: validator R4: classified passport with gate OFF\nPASS UC087 boundary: validator R4: country absent from XSD\nPASS UC087 boundary: validator R4: unrepresentable NIF\nPASS UC087 boundary: validator R4: XML-invalid document 0\nPASS UC087 boundary: validator R4: XML-invalid document 1\nPASS UC087 boundary: validator R4: XML-invalid document 2\nPASS UC087 boundary: freeze: unclassified foreign domicile\nPASS UC087 boundary: registration before PDO: unclassified foreign domicile\nPASS UC087 boundary: freeze: classified passport with gate OFF\nPASS UC087 boundary: registration before PDO: classified passport with gate OFF\nPASS UC087 boundary: freeze: country absent from XSD\nPASS UC087 boundary: registration before PDO: country absent from XSD\nPASS UC087 boundary: freeze: unrepresentable NIF\nPASS UC087 boundary: registration before PDO: unrepresentable NIF\nPASS UC087 boundary: freeze: XML-invalid document 0\nPASS UC087 boundary: registration before PDO: XML-invalid document 0\nPASS UC087 boundary: freeze: XML-invalid document 1\nPASS UC087 boundary: registration before PDO: XML-invalid document 1\nPASS UC087 boundary: freeze: XML-invalid document 2\nPASS UC087 boundary: registration before PDO: XML-invalid document 2\nPASS UC087 boundary: original payload and frozen identity remain immutable\nUC087 issuance boundaries no-DB: 45 PASS\n",
+      "stderr": ""
+    },
+    {
+      "runner": "sif/tests/run-uc087-aeat-mapper-no-db.php",
+      "exit_code": 0,
+      "stdout": "PASS UC087 mapper: ES NIF unchanged\nPASS UC087 mapper: monetary precision preserved\nPASS UC087 mapper: FR resident with Spanish NIF\nPASS UC087 mapper: passport maps IDOtro, never NIF\nPASS UC087 mapper: VAT country independent of residence\nPASS UC087 mapper: foreign ID without type rejected\nPASS UC087 mapper: official XSD validates recipient IDOtro\nPASS UC087 mapper: type 02 has only IDOtro and preserves document\nPASS UC087 mapper: type 02 official XSD and UTF-8 roundtrip\nPASS UC087 mapper: type 03 has only IDOtro and preserves document\nPASS UC087 mapper: type 03 official XSD and UTF-8 roundtrip\nPASS UC087 mapper: type 04 has only IDOtro and preserves document\nPASS UC087 mapper: type 04 official XSD and UTF-8 roundtrip\nPASS UC087 mapper: type 05 has only IDOtro and preserves document\nPASS UC087 mapper: type 05 official XSD and UTF-8 roundtrip\nPASS UC087 mapper: type 06 has only IDOtro and preserves document\nPASS UC087 mapper: type 06 official XSD and UTF-8 roundtrip\nPASS UC087 mapper: F2 keeps prior recipient policy without new classification\nPASS UC087 mapper: F2 official XSD still validates\nPASS UC087 mapper: F2 retains original NIF shape check\nPASS UC087 mapper: XML-invalid document rejected before codec 0\nPASS UC087 mapper: XML-invalid document rejected before codec 1\nPASS UC087 mapper: XML-invalid document rejected before codec 2\nPASS UC087 mapper: R1/I classified snapshot produces XSD-valid XML\nPASS UC087 mapper: R1/S classified snapshot produces XSD-valid XML\nPASS UC087 mapper: R3/I classified snapshot produces XSD-valid XML\nPASS UC087 mapper: R3/S classified snapshot produces XSD-valid XML\nPASS UC087 mapper: R4/I classified snapshot produces XSD-valid XML\nPASS UC087 mapper: R4/S classified snapshot produces XSD-valid XML\nUC087 AEAT mapper no-DB: 29 PASS\n",
+      "stderr": ""
+    },
+    {
+      "runner": "AeatCentralFiscalMapperTest public test methods via Reflection",
+      "exit_code": 0,
+      "stdout": "PASS testMapsExemptSnapshotAndProducesXsdValidRecord\nPASS testMapsTaxableAndNonSubjectDetails\nPASS testRejectsExemptLineWithoutExplicitAeatReason\nPASS testRejectsOperationDateAfterIssueDate\nPASS testMapsIncrementalRectificationIdentity\nPASS testSubstitutiveRectificationRequiresAndMapsOriginalAmounts\nExisting central mapper: 6 PASS\n",
+      "stderr": ""
+    }
+  ],
+  "sources": [
+    {
+      "path": "sif/src/Aeat/FiscalMapper.php",
+      "blob_sha": "fa439b16f6f47334600e64b434f3285e323334db"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "blob_sha": "8f374786d4cf3fa8dab254e5e104cbb05f449588"
+    },
+    {
+      "path": "sif/tests/run-uc087-recipient-no-db.php",
+      "blob_sha": "7fb1a767c2d23339f4f1131b8c24f8abe619a0eb"
+    },
+    {
+      "path": "sif/tests/run-uc087-country-xsd-no-db.php",
+      "blob_sha": "3254b704caab01814673ac1e3bcecde4ae25e0f8"
+    },
+    {
+      "path": "sif/tests/run-uc087-issuance-boundaries-no-db.php",
+      "blob_sha": "502758e013165ca82276a9bb6b4c26d15cb6ed77"
+    },
+    {
+      "path": "sif/tests/run-uc087-aeat-mapper-no-db.php",
+      "blob_sha": "bdad10345d2e72ff8771928a0354e5b7f8e8a1f2"
+    },
+    {
+      "path": "sif/tests/Unit/AeatCentralFiscalMapperTest.php",
+      "blob_sha": "c4f4f080393278d5e2d5b92cde254cd05cd08633"
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    }
+  ],
+  "negative_control": "Parent core blobs reject F2 without classification and accept U+FFFE: two reproduced failures before correction",
+  "environment": "MySQL/HTTP/Redsys/AEAT/PDF/QR/SMTP/hosting not executed; no flag activation",
+  "status": "PARTIAL / NO-GO"
+}

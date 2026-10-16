@@ -5,6 +5,9 @@ $bill=['country'=>'ES','nif'=>'12345678Z'];
 $passes=0;
 function yes(string $case, callable $call, $expected=null):void{global $passes;$v=$call();if($expected!==null && $v!==$expected)throw new RuntimeException($case.' result '.json_encode($v));echo "PASS $case\n";$passes++;}
 function reject(string $case, callable $call, int $code):void{global $passes;try{$call();}catch(Prisma\Sif\Exception\SifException $e){if($e->getCode()!==$code)throw new RuntimeException("$case code=".$e->getCode()); echo "PASS $case\n";$passes++;return;}throw new RuntimeException("$case accepted");}
+$previousGate = getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+try {
 yes('domicile ES NIF',fn()=>Guard::toAeatIdentifier($bill),['NIF'=>'12345678Z']);
 yes('default ES if omitted',fn()=>Guard::toAeatIdentifier(['nif'=>'12345678Z']),['NIF'=>'12345678Z']);
 yes('resident FR Spanish NIF explicitly classified',fn()=>Guard::toAeatIdentifier(['nif'=>'12345678z','country'=>'FR','id_type'=>'NIF']),['NIF'=>'12345678Z']);
@@ -28,5 +31,13 @@ yes('NIF abroad needs no flag',function(){ Guard::assertReadyToIssue(['country'=
 putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=1');
 yes('gate accepts classified foreign only with flag enabled',function(){Guard::assertReadyToIssue(['country'=>'FR','nif'=>'a-1234/7','id_type'=>'03','id_country'=>'FR']);return true;},true);
 putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
-reject('replay after flag disabled rejects',fn()=>Guard::assertReadyToIssue(['country'=>'FR','nif'=>'a-1234/7','id_type'=>'03','id_country'=>'FR']),409);
-echo "UC087 no-DB 22 cases $passes/22 PASS\n";
+reject('gate disabled again blocks new issuance',fn()=>Guard::assertReadyToIssue(['country'=>'FR','nif'=>'a-1234/7','id_type'=>'03','id_country'=>'FR']),409);
+foreach (["AA\u{FFFE}BB", "AA\u{FFFF}BB", "AA\xC3\x28BB"] as $index => $invalid) {
+    reject('XML-invalid document before issuance ' . $index,
+        fn()=>Guard::toAeatIdentifier(['country'=>'FR','nif'=>$invalid,'id_type'=>'03','id_country'=>'FR']),422);
+}
+echo "UC087 no-DB 25 cases $passes/25 PASS\n";
+} finally {
+    putenv($previousGate === false ? 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED'
+        : 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED=' . $previousGate);
+}

@@ -49,6 +49,7 @@ $snapshot = [
         'installation_id' => 'LOCAL-TEST'],
 ];
 $mapper = new FiscalMapper();
+$baseline = $snapshot;
 $standard = $mapper->map($snapshot);
 $recipient = $standard['aeat_fields']['Destinatarios']['IDDestinatario'][0];
 uc087MapPass('ES NIF unchanged', $recipient === ['NombreRazon' => 'Client Exemple', 'NIF' => '12345678Z']);
@@ -85,5 +86,70 @@ uc087MapPass('official XSD validates recipient IDOtro',
     str_contains($xml, '<sf:IDType>03</sf:IDType>')
     && str_contains($xml, '<sf:CodigoPais>FR</sf:CodigoPais>')
     && str_contains($xml, '<sf:ID>pA-1234/7</sf:ID>'));
+
+// All supported IDOtro representations must survive the real XML/XSD codec.
+// These synthetic examples prove representation only, never fiscal eligibility.
+foreach (['02', '03', '04', '05', '06'] as $idType) {
+    $candidate = $baseline;
+    $candidate['invoice']['billing'] = ['name' => 'Synthetic foreign recipient',
+        'nif' => 'éA&123/7', 'country' => 'DE', 'id_type' => $idType, 'id_country' => 'FR'];
+    $mapped = $mapper->map($candidate);
+    $id = $mapped['aeat_fields']['Destinatarios']['IDDestinatario'][0];
+    uc087MapPass('type ' . $idType . ' has only IDOtro and preserves document',
+        !isset($id['NIF']) && $id['IDOtro'] === [
+            'CodigoPais' => 'FR', 'IDType' => $idType, 'ID' => 'éA&123/7']);
+    $record = (new RecordFactory())->freeze('RegistroAlta', $mapped['aeat_header'],
+        $mapped['aeat_fields'], null, new DateTimeImmutable('2026-10-04T18:00:00+02:00'));
+    $codec = new XmlCodec();
+    $document = $codec->parse($codec->request($record));
+    uc087MapPass('type ' . $idType . ' official XSD and UTF-8 roundtrip',
+        $document->getElementsByTagNameNS(XmlCodec::BASE . 'SuministroInformacion.xsd', 'ID')
+            ->item(0)?->textContent === 'éA&123/7');
+}
+
+$simplified = $baseline;
+$simplified['invoice']['type'] = 'F2';
+$simplified['invoice']['billing']['country'] = 'FR';
+$mapped = $mapper->map($simplified);
+uc087MapPass('F2 keeps prior recipient policy without new classification',
+    !isset($mapped['aeat_fields']['Destinatarios']));
+$record = (new RecordFactory())->freeze('RegistroAlta', $mapped['aeat_header'],
+    $mapped['aeat_fields'], null, new DateTimeImmutable('2026-10-04T18:00:00+02:00'));
+uc087MapPass('F2 official XSD still validates',
+    str_contains((new XmlCodec())->request($record), '<sf:TipoFactura>F2</sf:TipoFactura>'));
+$simplified['invoice']['billing']['nif'] = 'INVALID';
+uc087MapReject('F2 retains original NIF shape check', static fn() => $mapper->map($simplified));
+
+foreach (["AA\u{FFFE}BB", "AA\u{FFFF}BB", "AA\xC3\x28BB"] as $index => $invalid) {
+    $candidate = $baseline;
+    $candidate['invoice']['billing'] = ['name' => 'Synthetic recipient', 'nif' => $invalid,
+        'country' => 'FR', 'id_type' => '03', 'id_country' => 'FR'];
+    uc087MapReject('XML-invalid document rejected before codec ' . $index,
+        static fn() => $mapper->map($candidate));
+}
+
+foreach (['R1', 'R3', 'R4'] as $type) {
+    foreach (['I', 'S'] as $mode) {
+        $candidate = $baseline;
+        $candidate['invoice']['type'] = $type;
+        $candidate['invoice']['number'] = 'R2026/000001';
+        $candidate['invoice']['billing'] = ['name' => 'Synthetic recipient', 'nif' => 'pA-1234/7',
+            'country' => 'FR', 'id_type' => '03', 'id_country' => 'FR'];
+        $candidate['invoice']['rectification'] = ['mode' => $mode,
+            'invoices' => [['issuer_nif' => 'G00000000', 'number' => 'A2026/000001',
+                'issue_date' => '2026-10-03']]];
+        if ($mode === 'S') {
+            $candidate['invoice']['rectification']['original_amounts'] = [
+                'taxable_base' => '120.00', 'iva_import' => '0.00'];
+        }
+        $mapped = $mapper->map($candidate);
+        $record = (new RecordFactory())->freeze('RegistroAlta', $mapped['aeat_header'],
+            $mapped['aeat_fields'], null, new DateTimeImmutable('2026-10-04T18:00:00+02:00'));
+        $xml = (new XmlCodec())->request($record);
+        uc087MapPass($type . '/' . $mode . ' classified snapshot produces XSD-valid XML',
+            str_contains($xml, '<sf:TipoRectificativa>' . $mode . '</sf:TipoRectificativa>')
+            && str_contains($xml, '<sf:ID>pA-1234/7</sf:ID>'));
+    }
+}
 
 echo "UC087 AEAT mapper no-DB: {$passes} PASS\n";

@@ -12,6 +12,12 @@ on:
       - "sif/src/Aeat/FiscalMapper.php"
       - "sif/tests/run-uc087-aeat-mapper-no-db.php"
       - "sif/tests/run-uc087-recipient-no-db.php"
+      - "sif/tests/Unit/AeatCentralFiscalMapperTest.php"
+      - "sif/src/Aeat/RecordFactory.php"
+      - "sif/src/Aeat/RecordHash.php"
+      - "sif/src/Aeat/XmlCodec.php"
+      - "sif/src/Aeat/SchemaManifest.php"
+      - "sif/resources/aeat/**"
       - ".github/workflows/uc087-recipient-no-db.yml"
   push:
     branches:
@@ -31,7 +37,7 @@ jobs:
           php-version: "8.4"
           tools: none
           coverage: none
-          extensions: dom, libxml, xml, xmlwriter
+          extensions: mbstring, dom, libxml, xml, xmlwriter
       - name: Lint changed PHP
         run: |
           php -l sif/src/Service/FiscalRecipientIdentificationBoundary.php
@@ -48,3 +54,6 @@ jobs:
           php sif/tests/run-uc087-recipient-no-db.php
           php sif/tests/run-uc087-country-xsd-no-db.php
           php sif/tests/run-uc087-aeat-mapper-no-db.php
+      - name: Run existing central mapper unit regressions (no DB or network)
+        run: |
+          php -r 'require "sif/tests/bootstrap.php"; $test = new Prisma\Sif\Tests\Unit\AeatCentralFiscalMapperTest(); $passes = 0; foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) { if (str_starts_with($method->getName(), "test")) { $method->invoke($test); ++$passes; } } if ($passes === 0) { throw new RuntimeException("No central mapper tests executed"); } echo "Central mapper: {$passes} PASS\n";'

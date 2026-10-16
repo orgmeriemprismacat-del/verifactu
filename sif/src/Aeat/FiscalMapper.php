@@ -35,7 +35,7 @@ final class FiscalMapper
             $this->requiredString($invoice, 'issued_at', 'invoice issue timestamp')
         );
         $number = $this->requiredString($invoice, 'number', 'invoice number');
-        $billing = $this->billing($this->requiredArray($invoice, 'billing'));
+        $billing = $this->billing($this->requiredArray($invoice, 'billing'), $type !== 'F2');
         $totals = $this->requiredArray($invoice, 'totals');
         $lines = $this->requiredArray($invoice, 'lines');
 
@@ -351,10 +351,18 @@ final class FiscalMapper
         return $result;
     }
 
-    private function billing(array $billing): array
+    private function billing(array $billing, bool $identifyRecipient): array
     {
         $name = $this->requiredString($billing, 'name', 'billing name');
         $this->textLength($name, 120, 'billing name');
+
+        if (!$identifyRecipient) {
+            // F2 omits Destinatarios. Preserve its pre-UC087 billing shape
+            // checks without adding foreign-document classification to it.
+            $nif = strtoupper($this->requiredString($billing, 'nif', 'billing NIF'));
+            $this->nif($nif, 'billing NIF');
+            return ['name' => $name, 'identifier' => ['NIF' => $nif]];
+        }
 
         // Only the classified, frozen recipient identity enters AEAT.
         // Do not infer document type from postal/fiscal country.
