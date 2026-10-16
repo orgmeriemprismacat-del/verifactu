@@ -10,6 +10,7 @@ final class FakeUc107MutexStore implements Uc107EnrollmentMutexStore
     public bool $failLookup = false;
     public bool $owned = true;
     public bool $loseOwnerAfterLookup = false;
+    public bool $failRelease = false;
     public function acquire(string $lockName, int $timeoutSeconds): bool
     {
         $this->events[] = 'lock';
@@ -27,7 +28,10 @@ final class FakeUc107MutexStore implements Uc107EnrollmentMutexStore
         if ($this->loseOwnerAfterLookup) $this->owned = false;
         return $this->found;
     }
-    public function release(string $lockName): void { $this->events[] = 'unlock'; }
+    public function release(string $lockName): void {
+        $this->events[] = 'unlock';
+        if ($this->failRelease) throw new RuntimeException('unlock unavailable');
+    }
 }
 
 $n = 0;
@@ -111,6 +115,47 @@ try {
 } catch (RuntimeException $expected) {
     $check($expected->getMessage() === 'UC107_PERSISTENCE_NOT_CONFIRMED', 'uncertain persist');
     $check($store->events === ['lock','owned','query','owned','owned','unlock'], 'uncertain persist unlock');
+}
+// Release failure must block a successful return (persisted write is uncertain).
+$store = new FakeUc107MutexStore(); $store->failRelease = true;
+try {
+    Uc107EnrollmentMutex::run($store, $id, static fn (): array => ['persisted' => true]);
+    throw new LogicException('expected unlock failure');
+} catch (RuntimeException $expected) {
+    $check($expected->getMessage() === 'unlock unavailable', 'unlock failure blocks success');
+    $check($store->events === ['lock','owned','query','owned','owned','unlock'], 'unlock after completed writer');
+}
+// If the callback fails AND cleanup fails, preserve both independently.
+$store = new FakeUc107MutexStore(); $store->failRelease = true;
+try {
+    Uc107EnrollmentMutex::run($store, $id, static function (): array {
+        throw new RuntimeException('smtp uncertain');
+    });
+    throw new LogicException('expected dual failure');
+} catch (Uc107LockCleanupException $expected) {
+    $check($expected->getMessage() === 'UC107_UNLOCK_FAILED_AFTER_ERROR', 'dual failure is typed');
+    $check($expected->getPrevious()?->getMessage() === 'smtp uncertain', 'primary SMTP failure retained');
+    $check($expected->unlockFailure()->getMessage() === 'unlock unavailable', 'unlock failure retained');
+    $check($store->events === ['lock','owned','query','owned','unlock'], 'dual failure tried cleanup');
+}
+// A disconnected MySQL session can fail ownership and then fail unlock too.
+$store = new FakeUc107MutexStore(); $store->owned = false; $store->failRelease = true;
+try {
+    Uc107EnrollmentMutex::run($store, $id, static fn (): array => ['persisted' => true]);
+    throw new LogicException('expected connection+unlock error');
+} catch (Uc107LockCleanupException $expected) {
+    $check($expected->getPrevious()?->getMessage() === 'UC107_LOCK_OWNERSHIP_LOST', 'lost lock retained as primary');
+    $check($expected->unlockFailure()->getMessage() === 'unlock unavailable', 'secondary loss retained');
+    $check($store->events === ['lock','owned','unlock'], 'no writer after lost connection');
+}
+// A pre-existing enrollment should not be returned as REVIEW if unlock fails.
+$store = new FakeUc107MutexStore(); $store->found = true; $store->failRelease = true;
+try {
+    Uc107EnrollmentMutex::run($store, $id, static fn (): array => ['persisted' => true]);
+    throw new LogicException('expected unlock error on review');
+} catch (RuntimeException $expected) {
+    $check($expected->getMessage() === 'unlock unavailable', 'unlock failure blocks review');
+    $check($store->events === ['lock','owned','query','unlock'], 'review path cleanup attempted');
 }
 foreach ([['dni'=>''],['any'=>'20A6'], ['dni'=>['wrong']],['mes'=>"\0"],['curs'=>str_repeat('x',11)],['dni'=>'Á1234'],['curs'=>'TÉA']] as $bad) {
     $store = new FakeUc107MutexStore();
