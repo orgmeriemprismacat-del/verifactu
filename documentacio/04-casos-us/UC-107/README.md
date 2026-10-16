@@ -18,3 +18,12 @@
 - [Diagnòstic SQL de només lectura](../../../web/database/diagnostics/UC107_POSSIBLE_DUPLICATE_ENROLLMENTS_READ_ONLY.sql) — no executat a MySQL.
 
 **Les PR #937 i #900 ja s'han fusionat; NO s'ha acreditat desplegament, FTP, migració ni activació d'UC-107.** La regla de clau i estats **ja està ratificada**; resten el wiring, la recuperació, l'autorització i les **proves finals diferides**. UC-115 està pausada.
+
+
+### Continuació executable UC107 — 16/10/2026, candidats no integrats
+
+El lot #990 (`fa5d8405af804b47b7f77efa827666231a6a28ce`) afegeix rebut privat vinculat a una capacitat de navegador, POST dels writers, replay sense repetir alta/IDPAG/SMTP i retirada del precheck anònim amb 410. Conserva el journal UC106 i totes les comprovacions SMTP del commit concurrent e71f09b574ba5ba11803bb2d1c9baf7eed9e3707; són responsabilitats diferents: traça operativa i rebut idempotent recuperable.
+
+Els deltes compartits s'han aplicat als fronts propietaris: #954 (`340a7b4b4a167e2fa7e24ac84ed89085c4eff81d`) per PACK/GRUP, #957 (`720256a4b805d1f6c1547b44838570e31968a998`) per al client CURS i #967 (`997f310279eb5b8d46a1d7b17ff583def5ab70c1`) per al manifest. Cap còpia competidora d'aquests fitxers a #990. Dossier vigent de la candidata: [08 · replay privat i escriptors compartits](https://github.com/orgmeriemprismacat-del/verifactu/blob/fa5d8405af804b47b7f77efa827666231a6a28ce/documentacio/04-casos-us/UC-107/08-replay-privat-i-escriptors-compartits-2026-10-16.md).
+
+Regla de negoci **ja acordada**, sense nova decisió pendent de clau/estats. Implementació només EN BRANQUES; main continua sent el seu propi estat. Les dues migracions de traça/rebut són **preparades, no aplicades**. 22 PHP i quatre JavaScript amb sintaxi comprovada; models i proves funcionals UC107 **NO EXECUTATS**, ajornats al final. REGAL/AMICS continuen aparcats. Ni aquesta documentació ni els commits acrediten tancament global, integració, hosting, proves físiques, merge o desplegament.
