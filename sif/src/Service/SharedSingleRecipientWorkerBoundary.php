@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Fail closed while the shared PACK/GRUP worker supports a single fiscal
+ * recipient. A map of recipients is not permission to collapse their invoices
+ * onto the one confirmed_billing field. The future N-F1/one-CHARGE executor
+ * must use its own fully verified, atomic route instead.
+ *
+ * This guard does not infer fiscal recipients from student or payer identity.
+ */
+final class SharedSingleRecipientWorkerBoundary
+{
+    public static function assertSupported(array $snapshot, string $sourceType): void
+    {
+        if (!in_array($sourceType, ['PACK', 'GRUP'], true)) {
+            throw SifException::validation('Unsupported shared receipt source');
+        }
+
+        foreach ([
+            'confirmed_pack_recipients',
+            'confirmed_group_recipients',
+            'confirmed_recipients',
+            'confirmed_fiscal_recipients',
+            'billing_recipients',
+            'recipient_partitions',
+            'recipient_map',
+        ] as $key) {
+            if (array_key_exists($key, $snapshot)) {
+                self::unsupported();
+            }
+        }
+
+        $scopeKey = $sourceType === 'PACK' ? 'confirmed_pack_scope' : 'confirmed_group_scope';
+        $scope = $snapshot[$scopeKey] ?? null;
+        if (is_array($scope)) {
+            foreach (['recipients', 'billing_recipients', 'recipient_partitions', 'recipient_map'] as $key) {
+                if (array_key_exists($key, $scope)) {
+                    self::unsupported();
+                }
+            }
+        }
+
+        if (isset($snapshot['items'])) {
+            if (!is_array($snapshot['items'])) {
+                throw SifException::validation('Invalid frozen shared receipt items');
+            }
+            foreach ($snapshot['items'] as $item) {
+                if (!is_array($item)) {
+                    throw SifException::validation('Invalid frozen shared receipt item');
+                }
+                foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+                    if (array_key_exists($key, $item)) {
+                        self::unsupported();
+                    }
+                }
+            }
+        }
+    }
+
+    private static function unsupported(): never
+    {
+        throw SifException::conflict(
+            'Multi-recipient frozen fiscal scope requires an audited N-invoice/one-CHARGE executor'
+        );
+    }
+}
