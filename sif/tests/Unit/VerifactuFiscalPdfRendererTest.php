@@ -819,6 +819,9 @@ final class VerifactuFiscalPdfRendererTest
             'country' => 'ES',
         ], (array) ($payload['billing'] ?? []));
         $snapshot['payload']['billing'] = $payload['billing'];
+        // The test fixture mirrors immutable issuance data. An intentionally
+        // divergent snapshot must be constructed in the individual test.
+        $snapshot['payload']['fiscal_snapshot']['invoice']['billing'] = $payload['billing'];
         $fiscalDay = substr((string) $invoice['issued_at'], 0, 10);
         $parts = explode('-', $fiscalDay);
         $details = [];
