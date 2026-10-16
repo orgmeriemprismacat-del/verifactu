@@ -188,10 +188,16 @@ try {
             ]);
             return;
         }
+        // Never escalate the shared SIF_LEGACY_DB read-only account.
+        // This additional WEB credential may update only VALID_DESC in DEV.
+        $writerDb = ConnectionFactory::makeUsocSecretaryWriter($config);
+        if ((string) $writerDb->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
+            throw SifException::unavailable('UC-019 writer database is not web_dev');
+        }
         JsonResponse::send([
             'ok' => true,
             'decision' => $secretary->decide(
-                $db, $legacyDb,
+                $db, $legacyDb, $writerDb,
                 requiredRequestId($payload['request_id'] ?? null),
                 $idInsc,
                 desiredValidDesc($payload['desired_valid_desc'] ?? null),
