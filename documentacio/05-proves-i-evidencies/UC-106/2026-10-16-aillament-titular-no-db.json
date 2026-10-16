@@ -135,5 +135,31 @@
       "Full UC107-FIN acceptance deferred to the end of development"
     ],
     "no_environment_mutations": true
+  },
+  "owner_schema_increment": {
+    "branch_head_before_evidence": "c1544811f92041317dba7dab27a8fdf1f89350ed",
+    "baseline_main_on_new_contract": "b3673d625adf2ded061e26f5eda278ae0b26a674",
+    "diagnostic_blob": "84fd7f6c89bc80f0bd90d97b65657c03c38fd7ae",
+    "node_runner_blob": "4a8e1f16bd87dd30142700613b48957bdcf3374f",
+    "static_checks": {
+      "status": "PASS",
+      "count": 15,
+      "source": "GitHub source blobs evaluated with JavaScript assertions in connector runtime",
+      "note": "not native node execution or deployment"
+    },
+    "reference_sources": {
+      "legacy_bootstrap": "3bd79d719f7fea584112a419430c0820b1aed395",
+      "greenfield": "1268df21ce052bd17ee21cf10786d45a0f9bceab",
+      "academic_writer_at_branch": "1ed5040aa695d1c281ead8975a10d17ba2aa89f5",
+      "campus_session": "7b65eaa38af279ea19da374377021e2ec8d42300"
+    },
+    "limits": [
+      "real physical WEB.usuari datatype, collations and indexes unknown",
+      "real Moodle-to-WEB account mapping not verified",
+      "diagnostic read-only SQL not executed against DEV/PRE/PROD",
+      "Node CLI native runner not executed",
+      "current CI not certified",
+      "no schema, secrets, notifications, Redsys, AEAT or hosting changes"
+    ]
   }
 }
