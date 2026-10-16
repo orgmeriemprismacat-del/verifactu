@@ -20,8 +20,8 @@
     "synthetic_data": true
   },
   "verified_blobs": {
-    "intranet/SifUc004IssueRequestValidator.php": "f47e7c125a1495d229ea9ed252332dd5593d3840",
-    "intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php": "11266007b0aae9c67a7d27653a20e07064484d76",
+    "intranet/SifUc004IssueRequestValidator.php": "11fb3ae75fd2a25162faf7c9fd6c9874f2a85bf3",
+    "intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php": "58f38c371b492cd36b9c21bfb87206254e40a5d0",
     "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php": "8d6322ad3e873bef89d382b9dabbc84a4f0073de",
     "sif/tests/run-uc069-sif-http-consent-no-db.php": "8fe3bbb64fd208d0f6c1f22d1c9ea6f7bcffccf0",
     "sif/src/Service/InvoiceBeforePaymentProvinceInput.php": "8b2c341b53d72abc3f4316724adfaec7468d75f1",
@@ -42,9 +42,9 @@
     {
       "command": "php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php",
       "result": "PASS",
-      "passed": 33,
+      "passed": 34,
       "failed": 0,
-      "notes": "Exact repository test + exact request validator; UTF-8 invalid, 500/501 characters, V1 preview/V2 consent."
+      "notes": "Exact repository test + exact request validator; UTF-8 invalid, 500/501 characters, V1 preview/V2 consent. Additional JSON-object inscription_ids negative vector (SIF array_is_list parity)."
     },
     {
       "command": "php -n sif/tests/diagnostics/uc069-web-recipient-contract.php <#945-policy> <#942-src>",
@@ -72,5 +72,14 @@
     "hosting DEV PRE PROD",
     "deployment/FTP/schema migration/flag activation"
   ],
-  "conclusion": "Candidate owner PR #944 improved and tested locally; not integrated, not deployed, UC-069 globally PARTIAL."
+  "conclusion": "Candidate owner PR #944 improved and tested locally; not integrated, not deployed, UC-069 globally PARTIAL.",
+  "previous_run": {
+    "passed_sif": 14,
+    "passed_intranet": 33,
+    "intranet_runner_blob": "11266007b0aae9c67a7d27653a20e07064484d76",
+    "comment": "Historical local PASS before typed JSON object/list parity correction."
+  },
+  "additional_implementation_commit": "5be31fa6eed03c348f973df168cfd9907d7ec60d",
+  "additional_regression_commit": "cacd48984da1a4fb82f3ba96401177a8aaa161e0",
+  "summary": "14 SIF + 34 INTRANET = 48 real PHP no-DB local passes; 1 scoped cross-front diagnostic PASS, 10 selective PHP lints PASS."
 }
