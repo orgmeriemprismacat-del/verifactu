@@ -1,5 +1,8 @@
 # UC-107 · Revalidació del precheck WEB i defensa conservadora (16/10/2026)
 
+> **REVALIDACIÓ POSTERIOR — SUPERADA PARCIALMENT PER [03](03-precheck-bescanvi-revalidacio-2026-10-16.md).** Aquest dossier conserva l'històric de 66 assercions PHP. El tall següent afegeix sis casos de validació d'entrada (72 PHP), un test V8 de 65 comprovacions del BES CANVIA, la dependència #957 (la #956 ja no modifica el JS principal) i el contracte de resposta estricta. No s'ha integrat el mutex als writers.
+
+
 **Estat: CORRECCIÓ RUNTIME EN BRANCA · GUARDA TRANSACCIONAL NO INTEGRADA · NO-GO.** Aquest document actualitza parcialment el dossier `01-implementacio-mutex-2026-10-16.md` i conserva la traça inicial del dossier 00. No és un GO del procediment d'inscripció, pagament ni facturació.
 
 ## Baseline, font i solapaments
