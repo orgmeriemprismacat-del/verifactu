@@ -55,6 +55,8 @@ Aquestes consultes **no poden detectar una intenció de navegador falsament reet
 
 **Evidència declarada en les branques, no repetida en aquesta revalidació:** #929 documenta 24 unitàries SIF, 52 comprovacions de payload, 18 connector, 10 captura signatura i 12 lints. En combinació, #903 documenta 15 proves de derivació i 21 proves de resultat/ACK. No sumar aquests PASS com E2E ni com proves executades pel nou tall; els estats CI de HEAD consultats no aporten verificació concloent.
 
+**Estat CI observat en aquesta revalidació (no és una prova funcional reproduïda):** GitHub Actions mostra `conclusion=failure` per `Reviewed course installment integration` i `SIF checks` al HEAD de #929, #903 i al commit `3f1e47f5b204b410623348262d61a273756ccc37` d'aquest lot. A la inspecció de jobs les etapes són `steps=null`, i la consulta individual retorna `steps=[]`; no es pot identificar cap prova PHP/MySQL executada ni atribuir la fallada al codi de la UC. **CI: FAIL administratiu/runner observat. Proves del job: NO EXECUTAT o no evidenciat, no FAIL de test.** Cal resoldre la disponibilitat de runners/logs abans d'acceptar els gates.
+
 ## Pendents que no s'han de resoldre en competència
 
 - **Codi d'UC-023 ja cobert per #929:** validar la rebase sobre main i les proves de l'envelope, builder, auditoria, guard, saldo, duplicats, error després del COMMIT, rollback de lots, HMAC/nonce i concurrència. Punts de prova: `sif/tests/Integration/InternalInstallmentPaymentGatewayTest.php`, `ManualInstallmentPaymentServiceTest.php`.
