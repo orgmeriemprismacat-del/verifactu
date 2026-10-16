@@ -1,5 +1,10 @@
 # UC-015 — Comprar pack
 
+## Tall UC-015 — 17/10/2026 · PR #1006 DRAFT, sense merge
+
+[Retorn PACK read-only, guard d'assignacions, matriu de fonts i límits de proves](16-retorn-pack-readonly-sif-2026-10-16.md) · [Evidència de proves natives dirigides](../../../documentacio/05-proves-i-evidencies/UC-015/2026-10-17-pack-allocation-type-guard-native.json).
+La candidata #1006 reuneix les antigues #1003/#868 i la nova correcció `INVOICE_PAYMENT`, però no és main ni un entorn. `main@40a7c5cf` i el manifest del front #976 continuen sense els tres components SIF del nou endpoint PACK. NO-GO: executor fiscal multireceptor (#856/#778), conciliació de release, MySQL/Redsys/callback/SMTP/PDF/AEAT i proves d'entorn. Mantenim les fotografies històriques següents sense elevar-les a estat vigent.
+
 ## Revalidació del 14/10/2026 — consolidació parcial
 
 [Auditoria nova, correcció del guard d'entorn i evidència executable](12-auditoria-consolidacio-guard-entorn-2026-10-14.md).

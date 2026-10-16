@@ -138,3 +138,36 @@ UC-015 general: NO-GO fins al connector fiscal multireceptor, release del SIF, M
 **Proves preparades:** `sif/tests/run-uc015-pack-return-no-db.php` incorpora fixtures positives tipades i dos casos negatius; `sif/tests/run-uc015-pack-status-service-no-db.php` inclou comprovació de SQL i dos casos negatius a PDO sintètic. La revisió de contracte és estàtica. **Les proves natives sobre el nou HEAD i CI no consten executades en aquest increment**; no reutilitzar com a PASS les xifres anteriors. Resta NO-GO d'integració/release i d'entorn; dependències #976 manifest SIF, #856/#778 executor fiscal multireceptor, MySQL/Redsys/SMTP/PDF/QR/AEAT/E2E.
 
 No s'ha fet merge, rebase, FTP, DDL, activació de flags ni cap canvi a original/ o codi-drive/.
+
+
+## Tall de contrast canònic / codi-drive / original i proves natives — 17/10/2026
+
+**Baseline fixa d'aquest contrast:** `main@40a7c5cfae8b277d2aa4dbe923025b81388d72bb`, candidata de retorn PACK `#1006@a7ef6ebf0df86221953715f6811a4994e03041eb`. Són SHA de Git verificats, no fitxers del hosting ni afirmacions de desplegament.
+
+| Fitxer canònic | SHA main / font històrica; candidat si canvia | Classificació |
+| --- | --- | --- |
+| `web/FiltresPacks.php` | main, drive i original `00b22f46` | **Ja consolidat** |
+| `web/InscripcioPack.php` | main `c284326a`, drive `b9d0109c`, original `57089a8f` | **Adaptat a main**; diferència no és una regressió acreditada |
+| `web/PagamentGrupAutomatic.php` | main `b872b289`, drive PAY `56634ee4`, original `172d1d17` | **Adaptat**; no restaurar el salt PAY antic |
+| `web/ajax/enviarInscripcioPack.php` | main `2a9199ef`, drive `2984d114`, original `817cf52d` | **Adaptat**; manté idempotència i alta; no copiar legacy |
+| `web/DescompteGrup.php` | main `f92159e0`, drive `75967f7e`, original `dcda092f` | **Adaptat**; rutes compartides amb altres fronts |
+| `web/inc/SifPaymentIntentClient.php` | main i drive PAY `92cfc8cf` | **Ja consolidat** |
+| `web/inc/PackPaymentGate.php` | main `22abf17d`, drive PAY `00487684`, candidata `8093c072` | **Pendent de promoció #1006**; guard fraccions DEV/TEST |
+| `web/inc/PackBillingConfirmation.php` | main `ef5c78ef`, candidata `7f79058c` | **Pendent de promoció #1006**; sessions separades per IDPAG |
+| `web/pagina_efectuar_pagament_grup_automatic.php` | main `ca980c04`, drive PAY `4cdc1443`, candidata `aeb58e8c` | **Adaptat en #1006**, amb solapament històric GRUP ja integrat; revalidar composició abans de merge |
+| `sif/src/Service/PackReturnReceiptStatusPolicy.php` i `RedsysPackPaymentStatusService.php` | absents de main; candidata `da567ea8` / `ccf99c0c` | **Pendents de promoció #1006**; tipus d'assignació protegit |
+| `sif/config/pay-domain-deployment.json` | main `ed6511e4` (891 SIF); #976 `7834898f` (879 SIF), falten tres rutes PACK a ambdues fotos | **Pendent de promoció al front propietari #976**; NO editar ni substituir el manifest d'un altre front |
+| Callbacks legacy WEB i dades originals | `codi-drive/` i `original/` són només fonts de contrast | **Substituïts per les vies SIF/REVIEW** en els fluxos nous, sense promocionar escriptures antigues |
+| Fitxers físicament publicats a PAY/WEB-DEV/PRE/PROD | sense inventari contrastat del hosting | **Pendent de determinar**; main o PR no equivalen a fitxer desplegat |
+
+**Traça de recorregut i recuperació comprovada estàticament:** alta POST amb `REQUEST_ID`/fingerprint/named lock i inscripcions WEB → `PagamentGrupAutomatic` → `PackPaymentGate` + `PackBillingScope` + confirmació fiscal opcional i exigible sota flag → `SifPaymentIntentClient` HMAC i contracte immutable `IDPAG/DS_ORDER/UUID_INTENT/import` → Redsys `MerchantURL` SIF → notificació autenticada i cua → `RedsysPackInvoiceService` / `SharedReceiptWorkerBridge` / `InvoiceService::settleSharedConfirmedReceipt` → F1 només descoberta, 1 CHARGE amb N `payment_allocation` de tipus `INVOICE_PAYMENT`, lots `enrollment_fund_movement`, projecció WEB i outbox → retorn neutre i consulta PAY→SIF read-only. Un retorn bancari, un `PROCESSED` aïllat o imports sense tipus correcte **no** confirmen cap pagament. Error de signatura, scope, import, pagador/recipient, timeout, callback duplicat o cobertura → denegació, `PROCESSING` o `REVIEW` i reconciliació sense segon càrrec automàtic. Aquesta lectura no executa els efectes MySQL.
+
+**Proves natives executades sobre blobs de Git exactes** (PHP 8.4.24, Node 22.16.0):
+- `php -l` de les dues classes PHP de la correcció: **2/2 PASS**; SHA blob `da567ea8` / `ccf99c0c`.
+- Prova pròpia aïllada que carrega **la classe real** `PackReturnReceiptStatusPolicy`, amb 20 variacions sintètiques: **20/20 PASS** (no és el runner complet de GitHub).
+- Prova pròpia aïllada que carrega **les dues classes reals** i simula els repositoris i `PDO`, amb 10 comprovacions (inclou SQL `pa.TIPUS_ASSIGNACIO`, faltes i tipus incorrecte): **10/10 PASS**, sense MySQL real.
+- `node sif/tests/run-uc015-pack-release-no-db.cjs`, runner i checker exactament coincidents amb Git: **15/15 PASS**; `node --check` **2/2 PASS**. Aquest PASS és de la lògica pura, no del manifest actual.
+
+**No executat en aquest tall:** els dos runners PHP complets versionats, el checkout complet, CI del nou HEAD, `--strict` sobre els manifests complets i el builder, MySQL8, Redsys, HTTP i cookies reals, notificacions, WEB.fact_rels, PDF/QR, AEAT, DEV/PRE/PROD. Per contrast estàtic, el manifest SIF de main manca de les tres rutes requerides; el resultat de release continua **NO-GO**. No atribuir els tests d'altres commits al nou SHA.
+
+**Evidència versionada:** [2026-10-17-pack-allocation-type-guard-native.json](../../../05-proves-i-evidencies/UC-015/2026-10-17-pack-allocation-type-guard-native.json). El registre diferencia `PASS` local d'`NO EXECUTAT` E2E i conserva SHA i límits. No s'ha fet merge, FTP, DDL, activació de flags ni modificació d'original o codi-drive.
