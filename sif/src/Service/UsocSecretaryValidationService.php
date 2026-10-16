@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/** Journal SIF -> conditional WEB mutation -> journal COMMITTED. */
+final class UsocSecretaryValidationService
+{
+    public function __construct(
+        private UsocValidationDecisionService $decisions,
+        private UsocSecretaryLegacyWriter $webWriter
+    ) {}
+
+    public function preview(\PDO $webDb, int $idInsc): array
+    {
+        return $this->webWriter->inspect($webDb, $idInsc);
+    }
+
+    public function decide(
+        \PDO $sifDb,
+        \PDO $webDb,
+        string $requestId,
+        int $idInsc,
+        int $desired,
+        string $actorId,
+        array $roles
+    ): array {
+        if (preg_match('/^[A-Za-z0-9._:-]{12,120}$/D', $requestId) !== 1
+            || $idInsc <= 0 || !in_array($desired, [1, 2], true)
+            || trim($actorId) === '') {
+            throw SifException::validation('Invalid secretary USOC decision identity');
+        }
+        // Do not open SIF journal for non-USOC discount categories.
+        $current = $this->webWriter->inspect($webDb, $idInsc);
+        if ($current['valid_desc'] !== 0 && $current['valid_desc'] !== $desired) {
+            throw SifException::conflict('This enrollment has an incompatible prior decision');
+        }
+
+        // Persist the identity/actor/direction before the WEB mutation.
+        $begin = $this->decisions->begin(
+            $sifDb, $webDb, $requestId, $idInsc, $desired, $actorId, $roles
+        );
+        if (($begin['tracked'] ?? false) !== true
+            || ($begin['request_id'] ?? null) !== $requestId
+            || ($begin['id_insc'] ?? null) !== $idInsc
+            || ($begin['desired_valid_desc'] ?? null) !== $desired) {
+            throw SifException::conflict('SIF USOC journal did not bind the secretary request');
+        }
+        $state = (string) ($begin['state'] ?? '');
+        if ($state === 'REVIEW_REQUIRED') {
+            throw SifException::conflict('USOC validation requires reconciliation before retry');
+        }
+        if ($state === 'REQUESTED') {
+            if (($begin['should_apply_legacy'] ?? false) !== true) {
+                throw SifException::conflict('USOC journal and WEB state require review');
+            }
+            // Once WEB has committed, never repeat this write with a new requestId.
+            // A timeout after this point is recoverable with the same requestId.
+            $this->webWriter->apply($webDb, $idInsc, $desired);
+        } elseif ($state !== 'COMMITTED') {
+            throw SifException::conflict('Unexpected USOC journal state');
+        }
+
+        $completed = $this->decisions->complete($sifDb, $webDb, $requestId, $actorId);
+        if (($completed['tracked'] ?? false) !== true
+            || ($completed['request_id'] ?? null) !== $requestId
+            || ($completed['id_insc'] ?? null) !== $idInsc
+            || ($completed['desired_valid_desc'] ?? null) !== $desired
+            || ($completed['state'] ?? null) !== 'COMMITTED') {
+            throw SifException::conflict('USOC secretary decision requires journal reconciliation');
+        }
+        return [
+            'request_id' => $requestId,
+            'id_insc' => $idInsc,
+            'valid_desc' => $desired,
+            'payment_model' => $current['payment_model'],
+            'state' => 'COMMITTED',
+            'idempotency_reused' => $state === 'COMMITTED',
+            // Notification has its own outbox/workflow; never claim mail was sent.
+            'notification_sent' => false,
+            'next_step' => 'REVIEW_NOTIFICATION_OR_PAYMENT_LINK',
+        ];
+    }
+}
