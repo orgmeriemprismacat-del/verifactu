@@ -191,7 +191,7 @@ try {
         if ($action === 'secretary_validation_preview') {
             JsonResponse::send([
                 'ok' => true,
-                'enrollment' => $secretary->preview($legacyDb, $idInsc),
+                'enrollment' => $secretary->preview($db, $legacyDb, $idInsc),
             ]);
             return;
         }
