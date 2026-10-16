@@ -10,6 +10,7 @@
 - [Província fiscal ES confirmada, procedència i límits de l'operador](02-provincia-confirmada-i-procedencia-2026-10-16.md).
 - [Evidència exacta de proves locals](../../05-proves-i-evidencies/UC-069/2026-10-16-confirmacio-fiscal-no-db.json).
 - [Evidència additiva de 66 PASS amb els blobs de província](../../05-proves-i-evidencies/UC-069/2026-10-16-provincia-confirmada-66-pass.json); la foto anterior de 42 PASS es conserva.
+- [Control de resposta tardana de preview — 11 invariants estructurals, sense navegador](../../05-proves-i-evidencies/UC-069/2026-10-16-preview-concurrency-static.json).
 
 ## Codi nou d'aquesta candidata
 
