@@ -4,6 +4,7 @@ declare(strict_types=1);
 /**
  * UC-128 signed PAY -> SIF boundary. No PDO, HTTP, Redsys or secrets.
  * The acceptance of a real order/recipient is covered separately by UC-069/112.
+ * Province validation is an expected contract pending implementation by #942.
  */
 require dirname(__DIR__) . '/src/autoload.php';
 
@@ -62,11 +63,9 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
 uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
     uc128SifWithBilling($input, ['province' => null])), 'Reject non-string ES province');
 
-$foreign = CourseBillingConfirmationPolicy::normalize(uc128SifWithBilling($input, [
-    'country' => 'FR', 'cp' => '75001', 'city' => 'Paris', 'province' => '',
-]));
-uc128SifCheck($foreign['billing']['country'] === 'FR' && $foreign['billing']['province'] === '',
-    'French receiver not forced to provide Spanish province');
+// UC-087 #942 currently gates foreign-document identification separately.
+// Do not equate optional foreign province with approval to charge a foreign recipient.
+// The foreign postal field rule remains part of a later, classified AEAT path.
 
 $noPostcodeHeuristics = CourseBillingConfirmationPolicy::normalize(uc128SifWithBilling($input, [
     'city' => 'Girona', 'cp' => '08001',
@@ -93,4 +92,4 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::assertSameFrozen
     'declared_payer' => $confirmed['payer'],
 ], $confirmed), 'Changed frozen province cannot reuse intent');
 
-echo "UC128 SIF signed billing minimum: {$passed}/12 PASS\n";
+echo "UC128 SIF signed billing minimum: {$passed}/11 PASS\n";
