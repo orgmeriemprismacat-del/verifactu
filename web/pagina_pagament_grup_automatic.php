@@ -2,37 +2,6 @@
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
-<script>
-// A gp2 invitation travels in the fragment, never in HTTP request URLs.
-// It is exchanged by the existing same-origin PAY POST gateway for a
-// view-scoped Secure/HttpOnly cookie before the payment AJAX can consume it.
-// This is a transport step only, NOT payment or enrollment authorization.
-(function () {
-    'use strict';
-    var hash = window.location.hash || '';
-    if (hash.slice(0, 5) !== '#gp2.') return;
-    var token = hash.slice(1);
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    if (!/^gp2\.[A-Za-z0-9_-]{40,2000}$/.test(token)) {
-        document.addEventListener('DOMContentLoaded', function () {
-            document.body.textContent = 'Aquest enllaç de pagament no és vàlid.';
-        }, { once: true });
-        return;
-    }
-    document.addEventListener('DOMContentLoaded', function () {
-        var form = document.createElement('form');
-        form.method = 'POST';
-        form.action = '/pagaments/';
-        var input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'accessToken';
-        input.value = token;
-        form.appendChild(input);
-        document.body.appendChild(form);
-        form.submit();
-    }, { once: true });
-})();
-</script>
 <script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
