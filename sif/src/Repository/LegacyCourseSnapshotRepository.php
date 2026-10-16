@@ -49,6 +49,15 @@ final class LegacyCourseSnapshotRepository
             throw SifException::conflict('Legacy course not found for inscription');
         }
 
+        if (($inscription['USOC_PAYMENT_MODEL'] ?? null) === 'AFFILIATE_DISCOUNT') {
+            // Ordinary USOC affiliation pays the full reduced NET amount.
+            // These server-read amounts are for the affiliate discount only.
+            $affiliate = (new UsocAffiliateDiscountSnapshotReader())->load(
+                $legacyDb, $inscription, $course
+            );
+            $inscription['IMPORT_BASE'] = $affiliate['base_amount'];
+            $inscription['DESC_IMPORT'] = $affiliate['discount_amount'];
+        }
         $context = ['inscription' => $inscription, 'course' => $course];
         if (($inscription['USOC_PAYMENT_MODEL'] ?? null) === 'ENTITY_FINANCING') {
             // This reader selects only WEB-approved, unrevoked contract prices
@@ -62,6 +71,11 @@ final class LegacyCourseSnapshotRepository
         if (getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1') {
             $discount = $this->loadFrozenPromotionalDiscount($legacyDb, $inscription, $idpag);
             if ($discount !== null) {
+                if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 4) {
+                    // No combination with a promotional discount has been
+                    // approved for either USOC model. Avoid silent stacking.
+                    throw SifException::conflict('USOC discount cannot silently stack with a promotion');
+                }
                 $context['discount'] = $discount;
             }
         }
