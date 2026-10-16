@@ -52,3 +52,7 @@ php "$root/tests/uc002-enrollment-attribution-test.php"
 # Discounts, prior receipts and special payer routes remain fail-closed.
 php -l "$root/tests/uc002-multi-enrollment-full-payment-test.php" >/dev/null
 php "$root/tests/uc002-multi-enrollment-full-payment-test.php"
+
+# UC-002 fail-closed read completeness and claim precedence, no database writes.
+php -l "$root/tests/uc002-sif-read-integrity-test.php" >/dev/null
+php "$root/tests/uc002-sif-read-integrity-test.php"
