@@ -1,0 +1,89 @@
+{
+  "id": "UC015-GP2-OFFLINE-2026-10-16",
+  "date": "2026-10-16",
+  "main_revalidated_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+  "branch": "fix/uc015-gp2-selective-browser-cutover-20261016",
+  "scope": "PACK/GRUP payment-link token transport and rejected-link read-only recovery; synthetic no-DB/no-network. NOT complete UC-015 or hosting HTTP.",
+  "tested_sources": {
+    "web/ajax/mostrar_pagina_pagament_grup_automatic.php": "4bfd4f6d0c44f57befe4998c9dd5a088233b05d9",
+    "web/tests/uc015_gp2_cookie_denial_no_db_test.php": "208a02034aa4df287e9290e97d84028b7614eb3c",
+    "web/inc/PayBrowserAccess.php": "658321beaf2467258a894a9932ba078da5a99afc",
+    "web/inc/LegacyPaymentToken.php": "f1732d7394f522e6dfbc6a3deae3ec14471d15da",
+    "web/inc/GroupedPaymentAccessToken.php": "1162aa0db380183c367cc262aa86c82093dd3d52",
+    "web/inc/GroupedPaymentTokenPolicy.php": "a3a562a84cd43968bea8572a6a324c7396779d13",
+    "web/inc/GroupedPaymentLegacyCompatibility.php": "347a0ab408c93f3caf8a82763f65b389e38e564f",
+    "web/tests/run-grouped-payment-token-pure.php": "0925a5bc3f058c59f6e96fc359e7db370fb0164e",
+    "web/js1619773569/pay-browser-privacy.js": "a7e711b9ab63746403bffbac9993137302a75763",
+    "web/tests/uc015_gp2_browser_handoff_test.cjs": "649a39a630d2c92eb7d6dbbdb2d1feb46c403829",
+    "web/js1619773569/mostrarPagamentGrupAutomatic.min.js": "5142a10b3979fc17b343e695312932acc5d581f2",
+    "web/tests/uc015_pay_link_denial_ui_test.cjs": "184502b58e1e69972f2fd047947737af038116be"
+  },
+  "environment": {
+    "php": "8.4.24 CLI",
+    "node": "22.16.0",
+    "output_buffering": "0 for denial regression"
+  },
+  "executed": [
+    {
+      "command": "php web/tests/run-grouped-payment-token-pure.php",
+      "status": "PASS",
+      "cases": 20,
+      "method": "exact GitHub blob reconstructed local files"
+    },
+    {
+      "command": "node web/tests/uc015_gp2_browser_handoff_test.cjs",
+      "status": "PASS",
+      "cases": 13,
+      "method": "exact browser privacy script blob and exact standalone test blob; synthetic vm"
+    },
+    {
+      "command": "php -d output_buffering=0 web/tests/uc015_gp2_cookie_denial_no_db_test.php",
+      "status": "PASS",
+      "cases": 8,
+      "method": "exact server consumer/helper/test blobs, synthetic read-only DB and academic page, separate subprocesses"
+    },
+    {
+      "command": "node web/tests/uc015_pay_link_denial_ui_test.cjs",
+      "status": "PASS",
+      "method": "exact standalone test blob; extracted 3369-character source function from SHA 5142a10... verified by length and FNV32 54348392, simulated AJAX 400 and 503"
+    },
+    {
+      "command": "php -l web/ajax/mostrar_pagina_pagament_grup_automatic.php && php -l web/tests/uc015_gp2_cookie_denial_no_db_test.php",
+      "status": "PASS",
+      "cases": 2,
+      "method": "exact GitHub blobs"
+    }
+  ],
+  "red_green": {
+    "old_consumer_blob": "cb1c9a9c1f6878d3a36f25d651867c470b4b6faf",
+    "test_blob": "208a02034aa4df287e9290e97d84028b7614eb3c",
+    "red": {
+      "status": "FAIL",
+      "exit": 255,
+      "failing_case": "expired gp2 HTTP 400",
+      "condition": "extra synthetic bytes after PHP closing tag with output_buffering=0"
+    },
+    "green": {
+      "status": "PASS",
+      "exit": 0,
+      "cases": 8,
+      "consumer_blob": "4bfd4f6d0c44f57befe4998c9dd5a088233b05d9"
+    }
+  },
+  "not_executed": [
+    "full web/tests/uc015_grouped_gp2_browser_cutover_test.php on complete source tree",
+    "web/tests/pay_domain_release_test.cjs on complete overlay",
+    "MySQL8 and multi-session race tests",
+    "hosting HTTP browser/SMTP/Redsys sandbox",
+    "PDF/QR/AEAT/real finance",
+    "GitHub Actions job steps (observed failure before steps)"
+  ],
+  "dependencies": [
+    "PR #860 owns build-pay-dev-overlay.cjs and pay-domain-tests.yml",
+    "PR #862/#899/#902 share deployment manifests",
+    "PR #868 owns DEV/TEST fraction guard",
+    "PR #856 multirecipient fiscal consent",
+    "issue #741 PACK link revocation absent"
+  ],
+  "safety": "No merge, no flags, no deployment, no FTP, no DB migrations, no real personal data; tests run on synthetic data only"
+}
