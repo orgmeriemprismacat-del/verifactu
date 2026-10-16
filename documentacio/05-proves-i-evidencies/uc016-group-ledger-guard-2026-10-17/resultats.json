@@ -40,7 +40,7 @@
     ],
     "test_runner_git_blob": "f0c172b597969dcffe495f4ea77f663cd25368c1",
     "runner_file_sha256": "5fc0a432e18946498dbca18508dc0a153e8c2293d499408f552f50272bb2edbe",
-    "scenarios": "2 invoices, reordered rows, two physical rows for one invoice, 101 rows, mixed pre-issued/new coverage, amount limits and errors (wrong type, UUID, missing/extra, subcents, float, zero/negative, mismatches, SQL execute failure)"
+    "scenarios": "2 invoices, reordered physical rows, multiple allocations per invoice, 101 rows, one-cent receipt and errors (wrong allocation kind, UUID, missing/extra rows, subcents, floats, zero/negative, altered totals, SQL execute failure)"
   },
   "tests_not_executed": [
     "full repository composer/worker fake-PDO runner since latest composer reconciliation",
@@ -56,7 +56,7 @@
     "pending_file": "src/Service/GroupReceiptMailPolicy.php",
     "manifest": "sif/config/pay-domain-deployment.json",
     "manifest_owner_pr": 976,
-    "latest_main_manifest_sha": "ae24f6b95d7f18f3984fab3423a0aab5cda584a2",
+    "latest_main_manifest_sha": "653a27df0fbd288f1c12b27bfcdd058890ea3c53",
     "status": "NOT_DECLARED_IN_MAIN_MANIFEST; no activation"
   },
   "actions_executed": [
@@ -83,5 +83,17 @@
       "Full PHP composer negative regression: NOT EXECUTED in this turn"
     ],
     "actual_data_leak_proven": false
+  },
+  "post_validation": {
+    "latest_main_sha": "8f3fcab39b89dcd67d9331b82b5fee90eb886b8e",
+    "group_main_composer_blob": "c8ad90a5baa7cc733ff46ea0107070e6fe56f980",
+    "group_main_worker_blob": "a8010159691ac8535b056471772ad7f711c0dd4f",
+    "group_producer_main_blob": "56b71c993914d16af7b48ed0678032002477866c",
+    "pr_1032": "MERGED independently",
+    "candidate_composer_blob": "f70b60915bf86fadad55d50eb6c55b0c5ff739db",
+    "policy_ledger_blob": "4aee196c70728b3952a45e67ae83afeccdebe0b2",
+    "manifest_current_sha": "653a27df0fbd288f1c12b27bfcdd058890ea3c53",
+    "new_policy_in_main_manifest": false,
+    "note": "Main runtime composer/worker/producer blobs unchanged after #1032. Branch work only; no merge/deployment. Full composer unit test not executed in this turn."
   }
 }
