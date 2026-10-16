@@ -1,5 +1,8 @@
 # UC-058 — Gestionar l'outbox de notificacions
 
+
+> **ESTAT ACTUAL REVALIDAT · 16/10/2026 · `main@ec5b776ce2a7c9146a2577744c2adc0c705aa092`:** [#909](https://github.com/orgmeriemprismacat-del/verifactu/pull/909) és **FUSIONADA**; el consumidor CLI de CURS i la regressió de preflight ja són a `main`. El límit de consulta d'un missatge `SENT` sense SMTP continua al codi integrat. La [correcció de consulta terminal](2026-10-16-consulta-terminal-curs-sense-smtp.md) és un canvi posterior **en branca, no integrat**. L'afirmació inferior «adaptat en branca» de #909 queda **SUPERADA PER aquest estat**; es conserva com a antecedent. No hi ha evidència de lliurament SMTP real ni d'E2E.
+
 **Data:** 15/10/2026. **Main revisat:** d2ce24affc851bea13b449323e6aaa77aab842ba (tree 617343fe7f43ab89467941340d197a924d02fd7b).
 **Estat:** implementació parcial a main, una correcció en aquesta branca i altres transports en PR; **no verificat ni desplegat**. Aquesta fitxa no autoritza merge, enviament ni cutover.
 
