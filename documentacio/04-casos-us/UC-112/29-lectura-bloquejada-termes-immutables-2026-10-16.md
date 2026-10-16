@@ -1,0 +1,32 @@
+# UC-112/29 · Retirada bancàriament verificada sense deriva dels termes congelats
+
+**Revisió independent:** 16/10/2026. Baseline main llegit `23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c`; front propietari existent [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976), sense crear implementació duplicada. **UC-112 encara PARCIAL/NO-GO d'entorn.**
+
+## Decisió i regla preservades
+
+[DEC-UC112-RENEWAL-2026-10-16-01](../../../00-control/01-governanca/DEC-UC112-RENEWAL-2026-10-16-01.md) segueix **ACORDADA**: només ordre definitivament tancada sense càrrec, verificada externament amb evidència privada, pot retirar-se; no es crea un nou càrrec, factura o matrícula per l'acte de retirada. DEC-UC106 manté ID/IDPAG acadèmic i no caduca automàticament; UC-115 continua PAUSADA. Aquest canvi és una protecció tècnica de la immutabilitat que **no** aprova un TTL diferent, un nou criteri fiscal ni reserva universal de plaça.
+
+## Defecte reproduïble de la frontera
+
+`VerifiedIntentRetirementService::retire` llegeix l'intent per `DS_ORDER` fora de transacció per obtenir l'origen i el lock, adquireix el lock d'operació i el lock bancari, i torna a llegir la fila sota `FOR UPDATE`. La comparació antiga només exigia UUID, DS_ORDER, origen i IDPAG (i `SNAPSHOT_JSON` per als compartits). En CURS/USOC, **una alteració concurrent de snapshot, import, divisa, terminal o venciment entre lectures** podia conservar el mateix UUID però ser tractada com la mateixa oferta immutabilitzada, permetent arribar al ledger i a CANCELLED amb termes comercials diferents. És un risc de consistència fins i tot si els escriptors nous habituals respecten el lock; no es confia en mutacions heretades o alienes.
+
+## Implementació en el front que ja modifica el servei
+
+Codi PHP modificat exclusivament a `sif/src/Service/VerifiedIntentRetirementService.php`, commit [`794921c1004fd52f14c2173a58fe0a6e8755f805`](https://github.com/orgmeriemprismacat-del/verifactu/commit/794921c1004fd52f14c2173a58fe0a6e8755f805), blob `1291051247c9b20071f73ee63aa9ef7917164d20`. La segona lectura ara ha de coincidir **literalment** en `SNAPSHOT_JSON`, `EXPECTED_AMOUNT`, `CURRENCY`, `TERMINAL` i `EXPIRES_AT` per a **tots** els canals compatibles CURS/USOC_ALUMNE/GRUP/PACK, a més dels identificadors ja verificats. Una deriva retorna 409 *abans* d'inserir `redsys_verified_intent_retirement`, cancel·lar l'intent o alliberar l'operació. Els locks i el rollback existents es conserven.
+
+No es canvien el productor GRUP, l'outbox de #862, el contracte de PACK #856, els snapshots històrics, les factures, la BD, el flag d'entorn o cap secret.
+
+## Proves noves i cobertura real
+
+- `sif/tests/Unit/Uc112VerifiedCourseIntentRetirementTest.php`: cas que altera cadascun dels cinc camps en el doble PDO en adquirir el lock de font, després de la primera lectura, i exigeix 409, 0 escriptures, cap retirat i alliberament de locks. S'ha afegit el doble de carrera també per l'abast compartit.
+- `sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php`: mateix contracte per GRUP i PACK amb una fracció anterior existent i sense alterar-ne la factura o el rebut.
+- Runners originals incorporats a aquest front: `run-uc112-verified-retirement-offline.php` i `run-uc112-verified-shared-retirement-offline.php`. Total **32 mètodes de prova CURS/USOC** i **27 GRUP/PACK** disponibles; no vol dir que s'hagin executat en aquest HEAD.
+- Workflow nou `.github/workflows/uc112-retirement-locked-read.yml`, PHP 8.2/8.4 en UTC, Europe/Madrid i Asia/Tokyo, fa lint i els dos runners. [Run `38922052057`](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38922052057): dos jobs `failure` amb `steps=null` i `logs_url=null`; és **CI_BLOCKED**, **PHP NO EXECUTAT** per aquest run, no FAIL de servei.
+- **Prova local acotada i explícitament sintètica:** el predicat de comparació anterior/esquerra dret en PHP 8.4.24 ha superat **40/40** casos (quatre canals × deu mutacions/identitats), amb `php -l` PASS. Aquest resultat **no** és l'execució de la classe completa del repositori ni del runner.
+- **NO EXECUTAT/ajornat:** runners sobre checkout real amb totes les classes, MySQL 8, dues sessions concurrents, banc real, CLI `--apply`, HTTP/HMAC Redsys i E2E amb worker/factures/AEAT, SMTP, PDF, entorns DEV/PRE/PROD.
+
+## Procedència i integració
+
+Origen del motor a main: #1001; en aquest front propietari #976 també hi treballen els serveis de GRUP/PACK i el manifest PAY. **No hi ha una quarta implementació competidora.** `original/` i `codi-drive/` són únicament referències; cap via fiscal legacy restaurada. El test compara fila inicial amb relectura exacta per SHA de branca; **no modifica cap valor comercial existent**.
+
+**Estats:** DOCUMENTAT i IMPLEMENTAT al front #976; TESTS CODIFICATS però execució remota completa no acreditada; PROVAT només el micro-probe PHP específic; INTEGRAT a main: encara NO per aquest guard; ENTORN/DESPLEGAT: NO. Les proves de banc/BD/HTTP corresponen a la fase final acordada i no condicionen la publicació de codi.
