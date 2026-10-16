@@ -1,0 +1,170 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
+
+/**
+ * Private explicit handoff for an ALREADY CONFIRMED manual course receipt.
+ *
+ * Enqueueing is atomic in the SIF transaction; WEB is SELECT-only. Recipient
+ * identity is bound to a persisted fund movement, not operator/browser input.
+ * A later delivery worker must re-read recipient and receipt before SMTP.
+ */
+final class ManualCourseReceiptNoticeService
+{
+    public function __construct(private NotificationOutboxRepository $outbox)
+    {
+    }
+
+    public function preview(PDO $sif, PDO $web, string $uuidPayment): array
+    {
+        return $this->sourcePlan($sif, $web, $uuidPayment, false);
+    }
+
+    public function queue(PDO $sif, PDO $web, string $uuidPayment): array
+    {
+        if ($sif->inTransaction()) {
+            throw new \LogicException('Manual notice queue owns one SIF transaction');
+        }
+
+        $sif->beginTransaction();
+        try {
+            $plan = $this->sourcePlan($sif, $web, $uuidPayment, true);
+            $result = $this->outbox->enqueue($sif, $plan);
+            $sif->commit();
+            return $result;
+        } catch (\Throwable $error) {
+            if ($sif->inTransaction()) {
+                $sif->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    private function sourcePlan(PDO $sif, PDO $web, string $uuidPayment, bool $lock): array
+    {
+        if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $uuidPayment)) {
+            throw SifException::validation('Invalid manual course receipt UUID');
+        }
+        if ($lock && !$sif->inTransaction()) {
+            throw new \LogicException('Manual receipt lock requires SIF transaction');
+        }
+        $uuidPayment = strtolower($uuidPayment);
+
+        $payment = $this->one($sif,
+            'SELECT UUID_PAYMENT, ESTAT, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL, DS_ORDER,
+                    REFERENCIA_BANCARIA, IDPAG, IMPORT
+             FROM payment_transaction WHERE UUID_PAYMENT = ?' . ($lock ? ' FOR UPDATE' : ''),
+            [$uuidPayment]);
+        if ($payment === null) {
+            throw SifException::notFound('Manual receipt does not exist');
+        }
+
+        $allocations = $this->all($sif,
+            'SELECT UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO
+             FROM payment_allocation WHERE UUID_PAYMENT = ? ORDER BY UUID_FACTURA LIMIT 2'
+                . ($lock ? ' FOR UPDATE' : ''),
+            [$uuidPayment]);
+        $funds = $this->all($sif,
+            'SELECT UUID_PAYMENT, UUID_FACTURA, ID_INSC_DESTI, MOVEMENT_TYPE, IMPORT, CURRENCY
+             FROM enrollment_fund_movement WHERE UUID_PAYMENT = ? ORDER BY ID LIMIT 2'
+                . ($lock ? ' FOR UPDATE' : ''),
+            [$uuidPayment]);
+        if (count($allocations) !== 1 || count($funds) !== 1) {
+            throw SifException::conflict('Manual receipt requires unique invoice and enrollment fund');
+        }
+        $allocation = $allocations[0];
+        $fund = $funds[0];
+
+        $invoice = $this->one($sif,
+            'SELECT UUID_FACTURA, NUM_VISIBLE, ESTAT_FACTURA
+             FROM factura WHERE UUID_FACTURA = ?' . ($lock ? ' FOR UPDATE' : ''),
+            [(string) $allocation['UUID_FACTURA']]);
+        if ($invoice === null) {
+            throw SifException::conflict('Manual receipt invoice is missing');
+        }
+
+        // One enrolled person must be the unambiguous fiscal source.
+        // Discount lines are allowed only when tied to that same enrollment.
+        $lines = $this->all($sif,
+            'SELECT SOURCE_TYPE, SOURCE_ID FROM factura_linia
+             WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201',
+            [(string) $allocation['UUID_FACTURA']]);
+        $fundEnrollmentId = self::id($fund['ID_INSC_DESTI'] ?? null);
+        if ($lines === [] || count($lines) > 200) {
+            throw SifException::conflict('Manual receipt fiscal source is incomplete');
+        }
+        foreach ($lines as $line) {
+            if (($line['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO'
+                || self::id($line['SOURCE_ID'] ?? null) !== $fundEnrollmentId) {
+                throw SifException::conflict('Manual receipt invoice contains another source');
+            }
+        }
+        $relations = $this->all($sif,
+            'SELECT SOURCE_TYPE, SOURCE_ID FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201',
+            [(string) $allocation['UUID_FACTURA']]);
+        if ($relations === [] || count($relations) > 200) {
+            throw SifException::conflict('Manual receipt fiscal origin is incomplete');
+        }
+        $direct = false;
+        foreach ($relations as $relation) {
+            if (($relation['SOURCE_TYPE'] ?? null) === 'INSCRIPCIO'
+                && self::id($relation['SOURCE_ID'] ?? null) === $fundEnrollmentId) {
+                $direct = true;
+                continue;
+            }
+            if (!in_array($relation['SOURCE_TYPE'] ?? null, ['CURS', 'COURSE'], true)) {
+                throw SifException::conflict('Manual receipt belongs to a special fiscal family');
+            }
+        }
+        if (!$direct) {
+            throw SifException::conflict('Manual receipt has no direct enrollment origin');
+        }
+        $invoice['SOURCE_TYPE'] = 'INSCRIPCIO';
+
+        $enrollment = $this->one($web,
+            'SELECT ID, IDPAG, TIPUS_INSC, CORREU FROM inscripcions WHERE ID = ?',
+            [$fundEnrollmentId]);
+        if ($enrollment === null) {
+            throw SifException::conflict('Manual receipt recipient is missing from WEB');
+        }
+
+        return ManualCourseReceiptNoticePlan::build(
+            $payment, $allocation, $invoice, $fund, $enrollment
+        );
+    }
+
+    private static function id(mixed $value): int
+    {
+        if ((!is_int($value) && (!is_string($value)
+                || preg_match('/^[1-9][0-9]*$/D', $value) !== 1))
+            || filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw SifException::conflict('Manual receipt enrollment ID is not exact');
+        }
+        return (int) $value;
+    }
+
+    private function one(PDO $db, string $sql, array $params): ?array
+    {
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    private function all(PDO $db, string $sql, array $params): array
+    {
+        $stmt = $db->prepare($sql);
+        $stmt->execute($params);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows)) {
+            throw SifException::conflict('Manual receipt lookup returned no list');
+        }
+        return $rows;
+    }
+}
