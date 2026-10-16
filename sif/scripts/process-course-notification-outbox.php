@@ -61,6 +61,14 @@ try {
         throw SifException::conflict('Course notification is not in a sendable state');
     }
 
+    // Only terminal status lookup above is permitted in local/test/unknown modes.
+    // Normalize environment before applying the DEV QA-recipient rule so that
+    // mixed-case DEVELOPMENT can never bypass redirection to the QA inbox.
+    $deliveryEnv = strtolower(trim((string) ($config['env'] ?? '')));
+    if (!in_array($deliveryEnv, ['development', 'preproduction', 'production'], true)) {
+        throw new RuntimeException('COURSE_NOTIFICATION_DELIVERY_ENV_NOT_ALLOWED');
+    }
+
     // Only a candidate PENDING delivery needs the WEB recipient and SMTP runtime.
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $payload = json_decode((string) $row['PAYLOAD_JSON'], true);
@@ -73,7 +81,7 @@ try {
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
     // a bad test address can leave an item stuck in ambiguous SENDING state.
     $devRecipient = null;
-    if (getenv('SIF_ENV') === 'development') {
+    if ($deliveryEnv === 'development') {
         $devRecipient = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
         if ($devRecipient === '' || filter_var($devRecipient, FILTER_VALIDATE_EMAIL) === false
             || strpbrk($devRecipient, "\r\n") !== false) {
