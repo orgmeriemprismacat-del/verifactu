@@ -366,6 +366,86 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
     }
 
+
+    public function testNewInstallmentRejectsCancelledInvoiceWithNoPaymentWrites(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $db->prepare("UPDATE factura SET ESTAT_FACTURA = 'CANCELLED' WHERE UUID_FACTURA = ?")
+            ->execute([$invoice['uuid_factura']]);
+
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
+                'amount' => '40.00',
+                'movement_date' => '2026-06-12',
+                'id_insc' => 10,
+                'user' => 'adam',
+                'operation_id' => 'UC023-CANCELLED-NEW',
+            ]);
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same('PENDING', (string) $db->query('SELECT ESTAT_COBRAMENT FROM factura')->fetchColumn());
+    }
+
+    public function testNewInstallmentRejectsLinkedRectificationEvenIfStatusIsIssued(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        // Synthetic corrupt fiscal family: this isolated fixture records a
+        // rectification link without updating the original invoice's status.
+        // The new installment must fail closed regardless of that status.
+        $db->prepare(
+            'INSERT INTO factura_rectificacio
+                (UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA, MOTIU, MODE_RECTIFICACIO)
+             VALUES (?, ?, ?, ?)'
+        )->execute([
+            $invoice['uuid_factura'], $invoice['uuid_factura'],
+            'UC023-TEST', 'DIFERENCIAS',
+        ]);
+
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
+                'amount' => '40.00',
+                'movement_date' => '2026-06-12',
+                'id_insc' => 10,
+                'user' => 'adam',
+                'operation_id' => 'UC023-RECTIFIED-NEW',
+            ]);
+        }, 409);
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+    }
+
+    public function testHistoricalConfirmedInstallmentReplayAfterCancellationIsReadOnly(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $input = [
+            'amount' => '40.00', 'movement_date' => '2026-06-12',
+            'id_insc' => 10, 'user' => 'adam', 'operation_id' => 'UC023-REPLAY-BEFORE-CANCELLATION',
+        ];
+        $service = $this->service($db);
+        $confirmed = $service->registerByUuid($db, $invoice['uuid_factura'], $input);
+        $db->prepare("UPDATE factura SET ESTAT_FACTURA = 'CANCELLED' WHERE UUID_FACTURA = ?")
+            ->execute([$invoice['uuid_factura']]);
+        $reused = $service->registerByUuid($db, $invoice['uuid_factura'], $input);
+
+        Assert::same(true, $reused['idempotency_reused']);
+        Assert::same($confirmed['uuid_payment'], $reused['uuid_payment']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
     private function service(\PDO $db): ManualInstallmentPaymentService
     {
         return new ManualInstallmentPaymentService(
