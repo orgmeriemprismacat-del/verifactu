@@ -197,6 +197,15 @@
       "MySQL 8 native bind_result integer versus string",
       "Moodle session and actual WEB.usuari mapping",
       "WEB/PAY/SMTP/Redsys/AEAT E2E"
-    ]
+    ],
+    "pure_test_file": "intranet-alumne/tests/course_payment_owner_type_pure_test.php",
+    "pure_test_file_verification": {
+      "local_syntax": "PASS PHP 8.4.24 -n -l",
+      "local_execution": "15 PASS / 0 FAIL",
+      "execution_source": "locally rebuilt minimal scaffold using a literal copy of ownerMatches verified against GitHub blob 6fbe049fec621fd87de5ddac582b6bf79a75b65c",
+      "production_class_from_git": "NO EXECUTAT",
+      "mysql_database": "NO EXECUTAT",
+      "test_is_versioned_in_pr": true
+    }
   }
 }
