@@ -73,6 +73,13 @@ final class Uc107EnrollmentMutex
             if ($raw === '' || preg_match('/[\x00-\x1f\x7f]/', $raw) === 1) {
                 throw new InvalidArgumentException('UC107_INVALID_' . strtoupper($field));
             }
+            // Until WEB collation and identity policy are revalidated, refuse
+            // non-ASCII bytes: PHP strtoupper() cannot mirror MySQL's Unicode
+            // case/accent equivalences, which could produce different mutexes
+            // for values that SQL considers equal.
+            if (preg_match('/[^\x20-\x7e]/', $raw) === 1) {
+                throw new InvalidArgumentException('UC107_AMBIGUOUS_COLLATION');
+            }
             $data[$field] = $raw;
         }
         if (!preg_match('/^[0-9]{4}$/D', $data['any'])) {
