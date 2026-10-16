@@ -259,5 +259,126 @@ uc002Run('claim remains routed without mutation regardless of invoice line', fun
     uc002Same(false,$decision['mutation_allowed']);
 });
 
+uc002Run('confirmed receipt replay after full payment is allowed only as candidate', function (): void {
+    $view = uc002Source();
+    $view['payments'] = [[
+        'UUID_PAYMENT' => '33333333-3333-4333-8333-333333333333',
+        'ESTAT' => 'CONFIRMED', 'TIPUS_MOVIMENT' => 'CHARGE',
+        'METODE' => 'MANUAL', 'IMPORT_ASSIGNAT' => '100.00',
+        'REFERENCIA_BANCARIA' => 'PAYMENT-BANK-REFERENCE-001',
+    ]];
+    $context = SifPaymentWorkspace::projectInvoiceView($view);
+    uc002Same('0.00', $context['financial']['outstanding']);
+    $form = uc002Form('100.00');
+    $decision = SifPaymentWorkspace::decide($context, $form);
+    uc002Same('REGISTER_PAYMENT', $decision['action']);
+    uc002Same(true, $decision['replay_candidate']);
+    uc002Same(true, $decision['mutation_allowed']);
+    $payload = SifPaymentWorkspace::buildPaymentPayload($context, $form, 'actor-7');
+    uc002Same('100.00', $payload['enrollment_allocations'][0]['amount']);
+});
+$replayInvalid = [
+    'different reference' => function (array &$v, array &$f): void { $f['reference']='DIFFERENT'; },
+    'different amount' => function (array &$v, array &$f): void { $v['payments'][0]['IMPORT_ASSIGNAT']='99.99'; },
+    'different payment method' => function (array &$v, array &$f): void { $v['payments'][0]['METODE']='TRANSFERENCIA'; },
+    'missing UUID' => function (array &$v, array &$f): void { unset($v['payments'][0]['UUID_PAYMENT']); },
+    'missing reference' => function (array &$v, array &$f): void { unset($v['payments'][0]['REFERENCIA_BANCARIA']); },
+    'extra duplicate row' => function (array &$v, array &$f): void { $v['payments'][]=$v['payments'][0]; },
+];
+foreach ($replayInvalid as $label=>$change) {
+    uc002Run('overpayment not interpreted as replay: '.$label, function () use ($change, $label): void {
+        $view=uc002Source();
+        $view['payments']=[[ 
+            'UUID_PAYMENT'=>'33333333-3333-4333-8333-333333333333',
+            'ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE',
+            'METODE'=>'MANUAL','IMPORT_ASSIGNAT'=>'100.00',
+            'REFERENCIA_BANCARIA'=>'PAYMENT-BANK-REFERENCE-001',
+        ]];
+        $form=uc002Form('100.00');
+        $change($view,$form);
+        $decision=SifPaymentWorkspace::decide(SifPaymentWorkspace::projectInvoiceView($view),$form);
+        $expected = in_array($label, ['different reference', 'missing reference'], true)
+            ? 'ROUTE_UC104' : 'REVIEW_RECEIPT_CONFLICT';
+        uc002Same($expected,$decision['action']);
+        uc002Same(false,$decision['mutation_allowed']);
+    });
+}
+foreach (['PENDING' => ['ESTAT' => 'PENDING'], 'REFUND' => ['TIPUS_MOVIMENT' => 'REFUND'],
+         'DIFFERENT_BANK' => ['BANK_NAME' => 'other'],
+         'DIFFERENT_AMOUNT' => ['IMPORT_ASSIGNAT' => '99.99']] as $label => $changes) {
+    uc002Run('matching receipt with conflicting state/terms blocked: ' . $label, function () use ($changes): void {
+        $row = [
+            'UUID_PAYMENT' => '33333333-3333-4333-8333-333333333333',
+            'ESTAT' => 'CONFIRMED', 'TIPUS_MOVIMENT' => 'CHARGE',
+            'METODE' => 'TRANSFERENCIA', 'BANK_NAME' => 'Banc 1',
+            'IMPORT_ASSIGNAT' => '100.00',
+            'REFERENCIA_BANCARIA' => 'PAYMENT-BANK-REFERENCE-001',
+        ];
+        $view = uc002Source();
+        $view['payments'] = [array_merge($row, $changes)];
+        $form = uc002Form('100.00');
+        $form['method'] = 'TRANSFERENCIA';
+        $form['bank'] = 'Banc 1';
+        $decision = SifPaymentWorkspace::decide(SifPaymentWorkspace::projectInvoiceView($view), $form);
+        uc002Same('REVIEW_RECEIPT_CONFLICT', $decision['action']);
+        uc002Same(false, $decision['mutation_allowed']);
+    });
+}
+uc002Run('corrupt confirmed receipt amount blocks before any decision', function (): void {
+    $view=uc002Source();
+    $view['payments']=[[
+        'UUID_PAYMENT'=>'33333333-3333-4333-8333-333333333333',
+        'ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE',
+        'METODE'=>'MANUAL','IMPORT_ASSIGNAT'=>'invalid',
+        'REFERENCIA_BANCARIA'=>'PAYMENT-BANK-REFERENCE-001',
+    ]];
+    uc002Rejected(fn() => uc002Decision($view, '100.00'));
+});
+
+uc002Run('bank transfer replay requires same bank and method', function (): void {
+    $view=uc002Source();
+    $view['payments']=[[
+        'UUID_PAYMENT'=>'33333333-3333-4333-8333-333333333333',
+        'ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE',
+        'METODE'=>'TRANSFERENCIA','IMPORT_ASSIGNAT'=>'100.00',
+        'REFERENCIA_BANCARIA'=>'PAYMENT-BANK-REFERENCE-001',
+        'BANK_NAME'=>'Banc 1',
+    ]];
+    $form=uc002Form('100.00');
+    $form['method']='TRANSFERENCIA';$form['bank']='Banc 1';
+    $context=SifPaymentWorkspace::projectInvoiceView($view);
+    uc002Same(true, SifPaymentWorkspace::decide($context,$form)['replay_candidate']);
+    $form['bank']='Banc 2';
+    uc002Same('REVIEW_RECEIPT_CONFLICT',SifPaymentWorkspace::decide($context,$form)['action']);
+});
+uc002Run('cannot replay an existing receipt larger than invoice total', function (): void {
+    $view=uc002Source();
+    $view['payments']=[[
+        'UUID_PAYMENT'=>'33333333-3333-4333-8333-333333333333',
+        'ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE',
+        'METODE'=>'MANUAL','IMPORT_ASSIGNAT'=>'101.00',
+        'REFERENCIA_BANCARIA'=>'PAYMENT-BANK-REFERENCE-001',
+    ]];
+    $decision=SifPaymentWorkspace::decide(
+        SifPaymentWorkspace::projectInvoiceView($view),uc002Form('101.00')
+    );
+    uc002Same('ROUTE_UC104',$decision['action']);
+});
+uc002Run('after unrelated confirmed payment, only same receipt can be replayed', function (): void {
+    $view=uc002Source();
+    $view['payments']=[
+        ['UUID_PAYMENT'=>'33333333-3333-4333-8333-333333333333',
+         'ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'MANUAL',
+         'IMPORT_ASSIGNAT'=>'60.00','REFERENCIA_BANCARIA'=>'PAYMENT-BANK-REFERENCE-001'],
+        ['UUID_PAYMENT'=>'44444444-4444-4444-8444-444444444444',
+         'ESTAT'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE','METODE'=>'MANUAL',
+         'IMPORT_ASSIGNAT'=>'40.00','REFERENCIA_BANCARIA'=>'ANOTHER-RECEIPT'],
+    ];
+    $decision=SifPaymentWorkspace::decide(
+        SifPaymentWorkspace::projectInvoiceView($view),uc002Form('60.00')
+    );
+    uc002Same(true,$decision['replay_candidate']);
+});
+
 printf("UC002 source-backed enrollment attribution: %d passed, %d failed\n",$passed,$failed);
 exit($failed!==0 || $passed===0 ? 1 : 0);
