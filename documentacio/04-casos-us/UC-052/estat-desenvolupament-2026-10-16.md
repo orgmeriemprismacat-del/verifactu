@@ -1,3 +1,5 @@
+> **ACTUALITZACIÓ PER AUDITORIA INDEPENDENT sobre `main@d86dbe48` (16/10/2026):** [nou dossier, SHA i evidències](auditoria-complementaria-main-d86dbe-2026-10-16.md). El recorregut base continua implementat només en #919/#976/#994 (NO a main). L'inspector #919 s'ha ampliat per advertir de leases `PROCESSING` antics, i el test read-only de release detecta **dues CLI absents del manifest de #976** (nou bloqueig de composició). 10+2 controls sintètics PASS d'aquest lot, no equiparables als 87 PASS històrics descrits a continuació. La proposta d'acció manual sobre INCIDENT roman pendent de decisió. **SUPERADA PARCIALMENT** la conclusió prèvia «no hi ha cap altre pendent de codi», quant a composició del paquet i observabilitat operativa; NO GO. Les captures i evidències antigues es conserven intactes.
+
 # UC-052 — estat de desenvolupament del recorregut base, 16/10/2026
 
 ## Resultat i límit
