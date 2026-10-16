@@ -35,6 +35,8 @@ L'auditoria de `main@ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1` acredita una inco
 
 La PR #942 introdueix el guard pur `FiscalRecipientIdentificationBoundary`, usat abans de la intenció PAY/SIF, al validador de factura i abans de congelar i registrar l'AEAT. Manté `ES` per defecte si falta el país; mai sobreescriu un país declarat. Si és no-ES, bloqueja temporalment la **via protegida de facturació/cobrament** fins que hi hagi classificació fiscal aprovada. **És un límit d'implementació provisional, NO una exclusió funcional aprovada de residents estrangers**: un resident a França amb NIF espanyol legítim podria resultar blocat, perquè avui no hi ha dada autoritativa del tipus de document. No s'infereix mai que una residència estrangera implica tenir un document estranger.
 
+**Límit addicional:** un document estranger alfanumèric de nou caràcters amb el país deixat al valor inicial ES pot superar el filtre de forma. Aquest control tampoc valida la lletra de control ni acredita la identitat fiscal.
+
 Aquest guard no implementa el suport a receptors estrangers. El disseny de `NIF` espanyol amb residència exterior versus `IDOtro`, el valor del tipus documental i el contracte de dades estan **PENDENTS DE DECISIÓ / VALIDACIÓ FISCAL**. Les factures i els intents Redsys existents són immutables, i els pagaments ja realitzats es concilien separadament; cap devolució fictícia.
 
 **Proves**: test pur del guard i lint PHP 8.4.24 **13/13 PASS**, byte a byte amb blob de Git `10263056decb6caf5126380fd0925bafe211be2d`. Runner integrat sense executar. El workflow #38830609691, job #116748277700, conclou `failure` però sense cap `step` executat: incidència CI, **NO EXECUTAT** el PHP. MySQL, HTTP, Redsys, PDF, AEAT, SMTP, PRE i PROD continuen NO EXECUTATS.
