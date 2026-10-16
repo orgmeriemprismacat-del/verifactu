@@ -82,6 +82,11 @@ try {
         A_PAGAR DECIMAL(10,2) NOT NULL, IDPAG BIGINT NOT NULL
     ) ENGINE=InnoDB');
     $created[] = 'inscripcions';
+    $a->query('CREATE TABLE preu (
+        ID INT PRIMARY KEY, IMPORT DECIMAL(10,2) NOT NULL,
+        DATAI TIMESTAMP NOT NULL, DATAF TIMESTAMP NULL
+    ) ENGINE=InnoDB');
+    $created[] = 'preu';
     $a->query('CREATE TABLE promocions (
         ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25) NOT NULL,
         DNI VARCHAR(30) NULL, MES VARCHAR(10), CURS VARCHAR(30),
@@ -98,18 +103,25 @@ try {
         DISCOUNT_PCT INT NULL, PROMOTION_REF_ID INT NULL
     ) ENGINE=InnoDB');
     $created[] = 'course_enrollment_pricing_snapshot';
+    $a->query("INSERT INTO preu VALUES
+        (1, '100.00', NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 1 DAY)");
     $a->query("INSERT INTO promocions VALUES
         (1, 'LOCK10', '12345678Z', '10', 'CURS', 10, 0,
          NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 1 DAY,
          0, '0.00', '0.00', 0)");
     $b->query('SET innodb_lock_wait_timeout = 1');
-    $validate = static fn(mysqli $db): array => CourseRegistrationPromotionGuard::validate(
-        $db, 'LOCK10|99|0', '', 10000, 'CURS', '30', '10', '12345678Z', 0
-    );
+    $validate = static fn(mysqli $db): array => CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N', [
+            'tipusDescompte' => '0', 'preuCar' => '100.00',
+            'preuDescompte' => '90.00', 'promocioAplicada' => 'LOCK10|99|0',
+            'promocioATrobadaplicada' => '', 'aplicarSaldo' => '0',
+        ]
+    )['promotion'];
     $promotion = $validate($a);
     $check($promotion['net_cents'] === 9000
-        && preg_match('/^[a-f0-9]{64}$/D', (string) ($promotion['row_fingerprint'] ?? '')) === 1,
-        'server price and commercial row fingerprint are authoritative');
+        && preg_match('/^[a-f0-9]{64}$/D', (string) ($promotion['row_fingerprint'] ?? '')) === 1
+        && preg_match('/^[a-f0-9]{64}$/D', (string) ($promotion['base_price_proof'] ?? '')) === 1,
+        'server tariff and promotion fingerprints are authoritative');
 
     // Winner A holds the row lock until the enrollment and snapshot commit.
     $a->begin_transaction();
@@ -117,6 +129,17 @@ try {
     $b->begin_transaction();
     try {
         $mustTimeout($b, $promotion);
+    } finally {
+        $b->rollback();
+    }
+    // While A holds a shared lock on the base tariff, an administrator
+    // represented by B must not update its amount before A commits.
+    $b->begin_transaction();
+    try {
+        $b->query("UPDATE preu SET IMPORT = '120.00' WHERE ID = 1");
+        throw new LogicException('Concurrent base tariff mutation bypassed FOR SHARE');
+    } catch (mysqli_sql_exception $e) {
+        $check($e->getCode() === 1205, 'base tariff edit blocks on the shared lock');
     } finally {
         $b->rollback();
     }
@@ -146,6 +169,19 @@ try {
     $a->query('DELETE FROM inscripcions');
     $a->query('UPDATE promocions SET USED = 0 WHERE ID = 1');
     $fresh = $validate($a);
+    $b->query("UPDATE preu SET IMPORT = '120.00' WHERE ID = 1");
+    $b->begin_transaction();
+    try {
+        CourseRegistrationPromotionGuard::claimUnique($b, $fresh);
+        throw new LogicException('Stale base price was accepted');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $check($e->getMessage() === 'COURSE_BASE_PRICE_CHANGED_RECONFIRM',
+            'changed tariff is refused even with an unchanged coupon');
+    } finally {
+        $b->rollback();
+    }
+    $b->query("UPDATE preu SET IMPORT = '100.00' WHERE ID = 1");
     $a->begin_transaction();
     CourseRegistrationPromotionGuard::claimUnique($a, $fresh);
     $b->begin_transaction();
