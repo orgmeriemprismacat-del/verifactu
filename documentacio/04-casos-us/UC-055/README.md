@@ -61,3 +61,11 @@ La [secció 13 del dossier](00-auditoria-consolidacio-2026-10-15.md) documenta e
 **Fronteres actuals:** #928 integra la correcció de la **#977, tancada sense merge**, i assumeix writer, worker i renderer. #876 i #939 comparteixen la correcció de lectura de documents buits; #923 controla els IDs de descàrrega. Cap d'aquestes dependències es declara fusionada. [Evidència JSON](../../05-proves-i-evidencies/UC-055/2026-10-16-idempotency-identity.json).
 
 **Estat:** implementació addicional en PR #921, **UC-055 PARCIAL / NO-GO**, cap merge, desplegament, migració, FTP, flag ni prova física de caiguda #696.
+
+## 17/10/2026 · 49 proves PHP exactes i codi defensiu completat a #921
+
+**TALL VIGENT:** `main@1d8538ad50af6da47e3db4f64a36acf041528d50`. Les proves noves **SUPEREN** les limitacions de les notes històriques sobre execució selectiva o runner de 23 casos no executat. Aquestes notes es conserven per traçabilitat, però el resultat actual és **15/15 metadades + 29/29 cua + 5/5 productor = 49/49 PASS** amb PHP 8.4.24 i els **11 fitxers originals** de GitHub (hash Git i lint comprovats). Els dos controls negatius dels antics guards fallen com s'espera amb exit 255. [Dossier §14](00-auditoria-consolidacio-2026-10-15.md) · [Evidència estructurada](../../05-proves-i-evidencies/UC-055/2026-10-17-exact-php-49-pass.json).
+
+Els dos repositoris rebutgen insercions amb ID fora de rang i errors SQL silenciosos; l'encolat comprova la identitat fiscal, la versió, l'estat i el UUID de la feina reutilitzada. La decisió de formats de #928 manté **PDF amb QR** com a artefacte del destinatari; XML AEAT continua separat, sense generar Facturae/PNG QR standalone.
+
+**Estat lliurable:** codi propi #921 implementat i provat localment; **no fusionat ni desplegat**. Els components #928, #876/#939 i #923 encara s'han de consolidar coordinadament i comprovar sobre un entorn de proves real. Actions sense passos, MySQL, HTTP/HMAC/ACL, cron, hosting i crash #696 ajornat **no constitueixen PASS**. No confondre desenvolupament en PR amb UC global VERIFICADA.
