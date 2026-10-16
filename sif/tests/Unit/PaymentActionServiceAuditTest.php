@@ -86,6 +86,48 @@ final class PaymentActionServiceAuditTest
         Assert::same(['REQUESTED', 'FAILED'], array_column($events->events, 'result'));
     }
 
+    public function testPostCommitFailureDoesNotWriteContradictoryFailedTerminal(): void
+    {
+        $db = new GatewayMemoryPdo(); $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $failure = new \DomainException('postcommit failure');
+        $caught = Assert::throws(\DomainException::class, static fn () => $gateway->runService(
+            self::context(), static function (TransactionRunner $tx) use ($failure): never {
+                $tx->run(static function (\PDO $db): array {
+                    $db->balance = 71;
+                    return ['uuid_run' => 'run-postcommit'];
+                });
+                throw $failure;
+            }
+        ));
+        Assert::same($failure, $caught);
+        Assert::same(71, $db->balance);
+        Assert::same(false, $db->inTransaction());
+        Assert::same(['REQUESTED', 'SUCCEEDED'], array_column($events->events, 'result'));
+        Assert::same([false, true], $events->active);
+    }
+
+    public function testPreviousAfterCommitHookFailureStillPreservesCommittedTerminal(): void
+    {
+        $db = new GatewayMemoryPdo(); $events = new ServiceAuditEvents();
+        $failure = new \DomainException('external after-commit hook failed');
+        $tx = new TransactionRunner($db, null, static function (\PDO $db, mixed $result) use ($failure): never {
+            throw $failure;
+        });
+        $gateway = new PaymentActionGateway($db, $tx, $events);
+        $caught = Assert::throws(\DomainException::class, static fn () => $gateway->runService(
+            self::context(), static fn (TransactionRunner $auditedTx): array =>
+                $auditedTx->run(static function (\PDO $db): array {
+                    $db->balance = 72;
+                    return ['uuid_run' => 'run-postcommit-hook'];
+                })
+        ));
+        Assert::same($failure, $caught);
+        Assert::same(72, $db->balance);
+        Assert::same(false, $db->inTransaction());
+        Assert::same(['REQUESTED', 'SUCCEEDED'], array_column($events->events, 'result'));
+    }
+
     private static function context(): array
     {
         return ['request_id' => 'same-request', 'correlation_id' => 'same-correlation',

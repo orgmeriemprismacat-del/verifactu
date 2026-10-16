@@ -42,12 +42,15 @@ final class PaymentActionGateway
         $this->assertIndependentRequest();
         $auditContext['causation_id'] = $this->appendRequested($auditContext);
         $terminalWritten = false;
+        $commitConfirmed = false;
         $runner = $this->transactions->withBeforeCommit(function (\PDO $db, mixed $result) use ($auditContext, &$terminalWritten): void {
             if ($terminalWritten) {
                 throw new \LogicException('Audited service must use one transaction');
             }
             $this->events->append($db, $this->terminalEvent($auditContext, $result));
             $terminalWritten = true;
+        })->withAfterCommit(static function (\PDO $db, mixed $result) use (&$commitConfirmed): void {
+            $commitConfirmed = true;
         });
         try {
             $result = $operation($runner, $auditContext);
@@ -56,7 +59,12 @@ final class PaymentActionGateway
             }
             return $result;
         } catch (\Throwable $exception) {
-            $this->appendFailed($auditContext, $exception);
+            // A confirmed commit cannot be retroactively labeled FAILED.
+            // Its SUCCEEDED/REUSED terminal is already durable; the caller must
+            // handle the post-commit error without blindly replaying money.
+            if (!$commitConfirmed) {
+                $this->appendFailed($auditContext, $exception);
+            }
             throw $exception;
         }
     }

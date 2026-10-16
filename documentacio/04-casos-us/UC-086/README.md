@@ -1,6 +1,8 @@
 # UC-086 · Registrar accions sobre pagaments
 
-**UC completa PARCIAL; consolidació #927 en branca, no desplegada.**
+**UC completa PARCIAL; consolidació #927 en branca, no integrada ni desplegada.**
+
+**Vigència del tall main d86dbe48 (16/10/2026):** [revalidació, correcció postcommit, proves i dependències](04-revalidacio-main-i-postcommit-2026-10-16.md). Els **115 PASS PHP i 19 SQL** que figuren a continuació corresponen al HEAD històric a63c82d5 de la #927 i no s'han reexecutat en el nou increment; no són evidència de MySQL/HTTP/CI.
 
 - [Connectors Redsys i canvi de curs, proves i dependències actuals](03-connectors-redsys-i-canvi-curs-2026-10-16.md).
 - [Implementació del nucli i API de consulta](02-implementacio-nucli-i-consulta-2026-10-16.md).

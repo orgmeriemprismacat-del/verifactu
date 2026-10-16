@@ -1,3 +1,5 @@
+> **Vigència posterior 16/10/2026:** [revalidació de main i correcció del límit postcommit](04-revalidacio-main-i-postcommit-2026-10-16.md). **SUPERADA PER aquest increment de #927** la hipòtesi que tota excepció de runService significa rollback: un commit confirmat preserva el terminal i no s'afegeix FAILED contradictori. La resta d'històric, decisions, límits i dependències d'aquest dossier es conserva.
+
 # UC-086 · Connectors Redsys i canvi de curs
 
 **Implementat en branca #927; UC completa PARCIAL.** Main revisat `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`; pare d'aquest increment `ec980dd3f5818b4a9ee541d6adad5e7e6f2b25ab`. No s'assumeixen integrades les PR obertes. No hi ha merge, rebase, desplegament, FTP, migració, flags ni dades operatives.
