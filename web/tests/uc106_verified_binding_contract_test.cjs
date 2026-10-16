@@ -14,6 +14,7 @@ const confirm=read('intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php');
 const sql=read('web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql');
 const diagnostic=read('web/database/diagnostics/UC106_VERIFIED_BINDING_PREFLIGHT_READ_ONLY.sql');
 const manifest=JSON.parse(read('intranet-alumne/config/uc106-channel-module.json'));
+const portalFixture=read('intranet-alumne/tests/course_payment_runtime_test.php');
 let pass=0;
 function ok(value,label){assert.ok(value,label);++pass;}
 ok(a.includes('JOIN uc106_campus_enrollment_binding b'),'per-enrollment verified join');
@@ -58,4 +59,11 @@ ok(manifest.private_shared_web_files.includes('inc/Uc106VerifiedCampusAccess.php
 ok(manifest.portal_identity_contract?.requires_verified_binding_per_enrollment===true,'explicit ownership policy');
 ok(manifest.portal_identity_contract?.physical_schema_status==='MIGRATION_PREPARED_NOT_APPLIED','no deployed claims');
 ok(manifest.layout_deltas.every(x=>x.applied===true),'previous two screens remain integrated');
+ok(portalFixture.includes("'USUARI'=>12345678"),'runtime models WEB INT academic owner');
+ok(portalFixture.includes("'web_owner_snapshot'=>'12345678'"),'attested snapshot matches WEB numeric owner');
+ok(portalFixture.includes("'FIXTURE_USERNAME'=>'student.one'"),'Moodle username differs from WEB owner');
+ok(portalFixture.includes("['FIXTURE_USERNAME'=>'other'],200,true,1"),'renaming username does not transfer Moodle ID');
+ok(portalFixture.includes("['FIXTURE_MOODLE_ID'=>'20'],409,false,1"),'other Moodle ID denied with same academic owner');
+ok(portalFixture.includes("['web_owner_snapshot'=>'87654321']"),'stale WEB snapshot denied by runtime');
+ok(portalFixture.includes("['USUARI'=>87654321]"),'altered WEB owner denied by runtime');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');

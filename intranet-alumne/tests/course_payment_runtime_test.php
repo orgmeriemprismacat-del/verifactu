@@ -27,10 +27,13 @@ $response=ob_get_clean();
 echo json_encode(['status'=>http_response_code()?:200,'body'=>json_decode($response,true,16,JSON_THROW_ON_ERROR),'queries'=>count(mysqli::$queries)],JSON_THROW_ON_ERROR);
 PHP;
 file_put_contents($temp.'/run.php',$child);
-$row = ['ID'=>'101','IDPAG'=>'201','USUARI'=>'student.one','CURS'=>'COURSE',
+// WEB stores document-derived USUARI as INT; Moodle username is NOT that owner.
+// A VERIFIED enrollment-specific binding, not a numeric/username coincidence,
+// authorizes this request for the stable Moodle account ID 19.
+$row = ['ID'=>'101','IDPAG'=>'201','USUARI'=>12345678,'CURS'=>'COURSE',
  'A_PAGAR'=>'90.00','PAGAMENT'=>'10.00','INSC CURS'=>'0','TIPUS_INSC'=>'I','TIPUS_DESC'=>'0','VALID_DESC'=>'1','ANY'=>'2026','MES'=>'10'];
 $binding=['enrollment_id'=>'101','idpag_snapshot'=>'201',
- 'web_owner_snapshot'=>'student.one','moodle_origin'=>'https://campus-dev.example.test',
+ 'web_owner_snapshot'=>'12345678','moodle_origin'=>'https://campus-dev.example.test',
  'moodle_user_id'=>'19','status'=>'VERIFIED','verified_at'=>'2026-10-17 00:00:00','revoked_at'=>null,
  'verified_by'=>'staff-fixture','verification_ref_sha256'=>str_repeat('a',64)];
 $env=array_merge(getenv(),['FIXTURE_ROOT'=>$root,'FIXTURE_LOGGED_IN'=>'1','FIXTURE_GUEST'=>'0','FIXTURE_ENDPOINT'=>'obtenirUrlPagament.php',
@@ -51,6 +54,8 @@ try {
   [['FIXTURE_BINDINGS'=>'[]'],409,false,1],
   [['FIXTURE_BINDINGS'=>json_encode([array_replace($binding,['status'=>'PENDING'])])],409,false,1],
   [['FIXTURE_BINDINGS'=>json_encode([array_replace($binding,['idpag_snapshot'=>'202'])])],409,false,1],
+  [['FIXTURE_BINDINGS'=>json_encode([array_replace($binding,['web_owner_snapshot'=>'87654321'])])],409,false,1],
+  [['FIXTURE_ROWS'=>json_encode([array_replace($row,['USUARI'=>87654321])])],409,false,1],
   [['FIXTURE_NO_BINDING_TABLE'=>'1'],503,false,1],
   [['FIXTURE_METHOD'=>'POST'],405,false,0],
   [['FIXTURE_FETCH_SITE'=>'cross-site'],403,false,0],
