@@ -111,9 +111,10 @@ final class CourseBillingConfirmation
             $value = trim($input[$field]);
             if (strlen($value) < $min || strlen($value) > $max
                 || preg_match('//u', $value) !== 1
-                // A format-only value (ZWSP/BOM/bidi control) is not fiscal data.
-                // Keep legitimate accented text and do not infer postal values.
-                || ($value !== '' && preg_match('/[^\s\p{Cf}]/u', $value) !== 1)
+                // Unicode separators and control/format/private-use/unassigned-only
+                // text cannot identify a fiscal field; parity with UC-069 operator.
+                // Keep legitimate accented text; never infer postal values.
+                || ($value !== '' && preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1)
                 || preg_match('/[\x00-\x1F\x7F<>]/', $value)) {
                 throw new RuntimeException('BILLING_FIELD_INVALID_' . $field);
             }
@@ -124,7 +125,7 @@ final class CourseBillingConfirmation
         }
         $result['country'] = strtoupper($result['country']);
         // UC-128: no infereix província a partir de CP o població.
-        if ($result['country'] === 'ES' && preg_match('/[^\s\p{Cf}]/u', $result['province']) !== 1) {
+        if ($result['country'] === 'ES' && preg_match('/[^\p{Z}\p{C}]/u', $result['province']) !== 1) {
             throw new RuntimeException('BILLING_FIELD_INVALID_province');
         }
         if (!preg_match('/^[A-Z]{2}$/D', $result['country'])
