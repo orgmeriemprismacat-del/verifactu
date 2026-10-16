@@ -117,6 +117,29 @@ try {
         && $caseAlias['promotion']['canonical'] === 'PROMO10|10|0'
         && $caseAlias['promotion']['row_fingerprint'] === $res['promotion']['row_fingerprint'],
         'case-insensitive lookup freezes the stored code and row proof');
+    // A case-variant accepted by the collation must persist the canonical
+    // WEB code, even when the browser typed a different casing.
+    $db->begin_transaction();
+    try {
+        CourseRegistrationPromotionGuard::claimUnique($db, $caseAlias['promotion']);
+        $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, `INSC CURS`, IDPAG)
+                    VALUES ('12345678Z', '90.00', '0.00', 0, 'CURS', '0', 98)");
+        $aliasEnrollment = (int) $db->insert_id;
+        CourseRegistrationPromotionGuard::insertPriceSnapshot(
+            $db, $caseAlias['promotion'], $aliasEnrollment, 98, '100.00', '90.00'
+        );
+        $stmtCode = $db->prepare(
+            'SELECT DISCOUNT_CODE FROM course_enrollment_pricing_snapshot WHERE ID_INSC = ?'
+        );
+        $stmtCode->bind_param('i', $aliasEnrollment);
+        $stmtCode->execute();
+        $stmtCode->bind_result($frozenCode);
+        $assert($stmtCode->fetch() === true && $frozenCode === 'PROMO10',
+            'case alias writes canonical WEB code in frozen snapshot');
+        $stmtCode->close();
+    } finally {
+        $db->rollback();
+    }
     $db->begin_transaction();
     try {
         $noncanonicalClaim = $res['promotion'];
