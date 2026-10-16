@@ -1,5 +1,5 @@
 -- DEC-UC112-RENEWAL-2026-10-16-01. Prepare only; never apply automatically.
--- Durable authorization to retire an expired unpaid CURS/USOC attempt.
+-- Durable authorization to retire an expired unpaid CURS/USOC/GRUP/PACK attempt.
 -- No synthetic Redsys notification, payment, invoice or enrollment is created.
 CREATE TABLE IF NOT EXISTS redsys_verified_intent_retirement (
     UUID_INTENT CHAR(36) NOT NULL PRIMARY KEY,

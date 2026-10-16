@@ -266,7 +266,7 @@ final class Uc112VerifiedCourseIntentRetirementTest
     }
 }
 
-final class Uc112RetirementPdo extends \PDO
+class Uc112RetirementPdo extends \PDO
 {
     public array $intent;
     public array $operation;
@@ -276,6 +276,7 @@ final class Uc112RetirementPdo extends \PDO
     public string $blocked = '';
     public string $engine = 'InnoDB';
     public bool $missingEnrollmentLock = false;
+    public string $missingEngineTable = '';
     public bool $ambiguous = false, $failRelease = false, $failSourceLock = false, $failOrderLock = false, $missingTable = false;
     public int $writes = 0, $begins = 0;
     private bool $transaction = false;
@@ -350,8 +351,9 @@ final class Uc112RetirementStatement extends \PDOStatement
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         if (str_contains($this->sql, 'information_schema.TABLES')) {
+            preg_match_all("/'([a-z_]+)'/", $this->sql, $names);
             return array_map(fn ($name) => ['TABLE_NAME' => $name, 'ENGINE' => $this->db->engine],
-                ['redsys_payment_intent', 'commercial_operation', 'redsys_verified_intent_retirement', 'enrollment_payment_flow_lock']);
+                array_values(array_filter($names[1], fn ($name) => $name !== $this->db->missingEngineTable)));
         }
         if (!str_contains($this->sql, 'FROM redsys_payment_intent')) throw new \LogicException('Unexpected retirement list');
         $i = $this->db->intent;

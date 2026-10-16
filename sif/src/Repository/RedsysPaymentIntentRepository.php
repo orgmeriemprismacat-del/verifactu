@@ -44,47 +44,53 @@ final class RedsysPaymentIntentRepository
         \PDO $db,
         string $sourceType,
         string $sourceId,
-        bool $excludeVerifiedRetired = false
+        bool $excludeVerifiedRetired = false,
+        ?int $idpag = null,
+        bool $forUpdate = false
     ): array {
-        if ($excludeVerifiedRetired) {
-            try {
-                // Only a durable, evidence-backed retirement may stop an old
-                // CANCELLED attempt from blocking canonical PAY recovery.
-                $stmt = $db->prepare(
-                    "SELECT i.* FROM redsys_payment_intent i
-                     LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
-                     WHERE i.SOURCE_TYPE = ? AND i.SOURCE_ID = ? AND n.ID IS NULL
-                       AND NOT EXISTS (
-                         SELECT 1 FROM redsys_verified_intent_retirement r
-                         WHERE r.UUID_INTENT = i.UUID_INTENT
-                           AND BINARY r.DS_ORDER = BINARY i.DS_ORDER
-                           AND r.IDPAG = i.IDPAG AND r.SOURCE_TYPE = i.SOURCE_TYPE
-                           AND r.SOURCE_ID = i.SOURCE_ID
-                           AND r.SNAPSHOT_SHA256 = SHA2(i.SNAPSHOT_JSON, 256)
-                           AND i.STATUS = 'CANCELLED'
-                       ) LIMIT 2"
-                );
-                $stmt->execute([$sourceType, $sourceId]);
-                return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
-            } catch (\PDOException $error) {
-                // Before the additive migration, preserve the old blocking
-                // query. Never ignore connection/permission/other SQL failures.
-                if ((string) ($error->errorInfo[0] ?? '') !== '42S02'
-                    || (int) ($error->errorInfo[1] ?? 0) !== 1146) throw $error;
-            }
-        }
-        $stmt = $db->prepare(
-            "SELECT i.*
-             FROM redsys_payment_intent i
-             LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
-             WHERE i.SOURCE_TYPE = ?
-               AND i.SOURCE_ID = ?
-               AND n.ID IS NULL
-             LIMIT 2"
-        );
-        $stmt->execute([$sourceType, $sourceId]);
+        return $this->findUnnotified($db, $sourceType, $sourceId, $idpag, $excludeVerifiedRetired, $forUpdate);
+    }
 
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+    /** Shared recovery must inspect all receipt states for this IDPAG. */
+    public function findUnnotifiedByIdpag(
+        \PDO $db, string $sourceType, int $idpag,
+        bool $excludeVerifiedRetired = false, bool $forUpdate = false
+    ): array {
+        if ($idpag <= 0) throw new \InvalidArgumentException('Positive shared IDPAG required');
+        return $this->findUnnotified($db, $sourceType, null, $idpag, $excludeVerifiedRetired, $forUpdate);
+    }
+
+    private function findUnnotified(
+        \PDO $db, string $sourceType, ?string $sourceId, ?int $idpag,
+        bool $excludeVerifiedRetired, bool $forUpdate
+    ): array {
+        $where = 'i.SOURCE_TYPE = ?';
+        $params = [$sourceType];
+        if ($sourceId !== null) { $where .= ' AND i.SOURCE_ID = ?'; $params[] = $sourceId; }
+        if ($idpag !== null) { $where .= ' AND i.IDPAG = ?'; $params[] = $idpag; }
+        $retired = $excludeVerifiedRetired ? " AND NOT EXISTS (
+            SELECT 1 FROM redsys_verified_intent_retirement r
+            WHERE r.UUID_INTENT = i.UUID_INTENT
+              AND BINARY r.DS_ORDER = BINARY i.DS_ORDER
+              AND r.IDPAG = i.IDPAG AND r.SOURCE_TYPE = i.SOURCE_TYPE
+              AND r.SOURCE_ID = i.SOURCE_ID
+              AND r.SNAPSHOT_SHA256 = SHA2(i.SNAPSHOT_JSON, 256)
+              AND i.STATUS = 'CANCELLED'
+        )" : '';
+        try {
+            $stmt = $db->prepare("SELECT i.* FROM redsys_payment_intent i
+                LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+                WHERE {$where} AND n.ID IS NULL{$retired}
+                ORDER BY i.DS_ORDER LIMIT 2" . ($forUpdate ? ' FOR UPDATE' : ''));
+            $stmt->execute($params);
+            return $stmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+        } catch (\PDOException $error) {
+            // Missing additive retirement schema preserves the original block.
+            // Never swallow a connection, permission or unrelated SQL failure.
+            if (!$excludeVerifiedRetired || (string) ($error->errorInfo[0] ?? '') !== '42S02'
+                || (int) ($error->errorInfo[1] ?? 0) !== 1146) throw $error;
+            return $this->findUnnotified($db, $sourceType, $sourceId, $idpag, false, $forUpdate);
+        }
     }
 
     public function hasValidatedNotificationForSource(
