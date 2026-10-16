@@ -14,7 +14,7 @@
 
 **SUPERADA PER aquesta ratificació:** la indicació de «criteri exacte pendent de decisió» que constava a l'auditoria preliminar UC-107 i a la fitxa/UML històrics. Aquests documents es preserven i la vista canònica és el dossier actualitzat a [UC-107](../../documentacio/04-casos-us/UC-107/README.md). **No supera** DEC-IDPAG ni DEC-UC106, i no autoritza tornar a fer altes davant pagaments pendents.
 
-**Estat independent:** regla funcional ACORDADA; precheck original IMPLEMENTAT a main; mutex i classificador només EN BRANCA [#937](https://github.com/orgmeriemprismacat-del/verifactu/pull/937), sense escriptors connectats; NO E2E / NO desplegat. Proves de concurrència, entorn, correus, TPV/SIF i privacitat **ajornades expressament fins al final de tot el desenvolupament**, enumerades a [proves diferides UC-107](../../documentacio/05-proves-i-evidencies/UC-107/PROVES-DIFERIDES-FINAL-DESENVOLUPAMENT.md). No fusionar ni activar automàticament.
+**Estat independent revalidat després de la fusió:** regla funcional ACORDADA; document, precheck corregit, classificador i mutex **JA INTEGRATS A `main` per la [PR #937](https://github.com/orgmeriemprismacat-del/verifactu/pull/937)** (merge `3f0a7c7daca4612bd8aa94e808e7a4540bd28287`); **encara NO connectats** els guards als escriptors d'alta, tot i que els canvis WEB de la PR #900 també s'han fusionat. **NO E2E / NO desplegat.** Proves de concurrència, entorn, correus, TPV/SIF i privacitat **ajornades expressament fins al final de tot el desenvolupament**, enumerades a [proves diferides UC-107](../../documentacio/05-proves-i-evidencies/UC-107/PROVES-DIFERIDES-FINAL-DESENVOLUPAMENT.md). La fusió no autoritza activar ni desplegar.
 
 
 ## 2026-10-16 · DEC-UC106-2026-10-16-01 · Inscripció persistent abans de pagar
