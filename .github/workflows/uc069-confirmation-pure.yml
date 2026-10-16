@@ -10,6 +10,9 @@ on:
       - "sif/tests/run-uc069-confirmation-no-db.php"
       - "sif/tests/run-uc069-persistence-no-db.php"
       - "sif/tests/run-uc069-sif-http-consent-no-db.php"
+      - "sif/tests/run-uc069-province-no-db.php"
+      - "sif/src/Service/InvoiceBeforePaymentProvinceInput.php"
+      - "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php"
       - "sif/tests/run-uc069-issue-gate-no-db.php"
       - "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php"
       - "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php"
@@ -35,6 +38,9 @@ jobs:
           php -l sif/tests/run-uc069-confirmation-no-db.php
           php -l sif/tests/run-uc069-persistence-no-db.php
           php -l sif/tests/run-uc069-sif-http-consent-no-db.php
+          php -l sif/tests/run-uc069-province-no-db.php
+          php -l sif/src/Service/InvoiceBeforePaymentProvinceInput.php
+          php -l sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php
           php -l sif/tests/run-uc069-issue-gate-no-db.php
           php -l sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php
           php -l sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php
@@ -47,6 +53,8 @@ jobs:
         run: php sif/tests/run-uc069-persistence-no-db.php
       - name: UC-069 SIF HMAC consent
         run: php sif/tests/run-uc069-sif-http-consent-no-db.php
+      - name: UC-069 confirmed province and provenance
+        run: php sif/tests/run-uc069-province-no-db.php
       - name: UC-069 non-test issuance guard
         run: php sif/tests/run-uc069-issue-gate-no-db.php
       - name: UC-069 explicit browser acceptance
