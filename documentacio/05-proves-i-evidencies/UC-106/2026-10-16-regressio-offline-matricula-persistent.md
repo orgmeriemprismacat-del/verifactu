@@ -98,3 +98,13 @@ PASS inactive-only []
 El SELECT comprovat utilitza la forma `NOT EXISTS (... other.IDPAG = inscripcions.IDPAG AND other.ID <> inscripcions.ID)`, sense filtrar per estat la segona inscripció. El diagnòstic agregat s'ha validat també amb dades sintètiques en SQLite: tres classes esperades, quatre IDPAG compartits i vuit files, **PASS**. És contrast del predicat, no d'execució del PHP o comportament de MySQL InnoDB.
 
 **Gates pendents:** executar vuit regressions PHP exactes sobre aquest HEAD i les sis MySQL en entorn de test aïllat quan es permeti; verificar el pla SQL/índexs IDPAG reals; classificar els IDPAG compartits amb titular/operació comercial, sense exposar dades personals; comprovar reintents TPV/SMTP i concurrència d'alta WEB. No interpretar aquesta evidència com un GO de la UC-106.
+
+## Tall WEB/PAY — prova estructural i fusió virtual (16/10/2026)
+
+- Nou fitxer de prova `web/tests/uc106_course_idpag_uniqueness_test.cjs`: blob `a4b7c74a642d2af5600102cf0ae15e5dd6a3b7f3` verificat idèntic localment amb `git hash-object`; `node --check`: **PASS**.
+- La mateixa bateria de **14 assercions estructurals** (consulta preparada, estats elegibles, subconsulta `NOT EXISTS` sense filtrar el segon estat, branca de duplicat i absència de DML) s'ha executat sobre el contingut de GitHub de `web/PagamentCursAutomatic.php`, branca blob `eea9f2e90757e18aa9e790454e20d8e73d362500`: **14/14 PASS**.
+- Sobre el fitxer `web/PagamentCursAutomatic.php` retornat per `refs/pull/933/merge` (blob `06239cf7605bfb7492a5d74c87584b0d4b6de5f9`): **14/14 PASS**. El blob virtual manté també el `bind_param("s", $idPag)` de `main` i la defensa de la PR #947. **No s'ha executat un merge real.**
+- `web/database/diagnostics/UC106_SHARED_IDPAG_READ_ONLY.sql` s'ha contrastat en SQLite en memòria amb 3 classes i 4 IDPAG compartits sintètics (8 files), resultat **PASS**. No és un EXPLAIN ni una validació en MySQL.
+- Revisió de `original/web/PagamentCursAutomatic.php` (blob `8d3191940ecbd5f4c3b271fe8ef713ef38caa15c`) i `codi-drive/web-actual/PagamentCursAutomatic.php` (blob `28a14e4c864350b2281ecd0fc958c798b6d9b54e`): cap dels dos contenia el guard `NOT EXISTS`. **No** restaurar les versions antigues sobre el WEB actual.
+
+**Estats diferenciats:** Node `--check` executat sobre l'arxiu exacte; els 14 checks de contracte executats sobre el contingut PHP real obtingut de GitHub en JS de verificació; el nou fitxer de test Node no s'ha executat contra una còpia íntegra del repositori. El test PHP actualitzat (8 mètodes) i els MySQL (6 mètodes) segueixen NO EXECUTATS en el nou HEAD. No presentar les verificacions estàtiques com a prova d'HTTP, concurrència o cobrament.
