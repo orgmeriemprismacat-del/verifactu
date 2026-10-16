@@ -111,4 +111,44 @@ $wrong = $inscription;
 $wrong['USOC_PAYMENT_MODEL'] = 'ENTITY_FINANCING';
 $reject(static fn () => $reader->load(new Uc019TariffScopePdo([$validRow]), $wrong, $course), 'entity-financing excluded');
 
+$zeroPadded = $course;
+$zeroPadded['ID_PREU'] = '00042';
+$eq(42, $reader->load(new Uc019TariffScopePdo([$validRow]), $inscription, $zeroPadded)['price_id'],
+    'legitimate zero padded SQL numeric ID');
+foreach (['42garbage', '42.0', '4.2e1', '', '0', '-42', (string) PHP_INT_MAX . '1', 42.0, true] as $badId) {
+    $badCourse = $course;
+    $badCourse['ID_PREU'] = $badId;
+    $reject(static fn () => $reader->load(new Uc019TariffScopePdo([$validRow]), $inscription, $badCourse),
+        'noncanonical or saturated price identifier');
+}
+$maxRow = $validRow;
+$maxRow['price_id'] = PHP_INT_MAX;
+$maxCourse = $course;
+$maxCourse['ID_PREU'] = PHP_INT_MAX;
+$eq(PHP_INT_MAX, $reader->load(new Uc019TariffScopePdo([$maxRow]), $inscription, $maxCourse)['price_id'],
+    'exact largest representable numeric identifier');
+$overflowCourse = $maxCourse;
+$overflowCourse['ID_PREU'] = (string) PHP_INT_MAX . '99';
+$reject(static fn () => $reader->load(new Uc019TariffScopePdo([$maxRow]), $inscription, $overflowCourse),
+    'oversized input must not alias PHP_INT_MAX row');
+foreach ([
+    ['TIPUS_DESC' => '4malformed'],
+    ['VALID_DESC' => '1malformed'],
+    ['TIPUS_DESC' => 4.0],
+    ['VALID_DESC' => 1.0],
+    ['TIPUS_DESC' => '4.0'],
+    ['VALID_DESC' => '01e0'],
+    ['TIPUS_DESC' => '99999999999999999999999994'],
+] as $changes) {
+    $bad = array_replace($inscription, $changes);
+    $reject(static fn () => $reader->load(new Uc019TariffScopePdo([$validRow]), $bad, $course),
+        'legacy discount validation state must be exact');
+}
+$zeroPaddedState = $inscription;
+$zeroPaddedState['TIPUS_DESC'] = '04';
+$zeroPaddedState['VALID_DESC'] = '01';
+$eq('80.00', $reader->load(new Uc019TariffScopePdo([$validRow]), $zeroPaddedState, $course)['net_amount'],
+    'canonical legacy decimal state with zero-padding');
+
+
 echo "UC019 affiliate tariff scope: {$pass} PASS / 0 FAIL\n";
