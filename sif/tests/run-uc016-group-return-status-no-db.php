@@ -38,6 +38,17 @@ $allocations = [
 
 $cases = [
     ['confirmed mixed two invoices', 'CONFIRMED', static function (&$i, &$n, &$j, &$p, &$a): void {}],
+    ['101 allocations without artificial group cap', 'CONFIRMED',
+        static function (&$i, &$n, &$j, &$p, &$a): void {
+            $a = array_fill(0, 100, [
+                'UUID_FACTURA' => $j['UUID_FACTURA'], 'IMPORT_ASSIGNAT' => '0.01',
+                'ESTAT_FACTURA' => 'ISSUED',
+            ]);
+            $a[] = [
+                'UUID_FACTURA' => '44444444-4444-4444-8444-444444444444',
+                'IMPORT_ASSIGNAT' => '29.00', 'ESTAT_FACTURA' => 'ISSUED',
+            ];
+        }],
     ['no notification', 'PENDING', static function (&$i, &$n, &$j, &$p, &$a): void { $n = null; }],
     ['historical no-expiry pending', 'PENDING', static function (&$i, &$n, &$j, &$p, &$a): void { $n = null; $i['EXPIRES_AT'] = ''; }],
     ['expired without notification', 'REVIEW', static function (&$i, &$n, &$j, &$p, &$a): void { $n = null; $i['EXPIRES_AT'] = '2000-01-01 00:00:00'; }],
