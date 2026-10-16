@@ -1,5 +1,7 @@
 # UC-107 — Tercer tall: validació del precheck i BES CANVIA (16/10/2026)
 
+> **ACTUALITZACIÓ · SUPERAT PARCIALMENT PER [04](04-error-doble-mutex-2026-10-16.md):** l'evidència més recent és **95/95 PASS** PHP en lloc de 84/84; la nova excepció conserva simultàniament error principal i error d'unlock. Les 65 proves V8 del BES CANVIA continuen com a evidència del seu blob inalterat. UC-107 continua sense control transaccional integrat als writers.
+
 **ESTAT: PARCIAL · NO-GO.** Aquest tall **SUPERA PARCIALMENT** el dossier [02](02-precheck-web-privadesa-2026-10-16.md) i conserva els antecedents 00/01. Cap merge, desplegament, FTP, DDL, activació de flags ni migració.
 
 ## SHA i governança
