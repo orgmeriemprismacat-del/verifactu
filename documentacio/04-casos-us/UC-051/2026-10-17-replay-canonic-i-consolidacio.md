@@ -88,3 +88,16 @@ Les **75 assercions** inclouen comprovacions solapades, no són 75 E2E ni s'atri
 
 **Evidència versionada:** [frontera i reproducció del 17/10](evidencia-frontera-malformada-2026-10-17.json). Els FAIL reproduïts dels dobles antics són històrics i queden **SUPERATS PER la correcció del runner**; no impliquen errors MySQL observats. Aquest lot no crea migracions ni canvia el contracte fiscal.
 
+
+
+## Bloqueig de composició PAY — manifest de release fora del front UC-051
+
+**Baseline revisada després de reconciliar #968:** `main@04f2d65dadc08b91f0449bb32157fe5e251b5dd2`; PR #968 reconstruïda selectivament sobre aquest main al commit `871a3c79ceb94ee7fbcc37edc0b712903f64e79a` amb 26 paths propis, zero solapaments i arxiu del cap anterior `8ddf89e7`. No és un merge a main.
+
+El manifest vigent `sif/config/pay-domain-deployment.json` (blob `ed6511e40884ec3a30455ffbce048158e8d9900f`, 891 `sifFiles`) **omet** els nous serveis `src/Service/RedsysSignedCallbackReviewService.php` i `src/Service/RedsysGenericIntentSourceGuard.php`; declara els dos endpoints HTTP. El builder `sif/scripts/build-pay-dev-overlay.cjs` refusa PHP de `src/` no declarats (`FTP manifest missing SIF runtime`). La futura release no es considera componible amb #968 fins que el front de manifest reconciliï les dues entrades amb l'inventari nou.
+
+Per respectar propietat i concurrència, **no s'ha editat aquest manifest dins #968**: la PR oberta [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976) el toca i el front de release ja ha integrat #1045. Dependència comunicada a [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6226465128); preservar el manifest recent de main, no el d'una branca obsoleta.
+
+S'ha incorporat a #968 el test read-only `php sif/tests/run-uc051-release-manifest-contract.php` (blob `f9f2c87bd7324d8eea24a1d101a5c83c24661d98`) i un pas de gate al workflow UC-051. Sobre un **manifest sintètic incomplet** reprodueix **FAIL esperat** pels dos serveis; sobre el **manifest sintètic complet** retorna **PASS**. L'omissió en el manifest real es constata per lectura directa de GitHub, **no per execució del builder complet**, que continua **NO EXECUTAT**. El gate no es desactiva ni es converteix en PASS artificial per tancar la PR.
+
+La **implementació pròpia del receptor està publicada en branca, amb 75 assercions offline PASS**, però aquesta dependència compartida manté **NO-GO de composició/release** fins a la integració de manifest i reexecució dels checks complets. MySQL, HTTP/TLS real, Redsys, dues ordres, SMTP/PDF/AEAT, permisos i hosting continuen ajornats i no es declaren provats. No s'han canviat dades, migracions, secrets ni flags.
