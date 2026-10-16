@@ -248,6 +248,43 @@ namespace {
         if ($db->profiles !== []) throw new RuntimeException('Unexpected persistence');
     });
 
+    $verify('commit postcondition matches profile and audit', static function () use ($confirmation, $created, $digest): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $db->beginTransaction();
+        $repo->record($db, $confirmation, $created);
+        $repo->assertRecorded($db, $created, $digest);
+        $db->commit();
+        if (count($db->profiles) !== 1 || count($db->audits) !== 1) {
+            throw new RuntimeException('Postcondition changed transaction evidence');
+        }
+    });
+    $verify('empty callback cannot authorize invoice', static function () use ($created, $digest, $denies): void {
+        $db = new Uc069TestPDO();
+        $denies(static fn () => (new InvoiceBeforePaymentFiscalConfirmationRepository())
+            ->assertRecorded($db, $created, $digest), 409);
+    });
+    $verify('profile alone cannot authorize invoice', static function () use ($confirmation, $created, $digest, $denies): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $confirmation, $created);
+        $db->audits = [];
+        $denies(static fn () => $repo->assertRecorded($db, $created, $digest), 409);
+    });
+    $verify('duplicate audit cannot authorize invoice', static function () use ($confirmation, $created, $digest, $denies): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $confirmation, $created);
+        $db->audits[] = $db->audits[0];
+        $denies(static fn () => $repo->assertRecorded($db, $created, $digest), 409);
+    });
+    $verify('wrong snapshot digest cannot authorize invoice', static function () use ($confirmation, $created, $denies): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $repo->record($db, $confirmation, $created);
+        $denies(static fn () => $repo->assertRecorded($db, $created, str_repeat('0', 64)), 409);
+    });
+
     printf("UC-069 persistence seam: %d PASS / %d FAIL\n", $tests, $failures);
-    exit($tests === 10 && $failures === 0 ? 0 : 1);
+    exit($tests === 15 && $failures === 0 ? 0 : 1);
 }
