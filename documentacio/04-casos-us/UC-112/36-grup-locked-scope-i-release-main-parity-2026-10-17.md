@@ -61,3 +61,9 @@ No copiar el manifest `main@165f7532ee0279dd4070f1862379eb26c08f7cb4` en bloc so
 - **GO de release:** **NO**. Abans de fusionar cap front cal reconciliació selectiva de fonts i manifest contra main, sense esborrar la implementació d'altres UC. El gate afegit impedirà declarar paritat sense aquesta feina.
 
 Conservar els dossiers antics i l'històric. **SUPERADA PER aquest tall** només l'afirmació que el lookup GRUP opt-in de retirada no disposava d'IDPAG/FOR UPDATE; el codi nou és a #976, no a main. No s'ha aplicat cap migració ni canvi d'entorn.
+
+## 6. Revalidació de main després de la nova frontera genèrica (17/10/2026)
+
+La branca `main` ha avançat de `252cb7514c709f800c64b14638e5df1cfabff8e3` a `e3d5c96187f775ad2e154fab5a8975ff9ccbfcda`. Hi ha un nou [`RedsysGenericIntentSourceGuard.php`](https://github.com/orgmeriemprismacat-del/verifactu/blob/e3d5c96187f775ad2e154fab5a8975ff9ccbfcda/sif/src/Service/RedsysGenericIntentSourceGuard.php), blob `5094e460c066267700684370f57664d29baa756e`, consumit per `sif/public/api/redsys/intents/create.php@1b64fdab5f1cc029dc0626d135e8c196148c97c2`, que denega al generic les variants que han de passar per endpoints dedicats. **No reconstruir aquesta frontera genèrica des de #976 o #852.**
+
+El manifest de main esdevé `2b5ebe6a6fb9496efa2a26e19d610f451a74eb59` (**900 SIF, 124 WEB, 650 WEB-runtime**), mentre #976 continua amb **879/123/633**: **39 rutes main absents del seu manifest**, **37** de les quals inexistents físicament a #976; una ja hi coincideix però no està declarada i una altra és una versió anterior. **SUPERADA PER aquesta nova comprovació** només la fotografia de 38 rutes de l'apartat anterior. El gate de paritat es manté preparat per fer aquesta relectura dinàmicament, amb `git fetch` sense merge, quan s'executi dins d'un checkout.
