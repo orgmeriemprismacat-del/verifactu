@@ -52,3 +52,28 @@ La diferència amb `codi-drive` és esperada: el SIF canònic integra token/CSRF
 - **Altres variants intranet:** UC-001 genèrica, rectificativa, USOC entitat i documents retrospectius no s'han declarat coberts per aquesta confirmació UC-004.
 
 **Resultat:** codi **implementat en branca** per al subrecorregut d'operador UC-004; proves reals de persistència no executades; cap merge/deploy/FTP/BD/flags. UC-069 global **PARCIAL**.
+
+
+## Continuació del 16/10/2026 — consentiment servidor i integritat del replay
+
+**Tall de main reconsultat:** `16e9b300680c1b1f8705ab7a26aabe5f6165d6f8` (10 commits darrere del HEAD de main en iniciar aquest lot). La PR #944 continua DRAFT, no fusionada, i s'ha de reconciliar abans de fer-la mergeable. No es reescriu `main` ni cap front competidor.
+
+**Defecte UC069-CONSENT-01 resolt en branca:** la casella de la previsualització abans només s'avaluava a JavaScript. Ara `intranet/js/alumnes-genera-factura-abans-pagar.js` envia `confirmed_fiscal_snapshot: true` en la petició `action=confirm`, i `intranet/SifUc004IssueRequestValidator::normalize()` exigeix un booleà **exactament true** en el servidor. Absència, false, 0, 1, string o array produeixen 422 abans del client HMAC. La sessió, CSRF i el fingerprint existent continuen sent necessaris. Aquesta acceptació server-side de l'operador no substitueix l'autenticació de la crida interna HMAC ni és una signatura qualificable de la identitat fiscal.
+
+**Defecte UC069-REPLAY-AUDIT-02 resolt en branca:** el perfil `billing_profile_history` coincident ja no és suficient per admetre un replay: `InvoiceBeforePaymentFiscalConfirmationRepository::record()` exigeix **exactament un** `sif_audit_event` SUCCEEDED/CONFIRM_FISCAL_SNAPSHOT per la mateixa FACTURA i `AFTER_HASH`. Absència o duplicat retorna 409 i no genera evidència retroactiva. L'alta inicial del perfil i l'auditoria segueix en callback d'una sola transacció.
+
+**Proves executades aquí, sense MySQL:**
+
+| Comprovació | Evidència | Resultat |
+| --- | --- | --- |
+| `php sif/tests/run-uc069-confirmation-no-db.php` | PHP 8.4.24, Git blobs exactes dels dos fitxers de producció i runner | **7 PASS / 0 FAIL** |
+| `php sif/tests/run-uc069-persistence-no-db.php` | PHP 8.4.24, PDO i repositori exactes; `SifAuditEventRepository` i transacció simulats | **10 PASS / 0 FAIL** |
+| Validador INTRANET amb rol booleà estricte | PHP 8.4.24, blob exacte `fd5fdf1f3ee8e48fede4339e8c46006c4d13c456` | **6 escenaris locals PASS**, comprovació directa no integrada en runner |
+| PHP lint dels fitxers selectius anteriors | PHP 8.4.24 | **PASS** |
+| GitHub Actions a HEAD inicial `f65a3bf550e62964f510a1402944cf3afcdd52f3` | `UC-069 fiscal confirmation no-db`, run 38831243418, job 116750278103, **zero steps** | **FAIL infraestructura / runner NO EXECUTAT** |
+
+El segon runner és explícitament un **contract test amb double PDO**: prova la lògica de reintent, denegació i rollback simulat, però **no** prova els SQL ni `SELECT ... FOR UPDATE` de MySQL 8, ni l'auditoria fiscal real. El test existent `intranet/tests/test-uc004-issue-request-validator.php` ha estat ampliat i versionat per recórrer els valors invàlids de la confirmació; **no s'ha executat íntegrament** amb el JS i el proxy de GitHub en un checkout complet en aquesta sessió. El workflow ara inclou ambdós runners i el test de frontera per a una execució futura verificable.
+
+**Dependències / pendents:** revisió MySQL de `billing_profile_history` + `sif_audit_event` (només en BD de proves expressament autoritzada), prova de replay després de commit i fallada d'auditoria, prova de navegador/sessió/CSRF, verificació de resolució de rol del servei autenticat, i gates UC-004 abans de retirar cap 503. El client intern `intranet/SifInternalApiClient.php` està afectat per #852: aquesta PR **no** hi introdueix una implementació competidora. Les PR #885 (WEB/CURS), #945 (UC-128) i #856 (multireceptor) tenen fronteres pròpies. PRE/PROD i entorns ajornats mantenen **NO EXECUTAT**.
+
+**Sense merge, FTP, desplegament, DDL real ni activació de flags. UC-069 global no acabada.**
