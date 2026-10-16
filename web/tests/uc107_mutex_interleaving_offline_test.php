@@ -81,6 +81,6 @@ $after = Uc107EnrollmentMutex::run($second, $base, static function () use (&$cal
     ++$callbackSecond;
     return ['persisted' => true];
 });
-$check($after['status'] === 'REVIEW_REQUIRED', 'retry_sees_committed_row');
+$check($after['status'] === 'DUPLICATE', 'retry_detects_committed_duplicate');
 $check($callbackSecond === 0, 'retry_never_rewrites');
 echo "UC107 mutex interleaving offline PASS {$asserts} assertions\n";
