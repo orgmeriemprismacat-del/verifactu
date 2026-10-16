@@ -1,5 +1,7 @@
 # UC-063/23 — Tancament de desenvolupament del contracte d'estat CURS/USOC, sense GO
 
+> **AMPLIADA / SUPERADA PARCIALMENT PER [UC-063/24 · Imports signats i resultat del worker](24-concordanca-economica-i-resultat-worker-2026-10-17.md)** exclusivament en els últims guards del lector i el recompte de regressions. Es conserven les conclusions i l'evidència històriques d'aquest tall, sense inferir-ne integració ni GO.
+
 **Tall:** 17/10/2026. Repositori `orgmeriemprismacat-del/verifactu`. Consulta inicial d'aquesta continuació `main@89859625f94629c56d83649cf7c62358a962f22d`; durant la sessió s'ha avançat main amb altres fronts, per tant cada estat d'integració queda associat a un SHA i s'ha de tornar a consultar abans d'un merge. **Branca candidata existent** `audit/uc063-status-request-identity-20261016` / [PR #1019](https://github.com/orgmeriemprismacat-del/verifactu/pull/1019). No s'ha autoritzat ni fet merge, FTP, desplegament, SQL d'entorn ni activació de flags.
 
 > **AMPLIA I SUPERA PARCIALMENT** la fotografia de [UC-063/22](22-consulta-estat-identitat-notificacio-2026-10-16.md): s'afegeixen els guards de signatura efectiva del rebut històric, `IDPAG` canònic d'entrada i identitat literal del job `NOTIFICATION_ID+UUID_INTENT`. Els dossiers /01–/22 continuen conservats com a història, amb els seus SHA i resultats. Aquest annex no reescriu les proves històriques com a noves.
