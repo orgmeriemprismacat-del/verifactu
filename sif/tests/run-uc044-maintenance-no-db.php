@@ -185,6 +185,38 @@ $tests['postcondition_is_re_read_before_success']=function():void {
     $r=$s->handle($actor,$c);uc044Check(!$r['ok'] && $r['reason_code']==='UC044_POSTCONDITION_FAILED');
     uc044Check($b->data['events']===[] && $b->data['links'][0]['FACTURA_RELACIONADA']==='999');
 };
+$tests['contradictory_sif_groups_do_not_verify_mapping']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $other=$a->data['relations'][0];$other['ID']='2';$other['FACTURA_RELACIONADA']='701';
+    $a->data['relations'][]=$other;
+    uc044Throws(fn()=>$s->handle($actor,$p),409);
+    uc044Check($a->data['commands']===[] && $b->data['events']===[],'conflict persisted before confirmation');
+};
+$tests['historical_replay_cannot_undo_later_web_change']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $c=uc044Confirm($s,$actor,$p);$applied=$s->handle($actor,$c);
+    uc044Check($applied['status']==='APPLIED','initial repair missing');
+    $b->data['links'][0]['FACTURA_RELACIONADA']=888;
+    $writes=count(array_filter($b->sql,fn(string $q):bool=>str_starts_with($q,'UPDATE fact_rels')));
+    $actor['request_id']='fresh-signed-request';
+    $replay=$s->handle($actor,$c);
+    uc044Check($replay['replayed'] && $replay['result_is_historical'],'replay is not historical');
+    uc044Check($replay['after']['FACTURA_RELACIONADA']===700,'historical result rewritten');
+    uc044Check($b->data['links'][0]['FACTURA_RELACIONADA']===888,'replay changed current mapping');
+    uc044Check(count(array_filter($b->sql,fn(string $q):bool=>str_starts_with($q,'UPDATE fact_rels')))===$writes,
+        'a second WEB update was attempted');
+};
+$tests['same_idempotency_key_for_other_invoice_is_rejected']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $c=uc044Confirm($s,$actor,$p);$s->handle($actor,$c);
+    $different='bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee';
+    $a->data['invoice']['UUID_FACTURA']=$different;
+    $c['uuid_factura']=$different;
+    $actor['request_id']='new-http-request';
+    uc044Throws(fn()=>$s->handle($actor,$c),409);
+    uc044Check(count($a->data['commands'])===1 && count($b->data['events'])===1,
+        'same actor key created a new mapping command');
+};
 $passed=0;$failed=0;
 foreach($tests as $name=>$test) { try {$test();$passed++;echo '[PASS] '.$name.PHP_EOL;}
     catch(Throwable $e) {$failed++;echo '[FAIL] '.$name.': '.$e->getMessage().PHP_EOL;} }
