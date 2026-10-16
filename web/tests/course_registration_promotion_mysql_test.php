@@ -183,6 +183,36 @@ try {
         }
     }
 
+    // Regression: TIPUS_CALC is the number 1/2, not an amount in euros.
+    // This note is frozen during authoritative pricing before IDPAG/SMTP.
+    $assert($res['promotion']['observation_note'] === 'Promoció PROMO10 del 10%',
+        'percent note uses server percentage');
+    foreach ([
+        'amount based coupon' => [
+            "UPDATE promocions SET TIPUS_CALC=1, PREU='20.00' WHERE ID=1",
+            '80.00', 'PROMO10|99|1', 'Promoció PROMO10 de 20.00€'
+        ],
+        'fixed final price coupon' => [
+            "UPDATE promocions SET TIPUS_CALC=2, PREU_FIX='30.00' WHERE ID=1",
+            '30.00', 'PROMO10|99|2',
+            'Promoció PROMO10 amb preu final de 30.00€'
+        ],
+    ] as $label => [$sql, $expectedNet, $coupon, $expectedNote]) {
+        $db->begin_transaction();
+        try {
+            $db->query($sql);
+            $quoted = CourseRegistrationPriceGuard::validate(
+                $db, 1, 'CURS', '30', '10', '12345678Z', 'N',
+                $makePost($expectedNet, 0, $coupon)
+            );
+            $assert($quoted['net'] === $expectedNet
+                && $quoted['promotion']['observation_note'] === $expectedNote,
+                'accurate server note: ' . $label);
+        } finally {
+            $db->rollback();
+        }
+    }
+
     $resMeeting = CourseRegistrationPriceGuard::validate(
         $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('80.00', 0, '', 'TROB|99|10')
     );
