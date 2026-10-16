@@ -39,3 +39,11 @@ No assumir que la timezone del hosting és UTC. Tampoc assumir que un drift de f
 5. Demanar evidència PHP/MySQL/CI i eventual E2E d'entorn abans de declarar UC-112 acabada.
 
 **Traçabilitat:** `AGENTS.md`, registre i protocol de decisions, fitxes històriques preservades i `documentacio/04-casos-us/UC-112/README.md` de la mateixa PR. Aquesta fitxa és un annex de revalidació, no substitueix l'històric ni aprova un TTL nou.
+
+## Evidència d'execució incorporada a UC-112 — 16/10/2026
+
+**SUPERADA PER aquesta evidència** la qualificació anterior «només mètodes reproduïts, classe completa no executada» per a la prova **unitària aïllada de GRUP**. S'ha reconstruït localment el fitxer íntegre de `main`, verificat amb Git blob SHA `97df39103957c7d6090bc76d415f43a003690522`, juntament amb el test publicat `ffdce73613a6a57634e5791383d2f3b6ea6acd28` i el runner `90ff4981a2281ddc2746a539e2b5177a1dda6240`. Amb PHP CLI 8.4.24, mètode real `reuseIntent()` invocat mitjançant Reflection i suport aïllat equivalent (no tota la infraestructura d'aplicació): **5 PASS / 2 FAIL, exit 1**, concretament data impossible i timezone. Sobre **còpia temporal** d'aquest mateix servei amb UTC explícit i comparació `format() === raw`, **7 PASS / 0 FAIL, exit 0**, més lint PHP PASS. Les dues branques propietàries #852 i #862 també conserven el guard original sense corregir, comprovat pels seus blobs de servei. No s'ha fet cap commit de runtime ni cap merge.
+
+Evidència estructurada: [`2026-10-16-grup-reuse-expiry-offline.json`](../../../05-proves-i-evidencies/UC-112/2026-10-16-grup-reuse-expiry-offline.json).
+
+**NO EXECUTAT:** les 13 regressions genèriques del runner UC-112 contra el checkout real, la ruta `create()` completa, MySQL, Redsys, HTTP, confirmació fiscal, DEV/PRE, E2E i els jobs CI amb steps. Un FAIL esperat de test RED no equival a error de producció bancària acreditat. Aquesta evidència tampoc autoritza un TTL nou per a la intenció GRUP ni reobre UC-115 ajornada.
