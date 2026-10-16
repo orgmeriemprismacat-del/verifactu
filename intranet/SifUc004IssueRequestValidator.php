@@ -36,12 +36,15 @@ final class SifUc004IssueRequestValidator
         $entityId = self::positiveId($payload['entity_id'] ?? null);
 
         $observations = $payload['observations'] ?? '';
-        $observationsLength = is_string($observations)
+        // Use the same Unicode character count as the SIF receiver, even on
+        // hosts without mbstring. An invalid UTF-8 sequence is never accepted
+        // as fiscal context merely because a byte count happens to fit.
+        $observationsLength = is_string($observations) && preg_match('//u', $observations) === 1
             ? (function_exists('mb_strlen')
                 ? mb_strlen($observations, 'UTF-8')
-                : strlen($observations))
-            : 501;
-        if (!is_string($observations) || $observationsLength > 500) {
+                : preg_match_all('/./us', $observations))
+            : false;
+        if (!is_int($observationsLength) || $observationsLength > 500) {
             throw new InvalidArgumentException('Invalid observations', 422);
         }
 
@@ -73,6 +76,12 @@ final class SifUc004IssueRequestValidator
                 : preg_match('/^[A-Z]{2}$/D', $value) === 1;
             if (!$valid) throw new InvalidArgumentException('Invalid ' . $field, 422);
             $recipient[$field] = $value;
+        }
+
+        // UC004-V2 cannot confirm a fiscal receiver whose domicile country
+        // was never explicitly declared. Legacy previews may still be read.
+        if ($action === 'confirm' && !isset($recipient['billing_country'])) {
+            throw new InvalidArgumentException('Explicit billing_country is required', 422);
         }
 
         $fingerprint = null;
