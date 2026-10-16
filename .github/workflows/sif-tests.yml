@@ -395,5 +395,15 @@ jobs:
           php -l codi-drive/intranet-actual/Intranet.php
           node --check codi-drive/intranet-actual/js/claim-payment-sif.js
 
+      - name: WEB fact_rels post-commit writer contract (without MySQL)
+        run: |
+          php -l sif/src/Service/WebInvoiceRelationOutbox.php
+          php -l sif/src/Service/WebInvoiceRelationWriter.php
+          php -l sif/src/Service/WebInvoiceRelationProjectionPlan.php
+          php -l sif/scripts/sync-web-invoice-relations.php
+          php -l sif/tests/Unit/WebInvoiceRelationWriterNoDbTest.php
+          php sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php
+          php sif/tests/run-web-invoice-relation-writer-no-db.php
+
       - name: Executar suite SIF
         run: php sif/tests/run-tests.php

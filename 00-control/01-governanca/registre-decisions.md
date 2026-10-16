@@ -1,6 +1,5 @@
 # Registre de decisions
 
-
 ## 2026-10-16 · DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01 · Criteri de matrícula duplicada ja vigent al llegat
 
 **Estat: ACORDADA / RATIFICADA**, per confirmació expressa de la responsable el 16/10/2026 d'una **regla funcional preexistent**, no una proposta nova. **Predicat:** mateixa fila acadèmica en `inscripcions` per `DNI + CURS + ANY + MES` amb `INSC CURS IN ('0','1')` implica DUPLICAT i bloqueig d'una segona alta. No depèn que s'hagi pagat. Una altra edició/document o una fila fora d'aquests dos estats no activa aquesta consulta, sense dispensar altres controls acadèmics. No utilitzar correu, IDPAG o DS_ORDER com a clau funcional de duplicat; PACK/GRUP poden compartir IDPAG legítimament. Una detecció acadèmica no muta cobraments ni factures.
@@ -11,6 +10,24 @@
 
 **Estat independent:** regla funcional ACORDADA; precheck original IMPLEMENTAT a main; mutex i classificador només EN BRANCA [#937](https://github.com/orgmeriemprismacat-del/verifactu/pull/937), sense escriptors connectats; NO E2E / NO desplegat. Proves de concurrència, entorn, correus, TPV/SIF i privacitat **ajornades expressament fins al final de tot el desenvolupament**, enumerades a [proves diferides UC-107](../../documentacio/05-proves-i-evidencies/UC-107/PROVES-DIFERIDES-FINAL-DESENVOLUPAMENT.md). No fusionar ni activar automàticament.
 
+
+## 2026-10-16 · DEC-UC106-2026-10-16-01 · Inscripció persistent abans de pagar
+
+**Estat: ACORDADA**, expressament per la responsable (16/10/2026): «la UC-106 manté la inscripció sense pagament i sense caducitat automàtica. UC-115 queda pausada».
+
+**Regla vigent:** una alta vàlida crea i conserva una inscripció amb ID i IDPAG encara que el pagament estigui pendent, s'abandoni o caduqui una intenció del TPV. El pagament posterior es vincula a la inscripció original, sense una segona alta ni dobles càrrecs/factures. La matrícula no implica pagament, emissió fiscal ni plaça bloquejada. Les baixes acadèmiques manuals o justificades són processos independents; no es defineix expiració automàtica pel sol impagament en UC-106.
+
+**Motiu i alternatives:** preservar la continuïtat acadèmica i permetre pagar després; descartades per aquesta UC les caducitats automàtiques de matrícula, la baixa per abandó de checkout i la necessitat d'implementar primer la UC-115. **UC-115 queda PAUSADA**, sense executor de reserva d'aforament en aquesta implementació. No modifica el TTL tècnic de Redsys (UC-112), ni el circuit separat de factura emesa abans del cobrament (UC-004).
+
+**Traçabilitat:** [dossier UC-106](../../documentacio/04-casos-us/UC-106/00-auditoria-i-consolidacio-2026-10-15.md), [PR #933](https://github.com/orgmeriemprismacat-del/verifactu/pull/933), `web/ajax/enviarInscripcio.php`, `web/ajax/inscripcioDuplicada.php`, `sif/src/Service/RedsysCoursePaymentIntentService.php`. Estat diferenciat: DOCUMENTAT EN BRANCA; codi de persistència preexistent a main, recuperació de reintents i comprovació transversal encara no acreditades; PROVES específiques i DEV/PRE NO EXECUTADES. Cap desplegament autoritzat.
+
+## 2026-10-15 · DEC-USOC-JASOM-SALDOS-2026-10-15-01 · USOC diferenciat, saldo JASOM i saldo de baixes
+
+**ACORDADA per Meriem.** L'alta USOC ordinària és `AFFILIATE_DISCOUNT`; la ruta diferenciada `enviarInscripcioAfiliat.php` és `ENTITY_FINANCING`, amb aportació de l'alumne (10 € en el cas actual) i la resta assumida per USOC, sense convertir la part d'USOC en descompte fictici. El contracte funcional és factura de la part de l'alumne i factura de la part d'USOC, vinculades al mateix cas; la forma fiscal/documental queda subjecta a validació externa si el conveni ho exigeix.
+
+Docent novell JASOM: secretaria aprova/denega però el saldo promocional nominatiu es concedeix només després del cobrament íntegre i conciliat; és parcialment consumible, manté caducitat i no necessita codi obligatori. Baixes: els diners reals alliberats poden convertir-se en `credit_balance`; una devolució posterior consumeix aquest saldo i no duplica rectificatives. Saldos monetaris i promocionals es mostren sumats a nivell UX però es conserven separats al ledger.
+
+**Traça:** [decisió completa](DEC-USOC-JASOM-SALDOS-2026-10-15-01.md). Implementació parcial en branca; E2E/hosting/PROD pendents.
 
 ## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
 

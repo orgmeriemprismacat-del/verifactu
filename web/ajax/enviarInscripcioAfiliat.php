@@ -516,18 +516,24 @@ try {
 	$validDesc = 0;
 
 	$preuDescompte = $anticipiPreu;
+	// Aquesta ruta és exclusivament el curs personalitzat finançat per USOC.
+	// TIPUS_DESC=4 també s'utilitza per l'afiliació ordinària; per això
+	// persistim el model de pagament de forma explícita i server-side.
+	$entitatBD = 'USOC';
+	$usocPaymentModel = 'ENTITY_FINANCING';
 
 	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
-					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_DESC, VALID_DESC)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_DESC, VALID_DESC,
+					 ENTITAT, USOC_PAYMENT_MODEL)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$stmt=$connexio->prepare($insertBD);
-	$stmt->bind_param("dsssssssssssdssdsdddssdd", $any, $edicioBD, $codiCursBD, $nomBD,
+	$stmt->bind_param("dsssssssssssdssdsdddssddss", $any, $edicioBD, $codiCursBD, $nomBD,
 		$cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
-		$tipusDesc, $validDesc);
+		$tipusDesc, $validDesc, $entitatBD, $usocPaymentModel);
 	$stmt->execute();
 	$idInserit = $connexio->lastInsertId();
 	$stmt->fetch();

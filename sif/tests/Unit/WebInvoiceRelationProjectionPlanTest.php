@@ -45,7 +45,7 @@ expect($plan['ready_to_write'] === false, 'never write without WEB reconciliatio
 $r = $invoice;
 $r['TIPUS_FACTURA'] = 'R4';
 $rect = $policy->build($r, [$rel1]);
-expect($rect['bridges'][0]['TIPUS_DOCUMENT'] === 'RECTIFICATION',
+expect($rect['bridges'][0]['TIPUS_DOCUMENT'] === 'RECTIFICATIVA',
        'R4 is a rectification, independent of cash refund');
 
 $r['ESTAT_FACTURA'] = 'HISTORICAL';
