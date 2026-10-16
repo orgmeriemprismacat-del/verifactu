@@ -100,4 +100,75 @@ if ($validDb->prepares !== 1
 }
 ++$count;
 
-echo "UC-055 document metadata boundary: {$count}/10 PASS (no database)\n";
+// A non-throwing PDO driver must never produce a false READY when SQL fails.
+foreach (['prepare_false', 'execute_false', 'insert_id_false', 'insert_id_zero'] as $mode) {
+    $failingDb = new class($mode) extends PDO {
+        public int $prepares = 0;
+        public int $executes = 0;
+
+        public function __construct(private string $mode)
+        {
+        }
+
+        public function failureMode(): string
+        {
+            return $this->mode;
+        }
+
+        public function prepare(string $query, array $options = []): PDOStatement|false
+        {
+            ++$this->prepares;
+            if ($this->mode === 'prepare_false') {
+                return false;
+            }
+
+            return new class($this) extends PDOStatement {
+                public function __construct(private PDO $db)
+                {
+                }
+
+                public function execute(?array $params = null): bool
+                {
+                    ++$this->db->executes;
+                    return $this->db->failureMode() !== 'execute_false';
+                }
+            };
+        }
+
+        public function lastInsertId(?string $name = null): string|false
+        {
+            return match ($this->mode) {
+                'insert_id_false' => false,
+                'insert_id_zero' => '0',
+                default => '123',
+            };
+        }
+    };
+
+    try {
+        $repo->registerDocument(
+            $failingDb,
+            '11111111-1111-4111-8111-111111111111',
+            'PDF',
+            'factures/test.pdf',
+            $bytes,
+            'READY'
+        );
+        throw new RuntimeException("UC-055 {$mode} falsely reported document READY");
+    } catch (SifException $error) {
+        $expected = in_array($mode, ['prepare_false', 'execute_false'], true)
+            ? 'Document metadata could not be persisted'
+            : 'Document metadata insert id is invalid';
+        if ($error->getCode() !== 503 || $error->getMessage() !== $expected) {
+            throw new RuntimeException("Unexpected failure for UC-055 {$mode}", 0, $error);
+        }
+    }
+
+    if ($failingDb->prepares !== 1
+        || $failingDb->executes !== ($mode === 'prepare_false' ? 0 : 1)) {
+        throw new RuntimeException("UC-055 {$mode} SQL simulation was not exercised as expected");
+    }
+    ++$count;
+}
+
+echo "UC-055 document metadata boundary: {$count}/14 PASS (no database)\n";
