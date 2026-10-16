@@ -83,3 +83,9 @@ Les afirmacions antigues «un lock obsolet torna automàticament a `RETRY`», «
 ## Regressions addicionals — 2026-10-16
 
 Commit `7b0b47720dce2641fb7f50f11468ea35444799be`: el runner pur de UC-054 afegeix tres comprovacions negatives (`counts` no-array, llindar `due` zero i llindar `DEAD_LETTER` negatiu). Aquest lot no modifica transport, processador, dades ni configuració. Validació local separada: PHP 8.4.24, sintaxi de política i harness de prova, 8/8 casos PASS en reconstrucció local de la política (no checkout complet ni comprovació de SHA de la reproducció). **La suite exacta de la branca i MySQL/AEAT no han estat reexecutats en aquest lot**; no substituir les evidències anteriors ni extrapolar PASS a CI.
+
+## Enduriment de mètriques — 2026-10-16 (tall posterior)
+
+`main` consultat: `d86dbe48e24dc3156296b071f99cc0354ad4f418`. La política `AeatQueueOperationalAlerts` en aquesta branca rebutja ara, abans d'avaluar alertes, comptadors absents, negatius o no numèrics als camps `counts.DEAD_LETTER`, `counts.REVIEW`, `due` i `stale_locks`; conserva valors enters i cadenes decimals procedents del connector PDO. Això evita reportar un preflight verd amb mètriques parcials o corruptes. Els comptadors proporcionats per `FiscalQueueMetricsRepository::snapshot` continuen compatibles. Commit de correcció `cda4f978e23e86c32cbe1baba615a86b883b64f9`, i proves negatives afegides amb `77d5ca0ce40c784a30f1456d9018aa54ad110994`.
+
+**Proves:** les quatre regressions noves són en codi però la seva execució exacta després d'aquests commits és **NO EXECUTAT** en aquest tall. La política no fa escriptures fiscals. No confondre proves locals anteriors amb PASS dels canvis nous. Continuen NO EXECUTAT els E2E MySQL, AEAT i hosting. Cap merge ni desplegament.
