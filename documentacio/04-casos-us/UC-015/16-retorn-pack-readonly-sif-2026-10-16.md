@@ -1,6 +1,6 @@
 # UC-015 — Retorn Redsys de PACK verificable per intent (continuació #971)
 
-**Tall inicial:** main ac7ca979e6e9019bf425f60054038c9f60a8b6d4 · **main reconsultat:** 23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c (16/10/2026). #1006 continua en branca divergent: no integrar sense reconciliar. #1008 i #962 ja integrades a main; #1003 i #1002 continuen en draft.
+**Tall inicial:** main ac7ca979e6e9019bf425f60054038c9f60a8b6d4 · **main vigent revalidat:** 89859625f94629c56d83649cf7c62358a962f22d (17/10/2026). #1006 rebasada i dos commits per davant de main, cap al darrere; sense merge a main. #1003 incorporada selectivament byte-idèntica a #1006; #1002 GRUP continua separada.
 **Regles consultades:** AGENTS.md (blob c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3), registre-decisions, protocol, DEC-FRAC-2026-10-11-01..06, DEC-INT-PACK-GRUP-2026-10-12-01 i DEC-PAY-BILLING-CONFIRM-2026-10-12-01.
 **Canvi proposat:** branca feat/uc015-pack-verified-return-status-20261016, sense merge, FTP, migració, canvi de dades, pagament ni flag.
 **Estat:** implementació de codi PACK en branca / PR #1006 (DRAFT, unmerged); proves aïllades executades; CI sense executar passos; release, MySQL/HTTP/Redsys/E2E i UC-015 general NO-GO. #971 continua obert pel perímetre GRUP i l'acceptació d'entorn.
@@ -63,7 +63,7 @@ Els blobs de codi i les proves de la branca s'han contrastat amb els fitxers pro
 
 - **#954** ja és **CLOSED / NOT MERGED**. La integració #1008 ha incorporat la versió posterior dels helpers/manifest a main. En aquesta mateixa #1006 s'ha pres com a base el manifest actual de main (67 entrades) i s'hi han afegit **només les 5 dependències PACK**: inc/PayPackReturnContext.php, inc/PayPackStatusClient.php, ajax/consultar_estat_pagament_pack.php, respostaPagamentPack.php i js1619773569/pay-pack-return.js (72 entrades, sense perdre cap dependència de #1008). **No és release validada** fins a build i proves. #1002 GRUP no es duplica.
 - **#976** (amb altres fronts de GRUP) és propietari de sif/config/pay-domain-deployment.json. Ha d'incorporar en sifFiles les tres peces SIF noves (src/Service/PackReturnReceiptStatusPolicy.php, src/Service/RedsysPackPaymentStatusService.php, public/api/redsys/pack-status.php). El builder de PAY exigeix un manifest SIF complet; sense aquest pas, la release és **NO-GO**.
-- **#1003** incorpora una correcció separada de sessions de confirmació fiscal PACK (encara draft/no merged), no és prerequisit tècnic per al nou selector però sí una regressió de navegador pendent d'integrar.
+- **#1003 SUPERADA PER #1006 (17/10/2026):** la correcció de sessions de confirmació PACK, tests, workflow i dossier s'han incorporat byte-idèntics a aquesta PR. Les sessions de confirmació fiscal (`PRISMA_BILLING`) i les capacitats de retorn (`PRISMA_PAY_PACK_RETURN`) continuen separades.
 - **#886** (IDPAG persistent WEB/INTRANET) ja figura **MERGED** a GitHub al tall del 16/10/2026. No se'n dedueix execució de migració, disponibilitat de dades o desplegament. **#954** conserva els deltes gp2/enllaços que només són en branca.
 - **#868** corregeix PackPaymentGate de fraccions DEV/TEST; aquesta branca no el modifica.
 - **#856 / #778 / #679** tenen els buits de receptor multifactura i validació fiscal; aquesta consulta no fabrica cap nova F1.
@@ -102,8 +102,20 @@ Els **191 asserts són acumulats i solapats**; no són 191 escenaris E2E indepen
 
 ### Dependències sense implementació competidora
 
-- #1003 és propietària de la sessió de confirmació fiscal PACK; la capacitat de retorn és una sessió separada.
+- #1003 ha cedit la propietat de la sessió de confirmació fiscal PACK a #1006 per consolidació selectiva del codi, sense merge a main. La capacitat de retorn segueix separada.
 - #856 i #778 segueixen amb l'executor fiscal de múltiples receptors i la validació de les excepcions; aquesta consulta no crea cap factura nova.
 - #976 és propietària del manifest SIF de release; no modificar-lo des de #1006, però cal afegir-hi l'endpoint i les dues classes SIF per obtenir un paquet complet.
 - #1002 és propietària del lector GRUP i comparteix dos fitxers de checkout/router amb #1006. El filtre del selector `groupview` ja està implementat a PayBrowserPrivacy dins #1006 sense copiar el lector GRUP; cal reconciliar les diferències abans de la integració.
-- #1006 continua DRAFT, amb base antiga respecte del main revisat. No merge, desplegament, FTP, DDL o activació de flags sense autorització.
+- #1006 continua DRAFT, però ara té parent main `89859625f94629c56d83649cf7c62358a962f22d` (rebase de la pròpia PR, sense fusionar a main). No merge, desplegament, FTP, DDL o activació de flags sense autorització.
+
+## Consolidació de PR i preflight de release · 17/10/2026
+
+**Fita implementada:** PR #1006 sobre `main@89859625f94629c56d83649cf7c62358a962f22d`, rebase amb còpia històrica `backup/uc015-pack-return-pre-rebase-20261017`. Recomparats els arbres Git: 23 paths additius/selectius sense esborrats ni canvis aliens. Incorporats els quatre fitxers de #1003 (blobs exactes: `7f79058c...` classe, `4545a918...` prova) dins del mateix candidat. **SUPERADA PER #1006** la qualificació de #1003 com a implementació pendent de promoció. Cap fusió a main ni desplegament.
+
+**Noves millores al retorn:** un selector PAY s'ha de reutilitzar només per al mateix DS_ORDER + IDPAG + UUID_INTENT + origen i sense allargar TTL; una nova UUID obté un selector independent. El client PAY rebutja `PENDING`, `REJECTED`, `CANCELLED` o `REVIEW` si la mateixa resposta conté `uuid_payment` o un recompte fiscal incompatible; `document_status` sempre és `NOT_CHECKED` explícit. Mai un resultat ambigu no ha d'induir un segon intent.
+
+**Execució local addicional, classes verificades per blob Git:** PayPackReturnContext (PHP 8.4.24, **49/49 PASS** sobre `c2643a1c...`), PayPackStatusClient (PHP 8.4.24, **30/30 PASS** sobre `c613ed77...`) i `sif/tests/run-uc015-pack-release-no-db.cjs` (Node 22, **15/15 PASS**). No són proves E2E ni substitueixen les unitàries de #1003 (10/10 i 19/19 del seu tall). Prova de regressió de idempotència i gate de release afegits al workflow de #1006.
+
+**Preflight no destructiu:** `node sif/scripts/check-uc015-pack-release.cjs` classifica els manifests de SIF i PAY. Sobre els manifests observats el 17/10, PAY declara les cinc dependències PACK; el manifest SIF de `main` **encara no inclou** `public/api/redsys/pack-status.php`, `src/Service/PackReturnReceiptStatusPolicy.php` i `src/Service/RedsysPackPaymentStatusService.php`. **NO-GO de paquet** fins promoció dins del propietari #976, execució del builder i proves d'entorn. No modificar el manifest compartit des d'aquest lot.
+
+La tasca UC-015 general continua pendent de fraccions #868, executor/receptor multi-F1 #856/#778, altres dependències de GRUP #1002/#976, i comprovacions de MySQL8, Redsys, PDF/QR/AEAT/SMTP i HTTP real. No declarar el circuit complet per la sola disponibilitat del codi.
