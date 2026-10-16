@@ -87,5 +87,15 @@
     "jobs_inspected": 12,
     "jobs_with_steps": 0,
     "qualification": "NO_EXECUTAT: eleven workflow runs conclusion failure; all 12 jobs inspected steps=[]; no GitHub Actions tests counted"
+  },
+  "later_main_reconciliation_2026_10_16": {
+    "main_head": "1253b53091fbee6b62f107f80cffe83199d0d39b",
+    "main_writer_blob": "1ed5040aa695d1c281ead8975a10d17ba2aa89f5",
+    "branch_writer_blob": "5e8d0d98d4e6823309c927ac7243968e553501c1",
+    "outcome": "PASS_STATIC",
+    "evidence": "branch writer minus two UC020b guards byte-identical to current main; new main includes PublicWebMutationAuthorization and UC107 enrollment write scope",
+    "writer_php_lint": "NO EXECUTAT",
+    "writer_http_mysql_smtp": "NO EXECUTAT",
+    "note": "Original remote_static.blob_sha is an older historical branch blob, not the last reconciled writer."
   }
 }
