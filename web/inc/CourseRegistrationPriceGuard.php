@@ -140,7 +140,10 @@ final class CourseRegistrationPriceGuard
                     $stmt->close();
                 }
                 $netCents = self::cents((string) $discountValue);
-                if ($netCents > $baseCents) {
+                if ($netCents > $baseCents
+                    || ($type === 1 && ($netCents <= 0 || $netCents >= $baseCents))) {
+                    // Legacy AP already required a strictly positive tariff
+                    // strictly below base; do not relax it in the new guard.
                     throw new RuntimeException('COURSE_DISCOUNT_PRICE_INVALID');
                 }
             }
