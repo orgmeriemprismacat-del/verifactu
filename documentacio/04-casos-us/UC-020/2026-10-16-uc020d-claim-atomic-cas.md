@@ -139,3 +139,37 @@ El dump `web_dev (4).sql` de 16/10/2026 declarava `preu` en **InnoDB** amb `IMPO
 - `web/tests/uc020d_base_tariff_wiring_contract_test.cjs` blob `fe41cb1cba9bf6c38f281aab90d8977228e8e247`; revisió estàtica de **19/19 invariants PASS** dels fonts actuals GitHub, incloent el cablejat de l'entrada. El runner Node íntegre no s'ha executat com a procés del checkout complet.
 
 **Recompte local actual:** 24/24 prova exacta de fingerprint, 4/4 prova exacta UTC/Madrid, 19/19 tarifa amb mètodes reproduïts aïlladament, 11/11 entrada amb mètode reproduït aïlladament = **58/58 PASS purs**; no són 58 E2E, proves MySQL, ni lints PHP dels dos fitxers complets. **NO EXECUTAT per limitació d'entorn:** MySQL/mysqli, PHP de checkout complet, integració front #990, Redis/Redsys/SMTP/AEAT i hosting. Cap merge/deploy/DDL/flags.
+
+
+## Revisió addicional 16/10/2026 15 h — codi canònic, snapshot i aïllament MySQL
+
+> **IMPLEMENTAT EN BRANCA, NO INTEGRAT A MAIN; UC-020d PARCIAL / NO-GO.** Aquest bloc **SUPERADA PARCIALMENT** les descripcions antigues del guard que només protegien el codi i el NET, sense garantir el codi canònic de la BD, l'import brut del snapshot o l'aïllament de rang. Preserva els antecedents, no aprova cap política de consum/reutilització i no executa migracions, FTP ni flags.
+
+### Defectes que ara tenen correcció de codi
+
+1. **Origen textual del codi:** les col·lacions CI/PAD SPACE poden trobar una fila `promocions.CODI_DESCOMPTE` encara que el navegador hagi escrit una variant. `fromUnique()` comprova un únic registre, valida que l'identificador real llegit segueix el format ja aprovat i fa servir **el codi de la BD** en `promotion.code`, `canonical` i, conseqüentment, al snapshot WEB/SIF. `canonicalUniqueCode()` conserva només les variacions ASCII de majúscules/minúscules; accents, espais, `#` i coincidències no canòniques fallen tancades. Sota `FOR UPDATE`, el claim exigeix `hash_equals(storedCode, code)`, sense acceptar variants del client ni canvis postvalidació. **No** s'han habilitat els codis històrics `#`.
+2. **Snapshot d'import brut:** `validatedSnapshotAmounts()` exigeix `base_price_cents` i `net_cents` **enters** i concordants amb `BASE_AMOUNT` i `NET_AMOUNT` que es volen congelar, i comprova `base > net`, `ID_INSC`, `IDPAG` i tipus UNIQUE/MEETING. El mètode pur corre **abans de consultar MySQL**; rebutja un brut inflat amb el mateix net perquè no generi una línia de descompte fictícia. Després, `insertPriceSnapshot()` continua exigint `preu` bloquejat i la transacció externa.
+3. **Aïllament de l'índex no únic:** el dump aportat `web_dev (4).sql` identifica InnoDB i `idx_promo_code` no únic. En MySQL 8, `READ COMMITTED` no conserva els bloquejos de rang/gap suficients per evitar un inseriment fantasma de duplicat. `assertTransactionalTables(unique=true)` verifica per `SELECT @@session.transaction_isolation` que el nivell sigui `REPEATABLE-READ` o `SERIALIZABLE`; qualsevol altre estat falla tancat **abans d'IDPAG/SMTP** en la validació inicial. No modifica l'aïllament de la sessió o del servidor. Això **no substitueix** verificar `SELECT FOR UPDATE` en una transacció real, el pla d'índex ni altres escriptors externs.
+4. **Estat incomplet del registre:** la lectura exacta de `promocions` comprova que `fetch() === true`. `USED` i `ACUM` només s'accepten com a `0`, i `TIPUS_CALC` només com a `0`, `1` o `2` en representació MySQL, sense convertir silenciosament NULL/text invàlid a zero.
+
+### SHA i files d'aquesta passada
+
+| Fitxer | Blob Git revisat | Estat |
+| --- | --- | --- |
+| `web/inc/CourseRegistrationPriceGuard.php` | `2aa9b679f0943d885093f945e2b8bc88d433a597` | Adaptat en #967, tarifa estricta i entrada promocional |
+| `web/inc/CourseRegistrationPromotionGuard.php` | `78205f4a58a4ecbcaeca0a625de125a701747816` | Adaptat en #967, codi BD, import brut/net, rang i estat segur |
+| `web/tests/course_registration_promotion_mysql_test.php` | `c96ad58892f128c05a0ca946d77b444565ecc3f2` | Regressions MySQL preparades però no executades |
+| `web/tests/uc020d_canonical_coupon_code_test.php` | `3aa83564f9355c0643908d0594397b65c2995b71` | 19 casos purs |
+| `web/tests/uc020d_snapshot_provenance_pure_test.php` | `582cbcf0934957996cb86b5900de0fa4662b454a` | 18 casos purs |
+| `web/tests/uc020d_mysql_isolation_policy_test.php` | `c601ee52ae70498104e8da5f103b792b4dea77e7` | 14 casos purs |
+| `web/tests/uc020d_base_tariff_wiring_contract_test.cjs` | `9d669b556079fe83ae3e4bb7a1de0cada357450a` | 22 comprovacions estructurals exactes |
+| `web/database/preflight/2026_10_16_uc020d_claim_index_time_readonly.sql` | `fc82b444b6f4a7648a259d9b95f403b054f52846` | 5 SELECT, ara amb `@@session.transaction_isolation`, sense execució SQL |
+
+**Proves realment executades en aquesta continuació:** PHP 8.4.24 `php -n` sobre els **tres fitxers PHP de test exactes** (hash `git hash-object` = blobs GitHub) i **mètodes de classe reproduïts en una còpia aïllada**: 19/19 codi canònic + 18/18 snapshot + 14/14 aïllament = **51/51 PASS**; `php -l` PASS dels scripts. **No** es pot afirmar que els 51 testegin el guard de producció complet ni les consultes mysqli. En V8 aïllat s'ha executat **el fitxer CJS exacte** sobre blobs GitHub vinculats (FS de lectura simulat): 22/22 del wiring; amb el mateix mecanisme 7/7 del release dependency contract i 5/5 del staged release gate. No és un build Node complet del checkout ni una release executable. Els 9 SQL SELECT preflight superen revisió estàtica de només lectura; **NO EXECUTATS** a MySQL real.
+
+### Dependències, errors i recuperació que encara condicionen UC-020d
+
+- `main@d86dbe48e24dc3156296b071f99cc0354ad4f418` encara tenia el guard antic `CourseRegistrationPromotionGuard.php@1fde33b90...` i `CourseRegistrationPriceGuard.php@20e5d4f3...`; el nou codi #967 és en branca. El preview privat de #957 i el writer UC107 de #990 **sí** consten al main, malgrat que les PR font consten tancades/no fusionades administrativament. Comprovar HEAD actual abans de qualsevol integració.
+- L'escriptor compartit de #1000, sobre #990, encara pot admetre codis promocionals amb `TIPUS_DESC=0` quan el pricing general està OFF; en aquest camí no s'invoca el nostre guard ni es crea el snapshot. **Defecte i criteri de prova notificats a #1000**, sense implementar un competidor sobre `web/ajax/enviarInscripcio.php`.
+- No es pot donar per resolt `curs.ID_PREU` canviat entre lectura d'edició i transacció; el nou fingerprint només bloqueja l'antiga fila `preu`. Tampoc correus interns enviats abans del claim, titularitat auto-declarada, codis històrics `#` i les seves col·lisions, ni reserva/consum/alliberament davant Redsys KO/impagament. **PENDENT DECISIÓ COMERCIAL / VALIDACIÓ FISCAL** on correspongui, no auto-caducar matrícula (DEC-UC106-2026-10-16-01).
+- Segueix necessari integrar selectivament amb les fonts actives de #953/#957/#990/#1000, qualificar índex/col·lació/timezone/aïllament a WEB-DEV, i executar MySQL de doble connexió i E2E WEB→PAY→SIF amb flags sota autorització separada. **NO-GO PRE/PROD i sense deploy**.
