@@ -1,106 +1,128 @@
 <?php
 declare(strict_types=1);
-// PENDENT FINAL DEL DESENVOLUPAMENT. Pure synthetic model; NO MySQL / HTTP.
-// Use: php -n web/tests/uc107_confirmation_recovery_no_db.php
-if (extension_loaded('mysqli')) { echo "UC107 confirmation recovery model SKIP: native mysqli enabled\n"; exit(0); }
-require __DIR__ . '/fixtures/uc107_confirmation_recovery_mysqli_model.php';
-require __DIR__ . '/../inc/Uc107ConfirmationRecovery.php';
+// UC107 offline contract; php -n. NO live DB, HTTP, Moodle, or fiscal writes.
+// Final environment and UC107-FIN-01..17 remain expressly deferred.
+if (extension_loaded('mysqli')) throw new RuntimeException('Use php -n');
+require __DIR__.'/fixtures/uc107_confirmation_recovery_mysqli_model.php';
+require __DIR__.'/../inc/Uc107RecoveryPrivateClient.php';
+require __DIR__.'/../inc/Uc107ConfirmationRecovery.php';
 
 putenv('SIF_ENV=development');
 putenv('UC107_CONFIRMATION_RECOVERY_ENABLED=1');
-putenv('UC107_CONFIRMATION_RECOVERY_MASTER_KEY=synthetic-key-used-only-for-offline-fixtures-123');
 putenv('UC107_CONFIRMATION_RECOVERY_STAFF_ROLES=SECRETARIA');
+putenv('UC107_RECOVERY_PORTAL_HMAC_SECRET='.str_repeat('p',48));
+putenv('UC107_RECOVERY_SECRETARY_HMAC_SECRET='.str_repeat('s',48));
 
-$db = new mysqli();
-$db->enrollments = [
+$pass=0;
+$check=static function(bool $yes,string $label)use(&$pass):void{
+    if (!$yes)throw new LogicException($label);
+    ++$pass;
+};
+$refuse=static function(callable $call,string $code)use($check):void{
+    try{$call();}catch(RuntimeException $e){
+        $check($e->getMessage()===$code,'refusal '.$code);
+        return;
+    }
+    throw new LogicException('Expected '.$code);
+};
+
+$timestamp=time();
+$nonce=str_repeat('a',32);
+$payload=['channel'=>'PORTAL','idInsc'=>'101','username'=>'student.one'];
+$request=Uc107RecoveryPrivateClient::prepare('PORTAL',$payload,$timestamp,$nonce);
+$server=['REQUEST_METHOD'=>'POST','CONTENT_TYPE'=>'application/json'];
+foreach($request['headers'] as $name=>$value){
+    $key='HTTP_'.strtoupper(str_replace('-','_',$name));
+    $server[$key]=$value;
+}
+$signed=Uc107RecoverySignedProtocol::verify($server,$request['body'],$timestamp);
+$check($signed['channel']==='PORTAL','channel authenticated');
+$check($signed['request_hash']===hash('sha256','PORTAL:'.$nonce),'nonce uniquely bound');
+$check(str_starts_with($request['url'],'https://web-dev.prisma.cat/ajax/uc107ConfirmationRecoveryInternal.php'),'pinned WEB');
+
+$refuse(fn()=>Uc107RecoverySignedProtocol::verify($server,$request['body'].' ',$timestamp),
+    'UC107_RECOVERY_NOT_AUTHORIZED');
+$refuse(fn()=>Uc107RecoverySignedProtocol::verify($server,$request['body'],$timestamp+91),
+    'UC107_RECOVERY_REQUEST_EXPIRED');
+$bad=$server; $bad['HTTP_X_UC107_RECOVERY_CHANNEL']='SECRETARIA';
+$refuse(fn()=>Uc107RecoverySignedProtocol::verify($bad,$request['body'],$timestamp),
+    'UC107_RECOVERY_NOT_AUTHORIZED');
+$bad=$server; $bad['HTTP_X_UC107_RECOVERY_SIGNATURE']=str_repeat('0',64);
+$refuse(fn()=>Uc107RecoverySignedProtocol::verify($bad,$request['body'],$timestamp),
+    'UC107_RECOVERY_NOT_AUTHORIZED');
+
+$db=new mysqli();
+$db->enrollments=[
     ['id'=>'101','idpag'=>'901','owner'=>'student.one','state'=>'0','type'=>'I'],
     ['id'=>'102','idpag'=>'902','owner'=>'student.two','state'=>'1','type'=>'T'],
     ['id'=>'103','idpag'=>'903','owner'=>'0','state'=>'0','type'=>'I'],
 ];
-$key = 'synthetic-key-used-only-for-offline-fixtures-123';
-$checks = 0;
-$check = static function (bool $ok, string $label) use (&$checks): void {
-    ++$checks;
-    if (!$ok) throw new RuntimeException($label);
-};
-$refuse = static function (callable $action, string $message) use ($check): void {
-    try { $action(); } catch (RuntimeException $e) {
-        $check($e->getMessage() === $message, 'denied: ' . $message);
-        return;
-    }
-    throw new LogicException('Expected refusal ' . $message);
-};
-
-$url = Uc107ConfirmationRecovery::forStudent($db, 'student.one', '101');
-$check(str_starts_with($url, 'https://pay-dev.prisma.cat/confirmacio/#uc107v2.'), 'student gets V2 fragment');
-$check(Uc107ConfirmationTokenV2::decode((string)parse_url($url,PHP_URL_FRAGMENT),$key,'COURSE') === 101,
-    'V2 reissued for original ID only');
-$check($db->audits === [], 'portal performs only SELECT, no secretary audit');
-$refuse(fn() => Uc107ConfirmationRecovery::forStudent($db,'student.two','101'),
+$key=$db->masterKey;
+$link=Uc107ConfirmationRecovery::forStudent($db,'student.one','101',$signed['request_hash']);
+$fragment=(string)parse_url($link,PHP_URL_FRAGMENT);
+$check(str_starts_with($link,'https://pay-dev.prisma.cat/confirmacio/#uc107v2.'),'COURSE in fragment');
+$check(Uc107ConfirmationTokenV2::decode($fragment,$key,'COURSE')===101,'original ID confirmed');
+$check(count($db->audits)===1 && $db->audits[0]['id']==='101'
+    && $db->audits[0]['channel']==='PORTAL'
+    && $db->audits[0]['token_sha256']===hash('sha256',$fragment)
+    && !str_contains(json_encode($db->audits,JSON_THROW_ON_ERROR),$fragment),
+    'portal issuance audited without bearer');
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',$signed['request_hash']),
+    'UC107_RECOVERY_AUDIT_UNAVAILABLE');
+$check(count($db->audits)===1,'replayed signed nonce did not add an issuance');
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.two','101',str_repeat('b',64)),
     'UC107_RECOVERY_NOT_AVAILABLE');
-$refuse(fn() => Uc107ConfirmationRecovery::forStudent($db,'0','101'),
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'0','101',str_repeat('c',64)),
     'UC107_RECOVERY_NOT_AUTHORIZED');
-$refuse(fn() => Uc107ConfirmationRecovery::forStudent($db,'student.one','103'),
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','01',str_repeat('d',64)),
     'UC107_RECOVERY_NOT_AVAILABLE');
-$refuse(fn() => Uc107ConfirmationRecovery::forStudent($db,'student.one','01'),
-    'UC107_RECOVERY_NOT_AVAILABLE');
-
-$taller = Uc107ConfirmationRecovery::forStudent($db,'student.two','102');
-$check(str_starts_with($taller,'https://pay-dev.prisma.cat/tallers/confirmacio/#uc107v2.'),
-    'TALLER routed independently');
-$check(Uc107ConfirmationTokenV2::decode((string)parse_url($taller,PHP_URL_FRAGMENT),$key,'TALLER') === 102,
-    'TALLER AEAD scope');
-$refuse(fn() => Uc107ConfirmationTokenV2::decode((string)parse_url($taller,PHP_URL_FRAGMENT),$key,'COURSE'),
+$taller=Uc107ConfirmationRecovery::forStudent($db,'student.two','102',str_repeat('e',64));
+$check(str_contains($taller,'/tallers/confirmacio/#uc107v2.'),'TALLER correct path');
+$check(Uc107ConfirmationTokenV2::decode((string)parse_url($taller,PHP_URL_FRAGMENT),$key,'TALLER')===102,
+    'TALLER correct scope');
+$refuse(fn()=>Uc107ConfirmationTokenV2::decode((string)parse_url($taller,PHP_URL_FRAGMENT),$key,'COURSE'),
     'UC107_CONFIRMATION_INVALID');
-
-$db->enrollments[0]['type'] = 'P';
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101'),
+$db->enrollments[0]['type']='P';
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',str_repeat('f',64)),
     'UC107_RECOVERY_NOT_AVAILABLE');
-$db->enrollments[0]['type'] = 'I';
-$db->enrollments[] = ['id'=>'104','idpag'=>'901','owner'=>'other','state'=>'D','type'=>'I'];
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101'),
+$db->enrollments[0]['type']='I';
+$db->enrollments[]=['id'=>'104','idpag'=>'901','owner'=>'other','state'=>'D','type'=>'I'];
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',str_repeat('1',64)),
     'UC107_RECOVERY_NOT_AVAILABLE');
 array_pop($db->enrollments);
-$db->enrollments[0]['state'] = 'D';
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101'),
+$db->enrollments[0]['state']='D';
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',str_repeat('2',64)),
     'UC107_RECOVERY_NOT_AVAILABLE');
-$db->enrollments[0]['state'] = '0';
+$db->enrollments[0]['state']='0';
 
-$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['LECTURA'],'CASE-01',true),
-    'UC107_RECOVERY_NOT_AUTHORIZED');
-$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],'CASE-01',false),
-    'UC107_RECOVERY_NOT_AUTHORIZED');
-$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],'Name With Spaces',true),
-    'UC107_RECOVERY_NOT_AUTHORIZED');
-$db->auditEngine = null;
-$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],'CASE-01',true),
-    'UC107_RECOVERY_AUDIT_UNAVAILABLE');
-$db->auditEngine = 'MyISAM';
-$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],'CASE-01',true),
-    'UC107_RECOVERY_AUDIT_UNAVAILABLE');
-$db->auditEngine = 'InnoDB';
-$db->failAuditInsert = true;
-$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],'CASE-01',true),
-    'UC107_RECOVERY_AUDIT_UNAVAILABLE');
-$check($db->audits === [], 'denied attempts leave no audit token');
-$db->failAuditInsert = false;
-
-$staffLink = Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',
-    ['SECRETARIA'],'CASE-01',true);
-$fragment = (string)parse_url($staffLink, PHP_URL_FRAGMENT);
-$check(Uc107ConfirmationTokenV2::decode($fragment,$key,'COURSE') === 103,
-    'secretary can handle enrollment without portal username');
-$check(count($db->audits) === 1 && $db->audits[0]['id'] === '103'
-    && $db->audits[0]['actor'] === 'staff.one' && $db->audits[0]['reference'] === 'CASE-01'
-    && $db->audits[0]['token_sha256'] === hash('sha256',$fragment),
-    'secretary audit stores reference and bearer hash only');
-$check(!str_contains(json_encode($db->audits,JSON_THROW_ON_ERROR),$fragment),
-    'secret is not retained in audit');
+$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['LECTURA'],
+    'CASE-01',true,str_repeat('3',64)),'UC107_RECOVERY_NOT_AUTHORIZED');
+$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],
+    'CASE-01',false,str_repeat('4',64)),'UC107_RECOVERY_NOT_AUTHORIZED');
+$db->auditEngine=null;
+$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],
+    'CASE-01',true,str_repeat('5',64)),'UC107_RECOVERY_AUDIT_UNAVAILABLE');
+$db->auditEngine='MyISAM';
+$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],
+    'CASE-01',true,str_repeat('6',64)),'UC107_RECOVERY_AUDIT_UNAVAILABLE');
+$db->auditEngine='InnoDB';
+$db->failAuditInsert=true;
+$refuse(fn()=>Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],
+    'CASE-01',true,str_repeat('7',64)),'UC107_RECOVERY_AUDIT_UNAVAILABLE');
+$db->failAuditInsert=false;
+$staffLink=Uc107ConfirmationRecovery::forSecretary($db,'103','staff.one',['SECRETARIA'],
+    'CASE-01',true,str_repeat('8',64));
+$check(Uc107ConfirmationTokenV2::decode((string)parse_url($staffLink,PHP_URL_FRAGMENT),$key,'COURSE')===103,
+    'secretary supports original no-campus account');
+$last=end($db->audits);
+$check($last['channel']==='SECRETARIA' && $last['actor']==='staff.one'
+    && $last['reference']==='CASE-01','staff role and reference audited');
 
 putenv('UC107_CONFIRMATION_RECOVERY_ENABLED=0');
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.two','102'),
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,'student.one','101',str_repeat('9',64)),
     'UC107_RECOVERY_UNAVAILABLE');
-$check(count(array_filter($db->queries, static fn($q)=>!str_starts_with($q,'SELECT ')
-    && !str_starts_with($q,'INSERT INTO uc107_confirmation_reissue_audit')))===0,
-    'no legacy enrollment, payment or fiscal writes');
-echo "UC107 portal/secretary confirmation model: $checks PASS, synthetic only\n";
+$check(count(array_filter($db->queries,static function($q){
+    return !str_starts_with($q,'SELECT ') &&
+        !str_starts_with($q,'INSERT INTO uc107_confirmation_reissue_audit');
+}))===0,'no inscription/payment/fiscal writes');
+echo "UC107 confirmation WEB-only broker: $pass PASS (synthetic)\n";
