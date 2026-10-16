@@ -52,8 +52,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($preflightIdpag > 0) {
         require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 
-        $preflightDb = new ConnexioBBDDSTMT();
-        $preflightDb->connectarBD();
+        try {
+            $preflightDb = new ConnexioBBDDSTMT();
+            $preflightDb->connectarBD();
+        } catch (Throwable $error) {
+            // No intent or bank order has been created yet. Never disclose
+            // DSNs or private DB configuration in the public checkout.
+            error_log('PAY shared group/pack DB preflight unavailable: ' . get_class($error));
+            http_response_code(503);
+            exit('El pagament no està disponible temporalment.');
+        }
         $preflightTypes = [];
 
         try {
