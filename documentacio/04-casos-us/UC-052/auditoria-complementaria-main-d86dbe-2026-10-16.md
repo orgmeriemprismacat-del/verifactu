@@ -1,3 +1,5 @@
+> **Tercer tall de `main` verificat:** `b3673d625adf2ded061e26f5eda278ae0b26a674`. Comparació des de `d457be972dbef5c3a3f210e652a7c494d8e2f3ca`: 10 commits addicionals només a decisions/fitxes UC-020/020a/UC-107 i fitxers de preu/inscripció WEB, **cap ruta Redsys/UC-052 ni classe SIF d'aquest recorregut modificada**. Els SHA dels fitxers auditats continuen vigents; no s'han incorporat les PR #919/#976/#994. Aquesta és una instantània: altres fronts poden moure `main` després.
+
 > **Reconsulta de `main` durant la publicació:** ha avançat fins a `d457be972dbef5c3a3f210e652a7c494d8e2f3ca` (12 commits després del tall `d86dbe48...`). La comparació mostra **només 8 paths canviats d'UC-107/WEB**, cap fitxer UC-052 ni del nucli Redsys afectat. Per tant, la matriu de blobs d'aquesta UC es manté aplicable al tall avançat; cap canvi d'un altre front no es considera promocionat a #919. Aquest és un segon tall contrastat, no una fusió d'aquesta candidata.
 
 # UC-052 — auditoria complementària de cua Redsys i consolidació selectiva (16/10/2026)
