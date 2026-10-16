@@ -11,7 +11,7 @@ namespace Prisma\Sif\Service;
  *
  * A transport exception is AMBIGUOUS (possibly accepted before timeout).
  * Never automatically requeue SENDING, including after process death.
- * PACK, GIFT purchase and GRUP receipt-only; COURSE remains owned by main.
+ * Only PACK/GRUP receipts and GIFT purchases; COURSE remains owned by main's worker.
  */
 final class PrivatePaymentNotificationWorker
 {
