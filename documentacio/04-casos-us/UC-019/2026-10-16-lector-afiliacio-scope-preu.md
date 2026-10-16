@@ -79,3 +79,35 @@ Els runners fan servir **PDO simulat** i validació dels predicats/arguments SQL
 ## Addenda de CI al HEAD publicat (16/10/2026)
 
 GitHub Actions per al HEAD **9bdb223fb34e762b267e3e7ae5ac58d3114f45d1**: **9 workflows en estat completed/failure**, inclosos SIF PHP MySQL, SIF checks i UC-111. Mostra consultada: runs **38915476846** / job **117021708888**, **38915476932** / job **117021708800**, **38915476899** / job **117021708713**. Tots tres jobs retornen **steps=[]**; la descàrrega de logs dels tres retorna **404 BlobNotFound**. Per tant, **CI FAIL / execució funcional no acreditada** en aquesta mostra: no es pot afirmar que s'hagin executat ni que fallin assercions del lector. Els PASS locals 12+15 i lint 3 del lot són una evidència separada. No s'ha reintentat cap workflow ni modificat la configuració de CI.
+
+
+## Continuació de codi del 17/10/2026 — identificadors, tarifes i manifest de release
+
+**Bases pin:** lot original `main@d86dbe48e24dc3156296b071f99cc0354ad4f418`; revalidació actual `main@62939a416fcce1029a1275879a18b01fcc55bc5b`. No confondre conclusions de l'un amb l'altre: `main` ha avançat mentre es publicaven proves. El manifest actual es consulta per SHA abans de cada GO de codi.
+
+### Codi executable corregit en la mateixa #1025
+
+- `sif/src/Repository/UsocAffiliateDiscountSnapshotReader.php` ara també comprova TIPUS_DESC/VALID_DESC com enters decimals canònics i ID_PREU **abans de cap cast a int**. Rebutja 409 valors `42text`, `42.0`, `4.2e1`, floats, booleans, zero o cadenes superiors a `PHP_INT_MAX`; `00042` és equivalent al 42 legítim, no una col·lisió amb una altra tarifa. Preserva la consulta SELECT-only d'àmbit curs/hores/edició i cèntims exactes. **Blob definitiu:** `ff533d51b42e03d02fe49dbe7757116f666071b1`.
+- Runner ampliat `sif/tests/run-uc019-affiliate-tariff-scope-pure.php` blob `7fc8454b6944b67034eb17cabf27f2e57b28e022`: **32 PASS / 0 FAIL** amb PDO simulat, inclosos un màxim representable vàlid i el literal superior que abans podia saturar-se. El runner ordinari `run-uc019-affiliate-discount-pure.php` blob `b3fea787d341701f4f9d7e146faca4468721ab14`: **15 PASS / 0 FAIL**. `php -l` dels PHP canviats: PASS. Regressió anterior reproduïda com a FAIL esperat amb el lector antic, no com a FAIL del HEAD.
+
+### Auditoria de dependències de release sense modificar el front propietari
+
+- `sif/scripts/preflight-uc019-code-release.cjs`, blob `2ef0db07f3da2dac8fb5779d785d3b192cc336e9`, comprova amb lectura de fonts i manifest la presència del nucli PAY/WEB de l'UC-019, diferencia `MISSING_SOURCE`, `MISSING_MANIFEST` i `NOT_IN_MAIN`, i té `--strict`, `--root` i comprovació separada `--require-secretary`. No genera paquets, no envia xarxa, no obre BD i sempre declara `operational_go=false`.
+- `sif/tests/uc019-code-release-preflight.test.cjs`, blob `84376abc4bc457f48acde5949c7a39c9e5d40056`: **16 PASS / 0 FAIL** amb manifest sintètic efímer. `node --check` de tots dos fitxers PASS. És prova de l'inspector, **no** un build real ni preflight físic de PAY.
+- **Canvi concurrent que supera parcialment la primera detecció:** al manifest de `main@89859625f94629c56d83649cf7c62358a962f22d`, encara faltaven quatre fonts SIF ja integrades (UsocAffiliateDiscountSnapshotReader, UsocApprovedContractQuoteReader, UsocWebEnrollmentClassificationReader i UsocFundedCourseAmounts). Al manifest posterior de `main@62939a416fcce1029a1275879a18b01fcc55bc5b` ja consten declarades: **resolt en aquest front concurrent, no atribuït a #1025**.
+- **Defecte que continua confirmat al segon tall:** `web/inc/UsocFinancingTariff.php` és utilitzat per `web/ajax/enviarInscripcioAfiliat.php` però no consta ni a `webFiles` ni a `webRuntimeFiles` del manifest PAY/WEB. `build-pay-dev-overlay.cjs` copia només les rutes declarades. Això impedeix considerar complet el paquet del recorregut de finançament, encara que el PHP font existeixi. **Propietat: #976/#967**, que ja treballen el manifest; no crear una edició competidora en aquest lot. La prova nova detecta l'absència i indica el path exacte.
+- Les classes de secretaria de **#1004 encara no són a main**; l'inspector les tracta com a dependències *staged* i no les presenta com a instal·lades. En habilitar el cutover cal reconciliar els seus `sif/src/Service/UsocSecretary*`, CLI, INTRA i el manifest sense copiar-los a cegues.
+
+### Defecte dependent del writer WEB aliè: tarifa mutable vs preu original congelat
+
+El lector ordinari compara `A_PAGAR` amb la tarifa **vigent en el moment del checkout**. No hi ha prova d'un snapshot immutable del descompte d'afiliació ordinària creat durant l'alta (el snapshot WEB `course_enrollment_pricing_snapshot` és per promocions `UNIQUE/MEETING`, i el quote `usoc_enrollment_contract_quote` és per `ENTITY_FINANCING`). Si `preu.IMPORT` canvia de 100,00 a 120,00 mentre `descomptes.PREU` roman 80,00 després d'inscriure's l'alumne, es podria construir un descompte de **40,00** en lloc dels **20,00** de l'oferta original. Si només varia el net, el lector retorna 409, però no resol la procedència contractual. **No inventar origen ni retroactuar en factures.** Cal acordar persistència de la tarifa validada en alta, associació exacta ID_INSC/IDPAG, vigència i relectura PAY SELECT-only. `web/ajax/enviarInscripcio.php` i `LegacyCourseSnapshotRepository.php` són compartits amb **#978** i altres fronts (#973/#1000); no duplicar un writer competidor. Documentar i provar la congelació amb el front propietari.
+
+### Proves / límits / titularitat
+
+**Executat i acreditat en local:** PHP 8.4.24, 32 + 15 = **47 PASS / 0 FAIL** amb PDO simulat, lints PHP; Node v22.16.0, 16 PASS i sintaxi. Les fonts executades s'han contrastat amb els blobs publicats. **Revisió estàtica:** manifest SIF/WEB del SHA indicat, llistat de dependències i comparació de propietat de PR.
+
+**NO EXECUTAT**: MySQL 8/InnoDB, dues sessions, real SQL, expedient FEUSOC, HTTP/sessió/rol/CSRF/HMAC, Redsys, SMTP, PDF/QR/AEAT, transferència de fitxers, CLI real de build WEB/PAY, entorn DEV/PRE/PROD i E2E. CI anterior fallida amb `steps=[]`, no és PASS. Manté ajornament explícit d'aquestes verificacions fins al final del desenvolupament. Cap merge/FTP/DDL/dada/flag.
+
+**Altres propietaris:** #1004 secretaria+denegació+notificacions; #1033 hash/UUID factura alumne; #1036 constructor/worker monetari; #991 validador snapshot; #867 entitat; #906/#907 antics; #963/#996 alternatives; #968 API genèrica; #708 mapatge fonts #143. **#902 ja està merged**, però el seu SMTP PACK/REGAL no acredita correu FEUSOC/secretaria. La PR #1025 no modifica cap fitxer de cap d'aquests fronts. Les afirmacions d'aquesta addenda SUPEREN les fotografies històriques sobre `main`, no reescriuen decisions fiscals ni proven una UC completa.
+
+**RESULTAT:** el lector ordinari i l'inspector de release estan IMPLEMENTATS EN BRANCA i PROVATS LOCALMENT dins l'abast. **UC-019 / 019a / 019b globals continuen PARCIAL / NO-GO** mentre els fronts propietaris no siguin reconciliats, integrats i comprovats.
