@@ -58,5 +58,19 @@ check(js.includes('vectorTipusMsgPreu.length < 4') &&
 check(js.includes("$('#carnetjove').prop('checked', false)"),
   'AP fallback clears obsolete selected Carnet Jove checkbox');
 
+// The 020c/020d preview already drops definitively invalid promotion
+// candidates into the ordinary price resolver, which must still check AP.
+// #957/#953 own promotion preview hardening; do not duplicate their implementation.
+const meetingBlock = js.slice(js.indexOf('if ( promocionsTrobades.length > 0 )'),
+  js.indexOf('function validacionsCodiPromocional'));
+const privateBlock = js.slice(js.indexOf('function validacionsCodiPromocional'),
+  js.indexOf('function aplicarPreuCodiPromocions'));
+check(meetingBlock.includes('if ( !trobat )') &&
+  meetingBlock.includes('calcularPreuSenseCodiPromo( 2, uc020RequestVersion )'),
+  'unknown meeting code reruns AP-aware price selection');
+check(privateBlock.includes('if ( !promoValida )') &&
+  privateBlock.includes('calcularPreuSenseCodiPromo( 2, uc020RequestVersion )'),
+  'invalid personal promotion reruns AP-aware price selection');
+
 console.log('UC-020 AP fallback wiring: ' + checks +
   ' static checks PASS (not PHP/MySQL/HTTP/E2E)');
