@@ -49,7 +49,7 @@ final class RegistrationSnapshot
         if (is_array($invoice) && ($invoice['type'] ?? null) !== 'F2'
             && is_array($invoice['billing'] ?? null)) {
             // A second, read-only guard at the official AEAT registration edge.
-            FiscalRecipientIdentificationBoundary::assertRepresentableAsNif($invoice['billing']);
+            FiscalRecipientIdentificationBoundary::assertReadyToIssue($invoice['billing']);
         }
         $previous = $this->previous($db, $chain);
         $mapped = $this->mapper->map($fiscalSnapshot);
