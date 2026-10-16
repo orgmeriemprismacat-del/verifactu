@@ -23,14 +23,14 @@ final class RedsysCoursePaymentStatusService
         ?\DateTimeImmutable $now = null
     ): array
     {
-        $dsOrder = trim($dsOrder);
-        if ($dsOrder === '' || strlen($dsOrder) > 40 || $idpag < 1) {
+        if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1 || $idpag < 1) {
             throw SifException::validation('Invalid Redsys course payment status input');
         }
 
         $intent = $this->intents->findByDsOrder($db, $dsOrder);
         if ($intent === null
-            || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'CURS'
+            || (string) ($intent['DS_ORDER'] ?? '') !== $dsOrder
+            || !in_array((string) ($intent['SOURCE_TYPE'] ?? ''), ['CURS', 'USOC_ALUMNE'], true)
             || (int) ($intent['IDPAG'] ?? 0) !== $idpag
         ) {
             // Do not disclose whether a different DS_ORDER or IDPAG exists.
@@ -38,6 +38,11 @@ final class RedsysCoursePaymentStatusService
         }
 
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        // Signed custody may survive a failed callback transaction or quarantine
+        // an already processed receipt. Presentation must honor that evidence.
+        if ($this->signedEvidenceRequiresReview($db, $dsOrder, $notification)) {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
         $intentStatus = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         $notificationStatus = $notification === null
             ? '' : strtoupper(trim((string) ($notification['STATUS'] ?? '')));
@@ -138,6 +143,37 @@ final class RedsysCoursePaymentStatusService
         }
         $now ??= new \DateTimeImmutable('now', $utc);
         return $expiry > $now ? 'PENDING' : 'REVIEW';
+    }
+
+    /** Minimal SELECT only: never return bank payloads, signatures or secrets. */
+    private function signedEvidenceRequiresReview(\PDO $db, string $order, ?array $notification): bool
+    {
+        $stmt = $db->prepare(
+            'SELECT PAYLOAD_HASH, IMPORT, RESPONSE_CODE, STATUS
+             FROM redsys_signed_callback_evidence
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
+             LIMIT 3'
+        );
+        $stmt->execute([$order, $order]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($rows === []) return false; // Existing pre-journal receipts remain readable.
+        if (count($rows) !== 1 || ($rows[0]['STATUS'] ?? null) !== 'CAPTURED') return true;
+        $receipt = $rows[0];
+        $hash = $receipt['PAYLOAD_HASH'] ?? null;
+        $response = $receipt['RESPONSE_CODE'] ?? null;
+        $amount = $receipt['IMPORT'] ?? null;
+        if (!is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
+            || !is_string($response) || preg_match('/^[0-9]{1,4}$/D', $response) !== 1
+            || !is_string($amount) || preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $amount) !== 1
+            || $amount === '0.00' || $notification === null
+            || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
+            || !is_string($notification['PAYLOAD_HASH'] ?? null)
+            || !hash_equals($hash, $notification['PAYLOAD_HASH'])
+            || ($notification['IMPORT'] ?? null) !== $amount
+            || ($notification['RESPONSE_CODE'] ?? null) !== $response
+        ) return true;
+        // A coherent signed KO remains rejected, not automatically REVIEW.
+        return ($notification['STATUS'] ?? null) !== ((int) $response <= 99 ? 'VALIDATED' : 'ERROR');
     }
 
     private function result(

@@ -21,7 +21,7 @@ final class Uc106StatusPdo extends PDO
     public function __construct(public ?array $intent, public ?array $notification, public ?array $job) {}
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
-        if (!str_starts_with($query, 'SELECT * FROM ')) {
+        if (!preg_match('/^SELECT\b/', $query)) {
             throw new RuntimeException('Status must be read-only');
         }
         $this->queries[] = $query;
@@ -36,6 +36,10 @@ final class Uc106StatusStatement extends PDOStatement
     public function execute(?array $params = null): bool
     {
         $this->row = match ($this->sql) {
+            'SELECT PAYLOAD_HASH, IMPORT, RESPONSE_CODE, STATUS
+             FROM redsys_signed_callback_evidence
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
+             LIMIT 3' => false,
             'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?' =>
                 ($params === ['106000000001'] ? $this->db->intent : null) ?? false,
             'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' =>
@@ -53,12 +57,14 @@ final class Uc106StatusStatement extends PDOStatement
         $this->row = false;
         return $row;
     }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    { return $this->row === false ? [] : [$this->row]; }
 }
 
 $service = new RedsysCoursePaymentStatusService(new RedsysPaymentIntentRepository(),
     new RedsysNotificationRepository(), new RedsysCallbackQueueRepository(new UuidGenerator()));
 $now = new DateTimeImmutable('2026-10-16 12:00:00', new DateTimeZone('UTC'));
-$base = ['IDPAG' => 700, 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PENDING',
+$base = ['DS_ORDER' => '106000000001', 'IDPAG' => 700, 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PENDING',
     'EXPIRES_AT' => '2026-10-16 12:00:01'];
 $notification = ['ID' => 51, 'STATUS' => 'VALIDATED'];
 $completed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-test', 'UUID_PAYMENT' => 'payment-test'];
@@ -103,7 +109,7 @@ try {
                     || $db->intent !== $intent || $db->notification !== $notice || $db->job !== $job
                     || ($expected !== 'CONFIRMED' && ($result['uuid_factura'] !== null || $result['uuid_payment'] !== null))
                     || ($expected === 'CONFIRMED' && ($result['uuid_factura'] !== 'invoice-test' || $result['uuid_payment'] !== 'payment-test'))
-                    || count($db->queries) !== ($notice !== null && $notice['STATUS'] === 'VALIDATED' && $intent['STATUS'] !== 'CANCELLED' ? 3 : 2)
+                    || count($db->queries) !== ($notice !== null && $notice['STATUS'] === 'VALIDATED' && $intent['STATUS'] !== 'CANCELLED' ? 4 : 3)
                 ) {
                     throw new RuntimeException('Unexpected status, identity, reads or mutation: ' . json_encode($result));
                 }
