@@ -28,6 +28,13 @@ final class CourseRegistrationPriceGuard
         return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
+    /** True only for a proven denial, never for an unavailable verification. */
+    public static function allowsPrismaStudentFallback(int $requestedType, string $reason): bool
+    {
+        return ($requestedType === 2 && $reason === 'COURSE_CARNET_JOVE_NOT_ELIGIBLE')
+            || ($requestedType === 3 && $reason === 'COURSE_DISCOUNT_NOT_ELIGIBLE');
+    }
+
     /** @return array{base:string,net:string,discount_type:int} */
     public static function validate(
         mysqli $db,
@@ -87,32 +94,66 @@ final class CourseRegistrationPriceGuard
                 && ($type < 11 || $type > 99)) {
                 throw new RuntimeException('COURSE_DISCOUNT_UNSUPPORTED');
             }
-            self::assertEntitlement($db, $type, $courseCode, $document, $posted);
-
-            $stmt = $db->prepare("SELECT PREU FROM descomptes
-                WHERE ID_PREU = ? AND TIPUS = ?
-                AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
-                AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?)
-                AND (MES = 'TOTS' OR MES = ?)");
-            if (!$stmt) {
-                throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED');
-            }
             try {
-                $stmt->bind_param('iisss', $idPrice, $type, $courseCode, $courseHours, $edition);
-                $stmt->execute();
-                $stmt->store_result();
-                if ($stmt->num_rows !== 1) {
-                    throw new RuntimeException('COURSE_DISCOUNT_NOT_UNIQUE');
+                self::assertEntitlement($db, $type, $courseCode, $document, $posted);
+            } catch (RuntimeException $eligibilityError) {
+                // A definitive denial is not a technical failure or a pending
+                // documentary verification. Try Alumne PrisMa before ordinary.
+                // The final price must still match the browser's displayed
+                // price, or COURSE_PRICE_CHANGED_RECONFIRM prevents INSERT.
+                $denied = $eligibilityError->getMessage();
+                if (self::allowsPrismaStudentFallback($type, $denied)) {
+                    try {
+                        self::assertEntitlement($db, 1, $courseCode, $document, $posted);
+                        $type = 1;
+                    } catch (RuntimeException $apError) {
+                        if ($apError->getMessage() !== 'COURSE_DISCOUNT_NOT_ELIGIBLE') {
+                            throw $apError;
+                        }
+                        $type = 0;
+                    }
+                } else {
+                    throw $eligibilityError;
                 }
-                $stmt->bind_result($discountValue);
-                $stmt->fetch();
-            } finally {
-                $stmt->close();
             }
-            $netCents = self::cents((string) $discountValue);
-            if ($netCents > $baseCents) {
-                throw new RuntimeException('COURSE_DISCOUNT_PRICE_INVALID');
+            if ($type === 0) {
+                $netCents = $baseCents;
+            } else {
+                $stmt = $db->prepare("SELECT PREU FROM descomptes
+                    WHERE ID_PREU = ? AND TIPUS = ?
+                    AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+                    AND (CURS = 'TOTS' OR CURS = ? OR CURS = ?)
+                    AND (MES = 'TOTS' OR MES = ?)");
+                if (!$stmt) {
+                    throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED');
+                }
+                try {
+                    $stmt->bind_param('iisss', $idPrice, $type, $courseCode, $courseHours, $edition);
+                    $stmt->execute();
+                    $stmt->store_result();
+                    if ($stmt->num_rows !== 1) {
+                        throw new RuntimeException('COURSE_DISCOUNT_NOT_UNIQUE');
+                    }
+                    $stmt->bind_result($discountValue);
+                    $stmt->fetch();
+                } finally {
+                    $stmt->close();
+                }
+                $netCents = self::cents((string) $discountValue);
+                if ($netCents > $baseCents
+                    || ($type === 1 && ($netCents <= 0 || $netCents >= $baseCents))) {
+                    // Legacy AP already required a strictly positive tariff
+                    // strictly below base; do not relax it in the new guard.
+                    throw new RuntimeException('COURSE_DISCOUNT_PRICE_INVALID');
+                }
             }
+        }
+
+        // A definitive denial can resolve to AP or ordinary, but a changed
+        // discount TYPE also needs explicit browser reconfirmation, even when
+        // the resulting amount happens to be the same. No silent relabeling.
+        if ($type !== (int) $discountTypeRaw) {
+            throw new RuntimeException('COURSE_DISCOUNT_CHANGED_RECONFIRM');
         }
 
         // Promotional calculation always starts from the original course price.
@@ -226,7 +267,10 @@ final class CourseRegistrationPriceGuard
             ]]);
             $found = is_object($response) ? ($response->return ?? null)
                 : (is_array($response) ? ($response['return'] ?? null) : null);
-            if ($found !== true && $found !== 'true') {
+            if (!in_array($found, [true, false, 'true', 'false'], true)) {
+                throw new RuntimeException('COURSE_CARNET_JOVE_RESPONSE_INVALID');
+            }
+            if ($found === false || $found === 'false') {
                 throw new RuntimeException('COURSE_CARNET_JOVE_NOT_ELIGIBLE');
             }
         }
