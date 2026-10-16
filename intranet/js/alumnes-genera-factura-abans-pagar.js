@@ -87,6 +87,7 @@ requestMain.done(function(message) {
             $('#uc069-billing-country').val('ES');
             $('#uc069-billing-id-type').val('NIF');
             $('#uc069-billing-id-country').val('');
+            $('#uc069-billing-document').val('');
             uc004EntityId = parseInt($(this).attr('data-entity-id'), 10) || 0;
             invalidateUc004Preview();
 
@@ -167,17 +168,20 @@ requestMain.done(function(message) {
     $('#uc069-billing-country').on('input change', function() {
         $('#uc069-billing-id-type').val(uc069RecipientFields().billing_country === 'ES' ? 'NIF' : '');
         $('#uc069-billing-id-country').val('');
+        $('#uc069-billing-document').val('');
         invalidateUc004Preview();
     });
     $('#uc069-billing-id-type').on('change', function() {
         if ($(this).val() === 'NIF') $('#uc069-billing-id-country').val('');
+        // Type changes require a new explicit document declaration.
+        $('#uc069-billing-document').val('');
         invalidateUc004Preview();
     });
-    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country').on('input', function() {
+    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('input', function() {
         invalidateUc004Preview();
         clearUc004PreviewFields();
     });
-    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country').on('change blur', function() {
+    $('#observacions, #uc069-billing-province, #uc069-billing-country, #uc069-billing-id-type, #uc069-billing-id-country, #uc069-billing-document').on('change blur', function() {
         if (uc004EntityId > 0 && selectedInscriptionIds().length > 0) {
             refreshUc004Preview(true);
         } else {
@@ -334,8 +338,12 @@ function uc069RecipientFields() {
     var recipient = { billing_country: String($('#uc069-billing-country').val() || '').trim().toUpperCase() };
     var type = String($('#uc069-billing-id-type').val() || '').trim().toUpperCase();
     var country = String($('#uc069-billing-id-country').val() || '').trim().toUpperCase();
+    var document = String($('#uc069-billing-document').val() || '').trim();
     if (type !== '') recipient.billing_id_type = type;
     if (country !== '') recipient.billing_id_country = country;
+    // Optional and explicitly operator-declared. Never copy a legacy ID
+    // from the student's row or silently mutate the selected entity.
+    if (document !== '') recipient.billing_document = document;
     return recipient;
 }
 
@@ -377,6 +385,15 @@ function setUc004AuthoritativeFields() {
             .text('País del document estranger (no és el país del domicili)'));
         recipientFields.append($('<input>').attr({id: 'uc069-billing-id-country', type: 'text', maxlength: 2})
             .addClass('form-control'));
+        recipientFields.append($('<label>').attr('for', 'uc069-billing-document')
+            .text('Número de document fiscal (opcional, només si cal corregir-lo en aquesta factura)'));
+        recipientFields.append($('<input>').attr({
+            id: 'uc069-billing-document', type: 'text',
+            maxlength: 20, autocomplete: 'off', spellcheck: false
+        }).addClass('form-control'));
+        recipientFields.append($('<small>').text(
+            'La correcció és exclusiva d’aquesta factura; obliga a revisar una nova previsualització signada.'
+        ));
         recipientFields.append($('<small>').text(
             'El país fiscal i el document de l’entitat són independents. Els identificadors estrangers resten pendents de validació fiscal.'
         ));
@@ -564,6 +581,9 @@ function refreshUc004Preview(requireReviewAgain) {
                 && (response.billing || {}).id_type !== requestRecipient.billing_id_type)
             || (requestRecipient.billing_id_country !== undefined
                 && (response.billing || {}).id_country !== requestRecipient.billing_id_country)
+            || (requestRecipient.billing_document !== undefined
+                && (String((response.billing || {}).nif || '') !== requestRecipient.billing_document
+                    || (response.context || {}).billing_document_source !== 'OPERATOR_DECLARED'))
             || (requestProvince !== ''
                 && (String((response.billing || {}).province || '').trim() !== requestProvince
                     || (response.context || {}).billing_province_source !== 'OPERATOR_DECLARED'))) {
