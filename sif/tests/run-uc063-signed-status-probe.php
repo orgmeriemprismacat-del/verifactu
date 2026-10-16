@@ -71,6 +71,16 @@ $review = array_replace($captured, ['STATUS' => 'REVIEW_REQUIRED']);
 $rejected = array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0190']);
 $cases = [
     ['captured-confirmed-coherent', $notification, $job, [$captured], 'CONFIRMED'],
+    ['captured-unrecognized-intent', $notification, $job, [$captured], 'REVIEW', 'UNKNOWN'],
+    ['captured-unrecognized-bank-notification',
+        array_replace($notification, ['STATUS' => 'GARBAGE']), $job, [], 'REVIEW'],
+    ['captured-unrecognized-queue-status', $notification,
+        array_replace($job, ['STATUS' => 'GARBAGE']), [$captured], 'REVIEW'],
+    ['captured-queue-retry', $notification,
+        array_replace($job, ['STATUS' => 'RETRY']), [$captured], 'PROCESSING'],
+    ['captured-queue-result-contradictory-status', $notification,
+        array_replace($job, ['RESULT_JSON' => '{"ok":true,"status":"INCIDENT","uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}']),
+        [$captured], 'REVIEW'],
     ['captured-queue-other-intent', $notification,
         array_replace($job, ['UUID_INTENT' => '22222222-2222-4222-8222-222222222222']),
         [$captured], 'REVIEW'],
@@ -147,9 +157,11 @@ $cases = [
 ];
 $passed = 0; $failed = 0;
 foreach (['CURS', 'USOC_ALUMNE'] as $source) {
-    foreach ($cases as [$label, $n, $q, $rows, $expected]) {
+    foreach ($cases as $case) {
+        [$label, $n, $q, $rows, $expected] = $case;
+        $intentStatus = $case[5] ?? 'PENDING';
         try {
-            $db = new Uc063JournalStatusPdo(array_replace($intent, ['SOURCE_TYPE' => $source]), $n, $q, $rows);
+            $db = new Uc063JournalStatusPdo(array_replace($intent, ['SOURCE_TYPE' => $source, 'STATUS' => $intentStatus]), $n, $q, $rows);
             $result = $service->status($db, $order, 701);
             Assert::same($expected, $result['status']);
             if (in_array($label, [
@@ -158,6 +170,7 @@ foreach (['CURS', 'USOC_ALUMNE'] as $source) {
                 'captured-queue-false-result',
                 'captured-queue-result-payment-mismatch',
                 'captured-queue-result-missing',
+                'captured-queue-result-contradictory-status',
                 'legacy-wrong-bank-amount-no-journal',
                 'legacy-floating-bank-amount-no-journal',
                 'legacy-wrong-bank-currency-no-journal',
