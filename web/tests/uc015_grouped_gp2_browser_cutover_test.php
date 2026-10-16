@@ -76,13 +76,17 @@ try {
     $link = '/pagaments/#' . $token;
     $check(parse_url($link, PHP_URL_PATH) === '/pagaments/', 'fragment not in HTTP path');
     $check(parse_url($link, PHP_URL_FRAGMENT) === $token, 'opaque token only in fragment');
+    $legacyLink = '/pagaments/#' . $legacy;
+    $check(parse_url($legacyLink, PHP_URL_PATH) === '/pagaments/', 'new V1 bearer never in HTTP path');
+    $check(parse_url($legacyLink, PHP_URL_FRAGMENT) === $legacy, 'V1 fragment preserved unchanged');
 
     $packProducer = $read($web . '/ajax/enviarInscripcioPack.php');
     $groupProducer = $read($web . '/DescompteGrup.php');
     foreach (['PACK' => $packProducer, 'GRUP' => $groupProducer] as $kind => $source) {
         $check(str_contains($source, 'GroupedPaymentTokenPolicy::cutoverEnabled()'), $kind . ' cutover gate');
         $check(str_contains($source, 'GroupedPaymentAccessToken::encode('), $kind . ' gp2 producer');
-        $check(str_contains($source, "GroupedPaymentAccessToken::PREFIX) ? '#' : ''"), $kind . ' fragment link');
+        $check(str_contains($source, "PrismaPayUrls::url('/pagaments/') . '#' ."), $kind . ' all new links use fragment');
+        $check(!str_contains($source, "GroupedPaymentAccessToken::PREFIX) ? '#' : ''"), $kind . ' no raw V1 path for new link');
         $check(str_contains($source, "base64_encode("), $kind . ' historical producer retained');
     }
     // GRUP uses the same IDPAG for two DIFFERENT credentials. gp2 may
