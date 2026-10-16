@@ -61,7 +61,7 @@ final class InvoicePayloadValidator
 
         foreach (['name', 'nif'] as $key) {
             if (!isset($payload['billing'][$key]) || !is_string($payload['billing'][$key])
-                || trim($payload['billing'][$key]) === '') {
+                || preg_match('/\S/u', $payload['billing'][$key]) !== 1) {
                 throw SifException::validation("Missing billing field {$key}");
             }
             $payload['billing'][$key] = trim($payload['billing'][$key]);
