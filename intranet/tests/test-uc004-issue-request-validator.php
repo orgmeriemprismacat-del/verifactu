@@ -17,6 +17,7 @@ foreach ([
     array_replace($base, [
         'action' => ' CONFIRM ',
         'expected_fingerprint' => str_repeat('A', 64),
+        'confirmed_fiscal_snapshot' => true,
     ]),
 ] as $valid) {
     $normalized = SifUc004IssueRequestValidator::normalize($valid);
@@ -55,6 +56,17 @@ foreach ([null, [], true, 'BAD', str_repeat('0', 63)] as $fingerprint) {
     $bad = $base;
     $bad['action'] = 'confirm';
     $bad['expected_fingerprint'] = $fingerprint;
+    $bad['confirmed_fiscal_snapshot'] = true;
+    $invalid[] = $bad;
+}
+// UC-069: a preview fingerprint is not equivalent to operator acceptance.
+foreach ([null, false, 0, 1, 'true', [], ['accepted' => true]] as $consent) {
+    $bad = $base;
+    $bad['action'] = 'confirm';
+    $bad['expected_fingerprint'] = str_repeat('a', 64);
+    if ($consent !== null) {
+        $bad['confirmed_fiscal_snapshot'] = $consent;
+    }
     $invalid[] = $bad;
 }
 foreach ([null, true, 'issue', '', []] as $action) {
@@ -74,6 +86,15 @@ foreach ($invalid as $payload) {
     }
     $passed++;
 }
+
+// Browser acceptance must reach the typed HTTP boundary.
+$frontend = file_get_contents(dirname(__DIR__) . '/js/alumnes-genera-factura-abans-pagar.js');
+if (!is_string($frontend)
+    || !str_contains($frontend, "'#uc069-accept-fiscal-preview'")
+    || !str_contains($frontend, 'confirmed_fiscal_snapshot: true')) {
+    throw new RuntimeException('UC-069 operator acceptance is not wired into POST');
+}
+$passed++;
 
 $proxy = file_get_contents(dirname(__DIR__) . '/ajax/alumnes/sifFacturaAbansPagar.php');
 if (!is_string($proxy)
