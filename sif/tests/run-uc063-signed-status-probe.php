@@ -63,7 +63,8 @@ $notification = ['ID' => 17, 'DS_ORDER' => $order, 'STATUS' => 'VALIDATED',
     'IMPORT' => '12.30', 'RESPONSE_CODE' => '0000', 'SIGNATURE_VALID' => 1,
     'PAYLOAD_HASH' => str_repeat('a', 64)];
 $job = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => '11111111-1111-4111-8111-111111111111',
-    'UUID_PAYMENT' => '22222222-2222-4222-8222-222222222222'];
+    'UUID_PAYMENT' => '22222222-2222-4222-8222-222222222222',
+    'RESULT_JSON' => '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}'];
 $captured = ['STATUS' => 'CAPTURED', 'PAYLOAD_HASH' => str_repeat('a', 64),
     'IMPORT' => '12.30', 'RESPONSE_CODE' => '0000'];
 $review = array_replace($captured, ['STATUS' => 'REVIEW_REQUIRED']);
@@ -75,6 +76,13 @@ $cases = [
         [$captured], 'REVIEW'],
     ['captured-queue-other-notification', $notification,
         array_replace($job, ['NOTIFICATION_ID' => 18]), [$captured], 'REVIEW'],
+    ['captured-queue-false-result', $notification,
+        array_replace($job, ['RESULT_JSON' => '{"ok":false}']), [$captured], 'REVIEW'],
+    ['captured-queue-result-payment-mismatch', $notification,
+        array_replace($job, ['RESULT_JSON' => '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"33333333-3333-4333-8333-333333333333"}']),
+        [$captured], 'REVIEW'],
+    ['captured-queue-result-missing', $notification,
+        array_replace($job, ['RESULT_JSON' => null]), [$captured], 'REVIEW'],
     ['captured-case-alias-in-notification',
         array_replace($notification, ['DS_ORDER' => '0630journal1']),
         $job, [$captured], 'REVIEW'],
@@ -147,6 +155,9 @@ foreach (['CURS', 'USOC_ALUMNE'] as $source) {
             if (in_array($label, [
                 'captured-queue-other-intent',
                 'captured-queue-other-notification',
+                'captured-queue-false-result',
+                'captured-queue-result-payment-mismatch',
+                'captured-queue-result-missing',
                 'legacy-wrong-bank-amount-no-journal',
                 'legacy-floating-bank-amount-no-journal',
                 'legacy-wrong-bank-currency-no-journal',
