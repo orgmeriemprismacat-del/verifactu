@@ -22,6 +22,23 @@ try {
     if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') !== '1') {
         throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE', 503);
     }
+    // Staff authorization is checked when the form is rendered AND on POST;
+    // the signed WEB endpoint independently repeats the role check.
+    $root = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
+    $codeRoot = is_string($root) ? realpath($root) : false;
+    if ($codeRoot === false || !str_starts_with($codeRoot, '/')) {
+        throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE', 503);
+    }
+    foreach (['inc/PrismaPayUrls.php','inc/Uc107RecoverySignedProtocol.php',
+        'inc/Uc107RecoveryPrivateClient.php'] as $file) {
+        if (!is_file($codeRoot . '/' . $file) || !is_readable($codeRoot . '/' . $file)) {
+            throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE', 503);
+        }
+    }
+    require_once $codeRoot . '/inc/Uc107RecoveryPrivateClient.php';
+    if (!Uc107RecoveryPrivateClient::staffAuthorized($roles)) {
+        throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED', 403);
+    }
 
     if ($post) {
         // A CSRF-protected POST, NOT a GET that issues sensitive credentials.
@@ -36,38 +53,18 @@ try {
             throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED', 403);
         }
         IntranetMutationCsrf::assertValid('uc107confirmation', $_SERVER);
-        $root = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
-        $codeRoot = is_string($root) ? realpath($root) : false;
-        if ($codeRoot === false || !str_starts_with($codeRoot, '/')) {
-            throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE', 503);
-        }
-        foreach ([
-            'CourseCheckoutToken.php',
-            'inc/ExistingCoursePaymentAccess.php',
-            'inc/Uc107ConfirmationRecovery.php',
-            'inc/Uc107ConfirmationTokenV2.php',
-            'inc/PrismaPayUrls.php',
-            'inc/WebDatabaseConfig.php',
-        ] as $file) {
-            if (!is_file($codeRoot . '/' . $file) || !is_readable($codeRoot . '/' . $file)) {
-                throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE', 503);
-            }
-        }
-        require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
-        require_once $codeRoot . '/inc/Uc107ConfirmationRecovery.php';
         $reference = $_POST['verificationRef'] ?? null;
         if (!is_string($reference)) {
             throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED', 422);
         }
-        $db = ExistingCoursePaymentAccess::connect();
-        try {
-            $url = Uc107ConfirmationRecovery::forSecretary(
-                $db, $_POST['idInsc'] ?? null, $actor, $roles,
-                $reference, ($_POST['verified'] ?? null) === '1'
-            );
-        } finally {
-            $db->close();
+        $rawId = $_POST['idInsc'] ?? null;
+        if (!is_string($rawId) || preg_match('/^[1-9][0-9]*$/D', $rawId) !== 1) {
+            throw new RuntimeException('UC107_RECOVERY_NOT_AVAILABLE', 409);
         }
+        $url = Uc107RecoveryPrivateClient::secretary(
+            $actor, $roles, $rawId, $reference,
+            ($_POST['verified'] ?? null) === '1'
+        );
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['ok'=>true,'url'=>$url], JSON_THROW_ON_ERROR);
         return;
