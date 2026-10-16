@@ -5,10 +5,11 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../js/course-payment.js'), 'utf8');
 let pass = 0;
-async function run({url, status = true, ok = true, busy = false, raw = '201', type = 'I', thrown = false} = {}) {
+async function run({url, status = true, ok = true, busy = false, raw = '201', type = 'I', thrown = false, buttonId, ownIdpag = false} = {}) {
   let listener, target, calls = [], messages = [], stopped = false;
   const message = {set textContent(value) { messages.push(value); }};
-  const button = {id: 'pay-' + raw + '-' + type, dataset: busy ? {paymentBusy: '1'} : {}, disabled: false};
+  const button = {id: buttonId === undefined ? 'pay-' + raw + '-' + type : buttonId, dataset: busy ? {paymentBusy: '1'} : {}, disabled: false};
+  if (ownIdpag) button.dataset.idpag = raw;
   const document = {
     currentScript: {src: 'https://campus-dev.example.test/intranet-alumnes/js/course-payment.js'},
     body: {dataset: {payOrigin: 'https://pay-dev.prisma.cat'}},
@@ -75,5 +76,12 @@ async function run({url, status = true, ok = true, busy = false, raw = '201', ty
     assert.equal(result.calls.length, 0); ++pass;
     assert.equal(result.stopped, false, 'separate product handler remains active'); ++pass;
   }
+  for (const buttonId of ['pay-201', 'pay-201-X', 'pay-201-I-extra', 'other-201-I', '']) {
+    result = await run({buttonId});
+    assert.equal(result.calls.length, 0); ++pass;
+    assert.equal(result.stopped, false); ++pass;
+  }
+  result = await run({buttonId:'', ownIdpag:true});
+  assert.equal(result.calls.length, 1); ++pass;
   console.log(`UC106 browser payment adapter: ${pass} PASS / 0 FAIL (VM, no browser/HTTP)`);
 })().catch(error => { console.error(error); process.exitCode=1; });
