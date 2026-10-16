@@ -19,3 +19,7 @@ Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`
 - Resoldre la concurrència multioperador del P05 amb lock/CAS.
 - Comprovar el resultat real de `VALID_DESC` quan es denega un descompte però es reconeix Alumne PrisMa, i absència de notificacions duplicades.
 - Fer E2E/cutover autoritzat; el merge no equival a un desplegament.
+
+## UC-020d · codi promocional (lot específic)
+
+- [Auditoria i consolidació del preview privat del 16/10/2026](2026-10-16-uc020d-preview-privat-consolidacio.md): correcció de DNI exposat en branca, SHA, traça, procedència, dependències, tests i pendents. **PARCIAL / NO-GO** del circuit complet, sense merge ni activació.
