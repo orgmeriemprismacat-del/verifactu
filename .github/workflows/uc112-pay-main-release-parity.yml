@@ -1,0 +1,37 @@
+name: UC112 PAY-WEB main release parity (read-only)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/src/Repository/RedsysPaymentIntentRepository.php'
+      - 'sif/tests/run-pay-main-manifest-parity-no-db.cjs'
+      - '.github/workflows/uc112-pay-main-release-parity.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  no-regression-in-main-runtime:
+    name: Main PAY/WEB manifest subset and file closure (no deploy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout candidate (fetch refs, NEVER merge)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check source syntax and 9 synthetic negative/positive cases
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check sif/tests/run-pay-main-manifest-parity-no-db.cjs
+          node sif/tests/run-pay-main-manifest-parity-no-db.cjs --self-test
+      - name: Refresh main manifest for read-only comparison
+        shell: bash
+        run: git fetch --no-tags origin main:refs/remotes/origin/main
+      - name: Fail closed if owner branch omits reviewed main runtime
+        shell: bash
+        run: node sif/tests/run-pay-main-manifest-parity-no-db.cjs
