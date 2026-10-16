@@ -1,0 +1,49 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "pr": 1017,
+  "base_main_sha": "89859625f94629c56d83649cf7c62358a962f22d",
+  "purpose": "SIF read-only consumer rechecks original group receipt allocations aggregated per fiscal invoice, allowing 101 physical payment_allocation rows while preserving exact cents and confirmed charge.",
+  "source": {
+    "policy": "sif/src/Service/GroupReceiptMailPolicy.php",
+    "old_policy_blob": "de8d22ea68e1d42d0bb3ade552a4fa01bb004ec9",
+    "new_policy_blob": "e5bc248335940bdd3617da5f8ff265e9e6c40931",
+    "decimal_parser_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "updated_full_runner": "sif/tests/run-uc016-group-receipt-consumer-no-db.php",
+    "runner_blob": "cb503b309d471d637972b0bba273b5cd7e9a0b15",
+    "ledger_schema": "payment_allocation(UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO)",
+    "ownership": {
+      "producer_main_blob": "92b5fcba07c3cc31504974c9b790be784a1593de",
+      "existing_smtp_main": true,
+      "manifest_owner_pr": 976
+    }
+  },
+  "execution": {
+    "language": "PHP",
+    "version": "8.4.24",
+    "exact_blobs_verified": [
+      "e5bc248335940bdd3617da5f8ff265e9e6c40931",
+      "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+    ],
+    "command": "php /tmp/uc016/test_allocations.php",
+    "passed": 18,
+    "failed": 0,
+    "exit": 0,
+    "output": "UC016 policy exact Git blob, fake PDO: PASS 18 / FAIL 0\n",
+    "lint": [
+      "group policy PASS",
+      "fake PDO regression PASS"
+    ],
+    "scenarios": "5 original allowed, 2 additional allowed (split one invoice and 101 physical rows over 2 invoices), 11 rejected (missing, wrong/extra invoice, wrong amount/type/recipient, zero rows, etc.)",
+    "isolated_test_sha256": "4c06d42a67de99aec43b0b8f21d61ed172fe0e19dacb331d18a270c7775ff463"
+  },
+  "unexecuted": [
+    "full updated repository runner",
+    "remote CI step evidence",
+    "real MySQL",
+    "real SMTP",
+    "Redsys and AEAT",
+    "end-to-end browser/DEV/PRE/PROD"
+  ],
+  "notes": "This replaces one-row-per-invoice assumption introduced in the earlier 16-case revision. Full runner has +8 negative and +2 positive fixtures but was not executed. No merge, flags, DDL, deploy or actual mail."
+}
