@@ -17,6 +17,7 @@ on:
       - "sif/tests/run-uc069-real-preparation-no-db.php"
       - "sif/tests/run-uc069-http-validator-unit-no-db.php"
       - "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php"
+      - "sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php"
       - "sif/tests/run-uc069-issue-gate-no-db.php"
       - "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php"
       - "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php"
@@ -58,6 +59,7 @@ jobs:
           php -l sif/tests/run-uc069-real-preparation-no-db.php
           php -l sif/tests/run-uc069-http-validator-unit-no-db.php
           php -l sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php
+          php -l sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php
           php -l sif/tests/run-uc069-issue-gate-no-db.php
           php -l sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php
           php -l sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php
