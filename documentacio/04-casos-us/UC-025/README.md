@@ -1,0 +1,11 @@
+# UC-025 / UC-025a — conciliació TPV i inspecció IDPAG
+
+Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
+
+- [Implementació del circuit diagnòstic](03-implementacio-circuit-diagnostic-2026-10-16.md): rutes, parser, custòdia, servei, inspecció, proves i dependència d'auditoria #927.
+- [Configuració i acceptació posterior](04-configuracio-i-acceptacio-2026-10-16.md): cap configuració ni activació executada.
+- [Reauditoria anterior i regressions](02-reauditoria-main-i-regressions-2026-10-16.md): fotografia preservada; els pendents de codi implementats després es detallen a 03.
+
+UC-025 analitza un export TPV i persisteix diagnòstics; UC-025a consulta identitats i evidències. Cap de les dues crea cobraments, factures o devolucions des del fitxer, modifica IDPAG ni elimina inscripcions. Un IDPAG compartit i un MATCHED intern no proven, respectivament, doble cobrament o liquidació bancària.
+
+**Estat:** codi del circuit diagnòstic desenvolupat en branca; integració coordinada, verificació amb MySQL, sessió/ACL reals, export bancari real i hosting pendents. No declarar la UC completa o desplegada.

@@ -22,6 +22,32 @@ final class TpvReconciliationService
         string $correlationId,
         array $rows
     ): array {
+        // Retry only failures whose transaction has been rolled back by the
+        // runner. Never retry uncertain COMMIT/connection failures.
+        for ($attempt = 0; $attempt < 2; ++$attempt) {
+            $operationCompleted = false;
+            try {
+                return $this->reconcileAttempt($inputHash, $idempotencyKey, $actorId, $correlationId, $rows, $operationCompleted);
+            } catch (\PDOException $error) {
+                if ($operationCompleted) throw $error; // Commit/audit hook: never retry.
+                $driverCode = (int) ($error->errorInfo[1] ?? 0);
+                $runKeyRace = $driverCode === 1062
+                    && str_contains(strtoupper($error->getMessage()), 'IDEMPOTENCY_KEY');
+                if (!$runKeyRace && !in_array($driverCode, [1213, 1205], true)) throw $error;
+                if ($attempt === 1) throw SifException::unavailable('TPV reconciliation is busy; retry the same request');
+            }
+        }
+        throw SifException::unavailable('TPV reconciliation is busy');
+    }
+
+    private function reconcileAttempt(
+        string $inputHash,
+        string $idempotencyKey,
+        string $actorId,
+        string $correlationId,
+        array $rows,
+        bool &$operationCompleted
+    ): array {
         $inputHash = strtolower(trim($inputHash));
         $idempotencyKey = trim($idempotencyKey);
         $actorId = trim($actorId);
@@ -61,7 +87,8 @@ final class TpvReconciliationService
             $idempotencyKey,
             $actorId,
             $correlationId,
-            $normalizedRows
+            $normalizedRows,
+            &$operationCompleted
         ): array {
             $existing = $this->reconciliations->findRunByIdempotencyKey(
                 $db,
@@ -69,6 +96,10 @@ final class TpvReconciliationService
                 true
             );
             if ($existing !== null) {
+                if (($existing['RECONCILIATION_TYPE'] ?? '') !== 'TPV_FILE'
+                    || ($existing['SOURCE_SYSTEM'] ?? '') !== 'REDSYS') {
+                    throw SifException::conflict('Reconciliation key belongs to another source');
+                }
                 if (!hash_equals(
                     strtolower((string) $existing['INPUT_HASH']),
                     $inputHash
@@ -85,6 +116,7 @@ final class TpvReconciliationService
                 $projection = $this->projection($db, $existing, true);
                 $this->assertReplayMatches($normalizedRows, $projection['items']);
 
+                $operationCompleted = true;
                 return $projection;
             }
 
@@ -104,8 +136,16 @@ final class TpvReconciliationService
                 'missing_source' => 0,
             ];
 
+            $orderCounts = [];
             foreach ($normalizedRows as $row) {
-                $item = $this->reconcileRow($db, $row);
+                $identity = $row['ds_order'] . '|' . $row['movement_type'];
+                $orderCounts[$identity] = ($orderCounts[$identity] ?? 0) + 1;
+            }
+            foreach ($normalizedRows as $row) {
+                $identity = $row['ds_order'] . '|' . $row['movement_type'];
+                $item = $orderCounts[$identity] > 1
+                    ? $this->item($row, 'CONFLICT', 'MULTIPLE_FILE_MOVEMENTS_FOR_ORDER', 'REVIEW_SOURCE')
+                    : $this->reconcileRow($db, $row);
                 $this->reconciliations->appendItem(
                     $db,
                     (string) $run['uuid_run'],
@@ -130,7 +170,7 @@ final class TpvReconciliationService
                 $summary
             );
 
-            return [
+            $result = [
                 'ok' => true,
                 'idempotency_reused' => false,
                 'uuid_run' => $run['uuid_run'],
@@ -142,6 +182,8 @@ final class TpvReconciliationService
                 'creates_payments' => false,
                 'creates_invoices' => false,
             ];
+            $operationCompleted = true;
+            return $result;
         });
     }
 

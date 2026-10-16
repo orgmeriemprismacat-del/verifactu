@@ -79,3 +79,5 @@ Comanda: `php -d extension=/ruta/local/mbstring.so sif/tests/run-uc025-contract-
 - **Entorn posterior:** MySQL 8 controlat, dues connexions, replay/rollback/FK, evidències Redsys, HTTP i canal intranet, fitxer bancari independent. Sense executar proves expressament ajornades o entorns reals.
 
 DOCUMENTAT i IMPLEMENTAT en #916; PROVAT localment només el perímetre indicat; VERIFICAT d'entorn: no; DESPLEGAT: no. Cap de les dues UC es declara acabada.
+
+> **SUPERADA PER la [implementació del circuit diagnòstic](03-implementacio-circuit-diagnostic-2026-10-16.md)** quant als pendents de consumidor CSV, custòdia, inspector i canal autoritzat, UI i reintent de curses. Els límits d'entorn i d'integració es mantenen i es detallen al nou document; aquest tall es conserva íntegre.
