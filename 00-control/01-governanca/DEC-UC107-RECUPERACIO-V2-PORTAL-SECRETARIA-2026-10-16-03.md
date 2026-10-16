@@ -1,6 +1,6 @@
 # DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03
 
-**Estat:** ACORDADA per la responsable, 16/10/2026. Implementació proposada en branca; NO desplegada.
+**Estat de decisió:** ACORDADA per la responsable, 16/10/2026. **Estat de codi:** INTEGRAT a `main` per [PR #1034](https://github.com/orgmeriemprismacat-del/verifactu/pull/1034), merge `fe615c8e48d8fb01352ee9b7fc538d5fca6fec58` (tree exacte verificat). **Estat operatiu:** NO desplegat, DDL i flags NO activats, proves finals pendents.
 **Confirmació expressa:** «podrà accedir al nou enllaç des del seu portal o demanant-ho a secretaria».
 **Motiu:** els comprovants històrics V1 AES-CBC no autentiquen l'IV; els nous lectors V2 els rebutgen amb seguretat.
 
