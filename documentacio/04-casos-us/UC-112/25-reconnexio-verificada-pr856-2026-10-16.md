@@ -11,3 +11,10 @@ Defecte comprovat estàticament: el lookup PACK fraccionat tenia un SELECT propi
 **NO EXECUTAT:** DDL/MySQL, concurrrència amb callback, CLI --apply/banc real, nou checkout HTTP, worker/outbox/PDF/SMTP/AEAT i hosting. Proves d'entorn ajornades a final de desenvolupament. #962 continua propietària del contracte del bridge. Els NO-GO i dependències F-01/multireceptor anteriors continuen vigents; no autoritzar-ne el runtime a partir d'UC-112.
 
 DOCUMENTAT/IMPLEMENTAT en branca; no integrat a main. Cap merge, DDL, flags, FTP o desplegament. **SUPERADA PER** aquesta nota únicament la manca del hook de recuperació en aquest servei.
+
+
+## Continuació UC-112 · caducitat PACK explícita
+
+Codi al mateix front propietari #856: commit `9806bd00c89daee16fe8961ea2b2a7a5a0c50281`, blob `RedsysPackPaymentIntentService.php@032160e1de57d9eff53d5ffea4982df84228082c`. Distingir `EXPIRES_AT = NULL` històric del valor explicitament buit/malformat o camp absent; aquests valors no poden reobrir un checkout, retornen 409. Es preserva la relectura amb filtre bancàriament verificat, IDPAG, FOR UPDATE i les guardes fiscals F-01 de #856.
+
+Regressions afegides al test de propietari `Uc112PackIntentReuseExpiryTest.php@c1ebd4e9d4275c6f697094296e6e68e298070814` (10 mètodes en total), inclosos camps absents, blancs i dates envoltades d'espais. **30/30 PASS PHP 8.4.24** en tres zones horàries executant l'extracte exacte del control temporal PACK, amb `php -l` PASS; **no** és la classe completa, ni test de MySQL/Redsys. Sense canviar decisions de receptors fiscals, flags, DDL, merge o desplegament; les proves finals d'entorn continuen diferides.
