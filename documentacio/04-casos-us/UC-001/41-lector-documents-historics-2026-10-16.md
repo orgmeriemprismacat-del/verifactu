@@ -1,5 +1,7 @@
 # UC-001 · Consulta i descàrrega de PDFs històrics custodiats
 
+**Continuació:** [42 · Retirada dels mètodes fiscals antics](42-retirada-metodes-fiscals-legacy-2026-10-16.md). SUPERADA PER 42 només la manca de revisió dels quatre mètodes UC-001 del monòlit i la seva dependència IntranetProva; la resta de límits d'aquest dossier es conserva.
+
 **Continuació de la reauditoria [40](40-reauditoria-main-2026-10-16.md)** per l'encàrrec de completar la implementació. Base `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, PR pròpia #999, pare de la continuació `1eb3127487538ffc23bbd544626045bdbbc435f6`. Main i #939 reconsultats: sense canvi de SHA respecte del dossier 40. **IMPLEMENTACIÓ EN BRANCA / PROVES LOCALS PARCIALS / NO ACTIVAT NI DESPLEGAT.**
 
 ## Pendent real resolt en codi

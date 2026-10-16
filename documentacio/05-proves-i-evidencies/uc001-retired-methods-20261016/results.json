@@ -1,0 +1,65 @@
+{
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent": "f3f1714b3242bfad3b7384727fcafd40ba447e31",
+  "php": "8.3.6",
+  "node": "24.19.0",
+  "baseline": {
+    "passed": 0,
+    "failed": 80,
+    "exit": 1,
+    "limit": "missing DB config is trapped, not 80 executed writes"
+  },
+  "corrected": {
+    "passed": 80,
+    "failed": 0,
+    "exit": 0,
+    "classes": "complete canonical classes; constructed and without constructor"
+  },
+  "original_blobs": {
+    "intranet/Intranet.php": "5fbd833c4e04922101ceb49d6df71c00b67d8d7d",
+    "intranet/IntranetProva.php": "cf9ad88cc5782de2c6abea7b77accf8df1651518",
+    "intranet/LegacyConnexioWeb.php": "d5a49a608c97309aa89b36c9129a0d2355f90b25"
+  },
+  "comparisons": {
+    "drive_main_four_methods": "identical after replacing connector name only; statement includes signatures and trailing comments",
+    "drive_blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+    "original_blob": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13",
+    "remaining_monolith_semantics": "not certified"
+  },
+  "executed": {
+    "retired_runner": "PASS: 80 direct cases, 6 CLI endpoint contracts, 4 lints",
+    "intranet_boundary": "PASS: 349 assertions + 9 CLI",
+    "historical_reader": "60 PHP + 17 simulated DOM + 26 signed loopback HTTP PASS",
+    "core": "66 PASS with native mbstring",
+    "overlay_939": "integrated no-DB runner PASS; not a Git integration"
+  },
+  "not_executed": [
+    "MySQL/concurrency",
+    "real session/hosting",
+    "full browser",
+    "real document custody/PDF/QR/XML",
+    "SMTP",
+    "Redsys",
+    "AEAT",
+    "E2E",
+    "expressly deferred PDF crash #696"
+  ],
+  "published_blobs": {
+    "intranet/Intranet.php": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+    "intranet/IntranetProva.php": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+    "intranet/tests/test-uc001-retired-class-methods.php": "940a394d2cee90c3b4b0b4730f7ade8f1931621c",
+    "intranet/tests/run-uc001-retired-methods.sh": "bc558d529cfaaf247bc0620426d9000458128c1c",
+    ".github/workflows/uc001-historical-documents.yml": "6e79de583910d92b2f6d80b4624f3cc2f4a83b01",
+    "documentacio/04-casos-us/UC-001/41-lector-documents-historics-2026-10-16.md": "cd6640789da1868238e1f38504e8b6ee8779c261",
+    "documentacio/04-casos-us/UC-001/42-retirada-metodes-fiscals-legacy-2026-10-16.md": "3e460e5b8042354d5b43357689773dc1564e8363",
+    "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/retired-class-before.log": "3d445fbccbb2e5a64cdc54f589a49cd73189d293",
+    "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/retired-class-after.log": "5c48132d44bf0dcafb0d06ddf92c738f613c12e2",
+    "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/retired-methods-runner.log": "77b750efa1e5f41fcb2f6cf61ec8fbe309b6f394",
+    "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/main-boundary-retired.log": "d31b8fdb4d2ba0d4a18eedd19796ca64b8df2fcb",
+    "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/historical-after-retired.log": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+    "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/overlay-after-retired.log": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+    "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/core-after-retired.json": "575de6b42d530889dca133b2fd6947c13e85e93d"
+  },
+  "deployment": false,
+  "merge": false
+}

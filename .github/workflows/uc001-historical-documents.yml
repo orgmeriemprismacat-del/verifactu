@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'intranet/Uc001HistoricalDocument*.php'
+      - 'intranet/Intranet.php'
+      - 'intranet/IntranetProva.php'
+      - 'intranet/LegacyConnexioWeb.php'
+      - 'intranet/tests/*retired*'
+      - 'intranet/tests/run-uc001-legacy-tombstones.sh'
       - 'intranet/Uc001InvoicePageView.php'
       - 'intranet/Uc001ReadChannelGate.php'
       - 'intranet/SifInvoiceReadContext.php'
@@ -34,3 +39,5 @@ jobs:
           node-version: '22'
       - name: Pure reader, DOM fixture and signed loopback HTTP
         run: bash intranet/tests/run-uc001-historical-documents.sh
+      - name: Retired class methods and legacy HTTP contracts
+        run: bash intranet/tests/run-uc001-retired-methods.sh
