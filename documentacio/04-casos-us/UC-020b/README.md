@@ -145,4 +145,6 @@ La barrera WEB s'ha tornat a reconciliar amb `main@1253b53091fbee6b62f107f80cffe
 
 ## 13. Preflight WEB–SIF i alliberament fiscal (16/10/2026)
 
-[Preflight de projecció WEB–SIF i alliberament fiscal](13-preflight-projeccio-2026-10-16.md): servei read-only, 37 proves fakePDO PASS, cap preu ni cobrament habilitat. La línia pública exigeix REVIEW UC116 en estat DONE, amb 21 proves pures PASS. Total del lot actual: 130 PASS / 0 FAIL i 10 lints PHP; les proves d'entorn segueixen expressament diferides. El control de cobrament coordinat, la projecció WEB CAS i la recuperació inter-BD continuen com a dependències NO-GO.
+[Preflight de projecció WEB–SIF i alliberament fiscal](13-preflight-projeccio-2026-10-16.md): servei read-only, 41 proves fakePDO PASS, cap preu ni cobrament habilitat. La línia pública exigeix REVIEW UC116 en estat DONE, amb 21 proves pures PASS. Total del lot actual: 134 PASS / 0 FAIL i 10 lints PHP; les proves d'entorn segueixen expressament diferides. El control de cobrament coordinat, la projecció WEB CAS i la recuperació inter-BD continuen com a dependències NO-GO.
+
+El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main` i el mutex UC-107: si el tipus recalculat encara és 5–8, l'error allibera el mutex abans de retornar 503. Sense activar el circuit.
