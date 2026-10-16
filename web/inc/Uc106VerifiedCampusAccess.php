@@ -108,11 +108,16 @@ SQL;
      * confirmation recovery. The UC-107 issuer still independently checks the
      * confirmation rights and must not infer a Moodle mapping from username.
      */
-    public static function assertBoundEnrollment(mysqli $db, array $principal, mixed $rawId): void
-    {
+    public static function assertBoundEnrollment(
+        mysqli $db, array $principal, mixed $rawId, bool $lockForUpdate = false
+    ): void {
         [$origin, $id] = self::principal($principal);
         $enrollmentId = ExistingCoursePaymentAccess::idpag($rawId);
-        $rows = self::select($db, self::CONFIRMATION_SQL, 'sss',
+        // The UC107 WEB-only issuer uses a locking read within its own
+        // transaction: revocation or reassignment cannot race the issuance.
+        // All UC106 callers retain the default SELECT-only behavior.
+        $sql = $lockForUpdate ? self::CONFIRMATION_SQL . "\nFOR UPDATE" : self::CONFIRMATION_SQL;
+        $rows = self::select($db, $sql, 'sss',
             [$enrollmentId, $origin, $id]);
         if (count($rows) !== 1) throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 409);
         $row = $rows[0];
