@@ -24,5 +24,10 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: mbstring
           coverage: none
+      - name: Lint UC087 rectification and shared identification contract
+        run: |
+          php -l sif/src/Service/FiscalRecipientIdentificationBoundary.php
+          php -l sif/src/Service/ManualRectificationPayloadBuilder.php
+          php -l sif/tests/run-uc087-rectification-identity-no-db.php
       - run: php sif/tests/run-uc087-rectification-identity-no-db.php
       - run: php sif/tests/run-uc005-money-boundaries-no-db.php
