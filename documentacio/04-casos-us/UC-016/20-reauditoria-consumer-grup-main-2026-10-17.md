@@ -1,5 +1,7 @@
 # UC-016 — Reconciliació del consumer GRUP amb el main efectiu (17/10/2026)
 
+> **REVALIDACIÓ ADDICIONAL 17/10/2026:** `main@8f3fcab39b89dcd67d9331b82b5fee90eb886b8e` després d'integrar [#1032](https://github.com/orgmeriemprismacat-del/verifactu/pull/1032) conserva **sense canvis** els blobs de `NotificationMailComposer.php@c8ad90a5`, `PrivatePaymentNotificationWorker.php@a8010159` i `GroupPaymentNotificationService.php@56b71c99`. El nou manifest de main és `653a27df0fbd288f1c12b27bfcdd058890ea3c53` (891 `sifFiles`) i **encara NO inclou** `src/Service/GroupReceiptMailPolicy.php` de #1017. Les notes inferiors amb SHA de main 907d... i manifest ae24... corresponen al tall anterior; queden **SUPERADES PARCIALMENT PER** aquesta revisió, no indiquen un rollback de runtime. El guard de `UUID_FACTURA=null` continua només en branca #1017 fins a una integració autoritzada.
+
 **Codi base revisat:** `main@907d07c1ca3dad0d71f5679bde8fe27ccdd70424`. **Revisió inicial d'aquest lot:** `main@89859625f94629c56d83649cf7c62358a962f22d`. `AGENTS.md`, protocol de decisions, registre canònic, DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01 continuen vinculants; no s'aprova cap criteri comercial/fiscal nou.
 
 ## Integracions externes realment verificades
