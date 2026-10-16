@@ -247,5 +247,28 @@
       "exit": 0
     },
     "php_version": "8.4.24"
+  },
+  "main_last": "f5adf29c7ba5ca2d3a0beacd797b966ae80b827c",
+  "main_last_manifest": {
+    "blob": "02210f2c193f8c5b01c25821233b65c373288302",
+    "sifFiles": 862,
+    "uc112_missing_paths": 8
+  },
+  "owner_manifest_release_delta": {
+    "owner_blob": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
+    "owner_sifFiles": 879,
+    "missing_main_paths": [
+      "scripts/inspect-redsys-callback-queue.php",
+      "scripts/verify-redsys-callback-queue-health.php"
+    ],
+    "inspect_file_missing_on_owner": true,
+    "verify_owner_file_blob": "406dcb8356e207b9b6932a3b4ab6c8b5dfb6d6d1",
+    "verify_main_file_blob": "54eed805c12b96a0ea3f6350096c9a80ded28aee",
+    "status": "needs owned UC003/052 release reconciliation; not safe to add manifest-only entry"
+  },
+  "worker_main_last": {
+    "classifier_blob": "05e865b069ee58a59d9d72e2f00843bae073d105",
+    "worker_blob": "9ed38792d5c23dbac187b4b8b2e27320b38388e6",
+    "statement": "worker normalizes array fiscal status to textual PROCESSED and requires valid UUID result; no MySQL/queue execution"
   }
 }
