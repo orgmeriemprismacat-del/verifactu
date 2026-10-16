@@ -26,7 +26,7 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
-	$originalId = Uc107ConfirmationTokenV2::decode(PayBrowserAccess::token('mostrar_confirmacio_inscripcio_automatic.php'), (string) $keyEncr);
+	$originalId = Uc107ConfirmationTokenV2::decode(PayBrowserAccess::token('mostrar_confirmacio_inscripcio_automatic.php'), (string) $keyEncr, 'COURSE');
 
 	$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
 	$stmt=$connexio->prepare($cnsInsc);
