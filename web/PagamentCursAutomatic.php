@@ -28,7 +28,10 @@ class PagamentCursAutomatic {
       $connexio = new ConnexioBBDDSTMT();
    	$connexio->connectarBD();
 
-      $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')";
+      $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
+         AND NOT EXISTS (SELECT 1 FROM inscripcions AS other
+                         WHERE other.IDPAG = inscripcions.IDPAG
+                           AND other.ID <> inscripcions.ID)";
 		$stmt=$connexio->prepare($cnsInsc);
 		$stmt->bind_param("d", $idPag);
 		$stmt->execute();
