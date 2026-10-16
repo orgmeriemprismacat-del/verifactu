@@ -167,6 +167,7 @@ try {
 catch(Exception $e) {
    if ($e->getMessage() === 'CARNET_JOVE_NOT_VERIFIED'
        || $e->getMessage() === 'CARNET_JOVE_CONFIGURATION_INVALID'
+       || $e->getMessage() === 'CARNET_JOVE_RESPONSE_INVALID'
        || $e instanceof SoapFault) {
       http_response_code(503);
       echo 'No s\'ha pogut verificar el Carnet Jove. Torna-ho a provar abans de confirmar la inscripció.';
