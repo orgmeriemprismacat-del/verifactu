@@ -61,3 +61,14 @@ GitHub Actions del head anterior: workflows en **FAIL**, jobs amb `steps=[]`; **
 5. **Entorn**: verificar esquema/índexs/collations reals, IDPAG i recuperació després d'SMTP/INSERT incert, conciliació del pagament i factura sense duplicació.
 
 **VEREDICTE: PARCIAL / NO-GO.** No confondre proves offline satisfactòries amb una UC acabada o desplegada.
+
+
+## Revalidació posterior — font del writer BES CANVIA, UC-018 aparcada
+
+- `web/ajax/enviarInscripcioBescanvia.php` a main blob `cc2ea689b5f5636de5f56ab2b70e291e27fc7307`: l'escriptor **ja** obre transacció i fa `SELECT FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE`. Si USAT assenyala matrícula, valida sota lock la mateixa alta; si no, busca candidats per `pag_observacions` abans de reservar IDPAG i inserir.
+- **Defecte de codi observat estàticament:** al camí `USAT=0`, després de `store_result()`, es crida `$stmt->num_rows()` (aprox. línia 525). El statement retornat per `ConnexioBBDDSTMT::prepare` és un `mysqli_stmt` natiu, que exposa `num_rows` com a **propietat**. La crida de mètode pot generar `Error` i interrompre la primera alta; `catch(Throwable)` provoca rollback. **REVISIÓ ESTÀTICA: FAIL del contracte API**, no és prova MySQL/PHP executada del writer.
+- **Conservació:** el lock del regal cobreix el mateix `CODI`, però **no** la clau persona+curs+edició quan entren dos codis diferents. No confondre idempotència per regal amb unicitat UC-107.
+- **PR propietària:** #837 de UC-017/018 està explícitament **APARCADA / NO-GO**. S'hi ha publicat el defecte i la prova necessària (USAT=0, 0/1/2 candidats, replay, concurrència i SIF/SMTP). No s'ha modificat el writer ni reactivat UC-018.
+- **NO EXECUTAT:** comprovació PHP amb mysqli real, MySQL transaccional i E2E de regal; respectar l'ajornament explícit de #837. Tampoc no s'ha inferit que l'escriptor de regal estigui complet perquè conté un `FOR UPDATE`.
+
+**SUPERADA PARCIALMENT** qualsevol lectura anterior de BES CANVIA com a sense protecció transaccional: hi ha control per codi de regal, encara que manté el defecte API i no és la protecció global d'UC-107.
