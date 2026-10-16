@@ -86,7 +86,7 @@ final class FiscalSnapshotFactory
         // A non-ES domicile does not acquire a fictitious Spanish province.
         if (($billing['country'] ?? null) === 'ES'
             && (!is_string($billing['province'] ?? null)
-                || preg_match('/\\S/u', $billing['province']) !== 1)) {
+                || preg_match('/\S/u', $billing['province']) !== 1)) {
             throw SifException::validation('Full ES invoice recipient requires billing.province');
         }
 
