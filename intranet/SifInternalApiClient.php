@@ -270,8 +270,15 @@ class SifInternalApiClient
                 throw new InvalidArgumentException('Invalid UC004 billing province', 422);
             }
             $province = trim($input['billing_province']);
-            $length = function_exists('mb_strlen') ? mb_strlen($province, 'UTF-8') : strlen($province);
-            if ($length < 2 || $length > 100 || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
+            // The signed client must reject the same invalid provincial
+            // inputs as the SIF receiver, also when mbstring is unavailable.
+            $length = function_exists('mb_strlen')
+                ? mb_strlen($province, 'UTF-8')
+                : preg_match_all('/./us', $province);
+            if (!is_int($length) || $length < 2 || $length > 100
+                || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
+                || preg_match('/\p{Cf}/u', $province) === 1
+                || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
                 throw new InvalidArgumentException('Invalid UC004 billing province', 422);
             }
             $result['billing_province'] = $province;
