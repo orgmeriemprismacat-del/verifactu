@@ -13,10 +13,10 @@ final class InvoiceBeforePaymentService
     ) {
     }
 
-    public function issueBeforePayment(array $input): array
+    public function issueBeforePayment(array $input, ?callable $beforeCommit = null): array
     {
         $payload = $this->payloadBuilder->build($input);
-        $result = $this->invoices->issueInvoice($payload);
+        $result = $this->invoices->issueInvoice($payload, $beforeCommit);
 
         if ($this->documents === null || ($result['document_status'] ?? null) === 'READY') {
             // Central issuance already queued the job. A ready legacy PDF
