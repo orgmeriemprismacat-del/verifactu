@@ -1,0 +1,38 @@
+# UC-069 · Confirmar i congelar dades fiscals abans d'emetre
+
+**Estat:** PARCIAL — codi i documentació a la PR [#944](https://github.com/orgmeriemprismacat-del/verifactu/pull/944), **no integrat a main ni desplegat**. El circuit INTRANET UC-004 conserva els bloquejos `503`. La confirmació unificada WEB/PAY no queda certificada per aquest lot.
+
+## Font funcional vigent
+
+- [DEC-UC069-CONFIRM-2026-10-16-01](../../../00-control/01-governanca/DEC-UC069-CONFIRM-2026-10-16-01.md): confirmació web integrada a la comanda quan sigui equivalent i editable, o confirmació d'operador autenticat a intranet. **SUPERADA PARCIALMENT** l'obligació de pantalla fiscal independent, no els controls.
+- [Auditoria fixada per SHA i matriu de fronteres](00-auditoria-confirmacio-fiscal-2026-10-16.md).
+- [Implementació UC-004, diagrama de seqüència i dependències](01-implementacio-confirmacio-uc004-2026-10-16.md).
+- [Evidència exacta de proves locals](../../05-proves-i-evidencies/UC-069/2026-10-16-confirmacio-fiscal-no-db.json).
+
+## Codi nou d'aquesta candidata
+
+- `sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php`: valida la previsualització fiscal i l'actor/rol habilitat.
+- `sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php`: escriptura i comprovació de perfil fiscal/auditoria vinculats a la factura, dins la transacció.
+- `sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php`: prohibeix l'emissió sense callback en entorns diferents de TEST sintètic.
+- `sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php`: exigeix consentiment booleà exacte a la frontera de l'API interna SIF.
+- `sif/src/Service/InvoiceBeforePaymentService.php`: passa el callback a `InvoiceService` i en comprova els efectes **abans del commit**.
+- `intranet/SifUc004IssueRequestValidator.php` i `intranet/js/alumnes-genera-factura-abans-pagar.js`: acceptació explícita i dades fiscals visibles, sense activar els endpoints.
+
+## Proves separades
+
+**Executat local (PHP 8.4.24, fonts exactes GitHub):** 42 comprovacions PASS / 0 FAIL en quatre runners selectius sense BD. Els 15 casos de persistència utilitzen un doble PDO: **no equivalen a MySQL ni acrediten locks/transaccions reals**. El fitxer JSON d'evidència fixa els SHA i els límits.
+
+**Pendent / ajornat:** suite funcional completa, MySQL8, dues sessions, sessió/CSRF/HMAC real, comprovació del perfil físic, enviaments, PDF/QR/AEAT/SMTP, PRE/PROD, desplegament. GitHub Actions ha informat `failure` amb jobs sense passos: no és execució de les proves PHP.
+
+## Dependències NO duplicades
+
+- **#852:** el client signat `intranet/SifInternalApiClient.php` encara ha de transportar el consentiment fins al SIF; incidència documentada al seu fil. Sense això, **NO-GO**.
+- **#871:** precisió monetària del builder UC-004, mantenint els deltes d'aquella PR.
+- **#945/#942:** dades fiscals mínimes, província espanyola i identificació per país. La BD llegat d'entitats no proporciona província acreditada al snapshot UC-004; no inferir-la a partir de CP ni de l'alumne.
+- **#885:** checkout de CURS. La confirmació WEB integrada a comanda no s'ha refet aquí.
+- **#856:** multi-receptor PACK/GRUP, sense productor general de consentiment per inscripció.
+- **`InvoiceService::issueInvoice` directe:** servei central compartit; cal verificar que no es pugui eludir el guard UC-069 fora del recorregut `InvoiceBeforePaymentService`.
+
+Els documents i UML històrics de `documentacio-pendent-validacio/` es mantenen amb el seu estat original; aquesta carpeta és el punt d'entrada canònic de la revisió específica, no una promoció indiscriminada.
+
+**Restriccions:** cap merge, desplegament, FTP, migració de base de dades, secrets ni activació de flags. La UC no es declara acabada fins que el recorregut i les dependències es validin i s'integrin.
