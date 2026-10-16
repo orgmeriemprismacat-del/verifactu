@@ -11,6 +11,7 @@ on:
       - "sif/tests/run-uc069-persistence-no-db.php"
       - "sif/tests/run-uc069-sif-http-consent-no-db.php"
       - "sif/tests/run-uc069-province-no-db.php"
+      - "sif/tests/run-uc069-preparation-no-db.php"
       - "sif/src/Service/InvoiceBeforePaymentProvinceInput.php"
       - "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php"
       - "sif/tests/run-uc069-issue-gate-no-db.php"
@@ -39,6 +40,7 @@ jobs:
           php -l sif/tests/run-uc069-persistence-no-db.php
           php -l sif/tests/run-uc069-sif-http-consent-no-db.php
           php -l sif/tests/run-uc069-province-no-db.php
+          php -l sif/tests/run-uc069-preparation-no-db.php
           php -l sif/src/Service/InvoiceBeforePaymentProvinceInput.php
           php -l sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php
           php -l sif/tests/run-uc069-issue-gate-no-db.php
@@ -55,6 +57,8 @@ jobs:
         run: php sif/tests/run-uc069-sif-http-consent-no-db.php
       - name: UC-069 confirmed province and provenance
         run: php sif/tests/run-uc069-province-no-db.php
+      - name: UC-069 prepared snapshot and reacceptance
+        run: php sif/tests/run-uc069-preparation-no-db.php
       - name: UC-069 non-test issuance guard
         run: php sif/tests/run-uc069-issue-gate-no-db.php
       - name: UC-069 explicit browser acceptance
