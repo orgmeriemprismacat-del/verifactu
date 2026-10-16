@@ -69,6 +69,31 @@ $check('versioned snapshot from authenticated actor', static function () use ($p
         throw new RuntimeException('UC-069 acceptance evidence mismatch');
     }
 });
+$check('Operator-declared fiscal document is frozen with provenance', static function () use ($prepared, $actor): void {
+    $adjusted = $prepared;
+    $adjusted['payload']['billing']['nif'] = 'B12345674';
+    $adjusted['payload']['uc004_context']['billing_document_source'] = 'OPERATOR_DECLARED';
+    $adjusted['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($adjusted['payload']);
+    $receipt = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $adjusted, $adjusted['fingerprint'], 'operador-test', $actor
+    );
+    if ($receipt['snapshot']['billing']['nif'] !== 'B12345674'
+        || $receipt['snapshot']['uc004_context']['billing_document_source'] !== 'OPERATOR_DECLARED') {
+        throw new RuntimeException('Operator fiscal ID acceptance lost provenance');
+    }
+});
+$check('Forged fiscal-document source cannot be accepted', static function () use ($prepared, $actor, $mustDeny): void {
+    foreach (['LEGACY_CIF', 'STUDENT', null, false] as $source) {
+        $tampered = $prepared;
+        $tampered['payload']['billing']['nif'] = 'B12345674';
+        $tampered['payload']['uc004_context']['billing_document_source'] = $source;
+        $tampered['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($tampered['payload']);
+        $mustDeny(static fn() => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $tampered, $tampered['fingerprint'], 'operador-test', $actor
+        ), 422);
+    }
+});
+
 $check('stale amount or recipient rejected', static function () use ($prepared, $hash, $actor, $mustDeny): void {
     $changed = $prepared;
     $changed['payload']['billing']['nif'] = 'B87654321';
@@ -175,4 +200,4 @@ $check('no audit or version for unidentified invoice', static function () use ($
 });
 
 printf("UC-069 no-db: %d PASS / %d FAIL\n", $passed, $failed);
-exit($failed === 0 && $passed === 12 ? 0 : 1);
+exit($failed === 0 && $passed === 14 ? 0 : 1);
