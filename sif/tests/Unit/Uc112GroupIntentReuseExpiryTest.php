@@ -43,6 +43,12 @@ final class Uc112GroupIntentReuseExpiryTest
             Assert::same('existing-uc112-group', $result['uuid_intent']);
             Assert::same('2026UC112G1', $result['ds_order']);
             Assert::same(true, $result['idempotency_reused']);
+            Assert::same(42, $result['idpag']);
+            Assert::same('GRUP', $result['source_type']);
+            Assert::same('IDPAG:42|PAID_BEFORE:0', $result['source_id']);
+            Assert::same('12.30', $result['expected_amount']);
+            Assert::same('EUR', $result['currency']);
+            Assert::same('1', $result['terminal']);
         } finally {
             date_default_timezone_set($previous);
         }
