@@ -110,6 +110,11 @@ try {
             $trobat=true;
          }
          else if ($checkCarnet==1 && $descomptes[$pos][0]==2) {
+            // Una verificació no disponible NO és una denegació: bloquegem
+            // el preview fins que es pugui distingir d'un dret inexistent.
+            if (!filter_var(getenv('WEB_CARNET_JOVE_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+               throw new RuntimeException('CARNET_JOVE_NOT_VERIFIED', 503);
+            }
             //calculo si el dni té descompte de carnet jove
             include("../inc/buscarAlumneCarnetJove.php");
             $vectMissInsc = explode("|", $descomptes[$pos][1]);
@@ -123,9 +128,10 @@ try {
             else {
                $descomptes[$pos][1] = $vectMissInsc[1];
                $descomptes[$pos][2] = $vectMissInscModal[1];
-               $descomptes[$pos][3] = $preuC;
-               $posApl=$pos;
-               $trobat=true;
+               // UC-020: el Carnet Jove denegat no tanca la cerca.
+               // Continuem fins a TIPUS=1 (Alumne PrisMa); només si tampoc
+               // s'acredita aquest dret es pot mostrar la tarifa ordinària.
+               // No confondre una fallada SOAP (excepció) amb una denegació.
                $pos++;
             }
          }
@@ -159,6 +165,14 @@ try {
 
 }
 catch(Exception $e) {
+   if ($e->getMessage() === 'CARNET_JOVE_NOT_VERIFIED'
+       || $e->getMessage() === 'CARNET_JOVE_CONFIGURATION_INVALID'
+       || $e->getMessage() === 'CARNET_JOVE_RESPONSE_INVALID'
+       || $e instanceof SoapFault) {
+      http_response_code(503);
+      echo 'No s\'ha pogut verificar el Carnet Jove. Torna-ho a provar abans de confirmar la inscripció.';
+      return;
+   }
    if ($e->getCode()==404)
       echo mostrarPagina404();
    else

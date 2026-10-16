@@ -1,5 +1,16 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC020-FALLBACK-2026-10-16-01 · Prioritat Alumne PrisMa després de denegació
+
+**ACORDADA expressament per la responsable**: «si no té descompte que ha volgut es mira si té descompte d'alumne i se li aplica automàticament». Quan es denega definitivament el descompte sol·licitat, consultar elegibilitat Alumne PrisMa; si és elegible, aplicar l'oferta AP; només si tampoc ho és, tarifa ordinària. No acumular descomptes incompatibles.
+
+**Excepcions:** verificació tècnica fallida o no disponible, estat documental pendent i conflicte de dades no equivalen a denegació; fallar tancat. Reconfirmar la tarifa resultant i el tipus abans de reservar IDPAG o escriure l'alta quan canvien. No modificar factures emeses ni saltar la validació SIF.
+
+**Estat de lliurament:** documentat i implementació WEB **PARCIAL EN BRANCA** per Carnet Jove i avantatge de jornada; la resta de variants i la denegació documental P05 depenen d'UC-019/UC-116 i altres fronts. Tests específics versionats, proves natives/MySQL/E2E pendents. **Cap merge, activació ni desplegament** implícits.
+
+**Traçabilitat:** [dossier UC-020](../../documentacio/04-casos-us/UC-020/2026-10-16-regla-fallback-ap.md), `web/ajax/calcularPreu.php`, `web/inc/CourseRegistrationPriceGuard.php`, `web/js1619773569/mostrarInscripcions.min.js`, `web/tests/uc020_ap_fallback_policy_test.php` i `web/tests/uc020_ap_fallback_wiring_test.cjs`. Les descripcions que prescrivien passar directament a preu ordinari queden **SUPERADES PER DEC-UC020-FALLBACK-2026-10-16-01** en aquest punt concret.
+
+
 ## 2026-10-16 · UC-107: confirmació privada i seguretat V2 (pendent validació operativa)
 
 [DEC-UC107-CONFIRMATION-V2-2026-10-16-02](DEC-UC107-CONFIRMATION-V2-2026-10-16-02.md): candidat tècnic de token AES-256-GCM autenticat amb scope COURSE/TALLER, rebut únic de la matrícula i retorn WEB→PAY amb fragment privat; els lectors de confirmació CURS/TALLER només accepten V2 i reparen `mysqli_stmt->num_rows`/bind ID. **PENDENT VALIDACIÓ OPERATIVA** dels enllaços V1 antics: el seu IV CBC no era autenticat i no es poden acceptar amb un lector privat sense prova addicional. No es declara aprovat el tall d'accés històric ni desplegada la reparació. [Dossier i proves diferides](../../documentacio/04-casos-us/UC-107/14-comprovant-v2-confirmacio-segura-2026-10-16.md). Integració de codi anterior #1008 merge `1253b53091fbee6b62f107f80cffe83199d0d39b`, sense DDL/FTP/flags/proves d'entorn.
