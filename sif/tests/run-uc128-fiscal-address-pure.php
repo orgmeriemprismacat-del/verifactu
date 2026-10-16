@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * UC-128 signed PAY -> SIF boundary. No PDO, HTTP, Redsys or secrets.
  * The acceptance of a real order/recipient is covered separately by UC-069/112.
- * Province validation is an expected contract pending implementation by #942.
+ * Province validation is implemented in UC-128 PR #945, not yet in main. Do not infer a foreign-recipient/AEAT release.
  */
 require dirname(__DIR__) . '/src/autoload.php';
 
