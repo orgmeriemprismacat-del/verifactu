@@ -192,6 +192,19 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             check(unsafe['status'] == 422 and '<script>' not in unsafe['html']
                   and safe_form.get('billing_province') == injected['billing_province'],
                   f'{variant}: retained invalid input is escaped')
+            # UC-128: malformed data must not reach the editable 422 branch
+            # until CSRF has been authorized. PACK's confirmator is owned by
+            # open PR #1003; do not introduce a competing change in #945.
+            if variant != 'pack':
+                forged_invalid = dict(recovered, billing_province='', billing_csrf='forged')
+                denied_bad, denied_bad_fields = render(variant, forged_invalid, initial['session'])
+                check(denied_bad['status'] == 409 and not denied_bad_fields.get(nonce_field),
+                      f'{variant}: malformed province cannot bypass session CSRF')
+                forged_country = dict(recovered, billing_province='Barcelona',
+                                      billing_country='ZZ', billing_csrf='forged')
+                denied_country, denied_country_fields = render(variant, forged_country, initial['session'])
+                check(denied_country['status'] == 409 and not denied_country_fields.get(nonce_field),
+                      f'{variant}: invalid fiscal country cannot bypass session CSRF')
             forged = dict(recovered, billing_province='Barcelona', billing_csrf='forged')
             denied, denied_fields = render(variant, forged, initial['session'])
             check(denied['status'] == 409 and not denied_fields.get(nonce_field), f'{variant}: CSRF still fails closed')
@@ -207,7 +220,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             foreign_nif, foreign_payment = render(variant, abroad, fresh['session'])
             check(foreign_nif['status'] == 200 and len(foreign_payment.get(nonce_field, '')) == 64
                   and 'NIF espanyol' in foreign_nif['html'], f'{variant}: Spanish NIF abroad can confirm')
-    print(f'UC128 PHP template recovery: {assertions}/104 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/110 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
