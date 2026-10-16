@@ -8,6 +8,7 @@ const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const preview = read('ajax/calcularPreu.php');
 const api = read('inc/CourseRegistrationPriceGuard.php');
+const carnetAdapter = read('inc/buscarAlumneCarnetJove.php');
 const enrollment = read('ajax/enviarInscripcio.php');
 const js = read('js1619773569/mostrarInscripcions.min.js');
 
@@ -37,6 +38,12 @@ check(api.includes('COURSE_PRICE_CHANGED_RECONFIRM'),
   'changed total requires confirmation');
 check(api.includes('COURSE_CARNET_JOVE_NOT_VERIFIED'),
   'server must distinguish unverified Carnet Jove');
+check(api.includes('COURSE_CARNET_JOVE_RESPONSE_INVALID') &&
+      carnetAdapter.includes('CARNET_JOVE_RESPONSE_INVALID'),
+  'unknown SOAP response cannot be treated as definitive denial');
+check(carnetAdapter.includes("[true, false, 'true', 'false']") &&
+      api.includes("[true, false, 'true', 'false']"),
+  'both provider consumers need a strict boolean response contract');
 check(enrollment.indexOf('CourseRegistrationPriceGuard::validate(')
     < enrollment.indexOf('$idPag = $connexio->reserveIdPag();'),
   'server must guard before IDPAG and insertion');
