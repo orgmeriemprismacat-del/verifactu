@@ -1865,6 +1865,14 @@ Flux online: pàgina de pagament → confirmar dades de facturació → efectuar
 
 
 
+## 2026-10-16 — DEC-UC069-CONFIRM-2026-10-16-01 · Confirmació fiscal en la mateixa comanda o per operador
+
+**ACORDADA expressament per Meriem:** «seria com indiques», en resposta a la regla proposada per UC-069. La confirmació final de la comanda WEB/PAY pot ser també la confirmació de facturació **si mostra les dades fiscals, permet corregir-les, les accepta explícitament i les congela al servidor amb evidència de versió, actor i abast**. No cal una segona pàgina redundant; si el checkout no acredita equivalència, s'ha de conservar el pas separat. A intranet confirma un operador autentificat i autoritzat que revisa receptor i imports abans d'emetre.
+
+**SUPERADA PARCIALMENT per aquesta decisió:** de DEC-PAY-BILLING-CONFIRM-2026-10-12-01, només l'obligació universal de **pàgina independent**. Es preserven sense canvis l'obligació d'acceptació fiscal prèvia, la validació server-side, la separació de receptor/pagador, el bloqueig sense confirmació vàlida, la coherència de DS_ORDER, l'idempotència i la impossibilitat de mutar factures emeses. No s'ordena eliminar el handler PAY ja integrat per PR #743.
+
+**Contracte i límits:** [DEC-UC069-CONFIRM-2026-10-16-01](DEC-UC069-CONFIRM-2026-10-16-01.md); [auditoria UC-069](../../documentacio/04-casos-us/UC-069/00-auditoria-confirmacio-fiscal-2026-10-16.md); PR #944 DRAFT. DOCUMENTAT en aquesta branca; **NO** nova implementació executiva/proves E2E/hosting/deploy. PR #856 (PACK multireceptor) i UC-128 són dependències independents, no reobertes ni substituïdes.
+
 ## 2026-10-12 — DEC-PAY-DEUTE-ENLLAC-2026-10-12-01: distingir deute, autorització de cobrament i estat acadèmic
 
 **Regla funcional ACORDADA per aclariment de Meriem:** una baixa o canvi de curs i l'anul·lació d'un enllaç de pagament **no són l'anul·lació automàtica del deute**. Si una autorització de pagament no ha de continuar funcionant, cal invalidar-la expressament. L'estat de la inscripció no és prova suficient de saldo zero ni d'exigibilitat; el deute no es deriva de `web.inscripcions.A_PAGAR - PAGAMENT` sense conciliar-lo amb SIF. En un canvi de curs, la relació econòmica pot seguir per la inscripció destí; en una baixa pot no existir cap inscripció acadèmica activa.
