@@ -1,0 +1,30 @@
+# UC-020 — Descompte alternatiu Alumne PrisMa després de denegació
+
+**DEC-UC020-FALLBACK-2026-10-16-01** — Acordada expressament per la responsable el 16/10/2026. Aquest document és candidat de PR; no és regla integrada a `main` fins al merge autoritzat.
+
+## Regla aprovada
+Quan la persona demana un descompte però se'n confirma la **denegació definitiva**, el sistema ha d'avaluar automàticament si té dret a **Alumne PrisMa**. Si és elegible, ofereix la tarifa AP configurada; si tampoc té dret AP, tarifa ordinària. No és necessària una segona sol·licitud de descompte per part de la persona.
+
+**Denegació** no és sinònim de verificació indisponible, fallada de xarxa, error SQL, manca de configuració o justificació documental pendent. Aquests estats fallen tancats i no permeten pagament fins a resoldre'ls. Una nova oferta/import o un canvi de tipus s'ha de mostrar i confirmar abans de registrar la inscripció. Cap reajustament modifica factures ja emeses, pagaments previs ni registres fiscals.
+
+No implica acumular AP amb un descompte que s'hagi concedit. Les promocions i justificacions tenen els seus propis gates fiscals/comercials.
+
+## Recorregut inspeccionat
+- Previsualització WEB: `web/js1619773569/mostrarInscripcions.min.js` -> `web/ajax/calcularPreu.php` -> `web/inc/buscarAlumneCarnetJove.php` (quan es valida Carnet Jove) -> `web/inc/buscarAlumnePrisMa.php` (si hi ha denegació) -> retorn de tipus/preu.
+- Confirmació: `web/ajax/enviarInscripcio.php` -> `web/inc/CourseRegistrationPriceGuard.php` quan el validador autoritatiu està habilitat; el servidor no es fia dels imports del navegador. Si el dret ha canviat des del preview, respon conflicte i exigeix reconfirmació abans d'IDPAG/SMTP/INSERT.
+- L'alta i el cobrament/facturació posterior són processos diferenciats. Aquest canvi no habilita cap cutover Redsys, worker, outbox ni fiscal.
+
+## Estat de cobertura d'aquesta branca
+- Carnet Jove denegat: preview continua cercant AP; només quan hi ha denegació real. Prova no disponible -> HTTP 503, mai fallback.
+- Denegació de tarifa de jornada (TIPUS 3): el validador considera AP com a segona opció.
+- Descomptes documentals 4–8: **no canviats**; fins a resolució manual són pendents. La ruta P05 canònica `intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php` continua protegida amb 503. Requereix reconciliació separada amb UC-019/UC-116 i altres fronts.
+- Promocions temporals/codis 020c/d: **no canviats** en aquesta branca; cal contrastar la seva denegació final amb AP i els fluxos propis.
+- No s'ha restaurat codi de `codi-drive/` ni `original/`.
+
+## Proves
+- `php web/tests/uc020_ap_fallback_policy_test.php`: 15 casos de denegació/pendent/error.
+- `node web/tests/uc020_ap_fallback_wiring_test.cjs`: comprovacions estructurals de WEB, preu, errors, reconfirmació i wiring.
+- `php web/tests/course_registration_price_guard_test.php` i `node web/tests/course_registration_price_guard_wiring_test.cjs`: regressions preexistents.
+- Pendent: PHP natiu sobre checkout complet, MySQL amb dades sintètiques, SOAP del proveïdor, preproducció, navegador i E2E fins SIF.
+
+**NO-GO** per declarar completades UC-020/020a–020d sense els gates; no implica merge, FTP, flags o canvis de BD.
