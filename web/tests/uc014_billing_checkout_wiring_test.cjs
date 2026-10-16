@@ -36,14 +36,12 @@ assert.ok(courseViewStart > 0 && courseViewInitialised > courseViewStart
     && courseViewFirstAppend > courseViewInitialised,
     'course payment page must initialise its view before concatenating markup');
 
-assert.match(checkout, /\\$stmt->bind_param\\("s", \\$idPag\\)/,
+assert.ok(checkout.includes('$stmt->bind_param("s", $idPag);'),
     'legacy payment reader must not convert the IDPAG lookup to a double');
-assert.ok((checkout.match(/\\$stmt->bind_param\\("i", \\$idInsc\\)/g) || []).length === 2,
+assert.equal(checkout.split('$stmt->bind_param("i", $idInsc);').length - 1, 2,
     'course enrollment identity lookups must use exact integer binding');
-assert.doesNotMatch(checkout, /^\\s*echo \\$idPag;/m,
+assert.ok(!checkout.split('\\n').some(line => line.trim() === 'echo $idPag;'),
     'duplicate matches must not reveal the payment identifier in HTML');
-
-
 
 const guard = payment.indexOf('CourseBillingConfirmation::requireConfirmed');
 const createIntent = payment.indexOf('(new SifRedsysCourseIntentClient())->create');
