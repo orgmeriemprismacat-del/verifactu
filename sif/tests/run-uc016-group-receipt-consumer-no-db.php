@@ -101,7 +101,11 @@ $fixture = [
 
 $run = static function (array $data): array {
     $db = new Uc016MailFakeDb($data['tables']);
-    return (new GroupReceiptMailPolicy())->prepare($db, $db, $data['row'], $data['payload']);
+    $row = $data['row'];
+    $row['TEMPLATE_VERSION'] = 'v1';
+    $row['UUID_NOTIFICATION'] = '44444444-4444-4444-8444-444444444444';
+    $row['PAYLOAD_JSON'] = json_encode($data['payload'], JSON_THROW_ON_ERROR);
+    return (new Prisma\Sif\Service\NotificationMailComposer())->prepare($db, $db, $row, '');
 };
 $passed = 0;
 $failed = 0;
@@ -148,8 +152,10 @@ foreach ($accepted as $name => $mutate) {
     try {
         $prepared = $run($data);
         $serialized = json_encode($prepared, JSON_THROW_ON_ERROR);
-        if ($prepared['recipient'] !== 'responsable@example.test'
-            || count($prepared['lines']) !== 5
+        if (($prepared['ready'] ?? null) !== true
+            || ($prepared['to'] ?? null) !== 'responsable@example.test'
+            || ($prepared['attachments'] ?? null) !== []
+            || !str_contains((string) ($prepared['subject'] ?? ''), 'grup')
             || str_contains($serialized, 'F2026/')
             || str_contains($serialized, $invoiceA)) {
             throw new RuntimeException('GRUP receipt disclosed invoice contents');
