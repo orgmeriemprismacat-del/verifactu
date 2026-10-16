@@ -182,5 +182,24 @@ snapshotCheck('claim cannot be encoded for ordinary registerPayment even if anot
     throw new RuntimeException('Claim entered ordinary payment API');
 });
 
+snapshotCheck('direct claim survives missing resolved origin graph', function (): void {
+    $v = snapshotFixture();
+    $v['relations'][]=['SOURCE_TYPE'=>'RECLAMACIO','SOURCE_ID'=>7,'RELATION_TYPE'=>'ORIGIN'];
+    $v['resolved_relations']=[];
+    $ctx=SifPaymentWorkspace::projectInvoiceView($v);
+    snapshotSame('RECLAMACIO',$ctx['flow_variant']);
+    $d=SifPaymentWorkspace::decide($ctx,snapshotForm());
+    snapshotSame('ROUTE_CLAIM_PAYMENT',$d['action']);
+    snapshotSame(false,$d['mutation_allowed']);
+});
+snapshotCheck('resolved ancestor claim overrides direct PACK', function (): void {
+    $v = snapshotFixture();
+    $v['relations'][]=['SOURCE_TYPE'=>'PACK','SOURCE_ID'=>7,'RELATION_TYPE'=>'ORIGIN'];
+    $v['resolved_relations']=[['SOURCE_TYPE'=>'CLAIM','SOURCE_ID'=>8,'RELATION_TYPE'=>'ORIGIN']];
+    $ctx=SifPaymentWorkspace::projectInvoiceView($v);
+    snapshotSame('RECLAMACIO',$ctx['flow_variant']);
+    snapshotSame('ROUTE_CLAIM_PAYMENT',SifPaymentWorkspace::decide($ctx,snapshotForm())['action']);
+});
+
 printf("UC002 SIF read-integrity gate: %d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 && $passed > 0 ? 0 : 1);
