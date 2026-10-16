@@ -12,7 +12,7 @@ SELECT DATABASE() AS schema_name,
 SELECT TABLE_NAME, ENGINE
 FROM information_schema.TABLES
 WHERE TABLE_SCHEMA = DATABASE()
-  AND TABLE_NAME IN ('promocions','inscripcions','course_enrollment_pricing_snapshot')
+  AND TABLE_NAME IN ('promocions','inscripcions','course_enrollment_pricing_snapshot','preu')
 ORDER BY TABLE_NAME;
 
 SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, COLUMN_TYPE, IS_NULLABLE, COLLATION_NAME
@@ -22,7 +22,9 @@ WHERE TABLE_SCHEMA = DATABASE()
        ('ID','CODI_DESCOMPTE','DNI','MES','CURS','PERCENTATGE',
         'USED','DATAI','DATAF','TIPUS_CALC','PREU','PREU_FIX','ACUM'))
        OR (TABLE_NAME = 'course_enrollment_pricing_snapshot' AND COLUMN_NAME IN
-       ('ID_INSC','IDPAG','DISCOUNT_KIND','PROMOTION_REF_ID')))
+       ('ID_INSC','IDPAG','DISCOUNT_KIND','PROMOTION_REF_ID'))
+       OR (TABLE_NAME = 'preu' AND COLUMN_NAME IN
+       ('ID','IMPORT','DATAI','DATAF')))
 ORDER BY TABLE_NAME, ORDINAL_POSITION;
 
 -- Only schema metadata: list whether a B-tree can seek by coupon code,
@@ -39,3 +41,16 @@ WHERE TABLE_SCHEMA = DATABASE()
   AND TABLE_NAME = 'promocions'
 GROUP BY INDEX_NAME
 ORDER BY code_is_leading_column DESC, NON_UNIQUE ASC, INDEX_NAME;
+
+
+-- UC-020d: the new FOR SHARE tariff guard requires an InnoDB preu row
+-- reachable by its original immutable ID. Output is schema metadata only.
+SELECT INDEX_NAME,
+       MIN(NON_UNIQUE) AS NON_UNIQUE,
+       GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS indexed_columns,
+       MAX(CASE WHEN SEQ_IN_INDEX = 1 AND COLUMN_NAME = 'ID'
+                THEN 1 ELSE 0 END) AS id_is_leading_column
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'preu'
+GROUP BY INDEX_NAME
+ORDER BY id_is_leading_column DESC, NON_UNIQUE ASC, INDEX_NAME;
