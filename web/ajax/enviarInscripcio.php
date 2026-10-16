@@ -29,6 +29,27 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 try {
 	PublicWebMutationAuthorization::assertSameOriginAjax();
+	// UC-020a: reject malformed type before DB, mutex, IDPAG, SMTP or INSERT.
+	require_once __DIR__ . '/../inc/CourseRegistrationDevActivation.php';
+	$submittedDiscountType = CourseRegistrationDevActivation::parseSubmittedDiscountType(
+		$_POST['tipusDescompte'] ?? null
+	);
+	if ($submittedDiscountType === null) {
+		http_response_code(409);
+		echo 'Error: el tipus de descompte no es pot confirmar. Torna a calcular el preu.';
+		return;
+	}
+	// UC-020b: documentary discounts lack the authorized UC-116 case
+	// bridge. Deny before opening WEB DB, reserving IDPAG or taking UC-107 lock.
+	require_once __DIR__ . '/../inc/UC020bSensitiveDiscountAdmission.php';
+	$uc020bRejection = UC020bSensitiveDiscountAdmission::rejectionStatus($submittedDiscountType);
+	if ($uc020bRejection !== null) {
+		http_response_code($uc020bRejection);
+		header('Cache-Control: no-store');
+		echo 'Error: aquesta sol·licitud de descompte no està disponible.';
+		return;
+	}
+
 	// UC-020: `tipusCurs` es deriva d'informacio.TIPUS_CURS; el navegador no és autoritat.
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
@@ -90,17 +111,7 @@ try {
 	else
 		$textComentaris = null;
 	$textMailing = new Text($_POST['mailing']);
-	$numTipusDescompte = new Numero($_POST['tipusDescompte']);
-	// UC-020b: deny documentary discounts before DB, IDPAG, mail and fiscal effects.
-	require_once __DIR__ . '/../inc/UC020bSensitiveDiscountAdmission.php';
-	$uc020bRejection = UC020bSensitiveDiscountAdmission::rejectionStatus($numTipusDescompte->obtenirNumero());
-	if ($uc020bRejection !== null) {
-		http_response_code($uc020bRejection);
-		header('Cache-Control: no-store');
-		echo 'Error: aquesta sol·licitud de descompte no està disponible.';
-		return;
-	}
-
+	$numTipusDescompte = new Numero($submittedDiscountType);
 	$numPreuCar = new Numero($_POST['preuCar']);
 	$numPreuDescompte = new Numero($_POST['preuDescompte']);
 	$promocioATrobadaplicada = $_POST['promocioATrobadaplicada'];
@@ -293,7 +304,12 @@ try {
 		return;
 	}
 	require_once __DIR__ . '/../inc/CourseRegistrationDevActivation.php';
-	if (CourseRegistrationDevActivation::pricingFromEnvironment()) {
+	// UC-020a: if CJ is claimed, verify entitlement even when general pricing is OFF.
+	// The mutex/receipt replay from UC-106/107 are preserved before this check.
+	if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(
+		CourseRegistrationDevActivation::pricingFromEnvironment(),
+		$tipusDescompte
+	)) {
 		// Authoritative pre-INSERT price: browser values are only compared, never
 		// persisted as the source of truth. Reserve IDPAG only after this passes.
 		require_once __DIR__ . '/../inc/CourseRegistrationPriceGuard.php';
@@ -308,20 +324,35 @@ try {
 				$tipusCurs,
 				$_POST
 			);
-		} catch (\RuntimeException $priceError) {
-			error_log('UC014 COURSE_PRICE_REJECTED ' . $priceError->getMessage());
-			http_response_code(409);
-			$uc107Scope->release();
-		$connexio->desconectarBD();
-			echo 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
+		} catch (\Throwable $priceError) {
+			// A SOAP exception is an unavailable verification, not a denial.
+			$reason = $priceError instanceof \RuntimeException ? $priceError->getMessage() : '';
+			$unavailable = !($priceError instanceof \RuntimeException)
+				|| in_array($reason, [
+					'COURSE_CARNET_JOVE_NOT_VERIFIED',
+					'COURSE_CARNET_JOVE_NOT_CONFIGURED',
+					'COURSE_CARNET_JOVE_RESPONSE_INVALID',
+				], true);
+			error_log('UC020A COURSE_PRICE_REJECTED ' .
+				(preg_match('/^COURSE_[A-Z0-9_]+$/D', $reason) ? $reason : get_class($priceError)));
+			// UC-107 now owns the academic lock *before* pricing validation.
+			// Fail closed and always release it before returning any response.
+			$uc107Scope->release($priceError);
+			http_response_code($unavailable ? 503 : 409);
+			$connexio->desconectarBD();
+			echo $unavailable
+				? 'Error: la verificació del descompte no està disponible. Torna-ho a provar.'
+				: 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
 			return;
 		}
 		$tipusDescompte = $approvedPrice['discount_type'];
-		// Repeat after SERVER-authoritative repricing, without trusting POST.
+		// Double-check the SERVER-resolved type under UC-107 lock.
+		// A denied operation must release the mutex before returning.
 		$uc020bRejection = UC020bSensitiveDiscountAdmission::rejectionStatus($tipusDescompte);
 		if ($uc020bRejection !== null) {
 			http_response_code($uc020bRejection);
 			header('Cache-Control: no-store');
+			$uc107Scope->release();
 			$connexio->desconectarBD();
 			echo 'Error: aquesta sol·licitud de descompte no està disponible.';
 			return;
