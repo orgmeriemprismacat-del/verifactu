@@ -1,0 +1,79 @@
+{
+  "schema": "uc020b-case-registration-quote-fiscal-offline-v1",
+  "date": "2026-10-16",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "main_at_start": "cbcb547c31967f43592a79a1cb36bfa18f8e5565",
+  "main_rechecked": "1253b53091fbee6b62f107f80cffe83199d0d39b",
+  "php_cli_version": "8.4.24",
+  "local_checkout": "isolated exact Git blobs, fakePDO, no MySQL driver",
+  "source_blobs": {
+    "sif/src/Service/SensitiveDiscountCaseRegistrationService.php": "0fd83bbd89b7b5716d83b24e36a9a622adf9e1bb",
+    "sif/src/Service/SensitiveDiscountApprovedAmountBinder.php": "137fb700b582b72565d3419894f3e957ee1caf58",
+    "sif/src/Service/SensitiveDiscountPublicLineFactory.php": "fd1b42d1481d0f86ee552ac5d85c8f4d597265f7",
+    "sif/src/Service/SensitiveDiscountDenialOfferPlanner.php": "9be9e1c4988e366b2478235693af26f493ceb1ee",
+    "sif/tests/run-uc020b-case-registration-fakepdo.php": "c0b1f75a4c5fc64e817e37d8be77927877d20901",
+    "sif/tests/run-uc020b-approved-amount-fakepdo.php": "df71f59ea418e42cdb89164f52c8c3e0c066b19c",
+    "sif/tests/run-uc020b-public-line-pure.php": "60fdf68ae0b54fa4d2a92ebec61a3e559191162e",
+    "sif/tests/run-uc020b-denial-offer-pure.php": "2492dea4009477796e98db8aec7d27c5afb13922"
+  },
+  "exact_reused_main_dependencies": {
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+  },
+  "runs": [
+    {
+      "command": "php sif/tests/run-uc020b-case-registration-fakepdo.php",
+      "passes": 24,
+      "failures": 0,
+      "scope": "transaction and SQL contract simulated"
+    },
+    {
+      "command": "php sif/tests/run-uc020b-approved-amount-fakepdo.php",
+      "passes": 22,
+      "failures": 0,
+      "scope": "UC116 review-work and quote binding simulated"
+    },
+    {
+      "command": "php sif/tests/run-uc020b-public-line-pure.php",
+      "passes": 16,
+      "failures": 0,
+      "scope": "pure approved public line"
+    },
+    {
+      "command": "php sif/tests/run-uc020b-denial-offer-pure.php",
+      "passes": 20,
+      "failures": 0,
+      "scope": "pure AP/ordinary fallback quote"
+    }
+  ],
+  "summary": {
+    "new_passes": 82,
+    "new_failures": 0,
+    "new_source_php_lints_pass": 8,
+    "tests_actual_source_blob_match": true,
+    "dependency_blob_match": true
+  },
+  "existing_pr973_regressions": {
+    "previously_executed_pure_passes": 27,
+    "description": "separate earlier HEAD and harness; not rerun in this session"
+  },
+  "not_executed": [
+    "pdo_mysql/MySQL 8 InnoDB transactions/locks, concurrent processes",
+    "Live UC116 schema migrations, case permissions/grants, commercial_operation and discount_validation constraints",
+    "Authorized commercial policy closures, WEB quote and AP eligibility provider",
+    "Real WEB/INTRANET submission, HMAC endpoint, CSRF, role and browser",
+    "Actual cross-DB projection of approved/rejected price into WEB inscription",
+    "Review/outbox email, PDF/QR, invoice issuance, payment and AEAT",
+    "Preprod/prod hosting, FTP, schema migrations, feature flags"
+  ],
+  "blocking_dependencies": [
+    "UC116 #958/#972 still on branches; discount_evidence_work not integrated",
+    "trusted source of pending SIF commercial operation for documentary 5..8 absent in WEB",
+    "post-review durable commercial projection and WEB/reconfirm/pay flow unwired",
+    "business/fiscal approvals, category grants/retention/copy policy unresolved"
+  ],
+  "note": "PASS proves isolated code, not an end-to-end UC20b implementation or real MySQL/HTTP fiscal cutover. No deployment or migrations performed."
+}
