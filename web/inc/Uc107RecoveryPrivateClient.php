@@ -109,7 +109,7 @@ final class Uc107RecoveryPrivateClient
         $parts=parse_url($url);
         if (!is_array($parts) || ($parts['scheme']??null)!=='https'
             || ($parts['host']??null)!==parse_url(PrismaPayUrls::base(),PHP_URL_HOST)
-            || isset($parts['port'],$parts['user']) || isset($parts['query'])
+            || isset($parts['port']) || isset($parts['query'])
             || isset($parts['user']) || isset($parts['pass'])
             || !in_array($parts['path']??'', ['/confirmacio/','/tallers/confirmacio/'],true)
             || !preg_match('/^uc107v2\.[A-Za-z0-9_-]{39,240}$/D',$parts['fragment']??'')) {
