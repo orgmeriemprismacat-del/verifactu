@@ -1,3 +1,5 @@
+> **Addenda posterior · document signat V2 (16/10/2026):** [08 · Transport de número de document fiscal de l'operador](08-transport-nif-operador-v2-2026-10-16.md). **SUPERADA PARCIALMENT** la capacitat `UC004_RECIPIENT_CONTEXT_VERSION=1` del tall històric d'aquest dossier: el client propietari #852 té ara la **versió 2** exclusivament per impedir descartar `billing_document` explícit. Tipus/país fiscal separats, signatura HMAC íntegra, gate IDOtro OFF, 503 dels clients antics i cap deploy. Les proves sobre el nou HMAC estan versionades però **NO EXECUTADES en aquest HEAD**. La resta de la descripció anterior es conserva com a històric.
+
 # UC-069 — Client compartit per receptor explícit UC004-V2
 
 **Pare #852 reconsultat:** `1add568874580e5fdd287662d0e344de9dbefbdb`, amb la reconnexió GRUP del front UC-112 conservada. Pare inicial revisat `44cb3587f1f4a549317f51611f82d0e535c4e0fe`. Main revisat `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. Delta limitat a `intranet/SifInternalApiClient.php` i el seu runner; l'emissor central i la resta de F-03 es conserven.
