@@ -1,0 +1,109 @@
+{
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 976,
+  "owner_branch": "integration/uc016-grup-unificat-20261016",
+  "main_read": "252cb7514c709f800c64b14638e5df1cfabff8e3",
+  "rules": [
+    "DEC-UC112-RENEWAL-2026-10-16-01",
+    "DEC-UC106-2026-10-16-01",
+    "DEC-GOV-2026-10-11-01"
+  ],
+  "implementation": {
+    "service": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+    "old_blob": "6cf9ef904872ebe141eead5340bf7cbee13e54c0",
+    "new_blob": "269d74d84c1905b0766147683b64d92aa5e35a76",
+    "commit": "2ad79824060d2b73ac0666b5c1b414b1069a25b3",
+    "behavior": "findUnnotifiedBySource($sifDb,'GRUP',$eventSourceId,true,$idpag,true), with operation transaction and locked commercial scope; no payout or invoice",
+    "intent_repository": {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "blob": "735edecb4cd2247693c1fd6e1a6786937d054204",
+      "matches_main": true
+    }
+  },
+  "regressions": {
+    "php": {
+      "source": "sif/tests/run-uc112-grup-retirement-locked-scope-no-db.php",
+      "blob": "56eb36e55ec3578206d21590c44f3929d65972ec",
+      "php_version": "8.4.24",
+      "lint": "PASS",
+      "native_repository_cases_pass": 11,
+      "static_owner_callsite_checked_against_github": 2,
+      "full_checkout_runner_executed": false,
+      "missing_local_source_effect": "Without the complete owner service locally, both callsite checks returned FAIL; direct GitHub source inspection separately confirms both predicates. This is a fixture limitation, not a demonstrated runtime defect.",
+      "root_repository_php_blob_verified_local": "735edecb4cd2247693c1fd6e1a6786937d054204",
+      "root_autoload_php_blob_verified_local": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "runner_php_blob_verified_local": "56eb36e55ec3578206d21590c44f3929d65972ec"
+    },
+    "node": {
+      "source": "sif/tests/run-pay-main-manifest-parity-no-db.cjs",
+      "blob": "e1a38f7f21d43ce54831d547901dd4da4c013dfb",
+      "syntax": "PASS",
+      "self_test": {
+        "passed": 9,
+        "failed": 0
+      },
+      "files_exact_github_blob": true,
+      "real_branch_execution": "not executed in Git checkout; direct GitHub manifest comparison performed separately"
+    },
+    "workflow": [
+      ".github/workflows/uc016-grup-integracio-pura.yml",
+      ".github/workflows/uc112-pay-main-release-parity.yml"
+    ]
+  },
+  "manifest": {
+    "main_blob": "165f7532ee0279dd4070f1862379eb26c08f7cb4",
+    "owner_blob": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
+    "main": {
+      "sifFiles": 899,
+      "webFiles": 124,
+      "webRuntimeFiles": 650
+    },
+    "owner": {
+      "sifFiles": 879,
+      "webFiles": 123,
+      "webRuntimeFiles": 633
+    },
+    "main_only": {
+      "sifFiles": 20,
+      "webFiles": 1,
+      "webRuntimeFiles": 17,
+      "total": 38
+    },
+    "owner_only": {
+      "sifFiles": 0,
+      "webFiles": 0,
+      "webRuntimeFiles": 0,
+      "total": 0
+    },
+    "owner_files_of_38": {
+      "missing": 36,
+      "exists_but_old": 1,
+      "exists_identical_but_undeclared": 1
+    },
+    "old_file": {
+      "path": "sif/scripts/verify-redsys-callback-queue-health.php",
+      "owner_blob": "406dcb8356e207b9b6932a3b4ab6c8b5dfb6d6d1",
+      "main_blob": "54eed805c12b96a0ea3f6350096c9a80ded28aee"
+    },
+    "undeclared_but_identical": {
+      "path": "web/inc/PrismaPayUrls.php",
+      "blob": "f430a9e5b4630ab2e2c471cad641d47792e8945e"
+    },
+    "result": "NO-GO release: builder closure and main runtime parity not satisfied in owner PR; do not merely copy main JSON without runtime"
+  },
+  "not_executed": [
+    "MySQL 8 live row-lock race",
+    "real signed Redsys callback and status",
+    "full PHP service runner on complete owner checkout",
+    "FTP/build/deployment",
+    "migration/grants",
+    "bank proof or private CLI --apply",
+    "AEAT/PDF/SMTP/CHARGE"
+  ],
+  "forbidden_operations_performed": [],
+  "merge": false,
+  "deploy": false,
+  "migration_applied": false,
+  "flags_activated": false
+}
