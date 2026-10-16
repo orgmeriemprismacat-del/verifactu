@@ -1,0 +1,565 @@
+$ php -v
+exit=0
+PHP 8.3.6 (cli) (built: Jul 16 2026 18:30:41) (NTS)
+Copyright (c) The PHP Group
+Zend Engine v4.3.6, Copyright (c) Zend Technologies
+    with Zend OPcache v8.3.6, Copyright (c), by Zend Technologies
+
+$ php -m
+exit=0
+[PHP Modules]
+calendar
+Core
+ctype
+date
+exif
+FFI
+fileinfo
+filter
+ftp
+gettext
+hash
+iconv
+json
+libxml
+mbstring
+openssl
+pcntl
+pcre
+PDO
+Phar
+posix
+random
+readline
+Reflection
+session
+shmop
+sockets
+sodium
+SPL
+standard
+sysvmsg
+sysvsem
+sysvshm
+tokenizer
+Zend OPcache
+zlib
+
+[Zend Modules]
+Zend OPcache
+
+
+$ bash branch/intranet/tests/run-uc002-tombstones.sh
+exit=0
+PASS guardarDadesPagament_ConsultaInformacio.php [GET]: 410 + JSON + no-mutation
+PASS guardarDadesPagament_ConsultaInformacio.php [POST]: 410 + JSON + no-mutation
+PASS guardarEnviarDadesPagament_ConsultaInformacio.php [GET]: 410 + JSON + no-mutation
+PASS guardarEnviarDadesPagament_ConsultaInformacio.php [POST]: 410 + JSON + no-mutation
+PASS 11/11 — auditoria UC-002 fail-closed en fixtures
+PASS 11/11 UC-002 claim handoff fixtures
+PHP 8.3.6; source_git_blob=3ca894c5645e7876fd3c5f884b0a8aeb7f6b141f
+PASS confirmed charge reduces outstanding
+PASS confirmed refund and compensation preserve net semantics
+PASS unconfirmed charge excluded: "PENDING"
+PASS unconfirmed charge excluded: "FAILED"
+PASS unconfirmed charge excluded: "CANCELLED"
+PASS unconfirmed charge excluded: "REJECTED"
+PASS unconfirmed charge excluded: "UNKNOWN"
+PASS unconfirmed charge excluded: ""
+PASS unconfirmed charge excluded: null
+PASS unconfirmed charge excluded: false
+PASS unconfirmed charge excluded: []
+PASS unconfirmed charge excluded: 1
+PASS missing status is not implicit confirmation
+PASS pending refund does not reopen settled invoice
+PASS failed compensation does not settle invoice
+PASS full chronology and document lifecycle are preserved
+PASS pending charge no longer misroutes legitimate receipt to excess
+PASS confirmed settlement still routes excess away from generic writer
+PASS refresh is pure and stable without mutating source snapshot
+PASS negative rectification total is preserved and not payable
+PASS rectified family guard is not bypassed
+PASS Redsys remains reconciliation-only
+PASS reallocation remains outside UC002 writer
+PASS separate allocations of same payment are each counted
+PASS exact status normalization accepts database confirmation only
+PASS malformed history row and unrelated movement stay economically inert
+PASS exact ledger amount 0.29
+PASS exact ledger amount 0.58
+PASS exact ledger amount 1.13
+PASS exact ledger amount 19.99
+PASS exact ledger amount 9999999999.99
+PASS exact one-cent balance after multiple receipts
+PASS exact oversized but valid 10-digit invoice money
+PASS negative rectification retains exact sign and cents
+PASS manual amount preserves decimal comma compatibility
+PASS integer manual amount is canonical decimal string
+PASS manual amount rejects 0.001
+PASS manual amount rejects 1.000
+PASS manual amount rejects 1.005
+PASS manual amount rejects 1e2
+PASS manual amount rejects 1E+2
+PASS manual amount rejects 12.3.4
+PASS manual amount rejects NAN
+PASS manual amount rejects INF
+PASS manual amount rejects 10000000000.00
+PASS manual amount rejects -1.00
+PASS manual amount rejects 1,000.00
+PASS PHP float is rejected at adapter boundary
+PASS corrupt confirmed ledger amount rejects 1.005
+PASS corrupt confirmed ledger amount rejects 12.000
+PASS corrupt confirmed ledger amount rejects 1e2
+PASS corrupt confirmed ledger amount rejects bad
+PASS corrupt confirmed ledger amount rejects 10000000000.00
+PASS invalid fiscal total must not silently become zero
+PASS float fiscal total from query projection is rejected
+PASS float confirmed allocation from query projection is rejected
+PASS pending corrupt ledger value stays on timeline and remains inert
+PASS explicit claim cannot reach UC002 generic writer
+PASS inferred claim fiscal origin also blocks generic mutation
+PASS claim payload cannot be constructed for generic registerPayment
+UC002 canonical projection: 60 passed, 0 failed
+PASS single course enrollment builds one deterministic plan
+PASS single enrollment payload includes trusted plan with same payment amount
+PASS 40 paid earlier leaves 60 for same immutable line
+PASS single direct invoice line without fact_rels still derives authoritative ID
+PASS linked fact_rels line is accepted when direct source type differs
+PASS line ID and source ID PDO numeric strings are supported
+PASS browser forged enrollment allocation is ignored
+PASS identical command replay builds identical payload
+PASS ambiguous attribution blocked: two enrollments
+PASS ambiguous attribution blocked: two lines
+PASS ambiguous attribution blocked: negative discount separate line
+PASS ambiguous attribution blocked: different invoice total
+PASS ambiguous attribution blocked: different linked line
+PASS ambiguous attribution blocked: origin mismatch with invoice line
+PASS ambiguous attribution blocked: malformed relation ID
+PASS ambiguous attribution blocked: malformed direct line ID
+PASS ambiguous attribution blocked: missing invoice line ID
+PASS ambiguous attribution blocked: missing line metadata
+PASS ambiguous attribution blocked: missing line total
+PASS ambiguous attribution blocked: subcent line total
+PASS ambiguous attribution blocked: invalid line amount
+PASS ambiguous attribution blocked: group context
+PASS ambiguous attribution blocked: pack context
+PASS ambiguous attribution blocked: USOC context
+PASS ambiguous attribution blocked: company context
+PASS non enrollment invoice is unaffected (no fabricated attribution)
+PASS installment remains a distinct exactly-one invoice allocation contract
+PASS explicit installment outside invoice relation is rejected
+PASS partial installment accepts sole enrollment without user-selected id
+PASS malformed installment enrollment id rejected without truncation
+PASS non-boolean is_claim denied: "1"
+PASS non-boolean is_claim denied: 1
+PASS non-boolean is_claim denied: "true"
+PASS non-boolean is_claim denied: []
+PASS non-boolean is_claim denied: null
+PASS non-boolean is_installment denied: "1"
+PASS non-boolean is_installment denied: 1
+PASS non-boolean is_installment denied: "true"
+PASS non-boolean is_installment denied: []
+PASS non-boolean is_installment denied: null
+PASS claim remains routed without mutation regardless of invoice line
+PASS confirmed receipt replay after full payment is allowed only as candidate
+PASS overpayment not interpreted as replay: different reference
+PASS overpayment not interpreted as replay: different amount
+PASS overpayment not interpreted as replay: different payment method
+PASS overpayment not interpreted as replay: missing UUID
+PASS overpayment not interpreted as replay: missing reference
+PASS overpayment not interpreted as replay: extra duplicate row
+PASS matching receipt with conflicting state/terms blocked: PENDING
+PASS matching receipt with conflicting state/terms blocked: REFUND
+PASS matching receipt with conflicting state/terms blocked: DIFFERENT_BANK
+PASS matching receipt with conflicting state/terms blocked: DIFFERENT_AMOUNT
+PASS corrupt confirmed receipt amount blocks before any decision
+PASS bank transfer replay requires same bank and method
+PASS cannot replay an existing receipt larger than invoice total
+PASS after unrelated confirmed payment, only same receipt can be replayed
+UC002 source-backed enrollment attribution: 56 passed, 0 failed
+PASS two positive unique enrollment lines cover exact full invoice
+PASS full invoice payload retains one CHARGE and two fund destinations
+PASS two cents allocated independently without float
+PASS three enrollments with residual cent distributed per actual line
+PASS PDO strings in line ids, money and order retain deterministic plan
+PASS trusted line order not an arbitrary browser-selected split
+PASS partial receipt requests locked server order 40.00
+PASS partial receipt requests locked server order 99.99
+PASS fail-closed overpaid invoice
+PASS fail-closed prior confirmed installment
+PASS fail-closed pending payment cannot be ignored
+PASS fail-closed failed prior payment cannot be silently ignored
+PASS fail-closed discount with separate negative fiscal line
+PASS fail-closed tax or non enrollment fiscal line
+PASS fail-closed one line value not equal to invoice
+PASS fail-closed line value exceeds invoice total
+PASS fail-closed negative enrollment line
+PASS fail-closed subcent line value
+PASS fail-closed float line value
+PASS fail-closed duplicate enrollment source
+PASS fail-closed duplicate fiscal line id
+PASS fail-closed duplicate line order
+PASS fail-closed missing line order
+PASS fail-closed source id with trailing text
+PASS fail-closed linked relation line belongs to other enrollment
+PASS fail-closed orphan origin relation for extra enrollment
+PASS fail-closed line from different invoice UUID
+PASS fail-closed group flow must use dedicated shared receipt contract
+PASS fail-closed pack flow requires separate ownership evidence
+PASS fail-closed company payer requires recipient verification
+PASS fail-closed USOC participant has independent payer obligation
+PASS lost HTTP response after full multi-enrollment COMMIT may reuse same receipt
+PASS multi-enrollment replay cannot infer fund plan from unrelated prior CHARGE
+PASS multi-receipt replay asks SIF for the original split rather than repartitioning
+PASS direct line alone is insufficient for installment without exact ORIGIN
+PASS installment without any SIF enrollment link denies arbitrary client target
+PASS installment rejects malformed relation instead of coercing to ID 11
+PASS installment rejects malformed direct line instead of coercing to ID 11
+PASS installment selected ID must belong to projected SIF lines or relations
+PASS installment requires ORIGIN and rejects relation type NULL
+PASS installment refuses relation for another invoice
+PASS installment accepted when ORIGIN relation belongs to this invoice
+UC002 full-only multi-enrollment plan: 42 passed, 0 failed
+PASS complete SIF view preserves ordinary one-enrollment decision
+PASS fail-closed missing payments
+PASS fail-closed null payments
+PASS fail-closed scalar payments
+PASS fail-closed missing lines
+PASS fail-closed null lines
+PASS fail-closed missing relations
+PASS fail-closed malformed relations
+PASS fail-closed malformed resolved relations
+PASS fail-closed missing invoice total
+PASS fail-closed missing totals structure
+PASS fail-closed payment row is not an array
+PASS fail-closed payment status is missing
+PASS fail-closed payment status is empty
+PASS fail-closed confirmed charge missing allocation
+PASS fail-closed confirmed zero allocation
+PASS fail-closed unknown confirmed movement type
+PASS fail-closed negative net cash after refund without charge
+PASS incomplete payment rows remain in chronological read view
+PASS well-formed pending movement remains visible but does not reduce outstanding
+PASS overpaid historical invoice does not allow creating another payment
+PASS claim wins mixed origin PACK / CLAIM
+PASS claim wins mixed origin GRUP / RECLAMACIO
+PASS claim wins mixed origin EMPRESA / CLAIM
+PASS claim wins mixed origin RECLAMACIO / PACK
+PASS claim cannot be encoded for ordinary registerPayment even if another type is present
+PASS direct claim survives missing resolved origin graph
+PASS resolved ancestor claim overrides direct PACK
+UC002 SIF read-integrity gate: 28 passed, 0 failed
+PASS read adapter gates before dependencies
+PASS read adapter GET -> 503 / no mutation
+PASS read adapter POST -> 503 / no mutation
+PASS read adapter PUT -> 503 / no mutation
+UC002 detail read cutover: 4 passed, 0 failed
+PASS missing HTTP status never fabricates confirmation/rollback or retries
+PASS string HTTP status never fabricates confirmation/rollback or retries
+PASS redirect never fabricates confirmation/rollback or retries
+PASS server failure never fabricates confirmation/rollback or retries
+PASS logical refusal never fabricates confirmation/rollback or retries
+PASS truthy nonboolean ok never fabricates confirmation/rollback or retries
+PASS missing ok never fabricates confirmation/rollback or retries
+PASS missing receipt never fabricates confirmation/rollback or retries
+PASS invalid receipt never fabricates confirmation/rollback or retries
+PASS missing reuse status never fabricates confirmation/rollback or retries
+PASS string reuse status never fabricates confirmation/rollback or retries
+PASS non-acknowledgement remains unknown
+PASS non-acknowledgement remains unknown
+PASS non-acknowledgement remains unknown
+PASS transport failure cannot prove rollback and is never retried
+PASS created UUID confirmed
+PASS reused UUID confirmed without new mutation
+PASS post-COMMIT refresh throw preserves receipt and never repeats command
+PASS post-COMMIT refresh null preserves receipt and never repeats command
+PASS post-COMMIT refresh untrusted preserves receipt and never repeats command
+PASS post-COMMIT refresh valid preserves receipt and never repeats command
+UC002 command result: 21 passed, 0 failed
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS reject malformed search criteria
+PASS document combines billing and authoritative WEB enrollment, deduplicating UUID
+PASS gift combines immutable gift source and historical invoice
+PASS unknown gift is empty without authorizing issuance
+PASS numeric visible invoice preserves leading zeroes and uses safe legacy integer
+PASS truncated results never claim complete absence
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS partial SIF response fails closed
+PASS contradictory snapshots for same UUID require fresh search
+PASS incomplete WEB response blocks the whole search
+PASS incomplete WEB response blocks the whole search
+PASS incomplete WEB response blocks the whole search
+PASS incomplete WEB response blocks the whole search
+PASS WEB outage cannot become zero SIF invoices
+PASS WEB enrollments use bounded parameterized SELECT and close resource
+PASS too many enrollments cannot silently truncate
+PASS gift lookup preserves unrelated-invoice null
+PASS duplicate gift code is a conflict, never first-match guess
+PASS read access does not require edit access
+PASS current ACL denies unauthorized read/write
+PASS current ACL denies unauthorized read/write
+PASS current ACL denies unauthorized read/write
+PASS current ACL denies unauthorized read/write
+PASS editor requires both current read and edit permission
+PASS bounded strict JSON request parsing
+PASS bounded strict JSON request parsing
+PASS bounded strict JSON request parsing
+PASS bounded strict JSON request parsing
+PASS bounded strict JSON request parsing
+PASS JSON object with charset accepted
+PASS standalone page has all actual JS search targets
+UC002 search/channel: 51 passed, 0 failed
+PASS explicit enrollment discounts allow net partial receipt
+PASS explicit discounts allow full net receipt
+PASS gross amount cannot override net invoice balance
+PASS unlinked still requires attribution review
+PASS different enrollment still requires attribution review
+PASS second gross still requires attribution review
+PASS duplicate line still requires attribution review
+PASS net mismatch still requires attribution review
+PASS price/discount order does not change the plan
+PASS multi-enrollment discount partial delegates the split to locked SIF
+PASS multi-enrollment net full receipt delegates exact shares to SIF
+PASS following confirmed receipt also requires authoritative fund balances
+UC002 explicit discount: 12 passed, 0 failed
+PASS reader authenticates without serialized Intranet and cannot edit
+PASS write requires live edit permission
+PASS role refresh revokes a previously serialized grant
+PASS current reader/editor roles permit a payment command
+PASS duplicate route policy is a denial
+PASS unverified session never obtains an actor
+PASS same session/scope POST token accepted
+PASS other scope cannot reuse payment token
+PASS GET cannot use payment CSRF
+PASS expired payment token is denied
+PASS configured same-origin AJAX accepted
+PASS foreign origin denied even with AJAX marker
+PASS AJAX marker alone cannot establish origin
+UC002 access runtime fixtures: 13 passed, 0 failed
+
+$ node branch/intranet/tests/uc002-read-integrity-ui.test.cjs
+exit=0
+PASS trusted SIF view renders enabled form
+PASS untrusted view shows warning and disables submit
+PASS missing integrity flag also disables submit
+PASS reader sees history but cannot register
+PASS untrusted payment never sends any AJAX
+PASS reused confirmed receipt is success even without a new mutation
+PASS ambiguous acknowledgement preserves command and never announces success
+PASS ordinary route refusal still displays its route without resetting command
+PASS complete script bootstraps its own page without legacy dispatcher/network
+PASS read-only actor and concurrent submit cannot dispatch a payment
+UC002 read-integrity UI: 10 passed, 0 failed
+
+$ python3 branch/intranet/tests/uc002-http-boundaries.py
+exit=0
+PASS GET /alumnes-pagaments.php: 503, no session cookie
+PASS POST /alumnes-pagaments.php: 503, no session cookie
+PASS PUT /alumnes-pagaments.php: 503, no session cookie
+PASS DELETE /alumnes-pagaments.php: 503, no session cookie
+PASS HEAD /alumnes-pagaments.php: 503, no session cookie
+PASS GET /ajax/alumnes/buscarInfomacioPagament.php: 503, no session cookie
+PASS POST /ajax/alumnes/buscarInfomacioPagament.php: 503, no session cookie
+PASS PUT /ajax/alumnes/buscarInfomacioPagament.php: 503, no session cookie
+PASS DELETE /ajax/alumnes/buscarInfomacioPagament.php: 503, no session cookie
+PASS HEAD /ajax/alumnes/buscarInfomacioPagament.php: 503, no session cookie
+PASS GET /ajax/alumnes/mostrarModalInfoPag.php: 503, no session cookie
+PASS POST /ajax/alumnes/mostrarModalInfoPag.php: 503, no session cookie
+PASS PUT /ajax/alumnes/mostrarModalInfoPag.php: 503, no session cookie
+PASS DELETE /ajax/alumnes/mostrarModalInfoPag.php: 503, no session cookie
+PASS HEAD /ajax/alumnes/mostrarModalInfoPag.php: 503, no session cookie
+PASS GET /ajax/alumnes/efectuarPagament.php: 503, no session cookie
+PASS POST /ajax/alumnes/efectuarPagament.php: 503, no session cookie
+PASS PUT /ajax/alumnes/efectuarPagament.php: 503, no session cookie
+PASS DELETE /ajax/alumnes/efectuarPagament.php: 503, no session cookie
+PASS HEAD /ajax/alumnes/efectuarPagament.php: 503, no session cookie
+PASS GET /ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+PASS POST /ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+PASS PUT /ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+PASS DELETE /ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+PASS HEAD /ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+PASS GET /ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+PASS POST /ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+PASS PUT /ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+PASS DELETE /ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+PASS HEAD /ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php: 410, no session cookie
+UC002 loopback HTTP boundaries: 30 passed, 0 failed
+
+$ php branch/sif/tests/run-uc002-net-capacity-offline.php
+exit=0
+PASS one stable gross anchor with exact cumulative net discounts
+PASS immutable row order does not alter anchor or capacity
+PASS one-cent net capacity stays exact
+PASS two positive rejected
+PASS zero rejected
+PASS other enrollment rejected
+PASS generic discount rejected
+PASS duplicate rejected
+PASS bool ID rejected
+PASS overflow ID rejected
+PASS negative net rejected
+PASS missing total rejected
+PASS float total rejected
+PASS subcent corruption is not rounded
+PASS repository requires transaction before reading discount capacity
+PASS repository locks actual source lines and returns net capacity
+PASS real allocation service refuses gross-only capacity before ledger INSERT
+PASS confirmed replay with original net plan preserves movement without INSERT
+PASS money attributed directly to a discount line requires review before reuse
+UC002 net capacity: 19 passed, 0 failed
+
+$ php branch/sif/tests/run-uc002-ordered-enrollment-offline.php
+exit=0
+PASS receipt 80 consumes 60 then 20 by numeric enrollment order
+PASS next receipt uses only remaining 30 on second enrollment
+PASS replay preserves original 60+20 rather than current pending balances
+PASS historical receipt without original funds is not reconstructed
+PASS invoice-wide payment totals cannot hide missing enrollment funds
+PASS overpayment is rejected without a payment writer
+PASS PACK relation requires dedicated shared route
+PASS special route or browser split cannot use ordinary derivation
+PASS special route or browser split cannot use ordinary derivation
+PASS special route or browser split cannot use ordinary derivation
+PASS special route or browser split cannot use ordinary derivation
+PASS one cent is preserved and zero-balance enrollment skipped
+PASS malformed locked balances fail closed
+PASS malformed locked balances fail closed
+PASS malformed locked balances fail closed
+UC002 ordered enrollment: 15 passed, 0 failed
+
+$ php repo/sif/tests/run-uc002-receipt-unit.php
+exit=0
+[PASS] Prisma\Sif\Tests\Unit\PaymentRegistrationReceiptGuardTest::testManualAndTransferWithoutReceiptIdentityAreRejected
+[PASS] Prisma\Sif\Tests\Unit\PaymentRegistrationReceiptGuardTest::testBankProviderAndOrderIdentityEachAuthorizeTheContract
+[PASS] Prisma\Sif\Tests\Unit\PaymentRegistrationReceiptGuardTest::testOtherMovementMethodsAreHandledByDedicatedRoutePolicy
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testValidBoundaries
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testInvalidOptionalFieldsAreRejected
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testOptionalActorAndReasonBoundaries
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testEmptyAuthenticatedRoleCanBeAuditedAsNull
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testOptionalNullFieldsAreAllowed
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testRequiredIdentifiersAreBounded
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testAuditUsesEffectiveAuthorizedRoleInsteadOfFirstRole
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testAuditRejectsEffectiveRoleNotGrantedToActor
+[PASS] Prisma\Sif\Tests\Unit\PaymentAuditFieldLimitsTest::testInvalidAuditFieldsAreValidationErrorsNotServerFailures
+[PASS] Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::testProviderOnlyReceivesItsOwnUniqueClaim
+[PASS] Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::testBankReceiptPreservesCanonicalAndLegacyAlias
+[PASS] Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::testAllThreeExternalReceiptIdentifiersAreRetained
+[PASS] Prisma\Sif\Tests\Unit\PaymentReceiptIdentityTest::testProviderIdentifierCannotContradictStoredPaymentMetadata
+[PASS] Prisma\Sif\Tests\Unit\PaymentDuplicateKeyClassificationTest::testRecognizesOnlySupportedIdempotencyAndReceiptConstraints
+[PASS] Prisma\Sif\Tests\Unit\PaymentDuplicateKeyClassificationTest::testDoesNotTreatUnrelatedPrimaryCollisionsAsPaymentRetries
+[PASS] Prisma\Sif\Tests\Unit\PaymentDuplicateKeyClassificationTest::testRequiresMySqlDuplicateIntegrityError
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testHistoricalBankAliasReturnsExistingPaymentWithoutWriting
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testProviderReferenceFallbackUsesActualProviderColumn
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testDifferentPaymentsClaimingBankAliasesAreRejected
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testContradictoryProviderMetadataIsRejectedWithoutWrite
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testClaimCannotHideAnotherPaymentWithSameStoredReference
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptLookupTest::testClaimCannotHideDuplicateHistoricalReferences
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptClaimTransactionTest::testRejectsClaimOutsideTransaction
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptClaimTransactionTest::testMultipleIdentifiersPersistWithOnePayment
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptClaimTransactionTest::testHistoricalBankAliasDoesNotCreateSecondClaim
+[PASS] Prisma\Sif\Tests\Unit\PaymentExternalReceiptClaimTransactionTest::testConflictAfterFirstIdentifierRollsBackEntireAliasSet
+UC-002 receipt units: 29 passed, 0 failed
+
+$ php repo/sif/tests/run-uc002-confirmed-balance-offline.php
+exit=0
+Confirmed payment balance: 9 passed, 0 failed
+
+$ php repo/sif/tests/run-uc002-audit-context-offline.php
+exit=0
+UC-002 audit context: 9 passed, 0 failed
+
+$ php repo/sif/tests/run-uc002-receipt-guard-offline.php
+exit=0
+3 passed, 0 failed
+
+$ php repo/sif/tests/run-uc002-payment-status-strict-cents.php
+exit=0
+Payment statuses: 11 passed, 0 failed
+
+Final source check after canonical IMPORT_ASSIGNAT verification and payload pipeline case
+PASS receipt 80 consumes 60 then 20 by numeric enrollment order
+PASS next receipt uses only remaining 30 on second enrollment
+PASS replay preserves original 60+20 rather than current pending balances
+PASS historical receipt without original funds is not reconstructed
+PASS invoice-wide payment totals cannot hide missing enrollment funds
+PASS overpayment is rejected without a payment writer
+PASS PACK relation requires dedicated shared route
+PASS special route or browser split cannot use ordinary derivation
+PASS special route or browser split cannot use ordinary derivation
+PASS special route or browser split cannot use ordinary derivation
+PASS special route or browser split cannot use ordinary derivation
+PASS one cent is preserved and zero-balance enrollment skipped
+PASS malformed locked balances fail closed
+PASS malformed locked balances fail closed
+PASS malformed locked balances fail closed
+PASS actual workspace payload passes canonical validation before and after SIF derivation
+UC002 ordered enrollment: 16 passed, 0 failed
+exit=0
+No syntax errors detected in branch/intranet/Uc002PaymentSearch.php
+No syntax errors detected in branch/intranet/Uc002PaymentWebLookup.php
+No syntax errors detected in branch/intranet/Uc002PaymentAccess.php
+No syntax errors detected in branch/intranet/Uc002PaymentPageView.php
+No syntax errors detected in branch/intranet/SifPaymentWorkspace.php
+No syntax errors detected in branch/intranet/alumnes-pagaments.php
+No syntax errors detected in branch/intranet/ajax/alumnes/buscarInfomacioPagament.php
+No syntax errors detected in branch/intranet/ajax/alumnes/mostrarModalInfoPag.php
+No syntax errors detected in branch/intranet/ajax/alumnes/efectuarPagament.php
+No syntax errors detected in branch/intranet/tests/uc002-search-and-channel-test.php
+No syntax errors detected in branch/intranet/tests/uc002-explicit-discount-test.php
+No syntax errors detected in branch/intranet/tests/uc002-access-runtime-test.php
+No syntax errors detected in branch/intranet/tests/uc002-multi-enrollment-full-payment-test.php
+No syntax errors detected in branch/sif/src/Domain/EnrollmentInvoiceNetCapacity.php
+No syntax errors detected in branch/sif/src/Repository/EnrollmentFundMovementRepository.php
+No syntax errors detected in branch/sif/src/Service/PaymentEnrollmentFundAllocationService.php
+No syntax errors detected in branch/sif/src/Service/OrderedEnrollmentPaymentPlan.php
+No syntax errors detected in branch/sif/public/api/payments/register.php
+No syntax errors detected in branch/sif/tests/run-uc002-net-capacity-offline.php
+No syntax errors detected in branch/sif/tests/run-uc002-ordered-enrollment-offline.php
+PASS node --check branch/intranet/js/alumnes-pagaments.js
+PASS bash -n branch/intranet/tests/run-uc002-tombstones.sh
+blob c74cba588f04d6fa9ce4f57c5d482edb2f3d8760 intranet/Uc002PaymentSearch.php
+blob f59795526a013d409ac0e12d57ab0a050ae74b9c intranet/Uc002PaymentWebLookup.php
+blob fde91a68c98b81b520a16ce63abd9bceccee57fd intranet/Uc002PaymentAccess.php
+blob b295e208f10c62d2900083c997242c5788a03643 intranet/Uc002PaymentPageView.php
+blob 3ca894c5645e7876fd3c5f884b0a8aeb7f6b141f intranet/SifPaymentWorkspace.php
+blob 85257ab5a567eb469fa14d4a407da94b402d12e5 intranet/alumnes-pagaments.php
+blob b933d87c07e7a37bc5193c5fa164d02ed8e046f7 intranet/css/alumnes-pagaments.css
+blob 593274547b5f52ad4a5f2d73170c7727842b2dc3 intranet/ajax/alumnes/buscarInfomacioPagament.php
+blob 8e98fb527e0ccd67b6fefa5d60645a7dd89af179 intranet/ajax/alumnes/mostrarModalInfoPag.php
+blob 69bfa46f99740468bde17effce3670d8a622e13b intranet/ajax/alumnes/efectuarPagament.php
+blob 9f28f9f50c5cb4a6fa1344004b746fd4a130e5a6 intranet/js/alumnes-pagaments.js
+blob b453787e8b254234fe499b0eab33e6d7b2238276 intranet/tests/run-uc002-tombstones.sh
+blob cf4e006567653df8f1a70181c989f04a64d8ba08 intranet/tests/uc002-search-and-channel-test.php
+blob 7e953445eb042c632d7d4cbbcfbff4c33be80e22 intranet/tests/uc002-explicit-discount-test.php
+blob 92ad729ef33a326d3580001cf2313ecf145f10da intranet/tests/uc002-access-runtime-test.php
+blob bd3310958f13fbc2865f12f21d7ca7ddaa3559f4 intranet/tests/uc002-http-boundaries.py
+blob 4dd6b83988f8d6b858337e97067b388fa628b157 intranet/tests/uc002-read-integrity-ui.test.cjs
+blob 221d58a5cf48069bd00ab8cd3e0f6a894b4040e0 intranet/tests/uc002-multi-enrollment-full-payment-test.php
+blob 8351561cee395c277a3e3eb63234ebfe761682f7 sif/src/Domain/EnrollmentInvoiceNetCapacity.php
+blob dba44f416f728ae7948878738a4a38b66056f0d8 sif/src/Repository/EnrollmentFundMovementRepository.php
+blob b8a9ec969e5612e45ea2df3edcfb7ecb7fa06d27 sif/src/Service/PaymentEnrollmentFundAllocationService.php
+blob 5abf3619ac0790b7711c82441268afc4f04256db sif/src/Service/OrderedEnrollmentPaymentPlan.php
+blob 5ce1cbca1a60c0aa0134a518f4f6a9374b0405f5 sif/public/api/payments/register.php
+blob 6258fea9e7609448b2750f5477c799481a06371d sif/tests/run-uc002-net-capacity-offline.php
+blob 3e3f4864054da65e02a2eca437cb0d558e2a6aa9 sif/tests/run-uc002-ordered-enrollment-offline.php
+blob 0152273971c4ca6c868068b1e66f5743761ad812 documentacio/04-casos-us/UC-002/2026-10-16-canal-ordinari-i-repartiment.md
+blob 761d6b118fc73f46b5bab332179a7f3097d527d8 documentacio/04-casos-us/UC-002/2026-10-15-reauditoria-confirmed-workspace.md
+blob 1dae3c60ceab8acc4cfc8572f1a01f434be3b3d1 documentacio/04-casos-us/UC-002/README.md

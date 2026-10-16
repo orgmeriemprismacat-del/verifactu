@@ -22,41 +22,19 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/LegacyInvoiceReadContext.php';
+require_once $root . '/Uc002PaymentAccess.php';
+require_once $root . '/IntranetMutationCsrf.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/SifInternalApiClient.php';
 require_once $root . '/SifPaymentWorkspace.php';
 require_once $root . '/SifPaymentCommandResult.php';
 
-$user = null;
-$intranet = null;
-
 try {
-    [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/pagaments/');
+    [$actorId, $roles] = Uc002PaymentAccess::open(true);
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
-    LegacyInvoiceMutationAuthorization::assertCanEdit(
-        $user,
-        $intranet,
-        '/alumnes/pagaments/'
-    );
-
-    $csrfSession = trim((string) ($_SESSION['csrf_alumnes_pagaments'] ?? ''));
-    $csrfReceived = trim((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
-    if ($csrfSession === ''
-        || $csrfReceived === ''
-        || !hash_equals($csrfSession, $csrfReceived)
-    ) {
-        throw new RuntimeException('Token CSRF de pagaments no vàlid', 403);
-    }
-
-    [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
-
-    $rawBody = file_get_contents('php://input');
-    $input = json_decode($rawBody === false ? '' : $rawBody, true);
-    if (!is_array($input)) {
-        throw new InvalidArgumentException('JSON no vàlid', 400);
-    }
+    IntranetMutationCsrf::assertValid(Uc002PaymentAccess::CSRF_SCOPE, $_SERVER);
+    $input = Uc002PaymentAccess::readJson((string) file_get_contents('php://input', false, null, 0, 16385), (string) ($_SERVER['CONTENT_TYPE'] ?? ''));
 
     $client = new SifInternalApiClient();
     $action = strtoupper(trim((string) ($input['action'] ?? 'REGISTER_PAYMENT')));
@@ -226,7 +204,7 @@ try {
             ) {
                 throw new RuntimeException('No es pot rellegir la factura SIF', 502);
             }
-            return SifPaymentWorkspace::projectInvoiceView($fresh);
+            return ['ok' => true, 'can_register_payment' => true] + SifPaymentWorkspace::projectInvoiceView($fresh);
         }
     );
     $status = (int) $response['_http_status'];
@@ -260,7 +238,5 @@ try {
             ? 'No s’ha pogut executar el cobrament SIF'
             : $exception->getMessage(),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-} finally {
-    LegacyInvoiceReadContext::persist($user, $intranet);
 }
 

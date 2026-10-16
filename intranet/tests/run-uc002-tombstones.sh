@@ -65,3 +65,7 @@ php "$root/tests/uc002-detail-read-boundary-test.php"
 # Acknowledged writes survive a failed follow-up read; ambiguous commands are not retried.
 php -l "$root/SifPaymentCommandResult.php" >/dev/null
 php "$root/tests/uc002-command-result-test.php"
+
+php "$root/tests/uc002-search-and-channel-test.php"
+php "$root/tests/uc002-explicit-discount-test.php"
+php "$root/tests/uc002-access-runtime-test.php"

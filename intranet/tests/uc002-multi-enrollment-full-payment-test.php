@@ -143,9 +143,15 @@ multiCase('trusted line order not an arbitrary browser-selected split', function
     expectMulti(['40.00','60.00'],array_column($p['enrollment_allocations'],'amount'));
 });
 
+foreach (['40.00', '99.99'] as $partial) {
+    multiCase('partial receipt requests locked server order ' . $partial, function () use ($partial): void {
+        $context = SifPaymentWorkspace::projectInvoiceView(multiFixture());
+        $payload = SifPaymentWorkspace::buildPaymentPayload($context, multiForm($partial), 'operator-7');
+        expectMulti(true, $payload['derive_enrollment_order']);
+        expectMulti(false, isset($payload['enrollment_allocations']));
+    });
+}
 $invalid = [
-    'partial receipt 40 for 100' => [static function (&$v):void {}, '40.00'],
-    'one cent short' => [static function (&$v):void {}, '99.99'],
     'overpaid invoice' => [static function (&$v):void {}, '100.01'],
     'prior confirmed installment' => [static function (&$v):void {$v['payments'][]=['TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','IMPORT_ASSIGNAT'=>'10.00'];}, '90.00'],
     'pending payment cannot be ignored' => [static function (&$v):void {$v['payments'][]=['TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'PENDING','IMPORT_ASSIGNAT'=>'30.00'];}, '100.00'],
@@ -205,7 +211,7 @@ multiCase('multi-enrollment replay cannot infer fund plan from unrelated prior C
     $decision=multiDecision($v);
     expectMulti('ROUTE_UC104',$decision['action']);
 });
-multiCase('two unrelated historical receipts never qualify as one full replay', function (): void {
+multiCase('multi-receipt replay asks SIF for the original split rather than repartitioning', function (): void {
     $v=multiFixture();
     $v['payments']=[
         ['UUID_PAYMENT'=>'33333333-3333-4333-8333-333333333333',
@@ -216,7 +222,9 @@ multiCase('two unrelated historical receipts never qualify as one full replay', 
           'REFERENCIA_BANCARIA'=>'OTHER-RECEIPT','IMPORT_ASSIGNAT'=>'40.00'],
     ];
     $decision=multiDecision($v,'60.00');
-    expectMulti('REVIEW_ENROLLMENT_ATTRIBUTION',$decision['action']);
+    expectMulti('REGISTER_PAYMENT',$decision['action']);
+    expectMulti(true, $decision['derive_enrollment_order']);
+    expectMulti([], $decision['enrollment_allocations']);
 });
 
 multiCase('direct line alone is insufficient for installment without exact ORIGIN', function (): void {

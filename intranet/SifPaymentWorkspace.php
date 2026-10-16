@@ -220,6 +220,7 @@ final class SifPaymentWorkspace
         // can be attributed without an operator-supplied distribution plan.
         // The SIF rechecks the plan and the remaining capacity under locks.
         $plan = [];
+        $deriveOrder = false;
         if (($input['is_installment'] ?? false) !== true) {
             $attribution = self::ordinaryEnrollmentAttribution($context, $amount, $replayCandidate);
             if (($attribution['requires_review'] ?? false) === true) {
@@ -232,6 +233,7 @@ final class SifPaymentWorkspace
                 ];
             }
             $plan = $attribution['plan'];
+            $deriveOrder = ($attribution['derive_enrollment_order'] ?? false) === true;
         }
 
         return [
@@ -244,6 +246,7 @@ final class SifPaymentWorkspace
             'mutation_allowed' => true,
             'amount' => $amount,
             'enrollment_allocations' => $plan,
+            'derive_enrollment_order' => $deriveOrder,
             'replay_candidate' => $replayCandidate,
         ];
     }
@@ -339,6 +342,9 @@ final class SifPaymentWorkspace
         } elseif (($decision['enrollment_allocations'] ?? []) !== []) {
             // Derived from SIF invoice/line/relations, never from browser input.
             $payload['enrollment_allocations'] = $decision['enrollment_allocations'];
+        }
+        if (($decision['derive_enrollment_order'] ?? false) === true) {
+            $payload['derive_enrollment_order'] = true;
         }
 
         foreach ([
@@ -628,16 +634,61 @@ final class SifPaymentWorkspace
         // Partial receipts, discounts and historical fund movements still
         // require an operator-approved, SIF-verified distribution instead.
         if (count($sourceIds) > 1 && count($lines) > 1) {
-            return self::completeMultiEnrollmentAttribution(
+            $complete = self::completeMultiEnrollmentAttribution(
                 $context, $amount, $sourceIds, $replayCandidate
             );
+            if (($complete['requires_review'] ?? true) === false) return $complete;
+            // Validate immutable line topology without inventing a partial
+            // split from invoice-wide payments. SIF derives the shares using
+            // locked per-enrollment funds and preserves original replay shares.
+            foreach ((array) ($context['payments'] ?? []) as $payment) {
+                if (!is_array($payment) || ($payment['ESTAT'] ?? null) !== 'CONFIRMED'
+                    || !is_string($payment['UUID_PAYMENT'] ?? null)
+                    || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $payment['UUID_PAYMENT']) !== 1
+                ) return self::attributionReview();
+            }
+            $shape = $context;
+            $shape = self::netEnrollmentShape($shape, $sourceIds);
+            if ($shape === null) return self::attributionReview();
+            $shape['payments'] = [];
+            $shape['financial']['paid'] = '0.00';
+            $shape['financial']['outstanding'] = $shape['financial']['total'];
+            $valid = self::completeMultiEnrollmentAttribution($shape, self::money($shape['financial']['total']), $sourceIds);
+            if (($valid['requires_review'] ?? true) !== false) return self::attributionReview();
+            return ['requires_review' => false, 'plan' => [], 'derive_enrollment_order' => true];
         }
-        if (count($sourceIds) !== 1 || count($lines) !== 1) {
+        if (count($sourceIds) !== 1) {
             return self::attributionReview();
         }
 
         $idInsc = (int) array_key_first($sourceIds);
-        $line = $lines[0];
+        $line = $lines[0] ?? [];
+        if (count($lines) > 1) {
+            // A frozen gross price and explicit discounts may share the same
+            // enrollment. Never infer ownership for a generic DESCOMPTE line.
+            $anchor = null;
+            $net = 0;
+            $seen = [];
+            try {
+                foreach ($lines as $candidate) {
+                    $id = self::positiveId($candidate['ID'] ?? null);
+                    if ($id === null || isset($seen[$id])
+                        || ($candidate['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO'
+                        || self::positiveId($candidate['SOURCE_ID'] ?? null) !== $idInsc
+                    ) return self::attributionReview();
+                    $seen[$id] = true;
+                    $cents = self::cents(self::money($candidate['TOTAL'] ?? null));
+                    if ($cents > 0) {
+                        if ($anchor !== null) return self::attributionReview();
+                        $anchor = $candidate;
+                    } elseif ($cents === 0) return self::attributionReview();
+                    $net += $cents;
+                }
+            } catch (InvalidArgumentException) { return self::attributionReview(); }
+            if ($anchor === null || $net <= 0) return self::attributionReview();
+            $line = $anchor;
+            $line['TOTAL'] = self::amount($net);
+        }
         $lineId = self::positiveId($line['ID'] ?? null);
         $uuid = trim((string) ($context['invoice']['uuid_factura'] ?? ''));
         if ($lineId === null || $uuid === '' || self::cents($amount) <= 0) {
@@ -676,6 +727,52 @@ final class SifPaymentWorkspace
                 'order' => 1,
             ]],
         ];
+    }
+
+    /** Projection only: one positive line and explicit same-enrollment discounts. */
+    private static function netEnrollmentShape(array $context, array $sourceIds): ?array
+    {
+        $groups = $lineOwners = $seenOrder = [];
+        $uuid = $context['invoice']['uuid_factura'] ?? '';
+        try {
+            foreach ($context['lines'] as $line) {
+                $id = self::positiveId($line['SOURCE_ID'] ?? null);
+                $lineId = self::positiveId($line['ID'] ?? null);
+                $order = self::positiveId($line['ORDRE'] ?? null);
+                if (($line['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO' || $id === null || !isset($sourceIds[$id])
+                    || $lineId === null || isset($lineOwners[$lineId]) || $order === null || isset($seenOrder[$order])
+                    || (isset($line['UUID_FACTURA']) && $line['UUID_FACTURA'] !== $uuid)
+                ) return null;
+                $seenOrder[$order] = true;
+                $lineOwners[$lineId] = $id;
+                $value = self::cents(self::money($line['TOTAL'] ?? null));
+                if ($value === 0) return null;
+                $groups[$id]['net'] = ($groups[$id]['net'] ?? 0) + $value;
+                if ($value > 0) {
+                    if (isset($groups[$id]['anchor'])) return null;
+                    $groups[$id]['anchor'] = $line;
+                }
+            }
+        } catch (InvalidArgumentException) { return null; }
+        $context['lines'] = [];
+        foreach ($groups as $id => $group) {
+            if (!isset($group['anchor']) || $group['net'] <= 0) return null;
+            $line = $group['anchor'];
+            $line['TOTAL'] = self::amount($group['net']);
+            $context['lines'][] = $line;
+        }
+        // Validate every explicit relation against the original line owner,
+        // then point the temporary topology check at the stable gross anchor.
+        $key = array_key_exists('resolved_relations', $context) ? 'resolved_relations' : 'relations';
+        foreach ($context[$key] as &$relation) {
+            if (($relation['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO' || !isset($relation['ID_FACTURA_LINIA'])) continue;
+            $lineId = self::positiveId($relation['ID_FACTURA_LINIA']);
+            $id = self::positiveId($relation['SOURCE_ID'] ?? null);
+            if ($lineId === null || $id === null || ($lineOwners[$lineId] ?? null) !== $id || !isset($groups[$id]['anchor'])) return null;
+            $relation['ID_FACTURA_LINIA'] = $groups[$id]['anchor']['ID'];
+        }
+        unset($relation);
+        return $context;
     }
 
     /**

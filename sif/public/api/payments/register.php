@@ -21,6 +21,7 @@ use Prisma\Sif\Service\PaymentOutcomeMapper;
 use Prisma\Sif\Service\PaymentRegistrationReceiptGuard;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -181,6 +182,16 @@ try {
     ))->run(
         $auditContext,
         static function (\PDO $txDb) use ($service, $payload, $funds, $installmentFunds): array {
+            if (array_key_exists('derive_enrollment_order', $payload) && !is_bool($payload['derive_enrollment_order'])) {
+                throw SifException::validation('Invalid ordered enrollment attribution selector');
+            }
+            if (($payload['derive_enrollment_order'] ?? false) === true) {
+                $payload = (new PaymentPayloadValidator())->validate($payload);
+                $payload = (new OrderedEnrollmentPaymentPlan(
+                    new EnrollmentFundMovementRepository(new UuidGenerator()),
+                    new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+                ))->derive($txDb, $payload);
+            }
             $funds->assertAttributionContract($payload, $txDb);
             $hasInstallment = false;
             foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
@@ -216,3 +227,4 @@ try {
         'error' => $outcomes->publicMessage($exception),
     ], $outcomes->status($exception));
 }
+

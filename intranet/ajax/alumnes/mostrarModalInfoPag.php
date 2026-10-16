@@ -28,37 +28,20 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/LegacyInvoiceReadContext.php';
+require_once $root . '/Uc002PaymentAccess.php';
+require_once $root . '/IntranetMutationCsrf.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/SifInternalApiClient.php';
 require_once $root . '/SifPaymentWorkspace.php';
 
-$user = null;
-$intranet = null;
 try {
-    [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/pagaments/');
+    [$actorId, $roles, $canEdit] = Uc002PaymentAccess::open();
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
-    $csrfSession = $_SESSION['csrf_alumnes_pagaments'] ?? null;
-    $csrfReceived = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
-    if (!is_string($csrfSession) || strlen($csrfSession) !== 64
-        || !is_string($csrfReceived)
-        || !hash_equals($csrfSession, $csrfReceived)
-    ) {
-        throw new RuntimeException('Token CSRF de pagaments no vàlid', 403);
-    }
-    [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
+    IntranetMutationCsrf::assertValid(Uc002PaymentAccess::CSRF_SCOPE, $_SERVER);
 
-    $contentType = strtolower(trim((string) ($_SERVER['CONTENT_TYPE'] ?? '')));
-    if (!str_starts_with($contentType, 'application/json')) {
-        throw new InvalidArgumentException('Content-Type ha de ser JSON', 415);
-    }
-    $raw = file_get_contents('php://input', false, null, 0, 8193);
-    if (!is_string($raw) || strlen($raw) > 8192) {
-        throw new InvalidArgumentException('Petició massa gran', 413);
-    }
-    $payload = json_decode($raw, true);
-    if (!is_array($payload) || !is_string($payload['uuid_factura'] ?? null)) {
+    $payload = Uc002PaymentAccess::readJson((string) file_get_contents('php://input', false, null, 0, 16385), (string) ($_SERVER['CONTENT_TYPE'] ?? ''));
+    if (!is_string($payload['uuid_factura'] ?? null)) {
         throw new InvalidArgumentException('Consulta de factura no vàlida', 422);
     }
     $uuidFactura = strtolower(trim($payload['uuid_factura']));
@@ -72,12 +55,14 @@ try {
     $response = (new SifInternalApiClient())->viewInvoice($actorId, $roles, $uuidFactura);
     $status = (int) ($response['_http_status'] ?? 0);
     unset($response['_http_status']);
-    if ($status < 200 || $status >= 300 || ($response['ok'] ?? null) !== true) {
+    if ($status < 200 || $status >= 300 || ($response['ok'] ?? null) !== true
+        || ($response['invoice']['uuid_factura'] ?? null) !== $uuidFactura) {
         throw new RuntimeException('No es pot rellegir el document al SIF', 502);
     }
 
     $workspace = SifPaymentWorkspace::projectInvoiceView($response);
     $workspace['ok'] = true;
+    $workspace['can_register_payment'] = $canEdit;
     $workspace['mutation_contract'] = [
         'existing_invoice' => 'registerPayment',
         'invoice_before_payment' => 'registerPayment_only',
@@ -100,6 +85,4 @@ try {
             ? 'No s’ha pogut carregar el detall econòmic SIF'
             : $exception->getMessage(),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-} finally {
-    LegacyInvoiceReadContext::persist($user, $intranet);
 }

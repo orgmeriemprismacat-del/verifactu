@@ -2,9 +2,9 @@ let urlPagina = window.location.pathname.split('?')[0];
 let path = "/ajax/";
 
 $(document).bind("ajaxSend", function () {
-    mostrarModalLoading();
+    $('#pagaments').attr('aria-busy', 'true');
 }).bind("ajaxComplete", function () {
-    amagarLoadingModal();
+    $('#pagaments').attr('aria-busy', 'false');
 });
 
 function sifUuidV4() {
@@ -78,15 +78,13 @@ function sifAjaxJson(url, payload, options) {
 }
 
 function sifShowError(message) {
-    afegirHeaderModalError("Alerta");
-    afegirTextModalError(sifEscape(message || "S'ha produït un error"));
-    mostrarModalError();
+    $('#sif-payment-status').html('<div class="alert alert-danger">' +
+        sifEscape(message || "S'ha produït un error") + '</div>');
 }
 
 function sifShowSuccess(message) {
-    afegirHeaderModalSuccess("Operació registrada");
-    afegirTextModalSuccess(sifEscape(message || "El SIF ha registrat l'operació."));
-    mostrarModalSuccess();
+    $('#sif-payment-status').html('<div class="alert alert-success">' +
+        sifEscape(message || "El SIF ha registrat l'operació.") + '</div>');
 }
 
 function sifStatusBadge(label, value, successValues) {
@@ -100,7 +98,7 @@ function sifStatusBadge(label, value, successValues) {
 
 function renderSearchResults(response) {
     const $target = $('#resultats-cerca');
-    $target.empty().show();
+    $target.empty().prop('hidden', false).show();
 
     if (!response || response.ok !== true) {
         $target.html('<div class="alert alert-danger">No s’ha pogut consultar el SIF.</div>');
@@ -111,7 +109,7 @@ function renderSearchResults(response) {
     if (results.length === 0) {
         $target.html(
             '<div class="alert alert-warning">' +
-            '<strong>Factura SIF existent: NO.</strong><br>' +
+            '<strong>' + (response.has_more === true ? 'Consulta incompleta: cal afinar la cerca.' : 'No s’ha trobat cap factura amb aquest criteri.') + '</strong><br>' +
             'No es pot registrar cap cobrament des d’aquesta pantalla fins que el flux d’origen ' +
             '(curs, grup, pack, regal, USOC, empresa/responsable o reclamació) prepari l’emissió fiscal. ' +
             'Quan correspongui emetre factura i cobrar alhora, el servidor haurà d’executar ' +
@@ -203,6 +201,7 @@ function renderWorkspace($target, data) {
     const financial = data.financial || {};
     // A truncated SIF view cannot authorize a payment, even in a draft UI.
     const readIntegrity = data.read_integrity === true;
+    const canRegister = data.can_register_payment === true;
     const uuid = data.invoice.uuid_factura;
     const commandId = sifUuidV4();
     const today = sifTodayLocal();
@@ -246,7 +245,7 @@ function renderWorkspace($target, data) {
         '<h6>Cronologia de moviments</h6>' +
         paymentRowsHtml(data.payments) +
         '<hr>' +
-        '<form class="sif-payment-form" data-sif-read-integrity="' + (readIntegrity ? 'true' : 'false') + '" data-uuid="' + sifEscape(uuid) + '" data-command="' + sifEscape(commandId) + '">' +
+        '<form class="sif-payment-form" data-sif-can-register="' + (canRegister ? 'true' : 'false') + '" data-sif-read-integrity="' + (readIntegrity ? 'true' : 'false') + '" data-uuid="' + sifEscape(uuid) + '" data-command="' + sifEscape(commandId) + '">' +
         '<div class="form-row">' +
         '<div class="form-group col-md-2">' +
         '<label>Import</label>' +
@@ -314,7 +313,7 @@ function renderWorkspace($target, data) {
         'La reassignació o repartiment d’un cobrament existent correspon a UC-105 i conserva el mateix <code>UUID_PAYMENT</code>.' +
         '</div>' +
         '<button type="submit" class="btn btn-success sif-register-payment"' +
-        (readIntegrity ? '' : ' disabled') + '>Registrar cobrament al SIF</button> ' +
+        (readIntegrity && canRegister ? '' : ' disabled') + '>Registrar cobrament al SIF</button> ' +
         '<button type="button" class="btn btn-outline-secondary sif-route-reallocate">Reassignar/repartir (UC-105)</button>' +
         '</form>' +
         '<div class="sif-payment-result mt-3"></div>' +
@@ -337,6 +336,13 @@ function loadWorkspace(uuid, $target) {
 function registerWorkspacePayment($form) {
     if ($form.attr('data-sif-read-integrity') !== 'true') {
         sifShowError('La lectura SIF és incompleta; cal rellegir la factura abans de cobrar.');
+        return $.Deferred().reject().promise();
+    }
+    if ($form.attr('data-sif-can-register') !== 'true') {
+        sifShowError('Només tens permís de consulta de pagaments.');
+        return $.Deferred().reject().promise();
+    }
+    if ($form.data('sif-sending') === true) {
         return $.Deferred().reject().promise();
     }
     const uuid = $form.data('uuid');
@@ -379,6 +385,7 @@ function registerWorkspacePayment($form) {
         payload.uuid_credit = $form.find('.sif-credit').val().trim();
     }
 
+    $form.data('sif-sending', true);
     return sifAjaxJson(path + "alumnes/efectuarPagament.php", payload)
         .done(function (response) {
             const $result = $form.siblings('.sif-payment-result');
@@ -410,12 +417,21 @@ function registerWorkspacePayment($form) {
             );
 
             $form.data('command', sifUuidV4());
+            $form.find('input,select,button').prop('disabled', true);
             const $workspace = $form.closest('.sif-payment-workspace');
-            loadWorkspace(uuid, $workspace);
+            if (response.workspace && response.workspace.read_integrity === true) {
+                renderWorkspace($workspace, response.workspace);
+            } else {
+                $result.html('<div class="alert alert-success">Rebut confirmat al SIF: <strong>' +
+                    sifEscape(response.uuid_payment || '') + '</strong>.</div>' +
+                    '<div class="alert alert-warning">Cal tornar a obrir la situació econòmica per actualitzar el pendent. No tornis a registrar aquest rebut.</div>');
+            }
         })
         .fail(function (xhr) {
             const response = xhr.responseJSON || {};
             sifShowError(response.error || "No s'ha pogut registrar el cobrament.");
+        }).always(function () {
+            $form.data('sif-sending', false);
         });
 }
 
@@ -463,15 +479,8 @@ function renderReconciliation(response) {
     $target.html(html).show();
 }
 
-var requestMain = $.ajax({
-    url: "/ajax/mostrarMain.php",
-    method: "GET",
-    data: { url: urlPagina },
-    dataType: "html"
-});
-
-requestMain.done(function (message) {
-    $('.mainpanel').html(message);
+// Markup is rendered by the UC-002 page; never invoke the UC-001/legacy dispatcher.
+$(function () {
 
     $('#pagaments').on('click', '.tipusInsc', function () {
         $('.tipusInsc').removeClass('marcat');
@@ -582,11 +591,3 @@ requestMain.done(function (message) {
     });
 });
 
-requestMain.fail(function (jqXHR, textStatus, errorThrown) {
-    errorFunction(
-        jqXHR,
-        textStatus,
-        errorThrown,
-        "Hi ha hagut un error en carregar la pantalla de pagaments: "
-    );
-});

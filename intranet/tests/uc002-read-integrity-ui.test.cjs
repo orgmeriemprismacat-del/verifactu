@@ -27,6 +27,7 @@ const render = vm.runInNewContext(
 );
 const fixture = {
     ok: true,
+    can_register_payment: true,
     invoice: {uuid_factura: '11111111-1111-4111-8111-111111111111'},
     financial: {total: '100.00', paid: '0.00', outstanding: '100.00'},
     payments: [],
@@ -61,6 +62,12 @@ check('missing integrity flag also disables submit', () => {
     assert.match(html, /data-sif-read-integrity="false"/);
     assert.match(html, /sif-register-payment" disabled/);
 });
+check('reader sees history but cannot register', () => {
+    const html = renderHtml({...fixture, read_integrity: true, can_register_payment: false});
+    assert.match(html, /data-sif-can-register="false"/);
+    assert.match(html, /sif-register-payment" disabled/);
+    assert.match(html, /history/);
+});
 check('untrusted payment never sends any AJAX', () => {
     let alertText = '';
     let ajaxCalls = 0;
@@ -91,7 +98,7 @@ function deliverPaymentResult(response) {
         sifShowSuccess: () => {++success;},
         sifShowError: () => {throw Error('Unexpected validation error');},
         loadWorkspace: () => {++refreshed;},
-        sifAjaxJson: () => ({done(fn) {fn(response); return {fail() {}};}}),
+        sifAjaxJson: () => ({done(fn) {fn(response); return {fail() {return {always(fn) {fn();}};}};}}),
     };
     const register = vm.runInNewContext(
         functionSource('registerWorkspacePayment', 'renderReconciliation')
@@ -100,12 +107,13 @@ function deliverPaymentResult(response) {
     register({
         attr: () => 'true',
         data(key, value) {
+            if (key === 'sif-sending') return false;
             if (value !== undefined) {command = value;}
             return key === 'command' ? command : '11111111-1111-4111-8111-111111111111';
         },
         find(selector) {
             const values = {'.sif-method': 'MANUAL', '.sif-reference': 'RECEIPT-1', '.sif-amount': '10.00'};
-            return {val: () => values[selector] || '', is: () => false};
+            return {val: () => values[selector] || '', is: () => false, prop() {return this;}};
         },
         siblings: () => ({html(value) {html = value;}}),
         closest: () => ({}),
@@ -115,7 +123,7 @@ function deliverPaymentResult(response) {
 check('reused confirmed receipt is success even without a new mutation', () => {
     const result = deliverPaymentResult({ok: true, command_confirmed: true, idempotency_reused: true, mutation_performed: false});
     assert.equal(result.success, 1);
-    assert.equal(result.refreshed, 1);
+    assert.equal(result.refreshed, 0);
     assert.notEqual(result.command, 'original-command');
 });
 check('ambiguous acknowledgement preserves command and never announces success', () => {
@@ -132,4 +140,26 @@ check('ordinary route refusal still displays its route without resetting command
     assert.match(result.html, /UC-104/);
 });
 
+check('complete script bootstraps its own page without legacy dispatcher/network', () => {
+    let requests = 0;
+    const handlers = [];
+    const surface = {bind() {return this;}, on(event, selector) {handlers.push([event, selector]); return this;}};
+    const jquery = arg => {if (typeof arg === 'function') {arg();} return surface;};
+    jquery.ajax = () => {++requests; throw Error('Unexpected bootstrap network');};
+    vm.runInNewContext(source, {window: {location: {pathname: '/alumnes/pagaments/'}}, document: {}, $: jquery});
+    assert.equal(requests, 0);
+    assert.ok(handlers.some(([event, selector]) => event === 'click' && selector === '#cercar-pagament'));
+    assert.ok(handlers.some(([event, selector]) => event === 'submit' && selector === '.sif-payment-form'));
+    assert.doesNotMatch(source, /mostrarMain\.php|guardarEnviar?DadesPagament_ConsultaInformacio/);
+});
+check('read-only actor and concurrent submit cannot dispatch a payment', () => {
+    for (const [canWrite, sending] of [[false, false], [true, true]]) {
+        let requests = 0;
+        const stub = {...sandbox, sifShowError() {}, sifAjaxJson() {++requests;},
+            $: {Deferred: () => ({reject() {return {promise: () => ({rejected: true})};}})}};
+        const register = vm.runInNewContext(functionSource('registerWorkspacePayment','renderReconciliation') + '; registerWorkspacePayment;', stub);
+        register({attr: key => key === 'data-sif-can-register' && !canWrite ? 'false' : 'true', data: () => sending});
+        assert.equal(requests, 0);
+    }
+});
 console.log('UC002 read-integrity UI: ' + passed + ' passed, 0 failed');
