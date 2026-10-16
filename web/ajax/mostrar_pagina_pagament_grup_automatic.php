@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . '/../inc/PayBrowserAccess.php';
 require_once __DIR__ . '/../inc/LegacyPaymentToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
+require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
+require_once __DIR__ . '/../inc/GroupedPaymentLegacyCompatibility.php';
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -27,8 +30,18 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
-	// Autenticar abans de desxifrar: rebutjar base64, MAC i ID invalids.
-	$original_idInsc = LegacyPaymentToken::decode($encr, (string) $keyEncr);
+	// gp2 covers IV, ciphertext and expiry before decrypting. The
+	// historical V1 link stays readable while the opt-in cutover is OFF.
+	// After cutover, V1 requires an explicit token SHA-256 allowlist + end date.
+	if (str_starts_with($encr, GroupedPaymentAccessToken::PREFIX)) {
+		$original_idInsc = GroupedPaymentAccessToken::decode($encr, (string) $keyEncr);
+	} else {
+		if (GroupedPaymentTokenPolicy::cutoverEnabled()
+			&& !GroupedPaymentLegacyCompatibility::isTokenAllowed($encr)) {
+			throw new RuntimeException('GROUPED_PAYMENT_LEGACY_LINK_REVIEW_REQUIRED', 400);
+		}
+		$original_idInsc = LegacyPaymentToken::decode($encr, (string) $keyEncr);
+	}
 if ($original_idInsc > 0) {
 		$pagament = new PagamentGrupAutomatic($original_idInsc);
 		$mostrar = $pagament->mostrar();
