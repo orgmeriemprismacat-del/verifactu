@@ -5,14 +5,14 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../js/course-payment.js'), 'utf8');
 let pass = 0;
-async function run({url, status = true, ok = true, busy = false, raw = '201', type = 'I', thrown = false, buttonId, ownIdpag = false, ownIdpagValue} = {}) {
+async function run({url, status = true, ok = true, busy = false, raw = '201', type = 'I', thrown = false, buttonId, ownIdpag = false, ownIdpagValue, payOrigin = 'https://pay-dev.prisma.cat'} = {}) {
   let listener, target, calls = [], messages = [], stopped = false;
   const message = {set textContent(value) { messages.push(value); }};
   const button = {id: buttonId === undefined ? 'pay-' + raw + '-' + type : buttonId, dataset: busy ? {paymentBusy: '1'} : {}, disabled: false};
   if (ownIdpag) button.dataset.idpag = ownIdpagValue === undefined ? raw : ownIdpagValue;
   const document = {
     currentScript: {src: 'https://campus-dev.example.test/intranet-alumnes/js/course-payment.js'},
-    body: {dataset: {payOrigin: 'https://pay-dev.prisma.cat'}},
+    body: {dataset: {payOrigin}},
     getElementById() { return message; },
     querySelector() { return null; },
     addEventListener(type, fn, capture) { assert.equal(type, 'click'); assert.equal(capture, true); listener = fn; }
@@ -58,6 +58,9 @@ async function run({url, status = true, ok = true, busy = false, raw = '201', ty
   assert.equal(submitted.children[0].name, 'accessToken'); ++pass;
   assert.equal(submitted.children[0].value, entry.hash.slice(1)); ++pass;
   for (const config of [{status:false}, {ok:false}, {thrown:true},
+    {payOrigin: 'https://pay.prisma.cat'},
+    {payOrigin: 'https://example.invalid'},
+    {url:'https://pay-dev.prisma.cat/pagament/#v1.202.101.9999999999.'+'a'.repeat(43)},
     {url:'https://pay.prisma.cat/pagament/#v1.201.101.9999999999.'+'a'.repeat(43)},
     {url:'https://evil.example.test/'}, {url:'javascript:alert(1)'},
     {url:'https://pay-dev.prisma.cat/pagament/legacy'},
