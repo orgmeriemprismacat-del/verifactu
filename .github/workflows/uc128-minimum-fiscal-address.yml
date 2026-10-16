@@ -79,6 +79,9 @@ jobs:
             web/inc/PackBillingScope.php \
             web/inc/GiftBillingScopeReader.php \
             web/tests/uc014_billing_confirmation_test.php \
+            web/tests/uc087_checkout_identity_test.php \
+            web/inc/uc087/FiscalRecipientIdentificationBoundary.php \
+            sif/src/Service/FiscalRecipientIdentificationBoundary.php \
             web/pagina_confirmar_facturacio_automatic.php \
             web/pagina_confirmar_facturacio_grup.php \
             web/pagina_confirmar_facturacio_pack.php \
