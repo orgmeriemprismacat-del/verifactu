@@ -85,6 +85,11 @@ try {
         $check(str_contains($source, "GroupedPaymentAccessToken::PREFIX) ? '#' : ''"), $kind . ' fragment link');
         $check(str_contains($source, "base64_encode("), $kind . ' historical producer retained');
     }
+    // GRUP uses the same IDPAG for two DIFFERENT credentials. gp2 may
+    // replace only its payment email link, not the V1 confirmation/journal.
+    $check(str_contains($groupProducer, '$paymentToken = $hashIdPag;'), 'GRUP PAY link independent');
+    $check(str_contains($groupProducer, 'return $hashIdPag;'), 'GRUP confirmation token preserved');
+    $check(str_contains($groupProducer, '$idPag, $hashIdPag'), 'GRUP enrollment journal identity preserved');
     $consumer = $read($web . '/ajax/mostrar_pagina_pagament_grup_automatic.php');
     $check(str_contains($consumer, 'PayBrowserAccess::token('), 'cookie-scoped PAY access');
     $check(str_contains($consumer, 'GroupedPaymentAccessToken::decode('), 'authenticated gp2 consumer');
