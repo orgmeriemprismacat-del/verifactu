@@ -1,5 +1,10 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC128-MINIM-2026-10-16-01 · Prioritat dades fiscals confirmades; normalització postal avançada posterior
+
+**ACORDADA per la responsable** («em sembla perfecte», 16/10/2026, en resposta a la proposta de dos nivells de UC-128). Abans de congelar factura, identificar receptor fiscal i confirmar les dades necessàries segons la regla vigent; preservar receptor empresa i immutabilitat de factures emeses. La falta d'un servei extern de coherència CP–població no pot bloquejar **per si sola** el desenvolupament actual, però no autoritza emissions amb dades obligatòries absents, propostes geogràfiques sense confirmar ni canvis silenciosos. La normalització automàtica, proposta, font versionada i circuit especialitzat de discrepàncies queden per a fase posterior; els camps per país i la gestió de discrepàncies conegudes encara requereixen decisió específica. **Cap codi executable nou acreditat ni GO d'entorn.** Veure [decisió completa](DEC-UC128-MINIM-2026-10-16-01.md) i [auditoria UC-128](../../documentacio/04-casos-us/UC-128/01-auditoria-limit-postal-2026-10-16.md). Els antecedents que elevin un normalitzador postal extern a precondició universal queden **SUPERATS PER** aquesta decisió només pel que fa a la priorització, sense promocionar ni suprimir fitxes històriques.
+
+
 ## 2026-10-15 · DEC-BD-CREDENCIALS-2026-10-15-01 · Credencials diferents per cada base de dades i entorn
 
 **Confirmació expressa de la responsable:** cadascuna de les bases de dades té una contrasenya diferent; la configuració mai no ha de presumir que DEV, PRE i PROD comparteixen contrasenya, ni que WEB, SIF i intranet comparteixen usuari/contrasenya. La reutilització del marcador genèric `<secret>` de les plantilles era ambigua i queda **SUPERADA PER** aquesta separació explícita.
