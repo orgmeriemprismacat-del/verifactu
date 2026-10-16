@@ -178,3 +178,25 @@ flowchart TD
 | Activació de variants/fiscalitat/fraccionament | Governada per decisions vigents i UC de cada venda. Wiring CLI no autoritza desplegament. |
 
 **Criteri de tancament UC-052:** verificar la prova CLI en SHA final; proves MySQL atòmiques/concurrents i recuperació efectiva sense duplicació; confirmar operació seguretat i recorregut d'incidències; evidència de worker al hosting i integracions postcommit; autorització de canvi/desplegament separada. **Cap merge, FTP, migració, flag o activació** formen part d'aquest lot.
+
+
+## 7. Addenda executada 16/10/2026 — consulta operativa acotada d'un DS_ORDER
+
+**Tall contrastat:** \`main@16e9b300680c1b1f8705ab7a26aabe5f6165d6f8\` (12 commits després de la base inicial d'aquesta PR al moment de revisar); la PR #919 encara és **draft, no fusionada**, amb diffs de fitxer sense solapament directe al tall. No deduir d'això que la integració/CI està verificada. Aquest addenda no redefineix els criteris fiscals ni autoritza cap canvi productiu.
+
+**Buit objectiu reparat:** el health de la cua té comptadors agregats i el panell d'incidències disposa de \`list/view/summary\`, però no hi havia una consulta limitada al job d'un \`DS_ORDER\` concret a l'operació de la cua. Aquesta consulta de diagnòstic no havia de convertir-se en un reencuat automàtic.
+
+**Nou codi executat en branca:**
+- \`sif/scripts/inspect-redsys-callback-queue.php\` (blob \`39f8e89e8a20b52530501830f5ac820ca3c90798\`): **CLI de només lectura**, sense URL pública ni flag; exigeix exactament \`--ds-order=ORDER\` (ASCII alfanumèric, 4..40) abans de carregar autoload/config. Executa un \`SELECT\` preparat amb doble comparació exacta del DS_ORDER, \`JOIN\` de notification/intent, ordena pels darrers jobs i limita a 50 files mostrades (+1 per indicar truncament). No fa \`claim\`, \`UPDATE\`, \`INSERT\`, \`FOR UPDATE\`, API Redsys ni liquidació.
+- \`sif/tests/run-uc052-inspect-cli-no-db.php\` (blob \`5dab8550a966e36118d902f6db4c8296466005a9\`): **20 casos** sense credencials ni BD real; exercita fitxers reals en fixture privada, validador fail-closed abans de config, \`DS_ORDER\` exacte, lligam de paràmetres, només SELECT, variants TROBAT/ABSENT/ERROR i ocultació de dades sensibles.
+- [Evidència executada](evidencia-inspeccio-cli-2026-10-16.json): PHP CLI 8.4.24, dos \`php -l\` **PASS**, runner \`20 PASS / 0 FAIL\` (exit 0). Els blobs Git locals coincideixen amb els retornats per GitHub per aquesta PR. **NO EXECUTAT**: MySQL real, servei hosting ni E2E/concurrència.
+
+**Ús operatiu, només si l'entorn i l'accés ja han estat autoritzats (no executar ara a DEV/PRE/PROD):**
+\`\`\`text
+php sif/scripts/inspect-redsys-callback-queue.php --ds-order=ORDER
+\`\`\`
+La sortida JSON conté \`read_only=true\`, \`settlement_verified=false\`, \`ok\` com a **èxit de consulta** (NO com a pagament confirmat), \`found\`, \`count\`, \`truncated\` i la llista mínima \`jobs\`: job/intent UUID, variant, estat, intents, horaris, presència de propietari/error (booleans), UUID de factura/pagament si disponibles i \`requires_review\` per incidència, \`PROCESSING\` sense propietari o terminal incomplet. No inclou \`SNAPSHOT_JSON\`, resposta bancària, \`LAST_ERROR\` textual, \`LOCKED_BY\` identificable, secrets, PAN/CVV ni dades fiscals. \`found=false\` no significa pagament denegat i \`PROCESSED\` no demostra projecció/AEAT/PDF/SMTP.
+
+**Frontera de decisió pendent, sense implementar mutació:** la revisió/assignació/resolució del registre a \`/api/incidents/manage.php\` no és un reencuat de \`redsys_callback_queue\`. Abans de qualsevol replay manual, cal acordar actor/rol permès, evidència de notificació signada i intent vigent, comparació d'efectes fiscals/ledger/projeccions, lock per DS_ORDER, CAS/fencing del job, journal auditable i regla d'idempotència; quan ja existeix cobrament/factura, ha de derivar-se a conciliació, no crear-los de nou. **PENDENT DE DECISIÓ i de prova**; no afegir botó de replay ni mutacions SQL manuals amb aquesta PR.
+
+**Límits de finalització:** funcionalitat nova documentada i testada sense BD, però continua **UC-052 PARCIAL**. Cal integrar selectivament aquesta PR quan s'autoritzi, provar el \`SELECT\` a MySQL 8 descartable i verificar amb evidències de l'entorn autoritzat la concurrència, recuperació postcommit i supervisió efectiva. Els controls operatius de \`INCIDENT\` no queden resolts per l'existència d'aquesta CLI.
