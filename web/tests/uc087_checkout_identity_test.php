@@ -80,6 +80,24 @@ try {
     }
     uc087Reject(static fn() => $intent->createForPayCheckout($noIo, $noIo,
         ['idpag' => 777, 'billing_confirmation' => $signed($other)]), 409);
+    // The same shared guard must fail before WEB nonce, PAY confirmation and
+    // SIF intent, even with a locally simulated international gate ON.
+    foreach ([
+        'NBSP' => "\u{00A0}",
+        'EM SPACE' => "\u{2003}",
+        'NARROW NBSP' => "\u{202F}",
+        'mixed whites' => " \u{00A0}\u{2003} ",
+    ] as $label => $blank) {
+        $invisible = $other;
+        $invisible['nif'] = $blank;
+        putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=1');
+        uc087Reject(static fn() => CourseBillingConfirmation::normalize($invisible), 422);
+        uc087Reject(static fn() => SifPolicy::normalize($signed($invisible)), 422);
+        uc087Reject(static fn() => $intent->createForPayCheckout($noIo, $noIo,
+            ['idpag' => 777, 'billing_confirmation' => $signed($invisible)]), 422);
+        putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+    }
+
     $frozen = ['confirmed_billing' => $web, 'declared_payer' => $payer];
     SifPolicy::assertSameFrozen($frozen, $signed($web));
     uc087Check(true, 'same classified snapshot reuses unchanged');
