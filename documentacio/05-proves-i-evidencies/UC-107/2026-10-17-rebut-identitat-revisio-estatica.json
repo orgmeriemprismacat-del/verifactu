@@ -4,12 +4,12 @@
   "scope": "UC107/19 academic receipt identity + batch acknowledgement + read-only diagnostics",
   "repository": "orgmeriemprismacat-del/verifactu",
   "base_main_sha": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
-  "reviewed_code_commit": "34e5de9ac5163ba53482a7fb1494480c349b6718",
+  "reviewed_code_commit": "1fb39aa7821a62a25fdeb6912c649161a0eed8ad",
   "branch": "fix/uc107-batch-ack-enrollment-ids-20261017",
   "method": "JavaScript assertions run against GitHub file blobs through the authenticated GitHub connector; source-order, guards, regression fixtures and read-only SQL structure; not PHP/Node CLI or real database execution",
   "checks": {
     "static": {
-      "PASS": 124,
+      "PASS": 122,
       "FAIL": 0
     },
     "php_cli": "NO_EXECUTAT_AJORNAT",
@@ -21,7 +21,7 @@
   "reviewed_source_blobs": [
     {
       "path": "web/inc/Uc107EnrollmentReceipt.php",
-      "sha": "171e638faa861f33a8607e4bacdefe71c2281d62"
+      "sha": "7054a81f37a9cf43587cfa9e32ed04c99a74cf2c"
     },
     {
       "path": "web/inc/Uc107EnrollmentBatchScope.php",
@@ -65,6 +65,6 @@
     "Seven SQL diagnostics are SELECT-only, project no individual IDs, tokens or personal values",
     "All PHP/Node/DB/HTTP/SMTP/Redsys/AEAT/E2E test suites remain deferred and NOT executed"
   ],
-  "status": "STATIC_REVIEW_ONLY_FULL_NATIVE_SUITE_EXPLICITLY_DEFERRED",
-  "explanation": "124 individual source-level assertions and path/ordering/SQL checks evaluated on GitHub blobs at 34e5de9. This check suite differs from the intermediate 104-count suite: counts are not additive and do not indicate native PHP or Node PASS. No MySQL, browser, HTTP, SMTP, Redsys, PAY, AEAT, UC107-FIN or E2E execution."
+  "status": "STATIC_REVIEW_ONLY_NO_NATIVE_OR_ENV_TESTS_EXECUTED",
+  "explanation": "122 source/path/ordering/SQL assertions PASS and 0 FAIL against GitHub blobs 1fb39aa7; the prior 124 assertions used a different subset, so totals are NOT comparable or cumulative. The most recent source change parenthesizes instanceof expressions without changing functionality. PHP CLI, Node CLI, MySQL, browser, SMTP, Redsys, PAY, AEAT, UC107-FIN and E2E were NOT executed (expressly deferred)."
 }
