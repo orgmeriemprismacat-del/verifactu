@@ -10,10 +10,17 @@ require_once __DIR__ . '/PrismaPayUrls.php';
  */
 final class Uc107RecoveryPrivateClient
 {
-    public static function portal(string $username, string $id): string
+    /**
+     * Moodle principal comes exclusively from CampusPaymentSession::principal.
+     * A signed username alone must never establish WEB enrollment ownership.
+     * @param array{origin:string,user_id:string,username:string} $principal
+     */
+    public static function portal(array $principal, string $id): string
     {
         return self::request('PORTAL',[
-            'channel'=>'PORTAL','idInsc'=>$id,'username'=>$username,
+            'channel'=>'PORTAL','idInsc'=>$id,
+            'origin'=>$principal['origin'],'userId'=>$principal['user_id'],
+            'username'=>$principal['username'],
         ]);
     }
 

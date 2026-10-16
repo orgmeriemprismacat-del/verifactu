@@ -46,7 +46,7 @@ try {
     $db=ExistingCoursePaymentAccess::connect();
     try { Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,$rawId); }
     finally { $db->close(); }
-    $url=Uc107RecoveryPrivateClient::portal($principal['username'],$rawId);
+    $url=Uc107RecoveryPrivateClient::portal($principal,$rawId);
     echo json_encode(['ok'=>true,'url'=>$url],JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     $code=(int)$error->getCode();

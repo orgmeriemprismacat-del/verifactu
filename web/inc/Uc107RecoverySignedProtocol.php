@@ -88,7 +88,7 @@ final class Uc107RecoverySignedProtocol
         $keys = array_keys($data);
         sort($keys, SORT_STRING);
         $expected = $channel === 'PORTAL'
-            ? ['channel','idInsc','username']
+            ? ['channel','idInsc','origin','userId','username']
             : ['actor','channel','idInsc','roles','verificationRef','verified'];
         sort($expected, SORT_STRING);
         if ($keys !== $expected || $data['channel'] !== $channel) {
@@ -96,6 +96,23 @@ final class Uc107RecoverySignedProtocol
         }
         if (!is_string($data['idInsc']) || !is_string($data[$channel==='PORTAL'?'username':'actor'])) {
             throw new RuntimeException('UC107_RECOVERY_REQUEST_INVALID', 422);
+        }
+        if ($channel === 'PORTAL') {
+            $origin=$data['origin']??null;
+            $userId=$data['userId']??null;
+            $username=$data['username']??null;
+            $parts=is_string($origin)?parse_url($origin):false;
+            if (!is_array($parts) || ($parts['scheme']??null)!=='https'
+                || !is_string($parts['host']??null) || $parts['host']===''
+                || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])
+                || isset($parts['path']) || isset($parts['query']) || isset($parts['fragment'])
+                || !is_string($userId) || preg_match('/^[1-9][0-9]*$/D',$userId)!==1
+                || (string)(int)$userId!==$userId
+                || !is_string($username) || $username==='' || $username==='0'
+                || strlen($username)>100 || trim($username)!==$username
+                || preg_match('/[\\x00-\\x20\\x7f]/',$username)) {
+                throw new RuntimeException('UC107_RECOVERY_REQUEST_INVALID',422);
+            }
         }
         if ($channel === 'SECRETARIA'
             && (!is_array($data['roles']) || count($data['roles']) > 30

@@ -2,20 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__ . '/Uc107ConfirmationTokenV2.php';
 require_once __DIR__ . '/PrismaPayUrls.php';
+require_once __DIR__ . '/Uc106VerifiedCampusAccess.php';
 
 /** WEB-only V2 issuer. The Moodle and secretary servers NEVER get keyEncriptar. */
 final class Uc107ConfirmationRecovery
 {
-    public const OWNED_SQL = <<<'SQL'
-SELECT i.ID, i.IDPAG, i.USUARI, i.`INSC CURS`, i.TIPUS_INSC
-FROM inscripcions i
-WHERE i.ID = ? AND BINARY CAST(i.USUARI AS CHAR) = BINARY ?
-  AND i.USUARI <> '0' AND i.`INSC CURS` IN ('0','1')
-  AND NOT EXISTS (SELECT 1 FROM inscripcions other
-                  WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID)
-LIMIT 2 FOR UPDATE
-SQL;
-
     public const SECRETARY_SQL = <<<'SQL'
 SELECT i.ID, i.IDPAG, i.USUARI, i.`INSC CURS`, i.TIPUS_INSC
 FROM inscripcions i
@@ -31,17 +22,26 @@ INSERT INTO uc107_confirmation_reissue_audit
 VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))
 SQL;
 
+    /**
+     * A Moodle username is not WEB.inscripcions.USUARI. Require a live server
+     * principal signed by the campus and verify its explicit per-enrollment
+     * binding again inside the WEB issuance transaction (same mysqli).
+     * @param array{origin:string,user_id:string,username:string} $principal
+     */
     public static function forStudent(
-        mysqli $db, string $username, mixed $rawId, string $requestHash
+        mysqli $db, array $principal, mixed $rawId, string $requestHash
     ): string {
-        if ($username === '' || $username === '0' || trim($username) !== $username
-            || strlen($username)>100 || preg_match('/[\x00-\x20\x7f]/',$username)) {
-            throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED',401);
+        if (!isset($principal['origin'], $principal['user_id'], $principal['username'])
+            || !is_string($principal['origin'])
+            || !is_string($principal['user_id'])
+            || !is_string($principal['username'])) {
+            throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED', 401);
         }
         $id=self::positiveId($rawId);
         self::requestHash($requestHash);
-        return self::issue($db,'PORTAL',$id,$username,
-            'P:'.hash('sha256',$username),'SELF_SERVICE',$requestHash);
+        $actor='P:'.hash('sha256', $principal['origin']."\0".$principal['user_id']);
+        return self::issue($db,'PORTAL',$id,$principal,
+            $actor,'SELF_SERVICE',$requestHash);
     }
 
     public static function forSecretary(
@@ -75,23 +75,24 @@ SQL;
     }
 
     private static function issue(
-        mysqli $db,string $channel,string $id,?string $username,
+        mysqli $db,string $channel,string $id,?array $principal,
         string $actor,string $reference,string $requestHash
     ): string {
         if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED')!=='1') {
             throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
         }
         PrismaPayUrls::base();
-        self::assertInnoDb($db);
+        self::assertInnoDb($db,$principal!==null);
         $active=false;
         try {
             if (!$db->begin_transaction()) throw new RuntimeException('UC107_RECOVERY_DB_UNAVAILABLE',503);
             $active=true;
-            $row=self::readOne($db,$username===null?self::SECRETARY_SQL:self::OWNED_SQL,
-                $username===null?'s':'ss',$username===null?[$id]:[$id,$username]);
-            if ($username!==null && !hash_equals($username,$row['owner'])) {
-                throw new RuntimeException('UC107_RECOVERY_NOT_AVAILABLE',409);
+            if ($principal!==null) {
+                // SELECT ... FOR UPDATE on the VERIFIED binding and enrollment.
+                // No inference from username/DNI; revocation blocks new issuance.
+                Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,$id);
             }
+            $row=self::readOne($db,self::SECRETARY_SQL,'s',[$id]);
             $url=self::confirmationUrl($row,self::masterKey($db),$id);
             self::recordAudit($db,$requestHash,$channel,$id,$actor,$reference,
                 (string)parse_url($url,PHP_URL_FRAGMENT));
@@ -120,12 +121,16 @@ SQL;
         }
     }
 
-    private static function assertInnoDb(mysqli $db): void
+    private static function assertInnoDb(mysqli $db,bool $portal): void
     {
+        $required=['inscripcions','uc107_confirmation_reissue_audit'];
+        if ($portal) $required[]='uc106_campus_enrollment_binding';
+        // Table names are fixed, not request-derived. The verified binding
+        // must be transaction-capable for the portal's FOR UPDATE preflight.
+        $quoted="'".implode("','",$required)."'";
         $stmt=$db->prepare(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
-            "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN " .
-            "('inscripcions','uc107_confirmation_reissue_audit')"
+            "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($quoted)"
         );
         if ($stmt===false) throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
         try {
@@ -135,9 +140,10 @@ SQL;
             }
             $tables=[];
             while ($stmt->fetch()===true) $tables[(string)$name]=strtoupper((string)$engine);
-            if (($tables['inscripcions']??'')!=='INNODB'
-                || ($tables['uc107_confirmation_reissue_audit']??'')!=='INNODB') {
-                throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
+            foreach ($required as $table) {
+                if (($tables[$table]??'')!=='INNODB') {
+                    throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
+                }
             }
         } finally {$stmt->close();}
     }

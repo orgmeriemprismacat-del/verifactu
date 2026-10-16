@@ -68,7 +68,7 @@ WHERE i.ID = ? AND BINARY b.MOODLE_ORIGIN = BINARY ?
   AND i.USUARI <> 0 AND i.`INSC CURS` IN ('0','1')
   AND NOT EXISTS (SELECT 1 FROM inscripcions other
                   WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID)
-LIMIT 2
+LIMIT 2 FOR UPDATE
 SQL;
 
     /**
