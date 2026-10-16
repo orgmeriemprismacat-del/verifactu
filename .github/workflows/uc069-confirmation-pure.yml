@@ -21,6 +21,7 @@ on:
       - "intranet/SifUc004IssueRequestValidator.php"
       - "intranet/tests/test-uc004-issue-request-validator.php"
       - "intranet/js/alumnes-genera-factura-abans-pagar.js"
+      - "intranet/tests/test-uc069-preview-boundary.cjs"
       - ".github/workflows/uc069-confirmation-pure.yml"
   workflow_dispatch:
 
@@ -63,5 +64,7 @@ jobs:
         run: php sif/tests/run-uc069-issue-gate-no-db.php
       - name: UC-069 explicit browser acceptance
         run: php intranet/tests/test-uc004-issue-request-validator.php
+      - name: UC-069 browser preview contract
+        run: node intranet/tests/test-uc069-preview-boundary.cjs
       - name: Intranet JavaScript parse
         run: node --check intranet/js/alumnes-genera-factura-abans-pagar.js
