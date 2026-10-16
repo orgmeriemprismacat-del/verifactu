@@ -255,6 +255,14 @@ final class CourseRegistrationPriceGuard
                 $idPrice, $baseValue, $baseStarts, $baseEnds
             );
             $netCents = $promotion['net_cents'];
+            // Freeze the human-readable explanation during the same
+            // authoritative validation, before reserving IDPAG or SMTP.
+            // It is not a fiscal source: the monetary snapshot is.
+            if (($promotion['kind'] ?? null) === 'UNIQUE') {
+                $promotion['observation_note'] = self::uniquePromotionNote(
+                    $promotion, self::amount($baseCents), self::amount($netCents)
+                );
+            }
         }
 
         // Compare the amount displayed by the browser with the frozen WEB
