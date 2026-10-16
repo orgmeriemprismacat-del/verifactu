@@ -1,0 +1,34 @@
+name: UC-016 PAY group scope and canonical checkout (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/GroupBillingScopeReader.php'
+      - 'web/pagina_efectuar_pagament_grup_automatic.php'
+      - 'web/tests/uc016_group_scope_*.php'
+      - '.github/workflows/uc016-group-pay-scope-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pay-group-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint canonical PHP and tests
+        run: |
+          php -l web/inc/GroupBillingScopeReader.php
+          php -l web/pagina_efectuar_pagament_grup_automatic.php
+          php -l web/tests/uc016_group_scope_boundary_no_db.php
+          php -n -l web/tests/uc016_group_scope_fake_mysqli_no_db.php
+      - name: Pure participant balance and checkout wiring
+        run: php -n web/tests/uc016_group_scope_boundary_no_db.php
+      - name: Full group scope reader with fake mysqli and rollback paths
+        run: php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php
