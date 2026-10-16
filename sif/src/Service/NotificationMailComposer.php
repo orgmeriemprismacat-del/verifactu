@@ -7,7 +7,7 @@ namespace Prisma\Sif\Service;
 /**
  * Builds mail ONLY from committed SIF outbox identities and re-resolved legacy
  * addresses. The outbox intentionally stores hashes instead of plaintext PII.
- * Only PACK receipts and REGAL purchase confirmations are supported.
+ * Supports PACK, REGAL purchase and GRUP receipt-only (no fiscal PDFs).
  * Never consumes COURSE (owned by main's existing worker) or gift redeem/reserve
  * (owned by WEB's signed endpoints).
  */
@@ -29,7 +29,14 @@ final class NotificationMailComposer
         $recipient = '';
         $lines = [];
         $invoiceIds = [];
-        if (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED'], true)) {
+        if ($code === 'GROUP_RECEIPT_CONFIRMED') {
+            $mail = (new GroupReceiptMailPolicy())->prepare($sif, $legacy, $row, $payload);
+            $kind = 'Confirmació del rebut del grup';
+            $recipient = $mail['recipient'];
+            $lines = $mail['lines'];
+            // Invoice documents belong only to verified fiscal recipients.
+            // Never populate invoiceIds for a group-wide receipt notice.
+        } elseif (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED'], true)) {
             if (($row['RECIPIENT_TYPE'] ?? '') !== 'ALUMNE') {
                 throw new \RuntimeException('PACK notification recipient type mismatch');
             }

@@ -11,7 +11,7 @@ namespace Prisma\Sif\Service;
  *
  * A transport exception is AMBIGUOUS (possibly accepted before timeout).
  * Never automatically requeue SENDING, including after process death.
- * Only PACK and GIFT purchase templates; COURSE remains owned by main's worker.
+ * PACK, GIFT purchase and GRUP receipt-only; COURSE remains owned by main.
  */
 final class PrivatePaymentNotificationWorker
 {
@@ -19,6 +19,7 @@ final class PrivatePaymentNotificationWorker
     private const APPROVED_CODES = [
         'PACK_PAYMENT_CONFIRMED',
         'PACK_RECEIPT_CONFIRMED',
+        'GROUP_RECEIPT_CONFIRMED',
         'GIFT_PAYMENT_CONFIRMED',
     ];
 

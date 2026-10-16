@@ -1,0 +1,48 @@
+{
+  "uc": "UC-016",
+  "data": "2026-10-16",
+  "base_pr": 902,
+  "base_head": "7bd5c3344b1dd2eb8cb10776cbb77b44ed3b34e1",
+  "producer_pr": 976,
+  "producer_head_read": "2c747b53ffcae10415b863099f9b05ed165bad5a",
+  "no_merge_or_deployment": true,
+  "tests": {
+    "local": {
+      "php": "8.4.24",
+      "command": "php sif/tests/run-uc016-group-receipt-consumer-no-db.php",
+      "passes": 36,
+      "failures": 0,
+      "runner_type": "PDO simulated (core extension only), no DB driver",
+      "notes": "Local, functionally equivalent source mirror; remote branch exact-blob test not executed"
+    },
+    "lint": [
+      "GroupReceiptMailPolicy.php: PASS",
+      "run-uc016-group-receipt-consumer-no-db.php: PASS"
+    ],
+    "static_contract": [
+      "Existing PrivatePaymentNotificationWorker extended in place",
+      "NotificationMailComposer delegates to group receipt-only policy",
+      "Manifest includes GroupReceiptMailPolicy exactly once",
+      "No group invoice attachment or invoice-number exposure"
+    ],
+    "no_executado": [
+      "GitHub Actions steps",
+      "MySQL true concurrent worker",
+      "SMTP fake on live DB transaction",
+      "SMTP provider",
+      "Redsys sandbox",
+      "PDF/QR",
+      "AEAT",
+      "DEV/PRE/PROD",
+      "E2E"
+    ]
+  },
+  "repository_snapshots": {
+    "group_producer_blob": "56b71c993914d16af7b48ed0678032002477866c",
+    "upstream_mail_composer_blob": "ad651c067a3e078527732dde69306c86caf739e6",
+    "upstream_private_worker_blob": "2c7a8bf4deeaa7e94c5c643b6051777d08fbfaea",
+    "upstream_cli_blob": "97380ad456a3082632f93f93e4121efb3f856c34",
+    "decimal_parser_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+  },
+  "notes": "No fiscal decision added. Original member scope checked by producer at outbox creation; post-commit academic changes do not cancel receipt. In-memory PDO tests support only narrow SQL shape. Do not describe as a MySQL/SMTP/E2E PASS."
+}
