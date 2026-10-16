@@ -117,6 +117,10 @@ try {
 }
 $assert('Unrelated SQL errors are not swallowed', $propagated);
 
+// The independent repository-only mode can be run when an authenticated
+// checkout cannot be materialized. It NEVER accredits the missing source wiring.
+$repositoryOnly = in_array('--repository-only', $argv ?? [], true);
+if (!$repositoryOnly) {
 // Source wiring: audit the actual service, not a duplicated reimplementation.
 $owner = @file_get_contents(__DIR__ . '/../src/Service/RedsysGroupPaymentIntentService.php');
 $normalized = is_string($owner) ? preg_replace('~//[^\r\n]*~', '', $owner) : null;
@@ -133,5 +137,11 @@ $assert('GRUP transaction and operation lock precede pending lookup',
     && ($lookup = strpos($owner, '$this->intentRecords->findUnnotifiedBySource(')) !== false
     && $begin < $lock && $lock < $lookup);
 
-echo "UC-112 GRUP scoped locked lookup: {$passed} PASS / {$failed} FAIL" . PHP_EOL;
-exit($failed === 0 && $passed === 13 ? 0 : 1);
+}
+$expected = $repositoryOnly ? 11 : 13;
+if ($repositoryOnly) {
+    echo '[NOT EXECUTED] 2 GRUP service call-site checks (--repository-only)' . PHP_EOL;
+}
+echo "UC-112 GRUP scoped locked lookup: {$passed} PASS / {$failed} FAIL; mode="
+    . ($repositoryOnly ? 'repository-only' : 'complete-owner-source') . PHP_EOL;
+exit($failed === 0 && $passed === $expected ? 0 : 1);
