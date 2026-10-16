@@ -47,15 +47,19 @@ $rows2 = [$invoice($a, 'A-1'), $invoice($b, 'A-2')];
 $check('one charge multiple preissued invoices', static function () use ($shared, $rows2): bool {
     $result = SharedReceiptFiscalDocuments::project($shared, '200.00', $rows2);
     return $result['fiscal_document_count'] === 2
-        && !isset($result['uuid_factura']) && !isset($result['num_visible'])
-        && !isset($result['status'])
+        && $result['fiscal_document_scope'] === 'MULTIPLE'
+        && $result['uuid_factura'] === $result['fiscal_documents'][0]['uuid_factura']
+        && $result['num_visible'] === 'A-1'
         && $result['fiscal_documents'][0]['allocated_amount'] === '100.00'
         && $result['fiscal_documents'][1]['num_visible'] === 'A-2';
 });
 $mix = $shared;
 $mix['new_invoice_uuid'] = $b;
 $check('mixed old and new fiscal coverage', static function () use ($mix, $rows2): bool {
-    return SharedReceiptFiscalDocuments::project($mix, '200.00', $rows2)['fiscal_document_count'] === 2;
+    $result = SharedReceiptFiscalDocuments::project($mix, '200.00', $rows2);
+    return $result['fiscal_document_count'] === 2
+        && $result['fiscal_document_scope'] === 'MULTIPLE'
+        && $result['uuid_factura'] === $mix['new_invoice_uuid'];
 });
 $reject('no allocations', static fn () => SharedReceiptFiscalDocuments::project(['invoice_allocations' => []], '200.00', []), 409);
 $reject('allocation array malformed', static fn () => SharedReceiptFiscalDocuments::project(['invoice_allocations' => 'bad'], '200.00', []), 409);
