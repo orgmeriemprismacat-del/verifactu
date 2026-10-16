@@ -43,7 +43,8 @@ final class Uc106StatusStatement extends PDOStatement
             'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?' =>
                 ($params === ['106000000001'] ? $this->db->intent : null) ?? false,
             'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' =>
-                ($params === ['106000000001'] ? $this->db->notification : null) ?? false,
+                ($params === ['106000000001'] && $this->db->notification !== null
+                    ? $this->db->notification + ['DS_ORDER' => '106000000001'] : false),
             'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' =>
                 ($params === [51] ? $this->db->job : null) ?? false,
             default => throw new RuntimeException('Unexpected status query'),
