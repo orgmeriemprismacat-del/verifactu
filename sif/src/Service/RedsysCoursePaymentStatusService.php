@@ -72,6 +72,18 @@ final class RedsysCoursePaymentStatusService
         ) {
             return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
         }
+        // IDPAG may be NULL only in old signed receipts. When present it
+        // must identify this exact enrollment; do not accept loose PHP numeric
+        // coercions such as 701.9 or "0701" as a different payer's ID.
+        $notificationIdpag = $notification['IDPAG'] ?? null;
+        if ($notificationIdpag !== null
+            && ((!is_int($notificationIdpag)
+                    && (!is_string($notificationIdpag)
+                        || preg_match('/^[1-9][0-9]*$/D', $notificationIdpag) !== 1))
+                || (string) $notificationIdpag !== (string) $idpag)
+        ) {
+            return $this->result($dsOrder, $idpag, 'REVIEW', null, null, null);
+        }
         $intentStatus = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         $notificationStatus = $notification === null
             ? '' : strtoupper(trim((string) ($notification['STATUS'] ?? '')));
