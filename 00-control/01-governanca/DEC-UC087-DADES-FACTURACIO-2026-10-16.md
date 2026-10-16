@@ -29,6 +29,6 @@ El perfil de facturació del **receptor fiscal real** recull:
 
 Al tall `main@e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`, `LegacyCourseInvoicePayloadBuilder::billing()` i `InvoiceRepository` tenen fallback `ES`. `InvoicePayloadValidator` comprova presència de nom/NIF, no país/tipus. `LegacyCourseInvoicePayloadBuilder::confirmedBilling()` exigeix `cp` i `email` en la confirmació UC-014; aquests requisits operatius actuals no són, per això sol, obligacions fiscals generals. Cal verificar l'entrada signada, notificacions i consumidors abans de tocar-ne cap.
 
-**Traça:** [UC-087, dossier d'auditoria](../../../documentacio/04-casos-us/UC-087/00-auditoria-frontera-receptor-estranger-2026-10-16.md); PR #942 (documentació en branca). Relacions UC-069 (confirmació), UC-074/093 (correcció després d'emetre); no encavalcar PR #856.
+**Traça:** [UC-087, dossier d'auditoria](../../documentacio/04-casos-us/UC-087/00-auditoria-frontera-receptor-estranger-2026-10-16.md); PR #942 (documentació en branca). Relacions UC-069 (confirmació), UC-074/093 (correcció després d'emetre); no encavalcar PR #856.
 
 **Lliurament:** DOCUMENTAT EN BRANCA; IMPLEMENTACIÓ nova: NO; proves automàtiques: NO EXECUTADES; entorn/hosting: NO VERIFICAT; DESPLEGAT: NO. Cap migració, flag, desplegament o fusió autoritzat.
