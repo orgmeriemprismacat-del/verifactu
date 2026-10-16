@@ -92,6 +92,9 @@ p.info{padding:14px;background:#f2f4f7}
 <h2>Dades confirmades</h2>
 <p><strong><?= giftBillingEscape($billing['name']) ?></strong> · <?= giftBillingEscape($billing['nif']) ?></p>
 <p><?= giftBillingEscape($billing['address']) ?>, <?= giftBillingEscape($billing['cp']) ?> <?= giftBillingEscape($billing['city']) ?> (<?= giftBillingEscape($billing['country']) ?>)</p>
+<?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
+  <p>Província / regió: <?= giftBillingEscape($billing['province']) ?></p>
+<?php endif; ?>
 <p><?= giftBillingEscape($billing['email']) ?></p>
 <form method="post" action="<?= giftBillingEscape(PrismaPayUrls::url('/regal/efectuarPagamentSif/')) ?>">
 <input type="hidden" name="giftToken" value="<?= giftBillingEscape($token) ?>">
