@@ -13,6 +13,11 @@ const mysql = read('web/tests/course_registration_promotion_mysql_test.php');
 const concurrency = read('web/tests/uc020d_claim_two_connections_mysql_test.php');
 
 const checks = [
+  ['promotion POST fields require strings rather than coercion',
+    price.includes('!is_string($unique) || !is_string($meeting)')
+      && price.includes('COURSE_PROMOTION_INPUT_INVALID')],
+  ['promotion validation actually consumes typed claims',
+    price.includes('[$uniqueClaim, $meetingClaim] = self::promotionClaims($posted);')],
   ['preu amount and validity read at initial pricing',
     price.includes('SELECT IMPORT, DATAI, DATAF FROM preu WHERE ID = ?')],
   ['proof stays server-side and includes ID/cents/window',
