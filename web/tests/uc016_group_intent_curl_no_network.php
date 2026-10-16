@@ -25,7 +25,7 @@ function uc016ResetCurl(array $changes = []): void
             'ok' => true,
             'intent' => [
                 'ds_order' => '123456789012', 'amount' => '10.00',
-                'total_amount' => '20.00', 'paid_before' => '0.00',
+                'expected_amount' => '10.00', 'total_amount' => '20.00', 'paid_before' => '0.00',
                 'pending_before' => '20.00',
                 'billing' => ['name' => 'Fiscal sintètic', 'nif' => 'TEST-NIF'],
             ],
@@ -151,6 +151,50 @@ $test('unexpected-host-no-request', static function () use ($client, $billing, $
     putenv('SIF_REDSYS_EXPECTED_PAY_HOST=pay-dev.prisma.cat');
     throw new RuntimeException('Host mismatch accepted');
 });
+
+// Full PAY contract: the display, fraction flag and merchant amount must be
+// derived from one cent-exact, internally coherent immutable SIF response.
+$goodReceipt = static function (array $overrides = []): string {
+    uc016ResetCurl();
+    $response = json_decode($GLOBALS['uc016_curl']['raw'], true, 512, JSON_THROW_ON_ERROR);
+    $response['intent'] = array_replace($response['intent'], $overrides);
+    return json_encode($response, JSON_THROW_ON_ERROR);
+};
+$test('valid-partial-balance-coherent', static function () use ($client, $billing, $check, $goodReceipt): void {
+    uc016ResetCurl(['raw' => $goodReceipt(['paid_before' => '5.00', 'pending_before' => '15.00'])]);
+    $intent = $client->create(77, '10.00', '1', $billing);
+    $check($intent['paid_before'] === '5.00' && $intent['pending_before'] === '15.00', 'Valid partial receipt changed');
+});
+$invalidReplies = [
+    'wrong-charge' => ['amount' => '9.99'],
+    'wrong-expected' => ['expected_amount' => '9.99'],
+    'float-charge' => ['amount' => 10.0],
+    'extra-zero-cent' => ['total_amount' => '20.000'],
+    'scientific-paid' => ['paid_before' => '1e1'],
+    'comma-pending' => ['pending_before' => '20,00'],
+    'float-paid' => ['paid_before' => 0.0],
+    'boolean-pending' => ['pending_before' => true],
+    'negative-paid' => ['paid_before' => '-1.00'],
+    'balance-not-conserved' => ['paid_before' => '1.00'],
+    'pending-less-than-requested' => ['paid_before' => '10.01', 'pending_before' => '9.99'],
+    'fully-covered' => ['paid_before' => '20.00', 'pending_before' => '0.00'],
+    'total-zero' => ['total_amount' => '0.00'],
+    'over-limit' => ['total_amount' => '10000000000.00'],
+];
+foreach ($invalidReplies as $label => $overrides) {
+    $test('reject-response-' . $label, static function () use ($client, $billing, $check, $goodReceipt, $overrides): void {
+        uc016ResetCurl(['raw' => $goodReceipt($overrides)]);
+        try {
+            $client->create(77, '10.00', '1', $billing);
+        } catch (RuntimeException $error) {
+            $check(str_contains($error->getMessage(), 'SIF group intent'), 'Unexpected response guard error: ' . $error->getMessage());
+            $check($GLOBALS['uc016_curl']['exec_calls'] === 1, 'Response was rejected before transport');
+            $check($GLOBALS['uc016_curl']['close_calls'] === 1, 'Handle leaked while rejecting invalid response');
+            return;
+        }
+        throw new RuntimeException('Inconsistent SIF monetary response was accepted');
+    });
+}
 
 $failed = count($failures);
 echo json_encode([
