@@ -18,11 +18,15 @@ final class Uc020bAmountPdo extends PDO
     public function __construct(){
         $uuid='11111111-1111-4111-8111-111111111111';
         $this->op=['UUID_OPERATION'=>$uuid,'SOURCE_TYPE'=>'INSCRIPCIO','UUID_FACTURA'=>null,'UUID_PAYMENT'=>null,'UUID_INTENT'=>null,
-            'GROSS_AMOUNT'=>'100.00','DISCOUNT_AMOUNT'=>'20.00','NET_AMOUNT'=>'80.00'];
+            'GROSS_AMOUNT'=>'100.00','DISCOUNT_AMOUNT'=>'20.00','NET_AMOUNT'=>'80.00',
+            'CURRENCY'=>'EUR','STATUS'=>'PENDING_VALIDATION'];
         $validation='22222222-2222-4222-8222-222222222222';
         $this->case=['UUID_VALIDATION'=>$validation,'UUID_OPERATION'=>$uuid,'SUBJECT_PARTY_KEY'=>'BENEF:712',
             'STATUS'=>'APPROVED','DISCOUNT_TYPE'=>'8','VALIDATED_BY'=>'secretary','VALIDATED_AT'=>'2026-10-16 13:00:00',
-            'RULE_VERSION'=>'v1','RESULT_DISCOUNT_AMOUNT'=>null];
+            'RULE_VERSION'=>'v1','RESULT_DISCOUNT_AMOUNT'=>null,
+            'RULE_SNAPSHOT_JSON'=>json_encode(['kind'=>'SENSITIVE_DOCUMENTARY_PENDING',
+                'discount_type'=>'8','rule_version'=>'v1','public_text'=>'Descompte aplicat',
+                'request_actor_sha256'=>str_repeat('a',64),'price_applied'=>'NO'],JSON_THROW_ON_ERROR)];
         $this->works=[['WORK_KIND'=>'REVIEW','STATUS'=>'PENDING_PROJECTION',
             'PAYLOAD_JSON'=>json_encode(['decision'=>'APPROVED','validation'=>$validation,'operation'=>$uuid,'subject'=>'BENEF:712'],JSON_THROW_ON_ERROR)]];
     }
@@ -64,7 +68,7 @@ $passed=0;$failed=0;
 function ok(bool $check,string $label):void{global $passed,$failed;if($check){++$passed;echo '[PASS] '.$label.PHP_EOL;}else{++$failed;fwrite(STDERR,'[FAIL] '.$label.PHP_EOL);}}
 function code(int $n,callable $fn,string $label):void{try{$fn();ok(false,$label);}catch(SifException $ex){ok($ex->getCode()===$n,$label);}catch(Throwable $e){ok(false,$label.' unexpected '.$e::class);}}
 function binder(bool $authorized=true,array $quote=['confirmed'=>true,'gross'=>'100.00','discount'=>'20.00','net'=>'80.00','rule_version'=>'v1']):SensitiveDiscountApprovedAmountBinder{
-    return new SensitiveDiscountApprovedAmountBinder(static fn($actor,$case,$operation):bool=>$authorized&&$actor==='secretary',
+    return new SensitiveDiscountApprovedAmountBinder(['PENDING_VALIDATION'],static fn($actor,$case,$operation):bool=>$authorized&&$actor==='secretary',
         static fn(PDO $db,array $case,array $operation):array=>$quote);
 }
 $db=new Uc020bAmountPdo();$service=binder();$result=$service->bind($db,'secretary',VALIDATION);
@@ -84,6 +88,16 @@ $db=new Uc020bAmountPdo();$db->op['UUID_FACTURA']='issued';
 code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'invoice already issued blocked');
 $db=new Uc020bAmountPdo();$db->op['UUID_INTENT']='pending-payment';
 code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'payment intent blocked');
+$db=new Uc020bAmountPdo();$db->op['STATUS']='PAID';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'nonpending operation blocked');
+$db=new Uc020bAmountPdo();$db->op['CURRENCY']='USD';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'wrong currency blocked');
+$db=new Uc020bAmountPdo();$db->case['RULE_SNAPSHOT_JSON']='{}';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'unbound case rule blocked');
+$db=new Uc020bAmountPdo();$rule=json_decode($db->case['RULE_SNAPSHOT_JSON'],true);$rule['public_text']='Personal condition';
+$db->case['RULE_SNAPSHOT_JSON']=json_encode($rule);
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'non-generic rule snapshot blocked');
+
 $db=new Uc020bAmountPdo();$db->works=[];
 code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'no durable review work blocked');
 $db=new Uc020bAmountPdo();$db->duplicateWork=true;
@@ -102,6 +116,9 @@ $db=new Uc020bAmountPdo();$db->failUpdate=true;
 try{binder()->bind($db,'secretary',VALIDATION);ok(false,'injected failure surfaces');}catch(RuntimeException $e){ok($e->getMessage()==='FAKE_UPDATE_FAILED','injected failure surfaces');}
 ok(!$db->inTransaction()&&$db->case['RESULT_DISCOUNT_AMOUNT']===null,'update failure rolls back');
 code(422,fn()=>binder()->bind(new Uc020bAmountPdo(),'secretary','bad-id'),'malformed ID blocked');
+try { new SensitiveDiscountApprovedAmountBinder([],static fn()=>true,static fn()=>[]);ok(false,'missing status policy'); }
+catch(SifException $e) {ok($e->getCode()===503,'missing status policy');}
+
 
 echo 'UC020b approved amount: '.$passed.' PASS / '.$failed.' FAIL'.PHP_EOL;
 exit($failed?1:0);
