@@ -88,13 +88,21 @@ final class Uc107RecoverySignedProtocol
         $keys = array_keys($data);
         sort($keys, SORT_STRING);
         $expected = $channel === 'PORTAL'
-            ? ['channel','idInsc','username']
+            ? ['channel','idInsc','moodleOrigin','moodleUserId','username']
             : ['actor','channel','idInsc','roles','verificationRef','verified'];
         sort($expected, SORT_STRING);
         if ($keys !== $expected || $data['channel'] !== $channel) {
             throw new RuntimeException('UC107_RECOVERY_REQUEST_INVALID', 422);
         }
         if (!is_string($data['idInsc']) || !is_string($data[$channel==='PORTAL'?'username':'actor'])) {
+            throw new RuntimeException('UC107_RECOVERY_REQUEST_INVALID', 422);
+        }
+        if ($channel === 'PORTAL'
+            && (!is_string($data['moodleOrigin'])
+                || !is_string($data['moodleUserId'])
+                || strlen($data['moodleOrigin']) > 256
+                || strlen($data['moodleUserId']) > 20
+                || preg_match('/^[1-9][0-9]*$/D', $data['moodleUserId']) !== 1)) {
             throw new RuntimeException('UC107_RECOVERY_REQUEST_INVALID', 422);
         }
         if ($channel === 'SECRETARIA'
