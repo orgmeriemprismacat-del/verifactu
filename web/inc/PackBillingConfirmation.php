@@ -45,10 +45,6 @@ final class PackBillingConfirmation
     ): array
     {
         self::assertToken($scope, $token);
-        $fiscal = CourseBillingConfirmation::normalize($billing);
-        // A payer distinct from the fiscal recipient is declared explicitly
-        // on the CSRF-protected confirmation screen, not inferred from NIF.
-        $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
         self::openSession();
         $session = self::currentEntry($scope);
         if (!self::entryMatches($session, $scope, $token)
@@ -56,6 +52,17 @@ final class PackBillingConfirmation
             || !hash_equals($session['csrf'], $csrf)) {
             session_write_close();
             throw new RuntimeException('PACK_BILLING_CONFIRMATION_STALE');
+        }
+        // Never expose an editable fiscal field error to a request whose
+        // PACK session, commercial scope or CSRF has not been authenticated.
+        // Keep the lock until validated consent is written to this IDPAG.
+        try {
+            $fiscal = CourseBillingConfirmation::normalize($billing);
+            // The declared payer remains distinct from the invoice recipient.
+            $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
+        } catch (\Throwable $error) {
+            session_write_close();
+            throw $error;
         }
         $nonce = bin2hex(random_bytes(32));
         $confirmed = [
