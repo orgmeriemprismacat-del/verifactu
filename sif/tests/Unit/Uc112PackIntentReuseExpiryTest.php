@@ -58,6 +58,29 @@ final class Uc112PackIntentReuseExpiryTest
         Assert::same(true, $this->reuse(null)['idempotency_reused']);
     }
 
+    public function testExplicitBlankOrWhitespaceExpiryNeverMeansLegacyNull(): void
+    {
+        foreach (['', ' ', '2099-12-31 23:59:59 ', ' 2099-12-31 23:59:59', '2099-12-31T23:59:59Z'] as $expiry) {
+            Assert::throws(SifException::class, fn () => $this->reuse($expiry), 409);
+        }
+    }
+
+    public function testMissingExpiryColumnCannotMasqueradeAsHistoricalNull(): void
+    {
+        Assert::throws(SifException::class,
+            fn () => $this->reuse(null, 'PENDING', null, false, true),
+            409
+        );
+    }
+
+    public function testMalformedFrozenBankOrderNeverReopensPack(): void
+    {
+        foreach (['', ' ', ' 2026UC112P1', '2026UC112P1 ', 'ABCD5678', '2026-112P1', '2026UC112P12345'] as $order) {
+            Assert::throws(SifException::class,
+                fn () => $this->reuse(null, 'PENDING', null, false, false, $order), 409);
+        }
+    }
+
     public function testReviewIntentCannotBeReused(): void
     {
         Assert::throws(SifException::class, fn () => $this->reuse('2099-12-31 23:59:59', 'REVIEW'), 409);
@@ -85,7 +108,9 @@ final class Uc112PackIntentReuseExpiryTest
         ?string $expiry,
         string $status = 'PENDING',
         ?array $snapshotOverride = null,
-        bool $hasNotification = false
+        bool $hasNotification = false,
+        bool $omitExpiry = false,
+        ?string $overrideOrder = null
     ): array {
         $notificationRepository = new RedsysNotificationRepository();
         $service = (new \ReflectionClass(RedsysPackPaymentIntentService::class))
@@ -96,7 +121,7 @@ final class Uc112PackIntentReuseExpiryTest
         $originalSnapshot = ['reference' => 'uc112-pack'];
         $intent = [
             'UUID_INTENT' => 'pack-existing',
-            'DS_ORDER' => '2026UC112P1',
+            'DS_ORDER' => $overrideOrder ?? '2026UC112P1',
             'STATUS' => $status,
             'IDPAG' => 42,
             'SOURCE_TYPE' => 'PACK',
@@ -107,6 +132,7 @@ final class Uc112PackIntentReuseExpiryTest
             'SNAPSHOT_JSON' => json_encode($originalSnapshot, JSON_THROW_ON_ERROR),
             'EXPIRES_AT' => $expiry,
         ];
+        if ($omitExpiry) unset($intent['EXPIRES_AT']);
         $db = new Uc112PackReusePDO();
         if ($hasNotification) {
             $db->notification = ['STATUS' => 'VALIDATED'];
