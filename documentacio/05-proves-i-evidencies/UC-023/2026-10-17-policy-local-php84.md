@@ -74,3 +74,27 @@ PASS modern existing
 ```
 
 **Resultat agregat d'aquestes dues polítiques pures:** 6 mètodes de test natius i 13 escenaris del probe local, sense fallades. Aquests conjunts es solapen funcionalment: no es presenten com 19 proves independents d'integració. Continuen **NO EXECUTATS** el servei complet, la persistència/replay MySQL i el runner sencer del repositori. Les altes de fons i el preflight bloquejant de factura requereixen MySQL 8 per acreditar-los.
+
+## Runner versionat executat amb bytes exactes
+
+Aquesta continuació també ha executat **el runner versionat** `sif/tests/run-uc023-policies-no-db.php` (i no només runners efímers). Copiat a l'arbre local amb estructura `src/`/`tests/` i comprovats els nou hashes Git, idèntics als blobs publicats:
+
+- Runner: `5478eb104ec7e74e20ba7a22416ddc8292145b9d`
+- `sif/tests/bootstrap.php`: `09006c1a13385290e249d24cc0f7306fc6c3b98f`
+- `sif/src/autoload.php`: `90a706911186688d3f4e81cdcd3ef137dddadbd8`
+- Les dues polítiques, les dues classes de test, `Assert` i `SifException`: mateix SHA llistat abans.
+
+```text
+$ php -l tests/run-uc023-policies-no-db.php
+No syntax errors detected
+$ php tests/run-uc023-policies-no-db.php
+[PASS] Prisma\Sif\Tests\Unit\InstallmentInvoiceEligibilityPolicyTest::testAcceptsUnrectifiedActiveIssuedInvoices
+[PASS] Prisma\Sif\Tests\Unit\InstallmentInvoiceEligibilityPolicyTest::testRejectsInactiveSeriesRectificationsAndUnknownStatus
+[PASS] Prisma\Sif\Tests\Unit\InstallmentInvoiceEligibilityPolicyTest::testRejectsLinkedRectificationEvenIfOriginalStillIssued
+[PASS] Prisma\Sif\Tests\Unit\ManualInstallmentReceiptIdentityPolicyTest::testNewLegacyAmbiguousReceiptIsRejected
+[PASS] Prisma\Sif\Tests\Unit\ManualInstallmentReceiptIdentityPolicyTest::testExistingLegacyReceiptIsReplayOnly
+[PASS] Prisma\Sif\Tests\Unit\ManualInstallmentReceiptIdentityPolicyTest::testImmutableEventWorksForNewAndReusedReceipts
+UC-023 isolated policies: 6 PASS / 0 FAIL
+```
+
+**Important:** el runner només importa les dues polítiques noves. No cobreix les rutes HTTP, els repositoris PDO, el callback de fons, els locks reals ni les regressions MySQL. Proves globals/entorn: **NO EXECUTAT**. El resultat CI remot continua separat del PASS PHP local.
