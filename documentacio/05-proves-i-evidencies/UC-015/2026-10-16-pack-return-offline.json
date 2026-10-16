@@ -1,0 +1,98 @@
+{
+  "case_id": "UC-015",
+  "scope": "PACK read-only browser return and SIF receipt-status validation",
+  "date": "2026-10-16",
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "pull_request": 1006,
+  "proof_type": "offline execution with exact published PHP Git blobs, isolated stubs, and an HTTP loopback router",
+  "runtime": {
+    "php": "8.4.24",
+    "python": "local loopback urllib",
+    "database": "fake PDO, no MySQL server",
+    "redsys": "synthetic response, no bank connection"
+  },
+  "verified_git_blobs": [
+    {
+      "path": "web/inc/PayPackReturnContext.php",
+      "sha": "19d717ab2973f6b4660b459e6cedf2dfe9c04e4d"
+    },
+    {
+      "path": "web/inc/PayPackStatusClient.php",
+      "sha": "0f4e372583a26db6a390b16158caf6921dd40b21"
+    },
+    {
+      "path": "web/tests/uc015_pack_return_offline_test.php",
+      "sha": "5038fec6f55b13bcd8c7c5a7d2fdddd2f73b53dc"
+    },
+    {
+      "path": "sif/src/Service/PackReturnReceiptStatusPolicy.php",
+      "sha": "72d8bb42e8cb20ec647d518c80a977e8d1bd0424"
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentStatusService.php",
+      "sha": "6cd0b346dc5a4ee9e72b1f080dd23fa5fbbfc0d9"
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-status-service-no-db.php",
+      "sha": "78436c39658e370c0f727a8acd527a2bd5efe1a9"
+    },
+    {
+      "path": "sif/src/Http/PayBrowserPrivacy.php",
+      "sha": "a418cc05651a1211552f38556a8bd52026f6c3fa"
+    }
+  ],
+  "results": [
+    {
+      "test": "php web/tests/uc015_pack_return_offline_test.php",
+      "checks": 32,
+      "passed": 32,
+      "status": "PASS",
+      "note": "Exact PHP test and classes; PrismaPayUrls replaced only with synthetic fixed DEV-origin stub."
+    },
+    {
+      "test": "php sif/tests/run-uc015-pack-status-service-no-db.php",
+      "checks": 15,
+      "passed": 15,
+      "status": "PASS",
+      "note": "Exact published standalone test and services; test fake PDO and fake repositories, not real MySQL."
+    },
+    {
+      "test": "local exhaustive status-policy harness",
+      "checks": 58,
+      "passed": 58,
+      "status": "PASS",
+      "note": "Exact published PackReturnReceiptStatusPolicy.php, synthetic callback, allocations, fund rows."
+    },
+    {
+      "test": "local HMAC PAY-client harness",
+      "checks": 35,
+      "passed": 35,
+      "status": "PASS",
+      "note": "Exact published PayPackStatusClient.php; injected transport, no remote service."
+    },
+    {
+      "test": "local PAY session capability harness",
+      "checks": 24,
+      "passed": 24,
+      "status": "PASS",
+      "note": "Exact published PayPackReturnContext.php; PHP CLI session store, not browser cookies."
+    },
+    {
+      "test": "local Python HTTP loopback against exact PayBrowserPrivacy class",
+      "checks": 27,
+      "passed": 27,
+      "status": "PASS",
+      "note": "Ephemeral PHP built-in local server with stub routing; GET/HEAD/POST, 303 Location, CURS/GRUP/PACK and bank query stripping."
+    }
+  ],
+  "total_test_assertions_including_overlaps": 191,
+  "limitations": [
+    "Suites overlap and counts must not be interpreted as 191 independent business cases.",
+    "PHP/Node CI on GitHub has previously failed with steps=[]; does not certify successful CI execution.",
+    "No actual MySQL 8 database, two-connection locking, bank sandbox, callback/outbox/SMTP, AEAT, PDF/QR, production/PRE or E2E verification.",
+    "No deployment, merge, database migration or flag activation authorized or performed.",
+    "The PR branch diverges from main and overlaps checkout/router with UC-016 PR #1002; explicit reconciliation required."
+  ],
+  "go_decision": "NO-GO",
+  "status": "IMPLEMENTED_IN_DRAFT_PR_TESTED_OFFLINE_NOT_IN_MAIN"
+}
