@@ -1,3 +1,5 @@
+> **Continuació vigent:** [implementació PDF amb QR i consolidació #977 → #928](03-implementacio-pdf-qr-2026-10-16.md). **DEC-UC078-FORMATS-2026-10-16-01 aprovada:** PDF amb QR per al destinatari; XML només comunicació AEAT. 6/6 custòdia, 9/9 límit/entrada worker i 7/7 renderer PASS locals. El guard és al writer existent: **SUPERADA PER aquesta consolidació** la dependència d'una classe nova al manifest. #977 coberta i tancada sense merge; branca preservada. #876/#921/#923 i proves finals pendents; UC encara no integrada ni desplegada.
+
 # UC-078 · Reauditoria i consolidació del 16/10/2026
 
 **Baseline immutable:** `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, reconsultada al final sense canvi.
