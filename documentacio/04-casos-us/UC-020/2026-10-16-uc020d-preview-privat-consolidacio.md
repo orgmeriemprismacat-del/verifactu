@@ -52,7 +52,8 @@ No s'ha escrit ni a original/ ni a codi-drive/. Una diferència respecte de l'or
 - **PASS (PHP 8.4 local):** php -l de web/ajax/obtenirDadesPromo.php, web/inc/CoursePromotionPreviewPolicy.php i web/tests/run-uc020d-promo-preview-pure.php. Els blobs comprovats localment coincideixen amb els SHA publicats: endpoint 9cf21b23ce9e337722c2534500ea9e151d2259a0, policy 70a637b19be87337cf4ddbe3ba102b32a36d95aa, runner 5abea61353b37c198e73ca8653cd36564573d6ab.
 - **PASS (18/18):** php web/tests/run-uc020d-promo-preview-pure.php; codi privat correcte, DNI absent en resposta, titular absent/diferent, equivalència de majúscules, codi públic, usat, acumulació no admesa, codi/curs/edició invàlids, dates anteriors/posteriors, data i imports malformats, patró històric no admès.
 - **PASS (V8/estàtic):** el fitxer JS complet de branca compila, petició POST amb 5 camps, sense logs del DNI i amb la gestió existent de resposta obsoleta.
-- **NO EXECUTAT:** test MySQL de promocions: exigeix SIF_ENV=test, schema aïllat buit sif_legacy_test_priceguard*, autorització destructiva, absents aquí. Tampoc E2E HTTP/navegador, competència MySQL, configuració privada, PAY/Redsys sandbox, SMTP, PDF, AEAT ni publicació real.
+- **PASS (HTTP local, sense BD):** PHP 8.4 built-in server sobre el mateix endpoint publicat; GET retorna **405** + Allow: POST + resposta 0; POST incomplet retorna **400** + resposta 0; ambdós tenen Cache-Control: no-store, private i X-Content-Type-Options: nosniff. No s'ha fet cap lectura de BD.
+- **NO EXECUTAT:** test MySQL de promocions: exigeix SIF_ENV=test, schema aïllat buit sif_legacy_test_priceguard*, autorització destructiva, absents aquí. Tampoc HTTP amb BD, E2E navegador, competència MySQL, configuració privada, PAY/Redsys sandbox, SMTP, PDF, AEAT ni publicació real.
 
 ## 6. Pendents no ocultables abans del tancament
 
