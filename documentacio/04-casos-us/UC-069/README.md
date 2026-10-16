@@ -1,3 +1,5 @@
+> **CONTINUACIÓ DE CODI I PROVES · 16/10/2026:** [fronteres V2, origen dels camps, proves PHP `-n` i dependències](07-continuacio-validacions-v2-i-proves-2026-10-16.md). En aquesta candidata #944 s'han corregit la manca de país explícit al proxy V2 i el tractament UTF-8 d'observacions a INTRANET/SIF. **14 SIF + 33 INTRANET PASS locals** amb els blobs exactes i sense `mbstring`; 1 diagnòstic WEB/PAY–UC087 passa amb normalitzadors exactes i catàleg ES/FR de prova (no XSD complet). **Main actual `23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c`**, PR encara DRAFT, cap merge ni activació. [Evidència i SHA](../../05-proves-i-evidencies/UC-069/2026-10-16-v2-fronteres-php-n.json).
+
 > **REVALIDACIÓ POSTERIOR · 16/10/2026:** [main actual i contracte WEB/PAY–UC087](06-reauditoria-main-actual-contracte-uc087-2026-10-16.md). **SUPERADA PARCIALMENT** la troballa anterior «#945 descarta `id_type/id_country`»: el HEAD #945 `4f2512374f008fbd06466ba1a71f10f270618cc2` ara conserva aquests camps (`CourseBillingConfirmationPolicy.php` blob `64b7ed63`). **Només revalidació estàtica, no PASS del diagnòstic combinat ni integració.** Main `d86dbe48e24dc3156296b071f99cc0354ad4f418`; #944 encara DRAFT i entrades 503. Els apartats i resultats antics es mantenen com a fotografies anteriors, SUPERADES PARCIALMENT en aquest punt.
 
 > **Continuació UC-128 al mateix front propietari:** [presència mínima Unicode](05-uc128-validacio-unicode-2026-10-16.md). El transport provincial ja existeix a #852/#944; es corregeix l'acceptació d'espais Unicode sense crear un segon validador. Proves de la cadena signada i regressions reexecutades; no és integració ni desplegament.
@@ -10,7 +12,7 @@
 
 [Consolidació del receptor i prova conjunta amb #942/#871](05-receptor-explicit-v2-i-consolidacio-2026-10-16.md). El tram INTRANET UC004 disposa de captura explícita de país/document, HMAC V2, preview emetable o pendent de revisió, snapshot i evidència/replay. **Implementat en candidates, no main ni activat.** IDOtro continua OFF.
 
-**UC-069 global PARCIAL:** defecte concret WEB/PAY #945 encara reproduït (descarta id_type/id_country abans de #942), multireceptor #856 i proves d'entorn pendents. No es duplica el front #945. Les notes anteriors sobre país fix com a límit de la fotografia fiscal queden SUPERADES PARCIALMENT per aquesta captura declarada.
+**UC-069 global PARCIAL:** la troballa WEB/PAY #945 de pèrdua d'`id_type/id_country` correspon als blobs anteriors i està **SUPERADA PARCIALMENT** al HEAD nou de #945; la prova focal amb #942 és PASS, no equival a integració. Multireceptor #856, variants i proves d'entorn continuen pendents. No es duplica el front #945. Les notes anteriors sobre país fix com a límit de la fotografia fiscal queden SUPERADES PARCIALMENT per aquesta captura declarada.
 
 ## Continuació actual: contracte connectat en candidates
 
@@ -49,7 +51,7 @@
 
 ## Dependències NO duplicades
 
-- **#852:** el client signat `intranet/SifInternalApiClient.php` encara ha de transportar el consentiment fins al SIF; incidència documentada al seu fil. Sense això, **NO-GO**.
+- **#852:** el client signat `intranet/SifInternalApiClient.php` **ja transporta país, consentiment i província a la seva branca**, però no és a `main`; el desajust específic d'espais Unicode del client directe s'ha notificat al seu [fil](https://github.com/orgmeriemprismacat-del/verifactu/pull/852#issuecomment-6218593037). Integració i comprovació E2E pendents; **NO-GO**.
 - **#871:** precisió monetària del builder UC-004, mantenint els deltes d'aquella PR.
 - **#945/#942:** dades fiscals mínimes, província espanyola i identificació per país. La BD llegat d'entitats no proporciona província acreditada al snapshot UC-004; no inferir-la a partir de CP ni de l'alumne.
 - **#885:** checkout de CURS. La confirmació WEB integrada a comanda no s'ha refet aquí.
