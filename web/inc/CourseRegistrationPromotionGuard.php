@@ -295,17 +295,15 @@ final class CourseRegistrationPromotionGuard
     }
 
     /**
-     * Freeze WEB tariff and discount origin in the SAME transaction as the
-     * enrollment and the optional unique-code claim. SIF must read this
-     * snapshot by ID_INSC and verify matching IDPAG/A_PAGAR before issuance.
+     * Verify exact money and provenance before touching MySQL. A frozen
+     * snapshot must use the very same base and net as the WEB validator,
+     * never a second caller-provided base with the same discounted net.
+     * @return array{0:int,1:int} [base cents, net cents]
      */
-    public static function insertPriceSnapshot(
-        mysqli $db, array $promotion, int $idInsc, int $idpag,
+    public static function validatedSnapshotAmounts(
+        array $promotion, int $idInsc, int $idpag,
         string $baseAmount, string $netAmount
-    ): void {
-        self::assertTransactionalTables($db, ($promotion['kind'] ?? null) === 'UNIQUE');
-        // Also applies to reusable MEETING codes, which have no claimUnique().
-        self::lockBaseTariff($db, $promotion);
+    ): array {
         $base = CourseRegistrationPriceGuard::cents($baseAmount);
         $net = CourseRegistrationPriceGuard::cents($netAmount);
         $expectedBase = $promotion['base_price_cents'] ?? null;
@@ -316,6 +314,25 @@ final class CourseRegistrationPromotionGuard
             || !in_array($promotion['kind'] ?? '', ['UNIQUE', 'MEETING'], true)) {
             throw new RuntimeException('COURSE_PRICING_SNAPSHOT_INVALID');
         }
+        return [$base, $net];
+    }
+
+    /**
+     * Freeze WEB tariff and discount origin in the SAME transaction as the
+     * enrollment and the optional unique-code claim. SIF must read this
+     * snapshot by ID_INSC and verify matching IDPAG/A_PAGAR before issuance.
+     */
+    public static function insertPriceSnapshot(
+        mysqli $db, array $promotion, int $idInsc, int $idpag,
+        string $baseAmount, string $netAmount
+    ): void {
+        // Reject inconsistent amounts without any database side effect.
+        [$base, $net] = self::validatedSnapshotAmounts(
+            $promotion, $idInsc, $idpag, $baseAmount, $netAmount
+        );
+        self::assertTransactionalTables($db, ($promotion['kind'] ?? null) === 'UNIQUE');
+        // Also applies to reusable MEETING codes, which have no claimUnique().
+        self::lockBaseTariff($db, $promotion);
         $discount = CourseRegistrationPriceGuard::amount($base - $net);
         $kind = (string) $promotion['kind'];
         $code = (string) $promotion['code'];
