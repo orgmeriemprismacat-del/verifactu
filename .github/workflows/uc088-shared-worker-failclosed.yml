@@ -1,0 +1,31 @@
+name: UC-088 fail-closed shared worker
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/SharedSingleRecipientWorkerBoundary.php"
+      - "sif/src/Service/SharedReceiptWorkerBridge.php"
+      - "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php"
+      - "documentacio/04-casos-us/UC-088/03-worker-fail-closed-multireceptor-2026-10-16.md"
+      - ".github/workflows/uc088-shared-worker-failclosed.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc088-worker-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          tools: none
+      - name: PHP lint
+        run: |
+          php -l sif/src/Service/SharedSingleRecipientWorkerBoundary.php
+          php -l sif/src/Service/SharedReceiptWorkerBridge.php
+          php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+      - name: UC-088 pure boundary tests
+        run: php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
