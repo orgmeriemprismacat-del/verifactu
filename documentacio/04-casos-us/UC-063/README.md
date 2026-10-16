@@ -1,5 +1,28 @@
 # UC-063 — Crear intenció Redsys des de l'ecommerce
 
+## Estat vigent · consolidació del 16/10/2026
+
+**Nucli de creació/reús implementat a main; correccions de recuperació en branca. Verificació d'entorn pendent. No declarar UC global acabada.**
+
+Tall de main: `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. #652/#875/#898/#901/#904 i #984 ja integrades; #960 tancada sense merge propi, **SUPERADA PER #984**. [Contracte del productor i evidència postmerge](16-reconciliacio-producer-redsys-main-2026-10-16.md). No restaurar les versions antigues de les branques.
+
+- **#993**, head revisat `794cd2b13ae07f7a6ec23a81acc8e3b2951d9285`: lector CURS/USOC_ALUMNE amb identitat exacta i caducitat, 50 regressions d'estat. [Cobertura, procedència i límits de la candidata](https://github.com/orgmeriemprismacat-del/verifactu/blob/794cd2b13ae07f7a6ec23a81acc8e3b2951d9285/documentacio/04-casos-us/UC-063/18-cobertura-nucli-i-retorn-usoc-2026-10-16.md). **No integrada**.
+- **Provat localment en #993:** 386 comprovacions PHP 8.3.6 i 46 lints; contractes offline, PDO/transport simulats i sessió PHP temporal. No MySQL ni E2E. CI #38894298358 té tres jobs failure sense passos; **CI_BLOCKED**, no FAIL funcional ni PASS remot.
+- **Nou pendent real de recuperació:** el lector no consulta la quarantena del journal signat i pot continuar projectant PENDING/CONFIRMED/REJECTED. [Probe i coordinació de fronts a #993](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc063-status-recovery-20261016/documentacio/04-casos-us/UC-063/19-journal-status-i-consolidacio-fronts-2026-10-16.md). Aquesta comprovació **supera** l'afirmació anterior de manca de més buits propis.
+- **Solapament que cal consolidar:** #998@`c1b1d7cb2caec8ebe4b254c5df7b079943ca3afc` i #1001@`f1a69c8faeb41b7ee830cb3c80e5322e76f5d81b` també modifiquen `RedsysCoursePaymentStatusService.php`. No fusionar successivament versions completes que perdin USOC/identitat/clock/fallbacks. La renovació verificada de #1001 i la seva decisió només existeixen en branca; no presentar-la com integrada.
+- **Fronteres posteriors:** #994 worker/terminal, #962 bridge, #852/#856/#862 casos especials i canals mantenen els seus propietaris. Creació d'intenció no acredita CHARGE, factura, document o entrega.
+- **Entorn ajornat:** MySQL 8 dues sessions/col·lació/locks, HMAC servidor, Redsys sandbox/KO/tardà/replay, worker, E2E, SMTP/PDF/QR/AEAT i hosting. Cap execució destructiva ni activació autoritzada per aquest índex.
+- **Matrícula persistent** segons DEC-UC106; UC-115 i REGAL continuen pausades. No s'implementa una renovació econòmica automàtica a UC-063.
+
+Aquest canvi actualitza **la mateixa PR #955**, amb un sol path documental. No és una implementació competidora del lector ni una autorització de merge.
+
+**SUPERADA PER aquest estat** la fotografia anterior del README quant a integració de #875/#960 i manca d'execució offline. Es preserven els talls històrics i els seus SHA a continuació; no heretar-ne PASS o diagnòstics sense context.
+
+<details>
+<summary>Índex anterior preservat literalment (talls històrics)</summary>
+
+# UC-063 — Crear intenció Redsys des de l'ecommerce
+
 ## Estat vigent · 16/10/2026
 
 **IMPLEMENTADA EN CODI MAIN · VERIFICACIÓ FUNCIONAL PENDENT / NO-GO PRE/PROD.**
@@ -48,5 +71,7 @@ Aquest directori conté la documentació vigent d'auditoria contrastada estàtic
 **Revisions pendents abans d'entrega:** fer probes de concurrència MySQL i E2E per canal; confirmar identitats/autorització de les pantalles; reconciliar #227, #240, #211, #267 i verificar paritat preproducció/producció. No hi ha codi nou ni canvis en original/, sif/, codi-drive/ o web/ en aquesta branca.
 
 **Límit funcional:** UC-063 registra o reutilitza una intenció prèvia al TPV; NO registra cobrament/factura. El procés asíncron és responsabilitat d'UC-003 i UC relacionades.
+
+</details>
 
 </details>
