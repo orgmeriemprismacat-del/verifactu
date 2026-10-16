@@ -1,0 +1,41 @@
+name: UC-016 GRUP source-ID exact contract
+
+on:
+  pull_request:
+    paths:
+      - "web/inc/RedsysGroupIntentSourceIdGuard.php"
+      - "web/inc/RedsysExactMoney.php"
+      - "web/pagina_efectuar_pagament_grup_automatic.php"
+      - "web/tests/uc016_group_source_id_no_db.php"
+      - ".github/workflows/uc016-group-source-id-no-db.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/inc/RedsysGroupIntentSourceIdGuard.php"
+      - "web/inc/RedsysExactMoney.php"
+      - "web/pagina_efectuar_pagament_grup_automatic.php"
+      - "web/tests/uc016_group_source_id_no_db.php"
+      - ".github/workflows/uc016-group-source-id-no-db.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - name: Lint GRUP source contract and checkout
+        run: |
+          php -l web/inc/RedsysExactMoney.php
+          php -l web/inc/RedsysGroupIntentSourceIdGuard.php
+          php -l web/pagina_efectuar_pagament_grup_automatic.php
+          php -l web/tests/uc016_group_source_id_no_db.php
+      - name: Exercise first and subsequent receipts without MySQL
+        run: php web/tests/uc016_group_source_id_no_db.php
