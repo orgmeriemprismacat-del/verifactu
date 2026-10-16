@@ -123,6 +123,20 @@ final class SifPaymentWorkspace
             ];
         }
 
+        // Claims have their own UC-024 authenticated registration contract.
+        // Never send CLAIM_PAYMENT through the generic UC-002 writer.
+        if (($input['is_claim'] ?? false) === true
+            || strtoupper(trim((string) ($context['flow_variant'] ?? ''))) === 'RECLAMACIO'
+        ) {
+            return [
+                'action' => 'ROUTE_CLAIM_PAYMENT',
+                'route' => 'UC-24',
+                'mutation_allowed' => false,
+                'reason' => 'Cal tramitar el cobrament de reclamació pel circuit específic UC-024.',
+                'amount' => $amount,
+            ];
+        }
+
         if ($method === 'COMPENSACIO') {
             return [
                 'action' => 'APPLY_CREDIT',
