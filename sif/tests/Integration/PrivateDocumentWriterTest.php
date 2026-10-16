@@ -105,6 +105,59 @@ final class PrivateDocumentWriterTest
         }
     }
 
+    public function testRejectsExternalAncestorBeforeCreatingDirectoriesOutsideCustody(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+        $root = $this->temporaryDirectory();
+        $outside = $this->temporaryDirectory();
+        try {
+            $sentinel = $outside . '/sentinel.txt';
+            file_put_contents($sentinel, 'external-original');
+            if (!symlink($outside, $root . '/alias')) {
+                throw new \RuntimeException('Could not create external symlink fixture');
+            }
+            $writer = new PrivateDocumentWriter($root);
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->writeVerified('alias/new/deep/document.pdf', '%PDF-1.4 denied');
+            }, 403);
+            Assert::same(false, file_exists($outside . '/new'));
+            Assert::same('external-original', file_get_contents($sentinel));
+            Assert::same(['sentinel.txt'], array_values(array_diff(scandir($outside), ['.', '..'])));
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->readVerifiedIfExists('alias/sentinel.txt');
+            }, 403);
+        } finally {
+            // Unlink aliases first; never traverse the external fixture.
+            $this->removeDirectory($root);
+            $this->removeDirectory($outside);
+        }
+    }
+
+    public function testRejectsDanglingAncestorWithoutRepairingItsTarget(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+        $root = $this->temporaryDirectory();
+        try {
+            $missing = $root . '/missing';
+            if (!symlink($missing, $root . '/alias')) {
+                throw new \RuntimeException('Could not create dangling symlink fixture');
+            }
+            $writer = new PrivateDocumentWriter($root);
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->writeVerified('alias/new/document.pdf', '%PDF-1.4 denied');
+            }, 403);
+            Assert::same(false, file_exists($missing));
+            Assert::same(true, is_link($root . '/alias'));
+            Assert::same($missing, readlink($root . '/alias'));
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
     public function testRejectsTraversalStorageKey(): void
     {
         $root = $this->temporaryDirectory();
@@ -161,3 +214,4 @@ final class PrivateDocumentWriterTest
         @rmdir($path);
     }
 }
+
