@@ -58,9 +58,12 @@ jobs:
             sif/tests/run-course-billing-confirmation-pure.php; do
             php -l "$file"
           done
-      # The new UC128 PHP contract regressions intentionally remain disabled:
-      # they must detect missing ES province until PR #942 owns and integrates
-      # that guard; running them here would manufacture an unrelated red CI.
+      # These regressions exercise the ES province guard implemented on UC-128 PR #945.
+      # Keep them enabled on this PR; no MySQL/hosting/payment credentials needed.
+      - name: UC-128 PAY minimum fiscal address contract
+        run: php web/tests/uc128_billing_minimum_test.php
+      - name: UC-128 signed SIF minimum fiscal address contract
+        run: php sif/tests/run-uc128-fiscal-address-pure.php
       - name: Four PAY forms retain CSP and billing confirmation
         run: node web/tests/uc128_billing_forms_csp_test.cjs
       - name: Existing UC-014 PAY confirmation regression (isolated session)
