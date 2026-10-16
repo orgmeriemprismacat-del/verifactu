@@ -211,6 +211,21 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                 check(invalid['status'] == 422 and not invalid_form.get(nonce_field)
                       and invalid_form.get('billing_' + field) == '\u200b',
                       f'{variant}: invisible-only {field} is not fiscal consent')
+            # Unicode private-use/unassigned-only text is not a fiscal address
+            # even though it is valid UTF-8 and not PCRE whitespace/Cf.
+            for non_visible in ['\ue000', '\u0378']:
+                formatted = dict(recovered, billing_province=non_visible)
+                invalid, invalid_form = render(variant, formatted, initial['session'])
+                check(invalid['status'] == 422 and not invalid_form.get(nonce_field)
+                      and invalid_form.get('billing_province') == non_visible,
+                      f'{variant}: Unicode category C-only province is not consent')
+                for field in ['name', 'address', 'cp', 'city']:
+                    formatted = dict(recovered, billing_province='Barcelona')
+                    formatted['billing_' + field] = non_visible
+                    invalid, invalid_form = render(variant, formatted, initial['session'])
+                    check(invalid['status'] == 422 and not invalid_form.get(nonce_field)
+                          and invalid_form.get('billing_' + field) == non_visible,
+                          f'{variant}: Unicode category C-only {field} is not consent')
             injected = dict(recovered, billing_province='<script>alert(1)</script>')
             unsafe, safe_form = render(variant, injected, initial['session'])
             check(unsafe['status'] == 422 and '<script>' not in unsafe['html']
@@ -245,7 +260,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             foreign_nif, foreign_payment = render(variant, abroad, fresh['session'])
             check(foreign_nif['status'] == 200 and len(foreign_payment.get(nonce_field, '')) == 64
                   and 'NIF espanyol' in foreign_nif['html'], f'{variant}: Spanish NIF abroad can confirm')
-    print(f'UC128 PHP template recovery: {assertions}/146 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/186 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
