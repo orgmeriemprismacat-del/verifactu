@@ -1,5 +1,8 @@
 # UC-112 · Validació exacta UTC dels reintents CURS i USOC (16/10/2026)
 
+> **ESTAT POSTMERGE — 2026-10-16 · SUPERADA PER:** la frase històrica «implementació en branca, pendent de merge» d'aquest dossier ha quedat **SUPERADA PER [PR #984](https://github.com/orgmeriemprismacat-del/verifactu/pull/984)**, integrada a `main@2a9852a77d4fc60875759f567464c053610cf4eb`. Servei CURS/USOC blob `feb885e16323a0910437b066a2b7553d997af254`; servei genèric `4c6af7971804e6a61b8742a035d6cc7db5e5b02a`. 24 tests en 3 timezones = **72 PASS de mètodes extrets exactes**, no proves E2E ni constructors reals. No afirmar certificació de PHP 8.2, MySQL o Redsys. **Codi integrat / entorn NO-GO**.
+
+
 **Base:** `main@f3fb5bfca3583fc6964a29643a91b7830b34b5c3` després del merge de #938. **Implementació en aquesta branca, pendent de merge.** La UC global no té E2E acreditat.
 
 ## Abast executiu

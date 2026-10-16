@@ -1,5 +1,8 @@
 # UC-063 · Contracte d'alta Redsys reconciliat amb main — 16/10/2026
 
+> **ESTAT POSTMERGE — 2026-10-16 · SUPERADA PER:** la integració del contracte bancari abans pendent en #960 s'ha fet mitjançant [PR #984](https://github.com/orgmeriemprismacat-del/verifactu/pull/984) i es verifica a `main@2a9852a77d4fc60875759f567464c053610cf4eb`. El fitxer `RedsysPaymentIntentService.php` té blob `4c6af7971804e6a61b8742a035d6cc7db5e5b02a`, byte-idèntic al servei de #960. Els **9 fitxers de tests** han estat reconciliats exactament, i el workflow conservat; #960 tancada sense merge en bloc com a **SUPERADA PER #984**. El criteri intern de 4 primers dígits és més estricte que la recomanació Redsys, no una nova obligació del banc. CI/MySQL/Redsys/E2E pendents. Cap desplegament, migració ni flags.
+
+
 **Base canònica revisada:** `main@f3fb5bfca3583fc6964a29643a91b7830b34b5c3`. **Procedència:** [PR #960](https://github.com/orgmeriemprismacat-del/verifactu/pull/960), que té 73+ commits de retard a la base d'aquesta reconciliació. No s'ha fusionat en bloc.
 
 ## Invariant de l'alta
