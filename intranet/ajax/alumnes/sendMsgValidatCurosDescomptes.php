@@ -67,6 +67,8 @@ try {
             'idInsc' => $idInsc,
             'validDesc' => $requested,
             'notificationSent' => false,
+            'notificationStatus' => (string) ($entry['notification_status'] ?? 'UNKNOWN'),
+            'paymentLinkCreated' => false,
         ];
     } else {
         throw new RuntimeException('Accio de secretaria no admesa', 422);
