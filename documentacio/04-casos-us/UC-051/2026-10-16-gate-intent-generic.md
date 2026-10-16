@@ -35,3 +35,8 @@ El receptor UC-051 valida i deduplica per DS_ORDER, no impedeix per si mateix qu
 **Proves d'entorn posteriors:** verificar esquema/credencials i rol explicitament configurat; HTTP signat amb CURS/USOC_ALUMNE/GRUP/REGAL ha de retornar 422 sense nous intents; PACK segons configuració conserva la ruta especialitzada; WITHDRAWN_COURSE_DEBT continua sotmès a flag DEV/TEST. Verificar dues DS_ORDER autoritzades sobre la mateixa inscripció, dos workers en MySQL 8, journal/incidència durable, zero segona liquidació econòmica/fiscal i conciliar el segon càrrec bancari. No executar tests destructius sobre sif_dev o dades reals. Cal verificació de desplegament/flags independent.
 
 **Qualificació:** DOCUMENTAT I IMPLEMENTAT EN BRANCA. PROVAT OFFLINE PARCIAL. NO VERIFICAT E2E / NO DESPLEGAT. UC-051 continua PARCIAL / NO-GO PRE/PROD. No és un GO de cobrament bancari ni de conciliació automàtica.
+
+
+## Reauditoria i execució ampliada
+
+[Contrast del main ac7ca979, recorregut, classificació de fonts i proves del 16/10](2026-10-16-reauditoria-main-i-proves.md): endpoint complet aïllat 17/17 PASS; control negatiu contra main 10 FAIL esperats; signatures 10/10 i UC-063 offline 36/36. La referència anterior a #960 oberta queda SUPERADA PER aquesta reauditoria: PR font tancada, contracte DS_ORDER/EUR/terminal ja observat al main revisat. Guard #968 i dossier #917 continuen en branca. Cap merge, BD, flags o desplegament; NO-GO d'entorn preservat.
