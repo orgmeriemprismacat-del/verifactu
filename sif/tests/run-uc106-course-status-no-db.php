@@ -41,10 +41,16 @@ final class Uc106StatusStatement extends PDOStatement
              WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
              LIMIT 3' => false,
             'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?' =>
-                ($params === ['106000000001'] ? $this->db->intent : null) ?? false,
+                ($params === ['106000000001'] && $this->db->intent !== null
+                    ? $this->db->intent + ['EXPECTED_AMOUNT' => '50.00',
+                        'CURRENCY' => 'EUR', 'TERMINAL' => '1'] : false),
             'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' =>
                 ($params === ['106000000001'] && $this->db->notification !== null
-                    ? $this->db->notification + ['DS_ORDER' => '106000000001', 'SIGNATURE_VALID' => 1] : false),
+                    ? $this->db->notification + ['DS_ORDER' => '106000000001',
+                        'SIGNATURE_VALID' => 1, 'IMPORT' => '50.00',
+                        'CURRENCY_CODE' => '978', 'TERMINAL' => '1',
+                        'RESPONSE_CODE' => ($this->db->notification['STATUS'] ?? '') === 'ERROR' ? '0190' : '0000']
+                    : false),
             'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' =>
                 ($params === [51] && $this->db->job !== null
                     ? $this->db->job + ['NOTIFICATION_ID' => 51,
