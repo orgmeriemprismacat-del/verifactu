@@ -1,3 +1,5 @@
+> **ACTUALITZACIÓ POSTERIOR 17/10/2026 · SUPERADA PARCIALMENT l'etiqueta NO EXECUTAT dels runners offline d'aquesta fitxa:** [resultats reproduïts amb blobs exactes](../../05-proves-i-evidencies/UC-078/2026-10-17-offline-exact-php-results.json): **12/12 PASS** custòdia immutable, **6/6 PASS** custòdia/symlinks UC078, **9/9 PASS** worker/arrel pre-SQL; total **27 PASS, 0 FAIL, 0 SKIP**, PHP 8.4.24 Linux, `git hash-object` concordant en els 10 fitxers font i `php -l` 10/10 PASS. No s'ha executat el nou runner combinat, el renderer complet, MySQL, PDF òptic, HTTP, SMTP o AEAT. CI no acreditada, crash #696 ajornat. Aquesta evidència és de proves selectives locals reals, no pas checkout complet ni verificació de hosting.
+
 # UC-078 · Continuació de la implementació i proves de custòdia — 17/10/2026
 
 **Tall canònic:** `main@${main}`. **Candidata:** #928, HEAD abans de documentar `${head}`, sense merge. Aquesta fitxa continua els dossiers 01–05, no esborra els talls antics ni els PASS històrics i manté els enllaços SUPERADA PER aplicables.
