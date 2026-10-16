@@ -5,7 +5,7 @@ class SifInternalApiClient
     private const UC004_CONTRACT_VERSION = 'UC004-V1';
     private const UC004_RECIPIENT_CONTRACT_VERSION = 'UC004-V2';
     public const UC004_FISCAL_CONTEXT_VERSION = 1;
-    public const UC004_RECIPIENT_CONTEXT_VERSION = 1;
+    public const UC004_RECIPIENT_CONTEXT_VERSION = 2;
     private string $url;
     private string $signedPath;
     private string $keyId;
@@ -230,7 +230,7 @@ class SifInternalApiClient
     ): array {
         return $this->request($actorId, $roles, array_merge([
             'contract_version' => array_intersect(array_keys($fiscalContext),
-                ['billing_country', 'billing_id_type', 'billing_id_country']) !== []
+                ['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []
                 ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION,
             'action' => 'preview',
             'inscription_ids' => array_values($inscriptionIds),
@@ -261,7 +261,7 @@ class SifInternalApiClient
     /** UC-069: only explicitly accepted fiscal context enters the signed body. */
     private function uc004FiscalContext(array $input, bool $confirm): array
     {
-        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country']) !== []) {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []) {
             throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
         }
         $result = [];
@@ -285,6 +285,28 @@ class SifInternalApiClient
                 : preg_match('/^[A-Z]{2}$/D', $value) === 1;
             if (!$valid) throw new InvalidArgumentException('Invalid UC004 ' . $field, 422);
             $result[$field] = $value;
+        }
+        if (array_key_exists('billing_document', $input)) {
+            $document = $input['billing_document'];
+            if (!is_string($document)) {
+                throw new InvalidArgumentException('Invalid UC004 billing document', 422);
+            }
+            $document = trim($document);
+            $length = preg_match('//u', $document) === 1
+                ? preg_match_all('/./us', $document) : false;
+            if (!is_int($length) || $length < 1 || $length > 20
+                || preg_match('/\\S/u', $document) !== 1
+                || preg_match('/\\p{Cf}/u', $document) === 1
+                || preg_match('/[\\x00-\\x1F\\x7F<>]/', $document) === 1
+                || preg_match('/\\A[\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]+\\z/uD', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 billing document', 422);
+            }
+            $type = $result['billing_id_type']
+                ?? (($result['billing_country'] ?? 'ES') === 'ES' ? 'NIF' : null);
+            if ($type === 'NIF' && preg_match('/^[A-Z0-9]{9}$/D', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 canonical NIF document', 422);
+            }
+            $result['billing_document'] = $document;
         }
         if ($confirm) {
             if (!isset($result['billing_country'])) throw new InvalidArgumentException('Explicit UC004 fiscal country is required', 422);
