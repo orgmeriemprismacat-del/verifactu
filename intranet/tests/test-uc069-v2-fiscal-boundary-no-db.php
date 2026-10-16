@@ -109,11 +109,24 @@ foreach ([null, 2, [], 'ZZZ', 'F1', '', '12'] as $value) {
             $deny422(array_replace($confirm, ['billing_country' => $value]));
         });
 }
-foreach (['', ' ', 'G', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}", "\xFF\xFF", '<b>X</b>'] as $value) {
+foreach (['', ' ', 'G', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}",
+    "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}", "Bar\u{202E}celona",
+    "\xFF\xFF", '<b>X</b>'] as $value) {
     $check('Province rejects missing/Unicode-only/invalid declaration', static function () use ($confirm, $deny422, $value): void {
         $deny422(array_replace($confirm, ['billing_province' => $value]));
     });
 }
+$check('100 multibyte province characters are allowed without mbstring', static function () use ($base): void {
+    $province = str_repeat('À', 100);
+    $payload = array_replace($base, ['billing_province' => $province]);
+    if (SifUc004IssueRequestValidator::normalize($payload)['billing_province'] !== $province) {
+        throw new RuntimeException('Province was counted in bytes or modified');
+    }
+});
+$check('101 multibyte province characters are rejected without mbstring', static function () use ($base, $deny422): void {
+    $payload = array_replace($base, ['billing_province' => str_repeat('À', 101)]);
+    $deny422($payload);
+});
 $check('500 accented Unicode observation characters are accepted with or without mbstring', static function () use ($base): void {
     $payload = array_replace($base, ['observations' => str_repeat('à', 500)]);
     if (SifUc004IssueRequestValidator::normalize($payload)['observations'] !== str_repeat('à', 500)) {
@@ -166,4 +179,4 @@ $check('Invalid fingerprint fails before signing', static function () use ($conf
 });
 
 printf("UC-069 INTRANET typed V2 boundary: %d PASS / 0 FAIL\n", $passed);
-exit($passed === 40 ? 0 : 1);
+exit($passed === 45 ? 0 : 1);
