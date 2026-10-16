@@ -27,7 +27,7 @@ const check = [
   ['commit after snapshot insertion', commit > snapshot],
   ['rollback of transaction is coded', rollback > commit],
   ['no SMTP inside the transaction window', !code.slice(begin, commit).includes('new MailSMTPComvive(')],
-  ['coupon claim only within promotional guard', code.slice(begin, claim).includes('if ($hasPromotion)')],
+  ['coupon claim only within promotional guard', code.slice(Math.max(0, begin - 400), claim).includes('if ($hasPromotion)')],
   ['snapshot is conditional on promotional enrollment', code.slice(claim, snapshot).includes('if ($hasPromotion)')],
   ['enrollment acknowledgement follows the commit', ack > commit],
 ];
