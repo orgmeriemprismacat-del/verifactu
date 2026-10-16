@@ -22,7 +22,9 @@ const migration = read('web/database/migrations/2026_10_16_uc107_confirmation_re
 const layout = read('intranet-alumne/meus-cursos.php');
 
 has(web,/forStudent\(/);has(web,/forSecretary\(/);
-has(web,/BINARY CAST\(i\.USUARI AS CHAR\) = BINARY \?/);
+has(web,/Uc106VerifiedCampusAccess::assertBoundEnrollment/);
+has(web,/\$db,\$principal,\$id,true/);
+lacks(web,/BINARY CAST\(i\.USUARI AS CHAR\) = BINARY \?/);
 has(web,/NOT EXISTS \(SELECT 1 FROM inscripcions other/);
 has(web,/Uc107ConfirmationTokenV2::issue/);
 has(web,/SELECT VALOR FROM params/);
@@ -46,16 +48,22 @@ has(signed,/UC107_RECOVERY_PORTAL_HMAC_SECRET/);
 has(signed,/UC107_RECOVERY_SECRETARY_HMAC_SECRET/);
 has(signed,/REQUEST_METHOD/);
 has(signed,/request_hash/);
+has(signed,/moodleOrigin/);
+has(signed,/moodleUserId/);
 
 has(client,/CURLOPT_SSL_VERIFYPEER/);
+has(client,/moodleOrigin/);
+has(client,/moodleUserId/);
 has(client,/CURLOPT_FOLLOWLOCATION=>false/);
 has(client,/CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS/);
 lacks(client,/UC107_CONFIRMATION_RECOVERY_MASTER_KEY|WEB_DB_PASSWORD/);
 
-has(campus,/CampusPaymentSession::open\(\)/);
+has(campus,/CampusPaymentSession::principal\(\)/);
+has(campus,/Uc106VerifiedCampusAccess::assertBoundEnrollment/);
 has(campus,/confirm_sesskey\(/);
 has(campus,/Uc107RecoveryPrivateClient::portal/);
-lacks(campus,/ExistingCoursePaymentAccess::connect\(/);
+has(campus,/ExistingCoursePaymentAccess::connect\(\)/);
+has(campus,/Uc107RecoveryPrivateClient::portal\(\$principal,\$rawId\)/);
 has(portal,/course-confirmation\.js/);
 has(portal,/data-uc107-confirmation/);
 has(portal,/data-uc107-sesskey/);

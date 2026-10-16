@@ -10,10 +10,23 @@ require_once __DIR__ . '/PrismaPayUrls.php';
  */
 final class Uc107RecoveryPrivateClient
 {
-    public static function portal(string $username, string $id): string
+    /**
+     * The live Moodle principal is signed as a whole. WEB must independently
+     * verify its stable user ID and origin against an attested enrollment
+     * binding; the username is informational, never WEB.USUARI identity.
+     * @param array{origin:string,user_id:string,username:string} $principal
+     */
+    public static function portal(array $principal, string $id): string
     {
+        $origin = $principal['origin'] ?? null;
+        $userId = $principal['user_id'] ?? null;
+        $username = $principal['username'] ?? null;
+        if (!is_string($origin) || !is_string($userId) || !is_string($username)) {
+            throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED', 403);
+        }
         return self::request('PORTAL',[
-            'channel'=>'PORTAL','idInsc'=>$id,'username'=>$username,
+            'channel'=>'PORTAL','idInsc'=>$id,'moodleOrigin'=>$origin,
+            'moodleUserId'=>$userId,'username'=>$username,
         ]);
     }
 
