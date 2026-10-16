@@ -1,0 +1,66 @@
+{
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "environment": {
+    "php": "8.3.6",
+    "node": "24.19.0",
+    "materialization": "selective exact Git blobs; not full checkout",
+    "database": "none; protocol doubles only"
+  },
+  "results": {
+    "guard_main": {
+      "passed": 13,
+      "failed": 7
+    },
+    "guard_pr967": {
+      "sha": "d5070ab738d94c7520d22360aa591204bd31fde7",
+      "passed": 20,
+      "failed": 0
+    },
+    "frozen_reader": {
+      "passed": 15,
+      "failed": 0
+    },
+    "existing_price_guard": {
+      "passed": 33,
+      "failed": 0
+    },
+    "meeting_preview": {
+      "sha": "05c1c6d63a9de8eed5f6d9bf06c60136e50485fd",
+      "passed": 10,
+      "failed": 0
+    },
+    "personal_preview": {
+      "sha": "b9b1e4a2700423392d7fc581858e26282668e3f7",
+      "passed": 21,
+      "failed": 0
+    },
+    "preview_release_overlay": {
+      "passed": 4,
+      "failed": 2
+    },
+    "personal_utc_contract": {
+      "passed": 0,
+      "failed": 1
+    },
+    "php_lint": {
+      "passed": 9,
+      "failed": 0
+    },
+    "node_syntax": "PASS"
+  },
+  "not_executed": [
+    "MySQL",
+    "concurrency",
+    "HTTP with database",
+    "browser",
+    "SMTP",
+    "Redsys",
+    "fiscal issuance",
+    "PDF/QR",
+    "AEAT",
+    "hosting",
+    "deployment",
+    "database diagnostics"
+  ],
+  "status": "UC117 PARTIAL NO_GO; no runtime files changed"
+}

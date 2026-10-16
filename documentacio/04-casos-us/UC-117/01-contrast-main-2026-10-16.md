@@ -1,3 +1,5 @@
+> **Revalidació posterior (16/10/2026):** els estats d'integració i proves d'aquest primer tall queden **SUPERADA PER** [la reauditoria executable](04-reauditoria-executable-2026-10-16.md), sobre main ac7ca979e6e9019bf425f60054038c9f60a8b6d4. Històric preservat; UC-117 continua PARCIAL / NO-GO.
+
 # UC-117 — Contrast de `main` i consolidació de traçabilitat (16/10/2026)
 
 **Estat:** AUDITORIA ESTÀTICA PARCIAL; IMPLEMENTACIÓ TRANSVERSAL PARCIAL; NO VERIFICADA END-TO-END; NO GO. Aquest document **no** aprova polítiques noves ni substitueix la fitxa original. 
