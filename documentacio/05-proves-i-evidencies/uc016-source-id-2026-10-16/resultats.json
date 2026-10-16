@@ -54,5 +54,22 @@
     "E2E/preproduction/production"
   ],
   "forbidden_actions_performed": [],
-  "note": "No connector-executed PHP, no database, no E2E. Pure PHP locally executed on content-identical Git blobs; GitHub Actions pending."
+  "note": "No connector-executed PHP, no database, no E2E. Pure PHP locally executed on content-identical Git blobs; GitHub Actions pending.",
+  "ci_remote": {
+    "workflow": "UC-016 GRUP source-ID exact contract",
+    "run_id": 38895926677,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38895926677",
+    "head_sha": "9f1d350545aba916163e6cdbcd144d24fbe0e472",
+    "job_id": 116956251892,
+    "run_status": "completed",
+    "run_conclusion": "failure",
+    "job_steps_count": 0,
+    "classification": "CI_BLOCKED_NO_EXECUTED_STEPS",
+    "is_php_test_failure_proven": false,
+    "similar_jobs_without_steps": [
+      38895932216,
+      38895926449
+    ],
+    "note": "No step evidence; do not attribute failure to PHP code."
+  }
 }
