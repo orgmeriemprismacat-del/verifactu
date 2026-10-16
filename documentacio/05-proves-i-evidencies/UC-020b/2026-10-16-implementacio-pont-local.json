@@ -17,8 +17,8 @@
     "sif/tests/run-uc020b-approved-amount-fakepdo.php": "701e70cc418a33b15095571d7ca204f7ebd5c5ee",
     "sif/tests/run-uc020b-public-line-pure.php": "71809a565bc21d72a5792beb436abdd566334c5f",
     "sif/tests/run-uc020b-denial-offer-pure.php": "2492dea4009477796e98db8aec7d27c5afb13922",
-    "sif/src/Service/SensitiveDiscountProjectionPreflight.php": "cfae5b30637e8f608aeb9121c70a4344bf469b2c",
-    "sif/tests/run-uc020b-projection-preflight-fakepdo.php": "988d3513877b305164faadacb6922ef0e07d2cde"
+    "sif/src/Service/SensitiveDiscountProjectionPreflight.php": "6027bb4eaae0099ac96bba4af750e9bab63b971c",
+    "sif/tests/run-uc020b-projection-preflight-fakepdo.php": "80d6967ed49d49351360b01ec7a34e076bb0010a"
   },
   "exact_reused_main_dependencies": {
     "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
@@ -52,13 +52,13 @@
     },
     {
       "command": "php sif/tests/run-uc020b-projection-preflight-fakepdo.php",
-      "passes": 37,
+      "passes": 41,
       "failures": 0,
-      "scope": "read-only SIF/WEB preflight with fake PDO, review work, evidence integrity, exact quote, AP/ordinary offers"
+      "scope": "read-only fakePDO SIF/WEB, UC116 REVIEW and rule snapshot, tampered journal and values, decimal string discipline, AP/ordinary"
     }
   ],
   "summary": {
-    "new_passes": 130,
+    "new_passes": 134,
     "new_failures": 0,
     "new_source_php_lints_pass": 10,
     "tests_actual_source_blob_match": true,
@@ -110,12 +110,31 @@
     "commit_before_docs": "d0cd900a10455ff4052a1d0b981f8abd84570086",
     "tests_exit_code_zero": 5,
     "all_source_test_and_dependency_sha_git_equal_to_local": true,
-    "note": "Five runner scripts invoked from /mnt/data/uc020b_impl with exact Git blob contents; no MySQL driver, HTTP, SMTP, browser, payment or DDL."
+    "note": "Five runners executed using the current exact Git blobs: 25+27+20+41+21=134 PASS, 0 FAIL. 10 php -l PASS. FakePDO/pure; not MySQL/HTTP.",
+    "test_passes": 134,
+    "test_failures": 0,
+    "linted_php_count": 10
   },
   "payment_boundary": {
     "status": "NOT_IMPLEMENTED",
     "reason": "UC116 REVIEW PENDING_PROJECTION is only a preview; WEB VALID_DESC must not be changed until all payment writers enforce the durable SIF/WEB projection fence.",
     "front": "PR #996 owns payment guards; do not alter their files in #973",
     "requirement": "Atomic WEB receipt and recovery across SIF/WEB, confirmed quote, CAS with row lock, durable SIF work DONE before payment eligibility"
-  }
+  },
+  "web_wiring_latest": {
+    "main_writer_blob": "981782d947158257a7cc5eabaa5846b4dd2311a0",
+    "branch_writer_blob": "9be11b6b529a282dcb9b41ddfc246832d74f3e0e",
+    "test_blob": "55c155c2545821289e3541e0fc6fe653460b509b",
+    "static_result": "PASS",
+    "checks": [
+      "UC020a parseSubmittedDiscountType remains before UC020b first guard",
+      "guard 5..8 occurs before DB and UC107 mutex",
+      "postpricing guard occurs before reserveIdPag and SMTP",
+      "UC107 lock explicitly released before returning 503",
+      "writer minus exactly two UC020b guard blocks identical to latest main blob"
+    ],
+    "full_writer_php_lint": "NO EXECUTAT",
+    "http_mysql": "NO EXECUTAT"
+  },
+  "main_latest_checked": "b3673d625adf2ded061e26f5eda278ae0b26a674"
 }

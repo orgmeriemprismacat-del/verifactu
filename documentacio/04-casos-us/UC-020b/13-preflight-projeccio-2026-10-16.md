@@ -44,3 +44,10 @@ El lot actual de cinc runners (25 registre + 27 vinculació d'import + 20 denega
 Cal el productor autoritzat d'operació/validació per 5–8, els permisos reals per cas (cap rol assignat per defecte), el consumidor de PENDING_PROJECTION amb registre de recepció idempotent a WEB i conciliació post-crash, la reconfirmació comercial, les notificacions post-commit sense motiu personal, el fencing real del pagament compartit #996 i la integració amb les UC fiscals. La configuració i el catàleg sensible, política de retenció i text fiscal definitiu continuen **PENDENT DE DECISIÓ / PENDENT VALIDACIÓ FISCAL**. No modificar original ni codi-drive, no forçar merges d'#958/#972/#996.
 
 **Conclusió: DESENVOLUPAMENT PARCIAL avançat en branca, UC-020b no completada.**
+
+
+## Verificació addicional: regla fiable i transport de moneda
+
+El preflight també exigeix el snapshot original `SENSITIVE_DOCUMENTARY_PENDING` amb categoria, versió, text neutre i hash del sol·licitant coherents; rebutja camps públics que revelin el motiu i imports de cotització en `float`. Quatre regressions negatives noves: **41/41 PASS** del preflight. La bateria actual suma **134/134 PASS**, 10 lints PHP, cap BD real ni HTTP.
+
+En el `main` posterior s'ha integrat el parseig UC-020a del tipus descompte i el mutex UC-107. S'han adaptat els dos guards a `web/ajax/enviarInscripcio.php` sobre el blob `981782d947158257a7cc5eabaa5846b4dd2311a0`, preservant exactament la versió de `main` més els dos guards UC-020b. El guard posterior a la cotització **allibera explícitament** `Uc107EnrollmentWriteScope` abans de retornar HTTP 503. Test de wiring actualitzat i comprovació estàtica PASS; lint del writer complet i HTTP segueixen NO EXECUTAT.
