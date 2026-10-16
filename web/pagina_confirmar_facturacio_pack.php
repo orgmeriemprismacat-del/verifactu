@@ -113,6 +113,9 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <h2>Dades fiscals confirmades</h2>
 <p><strong><?= packBillingEscape($billing['name']) ?></strong> — <?= packBillingEscape($billing['nif']) ?></p>
 <p><?= packBillingEscape($billing['address']) ?>, <?= packBillingEscape($billing['cp']) ?> <?= packBillingEscape($billing['city']) ?> (<?= packBillingEscape($billing['country']) ?>)</p>
+<?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
+  <p>Província / regió: <?= packBillingEscape($billing['province']) ?></p>
+<?php endif; ?>
 <p><?= packBillingEscape($billing['email']) ?></p>
 <form method="post" action="<?= packBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
 <input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
