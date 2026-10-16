@@ -1,0 +1,140 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Domain\StrictMoneyCents;
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * UC-002: one opt-in receipt notice for one persisted ordinary course CHARGE.
+ *
+ * Does not send, create money, invent DS_ORDER or select a payer from the browser.
+ * The caller must obtain all rows from trusted SIF/WEB readers and enqueue inside
+ * an explicit SIF transaction. Special/shared funding remains in its own route.
+ */
+final class ManualCourseReceiptNoticePlan
+{
+    public static function build(
+        array $payment,
+        array $allocation,
+        array $invoice,
+        array $fund,
+        array $enrollment
+    ): array {
+        $uuidPayment = self::uuid($payment['UUID_PAYMENT'] ?? null, 'payment');
+        $uuidInvoice = self::uuid($allocation['UUID_FACTURA'] ?? null, 'invoice');
+        if (($payment['ESTAT'] ?? null) !== 'CONFIRMED'
+            || ($payment['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
+            || ($payment['SOURCE_CHANNEL'] ?? null) !== 'INTRANET'
+            || !in_array($payment['METODE'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
+            || !in_array($payment['DS_ORDER'] ?? null, [null, ''], true)
+            || !is_string($payment['REFERENCIA_BANCARIA'] ?? null)
+            || trim($payment['REFERENCIA_BANCARIA']) === ''
+        ) {
+            throw SifException::conflict('Manual notice requires a confirmed ordinary INTRANET receipt');
+        }
+
+        $amount = self::cents($payment['IMPORT'] ?? null);
+        if ($amount <= 0
+            || ($allocation['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'
+            || self::cents($allocation['IMPORT_ASSIGNAT'] ?? null) !== $amount
+            || self::uuid($invoice['UUID_FACTURA'] ?? null, 'invoice') !== $uuidInvoice
+            || ($invoice['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
+            || !in_array($invoice['SOURCE_TYPE'] ?? null, ['INSCRIPCIO'], true)
+        ) {
+            throw SifException::conflict('Manual notice has no unique issued ordinary invoice coverage');
+        }
+
+        $invoiceNumber = $invoice['NUM_VISIBLE'] ?? null;
+        if (!is_string($invoiceNumber) || trim($invoiceNumber) === ''
+            || strlen($invoiceNumber) > 80) {
+            throw SifException::conflict('Manual notice lacks issued invoice identity');
+        }
+
+        $id = self::positiveId($fund['ID_INSC_DESTI'] ?? null);
+        if (self::uuid($fund['UUID_PAYMENT'] ?? null, 'payment') !== $uuidPayment
+            || self::uuid($fund['UUID_FACTURA'] ?? null, 'invoice') !== $uuidInvoice
+            || ($fund['MOVEMENT_TYPE'] ?? null) !== 'EXTERNAL_ALLOCATION'
+            || ($fund['CURRENCY'] ?? null) !== 'EUR'
+            || self::cents($fund['IMPORT'] ?? null) !== $amount
+            || self::positiveId($enrollment['ID'] ?? null) !== $id
+            || !in_array($enrollment['TIPUS_INSC'] ?? null, [null, ''], true)
+        ) {
+            throw SifException::conflict('Manual notice fund and ordinary enrollment do not match');
+        }
+
+        $expectedIdpag = $payment['IDPAG'] ?? null;
+        if ($expectedIdpag !== null
+            && self::positiveId($expectedIdpag) !== self::positiveId($enrollment['IDPAG'] ?? null)) {
+            throw SifException::conflict('Manual notice payment owner changed');
+        }
+
+        $email = $enrollment['CORREU'] ?? null;
+        if (!is_string($email)) {
+            throw SifException::validation('Manual notice recipient must be resolved by WEB');
+        }
+        $email = strtolower(trim($email));
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false
+            || strlen($email) > 254 || strpbrk($email, "\r\n") !== false) {
+            throw SifException::validation('Manual notice has no verified recipient');
+        }
+
+        return [
+            'idempotency_key' => 'NOTIFY|MANUAL_COURSE_RECEIPT|PAYMENT:' . $uuidPayment,
+            'template_code' => 'MANUAL_COURSE_RECEIPT',
+            'template_version' => 'v1',
+            'recipient_type' => 'ALUMNE',
+            'recipient_hash' => hash('sha256', $email),
+            'uuid_factura' => $uuidInvoice,
+            'uuid_payment' => $uuidPayment,
+            'correlation_id' => 'MANUAL|' . $uuidPayment,
+            'payload' => [
+                'confirmation_scope' => 'RECEIPT_ONLY',
+                'recipient_resolution' => 'WEB_INSCRIPCIO_EMAIL_HASH',
+                'id_insc' => $id,
+                'uuid_payment' => $uuidPayment,
+                'uuid_factura' => $uuidInvoice,
+                'num_visible' => trim($invoiceNumber),
+                'receipt_amount' => self::money($amount),
+                'method' => $payment['METODE'],
+            ],
+        ];
+    }
+
+    private static function uuid(mixed $value, string $label): string
+    {
+        if (!is_string($value)
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di', $value) !== 1) {
+            throw SifException::conflict('Invalid manual notice ' . $label . ' UUID');
+        }
+        return strtolower($value);
+    }
+
+    private static function positiveId(mixed $value): int
+    {
+        if (!is_int($value) && (!is_string($value)
+            || preg_match('/^[1-9][0-9]*$/D', $value) !== 1)) {
+            throw SifException::conflict('Invalid manual notice enrollment identity');
+        }
+        $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($number === false) {
+            throw SifException::conflict('Invalid manual notice enrollment identity');
+        }
+        return $number;
+    }
+
+    private static function cents(mixed $value): int
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid manual notice monetary amount');
+        }
+        return StrictMoneyCents::parse((string) $value);
+    }
+
+    private static function money(int $value): string
+    {
+        return intdiv($value, 100) . '.' . str_pad((string) ($value % 100), 2, '0', STR_PAD_LEFT);
+    }
+}
