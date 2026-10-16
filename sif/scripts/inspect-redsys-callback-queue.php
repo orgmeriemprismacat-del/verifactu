@@ -27,6 +27,7 @@ $result = [
     'ok' => false,
     'read_only' => true,
     'settlement_verified' => false,
+    'stale_after_minutes' => 15,
     'environment' => null,
     'ds_order' => $dsOrder,
     'found' => false,
@@ -47,6 +48,9 @@ try {
     $statement = $db->prepare(
         'SELECT q.UUID_JOB, q.UUID_INTENT, i.SOURCE_TYPE, q.STATUS, q.ATTEMPTS,
                 q.AVAILABLE_AT, q.LOCKED_AT,
+                CASE WHEN q.STATUS = 'PROCESSING' AND q.LOCKED_AT IS NOT NULL
+                           AND q.LOCKED_AT < ?
+                     THEN 1 ELSE 0 END AS STALE_PROCESSING_CANDIDATE,
                 CASE WHEN LENGTH(TRIM(q.LOCKED_BY)) > 0 THEN 1 ELSE 0 END AS HAS_OWNER,
                 CASE WHEN LENGTH(TRIM(q.LAST_ERROR)) > 0 THEN 1 ELSE 0 END AS HAS_ERROR,
                 q.UUID_FACTURA, q.UUID_PAYMENT, q.PROCESSED_AT, q.CREATED_AT
@@ -56,7 +60,8 @@ try {
          WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?
          ORDER BY q.ID DESC LIMIT 51'
     );
-    $statement->execute([$dsOrder, $dsOrder]);
+    $staleThreshold = (new \DateTimeImmutable())->modify('-15 minutes')->format('Y-m-d H:i:s');
+    $statement->execute([$staleThreshold, $dsOrder, $dsOrder]);
     $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
     $result['truncated'] = count($rows) > 50;
 
@@ -66,6 +71,9 @@ try {
         $payment = trim((string) ($row['UUID_PAYMENT'] ?? ''));
         $hasOwner = (int) ($row['HAS_OWNER'] ?? 0) === 1;
         $lockedAt = $row['LOCKED_AT'] ?? null;
+        // Observation only: a stale timestamp never authorizes stealing a live DS_ORDER lock.
+        $staleProcessingCandidate = $status === 'PROCESSING'
+            && (int) ($row['STALE_PROCESSING_CANDIDATE'] ?? 0) === 1;
         $result['jobs'][] = [
             'uuid_job' => (string) ($row['UUID_JOB'] ?? ''),
             'uuid_intent' => (string) ($row['UUID_INTENT'] ?? ''),
@@ -75,12 +83,14 @@ try {
             'available_at' => $row['AVAILABLE_AT'] ?? null,
             'locked_at' => $lockedAt,
             'has_owner' => $hasOwner,
+            'stale_processing_candidate' => $staleProcessingCandidate,
             'has_error' => (int) ($row['HAS_ERROR'] ?? 0) === 1,
             'uuid_factura' => $invoice === '' ? null : $invoice,
             'uuid_payment' => $payment === '' ? null : $payment,
             'processed_at' => $row['PROCESSED_AT'] ?? null,
             'created_at' => $row['CREATED_AT'] ?? null,
             'requires_review' => $status === 'INCIDENT'
+                || $staleProcessingCandidate
                 || ($status === 'PROCESSING' && ($lockedAt === null || !$hasOwner))
                 || ($status === 'PROCESSED' && ($invoice === '' || $payment === '')),
         ];
