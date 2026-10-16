@@ -45,6 +45,36 @@ function check(label, fn) {
     ++passed;
     console.log('PASS ' + label);
 }
+const paymentRows = vm.runInNewContext(
+    functionSource('paymentRowsHtml', 'renderWorkspace') + '; paymentRowsHtml;', sandbox
+);
+const confirmedManual = {
+    UUID_PAYMENT: '11111111-1111-4111-8111-111111111111',
+    ESTAT: 'CONFIRMED', TIPUS_MOVIMENT: 'CHARGE',
+    SOURCE_CHANNEL: 'INTRANET', METODE: 'TRANSFERENCIA',
+    TIPUS_ASSIGNACIO: 'INVOICE_PAYMENT', IMPORT_ASSIGNAT: '10.00'
+};
+check('confirmed manual receipt has separate notice action for authorized editor', () => {
+    const html = paymentRows([confirmedManual], true, '22222222-2222-4222-8222-222222222222');
+    assert.match(html, /sif-manual-receipt-notice/);
+    assert.match(html, /data-payment="11111111-1111-4111-8111-111111111111"/);
+    assert.match(html, /data-invoice="22222222-2222-4222-8222-222222222222"/);
+});
+check('read only user never sees a notice mutation action', () => {
+    const html = paymentRows([confirmedManual], false, '22222222-2222-4222-8222-222222222222');
+    assert.doesNotMatch(html, /sif-manual-receipt-notice/);
+});
+check('unconfirmed and redsys receipts cannot request manual notices', () => {
+    const bad = [
+        {...confirmedManual, ESTAT: 'PENDING'},
+        {...confirmedManual, SOURCE_CHANNEL: 'REDSYS'},
+        {...confirmedManual, TIPUS_MOVIMENT: 'REFUND'},
+        {...confirmedManual, TIPUS_ASSIGNACIO: 'CLAIM_PAYMENT'},
+    ];
+    const html = paymentRows(bad, true, '22222222-2222-4222-8222-222222222222');
+    assert.doesNotMatch(html, /sif-manual-receipt-notice/);
+});
+
 check('trusted SIF view renders enabled form', () => {
     const html = renderHtml({...fixture, read_integrity: true});
     assert.match(html, /data-sif-read-integrity="true"/);
@@ -158,6 +188,7 @@ check('complete script bootstraps its own page without legacy dispatcher/network
     assert.equal(requests, 0);
     assert.ok(handlers.some(([event, selector]) => event === 'click' && selector === '#cercar-pagament'));
     assert.ok(handlers.some(([event, selector]) => event === 'submit' && selector === '.sif-payment-form'));
+    assert.ok(handlers.some(([event, selector]) => event === 'click' && selector === '.sif-manual-receipt-notice'));
     assert.doesNotMatch(source, /mostrarMain\.php|guardarEnviar?DadesPagament_ConsultaInformacio/);
 });
 check('read-only actor and concurrent submit cannot dispatch a payment', () => {
