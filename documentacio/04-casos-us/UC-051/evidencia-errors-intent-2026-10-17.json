@@ -1,0 +1,106 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-051",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 968,
+  "main_baseline": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "php_local": "8.4.24",
+  "runtime": "local reconstructed source subset; Git blob SHA verified against PR #968",
+  "changes": {
+    "intent_endpoint": {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "blob": "1b64fdab5f1cc029dc0626d135e8c196148c97c2",
+      "commit": "044bba416e2f42e325e79ed79c7d32ab4164be8b",
+      "details": "bootstrap/config within try, 5xx JSON sanitization, preserve deliberate 4xx, native failure fallback"
+    },
+    "error_runner": {
+      "path": "sif/tests/run-uc051-generic-error-boundary-no-db.php",
+      "blob": "d2894c7db138b0380c22c3bbdeea953c758a3364",
+      "commit": "485023ebf56b06e027048a6cfd93acf4f4d8af08"
+    },
+    "aggregate": {
+      "path": "sif/tests/run-uc051-offline.php",
+      "blob": "50785e375cdc8a52803ef02bd8f602b7d693dea1",
+      "commit": "06b44e39ef201ac9b9c99afbf7f727d739156684"
+    }
+  },
+  "executed": [
+    {
+      "runner": "run-uc051-generic-error-boundary-no-db.php",
+      "pass": 20,
+      "fail": 0,
+      "exit": 0,
+      "detail": "actual PHP endpoint + JsonResponse, mocked PDO/HMAC; missing bootstrap/config, runtime exceptions, 401/403/422/503, single JSON, no secret leakage"
+    },
+    {
+      "runner": "run-uc051-generic-endpoint-no-db.php",
+      "blob": "8427ad58da6f659db8c854d257ff62a763d38cc4",
+      "pass": 19,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "runner": "run-uc051-generic-intent-source-no-db.php",
+      "blob": "50d794a2c8d746849ffdba312e51391f107713e3",
+      "pass": 10,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "runner": "run-uc051-callback-boundary-no-db.php",
+      "blob": "c8e589ee50fadb9ef92b238816315b83e29fcb44",
+      "pass": 18,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "runner": "run-uc051-callback-recovery-no-db.php",
+      "blob": "a875e8f87ab0af4c1c4bc662048d88f96bcac8af",
+      "pass": 13,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "runner": "run-uc051-canonical-review-replay-no-db.php",
+      "blob": "5adc10318e1a41c340c0e9c7c70abf30395b8953",
+      "pass": 15,
+      "fail": 0,
+      "exit": 0
+    }
+  ],
+  "totals": {
+    "distinct_runners": 6,
+    "offline_assertions_pass": 95,
+    "offline_assertions_fail": 0,
+    "lints_pass": 10
+  },
+  "release_manifest_contract": {
+    "test": "sif/tests/run-uc051-release-manifest-contract.php",
+    "exact_blob": "f9f2c87bd7324d8eea24a1d101a5c83c24661d98",
+    "with_local_synthetic_complete": "PASS 4/4, exit=0",
+    "with_local_synthetic_incomplete": "expected FAIL, exit=1, precisely two missing UC-051 services",
+    "actual_main_manifest_sha": "ed6511e40884ec3a30455ffbce048158e8d9900f",
+    "actual_main_missing": [
+      "src/Service/RedsysSignedCallbackReviewService.php",
+      "src/Service/RedsysGenericIntentSourceGuard.php"
+    ],
+    "actual_main_test_run": false,
+    "owner_pr": 976,
+    "owner_note": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6226465128"
+  },
+  "limitations": [
+    "95 assertions overlap and do not count as 95 E2E journeys",
+    "full 8-runner aggregate not executed: signature and UC-063 historical runners not recreated",
+    "no MySQL PDO driver and no isolated MySQL; destructive TestDatabase::fresh() not executed",
+    "no real HTTP/TLS/HMAC/merchant, bank sandbox, settlement, PDF/QR/SMTP/AEAT/hosting",
+    "GitHub Actions jobs still do not establish a PASS",
+    "manifest owner dependency unresolved"
+  ],
+  "status": {
+    "code": "published_in_existing_pr_968",
+    "main_merged": false,
+    "release_ready": false,
+    "environment_verified": false
+  },
+  "safety": "No DB writes, merge, deployment, FTP, flags or actual payments"
+}
