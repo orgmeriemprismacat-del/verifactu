@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * UC-020b commercial post-review boundary. After UC-116 has recorded a manual
+ * approval and durable REVIEW work, attach an authoritative exact monetary
+ * result to the SAME pending validation. No WEB change, invoice, or payment.
+ * A trusted price resolver must re-read the current contract; never use POST.
+ */
+final class SensitiveDiscountApprovedAmountBinder
+{
+    /**
+     * @param \Closure(string,array,array):bool $authorizePriceBinding actor, case, operation
+     * @param \Closure(\PDO,array,array):array<string,mixed> $resolveAuthoritativeQuote
+     *   Returns ['gross'=>'100.00','discount'=>'20.00','net'=>'80.00',
+     *            'rule_version'=>'v1','confirmed'=>true] from trusted sources.
+     */
+    public function __construct(
+        private \Closure $authorizePriceBinding,
+        private \Closure $resolveAuthoritativeQuote
+    ) {}
+
+    /** @return array{uuid_validation:string,amount:string,idempotency_reused:bool,commercial_applied:false,payment_enabled:false} */
+    public function bind(\PDO $db, string $actorId, string $uuidValidation): array
+    {
+        if ($db->inTransaction()) {
+            throw SifException::conflict('UC020b binder owns its transaction.');
+        }
+        if (trim($actorId)==='' || strlen($actorId)>100
+            || preg_match('/^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$/D',$uuidValidation)!==1) {
+            throw SifException::validation('Invalid UC020b binding identity.');
+        }
+        // Resolve the parent without locking, then lock OPERATION -> CASE
+        // consistently with SensitiveDiscountCaseRegistrationService.
+        $lookup=$db->prepare('SELECT UUID_OPERATION FROM discount_validation WHERE UUID_VALIDATION=?');
+        $lookup->execute([$uuidValidation]);$parent=$lookup->fetch(\PDO::FETCH_ASSOC);
+        if(!is_array($parent) || trim((string)($parent['UUID_OPERATION']??''))==='') {
+            throw SifException::conflict('UC020b unknown documentary case.');
+        }
+        $db->beginTransaction();
+        try {
+            $s=$db->prepare('SELECT * FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE');
+            $s->execute([$parent['UUID_OPERATION']]);$op=$s->fetch(\PDO::FETCH_ASSOC);
+            $s=$db->prepare('SELECT * FROM discount_validation WHERE UUID_VALIDATION=? FOR UPDATE');
+            $s->execute([$uuidValidation]);$case=$s->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($case) || (string)($case['UUID_VALIDATION']??'')!==$uuidValidation
+                || (string)($case['STATUS']??'')!=='APPROVED'
+                || !in_array((string)($case['DISCOUNT_TYPE']??''),['5','6','7','8'],true)
+                || trim((string)($case['VALIDATED_BY']??''))===''
+                || trim((string)($case['VALIDATED_AT']??''))==='') {
+                throw SifException::conflict('UC020b binding requires a manual approved documentary case.');
+            }
+            if (!is_array($op) || (string)($op['UUID_OPERATION']??'')!==(string)$case['UUID_OPERATION']
+                || (string)($op['SOURCE_TYPE']??'')!=='INSCRIPCIO'
+                || !empty($op['UUID_FACTURA']) || !empty($op['UUID_PAYMENT']) || !empty($op['UUID_INTENT'])) {
+                throw SifException::conflict('UC020b binding target is not an unfiscalized enrollment.');
+            }
+            // The review must originate in the UC-116 signed, authorized flow.
+            // Multiple review versions are intentionally not auto-reconciled.
+            $s=$db->prepare("SELECT WORK_KIND,STATUS,PAYLOAD_JSON FROM discount_evidence_work
+                WHERE UUID_VALIDATION=? AND WORK_KIND='REVIEW' LIMIT 2 FOR UPDATE");
+            $s->execute([$uuidValidation]);$works=$s->fetchAll(\PDO::FETCH_ASSOC);
+            if(count($works)!==1 || !is_array($works[0])
+                || !in_array((string)($works[0]['STATUS']??''),['PENDING_PROJECTION','DONE'],true)) {
+                throw SifException::conflict('UC020b approved review journal is missing or ambiguous.');
+            }
+            try { $payload=json_decode((string)$works[0]['PAYLOAD_JSON'],true,32,JSON_THROW_ON_ERROR); }
+            catch(\JsonException $e){$payload=null;}
+            if(!is_array($payload) || ($payload['decision']??null)!=='APPROVED'
+                || ($payload['validation']??null)!==$uuidValidation
+                || ($payload['operation']??null)!==(string)$op['UUID_OPERATION']
+                || ($payload['subject']??null)!==(string)$case['SUBJECT_PARTY_KEY']) {
+                throw SifException::conflict('UC020b REVIEW journal binding is invalid.');
+            }
+            if(($this->authorizePriceBinding)($actorId,$case,$op)!==true) {
+                throw SifException::forbidden('UC020b price binding is not authorized for this case.');
+            }
+            $quote=($this->resolveAuthoritativeQuote)($db,$case,$op);
+            $keys=array_keys($quote);sort($keys);
+            if($keys!==['confirmed','discount','gross','net','rule_version']
+                || ($quote['confirmed']??false)!==true
+                || (string)($quote['rule_version']??'')!==(string)($case['RULE_VERSION']??'')) {
+                throw SifException::unavailable('UC020b authoritative price rule is not confirmed.');
+            }
+            try {
+                $gross=DecimalAmount::cents($quote['gross']);
+                $discount=DecimalAmount::cents($quote['discount']);
+                $net=DecimalAmount::cents($quote['net']);
+                $operationGross=DecimalAmount::cents($op['GROSS_AMOUNT']);
+                $operationDiscount=DecimalAmount::cents($op['DISCOUNT_AMOUNT']);
+                $operationNet=DecimalAmount::cents($op['NET_AMOUNT']);
+            } catch(\InvalidArgumentException $e){
+                throw SifException::conflict('UC020b quote has invalid monetary precision.');
+            }
+            if($gross<=0 || $net<=0 || $discount<=0 || $gross!==$discount+$net
+                || $gross!==$operationGross || $discount!==$operationDiscount
+                || $net!==$operationNet) {
+                throw SifException::conflict('UC020b verified quote and frozen operation differ.');
+            }
+            $amount=DecimalAmount::format($discount);
+            if(($case['RESULT_DISCOUNT_AMOUNT']??null)!==null) {
+                try{$existing=DecimalAmount::cents($case['RESULT_DISCOUNT_AMOUNT']);}
+                catch(\InvalidArgumentException $e){$existing=-1;}
+                if($existing!==$discount)throw SifException::conflict('UC020b stored amount conflicts with the current approved quote.');
+                $db->commit();return self::result($uuidValidation,$amount,true);
+            }
+            if((string)$works[0]['STATUS']!=='PENDING_PROJECTION'){
+                throw SifException::conflict('UC020b binding cannot modify a completed projection.');
+            }
+            $s=$db->prepare('UPDATE discount_validation SET RESULT_DISCOUNT_AMOUNT=?
+                WHERE UUID_VALIDATION=? AND STATUS=\'APPROVED\' AND RESULT_DISCOUNT_AMOUNT IS NULL');
+            $s->execute([$amount,$uuidValidation]);
+            if($s->rowCount()!==1)throw SifException::conflict('UC020b approved amount changed concurrently.');
+            $db->commit();return self::result($uuidValidation,$amount,false);
+        } catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+    }
+
+    private static function result(string $validation,string $amount,bool $reused):array
+    {
+        return ['uuid_validation'=>$validation,'amount'=>$amount,'idempotency_reused'=>$reused,
+            'commercial_applied'=>false,'payment_enabled'=>false];
+    }
+}
