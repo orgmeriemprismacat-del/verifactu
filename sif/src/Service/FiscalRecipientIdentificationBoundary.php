@@ -88,8 +88,8 @@ final class FiscalRecipientIdentificationBoundary
             throw SifException::validation('Invalid UC087 ' . $label);
         }
         $country = strtoupper(trim($value));
-        if (preg_match('/^[A-Z]{2}$/D', $country) !== 1) {
-            throw SifException::validation('Invalid UC087 ' . $label);
+        if (preg_match('/^[A-Z]{2}$/D', $country) !== 1 || $country !== $value) {
+            throw SifException::validation('Invalid or noncanonical UC087 ' . $label);
         }
         return $country;
     }
