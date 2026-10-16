@@ -1,0 +1,233 @@
+{
+  "date": "2026-10-16",
+  "baseline": "b33d94f703ebfa86b2d2e3a61f114433cc859b9c",
+  "scope": "UC-106 and required enrollment/payment boundaries",
+  "status": "PARTIAL",
+  "runtime": {
+    "node": "v24.19.0",
+    "python": "3.12.14",
+    "php": "unavailable"
+  },
+  "sources": [
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "blob_sha": "8a96f6801d6d110f7fa5eb6f85b8ab3627a69f02"
+    },
+    {
+      "path": "web/ajax/enviarInscripcioAfiliat.php",
+      "blob_sha": "d4b508776dfbe16a10c4147c517e784ae3904f0d"
+    },
+    {
+      "path": "web/ajax/inscripcioDuplicada.php",
+      "blob_sha": "725c964bdab3102179c8660df1e91916c9c32583"
+    },
+    {
+      "path": "web/ajax/mostrar_pagina_pagament_automatic.php",
+      "blob_sha": "368c09bffa4c1e2bd1229f4675fcbf2cbd81d1b4"
+    },
+    {
+      "path": "web/PagamentCursAutomatic.php",
+      "blob_sha": "42d3fa3e4616652c7a1e8989793c179faf1d5ef2"
+    },
+    {
+      "path": "web/inc/JasomNovicePaymentGate.php",
+      "blob_sha": "dc32241a09fa1151f700bf829ce205d3066af662"
+    },
+    {
+      "path": "web/ConnexioBBDD_PreparedStatment.php",
+      "blob_sha": "42776e8d4d7967203fdb254c3fdbac3ec254749d"
+    },
+    {
+      "path": "web/MailSMTPComvive.php",
+      "blob_sha": "a94b99f3219e5c91923721722d3acc64a2125c33"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentMutex.php",
+      "blob_sha": "0a13c092ab5836cfaddd0ce74ee8d8ec830b00bf"
+    },
+    {
+      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+      "blob_sha": "c260a3b7acc7bc878400f6258bec2a031a833a0b"
+    },
+    {
+      "path": "sif/src/Repository/LegacyCourseSnapshotRepository.php",
+      "blob_sha": "faaace012a7b89fd6a694b4f941f38a01ba13a09"
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "blob_sha": "feb885e16323a0910437b066a2b7553d997af254"
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "blob_sha": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a"
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "blob_sha": "0e703aaba7572f0a1d069222be9166ce6a3cfe0f"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "blob_sha": "fbbbe4430615c08f9d7e659bae877c82e54a1221"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackWorker.php",
+      "blob_sha": "3758593ff86ec2f136b22ac6612fe9a832befc94"
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseSettlementHandler.php",
+      "blob_sha": "4e017c7c3ad8da5db3d1f7f2ae28358310894e74"
+    },
+    {
+      "path": "sif/src/Service/CoursePaymentCommercialStager.php",
+      "blob_sha": "a0ab69ce8be17fd3a87f80b97d6f305ed43366c8"
+    },
+    {
+      "path": "codi-drive/web-actual/ajax/enviarInscripcio.php",
+      "blob_sha": "8bbb14c764ca4e576ef5da61812e7a3775a5c970"
+    },
+    {
+      "path": "codi-drive/web-actual/ajax/enviarInscripcioAfiliat.php",
+      "blob_sha": "73ea0d64f81a03718d6f49a9b5b7feeac8361fc4"
+    },
+    {
+      "path": "codi-drive/web-actual/PagamentCursAutomatic.php",
+      "blob_sha": "28a14e4c864350b2281ecd0fc958c798b6d9b54e"
+    },
+    {
+      "path": "codi-drive/web-actual/inc/JasomNovicePaymentGate.php",
+      "blob_sha": "d7daf9db7b6adaa4821fda660bf5367c1ae03c35"
+    },
+    {
+      "path": "codi-drive/web-actual/ajax/mostrar_pagina_pagament_automatic.php",
+      "blob_sha": "e2fec9acb36ca979cd75ea19cc2b81e97096a450"
+    },
+    {
+      "path": "codi-drive/web-actual/ajax/inscripcioDuplicada.php",
+      "blob_sha": "b023109f45ee7306273371e72f4312716e768fbd"
+    },
+    {
+      "path": "original/web/ajax/inscripcioDuplicada.php",
+      "blob_sha": "1fc459fbbf84cafddfe81165a1bd26c3f5256dc2"
+    },
+    {
+      "path": "original/web/ajax/enviarInscripcio.php",
+      "blob_sha": "2c730d9193ff36b698d341e329a8f77273e3f089"
+    },
+    {
+      "path": "original/web/PagamentCursAutomatic.php",
+      "blob_sha": "8d3191940ecbd5f4c3b271fe8ef713ef38caa15c"
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-106.md",
+      "blob_sha": "2dab8b760c234b59376f16e364656ad1ffa047bd"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-106-crear-reserva-abans-pagament.md",
+      "blob_sha": "8c5e29912f62a1e66eefbd4bb61e6aa248d2fa1e"
+    }
+  ],
+  "pull_requests": [
+    {
+      "number": 933,
+      "head": "f284985181c2cd5d00cba7f4e06d1d33cc436f3f",
+      "merged": true,
+      "state": "closed"
+    },
+    {
+      "number": 900,
+      "head": "d8762642ca9a90bca0c7585c498009262a25bc6e",
+      "merged": true,
+      "state": "closed"
+    },
+    {
+      "number": 937,
+      "head": "11dec577db1a6aa3b6d9969834cba87d8b57a407",
+      "merged": true,
+      "state": "closed"
+    },
+    {
+      "number": 938,
+      "head": "099305954ab35dc9e659a0cb73fe16c02863f9d7",
+      "merged": true,
+      "state": "closed"
+    },
+    {
+      "number": 935,
+      "head": "82036a6b8b5e28739183ebf06cc21945c2462d30",
+      "merged": false,
+      "state": "closed"
+    },
+    {
+      "number": 960,
+      "head": "6cd21028fd1b7fd035997df1a6920db8c3d6a7f2",
+      "merged": false,
+      "state": "closed"
+    },
+    {
+      "number": 874,
+      "head": "574c6c11839bfd9e91da0140596a3ab7dbf7833e",
+      "merged": false,
+      "state": "open"
+    },
+    {
+      "number": 983,
+      "head": "ff615a679c861adfe6b31faed6fca614b32dede1",
+      "merged": false,
+      "state": "open"
+    },
+    {
+      "number": 987,
+      "head": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "merged": false,
+      "state": "open"
+    }
+  ],
+  "executed": [
+    {
+      "command": "python3 web/tests/uc106_payment_readers_sqlite_test.py",
+      "result": "PASS",
+      "scenarios": 52,
+      "reads_per_scenario": 2,
+      "engine": "in-memory SQLite; extracted production SELECTs; not MySQL"
+    },
+    {
+      "command": "node web/tests/uc106_course_idpag_uniqueness_test.cjs",
+      "result": "PASS",
+      "kind": "structural contract"
+    },
+    {
+      "command": "node web/tests/uc106_academic_expiry_inventory_readonly_test.cjs",
+      "result": "PASS",
+      "kind": "structural contract"
+    },
+    {
+      "command": "node sif/tests/uc019-uc106-reader-contract.cjs",
+      "result": "PASS",
+      "kind": "structural contract"
+    },
+    {
+      "command": "node web/tests/uc014_billing_checkout_wiring_test.cjs",
+      "result": "PASS",
+      "kind": "structural contract"
+    }
+  ],
+  "not_executed": [
+    "PHP lint / PHP runners: no runtime",
+    "MySQL and concurrent sessions",
+    "HTTP / SMTP / Redsys / PDF / QR / AEAT / E2E / hosting inventory: deferred to final development",
+    "CI: no green check accredited by local runs"
+  ],
+  "actions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "database_migrations": false,
+    "flags_changed": false,
+    "operational_database_access": false
+  },
+  "limits": [
+    "Partial source checkout via GitHub connector; not a complete clone",
+    "No inherited historical PASS",
+    "No proof of deployment or full recovery"
+  ]
+}

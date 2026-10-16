@@ -1,3 +1,5 @@
+> **Nota de vigència, 16/10/2026:** [reauditoria de main@b33d94f7](02-reauditoria-main-2026-10-16.md). **SUPERADA PER aquest tall** la qualificació de #933/#900/#937/#938 i DEC-UC106 com a no integrades. Aquest document conserva evidències històriques; consultar la reauditoria per a pendents i proves actuals. UC-115 continua PAUSADA; cap GO operatiu ni desplegament.
+
 # UC-106 — Auditoria i consolidació de reserva/inscripció abans de pagar
 
 **Data:** 2026-10-15. **Tall immutable de `main`:** `6f72def5b5b638e0582733a174190da7717bd9c6`. **Abast:** UC-106 i les fronteres necessàries amb UC-107 (duplicats), UC-115 (capacitat), UC-112 (snapshot), UC-014/063 (TPV), UC-004 (factura emesa abans de cobrar) i UC-108 només quan comparteix el problema de concurrència. **Estat:** PARCIAL / NO-GO per a la promesa de plaça reservada; aquest dossier **no és una autorització per activar res**.
