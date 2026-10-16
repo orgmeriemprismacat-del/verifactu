@@ -1,0 +1,81 @@
+# UC-009 — Auditoria nova i consolidació selectiva del resultat terminal (16/10/2026)
+
+**Estat:** IMPLEMENTAT EN BRANCA; NO FUSIONAT; UC NO ACABADA; PRE/PROD NO-GO. Cap desplegament, AEAT real, DDL, FTP ni canvi de flags. Document nou d'estat vigent: conserva les fotos històriques, no les substitueix.
+
+## 1. Baseline, fonts i governança
+
+- Repositori: orgmeriemprismacat-del/verifactu; main **d86dbe48e24dc3156296b071f99cc0354ad4f418**.
+- Fonts obligatòries: AGENTS.md (blob c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3); 00-control/01-governanca/registre-decisions.md (blob 384772e83d6d31df6d1cf3aa6fd5d7869bb4df0f); PROTOCOL-DECISIONS-2026-10-11.md; README.md, documentacio/README.md, sif/README.md, sif/config/ENVIRONMENTS.md.
+- Decisions: **DEC-AEAT-F3-2026-10-04** (F3 exclòs de l'abast 1.0.0 i gate de DB), **DEC-AEAT-UC009-2026-10-12-01** (destí del ledger, RELEASE_ID, reconciliació i evidència), **DEC-PR-HYGIENE-2026-10-12-01** (respectar fonts de les PR històriques). Aquesta PR reforça una coherència de dades existent, **no** estableix nous criteris fiscals ni supera decisions: no correspon cap SUPERADA PER nou.
+- Fonts preservades: [#213](https://github.com/orgmeriemprismacat-del/verifactu/pull/213) HEAD 9a583db69eeaddf02b343050e1c833fdc752df71; branques històriques #313, #316, #324 i #331; seguiment de deltes [#732](https://github.com/orgmeriemprismacat-del/verifactu/issues/732) i [#723](https://github.com/orgmeriemprismacat-del/verifactu/issues/723).
+- Històric de la UC, NO revalidat automàticament: [auditoria 09/10](00-auditoria-reconciliada-2026-10-09.md), [UML](01-uml-actual-final-2026-10-09.md), [matriu d'accions](02-tracabilitat-i-acceptacio-2026-10-09.md), [represa 10/10](08-represa-i-contrast-main-2026-10-10.md), [decisió ledger 12/10](06-decisio-ledger-aeat-release-main-2026-10-12.md), [consolidació panell 13/10](2026-10-13-consolidacio-panell-aeat-notificacions-331-820.md). Les afirmacions antigues d'absència de RELEASE_ID/schema/F3 són fotos d'un SHA superat, no defectes del main present.
+
+## 2. Flux real llegit a main, errors i recuperació
+
+1. **Origen i dada fiscal**: productors d'emissió/rectificació (UC-001/004/005/014, segons operació) creen un registre congelat a factura, factura_registres, fiscal_queue i hash-chain. Aquesta auditoria comprova el consumidor UC-009, no atribueix completitud als productors.
+2. **CLI worker**: sif/scripts/run-aeat-worker.php exigeix CLI i exactament un selector TEST/PROD, SIF_ENV i SIF_AEAT_MODE concordants, endpoint canònic; en PROD release gate privat i RELEASE_ID. Executa AeatPreflight, MigrationRunner::inspect i InvoiceTypeCoverageAuditService per F3 abans de crear el worker. Error de qualsevol gate: bloqueig abans de SOAP, sense filtrar secrets.
+3. **Ordenació**: SerialWorker usa GET_LOCK per BD i només el primer registre no SENT; FiscalQueueRepository exigeix capçalera PENDING/RETRY exigible, claim amb CLAIM_TOKEN; PROCESSING/REVIEW/DEAD_LETTER o retry pendent bloquegen la cadena. FLOW_CONTROL_HOLD_REQUIRES_REVIEW bloqueja la xarxa fins recuperació expressa. Els stale PROCESSING passen a REVIEW, mai a reenviament automàtic.
+4. **Abans de HTTP**: FiscalQueueProcessor comprova payload frozen/hash i RectificationSourceAeatSendGuard d'UC005; error fiscal/tecnològic de dependència → REVIEW i incidència sense insert a aeat_submission_attempt ni SOAP. Integrity mismatch → DEAD_LETTER. En cas vàlid, intent persistent amb ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH i EVIDENCE_ID preassignat.
+5. **Transport/evidència**: FlowControlledTransport grava un HOLD abans de HTTP i actualitza deadline segons TempsEsperaEnvio; si falla, preserva el resultat terminal i HOLD, sense retry per defecte. SoapTransport revalida la release abans del send, fa mTLS/HTTPS cap a endpoint admès, custodia request/response fora de public i parseja resposta XML/XSD amb ResponseParser, vinculada a emissor, factura, tipus i estat de línia.
+6. **Resultat**: terminal ACCEPTED, ACCEPTED_WITH_ERRORS o REJECTED → registre de resposta HTTP 200 ancorat a SHA i ledger; fila fiscal i factura actualitzades, fiscal_queue STATUS=SENT (SENT indica terminal processat, **no ACCEPTED**). Xarxa/HTTP/parsing incert → UNCERTAIN, REVIEW, incidència; retry cec prohibit.
+7. **Recuperació humana**: AeatReviewReconciliationService (últim intent terminal, hash original i resposta ancorada) i AeatEvidenceReconciliationService (últim intent UNCERTAIN, lectura privada verificada, endpoint/mode/release/HTTP i hash) fan reconciliació auditable sense segon SOAP. Dades: fiscal_queue, aeat_submission_attempt, aeat_worker_state, factura_registres, factura, errors_verifactu, operational_event i fitxers privats d'evidència. L'API sif/public/api/aeat/operations.php exigeix POST HMAC, READ i READ+RECONCILE per mutació; summary/list/detail/preflight; la projecció no exposa XML privat. Existeix infraestructura de notificacions via #825, **no prova de correu enviat**.
+8. **Frontera de pantalla**: intranet/sif-registres-aeat.php i intranet/ajax/sif/sifAeat.php responen **503 UC009_PANEL_PENDING_CUTOVER** abans de carregar sessió. El codi posterior és candidat inacessible, NO flux operatiu d'usuari. Encara resten rols/sessió real, CSRF, menú, configuració, HMAC host i proves E2E.
+
+## 3. Inventari de procedència i estat dels fitxers necessaris
+
+| Fitxer o família | Blob SHA principal, contrast quan correspon | Classificació |
+|---|---|---|
+| sif/scripts/run-aeat-worker.php | eae36bc4… | Ja consolidat; gates mode/schema/F3, no restaurar font antiga #213 |
+| sif/src/Aeat/SerialWorker.php, SoapTransport.php, FlowControlledTransport.php | e909da26… / ad26a6bd… / 824ec642… | Ja consolidats/adaptats, HOLD de #774 fusionada |
+| sif/src/Repository/AeatSubmissionAttemptRepository.php i migració de RELEASE_ID | 4d51affe… / 4a96e681… | Ja consolidats en codi; DDL físic NO COMPROVAT |
+| sif/src/Service/AeatEvidenceReconciliationService.php | e570122e… | Ja consolidat; no modificar |
+| sif/src/Service/AeatReviewReconciliationService.php | e19537fe… a main | **Adaptat en aquesta branca**, comprovació terminal additiva |
+| sif/src/Service/AeatTerminalResponseConsistency.php | nou d'aquesta branca | **Promoció/implementació nova** pura, sense canviar escriptures |
+| sif/src/Repository/AeatOperationsReadRepository.php i test de lectura | 0cec6163… / 93fe4390… | Parcial; canvi pendent en PR **#922**; no competidor |
+| sif/scripts/preflight-aeat-worker.php | e90824ed… | Ja consolidat parcial; millora REVIEW a PR **#924** |
+| sif/tests/run-uc009-tests.php i workflow uc-009-audit.yml | 525ada0e… / d705cdd1… | Ja consolidats parcial; runner release gate PR **#979** |
+| intranet/sif-registres-aeat.php | 7d8650c8…; codi-drive 30608ac6… | **Adaptat** 503, preparació nova PR **#995** |
+| intranet/ajax/sif/sifAeat.php | a8f1ad5e…; codi-drive 402c67bf… | **Adaptat** 503, PR **#995** |
+| intranet/js/sif-registres-aeat.js | 444a8b52…; codi-drive 7c3cfbab… | **Adaptat**, visibilitat SENT PR **#975** |
+| intranet/css/sif-registres-aeat.css | 49bd28c1… igual que codi-drive | Ja consolidat; shell posterior PR **#995** |
+| intranet/SifInternalAeatClient.php | f2f4923f…; codi-drive c35d8094… | **Adaptat**, diferència no significa regressió |
+| intranet/preflight-sif-registres-aeat-menu.php | absent main; codi-drive 8582d4dc… | Pendent de promoció a PR **#877** |
+| original/intranet/inc/comprovarSessio.php | 4077aeff… | Històric original **preservat**; no es prova UI AEAT antiga |
+| documentacio-pendent-validacio i documents #213 | baselines històrics | Preservats; només docs vigents revalidats per contrast |
+
+Les fonts **original/** i **codi-drive/** no s'han editat. La diferència d'overlay respon a barrera 503, components compartits, HMAC i preparació de pantalla; no s'ha restaurat cap camí fiscal legacy.
+
+## 4. Defecte de coherència i correcció aïllada
+
+**Prova estàtica de defecte preexistent:** en main, AeatReviewReconciliationService accepta STATUS terminal i resposta ancorada, però no vincula STATUS amb el camp RESPONSE_JSON.estado_registro ni amb RESPONSE_CODE/RESPONSE_CSV. Exemple adversarial: intent STATUS=ACCEPTED amb campo estado_registro=Incorrecto (resultat de rebuig). Si els altres camps de correlació/hashes són vàlids, la conciliació podria persistir ESTAT_AEAT=ACCEPTED. No hi ha evidència d'un incident real o d'acceptació remota falsa en producció.
+
+**Canvi:** AeatTerminalResponseConsistency::assertConsistent és invocat **dins la transacció, abans de la primera mutació de conciliació**. Mapa canònic del ResponseParser: Correcto→ACCEPTED; AceptadoConErrores→ACCEPTED_WITH_ERRORS; Incorrecto→REJECTED. Qualsevol contradicció de línia, codi o CSV present retorna conflicte 409: la transacció es reverteix i REVIEW roman. Manté permisos, SHA/evidència, última attempt, idempotència i zero SOAP.
+
+**Compatibilitat delimitada:** respostes històriques sense campo estado_registro continuen sotmeses als guards ja existents, sense inventar-ne l'estat. Endurir aquest cas requerirà evidència de dades/decisió addicional, no restauració cega d'històric. La nova comprovació no és ni verificació externa d'AEAT ni substitució de lectura d'evidència privada.
+
+**Fitxers de codi/prova proposats:** Service AeatReviewReconciliationService.php; nou Service AeatTerminalResponseConsistency.php; Integration AeatReviewReconciliationServiceTest.php amb testRejectsContradictoryTerminalResponseBeforeFiscalStateUpdate; nou runner tests/run-uc009-terminal-response-pure.php (11 casos); nou workflow .github/workflows/uc009-terminal-response-pure.yml. Cap fitxer d'altres fronts ha estat tocat.
+
+## 5. Dependències obertes i no implementació competidora
+
+- [#922 UC077](https://github.com/orgmeriemprismacat-del/verifactu/pull/922): el main filtra incidències amb TIPUS_INCIDENCIA LIKE AEAT_% al resum/detall. FiscalQueueProcessor origina també **UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED** i **UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE** amb cua REVIEW, ocultes al lector. Comentari publicat a #922 amb fitxer, condició, whitelist precisa i test MySQL summary/detail. La PR ja tracta **FISCAL_PAYLOAD_CONFLICT**: cal conservar aquesta millora; no s'han editat els dos fitxers que ja porta.
+- [#924 UC054](https://github.com/orgmeriemprismacat-del/verifactu/pull/924): preflight CLI amb REVIEW a capçalera; candidat sense merge. Prova de fila REVIEW pendent d'entorn.
+- [#995](https://github.com/orgmeriemprismacat-del/verifactu/pull/995): release gate revocable, plantilles de configuració, actor/cos preparat de la UI; barrera 503 preservada. #979: runner AeatReleaseGateTest. #975: SENT no igual ACCEPTED. #877: menú/descobriment.
+- #723/#732: deltes històrics, mapper/procediments AEAT i compliment; no considerar complets per aquest lot.
+- Cap dels canvis d'aquest document fa GO de menú, transport PROD o cutover.
+
+## 6. Proves i gates posteriors
+
+| Tipus | Estat honest |
+|---|---|
+| Revisió estàtica GitHub, inventari de SHA/main/PR/fonts i ordre de les crides | **PASS revisió estàtica**; no significa PHP/BD executats |
+| Dos PHP nous: php -l, byte-for-byte igual als blobs Git publicats | **PASS 2/2** en PHP 8.4.24 local |
+| Runner pur sense BD/AEAT, amb autoload reduït i stub equivalent de SifException::conflict (409); blobs de classe/runner idèntics | **PASS 11/11, FAIL 0**, local aïllat; no prova del repositori complet |
+| Lint del servei i test MySQL modificats, runner amb autoload real, suite php sif/tests/run-uc009-tests.php | **NO EXECUTAT** en entorn complet (manca del projecte local i pdo_mysql) |
+| Workflow GitHub amb passos reals, MySQL 8, concurrència/retry, AEAT TEST, certificat i HTTP, E2E sessió/rols/CSRF, notificacions i PRE | **NO EXECUTAT / PENDENT EVIDÈNCIA** |
+| Merge, migracions, flags, FTP, producció | **NO FET — NO-GO** |
+
+**Validació específica de la regressió en TEST:** sobre un MySQL **exclusiu i aïllat** amb migracions autoritzades, construir fila REVIEW + attempt terminal amb camps contradictoris i evidència fictícia ancorada; cridar reconcile; esperar 409, REVIEW intacte, factura_registres.ESTAT_AEAT=PENDING, zero AEAT_RECONCILE i zero segon SOAP. Executar també casos normals ACCEPTED/ACCEPTED_WITH_ERRORS/REJECTED.
+
+**Paràmetres i entorns:** DEV pay-dev.prisma.cat / sif_dev; TEST pay-test.prisma.cat / sif_test; PRE pay-pre.prisma.cat / sif_pre; PROD pay.prisma.cat / factures. Cal comprovar configuració física real, SIF_ENV, SIF_AEAT_MODE, endpoint, certificat mTLS, evidencia privada, HMAC, release file privada i RELEASE_ID PROD, esquema RELEASE_ID, permisos i SQL del hosting sense exposar secrets. Plantilles .ini **no** acrediten paràmetres desplegats. En PROD, production_enabled continua sense activació expressa. No s'ha iniciat cap prova de xarxa ni migració.
+
+**Resultat:** DOCUMENTAT aquest estat; IMPLEMENTAT només a branca; PROVAT únicament PHP pur delimitat; VERIFICAT A PRE/PROD no; DESPLEGAT no. **UC-009 NO TANCADA**.
