@@ -100,8 +100,13 @@ try {
     parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $confirmedA2['nonce']), 'new checkout clears old single-slot session safely');
 
     // Limit the number of operation slots in a single PHP session.
+    $lastScope = null;
+    $lastToken = null;
+    $lastCsrf = null;
     for ($idpag = 950; $idpag < 963; ++$idpag) {
-        PackBillingConfirmation::begin(parallelScope($idpag), PackCheckoutToken::issue($idpag), $payer);
+        $lastScope = parallelScope($idpag);
+        $lastToken = PackCheckoutToken::issue($idpag);
+        $lastCsrf = PackBillingConfirmation::begin($lastScope, $lastToken, $payer);
     }
     session_name('PRISMA_BILLING');
     session_start();
@@ -110,7 +115,21 @@ try {
     session_write_close();
     parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeB, $tokenB, $confirmedB['nonce']), 'old slot evicted safely');
 
-    echo "UC015 PACK session isolation: {$checks}/17 PASS\n";
+    // Even with a valid signed checkout token, a stale PHP session scope
+    // cannot be confirmed. The next checkout prunes it without reviving it.
+    session_name('PRISMA_BILLING');
+    session_start();
+    $_SESSION['uc015_pack_billing_confirmation_v1']['entries']['idpag:962']['expires_at'] = time() - 1;
+    session_write_close();
+    parallelReject(fn() => PackBillingConfirmation::confirm($lastScope, $lastToken, $lastCsrf, $billing), 'expired session cannot confirm');
+    PackBillingConfirmation::begin(parallelScope(964), PackCheckoutToken::issue(964), $payer);
+    session_name('PRISMA_BILLING');
+    session_start();
+    $current = $_SESSION['uc015_pack_billing_confirmation_v1']['entries'] ?? [];
+    parallelCheck(!isset($current['idpag:962']), 'expired scoped entry pruned');
+    session_write_close();
+
+    echo "UC015 PACK session isolation: {$checks}/19 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
