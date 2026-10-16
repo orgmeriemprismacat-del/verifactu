@@ -19,7 +19,8 @@
     "CourseCheckoutToken.php",
     "inc/ExistingCoursePaymentAccess.php",
     "inc/PrismaPayUrls.php",
-    "inc/WebDatabaseConfig.php"
+    "inc/WebDatabaseConfig.php",
+    "inc/Uc106VerifiedCampusAccess.php"
   ],
   "layout_deltas": [
     {
@@ -67,7 +68,9 @@
     "The physical Moodle-to-WEB identity mapping, installed legacy layout assets, WEB journals/receipts schema, and E2E are still unresolved; the HTML page hooks are integrated in code.",
     "Both canonical PHP layouts now include the UC106 adapters, preserve the legacy page features, and use same-origin asset paths; reference patches remain historical.",
     "Existing legacy JS/CSS, config.php and comprovSessio.php files needed by these host pages have not been ported or verified; this remains a partial channel, not a self-contained standalone release.",
-    "Only the page resources have been made same-origin; embedded hardcoded absolute URLs inside separately hosted legacy JS are not certified safe for DEV/PRE until inspected at deployment."
+    "Only the page resources have been made same-origin; embedded hardcoded absolute URLs inside separately hosted legacy JS are not certified safe for DEV/PRE until inspected at deployment.",
+    "Student payment listing and token issuance use explicit verified per-enrollment Moodle account binding; missing or unverified WEB table/record fails closed. Secretary route remains independent and authorized.",
+    "UC107 portal confirmation has an additional verified-binding preflight; its separate WEB username-based confirmation issuer still requires contract reconciliation for alphanumeric Moodle accounts."
   ],
   "integrated_course_access": [
     {
@@ -93,5 +96,26 @@
       "feature": "CURS HMAC v1 PAY selector",
       "status": "MAIN"
     }
-  ]
+  ],
+  "portal_identity_contract": {
+    "method": "VERIFIED_ENROLLMENT_ACCOUNT_BINDING",
+    "physical_schema_status": "MIGRATION_PREPARED_NOT_APPLIED",
+    "migration": "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql",
+    "requires_verified_binding_per_enrollment": true,
+    "no_automatic_mapping_by": [
+      "DNI",
+      "digits_of_DNI",
+      "Moodle_username",
+      "Moodle_user_id_to_WEB_USUARI",
+      "email"
+    ],
+    "binding_key": [
+      "moodle_origin",
+      "moodle_user_id",
+      "enrollment_id"
+    ],
+    "admission": "VERIFIED_ONLY",
+    "revoke_supported": true,
+    "require_same_web_idpag_and_owner_snapshot": true
+  }
 }

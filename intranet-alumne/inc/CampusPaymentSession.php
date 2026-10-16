@@ -38,6 +38,25 @@ final class CampusPaymentSession
         );
     }
 
+    /**
+     * Read the stable Moodle account ID from the live authenticated session.
+     * NEVER infer WEB.USUARI, a DNI, or an enrollment ID from this number.
+     * @return array{origin:string,user_id:string,username:string}
+     */
+    public static function principal(): array
+    {
+        $username = self::open();
+        global $USER, $CFG;
+        $raw = is_object($USER ?? null) ? ($USER->id ?? null) : null;
+        $id = (is_int($raw) || is_string($raw)) ? (string) $raw : '';
+        if (preg_match('/^[1-9][0-9]*$/D', $id) !== 1
+            || (string) (int) $id !== $id
+            || !is_object($CFG ?? null) || !is_string($CFG->wwwroot ?? null)) {
+            throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 401);
+        }
+        return ['origin' => $CFG->wwwroot, 'user_id' => $id, 'username' => $username];
+    }
+
     public static function identity(bool $loggedIn, bool $guest, mixed $user): string
     {
         $id = is_object($user) ? ($user->id ?? null) : null;

@@ -13,12 +13,13 @@ try {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
-        'inc/PrismaPayUrls.php', 'inc/WebDatabaseConfig.php'] as $dependency) {
+        'inc/Uc106VerifiedCampusAccess.php', 'inc/PrismaPayUrls.php',
+        'inc/WebDatabaseConfig.php'] as $dependency) {
         if (!is_file($codeRoot . '/' . $dependency) || !is_readable($codeRoot . '/' . $dependency)) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
     }
-    require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
+    require_once $codeRoot . '/inc/Uc106VerifiedCampusAccess.php';
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
@@ -26,12 +27,12 @@ try {
     if (isset($_SERVER['HTTP_SEC_FETCH_SITE']) && $_SERVER['HTTP_SEC_FETCH_SITE'] !== 'same-origin') {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 403);
     }
-    $username = CampusPaymentSession::open();
+    $principal = CampusPaymentSession::principal();
     $idpag = ExistingCoursePaymentAccess::idpag($_GET['idPag'] ?? null);
     // Browser-supplied tipusInsc/username/amount never select a payment product.
     $db = ExistingCoursePaymentAccess::connect();
     try {
-        $url = ExistingCoursePaymentAccess::link($db, $username, $idpag);
+        $url = Uc106VerifiedCampusAccess::link($db, $principal, $idpag);
     } finally {
         $db->close();
     }
