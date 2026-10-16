@@ -88,6 +88,10 @@ try {
         'NBSP' => "\u{00A0}",
         'em space' => "\u{2003}",
         'narrow NBSP' => "\u{202F}",
+        'zero width space' => "\u{200B}",
+        'BOM format character' => "\u{FEFF}",
+        'bidi override' => "\u{202E}",
+        'mixed invisible characters' => "\u{00A0}\u{200B} ",
         'invalid UTF-8' => "\xFF",
     ];
     foreach (['name', 'address', 'cp', 'city'] as $field) {
@@ -118,6 +122,10 @@ try {
         'unicode nbsp' => "\u{00A0}",
         'unicode em space' => "\u{2003}",
         'unicode narrow nbsp' => "\u{202F}",
+        'zero width space' => "\u{200B}",
+        'BOM format character' => "\u{FEFF}",
+        'bidi override' => "\u{202E}",
+        'mixed invisible characters' => "\u{00A0}\u{200B} ",
         'invalid UTF-8' => "\xFF",
     ] as $label => $province) {
         $candidate = $spanish;
