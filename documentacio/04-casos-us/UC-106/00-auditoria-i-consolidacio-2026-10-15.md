@@ -291,3 +291,38 @@ Diferència respecte de l'original **no** equival a defecte. Les adaptacions de 
 - **Proves a afegir amb titularitat:** TALLER únic al lector SIF (amb #938), TALLER 0/1 versus CURS i esquema real en entorn, dos POST concurrents (UC107/#937 + #900), alta WEB post-SMTP/commit incert (UC014/#900), intenció expirada/REVIEW sense segona alta (UC112/#935 + UC014), preemissió fiscal UC004 i verificació de crons/triggers efectius. No incloure les proves de UC115 expressament pausades.
 
 **Postcondició que encara no està acreditada:** una matrícula vàlida impagada continua viva i pagable més endavant per la mateixa `ID_INSC/IDPAG`, amb confirmació real d'un únic cobrament i fiscalitat correcta. El codi ajustat impedeix dos errors dels **lectors WEB**; **NO** demostra la recuperació de tot el circuit. **UC106 PARCIAL / NO-GO**. Cap merge, deploy, FTP, migració ni activació de flags.
+
+
+## 19. Tall vigent · preparació tècnica coordinada (16/10/2026)
+
+**SUPERADA PER aquest apartat la informació anterior d'estat, propietat del lector i proves vigents.** Es conserva l'històric amb les seves baselines. Codi verificat: #933 `7a90a1981af68eca5792842091bb9a9a6a864966`; main incorporat `c3480e175eb1b1015c6df021c577022576521187`. Sense merge ni desplegament per instrucció expressa.
+
+### Delta i propietaris
+
+| Peça | Responsable / estat |
+| --- | --- |
+| Selector AJAX, PagamentCursAutomatic i JasomNovicePaymentGate | #933: guards de lectura, tipus CURS, mysqli num_rows com a propietat i textos sense promesa de plaça. Preservats binding IDPAG string, imports en cèntims i formulari fraccionat ja integrats |
+| LegacyCourseSnapshotRepository i tres regressions SIF UC106 | **#938 exclusivament**, HEAD `066cfdc35e3a04bf79cbbbd6cea623ffe24e13d6`: unicitat IDPAG entre tots els estats + exclusió TALLER + DecimalAmount + lectures USOC. Retirats del delta de #933 |
+| enviarInscripcio/enviarInscripcioAfiliat i classificació WEB USOC | #900 `c0d48fb49dc6abadcfa1d24d4c45eba38b42b3bd`, oberta/draft; no trasplantar. També modifica registre-decisions.md: reconciliar les entrades additivament abans d'integrar, sense perdre DEC-UC106 |
+| Precheck i mutex d'alta | #937 `33e6dff390c6f2bb7e84516b016a98441915d27a`, oberta/draft; #933 no modifica els seus fitxers |
+| Confirmació fiscal, intenció, callback, worker i recuperació TPV | UC-014: codi de main preservat; prova de wiring existent executada, sense implementar un circuit paral·lel |
+
+Contracte de propietat: [DEC-LECTOR-CURS-OWNER-2026-10-16-01 a #938](https://github.com/orgmeriemprismacat-del/verifactu/blob/066cfdc35e3a04bf79cbbbd6cea623ffe24e13d6/00-control/01-governanca/DEC-LECTOR-CURS-OWNER-2026-10-16-01.md). La consolidació SIF està publicada en branca, no a main. #935 està tancada sense merge; les correccions genèriques/PACK/GRUP d'UC-112 incorporades a main no acrediten tota la recuperació CURS.
+
+### Proves executades en aquest tall
+
+Node CLI v24.19.0, fonts de #933 recuperades de GitHub amb **18/18 hashes Git coincidents**, arbre local parcial:
+
+1. `node web/tests/uc106_course_idpag_uniqueness_test.cjs`: PASS.
+2. `node web/tests/uc106_academic_expiry_inventory_readonly_test.cjs`: PASS.
+3. `node web/tests/uc014_billing_checkout_wiring_test.cjs`: PASS; comprova wiring, confirmació fiscal, formulari fraccionat, imports exactes, binding d'identitat i manifest de desplegament.
+
+No són HTTP ni prova de funcionament PHP. PHP/MySQL no disponibles en aquest entorn: lint, pagament diferit PHP, regressions SIF traslladades, MySQL, concurrència, SMTP, Redsys sandbox i E2E **NO EXECUTATS** ara. El contracte Node compartit i els 8 casos SQLite de #938 són evidència del tall de coordinació precedent, no PASS PHP ni MySQL.
+
+CI del codi `7a90a1981af68eca5792842091bb9a9a6a864966`: `SIF PHP MySQL tests` run `38847416873`, job `116800989020`, failure, sense passos retornats; logs 404 `BlobNotFound`. **CI verd no acreditat; causa de la fallada no demostrada**. No reetiquetar aquest FAIL com a PASS ni atribuir-lo al codi sense evidència.
+
+### Preparació i criteri de tancament
+
+La branca està reconciliada amb main (0 commits behind, sense conflictes al tall), amb el delta revisat, propietaris delimitats i proves disponibles executades. Es manté draft perquè #938 encara no està integrada i no hi ha validació PHP/MySQL/entorn ni CI verd acreditat. **Preparació de branca completada; gate d'integració encara pendent.** No declarar-la ready-to-merge ni la UC completada.
+
+Pendents concrets: integrar/revalidar lector propietari #938 amb el main del moment; validar alta concurrent i recuperació amb #900/#937; verificar reintent TPV sense segona alta amb UC-014; inventari real de crons/triggers i prova posterior sobre la mateixa matrícula. UC-115 PAUSADA i fora d'aquests bloquejos. Cap duplicació de writers, callback ni fiscalitat; cap canvi de flags, DDL, BD real o hosting.

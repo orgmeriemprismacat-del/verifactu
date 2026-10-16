@@ -1,3 +1,19 @@
+# UC-106 — Inscripció persistent abans del pagament
+
+**Estat vigent 16/10/2026:** branca #933 reconciliada amb `main@c3480e175eb1b1015c6df021c577022576521187`; codi verificat `7a90a1981af68eca5792842091bb9a9a6a864966`. Preparació de branca completada; **gate d'integració pendent**, PR draft i UC PARCIAL / NO-GO. Sense merge ni desplegament.
+
+- [Tall vigent, propietaris, proves i bloquejos (apartat 19)](00-auditoria-i-consolidacio-2026-10-15.md#19-tall-vigent--preparació-tècnica-coordinada-16102026).
+- [Evidència reproduïble de preparació](../../05-proves-i-evidencies/UC-106/2026-10-16-preparacio-tecnica.json).
+- #933 conserva les correccions WEB. **#938 és l'única propietària del lector PAY/SIF i de les tres proves SIF traslladades**; el guard SIF no forma part del delta de #933.
+- Proves d'aquest tall: dues Node UC106 i wiring UC014 **PASS**; 18/18 hashes de fonts coincidents. PHP/MySQL absents, E2E no executat; CI verd no acreditat.
+- #900 conserva writers i classificació USOC; #937 precheck/mutex; UC-014 intenció/callback/recuperació. Dependències encara obertes.
+- DEC-UC106-2026-10-16-01: matrícula sense caducitat automàtica; UC-115 PAUSADA; no implica plaça reservada.
+
+**SUPERADA PER aquest tall la informació d'estat i propietat del lector que segueix.** Es conserva com a històric, amb resultats limitats als seus SHA.
+
+<details>
+<summary>Històric d'auditoria i evidències</summary>
+
 # UC-106 — Crear reserva o inscripció abans del pagament
 
 **Estat:** PARCIAL per a matrícula persistent pendent de cobrament; control de places UC-115 PAUSAT i fora de l'abast de tancament actual. **Tall de codi:** `main@6f72def5b5b638e0582733a174190da7717bd9c6` (15/10/2026).
@@ -38,3 +54,5 @@
 - La decisió `DEC-UC106-2026-10-16-01` continua **en aquesta PR, no en main**. Les proves MySQL/SMTP, dos POST concurrents, crons reals, recuperació `DS_ORDER` i E2E WEB-DEV/PAY-DEV i PRE continuen **NO EXECUTATS**. **UC-106 PARCIAL / NO-GO**; UC-115 PAUSADA.
 
 Cap merge, desplegament, FTP, execució SQL d'entorn, migració o activació de flags.
+
+</details>
