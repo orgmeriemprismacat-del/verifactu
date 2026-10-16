@@ -23,8 +23,15 @@ final class InvoiceBeforePaymentLegacyPreparationService
         int $entityId,
         array $context = []
     ): array {
+        // Parse and validate the signed operator declaration before any
+        // legacy DB reads. An empty legacy CIF is accepted only when a
+        // replacement document is explicitly supplied for this invoice.
+        $recipient = InvoiceBeforePaymentRecipientInput::normalize($context);
         $selection = $this->selection->loadByIds($legacyWebDb, $inscriptionIds);
-        $billing = $this->billing->loadByEntityId($legacyIntranetDb, $entityId);
+        $billing = $this->billing->loadByEntityId(
+            $legacyIntranetDb, $entityId,
+            array_key_exists('billing_document', $recipient)
+        );
 
         // The legacy entity record does not carry an authoritative province.
         // Accept only a normalized, explicit, operator-provided value through
@@ -36,7 +43,6 @@ final class InvoiceBeforePaymentLegacyPreparationService
             );
         }
 
-        $recipient = InvoiceBeforePaymentRecipientInput::normalize($context);
         foreach (['billing_country' => 'country', 'billing_id_type' => 'id_type', 'billing_id_country' => 'id_country'] as $key => $field) {
             if (array_key_exists($key, $recipient)) $billing[$field] = $recipient[$key];
         }
