@@ -33,7 +33,7 @@ final class LegacyCourseSnapshotRepository
 
         $inscription = $this->findInscriptionByIdpag($legacyDb, $idpag);
         if ($inscription === null) {
-            throw SifException::conflict('Legacy inscription not found for IDPAG');
+            throw SifException::conflict('Course inscription missing, excluded or ambiguous for IDPAG');
         }
 
         $inscription['IDPAG'] = $idpag;
@@ -89,7 +89,13 @@ final class LegacyCourseSnapshotRepository
                     Poblacio, FACTURA_RELACIONADA, A_PAGAR, `INSC CURS`, PAGAMENT, FRACCIONAT, FRACCIO,
                     TIPUS_DESC, VALID_DESC
              FROM inscripcions
-             WHERE IDPAG = ? AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')'
+             WHERE IDPAG = ? AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')
+               AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> \'T\')
+               AND NOT EXISTS (
+                   SELECT 1 FROM inscripcions AS other
+                   WHERE other.IDPAG = inscripcions.IDPAG
+                     AND other.ID <> inscripcions.ID
+               )'
         );
         $stmt->execute([$idpag]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
