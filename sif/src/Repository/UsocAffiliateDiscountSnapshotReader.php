@@ -21,17 +21,28 @@ final class UsocAffiliateDiscountSnapshotReader
         if ($priceId <= 0) {
             throw SifException::conflict('USOC affiliate course has no valid price ID');
         }
+        // WEB prices can be shared between courses and editions. Reuse the
+        // course-specific scope of the WEB enrollment price validator so a
+        // discount from another course/edition cannot authorize this receipt.
+        $courseCode = trim((string) ($inscription['CURS'] ?? ''));
+        $edition = trim((string) ($inscription['MES'] ?? ''));
+        $courseHours = trim((string) ($course['HORES'] ?? ''));
+        if ($courseCode === '' || $edition === '') {
+            throw SifException::conflict('USOC affiliate tariff requires course and edition scope');
+        }
         try {
             $stmt = $webDb->prepare(
                 'SELECT p.IMPORT AS BASE_AMOUNT, d.PREU AS AFFILIATE_AMOUNT '
                 . 'FROM preu p INNER JOIN descomptes d ON d.ID_PREU = p.ID '
                 . 'WHERE p.ID = ? AND d.TIPUS = 4 '
+                . 'AND (d.CURS = \'TOTS\' OR d.CURS = ? OR d.CURS = ?) '
+                . 'AND (d.MES = \'TOTS\' OR d.MES = ?) '
                 . 'AND p.DATAI <= CURRENT_TIMESTAMP '
                 . 'AND (p.DATAF IS NULL OR CURRENT_TIMESTAMP <= p.DATAF) '
                 . 'AND d.DATAI <= CURRENT_TIMESTAMP '
                 . 'AND (d.DATAF IS NULL OR CURRENT_TIMESTAMP <= d.DATAF) LIMIT 2'
             );
-            if ($stmt === false || !$stmt->execute([$priceId])) {
+            if ($stmt === false || !$stmt->execute([$priceId, $courseCode, $courseHours, $edition])) {
                 throw SifException::conflict('WEB USOC affiliate tariff is unavailable');
             }
             $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
