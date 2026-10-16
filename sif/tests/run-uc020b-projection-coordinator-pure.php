@@ -8,7 +8,7 @@ namespace Prisma\Sif\Service {
     final class SensitiveDiscountProjectionJournal {
         public function prepare(\PDO $db, string $actor, string $requestId, array $proposal, bool $requireExisting = false): array {
             $GLOBALS['events'][] = 'actual-journal';
-            return ['request_id'=>$requestId,'status'=>'WAITING_RECONFIRMATION',
+            return ['request_id'=>$requestId,'status'=>'WAITING_RECONFIRMATION', 'requires_reconfirmation'=>true,
                 'idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false];
         }
     }
@@ -29,7 +29,7 @@ namespace Prisma\Sif\Service {
     final class SensitiveDiscountProjectionFinalizer {
         public function finalize(\PDO $sif,\PDO $web,string $actor,string $requestId):array {
             $GLOBALS['events'][]='actual-finalize';
-            return ['uuid_validation'=>'case-a','status'=>'DONE','idempotency_reused'=>false,
+            return ['uuid_validation'=>'22222222-2222-4222-8222-222222222222','status'=>'DONE','idempotency_reused'=>false,
                 'web_applied'=>true,'payment_enabled'=>false];
         }
     }
@@ -69,7 +69,7 @@ function fixture(array &$events, array $replies=[],array $throws=[]):Coordinator
         static function(\PDO $sif,string $actor,string $requestId,array $proposal)use(&$events,$replies,$throws):array {
             $events[]='prepare';
             if(isset($throws['prepare']))throw SifException::conflict('prepare failed');
-            return $replies['prepare']??['request_id'=>$requestId,'status'=>'WAITING_RECONFIRMATION','idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false];
+            return $replies['prepare']??['request_id'=>$requestId,'status'=>'WAITING_RECONFIRMATION','requires_reconfirmation'=>true,'idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false];
         },
         static function(\PDO $sif,string $actor,string $requestId,array $proposal,string $proof,\DateTimeImmutable $now)use(&$events,$replies,$throws):array {
             $events[]='acknowledge';
@@ -84,7 +84,7 @@ function fixture(array &$events, array $replies=[],array $throws=[]):Coordinator
         static function(\PDO $sif,\PDO $web,string $actor,string $requestId)use(&$events,$replies,$throws):array {
             $events[]='finalize';
             if(isset($throws['finalize']))throw SifException::conflict('reconciliation required');
-            return $replies['finalize']??['uuid_validation'=>'case-a','status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false];
+            return $replies['finalize']??['uuid_validation'=>'22222222-2222-4222-8222-222222222222','status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false];
         }
     );
 }
@@ -98,7 +98,18 @@ $done=$c->complete($sif,$web,'operator',ID,['opaque'=>'safe']);
 check($done['status']==='DONE'&&$done['web_applied']===true,'WEB and SIF success produces DONE');
 check($done['payment_enabled']===false,'DONE never creates payment authorization');
 check($events===['prepare','acknowledge','web','finalize'],'stages run in safe order');
+check(($p['requires_reconfirmation']??null)===true,'prepare always declares reconfirmation');
 check(array_keys($done)===['uuid_validation','status','idempotency_reused','web_applied','payment_enabled'],'return has no sensitive fields');
+$events=[];$c=fixture($events,['prepare'=>['request_id'=>ID,'status'=>'WAITING_RECONFIRMATION','requires_reconfirmation'=>true,'idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false,'private_reason'=>'SECRET']]);
+$safe=$c->prepare($sif,'operator',ID,[]);
+check(!array_key_exists('private_reason',$safe),'prepare never exposes additional private fields');
+$events=[];$c=fixture($events,['acknowledge'=>['request_id'=>ID,'status'=>'READY_FOR_WEB','idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false,'private_evidence'=>'SECRET']]);
+$safe=$c->acknowledge($sif,'operator',ID,[],'confirmation-proof-length-at-least-16',$now);
+check(!array_key_exists('private_evidence',$safe),'acknowledge never exposes additional private fields');
+$events=[];$c=fixture($events,['prepare'=>['request_id'=>ID,'status'=>'WAITING_RECONFIRMATION','idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false]]);
+rejects(409,fn()=>$c->prepare($sif,'operator',ID,[]),'missing reconfirmation flag rejected');
+$events=[];$c=fixture($events,['finalize'=>['uuid_validation'=>'bad','status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false]]);
+rejects(409,fn()=>$c->reconcile($sif,$web,'operator',ID),'invalid finalized case id rejected');
 $events=[];$c=fixture($events);
 $recovered=$c->reconcile($sif,$web,'operator',ID);
 check($recovered['status']==='DONE'&&$events===['finalize'],'recover reads finalizer without another WEB write');
@@ -124,7 +135,7 @@ $events=[];$c=fixture($events,['finalize'=>['status'=>'DONE','idempotency_reused
 rejects(409,fn()=>$c->reconcile($sif,$web,'operator',ID),'SIF cannot grant payment after reconciliation');
 $events=[];$c=fixture($events,['finalize'=>['status'=>'PENDING','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false]]);
 rejects(409,fn()=>$c->reconcile($sif,$web,'operator',ID),'SIF cannot claim unfinished status complete');
-$events=[];$c=fixture($events,['prepare'=>['request_id'=>'other-request','status'=>'WAITING_RECONFIRMATION','idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false]]);
+$events=[];$c=fixture($events,['prepare'=>['request_id'=>'other-request','status'=>'WAITING_RECONFIRMATION','requires_reconfirmation'=>true,'idempotency_reused'=>false,'web_applied'=>false,'payment_enabled'=>false]]);
 rejects(409,fn()=>$c->prepare($sif,'operator',ID,[]),'prepare response must bind same business request');
 $events=[];$c=fixture($events,['acknowledge'=>['request_id'=>ID,'status'=>'READY_FOR_WEB','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false]]);
 rejects(409,fn()=>$c->acknowledge($sif,'operator',ID,[],'confirmation-proof-length-at-least-16',$now),'acknowledge cannot claim WEB changed');

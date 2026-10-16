@@ -49,7 +49,10 @@ final class SensitiveDiscountProjectionCoordinator
         self::identity($sif, null, $actor, $requestId);
         $result = ($this->prepare)($sif, $actor, $requestId, $proposal);
         self::assertStage($result, ['WAITING_RECONFIRMATION', 'READY_FOR_WEB'], false, $requestId);
-        return $result;
+        if (($result['requires_reconfirmation'] ?? null) !== true) {
+            throw SifException::conflict('UC020b proposal was not marked for reconfirmation.');
+        }
+        return self::interim($result, true);
     }
 
     /** Requires explicit, backend-verified price reconfirmation. */
@@ -63,7 +66,7 @@ final class SensitiveDiscountProjectionCoordinator
         }
         $result = ($this->acknowledge)($sif, $actor, $requestId, $proposal, $opaqueProof, $now);
         self::assertStage($result, ['READY_FOR_WEB'], false, $requestId);
-        return $result;
+        return self::interim($result, false);
     }
 
     /**
@@ -125,8 +128,35 @@ final class SensitiveDiscountProjectionCoordinator
         }
     }
 
+    /** Prevent an adapter from accidentally serializing protected case data. */
+    private static function interim(array $result, bool $needsReconfirmation): array
+    {
+        $safe = [
+            'request_id' => $result['request_id'],
+            'status' => $result['status'],
+            'idempotency_reused' => $result['idempotency_reused'],
+            'web_applied' => false,
+            'payment_enabled' => false,
+        ];
+        if (isset($result['uuid_validation'])) {
+            if (!is_string($result['uuid_validation'])
+                || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $result['uuid_validation']) !== 1) {
+                throw SifException::conflict('UC020b stage has invalid validation binding.');
+            }
+            $safe['uuid_validation'] = $result['uuid_validation'];
+        }
+        if ($needsReconfirmation) {
+            $safe['requires_reconfirmation'] = true;
+        }
+        return $safe;
+    }
+
     private static function done(array $result): array
     {
+        if (!is_string($result['uuid_validation'] ?? null)
+            || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $result['uuid_validation']) !== 1) {
+            throw SifException::conflict('UC020b finalization returned an invalid case id.');
+        }
         return [
             'uuid_validation' => (string)($result['uuid_validation'] ?? ''),
             'status' => 'DONE',
