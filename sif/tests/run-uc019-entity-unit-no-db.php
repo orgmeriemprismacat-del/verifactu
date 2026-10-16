@@ -12,4 +12,4 @@ foreach ((new ReflectionClass($target))->getMethods(ReflectionMethod::IS_PUBLIC)
     catch (Throwable $error) {++$failed; echo '[FAIL] '.$method->getName().': '.$error->getMessage().PHP_EOL;}
 }
 echo "UC019 entity unit: {$passed} PASS / {$failed} FAIL\n";
-exit($failed===0 && $passed===11 ? 0 : 1);
+exit($failed===0 && $passed===12 ? 0 : 1);
