@@ -196,3 +196,32 @@ S'ha incorporat també en **#921** `.github/workflows/uc055-document-boundaries.
 El workflow propi `.github/workflows/uc055-document-boundaries.yml` s'ha actualitzat per executar també el runner de productor i fer lint del servei. **No declarar CI PASS** per la mera declaració YAML: el runner GitHub continua pendent d'una execució amb passos reals.
 
 **Evidència estructurada:** [2026-10-16-producer-queue-contract.json](../../05-proves-i-evidencies/UC-055/2026-10-16-producer-queue-contract.json). El control de #696 de caiguda física es manté expressament ajornat. **Integració #921 i dependències #876/#923/#928/#939/#977 pendents d'autorització; cap merge ni desplegament.**
+
+## 13. Revalidació d'identitat i formats 16/10 (tall nou)
+
+**Tall efectiu:** `main@d86dbe48e24dc3156296b071f99cc0354ad4f418`. A main, `sif/src/Repository/DocumentRepository.php` manté el blob `c16b28fd85c56951eb2358056ba12d0fe7a6e446` i `DocumentJobRepository.php` el blob `316e291ae705fe41d8e3e7f832182ef836c2d052`; els guards de la PR #921 **no estan integrats**. La PR #921 manté la base anterior `6f72def5b5b638e0582733a174190da7717bd9c6`. Sense rebase/merge, els anteriors recomptes `ahead/behind` són fotografies, no garantia de mergeabilitat actual.
+
+### Decisió de formats relacionada amb UC-078: aprovada, però en branca
+
+[DEC-UC078-FORMATS-2026-10-16-01](../../../00-control/01-governanca/DEC-UC078-FORMATS-2026-10-16.md) **ACORDADA per la responsable i versionada a la PR #928**, blob `649e301a66b654441ccfb0fedf39519c268a69d9`. El fitxer de decisió **encara no existeix a main**; el seu estat documental és *acordat en branca*, i no s'ha d'inferir que ja sigui norma integrada per desplegar. Delimita el **document per al destinatari com el PDF fiscal amb el QR integrat**. L'XML continua essent el missatge de transport/registre de l'AEAT. La factura XML independent/Facturae i el PNG QR descarregable per separat **no formen part del lliurament actual acordat**. No es desactiva ni modifica cap fila històrica `document_job` de tipus XML/QR per aquesta decisió, ni es restaura un worker legacy.
+
+**SUPERADA PER DEC-UC078-FORMATS-2026-10-16-01 (en la candidata #928, pendent integració):** l'afirmació dels dossiers inicials «encara cal decidir si XML/QR han de ser documents independents» com a bloqueig de formats per al lliurament aprovat. **No superada:** la necessitat de proves del PDF final, idempotència, integritat, autorització UC-080 i comprovació d'entorn.
+
+### Defecte nou acotat: reutilització de job fiscal incoherent
+
+En la versió anterior `DocumentJobRepository::ensurePending()` retornava el resultat trobat per `IDEMPOTENCY_KEY` sense comparar la identitat fiscal/material de la fila retornada. Un registre danyat o una lectura incoherent podien informar un job aliè com a reutilitzat. La clau criptogràfica correcta fa improbable el problema normalment, però la frontera ha de fallar tancada davant inconsistència: **no hi ha incident real observat en producció**.
+
+**Correcció a la mateixa #921:** `assertMatchingIdempotentJob` comprova `UUID_FACTURA`, `DOCUMENT_TYPE`, `GENERATOR_VERSION`, `IDEMPOTENCY_KEY`, ID positiu i UUID_JOB no buit, abans de `result(..., true)` tant a l'encontre inicial com a la recuperació de `PDOException(23000)`. En cas de discrepància, `SifException::conflict` 409; cap segon job, cap rearmament de `ERROR`, cap bypass del snapshot fiscal. La correlació és traça i **no** part de la identitat idempotent per factura/tipus/versió; conservar-ne el valor original quan es reutilitza. Un job terminal `ERROR` es continua retornant com a tal; no passa a PENDING.
+
+**Blobs nous de #921:** `sif/src/Repository/DocumentJobRepository.php` = `9c986a597b478bb646ffc0f9d7c20c1965a433af`; `sif/tests/run-uc055-document-queue-no-db.php` = `b95874026fafeb1cbb799f530e72dbcfe118111f`. El runner **defineix 23 casos**, els 15 previs, 7 negatives de desajust i 1 positiva de reutilització d'`ERROR`.
+
+**Proves i límits:** revisió estàtica dels dos fitxers GitHub **PASS**; reproducció local *selectiva del cos del guard copiat manualment*, PHP 8.4.24, `php -l` i **8/8 PASS** sobre coincidència/desajustos (no correspon al runner complet del repositori). **NO EXECUTAT en aquest tall:** el runner nou 23/23 amb la classe GitHub exacta, regressió del productor amb el nou blob, CI amb passos, MySQL real, E2E PDF/QR del nou head, storage/HMAC/ACL i SMTP/AEAT. Les **34/34 PASS** anteriors són evidència de l'antic blob, no un nou PASS del head amb el guard d'identitat. Vegeu [l'evidència JSON](../../05-proves-i-evidencies/UC-055/2026-10-16-idempotency-identity.json).
+
+### Frontera entre PR; no duplicar treball
+
+- **#928 (UC-078):** continua oberta i draft. Ja incorpora selecció de la correcció de la **#977 tancada sense merge**, amb `PrivateDocumentWriter`, `run-document-worker.php` i renderer PDF. `#977` deixa de ser dependència **oberta independent**; la integració vigent és la #928. La decisió de formats és a aquesta branca.
+- **#876 (UC-007/080):** oberta, correcció de lectura de fitxers buits; **#939 (UC-001)** conté el mateix blob per `PrivateDocumentStore.php`, però abast combinat. Cal coordinar una única via de promoció.
+- **#923 (UC-036):** oberta, validació estricta d'ID HTTP de descàrrega. No forma part del repositori de cua i no es duplica.
+- **#921 (UC-055):** únic propietari en aquest lot de `DocumentRepository.php`, `DocumentJobRepository.php`, els runners no-DB, workflow propi i dossiers UC-055.
+
+**Estat honrat:** codi addicional implementat **en branca**, proves pures prèvies PASS, nou guard verificat estàticament i localment sobre còpia selectiva. **UC-055 continua PARCIAL/NO-GO** fins a integració autoritzada, proves unitàries exactes sobre el head, concurrència MySQL i validació independent d'entorn. Ni PDF E2E anterior ni decisió en branca impliquen desplegament o conformitat final. Cap merge, FTP, DDL, migració, flags, manipulació de dades ni prova de caiguda #696 ajornada.
