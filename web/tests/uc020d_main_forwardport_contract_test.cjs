@@ -27,8 +27,14 @@ const check = [
   ['strict coupon POST typing', price.includes('self::promotionClaims($posted)')],
   ['UNIQUE note uses approved money instead of TIPUS_CALC as euros',
     price.includes('public static function uniquePromotionNote(')
-      && writer.includes('CourseRegistrationPriceGuard::uniquePromotionNote(')
+      && price.includes("['observation_note'] = self::uniquePromotionNote(")
+      && writer.includes("$promotion['observation_note']")
       && !writer.includes("explode('|', $promocioAplicada)[2]")],
+  ['UNIQUE note is frozen inside authoritative price guard before side effects',
+    price.indexOf("['observation_note'] = self::uniquePromotionNote(")
+      > price.indexOf("self::baseTariffProof(")
+      && writer.indexOf('CourseRegistrationPriceGuard::validate(')
+        < writer.indexOf('$connexio->reserveIdPag();')],
 
   ['price quotation includes effective window', price.includes('SELECT IMPORT, DATAI, DATAF FROM preu')],
   ['no implicit fiscal flag activation', !writer.includes('putenv(')],
