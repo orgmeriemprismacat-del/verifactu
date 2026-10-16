@@ -78,3 +78,38 @@ Aquesta continuació resol l'omissió dels previews al manifest de release. S'af
 **Altres manifests actius:** #976 també porta dependències GRUP i #990 ha comunicat helpers UC107; preservar-los en la reconciliació final. No s'absorbeixen fonts d'aquests fronts en aquest lot de UC-117.
 
 Sense merge, FTP, desplegament, migracions ni flags. Generació íntegra del paquet, MySQL i E2E pendents. **SUPERADA PER aquest increment** només la nota històrica que deia que els helpers dels previews no estaven declarats en aquesta branca.
+
+
+## Increment UC-020d — protecció de tarifa base sota bloqueig (16/10/2026)
+
+> **IMPLEMENTAT EN BRANCA #967, NO INTEGRAT A MAIN.** Aquesta secció **SUPERA PARCIALMENT** la nota històrica de «no cobreix canvis en `preu`» més amunt, però **no** acredita el checkout complet, la política de reutilització ni el desplegament. Regla preexistent aplicable: DEC-UC014-PREU-WEB-SALDO-2026-10-14-01, preu autoritatiu servidor; DEC-UC106 manté la matrícula impagada sense caducitat automàtica.
+
+### Canvi funcional i recorregut exacte
+
+1. `CourseRegistrationPriceGuard::validate()` llegeix `preu.IMPORT, DATAI, DATAF` d'una fila única vigent, no només `IMPORT`, i genera `base_price_id`, `base_price_cents`, `base_price_proof` **al servidor** només si realment hi ha promoció. La prova SHA-256 és transitòria, combina identificador/quantia en cèntims/finestres temporals amb format de sessió MySQL, i no es rep ni es confia des del POST.
+2. Dins la transacció InnoDB que ja crea la matrícula, el `CourseRegistrationPromotionGuard` exigeix `preu` en InnoDB i fa un `SELECT ... FOR SHARE` per ID **abans** del `SELECT ... FOR UPDATE` del codi únic. Una variació d'import, de `DATAI/DATAF` o pèrdua de vigència força `COURSE_BASE_PRICE_CHANGED_RECONFIRM` / `COURSE_BASE_PRICE_EXPIRED_RECONFIRM` abans de `USED=1`. El bloqueig sobre `preu` es manté fins al COMMIT/ROLLBACK del consumidor.
+3. El mateix control es torna a executar abans del snapshot per a **UNIQUE i MEETING**; MEETING no té `claimUnique()` i necessita aquesta comprovació específica. Es conserven el `row_fingerprint` de `promocions`, la condició `USED=0`, el càlcul monetari exacte i el snapshot `base−discount=net`.
+4. El nou `FOR SHARE` **no** garanteix res si un caller executa les sentències en autocommit; la precondició de transacció externa continua obligatòria. A `main@cbcb547c31967f43592a79a1cb36bfa18f8e5565` l'escriptor ordinari ja inicia transacció per promocions; #990 és propietària del nou scope de matrícula. No s'ha intentat `@@session.in_transaction`: és variable de MariaDB, **no** contracte portable confirmat a MySQL 8.
+5. No canvia l'elegibilitat, la forma del codi, el percentatge, el tipus de descompte ni el moment del consum del dret. No activa flags, no toca dades/DDL i no desplaça SMTP dins d'una transacció.
+
+### Procedència i fitxers del nou increment
+
+| Fitxer de #967 | Blob revisat | Estat |
+| --- | --- | --- |
+| `web/inc/CourseRegistrationPriceGuard.php` | `a49bb4d0c9a1c4e2738236323bc76fe4eaa0a2f0` | Adaptat sobre main `20e5d4f3...`: prova de la tarifa |
+| `web/inc/CourseRegistrationPromotionGuard.php` | `bc6d548b77543c4c97056da20277d7565a2043a7` | Adaptat: InnoDB preu, FOR SHARE, revalidació UNIQUE/MEETING |
+| `web/tests/course_registration_promotion_mysql_test.php` | `7e976a7a6673cb4519983b23d5d1706bc0aa0394` | Casos nous de tarifa/import/date i snapshot trobades, execució d'entorn pendent |
+| `web/tests/uc020d_claim_two_connections_mysql_test.php` | `b13d61dce45132b900e4a2f6a5306d2730c90ad7` | Fixture `preu` + bloqueig simultani del preu i reclamació, pendent MySQL real |
+| `web/tests/uc020d_base_tariff_proof_test.php` | `19be54d8eaac3f7382c89fe658fd8ff42ddf7888` | Prova pura, 16/16 PASS |
+| `web/tests/uc020d_base_tariff_wiring_contract_test.cjs` | `fbca24d31bb1b173634eb7756a7b3fc29e3fdcea` | Contracte estructural, revisió dels blobs GitHub |
+| `web/database/preflight/2026_10_16_uc020d_claim_index_time_readonly.sql` | `21bb563125b24b8faaa7975a85043f81b5a5eb94` | Ara inclou engine/columnes/índexs de `preu`; 5 SELECT, no executat |
+
+El dump `web_dev (4).sql` de 16/10/2026 declarava `preu` en **InnoDB** amb `IMPORT INT`, `DATAI/DATAF TIMESTAMP`. Això explica la normalització d'`IMPORT` (representació `100` i `100.00` equivalent). És una fotografia de dump, **no** una consulta de l'estat físic del hosting.
+
+### Evidències i límits
+
+- **PASS, executat amb PHP 8.4.24 i `php -n`:** 24/24 fingerprint de promoció i 4/4 regressions UTC/Madrid sobre fonts amb blob Git idèntic; 16/16 nous casos de prova de tarifa sobre el test exacte de GitHub i una **còpia aïllada dels dos mètodes purs** `cents` i `baseTariffProof`. No presentar aquests 16 com a execució de tot `CourseRegistrationPriceGuard.php`.
+- **PASS estàtic sobre els quatre fitxers reals de GitHub:** 15/15 invariants de wiring, ordre de locks, prova de tarifa i cobertura declarada. **NO EXECUTAT:** lint/execució del guard complet sobre checkout PHP, MySQL 8 amb bloqueig real, HTTP/SMTP, Redsys, factura, AEAT, E2E i hosting. CI amb `steps=[]` no acreditada.
+- **No resol:** dades històriques `#`, duplicats, política d'alliberament `USED` davant Redsys KO, renovacions UC112 i flags fiscals, privacy #957, consumidor pricing OFF i correus previs al claim en #990, serialització de qualsevol writer legacy fora d'aquest servei.
+- El dossier original, les fonts `original/` i `codi-drive/` continuen intactes. Cap merge/desplegament/FTP/DDL/flag.
+
