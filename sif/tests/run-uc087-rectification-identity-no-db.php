@@ -67,6 +67,26 @@ $correction['billing'] = ['nif' => 'aB-9876', 'id_type' => '04', 'id_country' =>
 $payload = $builder->forOriginalInvoice($foreignInvoice, $correction, $foreign);
 uc087RectCheck($payload['billing']['nif'] === 'aB-9876' && $payload['billing']['id_country'] === 'PT',
     'explicit substitution preserves new declared document');
+// Identifiers consisting solely of Unicode separators cannot be reused
+// from an original AEAT record nor inserted via an explicit substitution.
+foreach ([
+    'NBSP' => "\u{00A0}",
+    'EM SPACE' => "\u{2003}",
+    'NARROW NBSP' => "\u{202F}",
+    'mixed whites' => " \u{00A0}\u{2003} ",
+] as $label => $blank) {
+    $invisibleInput = $correction;
+    $invisibleInput['billing'] = ['nif' => $blank,
+        'id_type' => '03', 'id_country' => 'DE'];
+    uc087RectReject(static fn() => $builder->forOriginalInvoice(
+        $foreignInvoice, $invisibleInput, $foreign), 422);
+    $invisibleOriginal = $foreign;
+    $invisibleOriginal['record']['Destinatarios']['IDDestinatario'][0]['IDOtro']['ID'] = $blank;
+    $invisibleInvoice = $foreignInvoice;
+    $invisibleInvoice['BILLING_NIF_CIF'] = $blank;
+    uc087RectReject(static fn() => $builder->forOriginalInvoice(
+        $invisibleInvoice, $input, $invisibleOriginal), 422);
+}
 $bad = $original; $bad['record']['Destinatarios']['IDDestinatario'][] = $bad['record']['Destinatarios']['IDDestinatario'][0];
 uc087RectReject(static fn() => $builder->forOriginalInvoice($invoice, $input, $bad));
 $bad = $foreign; $bad['record']['Destinatarios']['IDDestinatario'][0]['NIF'] = '12345678Z';
