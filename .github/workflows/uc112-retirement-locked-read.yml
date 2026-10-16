@@ -5,13 +5,17 @@ on:
     paths:
       - 'sif/src/Service/VerifiedIntentRetirementService.php'
       - 'sif/tests/Unit/Uc112VerifiedCourseIntentRetirementTest.php'
+      - 'sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php'
       - 'sif/tests/run-uc112-verified-retirement-offline.php'
+      - 'sif/tests/run-uc112-verified-shared-retirement-offline.php'
       - '.github/workflows/uc112-retirement-locked-read.yml'
   pull_request:
     paths:
       - 'sif/src/Service/VerifiedIntentRetirementService.php'
       - 'sif/tests/Unit/Uc112VerifiedCourseIntentRetirementTest.php'
+      - 'sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php'
       - 'sif/tests/run-uc112-verified-retirement-offline.php'
+      - 'sif/tests/run-uc112-verified-shared-retirement-offline.php'
       - '.github/workflows/uc112-retirement-locked-read.yml'
 
 permissions:
@@ -35,10 +39,13 @@ jobs:
         run: |
           php -l sif/src/Service/VerifiedIntentRetirementService.php
           php -l sif/tests/Unit/Uc112VerifiedCourseIntentRetirementTest.php
+          php -l sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php
           php -l sif/tests/run-uc112-verified-retirement-offline.php
+          php -l sif/tests/run-uc112-verified-shared-retirement-offline.php
       - name: Run complete CURS/USOC retirement regression in three zones
         run: |
           for zone in UTC Europe/Madrid Asia/Tokyo; do
             echo "UC-112 verified retirement: PHP $(php -r 'echo PHP_VERSION;') timezone=$zone"
             TZ="$zone" php sif/tests/run-uc112-verified-retirement-offline.php
+            TZ="$zone" php sif/tests/run-uc112-verified-shared-retirement-offline.php
           done
