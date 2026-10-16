@@ -176,7 +176,8 @@ final class Uc112CoursePaymentStatusExpiryTest
     {
         $db = new Uc112StatusPdo();
         $db->intent = ['DS_ORDER' => '1120StatusA', 'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
-            'SOURCE_TYPE' => 'CURS',
+            'SOURCE_TYPE' => 'CURS', 'EXPECTED_AMOUNT' => '50.00',
+            'CURRENCY' => 'EUR', 'TERMINAL' => '1',
             'IDPAG' => 42, 'STATUS' => 'PENDING', 'EXPIRES_AT' => $expiry];
         return $db;
     }
@@ -185,7 +186,8 @@ final class Uc112CoursePaymentStatusExpiryTest
     {
         $db = $this->database('2000-01-01 00:00:00');
         $db->notification = ['ID' => 7, 'STATUS' => $status, 'DS_ORDER' => '1120StatusA',
-            'SIGNATURE_VALID' => 1];
+            'SIGNATURE_VALID' => 1, 'IMPORT' => '50.00', 'CURRENCY_CODE' => '978',
+            'TERMINAL' => '1', 'RESPONSE_CODE' => $status === 'ERROR' ? '0190' : '0000'];
         return $db;
     }
 
