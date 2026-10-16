@@ -104,6 +104,47 @@ try {
         if ($e instanceof LogicException) { throw $e; }
         $assert($e->getMessage() === 'COURSE_PRICE_CHANGED_RECONFIRM', 'altered amount rejected');
     }
+    // UC-020d: the original preview may have been valid, but an operator can
+    // change the commercial row before the enrollment transaction claims it.
+    // The lock must re-read the EXACT holder, scope, dates and calculation.
+    foreach ([
+        'holder change' => "UPDATE promocions SET DNI = '11111111H' WHERE ID = 1",
+        'course scope change' => "UPDATE promocions SET CURS = 'OTHER' WHERE ID = 1",
+        'edition scope change' => "UPDATE promocions SET MES = '11' WHERE ID = 1",
+        'percentage change' => "UPDATE promocions SET PERCENTATGE = 20 WHERE ID = 1",
+        'amount change' => "UPDATE promocions SET PREU = '4.00' WHERE ID = 1",
+        'mode change' => "UPDATE promocions SET TIPUS_CALC = 1 WHERE ID = 1",
+        'expiry change' => "UPDATE promocions SET DATAF = NOW() + INTERVAL 2 DAY WHERE ID = 1",
+        'code ambiguity' => "INSERT INTO promocions
+            SELECT 2, CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED,
+                DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM
+            FROM promocions WHERE ID = 1",
+    ] as $label => $sql) {
+        $db->begin_transaction();
+        try {
+            $db->query($sql);
+            CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
+            throw new LogicException('Accepted changed promotion: ' . $label);
+        } catch (RuntimeException $e) {
+            if ($e instanceof LogicException) { throw $e; }
+            $assert($e->getMessage() === 'COURSE_PROMOTION_CHANGED_RECONFIRM',
+                'changed promotion blocked: ' . $label);
+        } finally {
+            $db->rollback();
+        }
+    }
+    // A promotion array created by hand or an older consumer cannot claim
+    // without the server-derived row fingerprint.
+    $withoutProof = $res['promotion'];
+    unset($withoutProof['row_fingerprint']);
+    try {
+        CourseRegistrationPromotionGuard::claimUnique($db, $withoutProof);
+        throw new LogicException('Accepted claim without row proof');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_PROMOTION_CLAIM_INVALID',
+            'claim without DB proof rejected');
+    }
     $db->begin_transaction();
     CourseRegistrationPromotionGuard::claimUnique($db, $res['promotion']);
     $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, `INSC CURS`, IDPAG)
