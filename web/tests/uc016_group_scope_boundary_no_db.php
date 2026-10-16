@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC-016 PAY preflight regression without MySQL, HTTP, sessions or real money.
+ * Assert individual balances, not just aggregate debt: 10+30 total with
+ * 20+0 already paid must never offer a seemingly payable 20 EUR receipt.
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require_once dirname(__DIR__) . '/inc/GroupBillingScopeReader.php';
+
+$passed = 0;
+$failed = 0;
+$test = static function (string $name, callable $check) use (&$passed, &$failed): void {
+    try {
+        $check();
+        ++$passed;
+    } catch (Throwable $e) {
+        ++$failed;
+        fwrite(STDERR, 'FAIL ' . $name . ': ' . $e->getMessage() . PHP_EOL);
+    }
+};
+$assert = static function (bool $ok): void {
+    if (!$ok) throw new RuntimeException('Expected contract was not met');
+};
+$reject = static function (callable $check): void {
+    try {
+        $check();
+    } catch (RuntimeException $e) {
+        return;
+    }
+    throw new RuntimeException('Invalid participant balance was accepted');
+};
+
+$method = (new ReflectionClass(GroupBillingScopeReader::class))->getMethod('participantBalance');
+foreach ([
+    'unpaid' => ['200.00', '0.00', [20000, 0]],
+    'partially paid' => ['200.00', '80.00', [20000, 8000]],
+    'fully paid' => ['50.00', '50.00', [5000, 5000]],
+    'free member alongside payable members' => ['0.00', '0.00', [0, 0]],
+    'one cent charge' => ['0.01', '0.00', [1, 0]],
+    'legacy decimal comma accepted' => ['12,50', '10,25', [1250, 1025]],
+    'maximum supported single price' => ['9999999999.99', '9999999999.99', [999999999999, 999999999999]],
+] as $name => [$price, $paid, $expected]) {
+    $test($name, static function () use ($method, $price, $paid, $expected, $assert): void {
+        $assert($method->invoke(null, $price, $paid) === $expected);
+    });
+}
+foreach ([
+    'overpaid member despite positive group aggregate' => ['10.00', '20.00'],
+    'overpaid by one cent' => ['10.00', '10.01'],
+    'zero price already paid' => ['0.00', '0.01'],
+    'negative paid' => ['10.00', '-0.01'],
+    'negative price' => ['-10.00', '0.00'],
+    'third decimal in paid' => ['10.00', '1.001'],
+    'exponent in paid' => ['100.00', '1e2'],
+    'overlarge price' => ['10000000000.00', '0.00'],
+    'nonnumeric paid' => ['10.00', 'not-money'],
+] as $name => [$price, $paid]) {
+    $test($name, static function () use ($method, $price, $paid, $reject): void {
+        $reject(static fn () => $method->invoke(null, $price, $paid));
+    });
+}
+
+$scope = file_get_contents(dirname(__DIR__) . '/inc/GroupBillingScopeReader.php');
+$checkout = file_get_contents(dirname(__DIR__) . '/pagina_efectuar_pagament_grup_automatic.php');
+if (!is_string($scope) || !is_string($checkout)) {
+    fwrite(STDERR, 'FAIL source files unavailable' . PHP_EOL);
+    exit(1);
+}
+foreach ([
+    'participant invariant wired inside scope read' =>
+        substr_count($scope, 'self::participantBalance(') === 1,
+    'no GET fallback into bank checkout' =>
+        str_contains($checkout, "if ((\$_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')"),
+    'IDPAG canonical integer guard' =>
+        str_contains($checkout, '(string) (int) $idpagText !== $idpagText'),
+    'first group/PACK preflight bound as integer' =>
+        str_contains($checkout, "\$stmtPreflight->bind_param('i', \$preflightIdpag);"),
+    'second group/PACK query bound as integer' =>
+        str_contains($checkout, '\$stmt->bind_param("i", \$idPag);'),
+    'verified IDPAG used for bank page' =>
+        str_contains($checkout, '$idPag = $preflightIdpag;'),
+    'signed SIF group intent retained' =>
+        str_contains($checkout, 'new SifRedsysGroupIntentClient()'),
+    'signed SIF GRUP callback retained' =>
+        str_contains($checkout, '$url = $groupCallbackUrl;'),
+] as $name => $ok) {
+    $test($name, static fn () => $assert($ok));
+}
+
+printf("UC-016 PAY group scope guard: PASS %d / FAIL %d\n", $passed, $failed);
+exit($failed === 0 ? 0 : 1);
