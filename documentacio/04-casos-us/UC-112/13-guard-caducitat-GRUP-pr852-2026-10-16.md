@@ -28,3 +28,13 @@ Sobre els SHA anteriors, PHP CLI **8.4.24**, `sif/tests/run-uc112-group-intent-r
 **NO EXECUTAT:** concurrència MySQL real, signatura/retorn Redsys, worker, factura, documents, SMTP, verificació DEV/PRE/PROD. Les places limitades UC-115 estan ajornades per als cursos ordinaris sense aforament; no bloquejar indegudament P1. Preservar `original/` i `codi-drive/` com a històric, no restaurar SQL fiscal legacy.
 
 Evidència transversal a PR #935 i registre de decisions sota `00-control/01-governanca/`. Aquest document no substitueix el dossier general d'UC-112 ni acredita desplegament.
+
+## Comprovació de no-regressió de la branca propietària
+
+**Reconciliació parcial de fitxers acreditada:** el servei genèric final de #852 combina exactament el guard escolar existent a la PR amb el control UTC de #875 ja present a main. Això evita perdre la correcció de caducitat en fusionar més endavant. `RedsysGroupPaymentIntentService::reuseIntent` retorna ara les dades autoritzades de PAY també en un reintent: `idpag`, `source_type`, `source_id`, `expected_amount`, `currency`, `terminal`.
+
+**Tests #935 actualitzats:** `Uc112RedsysIntentExpiryTest` porta un IDPAG vàlid (`42`) i una consulta PDO sintètica `SELECT DATABASE()`, de manera que l'entrada al guard escolar de #852 no intercepta indegudament les proves de caducitat. `DS_ORDER` de totes les fixtures d'aquest lot compleix el patró de #960, que encara s'ha de reconciliar com a PR independent.
+
+**Evidència exacta:** SHA dels serveis `0e8c023d9e58e8111c06d609c121c505f6790d36` (genèric) i `aac2aaf2b8dcd40d9f71cce0b47f0fe592f6f53d` (GRUP), verificats en còpia de treball amb `git hash-object`. PHP 8.4.24: 13/13 + 7/7 en UTC, Europe/Madrid, Asia/Tokyo; **60 PASS / 0 FAIL**, sense dades reals.
+
+**Gate de PR:** la branca conserva divergència substancial respecte del `main` actual, i #862 comparteix el servei GRUP. No fusionar aquesta branca en bloc ni declarar el seu checkout escolar operatiu. Reconciliar prèviament amb #862 i executar proves del guard escolar/outbox i MySQL reals. Cap merge ni desplegament en aquest lot.
