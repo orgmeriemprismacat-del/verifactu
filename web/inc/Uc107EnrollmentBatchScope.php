@@ -9,6 +9,7 @@ final class Uc107EnrollmentBatchScope
     private array $scopes = [];
     private array $identities = [];
     private array $receipts = [];
+    /** Academic lock name => positive ID_INSC actually passed to the receipt writer. */
     private array $completed = [];
     private Uc107EnrollmentMutexStore $store;
     private string $database;
@@ -58,8 +59,14 @@ final class Uc107EnrollmentBatchScope
     public function confirmPersisted(int $lastId): void
     {
         if ($lastId <= 0) throw new RuntimeException('UC107_PERSISTENCE_NOT_CONFIRMED');
+        $ids = array_values($this->completed);
+        // A positive but unrelated lastInsertId must not acknowledge the batch.
+        // Nor may distinct participants reuse the same enrollment ID.
+        // The caller must still call this ONLY after a durable product COMMIT.
         if ($this->receipts === [] || $this->idpag <= 0
-            || count($this->completed) !== count($this->receipts)) {
+            || count($ids) !== count($this->receipts)
+            || count(array_unique($ids, SORT_NUMERIC)) !== count($ids)
+            || ($ids[count($ids) - 1] ?? null) !== $lastId) {
             throw new RuntimeException('UC107_BATCH_RECEIPT_INCOMPLETE');
         }
         $this->assertOwned();
@@ -106,11 +113,15 @@ final class Uc107EnrollmentBatchScope
     {
         $this->assertOwned();
         $name = Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($identity), $this->database);
-        if (!isset($this->receipts[$name]) || isset($this->completed[$name]) || $this->idpag <= 0) {
+        // Reject a duplicate ID_INSC *before* changing another participant's
+        // durable receipt; academic keys are not interchangeable.
+        if (!isset($this->receipts[$name]) || isset($this->completed[$name])
+            || $this->idpag <= 0 || $id <= 0
+            || in_array($id, $this->completed, true)) {
             throw new RuntimeException('UC107_INVALID_BATCH_RECEIPT');
         }
         $this->receipts[$name]->completeComponent($this->idpag, $id);
-        $this->completed[$name] = true;
+        $this->completed[$name] = $id;
     }
 
     public function release(?Throwable $primary = null): void

@@ -65,6 +65,45 @@ try {
 } finally { $retry->release(); }
 $check($db->writes === $writes && count($db->attempts) === 2, 'no second allocation claim or SMTP authorization');
 $check($store->locks === [], 'refusal path releases all locks');
+// PENDENT FINAL: arbitrary/duplicate IDs are not proof of a committed batch.
+// These synthetics do not replace the product COMMIT or MySQL two-session test.
+$db = new mysqli(); $store = new BatchReceiptStore($db);
+$batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
+$batch->startReceipts($db,'PACK',str_repeat('e',32),str_repeat('c',64));
+$batch->recordIdpag(19);
+$db->enrollments[]=$a+['id'=>101,'idpag'=>19,'state'=>'0'];
+$batch->completeReceipt($a,101);
+try {
+    $batch->completeReceipt($b,101);
+    throw new LogicException('duplicate participant enrollment id accepted');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_INVALID_BATCH_RECEIPT',
+        'two academic components cannot reuse the same ID_INSC');
+}
+$check(count(array_filter($db->attempts,static fn($x)=>$x['status']==='COMMITTED'))===1,
+    'duplicate ID rejected before second receipt mutation');
+try {
+    $batch->confirmPersisted(101);
+    throw new LogicException('incomplete batch acknowledged');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_BATCH_RECEIPT_INCOMPLETE',
+        'one committed component never acknowledges two');
+}
+$db->enrollments[]=$b+['id'=>102,'idpag'=>19,'state'=>'0'];
+$batch->completeReceipt($b,102);
+foreach ([999,101] as $wrongLast) {
+    try {
+        $batch->confirmPersisted($wrongLast);
+        throw new LogicException('unrelated/older last insert ID accepted');
+    } catch (RuntimeException $e) {
+        $check($e->getMessage()==='UC107_BATCH_RECEIPT_INCOMPLETE',
+            'acknowledgment requires the final completed component ID');
+    }
+}
+$check(count($store->locks)===2,'incorrect final acknowledgment retains locks');
+$batch->confirmPersisted(102);
+$check($store->locks===[],'correct last component ID releases all locks');
+
 // PENDENT FINAL: a second-component INSERT failure must roll back BOTH
 // STARTED claims before any IDPAG/SMTP, without an orphan pending receipt.
 $db = new mysqli();
