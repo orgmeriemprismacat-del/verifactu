@@ -95,6 +95,11 @@ try {
         KEY idx_promo_code (CODI_DESCOMPTE)
     ) ENGINE=InnoDB');
     $created[] = 'promocions';
+    $a->query('CREATE TABLE trobades (
+        ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25),
+        CURS_DESCOMPTE VARCHAR(40), DATA_INICI DATETIME, ESTAT INT
+    ) ENGINE=InnoDB');
+    $created[] = 'trobades';
     $a->query('CREATE TABLE course_enrollment_pricing_snapshot (
         ID_INSC INT PRIMARY KEY, IDPAG BIGINT UNSIGNED,
         BASE_AMOUNT DECIMAL(12,2), DISCOUNT_AMOUNT DECIMAL(12,2),
@@ -109,6 +114,12 @@ try {
         (1, 'LOCK10', '12345678Z', '10', 'CURS', 10, 0,
          NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 1 DAY,
          0, '0.00', '0.00', 0)");
+    $a->query("INSERT INTO trobades VALUES
+        (1, 'MEET|7', 'CURS|20|10', NOW() - INTERVAL 1 DAY, 1)");
+    // Range-lock semantics differ at READ COMMITTED; explicitly qualify
+    // the safe supported isolation of this disposable test session.
+    $a->query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    $b->query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     $b->query('SET innodb_lock_wait_timeout = 1');
     $validate = static fn(mysqli $db): array => CourseRegistrationPriceGuard::validate(
         $db, 1, 'CURS', '30', '10', '12345678Z', 'N', [
@@ -211,6 +222,49 @@ try {
     $check((int) $a->query('SELECT USED FROM promocions WHERE ID=1')->fetch_row()[0] === 1
         && (int) $a->query('SELECT COUNT(*) FROM course_enrollment_pricing_snapshot')->fetch_row()[0] === 1,
         'other session succeeds only after rollback, without duplicated snapshots');
+    // Reusable MEETING: an active discount must be revalidated under a
+    // range lock, even though this channel never updates promocions.USED.
+    $meeting = CourseRegistrationPriceGuard::validate(
+        $a, 1, 'CURS', '30', '10', '12345678Z', 'N', [
+            'tipusDescompte' => '0', 'preuCar' => '100.00',
+            'preuDescompte' => '80.00', 'promocioAplicada' => '',
+            'promocioATrobadaplicada' => 'MEET|99|10',
+        ]
+    )['promotion'];
+    $check($meeting['kind'] === 'MEETING'
+        && preg_match('/^[a-f0-9]{64}$/D', (string) $meeting['meeting_row_fingerprint']) === 1,
+        'meeting source proof originates in WEB database');
+    $a->begin_transaction();
+    CourseRegistrationPromotionGuard::insertPriceSnapshot(
+        $a, $meeting, 88, 888, '100.00', '80.00'
+    );
+    // A holds next-key locks until COMMIT, so B cannot alter the source or
+    // introduce a second matching active prefix during this enrollment.
+    $b->begin_transaction();
+    try {
+        $b->query("UPDATE trobades SET CURS_DESCOMPTE = 'CURS|50|10' WHERE ID = 1");
+        throw new LogicException('Meeting source changed before frozen snapshot commit');
+    } catch (mysqli_sql_exception $e) {
+        $check($e->getCode() === 1205, 'meeting writer blocked before commit');
+    } finally {
+        $b->rollback();
+    }
+    $b->begin_transaction();
+    try {
+        $b->query("INSERT INTO trobades VALUES
+            (2, 'MEET|7', 'CURS|50|10', NOW() - INTERVAL 1 DAY, 1)");
+        throw new LogicException('Duplicate meeting code inserted during locked claim');
+    } catch (mysqli_sql_exception $e) {
+        $check($e->getCode() === 1205, 'meeting duplicate insertion blocked');
+    } finally {
+        $b->rollback();
+    }
+    $a->commit();
+    $check((int) $a->query(
+        "SELECT COUNT(*) FROM course_enrollment_pricing_snapshot WHERE ID_INSC=88 AND DISCOUNT_KIND='MEETING'"
+    )->fetch_row()[0] === 1, 'one frozen meeting discount after commit');
+    $check((int) $a->query('SELECT COUNT(*) FROM trobades')->fetch_row()[0] === 1,
+        'no parallel editor introduced a duplicate meeting source');
     echo "UC020D two-connection MySQL: {$checks} checks PASS\n";
 } finally {
     foreach ([$b, $a] as $db) {
