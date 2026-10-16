@@ -60,3 +60,7 @@ La prova del filesystem cobreix no-escriptura en preflight/lectura, publicació 
 - **Coherència amb UC-020/UC-014**: abans de donar GO, el pendent ha de bloquejar cobrament, la denegació conservar la inscripció i recalcular la tarifa Alumne PrisMa quan pertoqui; fiscalitat i PDFs immutables no es toquen per la prova documental.
 
 **Conclusió:** existeix nova implementació real de les capes privades i metadades de custòdia, sense fer-la accessible al canal públic. La UC-116 **no és executable d'extrem a extrem ni acabada**.
+
+## GitHub Actions de PR #958 (evidència separada)
+
+L'HEAD inicial `9cb5db1384fd409b722c20b5e715a32a366af7cd` ha rebut **FAIL** en nou workflows (SIF checks, SIF PHP MySQL, UC-004, UC-006, UC-014, UC-015, UC-111, PAY domain boundary, Reviewed course installment). Els tres jobs consultats ofereixen `conclusion=failure` però **llista de passos buida**, i dos logs han retornat HTTP 404 `BlobNotFound`. **Causa no determinada**: aquesta evidència no prova ni descarta un defecte del lot UC-116. La CI és FAIL, no PASS; no forçar reexecució ni alterar workflows compartits sense diagnòstic. Els **25 + 13 PASS** són només de les execucions locals PHP 8.4.24 sobre els SHA exactes de codi publicats, no proves MySQL o hosting.
