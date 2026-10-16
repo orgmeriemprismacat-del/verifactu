@@ -141,3 +141,8 @@ A #973 s'han implementat quatre serveis nous amb contractes fail-closed: registr
 La barrera WEB s'ha tornat a reconciliar amb `main@1253b53091fbee6b62f107f80cffe83199d0d39b`: nou blob de writer candidat `5e8d0d98d4e6823309c927ac7243968e553501c1`, igual al blob main `1ed5040aa695d1c281ead8975a10d17ba2aa89f5` si se n'eliminen exactament els dos guards UC-020b. Conserva `PublicWebMutationAuthorization`, UC-107 i els altres enduriments integrats. Comprovació estàtica PASS; execució HTTP/BD pendent.
 
 **Estat:** IMPLEMENTACIÓ PARCIAL EN BRANCA. Falten productor d'operació sensible des del canal, integració HTTP amb UC-116 #958/#972, consumidor de `PENDING_PROJECTION`, mutació WEB/reconfirmació, comunicacions, regles funcionals i validació fiscal. No es pot declarar UC acabada ni fusionada. Els apartats previs són fotografies històriques del mateix 16/10 i queden **SUPERATS PARCIALMENT** en quant a l'existència d'aquests serveis, no en quant al GO ni a les proves d'entorn.
+
+
+## 13. Preflight WEB–SIF i alliberament fiscal (16/10/2026)
+
+[Preflight de projecció WEB–SIF i alliberament fiscal](13-preflight-projeccio-2026-10-16.md): servei read-only, 37 proves fakePDO PASS, cap preu ni cobrament habilitat. La línia pública exigeix REVIEW UC116 en estat DONE, amb 21 proves pures PASS. Total del lot actual: 130 PASS / 0 FAIL i 10 lints PHP; les proves d'entorn segueixen expressament diferides. El control de cobrament coordinat, la projecció WEB CAS i la recuperació inter-BD continuen com a dependències NO-GO.
