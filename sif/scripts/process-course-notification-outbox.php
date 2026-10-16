@@ -190,16 +190,22 @@ try {
 
 function nextCourseNotification(\PDO $db): string
 {
-    $stmt = $db->query(
+    // Match NotificationOutboxDeliveryService::claim()'s due-date clock.
+    // The MySQL connection may use UTC while the SIF claim gate uses Madrid.
+    $nowMadrid = (new \DateTimeImmutable(
+        'now', new \DateTimeZone('Europe/Madrid')
+    ))->format('Y-m-d H:i:s.u');
+    $stmt = $db->prepare(
         "SELECT UUID_NOTIFICATION
          FROM notification_outbox
          WHERE STATUS = 'PENDING'
            AND TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'
-           AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6))
+           AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
          ORDER BY CREATED_AT, ID
          LIMIT 1"
     );
-    $value = $stmt === false ? false : $stmt->fetchColumn();
+    $stmt->execute([$nowMadrid]);
+    $value = $stmt->fetchColumn();
 
     return is_string($value) ? trim($value) : '';
 }
