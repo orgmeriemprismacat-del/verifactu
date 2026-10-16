@@ -14,11 +14,15 @@ final class SifUc004IssueCommand
         // PHP may silently ignore extra arguments to an old userland method.
         // Do not pretend an old client signed the context it has discarded.
         $capability = SifInternalApiClient::class . '::UC004_RECIPIENT_CONTEXT_VERSION';
-        if (!defined($capability) || constant($capability) !== 1) {
+        $clientVersion = defined($capability) ? constant($capability) : 0;
+        if (!is_int($clientVersion) || $clientVersion < 1
+            || (array_key_exists('billing_document', $validated) && $clientVersion < 2)) {
+            // Never silently drop an explicit fiscal identifier on old
+            // signed clients. The source document and preview hash would differ.
             throw new RuntimeException('UC004 signed fiscal context client unavailable', 503);
         }
         $context = [];
-        foreach (['billing_country', 'billing_id_type', 'billing_id_country'] as $field) {
+        foreach (['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document'] as $field) {
             if (array_key_exists($field, $validated)) $context[$field] = $validated[$field];
         }
         if (array_key_exists('billing_province', $validated)) {
