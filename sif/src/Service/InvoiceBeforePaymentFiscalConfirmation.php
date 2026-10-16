@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/** UC-069: an explicit, server-verified acceptance of the UC-004 preview. */
+final class InvoiceBeforePaymentFiscalConfirmation
+{
+    public static function fromPreview(
+        array $prepared,
+        string $expectedFingerprint,
+        string $actorId,
+        array $context = []
+    ): array {
+        $actorId = trim($actorId);
+        $actorRole = strtoupper(trim((string) ($context['actor_role'] ?? '')));
+        if ($actorId === '' || strlen($actorId) > 120
+            || preg_match('/[\x00-\x1f\x7f]/D', $actorId) === 1
+            || $actorRole === '' || strlen($actorRole) > 80
+            || preg_match('/[^A-Z0-9_:\-]/D', $actorRole) === 1) {
+            throw SifException::forbidden('UC069 requires an identified, authorized INTRANET actor and role');
+        }
+
+        $payload = $prepared['payload'] ?? null;
+        if (!is_array($payload)
+            || !is_array($payload['billing'] ?? null)
+            || !is_array($payload['totals'] ?? null)
+            || !is_array($payload['lines'] ?? null)
+            || ($payload['lines'] === [])
+            || !is_array($payload['uc004_context'] ?? null)
+            || strtoupper((string) ($payload['source_channel'] ?? '')) !== 'INTRANET'
+            || ($payload['uc004_invoice_before_payment'] ?? null) !== 1) {
+            throw SifException::validation('UC069 requires a complete server UC004 fiscal preview');
+        }
+
+        $billing = $payload['billing'];
+        foreach (['name', 'nif', 'address', 'city', 'country'] as $field) {
+            if (!is_string($billing[$field] ?? null) || trim($billing[$field]) === '') {
+                throw SifException::validation('UC069 missing required fiscal recipient field: ' . $field);
+            }
+        }
+
+        $expectedFingerprint = strtolower(trim($expectedFingerprint));
+        $storedFingerprint = $prepared['fingerprint'] ?? null;
+        if (!preg_match('/^[a-f0-9]{64}$/D', $expectedFingerprint)
+            || !is_string($storedFingerprint)
+            || !hash_equals($expectedFingerprint, $storedFingerprint)
+            || !hash_equals(
+                $storedFingerprint,
+                (new PayloadIdempotencyValidator())->calculateHash($payload)
+            )) {
+            throw SifException::conflict('UC069 fiscal preview is not the current server snapshot');
+        }
+
+        $key = $payload['idempotency_key'] ?? null;
+        if (!is_string($key) || $key === '' || strlen($key) > 100) {
+            throw SifException::validation('UC069 invalid invoice identity');
+        }
+
+        $requestId = $context['request_id'] ?? null;
+        if (!is_string($requestId) || trim($requestId) === '' || strlen($requestId) > 120) {
+            $requestId = $key;
+        }
+
+        return [
+            'snapshot' => $payload,
+            'snapshot_hash' => $storedFingerprint,
+            'idempotency_key' => $key,
+            'actor_id' => $actorId,
+            'actor_role' => $actorRole,
+            'request_id' => $requestId,
+            'correlation_id' => 'UC004:' . hash('sha256', $key),
+            'entity_id' => (int) ($payload['uc004_context']['billing_entity_id'] ?? 0),
+            'inscription_ids' => $payload['uc004_context']['inscription_ids'] ?? [],
+        ];
+    }
+}
