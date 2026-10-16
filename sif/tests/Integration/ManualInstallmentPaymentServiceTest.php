@@ -78,6 +78,7 @@ final class ManualInstallmentPaymentServiceTest
         $retry=$this->service($db)->registerByUuid($db,$invoice['uuid_factura'],$input);
         Assert::same($old['uuid_payment'],$retry['uuid_payment']);
         Assert::same(true,$retry['idempotency_reused']);
+        Assert::same('REVIEW_REQUIRED', $retry['fund_attribution_status']);
         Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         // The historical generic receipt has no fund lot. Its read-only
         // replay must not manufacture one.
@@ -248,6 +249,7 @@ final class ManualInstallmentPaymentServiceTest
 
         Assert::same(true, $result['idempotency_reused']);
         Assert::same(true, $result['reconciled_existing']);
+        Assert::same('REVIEW_REQUIRED', $result['fund_attribution_status']);
         Assert::same($existing['uuid_payment'], $result['uuid_payment']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
@@ -325,6 +327,7 @@ final class ManualInstallmentPaymentServiceTest
 
         Assert::same(true, $result['idempotency_reused']);
         Assert::same(true, $result['reconciled_existing']);
+        Assert::same('REVIEW_REQUIRED', $result['fund_attribution_status']);
         Assert::same($existing['uuid_payment'], $result['uuid_payment']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
