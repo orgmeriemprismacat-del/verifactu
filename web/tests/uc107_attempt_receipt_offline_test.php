@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+// PENDENT FINAL. Deterministic mysqli model, NOT a SQL/MySQL/concurrency test.
+if (extension_loaded('mysqli')) {
+    echo "UC107 receipt model SKIP: run with php -n, then run the separate MySQL package\n";
+    exit(0);
+}
+require_once __DIR__ . '/fixtures/uc107_receipt_mysqli_model.php';
+require_once __DIR__ . '/../inc/Uc107EnrollmentReceipt.php';
+$n = 0;
+$check = static function(bool $ok, string $label) use (&$n): void {
+    ++$n; if (!$ok) throw new LogicException($label);
+};
+$expect = static function(callable $action, string $code) use ($check): void {
+    try { $action(); } catch (RuntimeException $e) { $check($e->getMessage() === $code, $code); return; }
+    throw new LogicException('missing refusal');
+};
+$db = new mysqli();
+$identity = ['dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10'];
+$request = ['dni'=>'X123A','codiCurs'=>'TEA','any'=>'2026','edicio'=>'10','requestToken'=>str_repeat('a',64)];
+$make = static fn(array $r) => new Uc107EnrollmentReceipt($db, 'web_dev', $identity, 'CURS', $r);
+$attempt = $make($request);
+$check($attempt->begin('synthetic-key') === null && $db->writes === 0, 'inspection does not claim before price guards');
+$attempt->start();
+$attempt->recordIdpag(17);
+$expect(fn() => $make($request)->begin('synthetic-key'), 'UC107_ATTEMPT_REVIEW_REQUIRED');
+$check($db->writes === 2, 'uncertain attempt never reserves or sends again');
+$other = array_replace($request, ['requestToken'=>str_repeat('b',64)]);
+$expect(fn() => $make($other)->start(), 'UC107_ATTEMPT_REVIEW_REQUIRED');
+$changed = array_replace($request, ['codiCurs'=>'OTHER']);
+$expect(fn() => $make($changed)->begin('synthetic-key'), 'UC107_REQUEST_PAYLOAD_CONFLICT');
+$db->enrollments[] = ['id'=>91,'idpag'=>17,'dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10','state'=>'0'];
+$token = $attempt->complete(17, 91, 'synthetic-key');
+$writes = $db->writes;
+$check($make($request)->begin('synthetic-key') === $token && $db->writes === $writes, 'same committed receipt, no new effects');
+$expect(fn() => $make($other)->start(), 'UC107_EXISTING_ACTIVE_ENROLLMENT');
+$encoded = json_encode($db->attempts);
+$check(!str_contains($encoded, $request['requestToken']) && !str_contains($encoded, 'X123A'), 'no raw capability or identity in journal');
+$db->enrollments[] = ['id'=>92,'idpag'=>17,'dni'=>'Y456B','curs'=>'TEA','any'=>2026,'mes'=>'10','state'=>'0'];
+$expect(fn() => $make($request)->begin('synthetic-key'), 'UC107_ATTEMPT_REVIEW_REQUIRED');
+$db->enrollments = [];
+$db->attempts[hash('sha256', $request['requestToken'])]['status'] = 'RECONCILED_ABORTED';
+$expect(fn() => $make($request)->begin('synthetic-key'), 'UC107_RECONCILED_REQUEST_RETIRED');
+$fresh = $make($other);
+$check($fresh->begin('synthetic-key') === null, 'new capability can be inspected after explicit reconciliation');
+$fresh->start();
+$check(count($db->attempts) === 2, 'reconciled history preserved instead of deletion');
+echo "UC107 receipt model: {$n} checks PASS (synthetic only)\n";
