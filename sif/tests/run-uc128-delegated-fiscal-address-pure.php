@@ -48,6 +48,13 @@ function rejects(callable $action, int $status, string $label): void {
 }
 foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $raw = $input + [$key => $scope];
+    foreach (["\u{00A0}\u{00A0}", "\u{200B}\u{200B}",
+              "\u{E000}\u{E000}", "\u{0378}\u{0378}"] as $badPayerName) {
+        $bad = $raw;
+        $bad['payer']['name'] = $badPayerName;
+        rejects(static fn () => $normalize($bad), 422,
+            "$name rejects invisible-only declared payer name");
+    }
     $confirmed = $normalize($raw);
     check($confirmed['billing'] === $billing && $confirmed['payer'] === $input['payer']
         && $confirmed[$key] === $scope, "$name preserves recipient, separate payer and scope");
@@ -94,4 +101,4 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $changed[$key]['amount'] = '91.00';
     rejects(static fn () => $normalize($changed), 409, "$name cannot switch commercial scope");
 }
-echo "UC128 delegated SIF policies: {$passed}/123 PASS\n";
+echo "UC128 delegated SIF policies: {$passed}/135 PASS\n";
