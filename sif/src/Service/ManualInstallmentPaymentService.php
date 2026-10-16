@@ -94,6 +94,7 @@ final class ManualInstallmentPaymentService
     private function persistForInvoice(array $invoice, array $payload, ?callable $afterPersist, bool $workspace = false): array
     {
         $fundResult = null;
+        $historicalReview = false;
         // Every NEW direct or workspace installment uses the same canonical
         // enrollment-fund writer in the payment transaction. Historical
         // MANUAL|FRACCIO replays must never create missing funds as a backfill.
@@ -101,8 +102,23 @@ final class ManualInstallmentPaymentService
             \PDO $db,
             array $paymentPayload,
             array $paymentResult
-        ) use ($afterPersist, $invoice, $workspace, &$fundResult): void {
+        ) use ($afterPersist, $invoice, $workspace, &$fundResult, &$historicalReview): void {
             $reused = ($paymentResult['idempotency_reused'] ?? false) === true;
+            if (!$workspace && $reused) {
+                // Historical MANUAL|FRACCIO rows may predate the fund ledger.
+                // Report the mismatch without inventing movements on replay.
+                $prior = (new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(
+                    new \Prisma\Sif\Domain\UuidGenerator()
+                ))->findExternalAllocationsForPayment(
+                    $db,
+                    (string) ($paymentResult['uuid_payment'] ?? ''),
+                    true
+                );
+                $historicalReview = count($prior) !== 1
+                    || (string) ($prior[0]['UUID_FACTURA'] ?? '') !== (string) $invoice['UUID_FACTURA']
+                    || (int) ($prior[0]['ID_INSC_DESTI'] ?? 0) !== (int) ($paymentPayload['inscription_id'] ?? 0)
+                    || (string) ($prior[0]['IMPORT'] ?? '') !== (string) ($paymentPayload['amount'] ?? '');
+            }
             if ($workspace || !$reused) {
                 $movements = new \Prisma\Sif\Repository\EnrollmentFundMovementRepository(
                     new \Prisma\Sif\Domain\UuidGenerator()
@@ -131,6 +147,9 @@ final class ManualInstallmentPaymentService
             if ($fundResult !== null) {
                 $enriched['enrollment_fund_allocation'] = $fundResult;
             }
+            if ($historicalReview) {
+                $enriched['fund_attribution_status'] = 'REVIEW_REQUIRED';
+            }
             if ($afterPersist !== null) {
                 $afterPersist($db, $paymentPayload, $enriched);
             }
@@ -141,6 +160,9 @@ final class ManualInstallmentPaymentService
         $result['num_visible'] = $invoice['NUM_VISIBLE'];
         if ($fundResult !== null) {
             $result['enrollment_fund_allocation'] = $fundResult;
+        }
+        if ($historicalReview) {
+            $result['fund_attribution_status'] = 'REVIEW_REQUIRED';
         }
 
         return $result;
