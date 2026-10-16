@@ -1,5 +1,9 @@
 # Adaptacions de la intranet principal
 
+> **UC-106 · HTML canònic integrat al codi (16/10/2026):** `alumnes-mostrar-alumne.php` promogut de `codi-drive/intranet-actual/` (blob `83d6165b3e0fb243e475cbf5663b0dd6cc316e69`) preservant CSRF, sessions i flags de UC042, canvis, baixes, USOC i UC111; nou script `js/uc106-course-payment-navigation.js` al modal amb relectura/autorització al servidor. Vegeu [UC-106/16](../documentacio/04-casos-us/UC-106/16-dues-pantalles-canoniques-2026-10-16.md). **No s'ha fet cutover del monòlit JS**, no s'ha desplegat ni verificat l'entorn. Els recursos històrics absents del checkout parcial s'han de confrontar amb la instal·lació. No confondre amb GO funcional, fiscal ni de permisos.
+
+
+
 **UC-001, cercadors i històric (12/10/2026):** [lectors selectius WEB/GESTIO amb política FULL](../documentacio/04-casos-us/UC-001/32-cercadors-i-historic-separat-2026-10-12.md). Tres adapters POST, sense objecte Intranet serialitzat ni escriptures. 128 comprovacions HTTP/MySQL locals, 185 assertions de quatre regressions i10 lints PASS. `ConnexioGestio` exigeix configuració externa i només DEV/TEST; cap fallback cap a WEB o PROD. Resten5/42 dependències i proves del canal complet. Fixture SQL només per a test sintètic. Part del lot ja observada al commit4a828, nous deltes locals per pujada manual; no desplegat.
 
 **UC-001, increment de formulari (12/10/2026):** [adaptador GET restringit, renderer i errors genèrics](../documentacio/04-casos-us/UC-001/30-continuacio-formulari-i-precisio-2026-10-12.md). Sense dispatch Intranet legacy, amb sessió/rol/origen/flags/pins. Canal local 63/63 PASS; 8/39 prerequisits absents, pàgina completa encara bloquejada. Nous canvis locals per revisió i pujada manual; cap activació. La nota següent és la fotografia del lot anterior.

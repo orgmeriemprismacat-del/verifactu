@@ -1,5 +1,9 @@
 # Portal de l'alumne · Increment UC-106
 
+> **Estat UC-106 dels dos layouts (16/10/2026):** `meus-cursos.php` ja està promocionat selectivament al codi canònic amb `js/course-payment.js`, recursos del mateix origen i comprovació de sessió llegat preservada; [auditoria i proves UC-106/16](../documentacio/04-casos-us/UC-106/16-dues-pantalles-canoniques-2026-10-16.md). **SUPERADA PER aquest canvi** la frase històrica «no s'han promogut». És una integració de fitxer en el repositori, **no** una aplicació Moodle autònoma, ni cap desplegament, prova de servidor o activació. `meus-cursos.js`, `general.js`, `config.php`, `comprovarSessio.php` i els seus AJAX són dependències existents del hosting no certificades aquí; especialment, les URLs dins del JS llegat encara han de passar el tall d'entorn abans de DEV/PRE. Per a la prova executable: `python3 intranet-alumne/tests/course_payment_canonical_layout_test.py`.
+
+
+
 Canal parcial: aquest lot implementa la consulta dels cursos i l'accés al pagament de **CURS individual**. No és la promoció en bloc del campus ni substitueix certificats, aula oberta, dades personals o altres apartats originals.
 
 ## Entrades i autenticació
