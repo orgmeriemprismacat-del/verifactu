@@ -337,23 +337,23 @@ final class CourseRegistrationPromotionGuard
             throw new RuntimeException('COURSE_PROMOTION_CHANGED_RECONFIRM');
         }
 
-        // WEB business dates are Europe/Madrid DATETIME values. Comparing
-        // against the PHP business clock avoids an implicit MySQL session TZ.
+        // Keep the established MySQL CURRENT_TIMESTAMP final gate.
+        // Historical DATAI/DATAF are TIMESTAMP, so binding a Europe/Madrid
+        // DATETIME string would incorrectly assume the MySQL session timezone.
         $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
         if (self::date($from) > $now || self::date($to) < $now) {
             throw new RuntimeException('COURSE_PROMOTION_EXPIRED_RECONFIRM');
         }
-        $businessNow = $now->format('Y-m-d H:i:s');
         $stmt = $db->prepare(
             'UPDATE promocions SET USED = 1
                WHERE ID = ? AND CODI_DESCOMPTE = ? AND USED = 0 AND ACUM = 0
-                 AND DATAI <= ? AND DATAF >= ?'
+                 AND DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP'
         );
         if (!$stmt) {
             throw new RuntimeException('COURSE_PROMOTION_CLAIM_PREPARE_FAILED');
         }
         try {
-            $stmt->bind_param('isss', $id, $code, $businessNow, $businessNow);
+            $stmt->bind_param('is', $id, $code);
             if (!$stmt->execute() || $stmt->affected_rows !== 1) {
                 throw new RuntimeException('COURSE_PROMOTION_ALREADY_CLAIMED');
             }
