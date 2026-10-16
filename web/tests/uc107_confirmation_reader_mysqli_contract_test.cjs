@@ -21,6 +21,6 @@ for (const [file, consumer] of variants) {
   assert.match(source, /\$stmt->store_result\(\)/); assertions++;
   assert.match(source, /\$stmt->num_rows\s*>\s*0/); assertions++;
   assert.doesNotMatch(source, /\$stmt->num_rows\s*\(/); assertions++;
-  assert.match(source, new RegExp('new ' + consumer + '\\\\(')); assertions++;
+  assert.match(source, new RegExp('new ' + consumer + '\\(')); assertions++;
 }
 console.log('UC107 confirmation mysqli contract: PASS ' + assertions + '/' + assertions);
