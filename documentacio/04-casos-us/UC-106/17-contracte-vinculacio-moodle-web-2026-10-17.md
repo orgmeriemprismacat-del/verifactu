@@ -1,6 +1,6 @@
 # UC-106/17 · Contracte d'identitat Moodle–WEB: vinculació acreditada per matrícula
 
-**Tall de codi analitzat:** `main@89859625f94629c56d83649cf7c62358a962f22d` (17/10/2026, després de #1039 i #1034). **Estat:** implementació i DDL PREPARATS EN BRANCA, no desplegats; les dades reals de campus/WEB i el contracte físic segueixen **NO VERIFICATS**.
+**Tall de codi analitzat:** `main@89859625f94629c56d83649cf7c62358a962f22d` (17/10/2026, després de #1039 i #1034). **Estat després de la integració autoritzada:** IMPLEMENTAT EN CODI A MAIN mitjançant PR #1048, merge `1d8538ad50af6da47e3db4f64a36acf041528d50`. DDL PREPARAT **NO APLICAT**; dades de campus/WEB i contracte físic **NO VERIFICATS**. Aquesta nota SUPERADA PARCIALMENT la fotografia anterior «EN BRANCA» sense esborrar-ne SHA o evidències.
 
 ## Conclusió que es pot demostrar amb codi — i què no
 

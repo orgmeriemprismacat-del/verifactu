@@ -80,5 +80,22 @@
     "Separate UC107 confirmation issuer still uses username and can deny alphanumeric verified accounts",
     "Real account mapping and hosting must be checked later"
   ],
-  "state": "CODE_CANDIDATE_NOT_MERGED_ENVIRONMENT_NOT_VERIFIED"
+  "state": "CODE_IN_MAIN_PHYSICAL_IDENTITIES_NOT_VERIFIED_NO_GO",
+  "merge_status": {
+    "state": "MERGED_TO_MAIN",
+    "pr": 1048,
+    "commit": "1d8538ad50af6da47e3db4f64a36acf041528d50",
+    "verified_built_code_blob": "e08f5e5f4c444cc146a4e7ff1b541199698f99db",
+    "runtime_mapping_records_created": 0,
+    "migration_executed": false,
+    "real_moodle_web_correspondence_verified": false
+  },
+  "ci": {
+    "status": "CI_NOT_ACREDITED",
+    "workflow_run": 38978376720,
+    "job": 117233161928,
+    "conclusion": "failure",
+    "steps_available": 0,
+    "meaning": "No evidence that native PHP/Node tests ran; cannot claim test regression or PASS"
+  }
 }
