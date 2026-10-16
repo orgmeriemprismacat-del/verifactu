@@ -31,7 +31,7 @@ final class UsocSecretaryNotificationService
         if ($row === null) {
             return [
                 'notification_status' => 'NOT_QUEUED',
-                'payment_link_status' => $validDesc === 1
+                'payment_link_status' => in_array($validDesc, [1, 2], true)
                     ? 'NOT_QUEUED' : 'NOT_APPLICABLE',
             ];
         }
@@ -45,6 +45,9 @@ final class UsocSecretaryNotificationService
             || (int) ($payload['idpag'] ?? 0) !== (int) ($enrollment['idpag'] ?? 0)
         ) {
             throw SifException::conflict('USOC notification disagrees with WEB decision');
+        }
+        if (($payload['denial_offer'] ?? null) !== ($enrollment['denial_offer'] ?? null)) {
+            throw SifException::conflict('USOC notice replacement offer changed');
         }
         $journalStmt = $sifDb->prepare(
             'SELECT ID_INSC, DESIRED_VALID_DESC, STATE '
@@ -64,7 +67,7 @@ final class UsocSecretaryNotificationService
         }
         return [
             'notification_status' => $state,
-            'payment_link_status' => $validDesc !== 1 ? 'NOT_APPLICABLE'
+            'payment_link_status' => !in_array($validDesc, [1, 2], true) ? 'NOT_APPLICABLE'
                 : match ($state) {
                     'SENT' => 'INCLUDED_IN_NOTICE',
                     'SENDING' => 'DELIVERY_UNCONFIRMED',
@@ -89,7 +92,7 @@ final class UsocSecretaryNotificationService
             throw SifException::validation('Invalid USOC notification identity');
         }
         $webStmt = $webReadDb->prepare(
-            'SELECT ID, IDPAG, CORREU, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT '
+            'SELECT ID, IDPAG, CORREU, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT, `ANY`, MES, CURS, A_PAGAR '
             . 'FROM inscripcions WHERE ID = ? LIMIT 2'
         );
         $webStmt->execute([$idInsc]);
@@ -98,20 +101,21 @@ final class UsocSecretaryNotificationService
             throw SifException::conflict('USOC secretary notification WEB source missing or ambiguous');
         }
         $web = $webRows[0];
-        $model = trim((string) ($web['USOC_PAYMENT_MODEL'] ?? ''));
+        $offer = $validDesc === 2 ? (new UsocSecretaryDenialOffer())->validate($webReadDb, $web, $requestId) : null;
+        $model = $offer['original_model'] ?? trim((string) ($web['USOC_PAYMENT_MODEL'] ?? ''));
         $idpag = (int) ($web['IDPAG'] ?? 0);
         if ((int) ($web['ID'] ?? 0) !== $idInsc
-            || (int) ($web['TIPUS_DESC'] ?? -1) !== 4
+            || ($offer === null && (int) ($web['TIPUS_DESC'] ?? -1) !== 4)
             || (int) ($web['VALID_DESC'] ?? -1) !== $validDesc
             || $idpag <= 0
             || !in_array($model, ['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'], true)
-            || ($model === 'ENTITY_FINANCING'
+            || ($offer === null && $model === 'ENTITY_FINANCING'
                 && strtoupper(trim((string) ($web['ENTITAT'] ?? ''))) !== 'USOC')) {
             throw SifException::conflict('USOC WEB state does not authorize this notice');
         }
         $message = $this->plan->build(
             $idInsc, $idpag, $model, $validDesc,
-            (string) ($web['CORREU'] ?? ''), $requestId
+            (string) ($web['CORREU'] ?? ''), $requestId, $offer
         );
 
         $sifDb->beginTransaction();

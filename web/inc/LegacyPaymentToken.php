@@ -45,7 +45,7 @@ final class LegacyPaymentToken
     }
 }
 
-/** Opaque access to an approved enrollment, never an authorization to charge. */
+/** Opaque access to a decided enrollment, never an authorization to charge. */
 final class UsocPaymentHandoffToken
 {
     private const PREFIX = 'usoc2.';
@@ -112,9 +112,12 @@ final class UsocPaymentHandoffToken
             }
         }
         $email = strtolower(trim((string) ($row['CORREU'] ?? '')));
-        if ((string) ($row['TIPUS_DESC'] ?? '') !== '4'
-            || (string) ($row['VALID_DESC'] ?? '') !== '1'
-            || ($row['USOC_PAYMENT_MODEL'] ?? null) !== $claims['model']
+        $denied = in_array($claims['model'], ['DENIED_USOC_ORDINARY', 'DENIED_USOC_PRISMA'], true);
+        $targetType = $denied ? ($claims['model'] === 'DENIED_USOC_PRISMA' ? '1' : '0') : '4';
+        if ((string) ($row['TIPUS_DESC'] ?? '') !== $targetType
+            || (string) ($row['VALID_DESC'] ?? '') !== ($denied ? '2' : '1')
+            || ($denied ? (($row['USOC_PAYMENT_MODEL'] ?? null) !== null || trim((string) ($row['ENTITAT'] ?? '')) !== '')
+                : ($row['USOC_PAYMENT_MODEL'] ?? null) !== $claims['model'])
             || ($claims['model'] === 'ENTITY_FINANCING'
                 && strtoupper(trim((string) ($row['ENTITAT'] ?? ''))) !== 'USOC')
             || !in_array((string) ($row['INSC CURS'] ?? ''), ['0', '1', 'M'], true)
@@ -128,7 +131,7 @@ final class UsocPaymentHandoffToken
     {
         if (!is_int($claims['id_insc'] ?? null) || $claims['id_insc'] < 1
             || !is_int($claims['idpag'] ?? null) || $claims['idpag'] < 1
-            || !in_array($claims['model'] ?? null, ['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'], true)
+            || !in_array($claims['model'] ?? null, ['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING', 'DENIED_USOC_ORDINARY', 'DENIED_USOC_PRISMA'], true)
             || !is_string($claims['recipient_hash'] ?? null)
             || preg_match('/^[a-f0-9]{64}$/D', $claims['recipient_hash']) !== 1
             || !is_string($claims['request_id'] ?? null)

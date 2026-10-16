@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-16 · Denegació USOC: oferta ordinària o Alumne PrisMa
+
+[DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01](DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01.md): regla del llegat ratificada per Meriem, import net íntegre a càrrec de l’alumne i cap import USOC. Oferta congelada/denegació reclassificada/notificació/accés implementats en #1004; guard de cobrament AP pendent al front #996. DDL només preparat, proves d’entorn ajornades; cap activació.
+
 ## 2026-10-16 · Preu de conveni USOC a descomptes
 
 [DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01](DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01.md): aprovada per Meriem la incorporació del preu contractual final a descomptes, separat de l’afiliació ordinària; repartiment de 10 € alumne i resta USOC, amb descompte real respecte de preu. Es conserva el circuit existent d’acreditació d’afiliació. Writer WEB i còpia immutable d’imports implementats en branca; cap tarifa real, DDL, merge o desplegament executat. [Implementació i proves](../../documentacio/04-casos-us/UC-019/2026-10-16-tarifa-conveni-descomptes.md).

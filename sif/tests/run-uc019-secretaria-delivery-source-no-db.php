@@ -32,7 +32,7 @@ foreach (['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'] as $model) {
     $reject($db, 'recipient changed after claim');
     $db = new Uc019DeliveryFixture($model, 2);
     $result = $guard->load($db, $db, 'fixture');
-    $assert($result['context'] === null && $db->quoteReads === 0, 'denial cannot produce payment handoff');
+    $assert($result['context'] === null && $db->quoteReads === 0, 'denial never reads USOC financing quote');
 }
 foreach ([['STATE' => 'REQUESTED'], ['ACTOR_ID' => ''], ['ID_INSC' => 102],
     ['DESIRED_VALID_DESC' => 2], ['REQUEST_ID' => 'different']] as $change) {

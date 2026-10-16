@@ -18,7 +18,8 @@ final class UsocSecretaryNotificationPlan
         string $model,
         int $validDesc,
         string $studentEmail,
-        string $requestId
+        string $requestId,
+        ?array $denialOffer = null
     ): array {
         if ($idInsc < 1 || $idpag < 1
             || !in_array($validDesc, [1, 2], true)
@@ -28,6 +29,12 @@ final class UsocSecretaryNotificationPlan
                 $requestId
             )) {
             throw SifException::validation('Invalid USOC secretary notification context');
+        }
+        if ($validDesc === 2 && ($denialOffer === null
+            || ($denialOffer['original_model'] ?? null) !== $model
+            || ($denialOffer['request_id'] ?? null) !== strtolower($requestId)
+            || ($denialOffer['entity_amount'] ?? null) !== '0.00')) {
+            throw SifException::conflict('Denied USOC notice requires its frozen replacement offer');
         }
         $email = strtolower(trim($studentEmail));
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false
@@ -52,9 +59,8 @@ final class UsocSecretaryNotificationPlan
                 'desired_valid_desc' => $validDesc,
                 'request_id' => strtolower($requestId),
                 'recipient_resolution' => 'WEB_INSCRIPTION_EMAIL_HASH',
-                'payment_link_status' => $validDesc === 1
-                    ? 'PENDING_SECURE_HANDOFF'
-                    : 'NOT_APPLICABLE',
+                'payment_link_status' => 'PENDING_SECURE_HANDOFF',
+                ...($validDesc === 2 ? ['denial_offer' => $denialOffer] : []),
                 'contains_secret_or_code' => false,
             ],
         ];

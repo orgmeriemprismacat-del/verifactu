@@ -82,5 +82,13 @@ async function initialQueue(a) {
   assert.equal(b.el('uc019-enllac').hidden, false);passed++;
   b.el('uc019-id').value = '103';b.el('uc019-consulta').requestSubmit();
   assert.equal(b.el('uc019-enllac').href, undefined, 'new enrollment clears prior bearer');passed++;
+  const c = app();await initialQueue(c);
+  c.el('uc019-id').value = '104';c.el('uc019-consulta').requestSubmit();
+  const deniedOffer = { target_type: 1, student_amount: '75.00', entity_amount: '0.00' };
+  c.requests.shift().resolve({ ok: true, enrollment: { ...row(104), valid_desc: 2, denial_offer: deniedOffer } });await flush();
+  assert.equal(c.el('uc019-acces').hidden, false, 'denial offers secure payment access');passed++;
+  assert.match(c.el('uc019-resum').textContent, /Tarifa Alumne PrisMa: alumne 75.00 EUR; USOC 0.00 EUR/);passed++;
+  c.el('uc019-acces').listeners.click();
+  assert.equal(c.requests.shift().data.action, 'payment-access', 'denied access uses same authorized endpoint');passed++;
   console.log(`UC019 browser controller: ${passed} PASS / 0 FAIL (DOM/fetch fixtures)`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -122,10 +122,10 @@ $reject(static fn () => $writer->apply($aff, 101, 2), 409, 'opposite decision bl
 $expect(!$aff->inTransaction(), 'rollback conflict');
 
 $funded = new SecretarySpyPdo('ENTITY_FINANCING');
-$declined = $writer->apply($funded, 101, 2);
-$expect($declined['valid_desc'] === 2, 'deny WEB');
+$approvedFunded = $writer->apply($funded, 101, 1);
+$expect($approvedFunded['valid_desc'] === 1, 'approve financed WEB');
 $expect($funded->row['USOC_PAYMENT_MODEL'] === 'ENTITY_FINANCING'
-    && $funded->row['TIPUS_DESC'] === 4, 'do not mutate commercial contract');
+    && $funded->row['TIPUS_DESC'] === 4, 'approval preserves commercial contract');
 $funded->row['VALID_DESC'] = 0;
 $funded->row['ENTITAT'] = '';
 $reject(static fn () => $writer->apply($funded, 101, 1), 409, 'unproven entity blocked');

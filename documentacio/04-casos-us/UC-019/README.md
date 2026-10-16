@@ -10,6 +10,8 @@
 
 ## Documents vigents per problema
 
+- [Denegació: oferta ordinària o Alumne PrisMa](2026-10-16-denegacio-oferta-ordinaria-ap.md): regla original ratificada, preu íntegre alumne, traça immutable i accés segur; dependència de cobrament AP #996 pendent.
+
 - [Continuació implementada de secretaria, comunicació i accés segur](2026-10-16-secretaria-implementacio-comunicacio.md): cua paginada, revalidació pre-SMTP, token xifrat de 24 h, receptor PAY i regeneració sense diners. Resultats i pendents diferenciats.
 - [Integració coordinada #900/#937/#938 (16/10)](2026-10-16-integracio-coordinada-938.md): separació comercial, lector PAY/SIF, cèntims exactes i límits E2E.
 - [Tarifa USOC a descomptes #985](2026-10-16-tarifa-conveni-descomptes.md): preu contractual i cotització immutable a WEB, DDL i administració de tarifes.
@@ -26,7 +28,7 @@
 | Reintents i persistència SIF | Journal en main; API + CAS i sessió/web preparats en aquesta branca |
 | Notificacions postdecisió | Outbox idempotent i consumidor QA-only DEV implementats en branca; cap SMTP executat, sense correu llegat |
 | Accés a matrícula abans del pagament | Implementat en branca: token xifrat de 24 h, emissió al worker QA i regeneració per secretaria; receptor PAY rellegeix WEB. No és autorització bancària ni PaymentLink comercial |
-| Denegació i oferta alternativa documental | Denegació/avís implementats; repricing AP/ordinari i confirmació són pendents compartits UC-020/116. #963 no implementa els tipus 4–8 |
+| Denegació i oferta alternativa documental | Repricing AP/ordinari, oferta congelada, avís/accés implementats en #1004; guard AP de #996 pendent de prova de VALID_DESC=2. Confirmació/entorn final pendents; #963 no implementa USOC |
 | Factures/payments USOC, denegacions, refunds | Segueixen les UCs fiscals/econòmiques respectives |
 | Proves d'entorn, MYSQL HTTP, navegació i E2E | Pendents per al final del desenvolupament |
 

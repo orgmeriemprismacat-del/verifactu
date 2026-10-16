@@ -6,6 +6,7 @@ final class Uc019DeliveryFixture extends PDO
 {
     public array $row;
     public array $notice;
+    public array $offer = [];
     public array $journal;
     public bool $duplicate = false;
     public bool $revoked = false;
@@ -17,11 +18,19 @@ final class Uc019DeliveryFixture extends PDO
             'TIPUS_DESC' => 4, 'VALID_DESC' => $decision, 'USOC_PAYMENT_MODEL' => $model,
             'ENTITAT' => $model === 'ENTITY_FINANCING' ? 'USOC' : '',
             'A_PAGAR' => $model === 'ENTITY_FINANCING' ? '10.00' : '80.00',
-            'NOM' => 'Persona', 'COGNOMS' => 'Prova', 'CORREU' => 'student@example.test'];
+            'INSC CURS' => '0', 'TIPUS_INSC' => null, 'NOM' => 'Persona', 'COGNOMS' => 'Prova', 'CORREU' => 'student@example.test'];
         $request = '123e4567-e89b-42d3-a456-426614174000';
         $this->journal = ['REQUEST_ID' => $request, 'ACTOR_ID' => 'secretaria.1',
             'ID_INSC' => 101, 'DESIRED_VALID_DESC' => $decision, 'STATE' => 'COMMITTED'];
-        $plan = (new UsocSecretaryNotificationPlan())->build(101, 201, $model, $decision, 'student@example.test', $request);
+        $denialOffer = null;
+        if ($decision === 2) {
+            $this->row = array_replace($this->row, ['TIPUS_DESC' => 0, 'USOC_PAYMENT_MODEL' => null, 'ENTITAT' => null, 'A_PAGAR' => '100.00']);
+            $this->offer = ['ID_INSC' => 101, 'IDPAG' => 201, 'REQUEST_ID' => $request, 'ORIGINAL_MODEL' => $model,
+                'COURSE_YEAR' => 2026, 'COURSE_MONTH' => '10', 'COURSE_CODE' => 'EX', 'TARGET_TYPE' => 0,
+                'BASE_AMOUNT' => '100.00', 'DISCOUNT_AMOUNT' => '0.00', 'NET_AMOUNT' => '100.00', 'ID_PREU' => 10];
+            $denialOffer = (new \Prisma\Sif\Service\UsocSecretaryDenialOffer())->validate($this, $this->row);
+        }
+        $plan = (new UsocSecretaryNotificationPlan())->build(101, 201, $model, $decision, 'student@example.test', $request, $denialOffer);
         $this->notice = ['UUID_NOTIFICATION' => 'fixture', 'STATUS' => 'PENDING',
             'UUID_FACTURA' => null, 'UUID_PAYMENT' => null, 'PAYLOAD_JSON' => json_encode($plan['payload'])];
         foreach (['IDEMPOTENCY_KEY','TEMPLATE_CODE','TEMPLATE_VERSION','RECIPIENT_TYPE','RECIPIENT_HASH','CORRELATION_ID'] as $field) {
@@ -32,6 +41,7 @@ final class Uc019DeliveryFixture extends PDO
     {
         if (!str_starts_with($sql, 'SELECT ')) throw new RuntimeException('Unexpected write');
         $this->queries[] = $sql;
+        if (str_contains($sql, 'FROM usoc_secretary_denial_offer')) return new Uc019DeliveryStmt($this->offer ? [$this->offer] : []);
         if (str_contains($sql, 'FROM notification_outbox')) return new Uc019DeliveryStmt([$this->notice]);
         if (str_contains($sql, 'FROM usoc_validation_decision')) return new Uc019DeliveryStmt([$this->journal]);
         if (str_contains($sql, 'usoc_enrollment_contract_quote')) {

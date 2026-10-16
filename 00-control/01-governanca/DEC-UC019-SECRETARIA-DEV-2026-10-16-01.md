@@ -1,5 +1,7 @@
 # DEC-UC019-SECRETARIA-DEV-2026-10-16-01 · Circuit canònic segur de secretaria
 
+> **SUPERADA PARCIALMENT PER [DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01](DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01.md)** la limitació històrica de denegació a VALID_DESC, sense preu/oferta/enllaç. És una regla original ratificada, no una decisió nova pendent. La resta de gates/traça/NO-GO continua vigent.
+
 **Data:** 16/10/2026  
 **Origen:** petició expressa de completar el recorregut de secretaria UC-019 en aquesta conversa.  
 **Estat:** IMPLEMENTACIÓ TÈCNICA EN BRANCA, **PENDENT VALIDACIÓ DE CUTOVER** i permisos/infraestructura. No hi ha autorització de desplegament ni de retirar restriccions a PRE/PROD.

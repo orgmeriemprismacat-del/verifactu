@@ -56,6 +56,14 @@ try {
     $fundedToken = UsocPaymentHandoffToken::issue(101,201,'ENTITY_FINANCING',
         hash('sha256',$row['CORREU']),'123e4567-e89b-42d3-a456-426614174000');
     $cases[] = [$fundedToken,$funded,false,true];
+    foreach (['DENIED_USOC_ORDINARY' => 0, 'DENIED_USOC_PRISMA' => 1] as $denialModel => $type) {
+        $deniedRow = array_replace($row, ['TIPUS_DESC'=>$type,'VALID_DESC'=>2,'USOC_PAYMENT_MODEL'=>null,'ENTITAT'=>null]);
+        $deniedToken = UsocPaymentHandoffToken::issue(101,201,$denialModel,hash('sha256',$row['CORREU']),'123e4567-e89b-42d3-a456-426614174000');
+        $cases[] = [$deniedToken,$deniedRow,false,true];
+        $cases[] = [$deniedToken,$row,false,false];
+        $cases[] = [$deniedToken,array_replace($deniedRow,['ENTITAT'=>'USOC']),false,false];
+        $cases[] = [$deniedToken,array_replace($deniedRow,['TIPUS_DESC'=>$type===0?1:0]),false,false];
+    }
     foreach ($cases as [$access,$source,$duplicate,$expected]) {
         $env = array_merge(getenv(), ['UC019_TEST_TOKEN'=>$access,'UC019_TEST_ROW'=>json_encode($source),
             'UC019_TEST_DUPLICATE'=>$duplicate?'1':'0']);

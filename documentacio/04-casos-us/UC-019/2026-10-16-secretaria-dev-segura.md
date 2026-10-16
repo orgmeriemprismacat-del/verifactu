@@ -1,5 +1,7 @@
 > **Continuació vigent en la mateixa #987:** [implementació de cua, comunicació i accés xifrat](2026-10-16-secretaria-implementacio-comunicacio.md). **SUPERADA PER aquesta continuació** la qualificació d'enllaç segur/orquestrador de comunicació com a codi absent. Ara hi ha emissió al correu QA, receptor PAY i regeneració autoritzada; tots continuen en branca i amb gates OFF. El fallback documental UC-020, la fiscalitat i les proves reals no es donen per resolts. Els apartats següents conserven l'evidència dels talls anteriors.
 
+> **SUPERADA PARCIALMENT PER [la ratificació de denegació ordinària/AP](2026-10-16-denegacio-oferta-ordinaria-ap.md)** la descripció anterior de denegació sense repricing/oferta/enllaç. La regla ja existia al llegat; implementació, proves i dependència AP #996 consten al dossier vigent. Aquest document es conserva com a antecedent.
+
 # UC-019 · Completar recorregut de secretaria — preparació DEV (16/10/2026)
 
 **Base real revisada:** `main@b33d94f703ebfa86b2d2e3a61f114433cc859b9c` (#900, #938, #984, #985 integrades).  

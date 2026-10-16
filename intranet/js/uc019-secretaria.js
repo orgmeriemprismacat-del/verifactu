@@ -99,8 +99,8 @@
                 throw new Error('La consulta no correspon a la inscripcio USOC esperada.');
             }
             enrollment = row;
-            accessButton.hidden = Number(row.valid_desc) !== 1;
-            const modelLabel = row.payment_model === 'ENTITY_FINANCING'
+            accessButton.hidden = ![1, 2].includes(Number(row.valid_desc));
+            const modelLabel = row.denial_offer ? 'USOC denegada, import integre a carrec de l alumne' : row.payment_model === 'ENTITY_FINANCING'
                 ? 'Curs financat per USOC' : 'Afiliacio ordinaria, sense deute USOC';
             const stateLabel = ({ 0: 'Pendent', 1: 'Aprovada', 2: 'Denegada' })[Number(row.valid_desc)] || 'Desconeguda';
             const deliveryState = row.notification_status || 'UNKNOWN';
@@ -113,7 +113,9 @@
             })[row.payment_link_status] || 'Sense enllac de pagament';
             summary.textContent = [
                 row.name, 'Curs ' + row.course, 'Edicio ' + row.edition, modelLabel,
-                'Estat ' + stateLabel, 'Avís ' + deliveryState, linkState
+                'Estat ' + stateLabel, 'Avís ' + deliveryState, linkState,
+                ...(row.denial_offer ? [(row.denial_offer.target_type === 1 ? 'Tarifa Alumne PrisMa' : 'Tarifa ordinaria')
+                    + ': alumne ' + row.denial_offer.student_amount + ' EUR; USOC 0.00 EUR'] : [])
             ].join(' · ');
             const replay = pending(idInsc);
             if (Number(row.valid_desc) === 0 || (replay && [1, 2].includes(Number(row.valid_desc)))) {
@@ -164,16 +166,20 @@
             clear(idInsc);
             details.hidden = true;
             enrollment.valid_desc = response.validDesc;
-            accessButton.hidden = response.validDesc !== 1;
+            enrollment.denial_offer = response.denialOffer || null;
+            accessButton.hidden = ![1, 2].includes(response.validDesc);
             const notice = response.notificationStatus === 'PENDING'
                 ? 'Avís enregistrat, encara no enviat.'
                 : (response.notificationStatus === 'SENDING'
                     ? 'Avís en curs, sense confirmacio del servidor de correu.'
                     : 'Avís enregistrat com enviat al transport; confirmar destinatari.');
-            const payment = response.validDesc === 1 && response.paymentLinkCreated === false
+            const payment = [1, 2].includes(response.validDesc) && response.paymentLinkCreated === false
                 ? ' L enllac segur s incloura al correu, despres de revalidar la matricula.'
                 : '';
-            show((response.message || 'Decisio conciliada.') + ' ' + notice + payment, false, result);
+            const offer = response.denialOffer
+                ? ' Oferta ' + (response.denialOffer.target_type === 1 ? 'Alumne PrisMa' : 'ordinaria')
+                    + ': alumne ' + response.denialOffer.student_amount + ' EUR; USOC 0.00 EUR.' : '';
+            show((response.message || 'Decisio conciliada.') + offer + ' ' + notice + payment, false, result);
         } catch (error) {
             // An uncertain timeout, 409 or 503 must reuse the same requestId.
             if ([401, 403, 405, 422].includes(Number(error.status))) clear(idInsc);
@@ -225,7 +231,7 @@
     queueReload.addEventListener('click', () => loadQueue(0));
     queueNext.addEventListener('click', () => loadQueue(queueCursor));
     accessButton.addEventListener('click', async () => {
-        if (!enrollment || Number(enrollment.valid_desc) !== 1 || decisionBusy) return;
+        if (!enrollment || ![1, 2].includes(Number(enrollment.valid_desc)) || decisionBusy) return;
         const id = enrollment.id_insc;
         const version = previewVersion;
         accessButton.disabled = true;

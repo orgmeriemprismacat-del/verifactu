@@ -90,6 +90,7 @@ try {
             'requestId' => $requestId,
             'idInsc' => $idInsc,
             'validDesc' => $requested,
+            'denialOffer' => $entry['denial_offer'] ?? null,
             'notificationSent' => false,
             'notificationStatus' => (string) ($entry['notification_status'] ?? 'UNKNOWN'),
             'paymentLinkCreated' => false,

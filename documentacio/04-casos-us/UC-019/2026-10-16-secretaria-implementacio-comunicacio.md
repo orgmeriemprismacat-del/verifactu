@@ -1,5 +1,7 @@
 # UC-019 · Secretaria, comunicació i accés segur implementats en branca
 
+> **SUPERADA PARCIALMENT PER [la ratificació de denegació ordinària/AP](2026-10-16-denegacio-oferta-ordinaria-ap.md)** la descripció anterior de denegació sense repricing/oferta/enllaç. La regla ja existia al llegat; implementació, proves i dependència AP #996 consten al dossier vigent. Aquest document es conserva com a antecedent.
+
 **Successora de consolidació de #987, 16/10/2026.** Base main `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`; font de secretaria `b37654e74e39c82241c2c7223191110744a70ab9`. Cap merge a main, configuració real, migració, SMTP, FTP o desplegament. Les proves d'entorn continuen ajornades fins al final del desenvolupament.
 
 ## Abast i regla preservada

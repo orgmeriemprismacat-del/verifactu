@@ -21,14 +21,23 @@ final class UsocSecretaryPaymentAccessService
         if ((string) ($context['inscription']['ID'] ?? '') !== (string) $idInsc) {
             throw SifException::conflict('USOC access source changed');
         }
-        $model = (new UsocCheckoutModelPolicy())->resolve($context);
+        $sourceStmt = $web->prepare('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? LIMIT 2');
+        $sourceStmt->execute([$idInsc]);
+        $sourceRows = $sourceStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($sourceRows) !== 1) throw SifException::conflict('USOC access source not unique');
+        $source = $sourceRows[0];
+        $desired = (int) ($source['VALID_DESC'] ?? 0);
+        $offer = $desired === 2 ? (new UsocSecretaryDenialOffer())->validate($web, $source) : null;
+        $model = $offer === null ? (new UsocCheckoutModelPolicy())->resolve($context) : UsocSecretaryDenialOffer::accessModel($offer);
         $journalStmt = $sif->prepare('SELECT REQUEST_ID, STATE, ID_INSC, DESIRED_VALID_DESC, ACTOR_ID '
             . 'FROM usoc_validation_decision WHERE ID_INSC = ? ORDER BY ID DESC LIMIT 1');
         $journalStmt->execute([$idInsc]);
         $journal = $journalStmt->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($journal) || ($journal['STATE'] ?? null) !== 'COMMITTED'
             || (string) ($journal['ID_INSC'] ?? '') !== (string) $idInsc
-            || (string) ($journal['DESIRED_VALID_DESC'] ?? '') !== '1'
+            || !in_array($desired, [1, 2], true)
+            || (string) ($journal['DESIRED_VALID_DESC'] ?? '') !== (string) $desired
+            || ($offer !== null && $journal['REQUEST_ID'] !== $offer['request_id'])
             || trim((string) ($journal['ACTOR_ID'] ?? '')) === '') {
             throw SifException::conflict('Latest USOC decision does not authorize enrollment access');
         }

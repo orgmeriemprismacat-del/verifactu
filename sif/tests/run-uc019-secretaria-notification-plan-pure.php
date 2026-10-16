@@ -31,14 +31,15 @@ $funded = $plan->build(
     101, 202, 'ENTITY_FINANCING', 1, 'student@example.com', $request
 );
 $denied = $plan->build(
-    101, 202, 'ENTITY_FINANCING', 2, 'student@example.com', $request
+    101, 202, 'ENTITY_FINANCING', 2, 'student@example.com', $request,
+    ['original_model' => 'ENTITY_FINANCING', 'request_id' => $request, 'entity_amount' => '0.00']
 );
 $eq('USOC_VALIDATION_APPROVED_ALUMNE', $student['template_code'], 'template approval');
 $eq('USOC_VALIDATION_REJECTED_ALUMNE', $denied['template_code'], 'template rejection');
 $eq('ALUMNE', $student['recipient_type'], 'recipient type');
 $eq('v1', $student['template_version'], 'version');
 $eq('PENDING_SECURE_HANDOFF', $funded['payload']['payment_link_status'], 'no direct payment URL');
-$eq('NOT_APPLICABLE', $denied['payload']['payment_link_status'], 'denied no link');
+$eq('PENDING_SECURE_HANDOFF', $denied['payload']['payment_link_status'], 'denied offers full student payment');
 $eq($student['idempotency_key'], $funded['idempotency_key'], 'one enrollment one notification');
 $eq($student['idempotency_key'], $denied['idempotency_key'], 'contradictory decision cannot send');
 $eq($student['recipient_hash'], $funded['recipient_hash'], 'recipient canonical hash');

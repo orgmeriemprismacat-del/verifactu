@@ -39,7 +39,7 @@ final class UsocSecretaryNoticeDeliverySource
         }
         // All rows with this IDPAG, including withdrawn/TALLER, count for uniqueness.
         $webStmt = $web->prepare('SELECT ID, IDPAG, NOM, COGNOMS, CORREU, TIPUS_DESC, VALID_DESC, '
-            . 'USOC_PAYMENT_MODEL, ENTITAT, `INSC CURS`, TIPUS_INSC '
+            . 'USOC_PAYMENT_MODEL, ENTITAT, `ANY`, MES, CURS, A_PAGAR, `INSC CURS`, TIPUS_INSC '
             . 'FROM inscripcions WHERE IDPAG = ? LIMIT 2');
         $webStmt->execute([$payload['idpag']]);
         $rows = $webStmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -47,18 +47,20 @@ final class UsocSecretaryNoticeDeliverySource
             throw SifException::conflict('USOC notice enrollment is not unique');
         }
         $row = $rows[0];
+        $offer = $payload['desired_valid_desc'] === 2
+            ? (new UsocSecretaryDenialOffer())->validate($web, $row, $payload['request_id']) : null;
         if ((string) ($row['ID'] ?? '') !== (string) $payload['inscription_id']
             || (string) ($row['IDPAG'] ?? '') !== (string) $payload['idpag']
-            || (string) ($row['TIPUS_DESC'] ?? '') !== '4'
+            || ($offer === null && (string) ($row['TIPUS_DESC'] ?? '') !== '4')
             || (string) ($row['VALID_DESC'] ?? '') !== (string) $payload['desired_valid_desc']
-            || ($row['USOC_PAYMENT_MODEL'] ?? null) !== ($payload['payment_model'] ?? null)
-            || (($payload['payment_model'] ?? null) === 'ENTITY_FINANCING'
+            || ($offer['original_model'] ?? ($row['USOC_PAYMENT_MODEL'] ?? null)) !== ($payload['payment_model'] ?? null)
+            || ($offer === null && ($payload['payment_model'] ?? null) === 'ENTITY_FINANCING'
                 && strtoupper(trim((string) ($row['ENTITAT'] ?? ''))) !== 'USOC')) {
             throw SifException::conflict('USOC notification WEB state changed');
         }
         $plan = (new UsocSecretaryNotificationPlan())->build(
             $payload['inscription_id'], $payload['idpag'], (string) $payload['payment_model'],
-            $payload['desired_valid_desc'], (string) ($row['CORREU'] ?? ''), $payload['request_id']
+            $payload['desired_valid_desc'], (string) ($row['CORREU'] ?? ''), $payload['request_id'], $offer
         );
         foreach (['IDEMPOTENCY_KEY' => 'idempotency_key', 'TEMPLATE_CODE' => 'template_code',
                   'TEMPLATE_VERSION' => 'template_version', 'RECIPIENT_TYPE' => 'recipient_type',
@@ -75,6 +77,9 @@ final class UsocSecretaryNoticeDeliverySource
                 throw SifException::conflict('USOC notification contains unexpected payload data');
             }
         }
+        if (!in_array((string) ($row['INSC CURS'] ?? ''), ['0', '1', 'M'], true) || ($row['TIPUS_INSC'] ?? null) === 'T') {
+            throw SifException::conflict('USOC notice enrollment is inactive');
+        }
         $context = null;
         if ($payload['desired_valid_desc'] === 1) {
             $context = (new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($web, $payload['idpag']);
@@ -86,6 +91,6 @@ final class UsocSecretaryNoticeDeliverySource
                 throw SifException::conflict('USOC handoff differs from the authoritative checkout');
             }
         }
-        return ['notice' => $notice, 'payload' => $payload, 'row' => $row, 'context' => $context];
+        return ['notice' => $notice, 'payload' => $payload, 'row' => $row, 'context' => $context, 'denial_offer' => $offer];
     }
 }

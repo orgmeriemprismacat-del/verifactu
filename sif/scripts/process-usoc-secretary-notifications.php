@@ -87,74 +87,20 @@ try {
         || $outbox['UUID_PAYMENT'] !== null || $outbox['UUID_FACTURA'] !== null) {
         throw SifException::conflict('Invalid USOC decision notice');
     }
-    $payload = json_decode((string) $outbox['PAYLOAD_JSON'], true, 32, JSON_THROW_ON_ERROR);
-    $idInsc = $payload['inscription_id'] ?? null;
-    $idpag = $payload['idpag'] ?? null;
-    $desired = $payload['desired_valid_desc'] ?? null;
-    $model = $payload['payment_model'] ?? null;
-    $requestId = $payload['request_id'] ?? null;
-    if (!is_int($idInsc) || $idInsc < 1 || !is_int($idpag) || $idpag < 1
-        || !in_array($desired, [1, 2], true)
-        || !in_array($model, ['AFFILIATE_DISCOUNT', 'ENTITY_FINANCING'], true)
-        || !is_string($requestId) || trim($requestId) === ''
-        || ($payload['source_type'] ?? null) !== 'USOC_VALIDATION'
-        || ($payload['recipient_resolution'] ?? null) !== 'WEB_INSCRIPTION_EMAIL_HASH'
-        || ($payload['contains_secret_or_code'] ?? true) !== false
-        || ($payload['payment_link_status'] ?? null)
-            !== ($desired === 1 ? 'PENDING_SECURE_HANDOFF' : 'NOT_APPLICABLE')
-        || (string) $outbox['IDEMPOTENCY_KEY'] !== 'NOTIFY|UC019|VALIDATION|ID_INSC:' . $idInsc
-        || (string) $outbox['CORRELATION_ID'] !== 'UC019|VALIDATION|ID_INSC:' . $idInsc
-        || (string) $outbox['TEMPLATE_CODE'] !== 'USOC_VALIDATION_'
-            . ($desired === 1 ? 'APPROVED' : 'REJECTED') . '_ALUMNE') {
-        throw SifException::conflict('USOC outbox markers do not match the decision');
-    }
-
-    // No external delivery may be claimed without authoritative COMMITTED SIF
-    // and unchanged WEB validation/recipient identity.
-    $journalStmt = $sif->prepare(
-        'SELECT REQUEST_ID, ACTOR_ID, ID_INSC, DESIRED_VALID_DESC, STATE '
-        . 'FROM usoc_validation_decision WHERE REQUEST_ID = ?'
-    );
-    $journalStmt->execute([$requestId]);
-    $journal = $journalStmt->fetch(PDO::FETCH_ASSOC);
-    if (!is_array($journal) || (string) $journal['STATE'] !== 'COMMITTED'
-        || (string) $journal['REQUEST_ID'] !== $requestId
-        || trim((string) $journal['ACTOR_ID']) === ''
-        || (int) $journal['ID_INSC'] !== $idInsc
-        || (int) $journal['DESIRED_VALID_DESC'] !== $desired) {
-        throw SifException::conflict('USOC SIF validation journal is not committed');
-    }
-
-    $webStmt = $web->prepare(
-        'SELECT ID, IDPAG, NOM, COGNOMS, CORREU, TIPUS_DESC, VALID_DESC, '
-        . 'USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? AND IDPAG = ? LIMIT 2'
-    );
-    $webStmt->execute([$idInsc, $idpag]);
-    $rows = $webStmt->fetchAll(PDO::FETCH_ASSOC);
-    if (count($rows) !== 1) {
-        throw SifException::conflict('USOC notice enrollment not unique');
-    }
-    $row = $rows[0];
-    $email = strtolower(trim((string) ($row['CORREU'] ?? '')));
-    if ((int) $row['ID'] !== $idInsc || (int) $row['IDPAG'] !== $idpag
-        || (int) $row['TIPUS_DESC'] !== 4 || (int) $row['VALID_DESC'] !== $desired
-        || (string) $row['USOC_PAYMENT_MODEL'] !== $model
-        || ($model === 'ENTITY_FINANCING'
-            && strtoupper(trim((string) ($row['ENTITAT'] ?? ''))) !== 'USOC')
-        || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-        || !hash_equals(strtolower((string) $outbox['RECIPIENT_HASH']), hash('sha256', $email))) {
-        throw SifException::conflict('USOC notice recipient or membership state changed');
-    }
-
     $sourceGuard = new UsocSecretaryNoticeDeliverySource();
     $validated = $sourceGuard->load($sif, $web, $uuid);
+    $payload = $validated['payload'];$row = $validated['row'];
+    $idInsc = $payload['inscription_id'];$idpag = $payload['idpag'];
+    $desired = $payload['desired_valid_desc'];$requestId = $payload['request_id'];
+    $model = $validated['denial_offer'] === null ? $payload['payment_model']
+        : \Prisma\Sif\Service\UsocSecretaryDenialOffer::accessModel($validated['denial_offer']);
     if (!$send) {
         // No student address, token or private details in dry-run output.
         echo json_encode([
             'ok' => true, 'status' => 'PENDING', 'send' => false,
             'template_code' => (string) $outbox['TEMPLATE_CODE'],
             'validated_source' => true,
-            'payment_link_status' => $desired === 1 ? 'READY_FOR_DELIVERY' : 'NOT_APPLICABLE',
+            'payment_link_status' => 'READY_FOR_DELIVERY',
         ], JSON_THROW_ON_ERROR), PHP_EOL;
         exit(0);
     }
@@ -199,7 +145,7 @@ try {
     $mailer->addAddress($qaEmail, 'QA PrisMa');
 
     $paymentUrl = null;
-    if ($desired === 1) {
+    {
         $bearer = \Prisma\Sif\Service\UsocSecretaryPaymentAccessService::issueToken(
             $idInsc, $idpag, $model, (string) $outbox['RECIPIENT_HASH'], $requestId
         );
@@ -213,8 +159,11 @@ try {
         ? 'Secretaria ha confirmat l afiliacio USOC. Pots revisar la matricula i les dades de facturacio'
             . ' a l enllac segur de sota, valid durant 24 hores. El checkout comprovara el preu i el saldo abans de pagar.'
             . ' Aquest avis no acredita cap pagament. Si caduca, contacta amb secretaria.'
-        : 'Secretaria no ha pogut validar l afiliacio USOC. Per aclariments,'
-            . ' contacteu amb secretaria. No utilitzeu cap descompte pendent.';
+        : 'Secretaria no ha pogut validar l afiliacio USOC. T oferim la tarifa '
+            . ($validated['denial_offer']['target_type'] === 1 ? 'Alumne PrisMa' : 'ordinaria')
+            . ', amb un import total de ' . $validated['denial_offer']['net_amount']
+            . ' EUR a carrec teu i 0.00 EUR a carrec de USOC. Revisa i confirma l oferta al checkout abans de pagar.'
+            . ' L enllac es valid 24 hores; si caduca, contacta amb secretaria.';
     $name = htmlspecialchars(trim((string) ($row['NOM'] ?? '') . ' ' . (string) ($row['COGNOMS'] ?? '')), ENT_QUOTES, 'UTF-8');
     $mailer->Subject = $subject;
     $mailer->isHTML(true);
