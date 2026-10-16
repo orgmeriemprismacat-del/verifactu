@@ -95,3 +95,15 @@ HEAD de la PR #962 `1244b585945b12e105ac42551610284575b3f4c2` a l'hora de l'exec
 **Proves realment fetes en aquesta continuació:** `php -l` **PASS** amb PHP 8.4.24 de la classe nova exactament igual al blob GitHub `8d9536a8868a76844280c96f61b2b575a4967783`. **PASS de 9 comprovacions locals amb PDO simulat** sobre aquest blob i la classe `SharedReceiptFiscalDocuments` publicada (4 invariants en cas vàlid + 5 errors esperats). Els casos executats localment són equivalents i més reduïts que el runner publicat. **NO EXECUTAT:** runner de GitHub complet, `php -l` del bridge complet, prova real de rollback i dues sessions MySQL, callback de Redsys, PDF/QR, AEAT, HTTP/SMTP, PRE/PROD. Comprovar cada CI per SHA i exigir que s'assigni runner abans d'atribuir resultat funcional.
 
 **Límit de causalitat:** aquest canvi fa fallar abans del COMMIT **els errors de validació de documents que detecti el callback**, però no pot evitar una fallada de xarxa/projecció WEB o de la cua que es produeixi després del commit, ni certifica l'atomicitat MySQL fins a una prova real. Les incidències postcommit han de recuperar el mateix `DS_ORDER/UUID_PAYMENT` per idempotència. Cap migració, flag, FTP, correu o desplegament autoritzats.
+
+
+### Reexecució local consolidada (16/10/2026)
+
+S'ha reexecutat en PHP 8.4.24 el conjunt aïllat muntat a partir dels blobs publicats a GitHub, sense connexions de xarxa o BD:
+- `php -l` **PASS**: `SharedSingleRecipientWorkerBoundary.php` (blob `9bf79b82509a9b90c4a197288946e04593359bdd`), `SharedReceiptFiscalDocuments.php` (blob `e8e17768d123a72cb5da23ad9b0eb6661197b75a`), `SharedReceiptFiscalDocumentReader.php` (blob `8d9536a8868a76844280c96f61b2b575a4967783`), classificador Redsys original `925dee3e61c29d1b0be06280ae6da338add6d783` i els runners locals emprats.
+- `run-uc088-worker-single-recipient-boundary-no-db.php` **33 PASS / 0 FAIL** sobre la font original de guard.
+- `run-uc088-worker-result-classifier-no-db.php` **9 PASS / 0 FAIL**, amb classificador Redsys original.
+- `uc088-fiscal-documents-local-check.php` **21 PASS / 0 FAIL** (comprovacions locals equivalents al contracte del projector).
+- `uc088-fiscal-reader-local-check.php` **9 comprovacions PASS** (4 assertions del cas vàlid amb dues F1 sota `FOR UPDATE` simulat + 5 escenaris de rebuig); el runner publicat `run-uc088-fiscal-document-reader-no-db.php` té 10 casos definits i **encara no s'ha executat exactament en checkout complet**.
+
+**Qualificació:** les comprovacions anteriors són unitàries i simulacions de PDO, no validació de locks reals, atomicitat/rollback MySQL, `RedsysCallbackWorker` complet, outbox/AEAT, o d'un checkout íntegre. No es canvien els estats `NO EXECUTAT` d'aquests nivells.
