@@ -1666,6 +1666,7 @@
     "inc/CourseRegistrationDevActivation.php",
     "inc/PersonalPromotionPreview.php",
     "inc/MeetingPromotionPreview.php",
+    "inc/CoursePromotionMailDescription.php",
     "inc/Uc107EnrollmentMutex.php",
     "inc/Uc107MysqliEnrollmentMutexStore.php",
     "inc/Uc107EnrollmentWriteScope.php",
