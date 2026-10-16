@@ -268,5 +268,35 @@ check('pending corrupt ledger value stays on timeline and remains inert', functi
     same([$r], $p['payments']);
 });
 
+check('explicit claim cannot reach UC002 generic writer', function (): void {
+    $context = SifPaymentWorkspace::projectInvoiceView(view());
+    $decision = SifPaymentWorkspace::decide($context, [
+        'amount' => '10.00', 'method' => 'MANUAL', 'is_claim' => true,
+    ]);
+    same('ROUTE_CLAIM_PAYMENT', $decision['action']);
+    same('UC-24', $decision['route']);
+    same(false, $decision['mutation_allowed']);
+});
+check('inferred claim fiscal origin also blocks generic mutation', function (): void {
+    $context = SifPaymentWorkspace::projectInvoiceView(view());
+    $context['flow_variant'] = 'RECLAMACIO';
+    $decision = SifPaymentWorkspace::decide($context, [
+        'amount' => '10.00', 'method' => 'MANUAL',
+    ]);
+    same('ROUTE_CLAIM_PAYMENT', $decision['action']);
+    same(false, $decision['mutation_allowed']);
+});
+check('claim payload cannot be constructed for generic registerPayment', function (): void {
+    $context = SifPaymentWorkspace::projectInvoiceView(view());
+    try {
+        SifPaymentWorkspace::buildPaymentPayload($context, [
+            'amount' => '10.00', 'method' => 'MANUAL', 'is_claim' => true,
+        ], 'operator');
+    } catch (LogicException $e) {
+        return;
+    }
+    throw new RuntimeException('Generic CLAIM_PAYMENT payload was constructed');
+});
+
 echo "UC002 canonical projection: {$passed} passed, {$failed} failed\n";
 exit($failed > 0 || $passed === 0 ? 1 : 0);
