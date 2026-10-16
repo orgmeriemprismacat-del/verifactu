@@ -42,11 +42,24 @@ function fixture(options, test) {
         put('sif/scripts/build-pay-dev-overlay.cjs', builderBytes);
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
         put('web/index.php', '<?php // synthetic, never executed\n');
+        // Synthetic PAY-private CURS and GRUP return files: no PHP/JS is executed.
+        const returnPaths = [
+            'inc/PayCourseReturnContext.php',
+            'inc/PayCourseStatusClient.php',
+            'ajax/consultar_estat_pagament_curs.php',
+            'js1619773569/pay-course-return.js',
+            'inc/RedsysGroupIntentSourceIdGuard.php',
+            'inc/PayGroupReturnContext.php',
+            'inc/PayGroupStatusClient.php',
+            'ajax/consultar_estat_pagament_grup.php',
+            'js1619773569/pay-group-return.js',
+        ];
+        for (const file of returnPaths) put('web/' + file, '// synthetic, not executed\n');
         // .php doubles are executed by Node, not included by the application.
         put('sif/scripts/inspect-web-pay-release.php', inspector('web'));
         put('sif/scripts/inspect-sif-code-release.php', inspector('sif'));
         put('sif/config/pay-domain.development.runtime-secrets.example.ini', '; synthetic template, no secrets\n');
-        put('sif/config/pay-web-dependencies.json', JSON.stringify(options.dependencies || ['index.php']));
+        put('sif/config/pay-web-dependencies.json', JSON.stringify([...returnPaths, ...(options.dependencies || ['index.php'])]));
         put('sif/config/pay-domain-deployment.json', JSON.stringify({sifFiles:[
             'src/Fixture.php', 'scripts/inspect-web-pay-release.php', 'scripts/inspect-sif-code-release.php',
         ], webFiles:['index.php', ...(options.extraWebFiles || [])], webRuntimeFiles:[]}));
@@ -122,6 +135,17 @@ check('reject non-UTF8 guide before output', () => fixture({guide:Buffer.from([0
 check('reject guide symlink before output', () => fixture({guideLink:true}, rejectsBeforeOutput));
 check('reject guide directory escape before output', () => fixture({parentEscape:true}, rejectsBeforeOutput));
 check('inline marker quotation is not a conflict line', () => fixture({guide:'# Guide\nAn inline `<<<<<<< HEAD` example.\n'}, ({result}) => assert.equal(result.status, 0, result.stderr)));
+check('PAY group returns remain outside public WEB and HTTP webroot', () => fixture({}, ({result, output}) => {
+    assert.equal(result.status, 0, result.stderr);
+    for (const file of [
+        'inc/PayGroupReturnContext.php', 'inc/PayGroupStatusClient.php',
+        'ajax/consultar_estat_pagament_grup.php', 'js1619773569/pay-group-return.js',
+    ]) {
+        assert.ok(fs.existsSync(path.join(output, 'pay-dev/htdocs/private/checkout-release', file)), file);
+        assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
+        assert.equal(fs.existsSync(path.join(output, 'pay-dev/htdocs/public', file)), false, file);
+    }
+}));
 check('existing output is never overwritten', () => fixture({outputExists:true}, ({result, output}) => {
     assert.notEqual(result.status, 0);
     assert.equal(fs.readFileSync(path.join(output, 'sentinel'), 'utf8'), 'preserve me');
