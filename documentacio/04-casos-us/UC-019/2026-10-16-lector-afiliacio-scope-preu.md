@@ -147,3 +147,14 @@ Preserva el model contractual: preu base - descompte real = 10 EUR alumne + rest
 **Increment 48 comprovacions locals PASS / 0 FAIL (33+11+4).** PDO simulat i SQLite no són MySQL 8 ni E2E. No executats els locks reals, dues sessions, HTTP/sessió/CSRF/HMAC, Redsys, factures, PDF/QR/AEAT, SMTP, PRE/PROD i CI del HEAD actual. Les proves d'entorn expressament ajornades no s'han avançat.
 
 **Estat:** implementat, provat localment i documentat EN BRANCA, no integrat ni desplegat. No merge/DDL/dades reals/FTP/flags/SMTP. UC-019 i les seves potes globals encara PARCIAL / NO-GO, condicionades als fronts independents.
+
+### Addenda de l'últim tall UC-019b (17/10/2026) · curs/edició unívocs
+
+**SUPERADA PARCIALMENT** la fotografia precedent amb el blob b0d3049a i 11 tests de classe: després de revalidar la procedència del curs, el lector també ha deixat d'acceptar la primera fila arbitrària del SELECT de curs. La consulta ara limita a dues files i requereix exactament una fila per ANY/MES/CURS abans de consultar la quote de l'entitat. Si no hi ha curs o hi ha dues edicions idèntiques amb diferents ID_PREU, retorna 409 i no genera una obligació fiscal. No altera cap preu, factura ni fila WEB.
+
+**Blobs definitius:** sif/src/Repository/LegacyUsocSnapshotRepository.php = 7e058715e51d906c167b0fc857682fa010aca23d; sif/tests/Unit/LegacyUsocSnapshotRepositoryTest.php = b00291c67196094cae63d25cf16f857336fdae22; sif/tests/run-uc019-entity-unit-no-db.php = 86ccbcb6cd40858dcf4be83544dc1136f5ada5d7.
+
+**Regressions locals finals executades sobre aquests blobs exactes:** runner de lectura USOC 33 PASS; runner de classe amb nova prova de 0 o 2 files CURS 12 PASS; SQL extret del PHP sobre SQLite sintètic 4 PASS, total **49 PASS / 0 FAIL** en aquest increment; tres PHP lint PASS. Els runners poden utilitzar PDO simulat i no inclouen MySQL real ni prova de dues sessions. Els resultats històrics de 66 comprovacions del lector d'afiliació i diagnosi publicats anteriorment es mantenen com a evidència separada; no es sumen com a tests executats en aquesta verificació.
+
+**NO EXECUTAT**: servidor WEB/PAY, E2E, base MySQL/InnoDB, bloqueig real, verificació fiscal, SMTP i Redsys. **Implementat en draft, no integrat ni desplegat.** Qualsevol expedient amb curs ambigu necessita revisió de dades, no correcció automàtica.
+
