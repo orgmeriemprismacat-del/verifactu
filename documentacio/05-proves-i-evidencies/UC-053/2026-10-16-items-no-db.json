@@ -34,7 +34,7 @@
     "candidate/sif/src/Service/LegacyDivergenceSnapshotInspector.php": "7a070cf93eff8661fa3d309735763fceb4608e95",
     "candidate/sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
     "candidate/sif/tests/run-uc053-snapshot-no-db.php": "664ab43ea6ecd688e3a7973e62c0562e5825f458",
-    "changes/sif/tests/acceptance/uc053-inventory-coverage.php": "fac0b4192d1c82cd3d7893910c688e739a437dfb"
+    "changes/sif/tests/acceptance/uc053-inventory-coverage.php": "1cd17445e5a2794fbfeb3cbe47a98d7366113585"
   },
   "runs": [
     {
@@ -344,7 +344,7 @@
       "stderr": ""
     },
     {
-      "label": "v2 inventory acceptance, explicit version",
+      "label": "FULL inventory acceptance, exact #997 driver",
       "argv": [
         "php",
         "changes/sif/tests/acceptance/uc053-inventory-coverage.php",
