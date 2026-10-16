@@ -114,6 +114,45 @@ final class ManualInstallmentPaymentPayloadBuilderTest
         }
     }
 
+    public function testInstallmentCannotBeRelabelledToBypassEnrollmentOwnership(): void
+    {
+        $builder = new ManualInstallmentPaymentPayloadBuilder();
+        $baseInput = [
+            'amount' => '40.00',
+            'movement_date' => '2026-06-12 10:30:00',
+            'id_insc' => 77,
+            'user' => 'adam',
+        ];
+
+        // The SIF repository checks invoice/enrollment ownership for
+        // INSTALLMENT_PAYMENT; no external caller may downgrade that label.
+        foreach (['INVOICE_PAYMENT', 'PAYMENT', 'installment_payment', 33, false, []] as $invalid) {
+            Assert::throws(SifException::class, static function () use ($builder, $baseInput, $invalid): void {
+                $builder->forExistingInvoice(
+                    '11111111-1111-4111-8111-111111111111',
+                    $baseInput + ['allocation_type' => $invalid]
+                );
+            }, 422);
+        }
+
+        // Compatibility: absent/empty/canonical inputs all persist exactly
+        // the same allocation type, reference and idempotency key.
+        $canonical = $builder->forExistingInvoice(
+            '11111111-1111-4111-8111-111111111111',
+            $baseInput
+        );
+        foreach (['', '  ', 'INSTALLMENT_PAYMENT', ' INSTALLMENT_PAYMENT '] as $accepted) {
+            $payload = $builder->forExistingInvoice(
+                '11111111-1111-4111-8111-111111111111',
+                $baseInput + ['allocation_type' => $accepted]
+            );
+            Assert::same('INSTALLMENT_PAYMENT', $payload['allocations'][0]['allocation_type']);
+            Assert::same($canonical['idempotency_key'], $payload['idempotency_key']);
+            Assert::same($canonical['provider_ref'], $payload['provider_ref']);
+            (new PaymentPayloadValidator())->validate($payload);
+        }
+    }
+
     public function testAcceptsCanonicalStringInstallmentInscription(): void
     {
         $payload = (new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice(
