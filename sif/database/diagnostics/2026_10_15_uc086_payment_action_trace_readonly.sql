@@ -64,6 +64,7 @@ WHERE ACTION IN ('CREATE', 'IDEMPOTENCY_REUSE')
 ORDER BY RECORDED_AT, ID;
 
 -- D. Reconstruct the chronological audit for a reviewed correlation.
+-- E below is exact for new REQUEST_CAUSE_V1 events; A remains a legacy heuristic.
 -- Replace the value with a test/review identifier; run read-only.
 -- SELECT ID, UUID_EVENT, UUID_PAYMENT, PAYMENT_IDEMPOTENCY_KEY,
 --        REQUEST_ID, CORRELATION_ID, ACTION, RESULT, IS_TERMINAL,
@@ -72,3 +73,19 @@ ORDER BY RECORDED_AT, ID;
 -- FROM payment_action_event
 -- WHERE CORRELATION_ID = '<correlation-id>'
 -- ORDER BY RECORDED_AT, ID;
+
+-- E. New-format requests missing their own terminal (unique request event UUID).
+-- Legacy rows without the marker are intentionally not classified here.
+-- Never infer a bank outcome or synthesize audit events from this result.
+SELECT r.ID, r.UUID_EVENT, r.REQUEST_ID, r.CORRELATION_ID,
+       r.ACTION, r.SOURCE_CHANNEL, r.RECORDED_AT
+FROM payment_action_event r
+WHERE r.RESULT = 'REQUESTED' AND r.IS_TERMINAL = 0
+  AND JSON_UNQUOTE(JSON_EXTRACT(r.CHANGESET_JSON, '$.payment_audit_contract')) = 'REQUEST_CAUSE_V1'
+  AND r.RECORDED_AT < NOW(6) - INTERVAL 15 MINUTE
+  AND NOT EXISTS (
+      SELECT 1 FROM payment_action_event t
+      WHERE t.CAUSATION_ID = r.UUID_EVENT
+        AND t.RESULT <> 'REQUESTED' AND t.IS_TERMINAL = 1
+  )
+ORDER BY r.RECORDED_AT, r.ID;

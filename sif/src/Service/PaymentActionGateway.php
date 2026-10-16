@@ -16,7 +16,8 @@ final class PaymentActionGateway
 
     public function run(array $auditContext, callable $operation): mixed
     {
-        $this->appendRequested($auditContext);
+        $this->assertIndependentRequest();
+        $auditContext['causation_id'] = $this->appendRequested($auditContext);
 
         try {
             return $this->transactions->run(function (\PDO $db) use ($auditContext, $operation): mixed {
@@ -32,9 +33,47 @@ final class PaymentActionGateway
         }
     }
 
-    private function appendRequested(array $auditContext): void
+    /**
+     * Adapt a service that owns one TransactionRunner::run call. The supplied
+     * runner writes the terminal in that transaction, before its commit.
+     */
+    public function runService(array $auditContext, callable $operation): mixed
     {
-        $this->events->append($this->db, array_merge($auditContext, [
+        $this->assertIndependentRequest();
+        $auditContext['causation_id'] = $this->appendRequested($auditContext);
+        $terminalWritten = false;
+        $runner = $this->transactions->withBeforeCommit(function (\PDO $db, mixed $result) use ($auditContext, &$terminalWritten): void {
+            if ($terminalWritten) {
+                throw new \LogicException('Audited service must use one transaction');
+            }
+            $this->events->append($db, $this->terminalEvent($auditContext, $result));
+            $terminalWritten = true;
+        });
+        try {
+            $result = $operation($runner);
+            if (!$terminalWritten) {
+                throw new \LogicException('Audited service did not use its transaction runner');
+            }
+            return $result;
+        } catch (\Throwable $exception) {
+            $this->appendFailed($auditContext, $exception);
+            throw $exception;
+        }
+    }
+
+    private function assertIndependentRequest(): void
+    {
+        if ($this->db->inTransaction()) {
+            throw new \LogicException('Payment action audit requires a top-level transaction boundary');
+        }
+    }
+
+    private function appendRequested(array $auditContext): string
+    {
+        return $this->events->append($this->db, array_merge($auditContext, [
+            'changeset' => array_merge($auditContext['changeset'] ?? [], [
+                'payment_audit_contract' => 'REQUEST_CAUSE_V1',
+            ]),
             'result' => 'REQUESTED',
             'is_terminal' => false,
         ]));
@@ -43,6 +82,14 @@ final class PaymentActionGateway
     private function terminalEvent(array $auditContext, mixed $result): array
     {
         $resultData = is_array($result) ? $result : [];
+
+        if (($auditContext['action'] ?? '') === 'RECONCILE') {
+            $auditContext['changeset'] = array_merge((array) ($auditContext['changeset'] ?? []), [
+                'uuid_run' => $resultData['uuid_run'] ?? null,
+                'creates_payments' => false,
+                'creates_invoices' => false,
+            ]);
+        }
 
         return array_merge($auditContext, [
             'uuid_payment' => $resultData['uuid_payment'] ?? ($auditContext['uuid_payment'] ?? null),

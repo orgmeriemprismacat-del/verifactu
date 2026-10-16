@@ -126,6 +126,25 @@ final class PaymentActionEventRepositoryTest
         Assert::same([], $pdo->writes);
     }
 
+    public function testSilentDatabaseFailuresNeverReturnAnEventUuid(): void
+    {
+        foreach ([true, false] as $failPrepare) {
+            $db = new class($failPrepare) extends \PDO {
+                public function __construct(private bool $failPrepare) {}
+                public function prepare(string $query, array $options = []): \PDOStatement|false
+                {
+                    if ($this->failPrepare) { return false; }
+                    return new class extends \PDOStatement {
+                        public function __construct() {}
+                        public function execute(?array $params = null): bool { return false; }
+                    };
+                }
+            };
+            $repository = new PaymentActionEventRepository(new UuidGenerator());
+            Assert::throws(\RuntimeException::class, static fn () => $repository->append($db, self::event([])));
+        }
+    }
+
     private static function event(array $overrides): array
     {
         return array_merge([

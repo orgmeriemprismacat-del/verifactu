@@ -44,3 +44,34 @@ for name, rows, expected in cases:
     assert found == expected, f'{name}: expected review={expected}, got {found}'
     print(f'PASS {name}')
 print(f'{len(cases)} PASS, 0 FAIL; SQLite semantics only')
+
+# Execute shipped query E; JSON functions use equivalent SQLite test adapters.
+import json
+exact = sql_path.read_text().split('-- E. New-format requests')[1]
+exact = exact[exact.index('SELECT r.ID'):].replace('NOW(6) - INTERVAL 15 MINUTE', "'2026-10-16 11:45:00'")
+c = sqlite3.connect(':memory:')
+c.create_function('JSON_UNQUOTE', 1, lambda value: value)
+c.create_function('JSON_EXTRACT', 2, lambda value, path: json.loads(value or '{}').get(path[2:]))
+c.execute('''CREATE TABLE payment_action_event (ID INTEGER, UUID_EVENT TEXT, REQUEST_ID TEXT,
+ CORRELATION_ID TEXT, ACTION TEXT, SOURCE_CHANNEL TEXT, RECORDED_AT TEXT, RESULT TEXT,
+ IS_TERMINAL INTEGER, CAUSATION_ID TEXT, CHANGESET_JSON TEXT)''')
+def trace(uid, result, cause=None, marked=False):
+ return (int(uid[-1]), uid, 'shared-request', 'shared-correlation', 'CREATE', 'SIF_API',
+         '2026-10-16 11:00:00', result, int(result != 'REQUESTED'), cause,
+         json.dumps({'payment_audit_contract': 'REQUEST_CAUSE_V1'} if marked else {}))
+r1, r2 = trace('event-1', 'REQUESTED', marked=True), trace('event-2', 'REQUESTED', marked=True)
+exact_cases = [
+ ('exact orphan', [r1], ['event-1']),
+ ('exact terminal', [r1, trace('event-3', 'SUCCEEDED', 'event-1')], []),
+ ('exact failure', [r1, trace('event-3', 'FAILED', 'event-1')], []),
+ ('one terminal cannot mask another attempt', [r1, r2, trace('event-3', 'REUSED', 'event-1')], ['event-2']),
+ ('unrelated terminal cannot mask orphan', [r1, trace('event-3', 'SUCCEEDED')], ['event-1']),
+ ('legacy request is not classified exact', [trace('event-1', 'REQUESTED')], []),
+]
+for name, rows, expected in exact_cases:
+ c.execute('DELETE FROM payment_action_event')
+ c.executemany('INSERT INTO payment_action_event VALUES (?,?,?,?,?,?,?,?,?,?,?)', rows)
+ found = [row[1] for row in c.execute(exact).fetchall()]
+ assert found == expected, (name, found, expected)
+ print('PASS ' + name)
+print(f'{len(cases)+len(exact_cases)} total PASS, 0 FAIL; SQLite semantics only')

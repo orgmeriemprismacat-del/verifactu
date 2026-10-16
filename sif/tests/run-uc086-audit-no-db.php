@@ -10,7 +10,7 @@ if (!extension_loaded('mbstring')) {
 require __DIR__ . '/bootstrap.php';
 
 $passed = $failed = 0;
-foreach (['PaymentActionEventRepositoryTest', 'PaymentActionGatewayTest', 'PaymentActionGatewayTransactionTest'] as $name) {
+foreach (['PaymentActionEventRepositoryTest', 'PaymentActionGatewayTest', 'PaymentActionGatewayTransactionTest', 'TransactionRunnerTest', 'PaymentActionServiceAuditTest', 'PaymentActionHistoryTest'] as $name) {
     $class = 'Prisma\\Sif\\Tests\\Unit\\' . $name;
     $test = new $class();
     foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {

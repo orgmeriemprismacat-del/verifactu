@@ -1,3 +1,5 @@
+> **Continuació d'implementació:** [increment del nucli i consulta](02-implementacio-nucli-i-consulta-2026-10-16.md). **SUPERADA PER aquest increment** la manca de connector de conciliació, els dos buits concrets de register.php i l'absència de consulta auditada, només en branca #927. La causalitat UC-023 continua dependent de #929; els canals globals continuen parcials. Aquest document conserva el seu tall i evidències.
+
 # UC-086 · Reauditoria independent i consolidació, 16/10/2026
 
 **Main revisat:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`.

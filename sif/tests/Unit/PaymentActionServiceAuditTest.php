@@ -1,0 +1,136 @@
+<?php
+namespace Prisma\Sif\Tests\Unit;
+
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Repository\PaymentActionEventWriter;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Tests\Support\Assert;
+
+require_once __DIR__ . '/PaymentActionGatewayTransactionTest.php';
+
+final class PaymentActionServiceAuditTest
+{
+    public function testOwnedTransactionHasTerminalBeforeCommitWithoutNestedBegin(): void
+    {
+        $db = new GatewayMemoryPdo();
+        $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $result = $gateway->runService(self::context(), static fn (TransactionRunner $tx): array =>
+            $tx->run(static function (\PDO $db): array {
+                $db->balance = 42;
+                return ['uuid_run' => 'run-1', 'items' => ['secret bank data']];
+            }));
+        Assert::same('run-1', $result['uuid_run']);
+        Assert::same(42, $db->balance);
+        Assert::same([false, true], $events->active);
+        Assert::same('event-1', $events->events[1]['causation_id']);
+        Assert::same('run-1', $events->events[1]['changeset']['uuid_run']);
+        Assert::same(false, isset($events->events[1]['changeset']['items']));
+    }
+
+    public function testServiceTerminalFailureRollsBackAndPreservesCausalFailure(): void
+    {
+        $db = new GatewayMemoryPdo(); $events = new ServiceAuditEvents();
+        $events->failTerminal = true;
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        Assert::throws(\DomainException::class, static fn () => $gateway->runService(self::context(),
+            static fn (TransactionRunner $tx): array => $tx->run(static function (\PDO $db): array {
+                $db->balance = 42; return ['uuid_run' => 'run-2'];
+            })));
+        Assert::same(0, $db->balance);
+        Assert::same(['REQUESTED', 'FAILED'], array_column($events->events, 'result'));
+        Assert::same('event-1', $events->events[1]['causation_id']);
+        Assert::same([false, false], $events->active);
+    }
+
+    public function testValidationBeforeServiceTransactionStillGetsFailure(): void
+    {
+        $db = new GatewayMemoryPdo(); $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $original = new \DomainException('invalid service input');
+        $caught = Assert::throws(\DomainException::class, static fn () => $gateway->runService(self::context(),
+            static function () use ($original): never { throw $original; }));
+        Assert::same($original, $caught);
+        Assert::same(['REQUESTED', 'FAILED'], array_column($events->events, 'result'));
+        Assert::same([false, false], $events->active);
+    }
+
+    public function testReusedRequestIdentifiersHaveSeparateCausalPairs(): void
+    {
+        $db = new GatewayMemoryPdo(); $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        for ($i = 0; $i < 2; ++$i) {
+            $gateway->run(self::context(), static fn (): array => ['idempotency_reused' => true]);
+        }
+        Assert::same('event-1', $events->events[1]['causation_id']);
+        Assert::same('event-3', $events->events[3]['causation_id']);
+        Assert::same('parent-command', $events->events[0]['causation_id']);
+        Assert::same('REQUEST_CAUSE_V1', $events->events[0]['changeset']['payment_audit_contract']);
+    }
+
+    public function testNestedBoundaryFailsBeforeRequested(): void
+    {
+        $db = new GatewayMemoryPdo(); $db->beginTransaction();
+        $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        Assert::throws(\LogicException::class, static fn () => $gateway->run(self::context(), static fn () => []));
+        Assert::same([], $events->events);
+        Assert::same(true, $db->inTransaction());
+    }
+
+    public function testServiceCannotReturnWithoutUsingAuditedRunner(): void
+    {
+        $db = new GatewayMemoryPdo(); $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        Assert::throws(\LogicException::class, static fn () => $gateway->runService(self::context(), static fn () => ['ok' => true]));
+        Assert::same(['REQUESTED', 'FAILED'], array_column($events->events, 'result'));
+    }
+
+    private static function context(): array
+    {
+        return ['request_id' => 'same-request', 'correlation_id' => 'same-correlation',
+            'causation_id' => 'parent-command', 'action' => 'RECONCILE'];
+    }
+
+    public function testFailedBeginNeverRunsOperation(): void
+    {
+        $db = new class extends \PDO {
+            public function __construct() {}
+            public function beginTransaction(): bool { return false; }
+            public function inTransaction(): bool { return false; }
+        };
+        $called = false;
+        Assert::throws(\RuntimeException::class, static function () use ($db, &$called): void {
+            (new TransactionRunner($db))->run(static function () use (&$called): void { $called = true; });
+        });
+        Assert::same(false, $called);
+    }
+
+    public function testFailedCommitRollsBackInsteadOfReturningSuccess(): void
+    {
+        $db = new class extends \PDO {
+            public bool $active = false, $rolledBack = false;
+            public function __construct() {}
+            public function beginTransaction(): bool { $this->active = true; return true; }
+            public function commit(): bool { return false; }
+            public function rollBack(): bool { $this->active = false; $this->rolledBack = true; return true; }
+            public function inTransaction(): bool { return $this->active; }
+        };
+        Assert::throws(\RuntimeException::class, static fn () => (new TransactionRunner($db))->run(static fn () => ['ok' => true]));
+        Assert::same(true, $db->rolledBack);
+    }
+}
+
+final class ServiceAuditEvents implements PaymentActionEventWriter
+{
+    public array $events = [], $active = [];
+    public bool $failTerminal = false;
+    public function append(\PDO $db, array $event): string
+    {
+        if ($this->failTerminal && $event['result'] === 'SUCCEEDED') {
+            throw new \DomainException('terminal unavailable');
+        }
+        $this->events[] = $event; $this->active[] = $db->inTransaction();
+        return 'event-' . count($this->events);
+    }
+}
