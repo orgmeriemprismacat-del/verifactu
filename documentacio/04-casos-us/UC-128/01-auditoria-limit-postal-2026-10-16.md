@@ -23,7 +23,9 @@ La factura emesa i el seu snapshot fiscal són immutables. La normalització pos
 2. `LegacyCourseInvoicePayloadBuilder` prefereix `confirmed_billing` si existeix; la branca alternativa construeix `billing.address/cp/city` amb les dades de la inscripció. La comprovació de `confirmed_billing` exigeix cadenes no buides per nom, NIF, adreça, CP, ciutat, país i email, però no acrediten correcció geogràfica.
 3. `InvoicePayloadValidator::validate` comprova `billing.name` i `billing.nif`, però no fa correspondència país–CP–població.
 4. `InvoiceRepository::insertInvoice` persisteix `BILLING_ADRECA/CP/POBLACIO/PROVINCIA/PAIS` provinents del payload; si manca país aplica `ES`. Aquesta inserció no acredita validació postal.
-5. **No acreditat:** endpoint/pantalla de proposta, expedient postal amb decisió, proveïdor geogràfic, propagació per destinació, notificació i recuperació. La mera presència de SQL de canvi de dades personals no demostra executor UC-128.
+5. **Frontera de confirmació PAY verificada:** `web/pagina_confirmar_facturacio_{automatic,grup,pack,regal}.php` presenten dades editables i la confirmació; les quatre variants consumeixen `web/inc/CourseBillingConfirmation::normalize` (directament CURS o per `Gift/Group/PackBillingConfirmation`). Després d'aquest lot, `country=ES` obliga `province` no buida; país estranger no obliga província espanyola. UI avisa i `required` s'actualitza al navegador, però no substitueix el guard del servidor.
+6. **Frontera signada SIF verificada:** `RedsysCoursePaymentIntentService` consumeix `CourseBillingConfirmationPolicy::normalize`; `RedsysGift/Group/PackPaymentIntentService` consumeixen respectivament `Gift/Group/PackBillingConfirmationPolicy`, que deleguen el bloc fiscal a `CourseBillingConfirmationPolicy`. El resultat alimenta `confirmed_billing`, `declared_payer` i la confirmació congelada; `assertSameFrozen` rebutja canvis de província en el reintent equivalent.
+7. **No acreditat:** normalitzador geogràfic, expedient postal amb decisió, verificació de tots els canals d'intranet, propagació postal per destinació, notificació i recuperació E2E. La mera presència de SQL de canvi de dades personals no demostra executor UC-128.
 
 ## Fitxers i procedència
 | Fitxer/conjunt | Classificació del tall | Acció |
@@ -36,7 +38,11 @@ La factura emesa i el seu snapshot fiscal són immutables. La normalització pos
 | `documentacio-pendent-validacio/07-uml-integrat/uc-128-*.md` | Històric; models OBJECTIU i PARCIAL | Conservar i distingir d'executable |
 | Confirmació mínima del receptor i dades pre-snapshot | Parcial / pendent de traça E2E | Aplicar la decisió aprovada; coordinar amb UC-112 i UC-069, sense competir |
 | Normalitzador geogràfic avançat (font/versió/catàleg/propostes) | Fase posterior acordada, no acreditada | No condicionar el desenvolupament nominal només a aquesta integració |
-| `codi-drive/` i `original/` de formularis i writers | Comparació funcional pendent per fitxer | No restaurar GET, SQL fiscal antic ni copiar en bloc |
+| `web/inc/CourseBillingConfirmation.php` i `sif/src/Service/CourseBillingConfirmationPolicy.php` | Ja consolidats; **adaptats en aquesta PR** (province ES obligatòria) | Conservar el comportament de país estranger, confirmació, replay i receptor separat del pagador |
+| `web/pagina_confirmar_facturacio_{automatic,grup,pack,regal}.php` | Ja consolidats; **adaptats en aquesta PR** (avisos i `required`) | No retirar els CSRF/nonce/contractes previs |
+| `web/ajax/enviarInscripcio.php` vs `codi-drive/` i `original/` | Canònic adaptat; `poblacions_validar` només rep candidats | No restaurar via GET ni confondre candidat amb validació |
+| `intranet/ajax/alumnes/guardarDadesFactura_Factures.php` vs `codi-drive/` i `original/` | **Substituït/retirat**: canònic desactiva edició fiscal directa | Mai ressuscitar writer llegat; seguir SIF |
+| Altres writers `codi-drive/` i `original/` | **Pendent de determinar** | Revalidar per perímetre, sense promoció massiva |
 
 ## Errors i recuperació exigits, no acreditats
 - CP/població **conegudament** discrepants: no corregir-les silenciosament; el criteri exacte de revisió manual abans d'emetre resta pendent. L'absència d'un servei postal extern no bloqueja per si sola el desenvolupament.
@@ -48,13 +54,20 @@ La factura emesa i el seu snapshot fiscal són immutables. La normalització pos
 - Concurrència/idempotència/permís denegat: falten proves de circuit complet.
 
 ## Dependències i no-solapament
-UC-112 (snapshot pre-TPV; PR #935 oberta), UC-069 (receptor entitat), UC-120 (canvi posterior de dades), UC-074/005 (correcció fiscal), canals WEB i intranet, i persistència entre WEB–SIF. **No modificar fitxers d'una altra PR sense conciliació.** Aquesta auditoria no assumeix #935 integrada a main.
+UC-112 (snapshot pre-TPV; PR #935 oberta), UC-069 (confirmació fiscal i UI; PR #944 només documentació), UC-087 (camps receptor/país ES per defecte; PR #942 només documentació), UC-120 (canvi posterior), UC-074/005 (correcció fiscal), canals PAY/WEB/intranet i persistència entre WEB–SIF. Els fitxers executables del present lot es van contrastar contra `main` i les PR conegudes (#856, #852, #874, #939, #944, #942): no s'ha identificat solapament de fitxers en les PR inspeccionades. **No modificar fitxers d'una altra PR sense conciliació.** No donar #935/#942/#944 ni el canvi d'aquesta PR per integrats a main.
 
 ## Proves i estats
-- **PASS revisió estàtica:** inspecció dels quatre blobs PHP, AGENTS, fitxa i UML històrics i protocol.
-- **NO EXECUTAT:** PHP CLI, proves unitàries, MySQL, HTTP, Redsys, SMTP, PDF/QR, AEAT, concurrència i E2E; no atribuir resultats de PR alienes.
-- **NO EXECUTAT:** comparació línia a línia de `codi-drive` i `original` (requereix audit per fitxer), i verificació de configuració/dades d'entorn.
+- **DOCUMENTAT:** aquest dossier, [DEC-UC128-MINIM](../../../00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md) i [evidència de proves](../../05-proves-i-evidencies/UC-128/2026-10-16-validacio-minima-pay-sif.md), en branca.
+- **IMPLEMENTAT PARCIALMENT:** dos validadors PAY/SIF endurits i quatre pantalles amb camp de província condicionat a país ES; cap validació geogràfica ni mutació de factura, cap canvi dels serveis Redsys compartits.
+- **PASS executat local:** PHP 8.4.24, dos runners exactes segons blob Git, `11/11 PAY + 12/12 SIF`; `php -l` dels dos validadors i les seves dependències/runners; `node --check` del JS comú. Comparació estàtica dels quatre scripts de pàgina i dos writers legacy.
+- **FAIL CI REMOTA sense passos:** workflow UC-128, run `38830180381`; jobs PHP 8.2/8.4 finalitzats `failure` però amb llista de passos buida i logs 404. **No es presenta com a FAIL de regressió PHP** ni com a PASS de CI.
+- **NO EXECUTAT:** `php -l` de les quatre pàgines, navegador/HTML/CSP real, PHP 8.2 local, MySQL, HTTP, Redsys, SMTP, PDF/QR, AEAT, concurrència i E2E; no atribuir resultats de PR alienes. Comparació exhaustiva dels altres writers i configuració/dades d'entorn pendent.
 - **DESPLEGAT:** NO. Sense merge, FTP, migració, flags o dades modificades.
+
+## Risc de compatibilitat i retorns
+- Els lectors PAY GRUP i REGAL preomplen `province=''` i `country='ES'`. Això força el receptor a completar la província en la pantalla abans de confirmar; comprovar UX/avisos a DEV i efecte d'una política CSP restrictiva.
+- Els intents `PENDING` antics amb província ES buida poden requerir revisió i nou consentiment; no alterar el snapshot signat/ordre existent per superar el guard. Les vies particulars de cobrament GRUP/PACK no es donen per validades per aquests tests.
+- `InvoicePayloadValidator` genèric no s'ha canviat; una emissió directa sense la frontera de confirmació PAY pot encara portar província buida i s'ha d'auditar en els seus propis canals abans de considerar completa UC-128.
 
 ## Criteris pendents abans de GO
 Prioritat acordada i registrada (DEC-UC128-MINIM-2026-10-16-01): comprovar dades fiscals exigibles i confirmació del receptor abans de snapshot, sense condicionar-ho a una API postal avançada. **Resten pendents:** contrastar camps fiscals obligatoris per país/tipus de factura, autorització/confirmació, i gestió de contradiccions conegudes; inspeccionar writers i adaptadors WEB/INTRA respecte de `codi-drive` i `original`; integrar el gate mínim pre-snapshot en el front propietari sense competir amb #935; acreditar traça, idempotència i proves de receptor empresa, DS_ORDER, concurrència, fallada de propagació i factura emesa; validar amb MySQL i E2E autoritzat. La font postal, proposta, regla versionada, validació CP/ciutat i normalitzador automàtic són **fase posterior**, no un gate de desenvolupament per si sols.
