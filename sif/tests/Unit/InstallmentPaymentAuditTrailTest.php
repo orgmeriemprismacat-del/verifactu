@@ -59,7 +59,9 @@ final class InstallmentPaymentAuditTrailTest
                 'uuid_payment' => '22222222-2222-4222-8222-222222222222',
                 'uuid_factura' => '11111111-1111-4111-8111-111111111111',
                 'idempotency_reused' => $reused,
+                'fund_attribution_status' => $reused ? 'REVIEW_REQUIRED' : null,
             ]);
+            Assert::same($reused, $writer->events[0]['changeset']['fund_attribution_review_required']);
             Assert::same(77, $writer->events[0]['changeset']['inscription_id']);
             Assert::same('40.00', $writer->events[0]['changeset']['amount']);
             Assert::same($reused ? 'REUSED' : 'SUCCEEDED', $writer->events[0]['result']);
@@ -67,9 +69,12 @@ final class InstallmentPaymentAuditTrailTest
             $operation = $db->executions[0]['params'];
             Assert::same('77', $operation[3]);
             Assert::same($reused ? 'NONE' : 'PAYMENT', $operation[7]);
-            Assert::same('40.00', json_decode($operation[11], true, 512, JSON_THROW_ON_ERROR)['amount']);
+            $snapshot = json_decode($operation[11], true, 512, JSON_THROW_ON_ERROR);
+            Assert::same('40.00', $snapshot['amount']);
+            Assert::same($reused, $snapshot['fund_attribution_review_required']);
             $sifChanges = json_decode($db->executions[1]['params'][16], true, 512, JSON_THROW_ON_ERROR);
             Assert::same(77, $sifChanges['inscription_id']);
+            Assert::same($reused, $sifChanges['fund_attribution_review_required']);
         }
     }
 
