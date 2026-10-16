@@ -440,8 +440,14 @@ final class RedsysPaymentIntentService
         if ($dsOrder === '') {
             throw SifException::validation('Redsys payment intent DS_ORDER is required');
         }
-        if (strlen($dsOrder) > 40) {
-            throw SifException::validation('Redsys payment intent DS_ORDER is too long');
+        // The signed Redsys ingress journal accepts only 4-12 alphanumeric
+        // characters with four leading digits. Enforce the same contract
+        // before persisting a new intent, not after the customer has paid.
+        // Existing historical rows remain untouched by this input guard.
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::validation(
+                'Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits'
+            );
         }
 
         return $dsOrder;
