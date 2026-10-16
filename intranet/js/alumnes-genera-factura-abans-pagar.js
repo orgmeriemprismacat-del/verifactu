@@ -203,6 +203,7 @@ requestMain.done(function(message) {
 
         secureUc004Request({
             action: 'confirm',
+            confirmed_fiscal_snapshot: true,
             inscription_ids: idsInsc,
             entity_id: uc004EntityId,
             expected_fingerprint: uc004Fingerprint,
