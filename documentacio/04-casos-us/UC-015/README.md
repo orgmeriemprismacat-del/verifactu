@@ -48,3 +48,8 @@ Els originals de fitxa v1.18 i els UML previs segueixen **preservats** a `docume
 - Consultar `main` recent i les PR actives **just abans** de qualsevol canvi o merge.
 
 **NO-GO PRODUCCIÓ.** Els documents poden passar una revisió documental independent; la UC funcional continua sense certificació de producció.
+## Estat consolidat de desenvolupament — 17/10/2026
+
+**SUPERADA PER PR #1006** la separació històrica de les correccions en #1003 (sessions) i #868 (guard WEB de fraccions). Les dues PR s'han tancat sense merge després de copiar byte-idèntics els seus fitxers a #1006. Main de referència: 89859625f94629c56d83649cf7c62358a962f22d. #1006 continua DRAFT, no fusionada ni desplegada.
+Guard #868: 108 proves PHP PASS al blob original; sessions #1003: 10+19 comprovacions PASS al seu tall. Són evidències de proves aïllades, no E2E. La nova capacitat de retorn PACK té tests offline; el manifest SIF propietat #976 encara no declara els tres paths del retorn.
+**NO-GO de la UC general:** executor fiscal N-F1/1 CHARGE multireceptor i validació fiscal (#856/#778), coordinació GRUP (#1002/#976), MySQL8, Redsys, callback, SMTP/outbox, PDF/QR/AEAT i proves d'entorn. Cap merge, FTP, migració ni activació de flags.
