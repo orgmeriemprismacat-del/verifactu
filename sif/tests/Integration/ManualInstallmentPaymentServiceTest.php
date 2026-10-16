@@ -27,18 +27,21 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'adam',
+            'operation_id' => 'UC023-DIRECT-FIRST-40',
         ]);
         $repeat = $service->registerByUuid($db, $invoice['uuid_factura'], [
             'amount' => '40.00',
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'adam',
+            'operation_id' => 'UC023-DIRECT-FIRST-40',
         ]);
         $second = $service->registerByUuid($db, $invoice['uuid_factura'], [
             'amount' => '80.00',
             'movement_date' => '2026-06-20',
             'id_insc' => 10,
             'user' => 'adam',
+            'operation_id' => 'UC023-DIRECT-SECOND-80',
         ]);
 
         Assert::same(true, $first['ok']);
@@ -58,8 +61,8 @@ final class ManualInstallmentPaymentServiceTest
 
         $keys = $db->query('SELECT IDEMPOTENCY_KEY FROM payment_transaction ORDER BY DATA_MOVIMENT')
             ->fetchAll(\PDO::FETCH_COLUMN);
-        Assert::same('MANUAL|FRACCIO|ID_INSC:10|DATA:2026-06-12|IMPORT:40.00|USUARI:adam', $keys[0]);
-        Assert::same('MANUAL|FRACCIO|ID_INSC:10|DATA:2026-06-20|IMPORT:80.00|USUARI:adam', $keys[1]);
+        Assert::same('MANUAL|FRACCIO|EVENT:UC023-DIRECT-FIRST-40', $keys[0]);
+        Assert::same('MANUAL|FRACCIO|EVENT:UC023-DIRECT-SECOND-80', $keys[1]);
 
         $allocationType = (string) $db->query('SELECT DISTINCT TIPUS_ASSIGNACIO FROM payment_allocation')->fetchColumn();
         Assert::same('INSTALLMENT_PAYMENT', $allocationType);
@@ -84,6 +87,7 @@ final class ManualInstallmentPaymentServiceTest
         // replay must not manufacture one.
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
         $input['amount']='41.00';$input['movement_date']='2026-06-20';
+        $input['operation_id']='UC023-SECOND-AFTER-LEGACY';
         // A later legacy event never rewrites the first payment.
         $second=$this->service($db)->registerByUuid($db,$invoice['uuid_factura'],$input);
         Assert::notSame($old['uuid_payment'],$second['uuid_payment']);
@@ -151,6 +155,7 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'pablo',
+            'operation_id' => 'UC023-NUM-VISIBLE-60',
         ]);
 
         Assert::same(true, $result['ok']);
@@ -482,6 +487,25 @@ final class ManualInstallmentPaymentServiceTest
             ]);
         }, 409);
 
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+    }
+
+
+    public function testRejectsNewDirectLegacyKeyWithoutImmutableEventIdentity(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
+                'amount' => '40.00', 'movement_date' => '2026-06-12',
+                'id_insc' => 10, 'user' => 'adam',
+                'reference' => 'BANK-REFERENCE-IS-NOT-COMMAND-IDENTITY',
+            ]);
+        }, 422);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
