@@ -20,6 +20,37 @@ La [taula oficial de paràmetres de Redsys](https://pagosonline.redsys.es/desarr
 - Conservar íntegrament la idempotència/relectura amb `FOR UPDATE`, la igualtat exacta `DS_ORDER`, el control de caducitat i el contracte de retorn incorporats a main per #652 i #875.
 - La validació prèvia de la intenció complementa el journal de #898; no s'autoritza cobrar automàticament cap callback que no supera la seva custòdia.
 
+## Paritat EUR i terminal del contracte bancari
+
+L'auditoria de la mateixa frontera ha identificat dues validacions genèriques massa permissives:
+- `RedsysPaymentIntentService::currency()` acceptava qualsevol cadena de longitud 3 (inclosa `USD`), mentre `RedsysSignatureValidator::toSifPayload()` rebutja qualsevol `Ds_Currency` diferent de **978**, `RedsysSignedCallbackEvidenceRepository::archiveVerified()` només custodia `EUR`, i els canals CURS/PACK/GRUP/REGAL transmeten només `EUR`. **Corregit:** rebutjar qualsevol moneda que no sigui `EUR`, sense espais, amb 422 abans de tocar la BD.
+- `RedsysPaymentIntentService::terminal()` només comprovava no-buit i fins a 20 caràcters, tot i que el TPV i els serveis específics CURS, PACK, GRUP i REGAL exigeixen terminal numèric de **1 a 3 dígits**. **Corregit:** `^[0-9]{1,3}# UC-063 · Alinear format DS_ORDER entre alta d'intent i custòdia signada — 16/10/2026
+
+## Context i abast
+
+**Font executable contrastada:** `main@ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1` (16/10/2026, 00:14:47 UTC). La PR #875 ja està fusionada (merge `46439fa7fc3927cc236812608a6ee2fd4a27fe32`). El seu callback valida el `DS_ORDER` exacte i el servei genèric ja evita intents caducats. #904 està fusionada i arregla el checkout de CURS.
+
+**Incoherència encara present en main al tall:** `sif/src/Service/RedsysPaymentIntentService.php::dsOrder` només comprovava no-buit i longitud màxima **40**, però `RedsysSignedCallbackEvidenceRepository::archiveVerified` exigeix estrictament `^[0-9]{4}[A-Za-z0-9]{0,8}$`. Les UCs de CURS i REGAL també imposen aquest format, i el generador de la resta emet 12 dígits. Una petició interna genèrica podia persistir un `DS_ORDER` que la custòdia signada rebutjaria després del callback, sense cap possibilitat de liquidació automàtica. És una divergència d'invariants tècniques, **no una política funcional ni fiscal nova**.
+
+## Contrast amb la documentació oficial de Redsys
+
+La [taula oficial de paràmetres de Redsys](https://pagosonline.redsys.es/desarrolladores-inicio/integrate-con-nosotros/parametros-de-entrada-y-salida/) defineix `DS_MERCHANT_ORDER` com a número de comanda **alfanumèric de fins a 12 posicions** i **recomana** que els primers quatre caràcters siguin numèrics per evitar incidències de liquidació; els caràcters restants s'han de limitar als ASCII `0-9A-Za-z`.
+
+**Precisió important:** el requisit dels quatre dígits és una recomanació en la taula oficial actual, però el nostre **contracte intern vigent** el tracta com a invariant estricta de la custòdia `RedsysSignedCallbackEvidenceRepository`, del checkout CURS i de REGAL. Aquesta PR alinea el creador amb aquest subconjunt més restrictiu; **no afirma** que Redsys rebutgi necessàriament tota ordre externa que no comenci amb quatre dígits. Les ordres històriques, si n'hi hagués de diferents, continuen sota la política de verificació i conciliació legacy, no se'n fa cap alteració automàtica.
+
+## Correcció a la branca d'UC-063
+
+- En les **noves crides** de `RedsysPaymentIntentService::create`, validar abans de qualsevol lectura/INSERT que `DS_ORDER` té **entre 4 i 12 caràcters alfanumèrics ASCII, els primers quatre numèrics**. 422 si és invàlid.
+- Exigir el valor **literal exacte** sense retallar espais del principi o final: ` 1234`, `1234 ` i `1234\t` són invàlids (422), no s'han de normalitzar silenciosament cap a una altra ordre signada. Només el valor totalment buit o en blanc conserva el missatge de camp obligatori. Regressions amb PDO simulat que exigeixen zero consultes i zero INSERT.
+- No modificar cap registre històric, índex, col·lació, numeració, flag, Redsys actual, journal ni worker.
+- Conservar íntegrament la idempotència/relectura amb `FOR UPDATE`, la igualtat exacta `DS_ORDER`, el control de caducitat i el contracte de retorn incorporats a main per #652 i #875.
+- La validació prèvia de la intenció complementa el journal de #898; no s'autoritza cobrar automàticament cap callback que no supera la seva custòdia.
+
+, rebutjant quatre dígits, lletres i caràcters/espais afegits amb 422 abans de consultar/inserir.
+- La [documentació oficial Redsys de paràmetres](https://pagosonline.redsys.es/desarrolladores-inicio/integrate-con-nosotros/parametros-de-entrada-y-salida/) descriu `DS_MERCHANT_TERMINAL` com **3/N** i la moneda numèrica ISO-4217, amb EUR **978**. Aquesta PR no crea operativa multi-divisa ni una decisió fiscal nova: imposa al productor les invariants ja vigents del consumidor fiscal.
+- Regressions: tres mètodes nous al double de PDO (monedes ISO alternatives i terminis no aplicables, terminals alfanumèrics o massa llargs, vàlids `1`, `01`, `001`, `123`); els tests MySQL existents de moneda de quatre lletres i terminal de 21 dígits s'han actualitzat per provar **`USD` (tres lletres)** i **`1234` (quatre dígits)**. El test de canvi de moneda **emmagatzemada** a `USD` continua validant el conflicte 409 per discrepància material; no s'ha eliminat.
+- Prova focalitzada nativa **PHP 8.4.24** del contracte pur `EUR`/terminal: **1.026/1.026 PASS**, script PHP lint PASS; no és execució del servei complet. Les suites versionades i MySQL encara no tenen PASS acreditat.
+
 ## Regressions i fixtures de MySQL
 
 - Dos nous mètodes a `RedsysPaymentIntentRecoveryUnitTest`: descartar format invàlid abans de consultar o inserir, i acceptar els límits de 4 i 12 caràcters.
