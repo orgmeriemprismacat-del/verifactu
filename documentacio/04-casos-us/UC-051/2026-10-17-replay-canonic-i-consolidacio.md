@@ -101,3 +101,28 @@ Per respectar propietat i concurrència, **no s'ha editat aquest manifest dins #
 S'ha incorporat a #968 el test read-only `php sif/tests/run-uc051-release-manifest-contract.php` (blob `f9f2c87bd7324d8eea24a1d101a5c83c24661d98`) i un pas de gate al workflow UC-051. Sobre un **manifest sintètic incomplet** reprodueix **FAIL esperat** pels dos serveis; sobre el **manifest sintètic complet** retorna **PASS**. L'omissió en el manifest real es constata per lectura directa de GitHub, **no per execució del builder complet**, que continua **NO EXECUTAT**. El gate no es desactiva ni es converteix en PASS artificial per tancar la PR.
 
 La **implementació pròpia del receptor està publicada en branca, amb 75 assercions offline PASS**, però aquesta dependència compartida manté **NO-GO de composició/release** fins a la integració de manifest i reexecució dels checks complets. MySQL, HTTP/TLS real, Redsys, dues ordres, SMTP/PDF/AEAT, permisos i hosting continuen ajornats i no es declaren provats. No s'han canviat dades, migracions, secrets ni flags.
+
+
+## Tancament de frontera d'errors de l'endpoint genèric — continuació 17/10
+
+En la mateixa PR #968, `sif/public/api/redsys/intents/create.php` (commit `044bba416e2f42e325e79ed79c7d32ab4164be8b`, blob `1b64fdab5f1cc029dc0626d135e8c196148c97c2`) evita publicar errors interns de PDO, bootstrap, configuració o serveis a `JsonResponse::fromThrowable`. Carrega autoload i comprova les dependències **dins del try**, preserva 401/403/405/422 expressos i retorna un únic `REDSYS_INTENT_CREATE_FAILED` en errors 5xx. Els errors d'infraestructura no generen una resposta d'èxit fictícia; un 500 posterior a un possible commit no prova absència de diners ni de registre.
+
+**Nou test executable de frontera real:** `sif/tests/run-uc051-generic-error-boundary-no-db.php`, blob `d2894c7db138b0380c22c3bbdeea953c758a3364`. Executa l'endpoint PHP i `JsonResponse` reals amb dependències simulades: autoload/config absent, excepcions de bootstrap/config, connexió, autenticació, 503 explícit, 401/403/422 deliberats, rol incorrecte, `source_type` no textual i curs sense preflight, errors dels dos creadors, `JsonResponse` absent, mètode 405 i èxits PACK/deute; comprova estat, cos JSON únic, ordre de serveis i absència de filtració del marcador secret de prova.
+
+**PASS executat en PHP 8.4.24:** test nou **20/20**, amb el blob Git publicat idèntic al fitxer local executat; `php -l` PASS. Afegit a `sif/tests/run-uc051-offline.php` (blob `50785e375cdc8a52803ef02bd8f602b7d693dea1`), que ara té **vuit** subprocessos. `.github/workflows/uc051-callback-offline.yml` inclou aquest fitxer en el glob de lint i executa l'agregat, però els jobs GitHub sense passos no certifiquen CI.
+
+### Repetició conjunta, nova evidència (mateix tall)
+
+S'han reexecutat **sis runners, tots PASS** sobre fonts amb blob Git exacte, en una carpeta local sintètica i sense MySQL/xarxa:
+- 20/20 frontera 5xx endpoint genèric, amb `JsonResponse` real.
+- 19/19 entrada genèrica i rol, amb autenticació/DB simulades.
+- 10/10 política de font, inclòs cablejat de l'endpoint.
+- 18/18 frontera callback, amb `JsonResponse` real.
+- 13/13 recuperació de quarantena.
+- 15/15 replay de la incidència canònica.
+
+**Total: 95 assercions PASS, 0 FAIL, 10 fitxers PHP amb `php -l` PASS**. Les assercions són parcials i solapades, no 95 E2E. El conjunt agregat complet **8/8 NO EXECUTAT** per manca de reconstrucció local dels dos runners històrics de signatures/UC-063: no declarar-los PASS actuals sense execució. Proves MySQL de `TestDatabase::fresh` i les d'entorn continuen expressament ajornades.
+
+**Manifest:** el test `run-uc051-release-manifest-contract.php` ha estat executat localment amb manifest sintètic que declara quatre fitxers (**PASS 4/4**) i amb una variant sintètica que omet dos serveis (**FAIL esperat, exit 1**). El manifest real de main blob `ed6511e...` s'ha llegit i també omet els dos serveis, però **NO** s'ha executat el builder de release ni modificat el manifest d'un altre front. Dependència a #976, [comentari](https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6226465128). La PR #968 manté aquest guard vermell de composició fins a reconciliar-lo.
+
+**Evidència exacta i límits:** [evidencia-errors-intent-2026-10-17.json](evidencia-errors-intent-2026-10-17.json). Cap merge de #968, desplegament, FTP, DDL, flags, dades operatives, enviaments ni pagaments bancaris. La implementació del nucli receptor queda en branca i les proves pròpies disponibles tenen resultat PASS; **integració principal i verificació d'entorn continuen NO-GO**.
