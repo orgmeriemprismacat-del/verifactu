@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyUsocInvoicePayloadBuilder
@@ -171,7 +172,7 @@ final class LegacyUsocInvoicePayloadBuilder
             'source_id' => $inscriptionId,
         ];
 
-        if ((float) $amounts['discount_amount'] > 0.0) {
+        if ($this->moneyCents($amounts['discount_amount']) > 0) {
             $line['discount_origin'] = 'USOC';
             $line['discount_mode'] = 'AMOUNT';
             $line['discount_text'] = 'Descompte USOC';
@@ -232,7 +233,7 @@ final class LegacyUsocInvoicePayloadBuilder
             $courseDiscountRaw = $this->optional($snapshot['usoc'] ?? [], ['discount_amount', 'DISCOUNT_AMOUNT']);
             $courseDiscount = $courseDiscountRaw === null || $courseDiscountRaw === ''
                 ? '0.00'
-                : (string) $courseDiscountRaw;
+                : $this->money($courseDiscountRaw);
             $baseCents = $this->moneyCents($baseTotal);
             $discountCents = $this->moneyCents($courseDiscount);
             if ($discountCents >= $baseCents
@@ -257,20 +258,21 @@ final class LegacyUsocInvoicePayloadBuilder
         if ($baseInput !== null && $baseInput !== '') {
             $base = $this->positiveMoney($baseInput, 'Invalid USOC base amount');
             $discount = $discountInput === null || $discountInput === ''
-                ? $this->money((float) $base - (float) $studentAmount)
+                ? DecimalAmount::format($this->moneyCents($base) - $this->moneyCents($studentAmount))
                 : $this->money($discountInput);
         } else {
             $entityAmount = $this->optional($snapshot['usoc'] ?? [], ['entity_amount', 'ENTITY_AMOUNT']);
             if ($entityAmount !== null && $entityAmount !== '') {
                 $discount = $this->positiveMoney($entityAmount, 'Invalid USOC entity amount');
-                $base = $this->money((float) $studentAmount + (float) $discount);
+                $base = DecimalAmount::format($this->moneyCents($studentAmount) + $this->moneyCents($discount));
             } else {
                 $base = $studentAmount;
                 $discount = '0.00';
             }
         }
 
-        if ((float) $discount < 0.0 || (float) $base < (float) $studentAmount) {
+        if ($this->moneyCents($discount) < 0
+            || $this->moneyCents($base) - $this->moneyCents($discount) !== $this->moneyCents($studentAmount)) {
             throw SifException::validation('Invalid USOC discount amount');
         }
 
@@ -437,18 +439,17 @@ final class LegacyUsocInvoicePayloadBuilder
 
     private function moneyCents(mixed $value): int
     {
-        $raw = trim((string) $value);
-        if (preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $raw) !== 1) {
+        try {
+            return DecimalAmount::cents($this->money($value));
+        } catch (SifException $exception) {
             throw SifException::validation('Invalid USOC approved financing amount');
         }
-        [$whole, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
-        return (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
     }
 
     private function positiveMoney(mixed $value, string $message): string
     {
         $amount = $this->money($value);
-        if ((float) $amount <= 0.0) {
+        if (DecimalAmount::cents($amount) <= 0) {
             throw SifException::validation($message);
         }
 
@@ -457,11 +458,15 @@ final class LegacyUsocInvoicePayloadBuilder
 
     private function money(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid money amount');
+        // Never round a signed/frozen commercial amount to match a fiscal leg.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid money amount: exact cents required');
         }
-
-        return number_format((float) $value, 2, '.', '');
+        try {
+            return DecimalAmount::normalize($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid money amount: exact cents required');
+        }
     }
 
     private function requiredArray(array $data, string $key): array
