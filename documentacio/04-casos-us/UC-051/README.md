@@ -1,3 +1,5 @@
+> **Actualització executable (17/10/2026):** [formes d'entrada i recuperació del receptor](2026-10-17-replay-canonic-i-consolidacio.md), amb 75 assercions offline PASS (5 runners reproduïts sobre blobs Git exactes), inclosos errors de formulari Redsys, font d'intent no textual i recuperació UNKNOWN/MISMATCH/CONFLICT. [Evidència reproduïble](evidencia-frontera-malformada-2026-10-17.json). **7/7 del runner complet no reexecutat**, MySQL/HTTP/E2E pendents i #968 només en branca; NO-GO PRE/PROD.
+
 > **Continuació vigent (17/10/2026):** [replay canònic REVIEW i conciliació de fronts](2026-10-17-replay-canonic-i-consolidacio.md). Corregida a #968 la incidència duplicada d'una autorització tardana repetida, sense nou settlement; 15 casos offline nous PASS. #994/#919/#902 ja són a main, #968 encara en branca i proves MySQL/E2E pendents. [Dossier precedent del receptor](2026-10-16-completament-receptor.md) preservat, **SUPERAT PARCIALMENT** només pel nou replay i estat dels fronts.
 
 # UC-051 · Callback Redsys denegat, tardà, duplicat o contradictori
