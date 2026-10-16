@@ -397,6 +397,11 @@ final class CourseRegistrationPromotionGuard
         if ((int) $used !== 0) {
             throw new RuntimeException('COURSE_PROMOTION_ALREADY_CLAIMED');
         }
+        // The claim must use the exact, server-read spelling of the same
+        // coupon, not merely an alias matched by a CI/PAD SPACE collation.
+        if (!is_string($storedCode) || !hash_equals($storedCode, $code)) {
+            throw new RuntimeException('COURSE_PROMOTION_CHANGED_RECONFIRM');
+        }
         $latest = [
             'ID' => $lockedId, 'CODI_DESCOMPTE' => $storedCode,
             'DNI' => $holder, 'MES' => $month, 'CURS' => $course,
