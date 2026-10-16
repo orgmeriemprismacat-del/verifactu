@@ -262,15 +262,10 @@ final class RedsysPackPaymentIntentService
                 'PACK_INTENT_PREFLIGHT:' . $idpag, 'ON_RECEIPT'
             );
 
-            $pendingStmt = $db->prepare(
-                "SELECT i.* FROM redsys_payment_intent i
-                 LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
-                 WHERE i.SOURCE_TYPE = 'PACK' AND i.IDPAG = ? AND i.SOURCE_ID = ?
-                   AND n.ID IS NULL
-                 ORDER BY i.DS_ORDER FOR UPDATE"
+            // Same exact retirement ledger as CURS/GRUP; retain purchaser scope and locks.
+            $pending = $this->intentRecords->findUnnotifiedBySource(
+                $db, 'PACK', (string) $packId, true, $idpag, true
             );
-            $pendingStmt->execute([$idpag, (string) $packId]);
-            $pending = $pendingStmt->fetchAll(\PDO::FETCH_ASSOC);
             if (count($pending) > 1) {
                 throw SifException::conflict('Multiple outstanding Redsys intents for one PACK');
             }
@@ -391,9 +386,12 @@ final class RedsysPackPaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::conflict('Staged PACK intent has no DS_ORDER');
+        // Never trim or silently normalize a bank identifier already frozen
+        // in SIF: merchant signature and signed callback demand exact bytes.
+        $dsOrder = $intent['DS_ORDER'] ?? null;
+        if (!is_string($dsOrder)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Staged PACK intent has an invalid DS_ORDER');
         }
 
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
@@ -410,8 +408,16 @@ final class RedsysPackPaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
+        // Only an explicit SQL NULL is the historical no-TTL contract.
+        // Empty/malformed dates must never silently reopen a Redsys checkout.
+        if (!array_key_exists('EXPIRES_AT', $intent)) {
+            throw SifException::conflict('Existing Redsys intent has no expiry field');
+        }
+        $expiresAt = $intent['EXPIRES_AT'];
+        if ($expiresAt !== null) {
+            if (!is_string($expiresAt)) {
+                throw SifException::conflict('Existing Redsys intent has an invalid expiry');
+            }
             // Reuse must respect the exact UTC deadline, never the server timezone.
             $utc = new \DateTimeZone('UTC');
             $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, $utc);
