@@ -1,0 +1,228 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/Uc107EnrollmentMutex.php';
+
+/**
+ * Durable receipt for ONE browser capability. No PII or raw request secret stored.
+ * All methods run under the academic mutex on this same WEB connection.
+ */
+final class Uc107EnrollmentReceipt
+{
+    private string $requestHash;
+    private string $payloadHash;
+    private string $academicKey;
+    private array $identity;
+    private int $enrollmentId = 0;
+
+    public function __construct(
+        private mysqli $db,
+        string $database,
+        array $identity,
+        private string $channel,
+        array $request
+    ) {
+        if (!in_array($channel, ['CURS', 'USOC', 'TALLER'], true)) {
+            throw new InvalidArgumentException('UC107_INVALID_CHANNEL');
+        }
+        $secret = $request['requestToken'] ?? null;
+        if (!is_string($secret) || preg_match('/^[a-f0-9]{64}$/D', $secret) !== 1) {
+            throw new InvalidArgumentException('UC107_REQUEST_CAPABILITY_REQUIRED');
+        }
+        $key = Uc107EnrollmentMutex::normalize($identity);
+        $this->identity = [
+            'dni' => (string) $identity['dni'], 'curs' => (string) $identity['curs'],
+            'any' => $key['any'], 'mes' => (string) $identity['mes'],
+        ];
+        $this->academicKey = Uc107EnrollmentMutex::lockName($key, $database);
+        $this->requestHash = hash('sha256', $secret);
+        unset($request['requestToken']);
+        if (count($request) > 80) throw new InvalidArgumentException('UC107_INVALID_PAYLOAD');
+        foreach ($request as $field => $value) {
+            if (!is_scalar($value) && $value !== null) {
+                throw new InvalidArgumentException('UC107_INVALID_PAYLOAD');
+            }
+            $request[$field] = str_replace(["\r\n", "\r"], "\n", (string) $value);
+        }
+        ksort($request, SORT_STRING);
+        $json = json_encode([$channel, $request], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        if (strlen($json) > 131072) throw new InvalidArgumentException('UC107_INVALID_PAYLOAD');
+        $this->payloadHash = hash('sha256', $json);
+    }
+
+    /** New attempt => null; proven original retry => original confirmation token. */
+    public function begin(string $encryptionKey): ?string
+    {
+        // Claims and ID reservation checkpoints must survive the later business rollback.
+        $rows = $this->rows('SELECT @@autocommit', '', [], ['enabled']);
+        if ((int) ($rows[0]['enabled'] ?? 0) !== 1) {
+            throw new RuntimeException('UC107_JOURNAL_REQUIRES_AUTOCOMMIT');
+        }
+        $engines = $this->rows(
+            "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() " .
+            "AND TABLE_NAME IN ('inscripcions','uc107_enrollment_receipt')",
+            '', [], ['name', 'engine']
+        );
+        if (count($engines) !== 2) throw new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED');
+        foreach ($engines as $table) {
+            if (strtoupper((string) $table['engine']) !== 'INNODB') {
+                throw new RuntimeException('UC107_INNODB_REQUIRED');
+            }
+        }
+        $existing = $this->rows(
+            'SELECT ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS,IDPAG,ID_INSC,RETURN_TOKEN ' .
+            'FROM uc107_enrollment_receipt WHERE REQUEST_HASH=?',
+            's', [$this->requestHash], ['academic','payload','channel','status','idpag','id','token']
+        );
+        if ($existing !== []) {
+            $attempt = $existing[0];
+            if (!hash_equals((string) $attempt['academic'], $this->academicKey)
+                || !hash_equals((string) $attempt['payload'], $this->payloadHash)
+                || $attempt['channel'] !== $this->channel) {
+                throw new RuntimeException('UC107_REQUEST_PAYLOAD_CONFLICT');
+            }
+            if ($attempt['status'] === 'RECONCILED_ABORTED') {
+                throw new RuntimeException('UC107_RECONCILED_REQUEST_RETIRED');
+            }
+            $idpag = (int) $attempt['idpag'];
+            $allRows = $idpag > 0 ? $this->rows(
+                'SELECT ID FROM inscripcions WHERE IDPAG=? LIMIT 2', 'i', [$idpag], ['id']
+            ) : [];
+            $matches = count($allRows) === 1 ? $this->matching($idpag) : [];
+            if (count($matches) !== 1) {
+                // No row does not prove that pre-INSERT SMTP never happened.
+                // Do not allocate/resend again. Reconcile this attempt explicitly.
+                throw new RuntimeException('UC107_ATTEMPT_REVIEW_REQUIRED');
+            }
+            $this->enrollmentId = (int) $matches[0]['id'];
+            if ($attempt['id'] !== null && (int) $attempt['id'] !== $this->enrollmentId) {
+                throw new RuntimeException('UC107_ATTEMPT_REVIEW_REQUIRED');
+            }
+            if ($attempt['status'] === 'COMMITTED' && is_string($attempt['token']) && $attempt['token'] !== '') {
+                self::assertReceiptToken($attempt['token'], $this->enrollmentId, $encryptionKey);
+                return $attempt['token'];
+            }
+            // Crash after durable enrollment but before receipt acknowledgement.
+            $token = self::confirmationToken($this->enrollmentId, $encryptionKey);
+            $this->saveReceipt($idpag, $this->enrollmentId, $token);
+            return $token;
+        }
+        return null;
+    }
+
+    /** Claim only AFTER admission/price guards, immediately before reserving IDPAG. */
+    public function start(): void
+    {
+        if ($this->matching(null) !== []) {
+            throw new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT');
+        }
+        $pending = $this->rows(
+            "SELECT REQUEST_HASH FROM uc107_enrollment_receipt WHERE ACADEMIC_KEY=? AND STATUS NOT IN ('COMMITTED','RECONCILED_ABORTED') LIMIT 1",
+            's', [$this->academicKey], ['request']
+        );
+        if ($pending !== []) throw new RuntimeException('UC107_ATTEMPT_REVIEW_REQUIRED');
+        $this->write(
+            "INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')",
+            'ssss', [$this->requestHash, $this->academicKey, $this->payloadHash, $this->channel]
+        );
+    }
+
+    /** MUST precede all SMTP and the business BEGIN. */
+    public function recordIdpag(int $idpag): void
+    {
+        if ($idpag <= 0) throw new RuntimeException('UC107_INVALID_IDPAG');
+        $this->write(
+            "UPDATE uc107_enrollment_receipt SET IDPAG=?,STATUS='ID_RESERVED',UPDATED_AT=CURRENT_TIMESTAMP(6) " .
+            "WHERE REQUEST_HASH=? AND STATUS='STARTED' AND IDPAG IS NULL",
+            'is', [$idpag, $this->requestHash]
+        );
+    }
+
+    /** Same transaction as enrollment + any promotion/USOC snapshot. */
+    public function complete(int $idpag, int $id, string $encryptionKey): string
+    {
+        if ($id <= 0 || $idpag <= 0) throw new RuntimeException('UC107_INVALID_RECEIPT');
+        $token = self::confirmationToken($id, $encryptionKey);
+        $this->saveReceipt($idpag, $id, $token);
+        $this->enrollmentId = $id;
+        return $token;
+    }
+
+    public function enrollmentId(): int { return $this->enrollmentId; }
+
+    private function saveReceipt(int $idpag, int $id, string $token): void
+    {
+        $this->write(
+            "UPDATE uc107_enrollment_receipt SET ID_INSC=?,RETURN_TOKEN=?,STATUS='COMMITTED',UPDATED_AT=CURRENT_TIMESTAMP(6) " .
+            "WHERE REQUEST_HASH=? AND IDPAG=? AND STATUS='ID_RESERVED'",
+            'issi', [$id, $token, $this->requestHash, $idpag]
+        );
+    }
+
+    private function matching(?int $idpag): array
+    {
+        $key = $this->identity;
+        $sql = "SELECT ID,IDPAG FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=? " .
+            "AND (`INSC CURS`='0' OR `INSC CURS`='1')";
+        $values = [$key['dni'], $key['curs'], $key['any'], $key['mes']];
+        $types = 'ssis';
+        if ($idpag !== null) { $sql .= ' AND IDPAG=?'; $values[] = $idpag; $types .= 'i'; }
+        return $this->rows($sql . ' LIMIT 2 FOR UPDATE', $types, $values, ['id','idpag']);
+    }
+
+    private static function confirmationToken(int $id, string $key): string
+    {
+        if ($key === '') throw new RuntimeException('UC107_CONFIRMATION_KEY_REQUIRED');
+        $iv = random_bytes(openssl_cipher_iv_length('AES-128-CBC'));
+        $ciphertext = openssl_encrypt((string) $id, 'AES-128-CBC', $key, OPENSSL_RAW_DATA, $iv);
+        if ($ciphertext === false) throw new RuntimeException('UC107_CONFIRMATION_FAILED');
+        return base64_encode($iv . hash_hmac('sha256', $ciphertext, $key, true) . $ciphertext);
+    }
+
+    private static function assertReceiptToken(string $token, int $id, string $key): void
+    {
+        $raw = strlen($token) <= 4096 ? base64_decode($token, true) : false;
+        if ($key === '' || $raw === false || strlen($raw) < 64) {
+            throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED');
+        }
+        $iv = substr($raw, 0, 16);
+        $mac = substr($raw, 16, 32);
+        $ciphertext = substr($raw, 48);
+        if (!hash_equals($mac, hash_hmac('sha256', $ciphertext, $key, true))
+            || openssl_decrypt($ciphertext, 'AES-128-CBC', $key, OPENSSL_RAW_DATA, $iv) !== (string) $id) {
+            throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED');
+        }
+    }
+
+    private function rows(string $sql, string $types, array $params, array $columns): array
+    {
+        $stmt = $this->db->prepare($sql);
+        if ($stmt === false) throw new RuntimeException('UC107_JOURNAL_PREPARE_FAILED');
+        try {
+            if (($types !== '' && !$stmt->bind_param($types, ...$params)) || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('UC107_JOURNAL_QUERY_FAILED');
+            }
+            $values = array_fill(0, count($columns), null);
+            if (!$stmt->bind_result(...$values)) throw new RuntimeException('UC107_JOURNAL_RESULT_FAILED');
+            $rows = [];
+            while (($fetched = $stmt->fetch()) === true) {
+                $row = [];
+                foreach ($columns as $i => $column) $row[$column] = $values[$i];
+                $rows[] = $row;
+            }
+            if ($fetched === false) throw new RuntimeException('UC107_JOURNAL_FETCH_FAILED');
+            return $rows;
+        } finally { $stmt->close(); }
+    }
+
+    private function write(string $sql, string $types, array $params): void
+    {
+        $stmt = $this->db->prepare($sql);
+        if ($stmt === false) throw new RuntimeException('UC107_JOURNAL_PREPARE_FAILED');
+        try {
+            if (!$stmt->bind_param($types, ...$params) || !$stmt->execute() || $stmt->affected_rows !== 1) {
+                throw new RuntimeException('UC107_JOURNAL_WRITE_FAILED');
+            }
+        } finally { $stmt->close(); }
+    }
+}

@@ -1,0 +1,81 @@
+<?php
+declare(strict_types=1);
+// CLI operator action; never called by a browser or enrollment failure handler.
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require_once __DIR__ . '/../inc/WebDatabaseConfig.php';
+require_once __DIR__ . '/../inc/Uc107MysqliEnrollmentMutexStore.php';
+$options = getopt('', ['read-only', 'commit-abort', 'request-hash:', 'actor:', 'reason:']);
+$commit = isset($options['commit-abort']);
+$hash = $options['request-hash'] ?? '';
+if (!is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
+    || ($commit && isset($options['read-only'])) || (!$commit && !isset($options['read-only']))) {
+    fwrite(STDERR, "Use --read-only OR --commit-abort, and --request-hash=<sha256>.\n"); exit(2);
+}
+$env = getenv('SIF_ENV');
+$expectedSchema = ['development'=>'web_dev','preproduction'=>'web_pre'][$env ?: ''] ?? null;
+if ($expectedSchema === null) { fwrite(STDERR, "REFUSED: only configured WEB DEV/PRE operator workflow.\n"); exit(2); }
+$exitCode = 0;
+$db = null; $store = null; $lock = null; $held = false; $tx = false;
+try {
+    $config = WebDatabaseConfig::read();
+    if ($config['name'] !== $expectedSchema) throw new RuntimeException('UC107_OPERATOR_SCHEMA_MISMATCH');
+    $db = new mysqli($config['host'], $config['user'], $config['password'], $config['name'], (int) $config['port']);
+    if (!$db->set_charset('utf8mb4')) throw new RuntimeException('UC107_OPERATOR_CHARSET_FAILED');
+    $engineResult = $db->query("SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('inscripcions','uc107_enrollment_receipt') AND ENGINE='InnoDB'");
+    if (!$engineResult) throw new RuntimeException('UC107_OPERATOR_ENGINE_CHECK_FAILED');
+    $engineRow = $engineResult->fetch_assoc(); $engineResult->free();
+    if ((int)($engineRow['n'] ?? 0) !== 2) throw new RuntimeException('UC107_INNODB_REQUIRED');
+    $stmt = $db->prepare('SELECT ACADEMIC_KEY FROM uc107_enrollment_receipt WHERE REQUEST_HASH=?');
+    $stmt->bind_param('s', $hash); $stmt->execute(); $stmt->bind_result($lock);
+    $found = $stmt->fetch(); $stmt->close();
+    if (!$found || !is_string($lock) || preg_match('/^uc107:reg:[a-f0-9]{54}$/D', $lock) !== 1) {
+        throw new RuntimeException('UC107_OPERATOR_ATTEMPT_NOT_FOUND');
+    }
+    $store = new Uc107MysqliEnrollmentMutexStore($db);
+    if (!$store->acquire($lock, 0)) throw new RuntimeException('UC107_OPERATOR_ATTEMPT_BUSY');
+    $held = true; $store->assertOwned($lock);
+    if (!$db->begin_transaction()) throw new RuntimeException('UC107_OPERATOR_BEGIN_FAILED');
+    $tx = true;
+    $stmt = $db->prepare('SELECT STATUS,IDPAG,ID_INSC FROM uc107_enrollment_receipt WHERE REQUEST_HASH=? FOR UPDATE');
+    $stmt->bind_param('s', $hash); $stmt->execute(); $stmt->bind_result($status,$idpag,$id);
+    if (!$stmt->fetch()) throw new RuntimeException('UC107_OPERATOR_ATTEMPT_NOT_FOUND');
+    $stmt->close();
+    $count = 0;
+    if ($idpag !== null) {
+        $stmt = $db->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?');
+        if (!$stmt || !$stmt->bind_param('i', $idpag) || !$stmt->execute()
+            || !$stmt->bind_result($count) || $stmt->fetch() !== true || !is_numeric($count)) {
+            throw new RuntimeException('UC107_OPERATOR_ENROLLMENT_CHECK_FAILED');
+        }
+        $stmt->close();
+    }
+    $eligible = in_array($status, ['STARTED','ID_RESERVED'], true) && $id === null && (int) $count === 0;
+    if ($commit) {
+        $actor = trim((string) ($options['actor'] ?? ''));
+        $reason = trim((string) ($options['reason'] ?? ''));
+        if (!$eligible || $actor === '' || $reason === '' || strlen($actor)>100 || strlen($reason)>2000
+            || preg_match('/[\x00-\x1f\x7f]/', $actor.$reason)) {
+            throw new RuntimeException('UC107_OPERATOR_ABORT_NOT_AUTHORIZED');
+        }
+        $resolution = json_encode(['actor'=>$actor,'reason'=>$reason,'action'=>'ABORT_WITHOUT_ENROLLMENT'], JSON_THROW_ON_ERROR);
+        $stmt = $db->prepare("UPDATE uc107_enrollment_receipt SET STATUS='RECONCILED_ABORTED',RESOLUTION_JSON=?,UPDATED_AT=CURRENT_TIMESTAMP(6) " .
+            "WHERE REQUEST_HASH=? AND STATUS IN ('STARTED','ID_RESERVED') AND ID_INSC IS NULL AND RETURN_TOKEN IS NULL");
+        $stmt->bind_param('ss',$resolution,$hash);
+        if (!$stmt->execute() || $stmt->affected_rows !== 1) throw new RuntimeException('UC107_OPERATOR_ABORT_CONFLICT');
+        $stmt->close(); $store->assertOwned($lock);
+        if (!$db->commit()) throw new RuntimeException('UC107_OPERATOR_COMMIT_UNCERTAIN');
+        $tx = false;
+    } else { $db->rollback(); $tx = false; }
+    $store->release($lock); $held = false;
+    echo json_encode(['read_only'=>!$commit,'status'=>$commit?'RECONCILED_ABORTED':$status,
+        'enrollment_present'=>(int)$count>0,'eligible_for_operator_abort'=>$eligible], JSON_THROW_ON_ERROR)."\n";
+} catch (Throwable $failure) {
+    // SQL errors and connection credentials must never be printed.
+    fwrite(STDERR,"UC107_OPERATOR_REVIEW_REQUIRED ".get_class($failure)."\n"); $exitCode = 2;
+} finally {
+    if ($tx && $db) { try { $db->rollback(); } catch(Throwable $ignored) {} }
+    if ($held && $store && $lock) { try { $store->release($lock); } catch(Throwable $ignored) {} }
+    if ($db) { try { $db->close(); } catch(Throwable $ignored) {} }
+}
+
+exit($exitCode);

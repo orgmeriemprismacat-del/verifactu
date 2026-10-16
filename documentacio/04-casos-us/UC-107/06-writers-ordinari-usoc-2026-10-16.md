@@ -1,5 +1,7 @@
 # UC-107 · Reauditoria i connexió dels writers ordinari i USOC
 
+> **SUPERADA PARCIALMENT PER [08 · replay privat i escriptors compartits](08-replay-privat-i-escriptors-compartits-2026-10-16.md)** pel que fa al journal, recuperació, precheck, clients i aplicació als fronts propietaris. Històric preservat; no és estat de main.
+
 > **SUPERADA PARCIALMENT PER [07](07-extensio-taller-i-dependencies-2026-10-16.md)**:
 > la candidata #990 amplia el wiring a TALLER i conserva els valors originals
 > en la consulta SQL. Els límits de recuperació, PACK i entorn continuen oberts.

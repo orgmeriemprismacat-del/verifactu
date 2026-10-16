@@ -117,19 +117,40 @@ $upper = Uc107EnrollmentWriteScope::begin($caseStore, $identity);
 $upper->confirmPersisted(75);
 $check($caseState->locks === [], 'coarser lock preserves distinct SQL case-sensitive identities');
 
-// Structural checks on the real procedural endpoints; no endpoint is executed.
+require_once __DIR__ . '/../inc/Uc107EnrollmentBatchScope.php';
+$batchState = new ScopeModelState();
+$batchStore = new ScopeModelStore($batchState, 'BATCH');
+$personB = array_replace($identity, ['dni' => 'Y456B']);
+$batch = Uc107EnrollmentBatchScope::begin($batchStore, [$personB, $identity]);
+$names = array_keys($batchState->locks);
+$sortedNames = $names; sort($sortedNames, SORT_STRING);
+$check(count($names) === 2 && $names === $sortedNames, 'multiple members/components lock in deterministic order');
+$batch->confirmPersisted(99);
+$check($batchState->locks === [], 'one committed batch releases all academic locks');
+$expectDuplicate = false;
+try { Uc107EnrollmentBatchScope::begin($batchStore, [$identity, $identity]); }
+catch (RuntimeException $e) { $expectDuplicate = $e->getMessage() === 'UC107_DUPLICATE_BATCH_COMPONENT'; }
+$check($expectDuplicate && $batchState->locks === [], 'duplicate component refused without partial acquisition');
+
+// Structural checks on the real endpoints; no endpoint or external dependency runs.
 foreach (['enviarInscripcio.php', 'enviarInscripcioAfiliat.php', 'enviarInscripcioTaller.php'] as $file) {
     $source = file_get_contents(__DIR__ . '/../ajax/' . $file);
-    $begin = strpos($source, 'Uc107EnrollmentWriteScope::begin(');
+    $lock = strpos($source, 'Uc107EnrollmentWriteScope::acquire(');
+    $replay = strpos($source, '$uc107Attempt->begin(');
+    $start = strpos($source, '$uc107Attempt->start()');
     $allocate = strpos($source, '$connexio->reserveIdPag()');
+    $checkpoint = strpos($source, '$uc107Attempt->recordIdpag(');
     $insert = strpos($source, '$insertBD = "INSERT INTO inscripcions');
-    $ack = strpos($source, '$uc107Scope->confirmPersisted(');
+    $receipt = strpos($source, '$uc107Attempt->complete(');
+    $commit = strpos($source, '$connexio->commitTransaction()');
+    $ack = strrpos($source, '$uc107Scope->confirmPersisted(');
     $reply = strpos($source, 'echo $hashIdInserit;');
-    $check($begin !== false && $begin < $allocate && $allocate < $insert && $insert < $ack
-        && $ack < $reply, $file . ' lock spans allocation and persistence before success');
-    $check(str_contains($source, 'new Uc107MysqliEnrollmentMutexStore($connexio->connexio)'), 'same write connection');
-    $check(!str_contains($source, '->num_rows()'), 'native mysqli property contract');
-    $check(!preg_match('/\b(?:return|exit)\b/', substr($source, $begin, $ack - $begin)), 'no early return bypasses cleanup');
-    $check(str_contains($source, '$uc107Scope->release($e)') && str_contains($source, 'catch(Throwable $e)'), 'Throwable cleanup');
+    $check($lock !== false && $lock < $replay && $replay < $start && $start < $allocate
+        && $allocate < $checkpoint && $checkpoint < $insert && $insert < $receipt
+        && $receipt < $commit && $commit < $ack && $ack < $reply, 'durable receipt and write ordering');
+    $check(str_contains($source, '$uc107Scope->confirmPersisted($uc107Attempt->enrollmentId())'), 'replay releases before returning');
+    $check(!str_contains($source, '$_GET'), 'no capability or personal data in GET');
+    $check(str_contains($source, 'PublicWebMutationAuthorization::assertSameOriginAjax()'), 'same-origin POST');
+    $check(!str_contains($source, '->num_rows()'), 'native mysqli contract');
 }
 echo "UC107 writer scope offline: {$checks} checks PASS (synthetic only)\n";

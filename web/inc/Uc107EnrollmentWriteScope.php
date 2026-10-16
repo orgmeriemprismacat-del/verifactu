@@ -25,7 +25,8 @@ final class Uc107EnrollmentWriteScope
         Uc107EnrollmentMutexStore $store,
         array $identity,
         int $timeoutSeconds = 5,
-        ?Uc106EnrollmentAttemptJournalContract $journal = null
+        ?Uc106EnrollmentAttemptJournalContract $journal = null,
+        bool $automaticJournal = true
     ): self {
         if ($timeoutSeconds < 0 || $timeoutSeconds > 30) {
             throw new InvalidArgumentException('UC107_INVALID_LOCK_TIMEOUT');
@@ -40,31 +41,47 @@ final class Uc107EnrollmentWriteScope
             'any' => $key['any'],
             'mes' => (string) $identity['mes'],
         ];
-        $database = $store->databaseScope();
-        $name = Uc107EnrollmentMutex::lockName($key, $database);
-        if (!$store->acquire($name, $timeoutSeconds)) {
-            throw new RuntimeException('UC107_LOCK_UNAVAILABLE');
-        }
-        // Every production procedural writer uses the mysqli adapter. Other
-        // stores are explicit offline doubles; tests may inject a journal.
-        if ($journal === null && $store instanceof Uc107MysqliEnrollmentMutexStore) {
-            $journal = new Uc106EnrollmentAttemptJournal($database);
-        }
-        $scope = new self($store, $name, $database, $journal);
+        $scope = self::acquire($store, $identity, $timeoutSeconds, $journal, $automaticJournal);
         try {
             $scope->assertOwned();
             if ($store->hasMatchingEnrollment($lookup)) {
                 throw new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT');
             }
             $scope->assertOwned();
-            if ($scope->journal !== null) {
-                $scope->attemptId = $scope->journal->start($name);
-                $scope->assertOwned();
-            }
+            $scope->startJournal();
             return $scope;
         } catch (Throwable $failure) {
             $scope->release($failure);
             throw $failure;
+        }
+    }
+
+    /** Take the academic lock before checking a private, already committed replay. */
+    public static function acquire(
+        Uc107EnrollmentMutexStore $store,
+        array $identity,
+        int $timeoutSeconds = 5,
+        ?Uc106EnrollmentAttemptJournalContract $journal = null,
+        bool $automaticJournal = true
+    ): self {
+        if ($timeoutSeconds < 0 || $timeoutSeconds > 30) throw new InvalidArgumentException('UC107_INVALID_LOCK_TIMEOUT');
+        $key = Uc107EnrollmentMutex::normalize($identity);
+        $database = $store->databaseScope();
+        $name = Uc107EnrollmentMutex::lockName($key, $database);
+        if (!$store->acquire($name, $timeoutSeconds)) throw new RuntimeException('UC107_LOCK_UNAVAILABLE');
+        if ($journal === null && $automaticJournal && $store instanceof Uc107MysqliEnrollmentMutexStore) {
+            $journal = new Uc106EnrollmentAttemptJournal($database);
+        }
+        return new self($store, $name, $database, $journal);
+    }
+
+    /** A proven replay must not create a second operational attempt or SMTP job. */
+    public function startJournal(): void
+    {
+        if ($this->journal !== null && $this->attemptId === null) {
+            $this->assertOwned();
+            $this->attemptId = $this->journal->start($this->name);
+            $this->assertOwned();
         }
     }
 
@@ -132,4 +149,5 @@ final class Uc107EnrollmentWriteScope
         if ($journalFailure !== null) throw $journalFailure;
     }
 }
+
 

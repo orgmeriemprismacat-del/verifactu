@@ -2,6 +2,8 @@
 require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
 require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
+require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
+require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
 $uc107Attempted = false;
@@ -19,69 +21,77 @@ include("../MailSMTP.php");
 include("../MailSMTPComvive.php");
 include("../MailSMTPFile.php");
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    echo 'Error: mètode no permès.';
+    return;
+}
+
 try {
-	$tipusCurs = $_GET['tipusCurs'];
-	$textNom = new Text($_GET['nom']);
-	$textCog = new Text($_GET['cog']);
-	$textDocumentacio = new Text($_GET['dni']);
-	$numTelf = new Numero($_GET['telf']);
-	$textEmail = new Text($_GET['email']);
-	$textAdreca = new Text($_GET['adreca']);
-	$textCodiPostal = new Text($_GET['codiPostal']);
-	$textPoblacio = new Text($_GET['poblacio']);
-	$textPerfil = new Text($_GET['perfil']);
-	if ( $_GET['perfil'] == "Altres")
-		$textPerfilAltres = new Text($_GET['perfilAltres']);
+	PublicWebMutationAuthorization::assertSameOriginAjax();
+	$tipusCurs = $_POST['tipusCurs'];
+	$textNom = new Text($_POST['nom']);
+	$textCog = new Text($_POST['cog']);
+	$textDocumentacio = new Text($_POST['dni']);
+	$numTelf = new Numero($_POST['telf']);
+	$textEmail = new Text($_POST['email']);
+	$textAdreca = new Text($_POST['adreca']);
+	$textCodiPostal = new Text($_POST['codiPostal']);
+	$textPoblacio = new Text($_POST['poblacio']);
+	$textPerfil = new Text($_POST['perfil']);
+	if ( $_POST['perfil'] == "Altres")
+		$textPerfilAltres = new Text($_POST['perfilAltres']);
 	else
 		$textPerfilAltres = null;
 
-	if ( $_GET['perfilCentre'] != '' )
-		$textPerfilCentre = new Text($_GET['perfilCentre']);
+	if ( $_POST['perfilCentre'] != '' )
+		$textPerfilCentre = new Text($_POST['perfilCentre']);
 	else
 		$textPerfilCentre = '';
 
-	if ( $_GET['titulacio'] == "Altres") {
-		$textTitulacio = new Text($_GET['titulacio']);
-		$textTitulacioAltres = new Text($_GET['titulacioAltres']);
+	if ( $_POST['titulacio'] == "Altres") {
+		$textTitulacio = new Text($_POST['titulacio']);
+		$textTitulacioAltres = new Text($_POST['titulacioAltres']);
 		$textTitulacioSecundaria = null;
 		$textTitulacioEstudiant = null;
 	}
-	else if ( $_GET['titulacio'] == "Prof. Ed. Secundària") {
+	else if ( $_POST['titulacio'] == "Prof. Ed. Secundària") {
 		$textTitulacio = new Text('Ed. Secundària');
 		$textTitulacioAltres = null;
-		$textTitulacioSecundaria = new Text($_GET['titulacioSecundaria']);
+		$textTitulacioSecundaria = new Text($_POST['titulacioSecundaria']);
 		$textTitulacioEstudiant = null;
 	}
-	else if ( $_GET['titulacio'] == "Encara no tinc cap titulació, sóc estudiant de") {
+	else if ( $_POST['titulacio'] == "Encara no tinc cap titulació, sóc estudiant de") {
 		$textTitulacio = new Text('Estudiant');
 		$textTitulacioAltres = null;
 		$textTitulacioSecundaria = null;
-		$textTitulacioEstudiant = new Text($_GET['titulacioEstudiant']);
+		$textTitulacioEstudiant = new Text($_POST['titulacioEstudiant']);
 	}
 	else {
-		$textTitulacio = new Text($_GET['titulacio']);
+		$textTitulacio = new Text($_POST['titulacio']);
 		$textTitulacioAltres = null;
 		$textTitulacioSecundaria = null;
 		$textTitulacioEstudiant = null;
 	}
-	if ( $_GET['tbTitulacio'] != '')
-		$textTbTitulacio = new Text($_GET['tbTitulacio']);
+	if ( $_POST['tbTitulacio'] != '')
+		$textTbTitulacio = new Text($_POST['tbTitulacio']);
 	else
 		$textTbTitulacio = null;
-	$numAny = new Numero($_GET['any']);
-	$textEdicio = new Text($_GET['edicio']);
-	$textPagFrac = new Text($_GET['pagFrac']);
-	// $textDates = new Text($_GET['dates']);
-	$textConegut = new Text($_GET['conegut']);
-	if ( $_GET['comentaris'] != '')
-		$textComentaris = new Text($_GET['comentaris']);
+	$numAny = new Numero($_POST['any']);
+	$textEdicio = new Text($_POST['edicio']);
+	$textPagFrac = new Text($_POST['pagFrac']);
+	// $textDates = new Text($_POST['dates']);
+	$textConegut = new Text($_POST['conegut']);
+	if ( $_POST['comentaris'] != '')
+		$textComentaris = new Text($_POST['comentaris']);
 	else
 		$textComentaris = null;
-	$textMailing = new Text($_GET['mailing']);
+	$textMailing = new Text($_POST['mailing']);
 	// Calcular
-	// $numPreuCar = new Numero($_GET['preuCar']);
-	$textCodiCurs = new Text($_GET['codiCurs']);
-	$textTitolCurs = new Text($_GET['titolCurs']);
+	// $numPreuCar = new Numero($_POST['preuCar']);
+	$textCodiCurs = new Text($_POST['codiCurs']);
+	$textTitolCurs = new Text($_POST['titolCurs']);
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
@@ -135,6 +145,24 @@ try {
 	$connexio->closeStmt();
 
 	$cipher = "AES-128-CBC";
+	// UC107: possession of the original random capability is required for replay.
+	$uc107Attempted = true;
+	$uc107Identity = ['dni' => $textDocumentacio->obtenirText(), 'curs' => $textCodiCurs->obtenirText(), 'any' => $numAny->obtenirNumero(), 'mes' => $textEdicio->obtenirText()];
+	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio);
+	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
+	$uc107Scope->assertOwned();
+	$uc107Attempt = new Uc107EnrollmentReceipt(
+		$connexio->connexio, $uc107Store->databaseScope(), $uc107Identity, 'USOC', $_POST
+	);
+	$uc107Replay = $uc107Attempt->begin((string) $keyEncr);
+	if ($uc107Replay !== null) {
+		$uc107Scope->confirmPersisted($uc107Attempt->enrollmentId());
+		$uc107Scope->release();
+		$connexio->desconectarBD();
+		echo $uc107Replay;
+		return;
+	}
+
 
 	/* ######################################################################### */
 	// $datesRealitzacio = $textDates->obtenirText();
@@ -223,17 +251,13 @@ try {
 	/* ######################################################################### */
 	$textAlumne='';
 
-	// UC-107: one academic key, same WEB session, BEFORE IDPAG and SMTP.
-	$uc107Attempted = true;
-	$uc107Scope = Uc107EnrollmentWriteScope::begin(
-		new Uc107MysqliEnrollmentMutexStore($connexio->connexio),
-		['dni' => $textDocumentacio->obtenirText(),
-		 'curs' => $textCodiCurs->obtenirText(),
-		 'any' => $numAny->obtenirNumero(),
-		 'mes' => $textEdicio->obtenirText()]
-	);
+	$uc107Scope->assertOwned();
+	$uc107Attempt->start();
+	$uc107Scope->startJournal();
 	$idPag = $connexio->reserveIdPag();
 	$uc107Scope->noteIdpag((int) $idPag);
+	$uc107Scope->assertOwned();
+	$uc107Attempt->recordIdpag((int) $idPag);
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
@@ -507,6 +531,8 @@ try {
 	$connexio->closeStmt();
 	UsocFinancingTariff::freeze($connexio->connexio, (int) $idInserit, (int) $idPag, $usocQuote);
 	$uc107Scope->assertOwned();
+	$hashIdInserit = $uc107Attempt->complete((int) $idPag, (int) $idInserit, (string) $keyEncr);
+	$uc107Scope->assertOwned();
 	$connexio->commitTransaction();
 	$usocTransaction = false;
 	$uc107Scope->confirmPersisted((int) $idInserit);
@@ -584,11 +610,7 @@ try {
 	/* ######################################################################### */
 
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idInserit, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdInserit = base64_encode( $iv.$hmac.$ciphertext_raw );
+
 
 
 	$nomFromHead = $nameUser;
@@ -718,10 +740,12 @@ catch(Throwable $e) {
 		return;
 	}
 
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
+	$uc107Status = in_array((int) $e->getCode(), [403,404,405,422], true) ? (int) $e->getCode() : 503;
+	http_response_code($uc107Status);
+	error_log('UC107_ENROLLMENT_REFUSED ' . get_class($e));
+	echo "Error: no s'ha pogut preparar la inscripció. Consulta secretaria.";
 }
 
 ?>
+
+

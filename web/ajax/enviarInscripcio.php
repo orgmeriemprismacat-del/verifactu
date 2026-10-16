@@ -2,6 +2,8 @@
 require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
 require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
+require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
+require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
 $uc107Attempted = false;
@@ -26,6 +28,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 try {
+	PublicWebMutationAuthorization::assertSameOriginAjax();
 	// UC-020: `tipusCurs` es deriva d'informacio.TIPUS_CURS; el navegador no és autoritat.
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
@@ -149,6 +152,24 @@ try {
 	$connexio->closeStmt();
 
 	$cipher = "AES-128-CBC";
+	// UC107: possession of the original random capability is required for replay.
+	$uc107Attempted = true;
+	$uc107Identity = ['dni' => $textDocumentacio->obtenirText(), 'curs' => $textCodiCurs->obtenirText(), 'any' => $numAny->obtenirNumero(), 'mes' => $textEdicio->obtenirText()];
+	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio);
+	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
+	$uc107Scope->assertOwned();
+	$uc107Attempt = new Uc107EnrollmentReceipt(
+		$connexio->connexio, $uc107Store->databaseScope(), $uc107Identity, 'CURS', $_POST
+	);
+	$uc107Replay = $uc107Attempt->begin((string) $keyEncr);
+	if ($uc107Replay !== null) {
+		$uc107Scope->confirmPersisted($uc107Attempt->enrollmentId());
+		$uc107Scope->release();
+		$connexio->desconectarBD();
+		echo $uc107Replay;
+		return;
+	}
+
 
 	/* ######################################################################### */
 	$datesRealitzacio = $textDates->obtenirText();
@@ -232,6 +253,7 @@ try {
 		&& !in_array(strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))),
 			['mock', 'sink', 'redirect'], true)) {
 		http_response_code(503);
+		$uc107Scope->release();
 		$connexio->desconectarBD();
 		echo 'Error: el correu de proves de DEV encara no està configurat.';
 		return;
@@ -244,7 +266,8 @@ try {
 		if ($testInbox === '' || filter_var($testInbox, FILTER_VALIDATE_EMAIL) === false
 			|| strpbrk($testInbox, "\r\n") !== false) {
 			http_response_code(503);
-			$connexio->desconectarBD();
+			$uc107Scope->release();
+		$connexio->desconectarBD();
 			echo 'Error: falta configurar el destinatari del correu de proves.';
 			return;
 		}
@@ -254,6 +277,7 @@ try {
 	$creditAmount = trim((string) ($_POST['importSaldoSollicitat'] ?? ''));
 	if ($creditRequested !== '0' || $creditSelected !== '' || $creditAmount !== '') {
 		http_response_code(409);
+		$uc107Scope->release();
 		$connexio->desconectarBD();
 		echo 'Error: el pagament amb saldo encara no està disponible.';
 		return;
@@ -277,7 +301,8 @@ try {
 		} catch (\RuntimeException $priceError) {
 			error_log('UC014 COURSE_PRICE_REJECTED ' . $priceError->getMessage());
 			http_response_code(409);
-			$connexio->desconectarBD();
+			$uc107Scope->release();
+		$connexio->desconectarBD();
 			echo 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
 			return;
 		}
@@ -290,7 +315,8 @@ try {
 		if (is_array($promotion)
 			&& getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') !== '1') {
 			http_response_code(409);
-			$connexio->desconectarBD();
+			$uc107Scope->release();
+		$connexio->desconectarBD();
 			echo 'Error: la confirmació fiscal de la promoció encara no està disponible.';
 			return;
 		}
@@ -320,7 +346,8 @@ try {
 			// Cada cobrament s'ha de vincular al seu tractament fiscal al SIF.
 			if ($promocioATrobadaplicada != '' || $promocioAplicada != '') {
 				http_response_code(409);
-				$connexio->desconectarBD();
+				$uc107Scope->release();
+		$connexio->desconectarBD();
 				echo "Error: Alumne PrisMa no es pot combinar amb un codi promocional en la mateixa oferta. Recalcula el preu.";
 				return;
 			}
@@ -341,7 +368,8 @@ try {
 			$connexio->closeStmt();
 			if (!$apEligibleServidor) {
 				http_response_code(409);
-				$connexio->desconectarBD();
+				$uc107Scope->release();
+		$connexio->desconectarBD();
 				echo "Error: l'oferta Alumne PrisMa ja no és vàlida. Recalcula el preu abans de continuar.";
 				return;
 			}
@@ -355,7 +383,8 @@ try {
 			if ($stmtBaseServidor->num_rows !== 1) {
 				$connexio->closeStmt();
 				http_response_code(409);
-				$connexio->desconectarBD();
+				$uc107Scope->release();
+		$connexio->desconectarBD();
 				echo "Error: no s'ha pogut determinar una tarifa base única per a la inscripció.";
 				return;
 			}
@@ -375,7 +404,8 @@ try {
 			if ($stmtApServidor->num_rows !== 1) {
 				$connexio->closeStmt();
 				http_response_code(409);
-				$connexio->desconectarBD();
+				$uc107Scope->release();
+		$connexio->desconectarBD();
 				echo "Error: la tarifa Alumne PrisMa és inexistent o ambigua. Contacta amb secretaria.";
 				return;
 			}
@@ -388,7 +418,8 @@ try {
 				|| (float) $preuApServidor >= (float) $preuBaseServidor
 			) {
 				http_response_code(409);
-				$connexio->desconectarBD();
+				$uc107Scope->release();
+		$connexio->desconectarBD();
 				echo "Error: la tarifa Alumne PrisMa no és coherent amb la tarifa base.";
 				return;
 			}
@@ -398,7 +429,8 @@ try {
 			$serverApCents = (int) round(((float) $preuApServidor) * 100);
 			if ($clientBaseCents !== $serverBaseCents || $clientApCents !== $serverApCents) {
 				http_response_code(409);
-				$connexio->desconectarBD();
+				$uc107Scope->release();
+		$connexio->desconectarBD();
 				echo "Error: el preu del curs ha canviat. Torna a calcular el preu abans de confirmar la inscripció.";
 				return;
 			}
@@ -407,17 +439,13 @@ try {
 		}
 	}
 	
-	// UC-107: one academic key, same WEB session, BEFORE IDPAG and SMTP.
-	$uc107Attempted = true;
-	$uc107Scope = Uc107EnrollmentWriteScope::begin(
-		new Uc107MysqliEnrollmentMutexStore($connexio->connexio),
-		['dni' => $textDocumentacio->obtenirText(),
-		 'curs' => $textCodiCurs->obtenirText(),
-		 'any' => $numAny->obtenirNumero(),
-		 'mes' => $textEdicio->obtenirText()]
-	);
+	$uc107Scope->assertOwned();
+	$uc107Attempt->start();
+	$uc107Scope->startJournal();
 	$idPag = $connexio->reserveIdPag();
 	$uc107Scope->noteIdpag((int) $idPag);
+	$uc107Scope->assertOwned();
+	$uc107Attempt->recordIdpag((int) $idPag);
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
@@ -839,16 +867,14 @@ try {
 		);
 	}
 	$uc107Scope->assertOwned();
+	$hashIdInserit = $uc107Attempt->complete((int) $idPag, (int) $idInserit, (string) $keyEncr);
+	$uc107Scope->assertOwned();
 	$connexio->commitTransaction();
 	$enrollmentTransactionActive = false;
 	$uc107Scope->confirmPersisted((int) $idInserit);
 	// reserveIdPag() ja ha alliberat el lock després de persistir la reserva.
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idInserit, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdInserit = base64_encode( $iv.$hmac.$ciphertext_raw );
+
 
 
 	if ( $codiCursBD == 'JASOM' && $novell ) {
@@ -1020,10 +1046,12 @@ catch(Throwable $e) {
 		return;
 	}
 
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
+	$uc107Status = in_array((int) $e->getCode(), [403,404,405,422], true) ? (int) $e->getCode() : 503;
+	http_response_code($uc107Status);
+	error_log('UC107_ENROLLMENT_REFUSED ' . get_class($e));
+	echo "Error: no s'ha pogut preparar la inscripció. Consulta secretaria.";
 }
 
 ?>
+
+

@@ -1,5 +1,7 @@
 # UC-107 · Extensió aplicada a TALLER i coordinació dels pendents
 
+> **SUPERADA PARCIALMENT PER [08 · replay privat i escriptors compartits](08-replay-privat-i-escriptors-compartits-2026-10-16.md)** pel que fa al journal, recuperació, precheck, clients i aplicació als fronts propietaris. Històric preservat; no és estat de main.
+
 **Candidata #990 / PARCIAL / NO-GO.** Continuació autoritzada per la responsable
 amb «aplica». No s'interpreta com autorització de merge, desplegament, FTP,
 migracions ni flags. `main` reconsultat sense canvis:
@@ -88,7 +90,9 @@ i cap journal durable nou. Les proves i els altres escriptors continuen
 pendents; la UC no es declara acabada.
 
 
+
 ## Continuació UC-106 · journal connectat i revisió assistida
 
 [Traça durable, resultats SMTP, migració preparada i eina privada de reconciliació](../UC-106/04-journal-i-revisio-operativa-2026-10-16.md). Aquest increment continua **la mateixa PR #990**, sense duplicar els writers ni fer merge. SUPERADA PER aquest increment la manca de journal dels tres writers, només en branca; handoff autenticat i manifest de release continuen amb dependències obertes. Proves d'entorn diferides preservades.
+
 
