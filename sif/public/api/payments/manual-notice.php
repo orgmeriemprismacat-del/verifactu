@@ -27,6 +27,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\ManualCourseReceiptNoticeService;
+use Prisma\Sif\Service\Uc002ManualNoticeWebReader;
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
@@ -85,7 +86,7 @@ try {
         throw SifException::validation('Invalid manual receipt payment UUID');
     }
 
-    $web = ConnectionFactory::makeLegacy($config);
+    $web = Uc002ManualNoticeWebReader::connect($environment, $db, $config);
     $names = [
         (string) $db->query('SELECT DATABASE()')->fetchColumn(),
         (string) $web->query('SELECT DATABASE()')->fetchColumn(),
