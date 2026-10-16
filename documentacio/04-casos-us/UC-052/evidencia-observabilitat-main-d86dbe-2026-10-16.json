@@ -70,6 +70,27 @@
       "total_fail": 0,
       "not_reexecuted_here": true,
       "do_not_sum_as_this_audit": true
+    },
+    "remote_ci_observation": {
+      "run_id": 38916071685,
+      "workflow": "UC-052 queue diagnostics without database",
+      "jobs": [
+        {
+          "id": 117023752106,
+          "php": "8.2",
+          "conclusion": "failure",
+          "steps": 0
+        },
+        {
+          "id": 117023752293,
+          "php": "8.4",
+          "conclusion": "failure",
+          "steps": 0
+        }
+      ],
+      "logs": "404 BlobNotFound",
+      "classification": "workflow triggered; zero PHP/test steps run; root cause unconfirmed; no functional PHP outcome",
+      "manual_rerun": false
     }
   },
   "not_executed": [
@@ -82,8 +103,8 @@
     "SMTP",
     "PDF/QR",
     "AEAT",
-    "remote CI",
-    "full PAY overlay build"
+    "full PAY overlay build",
+    "CI PHP/test steps (workflow failed before any step)"
   ],
   "no_side_effects": {
     "real_db": false,
