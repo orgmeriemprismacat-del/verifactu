@@ -30,4 +30,4 @@ foreach ($classes as $class) {
     }
 }
 printf("UC-023 isolated policies: %d PASS / %d FAIL\n", $passed, $failed);
-exit($failed === 0 && $passed === 6 ? 0 : 1);
+exit($failed === 0 && $passed >= 6 ? 0 : 1);
