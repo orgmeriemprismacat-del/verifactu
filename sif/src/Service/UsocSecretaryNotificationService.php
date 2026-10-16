@@ -46,6 +46,18 @@ final class UsocSecretaryNotificationService
         ) {
             throw SifException::conflict('USOC notification disagrees with WEB decision');
         }
+        $journalStmt = $sifDb->prepare(
+            'SELECT ID_INSC, DESIRED_VALID_DESC, STATE '
+            . 'FROM usoc_validation_decision WHERE REQUEST_ID = ?'
+        );
+        $journalStmt->execute([(string) ($payload['request_id'] ?? '')]);
+        $journal = $journalStmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($journal)
+            || (int) ($journal['ID_INSC'] ?? 0) !== $idInsc
+            || (int) ($journal['DESIRED_VALID_DESC'] ?? 0) !== $validDesc
+            || (string) ($journal['STATE'] ?? '') !== 'COMMITTED') {
+            throw SifException::conflict('USOC notice has no matching committed SIF decision');
+        }
         $state = strtoupper(trim((string) ($row['STATUS'] ?? '')));
         if (!in_array($state, ['PENDING', 'SENDING', 'SENT', 'FAILED', 'CANCELLED'], true)) {
             throw SifException::conflict('Unknown USOC notice delivery state');
