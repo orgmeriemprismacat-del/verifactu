@@ -84,10 +84,10 @@ try {
         'absent' => null,
         'empty' => '',
         'ascii spaces' => '   ',
-        'unicode nbsp' => "\\u{00A0}",
-        'unicode em space' => "\\u{2003}",
-        'unicode narrow nbsp' => "\\u{202F}",
-        'invalid UTF-8' => "\\xFF",
+        'unicode nbsp' => "\u{00A0}",
+        'unicode em space' => "\u{2003}",
+        'unicode narrow nbsp' => "\u{202F}",
+        'invalid UTF-8' => "\xFF",
     ] as $label => $province) {
         $candidate = $spanish;
         if ($label === 'absent') {
