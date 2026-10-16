@@ -9,9 +9,14 @@ use Prisma\Sif\Service\FilesystemNovicePromotionPrivateEvidenceStorage;
 
 $passed = 0;
 $failed = 0;
-$run = static function (string $name, callable $test) use (&$passed, &$failed): void {
+$skipped = 0;
+$run = static function (string $name, callable $test) use (&$passed, &$failed, &$skipped): void {
     try {
-        $test();
+        if ($test() === 'SKIP') {
+            echo "[SKIP] {$name} (platform support absent)\n";
+            ++$skipped;
+            return;
+        }
         echo "[PASS] {$name}\n";
         ++$passed;
     } catch (Throwable $error) {
@@ -74,15 +79,15 @@ try {
         $rejects(409, static fn () => $store->putPrivate($other, $ref1, 'application/pdf', hash_file('sha256', $other), filesize($other)));
         $require(hash_file('sha256', $path1) === $hash, 'stored bytes changed');
     });
-    $run('symbolic-link destination never followed', static function () use ($write, $ref2, $path2, $outside, $require, $rejects): void {
+    $run('symbolic-link destination never followed', static function () use ($write, $ref2, $path2, $outside, $require, $rejects) {
         $other = $outside . '/private';
         file_put_contents($other, 'protected outside');
-        if (!function_exists('symlink') || !@symlink($other, $path2)) return;
+        if (!function_exists('symlink') || !@symlink($other, $path2)) return 'SKIP';
         $rejects(409, static fn () => $write($ref2));
         $require(file_get_contents($other) === 'protected outside', 'external target modified');
     });
-    $run('restricted deletion never follows a symlink', static function () use ($store, $ref2, $path2, $outside, $rejects, $require): void {
-        if (!is_link($path2)) return;
+    $run('restricted deletion never follows a symlink', static function () use ($store, $ref2, $path2, $outside, $rejects, $require) {
+        if (!is_link($path2)) return 'SKIP';
         $rejects(409, static fn () => $store->deletePrivate($ref2));
         $require(file_get_contents($outside . '/private') === 'protected outside', 'external target deleted');
         unlink($path2);
@@ -101,13 +106,13 @@ try {
             chmod($root . '/novice-evidence', 0700);
         }
     });
-    $run('private directory symlink fails closed', static function () use ($root, $outside, $store, $source, $ref3, $hash, $bytes, $rejects): void {
+    $run('private directory symlink fails closed', static function () use ($root, $outside, $store, $source, $ref3, $hash, $bytes, $rejects) {
         $directory = $root . '/novice-evidence';
         foreach (glob($directory . '/*') ?: [] as $entry) unlink($entry);
         rmdir($directory);
         if (!function_exists('symlink') || !@symlink($outside, $directory)) {
             mkdir($directory, 0700);
-            return;
+            return 'SKIP';
         }
         try {
             $rejects(409, static fn () => $store->putPrivate($source, $ref3, 'application/pdf', $hash, $bytes));
@@ -116,8 +121,8 @@ try {
             mkdir($directory, 0700);
         }
     });
-    $run('two competing writers cannot overwrite the winner', static function () use ($root, $store, $source, $ref3, $path3, $hash, $bytes, $require): void {
-        if (!function_exists('pcntl_fork') || !function_exists('pcntl_waitpid')) return;
+    $run('two competing writers cannot overwrite the winner', static function () use ($root, $store, $source, $ref3, $path3, $hash, $bytes, $require) {
+        if (!function_exists('pcntl_fork') || !function_exists('pcntl_waitpid')) return 'SKIP';
         $alternative = $root . '/competitor';
         file_put_contents($alternative, 'competing immutable evidence');
         $alternativeHash = hash_file('sha256', $alternative);
@@ -161,5 +166,5 @@ try {
     }
 }
 
-echo "[UC111 private immutable storage] {$passed} passed, {$failed} failed\n";
+echo "[UC111 private immutable storage] {$passed} passed, {$failed} failed, {$skipped} skipped\n";
 exit($failed === 0 && $passed > 0 ? 0 : 1);
