@@ -5,6 +5,7 @@
 Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`. Aquestes còpies candidates s'han reubicat sense alterar l'històric; els enllaços als documents no revisats apunten explícitament a la carpeta històrica.
 
 - [Fitxa funcional candidata](uc-020.md)
+- [UC-020b — descompte sensible, auditoria 16/10/2026](../UC-020b/README.md) — mitigació de lectura en PR #973 **draft**, P05 inactiu, confidencialitat de correus i permisos pendents.
 - [Classes ACTUAL/FINAL](uc-020-classes-actual-final.md)
 - [Seqüències ACTUAL/FINAL](uc-020-sequencies-actual-final.md)
 - [Activitats per pàgina](uc-020-activitats-pagines-actual-final.md)
