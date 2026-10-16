@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\LegacySyncRepository;
+
+/**
+ * UC-047: verifies the WEB/legacy summary, not the underlying fiscal operation.
+ * The caller is responsible for a successful, committed SIF operation first.
+ * No invoice, charge, allocation, or fiscal table is written here.
+ */
+final class LegacySyncPostCommitVerifier
+{
+    public function __construct(private LegacySyncRepository $repository)
+    {
+    }
+
+    public function sync(
+        \PDO $legacyDb,
+        array $relations,
+        string $uuidFactura,
+        string $numVisible,
+        string $estatCobrament
+    ): void {
+        foreach ([$uuidFactura, $numVisible, $estatCobrament] as $value) {
+            if (trim($value) === '' || strlen($value) > 120 || preg_match('/[\x00-\x1F\x7F]/', $value)) {
+                throw SifException::validation('UC-047 invalid postcommit summary identity');
+            }
+        }
+        if ($legacyDb->inTransaction()) {
+            throw SifException::conflict('UC-047 requires its own committed WEB transaction');
+        }
+
+        $targets = $this->targets($relations);
+        if ($targets === []) {
+            throw SifException::conflict('UC-047 has no syncable legacy relations');
+        }
+        if (!$legacyDb->beginTransaction()) {
+            throw SifException::conflict('UC-047 cannot begin WEB summary transaction');
+        }
+
+        try {
+            $expectedMarker = "\nSIF {$numVisible} {$estatCobrament} {$uuidFactura}";
+            foreach ($targets as $target) {
+                $type = $target['type'];
+                $id = $target['id'];
+                $before = $this->lockedRow($legacyDb, $type, $id);
+                $expectedLegacyInvoice = $target['legacy_invoice'];
+
+                if ($type === 'INSCRIPCIO') {
+                    $previous = $before['FACTURA_RELACIONADA'] ?? null;
+                    if ($expectedLegacyInvoice !== null && $previous !== null && $previous !== ''
+                        && (string) $previous !== (string) $expectedLegacyInvoice) {
+                        throw SifException::conflict('UC-047 legacy invoice group conflicts with existing enrollment');
+                    }
+                    $this->repository->syncInscripcioSummary(
+                        $legacyDb, $id, $expectedLegacyInvoice,
+                        $uuidFactura, $numVisible, $estatCobrament
+                    );
+                } else {
+                    $this->repository->syncGiftSummary(
+                        $legacyDb, $id, $uuidFactura, $numVisible, $estatCobrament
+                    );
+                }
+
+                // A successful execute() and rowCount() alone do not prove
+                // an idempotent UPDATE materially reached the intended row.
+                $after = $this->lockedRow($legacyDb, $type, $id);
+                if (!str_contains((string) ($after['OBSERVACIONS'] ?? ''), $expectedMarker)) {
+                    // A different state for the same UUID needs a versioned
+                    // projection policy; do not silently call it synchronized.
+                    throw SifException::conflict('UC-047 legacy summary postcondition not met');
+                }
+                if ($type === 'INSCRIPCIO' && $expectedLegacyInvoice !== null
+                    && (string) ($after['FACTURA_RELACIONADA'] ?? '') !== (string) $expectedLegacyInvoice) {
+                    throw SifException::conflict('UC-047 legacy invoice group postcondition not met');
+                }
+            }
+            if (!$legacyDb->commit()) {
+                throw SifException::conflict('UC-047 WEB summary commit failed');
+            }
+        } catch (\Throwable $error) {
+            if ($legacyDb->inTransaction()) {
+                $legacyDb->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function lockedRow(\PDO $db, string $type, int $id): array
+    {
+        $sql = $type === 'INSCRIPCIO'
+            ? 'SELECT FACTURA_RELACIONADA, OBSERVACIONS FROM inscripcions WHERE ID = ? FOR UPDATE'
+            : 'SELECT OBSERVACIONS FROM regal WHERE ID = ? FOR UPDATE';
+        $query = $db->prepare($sql);
+        if ($query === false || !$query->execute([$id])) {
+            throw SifException::conflict('UC-047 cannot read legacy summary row');
+        }
+        $row = $query->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            throw SifException::conflict('UC-047 legacy summary source row not found');
+        }
+        if (!array_key_exists('OBSERVACIONS', $row)
+            || ($type === 'INSCRIPCIO' && !array_key_exists('FACTURA_RELACIONADA', $row))) {
+            throw SifException::conflict('UC-047 legacy summary columns not available');
+        }
+        return $row;
+    }
+
+    /** @return list<array{type:string,id:int,legacy_invoice:?int}> */
+    private function targets(array $relations): array
+    {
+        $targets = [];
+        foreach ($relations as $relation) {
+            if (!is_array($relation)) {
+                throw SifException::validation('UC-047 invalid legacy relation');
+            }
+            $type = strtoupper(trim((string) ($relation['source_type'] ?? '')));
+            if ($type !== 'INSCRIPCIO' && $type !== 'REGAL') {
+                continue;
+            }
+            $rawId = $relation['source_id'] ?? null;
+            if ((!is_int($rawId) && !is_string($rawId))
+                || !ctype_digit((string) $rawId)
+                || strlen((string) $rawId) > 18
+                || (int) $rawId <= 0) {
+                throw SifException::validation('UC-047 invalid legacy source ID');
+            }
+            $id = (int) $rawId;
+            $relatedInvoice = null;
+            if ($type === 'INSCRIPCIO') {
+                $rawInvoice = $relation['factura_relacionada'] ?? null;
+                if ($rawInvoice !== null && $rawInvoice !== '' && $rawInvoice !== 0 && $rawInvoice !== '0') {
+                    if ((!is_int($rawInvoice) && !is_string($rawInvoice))
+                        || !ctype_digit((string) $rawInvoice)
+                        || strlen((string) $rawInvoice) > 18
+                        || (int) $rawInvoice <= 0) {
+                        throw SifException::validation('UC-047 invalid legacy invoice group');
+                    }
+                    $relatedInvoice = (int) $rawInvoice;
+                }
+            }
+            $key = $type . ':' . $id;
+            if (isset($targets[$key])) {
+                $previous = $targets[$key]['legacy_invoice'];
+                if ($previous !== null && $relatedInvoice !== null && $previous !== $relatedInvoice) {
+                    throw SifException::conflict('UC-047 conflicting duplicate source relation');
+                }
+                $targets[$key]['legacy_invoice'] ??= $relatedInvoice;
+                continue;
+            }
+            $targets[$key] = [
+                'type' => $type,
+                'id' => $id,
+                'legacy_invoice' => $relatedInvoice,
+            ];
+        }
+        $targets = array_values($targets);
+        usort($targets, static fn (array $a, array $b): int => [$a['type'], $a['id']] <=> [$b['type'], $b['id']]);
+        return $targets;
+    }
+}
