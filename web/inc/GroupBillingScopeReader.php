@@ -32,8 +32,14 @@ final class GroupBillingScopeReader
                 throw new RuntimeException('GROUP_PAYMENT_SCOPE_NOT_AVAILABLE');
             }
             $ids[(int) $rawId] = true;
-            $totalCents = self::add($totalCents, self::cents((string) $aPagar));
-            $paidCents = self::add($paidCents, self::cents((string) $paid));
+            // An aggregate can look payable even if one enrolment is already
+            // over-collected. Block that legacy inconsistency before checkout;
+            // neither another enrolment's debt nor a new Redsys intent fixes it.
+            [$lineTotalCents, $linePaidCents] = self::participantBalance(
+                (string) $aPagar, (string) $paid
+            );
+            $totalCents = self::add($totalCents, $lineTotalCents);
+            $paidCents = self::add($paidCents, $linePaidCents);
         }
         $stmt->close();
         if ($ids === [] || $totalCents <= 0 || $paidCents >= $totalCents) {
@@ -80,6 +86,17 @@ final class GroupBillingScopeReader
             'amount' => $amount,
             'pending' => self::money($totalCents - $paidCents),
         ];
+    }
+
+    /** @return array{0:int,1:int} Non-negative, internally consistent cents. */
+    private static function participantBalance(string $total, string $paid): array
+    {
+        $totalCents = self::cents($total);
+        $paidCents = self::cents($paid);
+        if ($paidCents > $totalCents) {
+            throw new RuntimeException('GROUP_PAYMENT_PARTICIPANT_BALANCE_INVALID');
+        }
+        return [$totalCents, $paidCents];
     }
 
     private static function cents(string $value): int
