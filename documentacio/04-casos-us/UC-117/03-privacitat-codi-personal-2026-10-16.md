@@ -63,3 +63,21 @@ La nova versió verifica explícitament els valors enters, valida només el camp
 - **PR #967 (UC-020d)** treballa el claim atòmic de `CourseRegistrationPromotionGuard.php`: no tocar-lo en #957 ni concloure que aquest preview autoritzi el consum.
 - El valor `document` del POST és una **declaració del formulari, NO autenticació del titular**. L'endpoint compara dades abans de retornar una oferta, però no prova identitat; cal qualificació de rate-limiting/anti-enumeració, inspecció de logs i permís públic abans d'activar-lo amb dades reals.
 - Sense merge, desplegament, modificació de dades, migracions ni flags. El cicle de vida universal UC-117 continua pendent.
+
+## Continuació d'implementació — rellotge de BD i endpoint executable (16/10/2026)
+
+**Main revalidat:** `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. El defecte UTC/Madrid reproduït a #943 queda corregit **en aquesta branca propietària #957**, no a main.
+
+**SUPERADA PER aquesta secció:** la interpretació de DATAI/DATAF com a hores Madrid dins del preview. Són TIMESTAMP llegits segons el fus de sessió MySQL. La consulta calcula `CASE WHEN DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS VALID_NOW`, el transmet com a dotzè valor llegit i el helper exigeix estrictament el veredicte 1. Un camp absent, nul, booleà o corrupte falla tancat. El paràmetre de rellotge PHP històric queda acceptat per compatibilitat però no autoritza ni denega una oferta de BD: la vigència depèn exclusivament del veredicte MySQL.
+
+**Canvi de runtime:** endpoint + helper; no dades, cap escriptura, claim, factura ni correu. La resposta continua d'onze camps amb DNI buit, encara que el SELECT llegeixi dotze columnes internes.
+
+**Proves noves realment executades (PHP 8.3.6):**
+- `php web/tests/uc117_personal_promotion_preview_test.php`: **27/27 PASS**, incloent sis casos nous sobre veredicte absent/corrupte/NULL/booleà i discrepància de fus.
+- `php web/tests/uc117_personal_preview_endpoint_simulated_test.php`: **8/8 PASS**, endpoint real en subprocessos, connector substituït i SELECT/bind_result verificats. GET, POST nominal, titular diferent, camp absent, codi absent/duplicat, DB fora de vigència i veredicte corrupte. **No és HTTP/MySQL real.**
+- `php web/tests/uc117_personal_timestamp_contract_test.php [arrel]`: **PASS**, el timestamp futur de la sessió UTC ja no s'accepta.
+- Lint dels quatre PHP runtime/helper/tests modificats o nous: **PASS**.
+
+**Release:** el manifest únic es completa a #967 amb `inc/PersonalPromotionPreview.php` i `inc/MeetingPromotionPreview.php`. #957 conserva la propietat del preview personal; #953 conserva trobades. El candidat combinat, no una branca integrada, passa les sis comprovacions de dependències de preview. #963 comparteix JS i necessita reconciliació abans de merge.
+
+**Pendents reals:** autenticació/anti-enumeració i observació del fus de MySQL del hosting, navegador, cache/logs, MySQL i entorn; consum/restitució del codi segons contracte de UC-117. No s'ha desplaçat cap política de negoci ni modificat el writer d'alta. UC-117 continua PARCIAL. Sense merge, desplegament, FTP, migracions, flags o correus.

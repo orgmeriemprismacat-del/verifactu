@@ -28,7 +28,9 @@ try {
     $connection = new ConnexioBBDDSTMT();
     $connection->connectarBD();
     $sql = 'SELECT DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF,
-                   TIPUS_CALC, PREU, PREU_FIX, ACUM
+                   TIPUS_CALC, PREU, PREU_FIX, ACUM,
+                   CASE WHEN DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP
+                        THEN 1 ELSE 0 END AS VALID_NOW
               FROM promocions WHERE CODI_DESCOMPTE = ?';
     $stmt = $connection->prepare($sql);
     if (!$stmt) throw new RuntimeException('PROMO_READ_FAILED');
@@ -37,14 +39,14 @@ try {
     $stmt->store_result();
     $result = '0';
     if ($stmt->num_rows === 1) {
-        $stmt->bind_result($dni, $mes, $curs, $pct, $used, $from, $to, $mode, $amount, $fixed, $accum);
+        $stmt->bind_result($dni, $mes, $curs, $pct, $used, $from, $to, $mode, $amount, $fixed, $accum, $validNow);
         if ($stmt->fetch()) {
             $result = PersonalPromotionPreview::render([
                 'DNI' => $dni, 'MES' => $mes, 'CURS' => $curs,
                 'PERCENTATGE' => $pct, 'USED' => $used,
                 'DATAI' => $from, 'DATAF' => $to,
                 'TIPUS_CALC' => $mode, 'PREU' => $amount,
-                'PREU_FIX' => $fixed, 'ACUM' => $accum,
+                'PREU_FIX' => $fixed, 'ACUM' => $accum, 'VALID_NOW' => $validNow,
             ], $document, $course, $hours, $edition);
         }
     }

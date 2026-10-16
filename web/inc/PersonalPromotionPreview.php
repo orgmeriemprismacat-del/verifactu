@@ -35,18 +35,11 @@ final class PersonalPromotionPreview
             return '0';
         }
 
-        $tz = new DateTimeZone('Europe/Madrid');
-        $fromRaw = (string) ($row['DATAI'] ?? '');
-        $untilRaw = (string) ($row['DATAF'] ?? '');
-        $from = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $fromRaw, $tz);
-        $until = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $untilRaw, $tz);
-        if (!$from || !$until
-            || $from->format('Y-m-d H:i:s') !== $fromRaw
-            || $until->format('Y-m-d H:i:s') !== $untilRaw) {
-            return '0';
-        }
-        $now = ($now ?? new DateTimeImmutable('now', $tz))->setTimezone($tz);
-        if ($now < $from || $now > $until) {
+        // DATAI/DATAF are MySQL TIMESTAMPs formatted in the DB session zone.
+        // The database clock must decide eligibility; parsing those strings
+        // as Madrid wall time would grant future or expired promotions.
+        // Missing/malformed verdicts fail closed, including cached callers.
+        if (self::integer($row['VALID_NOW'] ?? null) !== 1) {
             return '0';
         }
 
