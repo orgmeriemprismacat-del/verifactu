@@ -119,7 +119,9 @@ final class CourseRegistrationPromotionGuard
                 throw new RuntimeException('COURSE_UNIQUE_PROMOTION_NOT_UNIQUE');
             }
             $stmt->bind_result($id, $storedCode, $holder, $month, $course, $percentage, $used, $from, $to, $mode, $amount, $fixed, $accum, $validNow);
-            $stmt->fetch();
+            if ($stmt->fetch() !== true) {
+                throw new RuntimeException('COURSE_UNIQUE_PROMOTION_READ_FAILED');
+            }
         } finally {
             $stmt->close();
         }
@@ -128,7 +130,7 @@ final class CourseRegistrationPromotionGuard
         // code instead of persisting browser spelling as fiscal provenance.
         // Fail closed if collation equality matched a noncanonical DB value.
         $storedCode = self::canonicalUniqueCode($code, $storedCode);
-        if ((int) $used !== 0 || (int) $accum !== 0) {
+        if ((string) $used !== '0' || (string) $accum !== '0') {
             // ACUM=1 is documented as NOT implemented in the original schema.
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_UNAVAILABLE');
         }
@@ -141,6 +143,9 @@ final class CourseRegistrationPromotionGuard
             || (!in_array((string) $month, ['TOTS', $edition], true))
             || (!in_array((string) $course, ['TOTS', $courseCode, $hours], true))) {
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_SCOPE_INVALID');
+        }
+        if (!in_array((string) $mode, ['0', '1', '2'], true)) {
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_CALC_INVALID');
         }
         $calc = (int) $mode;
         if ($calc === 0) {
