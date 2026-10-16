@@ -7,6 +7,20 @@
  */
 final class SifUc004IssueRequestValidator
 {
+    /**
+     * PHP's associative json_decode converts {"0":11} into [11].
+     * Preserve the original JSON array/object distinction at the HTTP edge.
+     */
+    public static function assertRawJsonSelectionArray(string $rawBody): void
+    {
+        $wire = json_decode($rawBody, false);
+        if (!$wire instanceof \stdClass
+            || !property_exists($wire, 'inscription_ids')
+            || !is_array($wire->inscription_ids)) {
+            throw new InvalidArgumentException('inscription_ids must be a JSON array', 422);
+        }
+    }
+
     public static function normalize(array $payload): array
     {
         $action = is_string($payload['action'] ?? null)
