@@ -80,8 +80,9 @@ final class FiscalSnapshotFactory
                 );
             }
         }
-        // UC-087: no immutable snapshot for a foreign ID that the official
-        // NIF-only AEAT recipient mapper cannot currently represent.
+        // UC-087: seal only a classified AEAT identifier. IDOtro issuance
+        // remains fail-closed until separately authorized; foreign domicile
+        // with a confirmed Spanish NIF can use the NIF representation.
         FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
     }
 
