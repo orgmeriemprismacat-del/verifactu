@@ -1,0 +1,68 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "base_main_sha": "89859625f94629c56d83649cf7c62358a962f22d",
+  "pr": 1002,
+  "scope": "Read-only SIF group receipt status after Redsys: allocation type must be confirmed invoice payment, not another allocation kind.",
+  "source_contract": {
+    "service": "sif/src/Service/RedsysGroupPaymentStatusService.php",
+    "service_blob": "8b7869c954929de2b16b08ffc833a63ede771bf7",
+    "policy": "sif/src/Service/RedsysGroupPaymentStatusPolicy.php",
+    "original_policy_blob": "669ab23ef91da696adb495a1490b5234b5788faa",
+    "corrected_policy_blob": "c9da60731f04b506e80a79597d4a5d96ba1a239a",
+    "money_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "runner": "sif/tests/run-uc016-group-return-status-no-db.php",
+    "runner_blob": "909b4cfe8609d45ff815306a1178dcd6b09eb764",
+    "database_schema": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql: payment_allocation.TIPUS_ASSIGNACIO default INVOICE_PAYMENT",
+    "changes": [
+      "SQL SELECT includes pa.TIPUS_ASSIGNACIO",
+      "Return CONFIRMED only when each allocation kind is INVOICE_PAYMENT",
+      "Retain 101-row regression and multiple rows to one invoice"
+    ]
+  },
+  "local_execution": {
+    "php": "8.4.24",
+    "exact_git_blob_check": {
+      "money": true,
+      "original_policy": true,
+      "corrected_policy": true,
+      "runner": true
+    },
+    "lint": {
+      "policy": "PASS",
+      "runner": "PASS"
+    },
+    "baseline": {
+      "command": "php sif/tests/run-uc016-group-return-status-no-db.php (original policy blob, updated runner)",
+      "passes": 46,
+      "fails": 2,
+      "exit": 1,
+      "expected_fail_vectors": [
+        "foreign payment allocation type",
+        "missing allocation type"
+      ],
+      "note": "Previous policy returned false CONFIRMED for these two synthetic invalid allocations; this is not evidence a live bank receipt was misreported."
+    },
+    "corrected": {
+      "command": "php sif/tests/run-uc016-group-return-status-no-db.php",
+      "passes": 48,
+      "fails": 0,
+      "exit": 0,
+      "output": "UC-016 GRUP return-status policy: PASS 48 / FAIL 0\n",
+      "output_sha256": "ac50e725e570c372592a617f7b342c860942db1e553fdbb4014ef8f083c9cae8"
+    }
+  },
+  "not_executed": [
+    "service with real PDO/MySQL 8",
+    "two concurrent requests",
+    "actual authenticated HTTP",
+    "Redsys sandbox",
+    "browser/end-to-end",
+    "CI confirmed step logs",
+    "FTP/deploy",
+    "flags",
+    "migrations",
+    "AEAT"
+  ],
+  "status": "IMPLEMENTED_IN_BRANCH_AND_PURE_PHP_TESTED_NOT_MERGED_OR_DEPLOYED"
+}
