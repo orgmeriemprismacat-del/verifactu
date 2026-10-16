@@ -30,6 +30,12 @@ final class Uc020bJournalFakePdo extends PDO
     public bool $failedUpdate = false;
     public bool $multipleReviews = false;
     public bool $active = false;
+    public bool $returnFalseBegin=false;
+    public bool $returnFalseCommit=false;
+    public int $beginIndex=0;
+    public int $commitIndex=0;
+    public ?int $returnFalseOnBeginNumber=null;
+    public ?int $returnFalseOnCommitNumber=null;
     public int $writeCount = 0;
     private array $snapshot = [];
 
@@ -71,11 +77,13 @@ final class Uc020bJournalFakePdo extends PDO
     public function beginTransaction(): bool
     {
         if ($this->active) throw new RuntimeException('Nested transaction');
+        ++$this->beginIndex;
+        if ($this->returnFalseBegin || $this->returnFalseOnBeginNumber===$this->beginIndex) return false;
         $this->snapshot=$this->projection;
         $this->active=true;
         return true;
     }
-    public function commit(): bool { $this->active=false; return true; }
+    public function commit(): bool { ++$this->commitIndex; if ($this->returnFalseCommit || $this->returnFalseOnCommitNumber===$this->commitIndex) return false; $this->active=false; return true; }
     public function rollBack(): bool { $this->projection=$this->snapshot; $this->active=false; return true; }
     public function prepare(string $query, array $options=[]): PDOStatement|false
     {
@@ -249,6 +257,13 @@ $db=fixtures();call($db);
 rejection(409,fn()=>ack($db,null,'signed-confirmation-good',null,'different-projection-request'),'request id must be bound to existing journal');
 $db=fixtures();call($db);$db->active=true;
 rejection(409,fn()=>ack($db),'open foreign transaction refused');
+
+$db=fixtures();call($db);$db->returnFalseOnBeginNumber=$db->beginIndex+2;
+rejection(503,fn()=>ack($db),'reconfirmation refuses BEGIN false after journal replay');
+check(!$db->inTransaction()&&$db->projection[0]['STATUS']==='WAITING_RECONFIRMATION','reconfirmation BEGIN false preserves staged state');
+$db=fixtures();call($db);$db->returnFalseOnCommitNumber=$db->commitIndex+2;
+rejection(409,fn()=>ack($db),'reconfirmation refuses COMMIT false after journal replay');
+check(!$db->inTransaction()&&$db->projection[0]['STATUS']==='WAITING_RECONFIRMATION','reconfirmation COMMIT false rolls back READY transition');
 
 echo "UC-020b projection reconfirmation: {$passed} PASS / {$failed} FAIL\n";
 exit($failed>0?1:0);

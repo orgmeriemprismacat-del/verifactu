@@ -29,6 +29,12 @@ final class Uc020bJournalFakePdo extends PDO
     public bool $failedUpdate = false;
     public bool $multipleReviews = false;
     public bool $active = false;
+    public bool $returnFalseBegin=false;
+    public bool $returnFalseCommit=false;
+    public int $beginIndex=0;
+    public int $commitIndex=0;
+    public ?int $returnFalseOnBeginNumber=null;
+    public ?int $returnFalseOnCommitNumber=null;
     public int $writeCount = 0;
     private array $snapshot = [];
 
@@ -70,11 +76,13 @@ final class Uc020bJournalFakePdo extends PDO
     public function beginTransaction(): bool
     {
         if ($this->active) throw new RuntimeException('Nested transaction');
+        ++$this->beginIndex;
+        if ($this->returnFalseBegin || $this->returnFalseOnBeginNumber===$this->beginIndex) return false;
         $this->snapshot=$this->projection;
         $this->active=true;
         return true;
     }
-    public function commit(): bool { $this->active=false; return true; }
+    public function commit(): bool { ++$this->commitIndex; if ($this->returnFalseCommit || $this->returnFalseOnCommitNumber===$this->commitIndex) return false; $this->active=false; return true; }
     public function rollBack(): bool { $this->projection=$this->snapshot; $this->active=false; return true; }
     public function prepare(string $query, array $options=[]): PDOStatement|false
     {
@@ -251,6 +259,15 @@ try{new SensitiveDiscountProjectionJournal([],static fn()=>true,static fn()=>tru
 catch(SifException $e){verify($e->getCode()===503,'missing policy configuration');}
 $db=fixtures();$db->active=true;
 rejects(409,fn()=>call($db),'caller cannot borrow external transaction');
+
+$db=fixtures();$db->returnFalseBegin=true;
+rejects(503,fn()=>call($db),'projection journal rejects BEGIN false');
+verify(!$db->inTransaction()&&$db->projection===[],'BEGIN false has no projection mutation');
+$db=fixtures();$db->returnFalseCommit=true;
+rejects(409,fn()=>call($db),'projection journal rejects COMMIT false');
+verify(!$db->inTransaction()&&$db->projection===[],'COMMIT false does not claim pending projection');
+$db=fixtures();call($db);$db->returnFalseCommit=true;
+rejects(409,fn()=>call($db),'projection journal replay requires COMMIT true');
 
 echo "UC-020b projection journal: {$passes} PASS / {$fails} FAIL\n";
 exit($fails>0?1:0);
