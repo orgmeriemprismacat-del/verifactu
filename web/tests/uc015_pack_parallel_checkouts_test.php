@@ -80,6 +80,31 @@ try {
     $badFiscal = $billing;
     $badFiscal['email'] = 'not-an-email';
     $badPayer = ['name' => 'A', 'document' => '12345678Z'];
+    foreach (["\u{00A0}\u{00A0}", "\u{200B}\u{200B}",
+              "\u{E000}\u{E000}", "\u{0378}\u{0378}"] as $invisibleName) {
+        $invalid = ['name' => $invisibleName, 'document' => '12345678Z'];
+        parallelRejectCode(
+            fn () => PackBillingConfirmation::begin($scopeA, $tokenA, $invalid),
+            'PACK_DECLARED_PAYER_INVALID',
+            'invisible payer cannot start a PACK confirmation'
+        );
+        parallelRejectCode(
+            fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $billing, $invalid),
+            'PACK_DECLARED_PAYER_INVALID',
+            'invisible payer cannot obtain a PACK nonce'
+        );
+    }
+    $arrayName = ['name' => ['spoofed'], 'document' => '12345678Z'];
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::begin($scopeA, $tokenA, $arrayName),
+        'PACK_DECLARED_PAYER_INVALID',
+        'array-valued payer name cannot begin a checkout'
+    );
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $billing, $arrayName),
+        'PACK_DECLARED_PAYER_INVALID',
+        'array-valued payer name cannot be confirmed'
+    );
     parallelRejectCode(
         fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, 'forged', $badFiscal),
         'PACK_BILLING_CONFIRMATION_STALE',
@@ -165,7 +190,7 @@ try {
     parallelCheck(!isset($current['idpag:962']), 'expired scoped entry pruned');
     session_write_close();
 
-    echo "UC015 PACK session isolation: {$checks}/23 PASS\n";
+    echo "UC015 PACK session isolation: {$checks}/33 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
