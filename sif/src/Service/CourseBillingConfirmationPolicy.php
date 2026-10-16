@@ -65,7 +65,7 @@ final class CourseBillingConfirmationPolicy
         $payerName = trim($payerName);
         $payerDocument = strtoupper(trim($payerDocument));
         if (strlen($payerName) < 2 || strlen($payerName) > 150
-            || preg_match('/[^\\p{Z}\\p{C}]/u', $payerName) !== 1
+            || preg_match('/[^\p{Z}\p{C}]/u', $payerName) !== 1
             || preg_match('/[\x00-\x1F\x7F<>]/', $payerName)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $payerDocument)) {
             throw SifException::validation('Invalid UC014 declared payer');
