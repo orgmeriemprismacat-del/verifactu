@@ -19,7 +19,3 @@ Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`
 - Resoldre la concurrència multioperador del P05 amb lock/CAS.
 - Comprovar el resultat real de `VALID_DESC` quan es denega un descompte però es reconeix Alumne PrisMa, i absència de notificacions duplicades.
 - Fer E2E/cutover autoritzat; el merge no equival a un desplegament.
-
-## Decisió posterior: descompte denegat → Alumne PrisMa
-
-La regla de passar directament a tarifa ordinària després d'una denegació **queda SUPERADA PER** `DEC-UC020-FALLBACK-2026-10-16-01`: cal verificar automàticament Alumne PrisMa primer. La decisió i els límits d'implementació es detallen a [Regla fallback AP (16/10/2026)](2026-10-16-regla-fallback-ap.md). La correcció WEB és **candidata en PR, no consolidada a main ni desplegada**; no afecta per si sola P05/UC-116 ni les promocions 020c/d.
