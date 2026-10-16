@@ -103,7 +103,8 @@ final class CourseRegistrationPromotionGuard
     ): array {
         self::assertTransactionalTables($db);
         $stmt = $db->prepare(
-            'SELECT ID, CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM
+            'SELECT ID, CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED, DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM,
+                    CASE WHEN DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS VALID_NOW
              FROM promocions WHERE CODI_DESCOMPTE = ?'
         );
         if (!$stmt) {
@@ -116,7 +117,7 @@ final class CourseRegistrationPromotionGuard
             if ($stmt->num_rows !== 1) {
                 throw new RuntimeException('COURSE_UNIQUE_PROMOTION_NOT_UNIQUE');
             }
-            $stmt->bind_result($id, $storedCode, $holder, $month, $course, $percentage, $used, $from, $to, $mode, $amount, $fixed, $accum);
+            $stmt->bind_result($id, $storedCode, $holder, $month, $course, $percentage, $used, $from, $to, $mode, $amount, $fixed, $accum, $validNow);
             $stmt->fetch();
         } finally {
             $stmt->close();
@@ -125,10 +126,9 @@ final class CourseRegistrationPromotionGuard
             // ACUM=1 is documented as NOT implemented in the original schema.
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_UNAVAILABLE');
         }
-        $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
-        $fromDate = self::date($from);
-        $toDate = self::date($to);
-        if ($fromDate > $now || $toDate < $now) {
+        // Historical DATAI/DATAF are MySQL TIMESTAMP. Compare their value
+        // with the DB session's CURRENT_TIMESTAMP, not a PHP timezone guess.
+        if ((int) $validNow !== 1) {
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_EXPIRED');
         }
         if (((string) $holder !== '' && strcasecmp(trim((string) $holder), $document) !== 0)
@@ -178,16 +178,6 @@ final class CourseRegistrationPromotionGuard
                 'PREU_FIX' => $fixed, 'ACUM' => $accum,
             ]),
         ];
-    }
-
-    private static function date(mixed $raw): DateTimeImmutable
-    {
-        $tz = new DateTimeZone('Europe/Madrid');
-        $result = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', (string) $raw, $tz);
-        if (!$result || $result->format('Y-m-d H:i:s') !== (string) $raw) {
-            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_DATE_INVALID');
-        }
-        return $result;
     }
 
     public static function percentageNet(int $baseCents, int $percent): int
@@ -299,7 +289,8 @@ final class CourseRegistrationPromotionGuard
         // exactly one row at claim time. Requires an active outer transaction.
         $locked = $db->prepare(
             'SELECT ID, CODI_DESCOMPTE, DNI, MES, CURS, PERCENTATGE, USED,
-                    DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM
+                    DATAI, DATAF, TIPUS_CALC, PREU, PREU_FIX, ACUM,
+                    CASE WHEN DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP THEN 1 ELSE 0 END AS VALID_NOW
                FROM promocions WHERE CODI_DESCOMPTE = ? FOR UPDATE'
         );
         if (!$locked) {
@@ -314,7 +305,7 @@ final class CourseRegistrationPromotionGuard
             }
             $locked->bind_result(
                 $lockedId, $storedCode, $holder, $month, $course, $percentage,
-                $used, $from, $to, $mode, $amount, $fixed, $accum
+                $used, $from, $to, $mode, $amount, $fixed, $accum, $validAtClaim
             );
             if ($locked->fetch() !== true) {
                 throw new RuntimeException('COURSE_PROMOTION_CLAIM_READ_FAILED');
@@ -337,11 +328,10 @@ final class CourseRegistrationPromotionGuard
             throw new RuntimeException('COURSE_PROMOTION_CHANGED_RECONFIRM');
         }
 
-        // Keep the established MySQL CURRENT_TIMESTAMP final gate.
-        // Historical DATAI/DATAF are TIMESTAMP, so binding a Europe/Madrid
-        // DATETIME string would incorrectly assume the MySQL session timezone.
-        $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
-        if (self::date($from) > $now || self::date($to) < $now) {
+        // The same database clock is authoritative for TIMESTAMP validity
+        // on both reads and the final conditional UPDATE. Never reinterpret
+        // DB-session TIMESTAMP text as a Europe/Madrid DATETIME in PHP.
+        if ((int) $validAtClaim !== 1) {
             throw new RuntimeException('COURSE_PROMOTION_EXPIRED_RECONFIRM');
         }
         $stmt = $db->prepare(
