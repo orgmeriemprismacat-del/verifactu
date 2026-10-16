@@ -1,3 +1,5 @@
+> **REVALIDACIÓ VIGENT — 16/10/2026.** [06 · contrast main d86d, procedència, bypass de preu OFF i dependències](06-revalidacio-main-bypass-2026-10-16.md). **SUPERADA PARCIALMENT PER aquest tall** la frase antiga que situava tota la privacitat personal només a #957: #957 ara és CLOSED/UNMERGED, però l'endpoint, el helper i tres tests UC-117 tenen els mateixos blobs que `main@d86dbe48e24dc3156296b071f99cc0354ad4f418`. #953 (trobades), #967 (claim) i #978 (writer/fallback) continuen com a dependències en branca. [Regressió diagnòstica pricing OFF](../../../web/tests/uc117_promo_pricing_off_static_contract_test.cjs) és RED fins que el propietari corregeixi; no prova PHP ni autoritza merge. **UC PARCIAL, NO-GO; sense desplegament, migracions ni flags.**
+
 # UC-117 · Cicle de vida de codis i drets futurs
 
 **PARCIAL / NO-GO funcional.** Main revisat: `ac7ca979e6e9019bf425f60054038c9f60a8b6d4` (16/10/2026). No desplegat ni verificat en entorn.
