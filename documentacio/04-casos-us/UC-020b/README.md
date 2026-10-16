@@ -166,4 +166,9 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 
 ## 18. Coordinador i retorns BEGIN/COMMIT fail-closed (17/10/2026)
 
-[Coordinació del pipeline i retorns de commit](18-coordinador-i-commit-fail-closed-2026-10-17.md): coordinador intern de prepare→acknowledge→WEB CAS→SIF finalizer i reconcile sense segon WEB write; **32/32 PASS purs** i **2/2 lint**. Writer/finalitzador tenen ara guard de false retorn de PDO amb tests fakePDO nous pendents d'execució al checkout. Cap activació de pagament ni publicació HTTP.
+[Coordinació del pipeline i retorns de commit](18-coordinador-i-commit-fail-closed-2026-10-17.md): coordinador intern de prepare→acknowledge→WEB CAS→SIF finalizer i reconcile sense segon WEB write; **37/37 PASS purs** i **2/2 lint**. Writer/finalitzador tenen ara guard de false retorn de PDO amb tests fakePDO nous pendents d'execució al checkout. Cap activació de pagament ni publicació HTTP.
+
+
+## 19. Bateria offline reproduïble (17/10/2026)
+
+`php sif/tests/run-uc020b-offline-suite.php` executa en processos aïllats els **15 runners de UC-020b**, sense BD real, SMTP, Redsys ni AEAT. Admet `--list` i `--only=...` per a diagnòstic sense ocultar runners absents. **Prova local d'aquesta passada: 2/2 runners disponibles PASS** (coordinador 37 casos i verificador WEB 49 casos); la suite dels 15 al checkout íntegre encara **NO EXECUTADA**. El codi no crea cap endpoint ni activa pagaments.

@@ -1,0 +1,26 @@
+{
+  "schema": "uc020b-offline-suite-v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "prior_head": "f16a4ad4ccfca730dd8fcea7d5de724a300fc618",
+  "file": "sif/tests/run-uc020b-offline-suite.php",
+  "git_blob": "e3e395aacf8bb21b3bee0e57114ce2a09d01cc68",
+  "runtime": "PHP 8.4.24 CLI",
+  "php_lint_pass": true,
+  "listed_scripts": 15,
+  "local_subset_pass": 2,
+  "local_subset_fail": 0,
+  "local_subset_scripts": [
+    "run-uc020b-web-receipt-verifier-fakepdo.php",
+    "run-uc020b-projection-coordinator-pure.php"
+  ],
+  "underlying_test_cases_in_subset": {
+    "web_receipt_verifier": 49,
+    "coordinator": 37
+  },
+  "full_suite_15": "NOT_EXECUTED — complete repo not materialized in this container; code itself committed for a full-checkout run.",
+  "no_real_mysql_smtp_aeat_redsys": true,
+  "note": "Do not count the subset as completion of the whole suite or as E2E."
+}
