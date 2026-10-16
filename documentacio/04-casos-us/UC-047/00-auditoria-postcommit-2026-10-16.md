@@ -138,3 +138,10 @@ A `RedsysCallbackWorker::assertCompletedResult()`, `PROCESSED` exigeix `ok=true`
 
 
 **Revalidació del contracte de resultat del worker:** `RedsysCallbackWorker::assertCompletedResult()` exigeix **tots dos** `uuid_factura` i `uuid_payment` com a cadenes no buides. El preflight d'UC-047 s'alinea també amb el tipus de `uuid_factura` (sense convertir silenciosament un enter a marcador llegat); s'afegeix el cas de regressió amb UUID factura de tipus no textual. **Nova regressió NO EXECUTADA** en aquesta revisió; el tall continua NO-GO.
+
+
+## Evidència focalitzada de la barrera Redsys UC-047 (16/10)
+
+S'ha extret **literalment** el bloc dels dos guards previs a l'escriptura WEB de `RedsysLegacySyncingProcessor.php` (blob `a55561c90cf31e05668df72f2e3b5d70dd3a605d`) i executat en un harness PHP 8.4.24 aïllat. `php -l`: **PASS**; **7 comprovacions PASS**: resultat nominal, SIF encara en transacció, `ok=false`, `uuid_payment` absent, `uuid_payment` en blanc, `uuid_factura` de tipus numèric i UUID factura buit. En tots els casos invàlids s'obté conflicte 409 **abans** d'invocar la projecció.
+
+Aquest és un **test focalitzat del guard**, no l'execució del fitxer complet ni de la suite versionada. `pdo_mysql` no està instal·lat en aquest entorn local (PDO sense drivers); per tant, `sif/tests/run-tests.php`, SQL/InnoDB, simultaneïtat, callback-worker real i E2E **NO EXECUTATS** aquí. La branca resta DRAFT / NO-GO.
