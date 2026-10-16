@@ -10,10 +10,10 @@ use Prisma\Sif\Service\RedsysPackPaymentIntentService;
 use Prisma\Sif\Tests\Support\Assert;
 
 /**
- * UC-112: specialised PACK intent reuse runs before the generic expiry gate.
- * This deliberately RED test exercises the actual private implementation
- * without touching a database or the bank. Do not add to green CI until the
- * production service owner (#856) reconciles the strict UTC guard.
+ * UC-112 specialised PACK reuse: exact UTC deadline, frozen terms and
+ * notification/idempotency guards. This is an offline regression expected
+ * GREEN after the selective owner-derived UTC integration.
+ * No real MySQL, Redsys or fiscal checkout is exercised.
  */
 final class Uc112PackIntentReuseExpiryTest
 {
