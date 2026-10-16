@@ -75,3 +75,7 @@ Els runners fan servir **PDO simulat** i validació dels predicats/arguments SQL
 - Validació del conveni i el tractament fiscal de les dues factures separada de la integració de codi.
 
 **Estat del lot:** DOCUMENTAT + IMPLEMENTAT **en branca**, PROVAT localment amb dobles, NO integrat, NO verificat al hosting, NO desplegat. **UC-019 global: PARCIAL / NO-GO**, fins consolidar els fronts i les proves posteriors.
+
+## Addenda de CI al HEAD publicat (16/10/2026)
+
+GitHub Actions per al HEAD **9bdb223fb34e762b267e3e7ae5ac58d3114f45d1**: **9 workflows en estat completed/failure**, inclosos SIF PHP MySQL, SIF checks i UC-111. Mostra consultada: runs **38915476846** / job **117021708888**, **38915476932** / job **117021708800**, **38915476899** / job **117021708713**. Tots tres jobs retornen **steps=[]**; la descàrrega de logs dels tres retorna **404 BlobNotFound**. Per tant, **CI FAIL / execució funcional no acreditada** en aquesta mostra: no es pot afirmar que s'hagin executat ni que fallin assercions del lector. Els PASS locals 12+15 i lint 3 del lot són una evidència separada. No s'ha reintentat cap workflow ni modificat la configuració de CI.
