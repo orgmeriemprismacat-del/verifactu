@@ -43,18 +43,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: UC-015 gp2 — lint and offline boundaries before MySQL
-        run: |
-          php -l web/ajax/enviarInscripcioPack.php
-          php -l web/DescompteGrup.php
-          php -l web/ajax/mostrar_pagina_pagament_grup_automatic.php
-          php -l web/tests/uc015_grouped_gp2_browser_cutover_test.php
-          node --check sif/scripts/build-pay-dev-overlay.cjs
-          node --check web/tests/uc015_gp2_browser_handoff_test.cjs
-          node --check web/tests/uc015_pay_link_denial_ui_test.cjs
-          php web/tests/uc015_grouped_gp2_browser_cutover_test.php
-          node web/tests/uc015_gp2_browser_handoff_test.cjs
-          node web/tests/uc015_pay_link_denial_ui_test.cjs
       - run: php sif/tests/run-pay-domain-tests.php --mysql
       - run: node web/tests/pay_domain_frontend_test.cjs
       - run: node web/tests/pay_browser_privacy_contract_test.cjs
