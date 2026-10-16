@@ -1,5 +1,5 @@
 <?php
-// Legacy includes may emit trailing whitespace after ?>. Buffer their output
+// Legacy includes may emit trailing whitespace after a PHP closing tag.
 // so a rejected gp2/V1 token can still return HTTP 400 with output_buffering=0.
 ob_start();
 require_once __DIR__ . '/../inc/PayBrowserAccess.php';
