@@ -82,7 +82,7 @@ final class InvoiceService
                 $beforeCommit = InvoiceBeforePaymentFiscalConsentGate::wrapForIssuer(
                     $payload, $beforeCommit, $environment
                 );
-            } elseif (!in_array(strtolower(trim($environment)), ['test', 'testing'], true)) {
+            } elseif (!self::allowsMissingUc004GateForSyntheticCli($environment, PHP_SAPI)) {
                 throw SifException::forbidden('UC069 fiscal confirmation dependency is not installed');
             }
         }
@@ -1343,6 +1343,13 @@ final class InvoiceService
                 strtoupper(trim((string) ($payload['idempotency_key'] ?? ''))),
                 'REDSYS|CURS|'
             );
+    }
+
+    /** Missing UC-069 gate is tolerated only in isolated synthetic CLI tests. */
+    private static function allowsMissingUc004GateForSyntheticCli(string $environment, string $sapi): bool
+    {
+        return $sapi === 'cli'
+            && in_array(strtolower(trim($environment)), ['test', 'testing'], true);
     }
 
     private function requiresBeforePaymentCoverage(array $payload): bool
