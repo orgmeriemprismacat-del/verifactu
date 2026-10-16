@@ -1,5 +1,9 @@
 # UC-112/27 · Revalidació postmerge i contractes pendents sobre main
 
+
+> **SEGON TALL POSTPUBLICACIÓ — main@1253b53091fbee6b62f107f80cffe83199d0d39b (#1008 UC-107 integració, 9 commits després de cbcb547).** Revalidat sobre aquest HEAD i **no** deduït del primer tall: el manifest PAY ha canviat de blob a `a0317b3b3f541e8156ffa9c06f938b5543d73bbb` però segueix amb **857 sifFiles** i sense les **mateixes vuit peces** de retirada; els creadors GRUP `23f019d...` i PACK `fd3acea...` són blobs idèntics a la primera revisió i els dos hooks continuen absents. Per tant el resultat estàtic UC-112 **3 PASS / 10 FAIL persisteix sobre aquest segon SHA**. La inscripció WEB sí ha avançat a `web/ajax/enviarInscripcio.php` blob `1ed5040aa695d1c281ead8975a10d17ba2aa89f5`; el blob `bdf5e...` de la matriu posterior queda explícitament com a **foto anterior, SUPERADA PER aquest tall** per a aquest fitxer. No s'ha substituït ni fusionat cap font WEB; l'E2E UC106/107 no es reexecuta. La PR UC-112 continua amb base original immutable cbcb547 per preservar el contrast; la diferència amb el nou main és d'una integració d'un altre front, sense modificar els quatre fitxers d'aquesta PR.
+
+
 **Tall immutable:** 16/10/2026, `main@cbcb547c31967f43592a79a1cb36bfa18f8e5565`, després del merge #862. **UC-112 PARCIAL / NO-GO d'entorn.** Aquesta addenda **SUPERADA PER** només els estats històrics segons els quals #993, #998, #1001, #962 o #862 encara eren branques no integrades als dossiers 22/23/24/26. No substitueix les decisions aprovades, els proves ni el seu historial.
 
 ## Fonts consultades i decisions
