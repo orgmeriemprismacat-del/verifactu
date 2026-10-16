@@ -33,7 +33,7 @@ ok(a.includes('NOT EXISTS (SELECT 1 FROM inscripcions other'),'global IDPAG uniq
 ok(a.includes('private static function assertBinding'),'PHP double-check');
 ok(a.includes('hash_equals($origin, $storedOrigin)'),'strict origin PHP');
 ok(a.includes('hash_equals($snapshot, $ownerText)'),'strict owner snapshot PHP');
-ok(!/\b(?:UPDATE|INSERT INTO|DELETE FROM)\b/i.test(a),'reader never mutates');
+ok(!/\b(?:INSERT\s+INTO|DELETE\s+FROM|UPDATE\s+[A-Za-z_]\w*\s+SET)\b/i.test(a),'reader performs no DML (SELECT FOR UPDATE is allowed)');
 ok(session.includes('public static function principal()'),'live Moodle principal');
 ok(session.includes("self::open()"),'principal reauthenticates');
 ok(session.includes("'user_id' => $id"),'principal uses Moodle id, not WEB.USUARI');

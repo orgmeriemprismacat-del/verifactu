@@ -58,14 +58,13 @@ header('Content-Type: text/html; charset=utf-8');
     catch (Throwable $error) { $canPay = false; }
     // Display only; obtainUrlConfirmacio.php rechecks session, owner, state,
     // product, IDPAG uniqueness and the configured recovery gate on each request.
+    // UC107 #1053 uses the verified Moodle origin+stable user ID, signed
+    // to WEB and rechecked under lock. Username need not equal WEB.USUARI.
+    // This UI check is only advisory; POST, binding and issuer reauthorize.
     $canConfirm = $recoveryEnabled
         && in_array((string)($course['INSC CURS'] ?? ''), ['0','1'], true)
         && (string)($course['IDPAG_UNIQUE'] ?? '') === '1'
-        && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true)
-        // UC107 #1053 uses the verified Moodle origin+stable user ID, signed
-        // to WEB and rechecked under lock. Username need not equal WEB.USUARI.
-        // This UI check is only advisory; POST, binding and issuer reauthorize.
-        ;
+        && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true);
 ?>
 <tr><td><?= $html($course['CURS']) ?></td><td><?= $html($course['MES']) ?>/<?= $html($course['ANY']) ?></td><td><?= $html($course['ID']) ?></td><td>
 <?php if ($canPay): ?><button type="button" class="payInsc" data-idpag="<?= $html($course['IDPAG']) ?>">Continuar el pagament</button>
