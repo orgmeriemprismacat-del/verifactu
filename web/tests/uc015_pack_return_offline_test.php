@@ -94,7 +94,7 @@ try {
     yes(PayPackReturnContext::resolve($viewB)['idpag'] === 951, 'other view survives expiry');
     $uuid = '00000000-0000-4000-8000-000000000011';
     $payload = ['ok'=>true,'payment'=>['ds_order'=>'123456789012','idpag'=>950,
-        'source_type'=>'PACK','status'=>'CONFIRMED','uuid_intent'=>$intentUuid,'uuid_payment'=>$uuid,'invoice_count'=>2]];
+        'source_type'=>'PACK','status'=>'CONFIRMED','uuid_intent'=>$intentUuid,'uuid_payment'=>$uuid,'invoice_count'=>2,'document_status'=>'NOT_CHECKED']];
     $called = 0;
     $transport = function (string $url, string $body, array $headers) use (&$called, $payload, $intentUuid): array {
         ++$called;
@@ -123,7 +123,33 @@ try {
     $wrong = $payload; $wrong['payment']['status']='UNSUPPORTED';
     no(fn()=>(new PayPackStatusClient(static fn()=>['status'=>200,'body'=>json_encode($wrong)]))->read('123456789012',950,$intentUuid),'unknown status');
     yes((new PayPackStatusClient(static fn()=>['status'=>200,'body'=>json_encode(['ok'=>true,'payment'=>[
-        'ds_order'=>'123456789012','idpag'=>950,'uuid_intent'=>$intentUuid,'source_type'=>'PACK','status'=>'REVIEW']])]))->read('123456789012',950,$intentUuid)['status']==='REVIEW', 'review does not require invoice');
+        'ds_order'=>'123456789012','idpag'=>950,'uuid_intent'=>$intentUuid,'source_type'=>'PACK','status'=>'REVIEW', 'uuid_payment'=>null, 'invoice_count'=>0, 'document_status'=>'NOT_CHECKED']])]))->read('123456789012',950,$intentUuid)['status']==='REVIEW', 'review does not require invoice');
+    // Non-confirmed states must NEVER be accepted with evidence of a charge.
+    // Otherwise a browser could be told to retry a payment already processed.
+    $wrong = $payload;
+    $wrong['payment']['status'] = 'REJECTED';
+    no(fn()=>(new PayPackStatusClient(static fn()=>['status'=>200,'body'=>json_encode($wrong)]))->read('123456789012',950,$intentUuid),
+        'REJECTED with a payment must fail closed');
+    $wrong['payment']['status'] = 'CANCELLED';
+    no(fn()=>(new PayPackStatusClient(static fn()=>['status'=>200,'body'=>json_encode($wrong)]))->read('123456789012',950,$intentUuid),
+        'CANCELLED with a payment must fail closed');
+    $wrong['payment']['status'] = 'PENDING';
+    no(fn()=>(new PayPackStatusClient(static fn()=>['status'=>200,'body'=>json_encode($wrong)]))->read('123456789012',950,$intentUuid),
+        'PENDING with a payment must fail closed');
+    $wrong = $payload;
+    $wrong['payment']['document_status'] = 'READY';
+    no(fn()=>(new PayPackStatusClient(static fn()=>['status'=>200,'body'=>json_encode($wrong)]))->read('123456789012',950,$intentUuid),
+        'PDF READY cannot be inferred from receipt status');
+    $wrong = $payload;
+    unset($wrong['payment']['document_status']);
+    no(fn()=>(new PayPackStatusClient(static fn()=>['status'=>200,'body'=>json_encode($wrong)]))->read('123456789012',950,$intentUuid),
+        'document status must be explicit');
+    $wrong = $payload;
+    $wrong['payment']['status'] = 'REVIEW';
+    $wrong['payment']['uuid_payment'] = null;
+    $wrong['payment']['invoice_count'] = 1;
+    no(fn()=>(new PayPackStatusClient(static fn()=>['status'=>200,'body'=>json_encode($wrong)]))->read('123456789012',950,$intentUuid),
+        'REVIEW must not contain an invoice count');
     no(fn()=>(new PayPackStatusClient(static fn()=>['status'=>503,'body'=>''] ))->read('123456789012',950,$intentUuid),'unavailable SIF');
     putenv('SIF_INTERNAL_API_BASE_URL=https://www.prisma.cat');
     no(fn()=>$client->read('123456789012',950,$intentUuid),'cross-environment SIF disallowed');
