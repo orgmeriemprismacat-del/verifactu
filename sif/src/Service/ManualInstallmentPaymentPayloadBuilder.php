@@ -34,7 +34,7 @@ final class ManualInstallmentPaymentPayloadBuilder
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => $amount,
-                'allocation_type' => $this->optionalString($input, ['allocation_type'], 'INSTALLMENT_PAYMENT'),
+                'allocation_type' => $this->installmentAllocationType($input),
             ]],
         ];
 
@@ -83,8 +83,29 @@ final class ManualInstallmentPaymentPayloadBuilder
             $this->idempotencyKey($idInsc,$amount,$date,$user)),0,40);
     }
 
+    /**
+     * UC-023 must never let a caller relabel an installment as an ordinary
+     * invoice allocation: the repository enforces inscription ownership only
+     * for INSTALLMENT_PAYMENT.
+     */
+    private function installmentAllocationType(array $input): string
+    {
+        $provided = $this->optional($input, ['allocation_type']);
+        if ($provided !== null
+            && (!is_string($provided)
+                || !in_array(trim($provided), ['', 'INSTALLMENT_PAYMENT'], true))
+        ) {
+            throw SifException::validation('Invalid installment allocation type');
+        }
+
+        return 'INSTALLMENT_PAYMENT';
+    }
+
     private function amount(mixed $value): string
     {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            throw SifException::validation('Invalid installment amount');
+        }
         $raw = trim((string) $value);
         if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $raw) !== 1) {
             throw SifException::validation('Invalid installment amount');
@@ -102,11 +123,31 @@ final class ManualInstallmentPaymentPayloadBuilder
     private function requiredInt(array $data, array $keys, string $label): int
     {
         $value = $this->required($data, $keys, $label);
-        if (!is_numeric($value) || (int) $value <= 0) {
+        if (is_int($value)) {
+            if ($value > 0) {
+                return $value;
+            }
+
             throw SifException::validation("Invalid {$label}");
         }
 
-        return (int) $value;
+        if (!is_string($value)) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        $raw = trim($value);
+        if (preg_match('/^[1-9][0-9]*$/D', $raw) !== 1) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        $max = (string) PHP_INT_MAX;
+        if (strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            throw SifException::validation("Invalid {$label}");
+        }
+
+        return (int) $raw;
     }
 
     private function requiredString(array $data, array $keys, string $label): string

@@ -39,7 +39,9 @@ final class InstallmentPaymentAuditTrail
             throw SifException::unauthorized('Installment audit requires actor role');
         }
 
-        $operationId = trim((string) ($input['operation_id'] ?? ''));
+        $operationId = $this->text($this->firstPresent(
+            $input, ['operation_id', 'installment_id', 'external_event_id', 'receipt_id']
+        ));
         $correlationId = $operationId !== '' ? $operationId : $requestId;
 
         $actorType = strtoupper(trim((string) ($actor['actor_type'] ?? 'HUMAN')));
@@ -56,8 +58,12 @@ final class InstallmentPaymentAuditTrail
             'source_environment' => $this->environment,
             'source_channel' => $sourceChannel,
             'occurred_at' => $this->now(),
-            'inscription_id' => (int) ($input['id_insc'] ?? 0),
-            'amount' => trim((string) ($input['amount'] ?? '')),
+            // Match the builder's alias precedence, including an explicit null.
+            // Invalid input is audited without inventing a different enrollment.
+            'inscription_id' => $this->inscriptionId($this->firstPresent(
+                $input, ['id_insc', 'id_inscripcio', 'inscription_id']
+            )),
+            'amount' => $this->text($this->firstPresent($input, ['amount', 'import', 'pagament'])),
             'external_receipt_hash' => $this->externalReceiptHash($input),
         ];
     }
@@ -108,9 +114,20 @@ final class InstallmentPaymentAuditTrail
         $uuidFactura = trim((string) ($result['uuid_factura'] ?? ''));
         $paymentKey = trim((string) ($paymentPayload['idempotency_key'] ?? ''));
 
-        if ($uuidPayment === '' || $uuidFactura === '' || $paymentKey === '') {
+        $inscriptionId = $this->inscriptionId($paymentPayload['inscription_id'] ?? null);
+        $amount = $paymentPayload['amount'] ?? null;
+        if ($uuidPayment === '' || $uuidFactura === '' || $paymentKey === ''
+            || $inscriptionId === null || !is_string($amount)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount) !== 1
+            || $amount === '0.00'
+        ) {
             throw SifException::validation('Installment audit terminal result is incomplete');
         }
+
+        // A terminal describes the validated ledger payload, not browser aliases
+        // or a stale REQUESTED context. No payment identity/hash is rewritten.
+        $context['inscription_id'] = $inscriptionId;
+        $context['amount'] = $amount;
 
         $terminalAction = $reused ? 'IDEMPOTENCY_REUSE' : 'CREATE';
         $terminalResult = $reused ? 'REUSED' : 'SUCCEEDED';
@@ -263,13 +280,50 @@ final class InstallmentPaymentAuditTrail
 
     private function externalReceiptHash(array $input): ?string
     {
-        $value = trim((string) (
-            $input['ds_order']
-            ?? $input['reference']
-            ?? ''
-        ));
+        $value = $this->text($this->firstPresent($input, ['ds_order', 'dsOrder']));
+        if ($value === '') {
+            $value = $this->text($this->firstPresent(
+                $input, ['reference', 'referencia', 'referencia_bancaria']
+            ));
+        }
 
         return $value === '' ? null : hash('sha256', $value);
+    }
+
+    private function firstPresent(array $input, array $keys): mixed
+    {
+        foreach ($keys as $key) {
+            if (array_key_exists($key, $input)) {
+                return $input[$key];
+            }
+        }
+        return null;
+    }
+
+    private function text(mixed $value): string
+    {
+        return is_string($value) || is_int($value) || is_float($value)
+            ? trim((string) $value)
+            : '';
+    }
+
+    private function inscriptionId(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (!is_string($value)) {
+            return null;
+        }
+        $raw = trim($value);
+        $max = (string) PHP_INT_MAX;
+        if (preg_match('/^[1-9][0-9]*$/D', $raw) !== 1
+            || strlen($raw) > strlen($max)
+            || (strlen($raw) === strlen($max) && strcmp($raw, $max) > 0)
+        ) {
+            return null;
+        }
+        return (int) $raw;
     }
 
     private function normalizeEnvironment(string $environment): string

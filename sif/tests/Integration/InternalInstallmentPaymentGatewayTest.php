@@ -49,13 +49,16 @@ final class InternalInstallmentPaymentGatewayTest
         Assert::same(true, $result['ok']);
         Assert::same(false, $result['idempotency_reused']);
 
-        $providerRef = (string) $db->query(
+        $providerRef = $db->query(
             'SELECT PROVIDER_REF FROM payment_transaction LIMIT 1'
         )->fetchColumn();
         Assert::same(
-            'FRACCIO|ID_INSC:10|EVENT:MANUAL-EVENT-001',
+            null,
             $providerRef
         );
+        Assert::same('TRF-AUDIT-001', $db->query(
+            'SELECT REFERENCIA_BANCARIA FROM payment_transaction LIMIT 1'
+        )->fetchColumn());
 
         $retry = $gateway->register(
             $db,

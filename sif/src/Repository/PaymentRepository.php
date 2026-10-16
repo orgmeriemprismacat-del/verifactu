@@ -476,7 +476,7 @@ final class PaymentRepository
         $hasInstallment = false;
         foreach ($allocations as $allocation) {
             if (is_array($allocation)
-                && (string) ($allocation['allocation_type'] ?? '') === 'INSTALLMENT_PAYMENT') {
+                && strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) === 'INSTALLMENT_PAYMENT') {
                 $hasInstallment = true;
                 break;
             }
@@ -493,7 +493,7 @@ final class PaymentRepository
 
         foreach ($allocations as $allocation) {
             if (!is_array($allocation)
-                || (string) ($allocation['allocation_type'] ?? '') !== 'INSTALLMENT_PAYMENT') {
+                || strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) !== 'INSTALLMENT_PAYMENT') {
                 continue;
             }
 

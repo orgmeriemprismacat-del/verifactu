@@ -211,17 +211,23 @@ final class ManualInstallmentPaymentServiceTest
             Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
         );
 
-        $transfer = new ManualPaymentService(
-            new ManualPaymentInvoiceRepository(),
-            new ManualPaymentPayloadBuilder(),
-            RegisterPaymentTest::paymentServiceFor($db)
-        );
-
-        $existing = $transfer->registerByUuid($db, $invoice['uuid_factura'], [
+        // Cross-channel reuse preserves the original installment semantics;
+        // an ordinary INVOICE_PAYMENT is not silently relabelled.
+        $existing = RegisterPaymentTest::paymentServiceFor($db)->registerPayment([
+            'idempotency_key' => 'TRANSFER|UC023|001',
+            'movement_type' => 'CHARGE',
+            'method' => 'TRANSFERENCIA',
+            'source_channel' => 'INTRANET',
             'amount' => '40.00',
             'movement_date' => '2026-06-12',
             'reference' => 'TRF-UC023-001',
             'bank' => 'CAIXA',
+            'inscription_id' => 10,
+            'allocations' => [[
+                'uuid_factura' => $invoice['uuid_factura'],
+                'amount' => '40.00',
+                'allocation_type' => 'INSTALLMENT_PAYMENT',
+            ]],
         ]);
 
         $result = $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
@@ -293,10 +299,11 @@ final class ManualInstallmentPaymentServiceTest
             'amount' => '40.00',
             'movement_date' => '2026-06-12',
             'ds_order' => '123456789012',
+            'inscription_id' => 10,
             'allocations' => [[
                 'uuid_factura' => $invoice['uuid_factura'],
                 'amount' => '40.00',
-                'allocation_type' => 'INVOICE_PAYMENT',
+                'allocation_type' => 'INSTALLMENT_PAYMENT',
             ]],
         ]);
 
@@ -314,6 +321,32 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same($existing['uuid_payment'], $result['uuid_payment']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_external_receipt_claim')->fetchColumn());
+    }
+
+    public function testRejectsOrdinaryReceiptRelabellingWithoutDuplicatingPayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $transfer = new ManualPaymentService(
+            new ManualPaymentInvoiceRepository(), new ManualPaymentPayloadBuilder(),
+            RegisterPaymentTest::paymentServiceFor($db)
+        );
+        $existing = $transfer->registerByUuid($db, $invoice['uuid_factura'], [
+            'amount' => '40.00', 'movement_date' => '2026-06-12',
+            'reference' => 'TRF-UC023-ORDINARY', 'bank' => 'CAIXA',
+        ]);
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
+                'amount' => '40.00', 'movement_date' => '2026-06-12', 'id_insc' => 10,
+                'user' => 'adam', 'reference' => 'TRF-UC023-ORDINARY', 'operation_id' => 'ORDINARY-REUSE',
+            ]);
+        }, 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same($existing['uuid_payment'], $db->query('SELECT UUID_PAYMENT FROM payment_transaction')->fetchColumn());
+        Assert::same('INVOICE_PAYMENT', $db->query('SELECT TIPUS_ASSIGNACIO FROM payment_allocation')->fetchColumn());
     }
 
     public function testRejectsUnknownInvoiceBeforeRegisteringInstallment(): void
