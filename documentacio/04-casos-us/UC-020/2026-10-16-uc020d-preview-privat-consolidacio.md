@@ -1,3 +1,32 @@
+# Revalidació del diagnòstic de coherència · 16/10/2026, main 16e9b300
+
+> **Estat del nou lot: implementat només a la PR #956, no fusionat ni desplegat.** Es preserven més avall els talls històrics. No considerar 21 proves pures com a prova MySQL/Redsys ni com un GO de la UC-020d.
+
+## Defectes corregits en aquest increment
+
+1. **Snapshot únic orfe:** la consulta anterior partia de `promocions` i no podia veure un `course_enrollment_pricing_snapshot` de tipus `UNIQUE` amb `PROMOTION_REF_ID=NULL` o apuntant a una promoció absent. Un segon SELECT sobre snapshots (LEFT JOIN de promotors) en compta els casos sense dades personals; els snapshots `MEETING` no es consideren orfes de promoció d'ús únic.
+2. **Codi duplicat:** un tercer SELECT agrupa `promocions.CODI_DESCOMPTE` (mateixa semàntica de comparació que la col·lació de la BD) i compta grups duplicats. Aquesta situació és rellevant perquè el validador de checkout rebutja qualsevol codi que no retorni exactament una fila.
+3. **Mètriques invàlides:** `CoursePromotionClaimAudit::summarizeIntegrity` rebutja resultats absents, nuls o negatius en comptes de declarar una integritat correcta fictícia.
+
+Els dos comptadors es mostren sota `global_integrity.counts` i una bandera independent `global_integrity.requires_review`. **Mai es retorna el codi, titular, IDPAG, DNI o identificador de matrícula.** L'script segueix exigint `--read-only`, un entorn WEB no productiu i `START TRANSACTION READ ONLY`; no s'ha canviat cap DDL ni s'ha afegit cap UPDATE/DELETE.
+
+## Evidència del lot (separar graus)
+
+| Comprovació | Estat |
+| --- | --- |
+| PHP 8.4 `php -l` als tres PHP del diagnòstic | **PASS** |
+| `php web/tests/run-uc020d-claim-audit-pure.php` | **21/21 PASS** (abans 16) |
+| Tres SELECT extrets literalment del script, dades sintètiques SQLite en memòria | **PASS**: 2 snapshots UNIQUE orfes, 1 grup de codis duplicats, exclusió de MEETING |
+| Coincidència de `git hash-object` dels PHP locals amb blobs publicats a la PR | **PASS**: policy `a05a348830bf186e01ba5294537f2193bb1cc82b`, script `105e1111aa326dc79d8734b371bc61e6af71c5d9`, test `ec31848a256d1366939d2a8a0fc4a50404503e60` |
+| Execució del script amb MySQL 8 o dades WEB-DEV/PRE | **NO EXECUTAT** |
+| Concurrència / flags / WEB-PAY-SIF / Redsys / facturació i notificacions | **NO EXECUTAT** |
+
+**Regles preservades:** una matrícula sense pagament no caduca automàticament (decisió UC-106 al seu front); `USED=1` o `PAGAMENT>0` WEB no acrediten cobrament SIF. Els casos `REVIEW` indiquen investigació, **no autorització per alliberar un codi ni escriure a la BD**.
+
+**Dependències sense duplicar:** #957 és el front de preview privat; #900 és el front de `web/ajax/enviarInscripcio.php`; #933/UC-106 tracta matrícula persistent; #939 tracta integració. No s'ha tocat cap d'aquests fitxers. La PR #956 segueix parcial i en draft.
+
+---
+
 ## Ampliació de verificació del diagnòstic · 16/10/2026
 
 - **PASS**: SQL del diagnòstic extret del fitxer publicat, comprovat amb sis files sintètiques en SQLite en memòria (agrupació, claim sense snapshot, impagat, pagament legacy positiu, discrepància IDPAG, dos snapshots). Això acredita la semàntica de SELECT en SQLite, **no** una execució MySQL 8 ni entorn WEB.
