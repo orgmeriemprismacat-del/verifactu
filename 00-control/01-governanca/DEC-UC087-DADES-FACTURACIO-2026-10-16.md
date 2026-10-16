@@ -29,6 +29,16 @@ El perfil de facturació del **receptor fiscal real** recull:
 
 Al tall `main@e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7`, `LegacyCourseInvoicePayloadBuilder::billing()` i `InvoiceRepository` tenen fallback `ES`. `InvoicePayloadValidator` comprova presència de nom/NIF, no país/tipus. `LegacyCourseInvoicePayloadBuilder::confirmedBilling()` exigeix `cp` i `email` en la confirmació UC-014; aquests requisits operatius actuals no són, per això sol, obligacions fiscals generals. Cal verificar l'entrada signada, notificacions i consumidors abans de tocar-ne cap.
 
-**Traça:** [UC-087, dossier d'auditoria](../../documentacio/04-casos-us/UC-087/00-auditoria-frontera-receptor-estranger-2026-10-16.md); PR #942 (documentació en branca). Relacions UC-069 (confirmació), UC-074/093 (correcció després d'emetre); no encavalcar PR #856.
+## Desenvolupament defensiu (sense aprovar una nova política fiscal)
 
-**Lliurament:** DOCUMENTAT EN BRANCA; IMPLEMENTACIÓ nova: NO; proves automàtiques: NO EXECUTADES; entorn/hosting: NO VERIFICAT; DESPLEGAT: NO. Cap migració, flag, desplegament o fusió autoritzat.
+L'auditoria de `main@ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1` acredita una incompatibilitat: els confirmadors fiscals PAY/SIF acceptaven identificadors de 5 a 20 caràcters, però el mapper oficial AEAT únicament emet `Destinatarios.IDDestinatario.NIF` i exigeix nou caràcters. No classifica documents estrangers amb `IDOtro/IDType`.
+
+La PR #942 introdueix el guard pur `FiscalRecipientIdentificationBoundary`, usat abans de la intenció PAY/SIF, al validador de factura i abans de congelar i registrar l'AEAT. Manté `ES` per defecte si falta el país; mai sobreescriu un país declarat. Si és no-ES, bloqueja temporalment la **via protegida de facturació/cobrament** fins que hi hagi classificació fiscal aprovada. **És un límit d'implementació provisional, NO una exclusió funcional aprovada de residents estrangers**: un resident a França amb NIF espanyol legítim podria resultar blocat, perquè avui no hi ha dada autoritativa del tipus de document. No s'infereix mai que una residència estrangera implica tenir un document estranger.
+
+Aquest guard no implementa el suport a receptors estrangers. El disseny de `NIF` espanyol amb residència exterior versus `IDOtro`, el valor del tipus documental i el contracte de dades estan **PENDENTS DE DECISIÓ / VALIDACIÓ FISCAL**. Les factures i els intents Redsys existents són immutables, i els pagaments ja realitzats es concilien separadament; cap devolució fictícia.
+
+**Proves**: test pur del guard i lint PHP 8.4.24 **13/13 PASS**, byte a byte amb blob de Git `10263056decb6caf5126380fd0925bafe211be2d`. Runner integrat sense executar. El workflow #38830609691, job #116748277700, conclou `failure` però sense cap `step` executat: incidència CI, **NO EXECUTAT** el PHP. MySQL, HTTP, Redsys, PDF, AEAT, SMTP, PRE i PROD continuen NO EXECUTATS.
+
+**Traça:** [Dossier UC-087](../../documentacio/04-casos-us/UC-087/00-auditoria-frontera-receptor-estranger-2026-10-16.md), [evidència parcial](../../documentacio/05-proves-i-evidencies/UC-087/2026-10-16-frontera-identificacio-no-db.md), [PR #942](https://github.com/orgmeriemprismacat-del/verifactu/pull/942). No tocar fronts #944 (UC-069), #945 (UC-128), #856 (F-01). Correccions postemissió UC-074/093.
+
+**Estat:** documentat i **codi defensiu en branca**, no integrat. Sense merge, desplegament, flags, BD ni FTP. UC-087 NO ACABADA.
