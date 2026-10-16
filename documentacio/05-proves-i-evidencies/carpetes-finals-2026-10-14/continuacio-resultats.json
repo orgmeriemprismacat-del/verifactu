@@ -1,0 +1,128 @@
+{
+  "scope": "actual builder with synthetic manifests and Node inspector doubles; NOT full repository/WEB/PAY acceptance",
+  "reviewed_main": "7cb5a00398477989263df7ad8bc51eb1a85dcbe8",
+  "previous_pr_head": "4b03f62348810f32d61766b3cb5b8d235a6f3c56",
+  "main_delta_since_previous_pr_base": {
+    "ahead_by": 41,
+    "modified_targets_overlap": false
+  },
+  "baseline_blobs": {
+    "sif/scripts/build-pay-dev-overlay.cjs": "ebc6c93f03f4534cd4cfc47148d9afa1b7d2c24a",
+    "documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md": "e2503bfe99aa04cc72e62436e8f1af5113870abd",
+    ".github/workflows/pay-domain-tests.yml": "b831312cf39ecf07bbf2e6e30695e534d6e35dab"
+  },
+  "node": "v22.16.0",
+  "command": "node web/tests/pay_domain_release_safety_test.cjs",
+  "baseline": {
+    "exit_code": 1,
+    "passed": 10,
+    "failed": 20,
+    "total": 30,
+    "failed_cases": [
+      "real source guide has no unresolved markers",
+      "clean guide copied byte-for-byte with provenance and hash",
+      "reject guide marker: start",
+      "reject guide marker: separator",
+      "reject guide marker: end",
+      "reject guide marker: diff3 ancestor",
+      "reject guide marker: extended",
+      "reject guide marker: CRLF",
+      "reject guide marker: BOM",
+      "reject guide marker: indented",
+      "reject complete conflicted block",
+      "reject missing guide before output",
+      "reject empty guide before output",
+      "reject non-UTF8 guide before output",
+      "reject guide symlink before output",
+      "reject guide directory escape before output",
+      "missing required dependency still prevents completeness",
+      "web JSON true with exit 7 cannot certify completeness",
+      "sif JSON true with exit 7 cannot certify completeness",
+      "terminated inspector cannot certify completeness"
+    ]
+  },
+  "candidate": {
+    "exit_code": 0,
+    "passed": 30,
+    "failed": 0,
+    "total": 30,
+    "cases": [
+      "real source guide has no unresolved markers",
+      "clean guide copied byte-for-byte with provenance and hash",
+      "reject guide marker: start",
+      "reject guide marker: separator",
+      "reject guide marker: end",
+      "reject guide marker: diff3 ancestor",
+      "reject guide marker: extended",
+      "reject guide marker: CRLF",
+      "reject guide marker: BOM",
+      "reject guide marker: indented",
+      "reject complete conflicted block",
+      "reject missing guide before output",
+      "reject empty guide before output",
+      "reject non-UTF8 guide before output",
+      "reject guide symlink before output",
+      "reject guide directory escape before output",
+      "inline marker quotation is not a conflict line",
+      "existing output is never overwritten",
+      "undeclared runtime is still rejected before output",
+      "missing source is still rejected",
+      "secret source is still rejected",
+      "complete requires both successful inspector processes",
+      "missing required dependency still prevents completeness",
+      "invalid WEB JSON prevents completeness",
+      "invalid SIF JSON prevents completeness",
+      "string true is not boolean proof",
+      "web JSON true with exit 7 cannot certify completeness",
+      "sif JSON true with exit 7 cannot certify completeness",
+      "terminated inspector cannot certify completeness",
+      "unavailable PHP inspector cannot certify completeness"
+    ]
+  },
+  "candidate_sources": {
+    "sif/scripts/build-pay-dev-overlay.cjs": {
+      "git_blob": "f99fbd0aaac15cb99321ad4df46a719c51b7f553",
+      "sha256": "13e88eb48e40f741fca088ca04b67a5e73dd00476194864288d8b01f72bea7eb"
+    },
+    "web/tests/pay_domain_release_safety_test.cjs": {
+      "git_blob": "92559db81d32fbfd4cea3465403162fe3f602dc1",
+      "sha256": "85beafa5ed02e67b963e614c71334505bc013d27db7c1da8a4aa3c791455d73c"
+    },
+    ".github/workflows/pay-domain-tests.yml": {
+      "git_blob": "6011f4adbf73f8655cbcad1ccc3e3f8083f825a4",
+      "sha256": "ba95c5a91eefa39305cb34cfa109a46c7bed530aec29cad74d3a4f6872fae08b"
+    },
+    "documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md": {
+      "git_blob": "f8a966ddfe6a95065aeaa5967c37f4fa6af80908",
+      "sha256": "f667d55283191e598edfa46131a47ee35a3f94dcd696d12d671fab6e472d6a5d"
+    }
+  },
+  "checks": {
+    "node_syntax": {
+      "passed": 2,
+      "files": [
+        "sif/scripts/build-pay-dev-overlay.cjs",
+        "web/tests/pay_domain_release_safety_test.cjs"
+      ]
+    },
+    "workflow_yaml_parse": true,
+    "existing_workflow_run_commands_preserved": true,
+    "conflict_blocks": 2,
+    "removed_marker_lines": 6,
+    "historical_text_on_both_sides_preserved": true
+  },
+  "not_executed": [
+    "Complete repository checkout or global dependency closure",
+    "Actual SIF and WEB PHP inspectors",
+    "Real full release generation",
+    "Whole PAY/SIF suites",
+    "MySQL",
+    "HTTP/browser",
+    "SMTP",
+    "Redsys",
+    "AEAT",
+    "FTP/hosting"
+  ],
+  "remote_ci": "not certified by these local results",
+  "deployment_performed": false
+}
