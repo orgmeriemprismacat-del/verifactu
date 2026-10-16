@@ -88,6 +88,32 @@ final class ManualInstallmentPaymentPayloadBuilderTest
         }
     }
 
+
+    public function testCanonicalInscriptionAliasesKeepTheSamePaymentIdentity(): void
+    {
+        $builder = new ManualInstallmentPaymentPayloadBuilder();
+        $payloads = [];
+
+        foreach (['id_insc', 'id_inscripcio', 'inscription_id'] as $alias) {
+            $payloads[] = $builder->forExistingInvoice(
+                '11111111-1111-4111-8111-111111111111',
+                [
+                    'amount' => '40.00',
+                    'movement_date' => '2026-06-12 10:30:00',
+                    $alias => '77',
+                    'user' => 'adam',
+                ]
+            );
+        }
+
+        foreach ($payloads as $payload) {
+            Assert::same(77, $payload['inscription_id']);
+            Assert::same($payloads[0]['idempotency_key'], $payload['idempotency_key']);
+            Assert::same($payloads[0]['provider_ref'], $payload['provider_ref']);
+            (new PaymentPayloadValidator())->validate($payload);
+        }
+    }
+
     public function testAcceptsCanonicalStringInstallmentInscription(): void
     {
         $payload = (new ManualInstallmentPaymentPayloadBuilder())->forExistingInvoice(
