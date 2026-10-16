@@ -72,6 +72,12 @@ final class SifPaymentWorkspace
 
     public static function decide(array $context, array $input): array
     {
+        foreach (['is_claim', 'is_installment'] as $flag) {
+            if (array_key_exists($flag, $input) && !is_bool($input[$flag])) {
+                throw new InvalidArgumentException('La marca ' . $flag . ' ha de ser booleana');
+            }
+        }
+
         $invoice = is_array($context['invoice'] ?? null) ? $context['invoice'] : [];
         if (($invoice['is_rectified_original'] ?? false) === true
             || ($invoice['is_rectificative'] ?? false) === true
@@ -146,15 +152,34 @@ final class SifPaymentWorkspace
             ];
         }
 
+        // Only a single SIF-resolved enrollment line with exact net coverage
+        // can be attributed without an operator-supplied distribution plan.
+        // The SIF rechecks the plan and the remaining capacity under locks.
+        $plan = [];
+        if (($input['is_installment'] ?? false) !== true) {
+            $attribution = self::ordinaryEnrollmentAttribution($context, $amount);
+            if (($attribution['requires_review'] ?? false) === true) {
+                return [
+                    'action' => 'REVIEW_ENROLLMENT_ATTRIBUTION',
+                    'route' => 'UC-002/UC-023',
+                    'mutation_allowed' => false,
+                    'reason' => $attribution['reason'],
+                    'amount' => $amount,
+                ];
+            }
+            $plan = $attribution['plan'];
+        }
+
         return [
             'action' => 'REGISTER_PAYMENT',
             'route' => self::routeForVariant(
                 (string) ($context['flow_variant'] ?? 'CURS'),
-                (bool) ($input['is_installment'] ?? false),
-                (bool) ($input['is_claim'] ?? false)
+                ($input['is_installment'] ?? false) === true,
+                ($input['is_claim'] ?? false) === true
             ),
             'mutation_allowed' => true,
             'amount' => $amount,
+            'enrollment_allocations' => $plan,
         ];
     }
 
@@ -194,8 +219,8 @@ final class SifPaymentWorkspace
         self::assertManualReceiptMetadata($method, $input);
 
         $movementDate = self::movementDate((string) ($input['movement_date'] ?? ''));
-        $isInstallment = (bool) ($input['is_installment'] ?? false);
-        $isClaim = (bool) ($input['is_claim'] ?? false);
+        $isInstallment = ($input['is_installment'] ?? false) === true;
+        $isClaim = ($input['is_claim'] ?? false) === true;
         $variant = (string) ($context['flow_variant'] ?? 'CURS');
 
         $allocationType = self::allocationType(
@@ -206,19 +231,23 @@ final class SifPaymentWorkspace
 
         $inscriptionId = 0;
         if ($isInstallment) {
-            $inscriptionId = (int) ($input['inscription_id'] ?? 0);
-            if ($inscriptionId <= 0) {
-                $enrollmentIds = array_values(array_filter(array_map(
-                    'intval',
-                    (array) ($context['enrollment_ids'] ?? [])
-                )));
-                if (count($enrollmentIds) === 1) {
-                    $inscriptionId = $enrollmentIds[0];
-                }
+            $chosen = $input['inscription_id'] ?? null;
+            $inscriptionId = self::positiveId($chosen) ?? 0;
+            $enrollmentIds = (array) ($context['enrollment_ids'] ?? []);
+            if ($chosen !== null && $inscriptionId === 0) {
+                throw new InvalidArgumentException('Inscripció del pagament fraccionat no vàlida');
             }
-            if ($inscriptionId <= 0) {
+            if ($inscriptionId === 0 && count($enrollmentIds) === 1) {
+                $inscriptionId = self::positiveId($enrollmentIds[0]) ?? 0;
+            }
+            if ($inscriptionId <= 0
+                || ($enrollmentIds !== [] && !in_array($inscriptionId, array_map(
+                    static fn (mixed $v): ?int => self::positiveId($v),
+                    $enrollmentIds
+                ), true))
+            ) {
                 throw new InvalidArgumentException(
-                    'Cal seleccionar la inscripció associada al pagament fraccionat'
+                    'Cal seleccionar una inscripció de la factura per al pagament fraccionat'
                 );
             }
         }
@@ -241,6 +270,9 @@ final class SifPaymentWorkspace
 
         if ($isInstallment) {
             $payload['inscription_id'] = $inscriptionId;
+        } elseif (($decision['enrollment_allocations'] ?? []) !== []) {
+            // Derived from SIF invoice/line/relations, never from browser input.
+            $payload['enrollment_allocations'] = $decision['enrollment_allocations'];
         }
 
         foreach ([
@@ -328,6 +360,137 @@ final class SifPaymentWorkspace
                 'Cal indicar una referència externa estable per evitar cobraments duplicats'
             );
         }
+    }
+
+    /**
+     * Pure projection-side preview of the governed UC-002 enrollment contract.
+     * The definitive authority remains PaymentEnrollmentFundAllocationService,
+     * which compares persisted invoice lines/assignments under an SIF transaction.
+     *
+     * @return array{requires_review: bool, plan: array, reason?: string}
+     */
+    private static function ordinaryEnrollmentAttribution(array $context, string $amount): array
+    {
+        $relations = $context['resolved_relations'] ?? ($context['relations'] ?? []);
+        $lines = $context['lines'] ?? [];
+        if (!is_array($relations) || !is_array($lines)) {
+            return self::attributionReview();
+        }
+
+        $sourceIds = [];
+        $linkedLineIds = [];
+        foreach ($relations as $relation) {
+            if (!is_array($relation)) {
+                return self::attributionReview();
+            }
+            if (strtoupper(trim((string) ($relation['SOURCE_TYPE'] ?? ''))) !== 'INSCRIPCIO') {
+                continue;
+            }
+            $relationType = strtoupper(trim((string) ($relation['RELATION_TYPE'] ?? '')));
+            if (!in_array($relationType, ['', 'ORIGIN'], true)) {
+                continue;
+            }
+            $id = self::positiveId($relation['SOURCE_ID'] ?? null);
+            if ($id === null) {
+                return self::attributionReview();
+            }
+            $sourceIds[$id] = true;
+            $lineId = self::positiveId($relation['ID_FACTURA_LINIA'] ?? null);
+            if ($lineId !== null) {
+                $linkedLineIds[$lineId][$id] = true;
+            }
+        }
+
+        foreach ($lines as $line) {
+            if (!is_array($line)) {
+                return self::attributionReview();
+            }
+            if (strtoupper(trim((string) ($line['SOURCE_TYPE'] ?? ''))) === 'INSCRIPCIO') {
+                $id = self::positiveId($line['SOURCE_ID'] ?? null);
+                if ($id === null) {
+                    return self::attributionReview();
+                }
+                $sourceIds[$id] = true;
+            }
+        }
+
+        // An ordinary invoice without any enrollment association uses the
+        // existing payment writer contract; SQL still checks enrollment coverage.
+        if ($sourceIds === []) {
+            return ['requires_review' => false, 'plan' => []];
+        }
+        if (strtoupper(trim((string) ($context['flow_variant'] ?? 'CURS'))) !== 'CURS'
+            || count($sourceIds) !== 1 || count($lines) !== 1
+        ) {
+            return self::attributionReview();
+        }
+
+        $idInsc = (int) array_key_first($sourceIds);
+        $line = $lines[0];
+        $lineId = self::positiveId($line['ID'] ?? null);
+        $uuid = trim((string) ($context['invoice']['uuid_factura'] ?? ''));
+        if ($lineId === null || $uuid === '' || self::cents($amount) <= 0) {
+            return self::attributionReview();
+        }
+        $type = strtoupper(trim((string) ($line['SOURCE_TYPE'] ?? '')));
+        $lineIdInsc = self::positiveId($line['SOURCE_ID'] ?? null);
+        $direct = $type === 'INSCRIPCIO' && $lineIdInsc === $idInsc;
+        $linked = isset($linkedLineIds[$lineId][$idInsc]);
+        if (!$direct && !$linked) {
+            return self::attributionReview();
+        }
+
+        // A separate discount, tax adjustment or second product line cannot
+        // be assigned to one enrollment by guessing its fiscal ownership.
+        $total = $context['financial']['total'] ?? null;
+        if ($total === null || !array_key_exists('TOTAL', $line)) {
+            return self::attributionReview();
+        }
+        try {
+            $lineTotalCents = self::cents(self::money($line['TOTAL']));
+            $invoiceTotalCents = self::cents(self::money($total));
+        } catch (InvalidArgumentException) {
+            return self::attributionReview();
+        }
+        if ($lineTotalCents <= 0 || $lineTotalCents !== $invoiceTotalCents) {
+            return self::attributionReview();
+        }
+
+        return [
+            'requires_review' => false,
+            'plan' => [[
+                'uuid_factura' => $uuid,
+                'inscription_id' => $idInsc,
+                'amount' => $amount,
+                'order' => 1,
+            ]],
+        ];
+    }
+
+    private static function attributionReview(): array
+    {
+        return [
+            'requires_review' => true,
+            'plan' => [],
+            'reason' => 'La factura té atribució per inscripció ambigua o no verificada; cal una distribució autoritativa abans de cobrar.',
+        ];
+    }
+
+    private static function positiveId(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (!is_string($value) || preg_match('/^[1-9]\d*$/D', $value) !== 1) {
+            return null;
+        }
+        $maximum = (string) PHP_INT_MAX;
+        if (strlen($value) > strlen($maximum)
+            || (strlen($value) === strlen($maximum) && strcmp($value, $maximum) > 0)
+        ) {
+            return null;
+        }
+        return (int) $value;
     }
 
     private static function enrollmentIds(array $relations): array
