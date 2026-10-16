@@ -32,3 +32,12 @@ Origen del motor a main: #1001; en aquest front propietari #976 també hi trebal
 **Estats:** DOCUMENTAT i IMPLEMENTAT al front #976; TESTS CODIFICATS però execució remota completa no acreditada; PROVAT només el micro-probe PHP específic; INTEGRAT a main: encara NO per aquest guard; ENTORN/DESPLEGAT: NO. Les proves de banc/BD/HTTP corresponen a la fase final acordada i no condicionen la publicació de codi.
 
 **Control de fonts exactes ampliat:** [evidència JSON de 14/14 comprovacions estàtiques de propietaris](../../05-proves-i-evidencies/UC-112/2026-10-16-locked-reread-owner-static.json), amb els blobs del runtime/fixtures/manifest/hook GRUP/PACK. No s'ha executat la suite completa ni s'ha fet cap fusió per obtenir aquest resultat.
+
+
+## Continuació · replay bancari i venciment explícit GRUP
+
+**Correcció propietària de replay**: `VerifiedIntentRetirementService.php` commit `f62802f15878afc0f113ad5ef5fb6f7812efb206`, blob `698585c38ab158ac98e9f1f7cb609c59b2ae238a`. Abans de declarar idempotent una retirada anterior es reconsulta, sota el lock d'ordre, el journal signat, la notificació, el cobrament, la reclamació externa i la cua; qualsevol evidència nova força reconciliació (409) sense repetir el cobrament. El replay exigeix també DS_ORDER, UUID_OPERATION, IDPAG, SOURCE_TYPE i SOURCE_ID exactes en el ledger. No canvia el comprovant bancari d'origen, cap factura o matrícula.
+
+**Venciment GRUP**: commit `9c7bc60c26b77532e4dde9e68c1942ae8bfab12c`, blob `7f0d902c14797b37bec423214a1554faa11ae99c`. Exclusivament `EXPIRES_AT === null` és l'excepció històrica; buit, camp absent, espais, data impossible i valor no textual són conflicte. Nou test unitari de reús en `Uc112GroupIntentReuseExpiryTest.php` blob `8e82df077b433bf7a65a04963e59f90b02af9593` (9 mètodes). Proves afegides al motor: `Uc112VerifiedCourseIntentRetirementTest.php` 34 mètodes i `Uc112VerifiedSharedIntentRetirementTest.php` 29 mètodes. Les dues suites encara no s'han executat sobre un checkout complet.
+
+**Evidència local acotada**: 32/32 PASS PHP 8.4.24 de l'extracte de replay, amb ledger fals i cinc fonts de conflicte, i 30/30 casos del fragment de caducitat GRUP en tres zones horàries, lint PASS. Les proves executen fragments extrets (no la classe productiva completa ni MySQL). El workflow del motor ha produït failure amb `steps=null` i logs absents: **CI_BLOCKED**, no FAIL funcional. Cap merge, DDL, flags o desplegament.
