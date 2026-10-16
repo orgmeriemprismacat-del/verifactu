@@ -19,6 +19,9 @@ final class JasomNovicePaymentGate
             throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
         }
 
+        // A CURS checkout must never rebind one durable IDPAG to a different
+        // enrollment, including a sibling now marked inactive. PACK/GRUP
+        // shared-order flows are separate. This is a read-only guard.
         $stmt = $db->prepare(
             "SELECT i.ID, i.CURS, c.NOM_CURS, i.A_PAGAR, i.PAGAMENT, i.FRACCIONAT, i.TIPUS_DESC, i.VALID_DESC, r.ID, r.VALIDAT
              FROM inscripcions i
@@ -26,6 +29,10 @@ final class JasomNovicePaymentGate
              LEFT JOIN curs c ON c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS
              WHERE i.IDPAG = ?
                AND i.`INSC CURS` IN ('0', '1', 'M')
+               AND NOT EXISTS (
+                   SELECT 1 FROM inscripcions other
+                   WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID
+               )
              LIMIT 2"
         );
         $stmt->bind_param('s', $idpag);
