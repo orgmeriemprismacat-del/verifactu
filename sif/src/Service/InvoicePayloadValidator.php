@@ -67,8 +67,8 @@ final class InvoicePayloadValidator
             $payload['billing'][$key] = trim($payload['billing'][$key]);
         }
 
-        // All full invoices/rectifications must be representable by the current
-        // official AEAT recipient identifier field before any fiscal write.
+        // Full invoices/rectifications require classified AEAT NIF or IDOtro
+        // before fiscal writes. Unapproved IDOtro issuance fails closed.
         // F2 (simplified invoice) remains outside this recipient-specific guard.
         if ($payload['type'] !== 'F2') {
             FiscalRecipientIdentificationBoundary::assertReadyToIssue($payload['billing']);
