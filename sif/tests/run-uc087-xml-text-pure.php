@@ -51,7 +51,32 @@ foreach ($blocked as $label => $value) {
     }
     ++$passes;
 }
-if ($passes !== 25) {
+// A province abroad is optional, but a SUPPLIED value must be XML-safe.
+// These cases are run against the same pure predicate the factory invokes.
+$optionalAllowed = [
+    'null foreign province' => null,
+    'empty foreign province' => '',
+    'accented foreign province' => 'Île-de-France',
+];
+$optionalBlocked = [
+    'NBSP-only supplied province' => "\u{00A0}",
+    'zero-width supplied province' => "\u{200B}",
+    'XML NUL in supplied province' => "Par\x00is",
+    'XML U+FFFE in supplied province' => "Par\u{FFFE}is",
+];
+foreach ($optionalAllowed as $label => $value) {
+    if (!Guard::isAbsentOrMeaningful($value)) {
+        throw new RuntimeException('UC087 rejected optional province: ' . $label);
+    }
+    ++$passes;
+}
+foreach ($optionalBlocked as $label => $value) {
+    if (Guard::isAbsentOrMeaningful($value)) {
+        throw new RuntimeException('UC087 admitted malformed optional province: ' . $label);
+    }
+    ++$passes;
+}
+if ($passes !== 32) {
     throw new RuntimeException('UC087 XML text test count changed');
 }
-echo "UC087 XML text guard: {$passes}/25 PASS, 0 FAIL\n";
+echo "UC087 XML text guard: {$passes}/32 PASS, 0 FAIL\n";
