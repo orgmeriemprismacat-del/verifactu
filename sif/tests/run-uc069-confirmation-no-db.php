@@ -25,7 +25,7 @@ $payload = [
         ['concept' => 'Curs', 'total' => '80.00', 'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1'],
     ],
     'relations' => [['source_type' => 'INSCRIPCIO', 'source_id' => 11]],
-    'uc004_context' => ['billing_entity_id' => 7, 'inscription_ids' => [11]],
+    'uc004_context' => ['billing_entity_id' => 7, 'inscription_ids' => [11], 'billing_province_source' => 'OPERATOR_DECLARED'],
 ];
 $hash = (new PayloadIdempotencyValidator())->calculateHash($payload);
 $prepared = ['payload' => $payload, 'fingerprint' => $hash];
@@ -132,6 +132,14 @@ $check('changing accepted province requires a fresh preview', static function ()
         throw new RuntimeException('Changed province not frozen into confirmation');
     }
 });
+$check('Unproven province from another record is rejected', static function () use ($prepared, $actor, $mustDeny): void {
+    $changed = $prepared;
+    unset($changed['payload']['uc004_context']['billing_province_source']);
+    $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+    $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $changed, $changed['fingerprint'], 'operador-test', $actor
+    ), 422);
+});
 $check('country code must be provided precisely', static function () use ($prepared, $actor, $mustDeny): void {
     foreach (['', 'E', 'ESP', '1S'] as $country) {
         $changed = $prepared;
@@ -161,4 +169,4 @@ $check('no audit or version for unidentified invoice', static function () use ($
 });
 
 printf("UC-069 no-db: %d PASS / %d FAIL\n", $passed, $failed);
-exit($failed === 0 && $passed === 11 ? 0 : 1);
+exit($failed === 0 && $passed === 12 ? 0 : 1);
