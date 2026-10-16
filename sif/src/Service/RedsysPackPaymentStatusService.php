@@ -35,6 +35,7 @@ final class RedsysPackPaymentStatusService
             : null;
         $charges = [];
         $allocations = [];
+        $funds = [];
         if (is_array($job) && strtoupper((string) ($job['STATUS'] ?? '')) === 'PROCESSED') {
             // A PROCESSED job is necessary but not sufficient. A charge without
             // complete fiscal allocation must never be shown as CONFIRMED.
@@ -56,10 +57,22 @@ final class RedsysPackPaymentStatusService
                 $statement->execute([(string) $charges[0]['UUID_PAYMENT']]);
                 $allocations = $statement->fetchAll(\PDO::FETCH_ASSOC);
                 if (count($allocations) > 1000) $allocations = [];
+                $statement = $db->prepare(
+                    "SELECT fm.UUID_FACTURA, fm.IMPORT, fm.ID_INSC_DESTI,
+                            fm.CURRENCY, fl.SOURCE_TYPE, fl.SOURCE_ID
+                       FROM enrollment_fund_movement fm
+                  LEFT JOIN factura_linia fl ON fl.ID = fm.ID_FACTURA_LINIA
+                       AND fl.UUID_FACTURA = fm.UUID_FACTURA
+                      WHERE fm.UUID_PAYMENT = ? AND fm.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
+                   ORDER BY fm.ID LIMIT 2001"
+                );
+                $statement->execute([(string) $charges[0]['UUID_PAYMENT']]);
+                $funds = $statement->fetchAll(\PDO::FETCH_ASSOC);
+                if (count($funds) > 2000) $funds = [];
             }
         }
         $result = PackReturnReceiptStatusPolicy::classify(
-            $intent, $notification, $job, $charges, $allocations
+            $intent, $notification, $job, $charges, $allocations, $funds
         );
         // Only the authenticated PAY service sees these correlation identifiers;
         // the browser adapter exposes the enumerated state, never fiscal IDs.
