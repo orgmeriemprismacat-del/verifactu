@@ -11,6 +11,54 @@ use Prisma\Sif\Service\PayloadIdempotencyValidator;
 /** Atomic UC-069 evidence bound to the *actual* invoice, not a detached preview. */
 final class InvoiceBeforePaymentFiscalConfirmationRepository
 {
+    /**
+     * UC-069 commit postcondition. Verify that a supplied callback actually
+     * persisted the immutable invoice-bound acceptance and matching audit.
+     * A no-op callback must not authorize fiscal issuance.
+     */
+    public function assertRecorded(\PDO $db, array $invoice, string $expectedHash): void
+    {
+        $uuidInvoice = $invoice['uuid_factura'] ?? null;
+        if (($invoice['ok'] ?? null) !== true
+            || !is_string($uuidInvoice)
+            || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/Di', $uuidInvoice) !== 1
+            || preg_match('/^[a-f0-9]{64}$/D', $expectedHash) !== 1) {
+            throw SifException::conflict('UC069 cannot verify untrusted invoice acceptance evidence');
+        }
+
+        $stmt = $db->prepare(
+            'SELECT SNAPSHOT_HASH, BILLING_SNAPSHOT_JSON, VERSION_NO
+               FROM billing_profile_history
+              WHERE SUBJECT_TYPE = ? AND SUBJECT_ID = ?
+              ORDER BY VERSION_NO DESC LIMIT 1 FOR UPDATE'
+        );
+        $stmt->execute(['FACTURA', $uuidInvoice]);
+        $profile = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $canonical = new PayloadIdempotencyValidator();
+        if (!is_array($profile)
+            || (int) ($profile['VERSION_NO'] ?? 0) !== 1
+            || !hash_equals((string) ($profile['SNAPSHOT_HASH'] ?? ''), $expectedHash)) {
+            throw SifException::conflict('UC069 fiscal profile evidence missing or changed');
+        }
+        $snapshot = json_decode((string) ($profile['BILLING_SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($snapshot)
+            || !hash_equals($expectedHash, $canonical->calculateHash($snapshot))) {
+            throw SifException::conflict('UC069 fiscal profile snapshot mismatch');
+        }
+
+        $audit = $db->prepare(
+            'SELECT COUNT(*) FROM sif_audit_event
+             WHERE RESOURCE_TYPE = ? AND RESOURCE_ID = ?
+               AND ACTION = ? AND RESULT = ? AND AFTER_HASH = ?'
+        );
+        $audit->execute([
+            'FACTURA', $uuidInvoice, 'CONFIRM_FISCAL_SNAPSHOT', 'SUCCEEDED', $expectedHash,
+        ]);
+        if ((int) $audit->fetchColumn() !== 1) {
+            throw SifException::conflict('UC069 fiscal confirmation audit missing or duplicated');
+        }
+    }
+
     public function record(\PDO $db, array $confirmation, array $invoice): void
     {
         $uuidInvoice = $invoice['uuid_factura'] ?? null;
