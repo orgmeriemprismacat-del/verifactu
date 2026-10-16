@@ -81,6 +81,11 @@ async function run({url, status = true, ok = true, busy = false, raw = '201', ty
     assert.equal(result.calls.length, 0); ++pass;
     assert.equal(result.stopped, false); ++pass;
   }
+  for (const type of ['G', 'P', 'T']) {
+    result = await run({type, ownIdpag:true});
+    assert.equal(result.calls.length, 0); ++pass;
+    assert.equal(result.stopped, false); ++pass;
+  }
   result = await run({buttonId:'', ownIdpag:true});
   assert.equal(result.calls.length, 1); ++pass;
   console.log(`UC106 browser payment adapter: ${pass} PASS / 0 FAIL (VM, no browser/HTTP)`);
