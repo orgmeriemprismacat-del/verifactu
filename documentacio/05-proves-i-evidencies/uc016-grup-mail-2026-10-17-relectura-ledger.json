@@ -1,0 +1,56 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-016",
+  "base_main_sha": "89859625f94629c56d83649cf7c62358a962f22d",
+  "pr_number": 1017,
+  "pr_base": "main",
+  "producer_integrated_main": true,
+  "smtp_base_integrated_main": true,
+  "change": {
+    "path": "sif/src/Service/GroupReceiptMailPolicy.php",
+    "git_blob_sha": "de8d22ea68e1d42d0bb3ade552a4fa01bb004ec9",
+    "behavior": "Read-only recheck payment_allocation rows against frozen invoice_allocations and confirmed payment_transaction before sending GROUP_RECEIPT_CONFIRMED; reject extra, missing, duplicate, foreign and amount-drift rows."
+  },
+  "executed": {
+    "environment": "PHP 8.4.24 CLI in local isolated workspace; exact policy and exact main DecimalAmount git blobs",
+    "source_blob_verified": {
+      "policy": "de8d22ea68e1d42d0bb3ade552a4fa01bb004ec9",
+      "decimal_amount": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+    },
+    "command": "php /tmp/uc016/test_allocations.php",
+    "result": "PASS",
+    "passed": 16,
+    "failed": 0,
+    "cases": "Five accepted (2 invoices, reordered allocations, normalized email, frozen group membership, one invoice), eleven rejected (missing/extra/changed/duplicated allocations, foreign type, subcents, inconsistent charge/recipient).",
+    "lint": [
+      "sif/src/Service/GroupReceiptMailPolicy.php: PASS",
+      "sif/src/Domain/DecimalAmount.php: PASS",
+      "isolated regression harness: PASS"
+    ],
+    "isolated_harness_sha256": "30e4b735269ef0849dc0c09dacecb9ebff45490673c011cbfe6571069697fce1"
+  },
+  "staged_regression": {
+    "file": "sif/tests/run-uc016-group-receipt-consumer-no-db.php",
+    "blob_sha": "d016fa168134c03d6b70398ae71238ea494c93b4",
+    "status": "UPDATED_BUT_FULL_RUNNER_NOT_EXECUTED",
+    "added_negative_cases": 8
+  },
+  "no_execution": [
+    "full GitHub runner",
+    "CI job steps",
+    "MySQL",
+    "provider SMTP",
+    "Redsys",
+    "AEAT",
+    "PDF/QR",
+    "DEV/PRE/PROD",
+    "E2E"
+  ],
+  "release_dependency": {
+    "owner_pr": 976,
+    "path": "sif/config/pay-domain-deployment.json",
+    "required_item": "src/Service/GroupReceiptMailPolicy.php",
+    "state": "NOT_IN_MAIN_MANIFEST; OWNER_MUST_RECONCILE"
+  },
+  "note": "No merged code or production deployment. Exact policy blob locally tested; full application and test runner not executed. Original 36-pass evidence belongs to old PR snapshot, not this change."
+}
