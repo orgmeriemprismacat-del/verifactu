@@ -276,5 +276,56 @@
       }
     ],
     "classification": "CI_BLOCKED, no evidence that PHP steps executed; do not count PASS or runtime functional FAIL"
+  },
+  "owner_976_progress_2026_10_17": {
+    "status": "OWNER_BRANCH_IMPLEMENTED__NOT_IN_MAIN",
+    "branch": "integration/uc016-grup-unificat-20261016",
+    "service_blob": "269d74d84c1905b0766147683b64d92aa5e35a76",
+    "service_commit": "2ad79824060d2b73ac0666b5c1b414b1069a25b3",
+    "change": "GRUP verified-retirement lookup also binds IDPAG and requests FOR UPDATE under operation transaction",
+    "repository_blob": "735edecb4cd2247693c1fd6e1a6786937d054204",
+    "test_blob": "56eb36e55ec3578206d21590c44f3929d65972ec",
+    "test": {
+      "PHP": "8.4.24",
+      "lint": "PASS",
+      "exact_native_repository_assertions": {
+        "pass": 11,
+        "fail": 0
+      },
+      "owner_service_checks": {
+        "remote_static_pass": 2,
+        "local_partial_checkout": "not executed (file absent locally); runner complete not counted"
+      },
+      "MySQL": "NOT EXECUTED"
+    },
+    "parity_script": {
+      "blob": "e1a38f7f21d43ce54831d547901dd4da4c013dfb",
+      "Node": "synthetic 9 PASS / 0 FAIL; git blob byte-verified",
+      "workflow": ".github/workflows/uc112-pay-main-release-parity.yml",
+      "real_owner_release": "FAIL by static parity; not run from complete Git checkout"
+    },
+    "main_snapshot": {
+      "sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+      "manifest_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+      "sifFiles": 900,
+      "webFiles": 124,
+      "webRuntimeFiles": 650
+    },
+    "owner_manifest": {
+      "blob": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
+      "sifFiles": 879,
+      "webFiles": 123,
+      "webRuntimeFiles": 633,
+      "missing_declared_paths_from_main": 39,
+      "missing_physical_source_paths": 37,
+      "source_old_count": 1,
+      "undeclared_but_existing_identical_count": 1
+    },
+    "notes": [
+      "Latest main adds RedsysGenericIntentSourceGuard.php and the strict generic API boundary; no copying an old generic endpoint",
+      "Do not replace owner manifest with main without source closure",
+      "No merge, DDL, flags, bank, FTP or deployment"
+    ],
+    "owner_dossier": "documentacio/04-casos-us/UC-112/36-grup-locked-scope-i-release-main-parity-2026-10-17.md"
   }
 }
