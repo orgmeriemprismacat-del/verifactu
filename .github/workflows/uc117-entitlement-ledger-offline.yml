@@ -1,0 +1,48 @@
+name: UC-117 entitlement ledger read-only offline
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc117-entitlement-ledger-offline.yml"
+      - "sif/src/Service/CommercialEntitlementLifecycleAudit.php"
+      - "sif/scripts/audit-uc117-entitlement-lifecycle.php"
+      - "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php"
+      - "sif/tests/run-uc117-audit-cli-synthetic-test.php"
+      - "sif/src/autoload.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc117-ledger-no-db:
+    name: UC-117 PHP ${{ matrix.php }} isolated ledger/CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - name: Checkout PR commit
+        uses: actions/checkout@v4
+      - name: Set up PHP with PDO (no DB driver or MySQL service)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo
+          coverage: none
+      - name: Lint only independent UC-117 audit code
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l sif/src/Service/CommercialEntitlementLifecycleAudit.php
+          php -l sif/scripts/audit-uc117-entitlement-lifecycle.php
+          php -l sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php
+          php -l sif/tests/run-uc117-audit-cli-synthetic-test.php
+      - name: Run real service and real CLI with synthetic PDO
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php
+          php sif/tests/run-uc117-audit-cli-synthetic-test.php
