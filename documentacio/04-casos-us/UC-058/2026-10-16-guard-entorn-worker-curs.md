@@ -54,6 +54,12 @@ El `nextCourseNotification` de `main` utilitzava `NEXT_ATTEMPT_AT <= CURRENT_TIM
 - **Límit pendent d'acord:** el consumidor CURS no té encara el mateix opt-in doble ni el mode dry-run per defecte que proposa #902 per PACK/REGAL. No inventar una aprovació PRE/PROD, ni activar cron o SMTP en aquesta PR.
 - **Dependència externa pendent:** cobertura SMTP GRUP, REGAL reserva/bescanvi, USOC, TALLER i altres tipus no acreditada. No ampliar el lot.
 
+## Defecte pendent d'un altre front: notificació de compra REGAL
+
+El `main` revisat de `sif/src/Service/RedsysGiftInvoiceService.php` (blob `5d0fa6645c9d2cd3361ead2e799cb64d0b0c2fca`) crida `InvoiceService::issueInvoice()` i, **després** que aquest mètode retorni, fa `GiftPaymentNotificationService::enqueue()` en una operació separada. Una fallada entre els dos passos pot deixar la factura emesa sense l'outbox esperada. La PR #902 ja ho assenyala com a gate de revisió, però **no implementa aquí aquest canvi de productor**.
+
+**Fitxer afectat:** `sif/src/Service/RedsysGiftInvoiceService.php` (no modificat en aquesta PR; propietat pendent d'acordar amb el front REGAL/UC-017). **Prova a afegir pel propietari:** forçar una excepció d'`enqueue` després d'un `issueInvoice` confirmat, repetir la mateixa ordre i acreditar recuperació idempotent d'una sola factura, un sol CHARGE i una sola notificació `PENDING`, sense SMTP ni duplicació. **Estat:** pendent de correcció/validació, no defecte reparat per #969.
+
 ## Proves i evidència
 
 **Revisió estàtica:** lectura directa de `main` i de fonts de contrast, inspecció del guard i del lloc de `claim`, comparació dels paths de #902/#882. Aquesta evidència no equival a PASS d'execució.
