@@ -95,14 +95,28 @@ namespace {
     $check('Corrected ID requires a fresh operator preview fingerprint',
         $corrected['payload']['idempotency_key'] === $es['payload']['idempotency_key']
         && $corrected['fingerprint'] !== $es['fingerprint']);
-    $approvedCorrection = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
-        $corrected, $corrected['fingerprint'], 'operator-test',
-        ['actor_role' => 'FACTURACIO']
-    );
-    $check('Signed correction and actor acceptance preserve fiscal ID provenance',
-        $approvedCorrection['snapshot']['billing']['nif'] === 'B12345674'
-        && $approvedCorrection['snapshot']['uc004_context']['billing_document_source']
-            === 'OPERATOR_DECLARED');
+    if (class_exists(\Prisma\Sif\Service\FiscalRecipientIdentificationBoundary::class)) {
+        $approvedCorrection = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $corrected, $corrected['fingerprint'], 'operator-test',
+            ['actor_role' => 'FACTURACIO']
+        );
+        $check('Signed correction and actor acceptance preserve fiscal ID provenance',
+            $approvedCorrection['snapshot']['billing']['nif'] === 'B12345674'
+            && $approvedCorrection['snapshot']['uc004_context']['billing_document_source']
+                === 'OPERATOR_DECLARED');
+    } else {
+        $rejectedCorrection = false;
+        try {
+            InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+                $corrected, $corrected['fingerprint'], 'operator-test',
+                ['actor_role' => 'FACTURACIO']
+            );
+        } catch (SifException $error) {
+            $rejectedCorrection = $error->getCode() === 409;
+        }
+        $check('Absent UC087 guard blocks new fiscal document even for ES',
+            $rejectedCorrection);
+    }
 
     $missingLegacyCorrected = $prep->prepare($pdo, $pdo, [11, 12], 8, [
         'billing_country' => 'ES', 'billing_id_type' => 'NIF',
