@@ -12,17 +12,18 @@ try {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
-        'inc/PrismaPayUrls.php', 'inc/WebDatabaseConfig.php'] as $dependency) {
+        'inc/Uc106VerifiedCampusAccess.php', 'inc/PrismaPayUrls.php',
+        'inc/WebDatabaseConfig.php'] as $dependency) {
         if (!is_file($codeRoot . '/' . $dependency) || !is_readable($codeRoot . '/' . $dependency)) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
     }
-    require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
+    require_once $codeRoot . '/inc/Uc106VerifiedCampusAccess.php';
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
     }
-    $username = CampusPaymentSession::open();
+    $principal = CampusPaymentSession::principal();
     // Moodle CSRF is required only for the new recovery action. If unavailable,
     // retain the existing payment page without offering an unsafe fallback.
     $recoveryEnabled = getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'
@@ -30,7 +31,7 @@ try {
     $recoverySesskey = $recoveryEnabled ? (string)sesskey() : '';
     if ($recoverySesskey === '') $recoveryEnabled = false;
     $db = ExistingCoursePaymentAccess::connect();
-    try { $courses = ExistingCoursePaymentAccess::courses($db, $username); }
+    try { $courses = Uc106VerifiedCampusAccess::courses($db, $principal); }
     finally { $db->close(); }
     $payOrigin = PrismaPayUrls::base();
 } catch (Throwable $error) {
@@ -53,13 +54,18 @@ header('Content-Type: text/html; charset=utf-8');
 <table><thead><tr><th>Curs</th><th>Edició</th><th>Inscripció</th><th>Pagament</th><th>Confirmació</th></tr></thead><tbody>
 <?php foreach ($courses as $course):
     $canPay = true;
-    try { ExistingCoursePaymentAccess::assertPayable($course, $username); ExistingCoursePaymentAccess::idpag((string) $course['IDPAG']); }
+    try { ExistingCoursePaymentAccess::assertPayable($course); ExistingCoursePaymentAccess::idpag((string) $course['IDPAG']); }
     catch (Throwable $error) { $canPay = false; }
     // Display only; obtainUrlConfirmacio.php rechecks session, owner, state,
     // product, IDPAG uniqueness and the configured recovery gate on each request.
     $canConfirm = $recoveryEnabled
         && in_array((string)($course['INSC CURS'] ?? ''), ['0','1'], true)
-        && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true);
+        && (string)($course['IDPAG_UNIQUE'] ?? '') === '1'
+        && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true)
+        // UC107's existing WEB issuer also checks legacy username. Until
+        // its own signed protocol uses verified Moodle ID, offer Secretary
+        // recovery for verified accounts whose username differs from USUARI.
+        && (string)($course['USUARI'] ?? '') === $principal['username'];
 ?>
 <tr><td><?= $html($course['CURS']) ?></td><td><?= $html($course['MES']) ?>/<?= $html($course['ANY']) ?></td><td><?= $html($course['ID']) ?></td><td>
 <?php if ($canPay): ?><button type="button" class="payInsc" data-idpag="<?= $html($course['IDPAG']) ?>">Continuar el pagament</button>
