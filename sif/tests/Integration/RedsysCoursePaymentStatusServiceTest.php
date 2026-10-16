@@ -189,6 +189,43 @@ final class RedsysCoursePaymentStatusServiceTest
         Assert::same(null, $result['uuid_payment']);
     }
 
+    public function testExpiredUnnotifiedIntentRequiresReviewWithoutChangingIntent(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, '112000000601', 801);
+        $db->prepare('UPDATE redsys_payment_intent SET EXPIRES_AT = ? WHERE DS_ORDER = ?')
+            ->execute(['2000-01-01 00:00:00', '112000000601']);
+        $before = (new RedsysPaymentIntentRepository())->findByDsOrder($db, '112000000601');
+
+        $result = $this->service()->status($db, '112000000601', 801);
+
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['uuid_factura']);
+        Assert::same(null, $result['uuid_payment']);
+        Assert::same($before, (new RedsysPaymentIntentRepository())->findByDsOrder($db, '112000000601'));
+    }
+
+    public function testCaseInsensitiveLookupCannotReturnAnotherOrderStatus(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, '1120StatusA', 802);
+        Assert::throws(SifException::class,
+            fn () => $this->service()->status($db, '1120Statusa', 802), 404);
+    }
+
+    public function testValidatedReceiptKeepsProcessingAfterIntentExpiry(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, '112000000603', 803);
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, '112000000603', 803, '50.00', '0000', true,
+            $this->rawPayload('112000000603'), 'VALIDATED'
+        );
+        $db->prepare('UPDATE redsys_payment_intent SET EXPIRES_AT = ? WHERE DS_ORDER = ?')
+            ->execute(['2000-01-01 00:00:00', '112000000603']);
+        Assert::same('PROCESSING', $this->service()->status($db, '112000000603', 803)['status']);
+    }
+
     public function testExpiredUnnotifiedIntentIsReviewWithoutMutatingStoredIntent(): void
     {
         $db = TestDatabase::fresh();
