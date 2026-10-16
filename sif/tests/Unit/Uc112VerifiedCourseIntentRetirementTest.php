@@ -348,7 +348,8 @@ final class Uc112RetirementStatement extends \PDOStatement
             $fail = str_contains($this->params[0], 'sif:uc014:') ? $this->db->failSourceLock : $this->db->failOrderLock;
             if (!$fail) {
                 $this->db->locks[$this->params[0]] = true;
-                if (str_starts_with((string) $this->params[0], 'sif:uc014:course:')
+                if ((str_starts_with((string) $this->params[0], 'sif:uc014:course:')
+                    || str_starts_with((string) $this->params[0], 'sif:uc112:shared:'))
                     && $this->db->concurrentIntentChangeOnSourceLock !== []) {
                     $this->db->intent = array_replace($this->db->intent, $this->db->concurrentIntentChangeOnSourceLock);
                     $this->db->concurrentIntentChangeOnSourceLock = [];
