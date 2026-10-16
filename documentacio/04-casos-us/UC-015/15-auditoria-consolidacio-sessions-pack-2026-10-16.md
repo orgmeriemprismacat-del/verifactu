@@ -71,3 +71,7 @@ La prova de sessió no valida emissió fiscal, idempotència de CHARGE, reassign
 - Verificar dades reals només sota autorització: saldo i cobrament WEB/SIF, fact_rels de múltiples factures, cues, outbox, replays, devolucions/rectificatives, configuració per entorn i evidència fiscal. Després de qualsevol merge d'un altre front, **tornar a fixar SHA i revalidar** els documents que encara diuen «només branca»; no promocionar automàticament el dossier històric.
 
 **Resultat:** implementació i prova local del fix de sessió en branca; no implica integració a main, activació ni finalització de la UC-015.
+
+## Actualització 17/10/2026 — SUPERADA PER consolidació selectiva #1006
+
+La fotografia inicial d'aquest dossier documentava #1003 separada i no integrada; això continua sent històric vàlid per al 16/10. Ara els **quatre fitxers de #1003** (`web/inc/PackBillingConfirmation.php`, test `uc015_pack_parallel_checkouts_test.php`, workflow de sessions i aquest dossier) es troben **byte-idèntics** a la PR [#1006](https://github.com/orgmeriemprismacat-del/verifactu/pull/1006), amb parent recent de main `89859625f94629c56d83649cf7c62358a962f22d`. **SUPERADA PER #1006** la lectura «únicament en #1003». El codi continua EN BRANCA (no en main), les proves antigues 10/10 i 19/19 no són acreditació de CI/entorn, i UC-015 global continua NO-GO. No s'ha executat cap merge, DDL, FTP ni flags.
