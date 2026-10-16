@@ -1,0 +1,333 @@
+{
+  "uc": "UC-019",
+  "audited_at": "2026-10-16",
+  "main_sha": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "branch": "audit/uc019-affiliate-tariff-scope-20261016",
+  "change": "Scope ordinary affiliate USOC tariff by authoritative WEB course, course-hours and edition to match WEB price guard",
+  "changed_files": {
+    "sif/src/Repository/UsocAffiliateDiscountSnapshotReader.php": {
+      "from_blob": "b51eb42c4b8e2a8e8a9a288309d3bf29faf97318",
+      "to_blob": "5f6588fdc4f0ae424a8717c6c13bce82adf16b5c"
+    },
+    "sif/tests/run-uc019-affiliate-discount-pure.php": {
+      "from_blob": "ffe4db58293d1033aae8faeb3b6d99c48dfa25bb",
+      "to_blob": "b3fea787d341701f4f9d7e146faca4468721ab14"
+    },
+    "sif/tests/run-uc019-affiliate-tariff-scope-pure.php": {
+      "from_blob": null,
+      "to_blob": "66587bf1b26659f18b4ec4b43935c0a6db3a02e2"
+    }
+  },
+  "environment": {
+    "php": "8.4.24",
+    "pdo_driver": "simulated",
+    "mysql": false,
+    "redsys": false,
+    "hosting": false
+  },
+  "checks": [
+    {
+      "kind": "regression_before",
+      "source": "main reader",
+      "result": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "reason": "other-course and other-edition rows remain visible; false ambiguity"
+    },
+    {
+      "kind": "regression_after",
+      "script": "php sif/tests/run-uc019-affiliate-tariff-scope-pure.php",
+      "result": "PASS",
+      "checks": 12,
+      "fail": 0
+    },
+    {
+      "kind": "updated_existing_runner",
+      "script": "php sif/tests/run-uc019-affiliate-discount-pure.php",
+      "result": "PASS",
+      "checks": 15,
+      "fail": 0
+    },
+    {
+      "kind": "syntax",
+      "script": "php -l on changed three PHP files",
+      "result": "PASS",
+      "files": 3
+    }
+  ],
+  "exact_dependency_blobs": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e026cc979",
+    "sif/src/Service/UsocCheckoutModelPolicy.php": "1153070a171c8c63399a32c2050477e7cddd6ac0"
+  },
+  "tests_deferred": [
+    "MySQL8/InnoDB/real data",
+    "two concurrent transactions",
+    "HTTP/session/roles/CSRF/HMAC",
+    "SMTP",
+    "Redsys sandbox and worker",
+    "PDF/QR/AEAT",
+    "CI successful execution",
+    "DEV/PRE/PROD E2E"
+  ],
+  "unmerged_front_dependencies": {
+    "secretary": 1004,
+    "identity": 991,
+    "entity_precision": 867,
+    "retry_js": 906,
+    "web_lookup": 907,
+    "denial_fallback": 963,
+    "generic_intent_guard": 968,
+    "documentary_guard": 996,
+    "historical_terms_issue": 708
+  },
+  "deployment": "NO",
+  "merge": "NO",
+  "flags": "UNCHANGED",
+  "migrations": "NOT_APPLIED",
+  "uc_status": "PARTIAL_NO_GO",
+  "ci": {
+    "head_sha_checked": "9bdb223fb34e762b267e3e7ae5ac58d3114f45d1",
+    "workflow_runs_total": 9,
+    "conclusions": [
+      "failure"
+    ],
+    "sample": [
+      {
+        "run_id": 38915476846,
+        "job_id": 117021708888,
+        "steps": [],
+        "logs": "404 BlobNotFound"
+      },
+      {
+        "run_id": 38915476932,
+        "job_id": 117021708800,
+        "steps": [],
+        "logs": "404 BlobNotFound"
+      },
+      {
+        "run_id": 38915476899,
+        "job_id": 117021708713,
+        "steps": [],
+        "logs": "404 BlobNotFound"
+      }
+    ],
+    "functional_test_execution": "NOT_VERIFIABLE",
+    "ci_pass": false,
+    "local_pass_separate": true
+  },
+  "continuation_2026_10_17": {
+    "reviewed_main_shas": [
+      "89859625f94629c56d83649cf7c62358a962f22d",
+      "62939a416fcce1029a1275879a18b01fcc55bc5b"
+    ],
+    "source_blobs": {
+      "sif/src/Repository/UsocAffiliateDiscountSnapshotReader.php": "ff533d51b42e03d02fe49dbe7757116f666071b1",
+      "sif/tests/run-uc019-affiliate-tariff-scope-pure.php": "7fc8454b6944b67034eb17cabf27f2e57b28e022",
+      "sif/tests/run-uc019-affiliate-discount-pure.php": "b3fea787d341701f4f9d7e146faca4468721ab14",
+      "sif/scripts/preflight-uc019-code-release.cjs": "2ef0db07f3da2dac8fb5779d785d3b192cc336e9",
+      "sif/tests/uc019-code-release-preflight.test.cjs": "84376abc4bc457f48acde5949c7a39c9e5d40056"
+    },
+    "local_environment": {
+      "php": "8.4.24",
+      "node": "v22.16.0",
+      "pdo": "fake-only",
+      "mysql": "not available"
+    },
+    "executed": [
+      {
+        "command": "php sif/tests/run-uc019-affiliate-tariff-scope-pure.php",
+        "result": "PASS",
+        "assertions": 32,
+        "fail": 0
+      },
+      {
+        "command": "php sif/tests/run-uc019-affiliate-discount-pure.php",
+        "result": "PASS",
+        "assertions": 15,
+        "fail": 0
+      },
+      {
+        "command": "node sif/tests/uc019-code-release-preflight.test.cjs",
+        "result": "PASS",
+        "assertions": 16,
+        "fail": 0
+      },
+      {
+        "command": "node --check sif/scripts/preflight-uc019-code-release.cjs",
+        "result": "PASS"
+      },
+      {
+        "command": "node --check sif/tests/uc019-code-release-preflight.test.cjs",
+        "result": "PASS"
+      },
+      {
+        "command": "php -l on modified PHP reader and runners",
+        "result": "PASS"
+      },
+      {
+        "command": "php sif/tests/run-uc019-affiliate-tariff-scope-pure.php against old reader blob 5f6588...",
+        "result": "EXPECTED_FAIL",
+        "exit_code": 255
+      }
+    ],
+    "static_review": {
+      "initial_main_manifest_missing_sif": [
+        "src/Repository/UsocAffiliateDiscountSnapshotReader.php",
+        "src/Repository/UsocApprovedContractQuoteReader.php",
+        "src/Repository/UsocWebEnrollmentClassificationReader.php",
+        "src/Service/UsocFundedCourseAmounts.php"
+      ],
+      "initial_main_sha": "89859625f94629c56d83649cf7c62358a962f22d",
+      "later_main_sha": "62939a416fcce1029a1275879a18b01fcc55bc5b",
+      "later_sif_manifest_missing": [],
+      "later_web_manifest_missing": [
+        "inc/UsocFinancingTariff.php"
+      ],
+      "static_only_no_build": true
+    },
+    "unresolved_lineage": "Ordinary AFFILIATE_DISCOUNT reads mutable current tariff without an immutable WEB enrollment price snapshot; shared WEB writer is owned by #978/#973. Do not implement competing writer.",
+    "new_owner_fronts": {
+      "entity_link": 1033,
+      "invoice_worker_exact_cents": 1036,
+      "secretary": 1004,
+      "web_temporal_writer": 978,
+      "manifest_owners": [
+        976,
+        967
+      ]
+    },
+    "testing_scope": "Offline tests with fake PDO and synthetic manifest; no live SQL, HTTP, fiscal operations or E2E",
+    "ci": "Historical PR head workflows failure/steps=[]; latest head CI not asserted",
+    "merge": "NO",
+    "deploy": "NO",
+    "ddl": "NOT_APPLIED",
+    "flags": "UNCHANGED",
+    "status": "UC_PARTIAL_NO_GO",
+    "web_diagnostics": {
+      "sql_path": "web/database/diagnostics/UC019_AFFILIATE_TARIFF_READ_ONLY.sql",
+      "sql_blob": "c026eecf5a3a6e9446b75467a533d304167d4820",
+      "test_path": "web/tests/uc019_affiliate_tariff_diagnostic_sqlite_test.py",
+      "test_blob": "b6525f30483408cc87e72963e11b1e72af361dfe",
+      "test_command": "python -m unittest web.tests.uc019_affiliate_tariff_diagnostic_sqlite_test -v",
+      "result": "3 PASS / 0 FAIL",
+      "test_engine": "SQLite in-memory synthetic fixture",
+      "production_engine": "MySQL 8 NOT EXECUTED",
+      "initial_fixture_error": "A global TOTS tariff legitimately overlapped additional courses; fixture corrected to an hours-scoped DELTA tariff and rerun PASS",
+      "privacy": "IDs/counters only; no name, DNI or email selected",
+      "SQL_mutations": "NONE",
+      "note": "Current tariff diagnostic is not a historical accepted-price snapshot proof. Limits to latest 500 validated affiliate enrollments."
+    },
+    "local_total": {
+      "php_assertions": 47,
+      "node_assertions": 16,
+      "python_sqlite_tests": 3,
+      "passed": 66,
+      "failed": 0,
+      "ci_not_counted": true
+    }
+  },
+  "uc019b_2026_10_17": {
+    "original_main_blob": "1db9196cfda9db7de92c31abed413ac4a6d7f80b",
+    "final_repository_blob": "7e058715e51d906c167b0fc857682fa010aca23d",
+    "final_unit_blob": "b00291c67196094cae63d25cf16f857336fdae22",
+    "unit_runner_blob": "86ccbcb6cd40858dcf4be83544dc1136f5ada5d7",
+    "entity_identity_runner_blob": "170215400d3a7fe072cfa0ba61dd819283ae694a",
+    "sqlite_sql_contract_blob": "769cba76f3eedaa24be7413c53b418882e36515c",
+    "php_version": "8.4.24",
+    "executed": [
+      {
+        "command": "php sif/tests/run-uc019-entity-legacy-identity-pure.php",
+        "result": "PASS",
+        "checks": 33,
+        "fail": 0,
+        "driver": "PDO fake",
+        "real_repository_and_quote_classes": true
+      },
+      {
+        "command": "php sif/tests/run-uc019-entity-unit-no-db.php",
+        "result": "PASS",
+        "tests": 12,
+        "fail": 0,
+        "driver": "PDO fake",
+        "includes": [
+          "expired quote",
+          "reclassified denial",
+          "invalid markers",
+          "A_PAGAR drift",
+          "duplicate/missing course"
+        ]
+      },
+      {
+        "command": "python -m unittest sif.tests.uc019_entity_legacy_sql_scope_test -q",
+        "result": "PASS",
+        "tests": 4,
+        "fail": 0,
+        "driver": "SQLite in-memory",
+        "query_extracted_from_real_php": true
+      },
+      {
+        "command": "php -l on repository, unit class and standalone runner",
+        "result": "PASS",
+        "files": 3
+      }
+    ],
+    "total_new_local_checks": 49,
+    "fail": 0,
+    "proof": "Local file hashes checked with git hash-object match the exact published GitHub blobs for code/tests; actual web/db engine not available",
+    "replay_before_merge": "Main baseline and PR file owner comparison needed; no merge performed",
+    "impacts": {
+      "source_identity": "strict PHP-int-range parser",
+      "student_payable": "current WEB A_PAGAR matches 10.00 contractual leg",
+      "academic_course": "exactly one non-TALLER COURSE edition with unshared IDPAG"
+    },
+    "physical_sql_mysql": "NOT_EXECUTED",
+    "smtp_redsys_aeat": "NOT_EXECUTED",
+    "deploy": "NO",
+    "merge": "NO",
+    "ddl": "NONE",
+    "flags": "UNCHANGED",
+    "global_uc_state": "PARTIAL_NO_GO"
+  },
+  "git_rebase_2026_10_17": {
+    "kind": "REBASE_WITH_ONE_PARENT_NOT_A_MERGE",
+    "old_head": "52f729c9529745a34184ad553c4b4ddb205b2331",
+    "archive_branch": "archive/uc019-pr1025-before-rebase-20261017",
+    "main_base": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+    "rebased_head": "7244c2b886806a624f3e8eba6c9a8599af40ce74",
+    "changed_paths": 14,
+    "retained_exact_blobs": true,
+    "compare": {
+      "ahead": 1,
+      "behind": 0
+    },
+    "merged_into_main": false
+  },
+  "ci_rebased_head": {
+    "head": "7244c2b886806a624f3e8eba6c9a8599af40ce74",
+    "workflows": 11,
+    "workflow_conclusions": [
+      "failure"
+    ],
+    "jobs_sample": [
+      {
+        "run": 38980720689,
+        "job": 117240705468,
+        "steps": 0
+      },
+      {
+        "run": 38980720693,
+        "job": 117240705216,
+        "steps": 0
+      },
+      {
+        "run": 38980720714,
+        "job": 117240705046,
+        "steps": 0
+      }
+    ],
+    "passed": false,
+    "successful_assertions_not_accredited": true,
+    "statement": "Workflow failure with 0 reported steps in sampled jobs. Not evidence of a failed UC-019 assertion; local PASS count is separate."
+  }
+}
