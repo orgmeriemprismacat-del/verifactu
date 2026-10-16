@@ -77,12 +77,26 @@ foreach ([
         substr_count($scope, 'self::participantBalance(') === 1,
     'no GET fallback into bank checkout' =>
         str_contains($checkout, "if ((\$_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')"),
-    'IDPAG canonical integer guard' =>
-        str_contains($checkout, '(string) (int) $idpagText !== $idpagText'),
-    'first group/PACK preflight bound as integer' =>
-        str_contains($checkout, "\$stmtPreflight->bind_param('i', \$preflightIdpag);"),
-    'second group/PACK query bound as integer' =>
-        str_contains($checkout, '$stmt->bind_param("i", $idPag);'),
+    'canonical IDPAG reader wired before database' =>
+        str_contains($checkout, "GroupBillingScopeReader::canonicalIdpag(\$_POST['idPag'] ?? null)"),
+    'bounded type classification is used on real mysqli' =>
+        str_contains($checkout, 'GroupBillingScopeReader::activePaymentType(')
+        && str_contains($checkout, '$preflightDb->connexio, $preflightIdpag'),
+    'new classification does not use an unverified duplicate reader' =>
+        !str_contains($checkout, '$stmtPreflight->bind_param('),
+    'single type SQL limited to 2 distinct values' =>
+        str_contains($scope, 'GROUP BY TIPUS_INSC LIMIT 2'),
+    'one complete result required' =>
+        str_contains($scope, '$stmt->num_rows !== 1')
+        && str_contains($scope, '$stmt->fetch() !== true'),
+    'IDPAG is bound as integer in type reader' =>
+        str_contains($scope, "\$stmt->bind_param('i', \$idpag)"),
+    'member query and bank page still use canonical integer' =>
+        str_contains($checkout, '$stmt->bind_param("i", $idPag);')
+        && str_contains($checkout, '$idPag = $preflightIdpag;'),
+    'database connect errors sanitized before intent' =>
+        str_contains($checkout, 'PAY shared group/pack DB preflight unavailable:')
+        && str_contains($checkout, 'http_response_code(503)'),
     'verified IDPAG used for bank page' =>
         str_contains($checkout, '$idPag = $preflightIdpag;'),
     'signed SIF group intent retained' =>
