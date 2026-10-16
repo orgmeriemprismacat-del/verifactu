@@ -90,6 +90,30 @@ final class SifInternalUsocClient
         ]);
     }
 
+    /** Only used after a validated, role-authorized secretary session. */
+    public function secretaryValidationPreview(string $actorId, array $roles, int $idInsc): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'secretary_validation_preview',
+            'id_insc' => $idInsc,
+        ]);
+    }
+
+    public function secretaryValidationApply(
+        string $actorId,
+        array $roles,
+        string $requestId,
+        int $idInsc,
+        int $desiredValidDesc
+    ): array {
+        return $this->request($actorId, $roles, [
+            'action' => 'secretary_validation_apply',
+            'request_id' => $requestId,
+            'id_insc' => $idInsc,
+            'desired_valid_desc' => $desiredValidDesc,
+        ]);
+    }
+
     public function beginValidationDecision(
         string $actorId,
         array $roles,
