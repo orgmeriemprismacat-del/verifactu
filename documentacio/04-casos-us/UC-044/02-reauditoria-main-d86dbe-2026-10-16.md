@@ -56,3 +56,11 @@ Comparació de rutes canviades: intersecció **buida** de #930 amb les PR active
 **Configuració/dades:** flags UC-044 a OFF, rols separats, HMAC, URLs same-environment, compte WEB dedicat, permisos per columna, triggers d'historial, InnoDB, volum i duplicats reals, àmbit ANY/ENTITAT, backfill i estat efectiu del pont. Dues migracions noves de manteniment **no aplicades**. Verificar primer a DEV amb autorització per a proves; les verificacions diferides de PRE/PROD es respecten.
 
 **Decisió de release:** DOCUMENTAT i IMPLEMENTAT **a #930**, JS provat amb dobles; PHP nou, MySQL/E2E, CI útil i publicació a main **no acreditats**. **UC-044 GLOBAL NO ACABADA / NO-GO**. Cap merge, FTP, DDL, dades, desplegament o flag efectuat per aquesta reauditoria.
+
+## 6. Control de concurrència de main posterior al primer tall
+
+La branca `main` ha avançat posteriorment a `d457be972dbef5c3a3f210e652a7c494d8e2f3ca` (**12 commits nous** des de `d86dbe48`). La comparació de GitHub retorna **8 rutes afectades**, totes a `UC-107` o fitxers `web/inc/Uc107*` / proves UC-107; **cap coincideix** amb les rutes de #930 ni amb les dependències UC-044 compartides identificades. No s'audita UC-107 en aquest lot, només s'ha comprovat la no-interferència de rutes. El tall de codi UC-044 continua essent el mateix; el main nou substitueix el SHA de referència per a comprovacions futures.
+
+Abans de l'última addenda documental, #930 era `96e25e704b2a0e6ce74646504b624ca430090b24`, **6 ahead / 114 behind** de `main@d457be97` amb merge base `ac7ca979`. La comparació indica divergència, **no una fusió ni un conflicte confirmat**.
+
+El CI UC-044 d'aquest head (`workflow_run 38915899325`, job `117023162311`) torna a donar `failure` amb **zero steps**, sense execució PHP constatada. Els tests nous continuen pendents d'un runner funcional o d'una execució local real. No repetir noms de tests com a PASS sense evidència.
