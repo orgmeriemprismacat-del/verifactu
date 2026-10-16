@@ -55,30 +55,27 @@ final class PackReturnReceiptStatusPolicy
             return $out('PENDING');
         }
         $status = strtoupper(trim((string) ($notification['STATUS'] ?? '')));
-        // The DB may compare DS_ORDER case-insensitively: compare signed
-        // physical identifiers exactly, including the notification identity.
+        $responseCode = (string) ($notification['RESPONSE_CODE'] ?? '');
+        // Never call a callback approved OR rejected without the original
+        // immutable signed order, amount, terminal and Redsys numeric currency.
         if (($notification['DS_ORDER'] ?? null) !== $order
             || (int) ($notification['ID'] ?? 0) < 1
-            || (string) ($notification['IDPAG'] ?? '') !== (string) $idpag) {
-            return $out('REVIEW');
-        }
-        if ($status === 'ERROR') {
-            // Contradictory terminal queue evidence cannot prove a rejection.
-            return $out($job !== null && strtoupper((string) ($job['STATUS'] ?? '')) === 'PROCESSED'
-                ? 'REVIEW' : 'REJECTED');
-        }
-        if ($status === 'REVIEW') return $out('REVIEW');
-        if ($status !== 'VALIDATED') return $out('REVIEW');
-        $responseCode = (string) ($notification['RESPONSE_CODE'] ?? '');
-        if ((int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
+            || (string) ($notification['IDPAG'] ?? '') !== (string) $idpag
+            || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
             || preg_match('/^[0-9]{1,4}$/D', $responseCode) !== 1
-            || (int) $responseCode > 99
             || self::cents($notification['IMPORT'] ?? null) !== $expected
-            // Redsys persists ISO 4217 numeric 978, NOT SIF's 'EUR'.
             || (string) ($notification['CURRENCY_CODE'] ?? '') !== '978'
             || trim((string) ($notification['TERMINAL'] ?? '')) !== trim((string) ($intent['TERMINAL'] ?? ''))) {
             return $out('REVIEW');
         }
+        $approvedCode = (int) $responseCode <= 99;
+        if ($status === 'ERROR') {
+            // A real rejected Redsys response cannot have a processed job.
+            // Any contradictory queue evidence merits human review.
+            return $out(!$approvedCode && $job === null ? 'REJECTED' : 'REVIEW');
+        }
+        if ($status === 'REVIEW') return $out('REVIEW');
+        if ($status !== 'VALIDATED' || !$approvedCode) return $out('REVIEW');
         if ($job === null) return $out('PROCESSING');
         if (($job['UUID_INTENT'] ?? null) !== $intentUuid
             || (string) ($job['NOTIFICATION_ID'] ?? '') !== (string) $notification['ID']) {
