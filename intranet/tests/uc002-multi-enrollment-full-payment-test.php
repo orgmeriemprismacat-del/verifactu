@@ -219,16 +219,18 @@ multiCase('two unrelated historical receipts never qualify as one full replay', 
     expectMulti('REVIEW_ENROLLMENT_ATTRIBUTION',$decision['action']);
 });
 
-multiCase('direct invoice line without fact_rels permits only its installment enrollment', function (): void {
+multiCase('direct line alone is insufficient for installment without exact ORIGIN', function (): void {
     $v=multiFixture();
     $v['relations']=[];
     $v['lines']=[$v['lines'][0]];
     $v['invoice']['totals']['total']='60.00';
     $ctx=SifPaymentWorkspace::projectInvoiceView($v);
     expectMulti([11],$ctx['enrollment_ids']);
+    expectMulti([],$ctx['installment_enrollment_ids']);
     $form=multiForm('20.00');$form['is_installment']=true;
-    $p=SifPaymentWorkspace::buildPaymentPayload($ctx,$form,'operator-7');
-    expectMulti(11,$p['inscription_id']);
+    try {SifPaymentWorkspace::buildPaymentPayload($ctx,$form,'operator-7');}
+    catch (InvalidArgumentException $e) {return;}
+    throw new RuntimeException('Installment accepted without required fact_rels ORIGIN');
 });
 multiCase('installment without any SIF enrollment link denies arbitrary client target', function (): void {
     $v=multiFixture();$v['relations']=[];
@@ -260,6 +262,36 @@ multiCase('installment selected ID must belong to projected SIF lines or relatio
     try {SifPaymentWorkspace::buildPaymentPayload($ctx,$form,'operator-7');}
     catch (InvalidArgumentException $e){return;}
     throw new RuntimeException('External enrollment permitted');
+});
+
+multiCase('installment requires ORIGIN and rejects relation type NULL', function (): void {
+    $v=multiFixture();
+    $v['relations'][0]['RELATION_TYPE']=null;
+    $ctx=SifPaymentWorkspace::projectInvoiceView($v);
+    expectMulti([12],$ctx['installment_enrollment_ids']);
+    $form=multiForm('20.00');$form['is_installment']=true;$form['inscription_id']=11;
+    try {SifPaymentWorkspace::buildPaymentPayload($ctx,$form,'operator-7');}
+    catch (InvalidArgumentException $e) {return;}
+    throw new RuntimeException('Null ORIGIN admitted for installment');
+});
+multiCase('installment refuses relation for another invoice', function (): void {
+    $v=multiFixture();
+    $v['relations'][0]['UUID_FACTURA']='22222222-2222-4222-8222-222222222222';
+    $ctx=SifPaymentWorkspace::projectInvoiceView($v);
+    expectMulti([],$ctx['installment_enrollment_ids']);
+    $form=multiForm('20.00');$form['is_installment']=true;$form['inscription_id']=11;
+    try {SifPaymentWorkspace::buildPaymentPayload($ctx,$form,'operator-7');}
+    catch (InvalidArgumentException $e) {return;}
+    throw new RuntimeException('Cross-invoice origin permitted');
+});
+multiCase('installment accepted when ORIGIN relation belongs to this invoice', function (): void {
+    $v=multiFixture();
+    foreach ($v['relations'] as &$r){$r['UUID_FACTURA']=$v['invoice']['uuid_factura'];}unset($r);
+    $ctx=SifPaymentWorkspace::projectInvoiceView($v);
+    expectMulti([11,12],$ctx['installment_enrollment_ids']);
+    $form=multiForm('20.00');$form['is_installment']=true;$form['inscription_id']=12;
+    $p=SifPaymentWorkspace::buildPaymentPayload($ctx,$form,'operator-7');
+    expectMulti(12,$p['inscription_id']);
 });
 
 printf("UC002 full-only multi-enrollment plan: %d passed, %d failed\n",$ok,$failed);
