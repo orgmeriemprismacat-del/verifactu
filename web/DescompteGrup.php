@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/Uc107MysqliEnrollmentMutexStore.php';
+require_once __DIR__ . '/inc/Uc107EnrollmentBatchScope.php';
 // ini_set(‘display_errors’, 1);
 // ini_set(‘display_startup_errors’, 1);
 //
@@ -254,7 +256,7 @@ class DescompteGrup {
          $horesI = $vectHores[$i];
          $stmtEx->execute();
          $stmtEx->store_result();
-         if ( $stmtEx->num_rows() <= 0 ) {
+         if ( $stmtEx->num_rows <= 0 ) {
             // echo "elimino hores ".$vectHores[$i]." ja que no hi ha cap curs d'aquestes hores<br>";
             array_splice( $vectHores , $i, 1);
          }
@@ -283,7 +285,7 @@ class DescompteGrup {
          $horesI = $vectHores[$i];
          $stmtEx->execute();
          $stmtEx->store_result();
-         if ( $stmtEx->num_rows() > 0 ) {
+         if ( $stmtEx->num_rows > 0 ) {
             $stmtEx->bind_result($idPreu);
             $stmtEx->fetch();
 
@@ -436,7 +438,7 @@ class DescompteGrup {
       $stmtEx->bind_param("dd", $diesOberts, $hores);
       $stmtEx->execute();
       $stmtEx->store_result();
-      if ( $stmtEx->num_rows() > 0 ) {
+      if ( $stmtEx->num_rows > 0 ) {
          $stmtEx->bind_result($codiCurs);
          while ($stmtEx->fetch()) {
             $curs = new Curs($codiCurs, $this->dispositiu);
@@ -480,7 +482,7 @@ class DescompteGrup {
          $stmtHoresPreu->execute();
          $stmtHoresPreu->store_result();
 
-         if ( $stmtHoresPreu->num_rows() > 0 ) {
+         if ( $stmtHoresPreu->num_rows > 0 ) {
             $stmtHoresPreu->bind_result($hores, $nomCurs, $idPreu);
             $stmtHoresPreu->fetch();
             $connexio->closeStmt();
@@ -526,7 +528,7 @@ class DescompteGrup {
              $stmtHoresPreu->bind_param("ds", $diesObets, $codi);
              $stmtHoresPreu->execute();
              $stmtHoresPreu->store_result();
-             if ( $stmtHoresPreu->num_rows() > 0 ) {
+             if ( $stmtHoresPreu->num_rows > 0 ) {
                 $this->estat=1;
                 $stmtHoresPreu->bind_result($hores, $nomCurs, $idPreu);
                 $stmtHoresPreu->fetch();
@@ -938,7 +940,7 @@ class DescompteGrup {
       $stmtParam->execute();
       $stmtParam->store_result();
       // Si té una alerta d'inscripció
-      if ( $stmtParam->num_rows() > 0 ) {
+      if ( $stmtParam->num_rows > 0 ) {
          $stmtParam->bind_result($valorRes);
          $stmtParam->fetch();
          $arrValors = explode('|',$valorRes);
@@ -977,7 +979,7 @@ class DescompteGrup {
       $stmtParam->execute();
       $stmtParam->store_result();
       // Si té una alerta d'inscripció
-      if ( $stmtParam->num_rows() > 0 ) {
+      if ( $stmtParam->num_rows > 0 ) {
          $stmtParam->bind_result($valorRes);
          $stmtParam->fetch();
          $arrValors = explode('|',$valorRes);
@@ -1698,6 +1700,18 @@ class DescompteGrup {
 		$cpPersonaContacte = $objCpPersonaContacte->obtenirText();
 		$poblacioPersonaContacte = $objPoblacioPersonaContacte->obtenirText();
 
+		$uc107GroupIdentities = [];
+		foreach ($this->dadesGrup as $uc107Participant) {
+			$uc107Document = new Text($uc107Participant[2]);
+			$uc107Document->arreglarParaulaBD('text_maj');
+			$uc107GroupIdentities[] = ['dni' => $uc107Document->obtenirText(),
+				'curs' => $codiCurs, 'any' => $any, 'mes' => $edicio];
+		}
+		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
+			new Uc107MysqliEnrollmentMutexStore($connexio->connexio), $uc107GroupIdentities
+		);
+		$uc107GroupFailure = null;
+		try {
       // Reserva global d'IDPAG: comparteix el mateix allocator que CURS i PACK.
       // El mateix IDPAG es reutilitza intencionadament per al responsable i tots els membres del grup.
       $idPag = $connexio->reserveIdPag();
@@ -1870,7 +1884,7 @@ class DescompteGrup {
       $stmtParam2->execute();
       $stmtParam2->store_result();
       // Si té una alerta d'inscripció
-      if ( $stmtParam2->num_rows() > 0 ) {
+      if ( $stmtParam2->num_rows > 0 ) {
          $stmtParam2->bind_result($valorRes);
          $stmtParam2->fetch();
          $arrValors = explode('|',$valorRes);
@@ -2115,9 +2129,11 @@ class DescompteGrup {
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
 			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInsc);
 
+			$uc107GroupBatch->assertOwned();
 			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
 				throw new RuntimeException('No es pot registrar un participant GRUP');
 			}
+			$uc107LastGroupId = (int) $connexio->lastInsertId();
 			$stmt->fetch();
 			$connexio->closeStmt();
 
@@ -2125,7 +2141,7 @@ class DescompteGrup {
 			$stmt->bind_param("ds", $cpAlumne, $poblacioAlumne);
 			$stmt->execute();
 			$stmt->store_result();
-			if ( $stmt->num_rows() <= 0 ) {
+			if ( $stmt->num_rows <= 0 ) {
 				$connexio->closeStmt();
 
 				$stmt=$connexio->prepare($insertPoblacions);
@@ -2141,8 +2157,10 @@ class DescompteGrup {
 			$connexio->closeStmt();
 		}
 
+			$uc107GroupBatch->assertOwned();
 			$connexio->commitTransaction();
 			$this->groupEnrollmentCommitted = true;
+			$uc107GroupBatch->confirmPersisted($uc107LastGroupId);
 		} catch (Throwable $enrollmentError) {
 			try {
 				$connexio->rollbackTransaction();
@@ -2155,6 +2173,8 @@ class DescompteGrup {
 			);
 			if ($completedAfterConflict !== null) {
 				$this->groupEnrollmentCommitted = true;
+				$uc107GroupBatch->assertOwned();
+				$uc107GroupBatch->release();
 				$connexio->desconectarBD();
 				return $completedAfterConflict;
 			}
@@ -2189,7 +2209,7 @@ class DescompteGrup {
 			$stmt->bind_param("s", $emailPersonaContacte);
 			$stmt->execute();
 			$stmt->store_result();
-			if ( $stmt->num_rows() <= 0 ) {
+			if ( $stmt->num_rows <= 0 ) {
 				$connexio->closeStmt();
 
 				$insertMailing = "INSERT INTO mailing (mail,nom,usuari) VALUES (?,?,?)";
@@ -2205,7 +2225,7 @@ class DescompteGrup {
 		$stmt->bind_param("ds", $cpPersonaContacte, $poblacioPersonaContacte);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() <= 0 ) {
+		if ( $stmt->num_rows <= 0 ) {
 			$connexio->closeStmt();
 
 			$stmt=$connexio->prepare($insertPoblacions);
@@ -2312,6 +2332,16 @@ class DescompteGrup {
 			$connexio->desconectarBD();
 		}
 		return $hashIdPag;
+		} catch (Throwable $uc107Error) {
+			$uc107GroupFailure = $uc107Error;
+			throw new RuntimeException("No s'ha pogut confirmar la inscripció. Consulta secretaria abans de repetir-la.", 409, $uc107Error);
+		} finally {
+			try { $uc107GroupBatch->release($uc107GroupFailure); }
+			finally {
+				try { $connexio->desconectarBD(); }
+				catch (Throwable $alreadyClosed) { /* postcommit path already closed it */ }
+			}
+		}
 	}
 
 	private function __prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs,
@@ -2414,7 +2444,7 @@ class DescompteGrup {
 	   $stmt->bind_param("ss", $codiCurs, $dniAlumne);
 	   $stmt->execute();
 	   $stmt->store_result();
-		if ($stmt->num_rows() > 0) {
+		if ($stmt->num_rows > 0) {
 			$stmt->bind_result($anyReal, $mesReal);
 			$stmt->fetch();
 		   $connexio->closeStmt();
@@ -2448,7 +2478,7 @@ class DescompteGrup {
 		$inscurs='D';
 		$stmtPrisMa->execute();
 		$stmtPrisMa->store_result();
-		if ($stmtPrisMa->num_rows() > 0)
+		if ($stmtPrisMa->num_rows > 0)
 		   $alumnePrisma = true;
 		else
 		   $alumnePrisma = false;
@@ -2519,7 +2549,7 @@ class DescompteGrup {
       $stmtParam->execute();
       $stmtParam->store_result();
       // Si té una alerta d'inscripció
-      if ( $stmtParam->num_rows() > 0 ) {
+      if ( $stmtParam->num_rows > 0 ) {
          $stmtParam->bind_result($valorRes);
          $stmtParam->fetch();
          $arrValors = explode('|',$valorRes);
@@ -2883,3 +2913,4 @@ class DescompteGrup {
 }
 
 ?>
+

@@ -1,5 +1,10 @@
 <?php
 require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
+require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
+require_once dirname(__DIR__) . '/inc/Uc107EnrollmentBatchScope.php';
+$uc107Batch = null;
+$uc107Attempted = false;
+$uc107Acknowledged = false;
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -463,7 +468,7 @@ try {
 		$documentacio = $textDocumentacio->obtenirText();
 	   $stmt->execute();
 	   $stmt->store_result();
-		if ($stmt->num_rows() > 0) {
+		if ($stmt->num_rows > 0) {
 			$esAlumne = 1;
 		}
 	   $connexio->closeStmt();
@@ -473,6 +478,30 @@ try {
 	}
 
 	/* ######################################################################### */
+	// Preserve REQUEST_ID replay above; new requests share every component lock
+	// with ordinary/USOC enrollment writers, in deterministic order.
+	$uc107Attempted = true;
+	$uc107Identities = [];
+	foreach ($edicions as $uc107Edition) {
+		$uc107Identities[] = [
+			'dni' => $textDocumentacio->obtenirText(),
+			'curs' => $uc107Edition->obtenirCodiCurs()->obtenirText(),
+			'any' => $uc107Edition->obtenirAny()->obtenirNumero(),
+			'mes' => $uc107Edition->obtenirMes()->obtenirText(),
+		];
+	}
+	$uc107Batch = Uc107EnrollmentBatchScope::begin(
+		new Uc107MysqliEnrollmentMutexStore($connexio->connexio), $uc107Identities
+	);
+	$uc107Engine = $connexio->connexio->prepare(
+		"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'"
+	);
+	if (!$uc107Engine || !$uc107Engine->execute() || !$uc107Engine->bind_result($uc107Storage)
+		|| !$uc107Engine->fetch() || strtoupper((string) $uc107Storage) !== 'INNODB') {
+		throw new RuntimeException('UC107_INNODB_REQUIRED');
+	}
+	$uc107Engine->close();
+	$uc107Batch->assertOwned();
 	$idPag = $connexio->reserveIdPag();
 	// La reserva és persistent i el lock queda alliberat dins reserveIdPag().
 
@@ -755,6 +784,7 @@ try {
 				$requestHash
 			);
 
+			$uc107Batch->assertOwned();
 			if (!$stmt->execute()) {
 				throw new Exception('',2915);
 			}
@@ -766,9 +796,12 @@ try {
 
 		$idInserit = $connexio->lastInsertId();
 		$connexio->closeStmt();
+		$uc107Batch->assertOwned();
 		$connexio->commitTransaction();
 		$packTransactionStarted = false;
 		$packEnrollmentCommitted = true;
+		$uc107Batch->confirmPersisted((int) $idInserit);
+		$uc107Acknowledged = true;
 		$connexio->releaseNamedLock($packRequestLockName);
 		$packRequestLockReserved = false;
 	}
@@ -799,7 +832,7 @@ try {
 			$stmt->bind_param("s", $emailBD);
 			$stmt->execute();
 			$stmt->store_result();
-			if ( $stmt->num_rows() <= 0 ) {
+			if ( $stmt->num_rows <= 0 ) {
 				$connexio->closeStmt();
 
 				$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
@@ -820,7 +853,7 @@ try {
 		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() <= 0 ) {
+		if ( $stmt->num_rows <= 0 ) {
 			$connexio->closeStmt();
 
 			$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
@@ -883,13 +916,22 @@ try {
 	$connexio->desconectarBD();
 
 }
-catch(Exception $e) {
+catch(Throwable $e) {
 	if ($packTransactionStarted && isset($connexio)) {
-		$connexio->rollbackTransaction();
+		try { $connexio->rollbackTransaction(); }
+		catch (Throwable $rollbackFailure) { error_log('UC107_PACK_ROLLBACK_FAILED'); }
 		$packTransactionStarted = false;
 	}
-
-	if ($packEnrollmentCommitted) {
+	if ($uc107Batch !== null) {
+		try { $uc107Batch->release($e); }
+		catch (Throwable $cleanup) { $e = $cleanup; }
+	}
+	if ($uc107Attempted && !$uc107Acknowledged) {
+		error_log('UC107_PACK_REVIEW_REQUIRED ' . get_class($e));
+		http_response_code(409);
+		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
+	}
+	else if ($packEnrollmentCommitted) {
 		// La inscripció principal ja és persistent: no convertir una fallada auxiliar
 		// (mailing, poblacions, credencials o correu) en un fals error de navegador.
 		error_log('UC-015 PACK post-commit auxiliary failure; code=' . (int) $e->getCode());
@@ -900,6 +942,10 @@ catch(Exception $e) {
       echo missatgeError($e->getCode());
 }
 finally {
+	if ($uc107Batch !== null) {
+		try { $uc107Batch->release(); }
+		catch (Throwable $cleanup) { error_log('UC107_PACK_UNLOCK_FAILED'); }
+	}
 	if ($packTransactionStarted && isset($connexio)) {
 		$connexio->rollbackTransaction();
 	}
@@ -909,3 +955,4 @@ finally {
 }
 
 ?>
+
