@@ -112,3 +112,6 @@ Això és contenció, no un executor UC-020b: les decisions de categories, impor
 ## 8. Protecció recursiva de metadades explícites de lectura
 
 A la mateixa PR #973, ResolvedInvoiceVisibilityPolicy::project(FULL) elimina els camps explícits DESC_MOTIU_INTERN / discount_internal_reason / internal_reason i referències privades d'evidència a qualsevol nivell de l'array de resposta, no només a lines. Conserva imports, text visible aprovat i el snapshot persistent. Una regressió addicional comprova invoice, lines, rectifications, fiscal_record i documents, sense modificar l'input. El runner de la PR descobrirà el cas nou per reflexió; execució d'aquest HEAD contra PHP i tots els canals **pendent**. Els camps de text lliure CONCEPTE, DETALL, DESC_ORIGEN i serialitzacions JSON com a string continuen sense una política de confidencialitat acreditada: no es declara GO.
+
+
+[Resultat reproduïble de proves PHP exactes per SHA](../../05-proves-i-evidencies/UC-020b/2026-10-16-sha-proves-pures.json): 7/7 projecció i 20/20 admissió PASS aïllat; ordre del writer verificat estàticament. No és E2E ni executa PHP de l'endpoint complet.

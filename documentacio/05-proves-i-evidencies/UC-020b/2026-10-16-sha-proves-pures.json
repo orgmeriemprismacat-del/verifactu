@@ -1,0 +1,69 @@
+{
+  "schema": "uc020b-evidence-v1",
+  "date": "2026-10-16",
+  "source_pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "pr_head_under_test": "6846be662099138c7bb554f6585983828576ce86",
+  "main_baseline_at_start": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "runtime": {
+    "php": "8.4.24",
+    "mode": "isolated_cli_no_db_no_http_no_smtp"
+  },
+  "tests": [
+    {
+      "path": "sif/tests/run-uc020b-sensitive-invoice-projection-pure.php",
+      "runner_blob_sha": "16e8834a259d3ce6c62250d1d4f32b960b9e9b6f",
+      "policy_blob_sha": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+      "test_blob_sha": "1a98abcd6d922934bab5aa7cb3db0c7d1b3afefb",
+      "support_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "bootstrap_blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "passes": 7,
+      "failures": 0,
+      "runner_executed": true,
+      "source_hashes_matched": true
+    },
+    {
+      "path": "web/tests/uc020b_sensitive_admission_pure.php",
+      "runner_blob_sha": "3eee75dc2dd6472bc9b5b812fd2129da1e42a210",
+      "policy_blob_sha": "7e8f5f2d8423d9a71438c5353f2303fcca435e44",
+      "passes": 20,
+      "failures": 0,
+      "runner_executed": true,
+      "source_hashes_matched": true,
+      "writer_wiring_test": "SKIP - writer not in sandbox; independently inspected remotely"
+    }
+  ],
+  "lint_php": {
+    "status": "PASS",
+    "count": 5,
+    "paths": [
+      "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "sif/tests/Unit/ResolvedInvoiceVisibilityPolicyTest.php",
+      "sif/tests/run-uc020b-sensitive-invoice-projection-pure.php",
+      "web/inc/UC020bSensitiveDiscountAdmission.php",
+      "web/tests/uc020b_sensitive_admission_pure.php"
+    ]
+  },
+  "remote_static": {
+    "path": "web/ajax/enviarInscripcio.php",
+    "blob_sha": "ac1ad1fa844f3c6c287237f1825a2d871c25dd43",
+    "status": "PASS",
+    "observations": [
+      "first rejectionStatus before ConnexioBBDDSTMT creation",
+      "server-type rejectionStatus after price guard and before IDPAG",
+      "no reassignment of tipusDescompte after second guard before historic sensitive SMTP branch"
+    ]
+  },
+  "not_executed": [
+    "full web writer php-lint",
+    "full repo bootstrap",
+    "MySQL and dual-worker locking",
+    "HTTP browser and role checks",
+    "SMTP fake and delivery",
+    "PDF and portal/export leakage tests",
+    "Redsys/AEAT",
+    "DEV/PRE/PROD hosting",
+    "migration, deployment and flags"
+  ],
+  "caveat": "Pure PASS proves do not establish UC-020b business eligibility, custody, approval or E2E."
+}
