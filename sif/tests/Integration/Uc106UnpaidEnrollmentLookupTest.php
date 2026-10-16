@@ -64,6 +64,28 @@ final class Uc106UnpaidEnrollmentLookupTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
     }
 
+    public function testOldUnpaidEnrollmentDoesNotExpireAutomaticallyOnRead(): void
+    {
+        $db = $this->database();
+        $this->insertEnrollment($db, 710, 700, '0', '0.00', '2018-01-01 09:00:00');
+
+        $context = $this->lookup($db, 700);
+        Assert::same('2018-01-01 09:00:00', $context['inscription']['DATA_INSC']);
+        Assert::same('0.00', $context['inscription']['PAGAMENT']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
+    }
+
+    public function testInactiveEnrollmentCannotBePaidAsNormalCourse(): void
+    {
+        $db = $this->database();
+        $this->insertEnrollment($db, 710, 700, '2', '0.00');
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            $this->lookup($db, 700);
+        }, 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
+    }
+
     public function testMissingIdpagCannotCreateEnrollmentOnLookup(): void
     {
         $db = $this->database();
@@ -130,17 +152,18 @@ final class Uc106UnpaidEnrollmentLookupTest
         int $id,
         int $idpag,
         string $status,
-        string $paid
+        string $paid,
+        string $enrolledAt = '2026-10-01 10:00:00'
     ): void {
         $stmt = $db->prepare(
             "INSERT INTO inscripcions (
                 ID, IDPAG, `ANY`, MES, CURS, DATA_INSC,
                 NOM, COGNOMS, DNI, CORREU, A_PAGAR, `INSC CURS`, PAGAMENT
-            ) VALUES (?, ?, 2026, '10', 'ABC', NOW(),
+            ) VALUES (?, ?, 2026, '10', 'ABC', ?,
                       'Persona', 'Prova', '00000000T', 'alumne@example.invalid',
                       '120.00', ?, ?)"
         );
-        $stmt->execute([$id, $idpag, $status, $paid]);
+        $stmt->execute([$id, $idpag, $enrolledAt, $status, $paid]);
     }
 
     /** Disable only the optional promotion bridge while testing legacy lookup. */
