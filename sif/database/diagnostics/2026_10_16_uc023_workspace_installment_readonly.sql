@@ -1,5 +1,5 @@
 -- UC-023 | Diagnòstic de ledger de fraccions manual workspace | 2026-10-16
--- SELECT ONLY, MySQL 8; NO executar en PROD sense autorització separada.
+-- SELECT ONLY, MySQL 8. NO executar en PROD sense autorització separada.
 -- Seleccionar una BD SIF aïllada de l'entorn correcte a phpMyAdmin.
 -- Preparat per al contracte pendent d'integració #929 + #903.
 -- Cada fila és una anomalia per revisar, mai autoritza reparar dades o retornar diners.
