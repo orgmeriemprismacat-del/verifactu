@@ -3,6 +3,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 require_once __DIR__ . '/inc/RedsysExactMoney.php';
 require_once __DIR__ . '/inc/RedsysGroupIntentSourceIdGuard.php';
+require_once __DIR__ . '/inc/GroupBillingScopeReader.php';
 // The PAY route receives a POST handoff, never a browser GET payment request.
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
@@ -38,17 +39,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         exit('El pagament no està disponible temporalment.');
     }
 
-    // HTTP form values must already be canonical decimal integers. Do not
-    // trim/cast arrays, exponent syntax, leading zeroes or whitespace into an
-    // IDPAG; the confirmed billing scope is tied to the exact original value.
-    $idpagInput = $_POST['idPag'] ?? null;
-    $idpagText = is_string($idpagInput) ? $idpagInput : '';
-    if (!preg_match('/^[1-9][0-9]*$/D', $idpagText)
-        || (string) (int) $idpagText !== $idpagText) {
+    try {
+        $preflightIdpag = GroupBillingScopeReader::canonicalIdpag($_POST['idPag'] ?? null);
+    } catch (RuntimeException) {
         http_response_code(409);
         exit('Identificador de pagament no autoritzat.');
     }
-    $preflightIdpag = (int) $idpagText;
     if ($preflightIdpag > 0) {
         require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 
@@ -65,31 +61,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $preflightTypes = [];
 
         try {
-            $stmtPreflight = $preflightDb->prepare(
-                "SELECT TIPUS_INSC
-                 FROM inscripcions
-                 WHERE IDPAG=?
-                   AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
-                 GROUP BY TIPUS_INSC LIMIT 2"
+            // A single source owns the bounded, complete member-type query;
+            // it closes its mysqli statement even if any SQL step fails.
+            $preflightTypes[] = GroupBillingScopeReader::activePaymentType(
+                $preflightDb->connexio, $preflightIdpag
             );
-            if (!$stmtPreflight) {
-                throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
-            }
-            try {
-                // One type exactly: a second distinct type is mixed checkout,
-                // and a truncated/error result is never valid evidence.
-                if (!$stmtPreflight->bind_param('i', $preflightIdpag)
-                    || !$stmtPreflight->execute()
-                    || !$stmtPreflight->store_result()
-                    || $stmtPreflight->num_rows !== 1
-                    || !$stmtPreflight->bind_result($preflightType)
-                    || $stmtPreflight->fetch() !== true) {
-                    throw new RuntimeException('PAYMENT_GROUP_TYPE_UNAVAILABLE');
-                }
-                $preflightTypes[] = (string) $preflightType;
-            } finally {
-                $preflightDb->closeStmt();
-            }
 
             // This handler is a PACK/GRUP-only payment route. Unknown/mixed
             // enrollments cannot fall through to a synthetic legacy DS_ORDER.
