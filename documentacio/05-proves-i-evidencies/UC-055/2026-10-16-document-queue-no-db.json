@@ -27,7 +27,30 @@
         "transaction_commit_and_rollback": 2
       },
       "negative_baseline": "FAIL_EXPECTED_EXIT_255_WITH_UNGUARDED_EXECUTE_ON_FALSE",
-      "notes": "Regression exercised on a locally reconstructed subset of exact methods and transaction semantics, not a checkout of the full GitHub class"
+      "notes": "Regression exercised on a locally reconstructed subset of exact methods and transaction semantics, not a checkout of the full GitHub class",
+      "negative_baseline_details": {
+        "scope": "SELECTIVE_LOCAL_OLD_METHOD_BEHAVIOUR_SIMULATION",
+        "insert_execute_false": {
+          "reported_ok": true,
+          "document_job_id": 8,
+          "physical_insert_confirmed": false
+        },
+        "lookup_execute_false": {
+          "reported_ok": true,
+          "document_job_id": 8,
+          "idempotency_lookup_confirmed": false
+        },
+        "insert_id_false": {
+          "reported_ok": true,
+          "document_job_id": 0
+        },
+        "insert_id_zero": {
+          "reported_ok": true,
+          "document_job_id": 0
+        },
+        "after_guard_fix": "SifException 503 for all four negative outcomes; 15/15 local selected-method suite PASS",
+        "limits": "Not evidence of database failure in the real SIF Connector, which configures PDO ERRMODE_EXCEPTION"
+      }
     },
     "metadata_boundary": {
       "result": "PREVIOUS_LOCAL_PASS",
@@ -64,5 +87,13 @@
     977
   ],
   "restrictions": "No merge, FTP, deployment, SQL migration, rearming ERROR or flags performed.",
-  "status": "UC055_PARTIAL_NO_GO"
+  "status": "UC055_PARTIAL_NO_GO",
+  "dependencies_context": {
+    "876_and_939": "same PrivateDocumentStore.php Git blob e63dc9b99e47132b35905ef5a51bb93eb1bac6f5 at heads checked; coordinate rather than double-promote",
+    "other_owners": [
+      923,
+      928,
+      977
+    ]
+  }
 }
