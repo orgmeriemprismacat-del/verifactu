@@ -46,3 +46,12 @@ El **triple bloqueig existent** és deliberadament coherent, però massa estrict
 Després de publicar la primera versió de l'XML guard s'ha detectat que `billing.province` **fora d'ES** és opcional, però un valor *present* podia incorporar NUL/U+FFFE o espais invisibles i quedar congelat. `FiscalSnapshotFactory` ara permet `province` absent, `null` o `''` en receptor no-ES, però rebutja qualsevol valor present sense contingut Unicode significatiu i XML 1.0 segur. S'utilitza `FiscalTextXmlGuard::isAbsentOrMeaningful` sense inferir província espanyola ni alterar F2/R5.
 
 **Codi final:** classe pure blob `c1ef7bff110ba6864bebb650fbf64ee992d69808`, Factory blob `ec5b8077e965a429ffd598f34ef25affef16d850`, test integrat blob `b8c68d710be4e72f3252f1593770261460b36f33`, runner pur blob `099d37fcc2adde301bd2cba5e727c953734f3b96`. Commits `1e9d6afe95414db1243ad783a8ece11e6fb15f54`, `088d4a8fc49e2b76f3d985b9a7650d714f59b316`, `59ef126583b0efdf6896bc2744d0d4ecdb8a458f`, `46c53c5e4e0206dd694937c57fa704bd178ee3db`, `e28af542557cc20fd5b08b0982fc9e8d48a29338`. Les 7 regressions afegides al runner integrat continuen **NO EXECUTADES**; les 7 variants noves del guard pur han passat amb PHP 8.4.24, tant normal com `-n`, integrades en el total **32/32 PASS**. Els dos fitxers executats són byte-idèntics a GitHub segons `git hash-object`.
+
+
+## Revalidació final de main i tests del lot (17/10/2026)
+
+La branca `main` ha continuat avançant en paral·lel fins al SHA **907d07c1ca3dad0d71f5679bde8fe27ccdd70424**. La comparació des de **89859625f94629c56d83649cf7c62358a962f22d** mostra **70 commits i 47 fitxers**; cap correspon als fitxers del guard XML, Factura/CP o classificació UC087 revisats. A `main` continuen **absents** `FiscalRecipientIdentificationBoundary.php` i `FiscalTextXmlGuard.php`; la Factory de `main` tampoc crida el nou helper. No atribuir el desenvolupament de #942 a `main` pel moviment d'altres fronts.
+
+**Verificacions estàtiques finals:** **12/12 PASS** de paritat de blobs, connexions d'entrada, F2/ES/estranger, casos de regressió i CI. **Prova local executable final:** **32/32 PASS** amb els blobs exactes de helper i runner, en PHP CLI 8.4.24 normal i `php -n`; ambdós lints PASS. **NO EXECUTAT:** runner integrat de les 38 assertions noves sobre les classes completes, suites del nou HEAD, entorns i CI remota.
+
+La PR #942 segueix draft i no mergeable; el CP no-ES es manté dependent de decisió funcional i correccions coordinades amb #945/#928. No s'ha fet merge, rebase, deploy, FTP, BD ni activació de flags.
