@@ -19,16 +19,18 @@ function hasFailClosedCouponGuardBeforeAP(fallback) {
   const beforeAP = fallback.slice(0, ap);
   const ifBlocks = /if\s*\(([\s\S]*?)\)\s*\{([\s\S]*?)\}/g;
   let found;
+  let personalRejected = false;
+  let meetingRejected = false;
   while ((found = ifBlocks.exec(beforeAP)) !== null) {
     const condition = found[1];
     const body = found[2];
-    if (
-      condition.includes('$promocioAplicada')
-      && condition.includes('$promocioATrobadaplicada')
-      && /(?:http_response_code\s*\(\s*409\s*\)|throw\s+new\s+\\?RuntimeException\s*\()/i.test(body)
-    ) return true;
+    const rejects = /(?:http_response_code\s*\(\s*409\s*\)|throw\s+new\s+\\?RuntimeException\s*\()/i.test(body);
+    if (!rejects) continue;
+    if (condition.includes('$promocioAplicada')) personalRejected = true;
+    if (condition.includes('$promocioATrobadaplicada')) meetingRejected = true;
   }
-  return false;
+  // Both fields must be denied, either together or by separate guards.
+  return personalRejected && meetingRejected;
 }
 
 const fixtures = [
@@ -36,6 +38,8 @@ const fixtures = [
   ['only rejects temporal type', "if ($tipusDescompte >= 11) { throw new RuntimeException('TEMPORAL'); } if ($tipusDescompte == 1) {}", false],
   ['guard incorrectly placed after AP', "if ($tipusDescompte == 1) {} if ($promocioAplicada !== '' || $promocioATrobadaplicada !== '') { http_response_code(409); }", false],
   ['guard present before AP', "if ($promocioAplicada !== '' || $promocioATrobadaplicada !== '') { http_response_code(409); return; } if ($tipusDescompte == 1) {}", true],
+  ['separate guards valid', "if ($promocioAplicada !== '') { throw new RuntimeException('DENIED'); } if ($promocioATrobadaplicada !== '') { http_response_code(409); } if ($tipusDescompte == 1) {}", true],
+  ['only one coupon blocked', "if ($promocioAplicada !== '') { http_response_code(409); } if ($tipusDescompte == 1) {}", false],
 ];
 let fixturesPass = 0;
 for (const [name, fragment, expected] of fixtures) {
@@ -64,7 +68,7 @@ if (legacyElse < 0) {
 }
 const fallback = priceSection.slice(legacyElse + '\n\t} else {'.length);
 if (!hasFailClosedCouponGuardBeforeAP(fallback)) {
-  console.error('FAIL UC117_FALLBACK_PROMO_GUARD: pricing OFF has no combined');
+  console.error('FAIL UC117_FALLBACK_PROMO_GUARD: pricing OFF does not reject both');
   console.error('fail-closed personal/meeting coupon check before Alumne PrisMa, IDPAG and SMTP.');
   console.error('Owner: writer UC-020c/#978; do not patch from UC-117/#943.');
   process.exit(1);
