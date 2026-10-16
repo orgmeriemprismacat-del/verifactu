@@ -73,13 +73,6 @@ try {
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
         $legacySyncService = new LegacySyncService(new LegacySyncRepository());
-        $legacySyncService->syncAfterSifSuccess(
-            $legacyDb,
-            $legacySync['relations'] ?? [],
-            (string) $result['uuid_factura'],
-            (string) $result['num_visible'],
-            (string) ($legacySync['estat_cobrament'] ?? 'PAID')
-        );
 
         if (($legacySync['mode'] ?? '') === 'GROUP_PAYMENT') {
             $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
@@ -91,13 +84,24 @@ try {
                 );
             }
             $legacySyncService->syncGroupPaymentProjection(
+                $sifDb,
                 $legacyDb,
                 $legacySync['relations'] ?? [],
                 $paidTotal,
                 $movementDate,
-                $idpag
+                $idpag,
+                (string) $result['uuid_factura']
             );
         }
+
+        // Match the queue wrapper: monetary projection first, then summary.
+        $legacySyncService->syncAfterSifSuccess(
+            $legacyDb,
+            $legacySync['relations'] ?? [],
+            (string) $result['uuid_factura'],
+            (string) $result['num_visible'],
+            (string) ($legacySync['estat_cobrament'] ?? 'PAID')
+        );
 
         $result['legacy_sync_executed'] = true;
     } else {
