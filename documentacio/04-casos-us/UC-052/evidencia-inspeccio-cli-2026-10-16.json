@@ -1,0 +1,54 @@
+{
+  "uc": "UC-052",
+  "recorded_date": "2026-10-16",
+  "workstream": "Read-only operational inspection by DS_ORDER",
+  "main_baseline_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+  "exact_git_blobs": {
+    "inspection_cli": "39f8e89e8a20b52530501830f5ac820ca3c90798",
+    "inspection_cli_runner": "5dab8550a966e36118d902f6db4c8296466005a9"
+  },
+  "execution_environment": {
+    "php": "8.4.24",
+    "sapi": "CLI",
+    "database": "fake runtime only; no MySQL",
+    "credentials_loaded": false,
+    "redsys_called": false
+  },
+  "local_executions": [
+    {
+      "command": "php -l sif/scripts/inspect-redsys-callback-queue.php",
+      "exit": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "php -l sif/tests/run-uc052-inspect-cli-no-db.php",
+      "exit": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "php sif/tests/run-uc052-inspect-cli-no-db.php",
+      "exit": 0,
+      "passed": 20,
+      "failed": 0,
+      "result": "PASS"
+    }
+  ],
+  "verified_against_published_github_blobs": true,
+  "verification_note": "Local git hash-object values matched GitHub fetch_file blob SHA for both exact files. No live database or host queried.",
+  "not_executed": [
+    "MySQL 8 SELECT/JOIN on SIF_ENV=test",
+    "real DS_ORDER lookup on hosting",
+    "two-worker race",
+    "sandbox Redsys",
+    "authenticated panel UI",
+    "production deployment or migrations"
+  ],
+  "safe_scope": [
+    "single exact DS_ORDER, 4..40 ASCII alphanumeric",
+    "read-only parameterized SELECT",
+    "bounded 50 row output",
+    "no callback/snapshot/error/worker identity details",
+    "never reenqueue or settle"
+  ],
+  "impact": "No application payment or invoice changes; branch only, not in main"
+}
