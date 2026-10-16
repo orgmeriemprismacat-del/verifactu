@@ -10,6 +10,7 @@ const source = (filename) => fs.readFileSync(path.join(root, filename), 'utf8');
 const routes = source('sif/config/pay-web-routes.php');
 const page = source('web/pagina_confirmar_facturacio_automatic.php');
 const checkout = source('web/PagamentCursAutomatic.php');
+const cardTemplate = source('web/templates/dades/pagaments/textManeresPagarVersioWebTargeta.php');
 const payment = source('web/pagina_efectuar_pagament_automatic.php');
 const sifApi = source('sif/public/api/redsys/course-intent.php');
 const sifService = source('sif/src/Service/RedsysCoursePaymentIntentService.php');
@@ -35,6 +36,22 @@ const courseViewFirstAppend = checkout.indexOf('$vistaPag .=', courseViewStart);
 assert.ok(courseViewStart > 0 && courseViewInitialised > courseViewStart
     && courseViewFirstAppend > courseViewInitialised,
     'course payment page must initialise its view before concatenating markup');
+
+// UC-014 fractions: the template selects an editable INPUT_FRACC, not the
+// fixed balance paragraph, and #import is the current pending balance.
+assert.ok(cardTemplate.includes('$vistaImportAPagar = "[INPUT_FRACC]"'),
+    'fractional checkout must select the editable amount field');
+const cardRender = cardTemplate.slice(cardTemplate.lastIndexOf('$missatge ='));
+assert.ok(cardRender.includes('".$vistaImportAPagar."')
+    && !cardRender.includes('".$textImportAPagar."'),
+    'render must actually use the selected fractional or full-payment fragment');
+assert.ok(checkout.includes('$valueInputPayFalta = $this->moneyAmount($pendingCents);')
+    && checkout.includes('$valueInputPayOrig = $this->obtenirFraccionat()')
+    && checkout.includes('? $valueInputPayFalta : $aPagar;'),
+    'fractional browser upper bound must be the exact pending balance');
+assert.ok(checkout.includes("$pendingCents = $this->moneyCents($aPagar) - $this->moneyCents($preuPagat);"),
+    'pending balance must use integer cents');
+
 
 assert.ok(checkout.includes('$stmt->bind_param("s", $idPag);'),
     'legacy payment reader must not convert the IDPAG lookup to a double');

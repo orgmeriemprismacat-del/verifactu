@@ -1,6 +1,10 @@
 # UC-014 — compra i cobrament de CURS: estat revalidat
 
 
+> **REVISIÓ ESTÀTICA POSTERIOR · 16/10/2026 · base `main@ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1`:** la reauditoria de formulari/plantilla ha detectat un **defecte de codi real en el fraccionament**: `[INPUT_FRACC]` es prepara però no es renderitza a `textManeresPagarVersioWebTargeta.php`; el límit visual `#import` també utilitza el preu original i no el pendent. Correcció selectiva **EN BRANCA, PENDENT DE FUSIÓ**, documentada a [revalidació de fraccions](2026-10-16-revalidacio-fraccionament-formulari.md). **SUPERADA PARCIALMENT** la conclusió inferior de «desenvolupament complet»: els serveis de cobrament estan integrats, però el desenvolupament del formulari UC-014 **NO ESTÀ TANCAT A MAIN** en aquest tall. Les proves/hosting continuen ajornats i no són la causa d'aquest pendent.
+
+
+
 > **ESTAT CANÒNIC DE DESENVOLUPAMENT · 16/10/2026 · integració #952:** les PR #949, #835, #838, #875, #909, #947 i #951 estan fusionades a `main`; la PR #952 incorpora a `main`, en el mateix merge que publica aquesta nota, el contracte estricte d'identitat/import/UUID de l'outbox de CURS i la regressió associada. **Quan #952 consti `merged=true`, el desenvolupament conegut del cobrament ordinari UC-014 queda COMPLET/INTEGRAT**: checkout i dades fiscals, intenció, pagament total/fraccions, factura prèvia o mixta, Redsys/worker/ledger, projecció WEB, outbox i retorn consultable. Aquesta qualificació és per revisió de codi i fusions verificades, **no equival a prova funcional ni desplegament**. `original/` i `codi-drive/` són històrics, no font de codi pendent.
 >
 > **VALIDACIÓ I OPERACIÓ AJORNADES per indicació de la responsable:** PHP/Node/MySQL/E2E, Redsys sandbox, SMTP, AEAT i evidències d'entorn; migració additiva #838 versionada, **no aplicada**; flags de tall/worker OFF, cap FTP o producció. No presentar aquests gates com a funcionalitats per programar ni com a proves PASS. El cas UC-014a/TALLER i la resta de variants/UC externes mantenen els seus estats separats.
