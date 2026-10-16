@@ -2,27 +2,27 @@
 
 ## Segon increment — invariant al repositori de cua i regressió offline
 
-**Revalidació de main el 16/10/2026:** \`23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c\`, 24 commits després de la base d'aquesta PR. El comparador de commits no identifica cap fitxer UC-003/SIF afectat en aquest avanç. El \`RedsysCallbackQueueRepository.php\` canònic conserva el blob \`c5fcbe6c8b15fb655657b7e10940fb39a41be920\` abans del canvi; no s'ha copiat ni restaurat un fitxer antic.
+**Revalidació de main el 16/10/2026:** `23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c`, 24 commits després de la base d'aquesta PR. El comparador de commits no identifica cap fitxer UC-003/SIF afectat en aquest avanç. El `RedsysCallbackQueueRepository.php` canònic conserva el blob `c5fcbe6c8b15fb655657b7e10940fb39a41be920` abans del canvi; no s'ha copiat ni restaurat un fitxer antic.
 
-**Defecte addicional de la mateixa frontera:** \`markProcessed()\` comprovava \`ok\` i UUIDs, però un consumidor que saltés el worker podia persistir \`status=false\`, \`status=DONE\`, \`status=RETRY\` amb \`ok=true\` o una projecció fiscal no normalitzada com a \`PROCESSED\`. És un invariant propi de la persistència, independent de la conversió del worker #994.
+**Defecte addicional de la mateixa frontera:** `markProcessed()` comprovava `ok` i UUIDs, però un consumidor que saltés el worker podia persistir `status=false`, `status=DONE`, `status=RETRY` amb `ok=true` o una projecció fiscal no normalitzada com a `PROCESSED`. És un invariant propi de la persistència, independent de la conversió del worker #994.
 
-**Correcció publicada a la mateixa PR:** \`sif/src/Repository/RedsysCallbackQueueRepository.php\` (blob \`c5fcbe6c\` → \`2d46056012135c5a491ce6d4b0ce82dbe69f9042\`) reutilitza \`RedsysWorkerResultClassifier\` i rebutja un terminal incompatible com a conflicte 409 **abans del JSON i de qualsevol UPDATE**. Es preserven la comprovació existent \`ok+UUIDs\`, el \`LOCKED_BY + ATTEMPTS\`, la serialització \`RESULT_JSON\` i les signatures del repositori. No hi ha noves escriptures fiscals, flags o migracions.
+**Correcció publicada a la mateixa PR:** `sif/src/Repository/RedsysCallbackQueueRepository.php` (blob `c5fcbe6c` → `2d46056012135c5a491ce6d4b0ce82dbe69f9042`) reutilitza `RedsysWorkerResultClassifier` i rebutja un terminal incompatible com a conflicte 409 **abans del JSON i de qualsevol UPDATE**. Es preserven la comprovació existent `ok+UUIDs`, el `LOCKED_BY + ATTEMPTS`, la serialització `RESULT_JSON` i les signatures del repositori. No hi ha noves escriptures fiscals, flags o migracions.
 
-El classificador, el guard del repositori i la normalització del worker #994 són **tres capes complementàries**, no una substitució mútua. Si es fusionés només aquesta PR abans de #994, un handler legítim que retorni una matriu fiscal a \`status\` podria arribar a INCIDENT en lloc de PROCESSED. **Ordre obligatori d'integració: reconciliar/promocionar #994 i després provar la compatibilitat amb aquesta PR abans de qualsevol GO.** No fusionar aquesta PR aïlladament com a solució completa.
+El classificador, el guard del repositori i la normalització del worker #994 són **tres capes complementàries**, no una substitució mútua. Si es fusionés només aquesta PR abans de #994, un handler legítim que retorni una matriu fiscal a `status` podria arribar a INCIDENT en lloc de PROCESSED. **Ordre obligatori d'integració: reconciliar/promocionar #994 i després provar la compatibilitat amb aquesta PR abans de qualsevol GO.** No fusionar aquesta PR aïlladament com a solució completa.
 
 Fitxers nous del segon increment:
-- \`sif/tests/run-uc003-queue-terminal-contract.php\` · blob \`dcabeed5965fd5ed0616e172f324faffd793e23f\`: 18 comprovacions sense connexió sobre el repositori de producció i dobles PDO.
-- \`.github/workflows/uc003-terminal-invariant.yml\`: lint de quatre fitxers PHP i execució dirigida dels runners de classificador/cua, sense MySQL ni secrets.
+- `sif/tests/run-uc003-queue-terminal-contract.php` · blob `dcabeed5965fd5ed0616e172f324faffd793e23f`: 18 comprovacions sense connexió sobre el repositori de producció i dobles PDO.
+- `.github/workflows/uc003-terminal-invariant.yml`: lint de quatre fitxers PHP i execució dirigida dels runners de classificador/cua, sense MySQL ni secrets.
 
 ### Evidència separada, sense inflar els PASS
 
 | Exercici | Resultat | Abast exacte |
 | --- | --- | --- |
 | Classificador + runner del primer increment | 17 PASS / 0 FAIL | Fonts PHP amb blob exacte; no DB |
-| Runner nou amb \`markProcessed()\` **sense** guard (control negatiu) | 8 PASS / 10 FAIL · exit 1 | Mètode de repo extret en arnés aïllat, no tot el repositori |
-| Mateix runner amb guard corregit | **18 PASS / 0 FAIL · exit 0** | Mateix arnés amb classe real de classificador (blob \`05e865b0\` verificat), mètode de repositori reproduït fidelment i test *byte a byte* del blob Git \`dcabeed59\` |
-| \`php -l\` classe de classificador, mètode de repositori extret i runner nou | **3 PASS** | Sintaxi del subconjunt materialitzat, no tot l'arbre Git |
-| GitHub Actions PR #1014, workflow terminal | **FAIL d'infraestructura / 0 passos** | Run \`38961251123\`, job \`117176574524\`, \`steps=[]\`; no s'ha executat PHP a Actions ni es presenta com una prova fallida de codi |
+| Runner nou amb `markProcessed()` **sense** guard (control negatiu) | 8 PASS / 10 FAIL · exit 1 | Mètode de repo extret en arnés aïllat, no tot el repositori |
+| Mateix runner amb guard corregit | **18 PASS / 0 FAIL · exit 0** | Mateix arnés amb classe real de classificador (blob `05e865b0` verificat), mètode de repositori reproduït fidelment i test *byte a byte* del blob Git `dcabeed59` |
+| `php -l` classe de classificador, mètode de repositori extret i runner nou | **3 PASS** | Sintaxi del subconjunt materialitzat, no tot l'arbre Git |
+| GitHub Actions PR #1014, workflow terminal | **FAIL d'infraestructura / 0 passos** | Run `38961251123`, job `117176574524`, `steps=[]`; no s'ha executat PHP a Actions ni es presenta com una prova fallida de codi |
 | Checkout íntegre final, suite completa PHP/MySQL amb dues sessions i E2E | **NO EXECUTAT** | Validació d'entorn expressament ajornada; no hi ha resultats nous per acreditar |
 
 Aquest segon increment va directament a la PR #1014, sense crear una implementació competidora a #994, #976, #902 ni #860. Les tres dependències de manifest ja comunicades als fronts propietaris segueixen **pendents**, no es relaxa el builder. Els SHA de la branca són evidència de DESENVOLUPAT, no de main, hosting o PROD.
