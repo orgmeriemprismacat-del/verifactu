@@ -5,6 +5,7 @@ declare(strict_types=1);
 /**
  * UC-107 read-only candidate classifier. This class NEVER authorizes an enrollment,
  * reuses an operation, or treats IDPAG/email as a person identifier.
+ * Rows MUST include the actual INSC CURS academic status from WEB.
  * Callers must fetch rows from an authorized server-side read model.
  */
 final class Uc107DuplicateCandidateClassifier
@@ -38,6 +39,17 @@ final class Uc107DuplicateCandidateClassifier
         foreach ($existingRows as $row) {
             if (!is_array($row)) {
                 throw new InvalidArgumentException('UC107_INVALID_ROW');
+            }
+            // DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01: preserve the
+            // original SQL predicate INSC CURS IN ('0', '1').
+            // Do not classify D/M/other historical states as duplicates.
+            $academicStatus = $row['INSC CURS'] ?? $row['insc_curs'] ?? null;
+            if (!is_string($academicStatus) && !is_int($academicStatus)) {
+                // A caller that omits the status cannot safely decide.
+                throw new InvalidArgumentException('UC107_ROW_STATUS_REQUIRED');
+            }
+            if (!in_array((string) $academicStatus, ['0', '1'], true)) {
+                continue;
             }
             if ($identity($row) === $wanted) {
                 ++$matching;
