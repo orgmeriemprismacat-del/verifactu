@@ -55,6 +55,13 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             return $result;
         }
         $sync = $result['legacy_sync'] ?? null;
+        // UC-047: legacy writes are allowed only for a successful committed
+        // SIF result, never from an unsuccessful/reentrant inner processor.
+        if (is_array($sync) && (
+            ($result['ok'] ?? null) !== true || $sifDb->inTransaction()
+        )) {
+            throw SifException::conflict('UC-047 legacy sync requires a committed SIF result');
+        }
 
         if (!is_array($sync)) {
             if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) !== 'CURS'
