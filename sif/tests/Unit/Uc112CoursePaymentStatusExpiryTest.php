@@ -113,7 +113,8 @@ final class Uc112CoursePaymentStatusExpiryTest
     public function testAuthorizedBeforeExpiryStillConfirmsAfterExpiry(): void
     {
         $db = $this->notified('VALIDATED');
-        $db->job = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-1', 'UUID_PAYMENT' => 'payment-1'];
+        $db->job = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-1', 'UUID_PAYMENT' => 'payment-1',
+            'RESULT_JSON' => '{"ok":true,"uuid_factura":"invoice-1","uuid_payment":"payment-1"}'];
         $result = $this->assertResult($db, 'CONFIRMED');
         Assert::same('invoice-1', $result['uuid_factura']);
         Assert::same('payment-1', $result['uuid_payment']);
