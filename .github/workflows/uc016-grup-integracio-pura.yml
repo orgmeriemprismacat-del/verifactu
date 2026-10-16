@@ -13,6 +13,7 @@ on:
       - 'sif/src/Repository/LegacyGroupSnapshotRepository.php'
       - 'web/inc/SifRedsysGroupIntentClient.php'
       - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'sif/tests/run-uc052-worker-cli-errors-no-db.php'
       - 'sif/tests/run-group-receipt-outbox-pure.php'
       - 'sif/tests/Contract/group-receipt-outbox-wiring-no-db.php'
       - 'sif/tests/run-shared-payer-precharge-pure.php'
@@ -47,6 +48,7 @@ jobs:
           php -l sif/src/Repository/LegacyGroupSnapshotRepository.php
           php -l web/inc/SifRedsysGroupIntentClient.php
           php -l sif/scripts/process-redsys-callback-queue.php
+          php -l sif/tests/run-uc052-worker-cli-errors-no-db.php
           php -l sif/tests/run-group-receipt-outbox-pure.php
           php -l sif/tests/Contract/group-receipt-outbox-wiring-no-db.php
           php -l sif/tests/run-shared-payer-precharge-pure.php
@@ -65,3 +67,6 @@ jobs:
           php sif/tests/Contract/group-receipt-outbox-wiring-no-db.php
       - name: Shared payer precharge and settlement identity
         run: php sif/tests/run-shared-payer-precharge-pure.php
+
+      - name: UC052 worker CLI error boundary (no database)
+        run: php sif/tests/run-uc052-worker-cli-errors-no-db.php
