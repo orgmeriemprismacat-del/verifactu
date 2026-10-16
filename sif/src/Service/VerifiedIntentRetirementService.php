@@ -110,31 +110,20 @@ final class VerifiedIntentRetirementService
                 if (!$intent || $intent['UUID_INTENT'] !== $initial['UUID_INTENT']
                     || $intent['DS_ORDER'] !== $order || $intent['SOURCE_ID'] !== $initial['SOURCE_ID']
                     || $intent['SOURCE_TYPE'] !== $initial['SOURCE_TYPE'] || $intent['IDPAG'] !== $initial['IDPAG']
-                    || ($this->shared && $intent['SNAPSHOT_JSON'] !== $initial['SNAPSHOT_JSON'])) {
+                    // CURS/USOC have immutable TPV terms too, not just GRUP/PACK.
+                    // A source row may have changed between the unlocked first
+                    // read and this authoritative reread under the order lock.
+                    || ($intent['SNAPSHOT_JSON'] ?? null) !== ($initial['SNAPSHOT_JSON'] ?? null)
+                    || ($intent['EXPECTED_AMOUNT'] ?? null) !== ($initial['EXPECTED_AMOUNT'] ?? null)
+                    || ($intent['CURRENCY'] ?? null) !== ($initial['CURRENCY'] ?? null)
+                    || ($intent['TERMINAL'] ?? null) !== ($initial['TERMINAL'] ?? null)
+                    || ($intent['EXPIRES_AT'] ?? null) !== ($initial['EXPIRES_AT'] ?? null)) {
                     throw SifException::conflict('Course intent changed during bank reconciliation');
                 }
-                $saved = $db->prepare('SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT = ? FOR UPDATE');
-                $saved->execute([$intent['UUID_INTENT']]);
-                $retired = $saved->fetch(\PDO::FETCH_ASSOC);
-                if ($retired) {
-                    if ($intent['STATUS'] !== 'CANCELLED'
-                        || $retired['BANK_EVIDENCE_SHA256'] !== $proof['evidence_sha256']
-                        || $retired['BANK_REFERENCE'] !== trim($proof['bank_reference'])
-                        || $retired['BANK_VERIFIED_AT'] !== $rawVerified
-                        || $retired['VERIFIED_BY'] !== $actor
-                        || $retired['SNAPSHOT_SHA256'] !== hash('sha256', (string) $intent['SNAPSHOT_JSON'])) {
-                        throw SifException::conflict('Retirement replay differs from its bank evidence');
-                    }
-                    $db->commit();
-                    return ['retired' => true, 'idempotency_reused' => true];
-                }
-                $rawExpiry = (string) ($intent['EXPIRES_AT'] ?? '');
-                $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $rawExpiry, $utc);
-                if ($intent['STATUS'] !== 'PENDING' || !$expiry
-                    || $expiry->format('Y-m-d H:i:s') !== $rawExpiry
-                    || $expiry > $verifiedAt || $expiry > new \DateTimeImmutable('now', $utc)) {
-                    throw SifException::conflict('Only an expired pending attempt verified after expiry can retire');
-                }
+                // A replay is not proof that no late signed callback, bank
+                // notification or queued charge appeared after the retirement.
+                // Check the bank/payment evidence under the same order lock
+                // before reporting even an idempotently reused result.
                 // A signed receipt, any callback or any money/queue state requires
                 // its existing reconciliation workflow, never this no-callback route.
                 foreach ([
@@ -157,6 +146,33 @@ final class VerifiedIntentRetirementService
                 $queued->execute([$intent['UUID_INTENT']]);
                 if ($queued->fetchColumn() !== false) {
                     throw SifException::conflict('A queued receipt prevents verified retirement');
+                }
+                $saved = $db->prepare('SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT = ? FOR UPDATE');
+                $saved->execute([$intent['UUID_INTENT']]);
+                $retired = $saved->fetch(\PDO::FETCH_ASSOC);
+                if ($retired) {
+                    if ($intent['STATUS'] !== 'CANCELLED'
+                        || ($retired['DS_ORDER'] ?? null) !== $order
+                        || ($retired['UUID_OPERATION'] ?? null) !== $initialOperation
+                        || (string) ($retired['IDPAG'] ?? '') !== (string) $intent['IDPAG']
+                        || ($retired['SOURCE_TYPE'] ?? null) !== $intent['SOURCE_TYPE']
+                        || ($retired['SOURCE_ID'] ?? null) !== $intent['SOURCE_ID']
+                        || $retired['BANK_EVIDENCE_SHA256'] !== $proof['evidence_sha256']
+                        || $retired['BANK_REFERENCE'] !== trim($proof['bank_reference'])
+                        || $retired['BANK_VERIFIED_AT'] !== $rawVerified
+                        || $retired['VERIFIED_BY'] !== $actor
+                        || $retired['SNAPSHOT_SHA256'] !== hash('sha256', (string) $intent['SNAPSHOT_JSON'])) {
+                        throw SifException::conflict('Retirement replay differs from its bank evidence');
+                    }
+                    $db->commit();
+                    return ['retired' => true, 'idempotency_reused' => true];
+                }
+                $rawExpiry = (string) ($intent['EXPIRES_AT'] ?? '');
+                $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $rawExpiry, $utc);
+                if ($intent['STATUS'] !== 'PENDING' || !$expiry
+                    || $expiry->format('Y-m-d H:i:s') !== $rawExpiry
+                    || $expiry > $verifiedAt || $expiry > new \DateTimeImmutable('now', $utc)) {
+                    throw SifException::conflict('Only an expired pending attempt verified after expiry can retire');
                 }
                 if ($this->shared) {
                     $fiscal = (new \Prisma\Sif\Repository\SharedCommercialInvoiceCoverageRepository())
