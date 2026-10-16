@@ -31,3 +31,18 @@ La reexpedició d'un link no és una matrícula nova: ha de recuperar la inscrip
 - Cap `php -l`, MySQL, HTTP real, navegadors, correus, Redsys, AEAT, E2E ni CI verificats en aquest lot. Continuen **ajornades expressament** les 17 `UC107-FIN-01..17`.
 
 **Límit funcional:** el codi de generació/lectura segura queda candidat per fusionar. L'accés als comprovants històrics V1 és deliberadament denegat per seguretat fins a validar una recuperació autenticada. REGAL/AMICS continuen fronts aparcats. UC-107 global = codi consolidable; no equival a proves finals, migracions, cutover ni GO.
+
+
+## Precisió funcional posterior — 16/10/2026
+
+**SUPERADA PARCIALMENT PER**
+[DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03](../../../00-control/01-governanca/DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03.md)
+la incògnita de **quina via** ha d'utilitzar un alumne amb un
+enllaç V1 històric: l'accés es farà des del portal Moodle autenticat
+o amb una sol·licitud a secretaria després de verificar la identitat.
+Es crea un comprovant **nou V2** de la matrícula original, no es
+desxifra V1, no es produeix una altra alta i no es facturen imports.
+La implementació candidata i els pendents d'entorn/secret/auditoria
+es descriuen al dossier UC-107/16. **No se supera** la restricció de
+no acceptar V1 als lectors nous, ni s'activen flags, migracions o
+desplegaments per haver acordat aquest canal.

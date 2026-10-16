@@ -57,6 +57,9 @@ else {
 		<script src="/intranet-alumnes/js/general.js?ver=7.0"></script>
 		<script src="/intranet-alumnes/js/meus-cursos.js?ver=5.2"></script>
 		<script defer src="/intranet-alumnes/js/course-payment.js?ver=uc106-2"></script>
+		<?php if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'): ?>
+		<script defer src="/intranet-alumnes/js/course-confirmation.js?ver=uc107-1"></script>
+		<?php endif; ?>
 	</body>
 </html>
 <?php } ?>

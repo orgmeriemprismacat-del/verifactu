@@ -866,6 +866,7 @@
   ],
   "webFiles": [
     ".htaccess",
+    "ajax/uc107ConfirmationRecoveryInternal.php",
     "ajax/enviarInscripcio.php",
     "ajax/enviarInscripcioAfiliat.php",
     "ajax/enviarInscripcioPack.php",
@@ -1630,6 +1631,9 @@
     "inc/Uc107EnrollmentBatchScope.php",
     "inc/Uc107EnrollmentReceipt.php",
     "inc/Uc107ConfirmationTokenV2.php",
+    "inc/Uc107ConfirmationRecovery.php",
+    "inc/Uc107RecoverySignedProtocol.php",
+    "inc/Uc107RecoveryPrivateClient.php",
     "inc/Uc106EnrollmentAttemptJournal.php",
     "js1619773569/uc107-request.js"
   ],
