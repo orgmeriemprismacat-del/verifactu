@@ -51,3 +51,12 @@ El runner inicial ha donat **30/30 PASS** en PHP 8.4.24
 simulada autoritzada i denegada, controls de CSRF/flags i recursos same-origin).
 Una segona passada amb inventari de paquet explícit afegeix dues assertions
 sense alterar cap dels dos HTML. [Evidència JSON](../../05-proves-i-evidencies/UC-106/2026-10-16-layouts-canonic-no-hosting.json).
+
+### Reexecució del runner publicat, sense serveis
+
+**PASS 32/32 assertions** amb `python3` i PHP 8.4.24 local, `python3 -m py_compile` PASS, `php -l` dels dos HTML PASS. Els blobs locals del codi i del runner han coincidit amb els tres blobs **exactes** publicats a GitHub:
+- `intranet-alumne/meus-cursos.php` `1797857208b3f15bdba32f3bdaf46f5358a86c3e`;
+- `intranet/alumnes-mostrar-alumne.php` `e5963a2d16321f82285a67583d6cb6d192c30d76`;
+- `intranet-alumne/tests/course_payment_canonical_layout_test.py` `408bd87298ad200191988199eb894eb14bd0fcf9`.
+
+Les dues fonts històriques també s'han verificat per SHA de blob; el runner comprova exactament els deltes mínims, que una sessió sintètica denegada no rep l'HTML de pagament i que els clients de Secretaria condicionats es conserven. L'inventari de pàgines és al JSON de mòdul. **Les dependències antigues del servidor real no s'han provat.**
