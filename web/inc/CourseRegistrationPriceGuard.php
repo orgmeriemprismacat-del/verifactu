@@ -264,7 +264,10 @@ final class CourseRegistrationPriceGuard
             ]]);
             $found = is_object($response) ? ($response->return ?? null)
                 : (is_array($response) ? ($response['return'] ?? null) : null);
-            if ($found !== true && $found !== 'true') {
+            if (!in_array($found, [true, false, 'true', 'false'], true)) {
+                throw new RuntimeException('COURSE_CARNET_JOVE_RESPONSE_INVALID');
+            }
+            if ($found === false || $found === 'false') {
                 throw new RuntimeException('COURSE_CARNET_JOVE_NOT_ELIGIBLE');
             }
         }
