@@ -49,6 +49,13 @@ function uc128SifWithBilling(array $input, array $overrides): array
     return array_replace($input, ['billing' => array_replace($input['billing'], $overrides)]);
 }
 
+foreach (["\u{00A0}\u{00A0}", "\u{200B}\u{200B}", "\u{E000}\u{E000}", "\u{0378}\u{0378}"] as $badPayerName) {
+    $invalidPayer = $input;
+    $invalidPayer['payer']['name'] = $badPayerName;
+    uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize($invalidPayer),
+        'Invisible-only declared payer is not a valid fiscal checkout declaration');
+}
+
 $confirmed = CourseBillingConfirmationPolicy::normalize($input);
 uc128SifCheck($confirmed['billing'] === $billing && $confirmed['payer'] === $payer,
     'Spanish confirmed receiver and separate payer');
@@ -130,4 +137,4 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::assertSameFrozen
     'declared_payer' => $confirmed['payer'],
 ], $confirmed), 'Changed frozen province cannot reuse intent');
 
-echo "UC128 SIF signed billing minimum: {$passed}/45 PASS\n";
+echo "UC128 SIF signed billing minimum: {$passed}/49 PASS\n";
