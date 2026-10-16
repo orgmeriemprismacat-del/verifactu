@@ -100,8 +100,7 @@ final class FiscalSnapshotFactory
         // later corrupt the PDF even though the field is not in AEAT XML.
         if (($billing['country'] ?? null) !== 'ES'
             && array_key_exists('province', $billing)
-            && $billing['province'] !== null && $billing['province'] !== ''
-            && !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['province'])) {
+            && !FiscalTextXmlGuard::isAbsentOrMeaningful($billing['province'])) {
             throw SifException::validation('Invalid optional foreign invoice recipient province');
         }
 
