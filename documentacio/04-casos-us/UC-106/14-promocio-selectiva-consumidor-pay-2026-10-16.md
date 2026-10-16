@@ -24,3 +24,15 @@ El selector reconeix `CourseCheckoutToken` signat HMAC (IDPAG + matrícula + ven
 **NO EXECUTAT / AJORNAT:** PHP test d'aquest arbre complet, MySQL/locks, sessions Moodle/intranet, host URL, cookies, SMTP, Redsys, SIF/AEAT, preproducció i E2E. L'activació d'entorn requereix clau HMAC compartida amb PAY de forma privada, mòdul portal amb fitxers/permisos reals i verificació d'IDPAG i d'identitats. No s'han inserit secrets ni executat migracions, FTP, flags o desplegament.
 
 **Estat:** candidat d'integració UC-106, però UC global continua **PARCIAL / NO-GO operatiu**. Aquesta promoció **SUPERA PARCIALMENT** la manca de consumidor PAY al main, no integra la totalitat d'UC-019/#1004 ni les vies alternatives d'UC-107/#1034.
+
+## Verificació executada del lot, fonts exactes
+
+**PHP 8.4.24** aïllat, sense serveis ni dades externes: s'ha construït un arbre mínim amb els quatre fitxers **literalment idèntics als blobs de GitHub** comprovats amb `git hash-object`:
+- selector `web/ajax/mostrar_pagina_pagament_automatic.php`: `e5f181a4ee9bdccdcb45b7213d1609af895dadd1`;
+- runner `web/tests/uc106_portal_payment_selector_test.php`: `608e5cc8f799036b0d197c823faae69a29b51022`;
+- decoder legacy ja a main: `f1732d7394f522e6dfbc6a3deae3ec14471d15da`;
+- `CourseCheckoutToken.php` ja a main: `29e6da71b943837fe7c6d281931829a1bdcde12b`.
+
+**PASS** `php -l` sobre selector, test i dues dependències; **13/13 PASS** executant el **test PHP real** amb el selector real en subprocessos i BD/renderers sintètics. Inclou token HMAC correcte, token alterat/caducat, IDPAG aliè/ambigu, baixa, estat M, model T/G, USOC pendent, legacy existent i bloqueig `usoc2` no integrat. El test és reproduïble amb `php web/tests/uc106_portal_payment_selector_test.php` en un checkout complet.
+
+L'evidència queda vinculada a [UC106 PAY selector local 13 PASS](../../05-proves-i-evidencies/UC-106/2026-10-16-selective-pay-selector-no-db.json). **NO EXECUTAT** MySQL real, PHP HTTP amb cookies/session, navegador, Redsys/worker, SIF/AEAT, proves concurrents o E2E; aquestes verificacions continuen expressament ajornades. Les fallades antigues de CI sense `steps` no es consideren regressions reproduïdes ni CI verd.
