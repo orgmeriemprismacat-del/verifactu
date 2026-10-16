@@ -68,7 +68,7 @@ $reject = static function (callable $call, string $message) use ($check): void {
 };
 $service = new CommercialEntitlementLifecycleAudit();
 $plan = CommercialEntitlementLifecycleAudit::queryPlan();
-$check(count($plan) === 8, 'eight integrity queries present');
+$check(count($plan) === 9, 'nine integrity queries present');
 $check(array_reduce($plan, static fn($carry,$sql) => $carry
     && preg_match('/^SELECT\b/i', trim($sql)) === 1
     && preg_match('/\b(UPDATE|INSERT|DELETE|ALTER|DROP|TRUNCATE)\b/i', $sql) === 0, true),
@@ -81,7 +81,7 @@ $check($good['structural_checks_passed'] === true && $good['finding_counts'] ===
 $check($good['lifecycle_complete'] === false && $good['environment_verified'] === false
     && $good['production_authorized'] === false, 'no implicit UC or production GO');
 $check($good['totals'] === ['entitlements'=>3,'events'=>8], 'only aggregated totals');
-$check(count($db->queries) === 9 && $db->active, 'all reads, caller transaction left intact');
+$check(count($db->queries) === 10 && $db->active, 'all reads, caller transaction left intact');
 $check(!str_contains(json_encode($good, JSON_THROW_ON_ERROR), 'holder'),
     'no holder identity in result');
 $bad = new Uc117AuditPDO();
@@ -92,6 +92,13 @@ $check($findings['structural_checks_passed'] === false
     && $findings['finding_counts'] === [
         'consumed_missing_proof'=>2,'duplicate_action_causation'=>1,
     ], 'multiple consistency failures reported as counts');
+$orphan = new Uc117AuditPDO();
+$orphan->counts = ['entitlements'=>'3','events'=>'5','entitlements_without_event'=>'1'];
+$check($service->inspect($orphan)['finding_counts'] === ['entitlements_without_event'=>1],
+    'existing entitlements must have an event trail');
+$noEvents = new Uc117AuditPDO(); $noEvents->counts = ['entitlements'=>'2','events'=>'0'];
+$check($service->inspect($noEvents)['structural_checks_passed'] === false,
+    'non-empty entitlement ledger with no events is not consistent');
 $empty = new Uc117AuditPDO();
 $check($service->inspect($empty)['structural_checks_passed'] === false,
     'empty schema is not a successful lifecycle verification');
