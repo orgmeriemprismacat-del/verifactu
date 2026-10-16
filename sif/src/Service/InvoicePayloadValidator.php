@@ -71,7 +71,7 @@ final class InvoicePayloadValidator
         // official AEAT recipient identifier field before any fiscal write.
         // F2 (simplified invoice) remains outside this recipient-specific guard.
         if ($payload['type'] !== 'F2') {
-            FiscalRecipientIdentificationBoundary::assertRepresentableAsNif($payload['billing']);
+            FiscalRecipientIdentificationBoundary::assertReadyToIssue($payload['billing']);
         }
 
         if (!is_array($payload['totals'])) {
