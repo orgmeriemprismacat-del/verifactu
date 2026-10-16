@@ -80,3 +80,33 @@ GitHub Actions mostra diverses conclusions `failure`, però els tres jobs inspec
 ### Correcció de procedència de les dependències (revalidació de main, 16/10/2026)
 
 **SUPERADA PER aquesta revalidació** l'atribució genèrica de les set dependències UC107/UC106 a #990: `web/inc/Uc107EnrollmentMutex.php` (blob main `0a13c092ab5836cfaddd0ce74ee8d8ec830b00bf`) i `web/inc/Uc107MysqliEnrollmentMutexStore.php` (blob main `c260a3b7acc7bc878400f6258bec2a031a833a0b`) **ja existeixen a main**, mentre que estan absents a la branca antiga #967. Les altres cinc (`WriteScope`, `BatchScope`, `Receipt`, `AttemptJournal`, `uc107-request.js`) segueixen pendents de promoció des de #990. Les dues peces de preview privat continuen a #953/#957. No interpretar «absent a la branca» com «absent a main». El gate Node ha corregit les etiquetes d'origen al blob `766eb2862921b21bcd08e1ec16fe39edbf0c1719` (commit `5871f265bc0a58c425f82464f6ee22a7e8ea9182`).
+
+
+## Revalidació del dump real WEB-DEV (16/10/2026) — incompatibilitat de codis històrics
+
+> **ANÀLISI LOCAL NOMÉS DE LECTURA, no és una prova de l'estat actual del hosting.** Font privada aportada per la responsable: `web_dev (4).sql`, **127.730.804 bytes**, SHA-256 `f6aa7f7fc21ae3c84e801c6f2d3e835bd279e5f375670d918b56bf7604724d65`. El dump NO es publica al repositori; mai registrar codis, DNI ni identificadors de persones en aquest dossier. S'han processat les 507 sentències INSERT amb **146.985 files** de `promocions` (0 files malformades segons parser offline).
+
+**SUPERADA PER aquesta font del 16/10 quant a la fotografia de WEB-DEV:** l'esquema històric del bootstrap 10/10 deia MyISAM sense índex de codi, però **aquest dump** declara `promocions ENGINE=InnoDB` amb `KEY idx_promo_code(CODI_DESCOMPTE)` **no únic**. La prova del hosting actual, unicitat efectiva, timezone i compatibilitat amb el release encara resten pendents. No aplicar DDL automàtic.
+
+Resultats **agregats, sense dades personals ni codis individuals**:
+
+| Indicador en el dump | Nombre |
+| --- | ---: |
+| Files de `promocions` | 146.985 |
+| `USED=0` / `USED=1` | 146.519 / 466 |
+| Files amb `#` al codi (rebutjades pel regex canònic nou) | 141.672 |
+| Codis diferents normalitzats amb `casefold` | 26.762 |
+| Grups de codi repetit `casefold` | 21.283 |
+| Files repetides addicionals per grup | 120.223 |
+| Grups repetits amb dos o més titulars diferents | 512 |
+| Grups repetits d'un sol titular, sense files públiques | 19.972 |
+| Grups repetits que contenen alguna fila sense DNI | 845 |
+| Files amb `DATAI <= 16/10/2026 <= DATAF` per **dia** | 6 |
+| De les sis anteriors, amb `USED=0` | 4 |
+| De les sis anteriors, admeses pel regex nou | **0** |
+
+Les xifres de duplicats `casefold` es calculen amb Python i **no garanteixen equivalència exacta** a la col·lació MySQL `utf8mb4_unicode_ci`. La classificació de sis files per dia no és el rellotge exacte `CURRENT_TIMESTAMP` amb zona horària del servidor: cal ejecutar preflight SQL. A la data del dump totes sis tenen `#`, i cap d'aquestes sis comparteix codi amb una fila del mateix dump.
+
+**Conclusió de compatibilitat:** el guard de #967 i el preview de #957 rebutgen el format històric `#`. No és correcte afirmar que els codis actuals del dump poden usar-se en una nova alta. Afegir `#` indiscriminadament, imposar `UNIQUE(CODI_DESCOMPTE)` sobre 21.283 grups repetits o resoldre les files només afegint un filtre per DNI seria una modificació funcional/d'esquema sense decisió i sense proves. El tancament requereix **PENDENT DE DECISIÓ COMERCIAL**: tractament del codi històric, identitat/elegibilitat, col·lisions per múltiples edicions o titulars, i consum/reutilització de la matrícula persistent UC-106.
+
+**Nou preflight SQL versionat (només lectura):** `web/database/preflight/2026_10_16_uc020d_historical_code_inventory_readonly.sql`, commit `11869644bd6ac1f44edaa78ae6162db443c32450`, blob `cf868b621dd90b53f0492c5c4cb795d471542413`. Quatre `SELECT` agregats: timezone, usos/formats/vigència, duplicats generals i duplicats simultàniament vigents. **PASS estàtic 4/4 SELECT, cap DML; NO EXECUTAT MySQL/hosting**. Repetir amb autorització en WEB-DEV per verificar que l'exportació descriu l'entorn real; no executar DDL ni alterar flags.
