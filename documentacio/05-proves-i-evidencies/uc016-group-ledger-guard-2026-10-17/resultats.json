@@ -14,7 +14,7 @@
     "sif/src/Service/GroupReceiptMailPolicy.php": "4aee196c70728b3952a45e67ae83afeccdebe0b2",
     "sif/tests/run-uc016-group-ledger-guard-no-db.php": "f0c172b597969dcffe495f4ea77f663cd25368c1",
     "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
-    "sif/src/Service/NotificationMailComposer.php": "804e998832f9c9133765e91cf42abde387ff8a15"
+    "sif/src/Service/NotificationMailComposer.php": "f70b60915bf86fadad55d50eb6c55b0c5ff739db"
   },
   "tests_executed": {
     "php_version": "8.4.24",
@@ -71,5 +71,17 @@
     "flag activation",
     "real email sending"
   ],
-  "result": "PASS_PURE_UNIT_TESTS; DRAFT_NOT_MERGED_OR_DEPLOYED; E2E_NO_GO"
+  "result": "PASS_PURE_UNIT_TESTS; DRAFT_NOT_MERGED_OR_DEPLOYED; E2E_NO_GO",
+  "static_privacy_review": {
+    "baseline_main_composer_blob": "c8ad90a5baa7cc733ff46ea0107070e6fe56f980",
+    "candidate_composer_blob": "f70b60915bf86fadad55d50eb6c55b0c5ff739db",
+    "problem": "Canonical group branch lacked explicit prohibition of non-null UUID_FACTURA, while generic invoice attachment handling later appends that UUID.",
+    "fix": "For GROUP_RECEIPT_CONFIRMED, reject non-null UUID_FACTURA before recipient and generic PDF attachment logic.",
+    "checks": [
+      "Group scope explicitly checks UUID_FACTURA empty: PASS STATIC",
+      "Generic later invoiceIds append still present: PASS STATIC",
+      "Full PHP composer negative regression: NOT EXECUTED in this turn"
+    ],
+    "actual_data_leak_proven": false
+  }
 }
