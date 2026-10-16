@@ -60,7 +60,7 @@ try {
     $check(GroupedPaymentTokenPolicy::cutoverEnabled(), 'explicit cutover');
     $check(GroupedPaymentTokenPolicy::expiryFromEnvironment($now)->getTimestamp() === $expiry->getTimestamp(), 'configured TTL');
 
-    $iv = str_repeat("\\x01", 16);
+    $iv = str_repeat(chr(1), 16);
     $ciphertext = openssl_encrypt('9527', 'AES-128-CBC', $secret, OPENSSL_RAW_DATA, $iv);
     $check(is_string($ciphertext), 'V1 fixture encryption');
     $legacy = base64_encode($iv . hash_hmac('sha256', (string) $ciphertext, $secret, true) . $ciphertext);
@@ -108,7 +108,7 @@ try {
               'GroupedPaymentTokenPolicy.php'] as $name) {
         $check(in_array('inc/' . $name, $deps, true), 'PAY dependency ' . $name);
     }
-    echo "UC015 GP2 browser cutover: {$passes} PASS / 0 FAIL (synthetic PHP + source wiring; no E2E)\\n";
+    echo "UC015 GP2 browser cutover: {$passes} PASS / 0 FAIL (synthetic PHP + source wiring; no E2E)\n";
 } finally {
     foreach ($original as $key => $value) {
         if ($value === false) putenv($key);
