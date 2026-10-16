@@ -393,6 +393,14 @@ final class RedsysGroupPaymentIntentService
             );
         }
 
+        // The same literal DS_ORDER must survive the whole bank-signature flow.
+        // An old malformed row must not be offered back as a usable checkout.
+        $dsOrder = $intent['DS_ORDER'] ?? null;
+        if (!is_string($dsOrder)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Existing group Redsys intent has an invalid DS_ORDER');
+        }
+
         $status = strtoupper(trim((string) ($intent['STATUS'] ?? '')));
         if ($status !== 'PENDING') {
             throw SifException::conflict(
@@ -427,7 +435,7 @@ final class RedsysGroupPaymentIntentService
         // so PAY can reject tampered or stale Redsys terms before redirect.
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
-            'ds_order' => (string) $intent['DS_ORDER'],
+            'ds_order' => $dsOrder,
             'status' => (string) $intent['STATUS'],
             'idempotency_reused' => true,
             'idpag' => $idpag,
