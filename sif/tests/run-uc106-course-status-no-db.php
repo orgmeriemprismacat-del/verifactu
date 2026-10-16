@@ -46,7 +46,9 @@ final class Uc106StatusStatement extends PDOStatement
                 ($params === ['106000000001'] && $this->db->notification !== null
                     ? $this->db->notification + ['DS_ORDER' => '106000000001', 'SIGNATURE_VALID' => 1] : false),
             'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' =>
-                ($params === [51] ? $this->db->job : null) ?? false,
+                ($params === [51] && $this->db->job !== null
+                    ? $this->db->job + ['NOTIFICATION_ID' => 51,
+                        'UUID_INTENT' => $this->db->intent['UUID_INTENT'] ?? null] : false),
             default => throw new RuntimeException('Unexpected status query'),
         };
         return true;
@@ -65,7 +67,8 @@ final class Uc106StatusStatement extends PDOStatement
 $service = new RedsysCoursePaymentStatusService(new RedsysPaymentIntentRepository(),
     new RedsysNotificationRepository(), new RedsysCallbackQueueRepository(new UuidGenerator()));
 $now = new DateTimeImmutable('2026-10-16 12:00:00', new DateTimeZone('UTC'));
-$base = ['DS_ORDER' => '106000000001', 'IDPAG' => 700, 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PENDING',
+$base = ['DS_ORDER' => '106000000001', 'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
+    'IDPAG' => 700, 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PENDING',
     'EXPIRES_AT' => '2026-10-16 12:00:01'];
 $notification = ['ID' => 51, 'STATUS' => 'VALIDATED'];
 $completed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-test', 'UUID_PAYMENT' => 'payment-test'];
