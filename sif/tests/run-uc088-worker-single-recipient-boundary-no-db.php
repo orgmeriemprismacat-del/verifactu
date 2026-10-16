@@ -68,4 +68,20 @@ $reject('invalid frozen items', 422, array_merge($normal, ['items' => 'not-an-ar
 $reject('invalid item entry', 422, array_merge($normal, ['items' => ['bad']]));
 $reject('invalid source type', 422, $normal, 'COURSE');
 
+foreach (['confirmed_pack_recipients', 'confirmed_group_recipients', 'confirmed_fiscal_recipients'] as $key) {
+    $scope = $normal;
+    $scope['confirmed_pack_scope'][$key] = ['NIF:A11111111', 'NIF:B22222222'];
+    $reject('nested PACK explicit ' . $key, 409, $scope);
+    $groupScope = $group;
+    $groupScope['confirmed_group_scope'][$key] = ['NIF:A11111111', 'NIF:B22222222'];
+    $reject('nested GRUP explicit ' . $key, 409, $groupScope, 'GRUP');
+}
+foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+    $scope = $normal;
+    $scope['items'][1]['inscription'][$key] = 'NIF:B22222222';
+    $reject('nested inscription ' . $key, 409, $scope);
+}
+$malformedInscription = $normal;
+$malformedInscription['items'][1]['inscription'] = 'invalid-scope';
+$reject('malformed nested inscription', 422, $malformedInscription);
 echo "UC-088 worker fiscal scope guard: {$passed} PASS, 0 FAIL (pure, no DB)\n";
