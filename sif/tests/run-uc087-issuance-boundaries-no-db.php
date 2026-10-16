@@ -80,6 +80,37 @@ try {
     uc087BoundaryPass('ES nonblank province survives fiscal freeze',
         $spanishSnapshot['invoice']['billing']['province'] === 'Barcelona');
 
+    // The direct fiscal issuer must reject invisible data even if PAY was
+    // bypassed. No non-ASCII real words are rejected by this presence check.
+    $presenceFailures = [
+        'empty' => '',
+        'ASCII whitespace' => " \t ",
+        'NBSP' => "\u{00A0}",
+        'em space' => "\u{2003}",
+        'narrow NBSP' => "\u{202F}",
+        'invalid UTF-8' => "\xFF",
+    ];
+    foreach (['name', 'address', 'cp', 'city'] as $field) {
+        foreach ($presenceFailures as $label => $badValue) {
+            $candidate = $spanish;
+            $candidate['billing'][$field] = $badValue;
+            uc087BoundaryReject("full fiscal {$field}: {$label}", 422,
+                static fn() => $factory->freeze($candidate, 'A2026/000010', $date));
+            if ($field === 'name') {
+                uc087BoundaryReject("validator fiscal name: {$label}", 422,
+                    static fn() => $validator->validate($candidate));
+            }
+        }
+    }
+    $accented = $spanish;
+    $accented['billing']['name'] = 'Société Côte d’Azur';
+    $accented['billing']['address'] = 'Carrer Àngel, 12';
+    $accented['billing']['city'] = 'L’Hospitalet de Llobregat';
+    $accentedValidated = $validator->validate($accented);
+    $accentedFrozen = $factory->freeze($accentedValidated, 'A2026/000011', $date);
+    uc087BoundaryPass('real accented recipient fields survive validator and freeze',
+        $accentedFrozen['invoice']['billing'] === $accentedValidated['billing']);
+
     foreach ([
         'absent' => null,
         'empty' => '',
