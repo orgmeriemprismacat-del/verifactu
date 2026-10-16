@@ -18,6 +18,7 @@ on:
       - "sif/tests/run-uc069-http-validator-unit-no-db.php"
       - "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php"
       - "sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php"
+      - "sif/tests/run-uc087-missing-legacy-cif-no-db.php"
       - "sif/tests/run-uc069-issue-gate-no-db.php"
       - "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php"
       - "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php"
@@ -60,6 +61,7 @@ jobs:
           php -l sif/tests/run-uc069-http-validator-unit-no-db.php
           php -l sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php
           php -l sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php
+          php -l sif/tests/run-uc087-missing-legacy-cif-no-db.php
           php -l sif/tests/run-uc069-issue-gate-no-db.php
           php -l sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php
           php -l sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php
@@ -85,6 +87,8 @@ jobs:
         run: php sif/tests/run-uc069-preparation-no-db.php
       - name: UC-069 real assembler and builder with source repository doubles
         run: php sif/tests/run-uc069-real-preparation-no-db.php
+      - name: UC-087 real billing repository missing-CIF boundary (PDO doubles)
+        run: php sif/tests/run-uc087-missing-legacy-cif-no-db.php
       - name: UC-069 non-test issuance guard
         run: php sif/tests/run-uc069-issue-gate-no-db.php
       - name: UC-069 explicit browser acceptance
