@@ -95,7 +95,6 @@ final class NotificationMailComposer
             $inscriptions = $payload['inscription_ids'] ?? null;
             if (!is_array($inscriptions) || !array_is_list($inscriptions)
                 || $inscriptions === [] || count($inscriptions) > 500
-                || count($inscriptions) !== count(array_unique($inscriptions))
             ) {
                 throw new \RuntimeException('Group receipt has invalid frozen enrollment scope');
             }
@@ -103,6 +102,9 @@ final class NotificationMailComposer
                 if (!is_int($id) || $id < 1) {
                     throw new \RuntimeException('Group receipt includes an invalid enrollment');
                 }
+            }
+            if (count($inscriptions) !== count(array_unique($inscriptions))) {
+                throw new \RuntimeException('Group receipt enrollment scope contains duplicates');
             }
 
             $statement = $legacy->prepare(
