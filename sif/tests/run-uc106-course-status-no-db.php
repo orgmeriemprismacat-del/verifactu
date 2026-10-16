@@ -77,7 +77,8 @@ $base = ['DS_ORDER' => '106000000001', 'UUID_INTENT' => '11111111-1111-4111-8111
     'IDPAG' => 700, 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PENDING',
     'EXPIRES_AT' => '2026-10-16 12:00:01'];
 $notification = ['ID' => 51, 'STATUS' => 'VALIDATED'];
-$completed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-test', 'UUID_PAYMENT' => 'payment-test'];
+$completed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-test', 'UUID_PAYMENT' => 'payment-test',
+    'RESULT_JSON' => '{"ok":true,"uuid_factura":"invoice-test","uuid_payment":"payment-test"}'];
 $cases = [
     ['future', [], null, null, 'PENDING'],
     ['past', ['EXPIRES_AT' => '2026-10-16 11:59:59'], null, null, 'REVIEW'],
