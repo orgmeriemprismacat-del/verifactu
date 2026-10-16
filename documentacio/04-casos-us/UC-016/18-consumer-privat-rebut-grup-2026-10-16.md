@@ -1,5 +1,12 @@
 # UC-016 — Rebut GRUP al consumer SMTP privat d'UC-019
 
+> **REVALIDACIÓ 17/10/2026 (estat vigent, SUPERADA PARCIALMENT l'avaluació del 16/10):** `main@89859625f94629c56d83649cf7c62358a962f22d` incorpora **#902 fusionada** (consumer SMTP privat) i el productor de GRUP (blob `92b5fcba07c3cc31504974c9b790be784a1593de`). La [PR #1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017) s'ha reorientat a **base `main`**, sense fer merge. La indicació històrica més avall «#902 pendent» / «apilada» és **SUPERADA PER** aquesta revalidació.
+>
+> **Reforç executable 17/10:** `GroupReceiptMailPolicy` rellegeix ara `payment_allocation` per `UUID_PAYMENT` després de confirmar `payment_transaction` i compara **N files, UUID de factura, `IMPORT_ASSIGNAT` exacte i `TIPUS_ASSIGNACIO=INVOICE_PAYMENT`** amb l'outbox immutable; qualsevol discrepància bloqueja l'SMTP i deixa revisió/pretransport, sense crear cap cobrament. Test pur local sobre el **blob Git exacte `de8d22ea68e1d42d0bb3ade552a4fa01bb004ec9`** + `DecimalAmount@1cc97a4`: **16 PASS / 0 FAIL**, lint PASS, PDO simulat, cap SMTP. Les vuit regressions negatives corresponents han quedat afegides al runner complet, **encara no reexecutat** després del canvi.
+>
+> **Manifest/dependència de release:** el manifest de #1017 s'ha retornat **byte-idèntic al de main** (blob `7f9f0398a4045798707152f1b5e1088b0a841efe`) per evitar competir amb la PR propietària [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976). Cal afegir-hi `src/Service/GroupReceiptMailPolicy.php` en la reconciliació del manifest propietari; això **no és un fitxer encara desplegable a PAY**. No es modifica cap flag/BD/migració. [Evidència datada i separació de proves](../../05-proves-i-evidencies/uc016-grup-mail-2026-10-17-relectura-ledger.json).
+>
+
 **Data:** 16/10/2026. **Base dependent:** PR #902, `7bd5c3344b1dd2eb8cb10776cbb77b44ed3b34e1`. **Revalidació posterior:** `main@d86dbe48e24dc3156296b071f99cc0354ad4f418` ja conté `GroupPaymentNotificationService.php` (blob `92b5fcba07c3cc31504974c9b790be784a1593de`) i la crida del worker GRUP (`RedsysGroupInvoiceService.php` blob `fd2223195e262d8f11fa9898c3cd211775a0a0df`). La PR #976 continua oberta amb enduriments addicionals al productor/moneda (`56b71c993914d16af7b48ed0678032002477866c` a la branca revisada); **no** s'han de comptar aquests enduriments com a integrats. **Retorn navegador:** PR #1002, independent.
 
 ## Decisions vigents i propietat
