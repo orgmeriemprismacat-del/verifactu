@@ -43,6 +43,6 @@ La font llegat `InvoiceBeforePaymentBillingPartyRepository::loadByEntityId` sele
 
 ## Criteri pendent abans de GO
 
-Un operador autoritzat ha de poder introduir/corregir la província, obtenir una **previsualització nova enviada i signada pel client de #852**, veure-la completa amb el receptor legítim, confirmar-la i obtenir perfil+audiència fiscal persistits atòmicament al SIF. Només després es pot valorar retirar el 503 d'UC-004 amb proves reals i autorització diferenciada. La falta del servei geogràfic avançat no bloqueja automàticament el desenvolupament; la falta de dades fiscals obligatòries sí.
+Un operador autoritzat ha de poder introduir/corregir la província, obtenir una **previsualització nova enviada i signada pel client de #852**, veure-la completa amb el receptor legítim, confirmar-la i obtenir perfil fiscal i esdeveniment d'auditoria persistits atòmicament al SIF. Només després es pot valorar retirar el 503 d'UC-004 amb proves reals i autorització diferenciada. La falta del servei geogràfic avançat no bloqueja automàticament el desenvolupament; la falta de dades fiscals obligatòries sí.
 
 **UC-069 PARCIAL / NO-GO.**
