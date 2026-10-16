@@ -151,6 +151,77 @@ final class DiscountEvidencePrivateStorage
         return array_merge(['storage_ref' => $storageRef], $meta);
     }
 
+    /** Trusted caller only: authorize the case immediately before this call. */
+    public function readVerified(string $storageRef, string $expectedSha256, int $expectedSizeBytes): array
+    {
+        return $this->lockedObject($storageRef, $expectedSha256, $expectedSizeBytes, false, false);
+    }
+
+    /**
+     * Physical removal only. The caller MUST persist a matching deletion journal
+     * before calling this method; allowMissing is exclusively for that recovery.
+     * Never use this for fiscal documents or unrelated files.
+     */
+    public function eraseVerified(string $storageRef, string $expectedSha256, int $expectedSizeBytes, bool $allowMissing = false): array
+    {
+        return $this->lockedObject($storageRef, $expectedSha256, $expectedSizeBytes, true, $allowMissing);
+    }
+
+    private function lockedObject(string $ref, string $hash, int $size, bool $erase, bool $allowMissing): array
+    {
+        $this->assertRef($ref);
+        $this->assertDigest($hash);
+        if ($size < 1 || $size > $this->maxBytes) {
+            throw SifException::validation('Discount evidence size is invalid.');
+        }
+        $path = $this->target($ref, false);
+        clearstatcache(true, $path);
+        if (is_link($path)) {
+            throw SifException::forbidden('Private evidence cannot be a symbolic link.');
+        }
+        if (!file_exists($path)) {
+            if ($erase && $allowMissing) return ['already_absent' => true];
+            throw SifException::unavailable('Private discount evidence is unavailable.');
+        }
+        $stream = @fopen($path, 'rb');
+        if ($stream === false) throw SifException::unavailable('Private discount evidence cannot be opened.');
+        try {
+            if (!flock($stream, $erase ? LOCK_EX : LOCK_SH)) {
+                throw SifException::unavailable('Private discount evidence cannot be locked.');
+            }
+            $stat = fstat($stream);
+            clearstatcache(true, $path);
+            $named = @lstat($path);
+            if (!is_array($stat) || !is_array($named)
+                || ($stat['mode'] & 0170000) !== 0100000
+                || ($stat['mode'] & 0077) !== 0 || $stat['size'] !== $size
+                || $stat['ino'] !== $named['ino'] || $stat['dev'] !== $named['dev']
+                || ($named['mode'] & 0170000) !== 0100000) {
+                throw SifException::conflict('Private evidence object is inconsistent.');
+            }
+            $bytes = stream_get_contents($stream, $this->maxBytes + 1);
+            $mime = is_string($bytes) ? (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes) : false;
+            if (!is_string($bytes) || strlen($bytes) !== $size || !is_string($mime)
+                || !isset($this->allowedMime[$mime]) || !hash_equals($hash, hash('sha256', $bytes))) {
+                throw SifException::conflict('Private evidence content integrity check failed.');
+            }
+            if (!$erase) return ['bytes' => $bytes, 'content_hash' => $hash, 'size_bytes' => $size, 'mime_type' => $mime];
+            clearstatcache(true, $path);
+            $current = @lstat($path);
+            if (!is_array($current) || $current['ino'] !== $stat['ino'] || $current['dev'] !== $stat['dev']
+                || ($current['mode'] & 0170000) !== 0100000) {
+                throw SifException::conflict('Private evidence path changed before removal.');
+            }
+            if (!@unlink($path)) throw SifException::unavailable('Private evidence could not be removed.');
+            clearstatcache(true, $path);
+            if (@lstat($path) !== false) throw SifException::conflict('Private evidence absence cannot be confirmed.');
+            return ['already_absent' => false];
+        } finally {
+            flock($stream, LOCK_UN);
+            fclose($stream);
+        }
+    }
+
     private function target(string $storageRef, bool $allowCreate): string
     {
         $directory = $this->root . DIRECTORY_SEPARATOR . 'discount-evidence';
