@@ -218,7 +218,8 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                   f'{variant}: retained invalid input is escaped')
             # UC-128: malformed data must not reach the editable 422 branch
             # until CSRF has been authorized. PACK's confirmator is owned by
-            # open PR #1003; do not introduce a competing change in #945.
+            # PR #1003 was closed without merge; its PACK code is not in main.
+            # Keep the owner dependency explicit; never count PACK CSRF as PASS.
             if variant != 'pack':
                 forged_invalid = dict(recovered, billing_province='', billing_csrf='forged')
                 denied_bad, denied_bad_fields = render(variant, forged_invalid, initial['session'])
