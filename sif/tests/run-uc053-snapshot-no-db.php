@@ -66,3 +66,14 @@ foreach ([
     }
 }
 echo "UC-053 snapshot inspection: {$passed} PASS, 0 FAIL (offline PHP)\n";
+$unlinked=$base;$unlinked['sif_relations']=[];
+$assert(count($inspector->inspect($unlinked)['items'])===2,'both inventories visible when bridge is absent');
+$unlinked['inventory_mode']='RELATIONS_ONLY';
+$assert($inspector->inspect($unlinked)['items']===[],'explicit historical mode preserves relations-only replay');
+$unlinked['inventory_mode']='FULL';$unlinked['scope_complete']=false;
+$assert(array_unique(array_column($inspector->inspect($unlinked)['items'],'diagnostic_code'))===['SCOPE_INCOMPLETE'],
+    'unlinked rows in incomplete scope remain uncertain');
+$invalidMode=$base;$invalidMode['inventory_mode']='UNKNOWN';
+try{$inspector->inspect($invalidMode);throw new RuntimeException('Invalid mode accepted');}
+catch(InvalidArgumentException){$passed++;}
+echo "UC-053 expanded inventory: {$passed} PASS, 0 FAIL (offline PHP)\n";

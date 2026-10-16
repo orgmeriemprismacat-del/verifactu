@@ -56,3 +56,14 @@
 ## Per tancar UC-053 (no resolt per aquest lot)
 
 Definir abast i identitats entre WEB/SIF/INTRA, política de discrepàncies econòmiques i de receptor, inventari de fonts i versions amb snapshots fiables, persistència/reintents en reconciliation_run/item sense competir amb UC-025, autorització per actor/rol, decisió supervisada amb request/correlation IDs, eventual outbox quan correspongui, reparació idempotent per domini, verificació després de reparar, gestió de fallada parcial entre BDs i proves E2E. La correcció d'un desacord de cobrament no es pot implementar com una segona transacció inventada. Cap merge/desplegament/migració/flag queda autoritzat.
+
+
+## Continuació de dependència UC-082 — cobertura d'inventari, 16/10/2026
+
+Contribució a aquesta mateixa PR #918, no un segon inspector. La prova d'acceptació publicada a #997 demostrava tres buits: inventaris sense cap pont, una factura SIF addicional no enllaçada i una inscripció WEB addicional no enllaçada. Ara el mode FULL els fa visibles amb items NOT_VERIFIED que requereixen revisar abast/historial. No significa que falti emetre una factura, que hi hagi deute, o que una relació sigui incorrecta. En abast incomplet es retorna SCOPE_INCOMPLETE.
+
+L'inspector retorna inspector_version=UC053-IDENTITY-V2 i inventory_mode. FULL és el mode de l'inspector/CLI independent; RELATIONS_ONLY conserva expressament el comportament anterior per als lots UC-082 V1 ja congelats. Mode desconegut es rebutja. El consumidor #992 usa UC082-IDENTITY-V2 per a captures noves, exigeix el nou inspector i conserva la política V1 dels reintents antics. No s'han mutat ni recalculat lots persistits.
+
+SUPERADA PER aquesta ampliació la fotografia que ometia del tot els registres no enllaçats, només quant a cobertura d'inventari. El contracte continua sense comparació econòmica, reparacions, SQL, notificacions ni GO fiscal.
+
+Proves PHP 8.3.6 locals: 19/19 comprovacions del runner (15 originals preservades), prova d'acceptació exacta #997 11 PASS / 0 FAIL, abans 8 PASS / 3 FAIL. El test d'acceptació es consumeix des de #997, sense copiar-lo a aquesta PR. Syntax dels dos PHP modificats PASS. No MySQL, concurrència, HTTP, banc, AEAT, hosting, migracions ni flags.

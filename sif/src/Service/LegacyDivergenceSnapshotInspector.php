@@ -12,6 +12,10 @@ final class LegacyDivergenceSnapshotInspector
 {
     public function inspect(array $snapshot): array
     {
+        $inventoryMode = $snapshot['inventory_mode'] ?? 'FULL';
+        if (!in_array($inventoryMode, ['FULL','RELATIONS_ONLY'], true)) {
+            throw new \InvalidArgumentException('Invalid inventory mode');
+        }
         foreach (['scope_complete', 'sif_invoices', 'sif_relations', 'legacy_inscriptions'] as $key) {
             if (!array_key_exists($key, $snapshot)) {
                 throw new \InvalidArgumentException('Missing snapshot field: ' . $key);
@@ -101,9 +105,40 @@ final class LegacyDivergenceSnapshotInspector
             $counts[$code] = ($counts[$code] ?? 0) + 1;
         }
         ksort($counts);
+        if ($inventoryMode === 'FULL') {
+            $linkedInvoices = [];
+            $linkedEnrollments = [];
+            foreach ($relations as $relation) {
+                $linkedInvoices[$relation['uuid']] = true;
+                $linkedEnrollments[$relation['id']] = true;
+            }
+            // Inventory rows without a bridge are visible, but absence of a
+            // bridge never proves a missing fiscal operation or an unpaid debt.
+            foreach (array_keys($invoices) as $uuid) {
+                if (isset($linkedInvoices[$uuid])) continue;
+                $code = $snapshot['scope_complete']
+                    ? 'UNLINKED_SIF_INVOICE_REQUIRES_SCOPE_REVIEW' : 'SCOPE_INCOMPLETE';
+                $items[] = ['source_type' => 'INVOICE', 'source_id' => $uuid,
+                    'uuid_factura' => $uuid, 'relation_type' => 'NO_INSCRIPTION_RELATION',
+                    'diagnostic_code' => $code, 'resolution_status' => 'NOT_VERIFIED'];
+                $counts[$code] = ($counts[$code] ?? 0) + 1;
+            }
+            foreach (array_keys($legacy) as $id) {
+                if (isset($linkedEnrollments[$id])) continue;
+                $code = $snapshot['scope_complete']
+                    ? 'UNLINKED_LEGACY_INSCRIPTION_REQUIRES_SCOPE_REVIEW' : 'SCOPE_INCOMPLETE';
+                $items[] = ['source_type' => 'INSCRIPCIO', 'source_id' => (string)$id,
+                    'uuid_factura' => null, 'relation_type' => 'NO_SIF_RELATION',
+                    'diagnostic_code' => $code, 'resolution_status' => 'NOT_VERIFIED'];
+                $counts[$code] = ($counts[$code] ?? 0) + 1;
+            }
+            ksort($counts);
+        }
         return [
             'ok' => true,
             'diagnostic_only' => true,
+            'inspector_version' => 'UC053-IDENTITY-V2',
+            'inventory_mode' => $inventoryMode,
             'uc053_complete' => false,
             'creates_invoices' => false,
             'creates_payments' => false,
