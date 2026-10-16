@@ -1,0 +1,41 @@
+name: UC-016 GRUP private receipt consumer (no DB)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/GroupReceiptMailPolicy.php"
+      - "sif/src/Service/NotificationMailComposer.php"
+      - "sif/src/Service/PrivatePaymentNotificationWorker.php"
+      - "sif/scripts/run-payment-notifications.php"
+      - "sif/config/pay-domain-deployment.json"
+      - "sif/tests/run-uc016-group-receipt-consumer-no-db.php"
+      - ".github/workflows/uc016-group-mail-no-db.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - name: Lint producer-consumer boundary without database
+        run: |
+          php -l sif/src/Service/GroupReceiptMailPolicy.php
+          php -l sif/src/Service/NotificationMailComposer.php
+          php -l sif/src/Service/PrivatePaymentNotificationWorker.php
+          php -l sif/scripts/run-payment-notifications.php
+          php -l sif/tests/run-uc016-group-receipt-consumer-no-db.php
+      - name: Check existing SMTP consumer was extended, not duplicated
+        run: |
+          grep -Fq "'GROUP_RECEIPT_CONFIRMED'," sif/src/Service/PrivatePaymentNotificationWorker.php
+          grep -Fq "(new GroupReceiptMailPolicy())->prepare(" sif/src/Service/NotificationMailComposer.php
+          php -r '$m=json_decode(file_get_contents("sif/config/pay-domain-deployment.json"),true,512,JSON_THROW_ON_ERROR);exit(count(array_filter($m["sifFiles"],fn($x)=>$x==="src/Service/GroupReceiptMailPolicy.php"))===1?0:1);'
+      - name: Test GRUP recipient, CHARGE, cents and privacy via fake PDO
+        run: php -n sif/tests/run-uc016-group-receipt-consumer-no-db.php
