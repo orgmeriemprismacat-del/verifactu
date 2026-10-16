@@ -13,7 +13,8 @@
     "pr919_release_contract_blob": "340b90f960806ba9cef31ab921dd6b08b588e487",
     "pr976_manifest_blob": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
     "pr976_head_observed": "37a32e004d44e8244a3d9d1f0ac8b2d44a6e1b1f",
-    "pr994_head": "8a490c8e3e452db1742441c437ba773bae659e06"
+    "pr994_head": "8a490c8e3e452db1742441c437ba773bae659e06",
+    "pr919_exact_inspection_runner_blob": "578e4a1e69c44826607a473542342ffe411609ef"
   },
   "published_commits": [
     "3c74e06c8fb62a44a4e1df645f5d8b167987d5e7",
@@ -25,10 +26,11 @@
     "php_version": "8.4.24",
     "git_blob_verified": [
       "sif/scripts/inspect-redsys-callback-queue.php",
-      "sif/tests/run-uc052-release-manifest-contract.php"
+      "sif/tests/run-uc052-release-manifest-contract.php",
+      "sif/tests/run-uc052-inspect-cli-no-db.php"
     ],
     "php_lint_versioned_sources": {
-      "pass": 2,
+      "pass": 3,
       "fail": 0
     },
     "synthetic_inspection_process": {
@@ -91,6 +93,37 @@
       "logs": "404 BlobNotFound",
       "classification": "workflow triggered; zero PHP/test steps run; root cause unconfirmed; no functional PHP outcome",
       "manual_rerun": false
+    },
+    "exact_inspect_runner": {
+      "php": "8.4.24",
+      "runner_git_blob": "578e4a1e69c44826607a473542342ffe411609ef",
+      "source_git_blob": "e0e9556538a91e16c0ff654bcc7d70c7bfaa4119",
+      "pass": 20,
+      "fail": 0,
+      "cases": [
+        "no arguments",
+        "positional",
+        "unknown option",
+        "duplicate option",
+        "extra positional",
+        "empty order",
+        "short order",
+        "long order",
+        "order with spaces",
+        "order with dash",
+        "order with underscore",
+        "SQL injection",
+        "newline",
+        "unicode",
+        "blank option",
+        "minimum valid",
+        "maximum valid",
+        "missing valid",
+        "case-sensitive order",
+        "db exception redacted"
+      ],
+      "real_config": false,
+      "real_database": false
     }
   },
   "not_executed": [
