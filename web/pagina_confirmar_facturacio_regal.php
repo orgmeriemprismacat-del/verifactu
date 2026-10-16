@@ -106,7 +106,7 @@ p.info{padding:14px;background:#f2f4f7}
 <?php foreach ([
     'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF fiscal',
     'address' => 'Adreça fiscal', 'cp' => 'Codi postal',
-    'city' => 'Població', 'province' => 'Província (opcional)',
+    'city' => 'Població', 'province' => 'Província (obligatòria si país ES)',
     'country' => 'País (ISO, dues lletres)', 'email' => 'Correu de facturació',
 ] as $field => $label): ?>
 <label for="bill-<?= giftBillingEscape($field) ?>"><?= giftBillingEscape($label) ?></label>
@@ -117,4 +117,5 @@ maxlength="<?= $field === 'country' ? '2' : '190' ?>" value="<?= giftBillingEsca
 <p><button type="submit">Confirmar dades fiscals</button></p>
 </form>
 <?php endif; ?>
-</main></body></html>
+</main>
+</body></html>

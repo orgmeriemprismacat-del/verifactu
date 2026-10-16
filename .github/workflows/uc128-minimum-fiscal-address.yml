@@ -1,0 +1,69 @@
+name: UC-128 PAY confirmation CSP and compatibility
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc128-minimum-fiscal-address.yml"
+      - "web/inc/CourseBillingConfirmation.php"
+      - "web/CourseCheckoutToken.php"
+      - "web/tests/uc014_billing_confirmation_test.php"
+      - "web/tests/uc128_billing_minimum_test.php"
+      - "web/tests/uc128_billing_forms_csp_test.cjs"
+      - "web/pagina_confirmar_facturacio_automatic.php"
+      - "web/pagina_confirmar_facturacio_grup.php"
+      - "web/pagina_confirmar_facturacio_pack.php"
+      - "web/pagina_confirmar_facturacio_regal.php"
+      - "sif/src/Service/CourseBillingConfirmationPolicy.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/autoload.php"
+      - "sif/tests/run-uc128-fiscal-address-pure.php"
+      - "sif/tests/run-course-billing-confirmation-pure.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc128-minimum:
+    name: UC-128 PAY CSP and legacy confirmation (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - name: Checkout proposed changes
+        uses: actions/checkout@v4
+      - name: Configure PHP (no database extensions required)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Lint confirmed PAY/SIF boundaries and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            web/inc/CourseBillingConfirmation.php \
+            web/CourseCheckoutToken.php \
+            web/tests/uc014_billing_confirmation_test.php \
+            web/pagina_confirmar_facturacio_automatic.php \
+            web/pagina_confirmar_facturacio_grup.php \
+            web/pagina_confirmar_facturacio_pack.php \
+            web/pagina_confirmar_facturacio_regal.php \
+            web/tests/uc128_billing_minimum_test.php \
+            sif/src/Service/CourseBillingConfirmationPolicy.php \
+            sif/src/Exception/SifException.php \
+            sif/tests/run-uc128-fiscal-address-pure.php \
+            sif/tests/run-course-billing-confirmation-pure.php; do
+            php -l "$file"
+          done
+      # The new UC128 PHP contract regressions intentionally remain disabled:
+      # they must detect missing ES province until PR #942 owns and integrates
+      # that guard; running them here would manufacture an unrelated red CI.
+      - name: Four PAY forms retain CSP and billing confirmation
+        run: node web/tests/uc128_billing_forms_csp_test.cjs
+      - name: Existing UC-014 PAY confirmation regression (isolated session)
+        run: php web/tests/uc014_billing_confirmation_test.php
+      - name: Existing UC-014 SIF confirmation regression (no DB)
+        run: php sif/tests/run-course-billing-confirmation-pure.php

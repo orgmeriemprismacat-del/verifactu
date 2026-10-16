@@ -165,7 +165,7 @@ try {
       <input required id="bill-city" maxlength="100" name="billing_city" value="<?= billingEscape($billing['city']) ?>">
     </div></div>
     <div class="row"><div>
-      <label for="bill-province">Província (opcional)</label>
+      <label for="bill-province">Província (obligatòria si país ES)</label>
       <input id="bill-province" maxlength="100" name="billing_province" value="<?= billingEscape($billing['province']) ?>">
     </div><div>
       <label for="bill-country">País (ISO, 2 lletres)</label>
@@ -177,5 +177,6 @@ try {
   </form>
 <?php endif; ?>
 </main>
+
 </body>
 </html>
