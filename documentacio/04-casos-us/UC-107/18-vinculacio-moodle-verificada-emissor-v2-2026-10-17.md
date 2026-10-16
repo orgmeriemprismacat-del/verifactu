@@ -80,3 +80,21 @@ per PORTAL, amb SECRETARIA preservada; el contracte JS afegeix
 l'assercció estàtica del preflight. Les proves d'entorn i
 `UC107-FIN-01..17` continuen ajornades. No s'ha fet DDL, flag,
 FTP, desplegament o merge en aquest complement.
+
+## Dependència frontal NO atribuïble al complement #1055
+
+**Tall comprovat:** `main@04f2d65dadc08b91f0449bb32157fe5e251b5dd2`,
+`intranet-alumne/pagaments-cursos.php` (blob
+`99c3cca68a0cc47bb1303078a5710a1b5c7ddc0e`, línies 65–68).
+Encara exigeix `(string)$course['USUARI'] === $principal['username']`
+per mostrar el botó de recuperació. Aquesta visibilitat és anterior al
+contracte verificat #1053 i amaga el botó d'un compte Moodle
+alfanumèric legítim fins i tot si el POST i WEB autoritzarien V2.
+
+La [PR #1054](https://github.com/orgmeriemprismacat-del/verifactu/pull/1054)
+(UC-106, **OBERTA al tall de l'auditoria**) ja és propietària de
+`intranet-alumne/pagaments-cursos.php` i de la regressió de pantalla.
+**No editar aquest fitxer ni duplicar la seva implementació** en #1055.
+La recuperació autogestionada continua **PARCIAL** mentre #1054 no
+estigui integrada i validada, i mentre la DDL/identitat/hosting
+continuïn NO-GO.
