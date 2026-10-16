@@ -33,6 +33,33 @@ final class RedsysCoursePaymentStatusService
         return $value;
     }
 
+    /**
+     * IDPAG is a positive, canonical decimal identity, not a quantity.
+     * Do not silently fold signed JSON strings with spaces, zero prefixes,
+     * floats or integers greater than PHP_INT_MAX into another enrollment.
+     * The PAY client sends an integer, and canonical decimal strings remain
+     * accepted for historic internal callers.
+     */
+    public static function requireCanonicalIdpag(mixed $value): int
+    {
+        if (is_int($value) && $value > 0) {
+            return $value;
+        }
+        if (is_string($value)
+            && preg_match('/^[1-9][0-9]*$/D', $value) === 1
+        ) {
+            $max = (string) PHP_INT_MAX;
+            $length = strlen($value);
+            if ($length < strlen($max)
+                || ($length === strlen($max) && strcmp($value, $max) <= 0)
+            ) {
+                return (int) $value;
+            }
+        }
+
+        throw SifException::validation('Invalid IDPAG');
+    }
+
     public function status(
         \PDO $db,
         string $dsOrder,
