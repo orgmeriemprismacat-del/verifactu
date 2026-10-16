@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 /**
- * Deliberately RED UC-112 PACK expiry probe. Not part of green CI.
+ * UC-112 PACK strict UTC reuse offline regression (expected GREEN).
+ * Called in the UC-112 PHP matrix CI workflow. No database or Redsys.
  * Usage: php sif/tests/run-uc112-pack-intent-reuse-probe.php
  */
 require __DIR__ . '/../src/autoload.php';
