@@ -104,6 +104,24 @@ try {
         if ($e instanceof LogicException) { throw $e; }
         $assert($e->getMessage() === 'COURSE_PRICE_CHANGED_RECONFIRM', 'altered amount rejected');
     }
+    // Malformed form arrays must fail before enrollment side effects,
+    // not be cast to the literal coupon code "Array".
+    foreach ([
+        'personal array' => ['promocioAplicada' => ['PROMO10']],
+        'meeting array' => ['promocioATrobadaplicada' => ['TROB']],
+    ] as $label => $badInput) {
+        try {
+            CourseRegistrationPriceGuard::validate(
+                $db, 1, 'CURS', '30', '10', '12345678Z', 'N',
+                array_replace($makePost('90.00', 0, 'PROMO10|99|0'), $badInput)
+            );
+            throw new LogicException('Accepted malformed promotion POST: ' . $label);
+        } catch (RuntimeException $e) {
+            if ($e instanceof LogicException) { throw $e; }
+            $assert($e->getMessage() === 'COURSE_PROMOTION_INPUT_INVALID',
+                'malformed promotion input rejected: ' . $label);
+        }
+    }
     // TIMESTAMP is rendered in the MySQL SESSION time zone. In Europe/Madrid
     // a displayed UTC expiry 30 minutes away would be misread by PHP as
     // already past (winter +1h, summer +2h). The DB clock must decide.
