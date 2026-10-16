@@ -855,14 +855,12 @@ try {
 	else if ($tipusDescompte==6) $carnetJove = 'Carnet de familia nombrosa';
 	else if ($tipusDescompte==7) $carnetJove = 'Carnet de familia monoparental';
 	$perenne = 'X';
-	if ( $promocioAplicada != '' ) {
-		$codiDescomptePromo = explode('|', $promocioAplicada)[0];
-		if ( explode('|', $promocioAplicada)[2] == 0 ) {
-			$carnetJove .= 'Promoció '.$codiDescomptePromo." del ".explode('|', $promocioAplicada)[1]."%";
-		}
-		else {
-			$carnetJove .= 'Promoció '.$codiDescomptePromo." de ".explode('|', $promocioAplicada)[2]."€";
-		}
+	if (is_array($promotion) && ($promotion['kind'] ?? null) === 'UNIQUE') {
+		// The third coupon component is TIPUS_CALC, not an amount. Preserve
+		// the validated monetary explanation, never browser-supplied text.
+		$carnetJove .= CourseRegistrationPriceGuard::uniquePromotionNote(
+			$promotion, (string) $preuCar, (string) $preuDescompte
+		);
 	}
 
 	$tipusDesc=$tipusDescompte;
