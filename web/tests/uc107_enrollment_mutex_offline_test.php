@@ -77,7 +77,7 @@ try {
     $check($expected->getMessage() === 'UC107_PERSISTENCE_NOT_CONFIRMED', 'uncertain persist');
     $check($store->events === ['lock','query','unlock'], 'uncertain persist unlock');
 }
-foreach ([['dni'=>''],['any'=>'20A6'], ['dni'=>['wrong']],['mes'=>"\0"],['curs'=>str_repeat('x',11)]] as $bad) {
+foreach ([['dni'=>''],['any'=>'20A6'], ['dni'=>['wrong']],['mes'=>"\0"],['curs'=>str_repeat('x',11)],['dni'=>'Á1234'],['curs'=>'TÉA']] as $bad) {
     $store = new FakeUc107MutexStore();
     try {
         Uc107EnrollmentMutex::run($store, array_replace($id, $bad), static fn () => ['persisted'=>true]);
