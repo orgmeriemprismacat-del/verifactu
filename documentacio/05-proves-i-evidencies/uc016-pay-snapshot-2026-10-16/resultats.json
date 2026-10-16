@@ -1,0 +1,80 @@
+{
+  "audit": "UC-016",
+  "date": "2026-10-16",
+  "scope": "PURE_GROUP_INTENT_TRANSPORT_AND_SNAPSHOT_PAYMENT_AMOUNT_ONLY",
+  "main_sha": "ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1",
+  "php": "8.4.24",
+  "execution": "container local, code byte-identical to GitHub branch blobs",
+  "database": "NOT_EXECUTED",
+  "redsys_http": "NOT_EXECUTED",
+  "smtp": "NOT_EXECUTED",
+  "pdf_qr_aeat": "NOT_EXECUTED",
+  "pre_prod": "NO_GO",
+  "files": [
+    {
+      "path": "web/inc/SifRedsysGroupIntentClient.php",
+      "baseline_blob": "ba70fa25507b522af8ca23d3588cc0d54af91c30",
+      "candidate_blob": "3fa3dff40f8c122e8c8b5f49b65ab2fa1ce2480a"
+    },
+    {
+      "path": "sif/src/Repository/LegacyGroupSnapshotRepository.php",
+      "baseline_blob": "d864120d3389c01780b12a59e333dade6f890158",
+      "candidate_blob": "adb053358143e20f9bb91ce5e346dc7cf60c3210"
+    },
+    {
+      "path": "web/tests/uc016_group_intent_curl_no_network.php",
+      "candidate_blob": "f9174b5cc6fad258c845e820f686afc6a34678a8"
+    },
+    {
+      "path": "sif/tests/run-uc016-group-snapshot-money-no-db.php",
+      "candidate_blob": "0108e47893037f278965867f3a8b27a7fd3d9503"
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "unchanged_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "unchanged_blob": "666b776e462322f5112b52908a178e9a026cc979"
+    }
+  ],
+  "results": [
+    {
+      "command": "php -n web/tests/uc016_group_intent_curl_no_network.php",
+      "baseline": {
+        "passed": 4,
+        "failed": 1,
+        "exit_code": 1,
+        "stdout_sha256": "70a550270dedd833d45941d909dc210ea38f0e882a19d5c0641fd1904d88d9ea"
+      },
+      "candidate": {
+        "passed": 5,
+        "failed": 0,
+        "exit_code": 0,
+        "stdout_sha256": "12acad1d82340c83b3dcb2f04d9a66e9124421d417e8a9eac31eef340c188473"
+      }
+    },
+    {
+      "command": "php sif/tests/run-uc016-group-snapshot-money-no-db.php",
+      "baseline": {
+        "passed": 7,
+        "failed": 13,
+        "exit_code": 1,
+        "stdout_sha256": "3b3b3c036cd0ad56cc1f6132d5baea8701fcf416e27e1287c017cbaaee46be4a"
+      },
+      "candidate": {
+        "passed": 20,
+        "failed": 0,
+        "exit_code": 0,
+        "stdout_sha256": "6fe41559c7470e86a665b6cdcb129b3267be40987253529100e4442bae4ea9a3"
+      }
+    },
+    {
+      "command": "php -l",
+      "source_files_and_test_runners": 4,
+      "passed": 4,
+      "failed": 0
+    }
+  ],
+  "note": "Red state is an expected failure of source-level tests against the exact main baseline Git blobs, not evidence of production payment corruption. No real database, HTTP or bank transfer was executed. The green candidate sources and tests were checked for exact Git blob identity against the published branch."
+}
