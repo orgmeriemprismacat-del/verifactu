@@ -73,6 +73,14 @@ final class Uc112PackIntentReuseExpiryTest
         );
     }
 
+    public function testMalformedFrozenBankOrderNeverReopensPack(): void
+    {
+        foreach (['', ' ', ' 2026UC112P1', '2026UC112P1 ', 'ABCD5678', '2026-112P1', '2026UC112P12345'] as $order) {
+            Assert::throws(SifException::class,
+                fn () => $this->reuse(null, 'PENDING', null, false, false, $order), 409);
+        }
+    }
+
     public function testReviewIntentCannotBeReused(): void
     {
         Assert::throws(SifException::class, fn () => $this->reuse('2099-12-31 23:59:59', 'REVIEW'), 409);
@@ -101,7 +109,8 @@ final class Uc112PackIntentReuseExpiryTest
         string $status = 'PENDING',
         ?array $snapshotOverride = null,
         bool $hasNotification = false,
-        bool $omitExpiry = false
+        bool $omitExpiry = false,
+        ?string $overrideOrder = null
     ): array {
         $notificationRepository = new RedsysNotificationRepository();
         $service = (new \ReflectionClass(RedsysPackPaymentIntentService::class))
@@ -112,7 +121,7 @@ final class Uc112PackIntentReuseExpiryTest
         $originalSnapshot = ['reference' => 'uc112-pack'];
         $intent = [
             'UUID_INTENT' => 'pack-existing',
-            'DS_ORDER' => '2026UC112P1',
+            'DS_ORDER' => $overrideOrder ?? '2026UC112P1',
             'STATUS' => $status,
             'IDPAG' => 42,
             'SOURCE_TYPE' => 'PACK',
