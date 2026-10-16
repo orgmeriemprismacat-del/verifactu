@@ -22,4 +22,4 @@ Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`
 
 ## UC-020d · codi promocional (lot específic)
 
-- [Auditoria i consolidació del preview privat del 16/10/2026](2026-10-16-uc020d-preview-privat-consolidacio.md): correcció de DNI exposat en branca, SHA, traça, procedència, dependències, tests i pendents. **PARCIAL / NO-GO** del circuit complet, sense merge ni activació.
+- [Auditoria UC-020d i diagnòstic de coherència de claims del 16/10/2026](2026-10-16-uc020d-preview-privat-consolidacio.md): SHA, recorregut, procedència, classificació read-only i 16 tests purs. **SUPERADA PER #957** la primera implementació del preview privat; cap delta PHP/JS competidor a #956. **PARCIAL / NO-GO**, sense merge ni activació.
