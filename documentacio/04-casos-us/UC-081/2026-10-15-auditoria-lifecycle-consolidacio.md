@@ -176,3 +176,12 @@ Runner candidat sense canvis: `4b896fd393a4469dd9fda0c4d5dacacc545ef75f`.
 Abans d'entorn cal preparar configuració pròpia, secrets externs i permisos, verificar migració i UNIQUE sense suposar-los aplicats, resoldre #733/#819/#864, política de rols/SLA/notificacions i autorització específica de PRE (el gate actual només admet DEV). Fixtures i evidència del destí real són requisits d'E2E, no s'inventen dades o destinataris.
 
 **UC-081 PARCIAL / NO-GO operatiu**, pendent de codi compartit, decisions i proves d'entorn. Cap merge, FTP, migració, activació de flags o desplegament.
+
+
+## 8. Continuació d'implementació — 16/10/2026
+
+**SUPERADA PER [la implementació de recuperació](2026-10-16-implementacio-recuperacio.md)**, només en branca #920, la qualificació anterior de replay/closure_criteria/journal AEAT com a codi sense correcció candidata. S'han adaptat els tres fitxers canònics de nucli; no es duplica #864 ni #819. Els resultats i limitacions anteriors es conserven com a evidència del seu tall.
+
+Nou control negatiu executat amb servei/repositoris del main fixat i model PDO: 4 PASS / 10 FAIL; mateixos 14 escenaris amb el patch: 14 PASS / 0 FAIL. Contracte estàtic 16/16, frontera Intranet 44/44 i writer alternatiu denegat PASS; lint local PHP PASS. MySQL local no ha pogut obrir sockets; no es declaren SQL/locks/concurrència/callers AEAT/hosting verificats.
+
+Cap backfill, migració, flag, FTP, activació, merge o desplegament. Main no modificat; UC global encara PARCIAL, amb pendents detallats al nou document i README.

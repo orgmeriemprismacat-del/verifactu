@@ -1,0 +1,196 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Tests\Integration;
+
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\IncidentActionRepository;
+use Prisma\Sif\Repository\IncidentRepository;
+use Prisma\Sif\Service\IncidentLifecycleService;
+use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\TestDatabase;
+use Prisma\Sif\Tests\Support\Uc081MemoryPdo;
+
+/** Same scenarios use TestDatabase in the main MySQL suite, an explicit factory offline. */
+final class IncidentLifecycleRecoveryTest
+{
+    public function __construct(private ?\Closure $factory = null) {}
+    private function db(): \PDO { return $this->factory === null ? TestDatabase::fresh() : ($this->factory)(); }
+    private function actor(): array { return ['actor_id'=>'uc081-manager','roles'=>['SIF_ADMIN'],'request_id'=>'uc081-recovery']; }
+    private function service(\PDO $db): IncidentLifecycleService
+    {
+        return new IncidentLifecycleService($db,new TransactionRunner($db),new IncidentRepository(),new IncidentActionRepository(),['AUDITOR_FISCAL'],['SIF_ADMIN']);
+    }
+    private function open(\PDO $db, string $key = 'one', string $type = 'MANUAL_REVIEW', string $message = 'Synthetic incident'): int
+    {
+        return (int) $this->service($db)->open($this->actor(),['type'=>$type,'message'=>$message,'reason_code'=>'TEST_OPEN','idempotency_key'=>'UC081|OPEN|'.$key])['incident_id'];
+    }
+    private function closePayload(string $key = 'close'): array
+    {
+        return ['reason_code'=>'VERIFIED','idempotency_key'=>'UC081|'.$key,'closure_criteria'=>'Destination evidence verified','resolution_notes'=>'Synthetic verification','evidence'=>['reference'=>'synthetic-only']];
+    }
+    private function reopen(\PDO $db, int $id, string $key = 'reopen'): array
+    {
+        return $this->service($db)->reopen($this->actor(),$id,['reason_code'=>'NEW_EVIDENCE','idempotency_key'=>'UC081|'.$key]);
+    }
+    private function view(\PDO $db, int $id): array { return $this->service($db)->view($this->actor(),$id); }
+    private function assertState(\PDO $db, int $id, string $status, int $actions): void
+    {
+        $v=$this->view($db,$id); Assert::same($status,$v['incident']['ESTAT']); Assert::same($actions,count($v['actions']));
+    }
+    public function testResolveReplayAfterReopenConflictsWithoutChangingState(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $p=$this->closePayload();
+        $first=$s->resolve($this->actor(),$id,$p); $retry=$s->resolve($this->actor(),$id,$p);
+        Assert::same(false,$first['reused']); Assert::same(true,$retry['reused']); Assert::same($first['uuid_action'],$retry['uuid_action']);
+        $this->reopen($db,$id);
+        Assert::throws(SifException::class,fn()=>$s->resolve($this->actor(),$id,$p),409);
+        $this->assertState($db,$id,'OPEN',3);
+    }
+    public function testDismissReplayAfterReopenConflicts(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $p=$this->closePayload();
+        $s->dismiss($this->actor(),$id,$p); $this->reopen($db,$id);
+        Assert::throws(SifException::class,fn()=>$s->dismiss($this->actor(),$id,$p),409);
+        $this->assertState($db,$id,'OPEN',3);
+    }
+    public function testOldResolveConflictsEvenIfAnotherCycleIsResolved(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db);
+        $s->resolve($this->actor(),$id,$this->closePayload()); $this->reopen($db,$id);
+        $s->resolve($this->actor(),$id,$this->closePayload('second-close'));
+        Assert::throws(SifException::class,fn()=>$s->resolve($this->actor(),$id,$this->closePayload()),409);
+        $this->assertState($db,$id,'RESOLVED',4);
+    }
+    public function testOldReopenCannotClaimOpenAfterSecondClosure(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db);
+        $s->resolve($this->actor(),$id,$this->closePayload()); $this->reopen($db,$id);
+        Assert::same(true,$this->reopen($db,$id)['reused']);
+        $s->resolve($this->actor(),$id,$this->closePayload('second-close'));
+        Assert::throws(SifException::class,fn()=>$this->reopen($db,$id),409);
+        $this->assertState($db,$id,'RESOLVED',4);
+    }
+    public function testAssignmentReplayIsAllowedAfterEvidenceButNotReassignment(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db);
+        $p=['assignee_id'=>'manager-a','reason_code'=>'TRIAGE','idempotency_key'=>'UC081|assign'];
+        $s->assign($this->actor(),$id,$p);
+        $s->addEvidence($this->actor(),$id,['reason_code'=>'CHECK','idempotency_key'=>'UC081|evidence','evidence'=>['synthetic'=>true]]);
+        Assert::same(true,$s->assign($this->actor(),$id,$p)['reused']);
+        $s->assign($this->actor(),$id,array_merge($p,['assignee_id'=>'manager-b','idempotency_key'=>'UC081|assign-b']));
+        Assert::throws(SifException::class,fn()=>$s->assign($this->actor(),$id,$p),409);
+        Assert::same('manager-b',$this->view($db,$id)['incident']['ASSIGNED_TO']);
+        $this->assertState($db,$id,'IN_PROGRESS',4);
+    }
+    public function testNewClosureCriterionIsHashedAndPreservedInJournal(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $p=$this->closePayload();
+        $s->resolve($this->actor(),$id,$p);
+        $view=$this->view($db,$id); $e=json_decode($view['actions'][1]['EVIDENCE_JSON'],true,512,JSON_THROW_ON_ERROR);
+        Assert::same(2,$e['_sif_closure_version'] ?? null); Assert::same($p['closure_criteria'],$e['closure_criteria']); Assert::same($p['evidence'],$e['evidence']);
+        Assert::throws(SifException::class,fn()=>$s->resolve($this->actor(),$id,array_merge($p,['closure_criteria'=>'Different criterion'])),409);
+        $this->assertState($db,$id,'RESOLVED',2);
+    }
+    private function legacyClosure(\PDO $db,int $id,array $p): void
+    {
+        (new TransactionRunner($db))->run(function(\PDO $db) use($id,$p): void {
+            (new IncidentActionRepository())->append($db,[
+                'incident_id'=>$id,'action_type'=>'RESOLVE','previous_status'=>'OPEN','new_status'=>'RESOLVED','severity'=>'MEDIUM','assignee_id'=>null,
+                'actor_id'=>$this->actor()['actor_id'],'actor_role'=>'SIF_ADMIN','reason_code'=>$p['reason_code'],'details'=>$p['resolution_notes'],
+                'evidence'=>$p['evidence'],'correlation_id'=>'uc081-recovery','idempotency_key'=>$p['idempotency_key'],
+            ]);
+            (new IncidentRepository())->updateLifecycle($db,$id,'RESOLVED','MEDIUM',null,'2026-10-16 12:00:00.000000',$p['resolution_notes'],$p['closure_criteria']);
+        });
+    }
+    public function testLegacyHashRemainsReplayableOnlyWithRetainedCriterion(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $p=$this->closePayload(); $this->legacyClosure($db,$id,$p);
+        $before=(new IncidentActionRepository())->listForIncident($db,$id);
+        Assert::same(true,$s->resolve($this->actor(),$id,$p)['reused']);
+        Assert::throws(SifException::class,fn()=>$s->resolve($this->actor(),$id,array_merge($p,['closure_criteria'=>'Different'])),409);
+        Assert::same($before,(new IncidentActionRepository())->listForIncident($db,$id));
+        $this->reopen($db,$id); Assert::throws(SifException::class,fn()=>$s->resolve($this->actor(),$id,$p),409);
+        $this->assertState($db,$id,'OPEN',3);
+    }
+    public function testReadOnlyActorCannotMutateAnyLifecycleOperation(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $actor=['actor_id'=>'auditor','roles'=>['AUDITOR_FISCAL'],'request_id'=>'read-only'];
+        foreach (['assign','addEvidence','resolve','dismiss','reopen'] as $method) Assert::throws(SifException::class,fn()=>$s->$method($actor,$id,[]),403);
+        $this->assertState($db,$id,'OPEN',1);
+    }
+    private function aeatIncident(\PDO $db,string $key='aeat',int $queue=42): int
+    {
+        $id=$this->open($db,$key,'AEAT_REVIEW','Queue ID '.$queue.': synthetic terminal evidence');
+        $db->prepare('UPDATE errors_verifactu SET UUID_FACTURA = ? WHERE ID = ?')->execute(['11111111-1111-4111-8111-111111111111',$id]); return $id;
+    }
+    public function testAeatClosureHasSystemJournalAndRetryCreatesNothing(): void
+    {
+        $db=$this->db(); $id=$this->aeatIncident($db); $r=new IncidentRepository(); $uuid='11111111-1111-4111-8111-111111111111';
+        $other=$this->aeatIncident($db,'other',43); $manual=$this->open($db,'manual');
+        Assert::same(1,$r->resolveAeatQueueReview($db,$uuid,42)); Assert::same(0,$r->resolveAeatQueueReview($db,$uuid,42));
+        $this->assertState($db,$id,'RESOLVED',2); $this->assertState($db,$other,'OPEN',1); $this->assertState($db,$manual,'OPEN',1);
+        $a=$this->view($db,$id)['actions'][1]; Assert::same('SYSTEM',$a['ACTOR_ROLE']); Assert::same('AEAT_QUEUE_RECONCILED',$a['REASON_CODE']); Assert::same('AEAT_QUEUE:42',$a['CORRELATION_ID']);
+        $this->reopen($db,$id); Assert::same(1,$r->resolveAeatQueueReview($db,$uuid,42)); $this->assertState($db,$id,'RESOLVED',4);
+    }
+    public function testOuterRollbackUndoesAeatHeaderAndJournal(): void
+    {
+        $db=$this->db(); $id=$this->aeatIncident($db); $db->beginTransaction();
+        (new IncidentRepository())->resolveAeatQueueReview($db,'11111111-1111-4111-8111-111111111111',42);
+        Assert::same(true,$db->inTransaction()); $this->assertState($db,$id,'RESOLVED',2); $db->rollBack(); $this->assertState($db,$id,'OPEN',1);
+    }
+    private function failUpdate(\PDO $db,callable $operation,?int $incidentId=null): void
+    {
+        if ($db instanceof Uc081MemoryPdo) {
+            $db->failNext='UPDATE errors_verifactu SET ESTAT';
+            $db->failIncidentId=$incidentId;
+            Assert::throws(\RuntimeException::class,$operation);
+            return;
+        }
+        // Isolated TestDatabase only; fail after journal INSERT, before header UPDATE.
+        $condition=$incidentId===null ? 'TRUE' : 'OLD.ID = '.(int)$incidentId;
+        $db->exec("CREATE TRIGGER uc081_test_update_failure BEFORE UPDATE ON errors_verifactu FOR EACH ROW BEGIN IF $condition THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'synthetic update failure'; END IF; END");
+        try { Assert::throws(\PDOException::class,$operation); }
+        finally { $db->exec('DROP TRIGGER uc081_test_update_failure'); }
+    }
+    public function testFailedHeaderUpdateRollsBackManualJournal(): void
+    {
+        $db=$this->db(); $id=$this->open($db);
+        $this->failUpdate($db,fn()=>$this->service($db)->resolve($this->actor(),$id,$this->closePayload()));
+        $this->assertState($db,$id,'OPEN',1);
+        Assert::same(false,$db->inTransaction());
+    }
+    public function testAeatBatchRollsBackFirstClosureWhenSecondUpdateFails(): void
+    {
+        $db=$this->db(); $first=$this->aeatIncident($db); $second=$this->aeatIncident($db,'second');
+        $this->failUpdate($db,fn()=>(new IncidentRepository())->resolveAeatQueueReview($db,'11111111-1111-4111-8111-111111111111',42),$second);
+        $this->assertState($db,$first,'OPEN',1); $this->assertState($db,$second,'OPEN',1); Assert::same(false,$db->inTransaction());
+        Assert::same(2,(new IncidentRepository())->resolveAeatQueueReview($db,'11111111-1111-4111-8111-111111111111',42));
+        $this->assertState($db,$first,'RESOLVED',2); $this->assertState($db,$second,'RESOLVED',2);
+    }
+    public function testInvalidAssignmentToClosedIncidentLeavesNoAction(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $s->resolve($this->actor(),$id,$this->closePayload());
+        Assert::throws(SifException::class,fn()=>$s->assign($this->actor(),$id,['assignee_id'=>'other','reason_code'=>'TRIAGE','idempotency_key'=>'UC081|closed-assign']),409);
+        $this->assertState($db,$id,'RESOLVED',2);
+    }
+    public function testNestedAeatFailureRollsBackToSavepointPreservingCaller(): void
+    {
+        $db=$this->db(); $id=$this->aeatIncident($db);
+        // Install fault before outer transaction: MySQL trigger DDL would commit it.
+        if (!($db instanceof Uc081MemoryPdo)) $db->exec("CREATE TRIGGER uc081_test_update_failure BEFORE UPDATE ON errors_verifactu FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'synthetic update failure'");
+        $db->beginTransaction(); $other=$this->openInCallerTransaction($db);
+        if ($db instanceof Uc081MemoryPdo) $db->failNext='UPDATE errors_verifactu SET ESTAT';
+        try {
+            Assert::throws(\RuntimeException::class,fn()=>(new IncidentRepository())->resolveAeatQueueReview($db,'11111111-1111-4111-8111-111111111111',42));
+            Assert::same(true,$db->inTransaction()); $this->assertState($db,$id,'OPEN',1); $this->assertState($db,$other,'OPEN',1); $db->commit();
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+            if (!($db instanceof Uc081MemoryPdo)) $db->exec('DROP TRIGGER uc081_test_update_failure');
+        }
+    }
+    private function openInCallerTransaction(\PDO $db): int
+    {
+        return (int) (new IncidentRepository())->openDetailedWithJournal($db,['type'=>'CALLER_WORK','message'=>'Unrelated caller work','idempotency_key'=>'UC081|CALLER','correlation_id'=>'UC081|CALLER'])['incident_id'];
+    }
+}

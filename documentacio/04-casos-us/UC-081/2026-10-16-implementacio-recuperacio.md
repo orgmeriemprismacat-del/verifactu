@@ -1,0 +1,97 @@
+# UC-081 — Implementació de recuperació i journal (16/10/2026)
+
+## Base i autorització
+
+Continuació de #920 per instrucció de Meriem «continuem fins a accabar d'implementar el cas d'ús». Base de codi `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, HEAD de partida de la candidata `b5c3d0b3d8d8f9d9db9b4f6ee11a3d555dc0e019`. AGENTS, registre i DEC-GOV-2026-10-11-01 consultats. Implementació de la regla existent: reintent equivalent, estat vigent coherent i journal append-only; cap canvi de criteri fiscal, SLA, rol productiu o autorització d'entorn.
+
+#733 és un seguiment OPEN; consulta de PR obertes i dels seus comentaris no identifica una implementació competidora dels tres fitxers de nucli editats. #864 porta el JavaScript, no es copia ni es modifica. #819 conserva el feed/projectors. Contrastats també paths de #995/#968/#992/#994/#924/#922/#852: cap dels tres fitxers editats hi apareix al tall consultat.
+
+## Comportament implementat
+
+### Replay i estat
+
+`IncidentLifecycleService::assign/close/reopen` continua bloquejant la capçalera i executant journal+estat dins de TransactionRunner. Quan append reutilitza una acció, `IncidentActionRepository::assertCurrentLifecycleAction()` comprova amb lectura actual FOR UPDATE que és l'última ordre del mateix incident. ADD_EVIDENCE no supera per si sola una ordre de lifecycle.
+
+- Mateixa clau i payload, ordre encara vigent: reutilització, mateix UUID, sense nou journal.
+- RESOLVE → REOPEN → replay de RESOLVE antic: **409**, es conserva OPEN.
+- RESOLVE antic → REOPEN → altre RESOLVE → replay del primer: **409** encara que els dos cicles acabin en RESOLVED.
+- REOPEN antic rere un altre tancament, o ASSIGN antic després de reassignació: **409**; no es retorna un estat/responsable obsolet com si fos vigent.
+- ASSIGN rere ADD_EVIDENCE pot reutilitzar-se quan no hi ha una ordre posterior.
+- Canvi de payload, criteri incompatible, rol invàlid o estat no permès: denegació i rollback. Per recuperar-se d'un 409, recarregar l'expedient, revisar l'estat i formular una nova acció conscient amb nova clau; no regenerar claus i reintentar automàticament.
+
+La comprovació cobreix les entrades API interna i browser perquè comparteixen el mateix servei. No introdueix un servei ni taula paral·lels.
+
+### Tancament i compatibilitat amb hashes històrics
+
+El criteri és material per a la idempotència. Les noves ordres de tancament passen `closure_criteria` al repositori; el hash afegeix el criteri i `closure_payload_version=2`. EVIDENCE_JSON de la nova acció conserva:
+
+```json
+{
+  "_sif_closure_version": 2,
+  "closure_criteria": "Criteri verificable de tancament",
+  "evidence": {"reference": "evidència original aportada"}
+}
+```
+
+La capçalera continua guardant CLOSURE_CRITERIA/RESOLUTION_NOTES; el journal reté ara el criteri de cada cicle després d'una reobertura. La UI existent renderitza el JSON d'evidència; no s'elimina el contingut original ni es promociona el JS de #864.
+
+**No es reescriu cap hash ni acció històrica.** Per una acció antiga sense marcador v2, el repositori valida el hash antic i només admet replay si l'acció encara és l'última ordre i la capçalera bloquejada conserva exactament el criteri enviat. Si aquesta informació ja no es pot acreditar, 409. No s'inventa un criteri retrospectiu ni es rehasha el passat.
+
+### Tancament automàtic AEAT
+
+`IncidentRepository::resolveAeatQueueReview()` manté el mateix filtre d'incidències de main: factura, prefix de Queue ID, tipologia AEAT i estat OPEN/IN_PROGRESS. Els dos serveis AEAT existents continuen decidint si l'evidència terminal permet reconciliar; no canvien XML, estat fiscal ni transport.
+
+El mètode bloqueja les capçaleres en ordre d'ID i, per cadascuna, afegeix RESOLVE amb:
+- estat anterior/nou, severitat/responsable;
+- actor `sif-system`, rol SYSTEM i motiu AEAT_QUEUE_RECONCILED;
+- correlació AEAT_QUEUE:<ID> i evidència queue_id/uuid_factura;
+- criteri explícit i clau idempotent vinculada a incident, cua i acció anterior.
+
+Journal i capçalera comparteixen transacció. Si el caller ja en té una, usa SAVEPOINT, sense fer commit del caller; error intern restaura fins al savepoint i preserva el treball anterior. Sense caller, obre i tanca la transacció pròpia. Retry quan ja és RESOLVED no afegeix res; un nou cicle després de REOPEN té una ordre distinta.
+
+L'event operatiu dels callers continua existint i no es substitueix. L'acció SYSTEM no suplanta l'actor humà de l'event operatiu. No es genera OPEN retrospectiu per una incidència històrica que no en tingui. Aquesta traça no certifica per si sola acceptació AEAT; els predicates dels callers no s'han relaxat.
+
+## Fitxers i procedència
+
+Tres fitxers de runtime adaptats **sobre les versions canòniques de main**, no copiats de codi-drive:
+- IncidentLifecycleService.php, origen blob `9bcf9cc80d69498eb783e1c2af82e01535473d5e`.
+- IncidentActionRepository.php, origen blob `285e01c16ac21b2cdb6be0cccb8007c9e4598203`.
+- IncidentRepository.php, origen blob `83812c081f6a68509af86a91faa70a171a2ce19f`.
+
+S'afegeixen IncidentLifecycleRecoveryTest, Uc081MemoryPdo i runner CLI no-db. Els tests dels dos callers AEAT incorporen assertions del journal: **preparats, no executats en MySQL**. El workflow específic executa contracte de fonts, lint i recuperació offline; el runner global descobreix també la classe nova d'integració.
+
+La comparació de bridge/origen i la resta de procedència continua al dossier anterior. Original/codi-drive, migracions, serveis AEAT, UI #864, projectors #819 i configuració d'entorn intactes.
+
+## Proves executades i límits
+
+PHP 8.3.6:
+- Codi de main amb els mateixos escenaris offline: **4 PASS / 10 FAIL**, exit 1, sense error de consulta no suportada.
+- Codi corregit: **14 PASS / 0 FAIL**, exit 0.
+- Contracte de fonts: **16/16 PASS**, només estàtic.
+- Lint de tots els PHP recuperats/modificats: PASS.
+
+Els 14 escenaris executen les classes reals de servei/repositoris i un **model PDO en memòria**, no un mock dels seus resultats. Cobreixen replay després de canvi de cicle, hash nou/antic, roles, scoped AEAT, segon cicle, rollback de caller, rollback de journal davant UPDATE fallit, batch AEAT amb fallada a la segona capçalera i savepoint amb treball del caller preservat. El model no acredita sintaxi SQL, índexs, isolation levels, deadlocks ni dues connexions.
+
+Ordres:
+```text
+php sif/tests/run-uc081-boundary-contract.php
+php sif/tests/run-uc081-recovery-no-db.php
+```
+
+Per MySQL, la classe IncidentLifecycleRecoveryTest usa TestDatabase::fresh() quan la suite global la construeix sense factory. La injecció d'error usa un trigger temporal de test i el retira en finally; no executar-la sobre dades a conservar.
+
+**Intent MySQL local:** binari 8.0.46 i extensió PDO disponibles, però l'entorn impedeix crear sockets (`Operation not permitted`); el servidor local aïllat s'atura. No connexió MySQL ni suite acreditada. Cap migració del projecte o entorn real s'ha executat; la preparació local no és desplegament.
+
+**NO EXECUTAT:** MySQL 8/dues connexions/locks/rollback real i tests complets dels dos callers, suite global, transport HMAC/CSRF/sessió/navegador, AEAT real, SMTP, menú/hosting i E2E PRE. Les verificacions ajornades d'altres fronts es mantenen ajornades. CI s'ha de consultar al commit publicat; un workflow configurat no és un PASS.
+
+## Estat i treball restant
+
+**Nucli lifecycle corregit en candidata**, amb proves locals acotades. Les troballes de codi de #733 sobre replay, criteri i absència de journal AEAT queden **SUPERADES PER aquesta implementació només en branca**; validació MySQL/callers i resta de #733 encara pendents. La #733 no es tanca.
+
+UC completa: **PARCIAL / NO-GO operatiu**, perquè encara cal:
+1. #864 per errors de UI, revisió/integració coordinada i navegador real.
+2. #819 per reconciliar feed/projectors i contracte d'avisos; no activar segon writer o SMTP.
+3. Proves MySQL/concurrència/callers i E2E del recorregut complet.
+4. Configuració/ACL/secrets/menú efectius; política productiva de rols/SLA/notificacions quan correspongui. Gate actual limitat a DEV; PRE requereix autorització específica.
+
+No és absent el lifecycle base de main ni s'ha d'implementar de nou la UI que ja existeix. Tampoc es declaren integrades les correccions d'aquesta candidata. **Sense merge, FTP, migracions de BD, flags, desplegament o activació.**

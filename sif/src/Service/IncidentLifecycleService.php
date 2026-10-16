@@ -197,6 +197,8 @@ final class IncidentLifecycleService
                     null,
                     null
                 );
+            } else {
+                $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
             }
 
             return [
@@ -319,6 +321,8 @@ final class IncidentLifecycleService
                     null,
                     null
                 );
+            } else {
+                $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
             }
 
             return [
@@ -376,6 +380,7 @@ final class IncidentLifecycleService
                 'actor_role' => $this->primaryRole($actor),
                 'reason_code' => $reasonCode,
                 'details' => $resolutionNotes,
+                'closure_criteria' => $closureCriteria,
                 'evidence' => $evidence,
                 'correlation_id' => $correlationId,
                 'idempotency_key' => $idempotencyKey,
@@ -393,6 +398,8 @@ final class IncidentLifecycleService
                     $resolutionNotes,
                     $closureCriteria
                 );
+            } else {
+                $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
             }
 
             return [

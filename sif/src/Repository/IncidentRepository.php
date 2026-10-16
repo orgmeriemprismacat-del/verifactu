@@ -444,19 +444,77 @@ final class IncidentRepository
 
     public function resolveAeatQueueReview(\PDO $db, string $uuidFactura, int $queueId): int
     {
-        $prefix = 'Queue ID ' . $queueId . ':%';
-        $stmt = $db->prepare(
-            "UPDATE errors_verifactu
-             SET ESTAT = 'RESOLVED', RESOLVED_AT = COALESCE(RESOLVED_AT, NOW(6)),
-                 RESOLUTION_NOTES = COALESCE(RESOLUTION_NOTES, 'AEAT queue reconciled without resend')
-             WHERE UUID_FACTURA = ?
-               AND ESTAT IN ('OPEN', 'IN_PROGRESS')
-               AND TIPUS_INCIDENCIA LIKE 'AEAT_%'
-               AND DETAILS LIKE ?"
-        );
-        $stmt->execute([$uuidFactura, $prefix]);
-
-        return $stmt->rowCount();
+        if ($queueId < 1 || trim($uuidFactura) === '' || strlen($uuidFactura) > 36) {
+            throw SifException::validation('Invalid AEAT incident reconciliation identity');
+        }
+        // The caller owns the AEAT terminal-evidence decision. This method only
+        // closes the matching incident and its journal, never sends to AEAT.
+        $ownsTransaction = !$db->inTransaction();
+        if ($ownsTransaction) {
+            $db->beginTransaction();
+        } else {
+            $db->exec('SAVEPOINT uc081_aeat_close');
+        }
+        try {
+            $stmt = $db->prepare(
+                "SELECT * FROM errors_verifactu
+                 WHERE UUID_FACTURA = ?
+                   AND ESTAT IN ('OPEN', 'IN_PROGRESS')
+                   AND TIPUS_INCIDENCIA LIKE 'AEAT_%'
+                   AND DETAILS LIKE ?
+                 ORDER BY ID ASC FOR UPDATE"
+            );
+            $stmt->execute([$uuidFactura, 'Queue ID ' . $queueId . ':%']);
+            $incidents = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            $actions = new IncidentActionRepository();
+            foreach ($incidents as $incident) {
+                $incidentId = (int) $incident['ID'];
+                $latest = $db->prepare('SELECT ID FROM sif_incident_action WHERE INCIDENT_ID = ? ORDER BY ID DESC LIMIT 1 FOR UPDATE');
+                $latest->execute([$incidentId]);
+                $previousActionId = (int) $latest->fetchColumn();
+                $notes = $incident['RESOLUTION_NOTES'] ?? 'AEAT queue reconciled without resend';
+                $criteria = 'AEAT review reconciled from terminal evidence by the calling service';
+                $actions->append($db, [
+                    'incident_id' => $incidentId,
+                    'action_type' => 'RESOLVE',
+                    'previous_status' => (string) $incident['ESTAT'],
+                    'new_status' => 'RESOLVED',
+                    'severity' => (string) $incident['SEVERITY'],
+                    'assignee_id' => $incident['ASSIGNED_TO'] ?? null,
+                    'actor_id' => 'sif-system',
+                    'actor_role' => 'SYSTEM',
+                    'reason_code' => 'AEAT_QUEUE_RECONCILED',
+                    'details' => $notes,
+                    'closure_criteria' => $criteria,
+                    'evidence' => ['queue_id' => $queueId, 'uuid_factura' => $uuidFactura],
+                    'correlation_id' => 'AEAT_QUEUE:' . $queueId,
+                    'idempotency_key' => 'INCIDENT|AEAT_CLOSE|' . hash('sha256',
+                        $incidentId . '|' . $queueId . '|' . $previousActionId),
+                ]);
+                $this->updateLifecycle(
+                    $db, $incidentId, 'RESOLVED', (string) $incident['SEVERITY'],
+                    $incident['ASSIGNED_TO'] ?? null,
+                    $incident['RESOLVED_AT'] ?? (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s.u'),
+                    $notes, $criteria
+                );
+            }
+            if ($ownsTransaction) {
+                $db->commit();
+            } else {
+                $db->exec('RELEASE SAVEPOINT uc081_aeat_close');
+            }
+            return count($incidents);
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                if ($ownsTransaction) {
+                    $db->rollBack();
+                } else {
+                    $db->exec('ROLLBACK TO SAVEPOINT uc081_aeat_close');
+                    $db->exec('RELEASE SAVEPOINT uc081_aeat_close');
+                }
+            }
+            throw $exception;
+        }
     }
 
     private function findByIdempotencyKey(\PDO $db, string $key, bool $currentRead = false): ?array

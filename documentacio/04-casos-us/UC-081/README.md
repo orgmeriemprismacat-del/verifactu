@@ -1,0 +1,20 @@
+# UC-081 — Cicle intern d'incidències
+
+**Implementació del nucli en candidata #920; UC global encara PARCIAL.** Base contrastada: `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. Ni aquesta candidata ni les dependències obertes equivalen a codi integrat o desplegat.
+
+- [Contracte vigent i continuació de codi](2026-10-16-implementacio-recuperacio.md).
+- [Auditoria, procedència i historial de revalidacions](2026-10-15-auditoria-lifecycle-consolidacio.md).
+- [Fitxa històrica conservada](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-081.md).
+- [Governança de decisions](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md).
+
+UC-081 comparteix servei/repositoris amb UC-008. PAY gestiona les incidències; Intranet consulta i llança el panell. La reparació de factures, diners, documents, AEAT o matrícula correspon al seu UC i no es presumeix pel tancament de l'expedient.
+
+| Peça | Estat de codi | Evidència |
+| --- | --- | --- |
+| API, panell i lifecycle base | Main | Revisió de fonts i proves locals acotades |
+| Replay superat, criteri de tancament, journal automàtic AEAT | Candidata #920 | 14 escenaris locals amb model PDO; MySQL pendent |
+| Gestió d'errors de UI | Candidata #864 | No integrada ni duplicada aquí |
+| Feed/projectors i notificacions | Main parcial + seguiment #819 | CLI alternatiu en quarantena; sense activació |
+| Configuració, permisos reals, menú i E2E | Pendent d'entorn | No acreditat |
+
+No activar flags, executar migracions, desplegar o fer merge des d'aquesta fitxa.
