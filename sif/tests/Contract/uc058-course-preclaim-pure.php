@@ -65,6 +65,17 @@ if (strpos($source, "['development', 'preproduction', 'production']") === false
     exit(1);
 }
 
+// Batch selection and locked claim must compare NEXT_ATTEMPT_AT in the
+// same Europe/Madrid clock domain, not in the DB session's assumed timezone.
+if (strpos($source, "NEXT_ATTEMPT_AT <= ?") === false
+    || strpos($source, "new \\DateTimeZone('Europe/Madrid')") === false
+    || strpos($source, '$stmt->execute([$nowMadrid]);') === false
+    || strpos($source, 'NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6)') !== false
+) {
+    fwrite(STDERR, "FAIL: COURSE due-time selection differs from claim clock\n");
+    exit(1);
+}
+
 // Terminal statuses are read-only observations, never an SMTP retry.
 foreach ([
     "'SENT' => 'ALREADY_SENT'",
