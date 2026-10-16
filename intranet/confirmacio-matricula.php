@@ -18,6 +18,10 @@ try {
     require_once __DIR__ . '/IntranetMutationCsrf.php';
     [$user] = LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/');
     [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
+    // Do not render an actionable form until the approved cutover is enabled.
+    if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') !== '1') {
+        throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE', 503);
+    }
 
     if ($post) {
         // A CSRF-protected POST, NOT a GET that issues sensitive credentials.
