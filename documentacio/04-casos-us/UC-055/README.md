@@ -39,3 +39,9 @@ S'ha reforçat **dins de #921** `DocumentJobRepository::ensurePending()` (consul
 La mateixa PR conté [`.github/workflows/uc055-document-boundaries.yml`](../../../.github/workflows/uc055-document-boundaries.yml), que configura PHP 8.4, lint i els dos runners sense DB (`14 + 15` casos). És un gate reproduïble **proposat en branca**; un workflow present no equival a un job efectivament executat, ni substitueix MySQL/hosting/descàrrega autoritzada.
 
 **Ampliació i evidència:** [dossier §9](00-auditoria-consolidacio-2026-10-15.md) i [registre JSON local/CI](../../05-proves-i-evidencies/UC-055/2026-10-16-document-queue-no-db.json). Els 15 casos només s'han executat sobre el subconjunt de codi reproduït en local; la CI GitHub del workflow propi va informar `failure` amb **0 passos**, sense prova executada sobre el HEAD. UC-055 **PARCIAL / NO-GO**.
+
+## Proves exactes de PHP — 16/10/2026
+
+**Revalidació que supera la limitació de les proves de còpia selectiva dels apartats anteriors, sense esborrar-ne l'històric:** [dossier §11](00-auditoria-consolidacio-2026-10-15.md) i [evidència JSON completa](../../05-proves-i-evidencies/UC-055/2026-10-16-exact-php-runner-evidence.json). PHP 8.4.24, **8 fitxers amb blob SHA exacte verificat**, `php -l` **PASS**, runner de metadades **14/14 PASS** i runner de cua **15/15 PASS** (29/29), tots dos executats amb el codi complet publicat a #921 i PDO simulat. Dos controls negatius locals fallen com s'esperava en retirar guards, sense modificar GitHub.
+
+Aquest PASS **no** cobreix MySQL8 real, locks concurrents, HTTP autenticat, custòdia i permisos reals, XML/QR standalone o desplegament; CI GitHub continua sense passos acreditats i la dependència #696 conserva l'ajornament exprés. Estat **UC-055 PARCIAL / NO-GO**.
