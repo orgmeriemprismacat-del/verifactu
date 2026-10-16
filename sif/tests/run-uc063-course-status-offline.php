@@ -33,7 +33,8 @@ final class Uc063StatusReadPdo extends PDO
              WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
              LIMIT 3' => null,
             'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?' => $this->intent,
-            'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' => $this->notification,
+            'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' => $this->notification === null
+                ? null : ['DS_ORDER' => $this->intent['DS_ORDER'] ?? null] + $this->notification,
             'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' => $this->job,
         ];
         if (!array_key_exists($query, $rows)) throw new RuntimeException('Unexpected SQL: ' . $query);
@@ -81,6 +82,14 @@ $cases = [
     ['validated-no-job-after-ttl', ['EXPIRES_AT' => '2000-01-01 00:00:00'], ['ID' => 17, 'STATUS' => 'VALIDATED'], null, 'PROCESSING'],
     ['queued-after-ttl', ['EXPIRES_AT' => '2000-01-01 00:00:00'], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'QUEUED'], 'PROCESSING'],
     ['confirmed-after-ttl', ['EXPIRES_AT' => '2000-01-01 00:00:00'], ['ID' => 17, 'STATUS' => 'VALIDATED'], $processed, 'CONFIRMED'],
+    // A permissive DB collation may hand back a notification for another
+    // exact order. Never read its queue job or expose its fiscal UUIDs.
+    ['notification-other-case', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'DS_ORDER' => '0630status01'], $processed, 'REVIEW'],
+    ['notification-other-order', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'DS_ORDER' => '0630Status02'], $processed, 'REVIEW'],
+    ['notification-missing-order', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'DS_ORDER' => null], $processed, 'REVIEW'],
     ['incomplete-processed', [], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'PROCESSED'], 'REVIEW'],
     ['incident', [], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'INCIDENT'], 'REVIEW'],
     ['cancelled-with-callback', ['STATUS' => 'CANCELLED'], ['STATUS' => 'VALIDATED'], $processed, 'REVIEW'],
