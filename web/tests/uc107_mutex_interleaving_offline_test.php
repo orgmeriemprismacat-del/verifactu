@@ -17,6 +17,10 @@ final class Uc107SharedFakeMutexStore implements Uc107EnrollmentMutexStore
         $this->db->locks[$lockName] = true;
         return true;
     }
+    public function assertOwned(string $lockName): void
+    {
+        if (!isset($this->db->locks[$lockName])) throw new RuntimeException('UC107_FAKE_LOCK_LOST');
+    }
     public function hasMatchingEnrollment(array $key): bool
     {
         return !empty($this->db->enrollments[Uc107EnrollmentMutex::lockName($key)]);
