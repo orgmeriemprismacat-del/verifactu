@@ -335,6 +335,7 @@ final class RedsysPaymentIntentRecoveryUnitTest
         $invalid = [
             '123', 'ABCD1234', '1234567890123', '1234-invalid',
             '1234 invalid', '1234/1234', "1234\nX", '1234é',
+            ' 1234', '1234 ', "1234\t",
         ];
         foreach ($invalid as $badOrder) {
             $db = $this->raceDb();
