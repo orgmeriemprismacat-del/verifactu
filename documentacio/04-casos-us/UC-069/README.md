@@ -1,3 +1,5 @@
+> **REVALIDACIÓ POSTERIOR · 16/10/2026:** [main actual i contracte WEB/PAY–UC087](06-reauditoria-main-actual-contracte-uc087-2026-10-16.md). **SUPERADA PARCIALMENT** la troballa anterior «#945 descarta `id_type/id_country`»: el HEAD #945 `4f2512374f008fbd06466ba1a71f10f270618cc2` ara conserva aquests camps (`CourseBillingConfirmationPolicy.php` blob `64b7ed63`). **Només revalidació estàtica, no PASS del diagnòstic combinat ni integració.** Main `d86dbe48e24dc3156296b071f99cc0354ad4f418`; #944 encara DRAFT i entrades 503. Els apartats i resultats antics es mantenen com a fotografies anteriors, SUPERADES PARCIALMENT en aquest punt.
+
 > **Continuació UC-128 al mateix front propietari:** [presència mínima Unicode](05-uc128-validacio-unicode-2026-10-16.md). El transport provincial ja existeix a #852/#944; es corregeix l'acceptació d'espais Unicode sense crear un segon validador. Proves de la cadena signada i regressions reexecutades; no és integració ni desplegament.
 
 # UC-069 · Confirmar i congelar dades fiscals abans d'emetre
