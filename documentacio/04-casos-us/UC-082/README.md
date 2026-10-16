@@ -81,3 +81,10 @@ L'exportador només pot declarar abast complet després de verificar que ha acab
 - **PASS — revisió estàtica:** comparació GitHub `6f72def...main` i presència del writer/outbox; divergència de quatre fitxers #926 sense solapament amb els nous fitxers de main.
 - **NO EXECUTAT en aquesta revalidació:** PHP CLI, suite #926 en CI, MySQL, cursors reals, transaccions, HTTP/rols, concurrència, reparació UC-053, Redsys, AEAT, notificacions, DEV/PRE/PROD. Les proves PHP indicades més amunt corresponen al tall anterior de la PR, no es reatribueixen al SHA nou.
 - **Dictamen:** DOCUMENTAT en aquesta PR, IMPLEMENTAT només diagnòstic parcial; NO-GO de reconciliació UC-082. Sense merge, desplegament, migració, FTP ni activació de flags.
+
+
+### Ampliació de cobertura de contracte — 16/10/2026
+
+Commit `f26be0ca0a6d7cc3ba1ea5f6232b924153629ffb`: cinc nous asserts sintètics al test de `RunIdentity`: mateixa clau però abast diferent provoca conflicte, l'actor diferent no altera la identitat de les dues fonts, bytes de més de 5 MB es rebutgen, la completitud exigeix boolean estricte i no s'accepta una clau idempotent buida. El nombre de comprovacions codificades passa de 20 a 25.
+
+**Proves noves: NO EXECUTAT en aquesta sessió.** Els PASS/0 FAIL anteriors només acrediten el tall anterior de 20 casos; no s'ha atribuït cap PASS als cinc casos afegits, ni a MySQL/CI. La modificació només amplia proves de la utilitat offline de la PR #926; no habilita la reconciliació de dades reals.
