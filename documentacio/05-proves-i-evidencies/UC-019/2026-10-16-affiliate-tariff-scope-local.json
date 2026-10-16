@@ -226,5 +226,67 @@
       "failed": 0,
       "ci_not_counted": true
     }
+  },
+  "uc019b_2026_10_17": {
+    "original_main_blob": "1db9196cfda9db7de92c31abed413ac4a6d7f80b",
+    "final_repository_blob": "7e058715e51d906c167b0fc857682fa010aca23d",
+    "final_unit_blob": "b00291c67196094cae63d25cf16f857336fdae22",
+    "unit_runner_blob": "86ccbcb6cd40858dcf4be83544dc1136f5ada5d7",
+    "entity_identity_runner_blob": "170215400d3a7fe072cfa0ba61dd819283ae694a",
+    "sqlite_sql_contract_blob": "769cba76f3eedaa24be7413c53b418882e36515c",
+    "php_version": "8.4.24",
+    "executed": [
+      {
+        "command": "php sif/tests/run-uc019-entity-legacy-identity-pure.php",
+        "result": "PASS",
+        "checks": 33,
+        "fail": 0,
+        "driver": "PDO fake",
+        "real_repository_and_quote_classes": true
+      },
+      {
+        "command": "php sif/tests/run-uc019-entity-unit-no-db.php",
+        "result": "PASS",
+        "tests": 12,
+        "fail": 0,
+        "driver": "PDO fake",
+        "includes": [
+          "expired quote",
+          "reclassified denial",
+          "invalid markers",
+          "A_PAGAR drift",
+          "duplicate/missing course"
+        ]
+      },
+      {
+        "command": "python -m unittest sif.tests.uc019_entity_legacy_sql_scope_test -q",
+        "result": "PASS",
+        "tests": 4,
+        "fail": 0,
+        "driver": "SQLite in-memory",
+        "query_extracted_from_real_php": true
+      },
+      {
+        "command": "php -l on repository, unit class and standalone runner",
+        "result": "PASS",
+        "files": 3
+      }
+    ],
+    "total_new_local_checks": 49,
+    "fail": 0,
+    "proof": "Local file hashes checked with git hash-object match the exact published GitHub blobs for code/tests; actual web/db engine not available",
+    "replay_before_merge": "Main baseline and PR file owner comparison needed; no merge performed",
+    "impacts": {
+      "source_identity": "strict PHP-int-range parser",
+      "student_payable": "current WEB A_PAGAR matches 10.00 contractual leg",
+      "academic_course": "exactly one non-TALLER COURSE edition with unshared IDPAG"
+    },
+    "physical_sql_mysql": "NOT_EXECUTED",
+    "smtp_redsys_aeat": "NOT_EXECUTED",
+    "deploy": "NO",
+    "merge": "NO",
+    "ddl": "NONE",
+    "flags": "UNCHANGED",
+    "global_uc_state": "PARTIAL_NO_GO"
   }
 }
