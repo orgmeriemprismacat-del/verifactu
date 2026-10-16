@@ -1,6 +1,6 @@
 # UC-015 — Retorn Redsys de PACK verificable per intent (continuació #971)
 
-**Tall inicial:** main ac7ca979e6e9019bf425f60054038c9f60a8b6d4 · **main reconsultat:** d86dbe48e24dc3156296b071f99cc0354ad4f418 (16/10/2026). #1006 continua en branca divergent: no integrar sense reconciliar. #1008 i #962 ja integrades a main; #1003 i #1002 continuen en draft.
+**Tall inicial:** main ac7ca979e6e9019bf425f60054038c9f60a8b6d4 · **main reconsultat:** 23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c (16/10/2026). #1006 continua en branca divergent: no integrar sense reconciliar. #1008 i #962 ja integrades a main; #1003 i #1002 continuen en draft.
 **Regles consultades:** AGENTS.md (blob c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3), registre-decisions, protocol, DEC-FRAC-2026-10-11-01..06, DEC-INT-PACK-GRUP-2026-10-12-01 i DEC-PAY-BILLING-CONFIRM-2026-10-12-01.
 **Canvi proposat:** branca feat/uc015-pack-verified-return-status-20261016, sense merge, FTP, migració, canvi de dades, pagament ni flag.
 **Estat:** implementació de codi PACK en branca / PR #1006 (DRAFT, unmerged); proves aïllades executades; CI sense executar passos; release, MySQL/HTTP/Redsys/E2E i UC-015 general NO-GO. #971 continua obert pel perímetre GRUP i l'acceptació d'entorn.
@@ -17,10 +17,10 @@
 
 1. Alta WEB / enllaç de PACK: web/ajax/enviarInscripcioPack.php i web/PagamentGrupAutomatic.php. Productors gp2/IDPAG d'altres fronts (#954, #886). El navegador arriba al PAY privat.
 2. Confirmació i preflight PAY: /confirmarFacturacioPack/ → PackPaymentGate, PackBillingScope i PackBillingConfirmation; /efectPagGrupsAuto/ rellegeix WEB, exigeix consentiment quan el flag està ON i obté una intenció SIF immutable signada. S'ha conservat la validació de uuid_intent, DS_ORDER, IDPAG, PACK, source_id, import, EUR, terminal i PENDING.
-3. **Nou handoff segur després d'intent validat:** web/inc/PayPackReturnContext.php::remember guarda en sessió PAY (cookie host-only Secure/HttpOnly/SameSite Lax **independent de CURS** (`PRISMA_PAY_PACK_RETURN`)) un selector aleatori de 128 bits, limitat a l'host, canal PACK, IDPAG, DS_ORDER, UUID intent en forma de hash i TTL 12 hores. Diverses operacions/pestanyes no se sobreescriuen. No pot habilitar un segon càrrec.
+3. **Nou handoff segur després d'intent validat:** web/inc/PayPackReturnContext.php::remember guarda en sessió PAY (cookie host-only Secure/HttpOnly/SameSite Lax **independent de CURS** (`PRISMA_PAY_PACK_RETURN`)) un selector aleatori de 128 bits, limitat a l'host, canal PACK, IDPAG, DS_ORDER, UUID_INTENT exacte guardat exclusivament en sessió PHP i TTL 12 hores. Diverses operacions/pestanyes no se sobreescriuen. No pot habilitar un segon càrrec.
 4. La construcció Redsys conserva DS_MERCHANT_MERCHANTURL al callback SIF signat; **URLOK i URLKO van tots dos** a /respostaPagamentPack.php?view=<selector> només per al PACK amb confirmació habilitada. **Defecte reproduït estàticament al tall:** `PayBrowserPrivacy::exchange()` eliminava el `view` dels retorns nous perquè només permetia `view` a les dues pàgines antigues de CURS. La nova regla específica PACK preserva només un `view=<32 hex>` vàlid i aplica POST→303→GET fins i tot sense selector, eliminant qualsevol paràmetre bancari afegit. PACK legacy amb flag OFF conserva el retorn genèric prudent. GRUP no es modifica, depèn de #971/UC-016.
 5. La pàgina PAY pròpia no interpreta paràmetres del banc. web/js1619773569/pay-pack-return.js fa GET de només lectura a /ajax/consultar_estat_pagament_pack.php?view=<selector>, amb la mateixa sessió. Bfcache i reconsulta revaliden, mai envien formulari de cobrament.
-6. El PHP PAY resol el selector sota cookie i host PAY, rebutja ús creuat i origen no same-origin, i envia **POST server-to-server HMAC** /api/redsys/pack-status.php amb rol PAYMENT_CHANNEL, timestamp, UUID anti-replay i DS_ORDER/IDPAG. L'endpoint SIF consulta intent, notificació Redsys, cua i ledger. Les comprovacions de la nova versió exigeixen `redsys_notifications.CURRENCY_CODE=978` (el codi numèric que desa el `RedsysSignatureValidator`, diferent de `redsys_payment_intent.CURRENCY=EUR`); `DS_ORDER` exacte, `UUID_INTENT`/`NOTIFICATION_ID`, RESULT_JSON `ok=true`, UUID del CHARGE i factura d'ancoratge, IDPAG i total de lots/assignacions. Rebuig només si ERROR signat i `RESPONSE_CODE>99` sense cua contradictòria; la resta REVIEW. La consulta pot registrar l'antireplay de l'API interna, però **no escriu cap factura, pagament, outbox ni projecció WEB**.
+6. El PHP PAY resol el selector sota cookie i host PAY, rebutja ús creuat i origen no same-origin, i envia **POST server-to-server HMAC** /api/redsys/pack-status.php amb rol PAYMENT_CHANNEL, timestamp, UUID anti-replay i DS_ORDER/IDPAG/UUID_INTENT. L'endpoint SIF consulta intent, notificació Redsys, cua i ledger. Les comprovacions de la nova versió exigeixen `redsys_notifications.CURRENCY_CODE=978` (el codi numèric que desa el `RedsysSignatureValidator`, diferent de `redsys_payment_intent.CURRENCY=EUR`); `DS_ORDER` exacte, `UUID_INTENT`/`NOTIFICATION_ID`, RESULT_JSON `ok=true`, UUID del CHARGE i factura d'ancoratge, IDPAG i total de lots/assignacions. Rebuig només si ERROR signat i `RESPONSE_CODE>99` sense cua contradictòria; la resta REVIEW. La consulta pot registrar l'antireplay de l'API interna, però **no escriu cap factura, pagament, outbox ni projecció WEB**.
 7. SIF filtra les dades abans del navegador: exposa només status (PENDING/PROCESSING/REVIEW/CANCELLED/REJECTED/CONFIRMED) i document_status=NOT_CHECKED. No UUID, factura, pagador o altre secret en el JSON browser. Les notificacions del rebut real continuen a notification_outbox per l'actor/consumer competent.
 
 ## Errors i recuperació
@@ -39,7 +39,7 @@
 
 ## Fitxers de codi i procedència
 
-**Ja consolidat a main:** lectura del callback i repositoris de Redsys, worker idempotent, InvoiceService, payment_transaction, payment_allocation, enrollment_fund_movement, PayWebRouter i files de la ruta antiga. **Adaptats en aquest canvi:** web/pagina_efectuar_pagament_grup_automatic.php, sif/config/pay-web-routes.php, sif/src/Http/PayBrowserPrivacy.php i sif/config/pay-web-dependencies.json, preservant els guards i rutes GRUP i CURS. **Nous:** sif/public/api/redsys/pack-status.php, sif/src/Service/PackReturnReceiptStatusPolicy.php, sif/src/Service/RedsysPackPaymentStatusService.php, web/inc/PayPackReturnContext.php, web/inc/PayPackStatusClient.php, web/ajax/consultar_estat_pagament_pack.php, web/respostaPagamentPack.php, web/js1619773569/pay-pack-return.js i quatre tests (incloent el contracte nou de privadesa del router).
+**Ja consolidat a main:** lectura del callback i repositoris de Redsys, worker idempotent, InvoiceService, payment_transaction, payment_allocation, enrollment_fund_movement, PayWebRouter i files de la ruta antiga. **Adaptats en aquest canvi:** web/pagina_efectuar_pagament_grup_automatic.php, sif/config/pay-web-routes.php, sif/src/Http/PayBrowserPrivacy.php i sif/config/pay-web-dependencies.json, preservant els guards i rutes GRUP i CURS. **Nous:** sif/public/api/redsys/pack-status.php, sif/src/Service/PackReturnReceiptStatusPolicy.php, sif/src/Service/RedsysPackPaymentStatusService.php, web/inc/PayPackReturnContext.php, web/inc/PayPackStatusClient.php, web/ajax/consultar_estat_pagament_pack.php, web/respostaPagamentPack.php, web/js1619773569/pay-pack-return.js i cinc tests (incloent el contracte de privadesa del router i la regressió de lectura amb PDO simulat).
 
 **Substituït conceptualment:** per al PACK amb confirmació habilitada, el retorn genèric compartit no ofereix consulta específica; el nou resultat és independent de pay-course-return.js i de course_return_v1. No es restauren callbacks PHP legacy, fonts codi-drive, original ni secrets.
 
@@ -68,7 +68,7 @@ Els blobs de codi i les proves de la branca s'han contrastat amb els fitxers pro
 - **#868** corregeix PackPaymentGate de fraccions DEV/TEST; aquesta branca no el modifica.
 - **#856 / #778 / #679** tenen els buits de receptor multifactura i validació fiscal; aquesta consulta no fabrica cap nova F1.
 - **#899 / #976 / #962** tracten titularitat i worker compartit; no alterar les seves dependències.
-- **#1002 (UC-016)** ja desenvolupa retorn GRUP i toca també `sif/config/pay-web-routes.php` i `web/pagina_efectuar_pagament_grup_automatic.php`: són **dos solapaments que s'han de reconciliar** abans de cap integració. A #1002 s'ha notificat el defecte per `groupview`, que `PayBrowserPrivacy` antic eliminava de les respostes compartides. Aquesta PR només resol la branca `respostaPagamentPack.php`, no implementa el selector GRUP.
+- **#1002 (UC-016)** ja desenvolupa retorn GRUP i toca també `sif/config/pay-web-routes.php` i `web/pagina_efectuar_pagament_grup_automatic.php`: són **dos solapaments que s'han de reconciliar** abans de cap integració. A #1002 s'ha notificat el defecte per `groupview`, que `PayBrowserPrivacy` antic eliminava de les respostes compartides. Aquesta PR resol `respostaPagamentPack.php` i el filtratge compartit per un únic selector `groupview` o `view`, sense implementar ni duplicar el lector GRUP de #1002. Els dos fitxers de checkout/router solapats s'han de reconciliar.
 - **#971** continua la verificació conjunta i el GO del retorn de PACK i GRUP.
 - Per GO: reconciliar PR/manifest, revisió de races d'estat SIF, tests HTTP reals de cookies Lax i selector privat PACK des de Redsys, import per fraccions i cas mixt/preemès, notificacions idempotents, integritat BD, rollback/replay, WEB.fact_rels, AEAT/PDF/QR i autorització separada de DEV/PRE/PROD. No s'ha fet cap merge, FTP, DDL, SMTP, pagament real ni activació de flags.
 
@@ -81,3 +81,29 @@ Els blobs de codi i les proves de la branca s'han contrastat amb els fitxers pro
 - **UC015-RETURN-CHAIN-03**: es podia inferir CONFIRMED de cues amb UUID_INTENT/NOTIFICATION_ID o RESULT_JSON contradictoris, o d'un CHARGE diferent de DS_ORDER/IDPAG. Política i SELECT endurits; proves ampliades pendents de reexecució nativa.
 - **UC015-RETURN-COOKIE-04**: no compartir el nom de sessió de CURS; utilitzar cookie PACK host-only, Secure/HttpOnly/Lax per permetre retorn bancari GET. Sense acreditar comportament Chrome/Firefox real.
 - **UC015-RETURN-RELEASE-05**: només el manifest PAY de dependències és lliure d'altres PR obertes; ja actualitzat selectivament. El manifest SIF compartit resta sota #976 i no s'ha modificat. La versió actual de la branca queda per darrere de main; no aplicar patches antics sense revisió.
+
+
+## Actualització de proves reals i lligam immutable (16/10/2026)
+
+**SUPERADA PARCIALMENT PER aquesta revalidació** la qualificació «proves noves no executades» de la taula anterior: era una fotografia del SHA anterior. El contracte d'estat ara exigeix DS_ORDER, IDPAG i UUID_INTENT. La capacitat de sessió lliura la UUID a PAY, el client l'envia en el POST HMAC, i SIF exigeix que coincideixi amb la intenció abans de llegir cobraments. No apareix ni a URL ni al DOM ni a la resposta del navegador.
+
+**Evidència versionada:** [resultats locals i SHA Git exactes](../../05-proves-i-evidencies/UC-015/2026-10-16-pack-return-offline.json).
+
+| Prova | Resultat | Límits |
+| --- | --- | --- |
+| `php web/tests/uc015_pack_return_offline_test.php` | **32/32 PASS**, test i classes amb SHA idèntics a Git | Origen DEV simulat; sense xarxa |
+| `php sif/tests/run-uc015-pack-status-service-no-db.php` | **15/15 PASS**, runner i classes amb SHA idèntics a Git | PDO i repositoris simulats |
+| Harness PHP del classificador fiscal | **58/58 PASS**, classe exacta de Git | Dades Redsys, factures i lots sintètics |
+| Harness PHP del client PAY HMAC | **35/35 PASS**, classe exacta de Git | Transport substituït; no servei real |
+| Harness PHP de la sessió privada PACK | **24/24 PASS**, classe exacta de Git | Sessió CLI; no navegació bancària real |
+| PHP HTTP local amb `PayBrowserPrivacy` exacte | **27/27 PASS**, CURS/GRUP/PACK, `groupview` exclusiu, POST→303 | Router wrapper de prova; no host PAY-DEV |
+
+Els **191 asserts són acumulats i solapats**; no són 191 escenaris E2E independents. S'ha ampliat el runner `sif/tests/run-uc015-pay-return-privacy-no-db.php` amb el filtre de GRUP, però la seva suite completa i els entorns WEB/PAY/SIF reals segueixen sense executar-se. L'antecedent de GitHub Actions encara presenta jobs `steps=[]`: no és prova de CI verda. MySQL 8 real, dues connexions, Redsys sandbox, AEAT, SMTP, PDF/QR i E2E **NO EXECUTATS**.
+
+### Dependències sense implementació competidora
+
+- #1003 és propietària de la sessió de confirmació fiscal PACK; la capacitat de retorn és una sessió separada.
+- #856 i #778 segueixen amb l'executor fiscal de múltiples receptors i la validació de les excepcions; aquesta consulta no crea cap factura nova.
+- #976 és propietària del manifest SIF de release; no modificar-lo des de #1006, però cal afegir-hi l'endpoint i les dues classes SIF per obtenir un paquet complet.
+- #1002 és propietària del lector GRUP i comparteix dos fitxers de checkout/router amb #1006. El filtre del selector `groupview` ja està implementat a PayBrowserPrivacy dins #1006 sense copiar el lector GRUP; cal reconciliar les diferències abans de la integració.
+- #1006 continua DRAFT, amb base antiga respecte del main revisat. No merge, desplegament, FTP, DDL o activació de flags sense autorització.
