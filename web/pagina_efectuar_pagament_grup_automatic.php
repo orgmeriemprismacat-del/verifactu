@@ -253,6 +253,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $preflightDb->desconectarBD();
     }
 }
+// UC-015: create the opaque PAY read capability ONLY after canonical SIF
+// intent validation. This is read-only; it cannot issue or retry a CHARGE.
+// Legacy/flag-OFF checkouts retain their conservative generic return.
+$packReturnView = null;
+if ($validatedPackCheckout !== null && $packBillingConfirmation !== null) {
+    require_once __DIR__ . '/inc/PayPackReturnContext.php';
+    $packReturnView = PayPackReturnContext::remember(
+        $intent, (int) $validatedPackCheckout['idpag']
+    );
+}
 $checkoutDisplayDni = (string) ($_POST['dni'] ?? '');
 $checkoutDisplayName = (string) ($_POST['nom-titular'] ?? '');
 $checkoutDisplayImport = (string) ($_POST['import'] ?? '');
@@ -411,6 +421,13 @@ if ($validatedGroupIntent !== null) {
       $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
+      if ($packReturnView !== null) {
+         // URLOK and URLKO both lead to the same non-authoritative status
+         // page. Only the SIF signed callback/worker may confirm a charge.
+         $returnUrl = PrismaPayUrls::url('/respostaPagamentPack.php?view=' . $packReturnView);
+         $urlOK = $returnUrl;
+         $urlKO = $returnUrl;
+      }
       if ($validatedPackCheckout === null) {
 
 
