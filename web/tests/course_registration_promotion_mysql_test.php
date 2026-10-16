@@ -48,7 +48,7 @@ try {
         `INSC CURS` VARCHAR(1), IDPAG INT
     ) ENGINE=InnoDB");
     $db->query("CREATE TABLE promocions (
-        ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25), DNI VARCHAR(30) NULL,
+        ID INT PRIMARY KEY, CODI_DESCOMPTE VARCHAR(25) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci, DNI VARCHAR(30) NULL,
         MES VARCHAR(10), CURS VARCHAR(30), PERCENTATGE INT, USED INT,
         DATAI TIMESTAMP, DATAF TIMESTAMP, TIPUS_CALC INT,
         PREU DECIMAL(10,2), PREU_FIX DECIMAL(10,2), ACUM INT
@@ -90,6 +90,30 @@ try {
         $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
     );
     $assert($res['net'] === '90.00' && $res['promotion']['id'] === 1, 'ignore tampered percentage');
+    // The utf8mb4_unicode_ci lookup matches ASCII case variations. The
+    // authoritative code frozen in WEB/SIF must be the stored, canonical one.
+    $caseAlias = CourseRegistrationPriceGuard::validate(
+        $db, 1, 'CURS', '30', '10', '12345678Z', 'N',
+        $makePost('90.00', 0, 'promo10|99|0')
+    );
+    $assert($caseAlias['promotion']['code'] === 'PROMO10'
+        && $caseAlias['promotion']['canonical'] === 'PROMO10|10|0'
+        && $caseAlias['promotion']['row_fingerprint'] === $res['promotion']['row_fingerprint'],
+        'case-insensitive lookup freezes the stored code and row proof');
+    $db->begin_transaction();
+    try {
+        $noncanonicalClaim = $res['promotion'];
+        $noncanonicalClaim['code'] = 'promo10';
+        CourseRegistrationPromotionGuard::claimUnique($db, $noncanonicalClaim);
+        throw new LogicException('Accepted browser case alias at locked claim');
+    } catch (RuntimeException $e) {
+        if ($e instanceof LogicException) { throw $e; }
+        $assert($e->getMessage() === 'COURSE_PROMOTION_CHANGED_RECONFIRM',
+            'claim requires the exact canonical database code');
+    } finally {
+        $db->rollback();
+    }
+
     $resMeeting = CourseRegistrationPriceGuard::validate(
         $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('80.00', 0, '', 'TROB|99|10')
     );
