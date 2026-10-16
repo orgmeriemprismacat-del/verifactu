@@ -79,4 +79,4 @@ uc128Check($frozen['billing'] === $billing && $frozen['payer']['name'] === $paye
 uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed($approved, $token,
     str_repeat('0', 64)), 'BILLING_CONFIRMATION_REQUIRED', 'Mismatched nonce denied');
 
-echo "UC128 PAY session and CSRF smoke: {$checks}/10 PASS (token+UC087 stub; no HTTP)\n";
+echo "UC128 PAY session and CSRF smoke: {$checks}/10 PASS (synthetic token; no HTTP)\n";
