@@ -1,5 +1,7 @@
 # UC-128 · Auditoria del límit postal i consolidació controlada (16/10/2026)
 
+> **VIGÈNCIA: SUPERADA PARCIALMENT PER [02-coordinacio-uc087-csp-2026-10-16.md](02-coordinacio-uc087-csp-2026-10-16.md).** Les referències posteriors d'aquest dossier a canvis dels dos validadors compartits i al total de 41 PASS corresponen al HEAD històric de #945, abans de detectar el solapament amb #942. Ara el delta compartit s'ha retirat, el JavaScript inline incompatible amb la CSP també, i els contractes de província són pendents a #942. Consultar 02 per a l'estat vigent. No projectar proves antigues sobre el HEAD actual.
+
 **Estat:** AUDITORIA ESTÀTICA PARCIAL · NO-GO · **FASES FUNCIONALS ACORDADES**; resten decisions operatives/fiscals i implementació. Aquest document no acredita execució E2E ni implementació postal completa.
 
 ## Tall exacte
