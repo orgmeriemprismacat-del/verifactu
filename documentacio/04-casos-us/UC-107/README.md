@@ -2,7 +2,7 @@
 
 **ESTAT: PARCIAL · NO-GO.** La detecció prèvia AJAX no substitueix una deduplicació transaccional de l'alta. El guard tècnic UC-107 es troba a la PR #937, **no connectat** als writers productius.
 
-- [03 · Validació del precheck i BES CANVIA](03-precheck-bescanvi-revalidacio-2026-10-16.md) — **fotografia vigent** del lot: 72 assercions PHP i 65 en V8 PASS, ingressos malformats fail-closed, resposta ambigua al BES CANVIA, procedència i fronts #900/#957.
+- [03 · Validació del precheck i BES CANVIA](03-precheck-bescanvi-revalidacio-2026-10-16.md) — **fotografia vigent**: secció de reentrada MySQL 8 i ownership després del callback, **84/84 assercions PHP i 9/9 lints PASS**, més 65 en V8 per BES CANVIA; mutex encara sense escriptors connectats, fronts #900/#957.
 - [02 · Precheck WEB corregit i privacitat parcial](02-precheck-web-privadesa-2026-10-16.md) — antecedent amb 66 PASS, **SUPERAT PARCIALMENT PER 03**; no s'elimina.
 - [01 · Mutex preparat, codi, tests exactes i dependències](01-implementacio-mutex-2026-10-16.md) — antecedent de 43 PASS i 6 lints **SUPERAT PER** la revalidació ampliada de 02; bloquejos d'integració #900.
 - [00 · Auditoria inicial, fonts i traça de l'alta](00-auditoria-frontera-2026-10-16.md) — antecedent conservat; l'advertiment sobre SHA de proves locals **SUPERADA PER** la revalidació de 01.
