@@ -99,24 +99,24 @@ Els fitxers fiscals nous de `sif/` **no tenen contrapart equivalent a `original/
 
 ## 8. Revalidació de la cua documental i fronteres amb altres PR (16/10/2026)
 
-**Tall de lectura:** \`main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4\`, PR #921 prèvia \`c32e4597276583b9947c1a2481260b0c5a9e851b\`. No s'ha fet rebase ni merge. Les instruccions d'\`AGENTS.md\`, registre i protocol de decisions, la política de PDF transversal, recuperació immutable i QR final continuen aplicables. La fitxa històrica d'UC-055 i l'UML a \`documentacio-pendent-validacio/\` es conserven: les etiquetes «DISSENY» dels components PDF integrats resten **SUPERADES PER** el codi verificat, no pels gates d'entorn.
+**Tall de lectura:** `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`, PR #921 prèvia `c32e4597276583b9947c1a2481260b0c5a9e851b`. No s'ha fet rebase ni merge. Les instruccions d'`AGENTS.md`, registre i protocol de decisions, la política de PDF transversal, recuperació immutable i QR final continuen aplicables. La fitxa històrica d'UC-055 i l'UML a `documentacio-pendent-validacio/` es conserven: les etiquetes «DISSENY» dels components PDF integrats resten **SUPERADES PER** el codi verificat, no pels gates d'entorn.
 
 ### Defecte de frontera (UC055-QUEUE-SILENT-SQL)
 
-\`DocumentJobRepository::ensurePending()\` llegia la clau idempotent i escrivia \`document_job\` amb \`prepare()->execute()\` sense comprovar els \`false\` que pot retornar PDO configurat en mode no-excepció. En una fallada silenciosa de \`execute(INSERT)\`, el mètode podia retornar \`ok=true\`, \`status=PENDING\` i un ID no relacionat amb un nou job; una consulta idempotent fallida es podia interpretar com «no existeix», i un \`lastInsertId()=false/'0'\` com ID 0. **No hi ha evidència que això passés al connector SIF productiu**: \`ConnectionFactory\` estableix explícitament \`PDO::ERRMODE_EXCEPTION\`. És defensa addicional a la frontera i davant clients/mock PDO no estàndard.
+`DocumentJobRepository::ensurePending()` llegia la clau idempotent i escrivia `document_job` amb `prepare()->execute()` sense comprovar els `false` que pot retornar PDO configurat en mode no-excepció. En una fallada silenciosa de `execute(INSERT)`, el mètode podia retornar `ok=true`, `status=PENDING` i un ID no relacionat amb un nou job; una consulta idempotent fallida es podia interpretar com «no existeix», i un `lastInsertId()=false/'0'` com ID 0. **No hi ha evidència que això passés al connector SIF productiu**: `ConnectionFactory` estableix explícitament `PDO::ERRMODE_EXCEPTION`. És defensa addicional a la frontera i davant clients/mock PDO no estàndard.
 
 **Correcció no competidora a la mateixa #921:**
-- \`sif/src/Repository/DocumentJobRepository.php\`, main original blob \`316e291ae705fe41d8e3e7f832182ef836c2d052\`, adaptat al blob \`de8cd18c2a8905068e5039a03d4ef43fa055f4dd\`.
-- La consulta de la clau idempotent exigeix \`prepare !== false\` i \`execute === true\`. Si falla, 503 sense continuar cap a INSERT.
-- La creació exigeix \`prepare !== false\` i \`execute === true\` abans de comunicar \`PENDING\`. \`lastInsertId()\` ha de ser decimal estrictament positiu; en cas contrari, 503.
-- El \`catch PDOException(23000)\` manté la resolució del duplicat concurrent consultat de nou, sense generar una segona clau ni rearmar \`ERROR\`. No canvien les columnes, la política d'idempotència \`UUID_FACTURA + DOCUMENT_TYPE + GENERATOR_VERSION\`, els jobs existents, \`MAX_ATTEMPTS\`, les transaccions fiscals o els hash de documents.
-- Les excepcions es propaguen al \`TransactionRunner\` de l'emissió (quan és qui crida el mètode): en aquest contracte, una errada d'encolat durant el commit fiscal provoca rollback, mentre la fallada del PDF ja encolat no torna a emetre factura.
+- `sif/src/Repository/DocumentJobRepository.php`, main original blob `316e291ae705fe41d8e3e7f832182ef836c2d052`, adaptat al blob `de8cd18c2a8905068e5039a03d4ef43fa055f4dd`.
+- La consulta de la clau idempotent exigeix `prepare !== false` i `execute === true`. Si falla, 503 sense continuar cap a INSERT.
+- La creació exigeix `prepare !== false` i `execute === true` abans de comunicar `PENDING`. `lastInsertId()` ha de ser decimal estrictament positiu; en cas contrari, 503.
+- El `catch PDOException(23000)` manté la resolució del duplicat concurrent consultat de nou, sense generar una segona clau ni rearmar `ERROR`. No canvien les columnes, la política d'idempotència `UUID_FACTURA + DOCUMENT_TYPE + GENERATOR_VERSION`, els jobs existents, `MAX_ATTEMPTS`, les transaccions fiscals o els hash de documents.
+- Les excepcions es propaguen al `TransactionRunner` de l'emissió (quan és qui crida el mètode): en aquest contracte, una errada d'encolat durant el commit fiscal provoca rollback, mentre la fallada del PDF ja encolat no torna a emetre factura.
 
 ### Evidència i classificació de les proves
 
-**Prova executada localment:** PHP 8.4.24; reproducció **selectiva dels mètodes afectats** de \`DocumentJobRepository\` amb \`UuidGenerator\`, \`SifException\` i falsos \`PDO/PDOStatement\`; **13/13 PASS** sense BD. Sis injeccions negatives (lookup/INSERT \`prepare=false\`, \`execute=false\`, ID \`false\` o \`'0'\`), tres positius (alta, reutilització, excepció de duplicat 23000) i quatre validacions d'entrada (tipus, versió, correlació, UUID). \`php -l\` del mètode reproduït i de la prova local: PASS. Control negatiu en desactivar els guards: FAIL esperat (exit 255, \`execute()\` sobre \`false\`); guard restaurat: 13/13 PASS.
+**Prova executada localment:** PHP 8.4.24; reproducció **selectiva dels mètodes afectats** de `DocumentJobRepository` amb `UuidGenerator`, `SifException` i falsos `PDO/PDOStatement`; **13/13 PASS** sense BD. Sis injeccions negatives (lookup/INSERT `prepare=false`, `execute=false`, ID `false` o `'0'`), tres positius (alta, reutilització, excepció de duplicat 23000) i quatre validacions d'entrada (tipus, versió, correlació, UUID). `php -l` del mètode reproduït i de la prova local: PASS. Control negatiu en desactivar els guards: FAIL esperat (exit 255, `execute()` sobre `false`); guard restaurat: 13/13 PASS.
 
-**Diferència important:** el runner publicat a \`sif/tests/run-uc055-document-queue-no-db.php\`, blob \`5d20fc090ddbfccb905575ea800c401744580efe\`, no s'ha pogut executar aquí contra un **checkout íntegre del blob GitHub**. Cal executar \`php -l sif/src/Repository/DocumentJobRepository.php\`, \`php -l sif/tests/run-uc055-document-queue-no-db.php\` i \`php sif/tests/run-uc055-document-queue-no-db.php\` al checkout de la PR i conservar els resultats reals. La prova local selectiva no s'ha de confondre amb un PASS de la CI ni d'integració MySQL.
+**Diferència important:** el runner publicat a `sif/tests/run-uc055-document-queue-no-db.php`, blob `5d20fc090ddbfccb905575ea800c401744580efe`, no s'ha pogut executar aquí contra un **checkout íntegre del blob GitHub**. Cal executar `php -l sif/src/Repository/DocumentJobRepository.php`, `php -l sif/tests/run-uc055-document-queue-no-db.php` i `php sif/tests/run-uc055-document-queue-no-db.php` al checkout de la PR i conservar els resultats reals. La prova local selectiva no s'ha de confondre amb un PASS de la CI ni d'integració MySQL.
 
 **Evidència ja independent, no reexecutada:** el test documental de la §7 es manté en **14/14 PASS** local; l'E2E sintètic PDF/QR del 14/10 a main acredita 8 variants sota el SHA d'aquella execució i no certifica el head actual.
 
@@ -124,20 +124,20 @@ Els fitxers fiscals nous de `sif/` **no tenen contrapart equivalent a `original/
 
 | Fitxer / responsabilitat | Estat al tall |
 | --- | --- |
-| \`sif/src/Repository/DocumentRepository.php\` | **ADAPTAT a #921**: bloqueig de bytes buits, falsos èxits d'INSERT/ID; no a main |
-| \`sif/src/Repository/DocumentJobRepository.php\` | **ADAPTAT a #921**: error idempotent/INSERT en PDO no-throw; nou en aquest lot |
-| \`sif/tests/run-uc055-document-metadata-no-db.php\` | **EN BRANCA**: 14 casos, documentat a §7 |
-| \`sif/tests/run-uc055-document-queue-no-db.php\` | **EN BRANCA**: nou runner de 13 casos; execució íntegra encara pendent |
-| \`sif/src/Service/FiscalDocumentJobProcessor.php\`, \`sif/src/Repository/InvoiceDocumentSnapshotRepository.php\`, \`sif/src/Service/InvoicePdfJobRecoveryService.php\` | **JA A MAIN**: processador PDF, snapshot i recuperació; no restaurar codi-drive |
-| \`sif/src/Service/PrivateDocumentWriter.php\` | **NO DUPLICAR #928**, protecció de symlinks abans de mkdir |
-| \`sif/scripts/run-document-worker.php\` i \`PrivateDocumentRootGuard.php\` | **NO DUPLICAR #977**, arrel de custòdia fora de DocumentRoot |
-| \`sif/src/Service/PrivateDocumentStore.php\` | **NO DUPLICAR #876 / #939**, lectura i fitxers buits |
-| \`sif/public/api/documents/download.php\`, \`DocumentDownloadId.php\` | **NO DUPLICAR #923**, validació d'ID abans de baixar bytes |
-| \`intranet/SifInternalDocumentClient.php\`, proxy i lectura WEB | **NO DUPLICAR #939**, integració UC-001/007 i portal intern |
+| `sif/src/Repository/DocumentRepository.php` | **ADAPTAT a #921**: bloqueig de bytes buits, falsos èxits d'INSERT/ID; no a main |
+| `sif/src/Repository/DocumentJobRepository.php` | **ADAPTAT a #921**: error idempotent/INSERT en PDO no-throw; nou en aquest lot |
+| `sif/tests/run-uc055-document-metadata-no-db.php` | **EN BRANCA**: 14 casos, documentat a §7 |
+| `sif/tests/run-uc055-document-queue-no-db.php` | **EN BRANCA**: nou runner de 13 casos; execució íntegra encara pendent |
+| `sif/src/Service/FiscalDocumentJobProcessor.php`, `sif/src/Repository/InvoiceDocumentSnapshotRepository.php`, `sif/src/Service/InvoicePdfJobRecoveryService.php` | **JA A MAIN**: processador PDF, snapshot i recuperació; no restaurar codi-drive |
+| `sif/src/Service/PrivateDocumentWriter.php` | **NO DUPLICAR #928**, protecció de symlinks abans de mkdir |
+| `sif/scripts/run-document-worker.php` i `PrivateDocumentRootGuard.php` | **NO DUPLICAR #977**, arrel de custòdia fora de DocumentRoot |
+| `sif/src/Service/PrivateDocumentStore.php` | **NO DUPLICAR #876 / #939**, lectura i fitxers buits |
+| `sif/public/api/documents/download.php`, `DocumentDownloadId.php` | **NO DUPLICAR #923**, validació d'ID abans de baixar bytes |
+| `intranet/SifInternalDocumentClient.php`, proxy i lectura WEB | **NO DUPLICAR #939**, integració UC-001/007 i portal intern |
 | Notificacions UC-049/058 i recuperació operativa | Dependències amb fronts separats; no considerar-les integrades per la presència de codi en una PR |
 
-**Recorregut funcional preservat:** \`InvoiceService\` → \`DocumentJobRepository::ensurePending\` dins commit → \`run-document-worker.php\` (filtre **PDF**) → \`FiscalDocumentJobProcessor\` → snapshot ALTA → PDF/QR real → \`PrivateDocumentWriter\` → \`factura_documents READY\` + \`document_job COMPLETED\` en una mateixa transacció SQL → lectura per \`InvoiceDocumentAccessService\` sota UC-080; fallada després de factura: \`RETRY\` o \`ERROR\` i incidència, mai segona factura. Efectuar descàrrega o enviament de correu exigeix bytes verificats, permisos/destinatari i gates propis.
+**Recorregut funcional preservat:** `InvoiceService` → `DocumentJobRepository::ensurePending` dins commit → `run-document-worker.php` (filtre **PDF**) → `FiscalDocumentJobProcessor` → snapshot ALTA → PDF/QR real → `PrivateDocumentWriter` → `factura_documents READY` + `document_job COMPLETED` en una mateixa transacció SQL → lectura per `InvoiceDocumentAccessService` sota UC-080; fallada després de factura: `RETRY` o `ERROR` i incidència, mai segona factura. Efectuar descàrrega o enviament de correu exigeix bytes verificats, permisos/destinatari i gates propis.
 
-**Pendents reals per poder tancar UC-055:** 1) executar els runners **al checkout complet de la PR exacta**, amb CI que registri passos; 2) integrar seqüencialment les PR #928/#977/#876/#923 o les seves successors aprovades, sense arrossegar treball incomplet; 3) provar E2E en MySQL TEST aïllada i host real **només amb autorització explícita**, estat \`PENDING -> READY/COMPLETED\`, retries, incidents i descàrrega; 4) validar \`SIF_DOCUMENT_ROOT\`, permisos, cron, PDF final/QR òptic i configuració per entorn; 5) no confondre XML AEAT amb XML de factura al destinatari (frontera UC-036/078) ni habilitar un worker XML/QR sense contracte aprovat. La prova física de caiguda #696 continua expressament ajornada i no s'ha executat.
+**Pendents reals per poder tancar UC-055:** 1) executar els runners **al checkout complet de la PR exacta**, amb CI que registri passos; 2) integrar seqüencialment les PR #928/#977/#876/#923 o les seves successors aprovades, sense arrossegar treball incomplet; 3) provar E2E en MySQL TEST aïllada i host real **només amb autorització explícita**, estat `PENDING -> READY/COMPLETED`, retries, incidents i descàrrega; 4) validar `SIF_DOCUMENT_ROOT`, permisos, cron, PDF final/QR òptic i configuració per entorn; 5) no confondre XML AEAT amb XML de factura al destinatari (frontera UC-036/078) ni habilitar un worker XML/QR sense contracte aprovat. La prova física de caiguda #696 continua expressament ajornada i no s'ha executat.
 
 **Estat:** implementació defensiva **en branca**, però UC **PARCIAL / NO-GO** fins proves d'integració/entorn i autorització separada. Cap merge, migració, FTP, flag, rearmament d'ERROR ni escrits fiscals.
