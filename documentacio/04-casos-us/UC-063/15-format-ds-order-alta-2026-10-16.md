@@ -51,6 +51,12 @@ La [taula oficial de paràmetres de Redsys](https://pagosonline.redsys.es/desarr
 - Regressions: tres mètodes nous al double de PDO (monedes ISO alternatives i terminis no aplicables, terminals alfanumèrics o massa llargs, vàlids `1`, `01`, `001`, `123`); els tests MySQL existents de moneda de quatre lletres i terminal de 21 dígits s'han actualitzat per provar **`USD` (tres lletres)** i **`1234` (quatre dígits)**. El test de canvi de moneda **emmagatzemada** a `USD` continua validant el conflicte 409 per discrepància material; no s'ha eliminat.
 - Prova focalitzada nativa **PHP 8.4.24** del contracte pur `EUR`/terminal: **1.026/1.026 PASS**, script PHP lint PASS; no és execució del servei complet. Les suites versionades i MySQL encara no tenen PASS acreditat.
 
+### Validar abans de llegir el ledger comercial de REGAL
+
+Un tercer defecte de precedència era que `RedsysPaymentIntentService::create()` calculava la identitat signada a l'hora de construir `$intent`, **després** de `validateGiftSnapshot()`. La validació de REGAL ja pot efectuar un `SELECT COUNT(*)` sobre `commercial_operation`; per tant, les peticions amb `DS_ORDER`, moneda o terminal incorrectes no eren sempre rebutjades abans d'accedir a BD.
+
+Ara, immediatament després dels guards de source/entorn i **abans** de validar el snapshot CURS/PACK/REGAL, es calculen `$dsOrder`, `$currency` i `$terminal` una vegada i es reutilitzen sense normalització posterior. La creació d'UUID i l'INSERT continuen en el mateix punt. Això no modifica el contracte dels registres o rebuts existents. Un test unitari amb `source_type=REGAL` prova els tres errors (ordre, EUR, terminal) amb un PDO simulat que rebutja qualsevol consulta al ledger de regal: s'exigeix **422 sense cap operació SQL**. La prova està escrita però encara no ha executat el servei en el head nou.
+
 ## Regressions i fixtures de MySQL
 
 - Dos nous mètodes a `RedsysPaymentIntentRecoveryUnitTest`: descartar format invàlid abans de consultar o inserir, i acceptar els límits de 4 i 12 caràcters.
