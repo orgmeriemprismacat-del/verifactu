@@ -1,5 +1,7 @@
 # UC-044 — Auditoria i consolidació selectiva de fact_rels / origen legacy
 
+> **Vista vigent:** reauditoria independent del 16/10/2026 al final d'aquest dossier. Les seccions anteriors es conserven com a històric per SHA.
+
 **Data:** 15/10/2026. **Main revisat:** 6f72def5b5b638e0582733a174190da7717bd9c6. **AGENTS.md:** c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3. **Estat:** PARCIAL / NO-GO manteniment. Sense merge, DDL, dades, FTP, desplegament, flags o activació fiscal.
 
 ## Governança i procedència
@@ -78,3 +80,80 @@ L'inspector CLI no utilitza més `ConnectionFactory::make($config)`, perquè les
 
 ### Addenda de sortida fail-closed — 16/10/2026
 El camí d'error del CLI retorna explícitament els mateixos booleans negatius de permisos que el camí nominal (`payment_authorized`, `fiscal_mutation_authorized`, `individual_invoice_access_authorized`, `ready_for_write`). Un error de configuració, connexió o lectura no ha de deixar camps d'autorització omesos i interpretables com a desconeguts pel consumidor. Continua retornant únicament `UC044_READ_PREVIEW_UNAVAILABLE` i exit 2. **Revisió estàtica**; no hi ha prova d'execució actual acreditada. El model complet de reparació continua pendent de decisió i desenvolupament.
+
+## Reauditoria independent 16/10/2026 — tall actual i prova executable
+
+**Font actual d'aquesta reauditoria:** `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4` (arbre `4acbe126b9719c44bcd8c030f28129cff73d4df5`).
+No es dona per feta l'auditoria anterior: s'han rellegit AGENTS, README arrel/documentació/SIF, registre i protocol, fitxa/UML històrics, contracte WEB.fact_rels, codi canònic i les dues còpies de pantalla.
+La base de treball de #930 abans d'aquest lot és `799be23c245d9f3ee7b6f82c3791bf0b36848958`; es continua la mateixa PR, sense branca competidora ni fusió de main.
+
+**SUPERADA PER aquesta secció:** qualsevol recompte o estat de dependència anterior s'interpreta com a fotografia històrica del seu SHA. El 12/12 inicial i la falta de proves de les addendes anteriors no descriuen aquest lot.
+
+### Estat integrat / branca / absent
+
+| Peça | Estat comprovat en aquest tall |
+|---|---|
+| Emissió, relacions i línia unívoca | Integrat. InvoiceRepository blob `5b988e6b8e0ff79b30ffc26389d732c21689f100`; conserva el NULL quan la línia és ambigua. |
+| Lectura directa i resolta | Integrada. InvoiceReadRepository blob `f6760847ad4fbcb918afe56bae35c1cf2f7c91e1`. No copia relacions de l'original a la rectificativa. |
+| Writer WEB–SIF #838 | MERGED; commit `9539fa74eddb3e400434df3e6d68ed56f3698fe5` és avantpassat de main (compare: 0 behind). Integrat no equival a activat, migrat o provat a MySQL. |
+| Diagnòstic UC-044 #930 | OPEN/DRAFT, només en branca. Política blob revisat `4dfa01ad9004e9f40adb028b6ec87ec9379eb388`, runner pur `2ae74806b94e2e5b9a7e206c0b50806c871595f5`. |
+| Lector UC-007 #876 | OPEN/DRAFT, head `e5e60fccc4840f25534ad1611792f58926ed67d7`. No assimilar-lo al lector integrat. |
+| Resum llegat UC-047 #946 | OPEN/DRAFT, head `fd058ee01f7279bb1d7ba51ba54f81b7560c2b69`; propietària de LegacySyncService/RedsysLegacySyncingProcessor i del verificador postcommit. No duplicats aquí. |
+| Diagnòstic UC-053 #918 | OPEN/DRAFT, head `cc978ddd4b160e174550ae29a6935f50f4d6ab03`; inspector offline diferenciat, sense reparació. |
+| Manteniment manual UC-044 | No s'ha localitzat un recorregut complet executable amb autorització, confirmació, historial immutable abans/després, idempotència, relectura i recuperació per item. Continua pendent. |
+
+### Recorregut revalidat i recuperació
+
+- **Entrada fiscal:** InvoiceService → InvoiceRepository → factura/línies/registres/cua/relacions SIF. Si `SIF_WEB_FACT_RELS_OUTBOX_ENABLED=1`, s'encua el mateix UUID dins la transacció fiscal; WEB no és contactada en aquest commit.
+- **Projecció documental ja integrada:** `sif/scripts/sync-web-invoice-relations.php` exigeix flags outbox+worker i parella de BD/entorn. Reclama una lease, WebInvoiceRelationWriter llegeix l'origen fiscal i bloqueja matrícules/grups/vincles WEB en transacció WEB; revalida ANY/ENTITAT i relacions/línies. Una font de grup no dona permís personal.
+- **Errors/reintents:** conflicte de domini → REVIEW_REQUIRED; cap origen explícit → SKIPPED; error SQL/xarxa → RETRY amb backoff; correcte → DONE. finish comprova token+lease i registra `web_invoice_relation_projection_event`. Lease perduda no confirma una execució pròpia. Reintenta el mateix UUID; no torna a emetre ni crea un altre pagament. Verificació estàtica i PDO simulat, no recuperació distribuïda real acreditada.
+- **Consulta:** pàgina canònica `intranet/alumnes-factura.php` amb gate UC-001 i identitat/ACL, API de consulta i InvoiceReadRepository; drets documentals UC-080 independents. El CLI UC-044 és una entrada local d'operador, sense endpoint públic i sense autorització de reparació.
+- **Diagnòstic d'aquest lot:** UUID validat → entorn DEV → connexions de lectura independents → SELECT DATABASE de sif_dev/web_dev → factura única → relacions directes/resoltes → matrícules explícites → vincles pel UUID → FactRelationAuditPolicy. Errors de prerequisit/lectura retornen exit 2 i JSON genèric amb tots els permisos false.
+- **Documents/notificacions:** es consulten vincles, no es genera ni s'entrega PDF/XML, correu o event AEAT des del diagnòstic. Una reparació futura haurà de concretar auditoria/avisos; no s'han connectat productors nous.
+
+### Correcció reproduïda i consolidació del lot
+
+El CLI anterior (blob `03f57f777c3cbdfa12ea725c3e309b09f0ad0e5b`) carregava `config/sif.php`.
+Des de l'enduriment integrat de credencials, aquest fitxer exigeix credencials generals SIF completes en DEV, abans d'arribar als comptes dedicats de lectura del CLI.
+**Defecte:** amb comptes UC044_SIF_READ_* i WEB_BRIDGE_DEV_* vàlids, però sense les credencials fiscals generals, el preview es bloquejava.
+
+**ADAPTAT** `sif/scripts/inspect-fact-relations-uc044.php`: carrega el loader privat existent i comprova SIF_ENV directament; no necessita ni obre la connexió fiscal general. Conserva validació de UUID, parella literal de BD, límits, SELECT-only i resposta fail-closed. Cap relaxació de la frontera global `SifDatabaseCredentialBoundary`, cap canvi del loader compartit o dels escriptors.
+
+**NOU** `sif/tests/run-uc044-cli-no-db.php`: executa el CLI real en subprocessos PHP -n amb PDO simulat i el repositori/loader canònics de main. Entorn substituït íntegrament, ruta privada INI inexistent explícita, dades sintètiques i SQL per llista permesa; mai xarxa/BD. Prova comptes només de lectura sense credencials fiscals, arguments invàlids, PROD denegat, manca d'usuari sense fallback, BD SIF/WEB incorrectes i error de lectura sense filtrar secrets/SQL/UUID. No certifica GRANT ni autenticació del sistema operatiu.
+
+**Procedència / promoció selectiva:**
+
+| Fitxer o família | Classificació vigent |
+|---|---|
+| InvoiceRepository/InvoiceReadRepository, writer/outbox/worker | JA CONSOLIDATS a main, llegits i conservats. |
+| LegacySyncService/LegacySyncRepository | JA CONSOLIDATS parcialment; verificació i propagació d'errors dependents de #946, cap implementació competidora. |
+| Política i runner pur UC-044 | PENDENTS DE PROMOCIÓ des de #930; reprovats en aquest lot. |
+| CLI UC-044 | ADAPTAT a la mateixa #930; no és una promoció de legacy. |
+| Runner CLI nou i aquesta secció | NOUS, en #930. |
+| Pantalla intranet canònica | JA CONSOLIDADA, blob `97ce48992fe4a09a783cab3248e2b7ba24ef2ab2`; conservats gate, ACL i mode de consulta. |
+| codi-drive/intranet-actual/alumnes-factura.php | SUBSTITUÏT per la canònica, blob `46c272b09ac4a0cd288e5c31d1dcf4ae208fa4cc`; no reintroduir el muntatge antic de sessió/rectificació sense els gates nous. |
+| original/intranet/alumnes-factura.php | SUBSTITUÏT com a implementació, conservat IMMUTABLE com a font, blob `ce505f9bf1e61ae46cac804a5a69fdbe8d18e5c9`. |
+| Servei de reparació + pantalla de manteniment | PENDENT D'IMPLEMENTACIÓ i de concretar les polítiques d'aprovació/àmbit. |
+
+Els mòduls SIF de diagnòstic/outbox no tenen un equivalent promogible a aquestes pantalles legacy; la diferència és una adaptació arquitectònica, no evidència d'error. No s'ha desenvolupat a original/codi-drive.
+El contracte WEB de blob `70acd2c83f01c71502e7bf79c6e4b9082e73fef8` continua vigent quant a grup↔document; la seva advertència SUPERADA PER del 14/10 es conserva. Dump WEB poblat del 13/10 i projecció de noves dades són assumptes diferents.
+
+### Evidència executada en aquesta reauditoria
+
+PHP **8.3.6 CLI**, entorn local, sense credencials reals:
+
+| Comanda/control | Resultat |
+|---|---|
+| Runner CLI nou contra el CLI anterior exacte | **8 PASS / 1 FAIL**, exit 1; falla només dedicated_read_accounts_without_fiscal_credentials. Control negatiu esperat. |
+| `php sif/tests/run-uc044-cli-no-db.php` després de la correcció | **9 PASS / 0 FAIL**, exit 0, PDO simulat. |
+| `php sif/tests/run-uc044-fact-rels-no-db.php` | **13 PASS / 0 FAIL**, exit 0. |
+| `php sif/tests/run-web-invoice-relation-writer-no-db.php` de main congelat | **4 mètodes PASS**, exit 0; fixtures PDO, inclou replay, fallada WEB, rectificativa i conflictes. No és MySQL. |
+| `php -l` política, CLI i dos runners UC-044 | **PASS**, 4/4. |
+| Checkout/suite completa, GRANT/motors/locks MySQL, HTTP/ACL/HMAC, PDO real | **NO EXECUTAT**. |
+| SMTP/PDF/AEAT, hosting, migracions, FTP, flags, PRE/PROD | **NO EXECUTAT**, sense autorització d'activació. |
+
+**Pendents de codi/decisió:** comandament autoritzat de reparació, historial immutable separat, run/item i correlació, control de concurrència/relectura de versió i resultat per destinació; política de canvi de grup i distinció UC-074; integració de #930/#876/#946 quan correspongui. La prova de recuperació de l'outbox no substitueix aquests components.
+
+**Configuració/dades/proves posteriors:** provisionar i verificar comptes SELECT-only separats SIF/WEB, variables UC044_SIF_READ_* i WEB_BRIDGE_DEV_* en l'entorn del procés (el loader INI existent només importa claus SIF_*); no copiar secrets. Validar parella de BD real, esquema/índexs/files i grups reutilitzats ANY/ENTITAT, límits i divergència temporal. MySQL i E2E de writer/consulta/reparació es mantenen per al seu moment autoritzat; no s'han anticipat ni donat per PASS.
+
+**Estat:** DOCUMENTAT i CODIFICAT només a #930; proves locals acotades PASS, control negatiu acreditat; ENTORN NO VERIFICAT, DESPLEGAT NO. **UC-044 PARCIAL / NO-GO de tancament i manteniment actiu.**

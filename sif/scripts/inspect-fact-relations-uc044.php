@@ -23,8 +23,10 @@ try {
     if (preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuid) !== 1) {
         throw new RuntimeException('INVALID_UUID');
     }
-    $config = require dirname(__DIR__) . '/config/sif.php';
-    if (!in_array(strtolower((string) ($config['env'] ?? '')), ['dev', 'development'], true)) {
+    // Load the environment selector without requiring the application's fiscal
+    // write credentials. Both PDO connections below use dedicated read accounts.
+    require dirname(__DIR__) . '/config/load-runtime-secrets.php';
+    if (!in_array(strtolower(trim((string) (getenv('SIF_ENV') ?: ''))), ['dev', 'development'], true)) {
         throw new RuntimeException('DEV_ONLY');
     }
     $sifReadDsn = trim((string) (getenv('UC044_SIF_READ_DSN') ?: ''));
