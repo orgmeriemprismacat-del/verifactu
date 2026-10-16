@@ -21,13 +21,19 @@ for state in ['0', '1', 'M', 'D']:
     check(len(db.execute(queries['OWNED_COURSE_SQL'], ('201','student.one')).fetchall()) == 1)
     check(len(db.execute(queries['SECRETARY_COURSE_SQL'], ('101',)).fetchall()) == 1)
     check(db.execute(queries['OWNED_COURSE_SQL'], ('201','other')).fetchall() == [])
-    check(len(db.execute(queries['COURSES_SQL'], ('student.one',)).fetchall()) == (0 if state == 'D' else 1))
+    listing = db.execute(queries['COURSES_SQL'], ('student.one',)).fetchall()
+    check(len(listing) == (0 if state == 'D' else 1))
+    if listing:
+        check(listing[0][-1] == 1)  # Exactly one IDPAG before a sibling appears
     # A duplicate owned by another person, even inactive, prevents rebind.
     other = base.copy()
     other[0], other[2], other[6] = '102', 'other', 'D'
     db.execute('INSERT INTO inscripcions VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', other)
     check(db.execute(queries['OWNED_COURSE_SQL'], ('201','student.one')).fetchall() == [])
     check(db.execute(queries['SECRETARY_COURSE_SQL'], ('101',)).fetchall() == [])
+    listed_shared = db.execute(queries['COURSES_SQL'], ('student.one',)).fetchall()
+    if listed_shared:
+        check(listed_shared[0][-1] == 0)  # Inactive OTHER owner still blocks link
 check(db.execute(queries['OWNED_COURSE_SQL'], ('201', "' OR 1=1 --")).fetchall() == [])
 check(db.execute(queries['OWNED_COURSE_SQL'], ('999','student.one')).fetchall() == [])
 print(f'UC106 portal production SQL: {checks} PASS / 0 FAIL (SQLite, not MySQL)')

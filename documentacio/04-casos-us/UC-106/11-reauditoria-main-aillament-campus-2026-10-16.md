@@ -37,6 +37,12 @@ Es manté intacta la consulta SQL/index, però `courses()` descarta després de 
 | Fitxa i UML a `documentacio-pendent-validacio/` | Model històric de reserva de plaça amb TTL, incompatible amb DEC-UC106 i UC-115 pausada | **SUBSTITUÏT FUNCIONALMENT** pels dossiers canònics; conservar històric |
 | Crons de hosting, triggers, esquema/índexs reals, sessió i URLs desplegades | No hi ha evidència d'inspecció de l'entorn en aquest lot | **PENDENT DE DETERMINAR** |
 
+## Increment de coherència del llistat, 16/10/2026 (mateixa branca #1012)
+
+`ExistingCoursePaymentAccess::courses()` mostra també matrícules que, per identitat ID/IDPAG malformada o `IDPAG` compartit, **no poden obtenir el token** a `link()`. La taula donava un botó de pagament que sempre acabava en 409. Afegeix `IDPAG_UNIQUE` calculat per `EXISTS` SELECT-only sobre **tots** els estats i propietaris i passa explícitament aquesta columna només a la consulta de llista; preserva les dues consultes SELECT de `link` i `secretaryLink`. `assertPayable()` exigeix ID, IDPAG canònics i, per a llistats, unicitat verificada. El curs i el saldo orientatiu romanen visibles, però la pantalla mostra «Consulta el pagament amb secretaria» si el codi no és inequívoc. No tracta aquest indicador com a certificat de cobrament; PAY/SIF revalida abans de qualsevol intenció. No modifica les decisions de gratuïtat, pagament diferit, matrícula impagada persistent ni cap configuració.
+
+La fixture mysqli reflecteix el mateix SELECT amb duplicats fins i tot inactius/alumnes diferents. Les regressions PHP i SQLite s'amplien per a `IDPAG_UNIQUE=0/1`, tipus i identificadors. Proves MySQL de rendiment/index, collation real i E2E continuen pendents; no s'afegeix cap DDL.
+
 ## Proves i dependències
 
 - **Reproducció sintètica SQL executada**: SQLite `COLLATE NOCASE`, dues files `student.one`/`STUDENT.ONE`; consulta `USUARI = ?` retorna **2/2** (una aliena). No prova la col·lació efectiva de MySQL.

@@ -29,7 +29,10 @@ SQL;
 
     public const COURSES_SQL = <<<'SQL'
 SELECT i.ID, i.IDPAG, i.USUARI, i.CURS, i.A_PAGAR, i.PAGAMENT,
-       i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES
+       i.`INSC CURS`, i.TIPUS_INSC, i.TIPUS_DESC, i.VALID_DESC, i.ANY, i.MES,
+       CASE WHEN EXISTS (SELECT 1 FROM inscripcions other
+                         WHERE other.IDPAG = i.IDPAG AND other.ID <> i.ID)
+            THEN 0 ELSE 1 END AS IDPAG_UNIQUE
 FROM inscripcions i
 WHERE i.USUARI = ? AND i.USUARI <> '0' AND i.`INSC CURS` IN ('0', '1', 'M')
 ORDER BY i.ANY DESC, i.MES DESC, i.CURS, i.ID DESC
@@ -90,7 +93,7 @@ SQL;
             if (!$stmt->bind_param('s', $username) || !$stmt->execute()) {
                 throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
             }
-            $rows = self::rows($stmt);
+            $rows = self::rows($stmt, true);
             // SQL equality can be case/accent insensitive depending on the
             // WEB collation. It cannot authorize the campus course listing.
             // Always enforce literal account identity before rendering data.
@@ -129,6 +132,15 @@ SQL;
     public static function assertPayable(array $row, ?string $username = null): void
     {
         if ($username !== null) self::username($username);
+        // The list must not advertise a link that its own token issuer
+        // would reject. OWNED/SECRETARY SQL already enforce global uniqueness;
+        // COURSES_SQL returns an explicit read-only eligibility flag.
+        self::idpag((string) ($row['ID'] ?? ''));
+        self::idpag((string) ($row['IDPAG'] ?? ''));
+        if (array_key_exists('IDPAG_UNIQUE', $row)
+            && !in_array($row['IDPAG_UNIQUE'], [1, '1'], true)) {
+            throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 409);
+        }
         if (($username !== null && (string) ($row['USUARI'] ?? '') !== $username)
             || !in_array((string) ($row['INSC CURS'] ?? ''), ['0', '1', 'M'], true)
             || !in_array($row['TIPUS_INSC'] ?? null, [null, '', 'I', 'R'], true)
@@ -173,18 +185,24 @@ SQL;
         return (int) $euros * 100 + (int) str_pad($decimal, 2, '0');
     }
 
-    private static function rows(mysqli_stmt $stmt): array
+    private static function rows(mysqli_stmt $stmt, bool $withUniqueness = false): array
     {
-        if (!$stmt->bind_result($id, $idpag, $owner, $course, $total, $paid,
-            $state, $type, $discount, $valid, $year, $month)) {
-            throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+        if ($withUniqueness) {
+            $bound = $stmt->bind_result($id, $idpag, $owner, $course, $total, $paid,
+                $state, $type, $discount, $valid, $year, $month, $unique);
+        } else {
+            $bound = $stmt->bind_result($id, $idpag, $owner, $course, $total, $paid,
+                $state, $type, $discount, $valid, $year, $month);
         }
+        if (!$bound) throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         $rows = [];
         while (($fetched = $stmt->fetch()) === true) {
-            $rows[] = ['ID' => $id, 'IDPAG' => $idpag, 'USUARI' => $owner, 'CURS' => $course,
+            $row = ['ID' => $id, 'IDPAG' => $idpag, 'USUARI' => $owner, 'CURS' => $course,
                 'A_PAGAR' => $total, 'PAGAMENT' => $paid, 'INSC CURS' => $state,
                 'TIPUS_INSC' => $type, 'TIPUS_DESC' => $discount, 'VALID_DESC' => $valid,
                 'ANY' => $year, 'MES' => $month];
+            if ($withUniqueness) $row['IDPAG_UNIQUE'] = $unique;
+            $rows[] = $row;
         }
         if ($fetched === false) throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         return $rows;

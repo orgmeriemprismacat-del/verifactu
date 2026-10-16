@@ -56,11 +56,24 @@ foreach([
 }
 mysqli::$data=[$base,array_replace($base,['ID'=>'102','USUARI'=>'someone.else','INSC CURS'=>'D'])];
 $reject(fn()=>ExistingCoursePaymentAccess::link($db,'student.one','201'),'Inactive duplicate IDPAG');
+$sharedListing = ExistingCoursePaymentAccess::courses($db, 'student.one');
+$assert(count($sharedListing) === 1 && (string) $sharedListing[0]['IDPAG_UNIQUE'] === '0',
+    'List retains the academic course, marks a shared IDPAG');
+$reject(fn()=>ExistingCoursePaymentAccess::assertPayable($sharedListing[0], 'student.one'),
+    'Shared IDPAG never advertises a payment action');
+$assert(ExistingCoursePaymentAccess::balanceState($sharedListing[0]) === 'PENDING',
+    'Shared enrollment remains pending academically, not settled');
 mysqli::$data=[];
 $reject(fn()=>ExistingCoursePaymentAccess::link($db,'student.one','201'),'Unknown IDPAG');
 mysqli::$data=[$base,array_replace($base,['ID'=>'102','IDPAG'=>'202','USUARI'=>'other'])];
 $courses=ExistingCoursePaymentAccess::courses($db,'student.one');
 $assert(count($courses)===1&&$courses[0]['ID']==='101','Only own courses');
+$assert((string) $courses[0]['IDPAG_UNIQUE'] === '1','Unique IDPAG permits portal action');
+foreach ([['ID'=>'0'],['ID'=>'01'],['IDPAG'=>'0'],['IDPAG'=>'01'],
+    ['ID'=>null],['IDPAG'=>null]] as $invalid) {
+    $reject(fn()=>ExistingCoursePaymentAccess::assertPayable(array_replace($base,$invalid), 'student.one'),
+        'Malformed persisted identity cannot render a payment action');
+}
 // A real MySQL *_ci collation may return multiple distinct Moodle usernames
 // for one equality predicate. The listing must not leak their courses.
 mysqli::$caseInsensitiveUsernames = true;

@@ -53,6 +53,20 @@ class mysqli_stmt
             }
             return true;
         }));
+        if (!$single) {
+            foreach ($this->rows as &$row) {
+                $hasSibling = false;
+                foreach (mysqli::$data as $other) {
+                    if ((string) ($other['IDPAG'] ?? '') === (string) ($row['IDPAG'] ?? '')
+                        && (string) ($other['ID'] ?? '') !== (string) ($row['ID'] ?? '')) {
+                        $hasSibling = true;
+                        break;
+                    }
+                }
+                $row['IDPAG_UNIQUE'] = $hasSibling ? '0' : '1';
+            }
+            unset($row);
+        }
         $this->num_rows = count($this->rows); return true;
     }
     public function store_result(): bool { return true; }
@@ -60,7 +74,9 @@ class mysqli_stmt
     public function fetch(): ?bool {
         if (!isset($this->rows[$this->offset])) return null;
         $row = $this->rows[$this->offset++];
-        foreach(['ID','IDPAG','USUARI','CURS','A_PAGAR','PAGAMENT','INSC CURS','TIPUS_INSC','TIPUS_DESC','VALID_DESC','ANY','MES'] as $i=>$key) {
+        $columns = ['ID','IDPAG','USUARI','CURS','A_PAGAR','PAGAMENT','INSC CURS','TIPUS_INSC','TIPUS_DESC','VALID_DESC','ANY','MES'];
+        if ($this->sql === ExistingCoursePaymentAccess::COURSES_SQL) $columns[] = 'IDPAG_UNIQUE';
+        foreach ($columns as $i => $key) {
             $this->refs[$i] = $row[$key] ?? null;
         }
         return true;
