@@ -857,6 +857,7 @@
     "vendor/phpmailer/src/PHPMailer.php",
     "vendor/phpmailer/src/SMTP.php",
     "config/SifDatabaseCredentialBoundary.php",
+    "src/Service/GroupReceiptMailPolicy.php",
     "src/Service/NotificationMailComposer.php",
     "src/Service/NotificationMailTransportInterface.php",
     "src/Service/NotificationManualAcceptanceReconciliationService.php",
