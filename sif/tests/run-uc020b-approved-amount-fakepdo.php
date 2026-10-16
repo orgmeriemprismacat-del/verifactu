@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\SensitiveDiscountApprovedAmountBinder;
+
+if (PHP_SAPI !== 'cli') {http_response_code(404);exit(1);}
+require __DIR__.'/../src/Exception/SifException.php';
+require __DIR__.'/../src/Domain/DecimalAmount.php';
+require __DIR__.'/../src/Service/SensitiveDiscountApprovedAmountBinder.php';
+
+final class Uc020bAmountPdo extends PDO
+{
+    public array $op; public array $case; public array $works;
+    public bool $active=false;public bool $failUpdate=false;public bool $duplicateWork=false;
+    private array $backup=[];
+    public function __construct(){
+        $uuid='11111111-1111-4111-8111-111111111111';
+        $this->op=['UUID_OPERATION'=>$uuid,'SOURCE_TYPE'=>'INSCRIPCIO','UUID_FACTURA'=>null,'UUID_PAYMENT'=>null,'UUID_INTENT'=>null,
+            'GROSS_AMOUNT'=>'100.00','DISCOUNT_AMOUNT'=>'20.00','NET_AMOUNT'=>'80.00'];
+        $validation='22222222-2222-4222-8222-222222222222';
+        $this->case=['UUID_VALIDATION'=>$validation,'UUID_OPERATION'=>$uuid,'SUBJECT_PARTY_KEY'=>'BENEF:712',
+            'STATUS'=>'APPROVED','DISCOUNT_TYPE'=>'8','VALIDATED_BY'=>'secretary','VALIDATED_AT'=>'2026-10-16 13:00:00',
+            'RULE_VERSION'=>'v1','RESULT_DISCOUNT_AMOUNT'=>null];
+        $this->works=[['WORK_KIND'=>'REVIEW','STATUS'=>'PENDING_PROJECTION',
+            'PAYLOAD_JSON'=>json_encode(['decision'=>'APPROVED','validation'=>$validation,'operation'=>$uuid,'subject'=>'BENEF:712'],JSON_THROW_ON_ERROR)]];
+    }
+    public function inTransaction():bool{return $this->active;}
+    public function beginTransaction():bool{$this->backup=[$this->case,$this->works];$this->active=true;return true;}
+    public function commit():bool{$this->active=false;return true;}
+    public function rollBack():bool{[$this->case,$this->works]=$this->backup;$this->active=false;return true;}
+    public function prepare(string $query,array $options=[]):PDOStatement|false{return new Uc020bAmountStatement($this,$query);}
+}
+final class Uc020bAmountStatement extends PDOStatement
+{
+    private mixed $row=false;private array $rows=[];private int $affected=0;
+    public function __construct(private Uc020bAmountPdo $db, private string $sql){}
+    public function execute(?array $params=null):bool{
+        $params??=[];$this->affected=0;$this->row=false;$this->rows=[];
+        if(str_contains($this->sql,'SELECT UUID_OPERATION FROM discount_validation')){
+            $this->row=$params[0]===$this->db->case['UUID_VALIDATION']?['UUID_OPERATION'=>$this->db->case['UUID_OPERATION']]:false;
+        }elseif(str_contains($this->sql,'FROM commercial_operation WHERE')){
+            $this->row=$params[0]===$this->db->op['UUID_OPERATION']?$this->db->op:false;
+        }elseif(str_contains($this->sql,'SELECT * FROM discount_validation')){
+            $this->row=$params[0]===$this->db->case['UUID_VALIDATION']?$this->db->case:false;
+        }elseif(str_contains($this->sql,'FROM discount_evidence_work')){
+            $this->rows=$params[0]===$this->db->case['UUID_VALIDATION']?$this->db->works:[];
+            if($this->db->duplicateWork)$this->rows[]=$this->rows[0];
+        }elseif(str_contains($this->sql,'UPDATE discount_validation')){
+            if($this->db->failUpdate)throw new RuntimeException('FAKE_UPDATE_FAILED');
+            if($params[1]===$this->db->case['UUID_VALIDATION'] && $this->db->case['STATUS']==='APPROVED' && $this->db->case['RESULT_DISCOUNT_AMOUNT']===null){
+                $this->db->case['RESULT_DISCOUNT_AMOUNT']=$params[0];$this->affected=1;
+            }
+        }else throw new RuntimeException('Unexpected test SQL '.$this->sql);
+        return true;
+    }
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->row;}
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function rowCount():int{return $this->affected;}
+}
+const VALIDATION='22222222-2222-4222-8222-222222222222';
+$passed=0;$failed=0;
+function ok(bool $check,string $label):void{global $passed,$failed;if($check){++$passed;echo '[PASS] '.$label.PHP_EOL;}else{++$failed;fwrite(STDERR,'[FAIL] '.$label.PHP_EOL);}}
+function code(int $n,callable $fn,string $label):void{try{$fn();ok(false,$label);}catch(SifException $ex){ok($ex->getCode()===$n,$label);}catch(Throwable $e){ok(false,$label.' unexpected '.$e::class);}}
+function binder(bool $authorized=true,array $quote=['confirmed'=>true,'gross'=>'100.00','discount'=>'20.00','net'=>'80.00','rule_version'=>'v1']):SensitiveDiscountApprovedAmountBinder{
+    return new SensitiveDiscountApprovedAmountBinder(static fn($actor,$case,$operation):bool=>$authorized&&$actor==='secretary',
+        static fn(PDO $db,array $case,array $operation):array=>$quote);
+}
+$db=new Uc020bAmountPdo();$service=binder();$result=$service->bind($db,'secretary',VALIDATION);
+ok($result['amount']==='20.00'&&$result['idempotency_reused']===false,'authoritative frozen amount stored');
+ok($db->case['RESULT_DISCOUNT_AMOUNT']==='20.00'&&!$db->inTransaction(),'transaction committed exact amount');
+ok($result['commercial_applied']===false&&$result['payment_enabled']===false,'does not authorize payment or WEB mutation');
+$again=$service->bind($db,'secretary',VALIDATION);
+ok($again['idempotency_reused']===true&&$db->case['RESULT_DISCOUNT_AMOUNT']==='20.00','identical replay safe');
+code(403,fn()=>binder(false)->bind(new Uc020bAmountPdo(),'secretary',VALIDATION),'case authorization required');
+$db=new Uc020bAmountPdo();$db->case['STATUS']='PENDING';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'pending evidence resolution blocked');
+$db=new Uc020bAmountPdo();$db->case['STATUS']='REJECTED';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'rejected blocked');
+$db=new Uc020bAmountPdo();$db->case['VALIDATED_BY']=null;
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'no reviewer blocked');
+$db=new Uc020bAmountPdo();$db->op['UUID_FACTURA']='issued';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'invoice already issued blocked');
+$db=new Uc020bAmountPdo();$db->op['UUID_INTENT']='pending-payment';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'payment intent blocked');
+$db=new Uc020bAmountPdo();$db->works=[];
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'no durable review work blocked');
+$db=new Uc020bAmountPdo();$db->duplicateWork=true;
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'multiple review versions blocked');
+$db=new Uc020bAmountPdo();$db->works[0]['STATUS']='SENDING';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'ambiguous work status blocked');
+$db=new Uc020bAmountPdo();$db->works[0]['PAYLOAD_JSON']='{}';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'wrong review binding blocked');
+code(503,fn()=>binder(true,['confirmed'=>false,'gross'=>'100.00','discount'=>'20.00','net'=>'80.00','rule_version'=>'v1'])->bind(new Uc020bAmountPdo(),'secretary',VALIDATION),'unconfirmed quote blocked');
+code(503,fn()=>binder(true,['confirmed'=>true,'gross'=>'100.00','discount'=>'20.00','net'=>'80.00','rule_version'=>'other'])->bind(new Uc020bAmountPdo(),'secretary',VALIDATION),'version drift blocked');
+code(409,fn()=>binder(true,['confirmed'=>true,'gross'=>'100.00','discount'=>'19.00','net'=>'81.00','rule_version'=>'v1'])->bind(new Uc020bAmountPdo(),'secretary',VALIDATION),'changed price blocked');
+code(409,fn()=>binder(true,['confirmed'=>true,'gross'=>'100.00','discount'=>'20.001','net'=>'79.999','rule_version'=>'v1'])->bind(new Uc020bAmountPdo(),'secretary',VALIDATION),'fractional cents blocked');
+$db=new Uc020bAmountPdo();$db->case['RESULT_DISCOUNT_AMOUNT']='15.00';
+code(409,fn()=>binder()->bind($db,'secretary',VALIDATION),'previous different amount blocked');
+$db=new Uc020bAmountPdo();$db->failUpdate=true;
+try{binder()->bind($db,'secretary',VALIDATION);ok(false,'injected failure surfaces');}catch(RuntimeException $e){ok($e->getMessage()==='FAKE_UPDATE_FAILED','injected failure surfaces');}
+ok(!$db->inTransaction()&&$db->case['RESULT_DISCOUNT_AMOUNT']===null,'update failure rolls back');
+code(422,fn()=>binder()->bind(new Uc020bAmountPdo(),'secretary','bad-id'),'malformed ID blocked');
+
+echo 'UC020b approved amount: '.$passed.' PASS / '.$failed.' FAIL'.PHP_EOL;
+exit($failed?1:0);
