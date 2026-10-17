@@ -15,8 +15,16 @@ if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
         http_response_code(405);
         header('Allow: GET');
     } else {
-        require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';
-        $configOk = Uc106StudentShellAuth::authenticated($uc106ModernStatus);
+        // A partial channel upload may lack this PHP helper. In that case
+        // deny with the same generic 503 as other configuration failures
+        // rather than executing a missing require_once (fatal PHP error).
+        $uc106AuthHelper = __DIR__ . '/inc/Uc106StudentShellAuth.php';
+        if (is_file($uc106AuthHelper) && is_readable($uc106AuthHelper)) {
+            require_once $uc106AuthHelper;
+            $configOk = Uc106StudentShellAuth::authenticated($uc106ModernStatus);
+        } else {
+            $uc106ModernStatus = 503;
+        }
     }
 } elseif ($uc106ShellEnv === 'production' || $uc106ShellEnv === false || $uc106ShellEnv === '') {
     require __DIR__ . '/../config.php';
