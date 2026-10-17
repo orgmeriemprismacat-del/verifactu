@@ -1,3 +1,5 @@
+> **Addenda de codi UC-087 (17/10/2026):** [06 · XML segur al PDF fiscal immutable (UC087)](06-uc087-pdf-text-xml-immutable-2026-10-17.md). Implementació publicada en la PR propietària, amb proves focalitzades identificades i proves d'entorn separades. No equival a integració en `main` ni a permís d'IDOtro.
+
 > **Continuació tècnica 17/10/2026:** [06 · nou contracte PDF→custòdia offline, notificacions, dependències i proves](06-continuacio-proves-consolidades-2026-10-17.md). #928 continua DRAFT; les suites del nou workflow estan pendents d'execució efectiva a CI. L'històric inferior queda preservat.
 
 > **Addenda UC-087 (16/10/2026):** [05 · PDF lligat al NIF/IDOtro de l'ALTA immutable](05-receptor-aeat-pdf-uc087-2026-10-16.md). La correcció de receptor al renderer propietari #928 i les proves estan publicades **només en branca**; 11 PASS locals sobre mètode exacte amb excepcions simulades, runner integrat i entorn NO EXECUTATS. **SUPERADA PARCIALMENT** la manca de comprovació de destinatari del PDF anterior. IDOtro real OFF; sense merge/deploy.
