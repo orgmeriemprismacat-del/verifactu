@@ -71,13 +71,31 @@ STUB
     $status = 999;
     $assert(!Uc106StudentShellAuth::authenticated($status), 'Missing private code refused');
     $assert($status === 503, 'Missing private code gives 503');
+    // The private directory may be safe while one included PHP is a symlink
+    // back into the public Moodle tree. Reject before PHP side effects.
+    $publicTrap = $portal . '/inc/PublicPayUrlsTrap.php';
+    $trapMarker = $tmp . '/public-helper-executed';
+    file_put_contents($publicTrap, '<?php file_put_contents('
+        . var_export($trapMarker, true) . ", 'EXECUTED');\n");
+    $assert(symlink($publicTrap, $private . '/inc/PrismaPayUrls.php'),
+        'Public symlink fixture created');
+    $status = 999;
+    $assert(!Uc106StudentShellAuth::authenticated($status),
+        'A public PHP symlink cannot authorize the Moodle shell');
+    $assert($status === 503,
+        'A public PHP symlink fails closed with generic 503');
+    $assert(!file_exists($trapMarker),
+        'The public trap PHP was never executed');
+    unlink($private . '/inc/PrismaPayUrls.php');
     rename($private . '/inc/PrismaPayUrls.off.php', $private . '/inc/PrismaPayUrls.php');
     echo "UC106 actual helper / synthetic principal: {$pass} PASS / 0 FAIL\n";
 } finally {
     foreach ([$portal . '/inc/Uc106StudentShellAuth.php',
               $portal . '/inc/CampusPaymentSession.php',
               $private . '/inc/PrismaPayUrls.php',
-              $private . '/inc/PrismaPayUrls.off.php'] as $file) {
+              $private . '/inc/PrismaPayUrls.off.php',
+              $portal . '/inc/PublicPayUrlsTrap.php',
+              $tmp . '/public-helper-executed'] as $file) {
         if (is_file($file)) unlink($file);
     }
     foreach ([$portal . '/inc', $private . '/inc', $portal, $private, $tmp] as $dir) {
