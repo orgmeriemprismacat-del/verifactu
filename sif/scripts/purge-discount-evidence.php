@@ -11,6 +11,14 @@ if(count($argv)>2||isset($argv[1])&&!in_array($argv[1],['--apply','--dry-run'],t
     fwrite(STDERR,"Usage: php sif/scripts/purge-discount-evidence.php [--dry-run|--apply]\n");exit(64);
 }
 try {
+    // An explicit CLI --apply is necessary but not sufficient for irreversible
+    // deletion. A separate runtime gate and a non-production environment are
+    // mandatory; unattended publication or a misconfigured cron cannot opt in.
+    $environment=(string)(getenv('SIF_ENV')?:'');
+    if(!in_array($environment,['development','test','preproduction'],true)
+        ||($apply&&getenv('SIF_UC116_PURGE_ENABLED')!=='1')) {
+        throw new RuntimeException('UC116 physical purge is disabled.');
+    }
     $config=require dirname(__DIR__).'/config/sif.php';
     $policy=require dirname(__DIR__).'/config/discount-evidence.php';
     if($policy['purge_actor']===''||$policy['purge_roles']===[])throw new RuntimeException('UC116 purge identity is not configured.');
