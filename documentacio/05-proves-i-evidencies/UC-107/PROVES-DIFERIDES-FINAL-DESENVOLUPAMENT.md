@@ -1,5 +1,8 @@
 # UC-107 · PROVES DIFERIDES — FER QUAN S'HAGI ACABAT TOT EL DESENVOLUPAMENT
 
+> **Revalidació de codi del 17/10/2026 — sense aixecar l'ajornament:** a `main` s'han integrat els escriptors canònics CURS/USOC/TALLER/PACK/GRUP amb mutex i rebuts (#1008, #1056), el portal UC106/107 (#1054), el preflight Moodle InnoDB (#1055) i el guard estàtic (#1080). **SUPERADA PARCIALMENT PER aquests merges** qualsevol lectura històrica d'aquesta matriu que doni els cinc escriptors com a absents; l'alta de canvi de curs des de la Intranet (UC-006), REGAL/AMICS (aparcats) i els altres canals no queden automàticament validats. La columna de les **17 proves FIN continua íntegrament PENDENT · FINAL**. Una prova focal del protocol HMAC sobre blobs exactes, **15 PASS / 0 FAIL** en PHP offline, està documentada a [UC107/21](../../04-casos-us/UC-107/21-broker-hmac-secret-no-blanc-2026-10-17.md) i **no es compta com a FIN-01..17**. L'enduriment HMAC roman **en branca** fins que s'autoritzi la seva integració, sense cap configuració o execució MySQL.
+
+
 **ESTAT DEL PAQUET:** PENDENT D'EXECUCIÓ · AJORNAT EXPRESSAMENT A PETICIÓ DE LA RESPONSABLE (16/10/2026).
 
 **NO executar-les ara.** Aquest document és la **llista de proves que haurà de fer l'equip al final del desenvolupament** de tots els circuits WEB–PAY/SIF–INTRANET afectats. Es pot continuar implementant sense presentar cada test d'entorn no executat com una decisió funcional pendent. El fet d'ajornar-les **no acredita GO, no autoritza desplegar ni activa pagaments reals**.
