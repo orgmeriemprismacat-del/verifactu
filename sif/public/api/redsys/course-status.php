@@ -25,7 +25,7 @@ try {
     if (!is_file($bootstrap) || !is_file($configPath)) {
         throw new \RuntimeException('REDSYS_COURSE_STATUS_DEPENDENCY_UNAVAILABLE');
     }
-    require $bootstrap;
+    @require $bootstrap;
 
     if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
         JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
@@ -38,7 +38,7 @@ try {
         return;
     }
 
-    $config = require $configPath;
+    $config = @require $configPath;
     $db = ConnectionFactory::make($config);
     $internalApi = $config['internal_api'] ?? [];
 
