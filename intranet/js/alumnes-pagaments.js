@@ -213,7 +213,8 @@ function renderWorkspace($target, data) {
     const financial = data.financial || {};
     // A truncated SIF view cannot authorize a payment, even in a draft UI.
     const readIntegrity = data.read_integrity === true;
-    const canRegister = data.can_register_payment === true;
+    const flowVariant = String(data.flow_variant || '').toUpperCase();
+    const canRegister = data.can_register_payment === true && flowVariant === 'CURS';
     const uuid = data.invoice.uuid_factura;
     const commandId = sifUuidV4();
     const today = sifTodayLocal();
@@ -236,6 +237,19 @@ function renderWorkspace($target, data) {
             '<div class="alert alert-danger" role="alert">' +
             '<strong>Lectura SIF incompleta.</strong> No es pot registrar cap cobrament. ' +
             'Cal recuperar la cronologia i les línies fiscals abans de continuar.' +
+            '</div>';
+    }
+    if (flowVariant !== 'CURS') {
+        const dedicatedRoute = {
+            PACK: 'UC-15', GRUP: 'UC-20', REGAL: 'UC-17',
+            USOC: 'UC-13/UC-111', EMPRESA_RESPONSABLE: 'UC-22/UC-50',
+            RECLAMACIO: 'UC-24'
+        }[flowVariant] || 'revisió de font fiscal';
+        warning +=
+            '<div class="alert alert-warning" role="alert">' +
+            '<strong>Consulta econòmica sense permís de cobrament genèric.</strong> ' +
+            'El moviment pertany a ' + sifEscape(dedicatedRoute) +
+            ' i ha de tramitar-se al seu circuit específic.' +
             '</div>';
     }
 
