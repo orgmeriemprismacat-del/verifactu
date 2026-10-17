@@ -55,6 +55,12 @@ function inspect(read) {
        || !guard.includes('UC116 WEB enrollment changed before checkout.'))) {
     findings.push('WEB_ENROLLMENT_FRESH_SNAPSHOT_NOT_RECHECKED');
   }
+  if (typeof guard === 'string' &&
+      (!guard.includes('discount_documentary_projection')
+       || !guard.includes('discount_documentary_acceptance')
+       || !guard.includes('UC116 WEB documentary journal has no matching SIF origin.'))) {
+    findings.push('ORPHANED_WEB_ACCEPTANCE_CAN_BYPASS_DOCUMENTARY_PROVENANCE');
+  }
   const reader = sources.reader;
   if (typeof reader === 'string') {
     if (!reader.includes('DiscountEvidenceCheckoutProvenancePolicy::assertEligible')) {
