@@ -81,6 +81,17 @@ final class GiftRedemptionService
                 throw SifException::notFound('Gift cannot be redeemed');
             }
 
+            // UC-117/UC-017: even a GIFT with a valid holder and status is
+            // not redeemable without its original committed ISSUE event.
+            // Verify its immutable purchase origin under the existing GIFT
+            // row lock, BEFORE reserve/consume or funds reconciliation.
+            $this->entitlements->assertIssuedGiftEvent(
+                $db,
+                $entitlement,
+                (string) ($entitlement['ORIGIN_UUID_OPERATION'] ?? ''),
+                (string) ($entitlement['IDEMPOTENCY_KEY'] ?? '')
+            );
+
             if (strtoupper((string) $entitlement['STATUS']) === 'CONSUMED') {
                 if ((string) ($entitlement['CONSUMED_UUID_OPERATION'] ?? '') !== $destinationUuid) {
                     throw SifException::conflict('Gift was already redeemed for another operation');
