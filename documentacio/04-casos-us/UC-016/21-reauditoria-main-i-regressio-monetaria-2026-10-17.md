@@ -140,3 +140,15 @@ La pàgina exigeix exactament una intenció PACK o GRUP ja validada pel client H
 - **#856/issue #714**, decisions vigents `DEC-FRAC-2026-10-11-01..06` i `DEC-INT-PACK-GRUP-2026-10-12-01`: cobertura mixta/multireceptor, procedència dels fons, preu/descomptes històrics i criteris fiscals especials mantenen **PENDENT VALIDACIÓ FISCAL / NO-GO**, no es poden donar per acabats perquè el front PAY ara sigui més segur.
 
 **Main reconsultat al final del contrast:** `e3d5c96187f775ad2e154fab5a8975ff9ccbfcda`, sense modificacions dels fitxers WEB de la PR #1051 des de la seva base `40a7c5cfae8b277d2aa4dbe923025b81388d72bb`. Abans d'integrar, tornar a fixar main/PR i revalidar manifests i CI. Sense merge, desplegament, flags, dades o enviaments executats.
+
+
+## Continuació 4 — sincronització del test canònic (17/10/2026)
+
+Revalidació final dels tests que referencien el checkout després de retirar l'ordre temporal i el callback legacy:
+
+- `sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php`, blob candidat `f23be65454c8e01473292bc5b268eec2f0cb55ed`, **adaptat** per esperar `$order = $hasPackIntent ? (string) $packOrder : (string) $groupOrder` en lloc de l'assignació anterior només GRUP. Afegeix comprovacions negatives de `time()`, MerchantURL V1 amb `idPag` i el codi de comerç antic, així com el camp `rebut` lligat a `DS_ORDER`. No modifica el test de la custòdia REVIEW-only de l'antic callback; aquest conserva la seva funció separada.
+- Lint d'aquest test afegit a `.github/workflows/uc016-group-pay-scope-no-db.yml`, blob `9d6ac87cdef9d61264095cb2eda2c8c11c4ae8b5`. El workflow també llança el lector fake i els 17 casos negatius de la pàgina real quan disposi de runner.
+- **PASS només estructural:** 17/17 comprovacions independents del contingut de la pàgina contra els invariants ara esperats pel test canònic. **NO EXECUTAT:** PHP natiu d'aquest test d'integració i el workflow amb passos. Les 67 proves `php -n` del lector fake continuen sent l'únic PASS funcional d'aquesta ampliació.
+- El contrast final de fitxers de les PR #976/#1017 contra aquesta PR no mostra coincidències de paths. La base continua sent `main@40a7c5c...`, sense avançar o fusionar la branca durant l'auditoria.
+
+**Lliurament:** PR #1051 DRAFT amb correccions de preflight WEB/PAY, test canònic reconciliat, dades d'evidència i documentació. **No és una certificació de la UC-016 global.** La cobertura fiscal mixta, el ledger del settlement i la notificació SMTP continuen amb els seus fronts i gates independents.
