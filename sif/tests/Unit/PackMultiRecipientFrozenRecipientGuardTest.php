@@ -111,6 +111,27 @@ final class PackMultiRecipientFrozenRecipientGuardTest
         Assert::throws(SifException::class, fn () =>
             PackMultiRecipientFrozenRecipientGuard::assertMatches($bad, $one, 940), 409);
     }
+    public function testUc087NoncanonicalNifLengthsCannotBecomeFiscalRecipientKeys(): void
+    {
+        // The canonical AEAT NIF is exactly nine ASCII alphanumerics.
+        // Reject length 5/10 before an N-F1 PACK settlement is possible.
+        foreach (['NIF:ABCDE', 'NIF:ABCDEFGHIJ'] as $invalidKey) {
+            $commercial = $this->commercial();
+            $commercial['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa']['recipient_key'] = $invalidKey;
+            Assert::throws(SifException::class, fn () =>
+                PackMultiRecipientFrozenRecipientGuard::assertMatches(
+                    $this->frozen(), $commercial, 940
+                ), 409);
+
+            $frozen = $this->frozen();
+            $frozen['confirmed_pack_recipients']['recipients'][0]['recipient_key'] = $invalidKey;
+            Assert::throws(SifException::class, fn () =>
+                PackMultiRecipientFrozenRecipientGuard::assertMatches(
+                    $frozen, $this->commercial(), 940
+                ), 409);
+        }
+    }
+
     public function testImpossibleUtcCalendarCannotPassFrozenConsentGate(): void
     {
         foreach ([
