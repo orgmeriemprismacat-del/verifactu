@@ -11,6 +11,8 @@ use Prisma\Sif\Service\LegacyDivergenceContract as C;
 use Prisma\Sif\Service\LegacyDivergenceSnapshotInspector;
 use Prisma\Sif\Service\LegacyDivergenceSummaryRecovery;
 use Prisma\Sif\Service\PdoLegacyDivergenceSource;
+use Prisma\Sif\Service\PdoLegacySharedEnrollmentEconomicSource;
+use Prisma\Sif\Service\LegacySharedEnrollmentEconomicVerifier;
 use Prisma\Sif\Service\SifLegacyReconciliationService;
 
 try {
@@ -21,10 +23,13 @@ try {
     $command = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
     if (!is_array($command) || array_is_list($command)) throw new InvalidArgumentException('OBJECT_REQUIRED');
     $action = $command['action'] ?? '';
-    if (!in_array($action, ['preview', 'inspect', 'resolve'], true)) throw new InvalidArgumentException('INVALID_ACTION');
+    if (!in_array($action, ['preview', 'inspect', 'resolve', 'preview_shared_economic'], true)) throw new InvalidArgumentException('INVALID_ACTION');
     if ($action === 'resolve' && !$apply) throw new InvalidArgumentException('APPLY_REQUIRED');
+    if ($action === 'preview_shared_economic' && $apply) throw new InvalidArgumentException('READ_ONLY_ACTION');
     $allowed = match ($action) {
         'preview' => ['action', 'scope', 'request_id', 'correlation_id'],
+        'preview_shared_economic' => ['action','source_type','idpag','uuid_operation','required_uuid_payment',
+            'request_id','correlation_id'],
         'inspect' => ['action', 'uuid_item', 'request_id', 'correlation_id'],
         'resolve' => ['action', 'uuid_item', 'expected_version', 'decision', 'reason', 'request_id', 'correlation_id'],
     };
@@ -35,6 +40,10 @@ try {
     C::token($command['request_id']); C::token($command['correlation_id']);
     if (isset($command['scope'])) $command['scope'] = C::scope($command['scope']);
     if (isset($command['uuid_item'])) C::uuid($command['uuid_item']);
+    if ($action === 'preview_shared_economic') {
+        C::uuid($command['uuid_operation']);
+        C::uuid($command['required_uuid_payment']);
+    }
     $config = require dirname(__DIR__) . '/config/sif.php';
     $environment = $config['env'] ?? '';
     $pairs = ['development' => ['sif_dev', 'web_dev'], 'preproduction' => ['sif_pre', 'web_pre']];
@@ -56,8 +65,25 @@ try {
         if ($web->query('SELECT DATABASE()')->fetchColumn() !== $pairs[$environment][1]) {
             throw new RuntimeException('UC053_WEB_DATABASE_MISMATCH');
         }
-        $source = new PdoLegacyDivergenceSource($sif, $web);
-        if ($action === 'preview') {
+        if ($action === 'preview_shared_economic') {
+            // Separate, bounded READ ONLY snapshots and canonical, pure
+            // ledger/ordered-allocation policies. Never a repair or payment.
+            $read = (new PdoLegacySharedEnrollmentEconomicSource($sif, $web))->read([
+                'source_type' => $command['source_type'], 'idpag' => $command['idpag'],
+                'uuid_operation' => $command['uuid_operation'],
+                'required_uuid_payment' => $command['required_uuid_payment'],
+            ], $environment);
+            $result = !isset($read['capture'])
+                ? ['status' => 'REVIEW_REQUIRED', 'code' => $read['source_code'],
+                    'diagnostic_only' => true, 'financially_verified_globally' => false,
+                    'uc082_complete' => false, 'read_only' => true]
+                : ['read_only' => true, 'read_started_at' => $read['read_started_at'],
+                    'read_finished_at' => $read['read_finished_at'],
+                    'cross_host_atomicity_verified' => false]
+                    + (new LegacySharedEnrollmentEconomicVerifier())->inspect($read['capture']);
+        } else {
+            $source = new PdoLegacyDivergenceSource($sif, $web);
+            if ($action === 'preview') {
             $read = $source->read($command['scope']);
             $result = ['read_only' => true, 'state_hash' => $read['state_hash']]
                 + (new LegacyDivergenceSnapshotInspector())->inspect($read['snapshot']);
@@ -67,6 +93,7 @@ try {
                 Closure::fromCallable(new LegacyDivergenceSummaryRecovery($sif, $web)));
             $result = $service->resolve($command['uuid_item'], $command['expected_version'],
                 $command['decision'], $command['reason'], $actor);
+            }
         }
     }
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;
