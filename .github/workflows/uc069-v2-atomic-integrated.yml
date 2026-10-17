@@ -45,6 +45,7 @@ jobs:
           set -euo pipefail
           for path in \
             sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php \
+            sif/tests/run-uc069-v1-v2-declarations-no-db.php \
             sif/src/Service/InvoiceBeforePaymentProvinceInput.php \
             sif/src/Service/InvoiceBeforePaymentRecipientInput.php \
             sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php \
@@ -92,6 +93,7 @@ jobs:
           set -euo pipefail
           php sif/tests/run-uc069-http-validator-unit-no-db.php
           php sif/tests/run-uc069-sif-http-consent-no-db.php
+          php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php
           php sif/tests/run-uc069-sapi-consent-no-db.php
           php sif/tests/run-uc069-issue-gate-no-db.php
           php sif/tests/run-uc069-confirmation-no-db.php
