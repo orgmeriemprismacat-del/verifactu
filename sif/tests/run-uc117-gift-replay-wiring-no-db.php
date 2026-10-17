@@ -132,6 +132,54 @@ $reject(static fn()=> $repo->release($db,$released,'corr','actor','synthetic-key
 $db->event=$release;
 $reject(static fn()=> $repo->release($db,$released,'corr','actor','synthetic-key','OTHER_REASON'),
     'repository refuses conflicting release reason');
+// Before any new GIFT write, the repository itself must enforce
+// an active transaction (even if called without the usual orchestrator).
+$rejectTx=static function(callable $action,string $label) use ($check): void {
+    try { $action(); }
+    catch (LogicException $error) {
+        $check($error->getMessage()==='GIFT_ENTITLEMENT_TRANSACTION_REQUIRED',$label);
+        return;
+    }
+    throw new RuntimeException('FAIL accepted out-of-transaction transition: '.$label);
+};
+$newGift = array_replace($entitlement, [
+    'STATUS'=>'ACTIVE','EXPIRES_AT'=>null,'CONSUMED_AT'=>null,
+    'CONSUMED_UUID_OPERATION'=>null, 'RESERVED_AT'=>null,
+]);
+$db->active=false;
+$rejectTx(static fn()=> $repo->reserve($db,$newGift,'corr','actor','fresh-key'),
+    'new RESERVE requires transaction');
+$rejectTx(static fn()=> $repo->consume($db,$reserved,$entitlement['CONSUMED_UUID_OPERATION'],'corr','actor','fresh-key'),
+    'new CONSUME requires transaction');
+$rejectTx(static fn()=> $repo->release($db,$reserved,'corr','actor','fresh-key','MANUAL_REVIEW'),
+    'new RELEASE requires transaction');
+$unclaimedCodeHash=hash('sha256','SYNTHETIC-UNCLAIMED-GIFT');
+$unclaimed=array_replace($newGift, [
+    'HOLDER_PARTY_KEY'=>CommercialEntitlementRepository::unclaimedGiftHolderKey($unclaimedCodeHash),
+]);
+$rejectTx(static fn()=> $repo->claimGiftHolder($db,$unclaimed,$unclaimedCodeHash,
+    'synthetic-person','corr','actor','fresh-key'),
+    'new CLAIM requires transaction');
+$rejectTx(static fn()=> $repo->appendEvent($db, ['action'=>'ISSUE']),
+    'direct event append requires transaction');
+$check($db->writes===0,'none of the rejected transitions has side effects');
+
+// A fresh mutation must reject expired or corrupt timestamps before UPDATE.
+$db->active=true;
+$now=new DateTimeImmutable('2026-10-17 12:00:00',new DateTimeZone('UTC'));
+$expiredGift=array_replace($newGift,['EXPIRES_AT'=>'2026-10-17 11:59:59']);
+$reject(static fn()=> $repo->reserve($db,$expiredGift,'corr','actor','fresh-key',$now),
+    'new RESERVE rejects expired GIFT');
+$expiredReserved=array_replace($reserved,['EXPIRES_AT'=>'2026-10-17 11:59:59']);
+$reject(static fn()=> $repo->consume($db,$expiredReserved,$entitlement['CONSUMED_UUID_OPERATION'],
+    'corr','actor','fresh-key',$now),'new CONSUME rejects expired GIFT');
+$expiredUnclaimed=array_replace($unclaimed,['EXPIRES_AT'=>'2026-10-17 11:59:59']);
+$reject(static fn()=> $repo->claimGiftHolder($db,$expiredUnclaimed,$unclaimedCodeHash,
+    'synthetic-person','corr','actor','fresh-key',$now),
+    'new CLAIM rejects expired GIFT');
+$db->active=false;
+$check($db->writes===0,'no expired or untransactional mutation performs DML');
+
 $command=[
  'code'=>'SYNTHETIC-GIFT','holder_party_key'=>'synthetic-person',
  'destination_operation_uuid'=>$entitlement['CONSUMED_UUID_OPERATION'],
