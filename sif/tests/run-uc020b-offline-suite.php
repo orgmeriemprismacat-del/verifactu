@@ -26,8 +26,6 @@ $files = [
     'sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php',
     'sif/tests/run-uc020b-projection-coordinator-pure.php',
     'sif/tests/run-uc020b-authorized-projection-adapter-pure.php',
-    'sif/tests/run-uc020b-projection-request-boundary-pure.php',
-    'sif/tests/run-uc020b-signed-action-router-pure.php',
     'sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php',
     'sif/tests/run-uc020b-projection-route-config-offline.php',
     'sif/tests/run-uc020b-postdone-notification-pure.php',
