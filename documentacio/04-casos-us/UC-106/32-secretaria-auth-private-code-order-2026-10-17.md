@@ -39,3 +39,11 @@ Les fonts històriques `original/intranet/Intranet.php` i les rutes de consulta 
 **Pendent d'aprovació operativa:** `PROP-UC106-IDENTITAT-2026-10-17-01` — qui pot acreditar cada vincle `MOODLE_USER_ID` ↔ `ENROLLMENT_ID`, prova opaca, custòdia i revocació; no s'inventa una aprovació ni s'emplena la taula a partir dels dígits del DNI. Les migracions/grants de WEB, usuaris reals, HTTP/host, SMTP, PAY/SIF/Redsys/AEAT, E2E i l'efecte de revocar un bearer HMAC v1 ja emès continuen sense verificació/decisió.
 
 **Estats independents:** regla funcional acordada; codi de Secretaria endurit en branca, test PHP local PASS, hosting/verificació de dades NO EXECUTATS i desplegament NO autoritzat. **UC-106 global PARCIAL/NO-GO d'operació.** Cap FTP, merge sense revisió, DDL, flag, secret o dada real en aquesta modificació.
+
+## UC-106/32b · Confirmació d'integració en main
+
+**Tall posterior al merge verificat:** `main@620a308eb0c33970d322ab2c30ff8444ca90c6a5`. La [PR #1104](https://github.com/orgmeriemprismacat-del/verifactu/pull/1104) ha estat **FUSIONADA** amb aquest commit. Els SHA rellegits a main són exactament `intranet/enllac-pagament-curs.php@8ec241521983850c0087dbda8da491d16227ec5d` i `intranet/tests/uc106_secretary_entrypoint_boundary_test.py@3603f64120d13753ae90b7075a9cdde3688f8155`, idèntics al codi provat.
+
+**SUPERADA PER aquest tall** la referència anterior «codi en branca» o «pendent de merge» exclusivament per al guard de Secretaria UC106/32. Les **116/116 proves locals amb PHP 8.4 i dependències simulades** continuen sent evidència offline; no són validació d'host, base de dades ni sessions reals.
+
+`DEC-UC106-2026-10-16-01` i `RAT-UC106-TRES-VIES-2026-10-16-01` continuen ACORDADES. `PROP-UC106-IDENTITAT-2026-10-17-01` continua **PENDENT de validació operativa**, però el mecanisme històric de consulta Moodle username ↔ `WEB.USUARI` ja està documentat en UC106/29. DDL/grants i binding VERIFIED reals, revocació de tokens v1, productors SIF compartits dels fronts #852/#976, proteccions documentals coordinades #996/#1060/#978 i SMTP/PAY/Redsys/AEAT/E2E continuen no verificats. **UC-106 PARCIAL / NO-GO d'operació**, sense cap desplegament, FTP, migració, dada real, flag o secret.
