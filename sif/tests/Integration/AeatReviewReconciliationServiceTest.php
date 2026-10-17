@@ -379,6 +379,68 @@ final class AeatReviewReconciliationServiceTest
         );
     }
 
+    public function testRefusesTerminalAttemptBoundToAnotherValidFiscalRecord(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->issue($db, 'AEAT|RECONCILE|RECORD-LINK|TARGET');
+        $other = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|RECONCILE|RECORD-LINK|OTHER',
+            'lines' => [['source_id' => 991]],
+            'relations' => [['source_id' => 991, 'idpag' => 991, 'ds_order' => '991991']],
+        ]));
+
+        $findQueue = $db->prepare('SELECT * FROM fiscal_queue WHERE UUID_FACTURA = ?');
+        $findQueue->execute([$invoice['uuid_factura']]);
+        $queue = $findQueue->fetch(\PDO::FETCH_ASSOC);
+        $otherRecord = $db->prepare('SELECT ID FROM factura_registres WHERE UUID_FACTURA = ?');
+        $otherRecord->execute([$other['uuid_factura']]);
+        $otherRecordId = (int) $otherRecord->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestHash = hash('sha256', (new XmlCodec())->request($payload['aeat']));
+        $attemptUuid = 'aabbccdd-2026-4000-8000-000000000009';
+        $evidenceId = '20261017T090500Z-abcdefabcdefabcdefabcdef';
+        $evidenceHash = str_repeat('c', 64);
+        $db->prepare("UPDATE fiscal_queue SET STATUS = 'REVIEW' WHERE ID = ?")
+            ->execute([(int) $queue['ID']]);
+
+        // Both FK references exist, the remote status and request hash are
+        // internally coherent, but they point to DIFFERENT fiscal records.
+        $db->prepare(
+            "INSERT INTO aeat_submission_attempt
+             (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+              ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID,
+              EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS,
+              RESPONSE_CODE, RESPONSE_CSV, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
+             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 200,
+                     'Correcto', 'CSV-LINK', ?, 'ACCEPTED', NOW(6), NOW(6))"
+        )->execute([
+            $attemptUuid, $otherRecordId, (int) $queue['ID'], $requestHash,
+            $evidenceId, $evidenceHash,
+            json_encode([
+                'estado_registro' => 'Correcto',
+                'csv' => 'CSV-LINK',
+                'evidence_id' => $evidenceId,
+                'response_sha256' => $evidenceHash,
+                'evidence_http_status' => 200,
+            ], JSON_THROW_ON_ERROR),
+        ]);
+
+        Assert::throws(SifException::class, fn () => (new AeatReviewReconciliationService(
+            new TransactionRunner($db), new FiscalQueueRepository(), new IncidentRepository()
+        ))->reconcile((int) $queue['ID'], $attemptUuid, 'tester', 'AEAT_RECONCILER'), 409);
+
+        $check = $db->prepare('SELECT STATUS FROM fiscal_queue WHERE ID = ?');
+        $check->execute([(int) $queue['ID']]);
+        Assert::same('REVIEW', $check->fetchColumn());
+
+        $record = $db->prepare('SELECT ESTAT_AEAT FROM factura_registres WHERE UUID_FACTURA = ?');
+        $record->execute([$invoice['uuid_factura']]);
+        Assert::same('PENDING', $record->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE = 'AEAT_RECONCILE'"
+        )->fetchColumn());
+    }
+
     public function testRejectsMalformedAttemptUuidBeforeDatabaseReconciliation(): void
     {
         $db = TestDatabase::fresh();
