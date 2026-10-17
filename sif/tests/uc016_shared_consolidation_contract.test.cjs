@@ -1,0 +1,128 @@
+'use strict';
+
+/**
+ * UC-016 / UC-015 / F-01: non-mutating source-and-release contract for the
+ * consolidated candidate. No DB, HTTP, Redsys, SMTP, tax filing or flags.
+ *
+ * From repository root:
+ *   node sif/tests/uc016_shared_consolidation_contract.test.cjs
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const sourceFile = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
+const pack = JSON.parse(sourceFile('sif/config/pay-domain-deployment.json'));
+const webDependencies = JSON.parse(sourceFile('sif/config/pay-web-dependencies.json'));
+let passed = 0;
+const yes = (condition, label) => {
+  if (!condition) throw new Error('UC016_CONSOLIDATION_FAIL: ' + label);
+  passed++;
+};
+const distinct = (rows) => Array.isArray(rows) && new Set(rows).size === rows.length;
+
+for (const [label, list, prefix] of [
+  ['SIF', pack.sifFiles, 'sif/'],
+  ['WEB', pack.webFiles, 'web/'],
+  ['WEB runtime', pack.webRuntimeFiles, 'web/'],
+  ['PAY private dependencies', webDependencies, 'web/'],
+]) {
+  yes(distinct(list), label + ' release paths unique');
+  yes(list.length > 0 && list.every((p) =>
+    typeof p === 'string' && !p.includes('..') && !path.isAbsolute(p)),
+    label + ' release paths relative and safe');
+  yes(list.every((p) => fs.existsSync(path.join(root, prefix + p))),
+    label + ' all release sources physically present');
+}
+
+for (const required of [
+  'public/api/redsys/pack-status.php',
+  'src/Service/PackReturnFiscalProjectionPolicy.php',
+  'src/Service/PackReturnReceiptStatusPolicy.php',
+  'src/Service/RedsysPackPaymentStatusService.php',
+  'src/Service/GroupReceiptMailPolicy.php',
+]) {
+  yes(pack.sifFiles.includes(required), 'SIF release declares ' + required);
+}
+for (const required of [
+  'inc/PayPackReturnContext.php',
+  'inc/PayPackStatusClient.php',
+  'ajax/consultar_estat_pagament_pack.php',
+  'respostaPagamentPack.php',
+  'js1619773569/pay-pack-return.js',
+]) {
+  yes(webDependencies.includes(required), 'PAY private dependency declared ' + required);
+}
+
+const checkout = sourceFile('web/pagina_efectuar_pagament_grup_automatic.php');
+const packContext = sourceFile('web/inc/PayPackReturnContext.php');
+const builder = sourceFile('sif/scripts/build-pay-dev-overlay.cjs');
+const composer = sourceFile('sif/src/Service/NotificationMailComposer.php');
+const groupLedger = sourceFile('sif/src/Service/GroupReceiptMailPolicy.php');
+const groupIntent = sourceFile('sif/src/Service/RedsysGroupPaymentIntentService.php');
+const groupConfirmation = sourceFile('sif/src/Service/GroupBillingConfirmationPolicy.php');
+const packConfirmation = sourceFile('sif/src/Service/PackBillingConfirmationPolicy.php');
+const historical = sourceFile('web/realitzaPagamentGrupAutomatic.php');
+
+yes(checkout.includes("($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'"),
+  'shared checkout is POST-only');
+yes(checkout.includes('PrismaPayUrls::assertSignedRedsysCallbackUrl('),
+  'Redsys signed callback exact URL preflight');
+yes(checkout.includes('GroupBillingScopeReader::activePaymentType('),
+  'server-only G/P discriminator');
+yes(checkout.includes('GroupBillingScopeReader::assertPreparedIntent('),
+  'SIF-only checkout cannot construct legacy order');
+yes(checkout.includes('GroupBillingScopeReader::groupIntentEchoMatches('),
+  'GRUP exact echoed SIF intent validated');
+yes(checkout.includes('PayGroupReturnContext::assertSameOriginPost()'),
+  'GRUP same-origin check before SIF intent');
+yes(checkout.includes('PayPackReturnContext::remember('),
+  'PACK return selector materialized only from validated SIF intent');
+yes(checkout.includes('PayGroupReturnContext::remember('),
+  'GRUP return selector remains intact');
+yes(checkout.includes('/respostaPagamentPack.php?view=') &&
+    checkout.includes("'?groupview=' . $groupReturnView"),
+  'PACK and GRUP have separate read-only browser returns');
+yes(checkout.indexOf('GroupBillingScopeReader::assertPreparedIntent(') <
+    checkout.indexOf('PayPackReturnContext::remember('),
+  'verified intent comes before PACK return token');
+yes(!/\$id\s*=\s*time\s*\(/.test(checkout) &&
+    !checkout.includes("'/realitzaPagamentGrupAutomatic.php?idPag='"),
+  'no synthesized order or legacy V1 merchant callback fallback');
+yes(packContext.includes("($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'") &&
+    packContext.includes("($origin !== PrismaPayUrls::base()"),
+  'PACK return write capability requires PAY POST and origin');
+yes(builder.includes("'respostaPagamentPack.php'") &&
+    builder.includes("'ajax/consultar_estat_pagament_pack.php'") &&
+    builder.includes("'js1619773569/pay-pack-return.js'"),
+  'PACK return handlers are included by PAY private builder');
+yes(builder.includes('const packReturnFiles = [') &&
+    builder.includes("payPrefix + file"),
+  'PACK return builder uses private PAY target path');
+yes(composer.includes('GROUP_RECEIPT_CONFIRMED') &&
+    composer.includes('(new GroupReceiptMailPolicy())->assertCommittedAllocations('),
+  'canonical notification composer reads persisted GRUP ledger');
+yes(composer.includes("trim((string) ($row['UUID_FACTURA'] ?? '')) !== ''"),
+  'GRUP responsible cannot accidentally receive third-party invoice PDF');
+yes(groupLedger.includes('payment_allocation') &&
+    groupLedger.includes('UUID_PAYMENT') &&
+    groupLedger.includes('INVOICE_PAYMENT'),
+  'GRUP receipt ledger checked by true payment UUID and type');
+yes(groupIntent.includes('assertNoBankEvidenceForReuse(') &&
+    groupIntent.includes('redsys_signed_callback_evidence') &&
+    groupIntent.includes('redsys_callback_queue'),
+  'GRUP cannot reuse an intent after signed bank evidence');
+yes(groupConfirmation.includes('group_recipients') &&
+    groupConfirmation.includes('billing_by_inscription') &&
+    groupConfirmation.includes('multi-recipient billing'),
+  'GRUP multi-recipient maps rejected until verified F1 settlement exists');
+yes(packConfirmation.includes('pack_recipients') &&
+    packConfirmation.includes('recipient_by_inscription') &&
+    packConfirmation.includes('multi-recipient billing'),
+  'PACK multi-recipient maps rejected until verified F1 settlement exists');
+yes(historical.includes('GroupLegacyCallbackVerifier::verify(') &&
+    historical.includes('GroupLegacyReviewInbox::store(') &&
+    !/INSERT\s+INTO\s+factures|UPDATE\s+inscripcions/i.test(historical),
+  'V1 GRUP callback remains signed review custody without legacy fiscal writes');
+
+console.log('PASS UC016 consolidated static/release contract: ' + passed +
+  ' assertions, no DB/HTTP/SMTP/AEAT');
