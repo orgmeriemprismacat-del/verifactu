@@ -34,11 +34,16 @@ final class ManualCourseReceiptNoticePlan
             // Old receipt identities lacking a stable economic event must not
             // be promoted into new installment notices without reconciliation.
             $key = $payment['IDEMPOTENCY_KEY'] ?? null;
-            if (!is_string($key)
-                || !(str_starts_with($key, 'INTRANET|PAGAMENT|COMMAND:')
-                    || str_starts_with($key, 'MANUAL|FRACCIO|EVENT:'))
-            ) {
+            $workspaceIdentity = is_string($key)
+                && preg_match('/^INTRANET\\|PAGAMENT\\|COMMAND:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D', $key) === 1;
+            $directIdentity = is_string($key)
+                && preg_match('/^MANUAL\\|FRACCIO\\|EVENT:[^\\x00-\\x20\\x7F]{1,90}$/D', $key) === 1;
+            if (!$workspaceIdentity && !$directIdentity) {
                 throw SifException::conflict('Installment notice requires immutable receipt identity');
+            }
+            if (($invoice['TIPUS_SERIE'] ?? null) !== 'A'
+                || ($invoice['TIPUS_FACTURA'] ?? null) !== 'F1') {
+                throw SifException::conflict('Installment notice has no ordinary valid fiscal invoice');
             }
         }
         if (($payment['ESTAT'] ?? null) !== 'CONFIRMED'
