@@ -140,3 +140,16 @@ El mètode autoritatiu `assertPayablePromotionalEnrollment` ara exigeix prova de
 **Proves noves en PHP 8.4.24, `-n`: 22/22 i 19/19 PASS** (mètodes de producció aïllats amb fitxers de test de SHA exacte): **41/41 PASS acotats**. `php -n -l` de les 2 proves exactes i dues classes temporals PASS. El runner `run-uc020d-pure.php` **ara preveu 266 asserts**, però **NO EXECUTAT íntegrament**. La suite CJS de 31 comprovacions és contracte estructural preparat, no execució Node completa d'aquest head. No inferir PHP/SQL/HTTP/PAY/SIF/AEAT ni desplegament de l'evidència pura. L'acceptació operativa continua **NO-GO** i els codis `#`, baixes, reutilització, gratuïtats i PDF romanen pendents segons les decisions corresponents.
 
 **Aquest apartat SUPERa PARCIALMENT** els recomptes precedents 35/35 i 260 i la frase «net positiu és suficient»; conserva les versions històriques a efectes de traçabilitat. Cap merge, migració de BD, flag ni desplegament executat.
+
+
+## SUPERADA PARCIALMENT PER — previsualització de trobades coherent amb hora Madrid (17/10/2026)
+
+**Tall:** `main@489c2bcff4a1dae1b95c369c171e817f199a1142`, PR #1052 DRAFT, codi encara **EN BRANCA**. El `DATETIME` de `trobades.DATA_INICI` és un valor de calendari de Madrid; la preconsulta antiga amb `CURRENT_TIMESTAMP` de sessió MySQL podia excloure un codi vigent quan MySQL funcionava en UTC i Madrid havia canviat de dia. A la consulta `web/ajax/obtenirCodisPromo.php` s'ha vinculant explícitament `$nowMadridSql` (valor PHP `Europe/Madrid`) i el validador `MeetingPromotionPreview::fromRow` rep el **mateix objecte de rellotge**. Es preserva el contracte CSV del JS i el checkout de matrícula torna a verificar per separat preu, vigència i locks abans del claim/snapshot. Això **no supera** cap regla fiscal o comercial pendent.
+
+La ruta ara inclou `Cache-Control: no-store, private`, `Content-Type: text/plain; charset=utf-8`, `nosniff`, i aborta amb 500 sense contingut si `prepare`, `bind_param`, `execute`, `bind_result` o `fetch` fallen; no publica resultats parcials quan la BD retorna un error de lectura. **Cap nou writer ni ús de dades personals.**
+
+**Evidència reproduïda amb fitxers exactes:** `12/12` PHP pur amb dates hivern/estiu/DST; `19/19` Node estructural; `52/52` PHP d'endpoint CLI amb BD simulada i errors de consulta. Test horari, test mock i contracte versionats i connectats al runner/workflow; els `266` asserts previs **SUPERATS PARCIALMENT** per **330 esperats, NO EXECUTATS com a suite íntegra**. `php -n -l` de les fonts del sublot i `node --check` del contracte PASS, SHA verificats. No es poden convertir aquests 83 PASS nous en 330/330 ni en una prova de hosting.
+
+[Detall de l'extensió de preview i recuperació a UC-117](../UC-117/02-previsualitzacio-trobades-2026-10-16.md) · [registre de proves](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md).
+
+**Inalterats / pendents:** compatibilitat de codis històrics `#`, decisió d'alliberament postbaixa, promocions amb net zero (continuen bloquejades al checkout de Redsys fins a decisió), visibilitat del codi al PDF (**PENDENT VALIDACIÓ FISCAL**), correus previs a la transacció, InnoDB/locks reals, execució SQL i integració WEB→PAY/SIF/AEAT. Sense merge, migracions, flags o desplegament.
