@@ -50,6 +50,8 @@ jobs:
             sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php \
             sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php \
             sif/src/Service/InvoiceBeforePaymentService.php \
+            sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php \
+            sif/tests/run-uc069-explicit-e1-no-db.php \
             sif/src/Service/InvoiceBeforePaymentCommandService.php \
             sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php \
             sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php \
@@ -93,6 +95,7 @@ jobs:
           php sif/tests/run-uc069-sapi-consent-no-db.php
           php sif/tests/run-uc069-issue-gate-no-db.php
           php sif/tests/run-uc069-confirmation-no-db.php
+          php -n sif/tests/run-uc069-explicit-e1-no-db.php
           php sif/tests/run-uc069-province-no-db.php
           php sif/tests/run-uc087-operator-xml-pure.php
           php sif/tests/run-uc069-preparation-no-db.php
