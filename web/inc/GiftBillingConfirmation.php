@@ -9,8 +9,12 @@ final class GiftBillingConfirmation
     public static function begin(array $trusted, string $token, array $payer): string
     {
         self::assertGift($trusted, $token);
-        $name = trim((string) ($payer['name'] ?? ''));
-        $document = strtoupper(trim((string) ($payer['document'] ?? '')));
+        // Never turn array-valued POST inputs into the literal word "Array".
+        if (!is_string($payer['name'] ?? null) || !is_string($payer['document'] ?? null)) {
+            throw new RuntimeException('GIFT_DECLARED_PAYER_INVALID');
+        }
+        $name = trim($payer['name']);
+        $document = strtoupper(trim($payer['document']));
         if (strlen($name) < 2 || strlen($name) > 150
             || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/', $name)
