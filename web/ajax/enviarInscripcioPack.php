@@ -21,6 +21,8 @@ include("../MailSMTP.php");
 require_once __DIR__ . '/../inc/PackConfirmationToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
+require_once __DIR__ . '/../inc/PackEnrollmentMoneyAllocator.php';
+require_once __DIR__ . '/../inc/PackEnrollmentPostCommitMailer.php';
 
 function uc015PackRequestPayload(array $request) {
 	$fields = [
@@ -405,10 +407,10 @@ try {
 			$connexio->closeStmt();
 			throw new Exception('',2906);
 		}
-		$preuPack = floatval($preuPackServidor);
+		$preuPackServidor = (string) $preuPackServidor;
 		$connexio->closeStmt();
 
-		$preuCursos = 0.0;
+		// Keep the DB DECIMAL values as text: the allocation is integer-only.
 		$preusCursosServidor = [];
 		foreach ($edicions as $edicioPreu) {
 			if ( $stmtPreuServidor = $connexio->prepare($cnsPreuServidor) ) {
@@ -420,9 +422,7 @@ try {
 					$connexio->closeStmt();
 					throw new Exception('',2907);
 				}
-				$preuCursServidor = round((float) $preuCursServidor, 2);
-				$preuCursos += $preuCursServidor;
-				$preusCursosServidor[] = $preuCursServidor;
+				$preusCursosServidor[] = (string) $preuCursServidor;
 				$connexio->closeStmt();
 			}
 			else {
@@ -434,11 +434,19 @@ try {
 		throw new Exception('',2916);
 	}
 
-	$preuPackCents = (int) round($preuPack * 100);
-	$preuCursosCents = (int) round($preuCursos * 100);
-	if ($preuPackCents < 0 || $preuCursosCents < 0 || $preuPackCents > $preuCursosCents) {
-		throw new Exception('',2906);
+	// The exact commercial split is frozen before any IDPAG or INSERT.
+	try {
+		$packPriceAllocation = PackEnrollmentMoneyAllocator::allocate(
+			$preuPackServidor, $preusCursosServidor
+		);
+	} catch (RuntimeException $priceError) {
+		error_log('UC015_PACK_PRICE_REVIEW_REQUIRED');
+		throw new Exception('', 2906, $priceError);
 	}
+	$preuPackCents = $packPriceAllocation['pack_cents'];
+	$preuCursosCents = $packPriceAllocation['original_cents'];
+	$preuPack = $packPriceAllocation['pack_amount'];
+	$preuCursos = $packPriceAllocation['original_amount'];
 
 	$datai = $edicions[0]->obtenirDataInici()->obtenirText();
 	$dataf = $edicions[count($edicions)-1]->obtenirDataFi()->obtenirText();
@@ -641,41 +649,20 @@ try {
 
 	$subject = "Inscripció al pack ".$titolPack;
 
-	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'inscripcions@prisma.cat';
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subjectMailInsc, $msgInsc);
-
-	$nomFromHead = 'Secretaria PrisMa';
-	$correuFromHead = 'secretaria@prisma.cat';
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$subject2 = "Inscripció al pack ".$titolPack." ".$dataInsc;
-
-	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject2, $missatge);
-
-	$nomTo = 'Secretaria PrisMa';
-	$correuTo = 'inscripcions@prisma.cat';
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject, $missatge);
+	// Prepare the three existing internal notices, but NEVER send before
+	// the N-inscription transaction is committed. A failed INSERT must
+	// not cause an email claiming that the PACK enrollment succeeded.
+	$packDeferredEnrollmentMail = [
+		[$usernameInsc, $passwordInsc, 'Secretaria PrisMa', 'inscripcions@prisma.cat',
+			$nomCognoms, $email, 'Secretaria PrisMa', 'inscripcions@prisma.cat',
+			$subjectMailInsc, $msgInsc],
+		[$username, $password, 'Secretaria PrisMa', 'secretaria@prisma.cat',
+			$nomCognoms, $email, 'PrisMa Secretaria', 'resguard.secretaria@prisma.cat',
+			$subject2, $missatge],
+		[$username, $password, 'Secretaria PrisMa', 'secretaria@prisma.cat',
+			$nomCognoms, $email, 'Secretaria PrisMa', 'inscripcions@prisma.cat',
+			$subject, $missatge],
+	];
 
 	/* ######################################################################### */
 	$nomBD = $textNom->obtenirText();
@@ -738,12 +725,11 @@ try {
 	$packTransactionStarted = true;
 
 	if ( $stmt=$connexio->prepare($insertBD) ) {
-		$stmt->bind_param("dsssssssssssdsdsdddssss", $anyEd, $mesEd, $codiCursEd,
+		$stmt->bind_param("dsssssssssssdsdssddssss", $anyEd, $mesEd, $codiCursEd,
 			$nomBD, $cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
 			$perfilsBD, $titulacionsBD, $telfBD, $comentarisBD, $pagFraccBD, $mailingBD,
 			$preuCurs, $usuariBD, $idPag, $perenne, $conegutBD, $tipusInsc, $observacions);
 
-		$aux = round((float) $preuPack, 2);
 		$totalPackLinesCents = 0;
 		$tipusInsc = 'P';
 		for ( $i=0; $i<count($edicions); $i++ ) {
@@ -759,23 +745,19 @@ try {
 			 * abans d'iniciar la transacció. No es rellegeix la taula preu
 			 * entre la validació comercial i la persistència del PACK.
 			 */
-			$preuCursOriginal = $preusCursosServidor[$i] ?? null;
-			if (!is_numeric($preuCursOriginal)) {
-				throw new Exception('',2916);
+			$priceLine = $packPriceAllocation['lines'][$i] ?? null;
+			if (!is_array($priceLine)) {
+				throw new Exception('', 2916);
 			}
-			$preuCursOriginal = round((float) $preuCursOriginal, 2);
-
-			$preuCurs = round(min($aux, $preuCursOriginal), 2);
-			$aux = round(max(0, $aux - $preuCurs), 2);
-			$totalPackLinesCents += (int) round($preuCurs * 100);
-			$descompteCurs = round(max(0, $preuCursOriginal - $preuCurs), 2);
-			$descomptePct = $preuCursOriginal > 0
-				? round(($descompteCurs / $preuCursOriginal) * 100, 2)
-				: 0.0;
+			$preuCursOriginal = $priceLine['original'];
+			$preuCurs = $priceLine['payable'];
+			$descompteCurs = $priceLine['discount'];
+			$descomptePct = $priceLine['discount_percent'];
+			$totalPackLinesCents += $priceLine['payable_cents'];
 
 			/* Snapshot comercial mínim per no reconstruir ordre/imports després del cobrament. */
 			$observacions = sprintf(
-				'PACK|%s PACK_ORDINAL|%d PACK_BASE|%.2f PACK_DISCOUNT|%.2f PACK_DISCOUNT_PCT|%.2f PACK_TOTAL|%.2f RID|%s RH1|%s',
+				'PACK|%s PACK_ORDINAL|%d PACK_BASE|%s PACK_DISCOUNT|%s PACK_DISCOUNT_PCT|%s PACK_TOTAL|%s RID|%s RH1|%s',
 				$idPack,
 				$i + 1,
 				$preuCursOriginal,
@@ -797,7 +779,7 @@ try {
 			);
 		}
 
-		if ((int) round($aux * 100) !== 0 || $totalPackLinesCents !== $preuPackCents) {
+		if ($totalPackLinesCents !== $preuPackCents) {
 			throw new Exception('',2915);
 		}
 
@@ -819,6 +801,21 @@ try {
 	$hashIdInserit = uc015PackConfirmationHash($idInserit, $keyEncr);
 
 	echo $hashIdInserit;
+
+	// The primary enrollment is now durable. SMTP cannot create a false
+	// enrollment confirmation on rollback, and failures are review-only.
+	$packDevSmtpMock = getenv('SIF_ENV') === 'development'
+		&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'mock';
+	$packNoticeResults = PackEnrollmentPostCommitMailer::deliver(
+		$packEnrollmentCommitted,
+		$packDeferredEnrollmentMail,
+		static fn (array $args): MailSMTPComvive => new MailSMTPComvive(...$args),
+		$packDevSmtpMock
+	);
+	if ($packNoticeResults['failed'] > 0) {
+		// No PII or credentials in logs; do not roll back a committed PACK.
+		error_log('UC015_PACK_POSTCOMMIT_MAIL_REVIEW failed=' . $packNoticeResults['failed']);
+	}
 
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
