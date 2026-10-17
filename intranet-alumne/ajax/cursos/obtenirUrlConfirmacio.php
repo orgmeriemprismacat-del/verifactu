@@ -24,9 +24,15 @@ try {
     $root=getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
     $codeRoot=is_string($root)?realpath($root):false;
     $portalRoot=realpath(dirname(__DIR__, 2));
-    if ($codeRoot===false||!str_starts_with($codeRoot,'/')
+    $configuredPublicRoot=$_SERVER['DOCUMENT_ROOT']??null;
+    $publicRoot=is_string($configuredPublicRoot)&&$configuredPublicRoot!==''
+        ?realpath($configuredPublicRoot):false;
+    if (($configuredPublicRoot!==null&&$configuredPublicRoot!==''&&$publicRoot===false)
+        ||$codeRoot===false||!str_starts_with($codeRoot,'/')
         ||$portalRoot===false||$codeRoot===$portalRoot
-        ||str_starts_with($codeRoot,$portalRoot.'/')) {
+        ||str_starts_with($codeRoot,$portalRoot.'/')
+        ||($publicRoot!==false&&($codeRoot===$publicRoot
+            ||str_starts_with($codeRoot,rtrim($publicRoot,'/').'/')))) {
         throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
     }
     // Private directories alone do not make individual PHP files private:
@@ -39,7 +45,9 @@ try {
         'CourseCheckoutToken.php'] as $file) {
         $target=realpath($codeRoot.'/'.$file);
         if ($target===false||!is_file($target)||!is_readable($target)
-            ||$target===$portalRoot||str_starts_with($target,$portalRoot.'/')) {
+            ||$target===$portalRoot||str_starts_with($target,$portalRoot.'/')
+            ||($publicRoot!==false&&($target===$publicRoot
+                ||str_starts_with($target,rtrim($publicRoot,'/').'/')))) {
             throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
         }
         $privateFiles[$file]=$target;
