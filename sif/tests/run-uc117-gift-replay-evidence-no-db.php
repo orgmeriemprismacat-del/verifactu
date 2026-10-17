@@ -11,6 +11,7 @@ $entitlement = [
     'UUID_ENTITLEMENT' => '00000000-0000-4000-8000-000000000001',
     'ENTITLEMENT_TYPE' => 'GIFT',
     'STATUS' => 'RESERVED',
+    'RESERVED_AT' => '2026-10-17 11:59:59',
     'CONSUMED_AT' => null,
     'CONSUMED_UUID_OPERATION' => null,
 ];
@@ -31,6 +32,7 @@ $consume = array_replace($reservation, [
 ]);
 $cases = [
     ['valid reservation', static fn() => Evidence::assertReserved($entitlement, $reservation, 'synthetic-idempotency'), true],
+    ['reservation missing timestamp', static fn() => Evidence::assertReserved(array_replace($entitlement, ['RESERVED_AT'=>null]), $reservation, 'synthetic-idempotency'), false],
     ['reservation missing event', static fn() => Evidence::assertReserved($entitlement, null, 'synthetic-idempotency'), false],
     ['reservation wrong causation', static fn() => Evidence::assertReserved($entitlement, $reservation, 'another-intent'), false],
     ['reservation failed event', static fn() => Evidence::assertReserved($entitlement, array_replace($reservation, ['RESULT'=>'FAILED']), 'synthetic-idempotency'), false],
