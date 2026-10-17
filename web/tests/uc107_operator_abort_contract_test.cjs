@@ -63,7 +63,10 @@ has('UC106 journal wrong engine or missing refuses operator',
     'UC107_OPERATOR_UC106_JOURNAL_REQUIRED');
 has('UC106 evidence scoped to matching academic GET_LOCK',
     'j.ACADEMIC_LOCK_KEY=?');
-has('UC106 review incident cannot be bypassed', "j.STATE='REVIEW_REQUIRED'");
+has('UC106 STARTED or REVIEW_REQUIRED is unresolved even with missing IDPAG',
+    "j.STATE IN ('STARTED','REVIEW_REQUIRED')");
+has('UC106 pending state without original IDPAG cannot be silently ignored',
+    "ANY UC106 STARTED is an unresolved durable attempt");
 has('UC106 exact reserved original IDPAG cannot be bypassed',
     'j.IDPAG IS NOT NULL AND j.IDPAG=?');
 has('UC106 persisted active academic enrollment cannot be bypassed',

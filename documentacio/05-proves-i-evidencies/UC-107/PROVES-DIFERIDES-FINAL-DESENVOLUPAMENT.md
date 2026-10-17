@@ -116,3 +116,22 @@ a PASS. L'operador ha de revisar manualment
 els registres acadèmics, UC106, SMTP,
 Redsys i PAY/SIF abans d'autoritzar
 una operació d'avortament.
+
+## Addenda final · caiguda entre checkpoint UC106 i rebut UC107
+
+Afegir als escenaris `UC107-FIN-09`,
+`UC107-FIN-15` i `UC107-FIN-16`
+**quan acabi el desenvolupament**:
+l'UC106 journal queda `STARTED` amb
+IDPAG reservat, però el rebut UC107 encara
+`STARTED` amb IDPAG NULL (caiguda de
+la sessió després del checkpoint UC106
+i abans del rebut). Esperat: cap
+`--commit-abort` autoritzat, consulta
+diagnòstica 10 informativa, cap reintent
+automàtic ni reenviament SMTP.
+Comprovar també UC106 `STARTED`
+sense IDPAG, `REVIEW_REQUIRED` sense
+IDPAG, i `PERSISTED` històric D/M
+amb IDPAG diferent.
+**NO EXECUTAR ARA.**

@@ -146,15 +146,18 @@ try {
         }
         $stmt->close();
         // Historic PERSISTED journals for D/M withdrawals must not
-        // automatically veto a new legitimate academic edition/re-entry.
-        // Block an exact original IDPAG, an unresolved REVIEW_REQUIRED
-        // record, or an active 0/1 enrollment linked by that UC106 journal.
+        // automatically veto a legitimate new academic re-entry.
+        // But ANY UC106 STARTED is an unresolved durable attempt, even if
+        // the UC107 receipt was still STARTED with IDPAG NULL when the
+        // UC106 journal independently reserved an IDPAG. In that crash
+        // window the previous exact-IDPAG comparison was always NULL.
+        // REVIEW_REQUIRED is also unresolved, irrespective of IDPAG.
         $stmt = $db->prepare(
             "SELECT EXISTS(
                SELECT 1 FROM course_enrollment_attempt_journal j
                LEFT JOIN inscripcions i ON i.ID=j.ID_INSC
                WHERE j.ACADEMIC_LOCK_KEY=?
-                 AND (j.STATE='REVIEW_REQUIRED'
+                 AND (j.STATE IN ('STARTED','REVIEW_REQUIRED')
                       OR (j.IDPAG IS NOT NULL AND j.IDPAG=?)
                       OR (i.ID IS NOT NULL
                           AND (i.`INSC CURS`='0' OR i.`INSC CURS`='1')))

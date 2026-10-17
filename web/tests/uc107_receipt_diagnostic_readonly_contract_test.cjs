@@ -23,7 +23,7 @@ assert.match(source, /ACADEMIC_KEYS_WITH_MULTIPLE_UNRETIRED_RECEIPTS/);
 assert.match(source, /RETIRED_WITH_ENROLLMENT_OR_BEARER/);
 assert.match(source, /INDIVIDUAL_PENDING_WITH_UC106_EVIDENCE/);
 assert.match(source, /course_enrollment_attempt_journal/);
-assert.match(source, /j\.STATE='REVIEW_REQUIRED'/);
+assert.match(source, /j\.STATE IN \('STARTED','REVIEW_REQUIRED'\)/);
 assert.match(source, /j\.IDPAG=r\.IDPAG/);
 assert.match(source, /STATUS <> 'RECONCILED_ABORTED'/);
 // Read-only predicates may reference private columns, but the *outer*

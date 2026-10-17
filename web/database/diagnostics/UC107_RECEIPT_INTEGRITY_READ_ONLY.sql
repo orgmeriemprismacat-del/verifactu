@@ -99,7 +99,7 @@ WHERE r.CHANNEL IN ('CURS', 'USOC', 'TALLER')
       LEFT JOIN inscripcions i ON i.ID=j.ID_INSC
       WHERE j.ACADEMIC_LOCK_KEY=r.ACADEMIC_KEY
         AND (
-             j.STATE='REVIEW_REQUIRED'
+             j.STATE IN ('STARTED','REVIEW_REQUIRED')
              OR (r.IDPAG IS NOT NULL AND j.IDPAG=r.IDPAG)
              OR (i.ID IS NOT NULL
                  AND (i.`INSC CURS`='0' OR i.`INSC CURS`='1'))

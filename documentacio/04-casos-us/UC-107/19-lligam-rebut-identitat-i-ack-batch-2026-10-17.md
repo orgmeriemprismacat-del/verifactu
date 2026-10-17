@@ -771,3 +771,48 @@ desplegaments **NO VERIFICATS**. El CLI
 `--read-only` i `--commit-abort` **NO
 S'HAN EXECUTAT**; cap dada ni registre fiscal
 ha estat alterat.
+
+## Correcció del fals negatiu UC106 STARTED sense IDPAG coincident
+
+S'ha corregit un defecte identificat al predicat de
+reconciliació introduït en aquesta mateixa PR:
+un `course_enrollment_attempt_journal` amb
+`STATE='STARTED'` podia contenir una
+reserva `IDPAG` pròpia, mentre que el rebut
+UC107 encara constava `STARTED / IDPAG NULL`
+per una caiguda entre les dues escriptures.
+La comparació anterior `j.IDPAG = ?` amb
+paràmetre NULL no trobava la reserva i
+`REVIEW_REQUIRED` no incloïa `STARTED`.
+El CLI podia indicar falsament que l'intent
+UC107 era apte per a l'avortament.
+
+**Solució executiva:** els journals UC106
+`STATE IN ('STARTED','REVIEW_REQUIRED')` per la
+mateixa clau acadèmica impedeixen ara
+`--commit-abort`, **amb independència de
+l'IDPAG i de si existeix una matrícula**.
+La condició precedent per `PERSISTED` amb
+`IDPAG` exacte o matrícula encara
+activa `0/1` continua igual. Un històric
+`PERSISTED` amb baixa D/M i `IDPAG`
+diferent no és automàticament una duplicitat
+del nou intent.
+
+**Cost conscient de seguretat:** si hi ha
+un journal UC106 `STARTED` antic que no
+s'ha resolt, el CLI UC107 continuarà marcant
+el cas com a pendent; no es crea cap nou
+estat `RESOLVED` UC106 sense una decisió
+aprovada. És preferible aturar l'avortament
+a declarar absència d'evidència que no
+es pot demostrar. Caldrà revisar i
+resoldre el journal UC106 i els efectes
+SMTP/pagament amb l'equip en una
+fase operativa separada.
+
+La consulta diagnòstica 10 s'alinea amb
+aquesta política, i els contractes
+estàtics comproven els dos estats.
+**Cap prova PHP/Node/MySQL ni conciliació
+real executada.**
