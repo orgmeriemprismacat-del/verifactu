@@ -1,5 +1,7 @@
 # UC-016 — Pagament de grup (GRUP)
 
+> **REVALIDACIÓ SELECTIVA DEL 17/10/2026 — [dossier 23](23-consolidacio-selectiva-main-2026-10-17.md).** S'ha publicat una **candidata en branca**, sense merge ni deploy, que reuneix els guards de #1051, el retorn PACK read-only de #1006, el ledger de correu de #1017, les defenses F-01 de #856 i la vista WEB de #1078. Els serveis GRUP centrals de #976 comprovats són ja byte-idèntics a main i no s'han duplicat. **SUPERADA PARCIALMENT** qualsevol lectura dels apartats històrics següents que afirmi que aquests canvis continuen sense una candidata conjunta; **continua cert que NO estan integrats a main**. Multi-receptor fiscal, proves natives/entorn i GO segueixen pendents. [Evidència estàtica separada](../../05-proves-i-evidencies/UC-016/2026-10-17-consolidacio-selectiva-static.json).
+
 **Estat al 17/10/2026:** circuit WEB/PAY en consolidació, **UC global NO TANCADA · NO-GO PRE/PROD**. No s'ha autoritzat activar el tall GRUP, fer merge de branques grans, publicar una release ni migrar dades.
 
 ## Fonts de veritat i vigència
