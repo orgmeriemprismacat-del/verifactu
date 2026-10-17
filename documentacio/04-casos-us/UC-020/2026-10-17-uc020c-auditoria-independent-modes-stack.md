@@ -15,7 +15,7 @@
 4. Workflow `.github/workflows/uc020c-temporal-offline.yml`: lints i tests independents, incloent la property nativa nova i les cinc línies additives del plan #978; cap execució acreditada de GitHub Actions ni activació d'entorn.
 5. `sif/tests/Offline/README.md` actualitzat amb l'estat i la justificació dels executors independents.
 
-## Defecte/decisió del front propietari, sense patch competidor
+[Evidència nativa de la prova de propietats](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020c-amount-fixed-property-native.md)\n\n## Defecte/decisió del front propietari, sense patch competidor
 
 **#1097, possible regressió de precedència TIPUS15:** `web/inc/CourseRegistrationPromotionGuard.php` admet dins `validateStackedUnique()` 11..99, sense exclusió del 15. `CourseRegistrationPriceGuard::assertEntitlement()` denega tipus 15 només quan es marquen opcions documentals; el front #1052 sí que conté una prohibició explícita `COURSE_TEMPORAL_TYPE15_PRECEDENCE_UNRESOLVED` per al 15 amb UNIQUE. **No es pot considerar validada la prioritat TIPUS15; cal un test negatiu amb TIPUS15 sense checkboxes, UNIQUE ACUM1, sense IDPAG/SMTP/claim, i una decisió comercial expressa**. Defecte, fitxer i prova requerits comunicats en [comentari a #1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097#issuecomment-6234574713). No modificar els propietaris #1097/#1052/#963 des d'aquesta PR.
 
