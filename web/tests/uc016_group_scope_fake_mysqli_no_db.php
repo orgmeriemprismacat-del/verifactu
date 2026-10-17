@@ -353,5 +353,80 @@ foreach ([
     });
 }
 
+// A signed SIF response may still contain a malformed echo. Reject coercible
+// fields before constructing Redsys MerchantParameters; no DB/bank involved.
+$validEcho = [
+    'ds_order' => '123456789012', 'uuid_intent' => '2d37bf6e-bb5d-4f4f-a4d0-d147dba67911',
+    'idpag' => 950, 'source_type' => 'GRUP', 'expected_amount' => '50.00',
+    'amount' => '50.00', 'currency' => 'EUR', 'terminal' => '1',
+    'status' => 'PENDING',
+];
+foreach ([
+    'normal SIF int IDPAG' => $validEcho,
+    'canonical string IDPAG' => array_replace($validEcho, ['idpag' => '950']),
+    'short bank order' => array_replace($validEcho, ['ds_order' => '1234']),
+] as $name => $intent) {
+    $test('SIF group response accepts ' . $name, static function () use ($intent, $check): void {
+        $check(GroupBillingScopeReader::groupIntentEchoMatches($intent, 950, '50.00', '1'),
+            'valid canonical SIF intent was rejected');
+    });
+}
+$badEcho = [
+    'json float IDPAG' => ['idpag' => 950.0],
+    'json bool IDPAG' => ['idpag' => true],
+    'json array IDPAG' => ['idpag' => [950]],
+    'json null IDPAG' => ['idpag' => null],
+    'empty IDPAG' => ['idpag' => ''],
+    'prefixed zero IDPAG' => ['idpag' => '0950'],
+    'padded IDPAG' => ['idpag' => ' 950 '],
+    'exponent IDPAG' => ['idpag' => '9.5e2'],
+    'negative IDPAG' => ['idpag' => -950],
+    'wrong IDPAG' => ['idpag' => 951],
+    'wrong type' => ['source_type' => 'PACK'],
+    'empty type' => ['source_type' => ''],
+    'type as array' => ['source_type' => ['GRUP']],
+    'amount mismatch' => ['amount' => '50.01'],
+    'expected amount mismatch' => ['expected_amount' => '50.01'],
+    'numeric amount' => ['amount' => 50.00],
+    'numeric expected amount' => ['expected_amount' => 50],
+    'whitespace amount' => ['amount' => '50.00 '],
+    'wrong currency' => ['currency' => 'USD'],
+    'array currency' => ['currency' => ['EUR']],
+    'numeric terminal' => ['terminal' => 1],
+    'whitespace terminal' => ['terminal' => ' 1'],
+    'wrong terminal' => ['terminal' => '2'],
+    'completed instead of pending' => ['status' => 'PROCESSED'],
+    'array status' => ['status' => ['PENDING']],
+    'missing UUID' => ['uuid_intent' => null],
+    'empty UUID' => ['uuid_intent' => '   '],
+    'array UUID' => ['uuid_intent' => ['uuid']],
+    'bank order exponent' => ['ds_order' => '12e5'],
+    'bank order spaces' => ['ds_order' => ' 1234 '],
+    'bank order array' => ['ds_order' => ['123456789012']],
+    'bank order too long' => ['ds_order' => '1234567890123'],
+];
+foreach ($badEcho as $name => $replace) {
+    $test('SIF group response rejects ' . $name, static function () use ($validEcho, $replace, $check): void {
+        $intent = array_replace($validEcho, $replace);
+        $before = $intent;
+        $check(!GroupBillingScopeReader::groupIntentEchoMatches($intent, 950, '50.00', '1'),
+            'unsafe/mismatched SIF echo admitted');
+        $check($intent === $before, 'echo guard unexpectedly changed the response');
+    });
+}
+foreach ([
+    'wrong expected IDPAG' => [951, '50.00', '1'],
+    'zero expected IDPAG' => [0, '50.00', '1'],
+    'wrong requested amount' => [950, '50.01', '1'],
+    'blank requested amount' => [950, '', '1'],
+    'wrong terminal config' => [950, '50.00', '2'],
+    'blank terminal config' => [950, '50.00', ''],
+] as $name => [$idpag, $amount, $terminal]) {
+    $test('SIF group response rejects ' . $name, static function () use ($validEcho, $idpag, $amount, $terminal, $check): void {
+        $check(!GroupBillingScopeReader::groupIntentEchoMatches($validEcho, $idpag, $amount, $terminal),
+            'contradictory requested state admitted');
+    });
+}
+
 printf("UC-016 full scope fake mysqli: PASS %d / FAIL %d\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);
