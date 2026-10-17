@@ -27,7 +27,8 @@ $job = [
     'RESULT_JSON' => json_encode(['ok' => true, 'uuid_payment' => $A, 'uuid_factura' => $B]),
 ];
 $charge = [['UUID_PAYMENT' => $A, 'DS_ORDER' => $order, 'IDPAG' => 950,
-    'IMPORT' => '80.00', 'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED']];
+    'IMPORT' => '80.00', 'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
+    'METODE'=>'REDSYS', 'SOURCE_CHANNEL'=>'REDSYS', 'PROVIDER_REF'=>$order]];
 $allocation = [
     ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $B, 'IMPORT_ASSIGNAT' => '30.00', 'ESTAT_FACTURA' => 'ISSUED'],
     ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA' => 'ISSUED'],
@@ -167,4 +168,18 @@ checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
 checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
     'pack'=>['ID_PACK'=>17], 'items'=>[],
     ], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
+// A numerically matching CHARGE must belong to this very Redsys order;
+// the settlement writer requires all three fields, not just DS_ORDER/IDPAG.
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_replace($charge[0], ['METODE'=>'TRANSFER'])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_replace($charge[0], ['SOURCE_CHANNEL'=>'INTRANET'])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_replace($charge[0], ['PROVIDER_REF'=>'123456789013'])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_diff_key($charge[0], ['METODE'=>true])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_diff_key($charge[0], ['SOURCE_CHANNEL'=>true])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_diff_key($charge[0], ['PROVIDER_REF'=>true])], $allocation);
 echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";

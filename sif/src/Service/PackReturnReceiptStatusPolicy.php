@@ -124,9 +124,14 @@ final class PackReturnReceiptStatusPolicy
             || strtolower((string) ($result['uuid_factura'] ?? '')) !== $jobInvoice
             || count($charges) !== 1 || count($allocations) < 1) return $out('REVIEW');
         $charge = $charges[0];
+        // Same economic origin contract as InvoiceService::settleSharedConfirmedReceipt:
+        // matching money, order and IDPAG do not prove a real Redsys CHARGE.
         if (strtolower(trim((string) ($charge['UUID_PAYMENT'] ?? ''))) !== $jobPayment
             || ($charge['DS_ORDER'] ?? null) !== $order
             || (string) ($charge['IDPAG'] ?? '') !== (string) $idpag
+            || ($charge['METODE'] ?? null) !== 'REDSYS'
+            || ($charge['SOURCE_CHANNEL'] ?? null) !== 'REDSYS'
+            || ($charge['PROVIDER_REF'] ?? null) !== $order
             || strtoupper(trim((string) ($charge['TIPUS_MOVIMENT'] ?? ''))) !== 'CHARGE'
             || strtoupper(trim((string) ($charge['ESTAT'] ?? ''))) !== 'CONFIRMED'
             || self::cents($charge['IMPORT'] ?? null) !== $expected) return $out('REVIEW');

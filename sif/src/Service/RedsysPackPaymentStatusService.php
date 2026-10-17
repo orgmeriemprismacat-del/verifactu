@@ -50,7 +50,7 @@ final class RedsysPackPaymentStatusService
         // callback or a nonterminal worker. Otherwise a contradictory CHARGE
         // could be displayed as a bank rejection or a fresh PENDING attempt.
         $statement = $db->prepare(
-            "SELECT UUID_PAYMENT, DS_ORDER, IDPAG, IMPORT, TIPUS_MOVIMENT, ESTAT
+            "SELECT UUID_PAYMENT, DS_ORDER, IDPAG, IMPORT, METODE, SOURCE_CHANNEL, PROVIDER_REF, TIPUS_MOVIMENT, ESTAT
                FROM payment_transaction
               WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
               ORDER BY UUID_PAYMENT LIMIT 2"

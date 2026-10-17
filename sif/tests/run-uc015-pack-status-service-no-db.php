@@ -66,7 +66,8 @@ namespace {
         'UUID_PAYMENT'=>$a, 'UUID_FACTURA'=>$b,
         'RESULT_JSON'=>json_encode(['ok'=>true, 'uuid_payment'=>$a, 'uuid_factura'=>$b])];
     $db->charge = [['UUID_PAYMENT'=>$a, 'DS_ORDER'=>'123456789012', 'IDPAG'=>950,
-        'TIPUS_MOVIMENT'=>'CHARGE', 'ESTAT'=>'CONFIRMED', 'IMPORT'=>'80.00']];
+        'TIPUS_MOVIMENT'=>'CHARGE', 'ESTAT'=>'CONFIRMED', 'IMPORT'=>'80.00',
+        'METODE'=>'REDSYS', 'SOURCE_CHANNEL'=>'REDSYS', 'PROVIDER_REF'=>'123456789012']];
     $db->allocations = [
         ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b, 'IMPORT_ASSIGNAT'=>'30.00', 'ESTAT_FACTURA'=>'ISSUED'],
         ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$c, 'IMPORT_ASSIGNAT'=>'50.00', 'ESTAT_FACTURA'=>'ISSUED'],
@@ -102,6 +103,8 @@ namespace {
         && $status['document_status'] === 'NOT_CHECKED', 'exact verified intent and PDF unavailable');
     uc015StatusCheck(count($db->queries) === 4, 'signed custody plus three ledger SELECT statements');
     uc015StatusCheck(str_contains($db->queries[2], 'pa.TIPUS_ASSIGNACIO'), 'query original assignment type');
+    uc015StatusCheck(str_contains($db->queries[1], 'METODE, SOURCE_CHANNEL, PROVIDER_REF'),
+        'receipt SELECT includes the authoritative Redsys payment origin');
     uc015StatusCheck(str_contains($db->queries[1], 'BINARY DS_ORDER = BINARY ?'),
         'case-sensitive physical DS_ORDER');
     uc015StatusCheck(!preg_match('/\b(INSERT|UPDATE|DELETE)\b/i', implode(' ', $db->queries)),
@@ -215,6 +218,24 @@ namespace {
     uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
         'invalid frozen PACK snapshot must reject positive return');
     $db->intent = $saved;
+    // Money/UUID agreement alone is not Redsys payment-origin evidence.
+    // A forged/legacy foreign channel must never yield a confirmed receipt.
+    $savedCharge = $db->charge;
+    foreach ([
+        ['METODE'=>'TRANSFER'],
+        ['SOURCE_CHANNEL'=>'INTRANET'],
+        ['PROVIDER_REF'=>'123456789013'],
+    ] as $bad) {
+        $db->charge = [array_replace($savedCharge[0], $bad)];
+        uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+            'wrong Redsys economic origin must be reviewed');
+    }
+    foreach (['METODE', 'SOURCE_CHANNEL', 'PROVIDER_REF'] as $absent) {
+        $db->charge = [array_diff_key($savedCharge[0], [$absent => true])];
+        uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+            'missing Redsys economic origin must be reviewed');
+    }
+    $db->charge = $savedCharge;
     // Signed custody from the shared Redsys ingress journal is authoritative
     // when present, but older pre-journal receipts remain readable.
     $hash = str_repeat('a', 64);

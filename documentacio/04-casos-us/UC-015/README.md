@@ -1,5 +1,7 @@
 # UC-015 — Comprar pack
 
+**17/10/2026 — Identitat econòmica del CHARGE PACK:** el retorn PAY–SIF comprova `METODE=REDSYS`, `SOURCE_CHANNEL=REDSYS` i `PROVIDER_REF=DS_ORDER` abans d'exposar `CONFIRMED`, igual que el liquidador compartit. Regressions negatives per origen absent o aliè; cinc runners locals **204/204 PASS** sobre blobs exactes, sense MySQL/Redsys real. [Dossier, proves i límits](20-retorn-pack-contracte-origen-redsys-2026-10-17.md). No és un GO de release ni merge.
+
 **17/10/2026 — Custòdia Redsys signada (UC015-SIGNED-CUSTODY-01):** el retorn PACK consulta el registre compartit `redsys_signed_callback_evidence`, només amb SELECT; discrepàncies, múltiples registres o `REVIEW_REQUIRED` impedeixen mostrar falsos `CONFIRMED` i donen `REVIEW`. [Dossier i regressions](19-retorn-pack-custodia-signada-2026-10-17.md). **191/191 comprovacions locals PASS** en cinc runners sense BD, no és E2E.
 
 **17/10/2026 — Retorn PACK sense callback (UC015-PENDING-UTC-01):** el lector no torna `PENDING` per un intent `PROCESSING/PROCESSED` sense notificació, ni per una data UTC explícita impossible o caducada; qualsevol incoherència retorna `REVIEW`. [Auditoria, fitxers i proves](18-retorn-pack-intent-pending-utc-2026-10-17.md). Proves locals exactes en subconjunt sense BD: **180/180 comprovacions PASS** entre cinc runners; CI, MySQL/Redsys/E2E/hosting continuen NO EXECUTATS.
