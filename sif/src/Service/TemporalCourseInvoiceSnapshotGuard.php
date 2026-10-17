@@ -153,6 +153,11 @@ final class TemporalCourseInvoiceSnapshotGuard
         if ($paymentAmount <= 0 || $paymentAmount > $net) {
             throw SifException::conflict('Frozen stacked receipt amount invalid');
         }
+        $paidBefore = isset($payment['paid_before'])
+            ? self::cents($payment['paid_before']) : 0;
+        if ($paymentAmount + $paidBefore > $net) {
+            throw SifException::conflict('Stacked receipt exceeds frozen contract coverage');
+        }
         if ($paymentAmount < $net
             && (!array_key_exists('contract_total', $payment)
                 || !array_key_exists('paid_before', $payment))) {
