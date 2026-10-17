@@ -23,6 +23,10 @@ on:
       - 'web/templates/inscripcions/enviamentInscripcioCurt.php'
       - 'web/scripts/audit-course-promotion-claims.php'
       - 'web/tests/uc020d_*'
+      - 'web/tests/uc020c_*'
+      - 'sif/tests/Offline/Uc020c*'
+      - '00-control/01-governanca/DEC-UC020C-2026-10-17-02.md'
+      - '00-control/01-governanca/registre-decisions.md'
       - 'web/tests/run-uc020d-*'
       - 'web/database/preflight/2026_10_17_uc020d_snapshot_schema_readonly.sql'
       - 'sif/config/pay-domain-deployment.json'
@@ -39,6 +43,13 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Set up exact PHP CLI
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: none
+          coverage: none
+          extensions: pdo
       - name: Versions
         run: |
           php -v
@@ -66,6 +77,14 @@ jobs:
             web/tests/uc020d_single_coupon_acum_pure_test.php \
             web/tests/uc020d_personal_acum_preview_pure_test.php \
             web/tests/uc020c_stacked_checkout_plan_pure_test.php \
+            web/tests/uc020c_sequential_quote_offline_test.php \
+            web/tests/uc020c_stacked_writer_mysqli_offline_test.php \
+            sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php \
+            sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php \
+            sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php \
+            sif/src/Exception/SifException.php \
+            sif/src/Service/CourseInstallmentDiscountAllocator.php \
+            sif/src/Service/CourseInstallmentDiscountComponentsAllocator.php \
             sif/src/Repository/TemporalCourseSnapshotPolicy.php \
             sif/src/Repository/TemporalCourseSnapshotReader.php \
             sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php \
@@ -90,6 +109,16 @@ jobs:
           php -n web/tests/run-uc020d-pure.php
           php -n web/tests/run-uc020d-claim-audit-pure.php
           php -n web/tests/uc117_meeting_promotion_preview_test.php
+      - name: Approved ACUM0/1 quote and WEB immutable double-snapshot regressions
+        run: |
+          php -n web/tests/uc020c_sequential_quote_offline_test.php
+          php -n web/tests/uc020c_stacked_checkout_plan_pure_test.php
+          php -n web/tests/uc020c_stacked_writer_mysqli_offline_test.php
+      - name: PAY/SIF dual commercial and final fiscal guard regressions
+        run: |
+          php sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
+          php sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
+          php sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
       - name: Static wiring and staged manifest checks
         run: |
           node --check web/js1619773569/mostrarInscripcions.min.js
