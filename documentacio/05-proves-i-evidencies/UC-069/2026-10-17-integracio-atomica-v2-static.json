@@ -80,5 +80,38 @@
     ],
     "verified_as": "source DDL/contract only; physical schema, applied migrations and transaction behavior not checked",
     "audit_repository_main_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2"
+  },
+  "consent_domain_boundary": {
+    "status": "SOURCE_REVIEW_PASS_NATIVE_TESTS_PENDING",
+    "finding": "Signed HTTP validator previously required true but omitted it from command context; direct PHP callers could confirm by fingerprint alone.",
+    "validator_blob": "e9503f1bd8682a1260df65f8f9222e205f72ab86",
+    "command_blob": "9f5cf3a0155f7294c233af3d382ddf4128b77a7f",
+    "native_test_blob": "fe9bb5ff0ddc6c525aa681096b8a1e7118427a0c",
+    "fix": [
+      "forward verified literal true only after strict HTTP validation",
+      "re-check strict true at domain command before legacy DB reads",
+      "strip consent from immutable preparation context before fingerprint reconstruction",
+      "leave preview read-only and without implied acceptance",
+      "extend existing validator/MySQL fixtures and new native no-DB 9-case runner"
+    ],
+    "static_checks": {
+      "passed": 8,
+      "failed": 0,
+      "nature": "GitHub source inspection, not execution of PHP tests"
+    },
+    "native_runner": {
+      "expected_cases": 9,
+      "status": "NOT_EXECUTED",
+      "command": "php -n sif/tests/run-uc069-direct-command-consent-no-db.php"
+    },
+    "ci": {
+      "observed_run_id": 38991636215,
+      "php82_job": 117275094903,
+      "php84_job": 117275095003,
+      "steps_each": 0,
+      "result": "failure_without_steps",
+      "interpretation": "no PHP test execution accredited"
+    },
+    "no_merge_or_activation": true
   }
 }
