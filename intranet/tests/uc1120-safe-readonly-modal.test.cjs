@@ -44,4 +44,17 @@ check(!js.includes('guardarDadesPagament_ConsultaInformacio.php') &&
 check(!page.includes('<script src="/js/alumnes-mostrar-alumne.min.js'), 'No legacy minified writer promoted');
 check(!api.includes('UPDATE inscripcions') && !api.includes('INSERT INTO') &&
     !api.includes('DELETE FROM'), 'Detail endpoint makes no mutations');
+check(page.includes('id="uc1120-discount-document-form"') &&
+    page.includes('autocomplete="off"'), 'Exact-document administrative form is not a public search');
+check(page.includes('/js/uc116-descompte-consulta.js?ver=uc116-3'), 'Asset version matches new scoped client');
+check(js.includes("request('search_document'") &&
+    js.includes('documentInput.value.trim() !== documentValue'), 'Search input binds to latest response');
+check(js.includes('directForm.requestSubmit()'), 'Search selection reuses canonical per-ID reader');
+check(api.includes("LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/mostrar-alumne/')"),
+    'Broad lookup requires the existing Consulta alumne page permission');
+check(api.includes("UC116DiscountSummaryAccess::assertCsrf(") && api.includes("UC116DiscountSummaryAccess::actor("),
+    'Search does not bypass metadata-role and CSRF checks');
+check(reader.includes('WHERE DNI=? ORDER BY ID DESC LIMIT 21'), 'Exact prepared lookup with bounded results');
+check(reader.includes(" 'id_insc' =>") && !reader.includes(" 'dni' =>"),
+    'Lookup response contains only enrollment selectors, not document identifier');
 console.log(`UC1120 static contract: ${count} PASS / 0 FAIL`);
