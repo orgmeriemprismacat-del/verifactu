@@ -13,7 +13,7 @@ const policy = read('sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php'
 const builder = read('sif/src/Service/LegacyCourseInvoicePayloadBuilder.php');
 const guard = read('sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php');
 const config = read('sif/config/environments/development.runtime-secrets.example.ini');
-const wf = read('.github/workflows/uc020c-temporal-offline.yml');
+const wf = read('.github/workflows/uc020cd-stacked-offline.yml');
 let n = 0;
 const check = (yes, label) => { assert.ok(yes, label); ++n; };
 check(repo.includes("getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1'")
