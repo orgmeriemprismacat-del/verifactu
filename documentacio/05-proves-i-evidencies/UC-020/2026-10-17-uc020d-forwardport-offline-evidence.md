@@ -220,3 +220,8 @@ Els SHA fixen el **fitxer de cada pas**, no necessàriament l'últim HEAD compos
 **Test mock executa un endpoint exactament idèntic al de GitHub**, amb inclusions i driver sintètics carregats en un directori temporal i eliminats; comprova error 400 sense incloure DB, 500 neutre per prepare/bind/execute/bind_result/fetch, i 500 per excepció en tancament, amb zero exposició de llistes parcials. El recompte nou és `101` (52 anteriors +49 asserts i escenaris). Resultats de PHP i Node són de naturalesa diferent; no sumar-los com a proves E2E.
 
 **Runner `web/tests/run-uc020d-pure.php` ha estat actualitzat a 379 assertions previstes, NO EXECUTAT com a conjunt físic.** GitHub Actions no acredita la seva execució mentre els jobs no tinguin passos efectivament completats. No hi ha proves PHP-FPM/HTTP, MySQL, concurrència, SMTP, Redsys/PAY, SIF/AEAT, PDF, desplegament ni canvi de dades. No s'ha alterat cap flag, DDL, FTP ni PR aliena.
+
+
+### CI del HEAD posterior al lot de neteja de recursos
+
+Al commit de README `cb40bf9636d3e2a4e80e7feafafb55b582b557ff`, run GitHub Actions `38990918430` (**UC020d forward-port pure checks**) amb job `117272916288` indica `conclusion=failure`, però la lectura directa del job ha tornat `steps=[]`. **CI NO EXECUTAT / NO VERIFICABLE per a les proves PHP i Node**, no un FAIL funcional d'una suite que s'hagi executat. No s'ha fet cap rerun cec. Els PASS acotats d'aquest informe procedeixen exclusivament de l'execució local independent amb SHA dels blobs, no de CI.
