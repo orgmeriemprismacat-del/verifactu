@@ -12,6 +12,7 @@ on:
       - 'web/Edicio.php'
       - 'web/EdicioPack.php'
       - 'web/tests/uc016_group_pack_edition_constructor_contract_no_db.php'
+      - 'web/tests/uc016_group_pack_preview_scope_no_db.php'
       - 'web/inc/PayPackReturnContext.php'
       - 'web/inc/PayGroupReturnContext.php'
       - 'web/tests/uc016_group_return_no_network.php'
@@ -59,6 +60,7 @@ jobs:
           php -l web/Edicio.php
           php -l web/EdicioPack.php
           php -l web/tests/uc016_group_pack_edition_constructor_contract_no_db.php
+          php -l web/tests/uc016_group_pack_preview_scope_no_db.php
           php -l web/inc/PayPackReturnContext.php
           php -l web/inc/PayGroupReturnContext.php
           php -l web/tests/uc016_group_return_no_network.php
@@ -83,6 +85,8 @@ jobs:
         run: php web/tests/uc016_group_billing_handoff_no_db.php
       - name: Verify GRUP/PACK edition constructor arguments without MySQL
         run: php web/tests/uc016_group_pack_edition_constructor_contract_no_db.php
+      - name: Verify bounded active GRUP preview and legacy PACK reference
+        run: php web/tests/uc016_group_pack_preview_scope_no_db.php
       - name: GRUP checkout origin, scope and callback without MySQL
         run: |
           php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php
