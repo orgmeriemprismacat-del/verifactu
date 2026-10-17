@@ -45,6 +45,17 @@ else {
 		<script src="https://kit.fontawesome.com/4c5c8acff3.js" crossorigin="anonymous"></script>
 	</head>
 	<body>
+        <section id="uc116-discount-direct" class="mx-auto my-3 p-3 border rounded" style="max-width:56rem" aria-labelledby="uc116-discount-direct-title">
+            <h2 id="uc116-discount-direct-title" class="h5">Consulta del descompte d'una inscripció</h2>
+            <form id="uc116-discount-direct-form" class="d-flex flex-wrap align-items-end gap-2">
+                <label for="uc116-discount-direct-id">ID de matrícula WEB
+                    <input id="uc116-discount-direct-id" class="form-control" type="number" min="1" max="2147483647" step="1" required inputmode="numeric">
+                </label>
+                <button class="btn btn-outline-primary" type="submit">Consultar descompte</button>
+            </form>
+            <output id="uc116-discount-direct-result" role="status" aria-live="polite"></output>
+            <p class="small text-muted mt-2">Inclou matrícules antigues sense UC116_DOC. La consulta no modifica cap descompte ni permet consultar documents privats.</p>
+        </section>
 		<div class="contingut">
 			<div class="sidebar h-100 position-fixed bg-white"></div>
 			<div class="mainpanel h-100 position-relative float-end ps"></div>
