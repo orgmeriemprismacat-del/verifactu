@@ -1,5 +1,8 @@
 # UC-009 — Remissió AEAT, operació i recuperació de la cua
 
+
+> **SUPERADA PER aquesta revalidació del 18/10 només l'expressió «Entrada vigent del lot» del 14/10:** [candidata d'integració única i estat de codi](2026-10-18-consolidacio-integrada-pendent-merge.md) i [manifest dels 63 fitxers font](2026-10-18-manifest-integracio-selectiva.json). Branca integration/uc009-consolidacio-selectiva-20261018 creada sobre main@6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6. Les PR #1026/#995/#979/#975/#877 i les dependències #924/#922 s'han reunit com a **candidata**, no fusionades a main. 60 fitxers font exactes, 3 adaptats i documentació pròpia; dos punts d'entrada encara HTTP 503 incondicional. Sense GO de desplegament/AEAT o tancament de #723/#732. El detall del 14/10 i tots els seus SHA/proves es preserven a continuació com a antecedent.
+
 **Tall de revisió:** `78e6878c15b86092f80fc294c69df74a97a77d6c`, 14/10/2026. **Base de publicació recontrastada:** `7cb5a00398477989263df7ad8bc51eb1a85dcbe8`.
 
 **Estat:** consolidació selectiva de codi i documentació, amb proves locals acotades. **UC NO TANCADA; panell HTTP 503; cap GO d'activació o desplegament.**
