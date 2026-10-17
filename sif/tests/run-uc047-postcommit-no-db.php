@@ -105,7 +105,12 @@ final class SummaryStatement extends PDOStatement {
             $id=(int)$params[3];
             if ($this->db->dropUpdateId === $id || !isset($this->db->inscriptions[$id])) return true;
             $row = $this->db->inscriptions[$id];
-            $row['FACTURA_RELACIONADA'] ??= $params[0];
+            // Mirror the canonical INT column: SQL NULL/0 (including an empty
+            // legacy marker) may be filled only with a known positive group.
+            if (in_array($row['FACTURA_RELACIONADA'], [null, '', 0, '0', '00'], true)
+                && $params[0] !== null) {
+                $row['FACTURA_RELACIONADA'] = $params[0];
+            }
             if (!str_contains((string)$row['OBSERVACIONS'],(string)$params[1])) {
                 $row['OBSERVACIONS'] .= $params[2];
             }
@@ -153,6 +158,39 @@ $missing=new SummaryDb([11=>insc()]);
 conflict(fn()=>$proj->sync($missing,$rel,$uuid,'A2026/7','PAID'),'missing second inscription');
 check($missing->inscriptions[11]['OBSERVACIONS']==='Earlier note','Rollback first row after missing second');
 echo "[PASS] atomic rollback of first update\n";
+// Legacy 0 (also the textual representation), NULL and empty string are not
+// invoice conflicts. SIF already confirmed the positive group in fact_rels.
+foreach ([null, 0, '0', '00', ''] as $absent) {
+    $absentDb = new SummaryDb([11=>['FACTURA_RELACIONADA'=>$absent,'OBSERVACIONS'=>'Earlier note']]);
+    $outcome = $proj->sync($absentDb,
+        [['source_type'=>'INSCRIPCIO','source_id'=>11,'factura_relacionada'=>100]],
+        $uuid, 'A2026/7', 'PAID');
+    check($absentDb->inscriptions[11]['FACTURA_RELACIONADA']===100
+        && $outcome[0]['result']==='UPDATED',
+        'Missing legacy group marker is linked to the confirmed SIF relation');
+    echo "[PASS] legacy no-invoice marker projects safely\n";
+}
+$noGroup = new SummaryDb([11=>['FACTURA_RELACIONADA'=>0,'OBSERVACIONS'=>'Earlier note']]);
+$proj->sync($noGroup, [['source_type'=>'INSCRIPCIO','source_id'=>11]],
+    $uuid,'A2026/7','PAID');
+check($noGroup->inscriptions[11]['FACTURA_RELACIONADA']===0,
+    'No SIF legacy group number means original zero remains absent');
+echo "[PASS] no group identity is invented\n";
+foreach (['abc', '-7', ' 0', '1.3', '999999999999999999999999'] as $invalid) {
+    $invalidDb = new SummaryDb([11=>['FACTURA_RELACIONADA'=>$invalid,'OBSERVACIONS'=>'Earlier note']]);
+    conflict(fn()=>$proj->sync($invalidDb, [['source_type'=>'INSCRIPCIO','source_id'=>11]],
+        $uuid,'A2026/7','PAID'),'Malformed legacy relation is not interpreted as absence');
+    check($invalidDb->inscriptions[11]['FACTURA_RELACIONADA']===$invalid
+        && $invalidDb->inscriptions[11]['OBSERVACIONS']==='Earlier note',
+        'Invalid group is preserved without mutating WEB');
+}
+$normalizedPositive = new SummaryDb([11=>['FACTURA_RELACIONADA'=>'00100','OBSERVACIONS'=>'Earlier note']]);
+$normalizedResult = $proj->sync($normalizedPositive,
+    [['source_type'=>'INSCRIPCIO','source_id'=>11,'factura_relacionada'=>100]],
+    $uuid,'A2026/7','PAID');
+check($normalizedPositive->inscriptions[11]['FACTURA_RELACIONADA']==='00100',
+    'Legacy positive reference with leading zeros is equivalent and preserved');
+echo "[PASS] leading-zero valid group equivalence\n";
 $wrong=new SummaryDb([11=>insc(999),12=>insc()]);
 conflict(fn()=>$proj->sync($wrong,$rel,$uuid,'A2026/7','PAID'),'conflicting existing invoice group');
 check($wrong->inscriptions[11]['FACTURA_RELACIONADA']===999,'Preserve incompatible group');

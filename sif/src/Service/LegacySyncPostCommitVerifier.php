@@ -56,15 +56,18 @@ final class LegacySyncPostCommitVerifier
                 $before = $this->lockedRow($legacyDb, $type, $id);
                 $wasSynced = str_contains((string) ($before['OBSERVACIONS'] ?? ''), $expectedMarker);
                 $expectedLegacyInvoice = $target['legacy_invoice'];
+                // Legacy NULL, 0 and empty mean no historical invoice/payment.
+                // Reject corrupted values rather than treating them as missing.
+                $previousInvoice = $type === 'INSCRIPCIO'
+                    ? $this->relatedInvoice($before['FACTURA_RELACIONADA']) : null;
                 if ($type === 'INSCRIPCIO' && $expectedLegacyInvoice !== null
-                    && (string) ($before['FACTURA_RELACIONADA'] ?? '') !== (string) $expectedLegacyInvoice) {
+                    && $previousInvoice !== $expectedLegacyInvoice) {
                     $wasSynced = false;
                 }
 
                 if ($type === 'INSCRIPCIO') {
-                    $previous = $before['FACTURA_RELACIONADA'] ?? null;
-                    if ($expectedLegacyInvoice !== null && $previous !== null && $previous !== ''
-                        && (string) $previous !== (string) $expectedLegacyInvoice) {
+                    if ($expectedLegacyInvoice !== null && $previousInvoice !== null
+                        && $previousInvoice !== $expectedLegacyInvoice) {
                         throw SifException::conflict('UC-047 legacy invoice group conflicts with existing enrollment');
                     }
                     $this->repository->syncInscripcioSummary(
@@ -86,7 +89,7 @@ final class LegacySyncPostCommitVerifier
                     // The legacy note is historical once a structured revision exists.
                     $wasSynced = $structured === 'ALREADY_SYNCED'
                         && ($type !== 'INSCRIPCIO' || $expectedLegacyInvoice === null
-                            || (string) ($before['FACTURA_RELACIONADA'] ?? '') === (string) $expectedLegacyInvoice);
+                            || $previousInvoice === $expectedLegacyInvoice);
                     if ($structured === 'UPDATED') $wasSynced = false;
                 }
                 $after = $this->lockedRow($legacyDb, $type, $id);
@@ -95,9 +98,11 @@ final class LegacySyncPostCommitVerifier
                     // projection policy; do not silently call it synchronized.
                     throw SifException::conflict('UC-047 legacy summary postcondition not met');
                 }
-                if ($type === 'INSCRIPCIO' && $expectedLegacyInvoice !== null
-                    && (string) ($after['FACTURA_RELACIONADA'] ?? '') !== (string) $expectedLegacyInvoice) {
-                    throw SifException::conflict('UC-047 legacy invoice group postcondition not met');
+                if ($type === 'INSCRIPCIO') {
+                    $afterInvoice = $this->relatedInvoice($after['FACTURA_RELACIONADA']);
+                    if ($expectedLegacyInvoice !== null && $afterInvoice !== $expectedLegacyInvoice) {
+                        throw SifException::conflict('UC-047 legacy invoice group postcondition not met');
+                    }
                 }
                 $outcomes[] = [
                     'source_type' => $type, 'source_id' => $id,
@@ -114,6 +119,27 @@ final class LegacySyncPostCommitVerifier
             }
             throw $error;
         }
+    }
+
+    /** Legacy numeric reference: 0/NULL/empty mean no historical invoice. */
+    private function relatedInvoice(mixed $value): ?int
+    {
+        if ($value === null || $value === '') return null;
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::conflict('UC-047 malformed legacy invoice relation requires review');
+        }
+        $literal = (string) $value;
+        if ($literal === '' || !ctype_digit($literal)) {
+            throw SifException::conflict('UC-047 malformed legacy invoice relation requires review');
+        }
+        $decimal = ltrim($literal, '0');
+        if ($decimal === '') return null;
+        $max = (string) PHP_INT_MAX;
+        if (strlen($decimal) > strlen($max)
+            || (strlen($decimal) === strlen($max) && strcmp($decimal, $max) > 0)) {
+            throw SifException::conflict('UC-047 legacy invoice relation outside integer range');
+        }
+        return (int) $decimal;
     }
 
     /** @param list<array{type:string,id:int,legacy_invoice:?int}> $targets */

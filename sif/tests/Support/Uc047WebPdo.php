@@ -114,7 +114,10 @@ final class Uc047WebStatement extends PDOStatement {
             $id=(int)$params[3];
             if ($this->db->dropUpdateId === $id || !isset($this->db->inscriptions[$id])) return true;
             $row = $this->db->inscriptions[$id];
-            $row['FACTURA_RELACIONADA'] ??= $params[0];
+            if (in_array($row['FACTURA_RELACIONADA'], [null, '', 0, '0', '00'], true)
+                && $params[0] !== null) {
+                $row['FACTURA_RELACIONADA'] = $params[0];
+            }
             if (!str_contains((string)$row['OBSERVACIONS'],(string)$params[1])) {
                 $row['OBSERVACIONS'] .= $params[2];
             }
