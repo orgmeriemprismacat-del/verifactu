@@ -62,6 +62,14 @@ foreach (["\u{00A0}\u{00A0}", "\u{200B}\u{200B}",
         'PAYMENT_PAYER_DATA_INVALID', 'Invisible-only payer cannot open a checkout'
     );
 }
+foreach (['name', 'document'] as $payerField) {
+    $malformedPayer = $payer;
+    $malformedPayer[$payerField] = ['forged'];
+    uc128Reject(
+        static fn () => CourseBillingConfirmation::begin($approved, $token, $malformedPayer),
+        'PAYMENT_PAYER_DATA_INVALID', 'Array-valued payer field must never become "Array"'
+    );
+}
 $csrf = CourseBillingConfirmation::begin($approved, $token, $payer);
 uc128Check(preg_match('/^[a-f0-9]{64}$/D', $csrf) === 1, 'Synthetic checkout gets CSRF');
 $broken = $billing;
@@ -79,4 +87,4 @@ uc128Check($frozen['billing'] === $billing && $frozen['payer']['name'] === $paye
 uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed($approved, $token,
     str_repeat('0', 64)), 'BILLING_CONFIRMATION_REQUIRED', 'Mismatched nonce denied');
 
-echo "UC128 PAY session and CSRF smoke: {$checks}/10 PASS (synthetic token; no HTTP)\n";
+echo "UC128 PAY session and CSRF smoke: {$checks}/12 PASS (synthetic token; no HTTP)\n";
