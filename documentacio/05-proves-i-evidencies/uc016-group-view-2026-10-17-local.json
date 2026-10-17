@@ -1,0 +1,63 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "scope": "Local offline tests of a source-identical canonical test runner and shared PHP template; not the full checkout",
+  "baseline_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "target_branch": "audit/uc016-group-view-hidden-fields-20261017",
+  "php": "PHP 8.4.24 cli",
+  "verified_original_blobs": {
+    "web/tests/uc016_group_view_hidden_fields_no_db.php": "4f181215debe056ae790f14da71fe4c0b7649d7c",
+    "web/templates/vistes/inputText.php": "3c0df6fb78c7927c9f8e5df8d6d9ed4e3d472467"
+  },
+  "executed": [
+    {
+      "command": "php -l /mnt/data/uc016_group_view_hidden_fields_no_db.php",
+      "status": "PASS",
+      "detail": "No syntax errors detected; git hash-object matched the exact GitHub blob"
+    },
+    {
+      "command": "php -l /mnt/data/uc016_runtime/web/templates/vistes/inputText.php",
+      "status": "PASS",
+      "detail": "No syntax errors detected; git hash-object matched the exact GitHub blob"
+    },
+    {
+      "command": "php -d error_reporting=-1 -r '<isolated include of unchanged template blob>'",
+      "status": "PASS",
+      "assertions": 3,
+      "detail": "No $id variable, id=fraccionat and id=altres: correct maximum length/default and zero PHP warnings using source-identical inputText.php"
+    }
+  ],
+  "reviewed_not_executed": [
+    {
+      "item": "web/PagamentGrupAutomatic.php",
+      "detail": "3 escaped hidden attributes, 2 initialized template fragments, 5 IDPAG integer bindings and installment pending-display initialization; source review only, no full php -l"
+    },
+    {
+      "item": "web/tests/uc016_group_view_hidden_fields_no_db.php",
+      "detail": "33 assertions authored for GRUP/PACK including installment, no-DB; full runner NOT EXECUTED without complete checkout"
+    }
+  ],
+  "ci": {
+    "run_id": 39012106544,
+    "workflow": "UC-016 GRUP view attribute safety (no DB)",
+    "result": "FAIL reported",
+    "job_id": 117336648205,
+    "job_name": "php-view-escape",
+    "job_steps_reported": 0,
+    "interpretation": "No lint/test steps executed in GitHub Actions. Do not convert this FAIL into a proven PHP test failure or PASS."
+  },
+  "not_executed": [
+    "full canonical renderer lint and runtime",
+    "33-assertion checkout runner",
+    "full manifest builder",
+    "real WEB/PAY/SIF databases",
+    "two-session/concurrent Redsys callback/worker",
+    "HTTP browser/return flow",
+    "SMTP",
+    "AEAT",
+    "PDF/QR",
+    "deployment",
+    "DDL/migrations",
+    "flag changes"
+  ]
+}
