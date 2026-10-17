@@ -153,3 +153,12 @@ La ruta ara inclou `Cache-Control: no-store, private`, `Content-Type: text/plain
 [Detall de l'extensió de preview i recuperació a UC-117](../UC-117/02-previsualitzacio-trobades-2026-10-16.md) · [registre de proves](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md).
 
 **Inalterats / pendents:** compatibilitat de codis històrics `#`, decisió d'alliberament postbaixa, promocions amb net zero (continuen bloquejades al checkout de Redsys fins a decisió), visibilitat del codi al PDF (**PENDENT VALIDACIÓ FISCAL**), correus previs a la transacció, InnoDB/locks reals, execució SQL i integració WEB→PAY/SIF/AEAT. Sense merge, migracions, flags o desplegament.
+
+
+## SUPERADA PARCIALMENT PER — errors del preview i recursos WEB alliberats (17/10/2026)
+
+La previsualització de trobades **no és un servei de cobrament ni prova d'elegibilitat**. L'increment actual de #1052, sobre `main@489c2bcff4a1dae1b95c369c171e817f199a1142`, mou els includes WEB del preview sota validació del paràmetre públic i allibera el statement i connexió tant en èxit com en errors. El CSV només es publica després de tancar els dos recursos. El contracte del rellotge Madrid, `DATA_INICI <= ?`, `ESTAT=1`, l'edició i el filtre de vigència no canvia. No es toca `original/` o `codi-drive/`, ni s'afegeix un writer.
+
+**SHA de les fonts corregides:** `obtenirCodisPromo.php@ba7e2623c9902dd76aa278206a1a19b9f6e44c21`, `uc020d_meeting_endpoint_offline_mock_test.php@c7021c4da43a67a1277b004739ce00a6cf6da1fa`, `uc020d_meeting_madrid_wiring_contract_test.cjs@a43fa9f3b0651b807a9d40a7f2b8dd284f80315e`. El runner incorpora **379 asserts preparats, NO EXECUTATS junts**. Es conserven els resultats **101/101 PHP PASS de l'endpoint amb BD simulada** i **23/23 Node PASS estructurals**, més els 12 PHP purs de calendari ja executats sobre el helper sense canvis. Els resultats previs 52/52, 19/19 i 330 esperats són **SUPERATS PARCIALMENT PER** aquest increment, no queden reassignats al nou head automàticament.
+
+[Detall a UC-117](../UC-117/02-previsualitzacio-trobades-2026-10-16.md) i [proves UC-020d](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md). **UC-020d continua EN BRANCA / NO-GO** per concurrència MySQL, SMTP pre-commit, decisions `#` i reús, gratuïtats, PDF fiscal, Redsys i E2E. No merge, flags, DDL o deploy.
