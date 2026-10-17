@@ -57,3 +57,30 @@ Prova reproduïble sense BD: `node sif/tests/uc063-preflight-schema-no-db.test.c
 **Config i dades posteriors:** contrastar TEST/PRE de `redsys_payment_intent`, `redsys_notifications`, `redsys_callback_queue`, les dues taules ara exigides i índexs; permisos SELECT/INSERT només segons rol; HMAC/actor/path concordants; gateway, callback/return HTTPS i MerchantData signat; entorns `sif_test`/`sif_pre` separats de dades reals i tall Redsys segons flags i drets vigents. Renovació només amb banc tancat i evidència. No activar ni migrar res en aquesta PR.
 
 **Estat final del tall:** prerequisit de preflight implementat en candidata; UC-063 global **NO ACABADA** perquè falta integrar fronts de propietat, validar esquema i recorregut real amb proves ajornades. Aquesta PR no demana una nova decisió comercial/fiscal ni autoritza GO.
+
+
+## Continuació executable del mateix lot · 17/10/2026
+
+**SUPERADA PARCIALMENT PER aquesta continuació** la referència precedent a #1019 com a PR encara pendent: #1019 està **MERGED**. Els blobs de main revalidats són course-status.php@899a4792bc6b3bb5abe986a217b1a0d568fcba68 i RedsysCoursePaymentStatusService.php@9382c59182d32a516ba325e37f96e893ac961d36, sobre main@8b7efc6d33391703e711e8cefd4119d20bb31c16. La validació de l'estat passa a integrada, **no** la prova MySQL, Redsys ni E2E. #852, #996 i #955 continuen obertes.
+
+### Segon defecte propi, codi publicat en aquesta PR
+
+A main, sif/public/api/redsys/course-intent.php@2628916530eb4f653702f71daacb7bb95e9dd9d0 carregava autoload fora del try, no tenia límit de cos i cridava JsonResponse::fromThrowable per qualsevol excepció. El JsonResponse canònic exposa el missatge original: una avaria de bootstrap, configuració o PDO podia revelar DSN, ruta o missatge privat. A més, obria legacy abans de verificar HMAC/rol/JSON. No s'afirma cap exposició real en hosting.
+
+**Correcció en candidata:** sif/public/api/redsys/course-intent.php@d86cc825ab843bec86c5978d818698680cc38be7. Bootstrap/config protegits dins try, requeriments privats prevalidats, cos signat màxim 65536 bytes, error 5xx constant REDSYS_COURSE_INTENT_UNAVAILABLE i estatus 500/503; 4xx deliberats preservats. ConnectionFactory::makeLegacy es crida només després d'autenticar HMAC, comprovar rol PAYMENT_CHANNEL i validar JSON. Contracte de payload, actor, TTL, servei, persistència d'intenció i la resta del recorregut bancari mantenen el comportament existent. No es modifiquen factures o callbacks.
+
+**Prova PHP real:** sif/tests/run-uc063-course-intent-boundary-no-db.php@29b25bc874c57b12458bccba80b71124ed189334. S'executa una còpia completa del mateix endpoint en sandbox 0700 i dependències sintètiques. PHP 8.4.24: **12/12 PASS, 0 FAIL** (autoload/config absents/fallits, excepcions PDO/config i autorització, rol, mètode, JSON, fallades inesperades, límit del cos i ordre de la connexió legacy). **php -l 2/2 PASS** sobre blobs exactes comprovats amb git hash-object. SHA-256 del stdout: 6642cc82157876bc9e66a5d2562b80a658e33c5cb15490942b583de9facb1033. [Evidència](../../05-proves-i-evidencies/UC-063/2026-10-17-course-intent-api-boundary.json).
+
+### Estat i propietat corregits
+
+| Peça | Estat després de la continuació |
+| --- | --- |
+| Endpoint i servei de consulta d'estat CURS/USOC | **Ja integrats a main** per #1019 (sense proves d'entorn) |
+| Endpoint de creació d'intenció CURS | **Adaptat en aquesta PR**, 12 PASS locals |
+| Preflight de custòdia/retirada | **Adaptat en aquesta PR**, nou gate de dues taules, 9 PASS estàtics |
+| Creador genèric, identificadors DS_ORDER/IDPAG | **Propietat #852**, defecte de tipus/coerció encara pendent a la seva branca |
+| Wrapper CURS i parser positiveInt | **Propietat #996**, defecte d'identitat encara pendent |
+| README UC-063 | **Propietat #955**, no editar en paral·lel |
+| codi-drive/, original/, SIF fiscal i BD | Sense modificació en aquest lot |
+
+**NO EXECUTAT/ajornat:** POST positiu amb HMAC TLS real, MySQL 8/concurrència, callback bancari, worker complet, PDF/QR/SMTP/AEAT, DEV/PRE, DDL, migració, flags i desplegament. El runner comprova frontera real amb dobles, no un cobrament positiu. Aquest canvi continua sense merge i **UC global NO ACABADA**, malgrat la implementació de dues correccions pròpies i l'estat de #1019 integrat.
