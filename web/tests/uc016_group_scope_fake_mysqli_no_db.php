@@ -365,6 +365,9 @@ $validEcho = [
 ];
 foreach ([
     'normal SIF int IDPAG' => $validEcho,
+    'uppercase UUID intent' => array_replace($validEcho, [
+        'uuid_intent' => strtoupper($validEcho['uuid_intent']),
+    ]),
     'canonical string IDPAG' => array_replace($validEcho, ['idpag' => '950']),
     'short bank order' => array_replace($validEcho, ['ds_order' => '1234']),
     'billing without optional email' => array_replace($validEcho, [
@@ -408,6 +411,9 @@ $badEcho = [
     'missing UUID' => ['uuid_intent' => null],
     'empty UUID' => ['uuid_intent' => '   '],
     'array UUID' => ['uuid_intent' => ['uuid']],
+    'malformed UUID' => ['uuid_intent' => '12345'],
+    'UUID wrong separators' => ['uuid_intent' => '2d37bf6ebb5d4f4fa4d0d147dba67911'],
+    'UUID surrounded by whitespace' => ['uuid_intent' => ' 2d37bf6e-bb5d-4f4f-a4d0-d147dba67911 '],
     'bank order exponent' => ['ds_order' => '12e5'],
     'bank order spaces' => ['ds_order' => ' 1234 '],
     'bank order array' => ['ds_order' => ['123456789012']],
