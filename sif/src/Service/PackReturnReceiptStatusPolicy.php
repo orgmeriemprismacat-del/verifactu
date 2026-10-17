@@ -55,10 +55,24 @@ final class PackReturnReceiptStatusPolicy
             return $out('REVIEW');
         }
         if ($notification === null) {
-            $expires = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-            if ($expires !== '') {
-                $dt = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expires, new \DateTimeZone('UTC'));
-                if (!$dt || $dt->getTimestamp() <= time()) return $out('REVIEW');
+            // A processed/processing intent without its signed bank callback is
+            // contradictory, not a fresh PENDING checkout. Never invite a retry.
+            if ($intentState !== 'PENDING') return $out('REVIEW');
+            $expires = $intent['EXPIRES_AT'] ?? null;
+            // Historic NULL/empty expiry remains readable, but a supplied date
+            // must be an exact UTC timestamp, not a normalized invalid date.
+            if ($expires !== null && $expires !== '') {
+                if (!is_string($expires)
+                    || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $expires) !== 1) {
+                    return $out('REVIEW');
+                }
+                $utc = new \DateTimeZone('UTC');
+                $dt = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expires, $utc);
+                if (!$dt instanceof \DateTimeImmutable
+                    || $dt->format('Y-m-d H:i:s') !== $expires
+                    || $dt <= new \DateTimeImmutable('now', $utc)) {
+                    return $out('REVIEW');
+                }
             }
             return $out('PENDING');
         }

@@ -58,6 +58,16 @@ checkStatus('CONFIRMED', $intent, $notification, $job, $charge, [
     ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED']],
     [['UUID_FACTURA'=>$B,'IMPORT'=>'80.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701']]);
 checkStatus('PENDING', $intent, null, null);
+checkStatus('PENDING', array_replace($intent, ['EXPIRES_AT' => null]), null, null);
+checkStatus('PENDING', array_replace($intent, ['EXPIRES_AT' => '']), null, null);
+checkStatus('PENDING', array_replace($intent, ['EXPIRES_AT' => '2100-01-01 00:00:00']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'PROCESSING']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'PROCESSED']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => '2100-02-31 12:00:00']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => '2100-02-29 12:00:00']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => '2100-01-01']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => 21000101]), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => '2000-01-01 00:00:00']), null, null);
 checkStatus('PROCESSING', $intent, $notification, null);
 foreach (['QUEUED', 'RETRY', 'PROCESSING'] as $state) {
     checkStatus('PROCESSING', $intent, $notification, array_replace($job, ['STATUS' => $state]));

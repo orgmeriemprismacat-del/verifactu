@@ -121,6 +121,32 @@ namespace {
         'PENDING consults the ledger before returning');
     $db->charge = $savedCharge;
     $db->notification = $saved;
+    // No callback + no physical CHARGE is PENDING only for a real, unexpired
+    // PENDING intent; never for an inconsistent process state or invalid UTC.
+    $savedNotice = $db->notification;
+    $savedJob = $db->job;
+    $savedCharge = $db->charge;
+    $savedIntent = $db->intent;
+    $db->notification = null;
+    $db->job = null;
+    $db->charge = [];
+    $db->intent['STATUS'] = 'PROCESSING';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'processing intent without bank callback cannot be PENDING');
+    $db->intent['STATUS'] = 'PROCESSED';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'processed intent without bank callback cannot be PENDING');
+    $db->intent['STATUS'] = 'PENDING';
+    $db->intent['EXPIRES_AT'] = '2100-02-31 12:00:00';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'normalized impossible UTC date cannot appear PENDING');
+    $db->intent['EXPIRES_AT'] = '2100-01-01 00:00:00';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'PENDING',
+        'canonical future UTC date is PENDING');
+    $db->intent = $savedIntent;
+    $db->charge = $savedCharge;
+    $db->notification = $savedNotice;
+    $db->job = $savedJob;
     $saved = $db->job; $db->job = ['STATUS'=>'INCIDENT','UUID_INTENT'=>$d,'NOTIFICATION_ID'=>11];
     uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
         'worker incident');

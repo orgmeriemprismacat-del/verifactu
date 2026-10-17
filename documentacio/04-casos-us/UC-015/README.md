@@ -1,5 +1,7 @@
 # UC-015 — Comprar pack
 
+**17/10/2026 — Retorn PACK sense callback (UC015-PENDING-UTC-01):** el lector no torna `PENDING` per un intent `PROCESSING/PROCESSED` sense notificació, ni per una data UTC explícita impossible o caducada; qualsevol incoherència retorna `REVIEW`. [Auditoria, fitxers i proves](18-retorn-pack-intent-pending-utc-2026-10-17.md). Proves locals exactes en subconjunt sense BD: **180/180 comprovacions PASS** entre cinc runners; CI, MySQL/Redsys/E2E/hosting continuen NO EXECUTATS.
+
 **17/10/2026 — Rebut PACK i matrícules congelades:** #1006 ara verifica que els lots pagats pertanyin a les inscripcions del snapshot SIF del mateix IDPAG/PACK; un lot extern ja no pot mostrar CONFIRMED. Regressió anterior reproduïda i **166/166 comprovacions locals sintètiques PASS** sobre runners exactes (no MySQL/Redsys). [Dossier i evidència](16-retorn-pack-readonly-sif-2026-10-16.md). Cap GO ni merge.
 
 **17/10/2026 — Correcció de cursa del retorn PACK (#1006):** les respostes antigues d'una consulta PAY no poden sobreescriure el darrer estat SIF després d'una reconsulta o bfcache; regressió contra el codi anterior FAIL esperat i **30/30 PASS** al JavaScript corregit amb Node. [Detall i evidència](16-retorn-pack-readonly-sif-2026-10-16.md). Codi encara en PR DRAFT, sense GO d'entorn.
