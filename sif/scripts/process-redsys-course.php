@@ -98,12 +98,14 @@ try {
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
         $relations = $legacySync['relations'] ?? [];
-        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+        $result['legacy_summary_projection'] = (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
             $legacyDb,
             $relations,
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
-            (string) ($legacySync['estat_cobrament'] ?? 'PAID')
+            (string) ($legacySync['estat_cobrament'] ?? 'PAID'),
+            $sifDb,
+            isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
         );
 
         $notification = $notifications->findByDsOrder($sifDb, $dsOrder);
