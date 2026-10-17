@@ -269,6 +269,23 @@ final class CommercialEntitlementRepository
     ): array {
         $this->assertGift($entitlement);
         $status = strtoupper((string) $entitlement['STATUS']);
+        if (in_array($status, ['ACTIVE', 'EXPIRED'], true)) {
+            // Idempotent replay of the same explicit release; never a new
+            // recovery decision based solely on payment failure or timeout.
+            $event = $this->findEquivalentEvent(
+                $db,
+                (string) $entitlement['UUID_ENTITLEMENT'],
+                'RELEASE',
+                $idempotencyKey
+            );
+            CommercialEntitlementReplayEvidence::assertReleased(
+                $entitlement,
+                $event,
+                $idempotencyKey,
+                $reasonCode
+            );
+            return ['status' => $status, 'reused' => true];
+        }
         if ($status !== 'RESERVED') {
             throw SifException::conflict('Only a reserved gift entitlement can be released');
         }
