@@ -136,6 +136,22 @@ function mock(state = {}, responses = {}) {
   ok(b.calls.filter(c=>c.action==='complete').length===1,
     'WEB CAS is never blindly retried');
 
+  const replay=mock({}, {prepare:response({status:'READY_FOR_WEB',idempotency_reused:true,
+    web_applied:false,requires_reconfirmation:true})});
+  await replay.fire('uc020bProjectionInspect');await replay.fire('uc020bProjectionPrepare');
+  ok(!replay.elements.uc020bProjectionComplete.disabled
+    && replay.elements.uc020bProjectionAcknowledge.disabled,
+    'verified READY replay resumes commit without demanding original opaque proof');
+  ok(replay.calls.filter(c=>c.action==='acknowledge').length===0,
+    'no duplicate reconfirmation issued after READY replay');
+  await replay.fire('uc020bProjectionComplete');
+  ok(replay.calls.at(-1).action==='complete', 'READY replay completes through normal fenced server action');
+  const falseReady=mock({}, {prepare:response({status:'READY_FOR_WEB',idempotency_reused:false,
+    web_applied:false,requires_reconfirmation:true})});
+  await falseReady.fire('uc020bProjectionInspect');await falseReady.fire('uc020bProjectionPrepare');
+  ok(falseReady.elements.uc020bProjectionComplete.disabled,
+    'unproven READY response cannot enable WEB write');
+
   const c=mock({requestId:BASE_ID});
   await c.fire('uc020bProjectionReconcile');
   ok(c.calls.length===1 && c.calls[0].action==='reconcile'

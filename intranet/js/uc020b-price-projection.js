@@ -112,7 +112,8 @@
       }
     } else if (action === 'prepare' || action === 'acknowledge') {
       if (typeof result.idempotency_reused !== 'boolean' || result.web_applied !== false ||
-          (action === 'prepare' && result.requires_reconfirmation !== true)) {
+          (action === 'prepare' && result.requires_reconfirmation !== true) ||
+          (action === 'prepare' && result.status === 'READY_FOR_WEB' && result.idempotency_reused !== true)) {
         throw new Error('No s’ha verificat el registre de reconfirmació.');
       }
     } else if (action === 'complete' || action === 'reconcile') {
@@ -161,8 +162,15 @@
         offer('Import proposat: ' + quote.net + ' € · Revisió: ' + quote.revision);
         status('Oferta consultada; no s’ha aplicat res. Requereix consentiment verificable i permisos UC020B_.');
       } else if (action === 'prepare') {
-        stage = 'WAITING';
-        status('Petició durable: ' + result.status + '. Falta la prova de reconfirmació autoritzada.');
+        if (result.status === 'READY_FOR_WEB') {
+          // A durable replay already carries a server-verified confirmation.
+          // Do NOT demand an old opaque token or create a second consent.
+          stage = 'READY'; replayProof = null; proofInput.value = ''; confirmed.checked = false;
+          status('Reconfirmació anterior verificada al SIF pel mateix ID. WEB continua pendent; cap cobrament habilitat.');
+        } else {
+          stage = 'WAITING';
+          status('Petició durable: WAITING_RECONFIRMATION. Falta la prova de reconfirmació autoritzada.');
+        }
       } else if (action === 'acknowledge') {
         stage = 'READY'; replayProof = null; proofInput.value = ''; confirmed.checked = false;
         status('Reconfirmació acreditada al SIF. WEB encara no s’ha modificat; no s’ha habilitat el cobrament.');

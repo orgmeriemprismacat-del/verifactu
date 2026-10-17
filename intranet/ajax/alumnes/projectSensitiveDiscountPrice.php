@@ -50,7 +50,8 @@ try {
         $payload['request_id'],$payload['proof']??null
     );
     $safe=UC020bSecretaryProjectionGate::publicResult(
-        $payload['action'],$reply,$payload['uuid_validation']
+        $payload['action'],$reply,$payload['uuid_validation'],
+        $payload['request_id']
     );
     http_response_code(200);
     echo json_encode($safe,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);

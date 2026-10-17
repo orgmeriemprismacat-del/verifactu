@@ -54,7 +54,7 @@ final class UC020bSecretaryProjectionGate
     }
 
     /** Never forward raw private SIF response to browser. */
-    public static function publicResult(string $action,array $reply,string $uuid):array
+    public static function publicResult(string $action,array $reply,string $uuid,?string $expectedRequestId=null):array
     {
         if(!in_array($action,self::ACTIONS,true)
             ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$uuid)!==1
@@ -84,6 +84,13 @@ final class UC020bSecretaryProjectionGate
         }
 
         if($action==='prepare'||$action==='acknowledge'){
+            // Each phase must belong to this exact signed business request.
+            // A transport nonce or another case's journal is NOT an idempotency key.
+            if(!is_string($expectedRequestId)
+                ||preg_match('/^[A-Za-z0-9._:-]{8,120}$/D',$expectedRequestId)!==1
+                ||($reply['request_id']??null)!==$expectedRequestId){
+                throw new RuntimeException('UC020b projection response request binding changed.',409);
+            }
             $valid=$action==='prepare'
                 ? ['WAITING_RECONFIRMATION','READY_FOR_WEB']
                 : ['READY_FOR_WEB'];
@@ -91,7 +98,9 @@ final class UC020bSecretaryProjectionGate
                 ||!is_bool($reply['idempotency_reused']??null)
                 ||($reply['web_applied']??null)!==false
                 ||($action==='prepare'
-                    &&($reply['requires_reconfirmation']??null)!==true)) {
+                    &&($reply['requires_reconfirmation']??null)!==true)
+                ||($action==='prepare'&&($reply['status']??null)==='READY_FOR_WEB'
+                    &&($reply['idempotency_reused']??null)!==true)) {
                 throw new RuntimeException('UC020b pending projection journal not confirmed.',409);
             }
             return $base+[
