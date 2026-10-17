@@ -1,5 +1,17 @@
 # UC-069 · Reconciliació selectiva #1067 + #1073: emissor central, EXEMPT/E1 i preflight
 
+## Segon increment — V1 fiscal signat només consultiu al receptor SIF
+
+**Fita demostrada per diff entre candidates:** `#1067@396b391e39fa82984986ee615c519d1cbc9733b1` tenia una barrera V1 estricta al `InvoiceBeforePaymentHttpInputValidator::normalize`: V1 podia mostrar una preview de **província sola i observacions**, però cap dels quatre camps d'identitat nous `billing_country`, `billing_id_type`, `billing_id_country` o `billing_document`. En canvi, `#1073@e9503f1bd8682a1260df65f8f9222e205f72ab86` només rebutjava V1 si hi havia `billing_document`, deixant passar un país o tipus que un client vell podria no haver signat.
+
+**Correcció implementada en aquesta branca** al blob `sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php@28e70111580e65a87adb2505f770d0acae0a1320`: V1 rebutja **els quatre camps** abans de la preview; conserva la compatibilitat V1 de província i el contracte de confirmació V2. És una adaptació selectiva del guard de #1067, **no** un reemplaçament íntegre del blob, ja que el de #1073 conté una protecció més nova i important: propaga al context del command `confirmed_fiscal_snapshot === true` **després de validar el booleà literal** i sense incloure-lo al hash fiscal.
+
+Importat exactament de #1067 el runner `sif/tests/run-uc069-v1-v2-declarations-no-db.php@e0a9c69a0c635286c81871ef4659e6a30cf3ffa8` (12 casos previstos: V1 consultiu sense país, província compatible, 4 identificadors rebutjats, V1 confirmació rebutjada, V2 FR+NIF ES i consentiment). Afegit com a guard a `run-uc069-offline.sh --quick`; **NO EXECUTAT en el checkout d'aquesta composició**. Un cas validat amb blob original de #1067 no s'ha de comptar com a PASS nou d'aquest HEAD.
+
+**Tercera comprovació de les onze rutes divergents:** `intranet/SifInternalApiClient.php` de #1067 i #1073 difereix **només en el comentari** de rebuig d'Unicode no XML; les 1014 línies tenen instruccions idèntiques. No s'afegeix un tercer client. `InvoiceBeforePaymentCommandService.php` es conserva del target #1073, que és **més estricte** que #1067: exigeix el consentiment literal al comandament abans de recomposar la proposta i l'exclou explícitament del context del fingerprint. `before-payment.php` es conserva de #1073 per mantenir el 503 físic anterior a autoload; l'altra candidata no el tenia. S'han reconciliat semànticament els conflictes propis de runtime, i els blobs d'altres PR owners no s'han sobreescrit.
+
+---
+
 **Tall de treball:** 17/10/2026. **Base exacta:** `#1073@cc8606d2754e7f7327b98d3bfd38cdda26475ff5`; branca apilada `integration/uc069-unify-central-guards-20261017`. **Origen verificat dels fitxers importats:** `#1067@b1a2cfaf64632be1ce52d71a2a52e4ce83af9d70`, sense copiar les seves 82 rutes. **Cap merge a main, DDL, FTP, secrets, activació de flags ni desplegament.**
 
 ## Motiu: dues candidates útils amb invariants no equivalents
