@@ -1,0 +1,36 @@
+'use strict';
+
+// UC-016 canonical PAY GROUP startup must fail before any SIF intent on an
+// unavailable WEB origin or mismatched Redsys configuration. Static only.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const source = fs.readFileSync(
+  path.join(__dirname, '..', 'pagina_efectuar_pagament_grup_automatic.php'), 'utf8'
+);
+const pos = (text) => source.indexOf(text);
+const origin = pos('$webAssetBase = PrismaPayUrls::webBase();');
+const gateway = pos('$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();');
+const callback = pos('PrismaPayUrls::assertPayUrl($configuredCallback);');
+const groupIntent = pos('new SifRedsysGroupIntentClient()');
+const packIntent = pos('new SifPaymentIntentClient()');
+const statement = '$webAssetBase = PrismaPayUrls::webBase();';
+let pass = 0;
+function check(ok, label) { assert.ok(ok, label); ++pass; }
+
+check(source.includes("if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')"),
+  'POST-only route guard missing');
+check(callback > 0 && callback < origin, 'callback PAY host must be checked before asset lookup');
+check(origin > 0 && origin < gateway, 'WEB base must be resolved before Redsys config');
+check(gateway > 0 && gateway < packIntent && gateway < groupIntent,
+  'preflight of gateway must finish before any SIF intent');
+check(source.includes("error_log('PAY grouped checkout runtime origin unavailable: '")
+  && source.includes("exit('El pagament no està disponible temporalment.');"),
+  'runtime configuration failure must return a generic public denial');
+check(source.indexOf(statement, origin + statement.length) === -1,
+  'WEB base must be resolved once, not during HTML rendering');
+check(source.includes('<?= $webAssetBase ?>'),
+  'HTML must use a cached, prevalidated WEB origin');
+check(!source.includes('<?= PrismaPayUrls::webBase() ?>'),
+  'late WEB origin computation could strand an intent');
+console.log('UC-016 grouped PAY startup wiring: PASS ' + pass + ' / FAIL 0 (static; no HTTP)');
