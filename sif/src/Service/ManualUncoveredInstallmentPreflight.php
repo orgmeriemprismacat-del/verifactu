@@ -45,6 +45,7 @@ final class ManualUncoveredInstallmentPreflight
             || strlen($reference) < 1 || strlen($reference) > 120
             || preg_match('/[\x00-\x1f\x7f]/', $reference) === 1
             || !is_string($date) || preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/D', $date) !== 1
+            || !$this->validDate($date)
             || ($method === 'TRANSFERENCIA' && (!is_string($confirmedReceipt['bank'] ?? null)
                 || trim($confirmedReceipt['bank']) === ''))
         ) {
@@ -92,6 +93,7 @@ final class ManualUncoveredInstallmentPreflight
             || ($payment['method'] ?? null) !== $method
             || ($payment['source_channel'] ?? null) !== 'INTRANET'
             || ($payment['reference'] ?? null) !== $reference
+            || ($method === 'TRANSFERENCIA' && ($payment['bank'] ?? null) !== $confirmedReceipt['bank'])
             || ($payment['movement_date'] ?? null) !== $date
             || ($payment['idpag'] ?? null) !== $idpag
             || ($payment['allocation_type'] ?? null) !== 'INSTALLMENT_PAYMENT'
@@ -145,6 +147,15 @@ final class ManualUncoveredInstallmentPreflight
             'invoice_idempotency_key' => $plan['invoice_idempotency_key'],
             'receipt_reference_hash' => hash('sha256', $reference),
         ];
+    }
+
+    private function validDate(string $raw): bool
+    {
+        $format = strlen($raw) === 10 ? 'Y-m-d' : 'Y-m-d H:i:s';
+        $date = \DateTimeImmutable::createFromFormat(
+            '!' . $format, $raw, new \DateTimeZone('Europe/Madrid')
+        );
+        return $date instanceof \DateTimeImmutable && $date->format($format) === $raw;
     }
 
     private function money(mixed $amount): string
