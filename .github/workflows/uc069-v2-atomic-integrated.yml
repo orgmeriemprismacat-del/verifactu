@@ -94,6 +94,7 @@ jobs:
           php sif/tests/run-uc069-issue-gate-no-db.php
           php sif/tests/run-uc069-confirmation-no-db.php
           php sif/tests/run-uc069-province-no-db.php
+          php sif/tests/run-uc087-operator-xml-pure.php
           php sif/tests/run-uc069-preparation-no-db.php
           php sif/tests/run-uc069-real-preparation-no-db.php
           php sif/tests/run-uc069-persistence-no-db.php
@@ -104,6 +105,7 @@ jobs:
           php -n intranet/tests/test-uc069-signed-context.php
           php intranet/tests/test-uc004-issue-request-validator.php
           php intranet/tests/test-uc069-old-client-gate.php
+          php intranet/tests/test-uc069-recipient-v1-gate.php
           php intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
           php intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php
           php intranet/tests/test-uc087-proxy-sif-document-contract-no-db.php
