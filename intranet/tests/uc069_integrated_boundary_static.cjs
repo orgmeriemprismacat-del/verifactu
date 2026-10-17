@@ -69,5 +69,24 @@ check(confirmPart.includes("unset($preparationContext['confirmed_fiscal_snapshot
 check(content('sif/tests/run-uc069-direct-command-consent-no-db.php')
        .includes('InvoiceBeforePaymentCommandService'),
   'a native regression covers internal command consent bypass');
+// A PDO seam is not a database connection, but it still needs the PHP PDO
+// extension. php -n may remove PDO entirely, so never use it for this runner.
+const directConsentRunner = content('sif/tests/run-uc069-direct-command-consent-no-db.php');
+check(!directConsentRunner.includes('extends InvoiceBeforePaymentLegacyPreparationService')
+      && directConsentRunner.includes('class Uc069ConsentProbePDO extends PDO')
+      && directConsentRunner.includes('new InvoiceBeforePaymentLegacyPreparationService('),
+  'domain consent regression constructs final production preparation with PDO sentinel');
+const offlineWorkflow = content('.github/workflows/uc069-integrated-atomic-v2-offline.yml');
+const pdoRequired = [
+  'run-uc069-direct-command-consent-no-db.php',
+  'run-uc069-confirmation-no-db.php',
+  'run-uc069-persistence-no-db.php',
+  'run-uc069-signed-chain-no-db.php',
+  'run-uc069-real-preparation-no-db.php',
+];
+check(pdoRequired.every((name) => offlineWorkflow.includes('php sif/tests/' + name)
+      && !offlineWorkflow.includes('php -n sif/tests/' + name))
+      && offlineWorkflow.includes('extensions: pdo_mysql'),
+  'PDO-dependent tests use PDO-enabled PHP; -n is limited to independent runners');
 console.log(checks + ' static assertions PASS (NOT PHP, SQL or HTTP execution)');
 if (process.exitCode) process.exit(process.exitCode);
