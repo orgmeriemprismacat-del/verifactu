@@ -1,5 +1,8 @@
 # UC-020b — Aplicar descompte sensible: auditoria i consolidació acotada
 
+> **18/10/2026 — Secretaria connectada al circuit de projecció de preu en PR #973:** [Dossier 46: UI, consentiment opac, HMAC, estats/recovery, proves i límits](46-secretaria-reconfirmacio-preu-i-recovery-2026-10-18.md). **24/24 PASS Node natiu** per al JS real, més 11 comprovacions estàtiques; restants suites i proves d'entorn NO EXECUTADES. **SUPERADA PARCIALMENT** la menció dels dossiers 44/45 de «pantalla no connectada», no l'absència de política privada i emissor de consentiment. **NO-GO, cap merge, DDL, flags ni desplegament.**
+
+
 > **Reauditoria 18/10/2026 (codi + proves):** [Dossier 45 — frontera HMAC, matriu d'origen, recorregut/recovery i resultats](45-reauditoria-transport-projeccio-2026-10-18.md). Client i servidor rebutgen NUL/CR/LF en la prova de reconfirmació; nova prova offline **14/14 PASS PHP natiu** amb blobs exactes i workflow ampliat (**38 runners registrats, suite completa NO EXECUTADA**). La pantalla de Secretaria **encara no connecta** la confirmació del preu i les polítiques/permís/fiscalitat continuen pendents: **NO-GO i sense merge/desplegament**.
 
 
