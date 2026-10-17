@@ -1,0 +1,124 @@
+{
+  "date": "2026-10-18",
+  "scope": "UC-020c UML source review only",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "document": "documentacio/04-casos-us/UC-020/uc-020c-uml-integrat-main-2026-10-17.md",
+  "document_git_blob_sha": "3c71a8341988ac96d6ccb04c78bbe983c9e00ed8",
+  "environment": {
+    "node": "22.16.0",
+    "engine": "Bundled Mermaid core from locally installed Gradio assets",
+    "parser_execution": "Node ES modules, isolated DOM shims; sanitization stubbed only for parsing (NOT SVG rendering)",
+    "network": "No external rendering service or repository data transmitted"
+  },
+  "outcomes": {
+    "mermaid_native_parser": {
+      "status": "PASS",
+      "passed": 10,
+      "total": 10,
+      "diagramTypes": [
+        "flowchart-v2",
+        "flowchart-v2",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "class",
+        "stateDiagram",
+        "er",
+        "flowchart-v2"
+      ]
+    },
+    "plantuml_structural": {
+      "status": "PASS",
+      "passed": 7,
+      "total": 7,
+      "details": "start/end, rectangles balanced, actor/usecase declarations, links to known aliases, include/extend counts, actor references"
+    },
+    "exact_source_comparison": {
+      "status": "PASS",
+      "passed": 11,
+      "total": 11,
+      "method": "normalized trailing whitespace length + 32-bit FNV-1a over Unicode codepoints, compared between connector content and locally parsed source"
+    },
+    "mermaid_svg_render": {
+      "status": "NOT_EXECUTED",
+      "reason": "Mermaid CLI not installed; browser navigation blocked by host environment; syntax parser success does not prove SVG rendering"
+    },
+    "plantuml_native_render": {
+      "status": "NOT_EXECUTED",
+      "reason": "PlantUML Java renderer/JAR unavailable offline; equivalent Mermaid use-case view available in documentation"
+    },
+    "environment_e2e": {
+      "status": "DEFERRED_BY_USER",
+      "reason": "MySQL, Redsys, SMTP, PAY/SIF and AEAT verification reserved for project-wide final validation"
+    }
+  },
+  "diagrams": [
+    {
+      "index": 1,
+      "language": "plantuml",
+      "character_count": 813,
+      "fnv1a32_unicode": "68e24615"
+    },
+    {
+      "index": 2,
+      "language": "mermaid",
+      "character_count": 447,
+      "fnv1a32_unicode": "049b9b89"
+    },
+    {
+      "index": 3,
+      "language": "mermaid",
+      "character_count": 1711,
+      "fnv1a32_unicode": "f9cbda8c"
+    },
+    {
+      "index": 4,
+      "language": "mermaid",
+      "character_count": 1588,
+      "fnv1a32_unicode": "32a91860"
+    },
+    {
+      "index": 5,
+      "language": "mermaid",
+      "character_count": 1945,
+      "fnv1a32_unicode": "7cf70ed3"
+    },
+    {
+      "index": 6,
+      "language": "mermaid",
+      "character_count": 1204,
+      "fnv1a32_unicode": "f1e2bff9"
+    },
+    {
+      "index": 7,
+      "language": "mermaid",
+      "character_count": 1814,
+      "fnv1a32_unicode": "eda09cdb"
+    },
+    {
+      "index": 8,
+      "language": "mermaid",
+      "character_count": 2758,
+      "fnv1a32_unicode": "33a19da7"
+    },
+    {
+      "index": 9,
+      "language": "mermaid",
+      "character_count": 940,
+      "fnv1a32_unicode": "bcc36787"
+    },
+    {
+      "index": 10,
+      "language": "mermaid",
+      "character_count": 1648,
+      "fnv1a32_unicode": "c658fe3f"
+    },
+    {
+      "index": 11,
+      "language": "mermaid",
+      "character_count": 881,
+      "fnv1a32_unicode": "609fc32f"
+    }
+  ]
+}
