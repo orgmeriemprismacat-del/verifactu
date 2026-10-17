@@ -46,6 +46,11 @@ $expectError = static function (string $class, ?int $code, callable $operation):
 try {
     $check('private sibling is allowed', static fn () => new PrivateDocumentWriter($private, publicRoot: $public));
     $check('similar-name sibling is allowed', static fn () => new PrivateDocumentWriter($prefixSibling, publicRoot: $public));
+
+    $check('private root containing HTTP root is rejected', static fn () => $expectError(
+        SifException::class, 409, static fn () => new PrivateDocumentWriter($root, publicRoot: $public)
+    ));
+
     $check('exact public root is rejected', static fn () => $expectError(
         SifException::class, 409, static fn () => new PrivateDocumentWriter($public, publicRoot: $public)
     ));
