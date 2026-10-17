@@ -1,3 +1,5 @@
+> **Addenda UC-087 (17/10/2026):** [UC-087 guard Unicode/XML del pagador PACK](22-uc087-guard-xml-pagador-pack-2026-10-17.md). Implementat i documentat **només en la PR propietària**; les proves focalitzades no acrediten el circuit complet ni el desplegament. Sense merge, activació d'IDOtro ni proves d'entorn.
+
 # UC-015 — Comprar pack
 
 **17/10/2026 — Procedència dels lots del rebut (UC015-RECEIPT-FUND-PROVENANCE-01):** el retorn PACK comprova que cada lot financer pertanyi a l'operació congelada, al DS_ORDER Redsys, a una línia/matrícula única i a l'evidència immutable de propietat PACK. Anomalies o duplicacions amb cèntims quadrats -> `REVIEW`. [Codi, regressions i límits](21-retorn-pack-procedencia-lots-fons-2026-10-17.md). **222/222 comprovacions locals PASS** en cinc runners exactes sense MySQL/Redsys real; UC global NO-GO.
