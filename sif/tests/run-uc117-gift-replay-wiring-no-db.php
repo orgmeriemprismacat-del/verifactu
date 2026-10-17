@@ -19,6 +19,7 @@ final class Uc117ReplayPdo extends PDO
     public int $writes = 0;
     public array $queries = [];
     public ?array $event = null;
+    public ?array $reserveEvent = null;
     public array $duplicateEvents = [];
     public array $entitlement = [];
     public bool $originReached = false;
@@ -39,7 +40,8 @@ final class Uc117ReplayPdo extends PDO
             if (!str_contains($query, 'LIMIT 2')) {
                 throw new LogicException('Replay must detect duplicate events');
             }
-            return new Uc117ReplayStatement($this, 'event');
+            return new Uc117ReplayStatement($this,
+                str_contains($query, "ACTION = 'CONSUME'") ? 'consumption' : 'event');
         }
         if (str_contains($query, 'SELECT * FROM commercial_entitlement WHERE CODE_HASH = ?')) {
             return new Uc117ReplayStatement($this, 'entitlement');
@@ -61,6 +63,9 @@ final class Uc117ReplayStatement extends PDOStatement
         if ($this->kind === 'event') {
             if (count($this->parameters) !== 3) throw new LogicException('Event must bind exactly three filters');
         }
+        if ($this->kind === 'consumption' && count($this->parameters) !== 2) {
+            throw new LogicException('Consumed event lookup binds entitlement+operation');
+        }
         if ($this->kind === 'entitlement' && count($this->parameters) !== 1) {
             throw new LogicException('Entitlement lookup must bind one hash');
         }
@@ -68,10 +73,20 @@ final class Uc117ReplayStatement extends PDOStatement
     }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
-        if ($this->kind !== 'event') {
-            throw new LogicException('Unexpected batch fetch');
+        if ($this->kind === 'consumption') {
+            $rows = $this->db->event === null ? [] : [$this->db->event];
+            $rows = array_merge($rows, $this->db->duplicateEvents);
+            return array_values(array_filter($rows, fn(array $row): bool =>
+                (string) ($row['UUID_ENTITLEMENT'] ?? '') === (string) $this->parameters[0]
+                && (string) ($row['ACTION'] ?? '') === 'CONSUME'
+                && (string) ($row['UUID_OPERATION'] ?? '') === (string) $this->parameters[1]
+            ));
         }
-        $rows = $this->db->event === null ? [] : [$this->db->event];
+        if ($this->kind !== 'event') throw new LogicException('Unexpected batch fetch');
+        $candidate = $this->parameters[1] === 'RESERVE'
+            ? ($this->db->reserveEvent ?? $this->db->event)
+            : $this->db->event;
+        $rows = $candidate === null ? [] : [$candidate];
         $rows = array_merge($rows, $this->db->duplicateEvents);
         return array_values(array_filter($rows, fn(array $row): bool =>
             (string) ($row['UUID_ENTITLEMENT'] ?? '') === (string) $this->parameters[0]
@@ -97,6 +112,7 @@ $entitlement = [
     'ENTITLEMENT_TYPE'=>'GIFT',
     'STATUS'=>'CONSUMED',
     'CONSUMED_AT'=>'2026-10-17 12:00:00',
+    'RESERVED_AT'=>'2026-10-17 11:59:59',
     'CONSUMED_UUID_OPERATION'=>'00000000-0000-4000-8000-000000000002',
     'HOLDER_PARTY_KEY'=>'synthetic-person',
     'ORIGIN_UUID_OPERATION'=>'00000000-0000-4000-8000-000000000003',
@@ -282,7 +298,25 @@ $db->active=false;$db->entitlement=$entitlement;$db->event=null;
 $reject(static fn()=> $service->redeem($db,$command),'service blocks missing event before origin read');
 $check(!$db->active && !$db->originReached && $db->writes===0,'service rolls back without origin or writes');
 $db->event=$consume;
+$db->reserveEvent=$reserve;
 try { $service->redeem($db,$command);throw new RuntimeException('Origin was not reached'); }
-catch(RuntimeException $e){$check($e->getMessage()==='REACHED_ORIGIN_AFTER_REPLAY_PROOF','service validates event before continuing origin');}
+catch(RuntimeException $e){$check($e->getMessage()==='REACHED_ORIGIN_AFTER_REPLAY_PROOF','service validates original consumption and reservation before origin');}
+$db->originReached=false;
+$anotherKey=$command;
+$anotherKey['idempotency_key']='fresh-request-key';
+try { $service->redeem($db,$anotherKey);throw new RuntimeException('Alternate key was rejected before origin'); }
+catch(RuntimeException $e){$check($e->getMessage()==='REACHED_ORIGIN_AFTER_REPLAY_PROOF',
+    'UC018 existing destination permits new request key with original immutable event proof');}
+$db->originReached=false;
+$db->reserveEvent=null;
+$reject(static fn()=> $service->redeem($db,$anotherKey),
+    'service denies replay when original RESERVE evidence is absent');
+$check(!$db->originReached && !$db->active && $db->writes===0,
+    'replay denial rolls back before funds/origin');
+$db->reserveEvent=$reserve;
+$db->duplicateEvents=[$consume];
+$reject(static fn()=> $service->redeem($db,$anotherKey),
+    'service denies two consumption events for one destination');
+$db->duplicateEvents=[];
 $check(!$db->active && $db->originReached && $db->writes===0,'service rollback after synthetic origin boundary');
 echo "UC117 GIFT replay full wiring: $pass PASS (PDO protocol double, no DB).\n";
