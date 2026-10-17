@@ -35,7 +35,7 @@
     "php -l on the complete real checkout PHP (canonical candidate source)",
     "php -n web/tests/uc016_group_scope_boundary_no_db.php together with complete checkout",
     "php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php against complete canonical checkout (17 rejection cases)",
-    "GitHub Actions PHP steps: earlier run 38981740688 job 117243942855 returned steps=[]",
+    "GitHub Actions PHP steps absent: run 38984746237 job 117253468649 steps=[] (not a PHP test failure)",
     "Real MySQL 8 transactions, two workers, concurrency and callback/ledger recovery",
     "Real Redsys TEST HTTP, browser, signed callback and exact payment/fiscal allocations",
     "AEAT, PDF/QR, SMTP, PAY-DEV/WEB-DEV host and release builder --require-complete"
@@ -53,11 +53,12 @@
   ],
   "remote_ci_observation": {
     "workflow": "UC-016 PAY group scope and canonical checkout (no DB)",
-    "run_id": 38981740688,
-    "job_id": 117243942855,
+    "observed_at": "2026-10-17",
+    "run_id": 38984746237,
+    "job_id": 117253468649,
     "conclusion": "failure",
     "steps": [],
-    "interpretation": "NO EXECUTAT de cap pas PHP; la conclusió de GitHub Actions sense steps no és un FAIL del codi ni un PASS de proves."
+    "interpretation": "NO EXECUTAT: job ended with failure before any steps; no code test result."
   },
   "further_code": {
     "idpag": "Only canonical POST string IDPAG, no numeric coercion or whitespace normalization",
