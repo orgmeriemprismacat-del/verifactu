@@ -1,0 +1,43 @@
+name: UC-116 private decision notification checks
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/DiscountEvidenceDecisionNotification*'
+      - 'sif/scripts/queue-uc116-decision-notifications.php'
+      - 'sif/scripts/process-uc116-decision-notifications.php'
+      - 'sif/tests/run-uc116-decision-notification-*'
+  workflow_dispatch:
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP lint
+        run: |
+          set -eu
+          for file in \
+            sif/src/Service/DiscountEvidenceDecisionNotificationPlan.php \
+            sif/src/Service/DiscountEvidenceDecisionNotificationService.php \
+            sif/src/Service/DiscountEvidenceDecisionNotificationSource.php \
+            sif/scripts/queue-uc116-decision-notifications.php \
+            sif/scripts/process-uc116-decision-notifications.php \
+            sif/tests/run-uc116-decision-notification-plan-pure.php \
+            sif/tests/run-uc116-decision-notification-fakepdo.php
+          do
+            php -l "$file"
+          done
+      - name: Pure and fake-PDO notification tests
+        run: |
+          set -eu
+          php sif/tests/run-uc116-decision-notification-plan-pure.php
+          php sif/tests/run-uc116-decision-notification-fakepdo.php
+      - name: CLI fail-closed preflight
+        run: |
+          set -eu
+          if php sif/scripts/queue-uc116-decision-notifications.php --unknown; then
+            echo 'Unknown queue flag was accepted'; exit 1
+          fi
+          if php sif/scripts/process-uc116-decision-notifications.php --unknown; then
+            echo 'Unknown SMTP flag was accepted'; exit 1
+          fi
