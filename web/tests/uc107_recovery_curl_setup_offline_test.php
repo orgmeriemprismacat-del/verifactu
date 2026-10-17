@@ -83,14 +83,13 @@ $check = static function (bool $condition, string $label) use (&$passed): void {
     if (!$condition) throw new LogicException('UC107_CURL_SETUP_FAIL: ' . $label);
     ++$passed;
 };
-$refuse = static function (callable $action, int $expectedCode, string $label)
-    use ($check): void {
+$refuse = static function (callable $action, int $expectedCode, string $label,
+    string $expectedReason = 'UC107_RECOVERY_UNAVAILABLE') use ($check): void {
     try {
         $action();
     } catch (RuntimeException $error) {
-        $check($error->getMessage() === (
-            $expectedCode === 403 ? 'UC107_RECOVERY_REFUSED' : 'UC107_RECOVERY_UNAVAILABLE'
-        ) && $error->getCode() === $expectedCode, $label . ' fails closed');
+        $check($error->getMessage() === $expectedReason
+            && $error->getCode() === $expectedCode, $label . ' fails closed');
         return;
     }
     throw new LogicException('UC107_CURL_SETUP_FAIL: unexpectedly accepted ' . $label);
@@ -146,10 +145,10 @@ foreach ([
         $label . ' always closes the failed handle');
 }
 $reset(null, 403);
-$refuse($portal, 403, 'validly configured transport with server-side refusal');
+$refuse($portal, 403, 'validly configured transport with server-side refusal', 'UC107_RECOVERY_REFUSED');
 $check($GLOBALS['uc107_fake_curl']['exec_count'] === 1, '403 is a real remote response');
 $reset(null, 503);
-$refuse($portal, 503, 'upstream server failure');
+$refuse($portal, 503, 'upstream server failure', 'UC107_RECOVERY_REFUSED');
 $reset(null, 200, str_repeat('x', 2049));
 $refuse($portal, 503, 'overlarge WEB response');
 $check($GLOBALS['uc107_fake_curl']['close_count'] === 1,
