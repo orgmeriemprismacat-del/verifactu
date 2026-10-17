@@ -1,0 +1,76 @@
+{
+  "case_id": "UC-069",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "status": "THREE_VERSIONED_PURE_RUNNERS_PASS_CODE_IN_BRANCH",
+  "pr": 1067,
+  "owner_head_checked": "8ccb40da75b5735bc89694ad4a874ee09f0a4186",
+  "platform": {
+    "php": "8.4.24",
+    "cli_flags": "-n (no php.ini)",
+    "database": "none",
+    "network": "none",
+    "secrets": "none"
+  },
+  "source_files": {
+    "intranet/SifUc004IssueRequestValidator.php": "4f93735e920fb31bfebbeb80e0a78bf7a5969ce3",
+    "intranet/SifUc004IssueCommand.php": "51090ba91cdae8ccfaeeffc2a5f7226332d7c6e6",
+    "intranet/tests/test-uc069-signed-client-v1-no-db.php": "4812f200ddce0662d74458d3d181a8a2c3f94f75",
+    "intranet/tests/test-uc069-signed-client-v2-no-db.php": "6188ece5434db95853138e5707614c4b5049fb96",
+    "sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php": "5d64e8c97ecc2e74309447557b436ad0ae4496a2",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/run-uc069-explicit-e1-no-db.php": "48274f2c6abc642118076d6a37277b8b5a094a92"
+  },
+  "executed": [
+    {
+      "command": "php -n intranet/tests/test-uc069-signed-client-v1-no-db.php",
+      "passed": 7,
+      "failed": 0,
+      "exit_code": 0,
+      "notes": "Actual validator+dispatcher and exact versioned runner; V1 signer is purpose-built test double, no HMAC; province-only consultative preview retained; V1 confirmation and declared fiscal identity denied"
+    },
+    {
+      "command": "php -n intranet/tests/test-uc069-signed-client-v2-no-db.php",
+      "passed": 9,
+      "failed": 0,
+      "exit_code": 0,
+      "notes": "Actual validator+dispatcher and exact versioned runner; V2 signer is argument-recording test double, not HMAC"
+    },
+    {
+      "command": "php -n sif/tests/run-uc069-explicit-e1-no-db.php",
+      "passed": 20,
+      "failed": 0,
+      "exit_code": 0,
+      "notes": "Exact production builder and SifException; no-DB synthetic invoice preview, 8 old invalid E1 cases used to pass erroneously"
+    }
+  ],
+  "total": {
+    "passed": 36,
+    "failed": 0
+  },
+  "byte_integrity": "git hash-object matched all actual source and runner SHA from GitHub branch at time of test",
+  "lint": {
+    "scopes": [
+      "SifUc004IssueRequestValidator",
+      "SifUc004IssueCommand",
+      "V1 test runner",
+      "V2 test runner",
+      "InvoiceBeforePaymentPayloadBuilder",
+      "E1 test runner"
+    ],
+    "passed": 6,
+    "failed": 0
+  },
+  "historical_issue": {
+    "source_pr": 1071,
+    "old_result": "Initial V1 fail 2 PASS / 5 FAIL on older dispatcher blob, superseded on owner current dispatcher 51090ba... with 7 PASS / 0 FAIL",
+    "kind": "SUPERADA_PER_NEW_OWNER_CODE"
+  },
+  "limits": [
+    "No full GitHub checkout or remote Actions PASS",
+    "V1/V2 clients are transport doubles; no real HMAC/HTTP/TLS",
+    "No SQL transactions, AEAT, PDF/QR or Redsys",
+    "No merge, deployments, migrations or flag activation"
+  ],
+  "note": "Do not sum this focused group with other historical PR counts as distinct E2E cases."
+}
