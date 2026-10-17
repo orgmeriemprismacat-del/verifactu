@@ -28,8 +28,12 @@ final class SensitiveDiscountProjectionCaseAuthority
      */
     public function __construct(array $rolesByAction, array $grantCodesByAction)
     {
+        $roleActions = array_keys($rolesByAction);
+        $grantActions = array_keys($grantCodesByAction);
+        sort($roleActions);
+        sort($grantActions);
         if ($rolesByAction === [] || $grantCodesByAction === []
-            || array_keys($rolesByAction) !== array_keys($grantCodesByAction)) {
+            || $roleActions !== $grantActions) {
             throw SifException::unavailable('UC020b projection permissions not configured.');
         }
         $seen = [];
@@ -141,6 +145,21 @@ final class SensitiveDiscountProjectionCaseAuthority
             $this->grantCodes[$action], array_keys($claimedRoles)
         ) !== true) {
             throw SifException::forbidden('UC020b price action lacks an active case grant.');
+        }
+        if ($sif->inTransaction()) {
+            // Keep the current grant stable through the writer's SIF commit.
+            // The grant administrator's revocation UPDATE must wait until
+            // this transaction releases its reader lock.
+            $locked = $this->rows($sif,
+                'SELECT UUID_VALIDATION FROM discount_evidence_access_grant '
+                . 'WHERE UUID_VALIDATION=? AND ACTOR_ID=? AND ACTION_CODE=? '
+                . 'AND REVOKED_AT IS NULL AND EXPIRES_AT>UTC_TIMESTAMP() '
+                . 'LIMIT 2 FOR SHARE',
+                [$validation, $actor, $this->grantCodes[$action]]);
+            if (count($locked) !== 1
+                || ($locked[0]['UUID_VALIDATION'] ?? null) !== $validation) {
+                throw SifException::forbidden('UC020b grant changed before writer commit.');
+            }
         }
     }
 
