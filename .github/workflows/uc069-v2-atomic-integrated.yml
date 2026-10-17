@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "sif/src/Service/InvoiceBeforePayment*.php"
+      - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
+      - "sif/src/Repository/InvoiceRepository.php"
+      - "sif/src/Aeat/FiscalMapper.php"
       - "sif/src/Repository/InvoiceBeforePayment*.php"
       - "sif/public/api/factures/before-payment.php"
       - "sif/scripts/preflight-invoice-before-payment-from-legacy.php"
@@ -49,6 +53,13 @@ jobs:
           set -euo pipefail
           for path in \
             sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php \
+            sif/src/Service/InvoicePayloadValidator.php \
+            sif/src/Service/InternalApiAuthenticator.php \
+            sif/src/Repository/InvoiceRepository.php \
+            sif/src/Aeat/FiscalMapper.php \
+            sif/tests/run-uc069-trace-unicode-no-mbstring.php \
+            sif/tests/run-uc069-aeat-unicode-no-mbstring.php \
+            sif/tests/run-uc069-direct-command-consent-no-db.php \
             sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php \
             sif/scripts/preflight-invoice-before-payment-from-legacy.php \
             sif/tests/run-uc069-evidence-schema-preflight-no-db.php \
@@ -102,6 +113,9 @@ jobs:
         run: |
           set -euo pipefail
           php sif/tests/run-uc069-http-validator-unit-no-db.php
+          php -n sif/tests/run-uc069-trace-unicode-no-mbstring.php
+          php -n sif/tests/run-uc069-aeat-unicode-no-mbstring.php
+          php sif/tests/run-uc069-direct-command-consent-no-db.php
           php sif/tests/run-uc069-sif-http-consent-no-db.php
           php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php
           php -n sif/tests/run-uc069-v1-proxy-to-sif-no-db.php
