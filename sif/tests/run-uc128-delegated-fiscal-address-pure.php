@@ -55,6 +55,36 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
         rejects(static fn () => $normalize($bad), 422,
             "$name rejects invisible-only declared payer name");
     }
+    // All delegated channels must inherit the same Unicode text lengths,
+    // without interpreting UTF-8 byte length as AEAT/form character length.
+    $longProvince = $raw;
+    $longProvince['billing']['province'] = str_repeat('À', 100);
+    check($normalize($longProvince)['billing']['province'] === $longProvince['billing']['province'],
+        "$name accepts 100 accented fiscal-province characters");
+    $tooLongProvince = $raw;
+    $tooLongProvince['billing']['province'] = str_repeat('À', 101);
+    rejects(static fn () => $normalize($tooLongProvince), 422,
+        "$name rejects 101 accented fiscal-province characters");
+    $longReceiver = $raw;
+    $longReceiver['billing']['name'] = str_repeat('À', 150);
+    check($normalize($longReceiver)['billing']['name'] === $longReceiver['billing']['name'],
+        "$name accepts 150 Unicode fiscal recipient-name characters");
+    $tooLongReceiver = $raw;
+    $tooLongReceiver['billing']['name'] = str_repeat('À', 151);
+    rejects(static fn () => $normalize($tooLongReceiver), 422,
+        "$name rejects 151 Unicode fiscal recipient-name characters");
+    $shortPayer = $raw;
+    $shortPayer['payer']['name'] = 'À';
+    rejects(static fn () => $normalize($shortPayer), 422,
+        "$name rejects a single accented payer-name character");
+    $longPayer = $raw;
+    $longPayer['payer']['name'] = str_repeat('À', 150);
+    check($normalize($longPayer)['payer']['name'] === $longPayer['payer']['name'],
+        "$name accepts 150 Unicode payer-name characters");
+    $tooLongPayer = $raw;
+    $tooLongPayer['payer']['name'] = str_repeat('À', 151);
+    rejects(static fn () => $normalize($tooLongPayer), 422,
+        "$name rejects 151 Unicode payer-name characters");
     $confirmed = $normalize($raw);
     check($confirmed['billing'] === $billing && $confirmed['payer'] === $input['payer']
         && $confirmed[$key] === $scope, "$name preserves recipient, separate payer and scope");
@@ -101,4 +131,4 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $changed[$key]['amount'] = '91.00';
     rejects(static fn () => $normalize($changed), 409, "$name cannot switch commercial scope");
 }
-echo "UC128 delegated SIF policies: {$passed}/135 PASS\n";
+echo "UC128 delegated SIF policies: {$passed}/156 PASS\n";
