@@ -86,7 +86,7 @@ final class ManualCourseReceiptNoticeService
         $fund = $funds[0];
 
         $invoice = $this->one($sif,
-            'SELECT UUID_FACTURA, NUM_VISIBLE, ESTAT_FACTURA
+            'SELECT UUID_FACTURA, NUM_VISIBLE, ESTAT_FACTURA, TIPUS_SERIE, TIPUS_FACTURA, TOTAL
              FROM factura WHERE UUID_FACTURA = ?' . ($lock ? ' FOR UPDATE' : ''),
             [(string) $allocation['UUID_FACTURA']]);
         if ($invoice === null) {
@@ -110,7 +110,7 @@ final class ManualCourseReceiptNoticeService
         // One enrolled person must be the unambiguous fiscal source.
         // Discount lines are allowed only when tied to that same enrollment.
         $lines = $this->all($sif,
-            'SELECT ID, SOURCE_TYPE, SOURCE_ID, TOTAL FROM factura_linia
+            'SELECT ID, SOURCE_TYPE, SOURCE_ID, TOTAL, DESC_IMPORT FROM factura_linia
              WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201',
             [(string) $allocation['UUID_FACTURA']]);
         $fundEnrollmentId = self::id($fund['ID_INSC_DESTI'] ?? null);
@@ -120,25 +120,53 @@ final class ManualCourseReceiptNoticeService
         $anchorId = self::id($fund['ID_FACTURA_LINIA'] ?? null);
         $seenLineIds = [];
         $anchorVerified = false;
+        $positiveProducts = 0;
+        $netInvoiceCents = 0;
         foreach ($lines as $line) {
             $lineId = self::id($line['ID'] ?? null);
-            if (isset($seenLineIds[$lineId])
-                || ($line['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO'
-                || self::id($line['SOURCE_ID'] ?? null) !== $fundEnrollmentId) {
-                throw SifException::conflict('Manual receipt invoice contains duplicate or foreign line');
+            if (isset($seenLineIds[$lineId])) {
+                throw SifException::conflict('Manual receipt invoice has duplicate fiscal line identity');
             }
             $seenLineIds[$lineId] = true;
-            if ($lineId === $anchorId) {
-                $totalRaw = $line['TOTAL'] ?? null;
-                if (!is_string($totalRaw)
-                    || \Prisma\Sif\Domain\StrictMoneyCents::parse($totalRaw) <= 0) {
-                    throw SifException::conflict('Manual receipt has no positive fiscal line anchor');
-                }
-                $anchorVerified = true;
+            $totalRaw = $line['TOTAL'] ?? null;
+            if (!is_string($totalRaw)) {
+                throw SifException::conflict('Manual receipt fiscal line amount is invalid');
             }
+            if (($line['SOURCE_TYPE'] ?? null) === 'INSCRIPCIO'
+                && self::id($line['SOURCE_ID'] ?? null) === $fundEnrollmentId
+            ) {
+                $lineCents = \Prisma\Sif\Domain\StrictMoneyCents::parse($totalRaw);
+                if ($lineCents <= 0 || ++$positiveProducts !== 1) {
+                    throw SifException::conflict('Manual receipt requires one positive enrollment product line');
+                }
+                if ($lineId === $anchorId) {
+                    $anchorVerified = true;
+                }
+            } elseif (in_array($line['SOURCE_TYPE'] ?? null, ['', null], true)
+                && in_array($line['SOURCE_ID'] ?? null, ['', null], true)
+                && str_starts_with($totalRaw, '-')
+            ) {
+                // Separate frozen fiscal discounts carry no other enrollment
+                // origin. Their signed total must match the positive discount
+                // value; they never create a second funded participant.
+                $lineCents = -\Prisma\Sif\Domain\StrictMoneyCents::parse(substr($totalRaw, 1));
+                $discount = $line['DESC_IMPORT'] ?? null;
+                if ($lineCents >= 0 || !is_string($discount)
+                    || \Prisma\Sif\Domain\StrictMoneyCents::parse($discount) !== -$lineCents
+                ) {
+                    throw SifException::conflict('Manual receipt discount line is not fiscally reconciled');
+                }
+            } else {
+                throw SifException::conflict('Manual receipt invoice contains foreign fiscal lines');
+            }
+            $netInvoiceCents += $lineCents;
         }
-        if (!$anchorVerified) {
-            throw SifException::conflict('Manual receipt fund is bound to another fiscal line');
+        if (!$anchorVerified || $positiveProducts !== 1
+            || $netInvoiceCents <= 0
+            || !is_string($invoice['TOTAL'] ?? null)
+            || $netInvoiceCents !== \Prisma\Sif\Domain\StrictMoneyCents::parse($invoice['TOTAL'])
+        ) {
+            throw SifException::conflict('Manual receipt invoice net total or funded line is inconsistent');
         }
         $relations = $this->all($sif,
             'SELECT SOURCE_TYPE, SOURCE_ID FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201',
