@@ -6,6 +6,7 @@
 - [Projecció monetària WEB postcommit i recuperació](2026-10-16-projeccio-web-postcommit.md): projector per lots, handoff CURS, configuració i dependències actuals.
 - [Reauditoria main, procedència i recuperació del resultat](2026-10-16-main-resultat-i-recuperacio.md).
 - [Confirmació opt-in de rebut manual, outbox, rol/CSRF/HMAC i recuperació](2026-10-17-rebut-manual-confirmat-outbox.md): implementat en branca; 503 als endpoints; cap SMTP activat.
+- [Inventari dels 13 paths PAY i preflight de manifest de només lectura](2026-10-17-release-inventory-preflight.md): manteniment del manifest a #976; cap paquet publicable fins a reconciliació.
 - [Històric de la candidata: projecció, atribució i integritat](2026-10-15-reauditoria-confirmed-workspace.md).
 
 La pàgina i els quatre AJAX de cerca, detall, cobrament i avís de rebut mantenen 503 incondicional. El nou endpoint PAY/SIF de notificació també conserva 503. Els dos mutadors GET retirats mantenen 410. Cap flag els activa. No reprendre escriptures fiscals d'original/codi-drive.
