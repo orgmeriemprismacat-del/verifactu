@@ -10,6 +10,7 @@ on:
       - 'web/inc/CoursePromotionSequentialQuote.php'
       - 'web/inc/CourseTemporalStackedCheckoutPlan.php'
       - 'web/tests/uc020c_sequential_quote_offline_test.php'
+      - 'web/tests/uc020c_coupon_amount_fixed_property_offline_test.php'
       - 'sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php'
@@ -83,6 +84,7 @@ jobs:
           php -n -l web/inc/CourseTemporalStackedCheckoutPlan.php
           php -n -l web/tests/uc020c_stacked_checkout_plan_pure_test.php
           php -l web/tests/uc020c_sequential_quote_offline_test.php
+          php -l web/tests/uc020c_coupon_amount_fixed_property_offline_test.php
           php -l sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php
@@ -128,6 +130,8 @@ jobs:
         run: php -n web/tests/uc020c_accumulation_flag_offline.php
       - name: Test sequential coupon math ACUM1 vs ACUM0 in exact integer cents
         run: php web/tests/uc020c_sequential_quote_offline_test.php
+      - name: Test amount and fixed-price coupons across ACUM0/1 and boundary cents
+        run: php web/tests/uc020c_coupon_amount_fixed_property_offline_test.php
       - name: Verify pre-IDPAG validated ACUM1 checkout plan without DB
         run: php -n web/tests/uc020c_stacked_checkout_plan_pure_test.php
       - name: Test pure stacked discount fiscal lines and installment allocation
