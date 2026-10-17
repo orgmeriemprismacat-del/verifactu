@@ -84,3 +84,24 @@ SELECT COUNT(*) AS RETIRED_WITH_ENROLLMENT_OR_BEARER
 FROM uc107_enrollment_receipt
 WHERE STATUS = 'RECONCILED_ABORTED'
   AND (ID_INSC IS NOT NULL OR RETURN_TOKEN IS NOT NULL);
+
+-- 10: independent UC106 operational evidence for a tentative individual
+-- UC107 receipt. Requires course_enrollment_attempt_journal InnoDB.
+-- This is a reconciliation CANDIDATE count, not proof of a charge or mail.
+-- D/M historical withdrawals alone do not match the active-row condition.
+SELECT COUNT(*) AS INDIVIDUAL_PENDING_WITH_UC106_EVIDENCE
+FROM uc107_enrollment_receipt r
+WHERE r.CHANNEL IN ('CURS', 'USOC', 'TALLER')
+  AND r.STATUS IN ('STARTED', 'ID_RESERVED')
+  AND EXISTS (
+      SELECT 1
+      FROM course_enrollment_attempt_journal j
+      LEFT JOIN inscripcions i ON i.ID=j.ID_INSC
+      WHERE j.ACADEMIC_LOCK_KEY=r.ACADEMIC_KEY
+        AND (
+             j.STATE='REVIEW_REQUIRED'
+             OR (r.IDPAG IS NOT NULL AND j.IDPAG=r.IDPAG)
+             OR (i.ID IS NOT NULL
+                 AND (i.`INSC CURS`='0' OR i.`INSC CURS`='1'))
+        )
+  );

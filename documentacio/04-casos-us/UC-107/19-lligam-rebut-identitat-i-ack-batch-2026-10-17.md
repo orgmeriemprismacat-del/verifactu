@@ -729,3 +729,20 @@ UC106 i exigeix l'ordre després del preflight
 acadèmic i abans de l'UPDATE manual. **No s'ha
 executat cap PHP/Node/MySQL, ni cap avortament
 o prova UC107-FIN-01..17.**
+
+### Diagnòstic del desacoblament entre journals UC107 i UC106
+
+S'afegeix la **consulta 10** al diagnòstic
+`UC107_RECEIPT_INTEGRITY_READ_ONLY.sql`, que
+compta només de manera agregada els rebuts
+individuals UC107 pendents amb incidència
+`REVIEW_REQUIRED`, checkpoint de l'`IDPAG`
+original o matrícula encara activa `0/1`
+en el journal UC106 independent. La consulta
+NO projecta cap dada de cap alumne, UUID,
+hash d'intent ni bearer. **Requereix
+`course_enrollment_attempt_journal` amb
+DDL aplicada**; primer consultar metadata,
+sense executar 02–10 si falta la taula.
+El contracte estàtic s'actualitza a **10 SELECT**
+i segueix sense cap crida contra MySQL.
