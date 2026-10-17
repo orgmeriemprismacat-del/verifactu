@@ -1,0 +1,43 @@
+{
+  "case_use": "UC-117",
+  "date": "2026-10-17",
+  "scope": "Personal code read-only preview; ACUM=1 single code, no second discount",
+  "baseline_main": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "branch": "fix/uc117-personal-preview-acum-single-20261017",
+  "files": {
+    "web/inc/PersonalPromotionPreview.php": "9716be157fc9d48aef69172344ab796a247d53e0",
+    "web/tests/uc117_personal_promotion_preview_test.php": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8"
+  },
+  "execution": {
+    "php": "8.4.24",
+    "command": "php -n web/tests/uc117_personal_promotion_preview_test.php",
+    "passed": 31,
+    "failed": 0,
+    "php_lint_passed": 2,
+    "hash_matches": 2,
+    "status": "PASS_OFFLINE",
+    "real_database": false
+  },
+  "controls": [
+    "ACUM 0 and 1 only; no coercive default from malformed values",
+    "DNI/holder stays blank in field three",
+    "ACUM returned as strict 11th field",
+    "MySQL VALID_NOW decision remains authoritative",
+    "Single coupon preview is not stacking authorization",
+    "No code ownership or usage mutation"
+  ],
+  "not_executed": [
+    "Real HTTP and session auth",
+    "Real MySQL",
+    "Two-discount stacking checkout and snapshot",
+    "Redsys and PAY/SIF",
+    "Factura/PDF/QR/AEAT",
+    "Preproduction/production"
+  ],
+  "status": {
+    "implemented": "BRANCH_ONLY",
+    "integrated_main": false,
+    "deployed": false,
+    "uc_global_complete": false
+  }
+}
