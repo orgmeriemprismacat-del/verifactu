@@ -30,7 +30,7 @@ final class PackPaymentGate
         if (preg_match('/^[1-9][0-9]*$/D', $idpagRaw) !== 1
             || (string) (int) $idpagRaw !== $idpagRaw) {
             // Reject overlong/overflowing or noncanonical IDPAG before the
-            // mysqli double bind; never silently coerce to PHP_INT_MAX.
+            // integer SQL bind; never silently coerce to PHP_INT_MAX.
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         $idpag = (int) $idpagRaw;
