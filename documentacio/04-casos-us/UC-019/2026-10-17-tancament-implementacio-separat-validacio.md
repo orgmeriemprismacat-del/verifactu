@@ -1,4 +1,10 @@
-# UC-019 · Criteri de tancament de la implementació, separat de la validació (17/10/2026)
+# UC-019 · Implementació tancada i integrada a main · 17/10/2026
+
+**ESTAT VIGENT:** **IMPLEMENTADA I INTEGRADA A `main`** per al recorregut UC-019/UC-019a/UC-019b, mitjançant el [merge #1076](https://github.com/orgmeriemprismacat-del/verifactu/pull/1076), SHA `013171efcc02ba0974211900107cf104375399a1`, verificat després de fusionar. Implementació original #1060 i canvis propietaris selectius #996/#978 preservats. **Validació de PHP/Node integrats, dades, entorn DEV/PRE, Redsys i fiscalitat: PENDENT**. **Desplegament, activació de flags i DDL real: NO EXECUTATS**.
+
+Aquesta actualització és un **tancament d'implementació**, no un GO de producció. Els fragments històrics inferiors que diuen «en branca» o «merge pendent» són fotografies anteriors, **SUPERADES PER #1076**, conservades per auditoria. Els tests que GitHub Actions no ha arribat a executar NO es presenten com a superats.
+
+---
 
 **Estat de codi:** **IMPLEMENTADA EN BRANCA D'INTEGRACIÓ** per al recorregut UC-019/019a/019b revisat. **Estat d'integració a main:** PENDENT de merge de [#1076](https://github.com/orgmeriemprismacat-del/verifactu/pull/1076), no es pressuposa integrada. **Estat de validació en entorn:** PENDENT. **Estat de desplegament:** NO DESPLEGAT / FLAGS OFF.
 
