@@ -9,11 +9,13 @@ on:
       - 'sif/scripts/grant-discount-evidence.php'
       - 'sif/tests/run-uc116-*'
       - 'web/inc/Uc116DocumentaryAcceptanceService.php'
+      - 'web/inc/Uc116ReissuedReceiptGate.php'
       - 'web/inc/Uc116SifDocumentClient.php'
       - 'web/ajax/uc116-acceptar-oferta.php'
       - 'web/uc116-acceptar-oferta.php'
       - 'web/js1619773569/uc116-*'
       - 'web/tests/uc116_denial_acceptance_fakepdo.php'
+      - 'web/tests/uc116_reissued_receipt_gate_fakepdo.php'
       - 'intranet/UC116SecretaryAccess.php'
       - 'intranet/UC116SecretaryResolutionResult.php'
       - 'intranet/SifInternalDiscountEvidenceQueueClient.php'
@@ -39,9 +41,11 @@ jobs:
             sif/tests/run-uc116-acceptance-preflight-fakepdo.php \
             sif/tests/run-uc116-secretary-grants-fakepdo.php \
             web/inc/Uc116DocumentaryAcceptanceService.php \
+            web/inc/Uc116ReissuedReceiptGate.php \
             web/ajax/uc116-acceptar-oferta.php \
             web/uc116-acceptar-oferta.php \
             web/tests/uc116_denial_acceptance_fakepdo.php \
+            web/tests/uc116_reissued_receipt_gate_fakepdo.php \
             intranet/UC116SecretaryAccess.php \
             intranet/UC116SecretaryResolutionResult.php \
             intranet/SifInternalDiscountEvidenceQueueClient.php \
@@ -61,6 +65,7 @@ jobs:
           php sif/tests/run-uc116-acceptance-preflight-fakepdo.php
           php sif/tests/run-uc116-secretary-grants-fakepdo.php
           php web/tests/uc116_denial_acceptance_fakepdo.php
+          php web/tests/uc116_reissued_receipt_gate_fakepdo.php
           php intranet/tests/uc116-secretary-access-pure.php
           php intranet/tests/uc116-queue-client-pure.php
           php intranet/tests/uc116-secretary-result-pure.php
