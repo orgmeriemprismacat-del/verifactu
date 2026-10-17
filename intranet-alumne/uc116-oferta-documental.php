@@ -74,7 +74,7 @@ try {
             if($offer['state']==='AWAITING_RECONFIRMATION') {
                 if (!in_array((int)$owned['TIPUS_DESC'],[5,6,7,8],true)
                     || (string)$owned['VALID_DESC']!=='0'
-                    || (string)$owned['PAGAMENT']!=='0.00') {
+                    || !preg_match('/^0+(?:\.0{1,2})?$/D', (string)$owned['PAGAMENT'])) {
                     throw new RuntimeException('UC116_PORTAL_OFFER_CHANGED',409);
                 }
             }elseif(!hash_equals((string)$offer['accepted_hash'],hash('sha256',$requestId))) {
