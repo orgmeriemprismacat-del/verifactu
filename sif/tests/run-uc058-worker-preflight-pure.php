@@ -66,10 +66,26 @@ namespace Prisma\Sif\Tests\Uc058 {
                 (string) getenv('UC058_FIXTURE_ROW')
             ), true, 512, JSON_THROW_ON_ERROR);
             if (isset($fixture['batch_rows'])) {
+                $found = false;
                 foreach ($fixture['batch_rows'] as $row) {
-                    if ($row['UUID_NOTIFICATION'] === $this->uuid) { return $row; }
+                    if ($row['UUID_NOTIFICATION'] === $this->uuid) {
+                        $fixture = $row;
+                        $found = true;
+                        break;
+                    }
                 }
-                return false;
+                if (!$found) { return false; }
+            }
+            // A real claim commits SENDING before the worker's second SELECT.
+            $events = file((string) getenv('UC058_FIXTURE_EVENTS'),
+                FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+            if (in_array('CLAIM', $events, true)) {
+                $fixture['STATUS'] = 'SENDING';
+                if (getenv('UC058_FIXTURE_POSTCLAIM_SIF_DRIFT') === '1') {
+                    $payload = json_decode((string) $fixture['PAYLOAD_JSON'], true);
+                    $payload['unexpected_change'] = 'post-claim';
+                    $fixture['PAYLOAD_JSON'] = json_encode($payload, JSON_THROW_ON_ERROR);
+                }
             }
             return $fixture;
         }
@@ -81,8 +97,13 @@ namespace Prisma\Sif\Tests\Uc058 {
                 return array_column(array_slice($fixture['batch_rows'] ?? [], 0, 20), 'UUID_NOTIFICATION');
             }
             if (!$this->legacy) { throw new \LogicException('Unexpected fetchAll'); }
-            return [['NOM' => 'Prova', 'COGNOMS' => 'Sintetica',
-                'CORREU' => getenv('UC058_FIXTURE_EMAIL') ?: 'student@example.test']];
+            $events = file((string) getenv('UC058_FIXTURE_EVENTS'),
+                FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+            $email = in_array('CLAIM', $events, true)
+                && (string) getenv('UC058_FIXTURE_POSTCLAIM_WEB_EMAIL') !== ''
+                ? (string) getenv('UC058_FIXTURE_POSTCLAIM_WEB_EMAIL')
+                : ((string) getenv('UC058_FIXTURE_EMAIL') ?: 'student@example.test');
+            return [['NOM' => 'Prova', 'COGNOMS' => 'Sintetica', 'CORREU' => $email]];
         }
     }
 }
@@ -106,10 +127,24 @@ namespace Prisma\Sif\Service {
         public function __construct(mixed $uuids) {}
         public function claim(mixed ...$arguments): array {
             \Prisma\Sif\Tests\Uc058\event('CLAIM');
-            throw new \LogicException('Fixture must never claim');
+            if (getenv('UC058_FIXTURE_CLAIM_OK') === '1') {
+                return [
+                    'should_send' => true,
+                    'status' => 'SENDING',
+                    'uuid_delivery_attempt' => '55555555-5555-4555-8555-555555555555',
+                ];
+            }
+            throw new \LogicException('Fixture configured to reject claim');
         }
         public function complete(mixed ...$arguments): array {
             \Prisma\Sif\Tests\Uc058\event('COMPLETE');
+            if (getenv('UC058_FIXTURE_CLAIM_OK') === '1') {
+                if (($arguments[3] ?? null) !== false
+                    || ($arguments[6] ?? null) !== 'PRE_SEND_CONFLICT') {
+                    throw new \LogicException('Pre-SMTP failure must complete as FAILED');
+                }
+                return ['status' => 'FAILED'];
+            }
             throw new \LogicException('Fixture must never complete');
         }
     }
@@ -145,6 +180,8 @@ MAILER
 $uuid = '33333333-3333-4333-8333-333333333333';
 $baseRow = [
     'UUID_NOTIFICATION' => $uuid,
+    'IDEMPOTENCY_KEY' => 'NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:1234',
+    'CORRELATION_ID' => 'REDSYS|1234',
     'TEMPLATE_CODE' => 'COURSE_PAYMENT_CONFIRMED',
     'TEMPLATE_VERSION' => 'v1',
     'RECIPIENT_TYPE' => 'ALUMNE',
@@ -175,6 +212,9 @@ $run = static function (array $row, array $arguments, array $extraEnvironment = 
         'UC058_FIXTURE_EVENTS' => $eventPath,
         'UC058_FIXTURE_STOP_AT_WEB' => '0',
         'UC058_FIXTURE_EMAIL' => 'student@example.test',
+        'UC058_FIXTURE_CLAIM_OK' => '0',
+        'UC058_FIXTURE_POSTCLAIM_SIF_DRIFT' => '0',
+        'UC058_FIXTURE_POSTCLAIM_WEB_EMAIL' => '',
     ], $extraEnvironment);
     $pipes = [];
     $process = proc_open(
@@ -310,6 +350,50 @@ try {
         $expect(($result['processed'] ?? null) === 1, 'Second row was processed after claim failure');
         $expect(count(array_filter($events, static fn ($event): bool => $event === 'CLAIM')) === 1, 'Unexpected claim count');
         $expect(!in_array('SMTP_SEND', $events, true), 'SMTP send escaped claim failure');
+    });
+    // The stub never connects to a socket. These cases exercise the actual
+    // CLI worker with a synthetic successful claim followed by two reads.
+    $smtpFixture = [
+        'UC058_FIXTURE_CLAIM_OK' => '1',
+        'SIF_SMTP_HOST' => 'smtp.example.test',
+        'SIF_SMTP_PORT' => '587',
+        'SIF_SMTP_USERNAME' => 'synthetic',
+        'SIF_SMTP_PASSWORD' => 'synthetic-not-a-secret',
+        'SIF_SMTP_FROM_EMAIL' => 'qa@example.test',
+        'SIF_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
+    ];
+    $check('postclaim SIF drift completes FAILED before SMTP', static function () use (
+        $baseRow, $run, $expect, $uuid, $smtpFixture
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid],
+            $smtpFixture + ['UC058_FIXTURE_POSTCLAIM_SIF_DRIFT' => '1']);
+        $expect($exit === 1 && ($result['reason'] ?? '') === 'PRE_SEND_CONFLICT_REQUIRES_REVIEW',
+            'SIF postclaim drift was not blocked');
+        $expect(in_array('CLAIM', $events, true) && in_array('COMPLETE', $events, true),
+            'SIF drift did not journal a known pre-SMTP failure');
+        $expect(!in_array('SMTP_SEND', $events, true), 'SIF drift reached SMTP');
+    });
+    $check('postclaim WEB recipient drift completes FAILED before SMTP', static function () use (
+        $baseRow, $run, $expect, $uuid, $smtpFixture
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid],
+            $smtpFixture + ['UC058_FIXTURE_POSTCLAIM_WEB_EMAIL' => 'changed@example.test']);
+        $expect($exit === 1 && ($result['reason'] ?? '') === 'PRE_SEND_CONFLICT_REQUIRES_REVIEW',
+            'WEB recipient drift was not blocked');
+        $expect(in_array('CLAIM', $events, true) && in_array('COMPLETE', $events, true),
+            'WEB drift did not journal a known pre-SMTP failure');
+        $expect(!in_array('SMTP_SEND', $events, true), 'WEB drift reached SMTP');
+    });
+    $check('stable postclaim reaches only synthetic ambiguous SMTP sentinel', static function () use (
+        $baseRow, $run, $expect, $uuid, $smtpFixture
+    ): void {
+        [$exit, $result, $events] = $run($baseRow, [$uuid], $smtpFixture);
+        $expect($exit === 2 && ($result['reason'] ?? '') === 'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW',
+            'Stable postclaim was not routed to the synthetic SMTP sentinel');
+        $expect(count(array_filter($events,
+            static fn(string $event): bool => $event === 'SMTP_SEND')) === 1,
+            'Synthetic mailer was not invoked exactly once');
+        $expect(!in_array('COMPLETE', $events, true), 'Ambiguous SMTP was completed');
     });
     $check('empty batch is idle', static function () use ($run, $expect): void {
         [$exit, $result, $events] = $run(['batch_rows' => []], ['--dry-run']);
