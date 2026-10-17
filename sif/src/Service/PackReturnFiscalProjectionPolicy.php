@@ -23,12 +23,24 @@ final class PackReturnFiscalProjectionPolicy
     public static function matches(array $result, array $persistedAllocations): bool
     {
         $actual = [];
+        $visibleNumbers = [];
+        $invalidVisibleNumber = false;
         foreach ($persistedAllocations as $allocation) {
             if (!is_array($allocation)) return false;
             $uuid = self::uuid($allocation['UUID_FACTURA'] ?? null);
             $cents = self::cents($allocation['IMPORT_ASSIGNAT'] ?? null);
             if ($uuid === null || $cents === null || $cents <= 0) return false;
             $actual[$uuid] = ($actual[$uuid] ?? 0) + $cents;
+            // For worker results with fiscal_documents, the visible fiscal
+            // number is immutable and must still match the issued F1 in SIF.
+            // Older result JSON has no documents; keep its ledger-based path.
+            $number = $allocation['FISCAL_NUM_VISIBLE'] ?? null;
+            if (!is_string($number) || trim($number) === ''
+                || (isset($visibleNumbers[$uuid]) && $visibleNumbers[$uuid] !== $number)) {
+                $invalidVisibleNumber = true;
+            } else {
+                $visibleNumbers[$uuid] = $number;
+            }
         }
         if ($actual === []) return false;
 
@@ -52,6 +64,7 @@ final class PackReturnFiscalProjectionPolicy
         $anyFiscal = $present['fiscal_documents'] || $present['fiscal_document_count']
             || $present['fiscal_document_scope'];
         if (!$anyFiscal) return true; // Intermediate historical allocation-only result.
+        if ($invalidVisibleNumber) return false;
         if (!$present['fiscal_documents'] || !$present['fiscal_document_count']
             || !$present['fiscal_document_scope']) return false;
         $rows = $result['fiscal_documents'];
@@ -64,12 +77,18 @@ final class PackReturnFiscalProjectionPolicy
         $documents = self::amountMap($rows, 'uuid_factura', 'allocated_amount');
         if ($documents === null || !self::sameAmounts($reported, $documents)) return false;
         foreach ($rows as $row) {
+            $uuid = self::uuid($row['uuid_factura'] ?? null);
             $status = $row['status'] ?? null;
-            if (!is_string($row['num_visible'] ?? null)
+            if ($uuid === null || !is_string($row['num_visible'] ?? null)
                 || trim($row['num_visible']) === ''
+                || !isset($visibleNumbers[$uuid])
+                || $visibleNumbers[$uuid] !== $row['num_visible']
                 || !is_array($status) || ($status['invoice'] ?? null) !== 'ISSUED'
                 || !is_string($status['payment'] ?? null)
                 || !is_string($status['aeat'] ?? null)) return false;
+            // Payment/AEAT states can progress asynchronously after settlement:
+            // verify their structure, never compare stale worker values with
+            // the current mutable SIF invoice projection.
         }
         // The worker uses the newly issued invoice as anchor, if any, or
         // the first routed existing F1. It does not choose an arbitrary F1.
