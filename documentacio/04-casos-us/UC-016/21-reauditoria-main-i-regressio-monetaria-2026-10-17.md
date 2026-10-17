@@ -111,3 +111,32 @@ A la ruta compartida `web/pagina_efectuar_pagament_grup_automatic.php`, el `catc
 - #856 i #714 mantenen pendents de receptor fiscal mixt, tarifa/descompte, titularitat i revalidació fiscal segons les decisions vigents. Cap generació automàtica multireceptor nova en aquest lot.
 
 **Resultat:** millora executiva WEB/PAY implementada en la PR #1051, proves offline del lector superades, regressions restants preparades. La UC-016 completa continua **NO TANCADA / NO-GO PRE/PROD** sense proves E2E, decisió fiscal de variants pendents i integració coordinada dels fronts propietaris. Cap merge, DDL, desplegament, FTP, emissió fiscal ni cobrament real autoritzat o executat aquí.
+
+
+## Continuació 3 — retirada de l'ordre legacy i invariant SIF (17/10/2026)
+
+Aquesta secció **SUPERADA PER** les xifres de proves anteriors del mateix dossier en el **perímetre exclusiu del PAY grup/pack**: darrer resultat verificat de la classe PAY i el seu runner fake **67 PASS / 0 FAIL**. No constitueix E2E, validació fiscal ni prova bancària.
+
+### Tancament del fallback residual
+
+La ruta `web/pagina_efectuar_pagament_grup_automatic.php` encara conservava, tot i el preflight, tres fragments de risc històric que ja no tenen cap variant d'execució autoritzada: identificador `$id=time()`, MerchantURL `/realitzaPagamentGrupAutomatic.php?idPag=...` amb DNI i import en query i codi de comerç fix `11250743`. També hi havia un `else` que reconstruïa el producte des de dades de navegador. **S'han retirat aquests fragments del codi canònic**, no només protegit amb un guard; s'han preservat els callbacks històrics REVIEW-only en la ruta pròpia i no s'han tornat a connectar a una emissió fiscal V1.
+
+La pàgina exigeix exactament una intenció PACK o GRUP ja validada pel client HMAC del SIF, que coincideixi amb el tipus G/P de la preconsulta server-side. `GroupBillingScopeReader::assertPreparedIntent()` és una política pura de presència/variant (no substitueix la validació completa del payload signat SIF). `DS_ORDER` s'obté **només** de `$packOrder` o `$groupOrder` i es torna a comprovar abans de signar el formulari; el camp ocult `rebut` reutilitza el mateix `DS_ORDER`. `DS_MERCHANT_MERCHANTURL` només pot ser l'endpoint configurat i validat PACK o GRUP; cap URL legacy amb dades de contacte. S'han suprimit dues variables locals innecessàries, una de les quals llegia `$nomAlumnePag` no inicialitzada.
+
+**Codi candidat de tall:** `web/inc/GroupBillingScopeReader.php@e718de90021f45081b0b64de76440f7b2faad545`; `web/pagina_efectuar_pagament_grup_automatic.php@f964f5a91531e12121b50de187d56252ea2718a9`. Lector i checkout ja consten als manifests compartits PAY/WEB existents: no s'ha creat cap manifest competidor.
+
+### Regressions i límits exactes
+
+- `web/tests/uc016_group_scope_fake_mysqli_no_db.php@bbcab4ae1c9f589bc41901ed2d21597bb7cf6d48`: **67 PASS / 0 FAIL, exit 0** amb PHP 8.4.24 `php -n` en còpies de codi **byte-idèntiques als blobs GitHub**. Inclou les 14 variants noves de coherència de presència/variant de la intenció SIF, a més d'IDPAG, classificació, saldo per participant, error SQL, tancament de cursors i límit 2000. `php -n -l` del lector i runner: **PASS**.
+- **Revisió estàtica directa de GitHub:** **27/27 PASS** sobre els blobs del lector, pàgina i contracte: ordre exclusivament SIF, MerchantURL PACK/GRUP, no `time()`, no callback GET legacy, no codi comerç fix, import exactament canònic, retorn `groupview` read-only i no escriptures SQL dins del lector. **No són proves PHP ni bancàries.**
+- `web/tests/uc016_group_checkout_rejected_requests_no_db.php@691a4c960b09a99112727b671d3e1fc2ee407d52`: `php -n -l` **PASS** sobre el blob exacte. El mecanisme de subprocessos/estat HTTP s'ha autocontrolat amb una **pàgina sintètica d'aturada primerenca**, **17/17 PASS**; **NO és una execució de la pàgina real**. La prova real dels 17 POST/GET negatius està versionada i connectada al workflow, però **NO EXECUTADA** sobre el checkout complet, que no és disponible com a checkout local en aquesta sessió.
+- `web/tests/uc016_group_scope_boundary_no_db.php` ha estat ampliat amb guards del callback, ordres, imports, identificador i exclusivitat. Suite PHP completa, `php -l` del checkout real i passos GitHub Actions: **NO EXECUTAT**, no atribuir-ne èxit.
+- Proves d'entorn expressament ajornades: MySQL 8 amb dues connexions, intents/worker, Stripe **no intervé** (el TPV és Redsys), callback signat, fons, fiscalitat multireceptor, PDF/QR, SMTP, AEAT, navegador, build de release, PAY-DEV/WEB-DEV i PRE/PROD.
+
+### Dependències de codi i decisió que no es poden tancar amb aquest lot
+
+- **#976**, ara HEAD `0d110c6a8d43f8ee9b23903b69364db861404588` en el contrast, continua DRAFT amb deltes SIF monetaris i de worker. El `paidTotalForInvoice()` revisat encara utilitza `float`: conservar la regressió `sif/tests/run-uc016-group-callback-exact-money-no-db.php` i integrar la correcció només al front propietari, no en aquesta branca WEB.
+- **#1017**, DRAFT, propietari de la relectura d'assignacions confirmades abans d'SMTP. No duplicar el composer ni l'outbox, ni enviar correus reals.
+- **#856/issue #714**, decisions vigents `DEC-FRAC-2026-10-11-01..06` i `DEC-INT-PACK-GRUP-2026-10-12-01`: cobertura mixta/multireceptor, procedència dels fons, preu/descomptes històrics i criteris fiscals especials mantenen **PENDENT VALIDACIÓ FISCAL / NO-GO**, no es poden donar per acabats perquè el front PAY ara sigui més segur.
+
+**Main reconsultat al final del contrast:** `e3d5c96187f775ad2e154fab5a8975ff9ccbfcda`, sense modificacions dels fitxers WEB de la PR #1051 des de la seva base `40a7c5cfae8b277d2aa4dbe923025b81388d72bb`. Abans d'integrar, tornar a fixar main/PR i revalidar manifests i CI. Sense merge, desplegament, flags, dades o enviaments executats.
