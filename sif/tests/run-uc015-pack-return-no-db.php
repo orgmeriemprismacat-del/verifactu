@@ -37,8 +37,8 @@ $charge = [['UUID_PAYMENT' => $A, 'DS_ORDER' => $order, 'IDPAG' => 950,
     'IMPORT' => '80.00', 'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
     'METODE'=>'REDSYS', 'SOURCE_CHANNEL'=>'REDSYS', 'PROVIDER_REF'=>$order]];
 $allocation = [
-    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $B, 'IMPORT_ASSIGNAT' => '30.00', 'ESTAT_FACTURA' => 'ISSUED'],
-    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA' => 'ISSUED'],
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $B, 'IMPORT_ASSIGNAT' => '30.00', 'ESTAT_FACTURA' => 'ISSUED', 'FISCAL_NUM_VISIBLE'=>'F1/1'],
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA' => 'ISSUED', 'FISCAL_NUM_VISIBLE'=>'F1/2'],
 ];
 $funds = [
     ['UUID_FACTURA'=>$B,'IMPORT'=>'30.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701',
@@ -368,6 +368,28 @@ $fullProjection = [
 $withProjection = static fn (array $result): array =>
     array_replace($job, ['RESULT_JSON'=>json_encode($result, JSON_THROW_ON_ERROR)]);
 checkStatus('CONFIRMED', $intent, $notification, $withProjection($fullProjection), $charge, $allocation);
+// The worker may carry a self-consistent but substituted fiscal number.
+// NUM_VISIBLE is immutable in SIF and must be read from the real invoice,
+// unlike payment/AEAT states, which can progress after the original commit.
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($fullProjection, ['fiscal_documents'=>[
+        array_replace($fullProjection['fiscal_documents'][0], ['num_visible'=>'F1/FOREIGN']),
+        $fullProjection['fiscal_documents'][1],
+    ]])
+), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $withProjection($fullProjection), $charge, [
+    array_replace($allocation[0], ['FISCAL_NUM_VISIBLE'=>'F1/FOREIGN']), $allocation[1],
+]);
+checkStatus('REVIEW', $intent, $notification, $withProjection($fullProjection), $charge, [
+    array_diff_key($allocation[0], ['FISCAL_NUM_VISIBLE'=>true]), $allocation[1],
+]);
+checkStatus('CONFIRMED', $intent, $notification, $withProjection(
+    array_replace($fullProjection, ['fiscal_documents'=>[
+        array_replace($fullProjection['fiscal_documents'][0], ['status'=>[
+            'invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED'
+        ]]), $fullProjection['fiscal_documents'][1],
+    ]])
+), $charge, $allocation);
 checkStatus('REVIEW', $intent, $notification, $withProjection(
     array_replace($fullProjection,['invoice_allocations'=>[
         ['uuid_factura'=>$B,'amount'=>'30.01'], ['uuid_factura'=>$C,'amount'=>'49.99'],
