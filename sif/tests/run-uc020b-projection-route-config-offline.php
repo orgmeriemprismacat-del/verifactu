@@ -35,22 +35,22 @@ $checks=[
         !str_contains($endpoint,'$error->getMessage()')
         && str_contains($endpoint,'UC020B_PROJECTION_REJECTED'),
     'signed identity never comes from projection JSON'=>
-        str_contains($application,"$signedActor['actor_id'] ?? null"),
+        str_contains($application, '$signedActor[\'actor_id\'] ?? null'),
     'client-supplied price not accepted'=>
-        !str_contains($application,"$request['proposed_net']")
+        !str_contains($application, '$request[\'proposed_net\']')
         && str_contains($application,'$this->preflight->inspect('),
     'never permit payment in response'=>
         str_contains($endpoint,"'payment_enabled'=>false")
         && str_contains($application,"'payment_enabled' => false"),
     'WEB writer has physically verified schema name'=>
-        str_contains($web,"($rows[0]['schema_name'] ?? null) !== 'web_dev'"),
+        str_contains($web, '($rows[0][\'schema_name\'] ?? null) !== \'web_dev\''),
     'WEB writer requires autocommit'=>
-        str_contains($web,"(string)($rows[0]['autocommit_enabled'] ?? '') !== '1'"),
+        str_contains($web, '(string)($rows[0][\'autocommit_enabled\'] ?? \'\') !== \'1\''),
     'private hooks are seven closures'=>
         str_contains($factory,"'no_economic_effects','resolve_quote'")
         && str_contains($factory,"'verify_consent','payment_fence'"),
     'write/finalize fences not deduced from client'=>
-        str_contains($factory,"$hooks['payment_fence']") && !str_contains($factory,'return true; // payment'),
+        str_contains($factory, '$hooks[\'payment_fence\']') && !str_contains($factory,'return true; // payment'),
 ];
 $pass=0;$fail=0;
 foreach($checks as $name=>$ok) {
