@@ -83,7 +83,11 @@ foreach ($paths as $path) {
         && str_contains($source, 'SifUc004SessionContext::decode($_SESSION)')
         && !str_contains($source, 'unserialize(')
         && str_contains($source, "!is_string(\$_SESSION['intranet'] ?? null)")
-        && str_contains($source, "if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1')"),
+        && str_contains($source, 'http_response_code(503);')
+        && str_contains($source, 'return;')
+        && !str_contains($source, 'SIF_UC004_INTRANET_HTTP_ENABLED')
+        && strpos($source, 'return;') < strpos($source, 'require_once'),
+
         'all AJAX routes use shared safe session decoder: ' . $path);
 }
 

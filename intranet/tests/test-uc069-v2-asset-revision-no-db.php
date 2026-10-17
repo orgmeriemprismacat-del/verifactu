@@ -21,12 +21,14 @@ $checks = [
     'Declared fiscal country and type are in same referenced asset' =>
         str_contains($script, 'uc069-billing-country')
         && str_contains($script, 'uc069-billing-id-type'),
-    'Default-OFF release gate still blocks page before output' =>
-        strpos($page, "if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1')") !== false
+    'Unconditional release gate still blocks page before output' =>
+        strpos($page, 'http_response_code(503);') !== false
+        && strpos($page, 'return;') !== false
         && strpos($page, 'include("inc/comprovarSessio.php")') !== false
-        && strpos($page, "if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1')")
+        && strpos($page, 'http_response_code(503);')
             < strpos($page, 'include("inc/comprovarSessio.php")')
-        && strpos($page, 'http_response_code(503);') !== false,
+        && strpos($page, 'return;') < strpos($page, 'include("inc/comprovarSessio.php")')
+        && !str_contains($page, 'SIF_UC004_INTRANET_HTTP_ENABLED'),
 ];
 
 foreach ($checks as $name => $ok) {
