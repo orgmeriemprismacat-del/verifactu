@@ -130,3 +130,13 @@ El workflow offline s'ha ampliat amb triggers i lint de totes les fonts noves (`
 **Conseqüències operatives:** promocions que deixen import net positiu segueixen el recorregut existent, encara subjecte a gates/entorn. Una promoció zero continua sense finalitzar per una via bancària o fiscal inventada; tramitar-la requereix una decisió expressa sobre elegibilitat, matrícula, confirmació i document fiscal. També resten pendents els codis històrics `#`, política de reús, enviaments previs a commit, motor/índex a la BD efectiva, SMTP/PAY/SIF i validació fiscal de PDF. **IMPLEMENTAT EN BRANCA / NO-GO OPERATIU / NO MERGE / NO FLAGS / NO DDL / NO DESPLEGAT.**
 
 [Anàlisi del subrecorregut zero, comprovacions i traça de la correcció](2026-10-17-uc020d-zero-net-boundary.md).
+
+## SUPERADA PARCIALMENT PER — promoció amb descompte arrodonit a zero cèntims (17/10/2026)
+
+El guard d'admissió havia de provar no només que el preu net promocional fos positiu, sinó també que l'estalvi comercial fos **almenys 1 cèntim real**. Amb `base=0,01 €`, un cupó de l'1% produeix `net=0,01 €` per l'arrodoniment a cèntims i és incompatible amb `course_enrollment_pricing_snapshot` (`BASE_AMOUNT > NET_AMOUNT`). El cas MEETING podia fallar tard, després de correus, abans d'aquest increment. La fórmula de percentatge vigent **no s'ha canviat**.
+
+El mètode autoritatiu `assertPayablePromotionalEnrollment` ara exigeix prova de base positiva i exacta del servidor i **`0 < net_cents < base_price_cents`**, denegant tant els fluxos gratuïts no qualificats com els cupons sense reducció monetària efectiva **abans d'IDPAG, SMTP o claim**. El writer manté HTTP 409 genèric en aquest segon cas i continua neutral envers dades personals. [Detall funcional i estats superats](2026-10-17-uc020d-zero-net-boundary.md).
+
+**Proves noves en PHP 8.4.24, `-n`: 22/22 i 19/19 PASS** (mètodes de producció aïllats amb fitxers de test de SHA exacte): **41/41 PASS acotats**. `php -n -l` de les 2 proves exactes i dues classes temporals PASS. El runner `run-uc020d-pure.php` **ara preveu 266 asserts**, però **NO EXECUTAT íntegrament**. La suite CJS de 31 comprovacions és contracte estructural preparat, no execució Node completa d'aquest head. No inferir PHP/SQL/HTTP/PAY/SIF/AEAT ni desplegament de l'evidència pura. L'acceptació operativa continua **NO-GO** i els codis `#`, baixes, reutilització, gratuïtats i PDF romanen pendents segons les decisions corresponents.
+
+**Aquest apartat SUPERa PARCIALMENT** els recomptes precedents 35/35 i 260 i la frase «net positiu és suficient»; conserva les versions històriques a efectes de traçabilitat. Cap merge, migració de BD, flag ni desplegament executat.
