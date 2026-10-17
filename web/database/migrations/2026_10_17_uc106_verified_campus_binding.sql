@@ -1,3 +1,7 @@
+-- HISTORICAL / SUPERSEDED by DEC-UC106-USUARI-AUTOMATIC-2026-10-18-01.
+-- DO NOT APPLY for UC106: authenticated Moodle.username maps automatically
+-- to WEB.inscripcions.USUARI; no manual VERIFIED binding table is required.
+-- Retained unchanged below for provenance only. Never migrate/backfill by DNI.
 -- UC-106: explicit enrollment-specific, manually verified Moodle binding.
 -- STAGED ONLY. NEVER run automatically or populate by DNI/username/email guess.
 -- Execute against the authorized WEB schema *after* physical schema preflight.
