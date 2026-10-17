@@ -45,3 +45,16 @@ El transport injectat `PackEnrollmentPostCommitMailer` continua amb gestió inde
 - `sif/src/Service/RedsysPackPaymentIntentService.php` i multi-receptor F-01: **propietat #856**, manca encara l'executor legítim N F1/1 CHARGE i validació fiscal. No s'ha obert un segon executor.
 
 **Estat final:** codi del writer **IMPLEMENTAT EN BRANCA**, regressions pures PHP **PASS**, però integració entre PAY–WEB–SIF i E2E **NO VERIFICATS**, desplegament **NO** i la UC-015 **encara no tancada**.
+
+
+## Continuació — recuperació postcommit del rebut acadèmic UC-107 (18/10/2026)
+
+**Defecte revalidat en el writer canònic i en la candidata:** `$connexio->commitTransaction()` precedeix `$uc107Batch->confirmPersisted($idInserit)`, i només després es fixa `$uc107Acknowledged=true`. Una excepció de `confirmPersisted` quan la BD ja ha confirmat les N files entrava al `catch` per la condició `$uc107Attempted && !$uc107Acknowledged`, que suggeria que la inscripció no s'havia confirmat, encara que la transacció ja fos persistent.
+
+**Correcció en `web/ajax/enviarInscripcioPack.php@f7d3c509ea83181e36407dbff864027ce6e7154e`:** es classifica **abans** aquest cas com a `$packEnrollmentCommitted && !$uc107Acknowledged`; registra `UC015_PACK_COMMITTED_RECEIPT_REVIEW` sense dades personals ni secrets i retorna HTTP 409 amb indicació inequívoca que la inscripció **ja està registrada però necessita verificació de secretaria abans de repetir-la**. No es força rollback, no es crea segon IDPAG, no es genera una segona matrícula, no s'emet cap factura ni es dona per conciliat el rebut UC107. Si el `commit` no s'havia produït, continua el tractament d'error anterior i el cleanup. La generació normal del token d'alta només passa quan `confirmPersisted` no ha fallat.
+
+També es valida `requestId` amb `is_string` abans de `trim`; una array no genera l'avís PHP «Array to string conversion», i el UUID malformat obté el mateix 422 de forma controlada.
+
+**Proves:** 11 comprovacions estàtiques executades contra el blob real (ordre de commit/ACK, mail després de commit, mail abans d'auxiliars, 3 SMTP interns i tipus exactes mysqli) PASS. El contracte source-only `web/tests/uc015_pack_enrollment_writer_contract.cjs` inclou ara la precedència de la branca de recuperació. **NO EXECUTAT:** lint PHP de tot el writer, HTTP real amb ACK injectat, MySQL, journal UC107 ni concurrència; el comportament només queda verificat per traça de font, no per una prova E2E.
+
+**Límit:** no es resol automàticament una inconsistència acadèmica postcommit ni es promet un token quan falla l'ACK. L'operació passa a revisió de secretaria i exigeix comprovació del journal abans de qualsevol reintenció.
