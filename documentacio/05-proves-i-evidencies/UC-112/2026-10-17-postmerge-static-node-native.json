@@ -67,5 +67,42 @@
     "HMAC HTTP real",
     "SIF payment settlement worker/AEAT/PDF/SMTP",
     "DEPLOY/FTP/flags/DDL"
-  ]
+  ],
+  "followup": {
+    "date": "2026-10-17",
+    "current_main_sha": "c0f89f37e07c8784fd18b080a992276b56eab98a",
+    "latest_node_source_blob": "c69f407da36f77f276c1e6113e15c959174836d1",
+    "current_source_checks": {
+      "scope": "read-only exact source GitHub blobs from PR #1096",
+      "files_examined": 17,
+      "passed": 29,
+      "failed": 0,
+      "added_guards": [
+        "Course commercial stager invokes balance guard before SQL",
+        "Exact cents and remainder compare",
+        "Negative paid-before validation",
+        "Native stager PHP runner declared in offline aggregator"
+      ],
+      "all_6_stagers_capacity_json_null": true
+    },
+    "previous_native_node_test": {
+      "executed_blob": "d0852a0f84268912e0e9cb87200731ae13dcf749",
+      "unchanged_self_tests_in_new_blob_but_not_reexecuted": true
+    },
+    "current_native_node_full_run": "NO EXECUTAT",
+    "php_stager_method_extract": {
+      "1058": "bytes of exact extracted private methods",
+      "source_blob": "52bdb95713075d6c8bd47417d2bc8d328b2248eb",
+      "fnv1a32": "68220fe0",
+      "native_php_version": "8.4.24",
+      "named_pass": 9,
+      "named_fail": 0,
+      "matrix_pass": 10100,
+      "matrix_fail": 0,
+      "full_stager_class_run": "NO EXECUTAT"
+    },
+    "full_php_offline_subprocesses": 28,
+    "checkout_full_suite": "NO EXECUTAT",
+    "other_environment_tests": "NO EXECUTAT"
+  }
 }
