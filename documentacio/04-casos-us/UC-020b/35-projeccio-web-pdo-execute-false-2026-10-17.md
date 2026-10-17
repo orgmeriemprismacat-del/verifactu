@@ -30,3 +30,12 @@ El runner ja estava registrat a sif/tests/run-uc020b-offline-suite.php i no s'ha
 El servei de projecció encara requereix una confirmació de preu autoritativa, permisos d'expedient i el payment fence de #996; cap persona ha autoritzat un cobrament ni l'activació dels tipus sensibles 5–8. #958/#972 conserven la custòdia UC-116; #963 l'alternativa Alumne PrisMa; #978/#1052 les promocions. La classificació fiscal, els textos neutres de factura, la política de retenció i els rols continuen pendents de decisió/validació.
 
 **Estat: implementació acotada en branca, regressions versionades, NO-GO funcional.** Cap merge, FTP, migració ni flags executats.
+
+
+## Extensió al lector de rebut de finalització (mateix front propietari)
+
+El verificador sif/src/Service/SensitiveDiscountWebReceiptVerifier.php també feia un execute() sense comprovar-ne el retorn al helper rows() usat en el preflight d'engine i les lectures amb locks. **Corregit a la mateixa #973**: blob anterior a0e32de251dadc811f06f26e274d3853d478e0bc, nou blob **8826f30abe1c464237a3cddbcb050054af50a00a**. Davant de execute(false) retorna excepció 503, sense tractar una consulta fallida com una fila absent o una prova de rebut durador.
+
+El runner propietari sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php, nou blob **3ca1b382bb640f9effdce09ddf221008906e204f**, afegeix **6 assercions preparades** per a SELECT de metadata, matrícula o rebut que tornen false i comproven no-mutació/rollback de la lectura. **NO EXECUTADES** en un checkout complet; continuen sotmeses a la mateixa campanya offline posterior. Revalidació estàtica sobre blobs de la branca: **11/11 comprovacions PASS** entre writer i verificador; això NO és una execució dels tests PHP de FakePDO.
+
+Aquesta ampliació no modifica SQL fiscal, decisions funcionals, preus, la custòdia UC116 ni el payment fence #996; manté NO-GO de la UC.
