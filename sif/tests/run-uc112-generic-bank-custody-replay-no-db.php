@@ -220,6 +220,21 @@ try {
     $check('A different unique-key collision preserves original PDO exception',
         $notDsOrder && $db->rolledBack === 1);
 
+    $db = $fixture(); $db->saved = null; $db->initialVisible = false;
+    $new = $call($db);
+    $check('Fresh nonduplicate intent still uses its original insert path',
+        $new['idempotency_reused'] === false && $db->insertAttempts === 1
+        && $db->started === 0 && $db->committed === 0
+        && count(array_filter($db->queries, static fn (array $q): bool =>
+            str_starts_with($q['sql'], 'SELECT 1 FROM '))) === 0);
+
+    $db = $fixture(); $db->saved['EXPECTED_AMOUNT'] = '99.99';
+    $check('Existing bank amount mismatch cannot reuse signed order',
+        $reject($db) && $db->rolledBack === 1);
+    $db = $fixture(); $db->saved['EXPIRES_AT'] = '';
+    $check('Explicit blank TTL is not historical SQL NULL',
+        $reject($db) && $db->rolledBack === 1);
+
     $db = $fixture(); $db->saved['STATUS'] = 'REVIEW';
     $check('Review status cannot become a new bank authorization',
         $reject($db) && $db->insertAttempts === 0);
@@ -250,4 +265,4 @@ try {
 }
 
 echo "UC-112 generic bank custody (real create + PDO fake): {$passed} PASS / {$failed} FAIL" . PHP_EOL;
-exit($failed === 0 && $passed >= 24 ? 0 : 1);
+exit($failed === 0 && $passed === 29 ? 0 : 1);
