@@ -112,6 +112,21 @@ $db->entitlement=$reserved;$db->event=$reserve;
 $check($repo->reserve($db,$reserved,'corr','actor','synthetic-key')['reused']===true,'repository valid reservation replay');
 $db->event=null;
 $reject(static fn()=> $repo->reserve($db,$reserved,'corr','actor','synthetic-key'),'repository refuses reservation without event');
+$released = array_replace($reserved, ['STATUS'=>'ACTIVE','RESERVED_AT'=>null]);
+$release = array_replace($reserve, [
+    'ACTION'=>'RELEASE','FROM_STATUS'=>'RESERVED','TO_STATUS'=>'ACTIVE',
+    'REASON_CODE'=>'MANUAL_REVIEW',
+]);
+$db->event=$release;
+$check($repo->release($db,$released,'corr','actor','synthetic-key','MANUAL_REVIEW')['reused']===true,
+    'repository idempotent RELEASE replay');
+$check($db->writes===0, 'release replay never performs SQL writes');
+$db->event=null;
+$reject(static fn()=> $repo->release($db,$released,'corr','actor','synthetic-key','MANUAL_REVIEW'),
+    'repository refuses release replay without event');
+$db->event=$release;
+$reject(static fn()=> $repo->release($db,$released,'corr','actor','synthetic-key','OTHER_REASON'),
+    'repository refuses conflicting release reason');
 $command=[
  'code'=>'SYNTHETIC-GIFT','holder_party_key'=>'synthetic-person',
  'destination_operation_uuid'=>$entitlement['CONSUMED_UUID_OPERATION'],
