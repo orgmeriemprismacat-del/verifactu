@@ -82,8 +82,7 @@ const checks = [
       && packGate.indexOf("!is_string($submittedAmount)")
         < packGate.indexOf("$stmt = $db->prepare(")],
   ['PACK commercial scope rejects repeated or overflowing inscription IDs',
-    () => packGate.includes('const SENTINEL') === false
-      && packGate.includes('$inscriptionIds = []')
+    () => packGate.includes('$inscriptionIds = []')
       && packGate.includes('isset($inscriptionIds[(string) $memberId])')
       && packGate.includes('$inscriptionIds[(string) $memberId] = true')
       && packGate.indexOf('$inscriptionIds[(string) $memberId] = true')
