@@ -502,7 +502,18 @@ class PagamentCursAutomatic {
       }
 
       $mostrar = '';
-      if ( $this->validDesc == 1 ) {
+      $uc019DeniedView = false;
+      if (in_array((int) $this->tipusDesc, [0, 1], true)
+          && (int) $this->validDesc === 2) {
+         // Only the active DEV SIF checkout may present a rejected USOC
+         // enrollment. An usoc2 handoff was checked by the AJAX selector;
+         // the WEB POST and SIF independently reread the immutable offer.
+         require_once __DIR__ . '/inc/Uc019DeniedWebOfferGuard.php';
+         $uc019DeniedView = Uc019DeniedWebOfferGuard::mayDisplay(
+            (int) $this->tipusDesc, (int) $this->validDesc
+         );
+      }
+      if ($this->validDesc == 1 || $uc019DeniedView) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
@@ -564,6 +575,18 @@ class PagamentCursAutomatic {
       	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
             $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
       	$mostrar = str_replace($names_template, $names_function, $msg);
+         if ($uc019DeniedView) {
+            // The user sees the complete WEB price and must actively
+            // reconfirm the offer during the separate billing step.
+            // The browser has no authority to change the frozen price.
+            $kind = (int) $this->tipusDesc === 1
+               ? 'tarifa Alumne PrisMa' : 'tarifa ordinària';
+            $mostrar = '<p>La sol·licitud de descompte USOC ha estat denegada. '
+               . 'Se t\'ofereix la ' . $kind
+               . ' i l\'import complet és a càrrec teu. '
+               . 'Revisa les dades i l\'import abans de confirmar.</p>'
+               . $mostrar;
+         }
       }
 
    	return $mostrar;
