@@ -225,3 +225,20 @@ Els SHA fixen el **fitxer de cada pas**, no necessàriament l'últim HEAD compos
 ### CI del HEAD posterior al lot de neteja de recursos
 
 Al commit de README `cb40bf9636d3e2a4e80e7feafafb55b582b557ff`, run GitHub Actions `38990918430` (**UC020d forward-port pure checks**) amb job `117272916288` indica `conclusion=failure`, però la lectura directa del job ha tornat `steps=[]`. **CI NO EXECUTAT / NO VERIFICABLE per a les proves PHP i Node**, no un FAIL funcional d'una suite que s'hagi executat. No s'ha fet cap rerun cec. Els PASS acotats d'aquest informe procedeixen exclusivament de l'execució local independent amb SHA dels blobs, no de CI.
+
+## Increment de comprovació UC-020d: representació MEETING i preflight d'snapshot sense dades (17/10/2026)
+
+**Talls:** `main@489c2bcff4a1dae1b95c369c171e817f199a1142`; #1052, branca pròpia, encara DRAFT/no fusionada. Es conserva l'històric previ, però **SUPERADA PARCIALMENT PER aquesta addenda** la xifra `379` de proves preparades. El runner actual n'espera **438, NO EXECUTADES conjuntament**.
+
+| Fitxer exactament versionat | Blob SHA de GitHub i de la prova local | Prova real |
+| --- | --- | --- |
+| `web/tests/uc020d_meeting_canonical_scope_pure_test.php` | `f5a2285dc374d6c8cb85fd7e03042c24a6a9d5be` | **30/30 PASS** PHP 8.4.24 `-n` amb el mètode de producció reproduït en classe mínima i formatador de correu reproduït; prova de dades canòniques/insegures |
+| `web/tests/uc020d_snapshot_readiness_pure_test.php` | `9f6a7606655a7011cefb2ea1ce664537a7977963` | **29/29 PASS** PHP 8.4.24 `-n`, `mysqli` de només metadades simulat; inclou retorn `false`, exceptions, SELECT sense files/PII i tancament d'statement |
+| `web/inc/CourseRegistrationPromotionGuard.php` | `59db3d73bb43a7320040e8803a6eddd37780f344` | Cossos dels dos mètodes purs reproduïts aïlladament, **NO execució del guard íntegre** |
+| `web/inc/CourseRegistrationPriceGuard.php` / `web/ajax/enviarInscripcio.php` | `ec31a7e5adb08c645cb16f4a0ae389995c11e782` / `aa59303c5eca2e914b8fcbbe4fb631feb5162018` | Revisió estàtica de crides abans d'SMTP, missatge 503 i alliberament UC107; **no PHP HTTP executat** |
+
+**Total nou executat:** **59/59 PHP PASS acotats**, `php -n -l` dels dos tests exactes i classe mínima PASS. Les proves executades tenen SHA Git local idèntic al publicat; ni l'existència de la classe ni un contracte estàtic substitueixen prova de connexió i transacció real.
+
+**Proves preparades però NO executades:** `web/tests/course_registration_promotion_mysql_test.php@a7aa7a71e4e25a33aeccf1f05c85106868e96b32` incorpora tres regressions de `CURS_DESCOMPTE` no canònic en schema efímer; no s'han llançat migracions, DDL, BD, claus, flags ni SMTP. `run-uc020d-pure.php@4c5196e834a618b332d7fba83b34893ff769f808` ara declara `438` assertions; `uc020d_main_forwardport_contract_test.cjs@39eeddb50c46e8ea609fdf381ffa1b7b890998c3` conté nous contractes **preparats**, sense afirmar PASS de Node en aquest HEAD.
+
+**PENDENT:** CI amb passos executats (els runs previs amb `steps=[]` no acrediten ni PASS ni FAIL funcional), `php -l` dels fitxers complets del checkout, MySQL 8 de dues sessions, SMTP sink/journal, web/pay-dev, Redsys, SIF/AEAT, E2E i release físic. No s'ha realitzat cap merge, FTP, dada real, DDL ni flag.
