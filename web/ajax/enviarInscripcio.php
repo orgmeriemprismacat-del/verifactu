@@ -111,6 +111,13 @@ try {
 		echo 'Error: el codi promocional no és vàlid.';
 		return;
 	}
+	// UNIQUE and MEETING are mutually exclusive before any WEB/IDPAG/SMTP side effect.
+	// The authoritative price guard also enforces this deeper in the flow.
+	if (trim($promocioAplicada) !== '' && trim($promocioATrobadaplicada) !== '') {
+		http_response_code(409);
+		echo 'Error: no es poden combinar dos codis promocionals.';
+		return;
+	}
 	$textCodiCurs = new Text($_POST['codiCurs']);
 	$textTitolCurs = new Text($_POST['titolCurs']);
 
