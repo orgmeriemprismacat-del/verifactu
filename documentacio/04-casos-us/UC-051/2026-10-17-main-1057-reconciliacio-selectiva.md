@@ -35,3 +35,13 @@ El manifest real `sif/config/pay-domain-deployment.json` de main té blob `2b5eb
 - **PENDENT D'ENTORN:** MySQL 8 amb test aïllat, signatura real, HTTP, Redsys sandbox, dos `DS_ORDER`, doble worker, conciliació, fraccions, factura prèvia, projeccions, documents/outbox i AEAT.
 
 **DOCUMENTAT / IMPLEMENTAT:** tres fitxers integrats i resta de receptor en #968. **PROVAT:** només el perímetre offline exactament atribuït a l'execució anterior. **VERIFICAT D'ENTORN / DESPLEGAT:** NO. **NO-GO** fins a manifest, integració autoritzada i proves segregades. Sense merges a main, FTP, SQL, flags, dades reals o activacions.
+
+## Reconciliació de codi executada sobre main@489c2bc
+
+**Commit nou publicat:** `01d17cfd1a71f8492cb79bf4a51154cfd55427a3`, amb pare exacte `489c2bcff4a1dae1b95c369c171e817f199a1142`.
+
+Comparació de canvis des de l'anterior pare `44a360f1`: **32 fitxers del lot candidat**, 101 fitxers actualitzats per altres fronts, i **tres solapaments exactes** (els tres integrats per #1057). S'han verificat prèviament els blobs coincidents; el nou arbre porta únicament els **29 fitxers encara pendents**, rellegits des de la candidata i conservats byte a byte. No ha sobrescrit `intents/create.php`, el guard ni el test de guard integrats a main. Cap fitxer `original/` o `codi-drive/` alterat.
+
+L'anterior cap `fc4e86281ee5687565201f354f4c04009c71434c` s'ha preservat a la branca `archive/uc051-pre-main1057-fc4e8628-20261017`. La PR #968 continua `OPEN/DRAFT`, **no** integrada a main. Els SHA exactes dels fitxers del callback/review ja provats no han canviat; per tant no es reetiqueten els resultats offline antics com a nova execució.
+
+**Condicions pendents per al codi integrable:** declaració del servei de REVIEW al manifest PAY del front propietari #976, reexecució del contracte de release i composició, i autorització explícita de merge. **Condicions pendents per verificar funcionalitat:** MySQL 8 amb transaccions/dues sessions, callback signat HTTP, Redsys sandbox i cobrament real, dues ordres/concurrència, conciliació d'incidències, outbox i consumidors fiscals. Tot això es manté NO EXECUTAT/NO-GO per les restriccions d'aquesta auditoria.
