@@ -5,9 +5,9 @@
   "candidate_branch": "audit/uc016-main-money-regression-20261017",
   "source_blobs": {
     "web_group_scope": "e6d2b64587bf9433787bedf2b88166b7c12dfc17",
-    "web_checkout": "4906a20b31e849eda7507e6c9bd524f4b8172f70",
+    "web_checkout": "c0ac3a61399431886c36768103c41fcf523f0827",
     "fake_mysqli_runner": "8447ba9b955b54c2bb4b5b2e7c64bc938bda4e83",
-    "pure_wiring_runner": "a4eeaa45e023d9730663f06c1d95527c6319bbf8",
+    "pure_wiring_runner": "47eaf36ea58830763ed56d4a8a7a1bcc83162ef7",
     "rejected_request_runner": "eee0dbfcb84f1c54f90e4f332f71bd0665d4c473",
     "workflow": "f66592f749e88cb971235e79f8f78a4c1cfbdc08",
     "integration_checkout_boundary_test": "85c5c6204fa3d8cbac54fcd8335b5bfb0a7d706e",
@@ -17,7 +17,7 @@
     "canonical_pay_urls": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
     "canonical_redsys_gateway": "12565bec2cecaf9a24dc4341ff8e6c9d9cbc1908",
     "web_group_return_context": "951e2b61a4097db9677fd8ffa6149c3f3e5458aa",
-    "group_origin_runtime_runner": "31b2da764bcbbb9b0d00c68b597f744761ac702c",
+    "group_origin_runtime_runner": "ef1aefec28b94d10e5e723a33982d988855444dd",
     "release_builder_main": "9bc90248eafdaf322ee1266475c02448dead046c",
     "release_dependencies_main": "7ef852d19c981e2e16c3818de5559513c7fc1fb7"
   },
@@ -25,7 +25,7 @@
     "php -n -l five local PHP scripts and classes": "PASS / 0 syntax errors; GroupBillingScopeReader, PayGroupReturnContext, three corresponding offline PHP test runners (also lint negative runner)",
     "php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 124 / FAIL 0; PHP 8.4.24, exact git blobs, synthetic mysqli only",
     "php -n web/tests/uc016_group_origin_preflight_no_db.php": "PASS 18 / FAIL 0; PHP 8.4.24, exact git blobs for real URL and Redsys gateway policies",
-    "php -n web/tests/uc016_group_same_origin_preflight_no_db.php": "PASS 14 / FAIL 0; PHP 8.4.24, exact git blobs, no PHP session opened or network requests",
+    "php -n web/tests/uc016_group_same_origin_preflight_no_db.php": "PASS 14 / FAIL 0; exact GitHub class and test; forbidden Host/Origin errors verified as RuntimeException code 403",
     "php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php against canonical initial prefix": "PASS 21 / FAIL 0; exact initial guards / helpers, not complete checkout PHP",
     "Read-only static invariants on full GitHub source": "PASS 18 / FAIL 0; checks origin prior to SIF, host/origin rechecked in remember, explicit PAY private packaging, no V1 fallback"
   },
@@ -87,7 +87,7 @@
     "signed_intent_echo": "GroupBillingScopeReader::groupIntentEchoMatches validates exact IDPAG int or canonical string; rejects bool, float, array, leading zeros, amount/currency/status/terminal mismatch, malformed order, missing UUID before bank form.",
     "origin_startup": "Required nonempty signed PAY callback URL, verified correct PAY origin, WEB asset base, Redsys gateway all resolved inside a guarded try/catch before any SIF intent; HTML uses cached WEB base. No WEB-TEST host is invented; rejected early.",
     "negative_request_regressions": "Versioned isolated negative request runner expanded from 17 to 21 cases, with valid default callback so malformed IDPAG checks still reach the corresponding denial.",
-    "origin_before_intent": "PayGroupReturnContext::assertSameOriginPost checks HTTP_HOST, HTTP_ORIGIN, REQUEST_METHOD and HTTP_SEC_FETCH_SITE before any GRUP SIF intent; remember calls it again before storing read-only selector.",
+    "origin_before_intent": "PayGroupReturnContext::assertSameOriginPost checks HTTP_HOST, HTTP_ORIGIN, REQUEST_METHOD, HTTP_SEC_FETCH_SITE before GRUP SIF intent and again during remember(); denial preserves 403, other known type conflicts 409, unknown preflight 503.",
     "release_composition": "PayGroupReturnContext.php is intentionally absent from generic webRuntimeFiles manifest: build-pay-dev-overlay.cjs explicitly lists it in groupReturnFiles and copies it to private PAY checkout root; pay-web-dependencies.json declares it."
   },
   "harness_sanity_check": {
