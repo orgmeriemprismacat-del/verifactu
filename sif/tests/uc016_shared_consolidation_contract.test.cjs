@@ -60,6 +60,8 @@ const composer = sourceFile('sif/src/Service/NotificationMailComposer.php');
 const groupLedger = sourceFile('sif/src/Service/GroupReceiptMailPolicy.php');
 const groupIntent = sourceFile('sif/src/Service/RedsysGroupPaymentIntentService.php');
 const groupConfirmation = sourceFile('sif/src/Service/GroupBillingConfirmationPolicy.php');
+const groupReturn = sourceFile('web/inc/PayGroupReturnContext.php');
+const groupScope = sourceFile('web/inc/GroupBillingScopeReader.php');
 const packConfirmation = sourceFile('sif/src/Service/PackBillingConfirmationPolicy.php');
 const historical = sourceFile('web/realitzaPagamentGrupAutomatic.php');
 
@@ -111,6 +113,14 @@ yes(groupIntent.includes('assertNoBankEvidenceForReuse(') &&
     groupIntent.includes('redsys_signed_callback_evidence') &&
     groupIntent.includes('redsys_callback_queue'),
   'GRUP cannot reuse an intent after signed bank evidence');
+yes(groupReturn.includes('GROUP_RETURN_ATTEMPT_CONFLICT') &&
+    groupReturn.includes("($entry['uuid_intent'] ?? null) === strtolower($intentUuid)"),
+  'GRUP return selector binds immutable intent UUID and rejects conflicting DS_ORDER reuse');
+yes(groupReturn.includes("($entry['uuid_intent'] ?? null)") &&
+    groupReturn.includes("throw new RuntimeException('GROUP_RETURN_CONTEXT_UNAVAILABLE', 410)"),
+  'GRUP old return session without SIF UUID is rejected');
+yes(groupScope.includes("preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuid)"),
+  'signed SIF GRUP intent UUID has canonical shape before bank redirect');
 yes(groupConfirmation.includes('group_recipients') &&
     groupConfirmation.includes('billing_by_inscription') &&
     groupConfirmation.includes('multi-recipient billing'),
