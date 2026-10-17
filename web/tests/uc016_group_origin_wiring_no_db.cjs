@@ -11,6 +11,10 @@ const source = fs.readFileSync(
 const returnContext = fs.readFileSync(
   path.join(__dirname, '..', 'inc', 'PayGroupReturnContext.php'), 'utf8'
 );
+const releaseBuilder = fs.readFileSync(
+  path.join(__dirname, '..', '..', 'sif', 'scripts', 'build-pay-dev-overlay.cjs'), 'utf8'
+);
+const webDependencies = require('../../sif/config/pay-web-dependencies.json');
 const pos = (text) => source.indexOf(text);
 const origin = pos('$webAssetBase = PrismaPayUrls::webBase();');
 const gateway = pos('$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();');
@@ -36,6 +40,12 @@ check(gateway > 0 && gateway < packIntent && gateway < groupIntent,
 check(pos('PayGroupReturnContext::assertSameOriginPost()') > 0
   && pos('PayGroupReturnContext::assertSameOriginPost()') < groupIntent,
   'GRUP Origin/Host must be verified before any new SIF group intent');
+check(webDependencies.includes('inc/PayGroupReturnContext.php')
+  && releaseBuilder.includes("'inc/PayGroupReturnContext.php'")
+  && releaseBuilder.includes('const groupReturnFiles = ['),
+  'PAY release builder must package GRUP return-context class privately');
+check(releaseBuilder.includes("copy('web/' + file, payPrefix + file)"),
+  'GRUP return-context runtime must be delivered under private PAY checkout root');
 check(returnContext.includes('public static function assertSameOriginPost(): void')
   && returnContext.includes('self::assertSameOriginPost();'),
   'remember() must recheck the same Origin/Host invariant at session write');
