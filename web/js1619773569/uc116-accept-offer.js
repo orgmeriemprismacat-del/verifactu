@@ -6,7 +6,7 @@ const amount=byId('uc116-amount');
 const terms=byId('uc116-terms');
 const accept=byId('uc116-accept');
 const previewButton=byId('uc116-preview');
-let token=null,secret=null,quote=null,busy=false;
+let token=null,secret='',quote=null,busy=false;
 function say(message,problem=false) {
     out.textContent=message;out.classList.toggle('error',problem);
 }
@@ -77,6 +77,8 @@ accept.addEventListener('click',confirm);
     }
     token=fragment;
     secret=await readDocumentReceipt(token).catch(()=>null);
-    if(!secret){say('No hi ha una autorització de matrícula en aquesta pestanya. Demana a Secretaria una recuperació segura.',true);return;}
+    // A reissued V2 without the original request secret must be verified on WEB
+    // against the freshly authenticated UC107 reissue audit; normal V2 alone fails.
+    if(!secret){secret='';say('Comprovant l’accés recuperat i la verificació del titular...');}
     await preview();
 })();
