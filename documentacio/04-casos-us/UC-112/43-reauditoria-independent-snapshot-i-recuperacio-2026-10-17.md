@@ -1,5 +1,7 @@
 # UC-112/43 · Reauditoria independent postmerge: congelació pre-TPV i recuperació bancària
 
+> **REVALIDACIÓ FINAL DE BRANQUES CONCURRENTS (17/10/2026):** `main@e61fb18b00840cf59219fb6d20077e73304e186c` ha avançat **38 commits** des de `8b7efc6d33391703e711e8cefd4119d20bb31c16`, amb 18 rutes afectades (principalment UC-106), **cap coincidència amb els 10 fitxers de la PR #1096**. Els blocs de recuperació ja integrats a main continuen fora dels deltes d'aquesta candidata. La PR segueix **DRAFT / NO MERGED**. La comparació d'integració `main` vs branca no equival a rebase, merge ni aprovació de deploy. El test local del nou preparador usa el mètode byte-idèntic i **no** acredita una prova PDO completa.
+
 ## Addenda executable 2 · UC-112 / saldo del preparador comercial CURS (17/10/2026)
 
 **SUPERADA PER aquesta addenda** l'afirmació intermèdia que la #1096 modifica un únic fitxer runtime i que el runner general té 27 processos. El lot actual inclou **dos** fitxers runtime acotats al congelat CURS (validador d'intenció i preparador comercial), amb regressions separades; `sif/tests/run-uc112-selective-offline.php` té **28 subprocessos**, preparats però NO EXECUTATS tots en un checkout íntegre.
