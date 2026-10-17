@@ -34,8 +34,13 @@ final class CampusPaymentSession
         }
         $configured = getenv('PRISMA_CAMPUS_CONFIG_FILE');
         $path = is_string($configured) ? realpath($configured) : false;
+        // The private Moodle bootstrap may be outside the public portal, never
+        // a PHP file (or symlink target) inside /intranet-alumnes. The offline
+        // UC106 preflight checks this too, but is not a runtime authorization.
+        $portalRoot = realpath(dirname(__DIR__));
         if ($path === false || !str_starts_with($path, '/') || !is_file($path)
-            || !is_readable($path)) {
+            || !is_readable($path) || $portalRoot === false
+            || $path === $portalRoot || str_starts_with($path, $portalRoot . '/')) {
             throw new RuntimeException('CAMPUS_CONFIGURATION_UNAVAILABLE', 503);
         }
         global $USER, $CFG;
