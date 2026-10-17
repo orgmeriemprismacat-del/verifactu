@@ -147,6 +147,9 @@ final class PackPaymentGate
         $fraccionat = false;
         $ordinals = [];
         $inscriptionIds = [];
+        $journalMode = null;
+        $journalRequestId = null;
+        $journalFingerprint = null;
 
         foreach ($rows as $row) {
             $memberId = $row['ID'] ?? null;
@@ -164,6 +167,30 @@ final class PackPaymentGate
                 if (!array_key_exists($key, $meta)) {
                     throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
                 }
+            }
+            // The current WEB enrollment writer journals one UUIDv4 RID and
+            // a SHA-256 RH1 in EVERY inscription of a single PACK batch.
+            // Older commercial snapshots may have neither; never invent or
+            // backfill it. Mixed evidence or two different requests sharing
+            // an IDPAG cannot be combined into a new signed PAY/SIF intent.
+            $hasRequestId = array_key_exists('RID', $meta);
+            $hasFingerprint = array_key_exists('RH1', $meta);
+            if ($hasRequestId !== $hasFingerprint
+                || ($journalMode !== null && $journalMode !== $hasRequestId)) {
+                throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
+            }
+            $journalMode = $hasRequestId;
+            if ($hasRequestId) {
+                $requestId = strtolower($meta['RID']);
+                $fingerprint = strtolower($meta['RH1']);
+                if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $requestId) !== 1
+                    || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
+                    || ($journalRequestId !== null && !hash_equals($journalRequestId, $requestId))
+                    || ($journalFingerprint !== null && !hash_equals($journalFingerprint, $fingerprint))) {
+                    throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
+                }
+                $journalRequestId = $requestId;
+                $journalFingerprint = $fingerprint;
             }
 
             $rowPackId = self::positiveInt($meta['PACK'], true);
@@ -355,7 +382,7 @@ final class PackPaymentGate
         $immutableFields = [
             'PACK' => true, 'PACK_ORDINAL' => true, 'PACK_BASE' => true,
             'PACK_DISCOUNT' => true, 'PACK_DISCOUNT_PCT' => true,
-            'PACK_TOTAL' => true,
+            'PACK_TOTAL' => true, 'RID' => true, 'RH1' => true,
         ];
         foreach (preg_split('/\s+/', trim($observations)) ?: [] as $token) {
             $parts = explode('|', $token, 2);
