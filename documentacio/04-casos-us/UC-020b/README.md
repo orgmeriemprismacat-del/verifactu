@@ -225,3 +225,8 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 ## 27. Formulari WEB amb resposta pendent sense checkout (17/10/2026)
 
 [UI WEB amb confirmació documental pendent](27-ui-web-pendent-sense-checkout-2026-10-17.md): la branca actualitza `web/js1619773569/mostrarInscripcions.min.js` **sobre el blob exacte de main** `feb655868026c16d1d29bd3666fc05ff3e924fd9`. Abans de buscar el token de confirmació UC-107, reconeix JSON `PENDING_SIF` i `SIF_OPERATION_STAGED`, valida booleans que neguen pagament/plaça/cas i mostra un missatge de sol·licitud pendent en text segur. Fa `return` abans de la pujada de carnet llegat i de la redirecció a PAY. Nou runner estàtic versionat, encara no executat; queda tot desactivat per defecte i la UI ordinària es conserva exactament com a main.
+
+
+## 29. Integritat pura de l'acoblament UC-107 / WEB (17/10/2026)
+
+Nou `SensitiveDiscountPendingReceiptIntegrity` reutilitzat per `SensitiveDiscountPendingCommercialStager` abans de qualsevol INSERT a SIF. Contrasta exactament l'academic key UC-107 i el SHA256 de la cotització provisional WEB, exigint DNI/curs/any/edició/tipus i preus decimals canònics; no inclou dades privades ni crea drets. **33/33 PASS, 0 FAIL amb PHP 8.4.24 i 2 lints PASS**, blobs `8e3db172b29df698c08ef600939259bc2997d59b` i `79c0bc1792536557648c5f618016bf6529173bb0`, comparats amb git hash-object local. El runner complet FakePDO del SIF continua versionat però no executat. [Dossier](29-rebut-provisional-hash-canon-2026-10-17.md).

@@ -13,6 +13,7 @@ require __DIR__.'/../src/Domain/UuidGenerator.php';
 require __DIR__.'/../src/Domain/DecimalAmount.php';
 require __DIR__.'/../src/Repository/CommercialOperationRepository.php';
 require __DIR__.'/../src/Repository/CommercialOperationPartyRepository.php';
+require __DIR__.'/../src/Service/SensitiveDiscountPendingReceiptIntegrity.php';
 require __DIR__.'/../src/Service/SensitiveDiscountPendingCommercialStager.php';
 
 const REQUEST_HASH='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';

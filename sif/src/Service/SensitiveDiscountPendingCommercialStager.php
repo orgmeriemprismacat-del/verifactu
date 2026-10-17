@@ -130,30 +130,13 @@ final class SensitiveDiscountPendingCommercialStager
             if($gross<1||$net<1||$net>=$gross||$net!==$webNet||$paid!==0){
                 throw SifException::conflict('UC020b pending money changed.');
             }
-            // Reconstruct the exact UC-107 mutex and quote commitment created
-            // by WEB. A syntactically valid receipt SHA is NOT integrity proof.
-            // Compare both commitments before creating anything in SIF.
-            $dni=(string)($student['DNI']??'');
-            $yearText=(string)($student['ANY']??'');
-            if(preg_match('/^[A-Z0-9-]{4,10}$/D',$dni)!==1
-                ||preg_match('/^[A-Z0-9_.:-]{1,10}$/D',$course)!==1
-                ||preg_match('/^[0-9]{4}$/D',$yearText)!==1){
-                throw SifException::conflict('UC020b academic identity is not canonical.');
-            }
-            $academicJson=json_encode(['web_dev',$dni,$course,(int)$yearText,$edition],
-                JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
-            $academicKey='uc107:reg:'.substr(hash('sha256',$academicJson),0,54);
+            // Validate the WEB UC-107 academic key and complete price quote
+            // against their original cryptographic commitments before SIF IO.
             $grossText=DecimalAmount::format($gross);
             $netText=DecimalAmount::format($net);
-            $fingerprint=hash('sha256',json_encode([
-                'academic_lock'=>$academicKey,'request_hash'=>$requestHash,
-                'course'=>$course,'year'=>(int)$yearText,'edition'=>$edition,
-                'type'=>(int)$type,'gross'=>$grossText,'net'=>$netText,
-            ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
-            if(!hash_equals($academicKey,(string)$receipt['ACADEMIC_KEY'])
-                ||!hash_equals($fingerprint,(string)$receipt['QUOTE_FINGERPRINT'])){
-                throw SifException::conflict('UC020b WEB enrollment receipt commitment changed.');
-            }
+            SensitiveDiscountPendingReceiptIntegrity::assertMatches(
+                $requestHash,$student,$receipt,$grossText,$netText
+            );
             $discountText=DecimalAmount::format($gross-$net);
             $price=json_encode(['schema'=>'UC020B_WEB_PENDING_V1','source_id'=>$id,
                 'request_sha256'=>$requestHash,'quote_sha256'=>$receipt['QUOTE_FINGERPRINT'],

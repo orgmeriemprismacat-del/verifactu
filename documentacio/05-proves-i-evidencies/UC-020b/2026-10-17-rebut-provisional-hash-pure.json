@@ -1,0 +1,35 @@
+{
+  "schema": "uc020b-pending-receipt-sha-pure-v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "parent_sha": "bbbed04a70da3780b1a02ad4f6efc341059e651a",
+  "main_sha": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "php": "8.4.24",
+  "source_blobs": {
+    "sif/src/Service/SensitiveDiscountPendingReceiptIntegrity.php": "8e3db172b29df698c08ef600939259bc2997d59b",
+    "sif/tests/run-uc020b-pending-receipt-integrity-pure.php": "79c0bc1792536557648c5f618016bf6529173bb0",
+    "sif/src/Service/SensitiveDiscountPendingCommercialStager.php": "fe779e9756399a6b806e8a023014cdaa1b941620",
+    "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php": "33ea682dd2d61c09882ea2fc178a395d07b72240"
+  },
+  "executed_pure_tests": {
+    "pass": 33,
+    "fail": 0
+  },
+  "executed_php_lint": {
+    "pass": 2,
+    "fail": 0
+  },
+  "exact_local_blob_matches": true,
+  "static_integration": "stager invokes pure SHA contract before SIF beginTransaction",
+  "stager_fakepdo_runner": "VERSIONED_NOT_EXECUTED",
+  "full_suite_registered": 28,
+  "not_executed": [
+    "stager FakePDO with actual final repository classes",
+    "All offline runners",
+    "MySQL/HTTP/HMAC/DEV/PRE/E2E",
+    "payment fence",
+    "merge/deployment/DDL"
+  ]
+}

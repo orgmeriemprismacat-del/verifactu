@@ -36,6 +36,7 @@ $files = [
     'web/tests/uc020b_sensitive_admission_pure.php',
     'web/tests/uc020b_pending_enrollment_writer_fakepdo.php',
     'sif/tests/run-uc020b-web-commercial-stager-fakepdo.php',
+    'sif/tests/run-uc020b-pending-receipt-integrity-pure.php',
     'web/tests/uc020b_web_stage_hmac_pure.php',
     'web/tests/uc020b_pending_ui_static.php',
 ];
