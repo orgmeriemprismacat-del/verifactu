@@ -13,7 +13,7 @@ class mysqli
     public function close(): bool { return true; }
     public function prepare(string $sql): mysqli_stmt|false {
         $verified = class_exists('Uc106VerifiedCampusAccess', false) &&
-            $sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
+            in_array($sql, [Uc106VerifiedCampusAccess::CONFIRMATION_SQL, Uc106VerifiedCampusAccess::CONFIRMATION_SQL . "\nFOR UPDATE"], true);
         if (!$verified && !in_array($sql, [
             ExistingCoursePaymentAccess::OWNED_COURSE_SQL,
             ExistingCoursePaymentAccess::COURSES_SQL,
@@ -40,8 +40,8 @@ class mysqli_stmt
         $hasVerifiedClass = class_exists('Uc106VerifiedCampusAccess', false);
         $verifiedList = $hasVerifiedClass && false;
         $verifiedPayment = $hasVerifiedClass && false;
-        $verifiedConfirmation = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
-        if ($verifiedConfirmation && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL) {
+        $verifiedConfirmation = $hasVerifiedClass && in_array($this->sql, [Uc106VerifiedCampusAccess::CONFIRMATION_SQL, Uc106VerifiedCampusAccess::CONFIRMATION_SQL . "\nFOR UPDATE"], true);
+        if ($verifiedConfirmation && in_array($this->sql, [Uc106VerifiedCampusAccess::CONFIRMATION_SQL, Uc106VerifiedCampusAccess::CONFIRMATION_SQL . "\nFOR UPDATE"], true)) {
             $id = $this->params[0] ?? '';
             $user = $this->params[1] ?? '';
             $this->rows = array_values(array_filter(mysqli::$data,
@@ -161,7 +161,7 @@ class mysqli_stmt
         $hasVerifiedClass = class_exists('Uc106VerifiedCampusAccess', false);
         $verifiedList = $hasVerifiedClass && false;
         $verifiedPayment = $hasVerifiedClass && false;
-        $verifiedConfirmation = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
+        $verifiedConfirmation = $hasVerifiedClass && in_array($this->sql, [Uc106VerifiedCampusAccess::CONFIRMATION_SQL, Uc106VerifiedCampusAccess::CONFIRMATION_SQL . "\nFOR UPDATE"], true);
         if ($this->sql === ExistingCoursePaymentAccess::COURSES_SQL || $verifiedList) {
             $columns[] = 'IDPAG_UNIQUE';
         }
