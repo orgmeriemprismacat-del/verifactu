@@ -36,7 +36,7 @@
 | original/web/ajax/enviarInscripcio.php@2c730d9193ff36b698d341e329a8f77273e3f089 i codi-drive/web-actual/ajax/enviarInscripcio.php@8bbb14c764ca4e576ef5da61812e7a3775a5c970 | web/ajax/enviarInscripcio.php@1268f890a1018eb9e694fc6420eb4a186c57c9d9 | **Adaptat i consolidat a main**, amb dependències UC107/WEB | El writer nou afegeix prevalidació, mutex i protecció de replay; no restaurar tokens CBC ni escriptures històriques |
 | Implementació UC106 de #1133 | web/inc/Uc106VerifiedCampusAccess.php@c85f7889474f5794f1c57cba3b6a7ee28d47cec5 | **Ja consolidat a main** | Nom de classe “Verified” mantingut per compatibilitat, **sense** consulta de cap taula VERIFIED |
 | Guard shell nou d'aquest lot | intranet-alumne/inc/Uc106StudentShellAuth.php@9e8cf00d8b4a608aed8431c81911007eb1669a9e | **Adaptat en branca; no integrat a main** | Comprova realpath del fitxer PHP compartit: no executar symlink que apunta al Moodle públic |
-| Guard dependent UC107 nou d'aquest lot | intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php@0b69dda61e0a5a76ca56fcc573a2626be69a1904 | **Adaptat en branca; no integrat a main** | POST/origen abans de bootstrap i comprovació de cadascun dels set PHP privats, incloent symlink i directori públic |
+| Guard dependent UC107 nou d'aquest lot | intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php@f15613a468e8a559c52851c486497ea0ee9f4a72 | **Adaptat en branca; no integrat a main** | POST/origen abans de bootstrap i comprovació de cadascun dels set PHP privats, incloent symlink i directori públic |
 
 ## 4. Límits i propietaris de correccions alienes
 
