@@ -1,5 +1,7 @@
 # UC-015 — Auditoria selectiva de main i frontera HMAC (18/10/2026)
 
+> **Vigència 18/10/2026 — SUPERADA PARCIALMENT PER [dossier 37](37-repartiment-exacte-i-notificacions-postcommit-2026-10-18.md):** aquest dossier 36 és el tall inicial només de HMAC i auditoria; posteriorment, **en la mateixa PR #1138** s'ha adaptat el writer d'alta PACK, s'han afegit càlculs en cèntims i el tractament dels avisos postcommit. Els tres SMTP interns de recuperació abans d'INSERT són expressament obligatoris (DEC-IDPAG) i es conserven. Les xifres de cobertura, canvis i pendents del lot executable actual són al dossier 37. Aquest avís no supera els bloquejos F-01, #1099 ni les proves d'entorn.
+
 **Àmbit:** només Comprar PACK i els punts WEB → PAY → SIF → Redsys → conciliació que consumeix. **NO-GO** E2E/operatiu. Documentació revalidada selectivament, no una certificació de desplegament. No s'ha fet merge, DDL, FTP, activació de flags ni cobrament.
 
 ## SHA i fonts
