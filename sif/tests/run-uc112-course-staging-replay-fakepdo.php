@@ -210,6 +210,13 @@ try {
         static fn () => $stage('20.00', '0.00', '50.00'));
     $db->operations[$first['uuid_operation']]['TAX_SNAPSHOT_JSON'] = $originalTax;
 
+    $db->operations[$first['uuid_operation']]['UUID_PAYMENT'] = 'uc112-confirmed-receipt';
+    $paidWritesBefore = $db->writes;
+    $reject('confirmed payment without invoice cannot authorize a new checkout', 409,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $check('confirmed payment retry does not write', $db->writes === $paidWritesBefore);
+    unset($db->operations[$first['uuid_operation']]['UUID_PAYMENT']);
+
     foreach ([
         'STATUS' => 'CANCELLED',
         'OPERATION_TYPE' => 'GIFT_PURCHASE',
@@ -279,6 +286,7 @@ try {
         'SOURCE_TYPE' => 'PACK',
         'STATUS' => 'REVIEW',
         'UUID_FACTURA' => 'already-issued-invoice',
+        'UUID_PAYMENT' => 'already-confirmed-payment',
     ] as $field => $invalid) {
         $had = array_key_exists($field, $db->operations[$first['uuid_operation']]);
         $original = $db->operations[$first['uuid_operation']][$field] ?? null;
