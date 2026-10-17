@@ -1,0 +1,45 @@
+name: UC069 SIF V2 HTTP boundary no DB
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php"
+      - "sif/src/Service/InvoiceBeforePaymentRecipientInput.php"
+      - "sif/src/Service/InvoiceBeforePaymentProvinceInput.php"
+      - "sif/public/api/factures/before-payment.php"
+      - "sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php"
+      - "sif/tests/run-uc069-http-validator-unit-no-db.php"
+      - "sif/tests/run-uc069-sif-http-consent-no-db.php"
+      - ".github/workflows/uc069-sif-v2-http-no-db.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  v2-validator:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+      - name: Lint isolated boundary
+        run: |
+          php -l sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php
+          php -l sif/src/Service/InvoiceBeforePaymentRecipientInput.php
+          php -l sif/src/Service/InvoiceBeforePaymentProvinceInput.php
+          php -l sif/public/api/factures/before-payment.php
+          php -l sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php
+          php -l sif/tests/run-uc069-http-validator-unit-no-db.php
+          php -l sif/tests/run-uc069-sif-http-consent-no-db.php
+      - name: Run pure fiscal HTTP validation regressions
+        run: |
+          php -n sif/tests/run-uc069-http-validator-unit-no-db.php
+          php -n sif/tests/run-uc069-sif-http-consent-no-db.php
