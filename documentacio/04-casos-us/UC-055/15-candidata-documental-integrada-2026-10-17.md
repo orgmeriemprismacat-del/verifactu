@@ -53,3 +53,10 @@ La candidata incorpora exactament una entrada additiva `src/Service/DocumentDown
 **Verificació executada del fitxer GitHub:** JSON parsejat, 8/8 paths presents exactament una vegada; blob manifest `64874961ec355dbe07e327c83e027e2735aa000e`. [Evidència de manifest i límits](../../05-proves-i-evidencies/UC-055/2026-10-17-manifest-runtime-8-pass.json).
 
 **Límit:** és un preflight de **codi versionat**, no una validació de fitxers a `htdocs/` ni permís per FTP o activar el worker. Requereix comprovar a l'entorn real directori privat fora de DocumentRoot, configuració, SSL/HMAC, permisos i dependències abans de producció. Crash #696 segueix ajornat.
+
+## Seguiment de proves d'entorn ajornades
+
+La [incidència #1087](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087) conserva la checklist detallada de DEV/TEST, permisos de custòdia, migracions amb entorn aïllat, jobs idempotents i concurrents, QR òptic sobre PDF final, HMAC/ACL, notificacions i PRE/PROD. La prova física de caiguda **#696** manté explícitament el seu bloqueig original; #1087 només hi enllaça.
+
+**Com qualificar el resultat:** el codi documental queda **IMPLEMENTAT EN LA CANDIDATA #1084**, amb trasllat selectiu de 31 blobs existents i el nou guard de manifest; això no implica ni fusió a main ni `VERIFICAT`/desplegat. Cap prova d'entorn exigeix intervenció de la responsable en aquesta fase de desenvolupament; l'execució queda anotada per a una fase posterior autoritzada.
+
