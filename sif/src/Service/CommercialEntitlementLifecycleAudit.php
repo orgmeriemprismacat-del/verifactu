@@ -22,6 +22,14 @@ final class CommercialEntitlementLifecycleAudit
                  SELECT 1 FROM commercial_entitlement_event v
                  WHERE v.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
              )',
+        'gift_claimed_without_claim_event' => "SELECT COUNT(*) FROM commercial_entitlement e
+             WHERE e.ENTITLEMENT_TYPE = 'GIFT'
+               AND e.HOLDER_PARTY_KEY NOT LIKE 'gift:unclaimed:%'
+               AND NOT EXISTS (
+                 SELECT 1 FROM commercial_entitlement_event v
+                 WHERE v.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                   AND v.ACTION = 'CLAIM' AND v.RESULT = 'SUCCESS'
+               )",
         'consumed_missing_proof' => "SELECT COUNT(*) FROM commercial_entitlement
              WHERE STATUS = 'CONSUMED' AND (CONSUMED_AT IS NULL OR CONSUMED_UUID_OPERATION IS NULL)",
         'reserved_missing_timestamp' => "SELECT COUNT(*) FROM commercial_entitlement
