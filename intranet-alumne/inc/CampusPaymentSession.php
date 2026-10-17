@@ -13,7 +13,9 @@ final class CampusPaymentSession
         // bootstrap a production Moodle on a DEV/PRE/TEST payment channel or
         // a non-production Moodle on the production payment channel. There
         // is no approved independent campus host for each lower environment.
-        if (!is_string($environment) || !is_string($origin)
+        if (!is_string($environment)
+            || !in_array($environment, ['development', 'test', 'preproduction', 'production'], true)
+            || !is_string($origin)
             || (($environment === 'production') !== ($origin === 'https://campus.prisma.cat'))) {
             throw new RuntimeException('CAMPUS_ORIGIN_UNAVAILABLE', 503);
         }

@@ -117,6 +117,13 @@ try {
             'PRISMA_CAMPUS_EXPECTED_ORIGIN' => $origin], false,
             'Cannot boot noncanonical campus on production PAY');
     }
+    $denied(['SIF_ENV' => 'production ',
+        'PRISMA_CAMPUS_EXPECTED_ORIGIN' => 'https://campus-dev.example.test'], false,
+        'Trimmed production SIF_ENV must not reach a nonproduction campus');
+    $denied(['SIF_ENV' => ' development'], false,
+        'Leading whitespace in environment rejected rather than normalized');
+    $denied(['SIF_ENV' => 'preproduction '], false,
+        'Trailing whitespace in environment rejected rather than normalized');
     $denied(['SIF_ENV' => 'local'], false, 'unknown environment rejected before bootstrap');
     $denied(['PRISMA_CAMPUS_EXPECTED_ORIGIN' => 'https://campus-dev.example.test',
         'FIXTURE_MOODLE_ORIGIN' => 'https://another.example.test'], true,
