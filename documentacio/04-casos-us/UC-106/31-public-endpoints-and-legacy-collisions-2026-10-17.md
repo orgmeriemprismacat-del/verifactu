@@ -39,3 +39,11 @@ El workflow UC106 té els dos tests nous i lint de contextPagament, però **no**
 **IMPLEMENTAT i PROVAT localment** el guard dels tres endpoints en aquesta PR; manifest UC106 **v10** actualitza #1054/#1082 com a **integrades a main però NO desplegades** i inventaria el diagnòstic/les fronteres nous **en branca**. #1019 està a main per al lector d'estat CURS/USOC, però no valida el productor genèric. #996→#1060/#978 i #852/#976 encara són de fronts propietaris, sense reimplementar aquí. Falta aprovar l'operativa de vinculació, aplicar DDL/grants per separat i verificar expedients, Moodle, HTTP, WEB/PAY/SIF/Redsys, SMTP, concurrència, AEAT i E2E als entorns autoritzats.
 
 **Sense merge (fins a integració expressament autoritzada), desplegament, FTP, flags, secrets, migració ni escriptura de dades en aquest lot. UC106 global continua PARCIAL / NO-GO operatiu.**
+
+## UC-106/31b · Integració postmerge de la PR #1101 (17/10/2026)
+
+**Canvi integrat a `main`:** [PR #1101](https://github.com/orgmeriemprismacat-del/verifactu/pull/1101), merge `894048e330ef52a3c5ddf67d2ec327b930ec3685`. Els SHA dels tres PHP de portal i del diagnòstic SQL després del merge coincideixen amb els blobs exactes executats localment abans de la integració.
+
+**SUPERADA PER aquesta verificació d'integració** la nota històrica de l'apartat anterior «Sense merge» i l'estat «en branca» només pel que fa al codi UC-106/31. Es preserven com a evidència temporal del desenvolupament; les proves locals de 152 PHP i 34 Node continuen sent les que es van executar contra el mateix codi, sense reinterpretar-les com E2E.
+
+**NO desplegat / NO activat:** cap FTP, DDL, grants, canvis de dades, flags, secrets o enviaments. Les tres rutes integrades no acrediten la configuració física del DocumentRoot, el compte Moodle real ni la propietat de les inscripcions sense binding `VERIFIED`. La verificació humana del nou binding, la política de revocació dels tokens v1, els fronts de pagament #996/#1060/#978 i #852/#976 i les proves WEB/PAY/SIF/Redsys/AEAT/SMTP/E2E continuen pendents. **UC-106 global: PARCIAL / NO-GO operatiu.**
