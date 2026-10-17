@@ -108,10 +108,29 @@ final class SensitiveDiscountProjectionCoordinator
     }
 
     /**
-     * Finalization has committed before notification. A queue failure can never
-     * roll back the completed WEB+SIF price. Reconcile() retries ONLY the
-     * idempotent DONE finalizer and existing outbox; never the WEB CAS.
-     * With no approved notification service wired, retain legacy DONE shape.
+     * Independent recovery for notification AFTER a verified SIF DONE.
+     * Unlike reconcile(), this never rechecks the price finalizer or WEB CAS:
+     * payment may already have happened legitimately after DONE. The outbox
+     * service MUST independently verify REVIEW/DONE, PRICE_PROJECTION/DONE,
+     * the WEB receipt, actor permission and the approved template.
+     */
+    public function reconcileNotification(
+        \PDO $sif, \PDO $web, string $actor, string $requestId
+    ): array {
+        self::identity($sif, $web, $actor, $requestId);
+        $this->enqueueChecked($sif, $web, $actor, $requestId);
+        return [
+            'status' => 'NOTIFICATION_RECORDED',
+            'notification_recorded' => true,
+            'notification_delivery_performed' => false,
+            'payment_enabled' => false,
+        ];
+    }
+
+    /**
+     * The price is already durable here. A later queue failure cannot undo
+     * WEB+SIF or be resolved with a repeated WEB CAS. An unconfigured outbox
+     * preserves the historical DONE response without any notice side effect.
      */
     private function completePostCommit(
         \PDO $sif, \PDO $web, string $actor, string $requestId, array $done
@@ -120,14 +139,24 @@ final class SensitiveDiscountProjectionCoordinator
         if ($this->enqueueNotification === null) {
             return $safe;
         }
+        $this->enqueueChecked($sif, $web, $actor, $requestId);
+        $safe['notification_recorded'] = true;
+        $safe['notification_delivery_performed'] = false;
+        return $safe;
+    }
+
+    /** Restricted post-commit outbox. No receiver, private reason or UUID escapes. */
+    private function enqueueChecked(\PDO $sif, \PDO $web, string $actor, string $requestId): void
+    {
+        if ($this->enqueueNotification === null) {
+            throw SifException::unavailable('UC020b notification service not configured.');
+        }
         if ($sif->inTransaction() || $web->inTransaction()) {
             throw SifException::conflict('UC020b notification requires committed WEB and SIF transactions.');
         }
         try {
             $queued = ($this->enqueueNotification)($sif, $web, $actor, $requestId);
         } catch (\Throwable $error) {
-            // The SIF finalizer is already DONE. Retrying complete() would
-            // repeat a potentially committed WEB CAS. Reconcile() instead.
             throw new SifException(
                 'UC020b price committed; notification needs idempotent reconciliation.',
                 409,
@@ -145,11 +174,6 @@ final class SensitiveDiscountProjectionCoordinator
             || ($queued['payment_enabled'] ?? null) !== false) {
             throw SifException::conflict('UC020b committed projection has unconfirmed notification outbox.');
         }
-        // Opaque confirmation only: no recipient, private cause, hash, template,
-        // notification UUID or delivery claim escapes the coordinator.
-        $safe['notification_recorded'] = true;
-        $safe['notification_delivery_performed'] = false;
-        return $safe;
     }
 
     private static function identity(\PDO $sif, ?\PDO $web, string $actor, string $requestId): void
