@@ -15,10 +15,11 @@ const releaseBuilder = fs.readFileSync(
   path.join(__dirname, '..', '..', 'sif', 'scripts', 'build-pay-dev-overlay.cjs'), 'utf8'
 );
 const webDependencies = require('../../sif/config/pay-web-dependencies.json');
+const payUrls = fs.readFileSync(path.join(__dirname, '..', 'inc', 'PrismaPayUrls.php'), 'utf8');
 const pos = (text) => source.indexOf(text);
 const origin = pos('$webAssetBase = PrismaPayUrls::webBase();');
 const gateway = pos('$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();');
-const callback = pos('PrismaPayUrls::assertPayUrl($configuredCallback);');
+const callback = pos('PrismaPayUrls::assertSignedRedsysCallbackUrl($configuredCallback);');
 const firstCatch = pos('} catch (Throwable $error) {');
 const groupIntent = pos('new SifRedsysGroupIntentClient()');
 const packIntent = pos('new SifPaymentIntentClient()');
@@ -29,6 +30,10 @@ function check(ok, label) { assert.ok(ok, label); ++pass; }
 check(source.includes("if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')"),
   'POST-only route guard missing');
 check(callback > 0 && callback < origin, 'callback PAY host must be checked before asset lookup');
+check(payUrls.includes('public static function assertSignedRedsysCallbackUrl(string $url): string')
+  && payUrls.includes("self::url('/api/redsys/callback.php')")
+  && payUrls.includes("hash_equals(self::url('/api/redsys/callback.php'), $url)"),
+  'only the exact signed callback endpoint, never a same-host legacy route, is allowed');
 check(source.includes("if ($configuredCallback === '')")
   && source.includes("throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');"),
   'a missing callback must reject the checkout before creating any SIF intent');
