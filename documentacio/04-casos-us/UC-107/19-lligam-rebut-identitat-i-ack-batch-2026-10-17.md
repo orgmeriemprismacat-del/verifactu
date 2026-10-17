@@ -550,3 +550,21 @@ per comprovar l'estricte contracte de CLI a partir
 del codi font sense connectar-se a la BD. **NO EXECUTAT**
 ni el test Node, ni el CLI, ni la migració de WEB,
 ni els escenaris UC107-FIN-01..17.
+
+### UPDATE d'avortament també condicionat a la mateixa fila bloquejada
+
+A més de `SELECT ... FOR UPDATE`, l'ordre manual
+`--commit-abort` revalida ara **en el mateix UPDATE**
+el `REQUEST_HASH`, `ACADEMIC_KEY` i l'`IDPAG`
+rellegits sota lock (`IDPAG <=> ?` permet comparar
+`NULL` de `STARTED` sense reinterpretar-lo com a zero).
+Conserva els requisits de `ID_INSC IS NULL`,
+`RETURN_TOKEN IS NULL` i estats `STARTED/ID_RESERVED`,
+i l'exigència que s'afecti exactament **una fila**.
+No queda autoritzat alterar dades si hi ha discrepància.
+També considera inelegible un rebut amb canal desconegut
+o amb `PAYLOAD_HASH` invàlid, encara que l'estat sembli
+pendent. Aquests casos exigeixen revisió manual, no reparació
+automàtica. El contracte de codi de l'operador incorpora
+aquestes condicions, **sense executar el CLI ni les
+proves ajornades**.

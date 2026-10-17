@@ -39,9 +39,9 @@ try {
     // The request hash was read before GET_LOCK. Under the same MySQL
     // transaction and academic lock, revalidate that the locked row still
     // names the original key; never act on a differently scoped attempt.
-    $stmt = $db->prepare('SELECT ACADEMIC_KEY,STATUS,IDPAG,ID_INSC,RETURN_TOKEN FROM uc107_enrollment_receipt WHERE REQUEST_HASH=? FOR UPDATE');
+    $stmt = $db->prepare('SELECT ACADEMIC_KEY,CHANNEL,PAYLOAD_HASH,STATUS,IDPAG,ID_INSC,RETURN_TOKEN FROM uc107_enrollment_receipt WHERE REQUEST_HASH=? FOR UPDATE');
     if (!$stmt || !$stmt->bind_param('s', $hash) || !$stmt->execute()
-        || !$stmt->bind_result($lockedAcademic,$status,$idpag,$id,$token)
+        || !$stmt->bind_result($lockedAcademic,$channel,$payloadHash,$status,$idpag,$id,$token)
         || !$stmt->fetch()) {
         throw new RuntimeException('UC107_OPERATOR_ATTEMPT_NOT_FOUND');
     }
@@ -66,7 +66,13 @@ try {
         && (string)(int)$idpag === (string)$idpag;
     $stateShapeValid = $status === 'STARTED' ? $idpag === null
         : ($status === 'ID_RESERVED' && $idpagValid);
-    $eligible = $stateShapeValid && $id === null && $token === null
+    // Unknown channel or malformed source fingerprint is not a safe
+    // candidate for an irreversible human reconciliation decision.
+    $receiptShapeValid = in_array($channel, ['CURS','USOC','TALLER','PACK','GRUP'], true)
+        && is_string($payloadHash)
+        && preg_match('/^[a-f0-9]{64}$/D', $payloadHash) === 1;
+    $eligible = $stateShapeValid && $receiptShapeValid
+        && $id === null && $token === null
         && (int)$count === 0;
     // A completed enrollment may have been recorded by another UC107
     // attempt under the SAME academic key but a different IDPAG. Checking
@@ -98,8 +104,11 @@ try {
         }
         $resolution = json_encode(['actor'=>$actor,'reason'=>$reason,'action'=>'ABORT_WITHOUT_ENROLLMENT'], JSON_THROW_ON_ERROR);
         $stmt = $db->prepare("UPDATE uc107_enrollment_receipt SET STATUS='RECONCILED_ABORTED',RESOLUTION_JSON=?,UPDATED_AT=CURRENT_TIMESTAMP(6) " .
-            "WHERE REQUEST_HASH=? AND STATUS IN ('STARTED','ID_RESERVED') AND ID_INSC IS NULL AND RETURN_TOKEN IS NULL");
-        $stmt->bind_param('ss',$resolution,$hash);
+            "WHERE REQUEST_HASH=? AND ACADEMIC_KEY=? AND IDPAG <=> ? " .
+            "AND STATUS IN ('STARTED','ID_RESERVED') AND ID_INSC IS NULL AND RETURN_TOKEN IS NULL");
+        // Bind NULL as NULL for STARTED; compare IDPAG null-safely to the
+        // locked row to prevent retiring a different receipt incarnation.
+        $stmt->bind_param('ssss',$resolution,$hash,$lock,$idpag);
         if (!$stmt->execute() || $stmt->affected_rows !== 1) throw new RuntimeException('UC107_OPERATOR_ABORT_CONFLICT');
         $stmt->close(); $store->assertOwned($lock);
         if (!$db->commit()) throw new RuntimeException('UC107_OPERATOR_COMMIT_UNCERTAIN');
