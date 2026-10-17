@@ -217,6 +217,13 @@ final class PackReturnReceiptStatusPolicy
         ksort($fundSums);
         ksort($allocated);
         if ($fundSums !== $allocated) return $out('REVIEW');
+        // A processed worker also persists its fiscal_documents projection.
+        // A self-consistent but stale or substituted RESULT_JSON must not
+        // trump real SIF invoice allocations. Legacy terminal results without
+        // this newer projection remain readable after the ledger checks.
+        if (!PackReturnFiscalProjectionPolicy::matches($result, $allocations)) {
+            return $out('REVIEW');
+        }
         // For intents with SIF-confirmed PAY checkout, the immutable receipt
         // owner must also be the *frozen declared payer*, including its exact
         // provenance hash. A self-consistent but substituted payer is not
