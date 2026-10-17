@@ -8,7 +8,7 @@
 - **main fixat com a pare de la candidata:** 6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6 (18/10/2026). No inferir que cap commit posterior de main queda incorporat.
 - **Branca integrada:** integration/uc009-consolidacio-selectiva-20261018. Consultar el HEAD real i el [manifest exacte](2026-10-18-manifest-integracio-selectiva.json); l'índex fixa la procedència de cada blob, no diu que el codi sigui a main.
 - **PR font, totes preservades sense merge:** #1026 (integritat terminal, FK i darrera attempt), #995 (accés preparat/release/plantilles), #979 (runner release gate), #975 (SENT ≠ ACCEPTED), #877 (diagnòstic de menú), #924 (readiness amb REVIEW, propietària UC-054) i #922 (incidències de cua, propietària UC-077).
-- **63 fitxers font:** 60 blobs Git exactes dels heads d'origen, 3 adaptats. Adaptacions: plantilla development AEAT amb flags UC020c/d OFF de main preservats; read model d'operacions i test d'UC-077 ampliats només amb dos tipus UC005 que bloquegen l'enviament. El manifest és el fitxer documental addicional. Cap port en bloc d'original ni de codi-drive.
+- **63 fitxers font:** 58 blobs Git exactes dels heads d'origen, 5 adaptats. Adaptacions: plantilla development AEAT amb flags UC020c/d OFF de main preservats; read model d'operacions i test d'UC-077 ampliats només amb dos tipus UC005 que bloquegen l'enviament. Les altres dues adaptacions són l'índex README UC-009 (estat actual sense eliminar històric) i el runner pur UC-054 (fixtures de sis estats coherent amb el servei). S'afegeixen dos fitxers propis: aquest dossier i el workflow de gate conjunt. El manifest documenta els blobs de font i cada adaptació. Cap port en bloc d'original ni de codi-drive.
 - **Governança vigent:** AGENTS.md; registre-decisions.md; DEC-AEAT-F3-2026-10-04 (F3 exclòs de 1.0.0); DEC-AEAT-UC009-2026-10-12-01 (destí/RELEASE_ID/ancoratge/recuperació sense SOAP); DEC-PR-HYGIENE-2026-10-12-01 (fonts preservades); DEC-GOV-UC-DEV-2026-10-16-01 (desenvolupament separat de proves). No es redefineix criteri fiscal ni s'aprova l'enviament PROD.
 - **Històric SUPERAT només com a foto del main del seu moment:** dossiers 09/10 i 10/10 que indiquen absència de migració RELEASE_ID, worker schema/F3, API read model i pàgina adaptada. Els serveis corresponents ja són a main al tall 18/10; el nou lot continua **en branca**. Es conserven les fitxes/UML originals, així com #213, #313, #316, #324 i #331. La subsanació/anul·lació de #723 **no** es dona per implementada pel fet d'existir el transport.
 
@@ -35,11 +35,21 @@
 | Menú | #877 exacte, només lectura | **En candidata**, no menú activat |
 | Estado SENT/ACCEPTED | #975 JS/test exactes | **En candidata**, no visible amb 503 |
 | Prova de release | #979 exacta, runner principal + lint | **En candidata**, encara no executada contra MySQL |
-| Readiness REVIEW | #924 exacte, dependent d'UC-054 | **En candidata**, no canvia worker real |
+| Readiness REVIEW | Servei i API #924 exactes; runner offline UC-054 adaptat perquè els casos positius incloguin les sis categories de cua | **En candidata**, no canvia worker real |
 | Incidències UC-077 i UC-005 | #922 preservat + 2 exclusions UC005 específiques afegides, test adaptat | **En candidata**, no obre un altre lector |
 | Històric fiscal no resolt | #723 i #732 (mapper/subsanació/anul·lació, AEAT release i evidències) | **Pendent del seu front**, no inventar cobertura |
 
 No s'han tocat els heads d'origen. La candidata proposa una integració única; si s'arriba a autoritzar una fusió cal reconciliar o tancar administrativament les fonts després de comprovar els deltes per evitar integracions paral·leles.
+
+
+
+### Comprovació addicional del contracte UC-054
+
+En compondre els fronts, el runner pur de #924 tenia fixtures «healthy» amb només DEAD_LETTER i REVIEW, però l'AeatQueueOperationalAlerts exacta de la mateixa PR exigeix els sis comptadors PENDING/PROCESSING/RETRY/REVIEW/SENT/DEAD_LETTER. Aquesta contradicció fa que el runner antic llanci InvalidArgumentException en el primer cas positiu. S'ha corregit **només al candidat d'integració**, amb cinc casos nominals i deu adversarials, cadascun amb les dades necessàries per provar la seva dimensió. El servei i el contracte de readiness d'UC-054 no es modifiquen. PR propietària #924 informada amb fitxer, SHA i prova. El nou runner és CODIFICAT, **NO EXECUTAT sobre el checkout compost**.
+
+### Gate de proves preparat però no acreditat
+
+Workflow nou: .github/workflows/uc009-integration-offline.yml. Exercita sintaxi PHP/JS, barrera 503, cos de pàgina/bridge preparat en fixtures, HMAC/actor/menu amb dobles, controls purs de release/cua/conciliació i proves Python HTTP exclusivament en loopback. No executa MySQL, AEAT extern, migracions ni canvis de producció. **No declarar PASS** fins a disposar de jobs Actions amb passos reals o executar-los en un checkout complet i identificat. La incidència transversal d'Actions amb steps=[] continua separada.
 
 ## 4. Evidència disponible i pendents separats
 
