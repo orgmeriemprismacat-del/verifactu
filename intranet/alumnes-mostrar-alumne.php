@@ -109,7 +109,7 @@ else {
 <?php } ?>
 		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
-        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-1"></script>
+        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-2"></script>
 <?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <nav aria-label="Consulta de descomptes" style="position:absolute;right:1rem;top:.25rem;z-index:2">
