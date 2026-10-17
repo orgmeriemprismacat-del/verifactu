@@ -10,7 +10,7 @@
 | Casos d'ús UML i actors, incloses dependències UC-002/003/004/023/058/063 | [18-uml vigent §U1](18-uml-vigent-2026-10-17.md) | **COBERTA a nivell de model** |
 | UML de classes amb WEB/PAY, intenció, callback, worker, settlement i outbox | [18-uml §U2](18-uml-vigent-2026-10-17.md) | **COBERTA a nivell de dependències**; no es presenta com a inventari complet de totes les classes PHP |
 | UML de seqüència nominal i d'errors/retry/replay | [18-uml §U3-U4](18-uml-vigent-2026-10-17.md) | **COBERTA documentalment** |
-| UML activitats de pantalles/accions, inclosos fraccionament i POST directe | [18-uml §U5-U6](18-uml-vigent-2026-10-17.md) | **COBERTA per blocs del recorregut** |
+| UML activitats de pantalles i consumidors, inclosos fraccionament, POST, callback, retorn, worker i notificació | [18-uml §U5-U6](18-uml-vigent-2026-10-17.md) i [20-activitats per pàgina](20-activitats-per-pagina-2026-10-17.md) | **COBERTA**: visió transversal i 8 superfícies desglossades |
 | UML d'estats i distinció de cua/notificació/retorn | [18-uml §U7](18-uml-vigent-2026-10-17.md) | **COBERTA a nivell d'estat observat** |
 | ORIGINAL/MAIN/FINAL separats | [18-uml §U8](18-uml-vigent-2026-10-17.md), [fitxa §1](01-fitxa-funcional-vigent-2026-10-17.md) | **COBERTA**; producció desplegada no auditada |
 | Decisions i criteris fiscals de fraccions/descomptes | [DEC-FRAC](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md), [registre](../../../00-control/01-governanca/registre-decisions.md) | **REFERENCIADES**, no validades fiscalment aquí |
