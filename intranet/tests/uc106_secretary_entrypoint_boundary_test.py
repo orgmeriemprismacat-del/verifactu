@@ -158,6 +158,30 @@ require (string)getenv('FIXTURE_PAGE');
     finally:
         url_helper.write_bytes(saved_url)
 
+    # A file-level symlink can point into the public intranet even when
+    # the private directory itself is correctly outside DocumentRoot.
+    public_trap = intranet / 'nested-public' / 'unsafe-payment-helper.php'
+    marker_file = base / 'unexpected-php-execution.txt'
+    public_trap.write_text(
+        "<?php file_put_contents(getenv('UC106_FIXTURE_SENTINEL'), 'EXECUTED');\n",
+        encoding='utf8',
+    )
+    url_helper.unlink()
+    url_helper.symlink_to(public_trap)
+    try:
+        status, has_auth, has_bridge, body = render(
+            UC106_FIXTURE_SENTINEL=str(marker_file)
+        )
+        check(status == 503 and has_auth and not has_bridge,
+              'file symlink into intranet public root denied')
+        check(not marker_file.exists(),
+              'public PHP symlink target was not executed')
+        check('EXECUTED' not in body, 'no unexpected PHP output')
+    finally:
+        url_helper.unlink()
+        url_helper.write_bytes(saved_url)
+        public_trap.unlink()
+
     for bad_id in ('', '0', '01', '101 ', '1e2', '1.0', '-1'):
         status, has_auth, has_bridge, body = render(FIXTURE_ID=bad_id)
         check(status == 409 and has_auth and has_bridge, 'invalid original enrollment rejected')
