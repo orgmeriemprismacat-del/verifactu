@@ -14,6 +14,7 @@ final class mysqli {
     public bool $claimed = false;
     public bool $failClaim = false;
     public bool $failSecondInsert = false;
+    public bool $failPreflight = false;
 }
 final class CourseRegistrationPromotionGuard {
     public static function claimUnique(mysqli $db, array $promotion): void {
@@ -23,7 +24,16 @@ final class CourseRegistrationPromotionGuard {
         $db->claimed = true;
     }
 }
+final class CourseTemporalPromotionEnrollment {
+    public static function assertAvailable(mysqli $db): void {
+        $db->events[]='temporal_preflight';
+        if ($db->failPreflight) throw new RuntimeException('TEMPORAL_SCHEMA_NOT_READY');
+    }
+}
 final class CourseTemporalStackedSnapshotEnrollment {
+    public static function assertAvailable(mysqli $db): void {
+        $db->events[]='stacked_preflight';
+    }
     public static function insertPair(
         mysqli $db, array $temporal, array $row, int $idInsc, int $idpag
     ): void {
@@ -84,6 +94,16 @@ $firstRow=[
     'DISCOUNT_AMOUNT'=>'20.00','NET_AMOUNT'=>'80.00',
     'RULE_FINGERPRINT'=>$proof['rule_fingerprint']
 ];
+// Read-only preflight must be completed before IDPAG or mail reservation.
+$db=new mysqli();
+CourseTemporalStackedClaimTicket::assertBeforeReservation($db);
+$pass($db->events===['temporal_preflight','stacked_preflight']
+    && !$db->claimed,'both immutable schemas preflighted before side effects');
+$db=new mysqli(); $db->failPreflight=true;
+$reject(static fn()=>CourseTemporalStackedClaimTicket::assertBeforeReservation($db),
+    'TEMPORAL_SCHEMA_NOT_READY');
+$pass($db->events===['temporal_preflight'] && !$db->claimed,
+    'schema absence blocks all further work');
 foreach ([
     ['mode'=>'PERCENT','pct'=>10,'solo'=>9000,'final'=>'72.00','cut'=>'8.00'],
     ['mode'=>'AMOUNT','pct'=>null,'solo'=>9500,'final'=>'75.00','cut'=>'5.00'],
