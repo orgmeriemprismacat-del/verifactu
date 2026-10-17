@@ -80,8 +80,17 @@ const checks = [
       && mysql.includes('claim requires the exact canonical database code')],
   ['unique coupon database fetch checked before business decision',
     promotion.includes('COURSE_UNIQUE_PROMOTION_READ_FAILED')],
-  ['unique coupon state must be exactly unused and noncumulative',
-    promotion.includes("if ((string) $used !== '0' || (string) $accum !== '0')")],
+  ['single-coupon ACUM0/1 is typed, server-frozen and checked at CAS',
+    promotion.includes("if ((string) $used !== '0')")
+      && promotion.includes('$singleAccum = self::singleCodeAccumulation($accum);')
+      && promotion.includes("'acum' => $singleAccum")
+      && promotion.includes("$expectedAcum = $promotion['acum'] ?? null;")
+      && promotion.includes('if ((string) $accum !== (string) $expectedAcum)')
+      && promotion.includes('AND ACUM = ?')
+      && promotion.includes("bind_param('isi', $id, $code, $expectedAcum)")],
+  ['ACUM=1 cannot bypass existing combined-discount refusal',
+    promotion.includes("$regularDiscountType !== 0 || ($uniqueClaim !== '' && $meetingClaim !== '')")
+      && promotion.includes('COURSE_PROMOTION_COMBINATION_NOT_APPROVED')],
   ['unique discount calculation mode rejects null and malformed values',
     promotion.includes("in_array((string) $mode, ['0', '1', '2'], true)")],
   ['snapshot regression freezes exact stored code after case alias',
