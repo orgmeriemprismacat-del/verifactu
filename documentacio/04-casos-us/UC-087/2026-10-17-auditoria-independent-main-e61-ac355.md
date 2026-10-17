@@ -8,7 +8,7 @@
 - **main reconsultat abans de publicar:** `ac3558285aa6c37c4125fd9b18f0358f644b980f`. Compare GitHub: **19 commits ahead / 0 behind**, només fitxers de **UC-107** modificats; cap fitxer del recorregut UC-087 revisat s'ha alterat entre els dos SHAs. Branca documental creada des d'aquest segon SHA.
 - **#1063** (nucli pur UC-087) i **#1065** (decisions UC-069/087/088) **MERGED**; els blobs dels seus fitxers verificats existeixen a main.
 - **#942** `6850eb349c9c1f521920d765205ebb3fbd6adce9` (**OPEN/DRAFT**, mergeable=false): propietària del mapper AEAT, freeze, guards finals, regressió Unicode i fitxes UC-087.
-- **#945** `10022160e8ca47c076b248e470a33402af5e31ec` (**OPEN/DRAFT**, mergeable=false): captura/confirmació WEB/PAY i preflight UC-128.
+- **#945** `b5cd4369914c0211582c3385887915fc794c6342` (**OPEN/DRAFT**, mergeable=false): captura/confirmació WEB/PAY i preflight UC-128. Entre `10022160e8ca47c076b248e470a33402af5e31ec` i aquest HEAD hi ha 7 commits, només sobre el dossier UC128, evidència i prova de recuperació; el codi runtime de captura del lot inspeccionat no ha canviat en aquesta comparació.
 - **#880** `ce3f64160f71cb7ff30f89475e36744d76fcb600` (**OPEN/DRAFT**, mergeable=false): rectificació UC-005 i classificació del receptor original.
 - **#928** `8cf7871fb97b282d39ab9d0343b995140aee2c04` (**OPEN/DRAFT**): PDF/QR/custòdia i paritat UC-087.
 - **#1067** `fbb2d4c189d056abbc1ea62135d13d01150f1fa7` (**OPEN/DRAFT**), **#1073** `cc8606d2754e7f7327b98d3bfd38cdda26475ff5` (**OPEN/DRAFT**), **#1083** `43c963231580817a296e66056b9331cdd9a8b4d0` (**OPEN/DRAFT**, apilada sobre #1073): operador UC004-V2/UC-069, consentiment, autenticació HMAC i guards transversals. Les candidates **no** estan integrades a main.
