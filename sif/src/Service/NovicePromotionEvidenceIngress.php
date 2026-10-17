@@ -18,16 +18,20 @@ final class NovicePromotionEvidenceIngress
 {
     public const HARD_MAX_BYTES = 5242880;
 
-    /** @return array{id_insc:int,canonical_party_key:string,mime_type:string,bytes:string} */
+    /** @return array{id_insc:int,canonical_party_key:?string,mime_type:string,bytes:string,source:string} */
     public static function decodeEnvelope(array $payload, int $maxBytes): array
     {
         if ($maxBytes < 1 || $maxBytes > self::HARD_MAX_BYTES
             || ($payload['action'] ?? null) !== 'submit_novice_qualification'
-            || ($payload['source'] ?? null) !== 'WEB_AUTHORIZED_UPLOAD'
+            || !in_array(($payload['source'] ?? null), ['WEB_AUTHORIZED_UPLOAD', 'WEB_VERIFIED_CAMPUS'], true)
             || !is_int($payload['id_insc'] ?? null)
             || $payload['id_insc'] < 1
-            || !is_string($payload['canonical_party_key'] ?? null)
-            || preg_match('/^[A-Za-z0-9][A-Za-z0-9:_-]{0,99}$/D', $payload['canonical_party_key']) !== 1
+            || (
+                ($payload['source'] ?? null) === 'WEB_AUTHORIZED_UPLOAD'
+                    ? (!is_string($payload['canonical_party_key'] ?? null)
+                        || preg_match('/^[A-Za-z0-9][A-Za-z0-9:_-]{0,99}$/D', $payload['canonical_party_key']) !== 1)
+                    : array_key_exists('canonical_party_key', $payload)
+            )
             || !is_string($payload['mime_type'] ?? null)
             || !in_array($payload['mime_type'], ['application/pdf', 'image/jpeg', 'image/png'], true)
             || !is_string($payload['evidence_base64'] ?? null)
@@ -46,7 +50,8 @@ final class NovicePromotionEvidenceIngress
         }
         return [
             'id_insc' => $payload['id_insc'],
-            'canonical_party_key' => $payload['canonical_party_key'],
+            'canonical_party_key' => $payload['source'] === 'WEB_VERIFIED_CAMPUS' ? null : $payload['canonical_party_key'],
+            'source' => $payload['source'],
             'mime_type' => $payload['mime_type'],
             'bytes' => $bytes,
         ];
@@ -57,7 +62,7 @@ final class NovicePromotionEvidenceIngress
      * document. Require exactly one pending SIF operation AND WEB row and
      * compare actual participant identity. No approval can be inferred here.
      */
-    public static function requirePendingAssociation(\PDO $sifDb, \PDO $webDb, int $idInsc, string $partyKey): string
+    public static function requirePendingAssociation(\PDO $sifDb, \PDO $webDb, int $idInsc, ?string $partyKey, bool $useWebLock = true): string
     {
         $statement = $sifDb->prepare(
             "SELECT op.UUID_OPERATION, op.STATUS AS OP_STATUS, op.SOURCE_ID,
@@ -83,19 +88,24 @@ final class NovicePromotionEvidenceIngress
         if ((string) $operation['OP_STATUS'] !== 'PENDING_VALIDATION'
             || (string) $operation['VALIDATION_STATUS'] !== 'PENDING'
             || (string) $operation['SOURCE_ID'] !== (string) $idInsc
-            || !hash_equals($partyKey, (string) $operation['PARTY_KEY'])
-            || !hash_equals($partyKey, (string) $operation['SUBJECT_PARTY_KEY'])
+            || trim((string) ($operation['PARTY_KEY'] ?? '')) === ''
+            // PAY owns the stable party key, not Moodle or a browser field.
+            || !hash_equals((string) $operation['PARTY_KEY'], (string) $operation['SUBJECT_PARTY_KEY'])
+            || ($partyKey !== null && !hash_equals($partyKey, (string) $operation['PARTY_KEY']))
             || !is_string($operation['UUID_VALIDATION'] ?? null)
             || trim($operation['UUID_VALIDATION']) === ''
         ) {
             throw SifException::conflict('JASOM documentary association is not pending or not owned.');
         }
 
-        $legacy = $webDb->prepare(
-            "SELECT i.CURS, i.DNI, r.VALIDAT
+        // For WEB_VERIFIED_CAMPUS the WEB HMAC handler already owns
+        // both UC106 binding + JASOM row locks until PAY returns. Do NOT
+        // acquire the same lock on this second WEB connection: that would
+        // create a cross-request wait cycle and make every upload time out.
+        $legacySql = "SELECT i.CURS, i.DNI, r.VALIDAT
              FROM inscripcions i JOIN recent_titulat r ON r.ID_INSC = i.ID
-             WHERE i.ID = ? AND i.CURS = 'JASOM' LIMIT 2 FOR UPDATE"
-        );
+             WHERE i.ID = ? AND i.CURS = 'JASOM' LIMIT 2";
+        $legacy = $webDb->prepare($legacySql . ($useWebLock ? ' FOR UPDATE' : ''));
         $legacy->execute([$idInsc]);
         $rows = $legacy->fetchAll(\PDO::FETCH_ASSOC);
         if (count($rows) !== 1 || (string) $rows[0]['CURS'] !== 'JASOM'
@@ -163,13 +173,22 @@ final class NovicePromotionEvidenceIngress
             || strtoupper((string) ($engines['recent_titulat'] ?? '')) !== 'INNODB') {
             throw SifException::unavailable('JASOM WEB enrollment locking is not ready.');
         }
+        if ($envelope['source'] === 'WEB_VERIFIED_CAMPUS') {
+            // The separate signed WEB handler keeps the enrollment and UC106
+            // binding locked across the network call. PAY uses a consistent,
+            // non-locking WEB read, but still locks discount_validation in SIF.
+            return $this->storeWithWebOwnerLock(
+                $sifDb, $webDb, $envelope, $actorId, $root,
+                $maxBytes, $allowedMime, $retentionCode, $retentionDays, false
+            );
+        }
         if (!$webDb->beginTransaction()) {
             throw SifException::unavailable('Cannot lock JASOM evidence ownership.');
         }
         try {
             return $this->storeWithWebOwnerLock(
                 $sifDb, $webDb, $envelope, $actorId, $root,
-                $maxBytes, $allowedMime, $retentionCode, $retentionDays
+                $maxBytes, $allowedMime, $retentionCode, $retentionDays, true
             );
         } finally {
             if ($webDb->inTransaction()) $webDb->rollBack();
@@ -180,10 +199,10 @@ final class NovicePromotionEvidenceIngress
     private function storeWithWebOwnerLock(
         \PDO $sifDb, \PDO $webDb, array $envelope, string $actorId,
         string $root, int $maxBytes, array $allowedMime, string $retentionCode,
-        int $retentionDays
+        int $retentionDays, bool $localWebLock
     ): array {
         $uuid = self::requirePendingAssociation(
-            $sifDb, $webDb, $envelope['id_insc'], $envelope['canonical_party_key']
+            $sifDb, $webDb, $envelope['id_insc'], $envelope['canonical_party_key'], $localWebLock
         );
         $bytes = $envelope['bytes'];
         $digest = hash('sha256', $bytes);
@@ -211,7 +230,7 @@ final class NovicePromotionEvidenceIngress
                 'UC111|EVID|' . hash('sha256', $uuid . '|' . $digest),
                 'NOVICE_ACADEMIC_QUALIFICATION', $retentionCode, $deleteAfter
             );
-            if (!$webDb->commit()) {
+            if ($localWebLock && !$webDb->commit()) {
                 // SIF may already have committed READY. Never erase evidence
                 // or silently retry on a cross-database uncertain result.
                 throw SifException::conflict('WEB evidence owner lock could not be finalized.');

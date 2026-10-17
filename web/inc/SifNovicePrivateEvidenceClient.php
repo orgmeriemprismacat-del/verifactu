@@ -80,15 +80,54 @@ final class SifNovicePrivateEvidenceClient
         if (!is_string($bytes) || strlen($bytes) !== $size) {
             throw new RuntimeException('UC111 documentary source could not be read safely.');
         }
-        $body = json_encode([
-            'action' => 'submit_novice_qualification',
-            'source' => 'WEB_AUTHORIZED_UPLOAD',
-            'id_insc' => $idInsc,
-            'canonical_party_key' => $partyKey,
-            'mime_type' => $mime,
-            'evidence_base64' => base64_encode($bytes),
-        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        $encoded = base64_encode($bytes);
         unset($bytes);
+        return $this->postValidatedPayload($idInsc, $mime, $encoded, 'WEB_AUTHORIZED_UPLOAD', $partyKey);
+    }
+
+    /**
+     * Trusted WEB backend only, AFTER the WEB transaction verifies and locks
+     * a Moodle-origin + user-ID binding to this JASOM enrollment.
+     * No browser-provided party key is accepted; PAY resolves its own key.
+     * @return array{storage_status:string,idempotency_reused:bool}
+     */
+    public function submitVerifiedPortalBytes(int $idInsc, string $bytes, string $mime): array
+    {
+        if (getenv('SIF_NOVICE_EVIDENCE_INGRESS_ENABLED') !== '1') {
+            throw new RuntimeException('UC111 documentary ingress remains disabled.');
+        }
+        $max = filter_var(getenv('SIF_NOVICE_EVIDENCE_MAX_BYTES'), FILTER_VALIDATE_INT);
+        if ($idInsc < 1 || !is_int($max) || $max < 1 || $max > 5242880
+            || $bytes === '' || strlen($bytes) > $max
+            || !in_array($mime, ['application/pdf', 'image/jpeg', 'image/png'], true)
+            || !class_exists(finfo::class)) {
+            throw new RuntimeException('UC111 verified qualification bytes are invalid.');
+        }
+        $detected = (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        $allow = array_values(array_filter(array_map(
+            static fn (string $v): string => strtolower(trim($v)),
+            explode(',', (string) getenv('SIF_NOVICE_EVIDENCE_ALLOWED_MIME'))
+        )));
+        if (!is_string($detected) || !hash_equals($mime, strtolower($detected))
+            || $allow === [] || !in_array($mime, $allow, true)) {
+            throw new RuntimeException('UC111 verified qualification MIME refused.');
+        }
+        return $this->postValidatedPayload($idInsc, $mime, base64_encode($bytes), 'WEB_VERIFIED_CAMPUS', null);
+    }
+
+    /** Shared WEB→PAY HMAC transport. */
+    private function postValidatedPayload(
+        int $idInsc, string $mime, string $encoded, string $source, ?string $partyKey
+    ): array {
+        $payload = [
+            'action' => 'submit_novice_qualification',
+            'source' => $source,
+            'id_insc' => $idInsc,
+            'mime_type' => $mime,
+            'evidence_base64' => $encoded,
+        ];
+        if ($partyKey !== null) $payload['canonical_party_key'] = $partyKey;
+        $body = json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         if (strlen($body) > intdiv($max + 2, 3) * 4 + 4096) {
             throw new RuntimeException('UC111 documentary transport size exceeded.');
         }
