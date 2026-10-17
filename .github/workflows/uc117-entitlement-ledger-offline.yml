@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - ".github/workflows/uc117-entitlement-ledger-offline.yml"
+      - "sif/config/uc117-pay-manifest-overlay.json"
+      - "sif/config/pay-domain-deployment.json"
+      - "sif/scripts/compose-uc117-pay-manifest.cjs"
+      - "sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs"
       - "sif/src/Service/CommercialEntitlementLifecycleAudit.php"
       - "sif/scripts/audit-uc117-entitlement-lifecycle.php"
       - "sif/src/Domain/CommercialEntitlementReplayEvidence.php"
@@ -83,3 +87,23 @@ jobs:
           node sif/tests/uc117_gift_replay_wiring_contract.cjs
           node --check sif/tests/uc117_gift_transition_wiring_contract.cjs
           node sif/tests/uc117_gift_transition_wiring_contract.cjs
+
+  uc117-pay-manifest:
+    name: UC-117 Node 22 PAY additive manifest safety
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check manifest source and test syntax
+        run: |
+          node --check sif/scripts/compose-uc117-pay-manifest.cjs
+          node --check sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs
+      - name: Run additive manifest regression without mutating checkout
+        run: node sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs
+      - name: Preview the missing PAY dependencies on this branch
+        run: node sif/scripts/compose-uc117-pay-manifest.cjs --mode=preview
