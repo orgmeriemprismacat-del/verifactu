@@ -32,9 +32,16 @@ final class Uc063StatusReadPdo extends PDO
              FROM redsys_signed_callback_evidence
              WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
              LIMIT 3' => null,
-            'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?' => $this->intent,
-            'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' => $this->notification,
-            'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' => $this->job,
+            'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?' => $this->intent === null
+                ? null : $this->intent + ['EXPECTED_AMOUNT' => '50.00', 'CURRENCY' => 'EUR', 'TERMINAL' => '1'],
+            'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' => $this->notification === null
+                ? null : $this->notification + ['DS_ORDER' => $this->intent['DS_ORDER'] ?? null,
+                    'SIGNATURE_VALID' => 1, 'IMPORT' => '50.00',
+                    'CURRENCY_CODE' => '978', 'TERMINAL' => '1',
+                    'RESPONSE_CODE' => ($this->notification['STATUS'] ?? '') === 'ERROR' ? '0190' : '0000'],
+            'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' => $this->job === null ? null
+                : $this->job + ['UUID_INTENT' => $this->intent['UUID_INTENT'] ?? null,
+                    'NOTIFICATION_ID' => $this->notification['ID'] ?? null],
         ];
         if (!array_key_exists($query, $rows)) throw new RuntimeException('Unexpected SQL: ' . $query);
         return new Uc063StatusReadStatement($this, $query, $rows[$query]);
@@ -62,9 +69,11 @@ $service = new RedsysCoursePaymentStatusService(
     new RedsysCallbackQueueRepository(new UuidGenerator())
 );
 $order = '0630Status01';
-$base = ['DS_ORDER' => $order, 'SOURCE_TYPE' => 'CURS', 'IDPAG' => 701,
+$base = ['DS_ORDER' => $order, 'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
+    'SOURCE_TYPE' => 'CURS', 'IDPAG' => 701,
     'STATUS' => 'PENDING', 'EXPIRES_AT' => null];
-$processed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'];
+$processed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor',
+    'RESULT_JSON' => '{"ok":true,"uuid_factura":"invoice-anchor","uuid_payment":"payment-anchor"}'];
 $cases = [
     ['legacy-null', [], null, null, 'PENDING'],
     ['future', ['EXPIRES_AT' => '2099-01-01 00:00:00'], null, null, 'PENDING'],
@@ -76,13 +85,105 @@ $cases = [
     ['cancelled', ['STATUS' => 'CANCELLED'], null, null, 'CANCELLED'],
     ['review', ['STATUS' => 'REVIEW'], null, null, 'REVIEW'],
     ['unknown-state', ['STATUS' => 'UNKNOWN'], null, null, 'REVIEW'],
+    ['unknown-intent-after-valid-bank-processed', ['STATUS' => 'UNKNOWN'],
+        ['ID' => 17, 'STATUS' => 'VALIDATED'], $processed, 'REVIEW'],
+    ['unknown-intent-after-valid-bank-rejected', ['STATUS' => 'UNKNOWN'],
+        ['ID' => 17, 'STATUS' => 'ERROR'], null, 'REVIEW'],
+    ['received-bank-notification', [], ['ID' => 17, 'STATUS' => 'RECEIVED'], null, 'PENDING'],
+    ['unknown-bank-notification', [], ['ID' => 17, 'STATUS' => 'SUSPENDED'], null, 'REVIEW'],
+    ['blank-bank-notification', [], ['ID' => 17, 'STATUS' => ''], null, 'REVIEW'],
     ['bank-rejected-after-ttl', ['EXPIRES_AT' => '2000-01-01 00:00:00'], ['STATUS' => 'ERROR'], null, 'REJECTED'],
     ['review-notification', [], ['STATUS' => 'REVIEW'], null, 'REVIEW'],
     ['validated-no-job-after-ttl', ['EXPIRES_AT' => '2000-01-01 00:00:00'], ['ID' => 17, 'STATUS' => 'VALIDATED'], null, 'PROCESSING'],
     ['queued-after-ttl', ['EXPIRES_AT' => '2000-01-01 00:00:00'], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'QUEUED'], 'PROCESSING'],
     ['confirmed-after-ttl', ['EXPIRES_AT' => '2000-01-01 00:00:00'], ['ID' => 17, 'STATUS' => 'VALIDATED'], $processed, 'CONFIRMED'],
+    // A permissive DB collation may hand back a notification for another
+    // exact order. Never read its queue job or expose its fiscal UUIDs.
+    ['notification-other-case', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'DS_ORDER' => '0630status01'], $processed, 'REVIEW'],
+    ['notification-other-order', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'DS_ORDER' => '0630Status02'], $processed, 'REVIEW'],
+    ['notification-missing-order', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'DS_ORDER' => null], $processed, 'REVIEW'],
+    ['notification-matching-idpag', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IDPAG' => '701'], $processed, 'CONFIRMED'],
+    ['notification-other-idpag', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IDPAG' => 702], $processed, 'REVIEW'],
+    ['notification-floating-idpag', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IDPAG' => 701.0], $processed, 'REVIEW'],
+    ['notification-leading-zero-idpag', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IDPAG' => '0701'], $processed, 'REVIEW'],
+    ['notification-unsigned-validated', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'SIGNATURE_VALID' => 0], $processed, 'REVIEW'],
+    ['notification-missing-signature', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'SIGNATURE_VALID' => null], $processed, 'REVIEW'],
+    ['notification-unsigned-rejected', [], ['ID' => 17, 'STATUS' => 'ERROR',
+        'SIGNATURE_VALID' => 0], null, 'REVIEW'],
+    ['notification-valid-string-signature', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'SIGNATURE_VALID' => '1'], $processed, 'CONFIRMED'],
+    ['notification-bank-amount-mismatch', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IMPORT' => '50.01'], $processed, 'REVIEW'],
+    ['notification-bank-amount-float', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IMPORT' => 50.0], $processed, 'REVIEW'],
+    ['notification-bank-currency-mismatch', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'CURRENCY_CODE' => '840'], $processed, 'REVIEW'],
+    ['notification-bank-terminal-mismatch', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'TERMINAL' => '2'], $processed, 'REVIEW'],
+    ['notification-bank-accepted-with-error-code', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'RESPONSE_CODE' => '0190'], $processed, 'REVIEW'],
+    ['notification-bank-rejected-with-success-code', [], ['ID' => 17, 'STATUS' => 'ERROR',
+        'RESPONSE_CODE' => '0000'], null, 'REVIEW'],
+    ['notification-bank-amount-missing', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'IMPORT' => null], $processed, 'REVIEW'],
+    ['notification-bank-legacy-null-optional', [], ['ID' => 17, 'STATUS' => 'VALIDATED',
+        'CURRENCY_CODE' => null, 'TERMINAL' => null, 'RESPONSE_CODE' => null],
+        $processed, 'CONFIRMED'],
+    ['notification-bank-intent-amount-mismatch', ['EXPECTED_AMOUNT' => '51.00'],
+        ['ID' => 17, 'STATUS' => 'VALIDATED'], $processed, 'REVIEW'],
+    ['notification-bank-intent-currency-mismatch', ['CURRENCY' => 'USD'],
+        ['ID' => 17, 'STATUS' => 'VALIDATED'], $processed, 'REVIEW'],
+    ['queue-other-intent', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_INTENT' => '22222222-2222-4222-8222-222222222222',
+        'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'], 'REVIEW'],
+    ['queue-other-notification', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'NOTIFICATION_ID' => 18,
+        'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'], 'REVIEW'],
+    ['queue-missing-intent', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_INTENT' => null,
+        'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor'], 'REVIEW'],
+    ['queue-missing-result-json', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor',
+         'UUID_PAYMENT' => 'payment-anchor', 'RESULT_JSON' => null], 'REVIEW'],
+    ['queue-false-result-json', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor',
+         'UUID_PAYMENT' => 'payment-anchor', 'RESULT_JSON' => '{"ok":false}'], 'REVIEW'],
+    ['queue-contradictory-result-json', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor',
+         'UUID_PAYMENT' => 'payment-anchor',
+         'RESULT_JSON' => '{"ok":true,"uuid_factura":"invoice-anchor","uuid_payment":"alien-payment"}'], 'REVIEW'],
+    ['queue-malformed-result-json', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor',
+         'UUID_PAYMENT' => 'payment-anchor', 'RESULT_JSON' => '{invalid'], 'REVIEW'],
+    ['notification-invalid-row-id', [], ['ID' => '017', 'STATUS' => 'VALIDATED'],
+        $processed, 'REVIEW'],
     ['incomplete-processed', [], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'PROCESSED'], 'REVIEW'],
     ['incident', [], ['ID' => 17, 'STATUS' => 'VALIDATED'], ['STATUS' => 'INCIDENT'], 'REVIEW'],
+    ['queue-unrecognized-status', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'UNKNOWN'], 'REVIEW'],
+    ['queue-error-status', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'ERROR'], 'REVIEW'],
+    ['queue-retry-status', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'RETRY'], 'PROCESSING'],
+    ['queue-processing-status', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSING'], 'PROCESSING'],
+    ['queue-result-false-terminal-state', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor',
+         'RESULT_JSON' => '{"ok":true,"status":"INCIDENT","uuid_factura":"invoice-anchor","uuid_payment":"payment-anchor"}'],
+        'REVIEW'],
+    ['queue-result-processed-terminal-state', [], ['ID' => 17, 'STATUS' => 'VALIDATED'],
+        ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-anchor', 'UUID_PAYMENT' => 'payment-anchor',
+         'RESULT_JSON' => '{"ok":true,"status":"PROCESSED","uuid_factura":"invoice-anchor","uuid_payment":"payment-anchor"}'],
+        'CONFIRMED'],
     ['cancelled-with-callback', ['STATUS' => 'CANCELLED'], ['STATUS' => 'VALIDATED'], $processed, 'REVIEW'],
 ];
 $passed = 0;
@@ -94,7 +195,7 @@ $run = static function (string $name, callable $test) use (&$passed, &$failed): 
 $sources = ['CURS', 'USOC_ALUMNE'];
 foreach ($sources as $source) {
     foreach ($cases as [$name, $changes, $notification, $job, $expected]) {
-        $run($source . ':' . $name, static function () use ($service, $base, $source, $order, $changes, $notification, $job, $expected): void {
+        $run($source . ':' . $name, static function () use ($service, $base, $source, $order, $changes, $notification, $job, $expected, $name): void {
             $intent = array_replace($base, ['SOURCE_TYPE' => $source], $changes);
             $db = new Uc063StatusReadPdo($intent, $notification, $job);
             $result = $service->status($db, $order, 701);
@@ -105,6 +206,15 @@ foreach ($sources as $source) {
             Assert::same($expected === 'CONFIRMED' ? 'invoice-anchor' : null, $result['uuid_factura']);
             Assert::same($expected === 'CONFIRMED' ? 'payment-anchor' : null, $result['uuid_payment']);
             Assert::same([$order], $db->reads[0][1]);
+            if (str_starts_with($name, 'notification-') && $expected === 'REVIEW') {
+                // Intent, notification and journal only; never read the
+                // possibly unrelated PROCESSED queue row.
+                Assert::same(3, count($db->reads));
+            }
+            if (str_starts_with($name, 'queue-')) {
+                Assert::same(4, count($db->reads)); // Job row read, then quarantined.
+                Assert::same(null, $result['queue_status']);
+            }
         });
     }
     $sourceBase = array_replace($base, ['SOURCE_TYPE' => $source]);

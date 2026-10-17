@@ -113,7 +113,8 @@ final class Uc112CoursePaymentStatusExpiryTest
     public function testAuthorizedBeforeExpiryStillConfirmsAfterExpiry(): void
     {
         $db = $this->notified('VALIDATED');
-        $db->job = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-1', 'UUID_PAYMENT' => 'payment-1'];
+        $db->job = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-1', 'UUID_PAYMENT' => 'payment-1',
+            'RESULT_JSON' => '{"ok":true,"uuid_factura":"invoice-1","uuid_payment":"payment-1"}'];
         $result = $this->assertResult($db, 'CONFIRMED');
         Assert::same('invoice-1', $result['uuid_factura']);
         Assert::same('payment-1', $result['uuid_payment']);
@@ -175,7 +176,9 @@ final class Uc112CoursePaymentStatusExpiryTest
     private function database(?string $expiry): Uc112StatusPdo
     {
         $db = new Uc112StatusPdo();
-        $db->intent = ['DS_ORDER' => '1120StatusA', 'SOURCE_TYPE' => 'CURS',
+        $db->intent = ['DS_ORDER' => '1120StatusA', 'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
+            'SOURCE_TYPE' => 'CURS', 'EXPECTED_AMOUNT' => '50.00',
+            'CURRENCY' => 'EUR', 'TERMINAL' => '1',
             'IDPAG' => 42, 'STATUS' => 'PENDING', 'EXPIRES_AT' => $expiry];
         return $db;
     }
@@ -183,7 +186,9 @@ final class Uc112CoursePaymentStatusExpiryTest
     private function notified(string $status): Uc112StatusPdo
     {
         $db = $this->database('2000-01-01 00:00:00');
-        $db->notification = ['ID' => 7, 'STATUS' => $status, 'DS_ORDER' => '1120StatusA'];
+        $db->notification = ['ID' => 7, 'STATUS' => $status, 'DS_ORDER' => '1120StatusA',
+            'SIGNATURE_VALID' => 1, 'IMPORT' => '50.00', 'CURRENCY_CODE' => '978',
+            'TERMINAL' => '1', 'RESPONSE_CODE' => $status === 'ERROR' ? '0190' : '0000'];
         return $db;
     }
 
@@ -233,7 +238,9 @@ final class Uc112StatusStatement extends \PDOStatement
     {
         if (str_contains($this->sql, 'redsys_payment_intent')) return $this->db->intent ?: false;
         if (str_contains($this->sql, 'redsys_notifications')) return $this->db->notification ?? false;
-        if (str_contains($this->sql, 'redsys_callback_queue')) return $this->db->job ?? false;
+        if (str_contains($this->sql, 'redsys_callback_queue')) return $this->db->job === null ? false
+            : $this->db->job + ['UUID_INTENT' => $this->db->intent['UUID_INTENT'] ?? null,
+                'NOTIFICATION_ID' => $this->db->notification['ID'] ?? null];
         throw new \LogicException('Unexpected status query');
     }
 }

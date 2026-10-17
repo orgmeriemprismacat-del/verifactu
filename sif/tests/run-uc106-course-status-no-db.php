@@ -41,11 +41,20 @@ final class Uc106StatusStatement extends PDOStatement
              WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
              LIMIT 3' => false,
             'SELECT * FROM redsys_payment_intent WHERE DS_ORDER = ?' =>
-                ($params === ['106000000001'] ? $this->db->intent : null) ?? false,
+                ($params === ['106000000001'] && $this->db->intent !== null
+                    ? $this->db->intent + ['EXPECTED_AMOUNT' => '50.00',
+                        'CURRENCY' => 'EUR', 'TERMINAL' => '1'] : false),
             'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?' =>
-                ($params === ['106000000001'] ? $this->db->notification : null) ?? false,
+                ($params === ['106000000001'] && $this->db->notification !== null
+                    ? $this->db->notification + ['DS_ORDER' => '106000000001',
+                        'SIGNATURE_VALID' => 1, 'IMPORT' => '50.00',
+                        'CURRENCY_CODE' => '978', 'TERMINAL' => '1',
+                        'RESPONSE_CODE' => ($this->db->notification['STATUS'] ?? '') === 'ERROR' ? '0190' : '0000']
+                    : false),
             'SELECT * FROM redsys_callback_queue WHERE NOTIFICATION_ID = ?' =>
-                ($params === [51] ? $this->db->job : null) ?? false,
+                ($params === [51] && $this->db->job !== null
+                    ? $this->db->job + ['NOTIFICATION_ID' => 51,
+                        'UUID_INTENT' => $this->db->intent['UUID_INTENT'] ?? null] : false),
             default => throw new RuntimeException('Unexpected status query'),
         };
         return true;
@@ -64,10 +73,12 @@ final class Uc106StatusStatement extends PDOStatement
 $service = new RedsysCoursePaymentStatusService(new RedsysPaymentIntentRepository(),
     new RedsysNotificationRepository(), new RedsysCallbackQueueRepository(new UuidGenerator()));
 $now = new DateTimeImmutable('2026-10-16 12:00:00', new DateTimeZone('UTC'));
-$base = ['DS_ORDER' => '106000000001', 'IDPAG' => 700, 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PENDING',
+$base = ['DS_ORDER' => '106000000001', 'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
+    'IDPAG' => 700, 'SOURCE_TYPE' => 'CURS', 'STATUS' => 'PENDING',
     'EXPIRES_AT' => '2026-10-16 12:00:01'];
 $notification = ['ID' => 51, 'STATUS' => 'VALIDATED'];
-$completed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-test', 'UUID_PAYMENT' => 'payment-test'];
+$completed = ['STATUS' => 'PROCESSED', 'UUID_FACTURA' => 'invoice-test', 'UUID_PAYMENT' => 'payment-test',
+    'RESULT_JSON' => '{"ok":true,"uuid_factura":"invoice-test","uuid_payment":"payment-test"}'];
 $cases = [
     ['future', [], null, null, 'PENDING'],
     ['past', ['EXPIRES_AT' => '2026-10-16 11:59:59'], null, null, 'REVIEW'],
