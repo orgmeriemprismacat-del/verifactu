@@ -26,7 +26,9 @@ const integrated = {
   'sif/config/pay-domain-deployment.json': manifest(manifestRuntime),
 };
 for (const group of Object.values(required)) {
-  for (const file of group) integrated[file] = 'source placeholder';
+  for (const file of group) {
+    if (!Object.hasOwn(integrated, file)) integrated[file] = 'source placeholder';
+  }
 }
 function audit(files) {
   return inspect(p => files[p] ?? null, p => Object.hasOwn(files, p));
