@@ -218,6 +218,35 @@ try {
     );
     $assert($resMeeting['net'] === '80.00' && $resMeeting['promotion']['kind'] === 'MEETING',
         'meeting code exact scope');
+    // Regression prepared for disposable MySQL8 only. Previously, a MEETING
+    // row whose edition/course used noncanonical characters could pass the
+    // authoritative price guard and fail much later in the mail formatter,
+    // AFTER UC107 reserved IDPAG and sent internal recovery SMTP.
+    // The preview and email already refuse these scope strings.
+    foreach ([
+        'meeting edition with legacy hash' => ['CURS|20|10#', 'CURS', '10#'],
+        'meeting edition with HTML' => ['CURS|20|10<script>', 'CURS', '10<script>'],
+        'meeting noncanonical course' => ['CUR#S|20|10', 'CUR#S', '10'],
+    ] as $label => [$storedScope, $postedCourse, $postedEdition]) {
+        $db->begin_transaction();
+        try {
+            $stmtScope = $db->prepare('UPDATE trobades SET CURS_DESCOMPTE = ? WHERE ID = 1');
+            $stmtScope->bind_param('s', $storedScope);
+            $stmtScope->execute();
+            $stmtScope->close();
+            CourseRegistrationPriceGuard::validate(
+                $db, 1, $postedCourse, '30', $postedEdition, '12345678Z', 'N',
+                $makePost('80.00', 0, '', 'TROB|20|' . $postedEdition)
+            );
+            throw new LogicException('Accepted noncanonical MEETING scope: ' . $label);
+        } catch (RuntimeException $error) {
+            if ($error instanceof LogicException) throw $error;
+            $assert($error->getMessage() === 'COURSE_MEETING_PROMOTION_SCOPE_INVALID',
+                $label . ': rejected before enrollment/SMTP');
+        } finally {
+            $db->rollback();
+        }
+    }
     try {
         CourseRegistrationPriceGuard::validate(
             $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('0.01', 0, 'PROMO10|99|0')
