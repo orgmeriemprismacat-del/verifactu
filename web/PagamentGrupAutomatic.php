@@ -134,8 +134,11 @@ class PagamentGrupAutomatic {
             if ($idPag==0)
                throw new Exception('',2401);
 
+            // Edicio has 14 arguments: after DATA_RESOL come FISS, ESTAT and CDD.
+            // The historical extra $dniTutor was undefined and shifted all three.
+            require_once __DIR__ . '/Edicio.php';
             $this->edicions[0] = new Edicio($curs, "N", "ordinador", $any, $mes,
-            $hores, $datai, $dataf, $cursEscolar, $gtaf, $dataRes, $dniTutor, $fiss, $estatEd, "0");
+            $hores, $datai, $dataf, $cursEscolar, $gtaf, $dataRes, $fiss, $estatEd, "0");
 
          }
          $connexio->closeStmt();
@@ -243,7 +246,9 @@ class PagamentGrupAutomatic {
             $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd);
             $stmtInfoCurs->fetch();
 
-            $this->edicions[$cnt] = new EdicioPack($cursEd, $idUrl, $dispositiu,
+            // This WEB constructor only receives IDPAG; $dispositiu was never
+            // initialized. Preserve the same desktop fallback as the GRUP view.
+            $this->edicions[$cnt] = new EdicioPack($cursEd, $idUrl, 'ordinador',
             $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd,
             $dataResEd, $fissEd, $estatEd);
 
