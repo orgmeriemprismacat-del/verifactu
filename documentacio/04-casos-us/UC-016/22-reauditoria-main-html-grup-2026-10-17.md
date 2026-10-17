@@ -71,3 +71,9 @@ En la ruta activa, PagamentGrupAutomatic::__mostrarPagamentTargeta llegia IDPAG,
 **Qualificació posteriors sota autorització:** revalidar main i conciliar hunks de PRs; executar tests sobre SHA exacte i comprovar CI; preparar BDs SIF/WEB aïllades i revalidar dades/locks/ledger; executar Redsys sandbox, SMTP capturat, custòdia/retorn navegador, PDF/QR, AEAT, manifest PAY-only; validar política fiscal multireceptor; comprovar desplegament i flags amb autorització expressa.
 
 **ESTAT FINAL DEL TALL: UC-016 PARCIAL. NO-GO de completitud funcional i d'entorn.**
+
+## Resultat de CI observat després d'obrir la PR #1078
+
+Al HEAD **e8a7bef20d9d0831eca89999552d5f4d28c536c6**, GitHub Actions ha informat **FAIL** en els cinc workflows de pull_request que s'han iniciat: [propi UC-016, run 39010356130](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39010356130), Developed channels checks (39010356014), PAY domain boundary (39010356080), Staged web and intranet route checks (39010356097) i UC-111 integration verification (39010356143). El job propi php-view-escape (ID 117331409246) té **0 passos** en la resposta de l'API; els altres consultats també tenen 0 passos i els logs de job consultats retornen 404 BlobNotFound.
+
+**Classificació honesta:** **FAIL de check de GitHub Actions**, però **NO EXECUTAT** lint PHP/producte i runner de 14 assertions dins d'aquest job (no hi ha cap pas ni registre d'execució). No s'ha pogut establir la causa de fallada del runner/infraestructura a partir d'aquestes dades. Aquesta incidència NO prova un defecte en el PHP ni permet marcar el test PASS. La prova local amb lint del runner i la revisió estàtica es mantenen com a evidències separades. Cal resoldre la disponibilitat de CI i repetir els passos abans d'avançar cap a merge o GO.
