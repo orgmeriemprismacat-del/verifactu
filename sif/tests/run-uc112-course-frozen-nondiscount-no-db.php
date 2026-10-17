@@ -72,6 +72,12 @@ $cases = [
         'discount' => ['origin' => 'ALUMNE_PRISMA', 'mode' => 'FIXED_PRICE',
             'base' => '100.00', 'amount' => '50.00'],
     ], 409],
+    ['both inscription IDPAG aliases agree', ['inscription' => ['idpag' => '0042']], null],
+    ['inscription aliases conflict even when primary agrees', ['inscription' => ['idpag' => 43]], 409],
+    ['malformed secondary inscription IDPAG alias is rejected',
+        ['inscription' => ['idpag' => 'not-an-id']], 422],
+    ['secondary alias cannot override a null primary IDPAG',
+        ['inscription' => ['IDPAG' => null, 'idpag' => 42]], 422],
 ];
 
 $passed = 0;
