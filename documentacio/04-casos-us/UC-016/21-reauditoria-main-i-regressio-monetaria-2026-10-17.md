@@ -209,3 +209,29 @@ Codi WEB/PAY d'aquest lot **IMPLEMENTAT EN BRANCA**, proves no-DB descrites **PA
 **Compatibilitat concurrent:** PR #1006 modifica la mateixa pàgina de pagament WEB per a retorn PACK opac; s'ha notificat la integració selectiva al front propietari, sense copiar-ne els dos hunks abans del merge coordinat. La PR #976 és propietària del settlement/money/release, #1017 del ledger abans d'SMTP i #856 del control fiscal multireceptor; **cap canvi duplicat**. El tractament dels HTTP 403 no activa cap pagament ni relaxa el tall SIF.
 
 **Estat d'aquest lot:** IMPLEMENTAT EN BRANCA / PROVAT SENSE BD EN L'ABAST CITAT / NO INTEGRAT A MAIN / **UC-016 GLOBAL NO TANCADA — NO-GO PRE/PROD**.
+
+
+## Continuació 8 — callback SIF exacte i dades de facturació tipades (17/10/2026)
+
+### Codi publicat a la PR #1051
+
+**Endpoint signat exclusiu.** `web/inc/PrismaPayUrls.php@97aa6fe16ad60fd489527b3ad6ff934d479b18da` incorpora `assertSignedRedsysCallbackUrl()` amb comprovació del host PAY actual i equivalència literal (`hash_equals`) amb `https://<host-PAY-de-l'entorn>/api/redsys/callback.php`. No n'hi ha prou que l'URL sigui del mateix host: una ruta V1 `realitzaPagamentGrupAutomatic.php`, una ruta genèrica, un sufix `/?`, un paràmetre query o una variant amb port, credencials o fragment **no** poden rebre notificacions SIF. La pàgina `web/pagina_efectuar_pagament_grup_automatic.php@82904a0c1a5805b81e4048b3c9d12a7e2609a6c7` invoca aquest control abans d'iniciar tant PACK com GRUP, amb resposta pública 503 genèrica si la configuració és incompatible. L'arxiu WEB existent `PrismaPayUrls.php` ja figura al manifest de release PAY; cap manifest fiscal compartit modificat.
+
+**Resposta SIF render-safe.** `web/inc/GroupBillingScopeReader.php@0abbe8f4dc2b0bdfbbc87969b992d70f9c6f9fab` exigeix que `billing` sigui array, `name` i `nif` siguin strings no buits, i `email` sigui string si es declara. L'email absent o buit continua sent opcional, preservant el contracte vigent. Evita que una resposta amb email array, valor numèric o NIF coercible arribi al renderer, després d'haver reservat una intenció SIF. No substitueix la signatura HMAC ni els guards de cobrament i destinatari fiscal de #976.
+
+**Traçabilitat:** `documentacio/04-casos-us/UC-016/README.md` indexa fitxa, decisions i PRs propietàries; la regla general de factura única per IDPAG continua **SUPERADA PER** `DEC-INT-PACK-GRUP-2026-10-12-01`.
+
+### Resultat dels controls realment executats
+
+- **PHP CLI 8.4.24, blobs Git exactes:** `web/tests/uc016_group_scope_fake_mysqli_no_db.php@55a7904e75213edd8b3101674657a97d4def0021` amb lector canònic → **135 PASS / 0 FAIL**, dels quals 11 són nous casos de `billing` tipat.
+- **PHP CLI 8.4.24, helper PAY canònic:** `web/tests/uc016_group_origin_preflight_no_db.php@b8502bca093e1bba987e0c797e68990ebcd25dbd` → **24 PASS / 0 FAIL**, dels quals 6 són nous callbacks del mateix host, però incorrectes.
+- **PHP CLI 8.4.24, origen GRUP:** **14 PASS / 0 FAIL** (`PayGroupReturnContext` + runner canònics), sense xarxa ni sessió real.
+- **PHP CLI 8.4.24, només prefix real de la pàgina:** `web/tests/uc016_group_checkout_rejected_requests_no_db.php@ab28787d294015d9553a97f8e1be62f7bacb3eae` → **24 PASS / 0 FAIL** contra el fragment inicial local sincronitzat, **NO** contra la pàgina PHP/HTML completa.
+- **Comprovació estructural de GitHub, no execució PHP:** **23/23** invariants de host/callback, ordre de startup, resposta SIF tipada, retorn read-only, absència V1 i absència de segon SELECT WEB.
+- `php -n -l` de set fitxers locals byte-idèntics: **PASS**. El workflow actual s'ha ampliat perquè inclogui aquest helper i regressions; en els runs GitHub observats anteriorment `steps=[]`, cap PASS remot acreditat.
+
+### NO EXECUTAT / NO-GO
+
+No s'ha executat el checkout PHP/HTML complet, el builder `--require-complete`, els diagnòstics SQL sobre dades reals, MySQL8/dues connexions, l'atomicitat fiscal, callbacks Redsys TEST, sessions en host real, browser, SMTP, PDF/QR, AEAT, FTP, DDL ni flags. El mateix fitxer WEB de la PR #1051 **també és modificat per #1006 (UC-015 PACK)** i requereix una combinació selectiva dels hunks de retorn PACK, sense copiar-los ni donar-los per integrats en aquesta PR.
+
+**Estat:** codi WEB/PAY del lot publicat en branca, tests offline especificats superats; **UC-016 global incompleta / NO-GO PRE/PROD** mentre hi hagi deltes #976, #1017, #856, #1006 i gates reals pendents.
