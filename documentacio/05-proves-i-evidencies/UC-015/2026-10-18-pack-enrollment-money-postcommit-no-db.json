@@ -94,6 +94,18 @@
       "result": "PASS",
       "checks": 20,
       "failures": 0
+    },
+    {
+      "command": "php -l web/PackCheckoutToken.php and web/tests/uc015_pack_checkout_hmac_boundary_no_db.php",
+      "result": "PASS",
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "php web/tests/uc015_pack_checkout_hmac_boundary_no_db.php",
+      "result": "PASS",
+      "checks": 22,
+      "failures": 0,
+      "source_verified_by_git_blob": true
     }
   ],
   "important_decision": "DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01: preserve exactly 3 internal recovery SMTP calls before INSERT; postcommit 3 notices separately handled",
@@ -147,5 +159,9 @@
     "observed": "PHP local arithmetic reproduces rejection by the existing formula; full PackPaymentGate integration test NOT EXECUTED",
     "handoff_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6243114827",
     "status": "owner correction pending, no competing edit"
+  },
+  "existing_hmac_sha": {
+    "source": "5a59f3bab1e3f325b950d902dab311ed635de0f5",
+    "test": "33d523a8f3916fd0e7544dbb2f1fa7ab118c3128"
   }
 }
