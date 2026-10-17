@@ -39,6 +39,11 @@ $canonical=implode("\n",[
     'POST','/api/discount-sensitive/intake.php',$headers['X-SIF-Timestamp'],
     $headers['X-SIF-Request-Id'],'secretary','SECRETARIA',hash('sha256',$r['body'])
 ]);
+$clientSource=file_get_contents(__DIR__.'/../SifInternalSensitiveDiscountIntakeClient.php');
+ok(is_string($clientSource)
+    && str_contains($clientSource,"4[a-f0-9]{3}-[89ab][a-f0-9]{3}")
+    && !str_contains($clientSource,"[a-f0-9-]{36}"),
+    'returned SIF case identity is strictly UUIDv4, not any 36 hyphen characters');
 ok(hash_equals(hash_hmac('sha256',$canonical,SECRET),$headers['X-SIF-Signature']??''),
     'HMAC matches InternalApiAuthenticator canonical contract');
 $r2=$client->prepare('secretary',['SECRETARIA'],$payload);

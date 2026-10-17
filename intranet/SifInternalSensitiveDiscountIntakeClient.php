@@ -96,7 +96,7 @@ final class SifInternalSensitiveDiscountIntakeClient
             $result=$body['result'];
             if(($result['status']??null)!=='PENDING'
                 || !is_string($result['uuid_validation']??null)
-                || preg_match('/^[a-f0-9-]{36}$/Di',$result['uuid_validation'])!==1
+                || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$result['uuid_validation'])!==1
                 || ($result['commercial_applied']??null)!==false
                 || ($result['payment_enabled']??null)!==false
                 || !is_bool($result['idempotency_reused']??null)) {

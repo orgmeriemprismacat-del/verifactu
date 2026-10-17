@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/Uc107EnrollmentMutex.php';
 require_once __DIR__ . '/CourseRegistrationPriceGuard.php';
+require_once __DIR__ . '/UC020bPendingSelectionGuard.php';
 
 /**
  * UC-020b dedicated WEB pending enrollment writer (NEVER a checkout).
@@ -68,6 +69,7 @@ final class UC020bPendingEnrollmentWriter
             throw new RuntimeException('UC020B_DOCUMENTARY_TYPE_REQUIRED',422);
         }
         $type = (int)$type;
+        UC020bPendingSelectionGuard::assertCompatible($posted,$type);
         $course=self::field($posted,'codiCurs',10,'/^[A-Z0-9_.:-]{1,10}$/D');
         if (!isset($this->approvedRequestableProducts[$type][$course])) {
             throw new RuntimeException('UC020B_DOCUMENTARY_RULE_NOT_APPROVED',503);
@@ -85,22 +87,6 @@ final class UC020bPendingEnrollmentWriter
         $telephone=self::field($posted,'telf',9,'/^[0-9]{6,9}$/D');
         $requestToken=self::field($posted,'requestToken',64,'/^[a-f0-9]{64}$/D',false);
         if (preg_match('/^0{64}$/D',$requestToken))throw new RuntimeException('UC020B_INVALID_REQUEST_CAPABILITY',422);
-        foreach (['promocioAplicada','promocioATrobadaplicada','saldoSeleccionat','importSaldoSollicitat'] as $unsafe) {
-            if (($posted[$unsafe]??'')!=='')throw new RuntimeException('UC020B_PENDING_COMBINATIONS_NOT_APPROVED',409);
-        }
-        if (($posted['aplicarSaldo']??'0')!=='0'
-            || !in_array((string)($posted['pagFrac']??'No'),['No','NO','0'],true)
-            || ($posted['novell']??'no')==='yes') {
-            throw new RuntimeException('UC020B_PENDING_COMBINATIONS_NOT_APPROVED',409);
-        }
-        $selection=[5=>'checkDiscapacitat',6=>'checkFamNum',7=>'checkFamMono',8=>'checkVictViolencia'];
-        foreach ($selection as $candidate=>$key) {
-            if (($posted[$key]??'0')!==($candidate===$type?'1':'0')) {
-                throw new RuntimeException('UC020B_PENDING_SELECTION_INCOHERENT',409);
-            }
-        }
-        if (($posted['checkUSOC']??'0')!=='0')throw new RuntimeException('UC020B_PENDING_SELECTION_INCOHERENT',409);
-
         // Use EXACTLY the academic mutex name of the normal UC-107 writer so
         // a competing ordinary enrollment cannot slip between duplicate test
         // and the pending INSERT. GET_LOCK belongs to this PDO connection.

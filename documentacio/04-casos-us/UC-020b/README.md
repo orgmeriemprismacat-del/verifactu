@@ -230,3 +230,8 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 ## 29. Integritat pura de l'acoblament UC-107 / WEB (17/10/2026)
 
 Nou `SensitiveDiscountPendingReceiptIntegrity` reutilitzat per `SensitiveDiscountPendingCommercialStager` abans de qualsevol INSERT a SIF. Contrasta exactament l'academic key UC-107 i el SHA256 de la cotització provisional WEB, exigint DNI/curs/any/edició/tipus i preus decimals canònics; no inclou dades privades ni crea drets. **33/33 PASS, 0 FAIL amb PHP 8.4.24 i 2 lints PASS**, blobs `8e3db172b29df698c08ef600939259bc2997d59b` i `79c0bc1792536557648c5f618016bf6529173bb0`, comparats amb git hash-object local. El runner complet FakePDO del SIF continua versionat però no executat. [Dossier](29-rebut-provisional-hash-canon-2026-10-17.md).
+
+
+## 30. Selecció documental compatible amb el formulari WEB (17/10/2026)
+
+[Selecció de descompte sensible i compatibilitat amb el formulari](30-seleccio-web-compatible-formulari-2026-10-17.md): el Javascript WEB envia `pagFrac='no'`, que ara és acceptat sense crear fraccionament. La política pura `UC020bPendingSelectionGuard` refusa USOC, CJ, docent novell, promocions, saldo, fraccionament i altres categories simultànies. S'executa abans de qualsevol connexió o mutex. **51/51 PASS, 2 lints PHP PASS** en PHP 8.4.24 amb SHA Git coincidents. Regressions addicionals del runner FakePDO complet versionades però encara no executades.

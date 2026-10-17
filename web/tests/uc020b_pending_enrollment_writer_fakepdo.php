@@ -108,7 +108,7 @@ function post():array{
       'email'=>'student@example.com','telf'=>'600000000','requestToken'=>str_repeat('a',64),
       'preuCar'=>'100.00','preuDescompte'=>'80.00','checkDiscapacitat'=>'1',
       'checkFamNum'=>'0','checkFamMono'=>'0','checkVictViolencia'=>'0',
-      'checkUSOC'=>'0','aplicarSaldo'=>'0','pagFrac'=>'No','novell'=>'no',
+      'checkUSOC'=>'0','aplicarSaldo'=>'0','pagFrac'=>'no','novell'=>'no',
       'promocioAplicada'=>'','promocioATrobadaplicada'=>'',
     ];
 }
@@ -147,6 +147,14 @@ $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['checkUSOC']='1';err(409,fn
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['checkFamNum']='1';err(409,fn()=>writer($db)->submit($bad),'other sensitive category stacking blocked');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['promocioAplicada']='PROMO';err(409,fn()=>writer($db)->submit($bad),'promotion stacking blocked');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['pagFrac']='Yes';err(409,fn()=>writer($db)->submit($bad),'fractional checkout blocked');
+$db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['checkCarnet']='1';
+err(409,fn()=>writer($db)->submit($bad),'Carnet Jove cannot stack with sensitive pending case');
+$db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['checkNovell']='1';
+err(409,fn()=>writer($db)->submit($bad),'novell discount cannot stack with sensitive pending case');
+$db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['pagFrac']='NO';
+$reconfirmed=writer($db)->submit($bad);
+check($reconfirmed['status']==='PENDING_SIF' && $reconfirmed['payment_enabled']===false,
+    'accepted alternate non-fractional spelling does not start payment');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['requestToken']=str_repeat('0',64);err(422,fn()=>writer($db)->submit($bad),'zero request capability denied');
 $db=new Uc020bPendingWriterFakeDb();$db->failLock=true;err(409,fn()=>writer($db)->submit(post()),'academic lock unavailable');
 $db=new Uc020bPendingWriterFakeDb();$db->failBegin=true;err(503,fn()=>writer($db)->submit(post()),'WEB BEGIN false does not write');
