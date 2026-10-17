@@ -121,6 +121,11 @@ $db->event=$release;
 $check($repo->release($db,$released,'corr','actor','synthetic-key','MANUAL_REVIEW')['reused']===true,
     'repository idempotent RELEASE replay');
 $check($db->writes===0, 'release replay never performs SQL writes');
+$expiredEntitlement = array_replace($released, ['STATUS'=>'EXPIRED']);
+$db->event = array_replace($release, ['TO_STATUS'=>'EXPIRED']);
+$check($repo->release($db,$expiredEntitlement,'corr','actor','synthetic-key','MANUAL_REVIEW')['reused']===true,
+    'repository idempotent expired RELEASE replay');
+$db->event=$release;
 $db->event=null;
 $reject(static fn()=> $repo->release($db,$released,'corr','actor','synthetic-key','MANUAL_REVIEW'),
     'repository refuses release replay without event');
