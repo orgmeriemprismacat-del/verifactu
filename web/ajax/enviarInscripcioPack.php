@@ -67,7 +67,8 @@ if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site', 'non
 
 $request = $_POST;
 
-$requestId = strtolower(trim((string) ($request['requestId'] ?? '')));
+$requestId = is_string($request['requestId'] ?? null)
+	? strtolower(trim($request['requestId'])) : '';
 if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $requestId) !== 1) {
 	http_response_code(422);
 	exit('Error: identificador de petició PACK invàlid');
@@ -900,7 +901,15 @@ catch(Throwable $e) {
 		try { $uc107Batch->release($e); }
 		catch (Throwable $cleanup) { $e = $cleanup; }
 	}
-	if ($uc107Attempted && !$uc107Acknowledged) {
+	if ($packEnrollmentCommitted && !$uc107Acknowledged) {
+		// The N academic rows may already be durable. A post-COMMIT UC107
+		// receipt acknowledgement failure is NOT an enrollment rollback.
+		// Never invite a fresh signup/IDPAG; manual journal review is needed.
+		error_log('UC015_PACK_COMMITTED_RECEIPT_REVIEW ' . get_class($e));
+		http_response_code(409);
+		echo 'La inscripció s’ha registrat però la confirmació està pendent de verificació. Contacta amb secretaria abans de repetir-la.';
+	}
+	else if ($uc107Attempted && !$uc107Acknowledged) {
 		error_log('UC107_PACK_REVIEW_REQUIRED ' . get_class($e));
 		http_response_code(409);
 		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
