@@ -48,6 +48,39 @@ UC-115 (reserva/capacitat) continua **PAUSADA**; no s'activen flags ni s'inventa
 
 Aquest contrast prova hashes, presència i contractes seleccionats dels fitxers comparats, **no un diff semàntic exhaustiu de tots els arbres**. Una diferència amb original no és per si sola un error. No s'han modificat original/ ni codi-drive/.
 
+## Annex · traçabilitat per fitxer executable i límit de consum
+
+| Fitxer (sif/ llevat de web/) | SHA blob verificat | Classificació i frontera |
+| --- | --- | --- |
+| src/Service/CoursePaymentCommercialStager.php | **a0ab69ce8be17fd3a87f80b97d6f305ed43366c8** | Ja consolidat; PRICE/TAX presents, CAPACITY null; regla de preu legacy-pending-balance-v1. |
+| src/Service/PackPaymentCommercialStager.php | **9c372e6fd9a32cb8b8af12e8aeecef90b5502518** | Ja consolidat; PRICE/TAX presents, CAPACITY null; pack-authoritative-v1; F-01 d'altre propietari. |
+| src/Service/GiftPurchaseCommercialStager.php | **e3220fb94ea6e0c728b2c1113760864e3c34b340** | Ja consolidat; PRICE/TAX presents, CAPACITY null; gift-purchase-v1; dret de regal i correu postcobrament no deduïts d'aquesta classe. |
+| src/Service/GroupInvoiceCommercialStager.php | **e35702677880436af0f7cb648fc9c1f6c12be381** | Ja consolidat; PRICE/TAX presents, CAPACITY null; legacy-group-v1; conciliació propietària GRUP. |
+| src/Service/UsocCommercialStager.php | **88f238ef853c6f64fb08770e54db96b7aa4d54bf** | Ja consolidat; PRICE/TAX presents, CAPACITY null; regles usoc-student-v1/usoc-entity-v1 diferents. |
+| src/Service/PrismaStudentCourseCheckoutService.php | **b9d6f71770e36272ddc2b60cf04f6cc3d9fb78b6** | Ja consolidat; PRICE/TAX presents, CAPACITY null; validació de regla Alumne PrisMa. |
+| src/Service/CourseIntentSnapshotValidator.php | **da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1** | Ja consolidat; comprova curs/inscripció/import i descompte, però no acredita reserva universal. |
+| src/Service/RedsysCoursePaymentIntentService.php | **debecacd26c09614a96fe161a466c3406722da5b** | Ja consolidat en el seu perímetre; crea/reusa CURS/USOC amb guard de TTL i preflight; dependències UC-063/106. |
+| public/api/redsys/intents/create.php | **1b64fdab5f1cc029dc0626d135e8c196148c97c2** | Ja consolidat; entrada signada amb límit de SOURCE_TYPE, no via alternativa per eludir el stager. |
+| public/api/redsys/course-intent.php | **2628916530eb4f653702f71daacb7bb95e9dd9d0** | Ja consolidat; entrada especialitzada CURS; autenticació/configuració d'entorn encara per comprovar al servidor. |
+| public/api/redsys/group-intent.php | **8bc144196a0b9b109a40568703895cbadd2c4dc6** | Ja consolidat; entrada especialitzada GRUP; desplegament PAY sense evidència aquí. |
+| public/api/redsys/gift-intent.php | **eb6b80e1accffde023d928d39747cf749ee8107c** | Ja consolidat; entrada especialitzada REGAL; no confirma dret ni notificació. |
+| src/Service/RedsysCallbackService.php | **fbbbe4430615c08f9d7e659bae877c82e54a1221** | Ja consolidat; banc, import, terminal, REVIEW i encolament; no revalida places al callback. |
+| public/api/redsys/callback.php | **15bf0259ffab16f13c4c5ee31626a3db17a25e14** | Ja consolidat; custòdia signada/lock d'ordre, incidència en REVIEW. |
+| src/Service/RedsysCallbackWorker.php | **9ed38792d5c23dbac187b4b8b2e27320b38388e6** | Ja consolidat; consumidor de cua i reintents, funcionalitat completa d'UC-003 fora de la promoció UC-112. |
+| src/Service/InvoiceService.php | **c3fa418373b14752b1ad90b1e86c2776dfcd6127** | Ja consolidat; emissió fiscal/moviment i cues de documents, provar per circuit sense duplicar owner. |
+| src/Repository/NotificationOutboxRepository.php | **40e45329e0ce462b345871d7519d4a52abc56282** | Ja consolidat; idempotència de sortida, no prova SMTP. |
+| src/Service/CoursePaymentNotificationService.php | **945c7c8be60f951d1670d2df5d994d5e27c587fb** | Ja consolidat, encola després de les condicions pròpies del curs; correu real NO EXECUTAT. |
+| src/Service/PackPaymentNotificationService.php | **54d48c0d029279e9d244cdd4e16baa08c2abb0ad** | Ja consolidat, notifica segons rebut PACK; correu real NO EXECUTAT. |
+| src/Service/GroupPaymentNotificationService.php | **56b71c993914d16af7b48ed0678032002477866c** | Ja consolidat, exigeix dades responsables abans d'intent atòmic; correu real NO EXECUTAT. |
+| src/Service/GiftPaymentNotificationService.php | **081002e4883f1e1be9c66d413757737388a542c6** | Ja consolidat, sortida de REGAL; correu real NO EXECUTAT. |
+| scripts/retire-verified-course-intent.php | **9760efc5968699e24638ea68449390a35e043b77** | Ja consolidat, wrapper CLI privat, no invocat amb dades reals. |
+| scripts/retire-verified-shared-intent.php | **0dbf097812a0a4db9529f1ff0ef1d1ecf66f4e1f** | Ja consolidat, wrapper CLI privat, no invocat amb dades reals. |
+| web/SifRedsysCourseIntentClient.php | **5d448ab6b97cc2a29b5bbb4fba683176072099b6** | Adaptat al contracte PAY/SIF; no es restableix la signatura legacy. |
+| web/pagina_efectuar_pagament_taller_automatic.php | **0772493ed894014fe9d97599465c1a34dc5b2c3e** | Pendent de determinar pel contracte congelat complet en el seu canal: inspecció de presència/SHA, no E2E. |
+| web/pagina_efectuar_pagament_regal_automatic.php | **54397e4acf61cc97bc70b21b53e2d2cb3eeb9cb3** | Pendent de determinar pel contracte congelat complet en el seu canal: inspecció de presència/SHA, no E2E. |
+
+Cap de les files «ja consolidat» constitueix una certificació per si sola de l'operació completa. Fitxers fiscalment sensibles dependents d'altres UC no són candidats a substitució des de codi-drive ni original.
+
 ## Proves i evidència d'aquest nou tall
 
 - **PASS · 22/22, FAIL 0:** controls estàtics independents sobre **15 fitxers font** llegits de main@eedccad53... via blobs GitHub. Sis preparadors PRICE+TAX; guard fiscal; callback i identitat; WEB confirmació; entrada HMAC; reús genèric/1062/UTC; GRUP/PACK lock+5 fonts; retirada bancària; manifest amb dependències i sense duplicats. El compare eedccad53...→8d903b28... preserva els 15 paths; aquests resultats són una revisió estructural, no proves PHP.
