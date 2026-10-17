@@ -1,0 +1,70 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+use Prisma\Sif\Exception\SifException;
+/** Explicit, time-limited, per-actor sensitive-evidence grants. No auto roles. */
+final class DiscountEvidenceGrantAdminService
+{
+    /** @return array{allowed:bool,already_granted:bool,applied:bool,revoked:bool} */
+    public function change(\PDO $db,array $rolesByAction,string $admin,string $validation,
+        string $actor,string $role,string $action,int $hours,bool $apply,bool $revoke=false):array
+    {
+        if($db->inTransaction())throw new \LogicException('UC116 grant change owns its transaction.');
+        if(!in_array($action,['READ_EVIDENCE','DECIDE_DISCOUNT','PURGE_EVIDENCE'],true)
+            ||!preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$actor)
+            ||!preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$admin)
+            ||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$validation)
+            ||$hours<1||$hours>24*30
+            ||!in_array($role,(array)($rolesByAction[$action]??[]),true)){
+            throw SifException::validation('UC116 grant request or configured role is invalid.');
+        }
+        $db->beginTransaction();
+        try {
+            $s=$db->prepare('SELECT v.STATUS,v.DISCOUNT_TYPE,o.SOURCE_TYPE,o.SOURCE_ID '
+                .'FROM discount_validation v JOIN commercial_operation o ON o.UUID_OPERATION=v.UUID_OPERATION '
+                .'WHERE v.UUID_VALIDATION=? FOR UPDATE');
+            $s->execute([$validation]);$rows=$s->fetchAll(\PDO::FETCH_ASSOC);
+            if(count($rows)!==1
+                ||($action==='PURGE_EVIDENCE'
+                    ? !in_array((string)$rows[0]['STATUS'],['APPROVED','REJECTED'],true)
+                    : (string)$rows[0]['STATUS']!=='PENDING')
+                ||!in_array((string)$rows[0]['DISCOUNT_TYPE'],['5','6','7','8'],true)
+                ||$rows[0]['SOURCE_TYPE']!=='UC116_DOC'
+                ||!ctype_digit((string)$rows[0]['SOURCE_ID']))
+                throw SifException::conflict('UC116 grant requires an unresolved documentary source.');
+            $s=$db->prepare("SELECT UUID_EVIDENCE FROM discount_evidence WHERE UUID_VALIDATION=? "
+                ."AND STORAGE_STATUS='READY' AND DELETED_AT IS NULL LIMIT 2 FOR UPDATE");
+            $s->execute([$validation]);$evidence=$s->fetchAll(\PDO::FETCH_ASSOC);
+            if(count($evidence)!==1)throw SifException::conflict('UC116 grant requires one ready private evidence.');
+            $s=$db->prepare('SELECT ACTOR_ID,REVOKED_AT,EXPIRES_AT,GRANTED_BY '
+                .'FROM discount_evidence_access_grant WHERE UUID_VALIDATION=? AND ACTOR_ID=? AND ACTION_CODE=? FOR UPDATE');
+            $s->execute([$validation,$actor,$action]);$existing=$s->fetchAll(\PDO::FETCH_ASSOC);
+            if(count($existing)>1)throw SifException::conflict('UC116 duplicate case grant.');
+            if($revoke){
+                if($existing===[]||$existing[0]['REVOKED_AT']!==null){
+                    $db->commit();return ['allowed'=>false,'already_granted'=>false,'applied'=>false,'revoked'=>false];
+                }
+                if($apply){
+                    $s=$db->prepare('UPDATE discount_evidence_access_grant SET REVOKED_AT=UTC_TIMESTAMP() '
+                        .'WHERE UUID_VALIDATION=? AND ACTOR_ID=? AND ACTION_CODE=? AND REVOKED_AT IS NULL');
+                    $s->execute([$validation,$actor,$action]);
+                    if($s->rowCount()!==1)throw SifException::conflict('UC116 grant revocation raced.');
+                }
+                $db->commit();return ['allowed'=>true,'already_granted'=>true,'applied'=>$apply,'revoked'=>$apply];
+            }
+            if($existing!==[]){
+                $expiry=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',(string)$existing[0]['EXPIRES_AT'],new \DateTimeZone('UTC'));
+                if($existing[0]['REVOKED_AT']!==null || !$expiry || $expiry<=new \DateTimeImmutable('now',new \DateTimeZone('UTC')))
+                    throw SifException::forbidden('UC116 expired or revoked grant cannot be reinstated implicitly.');
+                $db->commit();return ['allowed'=>true,'already_granted'=>true,'applied'=>false,'revoked'=>false];
+            }
+            if($apply){
+                $expires=gmdate('Y-m-d H:i:s',time()+$hours*3600);
+                $s=$db->prepare('INSERT INTO discount_evidence_access_grant '
+                    .'(UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT) VALUES (?,?,?,?,?)');
+                $s->execute([$validation,$actor,$action,$admin,$expires]);
+            }
+            $db->commit();return ['allowed'=>true,'already_granted'=>false,'applied'=>$apply,'revoked'=>false];
+        }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
+    }
+}
