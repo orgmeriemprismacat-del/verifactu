@@ -65,6 +65,27 @@ $check(!str_contains($db->sql[0], 'FROM promocions')
     && !str_contains($db->sql[0], 'FROM descomptes')
     && !preg_match('/\b(?:INSERT|UPDATE|DELETE)\b\s+/i',$db->sql[0]),
     'never selects mutable catalogue or writes data');
+$optional = new Uc020cStackSpyDb([]);
+$check($reader->loadOptional($optional,91) === null,
+    'successful SELECT with no row permits legitimate temporal-only enrollment');
+$check(count($optional->sql) === 1 && $optional->params === [[91]],
+    'optional reader uses one prepared read scoped by ID_INSC');
+$one = new Uc020cStackSpyDb([$row]);
+$check($reader->loadOptional($one,91) === $row,
+    'optional read returns the exact one-row immutable source');
+$reject(static fn()=> $reader->loadOptional(new Uc020cStackSpyDb([$row,$row]),91),
+    'optional reader blocks duplicate composite snapshots');
+$reject(static fn()=> $reader->loadOptional(new Uc020cStackSpyDb([$row]),0),
+    'optional reader blocks invalid ID_INSC');
+$optionalFailed = new Uc020cStackSpyDb([$row]);
+$optionalFailed->failPrepare=true;
+$reject(static fn()=> $reader->loadOptional($optionalFailed,91),
+    'optional reader does not turn schema errors into absence');
+$optionalFailed = new Uc020cStackSpyDb([$row]);
+$optionalFailed->failExecute=true;
+$reject(static fn()=> $reader->loadOptional($optionalFailed,91),
+    'optional reader does not turn execution failure into absence');
+
 $reject(static fn()=> $reader->load(new Uc020cStackSpyDb([]),91),
     'missing composite snapshot');
 $reject(static fn()=> $reader->load(new Uc020cStackSpyDb([$row,$row]),91),
