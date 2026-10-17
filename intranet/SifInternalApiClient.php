@@ -268,6 +268,8 @@ class SifInternalApiClient
             if (!is_int($length) || $length < 2 || $length > 100
                 || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
                 || preg_match('/\p{Cf}/u', $province) === 1
+                // Match UC-069's SIF/proxy XML-invalid Unicode guard before HMAC.
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $province) !== 1
                 || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
                 throw new InvalidArgumentException('Invalid UC004 billing province', 422);
             }
