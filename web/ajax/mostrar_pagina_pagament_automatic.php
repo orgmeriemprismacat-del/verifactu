@@ -77,6 +77,24 @@ try {
 		$originalIdPag = LegacyPaymentToken::decode($accessToken, (string) $keyEncr);
 
 	}
+	// A denied USOC enrollment may only enter through the actor-bound,
+	// encrypted usoc2 secretary handoff. V1 portal and legacy tokens must
+	// never be promoted into an alternative course-payment bypass.
+	if (!UsocPaymentHandoffToken::matches($accessToken)) {
+		$denied = $connexio->prepare(
+			'SELECT ID FROM inscripcions WHERE IDPAG = ? '
+			. 'AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 1'
+		);
+		$denyIdpag = (string) $originalIdPag;
+		$denied->bind_param('s', $denyIdpag);
+		$denied->execute();
+		$denied->store_result();
+		$hasDenied = $denied->num_rows > 0;
+		$denied->close();
+		if ($hasDenied) {
+			throw new RuntimeException('UC019_DENIAL_REQUIRES_USOC2_HANDOFF', 409);
+		}
+	}
 	$mostrar = '';
 
 	// Select the payment product only when the durable IDPAG has one
