@@ -68,6 +68,7 @@ jobs:
       - name: Static wiring and staged manifest checks
         run: |
           node web/tests/uc020d_main_forwardport_contract_test.cjs
+          node web/tests/uc020d_web_sif_fiscal_boundary_contract_test.cjs
           node web/tests/uc020d_snapshot_schema_readonly_contract_test.cjs
           node web/tests/uc020d_meeting_madrid_wiring_contract_test.cjs
           node web/tests/uc020d_enrollment_transaction_contract_test.cjs
