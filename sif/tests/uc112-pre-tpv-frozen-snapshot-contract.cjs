@@ -135,6 +135,16 @@ function probe() {
       && stager.includes('Course paid-before amount cannot be negative'));
   check('Stager PHP regression is part of offline suite',
     offlineSuite.includes("'sif/tests/run-uc112-course-staging-balance-no-db.php'"));
+  const stagerOwnerGuard = stager.indexOf("if (array_key_exists('IDPAG', $inscription)");
+  check('Stager rejects invalid and mismatched commercial IDPAG before SQL',
+    stagerOwnerGuard > 0 && stagerOwnerGuard < firstLookup
+      && stager.includes('if ($idpag <= 0)')
+      && stager.includes('if ($inscriptionIdpag !== $idpag)'));
+  const paymentOwnerGuard = courseValidator.indexOf("if (array_key_exists('idpag', $payment))");
+  const monetaryGuard = courseValidator.indexOf('$paymentAmount =');
+  check('Course payment snapshot IDPAG is checked before monetary effects',
+    paymentOwnerGuard > 0 && paymentOwnerGuard < monetaryGuard
+      && courseValidator.includes('if ($paymentIdpag !== $snapshotIdpag)'));
   check('Undiscounted frozen contract is enforced before early return',
     /if \(\$discount === null\) \{[\s\S]*?array_key_exists\('contract_total', \$payment\)/.test(courseValidator)
       && courseValidator.includes('$receiptCents > $contractCents'));
