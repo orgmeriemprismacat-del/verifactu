@@ -44,7 +44,7 @@ $checks=[
     'handler independently requests case-scoped signed preview'=>str_contains($handler,"'action'=>'preview','uuid_validation'"),
     'handler checks preview before binary download'=>strpos($handler,'$approvedPreview=UC020bSecretaryEvidenceGate::publicResult(')!==false && strpos($handler,'$approvedPreview=UC020bSecretaryEvidenceGate::publicResult(')<strpos($handler,'$reply=$client->call($actor,$roles,$payload);'),
     'handler rejects mismatched preview before decoding document'=>strpos($handler,'UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview(')!==false && strpos($handler,'UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview(')<strpos($handler,'base64_decode($encoded,true)'),
-    'handler binds resolve response to submitted decision'=>str_contains($handler,"$action==='resolve' ? $payload['decision'] : null"),
+    'handler binds resolve response to submitted decision'=>str_contains($handler,"\$action==='resolve' ? \$payload['decision'] : null"),
     'handler does not activate P05 legacy'=>!str_contains($handler,'Intranet.php'),
 ];
 $pass=0;$fail=0;
