@@ -65,6 +65,12 @@ try {
     $sourceDni = (string) $posted['dni'];
     $confirmed = ($_POST['confirmar_facturacio_pack'] ?? '') === '1';
     if ($confirmed) {
+        // Typed opaque challenge: arrays never become "Array" on recovery.
+        $billingCsrf = $_POST['billing_csrf'] ?? null;
+        if (!is_string($billingCsrf)
+            || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
+            throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
         // PACK's session confirmator is owned by a separate closed/unmerged PR.
         // Do not create a competing confirmator; reject an invisible payer
         // before a PAY page can display confirmation/nonce.
@@ -92,7 +98,7 @@ try {
             }
         }
         $result = PackBillingConfirmation::confirm(
-            $verifiedScope, $token, (string) ($_POST['billing_csrf'] ?? ''), $input,
+            $verifiedScope, $token, $billingCsrf, $input,
             [
                 'name' => (string) ($_POST['payer_name'] ?? ''),
                 'document' => (string) ($_POST['payer_document'] ?? ''),
@@ -118,7 +124,7 @@ try {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;
-        $csrf = (string) ($_POST['billing_csrf'] ?? '');
+        $csrf = $billingCsrf;
         $confirmed = false;
         $payer = [
             'name' => (string) ($_POST['payer_name'] ?? ''),
