@@ -35,8 +35,24 @@ try {
         (string)(getenv('SIF_INTERNAL_API_SECRET')?:''),
         (string)getenv('SIF_ENV')
     );
+    // UC-116's current download reply has no explicit UUID case binding.
+    // Independently request an authenticated preview for this exact case.
+    // The same actor, role, HMAC and per-case SIF grants are checked twice.
+    // A concurrent document replacement will mismatch and return 409.
+    $approvedPreview=null;
+    if($action==='download') {
+        $previewReply=$client->call($actor,$roles,[
+            'action'=>'preview','uuid_validation'=>$payload['uuid_validation']
+        ]);
+        $approvedPreview=UC020bSecretaryEvidenceGate::publicResult(
+            'preview',$previewReply,$payload['uuid_validation']
+        );
+    }
     $reply=$client->call($actor,$roles,$payload);
     if($action==='download') {
+        UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview(
+            $reply,$approvedPreview,$payload['uuid_validation']
+        );
         $encoded=$reply['content_base64']??null;
         $mime=$reply['mime_type']??null;
         $hash=$reply['content_hash']??null;
