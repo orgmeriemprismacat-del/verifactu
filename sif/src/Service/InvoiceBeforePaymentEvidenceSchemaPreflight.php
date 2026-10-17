@@ -32,8 +32,10 @@ final class InvoiceBeforePaymentEvidenceSchemaPreflight
             'sif_billing_profile_history_table' => $profile,
             'sif_billing_profile_history_columns' => $profileColumns,
             'sif_billing_profile_unique_version' => $profileColumns && self::hasUniqueVersionIndex($db),
+            'sif_billing_profile_storage' => $profileColumns && self::hasSafeStorage($db, 'billing_profile_history'),
             'sif_audit_event_table' => $audit,
             'sif_audit_event_columns' => $auditColumns,
+            'sif_audit_event_storage' => $auditColumns && self::hasSafeStorage($db, 'sif_audit_event'),
         ];
     }
 
@@ -78,6 +80,26 @@ final class InvoiceBeforePaymentEvidenceSchemaPreflight
             }
         }
         return true;
+    }
+
+    /** The fiscal evidence must roll back atomically and store UTF-8 text. */
+    private static function hasSafeStorage(\PDO $db, string $table): bool
+    {
+        $quoted = $db->quote($table);
+        if (!is_string($quoted)) {
+            return false;
+        }
+        $stmt = $db->query('SHOW TABLE STATUS LIKE ' . $quoted);
+        if ($stmt === false) {
+            return false;
+        }
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            if (($row['Name'] ?? null) === $table) {
+                return strtoupper((string) ($row['Engine'] ?? '')) === 'INNODB'
+                    && str_starts_with(strtolower((string) ($row['Collation'] ?? '')), 'utf8mb4_');
+            }
+        }
+        return false;
     }
 
     private static function hasUniqueVersionIndex(\PDO $db): bool
