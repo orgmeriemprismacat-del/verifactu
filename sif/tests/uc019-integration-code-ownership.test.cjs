@@ -34,6 +34,12 @@ ok(writer.includes("($approvedPrice['promotion'] ?? null) !== null"),
  'unapproved stacked promotion rejected for affiliate');
 ok(!writer.includes('CourseTemporalPromotionEnrollment'),
  'draft UC020c runtime was not silently integrated');
+const directAp=read('sif/src/Service/PrismaStudentCourseCheckoutService.php');
+ok(directAp.includes('SELECT ID, IDPAG, `ANY`, MES, CURS'),
+ 'internal AP legacy SELECT quotes the reserved WEB year column');
+ok(directAp.includes("if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1)") &&
+   !directAp.includes("trim((string) ($intentRequest['ds_order'] ?? ''))"),
+ 'direct AP caller validates exact bank DS_ORDER without trimming');
 const ap=read('sif/src/Service/RedsysCoursePaymentIntentService.php');
 ok(ap.includes("findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true)"),
  'preserve main CURS pending-intent row lock');
