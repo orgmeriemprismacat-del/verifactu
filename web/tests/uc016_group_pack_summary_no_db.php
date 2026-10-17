@@ -49,6 +49,8 @@ try {
         $assert(str_contains($html, "S'ha pagat:") === $hasPaid, $label . ' paid amount visibility');
         $assert(str_contains($html, 'Falta pagar:') === $hasPaid, $label . ' pending amount visibility');
         $assert(str_contains($html, 'Has triat') === $fraction, $label . ' fractional information visibility');
+        $assert(!str_contains($html, 'un primer pagament abans de') && !str_contains($html, 'una setmana després'), $label . ' no superseded deadlines');
+        $assert(str_contains($html, 'es poden fer abans o després') === $fraction, $label . ' agreed installment timing');
     }
 
     $source = file_get_contents($webRoot . '/PagamentGrupAutomatic.php');
