@@ -124,6 +124,14 @@ $bind=static function(array $p) : array {
     return $p;
 };
 
+// TIPUS=15 is a category with unresolved documentary precedence.
+$db = new mysqli();
+$reject(static fn()=>CourseRegistrationPromotionGuard::validateStackedUnique(
+    $db,'AUTUMN10|99|0','',10000,8000,'ABC','30','OCT','12345678Z',15
+), 'COURSE_STACKED_TYPE15_PRECEDENCE_PENDING');
+$check($db->sql === [] && $db->writes === [],
+    'TYPE15+UNIQUE fails before any coupon DB read, lock or claim');
+
 $db=new mysqli();
 $p=$bind($new($db));
 $check($p['net_cents']===7200 && $p['temporal_net_cents']===8000,
