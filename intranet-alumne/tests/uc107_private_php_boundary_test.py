@@ -59,6 +59,7 @@ final class Uc107RecoveryPrivateClient {
 }
 """,
         "inc/Uc106VerifiedCampusAccess.php": """<?php
+require_once __DIR__ . '/ExistingCoursePaymentAccess.php';
 final class Uc106VerifiedCampusAccess {
     public static function assertBoundEnrollment($db, array $principal, string $id): void {
         if ($id !== '42' || $principal['username'] !== '42000001')
