@@ -73,8 +73,14 @@ function browser() {
         const handler=listeners.get(id+':'+event);
         assert.equal(typeof handler,'function','No listener '+id+':'+event);
         handler();
-        for(let i=0;i<5;i++)await new Promise(resolve=>setImmediate(resolve));
-        await new Promise(resolve=>setTimeout(resolve,25));
+        // The real page disables preview+submit while any asynchronous action
+        // (including WebCrypto SHA-256) is pending. Avoid fixed timer races.
+        for(let i=0;i<200;i++) {
+            if(!elements.preview.disabled && !elements.submit.disabled
+                && (id!=='requestCase' || !elements.requestCase.disabled))return;
+            await new Promise(resolve=>setTimeout(resolve,10));
+        }
+        throw new Error('Synthetic Secretary event did not finish: '+id);
     }
     async function review(){
         await fire('preview');await fire('download');
