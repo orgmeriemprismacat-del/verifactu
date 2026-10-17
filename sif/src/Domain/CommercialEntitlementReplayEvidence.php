@@ -43,6 +43,27 @@ final class CommercialEntitlementReplayEvidence
         }
     }
 
+    /** Only a previously committed manual GIFT RELEASE can be replayed. */
+    public static function assertReleased(
+        array $entitlement,
+        ?array $event,
+        string $causationId,
+        string $reasonCode
+    ): void {
+        $status = strtoupper((string) ($entitlement['STATUS'] ?? ''));
+        if (!in_array($status, ['ACTIVE', 'EXPIRED'], true)) {
+            throw SifException::conflict('Gift release replay has invalid terminal state');
+        }
+        self::assertMatchingIdentity($entitlement, $event, $status, 'RELEASE', $causationId);
+        if (strtoupper((string) ($event['FROM_STATUS'] ?? '')) !== 'RESERVED'
+            || ($event['UUID_OPERATION'] ?? null) !== null
+            || ($entitlement['RESERVED_AT'] ?? null) !== null
+            || strtoupper(trim((string) ($event['REASON_CODE'] ?? ''))) !== strtoupper(trim($reasonCode))
+        ) {
+            throw SifException::conflict('Gift release replay lacks matching committed evidence');
+        }
+    }
+
     private static function assertMatchingIdentity(
         array $entitlement,
         ?array $event,
