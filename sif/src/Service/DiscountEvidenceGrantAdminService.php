@@ -10,7 +10,7 @@ final class DiscountEvidenceGrantAdminService
         string $actor,string $role,string $action,int $hours,bool $apply,bool $revoke=false):array
     {
         if($db->inTransaction())throw new \LogicException('UC116 grant change owns its transaction.');
-        if(!in_array($action,['READ_EVIDENCE','DECIDE_DISCOUNT'],true)
+        if(!in_array($action,['READ_EVIDENCE','DECIDE_DISCOUNT','PURGE_EVIDENCE'],true)
             ||!preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$actor)
             ||!preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$admin)
             ||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$validation)
@@ -24,7 +24,10 @@ final class DiscountEvidenceGrantAdminService
                 .'FROM discount_validation v JOIN commercial_operation o ON o.UUID_OPERATION=v.UUID_OPERATION '
                 .'WHERE v.UUID_VALIDATION=? FOR UPDATE');
             $s->execute([$validation]);$rows=$s->fetchAll(\PDO::FETCH_ASSOC);
-            if(count($rows)!==1||$rows[0]['STATUS']!=='PENDING'
+            if(count($rows)!==1
+                ||($action==='PURGE_EVIDENCE'
+                    ? !in_array((string)$rows[0]['STATUS'],['APPROVED','REJECTED'],true)
+                    : (string)$rows[0]['STATUS']!=='PENDING')
                 ||!in_array((string)$rows[0]['DISCOUNT_TYPE'],['5','6','7','8'],true)
                 ||$rows[0]['SOURCE_TYPE']!=='UC116_DOC'
                 ||!ctype_digit((string)$rows[0]['SOURCE_ID']))
