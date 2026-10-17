@@ -13,7 +13,9 @@
     "sif/tests/run-uc117-gift-issue-replay-no-db.php": "93945caf30776f0f038911bbd83a1fec08416a53",
     "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php": "15c987d6ed7db606808da84a2b9f592b4807213b",
     "sif/tests/uc117_gift_replay_wiring_contract.cjs": "187e0ee50ebc4b84715ac2d313837fecd56dd3da",
-    ".github/workflows/uc117-entitlement-ledger-offline.yml": "456bb68337187020ed102e5c936efa94647d635f"
+    ".github/workflows/uc117-entitlement-ledger-offline.yml": "a99e6490114a623e9520b050a912d2c024c5b0a9",
+    "sif/config/pay-domain-deployment.json": "dae95f7f7a07a86dfb3a9b90f31db20abd2d81bb",
+    "sif/config/uc117-pay-manifest-overlay.json": "46192bdfbc3e90dd28e1ca6a67e72ae333dc620a"
   },
   "executed": [
     {
@@ -57,6 +59,15 @@
       "scope": "Read-only GIFT ISSUE anomaly counter and test expectation",
       "queries": 12,
       "status": "STRUCTURALLY_VERIFIED_NOT_EXECUTED_DB"
+    },
+    {
+      "runtime": "PHP 8.4.24",
+      "scope": "Exact current GIFT UTC expiry guard class (blob 8651eab1e05899b82a0d493e1b5fa251c1b1a53a)",
+      "checks": 9,
+      "pass": 9,
+      "fail": 0,
+      "database": false,
+      "kind": "NATIVE_PHP_EXACT_CLASS"
     }
   ],
   "not_executed": [
@@ -80,5 +91,29 @@
     "no_flags_activated": true,
     "no_external_db_access": true
   },
-  "overall_uc": "PARTIAL_NO_GO"
+  "overall_uc": "PARTIAL_NO_GO",
+  "release_manifest_check": {
+    "baseline_blob": "ec313701ccb289f3f2db05cade8525830b56fbe8",
+    "candidate_blob": "dae95f7f7a07a86dfb3a9b90f31db20abd2d81bb",
+    "base_counts": {
+      "sifFiles": 908,
+      "webFiles": 124,
+      "webRuntimeFiles": 653
+    },
+    "candidate_counts": {
+      "sifFiles": 912,
+      "webFiles": 124,
+      "webRuntimeFiles": 653
+    },
+    "added_only": [
+      "scripts/audit-uc117-entitlement-lifecycle.php",
+      "src/Domain/CommercialEntitlementReplayEvidence.php",
+      "src/Domain/GiftEntitlementTransitionGuard.php",
+      "src/Service/CommercialEntitlementLifecycleAudit.php"
+    ],
+    "dropped": [],
+    "duplicates": [],
+    "gate": "--mode=check with base main manifest; workflow added",
+    "status": "STATIC_COMPARISON_PASS_NOT_DEPLOYED"
+  }
 }
