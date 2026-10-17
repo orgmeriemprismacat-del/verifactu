@@ -24,6 +24,7 @@ ok(UC020bSecretaryEvidenceGate::action('preview')==='preview','preview action ac
 ok(UC020bSecretaryEvidenceGate::action('submit')==='submit','submit action accepted');
 ok(UC020bSecretaryEvidenceGate::action('resolve')==='resolve','resolve action accepted');
 ok(UC020bSecretaryEvidenceGate::action('download')==='download','download requires separately authorized read grant');
+ok(UC020bSecretaryEvidenceGate::action('request-case')==='request-case','request-case has an independent role gate');
 blocked(422,static fn()=>UC020bSecretaryEvidenceGate::action('delete'),'unsupported destructive action denied');
 UC020bSecretaryEvidenceGate::csrf(HEX,HEX);ok(true,'64-char CSRF accepted');
 blocked(403,static fn()=>UC020bSecretaryEvidenceGate::csrf(HEX,str_repeat('b',64)),'wrong CSRF rejected');
@@ -33,6 +34,8 @@ blocked(401,static fn()=>UC020bSecretaryEvidenceGate::actor(false,'preview'),'un
 $preview=['action'=>'preview','uuid_validation'=>CASE_ID,'csrfToken'=>HEX];
 $payload=UC020bSecretaryEvidenceGate::payload($preview);
 ok($payload===['action'=>'preview','uuid_validation'=>CASE_ID],'preview payload strips session token');
+$badRequest=['action'=>'request-case','uuid_validation'=>CASE_ID,'csrfToken'=>HEX];
+blocked(422,fn()=>UC020bSecretaryEvidenceGate::payload($badRequest),'case creation must never route through UC116 evidence endpoint');
 $download=$preview;$download['action']='download';ok(UC020bSecretaryEvidenceGate::payload($download)['action']==='download','download payload only contains case, no filename');
 $changed=$preview;$changed['category']='8';blocked(422,fn()=>UC020bSecretaryEvidenceGate::payload($changed),'browser supplied category forbidden');
 $changed=$preview;$changed['actor_id']='admin';blocked(422,fn()=>UC020bSecretaryEvidenceGate::payload($changed),'browser actor claim forbidden');

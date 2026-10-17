@@ -37,6 +37,10 @@ $checks=[
     'handler signs via UC116 client'=>str_contains($handler,'SifInternalDiscountEvidenceClient'),
     'handler strips private output'=>str_contains($handler,'UC020bSecretaryEvidenceGate::publicResult'),
     'handler sends no private exception text'=>!str_contains($handler,'$e->getMessage()'),
+    'case intake UI exists'=>str_contains($page,'id="requestCase"')&&str_contains($page,"requestSensitiveDiscountCase.php"),
+    'case intake keeps stable request id'=>str_contains($page,'if(!intakeRequestId)intakeRequestId=crypto.randomUUID()'),
+    'case intake has no price fields'=>!str_contains($page,"p.append('amount'")&&!str_contains($page,"p.append('price'"),
+    'case intake refuses payment'=>str_contains($page,'reply.result.payment_enabled!==false'),
     'handler does not activate P05 legacy'=>!str_contains($handler,'Intranet.php'),
 ];
 $pass=0;$fail=0;

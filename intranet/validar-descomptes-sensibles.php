@@ -46,6 +46,16 @@ small{color:#555}
 <p>Només expedients ja registrats al SIF. No s'hi aproven imports ni es genera cap cobrament.</p>
 <form id="evidence" autocomplete="off">
 <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
+<fieldset><legend>Sol·licitar expedient sensible pendent</legend>
+<p><small>Només per a una operació comercial que ja existeix al SIF i per a la qual tens una concessió explícita. No aprova cap preu.</small></p>
+<label for="operationUuid">UUID d’operació comercial SIF</label>
+<input id="operationUuid" type="text" maxlength="36" spellcheck="false" autocomplete="off">
+<label for="subjectParty">Clau del beneficiari ja declarat a SIF</label>
+<input id="subjectParty" type="text" maxlength="100" autocomplete="off">
+<label for="documentaryType">Categoria documental a sol·licitar</label>
+<select id="documentaryType"><option value="5">Categoria documental 5</option><option value="6">Categoria documental 6</option><option value="7">Categoria documental 7</option><option value="8">Categoria documental 8</option></select>
+<p><button id="requestCase" type="button">Crear sol·licitud pendent</button></p>
+</fieldset>
 <fieldset><legend>Expedient</legend>
 <label for="validation">UUID de validació</label>
 <input id="validation" name="uuid_validation" type="text" inputmode="text" spellcheck="false" maxlength="36" required placeholder="xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx">
@@ -70,6 +80,12 @@ small{color:#555}
   const output = document.getElementById('status');
   const button = document.getElementById('resolve');
   const fileInput = document.getElementById('proof');
+  const opUuid = document.getElementById('operationUuid');
+  const subjectParty = document.getElementById('subjectParty');
+  const documentaryType = document.getElementById('documentaryType');
+  const requestButton = document.getElementById('requestCase');
+  let intakeRequestId = null;
+
   const download = document.getElementById('download');
   const reviewed = document.getElementById('reviewed');
   let downloadedHash = null;
@@ -82,6 +98,11 @@ small{color:#555}
   const setStatus = (message) => { output.textContent = message; };
   const reset = () => { previewHash = null;previewUuid = null;downloadedHash = null;resolveRequestId = null;submitRequestId = null;button.disabled = true;download.disabled = true;reviewed.checked = false;reviewed.disabled = true; };
   uuid.addEventListener('input',reset);
+  for (const control of [opUuid,subjectParty,documentaryType]) {
+    control.addEventListener('input',()=>{intakeRequestId=null;});
+    control.addEventListener('change',()=>{intakeRequestId=null;});
+  }
+
   fileInput.addEventListener('change',() => {previewHash = null;previewUuid = null;downloadedHash = null;download.disabled = true;reviewed.checked = false;reviewed.disabled = true;button.disabled = true;submitRequestId = null;});
   async function call(data, binary = false) {
     const payload = new FormData();
@@ -113,6 +134,34 @@ small{color:#555}
     try { result = await res.json(); } catch (_) { throw new Error('Resposta no verificable.'); }
     if(!res.ok || result.ok !== true) throw new Error(res.status === 409 ? 'Cal revisar l’expedient i repetir amb la mateixa identificació.' : 'Operació no disponible o no autoritzada.');
     return result;
+  }
+  async function createCase() {
+    if(busy)return;
+    busy=true;requestButton.disabled=true;
+    try {
+      if(!intakeRequestId)intakeRequestId=crypto.randomUUID();
+      const p=new FormData();
+      p.append('csrfToken',csrf);
+      p.append('uuid_operation',opUuid.value.trim().toLowerCase());
+      p.append('subject_party_key',subjectParty.value.trim());
+      p.append('discount_type',documentaryType.value);
+      p.append('request_id',intakeRequestId);
+      const res=await fetch('ajax/alumnes/requestSensitiveDiscountCase.php',{
+        method:'POST',credentials:'same-origin',body:p,redirect:'error',cache:'no-store',
+        headers:{'Accept':'application/json'}
+      });
+      let reply;
+      try{reply=await res.json();}catch(_){throw new Error('La resposta de SIF no és verificable.');}
+      if(!res.ok||reply.ok!==true||!reply.result||reply.result.status!=='PENDING'
+         ||reply.result.payment_enabled!==false||reply.result.commercial_applied!==false) {
+        throw new Error(res.status===409?'Conflicte de sol·licitud: revisa l’operació al SIF.':'No s’ha autoritzat la creació de l’expedient.');
+      }
+      reset();
+      uuid.value=String(reply.result.uuid_validation);
+      setStatus('Sol·licitud pendent registrada. UUID: '+uuid.value+'. Falta verificar la prova; cap cobrament està habilitat.');
+    }catch(error) {
+      setStatus(error instanceof Error?error.message:'Sol·licitud no confirmada.');
+    }finally{busy=false;requestButton.disabled=false;}
   }
   async function run(action) {
     if(busy)return;
@@ -150,6 +199,7 @@ small{color:#555}
     }catch(err){setStatus(err instanceof Error?err.message:'Operació no confirmada.');}
     finally{busy=false;document.getElementById('preview').disabled=false;document.getElementById('submit').disabled=false;download.disabled=!previewHash||previewUuid!==uuid.value.trim().toLowerCase();button.disabled=!previewHash||previewUuid!==uuid.value.trim().toLowerCase()||downloadedHash!==previewHash||!reviewed.checked;}
   }
+  requestButton.addEventListener('click',()=>{void createCase();});
   document.getElementById('preview').addEventListener('click',()=>{void run('preview');});
   document.getElementById('submit').addEventListener('click',()=>{void run('submit');});
   download.addEventListener('click',()=>{void run('download');});

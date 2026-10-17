@@ -29,6 +29,9 @@ $files = [
     'sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php',
     'intranet/tests/uc020b-secretaria-evidence-gate-pure.php',
     'intranet/tests/uc020b-secretaria-page-static.php',
+    'sif/tests/run-uc020b-case-intake-authority-fakepdo.php',
+    'sif/tests/run-uc020b-intake-surface-static.php',
+    'intranet/tests/uc020b-signed-case-intake-pure.php',
     'web/tests/uc020b_sensitive_admission_pure.php',
 ];
 

@@ -14,6 +14,7 @@ final class UC020bSecretaryEvidenceGate
         'download'=>'READ_EVIDENCE',
         'submit'=>'SUBMIT_EVIDENCE',
         'resolve'=>'DECIDE_DISCOUNT',
+        'request-case'=>'REQUEST_SENSITIVE_DISCOUNT',
     ];
 
     public static function assertEnabled(): void
@@ -87,6 +88,7 @@ final class UC020bSecretaryEvidenceGate
     public static function payload(array $post):array
     {
         $action=self::action($post['action']??null);
+        if($action==='request-case')throw new RuntimeException('Use the dedicated UC020b intake endpoint.',422);
         $keys=array_keys($post);sort($keys);
         $allowed=['action','csrfToken','uuid_validation'];
         if($action==='submit')array_push($allowed,'content_base64','request_id');

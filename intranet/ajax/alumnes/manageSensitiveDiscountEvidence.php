@@ -22,6 +22,7 @@ try {
     }
     require dirname(__DIR__,2).'/inc/comprovarSessio.php';
     $action=UC020bSecretaryEvidenceGate::action($_POST['action']??null);
+    if($action==='request-case')throw new RuntimeException('UC020b intake must use its own signed endpoint.',422);
     [$actor,$roles]=UC020bSecretaryEvidenceGate::actor((bool)($configOk??false),$action);
     UC020bSecretaryEvidenceGate::csrf($_SESSION['csrf_uc020b_evidence']??null,$_POST['csrfToken']??null);
     $payload=UC020bSecretaryEvidenceGate::payload($_POST);
