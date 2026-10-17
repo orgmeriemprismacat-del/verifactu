@@ -48,7 +48,11 @@ header('Content-Type: text/html; charset=utf-8');
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagaments dels meus cursos · PrisMa</title><script defer src="js/course-payment.js"></script><?php if ($recoveryEnabled): ?><script defer src="js/course-confirmation.js"></script><?php endif; ?></head>
 <body data-pay-origin="<?= $html($payOrigin) ?>" data-uc107-sesskey="<?= $html($recoverySesskey) ?>">
 <main><h1>Pagaments dels meus cursos</h1>
+<?php if ($recoveryEnabled): ?>
 <p>Pots continuar el pagament o recuperar el comprovant segur d’una matrícula existent, encara que ja estigui pagada. Si necessites ajuda, contacta amb secretaria.</p>
+<?php else: ?>
+<p>Pots continuar el pagament d’una matrícula existent. Per recuperar un comprovant segur, contacta amb secretaria.</p>
+<?php endif; ?>
 <p id="course-payment-message" role="status" aria-live="polite"></p>
 <?php if ($courses === []): ?><p>No hi ha matrícules vinculades de manera verificada a aquest compte. Si ja tens una inscripció, contacta amb secretaria.</p><?php else: ?>
 <table><thead><tr><th>Curs</th><th>Edició</th><th>Inscripció</th><th>Pagament</th><th>Confirmació</th></tr></thead><tbody>
