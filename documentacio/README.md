@@ -1,5 +1,8 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-014 — documentació funcional i UML revisats (17/10/2026):** [fitxa funcional canònica](04-casos-us/UC-014/01-fitxa-funcional-vigent-2026-10-17.md), [UML de casos/classes/seqüències/activitats/estats](04-casos-us/UC-014/18-uml-vigent-2026-10-17.md), [matriu de proves i pendents](04-casos-us/UC-014/19-matriu-documental-i-proves-2026-10-17.md). Estat de desenvolupament ordinari reconsultat a main; sense proves d'entorn, migracions aplicades ni GO acreditats. Les fitxes anteriors de 02/10 i 09/10 són històriques.
+
+
 **Implementació PACK/GRUP del 14/10/2026 (branca, no GO):** [traça d'accés, pagador declarat diferent de destinatari fiscal, confirmació, intenció, callback, fraccions, cobertura, tests i bloqueig multireceptor](04-casos-us/UC-015/11-web-pay-sif-pack-grup-fraccions-2026-10-14.md). No altera la decisió comercial ni substitueix proves de MySQL/Redsys.
 
 **Primera prioritat WEB–PAY–SIF (14/10/2026):** [matriu canònica per variant, codi executable, dependències, persistència, acceptació i deutes separats](../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md). Preserva antecedents amb «SUPERADA PER» i reflecteix la migració informada com a feta de WEB.fact_rels, sense declarar GO ni certificació de dades.
