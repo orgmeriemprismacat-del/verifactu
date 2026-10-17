@@ -99,14 +99,24 @@ final class InvoiceBeforePaymentCommandService
             throw SifException::validation('Invalid invoice-before-payment expected fingerprint');
         }
 
+        // Domain-level guard: other PHP callers must not bypass the HTTP
+        // validator by providing only a known fingerprint.
+        if (($context['confirmed_fiscal_snapshot'] ?? null) !== true) {
+            throw SifException::validation('Internal UC069 confirm requires explicit fiscal acceptance');
+        }
+
         $context['created_by'] = $actorId;
+        // Consent authorizes this invocation; it must not alter the immutable
+        // commercial/fiscal payload or the preview fingerprint.
+        $preparationContext = $context;
+        unset($preparationContext['confirmed_fiscal_snapshot']);
 
         $prepared = $this->preparation->prepare(
             $this->legacyWebDb,
             $this->legacyIntranetDb,
             $inscriptionIds,
             $entityId,
-            $context
+            $preparationContext
         );
 
         if (!hash_equals($expectedFingerprint, $prepared['fingerprint'])) {
