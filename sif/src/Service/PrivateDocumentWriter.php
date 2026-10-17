@@ -28,10 +28,19 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
                 throw new \RuntimeException('SIF public root could not be resolved');
             }
             $public = rtrim($public, DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR;
+            $private = rtrim($resolved, DIRECTORY_SEPARATOR) ?: DIRECTORY_SEPARATOR;
             $publicPrefix = $public === DIRECTORY_SEPARATOR
                 ? DIRECTORY_SEPARATOR
                 : $public . DIRECTORY_SEPARATOR;
-            if ($resolved === $public || str_starts_with($resolved, $publicPrefix)) {
+            $privatePrefix = $private === DIRECTORY_SEPARATOR
+                ? DIRECTORY_SEPARATOR
+                : $private . DIRECTORY_SEPARATOR;
+            // The custody root must neither be public, reside inside public,
+            // NOR contain the HTTP root. An application-root setting must not
+            // be accepted as an allegedly private document directory.
+            if ($private === $public
+                || str_starts_with($private, $publicPrefix)
+                || str_starts_with($public, $privatePrefix)) {
                 throw SifException::conflict(
                     'Private document root must be outside the HTTP document root. '
                     . 'For flat PAY FTP deployments, use private/documents next to public/.'
