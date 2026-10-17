@@ -35,6 +35,20 @@ L'enduriment manté el mateix mètode `assertSupported`, els errors 409 previs i
 
 `original/` i `codi-drive/` són fonts de contrast i **no són objecte de promoció** en aquest delta defensiu nou; la matriu d'origen comercial de l'auditoria #932 és històrica i cal revalidar SHA abans d'utilitzar-la per incorporar altres fitxers.
 
+## Contrast WEB actual versus codi-drive i original (SHA reconsultats a main)
+
+No es promocionen fitxers WEB en aquest lot: l'entrada comercial PACK/GRUP és propietat d'altres fronts; amics continua aparcat. La comparació de fonts s'ha refet a `main@6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6` sense donar per correcte o incorrecte un fitxer només per diferència de blob:
+
+| Ruta lògica | Blob main | Blob codi-drive/web-actual | Blob original/web | Classificació |
+| --- | --- | --- | --- | --- |
+| `InscripcioPack.php` | `c284326a8d59775164d160f4b88a4c425c82a88d` | `b9d0109c7c5c33aabe83dedcaa5eb984253bd9bc` | `57089a8f5691e0bfda19f39b210418f98fa55bb6` | **Adaptat / correcció preservada en main**; el dossier #932 de base antiga que el qualificava byte-idèntic queda **SUPERAT PARCIALMENT** |
+| `DescompteAmic.php` | `08d418174fa679128184131cafb177442ccc2a90` | `1bf9e269c8edbce60cc9cc66a0a98b96fd454b68` | `295a83edd8331ea769379c3656175f9d3cadc749` | **Adaptat** (helper PAY segons entorn); variant **APARCADA** amb #948 propietària |
+| `PagamentGrupAutomatic.php` | `b872b28974cddc3c6609f8f414ebb28f756a04b1` | `36f0ad92ccf587dec0a110ab2d97939cc81dc803` | `172d1d17260c03b54bf2672a00388373ad4d46d0` | **Adaptat / cutover pendent segons altres fronts**; preservar `PrismaPayUrls` |
+
+**Comprovació específica `InscripcioPack.php`:** a la línia 32, `main` usa `$stm->num_rows` mentre `codi-drive` usa `$stm->num_rows()`. `web/ConnexioBBDD_PreparedStatment.php` (blob `42776e8d4d7967203fdb254c3fdbac3ec254749d`) retorna exactament l'objecte `mysqli_stmt` rebut de `mysqli::prepare()`. El contracte mysqli exposa `num_rows` com a propietat. Per tant, la versió de `main` no s'ha de substituir per la variant de `codi-drive`; cap funcionalitat nova de UC-088 s'infereix d'aquesta diferència. El constructor s'ha examinat estàticament; **no hi ha prova MySQL real**.
+
+Altres canvis d'estat des del dossier #932 històric: `LegacyGroupInvoicePayloadBuilder.php` actualment és blob `22727831112120f49338ba61912cb7c153b2a315` a main (no el blob que cita aquell dossier); #872 manté una PR oberta i no s'ha assumit que el seu delta concret hi sigui. Els PR #838 (writer WEB.fact_rels), #835 (CURS) i #862 (outbox GRUP) consten ara **fusionats**, mentre #882, #856 i #1099 segueixen candidats. El fet que una PR antiga indiqui «pendent de promoció» no reverteix una integració ja acreditada, ni un merge equival a desplegament.
+
 ## Proves i límits
 
 - **PASS local PHP 8.4.24, bloc pur reproduït amb blobs exactes:** `php -l` de la classe i del nou runner; 80/80 assercions PASS després de corregir, per PACK i GRUP, tres ubicacions, tretze àlies, més rutes monoreceptor. Blob de classe corregida: `a881ae167b723668b8f64fc31e580e5ac89eaf4d`; runner: `c67643acd45f0f5dabfd01d64cf3d6f962adaf60`. Amb el blob original, regressió **FAIL** reproduïda. Sense MySQL, xarxa ni dades personals.
