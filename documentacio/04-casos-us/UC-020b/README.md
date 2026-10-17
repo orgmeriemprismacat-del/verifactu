@@ -1,5 +1,8 @@
 # UC-020b — Aplicar descompte sensible: auditoria i consolidació acotada
 
+> **18/10/2026 — READY replay i idempotència endurits:** [Dossier 47: binding `request_id`, reanudació de journal READY i proves offline](47-replay-ready-request-binding-2026-10-18.md). Les respostes `prepare/acknowledge` ara han de coincidir amb el request signat; `prepare` amb READY només autoritza reprendre si `idempotency_reused=true` i preflight/SIF ja havien confirmat l'oferta. **21/21 PASS PHP, 28/28 PASS Node** amb blobs Git idèntics; E2E/MySQL/CI íntegra encara **NO EXECUTATS**. Sense nova autorització comercial ni activació: **PR #973 DRAFT / NO-GO**.
+
+
 > **18/10/2026 — Secretaria connectada al circuit de projecció de preu en PR #973:** [Dossier 46: UI, consentiment opac, HMAC, estats/recovery, proves i límits](46-secretaria-reconfirmacio-preu-i-recovery-2026-10-18.md). **24/24 PASS Node natiu** per al JS real, més 11 comprovacions estàtiques; restants suites i proves d'entorn NO EXECUTADES. **SUPERADA PARCIALMENT** la menció dels dossiers 44/45 de «pantalla no connectada», no l'absència de política privada i emissor de consentiment. **NO-GO, cap merge, DDL, flags ni desplegament.**
 
 
