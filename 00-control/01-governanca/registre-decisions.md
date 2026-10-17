@@ -16,6 +16,32 @@ L'acceptació de dades fiscals continua condicionada a reconstrucció de servido
 
 **Sense merge, activació ni desplegament:** regles i evidència encara a #944; no declarar UC-069 global acabada. #852, #945/#942, #871, #856 i #885 són propietaris de dependències, no material ja integrat a main.
 
+### Conciliació de registre · 17/10/2026 (no és nova decisió)
+
+Registre de decisions reconstruït de manera **additiva** sobre `main@e3d5c96187f775ad2e154fab5a8975ff9ccbfcda` (blob `37d3016ad662d1ebbb79e66857ebd37b4c17cfb6`), preservant íntegrament les entrades de `main` i l'acord DEC-UC069 d'aquesta branca. Aquesta conciliació documental **no és un merge/rebase**, no integra el codi i no aprova criteris fiscals addicionals. #852 (transport HMAC), #942 (identificació fiscal/IDOtro), #945 (WEB/PAY), #856 (multireceptor) i altres fronts mantenen la propietat i els bloquejos. Si `main` canvia després d'aquest tall, cal tornar a comparar el registre abans d'integrar.
+
+## 2026-10-16 · Denegació USOC: oferta ordinària o Alumne PrisMa
+
+[DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01](DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01.md): regla del llegat ratificada per Meriem, import net íntegre a càrrec de l’alumne i cap import USOC. Oferta congelada/denegació reclassificada/notificació/accés incorporats al codi de #1004 (integració autoritzada, no activada); guard de cobrament AP pendent al front #996. DDL només preparat, proves d’entorn ajornades; cap activació.
+
+## 2026-10-17 · PROP-UC106-IDENTITAT-2026-10-17-01 · Vinculació explícita matrícula–Moodle
+
+**ESTAT: PROPOSADA / PENDENT VALIDACIÓ DEL PROCEDIMENT OPERATIU.** No consta autorització específica sobre quin rol o criteri acreditarà la identitat d'una persona; no inventar signants, grups ni proves documentals. La responsable ha demanat una identificació segura sense inferir per DNI, username, ID Moodle o conversions.
+
+**Contracte de dades comprovat en codi:** el writer WEB deriva `inscripcions.USUARI` dels dígits del document, en lloc de l'ID estable Moodle. `USUARI` i `$USER->username` **no acrediten** una relació universal. La representació textual del `USUARI` emmagatzemat només pot verificar instantànies; no autoritza automàticament cap nou compte. [Dossier UC-106/17](../../documentacio/04-casos-us/UC-106/17-contracte-vinculacio-moodle-web-2026-10-17.md).
+
+**Implementació tècnica selectiva ja a main, condicionada a verificació:** [#1048](https://github.com/orgmeriemprismacat-del/verifactu/pull/1048), merge `1d8538ad50af6da47e3db4f64a36acf041528d50`: lectura de vinculació individual `VERIFIED` entre matrícula/IDPAG original i tupla `MOODLE_ORIGIN + MOODLE_USER_ID`, prova/actor/instantànies i revocació. Sense taula o vinculació revisada es denega l'autoservei; Secretaria conserva la via autenticada. És codi, **no prova d'identitat real, alta de dades, desplegament, ni aprovació tàcita del procediment d'identitat**.
+
+**Per acordar abans del GO:** persones facultades per verificar/revocar, evidència admesa, custòdia i auditoria de reassignacions, grants de WEB i caducitat/revocació de bearer de 30 min. Cap backfill automàtic de documents. DDL NO EXECUTAT. Revisions finals MySQL/Moodle/sessions/TPV/SIF/E2E ajornades.
+
+---
+
+
+## 2026-10-16 · UC-107: recuperació de confirmació V2 per portal o secretaria (ACORDADA)
+
+[DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03](DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03.md): la responsable aprova explícitament que l'alumne obtingui un **nou enllaç de confirmació V2 des del seu portal autenticat o sol·licitant-lo a secretaria**. No és un nou pagament: es reutilitza l'ID de matrícula original fins i tot si està pagada; no es crea IDPAG, matrícula, factura o SMTP. Portal: sessió Moodle i USUARI exacte. Secretaria: sessió, rol, comprovació d'identitat, CSRF i auditoria prèvia (hash de token, no bearer). **IMPLEMENTAT A `main` per PR #1034** (merge `fe615c8e48d8fb01352ee9b7fc538d5fca6fec58`), **NO ACTIU**; el broker HMAC WEB, els canals, la correspondència real d'identitat i la taula additiva requereixen revisió i configuració autoritzades; la clau mestra V2 roman exclusivament a WEB. V1 continua rebutjada. [Dossier del circuit i proves ajornades](../../documentacio/04-casos-us/UC-107/16-recuperacio-confirmacio-portal-secretaria-2026-10-16.md). **SUPERADA PARCIALMENT PER la DEC-03** la frase antiga «estratègia de recuperació per decidir», sense superar els gates operatius de DEC-02 ni els 17 tests finals.
+
+
 ## 2026-10-16 · DEC-UC020-FALLBACK-2026-10-16-01 · Prioritat Alumne PrisMa després de denegació
 
 **ACORDADA expressament per la responsable**: «si no té descompte que ha volgut es mira si té descompte d'alumne i se li aplica automàticament». Quan es denega definitivament el descompte sol·licitat, consultar elegibilitat Alumne PrisMa; si és elegible, aplicar l'oferta AP; només si tampoc ho és, tarifa ordinària. No acumular descomptes incompatibles.
@@ -2121,3 +2147,17 @@ Els cinc writers vigents disposen de locks acadèmics comuns. Els tres individua
 **Traçabilitat i fonts revalidades:** [dossier de les tres vies](../../documentacio/04-casos-us/UC-106/05-tres-vies-acces-pagament-2026-10-16.md), publicat a #998 commit `c1b1d7cb2caec8ebe4b254c5df7b079943ca3afc`; blobs originals i codi-drive identificats al dossier. Portal: comprovació actual de sessió campus i titularitat USUARI abans d'emetre l'accés. Secretaria: permís vigent de `/alumnes/mostrar-alumne/`. L'enllaç no autoritza cobrament ni emissió fiscal.
 
 **Estat independent:** DOCUMENTADA EN BRANCA, **no integrada a main**. Productors en desenvolupament a #998; consumidor PAY al mateix front propietari #1004, commit `bdcac772516511504e5c25a7f61389cf8b4d2011`, sense duplicar el selector. Writers/receipt/journal #990 continuen dependència. Proves locals sintètiques no equivalen a autenticació, MySQL, SMTP, navegador ni TPV d'entorn. Proves d'entorn ajornades fins al final del desenvolupament. No hi ha merge, desplegament, migració o flags autoritzats.
+
+## 2026-10-16 — DEC-UC019-SECRETARIA-DEV-2026-10-16-01: cutover segur de secretaria
+
+**Estat:** implementació tècnica integrada a main, amb cutover encara pendent de verificació i autorització, PENDENT de preflight MySQL/HTTP, notificacions i autorització de desplegament. La responsable ha demanat completar UC-019 per secretaria, **no** autoritzat activar PRE/PROD, enviar correus o modificar diners. No s'inventa una aprovació de finançament diferent de la confirmació d'afiliació FEUSOC ja existent.
+
+**Contracte:** [DEC-UC019-SECRETARIA-DEV-2026-10-16-01](DEC-UC019-SECRETARIA-DEV-2026-10-16-01.md). SIF journal REQUESTED → WEB CAS VALID_DESC(0→1/2) en InnoDB → SIF COMMITTED; SIF_ENV development i flag OFF per defecte, rols HMAC, sessió revalidada i CSRF, sense mutació fiscal/SMTP/enllaç. Mateix requestId de reintent després de timeout; les decisions contradictòries requereixen revisió. Dossier: [UC-019 secretaria](../../documentacio/04-casos-us/UC-019/2026-10-16-secretaria-dev-segura.md). #906/#907 són fonts històriques independents; no s'han editat. El tall no declara UC-019/019a/019b operatives ni desplegades.
+
+
+### Continuació UC-019 de secretaria i comunicació — 16/10/2026
+
+Mateixa DEC-UC019-SECRETARIA-DEV-2026-10-16-01 i mateixa #987: cua de pendents, revalidació de font després del claim SMTP, accés xifrat a matrícula usoc2 de 24 h i regeneració autoritzada integrats en codi a main des de #1004. SUPERADA PER aquesta continuació la qualificació del productor/receptor com a codi absent. És accés precheckout, sense PaymentLink comercial ni autorització de càrrec. Proposta tècnica subjecta a revisió de cutover; gates OFF, DEV/QA únicament, sense activació. [Codi, proves i límits](../../documentacio/04-casos-us/UC-019/2026-10-16-secretaria-implementacio-comunicacio.md). Denegació comunicada no equival a repricing documental AP/ordinari; #963 deixa 4–8 fora i cal reconciliació UC-020/116. No declarar el recorregut global complet ni donar per aplicades migracions o validació fiscal.
+
+
+**Integració del codi UC-019 (17/10/2026):** la decisió es conserva a main amb secretaria restringida a DEV i flags OFF; la integració del repositori no equival a DDL aplicada, avisos SMTP, factures, cobrament ni validació fiscal/operativa. No s'ha autoritzat deploy.
