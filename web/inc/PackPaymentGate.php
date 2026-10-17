@@ -166,7 +166,7 @@ final class PackPaymentGate
                 }
             }
 
-            $rowPackId = self::positiveInt($meta['PACK']);
+            $rowPackId = self::positiveInt($meta['PACK'], true);
             if ($packId === null) {
                 $packId = $rowPackId;
             } elseif ($packId !== $rowPackId) {
@@ -370,14 +370,22 @@ final class PackPaymentGate
         return $result;
     }
 
-    private static function positiveInt(mixed $value): int
+    private static function positiveInt(mixed $value, bool $legacyPackId = false): int
     {
         if (!is_string($value) && !is_int($value)) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         $raw = (string) $value;
-        // Both ID_PACK and ordinal come from frozen enrollment observations:
-        // forbid leading zeros, negatives and values outside the PHP int range.
+        // The legacy enrollment writer inserts ID_PACK as raw text with %s
+        // after SQL numeric lookups, so PACK|0021 can exist legitimately.
+        // Its value is still exactly 21, never an overflowing float alias.
+        // PACK_ORDINAL comes from %d and must remain canonical.
+        if ($legacyPackId) {
+            if (preg_match('/^[0-9]+$/D', $raw) !== 1) {
+                throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+            }
+            $raw = ltrim($raw, '0');
+        }
         if (preg_match('/^[1-9][0-9]*$/D', $raw) !== 1
             || (string) (int) $raw !== $raw) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
