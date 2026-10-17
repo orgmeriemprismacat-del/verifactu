@@ -49,7 +49,7 @@ final class AeatReviewReconciliationService
             $item = $this->queue->reviewForUpdate($db, $queueId);
 
             $attempt = $db->prepare(
-                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE,
+                'SELECT UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE,
                         RELEASE_ID, REQUEST_HASH, EVIDENCE_ID, EVIDENCE_RESPONSE_SHA256,
                         EVIDENCE_HTTP_STATUS, RESPONSE_JSON,
                         RESPONSE_CSV, RESPONSE_CODE, STATUS, ERROR_CODE, ERROR_DETAIL,
@@ -129,6 +129,8 @@ final class AeatReviewReconciliationService
             if (!hash_equals((string) $row['REQUEST_HASH'], $requestHash)) {
                 throw SifException::conflict('AEAT review attempt request hash does not match the immutable fiscal payload');
             }
+
+            AeatReconciliationRecordGuard::assertBound($db, $this->queue, $item, $row, $payload);
 
             $this->queue->reconcileReview(
                 $db,
