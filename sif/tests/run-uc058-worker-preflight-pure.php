@@ -140,7 +140,7 @@ namespace Prisma\Sif\Service {
             \Prisma\Sif\Tests\Uc058\event('COMPLETE');
             if (getenv('UC058_FIXTURE_CLAIM_OK') === '1') {
                 if (($arguments[3] ?? null) !== false
-                    || ($arguments[6] ?? null) !== 'PRE_SEND_CONFLICT') {
+                    || ($arguments[5] ?? null) !== 'PRE_SEND_CONFLICT') {
                     throw new \LogicException('Pre-SMTP failure must complete as FAILED');
                 }
                 return ['status' => 'FAILED'];
