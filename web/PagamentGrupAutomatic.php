@@ -724,13 +724,15 @@ class PagamentGrupAutomatic {
       'importPagare', 'import_erroni', 'import', 'importPagat');
       $formFracc = str_replace($names_template, $names_function, $input);
 
+      // The installment variant also builds the full replacement array below.
+      // Keep this local defined on BOTH form branches (display only).
+      $valueInputPayFalta = $faltaPagar;
       if ( $this->obtenirFraccionat() ) {
          $valueInputPayOrig = $aPagar;
          $valueInputPayPayed = $preuPagat;
       }
       else {
          $valueInputPayOrig = $faltaPagar;
-         $valueInputPayFalta = $faltaPagar;
          $valueInputPayPayed = $preuPagat;
       }
 
