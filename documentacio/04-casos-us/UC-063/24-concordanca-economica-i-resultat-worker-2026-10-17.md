@@ -1,5 +1,7 @@
 # UC-063/24 · Concordança bancària i resultat terminal del retorn CURS/USOC
 
+> **AMPLIADA / SUPERADA PARCIALMENT PER [UC-063/25 · Errors HTTP segurs i estats desconeguts](25-api-estats-i-dependencia-intent-generic-2026-10-17.md)**: nou contracte read-only d'estats i prova executable de la frontera HTTP. Les afirmacions i proves del tall /24 es conserven com a històric sense atribuir-les al nou HEAD.
+
 **Tall del 17/10/2026.** Continuació del mateix front propietari, [PR #1019](https://github.com/orgmeriemprismacat-del/verifactu/pull/1019) (`audit/uc063-status-request-identity-20261016`). Baseline de main rellegit `40a7c5cfae8b277d2aa4dbe923025b81388d72bb`, i revalidacions posteriors del mateix dia. #1019 continua DRAFT, no fusionada ni desplegada.
 
 > **AMPLIA / SUPERA PARCIALMENT** les conclusions de [UC-063/23](23-finalitzacio-contracte-estat-curs-usoc-2026-10-17.md) únicament quant a les darreres garanties del lector i el recompte de regressions. Els resultats 44 + 36 estàtics i 64 microfixture del dossier anterior continuen identificats pel seu tall; no són proves natives d'aquest HEAD. Es conserva l'històric i no s'edita el README reservat al front #955.
