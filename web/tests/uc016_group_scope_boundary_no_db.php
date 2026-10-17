@@ -91,9 +91,20 @@ foreach ([
         && str_contains($scope, '$stmt->fetch() !== true'),
     'IDPAG is bound as integer in type reader' =>
         str_contains($scope, "\$stmt->bind_param('i', \$idpag)"),
-    'member query and bank page still use canonical integer' =>
-        str_contains($checkout, '$stmt->bind_param("i", $idPag);')
-        && str_contains($checkout, '$idPag = $preflightIdpag;'),
+    'bank page uses canonical IDPAG without a second legacy query' =>
+        str_contains($checkout, '$idPag = $preflightIdpag;')
+        && !str_contains($checkout, 'SELECT c.NOM_CURS, c.CURS, i.TIPUS_INSC')
+        && !str_contains($checkout, '$connexio = new ConnexioBBDDSTMT();'),
+    'display fields never take an untrusted browser POST fallback' =>
+        !str_contains($checkout, "(string) (\$_POST['dni'] ?? '')")
+        && !str_contains($checkout, "(string) (\$_POST['nom-titular'] ?? '')")
+        && !str_contains($checkout, "(string) (\$_POST['import'] ?? '')")
+        && !str_contains($checkout, "(string) (\$_POST['importPagat'] ?? '')")
+        && !str_contains($checkout, "(string) (\$_POST['email'] ?? '')"),
+    'bank form has no legacy mail or unnecessary DB includes' =>
+        !str_contains($checkout, 'include("./Mail.php");')
+        && !str_contains($checkout, 'include("./ConnexioBBDD_PreparedStatment.php");')
+        && str_contains($checkout, "require_once __DIR__ . '/inc/apiRedsys.php';"),
     'database connect errors sanitized before intent' =>
         str_contains($checkout, 'PAY shared group/pack DB preflight unavailable:')
         && str_contains($checkout, 'http_response_code(503)'),
