@@ -23,34 +23,17 @@ require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
 require_once __DIR__ . '/../inc/PackEnrollmentMoneyAllocator.php';
 require_once __DIR__ . '/../inc/PackEnrollmentPostCommitMailer.php';
+require_once __DIR__ . '/../inc/PackEnrollmentRequestFingerprint.php';
 
+// Preserve the historical function signatures for callers/tests. The exact
+// scalar canonicalization is unchanged; malformed nested POST data now fails
+// before an idempotency lock, IDPAG reservation or mail can be sent.
 function uc015PackRequestPayload(array $request) {
-	$fields = [
-		'nom', 'cog', 'dni', 'telf', 'email', 'adreca', 'codiPostal', 'poblacio',
-		'perfil', 'perfilAltres', 'titulacio', 'titulacioAltres', 'titulacioSecundaria',
-		'titulacioEstudiant', 'tbTitulacio', 'conegut', 'comentaris', 'mailing', 'idPack'
-	];
-
-	$payload = [];
-	foreach ($fields as $field) {
-		$value = trim((string) ($request[$field] ?? ''));
-		$payload[$field] = str_replace(["\r\n", "\r"], "\n", $value);
-	}
-	ksort($payload);
-
-	return $payload;
+	return PackEnrollmentRequestFingerprint::canonicalPayload($request);
 }
 
 function uc015PackRequestHash(array $request) {
-	$json = json_encode(
-		uc015PackRequestPayload($request),
-		JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
-	);
-	if (!is_string($json)) {
-		throw new Exception('No es pot calcular el hash idempotent del pack');
-	}
-
-	return hash('sha256', $json);
+	return PackEnrollmentRequestFingerprint::hash($request);
 }
 
 function uc015PackConfirmationHash($idInscripcio, $keyEncr) {
@@ -900,6 +883,14 @@ try {
 
 }
 catch(Throwable $e) {
+	// Invalid POST structure is a client input error. It has no side effect:
+	// the request fingerprint is calculated before the DB is even opened.
+	if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+		&& !$idPagReserved && !$packTransactionStarted && !$uc107Attempted) {
+		http_response_code(422);
+		echo 'Error: dades de la inscripció PACK invàlides.';
+		return;
+	}
 	if ($packTransactionStarted && isset($connexio)) {
 		try { $connexio->rollbackTransaction(); }
 		catch (Throwable $rollbackFailure) { error_log('UC107_PACK_ROLLBACK_FAILED'); }
