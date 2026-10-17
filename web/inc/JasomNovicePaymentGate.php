@@ -107,6 +107,15 @@ final class JasomNovicePaymentGate
         $discountType = (int) ($enrollment['discount_type'] ?? 0);
         $discountStatus = (int) ($enrollment['discount_status'] ?? 1);
 
+        // UC-019: TIPUS_DESC=4 is never an authorisation by itself.
+        // A pending/denied membership cannot reach the legacy or SIF payment
+        // form, even by POST without going through the UI. The dedicated
+        // reclassified offers are TYPE 0/1 with independent frozen proof.
+        if ($discountType === 4
+            && !in_array($enrollment['discount_status'] ?? null, [1, '1'], true)) {
+            throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
+        }
+
         // UC-116: only the server-read, explicit approval permits preparing
         // a documentary discount payment. Missing/denied/unknown is blocked.
         if (in_array($discountType, [5, 6, 7, 8], true)
