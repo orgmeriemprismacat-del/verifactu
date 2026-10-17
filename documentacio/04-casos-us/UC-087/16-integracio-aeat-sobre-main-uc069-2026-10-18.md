@@ -50,6 +50,8 @@ El mapper monetari modern, cèntims exactes, E1, controls UC069 d'evidència i s
 | Contractes purs previs, tests SIF de regressió i UC069 | Main #1063 / #1125 | **NO REEXECUTATS en aquest lot**; no heretar PASS antics al HEAD actual |
 | MySQL, Redis/Redsys, HTTP/TLS/HMAC, PDF/QR, XML AEAT E2E, SMTP, DEV/PRE/PROD | Entorn/operació | **NO EXECUTAT · AJORNAT**, sense considerar-ho FAIL de codi |
 
+[Evidència JSON d'aquest lot: 51/51 proves PHP pures, 4/4 lint selectius i 16/16 contractes estàtics](../../05-proves-i-evidencies/UC-087/2026-10-18-integracio-main-uc069-evidencia.json). Els 51 PASS provenen de dues suites diferents sobre blobs exactes en checkout parcial, no del mapper/registre complet.
+
 També es versiona `.github/workflows/uc087-fiscal-mapper-integration-offline.yml` per executar després 8.2/8.4, lint selectiu, purs `-n`, mapper XSD i barrera de registre amb PDO sense BD. **Un CI amb steps buits no acredita PASS ni FAIL PHP.**
 
 La prova anterior de #1110 i el dossier 13 de #1063 s'incorporen íntegrament en aquesta PR; el seu relat de UC069 «en branques» queda **SUPERAT PER #1125**, no les evidències històriques datades. No es promocionen els dossiers antics 00–15 de #942 en bloc.
