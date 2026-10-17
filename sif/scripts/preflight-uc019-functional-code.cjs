@@ -13,6 +13,8 @@ const checklist=[
    require:['UsocPrismaStudentCheckoutStatePolicy::resolve','UsocDeniedOfferCheckoutProof','UsocDeniedPrismaStudentDecisionPolicy::fromProof']},
   {name:'denial_state_guard',file:'sif/src/Service/UsocPrismaStudentCheckoutStatePolicy.php',
    require:['class UsocPrismaStudentCheckoutStatePolicy','DENIED_USOC_AP']},
+  {name:'denial_ordinary_price',file:'sif/src/Service/UsocDeniedOrdinaryPricePolicy.php',
+   require:['class UsocDeniedOrdinaryPricePolicy','UC019_DENIED_ORDINARY_FROZEN_V1']},
   {name:'affiliate_web_freeze',file:'web/inc/Uc019AffiliateEnrollmentPriceFreeze.php',
    require:['class Uc019AffiliateEnrollmentPriceFreeze','FOR UPDATE','USOC_AFFILIATE_REQUIRES_INNODB']},
   {name:'affiliate_sif_reader',file:'sif/src/Repository/UsocAffiliateDiscountSnapshotReader.php',
@@ -30,6 +32,7 @@ const requiredRuntime=[
  'src/Service/UsocDeniedOfferCheckoutProof.php',
  'src/Service/UsocDeniedPrismaStudentDecisionPolicy.php',
  'src/Service/UsocPrismaStudentCheckoutStatePolicy.php',
+ 'src/Service/UsocDeniedOrdinaryPricePolicy.php',
  'src/Repository/UsocAffiliateDiscountSnapshotReader.php',
 ];
 const requiredWebRuntime=['inc/Uc019AffiliateEnrollmentPriceFreeze.php'];
