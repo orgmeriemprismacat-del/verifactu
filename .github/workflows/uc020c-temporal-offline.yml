@@ -1,0 +1,184 @@
+name: UC-020c temporal commercial/fiscal offline
+on:
+  pull_request:
+    paths:
+      - 'web/inc/CourseTemporalPromotionProof.php'
+      - 'web/inc/CourseTemporalPromotionEnrollment.php'
+      - 'web/inc/CourseTemporalStackedEvidence.php'
+      - 'web/inc/CourseTemporalStackedSnapshotEnrollment.php'
+      - 'web/inc/CourseTemporalStackedCheckoutPlan.php'
+      - 'web/inc/CourseTemporalPromotionAccumulationPolicy.php'
+      - 'web/inc/CoursePromotionSequentialQuote.php'
+      - 'web/tests/uc020c_sequential_quote_offline_test.php'
+      - 'sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php'
+      - 'web/ajax/enviarInscripcio.php'
+      - 'web/tests/uc020c*'
+      - 'web/database/migrations/2026_10_16_course_enrollment_temporal_snapshot.sql'
+      - 'web/database/migrations/2026_10_17_course_enrollment_temporal_immutability.sql'
+      - 'web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql'
+      - 'web/database/diagnostics/2026_10_17_uc020c_stacked_snapshot_postmigration_readonly.sql'
+      - 'web/database/diagnostics/2026_10_17_uc020c_type15_precedence_readonly.sql'
+      - 'web/database/diagnostics/2026_10_17_uc020c_percent_acum_readonly.sql'
+      - 'sif/src/Repository/TemporalCourseSnapshotPolicy.php'
+      - 'sif/src/Repository/TemporalCourseSnapshotReader.php'
+      - 'sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php'
+      - 'sif/src/Repository/TemporalCourseStackedSnapshotReader.php'
+      - 'sif/src/Repository/LegacyCourseSnapshotRepository.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'web/inc/development-php-process.environment.example.txt'
+      - 'sif/config/environments/development.runtime-secrets.example.ini'
+      - 'sif/src/Service/TemporalCourseDiscountOverrideGuard.php'
+      - 'sif/src/Service/TemporalCourseManualAmountGuard.php'
+      - 'sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php'
+      - 'sif/src/Service/LegacyCourseInvoicePayloadBuilder.php'
+      - 'sif/src/Service/ManualCourseInvoiceService.php'
+      - 'sif/src/Service/RedsysCourseInvoiceService.php'
+      - 'sif/tests/Offline/Uc020cTemporalOverrideGuardOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cManualInvoiceOverrideOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cTemporalManualAmountOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cTemporalInvoiceSnapshotGuardOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cPercentDecisionOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cPercentageParityPropertyOfflineTest.php'
+      - 'sif/tests/Offline/README.md'
+      - 'sif/tests/Offline/Uc020cRedsysInvoiceOverrideOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cTemporalSnapshotWiringTest.php'
+      - 'sif/tests/Offline/Uc020cIntentSnapshotOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cTemporalReaderOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cTemporalInstallmentOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cTemporalFiscalSplitOfflineTest.php'
+      - 'web/tests/uc020c_redsys_intent_wiring_test.cjs'
+      - 'sif/scripts/preflight-uc020c-code-release.cjs'
+      - '.github/workflows/uc020c-temporal-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc020c-offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: none
+          coverage: none
+          extensions: pdo
+      - name: Lint exact repository sources
+        run: |
+          php -l web/inc/CourseTemporalPromotionProof.php
+          php -l web/inc/CourseTemporalPromotionEnrollment.php
+          php -l web/inc/CourseTemporalStackedEvidence.php
+          php -n -l web/inc/CourseTemporalStackedSnapshotEnrollment.php
+          php -n -l web/inc/CourseTemporalStackedCheckoutPlan.php
+          php -n -l web/tests/uc020c_stacked_checkout_plan_pure_test.php
+          php -n -l web/tests/uc020c_stacked_writer_mysqli_offline_test.php
+          php -n -l web/inc/CourseTemporalPromotionAccumulationPolicy.php
+          php -l web/inc/CoursePromotionSequentialQuote.php
+          php -l web/tests/uc020c_sequential_quote_offline_test.php
+          php -l sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
+          php -l sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php
+          php -l sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
+          php -l sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
+          php -l sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
+          php -n -l web/tests/uc020c_accumulation_flag_offline.php
+          php -l web/ajax/enviarInscripcio.php
+          php -l sif/src/Repository/TemporalCourseSnapshotPolicy.php
+          php -l sif/src/Repository/TemporalCourseSnapshotReader.php
+          php -l sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php
+          php -l sif/src/Repository/TemporalCourseStackedSnapshotReader.php
+          php -l sif/src/Repository/LegacyCourseSnapshotRepository.php
+          php -l sif/src/Service/TemporalCourseDiscountOverrideGuard.php
+          php -l sif/src/Service/TemporalCourseManualAmountGuard.php
+          php -l sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php
+          php -l sif/src/Service/LegacyCourseInvoicePayloadBuilder.php
+          php -l sif/src/Service/ManualCourseInvoiceService.php
+          php -l sif/src/Service/RedsysCourseInvoiceService.php
+          php -l sif/tests/Offline/Uc020cTemporalOverrideGuardOfflineTest.php
+          php -l sif/tests/Offline/Uc020cManualInvoiceOverrideOfflineTest.php
+          php -l sif/tests/Offline/Uc020cTemporalManualAmountOfflineTest.php
+          php -l sif/tests/Offline/Uc020cTemporalInvoiceSnapshotGuardOfflineTest.php
+          php -l sif/tests/Offline/Uc020cPercentDecisionOfflineTest.php
+          php -l sif/tests/Offline/Uc020cPercentageParityPropertyOfflineTest.php
+          php -l sif/tests/Offline/Uc020cRedsysInvoiceOverrideOfflineTest.php
+          php -l sif/tests/Offline/Uc020cTemporalSnapshotWiringTest.php
+          php -l sif/tests/Offline/Uc020cIntentSnapshotOfflineTest.php
+          php -l sif/tests/Offline/Uc020cTemporalReaderOfflineTest.php
+          php -l sif/tests/Offline/Uc020cTemporalInstallmentOfflineTest.php
+          php -l sif/tests/Offline/Uc020cTemporalFiscalSplitOfflineTest.php
+      - name: Test pure WEB proof
+        run: php web/tests/uc020c_temporal_promotion_proof_test.php
+      - name: Test approved percentage WEB → SIF consistency (no DB)
+        run: php sif/tests/Offline/Uc020cPercentDecisionOfflineTest.php
+      - name: Verify 14343 WEB/PAY percentage rounding cases in integer cents
+        run: php sif/tests/Offline/Uc020cPercentageParityPropertyOfflineTest.php
+      - name: Test frozen WEB → PAY/SIF → fiscal line split (no DB)
+        run: php sif/tests/Offline/Uc020cTemporalSnapshotWiringTest.php
+      - name: Test simulated WEB mysqli selection, locks and snapshot without database
+        run: php -n web/tests/uc020c_temporal_mysqli_simulated_test.php
+      - name: Test server-side ACUM=1 is necessary but stacking stays OFF
+        run: php -n web/tests/uc020c_accumulation_flag_offline.php
+      - name: Test sequential coupon math ACUM1 vs ACUM0 in exact integer cents
+        run: php web/tests/uc020c_sequential_quote_offline_test.php
+      - name: Test pure stacked discount fiscal lines and installment allocation
+        run: php sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
+      - name: Test atomic WEB paired snapshot writer with simulated mysqli
+        run: php -n web/tests/uc020c_stacked_writer_mysqli_offline_test.php
+      - name: Verify pre-IDPAG validated ACUM1 checkout plan without DB
+        run: php -n web/tests/uc020c_stacked_checkout_plan_pure_test.php
+      - name: Test WEB and SIF composite immutable commercial fingerprints
+        run: php sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php
+      - name: Test strict read-only PDO retrieval of stacked snapshots
+        run: php sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
+      - name: Test frozen two-component fiscal guard and independent flag
+        run: php sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
+      - name: Test real SIF repository intake of immutable two-component WEB evidence
+        run: php sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
+      - name: Audit cross-channel stacked proof and final invoice contract
+        run: node web/tests/uc020c_stacked_fiscal_route_contract_test.cjs
+      - name: Test actual SIF negative fiscal lines from frozen temporal installments
+        run: php sif/tests/Offline/Uc020cTemporalFiscalSplitOfflineTest.php
+      - name: Test frozen temporal discount split across partial receipts (no DB)
+        run: php sif/tests/Offline/Uc020cTemporalInstallmentOfflineTest.php
+      - name: Test PDO strict immutable commercial snapshot reader (no DB)
+        run: php sif/tests/Offline/Uc020cTemporalReaderOfflineTest.php
+      - name: Test frozen course intent commercial discount and installments
+        run: php sif/tests/Offline/Uc020cIntentSnapshotOfflineTest.php
+      - name: Test temporary discount cannot be overridden by explicit manual/Redsys files
+        run: php sif/tests/Offline/Uc020cTemporalOverrideGuardOfflineTest.php
+      - name: Test UC020c manual receipt amount rejects silent float rounding
+        run: php sif/tests/Offline/Uc020cTemporalManualAmountOfflineTest.php
+      - name: Test final invoice builder rejects missing or forged UC020c evidence
+        run: php sif/tests/Offline/Uc020cTemporalInvoiceSnapshotGuardOfflineTest.php
+      - name: Test actual manual service rejects override before fake invoice issuance
+        run: php sif/tests/Offline/Uc020cManualInvoiceOverrideOfflineTest.php
+      - name: Test actual Redsys service rejects override before fake invoice issuance
+        run: php sif/tests/Offline/Uc020cRedsysInvoiceOverrideOfflineTest.php
+      - name: Test both fiscal entrypoints invoke the shared override guard
+        run: node web/tests/uc020c_fiscal_override_wiring_test.cjs
+      - name: Ensure stand-alone UC020c PHP runners are isolated from SIF Unit suite
+        run: node web/tests/uc020c_offline_runner_isolation_test.cjs
+      - name: Ensure WEB and SIF release manifests include all UC020c runtime classes
+        run: node web/tests/uc020c_release_manifest_contract_test.cjs
+      - name: Verify independent UC020c WEB/PAY flags stay OFF in DEV release examples
+        run: node web/tests/uc020c_dev_gate_defaults_contract_test.cjs
+      - name: Test static WEB enrollment and SQL contract
+        run: node web/tests/uc020c_enrollment_contract_test.cjs
+      - name: Check unresolved TYPE15 preview/PriceGuard boundary remains fail-closed
+        run: node web/tests/uc020c_type15_pending_boundary_test.cjs
+      - name: Test exact 18-column WEB snapshot schema and SIF reader contract
+        run: node web/tests/uc020c_temporal_schema_contract_test.cjs
+      - name: Test append-only dual commercial snapshot writer and reader contracts
+        run: node web/tests/uc020c_stacked_source_contract_test.cjs
+      - name: Test signed PAY intent and frozen fiscal invoice routing
+        run: node web/tests/uc020c_redsys_intent_wiring_test.cjs
+      - name: Test WEB snapshot write-once triggers and diagnostics (source-only)
+        run: node web/tests/uc020c_immutability_sql_contract_test.cjs
+      - name: Run isolated all-in-one UC020c code preflight (no DB/HTTP)
+        run: node sif/scripts/preflight-uc020c-code-release.cjs

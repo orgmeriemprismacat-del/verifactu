@@ -254,6 +254,9 @@ try {
 	// is granted by this flag.
 	$approvedPrice = null;
 	$promotion = null;
+	$temporalOffer = false;
+	$temporalPreviewProof = null;
+	$temporalLockedProof = null;
 	$edicio = $textEdicio->obtenirText();
 	$titolCurs = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
@@ -293,6 +296,23 @@ try {
 		return;
 	}
 	require_once __DIR__ . '/../inc/CourseRegistrationDevActivation.php';
+	// UC-020c + UC-020d: ACUM=1 belongs to the server-side promocions
+	// row. It is necessary but not sufficient for stacking with an automatic
+	// temporal offer. Reject incomplete stacked contracts before IDPAG, SMTP,
+	// and any enrollment; keep #967 as the owner of the actual code claim.
+	if ((int) $tipusDescompte >= 11 && (int) $tipusDescompte <= 99) {
+		$uniqueStackClaim = $_POST['promocioAplicada'] ?? '';
+		$meetingStackClaim = $_POST['promocioATrobadaplicada'] ?? '';
+		if (!is_string($uniqueStackClaim) || !is_string($meetingStackClaim)) {
+			throw new RuntimeException('COURSE_TEMPORAL_STACKING_INPUT_INVALID');
+		}
+		if (trim($uniqueStackClaim) !== '' || trim($meetingStackClaim) !== '') {
+			require_once __DIR__ . '/../inc/CourseTemporalPromotionAccumulationPolicy.php';
+			CourseTemporalPromotionAccumulationPolicy::rejectIncompleteStack(
+				$connexio->connexio, $uniqueStackClaim, $meetingStackClaim
+			);
+		}
+	}
 	// UC-020a: if CJ is claimed, verify entitlement even when general pricing is OFF.
 	// The mutex/receipt replay from UC-106/107 are preserved before this check.
 	if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(
@@ -300,6 +320,10 @@ try {
 		$tipusDescompte
 	) || $submittedDiscountType === 4) {
 		// UC-019: afiliació USOC requires a server-authoritative enrollment price.
+		// UC-019: ordinary affiliation always requires a server-authoritative
+		// price, even when the general WEB pricing cutover is disabled. The
+		// frozen fiscal-price reader will not accept POST amounts or old catalog.
+
 		// Authoritative pre-INSERT price: browser values are only compared, never
 		// persisted as the source of truth. Reserve IDPAG only after this passes.
 		require_once __DIR__ . '/../inc/CourseRegistrationPriceGuard.php';
@@ -339,6 +363,24 @@ try {
 		$preuCar = $approvedPrice['base'];
 		$preuDescompte = $approvedPrice['net'];
 		$promotion = $approvedPrice['promotion'] ?? null;
+		$temporalOffer = $tipusDescompte >= 11 && $tipusDescompte <= 99;
+		if ($temporalOffer) {
+			// The UC-107 mutex is already owned; throwing invokes its central
+			// rollback/reconciliation path before any IDPAG or SMTP delivery.
+			if ($tipusCurs === 'S' || is_array($promotion)
+				|| getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') !== '1'
+				|| getenv('WEB_COURSE_TEMPORAL_PROMOTION_ENABLED') !== '1') {
+				throw new RuntimeException('COURSE_TEMPORAL_BRIDGE_UNAVAILABLE');
+			}
+			require_once __DIR__ . '/../inc/CourseTemporalPromotionEnrollment.php';
+			CourseTemporalPromotionEnrollment::assertAvailable($connexio->connexio);
+			$temporalPreviewProof = CourseTemporalPromotionEnrollment::selectedProof(
+				$connexio->connexio, (int) $idPreuServidor,
+				$textCodiCurs->obtenirText(), (string) $hores,
+				$textEdicio->obtenirText(), (int) $tipusDescompte,
+				$preuCar, $preuDescompte
+			);
+		}
 		// WEB and SIF live on different hosts. A price snapshot must not
 		// turn into an unitemized fiscal receipt if SIF is not yet qualified.
 		if (is_array($promotion)
@@ -359,6 +401,11 @@ try {
 		$titolCurs = $textTitolCurs->obtenirText();
 		$pagFrac = $textPagFrac->obtenirText();
 	} else {
+		// A temporal offer cannot use the browser value when the authoritative
+		// guard is OFF, regardless of the UC-020a special Carnet Jove policy.
+		if ((int) $tipusDescompte >= 11) {
+			throw new RuntimeException('COURSE_TEMPORAL_PRICE_GUARD_DISABLED');
+		}
 		// Preserve the previously integrated Alumne PrisMa verification
 		// until full DEV qualification of the new validator is complete.
 		$preuDescompte = $numPreuDescompte->obtenirNumero();
@@ -864,7 +911,22 @@ try {
 	$enrollmentTransactionActive = false;
 	$connexio->beginTransaction();
 	$enrollmentTransactionActive = true;
-	if ($hasPromotion) {
+	if ($temporalOffer) {
+		// Lock and revalidate before INSERT; a pending fingerprint must match
+		// even when a catalogue edit leaves the same final amount.
+		$temporalLockedProof = CourseTemporalPromotionEnrollment::selectedProof(
+			$connexio->connexio, (int) $idPreuServidor,
+			$textCodiCurs->obtenirText(), (string) $hores,
+			$textEdicio->obtenirText(), (int) $tipusDescompte,
+			$preuCar, $preuDescompte, true
+		);
+		if (!hash_equals(
+			(string) ($temporalPreviewProof['rule_fingerprint'] ?? ''),
+			(string) ($temporalLockedProof['rule_fingerprint'] ?? '')
+		)) {
+			throw new RuntimeException('COURSE_TEMPORAL_RECONFIRM');
+		}
+	} elseif ($hasPromotion) {
 		CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
 	}
 	$uc107Scope->assertOwned();
@@ -889,7 +951,12 @@ try {
 	}
 	$stmt->fetch();
 	$connexio->closeStmt();
-	if ($hasPromotion) {
+	if ($temporalOffer) {
+		CourseTemporalPromotionEnrollment::insertSnapshot(
+			$connexio->connexio, $temporalLockedProof,
+			(int) $idInserit, (int) $idPag, $preuCar, $preuDescompte
+		);
+	} elseif ($hasPromotion) {
 		CourseRegistrationPromotionGuard::insertPriceSnapshot(
 			$connexio->connexio, $promotion, (int) $idInserit, (int) $idPag,
 			$preuCar, $preuDescompte

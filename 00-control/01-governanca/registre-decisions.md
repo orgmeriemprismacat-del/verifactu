@@ -1,5 +1,26 @@
 # Registre de decisions
 
+## 2026-10-17 · DEC-UC020C-2026-10-17-02 · ACUM: codi sobre net o tarifa base
+
+**ACORDADA FUNCIONALMENT per la responsable.** [Decisió completa](DEC-UC020C-2026-10-17-02.md), relacionada amb [DEC-UC020C-2026-10-17-01](DEC-UC020C-2026-10-17-01.md).
+
+- `promocions.ACUM=1`: el codi s'aplica sobre el preu després dels altres descomptes, seqüencialment i en cèntims.
+- `promocions.ACUM=0`: el codi s'aplica sobre `preu.IMPORT` original i no es suma als altres descomptes. Exemple amb base 100 €, reducció temporal 20 % i codi 10 %: **72 € quan ACUM=1; 90 € quan ACUM=0**.
+- **SUPERADA PER aquesta decisió** la fórmula pendent de DEC-01 (original o net acumulat). No modifica `descomptes.PERCENTATGE`, que continua aplicant-se sobre base.
+- **Encara NO-GO d'activació:** lectura i claim de codi #967, PriceGuard/preview #963, snapshot de components, fraccionaments i validació PAY/SIF. `descomptes.TIPUS=15` és una qüestió separada de selecció; cap prioritat nova aprovada. Cap merge ni desplegament.
+
+
+## 2026-10-17 · DEC-UC020C-2026-10-17-01 · Percentatge temporal i acumulació condicionada
+
+**ACORDADA PARCIALMENT per la responsable.** [Decisió UC-020c](DEC-UC020C-2026-10-17-01.md), implementació conservadora a [#978](https://github.com/orgmeriemprismacat-del/verifactu/pull/978).
+
+- `descomptes.PERCENTATGE` és **percentatge sobre `preu.IMPORT` base**. `descomptes.PREU` ha de quadrar en cèntims amb la reducció percentual; la variant anterior «percentatge zero implica import fix» queda **SUPERADA PARCIALMENT**. 0 % i 100 % no donen un net cobrant vàlid a UC-020c.
+- **Només és candidata a acumulació** una promoció temporal amb un codi de `promocions` quan el registre acreditat del codi té `ACUM=1`. `ACUM=0` o informació absent o de `trobades` no concedeixen acumulació.
+- **PENDENT DE DECISIÓ:** ordre/base de càlcul de la combinació, precedència `TIPUS=15` amb descomptes documentals i contracte fiscal acumulat. El camí combinat segueix **OFF/fail-closed**; no interpretar ACUM=1 com un GO per cobrar sense snapshot doble. PriceGuard/preview #963 i codi/claim #967 mantenen la propietat; cap duplicació en #978.
+- **Estats separats:** documentat en PR (no main fins merge); motor percentual implementat a la branca; acumulació condicionada sense circuit productiu final; CI/evidències E2E, MySQL, Redsys i fiscalitat pendents; cap flag, migració ni desplegament.
+
+
+
 ## 2026-10-17 · Conciliació de decisions aprovades UC-069, UC-087 i UC-088
 
 **Conciliació documental additiva sobre main@317227afd4fd13697b0b879838a5ec6f98861fbf.** Es preserva íntegrament el registre anterior; les decisions originàries de #944, #942 i #961 queden indexades a main sense considerar fusionades les PR funcionals ni aprovar noves classificacions fiscals.
