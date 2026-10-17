@@ -7,12 +7,15 @@ on:
       - "sif/src/Service/CommercialEntitlementLifecycleAudit.php"
       - "sif/scripts/audit-uc117-entitlement-lifecycle.php"
       - "sif/src/Domain/CommercialEntitlementReplayEvidence.php"
+      - "sif/src/Domain/GiftEntitlementTransitionGuard.php"
       - "sif/src/Repository/CommercialEntitlementRepository.php"
       - "sif/src/Service/GiftRedemptionService.php"
       - "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php"
       - "sif/tests/run-uc117-audit-cli-synthetic-test.php"
       - "sif/tests/run-uc117-gift-replay-evidence-no-db.php"
       - "sif/tests/run-uc117-gift-replay-wiring-no-db.php"
+      - "sif/tests/run-uc117-gift-transition-guard-no-db.php"
+      - "sif/tests/uc117_gift_transition_wiring_contract.cjs"
       - "sif/tests/uc117_gift_replay_wiring_contract.cjs"
       - "sif/src/autoload.php"
   workflow_dispatch:
@@ -47,10 +50,12 @@ jobs:
           php -l sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php
           php -l sif/tests/run-uc117-audit-cli-synthetic-test.php
           php -l sif/src/Domain/CommercialEntitlementReplayEvidence.php
+          php -l sif/src/Domain/GiftEntitlementTransitionGuard.php
           php -l sif/src/Repository/CommercialEntitlementRepository.php
           php -l sif/src/Service/GiftRedemptionService.php
           php -l sif/tests/run-uc117-gift-replay-evidence-no-db.php
           php -l sif/tests/run-uc117-gift-replay-wiring-no-db.php
+          php -l sif/tests/run-uc117-gift-transition-guard-no-db.php
       - name: Run real service and real CLI with synthetic PDO
         shell: bash
         run: |
@@ -59,7 +64,10 @@ jobs:
           php sif/tests/run-uc117-audit-cli-synthetic-test.php
           php sif/tests/run-uc117-gift-replay-evidence-no-db.php
           php sif/tests/run-uc117-gift-replay-wiring-no-db.php
+          php sif/tests/run-uc117-gift-transition-guard-no-db.php
       - name: Verify replay wiring and call order (static)
         run: |
           node --check sif/tests/uc117_gift_replay_wiring_contract.cjs
           node sif/tests/uc117_gift_replay_wiring_contract.cjs
+          node --check sif/tests/uc117_gift_transition_wiring_contract.cjs
+          node sif/tests/uc117_gift_transition_wiring_contract.cjs
