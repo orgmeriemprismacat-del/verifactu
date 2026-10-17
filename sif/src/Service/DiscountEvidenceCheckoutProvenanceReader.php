@@ -82,8 +82,19 @@ final class DiscountEvidenceCheckoutProvenanceReader
         $active=$sif->prepare("SELECT COUNT(*) FROM discount_evidence WHERE UUID_VALIDATION=? AND DELETED_AT IS NULL");
         $active->execute([$uuid]);
         if((int)$active->fetchColumn()>1)throw SifException::conflict('UC116 multiple active proof versions.');
+        $erasure=null;
+        if((string)($evidence['STORAGE_STATUS']??'')==='DELETED') {
+            // The status/64-char digest alone is not proof of physical erasure.
+            // Lock and verify the exact completed erasure journal too.
+            $erasure=$this->one($sif,
+                "SELECT * FROM discount_evidence_work "
+                . "WHERE WORK_KIND='ERASURE' AND UUID_VALIDATION=? "
+                . "AND UUID_EVIDENCE=? LIMIT 2 FOR UPDATE",
+                [$uuid,(string)$evidence['UUID_EVIDENCE']]
+            );
+        }
         return DiscountEvidenceCheckoutProvenancePolicy::assertEligible(
-            $enrollment,$operation,$validation,$review,$evidence,$projection,$acceptance
+            $enrollment,$operation,$validation,$review,$evidence,$projection,$acceptance,$erasure
         );
     }
 
