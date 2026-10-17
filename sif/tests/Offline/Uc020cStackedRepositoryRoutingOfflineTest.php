@@ -32,7 +32,7 @@ final class Uc020cFrozenDb extends PDO
         $this->sql[] = $query;
         if (str_contains($query, 'FROM course_enrollment_stacked_coupon_snapshot')
             && $this->missingStackedSchema) {
-            throw new PDOException('table missing', '42S02');
+            throw new PDOException('table missing');
         }
         if (str_contains($query, 'FROM course_enrollment_temporal_snapshot')) {
             $rows = [$this->temporal];
