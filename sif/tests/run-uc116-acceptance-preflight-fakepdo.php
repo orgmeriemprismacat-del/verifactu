@@ -16,10 +16,11 @@ final class FakeSifPdo extends \PDO {
         $this->state=['rows'=>[ ['VALIDATION_STATUS'=>'REJECTED','SUBJECT_PARTY_KEY'=>$key,
             'DISCOUNT_TYPE'=>'5','RULE_SNAPSHOT_JSON'=>json_encode(['idpag'=>710,'document_only'=>true]),
             'VALIDATED_AT'=>'2026-10-16 15:00:00','VALIDATED_BY'=>'secretary',
+            'UUID_EVIDENCE'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
             'STORAGE_STATUS'=>'READY','CONTENT_HASH'=>str_repeat('a',64),
             'DELETED_AT'=>null,'DELETION_PROOF_HASH'=>null,'SOURCE_TYPE'=>'UC116_DOC','SOURCE_ID'=>'42','CLASSIFICATION'=>'NON_BILLABLE',
             'UUID_INTENT'=>null,'UUID_FACTURA'=>null,'WORK_STATUS'=>'AWAITING_RECONFIRMATION',
-            'WORK_REQUEST'=>'UC116:review:abcdef','PARTY_KEY'=>$key] ], 'effects'=>false,'active_evidence'=>1];
+            'WORK_REQUEST'=>'UC116:review:abcdef','PARTY_KEY'=>$key] ], 'effects'=>false,'active_evidence'=>1,'erasure'=>null];
     }
     public function inTransaction():bool{return $this->tx;}
     public function beginTransaction():bool{$this->tx=true;return true;}
@@ -33,6 +34,9 @@ final class FakeSifStmt extends \PDOStatement {
     public function execute(?array $params=null):bool{
         $this->data=[];
         if(str_contains($this->sql,'FROM discount_validation v'))$this->data=$this->db->state['rows'];
+        elseif(str_contains($this->sql,"WORK_KIND='ERASURE'")) {
+            $this->data=$this->db->state['erasure']===null?[]:$this->db->state['erasure'];
+        }
         elseif(str_contains($this->sql,'SELECT COUNT(*) FROM discount_evidence')) {
             $this->data=[['COUNT(*)'=>$this->db->state['active_evidence']]];
         }
@@ -52,6 +56,22 @@ $pass=0;
 function ok(bool $v,string $label):void{global $pass;if(!$v)throw new \RuntimeException('FAIL '.$label);$pass++;}
 function deny(callable $fn,string $label):void{
     try{$fn();}catch(\Throwable){ok(true,$label);return;}throw new \RuntimeException('Unexpected pass '.$label);
+}
+function erased(FakeSifPdo $db):void {
+    $evidence=$db->state['rows'][0]['UUID_EVIDENCE'];
+    $at='2027-01-16 15:01:00';
+    $request='uc116-erase:'.$evidence;
+    $binding=str_repeat('c',64);
+    $db->state['rows'][0]['STORAGE_STATUS']='DELETED';
+    $db->state['rows'][0]['DELETED_AT']=$at;
+    $db->state['rows'][0]['DELETION_PROOF_HASH']=hash('sha256',json_encode([
+        'request'=>$request,'binding_hash'=>$binding,'absent_at'=>$at
+    ],JSON_THROW_ON_ERROR));
+    $db->state['active_evidence']=0;
+    $db->state['erasure']=[[
+        'REQUEST_ID'=>$request,'STATUS'=>'DONE','PAYLOAD_HASH'=>$binding,
+        'COMPLETED_AT'=>$at
+    ]];
 }
 $id='12345678-1234-4234-8234-123456789012';$request='UC116:review:abcdef';
 $party='legacy-dni-sha256:'.hash('sha256','AB123456');
@@ -78,19 +98,12 @@ foreach ([
     deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'custody inconsistency '.$field);
     ok($d->rollbacks===1,'custody rollback '.$field);
 }
-$d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
-$d->state['rows'][0]['DELETED_AT']='2027-01-16 15:01:00';
-$d->state['rows'][0]['DELETION_PROOF_HASH']=str_repeat('b',64);
-$d->state['active_evidence']=0;
+$d=new FakeSifPdo();erased($d);
 ok($srv->check($d,42,710,$id,$request,$party)['eligible']===true,
     'deleted evidence with verified tombstone retains reviewed denial');
-$d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
-$d->state['rows'][0]['DELETED_AT']='2027-01-16 15:01:00';
-$d->state['rows'][0]['DELETION_PROOF_HASH']='invalid';
+$d=new FakeSifPdo();erased($d);$d->state['rows'][0]['DELETION_PROOF_HASH']='invalid';
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'invalid deletion proof hash');
-$d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
-$d->state['rows'][0]['DELETED_AT']=null;
-$d->state['rows'][0]['DELETION_PROOF_HASH']=str_repeat('b',64);
+$d=new FakeSifPdo();erased($d);$d->state['rows'][0]['DELETED_AT']=null;
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'missing deletion timestamp');
 $d=new FakeSifPdo();$d->state['active_evidence']=2;
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'two active evidence versions');
@@ -98,11 +111,18 @@ $d=new FakeSifPdo();$d->state['active_evidence']=0;
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'READY evidence absent');
 $d=new FakeSifPdo();$d->state['active_evidence']='invalid';
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'invalid evidence count');
-$d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
-$d->state['rows'][0]['DELETED_AT']='2027-01-16 15:01:00';
-$d->state['rows'][0]['DELETION_PROOF_HASH']=str_repeat('b',64);
-$d->state['active_evidence']=1;
+$d=new FakeSifPdo();erased($d);$d->state['active_evidence']=1;
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'deleted reviewed proof with another live version');
+foreach ([
+    ['missing erasure work',static function(FakeSifPdo $d):void{$d->state['erasure']=null;}],
+    ['unfinished erasure work',static function(FakeSifPdo $d):void{$d->state['erasure'][0]['STATUS']='PREPARED';}],
+    ['different erased evidence',static function(FakeSifPdo $d):void{$d->state['erasure'][0]['REQUEST_ID']='uc116-erase:other';}],
+    ['erasure finished at different instant',static function(FakeSifPdo $d):void{$d->state['erasure'][0]['COMPLETED_AT']='2027-01-16 15:02:00';}],
+    ['different stored binding',static function(FakeSifPdo $d):void{$d->state['erasure'][0]['PAYLOAD_HASH']=str_repeat('d',64);}],
+] as [$label,$mutate]) {
+    $d=new FakeSifPdo();erased($d);$mutate($d);
+    deny(fn()=>$srv->check($d,42,710,$id,$request,$party),$label);
+}
 $d=new FakeSifPdo();$d->state['effects']=true;
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'refuse economic effects');
 foreach(['bad','00000000-0000-0000-0000-000000000000'] as $invalid){

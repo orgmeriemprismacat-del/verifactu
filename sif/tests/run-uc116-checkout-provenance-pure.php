@@ -46,6 +46,22 @@ function sample(string $decision='APPROVED'):array {
     ];
     return [$enrollment,$op,$validation,$work,$proof,$projection,$acceptance];
 }
+function erased(array $case):array {
+    $evidence=(string)$case[4]['UUID_EVIDENCE'];
+    $validation=(string)$case[2]['UUID_VALIDATION'];
+    $at='2027-01-17 02:00:00';
+    $request='uc116-erase:'.$evidence;
+    $bindingHash=str_repeat('c',64);
+    $case[4]['STORAGE_STATUS']='DELETED';
+    $case[4]['DELETED_AT']=$at;
+    $case[4]['DELETION_PROOF_HASH']=hash('sha256',json_encode([
+        'request'=>$request,'binding_hash'=>$bindingHash,'absent_at'=>$at,
+    ],JSON_THROW_ON_ERROR));
+    $case[7]=['REQUEST_ID'=>$request,'WORK_KIND'=>'ERASURE',
+        'UUID_VALIDATION'=>$validation,'UUID_EVIDENCE'=>$evidence,
+        'STATUS'=>'DONE','PAYLOAD_HASH'=>$bindingHash,'COMPLETED_AT'=>$at];
+    return $case;
+}
 $valid=sample();
 $res=G::assertEligible(...$valid);
 pass($res['decision']==='APPROVED','approved requires full documentary lineage');
@@ -59,9 +75,9 @@ $f=$denied;$f[0]['TIPUS_DESC']=0;$f[5]['TARGET_TYPE']=0;$f[6]['TARGET_TYPE']=0;
 pass(G::assertEligible(...$f)['decision']==='REJECTED','ordinary replacement type0');
 $f=$denied;$f[0]['PAGAMENT']='42.00';
 pass(G::assertEligible(...$f)['payable_amount']==='82.00','valid partial payment retains original checks');
-$f=$valid;$f[4]['STORAGE_STATUS']='DELETED';$f[4]['DELETED_AT']='2027-01-17 02:00:00';$f[4]['DELETION_PROOF_HASH']=str_repeat('b',64);
+$f=erased($valid);
 pass(G::assertEligible(...$f)['decision']==='APPROVED','legal retention erasure preserves past approved decision');
-$f=$denied;$f[4]['STORAGE_STATUS']='DELETED';$f[4]['DELETED_AT']='2027-01-17 02:00:00';$f[4]['DELETION_PROOF_HASH']=str_repeat('b',64);
+$f=erased($denied);
 pass(G::assertEligible(...$f)['decision']==='REJECTED','erased proof still allows accepted replacement when tombstoned');
 $cases=[
 [0,'ID',43],[0,'IDPAG',9],[0,'DNI','OTHER'],[0,'TIPUS_DESC',0],
@@ -101,6 +117,18 @@ $f=$valid;$f[4]['STORAGE_STATUS']='DELETED';$f[4]['DELETED_AT']=null;
 reject($f,'no deletion date');
 $f=$valid;$f[4]['STORAGE_STATUS']='DELETED';$f[4]['DELETED_AT']='2027-01-17';$f[4]['DELETION_PROOF_HASH']='';
 reject($f,'no deletion proof');
+$f=erased($valid);$f[7]=null;reject($f,'erasure journal absent');
+foreach([
+    ['STATUS','PREPARED'],['REQUEST_ID','uc116-erase:other'],['WORK_KIND','REVIEW'],
+    ['UUID_EVIDENCE','other'],['UUID_VALIDATION','other'],
+    ['COMPLETED_AT','2027-01-17 02:01:00'],
+    ['PAYLOAD_HASH',str_repeat('d',64)],
+] as [$field,$value]) {
+    $f=erased($valid);$f[7][$field]=$value;
+    reject($f,'erasure journal mismatch '.$field);
+}
+$f=erased($valid);$f[4]['DELETION_PROOF_HASH']=str_repeat('e',64);
+reject($f,'erasure proof hash is not bound to its journal');
 $f=$denied;$f[0]['PAGAMENT']='83.00';reject($f,'overpayment');
 $f=$denied;$f[0]['A_PAGAR']='1e3';reject($f,'scientific money');
 
