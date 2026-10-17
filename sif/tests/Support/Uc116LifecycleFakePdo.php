@@ -47,6 +47,13 @@ final class Uc116LifecycleStatement extends PDOStatement
             if($p[0]===$d->validation['UUID_VALIDATION'])$this->rows=[str_starts_with($q,'SELECT STATUS')?['STATUS'=>$d->validation['STATUS']]:$d->validation];
         }elseif(str_starts_with($q,'SELECT')&&str_contains($q,'FROM discount_evidence_hold')) {
             if($d->hold!==null)$this->rows=[$d->hold];
+        }elseif(str_starts_with($q,'SELECT')&&str_contains($q,"WHERE WORK_KIND='REVIEW' AND UUID_VALIDATION=?")) {
+            foreach($d->works as $work) {
+                if($work['WORK_KIND']==='REVIEW' && $work['UUID_VALIDATION']===$p[0]) {
+                    $this->rows[]=['UUID_EVIDENCE'=>$work['UUID_EVIDENCE'],'STATUS'=>$work['STATUS']];
+                }
+            }
+            $this->rows=array_slice($this->rows,0,2);
         }elseif(str_starts_with($q,'SELECT')&&str_contains($q,'FROM discount_evidence_work')) {
             if(isset($d->works[$p[0]]))$this->rows=[$d->works[$p[0]]];
         }elseif(str_starts_with($q,'SELECT STORAGE_REF')) {
