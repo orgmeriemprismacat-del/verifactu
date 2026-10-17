@@ -120,3 +120,20 @@ La branca #978, encara no fusionada, té **altres dependències temporals**: 6 h
 - Mode estricte no és un certificat operatiu: encara amb `code_ready=true` la sortida declara sempre `environment_verified=false` i `flags_activated=false`. Concurrència MySQL, Redsys/PAY, factura/fraccions, SMTP/AEAT i empaquetat físic continuen gates independents.
 
 **No s'ha efectuat cap merge/rebase, force, FTP, migració o flag.** No es promouen els 7 fitxers d'UC019 separadament a la branca antiga sense revisar el seu arbre de dependències; main n'és el propietari canònic. El test serveix per impedir un fals GO i preparar un forward-port final coherent.
+
+## Revalidació posterior del main viu — SUPERADA PARCIALMENT la fotografia @489c2bc
+
+Main ha avançat mentre aquest front treballava: **`66495067d3dc8b65868de3b5e1a017ceb46eca06`**. La base de la PR #1052 continua divergit de `8f3fcab39b89dcd67d9331b82b5fee90eb886b8e`; en aquesta reconsulta hi havia **139 commits per davant i 170 per darrere**, amb `mergeable=false`. Això **no** vol dir que el codi UC020d estigui incorporat: `CourseRegistrationPromotionGuard.php` de main continua amb blob `1fde33b90f89461e355f54431c254404bd96ab40`, anterior al nou cas d'ACUM1 sol.
+
+**Manifest main actual** `ec313701ccb289f3f2db05cade8525830b56fbe8`: 908 SIF / 124 WEB / 653 WEB-runtime; manifest del PR `d82b74382c824fe5681e01c259473331112f9501`: 900 SIF / 124 WEB / 653 WEB-runtime. S'han integrat quatre dependències fiscals SIF addicionals a main:
+
+- `src/Aeat/AeatRecipientCountryCatalog.php`
+- `src/Service/FiscalRecipientIdentificationBoundary.php`
+- `src/Service/FiscalTextXmlGuard.php`
+- `src/Service/SpanishNifControlDiagnostic.php`
+
+**La dada anterior «7 dependències de main absents» queda SUPERADA PARCIALMENT**: ara són **11**, de les quals 8 són SIF i 3 WEB. Continuen les tres entrades pròpies de #1052 que main encara no té. S'ha actualitzat el gate de paquet amb el baseline #66495067. El conjunt de 11 no autoritza copiar fitxers sense dependències ni colar versions anteriors del fiscal; el futur candidat ha de preservar el codi main complet del tall d'integració.
+
+**Canvis integrats per altres fronts confirmats:** la PR #1076 / UC-019 consta a main; UC-107/106 també han avançat. Les 11 dependències no són funcionalitat absent a main; només **absents a la branca antiga #1052**, que no es pot tractar com a paquet desplegable autònom. #978 continua sense merge; consultar el seu HEAD abans de transportar la prova de dues components.
+
+**No s'ha fet merge, rebase, force, FTP, DDL ni activacions**. Les proves de checkout MySQL, pagaments, factures i LIVE continuen diferides, no qualificades.
