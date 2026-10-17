@@ -74,6 +74,10 @@ foreach ([
 }
 foreach ([
     ['name'=>'noncumulative','promo'=>['acum'=>0]],
+    ['name'=>'ACUM string rather than validated integer','promo'=>['acum'=>'1']],
+    ['name'=>'fixed coupon increases current temporal net','promo'=>['mode'=>'FIXED','pct'=>null,'net_cents'=>9000]],
+    ['name'=>'unknown coupon ID','promo'=>['id'=>0]],
+    ['name'=>'fractional percentage not an integer','promo'=>['pct'=>10.0]],
     ['name'=>'unverified holder source','promo'=>['kind'=>'MEETING']],
     ['name'=>'wrong coupon row fingerprint','promo'=>['row_fingerprint'=>'bad']],
     ['name'=>'missing tariff proof','promo'=>['base_price_proof'=>null]],
