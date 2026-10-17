@@ -669,3 +669,18 @@ El contracte de només-lectura s'actualitza a 9 SELECT
 amb la mateixa exclusió de projeccions sensibles.
 **No executat amb Node ni amb MySQL real**;
 revisar primer DDL aprovada, permisos i entorn WEB.
+
+### No sobrescriure una resolució d'incident anterior
+
+La taula de rebuts admet `RESOLUTION_JSON` per conservar
+l'actuació de reconciliació. Un rebut en estat provisional
+amb aquesta columna ja emplenada és una situació inconsistent
+que **no autoritza a sobreescriure l'evidència**.
+El CLI només consulta `(RESOLUTION_JSON IS NULL) AS
+RESOLUTION_ABSENT` (no n'extrau ni publica el contingut) i
+requereix valor 1 per oferir l'avortament manual.
+L'`UPDATE` té addicionalment `RESOLUTION_JSON IS NULL`,
+de manera que una altra actuació no pot substituir silenciosament
+una resolució anterior. El cas queda per revisió manual;
+cap esborrat ni compensació automàtica.
+**Test de contracte preparat, no executat.**

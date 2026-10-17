@@ -25,12 +25,16 @@ has('no persistent MySQL operator session', "str_starts_with($config['host'], 'p
 has('invalid persistent session denied', "UC107_OPERATOR_PERSISTENT_CONNECTION_FORBIDDEN");
 has('named academic mutex acquisition', '$store->acquire($lock, 0)');
 has('under lock, exact receipt, no raw bearer, and channel',
-    'SELECT ACADEMIC_KEY,CHANNEL,PAYLOAD_HASH,STATUS,IDPAG,ID_INSC,(RETURN_TOKEN IS NULL) AS TOKEN_ABSENT');
+    'SELECT ACADEMIC_KEY,CHANNEL,PAYLOAD_HASH,STATUS,IDPAG,ID_INSC,(RETURN_TOKEN IS NULL) AS TOKEN_ABSENT,(RESOLUTION_JSON IS NULL) AS RESOLUTION_ABSENT');
 has('locked receipt has same academic key', 'hash_equals($lock, $lockedAcademic)');
 has('only tentative receipt states', "$status === 'STARTED'");
 has('reserved state must have valid IDPAG', "$status === 'ID_RESERVED' && $idpagValid");
 has('no ID_INSC on operator abort', '$id === null');
 has('token absence required before abort', '(int)$tokenAbsent === 1');
+has('previous reconciliation evidence must not be overwritten',
+    '(int)$resolutionAbsent === 1');
+has('previous resolution is only inspected for absence',
+    '(RESOLUTION_JSON IS NULL) AS RESOLUTION_ABSENT');
 has('no raw bearer bound into PHP', '$stmt->bind_result($lockedAcademic,$channel,$payloadHash,$status,$idpag,$id,$tokenAbsent)');
 has('recognized academic product channel required', "in_array($channel, ['CURS','USOC','TALLER','PACK','GRUP'], true)");
 has('only individual receipts can be manually aborted',
@@ -60,6 +64,8 @@ has('operator response separates product reconciliation',
     "'product_reconciliation_required'=>!$individualChannel");
 has('actor and reason attestation remains mandatory', "if (!$eligible || $actor === '' || $reason === ''");
 has('UPDATE requires no bearer', 'AND RETURN_TOKEN IS NULL');
+has('UPDATE must not overwrite previous resolution evidence',
+    'AND RESOLUTION_JSON IS NULL');
 has('same academic mutex rechecked before COMMIT', '$store->assertOwned($lock);');
 has('no PII/token in operator response', "'eligible_for_operator_abort'=>$eligible");
 order('academic lock / transaction / row lock / checks / optional mutation',

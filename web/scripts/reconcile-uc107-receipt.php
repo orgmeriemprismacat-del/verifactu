@@ -45,9 +45,9 @@ try {
     // The request hash was read before GET_LOCK. Under the same MySQL
     // transaction and academic lock, revalidate that the locked row still
     // names the original key; never act on a differently scoped attempt.
-    $stmt = $db->prepare('SELECT ACADEMIC_KEY,CHANNEL,PAYLOAD_HASH,STATUS,IDPAG,ID_INSC,(RETURN_TOKEN IS NULL) AS TOKEN_ABSENT FROM uc107_enrollment_receipt WHERE REQUEST_HASH=? FOR UPDATE');
+    $stmt = $db->prepare('SELECT ACADEMIC_KEY,CHANNEL,PAYLOAD_HASH,STATUS,IDPAG,ID_INSC,(RETURN_TOKEN IS NULL) AS TOKEN_ABSENT,(RESOLUTION_JSON IS NULL) AS RESOLUTION_ABSENT FROM uc107_enrollment_receipt WHERE REQUEST_HASH=? FOR UPDATE');
     if (!$stmt || !$stmt->bind_param('s', $hash) || !$stmt->execute()
-        || !$stmt->bind_result($lockedAcademic,$channel,$payloadHash,$status,$idpag,$id,$tokenAbsent)
+        || !$stmt->bind_result($lockedAcademic,$channel,$payloadHash,$status,$idpag,$id,$tokenAbsent,$resolutionAbsent)
         || !$stmt->fetch()) {
         throw new RuntimeException('UC107_OPERATOR_ATTEMPT_NOT_FOUND');
     }
@@ -84,6 +84,7 @@ try {
     $individualChannel = in_array($channel, ['CURS','USOC','TALLER'], true);
     $eligible = $stateShapeValid && $receiptShapeValid && $individualChannel
         && $id === null && (int)$tokenAbsent === 1
+        && (int)$resolutionAbsent === 1
         && (int)$count === 0;
     // A completed enrollment may have been recorded by another UC107
     // attempt under the SAME academic key but a different IDPAG. Checking
@@ -137,7 +138,8 @@ try {
         $resolution = json_encode(['actor'=>$actor,'reason'=>$reason,'action'=>'ABORT_WITHOUT_ENROLLMENT'], JSON_THROW_ON_ERROR);
         $stmt = $db->prepare("UPDATE uc107_enrollment_receipt SET STATUS='RECONCILED_ABORTED',RESOLUTION_JSON=?,UPDATED_AT=CURRENT_TIMESTAMP(6) " .
             "WHERE REQUEST_HASH=? AND ACADEMIC_KEY=? AND IDPAG <=> ? " .
-            "AND STATUS IN ('STARTED','ID_RESERVED') AND ID_INSC IS NULL AND RETURN_TOKEN IS NULL");
+            "AND STATUS IN ('STARTED','ID_RESERVED') AND ID_INSC IS NULL " .
+            "AND RETURN_TOKEN IS NULL AND RESOLUTION_JSON IS NULL");
         // Bind NULL as NULL for STARTED; compare IDPAG null-safely to the
         // locked row to prevent retiring a different receipt incarnation.
         $stmt->bind_param('ssss',$resolution,$hash,$lock,$idpag);
