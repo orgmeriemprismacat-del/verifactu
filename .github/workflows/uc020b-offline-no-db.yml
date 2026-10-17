@@ -9,6 +9,12 @@ on:
       - 'sif/config/uc020b-*.php'
       - 'sif/public/api/discount-sensitive/**'
       - 'web/inc/UC020b*.php'
+      - 'web/ajax/enviarInscripcio.php'
+      - 'web/js1619773569/mostrarInscripcions.min.js'
+      - 'web/inc/CourseRegistrationPriceGuard.php'
+      - 'web/inc/CourseRegistrationDevActivation.php'
+      - 'sif/src/Service/ResolvedInvoiceVisibilityPolicy.php'
+      - 'sif/tests/Unit/ResolvedInvoiceVisibilityPolicyTest.php'
       - 'web/inc/Uc107EnrollmentMutex.php'
       - 'web/inc/Uc107ConfirmationTokenV2.php'
       - 'web/tests/uc107_mutex_raw_lookup_offline_test.php'
@@ -75,6 +81,8 @@ jobs:
           set -euo pipefail
           for file in \
             web/inc/UC020bPendingEnrollmentWriter.php \
+            web/ajax/enviarInscripcio.php \
+            sif/src/Service/ResolvedInvoiceVisibilityPolicy.php \
             web/inc/UC020bPendingSchemaReadiness.php \
             web/inc/UC020bPendingStageRecovery.php \
             web/ajax/requestSensitiveDiscountPendingEnrollment.php \
@@ -104,6 +112,18 @@ jobs:
           set -euo pipefail
           node --check intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs
           node intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs
+
+      - name: Shared WEB checkout JS parse (ACUM and UC116 unchanged)
+        run: |
+          set -euo pipefail
+          node --check web/js1619773569/mostrarInscripcions.min.js
+
+      - name: Exact UC116 and universal payment fence offline contracts
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc116-review-retention-pure.php
+          php sif/tests/run-uc116-documentary-payment-gate-pure.php
+          php sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php
 
       - name: Existing UC-107 mutex and V2 crypto dependencies (no DB)
         run: |
