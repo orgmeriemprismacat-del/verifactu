@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-17 · Visibilitat de descomptes i inscripcions històriques (UC-116)
+
+- [DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17](DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17.md): **ACORDADA FUNCIONALMENT** per la responsable. Gestió i Facturació consulten el descompte de la inscripció des de Consulta alumne; els descomptes històrics apareixen també a la validació de descomptes, encara sense `UC116_DOC`. La consulta de `TIPUS_DESC/VALID_DESC` del WEB no atorga dret a llegir documents, decidir ni cobrar. Implementació de lectura en branca, sense tests d'entorn o desplegament; rols reals mapejats per configuració de mínim privilegi.
+
+**Estat separat:** decisió versionada en la branca candidata; no considerada present a `main` fins a la integració expressa. Les decisions no resoltes de retenció final de mes i document mínim per categoria continuen sense canvis.
+
 ## 2026-10-17 · Conciliació de decisions aprovades UC-069, UC-087 i UC-088
 
 **Conciliació documental additiva sobre main@317227afd4fd13697b0b879838a5ec6f98861fbf.** Es preserva íntegrament el registre anterior; les decisions originàries de #944, #942 i #961 queden indexades a main sense considerar fusionades les PR funcionals ni aprovar noves classificacions fiscals.

@@ -15,6 +15,8 @@ else {
 		$_SESSION['csrf_alumnes_lifecycle'] = bin2hex(random_bytes(32));
 	}
 	$csrfAlumnesLifecycle = $_SESSION['csrf_alumnes_lifecycle'];
+    require_once __DIR__ . '/UC116DiscountSummaryAccess.php';
+    $csrfUc116DiscountSummary = UC116DiscountSummaryAccess::csrfToken();
 ?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
@@ -23,6 +25,7 @@ else {
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfAlumnesLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
+        <meta name="csrf-token-uc116-discount-summary" content="<?php echo htmlspecialchars($csrfUc116DiscountSummary, ENT_QUOTES, 'UTF-8'); ?>">
 
 		<title>Consulta / Modifica alumne | Intranet</title>
 
@@ -72,6 +75,10 @@ else {
 		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=1.1"></script>
 <?php } ?>
 		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
+        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-1"></script>
+        <nav aria-label="Consulta de descomptes" style="position:absolute;right:1rem;top:.25rem;z-index:2">
+            <a href="/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
+        </nav>
 	</body>
 </html>
 <?php } ?>
