@@ -35,6 +35,49 @@ final class GiftRedemptionServiceTest
         Assert::same('ACTIVE', (string) $db->query('SELECT STATUS FROM commercial_entitlement')->fetchColumn());
     }
 
+    public function testPreviewRejectsGiftWhoseOriginalIssueEventIsAbsent(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $db->exec("DELETE FROM commercial_entitlement_event WHERE ACTION='ISSUE'");
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->service()->preview($db, $code, $holder);
+        }, 409);
+
+        Assert::same('ACTIVE',
+            (string) $db->query('SELECT STATUS FROM commercial_entitlement')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event
+             WHERE ACTION IN ('RESERVE','CONSUME')"
+        )->fetchColumn());
+    }
+
+    public function testPreviewRejectsAmbiguousDuplicateOriginalIssueEvent(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $row = $db->query(
+            'SELECT UUID_ENTITLEMENT, ORIGIN_UUID_OPERATION, IDEMPOTENCY_KEY, ISSUED_AT
+             FROM commercial_entitlement'
+        )->fetch(\PDO::FETCH_ASSOC);
+        CanonicalGiftEventFixture::seed(
+            $db,
+            (string) $row['UUID_ENTITLEMENT'],
+            (string) $row['ORIGIN_UUID_OPERATION'],
+            hash('sha256', $code),
+            (string) $row['IDEMPOTENCY_KEY'],
+            (string) $row['ISSUED_AT']
+        );
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->service()->preview($db, $code, $holder);
+        }, 409);
+
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event
+             WHERE ACTION IN ('RESERVE','CONSUME')"
+        )->fetchColumn());
+    }
+
     public function testRedeemConsumesGiftOnceForMaterializedEnrollmentWithoutNewCharge(): void
     {
         [$db, $code, $holder, $destination] = $this->fixture(true);
