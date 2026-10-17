@@ -99,7 +99,10 @@ small{color:#555}
   const setStatus = (message) => { output.textContent = message; };
   const clearEvidence = () => { previewHash = null;previewUuid = null;downloadedHash = null;submitRequestId = null;button.disabled = true;download.disabled = true;reviewed.checked = false;reviewed.disabled = true; };
   const reset = () => { clearEvidence();resolveRequestId = null;resolveIntent = null; };
-  uuid.addEventListener('input',reset);
+  uuid.addEventListener('input',()=>{
+    if(resolveRequestId!==null){clearEvidence();setStatus('La decisió anterior és incerta; reconcilia el mateix expedient abans de canviar-lo.');}
+    else reset();
+  });
   for (const control of [opUuid,subjectParty,documentaryType]) {
     control.addEventListener('input',()=>{intakeRequestId=null;});
     control.addEventListener('change',()=>{intakeRequestId=null;});
@@ -140,6 +143,10 @@ small{color:#555}
   }
   async function createCase() {
     if(busy)return;
+    if(resolveRequestId!==null){
+      setStatus('Hi ha una decisió pendent de reconciliar. No obris un altre expedient en aquesta sessió.');
+      return;
+    }
     busy=true;requestButton.disabled=true;
     try {
       if(!intakeRequestId)intakeRequestId=crypto.randomUUID();
