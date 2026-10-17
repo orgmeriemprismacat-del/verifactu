@@ -87,8 +87,12 @@ final class UC116SecretaryAccess
         }
         $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
         $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-        if (!preg_match('/^intranet(?:-dev|-pre)?\.prisma\.cat$/D', $host)
-            || ($origin !== '' && !hash_equals('https://'.$host, strtolower($origin)))) {
+        $expected = trim((string) (getenv('SIF_UC116_INTRANET_ORIGIN') ?: ''));
+        // No production-domain fallback in DEV/PRE; the host binding is configured per deployment.
+        if (!in_array($expected, ['https://intranet-dev.prisma.cat',
+            'https://intranet-pre.prisma.cat'], true)
+            || !hash_equals($expected, 'https://' . $host)
+            || ($origin !== '' && !hash_equals($expected, strtolower($origin)))) {
             throw new \RuntimeException('UC116_SAME_ORIGIN_REQUIRED', 403);
         }
     }
