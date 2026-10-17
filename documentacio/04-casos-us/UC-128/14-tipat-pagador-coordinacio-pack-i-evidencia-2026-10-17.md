@@ -57,3 +57,11 @@ Els fitxers PHP de negoci i runners rellevants s'han comprovat amb `git hash-obj
 - **AJORNAT EXPRESSAMENT**: validació geogràfica externa de coherència CP/població, propostes normalitzades i propagació de discrepàncies. No confondre ajornament amb camp obligatori absent.
 
 **Conclusions:** fase mínima UC-128 reforçada i implementada en les candidates propietàries, **sense fusionar a main**. Resta integració coherent i revalidació de la cadena, decisions fiscals de variants i proves de l'entorn posterior. **UC-128 GLOBAL PARCIAL / NO-GO**. Cap merge, rebase, desplegament, FTP, SQL, dades reals, secrets ni flags.
+
+## Addenda · límit del fallback CURS contrastat amb el worker actual
+
+**Main reconsultat** `e3d5c96187f775ad2e154fab5a8975ff9ccbfcda`. `sif/scripts/process-redsys-callback-queue.php@8d05b39845751d936058ed3b21fbce33f5613c08` construeix `RedsysCourseSettlementHandler` sobre `RedsysCourseInvoiceService`. `RedsysCoursePaymentIntentService@120b9152edd9351a20370314e3f23589eb877171` exigeix `CourseBillingConfirmationPolicy::normalize`, assigna `confirmed_billing/declared_payer/billing_confirmed_at` al context, i el desa en la nova intenció. `RedsysCourseSettlementHandler@4e017c7c3ad8da5db3d1f7f2ae28358310894e74` treballa sobre el snapshot signat/frozen i delega l'emissió al servei canònic.
+
+**Diferència important:** `LegacyCourseInvoicePayloadBuilder@84e74296781706bf9a029667448b5d601957c046` preserva fallback a les dades acadèmiques si no hi ha `confirmed_billing`, i `RedsysCourseInvoiceService@fe1dabfcd694cc8cdea72980c795b6af461d4b2b` encara declara el mètode públic històric `issueFromValidatedNotification`. El worker canònic inspeccionat **no crida aquest mètode públic legacy**: fa servir `issueFromIntentSnapshot` a través del settlement. Això **redueix el risc de la nova intenció**, però no demostra per si sol la inexistència de consumidors històrics/externs. No retirar-lo ni obligar confirmació retroactiva sense decisió i revisió de les ordres pendents. La via fiscal legacy roman **PENDENT DE DETERMINAR**, no es classifica com a absent ni com a provada E2E.
+
+Aquesta és **revisió estàtica PASS de la connexió dels símbols**, no execució del worker, MySQL o Redsys. Manté NO-GO d'integració/entorn i no altera el codi.
