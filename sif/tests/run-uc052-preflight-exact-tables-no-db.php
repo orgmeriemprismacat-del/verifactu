@@ -118,6 +118,26 @@ final class FakeStatement {
         if ($this->mode === 'index' && $mode === \PDO::FETCH_ASSOC) {
             if ($this->table === getenv('UC052_MISSING')) { return []; }
             $defect = (string) (getenv('UC052_INDEX_DEFECT') ?: '');
+            if ($this->table !== 'redsys_callback_queue') {
+                $uniqueIndexes = [
+                    'redsys_payment_intent' => ['DS_ORDER', 'missing_intent_order', 'nonunique_intent_order', ''],
+                    'redsys_notifications' => ['DS_ORDER', 'missing_notification_order', 'nonunique_notification_order', ''],
+                    'redsys_signed_callback_evidence' => [
+                        'DS_ORDER,PAYLOAD_HASH', 'missing_evidence_order_hash',
+                        'nonunique_evidence_order_hash', 'wrong_evidence_order_hash',
+                    ],
+                ];
+                if (!isset($uniqueIndexes[$this->table])) { return []; }
+                [$columns, $missing, $notUnique, $wrongOrder] = $uniqueIndexes[$this->table];
+                if ($defect === $missing) { return []; }
+                if ($wrongOrder !== '' && $defect === $wrongOrder) {
+                    $columns = 'PAYLOAD_HASH,DS_ORDER';
+                }
+                return [[
+                    'INDEX_COLUMNS' => $columns,
+                    'IS_NON_UNIQUE' => $defect === $notUnique ? '1' : '0',
+                ]];
+            }
             $rows = [];
             if ($defect !== 'missing_unique') {
                 $rows[] = [
@@ -196,6 +216,13 @@ $cases = [
     ['composite-only unique notification index', '', 'test', false, '', 'composite_unique'],
     ['missing due index', '', 'test', false, '', 'missing_due'],
     ['due index wrong column order', '', 'test', false, '', 'wrong_due'],
+    ['missing unique intent DS_ORDER', '', 'test', false, '', 'missing_intent_order'],
+    ['nonunique intent DS_ORDER', '', 'test', false, '', 'nonunique_intent_order'],
+    ['missing unique notification DS_ORDER', '', 'test', false, '', 'missing_notification_order'],
+    ['nonunique notification DS_ORDER', '', 'test', false, '', 'nonunique_notification_order'],
+    ['missing unique signed evidence order/hash', '', 'test', false, '', 'missing_evidence_order_hash'],
+    ['signed evidence UNIQUE wrong order', '', 'test', false, '', 'wrong_evidence_order_hash'],
+    ['nonunique signed evidence order/hash', '', 'test', false, '', 'nonunique_evidence_order_hash'],
     ['foreign key to notification absent', '', 'test', false, '', '', 'missing_notification_fk'],
     ['foreign key to wrong notification table', '', 'test', false, '', '', 'wrong_notification_fk'],
     ['foreign key to intent absent', '', 'test', false, '', '', 'missing_intent_fk'],
@@ -275,7 +302,24 @@ try {
             && ($throw || substr_count((string) $events, 'prepare-columns') === 1)
             && $columnCalls === ($throw ? [] : ['redsys_payment_intent', 'redsys_payment_intent_revocation', 'redsys_notifications', 'redsys_callback_queue', 'redsys_signed_callback_evidence'])
             && ($throw || substr_count((string) $events, 'prepare-indexes') === 1)
-            && $indexCalls === ($throw ? [] : ['redsys_callback_queue'])
+            && $indexCalls === ($throw ? [] : [
+                'redsys_callback_queue',
+                'redsys_payment_intent',
+                'redsys_notifications',
+                'redsys_signed_callback_evidence',
+            ])
+            && ($throw || ($checks['redsys_payment_intent_unique_order'] ?? null)
+                === ($missing !== 'redsys_payment_intent'
+                    && !in_array($indexDefect, ['missing_intent_order', 'nonunique_intent_order'], true)))
+            && ($throw || ($checks['redsys_notifications_unique_order'] ?? null)
+                === ($missing !== 'redsys_notifications'
+                    && !in_array($indexDefect, ['missing_notification_order', 'nonunique_notification_order'], true)))
+            && ($throw || ($checks['redsys_signed_evidence_unique_order_hash'] ?? null)
+                === ($missing !== 'redsys_signed_callback_evidence'
+                    && !in_array($indexDefect, [
+                        'missing_evidence_order_hash', 'wrong_evidence_order_hash',
+                        'nonunique_evidence_order_hash',
+                    ], true)))
             && ($throw || substr_count((string) $events, 'prepare-fks') === 1)
             && $fkCalls === ($throw ? [] : ['redsys_callback_queue'])
             && ($throw || ($checks['redsys_callback_queue_fk_notification'] ?? null)
