@@ -1,0 +1,69 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "pr": 1082,
+  "scope": "Native offline PHP regression of actual canonical student shell and authentication helper, with synthetic Moodle/secret/private code dependencies and no external services.",
+  "base_main_sha": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "actual_git_source_blobs": {
+    "intranet-alumne/meus-cursos.php": "6a4f1d75ba1f8bb90d51cf2627984c7fdd392050",
+    "intranet-alumne/inc/Uc106StudentShellAuth.php": "2011221a34cd53643c4a2478e5c535342dcf2477"
+  },
+  "committed_test_blobs": {
+    "intranet-alumne/tests/uc106_shell_auth_status_no_db.php": "7ece7fb4d8a61f55fe307ac25cb7a76bae18f746",
+    "intranet-alumne/tests/uc106_shell_http_native_test.py": "9b050eb7fd19afd4635499e0a636e141cfccedbd"
+  },
+  "execution": {
+    "php_cli": "8.4.24",
+    "php_syntax": {
+      "shell": "PASS (php -l)",
+      "shell_auth_helper": "PASS (php -l)",
+      "auth_test": "PASS (php -l)"
+    },
+    "python_syntax": "PASS (python3 -m py_compile uc106_shell_http_native_test.py)",
+    "native_php_runs": [
+      {
+        "command": "php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+        "pass": 25,
+        "fail": 0,
+        "stdout": "UC106 actual helper / synthetic principal: 25 PASS / 0 FAIL"
+      },
+      {
+        "command": "python3 intranet-alumne/tests/uc106_shell_http_native_test.py",
+        "pass": 134,
+        "fail": 0,
+        "stdout": "UC106 real canonical PHP shell, isolated dependencies: 134 PASS / 0 FAIL"
+      }
+    ],
+    "total_native_assertions": {
+      "pass": 159,
+      "fail": 0
+    }
+  },
+  "real_file_integrity": "Both actual PHP production file bytes and both native test files had local git hash-object SHA exactly equal to the GitHub blob SHA shown above.",
+  "scenarios": [
+    "Authenticated student GET in development/test/preproduction",
+    "Public HTML payment navigation available under Moodle principal",
+    "Hard-coded production-only JavaScript absent outside production",
+    "POST/PUT/DELETE/HEAD/PATCH denied with 405 before Moodle bootstrap, without login redirect",
+    "Moodle principal 401 vs arbitrary 403/404/500/503 mapped safely to 503 and Secretary recovery",
+    "Private code root absent or inside public portal denied",
+    "Unknown/malformed SIF_ENV fails closed without Moodle/bootstrap/login loop",
+    "Historic production and unset SIF_ENV compatibility and login gate preserved",
+    "UC107 optional course-confirmation JavaScript follows its flag",
+    "Existing boolean-only helper calling convention preserved",
+    "Private helper missing or symlink resolving to public portal denied"
+  ],
+  "limitations": [
+    "No installed Moodle or live HTTP sessions",
+    "No WEB MySQL database, DDL, grants or verified real binding",
+    "No SMTP, PAY/SIF, Redsys, AEAT, web browser, E2E or concurrency",
+    "Fixtures use PHP CLI processes with synthetic Moodle principals; assertions do not prove host runtime readiness",
+    "CI workflow still requires independent step execution; local PASS is not a CI green signal"
+  ],
+  "environment_mutation": false,
+  "merge": false,
+  "deploy": false,
+  "ftp": false,
+  "flag_activation": false,
+  "sql_execution": false
+}

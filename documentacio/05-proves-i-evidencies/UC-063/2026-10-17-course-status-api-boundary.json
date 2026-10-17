@@ -1,0 +1,97 @@
+{
+  "schema": "prisma.uc063.course-status-http-boundary/1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_reviewed": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+  "candidate_branch": "audit/uc063-status-request-identity-20261016",
+  "candidate_pr": 1019,
+  "exact_git_blob_shas": {
+    "sif/public/api/redsys/course-status.php": "899a4792bc6b3bb5abe986a217b1a0d568fcba68",
+    "sif/tests/run-uc063-course-status-boundary-no-db.php": "3cd7a4721774adb0a941b178cf2559d35bfaf155",
+    "sif/src/Service/RedsysCoursePaymentStatusService.php": "9382c59182d32a516ba325e37f96e893ac961d36",
+    "sif/tests/run-uc063-course-status-offline.php": "1c1470bf7aaebb8b9593988786d142e051c25ba8",
+    "sif/tests/run-uc063-signed-status-probe.php": "a0864c588630e535652aa743d498915e28894ace",
+    "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php": "8817a5269fa17917c4d3b1e4c961f74b51c249a0",
+    "sif/tests/run-uc063-mysql-races.php": "31e29d4f95d973b3b82dc32241e049b9178651eb",
+    ".github/workflows/uc063-offline-idempotency.yml": "b56f0c481f0a2277e85d3b0607f3c47edca6d2ba"
+  },
+  "executed": [
+    {
+      "kind": "php_8.4.24_real_complete_endpoint",
+      "source": "sif/public/api/redsys/course-status.php",
+      "sha_matches_github": true,
+      "lint": "PASS",
+      "environment": "Local temporary isolated synthetic autoload/config; no external DB, secrets or network",
+      "runner": "sif/tests/run-uc063-course-status-boundary-no-db.php",
+      "runner_sha_matches_github": true,
+      "runner_lint": "PASS",
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "cases": [
+        "missing-autoload",
+        "missing-config",
+        "autoload-exception",
+        "invalid-config",
+        "pdo-error",
+        "unavailable",
+        "wrong-method",
+        "unauthorized",
+        "forbidden",
+        "invalid-json"
+      ],
+      "assertions": [
+        "HTTP statuses 500,503,405,401,403,422 as applicable",
+        "machine readable JSON with ok=false",
+        "no dummy secret or temp path disclosed",
+        "synthetic mock sources cleaned after run",
+        "autoload and config require warnings suppressed; wrong config type maps to generic JSON error"
+      ],
+      "limits": "Endpoint file was executed byte-for-byte; HMAC authenticator, PDO driver and bank are synthetic mocks and NOT real integrations."
+    },
+    {
+      "kind": "static_checks_exact_github_blobs",
+      "result": "PASS",
+      "passed": 28,
+      "failed": 0,
+      "limits": "Source structure and workflow wiring only, not executable native service tests."
+    }
+  ],
+  "known_other_owner_code_gap": {
+    "file": "sif/src/Service/RedsysPaymentIntentService.php",
+    "main_blob": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a",
+    "pr852_blob": "93f879c02d7b0eee68340fadcd65c004bb42fe1c",
+    "pr976_blob": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a",
+    "methods": [
+      "dsOrder(mixed)",
+      "optionalPositiveInt(mixed)",
+      "nullableInt(mixed)"
+    ],
+    "examples": [
+      "integer DS_ORDER 1234 silently converted to string",
+      "floating IDPAG 12.0 accepted as 12",
+      "string IDPAG 0012 accepted as 12",
+      "boolean true accepted as IDPAG 1",
+      "oversized decimal may saturate PHP_INT_MAX"
+    ],
+    "status": "OPEN_DEPENDENCY_OTHER_PR_OWNER_NOT_IMPLEMENTED_HERE",
+    "owner_prs": [
+      852,
+      976
+    ],
+    "required": "Typed validation and no-coercion tests before SQL, coordinate existing other PRs."
+  },
+  "not_executed": [
+    "full canonical service class with actual repository dependencies",
+    "MySQL 8 guarded isolated 15-case suite",
+    "real HTTP HMAC and TLS",
+    "Redsys bank sandbox",
+    "fiscal worker and invoice/payment effects",
+    "mail, PDF, QR, AEAT, deployment"
+  ],
+  "external_operations_done": [],
+  "main_changed": false,
+  "merged": false,
+  "deployed": false,
+  "conclusion": "Published endpoint code candidate with exact source 10/10 PHP CLI isolated boundary tests and lint. Shared generic creator identity remains in #852/#976, main integration and E2E pending."
+}

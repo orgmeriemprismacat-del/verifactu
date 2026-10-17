@@ -28,12 +28,16 @@ class PagamentCursAutomatic {
       $connexio = new ConnexioBBDDSTMT();
    	$connexio->connectarBD();
 
-      $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')";
+      $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
+         AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> 'T')
+         AND NOT EXISTS (SELECT 1 FROM inscripcions AS other
+                         WHERE other.IDPAG = inscripcions.IDPAG
+                           AND other.ID <> inscripcions.ID)";
 		$stmt=$connexio->prepare($cnsInsc);
 		$stmt->bind_param("s", $idPag);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() == 1 ) {
+		if ( $stmt->num_rows == 1 ) {
 			$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc);
 			$stmt->fetch();
          require_once 'Text.php';
@@ -108,7 +112,7 @@ class PagamentCursAutomatic {
             $this->dataf = null;
          }
 		}
-      else if ( $stmt->num_rows() > 1 ) {
+      else if ( $stmt->num_rows > 1 ) {
          throw new Exception('',1512);
 		}
       else {
@@ -304,7 +308,7 @@ class PagamentCursAutomatic {
         $stmt->bind_param("i", $idInsc);
         $stmt->execute();
         $stmt->store_result();
-        if ( $stmt->num_rows() == 1 ) {
+        if ( $stmt->num_rows == 1 ) {
           $recentTitulat = 1;
         }
         $connexio->closeStmt();
@@ -319,7 +323,7 @@ class PagamentCursAutomatic {
             if ( $recentTitulat == 1 )
                $vistaPag .= $this->__mostrarPagamentTargeta(1);
             else
-               $vistaPag .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>";
+               $vistaPag .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades per completar el pagament de la inscripció.</p>";
          }
          else {
             $vistaPag .= $this->__mostrarPagamentTargeta(1);
@@ -374,7 +378,7 @@ class PagamentCursAutomatic {
          $stmt->bind_param("i", $idInsc);
          $stmt->execute();
          $stmt->store_result();
-         if ( $stmt->num_rows() == 1 ) $recentTitulat = 1;
+         if ( $stmt->num_rows == 1 ) $recentTitulat = 1;
          $connexio->closeStmt();
          $connexio->desconectarBD();
       }
@@ -394,8 +398,7 @@ class PagamentCursAutomatic {
       )
         $mostrar .= $this->__mostrarPagamentTargeta(2);
       else if ($this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 1 )
-        $mostrar .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el
-        procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>";
+        $mostrar .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades per completar el pagament de la inscripció.</p>";
 
       $mostrar .= $this->__modalError();
 
@@ -499,7 +502,18 @@ class PagamentCursAutomatic {
       }
 
       $mostrar = '';
-      if ( $this->validDesc == 1 ) {
+      $uc019DeniedView = false;
+      if (in_array((int) $this->tipusDesc, [0, 1], true)
+          && (int) $this->validDesc === 2) {
+         // Only the active DEV SIF checkout may present a rejected USOC
+         // enrollment. An usoc2 handoff was checked by the AJAX selector;
+         // the WEB POST and SIF independently reread the immutable offer.
+         require_once __DIR__ . '/inc/Uc019DeniedWebOfferGuard.php';
+         $uc019DeniedView = Uc019DeniedWebOfferGuard::mayDisplay(
+            (int) $this->tipusDesc, (int) $this->validDesc
+         );
+      }
+      if ($this->validDesc == 1 || $uc019DeniedView) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
@@ -561,6 +575,18 @@ class PagamentCursAutomatic {
       	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
             $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
       	$mostrar = str_replace($names_template, $names_function, $msg);
+         if ($uc019DeniedView) {
+            // The user sees the complete WEB price and must actively
+            // reconfirm the offer during the separate billing step.
+            // The browser has no authority to change the frozen price.
+            $kind = (int) $this->tipusDesc === 1
+               ? 'tarifa Alumne PrisMa' : 'tarifa ordinària';
+            $mostrar = '<p>La sol·licitud de descompte USOC ha estat denegada. '
+               . 'Se t\'ofereix la ' . $kind
+               . ' i l\'import complet és a càrrec teu. '
+               . 'Revisa les dades i l\'import abans de confirmar.</p>'
+               . $mostrar;
+         }
       }
 
    	return $mostrar;

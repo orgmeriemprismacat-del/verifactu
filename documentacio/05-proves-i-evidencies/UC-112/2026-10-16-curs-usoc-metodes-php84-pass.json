@@ -1,0 +1,69 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-16",
+  "branch": "integration/uc112-course-usoc-uc063-order-20261016",
+  "baseline_main": "f3fb5bfca3583fc6964a29643a91b7830b34b5c3",
+  "candidate_course_service_blob": "feb885e16323a0910437b066a2b7553d997af254",
+  "exact_test_blob": "3870ef81607cea158b7f018bab2aee55bf424fc9",
+  "test_path": "sif/tests/Unit/Uc112CourseUsocExpiryTest.php",
+  "methods_tested": [
+    "assertPrePayIntentReusable",
+    "futureUtcExpiry",
+    "existingIntentResult",
+    "reuseUsocIntent",
+    "canonicalJson",
+    "canonicalize",
+    "isList",
+    "dsOrder",
+    "amountEquals",
+    "cents"
+  ],
+  "setup": "Exact unmodified source text of 10 relevant private methods extracted from candidate service; a reconstructed enclosing PHP class uses equivalent minimal RedsysNotificationRepository, SifException and Assert helpers. All 24 test methods loaded from exact Git blob. NO commercial constructor side effects.",
+  "local_runtime": "PHP 8.4.24 CLI",
+  "runs": [
+    {
+      "timezone": "UTC",
+      "passed": 24,
+      "failed": 0
+    },
+    {
+      "timezone": "Europe/Madrid",
+      "passed": 24,
+      "failed": 0
+    },
+    {
+      "timezone": "Asia/Tokyo",
+      "passed": 24,
+      "failed": 0
+    }
+  ],
+  "total_pass": 72,
+  "total_fail": 0,
+  "syntax": "php -l PASS (extracted course methods and exact test source, minimal helpers, offline runner)",
+  "other_isolated_contract": {
+    "php": "8.4.24",
+    "passed": 25,
+    "failed": 0,
+    "focus": "UTC strict date + DS_ORDER/EUR/terminal pure invariant reproduction"
+  },
+  "critical_limitations": [
+    "The complete 46-kB RedsysCoursePaymentIntentService.php was not run as an executable class; only the 10 relevant method bodies extracted literally",
+    "Supporting repository, Assert and exception classes used equivalent narrow stand-ins",
+    "createForPayCheckout full orchestration including legacy snapshot, locks and billing confirmation was not invoked",
+    "No actual MySQL driver, Redsys signature, callback, enrollment mutation, invoice or fiscal records",
+    "GitHub Actions currently failure with steps=[]: no CI execution evidence",
+    "PHP 8.2 not run locally"
+  ],
+  "classification": "METHOD_LEVEL_OFFLINE_PASS; NOT_FULL_SERVICE_OR_E2E",
+  "production_untouched": [
+    "sif/src/Service/RedsysGroupPaymentIntentService.php",
+    "sif/src/Service/RedsysPackPaymentIntentService.php"
+  ],
+  "pending": [
+    "PHP 8.2 full suite",
+    "PHP 8.4 full suite including #960 recovery unit",
+    "MySQL 8 real concurrency",
+    "signed Redsys callbacks and REVIEW",
+    "WEB/PAY DEV/PRE end-to-end"
+  ]
+}

@@ -8,6 +8,22 @@ use Prisma\Sif\Exception\SifException;
 
 final class UsocIntentSnapshotValidator
 {
+    public function validateFrozenForEmission(array $snapshot): void
+    {
+        $payment = $snapshot['payment'] ?? null;
+        $inscription = $snapshot['inscription'] ?? null;
+        $usoc = $snapshot['usoc'] ?? null;
+        if (!is_array($payment) || !is_array($inscription) || !is_array($usoc)) {
+            throw SifException::conflict('USOC invoice requires frozen trusted intent components');
+        }
+        $idpag = $this->positiveInt($payment['idpag'] ?? null, 'payment.idpag');
+        $source = $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID');
+        if (!is_string($usoc['student_amount'] ?? null)) {
+            throw SifException::conflict('USOC frozen student amount is missing');
+        }
+        $this->validate($snapshot, $idpag, (string) $source, $usoc['student_amount']);
+    }
+
     public function validate(array $snapshot, ?int $idpag, string $sourceId, string $expectedAmount): void
     {
         if ($idpag === null) {
@@ -107,13 +123,68 @@ final class UsocIntentSnapshotValidator
             );
         }
 
-        // positiveMoney already rejects zero, sub-cent values and invalid amounts.
+        // Both a normal USOC affiliate and an entity-financed enrollment
+        // may carry TIPUS_DESC=4. Only the explicit WEB classification may
+        // authorize a second payer on a frozen bank intent.
+        if (($snapshot['usoc_checkout_model'] ?? null) !== UsocCheckoutModelPolicy::ENTITY_FINANCING
+            || ($inscription['USOC_PAYMENT_MODEL'] ?? null) !== UsocCheckoutModelPolicy::ENTITY_FINANCING
+        ) {
+            throw SifException::conflict('USOC funded intent lacks explicit entity-financing classification');
+        }
+
+        $contractRef = $usoc['contract_ref'] ?? null;
+        if (!is_string($contractRef) || trim($contractRef) === ''
+            || strlen($contractRef) > 180
+        ) {
+            throw SifException::conflict('USOC funded intent lacks a contractual pricing reference');
+        }
+        $approvalRef = $usoc['approval_ref'] ?? null;
+        if (!is_string($approvalRef) || trim($approvalRef) === ''
+            || strlen($approvalRef) > 180
+        ) {
+            throw SifException::conflict('USOC funded intent has no approved commercial price evidence');
+        }
+        $priceId = $this->positiveInt($course['ID_PREU'] ?? null, 'course.ID_PREU');
+        if ($priceId !== $this->positiveInt($usoc['price_id'] ?? null, 'usoc.price_id')) {
+            throw SifException::conflict('USOC frozen pricing belongs to another course price');
+        }
+
+        foreach (['base_amount', 'discount_amount', 'contract_amount',
+                    'student_amount', 'entity_amount'] as $field) {
+            if (!is_string($usoc[$field] ?? null)) {
+                throw SifException::conflict('USOC funded intent lacks exact frozen amount ' . $field);
+            }
+        }
+        try {
+            $approved = UsocFundedCourseAmounts::split(
+                $usoc['base_amount'],
+                $usoc['discount_amount'],
+                $usoc['student_amount']
+            );
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::conflict('USOC funded intent has invalid contractual amounts');
+        }
+        foreach (['base_amount', 'discount_amount', 'contract_amount',
+                    'student_amount', 'entity_amount'] as $field) {
+            if ($approved[$field] !== $usoc[$field]) {
+                throw SifException::conflict('USOC frozen pricing does not reconcile: ' . $field);
+            }
+        }
     }
 
     private function positiveInt(mixed $value, string $field): int
     {
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid Redsys USOC ' . $field);
+        }
         $normalized = trim((string) $value);
-        if ($normalized === '' || !ctype_digit($normalized) || (int) $normalized <= 0) {
+        $digits = ltrim($normalized, '0');
+        $maximum = (string) PHP_INT_MAX;
+        // Check the decimal text before casting: PHP saturates overflowing
+        // strings, which could make distinct enrollment/payment IDs compare equal.
+        if ($normalized === '' || !ctype_digit($normalized) || $digits === ''
+            || strlen($digits) > strlen($maximum)
+            || (strlen($digits) === strlen($maximum) && strcmp($digits, $maximum) > 0)) {
             throw SifException::validation('Invalid Redsys USOC ' . $field);
         }
 

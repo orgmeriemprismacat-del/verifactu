@@ -1,0 +1,113 @@
+{
+  "uc": "UC-107",
+  "version": 3,
+  "status": "PREPARED_DISABLED_NOT_DEPLOYED",
+  "portal_public_files": [
+    "meus-cursos.php",
+    "pagaments-cursos.php",
+    "ajax/cursos/obtenirUrlConfirmacio.php",
+    "js/course-confirmation.js"
+  ],
+  "intranet_public_files": [
+    "confirmacio-matricula.php",
+    "js/uc107-confirmation-secretary.js",
+    "enllac-pagament-curs.php"
+  ],
+  "portal_and_intranet_private_shared_files": [
+    "inc/PrismaPayUrls.php",
+    "inc/Uc107RecoverySignedProtocol.php",
+    "inc/Uc107RecoveryPrivateClient.php"
+  ],
+  "web_authoritative_files": [
+    "ajax/uc107ConfirmationRecoveryInternal.php",
+    "inc/Uc107ConfirmationRecovery.php",
+    "inc/Uc107RecoverySignedProtocol.php",
+    "inc/Uc107ConfirmationTokenV2.php",
+    "inc/PrismaPayUrls.php",
+    "inc/WebDatabaseConfig.php",
+    "inc/Uc106VerifiedCampusAccess.php",
+    "inc/ExistingCoursePaymentAccess.php"
+  ],
+  "web_database_migrations_prepared_not_executed": [
+    "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql",
+    "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql"
+  ],
+  "policies": [
+    "DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01",
+    "DEC-UC107-CONFIRMATION-V2-2026-10-16-02",
+    "DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03"
+  ],
+  "configuration": {
+    "shared": [
+      "SIF_ENV",
+      "UC107_CONFIRMATION_RECOVERY_ENABLED"
+    ],
+    "web_only": [
+      "WEB_DB_HOST",
+      "WEB_DB_NAME",
+      "WEB_DB_USER",
+      "WEB_DB_PASSWORD",
+      "WEB_DB_PORT",
+      "UC107_RECOVERY_PORTAL_HMAC_SECRET",
+      "UC107_RECOVERY_SECRETARY_HMAC_SECRET",
+      "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES",
+      "params.keyEncriptar (DB; never export to portal/intranet)"
+    ],
+    "portal_only": [
+      "PRISMA_CAMPUS_CONFIG_FILE",
+      "PRISMA_CAMPUS_EXPECTED_ORIGIN",
+      "PRISMA_COURSE_ACCESS_CODE_ROOT",
+      "UC107_RECOVERY_PORTAL_HMAC_SECRET"
+    ],
+    "secretary_only": [
+      "PRISMA_COURSE_ACCESS_CODE_ROOT",
+      "UC107_RECOVERY_SECRETARY_HMAC_SECRET",
+      "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES"
+    ]
+  },
+  "tests_prepared_not_executed": [
+    "web/tests/uc107_confirmation_recovery_no_db.php",
+    "intranet-alumne/tests/uc107_confirmation_navigation_contract_test.cjs"
+  ],
+  "gates": [
+    "UC107 PORTAL verified enrollment binding is rechecked inside WEB issuance transaction (merged #1053), not inferred from WEB.USUARI/Moodle.username. InnoDB for uc106_campus_enrollment_binding is required to rely on FOR UPDATE; absent/nontransactional binding fails closed.",
+    "WEB exclusively holds the V2 master key in params.keyEncriptar and signs AEAD V2; portal/staff only hold distinct scoped HMAC credentials.",
+    "Enable only after WEB, campus, intranet, PAY environment and TLS are verified; no redirects or host aliases.",
+    "Moodle POST must have valid live sesskey and current session; staff POST must have role, verification reference, HTTPS Origin and Intranet CSRF.",
+    "Provision InnoDB uc107_confirmation_reissue_audit with UNIQUE REQUEST_HASH; WEB credential requires restricted INSERT and SELECT.",
+    "No V1 fallback, no financial mutation, no direct master-key environment on portal/staff.",
+    "PAY V2 fragment readers must be in the same environment; shared release manifests must include the new WEB endpoint/helpers.",
+    "UC107-FIN-01..17 and real server/DB/HTTP tests deferred to final development.",
+    "Human UC106 binding verification and revocation workflow, real MySQL 8 metadata/locks, schema grants and UC107-FIN environment tests remain outside code merge, explicitly deferred.",
+    "At audited main 04f2d65d, intranet-alumne/pagaments-cursos.php may hide the V2 button for a verified alphanumeric Moodle username; ownership of the UI fix belongs to OPEN PR #1054 (UC106), not UC107 #1055. Do not claim end-to-end portal recovery until integrated and tested."
+  ],
+  "portal_extra_private_files_from_uc106": [
+    "inc/Uc106VerifiedCampusAccess.php",
+    "inc/ExistingCoursePaymentAccess.php",
+    "inc/WebDatabaseConfig.php",
+    "CourseCheckoutToken.php"
+  ],
+  "portal_uc106_dependency_manifest": "intranet-alumne/config/uc106-channel-module.json",
+  "verified_portal_identity": {
+    "integrated_via_pr": 1053,
+    "merge_commit": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+    "identity_basis": "VERIFIED UC106 enrollment binding, Moodle HTTPS origin and stable account ID",
+    "no_identity_inference_from": [
+      "DNI",
+      "Moodle username",
+      "email",
+      "WEB.USUARI text equality"
+    ],
+    "web_lock": "UC106 CONFIRMATION_SQL with FOR UPDATE only inside UC107 issuance transaction",
+    "portal_payload_fields": [
+      "channel",
+      "idInsc",
+      "moodleOrigin",
+      "moodleUserId",
+      "username"
+    ],
+    "schema_preflight": "portal requires InnoDB for inscripcions, uc107_confirmation_reissue_audit and uc106_campus_enrollment_binding; secretary only first two",
+    "migration_applied": false,
+    "verified_bindings_provisioned": false
+  }
+}

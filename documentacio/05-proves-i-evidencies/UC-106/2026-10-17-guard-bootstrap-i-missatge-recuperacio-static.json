@@ -1,0 +1,119 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "method": "static review of exact UTF-8 GitHub blob sources (no native PHP execution)",
+  "main_sha_reviewed": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "branch_head_reviewed": "dd035dbcca5681fd7ba825562b14421763733cd9",
+  "pr": 1054,
+  "runtime_code_blobs": [
+    {
+      "path": "intranet-alumne/inc/CampusPaymentSession.php",
+      "git_blob_sha": "a4dff590fe987a8f97e670ffbdd616923962ebc9"
+    },
+    {
+      "path": "intranet-alumne/tests/uc106_campus_session_boundary_test.php",
+      "git_blob_sha": "92a6008d9e9208068893e01bb53c10f236caf8d7"
+    },
+    {
+      "path": "intranet-alumne/pagaments-cursos.php",
+      "git_blob_sha": "231ea88ac23b701eea309baee798ba92eb19c318"
+    },
+    {
+      "path": "intranet-alumne/tests/uc106_confirmation_script_gate_test.php",
+      "git_blob_sha": "6862a1a8416bd8b674c6834cce1747d3c78a2e21"
+    },
+    {
+      "path": "intranet-alumne/meus-cursos.php",
+      "git_blob_sha": "62c9d1a0f2b8459109aa64e265b8a2f88387bead"
+    },
+    {
+      "path": "intranet-alumne/scripts/uc106-runtime-preflight.php",
+      "git_blob_sha": "57263b5ef29f7d665c1005bcf65745195931dbca"
+    }
+  ],
+  "source_assertions": {
+    "pass": 16,
+    "fail": 0,
+    "tests": [
+      {
+        "name": "runtime config path resolved canonically",
+        "result": "PASS"
+      },
+      {
+        "name": "runtime public-root policy",
+        "result": "PASS"
+      },
+      {
+        "name": "reject portal bootstrap before execution",
+        "result": "PASS"
+      },
+      {
+        "name": "public PHP negative fixture",
+        "result": "PASS"
+      },
+      {
+        "name": "symlink negative fixture",
+        "result": "PASS"
+      },
+      {
+        "name": "symlink fixture cleanup",
+        "result": "PASS"
+      },
+      {
+        "name": "nonproduction shell does not load legacy session",
+        "result": "PASS"
+      },
+      {
+        "name": "legacy JS host gated",
+        "result": "PASS"
+      },
+      {
+        "name": "runtime preflight aligns with outside-portal config",
+        "result": "PASS"
+      },
+      {
+        "name": "payment JS retained",
+        "result": "PASS"
+      },
+      {
+        "name": "UC107 browser client gated",
+        "result": "PASS"
+      },
+      {
+        "name": "UC107 screen text also gated",
+        "result": "PASS"
+      },
+      {
+        "name": "UC107 OFF guidance to Secretary",
+        "result": "PASS"
+      },
+      {
+        "name": "UC107 OFF regression",
+        "result": "PASS"
+      },
+      {
+        "name": "UC107 ON regression",
+        "result": "PASS"
+      },
+      {
+        "name": "UC107 missing sesskey regression",
+        "result": "PASS"
+      }
+    ]
+  },
+  "native_php_status": "NO EXECUTAT AFTER PATCH: checkout complete not mounted; earlier 230/230 belongs to old head 3d4524a and must not be inherited",
+  "node_cli_status": "NO EXECUTAT AFTER PATCH",
+  "ci_last_checked": {
+    "head": "3d4524a0cba67e6150da98678009b33afee7b142",
+    "workflow_runs": 5,
+    "conclusion": "failure",
+    "job_steps_observed": 0,
+    "meaning": "No steps executed; not evidence of failing or passing PHP tests"
+  },
+  "environment_status": "NO EXECUTAT: Moodle, WEB MySQL/DDL/grants, verified real bindings, browser, email, PAY/SIF, Redsys, E2E",
+  "integrated_main": false,
+  "migrated": false,
+  "deployed": false,
+  "flags_activated": false
+}

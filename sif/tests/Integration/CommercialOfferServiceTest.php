@@ -38,6 +38,21 @@ final class CommercialOfferServiceTest
         Assert::same('30.00', number_format((float) $validation['RESULT_DISCOUNT_AMOUNT'], 2, '.', ''));
     }
 
+    /**
+     * UC-106 boundary: an offer is not an academic seat reservation,
+     * an economic collection or a fiscal invoice.
+     */
+    public function testCommercialOfferAloneHasNoCapacityReservationPaymentOrInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $service->createOrReuse($this->input());
+
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM capacity_reservation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     public function testEquivalentRequestReusesOperationAndValidationWithoutSecondEvent(): void
     {
         $db = TestDatabase::fresh();

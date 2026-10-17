@@ -11,6 +11,7 @@ require __DIR__ . '/bootstrap.php';
 
 use Prisma\Sif\Tests\Integration\RedsysPaymentIntentTest;
 use Prisma\Sif\Tests\Integration\RedsysPackPaymentIntentServiceTest;
+use Prisma\Sif\Tests\Integration\RedsysCoursePaymentStatusServiceTest;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
 if (getenv('SIF_ENV') !== 'test' || getenv('SIF_UC063_ALLOW_RESET') !== '1') {
@@ -54,6 +55,17 @@ $packMethods = [
     'testRetryReusesCanonicalPackIntentEvenWhenCheckoutGeneratedAnotherOrder',
 ];
 
+$statusMethods = [
+    'testUnsignedHistoricalNotificationCannotConfirm',
+    'testContradictoryNotificationIdpagCannotConfirm',
+    'testProcessedQueueFromDifferentIntentCannotConfirm',
+    'testStoredSignedAmountDifferentFromFrozenIntentCannotConfirm',
+    'testSignedBankDeclineWithWrongCurrencyRequiresReview',
+    'testProcessedResultJsonWithWrongPaymentCannotConfirm',
+    'testUnknownSignedNotificationStatusIsReview',
+    'testUnknownQueueStatusIsReviewNotProcessing',
+];
+
 $passed = 0;
 $failed = 0;
 try {
@@ -65,6 +77,18 @@ try {
             $passed++;
         } catch (Throwable $error) {
             fwrite(STDERR, '[FAIL] ' . $method . ': ' . $error->getMessage() . PHP_EOL);
+            $failed++;
+        }
+    }
+
+    $statusSuite = new RedsysCoursePaymentStatusServiceTest();
+    foreach ($statusMethods as $method) {
+        try {
+            $statusSuite->{$method}();
+            echo '[PASS] CURS_STATUS ' . $method . PHP_EOL;
+            $passed++;
+        } catch (Throwable $error) {
+            fwrite(STDERR, '[FAIL] CURS_STATUS ' . $method . ': ' . $error->getMessage() . PHP_EOL);
             $failed++;
         }
     }
@@ -90,4 +114,4 @@ try {
 }
 
 echo $passed . ' passed, ' . $failed . ' failed' . PHP_EOL;
-exit($failed === 0 && $passed === count($methods) + count($packMethods) ? 0 : 1);
+exit($failed === 0 && $passed === count($methods) + count($packMethods) + count($statusMethods) ? 0 : 1);

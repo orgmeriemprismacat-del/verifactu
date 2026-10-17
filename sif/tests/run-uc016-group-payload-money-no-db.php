@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+// Pure UC-016 regression: no bootstrap, configuration, PDO, network or writes.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+require_once dirname(__DIR__) . '/src/Exception/SifException.php';
+require_once dirname(__DIR__) . '/src/Domain/DecimalAmount.php';
+require_once dirname(__DIR__) . '/src/Service/FiscalYearResolver.php';
+require_once dirname(__DIR__) . '/src/Service/LegacyGroupInvoicePayloadBuilder.php';
+
+use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\FiscalYearResolver;
+use Prisma\Sif\Service\LegacyGroupInvoicePayloadBuilder;
+
+$builder = new LegacyGroupInvoicePayloadBuilder(
+    new FiscalYearResolver(new DateTimeImmutable('2026-10-14T12:00:00+02:00'))
+);
+$passed = 0;
+$failed = 0;
+$failures = [];
+$check = static function (bool $condition, string $message): void {
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+};
+$test = static function (string $name, callable $run) use (&$passed, &$failed, &$failures): void {
+    try {
+        $run();
+        ++$passed;
+    } catch (Throwable $error) {
+        ++$failed;
+        $failures[] = ['test' => $name, 'error' => $error->getMessage()];
+    }
+};
+$fixture = static function (array $amountRows): array {
+    $items = [];
+    foreach ($amountRows as $index => $amounts) {
+        $items[] = [
+            'inscription' => array_merge([
+                'ID' => $index + 101, 'IDPAG' => 77, 'ANY' => 2025, 'MES' => '09',
+                'NOM' => 'Participant', 'COGNOMS' => 'Sintetic ' . ($index + 1),
+                'A_PAGAR' => '0.01', 'FACTURA_RELACIONADA' => 800 + $index,
+            ], $amounts),
+            'course' => ['NOM_CURS' => 'Curs de prova'],
+        ];
+    }
+    return [
+        'responsible' => [
+            'NOM' => 'Responsable', 'COGNOMS' => 'Sintetic', 'DNI' => 'TEST-ONLY',
+            'ADRECA' => 'Adreca de prova', 'Codi_Postal' => '00000',
+            'Poblacio' => 'Prova', 'CORREU' => 'fixture@example.invalid',
+        ],
+        'items' => $items,
+        'payment' => ['idpag' => 77, 'amount' => '0.01'],
+    ];
+};
+$rejects422 = static function (array $snapshot) use ($builder): void {
+    try {
+        $builder->build($snapshot);
+    } catch (SifException $error) {
+        if ($error->getCode() !== 422) {
+            throw new RuntimeException('Expected 422, got ' . $error->getCode());
+        }
+        return;
+    }
+    throw new RuntimeException('Invalid source money was accepted/normalized before fiscal validation');
+};
+
+$invalid = [
+    'third-decimal' => '10.005', 'zero-third-decimal' => '10.000',
+    'scientific' => '1e2', 'comma' => '10,00', 'float' => 10.0,
+    'infinite' => INF, 'not-a-number' => NAN, 'boolean' => true,
+    'array' => [], 'over-limit' => '10000000000.00',
+    'stringable' => new class implements Stringable {
+        public function __toString(): string { return '10.00'; }
+    },
+];
+foreach (['A_PAGAR', 'IMPORT_BASE', 'DESC_IMPORT'] as $field) {
+    foreach ($invalid as $name => $value) {
+        $test("reject {$field}/{$name}", static function () use ($field, $value, $fixture, $rejects422): void {
+            $amounts = ['A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00', 'DESC_IMPORT' => '2.00'];
+            $amounts[$field] = $value;
+            $rejects422($fixture([$amounts]));
+        });
+    }
+}
+foreach (['TOTAL', 'total', 'a_pagar', 'BASE', 'PREU_BASE', 'discount_amount', 'DESCOMPTE'] as $alias) {
+    $test('reject alias/' . $alias, static function () use ($alias, $fixture, $rejects422): void {
+        $row = ['A_PAGAR' => '10.00'];
+        if (in_array($alias, ['discount_amount', 'DESCOMPTE'], true)) {
+            $row['IMPORT_BASE'] = '12.00';
+        }
+        if ($alias === 'a_pagar') {
+            unset($row['A_PAGAR']);
+        }
+        $row[$alias] = '10.005';
+        $snapshot = $fixture([$row]);
+        if ($alias === 'a_pagar') {
+            unset($snapshot['items'][0]['inscription']['A_PAGAR']);
+        }
+        $rejects422($snapshot);
+    });
+}
+foreach (['0.01', '0.29', '0.58', '19.99', '9999999999.99', '120', '120.0', 120] as $value) {
+    $test('exact scalar/' . get_debug_type($value) . '/' . $value, static function () use ($value, $fixture, $builder, $check): void {
+        $result = $builder->build($fixture([['A_PAGAR' => $value]]));
+        $expected = DecimalAmount::normalize($value);
+        $check($result['totals']['total'] === $expected, 'Exact header mismatch');
+        $check($result['lines'][0]['total'] === $expected, 'Exact line mismatch');
+    });
+}
+$test('derived discount preserves one cent and provenance', static function () use ($fixture, $builder, $check): void {
+    $result = $builder->build($fixture([[
+        'A_PAGAR' => '0.29', 'IMPORT_BASE' => '0.30',
+        'DESC_ORIGEN' => 'GRUP', 'DESC_TEXT' => 'Origen conservat',
+    ]]));
+    $check($result['totals']['discount'] === '0.01', 'Header discount mismatch');
+    $check($result['lines'][0]['discount_amount'] === '0.01', 'Derived discount mismatch');
+    $check($result['lines'][0]['discount_text'] === 'Origen conservat', 'Discount provenance changed');
+});
+$test('negative derived discount remains rejected', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '0.30', 'IMPORT_BASE' => '0.29']]));
+});
+$test('exact header at parser limit', static function () use ($fixture, $builder, $check): void {
+    $result = $builder->build($fixture([['A_PAGAR' => '9999999999.98'], ['A_PAGAR' => '0.01']]));
+    $check($result['totals']['total'] === '9999999999.99', 'Cent lost at limit');
+});
+$test('aggregate exceeding parser limit fails 422', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '9999999999.99'], ['A_PAGAR' => '0.01']]));
+});
+$test('billing year relations input and replay unchanged', static function () use ($fixture, $builder, $check): void {
+    $snapshot = $fixture([['A_PAGAR' => '20.00'], ['A_PAGAR' => '30.00']]);
+    $snapshot['confirmed_billing'] = [
+        'name' => 'Receptor confirmat', 'nif' => 'TEST-FISCAL', 'address' => 'Prova',
+        'cp' => '00000', 'city' => 'Prova', 'country' => 'ES', 'email' => 'fiscal@example.invalid',
+    ];
+    $before = $snapshot;
+    $result = $builder->build($snapshot);
+    $check($snapshot === $before, 'Source snapshot mutated');
+    $check($builder->build($snapshot) === $result, 'Payload replay changed');
+    $check($result['billing'] === $snapshot['confirmed_billing'], 'Confirmed recipient changed');
+    $check($result['year'] === 2026 && $result['lines'][0]['detail'] === 'Convocatoria 09 2025', 'Fiscal/academic year mixed');
+    $check($result['idempotency_key'] === 'LEGACY|GRUP|IDPAG:77', 'Legacy idempotency contract changed');
+    $check($result['relations'] === [
+        ['source_type' => 'GRUP', 'source_id' => 77, 'idpag' => 77, 'visible_alumne' => 0],
+        ['source_type' => 'INSCRIPCIO', 'source_id' => 101, 'idpag' => 77, 'visible_alumne' => 0, 'factura_relacionada' => 800],
+        ['source_type' => 'INSCRIPCIO', 'source_id' => 102, 'idpag' => 77, 'visible_alumne' => 0, 'factura_relacionada' => 801],
+    ], 'Source relations changed');
+    $check($result['totals']['iva_regim'] === 'EXEMPT' && $result['totals']['exemption_reason'] === 'E1', 'Existing tax metadata changed');
+});
+// Deterministic valid amounts, independent integer oracle; no random seed/global state.
+for ($case = 1; $case <= 128; ++$case) {
+    $test('integer oracle/' . $case, static function () use ($case, $fixture, $builder, $check): void {
+        $rows = [];
+        $gross = 0;
+        $discount = 0;
+        for ($line = 1; $line <= 7; ++$line) {
+            $g = 1 + (($case * 7919 + $line * 104729) % 100000);
+            $d = ($case + $line * 7) % ($g + 1);
+            $rows[] = ['A_PAGAR' => DecimalAmount::format($g - $d), 'IMPORT_BASE' => DecimalAmount::format($g)];
+            $gross += $g;
+            $discount += $d;
+        }
+        $result = $builder->build($fixture($rows));
+        $check($result['totals']['import_base'] === DecimalAmount::format($gross), 'Gross mismatch');
+        $check($result['totals']['discount'] === DecimalAmount::format($discount), 'Discount mismatch');
+        $check($result['totals']['total'] === DecimalAmount::format($gross - $discount), 'Net mismatch');
+        $check(count($result['lines']) === 7 && count($result['relations']) === 8, 'Participant count changed');
+    });
+}
+
+echo json_encode([
+    'scope' => 'UC016_GROUP_PAYLOAD_PURE_ONLY', 'php' => PHP_VERSION,
+    'passed' => $passed, 'failed' => $failed, 'failures' => $failures,
+    'database' => 'NOT_RUN', 'http_redsys_smtp_aeat' => 'NOT_RUN',
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
+exit($failed === 0 ? 0 : 1);

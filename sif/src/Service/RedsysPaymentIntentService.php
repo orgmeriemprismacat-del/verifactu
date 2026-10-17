@@ -37,6 +37,13 @@ final class RedsysPaymentIntentService
             throw SifException::conflict('Withdrawn-course payment intent is disabled');
         }
 
+        // Validate signed bank identity before any channel-specific snapshot
+        // resolver, especially REGAL which reads the commercial ledger.
+        // Malformed orders/currency/terminal must not reach SQL.
+        $dsOrder = $this->dsOrder($input['ds_order'] ?? null);
+        $currency = $this->currency($input['currency'] ?? 'EUR');
+        $terminal = $this->terminal($input['terminal'] ?? null);
+
         if ($sourceType === 'CURS') {
             $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
         } elseif ($sourceType === 'PACK') {
@@ -55,13 +62,13 @@ final class RedsysPaymentIntentService
 
         $intent = [
             'uuid_intent' => $this->uuidGenerator->generate(),
-            'ds_order' => $this->dsOrder($input['ds_order'] ?? null),
+            'ds_order' => $dsOrder,
             'idpag' => $idpag,
             'source_type' => $sourceType,
             'source_id' => $sourceId,
             'expected_amount' => $expectedAmount,
-            'currency' => $this->currency($input['currency'] ?? 'EUR'),
-            'terminal' => $this->terminal($input['terminal'] ?? null),
+            'currency' => $currency,
+            'terminal' => $terminal,
             'snapshot_json' => $snapshotJson,
             'status' => 'PENDING',
             'created_by' => isset($input['created_by']) ? trim((string) $input['created_by']) : null,
@@ -85,22 +92,9 @@ final class RedsysPaymentIntentService
 
         $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
         if ($existing !== null) {
-            // A revoked/expired/REVIEW order must never be handed back as a
-            // fresh payment authorization, even if all identity fields match.
-            if ((string) ($existing['STATUS'] ?? '') !== 'PENDING') {
-                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
-            }
-            $this->assertUnexpiredExistingIntent($existing);
-            if (!$this->sameIntent($existing, $intent)) {
-                throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
-            }
-
-            return [
-                'uuid_intent' => $existing['UUID_INTENT'],
-                'ds_order' => $existing['DS_ORDER'],
-                'status' => $existing['STATUS'],
-                'idempotency_reused' => true,
-            ] + $responseContract;
+            // A plain first read may precede a newly archived signed Redsys
+            // callback. Replay must always reread the intent under a lock.
+            return $this->reuseExistingIntent($db, $intent, $responseContract);
         }
 
         // Do not persist a new bank authorization whose supplied deadline has
@@ -116,39 +110,136 @@ final class RedsysPaymentIntentService
                 throw $exception;
             }
 
-            // A locking/current read sees the committed winner even when the
-            // caller has an older REPEATABLE READ transaction snapshot.
-            $winner = $this->intents->findByDsOrder($db, $intent['ds_order'], true);
-            if ($winner === null) {
-                // A different unique key (e.g. UUID_INTENT) failed.
-                throw $exception;
+            // A duplicate-key recovery has the SAME bank-custody gate as
+            // normal idempotent replay. Never turn a concurrent callback
+            // into a fresh PAY authorization by recovering the winning row.
+            return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);
+        }
+    }
+
+    /**
+     * Replays are not safe merely because the intent remains PENDING in SIF.
+     * The signed callback journal may commit before legacy notifications.
+     * Always compare the locked/current row and five durable bank sources
+     * before returning a payment intent to PAY.
+     */
+    private function reuseExistingIntent(
+        \PDO $db,
+        array $expected,
+        array $responseContract,
+        ?\PDOException $duplicateKey = null
+    ): array {
+        $ownsTransaction = !$db->inTransaction();
+        if ($ownsTransaction) {
+            $db->beginTransaction();
+        }
+
+        try {
+            $saved = $this->intents->findByDsOrder($db, $expected['ds_order'], true);
+            if ($saved === null) {
+                // Duplicate key could be UUID_INTENT, not the Redsys order.
+                if ($duplicateKey !== null) {
+                    throw $duplicateKey;
+                }
+                throw SifException::conflict('Existing Redsys intent disappeared before replay');
             }
-            if ((string) ($winner['STATUS'] ?? '') !== 'PENDING') {
-                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
+            if ((string) ($saved['STATUS'] ?? '') !== 'PENDING') {
+                throw SifException::conflict(
+                    'Redsys payment intent is not pending; reconcile before retry'
+                );
             }
-            $this->assertUnexpiredExistingIntent($winner);
-            if (!$this->sameIntent($winner, $intent)) {
-                throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
+            $this->assertUnexpiredExistingIntent($saved);
+            if (!$this->sameIntent($saved, $expected)) {
+                throw SifException::conflict(
+                    'Redsys payment intent DS_ORDER already exists with different data'
+                );
             }
 
-            return [
-                'uuid_intent' => $winner['UUID_INTENT'],
-                'ds_order' => $winner['DS_ORDER'],
-                'status' => $winner['STATUS'],
+            $this->assertNoBankEvidenceForReuse($db, $saved);
+            $result = [
+                'uuid_intent' => $saved['UUID_INTENT'],
+                'ds_order' => $saved['DS_ORDER'],
+                'status' => $saved['STATUS'],
                 'idempotency_reused' => true,
             ] + $responseContract;
+            if ($ownsTransaction) {
+                $db->commit();
+            }
+            return $result;
+        } catch (\Throwable $error) {
+            if ($ownsTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    /** No callback, money, claim or queue may exist for an offered order. */
+    private function assertNoBankEvidenceForReuse(\PDO $db, array $saved): void
+    {
+        $order = $saved['DS_ORDER'] ?? null;
+        $uuid = $saved['UUID_INTENT'] ?? null;
+        if (!$db->inTransaction()
+            || !is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($uuid) || $uuid === '') {
+            throw SifException::conflict('Bank intent is not locked for safe replay');
+        }
+
+        // The named sources are constants, never user-supplied table names.
+        // A missing migration is an error, not proof of an empty bank journal.
+        foreach ([
+            'redsys_signed_callback_evidence',
+            'redsys_notifications',
+            'payment_transaction',
+        ] as $table) {
+            $stmt = $db->prepare(
+                'SELECT 1 FROM ' . $table
+                . ' WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 1 FOR UPDATE'
+            );
+            $stmt->execute([$order, $order]);
+            if ($stmt->fetchColumn() !== false) {
+                throw SifException::conflict(
+                    'Signed Redsys evidence or payment requires reconciliation'
+                );
+            }
+        }
+
+        $claim = $db->prepare(
+            'SELECT 1 FROM payment_external_receipt_claim'
+            . ' WHERE RECEIPT_KEY = ? LIMIT 1 FOR UPDATE'
+        );
+        $claim->execute(['DS_ORDER|' . $order]);
+        if ($claim->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'Bank receipt claim prevents idempotent intent replay'
+            );
+        }
+
+        $job = $db->prepare(
+            'SELECT 1 FROM redsys_callback_queue WHERE UUID_INTENT = ? LIMIT 1 FOR UPDATE'
+        );
+        $job->execute([$uuid]);
+        if ($job->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'Queued Redsys callback requires reconciliation before retry'
+            );
         }
     }
 
     /** An unchanged PENDING status does not extend an expired bank intent. */
     private function assertUnexpiredExistingIntent(array $existing): void
     {
-        $raw = trim((string) ($existing['EXPIRES_AT'] ?? ''));
-        if ($raw === '') {
-            // Historical NULL deadlines remain valid for compatibility.
+        if (!array_key_exists('EXPIRES_AT', $existing)) {
+            throw SifException::conflict('Existing Redsys intent has no expiry field');
+        }
+        $raw = $existing['EXPIRES_AT'];
+        if ($raw === null) {
+            // Historical SQL NULL remains valid. Explicit empty/malformed
+            // values do not inherit that compatibility.
             return;
         }
-        if (!$this->futureUtcExpiry($raw)) {
+        if (!is_string($raw) || !$this->futureUtcExpiry($raw)) {
             throw SifException::conflict(
                 'Redsys payment intent expired and requires reconciliation before retry'
             );
@@ -436,12 +527,20 @@ final class RedsysPaymentIntentService
 
     private function dsOrder(mixed $value): string
     {
-        $dsOrder = trim((string) $value);
-        if ($dsOrder === '') {
+        // Never silently normalize an externally supplied bank identifier:
+        // the merchant signature and the persisted order must use exact bytes.
+        $dsOrder = (string) $value;
+        if (trim($dsOrder) === '') {
             throw SifException::validation('Redsys payment intent DS_ORDER is required');
         }
-        if (strlen($dsOrder) > 40) {
-            throw SifException::validation('Redsys payment intent DS_ORDER is too long');
+        // The signed Redsys ingress journal accepts only 4-12 alphanumeric
+        // characters with four leading digits. Enforce the same contract
+        // before persisting a new intent, not after the customer has paid.
+        // Existing historical rows remain untouched by this input guard.
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::validation(
+                'Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits'
+            );
         }
 
         return $dsOrder;
@@ -468,9 +567,11 @@ final class RedsysPaymentIntentService
 
     private function currency(mixed $value): string
     {
-        $currency = strtoupper(trim((string) $value));
-        if (strlen($currency) !== 3) {
-            throw SifException::validation('Redsys payment intent currency must have three characters');
+        // The signed Redsys callback boundary only accepts EUR (978).
+        // Do not create an intent the fiscal consumer cannot correlate.
+        $currency = strtoupper((string) $value);
+        if ($currency !== 'EUR') {
+            throw SifException::validation('Redsys payment intent currency must be EUR');
         }
 
         return $currency;
@@ -491,12 +592,14 @@ final class RedsysPaymentIntentService
 
     private function terminal(mixed $value): string
     {
-        $terminal = trim((string) $value);
-        if ($terminal === '') {
+        // The merchant terminal is a 1-3 digit bank identifier; do not
+        // normalize signed terminal bytes from a generic API caller.
+        $terminal = (string) $value;
+        if (trim($terminal) === '') {
             throw SifException::validation('Redsys payment intent terminal is required');
         }
-        if (strlen($terminal) > 20) {
-            throw SifException::validation('Redsys payment intent terminal is too long');
+        if (preg_match('/^[0-9]{1,3}$/D', $terminal) !== 1) {
+            throw SifException::validation('Redsys payment intent terminal must be 1-3 digits');
         }
 
         return $terminal;

@@ -1,6 +1,6 @@
 <?php
 
-require dirname(__DIR__, 3) . '/src/autoload.php';
+declare(strict_types=1);
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
@@ -17,19 +17,28 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
-if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
-    JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
-    return;
-}
-
-$rawBody = file_get_contents('php://input');
-if ($rawBody === false) {
-    JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
-    return;
-}
-
 try {
-    $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    // Never leak hosting paths, PDO DSNs or PHP bootstrap errors to PAY.
+    // Both files are server-private; do not expose their existence/details.
+    $bootstrap = dirname(__DIR__, 3) . '/src/autoload.php';
+    $configPath = dirname(__DIR__, 3) . '/config/sif.php';
+    if (!is_file($bootstrap) || !is_file($configPath)) {
+        throw new \RuntimeException('REDSYS_COURSE_STATUS_DEPENDENCY_UNAVAILABLE');
+    }
+    @require $bootstrap;
+
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+        JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
+        return;
+    }
+
+    $rawBody = file_get_contents('php://input');
+    if (!is_string($rawBody) || strlen($rawBody) > 4096) {
+        JsonResponse::send(['ok' => false, 'error' => 'Invalid request body'], 400);
+        return;
+    }
+
+    $config = @require $configPath;
     $db = ConnectionFactory::make($config);
     $internalApi = $config['internal_api'] ?? [];
 
@@ -55,11 +64,8 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
-    $dsOrder = trim((string) ($payload['ds_order'] ?? ''));
-    $idpagRaw = trim((string) ($payload['idpag'] ?? ''));
-    if ($idpagRaw === '' || !ctype_digit($idpagRaw)) {
-        throw SifException::validation('Invalid IDPAG');
-    }
+    $dsOrder = RedsysCoursePaymentStatusService::assertLiteralOrder($payload['ds_order'] ?? null);
+    $idpag = RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag'] ?? null);
 
     $service = new RedsysCoursePaymentStatusService(
         new RedsysPaymentIntentRepository(),
@@ -69,8 +75,26 @@ try {
 
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status($db, $dsOrder, (int) $idpagRaw),
+        'payment' => $service->status($db, $dsOrder, $idpag),
     ]);
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Preserve only deliberate client-side auth/validation codes. No raw
+    // database, bootstrap, transport or stack messages in 5xx responses.
+    // This native fallback works even if the autoloader itself failed.
+    $isClientError = $exception instanceof SifException
+        && $exception->getCode() >= 400 && $exception->getCode() < 500;
+    if ($isClientError && class_exists(JsonResponse::class, false)) {
+        JsonResponse::fromThrowable($exception);
+        return;
+    }
+    $httpStatus = $isClientError ? $exception->getCode()
+        : ($exception instanceof SifException
+            && $exception->getCode() >= 500 && $exception->getCode() < 600
+            ? $exception->getCode() : 500);
+    http_response_code($httpStatus);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'error' => $isClientError ? $exception->getMessage() : 'REDSYS_COURSE_STATUS_UNAVAILABLE',
+    ], JSON_INVALID_UTF8_SUBSTITUTE);
 }

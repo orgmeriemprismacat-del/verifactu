@@ -1,0 +1,109 @@
+name: PAY-DEV GRUP monetary, payer and worker boundaries (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Repository/LegacyGroupSnapshotRepository.php'
+      - 'sif/src/Service/LegacyGroupInvoicePayloadBuilder.php'
+      - 'sif/src/Service/GroupPaymentNotificationService.php'
+      - 'sif/src/Service/SharedDeclaredPayerIdentityPolicy.php'
+      - 'sif/src/Service/SharedAtomicIntentConfirmationGate.php'
+      - 'sif/src/Service/SharedReceiptCheckoutPayerResolver.php'
+      - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'sif/src/Service/NotificationMailComposer.php'
+      - 'sif/src/Service/PrivatePaymentNotificationWorker.php'
+      - 'sif/tests/run-uc016-group-private-notification-no-db.php'
+      - 'sif/tests/run-uc019-supplemental-pure.php'
+      - 'sif/tests/run-pay-dev-grup-core-release-contract.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'web/inc/SifRedsysGroupIntentClient.php'
+      - 'sif/tests/run-uc016-group-*.php'
+      - 'sif/tests/run-shared-payer-precharge-pure.php'
+      - 'sif/tests/run-group-receipt-outbox-pure.php'
+      - 'sif/tests/Contract/group-receipt-outbox-wiring-no-db.php'
+      - 'sif/tests/run-uc052-worker-cli-errors-no-db.php'
+      - 'web/tests/uc016_group_intent_curl_no_network.php'
+      - '.github/workflows/pay-dev-grup-core-no-db.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sif/src/Repository/LegacyGroupSnapshotRepository.php'
+      - 'sif/src/Service/LegacyGroupInvoicePayloadBuilder.php'
+      - 'sif/src/Service/GroupPaymentNotificationService.php'
+      - 'sif/src/Service/SharedDeclaredPayerIdentityPolicy.php'
+      - 'sif/src/Service/SharedAtomicIntentConfirmationGate.php'
+      - 'sif/src/Service/SharedReceiptCheckoutPayerResolver.php'
+      - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'web/inc/SifRedsysGroupIntentClient.php'
+      - '.github/workflows/pay-dev-grup-core-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pure-boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo, pdo_mysql
+          coverage: none
+      - name: PHP lint for runtime and regressions
+        run: |
+          set -eu
+          for file in \
+            sif/src/Repository/LegacyGroupSnapshotRepository.php \
+            sif/src/Service/LegacyGroupInvoicePayloadBuilder.php \
+            sif/src/Service/GroupPaymentNotificationService.php \
+            sif/src/Service/SharedDeclaredPayerIdentityPolicy.php \
+            sif/src/Service/SharedAtomicIntentConfirmationGate.php \
+            sif/src/Service/SharedReceiptCheckoutPayerResolver.php \
+            sif/scripts/process-redsys-callback-queue.php \
+            web/inc/SifRedsysGroupIntentClient.php \
+            sif/tests/run-uc016-group-payload-money-no-db.php \
+            sif/tests/run-uc016-group-snapshot-money-no-db.php \
+            sif/tests/run-group-receipt-outbox-pure.php \
+            sif/tests/Contract/group-receipt-outbox-wiring-no-db.php \
+            sif/tests/run-shared-payer-precharge-pure.php \
+            sif/tests/run-uc052-worker-cli-errors-no-db.php \
+            sif/src/Service/NotificationMailComposer.php \
+            sif/src/Service/PrivatePaymentNotificationWorker.php \
+            sif/tests/run-uc016-group-private-notification-no-db.php \
+            sif/tests/run-uc019-supplemental-pure.php \
+            sif/tests/run-pay-dev-grup-core-release-contract.php \
+            web/tests/uc016_group_intent_curl_no_network.php
+          do
+            php -l "$file"
+          done
+      - name: Exact group fiscal amounts and snapshot
+        run: |
+          set -eu
+          php sif/tests/run-uc016-group-payload-money-no-db.php
+          php sif/tests/run-uc016-group-snapshot-money-no-db.php
+      - name: WEB group intent with cURL double, no network
+        run: php -n web/tests/uc016_group_intent_curl_no_network.php
+      - name: Frozen payer and original group receipt
+        run: |
+          set -eu
+          php sif/tests/run-shared-payer-precharge-pure.php
+          php sif/tests/run-group-receipt-outbox-pure.php
+          php sif/tests/Contract/group-receipt-outbox-wiring-no-db.php
+      - name: Private GROUP receipt email stays receipt-only and separate from COURSE
+        run: |
+          set -eu
+          php sif/tests/run-uc016-group-private-notification-no-db.php
+          php sif/tests/run-uc019-supplemental-pure.php
+      - name: Redsys CLI startup failures stay sanitized
+        run: php sif/tests/run-uc052-worker-cli-errors-no-db.php
+      - name: PAY manifest contracts
+        run: |
+          set -eu
+          php sif/tests/run-uc003-release-manifest-contract.php
+          php sif/tests/run-uc052-release-manifest-contract.php
+          php sif/tests/run-pay-dev-grup-core-release-contract.php

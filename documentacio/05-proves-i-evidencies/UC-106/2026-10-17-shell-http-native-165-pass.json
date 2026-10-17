@@ -1,0 +1,96 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "pr": 1082,
+  "status": "IMPLEMENTED_IN_DRAFT_NOT_MERGED_NO_ENVIRONMENT_MUTATIONS",
+  "supersedes_for_current_source": [
+    "2026-10-17-shell-http-native-159-pass.json",
+    "older UC106/25-26 static-only caveat for the exact current PHP files"
+  ],
+  "main_reviewed": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "code_source_git_blobs": {
+    "intranet-alumne/meus-cursos.php": "1aaefcad6c56fae95bca6b765f5ac8933ab132d5",
+    "intranet-alumne/inc/Uc106StudentShellAuth.php": "2011221a34cd53643c4a2478e5c535342dcf2477"
+  },
+  "native_test_git_blobs": {
+    "intranet-alumne/tests/uc106_shell_auth_status_no_db.php": "7ece7fb4d8a61f55fe307ac25cb7a76bae18f746",
+    "intranet-alumne/tests/uc106_shell_http_native_test.py": "698e2c1d92c7c8c2423ae50dc3f4fadfcc382e1e"
+  },
+  "integrity": "Local git hash-object of both production PHP files and both published tests exactly matched their GitHub blob SHA; no proxy reconstruction or output-only tests.",
+  "commands_and_results": [
+    {
+      "command": "php -l intranet-alumne/meus-cursos.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l intranet-alumne/inc/Uc106StudentShellAuth.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+      "result": "PASS"
+    },
+    {
+      "command": "python3 -m py_compile intranet-alumne/tests/uc106_shell_http_native_test.py",
+      "result": "PASS"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+      "assertions": 25,
+      "failures": 0,
+      "stdout": "UC106 actual helper / synthetic principal: 25 PASS / 0 FAIL"
+    },
+    {
+      "command": "python3 intranet-alumne/tests/uc106_shell_http_native_test.py",
+      "assertions": 140,
+      "failures": 0,
+      "stdout": "UC106 real canonical PHP shell, isolated dependencies: 140 PASS / 0 FAIL"
+    }
+  ],
+  "php_version": "8.4.24 CLI",
+  "total_offline_assertions": 165,
+  "pass": 165,
+  "fail": 0,
+  "interpretation": "25 PHP assertions on exact helper class plus 140 Python assertions examining outputs from multiple real PHP CLI subprocesses executing exact canonical page/helper under synthetic Moodle dependencies.",
+  "new_code_gate": "When the modern shell auth PHP helper is missing/unreadable, do not require an absent file. Return 503 generic Secretary recovery, with no Moodle bootstrap or payment navigation; existing GET/401/405 behavior remains.",
+  "scope_of_coverage": [
+    "GET live principal navigation DEV/TEST/PRE",
+    "401 denied principal and 503 infrastructure errors",
+    "405 for POST/PUT/DELETE/HEAD/PATCH before any Moodle bootstrap",
+    "helper file missing simulates partial upload and gets safe 503",
+    "malformed SIF_ENV fails closed",
+    "production/unset historic session+assets preserved",
+    "UC107 optional navigation under existing flag",
+    "private code root absent/in-public and symlink denied"
+  ],
+  "ci": {
+    "workflow_run": 39014127819,
+    "job_id": 117342589042,
+    "conclusion": "failure",
+    "steps_observed": 0,
+    "green": false,
+    "note": "GitHub Actions job executed zero visible steps; not evidence of application tests failing."
+  },
+  "not_tested": [
+    "Installed Moodle and real identity records",
+    "WEB MySQL 8 schema/grants/real VERIFIED enrollment bindings",
+    "HTTP browser integration and real campus host",
+    "SMTP/PAY/SIF/Redsys/AEAT",
+    "E2E, bank settlement, production activation"
+  ],
+  "dependencies": {
+    "pr1054": "merged into main",
+    "pr1055": "merged into main",
+    "pr996": "open draft owner UC116",
+    "pr1019": "open draft owner UC063"
+  },
+  "side_effects": {
+    "main_merge": false,
+    "deployment": false,
+    "FTP": false,
+    "database_migrations": false,
+    "flags": false,
+    "real_data": false,
+    "secrets": false
+  }
+}

@@ -14,6 +14,7 @@ use Prisma\Sif\Repository\DiscountValidationRepository;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 
+use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
@@ -74,13 +75,33 @@ final class PrismaStudentCourseCheckoutService
         }
 
         $enrollment = $this->enrollment($legacyDb, $enrollmentId);
-        $history = $this->history->findByDocument(
-            $legacyDb,
-            (string) $enrollment['DNI'],
-            $enrollmentId,
-            (string) $enrollment['DATA_INSC']
+        // Revalidate the WEB source for internal callers as well as PAY:
+        // a denied UC-019 AP enrollment cannot downgrade its rule version
+        // to the ordinary historic AP evaluator to bypass the frozen offer.
+        $apRoute = UsocPrismaStudentCheckoutStatePolicy::resolve(
+            $enrollment, $trustedPriceSnapshot['price_rule_version'] ?? null
         );
-        $decision = $this->policy->evaluate($history);
+        if ($apRoute === UsocPrismaStudentCheckoutStatePolicy::DENIED_USOC) {
+            // UC-019 reclassification: eligibility and price were frozen at
+            // the secretary DENIAL decision, not at the older DATA_INSC.
+            // This proof is reread from WEB and SIF, never from browser claims.
+            $courseContext = (new LegacyCourseSnapshotRepository())
+                ->loadCourseContextByIdpag($legacyDb, (int) $enrollment['IDPAG']);
+            $denialProof = (new UsocDeniedOfferCheckoutProof())
+                ->load($sifDb, $legacyDb, $courseContext, 1);
+            $decision = UsocDeniedPrismaStudentDecisionPolicy::fromProof(
+                $denialProof, $trustedPriceSnapshot, $enrollment
+            );
+        } else {
+            // Normal Alumne PrisMa keeps the original enrollment-time policy.
+            $history = $this->history->findByDocument(
+                $legacyDb,
+                (string) $enrollment['DNI'],
+                $enrollmentId,
+                (string) $enrollment['DATA_INSC']
+            );
+            $decision = $this->policy->evaluate($history);
+        }
         if (($decision['eligible'] ?? false) !== true) {
             throw SifException::conflict('Enrollment is not eligible for Alumne PrisMa under the selected rule version.');
         }
@@ -100,9 +121,25 @@ final class PrismaStudentCourseCheckoutService
             && ($requestedCents !== $price['net_cents'] || $priorLegacyCents !== 0)) {
             throw SifException::conflict('Non-fractional Alumne PrisMa checkout cannot stage an installment');
         }
-        $dsOrder = trim((string) ($intentRequest['ds_order'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::validation('Alumne PrisMa checkout requires immutable DS_ORDER');
+        if ($apRoute === UsocPrismaStudentCheckoutStatePolicy::DENIED_USOC) {
+            // A denied USOC route is a NEW bank entrypoint. Preserve exact
+            // DS_ORDER bytes for direct/internal callers as the PAY producer
+            // already does; the token/offer is never payment authorization.
+            $rawDsOrder = $intentRequest['ds_order'] ?? null;
+            if (!is_string($rawDsOrder) && !is_int($rawDsOrder)) {
+                throw SifException::validation('Denied USOC AP checkout requires exact DS_ORDER');
+            }
+            $dsOrder = (string) $rawDsOrder;
+            if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+                throw SifException::validation('Denied USOC AP DS_ORDER has invalid bank format');
+            }
+        } else {
+            // Legacy UC-020 remains independently owned. Do not change its
+            // established internal-call contract as part of UC-019.
+            $dsOrder = trim((string) ($intentRequest['ds_order'] ?? ''));
+            if ($dsOrder === '') {
+                throw SifException::validation('Alumne PrisMa checkout requires immutable DS_ORDER');
+            }
         }
         $operationKey = 'UC020|ALUMNE_PRISMA|INSCRIPCIO:' . $enrollmentId;
         $validationKey = $operationKey . '|VALIDATION|' . (string) $decision['rule_version'];
@@ -112,6 +149,11 @@ final class PrismaStudentCourseCheckoutService
             // UC-020 must share the UC-021/Redsys mutex even when its own
             // commercial and legacy pricing checks use different tables.
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($sifDb, $enrollmentId);
+            // UC116 documentary denial may now be TIPUS_DESC=1; recheck
+            // its SIF and WEB provenance inside the AP/UC021 payment lock.
+            (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+                $sifDb, $legacyDb, $enrollment
+            );
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, $enrollmentId, (int) $enrollment['IDPAG']
             );
@@ -436,7 +478,8 @@ final class PrismaStudentCourseCheckoutService
     {
         $row = $this->one(
             $legacyDb,
-            'SELECT ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR
+            'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR, PAGAMENT,
+                    TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
         );

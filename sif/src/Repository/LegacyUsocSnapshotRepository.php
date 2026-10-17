@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class LegacyUsocSnapshotRepository
@@ -21,8 +22,19 @@ final class LegacyUsocSnapshotRepository
             throw SifException::conflict('Legacy USOC inscription not found for IDPAG');
         }
 
+        // Re-check the exact row identity before normalisation. Casting a
+        // malformed or out-of-range numeric string can alias another row.
+        if ($this->requiredInt($inscription, 'ID', 'Invalid legacy USOC inscription ID') !== $inscriptionId
+            || $this->requiredInt($inscription, 'IDPAG', 'Invalid legacy USOC IDPAG') !== $idpag) {
+            throw SifException::conflict('Legacy USOC inscription identity differs from requested IDPAG/ID');
+        }
         $inscription['IDPAG'] = $idpag;
         $this->assertValidatedUsocInscription($inscription);
+        $inscription['USOC_PAYMENT_MODEL'] =
+            (new UsocWebEnrollmentClassificationReader())->load($legacyDb, $inscriptionId, $idpag);
+        if ($inscription['USOC_PAYMENT_MODEL'] !== 'ENTITY_FINANCING') {
+            throw SifException::conflict('An affiliate discount must not generate an USOC entity invoice');
+        }
 
         $course = $this->findCourse($legacyDb, $inscription);
         if ($course === null) {
@@ -30,16 +42,39 @@ final class LegacyUsocSnapshotRepository
         }
 
         $studentAmount = $this->positiveMoney($studentPaymentAmount, 'Invalid current USOC student payment amount');
-        $entityAmount = $usocAmount === null || $usocAmount === ''
-            ? null
-            : $this->positiveMoney($usocAmount, 'Invalid USOC entity amount');
+        $entityAmount = $this->positiveMoney($usocAmount, 'Invalid USOC entity amount');
+        // A frozen quote and an existing student invoice cannot authorize an
+        // entity invoice if the current WEB enrollment has a different debt.
+        // Review the original enrollment rather than silently billing USOC.
+        $enrolledAmount = $this->positiveMoney(
+            $inscription['A_PAGAR'] ?? null,
+            'Invalid current USOC enrollment payable amount'
+        );
+        if ($enrolledAmount !== $studentAmount) {
+            throw SifException::conflict('USOC current enrollment payable differs from frozen student obligation');
+        }
+        $approved = (new UsocApprovedContractQuoteReader())->load($legacyDb, $inscription, $course);
+        if ($approved['student_amount'] !== $studentAmount
+            || $approved['entity_amount'] !== $entityAmount
+        ) {
+            throw SifException::conflict(
+                'USOC student/entity amounts differ from approved course discount terms'
+            );
+        }
 
         return [
             'inscription' => $this->normalise($inscription),
             'course' => $course,
+            'usoc_checkout_model' => 'ENTITY_FINANCING',
             'usoc' => [
                 'student_amount' => $studentAmount,
                 'entity_amount' => $entityAmount,
+                'base_amount' => $approved['base_amount'],
+                'discount_amount' => $approved['discount_amount'],
+                'contract_amount' => $approved['contract_amount'],
+                'price_id' => $approved['price_id'],
+                'contract_ref' => $approved['contract_ref'],
+                'approval_ref' => $approved['approval_ref'],
                 'tipus_desc' => 4,
                 'valid_desc' => 1,
             ],
@@ -59,7 +94,13 @@ final class LegacyUsocSnapshotRepository
              FROM inscripcions
              WHERE IDPAG = ?
                AND ID = ?
-               AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')'
+               AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')
+               AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> \'T\')
+               AND NOT EXISTS (
+                   SELECT 1 FROM inscripcions AS other
+                   WHERE other.IDPAG = inscripcions.IDPAG
+                     AND other.ID <> inscripcions.ID
+               )'
         );
         $stmt->execute([$idpag, $inscriptionId]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
@@ -76,18 +117,20 @@ final class LegacyUsocSnapshotRepository
         }
 
         $stmt = $legacyDb->prepare(
-            'SELECT NOM_CURS, DATAI, DATAF, HORES
+            'SELECT NOM_CURS, DATAI, DATAF, HORES, ID_PREU
              FROM curs
-             WHERE `ANY` = ? AND MES = ? AND CURS = ?'
+             WHERE `ANY` = ? AND MES = ? AND CURS = ? LIMIT 2'
         );
         $stmt->execute([
             (int) $inscription['ANY'],
             (string) $inscription['MES'],
             (string) $inscription['CURS'],
         ]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return is_array($row) ? $row : null;
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        // A course/edition must have one authoritative price context. The
+        // historical first-row fallback is unsafe for an entity obligation.
+        return is_array($rows) && count($rows) === 1 && is_array($rows[0])
+            ? $rows[0] : null;
     }
 
     private function assertValidatedUsocInscription(array $inscription): void
@@ -118,24 +161,42 @@ final class LegacyUsocSnapshotRepository
 
     private function requiredInt(array $data, string $field, string $message): int
     {
-        if (!array_key_exists($field, $data) || $data[$field] === '' || !is_numeric($data[$field])) {
+        if (!array_key_exists($field, $data)
+            || (!is_string($data[$field]) && !is_int($data[$field]))) {
             throw SifException::validation($message);
         }
-
-        return (int) $data[$field];
+        $literal = (string) $data[$field];
+        // PDO may return MySQL integers as decimal strings. Reject floats,
+        // fractions, scientific notation and numeric prefixes rather than
+        // converting or rounding any identity/validation status.
+        if ($literal === '' || preg_match('/^[0-9]{1,64}$/D', $literal) !== 1) {
+            throw SifException::validation($message);
+        }
+        $digits = ltrim($literal, '0');
+        if ($digits === '') {
+            return 0;
+        }
+        $max = (string) PHP_INT_MAX;
+        if (strlen($digits) > strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)) {
+            throw SifException::validation($message);
+        }
+        return (int) $digits;
     }
 
     private function positiveMoney(mixed $value, string $message): string
     {
-        if (!is_numeric($value)) {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation($message . ': exact decimal required');
+        }
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation($message . ': exact cents required');
+        }
+        if ($cents <= 0) {
             throw SifException::validation($message);
         }
-
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
-            throw SifException::validation($message);
-        }
-
-        return number_format($amount, 2, '.', '');
+        return DecimalAmount::format($cents);
     }
 }

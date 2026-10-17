@@ -1,5 +1,9 @@
 # WEB/ecommerce — esquema legacy i bootstrap DEV/PRE
 
+> **UC-106 · Vinculació Moodle↔WEB individual i acreditada (17/10/2026):** [contracte i migració preparada](../documentacio/04-casos-us/UC-106/17-contracte-vinculacio-moodle-web-2026-10-17.md). El valor `inscripcions.USUARI` del writer legacy prové dels dígits del document i **no prova** quin compte Moodle és propietari. El lector privat nou `inc/Uc106VerifiedCampusAccess.php` exigeix vinculació VERIFICADA per matrícula/origen/ID estable Moodle/instantànies WEB. **No** calcula cap vinculació amb DNI, username, correu o conversió de Moodle ID; no s'ha creat la taula ni verificat cap compte real. El portal denega l'accés en absència de vinculació; Secretaria manté la via autoritzada. No desplegar només el PHP sense el procés autoritzat de vinculació, DDL, grants i validació d'entorn.
+
+
+
 Els canvis de codi de la web es fan en aquesta carpeta. `codi-drive/` i `original/`
 es conserven com a referències; no són directoris de desenvolupament ni paquets
 per desplegar sencers. El SIF viu a `sif/`, i cada intranet a la seva carpeta
