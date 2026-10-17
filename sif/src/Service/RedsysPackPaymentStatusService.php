@@ -32,6 +32,17 @@ final class RedsysPackPaymentStatusService
             throw SifException::notFound('PACK receipt status unavailable');
         }
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        // Signed callback custody may survive a failed notification transaction,
+        // or quarantine a previously processed order. A visible status must not
+        // override an inconsistent signed bank receipt.
+        if ($this->signedEvidenceRequiresReview($db, $dsOrder, $notification)) {
+            return [
+                'ds_order' => $dsOrder, 'idpag' => $idpag,
+                'uuid_intent' => strtolower($uuidIntent), 'source_type' => 'PACK',
+                'status' => 'REVIEW', 'uuid_payment' => null,
+                'invoice_count' => 0, 'document_status' => 'NOT_CHECKED',
+            ];
+        }
         $job = is_array($notification)
             ? $this->queue->findByNotificationId($db, (int) ($notification['ID'] ?? 0))
             : null;
@@ -90,5 +101,38 @@ final class RedsysPackPaymentStatusService
             'invoice_count' => $result['invoice_count'],
             'document_status' => 'NOT_CHECKED',
         ];
+    }
+
+    /**
+     * Respect the shared signed Redsys callback custody, without modifying it.
+     * Legacy receipts with no journal row remain readable. Contradictory,
+     * duplicated or quarantined signed evidence is always REVIEW.
+     */
+    private function signedEvidenceRequiresReview(\PDO $db, string $order, ?array $notification): bool
+    {
+        $stmt = $db->prepare(
+            'SELECT PAYLOAD_HASH, IMPORT, RESPONSE_CODE, STATUS
+             FROM redsys_signed_callback_evidence
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
+             LIMIT 3'
+        );
+        $stmt->execute([$order, $order]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($rows === []) return false;
+        if (count($rows) !== 1 || ($rows[0]['STATUS'] ?? null) !== 'CAPTURED') return true;
+        $signed = $rows[0];
+        $hash = $signed['PAYLOAD_HASH'] ?? null;
+        $amount = $signed['IMPORT'] ?? null;
+        $response = $signed['RESPONSE_CODE'] ?? null;
+        if (!is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
+            || !is_string($amount) || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $amount) !== 1
+            || $amount === '0.00'
+            || !is_string($response) || preg_match('/^[0-9]{1,4}$/D', $response) !== 1
+            || $notification === null || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
+            || !is_string($notification['PAYLOAD_HASH'] ?? null)
+            || !hash_equals($hash, $notification['PAYLOAD_HASH'])
+            || ($notification['IMPORT'] ?? null) !== $amount
+            || ($notification['RESPONSE_CODE'] ?? null) !== $response) return true;
+        return ($notification['STATUS'] ?? null) !== ((int) $response <= 99 ? 'VALIDATED' : 'ERROR');
     }
 }

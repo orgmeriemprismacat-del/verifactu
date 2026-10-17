@@ -28,7 +28,7 @@ namespace {
     require dirname(__DIR__) . '/src/Service/RedsysPackPaymentStatusService.php';
 
     final class Uc015ReadOnlyPdo extends \PDO {
-        public array $intent = [], $charge = [], $allocations = [], $funds = [], $queries = [];
+        public array $intent = [], $charge = [], $allocations = [], $funds = [], $signed = [], $queries = [];
         public ?array $notification = [], $job = [];
         public function __construct() {}
         public function prepare(string $query, array $options = []): \PDOStatement|false {
@@ -40,6 +40,7 @@ namespace {
         public function __construct(private Uc015ReadOnlyPdo $db, private string $sql) {}
         public function execute(?array $params = null): bool { return true; }
         public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, ...$args): array {
+            if (str_contains($this->sql, 'FROM redsys_signed_callback_evidence')) return $this->db->signed;
             if (str_contains($this->sql, 'FROM payment_transaction')) return $this->db->charge;
             if (str_contains($this->sql, 'FROM payment_allocation')) return $this->db->allocations;
             if (str_contains($this->sql, 'FROM enrollment_fund_movement')) return $this->db->funds;
@@ -99,9 +100,9 @@ namespace {
         'valid CHARGE allocated to two real F1');
     uc015StatusCheck($status['uuid_intent'] === $d
         && $status['document_status'] === 'NOT_CHECKED', 'exact verified intent and PDF unavailable');
-    uc015StatusCheck(count($db->queries) === 3, 'three read-only statements');
-    uc015StatusCheck(str_contains($db->queries[1], 'pa.TIPUS_ASSIGNACIO'), 'query original assignment type');
-    uc015StatusCheck(str_contains($db->queries[0], 'BINARY DS_ORDER = BINARY ?'),
+    uc015StatusCheck(count($db->queries) === 4, 'signed custody plus three ledger SELECT statements');
+    uc015StatusCheck(str_contains($db->queries[2], 'pa.TIPUS_ASSIGNACIO'), 'query original assignment type');
+    uc015StatusCheck(str_contains($db->queries[1], 'BINARY DS_ORDER = BINARY ?'),
         'case-sensitive physical DS_ORDER');
     uc015StatusCheck(!preg_match('/\b(INSERT|UPDATE|DELETE)\b/i', implode(' ', $db->queries)),
         'no business writes');
@@ -214,5 +215,47 @@ namespace {
     uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
         'invalid frozen PACK snapshot must reject positive return');
     $db->intent = $saved;
+    // Signed custody from the shared Redsys ingress journal is authoritative
+    // when present, but older pre-journal receipts remain readable.
+    $hash = str_repeat('a', 64);
+    $db->notification['PAYLOAD_HASH'] = $hash;
+    $signedOk = ['PAYLOAD_HASH'=>$hash, 'IMPORT'=>'80.00',
+        'RESPONSE_CODE'=>'0000', 'STATUS'=>'CAPTURED'];
+    $db->signed = [$signedOk];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'CONFIRMED',
+        'coherent captured signed evidence and fully reconciled ledger');
+    uc015StatusCheck(str_contains($db->queries[count($db->queries)-4], 'FROM redsys_signed_callback_evidence'),
+        'journal read occurs before any positive ledger classification');
+    foreach ([
+        ['PAYLOAD_HASH'=>str_repeat('b',64)],
+        ['IMPORT'=>'80.01'],
+        ['RESPONSE_CODE'=>'0080'],
+        ['STATUS'=>'REVIEW_REQUIRED'],
+        ['PAYLOAD_HASH'=>'invalid']
+    ] as $change) {
+        $db->signed = [array_replace($signedOk, $change)];
+        uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+            'incoherent or quarantined signed evidence fails closed');
+    }
+    $db->signed = [$signedOk, $signedOk];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'duplicate signed custody rows fail closed');
+    $db->signed = [$signedOk];
+    $saved = $db->notification;
+    $db->notification = null;
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'signed custody without bank notification cannot be presented as pending');
+    $db->notification = $saved;
+    $db->notification['SIGNATURE_VALID'] = 0;
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'signed custody with invalid notification signature');
+    $db->notification = $saved;
+    $db->notification['STATUS'] = 'ERROR';
+    $db->notification['RESPONSE_CODE'] = '0180';
+    $db->job = null; $db->charge = [];
+    $db->signed = [array_replace($signedOk, ['RESPONSE_CODE'=>'0180'])];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REJECTED',
+        'coherent signed bank KO without charge remains rejected');
+    $db->signed = []; // fixture remains isolated
     echo "UC015 PACK status service read-only: {$checks}/{$checks} PASS\n";
 }

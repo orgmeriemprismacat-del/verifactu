@@ -1,5 +1,7 @@
 # UC-015 — Comprar pack
 
+**17/10/2026 — Custòdia Redsys signada (UC015-SIGNED-CUSTODY-01):** el retorn PACK consulta el registre compartit `redsys_signed_callback_evidence`, només amb SELECT; discrepàncies, múltiples registres o `REVIEW_REQUIRED` impedeixen mostrar falsos `CONFIRMED` i donen `REVIEW`. [Dossier i regressions](19-retorn-pack-custodia-signada-2026-10-17.md). **191/191 comprovacions locals PASS** en cinc runners sense BD, no és E2E.
+
 **17/10/2026 — Retorn PACK sense callback (UC015-PENDING-UTC-01):** el lector no torna `PENDING` per un intent `PROCESSING/PROCESSED` sense notificació, ni per una data UTC explícita impossible o caducada; qualsevol incoherència retorna `REVIEW`. [Auditoria, fitxers i proves](18-retorn-pack-intent-pending-utc-2026-10-17.md). Proves locals exactes en subconjunt sense BD: **180/180 comprovacions PASS** entre cinc runners; CI, MySQL/Redsys/E2E/hosting continuen NO EXECUTATS.
 
 **17/10/2026 — Rebut PACK i matrícules congelades:** #1006 ara verifica que els lots pagats pertanyin a les inscripcions del snapshot SIF del mateix IDPAG/PACK; un lot extern ja no pot mostrar CONFIRMED. Regressió anterior reproduïda i **166/166 comprovacions locals sintètiques PASS** sobre runners exactes (no MySQL/Redsys). [Dossier i evidència](16-retorn-pack-readonly-sif-2026-10-16.md). Cap GO ni merge.
