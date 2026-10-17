@@ -29,6 +29,6 @@ check(source.includes('UsocDeniedPrismaStudentDecisionPolicy::fromProof('),
 check(source.includes('UsocDeniedOrdinaryPricePolicy::fromProof('),
     'UC019 ordinary denial retains frozen full price proof');
 check(source.indexOf('UsocDeniedOrdinaryPricePolicy::fromProof(')
-      < source.indexOf('$createdBy = trim((string) ($input['+"'created_by'"+']'),
+      < source.indexOf('$createdBy = trim('),
     'ordinary offer is checked before staging');
 console.log('UC019/116 owner main regression contract: '+passed+' PASS / 0 FAIL (static, no DB)');
