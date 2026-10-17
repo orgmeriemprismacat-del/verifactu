@@ -131,4 +131,36 @@ if (strpos($source, 'if ($claimAttempted) {') === false
     fwrite(STDERR, "FAIL: missing conservative stop or historical receipt wording\n");
     exit(1);
 }
+// Postclaim protection: claim can race with a changed outbox or WEB contact.
+// No email may leave SMTP until a second SIF/WEB read has succeeded. A known
+// pre-transport discrepancy must complete as FAILED, never mark SMTP sent.
+$postclaimMarker = strpos($source, '$claim = $delivery->claim($sifDb, $uuid');
+$postclaimReRead = strpos($source, '$afterClaim = loadCourseNotification($sifDb, $uuid);');
+$postclaimRecipient = strpos($source, '$latestRecipient = resolveRecipient(');
+$postclaimFailure = strpos($source, "'PRE_SEND_CONFLICT'");
+$postclaimSend = strpos($source, '$accepted = $mail->send();');
+if ($postclaimMarker === false || $postclaimReRead === false
+    || $postclaimRecipient === false || $postclaimFailure === false
+    || $postclaimSend === false || !($postclaimMarker < $postclaimReRead
+        && $postclaimReRead < $postclaimRecipient
+        && $postclaimRecipient < $postclaimFailure
+        && $postclaimFailure < $postclaimSend)
+    || strpos($source, "'IDEMPOTENCY_KEY', 'CORRELATION_ID'") === false
+    || strpos($source, "'PAYLOAD_JSON', 'UUID_FACTURA', 'UUID_PAYMENT'") === false
+    || strpos($source, "if ((\$afterClaim['STATUS'] ?? '') !== 'SENDING')") === false
+    || strpos($source, "\$recipient['email'] !== \$latestRecipient['email']") === false
+    || strpos($source, "\$recipient['name'] !== \$latestRecipient['name']") === false
+    || strpos($source, "'PRE_SEND_CONFLICT_REQUIRES_REVIEW'") === false
+) {
+    fwrite(STDERR, "FAIL: missing postclaim SIF/WEB protection before SMTP\n");
+    exit(1);
+}
+$guardBlock = substr($source, $postclaimReRead, $postclaimSend - $postclaimReRead);
+if (strpos($guardBlock, '$delivery->complete(') === false
+    || strpos($guardBlock, "false,\n            null,\n            'PRE_SEND_CONFLICT'") === false
+    || strpos($guardBlock, '->send(') !== false
+) {
+    fwrite(STDERR, "FAIL: postclaim drift was not reconciled before SMTP\n");
+    exit(1);
+}
 echo "PASS: UC-058 COURSE static pre-claim contract\n";
