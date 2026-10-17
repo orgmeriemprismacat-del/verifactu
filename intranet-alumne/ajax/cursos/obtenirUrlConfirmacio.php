@@ -6,7 +6,6 @@ header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 header('Content-Type: application/json; charset=utf-8');
-require_once dirname(__DIR__, 2) . '/inc/CampusPaymentSession.php';
 
 try {
     if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {
@@ -16,16 +15,29 @@ try {
     if (($_SERVER['HTTP_SEC_FETCH_SITE']??'same-origin')!=='same-origin') {
         throw new RuntimeException('UC107_RECOVERY_NOT_AUTHORIZED',403);
     }
-    $root=getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
-    $codeRoot=is_string($root)?realpath($root):false;
-    if ($codeRoot===false||!str_starts_with($codeRoot,'/')) {
+    // Check method/origin first: never bootstrap Moodle for rejected POSTs.
+    $sessionHelper=dirname(__DIR__, 2).'/inc/CampusPaymentSession.php';
+    if (!is_file($sessionHelper)||!is_readable($sessionHelper)) {
         throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
     }
+    require_once $sessionHelper;
+    $root=getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
+    $codeRoot=is_string($root)?realpath($root):false;
+    $portalRoot=realpath(dirname(__DIR__, 2));
+    if ($codeRoot===false||!str_starts_with($codeRoot,'/')
+        ||$portalRoot===false||$codeRoot===$portalRoot
+        ||str_starts_with($codeRoot,$portalRoot.'/')) {
+        throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
+    }
+    // Private directories alone do not make individual PHP files private:
+    // reject symlinks resolving inside the public Moodle portal before includes.
     foreach (['inc/PrismaPayUrls.php','inc/Uc107RecoverySignedProtocol.php',
         'inc/Uc107RecoveryPrivateClient.php', 'inc/Uc106VerifiedCampusAccess.php',
         'inc/ExistingCoursePaymentAccess.php', 'inc/WebDatabaseConfig.php',
         'CourseCheckoutToken.php'] as $file) {
-        if (!is_file($codeRoot.'/'.$file)||!is_readable($codeRoot.'/'.$file)) {
+        $target=realpath($codeRoot.'/'.$file);
+        if ($target===false||!is_file($target)||!is_readable($target)
+            ||$target===$portalRoot||str_starts_with($target,$portalRoot.'/')) {
             throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
         }
     }
