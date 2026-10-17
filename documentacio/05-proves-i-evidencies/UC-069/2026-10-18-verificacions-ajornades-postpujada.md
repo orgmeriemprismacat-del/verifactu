@@ -1,5 +1,7 @@
 # UC-069 — Llista de verificacions ajornades fins a la pujada del codi
 
+> **SEGUIMENT TRASLLADAT A GITHUB ISSUE (18/10/2026):** aquesta checklist es conserva com a fotografia documental del tall antic, però el **registre de treball vigent i l'estat de les verificacions són a [l'issue #1134](https://github.com/orgmeriemprismacat-del/verifactu/issues/1134)**. No duplicar tasques ni marcar el contingut històric com a proves fetes. Implementació UC-069 consolidada en una candidata encara no fusionada. 
+
 **Registre:** 18/10/2026. **Decisió operativa de la responsable:** deixar anotades les proves i reprendre-les quan comuniqui que ha pujat el codi a l'entorn corresponent. No intentar ara operacions que requereixen el desplegament/hosting. **Cap activació, merge, migració, FTP ni deploy autoritzat per aquest document.**
 
 **Referència tècnica:** PR [#1125](https://github.com/orgmeriemprismacat-del/verifactu/pull/1125), branca `integration/uc069-unified-on-main-20261017`, HEAD de la candidata a l'hora del registre `547369a82d7c545b14b82125986d81af1a7eb912`; `main` consultat `dcc8e9ebe39fe9284de4cdaab741a9121389e89f`. Reconsultar-los quan es reprengui la verificació. Afecta la UC-069 i només el camí UC-004 INTRANET → SIF i dependències estrictes.
