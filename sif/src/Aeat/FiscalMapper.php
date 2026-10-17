@@ -516,8 +516,12 @@ final class FiscalMapper
                 ? mb_strlen($value, 'UTF-8')
                 : preg_match_all('/./us', $value))
             : false;
-        if (!is_int($length) || $length > $max) {
-            throw SifException::validation("{$label} exceeds AEAT maximum length or has invalid UTF-8");
+        if (!is_int($length)) {
+            throw SifException::validation("{$label} contains invalid UTF-8");
+        }
+        if ($length > $max) {
+            // Preserve the existing error contract for overlength AEAT text.
+            throw SifException::validation("{$label} exceeds AEAT maximum length");
         }
     }
 
