@@ -31,6 +31,16 @@
 
 **Errors observables:** 401/403 per sessió/rol; 405 per mètode; 422 per dades/sol·licitud; 409 si estat/decisió/quote/import/snapshot no quadren; 503 si flag, entorn, dependència o base no són operatius. La pàgina i l'endpoint de secretaria continuen fail-closed, sense usar el mutador SMTP llegat.
 
+## Defecte addicional reproduïble per lectura de regles: rellotge AP diferent
+
+El codi actual també té una discrepància temporal, a més del guard explícit de `VALID_DESC`:
+
+- **Productor** `sif/src/Service/UsocSecretaryDenialOffer.php::prepare` (blob `c43f802bcdf531b5dfb4db2966ceff61c3a2d3e4`) comprova elegibilitat Alumne PrisMa amb una altra inscripció del mateix DNI pagada/regalada/generada, excloent l'actual, **sense límit de `DATA_INSC`**. Fa una oferta congelada al temps de la denegació.
+- **Consumidor** `sif/src/Service/PrismaStudentCourseCheckoutService.php::stageAndCreateIntent` (blob `435a51bc26d3b8bf9d77fd0d2856cf0c96cb1df3`) recalcula la condició AP amb `LegacyPrismaStudentHistoryRepository::findByDocument($db, $dni, $idInsc, $enrollment['DATA_INSC'])`, blob `8df99cead0deba4b0dfdcf2df09ffed7135d8792`, que afegeix `DATA_INSC <= ?`. Policy `PrismaStudentDiscountPolicy::evaluate`, blob `23919c1fef8d3241b7a12611864f878bbc67005c`.
+- **Contraprova sintètica, NO E2E executat:** matrícula USOC del 01/01/2026, curs diferent pagat el 01/06/2026, denegació USOC el 17/10/2026. Productor: AP elegible; consumidor: història tallada al 01/01/2026, AP no elegible → 409, **fins i tot després d'arreglar el guard**. Cal resoldre de forma explícita la semàntica de la data d'elegibilitat a la denegació (i conservar-ne prova verificable) abans de cablejar el pagament. No eliminar la verificació d'elegibilitat genèricament.
+
+**Propietat:** el consumidor AP pertany a UC-020 i el guard de dispatch a #996; no s'ha creat una implementació competidora. Aquest punt s'afegeix a la dependència #1058 i exigeix prova amb curs anterior, curs posterior, canvis d'estat i reintents. La nova classe `UsocDeniedOfferCheckoutProof` comprova journal i imports, **no substitueix** aquesta decisió d'elegibilitat.
+
 ## Comparació i procedència (no equivalència literal de fitxers)
 
 | Fitxer / origen | Blob o estat contrastat | Classificació |
