@@ -65,8 +65,10 @@ check 'explicit E1 never inferred' php -n sif/tests/run-uc069-explicit-e1-no-db.
 
 if [[ "$mode" == --all ]]; then
   check 'HMAC client without cURL' php -n intranet/tests/test-uc069-signed-context.php
+  check 'P06 document poller rejects stale UUID and duplicate callbacks' node intranet/tests/test-uc004-p06-browser.cjs
   check 'fiscal input Unicode/strict typing (48 cases)' php -n intranet/tests/test-uc069-v2-input-no-db.php
   check 'V1 capability downgrade guard (7 cases)' php -n intranet/tests/test-uc069-signed-client-v1-no-db.php
+  check 'province-only V1 compatibility without V2 identity downgrade' php -n intranet/tests/test-uc069-recipient-v1-gate.php
   check 'V2 fiscal argument propagation (9 cases)' php -n intranet/tests/test-uc069-signed-client-v2-no-db.php
   check 'legacy session principal binding (14 cases)' php -n intranet/tests/test-uc069-session-principal-no-db.php
   check 'INTRANET hard 503 session parser contract' php -n intranet/tests/test-uc069-session-context-no-db.php
@@ -99,6 +101,7 @@ if [[ "$mode" == --all ]]; then
   check 'atomic persistence/replay (23 cases)' php sif/tests/run-uc069-persistence-no-db.php
   check 'signed SIF command chain' php sif/tests/run-uc069-signed-chain-no-db.php
   check 'authoritative preparation seam' php sif/tests/run-uc069-real-preparation-no-db.php
+  check 'fiscal preparation / reacceptance / provenance seam' php sif/tests/run-uc069-preparation-no-db.php
 fi
 
 printf '\nUC-069 offline checks: %s PASS / %s FAIL (%s)\n' "$passed" "$failed" "$mode"

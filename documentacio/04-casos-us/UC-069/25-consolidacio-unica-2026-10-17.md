@@ -99,3 +99,20 @@ Els UML de tots els checkouts WEB/PAY, PACK multireceptor i pagaments no queden 
 **NO EXECUTAT** en aquesta conciliació: MySQL8 real de dues sessions, HTTP real HMAC/CSRF, SIF/WEB/PAY DEV/PRE, Redsys, AEAT, PDF/QR, SMTP i DDL/flags/FTP/deploy. No és GO per merge automàtic.
 
 **Fonts:** [AGENTS](../../../AGENTS.md), registre de decisions, #944, #1067, #1073, #1083, #1108; recuperació selectiva de #1069/#1072. Els dossiers anteriors es conserven, però els estats de HEAD en aquests són fotografies i queden **SUPERATS PARCIALMENT** per aquest tall. No s'autoritza fusió ni activació.
+
+
+## 6. Auditoria de tancament i validació del successor (17/10/2026)
+
+Es revalida el HEAD de la candidata única respecte a les vuit PR font **#944, #1067, #1073, #1083, #1108, #1069, #1070 i #1072**, comparant SHA de tots els fitxers modificats, no solament títols o l'estat 'mergeable'. Els dos fitxers de #1108 són literalment idèntics; #1083 només difereix en el runner compost. Les altres PR tenen versions anteriors de controls i/o workflows separats. **No tancar automàticament cap PR sense tenir un successor documental i de proves verificable; tancar sense merge preserva l'històric.**
+
+### Correcció de cobertura executada en aquesta PR
+
+El workflow `.github/workflows/uc069-integrated-atomic-v2-offline.yml` abans executava un subconjunt històric de #1073 i **no cridava** el runner consolidat de #1125. S'ha ajustat perquè executi `--quick` i `--all` a PHP 8.2 i 8.4, amb PDO configurat per als dobles; el filtre de paths inclou el runner, tests, `InvoiceService` i les rutes UI. El runner consolidat recupera tres proves preexistents que no apareixien a la seva llista:
+
+- `sif/tests/run-uc069-preparation-no-db.php`: canvi de província, font i fingerprint, reacceptació, cas internacional fail-closed;
+- `intranet/tests/test-uc069-recipient-v1-gate.php`: V1 només província consultiva, rebutja quatre camps d'identificació i confirmació;
+- `intranet/tests/test-uc004-p06-browser.cjs`: polling i UUID documental, no acceptar respostes obsoletes.
+
+Aquestes proves **ja eren al tree de la PR**, així que el canvi és només de cablejat; cap endpoint, flag, DDL, cap política nova. Les proves històriques `test-uc069-http-release-gate-no-db.php`, `test-uc069-ui-contract-static.php` i `test-uc087-operator-document-old-client-gate.php` no es promocionen, perquè pressuposen V1 amb país declarat o un gate variable activable i contradiuen les barreres estrictes actuals; el manifest preserva els motius i les fonts originals. El diagnòstic `uc069-web-recipient-contract.php` de #944 requereix paràmetres de dues candidates i no és una prova de release autònoma; dependència WEB/PAY propietat de #945.
+
+**Estat de verificació:** comprovació de fonts, paritat SHA i configuració del runner: inspecció estàtica. Una ordre versionada en el workflow **no acredita execució**; `--quick`, `--all` i les comprovacions MySQL/HTTP/AEAT/SMTP/PDF/Redsys de la #1125 romanen **NO EXECUTADES** fins tenir registre d'execució amb HEAD exacte. GitHub Actions amb jobs `steps=[]` és una incidència d'infraestructura, no FAIL de PHP. NO-GO de publicació i cap merge/DDL/FTP/flags en aquesta revisió.
