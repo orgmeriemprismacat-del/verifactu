@@ -54,11 +54,14 @@ final class CourseIntentSnapshotValidator
             }
         }
 
-        // Payment IDPAG is present in canonical and specialized CURS
-        // producers, but some historical full-payment snapshots omit it.
-        // When frozen, it must identify exactly the same payment owner.
-        if (array_key_exists('idpag', $payment)) {
-            $paymentIdpag = $this->positiveInt($payment['idpag'], 'payment.idpag');
+        // Some historic snapshots omit payment IDPAG; preserve that form.
+        // If one or both spellings are frozen, each must match the same
+        // payer: do not allow an ignored alias to point to another IDPAG.
+        foreach (['idpag', 'IDPAG'] as $field) {
+            if (!array_key_exists($field, $payment)) {
+                continue;
+            }
+            $paymentIdpag = $this->positiveInt($payment[$field], 'payment.' . $field);
             if ($paymentIdpag !== $snapshotIdpag) {
                 throw SifException::conflict('Redsys course payment IDPAG differs from inscription');
             }
