@@ -13,6 +13,7 @@ on:
       - "sif/tests/run-uc117-audit-cli-synthetic-test.php"
       - "sif/tests/run-uc117-gift-replay-evidence-no-db.php"
       - "sif/tests/run-uc117-gift-replay-wiring-no-db.php"
+      - "sif/tests/uc117_gift_replay_wiring_contract.cjs"
       - "sif/src/autoload.php"
   workflow_dispatch:
 
@@ -58,3 +59,7 @@ jobs:
           php sif/tests/run-uc117-audit-cli-synthetic-test.php
           php sif/tests/run-uc117-gift-replay-evidence-no-db.php
           php sif/tests/run-uc117-gift-replay-wiring-no-db.php
+      - name: Verify replay wiring and call order (static)
+        run: |
+          node --check sif/tests/uc117_gift_replay_wiring_contract.cjs
+          node sif/tests/uc117_gift_replay_wiring_contract.cjs
