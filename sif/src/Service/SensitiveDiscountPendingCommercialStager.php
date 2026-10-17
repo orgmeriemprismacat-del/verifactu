@@ -100,7 +100,7 @@ final class SensitiveDiscountPendingCommercialStager
             $type=(string)($student['TIPUS_DESC']??'');
             $course=(string)($student['CURS']??'');
             $edition=(string)($student['MES']??'');
-            if(!isset($this->types[$type][$course])
+            if((!isset($this->types[$type][$course]) && !isset($this->types[$type]['TOTS']))
                 ||(int)($student['ID']??0)!==$id
                 ||(int)($receipt['ID_INSC']??0)!==$id
                 ||($receipt['REQUEST_HASH']??null)!==$requestHash

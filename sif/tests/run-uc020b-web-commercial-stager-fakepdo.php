@@ -194,6 +194,11 @@ $db=fixtures();$db[1]->failCommit=true;rejected(409,fn()=>run($db),'WEB read COM
 ok(count($db[0]->operations)===1&&count($db[0]->parties)===1,'WEB read commit failure does not erase committed SIF case');
 $db=fixtures();$db[0]->operations[]=['UUID_OPERATION'=>'other','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'712','IDEMPOTENCY_KEY'=>'another'];
 rejected(409,fn()=>run($db),'another SIF commercial operation already covers enrollment');
+$allCourses=policy();$allCourses['type_products']['5']=['TOTS'];
+$db=fixtures();
+$universal=service($allCourses)->stage($db[0],$db[1],'web-server',['WEB_PENDING_OPERATOR'],712,REQUEST_HASH);
+ok($universal['status']==='PENDING_VALIDATION'&&!$universal['payment_enabled'],
+    'all-course TOTS policy stages valid WEB receipt without fiscal entitlement');
 rejected(503,fn()=>service([]),'missing explicit staging policy denied');
 $unsafe=policy();$unsafe['classification']='BILLABLE';
 rejected(503,fn()=>service($unsafe),'fiscal BILLABLE staging policy denied');

@@ -240,3 +240,8 @@ Nou `SensitiveDiscountPendingReceiptIntegrity` reutilitzat per `SensitiveDiscoun
 ## 28. Contracte de resposta HMAC WEB→SIF sense autorització implícita (17/10/2026)
 
 El client `web/inc/UC020bWebStageClient.php` ara deriva totes les respostes confirmades de `verifiedResponse()`, que obliga que `idempotency_reused` sigui un booleà real, que l'estat retornat tingui format vàlid i que no sigui un estat pagat, fiscalitzat o preparat per cobrar. També revalida `id_insc`, `subject_party_key`, UUIDv4 i les tres negacions explícites `sif_case_created=false`, `payment_enabled=false` i `fiscal_authorized=false`. Nou runner amb nou casos negatius afegits, **encara no executat** en aquest tall. No s'han aprovat estats comercials nous ni activat el bridge.
+
+
+## 31. Reconciliació amb el codi original i cobertura TOTS (17/10/2026)
+
+[Auditoria de tipus 0–8 i 11–99 i validació històrica INTRANET](31-reconciliacio-tipus-descompte-original-2026-10-17.md): el criteri funcional és **5–8 per a tots els cursos que tinguin tarifa vigent aplicable**; no es crea un catàleg manual per curs ni una tarifa fictícia. Els tres serveis UC020b admeten l'abast explícit `TOTS`, mantenint consulta real de WEB, permisos revocables i bloqueig de cobrament. Tipus 1/2/3 tenen comprovació automàtica diferent; 4–8 passen per Secretaria; 11–99 i codis `promocions` són mecanismes diferenciats, amb excepció històrica TIPUS=15. Quatre asserts nous versionats, encara no executats. Sense flags, merge ni DDL.

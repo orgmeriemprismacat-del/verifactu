@@ -161,6 +161,10 @@ ok(runIntake($bad)['status']==='PENDING','duplicate product configuration collap
 $GLOBALS['product']='COURSE_B';
 blocked(403,fn()=>runIntake($policy),'runtime operation course cannot be spoofed by policy request');
 unset($GLOBALS['product']);
+$universal=$policy;$universal['rules']['5']['product_codes']=['TOTS'];
+$GLOBALS['product']='COURSE_B';
+ok(runIntake($universal)['status']==='PENDING','all-course TOTS rule accepts another WEB course when case grant exists');
+unset($GLOBALS['product']);
 $guardClass=\Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::class;
 $guardClass::$releasedSuccess=0;$guardClass::$releasedFailure=0;
 $db=new IntakeGrantFakePdo();$db->grant=false;

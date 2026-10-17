@@ -144,7 +144,8 @@ final class SensitiveDiscountCaseIntakeAuthority
         $product = $operation['PRODUCT_CODE'] ?? null;
         return isset($this->rules[$type])
             && is_string($product)
-            && in_array($product,$this->rules[$type]['product_codes'],true);
+            && (in_array($product,$this->rules[$type]['product_codes'],true)
+                || in_array('TOTS',$this->rules[$type]['product_codes'],true));
     }
 
     /** @return list<string> */

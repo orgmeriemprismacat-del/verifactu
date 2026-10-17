@@ -168,6 +168,14 @@ $db=new Uc020bPendingWriterFakeDb();$db->failRelease=true;err(409,fn()=>writer($
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['nom']='';err(422,fn()=>writer($db)->submit($bad),'missing student name blocked');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['email']="bad\r\nBcc:test";err(422,fn()=>writer($db)->submit($bad),'mail injection blocked');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['dni']=true;err(422,fn()=>writer($db)->submit($bad),'boolean identity blocked');
+$db=new Uc020bPendingWriterFakeDb();
+$allWriter=new UC020bPendingEnrollmentWriter($db,['5'=>['TOTS']]);
+$allReply=$allWriter->submit(post());
+check($allReply['status']==='PENDING_SIF'&&!$allReply['payment_enabled'],
+    'TOTS category uses existing WEB course price row without a per-course grant');
+$db=new Uc020bPendingWriterFakeDb();$db->discounts=[];
+err(409,fn()=>(new UC020bPendingEnrollmentWriter($db,['5'=>['TOTS']]))->submit(post()),
+    'TOTS cannot invent a missing active course tariff');
 $db=new Uc020bPendingWriterFakeDb();err(503,fn()=>new UC020bPendingEnrollmentWriter($db,[]),'empty commercial catalog not approved');
 echo 'UC020b pending WEB enrollment writer: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail>0?1:0);

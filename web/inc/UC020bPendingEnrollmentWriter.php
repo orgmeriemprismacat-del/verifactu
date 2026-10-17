@@ -71,7 +71,11 @@ final class UC020bPendingEnrollmentWriter
         $type = (int)$type;
         UC020bPendingSelectionGuard::assertCompatible($posted,$type);
         $course=self::field($posted,'codiCurs',10,'/^[A-Z0-9_.:-]{1,10}$/D');
-        if (!isset($this->approvedRequestableProducts[$type][$course])) {
+        // 'TOTS' follows the original descomptes.CURS scope. The later
+        // authoritativeQuote still requires exactly one active tariff for
+        // this course/ID_PREU/edition; wildcard is NOT an automatic right.
+        if (!isset($this->approvedRequestableProducts[$type][$course])
+            && !isset($this->approvedRequestableProducts[$type]['TOTS'])) {
             throw new RuntimeException('UC020B_DOCUMENTARY_RULE_NOT_APPROVED',503);
         }
         $year=self::field($posted,'any',4,'/^[0-9]{4}$/D');
