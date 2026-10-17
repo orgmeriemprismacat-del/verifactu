@@ -457,7 +457,7 @@ final class PrismaStudentCourseCheckoutService
     {
         $row = $this->one(
             $legacyDb,
-            'SELECT ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR,
+            'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR,
                     TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
