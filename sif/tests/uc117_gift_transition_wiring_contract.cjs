@@ -36,6 +36,13 @@ const tests = [
   ['RESERVE transaction before update', beforeUpdate(reserve,txn)],
   ['RESERVE expiry before update', beforeUpdate(reserve,expiry)],
   ['RESERVE replay separate from new mutation', reserve.indexOf('CommercialEntitlementReplayEvidence::assertReserved') < reserve.indexOf(txn)],
+  ['CONSUME checks the exact original RESERVE event',
+    consume.indexOf("findEquivalentEvent(") >= 0
+      && consume.includes("'RESERVE'")
+      && consume.indexOf('CommercialEntitlementReplayEvidence::assertReserved(') > consume.indexOf("findEquivalentEvent(")
+      && beforeUpdate(consume,'CommercialEntitlementReplayEvidence::assertReserved(')],
+  ['CONSUME checks the same causation key on RESERVE',
+    /findEquivalentEvent\([\s\S]*?\$uuidEntitlement,[\s\S]*?'RESERVE',[\s\S]*?\$idempotencyKey/.test(consume)],
   ['CONSUME transaction before update', beforeUpdate(consume,txn)],
   ['CONSUME expiry before update', beforeUpdate(consume,expiry)],
   ['CONSUME replay separate from new mutation', consume.indexOf('$this->assertConsumedReplay(') < consume.indexOf(txn)],
