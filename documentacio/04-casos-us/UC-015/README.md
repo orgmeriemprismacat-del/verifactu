@@ -1,3 +1,5 @@
+> **Retorn PACK vs. resultat fiscal del worker (17/10/2026):** [conciliació de la projecció terminal i les assignacions SIF](26-retorn-pack-projeccio-fiscal-worker-2026-10-17.md). El lector read-only de #1006 només pot mostrar `CONFIRMED` quan els `fiscal_documents` i `invoice_allocations` persistits al resultat `PROCESSED` coincideixen amb el ledger, sense substituir el contracte dels rebuts històrics. Helper nou i regressions natives 39/39 PASS en subconjunt; suites combinades/MySQL/Redsys/E2E NO EXECUTADES. Quart path de release pendent del manifest propietari #976. **UC-015 PARCIAL / NO-GO.**
+
 > **Addenda UC-087 (17/10/2026):** [UC-087 guard Unicode/XML del pagador PACK](22-uc087-guard-xml-pagador-pack-2026-10-17.md). Implementat i documentat **només en la PR propietària**; les proves focalitzades no acrediten el circuit complet ni el desplegament. Sense merge, activació d'IDOtro ni proves d'entorn.
 
 # UC-015 — Comprar pack
