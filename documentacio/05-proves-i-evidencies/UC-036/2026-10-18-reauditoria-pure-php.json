@@ -84,6 +84,12 @@
         "blob": "6bdd80cfd87f4387139b6e2a0281017be3ec16d9",
         "status": "FAIL",
         "missing": true
+      },
+      {
+        "ref": "main after UC-051",
+        "blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+        "status": "FAIL",
+        "missing": true
       }
     ],
     "owners": "PR #967 and #976; no competing edit to manifest",
@@ -113,5 +119,20 @@
       },
       "actual_git_manifests": "4/4 FAIL missing class (static JSON inspection, not run from full checkout)"
     }
+  },
+  "late_main_recheck": {
+    "initial_main": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+    "new_main": "bdc13ab8cb4e44711b4cda63e5d4a1a9d74cb653",
+    "delta_commits": 1,
+    "main_manifest_blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+    "document_id_class_missing_in_manifest": true,
+    "diff_scoped_to_uc036_runtime": false
+  },
+  "new_workflow_ci": {
+    "run_id": 39079945982,
+    "job_id": 117534672619,
+    "conclusion": "failure",
+    "steps": [],
+    "accreditation": "No evidence any PHP or Node CI steps ran; not an assertion FAIL"
   }
 }
