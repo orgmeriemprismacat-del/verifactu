@@ -1,5 +1,10 @@
 # Registre de decisions
 
+## 2026-10-17 · Traçabilitat DEC-UC020C-2026-10-17-02 / integració #1097
+
+- [DEC-UC020C-2026-10-17-02](DEC-UC020C-2026-10-17-02.md) — **ACORDADA FUNCIONALMENT** a la propietària #978: `promocions.ACUM=1` aplica el codi sobre el net preexistent; `ACUM=0` el substitueix calculant sobre la base original i pot requerir reconfirmació. Imports en cèntims exactes, no provenen del POST. Aquesta entrada indexa una decisió preexistent: **no amplia l'aprovació fiscal ni autoritza cap desplegament, DDL o flag**.
+- [Consolidació #1097](../../documentacio/04-casos-us/UC-020/2026-10-17-uc020cd-integracio-atomica-main-pr1097.md) — **CODI NOMÉS EN BRANCA, DRAFT / NO-GO**: reutilitza #1052 per claim/PriceGuard, #978 per prova temporal/SIF i el writer actual de main preservant UC019/106/107. A efectes d'estat: ACUM1+temporal codificat, ACUM0+temporal encara no autoritzat a compartir snapshot; proves estructurals parcials, PHP/MySQL/E2E/AEAT no acreditades. No es declara integrat a main.
+
 ## 2026-10-17 · Conciliació de decisions aprovades UC-069, UC-087 i UC-088
 
 **Conciliació documental additiva sobre main@317227afd4fd13697b0b879838a5ec6f98861fbf.** Es preserva íntegrament el registre anterior; les decisions originàries de #944, #942 i #961 queden indexades a main sense considerar fusionades les PR funcionals ni aprovar noves classificacions fiscals.

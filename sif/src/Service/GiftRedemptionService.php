@@ -31,6 +31,15 @@ final class GiftRedemptionService
         }
 
         $this->assertEligible($entitlement, $holderPartyKey, $now);
+        // Informational preview must not advertise an orphan entitlement.
+        // No lock or mutation here; redeem() repeats the immutable ISSUE
+        // check under its transactional lock before any funds movement.
+        $this->entitlements->assertIssuedGiftEventReadOnly(
+            $db,
+            $entitlement,
+            (string) ($entitlement['ORIGIN_UUID_OPERATION'] ?? ''),
+            (string) ($entitlement['IDEMPOTENCY_KEY'] ?? '')
+        );
         $origin = $this->loadPaidGiftOrigin($db, $entitlement);
 
         return [
@@ -81,10 +90,31 @@ final class GiftRedemptionService
                 throw SifException::notFound('Gift cannot be redeemed');
             }
 
+            // UC-117/UC-017: even a GIFT with a valid holder and status is
+            // not redeemable without its original committed ISSUE event.
+            // Verify its immutable purchase origin under the existing GIFT
+            // row lock, BEFORE reserve/consume or funds reconciliation.
+            $this->entitlements->assertIssuedGiftEvent(
+                $db,
+                $entitlement,
+                (string) ($entitlement['ORIGIN_UUID_OPERATION'] ?? ''),
+                (string) ($entitlement['IDEMPOTENCY_KEY'] ?? '')
+            );
+
             if (strtoupper((string) $entitlement['STATUS']) === 'CONSUMED') {
                 if ((string) ($entitlement['CONSUMED_UUID_OPERATION'] ?? '') !== $destinationUuid) {
                     throw SifException::conflict('Gift was already redeemed for another operation');
                 }
+                // A terminal status alone is not proof of a completed GIFT.
+                // UC-018 allows a new request idempotency key for the SAME
+                // already-consumed destination. Validate the original immutable
+                // CONSUME + RESERVE cause, not the new caller key, before
+                // continuing idempotent funds reconciliation.
+                $this->entitlements->assertCommittedConsumption(
+                    $db,
+                    $entitlement,
+                    $destinationUuid
+                );
                 $origin = $this->loadPaidGiftOrigin($db, $entitlement);
                 $destination = $this->loadDestinationEnrollment(
                     $db,

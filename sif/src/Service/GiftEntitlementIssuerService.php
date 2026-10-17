@@ -214,6 +214,16 @@ final class GiftEntitlementIssuerService
                     $amount,
                     $entitlementKey
                 );
+                // A matching existing row is not enough to acknowledge an
+                // already issued right. Prove the original ISSUE/SUCCESS
+                // and immutable cause under the same transaction as the
+                // existing GIFT row lock, without creating a replacement.
+                $this->entitlements->assertIssuedGiftEvent(
+                    $db,
+                    $entitlement,
+                    (string) $operation['UUID_OPERATION'],
+                    $entitlementKey
+                );
             }
 
             $db->commit();
