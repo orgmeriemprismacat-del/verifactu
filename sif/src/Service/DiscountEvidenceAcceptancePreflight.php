@@ -19,7 +19,8 @@ final class DiscountEvidenceAcceptancePreflight
         try {
             $stmt = $db->prepare('SELECT v.STATUS AS VALIDATION_STATUS, v.SUBJECT_PARTY_KEY, v.DISCOUNT_TYPE, v.RULE_SNAPSHOT_JSON, v.VALIDATED_AT, v.VALIDATED_BY, '
                 . 'o.SOURCE_TYPE, o.SOURCE_ID, o.CLASSIFICATION, o.UUID_INTENT, o.UUID_FACTURA, '
-                . 'w.STATUS AS WORK_STATUS, w.REQUEST_ID AS WORK_REQUEST, d.STORAGE_STATUS, '
+                . 'w.STATUS AS WORK_STATUS, w.REQUEST_ID AS WORK_REQUEST, '
+                . 'd.STORAGE_STATUS, d.CONTENT_HASH, d.DELETED_AT, d.DELETION_PROOF_HASH, '
                 . 'p.PARTY_KEY FROM discount_validation v '
                 . 'JOIN commercial_operation o ON o.UUID_OPERATION = v.UUID_OPERATION '
                 . 'JOIN discount_evidence_work w ON w.UUID_VALIDATION = v.UUID_VALIDATION '
@@ -32,6 +33,22 @@ final class DiscountEvidenceAcceptancePreflight
             $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
             if (count($rows) !== 1) throw SifException::conflict('UC116 review not unique.');
             $row = $rows[0];
+            // Custody READY must still have live bytes and no deletion marker;
+            // DELETED is valid only after a durable physical-deletion proof.
+            // This is independent of the commercial decision itself.
+            $status = (string) ($row['STORAGE_STATUS'] ?? '');
+            $contentHash = (string) ($row['CONTENT_HASH'] ?? '');
+            $deletedAt = $row['DELETED_AT'] ?? null;
+            $proof = $row['DELETION_PROOF_HASH'] ?? null;
+            if (!preg_match('/^[a-f0-9]{64}$/D', $contentHash)
+                || ($status === 'READY'
+                    && ($deletedAt !== null || $proof !== null))
+                || ($status === 'DELETED'
+                    && ((!is_string($deletedAt) || trim($deletedAt) === '')
+                        || !is_string($proof)
+                        || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1))) {
+                throw SifException::conflict('UC116 documentary custody proof is inconsistent.');
+            }
             if ($row['VALIDATION_STATUS'] !== 'REJECTED'
                 || !in_array((string)($row['STORAGE_STATUS']??''),['READY','DELETED'],true)
                 || empty($row['VALIDATED_AT']) || empty($row['VALIDATED_BY'])
