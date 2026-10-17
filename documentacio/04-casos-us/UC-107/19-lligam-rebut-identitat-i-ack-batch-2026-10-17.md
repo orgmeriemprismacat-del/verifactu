@@ -578,3 +578,16 @@ no retornables a un pool si hi ha una fallada o un rollback
 incert. És coherent amb la segregació de connexions del
 journal UC106 i manté la limitació DEV/PRE; cap credencial
 no s'ha modificat. Contracte estàtic preparat, **NO EXECUTAT**.
+
+### El CLI no llegeix cap bearer V2 en clar
+
+El preflight de l'operador necessita saber si hi ha
+`RETURN_TOKEN` però no necessita materialitzar-ne el contingut
+sensible a la sessió PHP. La consulta bloquejada retorna
+`(RETURN_TOKEN IS NULL) AS TOKEN_ABSENT` i la política
+d'avortament exigeix `TOKEN_ABSENT=1`. El token
+**mai no és seleccionat com a text**, ni es retorna o es
+registra a la sortida. L'`UPDATE` ja conservava també
+`RETURN_TOKEN IS NULL`. Aquest canvi només redueix
+la superfície d'exposició de secrets i no modifica l'elegibilitat.
+El contracte estructural s'ha actualitzat; **no executat**.

@@ -24,12 +24,14 @@ has('DEV/PRE only', "['development'=>'web_dev','preproduction'=>'web_pre']");
 has('no persistent MySQL operator session', "str_starts_with($config['host'], 'p:')");
 has('invalid persistent session denied', "UC107_OPERATOR_PERSISTENT_CONNECTION_FORBIDDEN");
 has('named academic mutex acquisition', '$store->acquire($lock, 0)');
-has('under lock, exact receipt including bearer and channel', 'SELECT ACADEMIC_KEY,CHANNEL,PAYLOAD_HASH,STATUS,IDPAG,ID_INSC,RETURN_TOKEN');
+has('under lock, exact receipt, no raw bearer, and channel',
+    'SELECT ACADEMIC_KEY,CHANNEL,PAYLOAD_HASH,STATUS,IDPAG,ID_INSC,(RETURN_TOKEN IS NULL) AS TOKEN_ABSENT');
 has('locked receipt has same academic key', 'hash_equals($lock, $lockedAcademic)');
 has('only tentative receipt states', "$status === 'STARTED'");
 has('reserved state must have valid IDPAG', "$status === 'ID_RESERVED' && $idpagValid");
 has('no ID_INSC on operator abort', '$id === null');
-has('no RETURN_TOKEN on operator abort', '$token === null');
+has('token absence required before abort', '(int)$tokenAbsent === 1');
+has('no raw bearer bound into PHP', '$stmt->bind_result($lockedAcademic,$channel,$payloadHash,$status,$idpag,$id,$tokenAbsent)');
 has('recognized academic product channel required', "in_array($channel, ['CURS','USOC','TALLER','PACK','GRUP'], true)");
 has('receipt fingerprint must be valid', "preg_match('/^[a-f0-9]{64}$/D', $payloadHash)");
 has('abort UPDATE also guards unchanged academic key and IDPAG', 'AND ACADEMIC_KEY=? AND IDPAG <=> ?');
