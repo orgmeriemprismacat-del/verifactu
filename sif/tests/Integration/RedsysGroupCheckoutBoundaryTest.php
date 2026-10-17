@@ -38,6 +38,8 @@ final class RedsysGroupCheckoutBoundaryTest
             'GroupBillingScopeReader::activePaymentType(',
             'GroupBillingScopeReader::groupFormFields(',
             'GroupBillingScopeReader::assertPreparedIntent(',
+            'GroupBillingScopeReader::groupIntentEchoMatches(',
+            'PrismaPayUrls::assertSignedRedsysCallbackUrl(',
         ] as $required) {
             Assert::stringContainsString($required, $source);
         }
