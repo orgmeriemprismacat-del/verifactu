@@ -139,6 +139,36 @@ check($refreshed['revision'] === 2 && $refreshWeb->states[$uuid . ':REGAL:77']['
 check(str_contains($refreshWeb->gifts[77]['OBSERVACIONS'], 'PAID'), 'Historical paid note is preserved after refund, never used as current truth');
 echo "[PASS] tracked refresh updates sources after later refund without fiscal replay\n";
 
+// Before advancing a new revision, the currently applied revision must still
+// have matching immutable history. Earlier test only covered replay of same version.
+$advanceHistorySif = new Uc047JournalPdo();
+$advanceHistoryWeb = new SummaryDb([11 => insc(), 12 => insc()]);
+$advanceHistoryOriginal = $recovery->project($advanceHistorySif, $advanceHistoryWeb,
+    $rel, $uuid, 'A2026/7', 'PAID');
+unset($advanceHistoryWeb->history[$uuid . ':INSCRIPCIO:11:1']);
+$advanceHistorySif->invoice['ESTAT_COBRAMENT'] = 'REFUNDED';
+conflict(fn () => $recovery->project($advanceHistorySif, $advanceHistoryWeb,
+    $rel, $uuid, 'A2026/7', 'REFUNDED'),
+    'missing previous immutable history blocks next WEB revision');
+check($advanceHistoryWeb->states[$uuid . ':INSCRIPCIO:11']['VERSION_NO'] === 1
+    && count($advanceHistoryWeb->history) === 1,
+    'Missing predecessor history cannot be silently overwritten');
+$reviewKeys = array_values(array_filter(array_keys($advanceHistorySif->projections),
+    static fn (string $key): bool => $key !== $advanceHistoryOriginal['projection_key']));
+check(count($reviewKeys) === 1 && $advanceHistorySif->projections[$reviewKeys[0]]['STATUS'] === 'REVIEW_REQUIRED',
+    'Corrupt historical chain is auditable and requires explicit review');
+
+$corruptVersionSif = new Uc047JournalPdo();
+$corruptVersionWeb = new SummaryDb([11 => insc(), 12 => insc()]);
+$recovery->project($corruptVersionSif, $corruptVersionWeb, $rel, $uuid, 'A2026/7', 'PAID');
+$corruptVersionWeb->states[$uuid . ':INSCRIPCIO:11']['VERSION_NO'] = 'not-a-number';
+$corruptVersionSif->invoice['ESTAT_COBRAMENT'] = 'REFUNDED';
+conflict(fn () => $recovery->project($corruptVersionSif, $corruptVersionWeb,
+    $rel, $uuid, 'A2026/7', 'REFUNDED'),
+    'corrupt current WEB revision cannot be promoted');
+check(count($corruptVersionWeb->history) === 2,
+    'Invalid current revision cannot append another history record');
+
 $badHistorySif = new Uc047JournalPdo(); $badHistoryWeb = new SummaryDb([11 => insc(),12 => insc()]);
 $historyResult = $recovery->project($badHistorySif, $badHistoryWeb, $rel, $uuid, 'A2026/7', 'PAID');
 unset($badHistoryWeb->history[$uuid . ':INSCRIPCIO:11:1']);

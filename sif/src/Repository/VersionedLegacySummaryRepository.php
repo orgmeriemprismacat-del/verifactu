@@ -21,11 +21,30 @@ final class VersionedLegacySummaryRepository
         }
         $current = $this->read($db, $invoice, $type, $id);
         if ($current !== null) {
-            $previous = (int) $current['VERSION_NO'];
+            // An advancing version must not silently skip a missing/corrupt
+            // previous history row. Read and prove the currently applied
+            // revision before inserting the next immutable history record.
+            $previousRaw = $current['VERSION_NO'] ?? null;
+            $previousNumber = $current['NUM_VISIBLE'] ?? null;
+            $previousState = $current['ESTAT_COBRAMENT'] ?? null;
+            $previousHash = $current['SNAPSHOT_HASH'] ?? null;
+            if ((!is_int($previousRaw) && !is_string($previousRaw))
+                || !ctype_digit((string) $previousRaw)
+                || strlen((string) $previousRaw) > 18 || (int) $previousRaw < 1
+                || !is_string($previousNumber) || $previousNumber === ''
+                || strlen($previousNumber) > 120
+                || !in_array($previousState,
+                    ['PENDING', 'PARTIAL', 'PAID', 'OVERPAID', 'REFUNDED', 'PARTIALLY_REFUNDED'], true)
+                || !is_string($previousHash)
+                || !hash_equals(LegacySummaryRevisionRepository::hash($previousNumber, $previousState), $previousHash)) {
+                throw SifException::conflict('UC-047 previous WEB state is corrupt');
+            }
+            $previous = (int) $previousRaw;
             if ($previous > $version['revision']) throw SifException::conflict('UC-047 stale WEB revision refused');
+            $this->assertHistory($db, $invoice, $type, $id, $previousNumber, $previousState,
+                ['revision' => $previous, 'snapshot_hash' => $previousHash]);
             if ($previous === $version['revision']) {
                 $this->assertRow($current, $number, $state, $version);
-                $this->assertHistory($db, $invoice, $type, $id, $number, $state, $version);
                 return 'ALREADY_SYNCED';
             }
         }

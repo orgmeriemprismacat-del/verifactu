@@ -60,9 +60,10 @@ flowchart TD
     F --> G{Vàlid?}
     G -->|No| H[REVIEW_REQUIRED o RETRY]
     G -->|Sí| I[Revalidar WEB + historial i revisió]
-    I --> J{Postcondicions actuals?}
+    I --> J{Estat vigent i història predecessora íntegra?}
     J -->|Sí| K[ALREADY_SYNCED / VERIFIED]
-    J -->|No| L[Projectar l'estat vigent en transacció WEB]
+    J -->|No, manca historial| H
+    J -->|No, cal actualitzar| L[Projectar l'estat vigent en transacció WEB]
     L --> M[Postverificar fonts i pagament SIF]
     M -->|Vàlid| K
     M -->|No| H
@@ -87,6 +88,7 @@ No hi ha enviament propi de correu, PDF, XML o AEAT. El worker Redsys i les noti
 | Cas | Prova candidata | Naturalesa |
 | --- | --- | --- |
 | Parcial→pagat→devolució i reintent antic | `run-uc047-versioned-no-db.php` | PDO simulat |
+| Fila d'historial predecessor absent o revisió WEB corrupta | El mateix runner · historical chain | PDO simulat, pendent d'executar |
 | Font retirada després del COMMIT WEB | `run-uc047-versioned-no-db.php` · postflight scope | PDO simulat, pendent d'executar |
 | Assignació de pagament invalidada després del COMMIT WEB | El mateix runner · payment scope | PDO simulat, pendent d'executar |
 | Indisponibilitat del SIF després del COMMIT WEB | El mateix runner · RETRY i recover | PDO simulat, pendent d'executar |
