@@ -70,5 +70,21 @@
     "No Stripe/Redsys, SMTP, AEAT, PDF or invoice",
     "No DDL/flags/FTP/deployment/merge"
   ],
-  "state": "ENDPOINT_CODE_PUBLISHED_IN_DRAFT_PR; EXACT_CONFIGURATION_3_PASS; TOTAL_UC_PARTIAL_NO_GO"
+  "state": "ENDPOINT_CODE_PUBLISHED_IN_DRAFT_PR; EXACT_CONFIGURATION_3_PASS; TOTAL_UC_PARTIAL_NO_GO",
+  "static_inspection": {
+    "checked_exact_github_blobs": true,
+    "checks": 23,
+    "passed": 23,
+    "failed": 0,
+    "not_runtime_php": true,
+    "includes": [
+      "HMAC before WEB writer",
+      "UC020B scoped case grants and FOR SHARE",
+      "server-only preflight quote",
+      "no sensitive category in preview",
+      "fixed private hooks",
+      "disabled feature gate",
+      "37 distinct runner registrations and CI flag OFF"
+    ]
+  }
 }
