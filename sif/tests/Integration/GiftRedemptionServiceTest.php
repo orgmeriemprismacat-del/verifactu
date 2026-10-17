@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Service\GiftRedemptionService;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\CanonicalGiftEventFixture;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -249,6 +250,18 @@ final class GiftRedemptionServiceTest
             $expiresAt,
             'TEST|GIFT|' . $uuid,
         ]);
+
+        // The original ISSUE and CLAIM trail is mandatory for replay and
+        // consumption; a synthetic row alone is no longer a valid GIFT.
+        CanonicalGiftEventFixture::seed(
+            $db,
+            $uuid,
+            $origin,
+            hash('sha256', $code),
+            'TEST|GIFT|' . $uuid,
+            '2026-09-01 00:00:00',
+            $holder
+        );
 
         $destination = $withDestination ? $this->createDestination($db, $holder, 501) : null;
 
