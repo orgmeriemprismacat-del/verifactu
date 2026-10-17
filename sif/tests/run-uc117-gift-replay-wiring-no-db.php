@@ -180,6 +180,39 @@ $reject(static fn()=> $repo->claimGiftHolder($db,$expiredUnclaimed,$unclaimedCod
 $db->active=false;
 $check($db->writes===0,'no expired or untransactional mutation performs DML');
 
+$holderCodeHash = hash('sha256', 'SYNTHETIC-GIFT');
+$claimedGift = array_replace($entitlement, [
+    'STATUS'=>'ACTIVE',
+    'CODE_HASH'=>$holderCodeHash,
+    'HOLDER_PARTY_KEY'=>'synthetic-person',
+]);
+$claimEvent = array_replace($reserve, [
+    'ACTION'=>'CLAIM', 'FROM_STATUS'=>'ACTIVE', 'TO_STATUS'=>'ACTIVE',
+    'REASON_CODE'=>'UC018_CLAIM_HOLDER',
+    'CHANGESET_JSON'=>json_encode([
+        'previous_holder_state'=>'UNCLAIMED',
+        'holder_key_hash'=>hash('sha256','synthetic-person'),
+    ], JSON_THROW_ON_ERROR),
+]);
+$db->active=false;
+$db->event=$claimEvent;
+$check($repo->claimGiftHolder($db,$claimedGift,$holderCodeHash,
+    'synthetic-person','corr','actor','synthetic-key')['reused']===true,
+    'repository CLAIM replay reuses matching committed event');
+$db->event=null;
+$reject(static fn()=> $repo->claimGiftHolder($db,$claimedGift,$holderCodeHash,
+    'synthetic-person','corr','actor','synthetic-key'),
+    'repository denies CLAIM without an event');
+$db->event=$claimEvent;
+$reject(static fn()=> $repo->claimGiftHolder($db,$claimedGift,hash('sha256','DIFFERENT'),
+    'synthetic-person','corr','actor','synthetic-key'),
+    'repository denies CLAIM with a different code hash');
+$db->event=array_replace($claimEvent,['RESULT'=>'FAILED']);
+$reject(static fn()=> $repo->claimGiftHolder($db,$claimedGift,$holderCodeHash,
+    'synthetic-person','corr','actor','synthetic-key'),
+    'repository denies CLAIM with failed prior event');
+$check($db->writes===0,'CLAIM replays and denials never perform SQL writes');
+
 $command=[
  'code'=>'SYNTHETIC-GIFT','holder_party_key'=>'synthetic-person',
  'destination_operation_uuid'=>$entitlement['CONSUMED_UUID_OPERATION'],
