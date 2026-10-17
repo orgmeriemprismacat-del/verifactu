@@ -1,0 +1,29 @@
+name: UC-016 GRUP view attribute safety (no DB)
+
+on:
+  push:
+    paths:
+      - 'web/PagamentGrupAutomatic.php'
+      - 'web/tests/uc016_group_view_hidden_fields_no_db.php'
+      - '.github/workflows/uc016-group-view-hidden-fields-no-db.yml'
+  pull_request:
+    paths:
+      - 'web/PagamentGrupAutomatic.php'
+      - 'web/tests/uc016_group_view_hidden_fields_no_db.php'
+      - '.github/workflows/uc016-group-view-hidden-fields-no-db.yml'
+
+jobs:
+  php-view-escape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax of canonical renderer and no-DB regression
+        run: |
+          php -l web/PagamentGrupAutomatic.php
+          php -l web/tests/uc016_group_view_hidden_fields_no_db.php
+      - name: Render GRUP/PACK without database or external services
+        run: php web/tests/uc016_group_view_hidden_fields_no_db.php
