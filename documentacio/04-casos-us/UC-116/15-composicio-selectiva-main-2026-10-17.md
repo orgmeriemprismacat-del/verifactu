@@ -96,3 +96,30 @@ El nou guard de checkout realitza un preflight i una relectura **amb lock SIF** 
 Requerim també revisar com es tractaran els **tipus 5–8 històrics validats** que no tinguin `UC116_DOC`: el nou codi els bloqueja deliberadament, no els transforma ni els inventa evidència. Les decisions de prova mínima 5–8, repartiment dels rols i retenció/final de mes continuen pendents, com també l'aplicació DDL, grants/config HMAC i la protecció física dels documents/còpies legacy. No s'ha aplicat res a DEV/PRE/PROD.
 
 **Estat final:** codi candidat de WEB/SIF/INTRANET compost, controls de contracte i inventari tancats a la branca; pendent verificació real, resolució de decisions i integració autoritzada. No merge, FTP, desplegament, DDL, secrets, flags, cron o missatgeria.
+
+---
+
+## Addenda 17/10/2026 · Custòdia, confirmació i purga recuperable (sense activació)
+
+**Revisió sobre `main@c0f89f37e07c8784fd18b080a992276b56eab98a`**, que ha avançat des de la baseline anterior. Aquesta addenda descriu la composició de #1098 i manté explícit que cap PR, incloses #972/#1075/#1086, està fusionada per aquests canvis. No es fa rebase, merge, desplegament, cap execució DDL ni crides al hosting.
+
+### Correccions implementades i propietaris originals
+
+1. **#1075 — confirmació WEB després de denegació.** `DiscountEvidenceAcceptancePreflight` rellegeix hash de contingut, estat `READY` o `DELETED`, data i prova de supressió. `READY` requereix absència de marcadors de supressió i exactament una versió viva; `DELETED` requereix zero versions vives, el registre `discount_evidence_work` amb `WORK_KIND=ERASURE`, `STATUS=DONE`, `UUID_VALIDATION/UUID_EVIDENCE` coincidents, data de completament exacta i SHA-256 que coincideixi amb el hash de prova derivat del journal. No es considera una marca `DELETED` sense work durable una decisió confirmada. Test fake PDO ampliat, fitxers publicats al mateix front i compostos aquí.
+2. **#1086 — procedència en checkout.** `DiscountEvidenceCheckoutProvenanceReader` comprova 1 versió viva en `READY`, cap versió viva en `DELETED`, i carrega el work `ERASURE` si hi ha supressió. `DiscountEvidenceCheckoutProvenancePolicy` exigeix el work `DONE` vinculat al document, hash i instant exacte de supressió, també quan el descompte denegat s'ha reclassificat a tipus 0/1. Proves pures de variació i absència de work adaptades; cap cobrament ni facturació executats.
+3. **#1075 — administració de grants de purga.** `DiscountEvidenceGrantAdminService` accepta l'acció `PURGE_EVIDENCE` **només per casos manualment resolts**, amb rol/actor explícits en `SIF_UC116_ROLES_BY_ACTION_JSON`, expedient amb document `READY`, grant individual amb caducitat, `--apply` i flags operatius separats. Els permisos `READ_EVIDENCE` i `DECIDE_DISCOUNT` continuen limitats a `PENDING`. No s'ha concedit ni definit cap rol concret; la matriu continua **PENDENT DE DECISIÓ**.
+4. **#972 — purga.** `DiscountEvidencePurgeService` exigeix un únic work `REVIEW` del document, amb ACK final `PROJECTED` per `APPROVED` o `AWAITING_RECONFIRMATION` per `REJECTED` abans de cap esborrat físic. No es pot avançar la supressió mentre `PENDING_PROJECTION` o amb un work d'una altra versió. La seqüència de journal `ERASURE PREPARED` → unlink verificat → `DONE` es conserva. Test del lifecycle i fake PDO adaptats, preservant reintents i recuperació després de crash.
+
+**SUPERADA PARCIALMENT** la interpretació antiga «purgar qualsevol validació resolta al venciment»: també cal ACK comercial terminal i grant explícit per actor. No canvia la decisió de tres mesos ni se'n fixa unilateralment la interpretació de final de mes. El càlcul ambigu manté `DELETE_AFTER=NULL` i bloqueja la purga.
+
+### Proves i classificació
+
+- **PASS executat en aquesta sessió:** comprovació V8 de la suite JS `uc116_checkout_wiring_contract.test.cjs`: **13/13** assertions sintètiques; verificació estàtica de font que consten els controls d'erasure, relectura i rol, i manifest de **41/41** fitxers requerits inclosos a les 949 entrades SIF de la candidata, sense duplicats.
+- **Publicats però NO EXECUTATS en aquesta sessió:** PHP fake PDO de l'acceptació/revisió, `run-uc116-checkout-provenance-pure.php`, `run-uc116-secretary-grants-fakepdo.php`, `run-uc116-lifecycle-fakepdo.php`, els lints PHP exactes dels últims commits i les suites agregades. Aquestes són les verificacions locals immediates abans de considerar les garanties comprovades sobre el HEAD; el workflow offline s'ha actualitzat, però **CI no està acreditat com a PASS**.
+- **Ajornades expressament:** MySQL real, proves d'aïllament/ACID, HTTP-HMAC/TLS, sessió/CSRF de navegador, SMTP, Redsys, AEAT, filesystem/backup del hosting i E2E de DEV/PRE. **NO EXECUTADES**, no es presumeix el resultat.
+
+### Decisions i configuració encara necessàries
+
+La política mínima documental dels TIPUS_DESC 5–8, la matriu nominal de permisos de Secretaria/Gestió/Facturació i el rol d'operació de purga, el còmput exacte dels tres mesos en dates de final de mes, les còpies/supressió de fitxers legacy i el tractament de matrícules històriques 5–8 sense `UC116_DOC` continuen pendents. No s'aproven amb aquesta implementació. Abans del GO: recursos privats fora DocumentRoot, migracions addicionals WEB/SIF revisades, configuració HMAC/actors/grants/flags OFF per defecte i totes les proves finals autoritzades.
+
+**Conclusió:** codi més complet i coherent en branques i composició; UC-116 encara **NO-GO**, sense cap merge, desplegament, DDL, flags, grants reals, correus o cron.
