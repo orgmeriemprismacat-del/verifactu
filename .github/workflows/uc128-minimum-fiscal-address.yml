@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - ".github/workflows/uc128-minimum-fiscal-address.yml"
+      - "00-control/01-governanca/registre-decisions.md"
+      - "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md"
+      - "sif/scripts/check-uc128-decision-register.py"
+      - "sif/tests/test-uc128-decision-register.py"
       - "web/inc/CourseBillingConfirmation.php"
       - "web/inc/FiscalRecipientIdentification.php"
       - "web/inc/uc087/**"
@@ -56,6 +60,17 @@ jobs:
     steps:
       - name: Checkout proposed changes
         uses: actions/checkout@v4
+      - name: Preserve all canonical main decisions and single UC128 approval
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 sif/tests/test-uc128-decision-register.py
+          # Read the newest main in CI; do not merge or rebase it into this PR.
+          git fetch --no-tags --depth=1 origin main
+          git show FETCH_HEAD:00-control/01-governanca/registre-decisions.md > "$RUNNER_TEMP/uc128-main-registry.md"
+          python3 sif/scripts/check-uc128-decision-register.py \
+            --main "$RUNNER_TEMP/uc128-main-registry.md" \
+            --candidate 00-control/01-governanca/registre-decisions.md
       - name: Configure PHP (no database extensions required)
         uses: shivammathur/setup-php@v2
         with:
