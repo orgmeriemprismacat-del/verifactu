@@ -360,11 +360,19 @@ $validEcho = [
     'idpag' => 950, 'source_type' => 'GRUP', 'expected_amount' => '50.00',
     'amount' => '50.00', 'currency' => 'EUR', 'terminal' => '1',
     'status' => 'PENDING',
+    'billing' => ['name' => 'Responsable GRUP', 'nif' => '12345678Z',
+        'email' => 'test@example.invalid'],
 ];
 foreach ([
     'normal SIF int IDPAG' => $validEcho,
     'canonical string IDPAG' => array_replace($validEcho, ['idpag' => '950']),
     'short bank order' => array_replace($validEcho, ['ds_order' => '1234']),
+    'billing without optional email' => array_replace($validEcho, [
+        'billing' => ['name' => 'Responsable GRUP', 'nif' => '12345678Z'],
+    ]),
+    'billing with empty optional email' => array_replace($validEcho, [
+        'billing' => ['name' => 'Responsable GRUP', 'nif' => '12345678Z', 'email' => ''],
+    ]),
 ] as $name => $intent) {
     $test('SIF group response accepts ' . $name, static function () use ($intent, $check): void {
         $check(GroupBillingScopeReader::groupIntentEchoMatches($intent, 950, '50.00', '1'),
@@ -404,6 +412,15 @@ $badEcho = [
     'bank order spaces' => ['ds_order' => ' 1234 '],
     'bank order array' => ['ds_order' => ['123456789012']],
     'bank order too long' => ['ds_order' => '1234567890123'],
+    'missing billing' => ['billing' => null],
+    'scalar billing' => ['billing' => 'Responsable GRUP'],
+    'numeric billing name' => ['billing' => ['name' => 123, 'nif' => '12345678Z', 'email' => '']],
+    'empty billing name' => ['billing' => ['name' => ' ', 'nif' => '12345678Z', 'email' => '']],
+    'billing NIF array' => ['billing' => ['name' => 'Responsable GRUP', 'nif' => ['12345678Z'], 'email' => '']],
+    'empty billing NIF' => ['billing' => ['name' => 'Responsable GRUP', 'nif' => '', 'email' => '']],
+    'billing email array' => ['billing' => ['name' => 'Responsable GRUP', 'nif' => '12345678Z', 'email' => ['bad@example.invalid']]],
+    'billing email integer' => ['billing' => ['name' => 'Responsable GRUP', 'nif' => '12345678Z', 'email' => 123]],
+    'billing email null' => ['billing' => ['name' => 'Responsable GRUP', 'nif' => '12345678Z', 'email' => null]],
 ];
 foreach ($badEcho as $name => $replace) {
     $test('SIF group response rejects ' . $name, static function () use ($validEcho, $replace, $check): void {
