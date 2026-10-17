@@ -861,3 +861,21 @@ lot de rebuts. No s'ha executat un
 que faci una conversió cega, i no s'ha canviat
 cap dada real. La prova d'InnoDB i
 `UC107-FIN-01..17` romanen diferides.
+
+## Evidència de revisió del bloqueig UC106 STARTED — tall actual
+
+**SHA de codi comprovat:** `18297a762e1bf44466ed46e669aad9cdb96c832c`.
+**93/93 comprovacions estructurals PASS, 0 FAIL**, amb
+els SHA exactes de fonts al JSON de proves estàtiques.
+La revisió inclou explícitament `j.STATE IN ('STARTED','REVIEW_REQUIRED')`,
+`IDPAG` original NULL, integritat de rebuts i lots,
+11 SELECT sense projecció d'identificadors, cinc escriptors,
+i anotació de la diferència MyISAM/InnoDB del DDL.
+Els conjunts de 72/73/125 comprovacions anteriors són
+**antecedents SUPERATS PARCIALMENT PER aquesta revisió** i
+no s'han de sumar ni equiparar a proves natives.
+
+**NO EXECUTAT:** tests PHP/Node, MySQL, preproducció,
+CLI `--read-only`/`--commit-abort`, correus,
+Redsys, AEAT, ni UC107-FIN-01..17. **NO MERGE, NO DDL,
+NO DEPLOY, NO FLAGS.**
