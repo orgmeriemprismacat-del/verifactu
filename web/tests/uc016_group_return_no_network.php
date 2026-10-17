@@ -59,6 +59,14 @@ $conflict = $intent;
 $conflict['uuid_intent'] = '33333333-3333-4333-8333-333333333333';
 $throws(static fn () => PayGroupReturnContext::remember($conflict, 950),
     'same DS_ORDER, different intent UUID fails closed');
+// One merchant DS_ORDER cannot become a different group obligation even if the
+// second forged session request has a self-consistent IDPAG/SOURCE_ID pair.
+$conflictGroup = $intent;
+$conflictGroup['idpag'] = 951;
+$conflictGroup['source_id'] = 'IDPAG:951|PAID_BEFORE:0';
+$throws(static fn () => PayGroupReturnContext::remember($conflictGroup, 951),
+    'same DS_ORDER, different IDPAG refuses reuse');
+
 $conflict = $intent;
 $conflict['source_id'] = 'IDPAG:950|PAID_BEFORE:100';
 $conflict['paid_before'] = '1.00';
@@ -88,6 +96,19 @@ $_SESSION['group_return_v1'][$view] = $oldEntry;
 session_write_close();
 $assert(PayGroupReturnContext::resolve($view)['ds_order'] === '2026G001',
     'restored immutable return identity accepted');
+// A corrupted or obsolete cached SOURCE_ID must never authorize the
+// private SIF status call even with a valid selector and UUID.
+if (!session_start()) throw new RuntimeException('Cannot reopen isolated PAY test session');
+$_SESSION['group_return_v1'][$view]['source_id'] = 'IDPAG:951|PAID_BEFORE:0';
+session_write_close();
+$throws(static fn () => PayGroupReturnContext::resolve($view),
+    'cached SOURCE_ID from a different group rejected');
+if (!session_start()) throw new RuntimeException('Cannot restore isolated PAY test session');
+$_SESSION['group_return_v1'][$view] = $oldEntry;
+session_write_close();
+$assert(PayGroupReturnContext::resolve($view)['uuid_intent'] === $intent['uuid_intent'],
+    'restored session retains immutable UUID');
+
 
 
 unset($_COOKIE['PRISMA_PAY_GROUP_RETURN']);
