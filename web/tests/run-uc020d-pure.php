@@ -18,6 +18,7 @@ $expected = [
     'uc020d_promotion_input_pure_test.php' => 11,
     'uc020d_canonical_coupon_code_test.php' => 19,
     'uc020d_single_coupon_acum_pure_test.php' => 16,
+    'uc020d_personal_acum_preview_pure_test.php' => 16,
     'uc020d_snapshot_provenance_pure_test.php' => 18,
     'uc020d_mysql_isolation_policy_test.php' => 14,
     'uc020d_meeting_claim_guard_pure_test.php' => 19,
