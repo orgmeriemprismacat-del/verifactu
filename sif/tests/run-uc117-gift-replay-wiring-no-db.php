@@ -19,6 +19,7 @@ final class Uc117ReplayPdo extends PDO
     public int $writes = 0;
     public array $queries = [];
     public ?array $event = null;
+    public array $duplicateEvents = [];
     public array $entitlement = [];
     public bool $originReached = false;
 
@@ -35,6 +36,9 @@ final class Uc117ReplayPdo extends PDO
             throw new LogicException('Test must never write');
         }
         if (str_contains($query, 'SELECT * FROM commercial_entitlement_event')) {
+            if (!str_contains($query, 'LIMIT 2')) {
+                throw new LogicException('Replay must detect duplicate events');
+            }
             return new Uc117ReplayStatement($this, 'event');
         }
         if (str_contains($query, 'SELECT * FROM commercial_entitlement WHERE CODE_HASH = ?')) {
@@ -61,6 +65,19 @@ final class Uc117ReplayStatement extends PDOStatement
             throw new LogicException('Entitlement lookup must bind one hash');
         }
         return true;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        if ($this->kind !== 'event') {
+            throw new LogicException('Unexpected batch fetch');
+        }
+        $rows = $this->db->event === null ? [] : [$this->db->event];
+        $rows = array_merge($rows, $this->db->duplicateEvents);
+        return array_values(array_filter($rows, fn(array $row): bool =>
+            (string) ($row['UUID_ENTITLEMENT'] ?? '') === (string) $this->parameters[0]
+            && (string) ($row['ACTION'] ?? '') === (string) $this->parameters[1]
+            && (string) ($row['CAUSATION_ID'] ?? '') === (string) $this->parameters[2]
+        ));
     }
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
@@ -104,6 +121,10 @@ $reject=static function(callable $run,string $label)use($check):void{
 $db=new Uc117ReplayPdo();$db->entitlement=$entitlement;$db->event=$consume;
 $check($repo->consume($db,$entitlement,$entitlement['CONSUMED_UUID_OPERATION'],'corr','actor','synthetic-key')['reused']===true,'repository valid consume replay');
 $check($db->writes===0,'repository replay no SQL writes');
+$db->duplicateEvents = [$consume];
+$reject(static fn()=> $repo->consume($db,$entitlement,$entitlement['CONSUMED_UUID_OPERATION'],'corr','actor','synthetic-key'),
+    'repository rejects two matching CONSUME events for one idempotency key');
+$db->duplicateEvents = [];
 $db->event=null;
 $reject(static fn()=> $repo->consume($db,$entitlement,$entitlement['CONSUMED_UUID_OPERATION'],'corr','actor','synthetic-key'),'repository refuses consumed without event');
 $db->event=array_replace($consume,['RESULT'=>'FAILED']);
