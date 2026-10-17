@@ -82,6 +82,7 @@ jobs:
             sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php \
             sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php \
             sif/public/api/factures/before-payment.php \
+            sif/tests/run-uc069-sif-http-gate-no-db.php \
             intranet/Date.php \
             intranet/SifInternalApiClient.php \
             intranet/SifUc004IssueCommand.php \
@@ -121,6 +122,7 @@ jobs:
           php -n sif/tests/run-uc069-aeat-unicode-no-mbstring.php
           php sif/tests/run-uc069-direct-command-consent-no-db.php
           php sif/tests/run-uc069-http-domain-consent-bridge-no-db.php
+          php -n sif/tests/run-uc069-sif-http-gate-no-db.php
           php sif/tests/run-uc069-sif-http-consent-no-db.php
           php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php
           php -n sif/tests/run-uc069-v1-proxy-to-sif-no-db.php
