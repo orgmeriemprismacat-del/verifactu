@@ -190,6 +190,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($preflightTypes !== ['G']) {
                     throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
                 }
+                // A forged/foreign POST must be rejected BEFORE reserving an
+                // SIF intent. remember() rechecks the same invariant later.
+                require_once __DIR__ . '/inc/PayGroupReturnContext.php';
+                PayGroupReturnContext::assertSameOriginPost();
 
                 // Reject malformed PHP POST types before string casts. The
                 // amount keeps its original format for the canonical money
@@ -263,7 +267,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 }
                 // Browser return remains read-only. Create its opaque PAY session
                 // BEFORE emitting HTML and only after validating the signed intent.
-                require_once __DIR__ . '/inc/PayGroupReturnContext.php';
                 $groupReturnView = PayGroupReturnContext::remember(
                     $validatedGroupIntent, (int) $preflightIdpag
                 );
