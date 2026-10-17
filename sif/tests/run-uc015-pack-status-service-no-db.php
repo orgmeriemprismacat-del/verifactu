@@ -51,11 +51,14 @@ namespace {
     $b = '00000000-0000-4000-8000-000000000002';
     $c = '00000000-0000-4000-8000-000000000003';
     $d = '00000000-0000-4000-8000-000000000004';
+    $e = '00000000-0000-4000-8000-000000000005'; // operation
+    $f = '00000000-0000-4000-8000-000000000006'; // fund #1
+    $g = '00000000-0000-4000-8000-000000000007'; // fund #2
     $db = new Uc015ReadOnlyPdo();
     $db->intent = ['SOURCE_TYPE'=>'PACK', 'SOURCE_ID'=>'17', 'IDPAG'=>950,
         'DS_ORDER'=>'123456789012', 'UUID_INTENT'=>$d, 'STATUS'=>'PENDING',
         'EXPECTED_AMOUNT'=>'80.00', 'CURRENCY'=>'EUR', 'TERMINAL'=>'1',
-        'SNAPSHOT_JSON'=>json_encode(['pack'=>['ID_PACK'=>17], 'items'=>[
+        'SNAPSHOT_JSON'=>json_encode(['pack'=>['ID_PACK'=>17], 'operation'=>['uuid'=>$e], 'items'=>[
             ['inscription'=>['ID'=>701,'IDPAG'=>950]],
             ['inscription'=>['ID'=>702,'IDPAG'=>950]],
         ]], JSON_THROW_ON_ERROR)];
@@ -74,9 +77,13 @@ namespace {
     ];
     $db->funds = [
         ['UUID_FACTURA'=>$b, 'IMPORT'=>'30.00', 'CURRENCY'=>'EUR',
-            'ID_INSC_DESTI'=>701, 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'701'],
+            'ID_INSC_DESTI'=>701, 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'701',
+            'UUID_MOVEMENT'=>$f,'UUID_OPERATION'=>$e,'CORRELATION_ID'=>'REDSYS|123456789012',
+            'ID_FACTURA_LINIA'=>101,'OWNER_MOVEMENT'=>$f,'OWNER_PAYMENT'=>$a,'FUND_OWNER_SOURCE_TYPE'=>'PACK'],
         ['UUID_FACTURA'=>$c, 'IMPORT'=>'50.00', 'CURRENCY'=>'EUR',
-            'ID_INSC_DESTI'=>702, 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'702'],
+            'ID_INSC_DESTI'=>702, 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'702',
+            'UUID_MOVEMENT'=>$g,'UUID_OPERATION'=>$e,'CORRELATION_ID'=>'REDSYS|123456789012',
+            'ID_FACTURA_LINIA'=>102,'OWNER_MOVEMENT'=>$g,'OWNER_PAYMENT'=>$a,'FUND_OWNER_SOURCE_TYPE'=>'PACK'],
     ];
     $service = new \Prisma\Sif\Service\RedsysPackPaymentStatusService(
         new \Prisma\Sif\Repository\RedsysPaymentIntentRepository(),
@@ -107,6 +114,11 @@ namespace {
         'receipt SELECT includes the authoritative Redsys payment origin');
     uc015StatusCheck(str_contains($db->queries[1], 'BINARY DS_ORDER = BINARY ?'),
         'case-sensitive physical DS_ORDER');
+    uc015StatusCheck(str_contains($db->queries[3], 'shared_receipt_fund_ownership'),
+        'every fund lot must read the immutable original owner');
+    uc015StatusCheck(str_contains($db->queries[3], 'fm.UUID_OPERATION')
+        && str_contains($db->queries[3], 'fm.CORRELATION_ID'),
+        'every fund lot must bind the frozen operation and Redsys order');
     uc015StatusCheck(!preg_match('/\b(INSERT|UPDATE|DELETE)\b/i', implode(' ', $db->queries)),
         'no business writes');
     uc015StatusReject(fn() => $service->status($db, '123456789012', 950, $b), 'foreign UUID_INTENT');
@@ -236,6 +248,25 @@ namespace {
             'missing Redsys economic origin must be reviewed');
     }
     $db->charge = $savedCharge;
+    $saved = $db->funds;
+    foreach ([
+        ['UUID_OPERATION'=>$d],
+        ['CORRELATION_ID'=>'REDSYS|123456789013'],
+        ['FUND_OWNER_SOURCE_TYPE'=>'GRUP'],
+        ['OWNER_PAYMENT'=>$d],
+        ['OWNER_MOVEMENT'=>null],
+        ['ID_FACTURA_LINIA'=>null],
+    ] as $badLot) {
+        $db->funds = [array_replace($saved[0], $badLot), $saved[1]];
+        uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+            'foreign/ownerless fund lot must not be confirmed');
+    }
+    $db->funds = [array_replace($saved[0], ['IMPORT'=>'15.00']),
+        array_replace($saved[0], ['IMPORT'=>'15.00','UUID_MOVEMENT'=>$d,'OWNER_MOVEMENT'=>$d]),
+        $saved[1]];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'duplicate invoice line and beneficiary must not be confirmed');
+    $db->funds = $saved;
     // Signed custody from the shared Redsys ingress journal is authoritative
     // when present, but older pre-journal receipts remain readable.
     $hash = str_repeat('a', 64);

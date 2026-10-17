@@ -74,10 +74,18 @@ final class RedsysPackPaymentStatusService
                 if (count($allocations) > 10000) $allocations = [];
                 $statement = $db->prepare(
                     "SELECT fm.UUID_FACTURA, fm.IMPORT, fm.ID_INSC_DESTI,
-                            fm.CURRENCY, fl.SOURCE_TYPE, fl.SOURCE_ID
+                            fm.ID_FACTURA_LINIA, fm.UUID_MOVEMENT,
+                            fm.UUID_OPERATION, fm.CORRELATION_ID,
+                            fm.CURRENCY, fl.SOURCE_TYPE, fl.SOURCE_ID,
+                            o.UUID_MOVEMENT AS OWNER_MOVEMENT,
+                            o.UUID_PAYMENT AS OWNER_PAYMENT,
+                            o.SOURCE_TYPE AS FUND_OWNER_SOURCE_TYPE
                        FROM enrollment_fund_movement fm
                   LEFT JOIN factura_linia fl ON fl.ID = fm.ID_FACTURA_LINIA
                        AND fl.UUID_FACTURA = fm.UUID_FACTURA
+                  LEFT JOIN shared_receipt_fund_ownership o
+                         ON o.UUID_MOVEMENT = fm.UUID_MOVEMENT
+                        AND o.UUID_PAYMENT = fm.UUID_PAYMENT
                       WHERE fm.UUID_PAYMENT = ? AND fm.MOVEMENT_TYPE = 'EXTERNAL_ALLOCATION'
                    ORDER BY fm.ID LIMIT 20001"
                 );

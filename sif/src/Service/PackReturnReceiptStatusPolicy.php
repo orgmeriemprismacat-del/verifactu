@@ -110,8 +110,8 @@ final class PackReturnReceiptStatusPolicy
 
         // A balanced receipt may still contain fund lots for an unrelated
         // enrollment. The immutable SIF intent freezes the actual PACK members.
-        $frozenEnrollmentIds = self::frozenEnrollmentIds($intent, (int) $idpag);
-        if ($frozenEnrollmentIds === null) return $out('REVIEW');
+        $frozenScope = self::frozenReceiptScope($intent, (int) $idpag);
+        if ($frozenScope === null) return $out('REVIEW');
 
         $result = json_decode((string) ($job['RESULT_JSON'] ?? ''), true);
         if (!is_array($result) || ($result['ok'] ?? null) !== true) {
@@ -150,16 +150,31 @@ final class PackReturnReceiptStatusPolicy
         // Allocation totals are not sufficient unless original enrollment fund
         // lots are present and attributable to the same fiscal invoice lines.
         $fundSums = [];
+        $seenLotLines = [];
         foreach ($funds as $fund) {
             $invoice = strtolower(trim((string) ($fund['UUID_FACTURA'] ?? '')));
             $amount = self::cents($fund['IMPORT'] ?? null);
             $enrollment = (string) ($fund['ID_INSC_DESTI'] ?? '');
+            $lineId = self::positiveId($fund['ID_FACTURA_LINIA'] ?? null);
+            $movement = strtolower(trim((string) ($fund['UUID_MOVEMENT'] ?? '')));
+            $ownerMovement = strtolower(trim((string) ($fund['OWNER_MOVEMENT'] ?? '')));
             if (!isset($uniqueInvoices[$invoice]) || $amount === null || $amount < 1
-                || !isset($frozenEnrollmentIds[$enrollment])
+                || !isset($frozenScope['members'][$enrollment])
                 || (string) ($fund['CURRENCY'] ?? '') !== 'EUR'
                 || !preg_match('/^[1-9][0-9]*$/D', $enrollment)
                 || (string) ($fund['SOURCE_TYPE'] ?? '') !== 'INSCRIPCIO'
-                || (string) ($fund['SOURCE_ID'] ?? '') !== $enrollment) return $out('REVIEW');
+                || (string) ($fund['SOURCE_ID'] ?? '') !== $enrollment
+                || $lineId === null || !preg_match(self::UUID, $movement)
+                || $ownerMovement !== $movement
+                || strtolower((string) ($fund['OWNER_PAYMENT'] ?? '')) !== $jobPayment
+                || (string) ($fund['FUND_OWNER_SOURCE_TYPE'] ?? '') !== 'PACK'
+                || strtolower((string) ($fund['UUID_OPERATION'] ?? '')) !== $frozenScope['operation']
+                || (string) ($fund['CORRELATION_ID'] ?? '') !== 'REDSYS|' . $order) return $out('REVIEW');
+            // The writer's canonical idempotency key is per invoice line and
+            // inscription. Split-lot duplicates may otherwise conserve totals.
+            $lotKey = $invoice . '|' . $lineId . '|' . $enrollment;
+            if (isset($seenLotLines[$lotKey])) return $out('REVIEW');
+            $seenLotLines[$lotKey] = true;
             $fundSums[$invoice] = ($fundSums[$invoice] ?? 0) + $amount;
         }
         $allocated = [];
@@ -174,11 +189,11 @@ final class PackReturnReceiptStatusPolicy
     }
 
     /**
-     * Only the frozen PACK inscription IDs may receive this receipt's funds.
-     * No browser-supplied membership or inferred invoice grouping is accepted.
-     * @return array<string, true>|null
+     * Only the frozen PACK operation and inscription IDs may own this receipt.
+     * Browser-selected identifiers or invoice totals are not provenance.
+     * @return array{operation:string,members:array<string,true>}|null
      */
-    private static function frozenEnrollmentIds(array $intent, int $idpag): ?array
+    private static function frozenReceiptScope(array $intent, int $idpag): ?array
     {
         $raw = $intent['SNAPSHOT_JSON'] ?? null;
         if (!is_string($raw) || $raw === '') return null;
@@ -191,6 +206,9 @@ final class PackReturnReceiptStatusPolicy
         $pack = $snapshot['pack'];
         $packId = self::positiveId($pack['ID_PACK'] ?? $pack['id_pack'] ?? $pack['id'] ?? null);
         if ($packId === null || $packId !== (string) ($intent['SOURCE_ID'] ?? '')) return null;
+        $operation = $snapshot['operation']['uuid'] ?? null;
+        if (!is_string($operation) || preg_match(self::UUID, $operation) !== 1) return null;
+        $operation = strtolower($operation);
         $items = $snapshot['items'] ?? null;
         if (!is_array($items) || !array_is_list($items) || $items === []) return null;
         $members = [];
@@ -202,7 +220,7 @@ final class PackReturnReceiptStatusPolicy
             if ($id === null || $itemIdpag !== (string) $idpag || isset($members[$id])) return null;
             $members[$id] = true;
         }
-        return $members;
+        return ['operation' => $operation, 'members' => $members];
     }
 
     private static function positiveId(mixed $value): ?string

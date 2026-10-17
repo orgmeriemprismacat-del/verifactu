@@ -10,11 +10,14 @@ $A = '00000000-0000-4000-8000-000000000001';
 $B = '00000000-0000-4000-8000-000000000002';
 $C = '00000000-0000-4000-8000-000000000003';
 $D = '00000000-0000-4000-8000-000000000004';
+$E = '00000000-0000-4000-8000-000000000005'; // Immutable operation
+$F = '00000000-0000-4000-8000-000000000006'; // Fund movement #1
+$G = '00000000-0000-4000-8000-000000000007'; // Fund movement #2
 $order = '123456789012';
 $intent = ['IDPAG' => 950, 'SOURCE_ID' => '17', 'SOURCE_TYPE' => 'PACK',
     'DS_ORDER' => $order, 'UUID_INTENT' => $D,
     'EXPECTED_AMOUNT' => '80.00', 'CURRENCY' => 'EUR', 'TERMINAL' => '1', 'STATUS' => 'PENDING',
-    'SNAPSHOT_JSON'=>json_encode(['pack'=>['ID_PACK'=>17], 'items'=>[
+    'SNAPSHOT_JSON'=>json_encode(['pack'=>['ID_PACK'=>17], 'operation'=>['uuid'=>$E], 'items'=>[
         ['inscription'=>['ID'=>701,'IDPAG'=>950]],
         ['inscription'=>['ID'=>702,'IDPAG'=>950]],
     ]], JSON_THROW_ON_ERROR)];
@@ -34,8 +37,12 @@ $allocation = [
     ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA' => 'ISSUED'],
 ];
 $funds = [
-    ['UUID_FACTURA'=>$B,'IMPORT'=>'30.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701'],
-    ['UUID_FACTURA'=>$C,'IMPORT'=>'50.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>702,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'702'],
+    ['UUID_FACTURA'=>$B,'IMPORT'=>'30.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701',
+        'UUID_MOVEMENT'=>$F,'UUID_OPERATION'=>$E,'CORRELATION_ID'=>'REDSYS|'.$order,'ID_FACTURA_LINIA'=>101,
+        'OWNER_MOVEMENT'=>$F,'OWNER_PAYMENT'=>$A,'FUND_OWNER_SOURCE_TYPE'=>'PACK'],
+    ['UUID_FACTURA'=>$C,'IMPORT'=>'50.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>702,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'702',
+        'UUID_MOVEMENT'=>$G,'UUID_OPERATION'=>$E,'CORRELATION_ID'=>'REDSYS|'.$order,'ID_FACTURA_LINIA'=>102,
+        'OWNER_MOVEMENT'=>$G,'OWNER_PAYMENT'=>$A,'FUND_OWNER_SOURCE_TYPE'=>'PACK'],
 ];
 $count = 0;
 function checkStatus(string $expected, array $intent, ?array $notification, ?array $job,
@@ -57,7 +64,7 @@ if ($yes['invoice_count'] !== 2 || $yes['uuid_payment'] !== $A) throw new Runtim
 ++$count;
 checkStatus('CONFIRMED', $intent, $notification, $job, $charge, [
     ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED']],
-    [['UUID_FACTURA'=>$B,'IMPORT'=>'80.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701']]);
+    [array_replace($funds[0], ['IMPORT'=>'80.00'])]);
 checkStatus('PENDING', $intent, null, null);
 checkStatus('PENDING', array_replace($intent, ['EXPIRES_AT' => null]), null, null);
 checkStatus('PENDING', array_replace($intent, ['EXPIRES_AT' => '']), null, null);
@@ -182,4 +189,31 @@ checkStatus('REVIEW', $intent, $notification, $job,
     [array_diff_key($charge[0], ['SOURCE_CHANNEL'=>true])], $allocation);
 checkStatus('REVIEW', $intent, $notification, $job,
     [array_diff_key($charge[0], ['PROVIDER_REF'=>true])], $allocation);
+// Frozen SIF operation and immutable ownership/correlation must not be
+// bypassed by a numerically balanced external fund movement.
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation,
+    [array_replace($funds[0], ['UUID_OPERATION'=>$D]), $funds[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation,
+    [array_diff_key($funds[0], ['UUID_OPERATION'=>true]), $funds[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation,
+    [array_replace($funds[0], ['CORRELATION_ID'=>'REDSYS|123456789013']), $funds[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation,
+    [array_replace($funds[0], ['FUND_OWNER_SOURCE_TYPE'=>'GRUP']), $funds[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation,
+    [array_replace($funds[0], ['OWNER_PAYMENT'=>$D]), $funds[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation,
+    [array_replace($funds[0], ['OWNER_MOVEMENT'=>null]), $funds[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation,
+    [array_replace($funds[0], ['ID_FACTURA_LINIA'=>null]), $funds[1]]);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
+    'pack'=>['ID_PACK'=>17], 'items'=>[
+        ['inscription'=>['ID'=>701,'IDPAG'=>950]], ['inscription'=>['ID'=>702,'IDPAG'=>950]],
+    ]], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
+// Two separate lot IDs targeting the SAME invoice-line/enrollment, with
+// conserved sums, are still a duplicate fund assignment.
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [
+    array_replace($funds[0], ['IMPORT'=>'15.00']),
+    array_replace($funds[0], ['IMPORT'=>'15.00', 'UUID_MOVEMENT'=>$D, 'OWNER_MOVEMENT'=>$D]),
+    $funds[1],
+]);
 echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";
