@@ -36,8 +36,14 @@
       "stdout": "UC107 private cURL setup: 33 PASS, 0 FAIL (synthetic/no network)"
     },
     "php_lints": {
-      "count": 2,
-      "passed": 2
+      "count": 4,
+      "passed": 4,
+      "files": [
+        "web/inc/Uc107RecoveryPrivateClient.php",
+        "web/inc/Uc107RecoverySignedProtocol.php",
+        "web/inc/PrismaPayUrls.php",
+        "web/tests/uc107_recovery_curl_setup_offline_test.php"
+      ]
     }
   },
   "scenarios": [
@@ -75,5 +81,14 @@
     "ftp": false,
     "deployed": false
   },
-  "result": "PATCH_PUBLISHED_IN_BRANCH; FIN/ENV_NO_GO"
+  "result": "PATCH_PUBLISHED_IN_BRANCH; FIN/ENV_NO_GO",
+  "ci_observation": {
+    "source_commit": "22adb9b39a5e70d0c699478ada3ad4ac738e192c",
+    "workflow": "UC107 private recovery cURL options (offline)",
+    "run_id": 39045999048,
+    "job_id": 117434726926,
+    "conclusion": "failure",
+    "retrieved_steps": 0,
+    "interpretation": "No test step execution accredited; do not attribute failure to PHP and do not claim CI green."
+  }
 }
