@@ -14,7 +14,7 @@ $config = require dirname(__DIR__) . '/config/sif.php';
 $env = strtolower(trim((string) ($config['env'] ?? 'local')));
 
 $checks = [
-    'environment_not_production' => $env !== 'production',
+    'environment_not_production' => in_array($env, ['development', 'test', 'testing', 'preproduction', 'local'], true),
     'sif_database_connectivity' => false,
     'sif_invoice_before_payment_coverage_table' => false,
     'sif_billing_profile_history_table' => false,
@@ -39,7 +39,7 @@ if (!$checks['environment_not_production']) {
         'environment' => $env,
         'checks' => $checks,
         'failed' => array_keys($checks),
-        'error' => 'UC004 preflight is disabled for production; no database was contacted',
+        'error' => 'UC004 preflight requires a known non-production environment; no database was contacted',
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(1);
 }
