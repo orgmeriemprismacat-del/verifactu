@@ -157,3 +157,46 @@ La correcció original de #924 resoldria l'alerta `REVIEW` només a `sif/scripts
 - La CI del HEAD de #924 `c1a112123a48b7bf63edccc9d3b42bcd25367319` informa **13 checks fallits**, inclosos `uc009-aeat` i `static-contract`. Els dos jobs consultats tenen `steps=[]` i els logs retornen `404 BlobNotFound`. Classificació: **FAIL de CI reportat, causa no aïllada**; no demostra un `FAIL` d'assert de codi. Els **12/12 + 5/5 PHP locals** estan ancorats als blobs de codi idèntics al HEAD comprovat.
 - `sif/tests/run-uc054-preflight-contract-no-db.php` i `sif/tests/run-uc054-queue-alerts-pure.php` han passat en l'entorn aïllat amb els 11 blobs exactes indicats al manifest d'evidència. Aquesta prova no substitueix el check de GitHub sobre un checkout complet ni qualifica l'entorn.
 
+
+## Continuació de desenvolupament — 18/10/2026 · capçal de cua i mètriques completes
+
+**Revalidació posterior, que SUPERa els recomptes i classificacions de fitxers del tall anterior:** `main@bdc13ab8cb4e44711b4cda63e5d4a1a9d74cb653` i codi propi `#924@2a466347044efebca93f0136ea41a44aa976243d`, abans d'aquest afegit documental. El canvi de `main` respecte del tall anterior correspon a UC-051 (callback Redsys i documentació); no modifica les rutes UC-054 revisades. **PR #924 OPEN/DRAFT, NO MERGED.**
+
+### Defectes funcionals i correcció codificada
+
+1. `AeatQueueOperationalAlerts::evaluate()` verificava inicialment només els comptadors `REVIEW` i `DEAD_LETTER`. Una instantània sense `PENDING/PROCESSING/RETRY/SENT`, amb un estat desconegut, valors booleans o cadenes decimals fora de rang podia acabar sense cap alerta. **CORREGIT EN BRANCA:** exigeix exactament els sis estats coneguts, comptadors no negatius, `due` i `stale_locks` vàlids, accepta cadenes decimals PDO representables com a enter i rebutja overflow.
+2. `FiscalQueueMetricsRepository::snapshot()` donava agregats i `due` però no identificava el primer `fiscal_queue.STATUS <> 'SENT'` que `SerialWorker` i `claimNext` han de respectar. **CODIFICAT EN BRANCA:** SELECT read-only ordenat per `ID`, projecció `head: {queue_id,status,attempts,next_retry_at,locked_at}` o `null`. Sense `UUID_FACTURA`, `PAYLOAD_JSON`, XML, credencials, noms ni identificadors de pagadors; no modifica ni reclama tasques.
+3. Els agregats i el capçal es llegeixen amb SELECT separats; el primer recompte podia ser `REVIEW=0` i el segon trobar el capçal ja en `REVIEW` a causa d'una recuperació concurrent. **CORREGIT EN BRANCA:** la política observa tots dos senyals i emet `AEAT_REVIEW_REQUIRED` encara que `due=0` i el recompte anterior sigui zero. També detecta `DEAD_LETTER` al capçal quan el llindar configurat és 1. El snapshot **no és transaccional ni certificat com a atòmic**, i no substitueix els locks del worker.
+4. `sif/public/api/aeat/operations.php` exposa ara `data.queue_head` al `preflight` HMAC/READ i la resposta de `summary` incorpora `queue.head` via el repositori de mètriques. Els consumidors d'intranet encara no presenten explícitament el nou detall i continuen amb la barrera 503: **integració de la UI al front #975/#995**, no una activació feta aquí.
+
+**No s'ha alterat** `SerialWorker`, el claim, reintents, backoff, conciliacions o transport, ni els criteris fiscals. Els llindars `SIF_AEAT_DEAD_LETTER_ALERT`, `SIF_AEAT_DUE_ALERT` continuen vigents. Una configuració de `DEAD_LETTER` superior a 1 encara podria mostrar `ready=true` amb un sol capçal `DEAD_LETTER`: continua **PENDENT DE DECISIÓ OPERATIVA**. Mostrar el capçal no equival a aprovar-ne un reenviament.
+
+### Classificació de fitxers del lot revisat
+
+| Ruta | Procedència main i situació nova |
+| --- | --- |
+| `sif/src/Repository/FiscalQueueMetricsRepository.php` | **ADAPTAT EN #924**, main blob anterior `55e7018f4c55ff71228ebc6ff9a944322a407ea9` → candidata `958e13dc6aff54bc75d125b0db959b727d91b4ff` |
+| `sif/src/Service/AeatQueueOperationalAlerts.php` | **NOU / ENDURIT EN #924**, blob vigent `c227e60bdd9a84d523e60b1d7a23c38eca436ab3`; absent a main |
+| `sif/public/api/aeat/operations.php` | **ADAPTAT EN #924** `a31e8f58e19897fdc930879592b29d5a0cc14979`; conserva autenticació HMAC, READ i conciliació RECONCILE |
+| `sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php` | **ADAPTAT EN #924** `122cf53d5d5cb9719e194e5f835dd11276aef6e4`, expectatives de capçal amb MySQL; prova no executada ara |
+| `sif/tests/run-uc054-queue-alerts-pure.php` | **ADAPTAT EN #924** `0b9251a772ba8f5cb9a5fb3fc78b8fa828782eda` |
+| `sif/tests/run-uc054-queue-head-no-db.php` | **NOU EN #924** `89ffabd1a7ef1bef2b17479fe75c9c7f6511a666`, PDO simulat |
+| `sif/tests/Integration/AeatOperationsPreflightContractTest.php`, `run-uc054-preflight-contract-no-db.php` | **ADAPTATS EN #924** (6 mètodes), capçal i read-only verificables per inspecció; runner PHP complet del HEAD NO EXECUTAT en aquesta continuació |
+| `sif/src/Aeat/SerialWorker.php`, `sif/src/Repository/FiscalQueueRepository.php` | **JA CONSOLIDATS A MAIN**, no editats; són l'origen del contracte d'ordre fiscal |
+| `intranet/js/sif-registres-aeat.js`, pàgina/bridge, `AeatOperationsReadRepository.php` | **PENDENT EN ALTRES FRONTS** #975/#995/#922; no tocar ni donar-los per integrats |
+| `original/`, `codi-drive/` | **REFERÈNCIA HISTÒRICA IMMUTABLE / SUBSTITUÏDA**; cap còpia en bloc ni retorn a escriptures antigues |
+
+### Proves reproduïbles i límits
+
+**PASS executat amb PHP 8.4.24 i SHA de Git blob exacte:**
+- `php sif/tests/run-uc054-queue-alerts-pure.php`: **30/30 PASS**, 10 casos positius (inclosa una transició concurrent `REVIEW` al capçal) i 20 negatius de mètriques, llindars i capçal.
+- `php sif/tests/run-uc054-queue-head-no-db.php`: **4/4 PASS** amb `PDO`/statement dobles; cobertura de `REVIEW`, `RETRY`, `PROCESSING` i cua sense capçal, SELECT i absència de mutacions.
+- `php -l`: **5/5 PASS** sobre els cinc fitxers PHP exactes del manifest (`autoload`, política, runner pur, repositori i runner PDO). La resta de fitxers del HEAD no s'han sotmès a lint complet en aquest lot.
+
+[Manifest de continuació amb cinc SHA i resultats exactes](../../05-proves-i-evidencies/UC-054/2026-10-18-continuacio-head-fail-closed-no-db.json).
+
+**NO EXECUTAT ara:** runner complet de 6 contractes CLI/API, tests de MySQL, `run-uc009-tests.php` amb BD aïllada, serialització i GET_LOCK multiprocés, certificat/AEAT, HMAC/CSRF/rols reals, E2E d'intranet, logs funcionals dels checks Actions, ni cap prova sobre PRE/PROD. Els FAIL d'infraestructura GitHub anteriors no són evidència de prova PHP fallida.
+
+**Pendents reals de desenvolupament:** el nou `queue_head` necessita consumidor visual en el front UC-009, criteri aprovat per `DEAD_LETTER` amb llindar major que 1, revisió de la integració selectiva de la PR #924 a main i resolució independent dels deutes #732 (UC009) i #733 (UC008). Fins aleshores **NO CERTIFICAR DESENVOLUPAMENT COMPLET DE UC-054** ni retirar cap barrera 503.
+
+**Configuració i entorn posteriors:** comprovar `SIF_AEAT_STALE_LOCK_SECONDS` (mínim 60), `SIF_AEAT_DUE_ALERT`, `SIF_AEAT_DEAD_LETTER_ALERT`; BD `sif_test*` descartable per a proves, després TEST AEAT/amb evidència, entorns i permisos explícitament autoritzats. Cap merge, DDL, FTP, SMTP, flag ni desplegament executat.
