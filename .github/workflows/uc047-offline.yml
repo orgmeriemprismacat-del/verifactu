@@ -58,6 +58,7 @@ jobs:
             sif/scripts/refresh-legacy-summaries.php \
             sif/tests/run-uc047-offline.php \
             sif/tests/run-uc047-web-reader-no-db.php \
+            sif/tests/run-uc047-strict-reader-no-db.php \
             sif/tests/Contract/uc047-cli-projection-contract.php \
             sif/tests/Contract/uc047-release-manifest-contract.php \
             web/PagamentRegalAutomatic.php \

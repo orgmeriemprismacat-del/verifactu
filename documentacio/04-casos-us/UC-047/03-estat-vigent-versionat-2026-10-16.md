@@ -166,3 +166,15 @@ El nou rebuig de `syncAfterSifSuccess` sense SIF PDO, els tests canònics i la v
 **Correcció en #946:** `web/inc/SifLegacySummaryReader.php` captura exclusivament els errors d'accés a dades i els normalitza a `SIF_SUMMARY_UNAVAILABLE` (503), sense convertir `0 files` en error ni amagar `SIF_SUMMARY_INVOICE_AMBIGUOUS` (409). `fetch` ha de retornar exactament `true` quan `num_rows=1`. La inconsistència de codificació JSON o hash roman `SIF_SUMMARY_CORRUPT` (409). Mai es dedueix cobrament d'una nota antiga per un error de consulta.
 
 **Regressions afegides a `sif/tests/run-uc047-web-reader-no-db.php`:** excepcions de totes les fases del statement, `fetch=false`, filtratge de missatges sensibles i bytes UTF-8 invàlids. Són dobles de l'API mysqli, no connexions al hosting. El runner del nou commit està pendent d'execució; MySQL/HTTP i desplegament NO EXECUTATS. Cap canvi a `original/`, `codi-drive/`, secrets o permisos.
+
+## 18/10/2026 — Evidència executable UC047-WEB-STRICT-01
+
+**Prova local executada, no simulació documental:** PHP 8.4.24 sobre el **fitxer WEB real exacte** `web/inc/SifLegacySummaryReader.php`, hash Git blob `782bc2a5c16d9f93f771f110b473761b8c696b81` (contrastat amb `git hash-object` abans d'executar-lo). El runner autoproporcionat en aquesta PR `sif/tests/run-uc047-strict-reader-no-db.php` té hash blob `9f3bfd6d9d119fd0c919a0c460389b1c9753aea4` confirmat després d'executar-lo. Comandes:
+```sh
+php -l web/inc/SifLegacySummaryReader.php
+php -l sif/tests/run-uc047-strict-reader-no-db.php
+php sif/tests/run-uc047-strict-reader-no-db.php
+```
+**Resultat local:** dos `php -l` PASS i **26 PASS / 0 FAIL** del runner independent, sense MySQL, mysqli real, servidor WEB, SMTP ni dades de client. Es cobreixen sis estats i predicat pagat, zero/dues files, nou errors/retorns falsos de `prepare/bind/execute/store/fetch`, hash i UTF-8 corruptes i ID de font invàlid. Només una prova de contracte sobre doubles; no acredita l'entorn ni la suite principal.
+
+**Integració al runner ordinari:** `run-uc047-offline.php` executa el nou fitxer en procés aïllat com a cinquè runner i el workflow hi fa lint. GitHub Actions continua sense passos executats al tall; **NO atribuir a CI ni a l'agregador complet els 26 PASS locals**. Aquest resultat no autoritza DDL, merge, deploy ni flags.

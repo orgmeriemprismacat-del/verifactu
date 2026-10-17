@@ -5,7 +5,8 @@ declare(strict_types=1);
 // Isolated processes avoid fixture class collisions; no MySQL, HTTP or SMTP tests.
 $failed = 0;
 foreach (['Contract/uc047-cli-projection-contract.php', 'run-uc047-focused-no-db.php',
-    'run-uc047-versioned-no-db.php', 'run-uc047-web-reader-no-db.php'] as $script) {
+    'run-uc047-versioned-no-db.php', 'run-uc047-web-reader-no-db.php',
+    'run-uc047-strict-reader-no-db.php'] as $script) {
     $process = proc_open([PHP_BINARY, __DIR__ . '/' . $script],
         [0 => ['pipe', 'r'], 1 => STDOUT, 2 => STDERR], $pipes);
     if (!is_resource($process)) { fwrite(STDERR, "Cannot execute {$script}\n"); exit(1); }
