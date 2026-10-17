@@ -149,6 +149,19 @@ final class TemporalCourseInvoiceSnapshotGuard
             throw SifException::conflict('Frozen stacked coupon component is inconsistent');
         }
 
+        $paymentAmount = self::cents($payment['amount'] ?? null);
+        if ($paymentAmount <= 0 || $paymentAmount > $net) {
+            throw SifException::conflict('Frozen stacked receipt amount invalid');
+        }
+        if ($paymentAmount < $net
+            && (!array_key_exists('contract_total', $payment)
+                || !array_key_exists('paid_before', $payment))) {
+            // A partial receipt without the actual original frozen
+            // commercial contract and ledger coverage must not allocate
+            // the whole discount again as though the fraction were a
+            // complete one-off course.
+            throw SifException::conflict('Stacked installment requires contract and coverage');
+        }
         if (array_key_exists('contract_total', $payment)
             && self::cents($payment['contract_total']) !== $net) {
             throw SifException::conflict('Frozen stacked payment contract differs from WEB');
