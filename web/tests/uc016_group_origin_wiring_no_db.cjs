@@ -12,6 +12,7 @@ const pos = (text) => source.indexOf(text);
 const origin = pos('$webAssetBase = PrismaPayUrls::webBase();');
 const gateway = pos('$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();');
 const callback = pos('PrismaPayUrls::assertPayUrl($configuredCallback);');
+const firstCatch = pos('} catch (Throwable $error) {');
 const groupIntent = pos('new SifRedsysGroupIntentClient()');
 const packIntent = pos('new SifPaymentIntentClient()');
 const statement = '$webAssetBase = PrismaPayUrls::webBase();';
@@ -22,6 +23,8 @@ check(source.includes("if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')"),
   'POST-only route guard missing');
 check(callback > 0 && callback < origin, 'callback PAY host must be checked before asset lookup');
 check(origin > 0 && origin < gateway, 'WEB base must be resolved before Redsys config');
+check(gateway < firstCatch && firstCatch > 0,
+  'Redsys gateway configuration must be inside the guarded startup catch');
 check(gateway > 0 && gateway < packIntent && gateway < groupIntent,
   'preflight of gateway must finish before any SIF intent');
 check(source.includes("error_log('PAY grouped checkout runtime origin unavailable: '")
