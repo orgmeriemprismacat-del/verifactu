@@ -18,10 +18,23 @@ const integrated = {
   'web/ajax/enviarInscripcio.php':
     '$connexio->beginTransaction();\n'
     + 'CourseRegistrationPromotionGuard::claimUnique(\n'
+    + 'CourseTemporalStackedCheckoutPlan::freezeAfterClaim(\n'
     + 'CourseTemporalStackedSnapshotEnrollment::insertPair(\n'
     + '$connexio->commitTransaction();',
   'web/inc/CourseRegistrationPromotionGuard.php':
-    'COURSE_PROMOTION_STACKED_CAS_VALIDATED SELECT FOR UPDATE',
+    'CourseTemporalStackedCheckoutPlan::quote('
+    + 'FROM promocions WHERE CODI_DESCOMPTE = ? FOR UPDATE'
+    + 'AND USED = 0 AND ACUM = ?'
+    + "bind_param('isi', $id, $code, $expectedAcum)"
+    + 'CoursePromotionClaimFingerprint::matches(',
+  'web/inc/CourseRegistrationPriceGuard.php':
+    'CourseTemporalStackedCheckoutPlan::assertReadyBeforeSideEffects('
+    + "getenv('WEB_COURSE_STACKED_PROMOTION_ENABLED') !== '1'"
+    + 'CourseTemporalPromotionEnrollment::selectedProof(',
+  'web/inc/development-php-process.environment.example.txt':
+    'WEB_COURSE_STACKED_PROMOTION_ENABLED=0',
+  'sif/config/environments/development.runtime-secrets.example.ini':
+    'SIF_COURSE_STACKED_SNAPSHOT_READ_ENABLED="0"',
   'sif/src/Repository/LegacyCourseSnapshotRepository.php':
     'TemporalCourseStackedSnapshotReader '
     + 'TemporalCourseStackedSnapshotPolicy::fromRows',
