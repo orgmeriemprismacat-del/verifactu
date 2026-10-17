@@ -170,3 +170,16 @@ Els SHA fixen el **fitxer de cada pas**, no necessàriament l'últim HEAD compos
 - Pendents funcionals/fiscals: compatibilitat `#`, política d'alliberament, recorregut zero sense cobrament i visibilitat del codi al PDF. Cap decisió aprovada per inferència.
 
 **Estat segregat:** codi/diagnòstic **IMPLEMENTAT EN BRANCA**, mètodes acotats **PASS**, contractes estructurals **revisats**, runner integrat/MySQL/entorn **NO EXECUTATS**, sistema **NO DESPLEGAT**. No merge, DDL, flags ni secrets.
+
+## Addenda final: arrodoniment a zero cèntims en UNIQUE/MEETING — 17/10/2026
+
+**SUPERADA PARCIALMENT PER aquesta reexecució** la foto anterior de `16/16` al gate de net positiu i `260` assertions esperades. Un cupó de percentatge petit sobre un preu base mínim pot produir `base_cents = net_cents > 0`; el guard de snapshot posterior ho rebutjava, però el camí MEETING encara podia haver enviat correu i reservat IDPAG. El gate anticipat de `CourseRegistrationPriceGuard::assertPayablePromotionalEnrollment` compara ara els cèntims congelats de servidor i exigeix **`0 < net_cents < base_price_cents`**. No canvia l'arrodoniment del percentatge ni la decisió comercial del codi.
+
+**PASS real amb PHP 8.4.24 `-n` i tests exactes GitHub**:
+- `uc020d_zero_net_checkout_gate_pure_test.php@e5ca6a9bba07933a1e33d825aab5283a2d0d1eb2`: **22/22 PASS** sobre classe temporal que conté el cos exacte del mètode nou (`CourseRegistrationPriceGuard.php@673fe16a683932d614c68a22518300a5857e74cc`), sense carregar tot el guard. Casos de net zero, import net negatiu/superior a base, base no autoritativa i descompte arrodonit a zero cèntims.
+- `uc020d_course_engine_preflight_pure_test.php@4f49c22deb9b70590d25dd1a0fffe130594564bd`: **19/19 PASS** repetit amb doble `mysqli` de només metadades i cos del mètode extraït; cap connexió MySQL.
+- **41/41 PASS acotats**; `git hash-object` dels dos tests executats coincideix amb el blob de GitHub. `php -n -l` dels quatre fitxers de laboratori PASS.
+- `run-uc020d-pure.php@491528e84663e6c614b824ae15377f8fb3398a1b`: **266 assertions ESPERADES; runner NO EXECUTAT** en checkout físic.
+- `uc020d_main_forwardport_contract_test.cjs@48170cf1d097bda38b5d6186e5cad2f95e0529ef`: el contracte està actualitzat per exigir rebuig de net zero i reducció zero, **31 comprovacions PREPARADES / NO EXECUTADES** en el Node complet.
+
+**NO EXECUTAT:** PHP `-l` dels guards WEB complets, MySQL8 amb locks i dues sessions, execució SQL d'host, SMTP real/sink, HTTP, Redsys/PAY, SIF/AEAT, release físic i CI amb passos realment executats. No convertir `41/41` en `266/266` ni en GO d'entorn. Cap merge, DDL, flags, FTP ni dada real mutada.
