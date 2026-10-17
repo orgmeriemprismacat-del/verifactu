@@ -1,0 +1,179 @@
+name: UC-069 fiscal confirmation no-db
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php"
+      - "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php"
+      - "sif/src/Service/InvoiceBeforePaymentCommandService.php"
+      - "sif/src/Service/InvoiceBeforePaymentService.php"
+      - "sif/tests/run-uc069-confirmation-no-db.php"
+      - "sif/tests/run-uc087-operator-xml-pure.php"
+      - "sif/tests/run-uc087-owner-fallback-no-db.php"
+      - "sif/tests/run-uc069-persistence-no-db.php"
+      - "sif/tests/run-uc069-sif-http-consent-no-db.php"
+      - "sif/tests/run-uc069-province-no-db.php"
+      - "sif/tests/run-uc069-preparation-no-db.php"
+      - "sif/src/Service/InvoiceBeforePaymentProvinceInput.php"
+      - "sif/src/Service/InvoiceBeforePaymentRecipientInput.php"
+      - "sif/tests/run-uc069-real-preparation-no-db.php"
+      - "sif/tests/run-uc069-http-validator-unit-no-db.php"
+      - "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php"
+      - "sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php"
+      - "sif/tests/run-uc087-missing-legacy-cif-no-db.php"
+      - "sif/tests/run-uc069-issue-gate-no-db.php"
+      - "sif/tests/run-uc069-sapi-consent-no-db.php"
+      - "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php"
+      - "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php"
+      - "sif/public/api/factures/before-payment.php"
+      - "sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php"
+      - "intranet/SifUc004IssueRequestValidator.php"
+      - "intranet/SifUc004IssueCommand.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagar.php"
+      - "intranet/tests/test-uc069-old-client-gate.php"
+      - "intranet/tests/test-uc069-recipient-v1-gate.php"
+      - "intranet/tests/test-uc087-operator-document-old-client-gate.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php"
+      - "intranet/tests/test-uc087-entity-cif-selector-static.php"
+      - "sif/tests/run-uc069-signed-chain-no-db.php"
+      - "intranet/tests/test-uc004-issue-request-validator.php"
+      - "intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php"
+      - "intranet/tests/test-uc087-proxy-utf8-no-db.php"
+      - "intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php"
+      - "intranet/tests/test-uc087-proxy-sif-document-contract-no-db.php"
+      - "intranet/js/alumnes-genera-factura-abans-pagar.js"
+      - "intranet/tests/test-uc069-preview-boundary.cjs"
+      - "intranet/tests/test-uc069-preview-runtime.cjs"
+      - "intranet/Date.php"
+      - "intranet/tests/test-uc069-date-dependency-no-db.php"
+      - "intranet/alumnes-genera-factura-abans-pagar.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagar.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php"
+      - "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php"
+      - "intranet/tests/test-uc069-http-release-gate-no-db.php"
+      - "intranet/SifUc004SessionContext.php"
+      - "intranet/tests/test-uc069-session-context-no-db.php"
+      - "intranet/alumnes-genera-factura-abans-pagar.php"
+      - "intranet/tests/test-uc069-v2-asset-revision-no-db.php"
+      - ".github/workflows/uc069-confirmation-pure.yml"
+  workflow_dispatch:
+
+jobs:
+  uc069-no-db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check PHP syntax
+        run: |
+          php -l sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php
+          php -l sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php
+          php -l sif/src/Service/InvoiceBeforePaymentCommandService.php
+          php -l sif/src/Service/InvoiceBeforePaymentService.php
+          php -l sif/public/api/factures/before-payment.php
+          php -l sif/tests/run-uc069-confirmation-no-db.php
+          php -l sif/tests/run-uc087-operator-xml-pure.php
+          php -l sif/tests/run-uc087-owner-fallback-no-db.php
+          php -l sif/tests/run-uc069-persistence-no-db.php
+          php -l sif/tests/run-uc069-sif-http-consent-no-db.php
+          php -l sif/tests/run-uc069-province-no-db.php
+          php -l sif/tests/run-uc069-preparation-no-db.php
+          php -l sif/src/Service/InvoiceBeforePaymentProvinceInput.php
+          php -l sif/src/Service/InvoiceBeforePaymentRecipientInput.php
+          php -l sif/tests/run-uc069-real-preparation-no-db.php
+          php -l sif/tests/run-uc069-http-validator-unit-no-db.php
+          php -l sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php
+          php -l sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php
+          php -l sif/tests/run-uc087-missing-legacy-cif-no-db.php
+          php -l sif/tests/run-uc069-issue-gate-no-db.php
+          php -l sif/tests/run-uc069-sapi-consent-no-db.php
+          php -l sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php
+          php -l sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php
+          php -l sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php
+          php -l intranet/SifUc004IssueRequestValidator.php
+          php -l intranet/SifUc004IssueCommand.php
+          php -l intranet/ajax/alumnes/sifFacturaAbansPagar.php
+          php -l sif/tests/run-uc069-signed-chain-no-db.php
+          php -l intranet/tests/test-uc004-issue-request-validator.php
+          php -l intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
+          php -l intranet/tests/test-uc069-recipient-v1-gate.php
+          php -l intranet/tests/test-uc087-proxy-utf8-no-db.php
+          php -l intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php
+          php -l intranet/tests/test-uc087-proxy-sif-document-contract-no-db.php
+          php -l intranet/tests/test-uc087-operator-document-old-client-gate.php
+          php -l intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
+          php -l intranet/tests/test-uc087-entity-cif-selector-static.php
+          php -l intranet/Date.php
+          php -l intranet/tests/test-uc069-date-dependency-no-db.php
+          php -l intranet/alumnes-genera-factura-abans-pagar.php
+          php -l intranet/ajax/alumnes/sifFacturaAbansPagar.php
+          php -l intranet/ajax/alumnes/sifFacturaAbansPagarToken.php
+          php -l intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
+          php -l intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php
+          php -l intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php
+          php -l intranet/tests/test-uc069-http-release-gate-no-db.php
+          php -l intranet/SifUc004SessionContext.php
+          php -l intranet/tests/test-uc069-session-context-no-db.php
+          php -l intranet/tests/test-uc069-v2-asset-revision-no-db.php
+      - name: UC-069 pure fiscal acceptance
+        run: php sif/tests/run-uc069-confirmation-no-db.php
+      - name: UC-087 real operator fiscal XML text boundary (24 cases)
+        run: php -n sif/tests/run-uc087-operator-xml-pure.php
+      - name: UC-087 legacy ES compatibility and operator replacement require installed guard
+        run: php -n sif/tests/run-uc087-owner-fallback-no-db.php
+      - name: UC-069 persistence and replay seam (no database)
+        run: php sif/tests/run-uc069-persistence-no-db.php
+      - name: UC-069 full HTTP validator unit methods (no database)
+        run: php sif/tests/run-uc069-http-validator-unit-no-db.php
+      - name: UC-069 SIF HMAC consent
+        run: php sif/tests/run-uc069-sif-http-consent-no-db.php
+      - name: UC-069 confirmed province and provenance
+        run: php sif/tests/run-uc069-province-no-db.php
+      - name: UC-069 prepared snapshot and reacceptance
+        run: php sif/tests/run-uc069-preparation-no-db.php
+      - name: UC-069 real assembler and builder with source repository doubles
+        run: php sif/tests/run-uc069-real-preparation-no-db.php
+      - name: UC-087 real billing repository missing-CIF boundary (PDO doubles)
+        run: php sif/tests/run-uc087-missing-legacy-cif-no-db.php
+      - name: UC-069 non-test issuance guard
+        run: php sif/tests/run-uc069-issue-gate-no-db.php
+      - name: UC-069 TEST CLI-only synthetic exception
+        run: php -n sif/tests/run-uc069-sapi-consent-no-db.php
+      - name: UC-069 explicit browser acceptance
+        run: php intranet/tests/test-uc004-issue-request-validator.php
+      - name: UC-069 typed V2 fiscal boundary (no database)
+        run: php intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
+      - name: UC-087 exact proxy parity with no mbstring (26 cases)
+        run: php -n intranet/tests/test-uc087-proxy-utf8-no-db.php
+      - name: UC-087 exact province parity between INTRANET and SIF (24 cases)
+        run: php -n intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php
+      - name: UC-087 exact document and V2 action parity (12 cases)
+        run: php -n intranet/tests/test-uc087-proxy-sif-document-contract-no-db.php
+      - name: UC-069 Unicode fallback without mbstring
+        run: |
+          php -n sif/tests/run-uc069-sif-http-consent-no-db.php
+          php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
+      - name: UC-069 old signed-client fails closed
+        run: php intranet/tests/test-uc069-old-client-gate.php
+      - name: UC-069 V1 client cannot silently sign UC004-V2 recipient identifiers
+        run: php -n intranet/tests/test-uc069-recipient-v1-gate.php
+      - name: UC-087 explicit document cannot downgrade to signed-client v1
+        run: php intranet/tests/test-uc087-operator-document-old-client-gate.php
+      - name: UC-087 missing legacy CIF entity selection remains gated and read-only
+        run: php intranet/tests/test-uc087-entity-cif-selector-static.php
+      - name: UC-069 browser preview contract
+        run: node intranet/tests/test-uc069-preview-boundary.cjs
+      - name: UC-069 asynchronous preview runtime seams
+        run: node intranet/tests/test-uc069-preview-runtime.cjs
+      - name: UC-069 V2 fiscal JS cache revision
+        run: php -n intranet/tests/test-uc069-v2-asset-revision-no-db.php
+      - name: UC-069 typed legacy session identity and no arbitrary wakeup
+        run: php -n intranet/tests/test-uc069-session-context-no-db.php
+      - name: UC-069 six HTTP routes stay fail-closed until authorized cutover
+        run: php -n intranet/tests/test-uc069-http-release-gate-no-db.php
+      - name: UC-069 canonical Date dependency (no database)
+        run: php -n intranet/tests/test-uc069-date-dependency-no-db.php
+      - name: Intranet JavaScript parse
+        run: node --check intranet/js/alumnes-genera-factura-abans-pagar.js
+

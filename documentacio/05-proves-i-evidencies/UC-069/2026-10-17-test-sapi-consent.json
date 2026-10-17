@@ -1,0 +1,93 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-17",
+  "result": "PARTIAL_NO_GO",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "baseline_main_sha": "89859625f94629c56d83649cf7c62358a962f22d",
+  "owner_pr": 944,
+  "branch": "audit/uc069-snapshot-fiscal-20261016",
+  "owner_pr_last_code_commit": "1b0344e743d25e011badebf5579d7d216ea322f0",
+  "runtime": {
+    "php": "8.4.24",
+    "os": "local container",
+    "php_ini": "none for pure suite",
+    "db": "none",
+    "server": "127.0.0.1 loopback PHP built-in cli-server only",
+    "external": "none"
+  },
+  "source_blobs": {
+    "gate_original": "b83948270618e2fe9e04f582e0503ea2dde533d7",
+    "gate_new": "34931684362d06c39f271065af90eb626f49f66d",
+    "exception_main": "666b776e462322f5112b52908a178e9a026cc979",
+    "runner_new": "bbcd51f9e7f677aa2e76323122f6235243e5824f",
+    "workflow_new": "ca27941013053b1fa973740e85655a9c986801c8"
+  },
+  "executed": [
+    {
+      "kind": "static_sha",
+      "description": "Git blob hashes exact for original guard and original SifException",
+      "status": "PASS",
+      "count": 2
+    },
+    {
+      "kind": "local_loopback_probe",
+      "input": "SIF_ENV=test / PHP_SAPI=cli-server / confirmationWriter=null",
+      "baseline": {
+        "http_code": 200,
+        "body_prefix": "ALLOW test with no writer SAPI=cli-server"
+      },
+      "patched": {
+        "http_code": 403,
+        "body_prefix": "DENY=403 SAPI=cli-server"
+      },
+      "status": "PASS",
+      "limitations": "synthetic router, no app session, HMAC, SQL, fiscal emission or TLS"
+    },
+    {
+      "kind": "php_unit_pure",
+      "command": "php -n sif/tests/run-uc069-sapi-consent-no-db.php",
+      "status": "PASS",
+      "passed": 24,
+      "failed": 0,
+      "scope": "actual class and SifException; private pure SAPI policy via Reflection, runtime CLI policy and wrapper"
+    },
+    {
+      "kind": "syntax",
+      "commands": [
+        "php -l sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+        "php -n -l sif/tests/run-uc069-sapi-consent-no-db.php"
+      ],
+      "passed": 2,
+      "failed": 0,
+      "status": "PASS"
+    },
+    {
+      "kind": "blob_integrity",
+      "matched_blobs": [
+        "34931684362d06c39f271065af90eb626f49f66d",
+        "bbcd51f9e7f677aa2e76323122f6235243e5824f"
+      ],
+      "passed": 2,
+      "failed": 0,
+      "status": "PASS"
+    }
+  ],
+  "not_executed": [
+    "whole GitHub PHP suite on new HEAD",
+    "full checkout integration with PR #852",
+    "real HTTP/TLS/HMAC",
+    "MySQL 8 and concurrency",
+    "Redsys",
+    "PDF/QR/AEAT/SMTP",
+    "DEV/PRE/PROD deployment",
+    "flags/migrations"
+  ],
+  "dependency": {
+    "pr": 852,
+    "owner_file": "sif/src/Service/InvoiceService.php",
+    "issue": "when UC069 gate class is absent, test/testing fallback also allows HTTP without callback",
+    "comment_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/852#issuecomment-6225859520",
+    "status": "PENDING_OWNER_FIX"
+  },
+  "warning": "Do not count synthetic HTTP/SAPI probe as real end-to-end HTTP flow. No merge, FTP, migration, environment flag, fiscal invoice or real payment was executed."
+}

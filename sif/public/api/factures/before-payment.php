@@ -71,11 +71,17 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    InvoiceBeforePaymentHttpInputValidator::assertRawJsonSelectionArray($rawBody);
     $validated = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
     $contractVersion = $validated['contract_version'];
     $inscriptionIds = $validated['inscription_ids'];
     $entityId = $validated['entity_id'];
     $context = $validated['context'];
+    // The client cannot supply a fiscal confirmation role or request ID.
+    // These fields come from the independently authenticated/authorized
+    // INTERNAL actor and do not change the commercial preview fingerprint.
+    $context['actor_role'] = (string) ($actor['invoice_before_payment_write_role'] ?? '');
+    $context['request_id'] = (string) ($actor['request_id'] ?? '');
 
     $legacyWebDb = ConnectionFactory::makeLegacy($config);
     $legacyIntranetDb = ConnectionFactory::makeLegacyIntranet($config);
