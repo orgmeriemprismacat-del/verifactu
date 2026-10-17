@@ -144,9 +144,9 @@ jobs:
         run: php intranet/tests/test-uc004-issue-request-validator.php
       - name: UC-069 typed V2 fiscal boundary (no database)
         run: php intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
-      - name: UC-087 exact proxy parity with no mbstring (24 cases)
+      - name: UC-087 exact proxy parity with no mbstring (26 cases)
         run: php -n intranet/tests/test-uc087-proxy-utf8-no-db.php
-      - name: UC-087 exact province parity between INTRANET and SIF (22 cases)
+      - name: UC-087 exact province parity between INTRANET and SIF (24 cases)
         run: php -n intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php
       - name: UC-087 exact document and V2 action parity (12 cases)
         run: php -n intranet/tests/test-uc087-proxy-sif-document-contract-no-db.php
