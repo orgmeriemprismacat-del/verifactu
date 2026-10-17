@@ -348,6 +348,21 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
               and not bogus_fields.get('billing_confirmation_nonce'),
               'course: noncanonical commercial consent cannot confirm')
         denied_post['uc019_accept_offer'] = '1'
+        rejected_fiscal = dict(denied_post, billing_province='')
+        recoverable, recoverable_fields = render(
+            'automatic', rejected_fiscal, denied_initial['session'], denied=True)
+        check(recoverable['status'] == 422
+              and 'role="alert"' in recoverable['html']
+              and not recoverable_fields.get('billing_confirmation_nonce')
+              and recoverable_fields.get('uc019_accept_offer') == '1',
+              'course: accepted commercial offer still requires valid fiscal province')
+        corrected_unaccepted = dict(recoverable_fields, billing_province='Barcelona')
+        corrected_unaccepted.pop('uc019_accept_offer', None)
+        no_reaccept, no_reaccept_form = render(
+            'automatic', corrected_unaccepted, denied_initial['session'], denied=True)
+        check(no_reaccept['status'] == 409
+              and not no_reaccept_form.get('billing_confirmation_nonce'),
+              'course: editable 422 never silently reaccepts denied-offer price')
         changed, changed_fields = render(
             'automatic', denied_post, denied_initial['session'], denied=True,
             offer_request_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
@@ -365,7 +380,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
               and not absent_form.get('billing_confirmation_nonce'),
               'course: denied status without approved WEB offer fails closed')
 
-    print(f'UC128 PHP template recovery: {assertions}/224 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/226 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
