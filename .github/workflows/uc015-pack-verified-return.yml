@@ -75,6 +75,7 @@ jobs:
           php -l web/inc/PayPackReturnContext.php
           php -l web/inc/PackPaymentGate.php
           php -l web/tests/uc015_pack_origin_before_intent_no_db.php
+          php -l web/tests/uc015_pack_fraction_checkout_test.php
           php -l web/tests/uc015_pack_return_idempotency_no_db.php
           php -l web/inc/PayPackStatusClient.php
           php -l web/ajax/consultar_estat_pagament_pack.php
