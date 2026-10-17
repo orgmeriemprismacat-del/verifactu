@@ -38,7 +38,7 @@ $row=$base;$row['discount_type']=1;$row['discount_status']=2;
 $expect(static fn()=>JasomNovicePaymentGate::authorizeEnrollment($row,$post),
     false,'ordinary AP denial still needs frozen offer');
 $row=$base;$row['discount_type']=4;$row['discount_status']=1;
-$bad=$post;$bad['idPag']='1000';
+$bad=$post;$bad['codiCurs']='UNRELATED';
 $expect(static fn()=>JasomNovicePaymentGate::authorizeEnrollment($row,$bad),
-    true,'other valid positive ID at pure layer'); // caller validates actual DB id
+    false,'POST course mismatch rejected');
 echo "UC019/116 direct affiliate checkout guard: {$passed} PASS / 0 FAIL (pure policy; no SQL or payments)\n";
