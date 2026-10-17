@@ -101,5 +101,35 @@
   "no_flags": true,
   "no_real_bank": true,
   "no_deploy": true,
-  "conclusion": "Tests integrated into latest stacked UC069 draft #1083 and proven locally with byte-identical source files; candidate not complete or live."
+  "conclusion": "Tests integrated into latest stacked UC069 draft #1083 and proven locally with byte-identical source files; candidate not complete or live.",
+  "structural_validation_final": {
+    "kind": "V8 source-structure assertions against eight complete GitHub file blobs of #1083",
+    "total": 19,
+    "passed": 19,
+    "failed": 0,
+    "scope": "NIF fallback, original runner hashes, PDO enabled only in --all, selector early 503 and read-only contract, E1 and central consent gate unchanged",
+    "not_php_execution": true
+  },
+  "github_actions_observed": {
+    "commit": "917f27bf539614bb570cd08a27c26e3f837cfb50",
+    "workflow": "UC069 integrated atomic V2 offline",
+    "run_id": 39013841897,
+    "conclusion": "failure",
+    "classification": "CI_BLOCKED_NO_STEPS",
+    "jobs": [
+      {
+        "id": 117341751891,
+        "name": "integrated-offline (8.2)",
+        "runner_id": null,
+        "steps": null
+      },
+      {
+        "id": 117341751917,
+        "name": "integrated-offline (8.4)",
+        "runner_id": null,
+        "steps": null
+      }
+    ],
+    "note": "No step execution; not evidence of PHP failure. Local exact-source 36 tests passed independently."
+  }
 }
