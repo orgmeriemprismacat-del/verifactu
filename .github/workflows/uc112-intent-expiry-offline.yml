@@ -19,6 +19,7 @@ on:
       - "sif/tests/Unit/Uc112*"
       - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
       - "sif/tests/run-uc112-*"
+      - "sif/tests/run-uc063-course-owner-idpag-no-db.php"
   push:
     branches: [main]
     paths:
@@ -38,6 +39,7 @@ on:
       - "sif/tests/Unit/Uc112*"
       - "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php"
       - "sif/tests/run-uc112-*"
+      - "sif/tests/run-uc063-course-owner-idpag-no-db.php"
   workflow_dispatch:
 
 permissions:
@@ -79,6 +81,7 @@ jobs:
             sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php \
             sif/tests/run-uc112-intent-expiry-offline.php \
             sif/tests/run-uc112-course-usoc-expiry-offline.php \
+            sif/tests/run-uc063-course-owner-idpag-no-db.php \
             sif/tests/run-uc112-group-intent-reuse-probe.php \
             sif/tests/run-uc112-pack-intent-reuse-probe.php \
             sif/tests/run-uc112-pack-balance-guard-offline.php; do
@@ -95,5 +98,6 @@ jobs:
             php -d "date.timezone=$timezone" sif/tests/run-uc112-pack-intent-reuse-probe.php
             php -d "date.timezone=$timezone" sif/tests/run-uc112-pack-balance-guard-offline.php
             php -d "date.timezone=$timezone" sif/tests/run-uc112-course-usoc-expiry-offline.php
+            php -d "date.timezone=$timezone" sif/tests/run-uc063-course-owner-idpag-no-db.php
           done
 
