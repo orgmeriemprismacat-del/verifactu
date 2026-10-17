@@ -21,6 +21,15 @@ for (const p of endpoints) {
  check(response > -1 && stop > response && (body < 0 || body > stop) && !code.slice(0, stop).includes("SIF_UC004_INTRANET_HTTP_ENABLED"),
    p + ' unconditional 503 before dependencies (no enabled bypass)');
 }
+// The internal HMAC endpoint is a separate entry point: INTRANET 503 alone
+// must not accidentally enable SIF issuance through an authorized API caller.
+const sifHttp = content('sif/public/api/factures/before-payment.php');
+const sif503 = sifHttp.indexOf('http_response_code(503);');
+const sifReturn = sifHttp.indexOf('return;', sif503);
+const sifAutoload = sifHttp.indexOf('require dirname(', sifReturn);
+check(sif503 >= 0 && sifReturn > sif503 && sifAutoload > sifReturn
+      && sifHttp.slice(0, sifReturn).includes('UC069_SIF_HTTP_RELEASE_PENDING'),
+  'SIF HTTP 503 before any autoload, configuration, authentication or DB');
 const proxy = content('intranet/ajax/alumnes/sifFacturaAbansPagar.php');
 check(proxy.includes('SifUc004IssueCommand::dispatch('), 'staged proxy dispatches through typed V2 command');
 check(proxy.includes('assertRawJsonSelectionArray('), 'staged proxy preserves JSON list/object shape');
