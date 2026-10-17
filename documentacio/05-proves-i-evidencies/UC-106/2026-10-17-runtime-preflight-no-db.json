@@ -6,9 +6,11 @@
   "kind": "READ_ONLY_PRIVATE_CONFIGURATION_PREFLIGHT",
   "code": {
     "script": "intranet-alumne/scripts/uc106-runtime-preflight.php",
-    "sha": "4bf0548b24fbadfb67f40259d53c593998b0f249",
+    "sha": "cc5b2bab800b2200a9e1d14b9c7f3047aee5060a",
     "runner": "intranet-alumne/tests/uc106_runtime_preflight_test.php",
-    "runner_sha": "541b7fa6413639d4396218b6dea7582e237ae8e7"
+    "runner_sha": "e807a92ca0ebaf64cc9920470fb72e9a61b8e30e",
+    "layout_runner": "intranet-alumne/tests/uc106_runtime_layout_test.php",
+    "layout_runner_sha": "dde9c4223e632a0d1620d8bad4a3a6e5c7a2b7f8"
   },
   "execution": [
     {
@@ -24,7 +26,7 @@
     {
       "command": "php -n intranet-alumne/tests/uc106_runtime_preflight_test.php",
       "status": "PASS",
-      "checks": 52,
+      "checks": 58,
       "failed": 0,
       "environment": "Pure synthetic config/path/extension fixtures; no mysqli/curl/HTTP/DB required"
     },
@@ -33,6 +35,12 @@
       "status": "EXPECTED_NO_GO",
       "exit_code": 2,
       "environment": "No DB/HTTP/Moodle or secret output"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_runtime_layout_test.php",
+      "status": "PASS",
+      "checks": 22,
+      "environment": "Synthetic temporary portal, legacy Moodle include/config and private WEB code; inspectHost real paths; no live Moodle/DB/HTTP"
     }
   ],
   "configuration_checked": [
@@ -45,7 +53,11 @@
     "UC014 checkout HMAC present, required PHP extensions",
     "UC107 optional scoped HMAC, channel separation, no WEB master secret, cURL and files",
     "Moodle config.php must be located outside the portal public root",
-    "reject whitespace-only WEB host/user/password and HMAC values"
+    "reject whitespace-only WEB host/user/password and HMAC values",
+    "Legacy ../config.php must be readable and resolve to PRISMA_CAMPUS_CONFIG_FILE",
+    "Legacy inc/comprovarSessio.php must exist",
+    "Production legacy general.js and meus-cursos.js must exist; DEV/PRE do not require these PROD scripts",
+    "Realpath symlinks to portal public root are denied"
   ],
   "not_verified": [
     "real Moodle session",
