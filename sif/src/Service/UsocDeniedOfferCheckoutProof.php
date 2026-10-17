@@ -46,6 +46,26 @@ final class UsocDeniedOfferCheckoutProof
                 throw SifException::conflict('WEB denied USOC source is absent, shared or ambiguous');
             }
 
+            // The shared CURS reader can select the first course row.
+            // Verify the physical edition is unique before trusting its
+            // ID_PREU or title: no duplicate/other edition may price a denial.
+            $courseStmt = $web->prepare(
+                'SELECT ID_PREU, HORES FROM curs WHERE `ANY` = ? AND MES = ? AND CURS = ? LIMIT 2'
+            );
+            if ($courseStmt === false || !$courseStmt->execute([
+                $rows[0]['ANY'], $rows[0]['MES'], $rows[0]['CURS'],
+            ])) {
+                throw SifException::unavailable('WEB denied USOC course is unavailable');
+            }
+            $courses = $courseStmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($courses) || count($courses) !== 1 || !is_array($courses[0])
+                || self::positiveId($courses[0]['ID_PREU'] ?? null)
+                    !== self::positiveId($course['ID_PREU'] ?? null)
+                || self::positiveId($courses[0]['HORES'] ?? null)
+                    !== self::positiveId($course['HORES'] ?? null)) {
+                throw SifException::conflict('WEB denied USOC course or edition missing, changed or ambiguous');
+            }
+
             $decisionStmt = $sif->prepare(
                 'SELECT REQUEST_ID, STATE, ID_INSC, DESIRED_VALID_DESC, ACTOR_ID '
                 . 'FROM usoc_validation_decision WHERE ID_INSC = ? ORDER BY ID DESC LIMIT 1'
