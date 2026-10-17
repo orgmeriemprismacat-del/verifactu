@@ -76,7 +76,17 @@ final class CoursePaymentCommercialStager
         // contractual price. Do not stage another total if the field exists;
         // older trusted commercial contexts without it remain supported.
         if (array_key_exists('A_PAGAR', $inscription)) {
-            $enrollmentTotal = $this->money($inscription['A_PAGAR'], 'inscription.A_PAGAR');
+            // RedsysCoursePaymentIntentService already accepts a legacy
+            // comma separator for A_PAGAR; mirror it here in the direct
+            // staging boundary without accepting floats or sub-cent values.
+            $legacyPrice = $inscription['A_PAGAR'];
+            if (!is_string($legacyPrice) && !is_int($legacyPrice)) {
+                throw SifException::validation('Invalid inscription.A_PAGAR: exact decimal expected');
+            }
+            $enrollmentTotal = $this->money(
+                str_replace(',', '.', trim((string) $legacyPrice)),
+                'inscription.A_PAGAR'
+            );
             if ($enrollmentTotal !== $contractTotal) {
                 throw SifException::conflict('Course enrollment price differs from frozen contract');
             }
