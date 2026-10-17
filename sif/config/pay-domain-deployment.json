@@ -705,6 +705,7 @@
     "src/Service/RedsysPackPaymentIntentService.php",
     "src/Service/RedsysPackWorkerAcceptanceGate.php",
     "src/Service/RedsysPaymentIntentService.php",
+    "src/Service/RedsysSignedCallbackReviewService.php",
     "src/Service/RedsysSignatureValidator.php",
     "src/Service/RedsysUsocInvoiceService.php",
     "src/Service/RedsysWithdrawnDebtSettlementHandler.php",
