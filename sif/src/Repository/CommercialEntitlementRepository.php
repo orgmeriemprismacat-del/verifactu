@@ -505,15 +505,7 @@ final class CommercialEntitlementRepository
 
     public function isExpired(array $entitlement, ?\DateTimeImmutable $now = null): bool
     {
-        $expiresAt = trim((string) ($entitlement['EXPIRES_AT'] ?? ''));
-        if ($expiresAt === '') {
-            return false;
-        }
-
-        $now ??= new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $expiry = new \DateTimeImmutable($expiresAt, new \DateTimeZone('UTC'));
-
-        return $expiry <= $now->setTimezone(new \DateTimeZone('UTC'));
+        return GiftEntitlementTransitionGuard::isExpired($entitlement, $now);
     }
 
     private function findEquivalentEvent(
