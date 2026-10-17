@@ -8,7 +8,8 @@ use Prisma\Sif\Exception\SifException;
 /**
  * UC-116 source loader for the existing checkout owner (PR #996).
  * Both caller-owned SIF and WEB transactions MUST already be held under
- * checkout's established lock order. This service never makes an intent,
+ * checkout's established lock order. WEB is a reader-only account: FOR SHARE
+ * needs SELECT, unlike FOR UPDATE which requires extra write privileges. This service never makes an intent,
  * invoice, payment, mail or migration, and does not enable its own feature.
  */
 final class DiscountEvidenceCheckoutProvenanceReader
@@ -34,7 +35,7 @@ final class DiscountEvidenceCheckoutProvenanceReader
             "SELECT * FROM commercial_operation WHERE SOURCE_TYPE='UC116_DOC' AND SOURCE_ID=? LIMIT 2 FOR UPDATE",
             [(string) $id], false);
         $acceptance = $this->one($web,
-            'SELECT * FROM discount_documentary_acceptance WHERE ID_INSC=? LIMIT 2 FOR UPDATE', [$id], false);
+            'SELECT * FROM discount_documentary_acceptance WHERE ID_INSC=? LIMIT 2 FOR SHARE', [$id], false);
         if ($operation === null) {
             // A reclassified UC116 0/1 MUST NOT masquerade as an ordinary/AP course.
             if ($acceptance !== null || in_array((int)($enrollment['TIPUS_DESC'] ?? 0), [5,6,7,8], true)) {
@@ -74,7 +75,7 @@ final class DiscountEvidenceCheckoutProvenanceReader
             'SELECT * FROM discount_evidence WHERE UUID_VALIDATION=? AND UUID_EVIDENCE=? LIMIT 2 FOR UPDATE',
             [$uuid, (string)$review['UUID_EVIDENCE']]);
         $projection=$this->one($web,
-            'SELECT * FROM discount_documentary_projection WHERE ID_INSC=? LIMIT 2 FOR UPDATE',[$id]);
+            'SELECT * FROM discount_documentary_projection WHERE ID_INSC=? LIMIT 2 FOR SHARE',[$id]);
         if($evidence===null || $projection===null) {
             throw SifException::conflict('UC116 documentary evidence or projection missing.');
         }
