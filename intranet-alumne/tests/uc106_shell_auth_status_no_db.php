@@ -88,6 +88,39 @@ STUB
         'The public trap PHP was never executed');
     unlink($private . '/inc/PrismaPayUrls.php');
     rename($private . '/inc/PrismaPayUrls.off.php', $private . '/inc/PrismaPayUrls.php');
+
+    // The public host root is broader than /intranet-alumnes. Both a whole
+    // WEB directory and an individual PHP target under a public sibling
+    // must be refused without executing that target.
+    $docRoot = $tmp . '/public-http-root';
+    $otherPublic = $docRoot . '/other-site';
+    foreach ([$docRoot, $otherPublic, $otherPublic . '/inc'] as $dir) {
+        if (!mkdir($dir, 0700)) throw new RuntimeException('DocumentRoot fixture directory');
+    }
+    file_put_contents($otherPublic . '/inc/PrismaPayUrls.php',
+        "<?php\nfinal class PrismaPayUrlsPublicFixture {}\n");
+    $_SERVER['DOCUMENT_ROOT'] = $docRoot;
+    putenv('PRISMA_COURSE_ACCESS_CODE_ROOT=' . $otherPublic);
+    $status = 999;
+    $assert(!Uc106StudentShellAuth::authenticated($status),
+        'Sibling PHP directory inside host DocumentRoot refused');
+    $assert($status === 503, 'Sibling public directory returns 503');
+    putenv('PRISMA_COURSE_ACCESS_CODE_ROOT=' . $private);
+    rename($private . '/inc/PrismaPayUrls.php', $private . '/inc/PrismaPayUrls.off.php');
+    $siblingTrap = $otherPublic . '/inc/sibling-trap.php';
+    $siblingMarker = $tmp . '/sibling-php-executed';
+    file_put_contents($siblingTrap, '<?php file_put_contents('
+        . var_export($siblingMarker, true) . ", 'EXECUTED');\n");
+    $assert(symlink($siblingTrap, $private . '/inc/PrismaPayUrls.php'),
+        'Sibling public PHP target symlink fixture created');
+    $status = 999;
+    $assert(!Uc106StudentShellAuth::authenticated($status),
+        'Individual PHP symlink into sibling DocumentRoot refused');
+    $assert($status === 503, 'Sibling public PHP symlink returns 503');
+    $assert(!file_exists($siblingMarker), 'Sibling public PHP never executed');
+    unlink($private . '/inc/PrismaPayUrls.php');
+    rename($private . '/inc/PrismaPayUrls.off.php', $private . '/inc/PrismaPayUrls.php');
+    unset($_SERVER['DOCUMENT_ROOT']);
     echo "UC106 actual helper / synthetic principal: {$pass} PASS / 0 FAIL\n";
 } finally {
     foreach ([$portal . '/inc/Uc106StudentShellAuth.php',
@@ -95,10 +128,14 @@ STUB
               $private . '/inc/PrismaPayUrls.php',
               $private . '/inc/PrismaPayUrls.off.php',
               $portal . '/inc/PublicPayUrlsTrap.php',
-              $tmp . '/public-helper-executed'] as $file) {
+              $otherPublic . '/inc/PrismaPayUrls.php',
+              $otherPublic . '/inc/sibling-trap.php',
+              $tmp . '/public-helper-executed',
+              $tmp . '/sibling-php-executed'] as $file) {
         if (is_file($file)) unlink($file);
     }
-    foreach ([$portal . '/inc', $private . '/inc', $portal, $private, $tmp] as $dir) {
+    foreach ([$portal . '/inc', $private . '/inc', $otherPublic . '/inc',
+              $otherPublic, $docRoot, $portal, $private, $tmp] as $dir) {
         if (is_dir($dir)) rmdir($dir);
     }
 }
