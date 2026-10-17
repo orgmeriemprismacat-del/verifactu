@@ -1,5 +1,9 @@
 # Fitxes funcionals del SIF
 
+**UC-107 · fitxa funcional ja contrastada amb `main` (18/10/2026):** [Matrícula duplicada, reintent segur i recuperació V2](uc-107.md) · [Paquet UML ACTUAL/FINAL i matriu de traçabilitat](../04-casos-us/UC-107/27-auditoria-documental-uml-main-2026-10-18.md). **SUPERADA PER aquest document** la fitxa antiga de `documentacio-pendent-validacio/06-fitxes-funcionals/uc-107.md` que mantenia la clau/estats pendents. Integració de codi ≠ proves d'entorn ni deploy.
+
+
+
 Catàleg navegable dels **142 IDs/variants UC canònics**. Les fitxes són una capa funcional del projecte i s'han de contrastar amb el codi real, les dades, les decisions, els diagrames i les proves.
 
 Una fitxa pot estar molt detallada documentalment i continuar pendent d'implementació o verificació. Per això l'estat correcte d'un UC no s'ha de reduir a una sola etiqueta: cal distingir **documentat, implementat, provat, evidenciat i desplegat**.
