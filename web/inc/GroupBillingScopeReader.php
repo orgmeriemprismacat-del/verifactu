@@ -93,7 +93,8 @@ final class GroupBillingScopeReader
         $uuid = $intent['uuid_intent'] ?? null;
         if (!is_string($order)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
-            || !is_string($uuid) || trim($uuid) === '') {
+            || !is_string($uuid)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuid) !== 1) {
             return false;
         }
         foreach ([
