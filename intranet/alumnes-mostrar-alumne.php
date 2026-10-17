@@ -68,6 +68,15 @@ else {
             <output id="uc116-discount-direct-result" role="status" aria-live="polite"></output>
             <p class="small text-muted mt-2">Inclou matrícules antigues sense UC116_DOC. La consulta no modifica cap descompte ni permet consultar documents privats.</p>
         </section>
+        <!-- A read-only UC116 detail is deliberately NOT modalConsultaInformacio:
+             that legacy modal invokes UC002 payment and UC106 link handlers. -->
+        <dialog id="uc116-discount-readonly-dialog" aria-labelledby="uc116-discount-readonly-title"
+                style="width:min(94vw,38rem);max-height:85vh;border:1px solid #777;border-radius:.6rem;padding:1.25rem">
+            <h2 id="uc116-discount-readonly-title" class="h5">Fitxa del descompte de la matrícula · només lectura</h2>
+            <div id="uc116-discount-readonly-detail" aria-live="polite"></div>
+            <p class="small">Dades històriques del WEB. No autoritzen decisions, lectura del justificant, cobrament ni cap modificació.</p>
+            <form method="dialog"><button type="submit" class="btn btn-secondary">Tancar fitxa</button></form>
+        </dialog>
 <?php endif; ?>
 		<div class="contingut">
 			<div class="sidebar h-100 position-fixed bg-white"></div>
