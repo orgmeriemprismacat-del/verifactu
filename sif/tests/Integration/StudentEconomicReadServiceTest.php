@@ -91,6 +91,26 @@ final class StudentEconomicReadServiceTest
                    AND REASON_CODE = 'UC42_ECONOMIC_READ'"
             )->fetchColumn()
         );
+        Assert::same(
+            1,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM payment_action_event
+                 WHERE ACTION = 'SEARCH'
+                   AND REASON_CODE = 'UC42_ECONOMIC_READ'"
+            )->fetchColumn()
+        );
+        $returnedPaymentsWithAllocations = array_unique(array_filter(array_map(
+            static fn (array $allocation): string => (string) ($allocation['UUID_PAYMENT'] ?? ''),
+            $result['payment_allocations']
+        )));
+        Assert::same(
+            count($returnedPaymentsWithAllocations),
+            (int) $db->query(
+                "SELECT COUNT(*) FROM payment_action_event
+                 WHERE ACTION = 'VIEW_ALLOCATIONS'
+                   AND REASON_CODE = 'UC42_ALLOCATIONS_READ'"
+            )->fetchColumn()
+        );
     }
 
     public function testMinimalProjectionRedactsIdentityAndProviderDetails(): void

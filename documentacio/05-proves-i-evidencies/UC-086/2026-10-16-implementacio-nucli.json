@@ -1,0 +1,529 @@
+{
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent": "018519d7f046dbf76f661b037e4405b273cfef3f",
+  "pr": 927,
+  "status": "PARTIAL_IMPLEMENTATION",
+  "runtime": {
+    "php": "8.3.6",
+    "mbstring": "native module extracted in scratch"
+  },
+  "validation": [
+    {
+      "name": "unit",
+      "exit": 0,
+      "output": "[PASS] PaymentActionEventRepositoryTest::testRequestedEventCannotBeTerminal\n[PASS] PaymentActionEventRepositoryTest::testTerminalResultIsRequiredForNonRequestedEvent\n[PASS] PaymentActionEventRepositoryTest::testUnknownResultIsRejectedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testUnknownActionIsRejectedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testPersistedFieldLengthsFailClosedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testStorageBoundariesAcceptUnicodeCharactersAndTrimmedValues\n[PASS] PaymentActionEventRepositoryTest::testUnicodeOverflowIsRejectedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testSilentDatabaseFailuresNeverReturnAnEventUuid\n[PASS] PaymentActionGatewayTest::testAuditFailureBlocksOperationBeforeMutation\n[PASS] PaymentActionGatewayTest::testSuccessfulOperationWritesRequestedAndTerminalEvent\n[PASS] PaymentActionGatewayTest::testIdempotentReuseIsRecordedAsReused\n[PASS] PaymentActionGatewayTest::testOperationFailureWritesFailedEventAndRethrows\n[PASS] PaymentActionGatewayTest::testTerminalAuditFailureRollsBackOperationAndRecordsFailure\n[PASS] PaymentActionGatewayTransactionTest::testFailureRollsBackEconomicMutationAndPreservesAudit\n[PASS] PaymentActionGatewayTransactionTest::testSuccessCommitsOperationAndTerminalAudit\n[PASS] PaymentActionGatewayTransactionTest::testTerminalAuditFailureRollsBackOperation\n[PASS] PaymentActionGatewayTransactionTest::testIdempotencyReuseProducesReusedTerminalAudit\n[PASS] PaymentActionGatewayTransactionTest::testRequestedAuditFailurePreventsEconomicOperation\n[PASS] PaymentActionGatewayTransactionTest::testFailedAuditFailurePreservesOriginalErrorAndOrphanRequest\n[PASS] PaymentActionGatewayTransactionTest::testTerminalAndFailedAuditFailuresNeverReturnSuccess\n[PASS] TransactionRunnerTest::testRunCommitsSuccessfulCallback\n[PASS] TransactionRunnerTest::testRunRollsBackWhenCallbackThrows\n[PASS] PaymentActionServiceAuditTest::testOwnedTransactionHasTerminalBeforeCommitWithoutNestedBegin\n[PASS] PaymentActionServiceAuditTest::testServiceTerminalFailureRollsBackAndPreservesCausalFailure\n[PASS] PaymentActionServiceAuditTest::testValidationBeforeServiceTransactionStillGetsFailure\n[PASS] PaymentActionServiceAuditTest::testReusedRequestIdentifiersHaveSeparateCausalPairs\n[PASS] PaymentActionServiceAuditTest::testNestedBoundaryFailsBeforeRequested\n[PASS] PaymentActionServiceAuditTest::testServiceCannotReturnWithoutUsingAuditedRunner\n[PASS] PaymentActionServiceAuditTest::testFailedBeginNeverRunsOperation\n[PASS] PaymentActionServiceAuditTest::testFailedCommitRollsBackInsteadOfReturningSuccess\n[PASS] PaymentActionHistoryTest::testUnauthorizedActorCannotQueryAndIsAudited\n[PASS] PaymentActionHistoryTest::testMissingRoleConfigurationDeniesEvenAnAuditor\n[PASS] PaymentActionHistoryTest::testSearchIsBoundedAndAuditsDistinctPayments\n[PASS] PaymentActionHistoryTest::testExportIsAnAuditedMetadataPage\n[PASS] PaymentActionHistoryTest::testQueryValuesAreBoundAndCursorIsKeyset\n[PASS] PaymentActionHistoryTest::testInvalidSelectorsAndBoundsNeverQuery\n[PASS] PaymentActionHistoryTest::testAuditFailureNeverReturnsReadData\n[PASS] PaymentActionHistoryTest::testPaymentSelectorBindsUuidAndEmptyPageStillRecordsSearch\n[PASS] PaymentActionHistoryTest::testSilentQueryFailuresAreNotReportedAsAnEmptyPage\n39 passed, 0 failed\n"
+    },
+    {
+      "name": "endpoint",
+      "exit": 0,
+      "output": "PASS register refund rejection\nPASS register untrusted channel\nPASS register forbidden\nPASS register invalid JSON\nPASS register invalid context\nPASS reconcile success with 140 character key\nPASS reconcile reused\nPASS reconcile forbidden\nPASS reconcile invalid action\nPASS reconcile service validation\nPASS reconcile terminal failure\nPASS history default deny\nPASS history permitted search\nPASS history permitted export\nPASS bank invalid JSON\nPASS bank invalid action\nPASS bank forbidden\nPASS bank permitted\nPASS credit forbidden\nPASS credit invalid JSON\nPASS credit invalid action\nPASS credit missing identifiers\nPASS credit permitted\nPASS credit invalid context\n24 passed, 0 failed (endpoint bytes; DB/auth/domain doubles)\n"
+    },
+    {
+      "name": "sql",
+      "exit": 0,
+      "output": "PASS orphan\nPASS success\nPASS reuse\nPASS failure\nPASS read cannot mask orphan\nPASS denial cannot mask orphan\nPASS other actor cannot mask orphan\nPASS installment success\nPASS installment reuse\nPASS installment rejected\nPASS installment failed\nPASS recent request\nPASS two attempts one terminal\n13 PASS, 0 FAIL; SQLite semantics only\nPASS exact orphan\nPASS exact terminal\nPASS exact failure\nPASS one terminal cannot mask another attempt\nPASS unrelated terminal cannot mask orphan\nPASS legacy request is not classified exact\n19 total PASS, 0 FAIL; SQLite semantics only\n"
+    }
+  ],
+  "lint": [
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/src/Database/TransactionRunner.php\n"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/src/Service/PaymentActionGateway.php\n"
+    },
+    {
+      "path": "sif/public/api/payments/register.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/public/api/payments/register.php\n"
+    },
+    {
+      "path": "sif/public/api/payments/reconcile.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/public/api/payments/reconcile.php\n"
+    },
+    {
+      "path": "sif/public/api/payments/bank-receipt.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/public/api/payments/bank-receipt.php\n"
+    },
+    {
+      "path": "sif/public/api/credits/apply.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/public/api/credits/apply.php\n"
+    },
+    {
+      "path": "sif/public/api/payments/audit.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/public/api/payments/audit.php\n"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionHistoryRepository.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/src/Repository/PaymentActionHistoryRepository.php\n"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionHistoryService.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/src/Service/PaymentActionHistoryService.php\n"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventRepository.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/src/Repository/PaymentActionEventRepository.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionEventRepositoryTest.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/tests/Unit/PaymentActionEventRepositoryTest.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionServiceAuditTest.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/tests/Unit/PaymentActionServiceAuditTest.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionHistoryTest.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/tests/Unit/PaymentActionHistoryTest.php\n"
+    },
+    {
+      "path": "sif/tests/Support/PaymentAuditEndpointFixture.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/tests/Support/PaymentAuditEndpointFixture.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc086-audit-no-db.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc086-audit-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc086-endpoints-no-db.php",
+      "exit": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc086-endpoints-no-db.php\n"
+    }
+  ],
+  "blobs": [
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "sha": "b0a14a27de9dd633b429ae221b922de8c48aeb03"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "sha": "83a056d86a3c91946308b7d678bf3ed234d4f2e0"
+    },
+    {
+      "path": "sif/public/api/payments/register.php",
+      "sha": "777516411b110414cc05665278d376173202fc89"
+    },
+    {
+      "path": "sif/public/api/payments/reconcile.php",
+      "sha": "d66906cd7eb03a67e4c2aaee25cab6a564da37a1"
+    },
+    {
+      "path": "sif/public/api/payments/bank-receipt.php",
+      "sha": "a764abce605de77969a2498b76022e224caea8c6"
+    },
+    {
+      "path": "sif/public/api/credits/apply.php",
+      "sha": "46bf96085bd91310acf494188861e31ecd440a1b"
+    },
+    {
+      "path": "sif/public/api/payments/audit.php",
+      "sha": "3732c9fc996761d18d07195e874dd53180175628"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionHistoryRepository.php",
+      "sha": "ba8ad2ff0be81f3aa7b550e0f6d1d95f3663c297"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionHistoryService.php",
+      "sha": "ad9f3427d40419ec71a4f769a5c573b689260ea6"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventRepository.php",
+      "sha": "7eaf2702efb0ab8de55f099da9da3cdf3baa9842"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionEventRepositoryTest.php",
+      "sha": "45874658af7cffdf8e129c8e9c2e6002178401e1"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionServiceAuditTest.php",
+      "sha": "79682e033ac7f26d1aafbdc640cdcfcb52b33acb"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionHistoryTest.php",
+      "sha": "0437c08391ad8dd08965621ee859ee34e69cbba6"
+    },
+    {
+      "path": "sif/tests/Support/PaymentAuditEndpointFixture.php",
+      "sha": "d45ee88f148b5aa60ffea4dd062b3bbb858806e2"
+    },
+    {
+      "path": "sif/tests/run-uc086-audit-no-db.php",
+      "sha": "9d97b5531bab6b4132ecf29d86111954d7e5b655"
+    },
+    {
+      "path": "sif/tests/run-uc086-endpoints-no-db.php",
+      "sha": "ef3780a60dff69124d9bb7e82dc1b63a17c5d7fa"
+    },
+    {
+      "path": "sif/tests/uc086-trace-diagnostic-sqlite-test.py",
+      "sha": "23bff710ed297d5aa6e27c6dd2a03b2204c10ad0"
+    },
+    {
+      "path": "sif/database/diagnostics/2026_10_15_uc086_payment_action_trace_readonly.sql",
+      "sha": "79478f486cd38cebb2e255bf1d70469c2485b64a"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/02-implementacio-nucli-i-consulta-2026-10-16.md",
+      "sha": "f99554e9a2538c8d484e77f517ce0b59a67b2da6"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/01-reauditoria-i-proves-2026-10-16.md",
+      "sha": "0737accac759bb290f614762c213d371ce427c3e"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/README.md",
+      "sha": "4ab1605b98508c0725e9f1c743a0c37004e114a5"
+    }
+  ],
+  "public_php_inventory": [
+    {
+      "path": "sif/public/api/aeat/operations.php",
+      "sha": "47373efa16bc032e05dd2a1904c6e9aad6e27bb7"
+    },
+    {
+      "path": "sif/public/api/claim-payments/register.php",
+      "sha": "333cdf18caf958ebac647332b0adf0c53a006aec"
+    },
+    {
+      "path": "sif/public/api/course-changes/manage.php",
+      "sha": "dbec7adcddbca19dde2f986c7840f5c86f892542"
+    },
+    {
+      "path": "sif/public/api/course-changes/preview.php",
+      "sha": "56ff06caef635a0f26c2858b97c16fc99685eaed"
+    },
+    {
+      "path": "sif/public/api/credits/apply.php",
+      "sha": "a237467eb842992da4747ea645a2c9e380238f03"
+    },
+    {
+      "path": "sif/public/api/dashboard/index.php",
+      "sha": "d4b9d18ece71454cb96ee517a74c9dd9bd913f76"
+    },
+    {
+      "path": "sif/public/api/debt-claims/manage.php",
+      "sha": "e5dcb133a8fb2637589ca10c7ca137ac1afec6b5"
+    },
+    {
+      "path": "sif/public/api/dev-course-preflight.php",
+      "sha": "1cd8039fde9339f558921e4d3a7b6eeb2871a728"
+    },
+    {
+      "path": "sif/public/api/documents/download.php",
+      "sha": "584c22ab6313b677feb7061a9becbbfc7903d2c7"
+    },
+    {
+      "path": "sif/public/api/enrollment-cancellations/manage.php",
+      "sha": "25bea9dd6b9e82e9da9c105e0222afe498317a8c"
+    },
+    {
+      "path": "sif/public/api/factures/before-payment-document.php",
+      "sha": "02f6eff640212e99b839ecc19af67b51dd61c53a"
+    },
+    {
+      "path": "sif/public/api/factures/before-payment.php",
+      "sha": "2019375a683b32c3fb1d02908fd378e45c5cf046"
+    },
+    {
+      "path": "sif/public/api/factures/classify-correction.php",
+      "sha": "4cbe6479d36c63261ddfc2b5cdee63dd1d220202"
+    },
+    {
+      "path": "sif/public/api/factures/issue.php",
+      "sha": "cc3d2cbb112459745ab16c2b3775b39fa5d22a11"
+    },
+    {
+      "path": "sif/public/api/factures/query.php",
+      "sha": "79d590f4ead2f0105e973d3e38b0e92744a2fe30"
+    },
+    {
+      "path": "sif/public/api/factures/rectify.php",
+      "sha": "b1da29a85317e28891f01279e8ebe7eb61064209"
+    },
+    {
+      "path": "sif/public/api/gifts/redemption/notifications.php",
+      "sha": "8363476d373abcc56d51d0c84770511f06455d08"
+    },
+    {
+      "path": "sif/public/api/gifts/redemption/redeem.php",
+      "sha": "fe1ef4d5d9920d0d15f5513df9b37c983a7ffc8d"
+    },
+    {
+      "path": "sif/public/api/gifts/reservation/notifications.php",
+      "sha": "c82c260060587206937217ee8db1162381969af9"
+    },
+    {
+      "path": "sif/public/api/incidents/manage.php",
+      "sha": "f7bb29912f3cad2cb9ca713d53b0f300df42741b"
+    },
+    {
+      "path": "sif/public/api/novice-promotion/manage.php",
+      "sha": "f85e1af0f1bdc3fde6dade34d12753d67eaeaae6"
+    },
+    {
+      "path": "sif/public/api/payments/bank-receipt.php",
+      "sha": "f4c308f9e72001b0468cdb9d8799a6d034c6445e"
+    },
+    {
+      "path": "sif/public/api/payments/group-v1-review-preview.php",
+      "sha": "7c3abc7b85d8c770ae5a6c02753928b05dc29fe1"
+    },
+    {
+      "path": "sif/public/api/payments/installment.php",
+      "sha": "a9b3dbe551139fe7ca6d7e0d3309c3a4f00e5ef8"
+    },
+    {
+      "path": "sif/public/api/payments/legacy-recovery-preview.php",
+      "sha": "86eda9ffc65fc07404343bf534b68c8f8fc07bf8"
+    },
+    {
+      "path": "sif/public/api/payments/reconcile.php",
+      "sha": "0645a4d8afe1b55a31b9a0a5e87e7f0e0124696f"
+    },
+    {
+      "path": "sif/public/api/payments/register.php",
+      "sha": "0dad5dad51f4bf23be9e7ff29ace2ed3c48072f4"
+    },
+    {
+      "path": "sif/public/api/payments/shared-receipt-preview.php",
+      "sha": "3d39623605630e585f39eaca121bdba5979215f6"
+    },
+    {
+      "path": "sif/public/api/redsys/callback.php",
+      "sha": "15bf0259ffab16f13c4c5ee31626a3db17a25e14"
+    },
+    {
+      "path": "sif/public/api/redsys/course-intent.php",
+      "sha": "2628916530eb4f653702f71daacb7bb95e9dd9d0"
+    },
+    {
+      "path": "sif/public/api/redsys/course-status.php",
+      "sha": "9e8a9d407f96b2384739d606585f8bdfb23510c2"
+    },
+    {
+      "path": "sif/public/api/redsys/gift-intent.php",
+      "sha": "eb6b80e1accffde023d928d39747cf749ee8107c"
+    },
+    {
+      "path": "sif/public/api/redsys/gift-status.php",
+      "sha": "55decc744c0d9929cc449b95a22c0bbe0d6cc755"
+    },
+    {
+      "path": "sif/public/api/redsys/group-intent.php",
+      "sha": "8bc144196a0b9b109a40568703895cbadd2c4dc6"
+    },
+    {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "sha": "5cb65378b29414193b3838c38bc632db09faf798"
+    },
+    {
+      "path": "sif/public/api/redsys/payment-link/block.php",
+      "sha": "3831f83bc5582bc519a09cb7a9efca76a79cab64"
+    },
+    {
+      "path": "sif/public/api/redsys/payment-link/status.php",
+      "sha": "06a2f1ea37ff45849df31438fb72069dda0f001c"
+    },
+    {
+      "path": "sif/public/api/students/economics.php",
+      "sha": "584307bb0de727e96bf87140ea10f48bd758cb49"
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "sha": "928d15b4a27e34406383692455db291822413d56"
+    },
+    {
+      "path": "sif/public/api/withdrawn-course-debt/checkout.php",
+      "sha": "4ddd875cfb7f460c5a28683b1d38a553f7803a80"
+    },
+    {
+      "path": "sif/public/api/withdrawn-course-debt/manage.php",
+      "sha": "ac0f451100be68fd60fcc1859c27cf14a745afce"
+    },
+    {
+      "path": "sif/public/maintenance/verifactu-document-runtime.php",
+      "sha": "742e717f78fe45db428dea6206d5f4cd6078f25a"
+    },
+    {
+      "path": "sif/public/maintenance/verify-fiscal-pdf-synthetic.php",
+      "sha": "e4a17e5fdb29a11ffb72d531f6e179a42deb5137"
+    },
+    {
+      "path": "sif/public/pay-web.php",
+      "sha": "6e902ab0ae3864f44e370366cd3707b4075a41fb"
+    },
+    {
+      "path": "sif/public/sif/incidencies/actions.php",
+      "sha": "a3b3d80685a3ce9562b38441fe6f266640d201f7"
+    },
+    {
+      "path": "sif/public/sif/incidencies/index.php",
+      "sha": "c812fbcff82a3cfdee3595cbfc65672dffac9039"
+    },
+    {
+      "path": "sif/public/sif/versions/actions.php",
+      "sha": "4478026ef0dc525c8a9b26261f46f2744054f6a5"
+    },
+    {
+      "path": "sif/public/sif/versions/index.php",
+      "sha": "d21e3df8d2290c46d06aeadfbf1d7fa782133083"
+    }
+  ],
+  "open_prs_reviewed": [
+    1001,
+    1000,
+    999,
+    998,
+    997,
+    996,
+    995,
+    994,
+    993,
+    992,
+    991,
+    990,
+    987,
+    983,
+    980,
+    979,
+    978,
+    977,
+    976,
+    975,
+    974,
+    973,
+    972,
+    970,
+    969,
+    968,
+    967,
+    966,
+    965,
+    964,
+    963,
+    962,
+    961,
+    958,
+    957,
+    956,
+    955,
+    954,
+    953,
+    950,
+    948,
+    946,
+    945,
+    944,
+    943,
+    942,
+    941,
+    940,
+    939,
+    936,
+    934,
+    932,
+    930,
+    929,
+    928,
+    927,
+    926,
+    925,
+    924,
+    923,
+    922,
+    921,
+    920,
+    919,
+    918,
+    917,
+    916,
+    915,
+    912,
+    911,
+    910,
+    908,
+    907,
+    906,
+    905,
+    903,
+    902,
+    899,
+    885,
+    884,
+    883,
+    882,
+    880,
+    879,
+    878,
+    877,
+    876,
+    874,
+    873,
+    872,
+    871,
+    870,
+    869,
+    868,
+    867,
+    865,
+    864,
+    862,
+    860,
+    859,
+    858,
+    856,
+    853,
+    852,
+    851,
+    849,
+    843,
+    837
+  ],
+  "overlaps": [],
+  "removed_draft": {
+    "paths": [
+      "sif/src/Service/InstallmentPaymentAuditTrail.php",
+      "sif/src/Service/InternalInstallmentPaymentGateway.php",
+      "sif/tests/Unit/InstallmentAuditCausationTest.php"
+    ],
+    "reason": "Do not compete with active #929; runtime restored, provisional test removed from final runner",
+    "dependency_head": "59f04a2f311022ff56c41c621da6bbdb6754b347",
+    "dependency_blob": "511106a63e984bc5bc59aee978c6f96a08e40113"
+  },
+  "not_executed": [
+    "global suite/MySQL",
+    "MySQL diagnostic and permissions",
+    "real HTTP/auth/session",
+    "Redsys",
+    "crash and commit uncertainty",
+    "SMTP/PDF/AEAT",
+    "hosting/E2E"
+  ],
+  "not_performed": [
+    "merge",
+    "rebase",
+    "deployment",
+    "FTP",
+    "migration",
+    "flag activation",
+    "operational data access"
+  ]
+}

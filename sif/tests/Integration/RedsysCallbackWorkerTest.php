@@ -4,12 +4,15 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Exception\CommitOutcomeUnknownException;
 use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\IncidentRepository;
+use Prisma\Sif\Repository\PaymentActionEventWriter;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\RedsysCallbackWorker;
+use Prisma\Sif\Service\RedsysWorkerPaymentAuditTrail;
 use Prisma\Sif\Service\RedsysJobProcessor;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 use Prisma\Sif\Tests\Support\Assert;
@@ -50,6 +53,39 @@ final class OutcomeRedsysJobProcessor implements RedsysJobProcessor
 
 final class RedsysCallbackWorkerTest
 {
+    public function testProcessedWorkerEmitsCausalPaymentAuditPair(): void
+    {
+        $db = TestDatabase::fresh();
+        $dsOrder = '063000000341';
+        $this->queuedJob($db, $dsOrder);
+        $events = new class implements PaymentActionEventWriter {
+            public array $rows = [];
+            public function append(\PDO $db, array $event): string
+            {
+                $id = (new UuidGenerator())->generate();
+                $this->rows[] = ['uuid' => $id] + $event;
+                return $id;
+            }
+        };
+        $worker = new RedsysCallbackWorker(
+            new RedsysCallbackQueueRepository(new UuidGenerator()),
+            new RecordingRedsysJobProcessor(),
+            new IncidentRepository(),
+            5,
+            null,
+            new RedsysWorkerPaymentAuditTrail($events, 'test')
+        );
+        $result = $worker->runOne($db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00'));
+        Assert::same(true, $result['ok']);
+        Assert::same(2, count($events->rows));
+        Assert::same('REQUESTED', $events->rows[0]['result']);
+        Assert::same('SUCCEEDED', $events->rows[1]['result']);
+        Assert::same($events->rows[0]['uuid'], $events->rows[1]['causation_id']);
+        Assert::same('REDSYS:' . hash('sha256', $dsOrder), $events->rows[1]['correlation_id']);
+        Assert::same(1, $events->rows[0]['changeset']['attempt']);
+        Assert::same(false, str_contains(json_encode($events->rows), $dsOrder));
+    }
+
     public function testWorkerClaimsQueuedJobOnce(): void
     {
         $db = TestDatabase::fresh();
@@ -74,7 +110,9 @@ final class RedsysCallbackWorkerTest
             new RedsysCallbackQueueRepository(new UuidGenerator()),
             $processor,
             new IncidentRepository(),
-            5
+            5,
+            null,
+            $this->auditTrail()
         );
 
         $result = $worker->runOne(
@@ -182,6 +220,23 @@ final class RedsysCallbackWorkerTest
                 (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn()
             );
         }
+    }
+
+    public function testCommitOutcomeUnknownOpensIncidentInsteadOfBankRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->queuedJob($db, '063000000342');
+        $worker = $this->workerWithOutcome(
+            new CommitOutcomeUnknownException('Transaction COMMIT outcome is unknown; reconcile before retry')
+        );
+        $result = $worker->runOne($db, 'worker-a', new \DateTimeImmutable('2030-06-19 10:00:00'));
+        $job = $db->query('SELECT STATUS FROM redsys_callback_queue')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('INCIDENT', $result['status']);
+        Assert::same('INCIDENT', $job['STATUS']);
+        Assert::same(
+            1,
+            (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE ESTAT = 'OPEN'")->fetchColumn()
+        );
     }
 
     public function testTechnicalFailureSchedulesRetry(): void
@@ -432,7 +487,9 @@ final class RedsysCallbackWorkerTest
             new RedsysCallbackQueueRepository(new UuidGenerator()),
             new RecordingRedsysJobProcessor(),
             new IncidentRepository(),
-            5
+            5,
+            null,
+            $this->auditTrail()
         );
         $now = new \DateTimeImmutable('2030-06-19 10:00:00');
         $result = $worker->runOneForDsOrder($db, '910000000042', 'target-worker', $now);
@@ -458,7 +515,9 @@ final class RedsysCallbackWorkerTest
             $queue,
             new RecordingRedsysJobProcessor(),
             new IncidentRepository(),
-            5
+            5,
+            null,
+            $this->auditTrail()
         );
         $now = new \DateTimeImmutable('2030-06-19 10:00:00');
         // utf8mb4_unicode_ci may match case-insensitively in the index.
@@ -668,13 +727,26 @@ final class RedsysCallbackWorkerTest
         );
     }
 
+    /** Existing MySQL worker tests isolate the payment-audit writer from FK fixtures. */
+    private function auditTrail(): RedsysWorkerPaymentAuditTrail
+    {
+        return new RedsysWorkerPaymentAuditTrail(new class implements PaymentActionEventWriter {
+            public function append(\PDO $db, array $event): string
+            {
+                return (new UuidGenerator())->generate();
+            }
+        }, 'test');
+    }
+
     private function workerWithOutcome(array|\Throwable $outcome): RedsysCallbackWorker
     {
         return new RedsysCallbackWorker(
             new RedsysCallbackQueueRepository(new UuidGenerator()),
             new OutcomeRedsysJobProcessor($outcome),
             new IncidentRepository(),
-            5
+            5,
+            null,
+            $this->auditTrail()
         );
     }
 }

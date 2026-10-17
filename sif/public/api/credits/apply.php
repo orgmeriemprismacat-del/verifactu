@@ -57,6 +57,13 @@ try {
         )
     );
 
+    $rejected = static function (string $action, string $reason) use ($db, $config, &$actor): void {
+        $context = (new PaymentAuditContextFactory())->build($config, $actor, [], $action, 'INTRANET', $reason);
+        (new PaymentActionEventRepository(new UuidGenerator()))->append($db, $context + [
+            'result' => 'REJECTED', 'is_terminal' => true, 'error_code' => $reason,
+        ]);
+    };
+
     $allowedRoles = array_values(array_filter(array_map(
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) (($config['payments']['write_roles'] ?? []))
@@ -66,24 +73,31 @@ try {
         (array) ($actor['roles'] ?? [])
     )));
     if ($allowedRoles === []) {
+        $rejected('ACCESS_DENIED', 'UC086_CREDIT_ROLES_NOT_CONFIGURED');
         throw new RuntimeException('Payment write roles are not configured');
     }
     if (array_intersect($roles, $allowedRoles) === []) {
+        $rejected('ACCESS_DENIED', 'UC086_CREDIT_ACCESS_DENIED');
         throw SifException::forbidden('Credit compensation role is not authorized');
     }
 
+    $actor['effective_role'] = array_values(array_intersect($allowedRoles, $roles))[0];
+
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
+        $rejected('VALIDATION_REJECTED', 'UC086_CREDIT_INVALID_JSON');
         throw SifException::validation('Invalid JSON');
     }
 
     if (strtolower(trim((string) ($payload['action'] ?? ''))) !== 'apply_credit') {
+        $rejected('VALIDATION_REJECTED', 'UC086_CREDIT_UNKNOWN_ACTION');
         throw SifException::validation('Unknown credit action');
     }
 
     $uuidCredit = trim((string) ($payload['uuid_credit'] ?? ''));
     $uuidFactura = trim((string) ($payload['uuid_factura'] ?? ''));
     if ($uuidCredit === '' || $uuidFactura === '') {
+        $rejected('VALIDATION_REJECTED', 'UC086_CREDIT_MISSING_IDENTIFIERS');
         throw SifException::validation('Credit and invoice UUID are required');
     }
 
@@ -110,14 +124,19 @@ try {
 
     $auditPayload = $input;
     $auditPayload['source_channel'] = 'INTRANET';
-    $auditContext = (new PaymentAuditContextFactory())->build(
-        $config,
-        $actor,
-        $auditPayload,
-        'LINK_COMPENSATION',
-        'INTRANET',
-        'CREDIT_BALANCE_APPLIED'
-    );
+    try {
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config,
+            $actor,
+            $auditPayload,
+            'LINK_COMPENSATION',
+            'INTRANET',
+            'CREDIT_BALANCE_APPLIED'
+        );
+    } catch (SifException $exception) {
+        $rejected('VALIDATION_REJECTED', 'UC086_CREDIT_INVALID_AUDIT_METADATA');
+        throw $exception;
+    }
 
     $result = (new PaymentActionGateway(
         $db,

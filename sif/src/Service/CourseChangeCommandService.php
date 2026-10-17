@@ -3,6 +3,10 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Repository\PaymentActionEventWriter;
 use Prisma\Sif\Repository\CourseChangeRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 
@@ -15,12 +19,66 @@ final class CourseChangeCommandService
         private CourseChangeRepository $events,
         private NotificationOutboxRepository $notifications,
         private array $writeRoles,
-        private ?CourseChangeEconomicExecutionService $economicExecutor = null
+        private ?CourseChangeEconomicExecutionService $economicExecutor = null,
+        private ?PaymentActionEventWriter $auditEvents = null,
+        private ?string $auditEnvironment = null
     ) {
         $this->writeRoles = $this->normalizeRoles($this->writeRoles);
+        $this->auditEvents ??= new PaymentActionEventRepository(new UuidGenerator());
+        $this->auditEnvironment ??= (string) (getenv('SIF_ENV') ?: 'local');
     }
 
     public function preview(array $actor, array $input): array
+    {
+        return $this->auditPhase($actor, $input, 'PREVIEW', 'SEARCH',
+            fn (): array => $this->previewCore($actor, $input));
+    }
+
+    public function confirm(array $actor, array $input): array
+    {
+        return $this->auditPhase($actor, $input, 'CONFIRM', 'CREATE_REQUEST',
+            fn (): array => $this->confirmCore($actor, $input));
+    }
+
+    public function completeFiscal(array $actor, array $input): array
+    {
+        return $this->auditPhase($actor, $input, 'FISCAL', 'RECONCILE',
+            fn (): array => $this->completeFiscalCore($actor, $input));
+    }
+
+    public function completeAcademic(array $actor, array $input): array
+    {
+        return $this->auditPhase($actor, $input, 'ACADEMIC', 'RECONCILE',
+            fn (): array => $this->completeAcademicCore($actor, $input));
+    }
+
+    public function status(array $actor, array $input): array
+    {
+        return $this->auditPhase($actor, $input, 'STATUS', 'VIEW',
+            fn (): array => $this->statusCore($actor, $input));
+    }
+
+    private function auditPhase(array $actor, array $input, string $phase, string $action, callable $operation): array
+    {
+        $actor['request_id'] ??= (new UuidGenerator())->generate();
+        if (!in_array($phase, ['PREVIEW', 'STATUS'], true)) {
+            $granted = array_values(array_intersect(
+                $this->normalizeRoles((array) ($actor['roles'] ?? [])), $this->writeRoles
+            ));
+            if ($granted !== []) { $actor['effective_role'] = $granted[0]; }
+        }
+        $payload = [];
+        if (isset($input['correlation_id'])) { $payload['correlation_id'] = $input['correlation_id']; }
+        elseif (isset($input['uuid_event'])) { $payload['correlation_id'] = $input['uuid_event']; }
+        $context = (new PaymentAuditContextFactory())->build(
+            ['env' => $this->auditEnvironment], $actor, $payload, $action, 'INTRANET'
+        );
+        $context['changeset'] = ['audit_scope' => 'COURSE_CHANGE_COMMAND', 'phase' => $phase];
+        return (new PaymentActionGateway($this->db, new TransactionRunner($this->db), $this->auditEvents))
+            ->run($context, $operation);
+    }
+
+    private function previewCore(array $actor, array $input): array
     {
         $this->assertActor($actor, false);
         $result = $this->preview->preview($input);
@@ -37,7 +95,7 @@ final class CourseChangeCommandService
         return $result;
     }
 
-    public function confirm(array $actor, array $input): array
+    private function confirmCore(array $actor, array $input): array
     {
         $resolvedActor = $this->assertActor($actor, true);
         $key = $this->required($input, 'idempotency_key', 160);
@@ -115,7 +173,6 @@ final class CourseChangeCommandService
 
         $sourceEnrollmentId = (int) $preview['source_enrollment_id'];
 
-        $this->db->beginTransaction();
         try {
             $this->events->lockEnrollment($this->db, $sourceEnrollmentId);
 
@@ -215,7 +272,6 @@ final class CourseChangeCommandService
                 );
             }
 
-            $this->db->commit();
 
             return $this->statusResult($uuid, (bool) $created['idempotency_reused']);
         } catch (\Throwable $exception) {
@@ -226,7 +282,7 @@ final class CourseChangeCommandService
         }
     }
 
-    public function completeFiscal(array $actor, array $input): array
+    private function completeFiscalCore(array $actor, array $input): array
     {
         $resolved = $this->assertActor($actor, true);
         $uuid = strtolower($this->required($input, 'uuid_event', 36));
@@ -240,7 +296,6 @@ final class CourseChangeCommandService
             $input['replacement_invoice_uuid'] ?? ''
         )));
 
-        $this->db->beginTransaction();
         try {
             $event = $this->events->findByUuid($this->db, $uuid, true);
             if ($event === null) {
@@ -284,7 +339,6 @@ final class CourseChangeCommandService
                             $replacementUuid
                         )
                     ) {
-                        $this->db->commit();
                         return $this->statusResult($uuid, true);
                     }
 
@@ -487,7 +541,6 @@ final class CourseChangeCommandService
                 array_merge($evidence, ['next_status' => $nextStatus]),
                 $resolved['actor_id']
             );
-            $this->db->commit();
             return $this->statusResult($uuid, false);
         } catch (\Throwable $exception) {
             if ($this->db->inTransaction()) {
@@ -499,28 +552,50 @@ final class CourseChangeCommandService
 
     public function completeEconomic(array $actor, array $input): array
     {
-        $resolved = $this->assertActor($actor, true);
-        if ($this->economicExecutor === null) {
-            throw SifException::conflict(
-                'Course-change economic executor is not configured'
+        $executionStarted = false;
+        try {
+            $resolved = $this->assertActor($actor, true);
+            if ($this->economicExecutor === null) {
+                throw SifException::conflict(
+                    'Course-change economic executor is not configured'
+                );
+            }
+
+            $uuid = strtolower($this->required($input, 'uuid_event', 36));
+            $targetId = $this->positiveInt(
+                $input['target_enrollment_id'] ?? null
             );
+
+            $executionStarted = true;
+            return $this->economicExecutor->execute(
+                $uuid,
+                $targetId,
+                $resolved['actor_id'],
+                $resolved['actor_role'],
+                $input,
+                isset($actor['request_id']) && is_string($actor['request_id']) ? $actor['request_id'] : null
+            );
+        } catch (\Throwable $exception) {
+            if (!$executionStarted) {
+                try {
+                    $actor['request_id'] ??= (new UuidGenerator())->generate();
+                    $context = (new PaymentAuditContextFactory())->build(
+                        ['env' => $this->auditEnvironment], $actor, [], 'VALIDATION_REJECTED', 'INTRANET'
+                    );
+                    $rejected = $exception instanceof SifException && $exception->getCode() >= 400 && $exception->getCode() < 500;
+                    $this->auditEvents->append($this->db, array_merge($context, [
+                        'action' => $exception->getCode() === 403 ? 'ACCESS_DENIED' : ($rejected ? 'VALIDATION_REJECTED' : 'MARK_ERROR'),
+                        'result' => $rejected ? 'REJECTED' : 'FAILED', 'is_terminal' => true,
+                        'reason_code' => 'COURSE_CHANGE_ECONOMIC_NOT_STARTED',
+                        'changeset' => ['audit_scope' => 'COURSE_CHANGE_COMMAND', 'phase' => 'ECONOMIC'],
+                    ]));
+                } catch (\Throwable) { /* Preserve rejection; no economic operation started. */ }
+            }
+            throw $exception;
         }
-
-        $uuid = strtolower($this->required($input, 'uuid_event', 36));
-        $targetId = $this->positiveInt(
-            $input['target_enrollment_id'] ?? null
-        );
-
-        return $this->economicExecutor->execute(
-            $uuid,
-            $targetId,
-            $resolved['actor_id'],
-            $resolved['actor_role'],
-            $input
-        );
     }
 
-    public function completeAcademic(array $actor, array $input): array
+    private function completeAcademicCore(array $actor, array $input): array
     {
         $resolved = $this->assertActor($actor, true);
         $uuid = strtolower($this->required($input, 'uuid_event', 36));
@@ -530,7 +605,6 @@ final class CourseChangeCommandService
             throw SifException::validation('Academic/Moodle result is required');
         }
 
-        $this->db->beginTransaction();
         try {
             $current = $this->events->findByUuid(
                 $this->db,
@@ -554,8 +628,7 @@ final class CourseChangeCommandService
             }
 
             if ($currentStatus === 'COMPLETED') {
-                $this->db->commit();
-                return $this->statusResult($uuid, true);
+                    return $this->statusResult($uuid, true);
             }
 
             if ($currentStatus !== 'ACADEMIC_PENDING') {
@@ -612,7 +685,6 @@ final class CourseChangeCommandService
             $this->events->transition(
                 $this->db, $uuid, ['COMMUNICATION_PENDING'], 'COMPLETED'
             );
-            $this->db->commit();
 
             $result = $this->statusResult($uuid, false);
             $result['notifications'] = $notificationResults;
@@ -625,7 +697,7 @@ final class CourseChangeCommandService
         }
     }
 
-    public function status(array $actor, array $input): array
+    private function statusCore(array $actor, array $input): array
     {
         $this->assertActor($actor, false);
         return $this->statusResult(
@@ -939,7 +1011,9 @@ final class CourseChangeCommandService
         }
         return [
             'actor_id' => $actorId,
-            'actor_role' => $roles[0] ?? null,
+            'actor_role' => $write
+                ? (array_values(array_intersect($roles, $this->writeRoles))[0] ?? null)
+                : ($roles[0] ?? null),
             'roles' => $roles,
         ];
     }

@@ -1,0 +1,74 @@
+{
+  "uc": "UC-086",
+  "date": "2026-10-17",
+  "head_before": "64efa9f1ffda522ef9beb7ed163b946f91c25807",
+  "main_initial": "66495067d3dc8b65868de3b5e1a017ceb46eca06",
+  "main_manifest_contrast": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "change": "D-086-TX-ONCE-01",
+  "branch": "audit/uc-086-traca-pagaments-20261015",
+  "updated_blobs": [
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "sha": "9ef5cfe3a78a7d519f0a3a0a6302ee0a4b29a426"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "sha": "5fdd91fbda190edc72625a2fcb220ff564b62c02"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionServiceAuditTest.php",
+      "sha": "6d1c78f5647d9c34cd0ce25e0f14d23f02bc4d51"
+    },
+    {
+      "path": "sif/tests/run-uc086-single-transaction-no-db.php",
+      "sha": "93071771aae1c616bb63ec80af8b6092043bc07d"
+    }
+  ],
+  "tests_executed_this_turn": {
+    "runtime": "PHP 8.4.24",
+    "source_blob_identity": {
+      "TransactionRunner": "9ef5cfe3a78a7d519f0a3a0a6302ee0a4b29a426",
+      "PaymentActionGateway": "5fdd91fbda190edc72625a2fcb220ff564b62c02",
+      "CommitOutcomeUnknownException": "eb706e9e5c5522568a4e3cddd65bb2f400e4f01f",
+      "PaymentActionEventWriter": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9"
+    },
+    "runner_fake_pdo": {
+      "pass": 6,
+      "fail": 0
+    },
+    "gateway_fake_pdo_writer": {
+      "pass": 6,
+      "fail": 0
+    },
+    "php_lint_sources": {
+      "pass": 4,
+      "fail": 0
+    },
+    "new_repo_runner": {
+      "blob_sha": "93071771aae1c616bb63ec80af8b6092043bc07d",
+      "runtime": "PHP 8.4.24",
+      "pass": 4,
+      "fail": 0,
+      "php_lint": "PASS",
+      "reconstructed_checkout_from_exact_production_blobs": true,
+      "limit": "synthetic PDO/writer; test cases overlap with isolated 12 PASS"
+    }
+  },
+  "tests_not_executed": [
+    "complete UC-086 offline PHP suite",
+    "MySQL",
+    "HMAC HTTP",
+    "real concurrency/crash",
+    "bank/economic E2E",
+    "DEV/PRE/PROD hosting",
+    "full release build",
+    "full repository unit runner with all dependencies"
+  ],
+  "external_dependencies": {
+    "release_pr": 976,
+    "release_head": "a9016ff0b36c77567936f16b18006b9ff04341a5",
+    "release_manifest_blob": "f0b8b476ca640453ebb51fa764f85fff8e6018dd",
+    "missing_uc086_files": 5
+  },
+  "state": "PARTIAL_NO_GO"
+}

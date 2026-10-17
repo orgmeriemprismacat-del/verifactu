@@ -1,0 +1,126 @@
+{
+  "type": "UC086_POSTCOMMIT_CONSOLIDATION",
+  "date": "2026-10-16",
+  "main_checked": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "pr": 927,
+  "pr_before": "a63c82d5ada0e71daadc8f9fc62ed4611e9ede0f",
+  "branch": "audit/uc-086-traca-pagaments-20261015",
+  "merge_base": "6f72def5b5b638e0582733a174190da7717bd9c6",
+  "compare": {
+    "ahead": 7,
+    "behind": 361,
+    "files": 35,
+    "main_parallel_changed": [
+      "sif/src/Service/RedsysCallbackService.php"
+    ]
+  },
+  "modified_blobs": [
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "sha": "e43a227b50be71ab4f0e7ef38adec9b4ad86ecf8",
+      "chars": 2201
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "sha": "cef27d1de33899970a7040b08c3f139ca975788e",
+      "chars": 7242
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionServiceAuditTest.php",
+      "sha": "9b40a3af25e78d3a4e135bc10687e6fb6e9f11b3",
+      "chars": 9261
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/README.md",
+      "sha": "ada158390b2a71ee3e4bda30820f039bc37914ef",
+      "chars": 1908
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/03-connectors-redsys-i-canvi-curs-2026-10-16.md",
+      "sha": "c40b97eada68d9bdcec30941c92384f25662fc6f",
+      "chars": 12092
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/04-revalidacio-main-i-postcommit-2026-10-16.md",
+      "sha": "08b4ee8b9db1706245464ef5307bcb7ca782e0cc",
+      "chars": 10004
+    }
+  ],
+  "new_tests": [
+    "PaymentActionServiceAuditTest::testPostCommitFailureDoesNotWriteContradictoryFailedTerminal",
+    "PaymentActionServiceAuditTest::testPreviousAfterCommitHookFailureStillPreservesCommittedTerminal",
+    "PaymentActionServiceAuditTest::testDirectRunPostCommitHookFailurePreservesCommittedTerminal"
+  ],
+  "executed_this_turn": {
+    "runtime": "PHP 8.4.24",
+    "type": "isolated_synthetic_PDO_and_event_writer_reconstructed_from_patched_production_classes",
+    "runner_hooks": {
+      "pass": 3,
+      "fail": 0
+    },
+    "gateway_commit": {
+      "pass": 4,
+      "fail": 0
+    },
+    "php_lint_production": {
+      "pass": 2,
+      "fail": 0
+    },
+    "known_local_production_blob_shas": {
+      "TransactionRunner": "e43a227b50be71ab4f0e7ef38adec9b4ad86ecf8",
+      "PaymentActionGateway": "406ec893f2bf44c7037877480a527d4662ca5cc3"
+    },
+    "negative_control": {
+      "against_unfixed_gateway": {
+        "expected_fails": 3,
+        "passes": 1
+      },
+      "against_corrected_gateway": {
+        "passes": 4,
+        "fails": 0
+      }
+    }
+  },
+  "historical_not_rerun": {
+    "head": "a63c82d5ada0e71daadc8f9fc62ed4611e9ede0f",
+    "php_pass": 115,
+    "sql_synthetic_pass": 19
+  },
+  "not_executed": [
+    "full versioned UC-086 unit runner",
+    "complete repository suite",
+    "MySQL physical schema and concurrency",
+    "HTTP HMAC/CSRF",
+    "real banking and external services",
+    "new CI",
+    "hosting E2E"
+  ],
+  "operational_mutations": [
+    "no merge",
+    "no deployment",
+    "no FTP",
+    "no DB migration",
+    "no flags"
+  ],
+  "status": "PARTIAL_NO_GO",
+  "increment_2_parent": "0ea893f803b02b27a432892b0354beadc5a2cee9",
+  "additional_modified_blobs": [
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "sha": "406ec893f2bf44c7037877480a527d4662ca5cc3"
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionServiceAuditTest.php",
+      "sha": "75f39388cbef858a2fb026198d458f9e9acd13d8"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/04-revalidacio-main-i-postcommit-2026-10-16.md",
+      "sha": "d3bff67e5ce398c398db37b703dc05018019b61a"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/03-connectors-redsys-i-canvi-curs-2026-10-16.md",
+      "sha": "5fce50ab26f6befc76b2441ead669f08837fa75b"
+    }
+  ],
+  "scope_update": "same postcommit commitment rule applies to PaymentActionGateway::run and ::runService"
+}

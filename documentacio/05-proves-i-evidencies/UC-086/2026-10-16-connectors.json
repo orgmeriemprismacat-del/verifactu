@@ -1,0 +1,225 @@
+{
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent": "ec980dd3f5818b4a9ee541d6adad5e7e6f2b25ab",
+  "open_prs": 111,
+  "sources": [
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "main_blob": "fbbbe4430615c08f9d7e659bae877c82e54a1221"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeCommandService.php",
+      "main_blob": "8242e00d6cd571a65f29f186a047aa13b37e7923"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "main_blob": "20c920879653da7abd1eb36ebb72358988fb884e"
+    }
+  ],
+  "dependencies": [
+    {
+      "pr": 968,
+      "head": "71025aacda14bacfa356e7d035ce8f19e5bb5d24",
+      "blob": "ae9fd69560e914adc790356f2661aaf81310d0ae"
+    },
+    {
+      "pr": 994,
+      "head": "8a490c8e3e452db1742441c437ba773bae659e06",
+      "blob": "9ed38792d5c23dbac187b4b8b2e27320b38388e6"
+    },
+    {
+      "pr": 929,
+      "head": "28289e9004adef212c078ba75b03e0a1150735fb",
+      "blob": "511106a63e984bc5bc59aee978c6f96a08e40113"
+    },
+    {
+      "pr": 908,
+      "head": "8372ecb0cb490743ac89d3965de600f250e8a756",
+      "blob": "f976768ca270ee6950dbbec5b740721e1ae8556b"
+    },
+    {
+      "pr": 1004,
+      "head": "8bf15928394acfdef8e2aa20526dcec0435b40a8",
+      "blob": "d3d8ff039598616fc46006ceccd883e176d98a93"
+    }
+  ],
+  "comparison": [
+    {
+      "scope": "codi-drive/pay",
+      "tree": "870e7309e2881571d1c51458106a05ae15d587bd",
+      "truncated": false,
+      "matching_service_names": 0
+    },
+    {
+      "scope": "codi-drive/intranet",
+      "tree": "b4ea13d11a131291baa59cca9540d266c96d4843",
+      "truncated": false,
+      "matching_service_names": 0
+    }
+  ],
+  "uc": "UC-086",
+  "date": "2026-10-16",
+  "state": "IMPLEMENTED_IN_BRANCH_PARTIAL_UC",
+  "php": "8.3.6",
+  "mbstring": "actual extension, no polyfill",
+  "tests": [
+    {
+      "suite": "core",
+      "pass": 40,
+      "fail": 0,
+      "command": [
+        "php",
+        "-d",
+        "extension=../php-ext/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc086-audit-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] PaymentActionEventRepositoryTest::testRequestedEventCannotBeTerminal\n[PASS] PaymentActionEventRepositoryTest::testTerminalResultIsRequiredForNonRequestedEvent\n[PASS] PaymentActionEventRepositoryTest::testUnknownResultIsRejectedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testUnknownActionIsRejectedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testPersistedFieldLengthsFailClosedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testStorageBoundariesAcceptUnicodeCharactersAndTrimmedValues\n[PASS] PaymentActionEventRepositoryTest::testUnicodeOverflowIsRejectedBeforeDatabaseWrite\n[PASS] PaymentActionEventRepositoryTest::testSilentDatabaseFailuresNeverReturnAnEventUuid\n[PASS] PaymentActionGatewayTest::testAuditFailureBlocksOperationBeforeMutation\n[PASS] PaymentActionGatewayTest::testSuccessfulOperationWritesRequestedAndTerminalEvent\n[PASS] PaymentActionGatewayTest::testIdempotentReuseIsRecordedAsReused\n[PASS] PaymentActionGatewayTest::testOperationFailureWritesFailedEventAndRethrows\n[PASS] PaymentActionGatewayTest::testTerminalAuditFailureRollsBackOperationAndRecordsFailure\n[PASS] PaymentActionGatewayTransactionTest::testFailureRollsBackEconomicMutationAndPreservesAudit\n[PASS] PaymentActionGatewayTransactionTest::testSuccessCommitsOperationAndTerminalAudit\n[PASS] PaymentActionGatewayTransactionTest::testTerminalAuditFailureRollsBackOperation\n[PASS] PaymentActionGatewayTransactionTest::testIdempotencyReuseProducesReusedTerminalAudit\n[PASS] PaymentActionGatewayTransactionTest::testRequestedAuditFailurePreventsEconomicOperation\n[PASS] PaymentActionGatewayTransactionTest::testFailedAuditFailurePreservesOriginalErrorAndOrphanRequest\n[PASS] PaymentActionGatewayTransactionTest::testTerminalAndFailedAuditFailuresNeverReturnSuccess\n[PASS] TransactionRunnerTest::testRunCommitsSuccessfulCallback\n[PASS] TransactionRunnerTest::testRunRollsBackWhenCallbackThrows\n[PASS] PaymentActionServiceAuditTest::testOwnedTransactionHasTerminalBeforeCommitWithoutNestedBegin\n[PASS] PaymentActionServiceAuditTest::testServiceTerminalFailureRollsBackAndPreservesCausalFailure\n[PASS] PaymentActionServiceAuditTest::testValidationBeforeServiceTransactionStillGetsFailure\n[PASS] PaymentActionServiceAuditTest::testReusedRequestIdentifiersHaveSeparateCausalPairs\n[PASS] PaymentActionServiceAuditTest::testNestedBoundaryFailsBeforeRequested\n[PASS] PaymentActionServiceAuditTest::testServiceCannotReturnWithoutUsingAuditedRunner\n[PASS] PaymentActionServiceAuditTest::testFailedBeginNeverRunsOperation\n[PASS] PaymentActionServiceAuditTest::testGenericReconciliationDoesNotClaimThatNoMoneyWasCreated\n[PASS] PaymentActionServiceAuditTest::testFailedCommitRollsBackInsteadOfReturningSuccess\n[PASS] PaymentActionHistoryTest::testUnauthorizedActorCannotQueryAndIsAudited\n[PASS] PaymentActionHistoryTest::testMissingRoleConfigurationDeniesEvenAnAuditor\n[PASS] PaymentActionHistoryTest::testSearchIsBoundedAndAuditsDistinctPayments\n[PASS] PaymentActionHistoryTest::testExportIsAnAuditedMetadataPage\n[PASS] PaymentActionHistoryTest::testQueryValuesAreBoundAndCursorIsKeyset\n[PASS] PaymentActionHistoryTest::testInvalidSelectorsAndBoundsNeverQuery\n[PASS] PaymentActionHistoryTest::testAuditFailureNeverReturnsReadData\n[PASS] PaymentActionHistoryTest::testPaymentSelectorBindsUuidAndEmptyPageStillRecordsSearch\n[PASS] PaymentActionHistoryTest::testSilentQueryFailuresAreNotReportedAsAnEmptyPage\n40 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "suite": "endpoints",
+      "pass": 24,
+      "fail": 0,
+      "command": [
+        "php",
+        "-d",
+        "extension=../php-ext/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc086-endpoints-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "PASS register refund rejection\nPASS register untrusted channel\nPASS register forbidden\nPASS register invalid JSON\nPASS register invalid context\nPASS reconcile success with 140 character key\nPASS reconcile reused\nPASS reconcile forbidden\nPASS reconcile invalid action\nPASS reconcile service validation\nPASS reconcile terminal failure\nPASS history default deny\nPASS history permitted search\nPASS history permitted export\nPASS bank invalid JSON\nPASS bank invalid action\nPASS bank forbidden\nPASS bank permitted\nPASS credit forbidden\nPASS credit invalid JSON\nPASS credit invalid action\nPASS credit missing identifiers\nPASS credit permitted\nPASS credit invalid context\n24 passed, 0 failed (endpoint bytes; DB/auth/domain doubles)\n",
+      "stderr": ""
+    },
+    {
+      "suite": "callback",
+      "pass": 14,
+      "fail": 0,
+      "command": [
+        "php",
+        "-d",
+        "extension=../php-ext/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc086-redsys-callback-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "PASS accepted queued\nPASS bank denial\nPASS expired review\nPASS reused callback\nPASS reused without job does not enqueue\nPASS untrusted signature rejected before audit\nPASS unknown intent\nPASS intent mismatch\nPASS malformed trusted payload\nPASS request audit unavailable\nPASS terminal unavailable rolls back queue\nPASS double audit failure preserves original error\nPASS domain conflict keeps independent incident\nPASS false commit is not acknowledged\n14 passed, 0 failed (callback service real; repositories/DB doubles)\n",
+      "stderr": ""
+    },
+    {
+      "suite": "economic",
+      "pass": 17,
+      "fail": 0,
+      "command": [
+        "php",
+        "-d",
+        "extension=../php-ext/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc086-course-change-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "PASS reallocate funds\nPASS create excess credit\nPASS refund excess\nPASS apply credit\nPASS two economic movements\nPASS same type movements\nPASS reused phase\nPASS wrong phase\nPASS funds changed\nPASS unresolved funds\nPASS unsupported movement\nPASS unconfirmed refund\nPASS missing payment identity\nPASS terminal audit failure\nPASS item audit failure\nPASS audit unavailable before mutation\nPASS double audit failure\n17 passed, 0 failed (economic phase real; domain/DB doubles)\n",
+      "stderr": ""
+    },
+    {
+      "suite": "command",
+      "pass": 20,
+      "fail": 0,
+      "command": [
+        "php",
+        "-d",
+        "extension=../php-ext/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc086-course-command-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "PASS preview\nPASS status\nPASS confirm\nPASS confirm effective role\nPASS confirm denied\nPASS confirm stale preview\nPASS confirm audit failure\nPASS fiscal reused\nPASS fiscal evidence conflict\nPASS academic success queues notification\nPASS academic reused\nPASS academic wrong phase\nPASS academic bad recipient rolls back phase\nPASS academic outbox failure rolls back phase\nPASS status not found\nPASS read audit unavailable\nPASS read forbidden\nPASS false commit\nPASS economic forbidden before executor\nPASS economic executor unavailable\n20 passed, 0 failed (command service real; repositories/domain/DB doubles)\n",
+      "stderr": ""
+    },
+    {
+      "suite": "sql_semantics",
+      "pass": 19,
+      "fail": 0,
+      "command": [
+        "python3",
+        "sif/tests/uc086-trace-diagnostic-sqlite-test.py"
+      ],
+      "exit": 0,
+      "stdout": "PASS orphan\nPASS success\nPASS reuse\nPASS failure\nPASS read cannot mask orphan\nPASS denial cannot mask orphan\nPASS other actor cannot mask orphan\nPASS installment success\nPASS installment reuse\nPASS installment rejected\nPASS installment failed\nPASS recent request\nPASS two attempts one terminal\n13 PASS, 0 FAIL; SQLite semantics only\nPASS exact orphan\nPASS exact terminal\nPASS exact failure\nPASS one terminal cannot mask another attempt\nPASS unrelated terminal cannot mask orphan\nPASS legacy request is not classified exact\n19 total PASS, 0 FAIL; SQLite semantics only\n",
+      "stderr": ""
+    }
+  ],
+  "changed_php": [
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "sha256": "617b419d016614b818874b08b865d8e8c7511b42c2bcee608b64a16f120e7e95",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/src/Service/CourseChangeCommandService.php",
+      "sha256": "90545824ada7c1a2971cbdf230b056dc242e6a86a0fb905ac84c84157431f2cd",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "sha256": "1cf1f99abf8b19501bf25b83adc81d3bb46ef79fe165e247eb54758a3d113197",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "sha256": "420e3cdf3ab34e44b8cccf50acf711fbd31afb3969243c0396cd572651ba31c3",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/public/api/payments/reconcile.php",
+      "sha256": "f9c8c1814c870b4072118d041e9741801ba189dacf0b07b10516e74718f517ac",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionServiceAuditTest.php",
+      "sha256": "aca761d62668c5f976345aaab43b08d1a51efc41342f27352b77bc388183583e",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/tests/Support/RedsysCallbackAuditFixture.php",
+      "sha256": "7558ccf5d3ea82a45358dae5bd88420b07709f2326f1a4f4c608c090e4d34cc6",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/tests/Support/CourseChangeAuditFixture.php",
+      "sha256": "28ea6bc6882ad421a7f3440b9488eb89bcce454c69827c0318817be0f7f0e28d",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/tests/run-uc086-redsys-callback-no-db.php",
+      "sha256": "acd9ec1dfad5e756c0cfb08c7ca68d43d37038f4087f1fc5ad66af454129dcf7",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/tests/run-uc086-course-change-no-db.php",
+      "sha256": "713ae0ebebfa09390aeb1ef11bf020a6eebfdd19c855075b04f27a32aedc2818",
+      "lint_exit": 0
+    },
+    {
+      "path": "sif/tests/run-uc086-course-command-no-db.php",
+      "sha256": "56dd97d400e95b7a9772e73f87f516e8d7d65511e756b4de72c30682865ba207",
+      "lint_exit": 0
+    }
+  ],
+  "not_executed": [
+    "global suite",
+    "MySQL/schema/FK/permissions",
+    "concurrency/crash/uncertain COMMIT",
+    "real HTTP/HMAC/session/CSRF",
+    "real bank Redsys",
+    "nominal fiscal SQL evidence",
+    "Moodle/SMTP/PDF/AEAT",
+    "hosting/E2E"
+  ],
+  "no_actions": [
+    "merge",
+    "rebase",
+    "deployment/FTP",
+    "migration",
+    "flag activation",
+    "operational data"
+  ],
+  "test_boundary": "Real audited services, gateway, context, runner and audit persistence code; business/repository/PDO doubles. Endpoint suite preserves endpoint bytes. SQL translated only for SQLite semantic assertions."
+}

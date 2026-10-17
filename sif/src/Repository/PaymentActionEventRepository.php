@@ -90,7 +90,7 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
         $normalized = $this->validate($event);
         $uuid = $this->uuidGenerator->generate();
 
-        $db->prepare(
+        $statement = $db->prepare(
             'INSERT INTO payment_action_event (
                 UUID_EVENT, UUID_PAYMENT, PAYMENT_IDEMPOTENCY_KEY, REQUEST_ID,
                 CORRELATION_ID, CAUSATION_ID, ACTION, RESULT, IS_TERMINAL,
@@ -98,7 +98,8 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
                 ACTOR_ROLE, REASON_CODE, BEFORE_HASH, AFTER_HASH, CHANGESET_JSON,
                 ERROR_CODE, OCCURRED_AT
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+        );
+        if ($statement === false || $statement->execute([
             $uuid,
             $normalized['uuid_payment'],
             $normalized['payment_idempotency_key'],
@@ -119,7 +120,9 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
             $this->encodeChangeset($normalized['changeset']),
             $normalized['error_code'],
             $normalized['occurred_at'],
-        ]);
+        ]) !== true) {
+            throw new \RuntimeException('Payment audit insert failed');
+        }
 
         return $uuid;
     }
@@ -138,6 +141,14 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
         ] as $field) {
             if (!isset($event[$field]) || !is_string($event[$field]) || trim($event[$field]) === '') {
                 throw SifException::validation('Missing payment audit field: ' . $field);
+            }
+        }
+
+        // The writer is also used directly by read models and workers; do not
+        // rely on one HTTP context factory to enforce database column limits.
+        foreach (['request_id' => 120, 'correlation_id' => 120] as $field => $limit) {
+            if (mb_strlen(trim($event[$field]), 'UTF-8') > $limit) {
+                throw SifException::validation('Payment audit field exceeds storage limit: ' . $field);
             }
         }
 
@@ -195,7 +206,16 @@ final class PaymentActionEventRepository implements PaymentActionEventWriter
         if (!is_string($value) || trim($value) === '') {
             throw SifException::validation('Invalid payment audit field: ' . $field);
         }
-        return trim($value);
+        $value = trim($value);
+        $limit = match ($field) {
+            'uuid_payment' => 36,
+            'actor_role', 'reason_code', 'error_code' => 80,
+            default => 120,
+        };
+        if (mb_strlen($value, 'UTF-8') > $limit) {
+            throw SifException::validation('Payment audit field exceeds storage limit: ' . $field);
+        }
+        return $value;
     }
 
     private function nullableHash(array $event, string $field): ?string

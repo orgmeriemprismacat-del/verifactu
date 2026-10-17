@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Exception\CommitOutcomeUnknownException;
 use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
@@ -15,9 +16,11 @@ final class RedsysCallbackWorker
         private RedsysJobProcessor $processor,
         private IncidentRepository $incidents,
         private int $maxAttempts,
-        private ?SensitiveDataRedactor $redactor = null
+        private ?SensitiveDataRedactor $redactor = null,
+        private ?RedsysWorkerPaymentAuditTrail $paymentAudit = null
     ) {
         $this->redactor ??= new SensitiveDataRedactor();
+        $this->paymentAudit ??= new RedsysWorkerPaymentAuditTrail();
     }
 
     public function runOne(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array
@@ -59,6 +62,42 @@ final class RedsysCallbackWorker
             return null;
         }
 
+        // The queue claim is already durable. If REQUESTED cannot be saved,
+        // do not enter a processor that may charge, issue, or emit anything.
+        try {
+            $auditContext = $this->paymentAudit->requested($db, $job);
+        } catch (\Throwable $error) {
+            try {
+                $this->queue->markRetry(
+                    $db, (int) $job['ID'], $now->modify('+5 minutes'),
+                    'UC086_REQUEST_AUDIT_UNAVAILABLE',
+                    (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
+                );
+            } catch (\Throwable) {
+                // Preserve the audit failure; stale claims remain recoverable.
+            }
+            throw $error;
+        }
+
+        try {
+            $result = $this->processClaimedJobOutcome($db, $job, $now);
+        } catch (\Throwable $error) {
+            // Processing may have committed before a postcommit/ACK failure.
+            // PARTIAL is an observation, never a claim that money rolled back.
+            $this->paymentAudit->interrupted($db, $auditContext);
+            throw $error;
+        }
+        // Deliberately OUTSIDE the processor's retry/incident catch: losing
+        // this audit after ACK must not queue another banking operation.
+        $this->paymentAudit->completed($db, $auditContext, $result);
+        return $result;
+    }
+
+    private function processClaimedJobOutcome(
+        \PDO $db,
+        array $job,
+        \DateTimeImmutable $now
+    ): array {
         try {
             $dsOrder = (string) ($job['DS_ORDER'] ?? '');
             $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
@@ -94,7 +133,10 @@ final class RedsysCallbackWorker
             $functional = $exception instanceof SifException
                 && in_array($exception->getCode(), [409, 422], true);
 
-            if ($functional || $attempts >= $this->maxAttempts) {
+            // A lost/ambiguous COMMIT cannot be retried blindly: the external
+            // receipt or fiscal movement may already be committed.
+            if ($functional || $attempts >= $this->maxAttempts
+                || $exception instanceof CommitOutcomeUnknownException) {
                 $incident = $this->moveToIncident($db, $job, $exception, $safeMessage);
 
                 return [

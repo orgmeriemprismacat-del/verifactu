@@ -3,6 +3,10 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Repository\PaymentActionEventWriter;
 use Prisma\Sif\Repository\CourseChangeRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
@@ -17,16 +21,76 @@ final class CourseChangeEconomicExecutionService
         private CreditBalanceService $credits,
         private OperationalEventRepository $operations,
         private CourseChangeFundReconciliationService $reconciliation,
-        private CourseChangeTargetInvoiceBindingService $targetInvoiceBinding
+        private CourseChangeTargetInvoiceBindingService $targetInvoiceBinding,
+        private ?PaymentActionEventWriter $auditEvents = null,
+        private ?string $auditEnvironment = null
     ) {
+        $this->auditEvents ??= new PaymentActionEventRepository(new UuidGenerator());
+        $this->auditEnvironment ??= (string) (getenv('SIF_ENV') ?: 'local');
     }
 
-    public function execute(
+    public function execute(string $uuidEvent, int $targetEnrollmentId, string $actorId,
+        ?string $actorRole = null, array $input = [], ?string $auditRequestId = null): array
+    {
+        $uuidEvent = strtolower(trim($uuidEvent)); $actorId = trim($actorId);
+        if ($uuidEvent === '' || $targetEnrollmentId <= 0 || $actorId === '') {
+            throw SifException::validation('Invalid course-change economic execution context');
+        }
+        // Immutable correlation is read as an audit hint; business state is still
+        // reloaded under FOR UPDATE inside the economic transaction.
+        $hint = $this->events->findByUuid($this->db, $uuidEvent, false);
+        $context = (new PaymentAuditContextFactory())->build(
+            ['env' => $this->auditEnvironment],
+            ['request_id' => $auditRequestId ?? (new UuidGenerator())->generate(), 'actor_id' => $actorId,
+                'roles' => $actorRole === null ? [] : [$actorRole]],
+            ['correlation_id' => $hint['CORRELATION_ID'] ?? $uuidEvent],
+            'RECONCILE', 'INTRANET', 'UC086_COURSE_CHANGE_ECONOMIC'
+        );
+        $context['changeset'] = ['audit_scope' => 'COURSE_CHANGE_ECONOMIC',
+            'uuid_change' => $uuidEvent, 'target_enrollment_id' => $targetEnrollmentId];
+        $gateway = new PaymentActionGateway($this->db, new TransactionRunner($this->db), $this->auditEvents);
+        return $gateway->runService($context, function (TransactionRunner $runner, array $linked) use (
+            $uuidEvent, $targetEnrollmentId, $actorId, $actorRole, $input
+        ): array {
+            $auditItems = [];
+            return $runner->withBeforeCommit(function (\PDO $db, array $result) use ($linked, &$auditItems): void {
+                $actions = ['REALLOCATE_COLLECTED_FUNDS' => 'REALLOCATE', 'CREATE_CREDIT_EXCESS' => 'RECONCILE',
+                    'REFUND_EXCESS' => 'LINK_REFUND', 'APPLY_CREDIT' => 'LINK_COMPENSATION'];
+                foreach ($auditItems as $item) {
+                    $type = $item['type'];
+                    $execution = $item['execution'];
+                    if (!isset($actions[$type]) || !is_array($execution)) {
+                        throw new \RuntimeException('Unsupported economic audit result');
+                    }
+                    $payment = $execution['uuid_payment'] ?? null;
+                    if (in_array($type, ['REFUND_EXCESS', 'APPLY_CREDIT'], true)
+                        && (!is_string($payment) || trim($payment) === '')) {
+                        throw new \RuntimeException('Economic audit requires payment identity');
+                    }
+                    $this->auditEvents->append($db, array_merge($linked, [
+                        'uuid_payment' => $payment, 'action' => $actions[$type],
+                        'result' => ($execution['idempotency_reused'] ?? false) === true ? 'REUSED' : 'SUCCEEDED',
+                        'is_terminal' => true, 'changeset' => [
+                            'audit_scope' => 'COURSE_CHANGE_ECONOMIC_ITEM',
+                            'uuid_change' => $result['uuid_event'], 'movement_type' => $type,
+                            'uuid_credit' => $execution['uuid_credit'] ?? null,
+                            'uuid_movement' => $item['uuid_movement'],
+                        ],
+                    ]));
+                }
+            })->run(function () use ($uuidEvent, $targetEnrollmentId, $actorId, $actorRole, $input, &$auditItems): array {
+                return $this->executeInTransaction($uuidEvent, $targetEnrollmentId, $actorId, $actorRole, $input, $auditItems);
+            });
+        });
+    }
+
+    private function executeInTransaction(
         string $uuidEvent,
         int $targetEnrollmentId,
         string $actorId,
         ?string $actorRole = null,
-        array $input = []
+        array $input,
+        array &$auditItems
     ): array {
         $uuidEvent = strtolower(trim($uuidEvent));
         $actorId = trim($actorId);
@@ -36,278 +100,268 @@ final class CourseChangeEconomicExecutionService
             );
         }
 
-        $this->db->beginTransaction();
-        try {
-            $event = $this->events->findByUuid($this->db, $uuidEvent, true);
-            if ($event === null) {
-                throw SifException::notFound('Course change event not found');
-            }
+        $event = $this->events->findByUuid($this->db, $uuidEvent, true);
+        if ($event === null) {
+            throw SifException::notFound('Course change event not found');
+        }
 
-            $status = strtoupper((string) $event['STATUS']);
-            $storedTarget = (int) ($event['TARGET_ENROLLMENT_ID'] ?? 0);
-            if ($storedTarget > 0 && $storedTarget !== $targetEnrollmentId) {
-                throw SifException::conflict(
-                    'Course change economic execution target changed'
-                );
-            }
-
-            if (in_array($status, [
-                'ACADEMIC_PENDING',
-                'COMMUNICATION_PENDING',
-                'COMPLETED',
-            ], true)) {
-                $this->db->commit();
-
-                return [
-                    'ok' => true,
-                    'uuid_event' => $uuidEvent,
-                    'status' => $status,
-                    'target_enrollment_id' => $storedTarget > 0
-                        ? $storedTarget
-                        : $targetEnrollmentId,
-                    'correlation_id' => (string) $event['CORRELATION_ID'],
-                    'idempotency_reused' => true,
-                    'movements' => $this->events->movements(
-                        $this->db,
-                        $uuidEvent
-                    ),
-                ];
-            }
-
-            if ($status !== 'ECONOMIC_PENDING') {
-                throw SifException::conflict(
-                    'Course change is not waiting for economic execution'
-                );
-            }
-
-            $preview = $this->decode(
-                (string) ($event['PREVIEW_JSON'] ?? ''),
-                'Course change preview snapshot is malformed'
+        $status = strtoupper((string) $event['STATUS']);
+        $storedTarget = (int) ($event['TARGET_ENROLLMENT_ID'] ?? 0);
+        if ($storedTarget > 0 && $storedTarget !== $targetEnrollmentId) {
+            throw SifException::conflict(
+                'Course change economic execution target changed'
             );
-            $movements = $this->events->movements($this->db, $uuidEvent);
-            $executionResults = [];
-            $correlationId = (string) $event['CORRELATION_ID'];
-            $sourceEnrollmentId = (int) $event['SOURCE_ENROLLMENT_ID'];
+        }
 
-            $fundProvenance = strtoupper((string) (
-                $preview['source_funds']['provenance'] ?? ''
-            ));
-            $reconciliation = $this->reconciliation->reconcile(
-                $sourceEnrollmentId,
-                $fundProvenance === 'SIF_INVOICE_RECONCILABLE'
-                    ? (array) ($preview['invoices'] ?? [])
-                    : [],
-                $correlationId
-            );
-            $reconciliation['provenance'] = $fundProvenance;
-            $beforeSourceFunds = (string) $reconciliation['available_funds'];
-            $expectedSourceFunds = $this->money((string) (
-                $preview['impact']['paid_amount'] ?? '0.00'
-            ));
-            if ($this->cents($beforeSourceFunds)
-                !== $this->cents($expectedSourceFunds)
-            ) {
-                throw SifException::conflict(
-                    'Course change source funds changed after confirmation'
-                );
-            }
-
-            foreach ($movements as $movement) {
-                if (strtoupper((string) ($movement['STATUS'] ?? ''))
-                    !== 'PLANNED'
-                ) {
-                    continue;
-                }
-
-                $type = strtoupper((string) $movement['MOVEMENT_TYPE']);
-                $amount = $this->money((string) $movement['AMOUNT']);
-                $details = $this->decode(
-                    (string) ($movement['DETAILS_JSON'] ?? '{}'),
-                    'Course change economic movement details are malformed'
-                );
-                $result = match ($type) {
-                    'REALLOCATE_COLLECTED_FUNDS' =>
-                        $this->executeTransfer(
-                            $uuidEvent,
-                            $sourceEnrollmentId,
-                            $targetEnrollmentId,
-                            $amount,
-                            $correlationId
-                        ),
-                    'CREATE_CREDIT_EXCESS' =>
-                        $this->executeCredit(
-                            $uuidEvent,
-                            $sourceEnrollmentId,
-                            $amount,
-                            $correlationId,
-                            $preview
-                        ),
-                    'REFUND_EXCESS' =>
-                        $this->executeRefund(
-                            $uuidEvent,
-                            $sourceEnrollmentId,
-                            $amount,
-                            $correlationId,
-                            $preview,
-                            (array) ($input['refund'] ?? [])
-                        ),
-                    'APPLY_CREDIT' =>
-                        $this->executeCreditCompensation(
-                            $uuidEvent,
-                            $targetEnrollmentId,
-                            $amount,
-                            $correlationId,
-                            $details,
-                            $input,
-                            $preview,
-                            $actorId,
-                            $actorRole
-                        ),
-                    default => throw SifException::conflict(
-                        'Unsupported planned course-change economic movement: '
-                        . $type
-                    ),
-                };
-
-                $this->events->markEconomicMovementCommitted(
-                    $this->db,
-                    (string) $movement['UUID_MOVEMENT'],
-                    $result
-                );
-                $executionResults[$type] = $result;
-            }
-
-            if ($this->events->hasPendingEconomicMovements(
-                $this->db,
-                $uuidEvent
-            )) {
-                throw SifException::conflict(
-                    'Course change still has pending economic movements'
-                );
-            }
-
-            $remaining = $this->funds->availableAmountForInscription(
-                $this->db,
-                $sourceEnrollmentId,
-                true
-            );
-            if ($this->cents($remaining) !== 0) {
-                throw SifException::conflict(
-                    'Course change economic execution did not fully resolve source enrollment funds'
-                );
-            }
-
-            $afterMovements = $this->events->movements(
-                $this->db,
-                $uuidEvent
-            );
-            $refundPaymentUuid = null;
-            if (isset($executionResults['REFUND_EXCESS'])
-                && is_array($executionResults['REFUND_EXCESS'])
-            ) {
-                $refundPaymentUuid = trim((string) (
-                    $executionResults['REFUND_EXCESS']['uuid_payment'] ?? ''
-                ));
-            }
-            $invoice = is_array($preview['invoice'] ?? null)
-                ? $preview['invoice']
-                : [];
-            $uuidFactura = trim((string) (
-                $invoice['uuid_factura'] ?? ''
-            ));
-
-            $operationalEventUuid = $this->operations->append(
-                $this->db,
-                [
-                    'operation_type' =>
-                        'COURSE_CHANGE_ECONOMIC_EXECUTION',
-                    'source_type' => 'INSCRIPCIO',
-                    'source_id' => (string) $sourceEnrollmentId,
-                    'uuid_factura' =>
-                        $uuidFactura !== '' ? $uuidFactura : null,
-                    'uuid_payment' =>
-                        $refundPaymentUuid !== ''
-                            ? $refundPaymentUuid
-                            : null,
-                    'fiscal_impact' =>
-                        (string) ($event['FISCAL_ACTION'] ?? 'NONE'),
-                    'economic_impact' => 'COURSE_CHANGE_FUNDS',
-                    'status' => 'COMPLETED',
-                    'reason_code' => 'UC006_COURSE_CHANGE',
-                    'before_snapshot' => [
-                        'event_status' => $status,
-                        'economic_action' =>
-                            (string) ($event['ECONOMIC_ACTION'] ?? 'NONE'),
-                        'fiscal_action' =>
-                            (string) ($event['FISCAL_ACTION'] ?? 'NONE'),
-                        'source_enrollment_id' => $sourceEnrollmentId,
-                        'target_enrollment_id' => $targetEnrollmentId,
-                        'source_available_funds' => $beforeSourceFunds,
-                        'reconciliation' => $reconciliation,
-                        'movements' => $movements,
-                    ],
-                    'after_snapshot' => [
-                        'event_status' => 'ACADEMIC_PENDING',
-                        'source_enrollment_id' => $sourceEnrollmentId,
-                        'target_enrollment_id' => $targetEnrollmentId,
-                        'source_available_funds' => $remaining,
-                        'movements' => $afterMovements,
-                        'executions' => $executionResults,
-                    ],
-                    'actor_type' => 'INTERNAL_USER',
-                    'actor_id' => $actorId,
-                    'actor_role' => $actorRole,
-                    'source_channel' => 'INTRANET',
-                    'correlation_id' => $correlationId,
-                    'occurred_at' => $this->movementDate(),
-                ]
-            );
-
-            $this->events->appendPhase(
-                $this->db,
-                $uuidEvent,
-                'ECONOMIC',
-                'COMPLETED',
-                [
-                    'target_enrollment_id' => $targetEnrollmentId,
-                    'remaining_source_funds' => $remaining,
-                    'executions' => $executionResults,
-                    'uuid_operational_event' => $operationalEventUuid,
-                ],
-                $actorId
-            );
-            $this->events->transition(
-                $this->db,
-                $uuidEvent,
-                ['ECONOMIC_PENDING'],
-                'ACADEMIC_PENDING',
-                $targetEnrollmentId
-            );
-
-            $this->db->commit();
-
+        if (in_array($status, [
+            'ACADEMIC_PENDING',
+            'COMMUNICATION_PENDING',
+            'COMPLETED',
+        ], true)) {
             return [
                 'ok' => true,
                 'uuid_event' => $uuidEvent,
-                'status' => 'ACADEMIC_PENDING',
-                'target_enrollment_id' => $targetEnrollmentId,
-                'correlation_id' => $correlationId,
-                'remaining_source_funds' => $remaining,
-                'reconciliation' => $reconciliation,
-                'idempotency_reused' => false,
-                'uuid_operational_event' => $operationalEventUuid,
-                'executions' => $executionResults,
+                'status' => $status,
+                'target_enrollment_id' => $storedTarget > 0
+                    ? $storedTarget
+                    : $targetEnrollmentId,
+                'correlation_id' => (string) $event['CORRELATION_ID'],
+                'idempotency_reused' => true,
                 'movements' => $this->events->movements(
                     $this->db,
                     $uuidEvent
                 ),
             ];
-        } catch (\Throwable $exception) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $exception;
         }
+
+        if ($status !== 'ECONOMIC_PENDING') {
+            throw SifException::conflict(
+                'Course change is not waiting for economic execution'
+            );
+        }
+
+        $preview = $this->decode(
+            (string) ($event['PREVIEW_JSON'] ?? ''),
+            'Course change preview snapshot is malformed'
+        );
+        $movements = $this->events->movements($this->db, $uuidEvent);
+        $executionResults = [];
+        $correlationId = (string) $event['CORRELATION_ID'];
+        $sourceEnrollmentId = (int) $event['SOURCE_ENROLLMENT_ID'];
+
+        $fundProvenance = strtoupper((string) (
+            $preview['source_funds']['provenance'] ?? ''
+        ));
+        $reconciliation = $this->reconciliation->reconcile(
+            $sourceEnrollmentId,
+            $fundProvenance === 'SIF_INVOICE_RECONCILABLE'
+                ? (array) ($preview['invoices'] ?? [])
+                : [],
+            $correlationId
+        );
+        $reconciliation['provenance'] = $fundProvenance;
+        $beforeSourceFunds = (string) $reconciliation['available_funds'];
+        $expectedSourceFunds = $this->money((string) (
+            $preview['impact']['paid_amount'] ?? '0.00'
+        ));
+        if ($this->cents($beforeSourceFunds)
+            !== $this->cents($expectedSourceFunds)
+        ) {
+            throw SifException::conflict(
+                'Course change source funds changed after confirmation'
+            );
+        }
+
+        foreach ($movements as $movement) {
+            if (strtoupper((string) ($movement['STATUS'] ?? ''))
+                !== 'PLANNED'
+            ) {
+                continue;
+            }
+
+            $type = strtoupper((string) $movement['MOVEMENT_TYPE']);
+            $amount = $this->money((string) $movement['AMOUNT']);
+            $details = $this->decode(
+                (string) ($movement['DETAILS_JSON'] ?? '{}'),
+                'Course change economic movement details are malformed'
+            );
+            $result = match ($type) {
+                'REALLOCATE_COLLECTED_FUNDS' =>
+                    $this->executeTransfer(
+                        $uuidEvent,
+                        $sourceEnrollmentId,
+                        $targetEnrollmentId,
+                        $amount,
+                        $correlationId
+                    ),
+                'CREATE_CREDIT_EXCESS' =>
+                    $this->executeCredit(
+                        $uuidEvent,
+                        $sourceEnrollmentId,
+                        $amount,
+                        $correlationId,
+                        $preview
+                    ),
+                'REFUND_EXCESS' =>
+                    $this->executeRefund(
+                        $uuidEvent,
+                        $sourceEnrollmentId,
+                        $amount,
+                        $correlationId,
+                        $preview,
+                        (array) ($input['refund'] ?? [])
+                    ),
+                'APPLY_CREDIT' =>
+                    $this->executeCreditCompensation(
+                        $uuidEvent,
+                        $targetEnrollmentId,
+                        $amount,
+                        $correlationId,
+                        $details,
+                        $input,
+                        $preview,
+                        $actorId,
+                        $actorRole
+                    ),
+                default => throw SifException::conflict(
+                    'Unsupported planned course-change economic movement: '
+                    . $type
+                ),
+            };
+
+            $this->events->markEconomicMovementCommitted(
+                $this->db,
+                (string) $movement['UUID_MOVEMENT'],
+                $result
+            );
+            $auditItems[] = ['type' => $type, 'execution' => $result,
+                'uuid_movement' => (string) $movement['UUID_MOVEMENT']];
+            $executionResults[$type] = $result;
+        }
+
+        if ($this->events->hasPendingEconomicMovements(
+            $this->db,
+            $uuidEvent
+        )) {
+            throw SifException::conflict(
+                'Course change still has pending economic movements'
+            );
+        }
+
+        $remaining = $this->funds->availableAmountForInscription(
+            $this->db,
+            $sourceEnrollmentId,
+            true
+        );
+        if ($this->cents($remaining) !== 0) {
+            throw SifException::conflict(
+                'Course change economic execution did not fully resolve source enrollment funds'
+            );
+        }
+
+        $afterMovements = $this->events->movements(
+            $this->db,
+            $uuidEvent
+        );
+        $refundPaymentUuid = null;
+        if (isset($executionResults['REFUND_EXCESS'])
+            && is_array($executionResults['REFUND_EXCESS'])
+        ) {
+            $refundPaymentUuid = trim((string) (
+                $executionResults['REFUND_EXCESS']['uuid_payment'] ?? ''
+            ));
+        }
+        $invoice = is_array($preview['invoice'] ?? null)
+            ? $preview['invoice']
+            : [];
+        $uuidFactura = trim((string) (
+            $invoice['uuid_factura'] ?? ''
+        ));
+
+        $operationalEventUuid = $this->operations->append(
+            $this->db,
+            [
+                'operation_type' =>
+                    'COURSE_CHANGE_ECONOMIC_EXECUTION',
+                'source_type' => 'INSCRIPCIO',
+                'source_id' => (string) $sourceEnrollmentId,
+                'uuid_factura' =>
+                    $uuidFactura !== '' ? $uuidFactura : null,
+                'uuid_payment' =>
+                    $refundPaymentUuid !== ''
+                        ? $refundPaymentUuid
+                        : null,
+                'fiscal_impact' =>
+                    (string) ($event['FISCAL_ACTION'] ?? 'NONE'),
+                'economic_impact' => 'COURSE_CHANGE_FUNDS',
+                'status' => 'COMPLETED',
+                'reason_code' => 'UC006_COURSE_CHANGE',
+                'before_snapshot' => [
+                    'event_status' => $status,
+                    'economic_action' =>
+                        (string) ($event['ECONOMIC_ACTION'] ?? 'NONE'),
+                    'fiscal_action' =>
+                        (string) ($event['FISCAL_ACTION'] ?? 'NONE'),
+                    'source_enrollment_id' => $sourceEnrollmentId,
+                    'target_enrollment_id' => $targetEnrollmentId,
+                    'source_available_funds' => $beforeSourceFunds,
+                    'reconciliation' => $reconciliation,
+                    'movements' => $movements,
+                ],
+                'after_snapshot' => [
+                    'event_status' => 'ACADEMIC_PENDING',
+                    'source_enrollment_id' => $sourceEnrollmentId,
+                    'target_enrollment_id' => $targetEnrollmentId,
+                    'source_available_funds' => $remaining,
+                    'movements' => $afterMovements,
+                    'executions' => $executionResults,
+                ],
+                'actor_type' => 'INTERNAL_USER',
+                'actor_id' => $actorId,
+                'actor_role' => $actorRole,
+                'source_channel' => 'INTRANET',
+                'correlation_id' => $correlationId,
+                'occurred_at' => $this->movementDate(),
+            ]
+        );
+
+        $this->events->appendPhase(
+            $this->db,
+            $uuidEvent,
+            'ECONOMIC',
+            'COMPLETED',
+            [
+                'target_enrollment_id' => $targetEnrollmentId,
+                'remaining_source_funds' => $remaining,
+                'executions' => $executionResults,
+                'uuid_operational_event' => $operationalEventUuid,
+            ],
+            $actorId
+        );
+        $this->events->transition(
+            $this->db,
+            $uuidEvent,
+            ['ECONOMIC_PENDING'],
+            'ACADEMIC_PENDING',
+            $targetEnrollmentId
+        );
+
+        return [
+            'ok' => true,
+            'uuid_event' => $uuidEvent,
+            'status' => 'ACADEMIC_PENDING',
+            'target_enrollment_id' => $targetEnrollmentId,
+            'correlation_id' => $correlationId,
+            'remaining_source_funds' => $remaining,
+            'reconciliation' => $reconciliation,
+            'idempotency_reused' => false,
+            'uuid_operational_event' => $operationalEventUuid,
+            'executions' => $executionResults,
+            'movements' => $this->events->movements(
+                $this->db,
+                $uuidEvent
+            ),
+        ];
     }
 
     private function executeTransfer(

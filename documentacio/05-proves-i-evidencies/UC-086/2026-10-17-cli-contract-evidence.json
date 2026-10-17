@@ -1,0 +1,42 @@
+{
+  "uc": "UC-086",
+  "date": "2026-10-17",
+  "pr": 927,
+  "head_before": "06404b1a137cdc5186c39e6e9ed6f7b10a2a1cbf",
+  "main": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "lot": "CLI_PAYMENT_AND_CLAIM",
+  "files": [
+    {
+      "path": "sif/scripts/process-manual-payment.php",
+      "from_main": "42e261aba1aef7db24b3219e9d9956af23a0909e",
+      "candidate": "570c364621afcd3eb5f98827f5407ebc65af5248"
+    },
+    {
+      "path": "sif/scripts/process-claim-payment.php",
+      "from_main": "3ee775d8b0101ac3940caeb2e6462a749885fe65",
+      "candidate": "ecdae0669c1362d5287baa466482a375531f93bf"
+    },
+    {
+      "path": "sif/tests/run-uc086-cli-audit-boundary-static.php",
+      "candidate": "14f1a3420d573892ab131947cfade40825ffa9d2"
+    }
+  ],
+  "executed": {
+    "type": "static JS string assertions over exact GitHub blobs",
+    "pass": 10,
+    "fail": 0
+  },
+  "not_executed": [
+    "full script php -l in checkout",
+    "new PHP static runner in full checkout",
+    "MySQL integration",
+    "CLI business process",
+    "HTTP/bank/E2E/release"
+  ],
+  "runtime_manifest": {
+    "cli_scripts_already_listed": true,
+    "existing_audit_dependencies_listed": true,
+    "new_runtime_file_omissions_at_pr976": 5
+  },
+  "status": "PARTIAL_NO_GO"
+}

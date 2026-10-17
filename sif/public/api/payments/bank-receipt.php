@@ -56,12 +56,21 @@ try {
         )
     );
 
+    $rejected = static function (string $action, string $reason) use ($db, $config, &$actor): void {
+        $context = (new PaymentAuditContextFactory())->build($config, $actor, [], $action, 'INTRANET', $reason);
+        (new PaymentActionEventRepository(new UuidGenerator()))->append($db, $context + [
+            'result' => 'REJECTED', 'is_terminal' => true, 'error_code' => $reason,
+        ]);
+    };
+
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
+        $rejected('VALIDATION_REJECTED', 'UC086_BANK_INVALID_JSON');
         throw SifException::validation('Invalid JSON');
     }
     $action = strtolower(trim((string) ($payload['action'] ?? 'register')));
     if (!in_array($action, ['register', 'ordered_shared'], true)) {
+        $rejected('VALIDATION_REJECTED', 'UC086_BANK_UNKNOWN_ACTION');
         throw SifException::validation('Unknown bank receipt operation');
     }
 
@@ -74,10 +83,13 @@ try {
         (array) ($config['payments']['reconcile_roles'] ?? [])
     )));
     if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
+        $rejected('ACCESS_DENIED', 'UC086_BANK_ACCESS_DENIED');
         throw SifException::forbidden(
             'Bank receipt reconciliation role is not authorized'
         );
     }
+
+    $actor['effective_role'] = array_values(array_intersect($allowedRoles, $roles))[0];
 
     $transactions = new TransactionRunner($db);
     $paymentService = new PaymentService(
@@ -112,12 +124,17 @@ try {
             ? $payload['allocations']
             : [],
     ];
-    $auditContext = (new PaymentAuditContextFactory())->build(
-        $config,
-        $actor,
-        $auditPayload,
-        'CREATE'
-    );
+    try {
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config,
+            $actor,
+            $auditPayload,
+            'CREATE'
+        );
+    } catch (SifException $exception) {
+        $rejected('VALIDATION_REJECTED', 'UC086_BANK_INVALID_AUDIT_METADATA');
+        throw $exception;
+    }
 
     if ($action === 'register') {
         $payload['created_by'] = (string) ($actor['actor_id'] ?? '');

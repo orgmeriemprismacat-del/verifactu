@@ -1,0 +1,75 @@
+{
+  "uc": "UC-086",
+  "date": "2026-10-17",
+  "prior_pr": 927,
+  "prior_head": "c48f743e53058ccce2048b4323adffd940c00a60",
+  "main_checked": "907d07c1ca3dad0d71f5679bde8fe27ccdd70424",
+  "worker_merge_dependency": {
+    "pr": 994,
+    "status": "MERGED_AT_MAIN",
+    "worker_main_blob": "9ed38792d5c23dbac187b4b8b2e27320b38388e6"
+  },
+  "status": "PARTIAL_IMPLEMENTATION_DRAFT_NO_GO",
+  "source": {
+    "main_promoted_worker": "9ed38792d5c23dbac187b4b8b2e27320b38388e6",
+    "main_promoted_worker_integration": "03f2d9deca07fbf6c577fd8d599e437061e2239d",
+    "main_promoted_student_read": "c259d13227820a5a1c84155697a92080cca059ca",
+    "main_promoted_student_test": "fe894b12040b4c76639203d6abe34240f01a6d3b"
+  },
+  "blobs": {
+    "sif/src/Service/RedsysCallbackWorker.php": "2fd4da3b03e822374af176dc148852dd3a0db9f1",
+    "sif/src/Service/RedsysWorkerPaymentAuditTrail.php": "e671dc3fb7edb1b0d3a792372808fa725e2ab852",
+    "sif/tests/Integration/RedsysCallbackWorkerTest.php": "d4556504e59b352605e8ec95d19fa52cc6e6ff98",
+    "sif/tests/run-uc086-worker-trace-no-db.php": "53942104ab73653a0dfbae4c4585487d15c24d73",
+    "sif/src/Service/StudentEconomicReadService.php": "94f5af50d7c5413b7841f685dea44bdc5f58144e",
+    "sif/tests/Integration/StudentEconomicReadServiceTest.php": "a3f0071a517506e1f23befac58a5a9c8aa5ea603",
+    "documentacio/04-casos-us/UC-086/05-worker-redsys-i-lectures-2026-10-17.md": "9ca360b7da8d53f5fba1c061d6cafdbb1aa5abec",
+    "documentacio/04-casos-us/UC-086/README.md": "b0dc728835079a6be75f2f9ee412164b911e2fb5",
+    "documentacio/04-casos-us/UC-086/04-revalidacio-main-i-postcommit-2026-10-16.md": "f8d13b5c763ffc6192742ea84d1111aab7507f8e"
+  },
+  "executed": {
+    "runtime": "PHP 8.4.24 CLI",
+    "environment_modules": [
+      "PDO"
+    ],
+    "suite": "php sif/tests/run-uc086-worker-trace-no-db.php",
+    "result": {
+      "pass": 10,
+      "fail": 0,
+      "exit": 0
+    },
+    "class_sha256": "2bc2e3a58f167d6274a69d8bd960cb046ad68bb6f1c1199c11b9f14d6836650b",
+    "runner_sha256": "6785adc3ced151fbc337ee7102a6ba49a0f21d9907fd8fd1190853f2b9d6fa4d",
+    "source_blobs_match_local": true,
+    "php_lint": {
+      "class": "PASS",
+      "runner": "PASS"
+    },
+    "limit": "source audit trail class plus real UUID generator, fake PDO and fake writer; no MySQL, worker real queue, signatures, external or HTTP"
+  },
+  "versioned_but_not_executed": [
+    "RedsysCallbackWorkerTest::testProcessedWorkerEmitsCausalPaymentAuditPair",
+    "StudentEconomicReadServiceTest::testFullProjectionIncludesPaymentsAndReviewItems and added SEARCH/VIEW_ALLOCATIONS checks"
+  ],
+  "not_executed": [
+    "full suite/CI",
+    "PHP lint of adapted canonical worker and read service",
+    "MySQL with queue/FK/audit persistence",
+    "real HTTP/HMAC and bank",
+    "crash/uncertain COMMIT and concurrent workers",
+    "hosting/DEV/PRE/PROD",
+    "Moodle/SMTP/PDF/AEAT/E2E"
+  ],
+  "blocked_owners": [
+    968,
+    929,
+    916,
+    908,
+    1004
+  ],
+  "prohibited_changes_done": [],
+  "notes": [
+    "No merge, FTP, DDL, flags, deployment or real economic data changed.",
+    "CLI worker owned by #976 left untouched. Default audit writer injected by backward-compatible constructor."
+  ]
+}

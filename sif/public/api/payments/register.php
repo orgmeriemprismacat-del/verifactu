@@ -79,6 +79,7 @@ try {
     // invoice owner, economic decision and a matching REFUND_EXIT, not this
     // generic CHARGE/COMPENSATION registration endpoint.
     if (strtoupper(trim((string) ($payload['movement_type'] ?? ''))) === 'REFUND') {
+        $rejected('VALIDATION_REJECTED', 'UC002_REFUND_ROUTE_REQUIRED');
         throw SifException::forbidden(
             'Generic payment registration cannot create REFUND; use UC-006 with source-fund provenance'
         );
@@ -157,7 +158,8 @@ try {
             $config,
             $actor,
             $payload,
-            'CREATE'
+            'CREATE',
+            'SIF_API'
         );
     } catch (SifException $exception) {
         // Invalid optional audit metadata must not create a payment or ledger
