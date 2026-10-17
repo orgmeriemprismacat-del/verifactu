@@ -65,13 +65,12 @@
   ],
   "remote_ci_observation": {
     "workflow": "UC-016 PAY group scope and canonical checkout (no DB)",
-    "checked_commit": "cfc8cbc8ce82f860732d316c90a55e0e6e86498f",
-    "run_id": 38986904102,
-    "job_id": 117260375364,
+    "checked_commit": "47e65f7dc92076049980531e96b9ab50a0ca4c82",
+    "run_id": 38989179360,
+    "job_name": "pay-group-preflight",
     "conclusion": "failure",
     "steps": [],
-    "interpretation": "NO EXECUTAT: GitHub Actions runner reports failure before any PHP or Node step. No PASS or FAIL can be attributed to application code from this run.",
-    "prior_run_id": 38984746237
+    "interpretation": "No workflow step ran (steps=[]). The failure is not a PHP/Node test execution result and grants no release confidence."
   },
   "further_code": {
     "idpag": "Only canonical POST string IDPAG, no numeric coercion or whitespace normalization",
