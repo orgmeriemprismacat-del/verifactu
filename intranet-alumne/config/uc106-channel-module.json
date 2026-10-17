@@ -96,7 +96,8 @@
     "UC106/31: optional aggregate read-only diagnostic counts collisions of document-derived legacy USUARI and duplicate IDPAG groups without exposing any identity or constructing a VERIFIED account binding. SQL has not been run on a physical WEB schema.",
     "UC106/32: Secretary link route now rejects non-GET before session and private WEB code; it rechecks the existing page permission before including WEB bridge and rejects private WEB codeRoot inside intranet public root including symlinks. The change is code only in a separate PR until merged; no new role or payment/DB writes.",
     "UC106/33: added runtime realpath checks for each PHP helper loaded from a private WEB root, rejecting file-level symlinks that resolve back into an HTTP public root, on Secretary and three student routes; no new authorization or billing rule.",
-    "UC106/33: read-only CLI Secretary preflight reports only boolean flags and cannot certify actual session, binding DB, Redsys, SMTP, deployment or fiscal settlement. Pure and temporary filesystem suites executed locally; host checks require separate authorization."
+    "UC106/33: read-only CLI Secretary preflight reports only boolean flags and cannot certify actual session, binding DB, Redsys, SMTP, deployment or fiscal settlement. Pure and temporary filesystem suites executed locally; host checks require separate authorization.",
+    "UC106/33b: four canonical PHP public entrypoints ran natively from byte-identical GitHub blobs against PHP file symlinks resolving to public trap files: 36 PASS, no target execution; this is only synthetic local testing, not a host acceptance."
   ],
   "integrated_course_access": [
     {
@@ -297,7 +298,10 @@
     "policy": "REJECT_ANY_REQUIRED_PRIVATE_PHP_FILE_RESOLVING_INTO_ITS_CALLER_PUBLIC_DOCUMENTROOT",
     "includes_symlink_target_validation": true,
     "identity_policy_unchanged": true,
-    "fallback_to_legacy_checkout": false
+    "fallback_to_legacy_checkout": false,
+    "real_php_sentinel_test": "intranet/tests/uc106_private_symlink_runtime_test.py",
+    "real_php_sentinel_local_status": "36_PASS_OFFLINE_NO_DB",
+    "runtime_host_verified": false
   },
   "secretary_cli_release_preflight": {
     "status": "IMPLEMENTED_SOURCE_NOT_EXECUTED_ON_REAL_HOST",
