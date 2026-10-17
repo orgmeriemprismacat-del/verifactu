@@ -50,3 +50,16 @@ Després de preparar l'API i el signador, s'han portat al mateix lot: `intranet/
 Comprovació estàtica contra GitHub executada **sobre els sis paths:** `unchanged503Prefix=true` i `noToggle=true` en tots sis, amb els SHA comparats i preservats. S'ha incorporat `intranet/tests/test-uc069-hard-503-release-boundary-no-db.php` per fer 24 probes CLI (`UNSET/1/true/0` × 6 rutes) abans de qualsevol connexió, més els tests Node `test-uc069-preview-boundary.cjs` / `test-uc069-preview-runtime.cjs` i el control de versió d'asset PHP. El workflow conjunt està ampliat, però **encara no s'ha executat una suite amb passos PHP/Node acreditats**. No hi ha navegador real, CSRF/session HTTP real, ni BD. Un PASS d'aquestes sondes no autoritza retirar els 503.
 
 **CI de la primera publicació de #1067:** run `38988154635`, 8.2/8.4 `failure` amb `steps=[]`; reexecució també acaba `failure` sense passos reportats. És un bloqueig de plataforma/runner, no una prova funcional PHP executada ni un PASS.
+
+
+## Convergència amb HEAD nous dels propietaris (17/10/2026)
+
+Revisats els commits posteriors al primer tall:
+- **#944** `07ddda9ca0fb12ec93b0eb1a04801ba07b773e1f`: +22 commits respecte a `46b942081cd3dfa3789f05efbeb1611371abb59e`. Sincronitzats literalment a la candidata `SifUc004IssueCommand.php` (blob `51090ba91cdae8ccfaeeffc2a5f7226332d7c6e6`), `SifUc004IssueRequestValidator.php` (`4f93735e920fb31bfebbeb80e0a78bf7a5969ce3`), `InvoiceBeforePaymentFiscalConfirmation.php` (`ad57984fe98c3185def0eb6e92992b8f241d7e3a`), `InvoiceBeforePaymentProvinceInput.php` (`9980a7dd7e15931ae999e6cad2f5d572d5611483`) i runners corresponents. La comanda exigeix ara signador V2 per **qualsevol** declaració de receptor o confirmació; la província rebutja caràcters XML il·legals, no només format invisibles.
+- **#852** `ecd6e5e3d007b159d968ccfb402d3becd2a660ae`: adaptat el signador UC004 amb rebuig de caràcters Unicode no representables en XML per província i la regressió d'`U+FFFE/U+FFFF`. El nou client de la candidata és projecció **exacta del HEAD #852 sense el mètode escolar F-03**, blob `7fd094a189178639ad7b1a1858c627c97e58dfc4`; test HMAC `872e54544ccca87ca950953f5903b827384832fd`.
+- **#945** `c2cc40db108b14ca2dca9d3401560b12736289b0`: els nous canvis observats són als tests/registre, **no** s'han promocionat els confirmadors WEB/PAY en aquesta candidata.
+- **#856** `cf051a5c58995fc11f72293e2ad2583fe0f97e77`: ha ampliat guard i proves PACK, però no és una prova d'executor real N factures / un CHARGE; no obrir multireceptor.
+
+**Proves noves importades:** `sif/tests/run-uc087-operator-xml-pure.php` i `intranet/tests/test-uc069-recipient-v1-gate.php`, més regressions del validador, consentiment i província del HEAD #944. El workflow propi inclou aquests casos. **Encara sense passos CI executats acreditats ni test E2E.** Aquests SHA fan de tall de la revisió; qualsevol canvi concurrent posterior requereix tornar a comparar abans de merge.
+
+**Registre de decisions:** continua sent el de main, sense còpia de `registre-decisions.md` de les branques antigues. **No s'han modificat** originals, codi-drive, flags ni dades.
