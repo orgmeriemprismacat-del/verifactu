@@ -1,83 +1,27 @@
 <?php
 
-include("../ConnexioBBDD_PreparedStatment.php");
-include("../inc/buscarPaginaStmt.php");
-include("../inc/missatgesError.php");
-include("../Numero.php");
-include("../Text.php");
-include("../Date.php");
-include("../Mail.php");
-include("../MailSMTP.php");
-include("../MailSMTPComvive.php");
-include("../MailSMTPFile.php");
+declare(strict_types=1);
 
-try {
-	$codiCurs = $_POST['codiCurs'];
-	$edicio = $_POST['edicio'];
-	$any = $_POST['any'];
-	$documentacio = $_POST['documentacio'];
-	// $id = time();
-	$textDocumentacio = new Text( $_POST['documentacio'] );
-	$textDocumentacio->arreglarParaulaBD('text_maj');
-	$documentacio = $textDocumentacio->obtenirText();
-
-	$nomImg = $any.$codiCurs.$edicio."-".$documentacio;
-
-	$namefile = explode('.', $_FILES['file']['name']);
-	$extNameFile = $namefile[count($namefile)-1];
-	$nomImg = $nomImg.".".$extNameFile;
-
-	if (move_uploaded_file($_FILES["file"]["tmp_name"], "resguards/".$nomImg)) {
-	  echo "resguards/".$nomImg;
-	}
-	else {
-	  echo 0;
-	}
-
-	$subjectMailInsc = "Inscripció ".$codiCurs." ".$edicio." - ".$documentacio." + O";
-	$msgHtml = "<img src='https://www.prisma.cat/ajax/carnets/".$nomImg."'  style='width: 500px'/>";
-
-	$connexio = new ConnexioBBDDSTMT();
-	$connexio->connectarBD();
-
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-	$tipusParam = 'autentificacioInscripcio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
-	$username = $autentificacioInscripcio[0];
-	$password = $autentificacioInscripcio[1];
-	$nameUser = $autentificacioInscripcio[2];
-
-	$nomFromHead = $nameUser;
-	$correuFromHead = $username;
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$connexio->closeStmt();
-
-	$subject = "Inscripció al curs ".$titolCurs;
-	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
-	$correuTo = 'meriem.prisma.cat@gmail.com';
-
-
-	$mailAlumne = new MailSMTPFile($username, $password, $nomFromHead, $correuFromHead,
-		$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-		$subjectMailInsc, $msgHtml);
-
-	$connexio->desconectarBD();
-}
-catch(Exception $e) {
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
-}
-
-?>
+/**
+ * UC-111 A111-02: quarantine the legacy public evidence upload.
+ * Source: codi-drive/web-actual/ajax/enviarImatgeSocRecentTitulat.php,
+ * blob 5719ff2b7d198f2a19ba8634141ebd9f2d1df476 at main 78e6878c.
+ * Original and comparison sources remain in their historical locations.
+ *
+ * No flag enables this route. A replacement needs an authenticated enrollment
+ * binding and the existing SIF private-evidence service, not public resguards
+ * or constructor-triggered mail. This is NOT that replacement workflow.
+ */
+http_response_code(503);
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('X-Content-Type-Options: nosniff');
+echo json_encode([
+    'ok' => false,
+    'error_code' => 'UC111_PRIVATE_EVIDENCE_BRIDGE_PENDING',
+    'message' => 'La pujada del justificant està temporalment deshabilitada. Contacta amb secretaria.',
+    'mutation_performed' => false,
+    'document_stored' => false,
+    'notification_queued' => false,
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+return;
