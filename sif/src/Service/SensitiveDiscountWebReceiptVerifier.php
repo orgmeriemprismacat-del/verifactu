@@ -132,7 +132,9 @@ final class SensitiveDiscountWebReceiptVerifier
     {
         $stmt = $db->prepare($sql);
         if ($stmt === false) throw SifException::unavailable('UC020b WEB receipt query unavailable.');
-        $stmt->execute($params);
+        if ($stmt->execute($params) !== true) {
+            throw SifException::unavailable('UC020b WEB receipt query execution unavailable.');
+        }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         return is_array($rows) ? $rows : [];
     }
