@@ -25,7 +25,7 @@
 
 ## Proves i límits d'autorització
 
-**Revisió estàtica:** comparació de SHA/blobs per 14 rutes #969 amb main. Main dels 5 fitxers CURS preexistents (README/docs/worker/servei/tests) no havia integrat aquestes modificacions i es reaplica l'única candidatura propietària. El registre compartit s'ha fusionat additivament sobre main, sense perdre decisions noves. Els sis PHP candidats es preserven exactes del HEAD de #969, sense editar lògica aprovada.
+**Revisió estàtica:** comparació de SHA/blobs per 14 rutes #969 amb main. **Revalidació executada:** 25 assercions V8 estructurals PASS / 0 FAIL sobre nou HEAD en branca; [evidència versionada](../../05-proves-i-evidencies/UC-058/2026-10-18-course-rebase-v8.json). No són execució PHP. Main dels 5 fitxers CURS preexistents (README/docs/worker/servei/tests) no havia integrat aquestes modificacions i es reaplica l'única candidatura propietària. El registre compartit s'ha fusionat additivament sobre main, sense perdre decisions noves. Els sis PHP candidats es preserven exactes del HEAD de #969, sense editar lògica aprovada.
 
 **NO EXECUTAT per ajornament expressament vigent:** `php -l`, runners/contractes PHP, MySQL8 i bloquejos reals, SMTP, falsos positius de replay sota concurrència, Redsys, PDF/QR, AEAT, E2E o hosting. Proves definides a `sif/tests/run-uc058-worker-preflight-pure.php`, `sif/tests/run-uc058-replay-pure.php`, `sif/tests/Contract/uc058-course-preclaim-pure.php` i `CoursePaymentNotificationContractTest` sense atribuir PASS de runtime.
 
