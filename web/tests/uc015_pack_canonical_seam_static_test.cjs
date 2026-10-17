@@ -16,6 +16,8 @@ const source = relative => fs.readFileSync(inside(relative), 'utf8');
 
 const enrollment = source('web/ajax/enviarInscripcioPack.php');
 const checkout = source('web/pagina_efectuar_pagament_grup_automatic.php');
+const packGate = source('web/inc/PackPaymentGate.php');
+const packReturn = source('web/inc/PayPackReturnContext.php');
 const invoice = source('sif/src/Service/RedsysPackInvoiceService.php');
 const notification = source('sif/src/Service/PackPaymentNotificationService.php');
 
@@ -56,6 +58,25 @@ const checks = [
     () => enrollment.includes("PrismaPayUrls::url('/pagaments/') . '#'")],
   ['PACK checkout requires the server-side commercial gate',
     () => checkout.includes('PackPaymentGate::assertCanPrepare(')],
+  ['PACK origin guard runs before its SQL and SIF intent preparation',
+    () => packGate.includes('PayPackReturnContext::assertSameOriginPost()')
+      && packGate.indexOf('PayPackReturnContext::assertSameOriginPost()')
+        < packGate.indexOf("$stmt = $db->prepare(")
+      && checkout.indexOf('PackPaymentGate::assertCanPrepare(')
+        < checkout.indexOf('new SifPaymentIntentClient()')],
+  ['PACK checkout and read-only return use identical PAY origin predicate',
+    () => packReturn.includes('public static function assertSameOriginPost(): void')
+      && packReturn.includes('self::assertSameOriginPost();')
+      && packReturn.includes('self::assertPayHost();')
+      && packReturn.includes('HTTP_SEC_FETCH_SITE')],
+  ['PACK IDPAG rejects PHP arrays and malformed canonical decimal',
+    () => packGate.includes('!is_string($submittedIdpag)')
+      && packGate.includes('!is_int($submittedIdpag)')
+      && packGate.includes("preg_match('/^[1-9][0-9]*$/D', $idpagRaw)")
+      && packGate.includes('(string) (int) $idpagRaw !== $idpagRaw')],
+  ['PACK SQL binds IDPAG as integer, never a floating-point double',
+    () => packGate.includes("$stmt->bind_param('i', $idpag)")
+      && !packGate.includes("$stmt->bind_param('d', $idpag)")],
   ['PACK checkout creates an intent through the SIF client',
     () => checkout.includes('new SifPaymentIntentClient()')
       && checkout.includes("'source_type' => 'PACK'")],
