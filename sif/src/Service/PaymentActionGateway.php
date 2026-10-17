@@ -61,7 +61,7 @@ final class PaymentActionGateway
             $terminalWritten = true;
         })->withAfterCommit(static function (\PDO $db, mixed $result) use (&$commitConfirmed): void {
             $commitConfirmed = true;
-        });
+        })->withSingleUse();
         try {
             $result = $operation($runner, $auditContext);
             if (!$terminalWritten) {

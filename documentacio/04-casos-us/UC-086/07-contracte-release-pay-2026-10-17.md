@@ -1,3 +1,5 @@
+> **Continuació 17/10/2026:** [barrera preventiva de la segona transacció](08-gate-transaccio-unica-2026-10-17.md). És codi propi de #927, no repara ni modifica el manifest PAY de #976; les cinc omissions d'aquest dossier segueixen pendents a main i #976 en el contrast més recent.
+
 # UC-086 · Contracte de paquet PAY i dependència de #976 — 17/10/2026
 
 **Estat NO-GO de release.** Aquesta comprovació és read-only i no modifica el manifest compartit propietat de la PR #976. Codi propi nou versionat a #927; no és una implementació alternativa del builder/manifest, cap merge, desplegament ni DDL.

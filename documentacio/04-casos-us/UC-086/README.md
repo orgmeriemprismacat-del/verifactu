@@ -1,3 +1,5 @@
+> **Vigència 17/10/2026 — gate transaccional UC-086 en #927:** [contracte d'un sol BEGIN per runService](08-gate-transaccio-unica-2026-10-17.md). La limitació anterior a detectar la segona transacció només a beforeCommit queda **SUPERADA PER** una barrera abans de BEGIN i del callback, inclosa la propagació a runners derivats. Correcció i regressions en branca, sense integració ni desplegament. La falta de cinc dependències al manifest PAY de #976 **continua** i manté NO-GO.
+
 > **Vigència 17/10/2026:** [contracte de manifest PAY #976 i bloqueig de paquet](07-contracte-release-pay-2026-10-17.md). Codi #927 preparat però release NO-GO: manquen cinc fitxers UC-086 al manifest de main i de #976; una prova read-only ho valida. No es toca el fitxer propietat del front de release.
 
 > **Vigència 17/10/2026:** [protecció explícita de COMMIT físicament incert](06-commit-incert-i-recuperacio-2026-10-17.md). SUPERADA PER aquest increment la inferència de FAILED econòmic després d'un COMMIT que retorna false/llança; el resultat exigeix conciliació read-only. La resta de la traça de worker i lectura del dossier 05 continua vigent. L'increment és a #927, no a main.

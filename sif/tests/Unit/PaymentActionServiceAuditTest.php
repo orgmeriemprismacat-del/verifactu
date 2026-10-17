@@ -174,6 +174,58 @@ final class PaymentActionServiceAuditTest
         Assert::same(false, in_array('FAILED', array_column($events->events, 'result'), true));
     }
 
+    public function testSecondAuditedServiceTransactionIsRejectedBeforeItsCallback(): void
+    {
+        $db = new GatewayMemoryPdo(); $events = new ServiceAuditEvents();
+        $gateway = new PaymentActionGateway($db, new TransactionRunner($db), $events);
+        $secondCallbackRan = false;
+        $error = Assert::throws(\LogicException::class, static function () use ($gateway, &$secondCallbackRan): void {
+            $gateway->runService(self::context(),
+            static function (TransactionRunner $tx) use (&$secondCallbackRan): array {
+                $tx->run(static function (\PDO $db): array {
+                    $db->balance = 74;
+                    return ['uuid_run' => 'first-committed'];
+                });
+                return $tx->run(static function (\PDO $db) use (&$secondCallbackRan): array {
+                    $secondCallbackRan = true;
+                    $db->balance = 999;
+                    return ['uuid_run' => 'second-never-executed'];
+                });
+            });
+        });
+        Assert::stringContainsString('only once', $error->getMessage());
+        Assert::same(false, $secondCallbackRan);
+        Assert::same(74, $db->balance);
+        Assert::same(false, $db->inTransaction());
+        Assert::same(['REQUESTED', 'SUCCEEDED'], array_column($events->events, 'result'));
+        Assert::same('parent-command', $events->events[0]['causation_id'] ?? null);
+        Assert::same('event-1', $events->events[1]['causation_id']);
+    }
+
+    public function testSingleUseGuardSurvivesDerivedRunnerHooks(): void
+    {
+        $db = new GatewayMemoryPdo(); $order = [];
+        $runner = (new TransactionRunner($db))
+            ->withSingleUse()
+            ->withBeforeCommit(static function (\PDO $db, mixed $result) use (&$order): void {
+                $order[] = 'before';
+            })
+            ->withAfterCommit(static function (\PDO $db, mixed $result) use (&$order): void {
+                $order[] = 'after';
+            });
+        $runner->run(static function (\PDO $db) use (&$order): array {
+            $order[] = 'operation';
+            return ['ok' => true];
+        });
+        Assert::same(['operation', 'before', 'after'], $order);
+        Assert::throws(\LogicException::class, static function () use ($runner, &$order): void {
+            $runner->run(static function (\PDO $db) use (&$order): void {
+                $order[] = 'second operation';
+            });
+        });
+        Assert::same(['operation', 'before', 'after'], $order);
+    }
+
     private static function context(): array
     {
         return ['request_id' => 'same-request', 'correlation_id' => 'same-correlation',
