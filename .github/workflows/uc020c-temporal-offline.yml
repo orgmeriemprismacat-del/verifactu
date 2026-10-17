@@ -9,11 +9,15 @@ on:
       - 'web/inc/CourseTemporalStackedCheckoutPlan.php'
       - 'web/inc/CourseTemporalPromotionAccumulationPolicy.php'
       - 'web/inc/CoursePromotionSequentialQuote.php'
+      - 'web/inc/CourseTemporalStackedCheckoutPlan.php'
       - 'web/tests/uc020c_sequential_quote_offline_test.php'
+      - 'web/tests/uc020c_coupon_amount_fixed_property_offline_test.php'
       - 'sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cStackedReceiptCoverageGuardOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php'
       - 'web/ajax/enviarInscripcio.php'
       - 'web/tests/uc020c*'
@@ -81,11 +85,16 @@ jobs:
           php -n -l web/tests/uc020c_stacked_writer_mysqli_offline_test.php
           php -n -l web/inc/CourseTemporalPromotionAccumulationPolicy.php
           php -l web/inc/CoursePromotionSequentialQuote.php
+          php -n -l web/inc/CourseTemporalStackedCheckoutPlan.php
+          php -n -l web/tests/uc020c_stacked_checkout_plan_pure_test.php
           php -l web/tests/uc020c_sequential_quote_offline_test.php
+          php -l web/tests/uc020c_coupon_amount_fixed_property_offline_test.php
           php -l sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php
+          php -l sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
+          php -l sif/tests/Offline/Uc020cStackedReceiptCoverageGuardOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
           php -n -l web/tests/uc020c_accumulation_flag_offline.php
           php -l web/ajax/enviarInscripcio.php
@@ -126,6 +135,10 @@ jobs:
         run: php -n web/tests/uc020c_accumulation_flag_offline.php
       - name: Test sequential coupon math ACUM1 vs ACUM0 in exact integer cents
         run: php web/tests/uc020c_sequential_quote_offline_test.php
+      - name: Test amount and fixed-price coupons across ACUM0/1 and boundary cents
+        run: php web/tests/uc020c_coupon_amount_fixed_property_offline_test.php
+      - name: Verify pre-IDPAG validated ACUM1 checkout plan without DB
+        run: php -n web/tests/uc020c_stacked_checkout_plan_pure_test.php
       - name: Test pure stacked discount fiscal lines and installment allocation
         run: php sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
       - name: Test atomic WEB paired snapshot writer with simulated mysqli
@@ -134,10 +147,14 @@ jobs:
         run: php -n web/tests/uc020c_stacked_checkout_plan_pure_test.php
       - name: Test WEB and SIF composite immutable commercial fingerprints
         run: php sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php
+      - name: Test stacked fixed-amount and fixed-price WEB to SIF parity
+        run: php sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php
       - name: Test strict read-only PDO retrieval of stacked snapshots
         run: php sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
       - name: Test frozen two-component fiscal guard and independent flag
         run: php sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
+      - name: Test strict payment receipt coverage for partial stacked fiscal contracts
+        run: php sif/tests/Offline/Uc020cStackedReceiptCoverageGuardOfflineTest.php
       - name: Test real SIF repository intake of immutable two-component WEB evidence
         run: php sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
       - name: Audit cross-channel stacked proof and final invoice contract

@@ -28,7 +28,10 @@ const names = [
     'PercentageParityPropertyOffline',
     'SequentialFiscalProjectionOffline',
     'StackedSnapshotParityOffline',
+    'StackedFixedAndAmountParityOffline',
     'StackedSnapshotReaderOffline',
+    'StackedFiscalGuardOffline',
+    'StackedRepositoryRoutingOffline',
     'TemporalReaderOffline', 'TemporalSnapshotWiring'
 ];
 for (const name of names) {

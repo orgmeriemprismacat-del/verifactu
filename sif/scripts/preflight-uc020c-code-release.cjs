@@ -12,11 +12,18 @@ const suites = [
     ['WEB mysqli selection simulation', php, ['-n', 'web/tests/uc020c_temporal_mysqli_simulated_test.php']],
     ['WEB ACUM condition and stacked fail-closed gate', php, ['-n', 'web/tests/uc020c_accumulation_flag_offline.php']],
     ['ACUM=1 sequential net vs ACUM=0 original base', php, ['web/tests/uc020c_sequential_quote_offline_test.php']],
+    ['Nonpercentage coupon modes ACUM0/1 cents and reconfirmation properties', php, ['web/tests/uc020c_coupon_amount_fixed_property_offline_test.php']],
+    ['Owner pre-IDPAG ACUM1 plan pure contract', php, ['-n', 'web/tests/uc020c_stacked_checkout_plan_pure_test.php']],
     ['Sequential quote to SIF negative lines and installments', php, ['sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php']],
     ['WEB dual snapshot writer with fake mysqli', php, ['-n', 'web/tests/uc020c_stacked_writer_mysqli_offline_test.php']],
     ['WEB and SIF composite checksum parity', php, ['sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php']],
+    ['Fixed-amount and fixed-price WEB-to-SIF stacked parity', php, ['sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php']],
+    ['Strict stacked PDO reader and absence vs SQL failure', php, ['sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php']],
+    ['Actual SIF repository routing of verified dual WEB rows', php, ['sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php']],
+    ['Final fiscal stacked-components gate (flag off/on)', php, ['sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php']],
+    ['Stacked SIF partial receipt frozen contract and coverage guard', php, ['sif/tests/Offline/Uc020cStackedReceiptCoverageGuardOfflineTest.php']],
     ['Percentage parity 14343 cases WEB-to-SIF', php, ['sif/tests/Offline/Uc020cPercentageParityPropertyOfflineTest.php']],
-    ['Approved percentage WEB-to-SIF', php, ['sif/tests/Offline/Uc020cPercentDecisionOfflineTest.php']]
+    ['Approved percentage WEB-to-SIF', php, ['sif/tests/Offline/Uc020cPercentDecisionOfflineTest.php']],
     ['PAY/SIF signed intent', php, ['sif/tests/Offline/Uc020cIntentSnapshotOfflineTest.php']],
     ['Manual invoice service with fake issuer', php, ['sif/tests/Offline/Uc020cManualInvoiceOverrideOfflineTest.php']],
     ['Redsys invoice service with fake issuer', php, ['sif/tests/Offline/Uc020cRedsysInvoiceOverrideOfflineTest.php']],
@@ -26,7 +33,6 @@ const suites = [
     ['No frozen discount override', php, ['sif/tests/Offline/Uc020cTemporalOverrideGuardOfflineTest.php']],
     ['Final fiscal builder frozen snapshot guard', php, ['sif/tests/Offline/Uc020cTemporalInvoiceSnapshotGuardOfflineTest.php']],
     ['Strict PDO reader', php, ['sif/tests/Offline/Uc020cTemporalReaderOfflineTest.php']],
-    ['Strict SELECT-only dual PDO reader', php, ['sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php']],
     ['WEB-to-SIF PDO+invoice builder', php, ['sif/tests/Offline/Uc020cTemporalSnapshotWiringTest.php']],
     ['WEB enrollment transaction source contract', process.execPath, ['web/tests/uc020c_enrollment_contract_test.cjs']],
     ['Type 15 pending-owner safe boundary', process.execPath, ['web/tests/uc020c_type15_pending_boundary_test.cjs']],
@@ -37,6 +43,7 @@ const suites = [
     ['FTP release manifest completeness', process.execPath, ['web/tests/uc020c_release_manifest_contract_test.cjs']],
     ['Frozen snapshot schema and reader contract', process.execPath, ['web/tests/uc020c_temporal_schema_contract_test.cjs']],
     ['New append-only dual WEB/SIF source and gate invariants', process.execPath, ['web/tests/uc020c_stacked_source_contract_test.cjs']],
+    ['Actual SIF stacked routing source contract', process.execPath, ['web/tests/uc020c_stacked_fiscal_route_contract_test.cjs']],
     ['DEV flags independent and OFF', process.execPath, ['web/tests/uc020c_dev_gate_defaults_contract_test.cjs']],
 ];
 
@@ -50,7 +57,16 @@ for (const key of ['PATH','SYSTEMROOT','SystemRoot','WINDIR','COMSPEC','PATHEXT'
 env.SIF_ENV = 'development';
 
 const results = [];
+// A duplicated executable with a different label must not inflate the PASS
+// count or obscure missing coverage in the UC020c release preflight.
+const seenCommands = new Set();
 for (const [label, binary, args] of suites) {
+    const signature = JSON.stringify([binary, args]);
+    if (seenCommands.has(signature)) {
+        results.push({label, status: 'FAIL', reason: 'DUPLICATE_OFFLINE_EXECUTOR'});
+        continue;
+    }
+    seenCommands.add(signature);
     const file = path.join(root, args[args.length - 1]);
     if (!fs.existsSync(file)) {
         results.push({label, status: 'FAIL', reason: 'TEST_SOURCE_MISSING'});
