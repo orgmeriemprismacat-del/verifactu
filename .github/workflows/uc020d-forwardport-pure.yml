@@ -48,6 +48,7 @@ jobs:
             web/ajax/enviarInscripcio.php \
             web/ajax/obtenirCodisPromo.php \
             web/tests/uc020d_course_binding_pure_test.php \
+            web/tests/uc020d_single_coupon_acum_pure_test.php \
             web/tests/uc020d_pricing_rollback_pure_test.php \
             web/tests/uc020d_unique_promotion_note_pure_test.php \
             web/tests/uc020d_promotion_mail_description_pure_test.php \
