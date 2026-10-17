@@ -21,18 +21,22 @@ final class SifPaymentWorkspaceTest
             'relations' => [
                 ['SOURCE_TYPE' => 'PACK', 'SOURCE_ID' => 10],
             ],
+            'lines' => [],
             'payments' => [
                 [
+                    'ESTAT' => 'CONFIRMED',
                     'TIPUS_MOVIMENT' => 'CHARGE',
                     'IMPORT_ASSIGNAT' => '40.00',
                     'DATA_MOVIMENT' => '2026-09-01 10:00:00',
                 ],
                 [
+                    'ESTAT' => 'CONFIRMED',
                     'TIPUS_MOVIMENT' => 'REFUND',
                     'IMPORT_ASSIGNAT' => '10.00',
                     'DATA_MOVIMENT' => '2026-09-03 10:00:00',
                 ],
                 [
+                    'ESTAT' => 'CONFIRMED',
                     'TIPUS_MOVIMENT' => 'COMPENSATION',
                     'IMPORT_ASSIGNAT' => '20.00',
                     'DATA_MOVIMENT' => '2026-09-04 10:00:00',
@@ -189,6 +193,7 @@ final class SifPaymentWorkspaceTest
     {
         $context = $this->context('100.00');
         $context['enrollment_ids'] = [10, 20];
+        $context['installment_enrollment_ids'] = [10, 20];
 
         Assert::throws(
             \InvalidArgumentException::class,
@@ -299,12 +304,28 @@ final class SifPaymentWorkspaceTest
                 'uuid_factura' => '11111111-1111-4111-8111-111111111111',
                 'num_visible' => 'F-2026-001',
             ],
+            // Tests use a coherent SIF snapshot, not just a fabricated
+            // outstanding amount. A partial read must fail closed in #903.
+            'read_integrity' => true,
             'financial' => [
+                'total' => $outstanding,
+                'paid' => '0.00',
                 'outstanding' => $outstanding,
             ],
             'flow_variant' => 'CURS',
             'invoice_before_payment' => false,
             'enrollment_ids' => [10],
+            'installment_enrollment_ids' => [10],
+            'relations' => [
+                ['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 10, 'RELATION_TYPE' => 'ORIGIN'],
+            ],
+            'resolved_relations' => [
+                ['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 10, 'RELATION_TYPE' => 'ORIGIN'],
+            ],
+            'lines' => [
+                ['ID' => 1, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 10, 'TOTAL' => $outstanding],
+            ],
+            'payments' => [],
         ];
     }
 }
