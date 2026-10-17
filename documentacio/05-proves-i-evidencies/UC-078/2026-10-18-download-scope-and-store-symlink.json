@@ -39,6 +39,17 @@
       "git_blob": "aa19c20f3b0cd859178b6423efdc226a85352747",
       "ref": "reproduction described in issue comment #6242684178",
       "published": false
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "git_blob": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "ref": "main and PR #928"
+    },
+    {
+      "path": "sif/tests/run-uc078-internal-role-download-no-db.php",
+      "git_blob": "9d40800cfa31185bd376f0f26ed51bc293e76cb9",
+      "ref": "PR #928",
+      "published": true
     }
   ],
   "executions": [
@@ -67,6 +78,20 @@
       "passed": 1,
       "failed": 1,
       "description": "Real PDF bytes read succeeds; in-root alias.pdf -> real.pdf with matching SHA is returned by #876 PrivateDocumentStore::readVerified despite expected 403. Does not establish authorization bypass; hash and scope remain separate controls."
+    },
+    {
+      "command": "php -l /tmp/uc078_authorization/tests/run-uc078-internal-role-download-no-db.php",
+      "result": "PASS",
+      "source_blob_checked": true
+    },
+    {
+      "command": "php /tmp/uc078_authorization/tests/run-uc078-internal-role-download-no-db.php",
+      "result": "PASS",
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "skip": 0,
+      "coverage": "Trusted internal role -> scope projection, no authorization escalation through actor-provided scope, full/minimal hierarchy, unrecognized/missing/ambiguous/overlong role rejected"
     }
   ],
   "owner_dependency": {
@@ -88,5 +113,8 @@
   "no_deploy": true,
   "no_ftp": true,
   "no_migrations": true,
-  "no_flags": true
+  "no_flags": true,
+  "scope_summary": "23 passing no-DB authorization cases (15 object scope + 8 authenticated-role resolver) on exact GitHub source files. This does not prove HMAC/HTTP integration or permit downloading a non-READY document.",
+  "branch_head_at_second_check": "0d8fb188cc63d0c04ee63a19b8d8d2676b146c0a",
+  "main_at_second_check": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6"
 }
