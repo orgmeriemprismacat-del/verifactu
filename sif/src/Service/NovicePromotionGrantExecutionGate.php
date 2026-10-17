@@ -87,7 +87,7 @@ final class NovicePromotionGrantExecutionGate
             }
             $counts[$key] = $result[$key];
         }
-        if ($counts['issued'] + $counts['reused'] + $counts['conflicts'] + $counts['errors'] > $counts['candidates']) {
+        if ($counts['issued'] + $counts['reused'] + $counts['conflicts'] + $counts['errors'] !== $counts['candidates']) {
             throw new \DomainException('UC111_GRANT_RESULT_INCONSISTENT', 503);
         }
         return $counts + ['ok' => $counts['conflicts'] === 0 && $counts['errors'] === 0];

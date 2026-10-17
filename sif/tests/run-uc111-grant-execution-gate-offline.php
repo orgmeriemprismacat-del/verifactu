@@ -67,4 +67,15 @@ foreach (['candidates','issued','reused','conflicts','errors'] as $key) {
 $bad=$aggregate; $bad['issued']=4;
 denies(static fn () => Gate::safeSummary($bad));
 
+// A partial loop or lost outcome must not look like a successful grant batch.
+// The reconciler accounts for every selected candidate as issued, reused,
+// conflict or error. A missing outcome is a 503 integrity failure.
+$incomplete=['candidates'=>2,'issued'=>1,'reused'=>0,'conflicts'=>0,'errors'=>0];
+denies(static fn () => Gate::safeSummary($incomplete));
+$incomplete=['candidates'=>1,'issued'=>0,'reused'=>0,'conflicts'=>0,'errors'=>0];
+denies(static fn () => Gate::safeSummary($incomplete));
+equal(true, Gate::safeSummary([
+    'candidates'=>0,'issued'=>0,'reused'=>0,'conflicts'=>0,'errors'=>0,
+])['ok']);
+
 echo "UC111 postpayment grant execution gates: {$passed} PASS / 0 FAIL; no DB/HTTP/SMTP.\n";

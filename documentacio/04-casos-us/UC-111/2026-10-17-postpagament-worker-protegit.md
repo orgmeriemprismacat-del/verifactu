@@ -28,3 +28,8 @@ Nova superfície privada **només CLI**:
 `php -l` dels tres PHP i `php sif/tests/run-uc111-grant-execution-gate-offline.php` cobreixen sintaxi, 4 entorns, flags, `--execute`, límits, bases de dades autoritzades i sanejament de resultats **sense PDO**. Cal conservar el nombre PASS real i el SHA del commit quan es publiqui. No s'han executat MySQL, Redsys, fiscalitat, AEAT, HTTP, SMTP, dues sessions ni E2E; estan expressament reservats a la fase operativa.
 
 **Veredicte:** camí privat A111-04 preparat, no activat. Els drets comercials no queden acreditats fins que hi hagi staging/autenticació/decisió post-projecció integrats i prova real de cobrament íntegre.
+
+
+## Addenda 17/10/2026 — comptabilitat estricta del lot
+
+Al `NovicePromotionGrantExecutionGate::safeSummary()` ja no és suficient que la suma `issued + reused + conflicts + errors` sigui inferior o igual a `candidates`: **ha de ser exactament igual**. Un candidat sense resultat és una execució incerta i falla amb `UC111_GRANT_RESULT_INCONSISTENT` (503), mai `ok=true`. Aquesta correcció només endurix el resum d'operació i no altera el servei de concessió, imports, estat dels drets, SQL, flags ni cap instal·lació. S'afegeixen regressions per lots parcials de 1/2, 0/1 i lot realment buit (0/0). El processador manté resposta genèrica i cap UUID a stdout/stderr.
