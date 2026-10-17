@@ -49,6 +49,12 @@ try {
   assert.equal(broken.counts.owner_not_integrated, 1); asserted++;
   assert.equal(broken.environment_verified, false); asserted++;
   assert.equal(broken.final_tests_executed, false); asserted++;
+  // Missing/unreadable files are NOT evidence that an owner's fix is absent.
+  fs.unlinkSync(token);
+  const unavailable = inspect(root);
+  assert.equal(unavailable.counts.unavailable, 1); asserted++;
+  assert.equal(unavailable.checks.find(c => c.id === 'UC107-BASE-V2-AUTHENTICATED').status,
+    'SOURCE_UNAVAILABLE'); asserted++;
   console.log('PASS ' + asserted + ' synthetic auditor assertions; UC107-FIN-01..17 not run');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
