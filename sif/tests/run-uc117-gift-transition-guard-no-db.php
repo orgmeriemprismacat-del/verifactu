@@ -44,4 +44,47 @@ $test('non-string timestamp fails closed', static fn() => Guard::requireUnexpire
 $test('past in Europe/Madrid timezone is expired in UTC', static fn() => Guard::requireUnexpired(['EXPIRES_AT'=>'2026-10-17 11:59:59'], $now->setTimezone(new DateTimeZone('Europe/Madrid'))), false, 409);
 $test('future from Europe/Madrid is future in UTC', static fn() => Guard::requireUnexpired(['EXPIRES_AT'=>'2026-10-17 12:00:01'], $now->setTimezone(new DateTimeZone('Europe/Madrid'))), true);
 $test('malformed timestamp with delimiter fails closed', static fn() => Guard::requireUnexpired(['EXPIRES_AT'=>'2026-10-17 12:00:01|INJECT'], $now), false, 409);
+// Keep the SIF preview predicate and mutation predicate identical. In
+// particular malformed UTC DATETIME must not become an implicit valid right.
+$test('preview no expiry returns false', static function () use ($now): void {
+    if (Guard::isExpired([], $now)) throw new RuntimeException('Unbounded gift reported expired');
+}, true);
+$test('preview future expiry returns false', static function () use ($now): void {
+    if (Guard::isExpired(['EXPIRES_AT'=>'2026-10-17 12:00:01'], $now)) {
+        throw new RuntimeException('Future gift reported expired');
+    }
+}, true);
+$test('preview expired at boundary returns true', static function () use ($now): void {
+    if (!Guard::isExpired(['EXPIRES_AT'=>'2026-10-17 12:00:00'], $now)) {
+        throw new RuntimeException('Equal boundary not expired');
+    }
+}, true);
+$test('preview uses UTC for Madrid instant', static function () use ($now): void {
+    if (!Guard::isExpired(['EXPIRES_AT'=>'2026-10-17 11:59:59'],
+        $now->setTimezone(new DateTimeZone('Europe/Madrid')))) {
+        throw new RuntimeException('Incorrect time zone conversion');
+    }
+}, true);
+$test('valid leap date is not expired', static function (): void {
+    $at = new DateTimeImmutable('2028-02-28 23:59:59', new DateTimeZone('UTC'));
+    if (Guard::isExpired(['EXPIRES_AT'=>'2028-02-29 00:00:00'], $at)) {
+        throw new RuntimeException('Leap date incorrectly rejected');
+    }
+}, true);
+$test('invalid leap date fails closed in preview', static fn() =>
+    Guard::isExpired(['EXPIRES_AT'=>'2027-02-29 00:00:00'], $now), false, 409);
+$test('invalid hour fails closed in preview', static fn() =>
+    Guard::isExpired(['EXPIRES_AT'=>'2026-10-17 25:00:00'], $now), false, 409);
+$test('invalid integer expiry fails closed in preview', static fn() =>
+    Guard::isExpired(['EXPIRES_AT'=>1729166400], $now), false, 409);
+$test('preview and mutation agree on expired entitlement', static function () use ($now): void {
+    $row = ['EXPIRES_AT'=>'2026-10-17 11:59:59'];
+    if (!Guard::isExpired($row, $now)) throw new RuntimeException('Wrong preview status');
+    try { Guard::requireUnexpired($row, $now); }
+    catch (SifException $e) {
+        if ($e->getCode() === 409) return;
+        throw $e;
+    }
+    throw new RuntimeException('Mutation allowed expired right');
+}, true);
 echo "UC117 GIFT transition guard: $checks PASS (pure / no DB).\n";
