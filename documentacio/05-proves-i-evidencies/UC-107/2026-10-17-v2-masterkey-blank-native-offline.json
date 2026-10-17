@@ -26,7 +26,19 @@
       "service": "PASS",
       "test": "PASS"
     },
-    "scope": "COURSE + TALLER, predicted AEAD forgery under blank key, whitespace-bearing valid-key byte compatibility"
+    "scope": "COURSE + TALLER, predicted AEAD forgery under blank key, whitespace-bearing valid-key byte compatibility",
+    "existing_v2_suite": {
+      "path": "web/tests/uc107_confirmation_token_v2_no_db_test.php",
+      "blob": "d34f0891e703cad13a5823eccb5f7841d9df7777",
+      "git_hash_object_equal_to_github": true,
+      "runtime": "PHP 8.4.24, php -n",
+      "exit": 0,
+      "passed": 32,
+      "failed": 0,
+      "stdout": "UC107 AEAD confirmation V2: 32 checks PASS (synthetic only)",
+      "scope": "Existing baseline suite directly executed on the updated exact service blob, covering issue/decode, tampered AEAD IV/tag/cipher, scope and legacy CBC rejection."
+    },
+    "total_native_offline_assertions": 61
   },
   "limitations": {
     "real_web_database": false,
