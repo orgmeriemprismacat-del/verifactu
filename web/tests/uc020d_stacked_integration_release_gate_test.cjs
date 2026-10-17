@@ -1,0 +1,92 @@
+'use strict';
+// Deterministic offline fixtures for the read-only cross-PR integration gate.
+// This tests metadata/source wiring, NOT claim or invoice execution.
+const assert = require('node:assert/strict');
+const { inspect, run, required, manifestRuntime } =
+  require('./uc020d_stacked_integration_release_gate.cjs');
+let checks = 0;
+function check(value, label) {
+  assert.ok(value, label);
+  ++checks;
+}
+const manifest = entries => JSON.stringify({ webFiles: [], webRuntimeFiles: entries });
+const integrated = {
+  'web/ajax/enviarInscripcio.php':
+    '$connexio->beginTransaction();\n'
+    + 'CourseRegistrationPromotionGuard::claimUnique(\n'
+    + 'CourseTemporalStackedSnapshotEnrollment::insertPair(\n'
+    + '$connexio->commitTransaction();',
+  'web/inc/CourseRegistrationPromotionGuard.php':
+    'COURSE_PROMOTION_STACKED_CAS_VALIDATED SELECT FOR UPDATE',
+  'sif/src/Repository/LegacyCourseSnapshotRepository.php':
+    'TemporalCourseStackedSnapshotReader '
+    + 'TemporalCourseStackedSnapshotPolicy::fromRows',
+  'sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php':
+    'assertTrustedStackedComponents(',
+  'sif/config/pay-domain-deployment.json': manifest(manifestRuntime),
+};
+for (const group of Object.values(required)) {
+  for (const file of group) integrated[file] = 'source placeholder';
+}
+function audit(files) {
+  return inspect(p => files[p] ?? null, p => Object.hasOwn(files, p));
+}
+const good = audit(integrated);
+check(good.code_ready, 'source-only reference bundle meets all gates');
+check(!good.environment_verified && !good.flags_activated,
+  'even source-complete never claims environment readiness');
+check(good.missing_sources.length === 0 && good.blockers.length === 0,
+  'complete source and wiring inventory is clean');
+const gone = { ...integrated };
+delete gone['web/inc/CourseTemporalStackedEvidence.php'];
+check(!audit(gone).code_ready, 'required immutable source missing blocks');
+check(audit(gone).missing_sources.some(s => s.includes('CourseTemporalStackedEvidence')),
+  'missing source identified by exact path');
+const noAtomic = { ...integrated,
+  'web/ajax/enviarInscripcio.php': '$connexio->beginTransaction();\n'
+    + 'CourseRegistrationPromotionGuard::claimUnique(\n'
+    + '$connexio->commitTransaction();' };
+check(audit(noAtomic).blockers.includes('WEB_COMPOSITE_NOT_WRITTEN_AFTER_CAS_BEFORE_COMMIT'),
+  'no atomic pair insert blocks');
+const reverseOrder = { ...integrated,
+  'web/ajax/enviarInscripcio.php':
+    '$connexio->beginTransaction();\n'
+    + 'CourseTemporalStackedSnapshotEnrollment::insertPair(\n'
+    + 'CourseRegistrationPromotionGuard::claimUnique(\n'
+    + '$connexio->commitTransaction();' };
+check(!audit(reverseOrder).code_ready, 'pair before claim is blocked');
+const noCas = { ...integrated,
+  'web/inc/CourseRegistrationPromotionGuard.php': 'SELECT FOR UPDATE' };
+check(audit(noCas).blockers.includes('WEB_ACUM1_CAS_CONTRACT_NOT_INTEGRATED'),
+  'the trusted ACUM claim contract is mandatory');
+const noRead = { ...integrated,
+  'sif/src/Repository/LegacyCourseSnapshotRepository.php':
+    'TemporalCourseSnapshotReader' };
+check(audit(noRead).blockers.includes('SIF_COMPOSITE_READER_NOT_ROUTED'),
+  'SIF must route both immutable sources');
+const noFiscal = { ...integrated,
+  'sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php':
+    "array_key_exists('components', $discount)" };
+check(audit(noFiscal).blockers.includes('SIF_TRUSTED_COMPOSITE_FISCAL_GUARD_NOT_INTEGRATED'),
+  'fiscal builder rejection not mislabeled as implementation');
+const duplicate = { ...integrated,
+  'sif/config/pay-domain-deployment.json':
+    manifest([...manifestRuntime, manifestRuntime[0]]) };
+check(audit(duplicate).blockers.some(s => s.startsWith('MANIFEST_DEPENDENCY_NOT_ONCE:')),
+  'duplicate runtime manifest is blocked');
+const omitted = { ...integrated,
+  'sif/config/pay-domain-deployment.json': manifest(manifestRuntime.slice(1)) };
+check(!audit(omitted).code_ready, 'omitted runtime dependency blocks');
+const unreadable = { ...integrated,
+  'sif/config/pay-domain-deployment.json': '{' };
+check(audit(unreadable).blockers.includes('RELEASE_MANIFEST_INVALID'),
+  'invalid JSON blocks static release gate');
+const activated = { ...integrated,
+  'web/ajax/enviarInscripcio.php':
+    integrated['web/ajax/enviarInscripcio.php'] + "\nputenv('WEB_COURSE_STACKED_ON=1')" };
+check(audit(activated).blockers.includes('ILLEGAL_IMPLICIT_FLAG_ACTIVATION'),
+  'silently enabled flags block release');
+check(run(['--invalid'], { stdout: ()=>{}, stderr: ()=>{} }) === 2,
+  'unknown arguments are rejected');
+console.log('UC020dStackedIntegrationReleaseGate: ' + checks
+  + ' synthetic static checks PASS; no DB, invoice, E2E or deploy executed');
