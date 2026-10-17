@@ -29,23 +29,35 @@ const pathTest=read('intranet-alumne/tests/uc106_runtime_layout_test.php');
 const scriptGateTest=read('intranet-alumne/tests/uc106_confirmation_script_gate_test.php');
 let pass=0;
 function ok(value,label){assert.ok(value,label);++pass;}
-ok(a.includes('JOIN uc106_campus_enrollment_binding b'),'per-enrollment verified join');
-ok(a.includes('b.ENROLLMENT_ID = i.ID'),'exact academic ID');
-ok(a.includes('b.IDPAG_SNAPSHOT = i.IDPAG'),'stable IDPAG snapshot');
-ok(a.includes('BINARY CAST(i.USUARI AS CHAR) = BINARY b.WEB_OWNER_SNAPSHOT'),'exact WEB owner snapshot');
-ok(a.includes('BINARY b.MOODLE_ORIGIN = BINARY ?'),'exact campus instance');
-ok(a.includes('b.MOODLE_USER_ID = ?'),'stable Moodle account ID');
-ok(a.includes("b.STATUS = 'VERIFIED'"),'verified only');
-ok(a.includes('b.REVOKED_AT IS NULL'),'revocation respected');
-ok(a.includes('b.VERIFIED_AT IS NOT NULL'),'verification required');
-ok(a.includes("b.VERIFICATION_REF_SHA256 REGEXP '^[a-f0-9]{64}$'"),'proof reference checked by SQL');
-ok(a.includes("b.VERIFIED_BY IS NOT NULL"),'named verifier required');
-ok(sql.includes("VERIFICATION_REF_SHA256 REGEXP '^[a-f0-9]{64}$'"),'DDL rejects malformed proof');
-ok(a.includes('NOT EXISTS (SELECT 1 FROM inscripcions other'),'global IDPAG uniqueness');
-ok(a.includes('private static function assertBinding'),'PHP double-check');
-ok(a.includes('hash_equals($origin, $storedOrigin)'),'strict origin PHP');
-ok(a.includes('hash_equals($snapshot, $ownerText)'),'strict owner snapshot PHP');
-ok(!/\b(?:INSERT\s+INTO|DELETE\s+FROM|UPDATE\s+[A-Za-z_]\w*\s+SET)\b/i.test(a),'reader performs no DML (SELECT FOR UPDATE is allowed)');
+const existing=read('web/inc/ExistingCoursePaymentAccess.php');
+ok(a.includes('return ExistingCoursePaymentAccess::courses($db, self::username($principal))'),
+    'courses use existing original WEB.USUARI reader');
+ok(a.includes('return ExistingCoursePaymentAccess::link('),
+    'token issuer delegates to existing original-owner guard');
+ok(existing.includes("WHERE i.IDPAG = ? AND i.USUARI = ?"),
+    'course token SQL binds IDPAG and WEB.USUARI');
+ok(existing.includes("self::ownerMatches($row['USUARI'] ?? null, $username)"),
+    'SQL matches are checked literally in PHP');
+ok(a.includes('WHERE i.ID = ? AND i.USUARI = ?'),
+    'UC107 confirmation requires same existing enrollment and WEB owner');
+ok(a.includes('NOT EXISTS (SELECT 1 FROM inscripcions other'),
+    'UC107 still denies IDPAG shared with inactive sibling');
+ok(a.includes("'ss',") === false
+    && a.includes("bind_param('ss', $id, $username)"),
+    'UC107 confirmation uses two string bound values not floats');
+ok(a.includes('FOR UPDATE'), 'V2 confirmation optionally locks original WEB row');
+ok(a.includes('(string) $owner !== $username'),
+    'V2 confirmation rechecks literal persisted WEB owner');
+ok(a.includes("(string) (int) $username !== $username"),
+    'noncanonical Moodle account keys never authorize via numeric coercion');
+ok(a.includes("(string) (int) $moodleId !== $moodleId"),
+    'Moodle account ID validated separately, not used for WEB owner');
+ok(!a.includes('JOIN uc106_campus_enrollment_binding')
+   && !a.includes('VERIFIED_BY'), 'no manual verification table lookup');
+ok(sql.includes('SUPERADA / OBSOLETA') && !/^\s*CREATE\s+TABLE/m.test(sql),
+    'old additive manual binding migration is inoperative historical record');
+ok(!/\b(?:INSERT\s+INTO|DELETE\s+FROM|UPDATE\s+[A-Za-z_]\w*\s+SET)\b/i.test(a),
+    'reader remains SELECT-only with optional FOR UPDATE');
 ok(session.includes('public static function principal()'),'live Moodle principal');
 ok(session.includes("self::open()"),'principal reauthenticates');
 ok(session.includes("'user_id' => $id"),'principal uses Moodle id, not WEB.USUARI');
@@ -68,22 +80,34 @@ const statements=diagnostic.split('\n').filter(line=>!/\s*--/.test(line)).join('
 ok(statements.length===6,'six read-only queries');
 ok(statements.every(s=>/^SELECT\b/i.test(s)),'metadata/aggregates SELECT-only');
 ok(manifest.private_shared_web_files.includes('inc/Uc106VerifiedCampusAccess.php'),'portal private runtime dependency');
-ok(manifest.portal_identity_contract?.requires_verified_binding_per_enrollment===true,'explicit ownership policy');
-ok(manifest.portal_identity_contract?.physical_schema_status==='MIGRATION_PREPARED_NOT_APPLIED','no deployed claims');
-ok(manifest.layout_deltas.every(x=>x.applied===true),'previous two screens remain integrated');
-ok(portalFixture.includes("'USUARI'=>12345678"),'runtime models WEB INT academic owner');
-ok(portalFixture.includes("'web_owner_snapshot'=>'12345678'"),'attested snapshot matches WEB numeric owner');
-ok(portalFixture.includes("'FIXTURE_USERNAME'=>'student.one'"),'Moodle username differs from WEB owner');
-ok(portalFixture.includes("['FIXTURE_USERNAME'=>'other'],200,true,1"),'renaming username does not transfer Moodle ID');
-ok(portalFixture.includes("['FIXTURE_MOODLE_ID'=>'20'],409,false,1"),'other Moodle ID denied with same academic owner');
-ok(portalFixture.includes("['web_owner_snapshot'=>'87654321']"),'stale WEB snapshot denied by runtime');
-ok(portalFixture.includes("['USUARI'=>87654321]"),'altered WEB owner denied by runtime');
-ok(page.includes("UC107 #1053 uses the verified Moodle origin+stable user ID"),'UI revalidated after merged UC107 issuer');
-ok(!page.includes("=== $principal['username']"),'V2 button not blocked by legacy Moodle username');
-ok(portalFixture.includes("function sesskey(){return 'fixture-sesskey';}"),'isolated V2 page CSRF mock');
-ok(portalFixture.includes("Verified numeric WEB owner must see UC107 recovery"),'numeric owner can see recovery button');
-ok(portalFixture.includes("Paid original enrollment must retain V2 recovery"),'paid course V2 recovery stays visible');
-ok(portalFixture.includes("Different Moodle ID must not see UC107 recovery"),'unrelated Moodle identity hidden');
+ok(manifest.portal_identity_contract?.requires_verified_binding_per_enrollment===false
+   && manifest.portal_identity_contract?.manual_secretary_linking_or_verification===false,
+    'no manual VERIFIED record or Secretary linking');
+ok(manifest.portal_identity_contract?.method==='AUTOMATIC_ORIGINAL_MOODLE_USERNAME_EQUALS_WEB_USUARI'
+   && manifest.portal_identity_contract?.physical_schema_status==='EXISTING_INSCRIPCIONS_ONLY_NO_NEW_UC106_BINDING_TABLE',
+    'manifest records approved original mapping without DDL');
+ok(manifest.layout_deltas.every(x=>x.applied===true),
+   'previous two screens remain integrated');
+ok(portalFixture.includes("'USUARI'=>12345678"), 'runtime models numeric original WEB owner');
+ok(portalFixture.includes("'FIXTURE_USERNAME'=>'12345678'"),
+   'Moodle username is the exact original WEB.USUARI');
+ok(portalFixture.includes("['FIXTURE_USERNAME'=>'other'],401,false,0"),
+   'noncanonical other username rejected');
+ok(portalFixture.includes("['FIXTURE_MOODLE_ID'=>'20'],200,true,1"),
+   'Moodle user.id never substitutes original owner');
+ok(portalFixture.includes("['FIXTURE_NO_BINDING_TABLE'=>'1'],200,true,1"),
+   'no manual binding table migration required');
+ok(portalFixture.includes("['USUARI'=>87654321]"), 'different WEB owner denied');
+ok(page.includes('UC107 uses a signed live Moodle principal.'),
+   'UC107 uses signed login but WEB.USUARI remains the owner');
+ok(portalFixture.includes("function sesskey(){return 'fixture-sesskey';}"),
+   'isolated V2 page CSRF mock');
+ok(portalFixture.includes("Original numeric WEB owner must see UC107 recovery"),
+   'original WEB owner can recover the same V2 confirmation');
+ok(portalFixture.includes("Paid original enrollment must retain V2 recovery"),
+   'paid course V2 recovery stays visible');
+ok(portalFixture.includes("Other Moodle username cannot view original WEB enrollment"),
+   'unrelated Moodle username hidden even if user.id is unchanged');
 ok(legacyLayout.includes('data-uc106-navigation="1"'),'UC106 static fallback navigation exists on legacy page');
 ok(legacyLayout.includes('href="/intranet-alumnes/pagaments-cursos.php"'),'static route is same-origin and environment neutral');
 ok(legacyLayout.split('data-uc106-navigation="1"').length===2,'static nav present only once');
@@ -203,7 +227,7 @@ ok(preflight.includes('Only production executes the serialized legacy Moodle she
     'offline preflight knows legacy dependencies are conditional');
 ok(layoutTest.includes('modern_shell_auth') && layoutTest.includes('SHELL_TOP'),
     'byte-exact legacy layout source test reconstructs reviewed shell delta');
-ok(manifest.version===12
+ok(manifest.version===13
    && manifest.portal_public_files.includes('inc/Uc106StudentShellAuth.php'),
     'channel manifest includes revised standalone Moodle authorization adapter');
 ok(manifest.runtime_campus_environment_boundary?.standalone_http?.method==='GET_ONLY'
