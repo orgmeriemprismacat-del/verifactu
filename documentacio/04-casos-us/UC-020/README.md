@@ -22,6 +22,8 @@ La **fitxa canònica** i l'**UML actualitzat** són els següents; complementen 
 - [Fitxa funcional UC-020c vigent: actors, ACUM0/1, TIPUS15, errors, UC107, PAY/SIF i estats](uc-020c-fitxa-funcional-vigent-2026-10-17.md).
 - [UML UC-020c integrat: casos d'ús, activitats, seqüències WEB/PAY, classes, estats, ER i components](uc-020c-uml-integrat-main-2026-10-17.md).
 - [Test de contracte de traçabilitat documental/UML](../../../web/tests/uc020c_documentacio_uml_contract_test.cjs) (comprovació estàtica, no E2E).
+- [Evidència de parser Mermaid local i comprovació estructural PlantUML (18/10/2026)](../../05-proves-i-evidencies/UC-020/2026-10-18-uc020c-uml-parser-local.json): **10/10 diagrames Mermaid PASS al parser natiu**, amb fonts exactes comprovades; **7/7 controls estructurals PlantUML PASS**. **No s'han generat ni validat SVGs visuals**, i el renderitzador natiu PlantUML no s'ha executat.
+- [Test de regressió de procedència dels diagrames i resultat del parser](../../../web/tests/uc020c_uml_native_parser_evidence_contract_test.cjs), [workflow de comprovació documental](../../../.github/workflows/uc020c-uml-documentation-offline.yml). Aquest test comprova que els fitxers UML no han canviat des de l'auditoria, **no substitueix el parser**.
 
 **Codi IMPLEMENTAT I INTEGRAT A MAIN** per PR #1097; **VERIFICACIÓ FINAL CONJUNTA PENDENT** per MySQL, WEB/HTTP/UC107, Redsys, PAY/SIF, factura/PDF/QR/AEAT, permisos i DEV/PRE. Flags OFF, DDL i desplegament no executats. UML complet no equival a GO operatiu.
 
