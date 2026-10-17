@@ -149,8 +149,17 @@ ok(cssAssetsContract.includes("image.equals(originalImage)"),
     'native Node asset test verifies binary image matches the reviewed original');
 ok(legacyLayout.includes("['development', 'test', 'preproduction']"),
     'nonproduction student shell selects approved environment literals');
-ok(legacyLayout.includes('Uc106StudentShellAuth::authenticated()'),
-    'nonproduction shell requires current verified Moodle principal');
+ok(legacyLayout.includes('Uc106StudentShellAuth::authenticated($uc106ModernStatus)'),
+    'nonproduction shell requires a current Moodle principal with typed status');
+ok(courseShell.includes('authenticated(?int &$status = null)')
+   && courseShell.includes("$status = (int) $error->getCode() === 401 ? 401 : 503;"),
+   'Moodle denial is 401; missing service/config is 503 without internal errors');
+ok(legacyLayout.includes("http_response_code(503);")
+   && legacyLayout.includes("exit('No es poden consultar els cursos. Contacta amb secretaria.');"),
+   'unavailable Moodle shell has safe recovery without login loops');
+ok(shellModeTest.includes("'Denied Moodle principal returns 401'")
+   && shellModeTest.includes("'Unavailable campus returns 503, not 401'"),
+   'native PHP fixture differentiates authentication and infrastructure failures');
 ok(legacyLayout.includes("($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET'")
    && legacyLayout.includes("http_response_code(405);"),
    'non-GET standalone requests are denied before bootstrapping Moodle');
