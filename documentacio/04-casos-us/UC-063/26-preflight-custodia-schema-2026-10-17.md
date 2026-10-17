@@ -162,3 +162,19 @@ El workflow UC-063 existent incorpora els dos nous runners a matriu de fusos i e
 **Estat distingit:** autenticació HMAC canònica provada localment amb dades fictícies: 16/16 en UTC, Madrid i Tòquio; detecció de replay persistent MySQL no provada. El control IDPAG canònic de l'endpoint de creació està publicat, amb suite local del mètode aïllat; el runner HTTP ampliat amb cinc IDPAG malformats i el runner amb classe status íntegra **no reexecutats encara**. No es declara PASS d'Actions, MySQL, Redsys, AEAT, PDF, SMTP, hosting o E2E.
 
 **Propietat respectada:** #852 conserva el genèric `RedsysPaymentIntentService` i #996 el wrapper CURS `positiveInt`; aquest lot no els substitueix. Els defectes restants i regressions exigides s'han comunicat a les dues PR. #955 conserva el README UC-063 i #976 la conciliació del lector històric. **SUPERADA PARCIALMENT PER aquesta continuació** la caracterització anterior de només 9 checks de preflight; les 9 proves antigues romanen com a històric. UC-063 global **NO ACABADA / NO-GO**, encara sense merge ni desplegament.
+
+
+## Reconciliació de propietaris de codi · 17/10/2026, vespre
+
+**SUPERADA PARCIALMENT PER AQUEST TALL** la frase històrica d'aquest dossier segons la qual els defectes de `dsOrder`, `optionalPositiveInt` i `positiveInt` només estaven notificats. **El codi ja s'ha corregit, però exclusivament a les PR propietàries, sense merge**:
+
+| Peça | Codi efectiu en PR | Proves / límits |
+| --- | --- | --- |
+| Genèric, #852 | `RedsysPaymentIntentService.php@1d252956b00a59e2f81a67a6ca8bd25ae4737722` | DS_ORDER textual literal i IDPAG positiu canònic, conservant NULL històric. Runner propi `run-uc063-generic-identities-no-db.php`, 41 casos versionats; mirall local PHP 8.4.24 41/41 PASS; **runner de classe completa NO EXECUTAT**. [Dossier del propietari](../../UC-112/43-uc063-generic-signed-identities-2026-10-17.md) quan #852 sigui integrat |
+| CURS, #996 | `RedsysCoursePaymentIntentService.php@f648618e9255a8a7a27aba44d4fe32b8328ff205` | Rebutja bool, float, zeros inicials i overflow abans de lectura legacy. Runner `run-uc063-course-owner-idpag-no-db.php`, 24 casos versionats; mirall PHP 8.4.24 24/24 PASS; **runner de classe completa NO EXECUTAT**. [Dossier del propietari](../../UC-116/16-uc063-course-canonical-idpag-2026-10-17.md) quan #996 sigui integrat |
+| Documentació, #955 | `UC-063/README.md@58be5ee0689378b5ded34c5ad2d1a964d2977199` | Estat actual al començament i històric literal conservat, rebasat selectivament sobre main; **en PR**, no main |
+| Lector status, #976 | `RedsysCoursePaymentStatusService.php@9382c59182d32a516ba325e37f96e893ac961d36` | La còpia obsoleta s'ha substituït dins #976 pel mateix blob del lector de main (#1019). No s'han provat la suite GRUP/worker ni els manifests sencers |
+
+**Integració pendent, no desenvolupament duplicat:** el nucli UC-063 i lector signat estan a main; la frontera HTTP i preflight #1093, el parser genèric #852 i el parser CURS #996 són implementats en PRs diferenciades. En revalidar les candidates sobre main nou, preservar els guards fiscals/bancaris de main i no copiar la branca #852/#996 sencera sense conciliació dels fitxers additius. L'ordre de revisió recomanat és #1093, la correcció selectiva pròpia de #852 i #996 sota els seus propietaris i l'índex #955; #976 ha de mantenir la paritat del lector com a dependència de GRUP.
+
+**Proves ajornades per acord:** MySQL dues sessions, fonts bancàries i callbacks signats reals, settlement, HMAC HTTPS, hosting, AEAT, PDF/SMTP i desplegament. Les proves preparades són codi, no certificació d'entorn. No s'ha executat cap merge, DDL, flags, FTP ni migració.
