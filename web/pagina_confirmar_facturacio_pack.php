@@ -65,6 +65,7 @@ try {
         // before a PAY page can display confirmation/nonce.
         $declaredPayerName = $_POST['payer_name'] ?? null;
         if (!is_string($declaredPayerName)
+            || !is_string($_POST['payer_document'] ?? null)
             || preg_match('/[^\p{Z}\p{C}]/u', trim($declaredPayerName)) !== 1) {
             throw new RuntimeException('PACK_DECLARED_PAYER_INVALID');
         }
