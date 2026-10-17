@@ -139,6 +139,10 @@ $db->bindingTablePresent=false;
 $refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'101',str_repeat('2',64)),
     'COURSE_ACCESS_UNAVAILABLE');
 $db->bindingTablePresent=true;
+$db->bindingEngine='MyISAM';
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'101',str_repeat('0',64)),
+    'UC107_RECOVERY_AUDIT_UNAVAILABLE');
+$db->bindingEngine='InnoDB';
 $refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p2,'101',str_repeat('3',64)),
     'COURSE_ACCESS_UNAVAILABLE');
 $refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'01',str_repeat('4',64)),
@@ -182,11 +186,14 @@ $refuse(fn()=>Uc107ConfirmationRecovery::forSecretary(
     $db,'103','staff.one',['SECRETARIA'],'CASE-01',true,str_repeat('c',64)),
     'UC107_RECOVERY_AUDIT_UNAVAILABLE');
 $db->failAuditInsert=false;
+// Secretaria never depends on a Moodle binding, including its engine.
+$db->bindingEngine='MyISAM';
 $secretary=Uc107ConfirmationRecovery::forSecretary(
     $db,'103','staff.one',['SECRETARIA'],'CASE-01',true,str_repeat('d',64));
 $check(Uc107ConfirmationTokenV2::decode(
     (string)parse_url($secretary,PHP_URL_FRAGMENT),$key,'COURSE')===103,
     'secretary can verify an original enrollment without a Moodle binding');
+$db->bindingEngine='InnoDB';
 $last=end($db->audits);
 $check($last['actor']==='staff.one' && $last['reference']==='CASE-01'
     && $last['channel']==='SECRETARIA','secretary independent role and audit');

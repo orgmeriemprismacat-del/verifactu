@@ -11,6 +11,7 @@ class mysqli
     public string $masterKey = 'fixture-only-master-key-for-uc107-v2';
     public ?string $auditEngine = 'InnoDB';
     public ?string $enrollmentEngine = 'InnoDB';
+    public ?string $bindingEngine = 'InnoDB';
     public bool $failAuditInsert = false;
     public int $transactionStarts = 0;
     private ?array $snapshot = null;
@@ -70,6 +71,10 @@ class mysqli_stmt
                 $this->rows[]=['uc107_confirmation_reissue_audit',$this->db->auditEngine];
             if ($this->db->enrollmentEngine !== null)
                 $this->rows[]=['inscripcions',$this->db->enrollmentEngine];
+            if (str_contains($s,'uc106_campus_enrollment_binding')
+                && $this->db->bindingTablePresent && $this->db->bindingEngine !== null) {
+                $this->rows[]=['uc106_campus_enrollment_binding',$this->db->bindingEngine];
+            }
         } elseif ($s===Uc106VerifiedCampusAccess::CONFIRMATION_SQL . "\nFOR UPDATE") {
             // Lock-aware verified binding. Principal ownership is based on
             // stable Moodle origin and account ID, NOT the legacy WEB owner.
