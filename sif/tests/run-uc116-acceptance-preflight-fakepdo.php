@@ -19,7 +19,7 @@ final class FakeSifPdo extends \PDO {
             'STORAGE_STATUS'=>'READY','CONTENT_HASH'=>str_repeat('a',64),
             'DELETED_AT'=>null,'DELETION_PROOF_HASH'=>null,'SOURCE_TYPE'=>'UC116_DOC','SOURCE_ID'=>'42','CLASSIFICATION'=>'NON_BILLABLE',
             'UUID_INTENT'=>null,'UUID_FACTURA'=>null,'WORK_STATUS'=>'AWAITING_RECONFIRMATION',
-            'WORK_REQUEST'=>'UC116:review:abcdef','PARTY_KEY'=>$key] ], 'effects'=>false];
+            'WORK_REQUEST'=>'UC116:review:abcdef','PARTY_KEY'=>$key] ], 'effects'=>false,'active_evidence'=>1];
     }
     public function inTransaction():bool{return $this->tx;}
     public function beginTransaction():bool{$this->tx=true;return true;}
@@ -33,11 +33,17 @@ final class FakeSifStmt extends \PDOStatement {
     public function execute(?array $params=null):bool{
         $this->data=[];
         if(str_contains($this->sql,'FROM discount_validation v'))$this->data=$this->db->state['rows'];
+        elseif(str_contains($this->sql,'SELECT COUNT(*) FROM discount_evidence')) {
+            $this->data=[['COUNT(*)'=>$this->db->state['active_evidence']]];
+        }
         elseif(str_contains($this->sql,'FROM redsys_payment_intent')||str_contains($this->sql,'FROM commercial_operation WHERE')||str_contains($this->sql,'FROM factura_linia')) {
             $this->data=$this->db->state['effects']?[['UUID'=>'exists']]:[];
         }else throw new \RuntimeException('Unexpected SQL');return true;
     }
     public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,...$args):array{return $this->data;}
+    public function fetchColumn(int $column=0):mixed {
+        $row=array_shift($this->data);return is_array($row)?array_values($row)[$column]??false:false;
+    }
     public function fetch(int $mode=\PDO::FETCH_DEFAULT,int $cursorOrientation=\PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed {
         return array_shift($this->data)?:false;
     }
@@ -75,6 +81,7 @@ foreach ([
 $d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
 $d->state['rows'][0]['DELETED_AT']='2027-01-16 15:01:00';
 $d->state['rows'][0]['DELETION_PROOF_HASH']=str_repeat('b',64);
+$d->state['active_evidence']=0;
 ok($srv->check($d,42,710,$id,$request,$party)['eligible']===true,
     'deleted evidence with verified tombstone retains reviewed denial');
 $d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
@@ -85,6 +92,17 @@ $d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
 $d->state['rows'][0]['DELETED_AT']=null;
 $d->state['rows'][0]['DELETION_PROOF_HASH']=str_repeat('b',64);
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'missing deletion timestamp');
+$d=new FakeSifPdo();$d->state['active_evidence']=2;
+deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'two active evidence versions');
+$d=new FakeSifPdo();$d->state['active_evidence']=0;
+deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'READY evidence absent');
+$d=new FakeSifPdo();$d->state['active_evidence']='invalid';
+deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'invalid evidence count');
+$d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
+$d->state['rows'][0]['DELETED_AT']='2027-01-16 15:01:00';
+$d->state['rows'][0]['DELETION_PROOF_HASH']=str_repeat('b',64);
+$d->state['active_evidence']=1;
+deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'deleted reviewed proof with another live version');
 $d=new FakeSifPdo();$d->state['effects']=true;
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'refuse economic effects');
 foreach(['bad','00000000-0000-0000-0000-000000000000'] as $invalid){

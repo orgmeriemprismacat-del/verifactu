@@ -49,6 +49,22 @@ final class DiscountEvidenceAcceptancePreflight
                         || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1))) {
                 throw SifException::conflict('UC116 documentary custody proof is inconsistent.');
             }
+            // A decision cannot be accepted while an unreviewed newer proof
+            // or another active version competes with the selected evidence.
+            // The historical deleted version is valid only with no live copy
+            // remaining in this validation case.
+            $versions = $db->prepare(
+                'SELECT COUNT(*) FROM discount_evidence '
+                . 'WHERE UUID_VALIDATION=? AND DELETED_AT IS NULL'
+            );
+            $versions->execute([$validation]);
+            $active = $versions->fetchColumn();
+            if (!is_int($active) && (!is_string($active) || !ctype_digit($active))) {
+                throw SifException::conflict('UC116 active evidence count is unavailable.');
+            }
+            if ((int) $active !== ($status === 'READY' ? 1 : 0)) {
+                throw SifException::conflict('UC116 evidence versions require reconciliation.');
+            }
             if ($row['VALIDATION_STATUS'] !== 'REJECTED'
                 || !in_array((string)($row['STORAGE_STATUS']??''),['READY','DELETED'],true)
                 || empty($row['VALIDATED_AT']) || empty($row['VALIDATED_BY'])
