@@ -7,6 +7,7 @@ header('X-Content-Type-Options: nosniff');
 // they only expose the authenticated same-origin UC106 payment navigation.
 $uc106ShellEnv = getenv('SIF_ENV');
 $configOk = false;
+$uc106ModernStatus = null;
 if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
     // The standalone course shell is read-only. A POST/PUT must not bootstrap
     // Moodle or fall through to the historical serialized-session handler.
@@ -15,7 +16,7 @@ if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
         header('Allow: GET');
     } else {
         require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';
-        $configOk = Uc106StudentShellAuth::authenticated();
+        $configOk = Uc106StudentShellAuth::authenticated($uc106ModernStatus);
     }
 } elseif ($uc106ShellEnv === 'production' || $uc106ShellEnv === false || $uc106ShellEnv === '') {
     require __DIR__ . '/../config.php';
@@ -34,6 +35,18 @@ if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)
 }
 
 if (!$configOk) {
+    // A missing private code root, wrong campus origin, disabled service or
+    // unknown SIF_ENV is not an authentication problem. Do not trap an
+    // enrolled student in repeated login attempts.
+    if ($uc106ShellEnv !== false && $uc106ShellEnv !== ''
+        && $uc106ShellEnv !== 'production' && $uc106ModernStatus !== 401) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('No es poden consultar els cursos. Contacta amb secretaria.');
+    }
+    if ($uc106ModernStatus === 401) {
+        http_response_code(401);
+    }
 	?>
 	<script>window.location.href = "/login"</script>
 	<?php
