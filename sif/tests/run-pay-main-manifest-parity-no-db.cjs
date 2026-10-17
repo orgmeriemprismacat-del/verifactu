@@ -127,8 +127,8 @@ function execute() {
       ['declared original PHP is not reported missing',
         missingRuntime(['src/A.php'], base.sifFiles).length === 0],
       ['candidate may safely include a reviewed source absent from the main manifest',
-        missingRuntime(['src/New.php'], base.sifFiles).length === 1
-        && missingRuntime(['src/New.php'], plus.sifFiles).length === 0],
+        missingRuntime(['src/C.php'], base.sifFiles).length === 1
+        && missingRuntime(['src/C.php'], plus.sifFiles).length === 0],
       ['candidate must still block any undeclared main runtime file',
         missingRuntime(['src/New.php'], base.sifFiles).length === 1],
       ['real main git tree filter checks only SIF PHP/SQL',
