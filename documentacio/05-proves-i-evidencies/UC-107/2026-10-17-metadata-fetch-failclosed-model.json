@@ -8,7 +8,7 @@
   "candidate": {
     "branch": "fix/uc107-inno-db-metadata-fetch-failclosed-20261017",
     "source_blob": "b8c109e52c3cbae7d40be456da94e757b2958f58",
-    "test_blob": "2dac21789798f9a628425a63da17190eb9b47256",
+    "test_blob": "b6071b20e1050c81ba37c0237f2ffdcf9f3ddf7c",
     "source": "web/inc/Uc107ConfirmationRecovery.php",
     "test": "web/tests/uc107_recovery_engine_fetch_failclosed_offline_test.php"
   },
@@ -39,7 +39,7 @@
   },
   "native_github_test": {
     "state": "COMMITTED / PREPARED, NOT EXECUTED ON A COMPLETE CHECKOUT",
-    "purpose": "invoke the actual private class guard by reflection using a synthetic mysqli model, and assert no transaction/audit on uncertain metadata",
+    "purpose": "invoke the actual private class guard by reflection using a synthetic mysqli model, and assert no transaction/audit on uncertain metadata; portal no-token on failed fetch and null-engine rejection",
     "ci": "not accredited"
   },
   "deferred": {
