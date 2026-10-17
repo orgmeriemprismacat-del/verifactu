@@ -9,7 +9,7 @@
   "exact_git_blobs": {
     "intranet-alumne/inc/Uc106StudentShellAuth.php": "9e8cf00d8b4a608aed8431c81911007eb1669a9e",
     "intranet-alumne/tests/uc106_shell_auth_status_no_db.php": "d3ebc95d00d0e235b4d02ef2d1fe925ff72992d8",
-    "intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php": "0b69dda61e0a5a76ca56fcc573a2626be69a1904",
+    "intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php": "f15613a468e8a559c52851c486497ea0ee9f4a72",
     "intranet-alumne/tests/uc107_private_php_boundary_test.py": "6c32dfaaf76ca9b41653191e719c05e27e0791af"
   },
   "results": [
@@ -45,7 +45,7 @@
       "status": "PASS",
       "checks": 43,
       "failures": 0,
-      "coverage": "actual HTTP recovery entrypoint in PHP subprocesses, POST/session/sesskey, GET/PUT/DELETE and cross-site prebootstrap, missing helper/root/dependency, public helper symlink with non-executed marker"
+      "coverage": "actual HTTP recovery entrypoint in PHP subprocesses, POST/session/sesskey, GET/PUT/DELETE and cross-site prebootstrap, missing helper/root/dependency, public helper symlink with non-executed marker; includes exact previously realpath-validated targets instead of unchecked paths"
     },
     {
       "command": "php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php with baseline Uc106StudentShellAuth.php blob 2011221a34cd53643c4a2478e5c535342dcf2477",
