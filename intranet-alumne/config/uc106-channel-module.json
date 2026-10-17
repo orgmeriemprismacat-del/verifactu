@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 13,
+  "version": 14,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -100,7 +100,8 @@
     "UC106/33b: four canonical PHP public entrypoints ran natively from byte-identical GitHub blobs against PHP file symlinks resolving to public trap files: 36 PASS, no target execution; this is only synthetic local testing, not a host acceptance.",
     "SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02: former VERIFIED binding/read metadata is historical only. The original Moodle.username matches numeric WEB.inscripcions.USUARI automatically; Secretary never manually approves or links student accounts. No new UC106 table/grants/backfill are required.",
     "UC106/34: #1133 MERGED a main (977504c188ea3f3a19ee8bb8a6fb0249da85d195). La identitat Moodle.username = WEB.inscripcions.USUARI i el lock original UC107 són canònics; dades d'entorn, SMTP, SIF, hosting i activacions NO verificades.",
-    "UC106/35 (18/10/2026): guards addicionals en branca NO FUSIONADA: Uc106StudentShellAuth.php i obtenirUrlConfirmacio.php rebutgen symlinks individuals a PHP públic i fan preflight abans de PHP Moodle; proves natives sintètiques 29 PASS shell + 43 PASS UC107 i regressió negativa del blob previ. Consulteu UC-106/35 i evidència 2026-10-18; no implica deploy/flag/DDL/E2E."
+    "UC106/35 (18/10/2026): guards addicionals en branca NO FUSIONADA: Uc106StudentShellAuth.php i obtenirUrlConfirmacio.php rebutgen symlinks individuals a PHP públic i fan preflight abans de PHP Moodle; proves natives sintètiques 29 PASS shell + 43 PASS UC107 i regressió negativa del blob previ. Consulteu UC-106/35 i evidència 2026-10-18; no implica deploy/flag/DDL/E2E.",
+    "UC106/36 (18/10/2026): #1141 DRAFT sense merge afegeix DocumentRoot complet del host a shell Moodle, pàgina de pagaments, dos AJAX de PAY, Secretaria i V2 UC107; es preserva comprovació del subarbre públic si DocumentRoot falta en CLI. 7 + 19 comprovacions natives executades en fixtures locals de dos PHP amb hashes Git exactes; suites repo noves publicades però no reexecutades. Vegeu UC-106/36 i evidència JSON; no GO/DDL/FTP/flags/E2E."
   ],
   "integrated_course_access": [
     {
@@ -307,7 +308,30 @@
     "fallback_to_legacy_checkout": false,
     "real_php_sentinel_test": "intranet/tests/uc106_private_symlink_runtime_test.py",
     "real_php_sentinel_local_status": "36_PASS_OFFLINE_NO_DB",
-    "runtime_host_verified": false
+    "runtime_host_verified": false,
+    "host_document_root_extension": {
+      "state": "PR_1141_ONLY_NOT_IN_MAIN",
+      "paths": [
+        "intranet-alumne/inc/Uc106StudentShellAuth.php",
+        "intranet-alumne/pagaments-cursos.php",
+        "intranet-alumne/ajax/cursos/obtenirUrlPagament.php",
+        "intranet-alumne/ajax/cursos/contextPagament.php",
+        "intranet/enllac-pagament-curs.php",
+        "intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php"
+      ],
+      "decision": "DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02_UNCHANGED",
+      "policy": "IF_HTTP_DOCUMENT_ROOT_CONFIGURED_REALPATH_MUST_RESOLVE_AND_NEITHER_CODE_ROOT_NOR_REQUIRED_PRIVATE_PHP_MAY_RESOLVE_UNDER_IT",
+      "requires_host_validation": true,
+      "regressions_prepared": [
+        "intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+        "intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py",
+        "intranet-alumne/tests/uc107_private_php_boundary_test.py",
+        "intranet-alumne/tests/course_payment_secretary_runtime_test.php"
+      ],
+      "local_native_targeted_php_exact_blobs": "7_SHELL_AND_19_V2_PASS",
+      "repo_runners_new_revision": "NOT_EXECUTED",
+      "runtime_host_verified": false
+    }
   },
   "secretary_cli_release_preflight": {
     "status": "IMPLEMENTED_SOURCE_NOT_EXECUTED_ON_REAL_HOST",
