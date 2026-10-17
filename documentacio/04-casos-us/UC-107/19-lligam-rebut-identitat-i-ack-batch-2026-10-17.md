@@ -883,25 +883,25 @@ NO DEPLOY, NO FLAGS.**
 ## Preflight executiu WEB-DEV/WEB-PRE sense efectes
 
 **Script nou preparat, no executat:**
-\`web/scripts/preflight-uc107-readonly.php\`.
+`web/scripts/preflight-uc107-readonly.php`.
 
-És un CLI tancat fora de \`SIF_ENV=development\` / \`preproduction\`
-i dels esquemes \`web_dev\` / \`web_pre\`, amb
-\`WebDatabaseConfig\` i connexió \`mysqli\` no persistent.
-Només consulta les metadades del mateix \`DATABASE()\`,
-\`@@autocommit\`, \`information_schema.TABLES\`,
-\`COLUMNS\` i \`STATISTICS\`, i verifica per \`SELECT EXISTS\`
-la inicialització del comptador \`idpag_sequence\`,
+És un CLI tancat fora de `SIF_ENV=development` / `preproduction`
+i dels esquemes `web_dev` / `web_pre`, amb
+`WebDatabaseConfig` i connexió `mysqli` no persistent.
+Només consulta les metadades del mateix `DATABASE()`,
+`@@autocommit`, `information_schema.TABLES`,
+`COLUMNS` i `STATISTICS`, i verifica per `SELECT EXISTS`
+la inicialització del comptador `idpag_sequence`,
 sense recuperar-ne el valor. Els quatre elements de la
 frontera acadèmica i de pagament han de ser InnoDB:
-\`inscripcions\`, \`uc107_enrollment_receipt\`,
-\`course_enrollment_attempt_journal\` i \`idpag_sequence\`.
+`inscripcions`, `uc107_enrollment_receipt`,
+`course_enrollment_attempt_journal` i `idpag_sequence`.
 Comprova les columnes esperades i l'índex primari
-**d'una sola columna** sobre \`REQUEST_HASH\` i \`ATTEMPT_ID\`.
+**d'una sola columna** sobre `REQUEST_HASH` i `ATTEMPT_ID`.
 
 La recuperació V2 informa separadament de
-\`uc107_confirmation_reissue_audit\` i
-\`uc106_campus_enrollment_binding\`, també en InnoDB
+`uc107_confirmation_reissue_audit` i
+`uc106_campus_enrollment_binding`, també en InnoDB
 si algun dia s'autoritza activar-la. Amb flag
 OFF, un esquema encara absent **no es declara compatible
 per a una activació futura**: l'script informa
@@ -911,19 +911,34 @@ propietat de #1054/#1055 ni els guards fiscals UC-019.
 
 La sortida és JSON de booleans, sense credencials,
 DNI, IDPAG, tokens, rows individuals ni stack traces.
-\`schema_compatible_for_deferred_core_tests\` és
+`schema_compatible_for_deferred_core_tests` és
 només una **observació de metadades**, no una certificació
 de l'entorn: per contracte,
-\`execute_final_tests\`, \`activate_recovery_flag\`,
-\`apply_migrations\`, \`deploy_or_merge\` i
-\`real_payment_or_fiscal_operations\` es mantenen
-**sempre a false**. L'\`@@autocommit=1\` de la sessió
+`execute_final_tests`, `activate_recovery_flag`,
+`apply_migrations`, `deploy_or_merge` i
+`real_payment_or_fiscal_operations` es mantenen
+**sempre a false**. L'`@@autocommit=1` de la sessió
 inspectora tampoc no certifica la transacció real
 del writer.
 
 La regressió estructural
-\`web/tests/uc107_preflight_schema_contract_test.cjs\`
+`web/tests/uc107_preflight_schema_contract_test.cjs`
 queda versionada i **NO EXECUTADA**. L'execució futura
 d'aquest preflight és una comprovació operativa
 per a l'equip amb el hosting i les migracions
 autoritzats, no un mecanisme d'aplicar-les.
+
+### Compleció del preflight de claus úniques V2
+
+El preflight comprova també que l'auditoria de reemissió
+`uc107_confirmation_reissue_audit` disposi d'una clau
+**única d'una sola columna sobre REQUEST_HASH**, per
+evitar replays de sol·licituds signades. Igualment exigeix
+la clau primària única `ENROLLMENT_ID` de
+`uc106_campus_enrollment_binding` i les columnes
+d'ID Moodle, origen i verificació previstes per la DDL.
+No valida ni activa cap vinculació de persona: aquesta
+continua sent responsabilitat dels fronts UC-106
+(#1054) i UC-107 V2 (#1055) i les proves finals.
+El contracte font del preflight queda actualitzat;
+**no s'ha executat ni el script PHP ni el test Node**.

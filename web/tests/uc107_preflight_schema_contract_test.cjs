@@ -41,6 +41,21 @@ has('all four core tables must be InnoDB', "required_tables_innodb");
 has('required academic and receipt columns are inspected', "'INSC CURS','IDPAG'");
 has('request hash must be a single-column PRIMARY', "=== ['REQUEST_HASH']");
 has('UC106 attempt id must be single-column PRIMARY', "=== ['ATTEMPT_ID']");
+has('recovery audit request hash is unique alone',
+    "in_array(['REQUEST_HASH'], $auditIndexes, true)");
+has('Moodle binding has unique enrollment primary key',
+    "=== ['ENROLLMENT_ID']");
+has('V2 audit columns checked',
+    "'REQUEST_HASH', 'CHANNEL', 'ENROLLMENT_ID', 'TOKEN_SHA256'");
+has('binding verification metadata fields checked',
+    "'VERIFICATION_REF_SHA256', 'VERIFIED_AT'");
+has('required future recovery columns checked',
+    "'recovery_columns_present' => false");
+has('recovery fingerprint must be unique',
+    "'recovery_audit_request_hash_unique' => false");
+has('recovery binding ID must be unique',
+    "'campus_binding_enrollment_id_unique' => false");
+
 has('checks initialization without reading counter number', "SELECT EXISTS(SELECT 1 FROM idpag_sequence WHERE ID=1)");
 has('unknown schema metadata fails closed', 'PREFLIGHT_TABLE_RESULT_INVALID');
 has('non-ASCII database contents are never printed', "'checks' => $checks");

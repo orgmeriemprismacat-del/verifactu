@@ -153,17 +153,25 @@ la descriu InnoDB. La DDL versionada no
 
 ## Preflight específic UC-107 — pendent de l'equip DEV/PRE
 
-Abans d'\`UC107-FIN-01..17\`, un operador podrà executar
-\`php web/scripts/preflight-uc107-readonly.php\`
+Abans d'`UC107-FIN-01..17`, un operador podrà executar
+`php web/scripts/preflight-uc107-readonly.php`
 en un entorn WEB-DEV/PRE aïllat, després de validar
 secrets i connexions del hosting, sense activar flags ni
 aplicar cap DDL. Guardar només el JSON de booleans,
 amb HEAD del codi i entorn. Verificar que les quatre
 taules essencials són InnoDB, que hi ha la clau primària
-de \`REQUEST_HASH\` i \`ATTEMPT_ID\`, i que el comptador
-\`idpag_sequence\` s'ha inicialitzat.
+de `REQUEST_HASH` i `ATTEMPT_ID`, i que el comptador
+`idpag_sequence` s'ha inicialitzat.
 La comprovació d'imports / màxim IDPAG continua sent
 responsabilitat del preflight d'UC-014; la titularitat
 Moodle i el journal d'auditoria V2 es validen
 separadament segons #1054/#1055.
 **NO EXECUTAR EN AQUESTA FASE.**
+
+La comprovació de metadades UC107 inclou també les claus
+úniques de `REQUEST_HASH` per al reissue V2 i
+`ENROLLMENT_ID` per al binding Moodle, a més
+de les columnes de verificació. Un flag de recuperació
+OFF no és evidència que les taules estiguin preparades;
+cal verificar-les abans de qualsevol cutover autoritzat.
+**Pendent de proves finals, no executar ara.**
