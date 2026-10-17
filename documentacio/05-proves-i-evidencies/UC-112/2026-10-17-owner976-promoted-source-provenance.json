@@ -1,0 +1,330 @@
+{
+  "schema": "uc112_selected_main_provenance/v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_ref": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+  "owner_branch": "integration/uc016-grup-unificat-20261016",
+  "owner_head_when_verified": "fd4b976e71f6d2899a78967ce4f5f9d679c906d4",
+  "before_owner_head": "414ec384ecd249a23ab35f69f3fc0680e4f7607b",
+  "changes": [
+    {
+      "commit": "8d603746d62ee4ea835a101c2a6b3a9d404673bc",
+      "scope": "37 missing integrated sources + 1 existing stale source + release manifest declaration"
+    },
+    {
+      "commit": "f774964ffa801b2a1c53cb2b1807102458fd8399",
+      "scope": "5 PAY/WEB configs, builder, and clean release guide"
+    },
+    {
+      "commit": "1aea3a90b903bbb664fef62bfb8dc927887795f5",
+      "scope": "copy builder synthetic regression test already on main"
+    },
+    {
+      "commit": "fd4b976e71f6d2899a78967ce4f5f9d679c906d4",
+      "scope": "wire real builder synthetic tests to CI without deployment"
+    }
+  ],
+  "counts": {
+    "runtime_missing_before": 37,
+    "replaced_outdated": 1,
+    "already_identical_but_undeclared": 1,
+    "total_manifest_entries_restored": 39,
+    "additional_configuration_files": 5,
+    "manifest_file": 1,
+    "pinned_blob_records": 45,
+    "sif": 900,
+    "web": 124,
+    "web_runtime": 650,
+    "web_dependencies": 72
+  },
+  "static_checks": {
+    "complete_source_file_closure": true,
+    "zero_missing_manifest_paths": true,
+    "main_and_owner_git_blob_equality_all_records": true,
+    "release_guide_no_conflict_markers": true,
+    "real_builder_fixtures_versioned_but_not_executed_here": true
+  },
+  "records": [
+    {
+      "path": "sif/public/api/redsys/group-status.php",
+      "expected_main_blob": "29f33a692cce3117b655f026664dfab32a6a7eab",
+      "candidate_blob": "29f33a692cce3117b655f026664dfab32a6a7eab",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/scripts/inspect-redsys-callback-queue.php",
+      "expected_main_blob": "e0e9556538a91e16c0ff654bcc7d70c7bfaa4119",
+      "candidate_blob": "e0e9556538a91e16c0ff654bcc7d70c7bfaa4119",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/scripts/verify-redsys-callback-queue-health.php",
+      "expected_main_blob": "54eed805c12b96a0ea3f6350096c9a80ded28aee",
+      "candidate_blob": "54eed805c12b96a0ea3f6350096c9a80ded28aee",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentStatusPolicy.php",
+      "expected_main_blob": "c9da60731f04b506e80a79597d4a5d96ba1a239a",
+      "candidate_blob": "c9da60731f04b506e80a79597d4a5d96ba1a239a",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentStatusService.php",
+      "expected_main_blob": "8b7869c954929de2b16b08ffc833a63ede771bf7",
+      "candidate_blob": "8b7869c954929de2b16b08ffc833a63ede771bf7",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/NotificationMailComposer.php",
+      "expected_main_blob": "c8ad90a5baa7cc733ff46ea0107070e6fe56f980",
+      "candidate_blob": "c8ad90a5baa7cc733ff46ea0107070e6fe56f980",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/NotificationMailTransportInterface.php",
+      "expected_main_blob": "7c84e0c7ea65c37d17a8d1983c793fe040868392",
+      "candidate_blob": "7c84e0c7ea65c37d17a8d1983c793fe040868392",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/NotificationManualAcceptanceReconciliationService.php",
+      "expected_main_blob": "07c191abbc1aeaea867fb340587d0d862d55bb8c",
+      "candidate_blob": "07c191abbc1aeaea867fb340587d0d862d55bb8c",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/NotificationPhpMailerTransport.php",
+      "expected_main_blob": "85d7f8b3ae4a8b3bcd82d3f661ca4714958cff10",
+      "candidate_blob": "85d7f8b3ae4a8b3bcd82d3f661ca4714958cff10",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/NotificationPreSendRetryService.php",
+      "expected_main_blob": "7c232979dfbd88e6de302f04335f46a32dc8fee6",
+      "candidate_blob": "7c232979dfbd88e6de302f04335f46a32dc8fee6",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/PrivatePaymentNotificationWorker.php",
+      "expected_main_blob": "a8010159691ac8535b056471772ad7f711c0dd4f",
+      "candidate_blob": "a8010159691ac8535b056471772ad7f711c0dd4f",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/scripts/run-payment-notifications.php",
+      "expected_main_blob": "97380ad456a3082632f93f93e4121efb3f856c34",
+      "candidate_blob": "97380ad456a3082632f93f93e4121efb3f856c34",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/scripts/process-usoc-secretary-notifications.php",
+      "expected_main_blob": "394d11f4046a427fe13e81c0afae2ff5ea872c0b",
+      "candidate_blob": "394d11f4046a427fe13e81c0afae2ff5ea872c0b",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryDenialOffer.php",
+      "expected_main_blob": "c43f802bcdf531b5dfb4db2966ceff61c3a2d3e4",
+      "candidate_blob": "c43f802bcdf531b5dfb4db2966ceff61c3a2d3e4",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryLegacyWriter.php",
+      "expected_main_blob": "67194b5ee63187416bc172cad8b4fd7e90a2aa0c",
+      "candidate_blob": "67194b5ee63187416bc172cad8b4fd7e90a2aa0c",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNoticeDeliverySource.php",
+      "expected_main_blob": "118f865ae2273b2ce782284743c0194dfc686f79",
+      "candidate_blob": "118f865ae2273b2ce782284743c0194dfc686f79",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationPlan.php",
+      "expected_main_blob": "b1023a7746e9e00e72ae42f2018832bcedde9231",
+      "candidate_blob": "b1023a7746e9e00e72ae42f2018832bcedde9231",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationService.php",
+      "expected_main_blob": "48b214c4d6fec2e82b795c099d124625a32e3008",
+      "candidate_blob": "48b214c4d6fec2e82b795c099d124625a32e3008",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryPaymentAccessService.php",
+      "expected_main_blob": "001335e7ad60f65cc0d47dcd07d4007d7c6704a0",
+      "candidate_blob": "001335e7ad60f65cc0d47dcd07d4007d7c6704a0",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryValidationService.php",
+      "expected_main_blob": "1c7e5ddf840fb32665fc0f2291ed305a92c56f42",
+      "candidate_blob": "1c7e5ddf840fb32665fc0f2291ed305a92c56f42",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/src/Service/RedsysGenericIntentSourceGuard.php",
+      "expected_main_blob": "5094e460c066267700684370f57664d29baa756e",
+      "candidate_blob": "5094e460c066267700684370f57664d29baa756e",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/ajax/uc107ConfirmationRecoveryInternal.php",
+      "expected_main_blob": "6d647bb51e0261b0928a44315c63b3834e1508bb",
+      "candidate_blob": "6d647bb51e0261b0928a44315c63b3834e1508bb",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/RedsysGroupIntentSourceIdGuard.php",
+      "expected_main_blob": "efd2a51a5e38893acb36ce6ebc3e9b64dd402264",
+      "candidate_blob": "efd2a51a5e38893acb36ce6ebc3e9b64dd402264",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/PersonalPromotionPreview.php",
+      "expected_main_blob": "4920c1e78f6022916cca0e6afdea6553ae3a1a31",
+      "candidate_blob": "4920c1e78f6022916cca0e6afdea6553ae3a1a31",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentMutex.php",
+      "expected_main_blob": "146fc9740fda721c278623a183ce2c4e87d4ff33",
+      "candidate_blob": "146fc9740fda721c278623a183ce2c4e87d4ff33",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+      "expected_main_blob": "c69f916e4f1f1643da1b1f447ecaac2ea40d7d01",
+      "candidate_blob": "c69f916e4f1f1643da1b1f447ecaac2ea40d7d01",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentWriteScope.php",
+      "expected_main_blob": "a9acbb90964046f2c0ce3380ddb7f3797bc34b8c",
+      "candidate_blob": "a9acbb90964046f2c0ce3380ddb7f3797bc34b8c",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentBatchScope.php",
+      "expected_main_blob": "41441a42aae9e2575790e2750c1b0952839239c4",
+      "candidate_blob": "41441a42aae9e2575790e2750c1b0952839239c4",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentReceipt.php",
+      "expected_main_blob": "c8675ba4c111046e8d03008df975a18f18c6980d",
+      "candidate_blob": "c8675ba4c111046e8d03008df975a18f18c6980d",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc107ConfirmationTokenV2.php",
+      "expected_main_blob": "0d5a10e46a992c3f704a15b125be42806b70ce77",
+      "candidate_blob": "0d5a10e46a992c3f704a15b125be42806b70ce77",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc107ConfirmationRecovery.php",
+      "expected_main_blob": "4804d69a4027697632a53b3d85a0e395342eabd1",
+      "candidate_blob": "4804d69a4027697632a53b3d85a0e395342eabd1",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc107RecoverySignedProtocol.php",
+      "expected_main_blob": "3b4c45b6fb45566b6b0b4d95d24dd571c9e94169",
+      "candidate_blob": "3b4c45b6fb45566b6b0b4d95d24dd571c9e94169",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc107RecoveryPrivateClient.php",
+      "expected_main_blob": "d9bed05e7176f02995664471981421358d65b2a2",
+      "candidate_blob": "d9bed05e7176f02995664471981421358d65b2a2",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc106EnrollmentAttemptJournal.php",
+      "expected_main_blob": "152acea30c1039ec1899fdbba11da158d59d48a1",
+      "candidate_blob": "152acea30c1039ec1899fdbba11da158d59d48a1",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/js1619773569/uc107-request.js",
+      "expected_main_blob": "dc5745df84a2f000280a2bcab0188ae09fa54811",
+      "candidate_blob": "dc5745df84a2f000280a2bcab0188ae09fa54811",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/ExistingCoursePaymentAccess.php",
+      "expected_main_blob": "6fbe049fec621fd87de5ddac582b6bf79a75b65c",
+      "candidate_blob": "6fbe049fec621fd87de5ddac582b6bf79a75b65c",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/Uc106VerifiedCampusAccess.php",
+      "expected_main_blob": "8bfa6716f21d95dc25ba9ccb67693c07aa7792c9",
+      "candidate_blob": "8bfa6716f21d95dc25ba9ccb67693c07aa7792c9",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/PrismaPayUrls.php",
+      "expected_main_blob": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
+      "candidate_blob": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "web/inc/UsocFinancingTariff.php",
+      "expected_main_blob": "c49136b1f288b1dbbbefcf2807ff50efd02b5542",
+      "candidate_blob": "c49136b1f288b1dbbbefcf2807ff50efd02b5542",
+      "category": "promoted_runtime_dependency"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "expected_main_blob": "7ef852d19c981e2e16c3818de5559513c7fc1fb7",
+      "candidate_blob": "7ef852d19c981e2e16c3818de5559513c7fc1fb7",
+      "category": "release_configuration"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.php",
+      "expected_main_blob": "db46b52d5556e8170880f7371b9315edaf8fdd97",
+      "candidate_blob": "db46b52d5556e8170880f7371b9315edaf8fdd97",
+      "category": "release_configuration"
+    },
+    {
+      "path": "sif/config/pay-web-routes.php",
+      "expected_main_blob": "4e671f343de20709d342178a87134da6e835fca5",
+      "candidate_blob": "4e671f343de20709d342178a87134da6e835fca5",
+      "category": "release_configuration"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "expected_main_blob": "9bc90248eafdaf322ee1266475c02448dead046c",
+      "candidate_blob": "9bc90248eafdaf322ee1266475c02448dead046c",
+      "category": "release_configuration"
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md",
+      "expected_main_blob": "f8a966ddfe6a95065aeaa5967c37f4fa6af80908",
+      "candidate_blob": "f8a966ddfe6a95065aeaa5967c37f4fa6af80908",
+      "category": "release_configuration"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "expected_main_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+      "candidate_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+      "category": "release_configuration"
+    }
+  ],
+  "deployment": false,
+  "merge": false,
+  "migration": false,
+  "flags": false,
+  "full_release_built": false,
+  "verified_environment": false,
+  "notes": [
+    "Already integrated in main; no codi-drive or original copied",
+    "Do not treat manifest/source closure as a completed FTP build or acceptance test",
+    "Future modifications to these imported blobs require a fresh main comparison and review, not blind overwrite"
+  ]
+}
