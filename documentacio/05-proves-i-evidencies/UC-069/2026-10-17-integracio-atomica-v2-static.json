@@ -1,0 +1,71 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-069",
+  "branch": "integration/uc069-atomic-v2-chain-20261017",
+  "main_baseline": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "validation_kind": "GitHub source-content assertions and blob equality only; not PHP, MySQL or HTTP execution",
+  "static_results": {
+    "unconditional_503": {
+      "passed": 6,
+      "failed": 0,
+      "entrypoints": [
+        "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+        "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+        "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php",
+        "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php",
+        "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php",
+        "intranet/alumnes-genera-factura-abans-pagar.php"
+      ],
+      "criterion": "503 + unconditional return before authentication or other includes; no env release flag in prelude; staged code follows"
+    },
+    "cross_component_contract": {
+      "passed": 6,
+      "failed": 0,
+      "criteria": [
+        "client contains UC004-V2 and fiscal context including explicit confirmed_fiscal_snapshot",
+        "INTRANET dispatch calls signed preview and confirm methods",
+        "SIF validator checks raw JSON list shape, UC004-V2 and confirmed fiscal snapshot",
+        "command rebuilds acceptance from preview and supplies callback to issuer",
+        "UC004 issuer requires fiscal consent and asserts persisted evidence in the invoice transaction",
+        "repository refers to locked billing_profile_history plus unique sif_audit_event and rejects backfilled replay"
+      ]
+    }
+  },
+  "ci_observed": {
+    "run_id": 38990746937,
+    "workflow": "UC069 integrated atomic V2 offline",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "id": 117272395315,
+        "php": "8.2",
+        "steps": 0,
+        "result": "NO TEST EXECUTION ACCREDITED"
+      },
+      {
+        "id": 117272395538,
+        "php": "8.4",
+        "steps": 0,
+        "result": "NO TEST EXECUTION ACCREDITED"
+      }
+    ],
+    "assessment": "no runner steps; do not classify as passing tests or a reproduced functional defect"
+  },
+  "not_executed": [
+    "native PHP tests on complete checkout",
+    "MySQL8 schema / locks / commit / rollback",
+    "HTTP HMAC and CSRF sessions",
+    "concurrent replay and idempotency",
+    "AEAT/XML/PDF/QR/SMTP",
+    "Redsys",
+    "hosting DEV/PRE/PROD"
+  ],
+  "safe_changes": {
+    "merge_to_main": false,
+    "ddl": false,
+    "release_flag_enabled": false,
+    "deploy": false,
+    "legacy_sources_modified": false,
+    "international_idotro_enabled": false
+  }
+}
