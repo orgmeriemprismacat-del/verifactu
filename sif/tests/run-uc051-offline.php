@@ -8,6 +8,7 @@ if (PHP_SAPI !== 'cli' || !function_exists('proc_open') || !extension_loaded('pd
 }
 $runners = [
     'run-uc051-signature-offline.php',
+    'run-uc051-signed-json-shapes-no-db.php',
     'run-uc051-generic-intent-source-no-db.php',
     'run-uc051-generic-endpoint-no-db.php',
     'run-uc051-generic-error-boundary-no-db.php',
