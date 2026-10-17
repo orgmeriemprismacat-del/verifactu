@@ -64,6 +64,24 @@ $check(PackEnrollmentRequestFingerprint::hash(['nom'=>'A']) !== PackEnrollmentRe
 $check(PackEnrollmentRequestFingerprint::hash(['idPack'=>'01']) !== PackEnrollmentRequestFingerprint::hash(['idPack'=>'1']), 'pack identity string remains literal');
 $check(PackEnrollmentRequestFingerprint::hash(['nom'=>null]) === PackEnrollmentRequestFingerprint::hash([]), 'null remains absent');
 
+// Deterministic 2,000-case scalar differential test against the exact
+// previous production canonicalization. No random seed, DB or network needed.
+$seed = 20261018;
+$next = static function(int $max) use (&$seed): int {
+    $seed = ($seed * 48271) % 2147483647;
+    return $seed % ($max + 1);
+};
+$keys = ['nom','cog','dni','idPack','telf','email','comentaris','perfilAltres','mailing'];
+$values = ['', 'A', '  Àngel  ', "B\r\nC", "D\rE", '000001', '100.00', 'Yes', 'a/b@example.test', 123, false, true, null];
+for ($case = 0; $case < 2000; ++$case) {
+    $request = [];
+    for ($j = 0, $n = $next(10); $j < $n; ++$j) {
+        $request[$keys[$next(count($keys) - 1)]] = $values[$next(count($values) - 1)];
+    }
+    $check(PackEnrollmentRequestFingerprint::hash($request) === $legacyHash($request),
+        'differential scalar fixture ' . $case);
+}
+
 foreach ([
     ['nom' => ['A']], ['nom' => ['B']], ['idPack' => ['42']],
     ['email' => ['a@example.test']], ['perfil' => new stdClass()],
