@@ -118,3 +118,27 @@ S'ha substituït l'autoload reduït i stub locals per còpies **byte a byte idè
 - Històrics amb FK incorrecta queden fail-closed en REVIEW: no corregir-los automàticament, no modificar FK, no fer segon enviament. No es proposa regla fiscal nova; no hi ha cap SUPERADA PER nova.
 
 **Límit:** el nucli de reconciliació queda reforçat a la branca, no al main. Activació de panell i PR propietàries segueixen com a dependències separades. Cap merge, FTP, migració, secret ni canvi de flags. UC NO TANCADA.
+
+
+## 9. Segona continuació 17/10 — contracte terminal històric i prova de cadena congelada
+
+L'endpoint remot i la política de resposta AEAT no canvien. El validador pur AeatTerminalResponseConsistency verifica ara independentment el mapatge STATUS↔RESPONSE_CODE quan aquesta columna és present, i RESPONSE_CSV↔RESPONSE_JSON.csv quan el CSV està informat, fins i tot si un intent històric manca de RESPONSE_JSON.estado_registro. Només si cap d'aquests indicis existeix conserva el contracte anterior per a històric sense camps, sotmès encara a hash/àncora, release, canal, FK i snapshot. No es fabrica cap camp absent. Es manté el mapatge de ResponseParser vigent: Correcto/ACCEPTED, AceptadoConErrores/ACCEPTED_WITH_ERRORS, Incorrecto/REJECTED.
+
+L'extensió dels tests inclou:
+- 15 escenaris purs de terminal, incloent contradiccions de RESPONSE_CODE/CSV en JSON històric incomplet;
+- 12 escenaris purs de la relació exacta cua↔intent↔registre;
+- regressions MySQL als dos conciliadors amb una FK cap a una altra factura vàlida;
+- una regressió MySQL al terminal amb HASH_FACT canviat després de congelar-se el registre;
+- ampliació de la prova terminal MySQL per detectar les dues contradiccions històriques de codi/CSV sense estado_registro.
+
+**Execució nova real PHP 8.4.24:** 15/15 + 12/12 = **27/27 PASS, zero FAIL**, en còpia local amb blobs Git exactes:
+- AeatTerminalResponseConsistency.php: 3f3e129d1d0f878dd7f85636a03e2a4ea03a8253;
+- run-uc009-terminal-response-pure.php: c91c609778f0af9828597c4d4762d9b63e23cf7d;
+- AeatReconciliationRecordGuard.php: 7013a918d3e88a243cc349ab162f8081df12b72f;
+- run-uc009-record-binding-pure.php: 5c45bd17717edc65688b51654dd4826d72779608;
+- autoload.php i SifException.php canònics idèntics als blobs ja consignats.
+Els quatre fitxers de les dues policies i runners han passat php -l. El paquet complet de tests d'integració i l'entorn real segueixen **NO EXECUTATS**.
+
+**Revisió del main durant el lot:** main havia avançat a eedccad53b4b5a67bbdd7dc786590c71ec746fcd. Els dos serveis i els dos tests modificats per la nostra PR conserven els blobs canònics originals en aquest main; no s'ha detectat cap canvi competidor sobre aquestes quatre rutes. Les altres PR UC-009 romanen independents. La divergència històrica de commits s'ha de revalidar abans de fusionar, sense rebase/merge automàtic.
+
+**Criteris que encara són pendents d'evidència:** invocar efectivament les tres regressions MySQL noves, proves positives del servei complet, permisos/HMAC/CSRF de sessió real, CI amb passos executats, certificat i enviament AEAT TEST, stores privats, READ/RECONCILE i identificació d'operador, revisió de les PR propietàries, aprovació de cutover de les dues entrades amb 503. Cap autorització de merge ni desplegament deduïda. Implementació additiva en branca; NO-GO PRE/PROD.
