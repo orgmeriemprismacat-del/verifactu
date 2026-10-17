@@ -11,15 +11,17 @@ final class UC116DiscountSummary
     {
         $id = filter_var($row['ID'] ?? null, FILTER_VALIDATE_INT);
         $idpag = filter_var($row['IDPAG'] ?? null, FILTER_VALIDATE_INT);
-        $type = (string) ($row['TIPUS_DESC'] ?? '');
-        $valid = (string) ($row['VALID_DESC'] ?? '');
+        $type = trim((string) ($row['TIPUS_DESC'] ?? ''));
+        $valid = trim((string) ($row['VALID_DESC'] ?? ''));
         $course = trim((string) ($row['CURS'] ?? ''));
-        if (!$id || $id < 1 || !$idpag || $idpag < 1
-            || !preg_match('/^[0-9]{1,2}$/D', $type)
-            || !in_array($valid, ['0','1','2'], true)
-            || $course === '' || strlen($course) > 80) {
+        // Old enrollments can have NULL IDPAG or unclassified validation.
+        // Show the missing information rather than inventing a new payment
+        // identifier or a SIF decision.
+        if (!$id || $id < 1 || strlen($course) > 80) {
             throw new RuntimeException('UC116_DISCOUNT_WEB_STATE_UNAVAILABLE', 409);
         }
+        $knownType = preg_match('/^[0-9]{1,2}$/D', $type) === 1;
+        $knownStatus = in_array($valid, ['0','1','2'], true);
         $labels = [
             '0' => 'Tarifa ordinària',
             '1' => 'Alumne PrisMa',
@@ -37,13 +39,13 @@ final class UC116DiscountSummary
         // No name, DNI, private evidence URL, document hash, or SIF UUID.
         return [
             'id_insc' => (int) $id,
-            'idpag' => (int) $idpag,
-            'course' => $course,
+            'idpag' => $idpag === false || $idpag === null ? null : (int) $idpag,
+            'course' => $course === '' ? 'Curs no disponible al registre' : $course,
             'edition' => (string) ($row['ANY'] ?? '') . '/' . (string) ($row['MES'] ?? ''),
-            'discount_type' => (int) $type,
-            'discount_label' => $labels[$type] ?? 'Descompte WEB · tipus ' . $type,
-            'validation_status' => (int) $valid,
-            'validation_label' => $states[$valid],
+            'discount_type' => $knownType ? (int) $type : null,
+            'discount_label' => !$knownType ? 'Descompte no classificat al WEB' : ($labels[$type] ?? 'Descompte WEB · tipus ' . $type),
+            'validation_status' => $knownStatus ? (int) $valid : null,
+            'validation_label' => $knownStatus ? $states[$valid] : 'Estat històric no classificat',
             'payable_recorded' => self::amount($row['A_PAGAR'] ?? null),
             'paid_recorded' => self::amount($row['PAGAMENT'] ?? null),
             'source' => 'WEB_INSCRIPCIONS',
