@@ -18,6 +18,7 @@ on:
       - "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php"
       - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
+      - "sif/tests/run-uc087-f01-nif-shape-no-db.php"
       - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
       - "sif/tests/run-pack-multi-recipient-mysql.php"
       - ".github/workflows/uc015-pack-multi-recipient-preflight.yml"
@@ -39,6 +40,7 @@ on:
       - "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php"
       - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
+      - "sif/tests/run-uc087-f01-nif-shape-no-db.php"
       - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
       - "sif/tests/run-pack-multi-recipient-mysql.php"
 
@@ -59,6 +61,7 @@ jobs:
           php -l sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php
           php -l sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php
           php -l sif/tests/run-pack-multi-recipient-no-db.php
+          php -l sif/tests/run-uc087-f01-nif-shape-no-db.php
           php -l sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php
           php -l sif/tests/run-pack-multi-recipient-mysql.php
           php -l sif/src/Service/RedsysPackPaymentIntentService.php
@@ -68,6 +71,10 @@ jobs:
           php -l sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php
       - name: Run pure partition and locked-reader contracts
         run: php sif/tests/run-pack-multi-recipient-no-db.php
+      - name: UC087 official nine-character NIF in multi-recipient consent (no DB)
+        run: |
+          php sif/tests/run-uc087-f01-nif-shape-no-db.php
+          php -n sif/tests/run-uc087-f01-nif-shape-no-db.php
       - name: UC112 PACK bank-verified intent reuse and payer scope (no DB)
         run: php sif/tests/run-uc112-pack-retirement-owner-no-db.php
       - name: UC112 PACK signed bank evidence before reuse (no DB)
