@@ -30,6 +30,15 @@ $consume = array_replace($reservation, [
     'ACTION' => 'CONSUME', 'FROM_STATUS' => 'RESERVED',
     'TO_STATUS' => 'CONSUMED', 'UUID_OPERATION' => $consumed['CONSUMED_UUID_OPERATION'],
 ]);
+$released = array_replace($entitlement, [
+    'STATUS' => 'ACTIVE', 'RESERVED_AT' => null,
+]);
+$release = array_replace($reservation, [
+    'ACTION' => 'RELEASE', 'FROM_STATUS' => 'RESERVED',
+    'TO_STATUS' => 'ACTIVE', 'REASON_CODE' => 'MANUAL_REVIEW',
+]);
+$expired = array_replace($released, ['STATUS'=>'EXPIRED']);
+$expiredRelease = array_replace($release, ['TO_STATUS'=>'EXPIRED']);
 $cases = [
     ['valid reservation', static fn() => Evidence::assertReserved($entitlement, $reservation, 'synthetic-idempotency'), true],
     ['reservation missing timestamp', static fn() => Evidence::assertReserved(array_replace($entitlement, ['RESERVED_AT'=>null]), $reservation, 'synthetic-idempotency'), false],
@@ -50,6 +59,14 @@ $cases = [
     ['consume non gift refused', static fn() => Evidence::assertConsumed(array_replace($consumed,['ENTITLEMENT_TYPE'=>'PROMO']), $consume, $consumed['CONSUMED_UUID_OPERATION'], 'synthetic-idempotency'), false],
     ['consume wrong target status', static fn() => Evidence::assertConsumed(array_replace($consumed,['STATUS'=>'RESERVED']), $consume, $consumed['CONSUMED_UUID_OPERATION'], 'synthetic-idempotency'), false],
     ['consume missing causation', static fn() => Evidence::assertConsumed($consumed, $consume, $consumed['CONSUMED_UUID_OPERATION'], ''), false],
+    ['valid release', static fn() => Evidence::assertReleased($released, $release, 'synthetic-idempotency', 'MANUAL_REVIEW'), true],
+    ['valid expired release', static fn() => Evidence::assertReleased($expired, $expiredRelease, 'synthetic-idempotency', 'MANUAL_REVIEW'), true],
+    ['release missing event', static fn() => Evidence::assertReleased($released, null, 'synthetic-idempotency', 'MANUAL_REVIEW'), false],
+    ['release wrong reason', static fn() => Evidence::assertReleased($released, $release, 'synthetic-idempotency', 'OTHER_REASON'), false],
+    ['release stale reservation time', static fn() => Evidence::assertReleased(array_replace($released,['RESERVED_AT'=>'2026-10-17 11:59:59']), $release, 'synthetic-idempotency', 'MANUAL_REVIEW'), false],
+    ['release wrong source state', static fn() => Evidence::assertReleased($released, array_replace($release,['FROM_STATUS'=>'ACTIVE']), 'synthetic-idempotency', 'MANUAL_REVIEW'), false],
+    ['release consumed not accepted', static fn() => Evidence::assertReleased($consumed, $release, 'synthetic-idempotency', 'MANUAL_REVIEW'), false],
+    ['release wrong causation', static fn() => Evidence::assertReleased($released, $release, 'other-key', 'MANUAL_REVIEW'), false],
 ];
 $pass = 0;
 foreach ($cases as [$name,$run,$accept]) {
