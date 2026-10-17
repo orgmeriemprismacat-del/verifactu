@@ -33,6 +33,7 @@ try {
             || str_starts_with($codeRoot, rtrim($publicRoot, '/') . '/')))) {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
+    $privateFiles = [];
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
         'inc/Uc106VerifiedCampusAccess.php', 'inc/PrismaPayUrls.php',
         'inc/WebDatabaseConfig.php'] as $dependency) {
@@ -44,8 +45,9 @@ try {
                 || str_starts_with($target, rtrim($publicRoot, '/') . '/')))) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
+        $privateFiles[$dependency] = $target;
     }
-    require_once $codeRoot . '/inc/Uc106VerifiedCampusAccess.php';
+    require_once $privateFiles['inc/Uc106VerifiedCampusAccess.php'];
     $principal = CampusPaymentSession::principal();
     $idpag = ExistingCoursePaymentAccess::idpag($_GET['idPag'] ?? null);
     // Browser-supplied tipusInsc/username/amount never select a payment product.
