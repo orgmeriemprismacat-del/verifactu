@@ -104,6 +104,12 @@ try {
     $check(GroupBillingHandoffPolicy::declaredPayer(
         array_replace($fields, ['nom-titular' => '  ']), ['name' => 'Responsable']
     )['name'] === 'Responsable', 'blank payer name retains fiscal default for editing');
+    $check(GroupBillingHandoffPolicy::declaredPayer(
+        array_replace($fields, ['nom-titular' => '']), ['name' => 'Responsable']
+    )['name'] === 'Responsable', 'empty payer name retains explicitly editable fiscal default');
+    $check(GroupBillingHandoffPolicy::declaredPayer(
+        ['nif' => 'B12345678'], ['name' => 'Responsable']
+    )['name'] === 'Responsable', 'missing payer name retains explicit confirmation-stage default');
     $check(GroupBillingHandoffPolicy::formString(['nif' => '12345678Z'], 'nif', 30)
         === '12345678Z', 'string field is preserved without numerical casts');
     foreach ([null, [], 123, false, '', str_repeat('x', 31)] as $invalid) {
