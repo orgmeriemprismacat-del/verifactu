@@ -15,6 +15,8 @@ use Prisma\Sif\Service\DiscountEvidenceEnrollmentStager;
 final class Uc116FakePdo extends PDO
 {
     public bool $active = false;
+    public static array $lockOrder = [];
+    public string $role;
     public string $engine = 'InnoDB';
     public array $enrollments = [];
     public array $ops = [];
@@ -25,7 +27,7 @@ final class Uc116FakePdo extends PDO
     public int $rollbacks = 0;
     private ?array $backup = null;
 
-    public function __construct() {}
+    public function __construct(string $role = '') { $this->role = $role; }
     public function inTransaction(): bool { return $this->active; }
     public function beginTransaction(): bool
     {
@@ -46,12 +48,14 @@ final class Uc116FakePdo extends PDO
     {
         if (str_contains($sql, 'information_schema.TABLES')) return [['ENGINE' => $this->engine]];
         if (str_contains($sql, 'FROM inscripcions WHERE ID = ?')) {
+            self::$lockOrder[] = $this->role . ':WEB_ENROLLMENT';
             return isset($this->enrollments[$params[0]]) ? [$this->enrollments[$params[0]]] : [];
         }
         if (str_contains($sql, 'FROM inscripcions WHERE IDPAG = ?')) {
             return array_values(array_filter($this->enrollments, fn($x)=>(int)$x['IDPAG']===$params[0]));
         }
         if (str_contains($sql, 'FROM commercial_operation WHERE IDEMPOTENCY_KEY')) {
+            self::$lockOrder[] = $this->role . ':SIF_IDEMPOTENCY';
             return array_values(array_filter($this->ops, fn($x)=>$x['IDEMPOTENCY_KEY']===$params[0]));
         }
         if (str_contains($sql, 'FROM commercial_operation WHERE SOURCE_TYPE')) {
@@ -133,10 +137,17 @@ foreach ($invalid as [$k,$v]) {
 }
 rejects(fn()=>DiscountEvidenceEnrollmentPolicy::validate($valid,41,712),409,'wrong ID');
 rejects(fn()=>DiscountEvidenceEnrollmentPolicy::validate($valid,42,713),409,'wrong IDPAG');
-$sif=new Uc116FakePdo();$web=new Uc116FakePdo();$web->enrollments[42]=$valid;
+$sif=new Uc116FakePdo('SIF');$web=new Uc116FakePdo('WEB');$web->enrollments[42]=$valid;
+Uc116FakePdo::$lockOrder=[];
 $stager=new DiscountEvidenceEnrollmentStager(new UuidGenerator());
 $res=$stager->stage($sif,$web,42,712,'web-uc116',3600);
 expect(!$res['idempotency_reused'] && $res['status']==='PENDING','creates pending');
+$locks=Uc116FakePdo::$lockOrder;
+expect(($locks[0]??null)==='SIF:SIF_IDEMPOTENCY'
+    && in_array('WEB:WEB_ENROLLMENT',$locks,true)
+    && array_search('SIF:SIF_IDEMPOTENCY',$locks,true)
+        < array_search('WEB:WEB_ENROLLMENT',$locks,true),
+    'SIF source lock always precedes WEB enrollment lock');
 expect(count($sif->ops)===1 && $sif->ops[0]['CLASSIFICATION']==='NON_BILLABLE','nonbillable');
 expect(count($sif->validations)===1 && count($sif->grants)===1,'validation and scoped grant');
 expect($sif->grants[0]['ACTION_CODE']==='SUBMIT_EVIDENCE','no decision grant');

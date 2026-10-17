@@ -32,8 +32,24 @@ final class DiscountEvidenceEnrollmentStager
         if (strtoupper((string) $engine->fetchColumn()) !== 'INNODB') {
             throw SifException::unavailable('UC116 trusted enrollment requires InnoDB locking.');
         }
-        $web->beginTransaction();
+        // Acquire the SIF operation lock BEFORE any WEB row lock. The
+        // projector/checkout already run SIF -> WEB. The old WEB -> SIF
+        // ordering could deadlock concurrently with a pending projection.
+        // The unique idempotency key serializes case creation on retries.
+        $key = 'UC116|DOC|INSCRIPCIO:' . $idInsc;
+        $sif->beginTransaction();
         try {
+            $scope = $sif->prepare(
+                'SELECT UUID_OPERATION FROM commercial_operation '
+                . 'WHERE IDEMPOTENCY_KEY=? LIMIT 2 FOR UPDATE'
+            );
+            $scope->execute([$key]);
+            $scopeRows = $scope->fetchAll(\PDO::FETCH_COLUMN);
+            if (!is_array($scopeRows) || count($scopeRows) > 1) {
+                throw SifException::conflict('UC116 documentary origin lock is ambiguous.');
+            }
+            $web->beginTransaction();
+            try {
             $q = $web->prepare('SELECT ID, IDPAG, DNI, CURS, `ANY`, MES, TIPUS_DESC, VALID_DESC, '
                 . 'PAGAMENT, GENERAT, FACTURA_RELACIONADA, `INSC CURS`, TIPUS_INSC '
                 . 'FROM inscripcions WHERE ID = ? FOR UPDATE');
@@ -47,8 +63,6 @@ final class DiscountEvidenceEnrollmentStager
                 throw SifException::conflict('UC116 IDPAG is not uniquely bound to the enrollment.');
             }
             $snapshot = DiscountEvidenceEnrollmentPolicy::validate($rows[0], $idInsc, $idpag);
-            $key = 'UC116|DOC|INSCRIPCIO:' . $idInsc;
-            $sif->beginTransaction();
             try {
                 $q = $sif->prepare('SELECT * FROM commercial_operation WHERE IDEMPOTENCY_KEY = ? FOR UPDATE');
                 $q->execute([$key]);
@@ -145,8 +159,12 @@ final class DiscountEvidenceEnrollmentStager
                 if ($sif->inTransaction()) $sif->rollBack();
                 throw $error;
             }
+            } catch (\Throwable $error) {
+                if ($web->inTransaction()) $web->rollBack();
+                throw $error;
+            }
         } catch (\Throwable $error) {
-            if ($web->inTransaction()) $web->rollBack();
+            if ($sif->inTransaction()) $sif->rollBack();
             throw $error;
         }
     }
