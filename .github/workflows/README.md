@@ -19,6 +19,7 @@
 - [`uc014-sif-checks.yml`](uc014-sif-checks.yml): validacions d'UC-014.
 - [`uc015-sif-checks.yml`](uc015-sif-checks.yml): validacions d'UC-015.
 - [`uc111-integration.yml`](uc111-integration.yml): integració dirigida d'UC-111.
+- [`uc020b-offline-no-db.yml`](uc020b-offline-no-db.yml): porta UC-020b **sense base de dades ni entorns**, 34 runners PHP (amb comprovació de registre), 16 lints, regressions UC-107 ja integrades i JS real de Secretaria amb DOM/HTTP sintètics. Disponible en PR #973 en esborrany; cap PASS de GitHub Actions fins que hi hagi una execució del HEAD. El bloc de la pantalla s'ha verificat localment amb 18 PASS, però això no equival a la suite completa ni a un E2E.
 
 ## Criteri
 
