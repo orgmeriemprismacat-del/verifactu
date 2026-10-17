@@ -1,6 +1,6 @@
 # UC-014 — matriu d'auditoria documental, codi i proves (17/10/2026)
 
-**Repositori:** `orgmeriemprismacat-del/verifactu`. **Tall verificat de lectura:** `main@c2082d981f7520846b4a1c17286139a3be7a3457`; arbre `c2082d981f7520846b4a1c17286139a3be7a3457` retornat en l'inventari Git recursiu. **Tipus d'evidència:** existència del fitxer + lectura selectiva de contingut + estats de PR. No s'ha fet clon complet ni execució de proves o validació de versions desplegades. Les traces històriques sota `documentacio-pendent-validacio/` són antecedents.
+**Repositori:** `orgmeriemprismacat-del/verifactu`. **Tall verificat de lectura:** `main@c2082d981f7520846b4a1c17286139a3be7a3457`; arbre de commit `ca591143fb66d48ca957dbbed1aaad6c50796d75`. **Tipus d'evidència:** existència del fitxer + lectura selectiva de contingut + estats de PR. No s'ha fet clon complet ni execució de proves o validació de versions desplegades. Les traces històriques sota `documentacio-pendent-validacio/` són antecedents.
 
 ## 1. Checklist de documents necessaris
 
