@@ -94,6 +94,7 @@ jobs:
         run: |
           node --check web/js1619773569/mostrarInscripcions.min.js
           node web/tests/uc020d_stacked_browser_preview_contract_test.cjs
+          node web/tests/uc020d_stacked_browser_async_simulated_test.cjs
           node web/tests/uc020d_main_forwardport_contract_test.cjs
           node web/tests/uc020d_web_sif_fiscal_boundary_contract_test.cjs
           node web/tests/uc020d_stacked_integration_release_gate_test.cjs
