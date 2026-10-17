@@ -1,5 +1,9 @@
 # DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03
 
+> **SUPERADA PER la vinculació Moodle verificada de #1053/#1054/#1055 (revalidació de documentació 18/10/2026):** la frase històrica inferior que compara directament `WEB.inscripcions.USUARI` amb `Moodle.username` queda **obsoleta**: el writer WEB deriva `USUARI` de dígits de document i no prova qui és l'alumne Moodle. El codi integrat exigeix el binding `uc106_campus_enrollment_binding` **VERIFIED** per matrícula/IDPAG, `MOODLE_ORIGIN + MOODLE_USER_ID` estables, referència/actor/snapshots acreditats i `FOR UPDATE` al WEB emissor. Si falta prova, només Secretaria autoritzada després de verificar la identitat; no deduir-la per DNI, correu ni username. **Conservem com a ACORDADA la decisió de reemissió V2 per portal o Secretaria**, no inventem aprovació del procediment humà de vinculació. [Fitxa vigent](../../documentacio/06-fitxes-funcionals/uc-107.md) · [UML i auditories](../../documentacio/04-casos-us/UC-107/27-auditoria-documental-uml-main-2026-10-18.md). No desplegat, DDL i 17 proves FIN pendents.
+
+
+
 **Estat de decisió:** ACORDADA per la responsable, 16/10/2026. **Estat de codi:** INTEGRAT a `main` per [PR #1034](https://github.com/orgmeriemprismacat-del/verifactu/pull/1034), merge `fe615c8e48d8fb01352ee9b7fc538d5fca6fec58` (tree exacte verificat). **Estat operatiu:** NO desplegat, DDL i flags NO activats, proves finals pendents.
 **Confirmació expressa:** «podrà accedir al nou enllaç des del seu portal o demanant-ho a secretaria».
 **Motiu:** els comprovants històrics V1 AES-CBC no autentiquen l'IV; els nous lectors V2 els rebutgen amb seguretat.
