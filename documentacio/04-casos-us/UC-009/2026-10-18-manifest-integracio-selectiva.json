@@ -392,8 +392,9 @@
       "source_pr": 877,
       "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
       "source_blob_sha": "172eb88569effeacece9cad8342bbf0e3f05fe6a",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "172eb88569effeacece9cad8342bbf0e3f05fe6a"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "7a0e0cdfc29d73db9a44039931c540dc047309ca",
+      "adaptation_reason": "Supersede only the historical 14/10 index entry with 18/10 integration status; retain the old audit text below."
     },
     {
       "path": "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/comprova-lot.php",
@@ -520,8 +521,9 @@
       "source_pr": 924,
       "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
       "source_blob_sha": "bca66ab936948a6b580cab88803e68fafc9b04f0",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "bca66ab936948a6b580cab88803e68fafc9b04f0"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "955729118b9d377ab95d1b7d74e16fa00150b048",
+      "adaptation_reason": "Align all positive nominal fixtures with the six counters required by the exact #924 policy and isolate negative dimensions; no production service change."
     },
     {
       "path": "documentacio/04-casos-us/UC-077/README.md",
@@ -553,13 +555,21 @@
   "pending_review": "Revalidate the 7 PRs and fiscal dependencies #723/#732; environment E2E deferred. Composite PR is sole candidate, not main integration.",
   "adaptations": [
     "development template preserves later main UC020c/d OFF flags while pinning TEST endpoint and producer placeholders",
-    "AEAT operations read model and regression test extend exact #922 candidate with two UC005 pre-send REVIEW incident codes, no other types"
+    "AEAT operations read model and regression test extend exact #922 candidate with two UC005 pre-send REVIEW incident codes, no other types",
+    "UC-009 README retains historical 14/10 dossier and adds supersession for single 18/10 integrated candidate",
+    "UC-054 pure-runner nominal metrics repaired to match six categories required by unchanged AeatQueueOperationalAlerts; regression published in composite only"
   ],
   "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
   "file_counts": {
     "source_files": 63,
-    "exact_git_blobs": 60,
-    "adapted": 3,
-    "manifest_files": 1
-  }
+    "exact_git_blobs": 58,
+    "adapted": 5,
+    "manifest_files": 1,
+    "additional_integration_files": 2
+  },
+  "additional_integration_files": [
+    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
+    ".github/workflows/uc009-integration-offline.yml"
+  ],
+  "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture."
 }
