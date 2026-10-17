@@ -31,7 +31,7 @@ final class FiscalSnapshotFactory
         }
 
         $identity = $this->runtimeIdentity();
-        $this->assertCompleteRecipientBeforeFreezing($payload);
+        self::assertCompleteRecipientBeforeRegistration($payload);
         $this->assertPdfTaxHeaderBeforeFreezing($payload);
 
         return [
@@ -62,7 +62,7 @@ final class FiscalSnapshotFactory
      * This guard is environment-independent: development must not persist
      * immutable invoices that the final fiscal PDF cannot render.
      */
-    private function assertCompleteRecipientBeforeFreezing(array $payload): void
+    public static function assertCompleteRecipientBeforeRegistration(array $payload): void
     {
         $type = strtoupper(trim((string) ($payload['type'] ?? '')));
         // Same exception as VerifactuFiscalPdfRenderer: simplified invoices
