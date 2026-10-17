@@ -6,6 +6,13 @@ include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
 require_once __DIR__ . '/../inc/MeetingPromotionPreview.php';
 
+// A time-limited public preview must not survive expiry in intermediate caches.
+// Codes are never a verified entitlement; the enrollment guard rechecks all.
+header('Cache-Control: no-store, private');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('Content-Type: text/plain; charset=utf-8');
+
 try {
     $course = $_GET['codi'] ?? null;
     if (!is_string($course) || !preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $course)) {
