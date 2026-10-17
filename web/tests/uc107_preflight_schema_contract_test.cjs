@@ -78,7 +78,7 @@ ordered('schema identity before reading UC107 metadata',
 const phpCode = source.split('\n').filter(line =>
     !/^\s*(?:\/\/|\/\*|\*|\*\/)/.test(line)).join('\n');
 assert.doesNotMatch(phpCode,
-    /\b(?:INSERT INTO|UPDATE [a-z_]+ SET|DELETE FROM|ALTER TABLE|CREATE TABLE|DROP TABLE|TRUNCATE TABLE|REPLACE INTO|GET_LOCK\s*\(|RELEASE_LOCK\s*\()\b/i,
+    /\b(?:INSERT\s+INTO|UPDATE\s+[a-z_]+\s+SET|DELETE\s+FROM|ALTER\s+TABLE|CREATE\s+TABLE|DROP\s+TABLE|TRUNCATE\s+TABLE|REPLACE\s+INTO)\b|\b(?:GET_LOCK|RELEASE_LOCK)\s*\(/i,
     'preflight must not modify the database or acquire business mutexes');
 checks += 1;
 assert.doesNotMatch(phpCode, /\b(?:mail|curl_exec|issueInvoice|registerPayment)\s*\(/i,
