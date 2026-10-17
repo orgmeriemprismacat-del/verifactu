@@ -72,3 +72,14 @@ No fusionar sense revisió del diff i prova nativa del conjunt; comprovar abans 
 - La migració `2026_09_15_000003_add_functional_audit_control.sql` de `main` defineix les dues taules i el `UNIQUE(SUBJECT_TYPE,SUBJECT_ID,VERSION_NO)`. **No hi ha acreditació que estigui aplicada** ni test MySQL8/concurrència/rollback real. Les proves natives i d'entorn continuen requisit del GO.
 
 Aquests resultats **no substitueixen** el bloqueig incondicional dels sis endpoints INTRANET (`503`), ni impliquen merge, DDL, flags, AEAT, SMTP o desplegament.
+
+
+## Continuació 17/10 · tancament de la frontera HTTP SIF
+
+**Troballa:** els sis accessos INTRANET tenien un `503` incondicional, però `sif/public/api/factures/before-payment.php` conservava el recorregut signat executable directament. Un client intern autoritzat podria evitar els gates d'INTRANET; no és una prova de desplegament ni d'abús efectiu, però tampoc era un bloqueig total de release.
+
+**Correcció publicada en aquesta PR:** el propi endpoint SIF retorna ara `503` incondicional amb `UC069_SIF_HTTP_RELEASE_PENDING` **abans** d'autoload, sessió, autenticació HMAC, configuració, connexions SQL o emissor. Cap variable d'entorn activa la ruta de manera accidental. El codi fiscal V2 segueix versionat **després** del `return` i necessita un canvi de release revisat posteriorment. La resta d'endpoints INTRANET romanen igualment bloquejats; **7 fronteres en total**.
+
+**Proves afegides, no executades:** `sif/tests/run-uc069-sif-http-gate-no-db.php` cobreix GET, POST i POST amb variable d'activació `1`, exigeix 503 i cap dependència carregada; workflow de PHP 8.2/8.4 ampliat. Control estàtic JS ampliat. **7/7 inspeccions directes de fonts GitHub PASS**, però ni PHP ni JS han estat executats en un checkout complet en aquesta intervenció.
+
+**Per continuar:** l'eventual prova integrada HTTP/HMAC/MySQL requereix autorització de test i canvi de gate, limitat a entorn separat sense dades o workers productius. Aquesta modificació no es pot confondre amb desplegament, prova bancària ni homologació AEAT.
