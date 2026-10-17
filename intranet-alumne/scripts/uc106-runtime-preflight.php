@@ -15,6 +15,15 @@ final class Uc106RuntimePreflight
         'ajax/cursos/contextPagament.php',
         'ajax/cursos/obtenirUrlPagament.php',
         'js/course-payment.js',
+        'css/variables.css',
+        'css/general.css',
+        'css/forms.css',
+        'css/table.css',
+        'css/table-responsive.css',
+        'css/alerts.css',
+        'css/modals.css',
+        'css/meus-cursos.css',
+        'img/sidebar.jpg',
     ];
     // The canonical 'meus-cursos.php' still includes this legacy auth gate.
     // Its absence must never be reported as a ready campus entrypoint.

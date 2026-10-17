@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 6,
+  "version": 7,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -8,7 +8,16 @@
     "inc/CampusPaymentSession.php",
     "ajax/cursos/obtenirUrlPagament.php",
     "ajax/cursos/contextPagament.php",
-    "js/course-payment.js"
+    "js/course-payment.js",
+    "css/variables.css",
+    "css/general.css",
+    "css/forms.css",
+    "css/table.css",
+    "css/table-responsive.css",
+    "css/alerts.css",
+    "css/modals.css",
+    "css/meus-cursos.css",
+    "img/sidebar.jpg"
   ],
   "intranet_public_files": [
     "alumnes-mostrar-alumne.php",
@@ -76,7 +85,8 @@
     "UC106/20: offline preflight checks ../config.php and legacy authentication include. Modern and legacy Moodle bootstrap must resolve to one config path; PROD requires its hard-coded campus legacy JS.",
     "UC107 standalone script only emitted when recovery flag=1 and Moodle sesskey() returns a nonempty string; issuer and POST still authorize independently.",
     "UC106/21: live CampusPaymentSession::open rejects cross-environment Moodle origins before loading config and disallows padded SIF_ENV despite historical trim in PrismaPayUrls. New code in PR #1054, not main or deployed.",
-    "UC106/22: native PHP 168/168 offline assertions and source-level CJS 83/83 V8 checks have passed; actions/hardware/real bindings not verified. No DDL, flag, secret or deploy."
+    "UC106/22: native PHP 168/168 offline assertions and source-level CJS 83/83 V8 checks have passed; actions/hardware/real bindings not verified. No DDL, flag, secret or deploy.",
+    "UC106/23: promoted precisely the seven CSS linked from meus-cursos.php, the @import dependency variables.css, and same-original sidebar.jpg. Only general.css rewrites a fixed production image URL to same-origin; no JS/endpoint promotion. GitHub code does not prove resources deployed."
   ],
   "integrated_course_access": [
     {
@@ -172,5 +182,32 @@
     "uc107_if_enabled": "portal HMAC cannot be whitespace-only, shorter than 32, longer than 4096 or identical to UC014 checkout HMAC",
     "no_configuration_mutation": true,
     "not_operational_verification": true
+  },
+  "legacy_style_assets": {
+    "status": "PROMOTED_SELECTIVELY_IN_PR1054_NOT_IN_MAIN_NOT_DEPLOYED",
+    "source": "original/intranet-alumne/css and original/intranet-alumne/img",
+    "required_by": "intranet-alumne/meus-cursos.php",
+    "test": "intranet-alumne/tests/uc106_css_assets_contract_test.cjs",
+    "source_review": {
+      "css/general.css": {
+        "original_git_blob": "114bd5ac4a8cf97e75037f90691a70ac96626a4b",
+        "canonical_git_blob": "e66868424c06f208567c12bb63a4cd66e8ef0653",
+        "delta": "replace one hard-coded campus.prisma.cat sidebar image URL with same-origin /intranet-alumnes/img/sidebar.jpg"
+      },
+      "other": "All remaining CSS and sidebar.jpg use exactly the pinned original git blob; no changes."
+    },
+    "canonically_promoted_files": {
+      "css/variables.css": "a72d81c0176c962611eece0029aedc89cc8a8362",
+      "css/general.css": "e66868424c06f208567c12bb63a4cd66e8ef0653",
+      "css/forms.css": "f29713d368daf8aec84d2c683d9aec14818784af",
+      "css/table.css": "66c7851513c20285fe261ae87eca5e468eab259f",
+      "css/table-responsive.css": "b872fdecafa69916c889538b01a6572dbcb6cb99",
+      "css/alerts.css": "ade18863fc69fbf1eca2945fee64e657316b7afc",
+      "css/modals.css": "df189f84a9d7955f89e3d660fb46fdab9569dbfd",
+      "css/meus-cursos.css": "8c1020713ae656b55b9f762d5fecbe2ee586b5ce",
+      "img/sidebar.jpg": "6c8e6aebbe89a85bbbf701085e70d1267c19d733"
+    },
+    "release_requires_real_host_validation": true,
+    "original_js_still_unpromoted": true
   }
 }

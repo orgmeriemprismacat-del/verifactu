@@ -12,6 +12,7 @@ $portal = $campus . '/intranet-alumnes';
 $private = $base . '/private-web';
 foreach ([$base,$campus,$portal,$portal.'/scripts',$portal.'/inc',
           $portal.'/ajax',$portal.'/ajax/cursos',$portal.'/js',
+          $portal.'/css',$portal.'/img',
           $private,$private.'/inc'] as $dir) {
     if (!mkdir($dir,0700)) throw new RuntimeException('Cannot create synthetic folder');
 }
@@ -29,6 +30,15 @@ $portalFiles = [
     'meus-cursos.php','pagaments-cursos.php','inc/CampusPaymentSession.php',
     'inc/comprovarSessio.php','ajax/cursos/contextPagament.php',
     'ajax/cursos/obtenirUrlPagament.php','js/course-payment.js',
+    'css/variables.css',
+    'css/general.css',
+    'css/forms.css',
+    'css/table.css',
+    'css/table-responsive.css',
+    'css/alerts.css',
+    'css/modals.css',
+    'css/meus-cursos.css',
+    'img/sidebar.jpg',
 ];
 $privateFiles = [
     'CourseCheckoutToken.php','inc/ExistingCoursePaymentAccess.php',
@@ -122,6 +132,16 @@ try {
         'installed PROD general JS visible');
     $assert($production['checks']['production_legacy_js:js/meus-cursos.js']===true,
         'installed PROD courses JS visible');
+    unlink($portal.'/css/variables.css');
+    $cssMissing=$inspect();
+    $assert($cssMissing['checks']['portal_file:css/variables.css']===false,
+        'imported CSS variables required for the canonical page');
+    $write($portal.'/css/variables.css');
+    unlink($portal.'/img/sidebar.jpg');
+    $imageMissing=$inspect();
+    $assert($imageMissing['checks']['portal_file:img/sidebar.jpg']===false,
+        'same-origin background required in the release');
+    $write($portal.'/img/sidebar.jpg');
     $assert($production['checks']['campus_environment_isolation']===true,
         'known PROD campus origin consistent');
     $dev=$inspect();

@@ -9,6 +9,9 @@ const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const a=read('web/inc/Uc106VerifiedCampusAccess.php');
 const session=read('intranet-alumne/inc/CampusPaymentSession.php');
 const sessionBoundaryTest=read('intranet-alumne/tests/uc106_campus_session_boundary_test.php');
+const cssAssetsContract=read('intranet-alumne/tests/uc106_css_assets_contract_test.cjs');
+const canonicalGeneralCss=read('intranet-alumne/css/general.css');
+const canonicalVariablesCss=read('intranet-alumne/css/variables.css');
 const page=read('intranet-alumne/pagaments-cursos.php');
 const pay=read('intranet-alumne/ajax/cursos/obtenirUrlPagament.php');
 const confirm=read('intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php');
@@ -125,4 +128,21 @@ ok(sessionBoundaryTest.includes("Invalid campus origin is rejected before Moodle
     'native PHP test covers hostile URL components');
 ok(preflight.includes("trim($portalSecret) !== ''"), 'private release preflight refuses whitespace-only UC107 scoped HMAC');
 ok(preflightTest.includes('UC107 all-whitespace HMAC must not pass'), 'synthetic PHP regression covers the scoped-key guard');
+ok(manifest.legacy_style_assets?.status==='PROMOTED_SELECTIVELY_IN_PR1054_NOT_IN_MAIN_NOT_DEPLOYED',
+    'asset set is candidate code and not a hosting deployment claim');
+ok(manifest.portal_public_files.includes('css/variables.css')
+   && manifest.portal_public_files.includes('img/sidebar.jpg'),
+    'release inventory includes imported CSS variables and sidebar image');
+ok(manifest.portal_public_files.filter(x=>x.startsWith('css/')).length===8,
+    'exactly the seven student-linked styles plus variables.css');
+ok(canonicalGeneralCss.includes("url('/intranet-alumnes/img/sidebar.jpg')"),
+    'canonical CSS fetches the sidebar same-origin');
+ok(!canonicalGeneralCss.includes('https://campus.prisma.cat'),
+    'CSS cannot fetch its sidebar image from production in DEV/PRE');
+ok(canonicalVariablesCss.includes('--blauPrisma:'),
+    'pinned CSS variable dependency present');
+ok(cssAssetsContract.includes('crypto.createHash') && cssAssetsContract.includes('original/intranet-alumne/css/'),
+    'native Node asset test verifies pinned Git blobs against original');
+ok(cssAssetsContract.includes("image.equals(originalImage)"),
+    'native Node asset test verifies binary image matches the reviewed original');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');

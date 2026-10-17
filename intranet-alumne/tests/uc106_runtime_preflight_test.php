@@ -8,6 +8,15 @@ $portalFiles = [
     'meus-cursos.php','pagaments-cursos.php','inc/CampusPaymentSession.php',
     'ajax/cursos/contextPagament.php','ajax/cursos/obtenirUrlPagament.php',
     'js/course-payment.js',
+    'css/variables.css',
+    'css/general.css',
+    'css/forms.css',
+    'css/table.css',
+    'css/table-responsive.css',
+    'css/alerts.css',
+    'css/modals.css',
+    'css/meus-cursos.css',
+    'img/sidebar.jpg',
 ];
 $privateFiles = [
     'CourseCheckoutToken.php','inc/ExistingCoursePaymentAccess.php',
@@ -43,7 +52,7 @@ $check = static function (bool $condition, string $label) use (&$tests): void {
 $audit = static fn (array $e, array $p, array $x): array => Uc106RuntimePreflight::assess($e,$p,$x);
 $good = $audit($env,$paths,$extensions);
 $check($good['ok'] === true,'fully configured synthetic development');
-$check(count($good['checks']) === 27,'required checks counted');
+$check(count($good['checks']) === 36,'required checks counted');
 $check(in_array('uc106_verified_real_enrollment_bindings',$good['not_verified'],true),
     'real Moodle↔WEB mappings explicitly unverified');
 $check(!str_contains(json_encode($good,JSON_THROW_ON_ERROR),$env['WEB_DB_PASSWORD']),
@@ -119,6 +128,12 @@ $deny([],['private_outside_portal'=>false],[], 'private_root_outside_portal_root
     'WEB private code cannot be inside public campus');
 $deny([],['portal:pagaments-cursos.php'=>false],[],
     'portal_file:pagaments-cursos.php','missing portal page');
+$deny([],['portal:css/general.css'=>false],[],
+    'portal_file:css/general.css','stylesheet required by original courses page');
+$deny([],['portal:css/variables.css'=>false],[],
+    'portal_file:css/variables.css','general.css variable import must exist');
+$deny([],['portal:img/sidebar.jpg'=>false],[],
+    'portal_file:img/sidebar.jpg','same-origin sidebar image required');
 $deny([],['private:inc/Uc106VerifiedCampusAccess.php'=>false],[],
     'private_file:inc/Uc106VerifiedCampusAccess.php','missing verified reader');
 $deny([],[],['mysqli'=>false],'php_mysqli','mysqli extension absent');
