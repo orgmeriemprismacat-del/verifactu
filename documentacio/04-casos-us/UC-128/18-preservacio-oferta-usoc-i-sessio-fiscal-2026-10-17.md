@@ -21,7 +21,7 @@
 | `web/inc/CourseBillingConfirmation.php` | `2ff40c8d4a6a53f6bdf665c6a8a0a29c0d6e9069` | **ADAPTAT:** conserva literalment el `key()` de main i els guards fiscals UC128; computa la clau comercial **abans** d'obrir sessió a begin/confirm/requireConfirmed |
 | `web/pagina_confirmar_facturacio_automatic.php` | `79712789ef3007d31dc7a03f41e154ce09e1f599` | **ADAPTAT:** torna a mostrar la casella/NET explícit de main i exigeix `assertConfirmed` abans de confirmar factura, sense perdre edició UC128 |
 | `web/tests/uc128_pay_session_smoke_no_db.php` | `92054047822841ed77614cc0d13698cfd02fd49e` | **AMPLIAT**, 29 comprovacions esperades (incloses denegacions i sessions sense bloqueig) |
-| `web/tests/uc128_form_recovery_test.py` | `483b9541f81e961db051320f30e01349b1b59ab5` | **AMPLIAT**, 226 comprovacions esperades (22x anteriors + oferta denegada) |
+| `web/tests/uc128_form_recovery_test.py` | `483b9541f81e961db051320f30e01349b1b59ab5` | **AMPLIAT**, 226 comprovacions esperades (218 anteriors + 8 comprovacions d’oferta denegada) |
 | `.github/workflows/uc128-minimum-fiscal-address.yml` | `a24bfbcdceff11dad2bc6fc7c0c7999499d74f51` | Inclou la dependència i la prova pura UC019 a PHP 8.2/8.4, sense connexió externa |
 
 La precomputació de la clau és necessària: `Uc019DeniedOfferConsentPolicy::identity` pot rebutjar evidència incoherent. Si es calculava la clau després de `session_start()`, l'excepció podia deixar una sessió PHP activa fins al final de la petició. Ara el rebuig comercial es produeix abans d'adquirir aquest bloqueig; no canvia el material del hash ni relaxa el CSRF.
@@ -47,3 +47,9 @@ La precomputació de la clau és necessària: `Uc019DeniedOfferConsentPolicy::id
 Els dos fitxers UC019 copiats són **idèntics a main** i no s'han de comptar com un segon autor comercial quan la candidata es reconciliï amb main. Els altres fronts continuen amb les seves propietats: #1067 UC004-V2/operador, #942 identificació, #856 multireceptor sense executor, #1006 PACK i #976 GRUP. **No hi ha cap canvi a `original/` ni `codi-drive/`** ni un nou criteri fiscal internacional. La PR #945 segueix DRAFT/no fusionada i el registre compartit s'ha de contrastar contra l'últim SHA de main abans d'integrar.
 
 **Estat:** s'ha eliminat aquest defecte d'integració de codi PAY; UC-128 mínima codificada a la candidata, encara sense integració/GO global. Sense merge, rebase, FTP, DDL, activació de flags ni desplegament.
+
+## Addenda de compatibilitat governança i SHA actual (17/10/2026)
+
+La branca es trobava sobre un registre de decisions anterior. **SUPERADA PARCIALMENT** la necessitat de reconciliar amb `main@489c2bc...`: s'ha reconstruït additivament sobre **`main@eedccad53b4b5a67bbdd7dc786590c71ec746fcd`**, registre base `3bec19bac4effc3b2b12569475ad79b7a05c624a`, conservant **1.333 línies substantives de main en el mateix ordre**, zero pèrdues i **una única DEC-UC128**. Nou blob del registre candidat `929ea3ff6c808ec7b896aa3476735522839997bc`, commit `fcbc45edc117ce40e3e9b8dffb33d5b7f0abcb83`. Aquest increment és només documental, no un merge.
+
+El workflow UC128 vigent és ara `53322a5b8c391799215d8a77f4d5ebcabbbd5f0b`, commit `e87712885ab7c1e4f1c9cfe37dade845e7dbd4f9`. A més del checker de decisions, compara byte a byte els dos fitxers canònics UC019 amb el nou `main` llegit en mode read-only; si divergeixen, **FAIL abans de PHP**, no reemplaçament silenciós de codi. [Evidència de conciliació i CI](../../05-proves-i-evidencies/UC-128/2026-10-17-uc019-main-refresh-governance.json). La CI GitHub del HEAD nou segueix **NO EXECUTADA/NO ACREDITADA**.
