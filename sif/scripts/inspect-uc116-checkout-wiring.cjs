@@ -50,6 +50,11 @@ function inspect(read) {
        || !/->verify\s*\(/.test(guard))) {
     findings.push('CHECKOUT_SOURCE_GUARD_INCOMPLETE');
   }
+  if (typeof guard === 'string' &&
+      (!guard.includes('FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE')
+       || !guard.includes('UC116 WEB enrollment changed before checkout.'))) {
+    findings.push('WEB_ENROLLMENT_FRESH_SNAPSHOT_NOT_RECHECKED');
+  }
   const reader = sources.reader;
   if (typeof reader === 'string') {
     if (!reader.includes('DiscountEvidenceCheckoutProvenancePolicy::assertEligible')) {
