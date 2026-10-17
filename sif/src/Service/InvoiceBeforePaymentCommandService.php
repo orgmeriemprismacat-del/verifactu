@@ -4,6 +4,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
 
 final class InvoiceBeforePaymentCommandService
 {
@@ -39,8 +40,20 @@ final class InvoiceBeforePaymentCommandService
         );
 
         $this->assertPreviewCoverageAvailable($prepared['payload']['relations'] ?? []);
+        $confirmationError = null;
+        try {
+            InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+                $prepared, $prepared['fingerprint'], $actorId, $context
+            );
+        } catch (SifException $error) {
+            // A readable draft is not permission to issue it. Surface missing
+            // fiscal data/classification without creating acceptance evidence.
+            $confirmationError = ['code' => $error->getCode(), 'message' => $error->getMessage()];
+        }
 
         return [
+            'fiscal_confirmation_ready' => $confirmationError === null,
+            'fiscal_confirmation_error' => $confirmationError,
             'ok' => true,
             'action' => 'preview',
             'fingerprint' => $prepared['fingerprint'],
@@ -86,14 +99,24 @@ final class InvoiceBeforePaymentCommandService
             throw SifException::validation('Invalid invoice-before-payment expected fingerprint');
         }
 
+        // Domain-level guard: other PHP callers must not bypass the HTTP
+        // validator by providing only a known fingerprint.
+        if (($context['confirmed_fiscal_snapshot'] ?? null) !== true) {
+            throw SifException::validation('Internal UC069 confirm requires explicit fiscal acceptance');
+        }
+
         $context['created_by'] = $actorId;
+        // Consent authorizes this invocation; it must not alter the immutable
+        // commercial/fiscal payload or the preview fingerprint.
+        $preparationContext = $context;
+        unset($preparationContext['confirmed_fiscal_snapshot']);
 
         $prepared = $this->preparation->prepare(
             $this->legacyWebDb,
             $this->legacyIntranetDb,
             $inscriptionIds,
             $entityId,
-            $context
+            $preparationContext
         );
 
         if (!hash_equals($expectedFingerprint, $prepared['fingerprint'])) {
@@ -106,8 +129,29 @@ final class InvoiceBeforePaymentCommandService
             throw new \RuntimeException('Invoice-before-payment issuer is not configured');
         }
 
-        $result = $this->issuer->issueBeforePayment($prepared['input']);
+        // UC-069: the SIF recomputes the same immutable preview and verifies
+        // its explicit confirmation BEFORE issuing. Store fiscal acceptance
+        // atomically with the real invoice, never in a detached best-effort log.
+        $confirmation = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $prepared, $expectedFingerprint, $actorId, $context
+        );
+        // Trace only: the idempotency validator excludes request/actor
+        // metadata, so these authenticated fields cannot change the accepted
+        // commercial/fiscal snapshot or create a second invoice on replay.
+        $prepared['input']['actor_type'] = 'HUMAN';
+        $prepared['input']['actor_role'] = $confirmation['actor_role'];
+        $prepared['input']['request_id'] = $confirmation['request_id'];
 
+        $recorder = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $result = $this->issuer->issueBeforePayment(
+            $prepared['input'],
+            static function (\PDO $db, array $invoice) use ($recorder, $confirmation): void {
+                $recorder->record($db, $confirmation, $invoice);
+            }
+        );
+
+        $result['fiscal_confirmation_hash'] = $prepared['fingerprint'];
+        $result['fiscal_confirmation_version'] = 1;
         $result['action'] = 'confirm';
         $result['fingerprint'] = $prepared['fingerprint'];
         $result['fingerprint_verified'] = true;
