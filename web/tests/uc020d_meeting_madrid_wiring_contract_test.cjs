@@ -26,6 +26,20 @@ const checks = [
       && endpoint.includes('if ($fetchStatus !== true)')
       && endpoint.indexOf('if ($fetchStatus !== true)') < endpoint.indexOf('if ($item !== null)')],
   ['no unverified fetch loop', !endpoint.includes('while ($stmt->fetch())')],
+  ['invalid input before loading database dependencies',
+    endpoint.indexOf('if (!is_string($course)') >= 0
+      && endpoint.indexOf('if (!is_string($course)') < endpoint.indexOf('include("../ConnexioBBDD_PreparedStatment.php")')],
+  ['database handle is initialized before try and released in finally',
+    endpoint.includes('$connection = null;')
+      && endpoint.includes('} finally {')
+      && endpoint.includes('$connection->desconectarBD();')],
+  ['SQL statement is cleaned up both on successful response and failures',
+    endpoint.includes('$completedStatement->close();')
+      && endpoint.includes('$stmt->close();')
+      && endpoint.includes('UC117 MEETING_PROMOTION_STMT_CLEANUP_FAILED')],
+  ['preview is published only after normal cleanup',
+    endpoint.indexOf('$completedConnection->desconectarBD();') >= 0
+      && endpoint.indexOf('$completedConnection->desconectarBD();') < endpoint.indexOf("echo implode(',', $items);")],
   ['same clock supplied to final validator', /MeetingPromotionPreview::fromRow\(\s*\$course,\s*\(string\) \$rawCode,\s*\(string\) \$rawScope,\s*\(string\) \$starts,\s*\$nowMadrid\s*\)/.test(endpoint)],
   ['Madrid calendar expiration remains in helper', helper.includes("new DateTimeZone('Europe/Madrid')") && helper.includes('setTime(23, 59, 59)')],
   ['invalid and expired rows filtered from CSV', endpoint.includes('if ($item !== null)') && endpoint.includes("echo implode(',', $items);")],
