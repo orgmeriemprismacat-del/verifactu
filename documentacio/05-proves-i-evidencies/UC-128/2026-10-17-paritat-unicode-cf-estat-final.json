@@ -26,7 +26,7 @@
     "sif/tests/run-uc128-fiscal-address-pure.php": "9940ec1785f9e8c58e6182a11005c18dc3affa52",
     "sif/tests/run-uc128-delegated-fiscal-address-pure.php": "7363e23a1cb3b6b1ef4f5de82b1b50269800b6e1",
     "web/tests/uc128_pay_session_smoke_no_db.php": "79f236b4b0c06b98eaf60947121bc7ac61fc1415",
-    "web/tests/uc128_form_recovery_test.py": "99a7899fe68f565968a555a49283e119ba0eb4a0",
+    "web/tests/uc128_form_recovery_test.py": "6095c6f2efa1a8fa336f39a4fefa4f6dfa6454df",
     "web/tests/uc014_group_billing_confirmation_test.php": "bb061c02e482f388d43fd3d2d04f499adc6770f1",
     "web/tests/uc017_gift_billing_confirmation_test.php": "01148900c9e45ffa2588fdecb5849307f8fe5099",
     "web/tests/uc015_pack_parallel_checkouts_test.php (#1006)": "6b0cdfdbd6ecc890e6c96c7e998c13bd9d6cdc7b"
@@ -71,6 +71,12 @@
       "category": "GitHub source static validation",
       "result": "PASS",
       "details": "Five owner PHP class blobs and eight related regression blobs rel read: 2 codepoint-length + 2 Cf guards each for PAY and SIF; GROUP/GIFT/PACK include payer min/max/Cf/XML checks"
+    },
+    {
+      "category": "GitHub static indentation inspection",
+      "result": "PASS_STATIC",
+      "details": "Detected and repaired an extra-indented 24-case Unicode block in the Python renderer: moved to per-variant loop before standalone UC019 section, maintaining 275 expected checks; source reread at blob 6095c6f2efa1a8fa336f39a4fefa4f6dfa6454df",
+      "limitations": "Not a Python AST compile or execution of exact source"
     }
   ],
   "prepared_not_executed": [
