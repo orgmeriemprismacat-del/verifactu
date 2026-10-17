@@ -13,6 +13,12 @@ const service = read('sif/src/Service/GiftRedemptionService.php');
 const issuer = read('sif/src/Service/GiftEntitlementIssuerService.php');
 const proof = read('sif/src/Domain/CommercialEntitlementReplayEvidence.php');
 const tests = [
+  ['GIFT redemption proves original ISSUE before either consumed replay or funds',
+    service.includes('$this->entitlements->assertIssuedGiftEvent(')
+      && service.indexOf('$this->entitlements->assertIssuedGiftEvent(')
+        < service.indexOf('if (strtoupper((string) $entitlement[\'STATUS\']) === \'CONSUMED\')')
+      && service.indexOf('$this->entitlements->assertIssuedGiftEvent(')
+        < service.indexOf('$origin = $this->loadPaidGiftOrigin($db, $entitlement);')],
   ['GIFT ISSUE replay requires exactly one locked original event',
     /public function assertIssuedGiftEvent\([\s\S]*?GiftEntitlementTransitionGuard::requireTransaction\(\$db\)[\s\S]*?ACTION = 'ISSUE'[\s\S]*?LIMIT 2 FOR UPDATE[\s\S]*?count\(\$rows\) !== 1[\s\S]*?CommercialEntitlementReplayEvidence::assertIssued\(/.test(repo)],
   ['GIFT ISSUE proof validates immutable origin, hash and historical cause',
