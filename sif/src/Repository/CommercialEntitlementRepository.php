@@ -241,6 +241,20 @@ final class CommercialEntitlementRepository
             throw SifException::conflict('Gift entitlement must be reserved before consumption');
         }
         GiftEntitlementTransitionGuard::requireTransaction($db);
+        // CONSUME is tied to the same staged redemption command that
+        // RESERVED this gift. Status alone would let another operation
+        // consume somebody else's reservation.
+        $reserveEvent = $this->findEquivalentEvent(
+            $db,
+            $uuidEntitlement,
+            'RESERVE',
+            $idempotencyKey
+        );
+        CommercialEntitlementReplayEvidence::assertReserved(
+            $entitlement,
+            $reserveEvent,
+            $idempotencyKey
+        );
         GiftEntitlementTransitionGuard::requireUnexpired($entitlement, $now);
 
         $at = $this->utc($now);
