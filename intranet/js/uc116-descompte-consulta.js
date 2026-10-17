@@ -48,20 +48,92 @@
     }
     const directForm = document.getElementById('uc116-discount-direct-form');
     const directResult = document.getElementById('uc116-discount-direct-result');
+    const readOnlyDialog = document.getElementById('uc116-discount-readonly-dialog');
+    const readOnlyDetail = document.getElementById('uc116-discount-readonly-detail');
+    // Do not reuse #modalConsultaInformacio: UC002/UC106 legacy consumers attach
+    // payment/navigation behaviour there, unrelated to UC116 metadata access.
     let directVersion = 0;
     directForm?.addEventListener('submit', async event => {
         event.preventDefault();
         const raw = document.getElementById('uc116-discount-direct-id')?.value?.trim();
         if (!/^[1-9][0-9]{0,9}$/.test(raw || '') || Number(raw) > 2147483647 || !directResult) return;
         const version = ++directVersion;
+        if (readOnlyDialog?.open) readOnlyDialog.close();
+        readOnlyDetail?.replaceChildren();
         directResult.replaceChildren(el('p', 'Consultant el descompte de la matrícula…'));
         try {
             const result = await request('detail', {id_insc: raw});
-            if (version === directVersion) directResult.replaceChildren(content(result.entry));
+            if (version === directVersion) {
+                const summary = content(result.entry);
+                if (readOnlyDialog && readOnlyDetail && typeof readOnlyDialog.showModal === 'function') {
+                    const openDetail = el('button', 'Obrir fitxa de consulta');
+                    openDetail.type = 'button';
+                    openDetail.className = 'btn btn-outline-secondary btn-sm';
+                    openDetail.addEventListener('click', () => {
+                        if (version !== directVersion) return;
+                        readOnlyDetail.replaceChildren(content(result.entry));
+                        readOnlyDialog.showModal();
+                    });
+                    directResult.replaceChildren(summary, openDetail);
+                } else {
+                    directResult.replaceChildren(summary);
+                }
+            }
         } catch (_error) {
             if (version === directVersion) directResult.replaceChildren(
                 el('p', 'El descompte registrat no es pot consultar en aquest moment.'));
         }
+    });
+    // Scoped exact-document lookup for the canonical administrative page.
+    // Results expose only enrollment IDs and course labels; the POST enforces
+    // both UC116 metadata role and existing Consulta alumne page permission.
+    const searchForm = document.getElementById('uc1120-discount-document-form');
+    const searchList = document.getElementById('uc1120-discount-search-list');
+    const searchStatus = document.getElementById('uc1120-discount-search-status');
+    let searchVersion = 0;
+    searchForm?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const documentInput = document.getElementById('uc1120-discount-document');
+        const documentValue = documentInput?.value?.trim() || '';
+        if (!/^[A-Za-z0-9-]{6,20}$/.test(documentValue) || !searchList || !searchStatus) return;
+        const version = ++searchVersion;
+        searchList.replaceChildren();
+        searchStatus.replaceChildren(el('p', 'Cercant matrícules per document exacte…'));
+        try {
+            const result = await request('search_document', {document: documentValue});
+            if (version !== searchVersion || documentInput.value.trim() !== documentValue || !Array.isArray(result.entries)
+                || result.entries.length > 20) return;
+            for (const entry of result.entries) {
+                const id = String(entry.id_insc);
+                if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647) continue;
+                const item = el('li');
+                const button = el('button', 'Consultar matrícula ' + id + ' · '
+                    + String(entry.course || '') + ' · ' + String(entry.edition || ''));
+                button.type = 'button';
+                button.className = 'btn btn-link';
+                button.addEventListener('click', () => {
+                    const directInput = document.getElementById('uc116-discount-direct-id');
+                    if (!directInput || !directForm || version !== searchVersion || documentInput.value.trim() !== documentValue) return;
+                    directInput.value = id;
+                    directForm.requestSubmit();
+                });
+                item.append(button);
+                searchList.append(item);
+            }
+            searchStatus.replaceChildren(el('p', result.entries.length === 0
+                ? 'No s’han localitzat matrícules.'
+                : result.has_more
+                    ? 'Resultats limitats a 20. Utilitza l’ID de matrícula si no apareix a la llista.'
+                    : 'Selecciona una matrícula per obrir el resum i la fitxa read-only.'));
+        } catch (_error) {
+            if (version === searchVersion) {
+                searchList.replaceChildren();
+                searchStatus.replaceChildren(el('p', 'No s’ha pogut consultar el cercador de matrícules.'));
+            }
+        }
+    });
+    readOnlyDialog?.addEventListener('close', () => {
+        readOnlyDetail?.replaceChildren();
     });
     let modalRequest = 0;
     async function showModal(modal) {

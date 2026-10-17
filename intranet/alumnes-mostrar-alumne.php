@@ -59,6 +59,18 @@ else {
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <section id="uc116-discount-direct" class="mx-auto my-3 p-3 border rounded" style="max-width:56rem" aria-labelledby="uc116-discount-direct-title">
             <h2 id="uc116-discount-direct-title" class="h5">Consulta del descompte d'una inscripció</h2>
+            <form id="uc1120-discount-document-form" autocomplete="off" class="mb-3">
+                <label for="uc1120-discount-document">Cerca de matrícules pel document identificatiu exacte</label>
+                <div class="d-flex flex-wrap gap-2">
+                    <input id="uc1120-discount-document" type="text" minlength="6" maxlength="20" 
+                           pattern="[A-Za-z0-9-]{6,20}" class="form-control" style="max-width:20rem"
+                           autocomplete="off" spellcheck="false" required>
+                    <button class="btn btn-outline-primary" type="submit">Cercar matrícules</button>
+                </div>
+                <p class="small text-muted">Resultats limitats a 20 matrícules; cap dada d'identitat ni document es mostra en aquesta llista.</p>
+            </form>
+            <output id="uc1120-discount-search-status" role="status" aria-live="polite"></output>
+            <ul id="uc1120-discount-search-list" aria-label="Matrícules trobades" class="mb-3"></ul>
             <form id="uc116-discount-direct-form" class="d-flex flex-wrap align-items-end gap-2">
                 <label for="uc116-discount-direct-id">ID de matrícula WEB
                     <input id="uc116-discount-direct-id" class="form-control" type="number" min="1" max="2147483647" step="1" required inputmode="numeric">
@@ -68,6 +80,15 @@ else {
             <output id="uc116-discount-direct-result" role="status" aria-live="polite"></output>
             <p class="small text-muted mt-2">Inclou matrícules antigues sense UC116_DOC. La consulta no modifica cap descompte ni permet consultar documents privats.</p>
         </section>
+        <!-- A read-only UC116 detail is deliberately NOT modalConsultaInformacio:
+             that legacy modal invokes UC002 payment and UC106 link handlers. -->
+        <dialog id="uc116-discount-readonly-dialog" aria-labelledby="uc116-discount-readonly-title"
+                style="width:min(94vw,38rem);max-height:85vh;border:1px solid #777;border-radius:.6rem;padding:1.25rem">
+            <h2 id="uc116-discount-readonly-title" class="h5">Fitxa del descompte de la matrícula · només lectura</h2>
+            <div id="uc116-discount-readonly-detail" aria-live="polite"></div>
+            <p class="small">Dades històriques del WEB. No autoritzen decisions, lectura del justificant, cobrament ni cap modificació.</p>
+            <form method="dialog"><button type="submit" class="btn btn-secondary">Tancar fitxa</button></form>
+        </dialog>
 <?php endif; ?>
 		<div class="contingut">
 			<div class="sidebar h-100 position-fixed bg-white"></div>
@@ -100,7 +121,7 @@ else {
 <?php } ?>
 		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
-        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-1"></script>
+        <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-3"></script>
 <?php endif; ?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <nav aria-label="Consulta de descomptes" style="position:absolute;right:1rem;top:.25rem;z-index:2">
