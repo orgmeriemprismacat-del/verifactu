@@ -65,6 +65,53 @@ final class GroupBillingScopeReader
     }
 
     /**
+     * Cross-check fields echoed by the signed SIF GROUP intent. Never cast
+     * a JSON float, bool, array or noncanonical numeric string into an IDPAG.
+     * Exact monetary balance/source-ID evidence is checked separately by the
+     * signed SIF intent client and RedsysGroupIntentSourceIdGuard.
+     */
+    public static function groupIntentEchoMatches(
+        array $intent,
+        int $expectedIdpag,
+        string $expectedAmount,
+        string $expectedTerminal
+    ): bool {
+        $actualId = $intent['idpag'] ?? null;
+        if ($expectedIdpag < 1 || $expectedAmount === '' || $expectedTerminal === '') {
+            return false;
+        }
+        if (is_int($actualId)) {
+            if ($actualId !== $expectedIdpag) return false;
+        } elseif (is_string($actualId)) {
+            // Future JSON encoders may emit the same canonical ID as a string.
+            // The existing SIF returns an integer; both must compare exactly.
+            if ($actualId !== (string) $expectedIdpag) return false;
+        } else {
+            return false;
+        }
+        $order = $intent['ds_order'] ?? null;
+        $uuid = $intent['uuid_intent'] ?? null;
+        if (!is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($uuid) || trim($uuid) === '') {
+            return false;
+        }
+        foreach ([
+            'source_type' => 'GRUP',
+            'expected_amount' => $expectedAmount,
+            'amount' => $expectedAmount,
+            'currency' => 'EUR',
+            'terminal' => $expectedTerminal,
+            'status' => 'PENDING',
+        ] as $field => $expected) {
+            if (!is_string($intent[$field] ?? null) || $intent[$field] !== $expected) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Full bounded classification of active inscriptions for one IDPAG.
      * Exactly one distinct type, G or P, must be read successfully.
      * A partial/error result must not permit a new Redsys intent.
