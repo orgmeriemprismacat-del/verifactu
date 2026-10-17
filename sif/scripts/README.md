@@ -39,6 +39,21 @@ Un `GO` tècnic significa que les comprovacions codificades han passat. No equiv
 
 Cada script nou hauria d'indicar entorns admesos, efectes, dependències, sortides i proves associades.
 
+## UC-052 · Operar la cua asíncrona Redsys (PAY privat)
+
+Les eines següents són **CLI privades** a `sif/scripts/`, mai endpoints del `public/`. No restauren el callback fiscal antic de `original/` o `codi-drive/`.
+
+| Script | Execució i límit |
+| --- | --- |
+| `preflight-redsys-callback-queue.php` | **Només lectura**. Comprova entorn, extensions, clau Redsys present (sense mostrar-la), dues connexions, cinc taules per nom exacte, 19 columnes, índex únic de notificació, índex de claim ordenat i FKs al mateix esquema. `ok=true` només significa que els seus checks han passat; no demostra càrrega efectiva al hosting, cobrament, factura, AEAT, PDF o SMTP. |
+| `verify-redsys-callback-queue-health.php [--stale-after-minutes=15]` | **Només lectura**. Recompte `QUEUED/RETRY/PROCESSING/PROCESSED/INCIDENT`, backlog vençut, bloquejos antics, jobs sense propietari o sense UUID econòmics. L'estat estructural no autoritza reenqueue. |
+| `inspect-redsys-callback-queue.php --ds-order=ORDER` | **Només lectura**. Ordre exacte alfanumèric de 4 a 40 caràcters, màxim 50 jobs; no revela signatures, `LAST_ERROR`, `LOCKED_BY`, snapshot fiscal o dades bancàries. `ok=true` = consulta correcta, no pagament confirmat. |
+| `process-redsys-callback-queue.php --worker-id=worker-1 --limit=25 [--ds-order=ORDER]` | **Pot efectuar liquidació econòmica SIF**; només executar sota operació autoritzada, amb configuració/BD verificada. Amb `SIF_ENV=production`, requereix a més `SIF_REDSYS_WORKER_ALLOW_PRODUCTION=1`. Aquest README no concedeix l'autorització. |
+
+**Gate de release només codi:** `php sif/tests/run-uc052-release-manifest-contract.php` comprova que el manifest PAY declara totes les quatre CLI, sense construir ni desplegar un paquet. **Tests sense BD:** `php sif/tests/run-uc052-health-cli-no-db.php`, `run-uc052-inspect-cli-no-db.php`, `run-uc052-health-config-error-no-db.php`, `run-uc052-preflight-exact-tables-no-db.php` i `run-uc052-worker-cli-errors-no-db.php`. L'evidència del preflight ampliat és a [UC-052 / 22 controls](../../documentacio/04-casos-us/UC-052/evidencia-preflight-integritat-2026-10-17.json).
+
+**Recuperació/decisió:** el reaper usa lock per `DS_ORDER` i fencing; la gestió d'incidències a `/api/incidents/manage.php` no reencua automàticament un `INCIDENT`. Abans d'un replay manual cal aprovar actor/rol, custòdia signada, estat bancari, efectes F1/CHARGE ja persistits, locks/CAS, idempotència i journal. Errors del worker postterminal són responsabilitat del front UC-003; ingressos anòmals del front UC-051. **No executar aquí migracions, flags, reprocessaments, cobrament ni proves contra entorns reals sense autorització.**
+
 ## Worker AEAT: TEST / PROD
 
 `run-aeat-worker.php` exigeix seleccionar exactament un objectiu:
