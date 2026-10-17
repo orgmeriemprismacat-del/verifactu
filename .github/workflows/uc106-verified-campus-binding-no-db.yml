@@ -21,6 +21,7 @@ jobs:
         run: |
           php -l web/inc/Uc106VerifiedCampusAccess.php
           php -l intranet-alumne/inc/CampusPaymentSession.php
+          php -l intranet-alumne/tests/uc106_campus_session_boundary_test.php
           php -l intranet-alumne/pagaments-cursos.php
           php -l intranet-alumne/ajax/cursos/obtenirUrlPagament.php
           php -l intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php
@@ -31,6 +32,8 @@ jobs:
           php -l intranet-alumne/tests/uc106_runtime_preflight_test.php
           php -l intranet-alumne/tests/uc106_runtime_layout_test.php
           php -l intranet-alumne/tests/uc106_confirmation_script_gate_test.php
+      - name: Runtime campus PROD/non-PROD boundary (synthetic Moodle)
+        run: php -n intranet-alumne/tests/uc106_campus_session_boundary_test.php
       - name: Actual PHP verified linkage test with fake mysqli
         run: php -n intranet-alumne/tests/course_payment_verified_binding_test.php
       - name: Actual isolated portal endpoint/page regression

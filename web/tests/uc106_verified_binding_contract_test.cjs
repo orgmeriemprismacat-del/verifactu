@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const a=read('web/inc/Uc106VerifiedCampusAccess.php');
 const session=read('intranet-alumne/inc/CampusPaymentSession.php');
+const sessionBoundaryTest=read('intranet-alumne/tests/uc106_campus_session_boundary_test.php');
 const page=read('intranet-alumne/pagaments-cursos.php');
 const pay=read('intranet-alumne/ajax/cursos/obtenirUrlPagament.php');
 const confirm=read('intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php');
@@ -110,4 +111,16 @@ ok(pathTest.includes('private root resolves into public portal'),
     'real-path fixture catches symlinks into public portal');
 ok(scriptGateTest.includes('missing Moodle sesskey API hides UC107 JS'),
     'PHP isolated render protects optional UC107 JS from missing CSRF');
+ok(session.includes("in_array($environment, ['development', 'test', 'preproduction', 'production'], true)"),
+    'runtime strictly validates SIF_ENV even when URL generator trims its input');
+ok(session.includes("($environment === 'production') !== ($origin === 'https://campus.prisma.cat')"),
+    'runtime rejects PROD campus crossing into nonproduction PAY or reverse');
+ok(session.includes("getenv('SIF_ENV') !== $environment"),
+    'Moodle config cannot silently switch selected PAY environment after bootstrap');
+ok(session.includes("str_contains($parts['host'], '..')"),
+    'malformed Moodle origin rejected before bootstrap');
+ok(sessionBoundaryTest.includes("Trimmed production SIF_ENV must not reach a nonproduction campus"),
+    'native PHP test covers whitespace-normalized production bypass');
+ok(sessionBoundaryTest.includes("Invalid campus origin is rejected before Moodle bootstrap"),
+    'native PHP test covers hostile URL components');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');

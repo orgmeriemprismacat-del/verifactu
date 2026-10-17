@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 4,
+  "version": 5,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -74,7 +74,8 @@
     "UC107 #1053 (merged) uses signed stable Moodle identity and WEB verified-binding authorization under lock. #1054 updates the portal V2 button. Hosting/DDL/real enrollment binding still not verified.",
     "Private UC106 CLI-only configuration preflight checks code roots, WEB/PAY environment boundary and optional UC107 dependencies without reading student records or printing secrets. It is NOT an automatic gate that grants deployment.",
     "UC106/20: offline preflight checks ../config.php and legacy authentication include. Modern and legacy Moodle bootstrap must resolve to one config path; PROD requires its hard-coded campus legacy JS.",
-    "UC107 standalone script only emitted when recovery flag=1 and Moodle sesskey() returns a nonempty string; issuer and POST still authorize independently."
+    "UC107 standalone script only emitted when recovery flag=1 and Moodle sesskey() returns a nonempty string; issuer and POST still authorize independently.",
+    "UC106/21: live CampusPaymentSession::open rejects cross-environment Moodle origins before loading config and disallows padded SIF_ENV despite historical trim in PrismaPayUrls. New code in PR #1054, not main or deployed."
   ],
   "integrated_course_access": [
     {
@@ -137,5 +138,31 @@
     "nonproduction_behavior": "OLD_JS_SKIPPED_UC106_STATIC_LINK_AVAILABLE",
     "verified_by_cli": "scripts/uc106-runtime-preflight.php",
     "not_verified": "Legacy authentication implementation, CSS/AJAX dependencies, real Moodle session and hosting"
+  },
+  "runtime_campus_environment_boundary": {
+    "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",
+    "entrypoint": "intranet-alumne/inc/CampusPaymentSession.php",
+    "prebootstrap": {
+      "sif_env_exact": [
+        "development",
+        "test",
+        "preproduction",
+        "production"
+      ],
+      "prod_campus": "https://campus.prisma.cat",
+      "deny_prod_origin_on_nonprod": true,
+      "deny_nonprod_origin_on_prod": true,
+      "require_canonical_https_origin": true
+    },
+    "postbootstrap": [
+      "SIF_ENV unmodified",
+      "PRISMA_CAMPUS_EXPECTED_ORIGIN unmodified",
+      "CFG.wwwroot exact",
+      "HTTP_HOST exact",
+      "live Moodle authentication and user ID"
+    ],
+    "no_new_configuration_variables": true,
+    "native_test": "intranet-alumne/tests/uc106_campus_session_boundary_test.php",
+    "environment_verified": false
   }
 }
