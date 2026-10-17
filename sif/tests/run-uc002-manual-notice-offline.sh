@@ -41,3 +41,5 @@ done
 
 # Pure/Fake PDO tests only. Never invoke schema-recreating run-tests.php.
 php "$root/sif/tests/run-uc002-manual-notice-offline.php"
+# Pure WEB account boundary; no connection or secrets are opened.
+php "$root/sif/tests/run-uc002-web-reader-isolation-no-db.php"
