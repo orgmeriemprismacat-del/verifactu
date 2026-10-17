@@ -22,18 +22,23 @@ final class SifInternalApiClient
 require dirname(__DIR__) . '/SifUc004IssueRequestValidator.php';
 require dirname(__DIR__) . '/SifUc004IssueCommand.php';
 
-$client = new SifInternalApiClient();
 $actor = ['actor_id' => 'synthetic-operator', 'roles' => ['FACTURACIO']];
 $base = ['action' => 'preview', 'inscription_ids' => ['11', 7], 'entity_id' => '5'];
 $passed = 0;
-$check = static function (bool $ok, string $name) use (&$passed): void {
-    if (!$ok) throw new RuntimeException('FAIL ' . $name);
-    echo "[PASS] {$name}\n";
-    ++$passed;
+$failed = 0;
+$check = static function (bool $ok, string $name) use (&$passed, &$failed): void {
+    $ok ? ++$passed : ++$failed;
+    echo ($ok ? '[PASS] ' : '[FAIL] '), $name, "\n";
 };
-$result = SifUc004IssueCommand::dispatch($client, $actor, $base);
-$check(($result['kind'] ?? '') === 'V1_PREVIEW' && $result['ids'] === [7, 11] && $client->calls === 1,
-    'legacy consultative preview only, without fiscal declarations');
+$client = new SifInternalApiClient();
+try {
+    $result = SifUc004IssueCommand::dispatch($client, $actor, $base);
+    $check(($result['kind'] ?? '') === 'V1_PREVIEW'
+        && ($result['ids'] ?? null) === [7, 11] && $client->calls === 1,
+        'legacy consultative preview only, without fiscal declarations');
+} catch (Throwable) {
+    $check(false, 'legacy consultative preview only, without fiscal declarations');
+}
 
 foreach ([
     'country declaration' => ['billing_country' => 'ES'],
@@ -42,26 +47,31 @@ foreach ([
     'document country declaration' => ['billing_id_country' => 'ES'],
     'document correction' => ['billing_document' => 'A12345678'],
 ] as $name => $fields) {
+    // An independent client avoids masking other downgrades after one flaw.
+    $client = new SifInternalApiClient();
+    $blocked = false;
     try {
         SifUc004IssueCommand::dispatch($client, $actor, array_replace($base, $fields));
-        throw new LogicException('V1 client silently accepted ' . $name);
     } catch (RuntimeException $error) {
-        $check($error->getCode() === 503 && $client->calls === 1, $name . ' fails before V1 call');
+        $blocked = $error->getCode() === 503;
     }
+    $check($blocked && $client->calls === 0, $name . ' must fail before V1 call');
 }
 
+$client = new SifInternalApiClient();
 $confirm = array_replace($base, [
-    'action' => 'confirm',
-    'billing_country' => 'ES',
+    'action' => 'confirm', 'billing_country' => 'ES',
     'expected_fingerprint' => str_repeat('a', 64),
     'confirmed_fiscal_snapshot' => true,
 ]);
+$blocked = false;
 try {
     SifUc004IssueCommand::dispatch($client, $actor, $confirm);
-    throw new LogicException('V1 accepted fiscal confirmation');
 } catch (RuntimeException $error) {
-    $check($error->getCode() === 503 && $client->calls === 1,
-        'V1 confirm cannot drop acceptance or fiscal country');
+    $blocked = $error->getCode() === 503;
 }
-echo "UC-069 V1 signed-client fail-closed: {$passed} PASS / 0 FAIL\n";
-exit($passed === 7 ? 0 : 1);
+$check($blocked && $client->calls === 0,
+    'V1 confirm cannot drop acceptance or fiscal country');
+
+echo "UC-069 V1 signed-client fail-closed: {$passed} PASS / {$failed} FAIL\n";
+exit($failed === 0 && $passed === 7 ? 0 : 1);
