@@ -1,5 +1,15 @@
 # UC-019 / UC-019a / UC-019b · USOC
 
+## Estat vigent després del merge a main · 17/10/2026
+
+**IMPLEMENTACIÓ DE CODI: COMPLETADA I INTEGRADA A `main`.** [PR #1076](https://github.com/orgmeriemprismacat-del/verifactu/pull/1076) **MERGED** el 17/10/2026, commit `013171efcc02ba0974211900107cf104375399a1`; codi de WEB/PAY/SIF i dependències d'UC-019/019a/019b integrats selectivament de #1060, #996 i l'hook d'afiliació de #978. El manifest real conserva **904 SIF / 124 WEB / 653 WEB-runtime**.
+
+**VALIDACIÓ I DESPLEGAMENT: PENDENTS I INDEPENDENTS DE LA IMPLEMENTACIÓ.** El merge no aplica cap DDL, no activa flags, no executa FTP ni crea pagaments. Falta executar les suites integrades quan el CI torni a iniciar jobs i, quan es pugi el codi, els tests d'host/BDD, Redsys, correus, factures i AEAT. **NO-GO d'activació**, no pas «codi parcial». Un defecte futur reobre només la feina concreta de codi afectada.
+
+**SUPERADA PER AQUEST MERGE** tota afirmació històrica més avall que situï el writer d'afiliació #978, el guard PAY #996 o els policies de #1060 «pendents de programar» o «només en branca». Les PR originàries continuen sent fronts històrics/altres UCs i no es fusionen automàticament una altra vegada.
+
+---
+
 **ESTAT D'IMPLEMENTACIÓ: COMPLETA EN BRANCA D'INTEGRACIÓ #1076 (codi).** La validació al hosting i el desplegament són passos posteriors, **no són tasques de programació pendents**. Integració a `main`: encara PENDENT DE MERGE. [Criteri i traça del tancament de codi](2026-10-17-tancament-implementacio-separat-validacio.md).
 
 **ESTAT DE VALIDACIÓ:** suites integrades pendents d'execució (runners GitHub fallen abans de steps); dades/DDL/SMTP/Redsys/AEAT/DEV/PRE pendents fins a tenir els entorns. **NO-GO d'ACTIVACIÓ**, sense rebaixar l'estat de codi. Si es detecta un defecte funcional nou, cal apuntar la classe/ruta exacta i reobrir la implementació d'aquell defecte.
