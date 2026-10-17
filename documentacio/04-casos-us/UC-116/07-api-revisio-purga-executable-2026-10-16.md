@@ -94,3 +94,9 @@ Hi ha codi funcional al backend, però falten **productor i consumidors de canal
 **DRAFT, sense merge/desplegament/FTP/migracions executades/flags/cron.**
 L'encàrrec de completar implementació no es converteix en autorització per sobreescriure fronts actius o inventar permisos i decisions de retenció.
 
+
+## Addenda 17/10/2026 · Tall explícit del CLI de supressió
+
+**SUPERADA PARCIALMENT** la descripció «`--apply` explícit és suficient»: l'execució amb `--apply` requereix **a més** `SIF_UC116_PURGE_ENABLED=1` i `SIF_ENV=development|test|preproduction`, sense valor per defecte. També es rebutja el dry-run en producció. Es comprova la barrera **abans** de carregar configuració, obrir connexions o consultar cap fitxer. Les decisions de venciment a final de mes i rols individuals continuen pendents; el flag no les resol i no s'ha activat.
+
+**Fitxers del front:** `sif/scripts/purge-discount-evidence.php` i `sif/tests/run-uc116-purge-cli-gate-pure.php` (8 comprovacions de CLI bloquejat que no invoquen mai un `--apply` autoritzat). No s'ha executat el runner en aquest entorn. Preservats el journal durable, la prova física, les retencions, grants per cas i el dry-run per defecte. Sense FTP, cron, SMTP, BD, deploy ni purga real.
