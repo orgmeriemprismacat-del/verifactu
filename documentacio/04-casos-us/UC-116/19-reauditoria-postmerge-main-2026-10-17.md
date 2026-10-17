@@ -36,6 +36,13 @@ La comprovació abans del POST d'alta WEB validava només que hi hagués un File
 
 `sif/database/migrations/2026_10_16_000116_add_discount_evidence_review_work.sql` i `web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql` + `000117` són fitxers preparats però no s'han executat. `DiscountEvidenceRetentionGate` bloqueja correctament casos en què tres mesos després de la decisió no existeix el mateix dia de mes; el criteri de final de mes i la política d'excepcions no es poden inventar. Això no invalida el registre manual de la decisió: guarda `DELETE_AFTER=NULL` per evitar purga indeguda.
 
+
+### B5 · Necessitat prèvia d'InnoDB a la matrícula WEB per al bridge real
+
+`DiscountEvidenceEnrollmentStager::stage()` consulta `information_schema.TABLES` i **rebutja** l'alta documental si `inscripcions` no és `InnoDB`, perquè exigeix bloquejos transaccionals `FOR UPDATE`. Els exports de l'esquema WEB llegat documentats a `documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md` descriuen `gestio` històric amb taules `MyISAM`, mentre que la nova BD `web` i `web_pre` tenen un pla de transició/estructura separada. El merge de #1117 **no executa** aquesta transició. És un requisit de dades i infraestructura, no un error que s'hagi de corregir debilitant els locks.
+
+**Conseqüència:** no afirmar que l'alta documental és operativa a qualsevol instal·lació llegat; la política fallarà tancada fins a validar que la BD WEB real té `inscripcions` InnoDB amb índexs i dades reconciliades. La migració i la validació queden a la campanya d'entorn, sense cap alteració automàtica de la BD.
+
 ## C. Estat del recorregut revisat
 
 | Recorregut | Font integrada? | Completitud |
