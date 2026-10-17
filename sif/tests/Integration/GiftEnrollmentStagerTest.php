@@ -367,7 +367,12 @@ final class GiftEnrollmentStagerTest
             'UPDATE commercial_entitlement SET HOLDER_PARTY_KEY = ?'
         );
         $statement->execute([$unclaimed]);
-        CanonicalGiftEventFixture::resetToUnclaimed($db);
+        CanonicalGiftEventFixture::resetToUnclaimed(
+            $db,
+            (string) $db->query(
+                'SELECT UUID_ENTITLEMENT FROM commercial_entitlement'
+            )->fetchColumn()
+        );
 
         $result = $this->stager()->stage(
             $db,
@@ -401,7 +406,12 @@ final class GiftEnrollmentStagerTest
         $db->prepare(
             'UPDATE commercial_entitlement SET HOLDER_PARTY_KEY = ?'
         )->execute([$unclaimed]);
-        CanonicalGiftEventFixture::resetToUnclaimed($db);
+        CanonicalGiftEventFixture::resetToUnclaimed(
+            $db,
+            (string) $db->query(
+                'SELECT UUID_ENTITLEMENT FROM commercial_entitlement'
+            )->fetchColumn()
+        );
 
         $entitlements = new CommercialEntitlementRepository(new UuidGenerator());
         $orchestrator = new GiftRedemptionOrchestrator(
