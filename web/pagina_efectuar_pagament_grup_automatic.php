@@ -179,8 +179,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
                 }
 
+                // Reject malformed PHP POST types before string casts. The
+                // amount keeps its original format for the canonical money
+                // parser; token and nonce remain the exact submitted strings.
+                $groupFields = GroupBillingScopeReader::groupFormFields(
+                    $_POST['importPagare'] ?? null,
+                    $_POST['group_checkout_token'] ?? null,
+                    $_POST['group_billing_nonce'] ?? null
+                );
                 $requestedGroupAmount = RedsysExactMoney::canonicalizeRequest(
-                    (string) ($_POST['importPagare'] ?? '')
+                    $groupFields['amount']
                 );
                 if (RedsysExactMoney::cents($requestedGroupAmount) <= 0) {
                     throw new RuntimeException('GROUP_PAYMENT_AMOUNT_INVALID');
@@ -195,8 +203,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 );
                 $validatedGroupBilling = GroupBillingConfirmation::requireConfirmed(
                     $verifiedScope,
-                    (string) ($_POST['group_checkout_token'] ?? ''),
-                    (string) ($_POST['group_billing_nonce'] ?? '')
+                    $groupFields['checkout_token'],
+                    $groupFields['billing_nonce']
                 );
 
                 require_once __DIR__ . '/inc/SifRedsysGroupIntentClient.php';
