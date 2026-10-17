@@ -2,6 +2,8 @@
 
 **Data:** 17/10/2026. **Estat:** correcció CURS **IMPLEMENTADA EN BRANCA #1096**, NO integrada a `main`; prova de mètodes PHP exactes executada; suites completes de les versions actualitzades i E2E NO EXECUTADES. Sense merge, DDL, dades, flags, FTP ni desplegament.
 
+> **REVALIDACIÓ DE MAIN DURANT L'AUDITORIA:** `main@999286dba23351ee60692858e8bd337fc643520b`, +219 commits i 277 rutes respecte de `8b7efc6d...`. Les 15 rutes modificades per #1096 no se solapen amb aquesta diferència, però sí que han canviat dependències de preu, inscripció, UC-020c/UC-116 i el manifest PAY. `sif/config/pay-domain-deployment.json@63ceaac7b7af98a474d58a39c9fb898f425a3ed4` declara ara **956 SIF, 124 WEB i 673 runtime WEB**, incloses ambdues classes CURS. **No** s'ha restablert el manifest antic del tall 908/124/653 ni s'ha fet rebase, merge o package físic. Aquest contrast d'arbre és estàtic, no certificació d'entorn.
+>
 ## SHA i perímetre
 
 - **main rellegit:** `2257d198e81bf408697a80a2d7fa8530ca269153`. El corpus d'UC-112/42 confirma la consolidació bancària de #1077; #1096 no reescriu ni repeteix aquest codi.
