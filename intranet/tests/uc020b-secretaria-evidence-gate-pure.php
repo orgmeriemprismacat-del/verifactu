@@ -71,11 +71,30 @@ $public=UC020bSecretaryEvidenceGate::publicResult('submit',$submitted,CASE_ID);
 ok($public['storage_status']==='READY'&&$public['idempotency_reused']===true,'ready storage acknowledged without path');
 $changed=$submitted;$changed['storage_status']='FAILED';blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('submit',$changed,CASE_ID),'failed storage cannot be claimed ready');
 $decision=['uuid_validation'=>CASE_ID,'status'=>'APPROVED','projection_status'=>'PENDING_PROJECTION','idempotency_reused'=>false,'rejection_reason'=>'private cause'];
-$public=UC020bSecretaryEvidenceGate::publicResult('resolve',$decision,CASE_ID);
+$public=UC020bSecretaryEvidenceGate::publicResult('resolve',$decision,CASE_ID,'APPROVED');
 ok($public['status']==='APPROVED'&&$public['payment_enabled']===false,'resolved decision never grants payment');
 ok(!isset($public['rejection_reason'])&&$public['notification_sent']===false,'reviewer/private reason and notification not leaked');
-$changed=$decision;$changed['projection_status']='UNKNOWN';blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve',$changed,CASE_ID),'uncertain commercial projection rejected');
-$changed=$decision;$changed['status']='PENDING';blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve',$changed,CASE_ID),'unfinished review rejected');
+$changed=$decision;$changed['projection_status']='UNKNOWN';blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve',$changed,CASE_ID,'APPROVED'),'uncertain commercial projection rejected');
+$changed=$decision;$changed['status']='PENDING';blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve',$changed,CASE_ID,'APPROVED'),'unfinished review rejected');
+
+
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve',$decision,CASE_ID),'missing request decision binding rejected');
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve',$decision,CASE_ID,'REJECTED'),'SIF APPROVED response cannot confirm requested REJECTED decision');
+$rejected=$decision;$rejected['status']='REJECTED';
+$rejectedResult=UC020bSecretaryEvidenceGate::publicResult('resolve',$rejected,CASE_ID,'REJECTED');
+ok($rejectedResult['status']==='REJECTED'&&$rejectedResult['idempotency_reused']===false,'matching durable rejection allowed without granting payment');
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve',$rejected,CASE_ID,'APPROVED'),'SIF REJECTED response cannot confirm requested APPROVED decision');
+$changed=$decision;$changed['idempotency_reused']='true';
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve',$changed,CASE_ID,'APPROVED'),'string replay flag from SIF resolve rejected');
+$changed=$decision;unset($changed['idempotency_reused']);
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('resolve',$changed,CASE_ID,'APPROVED'),'missing replay proof in SIF resolve rejected');
+$changed=$submitted;$changed['idempotency_reused']='true';
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('submit',$changed,CASE_ID),'string replay flag in SIF submit rejected');
+$changed=$submitted;unset($changed['idempotency_reused']);
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::publicResult('submit',$changed,CASE_ID),'missing SIF submit idempotency proof rejected');
+$changed=$submitted;$changed['idempotency_reused']=false;
+$accepted=UC020bSecretaryEvidenceGate::publicResult('submit',$changed,CASE_ID);
+ok($accepted['idempotency_reused']===false&&$accepted['storage_status']==='READY','strict false replay acknowledged as boolean');
 
 echo 'UC020b secretary evidence gate: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail>0?1:0);
