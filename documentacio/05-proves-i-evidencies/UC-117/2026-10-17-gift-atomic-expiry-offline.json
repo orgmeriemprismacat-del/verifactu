@@ -6,10 +6,10 @@
   "branch": "audit/uc-117-baseline-2026-10-16",
   "files": {
     "sif/src/Domain/GiftEntitlementTransitionGuard.php": "1c9d0df07c7c333bd1d9fa89f1c935065bbb0a91",
-    "sif/src/Repository/CommercialEntitlementRepository.php": "497d4f5a836b7e983621325220bcfae853d36dd1",
+    "sif/src/Repository/CommercialEntitlementRepository.php": "8010b23e627f3b6f227863255e8c1698d12542bf",
     "sif/tests/run-uc117-gift-transition-guard-no-db.php": "2b80b5ede6ae4ead719c613845646660c0f97737",
     "sif/tests/run-uc117-gift-replay-wiring-no-db.php": "cc265a7cc35af48cfb13e56767e0d47d90713dd7",
-    "sif/tests/uc117_gift_transition_wiring_contract.cjs": "b027c7d9a2bfdd042d357afc517328d44decbba2",
+    "sif/tests/uc117_gift_transition_wiring_contract.cjs": "bcd19b111ca2aea974a256598d11d938a6d88e5e",
     ".github/workflows/uc117-entitlement-ledger-offline.yml": "a3ddfb98177564c3c57bb823820b976359606ad0"
   },
   "executed": [
@@ -31,9 +31,10 @@
     {
       "tool": "GitHub file content + JavaScript static contract",
       "status": "PASS_STATIC",
-      "checks": 14,
+      "checks": 18,
       "failed": 0,
-      "native_node_checkout": false
+      "native_node_checkout": false,
+      "note": "Added three SQL UTC_TIMESTAMP predicates in CLAIM/RESERVE/CONSUME and retained permitted EXPIRED RELEASE; not live MySQL verification."
     },
     {
       "tool": "git hash-object local vs GitHub SHA",
@@ -57,7 +58,8 @@
     "No release of UNIQUE promo claims on payment failure",
     "Only GIFT new mutation needs active transaction",
     "Only GIFT new claim/reserve/consume check expiry",
-    "Idempotent no-mutation replay governed by prior evidence"
+    "Idempotent no-mutation replay governed by prior evidence",
+    "New CLAIM/RESERVE/CONSUME include server-clock conditional UPDATE (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())"
   ],
   "go_no_go": "NO-GO: overall UC-117 incomplete and unmerged",
   "merge": false,
