@@ -121,6 +121,9 @@ final class InvoiceBeforePaymentHttpInputValidator
                 throw SifException::validation('Invalid invoice-before-payment expected fingerprint');
             }
             $fingerprint = strtolower(trim($rawFingerprint));
+            // Carry only consent that was verified as literal JSON true.
+            // The domain command strips it before rebuilding the fiscal hash.
+            $context['confirmed_fiscal_snapshot'] = true;
         }
 
         return [
