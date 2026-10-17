@@ -340,7 +340,7 @@ if ($validatedGroupIntent !== null) {
       include("./inc/buscarPaginaStmt.php");
       include("./inc/missatgesError.php");
       include("./inc/apiRedsys.php");
-      include("./Mail.php");
+      // No legacy Mail dependency: confirmations run through the SIF outbox.
 
       // Use only the canonical integer validated before the first DB query.
       $idPag = $preflightIdpag;
