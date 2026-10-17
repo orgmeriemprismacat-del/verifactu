@@ -1,15 +1,15 @@
 {
   "uc": "UC-107",
   "date": "2026-10-17",
-  "scope": "UC107/19 academic receipt identity + batch acknowledgement + read-only diagnostics",
+  "scope": "UC107/19 academic receipt and PACK/GRUP batch integrity, same-session GET_LOCK ownership, source-order contract and read-only SQL diagnostics",
   "repository": "orgmeriemprismacat-del/verifactu",
   "base_main_sha": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
-  "reviewed_code_commit": "81ea65ce4ff3d04ef0d1d8e1dfdcfc3ac44892af",
+  "reviewed_code_commit": "ef799dc1fc642d2da0e267918057913981130a97",
   "branch": "fix/uc107-batch-ack-enrollment-ids-20261017",
-  "method": "JavaScript assertions run against GitHub file blobs through the authenticated GitHub connector; source-order, guards, regression fixtures and read-only SQL structure; not PHP/Node CLI or real database execution",
+  "method": "72 source-level structural assertions executed against exact authenticated GitHub blobs in this turn; signature, ordering, SQL guards, synthetic fixture presence and immutable product/replay constraints. NOT PHP/Node CLI execution or MySQL transaction tests.",
   "checks": {
     "static": {
-      "PASS": 124,
+      "PASS": 72,
       "FAIL": 0
     },
     "php_cli": "NO_EXECUTAT_AJORNAT",
@@ -21,27 +21,31 @@
   "reviewed_source_blobs": [
     {
       "path": "web/inc/Uc107EnrollmentReceipt.php",
-      "sha": "04a6273102f5dbe0cfd334a58d76215688aa9854"
+      "sha": "69aa247a7050d188f26961d18f19e374cbd687d9"
     },
     {
       "path": "web/inc/Uc107EnrollmentBatchScope.php",
       "sha": "e83614c81025f0de9d4104279b2bfcb3c912851b"
     },
     {
+      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+      "sha": "c69f916e4f1f1643da1b1f447ecaac2ea40d7d01"
+    },
+    {
       "path": "web/tests/fixtures/uc107_receipt_mysqli_model.php",
-      "sha": "56e202ce50e72b91d3d399ebe246eb069f98f73b"
+      "sha": "ae0f80c95828e523657cab69b671c9140ae78309"
     },
     {
       "path": "web/tests/uc107_attempt_receipt_offline_test.php",
-      "sha": "06631d828918e9a799ca899e3ff79b92821ae023"
+      "sha": "32dc9945fcb457fd7401d191f1a063a0e35ded46"
     },
     {
       "path": "web/tests/uc107_batch_receipt_offline_test.php",
-      "sha": "7a5afca142ef05fe9ce3a0954c167c457a327cc1"
+      "sha": "b090870127092c08b0d562a797bd6c0d4ddbf1f9"
     },
     {
       "path": "web/tests/uc107_receipt_lifecycle_contract_test.cjs",
-      "sha": "23a67b1254cb448b2c3eef15d19813103dcbefa7"
+      "sha": "a31f2b940a3ba2ea7e5cb396c605a7f327b02e09"
     },
     {
       "path": "web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql",
@@ -58,10 +62,10 @@
     "No deployment, FTP, DDL, flags, secrets, financial mutations or real environment changes",
     "UC107-FIN-01..17 explicitly deferred to end of development",
     "@@autocommit=1 does not necessarily exclude an explicit transaction already in progress; current writer ordering is inspected structurally only.",
-    "Static checks and fixture preparation do not certify functional correctness, concurrency, runtime compatibility, or production deployment."
+    "Static checks and fixture preparation do not certify functional correctness, concurrency, runtime compatibility, or production deployment.",
+    "No native execution of new same-session lock regressions; real MySQL GET_LOCK/IS_USED_LOCK ownership must be verified on separate physical sessions during the final test package."
   ],
   "additional_verified_invariants": [
-    "Matching physical selected MySQL WEB database is required in begin/start/assertStartAllowed/recordIdpag/complete/completeComponent",
     "Direct individual start cannot bypass UC106/UC107 journal and InnoDB/autocommit preflight",
     "IDPAG checkpoint rechecks autocommit=1 to refuse an uncertain pre-business-transaction reservation",
     "PACK/GRUP startBatch requires the same mysqli handle, WEB database scope, channel, and immutable product payload for all components",
@@ -69,8 +73,13 @@
     "PACK/GRUP STARTED claims remain one atomic SQL statement, no per-member V2 capability, batch ACK binds unique enrollment IDs to final completed ID",
     "Seven SELECT-only PII-safe diagnostics and a new structurally reproducible Node contract are prepared but not executed",
     "Real MySQL START TRANSACTION may be active even with @@autocommit=1: the code does not assert that this mode alone proves no explicit transaction",
-    "Five real POST writers still order INSERT / complete receipt / COMMIT / ACK and unchanged code owned by other fronts"
+    "UC107 receipt checks same-session named academic GET_LOCK using IS_USED_LOCK(?) = CONNECTION_ID(), matching the existing mutex store",
+    "begin() refuses missing/foreign lock before reading/reusing receipt, and checks ownership again before returning original V2 or reissuing recovered token",
+    "start() routes through mutex-guarded assertStartAllowed(), and startBatch() verifies first member and every subsequent member before atomic STARTED INSERT",
+    "recordIdpag(), complete() and completeComponent() refuse a lost/foreign lock before durable mutation, preserving schema and autocommit prerequisites",
+    "Synthetic mysqli fake distinguishes own session locks from foreign session ownership and covers absent/lost first/second batch member locks",
+    "Current five writers still order receipt completion before business COMMIT and ACK after, without modifying writer code owned by other fronts"
   ],
-  "status": "SOURCE_STRUCTURAL_REVIEW_124_PASS_NATIVE_ENVIRONMENT_TESTS_DEFERRED",
-  "explanation": "124 read-only structural assertions on exact GitHub source blobs: 123 initially passed; one false negative on uppercase document phrase 'No detecta' was independently rechecked on identical blob and passed. Assertions are NOT native PHP or Node CLI tests. No database, browser, HTTP, SMTP, Redsys, PAY/SIF, AEAT, UC107-FIN or E2E execution."
+  "status": "STATIC_CHECK_72_PASS_NATIVE_RUNTIME_AND_END_TO_END_DEFERRED",
+  "explanation": "72/72 static checks PASS and 0 FAIL for source at ef799dc1fc642d2da0e267918057913981130a97. Prior 61/104/122/124 counts were separate historical static-check sets on older code; they are not cumulative or directly comparable. Prepared PHP and Node regressions were NOT run, nor MySQL, HTTP, Moodle, SMTP, Redsys, AEAT or UC107-FIN-01..17."
 }

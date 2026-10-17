@@ -131,7 +131,7 @@ desenvolupament.
 
 ## Evidència estàtica del lot (sense proves finals)
 
-[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **124/124 comprovacions estàtiques PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
+[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **72/72 comprovacions estructurals actuals PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
 
 ## Enduriment de la frontera del replay PACK/GRUP
 
@@ -476,3 +476,30 @@ Això prova estructuralment el preflight de cada component,
 sense pressuposar que el primer `GET_LOCK` autoritza
 totes les inscripcions d'un PACK/GRUP.
 **Regressions preparades, no executades.**
+
+## Evidència de l'auditoria de propietat de mutex — tall actual
+
+**Commit amb codi revisat:** `ef799dc1fc642d2da0e267918057913981130a97`.
+Sobre blobs GitHub exactes s'han avaluat **72 controls
+estàtics, 72 PASS i 0 FAIL**, incloent-hi la igualtat
+de l'SQL de `IS_USED_LOCK(?)` amb el store original,
+la seva execució sobre el mateix `mysqli`, els cinc
+escriptors i la comprovació individual de tots
+els membres d'un PACK/GRUP.
+
+**SUPERADA PARCIALMENT PER aquesta revisió:** la
+fotografia de 124 comprovacions de l'anterior tall
+`81ea65ce4ff3d04ef0d1d8e1dfdcfc3ac44892af`
+i les fotografies precedents 61/104/122.
+Són conjunts diferents d'asserts estructurals,
+no s'han d'acumular ni interpretar com a suites
+PHP o Node superades.
+
+`web/tests/uc107_attempt_receipt_offline_test.php` i
+`web/tests/uc107_batch_receipt_offline_test.php`
+tenen casos de propietat absent, aliena i perduda,
+però aquests, el contracte Node, MySQL real,
+la concurrència i `UC107-FIN-01..17` segueixen
+**NO EXECUTATS** fins a la fase final de desenvolupament.
+Cap fusió a main, cap DDL aplicada, cap flag
+activada, ni cap efecte acadèmic/econòmic real.
