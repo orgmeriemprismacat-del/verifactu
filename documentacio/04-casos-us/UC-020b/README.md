@@ -235,3 +235,8 @@ Nou `SensitiveDiscountPendingReceiptIntegrity` reutilitzat per `SensitiveDiscoun
 ## 30. Selecció documental compatible amb el formulari WEB (17/10/2026)
 
 [Selecció de descompte sensible i compatibilitat amb el formulari](30-seleccio-web-compatible-formulari-2026-10-17.md): el Javascript WEB envia `pagFrac='no'`, que ara és acceptat sense crear fraccionament. La política pura `UC020bPendingSelectionGuard` refusa USOC, CJ, docent novell, promocions, saldo, fraccionament i altres categories simultànies. S'executa abans de qualsevol connexió o mutex. **51/51 PASS, 2 lints PHP PASS** en PHP 8.4.24 amb SHA Git coincidents. Regressions addicionals del runner FakePDO complet versionades però encara no executades.
+
+
+## 28. Contracte de resposta HMAC WEB→SIF sense autorització implícita (17/10/2026)
+
+El client `web/inc/UC020bWebStageClient.php` ara deriva totes les respostes confirmades de `verifiedResponse()`, que obliga que `idempotency_reused` sigui un booleà real, que l'estat retornat tingui format vàlid i que no sigui un estat pagat, fiscalitzat o preparat per cobrar. També revalida `id_insc`, `subject_party_key`, UUIDv4 i les tres negacions explícites `sif_case_created=false`, `payment_enabled=false` i `fiscal_authorized=false`. Nou runner amb nou casos negatius afegits, **encara no executat** en aquest tall. No s'han aprovat estats comercials nous ni activat el bridge.
