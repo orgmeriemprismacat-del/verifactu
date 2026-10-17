@@ -111,22 +111,28 @@
     "extra_static": {
       "checks": 16,
       "passed": 16,
-      "source": "Current GitHub GIFT repository/proof/service text",
+      "source": "Current GitHub GIFT repository/proof/service source",
       "native_node_checkout": false
     }
   },
   "ci": {
-    "status": "FAILED_WITHOUT_VERIFIABLE_JOB_STEPS",
+    "status": "FAILURE_BUT_NO_STEPS_VERIFIABLE",
     "workflow": "UC-117 entitlement ledger read-only offline",
-    "run_id": 38987357936,
-    "job_ids": [
-      117261825750,
-      117261825921
+    "run_id": 38987622056,
+    "jobs": [
+      {
+        "id": 117262651058,
+        "php": "8.2",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 117262651275,
+        "php": "8.4",
+        "conclusion": "failure",
+        "steps": []
+      }
     ],
-    "steps_returned": [
-      0,
-      0
-    ],
-    "interpretation": "No evidence of test step execution; do not infer PHP assertions failed or passed in GitHub Actions."
+    "interpretation": "No steps were returned; do not treat the workflow status as an executed PHP test failure, nor as CI PASS."
   }
 }
