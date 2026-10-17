@@ -59,6 +59,28 @@ jobs:
             sif/tests/run-uc087-pdf-identity-no-db.php; do
             php -l "$file"
           done
+      - name: Check PAY-DEV manifest for composed document runtime
+        shell: bash
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('sif/config/pay-domain-deployment.json', 'utf8'));
+          for (const path of [
+            'public/api/documents/download.php',
+            'scripts/run-document-worker.php',
+            'src/Repository/DocumentRepository.php',
+            'src/Repository/DocumentJobRepository.php',
+            'src/Service/DocumentDownloadId.php',
+            'src/Service/PrivateDocumentStore.php',
+            'src/Service/PrivateDocumentWriter.php',
+            'src/Service/VerifactuFiscalPdfRenderer.php'
+          ]) {
+            if (!Array.isArray(manifest.sifFiles)
+                || manifest.sifFiles.filter(item => item === path).length !== 1) {
+              throw new Error('Missing or duplicated PAY runtime file: ' + path);
+            }
+          }
+          NODE
       - name: Run pure document lifecycle contracts
         shell: bash
         run: |
