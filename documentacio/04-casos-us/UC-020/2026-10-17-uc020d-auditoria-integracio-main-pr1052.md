@@ -68,3 +68,9 @@ La formulació antiga de #1052 segons la qual ACUM=1 «no estava implementat a l
 6. Només amb evidències i decisions aprovades valorar GO. PR oberta, checks estructurals o doc complet **NO** equival a UC implementada/acceptada/desplegada.
 
 **Fonts històriques:** documentacio-pendent-validacio/06-fitxes-funcionals/uc-020d.md i les fitxes/UML originals (no modificades). Els dossiers de #967/#953/#956 i els talls previs de #1052 es conserven: **SUPERATS PARCIALMENT** pel forward-port i les decisions posteriors, mai eliminats.
+
+## Estat de GitHub Actions del HEAD auditat després del commit documental
+
+- HEAD de #1052 verificat en aquesta consulta: ae64e79469572a686cce73b71711878ddb242054; main es manté a 489c2bcff4a1dae1b95c369c171e817f199a1142.
+- Run #39010076658, workflow 'UC020d forward-port pure checks': **failure**. Job #117330581687 ('UC020d offline only') també **failure**, però la consulta detallada torna **0 steps**. No hi ha constància de cap lint/test que hagi arribat a executar-se en aquest run: **no atribuir el failure a una prova de codi fallida**, ni convertir el PASS estructural V8 local en un PASS de CI.
+- La suite PHP del checkout, Node nadiu, GitHub Actions amb passos, MySQL i integració E2E continuen **NO EXECUTATS / NO ACREDITATS EN AQUEST TALL**. Cal una execució CI amb passos i logs visibles abans de declarar el gate resolt.
