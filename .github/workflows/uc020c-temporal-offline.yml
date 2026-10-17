@@ -9,6 +9,7 @@ on:
       - 'web/inc/CourseTemporalPromotionAccumulationPolicy.php'
       - 'web/inc/CoursePromotionSequentialQuote.php'
       - 'web/inc/CourseTemporalClaimedCouponQuote.php'
+      - 'web/inc/CourseTemporalStackedClaimTicket.php'
       - 'web/tests/uc020c_sequential_quote_offline_test.php'
       - 'sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php'
@@ -81,6 +82,8 @@ jobs:
           php -n -l web/inc/CourseTemporalPromotionAccumulationPolicy.php
           php -l web/inc/CoursePromotionSequentialQuote.php
           php -l web/inc/CourseTemporalClaimedCouponQuote.php
+          php -n -l web/inc/CourseTemporalStackedClaimTicket.php
+          php -n -l web/tests/uc020c_claim_ticket_transaction_offline_test.php
           php -l web/tests/uc020c_claimed_quote_bridge_offline_test.php
           php -l web/tests/uc020c_sequential_quote_offline_test.php
           php -l sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
@@ -130,6 +133,8 @@ jobs:
         run: php web/tests/uc020c_sequential_quote_offline_test.php
       - name: Test validated UC020d coupon handoff to dual WEB and SIF proof
         run: php web/tests/uc020c_claimed_quote_bridge_offline_test.php
+      - name: Test CAS claim ticket then enrollment and immutable pair in owned transaction
+        run: php -n web/tests/uc020c_claim_ticket_transaction_offline_test.php
       - name: Test pure stacked discount fiscal lines and installment allocation
         run: php sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
       - name: Test atomic WEB paired snapshot writer with simulated mysqli
