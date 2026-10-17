@@ -95,7 +95,7 @@ final class TemporalCourseInvoiceSnapshotGuard
         $payment = $snapshot['payment'] ?? null;
         if (getenv('SIF_COURSE_STACKED_SNAPSHOT_READ_ENABLED') !== '1'
             || !is_array($inscription) || !is_array($discount) || !is_array($payment)
-            || !in_array((int) ($inscription['TIPUS_DESC'] ?? -1), range(11, 99), true)
+            || !self::isExactTemporalType($inscription['TIPUS_DESC'] ?? null)
             || ($discount['origin'] ?? null) !== 'PROMOCIO_TEMPORAL'
             || ($discount['mode'] ?? null) !== 'PERCENT'
             || !array_key_exists('code', $discount) || $discount['code'] !== null
@@ -160,6 +160,13 @@ final class TemporalCourseInvoiceSnapshotGuard
                 }
             }
         }
+    }
+
+    /** Prevent '20garbage', float and boolean coercions at fiscal boundary. */
+    private static function isExactTemporalType(mixed $value): bool
+    {
+        return (is_int($value) || is_string($value))
+            && preg_match('/^(?:1[1-9]|[2-9][0-9])$/D', (string) $value) === 1;
     }
 
     private static function positiveId(mixed $value): bool
