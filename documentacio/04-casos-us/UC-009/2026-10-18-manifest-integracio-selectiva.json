@@ -536,17 +536,30 @@
       "source_pr": 922,
       "source_head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
       "source_blob_sha": "9dc365d4b5ac22da77a4468deae2794ab8fc48a7",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "9dc365d4b5ac22da77a4468deae2794ab8fc48a7"
+      "classification": "ADAPTED_INTEGRATION_UC005_REVIEW_VISIBILITY",
+      "candidate_blob_sha": "232b604262d72451f93d9406439098f59214b0d5",
+      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out."
     },
     {
       "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
       "source_pr": 922,
       "source_head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
       "source_blob_sha": "4846c34e47575343ab67d4d85ce597028a0c898a",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "4846c34e47575343ab67d4d85ce597028a0c898a"
+      "classification": "ADAPTED_INTEGRATION_UC005_REVIEW_VISIBILITY",
+      "candidate_blob_sha": "378901f284b80d83ad480b402b0778a9afcecb4b",
+      "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out."
     }
   ],
-  "pending_review": "Revalidate the 7 PRs and fiscal dependencies #723/#732; environment E2E deferred. Composite PR is sole candidate, not main integration."
+  "pending_review": "Revalidate the 7 PRs and fiscal dependencies #723/#732; environment E2E deferred. Composite PR is sole candidate, not main integration.",
+  "adaptations": [
+    "development template preserves later main UC020c/d OFF flags while pinning TEST endpoint and producer placeholders",
+    "AEAT operations read model and regression test extend exact #922 candidate with two UC005 pre-send REVIEW incident codes, no other types"
+  ],
+  "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
+  "file_counts": {
+    "source_files": 63,
+    "exact_git_blobs": 60,
+    "adapted": 3,
+    "manifest_files": 1
+  }
 }
