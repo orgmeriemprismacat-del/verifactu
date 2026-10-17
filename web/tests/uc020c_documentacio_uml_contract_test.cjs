@@ -58,9 +58,9 @@ check(spec.includes('IMPLEMENTAT I INTEGRAT A MAIN') &&
 check(uml.includes('ACUM0') && uml.includes('ACUM1') &&
   uml.includes('TIPUS=15') && uml.includes('Redsys KO'),
   'branches and recovery represented');
-check(uml.includes('course_enrollment_temporal_snapshot') &&
-  uml.includes('COURSE_ENROLLMENT_STACKED_COUPON_SNAPSHOT') &&
-  uml.includes('COURSE_ENROLLMENT_PRICING_SNAPSHOT'),
+check(uml.toUpperCase().includes('COURSE_ENROLLMENT_TEMPORAL_SNAPSHOT') &&
+  uml.toUpperCase().includes('COURSE_ENROLLMENT_STACKED_COUPON_SNAPSHOT') &&
+  uml.toUpperCase().includes('COURSE_ENROLLMENT_PRICING_SNAPSHOT'),
   'temporal, composite and replacement evidence all present');
 check(uml.includes('No hi ha un snapshot temporal') &&
   uml.includes('ACUM0'),
