@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "uc": "UC-117",
+  "date": "2026-10-17",
+  "scope": "Active personal/UNIQUE/MEETING promotions only; REGALA/GIFT suspended",
+  "main_sha": "f76463b7fedddbd566518c9fcb2b9967f3ba12f6",
+  "sources": {
+    "pr1091": "25b2870c97b841b568ab7ad5d27290b9c8ae4e00",
+    "pr1106": "d5f5cd52e403bd881d76c622833c33fe1f6fb2d1",
+    "merged_pr1097": "951ab95ad370c952e0da47983b0f9afeaa68876b"
+  },
+  "checked_git_blobs": {
+    "web/inc/PersonalPromotionPreview.php": "9716be157fc9d48aef69172344ab796a247d53e0",
+    "web/tests/uc117_personal_promotion_preview_test.php": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+    "web/tests/uc117_personal_preview_endpoint_simulated_test.php": "ad24971530b3597f5590254541741ab766567e13",
+    "web/ajax/obtenirDadesPromo.php": "38688a5f45cf5749a903896f2632a24bad4c7697",
+    "web/tests/uc117_personal_timestamp_contract_test.php": "80f80104a50800f6dcd97c81d731ea9ec98de924",
+    "web/tests/uc117_retired_legacy_endpoint_guard.cjs": "2fd90e33d56ba8e1479c3caebb94f0572a68ae19"
+  },
+  "tests": [
+    {
+      "command": "php -n web/tests/uc117_personal_promotion_preview_test.php",
+      "runtime": "PHP 8.4.24",
+      "passed": 31,
+      "failed": 0,
+      "kind": "native offline exact Git blob"
+    },
+    {
+      "command": "php -n web/tests/uc117_personal_preview_endpoint_simulated_test.php",
+      "runtime": "PHP 8.4.24",
+      "passed": 13,
+      "failed": 0,
+      "kind": "native PHP endpoint with fake DB; no real HTTP/MySQL"
+    },
+    {
+      "command": "php -n web/tests/uc117_personal_timestamp_contract_test.php",
+      "runtime": "PHP 8.4.24",
+      "passed": 1,
+      "failed": 0,
+      "kind": "native offline UTC"
+    },
+    {
+      "command": "node web/tests/uc117_retired_legacy_endpoint_guard.cjs --self-test",
+      "runtime": "Node 22.16.0",
+      "passed": 13,
+      "failed": 0,
+      "kind": "native offline synthetic filesystem"
+    },
+    {
+      "command": "php -n -l [helper, endpoint, personal tests]; node --check [guard]",
+      "passed": 5,
+      "failed": 0,
+      "kind": "syntax-only checks"
+    },
+    {
+      "command": "Read-only inspection of main manifest and WEB/ajax tree",
+      "passed": 1,
+      "failed": 0,
+      "kind": "static GitHub contents comparison",
+      "details": {
+        "sifFiles": 956,
+        "webFiles": 124,
+        "webRuntimeFiles": 673,
+        "webAjaxFiles": 116,
+        "retiredPhysicalCount": 0,
+        "retiredManifestCount": 0
+      }
+    }
+  ],
+  "environment_not_executed": [
+    "real MySQL",
+    "two connection concurrency",
+    "real HTTP and browser",
+    "SMTP",
+    "Redsys sandbox",
+    "PAY/SIF E2E and AEAT/PDF/QR",
+    "GitHub Actions",
+    "database migrations",
+    "feature flags",
+    "deploy",
+    "merge"
+  ],
+  "authorization": {
+    "merge": false,
+    "deploy": false,
+    "ddl": false,
+    "feature_flags": false
+  },
+  "evidence_limit": "Partial exact-blob local checkout; does not verify all repository tests or release; Action CI is not a PASS source."
+}
