@@ -11,6 +11,7 @@ on:
       - 'web/tests/uc016_group_view_hidden_fields_no_db.php'
       - 'web/tests/uc016_group_view_methods_no_db.php'
       - 'web/tests/uc016_group_pack_summary_no_db.php'
+      - 'web/tests/uc016_group_pack_transfer_reference_no_db.php'
       - '.github/workflows/uc016-group-view-hidden-fields-no-db.yml'
   pull_request:
     paths:
@@ -22,6 +23,7 @@ on:
       - 'web/tests/uc016_group_view_hidden_fields_no_db.php'
       - 'web/tests/uc016_group_view_methods_no_db.php'
       - 'web/tests/uc016_group_pack_summary_no_db.php'
+      - 'web/tests/uc016_group_pack_transfer_reference_no_db.php'
       - '.github/workflows/uc016-group-view-hidden-fields-no-db.yml'
 
 jobs:
@@ -40,6 +42,7 @@ jobs:
           php -l web/tests/uc016_group_view_hidden_fields_no_db.php
           php -l web/tests/uc016_group_view_methods_no_db.php
           php -l web/tests/uc016_group_pack_summary_no_db.php
+          php -l web/tests/uc016_group_pack_transfer_reference_no_db.php
           php -l web/Template.php
           php -l web/templates/vistes/paginaPagaments/pack.php
           php -l web/templates/vistes/paginaPagaments/grup.php
@@ -49,3 +52,5 @@ jobs:
         run: php web/tests/uc016_group_view_methods_no_db.php
       - name: Render exact GRUP/PACK summary templates without database
         run: php web/tests/uc016_group_pack_summary_no_db.php
+      - name: Verify PACK/GRUP bank-transfer reference without database
+        run: php web/tests/uc016_group_pack_transfer_reference_no_db.php
