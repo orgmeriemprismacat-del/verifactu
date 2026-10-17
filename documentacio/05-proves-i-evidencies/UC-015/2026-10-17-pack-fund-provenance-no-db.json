@@ -1,0 +1,105 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "defect_id": "UC015-RECEIPT-FUND-PROVENANCE-01",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "base_pr_head": "edc20e456f9a2fb8f90068ec17a570df8af3b723",
+  "contrasted_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "producer_refs": [
+    "sif/src/Service/RedsysPackPaymentIntentService.php",
+    "sif/src/Service/SharedReceiptFundPersistenceService.php",
+    "sif/src/Service/SharedReceiptCheckoutPayerResolver.php",
+    "sif/database/migrations/2026_10_12_000005_shared_receipt_fund_ownership.sql"
+  ],
+  "changed_blobs": {
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "9c27a61c8c0e9d8e1c41c4946c09150298622a68",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "0739213146f47bd38673057f8539077938ee7ca8",
+    "sif/tests/run-uc015-pack-return-no-db.php": "ceae6577c394a66b41c8af15e9c375a81f76fd1a",
+    "sif/tests/run-uc015-pack-status-service-no-db.php": "1b55322b13dde368e2abed1f9cefea3e9a86d064"
+  },
+  "baseline": {
+    "policy": "57e74323d3ce357674d49185e3733a654a39feb1",
+    "service": "228e4e4f0793ddac5eef9ff0c8a49aef0f88059d",
+    "expected_failure": "Expected REVIEW got CONFIRMED for case 95",
+    "sql_failure": "Missing shared_receipt_fund_ownership join"
+  },
+  "local_environment": {
+    "php": "8.4.24",
+    "node": "22.16.0",
+    "complete_checkout": false,
+    "real_mysql": false,
+    "real_bank": false
+  },
+  "run_results": [
+    {
+      "file": "sif/tests/run-uc015-pack-return-no-db.php",
+      "checks": 103,
+      "passed": 103,
+      "failed": 0
+    },
+    {
+      "file": "sif/tests/run-uc015-pack-status-service-no-db.php",
+      "checks": 58,
+      "passed": 58,
+      "failed": 0,
+      "pdo": "fake"
+    },
+    {
+      "file": "web/tests/uc015_pack_return_browser_test.cjs",
+      "checks": 30,
+      "passed": 30,
+      "failed": 0
+    },
+    {
+      "file": "sif/tests/run-pay-web-dependencies-parser-test.php",
+      "checks": 16,
+      "passed": 16,
+      "failed": 0
+    },
+    {
+      "file": "sif/tests/run-uc015-pack-release-no-db.cjs",
+      "checks": 15,
+      "passed": 15,
+      "failed": 0
+    }
+  ],
+  "total_passed": 222,
+  "total_failed": 0,
+  "lint": {
+    "php_production_and_tests": "4/4 PASS",
+    "node_check": "PASS"
+  },
+  "negative_cases": [
+    "foreign or missing UUID_OPERATION",
+    "wrong REDSYS|DS_ORDER CORRELATION_ID",
+    "owner SOURCE_TYPE GRUP",
+    "owner movement missing",
+    "owner linked to foreign UUID_PAYMENT",
+    "missing ID_FACTURA_LINIA",
+    "duplicate line/enrollment funds with conserved sums",
+    "frozen operation missing"
+  ],
+  "not_executed": [
+    "complete checkout / full CI",
+    "real MySQL8",
+    "Redsys signed HTTP callback",
+    "two concurrent workers",
+    "real browser/cookies",
+    "outbox/SMTP",
+    "PDF/QR/AEAT",
+    "DEV/PRE/PROD"
+  ],
+  "remaining": [
+    "multi-recipient issuance/consent #856/#778/#679",
+    "manifest 3 PACK paths owner #976",
+    "deploy schema presence for shared_receipt_fund_ownership and signed callback journal",
+    "real environment E2E"
+  ],
+  "release": "NO_GO",
+  "merge": false,
+  "deploy": false,
+  "ddl": false,
+  "ftp": false,
+  "flags": false
+}
