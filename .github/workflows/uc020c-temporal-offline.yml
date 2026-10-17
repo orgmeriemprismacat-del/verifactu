@@ -10,6 +10,7 @@ on:
       - 'web/inc/CoursePromotionSequentialQuote.php'
       - 'web/inc/CourseTemporalClaimedCouponQuote.php'
       - 'web/inc/CourseTemporalStackedClaimTicket.php'
+      - 'web/tests/uc020c_legacy_claim_owner_refusal_offline_test.php'
       - 'web/inc/CourseTemporalStackedCheckoutPlan.php'
       - 'web/tests/uc020c_sequential_quote_offline_test.php'
       - 'sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php'
@@ -87,6 +88,7 @@ jobs:
           php -n -l web/inc/CourseTemporalStackedCheckoutPlan.php
           php -n -l web/tests/uc020c_stacked_checkout_plan_pure_test.php
           php -n -l web/tests/uc020c_claim_ticket_transaction_offline_test.php
+          php -n -l web/tests/uc020c_legacy_claim_owner_refusal_offline_test.php
           php -l web/tests/uc020c_claimed_quote_bridge_offline_test.php
           php -l web/tests/uc020c_sequential_quote_offline_test.php
           php -l sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
@@ -140,6 +142,8 @@ jobs:
         run: php web/tests/uc020c_claimed_quote_bridge_offline_test.php
       - name: Test CAS claim ticket then enrollment and immutable pair in owned transaction
         run: php -n web/tests/uc020c_claim_ticket_transaction_offline_test.php
+      - name: Reject legacy UNIQUE claim without row-fingerprint CAS owner
+        run: php -n web/tests/uc020c_legacy_claim_owner_refusal_offline_test.php
       - name: Test pure stacked discount fiscal lines and installment allocation
         run: php sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
       - name: Test atomic WEB paired snapshot writer with simulated mysqli
