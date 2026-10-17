@@ -75,8 +75,13 @@ final class PrismaStudentCourseCheckoutService
         }
 
         $enrollment = $this->enrollment($legacyDb, $enrollmentId);
-        if (($trustedPriceSnapshot['price_rule_version'] ?? null)
-            === UsocDeniedPrismaStudentDecisionPolicy::RULE_VERSION) {
+        // Revalidate the WEB source for internal callers as well as PAY:
+        // a denied UC-019 AP enrollment cannot downgrade its rule version
+        // to the ordinary historic AP evaluator to bypass the frozen offer.
+        $apRoute = UsocPrismaStudentCheckoutStatePolicy::resolve(
+            $enrollment, $trustedPriceSnapshot['price_rule_version'] ?? null
+        );
+        if ($apRoute === UsocPrismaStudentCheckoutStatePolicy::DENIED_USOC) {
             // UC-019 reclassification: eligibility and price were frozen at
             // the secretary DENIAL decision, not at the older DATA_INSC.
             // This proof is reread from WEB and SIF, never from browser claims.
@@ -452,7 +457,8 @@ final class PrismaStudentCourseCheckoutService
     {
         $row = $this->one(
             $legacyDb,
-            'SELECT ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR
+            'SELECT ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR,
+                    TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
         );
