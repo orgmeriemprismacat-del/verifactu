@@ -203,7 +203,7 @@ ok(preflight.includes('Only production executes the serialized legacy Moodle she
     'offline preflight knows legacy dependencies are conditional');
 ok(layoutTest.includes('modern_shell_auth') && layoutTest.includes('SHELL_TOP'),
     'byte-exact legacy layout source test reconstructs reviewed shell delta');
-ok(manifest.version===11
+ok(manifest.version===12
    && manifest.portal_public_files.includes('inc/Uc106StudentShellAuth.php'),
     'channel manifest includes revised standalone Moodle authorization adapter');
 ok(manifest.runtime_campus_environment_boundary?.standalone_http?.method==='GET_ONLY'
@@ -235,4 +235,41 @@ ok(secretaryNative.includes('denied principal before private WEB code')
    && secretaryNative.includes('public/missing WEB root blocked')
    && secretaryNative.includes('private WEB helper safe 503'),
    'native Secretary fixture tests authorization order and damaged dependencies');
+const studentPage = read('intranet-alumne/pagaments-cursos.php');
+const studentToken = read('intranet-alumne/ajax/cursos/obtenirUrlPagament.php');
+const studentContext = read('intranet-alumne/ajax/cursos/contextPagament.php');
+const privateTargets = [secretary, studentPage, studentToken];
+for (const [i, source] of privateTargets.entries()) {
+  ok(source.includes("realpath($codeRoot . '/' . $dependency)")
+     && source.includes("$target === " + (i === 0 ? '$intranetRoot' : '$portalRoot'))
+     && source.includes("str_starts_with($target, " + (i === 0 ? '$intranetRoot' : '$portalRoot') + " . '/')")
+     && source.indexOf('str_starts_with($target,') < source.indexOf("require_once $codeRoot . '/inc/"),
+    'private required PHP file-level symlinks rejected before loading in route #' + i);
+}
+ok(studentContext.includes("$payUrlsTarget = realpath($root . '/inc/PrismaPayUrls.php')")
+   && studentContext.indexOf('str_starts_with($payUrlsTarget,')
+     < studentContext.indexOf("require_once $root . '/inc/PrismaPayUrls.php'"),
+  'campus context refuses symlink of URL helper into public student portal');
+const secretaryCliPreflight = read('intranet/scripts/uc106-secretary-preflight.php');
+const secretaryCliTest = read('intranet/tests/uc106-secretary-preflight-no-db.php');
+const secretaryFilesystemTest = read('intranet/tests/uc106-secretary-preflight-filesystem-no-db.php');
+ok(manifest.private_php_target_realpath_guard?.applies_to?.length===4
+    && manifest.private_php_target_realpath_guard.fallback_to_legacy_checkout===false,
+   'all four token consumers enforce private-file target policy without fallback');
+ok(manifest.secretary_cli_release_preflight?.no_operational_acceptance===true
+    && manifest.secretary_cli_release_preflight.status==='IMPLEMENTED_SOURCE_NOT_EXECUTED_ON_REAL_HOST',
+   'Secretary CLI check cannot be mistaken for deployment approval');
+ok(secretaryCliPreflight.includes("READ_ONLY_LOCAL_CONFIGURATION_NO_HOST_ACCEPTANCE")
+   && secretaryCliPreflight.includes("private_file_outside_public:")
+   && !secretaryCliPreflight.includes('mysqli_connect('),
+  'CLI-only inspection never authenticates a real student or connects a database');
+ok(secretaryCliTest.includes('full synthetic contract can pass')
+   && secretaryFilesystemTest.includes('public PHP symlink rejected')
+   && secretaryFilesystemTest.includes('report includes no server paths'),
+  'native pure and real filesystem PHP fixtures are versioned');
+ok(read('intranet/tests/uc106_secretary_entrypoint_boundary_test.py')
+   .includes('public PHP symlink target was not executed')
+   && read('intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py')
+   .includes('public PHP target not executed'),
+   'native real-route fixtures reject public PHP targets with a sentinel');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');
