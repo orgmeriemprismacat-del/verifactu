@@ -78,6 +78,15 @@ $cases = [
         ['inscription' => ['idpag' => 'not-an-id']], 422],
     ['secondary alias cannot override a null primary IDPAG',
         ['inscription' => ['IDPAG' => null, 'idpag' => 42]], 422],
+    ['matching course source ID alias is allowed', ['inscription' => ['id' => '007']], null],
+    ['contradictory course source ID alias is rejected', ['inscription' => ['id' => 8]], 409],
+    ['malformed course source ID alias is rejected', ['inscription' => ['id' => 'wrong']], 422],
+    ['matching legacy payment amount alias is allowed', ['payment' => ['IMPORT' => '30.0']], null],
+    ['matching lower-case payment amount alias is allowed', ['payment' => ['import' => '30.00']], null],
+    ['conflicting legacy payment amount alias is rejected', ['payment' => ['IMPORT' => '31.00']], 409],
+    ['conflicting lower-case payment amount alias is rejected', ['payment' => ['import' => '31.00']], 409],
+    ['malformed legacy payment amount alias is rejected', ['payment' => ['IMPORT' => 'thirty']], 422],
+    ['null legacy payment amount alias is rejected', ['payment' => ['IMPORT' => null]], 422],
 ];
 
 $passed = 0;
