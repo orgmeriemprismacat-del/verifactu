@@ -90,6 +90,11 @@ const check = [
   ['both new fail-closed PHP suites are wired in the offline runner',
     pureRunner.includes("'uc020d_zero_net_checkout_gate_pure_test.php' => 16")
       && pureRunner.includes("'uc020d_course_engine_preflight_pure_test.php' => 19")],
+  ['WEB reports zero-net or nontransactional engine without unsafe browser retry',
+    writer.includes("if ($reason === 'COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED')")
+      && writer.includes("elseif ($promotionEngineUnready)")
+      && writer.includes("http_response_code($unavailable ? 503 : 409);")
+      && writer.includes("$uc107Scope->release($priceError);")],
   ['fingerprint listed once in manifest', entries.filter(x=>x==='inc/CoursePromotionClaimFingerprint.php').length === 1],
   ['meeting helper listed once in manifest', entries.filter(x=>x==='inc/MeetingPromotionPreview.php').length === 1],
   ['no claim when pricing rollback disables commercial validation', writer.indexOf('promoBlockedByPricingRollback(') < writer.indexOf('mustValidateSubmittedDiscount(')],
