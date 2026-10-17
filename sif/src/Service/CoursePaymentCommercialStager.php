@@ -186,9 +186,13 @@ final class CoursePaymentCommercialStager
             $fractional
         );
 
-        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
+        if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== '') {
+            // A bank receipt can exist while invoice issuance is in REVIEW.
+            // In that interval, a blank invoice pointer is NOT evidence of
+            // an unpaid attempt and must never authorize another checkout.
             throw SifException::conflict(
-                'Course payment event is already invoiced and awaits legacy reconciliation'
+                'Course payment event already has a fiscal invoice or confirmed payment; reconcile before retry'
             );
         }
 
@@ -242,6 +246,7 @@ final class CoursePaymentCommercialStager
                 'READY_FOR_PAYMENT', 'INTENT_CREATED',
             ], true)
             || trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+            || trim((string) ($operation['UUID_PAYMENT'] ?? '')) !== ''
         ) {
             throw SifException::conflict('Course intent cannot link to an ineligible commercial operation');
         }
