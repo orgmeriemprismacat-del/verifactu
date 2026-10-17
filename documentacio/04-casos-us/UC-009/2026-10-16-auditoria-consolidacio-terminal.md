@@ -96,3 +96,25 @@ No s'ha corregit la infraestructura general d'Actions en aquesta branca perquè 
 ### Reexecució pura reforçada amb dependències reals del repositori
 
 S'ha substituït l'autoload reduït i stub locals per còpies **byte a byte idèntiques** al main auditat de sif/src/autoload.php (blob 90a706911186688d3f4e81cdcd3ef137dddadbd8) i sif/src/Exception/SifException.php (blob 666b776e462322f5112b52908a178e9a026cc979). La classe nova (d97ef4303d7edf0aeb4a4bfe5435d26cb465a5b6) i el runner nou (a99ab8e9eedfa7a53ae5aa0fc3563c9a5e14c781) mantenen igualment els SHA de GitHub. PHP CLI 8.4.24: **4/4 php -l PASS, 11/11 comprovacions pures PASS, 0 FAIL** amb aquests quatre fitxers reals en un arbre aïllat. No cal pdo_mysql per aquesta prova. **No és** una execució MySQL, una prova del checkout sencer ni una execució de CI.
+
+
+## 8. Continuació 17/10: vinculació exacta de l'intent al registre fiscal immutable
+
+**Baseline contrastat:** main@66495067d3dc8b65868de3b5e1a017ceb46eca06. PR #1026 no fusionada. Les PR #995/#979/#975/#877/#924/#922 continuen obertes; els seus fitxers no es dupliquen.
+
+**Mancança verificada per lectura de codi:** els dos serveis de conciliació AeatReviewReconciliationService (blob main e19537fe35ebea8bc72dd991eac8f608ce41f5fd) i AeatEvidenceReconciliationService (blob e570122e08a7478951ddf3583f7a9d763af66f37) seleccionaven aeat_submission_attempt només per UUID_ATTEMPT i FISCAL_QUEUE_ID, sense llegir ni corroborar FACTURA_REGISTRE_ID. El FK MySQL protegeix l'existència del registre referenciat, però no exigeix que correspongui al UUID_FACTURA i fiscal_order de la cua. Una FK creuada cap a una altra factura vàlida podia escapar dels guards de correlació. No consta cap incident real al hosting.
+
+**Correcció executable incorporada a la PR #1026:**
+- Nova classe sif/src/Service/AeatReconciliationRecordGuard.php: sota la transacció REVIEW existent, bloqueja SELECT del registre referenciat amb FOR UPDATE i exigeix que coincideixin ID del registre, ID de cua, UUID de factura i fiscal_order; torna a comprovar el payload/hash-chain immutable amb FiscalQueueRepository::assertImmutablePayload. No hi ha escriptures ni transport. Errors PDO propagats sense disfressar-los de conflictes fiscals.
+- sif/src/Service/AeatReviewReconciliationService.php: selecciona FACTURA_REGISTRE_ID i valida el vincle després del request hash, abans de canviar cua/registre.
+- sif/src/Service/AeatEvidenceReconciliationService.php: mateixa comprovació abans de llegir evidència privada i completar UNCERTAIN. No fa segon SOAP.
+- Dos tests d'integració MySQL als respectius Aeat*ReconciliationServiceTest.php: intent vinculat a una altra factura/registre vàlid. S'espera 409, REVIEW/UNCERTAIN intactes, ESTAT_AEAT=PENDING i zero esdeveniments de reconciliació.
+- sif/tests/run-uc009-record-binding-pure.php: 12 casos offline; workflow propi actualitzat amb proves pures i lint.
+
+**Evidència real local:**
+- PHP CLI 8.4.24, SHA de blobs idèntics al GitHub: guard 7013a918d3e88a243cc349ab162f8081df12b72f; runner 5c45bd17717edc65688b51654dd4826d72779608; autoload 90a706911186688d3f4e81cdcd3ef137dddadbd8; SifException 666b776e462322f5112b52908a178e9a026cc979.
+- PASS sintaxi PHP 4/4; PASS 12/12 comprovacions pures; FAIL 0. Sense base de dades ni cap petició AEAT.
+- NO EXECUTAT: els dos tests MySQL nous, suite sencera, CI real amb passos (la incidència Actions segueix oberta), TLS/mTLS/AEAT TEST, UI/rols/CSRF, PRE/PROD.
+- Històrics amb FK incorrecta queden fail-closed en REVIEW: no corregir-los automàticament, no modificar FK, no fer segon enviament. No es proposa regla fiscal nova; no hi ha cap SUPERADA PER nova.
+
+**Límit:** el nucli de reconciliació queda reforçat a la branca, no al main. Activació de panell i PR propietàries segueixen com a dependències separades. Cap merge, FTP, migració, secret ni canvi de flags. UC NO TANCADA.
