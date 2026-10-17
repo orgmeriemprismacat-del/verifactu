@@ -424,6 +424,10 @@ function registerWorkspacePayment($form) {
 
             const projectionPending = response.web_projection &&
                 response.web_projection.status === 'PENDING';
+            // UC-023 historical replay: the CHARGE was already confirmed but
+            // its per-enrollment fund provenance needs reconciliation. A
+            // successful idempotent ACK is not an attribution verification.
+            const fundReviewRequired = response.fund_attribution_status === 'REVIEW_REQUIRED';
             sifShowSuccess((
                 response.idempotency_reused === true
                     ? 'El cobrament ja existia i s’ha reutilitzat idempotentment.'
@@ -431,6 +435,10 @@ function registerWorkspacePayment($form) {
             ) + (projectionPending
                 ? ' El resum de pagament WEB queda pendent de projecció o revisió. No tornis a registrar el rebut.'
                 : ''));
+
+            if (fundReviewRequired) {
+                sifShowError('El rebut ja consta al SIF, però falta validar l’atribució de fons per matrícula (UC-023). Cal revisió de secretaria; no torneu a registrar aquest cobrament.');
+            }
 
             $form.data('command', sifUuidV4());
             $form.find('input,select,button').prop('disabled', true);
