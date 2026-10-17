@@ -152,5 +152,105 @@
   "merge": false,
   "deploy": false,
   "migration_applied": false,
-  "flags_activated": false
+  "flags_activated": false,
+  "latest_delivery": {
+    "main_at_last_runtime_check": "317227afd4fd13697b0b879838a5ec6f98861fbf",
+    "main_after_registry_only": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "owner_branch": "integration/uc016-grup-unificat-20261016",
+    "resolved_previous_39_gaps": {
+      "commit": "8d603746d62ee4ea835a101c2a6b3a9d404673bc",
+      "main_ref": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+      "copied_exact_main": 37,
+      "replaced_older_file": 1,
+      "declared_existing_identical": 1,
+      "sif_files": 900,
+      "web_files": 124,
+      "web_runtime_files": 650,
+      "zero_missing_manifest_paths": true,
+      "note": "SUPERADA PER this record: 39 paths missing in old owner branch is historical only"
+    },
+    "release_config": {
+      "commit": "f774964ffa801b2a1c53cb2b1807102458fd8399",
+      "files_copied_from_main": 5,
+      "guide_markers_removed": true,
+      "config_php_js_return_scripts_supported": true,
+      "builder_checks_guide_and_hashes": true
+    },
+    "byte_provenance": {
+      "path": "documentacio/05-proves-i-evidencies/UC-112/2026-10-17-owner976-promoted-source-provenance.json",
+      "count": 45,
+      "matching_main_and_owner_blobs": 45,
+      "validator": "sif/tests/run-uc112-promoted-blobs-no-db.cjs",
+      "github_blob": "bcb95805e988c846df523ee62a803537d66e95ce",
+      "executed_local_node": "22.16.0",
+      "lint": "PASS",
+      "self_test": {
+        "pass": 9,
+        "fail": 0,
+        "exact_code_byte_verified": true
+      },
+      "real_git_checkout_run": "NO EXECUTAT"
+    },
+    "generic_entry_boundary": {
+      "source": "sif/public/api/redsys/intents/create.php",
+      "original_owner_blob": "5cb65378b29414193b3838c38bc632db09faf798",
+      "current_blob": "1b64fdab5f1cc029dc0626d135e8c196148c97c2",
+      "repair_commit": "5be2a546632f9d32c100054906df05c63f306953",
+      "test_blob": "50d794a2c8d746849ffdba312e51391f107713e3",
+      "exact_source_blobs_verified": 5,
+      "php_version": "8.4.24",
+      "lint": "PASS",
+      "native_php": {
+        "pass": 10,
+        "fail": 0
+      },
+      "http_hmac_mysql": "NO EXECUTAT"
+    },
+    "manifest_gate": {
+      "source": "sif/tests/run-pay-main-manifest-parity-no-db.cjs",
+      "current_blob": "3b881b1213148f5ad24031936c2c85a7011eb37c",
+      "node": "22.16.0",
+      "lint": "PASS",
+      "self_test": {
+        "pass": 12,
+        "fail": 0,
+        "exact_code_byte_verified": true
+      },
+      "real_main_git_check_result": "FAIL_STATIC",
+      "main_runtime_php_sql_total": 705,
+      "not_declared_php_sql": 4,
+      "paths": [
+        "src/Aeat/AeatRecipientCountryCatalog.php",
+        "src/Service/FiscalRecipientIdentificationBoundary.php",
+        "src/Service/FiscalTextXmlGuard.php",
+        "src/Service/SpanishNifControlDiagnostic.php"
+      ],
+      "owner_mentioned": "#1063 (already merged, packaging owner dependency)",
+      "comment_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1063#issuecomment-6227429353",
+      "builder_run": "NO EXECUTAT"
+    },
+    "real_builder_fixture_test": {
+      "source": "web/tests/pay_domain_release_safety_test.cjs",
+      "source_blob": "c193ed143ede38a7964e92262924aa73917d0d04",
+      "live_builder_blob": "9bc90248eafdaf322ee1266475c02448dead046c",
+      "ci_wired": true,
+      "executed_local": false,
+      "note": "Code/CI published, no report of PASS because complete fixture not executed in this session"
+    },
+    "states": {
+      "documented": true,
+      "implemented_on_owner_branch": true,
+      "merged_main": false,
+      "release_built": false,
+      "environment_verified": false,
+      "deployed": false
+    },
+    "forbidden_operations": {
+      "merge": false,
+      "ftp": false,
+      "ddl": false,
+      "flags": false,
+      "bank": false
+    }
+  }
 }
