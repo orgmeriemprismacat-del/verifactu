@@ -121,16 +121,25 @@ final class PrismaStudentCourseCheckoutService
             && ($requestedCents !== $price['net_cents'] || $priorLegacyCents !== 0)) {
             throw SifException::conflict('Non-fractional Alumne PrisMa checkout cannot stage an installment');
         }
-        // Preserve the exact bank order across direct/internal AP calls,
-        // including reclassified UC-019 denials. Never trim caller bytes:
-        // the public CURS producer enforces the same Redsys 4–12 format.
-        $rawDsOrder = $intentRequest['ds_order'] ?? null;
-        if (!is_string($rawDsOrder) && !is_int($rawDsOrder)) {
-            throw SifException::validation('Alumne PrisMa checkout requires exact DS_ORDER');
-        }
-        $dsOrder = (string) $rawDsOrder;
-        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
-            throw SifException::validation('Alumne PrisMa DS_ORDER has invalid bank format');
+        if ($apRoute === UsocPrismaStudentCheckoutStatePolicy::DENIED_USOC) {
+            // A denied USOC route is a NEW bank entrypoint. Preserve exact
+            // DS_ORDER bytes for direct/internal callers as the PAY producer
+            // already does; the token/offer is never payment authorization.
+            $rawDsOrder = $intentRequest['ds_order'] ?? null;
+            if (!is_string($rawDsOrder) && !is_int($rawDsOrder)) {
+                throw SifException::validation('Denied USOC AP checkout requires exact DS_ORDER');
+            }
+            $dsOrder = (string) $rawDsOrder;
+            if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+                throw SifException::validation('Denied USOC AP DS_ORDER has invalid bank format');
+            }
+        } else {
+            // Legacy UC-020 remains independently owned. Do not change its
+            // established internal-call contract as part of UC-019.
+            $dsOrder = trim((string) ($intentRequest['ds_order'] ?? ''));
+            if ($dsOrder === '') {
+                throw SifException::validation('Alumne PrisMa checkout requires immutable DS_ORDER');
+            }
         }
         $operationKey = 'UC020|ALUMNE_PRISMA|INSCRIPCIO:' . $enrollmentId;
         $validationKey = $operationKey . '|VALIDATION|' . (string) $decision['rule_version'];
