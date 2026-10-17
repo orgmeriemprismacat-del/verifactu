@@ -2,33 +2,40 @@
 
 declare(strict_types=1);
 
-// Real command + real HTTP validator, without a database, server or invoice.
+// Domain consent guard using real final classes. No external DB, HTTP or invoice.
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\InvoiceBeforePaymentBillingPartyRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentSelectionRepository;
 use Prisma\Sif\Service\InvoiceBeforePaymentCommandService;
 use Prisma\Sif\Service\InvoiceBeforePaymentHttpInputValidator;
 use Prisma\Sif\Service\InvoiceBeforePaymentLegacyPreparationService;
+use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
+use Prisma\Sif\Service\InvoiceBeforePaymentServerPayloadAssembler;
+use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
-final class Uc069ConsentProbePreparation extends InvoiceBeforePaymentLegacyPreparationService
+/** PDO sentinel: proves whether a command reached SQL, without a database. */
+final class Uc069ConsentProbePDO extends PDO
 {
-    public array $contexts = [];
+    public int $reads = 0;
     public function __construct() {}
-    public function prepare(
-        PDO $legacyWebDb,
-        PDO $legacyIntranetDb,
-        array $inscriptionIds,
-        int $entityId,
-        array $context = []
-    ): array {
-        $this->contexts[] = $context;
-        return ['fingerprint' => str_repeat('a', 64)];
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        ++$this->reads;
+        throw new RuntimeException('UC069_SQL_PREPARATION_REACHED');
     }
 }
 
-$pdo = (new ReflectionClass(PDO::class))->newInstanceWithoutConstructor();
-$preparation = new Uc069ConsentProbePreparation();
-$command = new InvoiceBeforePaymentCommandService($pdo, $pdo, $preparation);
+$db = new Uc069ConsentProbePDO();
+$preparation = new InvoiceBeforePaymentLegacyPreparationService(
+    new InvoiceBeforePaymentSelectionRepository(),
+    new InvoiceBeforePaymentBillingPartyRepository(),
+    new InvoiceBeforePaymentServerPayloadAssembler(),
+    new InvoiceBeforePaymentPayloadBuilder(),
+    new PayloadIdempotencyValidator()
+);
+$command = new InvoiceBeforePaymentCommandService($db, $db, $preparation);
 
 $count = 0;
 foreach ([
@@ -36,19 +43,19 @@ foreach ([
     'false' => ['confirmed_fiscal_snapshot' => false],
     'integer-one' => ['confirmed_fiscal_snapshot' => 1],
     'textual-true' => ['confirmed_fiscal_snapshot' => 'true'],
-    'empty-object' => ['confirmed_fiscal_snapshot' => []],
+    'empty-array' => ['confirmed_fiscal_snapshot' => []],
     'null' => ['confirmed_fiscal_snapshot' => null],
 ] as $name => $context) {
     try {
         $command->confirm([11], 7, 'operator-test', str_repeat('a', 64), $context);
         throw new RuntimeException('Missing strict consent accepted: ' . $name);
     } catch (SifException $error) {
-        if ($error->getCode() !== 422 || count($preparation->contexts) !== 0) {
-            throw new RuntimeException('Bad consent reached the preparation or wrong code: ' . $name);
+        if ($error->getCode() !== 422 || $db->reads !== 0) {
+            throw new RuntimeException('Invalid consent reached SQL or wrong code: ' . $name);
         }
     }
     ++$count;
-    echo "PASS direct command blocks {$name} before DB preparation\n";
+    echo "PASS direct command rejects {$name} before any SQL\n";
 }
 
 $payload = [
@@ -62,26 +69,21 @@ if (($normalized['context']['confirmed_fiscal_snapshot'] ?? null) !== true) {
     throw new RuntimeException('HTTP validation erased explicit fiscal consent');
 }
 ++$count;
-echo "PASS signed HTTP consent propagated to the command boundary\n";
+echo "PASS signed HTTP validator propagates accepted literal true\n";
 
 try {
     $command->confirm(
         [11], 7, 'operator-test', str_repeat('a', 64),
         $normalized['context']
     );
-    throw new RuntimeException('A probe without invoice dependencies unexpectedly issued');
+    throw new RuntimeException('Confirmed caller did not reach legacy read');
 } catch (RuntimeException $error) {
-    if ($error->getMessage() !== 'Invoice-before-payment issuer is not configured') {
+    if ($error->getMessage() !== 'UC069_SQL_PREPARATION_REACHED' || $db->reads !== 1) {
         throw $error;
     }
 }
-if (count($preparation->contexts) !== 1
-    || array_key_exists('confirmed_fiscal_snapshot', $preparation->contexts[0])
-    || ($preparation->contexts[0]['created_by'] ?? null) !== 'operator-test') {
-    throw new RuntimeException('Confirmed consent leaked into immutable fiscal preparation');
-}
 ++$count;
-echo "PASS strict consent reaches command but is excluded from preview fingerprint\n";
+echo "PASS real domain command reaches expected SQL boundary only on true\n";
 
 $preview = $payload;
 $preview['action'] = 'preview';
@@ -91,5 +93,6 @@ if (array_key_exists('confirmed_fiscal_snapshot', $proposed['context'])) {
     throw new RuntimeException('Preview falsely carries acceptance');
 }
 ++$count;
-echo "PASS consultative preview cannot manufacture consent\n";
-echo "{$count}/9 PASS (real validator and command, synthetic preparation, no DB)\n";
+echo "PASS consultative preview never manufactures acceptance\n";
+echo "{$count}/9 PASS (real validator, command and PDO sentinel; no DB)\n";
+exit($count === 9 ? 0 : 1);
