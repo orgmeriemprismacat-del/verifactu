@@ -84,3 +84,14 @@ A main, sif/public/api/redsys/course-intent.php@2628916530eb4f653702f71daacb7bb9
 | codi-drive/, original/, SIF fiscal i BD | Sense modificació en aquest lot |
 
 **NO EXECUTAT/ajornat:** POST positiu amb HMAC TLS real, MySQL 8/concurrència, callback bancari, worker complet, PDF/QR/SMTP/AEAT, DEV/PRE, DDL, migració, flags i desplegament. El runner comprova frontera real amb dobles, no un cobrament positiu. Aquest canvi continua sense merge i **UC global NO ACABADA**, malgrat la implementació de dues correccions pròpies i l'estat de #1019 integrat.
+
+
+## Continuació · comprovació literal de taules, no patrons LIKE
+
+**Defecte reproduït estàticament:** la versió inicial del preflight en aquesta mateixa PR usava SHOW TABLES LIKE amb noms com redsys_signed_callback_evidence, on cada guió baix és comodí SQL d'un caràcter. Un nom de taula diferent podria satisfer el patró; un preflight aparentment verd no garantiria que el SELECT canònic sobre el journal/retirement funcionés. **SUPERADA PARCIALMENT PER aquest commit** la mera comprovació de presència basada en LIKE; el gate de les dues taules continua vigent.
+
+**Codi millorat, sense canviar DDL ni tocar dades:** sif/scripts/preflight-redsys-course.php@20aaf783a4aac28b6f5f53645ee0583095211f2d. La funció tableExists executa una SELECT parametrizada de information_schema.TABLES, limitada a TABLE_SCHEMA = DATABASE(), amb comparació BINARY TABLE_NAME = BINARY ? i TABLE_TYPE = 'BASE TABLE'. Respon false si no existeix, propaga una excepció si no es pot inspeccionar i el preflight original reporta SIF_DATABASE_CONNECTIVITY_FAILED i estat NO-GO. No utilitza LIKE ni crea registres. Les taules documentades anteriorment segueixen sent requisits.
+
+**Prova local PHP nativa sense BD:** sif/tests/run-uc063-preflight-exact-tables-no-db.php@2efdabd1fd898f72981b54d4a1d44d609f4ae128. El runner extreu el cos real de tableExists des del preflight i l'executa amb PDO/PDOStatement simulats, verificant 9 assercions: taula exacta existent i absent, nom literal, esquema actual, comparador binari, només taula BASE, absència de LIKE i injecció no concatenada. Executat en PHP 8.4.24 **9/9 PASS, 0 FAIL** amb cos de funció idèntic a la candidata; lint de la funció i del runner PASS. **NO EXECUTAT:** consulta real a information_schema/MySQL i la suite global de la branca, tal com s'ha ajornat. [Evidència](../../05-proves-i-evidencies/UC-063/2026-10-17-preflight-exact-tables-php.json).
+
+**Abast final de la PR:** únicament dues correccions UC-063 (frontera d'intenció CURS i preflight) amb proves locals separades; #1019 ja integrat, #852/#996/#955 encara amb propietaris. No hi ha merge, migració, FTP, activació o deploy. La UC global continua pendent de codi dels altres fronts i de verificació d'entorn.
