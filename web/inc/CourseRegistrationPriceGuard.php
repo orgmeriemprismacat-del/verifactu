@@ -112,6 +112,26 @@ final class CourseRegistrationPriceGuard
         throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
     }
 
+    /**
+     * UC-020d safety boundary: the ordinary PAY/Redsys course intent cannot
+     * collect EUR 0.00. Until an approved no-charge enrollment/entitlement
+     * workflow exists, refuse the coupon BEFORE UC107 STARTED, IDPAG,
+     * recovery SMTP, claim, enrollment or the WEB fiscal snapshot.
+     * This does not redefine the discount, issue a zero invoice, or decide
+     * whether a legitimate 100% promotional right may be honored separately.
+     */
+    public static function assertPayablePromotionalEnrollment(array $promotion): void
+    {
+        if (!in_array($promotion['kind'] ?? null, ['UNIQUE', 'MEETING'], true)
+            || !is_int($promotion['net_cents'] ?? null)
+            || $promotion['net_cents'] < 0) {
+            throw new RuntimeException('COURSE_PROMOTION_NET_PROOF_INVALID');
+        }
+        if ($promotion['net_cents'] === 0) {
+            throw new RuntimeException('COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED');
+        }
+    }
+
     /** @return array{base:string,net:string,discount_type:int} */
     public static function validate(
         mysqli $db,
@@ -255,6 +275,13 @@ final class CourseRegistrationPriceGuard
                 $idPrice, $baseValue, $baseStarts, $baseEnds
             );
             $netCents = $promotion['net_cents'];
+            // A zero-euro coupon has no qualified ordinary Redsys/academic
+            // completion route. Fail before UC107 claims, IDPAG or SMTP.
+            self::assertPayablePromotionalEnrollment($promotion);
+            // The later FOR SHARE protects row contents under the enrollment
+            // transaction; preflight the engine here to avoid recovery SMTP
+            // being sent for a knowingly nontransactional academic table.
+            CourseRegistrationPromotionGuard::assertCourseTransactionalEngine($db);
             // Freeze the human-readable explanation during the same
             // authoritative validation, before reserving IDPAG or SMTP.
             // It is not a fiscal source: the monetary snapshot is.
