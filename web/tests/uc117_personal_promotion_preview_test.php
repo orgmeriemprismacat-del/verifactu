@@ -12,7 +12,11 @@ $cases = [
  ['other course',$base,'DOC-A','OTHER','10',false],
  ['other edition',$base,'DOC-A','CURS','11',false],
  ['used',array_replace($base,['USED'=>1]),'DOC-A','CURS','10',false],
- ['accumulation',array_replace($base,['ACUM'=>1]),'DOC-A','CURS','10',false],
+ ['single accumulated coupon',array_replace($base,['ACUM'=>1]),'DOC-A','CURS','10',true],
+ ['ACUM invalid 2',array_replace($base,['ACUM'=>2]),'DOC-A','CURS','10',false],
+ ['ACUM invalid negative',array_replace($base,['ACUM'=>'-1']),'DOC-A','CURS','10',false],
+ ['ACUM 1 valid amount',array_replace($base,['ACUM'=>1,'TIPUS_CALC'=>1,'PREU'=>'5.25']),'DOC-A','CURS','10',true],
+ ['ACUM 1 valid fixed final price',array_replace($base,['ACUM'=>1,'TIPUS_CALC'=>2,'PREU_FIX'=>'50.00']),'DOC-A','CURS','10',true],
  ['expired',array_replace($base,['DATAF'=>'2026-10-15 23:59:59','VALID_NOW'=>0]),'DOC-A','CURS','10',false],
  ['future',array_replace($base,['DATAI'=>'2026-10-17 10:00:00','VALID_NOW'=>0]),'DOC-A','CURS','10',false],
  ['bad percentage',array_replace($base,['PERCENTATGE'=>120]),'DOC-A','CURS','10',false],
@@ -36,8 +40,11 @@ $cases = [
 ];
 foreach ($cases as [$name,$row,$holder,$course,$edition,$expected]) {
  $response=PersonalPromotionPreview::render($row,$holder,$course,'30',$edition,$now);
- if (($response!=='0')!==$expected || str_contains($response,'DOC-A')
-     || ($expected && (explode('|',$response)[3]??null)!=='')) {
+ $fields = $response === '0' ? [] : explode('|', $response);
+ if (($response !== '0') !== $expected
+     || str_contains($response, 'DOC-A')
+     || ($expected && (count($fields) !== 11 || $fields[3] !== ''
+         || $fields[10] !== (string) $row['ACUM']))) {
   throw new RuntimeException('Failed: '.$name);
  }
 }

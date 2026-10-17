@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-17 · DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02 · Resolució original Moodle→WEB
+
+**ESTAT: ACORDADA EXPRESSAMENT PER LA RESPONSABLE (17/10/2026).** «Secretaria no ha de fer cap vinculació ni verificació. Es fa automàtic a partir d'inscripcions.USUARI». [Decisió, procedència i controls](DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02.md).
+
+**Regla vigent:** autenticació Moodle real → `$USER->username` canònic → `WEB.inscripcions.USUARI`; consultar automàticament les inscripcions originals per SELECT preparat i postcomprovació literal, sense `Moodle.user.id` com a propietari WEB, sense `VERIFIED`, signatures de Secretaria ni noves taules de vinculacions. La matrícula, l'IDPAG, el saldo i els controls del cobrament continuen existents. El comprovant UC107 fa la mateixa revalidació de l'owner dins de la transacció amb auditoria V2.
+
+**SUPERADA PER aquesta decisió** `PROP-UC106-IDENTITAT-2026-10-17-01` en la part que exigia una vinculació manual per matrícula, actor validador, prova opaca i revocació d'un `binding` nou. La proposta no era una regla funcional confirmada, i l'original ja feia la consulta automàtica. La migració `uc106_campus_enrollment_binding` és **OBSOLETA/NO APLICAR**; conservar-ne la procedència però no crear ni esborrar dades. El `Moodle.user.id` pot identificar l'actor de l'auditoria, no substituir `USUARI`.
+
+**Estat de lliurament independent:** implementació i regressions en branca UC106/34 fins a la seva integració; no acredita correspondència de comptes real, anàlisi de col·lisions històriques, MySQL/hosting, SMTP/Redsys/PAY/SIF/AEAT o E2E ni autoritza DDL/flags/desplegament.
+
 ## 2026-10-17 · Visibilitat de descomptes i inscripcions històriques (UC-116)
 
 - [DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17](DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17.md): **ACORDADA FUNCIONALMENT** per la responsable. Gestió i Facturació consulten el descompte de la inscripció des de Consulta alumne; els descomptes històrics apareixen també a la validació de descomptes, encara sense `UC116_DOC`. La consulta de `TIPUS_DESC/VALID_DESC` del WEB no atorga dret a llegir documents, decidir ni cobrar. Implementació de lectura en branca, sense tests d'entorn o desplegament; rols reals consultats a intranet.rols(ID,ROL) amb sessió revalidada.
@@ -29,7 +39,7 @@
 
 ## 2026-10-17 · PROP-UC106-IDENTITAT-2026-10-17-01 · Vinculació explícita matrícula–Moodle
 
-**ESTAT: PROPOSADA / PENDENT VALIDACIÓ DEL PROCEDIMENT OPERATIU.** No consta autorització específica sobre quin rol o criteri acreditarà la identitat d'una persona; no inventar signants, grups ni proves documentals. La responsable ha demanat una identificació segura sense inferir per DNI, username, ID Moodle o conversions.
+**ESTAT HISTÒRIC: PROPOSADA / SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02.** L'exigència nova de verificació manual per matrícula no va estar aprovada i no es manté. La responsable ha ratificat l'algoritme original: Moodle autenticat → username → `inscripcions.USUARI`, automàtic, sense cap alta o verificació per Secretaria. El criteri pendent de validació de l'antiga proposta ha quedat descartat; aquesta entrada s'arxiva com a procedència i no com a gate operatiu.
 
 **Contracte de dades comprovat en codi:** el writer WEB deriva `inscripcions.USUARI` dels dígits del document, en lloc de l'ID estable Moodle. `USUARI` i `$USER->username` **no acrediten** una relació universal. La representació textual del `USUARI` emmagatzemat només pot verificar instantànies; no autoritza automàticament cap nou compte. [Dossier UC-106/17](../../documentacio/04-casos-us/UC-106/17-contracte-vinculacio-moodle-web-2026-10-17.md).
 

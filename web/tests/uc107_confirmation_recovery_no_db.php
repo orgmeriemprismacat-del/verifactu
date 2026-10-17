@@ -25,8 +25,8 @@ $refuse=static function(callable $call,string $code)use($check):void{
     }
     throw new LogicException('Missing refusal '.$code);
 };
-$p1=['origin'=>'https://campus.example.test','user_id'=>'501','username'=>'student.one'];
-$p2=['origin'=>'https://campus.example.test','user_id'=>'502','username'=>'student.two'];
+$p1=['origin'=>'https://campus.example.test','user_id'=>'501','username'=>'88776655'];
+$p2=['origin'=>'https://campus.example.test','user_id'=>'502','username'=>'66778899'];
 $timestamp=time();
 $nonce=str_repeat('a',32);
 $payload=['channel'=>'PORTAL','idInsc'=>'101',
@@ -70,24 +70,11 @@ $refuse(fn()=>Uc107RecoverySignedProtocol::verify($oldShape,$badBody,$timestamp)
 
 $db=new mysqli();
 $db->enrollments=[
-    // WEB.USUARI is document digits, NEVER a Moodle username or account ID.
+    // Original portal: authenticated numeric Moodle username = WEB.USUARI.
     ['id'=>'101','idpag'=>'901','owner'=>'88776655','state'=>'0','type'=>'I',
         'paid'=>'90.00','total'=>'90.00'],
     ['id'=>'102','idpag'=>'902','owner'=>'66778899','state'=>'1','type'=>'T'],
     ['id'=>'103','idpag'=>'903','owner'=>'0','state'=>'0','type'=>'I'],
-];
-$binding=static function(string $id,string $owner,string $idpag,array $principal):array {
-    return [
-        'enrollment_id'=>$id,'origin'=>$principal['origin'],
-        'user_id'=>$principal['user_id'],'owner_snapshot'=>$owner,
-        'idpag_snapshot'=>$idpag,'status'=>'VERIFIED',
-        'verified_at'=>'2026-10-16 12:00:00','revoked_at'=>null,
-        'verified_by'=>'verified.staff','ref_hash'=>str_repeat('f',64),
-    ];
-};
-$db->verifiedBindings=[
-    $binding('101','88776655','901',$p1),
-    $binding('102','66778899','902',$p2),
 ];
 $key=$db->masterKey;
 $link=Uc107ConfirmationRecovery::forStudent($db,$p1,'101',$verified['request_hash']);
@@ -103,50 +90,46 @@ $check(count($db->audits)===1
     && !str_contains(json_encode($db->audits,JSON_THROW_ON_ERROR),$token),
     'audit captures only bearer hash, no token');
 $check(str_contains(implode("\n",$db->queries),"FOR UPDATE"),
-    'verified binding is locked in the WEB issuance transaction');
+    'original WEB enrollment is locked in V2 issuance transaction');
 $refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'101',$verified['request_hash']),
     'UC107_RECOVERY_AUDIT_UNAVAILABLE');
 
-// A username change does not change the authorization of the SAME stable account.
-$renamed=array_replace($p1,['username'=>'renamed.student']);
-$second=Uc107ConfirmationRecovery::forStudent($db,$renamed,'101',str_repeat('b',64));
+// UC106 automatic owner: numeric Moodle username must equal WEB.USUARI.
+// No staff VERIFIED row exists; stable Moodle.user.id still identifies audit.
+$wrongUsername=array_replace($p1,['username'=>'12345678']);
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$wrongUsername,'101',str_repeat('b',64)),
+    'COURSE_ACCESS_UNAVAILABLE');
+$nonCanonical=array_replace($p1,['username'=>'088776655']);
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$nonCanonical,'101',str_repeat('c',64)),
+    'COURSE_ACCESS_UNAVAILABLE');
+$invalidOrigin=array_replace($p1,['origin'=>'http://campus.example.test']);
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$invalidOrigin,'101',str_repeat('d',64)),
+    'COURSE_ACCESS_UNAVAILABLE');
+
+// Moodle user.id is an authenticated account audit key, not WEB.USUARI.
+$otherId=array_replace($p1,['user_id'=>'999']);
+$second=Uc107ConfirmationRecovery::forStudent($db,$otherId,'101',str_repeat('e',64));
 $check(Uc107ConfirmationTokenV2::decode(
     (string)parse_url($second,PHP_URL_FRAGMENT),$key,'COURSE')===101,
-    'verified stable account survives an unrelated Moodle username change');
-$check($db->audits[0]['actor']===$db->audits[1]['actor'],
-    'portal audit identity follows stable Moodle account, not display username');
+    'original USUARI automatically resolves with a different Moodle user ID');
+$check($db->audits[0]['actor']!==$db->audits[1]['actor'],
+    'audit tracks actual Moodle account ID, not WEB owner');
+$check(!str_contains(implode("\n",$db->queries),'uc106_campus_enrollment_binding'),
+    'UC107 no longer requires manually VERIFIED enrollment rows');
 
-// Different stable account IDs, origins, absent or revoked enrollment bindings deny.
-$wrongId=array_replace($p1,['user_id'=>'999']);
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$wrongId,'101',str_repeat('c',64)),
-    'COURSE_ACCESS_UNAVAILABLE');
-$wrongOrigin=array_replace($p1,['origin'=>'https://other-campus.example.test']);
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$wrongOrigin,'101',str_repeat('d',64)),
-    'COURSE_ACCESS_UNAVAILABLE');
-$db->verifiedBindings[0]['status']='REVOKED';
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'101',str_repeat('e',64)),
-    'COURSE_ACCESS_UNAVAILABLE');
-$db->verifiedBindings[0]['status']='VERIFIED';
-$db->verifiedBindings[0]['owner_snapshot']='00000000';
+$db->enrollments[0]['owner']='00000000';
 $refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'101',str_repeat('f',64)),
     'COURSE_ACCESS_UNAVAILABLE');
-$db->verifiedBindings[0]['owner_snapshot']='88776655';
-$db->verifiedBindings[0]['idpag_snapshot']='904';
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'101',str_repeat('1',64)),
+$db->enrollments[0]['owner']='88776655';
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p2,'101',str_repeat('1',64)),
     'COURSE_ACCESS_UNAVAILABLE');
-$db->verifiedBindings[0]['idpag_snapshot']='901';
-$db->bindingTablePresent=false;
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'101',str_repeat('2',64)),
-    'COURSE_ACCESS_UNAVAILABLE');
-$db->bindingTablePresent=true;
-$db->bindingEngine='MyISAM';
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'101',str_repeat('0',64)),
-    'UC107_RECOVERY_AUDIT_UNAVAILABLE');
-$db->bindingEngine='InnoDB';
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p2,'101',str_repeat('3',64)),
-    'COURSE_ACCESS_UNAVAILABLE');
-$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'01',str_repeat('4',64)),
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'01',str_repeat('2',64)),
     'UC107_RECOVERY_NOT_AVAILABLE');
+
+$db->enrollmentEngine='MyISAM';
+$refuse(fn()=>Uc107ConfirmationRecovery::forStudent($db,$p1,'101',str_repeat('3',64)),
+    'UC107_RECOVERY_AUDIT_UNAVAILABLE');
+$db->enrollmentEngine='InnoDB';
 
 $taller=Uc107ConfirmationRecovery::forStudent($db,$p2,'102',str_repeat('5',64));
 $check(str_contains($taller,'/tallers/confirmacio/#uc107v2.'),
@@ -186,14 +169,12 @@ $refuse(fn()=>Uc107ConfirmationRecovery::forSecretary(
     $db,'103','staff.one',['SECRETARIA'],'CASE-01',true,str_repeat('c',64)),
     'UC107_RECOVERY_AUDIT_UNAVAILABLE');
 $db->failAuditInsert=false;
-// Secretaria never depends on a Moodle binding, including its engine.
-$db->bindingEngine='MyISAM';
+// Secretaria retains its independent, existing staff authorization.
 $secretary=Uc107ConfirmationRecovery::forSecretary(
     $db,'103','staff.one',['SECRETARIA'],'CASE-01',true,str_repeat('d',64));
 $check(Uc107ConfirmationTokenV2::decode(
     (string)parse_url($secretary,PHP_URL_FRAGMENT),$key,'COURSE')===103,
-    'secretary can verify an original enrollment without a Moodle binding');
-$db->bindingEngine='InnoDB';
+    'secretary reissues original enrollment without a Moodle linking procedure');
 $last=end($db->audits);
 $check($last['actor']==='staff.one' && $last['reference']==='CASE-01'
     && $last['channel']==='SECRETARIA','secretary independent role and audit');
@@ -204,4 +185,4 @@ $check(count(array_filter($db->queries, static function($sql):bool {
     return !str_starts_with($sql,'SELECT ')
         && !str_starts_with($sql,'INSERT INTO uc107_confirmation_reissue_audit');
 }))===0, 'no enrollment, Redsys, SMTP or fiscal writes');
-echo "UC107 verified Moodle V2 reissue model: $passed PASS (synthetic only)\n";
+echo "UC107 automatic Moodle username V2 model: $passed PASS (synthetic only)\n";
