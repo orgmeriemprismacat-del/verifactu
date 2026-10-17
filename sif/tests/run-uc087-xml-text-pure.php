@@ -34,6 +34,9 @@ $blocked = [
     'vertical tab embedded' => "Jo\x0Ban",
     'U+FFFE embedded' => "Jo\u{FFFE}an",
     'U+FFFF embedded' => "Jo\u{FFFF}an",
+    'embedded zero-width in name' => "Jo\u{200B}an",
+    'embedded bidi override in name' => "Jo\u{202E}an",
+    'embedded BOM in address' => "Carrer\u{FEFF} 12",
     'invalid UTF-8' => "Jo\xC3\x28an",
     'UTF-8 surrogate' => "Jo\xED\xA0\x80an",
 ];
@@ -76,7 +79,7 @@ foreach ($optionalBlocked as $label => $value) {
     }
     ++$passes;
 }
-if ($passes !== 32) {
+if ($passes !== 35) {
     throw new RuntimeException('UC087 XML text test count changed');
 }
-echo "UC087 XML text guard: {$passes}/32 PASS, 0 FAIL\n";
+echo "UC087 XML text guard: {$passes}/35 PASS, 0 FAIL\n";
