@@ -369,6 +369,37 @@ final class AeatReviewReconciliationServiceTest
             409
         );
 
+        // Historic RESPONSE_JSON may omit estado_registro; RESPONSE_CODE and
+        // RESPONSE_CSV must still contradict neither status nor saved JSON.
+        $legacyResponse = json_encode([
+            'csv' => 'CSV-REJECTED',
+            'evidence_id' => $evidenceId,
+            'response_sha256' => $evidenceHash,
+            'evidence_http_status' => 200,
+        ], JSON_THROW_ON_ERROR);
+        $db->prepare('UPDATE aeat_submission_attempt SET RESPONSE_JSON = ? WHERE UUID_ATTEMPT = ?')
+            ->execute([$legacyResponse, $attemptUuid]);
+        Assert::throws(
+            SifException::class,
+            fn () => (new AeatReviewReconciliationService(
+                new TransactionRunner($db), new FiscalQueueRepository(), new IncidentRepository()
+            ))->reconcile((int) $queue['ID'], $attemptUuid, 'tester', 'AEAT_RECONCILER'),
+            409
+        );
+
+        $db->prepare(
+            "UPDATE aeat_submission_attempt
+             SET RESPONSE_CODE = 'Correcto', RESPONSE_CSV = 'CSV-DIFFERENT'
+             WHERE UUID_ATTEMPT = ?"
+        )->execute([$attemptUuid]);
+        Assert::throws(
+            SifException::class,
+            fn () => (new AeatReviewReconciliationService(
+                new TransactionRunner($db), new FiscalQueueRepository(), new IncidentRepository()
+            ))->reconcile((int) $queue['ID'], $attemptUuid, 'tester', 'AEAT_RECONCILER'),
+            409
+        );
+
         Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
         Assert::same('PENDING', $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
         Assert::same(
