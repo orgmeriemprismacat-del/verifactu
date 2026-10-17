@@ -9,6 +9,7 @@ require __DIR__ . '/bootstrap.php';
 $classes = [
     \Prisma\Sif\Tests\Unit\InstallmentInvoiceEligibilityPolicyTest::class,
     \Prisma\Sif\Tests\Unit\ManualInstallmentReceiptIdentityPolicyTest::class,
+    \Prisma\Sif\Tests\Unit\ManualUncoveredInstallmentPreflightTest::class,
 ];
 
 $passed = 0;
