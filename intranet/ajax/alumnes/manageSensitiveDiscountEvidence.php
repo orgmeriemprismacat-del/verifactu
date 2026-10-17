@@ -58,7 +58,10 @@ try {
         unset($bytes);
         return;
     }
-    $result=UC020bSecretaryEvidenceGate::publicResult($action,$reply,$payload['uuid_validation']);
+    $result=UC020bSecretaryEvidenceGate::publicResult(
+        $action,$reply,$payload['uuid_validation'],
+        $action==='resolve' ? $payload['decision'] : null
+    );
     http_response_code(200);
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 }catch(Throwable $e) {
