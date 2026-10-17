@@ -1,0 +1,40 @@
+name: UC-036 document ID and PAY manifest
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc036-document-id.yml"
+      - "sif/public/api/documents/download.php"
+      - "sif/src/Service/DocumentDownloadId.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/autoload.php"
+      - "sif/config/pay-domain-deployment.json"
+      - "sif/tests/run-uc036-document-id-pure.php"
+      - "sif/tests/uc036-manifest-coverage.test.cjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc036-document-id:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+      - name: PHP 8.4 CLI
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - name: Lint PHP document boundary
+        run: |
+          php -l sif/src/Exception/SifException.php
+          php -l sif/src/Service/DocumentDownloadId.php
+          php -l sif/public/api/documents/download.php
+          php -l sif/tests/run-uc036-document-id-pure.php
+      - name: Strict signed-download ID regression (no DB)
+        run: php sif/tests/run-uc036-document-id-pure.php
+      - name: Verify PAY deployment manifest contains required runtime
+        run: node sif/tests/uc036-manifest-coverage.test.cjs
