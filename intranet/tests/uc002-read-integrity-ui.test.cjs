@@ -60,6 +60,23 @@ check('confirmed manual receipt has separate notice action for authorized editor
     assert.match(html, /data-payment="11111111-1111-4111-8111-111111111111"/);
     assert.match(html, /data-invoice="22222222-2222-4222-8222-222222222222"/);
 });
+check('UC023 confirmed manual installment offers distinct explicit notice action', () => {
+    const installment = {...confirmedManual, TIPUS_ASSIGNACIO: 'INSTALLMENT_PAYMENT'};
+    const html = paymentRows([installment], true, '22222222-2222-4222-8222-222222222222');
+    assert.match(html, /sif-manual-receipt-notice/);
+    assert.match(html, /Preparar avís de fracció/);
+    assert.doesNotMatch(html, /Preparar avís de rebut/);
+});
+check('UC023 unpaid or unsupported installment never exposes notice action', () => {
+    const bad = [
+        {...confirmedManual, TIPUS_ASSIGNACIO: 'INSTALLMENT_PAYMENT', ESTAT: 'PENDING'},
+        {...confirmedManual, TIPUS_ASSIGNACIO: 'INSTALLMENT_PAYMENT', METODE: 'REDSYS'},
+        {...confirmedManual, TIPUS_ASSIGNACIO: 'INSTALLMENT_PAYMENT', TIPUS_MOVIMENT: 'REFUND'},
+    ];
+    assert.doesNotMatch(paymentRows(bad, true, '22222222-2222-4222-8222-222222222222'), /sif-manual-receipt-notice/);
+    assert.doesNotMatch(paymentRows([{...confirmedManual, TIPUS_ASSIGNACIO: 'INSTALLMENT_PAYMENT'}], false,
+        '22222222-2222-4222-8222-222222222222'), /sif-manual-receipt-notice/);
+});
 check('read only user never sees a notice mutation action', () => {
     const html = paymentRows([confirmedManual], false, '22222222-2222-4222-8222-222222222222');
     assert.doesNotMatch(html, /sif-manual-receipt-notice/);
