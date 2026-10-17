@@ -142,6 +142,9 @@ class PagamentGrupAutomatic {
                $connexio->closeStmt();
                throw new RuntimeException('GROUP_VIEW_QUERY_UNAVAILABLE');
             }
+            // Rendering cannot assert a paid-in-full GRUP from corrupt,
+            // negative or over-collected legacy totals.
+            self::assertDisplayBalance($totalPag, $pagament);
             $this->tipusInsc = 'G';
 
             if ($any!=null and $any!='')
@@ -242,8 +245,9 @@ class PagamentGrupAutomatic {
              throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
           }
 
-          // echo $cnsInscPack."<br>";
-          // echo $totalPag." ".$pagament." ".$correu." ".$dni." ".$observacions." ".$fraccInsc."<br>";
+          // No derived balance becomes a bank/fiscal entitlement here.
+          // PAY/SIF perform independent locked checks before any intent.
+          self::assertDisplayBalance($totalPag, $pagament);
 
           if ($totalPag!=null and $totalPag!='')
              $this->aPagar = new Numero($totalPag);
@@ -332,6 +336,32 @@ class PagamentGrupAutomatic {
       $connexio3->desconectarBD();
       $connexio2->desconectarBD();
       $connexio->desconectarBD();
+   }
+
+   /**
+    * Validate read-only legacy group/pack totals in integer cents.
+    * This is a display safety boundary, never fiscal coverage or permission
+    * to allocate another CHARGE. The PAY/SIF intent checks remain mandatory.
+    */
+   private static function assertDisplayBalance(mixed $due, mixed $paid): void {
+      require_once __DIR__ . '/inc/RedsysExactMoney.php';
+      if ((!is_string($due) && !is_int($due))
+          || (!is_string($paid) && !is_int($paid))) {
+         throw new RuntimeException('GROUPED_VIEW_BALANCE_UNAVAILABLE');
+      }
+      try {
+         $dueCents = RedsysExactMoney::cents(
+            RedsysExactMoney::canonicalizeRequest((string) $due)
+         );
+         $paidCents = RedsysExactMoney::cents(
+            RedsysExactMoney::canonicalizeRequest((string) $paid)
+         );
+      } catch (RuntimeException $error) {
+         throw new RuntimeException('GROUPED_VIEW_BALANCE_UNAVAILABLE', 0, $error);
+      }
+      if ($dueCents <= 0 || $paidCents > $dueCents) {
+         throw new RuntimeException('GROUPED_VIEW_BALANCE_UNAVAILABLE');
+      }
    }
 
    /**
