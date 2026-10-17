@@ -77,7 +77,8 @@ foreach ([
 }
 foreach ([
     'scripts/process-manual-course.php', 'scripts/process-manual-pack.php',
-    'scripts/process-manual-group.php', 'scripts/process-redsys-course.php',
+    'scripts/process-manual-group.php', 'scripts/process-manual-gift.php',
+    'scripts/process-redsys-gift.php', 'scripts/process-redsys-course.php',
     'scripts/process-redsys-pack.php', 'scripts/process-redsys-group.php',
     'src/Service/RedsysLegacySyncingProcessor.php',
 ] as $path) {
@@ -88,6 +89,15 @@ foreach ([
         $path . ': durable SIF journal session is wired');
     uc047Check(str_contains($source, "$" . "result['legacy_summary_projection']"),
         $path . ': durable result is propagated');
+}
+foreach (['scripts/process-manual-gift.php', 'scripts/process-redsys-gift.php'] as $giftPath) {
+    $code = file_get_contents(dirname(__DIR__, 2) . '/' . $giftPath);
+    uc047Check(is_string($code) && str_contains($code, "in_array('--sync-legacy'"),
+        $giftPath . ': WEB projection remains opt-in');
+    uc047Check(is_string($code) && str_contains($code, "['legacy_sync_executed'] = true"),
+        $giftPath . ': success only after durable summary');
+    uc047Check(is_string($code) && str_contains($code, "'UC-047 REGAL requires committed SIF invoice and source relations'"),
+        $giftPath . ': no WEB write without committed SIF result');
 }
 echo "UC-047 CLI static contract: {$passed} PASS / {$failed} FAIL\n";
 exit($failed === 0 ? 0 : 1);

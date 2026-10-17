@@ -55,6 +55,8 @@ jobs:
             sif/scripts/process-redsys-course.php \
             sif/scripts/process-redsys-pack.php \
             sif/scripts/process-redsys-group.php \
+            sif/scripts/process-manual-gift.php \
+            sif/scripts/process-redsys-gift.php \
             sif/scripts/recover-legacy-summary.php \
             sif/scripts/refresh-legacy-summaries.php \
             sif/tests/run-uc047-offline.php \
