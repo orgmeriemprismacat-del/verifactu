@@ -9,6 +9,7 @@ on:
       - 'web/inc/CourseBillingConfirmation.php'
       - 'web/tests/uc015_pack_billing_confirmation_test.php'
       - 'web/tests/uc015_pack_parallel_checkouts_test.php'
+      - 'web/tests/uc087_pack_payer_xml_pure.php'
       - '.github/workflows/uc015-pack-billing-session-isolation.yml'
   workflow_dispatch:
 
@@ -29,8 +30,13 @@ jobs:
         run: |
           php -l web/inc/PackBillingConfirmation.php
           php -l web/tests/uc015_pack_parallel_checkouts_test.php
+          php -l web/tests/uc087_pack_payer_xml_pure.php
           php -l web/tests/uc015_pack_billing_confirmation_test.php
       - name: Existing billing contract and independent PACK sessions
         run: |
           php web/tests/uc015_pack_billing_confirmation_test.php
           php web/tests/uc015_pack_parallel_checkouts_test.php
+      - name: UC087 owner PACK payer XML and Unicode (PHP no-DB)
+        run: |
+          php web/tests/uc087_pack_payer_xml_pure.php
+          php -n web/tests/uc087_pack_payer_xml_pure.php
