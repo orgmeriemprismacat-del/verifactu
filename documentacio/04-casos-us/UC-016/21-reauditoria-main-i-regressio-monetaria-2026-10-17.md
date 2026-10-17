@@ -131,7 +131,7 @@ La pàgina exigeix exactament una intenció PACK o GRUP ja validada pel client H
 - **Revisió estàtica directa de GitHub:** **27/27 PASS** sobre els blobs del lector, pàgina i contracte: ordre exclusivament SIF, MerchantURL PACK/GRUP, no `time()`, no callback GET legacy, no codi comerç fix, import exactament canònic, retorn `groupview` read-only i no escriptures SQL dins del lector. **No són proves PHP ni bancàries.**
 - `web/tests/uc016_group_checkout_rejected_requests_no_db.php@691a4c960b09a99112727b671d3e1fc2ee407d52`: `php -n -l` **PASS** sobre el blob exacte. El mecanisme de subprocessos/estat HTTP s'ha autocontrolat amb una **pàgina sintètica d'aturada primerenca**, **17/17 PASS**; **NO és una execució de la pàgina real**. La prova real dels 17 POST/GET negatius està versionada i connectada al workflow, però **NO EXECUTADA** sobre el checkout complet, que no és disponible com a checkout local en aquesta sessió.
 - `web/tests/uc016_group_scope_boundary_no_db.php` ha estat ampliat amb guards del callback, ordres, imports, identificador i exclusivitat. Suite PHP completa, `php -l` del checkout real i passos GitHub Actions: **NO EXECUTAT**, no atribuir-ne èxit.
-- Proves d'entorn expressament ajornades: MySQL 8 amb dues connexions, intents/worker, Stripe **no intervé** (el TPV és Redsys), callback signat, fons, fiscalitat multireceptor, PDF/QR, SMTP, AEAT, navegador, build de release, PAY-DEV/WEB-DEV i PRE/PROD.
+- Proves d'entorn expressament ajornades: MySQL 8 amb dues connexions, intents/worker, Redsys TEST i callback signat, fons, fiscalitat multireceptor, PDF/QR, SMTP, AEAT, navegador, build de release, PAY-DEV/WEB-DEV i PRE/PROD.
 
 ### Dependències de codi i decisió que no es poden tancar amb aquest lot
 
