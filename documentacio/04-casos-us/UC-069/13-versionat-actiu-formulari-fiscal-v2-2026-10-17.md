@@ -23,3 +23,9 @@ La pàgina `intranet/alumnes-genera-factura-abans-pagar.php` referenciava `/js/a
 #852 manté el client HMAC i l'emissor central; #942/#945 l'anàlisi fiscal internacional i les polítiques UC087/128, #871 imports, #856 multireceptor, #1006 sessió PACK. Sense implementar ni absorbir el seu codi aquí. La revisió de cache és **una correcció tècnica de publicació**, no resol sola la integració a `main`, l'acceptació substantiva de tots els canals ni les proves d'entorn.
 
 **UC-069 global PARCIAL / NO-GO**, amb cap flag activat.
+
+## Regressió complementària de consentiment i fingerprint — 17/10/2026
+
+El runner ja existent `intranet/tests/test-uc069-preview-runtime.cjs` s'ha ampliat al commit [`84a7091`](https://github.com/orgmeriemprismacat-del/verifactu/commit/84a70914c69f80212bc0aecd65508c26bea24751). En lloc de fingir que el checkbox sempre és cert, el doble jQuery ara permet posar `fiscalAccepted=false` i comprova que el clic «Genera factura» **no emet cap petició `confirm` sense la casella explícita**. Una altra regressió canvia `billing_document` mentre el preview està pendent i exigeix rebutjar-ne la resposta i no recuperar el fingerprint anterior. La lògica de producció de `intranet/js/alumnes-genera-factura-abans-pagar.js` ja disposava d'aquestes barreres; s'han reforçat les proves existents, sense implementar un segon productor.
+
+**Estat de verificació:** runner JavaScript modificat en branca, pendent d'executar el runner complet en el checkout. Aquestes **dues regressions són preparades, NO es compten com a PASS**, ni acrediten un navegador, HMAC o factura. El workflow de UC069 ja incloïa `node intranet/tests/test-uc069-preview-runtime.cjs`; no s'ha alterat la política fiscal ni s'ha activat l'HTTP gate. `main` manté un registre de decisions diferent del de la PR, pendent de reconciliació autoritzada.
