@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require dirname(__DIR__) . '/src/Exception/SifException.php';
+require dirname(__DIR__) . '/src/Service/SharedDeclaredPayerIdentityPolicy.php';
+require dirname(__DIR__) . '/src/Service/SharedReceiptCheckoutPayerResolver.php';
 require dirname(__DIR__) . '/src/Service/PackReturnReceiptStatusPolicy.php';
 
 use Prisma\Sif\Service\PackReturnReceiptStatusPolicy as Policy;
@@ -263,4 +266,84 @@ checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [
         'UUID_MOVEMENT'=>$F,'OWNER_MOVEMENT'=>$F,
     ]),
 ]);
+// Frozen PAY checkout evidence must match the *actual* declared payer, not
+// merely two mutually consistent fund-owner rows from a foreign checkout.
+// Build the fixture using the production settlement's existing pure contract.
+$confirmedSnapshot = json_decode((string) $intent['SNAPSHOT_JSON'], true, 16, JSON_THROW_ON_ERROR);
+$confirmedSnapshot['payment'] = ['idpag'=>950, 'amount'=>'80.00'];
+$confirmedSnapshot['confirmed_billing'] = ['name'=>'Confirmed fiscal recipient'];
+$confirmedSnapshot['declared_payer'] = [
+    'source'=>'PAY_CHECKOUT_DECLARED', 'name'=>'Original pack payer',
+    'document'=>'12345678Z',
+];
+$confirmedSnapshot['billing_confirmed_at'] = '2026-10-17T01:00:00Z';
+$confirmedSnapshot['confirmed_pack_scope'] = [
+    'idpag'=>950, 'pack_id'=>17, 'amount'=>'80.00',
+    'inscription_ids'=>[701, 702], 'snapshot_sha256'=>str_repeat('a',64),
+];
+$confirmedIntent = array_replace($intent, [
+    'SNAPSHOT_JSON'=>json_encode($confirmedSnapshot, JSON_THROW_ON_ERROR),
+]);
+$verified = (new \Prisma\Sif\Service\SharedReceiptCheckoutPayerResolver())
+    ->fromFrozenIntent($confirmedIntent, [
+        'source_type'=>'PACK', 'idpag'=>950, 'receipt_reference'=>$order,
+        'receipt_amount'=>'80.00', 'uuid_operation'=>$E,
+    ], [['id_insc'=>701], ['id_insc'=>702]]);
+$verifiedFunds = [];
+foreach ($funds as $row) {
+    $member = (int) $row['ID_INSC_DESTI'];
+    $originalOwner = $verified['owners'][$member];
+    $verifiedFunds[] = array_replace($row, [
+        'OWNER_PAYER_TYPE'=>$verified['payer']['type'],
+        'OWNER_PAYER_REF'=>$verified['payer']['ref'],
+        'OWNER_FUND_TYPE'=>$originalOwner['type'],
+        'OWNER_FUND_REF'=>$originalOwner['ref'],
+        'OWNER_BASIS'=>$originalOwner['ownership_basis'],
+        'OWNER_EVIDENCE_REF'=>$originalOwner['evidence_ref'],
+    ]);
+}
+checkStatus('CONFIRMED', $confirmedIntent, $notification, $job, $charge,
+    $allocation, $verifiedFunds);
+// One installment can be attributable only to a subset of frozen members.
+checkStatus('CONFIRMED', $confirmedIntent, $notification, $job, $charge,
+    [['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED']],
+    [array_replace($verifiedFunds[0], ['IMPORT'=>'80.00'])]);
+// All lots for one CHARGE can agree on a substituted document hash; the
+// frozen declared_payer is the missing authoritative check.
+$foreignOwner = $verifiedFunds;
+foreach ($foreignOwner as &$row) {
+    $row['OWNER_PAYER_REF'] = 'DOC-SHA256:' . str_repeat('b',64);
+    $row['OWNER_FUND_REF'] = $row['OWNER_PAYER_REF'];
+}
+unset($row);
+checkStatus('REVIEW', $confirmedIntent, $notification, $job, $charge, $allocation, $foreignOwner);
+$foreignEvidence = $verifiedFunds;
+foreach ($foreignEvidence as &$row) $row['OWNER_EVIDENCE_REF'] = 'PAYER_CONSENT:UNKNOWN';
+unset($row);
+checkStatus('REVIEW', $confirmedIntent, $notification, $job, $charge, $allocation, $foreignEvidence);
+// Legacy receipts may legitimately have THIRD_PARTY owners, but a new
+// frozen PAY checkout creates DIRECT fund ownership for this payer.
+$changedOwner = $verifiedFunds;
+$changedOwner[1] = array_replace($changedOwner[1], [
+    'OWNER_FUND_TYPE'=>'ENTITY','OWNER_FUND_REF'=>'DOC-SHA256:'.str_repeat('c',64),
+    'OWNER_BASIS'=>'THIRD_PARTY','OWNER_EVIDENCE_REF'=>'CONSENT:702',
+]);
+checkStatus('REVIEW', $confirmedIntent, $notification, $job, $charge, $allocation, $changedOwner);
+$partial = $confirmedSnapshot;
+unset($partial['confirmed_pack_scope']);
+checkStatus('REVIEW', array_replace($intent,['SNAPSHOT_JSON'=>json_encode($partial,JSON_THROW_ON_ERROR)]),
+    $notification,$job,$charge,$allocation,$verifiedFunds);
+foreach ([
+    ['confirmed_pack_scope'=>array_replace($confirmedSnapshot['confirmed_pack_scope'],['inscription_ids'=>[702,701]])],
+    ['confirmed_pack_scope'=>array_replace($confirmedSnapshot['confirmed_pack_scope'],['pack_id'=>42])],
+    ['confirmed_pack_scope'=>array_replace($confirmedSnapshot['confirmed_pack_scope'],['amount'=>'79.99'])],
+    ['payment'=>array_replace($confirmedSnapshot['payment'],['amount'=>'79.99'])],
+    ['billing_confirmed_at'=>'not-an-instant'],
+    ['confirmed_billing'=>null],
+    ['declared_payer'=>array_replace($confirmedSnapshot['declared_payer'],['document'=>'invalid'])],
+] as $invalidFrozen) {
+    $altered = array_replace($confirmedSnapshot, $invalidFrozen);
+    checkStatus('REVIEW',array_replace($intent,['SNAPSHOT_JSON'=>json_encode($altered,JSON_THROW_ON_ERROR)]),
+        $notification,$job,$charge,$allocation,$verifiedFunds);
+}
 echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";

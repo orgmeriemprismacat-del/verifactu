@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Exception\SifException;
+
 /**
  * Read-only PACK intent status; neither browser return nor worker status alone
  * is evidence of an issued invoice and its confirmed, allocated CHARGE.
@@ -215,7 +217,76 @@ final class PackReturnReceiptStatusPolicy
         ksort($fundSums);
         ksort($allocated);
         if ($fundSums !== $allocated) return $out('REVIEW');
+        // For intents with SIF-confirmed PAY checkout, the immutable receipt
+        // owner must also be the *frozen declared payer*, including its exact
+        // provenance hash. A self-consistent but substituted payer is not
+        // evidence of the same checkout. Legacy intents with no such fields
+        // retain their original verified-owner contract.
+        if (!self::frozenCheckoutPayerMatches($intent, $frozenScope, $funds, $order, $idpag)) {
+            return $out('REVIEW');
+        }
         return $out('CONFIRMED', $jobPayment, count($uniqueInvoices));
+    }
+
+    /**
+     * Use the SAME pure SIF-frozen checkout contract as the atomic settlement
+     * and replay, rather than approximating the declared payer from the
+     * invoice recipient or trusting the internally consistent fund rows.
+     * Never write or repair economic/fiscal records from a browser status.
+     * @param array{operation:string,members:array<string,true>} $frozenScope
+     */
+    private static function frozenCheckoutPayerMatches(
+        array $intent, array $frozenScope, array $funds, string $order, int $idpag
+    ): bool {
+        $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($snapshot)) return false;
+        $confirmationKeys = [
+            'confirmed_billing', 'declared_payer', 'confirmed_pack_scope',
+            'billing_confirmed_at',
+        ];
+        $hasConfirmation = false;
+        foreach ($confirmationKeys as $key) {
+            if (array_key_exists($key, $snapshot)) $hasConfirmation = true;
+        }
+        if (!$hasConfirmation) return true; // Historical verified-owner workflow.
+
+        $coverage = [];
+        foreach ($funds as $fund) {
+            $id = filter_var($fund['ID_INSC_DESTI'] ?? null, FILTER_VALIDATE_INT);
+            if ($id === false || $id < 1) return false;
+            $coverage[] = ['id_insc' => $id];
+        }
+        try {
+            $expected = (new SharedReceiptCheckoutPayerResolver())->fromFrozenIntent(
+                $intent,
+                [
+                    'source_type' => 'PACK',
+                    'idpag' => $idpag,
+                    'uuid_operation' => $frozenScope['operation'],
+                    'receipt_reference' => $order,
+                    'receipt_amount' => (string) $intent['EXPECTED_AMOUNT'],
+                ],
+                $coverage
+            );
+        } catch (SifException|\JsonException) {
+            return false; // Partial/altered confirmation is never legacy.
+        }
+        $payer = $expected['payer'] ?? null;
+        $owners = $expected['owners'] ?? null;
+        if (!is_array($payer) || !is_array($owners)) return false;
+        foreach ($funds as $fund) {
+            $id = (int) $fund['ID_INSC_DESTI'];
+            $owner = $owners[$id] ?? null;
+            if (!is_array($owner)
+                || ($fund['OWNER_PAYER_TYPE'] ?? null) !== ($payer['type'] ?? null)
+                || ($fund['OWNER_PAYER_REF'] ?? null) !== ($payer['ref'] ?? null)
+                || ($fund['OWNER_FUND_TYPE'] ?? null) !== ($owner['type'] ?? null)
+                || ($fund['OWNER_FUND_REF'] ?? null) !== ($owner['ref'] ?? null)
+                || ($fund['OWNER_BASIS'] ?? null) !== ($owner['ownership_basis'] ?? null)
+                || ($fund['OWNER_EVIDENCE_REF'] ?? null) !== ($owner['evidence_ref'] ?? null)
+            ) return false;
+        }
+        return true;
     }
 
     /**

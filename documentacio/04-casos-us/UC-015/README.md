@@ -2,6 +2,8 @@
 
 # UC-015 — Comprar pack
 
+**17/10/2026 — Pagador declarat i consentiment fiscal congelats (UC015-FROZEN-PAYER-01):** el retorn read-only de PACK verifica també el pagador original i l'evidència SHA dels lots contra la confirmació immutable SIF, reutilitzant `SharedReceiptCheckoutPayerResolver::fromFrozenIntent()`. Una substitució coherent de tots els propietaris no pot mostrar `CONFIRMED`; un consentiment incomplet és `REVIEW`, i els rebuts històrics sense confirmació conserven el camí anterior. [Dossier i resultats](24-retorn-pack-pagador-declarat-congelat-2026-10-17.md): **264/264 PASS locals**, no MySQL/Redsys/E2E ni GO.
+
 **17/10/2026 — Coherència del pagador i propietari dels lots (UC015-RECEIPT-OWNER-SHAPE-01):** #1006 comprova `PAYER_TYPE/PAYER_REF`, `FUND_OWNER_TYPE/FUND_OWNER_REF`, `OWNERSHIP_BASIS/EVIDENCE_REF`, el pagador comú dels lots d'un mateix CHARGE i `UUID_MOVEMENT` no duplicat. `DIRECT` exigeix identitat de pagador/propietari; `THIRD_PARTY` i `ASSIGNMENT` exigeixen evidència. No confon el pagador amb el receptor fiscal. [Dossier i proves](23-retorn-pack-coherencia-pagador-propietari-2026-10-17.md): **247/247 PASS locals**, sense MySQL/Redsys/E2E real; release NO-GO.
 
 **17/10/2026 — Procedència dels lots del rebut (UC015-RECEIPT-FUND-PROVENANCE-01):** el retorn PACK comprova que cada lot financer pertanyi a l'operació congelada, al DS_ORDER Redsys, a una línia/matrícula única i a l'evidència immutable de propietat PACK. Anomalies o duplicacions amb cèntims quadrats -> `REVIEW`. [Codi, regressions i límits](21-retorn-pack-procedencia-lots-fons-2026-10-17.md). **222/222 comprovacions locals PASS** en cinc runners exactes sense MySQL/Redsys real; UC global NO-GO.

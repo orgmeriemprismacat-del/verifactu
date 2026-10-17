@@ -10,6 +10,7 @@ namespace Prisma\Sif\Exception {
     class SifException extends \RuntimeException {
         public static function validation(string $message): self { return new self($message, 400); }
         public static function notFound(string $message): self { return new self($message, 404); }
+        public static function conflict(string $message): self { return new self($message, 409); }
     }
 }
 namespace Prisma\Sif\Repository {
@@ -24,6 +25,8 @@ namespace Prisma\Sif\Repository {
     }
 }
 namespace {
+    require dirname(__DIR__) . '/src/Service/SharedDeclaredPayerIdentityPolicy.php';
+    require dirname(__DIR__) . '/src/Service/SharedReceiptCheckoutPayerResolver.php';
     require dirname(__DIR__) . '/src/Service/PackReturnReceiptStatusPolicy.php';
     require dirname(__DIR__) . '/src/Service/RedsysPackPaymentStatusService.php';
 
@@ -350,5 +353,61 @@ namespace {
     uc015StatusCheck(str_contains(implode(' ', $db->queries), 'o.PAYER_TYPE AS OWNER_PAYER_TYPE')
         && str_contains(implode(' ', $db->queries), 'o.OWNERSHIP_BASIS AS OWNER_BASIS'),
         'status query preserves original payer and ownership evidence');
+    // Frozen declared payer/consent must agree with immutable fund ownership.
+    // Use the existing pure settlement contract to produce the legitimate
+    // owner hash, not a second hand-coded payer classification.
+    $baseIntent = $db->intent;
+    $baseFunds = $db->funds;
+    $checkout = json_decode($baseIntent['SNAPSHOT_JSON'],true,16,JSON_THROW_ON_ERROR);
+    $checkout['payment'] = ['idpag'=>950,'amount'=>'80.00'];
+    $checkout['confirmed_billing'] = ['name'=>'Confirmed recipient'];
+    $checkout['declared_payer'] = [
+        'source'=>'PAY_CHECKOUT_DECLARED','name'=>'Original pack payer','document'=>'12345678Z',
+    ];
+    $checkout['confirmed_pack_scope'] = [
+        'idpag'=>950,'pack_id'=>17,'amount'=>'80.00','inscription_ids'=>[701,702],
+        'snapshot_sha256'=>str_repeat('a',64),
+    ];
+    $checkout['billing_confirmed_at'] = '2026-10-17T01:00:00Z';
+    $db->intent['SNAPSHOT_JSON'] = json_encode($checkout,JSON_THROW_ON_ERROR);
+    $approved = (new \Prisma\Sif\Service\SharedReceiptCheckoutPayerResolver())
+        ->fromFrozenIntent($db->intent,[
+            'source_type'=>'PACK','idpag'=>950,'receipt_reference'=>'123456789012',
+            'uuid_operation'=>$e,'receipt_amount'=>'80.00',
+        ],[['id_insc'=>701],['id_insc'=>702]]);
+    foreach ($db->funds as &$lot) {
+        $owner = $approved['owners'][(int)$lot['ID_INSC_DESTI']];
+        $lot = array_replace($lot,[
+            'OWNER_PAYER_TYPE'=>$approved['payer']['type'],
+            'OWNER_PAYER_REF'=>$approved['payer']['ref'],
+            'OWNER_FUND_TYPE'=>$owner['type'],
+            'OWNER_FUND_REF'=>$owner['ref'],
+            'OWNER_BASIS'=>$owner['ownership_basis'],
+            'OWNER_EVIDENCE_REF'=>$owner['evidence_ref'],
+        ]);
+    }
+    unset($lot);
+    uc015StatusCheck($service->status($db,'123456789012',950,$d)['status']==='CONFIRMED',
+        'frozen PAY payer matches recorded receipt owners');
+    $currentFunds = $db->funds;
+    foreach ($db->funds as &$lot) {
+        $lot['OWNER_PAYER_REF'] = 'DOC-SHA256:'.str_repeat('a',64);
+        $lot['OWNER_FUND_REF'] = $lot['OWNER_PAYER_REF'];
+    }
+    unset($lot);
+    uc015StatusCheck($service->status($db,'123456789012',950,$d)['status']==='REVIEW',
+        'coherently forged payer is different from the frozen declared payer');
+    $db->funds = $currentFunds;
+    $db->funds[0]['OWNER_EVIDENCE_REF'] = 'PAYER_CONSENT:UNKNOWN';
+    uc015StatusCheck($service->status($db,'123456789012',950,$d)['status']==='REVIEW',
+        'frozen payer original SHA evidence cannot be substituted');
+    $db->funds = $currentFunds;
+    $changed = $checkout;
+    unset($changed['confirmed_pack_scope']);
+    $db->intent['SNAPSHOT_JSON'] = json_encode($changed,JSON_THROW_ON_ERROR);
+    uc015StatusCheck($service->status($db,'123456789012',950,$d)['status']==='REVIEW',
+        'partially confirmed intent must not fall back to historical payer');
+    $db->intent = $baseIntent;
+    $db->funds = $baseFunds;
     echo "UC015 PACK status service read-only: {$checks}/{$checks} PASS\n";
 }
