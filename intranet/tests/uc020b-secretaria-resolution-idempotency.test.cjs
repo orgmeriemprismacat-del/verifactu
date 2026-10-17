@@ -74,6 +74,7 @@ function browser() {
         assert.equal(typeof handler,'function','No listener '+id+':'+event);
         handler();
         for(let i=0;i<5;i++)await new Promise(resolve=>setImmediate(resolve));
+        await new Promise(resolve=>setTimeout(resolve,25));
     }
     async function review(){
         await fire('preview');await fire('download');
