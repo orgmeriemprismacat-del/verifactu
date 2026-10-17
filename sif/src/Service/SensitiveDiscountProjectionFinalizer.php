@@ -216,13 +216,17 @@ final class SensitiveDiscountProjectionFinalizer
                 WHERE REQUEST_ID=? AND WORK_KIND=\'PRICE_PROJECTION\'
                   AND STATUS=\'READY_FOR_WEB\' AND PAYLOAD_HASH=?');
             if($s===false)throw SifException::unavailable('UC020b projection completion update unavailable.');
-            $s->execute([$packed['json'],$packed['hash'],$requestId,$work['PAYLOAD_HASH']]);
+            if ($s->execute([$packed['json'],$packed['hash'],$requestId,$work['PAYLOAD_HASH']]) !== true) {
+                throw SifException::unavailable('UC020b projection completion SQL failed.');
+            }
             if($s->rowCount()!==1)throw SifException::conflict('UC020b projection completion changed concurrently.');
             $s=$sifDb->prepare('UPDATE discount_evidence_work SET STATUS=\'DONE\',COMPLETED_AT=UTC_TIMESTAMP()
                 WHERE UUID_VALIDATION=? AND WORK_KIND=\'REVIEW\' AND STATUS=\'PENDING_PROJECTION\'
                   AND PAYLOAD_HASH=?');
             if($s===false)throw SifException::unavailable('UC020b review completion update unavailable.');
-            $s->execute([$validation,$reviews[0]['PAYLOAD_HASH']]);
+            if ($s->execute([$validation,$reviews[0]['PAYLOAD_HASH']]) !== true) {
+                throw SifException::unavailable('UC020b review completion SQL failed.');
+            }
             if($s->rowCount()!==1)throw SifException::conflict('UC020b review completion changed concurrently.');
             if ($sifDb->commit() !== true) {
                 throw SifException::conflict('UC020b SIF finalization commit outcome requires reconciliation.');
@@ -234,12 +238,14 @@ final class SensitiveDiscountProjectionFinalizer
     private function one(\PDO $db,string $sql,array $args):?array
     {
         $s=$db->prepare($sql);if($s===false)throw SifException::unavailable('UC020b SIF reconciliation query unavailable.');
-        $s->execute($args);$row=$s->fetch(\PDO::FETCH_ASSOC);return is_array($row)?$row:null;
+        if ($s->execute($args) !== true) throw SifException::unavailable('UC020b SIF reconciliation SELECT failed.');
+        $row=$s->fetch(\PDO::FETCH_ASSOC);return is_array($row)?$row:null;
     }
     private function all(\PDO $db,string $sql,array $args):array
     {
         $s=$db->prepare($sql);if($s===false)throw SifException::unavailable('UC020b SIF reconciliation query unavailable.');
-        $s->execute($args);$rows=$s->fetchAll(\PDO::FETCH_ASSOC);return is_array($rows)?$rows:[];
+        if ($s->execute($args) !== true) throw SifException::unavailable('UC020b SIF reconciliation SELECT failed.');
+        $rows=$s->fetchAll(\PDO::FETCH_ASSOC);return is_array($rows)?$rows:[];
     }
     private static function uuid(string $value):bool
     {return preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$value)===1;}
