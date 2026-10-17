@@ -75,13 +75,21 @@ final class InvoiceBeforePaymentRecipientInput
         // A non-ES domicile must never silently become an ES document.
         if (class_exists(FiscalRecipientIdentificationBoundary::class)) {
             FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
-        } elseif ($country !== 'ES' || $type !== 'NIF'
-            || isset($billing['id_country'])
-            || array_key_exists('billing_document_source', $payload['uc004_context'] ?? [])) {
-            // A declared fiscal ID replacement is NEW functionality, not
-            // part of the historical ES/NIF fallback. It must not be issued
-            // without the actual UC-087 identification boundary installed.
-            throw SifException::conflict('UC069 recipient identification dependency UC087 is not installed');
+        } else {
+            if ($country !== 'ES' || $type !== 'NIF'
+                || isset($billing['id_country'])
+                || array_key_exists('billing_document_source', $payload['uc004_context'] ?? [])) {
+                // New operator-declared fiscal documents never use the
+                // historical ES NIF compatibility fallback.
+                throw SifException::conflict('UC069 recipient identification dependency UC087 is not installed');
+            }
+            // Preserve legacy ES billing while enforcing AEAT NIF shape even
+            // on a deployment that lacks the new canonical classifier.
+            $document = $billing['nif'] ?? null;
+            if (!is_string($document)
+                || preg_match('/^[A-Z0-9]{9}$/D', strtoupper(trim($document))) !== 1) {
+                throw SifException::validation('UC069 legacy ES fiscal NIF has invalid AEAT shape');
+            }
         }
     }
 }
