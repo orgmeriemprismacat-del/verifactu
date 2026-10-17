@@ -1,0 +1,37 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {REQUIRED, inspect} = require('../scripts/check-uc116-channel-cutover.cjs');
+const contents = Object.fromEntries(REQUIRED.map(p => [p, '<?php safe endpoint ?>']));
+contents['web/ajax/enviarImatgeCarnetInscripcio.php'] = '<?php http_response_code(503); echo "DISCOUNT_EVIDENCE_UPLOAD_UNAVAILABLE";';
+contents['web/ajax/carnets/.htaccess'] = 'Require all denied\nDeny from all';
+contents['web/js1619773569/mostrarInscripcions.min.js'] = 'uc107v2; submitDocumentaryEvidence';
+contents['web/js1619773569/uc116-upload.js'] = 'uc116-submeter-justificant.php; receipt_token; request_token;';
+contents['web/ajax/uc116-submeter-justificant.php'] = 'Uc107ConfirmationTokenV2; Uc116SifDocumentClient;';
+let count = 0;
+function check(label, change, expected) {
+  const fixture = {...contents};
+  change(fixture);
+  const result = inspect(p => fixture[p] ?? null);
+  assert.equal(result.ok, expected === null, label + ' status');
+  if (expected !== null) assert.ok(result.findings.includes(expected), label + ' code');
+  ++count;
+}
+check('complete synthetic contract', () => {}, null);
+check('missing private endpoint', f => { delete f['web/ajax/uc116-submeter-justificant.php']; }, 'MISSING:web/ajax/uc116-submeter-justificant.php');
+check('missing intranet auth', f => { delete f['intranet/UC116SecretaryAccess.php']; }, 'MISSING:intranet/UC116SecretaryAccess.php');
+check('empty endpoint', f => { f['web/uc116-acceptar-oferta.php'] = ''; }, 'MISSING:web/uc116-acceptar-oferta.php');
+check('legacy upload remains writable', f => { f['web/ajax/enviarImatgeCarnetInscripcio.php'] += ' move_uploaded_file($tmp,$dest);'; }, 'LEGACY_UPLOAD_NOT_CLOSED');
+check('legacy SMTP remains', f => { f['web/ajax/enviarImatgeCarnetInscripcio.php'] += ' MailSMTP'; }, 'LEGACY_UPLOAD_NOT_CLOSED');
+check('legacy route no longer 503', f => { f['web/ajax/enviarImatgeCarnetInscripcio.php'] = 'echo "DISCOUNT_EVIDENCE_UPLOAD_UNAVAILABLE";'; }, 'LEGACY_UPLOAD_NOT_CLOSED');
+check('apache deny removed', f => { f['web/ajax/carnets/.htaccess'] = 'Require all granted'; }, 'PUBLIC_EVIDENCE_DIRECTORY_NOT_DENIED');
+check('registration still posts public', f => { f['web/js1619773569/mostrarInscripcions.min.js'] += ' enviarImatgeCarnetInscripcio.php'; }, 'REGISTRATION_STILL_CALLS_PUBLIC_UPLOAD');
+check('UC107 V2 regression', f => { f['web/js1619773569/mostrarInscripcions.min.js'] = 'submitDocumentaryEvidence'; }, 'REGISTRATION_LOST_UC107_V2');
+check('new upload not wired', f => { f['web/js1619773569/mostrarInscripcions.min.js'] = 'uc107v2'; }, 'REGISTRATION_UC116_ADAPTER_NOT_WIRED');
+check('browser token missing', f => { f['web/js1619773569/uc116-upload.js'] = 'uc116-submeter-justificant.php'; }, 'PRIVATE_UPLOAD_ADAPTER_CONTRACT_MISSING');
+check('backend authority missing', f => { f['web/ajax/uc116-submeter-justificant.php'] = 'Uc116SifDocumentClient'; }, 'PRIVATE_UPLOAD_ENDPOINT_CONTRACT_MISSING');
+check('backend writes to public', f => { f['web/ajax/uc116-submeter-justificant.php'] += ' move_uploaded_file()'; }, 'PRIVATE_UPLOAD_ENDPOINT_CONTRACT_MISSING');
+check('intranet leaks a direct URL', f => { f['intranet/uc116-justificants.php'] += ' https://www.prisma.cat/ajax/carnets/doc.pdf'; }, 'SECRETARY_PUBLIC_DOCUMENT_REFERENCE:intranet/uc116-justificants.php');
+check('intranet ajax leaks a direct URL', f => { f['intranet/ajax/uc116-justificants.php'] += ' http://www.prisma.cat/ajax/carnets/doc.pdf'; }, 'SECRETARY_PUBLIC_DOCUMENT_REFERENCE:intranet/ajax/uc116-justificants.php');
+assert.equal(REQUIRED.length, 12); ++count;
+assert.deepEqual(inspect(p => contents[p] ?? null).findings, []); ++count;
+console.log('UC116 WEB/INTRANET cutover preflight: ' + count + '/' + count + ' PASS (synthetic, static, no environment)');
