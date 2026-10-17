@@ -22,7 +22,10 @@ final class SharedSingleRecipientWorkerBoundary
             throw SifException::validation('Unsupported shared receipt source');
         }
 
-        foreach ([
+        // All these keys explicitly describe a plural/per-enrolment fiscal
+        // recipient selection. A single confirmed_billing must not silently
+        // discard aliases understood by upstream PACK confirmation policies.
+        $recipientMapKeys = [
             'confirmed_pack_recipients',
             'confirmed_group_recipients',
             'confirmed_recipients',
@@ -30,20 +33,26 @@ final class SharedSingleRecipientWorkerBoundary
             'billing_recipients',
             'recipient_partitions',
             'recipient_map',
-        ] as $key) {
+            'recipients',
+            'pack_recipients',
+            'group_recipients',
+            'fiscal_recipients',
+            'billing_by_inscription',
+            'recipient_by_inscription',
+        ];
+        foreach ($recipientMapKeys as $key) {
             if (array_key_exists($key, $snapshot)) {
                 self::unsupported();
             }
         }
 
         $scopeKey = $sourceType === 'PACK' ? 'confirmed_pack_scope' : 'confirmed_group_scope';
-        $scope = $snapshot[$scopeKey] ?? null;
-        if (is_array($scope)) {
-            foreach ([
-                'recipients', 'billing_recipients', 'recipient_partitions', 'recipient_map',
-                'confirmed_pack_recipients', 'confirmed_group_recipients',
-                'confirmed_fiscal_recipients',
-            ] as $key) {
+        foreach ([$scopeKey, 'confirmed_billing'] as $containerKey) {
+            $scope = $snapshot[$containerKey] ?? null;
+            if (!is_array($scope)) {
+                continue;
+            }
+            foreach ($recipientMapKeys as $key) {
                 if (array_key_exists($key, $scope)) {
                     self::unsupported();
                 }
