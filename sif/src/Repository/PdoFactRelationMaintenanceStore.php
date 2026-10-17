@@ -105,7 +105,12 @@ final class PdoFactRelationMaintenanceStore implements FactRelationMaintenanceSt
                 'SELECT * FROM fact_relation_maintenance_event WHERE UUID_ITEM=?',[$command['UUID_ITEM']]);
             if ($receipts!==[]) {
                 $receipt=$receipts[0];
-                if (!hash_equals((string)$receipt['INPUT_HASH'],$intent['input_hash'])) {
+                if (!hash_equals((string)$receipt['INPUT_HASH'],$intent['input_hash'])
+                    || (string)$receipt['UUID_ITEM'] !== (string)$command['UUID_ITEM']
+                    || (string)$receipt['UUID_RUN'] !== (string)$command['UUID_RUN']
+                    || strtolower((string)$receipt['UUID_FACTURA']) !== $intent['uuid_factura']) {
+                    // A receipt must belong to the exact persisted command, not merely
+                    // share a material hash. Never finalize another invoice's event.
                     throw SifException::conflict('UC044_RECEIPT_CONFLICT');
                 }
                 $result=json_decode($receipt['RESULT_JSON'],true,64,JSON_THROW_ON_ERROR);
