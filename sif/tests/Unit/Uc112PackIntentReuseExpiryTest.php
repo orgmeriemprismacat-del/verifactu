@@ -104,13 +104,61 @@ final class Uc112PackIntentReuseExpiryTest
         );
     }
 
+    public function testSignedJournalWithoutNotificationNeverReusesPack(): void
+    {
+        Assert::throws(
+            SifException::class,
+            fn () => $this->reuse('2099-12-31 23:59:59', 'PENDING', null, false, false,
+                null, 'redsys_signed_callback_evidence'),
+            409
+        );
+    }
+
+    public function testOtherDurableBankEvidenceRejectsPackReuse(): void
+    {
+        foreach ([
+            'payment_transaction',
+            'payment_external_receipt_claim',
+            'redsys_callback_queue',
+        ] as $table) {
+            Assert::throws(
+                SifException::class,
+                fn () => $this->reuse('2099-12-31 23:59:59', 'PENDING', null,
+                    false, false, null, $table),
+                409
+            );
+        }
+    }
+
+    public function testMissingCustodyTableFailsClosed(): void
+    {
+        Assert::throws(
+            \PDOException::class,
+            fn () => $this->reuse('2099-12-31 23:59:59', 'PENDING', null,
+                false, false, null, null, true)
+        );
+    }
+
+    public function testReuseNeedsExistingTransaction(): void
+    {
+        Assert::throws(
+            SifException::class,
+            fn () => $this->reuse('2099-12-31 23:59:59', 'PENDING', null,
+                false, false, null, null, false, false),
+            409
+        );
+    }
+
     private function reuse(
         ?string $expiry,
         string $status = 'PENDING',
         ?array $snapshotOverride = null,
         bool $hasNotification = false,
         bool $omitExpiry = false,
-        ?string $overrideOrder = null
+        ?string $overrideOrder = null,
+        ?string $bankEvidence = null,
+        bool $missingTable = false,
+        bool $transactionOpen = true
     ): array {
         $notificationRepository = new RedsysNotificationRepository();
         $service = (new \ReflectionClass(RedsysPackPaymentIntentService::class))
@@ -134,6 +182,9 @@ final class Uc112PackIntentReuseExpiryTest
         ];
         if ($omitExpiry) unset($intent['EXPIRES_AT']);
         $db = new Uc112PackReusePDO();
+        $db->bankEvidence = $bankEvidence;
+        $db->missingTable = $missingTable;
+        $db->transactionOpen = $transactionOpen;
         if ($hasNotification) {
             $db->notification = ['STATUS' => 'VALIDATED'];
         }
@@ -157,8 +208,17 @@ final class Uc112PackIntentReuseExpiryTest
 final class Uc112PackReusePDO extends \PDO
 {
     public ?array $notification = null;
+    public ?string $bankEvidence = null;
+    public bool $missingTable = false;
+    public bool $transactionOpen = true;
+    public array $queries = [];
 
     public function __construct() {}
+
+    public function inTransaction(): bool
+    {
+        return $this->transactionOpen;
+    }
 
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
@@ -172,10 +232,37 @@ final class Uc112PackReuseStatement extends \PDOStatement
 
     public function execute(?array $params = null): bool
     {
-        if (!str_starts_with($this->query, 'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?')) {
-            throw new \LogicException('Unexpected SQL in UC-112 PACK fake PDO');
+        $this->db->queries[] = ['sql' => $this->query, 'params' => $params ?? []];
+        if (str_starts_with($this->query, 'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?')) {
+            if (!str_ends_with(trim($this->query), 'FOR UPDATE')) {
+                throw new \LogicException('PACK notification reread must be locking');
+            }
+            return true;
         }
-        return true;
+        foreach ([
+            'redsys_signed_callback_evidence',
+            'payment_transaction',
+            'payment_external_receipt_claim',
+            'redsys_callback_queue',
+        ] as $table) {
+            if (str_contains($this->query, 'FROM ' . $table)
+                && str_ends_with(trim($this->query), 'FOR UPDATE')) {
+                if ($this->db->missingTable) {
+                    $e = new \PDOException('synthetic missing custody table');
+                    $e->errorInfo = ['42S02', 1146, 'table unavailable'];
+                    throw $e;
+                }
+                return true;
+            }
+        }
+        throw new \LogicException('Unexpected SQL in UC-112 PACK fake PDO');
+    }
+
+    public function fetchColumn(int $column = 0): mixed
+    {
+        return $this->db->bankEvidence !== null
+            && str_contains($this->query, 'FROM ' . $this->db->bankEvidence)
+            ? 1 : false;
     }
 
     public function fetch(
