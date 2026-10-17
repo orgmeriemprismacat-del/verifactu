@@ -1,5 +1,21 @@
 # UC-069 · Contractes V1/V2, test-only apilat sobre #1067 (17/10/2026)
 
+## Revalidació posterior del front propietari — corregit el downgrade UC087, preservada la província V1
+
+**#1067 actualitzat:** `integration/uc069-v2-atomic-sif-20261017@a05ec91dbf3c55618b9286ba67da7ec0f799d891`, `intranet/SifUc004IssueCommand.php` **blob `51090ba91cdae8ccfaeeffc2a5f7226332d7c6e6`**. El nou comandament requereix `UC004_RECIPIENT_CONTEXT_VERSION>=2` per tota **confirmació** i pels camps `billing_country`, `billing_id_type`, `billing_id_country` i `billing_document` d'una preview. En canvi, la **província sola durant una preview consultiva V1** està admesa expressament perquè el contracte V1 existent sí que accepta/transmet aquest context sense autoritzar emissió. El runner propietari `test-uc069-recipient-v1-gate.php` ho comprova.
+
+**Correcció de l'arnés d'aquesta PR #1071 (test-only):** el doble inicial de client V1 no acceptava cap argument de context i produïa un fals FAIL sobre la província. Aquesta hipòtesi no reflectia el contracte V1 d'UC004, i **queda SUPERADA PER** la nova versió del runner `intranet/tests/test-uc069-signed-client-v1-no-db.php@4812f200ddce0662d74458d3d181a8a2c3f94f75`. Ara la signatura V1 sintètica accepta context de província però continua rebutjant tota identificació fiscal UC087 i consentiment V2.
+
+**Matriu PHP local (8.4.24, `php -n`, sources exactes GitHub):**
+- Contra `SifUc004IssueCommand.php@f1b14f3a37a75daa35d44e4d7b9ac850eeeb0eb4` (estat anterior de #1067): **3 PASS / 4 FAIL, exit 1**. Els quatre casos vermells són país de domicili, tipus/país documental i confirmació. La preview amb província V1 és legítima i PASS.
+- Contra el nou blob **`51090ba91cdae8ccfaeeffc2a5f7226332d7c6e6`** de #1067: **7 PASS / 0 FAIL, exit 0** (preview sense context, preview només província, quatre declaracions d'identitat rebutjades i confirmació rebutjada).
+- Altres tres suites de la #1071 contra el codi de #1067: **48 + 9 + 14 PASS / 0 FAIL**, per un total actual **78 PASS / 0 FAIL**. `git hash-object` i `php -n -l` dels fitxers materialitzats coincidien amb el HEAD/candidata i tots els lints PASS.
+- Runner SIF pur propietari (24 PASS) és addicional, sense sumar-se al nombre de tests nous de #1071.
+
+**SUPERADES PER aquesta revalidació:** la matriu anterior de 2 PASS/5 FAIL amb doble V1 sense argument de província i la de 3 PASS/4 FAIL (d'ara endavant només antecedent del codi antic). El defecte UC087 de perdre país/tipus/document/consentiment queda **corregit EN BRANCA #1067, NO A MAIN**. El gate d'aquesta PR és verd localment, però els workflows de CI encara no tenen PASS acreditat (runs preexistents amb 0 passos o pendents); no es declara HMAC, HTTP, MySQL, fiscalitat internacional ni multireceptor completats.
+
+---
+
 ## Comprovació independent del guard fiscal SIF (sense modificar #1067)
 
 També s'ha executat **el runner existent del front #1067**, sense copiar-lo ni modificar-lo:
