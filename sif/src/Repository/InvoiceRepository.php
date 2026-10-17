@@ -487,7 +487,17 @@ final class InvoiceRepository
         if ($correlationId === '') {
             $correlationId = (string) $payload['idempotency_key'];
         }
-        $correlationId = mb_substr($correlationId, 0, 120, 'UTF-8');
+        // The internal UC069 HMAC correlation is UTF-8 and at most 120
+        // characters. Do not crash a fiscal transaction without mbstring.
+        if (preg_match('//u', $correlationId) !== 1) {
+            throw SifException::validation('Invalid fiscal registration correlation ID UTF-8');
+        }
+        if (function_exists('mb_substr')) {
+            $correlationId = mb_substr($correlationId, 0, 120, 'UTF-8');
+        } else {
+            preg_match_all('/./us', $correlationId, $characters);
+            $correlationId = implode('', array_slice($characters[0], 0, 120));
+        }
 
         $db->prepare(
             'INSERT INTO factura_registre_control (

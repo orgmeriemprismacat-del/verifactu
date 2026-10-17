@@ -72,6 +72,21 @@ final class InvoiceService
 
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
     {
+        // UC-069: the central UC-004 issuer must not be bypassed by a direct
+        // caller. The recorder/gate belongs to PR944; fail closed until that
+        // dependency is installed. Other invoice families keep their contract.
+        if ($this->requiresBeforePaymentCoverage($payload)) {
+            $environment = (string) (getenv('SIF_ENV') ?: '');
+            if (class_exists(InvoiceBeforePaymentFiscalConsentGate::class)
+                && method_exists(InvoiceBeforePaymentFiscalConsentGate::class, 'wrapForIssuer')) {
+                $beforeCommit = InvoiceBeforePaymentFiscalConsentGate::wrapForIssuer(
+                    $payload, $beforeCommit, $environment
+                );
+            } elseif (!self::allowsMissingUc004GateForSyntheticCli($environment, PHP_SAPI)) {
+                throw SifException::forbidden('UC069 fiscal confirmation dependency is not installed');
+            }
+        }
+
         // A shared installment carries NET commercial links that the legacy
         // graph writer cannot yet persist per positive product/discount pair.
         // Never silently ignore those links and issue a fiscally incorrect F1.
@@ -1321,6 +1336,12 @@ final class InvoiceService
                 strtoupper(trim((string) ($payload['idempotency_key'] ?? ''))),
                 'REDSYS|CURS|'
             );
+    }
+
+    private static function allowsMissingUc004GateForSyntheticCli(string $environment, string $sapi): bool
+    {
+        return $sapi === 'cli'
+            && in_array(strtolower(trim($environment)), ['test', 'testing'], true);
     }
 
     private function requiresBeforePaymentCoverage(array $payload): bool
