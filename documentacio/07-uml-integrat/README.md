@@ -1,5 +1,7 @@
 # SIF PrisMa · Fitxes de casos d'ús i UML integrats
 
+**UC-116 actualitzada (17/10/2026):** [UML de casos, components, classes, seqüències, estats i dades](uc-116-custodiar-evidencies-descompte.md) i [activitats per pàgina ACTUAL main / FINAL](uc-116-activitats-pagines-justificants-actual-final.md). Històric de setembre conservat; cap prova de desplegament.
+
 Aquesta carpeta conté les **142 fitxes integrades del catàleg**, amb una revisió funcional **progressiva per acció concreta**. La presència de la fitxa i dels tres blocs de diagrama no significa que totes les accions estiguin completament auditades o provades; les ampliacions dirigides i els seus límits queden identificats a la matriu de traçabilitat. No és una substitució automàtica ni una còpia massiva dels esborranys de `../06-fitxes-funcionals/`. La carpeta forma part de `main`; els documents datats o d'auditoria continuen sent fotografies del tall que indiquen.
 
 **Precisió de recompte:** el catàleg continua tenint **142 IDs/variants UC canònics**. Els fitxers addicionals `uc-111-*.md` creats per separar casos d'ús, classes, seqüències, activitats, dades/estats i traçabilitat són **vistes suplementàries del mateix UC-111** i no incrementen aquest total.
@@ -166,7 +168,7 @@ Quan una peça no aplica, s'ha de justificar explícitament en lloc de crear un 
 | UC-113 | Importar o crear inscripcions manualment o en lot sense inventar cobrament | [Fitxa i UML](uc-113-importar-inscripcions-manualment-lot.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
 | UC-114 | Versionar canvis de producte o edició amb operacions obertes | [Fitxa i UML](uc-114-versionar-producte-edicio.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
 | UC-115 | Reservar i alliberar places amb aforament, caducitat i concurrència | [Fitxa i UML](uc-115-reservar-alliberar-places.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
-| UC-116 | Custodiar i revisar evidències sensibles de descompte | [Fitxa i UML](uc-116-custodiar-evidencies-descompte.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
+| UC-116 | Custodiar i revisar evidències sensibles de descompte | [UML vigent](uc-116-custodiar-evidencies-descompte.md) · [activitats per pantalla](uc-116-activitats-pagines-justificants-actual-final.md) | `[NUCLI MAIN / VERIFICACIÓ PENDENT]` |
 | UC-117 | Gestionar el cicle de vida d'un codi promocional o dret futur | [Fitxa i UML](uc-117-cicle-vida-codi-dret-futur.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
 | UC-118 | Gestionar un grup abans d'emetre o cobrar | [Fitxa i UML](uc-118-gestionar-grup-abans-facturar.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
 | UC-119 | Gestionar el cicle complet d'un regal o codi de bescanvi | [Fitxa i UML](uc-119-cicle-complet-regal.md) | `[LEGACY/DISSENY/BLOQUEJANT]` |
