@@ -167,4 +167,23 @@ $refuse(
 $pass($blocked->transactionStarts === 0, 'no DB transaction started under uncertain metadata');
 $pass($blocked->audits === [], 'no audit or bearer persisted under uncertain metadata');
 
+$blockedPortal = new Uc107MetadataProbeDb();
+$blockedPortal->failAfterAll = true;
+$refuse(
+    static fn () => Uc107ConfirmationRecovery::forStudent(
+        $blockedPortal,
+        ['origin' => 'https://campus.example.test', 'user_id' => '501',
+            'username' => 'student.one'],
+        '101', str_repeat('b', 64)
+    ),
+    'Moodle portal blocked before issuing a bearer'
+);
+$pass($blockedPortal->transactionStarts === 0, 'portal never begins a transaction after metadata failure');
+$pass($blockedPortal->audits === [], 'portal never writes an audit on metadata failure');
+
+$nullEngine = new Uc107MetadataProbeDb();
+$nullEngine->engines['inscripcions'] = null;
+$refuse(static fn () => $call($nullEngine, false), 'null table engine rejected');
+$pass($nullEngine->metadataStatementsClosed === 1, 'unknown engine closes statement');
+
 echo "UC107 metadata fetch fail-closed: {$checks} PASS, 0 FAIL (PHP fake mysqli)\n";
