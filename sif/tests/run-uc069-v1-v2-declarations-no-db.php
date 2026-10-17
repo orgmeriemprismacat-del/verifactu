@@ -77,6 +77,9 @@ $check($preview['contract_version'] === 'UC004-V2'
     && ($preview['context']['billing_document'] ?? null) === 'A12345678',
     'V2 preview preserves explicit fiscal context without reclassifying NIF');
 
+$check(!array_key_exists('confirmed_fiscal_snapshot', $preview['context']),
+    'V2 preview cannot create fiscal confirmation authority');
+
 $confirm = array_replace($v2, [
     'action' => 'confirm',
     'expected_fingerprint' => str_repeat('B', 64),
@@ -87,6 +90,11 @@ $check($result['action'] === 'confirm'
     && $result['expected_fingerprint'] === str_repeat('b', 64),
     'V2 confirm keeps the declared context and accepted fingerprint');
 
+$check(($result['context']['confirmed_fiscal_snapshot'] ?? null) === true,
+    'Literal V2 consent reaches the domain command without changing fingerprint');
+
+$denied(array_replace($confirm, ['confirmed_fiscal_snapshot' => 'true']),
+    'Textual consent cannot be promoted to a literal boolean');
 $denied(array_replace($confirm, ['confirmed_fiscal_snapshot' => false]),
     'V2 confirm without literal consent is rejected');
 $missing = $v2;
@@ -94,4 +102,4 @@ unset($missing['billing_country']);
 $denied($missing, 'V2 fiscal context requires declared country');
 
 printf("UC069 SIF V1/V2 fiscal downgrade boundary: %d PASS / %d FAIL\n", $passed, $failed);
-exit($passed === 12 && $failed === 0 ? 0 : 1);
+exit($passed === 15 && $failed === 0 ? 0 : 1);
