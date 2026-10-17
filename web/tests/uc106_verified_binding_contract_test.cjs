@@ -123,4 +123,6 @@ ok(sessionBoundaryTest.includes("Trimmed production SIF_ENV must not reach a non
     'native PHP test covers whitespace-normalized production bypass');
 ok(sessionBoundaryTest.includes("Invalid campus origin is rejected before Moodle bootstrap"),
     'native PHP test covers hostile URL components');
+ok(preflight.includes("trim($portalSecret) !== ''"), 'private release preflight refuses whitespace-only UC107 scoped HMAC');
+ok(preflightTest.includes('UC107 all-whitespace HMAC must not pass'), 'synthetic PHP regression covers the scoped-key guard');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');
