@@ -262,15 +262,10 @@ final class RedsysPackPaymentIntentService
                 'PACK_INTENT_PREFLIGHT:' . $idpag, 'ON_RECEIPT'
             );
 
-            $pendingStmt = $db->prepare(
-                "SELECT i.* FROM redsys_payment_intent i
-                 LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
-                 WHERE i.SOURCE_TYPE = 'PACK' AND i.IDPAG = ? AND i.SOURCE_ID = ?
-                   AND n.ID IS NULL
-                 ORDER BY i.DS_ORDER FOR UPDATE"
+            // Same exact retirement ledger as CURS/GRUP; retain purchaser scope and locks.
+            $pending = $this->intentRecords->findUnnotifiedBySource(
+                $db, 'PACK', (string) $packId, true, $idpag, true
             );
-            $pendingStmt->execute([$idpag, (string) $packId]);
-            $pending = $pendingStmt->fetchAll(\PDO::FETCH_ASSOC);
             if (count($pending) > 1) {
                 throw SifException::conflict('Multiple outstanding Redsys intents for one PACK');
             }
@@ -391,12 +386,15 @@ final class RedsysPackPaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::conflict('Staged PACK intent has no DS_ORDER');
+        // Never trim or silently normalize a bank identifier already frozen
+        // in SIF: merchant signature and signed callback demand exact bytes.
+        $dsOrder = $intent['DS_ORDER'] ?? null;
+        if (!is_string($dsOrder)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Staged PACK intent has an invalid DS_ORDER');
         }
 
-        $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        $notification = $this->notifications->findByDsOrder($db, $dsOrder, true);
         if ($notification !== null) {
             throw SifException::conflict(
                 'PACK purchase already has a Redsys callback and requires reconciliation'
@@ -410,8 +408,16 @@ final class RedsysPackPaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
+        // Only an explicit SQL NULL is the historical no-TTL contract.
+        // Empty/malformed dates must never silently reopen a Redsys checkout.
+        if (!array_key_exists('EXPIRES_AT', $intent)) {
+            throw SifException::conflict('Existing Redsys intent has no expiry field');
+        }
+        $expiresAt = $intent['EXPIRES_AT'];
+        if ($expiresAt !== null) {
+            if (!is_string($expiresAt)) {
+                throw SifException::conflict('Existing Redsys intent has an invalid expiry');
+            }
             // Reuse must respect the exact UTC deadline, never the server timezone.
             $utc = new \DateTimeZone('UTC');
             $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, $utc);
@@ -423,6 +429,11 @@ final class RedsysPackPaymentIntentService
                 );
             }
         }
+
+        // A signed Redsys payload can commit to the journal before the
+        // legacy notification transaction starts. PENDING + no callback
+        // notification therefore does not prove this bank order is reusable.
+        $this->assertNoBankEvidenceForReuse($db, $intent);
 
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
@@ -440,6 +451,63 @@ final class RedsysPackPaymentIntentService
                 (array) $staged['line_uuids_by_ordinal']
             ),
         ];
+    }
+
+    /**
+     * An archived signed bank callback can predate redsys_notifications.
+     * The commercial operation and candidate intent are locked by the caller.
+     * Reject every durable bank/claim/queue row before reusing that order.
+     */
+    private function assertNoBankEvidenceForReuse(\PDO $db, array $intent): void
+    {
+        $order = $intent['DS_ORDER'] ?? null;
+        $uuid = $intent['UUID_INTENT'] ?? null;
+        if (!$db->inTransaction()
+            || !is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($uuid) || trim($uuid) === '') {
+            throw SifException::conflict('PACK bank identity must be locked before reuse');
+        }
+
+        // No "table missing => empty" fallback. A partial deployment must
+        // never reoffer an order with potentially unsettled Redsys evidence.
+        foreach ([
+            'redsys_signed_callback_evidence',
+            'payment_transaction',
+        ] as $table) {
+            $stmt = $db->prepare(
+                'SELECT 1 FROM ' . $table
+                . ' WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 1 FOR UPDATE'
+            );
+            $stmt->execute([$order, $order]);
+            if ($stmt->fetchColumn() !== false) {
+                throw SifException::conflict(
+                    'PACK bank evidence exists and requires reconciliation'
+                );
+            }
+        }
+
+        $claim = $db->prepare(
+            'SELECT 1 FROM payment_external_receipt_claim'
+            . ' WHERE RECEIPT_KEY = ? LIMIT 1 FOR UPDATE'
+        );
+        $claim->execute(['DS_ORDER|' . $order]);
+        if ($claim->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'PACK external bank receipt claim requires reconciliation'
+            );
+        }
+
+        $queued = $db->prepare(
+            'SELECT 1 FROM redsys_callback_queue'
+            . ' WHERE UUID_INTENT = ? LIMIT 1 FOR UPDATE'
+        );
+        $queued->execute([$uuid]);
+        if ($queued->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'PACK receipt queue requires reconciliation before retry'
+            );
+        }
     }
 
     private function withCommercialReferences(
