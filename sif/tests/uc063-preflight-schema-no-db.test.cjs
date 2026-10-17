@@ -55,4 +55,17 @@ check('preflight fails closed for missing prerequisites', () => {
   assert.ok(preflight.includes('exit(count($failed) === 0 ? 0 : 1);'));
 });
 
-console.log(passed + '/9 static no-DB contract checks passed');
+check('preflight requires mbstring for internal HMAC authentication', () => {
+  assert.ok(preflight.includes("'internal_api_mbstring_available' => function_exists('mb_strlen')"));
+});
+check('canonical authenticator actually uses mb_strlen', () => {
+  assert.ok(read('src/Service/InternalApiAuthenticator.php').includes('mb_strlen('));
+});
+check('preflight requires OpenSSL for Redsys signatures', () => {
+  assert.ok(preflight.includes("'redsys_openssl_available' => function_exists('openssl_encrypt')"));
+});
+check('canonical Redsys validator uses OpenSSL', () => {
+  assert.ok(read('src/Service/RedsysSignatureValidator.php').includes('openssl_encrypt('));
+});
+
+console.log(passed + '/13 static no-DB contract checks passed');
