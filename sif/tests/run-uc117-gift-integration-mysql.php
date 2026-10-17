@@ -12,7 +12,8 @@ declare(strict_types=1);
  *   SIF_ENV=test SIF_UC117_MYSQL_TESTS=1 \
  *     php sif/tests/run-uc117-gift-integration-mysql.php --mysql-test
  */
-if (PHP_SAPI !== 'cli' || ($argv ?? []) !== [__FILE__, '--mysql-test']) {
+if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 2
+    || ($argv[1] ?? null) !== '--mysql-test') {
     fwrite(STDERR, "UC117_MYSQL_TEST_REQUIRES_EXPLICIT_CLI_FLAG\n");
     exit(2);
 }
