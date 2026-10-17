@@ -152,4 +152,17 @@ require __DIR__ . '/intranet-alumne/meus-cursos.php';
     finally:
         parked.rename(helper)
 
+    # Damaged/partially uploaded helper PHP (syntax error) also fails closed.
+    original = helper.read_bytes()
+    helper.write_text("<?php this_is_invalid_php_syntax !!!\n", encoding="utf8")
+    try:
+        corrupt = render()
+        assert_ok("<!--fixture-status:503-->" in corrupt, "malformed helper gives 503")
+        assert_ok("<!--fixture-moodle-loaded:no-->" in corrupt, "malformed helper no Moodle")
+        assert_ok("data-uc106-navigation" not in corrupt, "malformed helper no payment link")
+        assert_ok("window.location.href" not in corrupt, "malformed helper no login loop")
+        assert_ok("Contacta amb secretaria." in corrupt, "malformed helper Secretary recovery")
+    finally:
+        helper.write_bytes(original)
+
 print(f"UC106 real canonical PHP shell, isolated dependencies: {checks} PASS / 0 FAIL")
