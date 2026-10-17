@@ -23,3 +23,6 @@ Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`
 ## UC-020d · consolidació executable de codis promocionals
 
 - [Forward-port al main del 17/10/2026: UNIQUE, MEETING, preu, curs, privadesa, paquet i límits de verificació](2026-10-17-uc020d-forwardport-main.md). **IMPLEMENTAT EN BRANCA; NO MERGED / NO DESPLEGAT.** Els dossiers del 16/10 de #967/#953/#956 es conserven com a evidències d'origen i queden **SUPERATS PARCIALMENT** pel forward-port respecte a la versió de `main`.
+
+- [Frontera net zero (100%/preu fix zero), gate InnoDB pre-SMTP, decisions i proves acotades](2026-10-17-uc020d-zero-net-boundary.md). **35 PHP PASS en mètodes aïllats, runner complet 260 NO EXECUTAT, MySQL/SMTP/PAY/SIF/entorn NO-GO; PR #1052 DRAFT.**
+- [Evidència del forward-port actual i distinció entre PASS real, estàtica i proves ajornades](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md).
