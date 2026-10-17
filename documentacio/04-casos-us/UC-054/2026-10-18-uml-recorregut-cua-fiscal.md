@@ -190,3 +190,40 @@ La classe d'alertes és de **#924**, no de `main`. El vincle `AeatPreflight ..> 
 **Proves de codi:** `php sif/tests/run-uc054-queue-alerts-pure.php` (sense BD); `php sif/tests/run-uc054-preflight-contract-no-db.php` (contractes estátics, sense BD); `php sif/tests/run-uc009-tests.php` (MySQL i fixtures **destructius**, només en `sif_test*` autoritzat). Els tests de codi no són comprovació dels rols, certificat, hosting, temps de xarxa ni acceptació AEAT.
 
 **Frontera documental:** la fitxa `documentacio-pendent-validacio/06-fitxes-funcionals/uc-054.md` és una font històrica, i `documentacio-pendent-validacio/07-uml-integrat/uc-054-operar-cua-fiscal-respostes.md` és **SUPERADA PARCIALMENT PER** el codi canònic pel que fa a `PROCESSING -> RETRY` i a la limitació antiga del transport només TEST. No moure, esborrar ni revalidar en bloc els documents històrics. Les decisions fiscals d'UC-005/030/031 i autoritzacions d'entorn romanen independents.
+
+
+## 7. Addenda de codi: capçal fiscal i alertes de mètriques — 18/10/2026
+
+**Versió del codi de referència:** #924@2a466347044efebca93f0136ea41a44aa976243d; `main@bdc13ab8cb4e44711b4cda63e5d4a1a9d74cb653` **no conté aquests canvis**. Aquest apartat SUPERa les parts anteriors que no mostraven `head` i validaven només `counts.REVIEW/DEAD_LETTER`. No supera les barreres HTTP ni les decisions pendents.
+
+```mermaid
+sequenceDiagram
+    participant CMD as Preflight CLI / API HMAC-READ
+    participant M as FiscalQueueMetricsRepository
+    participant DB as fiscal_queue
+    participant A as AeatQueueOperationalAlerts
+    CMD->>M: snapshot(PDO, staleLockSeconds)
+    M->>DB: SELECT comptadors agrupats
+    M->>DB: SELECT due i locks obsolets
+    M->>DB: SELECT primer STATUS <> SENT ORDER BY ID LIMIT 1
+    DB-->>M: ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT
+    M-->>CMD: counts, due, stale_locks, oldest_actionable_at, head
+    CMD->>A: evaluate(metrics, thresholds)
+    A->>A: valida 6 estats + counters i head
+    alt REVIEW en recompte o al capçal
+        A-->>CMD: AEAT_REVIEW_REQUIRED
+        CMD-->>CMD: ready false
+    else dades incompletes, desconegudes o corruptes
+        A--xCMD: InvalidArgumentException
+        CMD-->>CMD: fail-closed, sense SOAP
+    else sense alertes
+        A-->>CMD: []
+        Note over CMD: check local; no autoritza send, GO o deploy
+    end
+```
+
+**Concurrència:** les consultes són de lectura separada, no una instantània MySQL atòmica. Amb `counts.REVIEW=0` i `head.status=REVIEW`, la política ara bloqueja; si la cua canvia després de les dues consultes, només el worker amb `GET_LOCK` i transaccions pot decidir un claim. Un capçal `PROCESSING` no obsolet o `RETRY` no vençut pot ser una espera legítima, i `ready` del preflight no representa una promesa que avui hi hagi un registre enviable.
+
+**Dades visibles:** `queue.head` i `queue_head` només aporten `queue_id, status, attempts, next_retry_at, locked_at`; no s'hi inclou payload, identitat fiscal, XML, request hash ni rutes privades de custòdia. La pantalla `intranet/sif-registres-aeat.php` i el bridge continuen retornant 503; representar aquestes dades visualment és dependència UC-009 de #975/#995.
+
+**Llindar pendent:** `DEAD_LETTER` al capçal amb llindar 1 activa alerta encara que el primer recompte fos zero; si l'operació configura llindar superior a 1, el criteri de readiness davant un únic `DEAD_LETTER` continua pendent de decisió. No canviar-lo en silenci ni usar el preflight com a ordre d'activació o reenviament.
