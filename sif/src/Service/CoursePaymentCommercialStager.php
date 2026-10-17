@@ -299,7 +299,8 @@ final class CoursePaymentCommercialStager
     ): string {
         $existing = $this->lines->findByOperationAndOrder($db, $uuidOperation, 1, true);
         if ($existing !== null) {
-            if ((string) ($existing['LINE_TYPE'] ?? '') !== 'PRODUCT'
+            if ((string) ($existing['STATUS'] ?? '') !== 'READY_FOR_PAYMENT'
+                || (string) ($existing['LINE_TYPE'] ?? '') !== 'PRODUCT'
                 || ($existing['PARENT_UUID_LINE'] ?? null) !== null
                 || (string) $existing['PRODUCT_TYPE'] !== 'CURS'
                 || (string) $existing['PRODUCT_CODE'] !== $courseCode
@@ -366,7 +367,13 @@ final class CoursePaymentCommercialStager
         string $taxSnapshot,
         bool $fractional
     ): void {
-        if ((string) ($operation['OPERATION_TYPE'] ?? '') !== 'COURSE_PAYMENT'
+        // A verified retirement returns the commercial operation to
+        // READY_FOR_PAYMENT. Any other terminal/review state must not become
+        // a new bank checkout merely because the intent pointer is empty.
+        if (!in_array((string) ($operation['STATUS'] ?? ''), [
+            'READY_FOR_PAYMENT', 'INTENT_CREATED',
+        ], true)
+            || (string) ($operation['OPERATION_TYPE'] ?? '') !== 'COURSE_PAYMENT'
             || (string) ($operation['SOURCE_CHANNEL'] ?? '') !== 'WEB'
             || (string) ($operation['CLASSIFICATION'] ?? '') !== 'BILLABLE'
             || (string) ($operation['CLASSIFICATION_REASON'] ?? '')
