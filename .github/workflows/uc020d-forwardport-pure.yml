@@ -69,6 +69,8 @@ jobs:
         run: |
           node web/tests/uc020d_main_forwardport_contract_test.cjs
           node web/tests/uc020d_web_sif_fiscal_boundary_contract_test.cjs
+          node web/tests/uc020d_stacked_integration_release_gate_test.cjs
+          node web/tests/uc020d_stacked_integration_release_gate.cjs
           node web/tests/uc020d_snapshot_schema_readonly_contract_test.cjs
           node web/tests/uc020d_meeting_madrid_wiring_contract_test.cjs
           node web/tests/uc020d_enrollment_transaction_contract_test.cjs
