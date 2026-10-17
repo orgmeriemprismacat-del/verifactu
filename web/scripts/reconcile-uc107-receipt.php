@@ -127,7 +127,49 @@ try {
         throw new RuntimeException('UC107_OPERATOR_SIBLING_CHECK_FAILED');
     }
     $otherReceiptPresent = $siblingFetched === true;
-    $eligible = $eligible && (int)$otherActive === 0 && !$otherReceiptPresent;
+
+    // UC106 writes an independent attempt journal on a fresh WEB connection.
+    // A UC107 receipt alone cannot prove that the UC106 attempt has no
+    // reserved payment, persisted active enrollment or operator incident.
+    // Check only individuals: PACK/GRUP have product-owned journals and
+    // cannot be retired by this single-receipt CLI in any case.
+    $uc106Evidence = false;
+    if ($individualChannel) {
+        $stmt = $db->prepare(
+            "SELECT ENGINE FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA=DATABASE()
+               AND TABLE_NAME='course_enrollment_attempt_journal'"
+        );
+        if (!$stmt || !$stmt->execute() || !$stmt->bind_result($uc106Engine)
+            || !$stmt->fetch() || strcasecmp((string)$uc106Engine, 'InnoDB') !== 0) {
+            throw new RuntimeException('UC107_OPERATOR_UC106_JOURNAL_REQUIRED');
+        }
+        $stmt->close();
+        // Historic PERSISTED journals for D/M withdrawals must not
+        // automatically veto a new legitimate academic edition/re-entry.
+        // Block an exact original IDPAG, an unresolved REVIEW_REQUIRED
+        // record, or an active 0/1 enrollment linked by that UC106 journal.
+        $stmt = $db->prepare(
+            "SELECT EXISTS(
+               SELECT 1 FROM course_enrollment_attempt_journal j
+               LEFT JOIN inscripcions i ON i.ID=j.ID_INSC
+               WHERE j.ACADEMIC_LOCK_KEY=?
+                 AND (j.STATE='REVIEW_REQUIRED'
+                      OR (j.IDPAG IS NOT NULL AND j.IDPAG=?)
+                      OR (i.ID IS NOT NULL
+                          AND (i.`INSC CURS`='0' OR i.`INSC CURS`='1')))
+            )"
+        );
+        if (!$stmt || !$stmt->bind_param('ss', $lock, $idpag)
+            || !$stmt->execute() || !$stmt->bind_result($uc106Observed)
+            || !$stmt->fetch() || !is_numeric($uc106Observed)) {
+            throw new RuntimeException('UC107_OPERATOR_UC106_JOURNAL_CHECK_FAILED');
+        }
+        $stmt->close();
+        $uc106Evidence = (int)$uc106Observed !== 0;
+    }
+    $eligible = $eligible && (int)$otherActive === 0
+        && !$otherReceiptPresent && !$uc106Evidence;
     if ($commit) {
         $actor = trim((string) ($options['actor'] ?? ''));
         $reason = trim((string) ($options['reason'] ?? ''));
@@ -152,6 +194,8 @@ try {
     echo json_encode(['read_only'=>!$commit,'status'=>$commit?'RECONCILED_ABORTED':$status,
         'enrollment_present'=>(int)$count>0 || (int)$otherActive>0,
         'other_academic_attempt_present'=>$otherReceiptPresent,
+        'uc106_operational_evidence_present'=>$uc106Evidence,
+        'uc106_journal_applicable'=>$individualChannel,
         'product_reconciliation_required'=>!$individualChannel,
         'eligible_for_operator_abort'=>$eligible], JSON_THROW_ON_ERROR)."\n";
 } catch (Throwable $failure) {

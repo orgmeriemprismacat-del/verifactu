@@ -684,3 +684,48 @@ de manera que una altra actuació no pot substituir silenciosament
 una resolució anterior. El cas queda per revisió manual;
 cap esborrat ni compensació automàtica.
 **Test de contracte preparat, no executat.**
+
+## Reconciliació UC107 també protegida per l'evidència independent UC106
+
+En els canals individuals `CURS/USOC/TALLER`, els writers
+també creen `course_enrollment_attempt_journal` en una
+**connexió independent**; és una traça operativa duradora
+diferent del rebut UC107. Un `STARTED/ID_RESERVED`
+sense matrícula al rebut UC107 **no prova** que aquest
+journal UC106 no tingui un `IDPAG` reservat,
+matrícula persistida o una incidència `REVIEW_REQUIRED`.
+
+El CLI ara exigeix, per als canals individuals,
+la taula UC106 amb motor **InnoDB** i fa un
+`SELECT EXISTS` de només lectura sota el lock acadèmic:
+cerca `REVIEW_REQUIRED` per la mateixa clau,
+un checkpoint amb l'`IDPAG` exacte de l'intent,
+o una matrícula `INSC CURS=0/1` referenciada
+des del journal UC106. Qualsevol evidència impedeix
+`--commit-abort`; si falta l'esquema o falla la consulta,
+el CLI falla tancat. La sortida informa només
+`uc106_operational_evidence_present` i
+`uc106_journal_applicable`, sense UUID, nom,
+DNI ni token.
+
+**No es bloquegen simplement tots els journals
+UC106 antics amb estat PERSISTED**: una matrícula
+històrica de baixa D/M i una alta legítima posterior
+no es poden reinterpretar com a duplicació acadèmica.
+El guard exigeix idpag exacte o vinculació
+a una fila **activa 0/1**, i també manté
+com a conflicte qualsevol REVIEW_REQUIRED
+sense resoldre de la mateixa clau.
+
+PACK/GRUP mantenen els seus journals de producte
+i el CLI ja en denega l'avortament per component.
+Aquesta correcció no substitueix la revisió
+econòmica, bancària i SMTP de l'operador:
+una incidència sense checkpoint no demostra
+absència de totes les activitats llegades.
+
+El contracte estructural prepara les comprovacions
+UC106 i exigeix l'ordre després del preflight
+acadèmic i abans de l'UPDATE manual. **No s'ha
+executat cap PHP/Node/MySQL, ni cap avortament
+o prova UC107-FIN-01..17.**

@@ -56,10 +56,29 @@ has('sibling includes all non-retired statuses',
 has('sibling is locked before operator decision', 'LIMIT 1 FOR UPDATE');
 has('sibling read errors fail closed', 'UC107_OPERATOR_SIBLING_CHECK_FAILED');
 has('sibling non-retired receipt blocks abort',
-    '$eligible = $eligible && (int)$otherActive === 0 && !$otherReceiptPresent');
+    '&& !$otherReceiptPresent && !$uc106Evidence');
+has('independent UC106 InnoDB journal must be available for individuals',
+    "TABLE_NAME='course_enrollment_attempt_journal'");
+has('UC106 journal wrong engine or missing refuses operator',
+    'UC107_OPERATOR_UC106_JOURNAL_REQUIRED');
+has('UC106 evidence scoped to matching academic GET_LOCK',
+    'j.ACADEMIC_LOCK_KEY=?');
+has('UC106 review incident cannot be bypassed', "j.STATE='REVIEW_REQUIRED'");
+has('UC106 exact reserved original IDPAG cannot be bypassed',
+    'j.IDPAG IS NOT NULL AND j.IDPAG=?');
+has('UC106 persisted active academic enrollment cannot be bypassed',
+    "i.`INSC CURS`='0' OR i.`INSC CURS`='1'");
+has('UC106 evidence query errors fail closed',
+    'UC107_OPERATOR_UC106_JOURNAL_CHECK_FAILED');
+has('UC106 journal evidence blocks manual receipt abort',
+    '&& !$otherReceiptPresent && !$uc106Evidence');
 has('aggregate-only response includes sibling evidence', "'enrollment_present'=>(int)$count>0 || (int)$otherActive>0");
 has('operator response distinguishes sibling incomplete claim',
     "'other_academic_attempt_present'=>$otherReceiptPresent");
+has('operator response reports UC106 independent journal evidence only as boolean',
+    "'uc106_operational_evidence_present'=>$uc106Evidence");
+has('operator response says when UC106 journal check applies',
+    "'uc106_journal_applicable'=>$individualChannel");
 has('operator response separates product reconciliation',
     "'product_reconciliation_required'=>!$individualChannel");
 has('actor and reason attestation remains mandatory', "if (!$eligible || $actor === '' || $reason === ''");
@@ -75,6 +94,8 @@ order('academic lock / transaction / row lock / checks / optional mutation',
     'hash_equals($lock, $lockedAcademic)',
     'JOIN inscripcions i ON i.IDPAG=r.IDPAG',
     'SELECT 1 FROM uc107_enrollment_receipt',
+    'SELECT ENGINE FROM information_schema.TABLES',
+    'SELECT EXISTS(\n               SELECT 1 FROM course_enrollment_attempt_journal',
     'if ($commit)',
     "SET STATUS='RECONCILED_ABORTED'");
 assert.doesNotMatch(src,/\b(?:file_put_contents|curl_exec|sendMail|issueInvoice|registerPayment)\s*\(/i);
