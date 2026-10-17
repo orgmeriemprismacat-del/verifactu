@@ -44,6 +44,8 @@ $checks = [
     'notification_outbox' => false,
     'normalized_notification_columns' => false,
     'redsys_callback_queue_columns' => false,
+    'redsys_callback_queue_unique_notification' => false,
+    'redsys_callback_queue_due_index' => false,
 ];
 $errors = [];
 
@@ -95,6 +97,33 @@ try {
         $checkName = $table === 'redsys_notifications'
             ? 'normalized_notification_columns' : 'redsys_callback_queue_columns';
         $checks[$checkName] = array_diff($required, $existing) === [];
+    }
+
+    // Queue correctness depends on one job per notification; prompt claiming
+    // depends on an ordered STATUS/AVAILABLE_AT index. Validate the migration
+    // contract, not an index name, using read-only information_schema metadata.
+    $indexCheck = $db->prepare(
+        "SELECT INDEX_NAME, MIN(NON_UNIQUE) AS IS_NON_UNIQUE,
+                GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') AS INDEX_COLUMNS
+         FROM information_schema.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND BINARY TABLE_NAME = BINARY ?
+         GROUP BY INDEX_NAME"
+    );
+    $indexCheck->execute(['redsys_callback_queue']);
+    $indexes = $indexCheck->fetchAll(\PDO::FETCH_ASSOC);
+    $indexCheck->closeCursor();
+    if (!is_array($indexes)) {
+        throw new \RuntimeException('REDSYS_PREFLIGHT_INDEX_METADATA_UNAVAILABLE');
+    }
+    foreach ($indexes as $index) {
+        $columns = explode(',', (string) ($index['INDEX_COLUMNS'] ?? ''));
+        if ($columns === ['NOTIFICATION_ID'] && (int) ($index['IS_NON_UNIQUE'] ?? 1) === 0) {
+            $checks['redsys_callback_queue_unique_notification'] = true;
+        }
+        if (array_slice($columns, 0, 2) === ['STATUS', 'AVAILABLE_AT']) {
+            $checks['redsys_callback_queue_due_index'] = true;
+        }
     }
 } catch (Throwable $exception) {
     $errors['database'] = 'SIF_DATABASE_CONNECTIVITY_FAILED';
