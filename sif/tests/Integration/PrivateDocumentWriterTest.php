@@ -186,7 +186,7 @@ final class PrivateDocumentWriterTest
             $alias = $root . '/alias.pdf';
             file_put_contents($original, $contents);
             if (!@symlink($original, $alias)) {
-                throw new \\RuntimeException('Could not create symlink collision fixture');
+                throw new \RuntimeException('Could not create symlink collision fixture');
             }
 
             $writer = new PrivateDocumentWriter($root);
@@ -194,7 +194,7 @@ final class PrivateDocumentWriterTest
             // public entrypoint's earlier link check must not be its only
             // symlink protection. The old helper accepted matching alias
             // bytes and returned reused=true; recovery correctly refused.
-            $method = new \\ReflectionMethod(PrivateDocumentWriter::class, 'existingResult');
+            $method = new \ReflectionMethod(PrivateDocumentWriter::class, 'existingResult');
             Assert::throws(SifException::class, static function () use (
                 $method, $writer, $alias, $contents
             ): void {
