@@ -124,13 +124,18 @@ $bind=static function(array $p) : array {
     return $p;
 };
 
-// TIPUS=15 is a category with unresolved documentary precedence.
+// The legacy WEB selector allows TYPE15 when no documentary benefit is
+// selected; PriceGuard owns that entitlement check before this calculation.
+// With a verified TYPE15 net, approved ACUM=1 still quotes on the first net.
 $db = new mysqli();
-$reject(static fn()=>CourseRegistrationPromotionGuard::validateStackedUnique(
+$type15 = CourseRegistrationPromotionGuard::validateStackedUnique(
     $db,'AUTUMN10|99|0','',10000,8000,'ABC','30','OCT','12345678Z',15
-), 'COURSE_STACKED_TYPE15_PRECEDENCE_PENDING');
-$check($db->sql === [] && $db->writes === [],
-    'TYPE15+UNIQUE fails before any coupon DB read, lock or claim');
+);
+$check($type15['net_cents'] === 7200 && $type15['acum'] === 1
+    && $type15['stacked_quote']['promotion_reduction_cents'] === 800,
+    'legacy eligible TYPE15 participates in approved ACUM1 sequential pricing');
+$check($db->writes === [] && count($db->sql) > 0,
+    'TYPE15 quote only reads the code; real claim remains separate and atomic');
 
 $db=new mysqli();
 $p=$bind($new($db));
