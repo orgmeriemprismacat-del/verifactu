@@ -10,6 +10,7 @@ on:
       - 'sif/tests/Unit/VerifactuFiscalPdfRendererTest.php'
       - 'sif/tests/run-uc078-*.php'
       - 'sif/tests/run-uc087-pdf-identity-no-db.php'
+      - 'sif/tests/run-uc087-pdf-postal-xml-no-db.php'
       - 'sif/config/pay-domain-deployment.json'
       - '.github/workflows/uc078-pdf-custody.yml'
   workflow_dispatch:
@@ -38,6 +39,7 @@ jobs:
           php -l sif/tests/run-uc078-worker-root-boundary-pure.php
           php -l sif/tests/run-uc078-renderer-pure.php
           php -l sif/tests/run-uc087-pdf-identity-no-db.php
+          php -l sif/tests/run-uc087-pdf-postal-xml-no-db.php
           php -l sif/tests/run-uc078-render-custody-no-db.php
       - name: PAY runtime files remain in deployment allowlist
         run: |
@@ -62,6 +64,8 @@ jobs:
         run: php sif/tests/run-uc078-renderer-pure.php
       - name: UC-087 official recipient choice in PDF (no DB or PDF engine)
         run: php sif/tests/run-uc087-pdf-identity-no-db.php
+      - name: UC-087 immutable postal XML safety in PDF (33 cases, no DB)
+        run: php sif/tests/run-uc087-pdf-postal-xml-no-db.php
       - name: Immutable PDF custody offline (no DB)
         run: php sif/tests/run-immutable-pdf-custody-offline.php
       - name: Render -> custody -> immutable recovery offline (no DB)
