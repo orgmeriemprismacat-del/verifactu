@@ -13,11 +13,11 @@
     "cli": {
       "path": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
       "old_sha": "32939c45f67164004fd011fbf343e7434594e418",
-      "new_sha": "ebbc2d34c77653566e3846890bddfe260fac16cf"
+      "new_sha": "bf3d6dc41b686b9980bd0a17f2e75f64eab3610e"
     },
     "runner": {
       "path": "sif/tests/run-uc069-evidence-schema-preflight-no-db.php",
-      "sha": "5558ac6735281f9cc51e2a1994f5591d9aeb03f3"
+      "sha": "9754e11686385474eed8959cc77da98a060800a3"
     },
     "migration": {
       "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
@@ -34,11 +34,11 @@
       "command": "php sif/tests/run-uc069-evidence-schema-preflight-no-db.php",
       "php": "8.4.24",
       "result": {
-        "pass": 14,
+        "pass": 15,
         "fail": 0,
         "exit": 0
       },
-      "detail": "Exact source and runner, PDO fake. Checks tables, 10 required profile fields, 19 required audit fields, ordered unique index, missing tables/columns/index, LIKE lookalikes, production-gate source ordering."
+      "detail": "Exact source and runner, PDO fake. Checks tables, 10 required profile fields, 19 required audit fields, ordered unique index, missing tables/columns/index, LIKE lookalikes, production-gate source ordering. Rejects unknown SIF_ENV aliases before any DB connection."
     },
     {
       "kind": "real CLI script with synthetic connection factory and synthetic config",
@@ -65,7 +65,21 @@
           "schema": "not opened",
           "exit_code": 1,
           "ok": false,
-          "error": "UC004 preflight is disabled for production; no database was contacted"
+          "error": "UC004 preflight requires a known non-production environment; no database was contacted"
+        },
+        {
+          "env": "prod",
+          "schema": "not opened",
+          "exit_code": 1,
+          "ok": false,
+          "error": "Unknown environment alias blocked before any database connection"
+        },
+        {
+          "env": "unknown",
+          "schema": "not opened",
+          "exit_code": 1,
+          "ok": false,
+          "error": "Unknown environment alias blocked before any database connection"
         }
       ],
       "warning": "All fake PDO; never used a network or a production connection; this end-to-end CLI fixture is not an official versioned runner."
@@ -95,5 +109,5 @@
     "GitHub Actions full checkout on final SHA",
     "deploy/FTP/DDL/flags"
   ],
-  "note": "The inspector only reads MySQL metadata; a preflight PASS is a prerequisite, never permission to issue or deploy."
+  "note": "Updated proof: 15 PASS fake PDO schema/CLI-source checks; synthetic CLI accepts named DEV/TEST/PRE/local and blocks production/prod/unknown before connections. No real DB was contacted."
 }
