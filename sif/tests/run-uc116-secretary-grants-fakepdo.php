@@ -64,6 +64,27 @@ foreach(['APPROVED','REJECTED'] as $state){$db=new FakeGrantDb();$db->state['cas
 }
 $db=new FakeGrantDb();$db->state['case']['SOURCE_TYPE']='CURS';
 deny(fn()=>$service->change(...[$db,...$args,true]),'fiscal source denied');
+// Physical erasure has a separate role and grant. A pending review never
+// receives it; the purge worker must be individually configured and enabled.
+$purgeRoles=$role+['PURGE_EVIDENCE'=>['RETENTION_WORKER']];
+$purgeArgs=[$purgeRoles,'admin',$id,'retention-worker','RETENTION_WORKER','PURGE_EVIDENCE',24];
+$db=new FakeGrantDb();
+deny(fn()=>$service->change(...[$db,...$purgeArgs,true]),'purge denied while review pending');
+foreach(['APPROVED','REJECTED'] as $resolved) {
+    $db=new FakeGrantDb();$db->state['case']['STATUS']=$resolved;
+    $result=$service->change(...[$db,...$purgeArgs,false]);
+    ok($result['allowed'] && !$result['applied'] && $db->state['grant']===null,
+       'resolved purge grant dry-run '.$resolved);
+    $result=$service->change(...[$db,...$purgeArgs,true]);
+    ok($result['applied'] && $db->state['grant']!==null,
+       'explicit purge grant '.$resolved);
+    $result=$service->change(...[$db,...$purgeArgs,true]);
+    ok($result['already_granted'] && !$result['applied'],
+       'purge replay never extends TTL '.$resolved);
+}
+$db=new FakeGrantDb();$db->state['case']['STATUS']='APPROVED';
+deny(fn()=>$service->change($db,$role,'admin',$id,'retention-worker','RETENTION_WORKER','PURGE_EVIDENCE',24,true),
+    'purge refused without configured action role');
 $db=new FakeGrantDb();deny(fn()=>$service->change($db,$role,'admin',$id,'staff-user','BILLING','READ_EVIDENCE',24,true),'unconfigured role denied');
 $db=new FakeGrantDb();deny(fn()=>$service->change(...[$db,...array_slice($args,0,6),721,true]),'ttl denied');
 ok(!$db->inTransaction(),'transactions released');
