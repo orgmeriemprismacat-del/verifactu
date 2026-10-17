@@ -33,3 +33,26 @@ Entre els fitxers ja existents:
 - **GO/NO-GO:** la reconciliació Git no és una prova funcional. Mantenir la PR **DRAFT / PENDENT VERIFICACIÓ** i les migracions/flags sense executar.
 
 **Desplegament i integració a producció:** **NO AUTORITZATS** per aquest document. No s'han fet FTP, DDL ni escriptures reals.
+
+
+## Revalidació posterior de dependències ja integrades en codi (SUPERADA PER aquesta inspecció)
+
+**Merge no destructiu de main cap a #973 realment publicat:** `b943e06468c48fedcdb3b715c6a91a52665576d0`, pares ordenats `#973@d49b45896a261e3a9d4b7b7d5ac0bb49e12b9b71` i `main@5e201bf307a53944bf8139250bd1d4f06792aa26`, arbre `7cd275044ca6aa9617a19917b016fae0ea0373a4`. Actualització amb `force=false` i `expected_sha` exacte. En consulta posterior la #973 ha quedat **mergeable=true**, **144 fitxers de diferència**, **0 behind** respecte al main revisat. Encara no s'ha fusionat la PR a main.
+
+**Fet nou del repositori, confirmat per comparació de blobs exactes de tots els fitxers canviats a les PR propietàries:**
+
+| PR històrica | Fitxers de codi propietaris | Codi idèntic al de main@5e201… | Estat de PR |
+| --- | ---: | ---: | --- |
+| #958 UC-116 custòdia | 5 | **5/5** | DRAFT / no merged |
+| #972 UC-116 revisió, API, retenció | 17 | **17/17** | DRAFT / no merged |
+| #996 payment fence universal | 7 | **7/7** | DRAFT / no merged |
+
+Això **SUPERA** la frase anterior «la custòdia #958, la revisió #972 i el payment fence #996 encara no són disponibles a main» pel que fa al **codi**. Aquest codi hi ha arribat per altres vies d'integració; les PR originals continuen obertes. No cal duplicar-lo, importar-lo una altra vegada o esperar una PR per disposar-ne. La #973 ja hereta aquests mateixos blobs de main, incloent-hi `DiscountEvidencePrivateStorage`, `SifInternalDiscountEvidenceClient`, `DiscountEvidenceReviewGate`, `DiscountEvidenceCheckoutProvenanceGuard`, `RedsysCoursePaymentIntentService` i `JasomNovicePaymentGate`.
+
+**Atenció a les comprovacions d'entorn i de composició:** la presència de fitxers no acredita que els flags, rols per cas, grants, root privat, sessions, aplicació de DDL, cobrament Redsys o HTTP estiguin verificats. El SIF del UC-020b ha d'enllaçar els seus serveis finals a autoritzacions efectives i al payment fence real abans d'activar cap circuit. El tancament **IMPLEMENTAT / INTEGRAT EN BRANCA** és diferent de **VERIFICAT / DESPLEGAT**.
+
+**CI després de publicar el commit de reconciliació:** workflow `UC-020b documentary discount offline (no DB)`, run **39062033062**, job **117481791568**, estat GitHub `failure`, però l'API de jobs retorna `steps: []` i la descàrrega de logs `404 BlobNotFound`. **No és possible atribuir el FAIL als tests PHP/Node**, ni afirmar que s'hagin executat. Mantenir `CI NO VERIFICABLE`, sense repetir el runner ni canviar les proves només per aquell estat.
+
+**NO EXECUTAT en aquest tall:** prova PHP sintàctica dels dos fitxers recompostos `web/ajax/enviarInscripcio.php` i `web/js1619773569/mostrarInscripcions.min.js` sobre el checkout físic íntegre; suite de 34 runners al nou arbre; MySQL real i proves E2E DEV/PRE. Els guards, imports i dependències s'han comprovat estàticament sobre els blobs Git resultant; aquests checks no són una prova d'execució.
+
+**Conclusió revisada:** conflictes Git del UC-020b resolts, codi propietari UC-116 i #996 efectivament a main, però **NO-GO d'activació i desplegament** fins a verificar els gates i el recorregut. No cal tornar a auditar UC-116.
