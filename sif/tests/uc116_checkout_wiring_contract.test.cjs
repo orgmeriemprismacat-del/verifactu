@@ -1,27 +1,49 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {FILES, inspect} = require('../scripts/inspect-uc116-checkout-wiring.cjs');
+
 const fake = {
-  [FILES.owner]: 'function assertDocumentaryDiscountPayable() {}',
-  [FILES.provenance]: 'DiscountEvidenceCheckoutProvenancePolicy::assertEligible(',
+  [FILES.owner]: [
+    'assertDocumentaryDiscountPayable($row);',
+    '(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$row);',
+    'lockAndAssertUnclaimed($sif,42);',
+    '(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$row);'
+  ].join('\n'),
+  [FILES.ap]: 'lockInscription($db,$id);\n(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$row);',
+  [FILES.guard]: "SOURCE_TYPE='UC116_DOC' LIMIT 2 FOR UPDATE; DiscountEvidenceCheckoutProvenanceReader; $reader->verify();",
+  [FILES.reader]: [
+    'discount_documentary_projection WHERE ID_INSC=? LIMIT 2 FOR SHARE',
+    'discount_documentary_acceptance WHERE ID_INSC=? LIMIT 2 FOR SHARE',
+    'DiscountEvidenceCheckoutProvenancePolicy::assertEligible()'
+  ].join('\n'),
   [FILES.policy]: 'final class DiscountEvidenceCheckoutProvenancePolicy {}',
 };
 let count = 0;
-function test(label, edit, code, ok) {
+function test(name, change, expected, ok) {
   const files = {...fake};
-  edit(files);
-  const found = inspect(p => files[p] ?? null);
-  assert.equal(found.ok, ok, label);
-  if (code) assert.ok(found.findings.includes(code), label);
+  change(files);
+  const result = inspect(path => files[path] ?? null);
+  assert.equal(result.ok, ok, name + ' status');
+  if (expected) assert.ok(result.findings.includes(expected), name + ' code');
   ++count;
 }
-test('owner not wired', () => {}, 'DOCUMENTARY_CHECKOUT_PROVENANCE_NOT_WIRED', false);
-test('complete owner contract', f => {f[FILES.owner] += ' new DiscountEvidenceCheckoutProvenanceReader(); $reader->verify($sif,$web,$row);';}, null, true);
-test('reader missing', f => {delete f[FILES.provenance];}, 'MISSING_PROVENANCE:' + FILES.provenance, false);
-test('owner missing', f => {delete f[FILES.owner];}, 'MISSING_OWNER:' + FILES.owner, false);
-test('policy missing', f => {delete f[FILES.policy];}, 'MISSING_POLICY:' + FILES.policy, false);
-test('owner old guard removed', f => {f[FILES.owner] = 'new DiscountEvidenceCheckoutProvenanceReader(); $reader->verify();';}, 'DOCUMENTARY_PAYMENT_GATE_MISSING', false);
-test('reader no policy', f => {f[FILES.provenance] = 'class EmptyReader {}';}, 'DOCUMENTARY_CHECKOUT_PROVENANCE_POLICY_NOT_CALLED', false);
-test('direct class reference without verify', f => {f[FILES.owner] += ' new DiscountEvidenceCheckoutProvenanceReader();';}, 'DOCUMENTARY_CHECKOUT_PROVENANCE_NOT_WIRED', false);
-assert.equal(count, 8);
-console.log('UC116 checkout wiring inspector: ' + count + '/' + count + ' PASS (synthetic static assertions)');
+test('complete source contract', () => {}, null, true);
+for (const [role, filename] of Object.entries(FILES)) {
+  test('missing ' + role, f => { delete f[filename]; },
+    'MISSING_' + role.toUpperCase() + ':' + filename, false);
+}
+test('old guard absent', f => { f[FILES.owner] = f[FILES.owner].replace('assertDocumentaryDiscountPayable($row);', ''); },
+  'DOCUMENTARY_PAYMENT_GATE_MISSING', false);
+test('single preflight only', f => { f[FILES.owner] = f[FILES.owner].replace(
+  'lockAndAssertUnclaimed($sif,42);\n(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$row);', 'lockAndAssertUnclaimed($sif,42);'); },
+  'COURSE_CHECKOUT_PROVENANCE_NOT_RECHECKED_UNDER_LOCK', false);
+test('AP internal bypass', f => { f[FILES.ap] = 'lockInscription($db,$id);'; },
+  'AP_CHECKOUT_PROVENANCE_NOT_RECHECKED_UNDER_LOCK', false);
+test('unlocked case lookup', f => { f[FILES.guard] = f[FILES.guard].replace('FOR UPDATE', ''); },
+  'CHECKOUT_SOURCE_GUARD_INCOMPLETE', false);
+test('reader has write lock', f => { f[FILES.reader] = f[FILES.reader].replaceAll('FOR SHARE', 'FOR UPDATE'); },
+  'WEB_READONLY_SHARE_LOCKS_NOT_USED', false);
+test('reader skips policy', f => { f[FILES.reader] = f[FILES.reader].replace('DiscountEvidenceCheckoutProvenancePolicy::assertEligible()', ''); },
+  'CHECKOUT_PROVENANCE_POLICY_NOT_CALLED', false);
+assert.equal(count, 12);
+console.log('UC116 checkout lock wiring: ' + count + '/' + count + ' PASS (synthetic; no MySQL/Redsys)');
