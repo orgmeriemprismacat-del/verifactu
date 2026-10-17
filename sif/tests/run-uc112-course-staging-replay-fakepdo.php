@@ -20,8 +20,14 @@ final class Uc112StageReplayPdo extends PDO
     public array $lines = [];
     public int $reads = 0;
     public int $writes = 0;
+    public bool $transactionOpen = true;
 
     public function __construct() {}
+
+    public function inTransaction(): bool
+    {
+        return $this->transactionOpen;
+    }
 
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
@@ -154,6 +160,14 @@ $stage = static fn (string $amount, string $paid, string $total, ?array $ctx = n
     $stager->stage($db, $ctx ?? $context, 42, $amount, $paid, $total, true, 'uc112-synthetic');
 
 try {
+    $db->transactionOpen = false;
+    $reject('a valid CURS stage without an active transaction is denied before any SQL', 409,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $check('no partial commercial rows without transaction',
+        $db->reads === 0 && $db->writes === 0
+        && $db->operations === [] && $db->parties === [] && $db->lines === []);
+    $db->transactionOpen = true;
+
     $first = $stage('20.00', '0.00', '50.00');
     $check('new staging creates a commercial operation', $first['operation_created'] === true);
     $check('new staging inserts operation, participant and line only once',
