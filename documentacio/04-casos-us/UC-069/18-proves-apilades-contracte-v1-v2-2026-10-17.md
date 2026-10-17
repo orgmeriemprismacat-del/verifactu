@@ -1,5 +1,20 @@
 # UC-069 · Contractes V1/V2, test-only apilat sobre #1067 (17/10/2026)
 
+## Addenda executada — matriu completa de downgrade (SUPERADA PER aquesta prova)
+
+**Nova versió del test V1:** `intranet/tests/test-uc069-signed-client-v1-no-db.php`, Git blob **`4e27a93d20abf900703f66950a1357569947dbb4`**. Aïlla una instància del doble client V1 per a cada cas, no s'atura en la primera fallada i manté l'oracle `503 abans de qualsevol crida`.
+
+**PHP 8.4.24 amb les fonts canòniques exactes i `php -n`:**
+
+| Subjecte | Preview consultiva | País | Província | Tipus document | País document | Document | Confirmació | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| #1067 `SifUc004IssueCommand.php@f1b14f3a37a75daa35d44e4d7b9ac850eeeb0eb4` | PASS | FAIL | FAIL | FAIL | FAIL | PASS | FAIL | **2 PASS / 5 FAIL, exit 1** |
+| Versió corregida històrica `95f74eb8ab13bc04004db081ead3f616a38b5edc` | PASS | PASS | PASS | PASS | PASS | PASS | PASS | **7 PASS / 0 FAIL, exit 0** |
+
+El primer control negatiu del test anterior acabava amb `exit 255` després del primer `LogicException`; **SUPERAT PER** aquesta matriu completa amb `exit 1` i cinc defectes observables. No ha canviat el codi propietari de #1067, que segueix sense la correcció. **El gate de la PR apilada roman deliberadament FAIL.** Prova real contra la classe exacta i altres dependencies sintètiques; no és HMAC HTTP ni comprovació fiscal normativa.
+
+---
+
 ## Referències exactes i autoritat
 
 - **Branca base propietària:** `integration/uc069-v2-atomic-sif-20261017` (PR #1067), HEAD fixat a `8c046c4e763b6a533af3ae43009650c08c16af10`. Aquesta candidata es basa en el mateix codi; la PR de tests apunta a **#1067, no directament a main**.
