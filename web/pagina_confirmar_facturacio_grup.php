@@ -86,9 +86,14 @@ try {
         $payer = $result['payer'];
         $nonce = $result['nonce'];
     } else {
+        if ((array_key_exists('nom-titular', $_POST)
+                && !is_string($_POST['nom-titular']))
+            || !is_string($_POST['dni'] ?? null)) {
+            throw new RuntimeException('GROUP_DECLARED_PAYER_POST_MALFORMED');
+        }
         $payer = [
             'name' => trim((string) ($_POST['nom-titular'] ?? '')) ?: (string) $approved['billing']['name'],
-            'document' => (string) ($_POST['dni'] ?? ''),
+            'document' => $_POST['dni'],
         ];
         $csrf = GroupBillingConfirmation::begin($approved, $token, $payer);
         $billing = $approved['billing'];
