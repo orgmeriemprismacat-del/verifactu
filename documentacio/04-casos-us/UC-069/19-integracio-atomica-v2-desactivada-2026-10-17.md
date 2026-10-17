@@ -47,3 +47,18 @@ S'han importat literalment regressions de #944 per contracte HTTP, consentiment,
 No fusionar sense revisió del diff i prova nativa del conjunt; comprovar abans el DDL físic exacte de `billing_profile_history` i `sif_audit_event`, el callback dins de la mateixa transacció i l'evidència en reusos. En el pas d'activació caldrà acordar i executar proves autoritzades d'entorn amb els gates en OFF fins a GO explícit. La classificació `IDOtro` continua OFF i el suport N factures / 1 CHARGE de #856 no està implementat. Les decisions internacionals i multireceptor no s'aproven aquí.
 
 **Conclusió:** integració de codi coherent **preparada en una única PR**, no prova ni deploy, i UC-069 global encara **PARCIAL / NO-GO**.
+
+## Correcció posterior — consentiment literal a la frontera de comanda
+
+**Defecte detectat el 17/10/2026, no presentat com a prova d'explotació:** el validador HTTP comprovava `confirmed_fiscal_snapshot === true` però l'eliminava del context normalitzat; `InvoiceBeforePaymentCommandService::confirm()` no l'exigia quan un caller PHP el cridava directament amb un fingerprint correcte. El proxy HMAC no era l'única frontera possible del domini.
+
+**Correcció executable a aquesta PR:**
+- El receptor `InvoiceBeforePaymentHttpInputValidator` només propaga el boolean literal `true` després d'haver-lo validat al missatge signat V2.
+- El servei `InvoiceBeforePaymentCommandService::confirm()` **el torna a exigir abans de cap lectura SQL**. Valors absents, `false`, `1`, `"true"`, `null` o arrays es rebutgen amb 422.
+- L'acceptació s'exclou del `preparationContext` abans de reconstruir el payload. Per tant, no altera el fingerprint ni les relacions/quantitats congelades; es manté al context de l'acceptació i auditoria.
+- El preview consultiu no incorpora consentiment ni emet.
+- Nou `sif/tests/run-uc069-direct-command-consent-no-db.php`, regressió de domini amb `PDO` no inicialitzat i preparació simulada, **9 comprovacions programades, NO executades** en aquesta sessió; test HTTP i fixtures d'integració adaptats. Workflow integrador ampliat.
+
+**Validació efectuada:** les 8 invariants estàtiques del contracte d'entrada/servei/runner verificades contra els blobs publicats, totes satisfetes; **no equivalen a PASS de PHP natiu ni de BD**. El workflow `UC069 integrated atomic V2 offline` del HEAD intermedi tenia `failure` amb els dos jobs `steps=[]`; cap execució PHP acreditada. Cal reconsultar CI al HEAD definitiu.
+
+**Bloqueig de release inalterat:** els sis `503` INTRANET continuen abans de dependències/config/sessió; no merge, SQL, flags, FTP ni desplegament.
