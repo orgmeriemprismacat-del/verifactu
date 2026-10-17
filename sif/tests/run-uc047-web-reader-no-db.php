@@ -11,10 +11,17 @@ final class Uc047WebReadConnection
 {
     public bool $failPrepare = false;
     public bool $failExecute = false;
+    public bool $throwPrepare = false;
+    public bool $throwBind = false;
+    public bool $throwExecute = false;
+    public bool $throwStore = false;
+    public bool $throwFetch = false;
+    public bool $failFetch = false;
     public array $queries = [];
     public function __construct(public array $rows) {}
     public function prepare(string $sql): Uc047WebReadStatement|false {
         $this->queries[] = $sql;
+        if ($this->throwPrepare) throw new RuntimeException('private mysql host and user in error');
         return $this->failPrepare ? false : new Uc047WebReadStatement($this);
     }
 }
@@ -26,14 +33,25 @@ final class Uc047WebReadStatement
     public function __construct(private Uc047WebReadConnection $connection) {
         $this->num_rows = count($connection->rows);
     }
-    public function bind_param(string $types, mixed &...$values): bool { return true; }
-    public function execute(): bool { return !$this->connection->failExecute; }
-    public function store_result(): bool { return true; }
+    public function bind_param(string $types, mixed &...$values): bool {
+        if ($this->connection->throwBind) throw new RuntimeException('private bind diagnostics');
+        return true;
+    }
+    public function execute(): bool {
+        if ($this->connection->throwExecute) throw new RuntimeException('private execute diagnostics');
+        return !$this->connection->failExecute;
+    }
+    public function store_result(): bool {
+        if ($this->connection->throwStore) throw new RuntimeException('private store diagnostics');
+        return true;
+    }
     public function bind_result(mixed &...$values): bool {
         foreach ($values as &$value) $this->bindings[] =& $value;
         return true;
     }
     public function fetch(): bool {
+        if ($this->connection->throwFetch) throw new RuntimeException('private fetch diagnostics');
+        if ($this->connection->failFetch) return false;
         foreach (array_values($this->connection->rows[0]) as $index => $value) $this->bindings[$index] = $value;
         return true;
     }
@@ -81,6 +99,22 @@ $down = new Uc047WebReadConnection([webRow('PAID')]); $down->failPrepare=true;
 webReject(fn () => SifLegacySummaryReader::read($down,'REGAL',77), 'Missing WEB projection never falls back to a paid marker',503);
 $down->failPrepare=false; $down->failExecute=true;
 webReject(fn () => SifLegacySummaryReader::read($down,'REGAL',77), 'Failed WEB query remains unavailable',503);
+$down->failExecute = false;
+foreach (['throwPrepare', 'throwBind', 'throwExecute', 'throwStore', 'throwFetch', 'failFetch'] as $driverFailure) {
+    $broken = new Uc047WebReadConnection([webRow('PAID')]);
+    $broken->{$driverFailure} = true;
+    try {
+        SifLegacySummaryReader::read($broken, 'REGAL', 77);
+        throw new RuntimeException('Expected DB exception for ' . $driverFailure);
+    } catch (RuntimeException $error) {
+        webCheck($error->getCode() === 503 && $error->getMessage() === 'SIF_SUMMARY_UNAVAILABLE',
+            'Strict mysqli ' . $driverFailure . ' is sanitized into 503 without paid fallback');
+    }
+}
+$invalidEncoding = webRow('PAID');
+$invalidEncoding['NUM_VISIBLE'] = "\xC3\x28";
+webReject(fn () => SifLegacySummaryReader::read(new Uc047WebReadConnection([$invalidEncoding]), 'REGAL', 77),
+    'Invalid UTF-8 in WEB summary is rejected as 409, not leaked JSON exception', 409);
 webReject(fn () => SifLegacySummaryReader::read(new Uc047WebReadConnection([]),'REGAL',-1), 'Invalid source ID blocked before query',422);
 
 // Invoke the real page's presentation predicates without DB, templates or transport.
