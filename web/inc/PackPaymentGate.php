@@ -13,11 +13,36 @@ final class PackPaymentGate
 {
     public static function assertCanPrepare(mysqli $db, array $post): array
     {
-        $idpagRaw = trim((string) ($post['idPag'] ?? ''));
-        if ($idpagRaw === '' || !ctype_digit($idpagRaw) || (int) $idpagRaw <= 0) {
+        // Source of truth is the SAME PAY browser origin predicate checked
+        // again at the read-only bank return handoff. Reject foreign POSTs
+        // before querying PACK rows or issuing any SIF/Redsys intent, even
+        // when billing confirmation and return capability are flag-OFF.
+        require_once __DIR__ . '/PayPackReturnContext.php';
+        PayPackReturnContext::assertSameOriginPost();
+
+        // PHP POST may contain arrays; never cast attacker-controlled arrays
+        // into "Array" identifiers and continue to database queries.
+        $submittedIdpag = $post['idPag'] ?? null;
+        if (!is_string($submittedIdpag) && !is_int($submittedIdpag)) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE', 409);
+        }
+        $idpagRaw = trim((string) $submittedIdpag);
+        if (preg_match('/^[1-9][0-9]*$/D', $idpagRaw) !== 1
+            || (string) (int) $idpagRaw !== $idpagRaw) {
+            // Reject overlong/overflowing or noncanonical IDPAG before the
+            // mysqli double bind; never silently coerce to PHP_INT_MAX.
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         $idpag = (int) $idpagRaw;
+        // The PAY browser sends plain text. Do not turn PHP array-valued
+        // money/identity fields into "Array" or query members for a malformed
+        // checkout. The actual prices still come exclusively from SIF/WEB.
+        $submittedAmount = $post['importPagare'] ?? null;
+        $submittedDocument = $post['dni'] ?? null;
+        if (!is_string($submittedAmount) || strlen($submittedAmount) > 64
+            || !is_string($submittedDocument) || strlen($submittedDocument) > 128) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE', 409);
+        }
 
         $stmt = $db->prepare(
             "SELECT i.ID, i.IDPAG, i.ANY, i.MES, i.CURS, i.NOM, i.COGNOMS, i.DNI,
@@ -31,7 +56,8 @@ final class PackPaymentGate
         if (!$stmt) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
-        $stmt->bind_param('d', $idpag);
+        // IDPAG is a persistent integer sequence, never a floating-point amount.
+        $stmt->bind_param('i', $idpag);
         $stmt->execute();
         $stmt->store_result();
         $stmt->bind_result(
@@ -119,8 +145,19 @@ final class PackPaymentGate
         $paidCents = 0;
         $fraccionat = false;
         $ordinals = [];
+        $inscriptionIds = [];
 
         foreach ($rows as $row) {
+            $memberId = $row['ID'] ?? null;
+            if ((!is_int($memberId) && !is_string($memberId))
+                || !preg_match('/^[1-9][0-9]*$/D', (string) $memberId)
+                || (string) (int) $memberId !== (string) $memberId
+                || isset($inscriptionIds[(string) $memberId])) {
+                // A JOIN returning the same enrollment more than once must
+                // never multiply its fiscal lines or grant PACK entitlement.
+                throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+            }
+            $inscriptionIds[(string) $memberId] = true;
             $meta = self::metadata((string) ($row['OBSERVACIONS'] ?? ''));
             foreach (['PACK', 'PACK_ORDINAL', 'PACK_BASE', 'PACK_DISCOUNT', 'PACK_DISCOUNT_PCT', 'PACK_TOTAL'] as $key) {
                 if (!array_key_exists($key, $meta)) {
@@ -256,7 +293,11 @@ final class PackPaymentGate
         // fraction. WEB's paid projection is NOT the fiscal ledger: SIF must
         // compare it against its locked coverage before opening Redsys.
         // Defaults remain legacy full-charge only, including historical debt.
-        $fractionalCheckout = (getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1')
+        // Match SIF's runtime environment allowlist, without importing SIF
+        // services into WEB. Flags alone must not open this path in PRE/PROD.
+        $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
+        $fractionalCheckout = in_array($environment, ['TEST', 'TESTING', 'DEV', 'DEVELOPMENT'], true)
+            && (getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1')
             && (getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1')
             && (getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1');
         if ($paidCents !== 0 && !$fractionalCheckout) {

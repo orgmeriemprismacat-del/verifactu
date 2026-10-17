@@ -1,0 +1,122 @@
+'use strict';
+
+/**
+ * UC-015 / PACK -- source-level regression at the existing WEB/PAY/SIF seam.
+ * NO DATABASE, Redsys, PHP execution, fiscal issuance or release manifest changes.
+ * This deliberately does NOT overlap the #1006 PACK return-release gate.
+ *
+ * Run from the repository checkout:
+ *   node web/tests/uc015_pack_canonical_seam_static_test.cjs
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const inside = relative => path.join(root, relative);
+const source = relative => fs.readFileSync(inside(relative), 'utf8');
+
+const enrollment = source('web/ajax/enviarInscripcioPack.php');
+const checkout = source('web/pagina_efectuar_pagament_grup_automatic.php');
+const packGate = source('web/inc/PackPaymentGate.php');
+const packReturn = source('web/inc/PayPackReturnContext.php');
+const invoice = source('sif/src/Service/RedsysPackInvoiceService.php');
+const notification = source('sif/src/Service/PackPaymentNotificationService.php');
+
+const checks = [
+  ['Legacy direct PACK fiscal writer stays retired',
+    () => !fs.existsSync(inside('web/realitzaPagamentPackAutomatic.php'))],
+  ['Legacy PACK trial writer stays outside the canonical runtime',
+    () => !fs.existsSync(inside('web/realitzaPagamentPackAutomaticProva.php'))],
+  ['Public PACK enrollment is POST only',
+    () => enrollment.includes('REQUEST_METHOD') && enrollment.includes("!== 'POST'")
+      && enrollment.includes('http_response_code(405)')],
+  ['Public PACK enrollment enforces same-origin admission',
+    () => enrollment.includes('PublicWebMutationAuthorization::assertSameOriginAjax()')],
+  ['Public PACK enrollment checks Fetch Metadata',
+    () => enrollment.includes('HTTP_SEC_FETCH_SITE') && enrollment.includes('http_response_code(403)')],
+  ['PACK enrollment requires a request-id and fingerprint',
+    () => enrollment.includes("$request['requestId']")
+      && enrollment.includes("hash('sha256', $json)")],
+  ['PACK replay is serialized by its named request lock',
+    () => enrollment.includes('reserveNamedLock($packRequestLockName)')],
+  ['PACK shares participant locks with other enrollment channels',
+    () => enrollment.includes('Uc107EnrollmentBatchScope::begin(')],
+  ['PACK writes participant receipts inside the academic batch',
+    () => enrollment.includes('->startReceipts(')
+      && enrollment.includes('->completeReceipt(')],
+  ['PACK IDPAG is allocated and journaled',
+    () => enrollment.includes('->reserveIdPag()')
+      && enrollment.includes('->recordIdpag(')],
+  ['PACK academic commit acknowledges the immutable batch',
+    () => enrollment.includes('->beginTransaction()')
+      && enrollment.includes('->commitTransaction()')
+      && enrollment.includes('->confirmPersisted(')],
+  ['PACK failure path rolls back a live transaction',
+    () => enrollment.includes('->rollbackTransaction()')],
+  ['gp2 creation is guarded by the cutover policy',
+    () => enrollment.includes('GroupedPaymentTokenPolicy::cutoverEnabled()')],
+  ['New PACK payment invitation uses a fragment, not a legacy path token',
+    () => enrollment.includes("PrismaPayUrls::url('/pagaments/') . '#'")],
+  ['PACK checkout requires the server-side commercial gate',
+    () => checkout.includes('PackPaymentGate::assertCanPrepare(')],
+  ['PACK origin guard runs before its SQL and SIF intent preparation',
+    () => packGate.includes('PayPackReturnContext::assertSameOriginPost()')
+      && packGate.indexOf('PayPackReturnContext::assertSameOriginPost()')
+        < packGate.indexOf("$stmt = $db->prepare(")
+      && checkout.indexOf('PackPaymentGate::assertCanPrepare(')
+        < checkout.indexOf('new SifPaymentIntentClient()')],
+  ['PACK checkout and read-only return use identical PAY origin predicate',
+    () => packReturn.includes('public static function assertSameOriginPost(): void')
+      && packReturn.includes('self::assertSameOriginPost();')
+      && packReturn.includes('self::assertPayHost();')
+      && packReturn.includes('HTTP_SEC_FETCH_SITE')],
+  ['PACK IDPAG rejects PHP arrays and malformed canonical decimal',
+    () => packGate.includes('!is_string($submittedIdpag)')
+      && packGate.includes('!is_int($submittedIdpag)')
+      && packGate.includes("preg_match('/^[1-9][0-9]*$/D', $idpagRaw)")
+      && packGate.includes('(string) (int) $idpagRaw !== $idpagRaw')],
+  ['PACK malformed browser money/payer fields are rejected before SQL',
+    () => packGate.includes("!is_string($submittedAmount)")
+      && packGate.includes("!is_string($submittedDocument)")
+      && packGate.includes("strlen($submittedAmount) > 64")
+      && packGate.includes("strlen($submittedDocument) > 128")
+      && packGate.indexOf("!is_string($submittedAmount)")
+        < packGate.indexOf("$stmt = $db->prepare(")],
+  ['PACK commercial scope rejects repeated or overflowing inscription IDs',
+    () => packGate.includes('$inscriptionIds = []')
+      && packGate.includes('isset($inscriptionIds[(string) $memberId])')
+      && packGate.includes('$inscriptionIds[(string) $memberId] = true')
+      && packGate.indexOf('$inscriptionIds[(string) $memberId] = true')
+        < packGate.indexOf('$items[] = [')],
+  ['PACK SQL binds IDPAG as integer, never a floating-point double',
+    () => packGate.includes("$stmt->bind_param('i', $idpag)")
+      && !packGate.includes("$stmt->bind_param('d', $idpag)")],
+  ['PACK checkout creates an intent through the SIF client',
+    () => checkout.includes('new SifPaymentIntentClient()')
+      && checkout.includes("'source_type' => 'PACK'")],
+  ['PACK checkout rechecks the canonical SIF order and contract',
+    () => checkout.includes('$canonicalPackOrder')
+      && checkout.includes('PACK_INTENT_CONTRACT_MISMATCH')],
+  ['Unknown or mixed checkout cannot silently become a PACK charge',
+    () => checkout.includes('PACK_PAYMENT_NOT_AVAILABLE')
+      && checkout.includes('Tipus de pagament no compatible amb aquest circuit')],
+  ['PACK callback URL must be validated before the bank handoff',
+    () => checkout.includes('SIF_REDSYS_CALLBACK_URL')
+      && checkout.includes('$callbackSecure')],
+  ['PACK can enter the SIF shared atomic settlement bridge',
+    () => invoice.includes('new SharedReceiptWorkerBridge())->settle(')],
+  ['Legacy PACK issue path still guards enrolled fund attribution',
+    () => invoice.includes('PaymentFundAttributionIntegrityGuard')],
+  ['Confirmed PACK receipts have a distinct idempotent notification',
+    () => notification.includes('function enqueueSharedReceipt(')
+      && notification.includes('NOTIFY|PACK_RECEIPT_CONFIRMED|ORDER:')],
+];
+
+let passed = 0;
+for (const [label, verify] of checks) {
+  const ok = verify();
+  process.stdout.write((ok ? 'PASS' : 'FAIL') + ' ' + label + '\n');
+  if (ok) passed++;
+}
+console.log('UC-015 PACK canonical seam, STATIC source checks: ' + passed + '/' + checks.length + ' PASS');
+if (passed !== checks.length) process.exitCode = 1;
+console.log('This check does NOT certify runtime flow, test database, Redsys, AEAT or deployment.');
