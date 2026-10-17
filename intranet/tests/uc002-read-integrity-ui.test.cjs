@@ -77,6 +77,10 @@ check('UC023 unpaid or unsupported installment never exposes notice action', () 
     assert.doesNotMatch(paymentRows([{...confirmedManual, TIPUS_ASSIGNACIO: 'INSTALLMENT_PAYMENT'}], false,
         '22222222-2222-4222-8222-222222222222'), /sif-manual-receipt-notice/);
 });
+check('UC023 historical confirmed receipt with unresolved fund ownership is surfaced for review', () => {
+    assert.match(source, /fund_attribution_status === 'REVIEW_REQUIRED'/);
+    assert.match(source, /no torneu a registrar aquest cobrament/);
+});
 check('read only user never sees a notice mutation action', () => {
     const html = paymentRows([confirmedManual], false, '22222222-2222-4222-8222-222222222222');
     assert.doesNotMatch(html, /sif-manual-receipt-notice/);
