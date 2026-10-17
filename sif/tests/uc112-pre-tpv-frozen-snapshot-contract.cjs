@@ -149,6 +149,19 @@ function probe() {
   check('Course payment snapshot IDPAG is checked before monetary effects',
     paymentOwnerGuard > 0 && paymentOwnerGuard < monetaryGuard
       && courseValidator.includes('if ($paymentIdpag !== $snapshotIdpag)'));
+  check('Frozen course source ID aliases cannot contradict the primary ID',
+    stager.includes("array_key_exists('id', $inscription)")
+      && stager.includes('if ($alternateId !== $inscriptionId)')
+      && courseValidator.includes("foreach (['ID', 'id'] as $field)")
+      && courseValidator.includes('if ($aliasId !== $inscriptionId)'));
+  check('Frozen course receipt amount aliases cannot contradict the selected amount',
+    courseValidator.includes("foreach (['amount', 'IMPORT', 'import'] as $field)")
+      && courseValidator.includes('if ($aliasCents !== $receiptCents)'));
+  check('Both CURS services and native test entrypoints are linted by the offline suite',
+    ['CourseIntentSnapshotValidator.php', 'CoursePaymentCommercialStager.php',
+      'run-uc112-course-frozen-nondiscount-no-db.php',
+      'run-uc112-course-staging-balance-no-db.php'].every(name =>
+      offlineSuite.includes("'sif/" + (name.startsWith('run-') ? 'tests/' : 'src/Service/') + name + "'")));
   check('Undiscounted frozen contract is enforced before early return',
     /if \(\$discount === null\) \{[\s\S]*?array_key_exists\('contract_total', \$payment\)/.test(courseValidator)
       && courseValidator.includes('$receiptCents > $contractCents'));
