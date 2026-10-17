@@ -55,7 +55,7 @@ final class Uc117ReserveProofStatement extends PDOStatement {
         if ($this->kind === 'update') {
             $this->db->writes++;
             $this->db->lastUpdate = $this->params;
-            if (!$this->db->active || count($this->params) !== 4
+            if (!$this->db->active || count($this->params) !== 3
                 || !str_contains($this->sql, "STATUS = 'RESERVED'")
                 || !str_contains($this->sql,'EXPIRES_AT > UTC_TIMESTAMP()')) {
                 throw new LogicException('Unsafe GIFT consumption UPDATE');
