@@ -9,7 +9,7 @@ $cursJor = $codi.'%0%';
 $inscurs = 'D';
 $stmtJor->execute();
 $stmtJor->store_result();
-if ($stmtJor->num_rows() > 0)
+if ($stmtJor->num_rows > 0)
    $alumneJornada = true;
 else
    $alumneJornada = false;
