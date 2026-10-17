@@ -53,3 +53,27 @@ Afegit a **la mateixa PR #1052**, sense substituir fitxers en ús per altres fro
 - **PENDENT D'ENTORN:** motors InnoDB, índexs, bloquejos, connexions WEB/PAY, flags coordinats, SMTP aïllat, Redsys, dret acadèmic i preflight agregat.
 
 **Sense merge, desplegament, DDL/migracions, execució SQL ni activació de flags.**
+
+## SUPERADA PARCIALMENT PER — gate zero-net i InnoDB abans dels efectes externs (17/10/2026)
+
+**Supera la descripció operativa anterior** segons la qual un preu promocional de 0 € arribaria fins a reservar IDPAG i gravar matrícula: el guard de cotització ja no permet aquest pas sense el circuit gratuït qualificat. **No supera** el fet que UNIQUE i MEETING puguin oferir comercialment el 100%, ni les decisions de dret acadèmic/fiscal pendents. La descripció històrica anterior s'ha conservat com a defecte detectat, no com a contracte vigent.
+
+### Codi publicat en la mateixa PR #1052 (sense competidor)
+
+- `web/inc/CourseRegistrationPriceGuard.php@48854e388c1968305ab29ccac70f013bad89554c` incorpora `assertPayablePromotionalEnrollment()`, que exigeix `kind` UNIQUE/MEETING, prova monetària entera no negativa i `net_cents > 0`; el cas zero falla amb `COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED` **abans** de `uc107Attempt->start()`, IDPAG, SMTP, claim, INSERT i snapshot. La tarifa ordinària/subvencionada sense promoció no queda afectada per aquest gate.
+- `web/inc/CourseRegistrationPromotionGuard.php@eca2a77903cba61eb324583cba96c8ebee888fe0` extreu `assertCourseTransactionalEngine()` sense canviar el SQL que exigeix `curs` InnoDB. Es crida en la cotització abans d'IDPAG/SMTP, **i de nou** en `assertCourseTariffBinding()` dins la transacció, abans del `FOR SHARE`. L'objectiu és evitar correus no reversibles quan la manca d'InnoDB ja és coneguda, no demostrar l'absència de races ni validar la BD de l'entorn.
+- `web/ajax/enviarInscripcio.php@558d9ec585a7a3c43988b3d1fcc5470cf7241dcd` diferencia els errors: zero net retorna **409** i deriva a secretaria; motor/isolament no preparat retorna **503** sense detalls d'esquema ni PII. En ambdós casos allibera l'àmbit UC107, sense recuperar els preus del POST ni consumir `USED`.
+
+### Proves executades, exactitud i límits
+
+- `web/tests/uc020d_zero_net_checkout_gate_pure_test.php@c481eec677918b836861c4907c62357837078212`: **16/16 PASS** en PHP 8.4.24 amb `php -n`. L'arxiu executat en laboratori acotat coincideix **byte a byte** amb el blob GitHub; la classe d'acompanyament és només una còpia local del **mètode pur** de PriceGuard, no tota la classe del repositori.
+- `web/tests/uc020d_course_engine_preflight_pure_test.php@4f49c22deb9b70590d25dd1a0fffe130594564bd`: **19/19 PASS** amb `php -n`, classe `mysqli` sintètica mitjançant `class_alias`. L'arxiu executat té SHA exacte; el mètode de metadades s'ha reproduït aïlladament, **sense MySQL real**. Una primera versió del doble fallava perquè PHP predeclarava `class mysqli`; s'ha reproduït i corregit abans de considerar cap PASS.
+- `php -n -l` **4/4 PASS** dels dos tests exactes i les dues classes mínimes de reproducció. El runner total `web/tests/run-uc020d-pure.php` declara ara **260 assertions esperades** (225 històriques + 35 noves), però **NO EXECUTAT íntegrament**. Contracte estructural actualitzat i workflow de lint ampliat, sense assumir CI verd.
+- Revisió estàtica en GitHub del wiring i ordre de gates: **10/10 comprovacions PASS** sobre els fitxers publicats; aquesta observació és diferent de proves PHP del guard complet.
+- **NO EXECUTAT**: el guard complet amb `mysqli` real, MySQL8/InnoDB de dues sessions, HTTP/SMTP sink, Redsys/PAY/SIF/AEAT, SQL del preflight, release físic i DEV/PRE.
+
+### Dependències que romanen
+
+**PENDENT DECISIÓ COMERCIAL:** si i quan s'accepta realment una matrícula promocional amb import net zero i què passa amb el codi si es denega o s'anul·la la matrícula. **PENDENT VALIDACIÓ FISCAL:** document, línia descompte i visibilitat d'un codi personal per a una operació gratuïta. No autoritzar en cap cas un intent Redsys de 0 €, ni emetre factura automàtica, ni marcar pagament positiu, ni alliberar `USED`. DEC-UC106 sobre matrícula impagada persistent no queda superada.
+
+**DRAFT, IMPLEMENTAT EN BRANCA, NO VERIFICAT A HOSTING.** Sense merge, desplegament, DDL, flags o SMTP real.
