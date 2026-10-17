@@ -29,12 +29,18 @@ jobs:
           php -l intranet-alumne/tests/course_payment_runtime_test.php
           php -l intranet-alumne/scripts/uc106-runtime-preflight.php
           php -l intranet-alumne/tests/uc106_runtime_preflight_test.php
+          php -l intranet-alumne/tests/uc106_runtime_layout_test.php
+          php -l intranet-alumne/tests/uc106_confirmation_script_gate_test.php
       - name: Actual PHP verified linkage test with fake mysqli
         run: php -n intranet-alumne/tests/course_payment_verified_binding_test.php
       - name: Actual isolated portal endpoint/page regression
         run: php intranet-alumne/tests/course_payment_runtime_test.php
       - name: Read-only campus configuration policy regression (no hosting)
         run: php -n intranet-alumne/tests/uc106_runtime_preflight_test.php
+      - name: Real filesystem CLI configuration check (isolated tree)
+        run: php -n intranet-alumne/tests/uc106_runtime_layout_test.php
+      - name: Actual PHP page render when UC107 flag is OFF/ON (no Moodle/DB)
+        run: php -n intranet-alumne/tests/uc106_confirmation_script_gate_test.php
       - name: Static release and authorization contract
         run: node web/tests/uc106_verified_binding_contract_test.cjs
       - name: SQLite synthetic ownership predicate (NOT production MySQL)

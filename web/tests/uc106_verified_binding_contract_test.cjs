@@ -17,6 +17,10 @@ const manifest=JSON.parse(read('intranet-alumne/config/uc106-channel-module.json
 const portalFixture=read('intranet-alumne/tests/course_payment_runtime_test.php');
 const legacyLayout=read('intranet-alumne/meus-cursos.php');
 const layoutTest=read('intranet-alumne/tests/course_payment_canonical_layout_test.py');
+const preflight=read('intranet-alumne/scripts/uc106-runtime-preflight.php');
+const preflightTest=read('intranet-alumne/tests/uc106_runtime_preflight_test.php');
+const pathTest=read('intranet-alumne/tests/uc106_runtime_layout_test.php');
+const scriptGateTest=read('intranet-alumne/tests/uc106_confirmation_script_gate_test.php');
 let pass=0;
 function ok(value,label){assert.ok(value,label);++pass;}
 ok(a.includes('JOIN uc106_campus_enrollment_binding b'),'per-enrollment verified join');
@@ -90,4 +94,20 @@ ok(layoutTest.includes('SIF_ENV=development must never emit production legacy JS
 ok(layoutTest.includes('Non-production host triggered a hard-coded PROD campus script'),'cross-environment AJAX regression prepared');
 ok(legacyLayout.includes('/js/meus-cursos.js?ver=5.2"></script>\n\t\t<?php endif; ?>\n\t\t<script defer src="/intranet-alumnes/js/course-payment.js'),
     'new UC106 payment adapter must not inherit production-only legacy JS guard');
+ok(page.includes('<?php if ($recoveryEnabled): ?><script defer src="js/course-confirmation.js"></script><?php endif; ?>'),
+    'UC107 browser script only present when session-backed recovery UI is enabled');
+ok(portalFixture.includes("str_contains($stdout,'js/course-confirmation.js')"),
+    'isolated portal runtime checks client absent with flag OFF');
+ok(portalFixture.includes("!str_contains($out,'js/course-confirmation.js')"),
+    'isolated portal runtime checks client present with flag ON');
+ok(preflight.includes('legacy_shell_matches_session_config'),
+    'offline preflight checks canonical legacy and modern Moodle config identity');
+ok(preflight.includes('LEGACY_PRODUCTION_JS'),
+    'offline preflight checks production-only inherited scripts');
+ok(preflightTest.includes('missing ../config.php'),
+    'policy fixtures refuse missing legacy Moodle bootstrap');
+ok(pathTest.includes('private root resolves into public portal'),
+    'real-path fixture catches symlinks into public portal');
+ok(scriptGateTest.includes('missing Moodle sesskey API hides UC107 JS'),
+    'PHP isolated render protects optional UC107 JS from missing CSRF');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');

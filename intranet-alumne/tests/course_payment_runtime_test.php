@@ -103,7 +103,7 @@ try {
  $pageEnv=array_merge($env,['FIXTURE_ROWS'=>json_encode([array_replace($row,['CURS'=>'<script>bad</script>']),array_replace($row,['ID'=>'102','IDPAG'=>'202','USUARI'=>'other','CURS'=>'OTHER_ACCOUNT'])])]);
  $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/page.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$pageEnv);
  $stdout=stream_get_contents($pipes[1]);$stderr=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
- if($exit!==0||$stderr!==''||!str_contains($stdout,'&lt;script&gt;bad&lt;/script&gt;')||str_contains($stdout,'OTHER_ACCOUNT')||!str_contains($stdout,'data-idpag="201"'))throw new RuntimeException('Page render failed '.$stderr);
+ if($exit!==0||$stderr!==''||!str_contains($stdout,'&lt;script&gt;bad&lt;/script&gt;')||str_contains($stdout,'OTHER_ACCOUNT')||!str_contains($stdout,'data-idpag="201"')||str_contains($stdout,'js/course-confirmation.js'))throw new RuntimeException('Page render failed '.$stderr);
  ++$pass;
  if(!str_contains($stdout,'10/2026'))throw new RuntimeException('Edition not shown');
  ++$pass;
@@ -138,7 +138,7 @@ try {
  $pageEnv['UC107_CONFIRMATION_RECOVERY_ENABLED']='1';
  $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/page.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$pageEnv);
  $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
- if($exit!==0||$err!==''||!str_contains($out,'data-uc107-confirmation="1"')
+ if($exit!==0||$err!==''||!str_contains($out,'js/course-confirmation.js')||!str_contains($out,'data-uc107-confirmation="1"')
    ||!str_contains($out,'data-id-insc="101"')||!str_contains($out,'data-uc107-sesskey="fixture-sesskey"')) {
    throw new RuntimeException('Verified numeric WEB owner must see UC107 recovery after #1053 '.$err);
  }

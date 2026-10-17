@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 3,
+  "version": 4,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -72,7 +72,9 @@
     "The verified production campus keeps legacy JS; development/preproduction deliberately skip hard-coded PROD campus scripts. The UC106 module remains usable via authenticated HTML navigation; old campus assets/endpoints are not verified in other environments.",
     "Student payment listing and token issuance use explicit verified per-enrollment Moodle account binding; missing or unverified WEB table/record fails closed. Secretary route remains independent and authorized.",
     "UC107 #1053 (merged) uses signed stable Moodle identity and WEB verified-binding authorization under lock. #1054 updates the portal V2 button. Hosting/DDL/real enrollment binding still not verified.",
-    "Private UC106 CLI-only configuration preflight checks code roots, WEB/PAY environment boundary and optional UC107 dependencies without reading student records or printing secrets. It is NOT an automatic gate that grants deployment."
+    "Private UC106 CLI-only configuration preflight checks code roots, WEB/PAY environment boundary and optional UC107 dependencies without reading student records or printing secrets. It is NOT an automatic gate that grants deployment.",
+    "UC106/20: offline preflight checks ../config.php and legacy authentication include. Modern and legacy Moodle bootstrap must resolve to one config path; PROD requires its hard-coded campus legacy JS.",
+    "UC107 standalone script only emitted when recovery flag=1 and Moodle sesskey() returns a nonempty string; issuer and POST still authorize independently."
   ],
   "integrated_course_access": [
     {
@@ -122,5 +124,18 @@
   },
   "private_cli_diagnostics_not_for_document_root": [
     "scripts/uc106-runtime-preflight.php"
-  ]
+  ],
+  "legacy_campus_shell_external_dependencies": {
+    "status": "HOST_FILES_REQUIRED_NOT_INSTALLED_OR_VERIFIED",
+    "legacy_php_include": "inc/comprovarSessio.php",
+    "legacy_moodle_config": "../config.php",
+    "must_resolve_to": "PRISMA_CAMPUS_CONFIG_FILE",
+    "production_only_js": [
+      "js/general.js",
+      "js/meus-cursos.js"
+    ],
+    "nonproduction_behavior": "OLD_JS_SKIPPED_UC106_STATIC_LINK_AVAILABLE",
+    "verified_by_cli": "scripts/uc106-runtime-preflight.php",
+    "not_verified": "Legacy authentication implementation, CSS/AJAX dependencies, real Moodle session and hosting"
+  }
 }
