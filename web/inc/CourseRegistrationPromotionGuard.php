@@ -36,9 +36,17 @@ final class CourseRegistrationPromotionGuard
         string $hours,
         string $edition,
         string $document,
-        int $regularDiscountType
+        int $regularDiscountType,
+        ?array $temporalProof = null
     ): array {
-        if ($regularDiscountType !== 0 || ($uniqueClaim !== '' && $meetingClaim !== '')) {
+        $temporal = $regularDiscountType >= 11 && $regularDiscountType <= 99;
+        if (($uniqueClaim !== '' && $meetingClaim !== '')
+            || ($regularDiscountType !== 0
+                && (!$temporal || $temporalProof === null
+                    || $uniqueClaim === '' || $meetingClaim !== ''))
+            || ($temporalProof !== null && (!$temporal || $regularDiscountType === 15))) {
+            // ACUM=0 replacement and TYPE 15 precedence have not been
+            // qualified for a combined checkout. No accidental discounts.
             throw new RuntimeException('COURSE_PROMOTION_COMBINATION_NOT_APPROVED');
         }
         $claimed = trim($uniqueClaim !== '' ? $uniqueClaim : $meetingClaim);
@@ -50,7 +58,7 @@ final class CourseRegistrationPromotionGuard
         if ($meetingClaim !== '') {
             return self::fromMeeting($db, $code, $baseCents, $courseCode, $edition);
         }
-        return self::fromUnique($db, $code, $baseCents, $courseCode, $hours, $edition, $document);
+        return self::fromUnique($db, $code, $baseCents, $courseCode, $hours, $edition, $document, $temporalProof);
     }
 
     /** @return array{kind:string,net_cents:int,code:string,canonical:string,id:int|null} */
@@ -133,7 +141,7 @@ final class CourseRegistrationPromotionGuard
     /** @return array{kind:string,net_cents:int,code:string,canonical:string,id:int|null} */
     private static function fromUnique(
         mysqli $db, string $code, int $baseCents, string $courseCode,
-        string $hours, string $edition, string $document
+        string $hours, string $edition, string $document, ?array $temporalProof = null
     ): array {
         self::assertTransactionalTables($db);
         $stmt = $db->prepare(
@@ -207,6 +215,25 @@ final class CourseRegistrationPromotionGuard
         } else {
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_CALC_INVALID');
         }
+        $stackedQuote = null;
+        if ($temporalProof !== null) {
+            if ($singleAccum !== 1) {
+                // ACUM=0 would replace the existing temporal price and
+                // requires a different, explicitly reconfirmed contract.
+                throw new RuntimeException('COURSE_PROMOTION_COMBINATION_NOT_APPROVED');
+            }
+            require_once __DIR__ . '/CourseTemporalStackedCheckoutPlan.php';
+            $stackedQuote = CourseTemporalStackedCheckoutPlan::quote(
+                $temporalProof, [
+                    'ID' => $id, 'CODI_DESCOMPTE' => $storedCode,
+                    'ACUM' => $accum, 'TIPUS_CALC' => $mode,
+                    'PERCENTATGE' => $percentage, 'PREU' => (string) $amount,
+                    'PREU_FIX' => (string) $fixed, 'USED' => $used,
+                    'VALID_NOW' => $validNow,
+                ]
+            );
+            $net = $stackedQuote['final_net_cents'];
+        }
         return [
             'kind' => 'UNIQUE',
             'mode' => $calc === 0 ? 'PERCENT' : ($calc === 1 ? 'AMOUNT' : 'FIXED'),
@@ -216,6 +243,8 @@ final class CourseRegistrationPromotionGuard
             'canonical' => $storedCode . '|' . $display . '|' . $calc,
             'id' => (int) $id,
             'acum' => $singleAccum,
+            'stacked_quote' => $stackedQuote,
+            'temporal_rule_fingerprint' => $temporalProof['rule_fingerprint'] ?? null,
             // Commercial rule proof is computed from DB values, never POST.
             // The claim reloads this exact row under FOR UPDATE before WRITE.
             'row_fingerprint' => CoursePromotionClaimFingerprint::fingerprint([
