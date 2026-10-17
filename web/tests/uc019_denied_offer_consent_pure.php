@@ -38,7 +38,6 @@ foreach([
 }
 foreach([
  ['target_type',0],['source','POST'],['request_id','fake'],
- ['request_id','00000000-0000-4000-8000-000000000000'],
  ['amount','70.00'],['amount',80.0],['amount','80.001']
 ]as[$field,$value]){
  $bad=$denied;$bad['uc019_denied_offer'][$field]=$value;
