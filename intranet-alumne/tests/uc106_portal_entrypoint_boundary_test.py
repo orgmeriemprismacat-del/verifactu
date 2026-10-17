@@ -132,7 +132,7 @@ require (string)getenv('FIXTURE_SCRIPT');
         check(status == 200, kind + " authorized GET status")
         check(has_session and has_private, kind + " loads approved private dependencies")
         if kind == "page":
-            check("No hi ha matrícules vinculades" in body, "safe empty verified listing")
+            check("No hi ha matrícules associades al teu compte del campus" in body, "safe empty verified listing")
         else:
             parsed = json.loads(body)
             check(parsed["ok"] is True, kind + " success")

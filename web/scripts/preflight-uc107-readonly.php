@@ -31,10 +31,8 @@ $checks = [
     'uc106_attempt_id_unique' => false,
     'recovery_columns_present' => false,
     'recovery_audit_request_hash_unique' => false,
-    'campus_binding_enrollment_id_unique' => false,
     'idpag_sequence_initialized' => false,
     'recovery_audit_innodb' => false,
-    'campus_binding_innodb' => false,
 ];
 $expected = ['development' => 'web_dev', 'preproduction' => 'web_pre'];
 $environment = strtolower(trim((string) getenv('SIF_ENV')));
@@ -91,14 +89,14 @@ try {
     $tableNames = [
         'inscripcions', 'uc107_enrollment_receipt',
         'course_enrollment_attempt_journal', 'idpag_sequence',
-        'uc107_confirmation_reissue_audit', 'uc106_campus_enrollment_binding',
+        'uc107_confirmation_reissue_audit',
     ];
     $query = $db->query(
         "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
         "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN " .
         "('inscripcions','uc107_enrollment_receipt'," .
         "'course_enrollment_attempt_journal','idpag_sequence'," .
-        "'uc107_confirmation_reissue_audit','uc106_campus_enrollment_binding')"
+        "'uc107_confirmation_reissue_audit')"
     );
     if ($query === false) throw new RuntimeException('PREFLIGHT_TABLE_METADATA_UNAVAILABLE');
     while (true) {
@@ -113,12 +111,10 @@ try {
     $checks['required_tables_innodb'] = count($required) ===
         count(array_filter($required,
             static fn(string $name): bool => ($tables[$name] ?? '') === 'INNODB'));
-    // Even when the recovery flag is OFF, report *future* readiness
-    // truthfully. An absent migration is not a PASS for enabling the flag.
+    // V2 activation needs the audit table. Automatic WEB.USUARI ownership
+    // supersedes the former extra UC106 binding migration.
     $checks['recovery_audit_innodb'] =
         ($tables['uc107_confirmation_reissue_audit'] ?? '') === 'INNODB';
-    $checks['campus_binding_innodb'] =
-        ($tables['uc106_campus_enrollment_binding'] ?? '') === 'INNODB';
 
     // Check only field names and key metadata; no student/payment data.
     $query = $db->query(
@@ -126,7 +122,7 @@ try {
         "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN " .
         "('inscripcions','uc107_enrollment_receipt'," .
         "'course_enrollment_attempt_journal','idpag_sequence'," .
-        "'uc107_confirmation_reissue_audit','uc106_campus_enrollment_binding')"
+        "'uc107_confirmation_reissue_audit')"
     );
     if ($query === false) throw new RuntimeException('PREFLIGHT_COLUMN_METADATA_UNAVAILABLE');
     while (true) {
@@ -138,7 +134,7 @@ try {
     $query->free();
 
     $mandatory = [
-        'inscripcions' => ['ID','DNI','CURS','ANY','MES','INSC CURS','IDPAG'],
+        'inscripcions' => ['ID','DNI','CURS','ANY','MES','INSC CURS','IDPAG','USUARI'],
         'uc107_enrollment_receipt' => [
             'REQUEST_HASH','ACADEMIC_KEY','PAYLOAD_HASH','CHANNEL',
             'STATUS','IDPAG','ID_INSC','RETURN_TOKEN','RESOLUTION_JSON',
@@ -160,10 +156,6 @@ try {
         'uc107_confirmation_reissue_audit' => [
             'REQUEST_HASH', 'CHANNEL', 'ENROLLMENT_ID', 'TOKEN_SHA256',
         ],
-        'uc106_campus_enrollment_binding' => [
-            'ENROLLMENT_ID', 'MOODLE_ORIGIN', 'MOODLE_USER_ID',
-            'STATUS', 'VERIFICATION_REF_SHA256', 'VERIFIED_AT',
-        ],
     ];
     $checks['recovery_columns_present'] = true;
     foreach ($recoveryMandatory as $table => $names) {
@@ -179,7 +171,7 @@ try {
         "WHERE TABLE_SCHEMA=DATABASE() AND NON_UNIQUE=0 " .
         "AND TABLE_NAME IN " .
         "('uc107_enrollment_receipt','course_enrollment_attempt_journal'," .
-        "'uc107_confirmation_reissue_audit','uc106_campus_enrollment_binding') " .
+        "'uc107_confirmation_reissue_audit') " .
         "ORDER BY TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX"
     );
     if ($query === false) throw new RuntimeException('PREFLIGHT_UNIQUE_METADATA_UNAVAILABLE');
@@ -203,8 +195,6 @@ try {
     $auditIndexes = array_values($unique['uc107_confirmation_reissue_audit'] ?? []);
     $checks['recovery_audit_request_hash_unique'] =
         in_array(['REQUEST_HASH'], $auditIndexes, true);
-    $checks['campus_binding_enrollment_id_unique'] =
-        ($unique['uc106_campus_enrollment_binding']['PRIMARY'] ?? []) === ['ENROLLMENT_ID'];
 
     if ($checks['required_tables_innodb'] && $checks['required_columns_present']) {
         // Inspect only existence, not counter value or any student IDPAG.
@@ -237,10 +227,8 @@ foreach ($core as $key) {
 }
 $recoveryMetadataCompatible = $schemaCompatible
     && $checks['recovery_audit_innodb']
-    && $checks['campus_binding_innodb']
     && $checks['recovery_columns_present']
-    && $checks['recovery_audit_request_hash_unique']
-    && $checks['campus_binding_enrollment_id_unique'];
+    && $checks['recovery_audit_request_hash_unique'];
 
 $answer = [
     'scope' => 'UC107_WEB_DEV_PRE_SCHEMA_READ_ONLY',

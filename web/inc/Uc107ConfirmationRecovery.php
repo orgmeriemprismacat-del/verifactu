@@ -23,8 +23,8 @@ VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))
 SQL;
 
     /**
-     * A Moodle username is not WEB.USUARI: the legacy column contains
-     * document digits. Require a verified, individual enrollment binding.
+     * The original authenticated Moodle username is WEB.inscripcions.USUARI.
+     * Resolve the owner automatically without a manually VERIFIED binding.
      * @param array{origin:string,user_id:string,username:string} $principal
      */
     public static function forStudent(
@@ -80,14 +80,14 @@ SQL;
             throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
         }
         PrismaPayUrls::base();
-        self::assertInnoDb($db,$principal!==null);
+        self::assertInnoDb($db);
         $active=false;
         try {
             if (!$db->begin_transaction()) throw new RuntimeException('UC107_RECOVERY_DB_UNAVAILABLE',503);
             $active=true;
             if ($principal !== null) {
-                // Same WEB transaction, both enrollment and verified binding
-                // locked before any V2 issuance or durable audit insert.
+                // Recheck original enrollment and literal Moodle username owner
+                // under the same WEB transaction before V2 and durable audit.
                 Uc106VerifiedCampusAccess::assertBoundEnrollment(
                     $db,$principal,$id,true
                 );
@@ -122,14 +122,12 @@ SQL;
     }
 
     /**
-     * A MyISAM campus binding would silently ignore FOR UPDATE. Never
-     * issue a PORTAL bearer unless all participating tables are InnoDB.
-     * SECRETARIA is independent from campus bindings.
+     * Enrollment and V2 audit must both be InnoDB; the obsolete UC106 manual
+     * binding table is no longer involved in portal authorization or locks.
      */
-    private static function assertInnoDb(mysqli $db,bool $portal): void
+    private static function assertInnoDb(mysqli $db): void
     {
         $required=['inscripcions','uc107_confirmation_reissue_audit'];
-        if ($portal) $required[]='uc106_campus_enrollment_binding';
         $quoted="'".implode("','",$required)."'"; // Fixed table names, never input.
         $stmt=$db->prepare(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .

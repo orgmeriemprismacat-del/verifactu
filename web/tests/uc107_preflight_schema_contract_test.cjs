@@ -36,25 +36,22 @@ has('UC107 receipt journal required', "'uc107_enrollment_receipt'");
 has('UC106 independent journal required', "'course_enrollment_attempt_journal'");
 has('shared IDPAG sequence required', "'idpag_sequence'");
 has('recovery audit migration inspectable', "'uc107_confirmation_reissue_audit'");
-has('Moodle campus binding migration inspectable', "'uc106_campus_enrollment_binding'");
+assert.doesNotMatch(source,/uc106_campus_enrollment_binding/, 'UC106 manual mapping table cannot gate V2');checks++;
 has('all four core tables must be InnoDB', "required_tables_innodb");
 has('required academic and receipt columns are inspected', "'INSC CURS','IDPAG'");
 has('request hash must be a single-column PRIMARY', "=== ['REQUEST_HASH']");
 has('UC106 attempt id must be single-column PRIMARY', "=== ['ATTEMPT_ID']");
 has('recovery audit request hash is unique alone',
     "in_array(['REQUEST_HASH'], $auditIndexes, true)");
-has('Moodle binding has unique enrollment primary key',
-    "=== ['ENROLLMENT_ID']");
+has('original academic WEB owner column required', "'INSC CURS','IDPAG','USUARI'");
 has('V2 audit columns checked',
     "'REQUEST_HASH', 'CHANNEL', 'ENROLLMENT_ID', 'TOKEN_SHA256'");
-has('binding verification metadata fields checked',
-    "'VERIFICATION_REF_SHA256', 'VERIFIED_AT'");
+has('no manual verification field is necessary', "'recovery_columns_present' => false");
 has('required future recovery columns checked',
     "'recovery_columns_present' => false");
 has('recovery fingerprint must be unique',
     "'recovery_audit_request_hash_unique' => false");
-has('recovery binding ID must be unique',
-    "'campus_binding_enrollment_id_unique' => false");
+assert.doesNotMatch(source,/campus_binding_enrollment_id_unique|campus_binding_innodb/, 'no obsolete binding checks');checks++;
 
 has('checks initialization without reading counter number', "SELECT EXISTS(SELECT 1 FROM idpag_sequence WHERE ID=1)");
 has('unknown schema metadata fails closed', 'PREFLIGHT_TABLE_RESULT_INVALID');
@@ -66,7 +63,7 @@ has('never activates recovery', "'activate_recovery_flag' => false");
 has('never applies migrations', "'apply_migrations' => false");
 has('never authorizes deploy', "'deploy_or_merge' => false");
 has('never authorizes payments or tax', "'real_payment_or_fiscal_operations' => false");
-has('recovery enabled requires compatible audit and binding engine', '(!$recoveryEnabled || $recoveryMetadataCompatible)');
+has('recovery enabled requires audit and enrollment metadata, not a binding engine', '(!$recoveryEnabled || $recoveryMetadataCompatible)');
 ordered('schema identity before reading UC107 metadata',
     'WebDatabaseConfig::read()',
     'SELECT DATABASE() AS selected_schema',

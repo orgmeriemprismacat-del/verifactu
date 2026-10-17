@@ -41,13 +41,13 @@ try {
     if (!is_string($rawId)||preg_match('/^[1-9][0-9]*$/D',$rawId)!==1) {
         throw new RuntimeException('UC107_RECOVERY_NOT_AVAILABLE',409);
     }
-    // UC107 is a separate, still gated circuit. Deny unless this exact
-    // enrollment belongs to the current verified Moodle account in WEB.
+    // UC107 is still gated. Check the original Moodle username ↔ WEB.USUARI
+    // against the exact enrollment, not a new manually verified binding.
     $db=ExistingCoursePaymentAccess::connect();
     try { Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,$rawId); }
     finally { $db->close(); }
-    // The private HMAC carries the stable principal. WEB rechecks the VERIFIED
-    // binding under lock; Moodle.username never substitutes WEB.USUARI.
+    // The private HMAC carries the authenticated Moodle principal. WEB
+    // checks Moodle.username=WEB.USUARI under lock before any V2 token.
     $url=Uc107RecoveryPrivateClient::portal($principal,$rawId);
     echo json_encode(['ok'=>true,'url'=>$url],JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {

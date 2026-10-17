@@ -1,149 +1,145 @@
 <?php
 declare(strict_types=1);
-
-/**
- * UC106: native CLI regression, real verified reader and token issuer, fake
- * mysqli. Does not read Moodle, WEB data, personal documents or external HTTP.
- * php -n intranet-alumne/tests/course_payment_verified_binding_test.php
- */
+/** UC106 automatic legacy owner, actual WEB reader/token with synthetic mysqli. */
 if (extension_loaded('mysqli')) throw new RuntimeException('Run with php -n');
 require __DIR__ . '/Support/PortalDatabaseFixture.php';
 require dirname(__DIR__, 2) . '/web/inc/Uc106VerifiedCampusAccess.php';
-
 putenv('SIF_ENV=development');
-putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET=' . str_repeat('fixture-only-', 4));
-$db = new mysqli();
-$academic = [
+putenv('UC014_COURSE_CHECKOUT_HMAC_SECRET=' . str_repeat('fixture-only-',4));
+$db=new mysqli();
+$row=[
     'ID'=>'101','IDPAG'=>'201','USUARI'=>12345678,'CURS'=>'COURSE',
     'A_PAGAR'=>'90.10','PAGAMENT'=>'10.10','INSC CURS'=>'0',
-    'TIPUS_INSC'=>'I','TIPUS_DESC'=>'0','VALID_DESC'=>'1',
-    'ANY'=>'2026','MES'=>'10'
+    'TIPUS_INSC'=>'I','TIPUS_DESC'=>'0','VALID_DESC'=>'1','ANY'=>'2026','MES'=>'10'
 ];
-$binding = [
-    'enrollment_id'=>'101','idpag_snapshot'=>'201',
-    'web_owner_snapshot'=>'12345678',
-    'moodle_origin'=>'https://campus-dev.example.test',
-    'moodle_user_id'=>'19','status'=>'VERIFIED',
-    'verified_at'=>'2026-10-17 00:00:00','revoked_at'=>null,
-    'verified_by'=>'staff-fixture','verification_ref_sha256'=>str_repeat('a',64)
-];
-$principal = [
-    'origin'=>'https://campus-dev.example.test',
-    'user_id'=>'19',
-    // Intentionally unrelated to WEB.USUARI: there is no automatic inference.
-    'username'=>'student.account'
-];
-mysqli::$data = [$academic];
-mysqli::$bindings = [$binding];
+$principal=['origin'=>'https://campus-dev.example.test','user_id'=>'19','username'=>'12345678'];
+mysqli::$data=[$row];
 $pass=0;
-$assert = static function(bool $ok,string $label)use(&$pass):void{
-    if(!$ok) throw new RuntimeException('FAIL: '.$label);
+$check=static function(bool $valid,string $name)use(&$pass):void {
+    if (!$valid) throw new RuntimeException('UC106 FAIL: '.$name);
     ++$pass;
 };
-$reject = static function(callable $fn,string $label)use($assert):void{
-    try { $fn(); } catch(RuntimeException $error) {
-        $assert(in_array($error->getCode(),[401,409,503],true),$label);return;
+$refuse=static function(callable $fn,int $code,string $name)use($check):void {
+    try { $fn(); } catch (RuntimeException $e) {
+        $check($e->getCode()===$code,$name);return;
     }
-    throw new RuntimeException('FAIL: accepted '.$label);
+    throw new RuntimeException('UC106 accepted: '.$name);
 };
+
+mysqli::$bindings=[]; mysqli::$bindingTablePresent=false;
 $list=Uc106VerifiedCampusAccess::courses($db,$principal);
-$assert(count($list)===1 && $list[0]['CURS']==='COURSE','verified enrollment visible');
-$assert(!array_key_exists('_MOODLE_ORIGIN',$list[0])
-    && !array_key_exists('_WEB_OWNER_SNAPSHOT',$list[0]), 'no private mapping metadata');
-$assert((string)$list[0]['IDPAG_UNIQUE']==='1','IDPAG globally unique');
-$token=Uc106VerifiedCampusAccess::link($db,$principal,'201');
-$claims=CourseCheckoutToken::verify(parse_url($token,PHP_URL_FRAGMENT));
-$assert($claims['idpag']===201 && $claims['enrollment_id']===101,
-    'verified link preserves original academic identity');
-$assert(str_starts_with($token,'https://pay-dev.prisma.cat/pagament/#v1.'),
-    'same environment PAY');
+$check(count($list)===1 && $list[0]['CURS']==='COURSE',
+    'auto shows existing enrollment without VERIFIED row/migration');
+$check((string)$list[0]['IDPAG_UNIQUE']==='1','existing IDPAG unique');
+$check(!array_key_exists('_MOODLE_USER_ID',$list[0]),'no invented mapping metadata');
+$url=Uc106VerifiedCampusAccess::link($db,$principal,'201');
+$claims=CourseCheckoutToken::verify((string)parse_url($url,PHP_URL_FRAGMENT));
+$check($claims['idpag']===201 && $claims['enrollment_id']===101,'original ID/IDPAG token');
+$check(str_starts_with($url,'https://pay-dev.prisma.cat/pagament/#v1.'),
+    'no cross-environment PAY origin');
 Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,'101');
-$assert(true,'confirmed original enrollment');
-$assert(array_filter(mysqli::$queries,static fn($sql)=>!str_starts_with($sql,'SELECT '))===[],
-    'verified reader is SELECT-only');
+$check(true,'UC107 original enrollment confirmed with WEB owner');
+Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,'101',true);
+$check(in_array(Uc106VerifiedCampusAccess::CONFIRMATION_SQL . "\nFOR UPDATE",mysqli::$queries,true),
+    'UC107 transactional owner read still locks the existing enrollment');
+$check(count(mysqli::$queries)===4,'one SQL operation per authorized call');
+$check(array_filter(mysqli::$queries,static fn($sql)=>!str_starts_with($sql,'SELECT '))===[],
+    'no enrollment or manual-linking database writes');
+$check(!str_contains(implode("\n",mysqli::$queries),'uc106_campus_enrollment_binding'),
+    'no legacy VERIFIED table query');
+
 foreach ([
-    'pending'=>['status'=>'PENDING'],
-    'revoked'=>['status'=>'REVOKED','revoked_at'=>'2026-10-17 00:00:10'],
-    'unverified_date'=>['verified_at'=>null],
-    'missing_proof'=>['verification_ref_sha256'=>null],
-    'invalid_proof'=>['verification_ref_sha256'=>'not-a-sha256'],
-    'missing_verifier'=>['verified_by'=>null],
-    'wrong_origin'=>['moodle_origin'=>'https://campus-pre.example.test'],
-    'other_moodle_account'=>['moodle_user_id'=>'20'],
-    'other_academic_owner'=>['web_owner_snapshot'=>'87654321'],
-    'other_idpag'=>['idpag_snapshot'=>'202'],
-    'other_academic_id'=>['enrollment_id'=>'102']
-] as $name=>$delta) {
-    mysqli::$bindings=[array_replace($binding,$delta)];
-    $assert(Uc106VerifiedCampusAccess::courses($db,$principal)===[],
-        $name.' hides course completely');
-    $reject(fn()=>Uc106VerifiedCampusAccess::link($db,$principal,'201'),
-        $name.' cannot mint payment token');
-    $reject(fn()=>Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,'101'),
-        $name.' cannot unlock confirmation');
-}
-mysqli::$bindings=[];
-$assert(Uc106VerifiedCampusAccess::courses($db,$principal)===[],'unmapped means no listing');
-$reject(fn()=>Uc106VerifiedCampusAccess::link($db,$principal,'201'),
-    'unmapped token denied');
-mysqli::$bindings=[$binding];
-foreach([
-    ['origin'=>'https://campus-pre.example.test'],
-    ['origin'=>'HTTPS://campus-dev.example.test'],
-    ['user_id'=>'20'],
-    ['user_id'=>'019'],
-    ['user_id'=>'0'],
-    ['user_id'=>'19 OR 1=1'],
+    ['username'=>'87654321'],
+    ['username'=>'2345678'],
     ['username'=>''],
-    ['username'=>"student\n.account"]
-] as $delta) {
-    $untrusted=array_replace($principal,$delta);
-    $reject(fn()=>Uc106VerifiedCampusAccess::link($db,$untrusted,'201'),
-        'unverified principal denied');
+    ['username'=>'0'],
+    ['username'=>'012345678'],
+    ['username'=>'1e2'],
+    ['username'=>'12345678 '],
+    ['username'=>'12345678.0'],
+    ['username'=>'-12345678'],
+    ['username'=>'12345678x'],
+    ['username'=>12345678],
+    ['username'=>'999999999999999999999999999'],
+    ['origin'=>'HTTP://campus-dev.example.test'],
+    ['origin'=>'https://campus-dev.example.test:443'],
+    ['origin'=>'https://campus-dev.example.test/'],
+    ['origin'=>'https://user@campus-dev.example.test'],
+    ['user_id'=>'0'],
+    ['user_id'=>'019'],
+    ['user_id'=>'19 OR 1=1'],
+] as $change) {
+    $identity=array_replace($principal,$change);
+    $code=in_array('username',array_keys($change),true)
+        && is_string($identity['username'])
+        && preg_match('/^[1-9][0-9]*$/D',$identity['username'])===1
+        && (string)(int)$identity['username']===$identity['username']
+        ? 409 : 401;
+    if ($code===409) {
+        $check(Uc106VerifiedCampusAccess::courses($db,$identity)===[],
+            'distinct canonical Moodle username has no foreign courses');
+    } else {
+        $refuse(fn()=>Uc106VerifiedCampusAccess::courses($db,$identity),401,
+            'reject ambiguous or invalid canonical principal');
+    }
+    $refuse(fn()=>Uc106VerifiedCampusAccess::link($db,$identity,'201'),$code,
+        'no leaked payment link to another/invalid Moodle username');
 }
-foreach(['0','0201','201x','-201','2e2',201] as $badId) {
-    $reject(fn()=>Uc106VerifiedCampusAccess::link($db,$principal,$badId),
-        'no coercion from input IDPAG');
+foreach (['0','0201','201x','-201','2e2',201] as $bad) {
+    $refuse(fn()=>Uc106VerifiedCampusAccess::link($db,$principal,$bad),409,
+        'malformed IDPAG never coerces');
 }
-mysqli::$data = [$academic,array_replace($academic,[
+$reissued=array_replace($principal,['user_id'=>'20']);
+$check(count(Uc106VerifiedCampusAccess::courses($db,$reissued))===1,
+    'Moodle stable internal ID is not WEB.USUARI (original mapping)');
+$check((string) CourseCheckoutToken::verify((string)parse_url(
+    Uc106VerifiedCampusAccess::link($db,$reissued,'201'),PHP_URL_FRAGMENT))['idpag']==='201',
+    'same authenticated username resolves despite unrelated Moodle user.id');
+
+// SQL collations may coerce an owner match; postfilter literal bytes remains mandatory.
+mysqli::$caseInsensitiveUsernames=true;
+mysqli::$data=[array_replace($row,['USUARI'=>'00012345678'])];
+$check(Uc106VerifiedCampusAccess::courses($db,$principal)===[],
+    'SQL equality cannot bypass exact stored owner check');
+$refuse(fn()=>Uc106VerifiedCampusAccess::link($db,$principal,'201'),409,
+    'case/coercion SQL match without literal owner is not payable');
+mysqli::$caseInsensitiveUsernames=false;
+mysqli::$data=[$row];
+
+mysqli::$data=[$row,array_replace($row,[
     'ID'=>'102','USUARI'=>87654321,'INSC CURS'=>'D'
 ])];
-$visible=Uc106VerifiedCampusAccess::courses($db,$principal);
-$assert(count($visible)===1 && (string)$visible[0]['IDPAG_UNIQUE']==='0',
-    'shared IDPAG still visible for staff review');
-$reject(fn()=>ExistingCoursePaymentAccess::assertPayable($visible[0]),
-    'shared IDPAG cannot be paid');
-$reject(fn()=>Uc106VerifiedCampusAccess::link($db,$principal,'201'),
-    'shared IDPAG cannot issue a token');
-$reject(fn()=>Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,'101'),
-    'shared IDPAG cannot recover a confirmation');
-mysqli::$data=[$academic];
-mysqli::$bindingTablePresent=false;
-$reject(fn()=>Uc106VerifiedCampusAccess::courses($db,$principal),
-    'absent migration fails closed');
-$reject(fn()=>Uc106VerifiedCampusAccess::link($db,$principal,'201'),
-    'absent table cannot issue payment');
-mysqli::$bindingTablePresent=true;
-mysqli::$data=[$academic,array_replace($academic,[
-    'ID'=>'102','IDPAG'=>'202','USUARI'=>87654321,'CURS'=>'SECOND'
-])];
-mysqli::$bindings=[
-    $binding,
-    array_replace($binding,[
-        'enrollment_id'=>'102','idpag_snapshot'=>'202',
-        'web_owner_snapshot'=>'87654321'
-    ])
-];
 $list=Uc106VerifiedCampusAccess::courses($db,$principal);
-$assert(count($list)===2,
-    'two independently verified enrollments, even with different WEB numeric owners');
-$claims=CourseCheckoutToken::verify(parse_url(
-    Uc106VerifiedCampusAccess::link($db,$principal,'202'),PHP_URL_FRAGMENT));
-$assert($claims['enrollment_id']===102 && $claims['idpag']===202,
-    'second attested course uses its own original ID/IDPAG');
-$other=array_replace($principal,['user_id'=>'20','username'=>'student.account']);
-$assert(Uc106VerifiedCampusAccess::courses($db,$other)===[],
-    'same username in another Moodle account is not authorization');
-$reject(fn()=>Uc106VerifiedCampusAccess::link($db,$other,'201'),
-    'same username never borrows another Moodle ID');
-echo "UC106 explicit verified Moodle account binding: $pass PASS / 0 FAIL (mysqli fixture; no live accounts)\n";
+$check(count($list)===1 && (string)$list[0]['IDPAG_UNIQUE']==='0',
+    'shared IDPAG can be listed but never paid');
+$refuse(fn()=>Uc106VerifiedCampusAccess::link($db,$principal,'201'),409,
+    'shared IDPAG cannot mint payment token');
+$refuse(fn()=>Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,'101'),409,
+    'shared IDPAG cannot issue confirmation');
+
+mysqli::$data=[$row,array_replace($row,[
+    'ID'=>'102','IDPAG'=>'202','USUARI'=>12345678,'CURS'=>'SECOND'
+])];
+$list=Uc106VerifiedCampusAccess::courses($db,$principal);
+$check(count($list)===2,'multiple original enrollments of same USUARI auto-visible');
+$check(CourseCheckoutToken::verify((string)parse_url(
+    Uc106VerifiedCampusAccess::link($db,$principal,'202'),PHP_URL_FRAGMENT))['enrollment_id']===102,
+    'second same-owner enrollment retains its own ID and IDPAG');
+
+mysqli::$data=[array_replace($row,['PAGAMENT'=>'90.10'])];
+$refuse(fn()=>Uc106VerifiedCampusAccess::link($db,$principal,'201'),409,
+    'already paid course cannot be charged twice');
+Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,'101');
+$check(true,'already paid course remains eligible for UC107 confirmation');
+
+mysqli::$data=[array_replace($row,['INSC CURS'=>'D'])];
+$check(Uc106VerifiedCampusAccess::courses($db,$principal)===[],
+    'academically inactive enrollment omitted');
+$refuse(fn()=>Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,'101'),409,
+    'academically inactive enrollment cannot reissue UC107');
+
+mysqli::$data=[$row];
+mysqli::$bindingTablePresent=false; mysqli::$bindings=[];
+$check(count(Uc106VerifiedCampusAccess::courses($db,$principal))===1,
+    'migration never required after restoring original owner path');
+echo "UC106 automatic Moodle username to WEB.USUARI: $pass PASS / 0 FAIL (synthetic DB)\n";
