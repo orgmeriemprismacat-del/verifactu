@@ -19,7 +19,7 @@
 
 **Punt essencial:** el calculador no té un permís de descompte «per curs» manual: consulta registres **actius** de `descomptes` per `ID_PREU`, `CURS = codi / hores / TOTS` i `MES = edició / TOTS`. El criteri funcional comunicat és que els tipus documentals 5–8 són aplicables al conjunt de cursos sempre que hi hagi tarifa vigent d'aquell curs. La mera existència d'una categoria no és una tarifa ni una aprovació documental.
 
-El front antic exposa preus comercials com `descomptes.PREU` (preu **final**, no necessàriament percentatge calculat en el moment). El text públic històric esmenta percentatges orientatius. La font de càlcul i les possibles columnes de percentatge de l'esquema nou s'han de reconciliar contra la BD vigent; no substituir el preu per un percentatge inventat.
+L'esquema WEB original, confirmat també al bootstrap `web/database/bootstrap/web_dev_2026-10-10.sql`, defineix **tots dos camps**: `descomptes.PERCENTATGE` (percentatge sobre el preu original, segons la definició funcional facilitada) i `descomptes.PREU` (preu final). El `calcularPreu.php` original **consumeix `PREU`**, no torna a computar sempre el percentatge. Cal conservar `PERCENTATGE` com a dada comercial de la regla i `PREU` com a tarifa final calculada/congelada quan és aquesta la política vigent; en cas de contradicció, la migració ha de detectar-la i no inventar un import. `preu.IMPORT` és la tarifa base.
 
 ## 2. Recorrregut de càlcul i validació original
 
@@ -31,7 +31,7 @@ El front antic exposa preus comercials com `descomptes.PREU` (preu **final**, no
 
 ## 3. Diferenciar `descomptes.TIPUS` de `promocions`
 
-Els tipus 11–99 de la taula `descomptes` tenen tractament propi (prioritat al calculador; **TIPUS=15 especial**). A part, `original/web/ajax/obtenirDadesPromo.php` recupera els **codis** `promocions`: vigència, ús, DNI, CURS, MES, `PERCENTATGE`, `TIPUS_CALC`, `PREU`, `PREU_FIX` i `ACUM`. El JS llegat consulta `ACUM`, però en alguns càlculs continua començant de la tarifa base; això no acredita una acumulació funcional coherent.
+Els tipus 11–99 de la taula `descomptes` tenen tractament propi (prioritat al calculador; **TIPUS=15 especial**). A part, `original/web/ajax/obtenirDadesPromo.php` recupera els **codis** `promocions`: vigència, ús, DNI, CURS, MES, `PERCENTATGE`, `TIPUS_CALC`, `PREU`, `PREU_FIX` i `ACUM`. `promocions.ACUM=1` expressa que la promoció es pot acumular amb altres descomptes, mentre `ACUM=0` és sobre la tarifa base; el mateix esquema històric diu que l'acumulació encara no estava programada. El JS llegat llegeix `ACUM`, però en alguns càlculs continua començant de la tarifa base; això no acredita una implementació completa de la regla. La semàntica comunicada queda identificada; l'execució i la prova compartides són responsabilitat del front de promocions.
 
 **Regla de conciliació:** la compatibilitat real i l'ordre de les promocions es treballen al front UC-020c, que ja tracta `promocions.acum`; no inventar que totes les promocions són acumulables ni prohibir-les comercialment per sempre. L'actual negativa de la via provisional d'UC-020b a aplicar promocions és una **barrera tècnica temporal**, no una nova norma de negoci. No s'ha activat aquesta via ni modificat el front UC-020c.
 
@@ -60,3 +60,10 @@ Totes tres continuen sense categories actives per defecte; `TOTS` s'ha d'indicar
 **Proves de les quatre noves comprovacions:** versionades però **no executades** en aquest tall. No s'atribueix cap PASS d'entorn ni de la suite completa.
 
 **Estat:** diferència funcional de l'abast dels cursos corregida en branca. La UC-020b continua condicionada per la integració efectiva UC-116, la barrera universal de cobrament, les polítiques fiscals i les proves DEV/PRE; el flux pagable no s'ha activat.
+
+
+### Contrast addicional de l'esquema WEB original
+
+`descomptes.TIPUS` conté el comentari de BD «1–10 reservats; 11–99 promocions». Les seves columnes `CURS`, `MES`, `DATAI/DATAF`, `PERCENTATGE`, `PREU` i `ID_PREU` permeten una regla per tots els cursos o restringida per abast de tarifa; l'àmbit global de la **categoria** no implica que cada curs hagi de tenir una tarifa inventada. `promocions` és una altra taula amb `CODI_DESCOMPTE`, `DNI`, `USED`, `ACUM`, `TIPUS_CALC`, `PREU`, `PREU_FIX` i `PERCENTATGE`. L'ordre de càlcul de `TIPUS=15` és especial al PHP llegat: cal reconciliar-lo amb UC-020c abans d'atribuir-li les mateixes condicions que als altres 11–99.
+
+**Font DDL:** `web/database/bootstrap/web_dev_2026-10-10.sql` SHA Git `3bd79d719f7fea584112a419430c0820b1aed395`. Aquesta estructura és una fotografia de l'esquema original, no prova l'estat físic de cap BD a DEV/PRE/PROD.
