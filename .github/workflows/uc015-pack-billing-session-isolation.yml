@@ -1,0 +1,42 @@
+name: UC-015 PACK billing session isolation
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/PackBillingConfirmation.php'
+      - 'web/inc/PackBillingScope.php'
+      - 'web/PackCheckoutToken.php'
+      - 'web/inc/CourseBillingConfirmation.php'
+      - 'web/tests/uc015_pack_billing_confirmation_test.php'
+      - 'web/tests/uc015_pack_parallel_checkouts_test.php'
+      - 'web/tests/uc087_pack_payer_xml_pure.php'
+      - '.github/workflows/uc015-pack-billing-session-isolation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack-session:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Validate PACK billing PHP syntax
+        run: |
+          php -l web/inc/PackBillingConfirmation.php
+          php -l web/tests/uc015_pack_parallel_checkouts_test.php
+          php -l web/tests/uc087_pack_payer_xml_pure.php
+          php -l web/tests/uc015_pack_billing_confirmation_test.php
+      - name: Existing billing contract and independent PACK sessions
+        run: |
+          php web/tests/uc015_pack_billing_confirmation_test.php
+          php web/tests/uc015_pack_parallel_checkouts_test.php
+      - name: UC087 owner PACK payer XML and Unicode (PHP no-DB)
+        run: |
+          php web/tests/uc087_pack_payer_xml_pure.php
+          php -n web/tests/uc087_pack_payer_xml_pure.php
