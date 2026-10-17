@@ -11,7 +11,7 @@ require_once __DIR__.'/UC020bSecretaryEvidenceGate.php';
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
     require __DIR__.'/inc/comprovarSessio.php';
-    UC020bSecretaryEvidenceGate::actor((bool)($configOk??false),'preview');
+    UC020bSecretaryEvidenceGate::pageActor((bool)($configOk??false));
     if(!is_string($_SESSION['csrf_uc020b_evidence']??null)
         || preg_match('/^[a-f0-9]{64}$/D',$_SESSION['csrf_uc020b_evidence'])!==1) {
         $_SESSION['csrf_uc020b_evidence']=bin2hex(random_bytes(32));

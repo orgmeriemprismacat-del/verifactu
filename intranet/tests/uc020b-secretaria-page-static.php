@@ -12,7 +12,7 @@ if(!is_string($page)||!is_string($handler)){
 $checks=[
     'page gates DEV before HTML'=>strpos($page,'UC020bSecretaryEvidenceGate::assertEnabled()')<strpos($page,'<!doctype html>'),
     'page revalidates credential session'=>str_contains($page,"require __DIR__.'/inc/comprovarSessio.php'"),
-    'page checks current preview role'=>str_contains($page,"::actor((bool)(\$configOk??false),'preview')"),
+    'page checks current intake or preview role'=>str_contains($page,"::pageActor((bool)(\$configOk??false))"),
     'page mints session CSRF'=>str_contains($page,"\$_SESSION['csrf_uc020b_evidence']=bin2hex(random_bytes(32))"),
     'nonce CSP limits inline scripts'=>str_contains($page,'script-src \'nonce-$nonce\''),
     'page connects same-origin only'=>str_contains($page,"connect-src 'self'"),

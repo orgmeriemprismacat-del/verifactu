@@ -25,6 +25,8 @@ ok(UC020bSecretaryEvidenceGate::action('submit')==='submit','submit action accep
 ok(UC020bSecretaryEvidenceGate::action('resolve')==='resolve','resolve action accepted');
 ok(UC020bSecretaryEvidenceGate::action('download')==='download','download requires separately authorized read grant');
 ok(UC020bSecretaryEvidenceGate::action('request-case')==='request-case','request-case has an independent role gate');
+blocked(401,static fn()=>UC020bSecretaryEvidenceGate::pageActor(false),'screen cannot open without verified credentials');
+
 blocked(422,static fn()=>UC020bSecretaryEvidenceGate::action('delete'),'unsupported destructive action denied');
 UC020bSecretaryEvidenceGate::csrf(HEX,HEX);ok(true,'64-char CSRF accepted');
 blocked(403,static fn()=>UC020bSecretaryEvidenceGate::csrf(HEX,str_repeat('b',64)),'wrong CSRF rejected');

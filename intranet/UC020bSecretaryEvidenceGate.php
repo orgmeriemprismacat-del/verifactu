@@ -84,6 +84,30 @@ final class UC020bSecretaryEvidenceGate
         return [$actor,$currentRoles];
     }
 
+    /**
+     * Authorize opening the shared DEV screen for either case intake or
+     * evidence review. This is NOT a per-case grant. Individual POST actions
+     * independently verify their exact role and SIF scope.
+     */
+    public static function pageActor(bool $configOk): array
+    {
+        $unconfigured = false;
+        foreach (['request-case', 'preview'] as $action) {
+            try {
+                return self::actor($configOk, $action);
+            } catch (RuntimeException $error) {
+                if (!in_array($error->getCode(), [403, 503], true)) {
+                    throw $error;
+                }
+                $unconfigured = $unconfigured || $error->getCode() === 503;
+            }
+        }
+        throw new RuntimeException(
+            'UC020b screen requires an explicitly authorized current role.',
+            $unconfigured ? 503 : 403
+        );
+    }
+
     /** Strict whitelist: no price, category, actor, operation or sensitive reason. */
     public static function payload(array $post):array
     {
