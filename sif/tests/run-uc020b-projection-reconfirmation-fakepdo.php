@@ -197,8 +197,9 @@ function confirmation(bool $authorized=true,bool $fresh=true):\Prisma\Sif\Servic
 {
     return new \Prisma\Sif\Service\SensitiveDiscountProjectionReconfirmation(
         service(),
-        static fn(string $actor,array $proposal,string $proof):bool=>
-            $authorized && $actor==='operator' && str_starts_with($proof,'signed-confirmation-'),
+        static fn(string $actor,string $requestId,array $proposal,string $proof):bool=>
+            $authorized && $actor==='operator' && $requestId===REQUEST
+                && str_starts_with($proof,'signed-confirmation-'),
         static fn(PDO $db,array $case,array $operation,array $proposal):bool=>$fresh
     );
 }
@@ -212,6 +213,26 @@ function ack(Uc020bJournalFakePdo $db,?array $proposal=null,
         $proof,new DateTimeImmutable('2026-10-16T13:30:00+02:00'));
 }
 
+$db=fixtures();$p=proposal($db);
+rejection(409,fn()=>ack($db,$p),'confirmation never creates the missing projection journal');
+// Contract regression: an approved provider must receive the immutable
+// business request ID, not only a mutable quote or the HMAC transport nonce.
+$seenRequestId=null;
+$boundConsent=new \Prisma\Sif\Service\SensitiveDiscountProjectionReconfirmation(
+    service(),
+    static function(string $actor,string $requestId,array $proposal,string $proof)
+        use (&$seenRequestId):bool {
+        $seenRequestId=$requestId;
+        return $actor==='operator' && $requestId===REQUEST
+            && $proposal['uuid_validation']===V
+            && str_starts_with($proof,'signed-confirmation-');
+    },
+    static fn(PDO $db,array $case,array $operation,array $proposal):bool=>true
+);
+$db=fixtures();call($db);
+$bound=ack($db,null,'signed-confirmation-bound-to-business-request',$boundConsent);
+check($bound['status']==='READY_FOR_WEB' && $seenRequestId===REQUEST,
+    'consent provider receives and verifies exact stable business request ID');
 $db=fixtures();$p=proposal($db);
 rejection(409,fn()=>ack($db,$p),'confirmation never creates the missing projection journal');
 check($db->projection===[]&&!$db->inTransaction(),'missing work leaves no mutation');

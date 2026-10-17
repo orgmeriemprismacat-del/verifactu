@@ -100,8 +100,8 @@ final class SensitiveDiscountProjectionServiceFactory
         $journal = new SensitiveDiscountProjectionJournal($statuses, $authorized, $fresh);
         $reconfirmation = new SensitiveDiscountProjectionReconfirmation(
             $journal,
-            static fn(string $actor, array $proposal, string $proof): bool =>
-                ($hooks['verify_consent'])($actor, $proposal, $proof) === true,
+            static fn(string $actor, string $requestId, array $proposal, string $proof): bool =>
+                ($hooks['verify_consent'])($actor, $requestId, $proposal, $proof) === true,
             $fresh
         );
         $webWriter = new SensitiveDiscountWebProjectionWriter(

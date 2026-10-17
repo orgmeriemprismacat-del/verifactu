@@ -17,7 +17,7 @@ use Prisma\Sif\Exception\SifException;
 final class SensitiveDiscountProjectionReconfirmation
 {
     /**
-     * @param \Closure(string,array,string):bool $verifyConsent actor, current projection, opaque proof
+     * @param \Closure(string,string,array,string):bool $verifyConsent actor, stable request ID, current proposal, opaque proof
      * @param \Closure(\PDO,array,array,array):bool $verifyFreshQuote db, locked case, operation, proposal
      */
     public function __construct(
@@ -54,7 +54,7 @@ final class SensitiveDiscountProjectionReconfirmation
             // never convert an implicit prepare into a confirmed operation.
             throw SifException::conflict('UC020b confirmation requires an existing projection request.');
         }
-        if (($this->verifyConsent)($actor, $freshProposal, $opaqueConfirmation) !== true) {
+        if (($this->verifyConsent)($actor, $requestId, $freshProposal, $opaqueConfirmation) !== true) {
             throw SifException::forbidden('UC020b current authenticated confirmation could not be verified.');
         }
         $proofHash = hash('sha256', $opaqueConfirmation);

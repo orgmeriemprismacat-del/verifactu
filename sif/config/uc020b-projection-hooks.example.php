@@ -35,10 +35,11 @@ return [
         \PDO $sif, array $case, array $operation, array $proposal
     ): bool => false,
 
-    // actor, server quote, opaque signed consent. Check authenticated current
-    // user, accepted amount, revision, expiry, nonce and business request.
+    // actor, STABLE business request id, server quote, opaque signed consent.
+    // Check current identity, case, exact request, amount, revision, expiry,
+    // issuer, audience and nonce. NEVER treat a browser checkbox as consent.
     'verify_consent' => static fn(
-        string $actor, array $proposal, string $opaqueProof
+        string $actor, string $requestId, array $proposal, string $opaqueProof
     ): bool => false,
 
     // PDO SIF and WEB, locked case, locked operation. Strict true ONLY when
