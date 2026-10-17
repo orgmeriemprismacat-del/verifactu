@@ -82,3 +82,14 @@ Nou CI: `.github/workflows/uc069-owner-v2-boundary-regressions.yml`, focal, sens
 - **NO EXECUTAT/NO-GO:** PHP/HTTP HMAC real, MySQL, concurrència, Redsys, XSD/AEAT, PDF, SMTP, hosting i build/desplegament. No merge, FTP, migracions, flags ni secrets.
 
 **Estat:** test-only **DRAFT apilat** sobre #1067; bug específic reproduït, correcció pendent del front propietari. UC-069 global **PARCIAL / NO-GO**. 
+
+## SUPERADA PARCIALMENT · execució exacta sobre el HEAD actual de #1067 (17/10/2026)
+
+Els FAIL d'aquest dossier són **històrics** de l'antic dispatcher `f1b14f3a`; no s'han de traslladar a la versió actual. La propietària #1067 té ara `SifUc004IssueCommand.php` blob `51090ba91cdae8ccfaeeffc2a5f7226332d7c6e6` i validador `4f93735e920fb31bfebbeb80e0a78bf7a5969ce3`. Les fonts productives i els dos runners nous han estat reconstruïts **byte a byte** a PHP 8.4.24 (`git hash-object` de cada fitxer):
+
+- `php -n intranet/tests/test-uc069-signed-client-v1-no-db.php`, runner blob `4812f200ddce0662d74458d3d181a8a2c3f94f75`: **7 PASS / 0 FAIL, exit 0**. V1 només admet preview consultiu; el contracte V1 existent suporta província en preview sense autoritzar emissió. País, tipus/país documental, document corregit i **tota confirmació** exigeixen V2 i fallen amb 503 abans d'invocar el signador V1. L'afirmació anterior «5 FAIL encara a #1067» queda **SUPERADA PER aquest resultat i el blob actual**.
+- `php -n intranet/tests/test-uc069-signed-client-v2-no-db.php`, runner blob `6188ece5434db95853138e5707614c4b5049fb96`: **9 PASS / 0 FAIL, exit 0**. Conserva IDs, país de domicili separadament del país del document, fingerprint, consentiment literal `true`; casos invàlids rebutjats abans del client.
+- `php -n sif/tests/run-uc069-explicit-e1-no-db.php`, builder blob `5d64e8c97ecc2e74309447557b436ad0ae4496a2` i runner `48274f2c6abc642118076d6a37277b8b5a094a92`: **20 PASS / 0 FAIL**; evita inventar `E1` sense causa explícita.
+- Lint PHP dels sis fitxers del lot anterior: **6 PASS**. Evidència detallada: [manifest local d'execució exacta](../../05-proves-i-evidencies/UC-069/2026-10-17-owner-v1-v2-and-e1-executed.json).
+
+Els sis fitxers de la PR apilada #1071 ja s'han promocionat literalment a #1067, i el central `InvoiceService` i tres tests provenen de #1070. **Cap de les tres execucions és un HMAC/HTTP real ni prova de BD**, i les altres suites de #1071 no s'han tornat a executar en aquest increment. No són «78/78 PASS» del total de #1071. #1067 continua DRAFT, HTTP 503 incondicional i IDOtro OFF; no merge, DDL, FTP, activació ni desplegament.
