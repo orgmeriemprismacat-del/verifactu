@@ -31,3 +31,9 @@ L'SQL `web/database/diagnostics/2026_10_17_uc111_jasom_atomic_preflight_readonly
 - **NO-GO** fins a inspeccionar motors i dades reals, preparar/autoritzar eventual conversió a InnoDB o restricció única, verificar el comportament dels errors i les proves integrades.
 
 **Estats:** DOCUMENTAT sí · IMPLEMENTAT en branca sí · PROVAT parcialment offline · VERIFICAT entorn NO · DESPLEGAT NO.
+
+## Ampliació de proves: doble mysqli executable, sense BD
+
+El runner addicional `web/tests/uc111_jasom_atomic_link_fake_mysqli_offline.php` executa **els tres mètodes de connexió del helper PHP exacte**, amb una classe `mysqli` sintètica carregada només sota `php -n`. Injeccions per `prepare/execute/store_result/bind_result/bind_param`, recompte 0/1/2, InnoDB/MyISAM, replay absent, duplicat i corrupte, i verificació de tancament dels statements. **71 PASS / 0 FAIL** locals en PHP 8.4.24 `php -n`, sense connexió real. El runner rebutja entorns on `mysqli` ja està carregat (SKIP amb exit 2, no fals PASS).
+
+Els **46 PASS** anteriors són del helper pur més un scaffold *sintètic* de l'escriptor; **117 comprovacions executades** en total, però no són 117 comprovacions contra el writer GitHub íntegre ni una prova MySQL de rollback. Les **12 invariants estàtiques** sobre el writer remot constitueixen una evidència separada. `php -l` als tres PHP locals del helper/runners: PASS. S'eviten dades, pagaments i SMTP reals.
