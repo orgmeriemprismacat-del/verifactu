@@ -27,6 +27,7 @@ namespace Prisma\Sif\Repository {
 namespace {
     require dirname(__DIR__) . '/src/Service/SharedDeclaredPayerIdentityPolicy.php';
     require dirname(__DIR__) . '/src/Service/SharedReceiptCheckoutPayerResolver.php';
+    require dirname(__DIR__) . '/src/Service/PackReturnFiscalProjectionPolicy.php';
     require dirname(__DIR__) . '/src/Service/PackReturnReceiptStatusPolicy.php';
     require dirname(__DIR__) . '/src/Service/RedsysPackPaymentStatusService.php';
 
