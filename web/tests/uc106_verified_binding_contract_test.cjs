@@ -62,18 +62,18 @@ ok(session.includes('public static function principal()'),'live Moodle principal
 ok(session.includes("self::open()"),'principal reauthenticates');
 ok(session.includes("'user_id' => $id"),'principal uses Moodle id, not WEB.USUARI');
 ok(session.includes("'origin' => $CFG->wwwroot"),'origin from Moodle config');
-ok(page.includes('Uc106VerifiedCampusAccess::courses($db, $principal)'),'page binds to attested enrollment');
-ok(!page.includes('ExistingCoursePaymentAccess::courses($db, $username)'),'no weak page listing');
-ok(pay.includes('Uc106VerifiedCampusAccess::link($db, $principal, $idpag)'),'AJAX token issuance uses binding');
-ok(!pay.includes('ExistingCoursePaymentAccess::link($db, $username, $idpag)'),'no weak AJAX token path');
+ok(page.includes('Uc106VerifiedCampusAccess::courses($db, $principal)'),'page calls automatic original-owner reader');
+ok(!page.includes('ExistingCoursePaymentAccess::courses($db, $username)'),'server session principal is resolved centrally');
+ok(pay.includes('Uc106VerifiedCampusAccess::link($db, $principal, $idpag)'),'AJAX token issuance uses authenticated original owner');
+ok(!pay.includes('ExistingCoursePaymentAccess::link($db, $username, $idpag)'),'token issuer only from authenticated principal');
 ok(confirm.includes('Uc106VerifiedCampusAccess::assertBoundEnrollment($db,$principal,$rawId)'),
-   'UC107 portal preflight bound');
-ok(sql.includes('PRIMARY KEY (ENROLLMENT_ID)'),'one binding per enrollment');
-ok(sql.includes('ENGINE=InnoDB'),'additive InnoDB');
-ok(sql.includes('VERIFICATION_REF_SHA256'),'proof reference, not raw identity');
-ok(sql.includes("STATUS ENUM('PENDING','VERIFIED','REVOKED')"),'review statuses');
-ok(sql.includes('CONSTRAINT ck_uc106_binding_verified'),'no automatic VERIFIED without proof');
-ok(!/\bINSERT INTO\b/i.test(sql),'migration has no auto-generated mappings');
+   'UC107 preflight checks same original enrollment owner');
+ok(sql.includes('NO APLICAR') && sql.includes('-- [OBSOLETE] CREATE TABLE'),
+   'manual linkage migration is preserved as inert comments');
+ok(!/^\s*(?:CREATE|ALTER|INSERT|DROP)\b/m.test(sql),
+   'UC106 owner resolution requires no executable migration or backfill');
+ok(manifest.portal_identity_contract?.obsolete_migration_status==='DO_NOT_APPLY_HISTORICAL_ONLY',
+   'runtime release manifest explicitly supersedes old DDL');
 ok(diagnostic.startsWith('-- UC-106'),'diagnostic trace');
 const statements=diagnostic.split('\n').filter(line=>!/\s*--/.test(line)).join('\n')
     .split(';').map(s=>s.trim()).filter(Boolean);
