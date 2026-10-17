@@ -1,0 +1,47 @@
+# UC-088 — Enduriment d'àlies fiscals explícits al worker PACK/GRUP (18/10/2026)
+
+**Base revisada:** `main@6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`. **Canvi funcional acotat:** evitar que el worker monoreceptor descarti sense error un mapa explícit de receptors fiscals simplement perquè apareix amb un àlies alternatiu o dins `confirmed_billing`. **Estat:** candidat en branca, **no integrat**, cap cutover ni suport N F1/1 CHARGE.
+
+## Decisions i contracte vigent
+
+- [Registre canònic](../../../00-control/01-governanca/registre-decisions.md) i [DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01](../../../00-control/01-governanca/DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md): un sol CHARGE / UUID_PAYMENT pot cobrir N factures legítimes, sense duplicació, **PENDENT VALIDACIÓ FISCAL**. L'executor N noves F1/1 CHARGE no està acreditat. Cal decidir i verificar receptor fiscal per inscripció; no deduir-lo de l'alumne, el responsable o qui paga.
+- [DEC-UC088-DESCOMPTE-AMICS-APARCAT](../../../00-control/01-governanca/DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md): no tocar `web/DescompteAmic.php` ni reactivar la PR #948. Llibres històrics d'altra societat: UC-098 preservada, sense comercialització actual.
+- **SUPERADA PARCIALMENT per #962:** abans no es refusaven els mapes fiscals plurals explícits al worker. #962 ja és **integrada a main**; aquesta correcció amplia només la cobertura dels seus àlies, sense substituir-la ni habilitar multireceptor.
+- **SUPERADA PER DEC-INT-PACK-GRUP-2026-10-12-01:** la regla històrica general de factura única per IDPAG; el nombre de CHARGE no decideix el nombre de factures.
+
+## Reproducció real i delta
+
+La classe `sif/src/Service/SharedSingleRecipientWorkerBoundary.php` de main, blob `9bf79b82509a9b90c4a197288946e04593359bdd`, es va reproduir localment amb **git hash-object idèntic**. Acceptava, per exemple, `snapshot['recipients']` i `snapshot['confirmed_billing']['billing_by_inscription']`, perquè la seva llista d'àlies no incloïa els noms d'entrada de la política PACK en draft #856, ni inspeccionava `confirmed_billing` com a possible contenidor plural. Reproducció: `php sif/tests/run-uc088-worker-recipient-aliases-no-db.php` amb classe original => **FAIL** en `PACK/root/recipients`; execució aturada a la primera asserció negativa.
+
+L'enduriment manté el mateix mètode `assertSupported`, els errors 409 previs i les rutes monoreceptor. Una llista única cobreix claus explícites antigues i àlies `recipients`, `pack_recipients`, `group_recipients`, `fiscal_recipients`, `billing_by_inscription`, `recipient_by_inscription` a tres ubicacions: arrel, `confirmed_pack_scope` o `confirmed_group_scope`, i `confirmed_billing`. Cap heurística dedueix receptors; no altera dades, invoices ni intents.
+
+**Entrades i errors:** callback Redsys verificat → intent i snapshot SIF → `SharedReceiptWorkerBridge::settle` → guard abans de `InvoiceService::settleSharedConfirmedReceipt`. Un mapa explícit no suportat causa **409** sense executar settlement fiscal/econòmic. Si Redsys ja ha confirmat el cobrament bancari, ha de quedar traça per conciliació, **sense segon CHARGE** ni factura errònia; el comportament de cua/ACK real resta pendent de prova. Import invàlid o estructura malformed manté la seva política de validació anterior, no s'inventa un estat nou.
+
+**Persistència / consumidors:** cap escriptura d'aquest canvi. Quan el flux suportat continua, segueix utilitzant `factura`, `factura_linia`, `factura_registres`, `payment_transaction`, `payment_allocation`, `fiscal_queue`, `SIF.fact_rels`, documents i projecció/outbox `WEB.fact_rels` amb els seus guards. Reintents postcommit de WEB/PDF/QR/AEAT/SMTP no tornen a facturar ni cobrar. La capacitat de fer N F1 i verificar visibilitat per receptor **no** prové d'aquest canvi.
+
+## Matriu de consolidació (revisada per aquest delta)
+
+| Peça | Estat a la base | Acció |
+| --- | --- | --- |
+| `SharedSingleRecipientWorkerBoundary.php` | Integrada via #962 (blob anterior indicat) | **Adaptat** en aquesta branca: només alias fail-closed |
+| `SharedReceiptWorkerBridge.php` | Integrada a main; invoca guard abans del settlement | **Ja consolidat**, sense edició |
+| `SharedReceiptFiscalDocumentReader.php` i `SharedReceiptFiscalDocuments.php` | Integrades via #962 | **Ja consolidat**, no són executor N F1 |
+| `PackMultiRecipientReceiptPartitionPlanner.php` | Integrat via #806, només planner | **Ja consolidat com a planner** |
+| `PackBillingConfirmationPolicy.php` | Main no conté tots els guards del draft #856 | **Pendent de promoció al front #856/#1099**; no duplicat aquí |
+| `web/DescompteAmic.php` | Codi canònic existent; PR #948 oberta i aparcada | **Pendent de determinar / aparcat**, no tocar |
+| `sif/tests/run-uc088-multiconcept-contract-no-db.php` i dossier 00 | Només PR #932 | **Pendent de promoció** al seu front; no reimplementar |
+| Dossier UC-088/02 i #961 | Dossier en PR #961, decisions ja conciliades a main per #1065 | **Pendent de reconciliació documental** sense duplicar |
+| Executor N F1/1 CHARGE, consentiment individual i fiscalitat | No acreditats a main | **Funcionalitat absent/pèndent d'integració**; no activar |
+
+`original/` i `codi-drive/` són fonts de contrast i **no són objecte de promoció** en aquest delta defensiu nou; la matriu d'origen comercial de l'auditoria #932 és històrica i cal revalidar SHA abans d'utilitzar-la per incorporar altres fitxers.
+
+## Proves i límits
+
+- **PASS local PHP 8.4.24, bloc pur reproduït amb blobs exactes:** `php -l` de la classe i del nou runner; 80/80 assercions PASS després de corregir, per PACK i GRUP, tres ubicacions, tretze àlies, més rutes monoreceptor. Blob de classe corregida: `a881ae167b723668b8f64fc31e580e5ac89eaf4d`; runner: `c67643acd45f0f5dabfd01d64cf3d6f962adaf60`. Amb el blob original, regressió **FAIL** reproduïda. Sense MySQL, xarxa ni dades personals.
+- Workflow actualitzat `.github/workflows/uc088-shared-worker-failclosed.yml` per lint i execució del nou runner. **CI GitHub no executat/acreditat** en aquesta anotació; no atribuir PASS als altres runners del workflow.
+- **NO EXECUTAT / ajornat:** suite completa amb checkout i autoload integral de totes les dependències, MySQL i locks/concurrència, HTTP, Redsys sandbox/callback i ACK, N F1/1 CHARGE, AEAT, QR/PDF, SMTP/outbox, DEV/PRE/PROD. La prova pura no habilita cap flag.
+- Cap merge, desplegament, FTP, migració de BD, activació de flags, canvi d'`original/` o `codi-drive/`. **UC-088 global encara NO-GO fiscal multireceptor**.
+
+## Dependències de titularitat aliena
+
+#856 (consentiment PACK i guards), #1099 (integració PACK/GRUP), #932 (regressió multiconcepte), #961 (dossier i abast, decisions ja a main), #948 (amics aparcat). Cap fitxer reservat d'aquestes PR s'edita; si s'integren canvis posteriors, confrontar aquests àlies amb el snapshot real congelat sense restaurar rutes antigues.
