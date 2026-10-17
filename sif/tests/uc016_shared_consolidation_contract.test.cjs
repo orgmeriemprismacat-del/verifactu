@@ -131,6 +131,11 @@ yes(groupAjax.includes("$identity['uuid_intent']") &&
 yes(groupStatusClient.includes("$request['uuid_intent'] = strtolower($uuidIntent)") &&
     groupStatusClient.includes("GROUP_STATUS_IDENTITY_INVALID"),
   'signed PAY status transport includes canonical immutable UUID');
+yes(groupStatusApi.includes("$maxBodyBytes = 4096;") &&
+    groupStatusApi.includes("file_get_contents('php://input', false, null, 0, $maxBodyBytes + 1)") &&
+    groupStatusApi.includes("error_log('GROUP_STATUS_API_FAIL kind='") &&
+    !groupStatusApi.includes('JsonResponse::fromThrowable($error)'),
+  'GRUP status body is size-bounded and public errors are redacted before HMAC/DB');
 yes(groupStatusApi.includes("['ds_order', 'idpag', 'uuid_intent']") &&
     groupStatusApi.includes('$intentUuid'),
   'SIF group-status HMAC endpoint accepts typed UUID identity');
