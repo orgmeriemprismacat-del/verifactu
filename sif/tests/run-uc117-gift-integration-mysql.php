@@ -37,7 +37,10 @@ try {
     if ($actualSchema !== 'sif_test') {
         throw new RuntimeException('UC117_MYSQL_TEST_SCHEMA_MISMATCH');
     }
-    $name = 'sif_tests:uc117-gift';
+    // Share the existing global sif_test advisory lock with other suites:
+    // fresh() TRUNCATEs test tables and must never run concurrently with
+    // run-pay-domain-tests.php --mysql or another authorized test runner.
+    $name = 'sif_tests:' . $actualSchema;
     $lock = $guardDb->prepare('SELECT GET_LOCK(?, 0)');
     $lock->execute([$name]);
     if ((int) $lock->fetchColumn() !== 1) {
