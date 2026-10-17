@@ -1,5 +1,13 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC128-MINIM-2026-10-16-01 · Receptor fiscal confirmat i geonormalització avançada posterior
+
+**Estat: ACORDADA NOMÉS LA PRIORITZACIÓ**, ratificada expressament per la responsable el 16/10/2026 («em sembla perfecte»). Abans de congelar un snapshot d'intenció/factura, identificar i confirmar les dades fiscals necessàries del receptor real, mantenir pagador i receptor separats, i preservar la immutabilitat de `DS_ORDER`, `BILLING_*` i PDF. **La manca d'un servei postal extern país–CP–població no bloqueja per si sola el desenvolupament actual**. La normalització geogràfica, font versionada, propostes i gestió/propagació de discrepàncies són una fase posterior **AJORNADA EXPRESSAMENT**; no autoritza completar camps obligatoris per inferència ni presentar una adreça no verificada com a validada. **SUPERADA PARCIALMENT** només la premissa antiga que feia un normalitzador geogràfic extern precondició universal.
+
+**PENDENT VALIDACIÓ FISCAL / DECISIÓ:** requisits precisos per país i tipus de factura (inclòs CP no-ES), admissibilitat i classificació internacional `NIF/IDOtro` (gate OFF), criteris de discrepància postal coneguda, permisos de confirmació i cobertura plurireceptor. La decisió no habilita N factures per 1 CHARGE, ni elimina el guard fail-closed de #856/#962.
+
+**Traçabilitat i estat independent:** [document DEC completa](DEC-UC128-MINIM-2026-10-16-01.md); [dossier UC-128/14](../../documentacio/04-casos-us/UC-128/14-tipat-pagador-coordinacio-pack-i-evidencia-2026-10-17.md); [extracte històric de l'antic registre de branca](../../documentacio/04-casos-us/UC-128/15-extracte-historic-registre-2026-10-17.md). **DOCUMENTAT / IMPLEMENTAT EN PR #945**, amb dependència de confirmador PACK #1006 i transport/operador #852/#944 i identificació #942; **NO INTEGRAT A MAIN, NO VERIFICAT E2E, NO DESPLEGAT**. Els 239 PASS purs de #945 tenen dependències sintètiques delimitades i no proven MySQL/HTTP/Redsys/XML/AEAT. La integració posterior requereix comparar de nou els SHA, les decisions de main i els tests abans de qualsevol GO.
+
 ## 2026-10-17 · Conciliació de decisions aprovades UC-069, UC-087 i UC-088
 
 **Conciliació documental additiva sobre main@317227afd4fd13697b0b879838a5ec6f98861fbf.** Es preserva íntegrament el registre anterior; les decisions originàries de #944, #942 i #961 queden indexades a main sense considerar fusionades les PR funcionals ni aprovar noves classificacions fiscals.
@@ -11,16 +19,6 @@
 - [DEC-UC098-LLIBRES-CIRCUIT-HISTORIC-2026-10-16-01](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md): **FET CONFIRMAT.** Llibres de societat diferent i venda cessada; preservar factura i documentació històrica, nova venda mixta fora de l'abast operatiu actual.
 
 **Estat separat:** DOCUMENTAT a main; implementació de cada circuit segons PR; tests d'entorn, AEAT, Redsys, SMTP, MySQL i fiscalitat internacional NO acreditats aquí. No s'ha activat cap gate, fet cap DDL ni autoritzat cap desplegament per aquesta conciliació.
-
-
-## 2026-10-16 · DEC-UC128-MINIM-2026-10-16-01 · Receptor fiscal confirmat i geonormalització avançada posterior
-
-**Estat: ACORDADA NOMÉS LA PRIORITZACIÓ**, ratificada expressament per la responsable el 16/10/2026 («em sembla perfecte»). Abans de congelar un snapshot d'intenció/factura, identificar i confirmar les dades fiscals necessàries del receptor real, mantenir pagador i receptor separats, i preservar la immutabilitat de `DS_ORDER`, `BILLING_*` i PDF. **La manca d'un servei postal extern país–CP–població no bloqueja per si sola el desenvolupament actual**. La normalització geogràfica, font versionada, propostes i gestió/propagació de discrepàncies són una fase posterior **AJORNADA EXPRESSAMENT**; no autoritza completar camps obligatoris per inferència ni presentar una adreça no verificada com a validada. **SUPERADA PARCIALMENT** només la premissa antiga que feia un normalitzador geogràfic extern precondició universal.
-
-**PENDENT VALIDACIÓ FISCAL / DECISIÓ:** requisits precisos per país i tipus de factura (inclòs CP no-ES), admissibilitat i classificació internacional `NIF/IDOtro` (gate OFF), criteris de discrepància postal coneguda, permisos de confirmació i cobertura plurireceptor. La decisió no habilita N factures per 1 CHARGE, ni elimina el guard fail-closed de #856/#962.
-
-**Traçabilitat i estat independent:** [document DEC completa](DEC-UC128-MINIM-2026-10-16-01.md); [dossier UC-128/14](../../documentacio/04-casos-us/UC-128/14-tipat-pagador-coordinacio-pack-i-evidencia-2026-10-17.md); [extracte històric de l'antic registre de branca](../../documentacio/04-casos-us/UC-128/15-extracte-historic-registre-2026-10-17.md). **DOCUMENTAT / IMPLEMENTAT EN PR #945**, amb dependència de confirmador PACK #1006 i transport/operador #852/#944 i identificació #942; **NO INTEGRAT A MAIN, NO VERIFICAT E2E, NO DESPLEGAT**. Els 239 PASS purs de #945 tenen dependències sintètiques delimitades i no proven MySQL/HTTP/Redsys/XML/AEAT. La integració posterior requereix comparar de nou els SHA, les decisions de main i els tests abans de qualsevol GO.
-
 
 ## 2026-10-16 · Denegació USOC: oferta ordinària o Alumne PrisMa
 
@@ -69,6 +67,10 @@
 
 
 ## 2026-10-16 · Recuperació UC-112 amb nou intent bancàriament verificat
+
+
+**ESTAT D'IMPLEMENTACIÓ ACTUALITZAT · 17/10/2026 (SUPERADA PER PR #1077):** la [PR #1077](https://github.com/orgmeriemprismacat-del/verifactu/pull/1077) s'ha **FUSIONAT** com a `main@66495067d3dc8b65868de3b5e1a017ceb46eca06`. Codi UC-112 implementat en els serveis de GRUP, PACK, creador genèric, retirada bancàriament verificada i les dependències PAY/SIF (manifest 908 SIF/124 WEB/653 runtime); preserva la decisió «Nou intent verificat» sense ampliar-la. Queden expressament **NO EXECUTADES** les proves d'entorn, MySQL de dues sessions, Redsys/banc real, cobrament/AEAT, paquet físic i desplegament; la migració continua preparada però no aplicada. GitHub Actions és avariat i no és criteri de validació. **SUPERADA PER aquest registre** només l'afirmació històrica «implementació en branca» de l'apartat següent, no les decisions bancàries ni els pendents de prova. [Dossier d'implementació main UC-112/42](../../documentacio/04-casos-us/UC-112/42-integracio-codi-main-2026-10-17.md).
+
 
 [DEC-UC112-RENEWAL-2026-10-16-01](DEC-UC112-RENEWAL-2026-10-16-01.md): Meriem selecciona «Nou intent verificat»: reemissió només després de comprovació bancària expressa d'absència de cobrament. Retirada auditada de l'ordre caducada, preservant snapshot i matrícula; la nova ordre passa pel checkout habitual. Executor privat CURS/USOC sense factura i extensió GRUP/PACK amb saldo fiscal bloquejat i factures/cobraments previs preservats (#1001, connexions #852/#856), amb evidència de tancament bancari definitiu; cap renovació per simple silenci del callback. Implementació en branca, migració preparada/no aplicada i proves d'entorn diferides. [Recorregut inicial](../../documentacio/04-casos-us/UC-112/23-estat-i-renovacio-verificada-2026-10-16.md) · [extensió GRUP/PACK](../../documentacio/04-casos-us/UC-112/24-recuperacio-grup-pack-2026-10-16.md).
 
