@@ -20,6 +20,10 @@ const required = Object.freeze({
     'sif/src/Repository/TemporalCourseSnapshotReader.php',
     'sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php',
     'sif/src/Repository/TemporalCourseStackedSnapshotReader.php',
+    'sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php',
+  ],
+  governance: [
+    '00-control/01-governanca/DEC-UC020C-2026-10-17-02.md',
   ],
   schema: [
     'web/database/migrations/2026_10_16_course_enrollment_temporal_snapshot.sql',
