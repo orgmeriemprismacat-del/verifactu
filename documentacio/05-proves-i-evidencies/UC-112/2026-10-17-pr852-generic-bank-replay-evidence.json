@@ -1,0 +1,84 @@
+{
+  "schema": "uc112_generic_duplicate_replay_bank_custody/v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 852,
+  "owner_branch": "feat/f03-school-assumption-atomic-guard-20261014",
+  "owner_head": "2215dacdbd8ae9cb6ac1bc343182e4e9d9681cd9",
+  "main_at_start": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "approved_decision": "DEC-UC112-RENEWAL-2026-10-16-01; no reemission without final bank closure proof; reuse is not retirement",
+  "production": {
+    "path": "sif/src/Service/RedsysPaymentIntentService.php",
+    "before_blob": "93f879c02d7b0eee68340fadcd65c004bb42fe1c",
+    "after_blob": "59b4b040c4223ea6b3fa5470c35f7b19957380a7",
+    "commit": "e328dd2d31b219de1d622166fc3635b2db5c64bd",
+    "paths": [
+      "normal findByDsOrder existing PENDING -> fresh locked current read",
+      "duplicate MySQL errno=1062 -> fresh locked current read of winning DS_ORDER"
+    ],
+    "requirements": [
+      "literal DS_ORDER and immutable snapshot/money/currency/terminal/source",
+      "strict SQL NULL historical EXPIRES_AT with invalid/expired rejection",
+      "already existing F03 school guard remains",
+      "DB transaction per isolated replay, no nested commit when caller owns transaction",
+      "check signed callback evidence, notifications, money transaction, external claim, queued job",
+      "throw on missing custody schema",
+      "only return idempotency_reused after all five bank checks"
+    ],
+    "alternative_scenarios": "new intent creation path unchanged; no payment/AEAT/CHARGE created by guard"
+  },
+  "versioned_tests": {
+    "source": "sif/tests/run-uc112-generic-bank-custody-replay-no-db.php",
+    "source_blob": "7cf0334bc7fbd1b937abe4cf38262b717a4220f9",
+    "commit": "2215dacdbd8ae9cb6ac1bc343182e4e9d9681cd9",
+    "expected_assertions": 29,
+    "scope": "original full create method with real repository and PDO synthetic; dev/test flag only within test process, restored; no actual bank/DB",
+    "workflow": ".github/workflows/uc112-generic-null-expiry.yml",
+    "workflow_blob": "e6991c825576e9a6fdc720772b61cd6d02625ac3",
+    "php_matrix": [
+      "8.2",
+      "8.4"
+    ],
+    "full_test_run": "NOT EXECUTED in this session"
+  },
+  "executed_local": {
+    "runtime": "PHP 8.4.24",
+    "method": "Manual reproduction of reuseExistingIntent and assertNoBankEvidenceForReuse with fake PDO, NOT byte-identical full owner service or versioned original test",
+    "lint": "PASS",
+    "pass": 17,
+    "fail": 0,
+    "checks": "current locked read, 5 sources, 5 independent blockers, commit/rollback owner semantics, missing schema, REVIEW and duplicate key not belonging to DS_ORDER",
+    "not_certified": "original full create() 29-case runner and PHP8.2 checkout"
+  },
+  "executed_static": {
+    "checks": "21/21 across owner #856 and #852; 11 specific generic controls",
+    "real_source_blob_verified": true,
+    "pass": 11,
+    "fail": 0,
+    "source_refs": [
+      "sif/src/Service/RedsysPaymentIntentService.php@59b4b040c4223ea6b3fa5470c35f7b19957380a7",
+      "sif/tests/run-uc112-generic-bank-custody-replay-no-db.php@7cf0334bc7fbd1b937abe4cf38262b717a4220f9"
+    ]
+  },
+  "not_executed": [
+    "original 29-case full class runner in complete checkout",
+    "MySQL duplicate-key race with two sessions",
+    "Redsys signed callbacks, bank evidence retrieval",
+    "CURS/USOC/GRUP/PACK whole route and worker",
+    "invoice/CHARGE/AEAT/SMTP/PDF",
+    "deployment, hosting, migration, flags"
+  ],
+  "states": {
+    "implemented_owner_branch": true,
+    "integrated_main": false,
+    "proven_full_runtime": false,
+    "deploy": false
+  },
+  "actions": {
+    "merge": false,
+    "ddl": false,
+    "flags": false,
+    "ftp": false,
+    "bank": false
+  }
+}

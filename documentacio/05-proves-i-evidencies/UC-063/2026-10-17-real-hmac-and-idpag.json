@@ -1,0 +1,65 @@
+{
+  "uc": "UC-063",
+  "date": "2026-10-17",
+  "latest_main_at_start": "c0f89f37e07c8784fd18b080a992276b56eab98a",
+  "front": "Signed course-intent HTTP boundary and canonical HMAC/IDPAG validation",
+  "source_sha": {
+    "authenticator": "sif/src/Service/InternalApiAuthenticator.php@332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
+    "intent_endpoint": "sif/public/api/redsys/course-intent.php@8e69e167f7a1c452c6b13c8667bc4d9889d587ce",
+    "canonical_idpag_owner": "sif/src/Service/RedsysCoursePaymentStatusService.php@9382c59182d32a516ba325e37f96e893ac961d36",
+    "hmac_runner": "sif/tests/run-uc063-real-hmac-no-db.php@50206ca5c4abbda226c9806a1d87d5374a199098",
+    "idpag_runner": "sif/tests/run-uc063-course-intent-idpag-no-db.php@76b3158c324fcf81c6693d5b236d4665bbbbbcae"
+  },
+  "executed_local": [
+    {
+      "command": "php -d date.timezone=UTC sif/tests/run-uc063-real-hmac-no-db.php",
+      "php": "8.4.24",
+      "pass": 16,
+      "fail": 0,
+      "stdout_sha256": "bc3d0a65f2a74a0c8c2f043c0e801678dbaf92f2f46200c1b340e57f236710b6"
+    },
+    {
+      "command": "php -d date.timezone=Europe/Madrid sif/tests/run-uc063-real-hmac-no-db.php",
+      "php": "8.4.24",
+      "pass": 16,
+      "fail": 0,
+      "stdout_sha256": "bc3d0a65f2a74a0c8c2f043c0e801678dbaf92f2f46200c1b340e57f236710b6"
+    },
+    {
+      "command": "php -d date.timezone=Asia/Tokyo sif/tests/run-uc063-real-hmac-no-db.php",
+      "php": "8.4.24",
+      "pass": 16,
+      "fail": 0,
+      "stdout_sha256": "bc3d0a65f2a74a0c8c2f043c0e801678dbaf92f2f46200c1b340e57f236710b6"
+    },
+    {
+      "command": "php sif/tests/run-uc063-course-intent-idpag-no-db.php",
+      "pass": 24,
+      "fail": 0,
+      "limitation": "Executed against exact endpoint source and a local reproduction of the status service's static IDPAG method (not complete status class); the repository runner itself will load the actual complete class when run in a checkout."
+    }
+  ],
+  "lint": [
+    "PHP 8.4.24: source endpoint 8e69e167f7a1c452c6b13c8667bc4d9889d587ce PASS and Git blob exact",
+    "PHP 8.4.24: real HMAC runner 50206ca5c4abbda226c9806a1d87d5374a199098 PASS and Git blob exact",
+    "PHP 8.4.24: IDPAG 24-case runner 76b3158c324fcf81c6693d5b236d4665bbbbbcae PASS"
+  ],
+  "test_contract": "Real canonical InternalApiAuthenticator HMAC-SHA256 and sign/verify with dummy PDO + in-memory nonce claim; genuine auth against synthetic secret, no bank. IDPAG endpoint uses existing canonical status parser before any legacy connection; full class not executed locally in this isolated IDPAG suite.",
+  "not_executed": [
+    "new expanded existing HTTP runner with five IDPAG cases, after latest edit",
+    "full canonical status class IDPAG runner directly from original checkout",
+    "real PDO-backed InternalApiRequestRepository::claim and replay uniqueness in MySQL",
+    "full HMAC over HTTPS between real PAY and SIF",
+    "Redsys sandbox signed callback, worker settlement, outbox and billing",
+    "mysql 8 concurrent transaction/race tests and physical schema queries",
+    "SMTP, documents, AEAT, preproduction, migration, flags, FTP, deployment",
+    "GitHub Actions workflow steps (CI infrastructure known unreliable)"
+  ],
+  "status": "CANDIDATE_CODE_AND_PARTIAL_NATIVE_OFFLINE_TESTS_ONLY; NO_MERGE_NO_DEPLOY; UC_GLOBAL_NOT_COMPLETE",
+  "dependency_owners": [
+    "#852 genérico dsOrder/IDPAG",
+    "#996 CURS positiveInt and UC116/019",
+    "#955 README",
+    "#976 status reader historical overlap"
+  ]
+}

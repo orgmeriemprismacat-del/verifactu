@@ -25,7 +25,7 @@ final class GroupSchoolTakeoverPreviewService
         $sifDb->beginTransaction();
         try {
             $locked = (new GroupSchoolTakeoverLockedSnapshotReader())->read(
-                $sifDb, $uuidOperation, $idpag
+                $sifDb, $uuidOperation, $idpag, true
             );
             $proposal = (new GroupSchoolPayerTakeoverPolicy())->prepare(
                 $locked, $trustedAdministrativeDecision
