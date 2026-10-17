@@ -1,0 +1,122 @@
+'use strict';
+// UC-020d: inspection-only gate for reconciling #978 (ACUM calculation +
+// immutable double snapshot) with #1052 (atomic claim) and PAY/SIF.
+// DO NOT use this static gate as approval to flip flags, migrate, merge, or
+// process a payment. It diagnoses missing source and wiring without writing.
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+
+const required = Object.freeze({
+  owner_web: [
+    'web/inc/CoursePromotionSequentialQuote.php',
+    'web/inc/CourseTemporalPromotionProof.php',
+    'web/inc/CourseTemporalPromotionEnrollment.php',
+    'web/inc/CourseTemporalStackedEvidence.php',
+    'web/inc/CourseTemporalStackedSnapshotEnrollment.php',
+  ],
+  owner_sif: [
+    'sif/src/Repository/TemporalCourseSnapshotPolicy.php',
+    'sif/src/Repository/TemporalCourseSnapshotReader.php',
+    'sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php',
+    'sif/src/Repository/TemporalCourseStackedSnapshotReader.php',
+  ],
+  schema: [
+    'web/database/migrations/2026_10_16_course_enrollment_temporal_snapshot.sql',
+    'web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql',
+  ],
+  offline_tests: [
+    'web/tests/uc020c_sequential_quote_offline_test.php',
+    'web/tests/uc020c_stacked_writer_mysqli_offline_test.php',
+    'sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php',
+    'sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php',
+  ],
+});
+const manifestRuntime = [
+  'inc/CoursePromotionSequentialQuote.php',
+  'inc/CourseTemporalPromotionProof.php',
+  'inc/CourseTemporalPromotionEnrollment.php',
+  'inc/CourseTemporalStackedEvidence.php',
+  'inc/CourseTemporalStackedSnapshotEnrollment.php',
+];
+function inspect(read, exists) {
+  const missingSources = [];
+  for (const [group, files] of Object.entries(required)) {
+    for (const p of files) {
+      if (!exists(p)) missingSources.push(group + ':' + p);
+    }
+  }
+  const blockers = [];
+  const webWriter = read('web/ajax/enviarInscripcio.php');
+  const webCouponGuard = read('web/inc/CourseRegistrationPromotionGuard.php');
+  const sifRepo = read('sif/src/Repository/LegacyCourseSnapshotRepository.php');
+  const sifGuard = read('sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php');
+  const deployment = read('sif/config/pay-domain-deployment.json');
+  if ([webWriter, webCouponGuard, sifRepo, sifGuard, deployment].some(x => x === null)) {
+    blockers.push('CORE_RUNTIME_OR_MANIFEST_UNREADABLE');
+  }
+  const claim = webWriter?.indexOf('CourseRegistrationPromotionGuard::claimUnique(') ?? -1;
+  const pair = webWriter?.indexOf('CourseTemporalStackedSnapshotEnrollment::insertPair(') ?? -1;
+  const commit = webWriter?.indexOf('$connexio->commitTransaction();') ?? -1;
+  const begin = webWriter?.indexOf('$connexio->beginTransaction();') ?? -1;
+  if (!(begin >= 0 && claim > begin && pair > claim && commit > pair)) {
+    blockers.push('WEB_COMPOSITE_NOT_WRITTEN_AFTER_CAS_BEFORE_COMMIT');
+  }
+  // A checked-in immutable quote without an *accepted* ACUM=1 row and the
+  // CAS locking reread is not authorization to change checkout behaviour.
+  if (!webCouponGuard?.includes('COURSE_PROMOTION_STACKED_CAS_VALIDATED')
+    || !webCouponGuard.includes('FOR UPDATE')) {
+    blockers.push('WEB_ACUM1_CAS_CONTRACT_NOT_INTEGRATED');
+  }
+  if (!sifRepo?.includes('TemporalCourseStackedSnapshotReader')
+    || !sifRepo.includes('TemporalCourseStackedSnapshotPolicy::fromRows')) {
+    blockers.push('SIF_COMPOSITE_READER_NOT_ROUTED');
+  }
+  // The existing guard rejects components. Require an explicit trusted-source
+  // check from the eventual integration before permitting composed discount lines.
+  if (!sifGuard?.includes('assertTrustedStackedComponents(')) {
+    blockers.push('SIF_TRUSTED_COMPOSITE_FISCAL_GUARD_NOT_INTEGRATED');
+  }
+  let manifest;
+  try { manifest = JSON.parse(deployment ?? ''); }
+  catch { blockers.push('RELEASE_MANIFEST_INVALID'); }
+  if (manifest) {
+    const entries = [...(manifest.webFiles || []), ...(manifest.webRuntimeFiles || [])];
+    for (const runtime of manifestRuntime) {
+      if (entries.filter(v => v === runtime).length !== 1) {
+        blockers.push('MANIFEST_DEPENDENCY_NOT_ONCE:' + runtime);
+      }
+    }
+  }
+  if (webWriter?.includes("putenv('WEB_COURSE_STACKED")
+    || sifRepo?.includes("putenv('SIF_COURSE_STACKED")) {
+    blockers.push('ILLEGAL_IMPLICIT_FLAG_ACTIVATION');
+  }
+  return {
+    uc: 'UC-020d',
+    target: 'ACUM=1 two-component frozen checkout and fiscal read',
+    code_ready: missingSources.length === 0 && blockers.length === 0,
+    environment_verified: false,
+    flags_activated: false,
+    missing_sources: missingSources,
+    blockers,
+  };
+}
+function run(argv, io = { stdout: console.log, stderr: console.error }) {
+  const strict = argv.length === 1 && argv[0] === '--require-integrated';
+  if (!(argv.length === 0 || strict)) {
+    io.stderr('UC020d integration gate: use no options or --require-integrated');
+    return 2;
+  }
+  const read = p => {
+    try { return fs.readFileSync(path.join(root, p), 'utf8'); }
+    catch { return null; }
+  };
+  const exists = p => fs.existsSync(path.join(root, p));
+  const result = inspect(read, exists);
+  io.stdout(JSON.stringify(result, null, 2));
+  // Merely having matching source does not certify a live environment.
+  return strict && !result.code_ready ? 2 : 0;
+}
+module.exports = { inspect, run, required, manifestRuntime };
+if (require.main === module) process.exitCode = run(process.argv.slice(2));
