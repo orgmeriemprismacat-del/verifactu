@@ -162,6 +162,9 @@ $guard = is_string($cli) ? strpos($cli, "if (!\$checks['environment_not_producti
 $connect = is_string($cli) ? strpos($cli, 'ConnectionFactory::make($config)') : false;
 $check($guard !== false && $connect !== false && $guard < $connect,
     'Production guard exits before any SIF database connection');
+$check(is_string($cli) && str_contains($cli,
+    "['development', 'test', 'testing', 'preproduction', 'local']"),
+    'Unknown environment names cannot bypass production preflight denial');
 
 printf("UC069 evidence schema preflight: %d PASS / %d FAIL (no database)\n", $pass, $fail);
-exit($pass === 14 && $fail === 0 ? 0 : 1);
+exit($pass === 15 && $fail === 0 ? 0 : 1);
