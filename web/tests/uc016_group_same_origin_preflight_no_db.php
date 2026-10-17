@@ -23,7 +23,7 @@ $test = static function (string $name, array $fields, bool $allowed) use (&$pass
         if (!$allowed) throw new LogicException('foreign request accepted');
         ++$pass;
     } catch (RuntimeException $e) {
-        if ($allowed || !in_array($e->getMessage(), [
+        if ($allowed || $e->getCode() !== 403 || !in_array($e->getMessage(), [
             'GROUP_RETURN_HOST_INVALID', 'GROUP_RETURN_ORIGIN_INVALID',
         ], true)) {
             ++$fail;
