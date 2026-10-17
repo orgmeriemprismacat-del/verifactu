@@ -25,6 +25,8 @@ const tests = [
   ['event proof requires causation key', proof.includes('hash_equals($causationId')],
   ['event proof requires successful event', proof.includes("($event['RESULT'] ?? '')") && proof.includes("'SUCCESS'")],
   ['event proof validates consumed timestamp and operation', proof.includes("$entitlement['CONSUMED_AT']") && proof.includes("$event['UUID_OPERATION']")],
+  ['GIFT replay event proof runs in transaction and uses current-read lock',
+    /private function findEquivalentEvent\([\s\S]*?GiftEntitlementTransitionGuard::requireTransaction\(\$db\)[\s\S]*?LIMIT 2 FOR UPDATE/.test(repo)],
   ['duplicate action+causation events cannot pass as single replay',
     repo.includes('ORDER BY RECORDED_AT DESC LIMIT 2')
       && repo.includes('$rows = $stmt->fetchAll(\\PDO::FETCH_ASSOC);')
