@@ -35,25 +35,83 @@ namespace Prisma\Sif\Database {
         }
         public static function makeLegacy(array $config): \PDO {
             ++self::$legacyCalls;
+            if (in_array(\getenv('UC063_INTENT_CASE'), ['valid-course', 'valid-maxbody'], true)) return new TestPdo();
             throw new \PDOException('legacy:password=TEST_SECRET_DO_NOT_LEAK');
         }
     }
 }
-namespace Prisma\Sif\Repository { final class InternalApiRequestRepository {} }
+namespace Prisma\Sif\Repository { 
+    final class InternalApiRequestRepository {}
+    final class RedsysPaymentIntentRepository { public function __construct(mixed ...$args) {} }
+    final class LegacyCourseSnapshotRepository { public function __construct(mixed ...$args) {} }
+    final class LegacyPrismaStudentHistoryRepository { public function __construct(mixed ...$args) {} }
+}
+namespace Prisma\Sif\Domain {
+    final class UuidGenerator { public function __construct(mixed ...$args) {} }
+    final class PrismaStudentDiscountPolicy { public function __construct(mixed ...$args) {} }
+}
+
 namespace Prisma\Sif\Service {
+    final class RedsysPaymentIntentService { public function __construct(mixed ...$args) {} }
+    final class RedsysDsOrderGenerator { public function __construct(mixed ...$args) {} }
+    final class PrismaStudentCourseCheckoutService { public function __construct(mixed ...$args) {} }
+    final class LegacyPrismaStudentPriceSnapshotResolver { public function __construct(mixed ...$args) {} }
+    final class LegacyUsocPriceSnapshotResolver { public function __construct(mixed ...$args) {} }
+    final class LegacyUsocInvoicePayloadBuilder { public function __construct(mixed ...$args) {} }
+    final class UsocCommercialStager { public function __construct(mixed ...$args) {} }
+    final class RedsysCoursePaymentIntentService {
+        public static array $lastInput = [];
+        public static int $lastTtl = 0;
+        public function __construct(mixed ...$args) {}
+        public function createForPayCheckout(\PDO $sifDb, \PDO $legacyDb, array $input, int $ttl): array {
+            self::$lastInput = $input; self::$lastTtl = $ttl;
+            return ['ds_order' => '2026PAY123', 'idpag' => 42,
+                'expected_amount' => (string) ($input['requested_amount'] ?? ''), 'status' => 'PENDING'];
+        }
+    }
     final class InternalApiAuthenticator {
+        public static int $calls = 0;
         public function __construct(mixed ...$args) {}
         public function authenticate(mixed ...$args): array {
+            ++self::$calls;
             return match (\getenv('UC063_INTENT_CASE')) {
                 'unauthorized' => throw \Prisma\Sif\Exception\SifException::unauthorized('Invalid internal signature'),
                 'unexpected-auth' => throw new \RuntimeException('AUTH_SECRET_TEST_SECRET_DO_NOT_LEAK'),
                 'forbidden' => ['roles' => ['OTHER']],
-                default => ['roles' => ['PAYMENT_CHANNEL']],
+                default => ['roles' => ['PAYMENT_CHANNEL'], 'actor_id' => 'signed-operator'],
             };
         }
     }
 }
 namespace {
+    /** Simulate PHP input stream in CLI without a network server or real database. */
+    final class Uc063SignedInputStream {
+        public static string $payload = '';
+        public static int $read = 0;
+        private int $cursor = 0;
+        public function stream_open(string $path, string $mode, int $options, ?string &$opened_path): bool {
+            $this->cursor = 0;
+            return $path === 'php://input';
+        }
+        public function stream_read(int $length): string {
+            $chunk = substr(self::$payload, $this->cursor, $length);
+            $this->cursor += strlen($chunk);
+            self::$read += strlen($chunk);
+            return $chunk;
+        }
+        public function stream_eof(): bool { return $this->cursor >= strlen(self::$payload); }
+        public function stream_tell(): int { return $this->cursor; }
+        public function stream_seek(int $offset, int $whence = SEEK_SET): bool {
+            if ($whence !== SEEK_SET) return false;
+            $this->cursor = $offset;
+            return true;
+        }
+        public function stream_stat(): array { return ['size' => strlen(self::$payload)]; }
+    }
+    if (!stream_wrapper_unregister('php') || !stream_wrapper_register('php', Uc063SignedInputStream::class)) {
+        fwrite(STDERR, '[FAIL] Cannot provide in-memory signed input stream' . PHP_EOL);
+        exit(2);
+    }
     if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
     $original = __DIR__ . '/../public/api/redsys/course-intent.php';
     $source = file_get_contents($original);
@@ -90,6 +148,9 @@ namespace {
         ['forbidden', 'POST', 403, 'PAYMENT_CHANNEL role is required'],
         ['invalid-json', 'POST', 422, 'Invalid JSON'],
         ['unexpected-auth', 'POST', 500, 'REDSYS_COURSE_INTENT_UNAVAILABLE'],
+        ['over-limit', 'POST', 400, 'Invalid request body'],
+        ['valid-course', 'POST', 200, ''],
+        ['valid-maxbody', 'POST', 200, ''],
     ];
     $passed = $failed = 0;
     ob_start();
@@ -102,19 +163,46 @@ namespace {
                 file_put_contents($autoload, '<?php throw new \RuntimeException("BOOTSTRAP_TEST_SECRET_DO_NOT_LEAK");');
             }
             if ($name === 'invalid-config') file_put_contents($fixtureConfigFile, '<?php return "bad config";');
+            $input = ['idpag' => 42, 'requested_amount' => '37.50', 'terminal' => '001',
+                'billing_confirmation' => ['payer' => ['name' => 'Example'], 'consent' => true]];
+            if ($name === 'valid-maxbody') {
+                $prefix = json_encode($input, JSON_THROW_ON_ERROR);
+                $input['padding'] = str_repeat('z', 65536 - strlen($prefix) - strlen(',"padding":""'));
+            }
+            Uc063SignedInputStream::$payload = match ($name) {
+                'valid-course', 'valid-maxbody' => json_encode($input, JSON_THROW_ON_ERROR),
+                'over-limit' => str_repeat('x', 65538),
+                default => '',
+            };
+            Uc063SignedInputStream::$read = 0;
             putenv('UC063_INTENT_CASE=' . $name);
             $_SERVER['REQUEST_METHOD'] = $method;
             \Prisma\Sif\Database\ConnectionFactory::$legacyCalls = 0;
+            \Prisma\Sif\Service\InternalApiAuthenticator::$calls = 0;
+            \Prisma\Sif\Service\RedsysCoursePaymentIntentService::$lastInput = [];
             http_response_code(200);
             ob_start();
             try { require $entry; $body = (string) ob_get_clean(); }
             catch (\Throwable $exception) { ob_end_clean(); $body = 'UNCAUGHT:' . $exception->getMessage(); }
             $decoded = json_decode($body, true);
+            $positive = in_array($name, ['valid-course', 'valid-maxbody'], true);
+            $expectedPayload = $positive
+                ? ['ok' => true, 'intent' => ['ds_order' => '2026PAY123', 'idpag' => 42,
+                    'expected_amount' => '37.50', 'status' => 'PENDING']]
+                : ['ok' => false, 'error' => $expectedError];
             $okay = http_response_code() === $expectedStatus
-                && $decoded === ['ok' => false, 'error' => $expectedError]
+                && $decoded === $expectedPayload
                 && !str_contains($body, 'TEST_SECRET_DO_NOT_LEAK')
                 && !str_contains($body, $root)
-                && \Prisma\Sif\Database\ConnectionFactory::$legacyCalls === 0;
+                && ($positive
+                    ? (\Prisma\Sif\Database\ConnectionFactory::$legacyCalls === 1
+                        && (\Prisma\Sif\Service\RedsysCoursePaymentIntentService::$lastInput['created_by'] ?? null) === 'signed-operator'
+                        && (\Prisma\Sif\Service\RedsysCoursePaymentIntentService::$lastInput['requested_amount'] ?? null) === '37.50'
+                        && \Prisma\Sif\Service\RedsysCoursePaymentIntentService::$lastTtl === 1800
+                        && Uc063SignedInputStream::$read === strlen(Uc063SignedInputStream::$payload))
+                    : \Prisma\Sif\Database\ConnectionFactory::$legacyCalls === 0)
+                && ($name !== 'over-limit' || (Uc063SignedInputStream::$read >= 65537
+                    && \Prisma\Sif\Service\InternalApiAuthenticator::$calls === 0));
             echo ($okay ? '[PASS] ' : '[FAIL] ') . $name . PHP_EOL;
             $okay ? ++$passed : ++$failed;
         }
@@ -126,6 +214,7 @@ namespace {
         $structural ? ++$passed : ++$failed;
     } finally {
         putenv('UC063_INTENT_CASE');
+        stream_wrapper_restore('php');
         foreach ([$entry, $autoload, $fixtureConfigFile] as $file) if (is_file($file)) unlink($file);
         foreach ([$pay, dirname($pay), dirname(dirname($pay)), $src, $configDir, $root . '/sif', $root] as $dir) {
             if (is_dir($dir)) rmdir($dir);
