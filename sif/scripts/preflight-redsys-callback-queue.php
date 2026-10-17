@@ -46,6 +46,8 @@ $checks = [
     'redsys_callback_queue_columns' => false,
     'redsys_callback_queue_unique_notification' => false,
     'redsys_callback_queue_due_index' => false,
+    'redsys_callback_queue_fk_notification' => false,
+    'redsys_callback_queue_fk_intent' => false,
 ];
 $errors = [];
 
@@ -123,6 +125,36 @@ try {
         }
         if (array_slice($columns, 0, 2) === ['STATUS', 'AVAILABLE_AT']) {
             $checks['redsys_callback_queue_due_index'] = true;
+        }
+    }
+
+    // Both references are structural guards against orphan jobs, not
+    // assertions that any callback has been fiscally or academically settled.
+    $foreignKeyCheck = $db->prepare(
+        "SELECT COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+         FROM information_schema.KEY_COLUMN_USAGE
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND BINARY TABLE_NAME = BINARY ?
+           AND REFERENCED_TABLE_SCHEMA = DATABASE()"
+    );
+    $foreignKeyCheck->execute(['redsys_callback_queue']);
+    $references = $foreignKeyCheck->fetchAll(\PDO::FETCH_ASSOC);
+    $foreignKeyCheck->closeCursor();
+    if (!is_array($references)) {
+        throw new \RuntimeException('REDSYS_PREFLIGHT_FOREIGN_KEY_METADATA_UNAVAILABLE');
+    }
+    foreach ($references as $reference) {
+        if (($reference['COLUMN_NAME'] ?? null) === 'NOTIFICATION_ID'
+            && ($reference['REFERENCED_TABLE_NAME'] ?? null) === 'redsys_notifications'
+            && ($reference['REFERENCED_COLUMN_NAME'] ?? null) === 'ID'
+        ) {
+            $checks['redsys_callback_queue_fk_notification'] = true;
+        }
+        if (($reference['COLUMN_NAME'] ?? null) === 'UUID_INTENT'
+            && ($reference['REFERENCED_TABLE_NAME'] ?? null) === 'redsys_payment_intent'
+            && ($reference['REFERENCED_COLUMN_NAME'] ?? null) === 'UUID_INTENT'
+        ) {
+            $checks['redsys_callback_queue_fk_intent'] = true;
         }
     }
 } catch (Throwable $exception) {
