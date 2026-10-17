@@ -88,5 +88,15 @@
     "Redsys and callback bank proof",
     "AEAT, PDF/QR, mail and DEV/PRE/PROD"
   ],
-  "changes_disallowed": "No merge, deployment, FTP, migrations, flag activation or write to real data."
+  "changes_disallowed": "No merge, deployment, FTP, migrations, flag activation or write to real data.",
+  "owner_after_report": {
+    "observed_at": "2026-10-17",
+    "pull_request": 852,
+    "head_commit": "9115e92e6ddbd519e328072afe9ead815d137ef5",
+    "generic_service_blob": "1d252956b00a59e2f81a67a6ca8bd25ae4737722",
+    "status": "overflow guard now IMPLEMENTED IN OWNER BRANCH; NOT MERGED into main",
+    "source_inspection": "optionalPositiveInt rejects values over PHP_INT_MAX, bool, float, leading zeros, whitespace (canonical decimal strings only)",
+    "prior_bug_proof_blob": "59b4b040c4223ea6b3fa5470c35f7b19957380a7",
+    "difference_to_CURs": "UC-112 CURS snapshot legacy readers still accept zero-padded decimal ID strings; owner generic method now requires canonical unpadded strings. Verify actual producer contract before eventual owner merge; do not overwrite owner."
+  }
 }
