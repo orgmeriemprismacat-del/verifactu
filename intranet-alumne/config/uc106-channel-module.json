@@ -273,7 +273,7 @@
     "no_cross_database_moodle_join": true
   },
   "secretary_entrypoint_private_boundary": {
-    "status": "IMPLEMENTED_IN_PR_NOT_MERGED_NOT_DEPLOYED",
+    "status": "IMPLEMENTED_IN_CODE_NOT_VERIFIED_AT_HOSTING",
     "entrypoint": "intranet/enllac-pagament-curs.php",
     "legacy_authorization": "LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/')",
     "authorization_order": "GET_ONLY_BEFORE_SESSION_THEN_EXISTING_SECRETARY_PAGE_PERMISSION_BEFORE_PRIVATE_WEB_CODE",
