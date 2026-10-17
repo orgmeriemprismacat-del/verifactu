@@ -183,6 +183,13 @@ final class RedsysCoursePaymentIntentService
         $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
         $this->assertDocumentaryDiscountPayable($inscription);
+        // UC-116: the final price/status alone is not documentary proof.
+        // Always preflight SIF case lineage, including a reclassified 0/1,
+        // before any DS_ORDER, commercial staging or payment-intent write.
+        // A missing or ambiguous origin fails closed for 5-8.
+        (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+            $sifDb, $legacyDb, $inscription
+        );
         // Includes direct internal callers that do not use the PAY named lock.
         // Source-level revocations must not be bypassed by a fresh DS_ORDER.
         (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
@@ -351,6 +358,12 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents);
+            // Repeat UC116 lineage under this owner-held SIF transaction and
+            // enrollment payment lock. The earlier read-only preflight alone
+            // must not authorize a new bank intent after a concurrent change.
+            (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+                $sifDb, $legacyDb, $inscription
+            );
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
