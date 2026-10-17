@@ -114,6 +114,9 @@ try {
         'embedded vertical tab' => "Jo\x0Ban",
         'embedded U+FFFE' => "Jo\u{FFFE}an",
         'embedded U+FFFF' => "Jo\u{FFFF}an",
+        'embedded zero-width' => "Jo\u{200B}an",
+        'embedded bidi override' => "Jo\u{202E}an",
+        'embedded BOM' => "Jo\u{FEFF}an",
     ];
     foreach (['name', 'address', 'cp', 'city', 'province'] as $field) {
         foreach ($xmlInvalidText as $label => $badValue) {
