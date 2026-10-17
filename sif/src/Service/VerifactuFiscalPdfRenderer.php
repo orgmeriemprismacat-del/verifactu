@@ -183,16 +183,31 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             $value = $billing[$field] ?? null;
             // UC-087: match pre-issuance meaningful UTF-8 presence, rather
             // than accepting a visually empty field made of Cf/Z characters.
-            if (!is_string($value) || preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1) {
+            if (!is_string($value)
+                || preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1
+                // Do not silently replace invalid immutable fiscal text
+                // during PDF HTML rendering (XML 1.0 noncharacters included).
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $value) !== 1) {
                 throw SifException::conflict(
                     'Complete invoice PDF requires recipient ' . $field . ' in frozen billing'
                 );
             }
         }
-        if (($billing['country'] ?? null) === 'ES'
-            && (!is_string($billing['province'] ?? null)
-                || preg_match('/[^\p{Z}\p{C}]/u', $billing['province']) !== 1)) {
-            throw SifException::conflict('Complete ES invoice PDF requires recipient province');
+        if (($billing['country'] ?? null) === 'ES') {
+            $province = $billing['province'] ?? null;
+            if (!is_string($province)
+                || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $province) !== 1) {
+                throw SifException::conflict('Complete ES invoice PDF requires recipient province');
+            }
+        } elseif (array_key_exists('province', $billing)
+            && $billing['province'] !== null && $billing['province'] !== '') {
+            $province = $billing['province'];
+            if (!is_string($province)
+                || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $province) !== 1) {
+                throw SifException::conflict('Optional foreign invoice province is not XML-safe');
+            }
         }
     }
 
