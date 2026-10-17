@@ -183,3 +183,24 @@ Els SHA fixen el **fitxer de cada pas**, no necessàriament l'últim HEAD compos
 - `uc020d_main_forwardport_contract_test.cjs@48170cf1d097bda38b5d6186e5cad2f95e0529ef`: el contracte està actualitzat per exigir rebuig de net zero i reducció zero, **31 comprovacions PREPARADES / NO EXECUTADES** en el Node complet.
 
 **NO EXECUTAT:** PHP `-l` dels guards WEB complets, MySQL8 amb locks i dues sessions, execució SQL d'host, SMTP real/sink, HTTP, Redsys/PAY, SIF/AEAT, release físic i CI amb passos realment executats. No convertir `41/41` en `266/266` ni en GO d'entorn. Cap merge, DDL, flags, FTP ni dada real mutada.
+
+
+## Verificació incremental — preview Madrid, no-store i fallades SQL (17/10/2026)
+
+**HEAD de l'increment de codi** a #1052 (DRAFT); `main@489c2bcff4a1dae1b95c369c171e817f199a1142` revisat. El canvi executable és `web/ajax/obtenirCodisPromo.php@4c737bfe22299899a0edbd4bea8a248310b1cfac`. Dades, fonts i entorns reals **no tocats**.
+
+### Execució independent (PHP 8.4.24 -n / Node 22.16.0)
+
+| Font executable | SHA de GitHub i de l'execució | Resultat i abast |
+| --- | --- | --- |
+| `web/tests/uc020d_meeting_madrid_clock_pure_test.php` | `4b814307487fbc3c96003dac468cb7d511198db6` | **12/12 PASS** amb `MeetingPromotionPreview.php@341fb01574170b2dfed72e61010948508168ccde`; horaris de Madrid, UTC, DST i vigències simulades |
+| `web/tests/uc020d_meeting_madrid_wiring_contract_test.cjs` | `587af04a2c19bb8a4a1538a9f22ccb9dd39ea29a` | **19/19 PASS estructurals** Node sobre l'endpoint, helper i prova exactes; no avalua SQL real |
+| `web/tests/uc020d_meeting_endpoint_offline_mock_test.php` | `7dd8477bc76c2081243d612c595500a897a84dbb` | **52/52 PASS** executant còpia byte-idèntica de l'endpoint amb inclusions i BD simulades en directori temporal aïllat: 11 escenaris, sense credencials ni xarxa |
+
+**Total de l'increment:** 64/64 comprovacions PHP executades i 19/19 estructurals Node executades. Sintaxi `php -n -l` dels tres PHP de focus i el helper, i `node --check`, **PASS**. Els hash Git exactes dels quatre fitxers clau coincideixen amb la reproducció local i el HEAD de #1052.
+
+**FAIL reproduït i corregit als tests:** la primera execució del contracte CJS detectava el `bind_param` antic després d'endurir la lectura de BD; se n'ha actualitzat el predicat estructural i s'han afegit tres asserts (de 16 a 19). La primera execució de la prova mock esperava dades vinculades quan `prepare` fallava (abans de `bind_param`); s'ha corregit l'expectativa. Ambdós tests finals reexecutats en PASS. Les dues incidències inicials pertanyien als tests, no demostren un error del runtime corregit.
+
+**Runner offline** `web/tests/run-uc020d-pure.php` ara té **330 assertions esperades / NO EXECUTAT en conjunt** (266 anteriors + 12 de rellotge + 52 d'endpoint). Workflow offline incorpora lint del test PHP nou i executa el CJS; els resultats anteriors de CI sense `steps` **no s'interpreten com PASS ni FAIL funcional**. `php -n` de l'endpoint mock executa PHP en CLI i simula 400/500, **no** un servidor HTTP real ni MySQL.
+
+**NO EXECUTAT:** consulta en MySQL host, error/recuperació de mysqli real, temps de servidor, retorn del navegador, SMTP, multiusuari, Redsys/PAY, snapshot SIF, AEAT, generació de release físic, DDL, flags, DEV/PRE/PROD. Les proves d'entorn i concurrència es mantenen ajornades; no s'ha fet cap merge, FTP ni activació.
