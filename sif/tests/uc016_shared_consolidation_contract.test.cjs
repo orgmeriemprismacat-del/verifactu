@@ -53,6 +53,9 @@ for (const required of [
   yes(webDependencies.includes(required), 'PAY private dependency declared ' + required);
 }
 
+const groupBillingPage = sourceFile('web/pagina_confirmar_facturacio_grup.php');
+const groupHandoffPolicy = sourceFile('web/inc/GroupBillingHandoffPolicy.php');
+const editionView = sourceFile('web/PagamentGrupAutomatic.php');
 const checkout = sourceFile('web/pagina_efectuar_pagament_grup_automatic.php');
 const packContext = sourceFile('web/inc/PayPackReturnContext.php');
 const builder = sourceFile('sif/scripts/build-pay-dev-overlay.cjs');
@@ -68,6 +71,27 @@ const groupStatusApi = sourceFile('sif/public/api/redsys/group-status.php');
 const groupStatusService = sourceFile('sif/src/Service/RedsysGroupPaymentStatusService.php');
 const packConfirmation = sourceFile('sif/src/Service/PackBillingConfirmationPolicy.php');
 const historical = sourceFile('web/realitzaPagamentGrupAutomatic.php');
+
+yes(pack.webRuntimeFiles.includes('inc/GroupBillingHandoffPolicy.php') &&
+    webDependencies.includes('inc/GroupBillingHandoffPolicy.php'),
+  'same-environment GRUP handoff helper is declared in PAY runtime and private inventory');
+yes(groupBillingPage.includes('GroupBillingHandoffPolicy::assertPost(') &&
+    groupBillingPage.includes('GroupBillingHandoffPolicy::declaredPayer($_POST,') &&
+    !groupBillingPage.includes("(string) ($_POST['dni'] ?? '')"),
+  'GRUP billing page permits explicit stage origin and reads editable payer nif');
+yes(groupHandoffPolicy.includes('PrismaPayUrls::webBase()') &&
+    groupHandoffPolicy.includes("in_array($site, ['', 'same-site'], true)") &&
+    groupHandoffPolicy.includes("if (!$confirmed)"),
+  'only initial WEB-to-PAY form may use same-site approved WEB origin');
+yes(groupHandoffPolicy.includes("$confirmationFlag !== null && $confirmationFlag !== '1'") &&
+    groupHandoffPolicy.includes("if ($origin === $payOrigin") === false &&
+    groupHandoffPolicy.includes("$origin === $payOrigin"),
+  'confirmed billing remains restricted to the configured PAY origin');
+yes(editionView.includes("$this->edicions[0] = new Edicio(") &&
+    !editionView.includes("$dataRes, $dniTutor, $fiss"),
+  'GRUP uses correct Edicio argument order without legacy tutor variable');
+yes(editionView.includes("new EdicioPack($cursEd, $idUrl, 'ordinador'"),
+  'PACK edition uses deterministic WEB device argument');
 
 yes(checkout.includes("($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'"),
   'shared checkout is POST-only');
