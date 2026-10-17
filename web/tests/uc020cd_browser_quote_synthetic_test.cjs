@@ -22,7 +22,7 @@ const factory = new Function('$','preuCurs','preuInscripcio','promocioAplicada',
 
 let checks=0;
 const check=(yes,label)=>{assert.ok(yes,label);checks++;};
-function preview(fields, prior) {
+function preview(fields, prior, displayed) {
   const failures=[],rendered=[];
   const dom=selector=>({
     val:()=> 'AUTUMN10',
@@ -33,7 +33,8 @@ function preview(fields, prior) {
     Math.floor((cents(basis)*pct+50)/100))/100;
   const amount=(basis,fixed,isFinal)=>
     isFinal ? Number(fixed) : (cents(basis)-cents(fixed))/100;
-  const fn=factory(dom,100,100,'','',0,'',percent,amount,
+  const current=displayed || {net:100,type:0};
+  const fn=factory(dom,100,current.net,'','',current.type,'',percent,amount,
     (...args)=>failures.push(args),(...args)=>rendered.push(args));
   // Actual endpoint order: exists/active/used/holder/edition/course/pct/
   // calculation mode/absolute reduction/final fixed price/ACUM.
@@ -54,6 +55,19 @@ check(a.rendered.length===1 && a.rendered[0][1].includes('80.00')
 const b=preview({acum:0},null);
 check(b.result.ok && b.result.net===90 && b.result.type===0,
   'ACUM0 replaces prior offer and uses original 100 base');
+// A previously displayed 80-euro temporal tariff is replaced, not stacked,
+ // and the user sees the increase before confirming checkout.
+const replaced=preview({acum:0},null,{type:20,net:80});
+check(replaced.result.ok && replaced.result.net===90 && replaced.result.type===0,
+  'ACUM0 replaces the displayed temporal 80 with sole coupon 90 and type 0');
+check(replaced.rendered.length===1 && replaced.rendered[0][2]===true
+  && replaced.rendered[0][1].includes('substitueix')
+  && replaced.rendered[0][1].includes('80.00')
+  && replaced.rendered[0][1].includes('90.00'),
+  'ACUM0 price increase disclosed explicitly in the existing confirmation modal');
+const type15=preview({acum:1},{type:15,net:80},{type:15,net:80});
+check(type15.result.ok && type15.result.net===72 && type15.result.type===15,
+  'legacy TYPE15 selected without documentary flags can stack an ACUM1 coupon');
 const c=preview({acum:1,mode:1,amount:'5.00'},{type:20,net:80});
 check(c.result.ok && c.result.net===75,'AMOUNT5 on temporal 80 yields 75');
 const d=preview({acum:1,mode:2,fixed:'50.00'},{type:20,net:80});
