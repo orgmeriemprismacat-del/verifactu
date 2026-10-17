@@ -1,5 +1,8 @@
 # DEC-UC087-DADES-FACTURACIO-2026-10-16-01 · Dades del receptor i país per defecte
 
+> **Estat d'integració a main (17/10/2026):** nucli pur del guard UC-087, catàleg AEAT, XML i diagnòstic NIF promoguts per #1063 a main; els mappers i comprovacions integrades #942 i els formularis #945 segueixen en branca. IDOtro continua OFF, sense validació fiscal de classificació estrangera, tipus 07 o NIF censal.
+
+
 > **Revalidació tècnica posterior 16/10/2026:** [contracte 01 NIF/IDOtro](../../documentacio/04-casos-us/UC-087/01-contracte-identificacio-nif-idotro-2026-10-16.md) **SUPERADA PARCIALMENT** la versió inicial del guard que rebutjava qualsevol país no-ES. El país fiscal no és el tipus de document: s'ha implementat en branca el mapatge tècnic pur `NIF`/ `IDOtro`; la via `IDOtro` encara té el flag OFF i **NO està fiscalment aprovada ni activada**. Els confirmadors PAY/SIF han quedat reservats a UC-128/#945 (sense codi competidor en #942). Codi pur del guard: 22/22 PASS local; prova mapper/XSD en checkout complet NO EXECUTADA.
 
 **Data:** 2026-10-16. **Estat:** ACORDADA PARCIALMENT (dades i valor inicial); classificació fiscal d'identificadors estrangers, política de documents admissibles i nous camps no aprovats encara. **Font d'aprovació:** declaració directa de la responsable durant la revisió d'UC-087: «les dades que necessitem de facturació: dni, nom fiscal, direcció, població, provincia i estat fiscal. Per defecte, l'estat fiscal és espanya». La pregunta «no necessitem més no?» **no constitueix aprovació** de nous camps suggerits.
