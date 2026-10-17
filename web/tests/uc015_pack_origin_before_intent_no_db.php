@@ -124,6 +124,18 @@ uc015OriginRejected(
 );
 uc015OriginCheck($db->queries === 0, 'empty identifier stops before SQL');
 
+// A permissive numeric cast or bind_param('d') could alias these strings to
+// another existing IDPAG. Reject without reaching a SQL read or payment.
+foreach (['000940', '0940', '940.0', '9e2', '-940',
+    '9223372036854775808', '99999999999999999999999999999999',
+    '940' . str_repeat('9', 100)] as $invalidId) {
+    uc015OriginRejected(
+        fn() => PackPaymentGate::assertCanPrepare($db, ['idPag'=>$invalidId]), 0,
+        'noncanonical/overflowing IDPAG ' . substr($invalidId, 0, 20)
+    );
+    uc015OriginCheck($db->queries === 0, 'invalid IDPAG never queries DB');
+}
+
 // Positive valid origin and IDPAG DOES reach the existing DB reader.
 // This is a sentry, not a real connection or SIF intent.
 try {
