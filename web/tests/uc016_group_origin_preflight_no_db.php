@@ -84,6 +84,10 @@ try {
             $reject(static fn() => CourseRedsysGatewayGuard::fromEnvironment());
         });
     }
+    $test('missing PAY callback URL is not an authorized destination', static function () use ($set, $reject): void {
+        $set('development');
+        $reject(static fn() => PrismaPayUrls::assertPayUrl(''));
+    });
     foreach ([
         'cross-environment callback' => 'https://pay.prisma.cat/api/redsys/callback.php',
         'website instead of PAY' => 'https://web-dev.prisma.cat/api/redsys/callback.php',
