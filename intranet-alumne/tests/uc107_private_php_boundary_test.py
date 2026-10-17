@@ -197,7 +197,7 @@ require (string)getenv('UC107_FIXTURE_ROUTE');
     sibling_sentinel = root / "UC107-sibling-public-executed"
     sibling_trap.write_text(
         "<?php file_put_contents(" + json.dumps(str(sibling_sentinel))
-        + ", 'EXECUTED');\\n", encoding="utf8")
+        + ", 'EXECUTED');\n", encoding="utf8")
     private_client.unlink()
     private_client.symlink_to(sibling_trap)
     try:
