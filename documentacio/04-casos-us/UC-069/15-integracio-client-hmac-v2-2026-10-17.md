@@ -30,3 +30,15 @@ Workflow nou `.github/workflows/uc069-v2-signed-client.yml`: PHP 8.2/8.4 lint + 
 **NO EXECUTATS en aquest tall:** runners en checkout local de la candidata, CI amb passos acreditats, MySQL, HTTP/HMAC real contra SIF, permisos/sessió/CSRF, Redsys, PDF/XML/AEAT, correu, entorns. La verificació executada s'ha limitat a SHA i correspondència exacta de codi; els PASS històrics de #852 no equivalen a un test nou.
 
 **Estat:** client HMAC V2 implementat en candidata, no promocionat a main fins tenir una ruta receptora coherent o integrar-ho amb els guards V2 de #944. No hi ha GO, flags ni deploy.
+
+## Continuació de paritat amb #852 i #944 — 17/10/2026
+
+**SUPERADA PARCIALMENT** la conclusió anterior que el signador #1064 ja contenia tots els guards del HEAD #852: el fitxer #852 es va modificar posteriorment amb una comprovació de caràcters XML invàlids U+FFFE/U+FFFF dins la província. En comparar `#852@4e5b3b474cb4b4fffc9056b0d99ee3d33ed3c164` amb `#1064@abca0a669daa2ba9f1c7c645135f26cd7ed5e360`, el bloc `uc004FiscalContext` tenia **un únic delta funcional**, la falta de la comprovació de caràcters Unicode no representables en XML.
+
+**Correcció selectiva al propietari #1064, sense la funció F-03 escolar:** nou client `intranet/SifInternalApiClient.php@deb314ccf7842eb019d75688805e5485aff4e4af`, commit `37bbe37c50919e1adb98a9ace2e1987cb3356278`. El bloc pur de normalització UC004-V2 és ara **idèntic en lògica** al de #852 (sense comptar comentaris); `manageGroupSchoolPayer()` continua absent de #1064. Regressió signador `intranet/tests/test-uc069-signed-context.php@3e05f80898bdfab4bcb60caf1cbe1f627626c3ea`, commit `cc9a3faefde1a1f1e59ba4f5b01fcc39fbbfc431`: rebutja `Par\u{FFFE}is` i `Par\u{FFFF}is` abans de signar. S'ha preservat la resta de la suite HMAC.
+
+**Paritat de servidor:** a #944, `intranet/SifUc004IssueRequestValidator.php@4f93735e920fb31bfebbeb80e0a78bf7a5969ce3` i `sif/src/Service/InvoiceBeforePaymentProvinceInput.php@9980a7dd7e15931ae999e6cad2f5d572d5611483` ja rebutgen els mateixos caràcters abans d'acceptar preview/confirmació, sense cap canvi competidor nostre. #944 ha afegit un gate de capacitat V2 al dispatcher de `intranet/SifUc004IssueCommand.php@51090ba91cdae8ccfaeeffc2a5f7226332d7c6e6` per evitar que el client antic descarti país/tipus/document o consentiment.
+
+**PASS executat**: PHP 8.4.24, `php -l` i programa aïllat del contracte Unicode Z/C + representabilitat XML, **8/8 PASS**, amb dades sintètiques. **PASS estàtic** de blobs Git i paritat dels dos blocs. **NO EXECUTAT**: runner PHP complet del signador amb aquests nous blobs, prova conjunta #944+#1064, SQL/HMAC/HTTP reals, CI, AEAT/PDF/SMTP o entorns. Els 8 PASS no proven una connexió HMAC real.
+
+**NO-GO vigent:** #944 receptor V2, #1064 client i #945 capturadors continuen en PR separades. País/CP internacional, IDOtro, tipus 07 i multireceptor requereixen decisió fiscal específica; cap gate real activat, cap merge/rebase/FTP/DDL/deploy.
