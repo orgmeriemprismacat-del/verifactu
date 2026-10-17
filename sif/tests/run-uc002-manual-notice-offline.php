@@ -112,6 +112,7 @@ function uc002NoticeFixture(): array
         'invoice' => [
             'UUID_FACTURA' => $invoiceId, 'ESTAT_FACTURA' => 'ISSUED',
             'NUM_VISIBLE' => 'F-2026-88', 'SOURCE_TYPE' => 'INSCRIPCIO',
+            'TIPUS_SERIE' => 'A', 'TIPUS_FACTURA' => 'F1', 'TOTAL' => '100.00',
         ],
         'fund' => [
             'UUID_PAYMENT' => $paymentId, 'UUID_FACTURA' => $invoiceId,
@@ -146,7 +147,7 @@ function uc002NoticeDbs(array $f): array
     $sif = new Uc002NoticeFakePdo([
         'payment' => [$f['payment']], 'allocations' => [$f['allocation']],
         'invoice' => [$f['invoice']], 'funds' => [$f['fund']],
-        'lines' => [['ID' => '7', 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42', 'TOTAL' => '100.00']],
+        'lines' => [['ID' => '7', 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42', 'TOTAL' => '100.00', 'DESC_IMPORT' => '0.00']],
         'relations' => [['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42']],
     ]);
     $sif->source['rectifications'] = [];
@@ -319,6 +320,52 @@ $cases = [
     'UC023 cannot notify ordinary receipt labelled as special without event key' => static function (): void {
         $f = uc023InstallmentNoticeFixture();
         unset($f['payment']['IDEMPOTENCY_KEY']);
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+    },
+    'UC023 invoice with explicit fiscal discounts is supported without new payers' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['invoice']['TOTAL'] = '90.00';
+        [$sif, $web] = uc002NoticeDbs($f);
+        $sif->source['invoice'][0]['TOTAL'] = '90.00';
+        $sif->source['lines'][] = [
+            'ID' => '8', 'SOURCE_TYPE' => null, 'SOURCE_ID' => null,
+            'TOTAL' => '-10.00', 'DESC_IMPORT' => '10.00',
+        ];
+        $svc = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
+        Assert::same('MANUAL_INSTALLMENT_RECEIPT',
+            $svc->preview($sif, $web, $f['payment']['UUID_PAYMENT'])['template_code']);
+    },
+    'UC023 unproven discount is not a valid fiscal participant' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['invoice']['TOTAL'] = '90.00';
+        [$sif, $web] = uc002NoticeDbs($f);
+        $sif->source['invoice'][0]['TOTAL'] = '90.00';
+        $sif->source['lines'][] = [
+            'ID' => '8', 'SOURCE_TYPE' => null, 'SOURCE_ID' => null,
+            'TOTAL' => '-10.00', 'DESC_IMPORT' => '5.00',
+        ];
+        $svc = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
+        Assert::throws(SifException::class, static fn() => $svc->preview($sif, $web, $f['payment']['UUID_PAYMENT']), 409);
+    },
+    'UC023 another positive product line is never silently allocated' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        [$sif, $web] = uc002NoticeDbs($f);
+        $sif->source['lines'][] = [
+            'ID' => '8', 'SOURCE_TYPE' => 'INSCRIPCIO',
+            'SOURCE_ID' => '43', 'TOTAL' => '40.00',
+            'DESC_IMPORT' => '0.00',
+        ];
+        $svc = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
+        Assert::throws(SifException::class, static fn() => $svc->preview($sif, $web, $f['payment']['UUID_PAYMENT']), 409);
+    },
+    'UC023 a cancelled original invoice cannot authorize an installment notice' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['invoice']['ESTAT_FACTURA'] = 'CANCELLED';
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+    },
+    'UC023 a rectificative series is never a base for installment notice' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['invoice']['TIPUS_SERIE'] = 'R';
         Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
     },
     'UC023 invoice allocation amount must reconcile exactly' => static function (): void {
