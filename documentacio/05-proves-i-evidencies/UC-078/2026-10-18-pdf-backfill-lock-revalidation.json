@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-078",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_rechecked": "bdc13ab8cb4e44711b4cda63e5d4a1a9d74cb653",
+  "pr_928_head_before_evidence": "c4f681de27acc4a060cbcc7e813513a3df957967",
+  "defect": "Backfill APPLY initially selects non-HISTORICAL/non-NO_VERIFACTU/non-MIGRATION invoices, but originally did not repeat fiscal eligibility predicates in its SELECT ... FOR UPDATE. A status change after the scan could enqueue an ineligible PDF job.",
+  "path": "sif/src/Service/InvoicePdfJobRecoveryService.php",
+  "source_before": {
+    "git_blob": "a545497c65add093bbdd61763c1868702420666d",
+    "verified_by_git_hash_object": true
+  },
+  "source_fixed": {
+    "git_blob": "46774a52d9d5a74fcbcc30c660a80d59a524050f",
+    "verified_by_git_hash_object": true
+  },
+  "source_test_runner": {
+    "path": "sif/tests/run-uc078-pdf-backfill-lock-no-db.php",
+    "git_blob": "8d7f15633ffd94da95e3f243baf14c815c1aee0b",
+    "published": true,
+    "expected_cases": 7
+  },
+  "execution": {
+    "runtime": "PHP 8.4.24 CLI Linux",
+    "environment": "Temporary local selective source fixture (not full repository checkout), fake PDO and inert repository stand-ins; no live database, no actual invoice or PDF jobs, no SMTP/AEAT/network",
+    "positive": {
+      "command": "php /tmp/uc078-backfill/run.php",
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "details": [
+        "historical after preview skipped",
+        "NO_VERIFACTU after preview skipped",
+        "MIGRACIO after preview skipped",
+        "MIGRATION after preview skipped",
+        "missing invoice under lock skipped",
+        "eligible invoice with preexisting PDF job skipped",
+        "dry-run does not open transactions or lock invoice"
+      ]
+    },
+    "negative_control": {
+      "command": "same fake PDO harness with exact pre-fix source blob a545497c65add093bbdd61763c1868702420666d",
+      "exit_code": 255,
+      "expected_failure": true,
+      "first_case": "historical after preview",
+      "result": "Service returns report ok=false, failed=1 because fake SQL contract rejects missing eligibility predicates; harness asserts no fail and exits nonzero"
+    },
+    "syntax": {
+      "service_php_lint": "PASS",
+      "fake_pdo_harness_php_lint": "PASS"
+    },
+    "checks": [
+      "Git blob hash of local old copy exactly matched upstream a545497c65add093bbdd61763c1868702420666d",
+      "Git blob hash of fixed local copy exactly matched 46774a52d9d5a74fcbcc30c660a80d59a524050f",
+      "PDO/PDOStatement overriding signature checked on PHP 8.4.24",
+      "Initial scan and locked SELECT both contain fiscal eligibility predicates"
+    ],
+    "limitations": [
+      "Published run-uc078-pdf-backfill-lock-no-db.php uses the real service with actual app classes; the locally executed harness used only the exact service plus minimal dependency doubles. Do not claim the repository runner itself was executed in this run.",
+      "No real MySQL, row-level locking, concurrency or transaction interaction proven; fake PDO observes query semantics only.",
+      "Does not test documents on disk, HTTP HMAC, final optical QR, SMTP/AEAT or live data.",
+      "Crash recovery #696 expressly deferred."
+    ]
+  },
+  "dependency_ownership": {
+    "pr876": "OPEN / storage read",
+    "pr921": "OPEN / document metadata & queue",
+    "pr923": "OPEN / strict download ID",
+    "modified_their_files": false
+  },
+  "merge": false,
+  "deploy": false,
+  "ftp": false,
+  "migration": false,
+  "flags": false,
+  "operational_db": false
+}
