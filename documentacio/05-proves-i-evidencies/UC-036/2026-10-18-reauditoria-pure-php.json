@@ -92,6 +92,26 @@
       "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6243192845"
     ],
     "ci_workflow": ".github/workflows/uc036-document-id.yml",
-    "workflow_ci_result": "NO EXECUTAT / NOT ACCREDITED at the new HEAD"
+    "workflow_ci_result": "NO EXECUTAT / NOT ACCREDITED at the new HEAD",
+    "local_runner_validation": {
+      "runtime": "Node.js syntax check and execution; PyYAML structural parse; no DB/network",
+      "exact_git_blobs": {
+        "sif/tests/uc036-manifest-coverage.test.cjs": "0cf430676be4d09cf882ca577d96620a7803e9dd",
+        ".github/workflows/uc036-document-id.yml": "e5bd9bc047ca852aef8dfb9818efdbdda8d06114"
+      },
+      "node_check": "PASS",
+      "yaml_parse": "PASS",
+      "negative_fixture_missing_validator": {
+        "expected_exit": 1,
+        "actual_exit": 1,
+        "result": "PASS - blocker correctly detected"
+      },
+      "positive_fixture_includes_validator": {
+        "expected_exit": 0,
+        "actual_exit": 0,
+        "result": "PASS"
+      },
+      "actual_git_manifests": "4/4 FAIL missing class (static JSON inspection, not run from full checkout)"
+    }
   }
 }
