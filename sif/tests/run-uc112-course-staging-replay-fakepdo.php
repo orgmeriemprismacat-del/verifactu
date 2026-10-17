@@ -178,6 +178,13 @@ try {
         && $same['uuid_operation'] === $first['uuid_operation']
         && $same['uuid_operation_line'] === $first['uuid_operation_line']);
     $check('replay does not insert more rows', $db->writes === 3);
+    $legacyComma = $context;
+    $legacyComma['inscription']['A_PAGAR'] = '50,00';
+    $legacyCommaReplay = $stage('20.00', '0.00', '50.00', $legacyComma);
+    $check('legacy comma decimal price reuses exact same frozen operation',
+        $legacyCommaReplay['uuid_operation'] === $first['uuid_operation']
+        && !$legacyCommaReplay['operation_created']
+        && $db->writes === 3);
 
     // Independent consistency of PRICE and TAX snapshots matters on retry.
     // An altered DB row or a partial migration must never become an
