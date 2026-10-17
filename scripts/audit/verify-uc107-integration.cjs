@@ -125,6 +125,7 @@ function inspect(directory = root) {
     let blob = null;
     let missing = [];
     let unexpected = [];
+    let unavailable = false;
     try {
       const bytes = readWithinRoot(file, directory);
       const source = bytes.toString('utf8');
@@ -133,11 +134,13 @@ function inspect(directory = root) {
       unexpected = none.filter(needle => source.includes(needle));
     } catch (error) {
       missing = ['SOURCE_UNAVAILABLE'];
+      unavailable = true;
     }
     const satisfied = missing.length === 0 && unexpected.length === 0;
     return {
       id, kind, ...(owner ? { owner_pr: owner } : {}), path: file, blob,
-      status: satisfied ? 'STATIC_MATCH' : kind === 'owner_pending' ? 'OWNER_NOT_INTEGRATED' : 'STATIC_FAIL',
+      status: unavailable ? 'SOURCE_UNAVAILABLE' :
+        satisfied ? 'STATIC_MATCH' : kind === 'owner_pending' ? 'OWNER_NOT_INTEGRATED' : 'STATIC_FAIL',
       missing, unexpected,
     };
   });
@@ -154,6 +157,7 @@ function inspect(directory = root) {
       matched: checks.length - blockers.length,
       owner_not_integrated: blockers.filter(c => c.status === 'OWNER_NOT_INTEGRATED').length,
       static_fail: blockers.filter(c => c.status === 'STATIC_FAIL').length,
+      unavailable: blockers.filter(c => c.status === 'SOURCE_UNAVAILABLE').length,
     },
     checks,
   };
