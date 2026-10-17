@@ -95,16 +95,28 @@ final class CourseRegistrationPriceGuard
         if ($base <= 0 || $net < 0 || $net >= $base || $net !== $expectedNet) {
             throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
         }
+        $quote = $promotion['stacked_quote'] ?? null;
+        $basis = $base;
+        if ($quote !== null) {
+            if (!is_array($quote) || ($quote['acum'] ?? null) !== 1
+                || ($quote['original_base_cents'] ?? null) !== $base
+                || ($quote['final_net_cents'] ?? null) !== $net
+                || !is_int($quote['promotion_basis_cents'] ?? null)
+                || ($quote['promotion_reduction_cents'] ?? 0) <= 0) {
+                throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+            }
+            $basis = $quote['promotion_basis_cents'];
+        }
         if ($mode === 'PERCENT') {
             $pct = $promotion['pct'] ?? null;
             if (!is_int($pct) || $pct < 1 || $pct > 100
-                || $net !== $base - intdiv($base * $pct + 50, 100)) {
+                || $net !== $basis - intdiv($basis * $pct + 50, 100)) {
                 throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
             }
             return 'Promoció ' . $code . ' del ' . $pct . '%';
         }
         if ($mode === 'AMOUNT') {
-            return 'Promoció ' . $code . ' de ' . self::amount($base - $net) . '€';
+            return 'Promoció ' . $code . ' de ' . self::amount($basis - $net) . '€';
         }
         if ($mode === 'FIXED') {
             return 'Promoció ' . $code . ' amb preu final de ' . self::amount($net) . '€';
@@ -261,12 +273,39 @@ final class CourseRegistrationPriceGuard
             throw new RuntimeException('COURSE_DISCOUNT_CHANGED_RECONFIRM');
         }
 
-        // Promotional calculation always starts from the original course price.
-        // The browser merely presents a promotion code; percentage/value and
-        // scope come only from the WEB database. One-use claims happen later,
-        // within the same transaction as INSERT into inscripcions.
+        // Ordinary personal/meeting coupons use the original base. A UNIQUE
+        // ACUM=1 coupon may instead follow a verified temporal offer, with a
+        // separate immutable two-component fiscal proof (owner UC020c).
+        // No browser amount, ACUM value, rule ID or fiscal data is trusted.
         $promotion = null;
+        $temporalProof = null;
         [$uniqueClaim, $meetingClaim] = self::promotionClaims($posted);
+        if ($type >= 11 && $type <= 99) {
+            if (getenv('WEB_COURSE_TEMPORAL_PROMOTION_ENABLED') !== '1'
+                || getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') !== '1') {
+                throw new RuntimeException('COURSE_TEMPORAL_BRIDGE_UNAVAILABLE');
+            }
+            if ($type === 15 && $uniqueClaim !== '') {
+                throw new RuntimeException('COURSE_TEMPORAL_TYPE15_PRECEDENCE_UNRESOLVED');
+            }
+            if ($meetingClaim !== '') {
+                throw new RuntimeException('COURSE_PROMOTION_COMBINATION_NOT_APPROVED');
+            }
+            require_once __DIR__ . '/CourseTemporalPromotionEnrollment.php';
+            if ($uniqueClaim !== '') {
+                if (getenv('WEB_COURSE_STACKED_PROMOTION_ENABLED') !== '1') {
+                    throw new RuntimeException('COURSE_STACKED_CHECKOUT_DISABLED');
+                }
+                require_once __DIR__ . '/CourseTemporalStackedCheckoutPlan.php';
+                CourseTemporalStackedCheckoutPlan::assertReadyBeforeSideEffects($db);
+            } else {
+                CourseTemporalPromotionEnrollment::assertAvailable($db);
+            }
+            $temporalProof = CourseTemporalPromotionEnrollment::selectedProof(
+                $db, $idPrice, $courseCode, $courseHours, $edition,
+                $type, self::amount($baseCents), self::amount($netCents)
+            );
+        }
         if ($uniqueClaim !== '' || $meetingClaim !== '') {
             if ($courseType === 'S') {
                 throw new RuntimeException('COURSE_SUBSIDIZED_PROMOTION_INVALID');
@@ -274,7 +313,8 @@ final class CourseRegistrationPriceGuard
             require_once __DIR__ . '/CourseRegistrationPromotionGuard.php';
             $promotion = CourseRegistrationPromotionGuard::validate(
                 $db, $uniqueClaim, $meetingClaim, $baseCents,
-                $courseCode, $courseHours, $edition, $document, $type
+                $courseCode, $courseHours, $edition, $document, $type,
+                $temporalProof
             );
             // Provenance is issued here, from WEB database values only.
             $promotion['base_price_id'] = $idPrice;
@@ -315,6 +355,7 @@ final class CourseRegistrationPriceGuard
             'net' => self::amount($netCents),
             'discount_type' => $type,
             'promotion' => $promotion,
+            'temporal_proof' => $temporalProof,
         ];
     }
 
