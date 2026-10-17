@@ -35,3 +35,18 @@ S'han completat selectivament els trams del **consumidor SIF, dins els fitxers d
 - **Decisions pendents:** codis personals històrics amb `#`/duplicats, consum o alliberament després de baixa/KO bancari, visibilitat del codi al PDF i circuit sense cobrament per a net 0. Respectar la matrícula impagada persistent d'UC106 i no fer `USED=0` automàtic.
 
 **Estat independent:** DECISIÓ ACORDADA; CODI SIF preparat en PR #978, NO EN MAIN. PASS estructural parcial (24); PHP natiu/Node de checkout/MySQL/SMTP/Redsys/SIF/AEAT/DEV/PRE/PROD **NO EXECUTAT**. FALTA INTEGRACIÓ WEB del claim i proves reals abans de cap GO. Cap merge, deploy, DDL, flags ni factures.
+
+
+## Addenda: contracte executable pre-IDPAG per al cas acumulat
+
+Publicat a **#978** (encara no a main): `web/inc/CourseTemporalStackedCheckoutPlan.php`. Servei **d'orquestració sense mutacions** que:
+
+- comprova en `assertReadyBeforeSideEffects(mysqli)` les dues taules WEB i condicions exigides pels escriptors abans d'IDPAG/SMTP;
+- accepta `temporalProof` i fila de `promocions` **ja validada pel servidor**, exigeix `ACUM=1`, imports exactes, reducció temporal coherent i invoca `CoursePromotionSequentialQuote::calculate` per obtenir base 100 € / net previ 80 € / codi 10% = **net final 72 €**;
+- retorna una prova de preu pura; la fila sota `FOR UPDATE`, fingerprint de la fila rellegida, `USED=1` per CAS, `CourseTemporalStackedSnapshotEnrollment::insertPair` i el commit **NO estan implementats aquí**. `freezeAfterClaim` només pot ser invocat després d'aquestes operacions per l'escriptor propietari i revalida fingerprint, ID_INSC i IDPAG amb `CourseTemporalStackedEvidence`.
+
+Aquest contracte **no és autorització a cobrar** i **no allibera** el bloqueig de `PriceGuard` actual de #1052; la ruta HTTP no consumeix aquest helper encara. Dóna un punt de connexió verificable a l'escriptor UC107 per evitar reimplementar càlculs, percentatges i proveniències.
+
+L'entrada `inc/CourseTemporalStackedCheckoutPlan.php` s'ha afegit **una vegada** al manifest de la PR propietària; el manifest s'ha d'unificar amb main (divergent) abans del merge. Test versionat: `web/tests/uc020c_stacked_checkout_plan_pure_test.php`, al workflow de la PR; **NO EXECUTAT en PHP natiu en aquest tall**. No s'ha fet DDL, modificació de `USED`, IDPAG, email, operació bancaria o fiscal.
+
+**Acció per al propietari UC020d (#1052/#967):** el guard ha d'obtenir la fila autoritativa de `promocions` inclosos titular, vigència, abast, ús i fingerprint; el preflight ha de revalidar el temporal; invocar la proposta exacta, comparar contra el preu confirmat; a la transacció UC107 fer rerelectura sota lock i CAS seguit de les dues insercions de snapshots, sense separar-les del commit ni introduir imatges fiscalitzables derivades del navegador. Cas `ACUM=0` que substitueix un descompte anterior requereix reconfirmació del preu nou.
