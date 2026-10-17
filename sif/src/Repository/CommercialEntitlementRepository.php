@@ -416,10 +416,14 @@ final class CommercialEntitlementRepository
         string $action,
         string $idempotencyKey
     ): ?array {
+        // Even a read-only replay proof must share the serialization
+        // transaction of the entitlement row. A locking read observes the
+        // committed current event after any waiting concurrent transaction.
+        GiftEntitlementTransitionGuard::requireTransaction($db);
         $stmt = $db->prepare(
             'SELECT * FROM commercial_entitlement_event
              WHERE UUID_ENTITLEMENT = ? AND ACTION = ? AND CAUSATION_ID = ?
-             ORDER BY RECORDED_AT DESC LIMIT 2'
+             ORDER BY RECORDED_AT DESC LIMIT 2 FOR UPDATE'
         );
         $stmt->execute([$uuidEntitlement, $action, $idempotencyKey]);
         // The ledger has no unique constraint on this action/causation pair.
