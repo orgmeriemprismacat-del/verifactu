@@ -134,6 +134,15 @@ uc128SifCheck(CourseBillingConfirmationPolicy::normalize(uc128SifWithBilling(
     $input, ['name' => 'Àè']))['billing']['name'] === 'Àè',
     'Two accented codepoints satisfy minimum');
 
+// The SIF boundary must refuse mixed visible + bidi/zero-width characters.
+foreach (["Bar\u{200B}celona", "Bar\u{202E}celona"] as $mixedFormat) {
+    foreach (['province', 'name'] as $field) {
+        uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(
+            uc128SifWithBilling($input, [$field => $mixedFormat])),
+            'Embedded Cf in a confirmed fiscal field is not XML/PDF-safe');
+    }
+}
+
 // UC-087 #942 currently gates foreign-document identification separately.
 // Do not equate optional foreign province with approval to charge a foreign recipient.
 // The foreign postal field rule remains part of a later, classified AEAT path.
@@ -163,4 +172,4 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::assertSameFrozen
     'declared_payer' => $confirmed['payer'],
 ], $confirmed), 'Changed frozen province cannot reuse intent');
 
-echo "UC128 SIF signed billing minimum: {$passed}/58 PASS\n";
+echo "UC128 SIF signed billing minimum: {$passed}/62 PASS\n";
