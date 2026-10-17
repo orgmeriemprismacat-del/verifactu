@@ -81,6 +81,17 @@ try {
         $wrongOrder[1]['OBSERVACIONS']);
     packFractionReject($wrongOrder, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
     packFractionCheck(true, 'duplicate inscription ordinal denied');
+    $duplicateMember = $rows;
+    $duplicateMember[1]['ID'] = $rows[0]['ID'];
+    packFractionReject($duplicateMember, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'duplicate matrícula ID denied even when ordinals differ');
+    $invalidMember = $rows;
+    $invalidMember[1]['ID'] = '9999999999999999999999999';
+    packFractionReject($invalidMember, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'overflowing enrollment identity denied before fiscal scope');
+    $invalidMember[1]['ID'] = ['702'];
+    packFractionReject($invalidMember, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'array-valued enrollment identity denied without string casting');
     putenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0');
     packFractionReject($rows, '50.00', 'PACK_PARTIAL_REQUIRES_RECONCILIATION');
     packFractionCheck(true, 'confirmation flag required together with atomic gate');
