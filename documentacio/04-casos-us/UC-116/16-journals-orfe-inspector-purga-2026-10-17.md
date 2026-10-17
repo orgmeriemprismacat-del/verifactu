@@ -46,3 +46,16 @@ El workflow offline de #1098 incorpora els runners d'integritat i el bloqueig de
 4. **Integració:** publicar codi en #1098 no vol dir main. Cap merge, desplegament ni activació sense autorització expressa.
 
 **Resultat:** tres defectes addicionals corregits en els fronts propietaris i consolidats selectivament; no es dona la UC per acabada ni se substitueixen decisions pendents per defaults silenciosos.
+
+---
+
+## Addenda · Proveïment de matrícula SIF → WEB i concurrència
+
+**SUPERADA PARCIALMENT PER aquesta addenda** la consideració del productor d'expedients com a lliure de dependències transaccionals només perquè era idempotent. A l'anterior `DiscountEvidenceEnrollmentStager` es prenia primer el lock WEB i després el lock SIF, oposat al projector comercial SIF → WEB. Això permet una espera circular entre els dos consumidors quan comparteixen la matrícula.
+
+**Implementació propietària #1049**, publicada a `sif/src/Service/DiscountEvidenceEnrollmentStager.php@870f18b80ef432091cfb92fc9ea6d245b979140a`, incorporada a #1098: s'inicia la transacció SIF, es reserva `commercial_operation.IDEMPOTENCY_KEY='UC116|DOC|INSCRIPCIO:<ID>'` amb `LIMIT 2 FOR UPDATE`, i només aleshores s'inicia la transacció WEB i es bloqueja `inscripcions`. La validació d'IDPAG, subjecte, regla, grants i idempotència no s'elimina; en error s'alliberen les transaccions que encara són obertes. No s'ha creat cap nova via fiscal ni càrrec.
+
+- **Test propietari nou:** `sif/tests/run-uc116-enrollment-stager-fakepdo.php@efe3cdc55445779cdf17d9ca4d1c4acf505bc493` exigeix que el primer lock SIF precedeixi el primer lock WEB. Test **PUBLICAT, NO EXECUTAT** en aquesta sessió; encara cal la regressió MySQL real i detectar deadlocks per concurrència.
+- **Inspector estàtic de composició:** `sif/scripts/inspect-uc116-checkout-wiring.cjs@258955c006e7e5b2dfb0e23b9993405bc0c8c2e1` exigeix ordre SIF → WEB tant al productor com al projector, així com les barreres de checkout. Resultat comprovat sobre **7 fonts Git reals: 0 findings**, i **18/18 tests sintètics V8 PASS**, runner `sif/tests/uc116_checkout_wiring_contract.test.cjs@7f0eb8bf1a486be0e966b547a1f12d4bd6aa6329`. Això no valida l'aïllament, InnoDB o el runtime en hosting.
+
+**No canvia cap decisió pendent, DDL, flag ni retenció.** Aquesta és una correcció de codi entre els dos fronts propietaris, no una autorització de merge o desplegament.
