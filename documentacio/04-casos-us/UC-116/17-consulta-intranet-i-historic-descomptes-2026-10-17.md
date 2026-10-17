@@ -15,7 +15,7 @@ La Validació de descomptes disposa del llistat de metadades de tipus 5–8 amb 
 
 - `intranet/alumnes-mostrar-alumne.php`: s'afegeix meta CSRF i script d'ampliació del modal preexistent. **El codi d'Intranet.php antic i els seus endpoints de cerca continuen sense promoció íntegra a main**; la visualització per modal dependrà que el canal de consulta original sigui integrat en el tall final.
 - `intranet/alumnes-validar-descomptes.php`: conserva la revisió USOC de #1004 i afegeix la vista històrica de consulta, no botons de decisions per a descomptes documentals.
-- `intranet/UC116DiscountSummaryAccess.php`: concedeix únicament lectura amb llista de rols `SIF_UC116_DISCOUNT_SUMMARY_ROLES` explícita, destinada a Gestió/Facturació/Secretaria, a mapejar als rols reals de la base. No es reutilitzen grants sensibles.
+- `intranet/UC116DiscountSummaryAccess.php`: concedeix únicament lectura amb llista de rols `rols.ID/ROL` de la BD Intranet (a partir dels IDs de `usuaris.ROLS` ja revalidats en sessió) explícita, destinada a Gestió/Facturació/Secretaria, a mapejar als rols reals de la base. No es reutilitzen grants sensibles.
 - `intranet/UC116DiscountSummaryReader.php` i `UC116DiscountSummary.php`: fonts i política de només lectura, sense inferir validació SIF dels registres històrics.
 - `intranet/js/uc116-descompte-consulta.js`: nodus creats mitjançant `textContent` (sense injecció HTML), invalida peticions de modal antigues i pagina les entrades del WEB.
 
