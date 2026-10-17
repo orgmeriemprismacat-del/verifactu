@@ -87,6 +87,12 @@ $cases = [
     ['conflicting lower-case payment amount alias is rejected', ['payment' => ['import' => '31.00']], 409],
     ['malformed legacy payment amount alias is rejected', ['payment' => ['IMPORT' => 'thirty']], 422],
     ['null legacy payment amount alias is rejected', ['payment' => ['IMPORT' => null]], 422],
+    ['historical uppercase payment IDPAG agrees with owner', ['payment' => ['IDPAG' => 42]], null],
+    ['historical uppercase payment IDPAG mismatch denied', ['payment' => ['IDPAG' => 43]], 409],
+    ['malformed uppercase payment IDPAG denied', ['payment' => ['IDPAG' => 'invalid']], 422],
+    ['payment IDPAG aliases cannot contradict each other', ['payment' => ['idpag' => 42, 'IDPAG' => 43]], 409],
+    ['null uppercase payment IDPAG cannot hide behind valid lower alias',
+        ['payment' => ['idpag' => 42, 'IDPAG' => null]], 422],
 ];
 
 $passed = 0;
