@@ -57,7 +57,8 @@
 | python intranet-alumne/tests/uc107_private_php_boundary_test.py | **43 PASS / 0 FAIL** | Subprocessos PHP reals, sessió/BD/broker ficticis |
 | Mateix runner shell amb el blob anterior 2011221a34cd53643c4a2478e5c535342dcf2477 | **EXPECTED FAIL**: “A public PHP symlink cannot authorize the Moodle shell” | Reproducció del defecte antic, no FAIL del codi corregit |
 | Mateix runner UC107 amb el blob anterior ced11ad119bd9d49a7855343ee680118554c7938 | **EXPECTED FAIL**: “GET denied before Moodle bootstrap” | Reproducció de l'include anticipat al codi antic, no FAIL de la branca |
-| Suites completes de checkout i CI del HEAD publicat | **NO EXECUTAT** | No hi ha checkout complet local ni estats d'Actions validats |
+| Suite completa de checkout del HEAD publicat | **NO EXECUTAT** | No hi ha checkout complet local per reexecutar tota la matriu |
+| GitHub Actions PR #1141: PAY domain, UC019, staged routes, developed channels i UC111 | **FAIL en cinc workflows**, però **0 passos d'execució a cada job** | Fallada de workflow/runner observable sense proves executades; no s'ha acreditat cap test FAIL de codi. Runs 39077959696, 39077959579, 39077959642, 39077959625, 39077959700; investigar runner/infraestructura, no inventar PASS |
 | Moodle host real, WEB MySQL 8, Redsys, SMTP, SIF, AEAT, navegador/E2E | **NO EXECUTAT — AJORNAT** | Necessita entorns, credencials/permís i validació global acordada |
 
 ## 6. Proves d'entorn i configuració diferides explícitament
