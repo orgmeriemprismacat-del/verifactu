@@ -10,7 +10,7 @@ const fake = {
     '(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$row);'
   ].join('\n'),
   [FILES.ap]: 'lockInscription($db,$id);\n(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$row);',
-  [FILES.guard]: "SOURCE_TYPE='UC116_DOC' LIMIT 2 FOR UPDATE; DiscountEvidenceCheckoutProvenanceReader; $reader->verify();",
+  [FILES.guard]: "SOURCE_TYPE='UC116_DOC' LIMIT 2 FOR UPDATE; DiscountEvidenceCheckoutProvenanceReader; $reader->verify(); FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE; UC116 WEB enrollment changed before checkout.",
   [FILES.reader]: [
     'discount_documentary_projection WHERE ID_INSC=? LIMIT 2 FOR SHARE',
     'discount_documentary_acceptance WHERE ID_INSC=? LIMIT 2 FOR SHARE',
@@ -45,5 +45,7 @@ test('reader has write lock', f => { f[FILES.reader] = f[FILES.reader].replaceAl
   'WEB_READONLY_SHARE_LOCKS_NOT_USED', false);
 test('reader skips policy', f => { f[FILES.reader] = f[FILES.reader].replace('DiscountEvidenceCheckoutProvenancePolicy::assertEligible()', ''); },
   'CHECKOUT_PROVENANCE_POLICY_NOT_CALLED', false);
-assert.equal(count, 12);
+test('stale WEB source not rechecked', f => { f[FILES.guard] = f[FILES.guard].replace('FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE', 'FROM inscripcions WHERE ID=?'); },
+  'WEB_ENROLLMENT_FRESH_SNAPSHOT_NOT_RECHECKED', false);
+assert.equal(count, 13);
 console.log('UC116 checkout lock wiring: ' + count + '/' + count + ' PASS (synthetic; no MySQL/Redsys)');
