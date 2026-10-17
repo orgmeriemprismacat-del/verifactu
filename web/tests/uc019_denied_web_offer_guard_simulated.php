@@ -50,6 +50,7 @@ $preview=Uc019DeniedWebOfferGuard::assertFrozenWebOffer($db,101,201,1,'80.00');
 $eq(['target_type'=>1,'request_id'=>$request,'amount'=>'80.00','source'=>'WEB_DENIAL_PREVIEW_ONLY'],$preview,'AP frozen preview');
 $eq([['ii',101,201]],$db->arguments,'bound authoritative IDs');
 $eq(1,count($db->queries),'only one SELECT');
+$eq(true,str_contains($db->queries[0],'i.`ANY`'),'quoted WEB year column');
 $ordinary=$ap;$ordinary[2]=$ordinary[7]=0;$ordinary[4]=$ordinary[10]='100.00';$ordinary[9]='0.00';
 $eq('100.00',Uc019DeniedWebOfferGuard::assertFrozenWebOffer(new DeniedFakeDb([$ordinary]),101,201,0,'100.00')['amount'],'ordinary full price');
 foreach([[],[$ap,$ap]]as $rows)
