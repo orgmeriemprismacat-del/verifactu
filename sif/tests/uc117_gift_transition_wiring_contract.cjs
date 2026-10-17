@@ -12,6 +12,7 @@ const method = (name, next) => {
   const end = next ? repo.indexOf('public function ' + next + '(', start + 1) : -1;
   return start < 0 ? '' : repo.slice(start, end < 0 ? repo.length : end);
 };
+const lookup = method('findByCodeHash','claimGiftHolder');
 const claim = method('claimGiftHolder','reserve');
 const reserve = method('reserve','consume');
 const consume = method('consume','assertConsumedReplay');
@@ -25,6 +26,12 @@ const tests = [
   ['guard imported', repo.includes('use Prisma\\Sif\\Domain\\GiftEntitlementTransitionGuard;')],
   ['CLAIM transaction before update', beforeUpdate(claim,txn)],
   ['CLAIM expiry before update', beforeUpdate(claim,expiry)],
+  ['CLAIM validates CODE_HASH before update', beforeUpdate(claim, "hash_equals($canonicalCodeHash")],
+  ['CLAIM CAS includes code hash and gift type', claim.includes('AND CODE_HASH = ?') && claim.includes('AND ENTITLEMENT_TYPE = ?')],
+  ['CLAIM CAS binds six fields', claim.includes("$canonicalCodeHash,\n            'GIFT',")],
+  ['locked gift lookup requires active transaction', lookup.indexOf('if ($forUpdate)') >= 0 && lookup.indexOf(txn) > lookup.indexOf('if ($forUpdate)') && lookup.indexOf(txn) < lookup.indexOf("' FOR UPDATE'")],
+  ['unlocked preview remains available', lookup.includes("bool $forUpdate = false") && lookup.includes("if ($forUpdate)")],
+
   ['CLAIM replay not treated as mutation', claim.indexOf('if ($current === $canonicalPartyKey)') < claim.indexOf(txn)],
   ['RESERVE transaction before update', beforeUpdate(reserve,txn)],
   ['RESERVE expiry before update', beforeUpdate(reserve,expiry)],
