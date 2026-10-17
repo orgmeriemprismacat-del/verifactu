@@ -87,6 +87,17 @@ const checks = [
       && packGate.includes('$inscriptionIds[(string) $memberId] = true')
       && packGate.indexOf('$inscriptionIds[(string) $memberId] = true')
         < packGate.indexOf('$items[] = [')],
+  ['PACK_ID binds as integer and observations cannot silently overwrite fiscal fields',
+    () => packGate.includes("$stmtPack->bind_param('i', $packId)")
+      && !packGate.includes("$stmtPack->bind_param('d', $packId)")
+      && packGate.includes("isset($immutableFields[$key])")
+      && packGate.includes("array_key_exists($key, $result)")
+      && packGate.includes("throw new RuntimeException('PACK_SNAPSHOT_NOT_READY')")],
+  ['PACK legacy producer text ID is normalized without allowing integer overflow',
+    () => packGate.includes("self::positiveInt($meta['PACK'], true)")
+      && packGate.includes("ltrim($raw, '0')")
+      && packGate.includes("(string) (int) $raw !== $raw")
+      && packGate.includes("preg_match('/^[1-9][0-9]*$/D', $raw)")],
   ['PACK SQL binds IDPAG as integer, never a floating-point double',
     () => packGate.includes("$stmt->bind_param('i', $idpag)")
       && !packGate.includes("$stmt->bind_param('d', $idpag)")],
