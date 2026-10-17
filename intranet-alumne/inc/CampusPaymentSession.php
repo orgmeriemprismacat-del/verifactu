@@ -7,6 +7,16 @@ final class CampusPaymentSession
     public static function open(): string
     {
         PrismaPayUrls::base(); // Unknown environments fail before loading credentials.
+        $environment = getenv('SIF_ENV');
+        $origin = getenv('PRISMA_CAMPUS_EXPECTED_ORIGIN');
+        // Runtime enforcement, not only the offline UC106 preflight: do not
+        // bootstrap a production Moodle on a DEV/PRE/TEST payment channel or
+        // a non-production Moodle on the production payment channel. There
+        // is no approved independent campus host for each lower environment.
+        if (!is_string($environment) || !is_string($origin)
+            || (($environment === 'production') !== ($origin === 'https://campus.prisma.cat'))) {
+            throw new RuntimeException('CAMPUS_ORIGIN_UNAVAILABLE', 503);
+        }
         $configured = getenv('PRISMA_CAMPUS_CONFIG_FILE');
         $path = is_string($configured) ? realpath($configured) : false;
         if ($path === false || !str_starts_with($path, '/') || !is_file($path)
@@ -21,8 +31,13 @@ final class CampusPaymentSession
         } finally {
             while (ob_get_level() > $level) ob_end_clean();
         }
-        $origin = getenv('PRISMA_CAMPUS_EXPECTED_ORIGIN');
-        $parts = is_string($origin) ? parse_url($origin) : false;
+        // A Moodle bootstrap must not silently switch either boundary after
+        // the environment/origin were vetted before loading its config.
+        if (getenv('SIF_ENV') !== $environment
+            || getenv('PRISMA_CAMPUS_EXPECTED_ORIGIN') !== $origin) {
+            throw new RuntimeException('CAMPUS_ORIGIN_UNAVAILABLE', 503);
+        }
+        $parts = parse_url($origin);
         if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https'
             || !isset($parts['host']) || isset($parts['user']) || isset($parts['pass'])
             || isset($parts['port']) || isset($parts['query']) || isset($parts['fragment'])
