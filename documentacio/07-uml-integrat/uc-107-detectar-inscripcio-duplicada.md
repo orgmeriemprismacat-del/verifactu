@@ -58,7 +58,6 @@ NoDuplicate ..> Prereq : <<include>>
 Replay ..> Claim : <<include>>
 Batch ..> Mutex : <<include>>
 Batch ..> Prereq : <<include>>
-Reissue ..> Claim : <<not same as browser replay>>
 @enduml
 ```
 
