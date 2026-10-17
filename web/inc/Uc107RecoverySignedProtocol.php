@@ -139,7 +139,11 @@ final class Uc107RecoverySignedProtocol
 
     private static function secret(string $secret): void
     {
-        if (strlen($secret) < 32 || strlen($secret) > 4096) {
+        // Match the Moodle runtime preflight: an all-whitespace HMAC key is
+        // predictable even when its byte count meets the minimum. Enforce this
+        // both when signing and at the WEB verifier, not only at deployment.
+        if (strlen($secret) < 32 || strlen($secret) > 4096
+            || trim($secret) === '') {
             throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE', 503);
         }
     }
