@@ -19,10 +19,13 @@ final class CourseBillingConfirmation
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
         $canonicalPayer = self::payer($payer);
+        // Identity policy may reject missing/changed UC-019 offer evidence.
+        // Validate before opening a PHP session so denials never keep a lock.
+        $sessionKey = self::key($approved, $checkoutToken);
         self::start();
         $csrf = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY] = [
-            'key' => self::key($approved, $checkoutToken),
+            'key' => $sessionKey,
             'csrf' => $csrf,
             'payer' => $canonicalPayer,
             'expires_at' => min($identity['expires_at'], time() + self::TTL),
@@ -36,10 +39,11 @@ final class CourseBillingConfirmation
     {
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
+        $sessionKey = self::key($approved, $checkoutToken);
         self::start();
         $entry = $_SESSION[self::SESSION_KEY] ?? null;
         if (!is_array($entry) || !is_string($entry['key'] ?? null)
-            || !hash_equals($entry['key'], self::key($approved, $checkoutToken))
+            || !hash_equals($entry['key'], $sessionKey)
             || !is_string($entry['csrf'] ?? null)
             || !hash_equals($entry['csrf'], $csrf)
             || (int) ($entry['expires_at'] ?? 0) <= time()) {
@@ -74,12 +78,13 @@ final class CourseBillingConfirmation
         }
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
+        $sessionKey = self::key($approved, $checkoutToken);
         self::start();
         $entry = $_SESSION[self::SESSION_KEY] ?? null;
         $confirmed = is_array($entry) ? ($entry['confirmed'] ?? null) : null;
         $valid = is_array($entry) && is_array($confirmed)
             && is_string($entry['key'] ?? null)
-            && hash_equals($entry['key'], self::key($approved, $checkoutToken))
+            && hash_equals($entry['key'], $sessionKey)
             && (int) ($entry['expires_at'] ?? 0) > time()
             && is_string($confirmed['nonce_hash'] ?? null)
             && hash_equals($confirmed['nonce_hash'], hash('sha256', $nonce));
