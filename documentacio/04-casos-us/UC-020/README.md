@@ -12,7 +12,7 @@ Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`
 - [Matriu de proves](uc-020-matriu-proves-ap-01-84.md)
 - [Evidència CI 06/10 (sense execució de steps)](../../05-proves-i-evidencies/UC-020/uc-020-evidencia-ci-2026-10-06.md)
 
-- [UC-020c/d · claim ACUM1 + dos snapshots immutables WEB→PAY/SIF, PR #1097](2026-10-17-uc020cd-integracio-atomica-main-pr1097.md) — **CODI IMPLEMENTAT EN BRANCA / NO EN MAIN · DRAFT / NO-GO**. Fronts propietaris #1052/#978; DEC-UC020C-2026-10-17-02 acordada; 121 comprovacions estructurals V8 PASS (35+35+27+24), parser JS PASS, 454 assertions PHP pures preparades i no executades; MySQL/HTTP/SMTP/Redsys/AEAT/E2E/flags/migracions pendents. ACUM0 amb temporal encara bloquejat.
+- [UC-020c/d · claim ACUM1 + dos snapshots immutables WEB→PAY/SIF, PR #1097](2026-10-17-uc020cd-integracio-atomica-main-pr1097.md) — **CODI IMPLEMENTAT EN BRANCA / NO EN MAIN · DRAFT / NO-GO**. Fronts propietaris #1052/#978; DEC-UC020C-2026-10-17-02 acordada; 121 comprovacions estructurals V8 PASS (35+35+27+24) **+ 11 casos PASS de la funció JS real amb DOM sintètic**; parser JS complet PASS; 454 assertions PHP pures preparades i no executades; MySQL/HTTP/SMTP/Redsys/AEAT/E2E/flags/migracions pendents. ACUM0 amb temporal encara bloquejat.
 
 ## Gates de validació
 
