@@ -163,6 +163,21 @@ $run('stager rejects a different frozen A_PAGAR before SQL', 409, static functio
     $different['inscription']['A_PAGAR'] = '51.00';
     $stager->stage($pdo, $different, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
 });
+$run('stager rejects legacy comma A_PAGAR with mismatched contract before SQL', 409, static function () use ($stager, $pdo, $context) {
+    $different = $context;
+    $different['inscription']['A_PAGAR'] = '50,01';
+    $stager->stage($pdo, $different, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects legacy comma A_PAGAR with three decimals before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $different = $context;
+    $different['inscription']['A_PAGAR'] = '50,001';
+    $stager->stage($pdo, $different, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects float legacy A_PAGAR before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $different = $context;
+    $different['inscription']['A_PAGAR'] = 50.0;
+    $stager->stage($pdo, $different, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
 $run('stager rejects malformed A_PAGAR before SQL', 422, static function () use ($stager, $pdo, $context) {
     $invalid = $context;
     $invalid['inscription']['A_PAGAR'] = 'fifty';
