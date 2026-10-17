@@ -78,8 +78,11 @@ try {
         throw SifException::validation('Invalid group IDPAG');
     }
 
-    $intentUuid = $input['uuid_intent'] ?? null;
-    if ($intentUuid !== null && (!is_string($intentUuid)
+    $hasIntentUuid = array_key_exists('uuid_intent', $input);
+    $intentUuid = $hasIntentUuid ? $input['uuid_intent'] : null;
+    // An explicitly supplied NULL is not the legacy two-field contract.
+    // Never silently drop an invalid identity selector from the signed body.
+    if ($hasIntentUuid && (!is_string($intentUuid)
         || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $intentUuid) !== 1)) {
         throw SifException::validation('Invalid GRUP status intent UUID');
     }
