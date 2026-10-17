@@ -53,6 +53,21 @@ final class Uc025DiagnosticWorkflowTest
         Assert::same(false, str_contains(json_encode($result), 'PRIVATE'));
     }
 
+    public function testParserRejectsUnknownOrReorderedHeaders(): void
+    {
+        [$header, $body] = explode("\n", $this->csv(), 2);
+        $invalidHeaders = [
+            implode(';', array_fill(0, 13, 'X')),
+            str_replace('Fecha;Hora', 'Hora;Fecha', $header),
+            str_replace('Euros', 'EUROS_RENAMED', $header),
+        ];
+        foreach ($invalidHeaders as $invalidHeader) {
+            Assert::throws(\InvalidArgumentException::class,
+                fn () => (new \TpvStatementParser())->parse($invalidHeader . "\n" . $body), 422);
+        }
+        Assert::same('REDSYS13-EXACT-V2', (new \TpvStatementParser())->parse($this->csv())['parser_version']);
+    }
+
     public function testParserHandlesWindowsEncodingAndBom(): void
     {
         $parser = new \TpvStatementParser();

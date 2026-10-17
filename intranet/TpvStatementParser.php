@@ -9,7 +9,13 @@ declare(strict_types=1);
  */
 final class TpvStatementParser
 {
-    public const VERSION = 'REDSYS13-EXACT-V1';
+    public const VERSION = 'REDSYS13-EXACT-V2';
+    // Strict positional profile from the documented 13-column fixture.
+    // Unknown bank-export variants must be revalidated, never guessed.
+    private const HEADER = [
+        'FECHA', 'HORA', 'TERMINAL', 'TIPO', 'PEDIDO', 'ESTADO',
+        'IMPORTE', 'MONEDA', 'EUROS', 'TITULAR', 'CONCEPTO', 'DEVUELTO', 'EXTRA',
+    ];
     public const MAX_BYTES = 5242880;
     public const MAX_ROWS = 5000;
 
@@ -42,9 +48,10 @@ final class TpvStatementParser
                     throw new InvalidArgumentException('El CSV TPV ha de tenir 13 columnes a cada registre', 422);
                 }
                 if ($record === 1) {
-                    // A data row without a header must not silently disappear.
-                    if (preg_match('~^[0-9]{2}/[0-9]{2}/[0-9]{4}~D', trim($fields[0]))) {
-                        throw new InvalidArgumentException('Falta la capçalera TPV', 422);
+                    // Names and order matter: otherwise positional fields could be misread as money.
+                    $header = array_map(fn ($field): string => $this->ascii(trim((string) $field)), $fields);
+                    if ($header !== self::HEADER) {
+                        throw new InvalidArgumentException('Capçalera TPV incompatible amb REDSYS13-EXACT-V2', 422);
                     }
                     continue;
                 }
