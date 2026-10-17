@@ -38,6 +38,7 @@ namespace {
         public array $queries = [];
         public array $arguments = [];
         public array $sourceRows = [];
+        public array $courseRows = [['ID_PREU'=>42,'HORES'=>20]];
         public array $decisionRows = [];
         public array $offerRows = [];
         public bool $dbError = false;
@@ -51,6 +52,7 @@ namespace {
             $this->queries[] = $query;
             if (str_contains($query, 'FROM usoc_validation_decision')) $rows = $this->decisionRows;
             elseif (str_contains($query, 'FROM usoc_secretary_denial_offer')) $rows = $this->offerRows;
+            elseif (str_contains($query, 'FROM curs')) $rows = $this->courseRows;
             elseif (str_contains($query, 'FROM inscripcions')) $rows = $this->sourceRows;
             else throw new \RuntimeException('Unexpected SELECT');
             return new Uc019DeniedProofFakeStatement($this, $rows);
@@ -151,17 +153,25 @@ namespace {
     $sif = new Uc019DeniedProofFakePdo();$sif->decisionRows=[$decision];
     $verified=$proof->load($sif,$web,$context,1);
     $assertSame('80.00',$verified['net_amount'],'source-bound load');
-    $assertSame([[101,201],[101]],$web->arguments,'WEB identity + offer requests');
+    $assertSame([[101,201],[2026,'10','EX'],[101]],$web->arguments,'WEB identity + course + offer requests');
     $assertSame([[101]],$sif->arguments,'SIF decision request');
-    $assertSame(2,count($web->queries),'two WEB SELECTs');
+    $assertSame(3,count($web->queries),'three WEB SELECTs');
     $assertSame(1,count($sif->queries),'one SIF SELECT');
     $assertSame(true,str_contains($web->queries[0],'NOT EXISTS'),'unique IDPAG filter');
+    $assertSame(true,str_contains($web->queries[1],'FROM curs') && str_contains($web->queries[1],'LIMIT 2'),'unique course edition guard');
     $assertSame(true,str_contains($sif->queries[0],'ORDER BY ID DESC LIMIT 1'),'latest journal row');
     $dbMissing=new Uc019DeniedProofFakePdo();$dbMissing->decisionRows=[$decision];
     $webMissing=new Uc019DeniedProofFakePdo();$webMissing->sourceRows=[];
     $reject(static fn()=>$proof->load($dbMissing,$webMissing,$context,1),'missing WEB enrollment');
     $webDouble=new Uc019DeniedProofFakePdo();$webDouble->sourceRows=[$source,$source];
     $reject(static fn()=>$proof->load($dbMissing,$webDouble,$context,1),'duplicated WEB rows');
+    foreach ([[],[['ID_PREU'=>42,'HORES'=>20],['ID_PREU'=>42,'HORES'=>20]],
+              [['ID_PREU'=>43,'HORES'=>20]],[['ID_PREU'=>42,'HORES'=>21]]] as $badCourses) {
+        $webCourse=new Uc019DeniedProofFakePdo();
+        $webCourse->sourceRows=[$source];$webCourse->courseRows=$badCourses;
+        $reject(static fn()=>$proof->load($sif,$webCourse,$context,1),'course unique price and hours preflight');
+        $assertSame(2,count($webCourse->queries),'bad course halts before SIF journal');
+    }
     $webDecision=new Uc019DeniedProofFakePdo();$webDecision->sourceRows=[$source];
     $reject(static fn()=>$proof->load($dbMissing,$webDecision,$context,1),'absent denial offer');
     $sifMissing=new Uc019DeniedProofFakePdo();$sifMissing->decisionRows=[];
