@@ -142,3 +142,46 @@ Els quatre fitxers de les dues policies i runners han passat php -l. El paquet c
 **Revisió del main durant el lot:** main havia avançat a eedccad53b4b5a67bbdd7dc786590c71ec746fcd. Els dos serveis i els dos tests modificats per la nostra PR conserven els blobs canònics originals en aquest main; no s'ha detectat cap canvi competidor sobre aquestes quatre rutes. Les altres PR UC-009 romanen independents. La divergència històrica de commits s'ha de revalidar abans de fusionar, sense rebase/merge automàtic.
 
 **Criteris que encara són pendents d'evidència:** invocar efectivament les tres regressions MySQL noves, proves positives del servei complet, permisos/HMAC/CSRF de sessió real, CI amb passos executats, certificat i enviament AEAT TEST, stores privats, READ/RECONCILE i identificació d'operador, revisió de les PR propietàries, aprovació de cutover de les dues entrades amb 503. Cap autorització de merge ni desplegament deduïda. Implementació additiva en branca; NO-GO PRE/PROD.
+
+
+## 10. UML actualitzat del lot de reconciliació (implementat en branca)
+
+El bloc següent **SUPERPOSA** el control nou al recorregut de reconciliació ja integrat al baseline de main. Els UML de 09/10 continuen com a testimoni del seu SHA; no es reetiqueten com a esquemes executables del HEAD nou.
+
+~~~mermaid
+sequenceDiagram
+    actor O as Operador autoritzat
+    participant API as API AEAT HMAC
+    participant R as Reconciliació REVIEW
+    participant DB as MySQL/ledger
+    participant G as AeatReconciliationRecordGuard
+    participant EV as EvidenceVerifier privat
+    O->>API: POST reconcile / reconcile_evidence
+    API->>API: READ + RECONCILE
+    API->>R: queue_id + attempt_uuid + actor
+    R->>DB: lock fila REVIEW i attempt
+    R->>R: últim intent + estat + request hash
+    R->>G: FACTURA_REGISTRE_ID + cua + fiscal_order
+    G->>DB: SELECT registre per ID FOR UPDATE
+    G->>G: FK, UUID_FACTURA, ordre, frozen hash-chain
+    alt Vincle incorrecte o cadena canviada
+        G-->>R: conflicte 409
+        R-->>API: rollback, REVIEW intacte
+    else Vincle coherent
+        alt UNCERTAIN
+            R->>EV: verificar fitxers privats + metadades TEST/PROD
+            EV-->>R: hash/HTTP/XML/AEAT revalidats
+        else Terminal persistent
+            R->>R: STATUS ↔ estado_registro/RESPONSE_CODE/CSV
+        end
+        alt Resposta incoherent o incompleta
+            R-->>API: conflicte 409, REVIEW intacte
+        else Resposta verificada
+            R->>DB: actualitzar cua/factura + auditar actor
+            R-->>API: conciliació terminal sense reenvío
+        end
+    end
+    Note over API,EV: Cap transport SOAP en cap branca de reconciliació
+~~~
+
+**Activitats diferides, no implementacions fictícies:** prova HTTP/actor/rol/CSRF de les entrades d'intranet encara bloquejades amb 503, recepció mTLS AEAT TEST, inspecció dels registres físics de sif_test/sif_pre, verificació de la migració RELEASE_ID i entorn físic, email/notificacions reals i sign-off PRE/PROD. El worker manté el seu recorregut independent (mode TEST/PROD, release gate, schema/F3, cua global i HOLD de ritme).
