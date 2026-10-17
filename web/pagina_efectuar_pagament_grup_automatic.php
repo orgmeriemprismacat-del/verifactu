@@ -21,7 +21,7 @@ try {
     }
     PrismaPayUrls::assertPayUrl($configuredCallback);
     $webAssetBase = PrismaPayUrls::webBase();
-    
+    $packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();
 } catch (Throwable $error) {
     error_log('PAY grouped checkout runtime origin unavailable: ' . get_class($error));
     http_response_code(503);
@@ -40,7 +40,6 @@ $groupReturnView = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
 $packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
-$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();
 $groupCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
