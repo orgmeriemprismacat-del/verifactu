@@ -162,3 +162,17 @@ La previsualització de trobades **no és un servei de cobrament ni prova d'eleg
 **SHA de les fonts corregides:** `obtenirCodisPromo.php@ba7e2623c9902dd76aa278206a1a19b9f6e44c21`, `uc020d_meeting_endpoint_offline_mock_test.php@c7021c4da43a67a1277b004739ce00a6cf6da1fa`, `uc020d_meeting_madrid_wiring_contract_test.cjs@a43fa9f3b0651b807a9d40a7f2b8dd284f80315e`. El runner incorpora **379 asserts preparats, NO EXECUTATS junts**. Es conserven els resultats **101/101 PHP PASS de l'endpoint amb BD simulada** i **23/23 Node PASS estructurals**, més els 12 PHP purs de calendari ja executats sobre el helper sense canvis. Els resultats previs 52/52, 19/19 i 330 esperats són **SUPERATS PARCIALMENT PER** aquest increment, no queden reassignats al nou head automàticament.
 
 [Detall a UC-117](../UC-117/02-previsualitzacio-trobades-2026-10-16.md) i [proves UC-020d](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md). **UC-020d continua EN BRANCA / NO-GO** per concurrència MySQL, SMTP pre-commit, decisions `#` i reús, gratuïtats, PDF fiscal, Redsys i E2E. No merge, flags, DDL o deploy.
+
+## SUPERADA PARCIALMENT PER — MEETING canònic i snapshot disponible abans d'IDPAG (17/10/2026)
+
+**Tall main revisat:** `489c2bcff4a1dae1b95c369c171e817f199a1142`; codi **EN BRANCA #1052**, no integrat ni desplegat.
+
+S'ha eliminat una fallada de coherència entre l'acceptació del codi MEETING al PriceGuard i el format ja vigent del preview/correu. `CourseRegistrationPromotionGuard::assertMeetingCanonicalScope()` refusa edicions i cursos amb caràcters no canònics, separadors o percentatges no vàlids **abans d'IDPAG i del correu de recuperació UC107**, conservant la validació original de vigència, bloquejos i preu. Això no autoritza codis històrics `#`: continuen pendents de decisió.
+
+`CourseRegistrationPromotionGuard::assertSnapshotInsertReadiness()` fa `SELECT ... LIMIT 0` de les deu columnes necessàries per a `course_enrollment_pricing_snapshot`; `CourseRegistrationPriceGuard::validate()` el crida abans de preparar qualsevol matrícula amb promoció. `mysqli` que retorna `false`, llança una excepció o falla en la neteja queda en un codi neutre `COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY` que el writer mapeja a **503**, i allibera el scope UC107. No hi ha SQL que escrigui ni migració. Aquest preflight no prova PK, DDL real, integritat, locks o el lector fiscal.
+
+**Proves noves realment executades:** 30/30 PHP de format i compatibilitat amb correu; 29/29 PHP de la lectura sense files, excepcions i cleanup, tots dos amb tests exactes SHA Git i els **mètodes reproduïts aïlladament**. Sintaxi de la classe temporal i dos tests PASS. **59/59 PASS acotats**, però el runner complet ja preveu **438 assertions / NO EXECUTADES juntes**. Tres casos addicionals de MySQL 8 en schema descartable només **preparats**; ni MySQL real ni SMTP/PAY/SIF/AEAT executats.
+
+[Fitxers, SHA, decisions i proves amb límits](2026-10-17-uc020d-mail-schema-readiness-pre-idpag.md) · [evidència incremental](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md).
+
+**SUPERADA PARCIALMENT PER aquest punt** la foto anterior de 379 asserts preparats. No se substitueixen les proves històriques ni es declara UC acabada: queden polítiques comercials/fiscals, correus previs a transacció, BD i E2E. **NO MERGE, DDL, FLAGS, FTP NI DESPLEGAMENT.**
