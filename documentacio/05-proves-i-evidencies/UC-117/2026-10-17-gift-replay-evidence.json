@@ -1,0 +1,74 @@
+{
+  "uc": "UC-117",
+  "date": "2026-10-17",
+  "scope": "GIFT replay validation for existing RESERVE, CONSUME, RELEASE only",
+  "baseline_main_sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+  "source_blobs": {
+    "sif/src/Repository/CommercialEntitlementRepository.php": "ec10658994189b3da479e19179a949ec25bf95c2",
+    "sif/src/Service/GiftRedemptionService.php": "496acb93fd557a488bdbf9ad965ea5f23208e8b7",
+    "sif/src/Domain/CommercialEntitlementReplayEvidence.php": "f916a29a6d07f76106f82db58e8df9283f55acc1",
+    "sif/tests/run-uc117-gift-replay-evidence-no-db.php": "f8ee424b3e800a21f414889add8d3bc0b4f34209",
+    "sif/tests/run-uc117-gift-replay-wiring-no-db.php": "f1cebc8690276a44a56a552e5baf4415287aac71",
+    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "eff5a1440d9e4bf931bff861e4e202b198eeb141",
+    ".github/workflows/uc117-entitlement-ledger-offline.yml": "9549e942fd55600cabe9eeaa029ac5b18f6ee661"
+  },
+  "verification": [
+    {
+      "mode": "php-pure-actual-helper-with-local-compatible-SifException-class",
+      "php": "8.4.24",
+      "cases": 27,
+      "pass": 27,
+      "fail": 0,
+      "status": "PASS",
+      "database": false
+    },
+    {
+      "mode": "php-lint",
+      "filenames": [
+        "sif/src/Domain/CommercialEntitlementReplayEvidence.php",
+        "sif/tests/run-uc117-gift-replay-evidence-no-db.php",
+        "sif/tests/run-uc117-gift-replay-wiring-no-db.php"
+      ],
+      "pass": 3,
+      "fail": 0,
+      "status": "PASS"
+    },
+    {
+      "mode": "node-v8-static-contract-over-github-exact-source-blobs",
+      "cases": 12,
+      "pass": 12,
+      "fail": 0,
+      "status": "PASS_STATIC"
+    },
+    {
+      "mode": "node-syntax",
+      "file": "sif/tests/uc117_gift_replay_wiring_contract.cjs",
+      "status": "PASS"
+    },
+    {
+      "mode": "php-real-repository-service-using-PDO-double",
+      "file": "sif/tests/run-uc117-gift-replay-wiring-no-db.php",
+      "status": "NOT_EXECUTED",
+      "reason": "Full checkout unavailable in local runtime, runnable version published in PR"
+    },
+    {
+      "mode": "real-mysql-php-http-browser-redsys-aeat",
+      "status": "NOT_EXECUTED"
+    }
+  ],
+  "safety": {
+    "issue_or_redeem_new_rights": false,
+    "release_coupons_after_failed_payment": false,
+    "automatic_expiry_or_cancellation": false,
+    "database_migration": false,
+    "merge": false,
+    "deployment": false,
+    "flags_changed": false
+  },
+  "status": {
+    "runtime": "IMPLEMENTED_ON_PR_943_ONLY",
+    "ci": "NOT_VERIFIED",
+    "environment": "NOT_VERIFIED",
+    "overall_uc": "PARTIAL_NO_GO"
+  }
+}
