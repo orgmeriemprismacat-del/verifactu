@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-18 · DEC-GOV-UC-DEV-2026-10-16-01 — estat de desenvolupament separat de les proves
+
+**ACORDADA segons aprovació explícita del 16/10/2026 registrada a la PR #966.** [Decisió canònica](DEC-GOV-UC-DEV-2026-10-16-01.md) i [fitxa històrica UC-003/16](../../documentacio/04-casos-us/UC-003/16-certificacio-desenvolupament-2026-10-16.md). Per una UC, determinar l'estat del **DESENVOLUPAMENT** sobre codi i dependències integrats a un SHA; no qualificar un defecte de codi com a simple manca de proves ni exigir E2E per declarar acabat només el desenvolupament dins d'un perímetre explícit. Les categories DOCUMENTAT, IMPLEMENTAT, PROVAT, VERIFICAT i DESPLEGAT continuen independents.
+
+**SUPERADA PARCIALMENT** la confusió de «desenvolupament pendent» amb «MySQL/CI/PRE pendents»; això **no** supera els gates de seguretat, fiscalitat, acceptació o desplegament. En el nucli UC-003, les correccions de codi #1112 (merge `8d22428c69ede6741a7ce582ea337619f1e5ade6`) i #1043 (merge `2d96380637cbbe4161d45033ea33ce8bbbc0ec27`) ja estan integrades. [Consolidació postmerge i estats revalidats](../../documentacio/04-casos-us/UC-003/23-consolidacio-postmerge-2026-10-18.md). L'afirmació històrica de «nucli acabat» del 16/10 va requerir les dues correccions posteriors; no es fa passar el SHA antic per l'actual.
+
 ## 2026-10-17 · DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02 · Resolució original Moodle→WEB
 
 **ESTAT: ACORDADA EXPRESSAMENT PER LA RESPONSABLE (17/10/2026).** «Secretaria no ha de fer cap vinculació ni verificació. Es fa automàtic a partir d'inscripcions.USUARI». [Decisió, procedència i controls](DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02.md).
