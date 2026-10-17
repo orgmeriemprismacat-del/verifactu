@@ -111,8 +111,25 @@ try {
     }
     $valid ? $passed++ : $failed++;
     echo ($valid ? 'PASS ' : 'FAIL ') . 'signed JSON integer amount compatibility' . PHP_EOL;
+
+    $oversizedRejected = false;
+    try {
+        $validator->decodeAndVerify([
+            'Ds_SignatureVersion' => 'HMAC_SHA256_V1',
+            'Ds_MerchantParameters' => str_repeat('A', 16385),
+            'Ds_Signature' => rtrim(strtr(base64_encode(str_repeat("\0", 32)), '+/', '-_'), '='),
+        ]);
+    } catch (SifException $exception) {
+        $oversizedRejected = $exception->getCode() === 422
+            && $exception->getMessage() === 'Invalid Redsys merchant parameters';
+    } catch (Throwable) {
+        $oversizedRejected = false;
+    }
+    $oversizedRejected ? $passed++ : $failed++;
+    echo ($oversizedRejected ? 'PASS ' : 'FAIL ')
+        . 'oversized unauthenticated signed parameters rejected pre-decode' . PHP_EOL;
 } finally {
     restore_error_handler();
 }
 echo "UC-051 nested merchant parameters: {$passed} passed, {$failed} failed\n";
-exit($failed === 0 && $passed === count($cases) + 2 ? 0 : 1);
+exit($failed === 0 && $passed === count($cases) + 3 ? 0 : 1);
