@@ -51,6 +51,7 @@ check 'fiscal mapper syntax' php -l sif/src/Aeat/FiscalMapper.php
 check 'central invoice issuer syntax' php -l sif/src/Service/InvoiceService.php
 check 'explicit E1 payload builder syntax' php -l sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php
 check 'evidence schema preflight syntax' php -l sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php
+check 'SIF V1 may not smuggle V2 fiscal identity' php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php
 check 'central issue rejection without acceptance' php -n sif/tests/run-uc069-central-entry-no-db.php
 check 'explicit E1 never inferred' php -n sif/tests/run-uc069-explicit-e1-no-db.php
 
