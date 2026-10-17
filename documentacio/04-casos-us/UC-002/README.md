@@ -7,6 +7,7 @@
 - [Reauditoria main, procedència i recuperació del resultat](2026-10-16-main-resultat-i-recuperacio.md).
 - [Confirmació opt-in de rebut manual, outbox, rol/CSRF/HMAC i recuperació](2026-10-17-rebut-manual-confirmat-outbox.md): implementat en branca; 503 als endpoints; cap SMTP activat.
 - [Notificació tipificada de fraccions manuals UC-023](2026-10-17-notificacio-tipificada-uc023.md): mateix outbox i worker, nou template/opt-ins independents, sense confondre el modal save/send legacy.
+- [Frontera primera fracció sense F1 a #929](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc023-id-insc-exact-20261015/documentacio/04-casos-us/UC-023/2026-10-18-primera-fraccio-manual-sense-factura.md): #903 bloqueja ISSUE_AND_PAY genèric fins a emissor fiscal manual atòmic verificat; 503 mantingut.
 - [Lector WEB dels rebuts amb compte SQL separat i read-only](2026-10-18-lector-web-notificacio-compte-separat.md): correcció del bloqueig per DSN igual; 10 proves PHP natives executades.
 - [Inventari dels 13 paths PAY i preflight de manifest de només lectura](2026-10-17-release-inventory-preflight.md): manteniment del manifest a #976; cap paquet publicable fins a reconciliació.
 - [Conciliació de 70 paths #903/main sense merge](2026-10-17-conciliacio-blobs-main-70.md): 59 nous i 11 adaptats, cap blob base modificat a main.
