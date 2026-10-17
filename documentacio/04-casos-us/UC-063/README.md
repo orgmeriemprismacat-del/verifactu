@@ -1,5 +1,7 @@
 # UC-063 — Crear intenció Redsys des de l'ecommerce
 
+> **Actualització de tall, 18/10/2026:** mentre es preparava aquesta revisió, `main` avançà a `8d22428c69ede6741a7ce582ea337619f1e5ade6` (un commit respecte del tall inicial). El delta integrat és de la dependència UC-003: `sif/src/Repository/RedsysNotificationRepository.php` incorpora `DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?` per a la cerca/recuperació 1062 de notificació, amb runner i documentació propis (4 fitxers). **No toca cap dels 16 paths de #1093 ni el README de #955.** Comparació verificada: #1093, 1 ahead/1 behind, i #955, 2 ahead/1 behind abans d'aquesta nota; els canvis són de paths disjunts, però les PR continuen sense merge. La prova 11/11 PASS d'UC-003 consta a la seva evidència original, **no s'ha reexecutat aquí**. El nou `main` no converteix els deltes de #1093/#852/#996 en codi integrat.
+
 ## Contrast canònic addicional · 18/10/2026 (main fixat)
 
 **Revisió específica de fitxers i recorregut:** `main@dcc8e9ebe39fe9284de4cdaab741a9121389e89f`, `#1093@7a57f8b6782fd44978035bdae40f77a7661edd43` i `#955@ad4cfceaa3996a25e40794f01bd9fca52eb949df`. És una relectura additiva; **no implica cap merge, DDL, activació, desplegament ni validació d'entorn**. No substitueix els resultats històrics dels altres SHA.
