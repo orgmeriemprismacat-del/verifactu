@@ -6,6 +6,7 @@ on:
       - 'web/inc/GroupBillingScopeReader.php'
       - 'web/pagina_efectuar_pagament_grup_automatic.php'
       - 'web/tests/uc016_group_scope_*.php'
+      - 'web/tests/uc016_group_checkout_rejected_requests_no_db.php'
       - '.github/workflows/uc016-group-pay-scope-no-db.yml'
   workflow_dispatch:
 
