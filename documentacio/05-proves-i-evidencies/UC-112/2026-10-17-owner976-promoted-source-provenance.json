@@ -1,10 +1,10 @@
 {
-  "schema": "uc112_selected_main_provenance/v1",
+  "schema": "uc112_selected_main_provenance/v2",
   "date": "2026-10-17",
   "repository": "orgmeriemprismacat-del/verifactu",
   "main_ref": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
   "owner_branch": "integration/uc016-grup-unificat-20261016",
-  "owner_head_when_verified": "fd4b976e71f6d2899a78967ce4f5f9d679c906d4",
+  "owner_head_when_verified": "6c7a65abe433e0b1fcba59c1675d3f01640aa835",
   "before_owner_head": "414ec384ecd249a23ab35f69f3fc0680e4f7607b",
   "changes": [
     {
@@ -31,18 +31,21 @@
     "total_manifest_entries_restored": 39,
     "additional_configuration_files": 5,
     "manifest_file": 1,
-    "pinned_blob_records": 45,
-    "sif": 900,
+    "pinned_blob_records": 49,
+    "sif": 904,
     "web": 124,
     "web_runtime": 650,
-    "web_dependencies": 72
+    "web_dependencies": 72,
+    "additional_upstream_sources": 4
   },
   "static_checks": {
     "complete_source_file_closure": true,
     "zero_missing_manifest_paths": true,
-    "main_and_owner_git_blob_equality_all_records": true,
+    "main_and_owner_git_blob_equality_all_records": false,
     "release_guide_no_conflict_markers": true,
-    "real_builder_fixtures_versioned_but_not_executed_here": true
+    "real_builder_fixtures_versioned_but_not_executed_here": true,
+    "additive_manifest_intentionally_differs_from_main": true,
+    "all_new_sources_match_integrated_main": true
   },
   "records": [
     {
@@ -312,8 +315,33 @@
     {
       "path": "sif/config/pay-domain-deployment.json",
       "expected_main_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
-      "candidate_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
-      "category": "release_configuration"
+      "candidate_blob": "14ce6ceb4bb393640cf6b8e913cd9f0ea45db0f1",
+      "category": "reviewed_additive_release_configuration",
+      "expected_owner_blob": "14ce6ceb4bb393640cf6b8e913cd9f0ea45db0f1"
+    },
+    {
+      "path": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "expected_main_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "candidate_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "category": "additive_upstream_source"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "expected_main_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "candidate_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "category": "additive_upstream_source"
+    },
+    {
+      "path": "sif/src/Service/FiscalTextXmlGuard.php",
+      "expected_main_blob": "c1ef7bff110ba6864bebb650fbf64ee992d69808",
+      "candidate_blob": "c1ef7bff110ba6864bebb650fbf64ee992d69808",
+      "category": "additive_upstream_source"
+    },
+    {
+      "path": "sif/src/Service/SpanishNifControlDiagnostic.php",
+      "expected_main_blob": "7c58ccee07ae73fe7e8cf7ee73f387bc2ee47113",
+      "candidate_blob": "7c58ccee07ae73fe7e8cf7ee73f387bc2ee47113",
+      "category": "additive_upstream_source"
     }
   ],
   "deployment": false,
@@ -325,6 +353,20 @@
   "notes": [
     "Already integrated in main; no codi-drive or original copied",
     "Do not treat manifest/source closure as a completed FTP build or acceptance test",
-    "Future modifications to these imported blobs require a fresh main comparison and review, not blind overwrite"
-  ]
+    "Future modifications to these imported blobs require a fresh main comparison and review, not blind overwrite",
+    "SUPERADA PER v2: previous count of 45 identically matching main blobs; now 48 identical blobs + 1 explicitly reviewed additive manifest, with 4 fiscal PHP sources copied unmodified from main"
+  ],
+  "most_recent_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "additive_manifest": {
+    "baseline_main_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+    "reviewed_candidate_blob": "14ce6ceb4bb393640cf6b8e913cd9f0ea45db0f1",
+    "extra_sif_files": [
+      "src/Aeat/AeatRecipientCountryCatalog.php",
+      "src/Service/FiscalRecipientIdentificationBoundary.php",
+      "src/Service/FiscalTextXmlGuard.php",
+      "src/Service/SpanishNifControlDiagnostic.php"
+    ],
+    "source_commit": "ef1abac9380007bead9ed4df419e2b690f4cbda7",
+    "regulatory_flags_activated": false
+  }
 }
