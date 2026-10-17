@@ -413,20 +413,31 @@ final class CourseRegistrationPromotionGuard
      */
     public static function assertSnapshotInsertReadiness(mysqli $db): void
     {
-        $stmt = $db->prepare(
-            'SELECT ID_INSC, IDPAG, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT,
-                    DISCOUNT_KIND, DISCOUNT_CODE, DISCOUNT_MODE, DISCOUNT_PCT,
-                    PROMOTION_REF_ID FROM course_enrollment_pricing_snapshot LIMIT 0'
-        );
-        if (!$stmt) {
-            throw new RuntimeException('COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY');
-        }
+        $stmt = null;
         try {
-            if (!$stmt->execute()) {
+            $stmt = $db->prepare(
+                'SELECT ID_INSC, IDPAG, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT,
+                        DISCOUNT_KIND, DISCOUNT_CODE, DISCOUNT_MODE, DISCOUNT_PCT,
+                        PROMOTION_REF_ID FROM course_enrollment_pricing_snapshot LIMIT 0'
+            );
+            if (!$stmt || !$stmt->execute()) {
                 throw new RuntimeException('COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY');
             }
+        } catch (Throwable $error) {
+            // mysqli in exception mode throws instead of returning false.
+            // Normalize a missing table/column to the same operational 503
+            // used when the old mysqli return-value API fails.
+            throw new RuntimeException('COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY', 0, $error);
         } finally {
-            $stmt->close();
+            if ($stmt) {
+                try {
+                    if (!$stmt->close()) {
+                        throw new RuntimeException('COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY');
+                    }
+                } catch (Throwable $cleanupError) {
+                    throw new RuntimeException('COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY', 0, $cleanupError);
+                }
+            }
         }
     }
 
