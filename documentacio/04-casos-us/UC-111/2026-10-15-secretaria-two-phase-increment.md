@@ -1,5 +1,15 @@
 # UC-111 — Implementació complementària de la secretaria en dues fases
 
+## Continuació estructural 18/10/2026 — contracte VALIDAT cru
+
+**HEAD anterior:** `afd6d6c4ed46f16c5711ce677949e645a6cef404`; commit d'aquest control: `0f908c882b98de24bc243ec52df5714da155313f`. La #878 ha estat reconciliada a partir de `main@6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6` i ara es responsabilitza únicament de la quarantena d'upload WEB.
+
+**Defecte reproduïble per revisió estàtica:** el writer real d'aquesta #915 ja és el blob segur `4d545b38b5059abc92149b08139acb8036d2d98b`, que exigeix `in_array($current, [0, 1, 2, '0', '1', '2'], true)`. Tanmateix, el test estructural heretat de main, blob `80c7abcba12d1ddd9c189e917564339b194d0c97`, encara exigeix el literal `in_array($current, [0, 1, 2], true)` i produiria FAIL encara que el writer sigui correcte. **Correcció en la mateixa PR propietària de Secretaria:** s'hi afegeix `intranet/tests/uc111-legacy-decision-writer-structural-test.php` com a blob exacte `776dcd6314a4abff4f9bb4b4c33a46e078ad22db`, provinent de l'HEAD arxivat #878, mantenint la lògica sense SMTP i sense regressar el writer.
+
+Això és una **alineació de la prova amb el contracte existent**, no un canvi funcional ni un pas de cutover. Revisió de bytes Git i condicions literals: PASS estàtic. Prova estructural integral amb el monòlit complet, MySQL/dues sessions, POST signat, HMAC, SMTP, flags i navegador: **NO EXECUTADA en aquesta continuació**. Els PASS històrics de #915 no s'atribueixen a aquest nou HEAD. Cap merge, DDL, enviament, flag o deploy; #311/#755 continuen obertes. **UC-111 NO-GO.**
+
+---
+
 **Tall contrastat:** `main@6f72def5b5b638e0582733a174190da7717bd9c6` (15/10/2026).
 **Dependència:** PR #900, head `c0d48fb49dc6abadcfa1d24d4c45eba38b42b3bd`. Correccions selectives recuperades de PR #878 (`7988c02f3adf5465aebc54a06b8defa8abfecb2c`).
 **Estat:** branca de treball, NO-GO de merge/activació, no verifica hosting.
