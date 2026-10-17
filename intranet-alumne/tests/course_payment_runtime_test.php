@@ -152,7 +152,7 @@ try {
  $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/page.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$pageEnv);
  $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
  if($exit!==0||$err!==''||str_contains($out,'data-uc107-confirmation="1"')
-   ||!str_contains($out,'No hi ha matrícules associades a aquest compte')) {
+   ||!str_contains($out,'No hi ha matrícules associades al teu compte del campus')) {
    throw new RuntimeException('Other Moodle username cannot view original WEB enrollment '.$err);
  }
  ++$pass;
