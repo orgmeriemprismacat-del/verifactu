@@ -66,7 +66,7 @@ final class AeatEvidenceReconciliationService
             $item = $this->queue->reviewForUpdate($db, $queueId);
 
             $attempt = $db->prepare(
-                'SELECT UUID_ATTEMPT, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH, EVIDENCE_ID,
+                'SELECT ID, UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH, EVIDENCE_ID,
                         EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS,
                         RESPONSE_JSON, RESPONSE_CSV, RESPONSE_CODE, STATUS, ERROR_CODE, ERROR_DETAIL,
                         STARTED_AT, FINISHED_AT
@@ -81,16 +81,7 @@ final class AeatEvidenceReconciliationService
                 throw SifException::notFound('AEAT submission attempt not found for evidence review');
             }
 
-            $latestAttemptNo = (int) $db->query(
-                'SELECT COALESCE(MAX(ATTEMPT_NO), 0)
-                 FROM aeat_submission_attempt
-                 WHERE FISCAL_QUEUE_ID = ' . (int) $queueId
-            )->fetchColumn();
-            if ((int) $row['ATTEMPT_NO'] !== $latestAttemptNo) {
-                throw SifException::conflict(
-                    'Only the latest AEAT submission attempt can reconcile evidence'
-                );
-            }
+            AeatLatestSubmissionAttemptGuard::assertLatest($db, $queueId, $row);
 
             if (strtoupper((string) $row['STATUS']) !== 'UNCERTAIN') {
                 throw SifException::conflict(
@@ -121,6 +112,8 @@ final class AeatEvidenceReconciliationService
                     'AEAT uncertain attempt request hash does not match immutable fiscal payload'
                 );
             }
+
+            AeatReconciliationRecordGuard::assertBound($db, $this->queue, $item, $row, $payload);
 
             try {
                 $pair = (new EvidenceVerifier())->readVerifiedPair(

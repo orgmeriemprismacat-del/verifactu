@@ -1,0 +1,50 @@
+{
+  "uc": "UC-009",
+  "date": "2026-10-18",
+  "scope": "PHP CLI isolated tree reconstructed from exact Git blobs; includes FakePDO query/lock simulations. No full repository checkout, MySQL, certificate, SOAP, hosting, or external network.",
+  "php_cli": "8.4.24",
+  "sources_git_blob_sha1": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/AeatReconciliationRecordGuard.php": "7013a918d3e88a243cc349ab162f8081df12b72f",
+    "sif/src/Service/AeatTerminalResponseConsistency.php": "3f3e129d1d0f878dd7f85636a03e2a4ea03a8253",
+    "sif/src/Service/AeatLatestSubmissionAttemptGuard.php": "a4d6ccb60c9a29196f3eb19c9b8187eb5cf1471c",
+    "sif/tests/run-uc009-record-binding-pure.php": "5c45bd17717edc65688b51654dd4826d72779608",
+    "sif/tests/run-uc009-terminal-response-pure.php": "c91c609778f0af9828597c4d4762d9b63e23cf7d",
+    "sif/tests/run-uc009-latest-attempt-pure.php": "426f91a47a0d1d7de3da9cef2e98ab9d6a2faf6a"
+  },
+  "executed": {
+    "php_lint": {
+      "files": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    "terminal_response_pure": {
+      "passed": 15,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "fiscal_record_binding_pure": {
+      "passed": 12,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "latest_attempt_pure_and_faked_pdo": {
+      "passed": 20,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "total_pure_checks": {
+      "passed": 47,
+      "failed": 0
+    }
+  },
+  "not_executed": [
+    "Full checkout and PHP integration test class lint",
+    "MySQL 8 integration/regression (including two equal-number attempts)",
+    "AEAT SOAP TEST/mTLS, certificates and private evidence store",
+    "GitHub Actions with assigned runner steps",
+    "Intranet session/roles/CSRF/HMAC and PRE/PROD"
+  ],
+  "authorization_boundaries": "No merge, DDL, FTP, deployment, live AEAT send, or flag activation."
+}

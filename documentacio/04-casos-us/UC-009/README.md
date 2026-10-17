@@ -1,0 +1,19 @@
+# UC-009 — Remissió AEAT, operació i recuperació de la cua
+
+**Tall de revisió:** `78e6878c15b86092f80fc294c69df74a97a77d6c`, 14/10/2026. **Base de publicació recontrastada:** `7cb5a00398477989263df7ad8bc51eb1a85dcbe8`.
+
+**Estat:** consolidació selectiva de codi i documentació, amb proves locals acotades. **UC NO TANCADA; panell HTTP 503; cap GO d'activació o desplegament.**
+
+## Entrada vigent del lot
+
+[Auditoria, recorregut, comparació de fonts, diagnòstic de menú i pendents](2026-10-14-auditoria-consolidacio-menu.md). La implementació nova és el diagnòstic de lectura a `intranet/`, no un nou worker ni l'activació de la pantalla. El ledger, el transport i les dues reconciliacions canòniques es preserven.
+
+[Resultats i pins de les fonts executades](../../05-proves-i-evidencies/uc009-consolidacio-2026-10-14/resultats.json) · [reproductor amb verificació prèvia dels blobs](../../05-proves-i-evidencies/uc009-consolidacio-2026-10-14/comprova-lot.php) · [sortida local](../../05-proves-i-evidencies/uc009-consolidacio-2026-10-14/execucio.log).
+
+## Regla vigent i antecedents conservats
+
+La [decisió del ledger AEAT](06-decisio-ledger-aeat-release-main-2026-10-12.md), `DEC-AEAT-UC009-2026-10-12-01`, manté destí TEST/PROD, release, evidència ancorada i reconciliació sense reenviament. Consultar-la conjuntament amb el dossier del lot, no convertir una prova de lectura en autorització fiscal.
+
+**SUPERADA PER la revisió del 14/10/2026, només quant a estat d'integració:** la fotografia de `main` i de les branques del [09/10](00-auditoria-reconciliada-2026-10-09.md) i la qualificació de candidata DRAFT del [13/10](2026-10-13-consolidacio-panell-aeat-notificacions-331-820.md). Les PR #774 i #825 ja estan fusionades al tall nou. La pantalla i el bridge de #825 continuen bloquejats incondicionalment. Es conserven els documents íntegres, les evidències datades i tots els pendents no revalidats; **no se supera globalment la seva fitxa/UML ni es declaren resolts #723/#732**.
+
+Les fonts històriques continuen a `documentacio-pendent-validacio/06-fitxes-funcionals/uc-009.md` i als documents UC-009 d'UML històric. Aquest índex no els promociona en bloc ni acredita que tots els diagrames coincideixin amb el codi actual.

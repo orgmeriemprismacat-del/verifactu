@@ -21,7 +21,9 @@ final class AeatOperationsReadRepository
             'attempts' => $attempts,
             'open_incidents' => (int) $db->query(
                 "SELECT COUNT(*) FROM errors_verifactu
-                 WHERE ESTAT = 'OPEN' AND TIPUS_INCIDENCIA LIKE 'AEAT_%'"
+                 WHERE ESTAT = 'OPEN'
+                   AND (TIPUS_INCIDENCIA LIKE 'AEAT_%'
+                        OR TIPUS_INCIDENCIA = 'FISCAL_PAYLOAD_CONFLICT')"
             )->fetchColumn(),
         ];
     }
@@ -102,7 +104,9 @@ final class AeatOperationsReadRepository
         $incidents = $db->prepare(
             "SELECT ID, TIPUS_INCIDENCIA, ESTAT, DETAILS, CREATED_AT, UPDATED_AT
              FROM errors_verifactu
-             WHERE UUID_FACTURA = ? AND TIPUS_INCIDENCIA LIKE 'AEAT_%'
+             WHERE UUID_FACTURA = ?
+               AND (TIPUS_INCIDENCIA LIKE 'AEAT_%'
+                    OR TIPUS_INCIDENCIA = 'FISCAL_PAYLOAD_CONFLICT')
              ORDER BY ID DESC LIMIT 50"
         );
         $incidents->execute([$item['UUID_FACTURA']]);

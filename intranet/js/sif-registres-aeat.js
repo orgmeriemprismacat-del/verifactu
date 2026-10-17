@@ -21,7 +21,7 @@
     const badge = (status) => {
         const value = String(status || '—').toUpperCase();
         const cls = {
-            SENT: 'text-bg-success',
+            SENT: 'text-bg-secondary',
             ACCEPTED: 'text-bg-success',
             ACCEPTED_WITH_ERRORS: 'text-bg-warning',
             REJECTED: 'text-bg-danger',
@@ -36,6 +36,14 @@
             OPEN: 'text-bg-danger'
         }[value] || 'text-bg-secondary';
         return '<span class="badge ' + cls + '">' + esc(value) + '</span>';
+    };
+
+    // La cua SENT indica remissió processada, no acceptació fiscal.
+    // L'acceptació es consulta separadament a ESTAT_AEAT.
+    const queueBadge = (status) => {
+        const rendered = badge(status);
+        if (String(status || '').toUpperCase() !== 'SENT') return rendered;
+        return rendered + '<small class="text-muted d-block">Tramesa processada; no implica acceptació AEAT.</small>';
     };
 
     async function call(payload) {
@@ -98,7 +106,7 @@
                 '<td>' + esc(row.ID) + '</td>' +
                 '<td><strong>' + esc(row.NUM_VISIBLE || row.UUID_FACTURA) + '</strong><br><small class="text-muted">' +
                     esc(row.UUID_FACTURA) + '</small></td>' +
-                '<td>' + badge(row.STATUS) + '</td>' +
+                '<td>' + queueBadge(row.STATUS) + '</td>' +
                 '<td>' + esc(row.ATTEMPTS) + '</td>' +
                 '<td>' + esc(error) + '</td>' +
                 '<td>' + esc(date) + '</td>' +
@@ -120,7 +128,7 @@
         document.getElementById('sif-aeat-detail-summary').innerHTML = [
             ['Queue', queue.ID],
             ['Factura', queue.NUM_VISIBLE || queue.UUID_FACTURA],
-            ['Estat cua', badge(queue.STATUS), true],
+            ['Estat cua', queueBadge(queue.STATUS), true],
             ['Ordre fiscal', queue.FISCAL_ORDER],
             ['Estat AEAT', badge(record.ESTAT_AEAT), true],
             ['Hash registre', record.HASH_FACT],

@@ -36,6 +36,40 @@ final class AeatOperationsPreflightContractTest
         Assert::same(true, $schema < $scope && $scope < $response);
     }
 
+    public function testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/public/api/aeat/operations.php');
+        if (!is_string($source)) {
+            Assert::fail('Cannot inspect AEAT queue preflight API.');
+        }
+
+        foreach ([
+            'new FiscalQueueMetricsRepository()',
+            'new AeatQueueOperationalAlerts()',
+            'SIF_AEAT_STALE_LOCK_SECONDS',
+            'SIF_AEAT_DEAD_LETTER_ALERT',
+            'SIF_AEAT_DUE_ALERT',
+            "'queue_operationally_ready'",
+            "'queue_alerts' => \$queueAlerts",
+            '&& $queueReady',
+            "['schema_ready', 'declared_invoice_scope_valid', 'queue_operationally_ready']",
+        ] as $required) {
+            Assert::stringContainsString($required, $source);
+        }
+
+        $metrics = strpos($source, 'new FiscalQueueMetricsRepository()');
+        $policy = strpos($source, 'new AeatQueueOperationalAlerts()');
+        $ready = strpos($source, '&& $queueReady');
+        Assert::same(true, $metrics !== false && $policy !== false && $ready !== false);
+        Assert::same(true, $metrics < $policy && $policy < $ready);
+
+        foreach (['new SerialWorker(', 'new SoapTransport(', '->migrate(', '->send('] as $forbidden) {
+            if (str_contains($source, $forbidden)) {
+                Assert::fail('AEAT operations preflight must not send, migrate or process fiscal records.');
+            }
+        }
+    }
+
     public function testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets(): void
     {
         $src = (string) file_get_contents(dirname(__DIR__, 2) . '/public/api/aeat/operations.php');
