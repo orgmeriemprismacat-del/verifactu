@@ -27,8 +27,7 @@ final class PackPaymentGate
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE', 409);
         }
         $idpagRaw = trim((string) $submittedIdpag);
-        if ($idpagRaw === '' || !ctype_digit($idpagRaw)
-            || (int) $idpagRaw <= 0
+        if (preg_match('/^[1-9][0-9]*$/D', $idpagRaw) !== 1
             || (string) (int) $idpagRaw !== $idpagRaw) {
             // Reject overlong/overflowing or noncanonical IDPAG before the
             // mysqli double bind; never silently coerce to PHP_INT_MAX.
