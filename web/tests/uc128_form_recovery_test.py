@@ -55,6 +55,7 @@ def run():
             shutil.copyfile(ROOT / f'inc/{name}BillingConfirmation.php', fixture / f'inc/{name}BillingConfirmation.php')
         shutil.copyfile(ROOT / 'inc/PackBillingScope.php', fixture / 'inc/PackBillingScope.php')
         shutil.copyfile(ROOT / 'inc/FiscalRecipientIdentification.php', fixture / 'inc/FiscalRecipientIdentification.php')
+        shutil.copyfile(ROOT / 'inc/Uc019DeniedOfferConsentPolicy.php', fixture / 'inc/Uc019DeniedOfferConsentPolicy.php')
         shutil.copytree(ROOT / 'inc/uc087', fixture / 'inc/uc087')
         variants = {'automatic': ('Course', 'billing_confirmation_nonce'),
                     'grup': ('Group', 'group_billing_nonce'),
