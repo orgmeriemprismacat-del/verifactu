@@ -128,6 +128,39 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         );
     }
 
+    public function testV1PreviewRejectsExplicitRecipientIdentificationButKeepsConsultativeProvince(): void
+    {
+        $legacy = [
+            'contract_version' => 'UC004-V1',
+            'action' => 'preview',
+            'inscription_ids' => [10],
+            'entity_id' => 42,
+        ];
+        Assert::same([], InvoiceBeforePaymentHttpInputValidator::normalize($legacy)['context']);
+
+        $province = $legacy;
+        $province['billing_province'] = ' Girona ';
+        Assert::same(
+            ['billing_province' => 'Girona'],
+            InvoiceBeforePaymentHttpInputValidator::normalize($province)['context']
+        );
+
+        foreach ([
+            ['billing_country' => 'ES'],
+            ['billing_id_type' => 'NIF'],
+            ['billing_id_country' => 'FR'],
+            ['billing_document' => 'A12345678'],
+            ['billing_country' => 'FR', 'billing_province' => 'Girona'],
+        ] as $declaration) {
+            $input = array_replace($legacy, $declaration);
+            Assert::throws(
+                SifException::class,
+                static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($input),
+                422
+            );
+        }
+    }
+
     public function testUc087DocumentCorrectionRequiresV2AndKeepsDocumentCase(): void
     {
         $old = $this->payload();
