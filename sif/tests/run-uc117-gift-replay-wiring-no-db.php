@@ -201,6 +201,7 @@ $expiredGift=array_replace($newGift,['EXPIRES_AT'=>'2026-10-17 11:59:59']);
 $reject(static fn()=> $repo->reserve($db,$expiredGift,'corr','actor','fresh-key',$now),
     'new RESERVE rejects expired GIFT');
 $expiredReserved=array_replace($reserved,['EXPIRES_AT'=>'2026-10-17 11:59:59']);
+$db->event=array_replace($reserve,['CAUSATION_ID'=>'fresh-key']);
 $reject(static fn()=> $repo->consume($db,$expiredReserved,$entitlement['CONSUMED_UUID_OPERATION'],
     'corr','actor','fresh-key',$now),'new CONSUME rejects expired GIFT');
 $expiredUnclaimed=array_replace($unclaimed,['EXPIRES_AT'=>'2026-10-17 11:59:59']);
@@ -226,6 +227,14 @@ $claimEvent = array_replace($reserve, [
 ]);
 $db->active=false;
 $db->event=$claimEvent;
+try { $repo->claimGiftHolder($db,$claimedGift,$holderCodeHash,
+    'synthetic-person','corr','actor','synthetic-key');
+    throw new RuntimeException('Untransactional CLAIM replay accepted');
+} catch (LogicException $e) {
+    $check($e->getMessage()==='GIFT_ENTITLEMENT_TRANSACTION_REQUIRED',
+        'CLAIM replay requires transaction for immutable proof');
+}
+$db->active=true;
 $check($repo->claimGiftHolder($db,$claimedGift,$holderCodeHash,
     'synthetic-person','corr','actor','synthetic-key')['reused']===true,
     'repository CLAIM replay reuses matching committed event');
