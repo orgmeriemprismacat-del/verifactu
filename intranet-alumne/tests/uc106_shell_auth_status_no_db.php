@@ -10,6 +10,8 @@ $source = dirname(__DIR__) . '/inc/Uc106StudentShellAuth.php';
 $tmp = sys_get_temp_dir() . '/uc106-auth-status-' . bin2hex(random_bytes(8));
 $portal = $tmp . '/public-campus';
 $private = $tmp . '/private-web';
+$docRoot = $tmp . '/public-http-root';
+$otherPublic = $docRoot . '/other-site';
 $pass = 0;
 $assert = static function (bool $valid, string $message) use (&$pass): void {
     if (!$valid) throw new RuntimeException('UC106 status FAIL: ' . $message);
@@ -92,8 +94,6 @@ STUB
     // The public host root is broader than /intranet-alumnes. Both a whole
     // WEB directory and an individual PHP target under a public sibling
     // must be refused without executing that target.
-    $docRoot = $tmp . '/public-http-root';
-    $otherPublic = $docRoot . '/other-site';
     foreach ([$docRoot, $otherPublic, $otherPublic . '/inc'] as $dir) {
         if (!mkdir($dir, 0700)) throw new RuntimeException('DocumentRoot fixture directory');
     }
