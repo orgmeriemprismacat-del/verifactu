@@ -1,4 +1,6 @@
-> **Promoció selectiva al front canònic #1006 (17/10/2026).** Aquest dossier es va publicar primer a la PR d'auditoria #1079, sense merge, i ara es conserva en la candidata de codi UC-015. Les referències a l'estat anterior de la PR #1079 són història amb SHA; els estats vigents s'han de contrastar amb main i els dossiers 26–28. **SUPERADA PER #1006** la separació de PRs per a aquest lot de proves/documentació. Cap GO o desplegament.\n\n# UC-015 — Reauditoria de la junta canònica WEB–PAY–SIF i procedència (17/10/2026)
+> **Promoció selectiva al front canònic #1006 (17/10/2026).** Aquest dossier es va publicar primer a la PR d'auditoria #1079, sense merge, i ara es conserva en la candidata de codi UC-015. Les referències a l'estat anterior de la PR #1079 són història amb SHA; els estats vigents s'han de contrastar amb main i els dossiers 26–28. **SUPERADA PER #1006** la separació de PRs per a aquest lot de proves/documentació. Cap GO o desplegament.
+
+# UC-015 — Reauditoria de la junta canònica WEB–PAY–SIF i procedència (17/10/2026)
 
 **Estat:** auditoria nova i regressió estàtica versionada, **UC-015 PARCIAL / NO-GO funcional, fiscal i de release**. No és una declaració de desplegament ni un autoritzador d'activació.
 
