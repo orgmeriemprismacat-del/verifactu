@@ -1,5 +1,7 @@
 # UC-069 — Confirmació fiscal explícita i immutable
 
+> **VERIFICACIONS AJORNADES FINS A PUJAR EL CODI (18/10/2026):** a petició expressa de la responsable, les suites natives pendents i les proves d'entorn es registren com a **NO EXECUTADES / PENDENTS POSTPUJADA**, no com a errors de la UC. La pujada no elimina els 503 ni autoritza activació. [Checklist de represa i evidència exigida](../../05-proves-i-evidencies/UC-069/2026-10-18-verificacions-ajornades-postpujada.md). L'execució offline continua tècnicament possible sobre un checkout complet, però queda ajornada operativament.
+
 > **VIGÈNCIA D'AQUEST ÍNDEX (17/10/2026):** candidata unificada `integration/uc069-unified-on-main-20261017` sobre `main@2257d198e81bf408697a80a2d7fa8530ca269153`. El **codi de la UC-069 és una CANDIDATA**, encara **NO fusionada, NO desplegada i NO-GO d'activació**. El `main` pot avançar en paral·lel; revalidar-ne HEAD i dependències abans de qualsevol merge.
 
 ## Regla acordada i font d'autoritat
