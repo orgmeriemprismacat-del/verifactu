@@ -68,6 +68,20 @@ try {
             );
         }
 
+        // A first manual fraction without valid invoice coverage MUST use
+        // the separately verified UC-023 fiscal issuer. The generic
+        // ISSUE_AND_PAY contract cannot prove a bank receipt, freeze course
+        // net coverage or safely issue only the uncovered fraction.
+        if (($input['is_installment'] ?? false) === true
+            || ($draft['allocation_type'] ?? null) === 'INSTALLMENT_PAYMENT'
+            || ($draft['invoice_payload']['payment']['allocation_type'] ?? null) === 'INSTALLMENT_PAYMENT'
+        ) {
+            throw new LogicException(
+                'Primera fracció sense factura: cal emissor fiscal UC-023 verificat, no ISSUE_AND_PAY genèric',
+                409
+            );
+        }
+
         $invoicePayload = $draft['invoice_payload'];
         $invoicePayload['emesa_abans_cobrament'] = 0;
         $initialPayment = SifPaymentWorkspace::buildInitialPayment(
