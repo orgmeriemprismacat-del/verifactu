@@ -38,6 +38,7 @@ try {
         // not become private merely because its configured path is outside.
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
+    $privateFiles = [];
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
         'inc/PrismaPayUrls.php', 'inc/WebDatabaseConfig.php'] as $dependency) {
         // Even if codeRoot is private, an individual required PHP file may
@@ -51,8 +52,9 @@ try {
                 || str_starts_with($target, rtrim($publicRoot, '/') . '/')))) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
+        $privateFiles[$dependency] = $target;
     }
-    require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
+    require_once $privateFiles['inc/ExistingCoursePaymentAccess.php'];
     $url = null;
     if (isset($_GET['idInsc'])) {
         $id = ExistingCoursePaymentAccess::idpag($_GET['idInsc']);
