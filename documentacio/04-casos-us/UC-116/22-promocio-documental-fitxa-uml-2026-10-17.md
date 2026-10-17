@@ -21,7 +21,7 @@
 - PR [#1119](https://github.com/orgmeriemprismacat-del/verifactu/pull/1119) **merged=true**, SHA `c2082d981f7520846b4a1c17286139a3be7a3457`: correcció d'estat i tests de consulta històrica preparats. **No acreditats com executats.**
 - Fitxers directament comprovats a `main`: `web/ajax/uc116-submeter-justificant.php` (blob `a3b772475bb7fa6b3c97ce73097ed960439a5fce`), `sif/public/api/discount-evidence/enrollment.php` (`342986cd66ba15a5d667773dac44e440c33b6feb`), `sif/public/api/discount-evidence/manage.php` (`7fa925d3ffe843427e4110d36d38db2fa6a43fb5`), `web/js1619773569/mostrarInscripcions.min.js` (`3307e2969fadf30e960c036af24ce7ac2dadb71e`) i `intranet/js/uc116-descompte-consulta.js` (`5bddcbebbdfb77a6c4e67f93351677a55a53fdec`).
 - **Absent en el canal canònic inspeccionat:** `intranet/js/general_v5.js`, `intranet/js/alumnes-mostrar-alumne.js`, `intranet/ajax/alumnes/mostraModalConsultaInformacio.php`. El cercador/editor/modal general de Consulta alumne és una dependència d'Intranet, no un motiu per restaurar directament `codi-drive` o un PUT GET llegat.
-- **Decisió vinculada:** [DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17](../../../00-control/01-governanca/DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17.md): lectura de metadades per Gestió/Facturació/Secretaria; històric 5–8 sense `UC116_DOC`; sense accés als bytes ni autorizació fiscal/econòmica.
+- **Decisió vinculada:** [DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17](../../../00-control/01-governanca/DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17.md): lectura de metadades per Gestió/Facturació/Secretaria; històric 5–8 sense `UC116_DOC`; sense accés als bytes ni autorització fiscal/econòmica.
 
 ## Estat verificable després de la promoció
 
@@ -33,7 +33,7 @@
 | **VERIFICAT** | GitHub/paths/SHAs revisats estàticament; no hosting ni dades reals |
 | **DESPLEGAT** | **No acreditat / cap autorització d'activació** |
 
-**Pendents de política, dades i release:** retenció final de mes i excepcions, evidència admissible exacta 5–8, configuració de permisos/flags, `inscripcions` InnoDB i migracions WEB/SIF, ACL/grants amb usuaris reals, asset/modal Intranet propietari, HTTP/HMAC, projecte/projecció/offers/checkout, SMTP, purga física i E2E DEV/PRE. No inventar permisos, decisions fiscals ni estats de prova.
+**Pendents de política, dades i release:** retenció final de mes i excepcions, evidència admissible exacta 5–8, configuració de permisos/flags, `inscripcions` InnoDB i migracions WEB/SIF, ACL/grants amb usuaris reals, asset/modal Intranet propietari, HTTP/HMAC, projector/projecció/ofertes/checkout, SMTP, purga física i E2E DEV/PRE. No inventar permisos, decisions fiscals ni estats de prova.
 
 ## Control de modificacions
 
