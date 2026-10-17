@@ -70,3 +70,14 @@ Els dossiers/evidències històrics no revalidats d'UC-015 continuen a la PR pro
 - **Integració:** comparar de nou HEAD actual de main i PR propietàries, executar totes les suites natives i el builder complet, corregir els FAIL reproduïts. La candidatura no és un merge: no FTP, SQL, activació de flags ni desplegament.
 
 **ESTAT FINAL D'AQUEST LOT:** DOCUMENTAT i IMPLEMENTAT **EN BRANCA D'INTEGRACIÓ**; revisió estàtica PASS, proves natives i d'entorn NO EXECUTADES, multireceptor funcional **INCOMPLET**, PRE/PROD **NO-GO**. UC-016 NO TANCADA.
+
+
+## Revalidació final de la candidata #1099 — 17/10/2026
+
+**PR publicada:** [#1099, DRAFT, NO MERGED](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099). El main ha avançat de la base eedccad53b4b5a67bbdd7dc786590c71ec746fcd fins a 8b7efc6d33391703e711e8cefd4119d20bb31c16; **117 commits i 38 fitxers diferents, 0 solapaments** amb les 84 rutes modificades per la candidata en aquesta comparació. Aquesta dada és un tall, no autoritza merge automàtic si main continua canviant.
+
+**GitHub Actions del nou commit publicat:** [run UC-016 consolidació 39016797480](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39016797480) = **FAIL de plataforma**; job offline-consolidation 117350493454 amb **0 passos** retornats. Cap lint PHP, Node test o worker s'ha executat dins d'aquest workflow. Per tant es conserva la classificació **34/34 PASS de revisió estàtica via lectura dels blobs** i **NO EXECUTAT en CLI/CI**; no atribuir un FAIL de PHP a una execució inexistenta. Els altres workflows de la PR també informen fallada, sense prova de resultat funcional.
+
+**Precisió documental:** els documents històrics UC-015 encara no revalidats, inclosos diversos JSON d'evidència declarada, es conserven a la PR propietària #1006. La candidata conserva només el codi i les proves de la dependència PACK, més el nou dossier compartit; no converteix l'històric en noves decisions. Els avenços paral·lels de main d'UC-063/UC-106 no s'han incorporat a aquesta branca antiga ni sobreescrit, i continuen propietat de main.
+
+**ESTAT:** integrada selectivament **EN BRANCA** la compatibilitat de codi G/P i el guard del rebut; **NO-GO DE MERGE/DEPLOY** sense proves natives i qualificació de decisions fiscals pendents. No s'ha executat cap DDL, FTP ni activat flags.
