@@ -1,0 +1,63 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1054,
+  "kind": "READ_ONLY_PRIVATE_CONFIGURATION_PREFLIGHT",
+  "code": {
+    "script": "intranet-alumne/scripts/uc106-runtime-preflight.php",
+    "sha": "cb239c34ae3138ddee5dd7cf39e246a6fe89cb75",
+    "runner": "intranet-alumne/tests/uc106_runtime_preflight_test.php",
+    "runner_sha": "77ab34021d3f590fc1d6895ff576139cca093cf5"
+  },
+  "execution": [
+    {
+      "command": "php -n -l intranet-alumne/scripts/uc106-runtime-preflight.php",
+      "status": "PASS",
+      "environment": "PHP CLI 8.4.24 local copied exact Git SHA"
+    },
+    {
+      "command": "php -n -l intranet-alumne/tests/uc106_runtime_preflight_test.php",
+      "status": "PASS",
+      "environment": "PHP CLI 8.4.24 local copied exact Git SHA"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_runtime_preflight_test.php",
+      "status": "PASS",
+      "checks": 47,
+      "failed": 0,
+      "environment": "Pure synthetic config/path/extension fixtures; no mysqli/curl/HTTP/DB required"
+    },
+    {
+      "command": "php -n intranet-alumne/scripts/uc106-runtime-preflight.php (without deployment env)",
+      "status": "EXPECTED_NO_GO",
+      "exit_code": 2,
+      "environment": "No DB/HTTP/Moodle or secret output"
+    }
+  ],
+  "configuration_checked": [
+    "SIF_ENV exact and WEB schema consistency",
+    "HTTPS Moodle origin without port/path/userinfo",
+    "separate nonproduction versus actual campus PROD",
+    "public and private module files readable",
+    "private shared WEB code outside campus public root",
+    "WEB reader DB fields and port format",
+    "UC014 checkout HMAC present, required PHP extensions",
+    "UC107 optional scoped HMAC, channel separation, no WEB master secret, cURL and files"
+  ],
+  "not_verified": [
+    "real Moodle session",
+    "actual WEB MySQL schema and grants",
+    "human verified Moodle-to-enrollment mapping",
+    "web/pay/sif/redsys runtime",
+    "flags, release or production"
+  ],
+  "not_done": [
+    "no merge",
+    "no migration",
+    "no data changes",
+    "no network calls",
+    "no real secrets",
+    "no deployment"
+  ]
+}
