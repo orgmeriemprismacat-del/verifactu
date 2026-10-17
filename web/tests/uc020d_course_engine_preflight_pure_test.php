@@ -35,7 +35,7 @@ final class Uc020dMetadataStatement
         return true;
     }
 }
-class mysqli
+class Uc020dFakeMysqli
 {
     public ?Uc020dMetadataStatement $stmt = null;
     public function __construct(
@@ -53,6 +53,9 @@ class mysqli
         if (!$this->canPrepare) return false;
         return $this->stmt = new Uc020dMetadataStatement($this->engine, $this->rows, $this->fetch);
     }
+}
+if (!class_alias(Uc020dFakeMysqli::class, 'mysqli')) {
+    throw new RuntimeException('UC020D_METADATA_TEST_ALIAS_FAILED');
 }
 require dirname(__DIR__) . '/inc/CourseRegistrationPromotionGuard.php';
 
