@@ -51,3 +51,7 @@ Cap taula nova és necessària per a aquesta eina. El scanner exigeix que **insc
 - **PENDENT DECISIÓ FUNCIONAL/FISCAL:** permisos i evidència per tipus 5–8, retenció i còpies, protecció de textos lliures, component fiscal genèric, compatibilitats i correccions postfactura.
 
 **Resultat:** recuperació manual de transport WEB→SIF **IMPLEMENTADA I PROVADA EN BRANCA** en casos sintètics. No és un E2E, no crea un expedient, no modifica el preu i no finalitza UC-020b. **DRAFT / NO-GO** de merge, flags i desplegament.
+
+## Evidència reproduïble final del lot
+
+[Registre JSON de proves PHP locals i hash exactes](../../05-proves-i-evidencies/UC-020b/2026-10-17-stage-recovery-forwardport-local.json): PHP 8.4.24 CLI, **33 + 17 casos PASS, 0 FAIL**, 4 lints PASS i SHA de cada blob comprovat després de l'execució. Els tests CLI només cobreixen refusos previs a connexió; no hi ha execució MySQL/HMAC, flags, pagaments ni E2E. L'evidència de comparació del writer amb main és **estàtica** i es manté separada.
