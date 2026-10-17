@@ -1,5 +1,7 @@
 # UC-015 — repartiment comercial exacte i avisos post-commit (18/10/2026)
 
+> **SUPERADA PARCIALMENT PER [dossier 38](38-shape-post-rh1-i-notificacio-abans-auxiliars-2026-10-18.md)** la fotografia d'aquest document sobre el moment del postcommit i els dos helpers: ara els tres avisos de confirmació s'intenten enviar just després del commit i **abans** de mailing/poblacions; s'ha afegit el tercer helper `PackEnrollmentRequestFingerprint`, que conserva RH1 per valors escalars i rebutja arrays/UTF-8 invàlid amb 422 abans de BD. El resum vigent de dependències és de **tres** rutes `web/inc/`, comunicades a #1099. Aquest dossier conserva les regles de preu en cèntims, la decisió dels tres SMTP interns pre-INSERT i les proves d'aquell tall.
+
 **Abast del canvi executable:** alta ecommerce PACK a `web/ajax/enviarInscripcioPack.php` i dos helpers locals nous a `web/inc/`. **BASE:`main@6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`**. Candidat a [PR #1138](https://github.com/orgmeriemprismacat-del/verifactu/pull/1138), **DRAFT / NO MERGED / NO DEPLOY / NO-GO d'activació**. No s'han executat DDL, FTP, flags, TPV, cap SMTP real ni cobrament.
 
 **Regles canòniques respectades:** DEC-FRAC-2026-10-11-01..06; DEC-INT-PACK-GRUP-2026-10-12-01 i, expressament, **DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01**. La regla de factura única general antiga de #240 està **SUPERADA PER** la DEC-INT-PACK-GRUP. No s'introdueix cap nova decisió fiscal; el multi-receptor (F-01) continua a #856 sense emissor complet i **PENDENT VALIDACIÓ FISCAL**.
