@@ -15,8 +15,12 @@ const suites = [
     ['Sequential quote to SIF negative lines and installments', php, ['sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php']],
     ['WEB dual snapshot writer with fake mysqli', php, ['-n', 'web/tests/uc020c_stacked_writer_mysqli_offline_test.php']],
     ['WEB and SIF composite checksum parity', php, ['sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php']],
+    ['Fixed-amount and fixed-price WEB-to-SIF stacked parity', php, ['sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php']],
+    ['Strict stacked PDO reader and absence vs SQL failure', php, ['sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php']],
+    ['Actual SIF repository routing of verified dual WEB rows', php, ['sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php']],
+    ['Final fiscal stacked-components gate (flag off/on)', php, ['sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php']],
     ['Percentage parity 14343 cases WEB-to-SIF', php, ['sif/tests/Offline/Uc020cPercentageParityPropertyOfflineTest.php']],
-    ['Approved percentage WEB-to-SIF', php, ['sif/tests/Offline/Uc020cPercentDecisionOfflineTest.php']]
+    ['Approved percentage WEB-to-SIF', php, ['sif/tests/Offline/Uc020cPercentDecisionOfflineTest.php']],
     ['PAY/SIF signed intent', php, ['sif/tests/Offline/Uc020cIntentSnapshotOfflineTest.php']],
     ['Manual invoice service with fake issuer', php, ['sif/tests/Offline/Uc020cManualInvoiceOverrideOfflineTest.php']],
     ['Redsys invoice service with fake issuer', php, ['sif/tests/Offline/Uc020cRedsysInvoiceOverrideOfflineTest.php']],
@@ -37,6 +41,7 @@ const suites = [
     ['FTP release manifest completeness', process.execPath, ['web/tests/uc020c_release_manifest_contract_test.cjs']],
     ['Frozen snapshot schema and reader contract', process.execPath, ['web/tests/uc020c_temporal_schema_contract_test.cjs']],
     ['New append-only dual WEB/SIF source and gate invariants', process.execPath, ['web/tests/uc020c_stacked_source_contract_test.cjs']],
+    ['Actual SIF stacked routing source contract', process.execPath, ['web/tests/uc020c_stacked_fiscal_route_contract_test.cjs']],
     ['DEV flags independent and OFF', process.execPath, ['web/tests/uc020c_dev_gate_defaults_contract_test.cjs']],
 ];
 
