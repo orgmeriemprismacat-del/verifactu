@@ -82,7 +82,7 @@ try {
             static function (int $severity, string $message, string $file) use (
                 &$warningsInCanonicalRenderer, $webRoot
             ): bool {
-                if ($file === $webRoot . '/PagamentGrupAutomatic.php') {
+                if (str_starts_with($file, $webRoot . '/')) {
                     $warningsInCanonicalRenderer[] = $message;
                     return true;
                 }
@@ -131,6 +131,30 @@ try {
             );
         }
     }
+    // The shared input partial is included without an $id variable by the
+    // GRUP/PACK form methods; its optional selector must never emit a notice.
+    $inputPartial = static function (bool $fractional) use ($webRoot): array {
+        if ($fractional) $id = 'fraccionat';
+        $warnings = [];
+        set_error_handler(
+            static function (int $severity, string $message) use (&$warnings): bool {
+                $warnings[] = $message;
+                return true;
+            }
+        );
+        try {
+            include $webRoot . '/templates/vistes/inputText.php';
+        } finally {
+            restore_error_handler();
+        }
+        return [$textMaxLenght, $input, $warnings];
+    };
+    [$defaultLength, $defaultInput, $defaultWarnings] = $inputPartial(false);
+    [$fractionLength, $fractionInput, $fractionWarnings] = $inputPartial(true);
+    $assert($defaultWarnings === [] && $fractionWarnings === [], 'shared input template emits no undefined selector notices');
+    $assert($defaultLength === '' && str_contains($defaultInput, '[ID_INPUT]'), 'default input retains original template');
+    $assert($fractionLength === " maxlength='6'" && str_contains($fractionInput, '[ID_INPUT]'), 'explicit fractional input retains max length');
+
     $source = file_get_contents($webRoot . '/PagamentGrupAutomatic.php');
     if (!is_string($source)) {
         throw new RuntimeException('Unable to read canonical GRUP view source');
