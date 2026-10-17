@@ -908,7 +908,11 @@
     "src/Aeat/AeatRecipientCountryCatalog.php",
     "src/Service/FiscalRecipientIdentificationBoundary.php",
     "src/Service/FiscalTextXmlGuard.php",
-    "src/Service/SpanishNifControlDiagnostic.php"
+    "src/Service/SpanishNifControlDiagnostic.php",
+    "scripts/audit-uc117-entitlement-lifecycle.php",
+    "src/Domain/CommercialEntitlementReplayEvidence.php",
+    "src/Domain/GiftEntitlementTransitionGuard.php",
+    "src/Service/CommercialEntitlementLifecycleAudit.php"
   ],
   "webFiles": [
     ".htaccess",
