@@ -45,3 +45,13 @@ La UI de consulta mostra el **nom real de la categoria** únicament als rols adm
 La pantalla `alumnes-validar-descomptes.php` té ara **dos permisos independents**: el llistat històric de lectura i els controls de decisió USOC. Cap dels dos queda bloquejat perquè l'altre no estigui autoritzat. A `alumnes-mostrar-alumne.php`, el formulari de consulta i el seu client JS només es renderitzen amb permís de metadades; això no invalida l'accés general a la pàgina per altres funcions d'Intranet.
 
 **Totes les proves i verificacions queden PENDENTS de la validació conjunta**, per instrucció expressa. Codi en branca, sense merge/BD/deploy.
+
+## Compleció documental de la prova d'origen (WEB)
+
+A `codi-drive/web-actual/InscripcioCurs.php` (blob `3dcdbc1e2ea6b00dd36d82d3134b350e6237a56d`), el formulari original declara el carnet vigent de discapacitat, família nombrosa i família monoparental i l'opció de víctima de violència de gènere, amb camp de càrrega `carnet`. A `original/web/PaginaDescomptes.php` (blob `3379eedc93851186d0bfb767f64eb682473fb95c`), el text de negoci indica que s'adjunta un document justificatiu, per exemple carnet o resolució, i es **requereix validació posterior** abans de pagar; l'import és el de la tarifa aplicable, no una quantitat universal.
+
+Per tant el circuit UC-116 ja tracta els tipus 5–8 com a prova documental **aportada per l'alumne i revisada manualment per Secretaria**, sense exigir ni deduir un document nominal únic addicional que el mateix original no identifica. La classificació de documents admissibles, vigència i excepcions legals/privades queda per al procediment de verificació corresponent, no per a una nova decisió sobre si la càrrega i validació són necessàries. **El tipus 8 és una categoria especialment sensible i no pot derivar-se de la icona històrica (incorrecta).** Aquesta addenda no canvia la política de permisos dels bytes ni obre nous accessos.
+
+En el nou lector, els noms es mostren només a personal autenticat amb `rols.ROL` exacte Secretaria/Gestió/Facturació, sense dades identificatives de la persona ni URL de fitxer. Gestió/Facturació no poden validar un dret per aquesta pantalla: només veure'n el valor enregistrat al WEB.
+
+Proves, concurrència, permisos reals d'host i navegació final: **PENDENTS** de la campanya de validació global, sense execució en aquesta tasca.
