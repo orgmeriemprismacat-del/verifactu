@@ -75,7 +75,7 @@ class Uc107EnrollmentWriteScope {
   +release(error) void
 }
 class Uc107EnrollmentReceipt {
-  +begin(encryptionKey) string
+  +begin(encryptionKey) nullable_string
   +start() void
   +startBatch(mysqli,receipts) void
   +assertStartAllowed() void
