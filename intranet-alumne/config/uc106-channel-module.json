@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 7,
+  "version": 8,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -17,7 +17,8 @@
     "css/alerts.css",
     "css/modals.css",
     "css/meus-cursos.css",
-    "img/sidebar.jpg"
+    "img/sidebar.jpg",
+    "inc/Uc106StudentShellAuth.php"
   ],
   "intranet_public_files": [
     "alumnes-mostrar-alumne.php",
@@ -86,7 +87,9 @@
     "UC107 standalone script only emitted when recovery flag=1 and Moodle sesskey() returns a nonempty string; issuer and POST still authorize independently.",
     "UC106/21: live CampusPaymentSession::open rejects cross-environment Moodle origins before loading config and disallows padded SIF_ENV despite historical trim in PrismaPayUrls. New code in PR #1054, not main or deployed.",
     "UC106/22: native PHP 168/168 offline assertions and source-level CJS 83/83 V8 checks have passed; actions/hardware/real bindings not verified. No DDL, flag, secret or deploy.",
-    "UC106/23: promoted precisely the seven CSS linked from meus-cursos.php, the @import dependency variables.css, and same-original sidebar.jpg. Only general.css rewrites a fixed production image URL to same-origin; no JS/endpoint promotion. GitHub code does not prove resources deployed."
+    "UC106/23: promoted precisely the seven CSS linked from meus-cursos.php, the @import dependency variables.css, and same-original sidebar.jpg. Only general.css rewrites a fixed production image URL to same-origin; no JS/endpoint promotion. GitHub code does not prove resources deployed.",
+    "UC106/24: DEV/PRE/TEST Meu cursos entrance authenticates with the live CampusPaymentSession principal and private codeRoot, not legacy serialized Moodle objects/AJAX. PROD retains its old session and JS. Unknown SIF_ENV denies without bootstrap. Same-origin payment route and binding-controlled endpoint unchanged.",
+    "UC106/24: standalone shell is code in PR #1054 only; its access does not validate the physical database, installed Moodle permissions, host or acceptance. The legacy include/bootstrap requirements are production-only."
   ],
   "integrated_course_access": [
     {
@@ -138,7 +141,7 @@
     "scripts/uc106-runtime-preflight.php"
   ],
   "legacy_campus_shell_external_dependencies": {
-    "status": "HOST_FILES_REQUIRED_NOT_INSTALLED_OR_VERIFIED",
+    "status": "PRODUCTION_ONLY_LEGACY_BACKEND_NOT_VERIFIED",
     "legacy_php_include": "inc/comprovarSessio.php",
     "legacy_moodle_config": "../config.php",
     "must_resolve_to": "PRISMA_CAMPUS_CONFIG_FILE",
@@ -148,7 +151,17 @@
     ],
     "nonproduction_behavior": "OLD_JS_SKIPPED_UC106_STATIC_LINK_AVAILABLE",
     "verified_by_cli": "scripts/uc106-runtime-preflight.php",
-    "not_verified": "Legacy authentication implementation, CSS/AJAX dependencies, real Moodle session and hosting"
+    "not_verified": "Legacy authentication implementation, CSS/AJAX dependencies, real Moodle session and hosting",
+    "legacy_php_include_condition": "SIF_ENV=production or historically absent only",
+    "moodle_config_condition": "PROD shell keeps ../config.php, modern DEV/PRE/TEST uses PRISMA_CAMPUS_CONFIG_FILE",
+    "modern_standalone_auth": "inc/Uc106StudentShellAuth.php",
+    "modern_standalone_requires_old_session_objects": false,
+    "modern_standalone_environments": [
+      "development",
+      "preproduction",
+      "test"
+    ],
+    "invalid_environment_behavior": "FAIL_CLOSED_NO_MOODLE_BOOTSTRAP"
   },
   "runtime_campus_environment_boundary": {
     "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",

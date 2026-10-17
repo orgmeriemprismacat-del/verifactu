@@ -12,6 +12,7 @@ final class Uc106RuntimePreflight
         'meus-cursos.php',
         'pagaments-cursos.php',
         'inc/CampusPaymentSession.php',
+        'inc/Uc106StudentShellAuth.php',
         'ajax/cursos/contextPagament.php',
         'ajax/cursos/obtenirUrlPagament.php',
         'js/course-payment.js',
@@ -100,8 +101,6 @@ final class Uc106RuntimePreflight
             'campus_environment_isolation' => $originEnvironmentValid,
             'campus_config_readable' => $paths['campus_config'] ?? false,
             'campus_config_outside_portal' => $paths['config_outside_portal'] ?? false,
-            'legacy_shell_bootstrap_readable' => $paths['legacy_bootstrap'] ?? false,
-            'legacy_shell_matches_session_config' => $paths['legacy_config_consistent'] ?? false,
             'private_code_root_readable' => $paths['private_root'] ?? false,
             'private_root_outside_portal_root' => $paths['private_outside_portal'] ?? false,
             'web_db_environment' => $webNameOk,
@@ -116,8 +115,14 @@ final class Uc106RuntimePreflight
         foreach (self::PORTAL_FILES as $path) {
             $checks['portal_file:' . $path] = $paths['portal:' . $path] ?? false;
         }
-        foreach (self::LEGACY_SHELL_FILES as $path) {
-            $checks['legacy_shell_file:' . $path] = $paths['portal:' . $path] ?? false;
+        // Only production executes the serialized legacy Moodle shell.
+        // DEV/PRE/TEST use Uc106StudentShellAuth and a live Moodle principal.
+        if ($environment === 'production') {
+            $checks['legacy_shell_bootstrap_readable'] = $paths['legacy_bootstrap'] ?? false;
+            $checks['legacy_shell_matches_session_config'] = $paths['legacy_config_consistent'] ?? false;
+            foreach (self::LEGACY_SHELL_FILES as $path) {
+                $checks['legacy_shell_file:' . $path] = $paths['portal:' . $path] ?? false;
+            }
         }
         // Only the real production campus can execute the inherited JS
         // with hard-coded campus.prisma.cat AJAX paths.
@@ -202,7 +207,7 @@ final class Uc106RuntimePreflight
         ];
         $legacyFiles = $env['SIF_ENV'] === 'production'
             ? array_merge(self::LEGACY_SHELL_FILES, self::LEGACY_PRODUCTION_JS)
-            : self::LEGACY_SHELL_FILES;
+            : [];
         foreach (array_merge(self::PORTAL_FILES, $legacyFiles,
             $env['UC107_CONFIRMATION_RECOVERY_ENABLED'] === '1' ? self::UC107_PORTAL_FILES : []) as $file) {
             $p = $portalRoot !== false ? $portalRoot . '/' . $file : false;

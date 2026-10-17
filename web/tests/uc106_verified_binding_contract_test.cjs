@@ -8,6 +8,8 @@ const root = path.resolve(__dirname, '../..');
 const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const a=read('web/inc/Uc106VerifiedCampusAccess.php');
 const session=read('intranet-alumne/inc/CampusPaymentSession.php');
+const courseShell=read('intranet-alumne/inc/Uc106StudentShellAuth.php');
+const shellModeTest=read('intranet-alumne/tests/uc106_student_shell_mode_test.php');
 const sessionBoundaryTest=read('intranet-alumne/tests/uc106_campus_session_boundary_test.php');
 const cssAssetsContract=read('intranet-alumne/tests/uc106_css_assets_contract_test.cjs');
 const canonicalGeneralCss=read('intranet-alumne/css/general.css');
@@ -145,4 +147,28 @@ ok(cssAssetsContract.includes('crypto.createHash') && cssAssetsContract.includes
     'native Node asset test verifies pinned Git blobs against original');
 ok(cssAssetsContract.includes("image.equals(originalImage)"),
     'native Node asset test verifies binary image matches the reviewed original');
+ok(legacyLayout.includes("['development', 'test', 'preproduction']"),
+    'nonproduction student shell selects approved environment literals');
+ok(legacyLayout.includes('Uc106StudentShellAuth::authenticated()'),
+    'nonproduction shell requires current verified Moodle principal');
+ok(legacyLayout.includes("require __DIR__ . '/../config.php';")
+   && legacyLayout.includes("include __DIR__ . '/inc/comprovarSessio.php';"),
+    'production preserves the original session gate using anchored paths');
+ok(legacyLayout.includes("Unknown, padded or mis-cased environments fail closed"),
+    'unknown SIF_ENV cannot implicitly select legacy authentication');
+ok(courseShell.includes('CampusPaymentSession::principal()')
+   && courseShell.includes('catch (Throwable $error)'),
+    'modern entry delegates to live Moodle principal and fails closed');
+ok(courseShell.includes('str_starts_with($codeRoot, $portalRoot'),
+    'modern private codeRoot cannot resolve within the public portal');
+ok(shellModeTest.includes('legacy-session-loaded')
+   && shellModeTest.includes('UC106 student shell:'),
+    'native fixture covers modern and original session channels');
+ok(preflight.includes('Only production executes the serialized legacy Moodle shell'),
+    'offline preflight knows legacy dependencies are conditional');
+ok(layoutTest.includes('modern_shell_auth') && layoutTest.includes('SHELL_TOP'),
+    'byte-exact legacy layout source test reconstructs reviewed shell delta');
+ok(manifest.version===8
+   && manifest.portal_public_files.includes('inc/Uc106StudentShellAuth.php'),
+    'channel manifest includes new standalone Moodle authorization adapter');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');

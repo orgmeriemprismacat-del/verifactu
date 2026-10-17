@@ -28,7 +28,8 @@ $assert = static function (bool $ok,string $label) use (&$pass): void {
 };
 $portalFiles = [
     'meus-cursos.php','pagaments-cursos.php','inc/CampusPaymentSession.php',
-    'inc/comprovarSessio.php','ajax/cursos/contextPagament.php',
+    'inc/comprovarSessio.php','inc/Uc106StudentShellAuth.php',
+    'ajax/cursos/contextPagament.php',
     'ajax/cursos/obtenirUrlPagament.php','js/course-payment.js',
     'css/variables.css',
     'css/general.css',
@@ -76,8 +77,7 @@ try {
     $checks = $inspect();
     $assert($checks['scope']==='OFFLINE_CONFIG_ONLY' && !$checks['ok'],
         'without real PHP extensions, CLI never pretends ready');
-    foreach (['legacy_shell_bootstrap_readable','legacy_shell_matches_session_config',
-             'legacy_shell_file:inc/comprovarSessio.php',
+    foreach (['portal_file:inc/Uc106StudentShellAuth.php',
              'private_root_outside_portal_root','campus_config_outside_portal',
              'portal_file:meus-cursos.php','portal_file:pagaments-cursos.php'] as $key) {
         $assert($checks['checks'][$key] === true,'consistent campus path '.$key);
@@ -88,18 +88,20 @@ try {
          'no secrets in CLI response');
     $other=$base.'/other-config.php';
     $write($other,'<?php // separate instance' . "\n");
-    $mismatch=$inspect(['PRISMA_CAMPUS_CONFIG_FILE'=>$other]);
+    $prodEnv=['SIF_ENV'=>'production','WEB_DB_NAME'=>'gestio',
+        'PRISMA_CAMPUS_EXPECTED_ORIGIN'=>'https://campus.prisma.cat'];
+    $mismatch=$inspect(array_replace($prodEnv,['PRISMA_CAMPUS_CONFIG_FILE'=>$other]));
     $assert($mismatch['checks']['campus_config_readable']===true,
         'other file may be readable but not the canonical Moodle shell');
     $assert($mismatch['checks']['legacy_shell_matches_session_config']===false,
         'two different session config paths fail closed');
     unlink($portal.'/inc/comprovarSessio.php');
-    $missing=$inspect();
+    $missing=$inspect($prodEnv);
     $assert($missing['checks']['legacy_shell_file:inc/comprovarSessio.php']===false,
         'canonical legacy auth include missing');
     $write($portal.'/inc/comprovarSessio.php');
     unlink($campus.'/config.php');
-    $missing=$inspect();
+    $missing=$inspect($prodEnv);
     $assert($missing['checks']['legacy_shell_bootstrap_readable']===false,
         'missing ../config.php cannot be ignored');
     $assert($missing['checks']['campus_config_readable']===false,
@@ -145,6 +147,10 @@ try {
     $assert($production['checks']['campus_environment_isolation']===true,
         'known PROD campus origin consistent');
     $dev=$inspect();
+    $assert(!array_key_exists('legacy_shell_file:inc/comprovarSessio.php',$dev['checks']),
+        'DEV requires only modern shell auth and no legacy serialized include');
+    $assert($dev['checks']['portal_file:inc/Uc106StudentShellAuth.php']===true,
+        'DEV requires the staged standalone Moodle principal adapter');
     $assert(!array_key_exists('production_legacy_js:js/general.js',$dev['checks']),
         'non-production never requires legacy PROD-only JS');
     echo "UC106 real filesystem preflight: $pass PASS / 0 FAIL (temp fixtures, no services)\n";

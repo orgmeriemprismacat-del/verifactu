@@ -2,12 +2,21 @@
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
-require('../config.php');
+// PROD retains the original Moodle/serialized-session shell. DEV/PRE/TEST
+// do not need the old session object or its unpromoted AJAX dependencies;
+// they only expose the authenticated same-origin UC106 payment navigation.
+$uc106ShellEnv = getenv('SIF_ENV');
+$configOk = false;
+if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
+    require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';
+    $configOk = Uc106StudentShellAuth::authenticated();
+} elseif ($uc106ShellEnv === 'production' || $uc106ShellEnv === false || $uc106ShellEnv === '') {
+    require __DIR__ . '/../config.php';
 
-session_start();
-include("inc/comprovarSessio.php");
-
-// print_r($_SESSION);
+    session_start();
+    include __DIR__ . '/inc/comprovarSessio.php';
+}
+// Unknown, padded or mis-cased environments fail closed without Moodle boot.
 
 if (!$configOk) {
 	?>

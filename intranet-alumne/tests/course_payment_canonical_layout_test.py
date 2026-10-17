@@ -13,6 +13,10 @@ root = Path(__file__).resolve().parents[2]
 HEADER = ("header('Cache-Control: private, no-store, max-age=0');\n"
           "header('Referrer-Policy: no-referrer');\n"
           "header('X-Content-Type-Options: nosniff');\n")
+# Audited additive UC106 shell delta: DEV/PRE/TEST authenticate with live Moodle
+# instead of relying on the full serialized legacy session, PROD stays legacy.
+ORIGINAL_SHELL_TOP = "require('../config.php');\n\nsession_start();\ninclude(\"inc/comprovarSessio.php\");\n\n// print_r($_SESSION);"
+SHELL_TOP = "// PROD retains the original Moodle/serialized-session shell. DEV/PRE/TEST\n// do not need the old session object or its unpromoted AJAX dependencies;\n// they only expose the authenticated same-origin UC106 payment navigation.\n$uc106ShellEnv = getenv('SIF_ENV');\n$configOk = false;\nif (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {\n    require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';\n    $configOk = Uc106StudentShellAuth::authenticated();\n} elseif ($uc106ShellEnv === 'production' || $uc106ShellEnv === false || $uc106ShellEnv === '') {\n    require __DIR__ . '/../config.php';\n\n    session_start();\n    include __DIR__ . '/inc/comprovarSessio.php';\n}\n// Unknown, padded or mis-cased environments fail closed without Moodle boot."
 CASES = [
     {
         "source": "original/intranet-alumne/meus-cursos.php",
@@ -32,6 +36,7 @@ CASES = [
             '\t\t\t\t</nav>'
         ),
         "legacy_host_guard": True,
+        "modern_shell_auth": True,
         "uc107_recovery_markup": (
             "\t\t<?php if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'): ?>\n"
             '\t\t<script defer src="/intranet-alumnes/js/course-confirmation.js?ver=uc107-1"></script>\n'
@@ -78,6 +83,10 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
         check(blob == case["sha"], "Legacy source Git SHA changed " + case["source"])
         expected = source.decode("utf8")
         expected = expected.replace(case["origin"], case["path"])
+        if case.get("modern_shell_auth"):
+            check(expected.count(ORIGINAL_SHELL_TOP) == 1,
+                  "Original Moodle shell bootstrap anchor drift")
+            expected = expected.replace(ORIGINAL_SHELL_TOP, SHELL_TOP, 1)
         if case.get("legacy_host_guard"):
             original_else = "else {\n?>"
             check(expected.count(original_else) == 1,
@@ -154,10 +163,29 @@ $uc106LegacyCampusScriptsAllowed = $uc106RuntimeCanLoadLegacy
             "if (session_status() !== PHP_SESSION_ACTIVE) session_start();\n"
             "$configOk = getenv('UC106_FIXTURE_AUTH') === '1';\n",
             encoding="utf8")
+        if case.get("modern_shell_auth"):
+            (include.parent / "Uc106StudentShellAuth.php").write_text(
+                (root / "intranet-alumne/inc/Uc106StudentShellAuth.php").read_text(
+                    encoding="utf8"), encoding="utf8")
+            (include.parent / "CampusPaymentSession.php").write_text(
+                "<?php\nfinal class CampusPaymentSession {"
+                "public static function principal(): array {"
+                "if (getenv('UC106_FIXTURE_AUTH') !== '1') "
+                "throw new RuntimeException('AUTH_DENIED', 401);"
+                "return ['origin'=>'https://campus-dev.example.test',"
+                "'user_id'=>'19','username'=>'student.one'];"
+                "}}\n", encoding="utf8")
+            private_code = sandbox / "private-code" / "inc"
+            private_code.mkdir(parents=True, exist_ok=True)
+            (private_code / "PrismaPayUrls.php").write_text(
+                "<?php final class PrismaPayUrls {}\n", encoding="utf8")
+
         for authorized in (True, False):
             env = dict(os.environ)
             env["UC106_FIXTURE_AUTH"] = "1" if authorized else "0"
             env["SIF_ENV"] = "development"
+            if case.get("modern_shell_auth"):
+                env["PRISMA_COURSE_ACCESS_CODE_ROOT"] = str(sandbox / "private-code")
             env["UC106_FIXTURE_CAMPUS_ORIGIN"] = "https://campus-dev.example.test"
             env["UC106_FIXTURE_HTTP_HOST"] = "campus-dev.example.test"
             env.pop("UC107_CONFIRMATION_RECOVERY_ENABLED", None)
