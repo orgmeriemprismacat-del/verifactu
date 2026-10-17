@@ -560,7 +560,7 @@ class PagamentGrupAutomatic {
          $mostrar = str_replace($names_template, $names_function, $msg);
       }
       else if ( $this->tipusInsc == 'P'  ) {
-         $msg = $templates->getTemplate_Pagament_VistaPack( $numeroCursosDiff, $fracc );
+         $msg = $templates->getTemplate_Pagament_VistaPack( $numeroCursosDiff, $fracc, $preuPagat );
          $names_template = array("[TITOL_PAGE]", "[TITOL]", "[PAY]", "[VISTA_PAY]",
             "[PREU_PAGAT]", "[FALTA_PAGAR]", "[TEXT_INFO_PACK]");
          $names_function   = array($titolPage, $titol, $preuAPagar, $vistaPag,
