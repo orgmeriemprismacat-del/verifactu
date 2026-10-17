@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC-112: commercial CURS staging must reject an inconsistent frozen
+ * balance before any database operation. This tests the real stager class
+ * (private pure guard via reflection + invalid stage() entrypoint).
+ *
+ * php sif/tests/run-uc112-course-staging-balance-no-db.php
+ * No network, fixtures, schema, DB connection, banking, or fiscal writes.
+ */
+require __DIR__ . '/../src/autoload.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\CoursePaymentCommercialStager;
+
+final class Uc112NoDbBeforeStagingPdo extends PDO
+{
+    public int $queries = 0;
+    public function __construct() {}
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        ++$this->queries;
+        throw new LogicException('Database was accessed before frozen-balance validation');
+    }
+}
+
+$stager = (new ReflectionClass(CoursePaymentCommercialStager::class))
+    ->newInstanceWithoutConstructor();
+$method = new ReflectionMethod(CoursePaymentCommercialStager::class, 'assertFrozenReceiptWithinContract');
+$cases = [
+    ['complete first payment', '50.00', '0.00', '50.00', null],
+    ['exact partial remainder', '20.00', '30.00', '50.00', null],
+    ['smallest positive cent', '0.01', '49.99', '50.00', null],
+    ['discounted net contract still valid', '30.00', '20.00', '50.00', null],
+    ['receipt beyond total', '51.00', '0.00', '50.00', 409],
+    ['cumulative overpayment', '20.00', '40.00', '50.00', 409],
+    ['previously overpaid source', '0.01', '50.01', '50.00', 409],
+    ['already completely paid', '0.01', '50.00', '50.00', 409],
+    ['zero requested amount', '0.00', '0.00', '50.00', 409],
+    ['zero frozen total', '0.01', '0.00', '0.00', 409],
+    ['invalid monetary text', '1.00', 'foo', '50.00', 422],
+    ['negative prior payment', '1.00', '-1.00', '50.00', 422],
+];
+
+$passed = 0;
+$failed = 0;
+$run = static function (
+    string $name, ?int $expected, callable $call
+) use (&$passed, &$failed): void {
+    $actual = null;
+    try {
+        $call();
+    } catch (SifException $error) {
+        $actual = $error->getCode();
+    } catch (Throwable $error) {
+        $actual = 'unexpected:' . get_class($error);
+    }
+    if ($actual === $expected) {
+        echo '[PASS] ' . $name . PHP_EOL;
+        ++$passed;
+    } else {
+        echo '[FAIL] ' . $name . ' expected=' . var_export($expected, true)
+            . ' actual=' . var_export($actual, true) . PHP_EOL;
+        ++$failed;
+    }
+};
+
+foreach ($cases as [$name, $receipt, $paid, $total, $status]) {
+    $run($name, $status, static fn () => $method->invoke($stager, $receipt, $paid, $total));
+}
+
+// A direct call must reject a bad frozen contract before any PDO prepare.
+// This protects callers that do not use the PAY-specific controller.
+$pdo = new Uc112NoDbBeforeStagingPdo();
+$context = [
+    'inscription' => ['ID' => 7, 'CURS' => '15', 'ANY' => 2026, 'MES' => '10'],
+    'course' => ['NOM_CURS' => 'Synthetic course'],
+];
+$run('stager rejects overpaid receipt before any SQL', 409, static function () use ($stager, $pdo, $context) {
+    $stager->stage($pdo, $context, 42, '20.00', '40.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects a zero contractual total before SQL', 409, static function () use ($stager, $pdo, $context) {
+    $stager->stage($pdo, $context, 42, '1.00', '0.00', '0.00', false, 'synthetic-test');
+});
+$run('stager rejects zero requested amount before SQL', 409, static function () use ($stager, $pdo, $context) {
+    $stager->stage($pdo, $context, 42, '0.00', '0.00', '50.00', false, 'synthetic-test');
+});
+if ($pdo->queries !== 0) {
+    echo '[FAIL] The staging guard touched PDO before rejecting invalid amounts' . PHP_EOL;
+    ++$failed;
+} else {
+    echo '[PASS] No PDO query on rejected staging' . PHP_EOL;
+    ++$passed;
+}
+
+// The full small-cent grid gives a deterministic, no-DB property test.
+// Use subtraction, not addition, to check the same signed-safe invariant.
+$gridPassed = 0;
+$gridFailed = 0;
+$money = static fn (int $cents): string => intdiv($cents, 100) . '.'
+    . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+for ($previous = 0; $previous <= 100; ++$previous) {
+    for ($receipt = 1; $receipt <= 100; ++$receipt) {
+        $expected = $previous + $receipt <= 100 ? null : 409;
+        $actual = null;
+        try {
+            $method->invoke($stager, $money($receipt), $money($previous), '1.00');
+        } catch (SifException $error) {
+            $actual = $error->getCode();
+        } catch (Throwable $error) {
+            $actual = 'unexpected:' . get_class($error);
+        }
+        if ($expected === $actual) ++$gridPassed;
+        else {
+            ++$gridFailed;
+            if ($gridFailed <= 3) {
+                echo '[FAIL] grid paid=' . $previous . ' receipt=' . $receipt . PHP_EOL;
+            }
+        }
+    }
+}
+echo "UC-112 commercial stage examples: {$passed} PASS / {$failed} FAIL" . PHP_EOL;
+echo "UC-112 commercial stage cent grid: {$gridPassed} PASS / {$gridFailed} FAIL" . PHP_EOL;
+exit($failed === 0 && $gridFailed === 0 ? 0 : 1);
