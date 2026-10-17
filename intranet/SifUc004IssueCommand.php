@@ -15,10 +15,18 @@ final class SifUc004IssueCommand
         // Do not pretend an old client signed the context it has discarded.
         $capability = SifInternalApiClient::class . '::UC004_RECIPIENT_CONTEXT_VERSION';
         $clientVersion = defined($capability) ? constant($capability) : 0;
+        // The province-only V1 preview remains read-only, but ANY UC087
+        // recipient identity or a fiscal confirmation needs the real V2 signer.
+        // Otherwise an old userland method may discard an extra context arg.
+        $requiresV2 = $validated['action'] === 'confirm';
+        foreach (['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $requiresV2 = true;
+                break;
+            }
+        }
         if (!is_int($clientVersion) || $clientVersion < 1
-            || (array_key_exists('billing_document', $validated) && $clientVersion < 2)) {
-            // Never silently drop an explicit fiscal identifier on old
-            // signed clients. The source document and preview hash would differ.
+            || ($requiresV2 && $clientVersion < 2)) {
             throw new RuntimeException('UC004 signed fiscal context client unavailable', 503);
         }
         $context = [];
