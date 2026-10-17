@@ -237,5 +237,52 @@
       "meaning": "Fallback expression only, not the complete shared validator or runner."
     },
     "shared_owner": "#942 must preserve this change during fiscal mapper integration."
+  },
+  "mbstring_free_end_to_end_dependencies": {
+    "scope": "HMAC signed actor, fiscal payload trace, invoice registry correlation and AEAT text mapper",
+    "files": [
+      {
+        "path": "sif/src/Service/InternalApiAuthenticator.php",
+        "blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada"
+      },
+      {
+        "path": "sif/src/Service/InvoicePayloadValidator.php",
+        "blob": "bbab9fe1a2c88afec1203a556309fec4547df543"
+      },
+      {
+        "path": "sif/src/Repository/InvoiceRepository.php",
+        "blob": "00638065ba0d4d29d428172a344ccf1dbe3d0232"
+      },
+      {
+        "path": "sif/src/Aeat/FiscalMapper.php",
+        "blob": "a0b56530be7573c3c60828609d4cdd7a4149fe36"
+      }
+    ],
+    "test_runners": [
+      {
+        "path": "sif/tests/run-uc069-trace-unicode-no-mbstring.php",
+        "cases_defined": 11,
+        "executed": false
+      },
+      {
+        "path": "sif/tests/run-uc069-aeat-unicode-no-mbstring.php",
+        "blob": "d5c5fd815fc0e67030b305135d721146c66602af",
+        "cases_defined": 6,
+        "executed": false
+      }
+    ],
+    "static_assertions_added": 4,
+    "local_php84_no_ini_expression_validation": {
+      "trace80": 80,
+      "trace81": 81,
+      "badUtf8": false,
+      "mb_substr_loaded": false,
+      "substringSource121": 121,
+      "substringResult120": 120,
+      "substringValidUtf8": true
+    },
+    "limits": "Tested fallback expressions in local PHP 8.4 without app classes; full runner/CI/DB/HTTP not executed.",
+    "fiscal_decision": "No change to international taxpayer identification, IDOtro OFF, and no tax treatment approval.",
+    "owner_coordination": "Preserve these narrowly scoped patches when merging #942."
   }
 }
