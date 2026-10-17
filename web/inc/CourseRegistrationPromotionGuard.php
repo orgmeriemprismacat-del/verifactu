@@ -12,11 +12,13 @@ require_once __DIR__ . '/CourseRegistrationPriceGuard.php';
 final class CourseRegistrationPromotionGuard
 {
     /**
-     * DEC-UC020C-2026-10-17-02: ACUM=1 may also be used with NO earlier
-     * discount, in which case the promotion basis is still preu.IMPORT.
-     * This is strictly the existing single-coupon WEB snapshot path:
-     * validate() rejects every regular discount combination first.
-     * ACUM=1 stacked with a preceding discount remains NOT integrated.
+     * DEC-UC020C-2026-10-17-02: ACUM=1 with no earlier discount
+     * uses the original base and the one-coupon snapshot path.
+     * validate() intentionally rejects discount combinations; the distinct
+     * validateStackedUnique() handles server-verified temporal ACUM=1 and
+     * the dual immutable WEB/SIF commercial proof in PR #1097.
+     * ACUM=0 replaces an earlier discount through a type-0, single-coupon
+     * checkout, not through this stacked calculation.
      */
     public static function singleCodeAccumulation(mixed $value): int
     {
@@ -70,13 +72,11 @@ final class CourseRegistrationPromotionGuard
             || $uniqueClaim === '') {
             throw new RuntimeException('COURSE_STACKED_COMBINATION_NOT_APPROVED');
         }
-        // descomptes.TIPUS=15 is a category with unresolved precedence
-        // against documentary benefits, NOT a 15% promotional entitlement.
-        // Until that owner decision exists, never consume a UNIQUE coupon
-        // or freeze a mixed price based on this unqualified selection.
-        if ($temporalType === 15) {
-            throw new RuntimeException('COURSE_STACKED_TYPE15_PRECEDENCE_PENDING');
-        }
+        // TYPE15 follows the original WEB selector: it is available only
+        // when none of the documentary benefit flags is selected. The
+        // authoritative PriceGuard::assertEntitlement() checks those flags
+        // before this method; a validated TYPE15 remains a temporal offer.
+        // DEC-UC020C-2026-10-17-02 then applies ACUM=1 to its verified net.
         $claimed = trim(explode('|', $uniqueClaim, 2)[0]);
         if (preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $claimed) !== 1) {
             throw new RuntimeException('COURSE_PROMOTION_INVALID_CODE');
