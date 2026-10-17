@@ -144,10 +144,11 @@ function probe() {
   check('Validator checks all supplied frozen inscription IDPAG aliases',
     courseValidator.includes("foreach (['IDPAG', 'idpag'] as $field)")
       && courseValidator.includes('if ($frozenIdpag !== $snapshotIdpag)'));
-  const paymentOwnerGuard = courseValidator.indexOf("if (array_key_exists('idpag', $payment))");
+  const paymentOwnerGuard = courseValidator.indexOf("foreach (['idpag', 'IDPAG'] as $field)");
   const monetaryGuard = courseValidator.indexOf('$paymentAmount =');
-  check('Course payment snapshot IDPAG is checked before monetary effects',
+  check('Both frozen payment IDPAG aliases are checked before monetary effects',
     paymentOwnerGuard > 0 && paymentOwnerGuard < monetaryGuard
+      && courseValidator.includes('array_key_exists($field, $payment)')
       && courseValidator.includes('if ($paymentIdpag !== $snapshotIdpag)'));
   check('Frozen course source ID aliases cannot contradict the primary ID',
     stager.includes("array_key_exists('id', $inscription)")
