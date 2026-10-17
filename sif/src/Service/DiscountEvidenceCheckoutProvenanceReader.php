@@ -81,7 +81,11 @@ final class DiscountEvidenceCheckoutProvenanceReader
         }
         $active=$sif->prepare("SELECT COUNT(*) FROM discount_evidence WHERE UUID_VALIDATION=? AND DELETED_AT IS NULL");
         $active->execute([$uuid]);
-        if((int)$active->fetchColumn()>1)throw SifException::conflict('UC116 multiple active proof versions.');
+        $activeCount=$active->fetchColumn();
+        if ((!is_int($activeCount) && (!is_string($activeCount)||!ctype_digit($activeCount)))
+            || (int)$activeCount!==((string)($evidence['STORAGE_STATUS']??'')==='READY'?1:0)) {
+            throw SifException::conflict('UC116 documentary evidence versions are missing or ambiguous.');
+        }
         $erasure=null;
         if((string)($evidence['STORAGE_STATUS']??'')==='DELETED') {
             // The status/64-char digest alone is not proof of physical erasure.
