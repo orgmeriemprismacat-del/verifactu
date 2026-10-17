@@ -61,6 +61,17 @@ $cases = [
     ['non-discount prior paid with no contract total keeps legacy shape',
         ['payment' => ['amount' => '30.00', 'paid_before' => '20.00']], null],
     ['idpag mismatch denied', ['inscription' => ['IDPAG' => 43]], 409],
+    ['frozen payment IDPAG agrees with inscription', ['payment' => ['idpag' => 42]], null],
+    ['frozen payment IDPAG with numeric formatting remains equivalent', ['payment' => ['idpag' => '0042']], null],
+    ['frozen payment IDPAG mismatch is rejected', ['payment' => ['idpag' => 43]], 409],
+    ['frozen payment IDPAG zero is rejected', ['payment' => ['idpag' => 0]], 422],
+    ['frozen payment IDPAG garbage is rejected', ['payment' => ['idpag' => 'not-an-id']], 422],
+    ['frozen payment IDPAG null is rejected', ['payment' => ['idpag' => null]], 422],
+    ['discounted snapshot cannot change payment IDPAG', [
+        'payment' => ['idpag' => 43],
+        'discount' => ['origin' => 'ALUMNE_PRISMA', 'mode' => 'FIXED_PRICE',
+            'base' => '100.00', 'amount' => '50.00'],
+    ], 409],
 ];
 
 $passed = 0;
