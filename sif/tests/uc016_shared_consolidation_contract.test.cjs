@@ -144,11 +144,14 @@ yes(groupIntent.includes('assertNoBankEvidenceForReuse(') &&
 yes(editionView.includes('packIdFromLegacyObservations((string) $observacions)') &&
     editionView.includes('$stmtInfoPack->bind_param("i", $idInfoPack);'),
   'PACK view resolves only validated integer ID_PACK metadata');
-yes((editionView.match(/LIMIT 2001/g) || []).length === 2 &&
+yes((editionView.match(/LIMIT 2001/g) || []).length === 1 &&
+    editionView.includes('COUNT(*) AS member_count') &&
+    editionView.includes('COUNT(DISTINCT `ANY`, `MES`, `CURS`) AS course_count') &&
+    editionView.includes('if ((int) $groupMemberCount < 1 || (int) $groupMemberCount > 2000') &&
     editionView.includes("WHERE IDPAG = ? AND TIPUS_INSC = 'G'") &&
     editionView.includes("WHERE i.IDPAG = ? AND i.TIPUS_INSC = 'G'") &&
     editionView.includes("IN ('0','1','M')"),
-  'GRUP preview uses bounded active G-only member scope like PAY preflight');
+  'GRUP preview counts every active G member (including single-course >2000)');
 yes(groupReturn.includes("($entry['idpag'] ?? null) !== $idpag") &&
     groupReturn.includes("($entry['uuid_intent'] ?? null) !== strtolower($intentUuid)") &&
     groupReturn.includes('GROUP_RETURN_ATTEMPT_CONFLICT'),
