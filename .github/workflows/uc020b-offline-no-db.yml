@@ -16,6 +16,8 @@ on:
       - 'intranet/UC020b*.php'
       - 'intranet/SifInternalSensitiveDiscountIntakeClient.php'
       - 'intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php'
+      - 'intranet/validar-descomptes-sensibles.php'
+      - 'intranet/tests/uc020b-*.test.cjs'
       - 'intranet/ajax/alumnes/requestSensitiveDiscountCase.php'
       - 'intranet/tests/uc020b-*.php'
       - 'web/database/migrations/*uc020b*.sql'
@@ -86,6 +88,17 @@ jobs:
             test -f "$file"
             php -l "$file"
           done
+
+      - name: Node.js 22 for synthetic Secretary UI
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Secretary inline JS request replay and decision-binding checks
+        run: |
+          set -euo pipefail
+          node --check intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs
+          node intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs
 
       - name: Assert expected 34 distinct offline runner paths
         run: |
