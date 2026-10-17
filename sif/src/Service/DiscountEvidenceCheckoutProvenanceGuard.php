@@ -57,8 +57,30 @@ final class DiscountEvidenceCheckoutProvenanceGuard
             if ($ownsWeb) {
                 $web->beginTransaction();
             }
+            // Re-read the authoritative WEB enrollment in the same reader
+            // transaction. PAY may have loaded the row before acquiring its
+            // SIF source lock, so a stale browser/payment snapshot must not
+            // validate an otherwise genuine documentary case.
+            $snapshot = $web->prepare(
+                'SELECT ID,IDPAG,DNI,CURS,`ANY`,MES,TIPUS_DESC,VALID_DESC,A_PAGAR,PAGAMENT '
+                . 'FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE'
+            );
+            $snapshot->execute([$id]);
+            $currentRows = $snapshot->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($currentRows) || count($currentRows) !== 1) {
+                throw SifException::conflict('UC116 WEB enrollment is missing or ambiguous.');
+            }
+            $current = $currentRows[0];
+            foreach (['ID','IDPAG','DNI','CURS','ANY','MES','TIPUS_DESC',
+                'VALID_DESC','A_PAGAR','PAGAMENT'] as $field) {
+                if (!array_key_exists($field, $enrollment)
+                    || !array_key_exists($field, $current)
+                    || (string) $enrollment[$field] !== (string) $current[$field]) {
+                    throw SifException::conflict('UC116 WEB enrollment changed before checkout.');
+                }
+            }
             $result = (new DiscountEvidenceCheckoutProvenanceReader())
-                ->verify($sif, $web, $enrollment);
+                ->verify($sif, $web, $current);
             if (($result['provenance'] ?? null) !== 'UC116_VERIFIED') {
                 throw SifException::conflict('UC116 documentary checkout is not verified.');
             }
