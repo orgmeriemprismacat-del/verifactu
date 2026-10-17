@@ -166,8 +166,12 @@ final class CourseBillingConfirmation
 
     private static function payer(array $data): array
     {
-        $name = trim((string) ($data['name'] ?? ''));
-        $document = strtoupper(trim((string) ($data['document'] ?? '')));
+        // Never turn array-valued POST inputs into the literal word "Array".
+        if (!is_string($data['name'] ?? null) || !is_string($data['document'] ?? null)) {
+            throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
+        }
+        $name = trim($data['name']);
+        $document = strtoupper(trim($data['document']));
         if (strlen($name) < 2 || strlen($name) > 150
             || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1 || preg_match('/[\x00-\x1F\x7F<>]/', $name)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
