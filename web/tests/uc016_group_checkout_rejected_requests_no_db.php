@@ -37,10 +37,18 @@ $cases = [
     ['reject bool IDPAG', 'POST', true, true, 409],
     ['reject huge integer IDPAG', 'POST', ((string) PHP_INT_MAX) . '0', true, 409],
     ['fail closed when merchant key missing', 'POST', '950', false, 503],
+    ['reject missing signed callback before opening DB', 'POST', '950', true, 503, ''],
+    ['reject wrong-environment callback before opening DB', 'POST', '950', true, 503, 'https://pay.prisma.cat/api/redsys/callback.php'],
+    ['reject PAY-TEST without WEB TEST origin', 'POST', '950', true, 503, 'https://pay-test.prisma.cat/api/redsys/callback.php', 'test'],
+    ['reject production Redsys gateway in development', 'POST', '950', true, 503, 'https://pay-dev.prisma.cat/api/redsys/callback.php', 'development', 'https://sis.redsys.es/sis/realizarPago'],
 ];
 $passed = 0;
 $failed = 0;
-foreach ($cases as [$label, $method, $idpag, $merchantKey, $expectedStatus]) {
+foreach ($cases as $case) {
+    [$label, $method, $idpag, $merchantKey, $expectedStatus] = $case;
+    $callbackUrl = $case[5] ?? 'https://pay-dev.prisma.cat/api/redsys/callback.php';
+    $environment = $case[6] ?? 'development';
+    $gatewayUrl = $case[7] ?? '';
     $fixture = tempnam(sys_get_temp_dir(), 'uc016-checkout-');
     if (!is_string($fixture)) {
         fwrite(STDERR, "FAIL fixture not created\n");
@@ -48,9 +56,9 @@ foreach ($cases as [$label, $method, $idpag, $merchantKey, $expectedStatus]) {
     }
     try {
         $source = "<?php\ndeclare(strict_types=1);\n"
-            . "putenv('SIF_ENV=development');\n"
-            . "putenv('SIF_REDSYS_CALLBACK_URL=');\n"
-            . "putenv('REDSYS_GATEWAY_URL=');\n"
+            . "putenv('SIF_ENV=" . $environment . "');\n"
+            . "putenv('SIF_REDSYS_CALLBACK_URL=" . $callbackUrl . "');\n"
+            . "putenv('REDSYS_GATEWAY_URL=" . $gatewayUrl . "');\n"
             . "putenv('SIF_REDSYS_PAYMENT_URL=');\n"
             . "putenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST=');\n"
             . "putenv('SIF_REDSYS_MERCHANT_KEY="
@@ -73,10 +81,10 @@ foreach ($cases as [$label, $method, $idpag, $merchantKey, $expectedStatus]) {
             $pipes,
             null,
             [
-                'SIF_ENV' => 'development',
+                'SIF_ENV' => $environment,
                 'SIF_REDSYS_MERCHANT_KEY' => $merchantKey ? 'unit-fixture-key-not-for-use' : '',
-                'SIF_REDSYS_CALLBACK_URL' => '',
-                'REDSYS_GATEWAY_URL' => '',
+                'SIF_REDSYS_CALLBACK_URL' => $callbackUrl,
+                'REDSYS_GATEWAY_URL' => $gatewayUrl,
                 'SIF_REDSYS_PAYMENT_URL' => '',
                 'SIF_REDSYS_EXPECTED_GATEWAY_HOST' => '',
             ]
