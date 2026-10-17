@@ -5,10 +5,10 @@
   "branch": "audit/uc-117-baseline-2026-10-16",
   "blobs": {
     "sif/src/Domain/CommercialEntitlementReplayEvidence.php": "7e2612097f19eda8c7caecf934b39c54247b09c1",
-    "sif/src/Repository/CommercialEntitlementRepository.php": "fabe19ec34488ba5123a7a9dc854700006b0aa96",
+    "sif/src/Repository/CommercialEntitlementRepository.php": "27e99ece286defecc7530f65b82e3a86f0168bea",
     "sif/tests/run-uc117-gift-replay-evidence-no-db.php": "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093",
-    "sif/tests/run-uc117-gift-replay-wiring-no-db.php": "44f02d41625acc4d66cdf38a54fdf2df106cb3c3",
-    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "e61dbcf1574dcb6cf313338209fa9784a4fba0c5",
+    "sif/tests/run-uc117-gift-replay-wiring-no-db.php": "2eeed50afbfe99a174fbd32df9ce4b2fd5a660b6",
+    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "90f03a31ec16910ae6a648c734d0e93ea725a197",
     "sif/src/Service/CommercialEntitlementLifecycleAudit.php": "794061c67218b6a56877cc7aed18345a8076c17e",
     "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php": "fdfc3902b4a008ce3fdc0ebb7af30feb03587fab"
   },
@@ -31,8 +31,8 @@
     },
     {
       "kind": "JavaScript static contract evaluated directly on fetched GitHub source",
-      "checks": 15,
-      "passed": 15,
+      "checks": 16,
+      "passed": 16,
       "status": "PASS_STATIC",
       "caveat": "Not the native Node CJS checkout runner"
     },
@@ -53,7 +53,8 @@
     "Historical GIFT reconciliation",
     "Native Node CJS on complete checkout",
     "WEB/PAY/SIF payment and invoice E2E",
-    "SMTP, PDF/QR, AEAT, DEV/PRE hosting"
+    "SMTP, PDF/QR, AEAT, DEV/PRE hosting",
+    "Full PDO fake replay duplicate path with actual PHP repository (test versioned but not run here)"
   ],
   "guarantees": [
     "Same-holder CLAIM replay requires exact CODE_HASH",
@@ -63,7 +64,8 @@
     "No new mutation on replay path",
     "No silent historical event repairs",
     "No change to UNIQUE or MEETING coupon policy",
-    "Read-only aggregate count flags legacy claimed GIFT missing CLAIM event for manual reconciliation"
+    "Read-only aggregate count flags legacy claimed GIFT missing CLAIM event for manual reconciliation",
+    "Two events for the same entitlement/action/causation fail closed instead of reusing a random latest event"
   ],
   "configuration_changed": false,
   "merge": false,
@@ -105,7 +107,13 @@
       "794061c67218b6a56877cc7aed18345a8076c17e",
       "fdfc3902b4a008ce3fdc0ebb7af30feb03587fab"
     ],
-    "limits": "Pure PHP and simulated PDO/CLI, not live MySQL or complete checkout wiring"
+    "limits": "Pure PHP and simulated PDO/CLI, not live MySQL or complete checkout wiring",
+    "extra_static": {
+      "checks": 16,
+      "passed": 16,
+      "source": "Current GitHub GIFT repository/proof/service text",
+      "native_node_checkout": false
+    }
   },
   "ci": {
     "status": "FAILED_WITHOUT_VERIFIABLE_JOB_STEPS",
