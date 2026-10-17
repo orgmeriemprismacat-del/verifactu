@@ -33,7 +33,7 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         $result = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
         Assert::same('confirm', $result['action']);
         Assert::same(42, $result['entity_id']);
-        Assert::same(['observations' => 'Enviar a empresa', 'billing_country' => 'ES'], $result['context']);
+        Assert::same(['observations' => 'Enviar a empresa', 'billing_country' => 'ES', 'confirmed_fiscal_snapshot' => true], $result['context']);
         Assert::same(str_repeat('ab', 32), $result['expected_fingerprint']);
     }
 
@@ -123,7 +123,7 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         $payload['confirmed_fiscal_snapshot'] = true;
         $payload['expected_fingerprint'] = str_repeat('a', 64);
         Assert::same(
-            ['billing_province' => 'Barcelona', 'billing_country' => 'ES'],
+            ['billing_province' => 'Barcelona', 'billing_country' => 'ES', 'confirmed_fiscal_snapshot' => true],
             InvoiceBeforePaymentHttpInputValidator::normalize($payload)['context']
         );
     }
@@ -225,7 +225,9 @@ final class InvoiceBeforePaymentHttpInputValidatorTest
         $payload['action'] = 'confirm';
         $payload['expected_fingerprint'] = str_repeat('a', 64);
         $payload['confirmed_fiscal_snapshot'] = true;
-        Assert::same('confirm', InvoiceBeforePaymentHttpInputValidator::normalize($payload)['action']);
+        $accepted = InvoiceBeforePaymentHttpInputValidator::normalize($payload);
+        Assert::same('confirm', $accepted['action']);
+        Assert::same(true, $accepted['context']['confirmed_fiscal_snapshot'] ?? null);
     }
 
     public function testRejectsInvalidConfirmFingerprint(): void
