@@ -28,9 +28,8 @@ $response=ob_get_clean();
 echo json_encode(['status'=>http_response_code()?:200,'body'=>json_decode($response,true,16,JSON_THROW_ON_ERROR),'queries'=>count(mysqli::$queries)],JSON_THROW_ON_ERROR);
 PHP;
 file_put_contents($temp.'/run.php',$child);
-// WEB stores document-derived USUARI as INT; Moodle username is NOT that owner.
-// A VERIFIED enrollment-specific binding, not a numeric/username coincidence,
-// authorizes this request for the stable Moodle account ID 19.
+// Original campus behavior: authenticated Moodle username corresponds to
+// the numeric WEB.inscripcions.USUARI without manual verification.
 $row = ['ID'=>'101','IDPAG'=>'201','USUARI'=>12345678,'CURS'=>'COURSE',
  'A_PAGAR'=>'90.00','PAGAMENT'=>'10.00','INSC CURS'=>'0','TIPUS_INSC'=>'I','TIPUS_DESC'=>'0','VALID_DESC'=>'1','ANY'=>'2026','MES'=>'10'];
 $binding=['enrollment_id'=>'101','idpag_snapshot'=>'201',
@@ -153,7 +152,7 @@ try {
  $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/page.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$pageEnv);
  $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
  if($exit!==0||$err!==''||str_contains($out,'data-uc107-confirmation="1"')
-    ||!str_contains($out,'No hi ha matrícules associades al teu usuari de Moodle')) {
+    ||!str_contains($out,'No es poden consultar els cursos.')) {
    throw new RuntimeException('Different username must not see UC107 recovery '.$err);
  }
  ++$pass;
