@@ -133,6 +133,31 @@ $run('stager rejects malformed course source ID alias before SQL', 422, static f
     $invalid['inscription']['id'] = 'wrong';
     $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
 });
+$run('stager rejects oversized frozen payer ID even if request ID saturated', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['IDPAG'] = '9223372036854775808';
+    $stager->stage($pdo, $invalid, PHP_INT_MAX, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects oversized inscription source ID before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['ID'] = '9223372036854775808';
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects oversized edition year before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['ANY'] = '9223372036854775808';
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects boolean secondary IDPAG before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['idpag'] = true;
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects float secondary inscription ID before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['id'] = 7.0;
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
 if ($pdo->queries !== 0) {
     echo '[FAIL] The staging guard touched PDO before rejecting invalid amounts' . PHP_EOL;
     ++$failed;
