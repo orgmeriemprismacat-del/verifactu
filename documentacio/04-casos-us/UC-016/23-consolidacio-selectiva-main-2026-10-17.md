@@ -130,3 +130,20 @@ Encara NO EXECUTAT amb MySQL8 real ni amb les dades de l'entorn: constructor com
 **GitHub Actions:** el run de consolidació del tall de PR 61f6e8376f8ce3fb56fd7cb73ac5252c02537db1 ha reportat FAIL amb 0 passos executats; això no constitueix ni PASS ni FAIL d'un test PHP. Continuen pendents lint de tot el checkout, proves natives i E2E amb Mysql, Redsys, SMTP, PDF/QR i AEAT.
 
 **Límit final:** només implementació publicada a #1099 DRAFT; multi-receptor amb executor/consentiment/validació fiscal pendent, selector comercial GRUP sense nova decisió. Sense alteracions de dades, DDL, FTP, flags, merge a main ni desplegament. **UC-016 PARCIAL / NO-GO**.
+
+## Continuació de desenvolupament — consultes legacy GRUP/PACK (18/10/2026)
+
+**Abast: només codi.** D'acord amb DEC-GOV-UC-DEV-2026-10-16-01, l'estat de desenvolupament s'avalua separadament de PROVAT, VERIFICAT i DESPLEGAT. La responsable ha demanat completar el codi abans de reprendre les proves. Aquest lot no executa suites ni exigeix cap intervenció en entorns.
+
+**Correccions publicades a la branca d'integració #1099 (sense merge a main):**
+
+- `web/PagamentGrupAutomatic.php`: els tres accessos legacy a `mysqli_stmt` fan servir la propietat real `num_rows`, no una crida al mètode inexistent `num_rows()`.
+- La consulta inicial GRUP recupera una edició representativa de manera determinista per `i.ID`, amb imports globals de totes les inscripcions G actives obtinguts en subconsultes d'agregació. La consulta inicial PACK empra el mateix patró per DNI, correu, observacions i import. Això evita `GROUP BY IDPAG` juntament amb columnes no agrupades, una ruta amb error sota `ONLY_FULL_GROUP_BY` i no determinista en modes permissius.
+- Ambdós tipus rebutgen un IDPAG que barreja matriculacions actives de tipus diferents; GRUP rebutja responsables duplicats i edicions inexistents o sense GTAF. La consulta no pot construir un resum de deute si falten cursos actius al llistat.
+- El constructor GRUP comprova bind, execute, store, cardinalitat i fetch abans de fixar el tipus, i no degrada una fallada SQL cap a PACK. Els imports agregats G/P passen per una comprovació de saldo en cèntims exactes per rebutjar totals inexistents, negatius o pagaments superiors al degut. És només protecció de pantalla: PAY i SIF continuen essent les úniques autoritats fiscals i bancàries.
+- Es completa el placeholder HTML d'error del nom de titular; la funció històrica de text PACK deixa d'emprar una variable dinàmica errònia i escapa les dades visibles.
+- `web/tests/uc016_group_view_methods_no_db.php` queda adaptat a la propietat `mysqli_stmt::num_rows` per a l'execució de regressions quan pertoqui; no s'ha executat ara.
+
+**Estats:** DESENVOLUPAMENT del lot de vista legacy GRUP/PACK: IMPLEMENTAT A BRANCA. Integració a `main`: PENDENT. Proves natives, MySQL, Redsys, notificacions, PDF/QR i AEAT: AJORNADES per la fase de verificació. Els casos fiscals multireceptor amb N factures i 1 CHARGE fora de la ruta segura de destinatari únic continuen requirint executor/decisions i no s'han habilitat per inferència.
+
+**No s'ha fet:** merge a main, DDL, FTP, desplegament, canvi de flags, operació bancària ni prova d'entorn.
