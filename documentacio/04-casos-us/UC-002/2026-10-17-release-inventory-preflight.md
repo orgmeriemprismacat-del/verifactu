@@ -30,11 +30,17 @@ Altres paths ja declarats al manifest: `public/api/payments/register.php`, `src/
 
 `sif/tests/run-uc002-release-contract-no-db.php` conserva el catàleg exacte dels 13 paths, llegeix `sif/config/pay-domain-deployment.json`, comprova `sifFiles` i l'existència dels sources locals, i produeix JSON sense cap write, connexió BD, SMTP, HTTP, activació de flag, generació de paquet ni mutació fiscal.
 
-- `php sif/tests/run-uc002-release-contract-no-db.php --self-test`: sis asserts purs per a manifest complet, missing path, source absent, duplicats, format invàlid i llista buida. **Escrits, pendents d'execució PHP contra checkout complet**; no atribuir PASS històric.
+- `php sif/tests/run-uc002-release-contract-no-db.php --self-test`: sis asserts purs per a manifest complet, missing path, source absent, duplicats, format invàlid i llista buida. **6/6 PASS executats sobre una còpia amb blob SHA exactament igual a GitHub** (PHP 8.4.24); no s'ha executat la suite d'un checkout complet.
 - `php sif/tests/run-uc002-release-contract-no-db.php`: `NO_GO_MANIFEST` (exit 3) si falta qualsevol dels 13; `MISSING_SOURCE` o `INVALID_MANIFEST` (exit 2) quan manca la font o l'estructura és invàlida.
 - Quan és coherent, l'estat és `STATIC_CANDIDATE_REQUIRES_RUNTIME` (exit 0), amb `verified_at_runtime=false` i `production_authorized=false`. Un 0 **no** és permís d'alliberament.
 
 Codi nou independent de #976 i dels executables que altre front està modificant a #903. La dependència exacta es notifica al fil de #976; cap canvi a `sif/config/pay-domain-deployment.json` fins a composició coordinada i autorització.
+
+### Resultat PHP reproduït en aquesta continuació
+
+Font `sif/tests/run-uc002-release-contract-no-db.php`, blob Git `b6c4a10ece23998760a12dfe4bfea948a7e872bd`; materialitzada temporalment i validada amb `git hash-object` (igual), PHP 8.4.24 CLI. `php -l`: **PASS**. `--self-test`: **6 PASS / 0 FAIL**. Dos escenaris addicionals amb **fitxers i manifest sintètics**: llista buida → `NO_GO_MANIFEST` (exit 3) i llista completa → `STATIC_CANDIDATE_REQUIRES_RUNTIME` (exit 0); ambdós preserven `verified_at_runtime=false` i `production_authorized=false`.
+
+**Evidència:** [log local del gate (SHA, ordres i sortides)](../../05-proves-i-evidencies/2026-10-17-uc002-release-gate-local.log). No és una prova del manifest/servidor físic, ni una integració real entre les PR. No s'han executat altres suites, DDL, SMTP ni E2E.
 
 ## Limitacions i gates posteriors
 
