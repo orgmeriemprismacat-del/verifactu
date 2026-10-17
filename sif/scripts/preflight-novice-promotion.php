@@ -9,6 +9,7 @@ use Prisma\Sif\Service\NovicePromotionGrantService;
 use Prisma\Sif\Service\NovicePromotionCodePreparationService;
 use Prisma\Sif\Service\NovicePromotionStudentSummaryService;
 use Prisma\Sif\Service\NovicePromotionSecretaryDecisionProjector;
+use Prisma\Sif\Service\NovicePromotionPreflightError;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -104,7 +105,7 @@ try {
         $checks[$table . '_table'] = tableExists($db, $table);
     }
 } catch (Throwable $exception) {
-    $errors['sif_database'] = $exception->getMessage();
+    $errors['sif_database'] = NovicePromotionPreflightError::publicCode('sif_database');
 }
 
 if ($checks['legacy_database_configured']) {
@@ -116,7 +117,7 @@ if ($checks['legacy_database_configured']) {
             $checks['legacy_' . $table . '_table'] = tableExists($legacyDb, $table);
         }
     } catch (Throwable $exception) {
-        $errors['legacy_database'] = $exception->getMessage();
+        $errors['legacy_database'] = NovicePromotionPreflightError::publicCode('legacy_database');
     }
 }
 
