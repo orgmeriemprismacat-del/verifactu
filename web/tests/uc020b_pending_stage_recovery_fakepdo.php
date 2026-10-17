@@ -146,6 +146,7 @@ probe(static fn($d)=>$d->rows[0]['NET_AMOUNT']='79.00',409,'WEB amount drift blo
 probe(static fn($d)=>$d->rows[0]['REQUEST_HASH']='invalid',409,'corrupt receipt hash blocked');
 probe(static fn($d)=>$d->rows[0]['A_PAGAR']=null,409,'missing exact price blocked');
 probe(static fn($d)=>$d->rows[0]['VALID_DESC']=null,409,'orphaned enrollment blocked');
+probe(static fn($d)=>$d->rows[0]['VALID_DESC']=3,409,'unknown documentary decision state blocked');
 probe(static fn($d)=>$d->failQuery=true,503,'SQL failure fails closed');
 denied(422,static fn()=>(new UC020bPendingStageRecovery(new Uc020bRecoveryFakeDb()))->scan(-1,50),'negative cursor refused');
 denied(422,static fn()=>(new UC020bPendingStageRecovery(new Uc020bRecoveryFakeDb()))->scan(0,51),'unbounded scan refused');
