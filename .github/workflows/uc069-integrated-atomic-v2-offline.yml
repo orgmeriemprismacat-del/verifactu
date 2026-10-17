@@ -1,0 +1,68 @@
+name: UC069 integrated atomic V2 offline
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php"
+      - "sif/src/Service/InvoiceBeforePayment**"
+      - "sif/public/api/factures/before-payment.php"
+      - "intranet/SifInternalApiClient.php"
+      - "intranet/SifUc004*"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagar*.php"
+      - "intranet/js/alumnes-genera-factura-abans-pagar.js"
+      - "intranet/tests/uc069_integrated_boundary_static.cjs"
+      - ".github/workflows/uc069-integrated-atomic-v2-offline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-offline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+      - name: Lint staged SIF and INTRANET PHP
+        run: |
+          for file in \
+            sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php \
+            sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php \
+            sif/src/Service/InvoiceBeforePaymentCommandService.php \
+            sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php \
+            sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php \
+            sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php \
+            sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php \
+            sif/src/Service/InvoiceBeforePaymentService.php \
+            sif/public/api/factures/before-payment.php \
+            intranet/SifInternalApiClient.php \
+            intranet/SifUc004IssueCommand.php \
+            intranet/SifUc004IssueRequestValidator.php \
+            intranet/SifUc004SessionContext.php \
+            intranet/ajax/alumnes/sifFacturaAbansPagar.php; do
+            php -l "$file"
+          done
+      - name: Assert all staged browser write entrypoints remain OFF
+        run: |
+          node intranet/tests/uc069_integrated_boundary_static.cjs
+          node --check intranet/js/alumnes-genera-factura-abans-pagar.js
+      - name: Test signed client, consent and replay without MySQL or network
+        run: |
+          php -n intranet/tests/test-uc069-signed-context.php
+          php -n intranet/tests/test-uc004-issue-request-validator.php
+          php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
+          php -n sif/tests/run-uc069-http-validator-unit-no-db.php
+          php -n sif/tests/run-uc069-sif-http-consent-no-db.php
+          php -n sif/tests/run-uc069-confirmation-no-db.php
+          php -n sif/tests/run-uc069-persistence-no-db.php
+          php -n sif/tests/run-uc069-issue-gate-no-db.php
+          php -n sif/tests/run-uc069-signed-chain-no-db.php
+          php -n sif/tests/run-uc069-real-preparation-no-db.php
