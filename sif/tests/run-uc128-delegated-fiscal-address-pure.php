@@ -92,6 +92,14 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
         rejects(static fn () => $normalize($invalid), 422,
             "$name rejects embedded invisible/XML-invalid payer");
     }
+    foreach (["Bar\u{200B}celona", "Bar\u{202E}celona"] as $mixedFormat) {
+        foreach (['province', 'name'] as $field) {
+            $bad = $raw;
+            $bad['billing'][$field] = $mixedFormat;
+            rejects(static fn () => $normalize($bad), 422,
+                "$name rejects embedded format in confirmed fiscal $field");
+        }
+    }
     $confirmed = $normalize($raw);
     check($confirmed['billing'] === $billing && $confirmed['payer'] === $input['payer']
         && $confirmed[$key] === $scope, "$name preserves recipient, separate payer and scope");
@@ -138,4 +146,4 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $changed[$key]['amount'] = '91.00';
     rejects(static fn () => $normalize($changed), 409, "$name cannot switch commercial scope");
 }
-echo "UC128 delegated SIF policies: {$passed}/165 PASS\n";
+echo "UC128 delegated SIF policies: {$passed}/177 PASS\n";
