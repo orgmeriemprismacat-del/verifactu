@@ -42,6 +42,13 @@ const check = [
   ['price quotation includes effective window', price.includes('SELECT IMPORT, DATAI, DATAF FROM preu')],
   ['no implicit fiscal flag activation', !writer.includes('putenv(')],
   ['reject promotion in pricing-OFF before IDPAG', rollbackGate >= 0 && rollbackGate < idpag],
+  ['reject simultaneous UNIQUE and MEETING before DB and IDPAG',
+    (() => {
+      const both = writer.indexOf("trim($promocioAplicada) !== '' && trim($promocioATrobadaplicada) !== ''");
+      const lookup = writer.indexOf('SELECT ID_CURS, DATAI, DATAF, HORES');
+      return both >= 0 && both < lookup && both < idpag;
+    })()],
+
   ['activation helper contains explicit fail-closed rule', activation.includes('function promoBlockedByPricingRollback(')],
   ['inbound form type check precedes quote lookup', writer.indexOf("!is_string($promocioAplicada)") < writer.indexOf('CourseRegistrationPriceGuard::validate(')],
   ['academic course row identity sourced with ESTAT', writer.includes('SELECT ID_CURS, DATAI, DATAF, HORES, DATA_RESOL, ID_PREU, ESTAT FROM curs WHERE CURS=?')],
