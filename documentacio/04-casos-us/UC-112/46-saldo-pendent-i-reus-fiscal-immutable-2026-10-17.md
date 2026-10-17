@@ -52,7 +52,9 @@ El diagrama descriu el contracte de les peces, **no és una prova E2E del pas pe
 | Mètodes exactes del blob candidat | Controls | Resultat | Empremta |
 | --- | --- | --- | --- |
 | `assertFrozenCourseBalance` i `moneyToCents` | 10.100 combinacions monetàries + 8 casos de saldo, preu i compatibilitat | **10.108 PASS / 0 FAIL**, exit 0 | FNV-1a32 `03dbf335`, **2.006 bytes** |
-| `ensureLine`, `assertOperationMatches`, `moneyEquals`, `canonicalJson` | 19 casos: reús correcte i camps fiscals/comercials alterats | **19 PASS / 0 FAIL**, exit 0 | FNV-1a32 `f3920ba8`, `ac4dc3ca`, `47d3d717`, `277406bc` |
+| `ensureLine`, `assertOperationMatches`, `moneyEquals`, `canonicalJson` | 21 casos: reús correcte, dos JSON equivalents amb ordre diferent i camps fiscals/comercials alterats | **21 PASS / 0 FAIL**, exit 0 | FNV-1a32 `f3920ba8`, `ac4dc3ca`, `47d3d717`, `277406bc` |
+
+**Esquema SIF contrastat per lectura estàtica:** `commercial_operation.TAX_SNAPSHOT_JSON` i `commercial_operation_line.SNAPSHOT_JSON` són JSON NOT NULL; `TAX_RATE DECIMAL(5,2)`, import, quantitat i preu de línia `DECIMAL(...,2)`. Això evita una falsa incompatibilitat de format decimal en els guards que reutilitzen el parser exacte de cèntims; **10/10 comprovacions d'esquema PASS**, cap migració aplicada.
 
 **21/21** comprovacions estàtiques addicionals sobre 10 fitxers exactes Github PASS, incloses les consultes SQL esperades pels repositoris. Són **estàtiques**, no processos PHPUnit/PHP executats.
 
