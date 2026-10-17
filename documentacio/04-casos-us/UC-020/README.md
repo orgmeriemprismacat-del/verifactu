@@ -1,6 +1,6 @@
 # UC-020 — Paquet candidat de revalidació
 
-**Estat: CANDIDAT EN REVISIÓ, NO VERIFICAT NI DESPLEGAT.** Reconciliació sobre `main@64636cd59e1d6ddbb827097110ff2b69f7fee361` de la PR #200. Les proves històriques citades dins les fitxes només acrediten els commits indicats, no els tests del HEAD actual.
+**Estat de la fitxa històrica: CANDIDAT EN REVISIÓ, NO VERIFICAT NI DESPLEGAT.** La implementació posterior UC-020c/d sí que està integrada a `main` segons el registre de la PR #1097. El codi integrat no implica verificació operativa.
 
 Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`. Aquestes còpies candidates s'han reubicat sense alterar l'històric; els enllaços als documents no revisats apunten explícitament a la carpeta històrica.
 
@@ -12,7 +12,7 @@ Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`
 - [Matriu de proves](uc-020-matriu-proves-ap-01-84.md)
 - [Evidència CI 06/10 (sense execució de steps)](../../05-proves-i-evidencies/UC-020/uc-020-evidencia-ci-2026-10-06.md)
 
-- [UC-020c/d · claim ACUM1 + dos snapshots immutables WEB→PAY/SIF, PR #1097](2026-10-17-uc020cd-integracio-atomica-main-pr1097.md) — **CODI IMPLEMENTAT EN BRANCA / NO EN MAIN · DRAFT / NO-GO**. Fronts propietaris #1052/#978; DEC-UC020C-2026-10-17-02 acordada; 121 comprovacions estructurals V8 PASS (35+35+27+24) **+ 11 casos PASS de la funció JS real amb DOM sintètic**; parser JS complet PASS; 454 assertions PHP pures preparades i no executades; MySQL/HTTP/SMTP/Redsys/AEAT/E2E/flags/migracions pendents. ACUM0 amb temporal encara bloquejat.
+- [UC-020c/d · claim ACUM1, cupó substitutiu ACUM0, precedència TIPUS15 i snapshots WEB→PAY/SIF](2026-10-17-uc020cd-integracio-atomica-main-pr1097.md) — **CODI INTEGRAT A `main`** via PR #1097, merge `951ab95ad370c952e0da47983b0f9afeaa68876b` el 17/10/2026. [Contrast exacte amb original i codi-drive](2026-10-17-uc020c-contrast-original-acum-type15.md). La matrícula revalida imports i fonts; ACUM1 conserva dues reduccions i ACUM0 substitueix l'anterior amb una sola prova; els flags WEB/SIF segueixen OFF. **VERIFICACIÓ FINAL CONJUNTA PENDENT:** PHP/JS conjunt, MySQL dues sessions, HTTP/SMTP/Redsys, PAY/SIF, PDF/QR/AEAT, E2E DEV/PRE, DDL i grants. No desplegat ni habilitat.
 
 ## Gates de validació
 
