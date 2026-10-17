@@ -12,7 +12,8 @@ final class Uc020dSnapshotStatement
     public int $closeCount = 0;
     public function __construct(
         private readonly bool $executeOk,
-        private readonly bool $throwExecute
+        private readonly bool $throwExecute,
+        private readonly string $closeMode
     ) {}
     public function execute(): bool
     {
@@ -22,7 +23,10 @@ final class Uc020dSnapshotStatement
     public function close(): bool
     {
         ++$this->closeCount;
-        return true;
+        if ($this->closeMode === 'throws') {
+            throw new RuntimeException('CLOSE_UNAVAILABLE');
+        }
+        return $this->closeMode !== 'false';
     }
 }
 final class Uc020dSnapshotMysqli
@@ -32,14 +36,15 @@ final class Uc020dSnapshotMysqli
     public function __construct(
         private readonly bool $prepareOk,
         private readonly bool $executeOk = true,
-        private readonly bool $throwExecute = false
+        private readonly bool $throwExecute = false,
+        private readonly string $closeMode = 'ok'
     ) {}
     public function prepare(string $sql): Uc020dSnapshotStatement|false
     {
         $this->preparedSql = $sql;
         if (!$this->prepareOk) return false;
         return $this->statement = new Uc020dSnapshotStatement(
-            $this->executeOk, $this->throwExecute
+            $this->executeOk, $this->throwExecute, $this->closeMode
         );
     }
 }
@@ -97,8 +102,31 @@ try {
     throw new LogicException('SQL exception swallowed');
 } catch (RuntimeException $error) {
     if ($error instanceof LogicException) throw $error;
-    $assert($error->getMessage() === 'DB_UNAVAILABLE', 'driver exception preserved');
+    $assert($error->getMessage() === 'COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY',
+        'driver exception mapped to safe operational failure');
+    $assert($error->getPrevious() instanceof RuntimeException
+        && $error->getPrevious()->getMessage() === 'DB_UNAVAILABLE',
+        'original driver error preserved as exception cause');
 }
 $assert($throws->statement?->closeCount === 1, 'close after SQL exception');
+
+foreach ([
+    'close returns false' => ['false', 'COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY'],
+    'close throws' => ['throws', 'CLOSE_UNAVAILABLE'],
+] as $label => [$closeMode, $cause]) {
+    $db = new mysqli(true, true, false, $closeMode);
+    try {
+        CourseRegistrationPromotionGuard::assertSnapshotInsertReadiness($db);
+        throw new LogicException('Unclean result accepted: ' . $label);
+    } catch (RuntimeException $error) {
+        if ($error instanceof LogicException) throw $error;
+        $assert($error->getMessage() === 'COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY',
+            $label . ': operational refusal');
+        $assert($error->getPrevious() instanceof RuntimeException
+            && $error->getPrevious()->getMessage() === $cause,
+            $label . ': cause retained');
+    }
+    $assert($db->statement?->closeCount === 1, $label . ': one cleanup attempt');
+}
 
 echo "UC020dSnapshotReadiness: {$checks} PASS\n";
