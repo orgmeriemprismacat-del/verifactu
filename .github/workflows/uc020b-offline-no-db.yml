@@ -1,0 +1,101 @@
+name: UC-020b documentary discount offline (no DB)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/uc020b-offline-no-db.yml'
+      - 'sif/src/Service/SensitiveDiscount*.php'
+      - 'sif/tests/run-uc020b-*.php'
+      - 'sif/config/uc020b-*.php'
+      - 'sif/public/api/discount-sensitive/**'
+      - 'web/inc/UC020b*.php'
+      - 'web/ajax/requestSensitiveDiscountPendingEnrollment.php'
+      - 'web/tests/uc020b_*.php'
+      - 'web/scripts/uc020b-*.php'
+      - 'web/scripts/preflight-uc020b-*.php'
+      - 'intranet/UC020b*.php'
+      - 'intranet/SifInternalSensitiveDiscountIntakeClient.php'
+      - 'intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php'
+      - 'intranet/ajax/alumnes/requestSensitiveDiscountCase.php'
+      - 'intranet/tests/uc020b-*.php'
+      - 'web/database/migrations/*uc020b*.sql'
+      - 'sif/database/migrations/*uc020b*.sql'
+      - 'documentacio/04-casos-us/UC-020b/**'
+      - 'documentacio/05-proves-i-evidencies/UC-020b/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc020b-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact PR head (read-only)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: PHP 8.4 offline runtime
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mysqli, mbstring, openssl
+          coverage: none
+
+      - name: Confirm disabled external runtime
+        env:
+          SIF_ENV: test
+          WEB_DB_NAME: uc020b_offline_no_db
+          WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED: '0'
+          WEB_UC020B_SIF_STAGE_DEV_ENABLED: '0'
+          SIF_UC020B_WEB_STAGE_DEV_ENABLED: '0'
+          SIF_UC020B_SECRETARIA_DEV_ENABLED: '0'
+          SIF_UC020B_INTAKE_DEV_ENABLED: '0'
+        run: |
+          set -euo pipefail
+          php -v
+          test "$SIF_ENV" = test
+          test "$WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED" = 0
+          test "$WEB_UC020B_SIF_STAGE_DEV_ENABLED" = 0
+          test "$SIF_UC020B_WEB_STAGE_DEV_ENABLED" = 0
+          test "$SIF_UC020B_SECRETARIA_DEV_ENABLED" = 0
+          test "$SIF_UC020B_INTAKE_DEV_ENABLED" = 0
+
+      - name: Lint UC-020b executable entrypoints and source
+        run: |
+          set -euo pipefail
+          for file in \
+            web/inc/UC020bPendingEnrollmentWriter.php \
+            web/inc/UC020bPendingSchemaReadiness.php \
+            web/inc/UC020bPendingStageRecovery.php \
+            web/ajax/requestSensitiveDiscountPendingEnrollment.php \
+            web/scripts/preflight-uc020b-pending-readonly.php \
+            web/scripts/uc020b-recover-pending-stage.php \
+            intranet/UC020bSecretaryEvidenceGate.php \
+            intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php \
+            intranet/ajax/alumnes/requestSensitiveDiscountCase.php \
+            sif/src/Service/SensitiveDiscountProjectionCoordinator.php \
+            sif/src/Service/SensitiveDiscountWebProjectionWriter.php \
+            sif/src/Service/SensitiveDiscountWebReceiptVerifier.php \
+            sif/src/Service/SensitiveDiscountProjectionFinalizer.php \
+            sif/src/Service/SensitiveDiscountProjectionPreflight.php \
+            sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php \
+            sif/tests/run-uc020b-offline-suite.php; do
+            test -f "$file"
+            php -l "$file"
+          done
+
+      - name: Every UC-020b fakePDO and pure contract in its own process
+        env:
+          SIF_ENV: test
+          WEB_DB_NAME: uc020b_offline_no_db
+          WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED: '0'
+          WEB_UC020B_SIF_STAGE_DEV_ENABLED: '0'
+          SIF_UC020B_WEB_STAGE_DEV_ENABLED: '0'
+          SIF_UC020B_SECRETARIA_DEV_ENABLED: '0'
+          SIF_UC020B_INTAKE_DEV_ENABLED: '0'
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc020b-offline-suite.php
