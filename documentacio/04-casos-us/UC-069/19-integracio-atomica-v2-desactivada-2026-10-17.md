@@ -94,3 +94,16 @@ Aquests resultats **no substitueixen** el bloqueig incondicional dels sis endpoi
 **Nova diagnosi física preparada, sense execució:** `sif/database/diagnostics/uc069_fiscal_confirmation_schema_readonly.sql` (blob `28eb5d154919783196cb049a3e9408ad6f57be48`). Retorna vuit comprovacions de `information_schema` per a taules InnoDB, columnes fiscals/auditoria, JSON, hashes i índex únic de `billing_profile_history`. **No** efectua DDL ni DML, no prova integritat de dades i no afirma que cap entorn tingui les migracions aplicades.
 
 **Control estàtic renovat:** les vuit propietats principals de coherència de runner/final/PDO/workflow/diagnòstic s'han verificat sobre el codi actual de GitHub. La matriu Actions encara requereix runner real i passos executats; no hi ha PASS PHP 8.2/8.4 ni MySQL acreditat. Els 7 gates HTTP incondicionals continuen intactes.
+
+
+## Continuació 17/10 · regressions de preview i Unicode
+
+**Codi funcional ja consolidat a #1073:** la comparació amb #944 confirma que no queda cap fitxer de runtime propietari de #944 fora de la candidata. S'han incorporat els dos runners JS de #944 `test-uc069-preview-boundary.cjs` (blob `30110faf16c94374e082e3d3dd47c85bbaf4fbd0`) i `test-uc069-preview-runtime.cjs` (blob `f8bc670e38ab0d9c99af8d4da04b75249b24a948`), sense modificar-los: preview de receptor, invalidació de consentiment, rèpliques asíncrones obsoletes i edició documental. **No executats al checkout integrat.**
+
+S'han incorporat també el runner de client V1 antic (corregit per incloure el `billing_country='ES'` obligatori abans del 503 de capacitat), la dependència `Date`, la regressió de SAPI de consentiment i la versió de l'asset JS V2, adaptada al `503` incondicional d'aquesta candidata. Tots connectats al workflow; no són PASS fins a execució real.
+
+**Nou defecte compartit corregit:** `InvoicePayloadValidator::assertTraceMetadata()` a `main` i a #942 usava `mb_strlen` sense comprovar la seva presència. El recorregut UC-069 hi arriba amb `request_id` i `actor_role` explícits. Aquesta PR aplica **un únic hunk additiu** al validador compartit (blob nou `bbab9fe1a2c88afec1203a556309fec4547df543`), amb recompte UTF-8 exacte per `preg_match_all('/./us')` quan manca `mbstring` i rebuig de cadenes UTF-8 malformades. **No** es transfereixen les modificacions de validació fiscal internacional de #942 ni s'aprova IDOtro.
+
+Runner nou `sif/tests/run-uc069-trace-unicode-no-mbstring.php` (blob `fe4a4670b494ec98f031852ad90d7987767997be`) amb 11 casos, invocat amb `php -n` al workflow. Prova local **només del patró UTF-8 de fallback** feta amb PHP 8.4 `-n`: `mbstring_loaded=false`, 80 caràcters comptats com 80, 81 com 81 i UTF-8 invàlid rebutjat. No prova el runner complet del repositori, `InvoiceService` ni SIF desplegat.
+
+La substitució del fitxer compartit `InvoicePayloadValidator.php` a l'hora d'integrar #942 ha de conservar aquest guard sense `mbstring`. **No merge ni activació fins que es puguin executar les suites reals**; 7 gates HTTP incondicionals preservats.
