@@ -121,3 +121,10 @@ La substitució del fitxer compartit `InvoicePayloadValidator.php` a l'hora d'in
 **Runners nous:** `sif/tests/run-uc069-aeat-unicode-no-mbstring.php` (sis casos de `FiscalMapper::textLength` real amb `php -n`, NO EXECUTATS) i `run-uc069-trace-unicode-no-mbstring.php` (onze casos de `InvoicePayloadValidator`, NO EXECUTATS). Al control estàtic s'afegeixen quatre invariants de text HMAC/registre/AEAT, i al workflow lint dels tres fitxers compartits més el runner AEAT.
 
 **Execució local estrictament acotada:** PHP 8.4 `-n` confirma que 121 caràcters Unicode es poden truncar als primers 120 preservant UTF-8, i que els comptadors fallback de 80/81 caràcters rebutgen la longitud incorrecta; no és test de `InvoiceRepository`, `FiscalMapper` complet ni emissió real. No es fa cap DDL ni desplegament; la UC roman DRAFT/NO-GO per manca d'execució PHP integrada, MySQL, HMAC/HTTP/PDF/AEAT i prova d'entorns.
+
+
+## Reconsulta concurrent de main · UC-019
+
+Mentre es corregien els helpers transitius, `main` ha avançat de `489c2bcff4a1dae1b95c369c171e817f199a1142` a `013171efcc02ba0974211900107cf104375399a1` amb **15 commits** del front UC-019. Comparació GitHub de les llistes completes: **48 fitxers nous/alterats a main, 0 coincidències de ruta amb els fitxers modificats a #1073**. La reconsulta posterior mostra #1073 `mergeable=true`, però **això no certifica regressions semàntiques**: Redsys/CURS, el check de cobertura abans de cobrar i el worker de cobrament han de repetir-se en checkout integrat un cop CI funcioni.
+
+No s'ha rebasat ni fusionat la branca, ni s'han sobreescrit les novetats d'UC-019. La PR roman `draft` amb set gates HTTP `503`; aquesta reconsulta no implica GO fiscal, MySQL, AEAT, Redsys ni PRE/PROD.
