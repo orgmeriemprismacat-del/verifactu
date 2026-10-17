@@ -1,3 +1,4 @@
+import { rememberDocumentReceipt } from './uc116-capability-store.js';
 /** UC-116 browser adapter. Call only after an authenticated UC-107 CURS receipt. */
 export async function submitDocumentaryEvidence(receiptToken, enrollmentRequestToken, file) {
     if (!/^uc107v2\.[A-Za-z0-9_-]{39,240}$/.test(receiptToken)
@@ -22,5 +23,8 @@ export async function submitDocumentaryEvidence(receiptToken, enrollmentRequestT
         || response?.status !== 'PENDING_REVIEW') {
         throw new Error('UC116_DOCUMENTARY_EVIDENCE_NOT_CONFIRMED');
     }
+    // Preserve the original UC-107 browser capability for later reconfirmation.
+    // No PII or document bytes enter sessionStorage.
+    await rememberDocumentReceipt(receiptToken, enrollmentRequestToken);
     return { status: 'PENDING_REVIEW' };
 }

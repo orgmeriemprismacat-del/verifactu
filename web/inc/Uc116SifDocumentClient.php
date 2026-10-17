@@ -7,6 +7,7 @@ final class Uc116SifDocumentClient
     private const PATHS = [
         'enrollment' => '/api/discount-evidence/enrollment.php',
         'evidence' => '/api/discount-evidence/manage.php',
+        'acceptance' => '/api/discount-evidence/acceptance-check.php',
     ];
 
     public function __construct(
