@@ -5,6 +5,8 @@ on:
     paths:
       - "sif/src/Service/AeatTerminalResponseConsistency.php"
       - "sif/src/Service/AeatReconciliationRecordGuard.php"
+      - "sif/src/Service/AeatLatestSubmissionAttemptGuard.php"
+      - "sif/tests/run-uc009-latest-attempt-pure.php"
       - "sif/src/Service/AeatEvidenceReconciliationService.php"
       - "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php"
       - "sif/tests/run-uc009-record-binding-pure.php"
@@ -32,6 +34,8 @@ jobs:
         run: |
           php -l sif/src/Service/AeatTerminalResponseConsistency.php
           php -l sif/src/Service/AeatReconciliationRecordGuard.php
+          php -l sif/src/Service/AeatLatestSubmissionAttemptGuard.php
+          php -l sif/tests/run-uc009-latest-attempt-pure.php
           php -l sif/src/Service/AeatEvidenceReconciliationService.php
           php -l sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php
           php -l sif/tests/run-uc009-record-binding-pure.php
@@ -42,3 +46,4 @@ jobs:
         run: |
           php sif/tests/run-uc009-terminal-response-pure.php
           php sif/tests/run-uc009-record-binding-pure.php
+          php sif/tests/run-uc009-latest-attempt-pure.php
