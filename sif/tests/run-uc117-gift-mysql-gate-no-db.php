@@ -53,4 +53,19 @@ foreach ($checks as [$label,$args,$envName,$optIn,$dsn,$expected]) {
     $passed++;
     echo "PASS $label\n";
 }
-echo "UC117 GIFT MySQL runner safety: $passed/".count($checks)." denied as required (no DB).\n";
+$contract = file_get_contents($script);
+foreach ([
+    'same global advisory lock as other suites' => "sif_tests:' . \$actualSchema",
+    'schema read from live connection before test' => "SELECT DATABASE()",
+    'lock acquired before fixture tests' => "SELECT GET_LOCK(?, 0)",
+    'lock released before exit' => "SELECT RELEASE_LOCK(?)",
+    'requires opt-in variable' => "SIF_UC117_MYSQL_TESTS",
+    'explicit test database name required' => "dbname=sif_test",
+] as $label=>$fragment) {
+    if (!is_string($contract) || !str_contains($contract, $fragment)) {
+        throw new RuntimeException('FAIL MySQL runner safety contract: '.$label);
+    }
+    $passed++;
+    echo "PASS $label\n";
+}
+echo "UC117 GIFT MySQL runner safety: $passed/".(count($checks)+6)." denied as required (no DB).\n";
