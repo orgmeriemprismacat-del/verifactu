@@ -35,7 +35,7 @@ Els altres **tres avisos postcommit** (còpia interna, resguard de secretaria i 
 | `web/ajax/enviarInscripcioPack.php` | **Adaptat**, candidata #1138 | Preu exacte, tres mails pre-INSERT preservats, tres postcommit aïllats |
 | `web/inc/PackEnrollmentMoneyAllocator.php` | **Nou**, candidata #1138 | Política monetària comercial pura, sense BD |
 | `web/inc/PackEnrollmentPostCommitMailer.php` | **Nou**, candidata #1138 | Gating després de commit amb transport injectat |
-| `web/tests/uc015_pack_enrollment_money_no_db.php`, `web/tests/uc015_pack_enrollment_money_property_no_db.php`, `web/tests/uc015_pack_postcommit_mail_no_db.php` | **Nous**, candidats | 40 + 10.000 + 20 comprovacions nadiues |
+| `web/tests/uc015_pack_enrollment_money_no_db.php`, `web/tests/uc015_pack_enrollment_money_property_no_db.php`, `web/tests/uc015_pack_postcommit_mail_no_db.php` | **Nous**, candidats | 44 + 10.000 + 20 comprovacions nadiues |
 | `web/tests/uc015_pack_enrollment_writer_contract.cjs` i `.github/workflows/uc015-pack-enrollment-no-db.yml` | **Nous**, candidats | Guard estructural del writer i CI sense BD/SMTP |
 | `sif/config/pay-domain-deployment.json` | **Propietat #1099, NO EDITAT** | **Bloqueig de release**: afegir tots dos helpers a `webRuntimeFiles` després de reconciliar #1138 |
 | `web/inc/PackPaymentGate.php`, retorn PACK PAY/SIF i els treballs UC-016 | **Propietat #1099/#1006**, NO EDITATS | No crear duplicats de checkout/estat/càrrec |
@@ -49,7 +49,7 @@ El PAY-DEV de release ha de conservar el seu DocumentRoot i topologia vigent; ca
 [Registre de resultats, fonts i exclusió d'entorns](../../05-proves-i-evidencies/UC-015/2026-10-18-pack-enrollment-money-postcommit-no-db.json).
 
 - **PHP 8.4.24 local, codi byte-idèntic als blobs GitHub:** `php -l` dels dos helpers i tres tests nous — PASS.
-- **Unitàries monetàries:** 40 PASS / 0 FAIL; **notificació postcommit amb transport simulat:** 20 PASS / 0 FAIL; amb `php -n` també 40/40 i 20/20.
+- **Unitàries monetàries:** 44 PASS / 0 FAIL; **notificació postcommit amb transport simulat:** 20 PASS / 0 FAIL; amb `php -n` també 44/44 i 20/20.
 - **Prova determinista de propietats monetàries:** 10.000 PASS / 0 FAIL amb `php` i `php -n`, sense serveis.
 - **Node 22:** `node --check` del test estàtic — PASS. **Verificació de font GitHub del writer exacte:** 20 comprovacions estructurals PASS / 0 FAIL (preu abans de IDPAG, mails interns previs, resta després del commit, camps i links). Aquesta última **no és un PHP runtime ni l'execució nativa del contracte Node**.
 
@@ -58,3 +58,14 @@ El PAY-DEV de release ha de conservar el seu DocumentRoot i topologia vigent; ca
 ## Estat i criteri de tancament
 
 El lot corregeix **codi executable candidat** i deixa regressions natives verificades **sense passar les proves ajornades**. Això **NO tanca UC-015**: cal integrar coherentment #1099 i #856 quan pertoqui, completar el connector fiscal N F1/1 CHARGE per destinataris reals diferents (subjecte a revisió fiscal), fer que la release contingui les dependències WEB i executar les verificacions físiques i operatives autoritzades. Sense GO de fiscalitat, banc i entorn no s'activen les rutes de cobrament ni es declara desplegament.
+
+
+## Bloqueig funcional addicional reproduït: % informatiu ≠ descompte exacte
+
+Durant la verificació de compatibilitat del snapshot he comprovat que `web/inc/PackPaymentGate.php` **a main** (blob `22abf17d149eab8152bfb67a3e8b55691ae915fd`) i **a la candidata #1099** (blob `214f58982fca5449396c88231c2847fec802bb42`) reconstitueix l'import del descompte amb `intdiv(baseCents * percentHundredths + 5000, 10000)` i rebutja una discrepància de més d'un cèntim. Això no és una inversió vàlida d'un percentatge arrodonit a dues decimals.
+
+**Exemple executat sobre l'assignador exacte i fórmula del gate amb PHP 8.4.24 (no el gate complet):** dos components de 1.000,00 €, PACK total 1.999,98 €; segon component amb `PACK_BASE=1000.00`, `PACK_DISCOUNT=0.02`, `PACK_TOTAL=999.98`, `PACK_DISCOUNT_PCT=0.00` (0,002% → 0,00% informatiu). La comprovació del lector produeix 0 cèntims en lloc de 2 i, com que la diferència és 2, **rebutjaria** un snapshot legítim amb `PACK_PAYMENT_NOT_AVAILABLE`.
+
+S'ha afegit el vector monetari a `web/tests/uc015_pack_enrollment_money_no_db.php`: **44/44 PASS**, inclosa la preservació dels 0,02 € i del percentatge 0,00% sense convertir-lo de nou en diners. La **prova de l'endpoint/lector complet NO EXECUTADA**. Cal corregir la validació **en el front propietari #1099**, conservar `base-discount=net` exacte i una comprovació de coherència del percentatge que no inventi imports. [Defecte i prova comunicats a #1099](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6243114827). No s'ha editat `PackPaymentGate.php` des de #1138.
+
+**CI en aquest tall:** [run 39079078020](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39079078020), job `117532163456`, `failure` amb **`steps=[]` i `logs_url=null`**; cap checkout, PHP o Node executat en aquell job. Classificació correcta: **CI SENSE EXECUCIÓ**, no un FAIL funcional reproduït.
