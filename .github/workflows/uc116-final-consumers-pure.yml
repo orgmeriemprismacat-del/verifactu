@@ -1,0 +1,62 @@
+name: UC-116 final consumers pure checks
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/DiscountEvidenceAcceptancePreflight.php'
+      - 'sif/src/Service/DiscountEvidenceGrantAdminService.php'
+      - 'sif/public/api/discount-evidence/acceptance-check.php'
+      - 'sif/public/api/discount-evidence/queue.php'
+      - 'sif/scripts/grant-discount-evidence.php'
+      - 'sif/tests/run-uc116-*'
+      - 'web/inc/Uc116DocumentaryAcceptanceService.php'
+      - 'web/inc/Uc116SifDocumentClient.php'
+      - 'web/ajax/uc116-acceptar-oferta.php'
+      - 'web/uc116-acceptar-oferta.php'
+      - 'web/js1619773569/uc116-*'
+      - 'web/tests/uc116_denial_acceptance_fakepdo.php'
+      - 'intranet/UC116SecretaryAccess.php'
+      - 'intranet/SifInternalDiscountEvidenceQueueClient.php'
+      - 'intranet/ajax/uc116-justificants.php'
+      - 'intranet/uc116-justificants.php'
+      - 'intranet/js/uc116-secretaria.js'
+      - 'intranet/tests/uc116-*'
+  workflow_dispatch:
+jobs:
+  pure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP and JavaScript syntax
+        run: |
+          set -eu
+          for path in \
+            sif/src/Service/DiscountEvidenceAcceptancePreflight.php \
+            sif/src/Service/DiscountEvidenceGrantAdminService.php \
+            sif/public/api/discount-evidence/acceptance-check.php \
+            sif/public/api/discount-evidence/queue.php \
+            sif/scripts/grant-discount-evidence.php \
+            sif/tests/run-uc116-acceptance-preflight-fakepdo.php \
+            sif/tests/run-uc116-secretary-grants-fakepdo.php \
+            web/inc/Uc116DocumentaryAcceptanceService.php \
+            web/ajax/uc116-acceptar-oferta.php \
+            web/uc116-acceptar-oferta.php \
+            web/tests/uc116_denial_acceptance_fakepdo.php \
+            intranet/UC116SecretaryAccess.php \
+            intranet/SifInternalDiscountEvidenceQueueClient.php \
+            intranet/ajax/uc116-justificants.php \
+            intranet/uc116-justificants.php \
+            intranet/tests/uc116-secretary-access-pure.php \
+            intranet/tests/uc116-queue-client-pure.php
+          do php -l "$path"; done
+          node --check web/js1619773569/uc116-capability-store.js
+          node --check web/js1619773569/uc116-accept-offer.js
+          node --check web/js1619773569/uc116-upload.js
+          node --check intranet/js/uc116-secretaria.js
+      - name: No database, network or SMTP tests
+        run: |
+          set -eu
+          php sif/tests/run-uc116-acceptance-preflight-fakepdo.php
+          php sif/tests/run-uc116-secretary-grants-fakepdo.php
+          php web/tests/uc116_denial_acceptance_fakepdo.php
+          php intranet/tests/uc116-secretary-access-pure.php
+          php intranet/tests/uc116-queue-client-pure.php

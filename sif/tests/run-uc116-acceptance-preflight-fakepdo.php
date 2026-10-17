@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+namespace Prisma\Sif\Exception {final class SifException extends \RuntimeException {
+    public static function validation(string $s):self{return new self($s,422);}
+    public static function conflict(string $s):self{return new self($s,409);}
+}}
+namespace Prisma\Sif\Tests {
+require dirname(__DIR__).'/src/Service/DiscountEvidenceAcceptancePreflight.php';
+use Prisma\Sif\Service\DiscountEvidenceAcceptancePreflight;
+final class FakeSifPdo extends \PDO {
+    public bool $tx=false;
+    public array $state;
+    public int $commits=0,$rollbacks=0;
+    public function __construct() {
+        $key='legacy-dni-sha256:'.hash('sha256','AB123456');
+        $this->state=['rows'=>[ ['VALIDATION_STATUS'=>'REJECTED','SUBJECT_PARTY_KEY'=>$key,
+            'DISCOUNT_TYPE'=>'5','RULE_SNAPSHOT_JSON'=>json_encode(['idpag'=>710,'document_only'=>true]),
+            'VALIDATED_AT'=>'2026-10-16 15:00:00','VALIDATED_BY'=>'secretary','STORAGE_STATUS'=>'READY','SOURCE_TYPE'=>'UC116_DOC','SOURCE_ID'=>'42','CLASSIFICATION'=>'NON_BILLABLE',
+            'UUID_INTENT'=>null,'UUID_FACTURA'=>null,'WORK_STATUS'=>'AWAITING_RECONFIRMATION',
+            'WORK_REQUEST'=>'UC116:review:abcdef','PARTY_KEY'=>$key] ], 'effects'=>false];
+    }
+    public function inTransaction():bool{return $this->tx;}
+    public function beginTransaction():bool{$this->tx=true;return true;}
+    public function commit():bool{$this->tx=false;$this->commits++;return true;}
+    public function rollBack():bool{$this->tx=false;$this->rollbacks++;return true;}
+    public function prepare(string $sql,array $options=[]):\PDOStatement|false{return new FakeSifStmt($this,$sql);}
+}
+final class FakeSifStmt extends \PDOStatement {
+    private array $data=[];
+    public function __construct(private FakeSifPdo $db,private string $sql){}
+    public function execute(?array $params=null):bool{
+        $this->data=[];
+        if(str_contains($this->sql,'FROM discount_validation v'))$this->data=$this->db->state['rows'];
+        elseif(str_contains($this->sql,'FROM redsys_payment_intent')||str_contains($this->sql,'FROM commercial_operation WHERE')||str_contains($this->sql,'FROM factura_linia')) {
+            $this->data=$this->db->state['effects']?[['UUID'=>'exists']]:[];
+        }else throw new \RuntimeException('Unexpected SQL');return true;
+    }
+    public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,...$args):array{return $this->data;}
+    public function fetch(int $mode=\PDO::FETCH_DEFAULT,int $cursorOrientation=\PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed {
+        return array_shift($this->data)?:false;
+    }
+}
+$pass=0;
+function ok(bool $v,string $label):void{global $pass;if(!$v)throw new \RuntimeException('FAIL '.$label);$pass++;}
+function deny(callable $fn,string $label):void{
+    try{$fn();}catch(\Throwable){ok(true,$label);return;}throw new \RuntimeException('Unexpected pass '.$label);
+}
+$id='12345678-1234-4234-8234-123456789012';$request='UC116:review:abcdef';
+$party='legacy-dni-sha256:'.hash('sha256','AB123456');
+$srv=new DiscountEvidenceAcceptancePreflight();$db=new FakeSifPdo();
+$ok=$srv->check($db,42,710,$id,$request,$party);
+ok($ok['eligible']===true,'denial allowed');ok($db->commits===1&&!$db->tx,'read transaction committed');
+foreach([
+    ['VALIDATION_STATUS','APPROVED'],['WORK_STATUS','PENDING_PROJECTION'],['SOURCE_TYPE','CURS'],
+    ['SOURCE_ID','43'],['CLASSIFICATION','BILLABLE'],['UUID_INTENT','intent'],['UUID_FACTURA','invoice'],
+    ['DISCOUNT_TYPE','4'],['VALIDATED_BY',null],['STORAGE_STATUS','PREPARED'],['RULE_SNAPSHOT_JSON','{}'],['PARTY_KEY','wrong'],['SUBJECT_PARTY_KEY','wrong'],['WORK_REQUEST','different'],
+] as [$key,$value]){
+    $d=new FakeSifPdo();$d->state['rows'][0][$key]=$value;
+    deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'reject '.$key);
+    ok($d->rollbacks===1,'rollback '.$key);
+}
+$d=new FakeSifPdo();$d->state['effects']=true;
+deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'refuse economic effects');
+foreach(['bad','00000000-0000-0000-0000-000000000000'] as $invalid){
+    deny(fn()=>$srv->check(new FakeSifPdo(),42,710,$invalid,$request,$party),'invalid uuid');
+}
+$d=new FakeSifPdo();$d->state['rows'][]=$d->state['rows'][0];
+deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'ambiguous review');
+$d=new FakeSifPdo();$d->state['rows']=[];
+deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'missing review');
+echo "UC116 SIF acceptance checkpoint: $pass PASS / 0 FAIL\n";
+}

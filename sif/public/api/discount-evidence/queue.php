@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__,3).'/src/autoload.php';
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Service\InternalApiAuthenticator;
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+if (($_SERVER['REQUEST_METHOD']??'')!=='POST'){
+    header('Allow: POST');JsonResponse::send(['ok'=>false,'error'=>'Method not allowed'],405);return;
+}
+try {
+    $raw=file_get_contents('php://input',false,null,0,4097);
+    if(!is_string($raw)||strlen($raw)>4096)throw SifException::validation('UC116 queue request too large.');
+    $config=require dirname(__DIR__,3).'/config/sif.php';
+    $db=ConnectionFactory::make($config);
+    $api=$config['internal_api']??[];
+    $actor=(new InternalApiAuthenticator($db,new InternalApiRequestRepository(),
+        (string)($api['key_id']??''),(string)($api['secret']??''),(int)($api['max_clock_skew_seconds']??300)))
+        ->authenticate($_SERVER,$raw,'POST','/api/discount-evidence/queue.php');
+    $policy=require dirname(__DIR__,3).'/config/discount-evidence.php';
+    $readRoles=(array)($policy['roles_by_action']['READ_EVIDENCE']??[]);
+    if($readRoles===[]||array_intersect((array)$actor['roles'],$readRoles)===[]) {
+        throw SifException::forbidden('UC116 queue read access not configured.');
+    }
+    try{$body=json_decode($raw,true,8,JSON_THROW_ON_ERROR);}
+    catch(JsonException){throw SifException::validation('Invalid UC116 queue JSON.');}
+    $after=$body['after']??null;
+    if(!is_array($body)||($body['action']??null)!=='list'
+        ||($after!==null&&(!is_string($after)
+            ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$after)!==1))) {
+        throw SifException::validation('Invalid UC116 queue cursor.');
+    }
+    $sql="SELECT v.UUID_VALIDATION,o.PRODUCT_CODE,o.PRODUCT_EDITION "
+        ."FROM discount_validation v JOIN commercial_operation o ON o.UUID_OPERATION=v.UUID_OPERATION "
+        ."JOIN discount_evidence_access_grant g ON g.UUID_VALIDATION=v.UUID_VALIDATION "
+        ."WHERE v.STATUS='PENDING' AND o.SOURCE_TYPE='UC116_DOC' "
+        ."AND g.ACTOR_ID=? AND g.ACTION_CODE='READ_EVIDENCE' "
+        ."AND g.REVOKED_AT IS NULL AND g.EXPIRES_AT>UTC_TIMESTAMP() ";
+    $params=[$actor['actor_id']];
+    if($after!==null){$sql.='AND v.UUID_VALIDATION>? ';$params[]=$after;}
+    $sql.='ORDER BY v.UUID_VALIDATION LIMIT 31';
+    $stmt=$db->prepare($sql);$stmt->execute($params);
+    $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+    if(!is_array($rows))throw SifException::unavailable('UC116 queue unavailable.');
+    $more=count($rows)>30;
+    $entries=array_slice($rows,0,30);
+    JsonResponse::send(['ok'=>true,'result'=>[
+        'entries'=>array_map(static fn(array $x):array=>[
+            'uuid_validation'=>(string)$x['UUID_VALIDATION'],
+            'course_code'=>(string)$x['PRODUCT_CODE'],
+            'edition'=>(string)$x['PRODUCT_EDITION'],
+        ],$entries),
+        'has_more'=>$more,
+        'next_after'=>$entries===[]?null:(string)$entries[count($entries)-1]['UUID_VALIDATION'],
+    ]]);
+} catch(Throwable $error){
+    $status=(int)$error->getCode();
+    JsonResponse::send(['ok'=>false,'error'=>'UC116_QUEUE_UNAVAILABLE'],
+        in_array($status,[401,403,405,409,422,503],true)?$status:503);
+}
