@@ -267,6 +267,8 @@ try {
 	// is granted by this flag.
 	$approvedPrice = null;
 	$promotion = null;
+	$temporalProof = null;
+	$temporalLockedProof = null;
 	$edicio = $textEdicio->obtenirText();
 	$titolCurs = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
@@ -383,6 +385,10 @@ try {
 		$preuCar = $approvedPrice['base'];
 		$preuDescompte = $approvedPrice['net'];
 		$promotion = $approvedPrice['promotion'] ?? null;
+		$temporalProof = $approvedPrice['temporal_proof'] ?? null;
+		$temporalOffer = is_array($temporalProof);
+		$stackedOffer = $temporalOffer
+			&& is_array($promotion['stacked_quote'] ?? null);
 		// WEB and SIF live on different hosts. A price snapshot must not
 		// turn into an unitemized fiscal receipt if SIF is not yet qualified.
 		if (is_array($promotion)
@@ -392,6 +398,18 @@ try {
 		$connexio->desconectarBD();
 			echo 'Error: la confirmació fiscal de la promoció encara no està disponible.';
 			return;
+		}
+		if ($stackedOffer) {
+			if (getenv('WEB_COURSE_STACKED_PROMOTION_ENABLED') !== '1'
+				|| getenv('WEB_COURSE_TEMPORAL_PROMOTION_ENABLED') !== '1'
+				|| ($promotion['kind'] ?? null) !== 'UNIQUE'
+				|| ($promotion['acum'] ?? null) !== 1
+				|| !hash_equals(
+					(string) ($temporalProof['rule_fingerprint'] ?? ''),
+					(string) ($promotion['temporal_rule_fingerprint'] ?? '')
+				)) {
+				throw new RuntimeException('COURSE_STACKED_SOURCE_NOT_READY');
+			}
 		}
 		if (is_array($promotion)) {
 			// Do not retain the client claimed percentage/amount in persisted notes.
@@ -907,6 +925,25 @@ try {
 	$enrollmentTransactionActive = false;
 	$connexio->beginTransaction();
 	$enrollmentTransactionActive = true;
+	if (is_array($temporalProof)) {
+		// Revalidate the exact temporary rule and original net under
+		// FOR UPDATE, AFTER BEGIN and BEFORE any coupon claim or INSERT.
+		// Any catalogue mutation changes the immutable fingerprint and
+		// aborts the original UC107 transaction.
+		require_once __DIR__ . '/../inc/CourseTemporalPromotionEnrollment.php';
+		$temporalLockedProof = CourseTemporalPromotionEnrollment::selectedProof(
+			$connexio->connexio, (int) $idPreuServidor,
+			$textCodiCurs->obtenirText(), (string) $hores,
+			$textEdicio->obtenirText(), (int) $tipusDescompte,
+			$preuCar, (string) $temporalProof['net_amount'], true
+		);
+		if (!hash_equals(
+			(string) ($temporalProof['rule_fingerprint'] ?? ''),
+			(string) ($temporalLockedProof['rule_fingerprint'] ?? '')
+		)) {
+			throw new RuntimeException('COURSE_TEMPORAL_RECONFIRM');
+		}
+	}
 	if ($hasPromotion) {
 		// Hold the academic course/edition -> ID_PREU binding until COMMIT.
 		CourseRegistrationPromotionGuard::assertCourseTariffBinding(
@@ -915,6 +952,21 @@ try {
 			(string) $idCursServidor
 		);
 		CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
+		if ($stackedOffer) {
+			// The coupon's whole DB row, including ACUM and validity, was
+			// just reread under FOR UPDATE and CAS-claimed as USED=1.
+			// The original temporary rule is locked in the SAME transaction.
+			// Re-check the independently computed final amount before INSERT.
+			$quote = $promotion['stacked_quote'];
+			if (!is_array($temporalLockedProof)
+				|| ($quote['previous_net_cents'] ?? null)
+					!== CourseRegistrationPriceGuard::cents(
+						(string) $temporalLockedProof['net_amount'])
+				|| ($quote['final_net_cents'] ?? null)
+					!== CourseRegistrationPriceGuard::cents($preuDescompte)) {
+				throw new RuntimeException('COURSE_STACKED_PRICE_RECONFIRM');
+			}
+		}
 	}
 	$uc107Scope->assertOwned();
 	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
@@ -938,7 +990,26 @@ try {
 	}
 	$stmt->fetch();
 	$connexio->closeStmt();
-	if ($hasPromotion) {
+	if ($stackedOffer) {
+		// Claim and both immutable proofs are ONE academic transaction:
+		// neither a partial invoice source nor USED=1 can commit alone.
+		require_once __DIR__ . '/../inc/CourseTemporalStackedCheckoutPlan.php';
+		$stackedRow = CourseTemporalStackedCheckoutPlan::freezeAfterClaim(
+			$temporalLockedProof, $promotion['stacked_quote'],
+			(string) $promotion['row_fingerprint'],
+			(int) $idInserit, (int) $idPag
+		);
+		CourseTemporalStackedSnapshotEnrollment::insertPair(
+			$connexio->connexio, $temporalLockedProof, $stackedRow,
+			(int) $idInserit, (int) $idPag
+		);
+	} elseif (is_array($temporalLockedProof)) {
+		CourseTemporalPromotionEnrollment::insertSnapshot(
+			$connexio->connexio, $temporalLockedProof,
+			(int) $idInserit, (int) $idPag,
+			$preuCar, (string) $temporalLockedProof['net_amount']
+		);
+	} elseif ($hasPromotion) {
 		CourseRegistrationPromotionGuard::insertPriceSnapshot(
 			$connexio->connexio, $promotion, (int) $idInserit, (int) $idPag,
 			$preuCar, $preuDescompte
