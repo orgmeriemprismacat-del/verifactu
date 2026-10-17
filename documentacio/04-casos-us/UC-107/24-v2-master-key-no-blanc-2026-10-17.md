@@ -27,7 +27,7 @@ La correcció **no elimina espais d'una clau vàlida ni en modifica els bytes d'
 **Executat localment amb PHP 8.4.24 real i `php -n` sobre els dos blobs idèntics a GitHub:**
 - **RED esperat:** servei de main antic + regressió nova: exit 255, accepta secret en blanc.
 - **GREEN:** servei corregit + regressió nova: **29/29 assertions PASS**, exit 0.
-- **2/2 lints PHP PASS**.
+- **3/3 lints PHP PASS**. A més, s'ha executat sobre el mateix blob nou de servei el test canònic existent `web/tests/uc107_confirmation_token_v2_no_db_test.php` (blob `d34f0891e703cad13a5823eccb5f7841d9df7777`), amb **32/32 PASS**. Total de comprovacions natives offline acreditades: **61/61 PASS**, sense dades reals.
 - Casos: CURS/TALLER i ID màxim amb clau vàlida, clau tota espais/tabuladors/CRLF/NUL, generació d'un token falsificat amb un secret previsible, clau massa llarga/buida, conservació dels bytes d'una clau no buida amb espais, i rebuig de scope creuat.
 - El resultat acredita només el PHP V2 d'aquestes entrades sintètiques; no és un test de MySQL, de xarxa o d'entorn.
 
