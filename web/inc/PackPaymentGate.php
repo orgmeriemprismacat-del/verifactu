@@ -13,7 +13,20 @@ final class PackPaymentGate
 {
     public static function assertCanPrepare(mysqli $db, array $post): array
     {
-        $idpagRaw = trim((string) ($post['idPag'] ?? ''));
+        // Source of truth is the SAME PAY browser origin predicate checked
+        // again at the read-only bank return handoff. Reject foreign POSTs
+        // before querying PACK rows or issuing any SIF/Redsys intent, even
+        // when billing confirmation and return capability are flag-OFF.
+        require_once __DIR__ . '/PayPackReturnContext.php';
+        PayPackReturnContext::assertSameOriginPost();
+
+        // PHP POST may contain arrays; never cast attacker-controlled arrays
+        // into "Array" identifiers and continue to database queries.
+        $submittedIdpag = $post['idPag'] ?? null;
+        if (!is_string($submittedIdpag) && !is_int($submittedIdpag)) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE', 409);
+        }
+        $idpagRaw = trim((string) $submittedIdpag);
         if ($idpagRaw === '' || !ctype_digit($idpagRaw) || (int) $idpagRaw <= 0) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
