@@ -60,6 +60,39 @@ $cases = [
     'blank reader account is forbidden' => static function () use ($assertDenied, $webDsn): void {
         $assertDenied($webDsn, ' ', 422);
     },
+    'production environment always refuses even without a PDO connection' => static function () use ($config): void {
+        $fake = new class extends PDO { public function __construct() {} };
+        try {
+            Uc002ManualNoticeWebReader::connect('production', $fake, $config);
+        } catch (SifException $error) {
+            if ($error->getCode() === 503) return;
+            throw $error;
+        }
+        throw new RuntimeException('Production WEB notice reader was not blocked');
+    },
+    'missing private reader credentials fail before database access' => static function () use ($config): void {
+        $keys = ['SIF_UC002_WEB_NOTICE_READER_DSN', 'SIF_UC002_WEB_NOTICE_READER_USER', 'SIF_UC002_WEB_NOTICE_READER_PASSWORD'];
+        $before = [];
+        foreach ($keys as $key) {
+            $before[$key] = getenv($key);
+            putenv($key . '=');
+        }
+        try {
+            $fake = new class extends PDO { public function __construct() {} };
+            try {
+                Uc002ManualNoticeWebReader::connect('development', $fake, $config);
+            } catch (SifException $error) {
+                if ($error->getCode() === 503) return;
+                throw $error;
+            }
+            throw new RuntimeException('Missing private account was not blocked');
+        } finally {
+            foreach ($before as $key => $value) {
+                if ($value === false) putenv($key);
+                else putenv($key . '=' . $value);
+            }
+        }
+    },
 ];
 
 $passed = $failed = 0;
