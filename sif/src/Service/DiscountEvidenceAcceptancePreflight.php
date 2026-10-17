@@ -20,7 +20,7 @@ final class DiscountEvidenceAcceptancePreflight
             $stmt = $db->prepare('SELECT v.STATUS AS VALIDATION_STATUS, v.SUBJECT_PARTY_KEY, v.DISCOUNT_TYPE, v.RULE_SNAPSHOT_JSON, v.VALIDATED_AT, v.VALIDATED_BY, '
                 . 'o.SOURCE_TYPE, o.SOURCE_ID, o.CLASSIFICATION, o.UUID_INTENT, o.UUID_FACTURA, '
                 . 'w.STATUS AS WORK_STATUS, w.REQUEST_ID AS WORK_REQUEST, '
-                . 'd.STORAGE_STATUS, d.CONTENT_HASH, d.DELETED_AT, d.DELETION_PROOF_HASH, '
+                . 'd.UUID_EVIDENCE, d.STORAGE_STATUS, d.CONTENT_HASH, d.DELETED_AT, d.DELETION_PROOF_HASH, '
                 . 'p.PARTY_KEY FROM discount_validation v '
                 . 'JOIN commercial_operation o ON o.UUID_OPERATION = v.UUID_OPERATION '
                 . 'JOIN discount_evidence_work w ON w.UUID_VALIDATION = v.UUID_VALIDATION '
@@ -48,6 +48,34 @@ final class DiscountEvidenceAcceptancePreflight
                         || !is_string($proof)
                         || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1))) {
                 throw SifException::conflict('UC116 documentary custody proof is inconsistent.');
+            }
+            if ($status === 'DELETED') {
+                // A string that looks like a SHA-256 is not an erasure proof:
+                // bind the marker to the exact durable ERASURE/DONE journal.
+                $uuidEvidence = (string) ($row['UUID_EVIDENCE'] ?? '');
+                $erasure = $db->prepare(
+                    "SELECT REQUEST_ID,STATUS,PAYLOAD_HASH,COMPLETED_AT "
+                    . "FROM discount_evidence_work "
+                    . "WHERE WORK_KIND='ERASURE' AND UUID_VALIDATION=? "
+                    . "AND UUID_EVIDENCE=? LIMIT 2 FOR UPDATE"
+                );
+                $erasure->execute([$validation, $uuidEvidence]);
+                $erased = $erasure->fetchAll(\PDO::FETCH_ASSOC);
+                if (count($erased) !== 1
+                    || ($erased[0]['STATUS'] ?? null) !== 'DONE'
+                    || ($erased[0]['REQUEST_ID'] ?? null) !== 'uc116-erase:' . $uuidEvidence
+                    || !preg_match('/^[a-f0-9]{64}$/D', (string) ($erased[0]['PAYLOAD_HASH'] ?? ''))
+                    || ($erased[0]['COMPLETED_AT'] ?? null) !== $deletedAt) {
+                    throw SifException::conflict('UC116 deleted evidence lacks a completed matching erasure journal.');
+                }
+                $expected = hash('sha256', json_encode([
+                    'request' => $erased[0]['REQUEST_ID'],
+                    'binding_hash' => $erased[0]['PAYLOAD_HASH'],
+                    'absent_at' => $deletedAt,
+                ], JSON_THROW_ON_ERROR));
+                if (!hash_equals($expected, $proof)) {
+                    throw SifException::conflict('UC116 physical erasure proof does not match its durable journal.');
+                }
             }
             // A decision cannot be accepted while an unreviewed newer proof
             // or another active version competes with the selected evidence.
