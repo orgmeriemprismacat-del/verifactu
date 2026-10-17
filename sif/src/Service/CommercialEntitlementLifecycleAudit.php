@@ -48,6 +48,36 @@ final class CommercialEntitlementLifecycleAudit
              WHERE e.ENTITLEMENT_TYPE = 'GIFT' AND v.ACTION = 'ISSUE'
              GROUP BY v.UUID_ENTITLEMENT HAVING COUNT(*) > 1
              ) duplicate_issue_groups",
+        'gift_reserved_without_matching_event' => "SELECT COUNT(*) FROM commercial_entitlement e
+             WHERE e.ENTITLEMENT_TYPE = 'GIFT' AND e.STATUS = 'RESERVED'
+               AND NOT EXISTS (
+                 SELECT 1 FROM commercial_entitlement_event v
+                 WHERE v.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                   AND v.ACTION = 'RESERVE' AND v.RESULT = 'SUCCESS'
+                   AND v.TO_STATUS = 'RESERVED'
+                   AND v.FROM_STATUS IN ('ISSUED','ACTIVE')
+                   AND v.CAUSATION_ID IS NOT NULL AND v.CAUSATION_ID <> ''
+               )",
+        'gift_consumed_without_matching_reserve_event' => "SELECT COUNT(*) FROM commercial_entitlement e
+             WHERE e.ENTITLEMENT_TYPE = 'GIFT' AND e.STATUS = 'CONSUMED'
+               AND NOT EXISTS (
+                 SELECT 1 FROM commercial_entitlement_event v
+                 WHERE v.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                   AND v.ACTION = 'CONSUME' AND v.RESULT = 'SUCCESS'
+                   AND v.TO_STATUS = 'CONSUMED'
+                   AND v.UUID_OPERATION = e.CONSUMED_UUID_OPERATION
+                   AND v.CAUSATION_ID IS NOT NULL AND v.CAUSATION_ID <> ''
+                   AND EXISTS (
+                     SELECT 1 FROM commercial_entitlement_event reserve_event
+                     WHERE reserve_event.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                       AND reserve_event.ACTION = 'RESERVE'
+                       AND reserve_event.RESULT = 'SUCCESS'
+                       AND reserve_event.TO_STATUS = 'RESERVED'
+                       AND reserve_event.FROM_STATUS IN ('ISSUED','ACTIVE')
+                       AND reserve_event.UUID_OPERATION IS NULL
+                       AND reserve_event.CAUSATION_ID = v.CAUSATION_ID
+                   )
+               )",
         'consumed_missing_proof' => "SELECT COUNT(*) FROM commercial_entitlement
              WHERE STATUS = 'CONSUMED' AND (CONSUMED_AT IS NULL OR CONSUMED_UUID_OPERATION IS NULL)",
         'reserved_missing_timestamp' => "SELECT COUNT(*) FROM commercial_entitlement
