@@ -289,3 +289,33 @@ intermèdies 61, 104, 129 i 124 provenen de revisions amb conjunts
 d'asserts diferents, són fotografies **SUPERADES PARCIALMENT PER** aquest
 tall i no s'han de sumar ni comparar com una suite funcional. Cap
 prova nativa PHP/Node, SQL de dades o d'entorn s'ha executat.
+
+## Vinculació del rebut amb l'esquema físic WEB seleccionat
+
+**Defecte detectat després del tall anterior:** un `Uc107EnrollmentReceipt`
+podia rebre el nom de la BD acadèmica com a paràmetre i construir-ne
+`ACADEMIC_KEY`, però la mateixa instància no contrastava el valor
+amb el `DATABASE()` real de la connexió `mysqli`. Això podia
+afectar un caller futur si reutilitzava la sessió després d'un canvi
+de BD, malgrat els guards del `Uc107EnrollmentWriteScope` dels writers
+canònics. La regla del mutex continua essent específica de la BD WEB.
+
+`Uc107EnrollmentReceipt` conserva `database` com a camp privat i
+comprova amb `SELECT DATABASE()` **de la mateixa mysqli** que
+l'esquema real coincideixi exactament amb el de la clau:
+`UC107_DATABASE_SCOPE_CHANGED` davant discrepància, DB no
+seleccionada o resultat ambigu. El guard s'aplica a `begin()`,
+`start()`, `assertStartAllowed()`, `recordIdpag()`,
+`complete()` i `completeComponent()`. El `startBatch()`
+a més exigeix que tots els components de la mateixa connexió
+tinguin **el mateix esquema** que el primer, abans de l'`INSERT`
+atòmic. Els callers vigents fan servir `databaseScope()` de la
+connexió acadèmica i no necessiten cap canvi.
+
+Les fixtures de mysqli incorporen `selectedDatabase` i consultes
+`SELECT DATABASE()`. Regressions sintètiques preparades: canvi
+de web_dev a web_pre en `begin`, `start`, `recordIdpag`,
+`complete`, `startBatch`; mescla web_dev/web_pre dins d'un
+sol lot; verificació de **zero writes** als camins rebutjats.
+**Proves preparades, NO EXECUTADES**, incloses les proves MySQL de
+sessions i els escenaris finals UC107-FIN-01..17.

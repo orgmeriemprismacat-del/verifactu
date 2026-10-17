@@ -80,12 +80,47 @@ try {
 }
 $check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
     'unsafe direct batch preflight leaves no orphan STARTED');
+// A different selected schema, even on the same mysqli object, must fail
+// before any product claim, and mixed component schema scopes are forbidden.
+$isolatedDb->receiptEngine='InnoDB';
+$isolatedDb->selectedDatabase='web_pre';
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim]);
+    throw new LogicException('wrong selected schema allowed batch claim');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_DATABASE_SCOPE_CHANGED',
+        'direct batch start respects selected WEB schema');
+}
+$isolatedDb->selectedDatabase='web_dev';
+$mixedSchemaComponent=new Uc107EnrollmentReceipt($isolatedDb,'web_pre',$b,'PACK',[
+    'payloadHash'=>str_repeat('d',64),'requestToken'=>str_repeat('b',64)
+]);
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim,$mixedSchemaComponent]);
+    throw new LogicException('mixed WEB scopes allowed one batch statement');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_INVALID_BATCH_RECEIPT',
+        'same session cannot mix academic mutexes of two WEB schemas');
+}
+$check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
+    'mixed-schema product batch leaves no partial STARTED claims');
 
 
 $db = new mysqli(); $store = new BatchReceiptStore($db);
 $batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
 $batch->startReceipts($db, 'PACK', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', str_repeat('c',64));
 $check(count($db->attempts) === 2, 'durable claim for every component before allocation');
+$db->selectedDatabase='web_pre';
+try {
+    $batch->recordIdpag(17);
+    throw new LogicException('wrong selected WEB schema reserved IDPAG');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_DATABASE_SCOPE_CHANGED',
+        'batch cannot reserve an IDPAG after a schema switch');
+}
+$check(count(array_filter($db->attempts, static fn(array $r): bool => $r['status']==='ID_RESERVED'))===0,
+    'wrong-schema reservation does not change any batch component');
+$db->selectedDatabase='web_dev';
 $batch->recordIdpag(17);
 foreach ($db->attempts as $r) $check($r['status'] === 'ID_RESERVED' && $r['idpag'] === 17, 'shared IDPAG checkpoint');
 foreach ([$a,$b] as $i=>$key) {

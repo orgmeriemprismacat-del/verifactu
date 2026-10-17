@@ -24,6 +24,14 @@ $expect(fn() => $make($request)->begin('synthetic-key'), 'UC107_JOURNAL_SCHEMA_R
 $check($db->writes === 0, 'missing UC106 operational journal refuses before durable UC107 claim');
 $db->operationalJournalPresent = true;
 $attempt = $make($request);
+// A logically scoped academic key must match DATABASE() on the actual
+// mysqli connection; a same-handle schema switch is not a valid request.
+$db->selectedDatabase = 'web_pre';
+$expect(fn() => $make($request)->begin('synthetic-key'),
+    'UC107_DATABASE_SCOPE_CHANGED');
+$expect(fn() => $attempt->start(), 'UC107_DATABASE_SCOPE_CHANGED');
+$check($db->writes === 0, 'wrong selected WEB database cannot claim STARTED');
+$db->selectedDatabase = 'web_dev';
 $check($attempt->begin('synthetic-key') === null && $db->writes === 0, 'inspection does not claim before price guards');
 $attempt->start();
 $attempt->recordIdpag(17);
@@ -34,6 +42,13 @@ $expect(fn() => $make($other)->start(), 'UC107_ATTEMPT_REVIEW_REQUIRED');
 $changed = array_replace($request, ['codiCurs'=>'OTHER']);
 $expect(fn() => $make($changed)->begin('synthetic-key'), 'UC107_REQUEST_PAYLOAD_CONFLICT');
 $db->enrollments[] = ['id'=>91,'idpag'=>17,'dni'=>'X123A','curs'=>'TEA','any'=>2026,'mes'=>'10','state'=>'0'];
+$db->selectedDatabase='web_pre';
+$expect(fn() => $attempt->complete(17,91,'synthetic-key'),
+    'UC107_DATABASE_SCOPE_CHANGED');
+$expect(fn() => $attempt->recordIdpag(19), 'UC107_DATABASE_SCOPE_CHANGED');
+$check($db->attempts[hash('sha256', $request['requestToken'])]['status']==='ID_RESERVED',
+    'wrong WEB database cannot mutate a reserved enrollment receipt');
+$db->selectedDatabase='web_dev';
 $expect(fn() => $attempt->complete(17, 999, 'synthetic-key'),
     'UC107_RECEIPT_ENROLLMENT_MISMATCH');
 $expect(fn() => $attempt->complete(18, 91, 'synthetic-key'),
