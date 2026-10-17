@@ -16,6 +16,10 @@ final class Uc106RuntimePreflight
         'ajax/cursos/obtenirUrlPagament.php',
         'js/course-payment.js',
     ];
+    // The canonical 'meus-cursos.php' still includes this legacy auth gate.
+    // Its absence must never be reported as a ready campus entrypoint.
+    private const LEGACY_SHELL_FILES = ['inc/comprovarSessio.php'];
+    private const LEGACY_PRODUCTION_JS = ['js/general.js', 'js/meus-cursos.js'];
     private const PRIVATE_FILES = [
         'CourseCheckoutToken.php',
         'inc/ExistingCoursePaymentAccess.php',
@@ -87,6 +91,8 @@ final class Uc106RuntimePreflight
             'campus_environment_isolation' => $originEnvironmentValid,
             'campus_config_readable' => $paths['campus_config'] ?? false,
             'campus_config_outside_portal' => $paths['config_outside_portal'] ?? false,
+            'legacy_shell_bootstrap_readable' => $paths['legacy_bootstrap'] ?? false,
+            'legacy_shell_matches_session_config' => $paths['legacy_config_consistent'] ?? false,
             'private_code_root_readable' => $paths['private_root'] ?? false,
             'private_root_outside_portal_root' => $paths['private_outside_portal'] ?? false,
             'web_db_environment' => $webNameOk,
@@ -100,6 +106,16 @@ final class Uc106RuntimePreflight
         ];
         foreach (self::PORTAL_FILES as $path) {
             $checks['portal_file:' . $path] = $paths['portal:' . $path] ?? false;
+        }
+        foreach (self::LEGACY_SHELL_FILES as $path) {
+            $checks['legacy_shell_file:' . $path] = $paths['portal:' . $path] ?? false;
+        }
+        // Only the real production campus can execute the inherited JS
+        // with hard-coded campus.prisma.cat AJAX paths.
+        if ($environment === 'production') {
+            foreach (self::LEGACY_PRODUCTION_JS as $path) {
+                $checks['production_legacy_js:' . $path] = $paths['portal:' . $path] ?? false;
+            }
         }
         foreach (self::PRIVATE_FILES as $path) {
             $checks['private_file:' . $path] = $paths['private:' . $path] ?? false;
@@ -155,7 +171,16 @@ final class Uc106RuntimePreflight
         $configPath = getenv('PRISMA_CAMPUS_CONFIG_FILE');
         $config = is_string($configPath) && str_starts_with($configPath, '/')
             ? realpath($configPath) : false;
+        // The shell uses require('../config.php') but the modern API
+        // boots PRISMA_CAMPUS_CONFIG_FILE. Divergent bootstraps risk pointing
+        // the two entrypoints at different Moodle sessions/instances.
+        $legacyBootstrap = $portalRoot !== false
+            ? realpath(dirname($portalRoot) . '/config.php') : false;
         $paths = [
+            'legacy_bootstrap' => $legacyBootstrap !== false
+                && is_file($legacyBootstrap) && is_readable($legacyBootstrap),
+            'legacy_config_consistent' => $legacyBootstrap !== false
+                && $config !== false && $legacyBootstrap === $config,
             'campus_config' => $config !== false && is_file($config) && is_readable($config),
             'config_outside_portal' => $portalRoot !== false && $config !== false
                 && $config !== $portalRoot
@@ -165,7 +190,10 @@ final class Uc106RuntimePreflight
                 && $privateRoot !== $portalRoot
                 && !str_starts_with($privateRoot, $portalRoot . '/'),
         ];
-        foreach (array_merge(self::PORTAL_FILES,
+        $legacyFiles = $env['SIF_ENV'] === 'production'
+            ? array_merge(self::LEGACY_SHELL_FILES, self::LEGACY_PRODUCTION_JS)
+            : self::LEGACY_SHELL_FILES;
+        foreach (array_merge(self::PORTAL_FILES, $legacyFiles,
             $env['UC107_CONFIRMATION_RECOVERY_ENABLED'] === '1' ? self::UC107_PORTAL_FILES : []) as $file) {
             $p = $portalRoot !== false ? $portalRoot . '/' . $file : false;
             $paths['portal:' . $file] = $p !== false && is_file($p) && is_readable($p);

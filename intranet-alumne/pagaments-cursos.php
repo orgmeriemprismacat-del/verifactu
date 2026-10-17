@@ -45,7 +45,7 @@ header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html>
 <html lang="ca">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagaments dels meus cursos · PrisMa</title><script defer src="js/course-payment.js"></script><script defer src="js/course-confirmation.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagaments dels meus cursos · PrisMa</title><script defer src="js/course-payment.js"></script><?php if ($recoveryEnabled): ?><script defer src="js/course-confirmation.js"></script><?php endif; ?></head>
 <body data-pay-origin="<?= $html($payOrigin) ?>" data-uc107-sesskey="<?= $html($recoverySesskey) ?>">
 <main><h1>Pagaments dels meus cursos</h1>
 <p>Pots continuar el pagament o recuperar el comprovant segur d’una matrícula existent, encara que ja estigui pagada. Si necessites ajuda, contacta amb secretaria.</p>

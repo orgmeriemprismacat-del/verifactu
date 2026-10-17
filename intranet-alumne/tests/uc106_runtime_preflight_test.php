@@ -17,6 +17,9 @@ $privateFiles = [
 $paths = [
     'campus_config' => true,
     'config_outside_portal' => true,
+    'legacy_bootstrap' => true,
+    'legacy_config_consistent' => true,
+    'portal:inc/comprovarSessio.php' => true,
     'private_root' => true,
     'private_outside_portal' => true,
 ];
@@ -40,7 +43,7 @@ $check = static function (bool $condition, string $label) use (&$tests): void {
 $audit = static fn (array $e, array $p, array $x): array => Uc106RuntimePreflight::assess($e,$p,$x);
 $good = $audit($env,$paths,$extensions);
 $check($good['ok'] === true,'fully configured synthetic development');
-$check(count($good['checks']) === 24,'required checks counted');
+$check(count($good['checks']) === 27,'required checks counted');
 $check(in_array('uc106_verified_real_enrollment_bindings',$good['not_verified'],true),
     'real Moodle↔WEB mappings explicitly unverified');
 $check(!str_contains(json_encode($good,JSON_THROW_ON_ERROR),$env['WEB_DB_PASSWORD']),
@@ -69,8 +72,21 @@ $deny(['SIF_ENV'=>'production','WEB_DB_NAME'=>'gestio'],[],[],
     'campus_environment_isolation','PROD cannot point at DEV Moodle');
 $prod = array_replace($env,['SIF_ENV'=>'production',
     'PRISMA_CAMPUS_EXPECTED_ORIGIN'=>'https://campus.prisma.cat','WEB_DB_NAME'=>'gestio']);
-$check($audit($prod,$paths,$extensions)['ok'] === true,'PROD before WEB database migration');
-$check($audit(array_replace($prod,['WEB_DB_NAME'=>'web']),$paths,$extensions)['ok'] === true,
+// Production's legacy JS is deliberately still used and must be installed
+// before a complete portal shell can be described as ready.
+$prodPaths = array_replace($paths,[
+    'portal:js/general.js'=>true,
+    'portal:js/meus-cursos.js'=>true,
+]);
+$check($audit($prod,$prodPaths,$extensions)['ok'] === true,
+    'PROD before WEB database migration with inherited JS installed');
+$deny($prod,['portal:js/general.js'=>false],[],
+    'production_legacy_js:js/general.js','PROD legacy general.js must exist');
+$deny($prod,['portal:js/meus-cursos.js'=>false],[],
+    'production_legacy_js:js/meus-cursos.js','PROD legacy page Ajax script must exist');
+$check($audit($env,$paths,$extensions)['ok']===true,
+    'DEV deliberately requires no PROD-only legacy Javascript');
+$check($audit(array_replace($prod,['WEB_DB_NAME'=>'web']),$prodPaths,$extensions)['ok'] === true,
     'PROD after separately authorized WEB DB cutover');
 $pre = array_replace($env,['SIF_ENV'=>'preproduction','WEB_DB_NAME'=>'web_pre']);
 $check($audit($pre,$paths,$extensions)['ok'] === true,'WEB PRE separate schema');
@@ -90,6 +106,12 @@ $deny(['UC014_COURSE_CHECKOUT_HMAC_SECRET'=>str_repeat(' ',33)],[],[],
     'course_hmac_present','all-whitespace HMAC cannot be a configured secret');
 $deny(['UC014_COURSE_CHECKOUT_HMAC_SECRET'=>'too-short'],[],[],
     'course_hmac_present','payment HMAC minimum length');
+$deny([],['legacy_bootstrap'=>false],[], 'legacy_shell_bootstrap_readable',
+    'meus-cursos.php cannot require missing ../config.php');
+$deny([],['legacy_config_consistent'=>false],[], 'legacy_shell_matches_session_config',
+    'Moodle legacy page and modern endpoint must use same resolved config.php');
+$deny([],['portal:inc/comprovarSessio.php'=>false],[],
+    'legacy_shell_file:inc/comprovarSessio.php', 'legacy page requires authentication include');
 $deny([],['campus_config'=>false],[], 'campus_config_readable','missing Moodle config');
 $deny([],['config_outside_portal'=>false],[],
     'campus_config_outside_portal','Moodle config not placed inside HTTP portal');
