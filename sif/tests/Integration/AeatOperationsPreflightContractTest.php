@@ -51,6 +51,7 @@ final class AeatOperationsPreflightContractTest
             'SIF_AEAT_DUE_ALERT',
             "'queue_operationally_ready'",
             "'queue_alerts' => \$queueAlerts",
+            "'queue_head' => \$queueHead",
             '&& $queueReady',
             "['schema_ready', 'declared_invoice_scope_valid', 'queue_operationally_ready']",
         ] as $required) {
@@ -67,6 +68,31 @@ final class AeatOperationsPreflightContractTest
             if (str_contains($source, $forbidden)) {
                 Assert::fail('AEAT operations preflight must not send, migrate or process fiscal records.');
             }
+        }
+    }
+
+    public function testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $source = file_get_contents($root . '/src/Repository/FiscalQueueMetricsRepository.php');
+        if (!is_string($source)) {
+            Assert::fail('Cannot inspect fiscal queue metrics repository.');
+        }
+
+        foreach ([
+            'SELECT ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT',
+            "WHERE STATUS <> 'SENT'",
+            'ORDER BY ID LIMIT 1',
+            "'queue_id' => (int) \$headRow['ID']",
+            "'head' => \$head",
+        ] as $required) {
+            Assert::stringContainsString($required, $source);
+        }
+        if (preg_match('/\\b(?:INSERT|UPDATE|DELETE|DROP|ALTER)\\s+(?:INTO|FROM|TABLE|fiscal_queue)\\b/i', $source) === 1) {
+            Assert::fail('AEAT operational metrics must remain read-only.');
+        }
+        if (str_contains($source, 'SELECT *') || str_contains($source, 'UUID_FACTURA')) {
+            Assert::fail('Queue head snapshot must not expose fiscal payload or payer identifiers.');
         }
     }
 
