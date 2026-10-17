@@ -10,6 +10,8 @@ on:
       - 'sif/scripts/build-pay-dev-overlay.cjs'
       - 'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md'
       - 'web/tests/pay_domain_release_safety_test.cjs'
+      - 'sif/tests/run-uc112-promoted-blobs-no-db.cjs'
+      - 'documentacio/05-proves-i-evidencies/UC-112/2026-10-17-owner976-promoted-source-provenance.json'
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
       - 'sif/src/Repository/RedsysPaymentIntentRepository.php'
       - 'sif/tests/run-pay-main-manifest-parity-no-db.cjs'
@@ -35,6 +37,8 @@ jobs:
           set -euo pipefail
           node --check sif/tests/run-pay-main-manifest-parity-no-db.cjs
           node sif/tests/run-pay-main-manifest-parity-no-db.cjs --self-test
+          node --check sif/tests/run-uc112-promoted-blobs-no-db.cjs
+          node sif/tests/run-uc112-promoted-blobs-no-db.cjs --self-test
           node --check web/tests/pay_domain_release_safety_test.cjs
       - name: Validate real builder safety in synthetic isolated tree (no deployment)
         shell: bash
@@ -44,6 +48,9 @@ jobs:
       - name: Refresh main manifest for read-only comparison
         shell: bash
         run: git fetch --no-tags origin main:refs/remotes/origin/main
+      - name: Verify 45 pinned, exact main-source blobs (read-only)
+        shell: bash
+        run: node sif/tests/run-uc112-promoted-blobs-no-db.cjs
       - name: Fail closed if owner branch omits reviewed main runtime
         shell: bash
         run: node sif/tests/run-pay-main-manifest-parity-no-db.cjs
