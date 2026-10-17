@@ -13,7 +13,12 @@ const service = read('sif/src/Service/GiftRedemptionService.php');
 const proof = read('sif/src/Domain/CommercialEntitlementReplayEvidence.php');
 const tests = [
   ['GIFT repository imports the pure replay proof', repo.includes('use Prisma\\Sif\\Domain\\CommercialEntitlementReplayEvidence;')],
-  ['same-holder CLAIM requires original immutable event before reuse', /if \(\$current === \$canonicalPartyKey\)[\s\S]*?findEquivalentEvent\([\s\S]*?CommercialEntitlementReplayEvidence::assertClaimed\([\s\S]*?'reused' => true/.test(repo)],
+  ['same-holder CLAIM verifies original event without binding a later request key',
+    /if \(\$current === \$canonicalPartyKey\)[\s\S]*?\$this->assertClaimedHolder\([\s\S]*?'reused' => true/.test(repo)
+    && /public function assertClaimedHolder\([\s\S]*?ACTION = 'CLAIM'[\s\S]*?LIMIT 2 FOR UPDATE[\s\S]*?\$originalCause[\s\S]*?CommercialEntitlementReplayEvidence::assertClaimed\(/.test(repo)],
+  ['claim reuse allows future enrollment request key but demands unique original proof',
+    /public function assertClaimedHolder\([\s\S]*?count\(\$rows\) !== 1[\s\S]*?GIFT_CLAIM_EVIDENCE_NOT_UNIQUE/.test(repo)
+      && /assertClaimed\(\s*\$entitlement,\s*\$event,\s*\$codeHash,\s*\$canonicalPartyKey,\s*\$originalCause/.test(repo)],
   ['CLAIM replay verifies code and holder hashes', proof.includes("$entitlement['CODE_HASH']") && proof.includes("$changes['holder_key_hash']") && proof.includes("hash('sha256', $holder)")],
   ['CLAIM replay verifies cause and persisted JSON', proof.includes("$event['CAUSATION_ID']") && proof.includes("$event['CHANGESET_JSON']") && proof.includes("'UC018_CLAIM_HOLDER'")],
   ['reservation validates the event before reusing it', /if \(\$status === 'RESERVED'\)[\s\S]*?CommercialEntitlementReplayEvidence::assertReserved\([\s\S]*?return \['status' => 'RESERVED', 'reused' => true\]/.test(repo)],
