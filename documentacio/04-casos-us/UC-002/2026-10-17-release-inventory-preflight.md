@@ -49,3 +49,9 @@ La coherència estàtica del paquet és necessària però no suficient: cal conc
 **NO EXECUTAT**: builder de release conjunt, PHP de checkout complet, MySQL 8, concurrència, HMAC/sessió/CSRF real, SMTP, navegador, FTP, DDL, DEV/PRE/PROD i AEAT. GitHub Actions amb jobs sense steps no acredita cap d'aquests PASS.
 
 **Estats:** documentat i gate implementat **EN BRANCA**; inspecció de manifest main/#976 **PASS estàtic** per constatar les 13 absències; proves de runner/hosting **NO EXECUTAT**. UC-002 **PARCIAL / NO-GO**, sense merge o desplegament. No es considera integrada cap PR només perquè la seva fitxa estigui completa.
+
+## Addenda 18/10/2026: 14 paths de runtime (SUPERADA PER)
+
+El dossier i les proves del 17/10 acreditaven correctament **13 absències** en aquell tall. Amb la correcció de la vulnerabilitat de ruta fiscal ordinària, #903 incorpora **`src/Service/Uc002ManualInvoiceScopeGuard.php`** al callback de `public/api/payments/register.php`. Per tant, el conjunt actual és de **14 fitxers PAY exigits**, no 13; l'antic recompte queda **SUPERAT PER aquesta addenda**, però se'n conserva l'evidència històrica. El gate `sif/tests/run-uc002-release-contract-no-db.php` ha actualitzat la llista i el seu self-test a 14; **NO s'ha tornat a executar el self-test del gate de 14** en aquest checkout. El manifest compartit de #976 encara necessita composició del seu front.
+
+El nou servei i la prova `sif/tests/run-uc002-manual-fiscal-scope-no-db.php` s'han executat localment com a blobs Git exactes: **22 PASS / 0 FAIL**, sense MySQL. [Detall de la barrera de família fiscal](2026-10-18-guarda-familia-fiscal-general.md). No atribuir aquest PASS als 14 paths del manifest ni al builder de release.
