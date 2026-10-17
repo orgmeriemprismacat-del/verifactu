@@ -126,7 +126,7 @@ final class PackMultiRecipientLockedCoverageRepository
                 || ($line['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? null) !== 'E1'
                 || ($line['PARTY_ROLE'] ?? null) !== 'BILLING_RECIPIENT'
                 || (string) ($line['PARTICIPANT_PARTY_KEY'] ?? '') !== (string) ($line['PARTY_KEY'] ?? '')
-                || !preg_match('/^[A-Z0-9]{5,20}$/D', $nif)
+                || !preg_match('/^[A-Z0-9]{9}$/D', $nif)
                 || $insc <= 0 || isset($ids[$insc]) || isset($commercial[$uuidLine])
                 || ($id['source_type'] ?? null) !== 'INSCRIPCIO'
                 || $net <= 0
