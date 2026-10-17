@@ -1,0 +1,53 @@
+{
+  "uc": "UC-117",
+  "date": "2026-10-17",
+  "branch": "integration/uc117-selective-main-20261017",
+  "baseline_main": "c0f89f37e07c8784fd18b080a992276b56eab98a",
+  "intent": "Prevent synthetic test cleanup deleting CLAIM evidence for unrelated GIFTs; enforce correct offline CI gate",
+  "source_blobs": {
+    "sif/tests/Support/CanonicalGiftEventFixture.php": "92a923ab42fb9274ce38d6d2f55dd865a9c6e983",
+    "sif/tests/Integration/GiftEnrollmentStagerTest.php": "2241cae00fb355c20b3a72db0d8bd3299c3c88c9",
+    "sif/tests/run-uc117-canonical-gift-fixture-no-db.php": "208a7ec46b1a7b5d815d99b03368df8454618453",
+    "sif/tests/uc117_offline_workflow_contract.cjs": "4e38ff5666f7e4a904d471f57c8dc36ec0f5890f",
+    ".github/workflows/uc117-entitlement-ledger-offline.yml": "f9a9441fd138093e926b45f6f098a6539651e0db"
+  },
+  "performed": [
+    {
+      "type": "Native PHP 8.4.24",
+      "source": "EXACT remote CanonicalGiftEventFixture.php checked with git hash-object",
+      "helper_sha": "92a923ab42fb9274ce38d6d2f55dd865a9c6e983",
+      "reproduction": "Standalone local harness using fake PDO and compatible appendEvent collaborator",
+      "checks_passed": 7,
+      "checks_failed": 0,
+      "checks": [
+        "original ISSUE and CLAIM recorded",
+        "two actions have correct order",
+        "holder fingerprint is hashed",
+        "reset scoped to one UUID preserves another GIFT",
+        "invalid UUID rejected",
+        "second INSERT failure rolls back synthetic transaction",
+        "caller-owned transaction preserved"
+      ],
+      "note": "This is NOT the versioned run-uc117-canonical-gift-fixture-no-db.php executed against complete checkout."
+    },
+    {
+      "type": "Static workflow inspection on exact GitHub source blobs",
+      "checks_passed": 11,
+      "checks_failed": 0,
+      "details": "Critical PHP test triggers and lints present; no accidentally unquoted commands; destructive MySQL runner is never executed offline; manifest baseline gate active. Node versioned checker added; no claim of native checker execution."
+    }
+  ],
+  "not_executed": [
+    "Complete PHP/GitHub checkout and versioned PDO protocol double runner",
+    "MySQL 8 test schema and two-session concurrency",
+    "UC-017/018 issuer/stager/redeemer E2E",
+    "Browser/SMTP/Redsys/AEAT/PDF/QR",
+    "GitHub Actions assertions (jobs return no steps)"
+  ],
+  "safety": [
+    "No production writes or migrations",
+    "Only test-only fixture SQL modified",
+    "No merge or deploy, no flags activated"
+  ],
+  "status": "PARTIAL_NO_GO"
+}
