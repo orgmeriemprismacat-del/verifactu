@@ -1,0 +1,72 @@
+{
+  "uc": "UC-020b",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "methodology": "exact GitHub blobs, static checks; PHP runner tests for SIF remain unexecuted",
+  "main_sha_reviewed": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "verified_blobs": {
+    "sif/src/Service/SensitiveDiscountWebProjectionWriter.php": "1d6676d8f899f9764a3f2a0a2e3e0b86d09c527c",
+    "sif/src/Service/SensitiveDiscountWebReceiptVerifier.php": "8826f30abe1c464237a3cddbcb050054af50a00a",
+    "sif/src/Service/SensitiveDiscountProjectionFinalizer.php": "cdb19f0337fac46c0d259a153449ea89e99e083e",
+    "sif/src/Service/SensitiveDiscountProjectionPreflight.php": "bf04d3c4207e55dbfd5dcc7a8661f9c2c8850784",
+    "sif/tests/run-uc020b-web-projection-writer-fakepdo.php": "ecbf805208771b5d40950475734fc0e7e48d3a8a",
+    "sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php": "3ca1b382bb640f9effdce09ddf221008906e204f",
+    "sif/tests/run-uc020b-projection-finalizer-fakepdo.php": "99a614b1d3eaa2dac0b64892965f81e385678413",
+    "sif/tests/run-uc020b-projection-preflight-fakepdo.php": "3f9cbd55aefceee4ba1b46b619e45195e31d42db"
+  },
+  "static_review": {
+    "checks_pass": 10,
+    "checks_fail": 0,
+    "executed": true,
+    "description": "Verified all intended guards and fake failure injections exist in current PR blobs"
+  },
+  "prepared_regressions": {
+    "web_writer": 8,
+    "web_receipt_verifier": 6,
+    "sif_finalizer": 6,
+    "sif_preflight": 4,
+    "total": 24,
+    "executed": false,
+    "pass_claimed": false
+  },
+  "separately_executed_local_suites": {
+    "recovery_fakepdo": {
+      "pass": 33,
+      "fail": 0
+    },
+    "recovery_cli": {
+      "pass": 17,
+      "fail": 0
+    },
+    "web_schema_fakepdo": {
+      "pass": 34,
+      "fail": 0
+    },
+    "web_schema_cli": {
+      "pass": 10,
+      "fail": 0
+    },
+    "php_lint": {
+      "pass": 8,
+      "fail": 0
+    },
+    "total_case_assertions": 94
+  },
+  "not_executed": [
+    "full 33 runner UC020b checkout suite",
+    "PHP lint of four modified SIF services after publication",
+    "MySQL/locks/permissions",
+    "HTTP/HMAC/SECRETARIA",
+    "SMTP/Redsys/AEAT/PDF",
+    "migration/flags/deployment"
+  ],
+  "authorization": {
+    "merge": false,
+    "deploy": false,
+    "apply_sql": false,
+    "ftp": false,
+    "activate_flags": false
+  },
+  "readiness": "UC020B_PARTIAL_DRAFT_NO_GO"
+}
