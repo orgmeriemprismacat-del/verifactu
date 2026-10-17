@@ -58,6 +58,12 @@ final class CoursePaymentCommercialStager
         }
 
         $inscriptionId = $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID');
+        if (array_key_exists('id', $inscription)) {
+            $alternateId = $this->positiveInt($inscription['id'], 'inscription.id');
+            if ($alternateId !== $inscriptionId) {
+                throw SifException::conflict('Frozen course inscription has conflicting source ID aliases');
+            }
+        }
         $courseCode = $this->requiredString($inscription, 'CURS', 'inscription.CURS');
         $year = $this->positiveInt($inscription['ANY'] ?? null, 'inscription.ANY');
         $month = $this->requiredString($inscription, 'MES', 'inscription.MES');
