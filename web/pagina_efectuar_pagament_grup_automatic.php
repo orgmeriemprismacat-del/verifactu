@@ -284,11 +284,14 @@ try {
 }
 $hasPackIntent = is_array($validatedPackCheckout);
 $hasGroupIntent = is_array($validatedGroupIntent);
-$checkoutDisplayDni = (string) ($_POST['dni'] ?? '');
-$checkoutDisplayName = (string) ($_POST['nom-titular'] ?? '');
-$checkoutDisplayImport = (string) ($_POST['import'] ?? '');
-$checkoutDisplayPaid = (string) ($_POST['importPagat'] ?? '');
-$checkoutDisplayEmail = (string) ($_POST['email'] ?? '');
+// Display values must derive exclusively from the validated SIF checkout
+// and the confirmed payer. Array-valued browser fields are untrusted and
+// must not trigger warnings or reach the HTML, even transiently.
+$checkoutDisplayDni = '';
+$checkoutDisplayName = '';
+$checkoutDisplayImport = '';
+$checkoutDisplayPaid = '';
+$checkoutDisplayEmail = '';
 
 if ($validatedPackCheckout !== null) {
     $checkoutDisplayDni = (string) ($packBillingConfirmation['payer']['document']
@@ -336,52 +339,22 @@ if ($validatedGroupIntent !== null) {
       <div id='email' style='display:none'><?php echo htmlspecialchars($checkoutDisplayEmail, ENT_QUOTES, 'UTF-8'); ?></div>
 
       <?php
-      include("./ConnexioBBDD_PreparedStatment.php");
-      include("./inc/buscarPaginaStmt.php");
-      include("./inc/missatgesError.php");
-      include("./inc/apiRedsys.php");
-      // No legacy Mail dependency: confirmations run through the SIF outbox.
-
-      // Use only the canonical integer validated before the first DB query.
+      require_once __DIR__ . '/inc/apiRedsys.php';
+      // The authoritative preflight has already classified every participant,
+      // and SIF has confirmed the complete intent. A second legacy SQL SELECT
+      // here could fail after intent creation or replace a validated group type
+      // with an arbitrary enrollment's course. Never re-read it for a bank form.
       $idPag = $preflightIdpag;
-
-      //Buscar el curs i el nom del titol del cursos
-      $connexio = new ConnexioBBDDSTMT();
-   	$connexio->connectarBD();
-
-      $cns = "SELECT c.NOM_CURS, c.CURS, i.TIPUS_INSC FROM inscripcions as i INNER JOIN curs as c
-       ON c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS WHERE IDPAG=? ORDER BY A_PAGAR DESC LIMIT 1";
-		if ( $stmt=$connexio->prepare($cns) ) {
-   		$stmt->bind_param("i", $idPag);
-   		$stmt->execute();
-   		$stmt->store_result();
-   		if ( $stmt->num_rows() > 0 ) {
-   			$stmt->bind_result($titolPag, $cursPag, $tipusInsc);
-            $stmt->fetch();
-         }
-      }
-      $connexio->closeStmt();
-      $connexio->desconectarBD();
-
-      // No direct fallback after an incomplete/missing SIF GRUP preflight.
-      if ($tipusInsc === 'G' && $validatedGroupIntent === null) {
-         http_response_code(503);
-         exit('Aquest pagament de grup requereix autorització SIF.');
-      }
-
-      $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
-      $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
-      $email = (string) ($_POST['email'] ?? '');
-      $importAPagar = (string) ($_POST['import'] ?? '');
-      $importPagare = (string) ($_POST['importPagare'] ?? '');
-      $importPagat = (string) ($_POST['importPagat'] ?? '');
-      $frac = (string) ($_POST['frac'] ?? '0');
+      $dniTitularPag = '';
+      $nomTitularPag = '';
+      $email = '';
+      $importAPagar = '';
+      $importPagare = '';
+      $importPagat = '';
+      $frac = 0;
 
       if ($validatedPackCheckout !== null) {
          $idPag = (int) $validatedPackCheckout['idpag'];
-         $tipusInsc = 'P';
-         $cursPag = 'P' . (string) $validatedPackCheckout['pack_id'];
-         $titolPag = (string) $validatedPackCheckout['pack_title'];
          $dniTitularPag = trim((string) ($packBillingConfirmation['payer']['document']
              ?? $validatedPackCheckout['snapshot']['billing']['nif'] ?? ''));
          $nomTitularPag = (string) ($packBillingConfirmation['payer']['name']
@@ -398,7 +371,6 @@ if ($validatedGroupIntent !== null) {
       }
       if ($validatedGroupIntent !== null) {
          $idPag = (int) $validatedGroupIntent['idpag'];
-         $tipusInsc = 'G';
          $dniTitularPag = trim((string) ($validatedGroupBilling['payer']['document'] ?? ''));
          $nomTitularPag = (string) ($validatedGroupBilling['payer']['name'] ?? '');
          $email = (string) ($validatedGroupIntent['billing']['email'] ?? '');
