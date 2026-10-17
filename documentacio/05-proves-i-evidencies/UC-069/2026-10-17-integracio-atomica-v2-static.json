@@ -113,5 +113,38 @@
       "interpretation": "no PHP test execution accredited"
     },
     "no_merge_or_activation": true
+  },
+  "transaction_runner_regression": {
+    "status": "TEST_CODE_PUBLISHED_NOT_EXECUTED",
+    "runner": "sif/tests/run-uc069-persistence-no-db.php",
+    "source_blob": "5f74249f76f4d06d2508c64fe6c46c7718529134",
+    "cases_previous": 20,
+    "cases_current": 23,
+    "added": [
+      "TransactionRunner real: commit after profile insert, audit insert, and postcondition",
+      "TransactionRunner real: forced audit exception triggers rollback and discards profile",
+      "TransactionRunner real: replay missing audit conflicts and does not mutate historical evidence"
+    ],
+    "note": "Uses strict fake PDO and fake audit append, not physical MySQL, InvoiceService E2E, or real network."
+  },
+  "schema_transaction_static_check": {
+    "status": "11_OF_11_SOURCE_INSPECTION_PASS",
+    "runner": "sif/tests/uc069_atomic_sql_contract_static.cjs",
+    "runner_blob": "611fc40282c38fe6157f181166eade3596ca5cb1",
+    "checked": [
+      "billing_profile_history DDL",
+      "unique subject/version",
+      "sif_audit_event DDL",
+      "audit AFTER_HASH",
+      "profile row lock",
+      "exactly one audit",
+      "historical replay fail-closed",
+      "TransactionRunner rollback",
+      "callback inside InvoiceService transaction",
+      "23 tests incl TransactionRunner",
+      "strict PDO inTransaction"
+    ],
+    "executed_via": "Read exact current GitHub source and check 11 content invariants; not Node command execution on checkout.",
+    "schema_applied": "NOT VERIFIED"
   }
 }
