@@ -10,7 +10,7 @@ const fake = {
     '(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$row);'
   ].join('\n'),
   [FILES.ap]: 'lockInscription($db,$id);\n(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$row);',
-  [FILES.guard]: "SOURCE_TYPE='UC116_DOC' LIMIT 2 FOR UPDATE; DiscountEvidenceCheckoutProvenanceReader; $reader->verify(); FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE; UC116 WEB enrollment changed before checkout.",
+  [FILES.guard]: "SOURCE_TYPE='UC116_DOC' LIMIT 2 FOR UPDATE; DiscountEvidenceCheckoutProvenanceReader; $reader->verify(); FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE; UC116 WEB enrollment changed before checkout. discount_documentary_projection; discount_documentary_acceptance; UC116 WEB documentary journal has no matching SIF origin.",
   [FILES.reader]: [
     'discount_documentary_projection WHERE ID_INSC=? LIMIT 2 FOR SHARE',
     'discount_documentary_acceptance WHERE ID_INSC=? LIMIT 2 FOR SHARE',
@@ -47,5 +47,8 @@ test('reader skips policy', f => { f[FILES.reader] = f[FILES.reader].replace('Di
   'CHECKOUT_PROVENANCE_POLICY_NOT_CALLED', false);
 test('stale WEB source not rechecked', f => { f[FILES.guard] = f[FILES.guard].replace('FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE', 'FROM inscripcions WHERE ID=?'); },
   'WEB_ENROLLMENT_FRESH_SNAPSHOT_NOT_RECHECKED', false);
-assert.equal(count, 13);
+test('missing orphaned acceptance check', f => {
+  f[FILES.guard] = f[FILES.guard].replace('UC116 WEB documentary journal has no matching SIF origin.', '');
+}, 'ORPHANED_WEB_ACCEPTANCE_CAN_BYPASS_DOCUMENTARY_PROVENANCE', false);
+assert.equal(count, 14);
 console.log('UC116 checkout lock wiring: ' + count + '/' + count + ' PASS (synthetic; no MySQL/Redsys)');
