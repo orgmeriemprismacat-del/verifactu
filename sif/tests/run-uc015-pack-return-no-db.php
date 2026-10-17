@@ -39,10 +39,16 @@ $allocation = [
 $funds = [
     ['UUID_FACTURA'=>$B,'IMPORT'=>'30.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701',
         'UUID_MOVEMENT'=>$F,'UUID_OPERATION'=>$E,'CORRELATION_ID'=>'REDSYS|'.$order,'ID_FACTURA_LINIA'=>101,
-        'OWNER_MOVEMENT'=>$F,'OWNER_PAYMENT'=>$A,'FUND_OWNER_SOURCE_TYPE'=>'PACK'],
+        'OWNER_MOVEMENT'=>$F,'OWNER_PAYMENT'=>$A,'FUND_OWNER_SOURCE_TYPE'=>'PACK',
+            'OWNER_PAYER_TYPE'=>'PERSON','OWNER_PAYER_REF'=>'NIF:12345678Z',
+            'OWNER_FUND_TYPE'=>'PERSON','OWNER_FUND_REF'=>'NIF:12345678Z',
+            'OWNER_BASIS'=>'DIRECT','OWNER_EVIDENCE_REF'=>null],
     ['UUID_FACTURA'=>$C,'IMPORT'=>'50.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>702,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'702',
         'UUID_MOVEMENT'=>$G,'UUID_OPERATION'=>$E,'CORRELATION_ID'=>'REDSYS|'.$order,'ID_FACTURA_LINIA'=>102,
-        'OWNER_MOVEMENT'=>$G,'OWNER_PAYMENT'=>$A,'FUND_OWNER_SOURCE_TYPE'=>'PACK'],
+        'OWNER_MOVEMENT'=>$G,'OWNER_PAYMENT'=>$A,'FUND_OWNER_SOURCE_TYPE'=>'PACK',
+            'OWNER_PAYER_TYPE'=>'PERSON','OWNER_PAYER_REF'=>'NIF:12345678Z',
+            'OWNER_FUND_TYPE'=>'PERSON','OWNER_FUND_REF'=>'NIF:12345678Z',
+            'OWNER_BASIS'=>'DIRECT','OWNER_EVIDENCE_REF'=>null],
 ];
 $count = 0;
 function checkStatus(string $expected, array $intent, ?array $notification, ?array $job,
@@ -215,5 +221,46 @@ checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [
     array_replace($funds[0], ['IMPORT'=>'15.00']),
     array_replace($funds[0], ['IMPORT'=>'15.00', 'UUID_MOVEMENT'=>$D, 'OWNER_MOVEMENT'=>$D]),
     $funds[1],
+]);
+// An ownership link may be present but contain a foreign payer/owner
+// or an unproved THIRD_PARTY/ASSIGNMENT relationship. Amounts still match.
+checkStatus('CONFIRMED', $intent, $notification, $job, $charge, $allocation, [
+    $funds[0], array_replace($funds[1], [
+        'OWNER_FUND_TYPE'=>'ENTITY', 'OWNER_FUND_REF'=>'NIF:B12345678',
+        'OWNER_BASIS'=>'THIRD_PARTY', 'OWNER_EVIDENCE_REF'=>'PAYER_CONSENT:702',
+    ]),
+]);
+checkStatus('CONFIRMED', $intent, $notification, $job, $charge, $allocation, [
+    $funds[0], array_replace($funds[1], [
+        'OWNER_FUND_TYPE'=>'ENTITY', 'OWNER_FUND_REF'=>'NIF:B12345678',
+        'OWNER_BASIS'=>'ASSIGNMENT', 'OWNER_EVIDENCE_REF'=>'VALID_ASSIGNMENT:702',
+    ]),
+]);
+foreach ([
+    ['OWNER_PAYER_TYPE'=>'UNKNOWN'],
+    ['OWNER_PAYER_REF'=>''],
+    ['OWNER_FUND_TYPE'=>'OTHER'],
+    ['OWNER_FUND_REF'=>'  '],
+    ['OWNER_BASIS'=>'LEGACY'],
+    ['OWNER_FUND_TYPE'=>'ENTITY', 'OWNER_BASIS'=>'DIRECT'],
+    ['OWNER_FUND_REF'=>'NIF:FOREIGN', 'OWNER_BASIS'=>'DIRECT'],
+    ['OWNER_FUND_TYPE'=>'ENTITY', 'OWNER_BASIS'=>'THIRD_PARTY', 'OWNER_EVIDENCE_REF'=>null],
+    ['OWNER_FUND_TYPE'=>'ENTITY', 'OWNER_BASIS'=>'ASSIGNMENT', 'OWNER_EVIDENCE_REF'=>'  '],
+    ['OWNER_PAYER_REF'=>'NIF:ANOTHER'],
+] as $badOwnership) {
+    checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [
+        $funds[0], array_replace($funds[1], $badOwnership),
+    ]);
+}
+// An unset owner field is not evidence of an immutable original receipt.
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [
+    $funds[0], array_diff_key($funds[1], ['OWNER_BASIS'=>true]),
+]);
+// Even where invoice-line/enrollment combinations differ, the same movement
+// UUID must not be counted a second time as distinct money.
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [
+    $funds[0], array_replace($funds[1], [
+        'UUID_MOVEMENT'=>$F,'OWNER_MOVEMENT'=>$F,
+    ]),
 ]);
 echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";

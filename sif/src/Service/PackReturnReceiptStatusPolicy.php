@@ -151,6 +151,8 @@ final class PackReturnReceiptStatusPolicy
         // lots are present and attributable to the same fiscal invoice lines.
         $fundSums = [];
         $seenLotLines = [];
+        $seenMovements = [];
+        $receiptPayer = null;
         foreach ($funds as $fund) {
             $invoice = strtolower(trim((string) ($fund['UUID_FACTURA'] ?? '')));
             $amount = self::cents($fund['IMPORT'] ?? null);
@@ -170,6 +172,34 @@ final class PackReturnReceiptStatusPolicy
                 || (string) ($fund['FUND_OWNER_SOURCE_TYPE'] ?? '') !== 'PACK'
                 || strtolower((string) ($fund['UUID_OPERATION'] ?? '')) !== $frozenScope['operation']
                 || (string) ($fund['CORRELATION_ID'] ?? '') !== 'REDSYS|' . $order) return $out('REVIEW');
+
+            // The persisted owner is fiscal/economic evidence, not merely a
+            // row linking a PACK UUID to a CHARGE. Enforce the immutable
+            // writer's ownership shape without inferring an invoice recipient
+            // from the receipt payer or changing any committed attribution.
+            $payerType = $fund['OWNER_PAYER_TYPE'] ?? null;
+            $payerRef = $fund['OWNER_PAYER_REF'] ?? null;
+            $ownerType = $fund['OWNER_FUND_TYPE'] ?? null;
+            $ownerRef = $fund['OWNER_FUND_REF'] ?? null;
+            $basis = $fund['OWNER_BASIS'] ?? null;
+            $evidence = $fund['OWNER_EVIDENCE_REF'] ?? null;
+            if (!in_array($payerType, ['PERSON', 'ENTITY'], true)
+                || !is_string($payerRef) || trim($payerRef) === ''
+                || !in_array($ownerType, ['PERSON', 'ENTITY'], true)
+                || !is_string($ownerRef) || trim($ownerRef) === ''
+                || !in_array($basis, ['DIRECT', 'THIRD_PARTY', 'ASSIGNMENT'], true)
+                || ($basis === 'DIRECT'
+                    && ($payerType !== $ownerType || $payerRef !== $ownerRef))
+                || ($basis !== 'DIRECT'
+                    && (!is_string($evidence) || trim($evidence) === ''))
+            ) return $out('REVIEW');
+            $payer = [$payerType, $payerRef];
+            if ($receiptPayer === null) $receiptPayer = $payer;
+            elseif ($receiptPayer !== $payer) return $out('REVIEW');
+            // Both the movement identity and the canonical invoice-line/INSCRIPCIO
+            // tuple must be unique for one physical shared receipt.
+            if (isset($seenMovements[$movement])) return $out('REVIEW');
+            $seenMovements[$movement] = true;
             // The writer's canonical idempotency key is per invoice line and
             // inscription. Split-lot duplicates may otherwise conserve totals.
             $lotKey = $invoice . '|' . $lineId . '|' . $enrollment;

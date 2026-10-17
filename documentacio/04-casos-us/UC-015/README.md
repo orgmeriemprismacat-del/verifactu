@@ -2,6 +2,8 @@
 
 # UC-015 — Comprar pack
 
+**17/10/2026 — Coherència del pagador i propietari dels lots (UC015-RECEIPT-OWNER-SHAPE-01):** #1006 comprova `PAYER_TYPE/PAYER_REF`, `FUND_OWNER_TYPE/FUND_OWNER_REF`, `OWNERSHIP_BASIS/EVIDENCE_REF`, el pagador comú dels lots d'un mateix CHARGE i `UUID_MOVEMENT` no duplicat. `DIRECT` exigeix identitat de pagador/propietari; `THIRD_PARTY` i `ASSIGNMENT` exigeixen evidència. No confon el pagador amb el receptor fiscal. [Dossier i proves](23-retorn-pack-coherencia-pagador-propietari-2026-10-17.md): **247/247 PASS locals**, sense MySQL/Redsys/E2E real; release NO-GO.
+
 **17/10/2026 — Procedència dels lots del rebut (UC015-RECEIPT-FUND-PROVENANCE-01):** el retorn PACK comprova que cada lot financer pertanyi a l'operació congelada, al DS_ORDER Redsys, a una línia/matrícula única i a l'evidència immutable de propietat PACK. Anomalies o duplicacions amb cèntims quadrats -> `REVIEW`. [Codi, regressions i límits](21-retorn-pack-procedencia-lots-fons-2026-10-17.md). **222/222 comprovacions locals PASS** en cinc runners exactes sense MySQL/Redsys real; UC global NO-GO.
 
 **17/10/2026 — Identitat econòmica del CHARGE PACK:** el retorn PAY–SIF comprova `METODE=REDSYS`, `SOURCE_CHANNEL=REDSYS` i `PROVIDER_REF=DS_ORDER` abans d'exposar `CONFIRMED`, igual que el liquidador compartit. Regressions negatives per origen absent o aliè; cinc runners locals **204/204 PASS** sobre blobs exactes, sense MySQL/Redsys real. [Dossier, proves i límits](20-retorn-pack-contracte-origen-redsys-2026-10-17.md). No és un GO de release ni merge.

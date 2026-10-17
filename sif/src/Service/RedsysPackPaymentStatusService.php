@@ -79,7 +79,13 @@ final class RedsysPackPaymentStatusService
                             fm.CURRENCY, fl.SOURCE_TYPE, fl.SOURCE_ID,
                             o.UUID_MOVEMENT AS OWNER_MOVEMENT,
                             o.UUID_PAYMENT AS OWNER_PAYMENT,
-                            o.SOURCE_TYPE AS FUND_OWNER_SOURCE_TYPE
+                            o.SOURCE_TYPE AS FUND_OWNER_SOURCE_TYPE,
+                            o.PAYER_TYPE AS OWNER_PAYER_TYPE,
+                            o.PAYER_REF AS OWNER_PAYER_REF,
+                            o.FUND_OWNER_TYPE AS OWNER_FUND_TYPE,
+                            o.FUND_OWNER_REF AS OWNER_FUND_REF,
+                            o.OWNERSHIP_BASIS AS OWNER_BASIS,
+                            o.EVIDENCE_REF AS OWNER_EVIDENCE_REF
                        FROM enrollment_fund_movement fm
                   LEFT JOIN factura_linia fl ON fl.ID = fm.ID_FACTURA_LINIA
                        AND fl.UUID_FACTURA = fm.UUID_FACTURA

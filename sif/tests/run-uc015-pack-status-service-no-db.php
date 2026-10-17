@@ -79,11 +79,17 @@ namespace {
         ['UUID_FACTURA'=>$b, 'IMPORT'=>'30.00', 'CURRENCY'=>'EUR',
             'ID_INSC_DESTI'=>701, 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'701',
             'UUID_MOVEMENT'=>$f,'UUID_OPERATION'=>$e,'CORRELATION_ID'=>'REDSYS|123456789012',
-            'ID_FACTURA_LINIA'=>101,'OWNER_MOVEMENT'=>$f,'OWNER_PAYMENT'=>$a,'FUND_OWNER_SOURCE_TYPE'=>'PACK'],
+            'ID_FACTURA_LINIA'=>101,'OWNER_MOVEMENT'=>$f,'OWNER_PAYMENT'=>$a,'FUND_OWNER_SOURCE_TYPE'=>'PACK',
+            'OWNER_PAYER_TYPE'=>'PERSON','OWNER_PAYER_REF'=>'NIF:12345678Z',
+            'OWNER_FUND_TYPE'=>'PERSON','OWNER_FUND_REF'=>'NIF:12345678Z',
+            'OWNER_BASIS'=>'DIRECT','OWNER_EVIDENCE_REF'=>null],
         ['UUID_FACTURA'=>$c, 'IMPORT'=>'50.00', 'CURRENCY'=>'EUR',
             'ID_INSC_DESTI'=>702, 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'702',
             'UUID_MOVEMENT'=>$g,'UUID_OPERATION'=>$e,'CORRELATION_ID'=>'REDSYS|123456789012',
-            'ID_FACTURA_LINIA'=>102,'OWNER_MOVEMENT'=>$g,'OWNER_PAYMENT'=>$a,'FUND_OWNER_SOURCE_TYPE'=>'PACK'],
+            'ID_FACTURA_LINIA'=>102,'OWNER_MOVEMENT'=>$g,'OWNER_PAYMENT'=>$a,'FUND_OWNER_SOURCE_TYPE'=>'PACK',
+            'OWNER_PAYER_TYPE'=>'PERSON','OWNER_PAYER_REF'=>'NIF:12345678Z',
+            'OWNER_FUND_TYPE'=>'PERSON','OWNER_FUND_REF'=>'NIF:12345678Z',
+            'OWNER_BASIS'=>'DIRECT','OWNER_EVIDENCE_REF'=>null],
     ];
     $service = new \Prisma\Sif\Service\RedsysPackPaymentStatusService(
         new \Prisma\Sif\Repository\RedsysPaymentIntentRepository(),
@@ -309,5 +315,40 @@ namespace {
     uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REJECTED',
         'coherent signed bank KO without charge remains rejected');
     $db->signed = []; // fixture remains isolated
+    $db->notification = $saved;
+    $db->job = $savedJob;
+    $db->charge = $savedCharge;
+    // A structurally valid non-DIRECT owner with an evidence reference is
+    // legitimate even if its enrolled beneficiary has a different owner.
+    $saved = $db->funds;
+    $db->funds[1] = array_replace($saved[1], [
+        'OWNER_FUND_TYPE'=>'ENTITY','OWNER_FUND_REF'=>'NIF:B12345678',
+        'OWNER_BASIS'=>'THIRD_PARTY','OWNER_EVIDENCE_REF'=>'CONSENT:702',
+    ]);
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'CONFIRMED',
+        'different fund owner with stored evidence and same payer');
+    foreach ([
+        ['OWNER_PAYER_TYPE'=>'UNKNOWN'],
+        ['OWNER_PAYER_REF'=>''],
+        ['OWNER_FUND_TYPE'=>'UNKNOWN'],
+        ['OWNER_FUND_REF'=>''],
+        ['OWNER_BASIS'=>'UNVERIFIED'],
+        ['OWNER_FUND_TYPE'=>'ENTITY','OWNER_BASIS'=>'DIRECT'],
+        ['OWNER_FUND_TYPE'=>'ENTITY','OWNER_BASIS'=>'THIRD_PARTY','OWNER_EVIDENCE_REF'=>null],
+        ['OWNER_PAYER_REF'=>'NIF:FOREIGN'],
+    ] as $bad) {
+        $db->funds = [$saved[0],array_replace($saved[1],$bad)];
+        uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+            'foreign or incomplete owner evidence cannot confirm a PACK receipt');
+    }
+    $db->funds = [$saved[0],array_replace($saved[1],[
+        'UUID_MOVEMENT'=>$f,'OWNER_MOVEMENT'=>$f,
+    ])];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'duplicate fund movement UUID must not count twice');
+    $db->funds = $saved;
+    uc015StatusCheck(str_contains(implode(' ', $db->queries), 'o.PAYER_TYPE AS OWNER_PAYER_TYPE')
+        && str_contains(implode(' ', $db->queries), 'o.OWNERSHIP_BASIS AS OWNER_BASIS'),
+        'status query preserves original payer and ownership evidence');
     echo "UC015 PACK status service read-only: {$checks}/{$checks} PASS\n";
 }
