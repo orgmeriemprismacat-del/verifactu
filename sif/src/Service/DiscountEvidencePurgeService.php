@@ -27,6 +27,23 @@ final class DiscountEvidencePurgeService
                 $this->access->assertAllowed($actor,$validation,$v['UUID_OPERATION'],$v['SUBJECT_PARTY_KEY'],'PURGE_EVIDENCE',$roles);
                 $hold=$this->one($db,'SELECT RELEASED_AT FROM discount_evidence_hold WHERE UUID_EVIDENCE=? FOR UPDATE',[$evidence]);
                 if($hold!==null&&$hold['RELEASED_AT']===null)throw SifException::conflict('UC116 evidence is under a retention hold.');
+                // Deletion cannot outrun the SIF->WEB commercial projection.
+                // REVIEW reaches these states only after the WEB journal has
+                // committed and the SIF work has been acknowledged.
+                $reviewQuery=$db->prepare(
+                    "SELECT UUID_EVIDENCE,STATUS FROM discount_evidence_work "
+                    . "WHERE WORK_KIND='REVIEW' AND UUID_VALIDATION=? LIMIT 2 FOR UPDATE"
+                );
+                $reviewQuery->execute([$validation]);
+                $reviews=$reviewQuery->fetchAll(\PDO::FETCH_ASSOC);
+                $expectedReview=(string)$v['STATUS']==='APPROVED'
+                    ? 'PROJECTED'
+                    : ((string)$v['STATUS']==='REJECTED'?'AWAITING_RECONFIRMATION':null);
+                if($expectedReview===null || count($reviews)!==1
+                    ||(string)$reviews[0]['UUID_EVIDENCE']!==$evidence
+                    ||(string)$reviews[0]['STATUS']!==$expectedReview) {
+                    throw SifException::conflict('UC116 erasure requires finalized commercial projection.');
+                }
                 $work=$this->one($db,'SELECT * FROM discount_evidence_work WHERE REQUEST_ID=? FOR UPDATE',[$request]);
                 $payload=json_encode(['validation'=>$validation,'evidence'=>$evidence,'ref'=>$e['STORAGE_REF'],'hash'=>$e['CONTENT_HASH'],'size'=>(int)$e['SIZE_BYTES'],'actor'=>$actor],JSON_THROW_ON_ERROR);
                 $hash=hash('sha256',$payload);
