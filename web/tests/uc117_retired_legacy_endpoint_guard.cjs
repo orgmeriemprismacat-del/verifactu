@@ -39,12 +39,12 @@ function check(root) {
       continue;
     }
     for (const entry of manifest[key]) {
-      const normalized = entry.replaceAll('\', '/').replace(/^/+/, '');
+      const normalized = entry.replaceAll('\\', '/').replace(/^\/+/, '');
       const fromWeb = normalized.startsWith('web/') ? normalized.slice(4) : normalized;
       if (RETIRED.includes(fromWeb)) {
         errors.push(`RETIRED_ENDPOINT_IN_MANIFEST ${key}:${entry}`);
       }
-      if (/(^|/)(original|codi-drive)(/|$)/.test(normalized)) {
+      if (/(^|\/)(original|codi-drive)(\/|$)/.test(normalized)) {
         errors.push(`REFERENCE_TREE_IN_MANIFEST ${key}:${entry}`);
       }
     }
