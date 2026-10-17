@@ -53,6 +53,59 @@ final class CourseRegistrationPromotionGuard
         return self::fromUnique($db, $code, $baseCents, $courseCode, $hours, $edition, $document);
     }
 
+    /**
+     * UC-020c/d only: server-owned temporal net + unique ACUM=1 coupon.
+     * The existing standalone validate() retains its no-combination policy.
+     * No browser value can supply the coupon rule, ACUM or the prior net.
+     */
+    public static function validateStackedUnique(
+        mysqli $db, string $uniqueClaim, string $meetingClaim,
+        int $baseCents, int $temporalNetCents,
+        string $courseCode, string $hours, string $edition,
+        string $document, int $temporalType
+    ): array {
+        if ($temporalType < 11 || $temporalType > 99
+            || $baseCents <= 0 || $temporalNetCents <= 0
+            || $temporalNetCents >= $baseCents || $meetingClaim !== ''
+            || $uniqueClaim === '') {
+            throw new RuntimeException('COURSE_STACKED_COMBINATION_NOT_APPROVED');
+        }
+        $claimed = trim(explode('|', $uniqueClaim, 2)[0]);
+        if (preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $claimed) !== 1) {
+            throw new RuntimeException('COURSE_PROMOTION_INVALID_CODE');
+        }
+        $promotion = self::fromUnique(
+            $db, $claimed, $baseCents, $courseCode, $hours, $edition, $document
+        );
+        if ($promotion['acum'] !== 1) {
+            // ACUM=0 intentionally replaces prior discounts; that is a
+            // different fiscal/academic decision requiring reconfirmation.
+            throw new RuntimeException('COURSE_STACKED_REQUIRES_ACUM_1');
+        }
+        require_once __DIR__ . '/CoursePromotionSequentialQuote.php';
+        $quote = CoursePromotionSequentialQuote::calculate(
+            $baseCents, $temporalNetCents, $promotion['coupon_rule']
+        );
+        if (($quote['acum'] ?? null) !== 1
+            || ($quote['source_table'] ?? null) !== 'promocions'
+            || ($quote['final_net_cents'] ?? 0) <= 0
+            || ($quote['raises_price_against_current'] ?? null) !== false
+            || ($quote['replaces_existing_discount'] ?? null) !== false) {
+            throw new RuntimeException('COURSE_STACKED_QUOTE_INVALID');
+        }
+        $promotion['net_cents'] = $quote['final_net_cents'];
+        $promotion['temporal_net_cents'] = $temporalNetCents;
+        $promotion['stacked_quote'] = $quote;
+        $promotion['observation_note'] =
+            'Promoció ' . $promotion['code'] . ' acumulada: -'
+            . CourseRegistrationPriceGuard::amount($quote['promotion_reduction_cents'])
+            . '€';
+        // Remove raw interim calculation values: future fiscal consumers
+        // use the canonical quote and the locked row fingerprint only.
+        unset($promotion['coupon_rule']);
+        return $promotion;
+    }
+
     /** @return array{kind:string,net_cents:int,code:string,canonical:string,id:int|null} */
     private static function fromMeeting(
         mysqli $db, string $code, int $baseCents, string $courseCode, string $edition
@@ -216,6 +269,15 @@ final class CourseRegistrationPromotionGuard
             'canonical' => $storedCode . '|' . $display . '|' . $calc,
             'id' => (int) $id,
             'acum' => $singleAccum,
+            // Non-PII normalized source, NOT user input. Only the standalone
+            // path ignores it; stacked quote computes exact cents from here.
+            'coupon_rule' => [
+                'ID' => $id, 'CODI_DESCOMPTE' => $storedCode,
+                'ACUM' => $accum, 'TIPUS_CALC' => $mode,
+                'PERCENTATGE' => $percentage, 'PREU' => (string) $amount,
+                'PREU_FIX' => (string) $fixed, 'USED' => $used,
+                'VALID_NOW' => $validNow,
+            ],
             // Commercial rule proof is computed from DB values, never POST.
             // The claim reloads this exact row under FOR UPDATE before WRITE.
             'row_fingerprint' => CoursePromotionClaimFingerprint::fingerprint([
@@ -760,6 +822,26 @@ final class CourseRegistrationPromotionGuard
         ];
         if (!CoursePromotionClaimFingerprint::matches($proof, $latest)) {
             throw new RuntimeException('COURSE_PROMOTION_CHANGED_RECONFIRM');
+        }
+        if (isset($promotion['stacked_quote'])) {
+            $quote = $promotion['stacked_quote'];
+            $originalBase = $promotion['base_price_cents'] ?? null;
+            $temporalNet = $promotion['temporal_net_cents'] ?? null;
+            if (!is_array($quote) || !is_int($originalBase)
+                || !is_int($temporalNet) || $originalBase <= $temporalNet
+                || $temporalNet <= 0 || $expectedAcum !== 1) {
+                throw new RuntimeException('COURSE_STACKED_CLAIM_PROOF_INVALID');
+            }
+            require_once __DIR__ . '/CoursePromotionSequentialQuote.php';
+            $lockedQuote = CoursePromotionSequentialQuote::calculate(
+                $originalBase, $temporalNet,
+                $latest + ['VALID_NOW' => $validAtClaim]
+            );
+            if (!is_string($quote['quote_fingerprint'] ?? null)
+                || !hash_equals($quote['quote_fingerprint'], $lockedQuote['quote_fingerprint'])
+                || ($lockedQuote['final_net_cents'] ?? null) !== ($promotion['net_cents'] ?? null)) {
+                throw new RuntimeException('COURSE_STACKED_CHANGED_RECONFIRM');
+            }
         }
 
         // The same database clock is authoritative for TIMESTAMP validity
