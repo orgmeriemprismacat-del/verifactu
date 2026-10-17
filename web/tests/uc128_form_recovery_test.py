@@ -176,6 +176,19 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                 check(denied_payer['status'] == 409 and not denied_form.get(nonce_field),
                       f'{variant}: invisible-only declared payer cannot begin consent')
 
+            if variant != 'pack':
+                # PACK's equivalent checks belong to its active owner #1006,
+                # not the old main confirmator copied into this candidate.
+                for spoofed in ['Persona\u200bPagadora', 'Persona\u202ePagadora',
+                                'Persona\ufffePagadora']:
+                    forged_visible = dict(
+                        post, **{'nom-titular': spoofed, 'dni': '12345678Z'})
+                    forged_visible.pop(flag, None)
+                    denied_visible, no_payment = render(
+                        variant, forged_visible, initial['session'])
+                    check(denied_visible['status'] == 409
+                          and not no_payment.get(nonce_field),
+                          f'{variant}: embedded invisible/XML-invalid payer denied')
             # Never cast an array-valued declared payer into the word "Array".
             # Opening POST uses nom-titular/dni; consent is not created here.
             for payer_field in ('nom-titular', 'dni'):
@@ -413,7 +426,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                           and checked_fields.get('billing_' + field) == text,
                           f'{variant}: invalid Unicode {field} length is editable, no nonce')
 
-    print(f'UC128 PHP template recovery: {assertions}/250 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/259 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
