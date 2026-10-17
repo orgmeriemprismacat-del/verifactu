@@ -38,12 +38,14 @@ $checks = [
     'database_connectivity' => false,
     'legacy_database_connectivity' => false,
     'redsys_payment_intent' => false,
+    'redsys_payment_intent_revocation' => false,
     'redsys_notifications' => false,
     'redsys_callback_queue' => false,
     'redsys_signed_callback_evidence' => false,
     'notification_outbox' => false,
     'normalized_notification_columns' => false,
     'redsys_callback_queue_columns' => false,
+    'redsys_payment_intent_revocation_columns' => false,
     'redsys_callback_queue_unique_notification' => false,
     'redsys_callback_queue_due_index' => false,
     'redsys_callback_queue_fk_notification' => false,
@@ -64,7 +66,7 @@ try {
            AND TABLE_TYPE = 'BASE TABLE'
          LIMIT 1"
     );
-    foreach (['redsys_payment_intent', 'redsys_notifications', 'redsys_callback_queue', 'redsys_signed_callback_evidence', 'notification_outbox'] as $table) {
+    foreach (['redsys_payment_intent', 'redsys_payment_intent_revocation', 'redsys_notifications', 'redsys_callback_queue', 'redsys_signed_callback_evidence', 'notification_outbox'] as $table) {
         $tableCheck->execute([$table]);
         $checks[$table] = $tableCheck->fetchColumn() !== false;
         $tableCheck->closeCursor();
@@ -79,6 +81,9 @@ try {
            AND BINARY TABLE_NAME = BINARY ?"
     );
     $requiredColumns = [
+        // assertWorkerMaySettle() always LEFT JOINs this table; checking only
+        // the five original queue tables could wrongly report preflight ready.
+        'redsys_payment_intent_revocation' => ['UUID_INTENT'],
         'redsys_notifications' => [
             'CURRENCY_CODE', 'TERMINAL', 'SIGNATURE_VERSION', 'PAYLOAD_HASH',
         ],
@@ -96,8 +101,11 @@ try {
         if (!is_array($existing)) {
             throw new \RuntimeException('REDSYS_PREFLIGHT_COLUMN_METADATA_UNAVAILABLE');
         }
-        $checkName = $table === 'redsys_notifications'
-            ? 'normalized_notification_columns' : 'redsys_callback_queue_columns';
+        $checkName = match ($table) {
+            'redsys_payment_intent_revocation' => 'redsys_payment_intent_revocation_columns',
+            'redsys_notifications' => 'normalized_notification_columns',
+            default => 'redsys_callback_queue_columns',
+        };
         $checks[$checkName] = array_diff($required, $existing) === [];
     }
 
