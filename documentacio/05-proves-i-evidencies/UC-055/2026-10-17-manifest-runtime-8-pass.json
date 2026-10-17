@@ -1,0 +1,77 @@
+{
+  "uc": "UC-055",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr_number": 1084,
+  "pr_head_at_check": "50f4cd101520eb40c1ac323efbfc7f92f22256f0",
+  "main_base": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "manifest_path": "sif/config/pay-domain-deployment.json",
+  "manifest_blob": "64874961ec355dbe07e327c83e027e2735aa000e",
+  "workflow_path": ".github/workflows/uc055-combined-pdf-custody.yml",
+  "workflow_blob": "a6d29a628cb62e6ab4ee5333eaa9ac9928f4fdfa",
+  "finding": "The new DocumentDownloadId service imported from #923 was absent from the main PAY-DEV allowlist; without it the document API would be incomplete on publish.",
+  "fix": "Added exactly one src/Service/DocumentDownloadId.php entry without replacing or removing any prior allowlist entries.",
+  "checks": [
+    {
+      "path": "public/api/documents/download.php",
+      "occurrences": 1,
+      "result": "PASS"
+    },
+    {
+      "path": "scripts/run-document-worker.php",
+      "occurrences": 1,
+      "result": "PASS"
+    },
+    {
+      "path": "src/Repository/DocumentRepository.php",
+      "occurrences": 1,
+      "result": "PASS"
+    },
+    {
+      "path": "src/Repository/DocumentJobRepository.php",
+      "occurrences": 1,
+      "result": "PASS"
+    },
+    {
+      "path": "src/Service/DocumentDownloadId.php",
+      "occurrences": 1,
+      "result": "PASS"
+    },
+    {
+      "path": "src/Service/PrivateDocumentStore.php",
+      "occurrences": 1,
+      "result": "PASS"
+    },
+    {
+      "path": "src/Service/PrivateDocumentWriter.php",
+      "occurrences": 1,
+      "result": "PASS"
+    },
+    {
+      "path": "src/Service/VerifactuFiscalPdfRenderer.php",
+      "occurrences": 1,
+      "result": "PASS"
+    }
+  ],
+  "result": {
+    "passed": 8,
+    "failed": 0,
+    "method": "Read and parse versioned manifest JSON, assert each composed runtime path appears exactly once; ensure composed workflow also checks these paths."
+  },
+  "environment_execution": {
+    "local_private_reader": "10/10 PASS using exact source blobs",
+    "php": "8.4.24 CLI",
+    "mysql": "NOT_RUN",
+    "host": "NOT_TOUCHED",
+    "actions": "jobs report failure with no steps; NO_CI_PASS"
+  },
+  "boundaries": {
+    "uncertain_release_files": "none among the eight checked paths",
+    "actual_ftp": "NOT_DEPLOYED",
+    "migrations": "NOT_APPLIED",
+    "flags": "NOT_ACTIVATED",
+    "aeat": "NOT_CALLED",
+    "crash696": "DEFERRED"
+  },
+  "status": "STATIC_RELEASE_PRECONDITION_PASS_NOT_DEPLOYMENT"
+}
