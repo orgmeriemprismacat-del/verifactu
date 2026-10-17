@@ -14,6 +14,7 @@ use Prisma\Sif\Repository\DiscountValidationRepository;
 use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 
+use Prisma\Sif\Repository\LegacyCourseSnapshotRepository;
 use Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
@@ -74,13 +75,28 @@ final class PrismaStudentCourseCheckoutService
         }
 
         $enrollment = $this->enrollment($legacyDb, $enrollmentId);
-        $history = $this->history->findByDocument(
-            $legacyDb,
-            (string) $enrollment['DNI'],
-            $enrollmentId,
-            (string) $enrollment['DATA_INSC']
-        );
-        $decision = $this->policy->evaluate($history);
+        if (($trustedPriceSnapshot['price_rule_version'] ?? null)
+            === UsocDeniedPrismaStudentDecisionPolicy::RULE_VERSION) {
+            // UC-019 reclassification: eligibility and price were frozen at
+            // the secretary DENIAL decision, not at the older DATA_INSC.
+            // This proof is reread from WEB and SIF, never from browser claims.
+            $courseContext = (new LegacyCourseSnapshotRepository())
+                ->loadCourseContextByIdpag($legacyDb, (int) $enrollment['IDPAG']);
+            $denialProof = (new UsocDeniedOfferCheckoutProof())
+                ->load($sifDb, $legacyDb, $courseContext, 1);
+            $decision = UsocDeniedPrismaStudentDecisionPolicy::fromProof(
+                $denialProof, $trustedPriceSnapshot, $enrollment
+            );
+        } else {
+            // Normal Alumne PrisMa keeps the original enrollment-time policy.
+            $history = $this->history->findByDocument(
+                $legacyDb,
+                (string) $enrollment['DNI'],
+                $enrollmentId,
+                (string) $enrollment['DATA_INSC']
+            );
+            $decision = $this->policy->evaluate($history);
+        }
         if (($decision['eligible'] ?? false) !== true) {
             throw SifException::conflict('Enrollment is not eligible for Alumne PrisMa under the selected rule version.');
         }
