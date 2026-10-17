@@ -152,3 +152,24 @@ Revalidació final dels tests que referencien el checkout després de retirar l'
 - El contrast final de fitxers de les PR #976/#1017 contra aquesta PR no mostra coincidències de paths. La base continua sent `main@40a7c5c...`, sense avançar o fusionar la branca durant l'auditoria.
 
 **Lliurament:** PR #1051 DRAFT amb correccions de preflight WEB/PAY, test canònic reconciliat, dades d'evidència i documentació. **No és una certificació de la UC-016 global.** La cobertura fiscal mixta, el ledger del settlement i la notificació SMTP continuen amb els seus fronts i gates independents.
+
+
+## Continuació 5 — sense segona lectura WEB i validació de POST (17/10/2026)
+
+**Abast modificat:** només `web/inc/GroupBillingScopeReader.php`, `web/pagina_efectuar_pagament_grup_automatic.php`, regressions PAY i un nou diagnòstic WEB read-only. Respectat l'acord de no fusionar, activar, migrar ni desplegar. No es modifica cap servei fiscal, worker Redsys ni consumer SMTP.
+
+### Canvi de runtime comprovable
+
+- `web/pagina_efectuar_pagament_grup_automatic.php@ddd04ab1ef8b04625bfe0d3732dde03ee5a86e9b`: **eliminada la segona consulta** `SELECT c.NOM_CURS,c.CURS,i.TIPUS_INSC` posterior a la creació de la intenció SIF. No aportava cap camp necessari per al formulari PACK/GRUP, podia fallar després de reservar una intenció i no era font d'autoritat per canviar el tipus G/P ja classificat. Ara `IDPAG`, titular, correu, import, pagat i fracció provenen de l'estat validat, sense cast de `$_POST['dni']`, `nom-titular`, `import`, `importPagat` o `email` al renderer. S'han retirat includes legacy innecessaris d'aquesta fase, preservant `inc/apiRedsys.php`, signatura Redsys, `DS_ORDER`, `groupview` i tots els guards anteriors.
+- `web/inc/GroupBillingScopeReader.php@1619dddfe8d1f7e747f08434d139c876822566a4`: mètode nou `groupFormFields`, que exigeix *string* HTTP sense conversions d'array, booleà o número. Límit de transport: import ≤32 bytes, token ≤256, nonce ≤128; es preserva el text original, que continua sotmès als validadors existents `RedsysExactMoney`, `GroupCheckoutToken` i `GroupBillingConfirmation`. **No és** una nova política de pagament ni un substitut de la confirmació fiscal.
+- `web/tests/uc016_group_scope_fake_mysqli_no_db.php@90bf909c34ed39d6401c9e1df2f8e8ff3780722c`: 16 regressions específiques de tipus i longitud d'import/token/nonce, afegides al runner original de 67. `web/tests/uc016_group_scope_boundary_no_db.php@1ac21a46fd89d0a83940a78a4e2f7aace868c1ad` i `sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php@85c5c6204fa3d8cbac54fcd8335b5bfb0a7d706e` comproven que el renderer no recupera dades de POST ni requereix una segona consulta.
+- [Diagnòstic SQL només de lectura](../../../web/database/diagnostics/UC016_GROUP_CHECKOUT_PREFLIGHT_READ_ONLY.sql), blob `4c78b7d66e08a6ae51d5099cd3e1401404fa0f70`: tres consultes `SELECT` per participant sobrecobrat, IDPAG mixt/superior a 2000 membres i responsables absents/duplicats. No mostra nom ni DNI i **NO S'HA EXECUTAT**. No acredita cobertura SIF; només prepara un preflight de dades quan s'autoritzi consultar WEB-DEV o WEB-PRE.
+
+### Evidència actual i restriccions
+
+- **PASS real:** `php -n -l` de reader i runner; `php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php` amb PHP **8.4.24** i còpies locals byte-idèntiques als dos blobs anteriors: **83 PASS / 0 FAIL, exit 0**. No hi ha MySQL, navegador, Redsys ni escriptura.
+- **PASS estàtic contra fitxers GitHub publicats:** **38/38** controls de checkout, manifests, contractes, retirada de la segona consulta i només-lectura de les tres instruccions SQL. No equival a test natiu PHP ni a validació de dades.
+- **Prova parcial addicional:** 17/17 subprocessos PHP sobre el **prefix d'entrada copiat del checkout canònic**, amb dependències locals reduïdes; comproven rebutjos GET/HEAD, IDPAG invàlid i clau absent. **No equival a executar el fitxer HTML complet**. El runner versionat `web/tests/uc016_group_checkout_rejected_requests_no_db.php` encara s'ha d'executar contra el checkout complet.
+- **NO EXECUTAT:** lint natiu de la pàgina completa en aquest tall, runner de cablejat complet, tests del checkout d'integració SIF, MySQL 8 i concurrència, Redsys sandbox/callback, SMTP, PDF/QR, AEAT, builder complet, configuració efectiva i PRE/PROD. GitHub Actions continua sense passos executats en els runs comprovats: estat `failure` amb `steps=[]` no prova regressió PHP.
+
+**SUPERADA PER aquesta continuació** la xifra de 67 PASS d'aquest dossier per al mateix runner local, no els antecedents i proves de fragments d'altres fronts. La UC-016 continua **IMPLEMENTADA PARCIALMENT**, amb liquidació/ledger SIF, fraccions mixtes, receptor múltiple i notificacions sota PRs propietàries. Cap GO fiscal ni operatiu implícit.
