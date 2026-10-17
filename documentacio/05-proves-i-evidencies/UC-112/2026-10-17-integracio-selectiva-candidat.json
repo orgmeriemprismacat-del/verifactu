@@ -70,7 +70,35 @@
       "fail": 0
     },
     "mysql": "NOT EXECUTED",
-    "redsys": "NOT EXECUTED"
+    "redsys": "NOT EXECUTED",
+    "structural_scope_checked_independently": {
+      "pass": 29,
+      "fail": 0,
+      "method": "Read-only JavaScript equivalent checking actual source fields and Git tree; not a PHP execution"
+    },
+    "real_php_ci": {
+      "run_id": 39009860768,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39009860768",
+      "first_attempt": {
+        "status": "completed",
+        "conclusion": "failure",
+        "php82_steps": 0,
+        "php84_steps": 0
+      },
+      "rerun_attempt": {
+        "attempt": 2,
+        "status": "completed",
+        "conclusion": "failure",
+        "php82_job": 117330889833,
+        "php84_job": 117330889673,
+        "php82_steps": 0,
+        "php84_steps": 0
+      },
+      "logs": "unavailable (GitHub job logs 404 BlobNotFound)",
+      "classification": "CI_BLOCKED__NO_PHP_TEST_EXECUTION_EVIDENCE",
+      "reason": "Both attempts report failure without any steps; never infer production PHP FAIL/PASS."
+    },
+    "merge_readiness": "NOT VERIFIED: original no-DB PHP tests have not executed with step/log evidence"
   },
   "policy": {
     "source": "00-control/01-governanca/DEC-UC112-RENEWAL-2026-10-16-01.md",
@@ -85,5 +113,14 @@
     "flags": false,
     "bank": false,
     "deployment": false
+  },
+  "pull_request": {
+    "number": 1077,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1077",
+    "head_when_checked": "911de373869d506eb8e64b1c77cfd5cc0d974ce7",
+    "base": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "mergeable_on_git": true,
+    "merged": false,
+    "draft": false
   }
 }
