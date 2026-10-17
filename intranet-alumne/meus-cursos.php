@@ -24,6 +24,14 @@ if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
     include __DIR__ . '/inc/comprovarSessio.php';
 }
 // Unknown, padded or mis-cased environments fail closed without Moodle boot.
+// A method violation on the standalone shell is not a login failure: return
+// the original 405 and do not redirect to Moodle as though authentication
+// could repair an unsupported request.
+if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)
+    && http_response_code() === 405) {
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Mètode no permès.');
+}
 
 if (!$configOk) {
 	?>
