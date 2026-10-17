@@ -30,7 +30,15 @@
       "chromium": false
     },
     "native_no_browser_node_runner": {
-      "result": "NO_EXECUTAT"
+      "result": "PASS",
+      "passed": 7,
+      "failed": 0,
+      "environment": "Node 22.16.0",
+      "scope": "Exact files copied into isolated subtree; DOM stub, no Chromium or network",
+      "js_blob": "c3c486a3be8a7a9dca0ec66ba3a0ca859c3c0b23",
+      "test_blob": "38cfe730f27d225eb8fa5a8d36ecca5b9d2898af",
+      "source_identity_verified_by": "git hash-object",
+      "node_check": "PASS, both JS files"
     },
     "browser_playwright": {
       "result": "NO_EXECUTAT"
