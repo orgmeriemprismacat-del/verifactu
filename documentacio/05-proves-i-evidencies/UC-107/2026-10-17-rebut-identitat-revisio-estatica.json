@@ -1,15 +1,15 @@
 {
   "uc": "UC-107",
   "date": "2026-10-17",
-  "scope": "UC107/19 academic receipt and PACK/GRUP batch integrity, same-session GET_LOCK ownership, source-order contract and read-only SQL diagnostics",
+  "scope": "UC107/19 receipt integration, product batch integrity and manual reconciliation fail-closed hardening",
   "repository": "orgmeriemprismacat-del/verifactu",
   "base_main_sha": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
-  "reviewed_code_commit": "ef799dc1fc642d2da0e267918057913981130a97",
+  "reviewed_code_commit": "6dbd42470ac0d05b9238fa7060942d662da20139",
   "branch": "fix/uc107-batch-ack-enrollment-ids-20261017",
-  "method": "72 source-level structural assertions executed against exact authenticated GitHub blobs in this turn; signature, ordering, SQL guards, synthetic fixture presence and immutable product/replay constraints. NOT PHP/Node CLI execution or MySQL transaction tests.",
+  "method": "73 source and structural checks evaluated directly on authenticated GitHub blobs from this turn; this is a redefined static audit set. No PHP/Node CLI tests run and no database queries executed.",
   "checks": {
     "static": {
-      "PASS": 72,
+      "PASS": 73,
       "FAIL": 0
     },
     "php_cli": "NO_EXECUTAT_AJORNAT",
@@ -28,8 +28,12 @@
       "sha": "e83614c81025f0de9d4104279b2bfcb3c912851b"
     },
     {
-      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
-      "sha": "c69f916e4f1f1643da1b1f447ecaac2ea40d7d01"
+      "path": "web/scripts/reconcile-uc107-receipt.php",
+      "sha": "e1d857b0c78ae7981b9594d50615c56330dc6cb1"
+    },
+    {
+      "path": "web/tests/uc107_operator_abort_contract_test.cjs",
+      "sha": "0a7b2a8cfa5bfb17d6e554eadcbef3eb0d37ccb0"
     },
     {
       "path": "web/tests/fixtures/uc107_receipt_mysqli_model.php",
@@ -63,23 +67,22 @@
     "UC107-FIN-01..17 explicitly deferred to end of development",
     "@@autocommit=1 does not necessarily exclude an explicit transaction already in progress; current writer ordering is inspected structurally only.",
     "Static checks and fixture preparation do not certify functional correctness, concurrency, runtime compatibility, or production deployment.",
-    "No native execution of new same-session lock regressions; real MySQL GET_LOCK/IS_USED_LOCK ownership must be verified on separate physical sessions during the final test package."
+    "No native execution of new same-session lock regressions; real MySQL GET_LOCK/IS_USED_LOCK ownership must be verified on separate physical sessions during the final test package.",
+    "The sibling receipt probe cannot guarantee discovery of legacy enrollments that have no UC107 receipt; an operator must independently verify all external economic and SMTP effects.",
+    "The CLI is never executed in this audit, including --read-only. --commit-abort is a real database mutation requiring explicit operator approval.",
+    "No native PHP/Node, MySQL or UC107-FIN-01..17 tests were run."
   ],
   "additional_verified_invariants": [
-    "Direct individual start cannot bypass UC106/UC107 journal and InnoDB/autocommit preflight",
-    "IDPAG checkpoint rechecks autocommit=1 to refuse an uncertain pre-business-transaction reservation",
-    "PACK/GRUP startBatch requires the same mysqli handle, WEB database scope, channel, and immutable product payload for all components",
-    "Academic identity and IDPAG are revalidated in completed receipts and original V2 replay; any second active academic enrollment on a different IDPAG blocks issuance",
-    "PACK/GRUP STARTED claims remain one atomic SQL statement, no per-member V2 capability, batch ACK binds unique enrollment IDs to final completed ID",
-    "Seven SELECT-only PII-safe diagnostics and a new structurally reproducible Node contract are prepared but not executed",
-    "Real MySQL START TRANSACTION may be active even with @@autocommit=1: the code does not assert that this mode alone proves no explicit transaction",
-    "UC107 receipt checks same-session named academic GET_LOCK using IS_USED_LOCK(?) = CONNECTION_ID(), matching the existing mutex store",
-    "begin() refuses missing/foreign lock before reading/reusing receipt, and checks ownership again before returning original V2 or reissuing recovered token",
-    "start() routes through mutex-guarded assertStartAllowed(), and startBatch() verifies first member and every subsequent member before atomic STARTED INSERT",
-    "recordIdpag(), complete() and completeComponent() refuse a lost/foreign lock before durable mutation, preserving schema and autocommit prerequisites",
-    "Synthetic mysqli fake distinguishes own session locks from foreign session ownership and covers absent/lost first/second batch member locks",
-    "Current five writers still order receipt completion before business COMMIT and ACK after, without modifying writer code owned by other fronts"
+    "CLI only in PHP_SAPI=cli; development WEB schema web_dev and preproduction web_pre; no production/pooled connections",
+    "Read-only operator preflight must hold GET_LOCK and SELECT FOR UPDATE the same REQUEST_HASH, ACADEMIC_KEY and supported product channel",
+    "Started claim has NULL IDPAG; reserved claim requires canonical positive signed 64-bit IDPAG; source fingerprint is valid 64-character SHA-256; ID_INSC is NULL",
+    "SQL projects only RETURN_TOKEN IS NULL AS TOKEN_ABSENT and no actual bearer into the operator process; operator abort requires token absent",
+    "Cross-attempt receipt search on matching ACADEMIC_KEY can block abort if another UC107 receipt with different IDPAG relates to active 0/1 enrollment",
+    "UPDATE is additionally conditioned on locked ACADEMIC_KEY and null-safe exact IDPAG <=> ? together with REQUEST_HASH, status, ID_INSC IS NULL and RETURN_TOKEN IS NULL",
+    "Actor and reason remain mandatory, only exactly one UPDATE acknowledged, academic mutex rechecked before COMMIT, both rollback and unlock attempted on error",
+    "CLI returns only aggregate enrollment_present / eligible_for_operator_abort / status, without sensitive identifiers",
+    "Individual and batch receipt code keeps same-session mutex, exact academic key, InnoDB, physical selected DB and product idempotency checks"
   ],
-  "status": "STATIC_CHECK_72_PASS_NATIVE_RUNTIME_AND_END_TO_END_DEFERRED",
-  "explanation": "72/72 static checks PASS and 0 FAIL for source at ef799dc1fc642d2da0e267918057913981130a97. Prior 61/104/122/124 counts were separate historical static-check sets on older code; they are not cumulative or directly comparable. Prepared PHP and Node regressions were NOT run, nor MySQL, HTTP, Moodle, SMTP, Redsys, AEAT or UC107-FIN-01..17."
+  "status": "SOURCE_STATIC_73_PASS_OPERATOR_NO_PRODUCTION_ACTION",
+  "explanation": "73/73 static/source-order checks PASS, 0 FAIL; one intermediate matcher false negative required a redundant leading parenthesis absent from the correct PHP expression, then checked on exact source. Previous 72/124 and older counts concern distinct static-check sets and cannot be aggregated. All native and final tests remain postponed."
 }

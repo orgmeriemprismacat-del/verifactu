@@ -131,7 +131,7 @@ desenvolupament.
 
 ## Evidència estàtica del lot (sense proves finals)
 
-[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **72/72 comprovacions estructurals actuals PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
+[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **73/73 comprovacions estructurals de l'últim tall PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
 
 ## Enduriment de la frontera del replay PACK/GRUP
 
@@ -591,3 +591,27 @@ registra a la sortida. L'`UPDATE` ja conservava també
 `RETURN_TOKEN IS NULL`. Aquest canvi només redueix
 la superfície d'exposició de secrets i no modifica l'elegibilitat.
 El contracte estructural s'ha actualitzat; **no executat**.
+
+## Evidència final de la revisió de reconciliació — tall actual
+
+**Codi revisat:** `6dbd42470ac0d05b9238fa7060942d662da20139`.
+**73/73 comprovacions estàtiques PASS, 0 FAIL**, sobre
+blobs exactes incloent el CLI d'operador, la verificació
+d'absència de bearer, l'`UPDATE` condicionat a
+`ACADEMIC_KEY + IDPAG`, el bloqueig de connexions
+persistents, els rebuts i els lots UC107.
+El primer recompte de 72 PASS i 1 fals negatiu
+era un error del patró textual del comprovador
+(afegia un parèntesi inexistent), revalidat
+amb la conjunció PHP real: no era una fallada
+del codi. Les fotografies estàtiques anteriors
+queden **SUPERADES PARCIALMENT PER** aquest tall;
+els recomptes no són suites natives comparables.
+
+Les proves `web/tests/uc107_operator_abort_contract_test.cjs`,
+els altres tests PHP/Node i `UC107-FIN-01..17`
+estan **PREPARATS / NO EXECUTATS**. El CLI
+`--commit-abort` **NO S'HA EXECUTAT** i no ha
+modificat cap dada. Només l'operador autoritzat
+pot executar aquest canvi després d'una revisió
+acadèmica, econòmica i de notificacions.

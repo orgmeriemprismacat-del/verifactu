@@ -58,3 +58,28 @@ alliberen com a èxit un lot incomplet. Els tests sintètics
 `uc107_batch_receipt_offline_test.php` incorporen negatives
 preparades però **NO EXECUTADES**. Les 17 proves originals
 continuen pendents de la validació de final de desenvolupament.
+
+## Addenda del 17/10/2026 — reconciliació manual, encara diferida
+
+Ampliar **UC107-FIN-09, UC107-FIN-15 i UC107-FIN-16** amb
+la verificació del CLI `web/scripts/reconcile-uc107-receipt.php`
+i el contracte `web/tests/uc107_operator_abort_contract_test.cjs`
+**només al final del desenvolupament**:
+- `STARTED` amb IDPAG NULL i `ID_RESERVED` amb IDPAG
+  enter positiu, sense ID_INSC ni RETURN_TOKEN,
+  davant estats corruptes i tokens ja emesos;
+- rebut rellegit `FOR UPDATE` amb ACADEMIC_KEY
+  diferent de GET_LOCK; lock absent/aliè; target
+  DEV/PRE, sense connexió persistent ni PROD;
+- segon rebut UC107 amb mateixa clau i altra
+  IDPAG que apunta a matrícula activa 0/1;
+- `--commit-abort` només després d'autorització
+  de l'operador, verificació econòmica/SMTP i
+  coincidència exacta de la fila al `UPDATE`;
+- script que no projecta ni imprimeix el bearer.
+
+**NO EXECUTAR ARA**. No provar `--commit-abort`
+sobre dades reals sense revisió, còpia de
+seguretat, autorització explícita i entorn
+aïllat. Cap resultat PASS natiu/E2E s'ha
+registrat en aquest lot.
