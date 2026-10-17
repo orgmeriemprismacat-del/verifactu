@@ -1,0 +1,92 @@
+{
+  "date": "2026-10-18",
+  "use_case": "UC-078",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "pr928_branch_head_before_evidence": "b54521c0cdfc742cafc118c945852fe36a4108c9",
+  "php_runtime": "PHP 8.4.24 CLI Linux",
+  "execution_environment": "isolated local temporary fixtures, no operational DB, no HTTP, no live invoice, no SMTP/AEAT, no hosting",
+  "sources": [
+    {
+      "path": "sif/src/Contract/DocumentAuthorizationPolicyInterface.php",
+      "git_blob": "0078207355e5c70f2a0c8a4f76830e59721c670a",
+      "ref": "main and PR #928"
+    },
+    {
+      "path": "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+      "git_blob": "6a98804ccda22444475253631369e042809510ea",
+      "ref": "main and PR #928"
+    },
+    {
+      "path": "sif/tests/run-uc078-download-scope-no-db.php",
+      "git_blob": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0",
+      "ref": "PR #928",
+      "published": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "git_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "ref": "main and #876"
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentStore.php",
+      "git_blob": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+      "ref": "PR #876",
+      "published_in_main": false
+    },
+    {
+      "path": "temporary symlink reproduction script (local only)",
+      "git_blob": "aa19c20f3b0cd859178b6423efdc226a85352747",
+      "ref": "reproduction described in issue comment #6242684178",
+      "published": false
+    }
+  ],
+  "executions": [
+    {
+      "command": "php -l /tmp/uc078_authorization/tests/run-uc078-download-scope-no-db.php",
+      "result": "PASS",
+      "source_blob_checked": true
+    },
+    {
+      "command": "php /tmp/uc078_authorization/tests/run-uc078-download-scope-no-db.php",
+      "result": "PASS",
+      "exit_code": 0,
+      "passed": 15,
+      "failed": 0,
+      "skip": 0,
+      "coverage": "FULL/MINIMAL per-object and global scopes, overrides, unrelated invoice, missing scope, nonbool all switch, exact UUID key"
+    },
+    {
+      "command": "php -l /tmp/uc078_authorization/tests/uc078-uc007-private-store-symlink-negative.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php /tmp/uc078_authorization/tests/uc078-uc007-private-store-symlink-negative.php",
+      "result": "EXPECTED_FAILURE_REPRODUCED",
+      "exit_code": 1,
+      "passed": 1,
+      "failed": 1,
+      "description": "Real PDF bytes read succeeds; in-root alias.pdf -> real.pdf with matching SHA is returned by #876 PrivateDocumentStore::readVerified despite expected 403. Does not establish authorization bypass; hash and scope remain separate controls."
+    }
+  ],
+  "owner_dependency": {
+    "pr_number": 876,
+    "comment_id": 6242684178,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/876#issuecomment-6242684178",
+    "action": "Fix in owner PR; do not duplicate PrivateDocumentStore runtime in #928",
+    "expected_acceptance": "reject symlink target and ancestor inside private custody, even with matching hash, while preserving normal read and outside-root rejection"
+  },
+  "workflow": ".github/workflows/uc078-pdf-custody.yml includes pure scope regression",
+  "not_executed": [
+    "Full SIF MySQL test suite or document worker E2E",
+    "Live authenticated HTTP download and revocation",
+    "Real PDF rasterization/independent QR readback",
+    "Physical hosting/SMTP/AEAT",
+    "Deferred crash test #696"
+  ],
+  "no_merge": true,
+  "no_deploy": true,
+  "no_ftp": true,
+  "no_migrations": true,
+  "no_flags": true
+}
