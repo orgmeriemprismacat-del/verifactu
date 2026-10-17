@@ -18,7 +18,22 @@ $checks=[
  'requires no automatic document right'=>str_contains($web,'pendingResponse.sifCaseCreated === false'),
  'requires no notification claim'=>str_contains($web,'pendingResponse.notificationSent === false'),
  'uses text not HTML for public status'=>str_contains($web,"$('#modalSuccessBody').text("),
- 'returns before old image upload'=>strpos($web,"pendingResponse.status === 'PENDING_SIF'") < strpos($web,'enviarImatgeCarnetInscripcio.php'),
+ 'pending response precedes normal V2 token processing'=>
+    strpos($web,"pendingResponse.status === 'PENDING_SIF'")!==false
+    && strpos($web,'const receiptToken = String(msg).trim();')!==false
+    && strpos($web,"pendingResponse.status === 'PENDING_SIF'")
+       < strpos($web,'const receiptToken = String(msg).trim();'),
+ 'pending response precedes UC116 private upload on normal confirmation'=>
+    strpos($web,"pendingResponse.status === 'PENDING_SIF'")!==false
+    && strpos($web,'await uc116Uploader(')!==false
+    && strpos($web,"pendingResponse.status === 'PENDING_SIF'")
+       < strpos($web,'await uc116Uploader('),
+ 'never restores obsolete browser document uploader'=>
+    !str_contains($web,'enviarImatgeCarnetInscripcio.php'),
+ 'preserves main UC116 private upload check'=>str_contains($web,'UC116_DOCUMENT_REQUIRED')
+    && str_contains($web,'submitDocumentaryEvidence'),
+ 'preserves main UC020c/d stacked promotion UI'=>str_contains($web,'calcularCodiAcumulableUC020(')
+    && str_contains($web,'preuPromoPercentatgeCentims(baseCodi, Number(promoDesc))'),
  'keeps UC107 normal token guard'=>str_contains($web,'/^uc107v2\\.'),
  'backend only stages after WEB write'=>strpos($route,'$result = UC020bPendingEnrollmentWriter::fromEnvironment')<strpos($route,'UC020bWebStageClient::fromEnvironment'),
  'staging is independently gated'=>str_contains($route,"WEB_UC020B_SIF_STAGE_DEV_ENABLED"),
