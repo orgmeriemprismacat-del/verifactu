@@ -52,7 +52,7 @@ final class InvoiceBeforePaymentCommandServiceTest
         Assert::throws(SifException::class, static function () use ($commands, $missingProvince): void {
             $commands->confirm(
                 [11], 7, 'gestio-test', $missingProvince['fingerprint'],
-                ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO']
+                ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'confirmed_fiscal_snapshot' => true]
             );
         }, 422);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
@@ -76,14 +76,14 @@ final class InvoiceBeforePaymentCommandServiceTest
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_country' => 'ES', 'billing_province' => 'Barcelona']
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_country' => 'ES', 'billing_province' => 'Barcelona', 'confirmed_fiscal_snapshot' => true]
         );
         $second = $commands->confirm(
             [11],
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_country' => 'ES', 'billing_province' => 'Barcelona']
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_country' => 'ES', 'billing_province' => 'Barcelona', 'confirmed_fiscal_snapshot' => true]
         );
 
         Assert::same(false, $first['idempotency_reused']);
