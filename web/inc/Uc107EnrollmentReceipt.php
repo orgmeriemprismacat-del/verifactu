@@ -57,32 +57,8 @@ final class Uc107EnrollmentReceipt
     /** New attempt => null; proven original retry => original confirmation token. */
     public function begin(string $encryptionKey): ?string
     {
-        $this->assertSelectedDatabase();
-        // Claims and ID reservation checkpoints must survive the later business rollback.
-        $rows = $this->rows('SELECT @@autocommit', '', [], ['enabled']);
-        if ((int) ($rows[0]['enabled'] ?? 0) !== 1) {
-            throw new RuntimeException('UC107_JOURNAL_REQUIRES_AUTOCOMMIT');
-        }
-        // Individual writers also require the independent UC106 operational
-        // journal. Refuse a missing/non-InnoDB journal BEFORE creating a
-        // durable UC107 STARTED claim: the writer cannot safely continue.
-        // PACK/GRUP retain their own product journals instead.
+        $this->assertDurableJournalContext();
         $individual = in_array($this->channel, ['CURS', 'USOC', 'TALLER'], true);
-        $tableList = "'inscripcions','uc107_enrollment_receipt'";
-        if ($individual) $tableList .= ",'course_enrollment_attempt_journal'";
-        $engines = $this->rows(
-            "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() " .
-            "AND TABLE_NAME IN (" . $tableList . ")",
-            '', [], ['name', 'engine']
-        );
-        if (count($engines) !== ($individual ? 3 : 2)) {
-            throw new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED');
-        }
-        foreach ($engines as $table) {
-            if (strtoupper((string) $table['engine']) !== 'INNODB') {
-                throw new RuntimeException('UC107_INNODB_REQUIRED');
-            }
-        }
         $existing = $this->rows(
             'SELECT ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS,IDPAG,ID_INSC,RETURN_TOKEN ' .
             'FROM uc107_enrollment_receipt WHERE REQUEST_HASH=?',
@@ -141,13 +117,15 @@ final class Uc107EnrollmentReceipt
     /** Claim only AFTER admission/price guards, immediately before reserving IDPAG. */
     public function start(): void
     {
-        $this->assertSelectedDatabase();
         // Product batches MUST create all member STARTED claims through the
         // single atomic INSERT in startBatch(). A stand-alone component claim
         // could survive while another participant fails, before any IDPAG.
         if ($this->channel === 'PACK' || $this->channel === 'GRUP') {
             throw new RuntimeException('UC107_BATCH_ATOMIC_CLAIM_REQUIRED');
         }
+        // begin() normally performed this earlier; a direct call must never
+        // create a durable STARTED claim without WEB/UC106 journal preflight.
+        $this->assertDurableJournalContext();
         $this->assertStartAllowed();
         $this->write(
             "INSERT INTO uc107_enrollment_receipt (REQUEST_HASH,ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS) VALUES (?,?,?,?,'STARTED')",
@@ -234,6 +212,9 @@ final class Uc107EnrollmentReceipt
     public function recordIdpag(int $idpag): void
     {
         $this->assertSelectedDatabase();
+        // This checkpoint MUST be durable before SMTP and business BEGIN.
+        // A switched-off autocommit here would let rollback erase IDPAG proof.
+        $this->assertAutocommit();
         if ($idpag <= 0) throw new RuntimeException('UC107_INVALID_IDPAG');
         $this->write(
             "UPDATE uc107_enrollment_receipt SET IDPAG=?,STATUS='ID_RESERVED',UPDATED_AT=CURRENT_TIMESTAMP(6) " .
@@ -337,6 +318,45 @@ final class Uc107EnrollmentReceipt
      * must never read/write a different academic namespace.
      * SELECT DATABASE() uses exactly the receipt's write session.
      */
+    /**
+     * Called by both the normal read-first path and a direct STARTED claim.
+     * InnoDB prerequisites are the same for both. PACK/GRUP still use the
+     * product-only startBatch() path for atomic multi-member claims.
+     */
+    private function assertDurableJournalContext(): void
+    {
+        $this->assertSelectedDatabase();
+        $this->assertAutocommit();
+        // Individual writers also require the independent UC106 operational
+        // journal. Refuse a missing/non-InnoDB journal BEFORE creating a
+        // durable UC107 STARTED claim: the writer cannot safely continue.
+        // PACK/GRUP retain their own product journals instead.
+        $individual = in_array($this->channel, ['CURS', 'USOC', 'TALLER'], true);
+        $tableList = "'inscripcions','uc107_enrollment_receipt'";
+        if ($individual) $tableList .= ",'course_enrollment_attempt_journal'";
+        $engines = $this->rows(
+            "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() " .
+            "AND TABLE_NAME IN (" . $tableList . ")",
+            '', [], ['name', 'engine']
+        );
+        if (count($engines) !== ($individual ? 3 : 2)) {
+            throw new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED');
+        }
+        foreach ($engines as $table) {
+            if (strtoupper((string) $table['engine']) !== 'INNODB') {
+                throw new RuntimeException('UC107_INNODB_REQUIRED');
+            }
+        }
+    }
+
+    private function assertAutocommit(): void
+    {
+        $rows = $this->rows('SELECT @@autocommit', '', [], ['enabled']);
+        if (count($rows) !== 1 || (int) ($rows[0]['enabled'] ?? 0) !== 1) {
+            throw new RuntimeException('UC107_JOURNAL_REQUIRES_AUTOCOMMIT');
+        }
+    }
+
     private function assertSelectedDatabase(): void
     {
         $rows = $this->rows('SELECT DATABASE()', '', [], ['schema']);
