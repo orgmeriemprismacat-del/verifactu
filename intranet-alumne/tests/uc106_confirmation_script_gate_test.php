@@ -106,15 +106,23 @@ STUB
     $check(!str_contains($html,'data-uc107-confirmation="1"'),'OFF must not expose UC107 control');
     $check(str_contains($html,'data-idpag="201"'),'OFF retains existing unpaid enrollment');
     $check(str_contains($html,'data-uc107-sesskey=""'),'OFF does not emit CSRF value');
+    $check(str_contains($html,'Per recuperar un comprovant segur, contacta amb secretaria.'),
+        'OFF instructs Secretary recovery, never promises a disabled portal option');
+    $check(!str_contains($html,'Pots continuar el pagament o recuperar el comprovant segur'),
+        'OFF hides the self-service confirmation promise');
     [$html] = $render(['UC107_CONFIRMATION_RECOVERY_ENABLED'=>'1']);
     $check(str_contains($html,'js/course-confirmation.js'),'ON can load UC107 client');
     $check(str_contains($html,'data-uc107-confirmation="1"'),'ON offers verified original enrollment');
     $check(str_contains($html,'data-uc107-sesskey="fixture-session-key"'),'ON receives session CSRF');
     $check(str_contains($html,'data-idpag="201"'),'ON keeps payment option');
+    $check(str_contains($html,'Pots continuar el pagament o recuperar el comprovant segur'),
+        'ON advertises the authorized recovery option');
     [$html] = $render(['UC107_CONFIRMATION_RECOVERY_ENABLED'=>'1',
         'FIXTURE_HAVE_SESSKEY'=>'0']);
     $check(!str_contains($html,'js/course-confirmation.js'),'missing Moodle sesskey API hides UC107 JS');
     $check(!str_contains($html,'data-uc107-confirmation="1"'),'missing sesskey hides UC107 button');
+    $check(str_contains($html,'Per recuperar un comprovant segur, contacta amb secretaria.'),
+        'missing sesskey also uses the Secretary recovery message');
     [$html] = $render(['UC107_CONFIRMATION_RECOVERY_ENABLED'=>'1',
         'FIXTURE_SESSKEY'=>'']);
     $check(!str_contains($html,'js/course-confirmation.js'),'empty sesskey hides UC107 JS');
