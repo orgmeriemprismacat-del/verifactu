@@ -6,6 +6,8 @@
 
 **Nota de cutover:** la via nova de secretaria i `usoc2` continua bloquejada expressament fora de DEV per les gates/decisió de 16/10. Per a PRE/PROD cal un cutover específic autoritzat; no suposar que només executar tests habilita ja producció. Aquest punt es tracta separadament de la implementació UC-019 en l'abast DEV.
 
+**Tasca futura documentada:** [#1081 · Promoció d'UC-019 a PRE/PROD](https://github.com/orgmeriemprismacat-del/verifactu/issues/1081) — checklist de cutover de secretaria/`usoc2`, entorns i dominis, migracions, proves i autoritzacions. **PRE PENDENT · PROD PENDENT; no és feina d'implementació DEV pendent.**
+
 ## Estat vigent després del merge a main · 17/10/2026
 
 **IMPLEMENTACIÓ DE CODI: COMPLETADA I INTEGRADA A `main`.** [PR #1076](https://github.com/orgmeriemprismacat-del/verifactu/pull/1076) **MERGED** el 17/10/2026, commit `013171efcc02ba0974211900107cf104375399a1`; codi de WEB/PAY/SIF i dependències d'UC-019/019a/019b integrats selectivament de #1060, #996 i l'hook d'afiliació de #978. El manifest real conserva **904 SIF / 124 WEB / 653 WEB-runtime**.
