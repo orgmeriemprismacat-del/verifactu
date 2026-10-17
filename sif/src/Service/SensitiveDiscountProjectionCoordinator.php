@@ -11,7 +11,8 @@ use Prisma\Sif\Exception\SifException;
  *
  * Do not expose this as a public route. It is not a payment fence and does not
  * implement case ACL, pricing, WEB authorization, HMAC or documentary storage.
- * All four injected services MUST enforce their own backend trust boundaries.
+ * All four projection services and any explicitly wired notification service
+ * MUST enforce their own backend trust boundaries.
  * The WEB/SIF commits are not atomic; after a partial commit, ONLY reconcile()
  * can finish without rerunning the WEB CAS.
  */
@@ -21,7 +22,8 @@ final class SensitiveDiscountProjectionCoordinator
         private \Closure $prepare,
         private \Closure $acknowledge,
         private \Closure $applyWeb,
-        private \Closure $finalizeSif
+        private \Closure $finalizeSif,
+        private ?\Closure $enqueueNotification = null
     ) {}
 
     /** Compose actual UC-020b services without implementing a competing writer. */
@@ -29,7 +31,8 @@ final class SensitiveDiscountProjectionCoordinator
         SensitiveDiscountProjectionJournal $journal,
         SensitiveDiscountProjectionReconfirmation $reconfirmation,
         SensitiveDiscountWebProjectionWriter $webWriter,
-        SensitiveDiscountProjectionFinalizer $finalizer
+        SensitiveDiscountProjectionFinalizer $finalizer,
+        ?SensitiveDiscountNeutralNotificationOutboxService $notifications = null
     ): self {
         return new self(
             static fn (\PDO $db, string $actor, string $id, array $proposal): array =>
@@ -39,7 +42,9 @@ final class SensitiveDiscountProjectionCoordinator
             static fn (\PDO $sif, \PDO $web, string $actor, string $id, array $proposal): array =>
                 $webWriter->apply($sif, $web, $actor, $id, $proposal),
             static fn (\PDO $sif, \PDO $web, string $actor, string $id): array =>
-                $finalizer->finalize($sif, $web, $actor, $id)
+                $finalizer->finalize($sif, $web, $actor, $id),
+            $notifications === null ? null : static fn (\PDO $sif, \PDO $web, string $actor, string $id): array =>
+                $notifications->enqueue($sif, $web, $actor, $id)
         );
     }
 
@@ -86,7 +91,7 @@ final class SensitiveDiscountProjectionCoordinator
         }
         $done = ($this->finalizeSif)($sif, $web, $actor, $requestId);
         self::assertStage($done, ['DONE'], true, $requestId, false);
-        return self::done($done);
+        return $this->completePostCommit($sif, $web, $actor, $requestId, $done);
     }
 
     /**
@@ -99,7 +104,52 @@ final class SensitiveDiscountProjectionCoordinator
         self::identity($sif, $web, $actor, $requestId);
         $done = ($this->finalizeSif)($sif, $web, $actor, $requestId);
         self::assertStage($done, ['DONE'], true, $requestId, false);
-        return self::done($done);
+        return $this->completePostCommit($sif, $web, $actor, $requestId, $done);
+    }
+
+    /**
+     * Finalization has committed before notification. A queue failure can never
+     * roll back the completed WEB+SIF price. Reconcile() retries ONLY the
+     * idempotent DONE finalizer and existing outbox; never the WEB CAS.
+     * With no approved notification service wired, retain legacy DONE shape.
+     */
+    private function completePostCommit(
+        \PDO $sif, \PDO $web, string $actor, string $requestId, array $done
+    ): array {
+        $safe = self::done($done);
+        if ($this->enqueueNotification === null) {
+            return $safe;
+        }
+        if ($sif->inTransaction() || $web->inTransaction()) {
+            throw SifException::conflict('UC020b notification requires committed WEB and SIF transactions.');
+        }
+        try {
+            $queued = ($this->enqueueNotification)($sif, $web, $actor, $requestId);
+        } catch (\Throwable $error) {
+            // The SIF finalizer is already DONE. Retrying complete() would
+            // repeat a potentially committed WEB CAS. Reconcile() instead.
+            throw new SifException(
+                'UC020b price committed; notification needs idempotent reconciliation.',
+                409,
+                $error
+            );
+        }
+        if (!is_array($queued)
+            || !is_string($queued['uuid_notification'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',
+                $queued['uuid_notification']) !== 1
+            || !is_string($queued['status'] ?? null)
+            || preg_match('/^[A-Z][A-Z0-9_]{1,39}$/D', $queued['status']) !== 1
+            || !is_bool($queued['idempotency_reused'] ?? null)
+            || ($queued['delivery_performed'] ?? null) !== false
+            || ($queued['payment_enabled'] ?? null) !== false) {
+            throw SifException::conflict('UC020b committed projection has unconfirmed notification outbox.');
+        }
+        // Opaque confirmation only: no recipient, private cause, hash, template,
+        // notification UUID or delivery claim escapes the coordinator.
+        $safe['notification_recorded'] = true;
+        $safe['notification_delivery_performed'] = false;
+        return $safe;
     }
 
     private static function identity(\PDO $sif, ?\PDO $web, string $actor, string $requestId): void
