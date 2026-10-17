@@ -49,3 +49,19 @@
 - Sintaxi PHP de l'endpoint, helper, test horari i test d'endpoint i sintaxi Node del contracte: PASS local acotat. SHA de l'endpoint `web/ajax/obtenirCodisPromo.php@4c737bfe22299899a0edbd4bea8a248310b1cfac`.
 
 **NO EXECUTAT / no autoritzat:** consulta en MySQL 8 real, fus efectiu del hosting, multiusuari, navegadors, SMTP, PAY/Redsys, factura/PDF, SIF/AEAT, flags, DDL, FTP o desplegament. Aquest lot no acredita el checkout de UC-020d ni el tancament global de UC-117. Les decisions comercials i fiscals pendents continuen pendents; sense nova decisió tàcita.
+
+
+## SUPERADA PARCIALMENT PER — validació abans d'includes i neteja de recursos (17/10/2026)
+
+**Tall:** `main@489c2bcff4a1dae1b95c369c171e817f199a1142`, propietària **#1052** (DRAFT, EN BRANCA, no merge). L'apartat anterior de 52 proves mock i 19 invariants Node queda **SUPERAT PARCIALMENT** per aquest increment; es conserva com a història del mateix subrecorregut, no com a PASS del HEAD final.
+
+**Defecte i correcció:** `web/ajax/obtenirCodisPromo.php` incloïa els arxius de connexió abans de validar `codi`. Ara rebutja dades públiques malformades (400, buit) abans de carregar el driver WEB o cap altre include, i encapsula les dependències al `try` controlat. En una lectura vàlida tanca expressament statement i connexió **abans** de publicar el CSV; en una fallada de `prepare/bind/execute/bind_result/fetch` els tanca al `finally`. Excepcions de neteja es registren només per classe, sense codi ni PII; la ruta manté 500 neutre i mai presenta una llista parcial d'un cursor fallit. **Sense canvis de descompte, vigència, dret, facturació, dades ni flags**.
+
+**Evidència nova executada nativament sense entorn:**
+
+- Endpoint original `web/ajax/obtenirCodisPromo.php@ba7e2623c9902dd76aa278206a1a19b9f6e44c21`, còpia local amb **git hash-object idèntic** a la branca, `php -n -l` **PASS**.
+- `web/tests/uc020d_meeting_endpoint_offline_mock_test.php@c7021c4da43a67a1277b004739ce00a6cf6da1fa`: **101/101 PHP PASS** (13 escenaris, inclosos fallada de `close` i `desconectarBD`; verifica inclusió tardana i tancament exacte en cada resposta). Còpia byte-idèntica del runtime, dependències PHP/BD simulades i esborrades dins `finally`. No executa PHP-FPM, MySQL, HTTP real ni SMTP.
+- `web/tests/uc020d_meeting_madrid_wiring_contract_test.cjs@a43fa9f3b0651b807a9d40a7f2b8dd284f80315e`: **23/23 Node PASS estructurals**, inclou comprovació d'ordre de validació, doble via de tancament i publicació posterior a neteja. `node --check` PASS.
+- Sense canvis, `uc020d_meeting_madrid_clock_pure_test.php@4b814307487fbc3c96003dac468cb7d511198db6` manté **12/12 PASS** independent.
+
+**Runner** ara declara **379 assertions esperades** (330 anteriors +49 del mock), **NO EXECUTADES conjuntament** en checkout autenticat. No confondre 101/101 (endpoint simulat) amb tests d'entorn o acceptació funcional; les conclusions de CI sense `steps` continuen NO VERIFICABLES. **No s'ha fet merge, desplegament, DDL, SQL, FTP, flags ni migració.**
