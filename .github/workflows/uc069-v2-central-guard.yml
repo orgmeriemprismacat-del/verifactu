@@ -1,0 +1,25 @@
+name: UC-069 V2 direct central issuer gate
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/InvoiceService.php"
+      - "sif/tests/run-uc069-central-entry-no-db.php"
+      - "sif/tests/run-uc069-central-http-no-db.php"
+      - "sif/tests/fixtures/uc069-test-http-central-guard.php"
+      - ".github/workflows/uc069-v2-central-guard.yml"
+  workflow_dispatch:
+jobs:
+  central-no-db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP syntax on central production class and exact owner tests
+        run: |
+          php -l sif/src/Service/InvoiceService.php
+          php -l sif/tests/run-uc069-central-entry-no-db.php
+          php -l sif/tests/run-uc069-central-http-no-db.php
+          php -l sif/tests/fixtures/uc069-test-http-central-guard.php
+      - name: UC069 direct issue gate with missing writer / synthetic CLI exception
+        run: php -n sif/tests/run-uc069-central-entry-no-db.php
+      - name: UC069 direct TEST HTTP rejects missing gate without database
+        run: php -n sif/tests/run-uc069-central-http-no-db.php
