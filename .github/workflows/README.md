@@ -10,6 +10,8 @@
 
 ## Integracions i casos d'ús
 
+- **UC-020b:** la porta [uc020b-offline-no-db.yml](uc020b-offline-no-db.yml) incorpora el controlador PAY signat, el config DEV/OFF, verificacions de grants/preflight i **37 runners** PHP (sense executar MySQL, Redsys ni serveis externs). El workflow és versionat a #973; **sense resultat CI del HEAD** no és un PASS. La configuració nativa PHP s'ha provat per defecte en 3 escenaris de denegació i la inspecció estàtica exacta en 23 comprovacions. 
+
 - [`intranet-ao-checks.yml`](intranet-ao-checks.yml): comprovacions específiques d'intranet.
 - [`uc-009-audit.yml`](uc-009-audit.yml): auditoria dirigida d'UC-009.
 - [`uc004-sif-checks.yml`](uc004-sif-checks.yml): validacions d'UC-004.
