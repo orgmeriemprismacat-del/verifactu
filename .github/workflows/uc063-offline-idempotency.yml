@@ -11,6 +11,7 @@ on:
       - "sif/public/api/redsys/course-intent.php"
       - "sif/scripts/preflight-redsys-course.php"
       - "sif/tests/run-uc063-course-intent-boundary-no-db.php"
+      - "sif/tests/run-uc063-real-hmac-no-db.php"
       - "sif/tests/run-uc063-preflight-exact-tables-no-db.php"
       - "sif/tests/uc063-preflight-schema-no-db.test.cjs"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
@@ -20,6 +21,7 @@ on:
       - "sif/src/Repository/RedsysCallbackQueueRepository.php"
       - "sif/src/Domain/UuidGenerator.php"
       - "sif/src/Exception/SifException.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
       - "sif/src/autoload.php"
       - "sif/tests/Support/Assert.php"
       - "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php"
@@ -76,10 +78,12 @@ jobs:
             sif/src/Service/RedsysPaymentIntentService.php \
             sif/src/Service/RedsysCallbackService.php \
             sif/src/Service/RedsysCoursePaymentStatusService.php \
+            sif/src/Service/InternalApiAuthenticator.php \
             sif/public/api/redsys/course-status.php \
             sif/public/api/redsys/course-intent.php \
             sif/scripts/preflight-redsys-course.php \
             sif/tests/run-uc063-course-intent-boundary-no-db.php \
+            sif/tests/run-uc063-real-hmac-no-db.php \
             sif/tests/run-uc063-preflight-exact-tables-no-db.php \
             sif/src/Repository/RedsysNotificationRepository.php \
             sif/src/Repository/RedsysCallbackQueueRepository.php \
@@ -118,6 +122,7 @@ jobs:
             php -d date.timezone="$timezone" sif/tests/run-uc063-course-status-offline.php
             php -d date.timezone="$timezone" sif/tests/run-uc063-signed-status-probe.php
             php -d date.timezone="$timezone" sif/tests/run-uc063-course-status-request-no-db.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-real-hmac-no-db.php
           done
           php sif/tests/run-uc063-course-status-boundary-no-db.php
           php sif/tests/run-uc063-course-intent-boundary-no-db.php
