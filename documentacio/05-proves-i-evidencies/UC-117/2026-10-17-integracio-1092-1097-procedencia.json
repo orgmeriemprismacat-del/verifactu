@@ -1,0 +1,980 @@
+{
+  "schema_version": 2,
+  "audit_date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc117-uc020cd-main-74d5-20261017",
+  "reference_commits": {
+    "main": "74d5f2ea64072ec1107b63f2e8102d63ad8cd1dc",
+    "baseline": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+    "pr1092": "16bf31e96df7a24b9257b1f0948898784f842b73",
+    "pr1097": "9ca051b2fa4aeab5d2aea8e9defad4b3cbb17c7b"
+  },
+  "supersedes_historical_candidate": {
+    "branch": "integration/uc117-uc020cd-composed-main-20261017",
+    "code_commit": "f074ef742ab14a36ecefbab9ce02ef6eddcfe264",
+    "gate_commit": "b152b2f4433debd0547536e4c0cf7f038f4b9c09",
+    "reason": "main advanced; new forward-port preserves UC107 updates without force or merge"
+  },
+  "inventory_summary": {
+    "pr1092_paths": 53,
+    "pr1097_paths": 76,
+    "shared_paths": [
+      "sif/config/pay-domain-deployment.json"
+    ],
+    "unique_paths": 128,
+    "exact_source_blobs": 126,
+    "adapted_document_indexes": 1,
+    "adapted_manifest": 1,
+    "main_path_conflicts": 0
+  },
+  "manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "baseline_blob": "ec313701ccb289f3f2db05cade8525830b56fbe8",
+    "composed_blob": "c345e8931ea1b43183665b4a938f6ff4e5ed340b",
+    "counts": {
+      "sifFiles": 919,
+      "webFiles": 124,
+      "webRuntimeFiles": 662
+    },
+    "present_tree_paths": 1705,
+    "missing_tree_paths": 0,
+    "duplicate_manifest_paths": 0,
+    "main_items_removed": 0
+  },
+  "new_files": {
+    "manifest_gate": "sif/tests/uc117_uc020cd_manifest_union_gate.cjs",
+    "manifest_gate_blob": "9cc4567223f8bc1f458f3932d6012315ec02e71d",
+    "workflow": ".github/workflows/uc117-uc020cd-composed-offline.yml",
+    "workflow_blob": "7c6c6d25d3a9e04dc6f0db68c75f488bfb1943d8",
+    "dossier": "documentacio/04-casos-us/UC-117/21-integracio-1092-1097-main-2026-10-17.md",
+    "dossier_blob": "59028def1c6d636ac694d3b1b9abcfd10fdbceb8"
+  },
+  "verification": {
+    "node_22_self_test": {
+      "result": "PASS",
+      "assertions": 10,
+      "kind": "synthetic"
+    },
+    "node_syntax": {
+      "result": "PASS"
+    },
+    "yaml_parser": {
+      "result": "PASS",
+      "base_workflow": true,
+      "forward_port_workflow": "NO_EXECUTAT"
+    },
+    "git_exact_blob_parity": {
+      "result": "PASS",
+      "count": 126
+    },
+    "git_manifest_source_coverage": {
+      "result": "PASS",
+      "paths": 1705
+    },
+    "php_combined": "NO_EXECUTAT",
+    "mysql_two_sessions": "NO_EXECUTAT",
+    "http_browser_smtp_redsys": "NO_EXECUTAT",
+    "invoice_pdf_aeat": "NO_EXECUTAT",
+    "ci": "NO_VERIFICAT",
+    "dev_pre_prod": "NO_EXECUTAT"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/uc020cd-stacked-offline.yml",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "0c210ace673470bc13a6623f53f133065f1f6f93",
+      "integration_blob": "0c210ace673470bc13a6623f53f133065f1f6f93"
+    },
+    {
+      "path": ".github/workflows/uc117-entitlement-ledger-offline.yml",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "4611af6228f7432e8868bf6251dba2507d50d0b2",
+      "integration_blob": "4611af6228f7432e8868bf6251dba2507d50d0b2"
+    },
+    {
+      "path": ".github/workflows/uc117-personal-preview-acum.yml",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "9721e3ea420719811fad4d86239ce4d461313077",
+      "integration_blob": "9721e3ea420719811fad4d86239ce4d461313077"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC020C-2026-10-17-02.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "e4f8d67a837febb5a8ec2193986eb5d3e5b61a20",
+      "integration_blob": "e4f8d67a837febb5a8ec2193986eb5d3e5b61a20"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "4c9411961073731b54e373e0b0eb2982a55215dc",
+      "integration_blob": "4c9411961073731b54e373e0b0eb2982a55215dc"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/2026-10-17-uc020cd-integracio-atomica-main-pr1097.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "c900fd39098ee7102f4de07b71dd5a4ab403daac",
+      "integration_blob": "c900fd39098ee7102f4de07b71dd5a4ab403daac"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-020/README.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "e0f8a589fa27a9ee08eb3b062c0fd6421ed9ffd3",
+      "integration_blob": "e0f8a589fa27a9ee08eb3b062c0fd6421ed9ffd3"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/14-preview-personal-acum1-2026-10-17.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "da50c5bd73970e030892b88f195a04813cf50b62",
+      "integration_blob": "da50c5bd73970e030892b88f195a04813cf50b62"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/15-consolidacio-selectiva-main-2026-10-17.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "e7717c15e50efad4a5a9dde58e127fa169c5b985",
+      "integration_blob": "e7717c15e50efad4a5a9dde58e127fa169c5b985"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/16-issue-gift-immutable-original-2026-10-17.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "c41bb522942f9992f74b17b9419219523b83715b",
+      "integration_blob": "c41bb522942f9992f74b17b9419219523b83715b"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/17-fixtures-gift-i-contracte-ci-2026-10-17.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "21b960274a7f8ff386f4a3a811b7b6e7831ea17d",
+      "integration_blob": "21b960274a7f8ff386f4a3a811b7b6e7831ea17d"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/18-preview-gift-i-auditoria-cadena-2026-10-17.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "9cca26b7765bc5972322dddccc11db3443c42248",
+      "integration_blob": "9cca26b7765bc5972322dddccc11db3443c42248"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/19-guard-release-audit-reason-2026-10-17.md",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "e84c60fe59c8d52caf0c30102361f99b544b122e",
+      "integration_blob": "e84c60fe59c8d52caf0c30102361f99b544b122e"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/README.md",
+      "classification": "ADAPTAT - index conjunt",
+      "source_pr": 1092,
+      "source_blob": "58a74469a17e3aa7db7e017cf85bd8742f76ab7c",
+      "integration_blob": "f0801203f2764b5fc23b0c288ad14fe0bca47506"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-gift-fixture-scoped-evidence.json",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "5bbd9d4ffd4a5042e54e4ab28b24eeb4c26e3e22",
+      "integration_blob": "5bbd9d4ffd4a5042e54e4ab28b24eeb4c26e3e22"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-gift-preview-event-chain-evidence.json",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "67358ab083ac865c4b2722b16dfdd71e9e71fb77",
+      "integration_blob": "67358ab083ac865c4b2722b16dfdd71e9e71fb77"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-main-forwardport-source-map.json",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "9d58661ed4ea80ebfd158cb003380b2ebfa32111",
+      "integration_blob": "9d58661ed4ea80ebfd158cb003380b2ebfa32111"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-original-gift-issue-evidence.json",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "b00b05058c9abe18252d2bdf6f3e9f3ba4bc8803",
+      "integration_blob": "b00b05058c9abe18252d2bdf6f3e9f3ba4bc8803"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-preview-personal-acum1-offline.json",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "8ded6596ce76b7784563ed86957b342c91d627ac",
+      "integration_blob": "8ded6596ce76b7784563ed86957b342c91d627ac"
+    },
+    {
+      "path": "sif/config/environments/development.runtime-secrets.example.ini",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "6f15c4454e9ae1a51b22c4f80b2e30db4c462d37",
+      "integration_blob": "6f15c4454e9ae1a51b22c4f80b2e30db4c462d37"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "classification": "ADAPTAT - unio additiva",
+      "base_blob": "ec313701ccb289f3f2db05cade8525830b56fbe8",
+      "pr1092_blob": "dae95f7f7a07a86dfb3a9b90f31db20abd2d81bb",
+      "pr1097_blob": "caf3d91cea037bd3d143632e082a1e3c1b56b0ea",
+      "integration_blob": "c345e8931ea1b43183665b4a938f6ff4e5ed340b"
+    },
+    {
+      "path": "sif/config/uc117-pay-manifest-overlay.json",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "46192bdfbc3e90dd28e1ca6a67e72ae333dc620a",
+      "integration_blob": "46192bdfbc3e90dd28e1ca6a67e72ae333dc620a"
+    },
+    {
+      "path": "sif/scripts/audit-uc117-entitlement-lifecycle.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "279b8525c7d9538f663ac59b2a7fc5cf55302813",
+      "integration_blob": "279b8525c7d9538f663ac59b2a7fc5cf55302813"
+    },
+    {
+      "path": "sif/scripts/compose-uc117-pay-manifest.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "574e33c3978f09b6318e97f4779f990f1103ecc2",
+      "integration_blob": "574e33c3978f09b6318e97f4779f990f1103ecc2"
+    },
+    {
+      "path": "sif/src/Domain/CommercialEntitlementReplayEvidence.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "31794d45862d7d6f6cc5ad5e10ddd37f86387f8c",
+      "integration_blob": "31794d45862d7d6f6cc5ad5e10ddd37f86387f8c"
+    },
+    {
+      "path": "sif/src/Domain/GiftEntitlementTransitionGuard.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "8651eab1e05899b82a0d493e1b5fa251c1b1a53a",
+      "integration_blob": "8651eab1e05899b82a0d493e1b5fa251c1b1a53a"
+    },
+    {
+      "path": "sif/src/Repository/CommercialEntitlementRepository.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "1deeb4f6515f8a33443f79f66750e085686b5b4a",
+      "integration_blob": "1deeb4f6515f8a33443f79f66750e085686b5b4a"
+    },
+    {
+      "path": "sif/src/Repository/LegacyCourseSnapshotRepository.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "8a6d9a5284e6e793e1cd31f94cbfd6e380dd3da3",
+      "integration_blob": "8a6d9a5284e6e793e1cd31f94cbfd6e380dd3da3"
+    },
+    {
+      "path": "sif/src/Repository/TemporalCourseSnapshotPolicy.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "a39dbf52ba7077297c275905a443e13ee74a72ce",
+      "integration_blob": "a39dbf52ba7077297c275905a443e13ee74a72ce"
+    },
+    {
+      "path": "sif/src/Repository/TemporalCourseSnapshotReader.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "0d6c9b7fae486da9f6313a7766e441c12d56718a",
+      "integration_blob": "0d6c9b7fae486da9f6313a7766e441c12d56718a"
+    },
+    {
+      "path": "sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "3de289317aed66d69daee8670c945caa03b1079c",
+      "integration_blob": "3de289317aed66d69daee8670c945caa03b1079c"
+    },
+    {
+      "path": "sif/src/Repository/TemporalCourseStackedSnapshotReader.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "85081e63e601d51bd5ffbf30faea8dc130b977a5",
+      "integration_blob": "85081e63e601d51bd5ffbf30faea8dc130b977a5"
+    },
+    {
+      "path": "sif/src/Service/CommercialEntitlementLifecycleAudit.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "0872f1851ef425a323725bc8cc05ebb1d16f6e5d",
+      "integration_blob": "0872f1851ef425a323725bc8cc05ebb1d16f6e5d"
+    },
+    {
+      "path": "sif/src/Service/GiftEnrollmentStager.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "bb770e60218e76ad4560a6183445a3debe7f768c",
+      "integration_blob": "bb770e60218e76ad4560a6183445a3debe7f768c"
+    },
+    {
+      "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "43a0ed6b58469c1e479f5084f8242f8f574dc4c3",
+      "integration_blob": "43a0ed6b58469c1e479f5084f8242f8f574dc4c3"
+    },
+    {
+      "path": "sif/src/Service/GiftRedemptionService.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "860f5bf7fb5a36fcc61546b7d57795df482cadd1",
+      "integration_blob": "860f5bf7fb5a36fcc61546b7d57795df482cadd1"
+    },
+    {
+      "path": "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "8fe21efa60afbe629687d95433d0e3c71f1ab980",
+      "integration_blob": "8fe21efa60afbe629687d95433d0e3c71f1ab980"
+    },
+    {
+      "path": "sif/src/Service/ManualCourseInvoiceService.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "0870e76d74e18598eedef618ee60d08a3cdb12d1",
+      "integration_blob": "0870e76d74e18598eedef618ee60d08a3cdb12d1"
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseInvoiceService.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "bf3995362304b3b6d51284ca6c99ae6f32f6214a",
+      "integration_blob": "bf3995362304b3b6d51284ca6c99ae6f32f6214a"
+    },
+    {
+      "path": "sif/src/Service/TemporalCourseDiscountOverrideGuard.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "e3fddd85e1bd33f0a5b63932cad52afec6c931a5",
+      "integration_blob": "e3fddd85e1bd33f0a5b63932cad52afec6c931a5"
+    },
+    {
+      "path": "sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "ae20fe6b2472affa0a823ba5fca2032e2852843b",
+      "integration_blob": "ae20fe6b2472affa0a823ba5fca2032e2852843b"
+    },
+    {
+      "path": "sif/src/Service/TemporalCourseManualAmountGuard.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "43584eea62326e2d35e68435165148804d631f58",
+      "integration_blob": "43584eea62326e2d35e68435165148804d631f58"
+    },
+    {
+      "path": "sif/tests/Integration/GiftEnrollmentStagerTest.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "2241cae00fb355c20b3a72db0d8bd3299c3c88c9",
+      "integration_blob": "2241cae00fb355c20b3a72db0d8bd3299c3c88c9"
+    },
+    {
+      "path": "sif/tests/Integration/GiftRedemptionConcurrencyTest.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "e615f155424b341e46d1ff03e25e50d819626152",
+      "integration_blob": "e615f155424b341e46d1ff03e25e50d819626152"
+    },
+    {
+      "path": "sif/tests/Integration/GiftRedemptionServiceTest.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "04213c7e1faf039ea488e96f735ea9398abf832a",
+      "integration_blob": "04213c7e1faf039ea488e96f735ea9398abf832a"
+    },
+    {
+      "path": "sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "393e87de33c796d3ce10db6f9b9328b15bab495c",
+      "integration_blob": "393e87de33c796d3ce10db6f9b9328b15bab495c"
+    },
+    {
+      "path": "sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "a08f58d7562e3f98fe35e11a58f89d5979092831",
+      "integration_blob": "a08f58d7562e3f98fe35e11a58f89d5979092831"
+    },
+    {
+      "path": "sif/tests/Offline/Uc020cStackedLedgerCoverageRegressionOfflineTest.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "93f60f001e6d9a70e3de9370594193cfd65a2241",
+      "integration_blob": "93f60f001e6d9a70e3de9370594193cfd65a2241"
+    },
+    {
+      "path": "sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "fb86694db72b7137b8c9ba4e4b034e644e2730a9",
+      "integration_blob": "fb86694db72b7137b8c9ba4e4b034e644e2730a9"
+    },
+    {
+      "path": "sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "1286ea72dbf142d22cc9bde64d9f9047425125c2",
+      "integration_blob": "1286ea72dbf142d22cc9bde64d9f9047425125c2"
+    },
+    {
+      "path": "sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "1dd0f026d409d783d50b61c94d2a881f7e6fcf78",
+      "integration_blob": "1dd0f026d409d783d50b61c94d2a881f7e6fcf78"
+    },
+    {
+      "path": "sif/tests/run-uc117-audit-cli-synthetic-test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "d841e7284840627de35aab573c934814ac952477",
+      "integration_blob": "d841e7284840627de35aab573c934814ac952477"
+    },
+    {
+      "path": "sif/tests/run-uc117-canonical-gift-fixture-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "208a7ec46b1a7b5d815d99b03368df8454618453",
+      "integration_blob": "208a7ec46b1a7b5d815d99b03368df8454618453"
+    },
+    {
+      "path": "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "960b9d22dae9867c3eb7dcdc4181fc16bcecb945",
+      "integration_blob": "960b9d22dae9867c3eb7dcdc4181fc16bcecb945"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-claim-cas-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "7c0524f1bb59bb63682ed4870b8f671b17744c1d",
+      "integration_blob": "7c0524f1bb59bb63682ed4870b8f671b17744c1d"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-cross-key-replay-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "a1d24d7045454aaf26e9a3bd7e12a5c440b41ea5",
+      "integration_blob": "a1d24d7045454aaf26e9a3bd7e12a5c440b41ea5"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-integration-mysql.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "9caa88a4b083d8d2a690f2d08417e8f7ab04fd0b",
+      "integration_blob": "9caa88a4b083d8d2a690f2d08417e8f7ab04fd0b"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issue-preview-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "baefd63125b342e809c695c1f64c08147214e114",
+      "integration_blob": "baefd63125b342e809c695c1f64c08147214e114"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issue-pure-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "39ad651b17e10d3fa65253eba8a0b85091b46bd8",
+      "integration_blob": "39ad651b17e10d3fa65253eba8a0b85091b46bd8"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issue-replay-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "93945caf30776f0f038911bbd83a1fec08416a53",
+      "integration_blob": "93945caf30776f0f038911bbd83a1fec08416a53"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issuer-replay-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "627f8cb35f28be6eb1e76d0981751fb18944ac9b",
+      "integration_blob": "627f8cb35f28be6eb1e76d0981751fb18944ac9b"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-mysql-gate-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "83e94d0bacb3332bb9da8bf3e952d2ad80cfbc62",
+      "integration_blob": "83e94d0bacb3332bb9da8bf3e952d2ad80cfbc62"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-reclaim-holder-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "e0d78c05c953bed3b25cf057c9302d5185de9e47",
+      "integration_blob": "e0d78c05c953bed3b25cf057c9302d5185de9e47"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-replay-evidence-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093",
+      "integration_blob": "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-replay-wiring-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "519ebf80169ff4bcf38f0a486168b9fe7ea06495",
+      "integration_blob": "519ebf80169ff4bcf38f0a486168b9fe7ea06495"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-reservation-proof-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "5dca1208b55423391a53332267004df125c7e155",
+      "integration_blob": "5dca1208b55423391a53332267004df125c7e155"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-transition-guard-no-db.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "98debaf0734bb3e1f85139b8f02a2627dd0135d2",
+      "integration_blob": "98debaf0734bb3e1f85139b8f02a2627dd0135d2"
+    },
+    {
+      "path": "sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "5961c55686bd8b34c5a3bd9ac688b8c3fc5cc3d4",
+      "integration_blob": "5961c55686bd8b34c5a3bd9ac688b8c3fc5cc3d4"
+    },
+    {
+      "path": "sif/tests/Support/CanonicalGiftEventFixture.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "92a923ab42fb9274ce38d6d2f55dd865a9c6e983",
+      "integration_blob": "92a923ab42fb9274ce38d6d2f55dd865a9c6e983"
+    },
+    {
+      "path": "sif/tests/uc117_frozen_discount_offline_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "f97d2f7d006d251f2285ec7c4e75c8ba882d23cc",
+      "integration_blob": "f97d2f7d006d251f2285ec7c4e75c8ba882d23cc"
+    },
+    {
+      "path": "sif/tests/uc117_gift_replay_wiring_contract.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "910a13b7fe0c8dd14afcf7e8fede279422d5a613",
+      "integration_blob": "910a13b7fe0c8dd14afcf7e8fede279422d5a613"
+    },
+    {
+      "path": "sif/tests/uc117_gift_transition_wiring_contract.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "a9990aa4cf878a09db3d09e8902896f8eaf6e2ef",
+      "integration_blob": "a9990aa4cf878a09db3d09e8902896f8eaf6e2ef"
+    },
+    {
+      "path": "sif/tests/uc117_offline_workflow_contract.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "a5151a9d168f42d5f9b99f0465b9dc3c40ae9b5e",
+      "integration_blob": "a5151a9d168f42d5f9b99f0465b9dc3c40ae9b5e"
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "1268f890a1018eb9e694fc6420eb4a186c57c9d9",
+      "integration_blob": "1268f890a1018eb9e694fc6420eb4a186c57c9d9"
+    },
+    {
+      "path": "web/ajax/obtenirCodisPromo.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "ba7e2623c9902dd76aa278206a1a19b9f6e44c21",
+      "integration_blob": "ba7e2623c9902dd76aa278206a1a19b9f6e44c21"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_course_enrollment_temporal_snapshot.sql",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "1e0ce92989ea027ea77a4f159c50121164cd029e",
+      "integration_blob": "1e0ce92989ea027ea77a4f159c50121164cd029e"
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "72212cbd86505220dc601f417a4c897b59927be9",
+      "integration_blob": "72212cbd86505220dc601f417a4c897b59927be9"
+    },
+    {
+      "path": "web/database/migrations/2026_10_17_course_enrollment_temporal_immutability.sql",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "22d9b90a2153ff644705e50464af8844689b319c",
+      "integration_blob": "22d9b90a2153ff644705e50464af8844689b319c"
+    },
+    {
+      "path": "web/inc/CoursePromotionClaimAudit.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "a05a348830bf186e01ba5294537f2193bb1cc82b",
+      "integration_blob": "a05a348830bf186e01ba5294537f2193bb1cc82b"
+    },
+    {
+      "path": "web/inc/CoursePromotionClaimFingerprint.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "133cccc06099b726816b802cb5e5f01d4801b94d",
+      "integration_blob": "133cccc06099b726816b802cb5e5f01d4801b94d"
+    },
+    {
+      "path": "web/inc/CoursePromotionMailDescription.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "cb129abf22014b3857dadae6de76ac12a4f86edf",
+      "integration_blob": "cb129abf22014b3857dadae6de76ac12a4f86edf"
+    },
+    {
+      "path": "web/inc/CoursePromotionSequentialQuote.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "f6741feec6675bfd846b310fa14b742205ae68d6",
+      "integration_blob": "f6741feec6675bfd846b310fa14b742205ae68d6"
+    },
+    {
+      "path": "web/inc/CourseRegistrationDevActivation.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "2162de8109bf4096112dc798bf18289e35ca23fc",
+      "integration_blob": "2162de8109bf4096112dc798bf18289e35ca23fc"
+    },
+    {
+      "path": "web/inc/CourseRegistrationPriceGuard.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "a93838b21c45f6adc4bb965477bf85d80811e935",
+      "integration_blob": "a93838b21c45f6adc4bb965477bf85d80811e935"
+    },
+    {
+      "path": "web/inc/CourseRegistrationPromotionGuard.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "3f63dd1a2c557a8f050d2071b1fc4150a71a26e4",
+      "integration_blob": "3f63dd1a2c557a8f050d2071b1fc4150a71a26e4"
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionAccumulationPolicy.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "54269abcc42910353d94759badba242317180fa2",
+      "integration_blob": "54269abcc42910353d94759badba242317180fa2"
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionEnrollment.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "0c9bc9b3823daffde7fdb8b9d9ea383bb176a1eb",
+      "integration_blob": "0c9bc9b3823daffde7fdb8b9d9ea383bb176a1eb"
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionProof.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "6bd0a3ec2954b480bf28404fa54d1c6e6ff07178",
+      "integration_blob": "6bd0a3ec2954b480bf28404fa54d1c6e6ff07178"
+    },
+    {
+      "path": "web/inc/CourseTemporalStackedEvidence.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "57aa2b7fb892fb852dd2537c0bfde8e5d47cc498",
+      "integration_blob": "57aa2b7fb892fb852dd2537c0bfde8e5d47cc498"
+    },
+    {
+      "path": "web/inc/CourseTemporalStackedSnapshotEnrollment.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "4c668196e4bc9cb18856a83fe5e0d9e2ad1acb06",
+      "integration_blob": "4c668196e4bc9cb18856a83fe5e0d9e2ad1acb06"
+    },
+    {
+      "path": "web/inc/development-php-process.environment.example.txt",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "b4f875b8ceccccff618bf25948934b38856f3826",
+      "integration_blob": "b4f875b8ceccccff618bf25948934b38856f3826"
+    },
+    {
+      "path": "web/inc/MeetingPromotionPreview.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "341fb01574170b2dfed72e61010948508168ccde",
+      "integration_blob": "341fb01574170b2dfed72e61010948508168ccde"
+    },
+    {
+      "path": "web/inc/PersonalPromotionPreview.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "9716be157fc9d48aef69172344ab796a247d53e0",
+      "integration_blob": "9716be157fc9d48aef69172344ab796a247d53e0"
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "2f8c1bd5be225e574118599c4647136548a604e2",
+      "integration_blob": "2f8c1bd5be225e574118599c4647136548a604e2"
+    },
+    {
+      "path": "web/templates/inscripcions/enviamentInscripcioCurt.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "5a0f25dcd5da399aa3268a13b883e31e8b030350",
+      "integration_blob": "5a0f25dcd5da399aa3268a13b883e31e8b030350"
+    },
+    {
+      "path": "web/tests/course_registration_promotion_mysql_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "2e23832a25fb4749d83a9bd7c77145cab800f327",
+      "integration_blob": "2e23832a25fb4749d83a9bd7c77145cab800f327"
+    },
+    {
+      "path": "web/tests/run-uc020d-pure.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "fcedb51361517377cfe5fb35ac47d9bd39ed8637",
+      "integration_blob": "fcedb51361517377cfe5fb35ac47d9bd39ed8637"
+    },
+    {
+      "path": "web/tests/uc020c_sequential_quote_offline_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "030a10e1f75d6be1e3bb9bcb72f79c6c14768f00",
+      "integration_blob": "030a10e1f75d6be1e3bb9bcb72f79c6c14768f00"
+    },
+    {
+      "path": "web/tests/uc020c_stacked_fiscal_route_contract_test.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "4683b70c3b72e97aad9d351a466727632d503e10",
+      "integration_blob": "4683b70c3b72e97aad9d351a466727632d503e10"
+    },
+    {
+      "path": "web/tests/uc020c_stacked_writer_mysqli_offline_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "856c10a5e09f5e9f8f17f8971f377e2cba6baa67",
+      "integration_blob": "856c10a5e09f5e9f8f17f8971f377e2cba6baa67"
+    },
+    {
+      "path": "web/tests/uc020cd_browser_quote_synthetic_test.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "31d6e728606468788ec31cffaab420ac1ad129fe",
+      "integration_blob": "31d6e728606468788ec31cffaab420ac1ad129fe"
+    },
+    {
+      "path": "web/tests/uc020cd_end_to_end_source_contract_test.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "52c6b46547fca5160680ba944c7110776a9efcf2",
+      "integration_blob": "52c6b46547fca5160680ba944c7110776a9efcf2"
+    },
+    {
+      "path": "web/tests/uc020cd_stacked_claim_mysqli_offline_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "4e2c47b79b9b8fd5bca8416b140224856cef0702",
+      "integration_blob": "4e2c47b79b9b8fd5bca8416b140224856cef0702"
+    },
+    {
+      "path": "web/tests/uc020d_atomic_coupon_fingerprint_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "f0fc8e3d2bd260f8ecb354ebcf02123058ff561f",
+      "integration_blob": "f0fc8e3d2bd260f8ecb354ebcf02123058ff561f"
+    },
+    {
+      "path": "web/tests/uc020d_base_tariff_proof_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "27746b476271a80cff94d502fb5b6c6be0922134",
+      "integration_blob": "27746b476271a80cff94d502fb5b6c6be0922134"
+    },
+    {
+      "path": "web/tests/uc020d_base_tariff_wiring_contract_test.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "3866020d2e3a1bb99c4afad3f1d3fcad7e62d2c4",
+      "integration_blob": "3866020d2e3a1bb99c4afad3f1d3fcad7e62d2c4"
+    },
+    {
+      "path": "web/tests/uc020d_canonical_coupon_code_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "3aa83564f9355c0643908d0594397b65c2995b71",
+      "integration_blob": "3aa83564f9355c0643908d0594397b65c2995b71"
+    },
+    {
+      "path": "web/tests/uc020d_claim_two_connections_mysql_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "7401565f3534e1a90ddb210e04753448d7ffcbfd",
+      "integration_blob": "7401565f3534e1a90ddb210e04753448d7ffcbfd"
+    },
+    {
+      "path": "web/tests/uc020d_course_binding_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "9088e065eb6927d2c687acc4674fe7bcfcf57427",
+      "integration_blob": "9088e065eb6927d2c687acc4674fe7bcfcf57427"
+    },
+    {
+      "path": "web/tests/uc020d_course_engine_preflight_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "4f49c22deb9b70590d25dd1a0fffe130594564bd",
+      "integration_blob": "4f49c22deb9b70590d25dd1a0fffe130594564bd"
+    },
+    {
+      "path": "web/tests/uc020d_main_forwardport_contract_test.cjs",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "39eeddb50c46e8ea609fdf381ffa1b7b890998c3",
+      "integration_blob": "39eeddb50c46e8ea609fdf381ffa1b7b890998c3"
+    },
+    {
+      "path": "web/tests/uc020d_meeting_canonical_scope_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "f5a2285dc374d6c8cb85fd7e03042c24a6a9d5be",
+      "integration_blob": "f5a2285dc374d6c8cb85fd7e03042c24a6a9d5be"
+    },
+    {
+      "path": "web/tests/uc020d_meeting_claim_guard_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "52232a7dc4534f9342d0bf76a62eb771cac1f26f",
+      "integration_blob": "52232a7dc4534f9342d0bf76a62eb771cac1f26f"
+    },
+    {
+      "path": "web/tests/uc020d_meeting_endpoint_offline_mock_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "c7021c4da43a67a1277b004739ce00a6cf6da1fa",
+      "integration_blob": "c7021c4da43a67a1277b004739ce00a6cf6da1fa"
+    },
+    {
+      "path": "web/tests/uc020d_meeting_madrid_clock_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "4b814307487fbc3c96003dac468cb7d511198db6",
+      "integration_blob": "4b814307487fbc3c96003dac468cb7d511198db6"
+    },
+    {
+      "path": "web/tests/uc020d_mysql_isolation_policy_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "c601ee52ae70498104e8da5f103b792b4dea77e7",
+      "integration_blob": "c601ee52ae70498104e8da5f103b792b4dea77e7"
+    },
+    {
+      "path": "web/tests/uc020d_pricing_rollback_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "7c16f302a1dcf2b8e02df0eaa4587a8ca0b8bfa3",
+      "integration_blob": "7c16f302a1dcf2b8e02df0eaa4587a8ca0b8bfa3"
+    },
+    {
+      "path": "web/tests/uc020d_promotion_email_template_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "c5736dff705075a43963737bae4ff15f158a3ad2",
+      "integration_blob": "c5736dff705075a43963737bae4ff15f158a3ad2"
+    },
+    {
+      "path": "web/tests/uc020d_promotion_input_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "875901bdc4e7b130b383cfe8289ffac2c08a37f8",
+      "integration_blob": "875901bdc4e7b130b383cfe8289ffac2c08a37f8"
+    },
+    {
+      "path": "web/tests/uc020d_promotion_mail_description_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "6d90db4bf3db9da6d8516056a81f19fc3fb4a11b",
+      "integration_blob": "6d90db4bf3db9da6d8516056a81f19fc3fb4a11b"
+    },
+    {
+      "path": "web/tests/uc020d_single_coupon_acum_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "33b36e6cb629853e843211900b2a361b3dfcf216",
+      "integration_blob": "33b36e6cb629853e843211900b2a361b3dfcf216"
+    },
+    {
+      "path": "web/tests/uc020d_snapshot_provenance_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "582cbcf0934957996cb86b5900de0fa4662b454a",
+      "integration_blob": "582cbcf0934957996cb86b5900de0fa4662b454a"
+    },
+    {
+      "path": "web/tests/uc020d_snapshot_readiness_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "9f6a7606655a7011cefb2ea1ce664537a7977963",
+      "integration_blob": "9f6a7606655a7011cefb2ea1ce664537a7977963"
+    },
+    {
+      "path": "web/tests/uc020d_timestamp_zone_model_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "8c1cd31efeb3b55ffcafb13b973cf8035f8ab587",
+      "integration_blob": "8c1cd31efeb3b55ffcafb13b973cf8035f8ab587"
+    },
+    {
+      "path": "web/tests/uc020d_unique_promotion_note_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "889ad1d2c39bde56504dcf38250459310815a7c5",
+      "integration_blob": "889ad1d2c39bde56504dcf38250459310815a7c5"
+    },
+    {
+      "path": "web/tests/uc020d_zero_net_checkout_gate_pure_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1097,
+      "source_blob": "e5ca6a9bba07933a1e33d825aab5283a2d0d1eb2",
+      "integration_blob": "e5ca6a9bba07933a1e33d825aab5283a2d0d1eb2"
+    },
+    {
+      "path": "web/tests/uc117_personal_preview_endpoint_simulated_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "ad24971530b3597f5590254541741ab766567e13",
+      "integration_blob": "ad24971530b3597f5590254541741ab766567e13"
+    },
+    {
+      "path": "web/tests/uc117_personal_promotion_preview_test.php",
+      "classification": "PROMOGUT - blob exacte",
+      "source_pr": 1092,
+      "source_blob": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+      "integration_blob": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8"
+    }
+  ]
+}

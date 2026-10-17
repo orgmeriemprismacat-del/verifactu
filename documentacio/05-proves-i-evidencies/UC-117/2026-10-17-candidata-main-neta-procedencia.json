@@ -1,0 +1,467 @@
+{
+  "version": 1,
+  "uc": "UC-117",
+  "date": "2026-10-17",
+  "main_base": "999286dba23351ee60692858e8bd337fc643520b",
+  "main_tree": "9fd2caa008cdc5f902a46f1f1a637d2f857496f5",
+  "source_pr": 1113,
+  "source_sha": "994d37be3e651a6b43b63577878f6a241875cfcc",
+  "source_tree": "676becc2163010e8bff2c0c2d96469e0cd0e48a0",
+  "target_branch": "integration/uc117-main-clean-20261017",
+  "branch_parent": "999286dba23351ee60692858e8bd337fc643520b",
+  "selective": true,
+  "new_source_files": [
+    {
+      "path": ".github/workflows/uc117-entitlement-ledger-offline.yml",
+      "blob": "4611af6228f7432e8868bf6251dba2507d50d0b2",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": ".github/workflows/uc117-personal-preview-acum.yml",
+      "blob": "9721e3ea420719811fad4d86239ce4d461313077",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": ".github/workflows/uc117-uc020cd-composed-offline.yml",
+      "blob": "7c6c6d25d3a9e04dc6f0db68c75f488bfb1943d8",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/14-preview-personal-acum1-2026-10-17.md",
+      "blob": "da50c5bd73970e030892b88f195a04813cf50b62",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/15-consolidacio-selectiva-main-2026-10-17.md",
+      "blob": "e7717c15e50efad4a5a9dde58e127fa169c5b985",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/16-issue-gift-immutable-original-2026-10-17.md",
+      "blob": "c41bb522942f9992f74b17b9419219523b83715b",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/17-fixtures-gift-i-contracte-ci-2026-10-17.md",
+      "blob": "21b960274a7f8ff386f4a3a811b7b6e7831ea17d",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/18-preview-gift-i-auditoria-cadena-2026-10-17.md",
+      "blob": "9cca26b7765bc5972322dddccc11db3443c42248",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/19-guard-release-audit-reason-2026-10-17.md",
+      "blob": "e84c60fe59c8d52caf0c30102361f99b544b122e",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/21-integracio-1092-1097-main-2026-10-17.md",
+      "blob": "18580e2ce0c1010414fa3ba4e9181b7e10d39b54",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/22-reauditoria-postmerge-1097-2026-10-17.md",
+      "blob": "d6365803797601df2d2c2f045cf5bbe6006d5a2e",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/23-consolidacio-post-main-5e201-2026-10-17.md",
+      "blob": "f107271fa6d3768664b3af5313e86475ec23dddf",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/24-revalidacio-main-i-sincronitzacio-selectiva-2026-10-17.md",
+      "blob": "53ea1dbcbd62f8b417046d2b762163f6d1da126b",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/README.md",
+      "blob": "4dd0943c72263d351f2d06b986f377d88c8b5838",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-gift-fixture-scoped-evidence.json",
+      "blob": "5bbd9d4ffd4a5042e54e4ab28b24eeb4c26e3e22",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-gift-preview-event-chain-evidence.json",
+      "blob": "67358ab083ac865c4b2722b16dfdd71e9e71fb77",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-integracio-1092-1097-procedencia.json",
+      "blob": "68f84a3d5fa6a2ca344ae595819c16addd9fafc7",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-main-5e201-forward-sync-evidencia.json",
+      "blob": "ec849a961ab9e8f48b7a16a8246132101de65277",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-main-forwardport-source-map.json",
+      "blob": "9d58661ed4ea80ebfd158cb003380b2ebfa32111",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-original-gift-issue-evidence.json",
+      "blob": "b00b05058c9abe18252d2bdf6f3e9f3ba4bc8803",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-php-native-blobs-53-pass.json",
+      "blob": "08e09555de135a9eff9b0ac61c129e8da9b99383",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-preview-personal-acum1-offline.json",
+      "blob": "8ded6596ce76b7784563ed86957b342c91d627ac",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-reauditoria-postmerge-1097-procedencia.json",
+      "blob": "9a2542d6ceb7671d7d494639e8017b08d5dd2566",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-revalidacio-main-sincronitzacio.json",
+      "blob": "b3d141a718c6112a4621b246f430af8cb47389f8",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/config/uc117-pay-manifest-overlay.json",
+      "blob": "46192bdfbc3e90dd28e1ca6a67e72ae333dc620a",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/scripts/audit-uc117-entitlement-lifecycle.php",
+      "blob": "279b8525c7d9538f663ac59b2a7fc5cf55302813",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/scripts/compose-uc117-pay-manifest.cjs",
+      "blob": "574e33c3978f09b6318e97f4779f990f1103ecc2",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/src/Domain/CommercialEntitlementReplayEvidence.php",
+      "blob": "31794d45862d7d6f6cc5ad5e10ddd37f86387f8c",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/src/Domain/GiftEntitlementTransitionGuard.php",
+      "blob": "8651eab1e05899b82a0d493e1b5fa251c1b1a53a",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/src/Service/CommercialEntitlementLifecycleAudit.php",
+      "blob": "0872f1851ef425a323725bc8cc05ebb1d16f6e5d",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/Support/CanonicalGiftEventFixture.php",
+      "blob": "92a923ab42fb9274ce38d6d2f55dd865a9c6e983",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-audit-cli-synthetic-test.php",
+      "blob": "d841e7284840627de35aab573c934814ac952477",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-canonical-gift-fixture-no-db.php",
+      "blob": "208a7ec46b1a7b5d815d99b03368df8454618453",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php",
+      "blob": "960b9d22dae9867c3eb7dcdc4181fc16bcecb945",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-claim-cas-no-db.php",
+      "blob": "7c0524f1bb59bb63682ed4870b8f671b17744c1d",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-cross-key-replay-no-db.php",
+      "blob": "a1d24d7045454aaf26e9a3bd7e12a5c440b41ea5",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-integration-mysql.php",
+      "blob": "9caa88a4b083d8d2a690f2d08417e8f7ab04fd0b",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issue-preview-no-db.php",
+      "blob": "baefd63125b342e809c695c1f64c08147214e114",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issue-pure-no-db.php",
+      "blob": "39ad651b17e10d3fa65253eba8a0b85091b46bd8",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issue-replay-no-db.php",
+      "blob": "93945caf30776f0f038911bbd83a1fec08416a53",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issuer-replay-no-db.php",
+      "blob": "627f8cb35f28be6eb1e76d0981751fb18944ac9b",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-mysql-gate-no-db.php",
+      "blob": "83e94d0bacb3332bb9da8bf3e952d2ad80cfbc62",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-reclaim-holder-no-db.php",
+      "blob": "e0d78c05c953bed3b25cf057c9302d5185de9e47",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-replay-evidence-no-db.php",
+      "blob": "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-replay-wiring-no-db.php",
+      "blob": "519ebf80169ff4bcf38f0a486168b9fe7ea06495",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-reservation-proof-no-db.php",
+      "blob": "5dca1208b55423391a53332267004df125c7e155",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-transition-guard-no-db.php",
+      "blob": "98debaf0734bb3e1f85139b8f02a2627dd0135d2",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs",
+      "blob": "5961c55686bd8b34c5a3bd9ac688b8c3fc5cc3d4",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/uc117_frozen_discount_offline_test.php",
+      "blob": "f97d2f7d006d251f2285ec7c4e75c8ba882d23cc",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/uc117_gift_replay_wiring_contract.cjs",
+      "blob": "910a13b7fe0c8dd14afcf7e8fede279422d5a613",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/uc117_gift_transition_wiring_contract.cjs",
+      "blob": "a9990aa4cf878a09db3d09e8902896f8eaf6e2ef",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/uc117_offline_workflow_contract.cjs",
+      "blob": "a5151a9d168f42d5f9b99f0465b9dc3c40ae9b5e",
+      "status": "NEW_FROM_1113"
+    },
+    {
+      "path": "sif/tests/uc117_uc020cd_manifest_union_gate.cjs",
+      "blob": "9cc4567223f8bc1f458f3932d6012315ec02e71d",
+      "status": "NEW_FROM_1113"
+    }
+  ],
+  "changed_source_files": [
+    {
+      "path": "sif/src/Repository/CommercialEntitlementRepository.php",
+      "blob_from_main": "89741eb98c3ac42772ae2b216327f2d874304e96",
+      "blob_from_candidate": "1deeb4f6515f8a33443f79f66750e085686b5b4a",
+      "status": "ADAPTED_OWNED_UC117"
+    },
+    {
+      "path": "sif/src/Service/GiftEnrollmentStager.php",
+      "blob_from_main": "dab64da8e39f2642aefa78f4c774841f139f0fba",
+      "blob_from_candidate": "bb770e60218e76ad4560a6183445a3debe7f768c",
+      "status": "ADAPTED_OWNED_UC117"
+    },
+    {
+      "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+      "blob_from_main": "8d8fc353af6fb03258af77d32f2c23b5388caf03",
+      "blob_from_candidate": "43a0ed6b58469c1e479f5084f8242f8f574dc4c3",
+      "status": "ADAPTED_OWNED_UC117"
+    },
+    {
+      "path": "sif/src/Service/GiftRedemptionService.php",
+      "blob_from_main": "7b23317269398470a5cf314e111138d248f8f7fa",
+      "blob_from_candidate": "860f5bf7fb5a36fcc61546b7d57795df482cadd1",
+      "status": "ADAPTED_OWNED_UC117"
+    },
+    {
+      "path": "sif/tests/Integration/GiftEnrollmentStagerTest.php",
+      "blob_from_main": "9df47dc3feffb24e9195bdd67f2312333a22eb72",
+      "blob_from_candidate": "2241cae00fb355c20b3a72db0d8bd3299c3c88c9",
+      "status": "ADAPTED_OWNED_UC117"
+    },
+    {
+      "path": "sif/tests/Integration/GiftRedemptionConcurrencyTest.php",
+      "blob_from_main": "1cad95b977762447b3f0c67479fff26ac9e6fea8",
+      "blob_from_candidate": "e615f155424b341e46d1ff03e25e50d819626152",
+      "status": "ADAPTED_OWNED_UC117"
+    },
+    {
+      "path": "sif/tests/Integration/GiftRedemptionServiceTest.php",
+      "blob_from_main": "73a23af5cd32504055bdef38ef70ab9b4bf8f3a1",
+      "blob_from_candidate": "04213c7e1faf039ea488e96f735ea9398abf832a",
+      "status": "ADAPTED_OWNED_UC117"
+    },
+    {
+      "path": "web/inc/PersonalPromotionPreview.php",
+      "blob_from_main": "4920c1e78f6022916cca0e6afdea6553ae3a1a31",
+      "blob_from_candidate": "9716be157fc9d48aef69172344ab796a247d53e0",
+      "status": "ADAPTED_OWNED_UC117"
+    },
+    {
+      "path": "web/tests/uc117_personal_preview_endpoint_simulated_test.php",
+      "blob_from_main": "8733eeaa821dd6d973b9c2690df6334d0968f4a8",
+      "blob_from_candidate": "ad24971530b3597f5590254541741ab766567e13",
+      "status": "ADAPTED_OWNED_UC117"
+    },
+    {
+      "path": "web/tests/uc117_personal_promotion_preview_test.php",
+      "blob_from_main": "ba8a570812faac3139dfdcd49acaf700b8203920",
+      "blob_from_candidate": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+      "status": "ADAPTED_OWNED_UC117"
+    }
+  ],
+  "divergent_main_preserved": [
+    {
+      "path": ".github/workflows/uc106-verified-campus-binding-no-db.yml",
+      "sha_main": "832ee08e9d8a8965f7f44e5e1d0f76b309673d3e",
+      "sha_old_candidate": "8f7c9b85f1b298364c96a6f3d6eedf9288cd4c2e"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-106/README.md",
+      "sha_main": "0ed431377e4c19f962682f7e07513d406a95f604",
+      "sha_old_candidate": "c279e0ec66296038fde187dc718093d3217ccfb2"
+    },
+    {
+      "path": "intranet-alumne/README.md",
+      "sha_main": "c4abb78855bcb6ee2d21edea949038f6e37b0f16",
+      "sha_old_candidate": "c05b5f0022f3daf59a2fde9b998f3af83026cfe8"
+    },
+    {
+      "path": "intranet-alumne/ajax/cursos/contextPagament.php",
+      "sha_main": "b63d765ce03d22e1d239ee88374001c7da02571e",
+      "sha_old_candidate": "bbcd9433ae52645f2f5c028ee8ffda6460aca8f1"
+    },
+    {
+      "path": "intranet-alumne/ajax/cursos/obtenirUrlPagament.php",
+      "sha_main": "64fff87730369ba18878f3643460ef75848f8a20",
+      "sha_old_candidate": "1159b059526c1476b5c43b08cc742d832fd254f4"
+    },
+    {
+      "path": "intranet-alumne/config/uc106-channel-module.json",
+      "sha_main": "f3a1c3a3f9b18fb06e9e6a3f2ca6e00770fb590f",
+      "sha_old_candidate": "f4aa9a66ed59b0ab6aea473db699dd29c4889071"
+    },
+    {
+      "path": "intranet-alumne/pagaments-cursos.php",
+      "sha_main": "77e7de4208afb2283332f4d2e4163c65b9fb2221",
+      "sha_old_candidate": "b78589c6d877e1f2602d3aaa1d5e9b6c8675f8c0"
+    },
+    {
+      "path": "intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py",
+      "sha_main": "fddfae0a45ebfdf73f6e6d8ef34e06ce6d5e9349",
+      "sha_old_candidate": "611d1875fc08665eb72a8134ccb7663cee74a4ed"
+    },
+    {
+      "path": "intranet/README.md",
+      "sha_main": "cf36fc05138bb63865792e3f166c7d88287d907f",
+      "sha_old_candidate": "959e0d92bc1ae140bc572718ea28d99f87f89789"
+    },
+    {
+      "path": "intranet/enllac-pagament-curs.php",
+      "sha_main": "fc61c0e8789156b9cb7235eae79611f5a1030b6c",
+      "sha_old_candidate": "8ec241521983850c0087dbda8da491d16227ec5d"
+    },
+    {
+      "path": "intranet/tests/uc106_secretary_entrypoint_boundary_test.py",
+      "sha_main": "1a65bc9e1aab1eabf74366944a33d8c9e51943a6",
+      "sha_old_candidate": "3603f64120d13753ae90b7075a9cdde3688f8155"
+    },
+    {
+      "path": "web/tests/uc106_verified_binding_contract_test.cjs",
+      "sha_main": "da3ab6036d53064aba9c1d3be23eea4935617ec2",
+      "sha_old_candidate": "c207b5f28b3d1b420d1934e33c17987d8593ffc9"
+    }
+  ],
+  "main_only_preserved": [
+    {
+      "path": "documentacio/04-casos-us/UC-106/33-symlink-php-privat-i-preflight-secretaria-2026-10-17.md",
+      "sha_main": "e270230d5a537fd27c0560a69f06a165e932c8d5"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-106/2026-10-17-private-php-targets-secretary-preflight.json",
+      "sha_main": "1d575e2d6ad6c82d13e5463c5fba8f82219deaa1"
+    },
+    {
+      "path": "intranet/scripts/uc106-secretary-preflight.php",
+      "sha_main": "2f2211eb9741183594966b7dec63437123aa10df"
+    },
+    {
+      "path": "intranet/tests/uc106-secretary-preflight-filesystem-no-db.php",
+      "sha_main": "5c4000bc9dc5bf914ed9a66bc2aa80c9ce9d1d0f"
+    },
+    {
+      "path": "intranet/tests/uc106-secretary-preflight-no-db.php",
+      "sha_main": "ef5d1abac9a6d892aee10836bf98b47dba5ff855"
+    },
+    {
+      "path": "intranet/tests/uc106_private_symlink_runtime_test.py",
+      "sha_main": "d74bf0d596073559302055f0bc60849ed4244cac"
+    }
+  ],
+  "manifest": {
+    "main_blob": "63ceaac7b7af98a474d58a39c9fb898f425a3ed4",
+    "prior_candidate_blob": "c011dcabdc46bc7aac22fdb9b78289853c071a8e",
+    "sif_files": 960,
+    "web_files": 124,
+    "web_runtime_files": 673,
+    "added_sif": [
+      "scripts/audit-uc117-entitlement-lifecycle.php",
+      "src/Domain/CommercialEntitlementReplayEvidence.php",
+      "src/Domain/GiftEntitlementTransitionGuard.php",
+      "src/Service/CommercialEntitlementLifecycleAudit.php"
+    ],
+    "misses": 0,
+    "repeats": 0,
+    "insecure": 0
+  },
+  "excluded_prs": [
+    1092,
+    1115,
+    1106,
+    963
+  ],
+  "checks": {
+    "tree_complete": "PASS",
+    "manifest_static": "PASS",
+    "native_php_current_checkout": "NO EXECUTAT",
+    "environment": "NO EXECUTAT"
+  },
+  "operations": {
+    "merged": false,
+    "deployed": false,
+    "ftp": false,
+    "migrations": false,
+    "flags": false,
+    "original_changed": false,
+    "codi_drive_changed": false
+  }
+}

@@ -956,7 +956,11 @@
     "vendor/tfpdf/font/unifont/DejaVuSans.ttf",
     "vendor/tfpdf/font/unifont/DejaVu_LICENSE.txt",
     "vendor/tfpdf/font/unifont/ttfonts.php",
-    "vendor/tfpdf/tfpdf.php"
+    "vendor/tfpdf/tfpdf.php",
+    "scripts/audit-uc117-entitlement-lifecycle.php",
+    "src/Domain/CommercialEntitlementReplayEvidence.php",
+    "src/Domain/GiftEntitlementTransitionGuard.php",
+    "src/Service/CommercialEntitlementLifecycleAudit.php"
   ],
   "webFiles": [
     ".htaccess",

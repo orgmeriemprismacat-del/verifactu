@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "uc": "UC-117",
+  "date": "2026-10-17",
+  "main_at_execution": "2257d198e81bf408697a80a2d7fa8530ca269153",
+  "pr": 1113,
+  "pr_commit_at_execution": "b55d5fd8764481e9bf9345862944d0637b5284ee",
+  "run_kind": "PHP 8.4.24 native offline on six exact Git blobs, in temporary isolated directory / not full checkout",
+  "verification": {
+    "sha_match": 6,
+    "sha_mismatch": 0,
+    "php_lint_pass": 6,
+    "php_lint_fail": 0
+  },
+  "test_runs": [
+    {
+      "command": "php -n web/tests/uc117_personal_promotion_preview_test.php",
+      "status": "PASS",
+      "assertions": 31,
+      "scope": "pure personal preview, ACUM=1, privacy neutral denial and VALID_NOW"
+    },
+    {
+      "command": "php sif/tests/run-uc117-gift-transition-guard-no-db.php",
+      "status": "PASS",
+      "assertions": 22,
+      "scope": "pure GIFT transaction requirement and UTC expiry/rejection and read-only parity",
+      "requirement": "PDO extension, available in default PHP environment"
+    }
+  ],
+  "summary": {
+    "executed_assertions_pass": 53,
+    "executed_assertions_fail": 0,
+    "execution_environment": "PHP CLI 8.4.24, no MySQL"
+  },
+  "non_successful_invocation": {
+    "command": "php -n sif/tests/run-uc117-gift-transition-guard-no-db.php",
+    "outcome": "environment_missing_PDO_class",
+    "meaning": "PHP -n disables configured PDO; reran with normal PHP CLI: 22/22 PASS. Not a failing behavior assertion."
+  },
+  "not_executed": [
+    "full integrated checkout suite PHP/Node",
+    "MySQL two sessions/locks",
+    "HTTP browser and privacy",
+    "SMTP/outbox",
+    "Redsys sandbox",
+    "fiscal ledger invoice PDF QR AEAT",
+    "environment deployment/flags/migration"
+  ],
+  "sources": [
+    {
+      "path": "web/inc/PersonalPromotionPreview.php",
+      "git_blob_sha": "9716be157fc9d48aef69172344ab796a247d53e0",
+      "git_hash_object_local_matches": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "web/tests/uc117_personal_promotion_preview_test.php",
+      "git_blob_sha": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+      "git_hash_object_local_matches": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "git_hash_object_local_matches": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "git_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "git_hash_object_local_matches": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/GiftEntitlementTransitionGuard.php",
+      "git_blob_sha": "8651eab1e05899b82a0d493e1b5fa251c1b1a53a",
+      "git_hash_object_local_matches": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-transition-guard-no-db.php",
+      "git_blob_sha": "98debaf0734bb3e1f85139b8f02a2627dd0135d2",
+      "git_hash_object_local_matches": true,
+      "php_lint": "PASS"
+    }
+  ]
+}
