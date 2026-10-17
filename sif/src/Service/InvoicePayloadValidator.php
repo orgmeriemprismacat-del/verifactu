@@ -60,11 +60,18 @@ final class InvoicePayloadValidator
         }
 
         foreach (['name', 'nif'] as $key) {
-            if (!isset($payload['billing'][$key]) || !is_string($payload['billing'][$key])
-                || trim($payload['billing'][$key]) === '') {
+            if (!isset($payload['billing'][$key])
+                || !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($payload['billing'][$key])) {
                 throw SifException::validation("Missing billing field {$key}");
             }
             $payload['billing'][$key] = trim($payload['billing'][$key]);
+        }
+
+        // Full invoices/rectifications require classified AEAT NIF or IDOtro
+        // before fiscal writes. Unapproved IDOtro issuance fails closed.
+        // F2 (simplified invoice) remains outside this recipient-specific guard.
+        if ($payload['type'] !== 'F2') {
+            FiscalRecipientIdentificationBoundary::assertReadyToIssue($payload['billing']);
         }
 
         if (!is_array($payload['totals'])) {
