@@ -90,6 +90,28 @@ final class PackReturnFiscalProjectionPolicy
             // verify their structure, never compare stale worker values with
             // the current mutable SIF invoice projection.
         }
+        // These scalar projections and worker status are persisted in the
+        // SAME terminal RESULT_JSON as the detailed fiscal_documents. When
+        // present they must describe the identical issued receipt, never a
+        // different visible F1, nonterminal worker or unrelated status.
+        // Historic receipts with no such fields retain the ledger checks above.
+        if (array_key_exists('status', $result) && $result['status'] !== 'PROCESSED') {
+            return false;
+        }
+        if (array_key_exists('num_visible', $result)
+            && (!is_string($result['num_visible'])
+                || !isset($visibleNumbers[$anchor])
+                || $result['num_visible'] !== $visibleNumbers[$anchor])) {
+            return false;
+        }
+        if (array_key_exists('fiscal_status', $result)
+            && (count($rows) !== 1 || !is_array($result['fiscal_status'])
+                || $result['fiscal_status'] !== $rows[0]['status'])) {
+            // The worker only emits a scalar fiscal_status for a SINGLE F1.
+            // It is a snapshot of the same document, not a fresh AEAT query.
+            return false;
+        }
+
         // The worker uses the newly issued invoice as anchor, if any, or
         // the first routed existing F1. It does not choose an arbitrary F1.
         if ((!$present['new_invoice_uuid'] || $result['new_invoice_uuid'] === null)
