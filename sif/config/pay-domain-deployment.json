@@ -1196,6 +1196,7 @@
     "inc/GiftBillingScopeReader.php",
     "inc/GroupBillingConfirmation.php",
     "inc/GroupBillingScopeReader.php",
+    "inc/GroupBillingHandoffPolicy.php",
     "inc/JasomNovicePaymentGate.php",
     "inc/LegacyPaymentToken.php",
     "inc/missatgesError.php",
