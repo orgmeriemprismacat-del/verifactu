@@ -151,6 +151,20 @@ ok(legacyLayout.includes("['development', 'test', 'preproduction']"),
     'nonproduction student shell selects approved environment literals');
 ok(legacyLayout.includes('Uc106StudentShellAuth::authenticated()'),
     'nonproduction shell requires current verified Moodle principal');
+ok(legacyLayout.includes("($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET'")
+   && legacyLayout.includes("http_response_code(405);"),
+   'non-GET standalone requests are denied before bootstrapping Moodle');
+ok(shellModeTest.includes("['POST', 'PUT', 'DELETE', 'HEAD']")
+   && shellModeTest.includes('does not execute Moodle bootstrap'),
+   'real PHP fixture models method refusals before Moodle config');
+ok(layoutTest.includes('A POST/PUT must not bootstrap'),
+   'exact original-to-canonical layout reconstruction covers method guard');
+ok(session.includes("str_starts_with($path, $portalRoot . '/')"),
+   'Moodle bootstrap runtime cannot execute PHP resolving into the public portal');
+ok(sessionBoundaryTest.includes('Symlink resolving into public portal rejected before bootstrap'),
+   'negative PHP fixture covers public config symlink');
+ok(page.includes('Per recuperar un comprovant segur, contacta amb secretaria.'),
+   'UC107 disabled recovery copy directs to Secretary instead of promising autoservice');
 ok(legacyLayout.includes("require __DIR__ . '/../config.php';")
    && legacyLayout.includes("include __DIR__ . '/inc/comprovarSessio.php';"),
     'production preserves the original session gate using anchored paths');
