@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Read-only UC-020b intake guard for an EXISTING pending WEB enrollment.
+ *
+ * This cannot authorize a payment or establish atomicity across WEB/SIF.
+ * At case creation it prevents a phantom, stale or differently priced WEB
+ * enrollment being associated with a new documentary decision. Later phases
+ * MUST repeat checks under the independent payment fence and durable CAS.
+ */
+final class SensitiveDiscountPendingEnrollmentGuard
+{
+    public function __construct(private \PDO $webDb) {}
+
+    public function assertPending(array $operation, string $discountType): void
+    {
+        if ($this->webDb->inTransaction()) {
+            throw SifException::conflict('UC020b pending enrollment reader cannot borrow a transaction.');
+        }
+        $sourceId = $operation['SOURCE_ID'] ?? null;
+        if ((!is_string($sourceId) && !is_int($sourceId))
+            || preg_match('/^[1-9][0-9]{0,9}$/D', (string)$sourceId) !== 1
+            || (int)$sourceId > 2147483647
+            || !in_array($discountType, ['5','6','7','8'], true)
+            || ($operation['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO'
+            || ($operation['CURRENCY'] ?? null) !== 'EUR'
+            || !is_string($operation['PRODUCT_CODE'] ?? null)
+            || trim($operation['PRODUCT_CODE']) === ''
+            || !is_string($operation['PRODUCT_EDITION'] ?? null)
+            || trim($operation['PRODUCT_EDITION']) === ''
+            || !self::empty($operation['UUID_INTENT'] ?? null)
+            || !self::empty($operation['UUID_PAYMENT'] ?? null)
+            || !self::empty($operation['UUID_FACTURA'] ?? null)) {
+            throw SifException::conflict('UC020b SIF pending operation is not eligible for documentary intake.');
+        }
+
+        // SIF_ENV=development is already checked by the internal route;
+        // never use an accidental connection to gestio or a fiscal schema.
+        $schema = $this->one(
+            $this->webDb, 'SELECT DATABASE() AS schema_name', []
+        );
+        if (($schema['schema_name'] ?? null) !== 'web_dev') {
+            throw SifException::unavailable('UC020b intake WEB-DEV database binding not verified.');
+        }
+        $engines = $this->rows(
+            $this->webDb,
+            "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'",
+            []
+        );
+        if (count($engines) !== 1 || !is_array($engines[0])
+            || ($engines[0]['TABLE_NAME'] ?? null) !== 'inscripcions'
+            || strtoupper((string)($engines[0]['ENGINE'] ?? '')) !== 'INNODB') {
+            throw SifException::unavailable('UC020b pending WEB enrollment must use InnoDB.');
+        }
+        $rows = $this->rows(
+            $this->webDb,
+            'SELECT ID, TIPUS_DESC, VALID_DESC, A_PAGAR, CURS, MES
+             FROM inscripcions WHERE ID=? LIMIT 2',
+            [(int)$sourceId]
+        );
+        if (count($rows) !== 1 || !is_array($rows[0])) {
+            throw SifException::conflict('UC020b pending WEB enrollment missing or ambiguous.');
+        }
+        $web = $rows[0];
+        if ((string)($web['ID'] ?? '') !== (string)$sourceId
+            || (string)($web['TIPUS_DESC'] ?? '') !== $discountType
+            || (string)($web['VALID_DESC'] ?? '') !== '0'
+            || (string)($web['CURS'] ?? '') !== $operation['PRODUCT_CODE']
+            || (string)($web['MES'] ?? '') !== $operation['PRODUCT_EDITION']) {
+            throw SifException::conflict('UC020b WEB enrollment type or course changed.');
+        }
+        try {
+            $gross = DecimalAmount::cents($operation['GROSS_AMOUNT'] ?? null);
+            $discount = DecimalAmount::cents($operation['DISCOUNT_AMOUNT'] ?? null);
+            $net = DecimalAmount::cents($operation['NET_AMOUNT'] ?? null);
+            $webNet = DecimalAmount::cents($web['A_PAGAR'] ?? null);
+        } catch (\InvalidArgumentException $error) {
+            throw SifException::conflict('UC020b enrollment has invalid exact amounts.');
+        }
+        if ($gross <= 0 || $net <= 0 || $discount < 0
+            || $net + $discount !== $gross || $net !== $webNet) {
+            throw SifException::conflict('UC020b SIF snapshot differs from pending WEB price.');
+        }
+    }
+
+    private static function empty(mixed $value): bool
+    {
+        return $value === null || $value === '';
+    }
+
+    private function one(\PDO $db, string $sql, array $params): ?array
+    {
+        $stmt = $db->prepare($sql);
+        if ($stmt === false || $stmt->execute($params) !== true) {
+            throw SifException::unavailable('UC020b pending WEB read unavailable.');
+        }
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
+    private function rows(\PDO $db, string $sql, array $params): array
+    {
+        $stmt = $db->prepare($sql);
+        if ($stmt === false || $stmt->execute($params) !== true) {
+            throw SifException::unavailable('UC020b pending WEB read unavailable.');
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        return is_array($rows) ? $rows : [];
+    }
+}

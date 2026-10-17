@@ -10,6 +10,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\SensitiveDiscountCaseIntakeAuthority;
+use Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard;
 
 // Internal signed SIF API. No public form, invoice, entitlement or payment.
 header('Cache-Control: private, no-store, max-age=0');
@@ -33,6 +34,8 @@ try {
     $config=require dirname(__DIR__,3).'/config/sif.php';
     $policy=require dirname(__DIR__,3).'/config/uc020b-intake.php';
     $db=ConnectionFactory::make($config);
+    // Read-only legacy connector; the guard itself confirms WEB-DEV/InnoDB.
+    $webReadDb=ConnectionFactory::makeLegacy($config);
     $api=$config['internal_api']??[];
     $identity=(new InternalApiAuthenticator(
         $db, new InternalApiRequestRepository(),
@@ -53,7 +56,9 @@ try {
         || !is_string($p['request_id'])) {
         throw SifException::validation('Invalid UC020b intake shape.');
     }
-    $result=(new SensitiveDiscountCaseIntakeAuthority($policy))->register(
+    $result=(new SensitiveDiscountCaseIntakeAuthority(
+        $policy, new SensitiveDiscountPendingEnrollmentGuard($webReadDb)
+    ))->register(
         $db,(string)$identity['actor_id'],(array)$identity['roles'],
         $p['request_id'],$p['uuid_operation'],$p['subject_party_key'],$p['discount_type']
     );

@@ -25,7 +25,7 @@ final class SensitiveDiscountCaseIntakeAuthority
     /**
      * @param array{request_roles:array,pending_states:array,beneficiary_roles:array,rules:array} $policy
      */
-    public function __construct(array $policy)
+    public function __construct(array $policy, private SensitiveDiscountPendingEnrollmentGuard $webGuard)
     {
         $keys = array_keys($policy);
         sort($keys);
@@ -95,6 +95,7 @@ final class SensitiveDiscountCaseIntakeAuthority
             function(string $actorId, array $operation, string $subject, string $type)
                 use ($sif): bool {
                 if (!$this->matchesProduct($operation,$type)) return false;
+                $this->webGuard->assertPending($operation, $type);
                 $query=$sif->prepare(
                     "SELECT ACTOR_ID FROM uc020b_operation_request_grant
                      WHERE UUID_OPERATION=? AND SUBJECT_PARTY_KEY=? AND ACTOR_ID=?

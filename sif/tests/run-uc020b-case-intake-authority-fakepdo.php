@@ -7,6 +7,15 @@ namespace Prisma\Sif\Domain {
 }
 namespace Prisma\Sif\Service {
     use Prisma\Sif\Exception\SifException;
+    /** The actual WEB reader has its own dedicated FakePDO regression runner. */
+    final class SensitiveDiscountPendingEnrollmentGuard {
+        public static bool $reject=false;
+        public static int $reads=0;
+        public function assertPending(array $operation,string $type):void {
+            ++self::$reads;
+            if(self::$reject)throw SifException::conflict('WEB enrollment is no longer pending.');
+        }
+    }
     /** Adapter checks authority closures in isolation; core request has its own runner. */
     final class SensitiveDiscountCaseRegistrationService {
         private \Closure $authorize;
@@ -97,12 +106,16 @@ function blocked(int $expected,callable $fn,string $label):void{
 }
 function runIntake(array $p,?IntakeGrantFakePdo $db=null,array $roles=['SECRETARIA'],string $type='5',string $actor='secretary'):array{
     $db??=new IntakeGrantFakePdo();
-    return (new SensitiveDiscountCaseIntakeAuthority($p))->register($db,$actor,$roles,REQ,OP,SUBJECT,$type);
+    return (new SensitiveDiscountCaseIntakeAuthority($p,new \Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard()))->register($db,$actor,$roles,REQ,OP,SUBJECT,$type);
 }
 $db=new IntakeGrantFakePdo();
 $res=runIntake($policy,$db);
 ok($res['status']==='PENDING'&&$res['commercial_applied']===false&&$res['payment_enabled']===false,'authorized intake returns pending without price/payment');
 ok($db->queries===1&&!$db->inTransaction(),'grant scoped SQL checked inside transaction');
+ok(\Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::$reads===1,'WEB pending enrollment must be checked before case grant');
+\Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::$reject=true;
+blocked(409,fn()=>runIntake($policy),'stale WEB enrollment blocks pending case even with valid grant');
+\Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::$reject=false;
 $db=new IntakeGrantFakePdo();$db->grant=false;
 blocked(403,fn()=>runIntake($policy,$db),'missing per-operation grant blocks even allowed role');
 ok(!$db->inTransaction(),'denied grant rolls back');
