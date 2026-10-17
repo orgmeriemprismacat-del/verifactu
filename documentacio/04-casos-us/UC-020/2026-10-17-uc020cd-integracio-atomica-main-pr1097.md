@@ -1,5 +1,16 @@
 # UC-020c + UC-020d · Consolidació executable del claim ACUM=1 i dues proves WEB/PAY
 
+## ESTAT VIGENT DESPRÉS DEL MERGE — 17/10/2026
+
+**IMPLEMENTAT I INTEGRAT A `main`** per [PR #1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097), **merge `951ab95ad370c952e0da47983b0f9afeaa68876b`**. El merge preserva com a primers/segons pares el `main@74d5f2ea64072ec1107b63f2e8102d63ad8cd1dc` i la branca `#1097@4c4d6ec19fba6c120436ce6300860cf4adcfeeb8`. GitHub confirma la PR fusionada. L'històric de més avall, on apareix «DRAFT/NO MERGED», descriu únicament els talls **anteriors** a aquesta integració: **SUPERAT PEL PRESENT ESTAT**.
+
+El recorregut implementat inclou: descomptes temporals; cupó `ACUM=1` aplicat després del primer net i dues reduccions immutables; cupó `ACUM=0` que substitueix el descompte anterior sobre la tarifa base amb prova d'un únic codi i advertiment de pujada de preu; `TIPUS=15` segons l'elegibilitat documental definida a `original` i `codi-drive`; claim amb `SELECT FOR UPDATE`/CAS, escriptura dins la transacció UC107 i lector PAY/SIF amb guàrdies fiscals i fraccionaments.
+
+**VERIFICACIÓ FINAL CONJUNTA PENDENT**, per la revisió de totes les UC: PHP/JS offline sobre el commit de merge, MySQL/InnoDB amb dues connexions, contrasenyes i grants reals, modal de preus autenticat i recuperació UC107, SMTP sink, Redsys sandbox/KO/replay, PAY/SIF, factura amb dues línies i fraccions, PDF/QR/AEAT, esquema i validació DEV/PRE. Les suites nadiues que no hagin estat executades sobre el commit integrat es mantenen explícitament **NO EXECUTADES**. **NO DESPLEGAT / DDL NO APLICAT / flags WEB i SIF OFF**. Això no rebaixa l'estat d'implementació del codi ni és una autorització d'operació real.
+
+**Nota sobre PRs propietàries:** #978 (WEB temporal/SIF) i #1052 (UC020d) són fonts de procedència, i #1089 aporta proves diferencials encara en branca. **No fusionar aquestes branques antigues en bloc damunt de main**: comparar només els deltes que encara no estiguin coberts pel merge #1097, preservar les millores posteriors d'altres UC i aplicar qualsevol restant selectivament.
+
+
 **Data/tall inicial:** 17/10/2026. **Branca candidata:** `integration/uc020cd-atomic-stacked-main-20261017` · **PR:** [#1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097) **DRAFT / NO MERGED**. **Base real:** `main@eedccad53b4b5a67bbdd7dc786590c71ec746fcd`. No es dona per integrat un codi que només existeix a la PR. Comparar base/HEAD en cada futura fusió.
 
 ## Origen i decisions
