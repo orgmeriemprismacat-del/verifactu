@@ -42,8 +42,12 @@ $expect(fn() => $attempt->start(), 'UC107_DATABASE_SCOPE_CHANGED');
 $check($db->writes === 0, 'wrong selected WEB database cannot claim STARTED');
 $db->selectedDatabase = 'web_dev';
 $academicLock=Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($identity),'web_dev');
+$foreignSession=new mysqli();
+$foreignSession->ownedLocks[$academicLock]=true;
 $expect(fn() => $attempt->begin('synthetic-key'), 'UC107_LOCK_OWNERSHIP_LOST');
 $expect(fn() => $attempt->start(), 'UC107_LOCK_OWNERSHIP_LOST');
+$check($foreignSession->ownedLocks[$academicLock]===true,
+    'mutex owned by another mysqli session does not authorize this receipt');
 $check($db->writes===0, 'missing academic lock cannot inspect or claim a receipt');
 $db->ownedLocks[$academicLock]=true;
 $check($attempt->begin('synthetic-key') === null && $db->writes === 0, 'inspection does not claim before price guards');

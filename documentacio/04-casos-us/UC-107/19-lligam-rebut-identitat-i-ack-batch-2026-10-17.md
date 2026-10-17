@@ -418,3 +418,50 @@ no s'ha aplicat cap migració ni canvi d'entorn. Un
 `START TRANSACTION` explícit no queda descartat únicament
 per `@@autocommit=1`, i exigirà comprovació real
 dels escriptors i sessions en el final de desenvolupament.
+
+## Propietat real del mutex dins el servei de rebuts
+
+**Continuació del 17/10/2026:** fins ara els cinc escriptors
+adquirien `Uc107EnrollmentWriteScope`/`Uc107EnrollmentBatchScope`,
+però `Uc107EnrollmentReceipt` mateix podia ser invocat directament
+sense acreditar que la seva connexió tingués el `GET_LOCK`
+acadèmic `uc107:reg:<hash>`. La verificació només del nom
+de la BD WEB o un SELECT `FOR UPDATE` no substitueix
+l'exclusió mútua entre dues sessions.
+
+La candidata implementa `assertAcademicMutexOwned()` amb la mateixa
+consulta ja emprada pel store canònic:
+`SELECT COALESCE(IS_USED_LOCK(?), 0) = CONNECTION_ID()`
+sobre **el mateix mysqli del rebut**, vinculat a l'`academicKey`
+del seu DNI/CURS/ANY/MES i esquema WEB. Retorna
+`UC107_LOCK_OWNERSHIP_LOST` si el lock no existeix,
+pertany a una altra sessió o el resultat és ambigu.
+No intenta adquirir el lock implícitament; tots els callers
+han de passar pel scope existent.
+
+La verificació s'exigeix abans de consultar o reutilitzar
+una capacitat en `begin()` (i de retornar-ne el V2),
+abans del precheck/claim de `start()/startBatch()`,
+abans de reservar `IDPAG` a `recordIdpag()`, i abans
+d'`complete()` o `completeComponent()`.
+El `startBatch()` revalida cadascun dels mutexos durant
+el preflight de cada component, no només el primer.
+
+El model sintètic `mysqli` té ara `ownedLocks` per
+sessió. Els wrappers de lot simulats el sincronitzen
+quan adquireixen i alliberen locks. Regresions preparades:
+intent individual sense propietat (amb una altra sessió
+que sí que té el lock), pèrdua del lock abans
+d'`ID_RESERVED`, abans de COMMITTED i abans del
+replay original; pèrdua de tots els locks en un lot
+i d'un membre abans de `completeReceipt`. En tots
+els casos s'espera denegació sense nova escriptura.
+**NO S'HAN EXECUTAT** aquestes regressions, ni les
+proves natives PHP/Node, MySQL concurrent, E2E, ni
+`UC107-FIN-01..17`.
+
+No és una regla acadèmica nova: aplica el contracte
+de mutex ja acordat a la frontera del rebut privat,
+sense canviar la decisió de duplicats `INSC CURS=0/1`,
+l'IDPAG compartit legitimament per PACK/GRUP,
+preus, SMTP ni cap registre fiscal.
