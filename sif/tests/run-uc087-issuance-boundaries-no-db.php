@@ -244,6 +244,52 @@ try {
     }
     $registration = new RegistrationSnapshot();
     $db = new Uc087NoDatabase();
+    // This is the final official AEAT registration edge, not a call to the
+    // factory. Caller-supplied/legacy snapshots must still fail BEFORE PDO.
+    foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
+        $invalidSnapshot = $snapshot;
+        unset($invalidSnapshot['invoice']['billing'][$field]);
+        uc087BoundaryReject('registration requires ' . $field . ' before PDO', 422,
+            static fn() => $registration->invoice(
+                $db, ['LAST_FISCAL_ORDER' => 1], $invalidSnapshot, $date
+            ));
+    }
+    $invalidSnapshot = $snapshot;
+    $invalidSnapshot['invoice']['billing']['name'] = "\u{00A0}";
+    uc087BoundaryReject('registration rejects invisible name before PDO', 422,
+        static fn() => $registration->invoice(
+            $db, ['LAST_FISCAL_ORDER' => 1], $invalidSnapshot, $date
+        ));
+    $invalidSnapshot = $snapshot;
+    $invalidSnapshot['invoice']['billing']['address'] = "Carrer\u{FFFE} Test";
+    uc087BoundaryReject('registration rejects XML-invalid address before PDO', 422,
+        static fn() => $registration->invoice(
+            $db, ['LAST_FISCAL_ORDER' => 1], $invalidSnapshot, $date
+        ));
+    $invalidSnapshot = $snapshot;
+    $invalidSnapshot['invoice']['billing']['country'] = 'ES';
+    unset($invalidSnapshot['invoice']['billing']['province']);
+    uc087BoundaryReject('registration requires ES province before PDO', 422,
+        static fn() => $registration->invoice(
+            $db, ['LAST_FISCAL_ORDER' => 1], $invalidSnapshot, $date
+        ));
+    $invalidSnapshot = $snapshot;
+    $invalidSnapshot['invoice']['billing']['province'] = "Par\u{FFFE}is";
+    uc087BoundaryReject('registration rejects optional non-ES XML-invalid province', 422,
+        static fn() => $registration->invoice(
+            $db, ['LAST_FISCAL_ORDER' => 1], $invalidSnapshot, $date
+        ));
+    $missingInvoice = $snapshot;
+    unset($missingInvoice['invoice']);
+    uc087BoundaryReject('registration requires the immutable invoice snapshot', 422,
+        static fn() => $registration->invoice(
+            $db, ['LAST_FISCAL_ORDER' => 1], $missingInvoice, $date
+        ));
+    // Historical F2/unsupported R5 postal exception is unchanged.
+    FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration([
+        'type' => 'F2', 'billing' => [],
+    ]);
+    uc087BoundaryPass('F2 postal exception retained at final AEAT edge', true);
     foreach ($cases as $label => [$recipient, $code]) {
         $candidate = $payload;
         $candidate['billing'] = $recipient;
