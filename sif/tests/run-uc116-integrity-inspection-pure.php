@@ -122,6 +122,53 @@ $r = $service->inspect($resolved, [array_replace($proof, [
     'STORAGE_STATUS' => 'DELETED', 'DELETED_AT' => '2026-10-16 00:00:00', 'DELETION_PROOF_HASH' => null,
 ])], [$work], []);
 check(present($r, 'blockers', 'DELETION_TOMBSTONE_INVALID'), 'tombstone without proof not accepted');
+$erasedAt = '2027-01-16 00:00:00';
+$erasureRequest = 'uc116-erase:' . $proofId;
+$bindingHash = str_repeat('c',64);
+$erasureProof = hash('sha256',json_encode([
+    'request'=>$erasureRequest,'binding_hash'=>$bindingHash,'absent_at'=>$erasedAt,
+],JSON_THROW_ON_ERROR));
+$deleted = array_replace($proof, [
+    'STORAGE_STATUS'=>'DELETED','DELETED_AT'=>$erasedAt,
+    'DELETION_PROOF_HASH'=>$erasureProof,
+]);
+$erasure = [
+    'REQUEST_ID'=>$erasureRequest,
+    'UUID_VALIDATION'=>$uuid,'UUID_EVIDENCE'=>$proofId,
+    'WORK_KIND'=>'ERASURE','STATUS'=>'DONE',
+    'PAYLOAD_HASH'=>$bindingHash,'COMPLETED_AT'=>$erasedAt,
+];
+$r=$service->inspect($resolved,[$deleted],[$work],[]);
+check(present($r,'blockers','ERASURE_JOURNAL_MISSING_OR_AMBIGUOUS'),
+    'DELETED row without durable ERASURE/DONE is a blocker');
+$r=$service->inspect($resolved,[$deleted],[$work,$erasure],[]);
+check(!present($r,'blockers','ERASURE_JOURNAL_MISSING_OR_AMBIGUOUS')
+    && !present($r,'blockers','ERASURE_JOURNAL_BINDING_INVALID')
+    && !present($r,'blockers','ERASURE_JOURNAL_PROOF_MISMATCH'),
+    'matching completed erasure proof is accepted');
+$r=$service->inspect($resolved,[$deleted],[$work,$erasure,$erasure],[]);
+check(present($r,'blockers','ERASURE_JOURNAL_MISSING_OR_AMBIGUOUS'),
+    'two completed erasure journals cannot prove one deletion');
+foreach ([
+    ['STATUS','PREPARED'],
+    ['REQUEST_ID','uc116-erase:different'],
+    ['PAYLOAD_HASH',str_repeat('d',64)],
+    ['COMPLETED_AT','2027-01-16 00:00:01'],
+    ['UUID_VALIDATION','different'],
+    ['UUID_EVIDENCE','different'],
+] as [$field,$value]) {
+    $altered=$erasure;$altered[$field]=$value;
+    $r=$service->inspect($resolved,[$deleted],[$work,$altered],[]);
+    check(
+        present($r,'blockers','ERASURE_JOURNAL_BINDING_INVALID')
+            || present($r,'blockers','ERASURE_JOURNAL_MISSING_OR_AMBIGUOUS'),
+        'altered erasure journal '.$field.' must block'
+    );
+}
+$brokenDeleted=$deleted;$brokenDeleted['DELETION_PROOF_HASH']=str_repeat('d',64);
+$r=$service->inspect($resolved,[$brokenDeleted],[$work,$erasure],[]);
+check(present($r,'blockers','ERASURE_JOURNAL_PROOF_MISMATCH'),
+    'forged but well-formed deletion digest cannot pass');
 $r = $service->inspect($resolved, [array_replace($proof, ['UUID_VALIDATION' => 'other'])], [], []);
 check(present($r, 'blockers', 'EVIDENCE_BINDING_INVALID'), 'evidence may not change parent');
 $r = $service->inspect(array_replace($case, ['UUID_OPERATION' => '']), [$proof], [], []);
