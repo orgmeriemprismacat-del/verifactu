@@ -1,5 +1,12 @@
 # Portal de l'alumne · Increment UC-106
 
+> **Tall UC-106 del 17/10/2026 (PR #1054, EN BRANCA — NO desplegat):** `meus-cursos.php` incorpora la navegació HTML autenticada al pagament perquè el JavaScript legacy no sigui imprescindible; el loader denega els scripts antics amb URLs fixes PROD en DEV/PRE/TEST. `pagaments-cursos.php` ja admet la recuperació V2 amb username Moodle diferent del `WEB.USUARI` numèric, després de la integració segura d'UC107 #1053 a main. **Aquests deltes nous no són a main fins a un merge expressament autoritzat.**
+
+> **Preflight privat UC106 (mateixa PR):** `php intranet-alumne/scripts/uc106-runtime-preflight.php` (només CLI, cap HTTP ni escriptura). Comprova entorn, lectura del codi privat, config Moodle, WEB DB declarada, claus i fitxers, i retorna JSON amb `OFFLINE_CONFIG_ONLY`; codi de sortida 0 si coherent o 2 si incomplet. No imprimirà secrets ni consultarà dades alumnes. El test pur `php -n intranet-alumne/tests/uc106_runtime_preflight_test.php` ha passat **52/52** amb PHP 8.4.24 i dades sintètiques. **No autoritza per si mateix cap DDL, vinculació, flag ni desplegament.** [Dossier UC-106/18](../documentacio/04-casos-us/UC-106/18-reauditoria-postmerge-2026-10-17.md).
+
+> **SUPERADA PER aquestes notes, només a la branca #1054:** la suposició dels apartats històrics següents que `meus-cursos.php` no és codi canònic o que `Moodle.username` ha de coincidir amb `WEB.USUARI` per presentar la recuperació V2. El llistat complet legacy en entorns no productius, l'aplicació del DDL de binding, les verificacions humanes i les proves físiques segueixen PENDENTS.
+
+
 > **UC-106 · Codi d'identitat a main** per PR [#1048](https://github.com/orgmeriemprismacat-del/verifactu/pull/1048), merge `1d8538ad50af6da47e3db4f64a36acf041528d50`. La vinculació aprovada a una matrícula és **imprescindible** per a l'autoservei. La migració, el procediment de verificació dels comptes i l'aplicació en servidor continuen **PENDENTS**; sense taula/vinculació la pantalla denega l'accés, no prova que el compte no tingui cursos. [UC-106/17](../documentacio/04-casos-us/UC-106/17-contracte-vinculacio-moodle-web-2026-10-17.md).
 
 
