@@ -13,6 +13,8 @@ on:
       - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
       - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
       - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
+      - "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php"
+      - "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php"
       - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
       - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
@@ -31,6 +33,8 @@ on:
       - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
       - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
       - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
+      - "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php"
+      - "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php"
       - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
       - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
@@ -46,6 +50,8 @@ jobs:
           php -l sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php
           php -l sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php
           php -l sif/src/Service/PackMultiRecipientLockedPreflightService.php
+          php -l sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php
+          php -l sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php
           php -l sif/src/Service/PackMultiRecipientAtomicResultGuard.php
           php -l sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php
           php -l sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php
