@@ -33,8 +33,8 @@ El lector `LegacyCourseSnapshotRepository` exigeix els flags preexistents SIF pr
 
 ## Límits funcionals conscients
 
-- **ACUM=0 amb un descompte temporal previ no està implementat en el mateix `TIPUS_DESC`**: requereix cancel·lar/substituir la primera reducció i reconfirmar 80→90 en la UI i el tipus/snapshot academicofiscal. La branca continua refusant aquest emparellament en lloc d'emetre una factura 80/90 incoherent. Un codi solitari ACUM0 i ACUM1 ja conserva el camí de preu base autoritatiu de #1052.
-- Tipus temporal 15 i política de prioritat/selecció necessita conciliació amb #963 i dades de catàleg. `#` històrics, collation duplicada, política `USED` després de baixa/KO, codi personal al PDF, saldo i zero-euro són dependències separades; no alterar dades ni inventar decisions.
+- **ACUM=0 SUBSTITUTIU: IMPLEMENTAT EN BRANCA.** La UI calcula el codi sobre `preu.IMPORT` i posa `TIPUS_DESC=0`; el POST valida el nou net i escriu la prova fiscal del cupó únic realment aplicat. No cal congelar la reducció temporal substituïda. Si el nou preu puja de 80 a 90, apareix un advertiment modal. Només és rebutjat el POST incoherent que pretén combinar ACUM0 amb `TIPUS_DESC` temporal.
+- **TIPUS=15 segons el llegat:** original i codi-drive l'apliquen quan no s'ha marcat cap de les cinc opcions documentals; PriceGuard conserva la mateixa excepció, i la combinació legítima amb ACUM1 és compatible. Dades del catàleg i proves reals, pendents de verificació final. Codis històrics, reús postbaixa i text personal a factura són límits independents.
 - El JS modificat i l'endpoint `calcularPreu.php` són candidats de preview; **cap E2E real** de navegador/reconfirmació/privacitat ni prova d'enviament HTTP s'ha fet. El codi del front #963 pot haver divergit.
 - AEAT/exempcions `E1`, camps fiscals, imports de fraccions i emissió estan protegits pels guards SIF existents, però **no qualificats en entorn**. Fluxos de pagament gratuït/acumulacions múltiples no ampliats.
 
@@ -54,7 +54,7 @@ Fonts d'origen #1052 i #978 preservades per SHA o integrades amb hunk identifica
 - **Proves estàtiques V8 sobre fonts versionades**: 35 + 35 + 27 + 24 = **121 PASS**, no proves PHP/Node de checkout natiu. `node --check` del frontend complet no executat amb Node; el parser V8 sobre el blob complet **PASS**. Nou workflow `uc020cd-stacked-offline.yml` inclou aquest test real de JS i els altres contractes / suites pures de propietaris.
 - **CI** `UC020cd atomic stacked WEB to PAY offline` run [39016974786](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39016974786): `conclusion=failure`, job `pure-atomic-stacked` ID `117351019629`, **`steps=[]`**, descàrrega de logs retorna `BlobNotFound`. Resultat classificat **NO EXECUTAT / NO VERIFICABLE** a nivell dels tests. No imputar FAIL al codi sense traces.
 - **main ha avançat després de crear la branca**: `main@8b7efc6d33391703e711e8cefd4119d20bb31c16` (aquesta reconsulta), `117` commits per davant de la base inicial. La comparació de main `eedccad...`→`8b7efc6...` no mostra solapament als fitxers de writer/PriceGuard/manifest/dossier afectats per la #1097. GitHub reporta la PR oberta DRAFT i `mergeable=true`, però **NO s'ha fet merge ni rebase ni autoritzat deploy**. Tornar a revisar SHA, diff i dependències en el tall final.
-- **Més precisió ACUM=0:** el càlcul d'un codi sol sobre base (100→90) està present i la UI canvia `TIPUS_DESC` a 0 quan substitueix un descompte, però encara **no existeix prova contractual completa de substitució i reconfirmació de la reducció temporal prèvia** ni UI/POST E2E amb requisit explícit d'acceptació en cas que 80→90 augmenti el preu. No anunciar ACUM0+temporal com a circuit verificat.
+- **Rectificació ACUM=0:** la substitució de 80 per 90 amb tipus de descompte `0` i una sola prova de cupó **ja està implementada** al WEB i al POST de #1097. El modal avisa de la pujada; l'import final es valida al servidor. Verificació conjunta posterior.
 - Les PR #1052 i #978 han rebut comentaris de coordinació cap a #1097, sense duplicar les modificacions dels seus propietaris.
 
 **Estat revisat: IMPLEMENTAT EN BRANCA / PROVES ESTRUCTURALS + JS SINTÈTIC PASS / PHP/MYSQL/HTTP/REDSYS/PAY/AEAT NO EXECUTAT / NO-GO / NO DESPLEGAT.**
@@ -65,11 +65,11 @@ Fonts d'origen #1052 i #978 preservades per SHA o integrades amb hunk identifica
 
 **Defecte fiscal resolt en branca:** el guard de la #1097 tenia una versió antiga que no verificava l'import del rebut parcial, `paid_before`, la suma de cobraments amb el net ni la presència d'un contracte immutable. S'han promocionat sense reinterpretació les comprovacions del propietari #978: import positiu i no superior al net, `paid_before` present però `null` = **error**, `paid_before + amount <= A_PAGAR`, fraccions amb `contract_total` i cobertura de ledger, i defensa davant la falsificació simultània de `TIPUS_DESC` i `origin` quan hi ha components temporals o fingerprint compost. La regressió fiscal propietària es promou íntegra, inclosos els casos de relabeling i `null`. `Uc020cStackedLedgerCoverageRegressionOfflineTest.php` és un altre fitxer nou de regressió amb cinc anomalies antigament bloquejants, invocat en un procés `php -n` separat al workflow offline. **No s'infereix un resultat de prova PHP complet només perquè el workflow estigui publicat.**
 
-**TIPUS 15 — PENDENT DE DECISIÓ de precedència:** `descomptes.TIPUS=15` és categoria comercial, no percentatge. Fins que la responsable acrediti l'ordre respecte a documentals, `CourseRegistrationPromotionGuard::validateStackedUnique` ara **rebutja només la combinació TIPUS=15 + UNIQUE** amb `COURSE_STACKED_TYPE15_PRECEDENCE_PENDING`, abans de carregar cap registre de `promocions`. Els descomptes simples i les altres ofertes temporals continuen amb les seves regles existents; no s'ha inventat prioritat ni alterat `calcularPreu.php`. Regressió incorporada a `web/tests/uc020cd_stacked_claim_mysqli_offline_test.php`: comprova excepció concreta i absència de query/cobrament del codi.
+**Rectificació de TIPUS15:** `original/web/ajax/calcularPreu.php` i codi-drive estableixen prioritat explícita segons les cinc caselles documentals. S'ha tret el bloqueig `COURSE_STACKED_TYPE15_PRECEDENCE_PENDING` sense suport al llegat. `PriceGuard` valida elegibilitat i el TYPE15 elegible participa amb ACUM1; les dades reals es verificaran a la fase final. No hi ha una decisió funcional nova inventada.
 
-**Evidència que sí consta en aquest torn:** 23/23 comprovacions estructurals sobre fonts reconsultades de GitHub, verificació de blobs exactes #978→#1097 i ordre `claimUnique`→`insertPair`→`complete`; 6/6 comprovacions **PHP natives d'un mètode de validació aïllat**, reproduït del blob `3f63dd1a2c557a8f050d2071b1fc4150a71a26e4`, per a denegació abans de consultar el codi. El mètode aïllat no és tota la classe PHP real ni dues sessions MySQL. La suite PHP completa i GitHub Actions amb passos, MySQL, Redsys, SMTP, fiscalitat, AEAT i E2E segueixen **NO EXECUTATS** en aquest tall.
+**Evidència actualitzada:** els controls històrics que donaven per bo el bloqueig TYPE15 han estat **SUPERATS**. Nova prova diferencial `original` / codi-drive / #1097: **32/32 PASS V8**; funció actual amb DOM simulat: **14/14 PASS V8**. Les suites PHP completes, MySQL i E2E continuen pendents de verificació.
 
-**Protecció de publicació:** tant el checkout combinat ACUM1 com el consumidor PAY/SIF continuen amb flags independents OFF; ACUM0 després d'una reducció temporal resta fail-closed si el navegador no ha reconfirmat i preservat el contracte exacte; no hi ha migracions ni deploy. Cap merge, rebase, FTP, activació, factura o enviament a AEAT efectuat.
+**Protecció de publicació:** flags WEB/PAY/SIF continuen OFF. ACUM0 és substitució efectiva per cupó únic, amb validació del net i avís 80→90; el POST forçat ACUM0+temporal continua fail-closed. Sense migració, deploy ni activació.
 
 ## Reconsulta final de main, UC107 i CI — 17/10/2026
 
@@ -79,7 +79,7 @@ Els darrers canvis de main reforcen la dependència **UC107**: `Uc107EnrollmentM
 
 **CI sobre HEAD `920eac909d14f29e5e48919b373e31143ff40737`:** run [39046725407](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39046725407), `UC020cd atomic stacked WEB to PAY offline`, conclusió `failure`. Job `pure-atomic-stacked` ID `117436820633`; l'endpoint de passos retorna **0 passos**. Classificació de la bateria: **NO EXECUTADA / NO VERIFICABLE**, no un test funcional FAIL observat. Cal recuperar els runners abans de comptar checks de CI.
 
-**Retenció de gates:** sense merge, rebase, migració, flags, FTP, pagament, email real, factura, AEAT ni activació. La #1097 és implementació coherent **EN BRANCA**, però el GO continua impedit per la divergència de main, el contracte TYPE15 pendent i les proves MySQL/Redsys/PAY/SIF d'entorn encara no acreditades.
+**Retenció de gates:** sense merge, rebase, migració, flags, FTP, pagament, email real, factura, AEAT ni activació. La #1097 és implementació coherent **EN BRANCA**, però el GO continua impedit per la divergència de main, la integració a main i les proves MySQL/Redsys/PAY/SIF d'entorn encara no acreditades.
 
 
 ## Estat separat: implementació i verificació — tall 17/10/2026
@@ -92,12 +92,19 @@ A petició de la responsable, **no barrejar absència de verificació amb absèn
 | Cupó únic ACUM=1 sobre net temporal, modes TIPUS_CALC 0/1/2 | **IMPLEMENTAT EN BRANCA** | PriceGuard, fingerprint/claim CAS, matriculació UC107 i doble snapshot en #1097 |
 | Lector PAY/SIF de les dues proves, fraccions, guard i dues reduccions fiscals | **IMPLEMENTAT EN BRANCA** | #978/#1097, accés governat per flags independents que romanen OFF |
 | Cupó sol sense un altre descompte (ACUM=0 o ACUM=1) | **IMPLEMENTAT EN BRANCA** | Via UC-020d d'un sol snapshot, independent de la combinació temporal |
-| Cupó ACUM=0 que substitueix una reducció temporal, inclosa pujada 80→90 | **IMPLEMENTACIÓ INCOMPLETA** | Existeix càlcul/UI parcial, però manca el recorregut acadèmic/fiscal complet de substitució amb confirmació explícita; la combinació directa continua fallant tancada |
-| TIPUS=15 juntament amb cupó UNIQUE i precedència documental | **PENDENT DE DECISIÓ FUNCIONAL I IMPLEMENTACIÓ DEL CAS APROVAT** | Denegació preventiva al servidor, no equival a implementació de la política definitiva |
+| Cupó ACUM=0 que substitueix la reducció temporal (80→90) | **IMPLEMENTAT EN BRANCA** | El client posa `TIPUS_DESC=0`, mostra el nou net i el modal d'advertiment; PriceGuard i el writer validen el cupó sobre base i en congelen una sola prova fiscal |
+| TIPUS=15 elegible amb cupó UNIQUE segons la selecció original | **IMPLEMENTAT EN BRANCA** | Regla de les cinc caselles documentals original i codi-drive conservada per PriceGuard; ACUM1 calcula sobre el net verificat quan TYPE15 és elegible |
 | Integració definitiva amb main, reconciliació de PR propietàries i manifest | **PENDENT D'INTEGRACIÓ** | #1097 és DRAFT; cap dels HEAD de branca implica merge ni activació |
 
-**Estat global de desenvolupament del perímetre acordat: PARCIAL, no 100 % implementat.** Quan es tanquin les dues files de funcionalitat incompleta i la integració final, es podrà marcar **IMPLEMENTAT**, independentment que les verificacions d'entorn continuïn pendents.
+**Rectificació:** els recorreguts UC020c examinats estan **IMPLEMENTATS EN BRANCA #1097**: temporal, ACUM1, ACUM0 de substitució i TYPE15 elegible. La integració definitiva a `main` segueix pendent; l'E2E i els entorns queden **PENDENTS DE VERIFICACIÓ FINAL CONJUNTA**, no són absència de codi.
 
 **Estat de verificació global: PENDENT DE VERIFICACIÓ FINAL CONJUNTA**, expressament diferit per la responsable per fer-lo juntament amb els altres casos d'ús. No reobrir sistemàticament cada UC només perquè encara no hi ha E2E. Resten per a aquella fase: comprovació real MySQL/InnoDB de dues connexions i concurrència del claim/rollback; matrícula WEB autenticada, reconfirmació del preu i recuperació UC107; vista i PDF de les dues reduccions; Redsys sandbox/KO/replay; SIF/PAY fraccions i factura fiscal/PDF/QR/AEAT; comprovació de grants, esquemes, flags i manifest en DEV/PRE. L'estat de cada prova continua **NO EXECUTADA / PENDENT**, excepte els tests offline concrets que ja tenen evidència pròpia, sense extrapolar-los a E2E.
 
 **Estat de desplegament: NO DESPLEGAT / FLAGS OFF / DDL NO APLICAT.** Això és una fase separada, posterior a la implementació i a les autoritzacions corresponents; no convertir-ho en un defecte de programació ni donar cap GO implícit.
+
+
+## Contrast amb original i codi-drive: rectificació expressa
+
+[Auditoria de fonts i proves](2026-10-17-uc020c-contrast-original-acum-type15.md). Les qualificacions històriques d'ACUM0 substitutiu i de TIPUS15 com a implementació absent queden **SUPERADES** pel comportament executable comparat amb el codi original. La regla posterior ACUM de DEC-UC020C-2026-10-17-02 es conserva.
+
+**Verificació final conjunta encara pendent:** MySQL dues sessions, HTTP/UC107, Redsys, PAY/SIF, fiscal PDF/QR/AEAT, dades, grants, flags i DEV/PRE. No hi ha merge, migració, desplegament ni activació.
