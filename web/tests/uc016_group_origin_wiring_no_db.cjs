@@ -8,6 +8,9 @@ const path = require('node:path');
 const source = fs.readFileSync(
   path.join(__dirname, '..', 'pagina_efectuar_pagament_grup_automatic.php'), 'utf8'
 );
+const returnContext = fs.readFileSync(
+  path.join(__dirname, '..', 'inc', 'PayGroupReturnContext.php'), 'utf8'
+);
 const pos = (text) => source.indexOf(text);
 const origin = pos('$webAssetBase = PrismaPayUrls::webBase();');
 const gateway = pos('$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();');
@@ -30,6 +33,12 @@ check(gateway < firstCatch && firstCatch > 0,
   'Redsys gateway configuration must be inside the guarded startup catch');
 check(gateway > 0 && gateway < packIntent && gateway < groupIntent,
   'preflight of gateway must finish before any SIF intent');
+check(pos('PayGroupReturnContext::assertSameOriginPost()') > 0
+  && pos('PayGroupReturnContext::assertSameOriginPost()') < groupIntent,
+  'GRUP Origin/Host must be verified before any new SIF group intent');
+check(returnContext.includes('public static function assertSameOriginPost(): void')
+  && returnContext.includes('self::assertSameOriginPost();'),
+  'remember() must recheck the same Origin/Host invariant at session write');
 check(source.includes("error_log('PAY grouped checkout runtime origin unavailable: '")
   && source.includes("exit('El pagament no està disponible temporalment.');"),
   'runtime configuration failure must return a generic public denial');
