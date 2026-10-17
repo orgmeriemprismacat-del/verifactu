@@ -14,7 +14,7 @@
   },
   "candidate": {
     "file": "web/inc/Uc107EnrollmentMutex.php",
-    "git_blob": "f23f86a4346d5b2a34233560494fe56edd260b3f",
+    "git_blob": "91ef62c3eff6df2da0b299e7148eef20066b2c7a",
     "test": "web/tests/uc107_mutex_raw_lookup_offline_test.php",
     "test_blob": "aa377f401be2650031d920327dfc372b07e6a761",
     "runtime": "PHP 8.4.24 CLI, php -n",
@@ -33,7 +33,8 @@
       }
     ],
     "source_hash_verified": "git hash-object equals published GitHub blob for BOTH files",
-    "model": "synthetic case-sensitive SQL lookup, no database"
+    "model": "synthetic case-sensitive SQL lookup, no database",
+    "source_comment_updated": "Store interface specifies original DNI/CURS/MES SQL values and normalized int ANY"
   },
   "scope": {
     "code_writers_modified": false,
