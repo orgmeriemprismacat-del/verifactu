@@ -9,10 +9,13 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Service\ManualPaymentPayloadBuilder;
 use Prisma\Sif\Service\ManualPaymentService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\PaymentActionGateway;
+use Prisma\Sif\Service\PaymentAuditContextFactory;
 use Prisma\Sif\Service\ManualCliMoneyAmount;
 
 if (PHP_SAPI !== 'cli') {
@@ -45,19 +48,43 @@ try {
         $paymentService
     );
 
-    if (($selector['type'] ?? '') === 'uuid') {
-        $result = $service->registerByUuid(
-            $sifDb,
-            (string) ($selector['value'] ?? ''),
-            $input
-        );
-    } else {
-        $result = $service->registerByNumVisible(
-            $sifDb,
-            (string) ($selector['value'] ?? ''),
-            $input
-        );
-    }
+    // CLI execution is an authenticated PROCESS identity supplied by this script,
+    // not derived from bank reference, notes or arbitrary operator input.
+    $auditContext = (new PaymentAuditContextFactory())->build(
+        $config,
+        [
+            'request_id' => (new UuidGenerator())->generate(),
+            'actor_id' => 'sif-cli-manual-payment',
+            'roles' => ['SYSTEM'],
+            'effective_role' => 'SYSTEM',
+        ],
+        [], 'CREATE', 'SIF_API', 'UC086_CLI_MANUAL_PAYMENT'
+    );
+    // The generic context factory defaults unknown labels to SIF_API; this
+    // producer explicitly sets its trusted CLI channel before persistence.
+    $auditContext['source_channel'] = 'CLI';
+    $auditContext['changeset'] = [
+        'audit_scope' => 'CLI_MANUAL_PAYMENT',
+        'invoice_selector_type' => (string) ($selector['type'] ?? ''),
+    ];
+    $gateway = new PaymentActionGateway(
+        $sifDb,
+        new TransactionRunner($sifDb),
+        new PaymentActionEventRepository(new UuidGenerator())
+    );
+    $result = $gateway->run(
+        $auditContext,
+        static function (\PDO $transactionDb) use ($service, $selector, $input): array {
+            if (($selector['type'] ?? '') === 'uuid') {
+                return $service->registerByUuidInTransaction(
+                    $transactionDb, (string) ($selector['value'] ?? ''), $input
+                );
+            }
+            return $service->registerByNumVisibleInTransaction(
+                $transactionDb, (string) ($selector['value'] ?? ''), $input
+            );
+        }
+    );
 
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);

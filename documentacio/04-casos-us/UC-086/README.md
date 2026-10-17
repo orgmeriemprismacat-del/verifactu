@@ -1,3 +1,5 @@
+> **Vigència 17/10/2026 — connectors CLI a #927:** [cobrament manual i reclamacions amb auditoria UC-086](09-cobrament-cli-i-reclamacions-2026-10-17.md). **SUPERADA PER aquest increment en branca** la manca de traça als dos scripts CLI indicats. Continua bloquejada la composició PAY per les cinc dependències de #976 i l'auditoria global dels altres canals.
+
 > **Vigència 17/10/2026 — gate transaccional UC-086 en #927:** [contracte d'un sol BEGIN per runService](08-gate-transaccio-unica-2026-10-17.md). La limitació anterior a detectar la segona transacció només a beforeCommit queda **SUPERADA PER** una barrera abans de BEGIN i del callback, inclosa la propagació a runners derivats. Correcció i regressions en branca, sense integració ni desplegament. La falta de cinc dependències al manifest PAY de #976 **continua** i manté NO-GO.
 
 > **Vigència 17/10/2026:** [contracte de manifest PAY #976 i bloqueig de paquet](07-contracte-release-pay-2026-10-17.md). Codi #927 preparat però release NO-GO: manquen cinc fitxers UC-086 al manifest de main i de #976; una prova read-only ho valida. No es toca el fitxer propietat del front de release.

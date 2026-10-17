@@ -1,3 +1,5 @@
+> **Continuació 17/10/2026:** [dos scripts CLI ja inventariats disposen d'auditoria en #927](09-cobrament-cli-i-reclamacions-2026-10-17.md). Aquests scripts i Gateway/ContextFactory/Repository ja figuren al manifest. **No corregeix** les cinc omissions noves del manifest #976 que es documenten més avall.
+
 > **Continuació 17/10/2026:** [barrera preventiva de la segona transacció](08-gate-transaccio-unica-2026-10-17.md). És codi propi de #927, no repara ni modifica el manifest PAY de #976; les cinc omissions d'aquest dossier segueixen pendents a main i #976 en el contrast més recent.
 
 # UC-086 · Contracte de paquet PAY i dependència de #976 — 17/10/2026
