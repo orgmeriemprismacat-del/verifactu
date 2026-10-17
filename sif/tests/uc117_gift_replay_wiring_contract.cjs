@@ -1,0 +1,32 @@
+'use strict';
+/**
+ * Static safety net for UC-117 GIFT replay; complements, never replaces, the
+ * PHP protocol-double tests or MySQL/E2E. Run against the combined checkout.
+ */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(process.argv[2] || path.join(__dirname, '..', '..'));
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const repo = read('sif/src/Repository/CommercialEntitlementRepository.php');
+const service = read('sif/src/Service/GiftRedemptionService.php');
+const proof = read('sif/src/Domain/CommercialEntitlementReplayEvidence.php');
+const tests = [
+  ['GIFT repository imports the pure replay proof', repo.includes('use Prisma\\Sif\\Domain\\CommercialEntitlementReplayEvidence;')],
+  ['reservation validates the event before reusing it', /if \(\$status === 'RESERVED'\)[\s\S]*?CommercialEntitlementReplayEvidence::assertReserved\([\s\S]*?return \['status' => 'RESERVED', 'reused' => true\]/.test(repo)],
+  ['consumption replay delegates to immutable event check', /if \(\$status === 'CONSUMED'\)[\s\S]*?\$this->assertConsumedReplay\([\s\S]*?'reused' => true/.test(repo)],
+  ['repository method performs strict type-specific proof', /public function assertConsumedReplay\([\s\S]*?\$this->assertGift\(\$entitlement\)[\s\S]*?findEquivalentEvent\([\s\S]*?CommercialEntitlementReplayEvidence::assertConsumed\(/.test(repo)],
+  ['redemption service checks proof before origin', service.indexOf('$this->entitlements->assertConsumedReplay(') >= 0 && service.indexOf('$this->entitlements->assertConsumedReplay(') < service.indexOf('$origin = $this->loadPaidGiftOrigin($db, $entitlement);', service.indexOf("if (strtoupper((string) $entitlement['STATUS']) === 'CONSUMED')"))],
+  ['event proof requires causation key', proof.includes('hash_equals($causationId')],
+  ['event proof requires successful event', proof.includes("($event['RESULT'] ?? '')") && proof.includes("'SUCCESS'")],
+  ['event proof validates consumed timestamp and operation', proof.includes("$entitlement['CONSUMED_AT']") && proof.includes("$event['UUID_OPERATION']")],
+  ['proof has no mutation SQL', !/\b(?:INSERT INTO|UPDATE commercial_entitlement|DELETE FROM|DROP TABLE)\b/i.test(proof)],
+  ['redemption service still uses transaction rollback', service.includes('$db->rollBack()')],
+];
+let count = 0;
+for (const [label, ok] of tests) {
+  assert.equal(ok, true, label);
+  console.log('PASS ' + label);
+  count++;
+}
+console.log('UC117 gift replay wiring: ' + count + '/' + tests.length + ' PASS (static; no DB)');
