@@ -23,6 +23,9 @@ final class Uc020bVerifierPdo extends PDO
     public bool $active = false;
     public bool $denyBegin = false;
     public bool $denyCommit = false;
+    public bool $returnFalseMetadata = false;
+    public bool $returnFalseEnrollment = false;
+    public bool $returnFalseReceipt = false;
     public int $writes = 0;
     public int $commits = 0;
     public int $rollbacks = 0;
@@ -52,6 +55,9 @@ final class Uc020bVerifierStatement extends PDOStatement
     private array $data=[];
     public function __construct(private Uc020bVerifierPdo $db,private string $sql) {}
     public function execute(?array $params=null):bool {
+        if ($this->db->returnFalseMetadata && str_contains($this->sql,'information_schema.TABLES')) return false;
+        if ($this->db->returnFalseEnrollment && str_contains($this->sql,'FROM inscripcions')) return false;
+        if ($this->db->returnFalseReceipt && str_contains($this->sql,'FROM uc020b_web_projection_receipt')) return false;
         if (str_contains($this->sql,'information_schema.TABLES')) $this->data=$this->db->engines;
         elseif (str_contains($this->sql,'FROM inscripcions')) $this->data=($params[0]??null)===712?$this->db->enrollments:[];
         elseif (str_contains($this->sql,'FROM uc020b_web_projection_receipt')) $this->data=($params[0]??null)===712?$this->db->receipts:[];
@@ -106,6 +112,15 @@ $db->enrollments[0]['TIPUS_DESC']=1;$db->enrollments[0]['A_PAGAR']='90.00';$db->
 passed(verify($db,$case)['net']==='90.00','rejected offer reconciles AP tariff');
 blocked(422,fn()=>new SensitiveDiscountWebReceiptVerifier('short'),'request id required');
 $db=new Uc020bVerifierPdo();$db->active=true;blocked(409,fn()=>verify($db),'reject external transaction');
+$db=new Uc020bVerifierPdo();$db->returnFalseMetadata=true;
+blocked(503,fn()=>verify($db),'metadata SELECT execute(false) fails closed');
+passed($db->writes===0&&!$db->active,'metadata false has no WEB writes or transaction');
+$db=new Uc020bVerifierPdo();$db->returnFalseEnrollment=true;
+blocked(503,fn()=>verify($db),'enrollment SELECT execute(false) fails closed');
+passed($db->rollbacks===1&&!$db->active,'failed enrollment SELECT rolls back read lock');
+$db=new Uc020bVerifierPdo();$db->returnFalseReceipt=true;
+blocked(503,fn()=>verify($db),'receipt SELECT execute(false) fails closed');
+passed($db->rollbacks===1&&!$db->active,'failed receipt SELECT rolls back read lock');
 $db=new Uc020bVerifierPdo();$db->denyBegin=true;blocked(503,fn()=>verify($db),'failed BEGIN never claims a read transaction');
 $db=new Uc020bVerifierPdo();$db->denyCommit=true;blocked(409,fn()=>verify($db),'failed COMMIT never claims durable confirmation');passed($db->rollbacks===1,'failed COMMIT cleaned WEB transaction');
 $db=new Uc020bVerifierPdo();$db->engines[0]['ENGINE']='MyISAM';blocked(503,fn()=>verify($db),'reject nontransactional enrollment');
