@@ -48,6 +48,11 @@ try {
     if (!isset($posted['dni']) && is_string($posted['nif'] ?? null)) {
         $posted['dni'] = $posted['nif'];
     }
+    if ((array_key_exists('nom-titular', $posted)
+            && !is_string($posted['nom-titular']))
+        || !is_string($posted['dni'] ?? null)) {
+        throw new RuntimeException('PACK_DECLARED_PAYER_POST_MALFORMED');
+    }
     $db = new ConnexioBBDDSTMT();
     $db->connectarBD();
     try {
