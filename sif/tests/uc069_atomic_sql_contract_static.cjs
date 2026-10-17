@@ -10,8 +10,20 @@ const writer = read('sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRe
 const transaction = read('sif/src/Database/TransactionRunner.php');
 const issuer = read('sif/src/Service/InvoiceService.php');
 const replay = read('sif/tests/run-uc069-persistence-no-db.php');
+const auth = read('sif/src/Service/InternalApiAuthenticator.php');
+const invoiceGraph = read('sif/src/Repository/InvoiceRepository.php');
+const mapper = read('sif/src/Aeat/FiscalMapper.php');
 
 const assertions = [
+  ['HMAC actor length has no hard mbstring dependency',
+    auth.includes("function_exists('mb_strlen')") && auth.includes("preg_match_all('/./us', $actorId)")],
+  ['fiscal registration correlation has a UTF-8 fallback',
+    invoiceGraph.includes("function_exists('mb_substr')") && invoiceGraph.includes("array_slice($characters[0], 0, 120)")],
+  ['AEAT mapper text length handles UTF-8 without mbstring',
+    mapper.includes("function_exists('mb_strlen')") && mapper.includes("preg_match_all('/./us', $value)")],
+  ['AEAT no-mbstring native runner exists',
+    read('sif/tests/run-uc069-aeat-unicode-no-mbstring.php').includes("ReflectionMethod(FiscalMapper::class, 'textLength')")],
+
   ['profile history declared in main migration', migration.includes('CREATE TABLE IF NOT EXISTS billing_profile_history (')],
   ['profile has unique subject/version evidence', migration.includes('UNIQUE KEY uq_billing_profile_version (SUBJECT_TYPE, SUBJECT_ID, VERSION_NO)')],
   ['audit event table declared in main migration', migration.includes('CREATE TABLE IF NOT EXISTS sif_audit_event (')],
