@@ -59,6 +59,7 @@ jobs:
           do php -l "$f"; done
           node --check web/js1619773569/mostrarInscripcions.min.js
           node --check web/tests/uc020cd_end_to_end_source_contract_test.cjs
+          node --check web/tests/uc020cd_legacy_price_precedence_contract_test.cjs
       - name: Execute owner pure sequential arithmetic 100 to 80 to 72
         run: php web/tests/uc020c_sequential_quote_offline_test.php
       - name: Execute exact atomic ACUM1 claim against fake mysqli
@@ -79,6 +80,8 @@ jobs:
         run: php sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
       - name: Execute exact production browser quote with synthetic DOM (ACUM0/1)
         run: node web/tests/uc020cd_browser_quote_synthetic_test.cjs
+      - name: Contrast ACUM and TIPUS15 against preserved original and codi-drive
+        run: node web/tests/uc020cd_legacy_price_precedence_contract_test.cjs
       - name: Regress main-preserving atomic source integration
         run: node web/tests/uc020cd_end_to_end_source_contract_test.cjs
       - name: Run owner UC020d PHP pure suite (454 expected assertions)
