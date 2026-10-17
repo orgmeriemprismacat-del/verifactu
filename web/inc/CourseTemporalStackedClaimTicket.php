@@ -39,12 +39,16 @@ final class CourseTemporalStackedClaimTicket
      */
     public static function assertBeforeReservation(mysqli $db): void
     {
-        if (!class_exists('CourseTemporalPromotionEnrollment', false)
+        if (!class_exists('CourseRegistrationPromotionGuard', false)
+            || !is_callable(['CourseRegistrationPromotionGuard', 'assertTransactionalTables'])
+            || !class_exists('CourseTemporalPromotionEnrollment', false)
             || !class_exists('CourseTemporalStackedSnapshotEnrollment', false)
             || !is_callable(['CourseTemporalPromotionEnrollment', 'assertAvailable'])
             || !is_callable(['CourseTemporalStackedSnapshotEnrollment', 'assertAvailable'])) {
             throw new RuntimeException('COURSE_STACKED_SNAPSHOT_PREFLIGHT_UNAVAILABLE');
         }
+        // Validate the UC020d claim tables/locking assumptions as well.
+        CourseRegistrationPromotionGuard::assertTransactionalTables($db);
         CourseTemporalPromotionEnrollment::assertAvailable($db);
         CourseTemporalStackedSnapshotEnrollment::assertAvailable($db);
     }
