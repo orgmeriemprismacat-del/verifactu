@@ -87,4 +87,58 @@ uc128Check($frozen['billing'] === $billing && $frozen['payer']['name'] === $paye
 uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed($approved, $token,
     str_repeat('0', 64)), 'BILLING_CONFIRMATION_REQUIRED', 'Mismatched nonce denied');
 
-echo "UC128 PAY session and CSRF smoke: {$checks}/12 PASS (synthetic token; no HTTP)\n";
+
+// UC-019 is already canonical in main: a denied USOC offer requires separate
+// commercial acceptance, and the fiscal consent is bound to REQUEST_ID/total.
+$missingOffer = array_replace($approved, ['discount_status' => 2, 'discount_type' => 1]);
+uc128Reject(static fn () => CourseBillingConfirmation::begin($missingOffer, $token, $payer),
+    'UC019_DENIED_OFFER_PREVIEW_MISSING', 'Denied offer without approved WEB evidence is refused');
+
+$offer = array_replace($missingOffer, [
+    'total_amount' => '120.00',
+    'uc019_denied_offer' => [
+        'source' => 'WEB_DENIAL_PREVIEW_ONLY',
+        'target_type' => 1,
+        'request_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'amount' => '120.00',
+    ],
+]);
+$badSource = $offer;
+$badSource['uc019_denied_offer']['source'] = 'BROWSER_POST';
+uc128Reject(static fn () => CourseBillingConfirmation::begin($badSource, $token, $payer),
+    'UC019_DENIED_OFFER_PREVIEW_CHANGED', 'Forged commercial source cannot open checkout');
+
+$offerCsrf = CourseBillingConfirmation::begin($offer, $token, $payer);
+uc128Check(preg_match('/^[a-f0-9]{64}$/D', $offerCsrf) === 1,
+    'Denied offer opens a scoped CSRF challenge');
+uc128Reject(static fn () => Uc019DeniedOfferConsentPolicy::assertConfirmed($offer, []),
+    'UC019_DENIED_OFFER_EXPLICIT_ACCEPTANCE_REQUIRED', 'No silent price acceptance');
+uc128Reject(static fn () => Uc019DeniedOfferConsentPolicy::assertConfirmed(
+    $offer, ['uc019_accept_offer' => 'true']),
+    'UC019_DENIED_OFFER_EXPLICIT_ACCEPTANCE_REQUIRED', 'No noncanonical price acceptance');
+Uc019DeniedOfferConsentPolicy::assertConfirmed($offer, ['uc019_accept_offer' => '1']);
+uc128Check(true, 'Canonical price acceptance verified separately from fiscal data');
+
+$changedRequest = $offer;
+$changedRequest['uc019_denied_offer']['request_id'] = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+uc128Reject(static fn () => CourseBillingConfirmation::confirm(
+    $changedRequest, $token, $offerCsrf, $billing),
+    'BILLING_CONFIRMATION_STALE', 'Changed offer REQUEST_ID invalidates fiscal CSRF');
+$changedTotal = $offer;
+$changedTotal['total_amount'] = '121.00';
+$changedTotal['uc019_denied_offer']['amount'] = '121.00';
+uc128Reject(static fn () => CourseBillingConfirmation::confirm(
+    $changedTotal, $token, $offerCsrf, $billing),
+    'BILLING_CONFIRMATION_STALE', 'Changed offer NET invalidates fiscal CSRF');
+$deniedConfirmed = CourseBillingConfirmation::confirm($offer, $token, $offerCsrf, $billing);
+uc128Check(preg_match('/^[a-f0-9]{64}$/D', $deniedConfirmed['nonce']) === 1,
+    'Accepted original commercial offer may confirm unchanged fiscal billing');
+uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed(
+    $changedRequest, $token, $deniedConfirmed['nonce']),
+    'BILLING_CONFIRMATION_REQUIRED', 'Changed offer cannot reuse frozen billing nonce');
+$offerFrozen = CourseBillingConfirmation::requireConfirmed(
+    $offer, $token, $deniedConfirmed['nonce']);
+uc128Check($offerFrozen['billing'] === $billing && $offerFrozen['payer']['name'] === $payer['name'],
+    'Original approved offer and recipient remain immutable after confirmation');
+
+echo "UC128 PAY session and CSRF smoke: {$checks}/23 PASS (synthetic token; no HTTP)\n";
