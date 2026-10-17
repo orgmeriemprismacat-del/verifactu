@@ -1,5 +1,36 @@
 # UC-063 — Crear intenció Redsys des de l'ecommerce
 
+## Contrast canònic addicional · 18/10/2026 (main fixat)
+
+**Revisió específica de fitxers i recorregut:** `main@dcc8e9ebe39fe9284de4cdaab741a9121389e89f`, `#1093@7a57f8b6782fd44978035bdae40f77a7661edd43` i `#955@ad4cfceaa3996a25e40794f01bd9fca52eb949df`. És una relectura additiva; **no implica cap merge, DDL, activació, desplegament ni validació d'entorn**. No substitueix els resultats històrics dels altres SHA.
+
+### Procedència real: WEB canònic versus codi-drive i original
+
+Les afirmacions de les fitxes/diagrames del 09/10 que deien que el client CURS només existia a `codi-drive/` **estan SUPERADES PER aquesta relectura de main**. No es pot promocionar la còpia antiga per damunt de la versió actual:
+
+| Funció / font de contrast | Destí canònic i blob a main | Classificació / decisió |
+| --- | --- | --- |
+| Client signat CURS `codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysCourseIntentClient.php` (`81b6a19c...`) | `web/SifRedsysCourseIntentClient.php` (`5d448ab6b97cc2a29b5bbb4fba683176072099b6`) | **ADAPTAT / JA CONSOLIDAT**. La versió WEB incorpora comparació literal de `DS_ORDER`, `IDPAG`, `EUR`, import i terminal; preservar-la. |
+| Pantalla `codi-drive/.../pagina_efectuar_pagament_automatic.php` (`a3a56208...`), precedent `original/web/...` (`8f3487a2...`) | `web/pagina_efectuar_pagament_automatic.php` (`361cfe89ca969c24c8742a84da45db31609c5d6e`) | **ADAPTADA / JA CONSOLIDADA**. Guard de checkout i facturació abans de crear la intenció; HMAC servidor i context privat de retorn; no restaurar callback/escriptura legacy. |
+| Formulari CURS `codi-drive/.../PagamentCursAutomatic.php` (`65523a6b...`) | `web/PagamentCursAutomatic.php` (`36c2a6e15d49f04662fe0ad6d0a76dc847a20364`) | **ADAPTAT / JA CONSOLIDAT**. No copiar l'origen per diferència de bytes. |
+| Lector anterior `codi-drive/.../SifRedsysCourseStatusClient.php` (`52f4f207...`) | `web/inc/PayCourseStatusClient.php` (`ff2e36a6e631677ce808e4e848260a8aed09bab0`), context `web/inc/PayCourseReturnContext.php` (`3700c1695a65050cced7ec53770cad2d5863bf30`) | **SUBSTITUÏT al retorn canònic** per consulta HMAC i selector de sessió; no presentar la còpia històrica com a runtime pendent de promoció. |
+| Lector SIF de status | `sif/src/Service/RedsysCoursePaymentStatusService.php` (`9382c59182d32a516ba325e37f96e893ac961d36`) | **JA CONSOLIDAT a main** per #1019; #976 ha de mantenir exactament aquest blob quan s'integri. |
+| API de creació CURS | `sif/public/api/redsys/course-intent.php` (`2628916530eb4f653702f71daacb7bb95e9dd9d0`) | **PENDENT D'ADAPTACIÓ A MAIN:** #1093 aporta el blob `8e69e167f7a1c452c6b13c8667bc4d9889d587ce`, amb entrada acotada, `IDPAG` canònic abans de llegat, errors 5xx constants. No duplicar en altra branca. |
+| Preflight PAY | `sif/scripts/preflight-redsys-course.php` a #1093, blob `5ead4d80eef86203d4a34e58591d70a5310a3d3a` | **PENDENT D'ADAPTACIÓ A MAIN:** custòdia signada, retirada verificada, taules de nom exacte, extensions i configuració. La preparació d'una prova no és una execució d'entorn. |
+| Parser genèric `RedsysPaymentIntentService.php` | `sif/src/Service/RedsysPaymentIntentService.php` en main (`9fe759bab50da2eb146896023b79256a31628f10`) | **PENDENT DE PROMOCIÓ PER #852** del blob `1d252956b00a59e2f81a67a6ca8bd25ae4737722`; preservar les dependències d'UC-006/112. |
+| Parser CURS `RedsysCoursePaymentIntentService.php` | `sif/src/Service/RedsysCoursePaymentIntentService.php` en main (`7c6a287268362e550a429fd50e189ae34827bb55`) | **PENDENT DE PROMOCIÓ PER #996** del blob `f648618e9255a8a7a27aba44d4fe32b8328ff205`; sense nova implementació competidora. |
+
+### Límits de la comprovació
+
+**Seqüència revisada en fonts:** `web/PagamentCursAutomatic.php` → `web/pagina_efectuar_pagament_automatic.php` → `web/SifRedsysCourseIntentClient.php` → `sif/public/api/redsys/course-intent.php` → `RedsysCoursePaymentIntentService` → `RedsysPaymentIntentService`/`RedsysPaymentIntentRepository` → `redsys_payment_intent`; la consulta privada de retorn passa per `PayCourseReturnContext`, `PayCourseStatusClient` i `/api/redsys/course-status.php`. Callback, journal, cua, worker, conciliació, cobrament, factura, notificació i AEAT són recorreguts posteriors amb dependències pròpies (UC-003/051/052/112), no evidència d'èxit de la UC-063 per si sols. Les variants PACK/GRUP/USOC remeten als seus propietaris; REGAL roman aparcat.
+
+**Revisió estàtica executada en aquesta auditoria:** 30 comprovacions textuals d'invariants presents en els blobs de WEB, status SIF, API/preflight #1093 i parsers #852/#996: **30/30 trobades**. Són comprovacions de presència/contracte, **no proves PHP executades ni verificació funcional**. PHP lint, runners complets, MySQL 8, Redsys sandbox, HTTP/HMAC de servidor, concurrència, E2E, correu/PDF/QR/AEAT i comprovació del hosting: **NO EXECUTATS aquí**, segons verificacions d'entorn expressament ajornades. El fet que les PR estiguin disponibles no és una prova de desplegament.
+
+**Estat d'integració al tall:** #1093 i #955 comparades contra `main@dcc8e9e`: cadascuna 1 commit ahead / 0 behind, cap fusió efectuada. #852, #996 i #976 continuen sota els seus fronts. **No apareix cap justificació per copiar indiscriminadament `codi-drive` ni editar `original`**. Les fitxes UML inicials són històriques i s'han de llegir amb aquesta traça actual; no s'han revalidat com a UML d'entorn productiu.
+
+---
+
+
 ## Estat actual de desenvolupament · 17/10/2026, 21:52 (substitueix la capçalera anterior)
 
 **Tall revisat:** `main@999286dba23351ee60692858e8bd337fc643520b`. **Nucli canònic de creació/reús, callback signat, journal, recuperació bancària i consulta CURS/USOC integrats parcialment a main.** L'entrada HTTP de creació encara té un delta a [#1093](https://github.com/orgmeriemprismacat-del/verifactu/pull/1093) (bootstrap privat, error 5xx constant, límit 64 KiB, autorització abans de legacy i IDPAG canònic); preflight signat/journal/retirement + `mbstring` i OpenSSL en la mateixa PR. **#1093 és DRAFT: no afirmar que aquests deltes estiguin a main.**
