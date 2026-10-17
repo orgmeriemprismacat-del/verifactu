@@ -413,9 +413,8 @@ if ($validatedGroupIntent !== null) {
             > RedsysExactMoney::cents($importPagare) ? 1 : 0;
       }
 
-      $titular=stripslashes($nomTitularPag);
-      $alumn=stripslashes($nomAlumnePag);
-
+      // The signed SIF checkout already determines the displayed card payer.
+      // Do not reference obsolete/uninitialized legacy student-name variables.
       $miObj = new RedsysAPI;
 
       // Valores de entrada
