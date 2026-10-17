@@ -1,3 +1,5 @@
+> **REVISIÓ VIGENT 17/10/2026 — main `f76463b7fedddbd566518c9fcb2b9967f3ba12f6`:** [Dossier 26 · recorregut WEB/GIFT, font original, contrast de PR i prova ledger/esquema](26-reauditoria-main-f764-ledger-2026-10-17.md). **UC-117 PARCIAL / NO-GO**. La candidata [#1128](https://github.com/orgmeriemprismacat-del/verifactu/pull/1128) conté les proteccions GIFT i l'acceptació ACUM1 només en branca; #1097/UC020c-d ja és a main. Nova prova del contracte `sif/tests/uc117_ledger_schema_contract.cjs`: **18/18 PASS estàtics**, sense BD. La resta d'evidències natives anteriors no s'han reexecutat en aquest tall. Les afirmacions de vigència i SHAs dels dossiers 21–25 són **SUPERADES PARCIALMENT**, no els resultats històrics. Sense merge ni desplegament.
+
 > **CANDIDATA NETA 17/10/2026 (main `999286dba233`):** [Dossier 25 — integració directa sobre main, GIFT, preview i manifest](25-candidata-neta-des-de-main-2026-10-17.md). La implementació GIFT/preview està consolidada en una branca nova, **NO en main**; UC117 global PARCIAL / NO-GO, proves d'entorn pendents. Les fotos dels dossiers 21–24 són **SUPERADES PARCIALMENT** en estat/SHAs; les evidències històriques conserven el seu significat.
 
 > **AUDITORIA VIGENT (2257d198e81b, 17/10/2026):** [Dossier 24 · sincronització selectiva de main, traça real, procedència i proves](24-revalidacio-main-i-sincronitzacio-selectiva-2026-10-17.md). La candidata #1113 preserva les peces GIFT/preview, incorpora 14 fonts canòniques de main recuperades i conserva el manifest PAY 960/124/673 sense pèrdua d'entrades. **UC117 PARCIAL / NO-GO.** Les fotografies dels dossiers 21–23 són **SUPERADES PARCIALMENT** pel que fa a SHA, fitxers nous a main i numeració de release; les proves històriques romanen delimitades al tall original.
@@ -12,6 +14,8 @@
 **Estat funcional global: PARCIAL / NO-GO.** El codi d'aquest dossier és un **candidat selectiu en branca**, no un merge a `main` ni un desplegament. La fitxa funcional canònica continua a `documentacio-pendent-validacio/06-fitxes-funcionals/uc-117.md` amb polítiques de restitució, cancel·lació, expiració i transferibilitat pendents.
 
 ## Dossiers i revalidació actual
+
+- [26 · Reauditoria de main f764, contrast original/codi-drive i contracte ledger](26-reauditoria-main-f764-ledger-2026-10-17.md): **ESTAT VIGENT**, 18 comprovacions estàtiques noves, PR #1128 no fusionada i proves d'entorn pendents.
 
 - [03 · Privacitat del codi personal](03-privacitat-codi-personal-2026-10-16.md): protecció del titular a la previsualització.
 - [14 · Previsualització personal `ACUM=1`](14-preview-personal-acum1-2026-10-17.md): consulta single-code sense autoritzar stacking.
