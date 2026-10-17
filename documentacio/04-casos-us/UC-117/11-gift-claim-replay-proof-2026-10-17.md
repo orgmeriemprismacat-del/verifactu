@@ -27,14 +27,14 @@ El camí de CLAIM nou continua exigint transacció activa, venciment validat per
 | Fitxer | Blob PR #943 | Estat |
 | --- | --- | --- |
 | `sif/src/Domain/CommercialEntitlementReplayEvidence.php` | `7e2612097f19eda8c7caecf934b39c54247b09c1` | Adaptat: `assertClaimed` |
-| `sif/src/Repository/CommercialEntitlementRepository.php` | `fabe19ec34488ba5123a7a9dc854700006b0aa96` | Adaptat: exigeix prova sobre holder ja associat |
+| `sif/src/Repository/CommercialEntitlementRepository.php` | `27e99ece286defecc7530f65b82e3a86f0168bea` | Adaptat: exigeix prova sobre holder ja associat |
 | `sif/tests/run-uc117-gift-replay-evidence-no-db.php` | `7b87bf7c24f61e559ed88e5cea8d9ed3e9466093` | Ampliat amb 18 casos CLAIM |
-| `sif/tests/run-uc117-gift-replay-wiring-no-db.php` | `44f02d41625acc4d66cdf38a54fdf2df106cb3c3` | Amplia prova de classe real amb PDO fake; no executada íntegrament aquí |
-| `sif/tests/uc117_gift_replay_wiring_contract.cjs` | `e61dbcf1574dcb6cf313338209fa9784a4fba0c5` | Afegeix comprovacions estàtiques de CLAIM |
+| `sif/tests/run-uc117-gift-replay-wiring-no-db.php` | `2eeed50afbfe99a174fbd32df9ce4b2fd5a660b6` | Amplia prova de classe real amb PDO fake; no executada íntegrament aquí |
+| `sif/tests/uc117_gift_replay_wiring_contract.cjs` | `90f03a31ec16910ae6a648c734d0e93ea725a197` | Afegeix comprovacions estàtiques de CLAIM |
 
 **PASS executat localment amb PHP 8.4.24:** `php sif/tests/run-uc117-gift-replay-evidence-no-db.php` = **45/45**; `php -l` de helper i test **2/2 PASS**; hashes locals = blobs GitHub per als dos fitxers. Escenaris: replay vàlid en ACTIVE i després de consum, esdeveniment absent, titulació equivocada, hash de codi diferent, causació diferent, JSON corrupte, estat origen/destí incorrecte, event no reeixit, operació no nul·la i empremta de titular discordant.
 
-**PASS estàtic executable:** **15/15** condicions de codi de GitHub, incloent connexió del `CLAIM` amb `assertClaimed()` abans de `reused=true`, comparacions de hashes i preservació del rollback del servei. **No** és execució del runner Node ni prova PHP del repositori complet.
+**PASS estàtic executable:** **16/16** condicions de codi de GitHub, incloent connexió del `CLAIM` amb `assertClaimed()` abans de `reused=true`, comparacions de hashes i preservació del rollback del servei. **No** és execució del runner Node ni prova PHP del repositori complet.
 
 **NO EXECUTAT:** runner natiu de les classes GIFT completes sobre checkout, MySQL 8/InnoDB real i dues sessions, consulta de GIFT històrics, preprod/prod, navegador, SMTP, Redsys, factura/PDF/QR, AEAT i E2E. CI amb jobs sense passos verificables no equival a suite executada.
 
@@ -61,3 +61,10 @@ Reexecutades localment quatre suites sintètiques (PHP 8.4.24) després d'aquest
 GitHub Actions run `38987357936` (HEAD anterior del mateix lot): dos jobs PHP 8.2/8.4 consten `failure`, però `steps=[]` en tots dos; **CI NO VERIFICABLE**, no és evidència de fallada dels asserts. `main` reconsultat més tard a `489c2bcff4a1dae1b95c369c171e817f199a1142`, dues commits després del tall `ecaa987...`, sense modificacions als fitxers UC-117/GIFT objecte d'aquesta auditoria. L'actualització no suposa integració ni desplegament.
 
 El conjunt de resultats i SHAs queda consolidat a [l'evidència JSON](../../05-proves-i-evidencies/UC-117/2026-10-17-gift-claim-replay-evidence.json). Les comprovacions del nou event `CLAIM` sobre historial real requereixen accés i autorització separats: **NO EXECUTAT**.
+
+## Replays duplicats amb la mateixa clau idempotent
+
+El repositori podia llegir `ORDER BY RECORDED_AT DESC LIMIT 1` i acceptar un únic event, fins i tot si existien dos `commercial_entitlement_event` amb el mateix `UUID_ENTITLEMENT + ACTION + CAUSATION_ID`. El lector comú de RESERVE, CONSUME, RELEASE i CLAIM ara llegeix **fins a dues** coincidències. Si n'existeixen dues, retorna el conflicte `GIFT_LIFECYCLE_DUPLICATE_CAUSATION` sense reparar-les ni modificar el dret; només una coincidència vàlida permet el replay.
+
+S'ha ampliat el test del repositori real amb PDO simulat: el nou fake exigeix `LIMIT 2`, ofereix dues files sintètiques i comprova el rebuig; **el runner complet continua NO EXECUTAT** en aquest entorn. **16/16 PASS estàtics** sobre el codi GitHub després del canvi, inclosa aquesta barrera. No es declara prova de concurrència MySQL. La consulta d'auditoria estructural anterior ja recompta clau d'acció/causació duplicada per a revisió humana.
+
