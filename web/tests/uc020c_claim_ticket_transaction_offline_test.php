@@ -17,7 +17,20 @@ final class mysqli {
     public bool $failPreflight = false;
     public bool $failClaimSchema = false;
 }
+// Simulate the strict class capability introduced by the UC020d owner #1052.
+// It is NOT an alternative to the real SELECT FOR UPDATE + CAS implementation.
+final class CoursePromotionClaimFingerprint {
+    public static function matches(mixed $expected, array $lockedRow): bool {
+        return is_string($expected) && preg_match('/^[a-f0-9]{64}$/D', $expected) === 1;
+    }
+}
 final class CourseRegistrationPromotionGuard {
+    public static function singleCodeAccumulation(mixed $value): int {
+        if (!in_array($value, [0, 1, '0', '1'], true)) {
+            throw new RuntimeException('BAD_ACUM');
+        }
+        return (int) $value;
+    }
     public static function assertTransactionalTables(mysqli $db): void {
         $db->events[]='coupon_tables_preflight';
         if ($db->failClaimSchema) throw new RuntimeException('COUPON_SCHEMA_NOT_READY');
