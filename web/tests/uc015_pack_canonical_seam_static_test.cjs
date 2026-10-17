@@ -87,6 +87,17 @@ const checks = [
       && packGate.includes('$inscriptionIds[(string) $memberId] = true')
       && packGate.indexOf('$inscriptionIds[(string) $memberId] = true')
         < packGate.indexOf('$items[] = [')],
+  ['PACK purchase journal RID/RH1 is either wholly absent or matches every member',
+    () => packGate.includes("$hasRequestId = array_key_exists('RID', $meta)")
+      && packGate.includes("$hasFingerprint = array_key_exists('RH1', $meta)")
+      && packGate.includes("$hasRequestId !== $hasFingerprint")
+      && packGate.includes("$journalMode !== $hasRequestId")
+      && packGate.includes("hash_equals($journalRequestId, $requestId)")
+      && packGate.includes("hash_equals($journalFingerprint, $fingerprint)")],
+  ['PACK RID and RH1 tokens cannot silently repeat inside a single enrollment',
+    () => packGate.includes("'PACK_TOTAL' => true, 'RID' => true, 'RH1' => true")
+      && packGate.includes("array_key_exists($key, $result)")
+      && packGate.includes("throw new RuntimeException('PACK_SNAPSHOT_NOT_READY')")],
   ['PACK_ID binds as integer and observations cannot silently overwrite fiscal fields',
     () => packGate.includes("$stmtPack->bind_param('i', $packId)")
       && !packGate.includes("$stmtPack->bind_param('d', $packId)")
