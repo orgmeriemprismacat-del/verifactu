@@ -347,4 +347,46 @@ foreach ([
     checkStatus('REVIEW',array_replace($intent,['SNAPSHOT_JSON'=>json_encode($altered,JSON_THROW_ON_ERROR)]),
         $notification,$job,$charge,$allocation,$verifiedFunds);
 }
+// Worker fiscal_documents are an additional immutable receipt projection.
+// A consistent CHARGE and fund ledger do not justify displaying CONFIRMED
+// when a terminal worker JSON silently substitutes another F1 or allocation.
+$fullProjection = [
+    'ok'=>true, 'uuid_payment'=>$A, 'uuid_factura'=>$B,
+    'new_invoice_uuid'=>null,
+    'invoice_allocations'=>[
+        ['uuid_factura'=>$B,'amount'=>'30.00'],
+        ['uuid_factura'=>$C,'amount'=>'50.00'],
+    ],
+    'fiscal_documents'=>[
+        ['uuid_factura'=>$B,'num_visible'=>'F1/1','allocated_amount'=>'30.00',
+            'status'=>['invoice'=>'ISSUED','payment'=>'PARTIAL','aeat'=>'PENDING']],
+        ['uuid_factura'=>$C,'num_visible'=>'F1/2','allocated_amount'=>'50.00',
+            'status'=>['invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED']],
+    ],
+    'fiscal_document_count'=>2, 'fiscal_document_scope'=>'MULTIPLE',
+];
+$withProjection = static fn (array $result): array =>
+    array_replace($job, ['RESULT_JSON'=>json_encode($result, JSON_THROW_ON_ERROR)]);
+checkStatus('CONFIRMED', $intent, $notification, $withProjection($fullProjection), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($fullProjection,['invoice_allocations'=>[
+        ['uuid_factura'=>$B,'amount'=>'30.01'], ['uuid_factura'=>$C,'amount'=>'49.99'],
+    ]])
+), $charge, $allocation); // Cents still sum to 80, but per-F1 evidence differs.
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($fullProjection,['fiscal_documents'=>[
+        $fullProjection['fiscal_documents'][0],
+        array_replace($fullProjection['fiscal_documents'][1],['uuid_factura'=>$A]),
+    ]])
+), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($fullProjection,['fiscal_document_count'=>1])
+), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($fullProjection,['new_invoice_uuid'=>$C])
+), $charge, $allocation);
+checkStatus('CONFIRMED', $intent, $notification,
+    $withProjection(array_replace($fullProjection,[
+        'new_invoice_uuid'=>$B,
+    ])), $charge, $allocation);
 echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";
