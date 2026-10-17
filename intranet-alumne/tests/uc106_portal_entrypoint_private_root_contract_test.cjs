@@ -59,4 +59,19 @@ check(fixture.includes('missing Moodle helper denied') &&
 check(fixture.includes('rejects public/missing private root') &&
       fixture.includes('cross-site before bootstrap'),
   'real PHP fixture includes symlink/private-root/cross-site scenarios');
-console.log('UC106 three portal entrypoint security contract: ' + pass + ' PASS / 0 FAIL');
+const sql = read('web/database/diagnostics/UC106_LEGACY_ACCOUNT_COLLISIONS_READ_ONLY.sql');
+const statements = sql.split('\n').filter(line => !/^\s*--/.test(line)).join('\n')
+  .split(';').map(s => s.trim()).filter(Boolean);
+check(statements.length === 3, 'exactly three aggregate-only legacy collision checks');
+check(statements.every(s => /^SELECT\b/i.test(s)),
+  'every legacy diagnostic query is SELECT-only');
+check(!/\b(?:UPDATE|DELETE|INSERT|REPLACE|ALTER|CREATE|DROP|TRUNCATE)\b/i
+      .test(statements.join(' ')),
+  'no mutating operation, migration, or account backfill in diagnostics');
+check(sql.includes('COUNT(DISTINCT BINARY DNI) > 1'),
+  'ambiguous document-derived owner groups counted, not silently merged');
+check(sql.includes('HAVING COUNT(*) > 1'),
+  'duplicated IDPAG group counts included');
+check(!/\bJOIN\s+mdl_/i.test(sql) && !sql.includes('INSERT INTO uc106_campus_enrollment_binding'),
+  'no WEB-to-Moodle join or automatic VERIFIED insert');
+console.log('UC106 portal + legacy aggregate diagnostics: ' + pass + ' PASS / 0 FAIL');
