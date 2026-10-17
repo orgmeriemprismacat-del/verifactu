@@ -48,9 +48,24 @@ write('src/Service/InternalApiAuthenticator.php', [
   "      '409' => throw SifException::conflict($secret),",
   "      '422' => throw SifException::validation($secret),",
   "      '503' => throw SifException::unavailable($secret),",
+  "      'after' => ['roles' => ['PAYMENT_CHANNEL']],",
   "      default => throw new \\RuntimeException('PDO DSN /private/db: ' . $secret),",
   '    };', '  }', '}'
 ].join('\n'));
+
+// A fake authenticated actor can reach a fake status service that throws.
+for (const name of ['RedsysPaymentIntentRepository','RedsysNotificationRepository','RedsysCallbackQueueRepository']) {
+  write('src/Repository/'+name+'.php', ['<?php','namespace Prisma\\Sif\\Repository;',
+    'final class '+name+' { public function __construct(...$args) {} }'].join('\n'));
+}
+write('src/Domain/UuidGenerator.php', ['<?php','namespace Prisma\\Sif\\Domain;',
+  'final class UuidGenerator {}'].join('\n'));
+write('src/Service/RedsysPackPaymentStatusService.php', [
+  '<?php','namespace Prisma\\Sif\\Service;',
+  'final class RedsysPackPaymentStatusService {',
+  '  public function __construct(...$args) {}',
+  "  public function status(...$args): array { throw new \\RuntimeException('DB query leaked CANARY_PASSWORD=NEVER-REFLECT-ME'); }",
+  '}'].join('\n'));
 
 async function freePort() {
   const server = net.createServer();
@@ -76,7 +91,7 @@ function query(port, method, testcase) {
     });
     req.on('timeout', () => req.destroy(new Error('HTTP timeout')));
     req.on('error', reject);
-    req.end(method === 'POST' ? '{}' : undefined);
+    req.end(method === 'POST' ? (testcase === 'after' ? JSON.stringify({ds_order:'123456789012',idpag:950,uuid_intent:'00000000-0000-4000-8000-000000000004'}) : '{}') : undefined);
   });
 }
 async function run() {
@@ -99,7 +114,7 @@ async function run() {
       ['401',401,'ACCESS_DENIED'], ['403',403,'ACCESS_DENIED'],
       ['404',404,'STATUS_NOT_FOUND'], ['409',409,'STATUS_UNAVAILABLE'],
       ['422',422,'INVALID_STATUS_REQUEST'], ['503',503,'STATUS_UNAVAILABLE'],
-      ['500',503,'STATUS_UNAVAILABLE']
+      ['500',503,'STATUS_UNAVAILABLE'], ['after',503,'STATUS_UNAVAILABLE']
     ]) {
       const result = await query(port, 'POST', id);
       assert.equal(result.status, httpStatus, id); checks++;
