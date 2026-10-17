@@ -73,6 +73,16 @@ jobs:
           python3 sif/scripts/check-uc128-decision-register.py \
             --main "$RUNNER_TEMP/uc128-main-registry.md" \
             --candidate 00-control/01-governanca/registre-decisions.md
+          # These are dependencies already canonical in main, not new UC128
+          # implementations. A future main revision must be reconciled instead
+          # of shipping an outdated copy with this old-base PR.
+          for path in web/inc/Uc019DeniedOfferConsentPolicy.php web/tests/uc019_denied_offer_consent_pure.php; do
+            git show "FETCH_HEAD:$path" > "$RUNNER_TEMP/$(basename "$path")"
+            if ! cmp -s "$RUNNER_TEMP/$(basename "$path")" "$path"; then
+              echo "UC128 missing current canonical UC019 dependency: $path" >&2
+              exit 1
+            fi
+          done
       - name: Configure PHP (no database extensions required)
         uses: shivammathur/setup-php@v2
         with:
