@@ -31,6 +31,8 @@ try {
     }
     // Private directories alone do not make individual PHP files private:
     // reject symlinks resolving inside the public Moodle portal before includes.
+    // Include the resolved (checked) targets, not a second pathname lookup.
+    $privateFiles=[];
     foreach (['inc/PrismaPayUrls.php','inc/Uc107RecoverySignedProtocol.php',
         'inc/Uc107RecoveryPrivateClient.php', 'inc/Uc106VerifiedCampusAccess.php',
         'inc/ExistingCoursePaymentAccess.php', 'inc/WebDatabaseConfig.php',
@@ -40,9 +42,10 @@ try {
             ||$target===$portalRoot||str_starts_with($target,$portalRoot.'/')) {
             throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
         }
+        $privateFiles[$file]=$target;
     }
-    require_once $codeRoot.'/inc/Uc107RecoveryPrivateClient.php';
-    require_once $codeRoot.'/inc/Uc106VerifiedCampusAccess.php';
+    require_once $privateFiles['inc/Uc107RecoveryPrivateClient.php'];
+    require_once $privateFiles['inc/Uc106VerifiedCampusAccess.php'];
     $principal=CampusPaymentSession::principal();
     $sesskey=$_POST['sesskey']??null;
     if (!is_string($sesskey) || !function_exists('confirm_sesskey')
