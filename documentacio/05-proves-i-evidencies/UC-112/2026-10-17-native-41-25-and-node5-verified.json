@@ -98,5 +98,19 @@
     "database migration, flags, deployment"
   ],
   "remaining_functional_dependency": "UC-115 capacity/seat reservations PAUSED; six commercial stagers still persist null capacity_snapshot_json",
-  "no_go": "UC-112 global partial. No merge, migration, FTP, flags or deployment."
+  "no_go": "UC-112 global partial. No merge, migration, FTP, flags or deployment.",
+  "local_offline_aggregator": {
+    "file": "sif/tests/run-uc112-selective-offline.php",
+    "git_blob": "be31f54515192e86c757de33f101127cde7fc5dd",
+    "materialized_byte_exact": true,
+    "php_8_4_24_lint": "PASS",
+    "subprocess_declaration": {
+      "syntax_checks": 12,
+      "php_test_processes": 14,
+      "timezone_probes": 6,
+      "total": 32
+    },
+    "full_execution": "NO EXECUTAT: other service/test files not materialized into complete checkout",
+    "effect": "read-only, no bank, no DB, no deployment"
+  }
 }
