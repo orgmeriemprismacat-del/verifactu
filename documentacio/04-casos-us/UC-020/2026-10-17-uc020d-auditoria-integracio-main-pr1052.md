@@ -74,3 +74,27 @@ La formulació antiga de #1052 segons la qual ACUM=1 «no estava implementat a l
 - HEAD de #1052 verificat en aquesta consulta: ae64e79469572a686cce73b71711878ddb242054; main es manté a 489c2bcff4a1dae1b95c369c171e817f199a1142.
 - Run #39010076658, workflow 'UC020d forward-port pure checks': **failure**. Job #117330581687 ('UC020d offline only') també **failure**, però la consulta detallada torna **0 steps**. No hi ha constància de cap lint/test que hagi arribat a executar-se en aquest run: **no atribuir el failure a una prova de codi fallida**, ni convertir el PASS estructural V8 local en un PASS de CI.
 - La suite PHP del checkout, Node nadiu, GitHub Actions amb passos, MySQL i integració E2E continuen **NO EXECUTATS / NO ACREDITATS EN AQUEST TALL**. Cal una execució CI amb passos i logs visibles abans de declarar el gate resolt.
+
+## Addenda de codi 17/10/2026 — ACUM=1 sense cap altre descompte (IMPLEMENTAT EN BRANCA)
+
+**SUPERADA PARCIALMENT** la fotografia anterior «#1052 rebutja sempre ACUM diferent de zero». Aquesta afirmació només continua vigent per a la **combinació** amb una reducció preexistent, no per a l'aplicació d'un codi únic.
+
+DEC-UC020C-2026-10-17-02, font propietària #978 (encara NO integrada a main), aprova que ACUM=1 calculi la promoció sobre el net existent. Si no existeix cap altre descompte, aquest net és exactament `preu.IMPORT`; no hi ha dues components fiscals. Per això s'ha implementat **a #1052** el cas estricte d'únic codi sense alterar el contracte de snapshot existent:
+
+- `CourseRegistrationPromotionGuard::validate()` **continua rebutjant** `regularDiscountType !== 0` o UNIQUE+MEETING, de manera que no s'activa stacking.
+- `singleCodeAccumulation()` admet només els valors de servidor 0/1 (enter o text MySQL canònic); `NULL`, `2`, `01`, floats, booleans i arrays continuen denegats.
+- `fromUnique()` emet `acum` enter capturat del registre WEB dins el resultat validat i manté fingerprint SHA-256 amb la columna `ACUM`.
+- `claimUnique()` exigeix aquest `acum` tipat, rellegeix sota `FOR UPDATE`, comprova que la fila no ha canviat, i fa `UPDATE USED=1 ... AND ACUM = ?` amb `bind_param('isi')` a la **mateixa transacció** de matrícula i snapshot. No fa `USED=0` després de KO ni introdueix cap dret nou.
+- Els imports de l'alta i snapshot continuen derivats de `preu.IMPORT` i de la regla de la BD, no de paràmetres promocionals POST. Amb base 100,00 € i codi 10%: net 90,00 € tant en ACUM=0 com en ACUM=1 **quan no hi ha cap altre descompte**.
+
+**Evidència executada en aquesta represa:**
+
+- `web/tests/uc020d_single_coupon_acum_pure_test.php` (blob Git `33b36e6cb629853e843211900b2a361b3dfcf216`), copiat **idèntic per git hash-object** al laboratori PHP 8.4.24: `php -n -l` PASS i **16/16 PASS**. Només s'ha executat el mètode pur exacte dins d'una classe aïllada; no és una càrrega nativa de tot el guard ni un POST.
+- `web/tests/uc020d_base_tariff_wiring_contract_test.cjs`: **27/27 PASS V8 estructurals** amb el JS versionat i fonts GitHub exactes, `node:fs/path/assert` simulats.
+- `web/tests/uc020d_web_sif_fiscal_boundary_contract_test.cjs`: **18/18 PASS V8 estructurals** sobre fonts reals, sense MySQL ni PAY.
+- `web/tests/course_registration_promotion_mysql_test.php` ara prepara (no executa) proves d'un codi ACUM1 sol, snapshot, ACUM canviat abans del claim, combinació temporal rebutjada i entrada de tipus no fiable.
+- `web/tests/run-uc020d-pure.php` declara ara **454 asserts previstos**, NO EXECUTATS íntegrament. S'ha actualitzat el workflow per lint del test nou; els jobs CI històrics sense passos no acrediten cap execució.
+
+**Límit molt important:** ACUM=1 **amb un descompte previ** encara no està connectat. Els components `CourseTemporalStackedEvidence/Enrollment` i els lectors SIF existeixen al HEAD de #978, no a #1052 ni a main; el writer de #1052 no invoca `insertPair` i el lector fiscal de #978 no encaminava encara el snapshot de dues components. El guard fiscal de #978 rebutja `components` sense verificació d'origen. Aquesta denegació és una mesura de seguretat que cal preservar fins a completar el contracte autenticat, els tests i la qualificació d'entorn.
+
+**Accions fora de l'abast d'aquesta addenda:** no s'han modificat #978/#963/#967, ni s'ha fet merge/rebase, FTP, DDL, canvi de flags, execució de MySQL o cobrament/factura real. UC-020d continua PARCIAL / NO-GO.
