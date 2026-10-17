@@ -119,6 +119,7 @@ namespace {
             $okay ? ++$passed : ++$failed;
         }
         $structural = str_contains($source, 'strlen($rawBody) > 65536')
+            && str_contains($source, "file_get_contents('php://input', false, null, 0, 65537)")
             && strpos($source, 'ConnectionFactory::makeLegacy($config)') > strpos($source, '->authenticate(')
             && strpos($source, 'ConnectionFactory::makeLegacy($config)') > strpos($source, 'Invalid JSON');
         echo ($structural ? '[PASS] ' : '[FAIL] ') . 'body bound and lazy legacy connection' . PHP_EOL;
