@@ -56,6 +56,23 @@ final class CourseIntentSnapshotValidator
 
         $discount = $snapshot['discount'] ?? null;
         if ($discount === null) {
+            // Ordinary, non-discounted installments also inherit a frozen
+            // commercial total. Never validate an individual receipt while
+            // ignoring a present contract_total / paid_before snapshot.
+            // Legacy full-payment snapshots without contract_total remain
+            // compatible; this does not invent a new price or reservation.
+            if (array_key_exists('contract_total', $payment)) {
+                $contractCents = $this->moneyToCents((string) $payment['contract_total']);
+                if ($contractCents <= 0 || $receiptCents > $contractCents) {
+                    throw SifException::conflict('Redsys course receipt exceeds the frozen contract');
+                }
+                if (array_key_exists('paid_before', $payment)) {
+                    $paidBeforeCents = $this->moneyToCents((string) $payment['paid_before']);
+                    if ($paidBeforeCents + $receiptCents > $contractCents) {
+                        throw SifException::conflict('Redsys course installment exceeds the frozen contract');
+                    }
+                }
+            }
             return;
         }
         if (!is_array($discount)) {
