@@ -22,6 +22,7 @@ on:
       - "sif/tests/run-uc054-*.php"
       - "sif/config/environments/*.runtime-secrets.example.ini"
       - "documentacio/04-casos-us/UC-009/**"
+      - "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php"
       - ".github/workflows/uc009-integration-offline.yml"
   workflow_dispatch:
 
@@ -61,9 +62,13 @@ jobs:
           php -l sif/public/api/aeat/operations.php
           php -l sif/scripts/preflight-aeat-worker.php
           php -l sif/tests/run-uc054-queue-alerts-pure.php
+          php -l documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php
           php -l sif/tests/Integration/AeatOperationsReadRepositoryTest.php
           node --check intranet/js/sif-registres-aeat.js
           python3 -m py_compile intranet/tests/uc009_prepared_bridge_test.py
+
+      - name: Verify pinned source blobs, adaptations and closed cutover
+        run: php documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php
 
       - name: Intranet disabled boundary and prepared-context tests
         run: |
