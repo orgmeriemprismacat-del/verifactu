@@ -1,0 +1,97 @@
+# UC-063 · Reauditoria independent i gate de custòdia SIF · 17/10/2026
+
+**Tall revisat:** `main@50a6bb36ba83bcb502d83543143d02de9527d5bb`; abans de modificar, `sif/scripts/preflight-redsys-course.php@8560ffd4d609563046467b2e61e69c0cd6515066`. Revisió nova de la UC-063, no certificació retroactiva. **Estat: PARCIAL / NO-GO d'entorn.** Aquest lot només modifica el preflight SIF, incorpora una prova no destructiva i aquest dossier. No fusiona cap PR ni executa DDL, flags, FTP o desplegaments. Cap canvi a `original/`, `codi-drive/` ni factures/cobraments.
+
+## Regla vigent i recorregut real
+
+L'ecommerce CURS/USOC genera una **intenció bancària**, no un cobrament ni una factura. La identitat bancària, el preu i la confirmació fiscal no procedeixen del navegador com a autoritat final.
+
+1. **Entrada PAY:** `web/pagina_efectuar_pagament_automatic.php` prepara el tall/gateway, valida checkout, IDPAG original i confirmació; `web/SifRedsysCourseIntentClient.php` crida per HTTPS/HMAC `POST /api/redsys/course-intent.php`, amb actor/rol `PAYMENT_CHANNEL`. L'absència de credencials o de verificació impedeix mostrar una nova autorització Redsys.
+2. **SIF autoritatiu:** `sif/public/api/redsys/course-intent.php` autentica i delega a `RedsysCoursePaymentIntentService`: consulta el snapshot llegat, verifica el contracte comercial, l'admissibilitat documental i l'import, bloqueja per inscripció i reutilitza estrictament una sola intenció CURS/USOC vàlida. `RedsysPaymentIntentService` i `RedsysPaymentIntentRepository` persisteixen `redsys_payment_intent` i recuperen només la col·lisió única 23000/1062 amb relectura bloquejant i concordança del snapshot/ordre; si caducada, contradictòria o sota evidència bancària, es requereix conciliació (409/REVIEW). La creació no registra cobrament.
+3. **Confirmació de banc, no del navegador:** `sif/public/api/redsys/callback.php` / `RedsysCallbackService` revaliden signatura i identitat; custodien a `redsys_signed_callback_evidence`, correlacionen `redsys_notifications` i `redsys_callback_queue`; el worker (UC-003/UC-051 i handlers econòmics) és la via separada per arribar a pagament/factura/assignacions/outbox, mai el retorn OK/KO.
+4. **Consulta i recuperació:** `PayCourseReturnContext` conserva una capacitat de consulta dins sessió PAY; `web/ajax/consultar_estat_pagament_curs.php` → `PayCourseStatusClient` → `POST /api/redsys/course-status.php`. El lector SIF de `main`, `RedsysCoursePaymentStatusService.php@eb6c9b1e026c8592686b0b07f5cf101bdb2359b6`, ja consulta el journal signat, reconeix CURS i USOC_ALUMNE, i no equipara KO/retorn a factura. El resultat d'un intent USOC alumne no acredita el finançament total de l'entitat. El PDF i SMTP queden fora del contracte d'estat; `document_status=NOT_CHECKED`.
+5. **Renovació condicionada:** DEC-UC112-RENEWAL-2026-10-16-01 només admet un altre intent després d'evidència bancària expressa de tancament definitiu sense cobrament, enregistrada amb custòdia/auditoria. La relació de retirades `redsys_verified_intent_retirement` és consultada al reús; no es genera una ordre per silenci del callback, caducitat o KO del navegador. La matrícula persisteix segons UC-106; UC-115 continua pausada.
+
+Els errors SQL/bootstrap de les APIs i el resultat de l'operació real, la cua fiscal, les notificacions i la recuperació econòmica pertanyen també als fronts esmentats; no s'han exercit aquí contra banc o BD. Les pantalles originals amb escriptures fiscals directes **no** es restauren.
+
+## Defecte reproduït en el preflight i canvi executiu propi
+
+Abans: `preflight-redsys-course.php@8560ffd4d609563046467b2e61e69c0cd6515066` verificava `redsys_payment_intent`, `redsys_notifications` i `redsys_callback_queue`, però **no** `redsys_signed_callback_evidence` ni `redsys_verified_intent_retirement`. Eren falsos possibles de preparació d'entorn: el lector signat fa SELECT sobre la primera taula, i la detecció/reutilització d'intents requereix la segona. Sense esquema, les operacions poden fallar després del preflight; l'existència de la classe PHP no satisfà la dependència.
+
+Ara dues noves condicions `false` per defecte i `tableExists($sifDb, ...)` dins la connexió existent fan fallar l'acceptació quan falta qualsevol taula. No crea taules, no fa escriptures, no modifica `env`, import o flags. S'usen migracions **ja versionades**, encara no acreditades com a aplicades: `2026_10_14_000001_add_redsys_signed_callback_evidence.sql` i `2026_10_16_000001_add_verified_course_intent_retirement.sql`. La detecció de taula no acredita índexs, permisos, consistència de dades ni paritat de versions.
+
+Prova reproduïble sense BD: `node sif/tests/uc063-preflight-schema-no-db.test.cjs` comprova l'inventari de prerequisits, assignació booleana dins el preflight, consumidors, DDL disponible i propagació de `failed/ok/exit`. **És comprovació estructural, no execució de PAY/SIF sobre MySQL.** No s'afegeix un workflow rival al de `#1019`; Actions no ofereix evidència executable actual.
+
+## Integració, propietat i classificació per fitxer
+
+| Fitxer o família | Classificació en aquest tall | Evidència / prohibició de duplicació |
+| --- | --- | --- |
+| `sif/scripts/preflight-redsys-course.php` | **ADAPTAT en aquesta branca** | Nou gate de dues taules consumides; sense refactorització de runtime ni DDL |
+| `sif/tests/uc063-preflight-schema-no-db.test.cjs` | **NOU, prova de contracte** | Comprovació dirigida, no prova d'entorn |
+| `sif/public/api/redsys/course-intent.php`, `RedsysCoursePaymentIntentService.php` | **JA A MAIN; segon fitxer amb delta propietari en #996** | HMAC/rol, snapshot, controls UC-019/116. No sobrescriure #996 |
+| `sif/src/Service/RedsysPaymentIntentService.php` i `RedsysPaymentIntentRepository.php` | **JA A MAIN, amb deltes en #852/#856/#976** | Idempotència i guards bancaris, evolució F-03 i PACK/GRUP en altres fronts |
+| `sif/src/Service/RedsysCoursePaymentStatusService.php` i `sif/public/api/redsys/course-status.php` | **LECTOR SIGNAT INTEGRAT A MAIN; ENDURIMENT EN #1019** | Main lector blob `eb6c9b1e026c8592686b0b07f5cf101bdb2359b6`; els 2 fitxers de #1019 són DRAFT, no integrats |
+| `sif/public/api/redsys/callback.php`, worker i journal | **INTEGRACIÓ parcial existent; correccions de #968 i altres fronts** | No restaurar callback WEB ni duplicar fiscalitat; comprovació TPV real pendent |
+| `web/SifRedsysCourseIntentClient.php`, `web/pagina_efectuar_pagament_automatic.php` | **ADAPTATS / JA A MAIN** | Sha `5d448ab6b97cc2a29b5bbb4fba683176072099b6` i `361cfe89ca969c24c8742a84da45db31609c5d6e`; deltes propietaris #874/#885 i WEB |
+| `web/inc/PayCourseReturnContext.php`, `PayCourseStatusClient.php`, AJAX, retorns, JS, manifest | **CONSOLIDATS/ADAPTATS A MAIN** | Sessió i HMAC, retorn read-only; verificar composició real abans GO |
+| `documentacio/04-casos-us/UC-063/README.md` | **PENDENT DE PROMOCIÓ en #955** | README de main conté talls superats; no crear edició competidora |
+| Dossiers `01–20` de la UC | **HISTÒRIC CONSERVAT; vigència individual** | `17/18/19` superats parcialment pel lector integrat; `20` documenta la consolidació signada |
+| Dossiers `21–25`, fixtures i runners d'estat | **EN BRANCA #1019** | No atribuir-los a main ni editar els mateixos paths |
+| `codi-drive/pay-prisma-cat-canvis-verifactu/SifRedsysCourseIntentClient.php`, pàgina de pagament i client d'estat | **SUBSTITUÏTS/ADAPTATS** | Blobs drive `81b6a19ce97c2f03a161fc4fe894abb2c1cc044b`, `a3a5620864a31368edae63c0cd378f57c8ea87aa`, `52f4f207051ca36ac604758c0b446c87933a0f38`; main preserva controls nous i retorn privat |
+| `original/web/pagina_efectuar_pagament_automatic.php` | **SUBSTITUÏT COM A VIA CANÒNICA** | Històric `8f3487a2ecd45ba5852d6b84c693a486262fbbd0`; sense frontera SIF actual, no es promou |
+| Integració física PRE/PROD i assets antics puntuals | **PENDENT DE DETERMINAR per evidència d'entorn** | Cap accés al hosting ni checksum desplegat; diferència de blobs no prova d'error |
+
+## Defectes no duplicats; proves exigibles als propietaris
+
+- **#1019 (oberta/DRAFT):** a main el status API fa `trim((string) ds_order)` i cast de `idpag`, i el lector base pot confiar en notificació/job col·lacionats, sense comprovar en tots els camins firma, import EUR/terminal i `RESULT_JSON`. La #1019 inclou endureciment i tests de frontera, identitat, journal i 15 MySQL dirigides. Cal promoure-la selectivament i reexecutar proves; els seus PASS històrics (10/10 frontera amb dobles) no es traslladen a main.
+- **#852 (oberta/DRAFT):** `RedsysPaymentIntentService.php@9fe759bab50da2eb146896023b79256a31628f10` fa `(string)` i `trim` d'identitat `DS_ORDER/IDPAG`; boolean `true`, float `12.0`, `"0012"`, entrada amb espais o enter fora de rang poden normalitzar-se o perdre identitat. També detectat a la branca propietària. Prova obligatòria d'entrada **abans d'INSERT** i amb reús/col·lisió; no alterat aquí.
+- **#996 (oberta/DRAFT):** `RedsysCoursePaymentIntentService::positiveInt` també fa `trim((string))` / `(int)` sobre IDPAG signat (així com ID d'inscripció). Registrar a propietària la validació tipada, canònica i límit `PHP_INT_MAX`; provar `true`, `12.0`, `"0012"`, espais, overflow i els ID canònics reals de legacy. No crear una segona modificació del servei.
+- **#955 (oberta/DRAFT):** README canònic amb estat històric. Actualitzar només a #955 i referenciar aquest dossier i els deltes #1019 quan es conciliïn. **SUPERADA PER** els merges #875/#984/#993/#998/#1001/#994/#1014/#1077 la menció històrica d'aquests fronts com si fossin sempre pendents, però no esborra l'històric.
+
+## Proves i verificació, sense inventar PASS d'entorn
+
+- **FAIL estàtic de baseline:** dues taules dependents sense gate al preflight original (dues condicions absents, comprovades sobre blob 8560ffd4d609563046467b2e61e69c0cd6515066).
+- **PASS de contracte estructural sobre els blobs exactes de la branca: 9/9** assercions en intèrpret JavaScript amb fonts recuperades de GitHub, documentades a [l'evidència](../../05-proves-i-evidencies/UC-063/2026-10-17-preflight-custody-static.json). El runner Node versionat implementa aquestes 9 comprovacions, però **no s'ha executat nativament** perquè no hi ha checkout local de la branca privada. Validació PHP CLI/lint, MySQL i tests complets tampoc acreditats per una prova estructural.
+- **NO EXECUTAT deliberadament:** `php sif/scripts/preflight-redsys-course.php` contra BD real; `php sif/tests/run-uc063-offline.php`, status de #1019, MySQL 8 dues sessions amb `SIF_ENV=test`, `SIF_UC063_ALLOW_RESET=1` en instància desechable, concurrència i col·lació, HMAC TLS, Redsys sandbox/callback tardà/KO/replay, worker complet i postcommit, SMTP/PDF/QR/AEAT i E2E WEB→PAY→SIF. Els logs GitHub Actions sense passos són **CI_BLOCKED**, no FAIL funcional.
+
+**Config i dades posteriors:** contrastar TEST/PRE de `redsys_payment_intent`, `redsys_notifications`, `redsys_callback_queue`, les dues taules ara exigides i índexs; permisos SELECT/INSERT només segons rol; HMAC/actor/path concordants; gateway, callback/return HTTPS i MerchantData signat; entorns `sif_test`/`sif_pre` separats de dades reals i tall Redsys segons flags i drets vigents. Renovació només amb banc tancat i evidència. No activar ni migrar res en aquesta PR.
+
+**Estat final del tall:** prerequisit de preflight implementat en candidata; UC-063 global **NO ACABADA** perquè falta integrar fronts de propietat, validar esquema i recorregut real amb proves ajornades. Aquesta PR no demana una nova decisió comercial/fiscal ni autoritza GO.
+
+
+## Continuació executable del mateix lot · 17/10/2026
+
+**SUPERADA PARCIALMENT PER aquesta continuació** la referència precedent a #1019 com a PR encara pendent: #1019 està **MERGED**. Els blobs de main revalidats són course-status.php@899a4792bc6b3bb5abe986a217b1a0d568fcba68 i RedsysCoursePaymentStatusService.php@9382c59182d32a516ba325e37f96e893ac961d36, sobre main@8b7efc6d33391703e711e8cefd4119d20bb31c16. La validació de l'estat passa a integrada, **no** la prova MySQL, Redsys ni E2E. #852, #996 i #955 continuen obertes.
+
+### Segon defecte propi, codi publicat en aquesta PR
+
+A main, sif/public/api/redsys/course-intent.php@2628916530eb4f653702f71daacb7bb95e9dd9d0 carregava autoload fora del try, no tenia límit de cos i cridava JsonResponse::fromThrowable per qualsevol excepció. El JsonResponse canònic exposa el missatge original: una avaria de bootstrap, configuració o PDO podia revelar DSN, ruta o missatge privat. A més, obria legacy abans de verificar HMAC/rol/JSON. No s'afirma cap exposició real en hosting.
+
+**Correcció en candidata:** sif/public/api/redsys/course-intent.php@d86cc825ab843bec86c5978d818698680cc38be7. Bootstrap/config protegits dins try, requeriments privats prevalidats, cos signat màxim 65536 bytes, error 5xx constant REDSYS_COURSE_INTENT_UNAVAILABLE i estatus 500/503; 4xx deliberats preservats. ConnectionFactory::makeLegacy es crida només després d'autenticar HMAC, comprovar rol PAYMENT_CHANNEL i validar JSON. Contracte de payload, actor, TTL, servei, persistència d'intenció i la resta del recorregut bancari mantenen el comportament existent. No es modifiquen factures o callbacks.
+
+**Prova PHP real:** sif/tests/run-uc063-course-intent-boundary-no-db.php@29b25bc874c57b12458bccba80b71124ed189334. S'executa una còpia completa del mateix endpoint en sandbox 0700 i dependències sintètiques. PHP 8.4.24: **12/12 PASS, 0 FAIL** (autoload/config absents/fallits, excepcions PDO/config i autorització, rol, mètode, JSON, fallades inesperades, límit del cos i ordre de la connexió legacy). **php -l 2/2 PASS** sobre blobs exactes comprovats amb git hash-object. SHA-256 del stdout: 6642cc82157876bc9e66a5d2562b80a658e33c5cb15490942b583de9facb1033. [Evidència](../../05-proves-i-evidencies/UC-063/2026-10-17-course-intent-api-boundary.json).
+
+### Estat i propietat corregits
+
+| Peça | Estat després de la continuació |
+| --- | --- |
+| Endpoint i servei de consulta d'estat CURS/USOC | **Ja integrats a main** per #1019 (sense proves d'entorn) |
+| Endpoint de creació d'intenció CURS | **Adaptat en aquesta PR**, 12 PASS locals |
+| Preflight de custòdia/retirada | **Adaptat en aquesta PR**, nou gate de dues taules, 9 PASS estàtics |
+| Creador genèric, identificadors DS_ORDER/IDPAG | **Propietat #852**, defecte de tipus/coerció encara pendent a la seva branca |
+| Wrapper CURS i parser positiveInt | **Propietat #996**, defecte d'identitat encara pendent |
+| README UC-063 | **Propietat #955**, no editar en paral·lel |
+| codi-drive/, original/, SIF fiscal i BD | Sense modificació en aquest lot |
+
+**NO EXECUTAT/ajornat:** POST positiu amb HMAC TLS real, MySQL 8/concurrència, callback bancari, worker complet, PDF/QR/SMTP/AEAT, DEV/PRE, DDL, migració, flags i desplegament. El runner comprova frontera real amb dobles, no un cobrament positiu. Aquest canvi continua sense merge i **UC global NO ACABADA**, malgrat la implementació de dues correccions pròpies i l'estat de #1019 integrat.
+
+
+## Continuació · comprovació literal de taules, no patrons LIKE
+
+**Defecte reproduït estàticament:** la versió inicial del preflight en aquesta mateixa PR usava SHOW TABLES LIKE amb noms com redsys_signed_callback_evidence, on cada guió baix és comodí SQL d'un caràcter. Un nom de taula diferent podria satisfer el patró; un preflight aparentment verd no garantiria que el SELECT canònic sobre el journal/retirement funcionés. **SUPERADA PARCIALMENT PER aquest commit** la mera comprovació de presència basada en LIKE; el gate de les dues taules continua vigent.
+
+**Codi millorat, sense canviar DDL ni tocar dades:** sif/scripts/preflight-redsys-course.php@20aaf783a4aac28b6f5f53645ee0583095211f2d. La funció tableExists executa una SELECT parametrizada de information_schema.TABLES, limitada a TABLE_SCHEMA = DATABASE(), amb comparació BINARY TABLE_NAME = BINARY ? i TABLE_TYPE = 'BASE TABLE'. Respon false si no existeix, propaga una excepció si no es pot inspeccionar i el preflight original reporta SIF_DATABASE_CONNECTIVITY_FAILED i estat NO-GO. No utilitza LIKE ni crea registres. Les taules documentades anteriorment segueixen sent requisits.
+
+**Prova local PHP nativa sense BD:** sif/tests/run-uc063-preflight-exact-tables-no-db.php@2efdabd1fd898f72981b54d4a1d44d609f4ae128. El runner extreu el cos real de tableExists des del preflight i l'executa amb PDO/PDOStatement simulats, verificant 9 assercions: taula exacta existent i absent, nom literal, esquema actual, comparador binari, només taula BASE, absència de LIKE i injecció no concatenada. Executat en PHP 8.4.24 **9/9 PASS, 0 FAIL** amb cos de funció idèntic a la candidata; lint de la funció i del runner PASS. **NO EXECUTAT:** consulta real a information_schema/MySQL i la suite global de la branca, tal com s'ha ajornat. [Evidència](../../05-proves-i-evidencies/UC-063/2026-10-17-preflight-exact-tables-php.json).
+
+**Abast final de la PR:** únicament dues correccions UC-063 (frontera d'intenció CURS i preflight) amb proves locals separades; #1019 ja integrat, #852/#996/#955 encara amb propietaris. No hi ha merge, migració, FTP, activació o deploy. La UC global continua pendent de codi dels altres fronts i de verificació d'entorn.
