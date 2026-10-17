@@ -21,6 +21,7 @@ const suites = [
     ['Strict stacked PDO reader and absence vs SQL failure', php, ['sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php']],
     ['Actual SIF repository routing of verified dual WEB rows', php, ['sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php']],
     ['Final fiscal stacked-components gate (flag off/on)', php, ['sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php']],
+    ['Stacked SIF partial receipt frozen contract and coverage guard', php, ['sif/tests/Offline/Uc020cStackedReceiptCoverageGuardOfflineTest.php']],
     ['Percentage parity 14343 cases WEB-to-SIF', php, ['sif/tests/Offline/Uc020cPercentageParityPropertyOfflineTest.php']],
     ['Approved percentage WEB-to-SIF', php, ['sif/tests/Offline/Uc020cPercentDecisionOfflineTest.php']],
     ['PAY/SIF signed intent', php, ['sif/tests/Offline/Uc020cIntentSnapshotOfflineTest.php']],
