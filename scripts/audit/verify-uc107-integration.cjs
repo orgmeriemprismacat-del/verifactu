@@ -76,33 +76,34 @@ const entries = [
     path: 'web/js1619773569/uc107-request.js',
     all: ['crypto.getRandomValues(', "crypto.subtle.digest('SHA-256'", 'requestToken: token'],
   },
-  // Open PRs have owners. Only OBSERVE these paths, never compete with them.
+  // Historically owned by PRs #1054/#1055/#1056 (now merged into main).
+  // Only OBSERVE these paths: absent requirements now mean regression.
   {
-    id: 'UC107-OWNER-1056-RECEIPT-IDENTITY', kind: 'owner_pending', owner: 1056,
+    id: 'UC107-OWNER-1056-RECEIPT-IDENTITY', kind: 'required_dependency', owner: 1056,
     path: 'web/inc/Uc107EnrollmentReceipt.php',
     all: ['private function assertExactEnrollment(',
       '$this->assertExactEnrollment($idpag, $id)',
       'UC107_RECEIPT_ENROLLMENT_MISMATCH', '$this->matching(null)'],
   },
   {
-    id: 'UC107-OWNER-1056-BATCH-ACK', kind: 'owner_pending', owner: 1056,
+    id: 'UC107-OWNER-1056-BATCH-ACK', kind: 'required_dependency', owner: 1056,
     path: 'web/inc/Uc107EnrollmentBatchScope.php',
     all: ['array_unique($ids, SORT_NUMERIC)', '$this->completed[$name] = $id',
       '!== $lastId'],
   },
   {
-    id: 'UC107-OWNER-1056-ALLOCATOR-PREFLIGHT', kind: 'owner_pending', owner: 1056,
+    id: 'UC107-OWNER-1056-ALLOCATOR-PREFLIGHT', kind: 'required_dependency', owner: 1056,
     path: 'web/inc/Uc107EnrollmentReceipt.php',
     all: ["'idpag_sequence'", 'UC107_IDPAG_SEQUENCE_NOT_INITIALIZED'],
   },
   {
-    id: 'UC107-OWNER-1055-MOODLE-INNODB', kind: 'owner_pending', owner: 1055,
+    id: 'UC107-OWNER-1055-MOODLE-INNODB', kind: 'required_dependency', owner: 1055,
     path: 'web/inc/Uc107ConfirmationRecovery.php',
     all: ['self::assertInnoDb($db,$principal!==null)',
       "'uc106_campus_enrollment_binding'", 'if ($portal)'],
   },
   {
-    id: 'UC107-OWNER-1054-MOODLE-BUTTON', kind: 'owner_pending', owner: 1054,
+    id: 'UC107-OWNER-1054-MOODLE-BUTTON', kind: 'required_dependency', owner: 1054,
     path: 'intranet-alumne/pagaments-cursos.php',
     all: ['$canConfirm = $recoveryEnabled', 'data-uc107-confirmation'],
     none: ["=== $principal['username']"],
@@ -140,7 +141,7 @@ function inspect(directory = root) {
     return {
       id, kind, ...(owner ? { owner_pr: owner } : {}), path: file, blob,
       status: unavailable ? 'SOURCE_UNAVAILABLE' :
-        satisfied ? 'STATIC_MATCH' : kind === 'owner_pending' ? 'OWNER_NOT_INTEGRATED' : 'STATIC_FAIL',
+        satisfied ? 'STATIC_MATCH' : kind === 'required_dependency' ? 'DEPENDENCY_REGRESSION' : 'STATIC_FAIL',
       missing, unexpected,
     };
   });
@@ -155,7 +156,7 @@ function inspect(directory = root) {
     counts: {
       checks: checks.length,
       matched: checks.length - blockers.length,
-      owner_not_integrated: blockers.filter(c => c.status === 'OWNER_NOT_INTEGRATED').length,
+      dependency_regression: blockers.filter(c => c.status === 'DEPENDENCY_REGRESSION').length,
       static_fail: blockers.filter(c => c.status === 'STATIC_FAIL').length,
       unavailable: blockers.filter(c => c.status === 'SOURCE_UNAVAILABLE').length,
     },
