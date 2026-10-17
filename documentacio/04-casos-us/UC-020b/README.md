@@ -215,3 +215,8 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 ## 25. Matrícula WEB provisional sense cobrament (17/10/2026)
 
 [Writer WEB pendent i rebut durable](25-matricula-web-provisional-sense-cobrament-2026-10-17.md): camí separat DEV-only i OFF per defecte per als tipus 5–8, que crea `inscripcions.VALID_DESC=0`, `IDPAG=0` i rebut idempotent InnoDB, sense SMTP, enllaços, plaça ni alta fiscal. 39/39 PASS FakePDO (3 lints PHP). Encara falta bridge WEB→SIF i UI de pendent; cap flag, DDL ni merge activats.
+
+
+## 26. Pont signat WEB pendent → operació comercial SIF (17/10/2026)
+
+[Staging SIF autenticat sense fiscalització](26-pont-web-sif-operacio-pendent-2026-10-17.md): nova API privada `stage-pending.php` (HMAC PAY), client WEB signat i `SensitiveDiscountPendingCommercialStager`. Reconsulta obligatòriament la matrícula i el rebut WEB amb `FOR SHARE`; crea/reutilitza idempotentment a SIF una `commercial_operation` i `commercial_operation_party` **no fiscal i no pagada**, sense crear expedient o grant per defecte. Reintents amb la mateixa petició WEB poden conciliar una resposta SIF incerta. Configuració independent DEV OFF i classificació/rol/catàleg aprovats explícitament. Nous runners FakePDO/HMAC versionats, **encara no executats** en aquesta passada; 39/39 proves prèvies del writer WEB executades. Segueix faltant el dret per expedient UC-116 i el fence de pagament #996.

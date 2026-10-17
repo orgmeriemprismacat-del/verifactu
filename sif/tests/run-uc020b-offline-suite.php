@@ -35,6 +35,8 @@ $files = [
     'intranet/tests/uc020b-signed-case-intake-pure.php',
     'web/tests/uc020b_sensitive_admission_pure.php',
     'web/tests/uc020b_pending_enrollment_writer_fakepdo.php',
+    'sif/tests/run-uc020b-web-commercial-stager-fakepdo.php',
+    'web/tests/uc020b_web_stage_hmac_pure.php',
 ];
 
 if (($argv[1] ?? '') === '--list' && count($argv) === 2) {

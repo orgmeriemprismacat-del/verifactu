@@ -49,9 +49,29 @@ try {
         || ($result['mail_sent'] ?? null) !== false) {
         throw new RuntimeException('UC020B_PENDING_RECEIPT_UNCONFIRMED',409);
     }
+    // Optional signed WEB→SIF bridge, independently disabled by default.
+    // WEB is ALREADY committed. A timeout does not undo the WEB enrollment:
+    // re-submit the SAME requestToken and the SIF stage will reconcile by
+    // source/idempotency key, without reserving another ID or payment.
+    $sifOperationStaged = false;
+    if (getenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED') === '1') {
+        try {
+            require_once dirname(__DIR__).'/inc/UC020bWebStageClient.php';
+            $staging = UC020bWebStageClient::fromEnvironment()->stage(
+                (int)$result['id_insc'],hash('sha256',(string)$_POST['requestToken'])
+            );
+            $sifOperationStaged = ($staging['status']??null) === 'SIF_OPERATION_STAGED'
+                && ($staging['sif_case_created']??null) === false
+                && ($staging['payment_enabled']??null) === false;
+        } catch (Throwable $stageError) {
+            // Never echo backend config, operation UUID, actor, private data or
+            // detailed SIF error to an unauthenticated enrollment browser.
+            $sifOperationStaged = false;
+        }
+    }
     http_response_code($result['idempotency_reused'] ? 200 : 202);
-    echo json_encode(['ok'=>true,'status'=>'PENDING_SIF',
-        'idInsc'=>$result['id_insc'],
+    echo json_encode(['ok'=>true,'status'=>$sifOperationStaged ? 'SIF_OPERATION_STAGED' : 'PENDING_SIF',
+        'idInsc'=>$result['id_insc'],'sifOperationStaged'=>$sifOperationStaged,
         'message'=>'Sol·licitud de matrícula pendent de verificació. No s’ha reservat plaça ni generat cap pagament.',
         'paymentEnabled'=>false,'placeReserved'=>false,'sifCaseCreated'=>false,
         'notificationSent'=>false],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
