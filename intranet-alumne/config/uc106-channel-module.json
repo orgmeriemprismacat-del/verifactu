@@ -296,8 +296,8 @@
     ],
     "policy": "REJECT_ANY_REQUIRED_PRIVATE_PHP_FILE_RESOLVING_INTO_ITS_CALLER_PUBLIC_DOCUMENTROOT",
     "includes_symlink_target_validation": true,
-    "no_alternate_checkout": false,
-    "identity_policy_unchanged": true
+    "identity_policy_unchanged": true,
+    "fallback_to_legacy_checkout": false
   },
   "secretary_cli_release_preflight": {
     "status": "IMPLEMENTED_SOURCE_NOT_EXECUTED_ON_REAL_HOST",
