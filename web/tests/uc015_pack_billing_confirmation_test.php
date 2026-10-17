@@ -36,7 +36,32 @@ try {
     packCheck($scope['pack_scope']['inscription_ids'] === [701, 702], 'whole pack scope');
     $payer = ['name' => 'Persona Pagadora', 'document' => '12345678Z'];
     $billing = ['name' => 'Empresa Facturable', 'nif' => 'B12345678', 'address' => 'Carrer Fiscal 12', 'cp' => '17001', 'city' => 'Girona', 'province' => 'Girona', 'country' => 'ES', 'email' => 'fiscal@example.org'];
+    // Array-valued POST data must not become the literal "Array" payer ID.
+    foreach ([
+        ['name' => [], 'document' => '12345678Z'],
+        ['name' => 'Persona Pagadora', 'document' => []],
+    ] as $forgedPayer) {
+        try {
+            PackBillingConfirmation::begin($scope, $token, $forgedPayer);
+            throw new RuntimeException('Array-valued payer was accepted');
+        } catch (RuntimeException $error) {
+            packCheck($error->getMessage() === 'PACK_DECLARED_PAYER_INVALID',
+                'PACK begin rejects array-valued payer before session');
+        }
+    }
     $csrf = PackBillingConfirmation::begin($scope, $token, $payer);
+    // A bad CSRF takes precedence over correctable fiscal fields and
+    // array-valued payer, exactly like the CURS/GRUP/REGAL boundaries.
+    $badBilling = $billing;
+    $badBilling['name'] = "Client\u{FFFE}";
+    try {
+        PackBillingConfirmation::confirm($scope, $token, 'invalid',
+            $badBilling, ['name' => [], 'document' => []]);
+        throw new RuntimeException('PACK invalid CSRF accepted');
+    } catch (RuntimeException $error) {
+        packCheck($error->getMessage() === 'PACK_BILLING_CONFIRMATION_STALE',
+            'CSRF is validated before fiscal input or payer');
+    }
     packReject(fn () => PackBillingConfirmation::confirm($scope, $token, 'invalid', $billing));
     packCheck(true, 'CSRF checked');
     $result = PackBillingConfirmation::confirm($scope, $token, $csrf, $billing);
@@ -57,6 +82,20 @@ try {
         ['name' => 'A', 'document' => 'invalid!']
     ));
     packCheck(true, 'invalid independently declared payer rejected');
+    foreach ([
+        ['name' => [], 'document' => 'B12345678'],
+        ['name' => 'Escola Pagadora', 'document' => []],
+        ['name' => "Esco\u{FFFE}la", 'document' => 'B12345678'],
+    ] as $badPayer) {
+        try {
+            PackBillingConfirmation::confirm($scope, $token, $csrfEdited,
+                $billing, $badPayer);
+            throw new RuntimeException('PACK invalid declared payer accepted');
+        } catch (RuntimeException $error) {
+            packCheck($error->getMessage() === 'PACK_DECLARED_PAYER_INVALID',
+                'PACK confirmed payer rejects array or XML-illegal name');
+        }
+    }
     $edited = PackBillingConfirmation::confirm(
         $scope, $token, $csrfEdited, $billing,
         ['name' => 'Escola Pagadora', 'document' => 'B12345678']
@@ -69,7 +108,7 @@ try {
         && $editedConfirmed['billing']['name'] === 'Empresa Facturable'
         && $editedConfirmed['payer']['name'] === 'Escola Pagadora',
         'declared payer remains independent of fiscal billing');
-    echo "UC015 PACK billing confirmation: {$count}/10 checks PASS\n";
+    echo "UC015 PACK billing confirmation: {$count}/16 checks PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
