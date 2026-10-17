@@ -97,3 +97,25 @@ Els tres fitxers de test, el helper de correu i la plantilla van ser executats a
 **Cobertura preparada NO EXECUTADA:** `run-uc020d-pure.php@535e6bc62a9cf2e5a9221eded80900a882eb0554` espera **225 assertions** (158 prèvies + 21 nota + 28 helper + 18 plantilla). Tres casos de mode promocional afegits a `course_registration_promotion_mysql_test.php@bd1ed29283d08caab2d35d4189ab757a3991b02a`. Les suites MySQL8/dues sessions, PHP complet del writer, navegador, autenticació, SMTP sink, Redsys/PAY, SIF/AEAT i paquet físic **NO EXECUTADES**. Els PASS d'altres HEAD històrics no s'han reexecutat automàticament.
 
 **Conservació del runtime:** manifest `sif/config/pay-domain-deployment.json@d82b74382c824fe5681e01c259473331112f9501`: 900 SIF, 124 WEB, 653 WEB-runtime, sense perdre cap entrada del main del tall revisat. Cap migració, credencial, FTP, flag, cobrament o merge.
+
+
+## Revalidació conjunta dels blocs disponibles (17/10/2026)
+
+L'evidència anterior de **67/67 proves noves** i **26/26 checks del contracte central** queda **SUPERADA PARCIALMENT PER aquesta reexecució**: s'han tornat a executar els tests offline previs al costat dels tres nous, utilitzant els fitxers locals amb SHA Git coincident amb les versions que s'indiquen a continuació. **No** equival a l'execució del runner global o de tots els guards del checkout.
+
+**PHP 8.4.24 amb `-n`, sense MySQL ni SMTP:**
+- 24/24 fingerprint (`f0fc8e3d2bd260f8ecb354ebcf02123058ff561f`), classe completa.
+- 10/10 rollback de pricing (`7c16f302a1dcf2b8e02df0eaa4587a8ca0b8bfa3`), classe completa.
+- 10/10 preview de trobades (`b5a375bbc18cfa182fb4fd785f5899e9275ce9ce`), classe completa.
+- 20/20 ID_CURS (`9088e065eb6927d2c687acc4674fe7bcfcf57427`), **mètode pur aïllat**.
+- 21/21 observació (`889ad1d2c39bde56504dcf38250459310815a7c5`), **tres mètodes purs aïllats**.
+- 28/28 formateig del correu (`6d90db4bf3db9da6d8516056a81f19fc3fb4a11b`), helper complet.
+- 18/18 plantilla WEB real (`c5736dff705075a43963737bae4ff15f158a3ad2`), `enviamentInscripcioCurt.php@5a0f25dcd5da399aa3268a13b883e31e8b030350` i helper complet, dades sintètiques i avisos com a excepcions.
+
+**Repassada conjunta: 131/131 PASS PHP acotats**, sense afirmar que els 225 tests del runner hagin passat. `php -n -l` dels fitxers nous realment executats: PASS.
+
+**Sis scripts CJS exactes de GitHub executats com a visualitzacions de contracte amb V8 i `node:fs/node:path/node:assert` simulats:** `26+16+26+12+7+5 = 92` comprovacions estructurals PASS. El contracte de la PR comprova ara el helper de correu, la plantilla, l'inventari de runtime, el càlcul de nota abans de SMTP i el nou test inclòs al runner. **No** és Node sobre checkout físic ni E2E.
+
+**Acció sobre el workflow, sense executar entorn:** `.github/workflows/uc020d-forwardport-pure.yml@a4ac1cc0f081205df563a9905eabbd3170c058ca` inclou nous triggers i lints de `CoursePromotionMailDescription`, el template i les proves promocionals. GitHub Actions continua sense passos executats als runs inspeccionats (`steps=[]`); no declarar CI verd ni regressió funcional fins que un runner completi passos reals.
+
+**Límits vigents:** el runner versionat **225 esperats / NO EXECUTAT íntegrament**; MySQL 8, concurrència i rollback real; navegador/auth, SMTP sink, PAY/Redsys/SIF/AEAT, DDL i paquet físic continuen **NO EXECUTATS**. Cap merge, flags ni desplegament.
