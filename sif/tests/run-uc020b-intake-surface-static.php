@@ -28,6 +28,7 @@ $checks=[
     'API only creates pending case'=>str_contains($source['api'],"'status'=>'PENDING'"),
     'API never grants payment'=>str_contains($source['api'],"'payment_enabled'=>false"),
     'API generic error'=>str_contains($source['api'],"'UC020B_INTAKE_REJECTED'"),
+    'API confirms RFC4122 UUID4 shape'=>str_contains($source['api'],"4[a-f0-9]{3}-[89ab][a-f0-9]{3}"),
     'policy has no default approved rules'=>str_contains($source['config'],"getenv('SIF_UC020B_INTAKE_RULES_JSON')")||str_contains($source['config'],"$decode('SIF_UC020B_INTAKE_RULES_JSON')"),
     'policy requires explicit actor role'=>str_contains($source['authority'],"request_roles"),
     'policy requires operation grant'=>str_contains($source['authority'],"FROM uc020b_operation_request_grant"),

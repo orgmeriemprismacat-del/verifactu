@@ -68,7 +68,7 @@ try {
         || ($result['commercial_applied']??null)!==false
         || !is_bool($result['idempotency_reused']??null)
         || !is_string($result['uuid_validation']??null)
-        || preg_match('/^[a-f0-9-]{36}$/Di',$result['uuid_validation'])!==1) {
+        || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$result['uuid_validation'])!==1) {
         throw SifException::conflict('UC020b intake did not durably create pending case.');
     }
     JsonResponse::send(['ok'=>true,'result'=>[
