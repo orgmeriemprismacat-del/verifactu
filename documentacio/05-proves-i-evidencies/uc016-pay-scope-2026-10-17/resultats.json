@@ -9,7 +9,8 @@
     "fake_mysqli_runner": "bbcab4ae1c9f589bc41901ed2d21597bb7cf6d48",
     "pure_wiring_runner": "fe54997e5bd51f1ca3b628cf2b07cb99b78bae51",
     "rejected_request_runner": "691a4c960b09a99112727b671d3e1fc2ee407d52",
-    "workflow": "c951fa214f55744d4b0e3e5c1de90935f8acc9e7"
+    "workflow": "9d6ac87cdef9d61264095cb2eda2c8c11c4ae8b5",
+    "integration_checkout_boundary_test": "f23be65454c8e01473292bc5b268eec2f0cb55ed"
   },
   "executed": {
     "php -n -l GroupBillingScopeReader.php": "PASS / PHP 8.4.24 / exact Git blob e718de90021f45081b0b64de76440f7b2faad545",
@@ -18,7 +19,8 @@
     "isolated Reflection participantBalance() cases": "PASS 16 / FAIL 0 / included within fake mysqli total 53, not additive",
     "GitHub-blob structural checks": "PASS 27 / FAIL 0 / independent JavaScript static inspection of exact canonical candidate reader and checkout code, not native E2E",
     "php -n -l web/tests/uc016_group_scope_boundary_no_db.php": "PASS / exit 0 / PHP 8.4.24 / exact GitHub blob 1de983e51137d6947e07cb6c240b02dea4a0f4ae",
-    "php -n -l web/tests/uc016_group_checkout_rejected_requests_no_db.php": "PASS / PHP 8.4.24 / exact Git blob 691a4c960b09a99112727b671d3e1fc2ee407d52"
+    "php -n -l web/tests/uc016_group_checkout_rejected_requests_no_db.php": "PASS / PHP 8.4.24 / exact Git blob 691a4c960b09a99112727b671d3e1fc2ee407d52",
+    "static legacy integration assertion reconciliation": "PASS 17 / FAIL 0 / independent JS comparison of current canonical checkout to versioned RedsysGroupCheckoutBoundaryTest assertions; this is STATIC, not an execution of PHP test runner"
   },
   "previous_reproduction": {
     "fake_mysql_exception_before_early_try": "PASS 14 / FAIL 1 (leaked cursor on execute), fixed",
@@ -32,6 +34,7 @@
     "latest_pure_and_fake_mysqli": "PASS 67 / FAIL 0"
   },
   "not_executed": [
+    "native execution of sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php after canonical order/fallback reconciliation",
     "php -l on the complete real checkout PHP (canonical candidate source)",
     "php -n web/tests/uc016_group_scope_boundary_no_db.php together with complete checkout",
     "php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php against complete canonical checkout (17 rejection cases)",
@@ -75,5 +78,6 @@
     "scope": "Validates proc_open, fixture construction, CLI HTTP status sentinel, quoting and cleanup mechanics only.",
     "application_end_to_end": "NO EXECUTAT"
   },
-  "revalidated_main_sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda"
+  "revalidated_main_sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+  "integration_test_ownership": "Existing test #1032 merged earlier; this candidate adapts only its stale DS_ORDER literal and adds explicit absence of retired V1 merchant paths, with no overlap against #976/#1017."
 }
