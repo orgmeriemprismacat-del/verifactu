@@ -1,5 +1,19 @@
 # UC-112/43 · Reauditoria independent postmerge: congelació pre-TPV i recuperació bancària
 
+## Addenda de consolidació executable · 17/10/2026 · UC-112 sense descompte
+
+**SUPERADA PER aquesta addenda** la declaració inicial d'aquesta PR «només test/documentació, sense canvis de runtime» i el recompte «26 processos PHP» del runner posterior al nou cas. La PR #1096 incorpora ara **un únic canvi de runtime acotat** a un validador de cursos que no és propietat dels fronts #976/#856/#852, el seu runner PHP sintètic i l'enllaç dins la suite offline (27 subprocessos, encara NO EXECUTATS com a conjunt en aquest entorn).
+
+**Defecte real reproduït a main (blob exacte `da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1`):** a `sif/src/Service/CourseIntentSnapshotValidator.php`, la branca `$discount === null` retornava abans de validar `payment.contract_total` i `payment.paid_before`. El validador acceptava un rebut ordinari no descomptat superior al contracte, o que amb els cobraments anteriors excedia el total; també admetia un `contract_total` zero o invàlid i `paid_before` malformat quan el descompte era absent. Altres gates de checkout comercials ja validen el saldo autoritatiu i no s'ha provat cap càrrec indegut ni cap bypass E2E; aquesta fallada afecta la **defensa addicional del snapshot immutable**, no acredita una explotació bancària.
+
+**Correcció publicada:** `sif/src/Service/CourseIntentSnapshotValidator.php@a458ba0ab7347f2957ae36751d07d5fb40ad8aab` (commit `e8e07439afa4ff4245096959605d0ff13be3c79f`). Quan no hi ha descompte i **només si** hi ha `contract_total` explícit, exigeix import contractual > 0, rebut dins del contracte i, si `paid_before` és present, que el cobrament acumulat no el superi. Normalitza l'import amb el parser monetari existent (cèntims exactes) i fa `409` per conflicte o `422` si el text monetari és invàlid. **No canvia** el camí descomptat ni obliga als snapshots antics sense `contract_total` a inventar dades; no toca fiscalitat, reserva de plaça UC-115, banc, worker ni eines legacy.
+
+**Prova PHP nativa publicada:** `sif/tests/run-uc112-course-frozen-nondiscount-no-db.php@9f233d4da29ae949bc97d6049166e7e3aa14cea0` (commit `d988ea41e0a370a9b841fd169c01f50d15f035d1`). Executada en **PHP 8.4.24** sobre còpia local de la classe i `SifException.php` exactes de GitHub: validador original SHA `da2a66...` **10 PASS / 6 FAIL**; després de la correcció SHA `a458ba...` **16 PASS / 0 FAIL**, exit 0. Sintaxi de les dues fonts i runner PASS. Els 16 casos cobreixen límits, fraccions, malformats, cèntims, contracte antic, compatibilitat d'imports amb descompte, DS source/IDPAG i divergència d'import. Aquest és el màxim resultat PHP reproduïble en l'entorn disponible, **no** una execució de tota l'aplicació.
+
+**Enllaç de test:** `sif/tests/run-uc112-selective-offline.php` incorpora aquest runner com a nou subprocés (26 → **27**, només **preparats**, no executats tots). `sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs` afegeix tres predicats per detectar que el guard ordinari continua abans de l'early return i que el runner està cablejat. Les comprovacions E2E, MySQL de dues sessions, banc i hosting es mantenen **NO EXECUTADES**, expressament ajornades.
+
+**Frontereres:** els sis stagers continuen amb `capacity_snapshot_json = null`; UC-115 està PAUSADA i no es decideix aquí la reserva. `paid_before` sense `contract_total` és una forma històrica preservada, no una certificació de saldo; els executors autoritatius segueixen obligats a revalidar el ledger SIF. No editar ni promocionar directament codi-drive/original.
+
 **Data:** 17/10/2026. **Estat:** implementació selectiva de recuperació integrada a main; congelació comercial i fiscal parcial; tancament funcional complet i entorn **NO-GO**. Aquest document NO és una autorització de merge, deploy, FTP, DDL, dades, flags, banc ni AEAT.
 
 ## Baselines i font d'autoritat
