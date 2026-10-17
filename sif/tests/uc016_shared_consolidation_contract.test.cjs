@@ -141,6 +141,22 @@ yes(groupIntent.includes('assertNoBankEvidenceForReuse(') &&
     groupIntent.includes('redsys_signed_callback_evidence') &&
     groupIntent.includes('redsys_callback_queue'),
   'GRUP cannot reuse an intent after signed bank evidence');
+yes(editionView.includes('packIdFromLegacyObservations((string) $observacions)') &&
+    editionView.includes('$stmtInfoPack->bind_param("i", $idInfoPack);'),
+  'PACK view resolves only validated integer ID_PACK metadata');
+yes((editionView.match(/LIMIT 2001/g) || []).length === 2 &&
+    editionView.includes("WHERE IDPAG = ? AND TIPUS_INSC = 'G'") &&
+    editionView.includes("WHERE i.IDPAG = ? AND i.TIPUS_INSC = 'G'") &&
+    editionView.includes("IN ('0','1','M')"),
+  'GRUP preview uses bounded active G-only member scope like PAY preflight');
+yes(groupReturn.includes("($entry['idpag'] ?? null) !== $idpag") &&
+    groupReturn.includes("($entry['uuid_intent'] ?? null) !== strtolower($intentUuid)") &&
+    groupReturn.includes('GROUP_RETURN_ATTEMPT_CONFLICT'),
+  'DS_ORDER collision with a different IDPAG, UUID or snapshot rejects reuse');
+yes(groupReturn.includes("!is_string($entry['source_id'] ?? null)") &&
+    groupReturn.includes("preg_quote((string) $entry['idpag'], '/')") &&
+    groupReturn.includes("PAID_BEFORE:(?:0|[1-9][0-9]{0,12})"),
+  'cached GROUP return checks immutable typed source scope before SIF query');
 yes(groupReturn.includes('GROUP_RETURN_ATTEMPT_CONFLICT') &&
     groupReturn.includes("($entry['uuid_intent'] ?? null) === strtolower($intentUuid)"),
   'GRUP return selector binds immutable intent UUID and rejects conflicting DS_ORDER reuse');
