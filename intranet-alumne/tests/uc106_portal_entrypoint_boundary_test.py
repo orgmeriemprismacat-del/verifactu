@@ -90,7 +90,8 @@ final class Uc106VerifiedCampusAccess {
     runner = sandbox / "run.php"
     runner.write_text("""<?php
 $_SERVER = ['REQUEST_METHOD' => (string)getenv('FIXTURE_METHOD'),
-            'HTTP_HOST' => 'campus-dev.example.test'];
+            'HTTP_HOST' => 'campus-dev.example.test',
+            'DOCUMENT_ROOT' => (string)getenv('FIXTURE_DOCUMENT_ROOT')];
 $fetch = getenv('FIXTURE_FETCH_SITE');
 if ($fetch !== '') $_SERVER['HTTP_SEC_FETCH_SITE'] = $fetch;
 $_GET = ['idPag' => '201'];
@@ -108,6 +109,7 @@ require (string)getenv('FIXTURE_SCRIPT');
         "FIXTURE_METHOD": "GET",
         "FIXTURE_FETCH_SITE": "same-origin",
         "FIXTURE_AUTH": "1",
+        "FIXTURE_DOCUMENT_ROOT": str(sandbox / "campus"),
         "PRISMA_COURSE_ACCESS_CODE_ROOT": str(private),
         "UC107_CONFIRMATION_RECOVERY_ENABLED": "0",
     })
@@ -184,6 +186,22 @@ require (string)getenv('FIXTURE_SCRIPT');
                   kind + " rejects public/missing private root " + bad.rsplit("/", 1)[-1])
             check("fixture-secret" not in body, kind + " hides private context")
 
+    # Host-level public siblings must be denied, even if they are not inside
+    # the /intranet-alumnes subdirectory protected by the older guard.
+    public_web = sandbox / "campus" / "shared-public-php"
+    shutil.copytree(private, public_web)
+    for kind in targets:
+        status, has_session, has_private, body = run(
+            kind, {"PRISMA_COURSE_ACCESS_CODE_ROOT": str(public_web)})
+        check(status == 503 and has_session and not has_private,
+              kind + " rejects sibling public code root")
+        check("fixture-secret" not in body,
+              kind + " hides details for sibling public root")
+        status, has_session, has_private, _ = run(
+            kind, {"FIXTURE_DOCUMENT_ROOT": str(sandbox / "unresolved-docroot")})
+        check(status == 503 and has_session and not has_private,
+              kind + " rejects configured unreadable DocumentRoot")
+
     private_url = private / "inc/PrismaPayUrls.php"
     original_url = private_url.read_bytes()
     for kind in targets:
@@ -217,6 +235,26 @@ require (string)getenv('FIXTURE_SCRIPT');
         private_url.unlink()
         private_url.write_bytes(original_url)
         unsafe_file.unlink()
+
+    sibling_trap = public_web / "inc/public-sibling-PHP.php"
+    sibling_sentinel = sandbox / "unexpected-sibling-PHP-execution.txt"
+    sibling_trap.write_text(
+        "<?php file_put_contents(getenv('UC106_FIXTURE_SENTINEL'), 'EXECUTED');\\n",
+        encoding="utf8")
+    private_url.unlink()
+    private_url.symlink_to(sibling_trap)
+    try:
+        for kind in targets:
+            status, has_session, has_private, body = run(
+                kind, {"UC106_FIXTURE_SENTINEL": str(sibling_sentinel)})
+            check(status == 503 and has_session and not has_private,
+                  kind + " rejects sibling public PHP symlink")
+            check(not sibling_sentinel.exists(),
+                  kind + " never executes sibling public PHP")
+            check("EXECUTED" not in body, kind + " no injected public PHP")
+    finally:
+        private_url.unlink()
+        private_url.write_bytes(original_url)
 
     for kind in targets:
         status, has_session, has_private, body = run(kind, {"FIXTURE_AUTH": "0"})
