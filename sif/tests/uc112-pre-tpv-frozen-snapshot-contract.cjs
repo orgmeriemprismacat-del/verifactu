@@ -143,6 +143,16 @@ function probe() {
   const firstLookup = stager.indexOf('$this->operations->findByIdempotencyKey(');
   check('Course commercial staging checks frozen balance before any SQL',
     guarded > 0 && firstLookup > guarded);
+  check('Frozen CURS pending balance is checked before discount/legacy early return',
+    courseValidator.includes('private function assertFrozenCourseBalance(')
+      && courseValidator.indexOf('$this->assertFrozenCourseBalance($inscription, $payment, $receiptCents);')
+        < courseValidator.indexOf("$discount = $snapshot['discount'] ?? null")
+      && courseValidator.includes('$pendingCents !== $contractCents - $paidCents'));
+  check('Enrollment A_PAGAR cannot differ from frozen contract in either CURS writer',
+    courseValidator.includes('Redsys course enrollment price differs from frozen contract')
+      && stager.includes('Course enrollment price differs from frozen contract'));
+  check('Real commercial stage/replay PDO simulator is part of 34-process offline gate',
+    offlineSuite.includes("'sif/tests/run-uc112-course-staging-replay-fakepdo.php'"));
   check('Course commercial staging rejects zero/overpaid amounts using exact cents',
     stager.includes('$requestedCents <= 0 || $contractCents <= 0')
       && stager.includes('$paidBeforeCents > $contractCents')
