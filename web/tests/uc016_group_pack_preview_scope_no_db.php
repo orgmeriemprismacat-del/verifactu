@@ -63,5 +63,20 @@ $check(str_contains($source, '$stmtInfoPack->bind_param("i", $idInfoPack);'),
     'PACK ID_PACK is read as a signed integer per WEB DDL');
 $check(str_contains($source, 'self::packIdFromLegacyObservations((string) $observacions)'),
     'PACK constructor uses validated source rather than undefined legacy variable');
+$check(str_contains($source, '$stmtInfoCurs->bind_param("iss", $anyInsc, $mesInsc, $cursInsc);'),
+    'PACK edition query keeps month as a VARCHAR string, not floating point');
+$check(str_contains($source, '$stmt->bind_param("iss", $any, $mes, $codiCurs);'),
+    'GRUP edition/price lookup binds year INT and month string');
+$check(str_contains($source, '$stmt->bind_param("i", $idPreu);'),
+    'price ID lookup binds as INT per WEB DDL');
+$check(str_contains($source, "'PACK_VIEW_INFO_NOT_FOUND'") &&
+    str_contains($source, "'PACK_VIEW_EDITION_INFO_UNAVAILABLE'"),
+    'PACK title/edition missing SQL results cause a denial');
+$check(str_contains($source, "'PACK_VIEW_MEMBERS_NOT_FOUND'") &&
+    str_contains($source, "'PACK_VIEW_SCOPE_NOT_FOUND'"),
+    'empty PACK checkout cannot render with uninitialized legacy values');
+$check(str_contains($source, '$memberFetch === null') &&
+    str_contains($source, '$memberFetch !== true || $cnt >= 2000'),
+    'PACK enrollment iterator distinguishes EOF, SQL failure and overlong scope');
 
 echo 'PASS UC016 G/P preview and marker: ' . $pass . ' assertions; no DB/network' . PHP_EOL;
