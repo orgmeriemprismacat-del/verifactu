@@ -50,7 +50,7 @@
     {
       "command": "php web/tests/uc015_pack_enrollment_money_no_db.php",
       "result": "PASS",
-      "checks": 40,
+      "checks": 44,
       "failures": 0
     },
     {
@@ -69,7 +69,7 @@
     {
       "command": "php -n web/tests/uc015_pack_enrollment_money_no_db.php",
       "result": "PASS",
-      "checks": 40,
+      "checks": 44,
       "failures": 0
     },
     {
@@ -127,5 +127,25 @@
     "steps": [],
     "logs_url": null,
     "interpretation": "NO TEST EXECUTION: GitHub Actions failed before executing any step; not evidence of PHP or code failure."
+  },
+  "known_consumer_gap": {
+    "owner_pr": 1099,
+    "path": "web/inc/PackPaymentGate.php",
+    "blob_main": "22abf17d149eab8152bfb67a3e8b55691ae915fd",
+    "blob_pr1099": "214f58982fca5449396c88231c2847fec802bb42",
+    "test_case": {
+      "pack_total": "1999.98",
+      "bases": [
+        "1000.00",
+        "1000.00"
+      ],
+      "second_line_discount": "0.02",
+      "second_line_net": "999.98",
+      "second_line_discount_percent": "0.00",
+      "legacy_gate_difference_cents": 2
+    },
+    "observed": "PHP local arithmetic reproduces rejection by the existing formula; full PackPaymentGate integration test NOT EXECUTED",
+    "handoff_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6243114827",
+    "status": "owner correction pending, no competing edit"
   }
 }
