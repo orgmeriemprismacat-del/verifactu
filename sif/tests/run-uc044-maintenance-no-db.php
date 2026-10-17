@@ -241,6 +241,19 @@ $tests['same_idempotency_key_for_other_invoice_is_rejected']=function():void {
     uc044Check(count($a->data['commands'])===1 && count($b->data['events'])===1,
         'same actor key created a new mapping command');
 };
+$tests['foreign_web_receipt_does_not_finalize_command']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $c=uc044Confirm($s,$actor,$p);
+    $b->fail='receipt_wrong_invoice';
+    $r=$s->handle($actor,$c);
+    uc044Check(!$r['ok'] && $r['reason_code']==='UC044_RECEIPT_CONFLICT',
+        'foreign WEB receipt was accepted');
+    uc044Check($b->data['events']===[] && $b->data['links'][0]['FACTURA_RELACIONADA']==='999',
+        'foreign receipt triggered WEB write');
+    uc044Check(count($a->data['commands'])===1
+        && array_values($a->data['commands'])[0]['STATUS']==='REVIEW_REQUIRED',
+        'foreign receipt was not durably rejected');
+};
 $passed=0;$failed=0;
 foreach($tests as $name=>$test) { try {$test();$passed++;echo '[PASS] '.$name.PHP_EOL;}
     catch(Throwable $e) {$failed++;echo '[FAIL] '.$name.': '.$e->getMessage().PHP_EOL;} }
