@@ -43,5 +43,22 @@ const repo = content('sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationR
 check(repo.includes('billing_profile_history') && repo.includes('sif_audit_event') &&
  repo.includes('FOR UPDATE') && repo.includes('UC069 previous invoice has no fiscal confirmation evidence'),
  'writer checks immutable profile and audit with locked replay');
+// The signed HTTP edge MUST carry the accepted bit through to the command.
+// A direct PHP caller cannot use the fingerprint as implicit consent.
+const accepted = receiver.indexOf("($payload['confirmed_fiscal_snapshot'] ?? null) !== true");
+const forwarded = receiver.indexOf("$context['confirmed_fiscal_snapshot'] = true;");
+check(accepted >= 0 && forwarded > accepted,
+  'SIF signed consent is forwarded only after validation');
+const confirmPart = command.slice(command.indexOf('public function confirm('));
+const strictConsent = confirmPart.indexOf("($context['confirmed_fiscal_snapshot'] ?? null) !== true");
+const preparation = confirmPart.indexOf("->preparation->prepare(");
+check(strictConsent >= 0 && preparation > strictConsent,
+  'direct command rejects consent absent before DB preparation');
+check(confirmPart.includes("unset($preparationContext['confirmed_fiscal_snapshot']);")
+      && confirmPart.includes('$preparationContext\n        );'),
+  'consent is kept out of the fiscal preview fingerprint');
+check(content('sif/tests/run-uc069-direct-command-consent-no-db.php')
+       .includes('InvoiceBeforePaymentCommandService'),
+  'a native regression covers internal command consent bypass');
 console.log(checks + ' static assertions PASS (NOT PHP, SQL or HTTP execution)');
 if (process.exitCode) process.exit(process.exitCode);
