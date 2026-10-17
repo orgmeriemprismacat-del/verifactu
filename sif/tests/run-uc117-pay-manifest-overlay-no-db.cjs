@@ -7,6 +7,7 @@ const path = require('node:path');
 const {execFileSync, spawnSync} = require('node:child_process');
 const {composeManifest, checkManifest} = require('../scripts/compose-uc117-pay-manifest.cjs');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'uc117-manifest-'));
+const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'uc117-external-'));
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; process.stdout.write('PASS ' + name + '\n'); };
 const expectError = (name, fn, marker) => test(name, () =>
@@ -83,7 +84,20 @@ try {
     'DUPLICATE_OVERLAY');
   expectError('rejects duplicated existing runtime helper',
     () => composeManifest({...manifest,sifFiles:[...manifest.sifFiles,
-      overlay.sifFiles[0],overlay.sifFiles[0]]},overlay,root),'DUPLICATE_RUNTIME_PATH');
+      overlay.sifFiles[0],overlay.sifFiles[0]]},overlay,root),'DUPLICATE_BASE_sifFiles');
+  expectError('rejects duplicate base WEB paths',
+    () => composeManifest({...manifest,webFiles:[...manifest.webFiles,manifest.webFiles[0]]},overlay,root),
+    'DUPLICATE_BASE_webFiles');
+  expectError('rejects duplicate base WEB runtime paths',
+    () => composeManifest({...manifest,webRuntimeFiles:[...manifest.webRuntimeFiles,manifest.webRuntimeFiles[0]]},overlay,root),
+    'DUPLICATE_BASE_webRuntimeFiles');
+  test('rejects symlink escape despite lexically safe source path', () => {
+    fs.writeFileSync(path.join(outside,'Outside.php'),'<?php // external fixture\n');
+    fs.symlinkSync(outside,path.join(root,'src/Service/OutsideDir'),'dir');
+    assert.throws(() => composeManifest(manifest,
+      {...overlay,sifFiles:['src/Service/OutsideDir/Outside.php']}, root),
+      /UC117_MANIFEST_SOURCE_OUTSIDE_ROOT/);
+  });
   expectError('rejects traversal outside SIF root',
     () => composeManifest(manifest, {...overlay,sifFiles:['../../outside.php']},root),
     'INVALID_OVERLAY');
@@ -127,7 +141,8 @@ try {
   });
   test('original manifest was not modified by preview/emit/check', () =>
     assert.equal(fs.readFileSync(manifestPath, 'utf8'), sourceBytes));
-  console.log('UC117 release composition: ' + passed + '/21 PASS, no checkout mutation or DB.');
+  console.log('UC117 release composition: ' + passed + '/24 PASS, no checkout mutation or DB.');
 } finally {
   fs.rmSync(root, {recursive:true,force:true});
+  fs.rmSync(outside, {recursive:true,force:true});
 }
