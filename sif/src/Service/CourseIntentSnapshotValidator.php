@@ -24,6 +24,15 @@ final class CourseIntentSnapshotValidator
         if ((string) $inscriptionId !== ltrim($sourceId, '0')) {
             throw SifException::conflict('Redsys course snapshot source does not match inscription ID');
         }
+        foreach (['ID', 'id'] as $field) {
+            if (!array_key_exists($field, $inscription)) {
+                continue;
+            }
+            $aliasId = $this->positiveInt($inscription[$field], 'inscription.' . $field);
+            if ($aliasId !== $inscriptionId) {
+                throw SifException::conflict('Redsys course inscription has conflicting source ID aliases');
+            }
+        }
 
         $snapshotIdpag = $this->positiveInt(
             $inscription['IDPAG'] ?? $inscription['idpag'] ?? null,
@@ -73,6 +82,17 @@ final class CourseIntentSnapshotValidator
         }
         if ($receiptCents !== $this->moneyToCents($expectedAmount)) {
             throw SifException::conflict('Redsys course snapshot payment amount does not match expected amount');
+        }
+        // A frozen JSON can contain older payment amount aliases. Reject
+        // diverging values before any consumer chooses a different spelling.
+        foreach (['amount', 'IMPORT', 'import'] as $field) {
+            if (!array_key_exists($field, $payment)) {
+                continue;
+            }
+            $aliasCents = $this->moneyToCents((string) $payment[$field]);
+            if ($aliasCents !== $receiptCents) {
+                throw SifException::conflict('Redsys course snapshot has conflicting payment amount aliases');
+            }
         }
         $paymentAmount = $this->formatCents($receiptCents);
 
