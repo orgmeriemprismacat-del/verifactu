@@ -52,11 +52,14 @@ try {
             $output = ob_get_clean();
             $payload = json_decode((string) $output, true);
             $extra = array_values(array_diff(get_included_files(), $before));
+            $unexpected = array_values(array_filter($extra, static fn (string $loaded): bool =>
+                $loaded !== realpath($root . '/' . $relative)
+            ));
             if (http_response_code() !== 503
                 || !is_array($payload)
                 || ($payload['ok'] ?? null) !== false
                 || ($payload['status'] ?? null) !== 'UNAVAILABLE'
-                || $extra !== [realpath($root . '/' . $relative)]
+                || $unexpected !== []
                 || session_status() !== $session
             ) {
                 throw new RuntimeException('UC069 gate bypass: ' . $relative . ' / ' . $state);
