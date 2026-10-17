@@ -1,0 +1,159 @@
+name: UC-117 entitlement ledger read-only offline
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc117-entitlement-ledger-offline.yml"
+      - "sif/config/uc117-pay-manifest-overlay.json"
+      - "sif/config/pay-domain-deployment.json"
+      - "sif/scripts/compose-uc117-pay-manifest.cjs"
+      - "sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs"
+      - "sif/tests/uc117_offline_workflow_contract.cjs"
+      - "sif/src/Service/CommercialEntitlementLifecycleAudit.php"
+      - "sif/scripts/audit-uc117-entitlement-lifecycle.php"
+      - "sif/src/Domain/CommercialEntitlementReplayEvidence.php"
+      - "sif/src/Domain/GiftEntitlementTransitionGuard.php"
+      - "sif/src/Repository/CommercialEntitlementRepository.php"
+      - "sif/src/Service/GiftRedemptionService.php"
+      - "sif/src/Service/GiftEntitlementIssuerService.php"
+      - "sif/src/Service/GiftEnrollmentStager.php"
+      - "sif/tests/Support/CanonicalGiftEventFixture.php"
+      - "sif/tests/Integration/GiftEnrollmentStagerTest.php"
+      - "sif/tests/Integration/GiftRedemptionServiceTest.php"
+      - "sif/tests/Integration/GiftRedemptionConcurrencyTest.php"
+      - "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php"
+      - "sif/tests/run-uc117-audit-cli-synthetic-test.php"
+      - "sif/tests/run-uc117-gift-replay-evidence-no-db.php"
+      - "sif/tests/run-uc117-gift-replay-wiring-no-db.php"
+      - "sif/tests/run-uc117-gift-transition-guard-no-db.php"
+      - "sif/tests/run-uc117-gift-claim-cas-no-db.php"
+      - "sif/tests/run-uc117-gift-reservation-proof-no-db.php"
+      - "sif/tests/run-uc117-gift-cross-key-replay-no-db.php"
+      - "sif/tests/run-uc117-gift-reclaim-holder-no-db.php"
+      - "sif/tests/run-uc117-gift-issue-replay-no-db.php"
+      - "sif/tests/run-uc117-gift-issue-preview-no-db.php"
+      - "sif/tests/run-uc117-gift-issuer-replay-no-db.php"
+      - "sif/tests/run-uc117-canonical-gift-fixture-no-db.php"
+      - "sif/tests/run-uc117-gift-integration-mysql.php"
+      - "sif/tests/run-uc117-gift-mysql-gate-no-db.php"
+      - "sif/tests/run-uc117-gift-issue-pure-no-db.php"
+      - "sif/tests/uc117_gift_transition_wiring_contract.cjs"
+      - "sif/tests/uc117_gift_replay_wiring_contract.cjs"
+      - "sif/src/autoload.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc117-ledger-no-db:
+    name: UC-117 PHP ${{ matrix.php }} isolated ledger/CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - name: Checkout PR commit
+        uses: actions/checkout@v4
+      - name: Set up PHP with PDO (no DB driver or MySQL service)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo
+          coverage: none
+      - name: Lint only independent UC-117 audit code
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l sif/src/Service/CommercialEntitlementLifecycleAudit.php
+          php -l sif/scripts/audit-uc117-entitlement-lifecycle.php
+          php -l sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php
+          php -l sif/tests/run-uc117-audit-cli-synthetic-test.php
+          php -l sif/src/Domain/CommercialEntitlementReplayEvidence.php
+          php -l sif/src/Domain/GiftEntitlementTransitionGuard.php
+          php -l sif/src/Repository/CommercialEntitlementRepository.php
+          php -l sif/src/Service/GiftRedemptionService.php
+          php -l sif/src/Service/GiftEntitlementIssuerService.php
+          php -l sif/src/Service/GiftEnrollmentStager.php
+          php -l sif/tests/Support/CanonicalGiftEventFixture.php
+          php -l sif/tests/Integration/GiftEnrollmentStagerTest.php
+          php -l sif/tests/Integration/GiftRedemptionServiceTest.php
+          php -l sif/tests/Integration/GiftRedemptionConcurrencyTest.php
+          php -l sif/tests/run-uc117-gift-replay-evidence-no-db.php
+          php -l sif/tests/run-uc117-gift-replay-wiring-no-db.php
+          php -l sif/tests/run-uc117-gift-transition-guard-no-db.php
+          php -l sif/tests/run-uc117-gift-claim-cas-no-db.php
+          php -l sif/tests/run-uc117-gift-reservation-proof-no-db.php
+          php -l sif/tests/run-uc117-gift-cross-key-replay-no-db.php
+          php -l sif/tests/run-uc117-gift-reclaim-holder-no-db.php
+          php -l sif/tests/run-uc117-gift-issue-replay-no-db.php
+          php -l sif/tests/run-uc117-gift-issue-preview-no-db.php
+          php -l sif/tests/run-uc117-gift-issuer-replay-no-db.php
+          php -l sif/tests/run-uc117-canonical-gift-fixture-no-db.php
+          php -l sif/tests/run-uc117-gift-integration-mysql.php
+          php -l sif/tests/run-uc117-gift-mysql-gate-no-db.php
+          php -l sif/tests/run-uc117-gift-issue-pure-no-db.php
+      - name: Run real service and real CLI with synthetic PDO
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php
+          php sif/tests/run-uc117-audit-cli-synthetic-test.php
+          php sif/tests/run-uc117-gift-replay-evidence-no-db.php
+          php sif/tests/run-uc117-gift-replay-wiring-no-db.php
+          php sif/tests/run-uc117-gift-transition-guard-no-db.php
+          php sif/tests/run-uc117-gift-claim-cas-no-db.php
+          php sif/tests/run-uc117-gift-reservation-proof-no-db.php
+          php sif/tests/run-uc117-gift-cross-key-replay-no-db.php
+          php sif/tests/run-uc117-gift-reclaim-holder-no-db.php
+          php sif/tests/run-uc117-gift-issue-replay-no-db.php
+          php sif/tests/run-uc117-gift-issue-preview-no-db.php
+          php sif/tests/run-uc117-gift-issuer-replay-no-db.php
+          php sif/tests/run-uc117-canonical-gift-fixture-no-db.php
+          php sif/tests/run-uc117-gift-mysql-gate-no-db.php
+          php sif/tests/run-uc117-gift-issue-pure-no-db.php
+      - name: Verify replay wiring and call order (static)
+        run: |
+          node --check sif/tests/uc117_gift_replay_wiring_contract.cjs
+          node sif/tests/uc117_gift_replay_wiring_contract.cjs
+          node --check sif/tests/uc117_gift_transition_wiring_contract.cjs
+          node sif/tests/uc117_gift_transition_wiring_contract.cjs
+
+  uc117-pay-manifest:
+    name: UC-117 Node 22 PAY additive manifest safety
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact PR commit with main history for baseline
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check manifest source and test syntax
+        run: |
+          node --check sif/scripts/compose-uc117-pay-manifest.cjs
+          node --check sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs
+      - name: Run additive manifest regression without mutating checkout
+        run: node sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs
+      - name: Verify all GIFT offline CI tests are bound and safe
+        run: |
+          node --check sif/tests/uc117_offline_workflow_contract.cjs
+          node sif/tests/uc117_offline_workflow_contract.cjs
+      - name: Require the complete composed PAY manifest and retained main baseline
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$BASE_SHA" ]]; then
+            git show "$BASE_SHA:sif/config/pay-domain-deployment.json" > "$RUNNER_TEMP/uc117-main-baseline.json"
+          else
+            git show "origin/main:sif/config/pay-domain-deployment.json" > "$RUNNER_TEMP/uc117-main-baseline.json"
+          fi
+          node sif/scripts/compose-uc117-pay-manifest.cjs --mode=check --baseline="$RUNNER_TEMP/uc117-main-baseline.json"
+

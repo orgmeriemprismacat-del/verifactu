@@ -1,0 +1,72 @@
+{
+  "uc": "UC-117",
+  "date": "2026-10-17",
+  "scope": "GIFT original ISSUE integrity on preview and extended audit of RESERVE→CONSUME causation",
+  "branch": "integration/uc117-selective-main-20261017",
+  "baselines": {
+    "main_at_latest_check": "c0f89f37e07c8784fd18b080a992276b56eab98a",
+    "owner_promotions": "PR #1052 and PR #978, both draft/unmerged"
+  },
+  "source_blobs": {
+    "sif/src/Repository/CommercialEntitlementRepository.php": "7c9274a5ecd151b32321a60b7762b92e74a8e328",
+    "sif/src/Service/GiftRedemptionService.php": "860f5bf7fb5a36fcc61546b7d57795df482cadd1",
+    "sif/tests/run-uc117-gift-issue-preview-no-db.php": "baefd63125b342e809c695c1f64c08147214e114",
+    "sif/tests/Integration/GiftRedemptionServiceTest.php": "04213c7e1faf039ea488e96f735ea9398abf832a",
+    "sif/src/Service/CommercialEntitlementLifecycleAudit.php": "0872f1851ef425a323725bc8cc05ebb1d16f6e5d",
+    "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php": "960b9d22dae9867c3eb7dcdc4181fc16bcecb945",
+    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "8355f0cadbc740ddca8061d10ccbbc8572db1a2b"
+  },
+  "performed": [
+    {
+      "type": "PHP 8.4.24 CLI native, exact extracted repository method",
+      "method": "CommercialEntitlementRepository::assertIssuedGiftEventReadOnly",
+      "source_text_fnv1a32": 2533538729,
+      "hash_matches_github_method": true,
+      "checks": 11,
+      "passed": 11,
+      "failed": 0,
+      "dependencies": "Locally compatible pure ISSUE validator and fake PDO; NOT complete real repository checkout",
+      "covers": [
+        "valid and consumed GIFT proof",
+        "read without transaction/lock",
+        "missing and duplicate ISSUE",
+        "failed original issue",
+        "wrong origin and cause",
+        "different code hash/type",
+        "corrupt JSON",
+        "no DML"
+      ]
+    },
+    {
+      "type": "GitHub-source static inspection",
+      "checks": 9,
+      "passed": 9,
+      "failed": 0,
+      "notes": "Call ordering preview eligibility→ISSUE proof→paid origin, nonlocking SELECT LIMIT 2, negative MYSQL tests present, fourteen unique read-only audit counters. One initial ad hoc unscoped grep counted extra array keys and was corrected by isolating the QUERIES constant."
+    },
+    {
+      "type": "PHP 8.4.24 native fixture verification (separate from preview)",
+      "checks": 7,
+      "passed": 7,
+      "failed": 0,
+      "source_blob": "92a923ab42fb9274ce38d6d2f55dd865a9c6e983",
+      "note": "Exact synthetic CanonicalGiftEventFixture.php, repository append collaborator compatible stub, fake PDO"
+    }
+  ],
+  "not_executed": [
+    "Complete PHP SIF repository & GiftRedemptionService checkout native test",
+    "GitHub Actions assertion steps (unavailable)",
+    "Real MySQL/InnoDB query execution and locking with concurrent sessions",
+    "WEB/PAY/SIF, Redsys, SMTP, PDF/QR and AEAT E2E",
+    "Historical production ledger audit"
+  ],
+  "non_go": {
+    "merge": false,
+    "deploy": false,
+    "migration": false,
+    "flags": false,
+    "production_data": false,
+    "overall_uc_complete": false
+  },
+  "conclusion": "Specific GIFT integrity coverage implemented in PR, local proof limited; global UC-117 remains partial pending promotion-owner integrations and business decisions"
+}
