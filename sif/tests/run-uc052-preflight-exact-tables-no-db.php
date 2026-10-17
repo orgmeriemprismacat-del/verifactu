@@ -139,6 +139,7 @@ final class FakeStatement {
             throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
         }
         $columns = match ($this->table) {
+            'redsys_payment_intent_revocation' => ['UUID_INTENT'],
             'redsys_notifications' => [
                 'CURRENCY_CODE', 'TERMINAL', 'SIGNATURE_VERSION', 'PAYLOAD_HASH',
             ],
@@ -151,15 +152,19 @@ final class FakeStatement {
             default => [],
         };
         if ($this->table === getenv('UC052_MISSING')) { return []; }
+        $missingColumn = (string) (getenv('UC052_MISSING_COLUMN') ?: '');
+        $missingColumnTable = (string) (getenv('UC052_MISSING_COLUMN_TABLE') ?: '');
+        $table = $this->table;
         return array_values(array_filter(
             $columns,
-            static fn (string $column): bool => $column !== getenv('UC052_MISSING_COLUMN')
+            static fn (string $column): bool => $column !== $missingColumn
+                || ($missingColumnTable !== '' && $table !== $missingColumnTable)
         ));
     }
 }
 STUB,
 ];
-$tables = ['redsys_payment_intent', 'redsys_notifications', 'redsys_callback_queue',
+$tables = ['redsys_payment_intent', 'redsys_payment_intent_revocation', 'redsys_notifications', 'redsys_callback_queue',
     'redsys_signed_callback_evidence', 'notification_outbox'];
 $cases = [
     ['complete schema', '', 'test', false, ''],
@@ -169,6 +174,7 @@ $cases = [
     ['missing queue STATUS column', '', 'test', false, 'STATUS'],
     ['missing queue UUID_PAYMENT column', '', 'test', false, 'UUID_PAYMENT'],
     ['missing notification SIGNATURE_VERSION column', '', 'test', false, 'SIGNATURE_VERSION'],
+    ['missing revocation UUID_INTENT join column', '', 'test', false, 'UUID_INTENT', '', '', 'redsys_payment_intent_revocation'],
     ['missing unique notification index', '', 'test', false, '', 'missing_unique'],
     ['nonunique notification index', '', 'test', false, '', 'not_unique'],
     ['composite-only unique notification index', '', 'test', false, '', 'composite_unique'],
@@ -198,6 +204,7 @@ try {
         [$label, $missing, $environment, $throw, $missingColumn] = $case;
         $indexDefect = $case[5] ?? '';
         $fkDefect = $case[6] ?? '';
+        $missingColumnTable = $case[7] ?? '';
         $probe = $dir . '/probe';
         if (is_file($probe)) { unlink($probe); }
         $proc = proc_open([PHP_BINARY, '-d', 'display_errors=stderr', '-d', 'log_errors=0',
@@ -205,6 +212,7 @@ try {
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $dir, [
                 'UC052_PROBE' => $probe, 'UC052_MISSING' => $missing,
                 'UC052_MISSING_COLUMN' => $missingColumn,
+                'UC052_MISSING_COLUMN_TABLE' => $missingColumnTable,
                 'UC052_INDEX_DEFECT' => $indexDefect,
                 'UC052_FK_DEFECT' => $fkDefect,
                 'UC052_ENV' => $environment, 'UC052_DB_THROW' => $throw ? '1' : '0',
@@ -249,7 +257,7 @@ try {
             && $tableCalls === ($throw ? [] : $tables)
             && ($throw || substr_count((string) $events, 'prepare-exact') === 1)
             && ($throw || substr_count((string) $events, 'prepare-columns') === 1)
-            && $columnCalls === ($throw ? [] : ['redsys_notifications', 'redsys_callback_queue'])
+            && $columnCalls === ($throw ? [] : ['redsys_payment_intent_revocation', 'redsys_notifications', 'redsys_callback_queue'])
             && ($throw || substr_count((string) $events, 'prepare-indexes') === 1)
             && $indexCalls === ($throw ? [] : ['redsys_callback_queue'])
             && ($throw || substr_count((string) $events, 'prepare-fks') === 1)
@@ -269,6 +277,10 @@ try {
             && ($checks['redsys_callback_queue'] ?? null) === (!$throw && $missing !== 'redsys_callback_queue')
             && ($throw || ($checks['normalized_notification_columns'] ?? null) === (!in_array($missingColumn, ['PAYLOAD_HASH', 'SIGNATURE_VERSION'], true) && $missing !== 'redsys_notifications'))
             && ($throw || ($checks['redsys_callback_queue_columns'] ?? null) === (!in_array($missingColumn, ['LOCKED_BY', 'STATUS', 'UUID_PAYMENT'], true) && $missing !== 'redsys_callback_queue'))
+            && ($throw || ($checks['redsys_payment_intent_revocation_columns'] ?? null)
+                === ($missing !== 'redsys_payment_intent_revocation'
+                    && !($missingColumn === 'UUID_INTENT'
+                         && ($missingColumnTable === '' || $missingColumnTable === 'redsys_payment_intent_revocation'))))
             && ($missing === '' || $throw || ($checks[$missing] ?? null) === false)
             && ($environment !== 'production' || ($checks['environment_safe_for_worker'] ?? null) === false)
             && (!$throw || ($data['errors']['database'] ?? null) === 'SIF_DATABASE_CONNECTIVITY_FAILED');
