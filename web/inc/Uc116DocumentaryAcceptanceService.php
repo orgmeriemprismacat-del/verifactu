@@ -28,6 +28,23 @@ final class Uc116DocumentaryAcceptanceService
             throw new RuntimeException('UC116_ACCEPTANCE_CONFIRMATION_REQUIRED', 422);
         }
         if ($web->inTransaction()) throw new LogicException('UC116 acceptance requires its own transaction.');
+        // The acceptance journal, UC107 receipt and legacy enrollment must all
+        // be rollback-capable. MyISAM makes a dual UPDATE+INSERT unsafe.
+        $engines=$this->rows($web,
+            "SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() "
+            ."AND TABLE_NAME IN ('inscripcions','uc107_enrollment_receipt',"
+            ."'discount_documentary_projection','discount_documentary_acceptance')",[]);
+        $required=['inscripcions','uc107_enrollment_receipt',
+            'discount_documentary_projection','discount_documentary_acceptance'];
+        $seen=[];
+        foreach($engines as $engine){
+            $table=(string)($engine['TABLE_NAME']??'');
+            if(in_array($table,$required,true))$seen[$table]=strtoupper((string)($engine['ENGINE']??''));
+        }
+        if(count($seen)!==count($required)
+            ||array_filter($seen,static fn(string $engine):bool=>$engine!=='INNODB')!==[]){
+            throw new RuntimeException('UC116_INNODB_SCHEMA_REQUIRED',503);
+        }
         $q=$web->prepare('SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP '
             .'AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2');
         $q->execute(['keyEncriptar']);
