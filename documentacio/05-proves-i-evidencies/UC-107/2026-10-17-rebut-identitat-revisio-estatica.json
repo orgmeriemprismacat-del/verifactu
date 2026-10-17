@@ -1,15 +1,15 @@
 {
   "uc": "UC-107",
   "date": "2026-10-17",
-  "scope": "UC107/19 receipt integration, product batch integrity and manual reconciliation fail-closed hardening",
+  "scope": "UC107/19 receipt and batch integration, defensive manual operator reconciliation, sibling pending receipts, UC106 independent attempt journal evidence and 10 aggregate SELECT diagnostics",
   "repository": "orgmeriemprismacat-del/verifactu",
   "base_main_sha": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
-  "reviewed_code_commit": "6dbd42470ac0d05b9238fa7060942d662da20139",
+  "reviewed_code_commit": "a81274a387e36cc477051d40f58e0d7c6749c143",
   "branch": "fix/uc107-batch-ack-enrollment-ids-20261017",
-  "method": "73 source and structural checks evaluated directly on authenticated GitHub blobs from this turn; this is a redefined static audit set. No PHP/Node CLI tests run and no database queries executed.",
+  "method": "125 authored JavaScript structural assertions evaluated by the GitHub connector/orchestration runtime against pinned code blobs; no PHP/Node native execution, database access, or product operations.",
   "checks": {
     "static": {
-      "PASS": 73,
+      "PASS": 125,
       "FAIL": 0
     },
     "php_cli": "NO_EXECUTAT_AJORNAT",
@@ -20,20 +20,28 @@
   },
   "reviewed_source_blobs": [
     {
+      "path": "web/scripts/reconcile-uc107-receipt.php",
+      "sha": "c97f52a4c2ec835e66e64ea1557b6764a1d147f2"
+    },
+    {
+      "path": "web/tests/uc107_operator_abort_contract_test.cjs",
+      "sha": "d9038eaad11e7d28c72f0f431f255d9d47c3d615"
+    },
+    {
+      "path": "web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql",
+      "sha": "b3d435fa1d1507170a1f2a44ea8a22d172204800"
+    },
+    {
+      "path": "web/tests/uc107_receipt_diagnostic_readonly_contract_test.cjs",
+      "sha": "a47bb257262b9daf0661a31e4991209ab12eca6a"
+    },
+    {
       "path": "web/inc/Uc107EnrollmentReceipt.php",
       "sha": "69aa247a7050d188f26961d18f19e374cbd687d9"
     },
     {
       "path": "web/inc/Uc107EnrollmentBatchScope.php",
       "sha": "e83614c81025f0de9d4104279b2bfcb3c912851b"
-    },
-    {
-      "path": "web/scripts/reconcile-uc107-receipt.php",
-      "sha": "e1d857b0c78ae7981b9594d50615c56330dc6cb1"
-    },
-    {
-      "path": "web/tests/uc107_operator_abort_contract_test.cjs",
-      "sha": "0a7b2a8cfa5bfb17d6e554eadcbef3eb0d37ccb0"
     },
     {
       "path": "web/tests/fixtures/uc107_receipt_mysqli_model.php",
@@ -50,14 +58,6 @@
     {
       "path": "web/tests/uc107_receipt_lifecycle_contract_test.cjs",
       "sha": "a31f2b940a3ba2ea7e5cb396c605a7f327b02e09"
-    },
-    {
-      "path": "web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql",
-      "sha": "336c771cc331d8bf3a3314b0c5ca664ed5fa57c2"
-    },
-    {
-      "path": "web/tests/uc107_receipt_diagnostic_readonly_contract_test.cjs",
-      "sha": "7f17689a4aeb50c79a48160831642c017bde65eb"
     }
   ],
   "limitations": [
@@ -70,19 +70,23 @@
     "No native execution of new same-session lock regressions; real MySQL GET_LOCK/IS_USED_LOCK ownership must be verified on separate physical sessions during the final test package.",
     "The sibling receipt probe cannot guarantee discovery of legacy enrollments that have no UC107 receipt; an operator must independently verify all external economic and SMTP effects.",
     "The CLI is never executed in this audit, including --read-only. --commit-abort is a real database mutation requiring explicit operator approval.",
-    "No native PHP/Node, MySQL or UC107-FIN-01..17 tests were run."
+    "No native PHP/Node, MySQL or UC107-FIN-01..17 tests were run.",
+    "Independent UC106 journal linkage is by academic mutex and exact IDPAG or active enrollment, not an unequivocal shared attempt ID; human review of economic and SMTP history remains required.",
+    "Historical UC106 REVIEW_REQUIRED without an enrollment or IDPAG may conservatively block manual abort of a newer academic attempt; no implicit override is provided.",
+    "The 10 SELECT diagnostics require staged UC107 and UC106 tables for all but the metadata preflight. No SQL was executed."
   ],
   "additional_verified_invariants": [
-    "CLI only in PHP_SAPI=cli; development WEB schema web_dev and preproduction web_pre; no production/pooled connections",
-    "Read-only operator preflight must hold GET_LOCK and SELECT FOR UPDATE the same REQUEST_HASH, ACADEMIC_KEY and supported product channel",
-    "Started claim has NULL IDPAG; reserved claim requires canonical positive signed 64-bit IDPAG; source fingerprint is valid 64-character SHA-256; ID_INSC is NULL",
-    "SQL projects only RETURN_TOKEN IS NULL AS TOKEN_ABSENT and no actual bearer into the operator process; operator abort requires token absent",
-    "Cross-attempt receipt search on matching ACADEMIC_KEY can block abort if another UC107 receipt with different IDPAG relates to active 0/1 enrollment",
-    "UPDATE is additionally conditioned on locked ACADEMIC_KEY and null-safe exact IDPAG <=> ? together with REQUEST_HASH, status, ID_INSC IS NULL and RETURN_TOKEN IS NULL",
-    "Actor and reason remain mandatory, only exactly one UPDATE acknowledged, academic mutex rechecked before COMMIT, both rollback and unlock attempted on error",
-    "CLI returns only aggregate enrollment_present / eligible_for_operator_abort / status, without sensitive identifiers",
-    "Individual and batch receipt code keeps same-session mutex, exact academic key, InnoDB, physical selected DB and product idempotency checks"
+    "Manual CLI only DEV/PRE, nonpooled mysqli, held academic GET_LOCK, transactional row key reread and original status/IDPAG attestation",
+    "Only individual CURS/USOC/TALLER receipts can be considered for manual abort; PACK/GRUP product components must use owner journal recovery",
+    "Sibling nonretired UC107 receipt on same academic mutex key blocks abort even with no payment or enrollment row",
+    "UC106 independent operational journal InnoDB preflight on individual channels; REVIEW_REQUIRED, exact original IDPAG or linked active 0/1 enrollment blocks abort",
+    "Historical UC106 PERSISTED journals for withdrawn D/M rows do not automatically block a new legitimate academic enrollment",
+    "Any existing original token or resolution JSON is checked by nullness flags only, never read as sensitive text",
+    "Manual UPDATE conditioned on request hash, same academic mutex key, null-safe original IDPAG, allowed statuses and no original enrollment/token/resolution evidence",
+    "Operator output only aggregated flags, including sibling and UC106 evidence, and never performs automatic payment/fiscal/SMTP repair",
+    "10 SQL diagnostic SELECTs return only metadata or counts, including pending siblings, retired contradictions and independent UC106 attempt evidence",
+    "All 17 final UC107-FIN scenarios and native PHP/Node/MySQL/E2E remain expressly deferred and NOT executed"
   ],
-  "status": "SOURCE_STATIC_73_PASS_OPERATOR_NO_PRODUCTION_ACTION",
-  "explanation": "73/73 static/source-order checks PASS, 0 FAIL; one intermediate matcher false negative required a redundant leading parenthesis absent from the correct PHP expression, then checked on exact source. Previous 72/124 and older counts concern distinct static-check sets and cannot be aggregated. All native and final tests remain postponed."
+  "status": "SOURCE_STATIC_125_PASS_NATIVE_AND_ENVIRONMENT_TESTS_NOT_EXECUTED",
+  "explanation": "125/125 static contract and source-order checks PASS (0 FAIL) at a81274a387e36cc477051d40f58e0d7c6749c143. This audit uses a different static-check set from the previous 73/72/124 snapshots; counts are NOT cumulative or native test results. The operator CLI, even in --read-only mode, was NOT invoked."
 }

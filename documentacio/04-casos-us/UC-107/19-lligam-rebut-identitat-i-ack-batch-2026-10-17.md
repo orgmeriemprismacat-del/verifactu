@@ -746,3 +746,28 @@ DDL aplicada**; primer consultar metadata,
 sense executar 02–10 si falta la taula.
 El contracte estàtic s'actualitza a **10 SELECT**
 i segueix sense cap crida contra MySQL.
+
+## Revisió final sobre l'evidència UC106 — tall actual
+
+**Codi revisat:** `a81274a387e36cc477051d40f58e0d7c6749c143`.
+**125/125 verificacions estàtiques PASS, 0 FAIL** sobre els
+blobs GitHub fixats al JSON
+`2026-10-17-rebut-identitat-revisio-estatica.json`.
+Inclou el nou bloqueig de conciliació d'un membre
+PACK/GRUP, l'existència de rebuts germans pendents,
+la traça UC106 amb `IDPAG`/matrícula/estat
+`REVIEW_REQUIRED`, i les **10 consultes SELECT**
+diagnòstiques sense projecció de dades personals.
+Els conjunts de proves estàtiques dels talls 61,
+72, 73, 104, 122 i 124 són antecedents
+**SUPERATS PARCIALMENT PER** aquest; no se sumen
+ni equivalen a PHP/Node/MySQL funcional superat.
+
+**Estat independent:** codi actualitzat a PR draft;
+proves PHP/Node natives **NO EXECUTADES**,
+`UC107-FIN-01..17` **PENDENTS AL FINAL**,
+MySQL 8 real, SMTP, Redsys, PAY/SIF i
+desplegaments **NO VERIFICATS**. El CLI
+`--read-only` i `--commit-abort` **NO
+S'HAN EXECUTAT**; cap dada ni registre fiscal
+ha estat alterat.

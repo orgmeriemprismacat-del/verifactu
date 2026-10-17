@@ -83,3 +83,36 @@ sobre dades reals sense revisió, còpia de
 seguretat, autorització explícita i entorn
 aïllat. Cap resultat PASS natiu/E2E s'ha
 registrat en aquest lot.
+
+## Addenda — evidència independent UC106 abans d'una reconciliació UC107
+
+Quan es facin al final `UC107-FIN-09`,
+`UC107-FIN-15` i `UC107-FIN-16`, incloure
+els negatius següents **sense executar-los ara**:
+- `STARTED/ID_RESERVED` individual amb
+  `course_enrollment_attempt_journal` absent,
+  MyISAM o amb incidència `REVIEW_REQUIRED`;
+- journal UC106 amb `IDPAG` exacte de la petició
+  o `ID_INSC` que apunta a una matrícula 0/1
+  encara vigent; comprovar **denegació de
+  --commit-abort** sense efectes ni PII;
+- journal històric PERSISTED de matrícula D/M
+  amb `IDPAG` diferent: no convertir-lo
+  automàticament en una nova duplicitat;
+- segon receipt UC107 no retirat sense
+  `IDPAG` ni matrícula; producte PACK/GRUP
+  amb diversos membres; denegar l'avortament
+  d'un únic component;
+- consulta 10 de
+  `UC107_RECEIPT_INTEGRITY_READ_ONLY.sql`
+  quan ambdues DDL UC106/UC107 estiguin
+  instal·lades en entorn aïllat;
+- verificar que `RETURN_TOKEN` i
+  `RESOLUTION_JSON` només es consulten
+  per nul·litat, mai com a contingut.
+
+Cap `UC107-FIN` ha estat reclassificada
+a PASS. L'operador ha de revisar manualment
+els registres acadèmics, UC106, SMTP,
+Redsys i PAY/SIF abans d'autoritzar
+una operació d'avortament.
