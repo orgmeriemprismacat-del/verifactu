@@ -42,3 +42,12 @@ Execució ajornada al checkout complet de la branca: php sif/tests/Offline/Uc020
 Pendents de **codi**: claim CAS #967/#1052, preview/reconfirmació #963, inserció dual en la matrícula UC107, prova WEB de confiança a la intenció i replays PAY, fraccionaments, conciliació manifest compartit i promoció selectiva de #978 sobre main actual. Pendent de **decisió**: prioritat TIPUS15 davant dels documentals; la fórmula ACUM ja és acordada. Pendents de **configuració i entorn**: DDL/triggers/permisos SELECT-INSERT, dades i índexs WEB, MySQL8/InnoDB dues sessions/rollback, idempotència, SMTP sandbox, Redsys i callbacks KO/duplicats, factures PDF/QR/XML, AEAT i E2E DEV/PRE. Cap activació de flags, FTP, merge, migració, deploy o factura.
 
 Estats: documentat parcial i implementat per peces **EN BRANCA**, recorregut integrat **INCOMPLET**; proves de versions antigues parcials; en aquest complement PASS 19/19 PHP natiu, 7/7 lints i concordança de blobs; preflight V8 sintaxi PASS però tota la suite NO EXECUTADA; entorn NO VERIFICAT; NO DESPLEGAT.
+
+
+## Nova evidència nativa i controls del preflight
+
+També s'ha reconstruït el conjunt acotat, amb **blobs exactes GitHub**, de `sif/tests/Offline/Uc020cPercentageParityPropertyOfflineTest.php` (blob `2714b042452edb6bf1528f486d3f82988c26f21e`) i les classes `CourseTemporalPromotionProof`, `TemporalCourseSnapshotPolicy`, `SifException` descrites abans. Execució **PHP 8.4.24: 14.343/14.343 PASS**, un lint addicional PASS. És una prova unitària pura de cèntims i percentatges amb dades sintètiques, no un E2E. Amb la nova prova TIPUS_CALC=1/2: **14.362 comprovacions PHP PASS en aquests dos executors**, amb els seus SHA exactes; no sumar els tests històrics d'altres HEAD.
+
+Inspecció V8 dels blobs actuals de `sif/scripts/preflight-uc020c-code-release.cjs` (`d1d467cb90853cf275174161f6d6bbb91a0a03d0`), workflow (`6dc1ace5da1fcb273b2e6f7159dc2dfe4b8e8478`) i test d'aïllament (`5b0f16fa2d3eae0e549906ba8f3b18b631318277`): **18/18 controls estructurals PASS**, inclosa compilació de sintaxi V8 de dos scripts i verificació de quatre noms de suite, comandaments workflow, triggers de fitxers i test de contracte. Aquesta comprovació **no equival a executar el preflight complet ni GitHub Actions**.
+
+La coma absent en una entrada del preflight original era un error de sintaxi real i reproduïble per inspecció del text, corregit en aquest lot. Cap canvi fiscal, de preu, claim, schema o flag.
