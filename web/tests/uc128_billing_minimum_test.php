@@ -95,6 +95,28 @@ $human = array_replace($billing, ['name' => 'Associació Àgora', 'province' => 
 uc128PayCheck(CourseBillingConfirmation::normalize($human) === $human,
     'Real accented names and fiscal province are preserved');
 
+// XML maxLength/form maxlength are Unicode code points, not UTF-8 bytes.
+$unicodeProvince = str_repeat('À', 100);
+$unicodeName = str_repeat('À', 150);
+uc128PayCheck(CourseBillingConfirmation::normalize(array_replace($billing,
+    ['province' => $unicodeProvince]))['province'] === $unicodeProvince,
+    '100 accented province characters are valid despite 200 UTF-8 bytes');
+uc128PayReject(static fn () => CourseBillingConfirmation::normalize(array_replace(
+    $billing, ['province' => str_repeat('À', 101)])),
+    '101 Unicode province characters exceed maxlength');
+uc128PayCheck(CourseBillingConfirmation::normalize(array_replace($billing,
+    ['name' => $unicodeName]))['name'] === $unicodeName,
+    '150 accented recipient-name characters are valid');
+uc128PayReject(static fn () => CourseBillingConfirmation::normalize(array_replace(
+    $billing, ['name' => str_repeat('À', 151)])),
+    '151 Unicode recipient-name characters exceed maxlength');
+uc128PayReject(static fn () => CourseBillingConfirmation::normalize(array_replace(
+    $billing, ['name' => 'À'])),
+    'One two-byte accent is still only one character');
+uc128PayCheck(CourseBillingConfirmation::normalize(array_replace($billing,
+    ['name' => 'Àè']))['name'] === 'Àè',
+    'Two accented name characters satisfy two-character minimum');
+
 // UC-087 #942 currently gates foreign-document identification separately.
 // Do not equate optional foreign province with approval to charge a foreign recipient.
 // The foreign postal field rule remains part of a later, classified AEAT path.
@@ -118,4 +140,4 @@ uc128PayReject(
     'Unsafe province text is rejected'
 );
 
-echo "UC128 PAY minimum fiscal address: {$passed}/43 PASS\n";
+echo "UC128 PAY minimum fiscal address: {$passed}/49 PASS\n";
