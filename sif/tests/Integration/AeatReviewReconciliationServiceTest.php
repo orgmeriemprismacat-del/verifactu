@@ -518,6 +518,61 @@ final class AeatReviewReconciliationServiceTest
         )->fetchColumn());
     }
 
+    public function testSameAttemptNumberWithNewerDifferentRowCannotReconcileTerminal(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->issue($db, 'AEAT|RECONCILE|LATEST-TIE|TARGET');
+        $other = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|RECONCILE|LATEST-TIE|OTHER',
+            'lines' => [['source_id' => 1991]],
+            'relations' => [['source_id' => 1991, 'idpag' => 1991, 'ds_order' => '19911991']],
+        ]));
+
+        $stmt = $db->prepare('SELECT * FROM fiscal_queue WHERE UUID_FACTURA = ?');
+        $stmt->execute([$invoice['uuid_factura']]);
+        $queue = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $recordStmt = $db->prepare('SELECT ID FROM factura_registres WHERE UUID_FACTURA = ?');
+        $recordStmt->execute([$invoice['uuid_factura']]);
+        $recordId = (int) $recordStmt->fetchColumn();
+        $recordStmt->execute([$other['uuid_factura']]);
+        $otherRecordId = (int) $recordStmt->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestHash = hash('sha256', (new XmlCodec())->request($payload['aeat']));
+        $db->prepare("UPDATE fiscal_queue SET STATUS = 'REVIEW' WHERE ID = ?")
+            ->execute([(int) $queue['ID']]);
+
+        $originalAttemptUuid = 'aaaaaaaa-2026-4000-8000-000000000123';
+        $laterAttemptUuid = 'bbbbbbbb-2026-4000-8000-000000000124';
+        $db->prepare(
+            "INSERT INTO aeat_submission_attempt
+             (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+              ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, STATUS, STARTED_AT, FINISHED_AT)
+             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, NOW(6), NOW(6))"
+        )->execute([$originalAttemptUuid, $recordId, (int) $queue['ID'], $requestHash, 'ACCEPTED']);
+        // The ledger permits the same ATTEMPT_NO on a second fiscal register.
+        // Both rows belong to the *same queue*; the second has the higher ID.
+        $db->prepare(
+            "INSERT INTO aeat_submission_attempt
+             (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+              ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, STATUS, STARTED_AT, FINISHED_AT)
+             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, 'UNCERTAIN', NOW(6), NOW(6))"
+        )->execute([$laterAttemptUuid, $otherRecordId, (int) $queue['ID'], $requestHash]);
+
+        Assert::throws(SifException::class, fn () => (new AeatReviewReconciliationService(
+            new TransactionRunner($db), new FiscalQueueRepository(), new IncidentRepository()
+        ))->reconcile((int) $queue['ID'], $originalAttemptUuid, 'tester', 'AEAT_RECONCILER'), 409);
+
+        $stmt = $db->prepare('SELECT STATUS FROM fiscal_queue WHERE ID = ?');
+        $stmt->execute([(int) $queue['ID']]);
+        Assert::same('REVIEW', $stmt->fetchColumn());
+        $stmt = $db->prepare('SELECT ESTAT_AEAT FROM factura_registres WHERE ID = ?');
+        $stmt->execute([$recordId]);
+        Assert::same('PENDING', $stmt->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE = 'AEAT_RECONCILE'"
+        )->fetchColumn());
+    }
+
     public function testRejectsMalformedAttemptUuidBeforeDatabaseReconciliation(): void
     {
         $db = TestDatabase::fresh();
