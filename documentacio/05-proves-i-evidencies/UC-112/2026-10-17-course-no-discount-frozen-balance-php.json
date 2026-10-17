@@ -7,7 +7,7 @@
   "php_runtime": "PHP 8.4.24 CLI",
   "tests": {
     "entrypoint": "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
-    "entrypoint_git_blob": "9f233d4da29ae949bc97d6049166e7e3aa14cea0",
+    "entrypoint_git_blob": "4bbbce490ae71ce93fb4a6dc76a5b487e6a26460",
     "rows": 16,
     "baseline": {
       "validator_blob": "da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1",
@@ -21,7 +21,8 @@
         "no-discount malformed contract fails closed",
         "no-discount malformed prior paid amount fails closed",
         "no-discount fractional cent overage denied"
-      ]
+      ],
+      "validation_exit_code": 1
     },
     "corrected": {
       "validator_blob": "a458ba0ab7347f2957ae36751d07d5fb40ad8aab",
@@ -29,9 +30,35 @@
       "fail": 0,
       "exit_code": 0,
       "php_lint": "PASS: validator and test runner",
-      "metadata": "SifException.php and src/autoload.php were byte-identical to repository sources"
+      "metadata": "SifException.php and src/autoload.php were byte-identical to repository sources",
+      "validation_exit_code": 0
     },
-    "test_data": "synthetic course/inscription: ID=7, IDPAG=42; no real student, bank, invoices or DB"
+    "test_data": "synthetic course/inscription: ID=7, IDPAG=42; no real student, bank, invoices or DB",
+    "matrix": {
+      "contract_total": "1.00 EUR",
+      "prior_paid_cents": [
+        0,
+        100
+      ],
+      "receipt_cents": [
+        1,
+        100
+      ],
+      "combinations": 10100,
+      "pass_condition": "previous_cents + receipt_cents <= 100",
+      "baseline": {
+        "pass": 5050,
+        "fail": 5050,
+        "exit_code": 1
+      },
+      "corrected": {
+        "pass": 10100,
+        "fail": 0,
+        "exit_code": 0
+      },
+      "type": "deterministic exhaustive cent grid using full validator"
+    },
+    "overall_corrected_assertions": 10116
   },
   "related_files": {
     "php_exception_blob": "666b776e462322f5112b52908a178e9a026cc979",
