@@ -79,7 +79,7 @@ final class CourseIntentSnapshotValidator
         }
 
         $paymentAmount = $payment['amount'] ?? $payment['IMPORT'] ?? $payment['import'] ?? null;
-        $receiptCents = $this->moneyToCents((string) $paymentAmount);
+        $receiptCents = $this->moneyToCents($paymentAmount);
         if ($receiptCents <= 0) {
             throw SifException::validation('Invalid Redsys course snapshot payment amount');
         }
@@ -92,7 +92,7 @@ final class CourseIntentSnapshotValidator
             if (!array_key_exists($field, $payment)) {
                 continue;
             }
-            $aliasCents = $this->moneyToCents((string) $payment[$field]);
+            $aliasCents = $this->moneyToCents($payment[$field]);
             if ($aliasCents !== $receiptCents) {
                 throw SifException::conflict('Redsys course snapshot has conflicting payment amount aliases');
             }
@@ -113,12 +113,12 @@ final class CourseIntentSnapshotValidator
             // Legacy full-payment snapshots without contract_total remain
             // compatible; this does not invent a new price or reservation.
             if (array_key_exists('contract_total', $payment)) {
-                $contractCents = $this->moneyToCents((string) $payment['contract_total']);
+                $contractCents = $this->moneyToCents($payment['contract_total']);
                 if ($contractCents <= 0 || $receiptCents > $contractCents) {
                     throw SifException::conflict('Redsys course receipt exceeds the frozen contract');
                 }
                 if (array_key_exists('paid_before', $payment)) {
-                    $paidBeforeCents = $this->moneyToCents((string) $payment['paid_before']);
+                    $paidBeforeCents = $this->moneyToCents($payment['paid_before']);
                     if ($paidBeforeCents + $receiptCents > $contractCents) {
                         throw SifException::conflict('Redsys course installment exceeds the frozen contract');
                     }
@@ -138,27 +138,27 @@ final class CourseIntentSnapshotValidator
 
         $base = $discount['base'] ?? $discount['IMPORT_BASE'] ?? $discount['import_base'] ?? null;
         $amount = $discount['amount'] ?? $discount['DESC_IMPORT'] ?? $discount['discount_amount'] ?? null;
-        if ($this->moneyToCents((string) $base) <= 0) {
+        if ($this->moneyToCents($base) <= 0) {
             throw SifException::validation('Invalid Redsys course discount base');
         }
-        $this->moneyToCents((string) $amount);
+        $this->moneyToCents($amount);
 
         // For installments, the discount is frozen for the entire
         // commercial obligation, not re-applied to each Redsys receipt.
         // If contract_total is absent, preserve the preexisting full-payment
         // contract. Reject a forged receipt larger than the contract.
         $contractAmount = $payment['contract_total'] ?? $paymentAmount;
-        $baseCents = $this->moneyToCents((string) $base);
-        $discountCents = $this->moneyToCents((string) $amount);
-        $contractCents = $this->moneyToCents((string) $contractAmount);
-        $receiptCents = $this->moneyToCents((string) $paymentAmount);
+        $baseCents = $this->moneyToCents($base);
+        $discountCents = $this->moneyToCents($amount);
+        $contractCents = $this->moneyToCents($contractAmount);
+        $receiptCents = $this->moneyToCents($paymentAmount);
         if ($baseCents - $discountCents !== $contractCents
             || $receiptCents > $contractCents
         ) {
             throw SifException::conflict('Redsys course discount does not match the frozen contract or receipt');
         }
         if (isset($payment['contract_total'])) {
-            $paidBeforeCents = $this->moneyToCents((string) ($payment['paid_before'] ?? ''));
+            $paidBeforeCents = $this->moneyToCents($payment['paid_before'] ?? '');
             if ($paidBeforeCents + $receiptCents > $contractCents) {
                 throw SifException::conflict('Redsys course installment exceeds the approved discounted price');
             }
@@ -175,13 +175,13 @@ final class CourseIntentSnapshotValidator
         $hasPending = array_key_exists('pending_before', $payment);
 
         $contractCents = $hasTotal
-            ? $this->moneyToCents((string) $payment['contract_total'])
+            ? $this->moneyToCents($payment['contract_total'])
             : null;
         $paidCents = $hasPrior
-            ? $this->moneyToCents((string) $payment['paid_before'])
+            ? $this->moneyToCents($payment['paid_before'])
             : null;
         $pendingCents = $hasPending
-            ? $this->moneyToCents((string) $payment['pending_before'])
+            ? $this->moneyToCents($payment['pending_before'])
             : null;
 
         if ($contractCents !== null && array_key_exists('A_PAGAR', $inscription)) {
@@ -211,9 +211,15 @@ final class CourseIntentSnapshotValidator
         }
     }
 
-    private function moneyToCents(string $value): int
+    private function moneyToCents(mixed $value): int
     {
-        $value = trim($value);
+        // Casting a float or boolean to string loses the original monetary
+        // representation (and any sub-cent precision) before validation.
+        // The trusted CURS writers freeze exact strings / integers.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid frozen course monetary type');
+        }
+        $value = trim((string) $value);
         if (preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $value) !== 1) {
             throw SifException::validation('Invalid course discount EUR amount');
         }
