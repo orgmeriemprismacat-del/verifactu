@@ -169,7 +169,7 @@ final class ManualCourseReceiptNoticeService
             throw SifException::conflict('Manual receipt invoice net total or funded line is inconsistent');
         }
         $relations = $this->all($sif,
-            'SELECT SOURCE_TYPE, SOURCE_ID FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201',
+            'SELECT SOURCE_TYPE, SOURCE_ID, RELATION_TYPE FROM fact_rels WHERE UUID_FACTURA = ? ORDER BY ID LIMIT 201',
             [(string) $allocation['UUID_FACTURA']]);
         if ($relations === [] || count($relations) > 200) {
             throw SifException::conflict('Manual receipt fiscal origin is incomplete');
@@ -177,6 +177,7 @@ final class ManualCourseReceiptNoticeService
         $direct = false;
         foreach ($relations as $relation) {
             if (($relation['SOURCE_TYPE'] ?? null) === 'INSCRIPCIO'
+                && ($relation['RELATION_TYPE'] ?? null) === 'ORIGIN'
                 && self::id($relation['SOURCE_ID'] ?? null) === $fundEnrollmentId) {
                 $direct = true;
                 continue;
