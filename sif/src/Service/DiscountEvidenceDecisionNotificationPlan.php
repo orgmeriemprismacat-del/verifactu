@@ -35,7 +35,6 @@ final class DiscountEvidenceDecisionNotificationPlan
                 'inscription_id'=>$idInsc,
                 'idpag'=>$idpag,
                 'decision'=>$decision,
-                'projection_state'=>$projectionState,
                 'review_request_id'=>$reviewRequestId,
                 'recipient_resolution'=>'WEB_INSCRIPTION_EMAIL_HASH',
                 'contains_secret_or_code'=>false,
