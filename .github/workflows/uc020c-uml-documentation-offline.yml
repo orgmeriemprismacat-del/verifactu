@@ -1,0 +1,30 @@
+name: UC020c UML documentation source contracts
+on:
+  pull_request:
+    paths:
+      - 'documentacio/04-casos-us/UC-020/uc-020c-uml-integrat-main-2026-10-17.md'
+      - 'documentacio/04-casos-us/UC-020/uc-020c-fitxa-funcional-vigent-2026-10-17.md'
+      - 'documentacio/04-casos-us/UC-020/README.md'
+      - 'documentacio/05-proves-i-evidencies/UC-020/2026-10-18-uc020c-uml-parser-local.json'
+      - 'web/tests/uc020c_documentacio_uml_contract_test.cjs'
+      - 'web/tests/uc020c_uml_native_parser_evidence_contract_test.cjs'
+      - '.github/workflows/uc020c-uml-documentation-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-uml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check documentation contract syntax
+        run: |
+          node --check web/tests/uc020c_documentacio_uml_contract_test.cjs
+          node --check web/tests/uc020c_uml_native_parser_evidence_contract_test.cjs
+      - name: Validate UC020c UML/source cross-references
+        run: node web/tests/uc020c_documentacio_uml_contract_test.cjs
+      - name: Validate exact native-parser source provenance
+        run: node web/tests/uc020c_uml_native_parser_evidence_contract_test.cjs
+      # Mermaid actual parser output was recorded separately by a local
+      # offline Mermaid engine. This workflow does not re-render SVG or run
+      # PlantUML, MySQL, Redsys, SIF or AEAT.
