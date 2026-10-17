@@ -40,11 +40,22 @@ try {
     if (!$stmt) {
         throw new RuntimeException('MEETING_PROMOTION_READ_FAILED');
     }
-    $stmt->bind_param('ss', $nowMadridSql, $course);
-    $stmt->execute();
-    $stmt->bind_result($rawCode, $rawScope, $starts);
+    if (!$stmt->bind_param('ss', $nowMadridSql, $course)
+        || !$stmt->execute()
+        || !$stmt->bind_result($rawCode, $rawScope, $starts)) {
+        throw new RuntimeException('MEETING_PROMOTION_READ_FAILED');
+    }
     $items = [];
-    while ($stmt->fetch()) {
+    while (true) {
+        $fetchStatus = $stmt->fetch();
+        if ($fetchStatus === null) {
+            break; // end of result set
+        }
+        if ($fetchStatus !== true) {
+            // A failed fetch is not an empty result: never publish a partial
+            // or misleading list of promotional entitlements.
+            throw new RuntimeException('MEETING_PROMOTION_READ_FAILED');
+        }
         $item = MeetingPromotionPreview::fromRow(
             $course, (string) $rawCode, (string) $rawScope, (string) $starts,
             $nowMadrid
