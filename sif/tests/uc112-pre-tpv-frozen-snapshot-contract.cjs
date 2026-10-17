@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * UC-112: read-only source contract probe for the pre-TPV freeze and recovery.
+ * Does not run PHP, MySQL, bank calls, migrations, flags or deployments.
+ * Run on a complete repository checkout:
+ *   node sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs
+ * Run its self-tests without a checkout:
+ *   node sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs --self-test
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const stagers = [
+  'CoursePaymentCommercialStager',
+  'PackPaymentCommercialStager',
+  'GiftPurchaseCommercialStager',
+  'GroupInvoiceCommercialStager',
+  'UsocCommercialStager',
+  'PrismaStudentCourseCheckoutService',
+];
+const recoveryServices = [
+  'RedsysPaymentIntentService',
+  'RedsysGroupPaymentIntentService',
+  'RedsysPackPaymentIntentService',
+  'VerifiedIntentRetirementService',
+];
+const packageRequired = [
+  ...recoveryServices.map(n => `src/Service/${n}.php`),
+  'src/Service/VerifiedSharedIntentRetirementService.php',
+  'src/Service/VerifiedCourseIntentRetirementService.php',
+  'database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql',
+  'scripts/retire-verified-course-intent.php',
+  'scripts/retire-verified-shared-intent.php',
+];
+
+const frozenPriceTax = src => src.includes("'price_snapshot_json' =>") && src.includes("'tax_snapshot_json' =>");
+const scopeLocked = src => src.includes('findUnnotifiedBySource(')
+  && /findUnnotifiedBySource\([\s\S]{0,180}?\$idpag,[\s\S]{0,160}?\btrue\b/.test(src);
+const sourcesProtected = src => [
+  'redsys_signed_callback_evidence', 'redsys_notifications', 'payment_transaction',
+  'payment_external_receipt_claim', 'redsys_callback_queue',
+].every(token => src.includes(token));
+const orderedBilling = src => {
+  const confirm = src.indexOf('CourseBillingConfirmation::requireConfirmed');
+  const create = src.indexOf('(new SifRedsysCourseIntentClient())->create');
+  return confirm >= 0 && create > confirm;
+};
+const manifestComplete = (manifest, needed) => Array.isArray(manifest.sifFiles)
+  && needed.every(name => manifest.sifFiles.includes(name));
+
+function selfTest() {
+  let passed = 0;
+  const check = (name, fn) => { fn(); ++passed; console.log('[PASS] fixture ' + name); };
+  check('price+tax must both be present', () => {
+    assert.equal(frozenPriceTax("'price_snapshot_json' => $price, 'tax_snapshot_json' => $tax"), true);
+    assert.equal(frozenPriceTax("'price_snapshot_json' => $price"), false);
+  });
+  check('shared lookup must lock the IDPAG scope', () => {
+    assert.equal(scopeLocked("findUnnotifiedBySource($db, 'PACK', $id, true, $idpag, true)"), true);
+    assert.equal(scopeLocked("findUnnotifiedBySource($db, 'PACK', $id, true, $idpag, false)"), false);
+  });
+  check('all five bank evidence sources are necessary', () => {
+    const complete = [
+      'redsys_signed_callback_evidence', 'redsys_notifications', 'payment_transaction',
+      'payment_external_receipt_claim', 'redsys_callback_queue',
+    ].join(' ');
+    assert.equal(sourcesProtected(complete), true);
+    assert.equal(sourcesProtected(complete.replace('redsys_callback_queue', '')), false);
+  });
+  check('billing confirmation must precede the SIF request', () => {
+    const a = 'CourseBillingConfirmation::requireConfirmed';
+    const b = '(new SifRedsysCourseIntentClient())->create';
+    assert.equal(orderedBilling(a + b), true);
+    assert.equal(orderedBilling(b + a), false);
+  });
+  check('manifest must include every required source', () => {
+    assert.equal(manifestComplete({sifFiles: ['a', 'b']}, ['a', 'b']), true);
+    assert.equal(manifestComplete({sifFiles: ['a']}, ['a', 'b']), false);
+  });
+  console.log(`UC-112 source probe self-test: ${passed} PASS / 0 FAIL; only synthetic fixtures tested`);
+}
+
+function probe() {
+  const root = path.resolve(__dirname, '../..');
+  const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+  const svc = name => read(`sif/src/Service/${name}.php`);
+  const content = Object.fromEntries([...stagers, ...recoveryServices,
+    'CommercialTaxSnapshotGuard', 'RedsysCallbackService',
+  ].map(n => [n, svc(n)]));
+  const generic = content.RedsysPaymentIntentService;
+  const group = content.RedsysGroupPaymentIntentService;
+  const pack = content.RedsysPackPaymentIntentService;
+  const retirement = content.VerifiedIntentRetirementService;
+  const callback = content.RedsysCallbackService;
+  const tax = content.CommercialTaxSnapshotGuard;
+  const web = read('web/pagina_efectuar_pagament_automatic.php');
+  const endpoint = read('sif/public/api/redsys/intents/create.php');
+  const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
+  let passed = 0, failed = 0;
+  const check = (name, ok) => {
+    if (ok) ++passed; else ++failed;
+    console.log(`[${ok ? 'PASS' : 'FAIL'}] ${name}`);
+  };
+  for (const name of stagers) check(`${name}: frozen price and fiscal snapshot`, frozenPriceTax(content[name]));
+  check('Fiscal payload binds the same commercial UUID', tax.includes('hash_equals($operationUuid, $payloadUuid)'));
+  check('Fiscal payload is compared to frozen TAX_SNAPSHOT_JSON',
+    tax.includes('TAX_SNAPSHOT_JSON') && tax.includes('$this->assertMatches($snapshot, $payload)'));
+  check('Callback compares literal signed DS_ORDER', callback.includes("($intent['DS_ORDER'] ?? '') === $payload['ds_order']"));
+  check('Callback checks the amount, currency and terminal',
+    ['EXPECTED_AMOUNT', 'CURRENCY', 'TERMINAL'].every(s => callback.includes(s)));
+  check('WEB confirms billing before opening the SIF intent', orderedBilling(web));
+  check('Signed generic endpoint enforces its source boundary',
+    endpoint.includes('InternalApiAuthenticator(')
+      && endpoint.includes('(new RedsysGenericIntentSourceGuard())->assertAllowed($sourceType)'));
+  check('Normal replay and duplicate 1062 share a locked generic handler',
+    generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract);')
+      && generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);')
+      && generic.includes("findByDsOrder($db, $expected['ds_order'], true)"));
+  check('Generic expiry distinguishes historical SQL NULL and exact UTC',
+    generic.includes('if ($raw === null)') && generic.includes('$this->futureUtcExpiry($raw)'));
+  for (const [name, src] of [['GRUP', group], ['PACK', pack]]) {
+    check(`${name} pending retry uses IDPAG-scoped locking`, scopeLocked(src));
+    check(`${name} retry checks all five durable bank sources`, sourcesProtected(src));
+  }
+  check('Retirement requires explicit final bank closure without charge',
+    retirement.includes('bank_verified_unpaid') && retirement.includes('bank_final_closed'));
+  check('Retirement has immutable ledger and CANCELLED transition',
+    retirement.includes('redsys_verified_intent_retirement')
+      && retirement.includes("STATUS = 'CANCELLED'"));
+  check('PAY package declares core UC-112 services, private CLIs and migration',
+    manifestComplete(manifest, packageRequired));
+  check('PAY package has no duplicate SIF paths',
+    manifest.sifFiles.length === new Set(manifest.sifFiles).size);
+
+  const absentCapacity = stagers.filter(name =>
+    content[name].includes("'capacity_snapshot_json' => null"));
+  console.log(`[LIMIT / NOT VERIFIED] ${absentCapacity.length}/${stagers.length} stagers persist a null capacity snapshot: ${absentCapacity.join(', ')}`);
+  console.log('UC-115 seat reservation and homogeneous snapshot version/recipient approval are not certified by these checks.');
+  console.log(`UC-112 static source contract: ${passed} PASS / ${failed} FAIL; PHP/MySQL/Redsys/E2E NOT EXECUTED`);
+  if (failed) process.exitCode = 1;
+}
+
+try {
+  if (process.argv.includes('--self-test')) selfTest(); else probe();
+} catch (error) {
+  console.error('[NOT EXECUTED] UC-112 source probe: ' + error.message);
+  process.exitCode = 2;
+}
