@@ -36,12 +36,40 @@ final class AeatQueueOperationalAlerts
             }
         }
 
+        // Independent SELECTs may straddle a concurrent claim/recovery. Use
+        // the ordered head conservatively as well as the aggregate counters.
+        if (!array_key_exists('head', $metrics) || (!is_array($metrics['head']) && $metrics['head'] !== null)) {
+            throw new \InvalidArgumentException('Invalid AEAT fiscal queue head.');
+        }
+        $headStatus = null;
+        if ($metrics['head'] !== null) {
+            $head = $metrics['head'];
+            if (!array_key_exists('queue_id', $head)
+                || !$this->isNonNegativeCounter($head['queue_id'])
+                || (int) $head['queue_id'] < 1
+                || !array_key_exists('attempts', $head)
+                || !$this->isNonNegativeCounter($head['attempts'])
+                || !isset($head['status'])
+                || !is_string($head['status'])
+                || !in_array($head['status'], ['PENDING', 'PROCESSING', 'RETRY', 'REVIEW', 'DEAD_LETTER'], true)
+                || !array_key_exists('next_retry_at', $head)
+                || ($head['next_retry_at'] !== null && !is_string($head['next_retry_at']))
+                || !array_key_exists('locked_at', $head)
+                || ($head['locked_at'] !== null && !is_string($head['locked_at']))
+            ) {
+                throw new \InvalidArgumentException('Invalid AEAT fiscal queue head.');
+            }
+            $headStatus = $head['status'];
+        }
+
         $alerts = [];
-        if ((int) ($counts['DEAD_LETTER'] ?? 0) >= $deadLetterThreshold) {
+        $deadLetterCount = max((int) $counts['DEAD_LETTER'], $headStatus === 'DEAD_LETTER' ? 1 : 0);
+        if ($deadLetterCount >= $deadLetterThreshold) {
             $alerts[] = 'DEAD_LETTER_THRESHOLD';
         }
-        // A REVIEW hold can block the ordered fiscal chain even with zero due jobs.
-        if ((int) ($counts['REVIEW'] ?? 0) > 0) {
+        // A REVIEW hold blocks the chain even with due=0. The head catches a
+        // transition to REVIEW after the aggregate counts were fetched.
+        if ((int) $counts['REVIEW'] > 0 || $headStatus === 'REVIEW') {
             $alerts[] = 'AEAT_REVIEW_REQUIRED';
         }
         if ((int) ($metrics['due'] ?? 0) >= $dueThreshold) {
