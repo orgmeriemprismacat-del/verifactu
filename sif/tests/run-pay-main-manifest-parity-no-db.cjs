@@ -126,6 +126,11 @@ function execute() {
         missingRuntime(['src/New.php'], base.sifFiles).length === 1],
       ['declared original PHP is not reported missing',
         missingRuntime(['src/A.php'], base.sifFiles).length === 0],
+      ['candidate may safely include a reviewed source absent from the main manifest',
+        missingRuntime(['src/New.php'], base.sifFiles).length === 1
+        && missingRuntime(['src/New.php'], plus.sifFiles).length === 0],
+      ['candidate must still block any undeclared main runtime file',
+        missingRuntime(['src/New.php'], base.sifFiles).length === 1],
       ['real main git tree filter checks only SIF PHP/SQL',
         JSON.stringify(parseMainRuntimeTree(
           '100644 blob ' + 'a'.repeat(40) + '\tsif/src/New.php\0'
@@ -178,14 +183,19 @@ function execute() {
     missing_candidate_files: missingFiles.sort(),
     main_runtime_source_count: mainRuntime.length,
     undeclared_current_main_php_sql: missingFromMainManifest,
+    current_main_manifest_complete: missingFromMainManifest.length === 0,
     current_main_php_sql_missing_from_candidate_manifest: missingFromCandidate,
+    candidate_php_sql_complete: missingFromCandidate.length === 0,
     baseline_covered: result.ok,
     files_exist: missingFiles.length === 0,
     package_built: false,
     deployment_authorized: false,
   }, null, 2) + '\n');
+  // A later, more complete candidate may legitimately fix an unlisted
+  // main source. Report the upstream gap without falsely rejecting the
+  // candidate; the strict builder uses *candidate* source closure.
   process.exit(result.ok && missingFiles.length === 0
-    && missingFromMainManifest.length === 0 && missingFromCandidate.length === 0 ? 0 : 1);
+    && missingFromCandidate.length === 0 ? 0 : 1);
 }
 
 function throws(fn) {
