@@ -61,6 +61,7 @@ jobs:
             sif/tests/run-uc069-trace-unicode-no-mbstring.php \
             sif/tests/run-uc069-aeat-unicode-no-mbstring.php \
             sif/tests/run-uc069-direct-command-consent-no-db.php \
+            sif/tests/run-uc069-http-domain-consent-bridge-no-db.php \
             sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php \
             sif/scripts/preflight-invoice-before-payment-from-legacy.php \
             sif/tests/run-uc069-evidence-schema-preflight-no-db.php \
@@ -119,6 +120,7 @@ jobs:
           php -n sif/tests/run-uc069-trace-unicode-no-mbstring.php
           php -n sif/tests/run-uc069-aeat-unicode-no-mbstring.php
           php sif/tests/run-uc069-direct-command-consent-no-db.php
+          php sif/tests/run-uc069-http-domain-consent-bridge-no-db.php
           php sif/tests/run-uc069-sif-http-consent-no-db.php
           php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php
           php -n sif/tests/run-uc069-v1-proxy-to-sif-no-db.php
