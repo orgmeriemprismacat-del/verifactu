@@ -711,12 +711,12 @@ class PagamentGrupAutomatic {
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
       $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
-      $formNom .= str_replace($names_template, $names_function, $inputNom);
+      $formNom = str_replace($names_template, $names_function, $inputNom);
 
       $inputDni = $templates->getTemplate_Web_Formulari_Dni();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
       $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
-      $formDni .= str_replace($names_template, $names_function, $inputDni);
+      $formDni = str_replace($names_template, $names_function, $inputDni);
 
       $input = $templates->getTemplate_Web_Formulari_Fraccionat();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
@@ -734,7 +734,8 @@ class PagamentGrupAutomatic {
          $valueInputPayPayed = $preuPagat;
       }
 
-      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
+      $escapedIdpag = htmlspecialchars((string) $this->obtenirIdPag(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='" . $escapedIdpag . "'>";
       if ($packCheckoutToken !== '') {
          $textInputs .= "<input type='hidden' id='pack_checkout_token' name='pack_checkout_token' value='"
             . htmlspecialchars($packCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
@@ -743,8 +744,10 @@ class PagamentGrupAutomatic {
          $textInputs .= "<input type='hidden' id='group_checkout_token' name='group_checkout_token' value='"
             . htmlspecialchars($groupCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
       }
-      $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
-      $textInputs .= "<input type='hidden' id='email' name='email' value='".$this->obtenirCorreu()->obtenirText()."'>";
+      $escapedDni = htmlspecialchars((string) $this->obtenirDni()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"" . $escapedDni . "\">";
+      $escapedEmail = htmlspecialchars((string) $this->obtenirCorreu()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $textInputs .= "<input type='hidden' id='email' name='email' value='" . $escapedEmail . "'>";
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $this->obtenirFraccionat() );
    	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
