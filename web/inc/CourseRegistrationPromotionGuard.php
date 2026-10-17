@@ -11,6 +11,21 @@ require_once __DIR__ . '/CourseRegistrationPriceGuard.php';
  */
 final class CourseRegistrationPromotionGuard
 {
+    /**
+     * DEC-UC020C-2026-10-17-02: ACUM=1 may also be used with NO earlier
+     * discount, in which case the promotion basis is still preu.IMPORT.
+     * This is strictly the existing single-coupon WEB snapshot path:
+     * validate() rejects every regular discount combination first.
+     * ACUM=1 stacked with a preceding discount remains NOT integrated.
+     */
+    public static function singleCodeAccumulation(mixed $value): int
+    {
+        if (!in_array($value, [0, 1, '0', '1'], true)) {
+            throw new RuntimeException('COURSE_UNIQUE_PROMOTION_UNAVAILABLE');
+        }
+        return (int) $value;
+    }
+
     /** @return array{kind:string,net_cents:int,code:string,canonical:string,id:int|null} */
     public static function validate(
         mysqli $db,
@@ -148,10 +163,13 @@ final class CourseRegistrationPromotionGuard
         // code instead of persisting browser spelling as fiscal provenance.
         // Fail closed if collation equality matched a noncanonical DB value.
         $storedCode = self::canonicalUniqueCode($code, $storedCode);
-        if ((string) $used !== '0' || (string) $accum !== '0') {
-            // ACUM=1 is documented as NOT implemented in the original schema.
+        if ((string) $used !== '0') {
             throw new RuntimeException('COURSE_UNIQUE_PROMOTION_UNAVAILABLE');
         }
+        // A sole coupon may be either ACUM=0 or ACUM=1: with no
+        // previous reduction, both quote the original base. The outer
+        // validate() still refuses any combined promotion.
+        $singleAccum = self::singleCodeAccumulation($accum);
         // Historical DATAI/DATAF are MySQL TIMESTAMP. Compare their value
         // with the DB session's CURRENT_TIMESTAMP, not a PHP timezone guess.
         if ((int) $validNow !== 1) {
@@ -197,6 +215,7 @@ final class CourseRegistrationPromotionGuard
             'code' => $storedCode,
             'canonical' => $storedCode . '|' . $display . '|' . $calc,
             'id' => (int) $id,
+            'acum' => $singleAccum,
             // Commercial rule proof is computed from DB values, never POST.
             // The claim reloads this exact row under FOR UPDATE before WRITE.
             'row_fingerprint' => CoursePromotionClaimFingerprint::fingerprint([
@@ -679,8 +698,10 @@ final class CourseRegistrationPromotionGuard
         $id = (int) ($promotion['id'] ?? 0);
         $code = (string) ($promotion['code'] ?? '');
         $proof = $promotion['row_fingerprint'] ?? null;
+        $expectedAcum = $promotion['acum'] ?? null;
         if ($id <= 0 || $code === '' || !is_string($proof)
-            || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1) {
+            || preg_match('/^[a-f0-9]{64}$/D', $proof) !== 1
+            || !is_int($expectedAcum) || !in_array($expectedAcum, [0, 1], true)) {
             throw new RuntimeException('COURSE_PROMOTION_CLAIM_INVALID');
         }
 
@@ -720,6 +741,11 @@ final class CourseRegistrationPromotionGuard
         if ((int) $used !== 0) {
             throw new RuntimeException('COURSE_PROMOTION_ALREADY_CLAIMED');
         }
+        // Recheck the exact server-read ACUM value, not a caller or browser
+        // hint. The full row fingerprint also covers ACUM.
+        if ((string) $accum !== (string) $expectedAcum) {
+            throw new RuntimeException('COURSE_PROMOTION_CHANGED_RECONFIRM');
+        }
         // The claim must use the exact, server-read spelling of the same
         // coupon, not merely an alias matched by a CI/PAD SPACE collation.
         if (!is_string($storedCode) || !hash_equals($storedCode, $code)) {
@@ -744,14 +770,14 @@ final class CourseRegistrationPromotionGuard
         }
         $stmt = $db->prepare(
             'UPDATE promocions SET USED = 1
-               WHERE ID = ? AND CODI_DESCOMPTE = ? AND USED = 0 AND ACUM = 0
+               WHERE ID = ? AND CODI_DESCOMPTE = ? AND USED = 0 AND ACUM = ?
                  AND DATAI <= CURRENT_TIMESTAMP AND DATAF >= CURRENT_TIMESTAMP'
         );
         if (!$stmt) {
             throw new RuntimeException('COURSE_PROMOTION_CLAIM_PREPARE_FAILED');
         }
         try {
-            $stmt->bind_param('is', $id, $code);
+            $stmt->bind_param('isi', $id, $code, $expectedAcum);
             if (!$stmt->execute() || $stmt->affected_rows !== 1) {
                 throw new RuntimeException('COURSE_PROMOTION_ALREADY_CLAIMED');
             }
