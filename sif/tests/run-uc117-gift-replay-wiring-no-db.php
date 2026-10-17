@@ -41,7 +41,8 @@ final class Uc117ReplayPdo extends PDO
                 throw new LogicException('Replay must detect duplicate events');
             }
             return new Uc117ReplayStatement($this,
-                str_contains($query, "ACTION = 'CONSUME'") ? 'consumption' : 'event');
+                str_contains($query, "ACTION = 'CONSUME'") ? 'consumption'
+                : (str_contains($query, "ACTION = 'CLAIM'") ? 'claim' : 'event'));
         }
         if (str_contains($query, 'SELECT * FROM commercial_entitlement WHERE CODE_HASH = ?')) {
             return new Uc117ReplayStatement($this, 'entitlement');
@@ -66,6 +67,9 @@ final class Uc117ReplayStatement extends PDOStatement
         if ($this->kind === 'consumption' && count($this->parameters) !== 2) {
             throw new LogicException('Consumed event lookup binds entitlement+operation');
         }
+        if ($this->kind === 'claim' && count($this->parameters) !== 1) {
+            throw new LogicException('Existing holder proof binds only entitlement UUID');
+        }
         if ($this->kind === 'entitlement' && count($this->parameters) !== 1) {
             throw new LogicException('Entitlement lookup must bind one hash');
         }
@@ -73,6 +77,14 @@ final class Uc117ReplayStatement extends PDOStatement
     }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
+        if ($this->kind === 'claim') {
+            $rows = $this->db->event === null ? [] : [$this->db->event];
+            $rows = array_merge($rows, $this->db->duplicateEvents);
+            return array_values(array_filter($rows, fn(array $row): bool =>
+                (string) ($row['UUID_ENTITLEMENT'] ?? '') === (string) $this->parameters[0]
+                && (string) ($row['ACTION'] ?? '') === 'CLAIM'
+            ));
+        }
         if ($this->kind === 'consumption') {
             $rows = $this->db->event === null ? [] : [$this->db->event];
             $rows = array_merge($rows, $this->db->duplicateEvents);
@@ -275,6 +287,9 @@ $db->active=true;
 $check($repo->claimGiftHolder($db,$claimedGift,$holderCodeHash,
     'synthetic-person','corr','actor','synthetic-key')['reused']===true,
     'repository CLAIM replay reuses matching committed event');
+$check($repo->claimGiftHolder($db,$claimedGift,$holderCodeHash,
+    'synthetic-person','corr','actor','another-enrollment-key')['reused']===true,
+    'same claimed GIFT holder can stage a new enrollment after release');
 $db->event=null;
 $reject(static fn()=> $repo->claimGiftHolder($db,$claimedGift,$holderCodeHash,
     'synthetic-person','corr','actor','synthetic-key'),
