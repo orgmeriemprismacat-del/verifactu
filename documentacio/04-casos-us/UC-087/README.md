@@ -1,3 +1,5 @@
+> **CLIENT FISCAL D'OPERADOR (17/10/2026):** #1064 ha quedat **TANCADA SENSE MERGE / SUPERADA PER [#1067](https://github.com/orgmeriemprismacat-del/verifactu/pull/1067)**, que reuneix el client signat UC004-V2 amb receptor/auditoria #944 en una candidata no fusionada. La política internacional continua [PENDENT DE DECISIÓ](14-criteris-internacionals-pendents-2026-10-17.md), IDOtro OFF; el nucli pur #1063 és a main i #942 conté els mappers restants. Cap autorització fiscal ni desplegament.
+
 > **ESTAT DECISIONAL VIGENT (17/10/2026):** [14 · matriu de decisions fiscals internacionals PENDENTS](14-criteris-internacionals-pendents-2026-10-17.md). El registre i DEC-UC087 de #942 són ara exactament els de main (#1065), amb antecedent històric [13](13-extracte-historic-registre-2026-10-17.md). El nucli pur #1063 ja és a main; #942 encara conté mappers i proves en PR, no una emissió IDOtro activa. **CP no-ES, country/document, tipus 07, NIF censal i multireceptor PENDENT VALIDACIÓ FISCAL**, sense GO ni flags.
 
 # UC-087 · Receptor estranger o amb dades fiscals incompletes
