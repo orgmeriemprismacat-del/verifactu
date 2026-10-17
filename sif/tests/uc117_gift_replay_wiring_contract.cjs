@@ -52,6 +52,8 @@ const tests = [
   ['CLAIM replay verifies code and holder hashes', proof.includes("$entitlement['CODE_HASH']") && proof.includes("$changes['holder_key_hash']") && proof.includes("hash('sha256', $holder)")],
   ['CLAIM replay verifies cause and persisted JSON', proof.includes("$event['CAUSATION_ID']") && proof.includes("$event['CHANGESET_JSON']") && proof.includes("'UC018_CLAIM_HOLDER'")],
   ['reservation validates the event before reusing it', /if \(\$status === 'RESERVED'\)[\s\S]*?CommercialEntitlementReplayEvidence::assertReserved\([\s\S]*?return \['status' => 'RESERVED', 'reused' => true\]/.test(repo)],
+  ['RELEASE audit reason is bounded and nonblank before replay/mutation',
+    /public function release\([\s\S]*?\$reasonCode = strtoupper\(trim\(\$reasonCode\)\)[\s\S]*?\$reasonCode === '' \|\| strlen\(\$reasonCode\) > 80[\s\S]*?SifException::validation/.test(repo)],
   ['release retry validates original event and reason', repo.includes("in_array($status, ['ACTIVE', 'EXPIRED'], true)") && repo.includes('CommercialEntitlementReplayEvidence::assertReleased(') && repo.includes("return ['status' => $status, 'reused' => true]")],
   ['consumption replay delegates to immutable event check', /if \(\$status === 'CONSUMED'\)[\s\S]*?\$this->assertConsumedReplay\([\s\S]*?'reused' => true/.test(repo)],
   ['repository method performs strict type-specific proof', /public function assertConsumedReplay\([\s\S]*?\$this->assertGift\(\$entitlement\)[\s\S]*?findEquivalentEvent\([\s\S]*?CommercialEntitlementReplayEvidence::assertConsumed\(/.test(repo)],
