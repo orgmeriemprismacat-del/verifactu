@@ -1,0 +1,112 @@
+{
+  "title": "UC-112 bank identity reconciliation on owner PR #852",
+  "review_date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reference_main": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "reference_main_production_blob": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a",
+  "owner_pr": 852,
+  "owner_branch": "feat/f03-school-assumption-atomic-guard-20261014",
+  "before_owner_blob": "dc3de2f4a4bc32c457e48853860bb92fe2bcb3d5",
+  "after_owner_blob": "93f879c02d7b0eee68340fadcd65c004bb42fe1c",
+  "runtime_commit": "2ddfdbb7123582e6c13d6b197c7b34defed48e38",
+  "new_test_blob": "d13c10eb51e7aa680898be3f2d63ae86145bfd47",
+  "test_file": "sif/tests/run-uc112-generic-bank-identity-owner-no-db.php",
+  "workflow_blob": "4964968fc240cad71cbcfa28ae5506b23fe79819",
+  "workflow_path": ".github/workflows/uc112-generic-null-expiry.yml",
+  "contract": {
+    "ds_order": "literal, 4-12 alphanumeric, leading four digits",
+    "currency": "EUR only, main retains strtoupper input transformation",
+    "terminal": "literal, 1-3 ASCII digits",
+    "order": "validate all three before GroupSchoolPayerTakeoverGuard / any SQL",
+    "expiry": "historical SQL NULL remains accepted; missing, blank, malformed and expired values rejected",
+    "scope": "restore main defenses inside F-03 owner branch; no duplicate PR"
+  },
+  "direct_source_comparison": {
+    "mode": "GitHub exact file bytes and method excerpts",
+    "passed": 10,
+    "failed": 0,
+    "checks": [
+      "dsOrder body matches main byte-for-byte",
+      "currency body matches main byte-for-byte",
+      "terminal body matches main byte-for-byte",
+      "EXPIRES_AT has own strict NULL check",
+      "F03 GroupSchoolPayerTakeoverGuard preserved",
+      "DS_ORDER validation appears before school guard",
+      "currency validation appears before school guard",
+      "terminal validation appears before school guard",
+      "validated values are frozen into intent payload",
+      "canonical main has 4-12 order and EUR gate"
+    ]
+  },
+  "owner_head_composition": {
+    "mode": "static exact texts across distinct PR owners, NOT executable combined tree",
+    "passed": 11,
+    "failed": 0,
+    "files": {
+      "RedsysGroupPaymentIntentService.php": "6cf9ef904872ebe141eead5340bf7cbee13e54c0",
+      "RedsysPackPaymentIntentService.php": "032574ecf55c74b2710b76d1ba38ab136421bcb4",
+      "VerifiedIntentRetirementService.php": "698585c38ab158ac98e9f1f7cb609c59b2ae238a",
+      "RedsysPaymentIntentService.php": "93f879c02d7b0eee68340fadcd65c004bb42fe1c"
+    },
+    "coverage_tests_present": {
+      "course_retirement": 34,
+      "shared_retirement": 29,
+      "group_reuse": 10,
+      "pack_reuse": 11
+    },
+    "main_manifest": {
+      "entries": 891,
+      "UC112_files": 8,
+      "present": 8
+    }
+  },
+  "executed_php": {
+    "version": "8.4.24 CLI",
+    "source_runner": "exact GitHub test file copied to isolated local harness",
+    "source_runner_git_blob_sha1_verified": "d13c10eb51e7aa680898be3f2d63ae86145bfd47",
+    "lint": "PASS",
+    "reported": "38 PASS / 0 FAIL",
+    "negative_cases_pre_sql": 10,
+    "private_method_cases": 28,
+    "limits": "Local harness uses a manually transcribed isolated replica of the 3 original private methods and beginning of create(); it does NOT execute the complete production class from GitHub; the source-level bytewise comparison is independent evidence. No network/DB.",
+    "existing_expiry_runner": {
+      "blob": "84be3df0e5c973d7ac2d47f52b6eea6d75275af2",
+      "exact_test_file_hash_verified": true,
+      "php_version": "8.4.24",
+      "lint": "PASS",
+      "pass": 30,
+      "fail": 0,
+      "scope": "test file byte-identical to GitHub, against isolated mirror of assertUnexpiredExistingIntent/futureUtcExpiry, NOT entire service"
+    },
+    "total_local_mirrored_offline": {
+      "pass": 68,
+      "fail": 0,
+      "meaning": "38 bank identity + 30 expiry; separate tests on same mirrored partial class, not repository native checkout"
+    }
+  },
+  "not_executed": [
+    "complete owner source tree with real constructor and dependencies",
+    "real GitHub CI PHP 8.2/8.4 jobs with step logs",
+    "MySQL transactions and concurrent locks",
+    "private retirement CLI --apply",
+    "Redsys sandbox or real banking evidence",
+    "HTTP HMAC, callback, queue, worker/CHARGE/invoice/AEAT/PDF/SMTP",
+    "migrations/grants/hosting/deploy"
+  ],
+  "state": {
+    "owner_branch": "IMPLEMENTED, NOT IN MAIN",
+    "main": "UNCORRECTED generic strict-expiry case (bank identity already strict)",
+    "E2E": "NOT EXECUTED",
+    "deployment": "NONE",
+    "merge": "NONE"
+  },
+  "notes": [
+    "This record is not proof of a merged or executable composite across #976/#856/#852",
+    "The previous 8 failing controls on main remain until selective integration",
+    "No secret, data, migrations, flags or configuration changed"
+  ],
+  "main_advanced": {
+    "current_main": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
+    "since_previous_check": "four commits in UC019 financing/invoicing dependencies, no touched generic RedsysPaymentIntentService, USOC E2E not validated"
+  }
+}
