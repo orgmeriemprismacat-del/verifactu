@@ -1,0 +1,49 @@
+# UC-069 — Candidata integradora del contracte V2 i acceptació fiscal atòmica
+**Data:** 17/10/2026. **Base de treball:** `main@489c2bcff4a1dae1b95c369c171e817f199a1142`.
+
+## Estat i abast
+
+**CODI CONSOLIDAT EN BRANCA, NO MERGED / NO-GO d'activació.** Aquesta és la composició selectiva de:
+- #1064: client intern signat `UC004-V2` i test HMAC (derivat de #852 **sense** `manageGroupSchoolPayer` F-03).
+- #1072: validador/inputs SIF UC004-V2 i punt d'entrada signat (derivats de #944).
+- #944: preparació d'inscripcions/receptor, comprovació de preview, consentiment fiscal, callback transaccional, persistència/auditoria i replay; proxy, comandament, sessió i vista INTRANET.
+
+L'assembleur de precisió monetària UC004 de #871, guard fiscal pur UC087 de #1063 i registre de decisions de #1065 **ja són a main i es preserven**, no es substitueixen. `InvoiceService.php` de main (**blob `c3fa418373b14752b1ad90b1e86c2776dfcd6127`**) ja admet el callback `beforeCommit`; **no** se n'ha importat una versió antiga de #852 o d'altres fronts.
+
+## Codi i cadena de confiança proposats
+
+1. El formulari construeix un preview basat en inscripcions i receptor verificat del servidor; país, província, tipus i document fiscal explícits són distingits i no s'infereixen de la residència. La UI no és autoritat de total, emissor o beneficiari.
+2. El normalitzador INTRANET conserva l'array JSON real, comprovació d'actor/sessió, literal `confirmed_fiscal_snapshot === true` i context fiscal. `SifUc004IssueCommand` lliura l'ordre al client signat, sense reconstruir consentiment a partir del fingerprint.
+3. El client HMAC #1064 transmet `UC004-V2`, la selecció, el fingerprint i el context confirmat; el receptor SIF #1072 revalida les dades i incorpora `actor_role`/`request_id` obtinguts de l'autenticació interna.
+4. `InvoiceBeforePaymentCommandService` torna a preparar des de fonts autoritatives i compara el fingerprint; `InvoiceBeforePaymentFiscalConfirmation::fromPreview` exigeix receptor complet, procedència i actor/rol. En dades obsoletes retorna conflicte, sense crear una nova factura.
+5. `InvoiceBeforePaymentService` impedeix emissió amb callback absent fora de proves CLI sintètiques; delega en el `InvoiceService` compartit amb callback **abans de COMMIT**. El callback registra un `billing_profile_history` immutable i un `sif_audit_event` lligats al UUID real i verifica el hash contra el payload d'emissió.
+6. El replay exacte exigeix versió 1, hash i auditoria únics. Si hi ha una factura anterior sense evidència, discrepància o auditoria absent/duplicada, **no es fabrica consentiment retrospectiu**: conflicte/revisió.
+
+**No s'ha activat cap endpoint**: en aquesta integració es conserva literalment el **503 incondicional original de main** a sis entrades HTTP INTRANET (pàgina, token, entitats, cerca, document i emissió), malgrat preparar-ne el codi que hi ha a continuació. Ni tan sols `SIF_UC004_INTRANET_HTTP_ENABLED=1` pot saltar aquest bloqueig sense un canvi posterior revisat i explícit.
+
+## Procedència i absència de competència
+
+| Tram | Font propietària | Estratègia |
+|---|---|---|
+| Signador `intranet/SifInternalApiClient.php` | #1064, blob `deb314ccf7842eb019d75688805e5485aff4e4af` | Promogut literalment, no inclou F-03 |
+| Receptor SIF i verificació de JSON original | #1072/#944, `InvoiceBeforePaymentHttpInputValidator.php` blob `bf1823e4205f8900d11cb9afe017b7f24e8b2436` | Promogut literalment |
+| Persistència fiscal | #944, `InvoiceBeforePaymentFiscalConfirmationRepository.php` blob `a9ec5a15c73132ce6278ec5548192f48fee67658` | Nou fitxer; evidència exacta abans de COMMIT |
+| Consentiment fiscal | #944, `InvoiceBeforePaymentFiscalConsentGate.php` blob `34931684362d06c39f271065af90eb626f49f66d` | Nou fitxer |
+| Servei d'emissió UC004 | #944, `InvoiceBeforePaymentService.php` blob `b01cc950b036ec6fdf7b335b6bdad7cc0d5143e8` | Canvi acotat a la capa UC004; motor compartit main intacte |
+| Proxy, formulari i entrades INTRANET | #944 + portes 503 literals de main | Codi de darrere del gate del propietari, però bloqueig 503 preservat en lloc del seu flag activable |
+
+`original/` i `codi-drive/` no es toquen. No es dupliquen #942/#945 en la normalització fiscal PAY, #856 multireceptor ni les modificacions bancàries/escolars de #852.
+
+## Proves disponibles i NO executades
+
+S'han importat literalment regressions de #944 per contracte HTTP, consentiment, actor, preparació, persistència/replay, emisor, sessió/INTRANET i del #1064 per HMAC. Afegits:
+- `intranet/tests/uc069_integrated_boundary_static.cjs`: comprova 503 incondicional i les fronteres principals **només estàticament**.
+- `.github/workflows/uc069-integrated-atomic-v2-offline.yml`: PHP 8.2/8.4, lint selectiu, Node i runners sense BD, xarxa ni secrets.
+
+**Verificat realment en aquest tall:** lectura de refs i blobs GitHub, promocions selectives reconsultades per hash, preservació byte a byte dels preàmbuls 503 de `main` i de la resta del cos de la branca propietària. **NO EXECUTAT / NO ACREDITAT:** runners PHP/Node sobre checkout complet; MySQL 8 (taules, índexs, locks, dues connexions, callbacks i rollback), HTTP/TLS/HMAC real, permisos/sessions/CSRF reals, PDF/QR/XML/AEAT/SMTP, Redsys, PRE/PROD/DEV, migracions i concurrència.
+
+## Condicions de tancament
+
+No fusionar sense revisió del diff i prova nativa del conjunt; comprovar abans el DDL físic exacte de `billing_profile_history` i `sif_audit_event`, el callback dins de la mateixa transacció i l'evidència en reusos. En el pas d'activació caldrà acordar i executar proves autoritzades d'entorn amb els gates en OFF fins a GO explícit. La classificació `IDOtro` continua OFF i el suport N factures / 1 CHARGE de #856 no està implementat. Les decisions internacionals i multireceptor no s'aproven aquí.
+
+**Conclusió:** integració de codi coherent **preparada en una única PR**, no prova ni deploy, i UC-069 global encara **PARCIAL / NO-GO**.
