@@ -135,6 +135,8 @@ jobs:
         run: php sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
       - name: Test real SIF repository intake of immutable two-component WEB evidence
         run: php sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
+      - name: Audit cross-channel stacked proof and final invoice contract
+        run: node web/tests/uc020c_stacked_fiscal_route_contract_test.cjs
       - name: Test actual SIF negative fiscal lines from frozen temporal installments
         run: php sif/tests/Offline/Uc020cTemporalFiscalSplitOfflineTest.php
       - name: Test frozen temporal discount split across partial receipts (no DB)
