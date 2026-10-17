@@ -17,6 +17,7 @@ on:
       - 'web/ajax/enviarInscripcioPack.php'
       - 'sif/public/api/redsys/pack-status.php'
       - 'sif/tests/run-uc015-pack-status-ingress-http.cjs'
+      - 'sif/tests/run-uc015-pack-status-public-errors-no-db.cjs'
       - 'sif/tests/run-uc015-pack-return-no-db.php'
       - 'sif/tests/run-uc015-pack-fiscal-projection-no-db.php'
       - 'sif/tests/run-uc015-pack-status-service-no-db.php'
@@ -75,6 +76,10 @@ jobs:
           php -l sif/config/pay-web-routes.php
       - name: SIF PACK bounded local HTTP ingress (no DB)
         run: node sif/tests/run-uc015-pack-status-ingress-http.cjs
+      - name: SIF PACK sanitized HTTP errors (isolated fake auth/DB)
+        run: |
+          node --check sif/tests/run-uc015-pack-status-public-errors-no-db.cjs
+          node sif/tests/run-uc015-pack-status-public-errors-no-db.cjs
       - name: SIF PACK read-only classifier (synthetic)
         run: php sif/tests/run-uc015-pack-return-no-db.php
       - name: SIF PACK terminal multi-F1 result matches persisted allocations (pure)
