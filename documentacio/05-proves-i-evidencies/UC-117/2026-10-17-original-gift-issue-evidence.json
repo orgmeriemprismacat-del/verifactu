@@ -115,5 +115,61 @@
     "duplicates": [],
     "gate": "--mode=check with base main manifest; workflow added",
     "status": "STATIC_COMPARISON_PASS_NOT_DEPLOYED"
+  },
+  "ci": {
+    "at_head_before_latest_documentation": "ee8c52de2664b1707b5be8d607842a9253b9cb35",
+    "runs": [
+      {
+        "name": "UC-117 entitlement ledger read-only offline",
+        "id": 39017724181,
+        "jobs": [
+          {
+            "id": 117353151511,
+            "php": "8.2",
+            "conclusion": "failure",
+            "steps": 0
+          },
+          {
+            "id": 117353151611,
+            "node": "22",
+            "conclusion": "failure",
+            "steps": 0
+          },
+          {
+            "id": 117353151626,
+            "php": "8.4",
+            "conclusion": "failure",
+            "steps": 0
+          }
+        ]
+      },
+      {
+        "name": "UC-117 personal ACUM preview offline",
+        "id": 39017724174,
+        "jobs": [
+          {
+            "id": 117353151377,
+            "php": "8.4",
+            "conclusion": "failure",
+            "steps": 0
+          },
+          {
+            "id": 117353151592,
+            "php": "8.2",
+            "conclusion": "failure",
+            "steps": 0
+          }
+        ]
+      }
+    ],
+    "classification": "FAILED_WITHOUT_OBSERVABLE_STEPS; no reliable result for assertions and no CI PASS claim"
+  },
+  "main_forwardport_check": {
+    "baseline_commit": "50a6bb36ba83bcb502d83543143d02de9527d5bb",
+    "new_main": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+    "main_commits_since_baseline": 88,
+    "main_changed_files": 23,
+    "overlap_with_pr1092": 0,
+    "interpretation": "No file-level overlap observed; PR still draft/unmerged, this does not prove tests or merge readiness"
   }
 }
