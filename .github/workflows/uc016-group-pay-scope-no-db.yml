@@ -5,6 +5,8 @@ on:
     paths:
       - 'web/inc/GroupBillingScopeReader.php'
       - 'web/inc/PayGroupReturnContext.php'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'sif/scripts/build-pay-dev-overlay.cjs'
       - 'web/pagina_efectuar_pagament_grup_automatic.php'
       - 'web/tests/uc016_group_scope_*.php'
       - 'web/tests/uc016_group_checkout_rejected_requests_no_db.php'
