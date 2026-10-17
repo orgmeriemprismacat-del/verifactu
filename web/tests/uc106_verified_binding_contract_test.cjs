@@ -42,9 +42,9 @@ ok(a.includes('WHERE i.ID = ? AND i.USUARI = ?'),
     'UC107 confirmation requires same existing enrollment and WEB owner');
 ok(a.includes('NOT EXISTS (SELECT 1 FROM inscripcions other'),
     'UC107 still denies IDPAG shared with inactive sibling');
-ok(a.includes("'ss',") === false
-    && a.includes("bind_param('ss', $id, $username)"),
-    'UC107 confirmation uses two string bound values not floats');
+ok(a.includes("bind_param('ss', $id, $username)")
+   && !a.includes("bind_param('d',"),
+    'UC107 confirmation uses two bound strings, not float coercion');
 ok(a.includes('FOR UPDATE'), 'V2 confirmation optionally locks original WEB row');
 ok(a.includes('(string) $owner !== $username'),
     'V2 confirmation rechecks literal persisted WEB owner');
