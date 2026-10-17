@@ -554,14 +554,22 @@ class PagamentGrupAutomatic {
    */
    private function textInfoPack() {
       $text = "";
-      for ( $i = 0 ; $i < count($this->cursos); $i++ ) {
-         //Això hauria de mostrar: Mans creatives ( del 2 de març al 3 de maig );
-         $text .= "<li class='dada titol'><span class='font-weight-bold>'".$this->cursos[$i][0]."</span> (".$$this->cursos[$i][1].")</li>";
+      if (!is_array($this->cursos)) {
+         return $text;
       }
-
+      foreach ($this->cursos as $course) {
+         if (!is_array($course) || !isset($course[0], $course[1])) {
+            throw new RuntimeException('PACK_VIEW_COURSE_INFO_UNAVAILABLE');
+         }
+         $name = htmlspecialchars((string) $course[0],
+            ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+         $dates = htmlspecialchars((string) $course[1],
+            ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+         $text .= "<li class='dada titol'><span class='font-weight-bold'>"
+            . $name . "</span> (" . $dates . ")</li>";
+      }
       return $text;
    }
-
    /*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/
    /*
    * @brief Mostra la pàgina de pagament d'un curs
@@ -884,7 +892,7 @@ class PagamentGrupAutomatic {
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-      $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
+      $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular', 'nom_erroni');
       $formNom = str_replace($names_template, $names_function, $inputNom);
 
       $inputDni = $templates->getTemplate_Web_Formulari_Dni();
