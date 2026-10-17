@@ -4,6 +4,11 @@ const { evaluate, REQUIRED_SIF, REQUIRED_PAY } = require('../scripts/check-uc015
 let checks = 0;
 function equal(actual, expected) { assert.deepEqual(actual, expected); checks++; }
 function yes(value) { assert.ok(value); checks++; }
+yes(REQUIRED_SIF.includes('src/Service/PackReturnFiscalProjectionPolicy.php'));
+const withoutProjection = evaluate({ sifFiles: REQUIRED_SIF.filter(
+  p => p !== 'src/Service/PackReturnFiscalProjectionPolicy.php') }, [...REQUIRED_PAY]);
+equal(withoutProjection.ready, false);
+equal(withoutProjection.missingSif, ['src/Service/PackReturnFiscalProjectionPolicy.php']);
 const complete = evaluate({ sifFiles: [...REQUIRED_SIF] }, [...REQUIRED_PAY]);
 equal(complete.ready, true);
 equal(complete.status, 'MANIFEST_COMPLETE');
