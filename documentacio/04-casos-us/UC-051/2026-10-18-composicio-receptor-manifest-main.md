@@ -1,3 +1,5 @@
+> **ACTUALITZACIÓ POSTMERGE 18/10/2026:** Aquesta és la fotografia històrica de la composició prèvia al merge. El codi de la PR #968 ja és a **`main@bdc13ab8`**, i el manifest final integrat declara **963 SIF / 124 WEB / 673 WEB-runtime** després d'afegir sis classes PHP ja presents a main; cap font absent ni runtime sense declarar. L'estat canònic de codi i el NO-GO operatiu consten a [dossier postmerge](2026-10-18-estat-postmerge-main.md). **SUPERADA PARCIALMENT** la fotografia de 957 SIF i «encara en branca» que segueix per traçabilitat.
+
 # UC-051 — Composició selectiva del receptor i manifest PAY (18/10/2026)
 
 **Font de veritat contrastada:** main `6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`; cap preproducció ni dades operatives.
