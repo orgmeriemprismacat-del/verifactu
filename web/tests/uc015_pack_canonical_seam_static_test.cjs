@@ -81,6 +81,13 @@ const checks = [
       && packGate.includes("strlen($submittedDocument) > 128")
       && packGate.indexOf("!is_string($submittedAmount)")
         < packGate.indexOf("$stmt = $db->prepare(")],
+  ['PACK commercial scope rejects repeated or overflowing inscription IDs',
+    () => packGate.includes('const SENTINEL') === false
+      && packGate.includes('$inscriptionIds = []')
+      && packGate.includes('isset($inscriptionIds[(string) $memberId])')
+      && packGate.includes('$inscriptionIds[(string) $memberId] = true')
+      && packGate.indexOf('$inscriptionIds[(string) $memberId] = true')
+        < packGate.indexOf('$items[] = [')],
   ['PACK SQL binds IDPAG as integer, never a floating-point double',
     () => packGate.includes("$stmt->bind_param('i', $idpag)")
       && !packGate.includes("$stmt->bind_param('d', $idpag)")],
