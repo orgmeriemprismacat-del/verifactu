@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 3,
+  "version": 8,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -8,7 +8,17 @@
     "inc/CampusPaymentSession.php",
     "ajax/cursos/obtenirUrlPagament.php",
     "ajax/cursos/contextPagament.php",
-    "js/course-payment.js"
+    "js/course-payment.js",
+    "css/variables.css",
+    "css/general.css",
+    "css/forms.css",
+    "css/table.css",
+    "css/table-responsive.css",
+    "css/alerts.css",
+    "css/modals.css",
+    "css/meus-cursos.css",
+    "img/sidebar.jpg",
+    "inc/Uc106StudentShellAuth.php"
   ],
   "intranet_public_files": [
     "alumnes-mostrar-alumne.php",
@@ -46,12 +56,13 @@
   ],
   "consumer_dependency": {
     "pr": 1004,
-    "reviewed_head": "8bf15928394acfdef8e2aa20526dcec0435b40a8",
+    "reviewed_head": "f3545532ae0d2e972cf7ceab295cc6613d63df9f",
     "uc106_course_token_status": "INTEGRATED_IN_MAIN",
     "integrated_via_pr": 1037,
     "merge_commit": "ee8a0c1db9c89a8e9158818d86420eb4440926a1",
-    "selector_git_blob": "e5f181a4ee9bdccdcb45b7213d1609af895dadd1",
-    "owner_pr_other_usoc_flows_not_merged": true
+    "selector_git_blob": "3a3ffaa2982ef66b0c838809a2e1eea947a07e47",
+    "owner_pr_other_usoc_flows_not_merged": false,
+    "owner_pr_merge_commit": "252cb7514c709f800c64b14638e5df1cfabff8e3"
   },
   "blocked_payment_dependency": {
     "pr": 996,
@@ -68,9 +79,17 @@
     "The physical Moodle-to-WEB identity mapping, installed legacy layout assets, WEB journals/receipts schema, and E2E are still unresolved; the HTML page hooks are integrated in code.",
     "Both canonical PHP layouts now include the UC106 adapters, preserve the legacy page features, and use same-origin asset paths; reference patches remain historical.",
     "Existing legacy JS/CSS, config.php and comprovSessio.php files needed by these host pages have not been ported or verified; this remains a partial channel, not a self-contained standalone release.",
-    "Only the page resources have been made same-origin; embedded hardcoded absolute URLs inside separately hosted legacy JS are not certified safe for DEV/PRE until inspected at deployment.",
+    "The verified production campus keeps legacy JS; development/preproduction deliberately skip hard-coded PROD campus scripts. The UC106 module remains usable via authenticated HTML navigation; old campus assets/endpoints are not verified in other environments.",
     "Student payment listing and token issuance use explicit verified per-enrollment Moodle account binding; missing or unverified WEB table/record fails closed. Secretary route remains independent and authorized.",
-    "UC107 portal confirmation has an additional verified-binding preflight; its separate WEB username-based confirmation issuer still requires contract reconciliation for alphanumeric Moodle accounts."
+    "UC107 #1053 (merged) uses signed stable Moodle identity and WEB verified-binding authorization under lock. #1054 updates the portal V2 button. Hosting/DDL/real enrollment binding still not verified.",
+    "Private UC106 CLI-only configuration preflight checks code roots, WEB/PAY environment boundary and optional UC107 dependencies without reading student records or printing secrets. It is NOT an automatic gate that grants deployment.",
+    "UC106/20: offline preflight checks ../config.php and legacy authentication include. Modern and legacy Moodle bootstrap must resolve to one config path; PROD requires its hard-coded campus legacy JS.",
+    "UC107 standalone script only emitted when recovery flag=1 and Moodle sesskey() returns a nonempty string; issuer and POST still authorize independently.",
+    "UC106/21: live CampusPaymentSession::open rejects cross-environment Moodle origins before loading config and disallows padded SIF_ENV despite historical trim in PrismaPayUrls. New code in PR #1054, not main or deployed.",
+    "UC106/22: native PHP 168/168 offline assertions and source-level CJS 83/83 V8 checks have passed; actions/hardware/real bindings not verified. No DDL, flag, secret or deploy.",
+    "UC106/23: promoted precisely the seven CSS linked from meus-cursos.php, the @import dependency variables.css, and same-original sidebar.jpg. Only general.css rewrites a fixed production image URL to same-origin; no JS/endpoint promotion. GitHub code does not prove resources deployed.",
+    "UC106/24: DEV/PRE/TEST Meu cursos entrance authenticates with the live CampusPaymentSession principal and private codeRoot, not legacy serialized Moodle objects/AJAX. PROD retains its old session and JS. Unknown SIF_ENV denies without bootstrap. Same-origin payment route and binding-controlled endpoint unchanged.",
+    "UC106/24: standalone shell is code in PR #1054 only; its access does not validate the physical database, installed Moodle permissions, host or acceptance. The legacy include/bootstrap requirements are production-only."
   ],
   "integrated_course_access": [
     {
@@ -117,5 +136,91 @@
     "admission": "VERIFIED_ONLY",
     "revoke_supported": true,
     "require_same_web_idpag_and_owner_snapshot": true
+  },
+  "private_cli_diagnostics_not_for_document_root": [
+    "scripts/uc106-runtime-preflight.php"
+  ],
+  "legacy_campus_shell_external_dependencies": {
+    "status": "PRODUCTION_ONLY_LEGACY_BACKEND_NOT_VERIFIED",
+    "legacy_php_include": "inc/comprovarSessio.php",
+    "legacy_moodle_config": "../config.php",
+    "must_resolve_to": "PRISMA_CAMPUS_CONFIG_FILE",
+    "production_only_js": [
+      "js/general.js",
+      "js/meus-cursos.js"
+    ],
+    "nonproduction_behavior": "OLD_JS_SKIPPED_UC106_STATIC_LINK_AVAILABLE",
+    "verified_by_cli": "scripts/uc106-runtime-preflight.php",
+    "not_verified": "Legacy authentication implementation, CSS/AJAX dependencies, real Moodle session and hosting",
+    "legacy_php_include_condition": "SIF_ENV=production or historically absent only",
+    "moodle_config_condition": "PROD shell keeps ../config.php, modern DEV/PRE/TEST uses PRISMA_CAMPUS_CONFIG_FILE",
+    "modern_standalone_auth": "inc/Uc106StudentShellAuth.php",
+    "modern_standalone_requires_old_session_objects": false,
+    "modern_standalone_environments": [
+      "development",
+      "preproduction",
+      "test"
+    ],
+    "invalid_environment_behavior": "FAIL_CLOSED_NO_MOODLE_BOOTSTRAP"
+  },
+  "runtime_campus_environment_boundary": {
+    "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",
+    "entrypoint": "intranet-alumne/inc/CampusPaymentSession.php",
+    "prebootstrap": {
+      "sif_env_exact": [
+        "development",
+        "test",
+        "preproduction",
+        "production"
+      ],
+      "prod_campus": "https://campus.prisma.cat",
+      "deny_prod_origin_on_nonprod": true,
+      "deny_nonprod_origin_on_prod": true,
+      "require_canonical_https_origin": true
+    },
+    "postbootstrap": [
+      "SIF_ENV unmodified",
+      "PRISMA_CAMPUS_EXPECTED_ORIGIN unmodified",
+      "CFG.wwwroot exact",
+      "HTTP_HOST exact",
+      "live Moodle authentication and user ID"
+    ],
+    "no_new_configuration_variables": true,
+    "native_test": "intranet-alumne/tests/uc106_campus_session_boundary_test.php",
+    "environment_verified": false
+  },
+  "private_preflight_scoped_secret_guard": {
+    "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",
+    "preflight": "scripts/uc106-runtime-preflight.php",
+    "uc107_if_enabled": "portal HMAC cannot be whitespace-only, shorter than 32, longer than 4096 or identical to UC014 checkout HMAC",
+    "no_configuration_mutation": true,
+    "not_operational_verification": true
+  },
+  "legacy_style_assets": {
+    "status": "PROMOTED_SELECTIVELY_IN_PR1054_NOT_IN_MAIN_NOT_DEPLOYED",
+    "source": "original/intranet-alumne/css and original/intranet-alumne/img",
+    "required_by": "intranet-alumne/meus-cursos.php",
+    "test": "intranet-alumne/tests/uc106_css_assets_contract_test.cjs",
+    "source_review": {
+      "css/general.css": {
+        "original_git_blob": "114bd5ac4a8cf97e75037f90691a70ac96626a4b",
+        "canonical_git_blob": "e66868424c06f208567c12bb63a4cd66e8ef0653",
+        "delta": "replace one hard-coded campus.prisma.cat sidebar image URL with same-origin /intranet-alumnes/img/sidebar.jpg"
+      },
+      "other": "All remaining CSS and sidebar.jpg use exactly the pinned original git blob; no changes."
+    },
+    "canonically_promoted_files": {
+      "css/variables.css": "a72d81c0176c962611eece0029aedc89cc8a8362",
+      "css/general.css": "e66868424c06f208567c12bb63a4cd66e8ef0653",
+      "css/forms.css": "f29713d368daf8aec84d2c683d9aec14818784af",
+      "css/table.css": "66c7851513c20285fe261ae87eca5e468eab259f",
+      "css/table-responsive.css": "b872fdecafa69916c889538b01a6572dbcb6cb99",
+      "css/alerts.css": "ade18863fc69fbf1eca2945fee64e657316b7afc",
+      "css/modals.css": "df189f84a9d7955f89e3d660fb46fdab9569dbfd",
+      "css/meus-cursos.css": "8c1020713ae656b55b9f762d5fecbe2ee586b5ce",
+      "img/sidebar.jpg": "6c8e6aebbe89a85bbbf701085e70d1267c19d733"
+    },
+    "release_requires_real_host_validation": true,
+    "original_js_still_unpromoted": true
   }
 }

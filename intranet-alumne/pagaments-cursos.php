@@ -45,10 +45,14 @@ header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html>
 <html lang="ca">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagaments dels meus cursos · PrisMa</title><script defer src="js/course-payment.js"></script><script defer src="js/course-confirmation.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pagaments dels meus cursos · PrisMa</title><script defer src="js/course-payment.js"></script><?php if ($recoveryEnabled): ?><script defer src="js/course-confirmation.js"></script><?php endif; ?></head>
 <body data-pay-origin="<?= $html($payOrigin) ?>" data-uc107-sesskey="<?= $html($recoverySesskey) ?>">
 <main><h1>Pagaments dels meus cursos</h1>
+<?php if ($recoveryEnabled): ?>
 <p>Pots continuar el pagament o recuperar el comprovant segur d’una matrícula existent, encara que ja estigui pagada. Si necessites ajuda, contacta amb secretaria.</p>
+<?php else: ?>
+<p>Pots continuar el pagament d’una matrícula existent. Per recuperar un comprovant segur, contacta amb secretaria.</p>
+<?php endif; ?>
 <p id="course-payment-message" role="status" aria-live="polite"></p>
 <?php if ($courses === []): ?><p>No hi ha matrícules vinculades de manera verificada a aquest compte. Si ja tens una inscripció, contacta amb secretaria.</p><?php else: ?>
 <table><thead><tr><th>Curs</th><th>Edició</th><th>Inscripció</th><th>Pagament</th><th>Confirmació</th></tr></thead><tbody>
@@ -58,14 +62,13 @@ header('Content-Type: text/html; charset=utf-8');
     catch (Throwable $error) { $canPay = false; }
     // Display only; obtainUrlConfirmacio.php rechecks session, owner, state,
     // product, IDPAG uniqueness and the configured recovery gate on each request.
+    // UC107 #1053 uses the verified Moodle origin+stable user ID, signed
+    // to WEB and rechecked under lock. Username need not equal WEB.USUARI.
+    // This UI check is only advisory; POST, binding and issuer reauthorize.
     $canConfirm = $recoveryEnabled
         && in_array((string)($course['INSC CURS'] ?? ''), ['0','1'], true)
         && (string)($course['IDPAG_UNIQUE'] ?? '') === '1'
-        && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true)
-        // UC107's existing WEB issuer also checks legacy username. Until
-        // its own signed protocol uses verified Moodle ID, offer Secretary
-        // recovery for verified accounts whose username differs from USUARI.
-        && (string)($course['USUARI'] ?? '') === $principal['username'];
+        && in_array($course['TIPUS_INSC'] ?? null, [null,'','I','R','T'], true);
 ?>
 <tr><td><?= $html($course['CURS']) ?></td><td><?= $html($course['MES']) ?>/<?= $html($course['ANY']) ?></td><td><?= $html($course['ID']) ?></td><td>
 <?php if ($canPay): ?><button type="button" class="payInsc" data-idpag="<?= $html($course['IDPAG']) ?>">Continuar el pagament</button>
