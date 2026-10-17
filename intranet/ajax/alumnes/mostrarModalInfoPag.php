@@ -62,7 +62,12 @@ try {
 
     $workspace = SifPaymentWorkspace::projectInvoiceView($response);
     $workspace['ok'] = true;
-    $workspace['can_register_payment'] = $canEdit;
+    // Render economic history for every supported family, but the generic
+    // UC002 payment action is authorised only for a complete ordinary CURS
+    // source. Other families must use their dedicated payer/ledger flow.
+    $workspace['can_register_payment'] = $canEdit
+        && ($workspace['read_integrity'] ?? null) === true
+        && ($workspace['flow_variant'] ?? null) === 'CURS';
     $workspace['mutation_contract'] = [
         'existing_invoice' => 'registerPayment',
         'invoice_before_payment' => 'registerPayment_only',
