@@ -28,3 +28,9 @@ Els sis fitxers UI/AJAX i els quatre runners originen de blobs Git SHA exactes r
 El workflow `.github/workflows/uc069-v2-intranet-ui.yml` prepara lint PHP i JavaScript, runner de contractes UI, regressió d'actiu V2 i simulacions de previsualització. **En crear aquesta branca encara NO s'ha acreditat l'execució d'aquests runners sobre el checkout complet**, ni que passin amb totes les dependències fusionades. El control estàtic només prova el tall UI desactivat, no factura.
 
 **Falten per a GO global:** integració ordenada #1064 + atòmic + tipat + aquesta UI, verificació MySQL de dues transaccions i replays, navegador/CSRF/sessió/HMAC/TLS real, PDF/QR/AEAT/SMTP i Redsys en entorn autoritzat. La fiscalitat internacional no aprovada i el multireceptor real són bloquejos independents. No fer merge automàtic, DDL, FTP, dades reals o activar gates.
+
+## Comprovacions postpublicació sobre blobs exactes — 17/10/2026
+
+La PR #1069 s'ha rellegit després de publicar els blobs. **15/15 comprovacions estàtiques directes PASS**: 5 gates HTTP `503` abans de la sessió, 5 referències de JS als endpoints relatius, 1 revisió de cache V2 i camps explícits de consentiment/receptor, 4 consumidors AJAX del lector de sessió tipat sense `unserialize` directe. [Evidència JSON amb els SHA exactes](../../05-proves-i-evidencies/UC-069/2026-10-17-ui-main-integration-static-15-pass.json). **GitHub indica PR mergeable**, però aquesta qualificació tècnica no autoritza fusió o activació.
+
+Els resultats són de **lectura estàtica del codi**, **NO** de `php -n intranet/tests/test-uc069-ui-contract-static.php` ni de les suites Node/HTTP del checkout complet, que continuen pendents. No traslladar els 15 PASS a cap prova d'entorn ni considerar que el receptor/SIF de les branques atòmica i tipada ja sigui a main.
