@@ -9,7 +9,7 @@ S'han recuperat per l'accés autenticat al repositori, materialitzat com a còpi
 | Fitxer | Git blob SHA |
 | --- | --- |
 | `sif/src/Service/ManualCourseReceiptNoticePlan.php` | `00bdba4975f0a8f506a4b6e20d32aacd1a708972` |
-| `sif/src/Service/ManualCourseReceiptNoticeService.php` | `d2edaa89032e42a7f065d4d4c2dc8c07a3ce1247` |
+| `sif/src/Service/ManualCourseReceiptNoticeService.php` | `d8eb308c75d3dc1acebc744aac42df9a98c0dac6` |
 | `sif/src/Service/ManualCourseReceiptMailComposer.php` | `c42f31dd923317fb47e95155cd94b086f9b06003` |
 | `sif/src/Service/ManualCourseReceiptDeliveryWorker.php` | `940c3c286b2223b1b7b97988e0027d254da45199` |
 
@@ -20,10 +20,10 @@ S'han recuperat per l'accés autenticat al repositori, materialitzat com a còpi
 | Conjunt executat | PASS | FAIL | Abast |
 | --- | ---: | ---: | --- |
 | `ManualCourseReceiptNoticePlan` | 20 | 0 | Template diferenciat, imports, hash/PII, clau immutable, sèrie F1, origen, rol econòmic, tipus CHARGE i bloqueigs |
-| `ManualCourseReceiptNoticeService` | 14 | 0 | Lectures PDO simulades, factura/lot, descomptes negatius, família rectificada, multiinscripció, 503 opt-in i rollback simulat |
+| `ManualCourseReceiptNoticeService` | 15 | 0 | Lectures PDO simulades, factura/lot, descomptes negatius, família rectificada, multiinscripció, 503 opt-in i rollback simulat |
 | `ManualCourseReceiptMailComposer` | 9 | 0 | Relectura d'outbox i matrícula, assumpte fracció, protecció de destinatari, referència, import i estat |
 | `ManualCourseReceiptDeliveryWorker` | 12 | 0 | Dry-run, terminal sense reenviament, 403 sense flags, not-due, rectificativa i destinatari canviat |
-| **Total local acotat** | **55** | **0** | No són proves de BD real o enviament SMTP |
+| **Total local acotat** | **56** | **0** | No són proves de BD real o enviament SMTP |
 
 La primera execució dels tests del compositor amb un PDO doble incomplet va donar dos errors de destinatari: el doble havia retornat `ID` en lloc de `CORREU` per `SELECT CORREU`. S'ha corregit **només el doble de prova local**, reproduint la projecció de columna que ja té el runner versionat de #903. La repetició completa del compositor ha acabat **9 PASS / 0 FAIL**, amb els fitxers de producció sense cap modificació addicional.
 
