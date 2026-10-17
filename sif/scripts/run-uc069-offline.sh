@@ -48,12 +48,26 @@ check 'V2 asset revision without activation' php -n intranet/tests/test-uc069-v2
 check 'domain command syntax' php -l sif/src/Service/InvoiceBeforePaymentCommandService.php
 check 'SIF API syntax' php -l sif/public/api/factures/before-payment.php
 check 'fiscal mapper syntax' php -l sif/src/Aeat/FiscalMapper.php
+check 'central invoice issuer syntax' php -l sif/src/Service/InvoiceService.php
+check 'recipient NIF owner guard syntax' php -l sif/src/Service/InvoiceBeforePaymentRecipientInput.php
+check 'legacy entity repository syntax' php -l sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php
+check 'entity selector requires explicit operator confirmation' php -n intranet/tests/test-uc087-entity-cif-selector-static.php
+check 'explicit E1 payload builder syntax' php -l sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php
+check 'evidence schema preflight syntax' php -l sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php
+check 'SIF V1 may not smuggle V2 fiscal identity' php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php
+check 'central issue rejection without acceptance' php -n sif/tests/run-uc069-central-entry-no-db.php
+check 'explicit E1 never inferred' php -n sif/tests/run-uc069-explicit-e1-no-db.php
 
 if [[ "$mode" == --all ]]; then
   check 'HMAC client without cURL' php -n intranet/tests/test-uc069-signed-context.php
+  check 'fiscal input Unicode/strict typing (48 cases)' php -n intranet/tests/test-uc069-v2-input-no-db.php
+  check 'V1 capability downgrade guard (7 cases)' php -n intranet/tests/test-uc069-signed-client-v1-no-db.php
+  check 'V2 fiscal argument propagation (9 cases)' php -n intranet/tests/test-uc069-signed-client-v2-no-db.php
+  check 'legacy session principal binding (14 cases)' php -n intranet/tests/test-uc069-session-principal-no-db.php
   check 'INTRANET input validator' php -n intranet/tests/test-uc004-issue-request-validator.php
   check 'V2 fiscal INTRANET boundary' php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
   check 'old client blocked' php -n intranet/tests/test-uc069-old-client-gate.php
+  check 'legacy NIF fallback fail-closed (28 cases)' php -n sif/tests/run-uc087-owner-fallback-no-db.php
   check 'legacy Date dependency' php -n intranet/tests/test-uc069-date-dependency-no-db.php
   check 'SAPI cannot bypass consent' php -n sif/tests/run-uc069-sapi-consent-no-db.php
   check 'SIF input validator' php -n sif/tests/run-uc069-http-validator-unit-no-db.php
@@ -64,6 +78,8 @@ if [[ "$mode" == --all ]]; then
 
   # These suites need the PDO type for their fake seam, NOT a live database.
   check 'PDO extension for isolated seams' php -r 'exit(class_exists("PDO") ? 0 : 2);'
+  check 'evidence schema columns/engine/unique index (17 cases)' php sif/tests/run-uc069-evidence-schema-preflight-no-db.php
+  check 'legacy missing CIF repository with PDO doubles (8 cases)' php sif/tests/run-uc087-missing-legacy-cif-no-db.php
   check 'domain consent before SQL (9 cases)' php sif/tests/run-uc069-direct-command-consent-no-db.php
   check 'fiscal confirmation validation' php sif/tests/run-uc069-confirmation-no-db.php
   check 'atomic persistence/replay (23 cases)' php sif/tests/run-uc069-persistence-no-db.php
