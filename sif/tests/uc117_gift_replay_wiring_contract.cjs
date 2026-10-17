@@ -13,6 +13,17 @@ const service = read('sif/src/Service/GiftRedemptionService.php');
 const issuer = read('sif/src/Service/GiftEntitlementIssuerService.php');
 const proof = read('sif/src/Domain/CommercialEntitlementReplayEvidence.php');
 const tests = [
+  ['GIFT preview proves original ISSUE after holder eligibility without locks',
+    (() => {
+      const preview = service.slice(service.indexOf('public function preview('),
+        service.indexOf('public function redeem('));
+      return preview.includes('findByCodeHash($db, $hash, false)')
+        && preview.indexOf('$this->assertEligible(')
+          < preview.indexOf('$this->entitlements->assertIssuedGiftEventReadOnly(')
+        && preview.indexOf('$this->entitlements->assertIssuedGiftEventReadOnly(')
+          < preview.indexOf('$origin = $this->loadPaidGiftOrigin(')
+        && !preview.includes('$db->beginTransaction()');
+    })()],
   ['GIFT redemption proves original ISSUE before either consumed replay or funds',
     service.includes('$this->entitlements->assertIssuedGiftEvent(')
       && service.indexOf('$this->entitlements->assertIssuedGiftEvent(')
