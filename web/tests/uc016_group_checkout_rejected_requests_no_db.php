@@ -39,6 +39,9 @@ $cases = [
     ['fail closed when merchant key missing', 'POST', '950', false, 503],
     ['reject missing signed callback before opening DB', 'POST', '950', true, 503, ''],
     ['reject wrong-environment callback before opening DB', 'POST', '950', true, 503, 'https://pay.prisma.cat/api/redsys/callback.php'],
+    ['reject legacy V1 callback on same PAY host', 'POST', '950', true, 503, 'https://pay-dev.prisma.cat/realitzaPagamentGrupAutomatic.php'],
+    ['reject generic callback on same PAY host', 'POST', '950', true, 503, 'https://pay-dev.prisma.cat/realitzaPagamentAutomatic.php'],
+    ['reject signed callback with query parameters', 'POST', '950', true, 503, 'https://pay-dev.prisma.cat/api/redsys/callback.php?order=1234'],
     ['reject PAY-TEST without WEB TEST origin', 'POST', '950', true, 503, 'https://pay-test.prisma.cat/api/redsys/callback.php', 'test'],
     ['reject production Redsys gateway in development', 'POST', '950', true, 503, 'https://pay-dev.prisma.cat/api/redsys/callback.php', 'development', 'https://sis.redsys.es/sis/realizarPago'],
 ];
