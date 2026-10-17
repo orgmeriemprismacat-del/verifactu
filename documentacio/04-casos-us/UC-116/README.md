@@ -78,3 +78,27 @@ Després dels 5 commits d'aquest lot, `main` avançà a `ec5b776ce2a7c9146a25777
 En obrir la [PR #950](https://github.com/orgmeriemprismacat-del/verifactu/pull/950) amb HEAD inicial `f6fea4b059c3b9c2cfe939cb7b7bf3abb2d19fa0`, GitHub Actions ha comunicat **FAIL** en 5 workflows (`Staged web and intranet route checks`, `Developed channels checks`, `PAY domain boundary`, `UC-014 SIF course checks`, `UC-111 integration verification`). La lectura dels cinc jobs retorna conclusió `failure` però **sense passos accessibles**; el log de dos jobs consultats respon `BlobNotFound`/404. **No hi ha evidència per atribuir aquestes fallades al codi UC-116 ni per considerar els checks PASS.** Una execució posterior haurà de distingir indisponibilitat d'execució i regressions reproduïbles; no s'ha forçat re-run ni modificat cap workflow. La prova PHP 16/16 i els dos lints continuen com a evidència CLI local separada.
 
 **Tall operatiu:** quan es desplegui amb autorització en el futur, el JS i el bloqueig HTTP s'han d'actualitzar de forma coordinada i verificar control de caché: un JS vell pot intentar una pujada bloquejada amb 503 després d'una alta ordinària, sense redirecció. El servei documental segur i el gate server-side són prerequisits per donar GO als descomptes 5–8.
+
+---
+
+## Addenda 17/10/2026 · Reconciliació UC-107 V2 i adaptador privat (sense merge)
+
+**Main actual revisat:** `eedccad53b4b5a67bbdd7dc786590c71ec746fcd`; JS de procedència `web/js1619773569/mostrarInscripcions.min.js` blob `feb655868026c16d1d29bd3666fc05ff3e924fd9`. **JS reconciliat en aquesta PR:** blob `6895b1af6e0e65a076fa3ba72aa553de1d42a31d`. **Sense merge, DDL, flags, FTP ni desplegament.**
+
+**SUPERADA PARCIALMENT PER aquesta addenda** l'afirmació antiga que tots els descomptes documentals 5–8 s'han de tallar incondicionalment abans de l'alta a la UI. Ara la branca proposa continuar **només si** el mòdul privat WEB de #1049/#1075 està disponible, el fitxer té mida admissible i la comprovació UC-107 V2 es pot preparar. Quan falta el mòdul o el fitxer, s'atura **abans** de `ajax/enviarInscripcio.php`. Això no aprova el dret ni habilita el cobrament.
+
+### Contracte revisat
+
+1. `uc107-request.js` de **main** prepara la capacitat de petició de l'alta; `uc107Payload.requestToken` s'ha de conservar en memòria de la mateixa pestanya. La branca antiga de #950, per si sola, **no inclou** aquest fitxer canònic: no és executable independentment de main; cal compondre-la selectivament abans de prova runtime.
+2. El POST d'inscripció continua a `ajax/enviarInscripcio.php`; resposta vàlida `uc107v2.*` → URL privada `/confirmacio/#<bearer>`. **No es torna** al GET històric ni es reintrodueix cap URL amb ID en path.
+3. Si `TIPUS_DESC` seleccionat és 5, 6, 7 o 8, importa el mòdul `uc116-upload.js` de #1049/#1075 **abans** de crear l'alta i, després de resposta V2 `COMMITTED`, invoca `submitDocumentaryEvidence(receiptToken, requestToken, fitxer)`. El servei SIF és autoritat de vinculació, custòdia i ACK: un `success` jQuery buit no és prova.
+4. Si l'upload privat falla després de la matrícula `COMMITTED`, **no redirigeix** ni declara prova rebuda; conserva la pestanya i recomana reintentar sense canviar dades o consultar Secretaria. La reiteració del mateix `requestToken` només és segura sota el replay/journal UC107 ja integrat; cap nova matrícula intencionada.
+5. Sense document UC116, **no s'envia** un upload buit a `enviarImatgeCarnetInscripcio.php`. El resguard de titulació recent UC111 segueix una ruta diferenciada, sense elevar-ne les garanties per analogia. El legacy upload PHP continua responent 503 amb denegació HTTP de `carnets/`.
+
+### Proves i límits
+
+- Revisió de blobs publicats i **20 comprovacions estàtiques de contracte executades en un aïllament JavaScript**, inclosa compilació sintàctica del JS i del test, recuperació de V2, import privat anterior a l'alta, `requestToken`, bloqueig d'upload públic, controls de 503 i `.htaccess`: **20 PASS / 0 FAIL**. Fitxer versionat `web/tests/uc116_legacy_upload_v2_wiring.test.cjs`, que cal executar amb Node en un checkout complet abans de donar PASS a l'execució pròpia del runner.
+- **NO EXECUTAT:** runner Node complet contra checkout, prova de navegador, MIME real, HTTP/HMAC, MySQL, concurrència, SMTP, Redsys, SQL/DDL, retenció i E2E. Tests d'entorn ajornats. L'existència dels mòduls #1049/#1075 encara no és `main`.
+- **NO-GO:** #950 continua apilada sobre main històric; requereix reconciliació global sense perdre UC107/UC020 i promoció del backend privat (inclòs manifest PAY #1060). #1035 i #1049 tenen productors alternatius i no es poden activar simultàniament. Els tres acords encara pendents: evidència mínima 5–8, matriu de permisos Gestió/Facturació i retenció final de mes.
+
+**No interpretar aquesta addenda com a documentació integrada a main ni com a garantia de release desplegable.**
