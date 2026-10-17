@@ -1,0 +1,49 @@
+name: UC117 plus UC020cd composed PAY offline
+on:
+  pull_request:
+    paths:
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/config/uc117-pay-manifest-overlay.json'
+      - 'sif/tests/uc117_uc020cd_manifest_union_gate.cjs'
+      - 'sif/scripts/compose-uc117-pay-manifest.cjs'
+      - 'sif/src/Domain/CommercialEntitlementReplayEvidence.php'
+      - 'sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php'
+      - 'web/inc/CourseRegistrationPromotionGuard.php'
+      - '.github/workflows/uc117-uc020cd-composed-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manifest-and-cross-front:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check additive manifest against exact audited main
+        run: |
+          set -eu
+          node --check sif/tests/uc117_uc020cd_manifest_union_gate.cjs
+          node sif/tests/uc117_uc020cd_manifest_union_gate.cjs --self-test
+          git show 74d5f2ea64072ec1107b63f2e8102d63ad8cd1dc:sif/config/pay-domain-deployment.json > "$RUNNER_TEMP/uc117-main-manifest.json"
+          node sif/tests/uc117_uc020cd_manifest_union_gate.cjs --baseline="$RUNNER_TEMP/uc117-main-manifest.json"
+          node sif/scripts/compose-uc117-pay-manifest.cjs --mode=check --baseline="$RUNNER_TEMP/uc117-main-manifest.json"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: none
+          coverage: none
+      - name: Lint owners' PHP sources and run non-DB guards
+        run: |
+          set -eu
+          php -l sif/src/Repository/CommercialEntitlementRepository.php
+          php -l sif/src/Service/GiftRedemptionService.php
+          php -l sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php
+          php -l web/inc/CourseRegistrationPromotionGuard.php
+          php -l web/ajax/enviarInscripcio.php
+          php sif/tests/run-uc117-gift-issue-pure-no-db.php
+          php sif/tests/Offline/Uc020cStackedLedgerCoverageRegressionOfflineTest.php
+          php web/tests/uc020c_sequential_quote_offline_test.php

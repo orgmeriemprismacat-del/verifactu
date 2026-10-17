@@ -57,6 +57,17 @@ final class CourseRegistrationDevActivation
         return $pricingEnabled || self::parseSubmittedDiscountType($discountType) === 2;
     }
 
+    /**
+     * A promotion may not fall back to client-supplied prices when the
+     * authoritative WEB price validator is disabled for an environment.
+     * Type validation is performed separately; malformed inputs still fail.
+     */
+    public static function promoBlockedByPricingRollback(
+        bool $pricingEnabled, mixed $uniqueCode, mixed $meetingCode
+    ): bool {
+        return !$pricingEnabled && ($uniqueCode !== '' || $meetingCode !== '');
+    }
+
     public static function pricingFromEnvironment(): bool
     {
         return self::authoritativePricing(
