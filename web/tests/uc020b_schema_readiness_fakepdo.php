@@ -116,5 +116,7 @@ $db=new Uc020bSchemaFakeDb();$db->active=true;rejected(409,fn()=>(new UC020bPend
 $db=new Uc020bSchemaFakeDb();$db->broken=true;rejected(503,fn()=>(new UC020bPendingSchemaReadiness($db))->inspect(),'unavailable database metadata fails closed');
 $db=new Uc020bSchemaFakeDb();$db->columns[]= ['TABLE_NAME'=>'inscripcions','COLUMN_NAME'=>'NEW_SENSITIVE_FIELD'];$r=(new UC020bPendingSchemaReadiness($db))->inspect();
 ok($r['gates']['pending_schema_ready_for_deferred_tests']===true,'extra DB columns do not invalidate additive schema');
+$db=new Uc020bSchemaFakeDb();foreach ($db->columns as &$c) { if ($c['TABLE_NAME']==='inscripcions' && $c['COLUMN_NAME']==='POBLACIO') $c['COLUMN_NAME']='Poblacio'; if ($c['TABLE_NAME']==='inscripcions' && $c['COLUMN_NAME']==='USUARI') $c['COLUMN_NAME']='usuari'; }unset($c);$r=(new UC020bPendingSchemaReadiness($db))->inspect();
+ok($r['gates']['pending_schema_ready_for_deferred_tests']===true,'legacy physical mixed-case Poblacio and usuari columns accepted');
 echo "UC020b schema preflight: $pass PASS / $fail FAIL\n";
 exit($fail===0?0:1);
