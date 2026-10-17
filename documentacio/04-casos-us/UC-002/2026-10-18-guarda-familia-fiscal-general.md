@@ -32,3 +32,9 @@ Això contradiu el contracte existent del dossier `2026-10-16-canal-ordinari-i-r
 La correcció introdueix un fitxer PAY runtime addicional: `src/Service/Uc002ManualInvoiceScopeGuard.php`. El gate de `sif/tests/run-uc002-release-contract-no-db.php` passa d'exigir **13 a 14** paths propis de #903. **SUPERADA PER aquest canvi** la xifra històrica de 13 del dossier del 17/10. L'única PR propietària del manifest `sif/config/pay-domain-deployment.json` continua sent #976: aquest lot **no modifica** el manifest compartit, no construeix cap release i manté els 503/410.
 
 Altres dependències: #929 UC-023, #946 UC-047, #911 UC-024, #969 UC-058, modal legacy #738/#751 i prova canònica #1016. La separació de desenvolupament i validació d'entorn es manté: aquesta barrera de codi s'ha implementat, però **UC-002 global encara PARCIAL / NO-GO** fins a composició autoritzada i verificacions reals.
+
+## Verificació posterior del gate de 14 fitxers — 18/10/2026
+
+**SUPERADA PER aquesta evidència la frase anterior «self-test 14 no executat».** S'ha copiat exactament el blob Git `1269e44c3b5465e093460cd275389677ccab4039` a un directori aïllat i `git hash-object` l'ha confirmat. PHP 8.4.24: `php -l` PASS, `--self-test` **6/6 PASS**. S'han executat també dues fixtures sintètiques: 14 fonts fictícies sense entrades al manifest → `NO_GO_MANIFEST`, exit 3; el mateix manifest amb 14 entrades → `STATIC_CANDIDATE_REQUIRES_RUNTIME`, exit 0. Cap de les dues no posa `production_authorized=true`.
+
+[Evidència nativa del gate 14](../../05-proves-i-evidencies/UC-002/2026-10-18-release-gate-14-local.log). Aquest resultat **no** substitueix l'execució del builder #976 ni cap prova d'entorn, MySQL, HMAC, SMTP o deploy. El manifest compartit continua inalterat.
