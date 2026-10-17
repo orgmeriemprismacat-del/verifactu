@@ -6,6 +6,10 @@ on:
       - "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php"
       - "sif/src/Service/InvoiceBeforePayment**"
       - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
+      - "sif/src/Repository/InvoiceRepository.php"
+      - "sif/src/Aeat/FiscalMapper.php"
+      - "sif/tests/run-uc069-aeat-unicode-no-mbstring.php"
       - "sif/tests/run-uc069-trace-unicode-no-mbstring.php"
       - "sif/public/api/factures/before-payment.php"
       - "sif/tests/run-uc069-sif-http-gate-no-db.php"
@@ -54,6 +58,9 @@ jobs:
             sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php \
             sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php \
             sif/src/Service/InvoiceBeforePaymentService.php \
+            sif/src/Service/InternalApiAuthenticator.php \
+            sif/src/Repository/InvoiceRepository.php \
+            sif/src/Aeat/FiscalMapper.php \
             sif/public/api/factures/before-payment.php \
             intranet/SifInternalApiClient.php \
             intranet/SifUc004IssueCommand.php \
@@ -86,6 +93,7 @@ jobs:
           php -n sif/tests/run-uc069-http-validator-unit-no-db.php
           php -n sif/tests/run-uc069-sif-http-consent-no-db.php
           php -n sif/tests/run-uc069-trace-unicode-no-mbstring.php
+          php -n sif/tests/run-uc069-aeat-unicode-no-mbstring.php
           php sif/tests/run-uc069-confirmation-no-db.php
           php sif/tests/run-uc069-persistence-no-db.php
           php -n sif/tests/run-uc069-issue-gate-no-db.php
