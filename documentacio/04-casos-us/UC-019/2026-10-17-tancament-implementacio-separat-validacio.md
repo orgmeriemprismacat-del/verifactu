@@ -16,8 +16,8 @@ Aquest és un canvi de **criteri d'informe**, no una aprovació fiscal, canvi co
 
 ### Correccions de codi trobades després de compondre la branca
 
-- `sif/src/Service/PrismaStudentCourseCheckoutService.php`, blob actual `78a4ad0ff1061105254f8146266be6dcbaf1d007`: `ANY` sempre escapada com a columna SQL al SELECT d'AP i `DS_ORDER` del caller intern tipat, sense `trim()` i amb el mateix patró Redsys que el productor públic. Abans del canvi, la protecció estricta del `RedsysCoursePaymentIntentService` no cobria necessàriament els callers directes. Dues correccions de codi, no pas d'entorn.
-- `sif/tests/uc019-integration-code-ownership.test.cjs`, blob `155207bfa38a4f0c3b83b7f3ae35bf1d2ee293a3`: dues regressions afegides. Verificació estàtica del text GitHub exacte **5 PASS/0 FAIL** (quotes SQL, valors raw, regex i test); no inventar una execució de la suite Node/PHP sencera.
+- `sif/src/Service/PrismaStudentCourseCheckoutService.php`, blob actual `b9d6f71770e36272ddc2b60cf04f6cc3d9fb78b6`: `ANY` escapada com a columna SQL al SELECT d'AP. Per a la **nova denegació USOC**, el caller intern conserva els bytes exactes de `DS_ORDER`, sense `trim()` i amb el patró Redsys del productor públic. Per a **UC-020/AP ordinària**, preserva el comportament heretat i les proves d'integració que fan servir ordres sintètiques `UC020ORDER...`: no s'ha modificat aquesta altra UC.
+- `sif/tests/uc019-integration-code-ownership.test.cjs`, blob `fb1614c96a1853a6f6d2c7695c80475b815b03d2`: dues regressions afegides. Verificació estàtica del text GitHub exacte **5 PASS/0 FAIL** (quotes SQL, valors raw, regex i test); no inventar una execució de la suite Node/PHP sencera.
 
 ### Evidència de codi vs validació ajornada
 
