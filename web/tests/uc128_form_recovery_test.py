@@ -271,6 +271,18 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                 check(invalid['status'] == 422 and not invalid_form.get(nonce_field)
                       and invalid_form.get('billing_' + field) == '\u00a0\u00a0',
                       f'{variant}: Unicode whitespace cannot satisfy {field}')
+            # Confirmed recipient fields reject embedded bidi/zero-width
+            # controls even if they contain other visible letters.
+            for mixed_format in ['Bar\u200bcelona', 'Bar\u202ecelona']:
+                for field in ('province', 'name'):
+                    malformed = dict(recovered, billing_province='Barcelona')
+                    malformed['billing_' + field] = mixed_format
+                    invalid, invalid_fields = render(
+                        variant, malformed, initial['session'])
+                    check(invalid['status'] == 422
+                          and not invalid_fields.get(nonce_field)
+                          and invalid_fields.get('billing_' + field) == mixed_format,
+                          f'{variant}: embedded Cf {field} stays editable, no nonce')
             # Exercise exact PHP templates, not just the pure validators:
             # invisible-only Unicode cannot yield a payment nonce.
             for invisible in ['\u200b', '\u202e', '\ufeff']:
@@ -426,7 +438,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                           and checked_fields.get('billing_' + field) == text,
                           f'{variant}: invalid Unicode {field} length is editable, no nonce')
 
-    print(f'UC128 PHP template recovery: {assertions}/259 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/275 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
