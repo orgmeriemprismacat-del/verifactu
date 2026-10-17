@@ -34,6 +34,15 @@ final class PackPaymentGate
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         $idpag = (int) $idpagRaw;
+        // The PAY browser sends plain text. Do not turn PHP array-valued
+        // money/identity fields into "Array" or query members for a malformed
+        // checkout. The actual prices still come exclusively from SIF/WEB.
+        $submittedAmount = $post['importPagare'] ?? null;
+        $submittedDocument = $post['dni'] ?? null;
+        if (!is_string($submittedAmount) || strlen($submittedAmount) > 64
+            || !is_string($submittedDocument) || strlen($submittedDocument) > 128) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE', 409);
+        }
 
         $stmt = $db->prepare(
             "SELECT i.ID, i.IDPAG, i.ANY, i.MES, i.CURS, i.NOM, i.COGNOMS, i.DNI,
