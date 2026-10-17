@@ -77,6 +77,7 @@ const check = [
   ['zero-net coupons refused by server before UC107 STARTED, IDPAG and SMTP',
     price.includes('public static function assertPayablePromotionalEnrollment(')
       && price.includes("throw new RuntimeException('COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED')")
+      && price.includes("throw new RuntimeException('COURSE_PROMOTION_NO_EFFECTIVE_DISCOUNT')")
       && price.includes('self::assertPayablePromotionalEnrollment($promotion);')
       && price.indexOf('self::assertPayablePromotionalEnrollment($promotion);')
         < price.indexOf("['observation_note'] = self::uniquePromotionNote(")
@@ -88,7 +89,7 @@ const check = [
       && price.indexOf('CourseRegistrationPromotionGuard::assertCourseTransactionalEngine($db);')
         < price.indexOf("['observation_note'] = self::uniquePromotionNote(")],
   ['both new fail-closed PHP suites are wired in the offline runner',
-    pureRunner.includes("'uc020d_zero_net_checkout_gate_pure_test.php' => 16")
+    pureRunner.includes("'uc020d_zero_net_checkout_gate_pure_test.php' => 22")
       && pureRunner.includes("'uc020d_course_engine_preflight_pure_test.php' => 19")],
   ['WEB reports zero-net or nontransactional engine without unsafe browser retry',
     writer.includes("if ($reason === 'COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED')")
