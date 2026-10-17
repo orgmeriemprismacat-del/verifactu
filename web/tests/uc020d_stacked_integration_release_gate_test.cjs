@@ -2,14 +2,18 @@
 // Deterministic offline fixtures for the read-only cross-PR integration gate.
 // This tests metadata/source wiring, NOT claim or invoice execution.
 const assert = require('node:assert/strict');
-const { inspect, run, required, manifestRuntime } =
+const { inspect, run, required, manifestRuntime, mainBaselineRuntime } =
   require('./uc020d_stacked_integration_release_gate.cjs');
 let checks = 0;
 function check(value, label) {
   assert.ok(value, label);
   ++checks;
 }
-const manifest = entries => JSON.stringify({ webFiles: [], webRuntimeFiles: entries });
+const manifest = entries => JSON.stringify({
+  sifFiles: mainBaselineRuntime.sifFiles,
+  webFiles: [],
+  webRuntimeFiles: [...entries, ...mainBaselineRuntime.webRuntimeFiles],
+});
 const integrated = {
   'web/ajax/enviarInscripcio.php':
     '$connexio->beginTransaction();\n'
@@ -30,6 +34,10 @@ for (const group of Object.values(required)) {
     if (!Object.hasOwn(integrated, file)) integrated[file] = 'source placeholder';
   }
 }
+for (const [section, paths] of Object.entries(mainBaselineRuntime)) {
+  const prefix = section === 'sifFiles' ? 'sif/' : 'web/';
+  for (const p of paths) integrated[prefix + p] = 'already integrated on main';
+}
 function audit(files) {
   return inspect(p => files[p] ?? null, p => Object.hasOwn(files, p));
 }
@@ -44,6 +52,19 @@ delete gone['web/inc/CourseTemporalStackedEvidence.php'];
 check(!audit(gone).code_ready, 'required immutable source missing blocks');
 check(audit(gone).missing_sources.some(s => s.includes('CourseTemporalStackedEvidence')),
   'missing source identified by exact path');
+const missingMainFile = { ...integrated };
+delete missingMainFile['web/' + mainBaselineRuntime.webRuntimeFiles[0]];
+check(audit(missingMainFile).blockers.some(s => s.startsWith('MAIN_RUNTIME_NOT_RECONCILED:')),
+  'main runtime source absent from staging is blocked');
+const missingMainManifest = { ...integrated,
+  'sif/config/pay-domain-deployment.json': JSON.stringify({
+    sifFiles: mainBaselineRuntime.sifFiles.slice(1),
+    webFiles: [],
+    webRuntimeFiles: [...manifestRuntime, ...mainBaselineRuntime.webRuntimeFiles],
+  }),
+};
+check(!audit(missingMainManifest).code_ready,
+  'already-integrated SIF dependency cannot disappear from staged manifest');
 const noAtomic = { ...integrated,
   'web/ajax/enviarInscripcio.php': '$connexio->beginTransaction();\n'
     + 'CourseRegistrationPromotionGuard::claimUnique(\n'
