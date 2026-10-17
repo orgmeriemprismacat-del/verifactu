@@ -119,3 +119,11 @@ L'evidència anterior de **67/67 proves noves** i **26/26 checks del contracte c
 **Acció sobre el workflow, sense executar entorn:** `.github/workflows/uc020d-forwardport-pure.yml@a4ac1cc0f081205df563a9905eabbd3170c058ca` inclou nous triggers i lints de `CoursePromotionMailDescription`, el template i les proves promocionals. GitHub Actions continua sense passos executats als runs inspeccionats (`steps=[]`); no declarar CI verd ni regressió funcional fins que un runner completi passos reals.
 
 **Límits vigents:** el runner versionat **225 esperats / NO EXECUTAT íntegrament**; MySQL 8, concurrència i rollback real; navegador/auth, SMTP sink, PAY/Redsys/SIF/AEAT, DDL i paquet físic continuen **NO EXECUTATS**. Cap merge, flags ni desplegament.
+
+## Addenda — gate de dependències exactes i 95 comprovacions V8 (17/10/2026)
+
+**SUPERADA PARCIALMENT PER aquesta addenda** la cifra anterior `92/92`: s'han afegit 3 asserts de packaging al `uc020d_release_dependency_contract_test.cjs@50b58f47d4ce3a9e6444e9d33fac3496babd9b40` i s'han executat amb lectures simulades dels fitxers GitHub; **10/10 PASS**. El gate staged `uc020d_release_staged_dependencies_gate.cjs@cb4ff5dcbd451a02f74f0144a638baeb14456fe2` conserva **5/5 PASS** i incorpora dos paths imprescindibles. La comprovació directa dels 12 paths sobre GitHub, inclosos helper i template, és **12/12 existents i declarats una vegada**, manifest `d82b74382c824fe5681e01c259473331112f9501` (900 SIF + 124 WEB + 653 WEB runtime).
+
+**Recompte de proves estructurals de sis CJS versionats, per script:** main-forwardport 26/26, transacció 16/16, tarifa 26/26, MEETING 12/12, paquet 10/10, staged gate pur 5/5 = **95/95 PASS V8 aïllats**. Els quatre primers conserven SHA exactes verificats i no han canviat amb aquest increment; els dos últims s'han tornat a executar després del canvi. **No és** Node sobre checkout físic, MySQL o constructor FTP.
+
+**Estat independent:** les 131 proves PHP acotades del punt anterior segueixen acreditades; el runner de 225 **NO EXECUTAT íntegrament**; MySQL, HTTP, SMTP, Redsys, lector fiscal, QR/PDF, AEAT i hosting NO EXECUTATS. Workflow i manifest preparats; GO de publicació encara pendent.
