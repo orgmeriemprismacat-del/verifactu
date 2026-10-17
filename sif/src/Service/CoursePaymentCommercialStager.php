@@ -162,7 +162,8 @@ final class CoursePaymentCommercialStager
             $courseCode,
             $edition,
             $requestedAmount,
-            $priceSnapshot
+            $priceSnapshot,
+            $taxSnapshot
         );
 
         if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
@@ -286,7 +287,18 @@ final class CoursePaymentCommercialStager
                 || (string) $existing['PRODUCT_CODE'] !== $courseCode
                 || (string) $existing['PRODUCT_EDITION'] !== $edition
                 || (string) $existing['PARTICIPANT_PARTY_KEY'] !== $partyKey
+                || (string) ($existing['DESCRIPTION'] ?? '') !== $courseTitle
+                || !$this->moneyEquals($existing['QUANTITY'] ?? null, '1.00')
+                || !$this->moneyEquals($existing['UNIT_PRICE'] ?? null, $amount)
+                || !$this->moneyEquals($existing['GROSS_AMOUNT'] ?? null, $amount)
+                || !$this->moneyEquals($existing['DISCOUNT_AMOUNT'] ?? null, '0.00')
                 || !$this->moneyEquals($existing['NET_AMOUNT'] ?? null, $amount)
+                || (string) ($existing['TAX_REGIME'] ?? '') !== 'EXEMPT'
+                || !$this->moneyEquals($existing['TAX_RATE'] ?? null, '0.00')
+                || !$this->moneyEquals($existing['TAX_AMOUNT'] ?? null, '0.00')
+                || (string) ($existing['EXEMPTION_OR_NON_SUBJECT_REASON'] ?? '') !== 'E1'
+                || $this->canonicalJson((string) ($existing['SNAPSHOT_JSON'] ?? ''))
+                    !== $this->canonicalJson($priceSnapshot)
                 || (string) $existing['PRICE_RULE_VERSION'] !== 'legacy-pending-balance-v1'
             ) {
                 throw SifException::conflict(
@@ -332,7 +344,8 @@ final class CoursePaymentCommercialStager
         string $courseCode,
         string $edition,
         string $amount,
-        string $priceSnapshot
+        string $priceSnapshot,
+        string $taxSnapshot
     ): void {
         if ((string) ($operation['SOURCE_TYPE'] ?? '') !== 'CURS_PAYMENT'
             || (string) ($operation['SOURCE_ID'] ?? '') !== $sourceId
@@ -345,6 +358,8 @@ final class CoursePaymentCommercialStager
             || !$this->moneyEquals($operation['DISCOUNT_AMOUNT'] ?? null, '0.00')
             || $this->canonicalJson((string) ($operation['PRICE_SNAPSHOT_JSON'] ?? ''))
                 !== $this->canonicalJson($priceSnapshot)
+            || $this->canonicalJson((string) ($operation['TAX_SNAPSHOT_JSON'] ?? ''))
+                !== $this->canonicalJson($taxSnapshot)
         ) {
             throw SifException::conflict(
                 'Course payment commercial operation conflicts with the authoritative pending state'
