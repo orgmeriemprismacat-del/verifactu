@@ -85,6 +85,13 @@ final class CommercialEntitlementRepository
         }
 
         $expectedUnclaimed = self::unclaimedGiftHolderKey($codeHash);
+        $canonicalCodeHash = strtolower(trim($codeHash));
+        // A stale or mismatched entitlement snapshot must not claim a gift
+        // with a different immutable code, even when its legacy holder key
+        // happens to match. This is separate from holder authorization.
+        if (!hash_equals($canonicalCodeHash, strtolower((string) ($entitlement['CODE_HASH'] ?? '')))) {
+            throw SifException::conflict('Gift entitlement code changed before claim');
+        }
         $status = strtoupper((string) ($entitlement['STATUS'] ?? ''));
         if ($current !== $expectedUnclaimed
             || !in_array($status, ['ISSUED', 'ACTIVE'], true)
@@ -104,6 +111,8 @@ final class CommercialEntitlementRepository
              WHERE UUID_ENTITLEMENT = ?
                AND HOLDER_PARTY_KEY = ?
                AND STATUS = ?
+               AND CODE_HASH = ?
+               AND ENTITLEMENT_TYPE = 'GIFT'
                AND (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())'
         );
         $statement->execute([
@@ -111,6 +120,7 @@ final class CommercialEntitlementRepository
             (string) $entitlement['UUID_ENTITLEMENT'],
             $expectedUnclaimed,
             $status,
+            $canonicalCodeHash,
         ]);
         if ($statement->rowCount() !== 1) {
             throw SifException::conflict('Gift holder changed concurrently');
