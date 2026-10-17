@@ -1,0 +1,22 @@
+# UC-111 A111-01 — Reconciliació selectiva de PR #1109 (18/10/2026)
+
+**Main revisat:** `055e37d75ff5981290f998a5560f0a9eaeb0a670`, arbre `fae4e2dcb34cc0ab80114215ecdd69e0aa6edf77`. Canvi respecte al tall anterior `6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`: dos commits de UC-051, sense canvi al productor WEB JASOM. Codi WEB actual `web/ajax/enviarInscripcio.php` blob `1268f890a1018eb9e694fc6420eb4a186c57c9d9`.
+
+**Font preservada:** PR #1109 HEAD `5590f675a666a05debc7dee6cb993d66aa9e2190`, arxivada a `archive/uc111-pr1109-before-reconcile-5590f67-20261018`. Aquesta reconciliació crea un commit nou sobre main sense merge ni copiar original/codi-drive. Decisions i governança: AGENTS, DEC-GOV-2026-10-11-01, DEC-USOC-JASOM-SALDOS-2026-10-15-01. Regla econòmica sense canvis.
+
+## Lot d'integració de codi
+
+- **WEB productor adaptat**: en `web/ajax/enviarInscripcio.php`, introduïts únicament els set deltes A111-01 del candidat #1109 sobre el fitxer actual de main. Comprovats punts únics: imports del helper/outbox; condició JASOM; preflight InnoDB abans d'UC107/IDPAG/SMTP; validació d'un únic `recent_titulat` i intent en replays; `recent_titulat(VALIDAT=0)` i `web_sif_integration_outbox` dins de la mateixa transacció WEB; eliminació d'INSERT post-COMMIT amb bind double; missatge d'error sanejat UC111. No es toquen funcions de preu, promocions acumulables, snapshots temporals/stacked, USOC o mutex UC107 existents.
+- **Fitxers nous preservats**: vuit classes `web/inc/Uc111Jasom*.php`, dos diagnòstics SELECT, nou proves WEB offline i els dos dossiers de PR #1109 amb els seus blobs originals; provenen de l'HEAD arxivat i no substitueixen fitxers més moderns de main.
+- **Frontera de comunicació**: el coordinador d'outbox té flag OFF i no fa crida PAY ni genera identificadors autoritatius. Fa inspect→resolve verificat→claim CAS→reinspect/re-resolve→stageCommitted HMAC client de **#1018**→ACK, o REVIEW_REQUIRED davant de timeout/resultat incert. No és un segon emissor fiscal. Sense endpoint cron per defecte.
+- **Persistència**: `web.inscripcions`, `web.recent_titulat`, `web.uc107_enrollment_receipt`, `web.web_sif_integration_outbox`. Exigeix InnoDB/UNIQUE i connexió transaccional única; no aplica DDL. `web_sif_integration_outbox` és font d'intent, **no** prova de dades fiscals.
+- **No implementat i no inventat:** resolució fiable d'identitat personal i snapshot fiscal aprovat (`Uc111JasomStageTrustedContextSource` és interfície sense un adaptador productiu autoritzat), worker CLI real que invoqui coordinador i desplegament/activació de #1018. Aquests punts són **dependències de codi real**, a més de config/BD; no es classifiquen com a simples proves pendents. El contracte no permet deduir persona de DNI o del formulari.
+- **PR propietàries**: #1018 per API/transport PAY, #878 per quarantena upload, #965/#1044 per evidència privada, #915 per Secretaria. No copiar els seus fitxers ni activar flags.
+
+## Validacions del lot
+
+**Revisió estàtica i comparació Git:** aplicats els set deltes amb ancoratges d'aparició única sobre el blob de main `1268f890…`; comprovada retenció de CourseTemporalStackedSnapshotEnrollment, Uc019AffiliateEnrollmentPriceFreeze i Uc107EnrollmentWriteScope, absència d'INSERT post-COMMIT, unicitat de l'insert i de l'outbox. No s'han sobreescrit fitxers existents de main: els nous 21 paths de #1109 estaven absents del tall revisat.
+
+**NO EXECUTAT en aquesta reconciliació:** PHP lint de l'arxiu gran adaptat, runners #1109 sobre aquest nou HEAD, MySQL InnoDB i locks de dues sessions, POST HTTP, SMTP, HMAC, Firefox/Chrome, Redsys, AEAT, DDL o E2E. Els PASS offline descrits al dossier #1109 són històrics del seu HEAD anterior, no s'atribueixen a aquest commit. Executar la prova estructural `php web/tests/uc111_jasom_stage_outbox_wiring.php` sobre un checkout del nou HEAD abans de GO, i les proves sense BD amb `php -n` com indiquen els propis fitxers.
+
+**Estats**: DOCUMENTAT/IMPLEMENTAT EN BRANCA (alta JASOM i outbox); PROVAT només comprovació estàtica d'aquesta reconciliació; VERIFICAT hosting = no; DESPLEGAT = no; **UC-111 NO acabada**. No merge, migracions, FTP o flags.

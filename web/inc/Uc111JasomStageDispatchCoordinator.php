@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__.'/Uc111JasomStageTrustedContextSource.php';
+require_once __DIR__.'/Uc111JasomStageTrustedContext.php';
+// Production loads the actual #1109 source inspector and CAS transitions.
+// Isolated unit tests may predeclare synthetic doubles without touching DB.
+if (!class_exists('Uc111JasomStageOutboxDelivery', false)) {
+    require_once __DIR__.'/Uc111JasomStageOutboxDelivery.php';
+}
+if (!class_exists('Uc111JasomStageSourceInspector', false)) {
+    require_once __DIR__.'/Uc111JasomStageSourceInspector.php';
+}
+
+/**
+ * Backend-only orchestration for #1109 outbox and #1018 HMAC client.
+ * No built-in identity/fiscal resolver or default scheduled/HTTP entrypoint.
+ * Requires an approved context source and an explicit one-shot CLI opt-in.
+ */
+final class Uc111JasomStageDispatchCoordinator
+{
+    public function __construct(
+        private Uc111JasomStageTrustedContextSource $source,
+        private object $client
+    ) {
+        if (!is_callable([$client, 'stageCommitted'])) {
+            throw new InvalidArgumentException('UC111_STAGE_TRANSPORT_CONTRACT_REQUIRED');
+        }
+    }
+
+    /**
+     * @return array{ok:bool,stage_status:string} No UUIDs/person identifiers.
+     */
+    public function dispatch(mysqli $webDb, int $idInsc): array
+    {
+        if (PHP_SAPI !== 'cli'
+            || getenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED') !== '1'
+            || getenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED') !== '1') {
+            throw new RuntimeException('UC111_STAGE_DISPATCH_DISABLED',503);
+        }
+        // Runtime integration MUST supply a fresh, dedicated non-pooled WEB
+        // connection with no explicit business transaction. mysqli does not
+        // expose a reliable portable inTransaction() property to test here.
+        // The consumer must NOT create a receipt, invoice, person or fiscal
+        // payload; these are fully persisted/approved prerequisites.
+        $first=Uc111JasomStageSourceInspector::inspect($webDb,$idInsc);
+        $raw=$this->source->resolve($webDb,$idInsc,$first['idpag'],$first['fingerprint']);
+        $context=Uc111JasomStageTrustedContext::validate(
+            $raw,$idInsc,$first['idpag'],$first['fingerprint']
+        );
+        // Resolve-before-claim: no network and no claim without authorization.
+        $token=Uc111JasomStageOutboxDelivery::claim($webDb,$idInsc);
+        try {
+            $second=Uc111JasomStageSourceInspector::inspect($webDb,$idInsc,'PROCESSING',$token);
+            if ($second!==$first) {
+                throw new RuntimeException('UC111_STAGE_SOURCE_CHANGED');
+            }
+            // Identity and fiscal authority may have been revoked or edited
+            // between resolver read and claim; require an identical second
+            // independently verified view before sending any PAY traffic.
+            $rechecked=$this->source->resolve($webDb,$idInsc,$second['idpag'],$second['fingerprint']);
+            $checked=Uc111JasomStageTrustedContext::validate(
+                $rechecked,$idInsc,$second['idpag'],$second['fingerprint']
+            );
+            if (!hash_equals($context['seal'],$checked['seal'])) {
+                throw new RuntimeException('UC111_STAGE_TRUSTED_CONTEXT_CHANGED');
+            }
+        } catch (Throwable $failure) {
+            $this->review($webDb,$idInsc,$token,'SOURCE_CHANGED');
+            throw new RuntimeException('UC111_STAGE_REVIEW_REQUIRED',503);
+        }
+        try {
+            // Existing #1018 HTTPS+HMAC client: only AFTER WEB commit/claim.
+            $operation=$this->client->stageCommitted(
+                $idInsc,$checked['party_key'],$checked['price']
+            );
+        } catch (Throwable $failure) {
+            // A timeout or transport exception cannot prove PAY did nothing.
+            $this->review($webDb,$idInsc,$token,'NETWORK_OUTCOME_UNKNOWN');
+            throw new RuntimeException('UC111_STAGE_REVIEW_REQUIRED',503);
+        }
+        try {
+            if (!is_array($operation)) {
+                throw new RuntimeException('UC111_STAGE_REMOTE_RESULT_UNTRUSTED');
+            }
+            Uc111JasomStageOutboxDelivery::assertSuccessfulStageResult($operation);
+        } catch (Throwable $failure) {
+            $this->review($webDb,$idInsc,$token,'PAY_RESULT_UNTRUSTED');
+            throw new RuntimeException('UC111_STAGE_REVIEW_REQUIRED',503);
+        }
+        try {
+            Uc111JasomStageOutboxDelivery::acknowledge($webDb,$idInsc,$token,$operation);
+        } catch (Throwable $failure) {
+            // ACK might have committed before the connection failed. Do not
+            // claim a successful receipt or issue a second request.
+            $this->review($webDb,$idInsc,$token,'NETWORK_OUTCOME_UNKNOWN');
+            throw new RuntimeException('UC111_STAGE_REVIEW_REQUIRED',503);
+        }
+        return ['ok'=>true,'stage_status'=>'ACKNOWLEDGED'];
+    }
+
+    private function review(mysqli $db,int $id,string $token,string $reason): void
+    {
+        try { Uc111JasomStageOutboxDelivery::requireReview($db,$id,$token,$reason); }
+        catch (Throwable $ignored) { /* PROCESSING remains non-retryable. */ }
+    }
+}
