@@ -68,4 +68,4 @@ foreach ([
     $passed++;
     echo "PASS $label\n";
 }
-echo "UC117 GIFT MySQL runner safety: $passed/".(count($checks)+6)." denied as required (no DB).\n";
+echo "UC117 GIFT MySQL runner safety: $passed/".(count($checks)+6)." PASS (8 denials + 6 static, no DB).\n";
