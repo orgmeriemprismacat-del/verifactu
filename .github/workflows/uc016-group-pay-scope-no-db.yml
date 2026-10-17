@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'web/inc/GroupBillingScopeReader.php'
+      - 'web/inc/PrismaPayUrls.php'
       - 'web/inc/PayGroupReturnContext.php'
       - 'sif/config/pay-web-dependencies.json'
       - 'sif/scripts/build-pay-dev-overlay.cjs'
@@ -33,6 +34,7 @@ jobs:
       - name: Lint canonical PHP and tests
         run: |
           php -l web/inc/GroupBillingScopeReader.php
+          php -l web/inc/PrismaPayUrls.php
           php -l web/pagina_efectuar_pagament_grup_automatic.php
           php -l web/tests/uc016_group_scope_boundary_no_db.php
           php -n -l web/tests/uc016_group_scope_fake_mysqli_no_db.php
