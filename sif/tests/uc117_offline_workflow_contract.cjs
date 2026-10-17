@@ -21,6 +21,7 @@ const required = [
   'sif/tests/run-uc117-canonical-gift-fixture-no-db.php',
   'sif/tests/run-uc117-gift-issuer-replay-no-db.php',
   'sif/tests/run-uc117-gift-issue-replay-no-db.php',
+  'sif/tests/run-uc117-gift-issue-preview-no-db.php',
   'sif/tests/run-uc117-gift-mysql-gate-no-db.php',
   'sif/tests/run-uc117-gift-issue-pure-no-db.php',
 ];
