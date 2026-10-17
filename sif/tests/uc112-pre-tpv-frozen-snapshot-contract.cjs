@@ -153,6 +153,29 @@ function probe() {
       && stager.includes('Course enrollment price differs from frozen contract'));
   check('Real commercial stage/replay PDO simulator is part of 34-process offline gate',
     offlineSuite.includes("'sif/tests/run-uc112-course-staging-replay-fakepdo.php'"));
+  check('Legacy enrollment comma prices normalize without float coercion',
+    courseValidator.includes("str_replace(',', '.', trim((string) $legacyPrice))")
+      && stager.includes("str_replace(',', '.', trim((string) $legacyPrice))")
+      && courseValidator.includes('!is_string($legacyPrice) && !is_int($legacyPrice)')
+      && stager.includes('!is_string($legacyPrice) && !is_int($legacyPrice)'));
+  check('Commercial replay requires supported statuses and fixed classification',
+    stager.includes("'READY_FOR_PAYMENT', 'INTENT_CREATED'")
+      && stager.includes("($operation['OPERATION_TYPE'] ?? '') !== 'COURSE_PAYMENT'")
+      && stager.includes("($operation['CLASSIFICATION'] ?? '') !== 'BILLABLE'")
+      && stager.includes("'INSTALLMENT_PAYMENT_DUE' : 'COURSE_PAYMENT_DUE'"));
+  check('Commercial participant source provenance remains frozen on replay',
+    stager.includes("$existing['SNAPSHOT_JSON']")
+      && stager.includes("'source' => 'legacy_inscription'")
+      && stager.includes("'source_id' => $inscriptionId"));
+  check('Commercial line state and type cannot be recycled on replay',
+    stager.includes("($existing['STATUS'] ?? '') !== 'READY_FOR_PAYMENT'")
+      && stager.includes("($existing['LINE_TYPE'] ?? '') !== 'PRODUCT'")
+      && stager.includes("($existing['PARENT_UUID_LINE'] ?? null) !== null"));
+  check('Commercial tax and every frozen line value are compared on replay',
+    stager.includes("$operation['TAX_SNAPSHOT_JSON']")
+      && ['UNIT_PRICE', 'GROSS_AMOUNT', 'DISCOUNT_AMOUNT', 'NET_AMOUNT', 'TAX_RATE',
+        'TAX_AMOUNT', 'EXEMPTION_OR_NON_SUBJECT_REASON', 'SNAPSHOT_JSON'].every(
+          k => stager.includes("$existing['" + k + "']")));
   check('Course commercial staging rejects zero/overpaid amounts using exact cents',
     stager.includes('$requestedCents <= 0 || $contractCents <= 0')
       && stager.includes('$paidBeforeCents > $contractCents')
