@@ -1,3 +1,5 @@
+> **Continuació de codi 17/10/2026:** [07 · reús privat verificat, PDF EOF terminal i root separat de public](07-hardening-custodia-i-pdf-2026-10-17.md). Correccions publicades només a #928, regressions afegides i evidència aïllada separada de la CI. #876/#921/#923 continuen dependències. Sense merge, BD o desplegament.
+
 > **Addenda de codi UC-087 (17/10/2026):** [06 · XML segur al PDF fiscal immutable (UC087)](06-uc087-pdf-text-xml-immutable-2026-10-17.md). Implementació publicada en la PR propietària, amb proves focalitzades identificades i proves d'entorn separades. No equival a integració en `main` ni a permís d'IDOtro.
 
 > **Continuació tècnica 17/10/2026:** [06 · nou contracte PDF→custòdia offline, notificacions, dependències i proves](06-continuacio-proves-consolidades-2026-10-17.md). #928 continua DRAFT; les suites del nou workflow estan pendents d'execució efectiva a CI. L'històric inferior queda preservat.
