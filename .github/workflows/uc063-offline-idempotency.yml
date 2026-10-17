@@ -12,6 +12,7 @@ on:
       - "sif/scripts/preflight-redsys-course.php"
       - "sif/tests/run-uc063-course-intent-boundary-no-db.php"
       - "sif/tests/run-uc063-real-hmac-no-db.php"
+      - "sif/tests/run-uc063-course-intent-idpag-no-db.php"
       - "sif/tests/run-uc063-preflight-exact-tables-no-db.php"
       - "sif/tests/uc063-preflight-schema-no-db.test.cjs"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
@@ -84,6 +85,7 @@ jobs:
             sif/scripts/preflight-redsys-course.php \
             sif/tests/run-uc063-course-intent-boundary-no-db.php \
             sif/tests/run-uc063-real-hmac-no-db.php \
+            sif/tests/run-uc063-course-intent-idpag-no-db.php \
             sif/tests/run-uc063-preflight-exact-tables-no-db.php \
             sif/src/Repository/RedsysNotificationRepository.php \
             sif/src/Repository/RedsysCallbackQueueRepository.php \
@@ -123,6 +125,7 @@ jobs:
             php -d date.timezone="$timezone" sif/tests/run-uc063-signed-status-probe.php
             php -d date.timezone="$timezone" sif/tests/run-uc063-course-status-request-no-db.php
             php -d date.timezone="$timezone" sif/tests/run-uc063-real-hmac-no-db.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-course-intent-idpag-no-db.php
           done
           php sif/tests/run-uc063-course-status-boundary-no-db.php
           php sif/tests/run-uc063-course-intent-boundary-no-db.php
