@@ -53,6 +53,8 @@ on:
       - "intranet/tests/test-uc069-http-release-gate-no-db.php"
       - "intranet/SifUc004SessionContext.php"
       - "intranet/tests/test-uc069-session-context-no-db.php"
+      - "intranet/alumnes-genera-factura-abans-pagar.php"
+      - "intranet/tests/test-uc069-v2-asset-revision-no-db.php"
       - ".github/workflows/uc069-confirmation-pure.yml"
   workflow_dispatch:
 
@@ -109,6 +111,7 @@ jobs:
           php -l intranet/tests/test-uc069-http-release-gate-no-db.php
           php -l intranet/SifUc004SessionContext.php
           php -l intranet/tests/test-uc069-session-context-no-db.php
+          php -l intranet/tests/test-uc069-v2-asset-revision-no-db.php
       - name: UC-069 pure fiscal acceptance
         run: php sif/tests/run-uc069-confirmation-no-db.php
       - name: UC-087 legacy ES compatibility and operator replacement require installed guard
@@ -155,6 +158,8 @@ jobs:
         run: node intranet/tests/test-uc069-preview-boundary.cjs
       - name: UC-069 asynchronous preview runtime seams
         run: node intranet/tests/test-uc069-preview-runtime.cjs
+      - name: UC-069 V2 fiscal JS cache revision
+        run: php -n intranet/tests/test-uc069-v2-asset-revision-no-db.php
       - name: UC-069 typed legacy session identity and no arbitrary wakeup
         run: php -n intranet/tests/test-uc069-session-context-no-db.php
       - name: UC-069 six HTTP routes stay fail-closed until authorized cutover
