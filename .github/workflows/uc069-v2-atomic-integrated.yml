@@ -6,6 +6,8 @@ on:
       - "sif/src/Service/InvoiceBeforePayment*.php"
       - "sif/src/Repository/InvoiceBeforePayment*.php"
       - "sif/public/api/factures/before-payment.php"
+      - "sif/scripts/preflight-invoice-before-payment-from-legacy.php"
+      - "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
       - "sif/tests/run-uc069-*.php"
       - "intranet/SifInternalApiClient.php"
       - "intranet/SifUc004*.php"
@@ -45,6 +47,9 @@ jobs:
           set -euo pipefail
           for path in \
             sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php \
+            sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php \
+            sif/scripts/preflight-invoice-before-payment-from-legacy.php \
+            sif/tests/run-uc069-evidence-schema-preflight-no-db.php \
             sif/tests/run-uc069-v1-v2-declarations-no-db.php \
             sif/tests/run-uc069-v1-proxy-to-sif-no-db.php \
             sif/src/Service/InvoiceBeforePaymentProvinceInput.php \
@@ -96,6 +101,7 @@ jobs:
           php sif/tests/run-uc069-sif-http-consent-no-db.php
           php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php
           php -n sif/tests/run-uc069-v1-proxy-to-sif-no-db.php
+          php sif/tests/run-uc069-evidence-schema-preflight-no-db.php
           php sif/tests/run-uc069-sapi-consent-no-db.php
           php sif/tests/run-uc069-issue-gate-no-db.php
           php sif/tests/run-uc069-confirmation-no-db.php
