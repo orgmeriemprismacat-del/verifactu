@@ -77,6 +77,10 @@ final class CourseBillingConfirmationPolicy
         $payerCharacters = preg_match_all('/./us', $payerName);
         if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
             || preg_match('/[^\p{Z}\p{C}]/u', $payerName) !== 1
+            // Embedded bidi/zero-width controls and XML noncharacters are
+            // unsafe even if other visible letters are present.
+            || preg_match('/\p{Cf}/u', $payerName) === 1
+            || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $payerName) !== 1
             || preg_match('/[\x00-\x1F\x7F<>]/', $payerName)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $payerDocument)) {
             throw SifException::validation('Invalid UC014 declared payer');
