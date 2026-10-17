@@ -34,27 +34,35 @@ final class Uc117GiftFixturePdo extends PDO
     }
     public function prepare(string $query, array $options=[]): PDOStatement|false
     {
-        if (!$this->active || !str_starts_with(ltrim($query),'INSERT INTO commercial_entitlement_event')) {
-            throw new LogicException('Unexpected or untransactional fixture SQL');
+        if (str_starts_with(ltrim($query), 'INSERT INTO commercial_entitlement_event')) {
+            if (!$this->active) throw new LogicException('Untransactional fixture INSERT');
+            return new Uc117GiftFixtureStmt($this, 'insert');
         }
-        return new Uc117GiftFixtureStmt($this);
+        if (preg_match("/^DELETE FROM commercial_entitlement_event\\s+WHERE ACTION = 'CLAIM' AND UUID_ENTITLEMENT = \\?$/D", trim($query))) {
+            return new Uc117GiftFixtureStmt($this, 'delete');
+        }
+        throw new LogicException('Fixture SQL not permitted');
     }
     public function exec(string $statement): int|false
     {
-        if (trim($statement) !== "DELETE FROM commercial_entitlement_event WHERE ACTION = 'CLAIM'") {
-            throw new LogicException('Dangerous fixture DML refused');
-        }
-        $old = count($this->events);
-        $this->events = array_values(array_filter($this->events,
-            static fn(array $event) => $event[2] !== 'CLAIM'));
-        return $old-count($this->events);
+        throw new LogicException('Never issue broad event deletions in UC117 fixtures');
     }
 }
 final class Uc117GiftFixtureStmt extends PDOStatement
 {
-    public function __construct(private Uc117GiftFixturePdo $db) {}
+    public function __construct(private Uc117GiftFixturePdo $db, private string $kind) {}
     public function execute(?array $params=null): bool
     {
+        if ($this->kind === 'delete') {
+            if (count($params ?? []) !== 1 || !is_string($params[0])) {
+                throw new LogicException('CLAIM reset requires one target entitlement');
+            }
+            $this->db->events = array_values(array_filter($this->db->events,
+                static fn(array $event): bool => !(
+                    $event[2] === 'CLAIM' && $event[1] === $params[0]
+                )));
+            return true;
+        }
         if (!$this->db->active || count($params ?? [])!==14) {
             throw new LogicException('Incomplete or untransactional appendEvent');
         }
@@ -101,9 +109,19 @@ $check($db->events[1][4]==='ACTIVE' && $db->events[1][5]==='ACTIVE'
     'CLAIM remains non-commercial and hashes holder without disclosure');
 $check($db->events[0][7]==='SYSTEM' && $db->events[1][7]==='SYSTEM',
     'synthetic events use issuer-compatible system actor');
-CanonicalGiftEventFixture::resetToUnclaimed($db);
-$check(count($db->events)===1 && $db->events[0][2]==='ISSUE',
-    'synthetic rewind only removes the CLAIM event');
+$db->events[] = array_replace($db->events[1], [1=>'00000000-0000-4000-8000-000000000099']);
+CanonicalGiftEventFixture::resetToUnclaimed($db,$id);
+$check(count($db->events)===2 && $db->events[0][2]==='ISSUE'
+    && $db->events[1][2]==='CLAIM'
+    && $db->events[1][1]==='00000000-0000-4000-8000-000000000099',
+    'scoped synthetic rewind preserves unrelated GIFT claims');
+try {
+    CanonicalGiftEventFixture::resetToUnclaimed($db, 'bad-uuid');
+    throw new RuntimeException('Invalid fixture UUID accepted');
+} catch (InvalidArgumentException $error) {
+    $check($error->getMessage()==='UC117_TEST_ENTITLEMENT_UUID_INVALID',
+        'synthetic rewind rejects invalid entitlement IDs');
+}
 
 $db->events=[]; $db->failAt=2;
 try {
