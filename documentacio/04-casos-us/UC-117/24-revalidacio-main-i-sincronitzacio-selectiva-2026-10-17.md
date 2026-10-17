@@ -74,3 +74,10 @@ Les **50 rutes només de candidata** continuen sense promocionar a main: depend�
 - **PENDENT VALIDACIÓ FISCAL:** compensacions, taxes, rectificatives/cancel·lacions de saldo/drets, reconciliació de pagaments. **PENDENT D'ENTORN:** MySQL InnoDB, migracions/grants/versionat, configuració WEB↔PAY, flags econòmics OFF, sandbox Redsys/AEAT i evidències de notificació.
 
 **Conclusió:** codi GIFT i proves **consolidats dins #1113** però **NO INTEGRATS a main**, UC020c-d integrada amb verificació final pendent, UC117 global **PARCIAL / NO-GO**. Aquest document **SUPERA PARCIALMENT** els tall de SHA/fitxers i manifests dels dossiers 21–23, sense invalidar les proves històriques que identifiquen els seus blobs.
+
+
+## 6. Proves PHP natives d'aquest mateix lot (afegides després del primer commit)
+
+**PASS executat localment amb PHP CLI 8.4.24, fitxers reconstruïts amb Git blob verificat `git hash-object`:** 31/31 comprovacions de `web/tests/uc117_personal_promotion_preview_test.php` (`php -n`) i 22/22 de `sif/tests/run-uc117-gift-transition-guard-no-db.php` (`php`, amb PDO). **Total nou d'aquesta auditoria: 53 PASS / 0 FAIL d'assertions.** Sis fitxers/font amb SHA idèntic a la PR i sis `php -l` PASS. Evidència de [comandes, blobs i limitacions](../../05-proves-i-evidencies/UC-117/2026-10-17-php-native-blobs-53-pass.json).
+
+L'intent inicial `php -n` per al test GIFT no va arrencar perquè aquest mode deshabilita PDO; repetit amb PHP CLI normal, **22/22 PASS**. No classificar aquest error de configuració com a defecte del guard. No s'ha executat suite completa ni integració real MySQL/HTTP/SMTP/Redsys/PDF/AEAT, i el nombre de casos de prova del helper no és prova de completitud del cicle UC117. No altera els pendents funcionals ni el NO-GO.
