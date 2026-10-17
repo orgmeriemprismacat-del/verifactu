@@ -13,6 +13,9 @@ on:
       - 'sif/tests/run-uc112-promoted-blobs-no-db.cjs'
       - 'documentacio/05-proves-i-evidencies/UC-112/2026-10-17-owner976-promoted-source-provenance.json'
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/src/Service/RedsysGenericIntentSourceGuard.php'
+      - 'sif/public/api/redsys/intents/create.php'
+      - 'sif/tests/run-uc051-generic-intent-source-no-db.php'
       - 'sif/src/Repository/RedsysPaymentIntentRepository.php'
       - 'sif/tests/run-pay-main-manifest-parity-no-db.cjs'
       - '.github/workflows/uc112-pay-main-release-parity.yml'
@@ -45,6 +48,20 @@ jobs:
         run: |
           set -euo pipefail
           node web/tests/pay_domain_release_safety_test.cjs
+      - name: Set up PHP for original generic Redsys entrypoint regression
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo
+          coverage: none
+      - name: Enforce dedicated Redsys sources before creating bank intent (no DB)
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l sif/src/Service/RedsysGenericIntentSourceGuard.php
+          php -l sif/public/api/redsys/intents/create.php
+          php -l sif/tests/run-uc051-generic-intent-source-no-db.php
+          php sif/tests/run-uc051-generic-intent-source-no-db.php
       - name: Refresh main manifest for read-only comparison
         shell: bash
         run: git fetch --no-tags origin main:refs/remotes/origin/main
