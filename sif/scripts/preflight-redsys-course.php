@@ -99,6 +99,8 @@ $checks = [
     'redsys_payment_intent_table' => false,
     'redsys_notifications_table' => false,
     'redsys_callback_queue_table' => false,
+    'redsys_signed_callback_evidence_table' => false,
+    'redsys_verified_intent_retirement_table' => false,
     'callback_endpoint_present' => is_file(dirname(__DIR__) . '/public/api/redsys/callback.php'),
     'course_intent_endpoint_present' => is_file(dirname(__DIR__) . '/public/api/redsys/course-intent.php'),
     'course_status_endpoint_present' => is_file(dirname(__DIR__) . '/public/api/redsys/course-status.php'),
@@ -121,6 +123,8 @@ try {
     $checks['redsys_payment_intent_table'] = tableExists($sifDb, 'redsys_payment_intent');
     $checks['redsys_notifications_table'] = tableExists($sifDb, 'redsys_notifications');
     $checks['redsys_callback_queue_table'] = tableExists($sifDb, 'redsys_callback_queue');
+    $checks['redsys_signed_callback_evidence_table'] = tableExists($sifDb, 'redsys_signed_callback_evidence');
+    $checks['redsys_verified_intent_retirement_table'] = tableExists($sifDb, 'redsys_verified_intent_retirement');
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $sifDb,
         'SELECT COUNT(*) FROM fiscal_chain_state WHERE ID = 1'
