@@ -112,7 +112,8 @@
       "stdout_sha256": "b9846efd8a9702697b201abad1dd2cb6680616551a63dc6129d7a6095b1e7138",
       "coverage": "Insert once, replay same source, JSON order equivalence, changed stored/source email, name, NIF, course/edition, amount and original inscription id.",
       "limit": "Real byte-identical ensureParticipant method in isolated stager with stubbed repository/PDO/helpers; not full repository."
-    }
+    },
+    "accounting": "Native counters are separate execution sets and overlap on moneyToCents. Do not sum them as unique test cases or count prepared suites as PASS."
   },
   "prepared_but_not_executed": [
     "Current complete 83-example CURS validator PHP suite and 10,100 cent matrix on complete production class",
@@ -133,5 +134,18 @@
     "sif/src/Service/CourseIntentSnapshotValidator.php": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
     "sif/tests/run-uc112-course-staging-replay-fakepdo.php": "2f5fda65454247a1657b3e359a79da63f3c3ef84"
   },
-  "limits_updated": "Global CURS unit runners and fake-PDO integration remain unexecuted as complete files. Offline native tests are verified method-level only. No MySQL, bank, AEAT or seat policy execution."
+  "limits_updated": "Global CURS unit runners and fake-PDO integration remain unexecuted as complete files. Offline native tests are verified method-level only. No MySQL, bank, AEAT or seat policy execution.",
+  "current_source_contracts": {
+    "examined_files": 7,
+    "pass": 24,
+    "fail": 0,
+    "scope": "Independent read-only assertions over exact GitHub source blobs for staging transaction, active intent status, confirmed UUID_PAYMENT, commercial snapshot, participant email and regression wiring; not executed PHP/Node on full checkout"
+  },
+  "unexecuted_complete_runners": {
+    "validator_example_cases": 83,
+    "negative_stager_example_cases": 39,
+    "positive_fakepdo_direct_assertions": 33,
+    "global_offline_processes": 34,
+    "status": "NOT EXECUTED on complete checked-out repository"
+  }
 }
