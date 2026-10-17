@@ -72,9 +72,14 @@ try {
         $billing = $result['billing'];
         $nonce = $result['nonce'];
     } else {
+        $payerName = $_POST['nom-titular'] ?? null;
+        $payerDocument = $_POST['dni'] ?? $_POST['nif'] ?? null;
+        if (!is_string($payerName) || !is_string($payerDocument)) {
+            throw new RuntimeException('GIFT_DECLARED_PAYER_POST_MALFORMED');
+        }
         $csrf = GiftBillingConfirmation::begin($trusted, $token, [
-            'name' => (string) ($_POST['nom-titular'] ?? ''),
-            'document' => (string) ($_POST['dni'] ?? $_POST['nif'] ?? ''),
+            'name' => $payerName,
+            'document' => $payerDocument,
         ]);
         $billing = $trusted['billing'];
     }
