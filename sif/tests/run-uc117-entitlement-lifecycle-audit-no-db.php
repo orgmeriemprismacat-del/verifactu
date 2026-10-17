@@ -68,7 +68,7 @@ $reject = static function (callable $call, string $message) use ($check): void {
 };
 $service = new CommercialEntitlementLifecycleAudit();
 $plan = CommercialEntitlementLifecycleAudit::queryPlan();
-$check(count($plan) === 10, 'ten integrity queries present');
+$check(count($plan) === 12, 'twelve integrity queries present');
 $check(array_reduce($plan, static fn($carry,$sql) => $carry
     && preg_match('/^SELECT\b/i', trim($sql)) === 1
     && preg_match('/\b(UPDATE|INSERT|DELETE|ALTER|DROP|TRUNCATE)\b/i', $sql) === 0, true),
@@ -81,7 +81,7 @@ $check($good['structural_checks_passed'] === true && $good['finding_counts'] ===
 $check($good['lifecycle_complete'] === false && $good['environment_verified'] === false
     && $good['production_authorized'] === false, 'no implicit UC or production GO');
 $check($good['totals'] === ['entitlements'=>3,'events'=>8], 'only aggregated totals');
-$check(count($db->queries) === 11 && $db->active, 'all reads, caller transaction left intact');
+$check(count($db->queries) === 13 && $db->active, 'all reads, caller transaction left intact');
 $check(!str_contains(json_encode($good, JSON_THROW_ON_ERROR), 'holder'),
     'no holder identity in result');
 $bad = new Uc117AuditPDO();
@@ -100,6 +100,16 @@ $claimedHistorical = new Uc117AuditPDO();
 $claimedHistorical->counts = ['entitlements'=>'3', 'events'=>'5', 'gift_claimed_without_claim_event'=>'2'];
 $check($service->inspect($claimedHistorical)['finding_counts'] === ['gift_claimed_without_claim_event'=>2],
     'claimed historical GIFT requires review if CLAIM event absent');
+$noIssue = new Uc117AuditPDO();
+$noIssue->counts = ['entitlements'=>'3','events'=>'8','gift_missing_matching_issue_event'=>'2'];
+$check($service->inspect($noIssue)['finding_counts']
+    === ['gift_missing_matching_issue_event'=>2],
+    'GIFT without original ISSUE/SUCCESS with matching origin and cause is counted');
+$duplicateIssue = new Uc117AuditPDO();
+$duplicateIssue->counts = ['entitlements'=>'3','events'=>'8','gift_duplicate_issue_events'=>'1'];
+$check($service->inspect($duplicateIssue)['finding_counts']
+    === ['gift_duplicate_issue_events'=>1],
+    'GIFT with more than one ISSUE event is counted for manual review');
 $noEvents = new Uc117AuditPDO(); $noEvents->counts = ['entitlements'=>'2','events'=>'0'];
 $check($service->inspect($noEvents)['structural_checks_passed'] === false,
     'non-empty entitlement ledger with no events is not consistent');
