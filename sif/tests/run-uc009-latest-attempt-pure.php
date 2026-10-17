@@ -100,7 +100,7 @@ $dbCase = static function (string $name, ?string $exceptionType, callable $call)
     } catch (Throwable $error) {
         if ($exceptionType !== null && $error instanceof $exceptionType) {
             ++$passed;
-            echo "[PASS] {$name} blocked ({$error::class})\n";
+            echo "[PASS] {$name} blocked (" . get_class($error) . ")\n";
             return;
         }
         ++$failed;
