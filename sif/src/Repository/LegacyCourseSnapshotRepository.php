@@ -142,6 +142,21 @@ final class LegacyCourseSnapshotRepository
         \PDO $db, array $inscription, array $course, int $idpag
     ): array {
         $row = (new TemporalCourseSnapshotReader())->load($db, (int) $inscription['ID']);
+        // Only a separately qualified SIF cutover may request the second,
+        // immutable WEB row. The ordinary temporal-only path remains valid;
+        // a failed/missing schema is NOT mistaken for a missing stacked row.
+        // With this flag OFF an actual stacked enrollment will still fail
+        // TemporalCourseSnapshotPolicy (A_PAGAR != first temporal NET).
+        if (getenv('SIF_COURSE_STACKED_SNAPSHOT_READ_ENABLED') === '1') {
+            $composed = (new TemporalCourseStackedSnapshotReader())->loadOptional(
+                $db, (int) $inscription['ID']
+            );
+            if ($composed !== null) {
+                return TemporalCourseStackedSnapshotPolicy::fromRows(
+                    $composed, $row, $inscription, $course, $idpag
+                );
+            }
+        }
         return TemporalCourseSnapshotPolicy::fromRow($row, $inscription, $course, $idpag);
     }
 
