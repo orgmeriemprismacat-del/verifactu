@@ -117,6 +117,16 @@ uc128PayCheck(CourseBillingConfirmation::normalize(array_replace($billing,
     ['name' => 'Àè']))['name'] === 'Àè',
     'Two accented name characters satisfy two-character minimum');
 
+// A visible string with an embedded bidi/zero-width control is still unsafe
+// to freeze into a fiscal PDF/XML; parity with the UC-069 operator guard.
+foreach (["Bar\u{200B}celona", "Bar\u{202E}celona"] as $mixedFormat) {
+    foreach (['province', 'name'] as $field) {
+        uc128PayReject(static fn () => CourseBillingConfirmation::normalize(
+            array_replace($billing, [$field => $mixedFormat])),
+            'Embedded Cf in a confirmed fiscal field cannot be accepted');
+    }
+}
+
 // UC-087 #942 currently gates foreign-document identification separately.
 // Do not equate optional foreign province with approval to charge a foreign recipient.
 // The foreign postal field rule remains part of a later, classified AEAT path.
@@ -140,4 +150,4 @@ uc128PayReject(
     'Unsafe province text is rejected'
 );
 
-echo "UC128 PAY minimum fiscal address: {$passed}/49 PASS\n";
+echo "UC128 PAY minimum fiscal address: {$passed}/53 PASS\n";
