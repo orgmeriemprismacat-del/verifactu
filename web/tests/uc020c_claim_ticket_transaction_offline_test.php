@@ -135,6 +135,21 @@ $db=new mysqli(); $db->failClaim=true;
 $reject(static fn()=>CourseTemporalStackedClaimTicket::claim(
     $db,$promotion,$proof,'72.00'), 'UC020D_CAS_FAILED');
 $pass($db->events===['claim']&&!$db->claimed,'CAS error cannot freeze commercial rows');
+// The owner CAS must refuse a missing UC107 transaction (fake assertion).
+$db=new mysqli(); $db->inTransaction=false;
+$reject(static fn()=>CourseTemporalStackedClaimTicket::claim(
+    $db,$promotion,$proof,'72.00'), 'UC107_OUTER_TX_REQUIRED');
+$pass($db->events===[] && !$db->claimed,
+    'claim cannot proceed outside the owner transaction');
+// Enrollment and payment IDs must be positive; no pair can be written.
+foreach ([[0,8123],[91,0]] as [$insc,$idpag]) {
+    $db=new mysqli();
+    $ticket=CourseTemporalStackedClaimTicket::claim(
+        $db,$promotion,$proof,'72.00');
+    $reject(static fn()=> $ticket->insertPair($db,$insc,$idpag,'72.00'),
+        'COURSE_STACKED_TRANSACTION_CONTEXT_CHANGED');
+    $pass($db->events===['claim'], 'invalid enrollment/IDPAG never writes proofs');
+}
 // A ticket is tied to the very same connection, cannot be reused or replayed.
 $db=new mysqli(); $ticket=CourseTemporalStackedClaimTicket::claim(
     $db,$promotion,$proof,'72.00');
