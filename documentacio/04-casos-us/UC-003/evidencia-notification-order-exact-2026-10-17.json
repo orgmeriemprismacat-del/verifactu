@@ -52,7 +52,13 @@
       "src/Service/WebInvoiceRelationWriter.php"
     ],
     "full_manifest_validation": "NOT_EXECUTED",
-    "full_bundle_build": "NOT_EXECUTED"
+    "full_bundle_build": "NOT_EXECUTED",
+    "release_contract_runner_blob": "b3b87c1770638e055b78d447200a68eb8b30d496",
+    "declared_core_paths": 23,
+    "declared_projection_paths": 2,
+    "missing_required_paths": 0,
+    "duplicate_sif_entries": 0,
+    "review_type": "static JavaScript comparison of canonical PHP runner's literal path list and manifest JSON; not PHP runner execution"
   },
   "not_executed": [
     "MySQL 8 real transactions and case-insensitive collation",
