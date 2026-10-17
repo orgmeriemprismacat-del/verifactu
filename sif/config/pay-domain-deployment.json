@@ -943,7 +943,8 @@
     "src/Service/DiscountEvidenceReviewGate.php",
     "src/Service/DiscountEvidenceServices.php",
     "src/Service/DiscountEvidenceSubmissionService.php",
-    "src/Service/DiscountEvidenceWebWriterConnection.php"
+    "src/Service/DiscountEvidenceWebWriterConnection.php",
+    "src/Service/DiscountEvidenceCheckoutProvenanceGuard.php"
   ],
   "webFiles": [
     ".htaccess",
