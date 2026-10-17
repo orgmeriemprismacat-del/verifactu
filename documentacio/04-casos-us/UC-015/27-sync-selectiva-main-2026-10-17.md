@@ -1,3 +1,16 @@
+## Reconciliació posterior al reforç de privacitat HTTP — 17/10/2026
+
+**SUPERADA PER AQUEST TALL** la fotografia de 69 fitxers anteriors: després d'introduir els errors públics segurs de l'API PACK i el runner negatiu HTTP, el main ha avançat més. S'ha tornat a reconciliar la branca #1006 sense merge:
+
+- `main@8d903b28153c158827b72cdb220baea7fa833452` com a parent de la reconstrucció.
+- HEAD abans del refresc `00a9fcb6290f6f2b05826d0936bc475e418755e3`, conservat a `backup/uc015-before-safe-sync-20261017-00a9fcb6`; nou commit únic `439b901e6047f28c94dbc6562d1192859e5c086c`. Les addendes documentals posteriors queden publicades en la mateixa candidata sense fusió.
+- Contrast sobre el main de tall: **113 commits / 37 fitxers** posteriors al parent precedent `eedccad5`; **72 paths de #1006**, amb **0 solapaments**, sense eliminació de fitxers del candidat. `create_tree` ha reutilitzat els 72 blobs Git exactes i `update_ref` ha exigit el SHA anterior.
+- Comparació postrefresc `main@8d903b...` vs `#1006@439b901e...`: **1 ahead, 0 behind, 72 fitxers**; GitHub retornava `mergeable=true`, que **no** autoritza ni acredita una release.
+- Nou contracte sanititzat de l'endpoint en el blob `bd6fe80138354a5bf1cf67a104b12d47fb325236`; runner HTTP de privacitat `@9883b89b469ee1362ff4eaf1f8904719cc471c09` reexecutat localment **33/33 PASS**, inclosa excepció del servei després d'actor simulat. Contraprova amb catch anterior i marcador sintètic: FAIL esperat; nou catch PASS.
+- Suites natives prèvies no alterades: ingress 405/413 **21/21**, política F1 **49/49**, manifest sintètic **18/18**. Suites PHP d'integració amb MySQL, Redsys, HMAC real, SMTP/AEAT/PDF/QR/HTTP hosting i E2E NO EXECUTADES.
+
+Aquest refresc només reconstrueix codi de la PR sobre main; **NO** resol #976 (4 rutes PACK al manifest SIF), #1051 (checkout compartit), #856 (executor fiscal multireceptor i validació). No tocar aquests fronts ni afirmar funcionament en PRE/PROD. Sense merge, FTP, DDL, activacions, pagaments ni desplegaments.
+
 ## Reconciliació posterior amb main després dels reforços UC-015 — 17/10/2026
 
 **SUPERADA PER AQUEST TALL** la lectura del HEAD que només arribava a `847ec3fc...`: després d'integrar a la PR #1006 el guard del `NUM_VISIBLE`, la barrera de 4 KiB/HTTP i la consolidació #1079, s'ha refrescat la candidata.
