@@ -86,7 +86,7 @@
     "finding": "Signed HTTP validator previously required true but omitted it from command context; direct PHP callers could confirm by fingerprint alone.",
     "validator_blob": "e9503f1bd8682a1260df65f8f9222e205f72ab86",
     "command_blob": "9f5cf3a0155f7294c233af3d382ddf4128b77a7f",
-    "native_test_blob": "fe9bb5ff0ddc6c525aa681096b8a1e7118427a0c",
+    "native_test_blob": "90d72eb8a42922983c556dd639a7e91e1a4aa05a",
     "fix": [
       "forward verified literal true only after strict HTTP validation",
       "re-check strict true at domain command before legacy DB reads",
@@ -112,7 +112,15 @@
       "result": "failure_without_steps",
       "interpretation": "no PHP test execution accredited"
     },
-    "no_merge_or_activation": true
+    "no_merge_or_activation": true,
+    "test_double_fix": {
+      "finding": "Previous runner illegally extended final InvoiceBeforePaymentLegacyPreparationService and could not load.",
+      "fix": "Construct real production final preparation and intercept first SQL read with PDO subclass, without connecting.",
+      "checks_planned": 9,
+      "executed_on_github_checkout": false,
+      "blob": "90d72eb8a42922983c556dd639a7e91e1a4aa05a",
+      "local_validation": "Standalone PDO subclass with overridden prepare method ran on PHP 8.4, not full repository tests."
+    }
   },
   "transaction_runner_regression": {
     "status": "TEST_CODE_PUBLISHED_NOT_EXECUTED",
@@ -168,5 +176,21 @@
     ],
     "execution": "NOT_EXECUTED",
     "activation": "no env switch can bypass unconditional return; dedicated separate reviewed code change needed"
+  },
+  "ci_pdo_bootstrap_fix": {
+    "finding": "php -n excludes dynamically loaded PDO on tested PHP 8.4 runtime, breaking five no-DB tests that still require PDO class.",
+    "fixed_workflow_blob": "680d0a3a6581b711adb0bb129fb095f6fade7e0a",
+    "tests_switched_to_default_php": 5,
+    "setup_php_extension": "pdo_mysql",
+    "kept_php_no_ini_for_independent_runners": true,
+    "full_matrix_executed": false
+  },
+  "schema_physical_diagnostic": {
+    "path": "sif/database/diagnostics/uc069_fiscal_confirmation_schema_readonly.sql",
+    "blob": "28eb5d154919783196cb049a3e9408ad6f57be48",
+    "invariants": 8,
+    "execution": "NOT EXECUTED",
+    "read_only": true,
+    "warning": "Metadata check cannot certify live transactions, applied migrations in target hosts, or production readiness."
   }
 }
