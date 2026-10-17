@@ -28,7 +28,7 @@ $router=new Router($adapter,
  static function($db,$actor,$id,$uuid,$action)use(&$events,&$allow,$case,$request){$events[]='authorize-case';return $allow&&$actor==='secretary'&&$id===$request&&$uuid===$case;},
  static function($sif,$web,$actor,$uuid)use(&$events,$case){$events[]='inspect';return ['uuid_validation'=>$case,'proposal_fingerprint'=>str_repeat('a',64),'payment_enabled'=>false,'price_applied'=>false,'private_reason'=>'DO_NOT_LEAK'];}
 );
-$raw=static fn(string $action,string $uuid=$case)=>json_encode(['action'=>$action,'request_id'=>$request,'uuid_validation'=>$uuid],JSON_THROW_ON_ERROR);
+$raw=static fn(string $action,?string $uuid=null)=>json_encode(['action'=>$action,'request_id'=>$request,'uuid_validation'=>$uuid??$case],JSON_THROW_ON_ERROR);
 $r=$router->execute($sif,$web,'secretary',$raw('inspect'));
 ok($r['status']==='RECONFIRMATION_REQUIRED'&&$r['price_applied']===false,'read-only inspection is not a price write');
 ok(!isset($r['private_reason'])&&$r['payment_enabled']===false,'inspect output strips private data');
