@@ -347,5 +347,98 @@
       "outdated_owner": 1,
       "identical_but_undeclared": 1
     }
+  },
+  "owner_976_reconciled_post_uc087": {
+    "date": "2026-10-17",
+    "reconciled_from_main": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+    "commits": {
+      "sources": "8d603746d62ee4ea835a101c2a6b3a9d404673bc",
+      "config_and_guide": "f774964ffa801b2a1c53cb2b1807102458fd8399",
+      "builder_test": "1aea3a90b903bbb664fef62bfb8dc927887795f5",
+      "source_pin_runner": "0162b2cfdf89981e185a7890b4a84a469f09f92e",
+      "generic_endpoint_and_test": "5be2a546632f9d32c100054906df05c63f306953",
+      "runtime_gate_hardened": "d10edc9d17e03be90e4ad74700025b2ad4dc8c73"
+    },
+    "original_manifest_closure": {
+      "main_sif": 900,
+      "main_web": 124,
+      "main_web_runtime": 650,
+      "restored_declared_paths": 39,
+      "restored_main_source_blobs": 37,
+      "replaced_outdated_runtime_blobs": 1,
+      "declared_identical_existing": 1,
+      "missing_declared_paths_at_reconciled_git_tree": 0
+    },
+    "source_provenance": {
+      "versioned_blob_records": 45,
+      "main_and_owner_exact": 45,
+      "verification": "read-only tree Git source comparison",
+      "json": "documentacio/05-proves-i-evidencies/UC-112/2026-10-17-owner976-promoted-source-provenance.json"
+    },
+    "security_endpoint": {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "old": "5cb65378b29414193b3838c38bc632db09faf798",
+      "new": "1b64fdab5f1cc029dc0626d135e8c196148c97c2",
+      "generic_source_guard_sha": "5094e460c066267700684370f57664d29baa756e",
+      "origin": "already merged into main under UC051, selectively copied into owner"
+    },
+    "executed_native_tests": [
+      {
+        "name": "main-promoted-blobs synthetic",
+        "runtime": "Node 22.16.0",
+        "github_blob": "bcb95805e988c846df523ee62a803537d66e95ce",
+        "pass": 9,
+        "fail": 0
+      },
+      {
+        "name": "PAY release manifest and PHP/SQL closure synthetic",
+        "runtime": "Node 22.16.0",
+        "github_blob": "3b881b1213148f5ad24031936c2c85a7011eb37c",
+        "pass": 12,
+        "fail": 0
+      },
+      {
+        "name": "original UC051 generic source guard PHP",
+        "runtime": "PHP 8.4.24",
+        "github_blob": "50d794a2c8d746849ffdba312e51391f107713e3",
+        "pass": 10,
+        "fail": 0,
+        "other_exact_source_blobs": 4,
+        "php_lint": "PASS"
+      }
+    ],
+    "executed_tests_total": {
+      "pass": 31,
+      "fail": 0,
+      "suite": "offline syntax/logic/static wiring, not E2E"
+    },
+    "not_executed_in_this_continue": [
+      "new builder real synthetic test against full copied builder",
+      "native complete owner checkout and PHP UC112 suite",
+      "GitHub Actions real completed job steps",
+      "MySQL8 row locks and concurrent callbacks",
+      "Redsys HMAC over HTTP, bank evidence, CLI --apply",
+      "fiscal CHARGE F1 allocation, SMTP, PDF/QR, AEAT, PAY release package and DEV/PRE hosting"
+    ],
+    "new_dependency_owner": {
+      "pr": 1063,
+      "main_sha": "317227afd4fd13697b0b879838a5ec6f98861fbf",
+      "php_sql_runtime_count": 705,
+      "undeclared_current_main": 4,
+      "main_manifest_sha": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+      "file_paths": [
+        "src/Aeat/AeatRecipientCountryCatalog.php",
+        "src/Service/FiscalRecipientIdentificationBoundary.php",
+        "src/Service/FiscalTextXmlGuard.php",
+        "src/Service/SpanishNifControlDiagnostic.php"
+      ],
+      "reported_comment_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1063#issuecomment-6227429353",
+      "status": "FAIL static strict builder closure / owner action required, no competing patch"
+    },
+    "main_unchanged_uc112_core_after_registry": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "merged": false,
+    "ddl": false,
+    "flags": false,
+    "deployed": false
   }
 }
