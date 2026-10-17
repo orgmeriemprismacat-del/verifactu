@@ -387,6 +387,9 @@ final class CoursePaymentCommercialStager
         $requestedCents = $this->moneyToCents($requestedAmount);
         $paidBeforeCents = $this->moneyToCents($paidBefore);
         $contractCents = $this->moneyToCents($contractTotal);
+        if ($paidBeforeCents < 0) {
+            throw SifException::validation('Course paid-before amount cannot be negative');
+        }
         if ($requestedCents <= 0 || $contractCents <= 0
             || $paidBeforeCents > $contractCents
             || $requestedCents > $contractCents - $paidBeforeCents) {
