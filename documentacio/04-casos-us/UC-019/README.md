@@ -1,5 +1,11 @@
 # UC-019 / UC-019a / UC-019b · USOC
 
+## Reauditoria posterior de la implementació · 17/10/2026
+
+**VEREDICTE: IMPLEMENTADA I INTEGRADA A MAIN (abast DEV aprovat).** [Reauditoria del codi funcional, els SHAs i les fronteres WEB/PAY/SIF](2026-10-17-reauditoria-main-estat-implementacio.md). **Proves ajornades:** [matriu de comprovacions posterior a la publicació](../../05-proves-i-evidencies/UC-019/2026-10-17-proves-pendents-postpublicacio.md). La manca d'execució del CI/host no converteix el codi en parcial.
+
+**Nota de cutover:** la via nova de secretaria i `usoc2` continua bloquejada expressament fora de DEV per les gates/decisió de 16/10. Per a PRE/PROD cal un cutover específic autoritzat; no suposar que només executar tests habilita ja producció. Aquest punt es tracta separadament de la implementació UC-019 en l'abast DEV.
+
 ## Estat vigent després del merge a main · 17/10/2026
 
 **IMPLEMENTACIÓ DE CODI: COMPLETADA I INTEGRADA A `main`.** [PR #1076](https://github.com/orgmeriemprismacat-del/verifactu/pull/1076) **MERGED** el 17/10/2026, commit `013171efcc02ba0974211900107cf104375399a1`; codi de WEB/PAY/SIF i dependències d'UC-019/019a/019b integrats selectivament de #1060, #996 i l'hook d'afiliació de #978. El manifest real conserva **904 SIF / 124 WEB / 653 WEB-runtime**.
