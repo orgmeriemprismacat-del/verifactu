@@ -9,6 +9,16 @@ WEB_DB_NAME=web_dev
 WEB_DB_USER=<web-dev-runtime-user>
 WEB_DB_PASSWORD=<password-for-web_dev-only>
 
+# UC-020c automatic temporal promotions: explicit independent OFF defaults.
+# Do not activate before the WEB snapshot + immutability trigger migrations,
+# the database privileges review, a matching PAY reader and DEV E2E.
+# The commercial bridge flag also affects other promotional flows: keep OFF.
+WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=0
+WEB_COURSE_TEMPORAL_PROMOTION_ENABLED=0
+# UC-020c+d requires paired immutable WEB snapshots and SIF independent flag.
+# Keep OFF until MySQL concurrency + full PAY/SIF fiscal E2E.
+WEB_COURSE_STACKED_PROMOTION_ENABLED=0
+
 # Optional PACK receipt fractions — OFF until DEV/TEST integration checks.
 # Configure on both WEB and PAY PHP processes; SIF revalidates locked ledger.
 SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED=0

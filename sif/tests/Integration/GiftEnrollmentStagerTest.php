@@ -14,6 +14,7 @@ use Prisma\Sif\Service\GiftRedemptionTrustedContextResolver;
 use Prisma\Sif\Service\LegacyGiftUsageReconciler;
 use Prisma\Sif\Service\GiftRedemptionService;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\CanonicalGiftEventFixture;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -155,6 +156,57 @@ final class GiftEnrollmentStagerTest
              WHERE SOURCE_TYPE='INSCRIPCIO'"
         )->fetchColumn());
         Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='RESERVE'"
+        )->fetchColumn());
+    }
+
+    public function testRejectsStagingAnOrphanGiftWithoutOriginalIssueEvent(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        // Simulate old/corrupted SIF data: a valid-looking GIFT row with
+        // a PAID origin, but no immutable original ISSUE.
+        $db->exec("DELETE FROM commercial_entitlement_event WHERE ACTION = 'ISSUE'");
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->stager()->stage($db, $db, 501, $code, $holder, $this->price());
+        }, 409);
+
+        Assert::same('ACTIVE',
+            (string) $db->query('SELECT STATUS FROM commercial_entitlement')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='RESERVE'"
+        )->fetchColumn());
+    }
+
+    public function testRejectsStagingAnAmbiguousDuplicateOriginalIssueEvent(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $row = $db->query(
+            'SELECT UUID_ENTITLEMENT, ORIGIN_UUID_OPERATION, IDEMPOTENCY_KEY, ISSUED_AT
+             FROM commercial_entitlement'
+        )->fetch(\PDO::FETCH_ASSOC);
+
+        // Deliberately create a second synthetic ISSUE for the same right.
+        // Test-only data; no operational event is deleted or forged in SIF.
+        CanonicalGiftEventFixture::seed(
+            $db,
+            (string) $row['UUID_ENTITLEMENT'],
+            (string) $row['ORIGIN_UUID_OPERATION'],
+            hash('sha256', $code),
+            (string) $row['IDEMPOTENCY_KEY'],
+            (string) $row['ISSUED_AT']
+        );
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->stager()->stage($db, $db, 501, $code, $holder, $this->price());
+        }, 409);
+
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='RESERVE'"
         )->fetchColumn());
     }
@@ -315,6 +367,12 @@ final class GiftEnrollmentStagerTest
             'UPDATE commercial_entitlement SET HOLDER_PARTY_KEY = ?'
         );
         $statement->execute([$unclaimed]);
+        CanonicalGiftEventFixture::resetToUnclaimed(
+            $db,
+            (string) $db->query(
+                'SELECT UUID_ENTITLEMENT FROM commercial_entitlement'
+            )->fetchColumn()
+        );
 
         $result = $this->stager()->stage(
             $db,
@@ -348,6 +406,12 @@ final class GiftEnrollmentStagerTest
         $db->prepare(
             'UPDATE commercial_entitlement SET HOLDER_PARTY_KEY = ?'
         )->execute([$unclaimed]);
+        CanonicalGiftEventFixture::resetToUnclaimed(
+            $db,
+            (string) $db->query(
+                'SELECT UUID_ENTITLEMENT FROM commercial_entitlement'
+            )->fetchColumn()
+        );
 
         $entitlements = new CommercialEntitlementRepository(new UuidGenerator());
         $orchestrator = new GiftRedemptionOrchestrator(
@@ -657,6 +721,18 @@ final class GiftEnrollmentStagerTest
             '2027-09-01 00:00:00',
             'UC018|STAGER|ENT|' . $entitlement,
         ]);
+
+        // A test entitlement is not a valid GIFT if the synthetic fixture
+        // omits the original ISSUE and canonical holder CLAIM trail.
+        CanonicalGiftEventFixture::seed(
+            $db,
+            $entitlement,
+            $origin,
+            hash('sha256', $code),
+            'UC018|STAGER|ENT|' . $entitlement,
+            '2026-09-01 00:00:00',
+            $holder
+        );
 
         return [$db, $code, $holder];
     }
