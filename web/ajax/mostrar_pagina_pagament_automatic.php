@@ -43,7 +43,7 @@ try {
 		$originalIdPag = $courseAccess['idpag'];
 	} elseif (UsocPaymentHandoffToken::matches($accessToken)) {
 		$claims = UsocPaymentHandoffToken::verify($accessToken);
-		$stmt = $connexio->prepare('SELECT ID, IDPAG, CORREU, TIPUS_DESC, VALID_DESC, '
+		$stmt = $connexio->prepare('SELECT ID, IDPAG, CORREU, TIPUS_DESC, VALID_DESC, A_PAGAR, '
 			. 'USOC_PAYMENT_MODEL, ENTITAT, `INSC CURS`, TIPUS_INSC '
 			. 'FROM inscripcions WHERE IDPAG = ? LIMIT 2');
 		$idpagClaim = (string) $claims['idpag'];
@@ -53,7 +53,7 @@ try {
 		if ($stmt->num_rows !== 1) {
 			throw new RuntimeException('USOC_HANDOFF_ENROLLMENT_NOT_UNIQUE', 409);
 		}
-		$stmt->bind_result($id, $idpag, $email, $type, $valid, $model, $entity, $state, $product);
+		$stmt->bind_result($id, $idpag, $email, $type, $valid, $webPayable, $model, $entity, $state, $product);
 		$stmt->fetch();
 		UsocPaymentHandoffToken::assertEnrollment($claims, [
 			'ID' => $id, 'IDPAG' => $idpag, 'CORREU' => $email,
@@ -62,6 +62,15 @@ try {
 			'INSC CURS' => $state, 'TIPUS_INSC' => $product,
 		]);
 		$connexio->closeStmt();
+		if (in_array($claims['model'], ['DENIED_USOC_ORDINARY', 'DENIED_USOC_PRISMA'], true)) {
+			// The usoc2 token is access only. A WEB offer is needed before
+			// rendering the price; later POST and SIF independently recheck it.
+			require_once __DIR__ . '/../inc/Uc019DeniedWebOfferGuard.php';
+			Uc019DeniedWebOfferGuard::assertFrozenWebOffer(
+				$connexio->connexio, (int) $id, (int) $idpag,
+				(int) $type, (string) $webPayable
+			);
+		}
 		$originalIdPag = $claims['idpag'];
 	} else {
 		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
@@ -76,6 +85,24 @@ try {
 
 		$originalIdPag = LegacyPaymentToken::decode($accessToken, (string) $keyEncr);
 
+	}
+	// A denied USOC enrollment may only enter through the actor-bound,
+	// encrypted usoc2 secretary handoff. V1 portal and legacy tokens must
+	// never be promoted into an alternative course-payment bypass.
+	if (!UsocPaymentHandoffToken::matches($accessToken)) {
+		$denied = $connexio->prepare(
+			'SELECT ID FROM inscripcions WHERE IDPAG = ? '
+			. 'AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 1'
+		);
+		$denyIdpag = (string) $originalIdPag;
+		$denied->bind_param('s', $denyIdpag);
+		$denied->execute();
+		$denied->store_result();
+		$hasDenied = $denied->num_rows > 0;
+		$denied->close();
+		if ($hasDenied) {
+			throw new RuntimeException('UC019_DENIAL_REQUIRES_USOC2_HANDOFF', 409);
+		}
 	}
 	$mostrar = '';
 

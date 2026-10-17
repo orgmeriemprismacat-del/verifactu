@@ -49,6 +49,19 @@ final class JasomNovicePaymentGate
         $stmt->fetch();
         $stmt->close();
 
+        $uc019Offer = null;
+        if (in_array((int) $discountType, [0, 1], true)
+            && (int) $discountStatus === 2) {
+            // Browser-side read-only preflight only; no denial can enter
+            // LEGACY TPV. SIF makes the final actor-bound COMMITTED decision
+            // and invoice/ledger checks before creating the bank intent.
+            require_once __DIR__ . '/Uc019DeniedWebOfferGuard.php';
+            $uc019Offer = Uc019DeniedWebOfferGuard::assertFrozenWebOffer(
+                $db, (int) $enrollmentId, (int) $idpag,
+                (int) $discountType, $coursePrice
+            );
+        }
+
         return self::authorizeEnrollment([
             'enrollment_id' => $enrollmentId,
             'course_code' => $courseCode,
@@ -57,7 +70,8 @@ final class JasomNovicePaymentGate
             'already_paid' => $alreadyPaid,
             'fractional' => (int) $fractional,
             'discount_type' => (int) $discountType,
-            'discount_status' => (int) $discountStatus,
+            'discount_status' => $discountStatus,
+            'uc019_denied_web_offer' => $uc019Offer,
             'novice_row_present' => $noviceRowId !== null,
             'novice_decision' => $noviceDecision,
         ], $post);
@@ -93,9 +107,38 @@ final class JasomNovicePaymentGate
         $discountType = (int) ($enrollment['discount_type'] ?? 0);
         $discountStatus = (int) ($enrollment['discount_status'] ?? 1);
 
+        // UC-019: TIPUS_DESC=4 is never an authorisation by itself.
+        // A pending/denied membership cannot reach the legacy or SIF payment
+        // form, even by POST without going through the UI. The dedicated
+        // reclassified offers are TYPE 0/1 with independent frozen proof.
+        if ($discountType === 4
+            && !in_array($enrollment['discount_status'] ?? null, [1, '1'], true)) {
+            throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
+        }
+
+        // UC-116: only the server-read, explicit approval permits preparing
+        // a documentary discount payment. Missing/denied/unknown is blocked.
+        if (in_array($discountType, [5, 6, 7, 8], true)
+            && !in_array($enrollment['discount_status'] ?? null, [1, '1'], true)) {
+            throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
+        }
+
         // UC-020 / #655: validated Alumne PrisMa may be fractional.
         // The SIF intent/settlement layer enforces coverage and confirmed balance.
-        if ($discountType === 1 && $discountStatus !== 1) {
+        $deniedOffer = $enrollment['uc019_denied_web_offer'] ?? null;
+        $deniedUsoc = in_array($discountType, [0, 1], true)
+            && $discountStatus === 2;
+        $deniedVerified = $deniedUsoc && is_array($deniedOffer)
+            && ($deniedOffer['source'] ?? null) === 'WEB_DENIAL_PREVIEW_ONLY'
+            && ($deniedOffer['target_type'] ?? null) === $discountType
+            && ($deniedOffer['amount'] ?? null) === self::amount($total);
+        // UC-019 is forbidden on the old TPV, and a browser POST cannot
+        // invent this marker: assertCanPrepare derives it from the WEB
+        // immutable offer after the DEV/SIF-only gates and exact amount.
+        if ($deniedUsoc && !$deniedVerified) {
+            throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
+        }
+        if ($discountType === 1 && $discountStatus !== 1 && !$deniedVerified) {
             throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
         }
 
@@ -123,6 +166,9 @@ final class JasomNovicePaymentGate
             'already_paid_amount' => self::amount($paid),
             'payment_amount' => self::amount($requested),
             'fractional' => $fractional,
+            'discount_type' => $discountType,
+            'discount_status' => $discountStatus,
+            'uc019_denied_offer' => $deniedVerified ? $deniedOffer : null,
             'novice_decision' => $noviceDecision === null ? null : (int) $noviceDecision,
         ];
     }

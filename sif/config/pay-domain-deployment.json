@@ -900,7 +900,11 @@
     "src/Service/UsocSecretaryNotificationService.php",
     "src/Service/UsocSecretaryPaymentAccessService.php",
     "src/Service/UsocSecretaryValidationService.php",
-    "src/Service/RedsysGenericIntentSourceGuard.php"
+    "src/Service/RedsysGenericIntentSourceGuard.php",
+    "src/Service/UsocDeniedPrismaStudentDecisionPolicy.php",
+    "src/Service/UsocPrismaStudentCheckoutStatePolicy.php",
+    "src/Service/UsocDeniedOrdinaryPricePolicy.php",
+    "src/Service/UsocDeniedOfferCheckoutProof.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1678,7 +1682,10 @@
     "inc/ExistingCoursePaymentAccess.php",
     "inc/Uc106VerifiedCampusAccess.php",
     "inc/PrismaPayUrls.php",
-    "inc/UsocFinancingTariff.php"
+    "inc/UsocFinancingTariff.php",
+    "inc/Uc019AffiliateEnrollmentPriceFreeze.php",
+    "inc/Uc019DeniedOfferConsentPolicy.php",
+    "inc/Uc019DeniedWebOfferGuard.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
