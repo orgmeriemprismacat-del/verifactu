@@ -221,6 +221,22 @@ $reject(static fn()=> $repo->release($db,$released,'corr','actor','synthetic-key
 $db->event=$release;
 $reject(static fn()=> $repo->release($db,$released,'corr','actor','synthetic-key','OTHER_REASON'),
     'repository refuses conflicting release reason');
+$db->event=$release;
+$rejectBadReleaseReason=static function(string $reason,string $label) use ($repo,$db,$released,$check): void {
+    $previousWrites=$db->writes;
+    try {
+        $repo->release($db,$released,'corr','actor','synthetic-key',$reason);
+    } catch (SifException $error) {
+        $check($error->getCode()===422 && $db->writes===$previousWrites,$label);
+        return;
+    }
+    throw new RuntimeException('Invalid GIFT release reason accepted: '.$label);
+};
+$rejectBadReleaseReason('', 'empty RELEASE reason rejected before any event lookup');
+$rejectBadReleaseReason('   ', 'blank RELEASE reason rejected before any event lookup');
+$rejectBadReleaseReason(str_repeat('X',81),
+    'oversized RELEASE reason rejected before any event lookup');
+
 // Before any new GIFT write, the repository itself must enforce
 // an active transaction (even if called without the usual orchestrator).
 $rejectTx=static function(callable $action,string $label) use ($check): void {
