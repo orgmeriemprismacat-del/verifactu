@@ -17,7 +17,7 @@ let pass=0;
 function ok(condition,label) {
     assert.ok(condition,label);++pass;process.stdout.write('[PASS] '+label+'\n');
 }
-function browser() {
+function browser(caseReply = null) {
     const elements=Object.create(null),listeners=new Map(),calls=[];
     for (const id of ['evidence','validation','status','resolve','proof','operationUuid',
         'subjectParty','documentaryType','requestCase','download','reviewed','decision','preview','submit']) {
@@ -39,7 +39,9 @@ function browser() {
         assert.equal(opts.credentials,'same-origin');
         assert.equal(opts.redirect,'error');
         if(String(url).endsWith('requestSensitiveDiscountCase.php')) {
-            ++requested;throw new Error('Case creation must not run in this test');
+            ++requested;
+            if(caseReply!==null)return {ok:true,status:200,json:async()=>caseReply};
+            throw new Error('Case creation must not run in this test');
         }
         const action=opts.body.get('action');
         if(action==='preview')return {ok:true,status:200,json:async()=>({
@@ -126,5 +128,16 @@ function browser() {
     const c=browser();c.elements.decision.value='REJECTED';await c.fire('decision','change');await c.review();await c.fire('resolve');
     ok(c.calls.length===1&&c.calls[0].decision==='REJECTED','decision can change BEFORE initial request');
     ok(c.calls[0].hash===sha,'first rejection binds evidence digest');
+    const caseReply={ok:true,result:{uuid_validation:CASE,status:'PENDING',
+        idempotency_reused:false,payment_enabled:false,commercial_applied:false}};
+    const d=browser(caseReply);await d.fire('requestCase');
+    ok(d.newCases()===1&&d.elements.validation.value===CASE,'properly bound pending case confirmed once');
+    ok(d.elements.status.textContent.includes('Sol·licitud pendent registrada'),'verified case result shown without payment');
+    const wrongUuid=browser({ok:true,result:{...caseReply.result,uuid_validation:'not-a-uuid'}});
+    await wrongUuid.fire('requestCase');
+    ok(wrongUuid.elements.status.textContent.includes('No s’ha autoritzat'),'malformed case UUID cannot be displayed as confirmed');
+    const wrongReplay=browser({ok:true,result:{...caseReply.result,idempotency_reused:'true'}});
+    await wrongReplay.fire('requestCase');
+    ok(wrongReplay.elements.status.textContent.includes('No s’ha autoritzat'),'string idempotency proof cannot confirm case intake');
     process.stdout.write('UC020b Secretary inline JS: '+pass+' PASS / 0 FAIL\n');
 })().catch(error=>{process.stderr.write('UC020b Secretary inline JS FAIL: '+error.stack+'\n');process.exitCode=1;});
