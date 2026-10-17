@@ -59,6 +59,11 @@ final class RedsysCallbackWorker
             return null;
         }
 
+        // Separate the committed terminal queue transition from cleanup errors.
+        // Once PROCESSED has been persisted, a failed RELEASE_LOCK must not
+        // lead to a new RETRY/INCIDENT for an already settled receipt.
+        $terminalPersisted = false;
+        $lockReleaseFailed = false;
         try {
             $dsOrder = (string) ($job['DS_ORDER'] ?? '');
             $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
@@ -80,11 +85,24 @@ final class RedsysCallbackWorker
                     $db, (int) $job['ID'], $result, $now,
                     (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
                 );
+                $terminalPersisted = true;
                 return $result;
             } finally {
-                RedsysOrderCriticalSection::release($db, $orderLock);
+                try {
+                    RedsysOrderCriticalSection::release($db, $orderLock);
+                } catch (\Throwable $releaseFailure) {
+                    $lockReleaseFailed = true;
+                    throw $releaseFailure;
+                }
             }
         } catch (\Throwable $exception) {
+            if ($terminalPersisted || $lockReleaseFailed) {
+                // A failed lock release leaves session ownership uncertain:
+                // never reuse this connection for another queue transition.
+                // A committed PROCESSED result stays final; otherwise leave
+                // PROCESSING for the fenced reaper to recover safely.
+                throw $exception;
+            }
             if ($exception instanceof StaleRedsysJobClaimException) {
                 // Another worker now owns this claim; leave its state untouched.
                 throw $exception;
