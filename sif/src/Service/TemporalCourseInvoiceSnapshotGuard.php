@@ -93,11 +93,12 @@ final class TemporalCourseInvoiceSnapshotGuard
         $inscription = $snapshot['inscription'] ?? null;
         $discount = $snapshot['discount'] ?? null;
         $payment = $snapshot['payment'] ?? null;
-        if (!is_array($inscription) || !is_array($discount) || !is_array($payment)
+        if (getenv('SIF_COURSE_STACKED_SNAPSHOT_READ_ENABLED') !== '1'
+            || !is_array($inscription) || !is_array($discount) || !is_array($payment)
             || !in_array((int) ($inscription['TIPUS_DESC'] ?? -1), range(11, 99), true)
             || ($discount['origin'] ?? null) !== 'PROMOCIO_TEMPORAL'
             || ($discount['mode'] ?? null) !== 'PERCENT'
-            || ($discount['code'] ?? 'NOT_NULL') !== null
+            || !array_key_exists('code', $discount) || $discount['code'] !== null
             || !self::positiveId($discount['id'] ?? null)
             || !is_int($discount['pct'] ?? null)
             || !isset($discount['stacked_composite_fingerprint'])
@@ -129,7 +130,7 @@ final class TemporalCourseInvoiceSnapshotGuard
             || intdiv($base * $originalPct + 50, 100) !== $first
             || ($temporal['origin'] ?? null) !== 'PROMOCIO_TEMPORAL'
             || ($temporal['mode'] ?? null) !== 'PERCENT'
-            || ($temporal['code'] ?? 'NOT_NULL') !== null
+            || !array_key_exists('code', $temporal) || $temporal['code'] !== null
             || ($temporal['id'] ?? null) !== $discount['id']
             || ($temporal['pct'] ?? null) !== $originalPct) {
             throw SifException::conflict('Frozen original temporal component is inconsistent');
