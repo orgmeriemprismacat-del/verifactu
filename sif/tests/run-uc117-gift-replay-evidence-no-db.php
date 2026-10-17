@@ -39,7 +39,41 @@ $release = array_replace($reservation, [
 ]);
 $expired = array_replace($released, ['STATUS'=>'EXPIRED']);
 $expiredRelease = array_replace($release, ['TO_STATUS'=>'EXPIRED']);
+$claimedCodeHash = hash('sha256', 'SYNTHETIC-GIFT');
+$claimedHolder = 'synthetic-person';
+$claimed = array_replace($entitlement, [
+    'STATUS' => 'ACTIVE',
+    'CODE_HASH' => $claimedCodeHash,
+    'HOLDER_PARTY_KEY' => $claimedHolder,
+]);
+$claimEvent = array_replace($reservation, [
+    'ACTION' => 'CLAIM', 'FROM_STATUS' => 'ACTIVE', 'TO_STATUS' => 'ACTIVE',
+    'REASON_CODE' => 'UC018_CLAIM_HOLDER',
+    'CHANGESET_JSON' => json_encode([
+        'previous_holder_state'=>'UNCLAIMED',
+        'holder_key_hash'=>hash('sha256', $claimedHolder),
+    ], JSON_THROW_ON_ERROR),
+]);
+$claimedConsumed = array_replace($claimed, ['STATUS'=>'CONSUMED']);
 $cases = [
+    ['claim correct identical replay', static fn() => Evidence::assertClaimed($claimed, $claimEvent, $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), true],
+    ['claim replay after consumption', static fn() => Evidence::assertClaimed($claimedConsumed, $claimEvent, $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), true],
+    ['claim missing event', static fn() => Evidence::assertClaimed($claimed, null, $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim changed holder', static fn() => Evidence::assertClaimed($claimed, $claimEvent, $claimedCodeHash, 'someone-else', 'synthetic-idempotency'), false],
+    ['claim changed code hash', static fn() => Evidence::assertClaimed($claimed, $claimEvent, hash('sha256', 'OTHER'), $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim missing code hash', static fn() => Evidence::assertClaimed(array_replace($claimed,['CODE_HASH'=>null]), $claimEvent, $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim wrong event action', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['ACTION'=>'RESERVE']), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim failed event', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['RESULT'=>'FAILED']), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim wrong causation', static fn() => Evidence::assertClaimed($claimed, $claimEvent, $claimedCodeHash, $claimedHolder, 'other-idempotency'), false],
+    ['claim wrong source status', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['FROM_STATUS'=>'CONSUMED']), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim wrong target status', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['TO_STATUS'=>'RESERVED']), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim unexpected event operation', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['UUID_OPERATION'=>'op']), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim wrong reason', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['REASON_CODE'=>'OTHER']), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim malformed changeset JSON', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['CHANGESET_JSON'=>'{bad']), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim wrong holder fingerprint', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['CHANGESET_JSON'=>json_encode(['previous_holder_state'=>'UNCLAIMED','holder_key_hash'=>hash('sha256','other')])]), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim missing previous holder state', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['CHANGESET_JSON'=>json_encode(['holder_key_hash'=>hash('sha256',$claimedHolder)])]), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim expired state refuses replay', static fn() => Evidence::assertClaimed(array_replace($claimed,['STATUS'=>'EXPIRED']), $claimEvent, $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
+    ['claim mismatched entitlement UUID', static fn() => Evidence::assertClaimed($claimed, array_replace($claimEvent,['UUID_ENTITLEMENT'=>'other']), $claimedCodeHash, $claimedHolder, 'synthetic-idempotency'), false],
     ['valid reservation', static fn() => Evidence::assertReserved($entitlement, $reservation, 'synthetic-idempotency'), true],
     ['reservation missing timestamp', static fn() => Evidence::assertReserved(array_replace($entitlement, ['RESERVED_AT'=>null]), $reservation, 'synthetic-idempotency'), false],
     ['reservation missing event', static fn() => Evidence::assertReserved($entitlement, null, 'synthetic-idempotency'), false],
