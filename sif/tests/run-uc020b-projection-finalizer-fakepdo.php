@@ -36,6 +36,9 @@ final class FinalizerSifPdo extends PDO
     public bool $extraReview=false;
     public bool $returnFalseBegin=false;
     public bool $returnFalseCommit=false;
+    public bool $returnFalseRead=false;
+    public bool $returnFalseWorkExecute=false;
+    public bool $returnFalseReviewExecute=false;
     public int $updates=0;
     private array $snap=[];
     public function __construct()
@@ -86,8 +89,10 @@ final class FinalizerSifStmt extends PDOStatement
     public function execute(?array $params=null):bool
     {
         $p=$params??[];$this->row=false;$this->rows=[];$this->affected=0;
+        if($this->db->returnFalseRead && str_contains($this->sql,'FROM '))return false;
         if(str_contains($this->sql,'UPDATE discount_evidence_work')&&str_contains($this->sql,"WORK_KIND='PRICE_PROJECTION'")) {
             if($this->db->failWork)throw new RuntimeException('FAKE_PROJECTION_UPDATE_FAILURE');
+            if($this->db->returnFalseWorkExecute){$this->affected=1;return false;}
             if($p[2]===$this->db->projection['REQUEST_ID'] && $this->db->projection['STATUS']===P::READY && $p[3]===$this->db->projection['PAYLOAD_HASH']){
                 $this->db->projection['STATUS']=P::DONE;
                 $this->db->projection['PAYLOAD_JSON']=$p[0];$this->db->projection['PAYLOAD_HASH']=$p[1];
@@ -95,6 +100,7 @@ final class FinalizerSifStmt extends PDOStatement
             }
         }elseif(str_contains($this->sql,'UPDATE discount_evidence_work')&&str_contains($this->sql,"WORK_KIND='REVIEW'")) {
             if($this->db->failReview)throw new RuntimeException('FAKE_REVIEW_UPDATE_FAILURE');
+            if($this->db->returnFalseReviewExecute){$this->affected=1;return false;}
             if($p[0]===V && $this->db->review['STATUS']==='PENDING_PROJECTION' && $p[1]===$this->db->review['PAYLOAD_HASH']){
                 $this->db->review['STATUS']='DONE';$this->db->updates++;$this->affected=1;
             }
@@ -203,6 +209,15 @@ check(!$sif->inTransaction()&&$sif->review['STATUS']==='PENDING_PROJECTION'&&$si
 $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->failReview=true;
 try{finalize($sif,$web);check(false,'review update failure surfaces');}catch(RuntimeException $e){check($e->getMessage()==='FAKE_REVIEW_UPDATE_FAILURE','review update failure surfaces');}
 check(!$sif->inTransaction()&&$sif->review['STATUS']==='PENDING_PROJECTION'&&$sif->projection['STATUS']==='READY_FOR_WEB','second SIF write failure rolls back both');
+$sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->returnFalseRead=true;
+rejects(503,fn()=>finalize($sif,$web),'SIF SELECT execute(false) fails closed');
+check($sif->updates===0&&!$sif->inTransaction(),'failed SIF read cannot mutate journals');
+$sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->returnFalseWorkExecute=true;
+rejects(503,fn()=>finalize($sif,$web),'projection UPDATE execute(false) denied despite stale rowCount');
+check($sif->review['STATUS']==='PENDING_PROJECTION'&&$sif->projection['STATUS']==='READY_FOR_WEB','false projection UPDATE rolls back SIF transaction');
+$sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->returnFalseReviewExecute=true;
+rejects(503,fn()=>finalize($sif,$web),'review UPDATE execute(false) denied despite stale rowCount');
+check($sif->review['STATUS']==='PENDING_PROJECTION'&&$sif->projection['STATUS']==='READY_FOR_WEB','false review UPDATE rolls back both SIF transitions');
 $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$web->active=true;
 rejects(409,fn()=>finalize($sif,$web),'external WEB transaction is never borrowed');
 $sif=new FinalizerSifPdo();$web=new FinalizerWebPdo();$sif->returnFalseBegin=true;
