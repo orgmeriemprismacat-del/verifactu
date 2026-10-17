@@ -37,9 +37,16 @@ ok(!writer.includes('CourseTemporalPromotionEnrollment'),
 const directAp=read('sif/src/Service/PrismaStudentCourseCheckoutService.php');
 ok(directAp.includes('SELECT ID, IDPAG, `ANY`, MES, CURS'),
  'internal AP legacy SELECT quotes the reserved WEB year column');
-ok(directAp.includes("if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1)") &&
-   !directAp.includes("trim((string) ($intentRequest['ds_order'] ?? ''))"),
- 'direct AP caller validates exact bank DS_ORDER without trimming');
+const deniedStart=directAp.indexOf('if ($apRoute === UsocPrismaStudentCheckoutStatePolicy::DENIED_USOC)',directAp.indexOf('$priorLegacyAmount'));
+const originalStart=directAp.indexOf('} else {',deniedStart);
+const deniedBlock=directAp.slice(deniedStart,originalStart);
+ok(deniedStart>=0 && originalStart>deniedStart &&
+   deniedBlock.includes("$rawDsOrder = $intentRequest['ds_order'] ?? null;") &&
+   deniedBlock.includes("preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)") &&
+   !deniedBlock.includes('trim('),
+ 'internal denied USOC AP validates exact DS_ORDER without trimming');
+ok(directAp.slice(originalStart).includes("trim((string) ($intentRequest['ds_order'] ?? ''))"),
+ 'ordinary UC020 internal AP contract remains compatible');
 const ap=read('sif/src/Service/RedsysCoursePaymentIntentService.php');
 ok(ap.includes("findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true)"),
  'preserve main CURS pending-intent row lock');
