@@ -108,6 +108,26 @@ foreach ([
     'type classification closes cursor on errors' =>
         str_contains($scope, "throw new RuntimeException('PAYMENT_GROUP_TYPE_UNAVAILABLE');")
         && str_contains($scope, '$stmt->close();'),
+    'final exclusive SIF intent guard wired before merchant form' =>
+        str_contains($checkout, 'GroupBillingScopeReader::assertPreparedIntent(')
+        && str_contains($scope, 'public static function assertPreparedIntent(')
+        && str_contains($scope, 'GROUPED_PAYMENT_INTENT_UNVERIFIED'),
+    'old time-based order entirely retired from this route' =>
+        !str_contains($checkout, '$id = time();')
+        && !str_contains($checkout, '$order = strval($id);'),
+    'old GET callback with personal data no longer constructible' =>
+        !str_contains($checkout, 'realitzaPagamentGrupAutomatic.php?idPag='),
+    'old merchant code fallback eliminated' =>
+        !str_contains($checkout, '11250743')
+        && str_contains($checkout, '$fuc = $packMerchantCode;'),
+    'DS_ORDER always from confirmed SIF intent' =>
+        str_contains($checkout, '$order = $hasPackIntent ? (string) $packOrder : (string) $groupOrder;')
+        && str_contains($checkout, 'DS_MERCHANT_ORDER'),
+    'receipt hidden field uses validated SIF DS_ORDER' =>
+        str_contains($checkout, 'name="rebut" value="<?php echo htmlspecialchars((string) $order,'),
+    'both MerchantURLs from verified SIF callback config' =>
+        str_contains($checkout, '$url = $groupCallbackUrl;')
+        && str_contains($checkout, '$url = $packCallbackUrl;'),
     'verified IDPAG used for bank page' =>
         str_contains($checkout, '$idPag = $preflightIdpag;'),
     'signed SIF group intent retained' =>
