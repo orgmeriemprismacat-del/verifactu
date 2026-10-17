@@ -128,3 +128,26 @@ El workflow canònic `.github/workflows/uc063-offline-idempotency.yml` (mateix f
 **Estat de prova estricte:** les execucions locals 15/15 PHP, 9/9 PHP i 9/9 comprovacions estructurals pertanyen als SHA de les evidències versionades. **Els nous jobs de GitHub Actions no s'han executat ni acrediten cap PASS addicional**; el problema conegut de jobs sense passos segueix separat de la qualitat funcional. No s'han aplicat migracions, DDL, flags ni desplegaments.
 
 Aquest canvi continua sent estrictament additiu a la PR #1093. El README UC-063 segueix sota #955, i les classes compartides d'identitat sota #852/#996. Les proves del flux positiu són contra dobles, no un E2E bancari. La UC global continua marcada **NO ACABADA / NO-GO**.
+
+
+## Segona consolidació del 17/10, 15:26 h — main nou, HMAC real i IDPAG canònic
+
+**Nou tall verificat:** `main@c0f89f37e07c8784fd18b080a992276b56eab98a`. Els 23 commits nous des del tall anterior no tocaven cap dels 12 paths de la candidata; trasllat selectiu byte a byte a la mateixa #1093. HEAD antic `b63b235ca340b5d99a4298fb06bbaa8f2144a390` preservat a `archive/uc063-1093-before-main-sync-b63b235-20261017`. Sense merge de PR, desplegament o activació.
+
+### Nou enduriment executiu propi (no competidor de #996)
+
+La frontera signada `sif/public/api/redsys/course-intent.php@8e69e167f7a1c452c6b13c8667bc4d9889d587ce` ara reutilitza `RedsysCoursePaymentStatusService::requireCanonicalIdpag` del **main integrat per #1019** just després d'HMAC, rol i JSON, i **abans** de `ConnectionFactory::makeLegacy`. L'IDPAG autoritatiu es passa com a enter validat a `createForPayCheckout`, en lloc de transmetre un `mixed` que el parser `positiveInt` de #996 pot normalitzar erròniament. No es defineix una regla nova ni s'edita el servei de #996; és una segona frontera fail-closed pròpia de l'endpoint CURS. Admet integer positiu o string decimal canònica fins a `PHP_INT_MAX`; no admet bool, float, espais, zeros inicials, signes ni overflow. **No** modifica la generació DS_ORDER, snapshots, efectes fiscals ni l'àmbit del callback.
+
+El runner `sif/tests/run-uc063-course-intent-idpag-no-db.php@76b3158c324fcf81c6693d5b236d4665bbbbbcae` executa la funció real del lector de status quan es fa servir sobre un checkout complet. Aquí s'han executat **24/24 comprovacions** sobre l'endpoint exacte i la reproducció local de la funció canònica; aquesta prova local **no inclou la classe status sencera**, i no substitueix l'execució nativa del runner publicat sobre el checkout real. `php -l` del runner i de l'endpoint exactes PASS.
+
+El runner HTTP anterior ha estat ampliat amb **cinc casos addicionals** de IDPAG no canònic, que han de retornar 422 abans de connectar a legacy; també requereix ara la classe real del lector d'estat, per no provar una regla inventada. **Nou runner HTTP ampliat NO REEXECUTAT nativament després d'aquest canvi**; els 15/15 PASS del runner anterior són històrics del blob previ, no s'atribueixen al nou. Els altres fronts #852/#996 continuen responsables dels errors que es puguin produir per crides internes a serveis diferents d'aquesta API.
+
+### HMAC-SHA256 real, amb persistència simulada
+
+Nou `sif/tests/run-uc063-real-hmac-no-db.php@50206ca5c4abbda226c9806a1d87d5374a199098` carrega el fitxer **canònic no modificat** `InternalApiAuthenticator.php@332dc71b65aef6d21ea359c9ba1324c1819fbb5b` i signa/valida HMAC-SHA256 real contra les rutes de creació i estat, sense xarxa. `InternalApiRequestRepository::claim` s'emula en memòria amb una clau de replay; el PDO és sintètic, i la sessió PHP local només usa dades fictícies. Proves de cos, mètode, path, actor, rols, caducitat, UUID, clau, MAC, replay i estat d'autenticació distingit del rol.
+
+**Executat localment amb PHP 8.4.24, 16 PASS / 0 FAIL en cadascuna de les tres zones UTC, Europe/Madrid i Asia/Tokyo: 48 execucions, 16 casos lògics.** Mateixa sortida SHA-256 `bc3d0a65f2a74a0c8c2f043c0e801678dbaf92f2f46200c1b340e57f236710b6`; `php -l` del runner PASS; els blobs de GitHub són idèntics als fitxers locals amb `git hash-object`.
+
+El workflow UC-063 existent incorpora els dos nous runners a matriu de fusos i el lint. **GitHub Actions no prova el codi perquè no consten passos executats**; no es crearà un workflow alternatiu competidor. [Evidència d'aquest tall](../../05-proves-i-evidencies/UC-063/2026-10-17-real-hmac-and-idpag.json).
+
+**No provat / pendent d'entorn:** repositori de replay persistent MySQL, autorització HMAC sobre HTTPS real, servei comercial amb les dues BD reals, curses InnoDB, callback Redsys signat i settlement, documentació fiscal, outbox, PRE/PROD. Cap operació d'entorn s'ha fet. La UC global **no es declara acabada**: els serveis compartits #852 i #996 i els fronts #955/#976 continuen separats.
