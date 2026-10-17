@@ -41,6 +41,10 @@ $checks=[
     'case intake keeps stable request id'=>str_contains($page,'if(!intakeRequestId)intakeRequestId=crypto.randomUUID()'),
     'case intake has no price fields'=>!str_contains($page,"p.append('amount'")&&!str_contains($page,"p.append('price'"),
     'case intake refuses payment'=>str_contains($page,'reply.result.payment_enabled!==false'),
+    'handler independently requests case-scoped signed preview'=>str_contains($handler,"'action'=>'preview','uuid_validation'"),
+    'handler checks preview before binary download'=>strpos($handler,'$approvedPreview=UC020bSecretaryEvidenceGate::publicResult(')!==false && strpos($handler,'$approvedPreview=UC020bSecretaryEvidenceGate::publicResult(')<strpos($handler,'$reply=$client->call($actor,$roles,$payload);'),
+    'handler rejects mismatched preview before decoding document'=>strpos($handler,'UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview(')!==false && strpos($handler,'UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview(')<strpos($handler,'base64_decode($encoded,true)'),
+    'handler binds resolve response to submitted decision'=>str_contains($handler,"$action==='resolve' ? $payload['decision'] : null"),
     'handler does not activate P05 legacy'=>!str_contains($handler,'Intranet.php'),
 ];
 $pass=0;$fail=0;
