@@ -22,6 +22,11 @@ on:
       - 'sif/src/Service/PrismaStudentCourseCheckoutService.php'
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/scripts/inspect-uc116-checkout-wiring.cjs'
+      - 'sif/src/Service/DiscountEvidenceIntegrityInspector.php'
+      - 'sif/scripts/inspect-discount-evidence.php'
+      - 'sif/scripts/purge-discount-evidence.php'
+      - 'sif/tests/run-uc116-purge-cli-gate-pure.php'
+      - 'sif/tests/run-uc116-integrity-inspection-pure.php'
       - 'sif/tests/uc116_checkout_wiring_contract.test.cjs'
       - 'sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php'
       - 'sif/scripts/inspect-uc116-release-bundle.php'
@@ -53,6 +58,11 @@ jobs:
             sif/src/Service/DiscountEvidenceAcceptancePreflight.php \
             sif/src/Service/DiscountEvidenceGrantAdminService.php \
             sif/src/Service/DiscountEvidencePurgeService.php \
+            sif/src/Service/DiscountEvidenceIntegrityInspector.php \
+            sif/scripts/inspect-discount-evidence.php \
+            sif/scripts/purge-discount-evidence.php \
+            sif/tests/run-uc116-purge-cli-gate-pure.php \
+            sif/tests/run-uc116-integrity-inspection-pure.php \
             sif/scripts/grant-discount-evidence.php \
             sif/tests/run-uc116-lifecycle-fakepdo.php \
             sif/tests/Support/Uc116LifecycleFakePdo.php \
@@ -97,6 +107,8 @@ jobs:
           php sif/tests/run-uc116-acceptance-preflight-fakepdo.php
           php sif/tests/run-uc116-secretary-grants-fakepdo.php
           php sif/tests/run-uc116-lifecycle-fakepdo.php
+          php sif/tests/run-uc116-purge-cli-gate-pure.php
+          php sif/tests/run-uc116-integrity-inspection-pure.php
           php web/tests/uc116_denial_acceptance_fakepdo.php
           php web/tests/uc116_reissued_receipt_gate_fakepdo.php
           php sif/tests/run-uc116-release-manifest-guard-pure.php
