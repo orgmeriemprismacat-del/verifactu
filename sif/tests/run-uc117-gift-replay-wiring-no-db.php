@@ -20,6 +20,8 @@ final class Uc117ReplayPdo extends PDO
     public array $queries = [];
     public ?array $event = null;
     public ?array $reserveEvent = null;
+    public ?array $issueEvent = null;
+    public array $duplicateIssueEvents = [];
     public array $duplicateEvents = [];
     public array $entitlement = [];
     public bool $originReached = false;
@@ -42,7 +44,8 @@ final class Uc117ReplayPdo extends PDO
             }
             return new Uc117ReplayStatement($this,
                 str_contains($query, "ACTION = 'CONSUME'") ? 'consumption'
-                : (str_contains($query, "ACTION = 'CLAIM'") ? 'claim' : 'event'));
+                : (str_contains($query, "ACTION = 'CLAIM'") ? 'claim'
+                : (str_contains($query, "ACTION = 'ISSUE'") ? 'issue' : 'event')));
         }
         if (str_contains($query, 'SELECT * FROM commercial_entitlement WHERE CODE_HASH = ?')) {
             return new Uc117ReplayStatement($this, 'entitlement');
@@ -70,6 +73,9 @@ final class Uc117ReplayStatement extends PDOStatement
         if ($this->kind === 'claim' && count($this->parameters) !== 1) {
             throw new LogicException('Existing holder proof binds only entitlement UUID');
         }
+        if ($this->kind === 'issue' && count($this->parameters) !== 1) {
+            throw new LogicException('Original ISSUE proof binds only entitlement UUID');
+        }
         if ($this->kind === 'entitlement' && count($this->parameters) !== 1) {
             throw new LogicException('Entitlement lookup must bind one hash');
         }
@@ -77,6 +83,14 @@ final class Uc117ReplayStatement extends PDOStatement
     }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
+        if ($this->kind === 'issue') {
+            $rows = $this->db->issueEvent === null ? [] : [$this->db->issueEvent];
+            $rows = array_merge($rows, $this->db->duplicateIssueEvents);
+            return array_values(array_filter($rows, fn(array $row): bool =>
+                (string) ($row['UUID_ENTITLEMENT'] ?? '') === (string) $this->parameters[0]
+                && (string) ($row['ACTION'] ?? '') === 'ISSUE'
+            ));
+        }
         if ($this->kind === 'claim') {
             $rows = $this->db->event === null ? [] : [$this->db->event];
             $rows = array_merge($rows, $this->db->duplicateEvents);
@@ -128,6 +142,9 @@ $entitlement = [
     'CONSUMED_UUID_OPERATION'=>'00000000-0000-4000-8000-000000000002',
     'HOLDER_PARTY_KEY'=>'synthetic-person',
     'ORIGIN_UUID_OPERATION'=>'00000000-0000-4000-8000-000000000003',
+    'CODE_HASH'=>hash('sha256','SYNTHETIC-GIFT'),
+    'IDEMPOTENCY_KEY'=>'GIFT|ENTITLEMENT|REGAL:500',
+    'ISSUED_AT'=>'2026-10-17 11:00:00',
 ];
 $consume = [
     'UUID_ENTITLEMENT'=>$entitlement['UUID_ENTITLEMENT'],
@@ -135,6 +152,20 @@ $consume = [
     'TO_STATUS'=>'CONSUMED',
     'UUID_OPERATION'=>$entitlement['CONSUMED_UUID_OPERATION'],
     'CAUSATION_ID'=>'synthetic-key',
+];
+$issueEvent = [
+    'UUID_ENTITLEMENT'=>$entitlement['UUID_ENTITLEMENT'],
+    'ACTION'=>'ISSUE','RESULT'=>'SUCCESS',
+    'FROM_STATUS'=>null,'TO_STATUS'=>'ACTIVE',
+    'UUID_OPERATION'=>$entitlement['ORIGIN_UUID_OPERATION'],
+    'ACTOR_TYPE'=>'SYSTEM',
+    'CAUSATION_ID'=>$entitlement['IDEMPOTENCY_KEY'],
+    'REASON_CODE'=>'UC017_GIFT_PURCHASE',
+    'OCCURRED_AT'=>$entitlement['ISSUED_AT'],
+    'CHANGESET_JSON'=>json_encode([
+        'holder_state'=>'UNCLAIMED',
+        'code_hash'=>$entitlement['CODE_HASH'],
+    ], JSON_THROW_ON_ERROR),
 ];
 $reserved = array_replace($entitlement,['STATUS'=>'RESERVED','RESERVED_AT'=>'2026-10-17 11:59:59','CONSUMED_AT'=>null,'CONSUMED_UUID_OPERATION'=>null]);
 $reserve = array_replace($consume,['ACTION'=>'RESERVE','FROM_STATUS'=>'ACTIVE','TO_STATUS'=>'RESERVED','UUID_OPERATION'=>null]);
@@ -309,8 +340,21 @@ $command=[
  'destination_operation_uuid'=>$entitlement['CONSUMED_UUID_OPERATION'],
  'idempotency_key'=>'synthetic-key','correlation_id'=>'test-corr','actor_id'=>'test-actor',
 ];
-$db->active=false;$db->entitlement=$entitlement;$db->event=null;
-$reject(static fn()=> $service->redeem($db,$command),'service blocks missing event before origin read');
+$db->active=false;$db->entitlement=$entitlement;$db->event=$consume;
+$db->issueEvent=null;
+$reject(static fn()=> $service->redeem($db,$command),
+    'service blocks missing original ISSUE before reading origin');
+$check(!$db->active && !$db->originReached && $db->writes===0,
+    'missing issuance proof rolls back without money movement');
+$db->issueEvent=$issueEvent;
+$db->duplicateIssueEvents=[$issueEvent];
+$reject(static fn()=> $service->redeem($db,$command),
+    'service blocks duplicated original ISSUE events');
+$check(!$db->active && !$db->originReached && $db->writes===0,
+    'duplicated issuance proof rolls back before origin');
+$db->duplicateIssueEvents=[];
+$db->event=null;
+$reject(static fn()=> $service->redeem($db,$command),'service blocks missing CONSUME before origin read');
 $check(!$db->active && !$db->originReached && $db->writes===0,'service rolls back without origin or writes');
 $db->event=$consume;
 $db->reserveEvent=$reserve;
