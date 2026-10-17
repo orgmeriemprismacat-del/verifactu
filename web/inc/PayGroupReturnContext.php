@@ -69,6 +69,7 @@ final class PayGroupReturnContext
                 // identity contradiction, not a safe second browser attempt.
                 if (($entry['ds_order'] ?? null) === $order
                     && (($entry['idpag'] ?? null) !== $idpag
+                        || ($entry['uuid_intent'] ?? null) !== strtolower($intentUuid)
                         || ($entry['source_id'] ?? null) !== $intent['source_id']
                         || ($entry['origin'] ?? null) !== PrismaPayUrls::base())) {
                     throw new RuntimeException('GROUP_RETURN_ATTEMPT_CONFLICT', 409);
