@@ -1,5 +1,12 @@
 # UC-019 / UC-019a / UC-019b · USOC
 
+## Tall revalidat 17/10/2026 — main postmerge i prova en branca
+
+- **Main revisat:** `e3d5c96187f775ad2e154fab5a8975ff9ccbfcda`. Els components de #900/#937/#938/#985/#1025/#991/#1033/#1036/#867/#1004/#1057 ja tenen integracions a main; les afirmacions antigues «només en branca» estan **SUPERADES PER** els merges corresponents, no les seves decisions funcionals.
+- **Nou dossier vigent:** [Reauditoria postmerge, recorregut, procedència, defectes, proves i dependències](2026-10-17-auditoria-postmerge-prova-denegacio.md). [Consolidació prèvia de codi al main](2026-10-17-integracio-codi-main.md).
+- **Nova prova read-only en branca (NO merge):** `sif/src/Service/UsocDeniedOfferCheckoutProof.php` + runner independent, 53 PASS amb PDO simulat; manifest PAY/SIF preparat, sense cap activació. No habilita el checkout per si sola.
+- **NO-GO:** #1058; guard de denegació AP/ordinària pendent d'integrar per #996 i congelació de preu de l'afiliació al WEB pendent de coordinar amb #978. Migracions, entorns, SMTP, Redsys i E2E NO EXECUTATS. **No confondre codi en branca, integració main i deploy.**
+
 **Document canònic de seguiment en branca, 16/10/2026.** Les fonts històriques i les fitxes/UML originals es conserven; aquest índex no prova que el hosting estigui desplegat.
 
 ## Contracte funcional vigent
