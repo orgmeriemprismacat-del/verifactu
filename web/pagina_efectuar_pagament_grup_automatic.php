@@ -220,16 +220,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 RedsysGroupIntentSourceIdGuard::assertMatches(
                     (int) $preflightIdpag, $validatedGroupIntent
                 );
-                // Validate the immutable SIF contract before preparing Redsys.
-                if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $groupOrder)
-                    || trim((string) ($validatedGroupIntent['uuid_intent'] ?? '')) === ''
-                    || (int) ($validatedGroupIntent['idpag'] ?? 0) !== (int) $preflightIdpag
-                    || (string) ($validatedGroupIntent['source_type'] ?? '') !== 'GRUP'
-                    || (string) ($validatedGroupIntent['expected_amount'] ?? '') !== $requestedGroupAmount
-                    || (string) ($validatedGroupIntent['amount'] ?? '') !== $requestedGroupAmount
-                    || (string) ($validatedGroupIntent['currency'] ?? '') !== 'EUR'
-                    || (string) ($validatedGroupIntent['terminal'] ?? '') !== $packTerminal
-                    || (string) ($validatedGroupIntent['status'] ?? '') !== 'PENDING') {
+                // Independently check exact SIF echo identity and all bank
+                // fields without lossy numeric/array-to-string casts. The
+                // signed client already verifies balances and amount cents.
+                if (!GroupBillingScopeReader::groupIntentEchoMatches(
+                    $validatedGroupIntent, $preflightIdpag,
+                    $requestedGroupAmount, $packTerminal
+                )) {
                     throw new RuntimeException('GROUP_INTENT_CONTRACT_MISMATCH');
                 }
 
