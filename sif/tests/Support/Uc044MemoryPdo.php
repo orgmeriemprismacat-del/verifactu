@@ -82,7 +82,17 @@ final class Uc044MemoryPdo extends PDO
         if (str_contains($sql,'FROM factura_linia')) return [array_values($this->data['lines']),0];
         if (str_contains($sql,'FROM inscripcions WHERE ID IN')) return [array_values(array_filter($this->data['enrollments'],static fn(array $r):bool=>in_array((int)$r['ID'],$p,true))),0];
         if (str_contains($sql,'FROM inscripcions WHERE FACTURA_RELACIONADA IN')) return [array_values(array_filter($this->data['enrollments'],static fn(array $r):bool=>in_array((int)$r['FACTURA_RELACIONADA'],$p,true))),0];
-        if (str_contains($sql,'FROM fact_relation_maintenance_event')) return [isset($this->data['events'][$p[0]])?[$this->data['events'][$p[0]]]:[],0];
+        if (str_contains($sql,'FROM fact_relation_maintenance_event')) {
+            if ($this->fail==='receipt_wrong_invoice') {
+                $this->fail=null;
+                $command=$this->data['commands'][$p[0]]??null;
+                if ($command===null) throw new \RuntimeException('Synthetic command missing');
+                return [[['UUID_ITEM'=>$p[0],'UUID_RUN'=>$command['UUID_RUN'],
+                    'UUID_FACTURA'=>'bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee',
+                    'INPUT_HASH'=>$command['INPUT_HASH'],'RESULT_JSON'=>'{"ok":true,"status":"APPLIED"}']],0];
+            }
+            return [isset($this->data['events'][$p[0]])?[$this->data['events'][$p[0]]]:[],0];
+        }
         if (str_starts_with($sql,'INSERT INTO fact_relation_maintenance_event')) {
             if (isset($this->data['events'][$p[0]])) throw new PDOException('duplicate receipt');
             $this->data['events'][$p[0]]=['UUID_ITEM'=>$p[0],'UUID_RUN'=>$p[1],'UUID_FACTURA'=>$p[2],
