@@ -48,6 +48,39 @@ final class CommercialEntitlementRepository
         return is_array($row) ? $row : null;
     }
 
+    /**
+     * Revalidate the original, unique ISSUE event for an already issued
+     * GIFT while the caller holds the entitlement lock/transaction.
+     * Other entitlement families are out of scope and cannot pass.
+     * No database mutation and no retrospective audit-event synthesis.
+     */
+    public function assertIssuedGiftEvent(
+        \PDO $db,
+        array $entitlement,
+        string $originUuidOperation,
+        string $causationId
+    ): void {
+        $this->assertGift($entitlement);
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        $uuid = trim((string) ($entitlement['UUID_ENTITLEMENT'] ?? ''));
+        if ($uuid === '') {
+            throw SifException::conflict('GIFT_ISSUE_UUID_MISSING');
+        }
+        $stmt = $db->prepare(
+            "SELECT * FROM commercial_entitlement_event
+             WHERE UUID_ENTITLEMENT = ? AND ACTION = 'ISSUE'
+             ORDER BY RECORDED_AT DESC LIMIT 2 FOR UPDATE"
+        );
+        $stmt->execute([$uuid]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1) {
+            throw SifException::conflict('GIFT_ISSUE_EVENT_NOT_UNIQUE');
+        }
+        CommercialEntitlementReplayEvidence::assertIssued(
+            $entitlement, $rows[0], $originUuidOperation, $causationId
+        );
+    }
+
     public function claimGiftHolder(
         \PDO $db,
         array $entitlement,
