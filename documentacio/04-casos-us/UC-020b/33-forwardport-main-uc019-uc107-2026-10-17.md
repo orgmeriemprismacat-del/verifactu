@@ -65,3 +65,11 @@ Totes les rutes següents es recreen o actualitzen a la **branca #973** amb el *
 4. **Integració:** #973 continua amb divergència històrica respecte de main i requereix conciliació independent de PR/DDL/manifests quan tots els fronts estiguin llestos; no fer merge/rebase destructiu sense revisió.
 
 **Resultat:** fitxers de main físicament disponibles en #973, dos guards UC-020b adaptats al writer actual, regressió UC-019 corregida **en branca**. Encara **PARCIAL / NO-GO**.
+
+## Tancament de dependències de càlcul WEB (revisió addicional)
+
+L'adaptació de `web/ajax/obtenirDadesPromo.php` necessita també `web/inc/PersonalPromotionPreview.php`, que no existia en aquesta branca. Recuperat **exactament de main**, blob `4920c1e78f6022916cca0e6afdea6553ae3a1a31`, sense dades ni credencials.
+
+`web/ajax/calcularPreu.php` també inclou tres adaptadors desfasats en la branca, restituïts **idèntics als de main** (cap nova decisió de negoci): `web/inc/buscarAlumneJornada.php` blob `56b0519073b469a1e5aab221fd8178f13d861a8e` (correcció d'ús de `num_rows`), `web/inc/buscarAlumneCarnetJove.php` blob `f74ba2472511d310da9dde061210f9b687c7d2b1` (verificació externa de forma explícita, mai secrets en Git) i `web/inc/buscarAlumnePrisMa.php` blob `e4daa463f1afaba259fe459237a0429c7205d1c6` (criteri d'historial pagat vigent). `CourseRegistrationPromotionGuard.php` blob `1fde33b90f89461e355f54431c254404bd96ab40` ja era idèntic a main i no s'ha modificat.
+
+Aquest forward-port tan sols cobreix **dependències efectives dels calculadors canònics**. Les propostes obertes #963 (fallback AP) i #978/#1052 (promocions) no s'integren ni es donen per resoltes; cal el seu procés propi. Revisió de SHA i presència **estàtica**, no nous PASS d'integració, PHP complet o navegador. Mantindre NO-GO.
