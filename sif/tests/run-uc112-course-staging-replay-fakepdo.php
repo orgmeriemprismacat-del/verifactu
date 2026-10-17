@@ -196,9 +196,32 @@ try {
         static fn () => $stage('20.00', '0.00', '50.00'));
     $db->operations[$first['uuid_operation']]['TAX_SNAPSHOT_JSON'] = $originalTax;
 
+    foreach ([
+        'OPERATION_TYPE' => 'GIFT_PURCHASE',
+        'SOURCE_CHANNEL' => 'INTRANET',
+        'CLASSIFICATION' => 'NON_BILLABLE',
+        'CLASSIFICATION_REASON' => 'COURSE_PAYMENT_DUE',
+    ] as $field => $wrongValue) {
+        $originalValue = $db->operations[$first['uuid_operation']][$field];
+        $db->operations[$first['uuid_operation']][$field] = $wrongValue;
+        $reject('replay rejects changed frozen operation ' . $field, 409,
+            static fn () => $stage('20.00', '0.00', '50.00'));
+        $db->operations[$first['uuid_operation']][$field] = $originalValue;
+    }
+
+    $participantKey = array_key_first($db->parties);
+    $participantSnapshot = $db->parties[$participantKey]['SNAPSHOT_JSON'];
+    $db->parties[$participantKey]['SNAPSHOT_JSON'] =
+        '{"source":"legacy_inscription","source_id":8}';
+    $reject('replay rejects participant re-bound to different inscription', 409,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $db->parties[$participantKey]['SNAPSHOT_JSON'] = $participantSnapshot;
+
     $lineKey = $first['uuid_operation'] . '|1';
     $originalLine = $db->lines[$lineKey];
     foreach ([
+        'LINE_TYPE' => 'DISCOUNT',
+        'PARENT_UUID_LINE' => 'some-other-line',
         'DESCRIPTION' => 'Unauthorized new course title',
         'UNIT_PRICE' => '21.00',
         'GROSS_AMOUNT' => '21.00',
