@@ -28,20 +28,24 @@ namespace {
 
     class FakeStatement extends \PDOStatement {
         public array $args = [];
-        public function __construct(private FakePdo $parent) {}
+        public function __construct(private FakePdo $parent, private bool $web = false) {}
         public function execute(?array $params = null): bool { $this->args = $params ?? []; return true; }
-        public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->parent->operations; }
+        public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->web ? $this->parent->enrollments : $this->parent->operations; }
     }
     class FakePdo extends \PDO {
         public bool $active = false;
         public int $begun = 0;
         public int $rolled = 0;
         public array $operations = [];
+        public array $enrollments = [];
         public function __construct() {}
         public function inTransaction(): bool { return $this->active; }
         public function beginTransaction(): bool { if ($this->active) throw new \LogicException('already active'); $this->active = true; ++$this->begun; return true; }
         public function rollBack(): bool { $this->active = false; ++$this->rolled; return true; }
         public function prepare(string $query, array $options = []): \PDOStatement|false {
+            if (str_contains($query, 'FROM inscripcions') && str_contains($query, 'FOR SHARE')) {
+                return new FakeStatement($this, true);
+            }
             if (!str_contains($query, "SOURCE_TYPE='UC116_DOC'") || !str_contains($query, 'FOR UPDATE')) throw new \RuntimeException('Unexpected SQL');
             return new FakeStatement($this);
         }
@@ -53,6 +57,11 @@ namespace {
             check($error->getCode() === $code, $description); return;
         }
         throw new \RuntimeException('Accepted invalid: ' . $description);
+    }
+    function documentRow(int $type, bool $verified = true): array {
+        return ['ID'=>42,'IDPAG'=>713,'DNI'=>'AB1234','CURS'=>'COD','ANY'=>2026,
+            'MES'=>'10','TIPUS_DESC'=>$type,'VALID_DESC'=>1,'A_PAGAR'=>'64.00',
+            'PAGAMENT'=>'0.00','proof_ok'=>$verified];
     }
     $guard = new Gate();
     foreach ([0,1,2,3,4,11] as $type) {
@@ -69,18 +78,33 @@ namespace {
     foreach ([5,1,0] as $type) {
         $sif = new FakePdo(); $web = new FakePdo();
         $sif->operations = [['UUID_OPERATION'=>'case']];
-        check($guard->verify($sif,$web,['ID'=>42,'TIPUS_DESC'=>$type,'proof_ok'=>true])['provenance']==='UC116_VERIFIED','verified lineage '.$type);
+        $row = documentRow($type); $web->enrollments = [$row];
+        check($guard->verify($sif,$web,$row)['provenance']==='UC116_VERIFIED','verified lineage '.$type);
         check($web->begun===1 && $web->rolled===1 && $sif->rolled===1,'cleanup '.$type);
     }
     $sif = new FakePdo(); $web = new FakePdo(); $sif->operations = [['UUID_OPERATION'=>'case']];
-    refused(fn()=> $guard->verify($sif,$web,['ID'=>42,'TIPUS_DESC'=>1,'proof_ok'=>false]),409,'invalid AP lineage');
+    $row = documentRow(1,false); $web->enrollments=[$row];
+    refused(fn()=> $guard->verify($sif,$web,$row),409,'invalid AP lineage');
     check($web->rolled===1 && $sif->rolled===1,'invalid lineage cleanup');
     $sif = new FakePdo(); $web = new FakePdo(); $sif->operations = [['UUID_OPERATION'=>'case'],['UUID_OPERATION'=>'second']];
     refused(fn()=> $guard->verify($sif,$web,['ID'=>42,'TIPUS_DESC'=>0]),409,'ambiguous origin');
     $sif = new FakePdo(); $web = new FakePdo(); $sif->active = true; $web->active = true; $sif->operations=[['UUID_OPERATION'=>'case']];
-    check($guard->verify($sif,$web,['ID'=>42,'TIPUS_DESC'=>5,'proof_ok'=>true])['provenance']==='UC116_VERIFIED','borrowed transactions');
+    $row = documentRow(5);$web->enrollments=[$row];
+    check($guard->verify($sif,$web,$row)['provenance']==='UC116_VERIFIED','borrowed transactions');
     check($sif->active && $web->active && $sif->rolled===0 && $web->rolled===0,'never rolls back owner transaction');
     refused(fn()=> $guard->verify(new FakePdo(),new FakePdo(),['ID'=>0,'TIPUS_DESC'=>5]),409,'invalid ID');
+    $sif = new FakePdo();$web = new FakePdo();$sif->operations=[['UUID_OPERATION'=>'case']];
+    $row=documentRow(5);$web->enrollments=[$row];$web->enrollments[0]['A_PAGAR']='999.00';
+    refused(fn()=> $guard->verify($sif,$web,$row),409,'stale WEB price under checkout');
+    $sif = new FakePdo();$web = new FakePdo();$sif->operations=[['UUID_OPERATION'=>'case']];
+    $row=documentRow(1);$web->enrollments=[];
+    refused(fn()=> $guard->verify($sif,$web,$row),409,'WEB enrollment missing');
+    $sif = new FakePdo();$web = new FakePdo();$sif->operations=[['UUID_OPERATION'=>'case']];
+    $row=documentRow(0);$web->enrollments=[$row,$row];
+    refused(fn()=> $guard->verify($sif,$web,$row),409,'WEB duplicate enrollment');
+    $sif = new FakePdo();$web = new FakePdo();$sif->operations=[['UUID_OPERATION'=>'case']];
+    $row=documentRow(5);$web->enrollments=[$row];unset($row['PAGAMENT']);
+    refused(fn()=> $guard->verify($sif,$web,$row),409,'missing paid amount snapshot');
     check(Reader::$calls===5,'reader is called only for documentary source');
     echo "UC116 checkout provenance gate: {$checks}/{$checks} PASS (fake PDO, no MySQL)\n";
 }
