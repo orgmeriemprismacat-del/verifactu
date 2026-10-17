@@ -15,6 +15,11 @@ use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
 use Prisma\Sif\Service\InvoiceBeforePaymentServerPayloadAssembler;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
+if (!class_exists('PDO')) {
+    fwrite(STDERR, "PDO extension required for the no-DB seam; run with php, not php -n.\n");
+    exit(2);
+}
+
 /** Signals the first SQL access without using a database connection. */
 final class Uc069ConsentProbePDO extends PDO
 {
