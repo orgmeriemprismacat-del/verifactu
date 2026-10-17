@@ -96,5 +96,31 @@ $changed=$submitted;$changed['idempotency_reused']=false;
 $accepted=UC020bSecretaryEvidenceGate::publicResult('submit',$changed,CASE_ID);
 ok($accepted['idempotency_reused']===false&&$accepted['storage_status']==='READY','strict false replay acknowledged as boolean');
 
+
+// UC020b: bind private binary download to a separate signed, case-scoped preview.
+$authorized=UC020bSecretaryEvidenceGate::publicResult('preview',$previewReply,CASE_ID);
+$bytesReply=['content_hash'=>HEX,'mime_type'=>'application/pdf','size_bytes'=>9];
+UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($bytesReply,$authorized,CASE_ID);
+ok(true,'UC116 download without embedded UUID accepted only after exact bound preview');
+$bytesReply['uuid_validation']=CASE_ID;
+UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($bytesReply,$authorized,CASE_ID);
+ok(true,'future UC116 download with matching case UUID accepted');
+$changed=$bytesReply;$changed['uuid_validation']='44444444-4444-4444-8444-444444444444';
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($changed,$authorized,CASE_ID),'explicit foreign download UUID rejected');
+$changed=$authorized;$changed['uuid_validation']='44444444-4444-4444-8444-444444444444';
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($bytesReply,$changed,CASE_ID),'foreign signed preview UUID rejected');
+$changed=$bytesReply;$changed['content_hash']=str_repeat('b',64);
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($changed,$authorized,CASE_ID),'download changed since case preview hash refused');
+$changed=$bytesReply;$changed['mime_type']='image/jpeg';
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($changed,$authorized,CASE_ID),'download MIME drift since preview refused');
+$changed=$bytesReply;$changed['size_bytes']=10;
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($changed,$authorized,CASE_ID),'download size drift since preview refused');
+$changed=$authorized;$changed['ok']=false;
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($bytesReply,$changed,CASE_ID),'unsigned/unconfirmed case preview refused');
+$changed=$authorized;unset($changed['content_hash']);
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($bytesReply,$changed,CASE_ID),'unbound preview hash refused');
+$changed=$bytesReply;$changed['size_bytes']='9';
+blocked(409,fn()=>UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview($changed,$authorized,CASE_ID),'download size must match integer-typed preview');
+
 echo 'UC020b secretary evidence gate: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail>0?1:0);
