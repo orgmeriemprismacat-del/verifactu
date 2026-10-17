@@ -269,6 +269,8 @@ try {
 	$promotion = null;
 	$temporalProof = null;
 	$temporalLockedProof = null;
+	$temporalOffer = false;
+	$stackedOffer = false;
 	$edicio = $textEdicio->obtenirText();
 	$titolCurs = $textTitolCurs->obtenirText();
 	$pagFrac = $textPagFrac->obtenirText();
