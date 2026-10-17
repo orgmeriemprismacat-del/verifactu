@@ -894,6 +894,7 @@
     "scripts/run-payment-notifications.php",
     "scripts/process-usoc-secretary-notifications.php",
     "src/Service/UsocDeniedPrismaStudentDecisionPolicy.php",
+    "src/Service/UsocPrismaStudentCheckoutStatePolicy.php",
     "src/Service/UsocDeniedOfferCheckoutProof.php",
     "src/Service/UsocSecretaryDenialOffer.php",
     "src/Service/UsocSecretaryLegacyWriter.php",
