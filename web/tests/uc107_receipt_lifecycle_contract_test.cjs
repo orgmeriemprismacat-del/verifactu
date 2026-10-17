@@ -49,9 +49,11 @@ const exact = method(receipt, 'private function assertExactEnrollment(');
 const durable = method(receipt, 'private function assertDurableJournalContext(');
 const auto = method(receipt, 'private function assertAutocommit(');
 const selected = method(receipt, 'private function assertSelectedDatabase(');
+const lockProof = method(receipt, 'private function assertAcademicMutexOwned(');
 
 ordered('begin preflight before reading durable attempt', begin,
-    '$this->assertDurableJournalContext();', 'SELECT ACADEMIC_KEY');
+    '$this->assertDurableJournalContext();',
+    '$this->assertAcademicMutexOwned();', 'SELECT ACADEMIC_KEY');
 contains('academic replay matches any IDPAG', begin, '$this->matching(null)');
 contains('academic replay requires exact reserved IDPAG', begin,
     "(int) ($matches[0]['idpag'] ?? 0) !== $idpag");
@@ -73,17 +75,20 @@ contains('batch rejects different channel', startBatch,
     '$channel !== $receipt->channel');
 contains('batch refuses repeated academic component', startBatch,
     'isset($seen[$receipt->academicKey])');
-ordered('precheck uses selected WEB database first', startAllowed,
-    '$this->assertSelectedDatabase();', '$this->matching(null)');
-ordered('reserved IDPAG requires autocommit before updating', reserve,
-    '$this->assertSelectedDatabase();', '$this->assertAutocommit();',
-    'UPDATE uc107_enrollment_receipt');
-ordered('individual completion requires selected schema and exact academic row', complete,
-    '$this->assertSelectedDatabase();', 'UC107_BATCH_COMPONENT_TOKEN_FORBIDDEN',
+ordered('precheck requires schema and held academic mutex', startAllowed,
+    '$this->assertSelectedDatabase();', '$this->assertAcademicMutexOwned();',
+    '$this->matching(null)');
+ordered('reserved IDPAG requires academic mutex and autocommit', reserve,
+    '$this->assertSelectedDatabase();', '$this->assertAcademicMutexOwned();',
+    '$this->assertAutocommit();', 'UPDATE uc107_enrollment_receipt');
+ordered('individual completion requires held academic mutex and exact row', complete,
+    '$this->assertSelectedDatabase();', '$this->assertAcademicMutexOwned();',
+    'UC107_BATCH_COMPONENT_TOKEN_FORBIDDEN',
     '$this->assertExactEnrollment($idpag, $id);',
     'self::confirmationToken(', '$this->saveReceipt(');
 ordered('batch completion writes no per-member token', component,
-    '$this->assertSelectedDatabase();', 'UC107_INDIVIDUAL_RECEIPT_REQUIRES_TOKEN',
+    '$this->assertSelectedDatabase();', '$this->assertAcademicMutexOwned();',
+    'UC107_INDIVIDUAL_RECEIPT_REQUIRES_TOKEN',
     '$this->assertExactEnrollment($idpag, $id);',
     '$this->saveReceipt($idpag, $id, null)');
 contains('exact identity reads entire active academic key', exact,
@@ -99,6 +104,12 @@ contains('selected database uses the actual mysqli session', selected,
     "SELECT DATABASE()");
 contains('schema mismatch rejects before effects', selected,
     'UC107_DATABASE_SCOPE_CHANGED');
+contains('lock proof uses server-side IS_USED_LOCK', lockProof,
+    'SELECT COALESCE(IS_USED_LOCK(?), 0) = CONNECTION_ID()');
+contains('lock proof uses the exact academic mutex name', lockProof,
+    "[$this->academicKey], ['owned']");
+contains('lost/foreign lock denies any receipt action', lockProof,
+    'UC107_LOCK_OWNERSHIP_LOST');
 
 const receiptBatch = method(batch, 'public function startReceipts(');
 const batchCompletion = method(batch, 'public function completeReceipt(');

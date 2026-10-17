@@ -41,8 +41,17 @@ $expect(fn() => $make($request)->begin('synthetic-key'),
 $expect(fn() => $attempt->start(), 'UC107_DATABASE_SCOPE_CHANGED');
 $check($db->writes === 0, 'wrong selected WEB database cannot claim STARTED');
 $db->selectedDatabase = 'web_dev';
+$academicLock=Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($identity),'web_dev');
+$expect(fn() => $attempt->begin('synthetic-key'), 'UC107_LOCK_OWNERSHIP_LOST');
+$expect(fn() => $attempt->start(), 'UC107_LOCK_OWNERSHIP_LOST');
+$check($db->writes===0, 'missing academic lock cannot inspect or claim a receipt');
+$db->ownedLocks[$academicLock]=true;
 $check($attempt->begin('synthetic-key') === null && $db->writes === 0, 'inspection does not claim before price guards');
 $attempt->start();
+unset($db->ownedLocks[$academicLock]);
+$expect(fn() => $attempt->recordIdpag(17), 'UC107_LOCK_OWNERSHIP_LOST');
+$check($db->writes===1, 'lost mutex cannot reserve a durable IDPAG');
+$db->ownedLocks[$academicLock]=true;
 $db->autocommitFlag=0;
 $expect(fn() => $attempt->recordIdpag(17), 'UC107_JOURNAL_REQUIRES_AUTOCOMMIT');
 $check($db->writes===1, 'IDPAG checkpoint never attempted under disabled autocommit');
@@ -62,6 +71,12 @@ $expect(fn() => $attempt->recordIdpag(19), 'UC107_DATABASE_SCOPE_CHANGED');
 $check($db->attempts[hash('sha256', $request['requestToken'])]['status']==='ID_RESERVED',
     'wrong WEB database cannot mutate a reserved enrollment receipt');
 $db->selectedDatabase='web_dev';
+unset($db->ownedLocks[$academicLock]);
+$expect(fn() => $attempt->complete(17,91,'synthetic-key'),
+    'UC107_LOCK_OWNERSHIP_LOST');
+$check($db->attempts[hash('sha256', $request['requestToken'])]['status']==='ID_RESERVED',
+    'lost mutex cannot complete a matching individual receipt');
+$db->ownedLocks[$academicLock]=true;
 $expect(fn() => $attempt->complete(17, 999, 'synthetic-key'),
     'UC107_RECEIPT_ENROLLMENT_MISMATCH');
 $expect(fn() => $attempt->complete(18, 91, 'synthetic-key'),
@@ -84,6 +99,10 @@ $check($db->attempts[hash('sha256', $request['requestToken'])]['status'] === 'ID
 $token = $attempt->complete(17, 91, 'synthetic-key');
 $writes = $db->writes;
 $check($make($request)->begin('synthetic-key') === $token && $db->writes === $writes, 'same committed receipt, no new effects');
+unset($db->ownedLocks[$academicLock]);
+$expect(fn() => $make($request)->begin('synthetic-key'), 'UC107_LOCK_OWNERSHIP_LOST');
+$check($db->writes===$writes, 'original token cannot replay without session-owned academic lock');
+$db->ownedLocks[$academicLock]=true;
 // A second active academic row on ANOTHER IDPAG prevents replay of even
 // the original token until the conflicting academic state is reconciled.
 $db->enrollments[]=['id'=>99,'idpag'=>99,'dni'=>'X123A','curs'=>'TEA',

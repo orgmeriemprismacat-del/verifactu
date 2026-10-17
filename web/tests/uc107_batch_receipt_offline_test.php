@@ -16,7 +16,9 @@ final class BatchReceiptStore implements Uc107EnrollmentConnectionBoundStore
     public function acquire(string $name, int $seconds): bool
     {
         if (isset($this->locks[$name])) return false;
-        $this->locks[$name] = true; return true;
+        $this->locks[$name] = true;
+        $this->db->ownedLocks[$name] = true;
+        return true;
     }
     public function assertOwned(string $name): void
     { if (!isset($this->locks[$name])) throw new RuntimeException('LOST'); }
@@ -28,7 +30,10 @@ final class BatchReceiptStore implements Uc107EnrollmentConnectionBoundStore
         }
         return false;
     }
-    public function release(string $name): void { unset($this->locks[$name]); }
+    public function release(string $name): void
+    {
+        unset($this->locks[$name], $this->db->ownedLocks[$name]);
+    }
 }
 $n = 0;
 $check = static function(bool $ok, string $label) use (&$n): void { ++$n; if (!$ok) throw new LogicException($label); };
@@ -92,6 +97,8 @@ try {
         'direct batch start respects selected WEB schema');
 }
 $isolatedDb->selectedDatabase='web_dev';
+$firstLock=Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($a),'web_dev');
+$isolatedDb->ownedLocks[$firstLock]=true;
 $mixedSchemaComponent=new Uc107EnrollmentReceipt($isolatedDb,'web_pre',$b,'PACK',[
     'payloadHash'=>str_repeat('d',64),'requestToken'=>str_repeat('b',64)
 ]);
@@ -124,6 +131,19 @@ $db = new mysqli(); $store = new BatchReceiptStore($db);
 $batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
 $batch->startReceipts($db, 'PACK', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', str_repeat('c',64));
 $check(count($db->attempts) === 2, 'durable claim for every component before allocation');
+$heldLocks=$db->ownedLocks;
+$db->ownedLocks=[];
+try {
+    $batch->recordIdpag(17);
+    throw new LogicException('batch reserved IDPAG after losing academic locks');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_LOCK_OWNERSHIP_LOST',
+        'batch reservation requires actual server-side mutex ownership');
+}
+$check(count(array_filter($db->attempts,
+    static fn(array $row): bool => $row['status']==='ID_RESERVED'))===0,
+    'lost mutex cannot checkpoint even one batch member');
+$db->ownedLocks=$heldLocks;
 $db->autocommitFlag=0;
 try {
     $batch->recordIdpag(17);
@@ -160,6 +180,7 @@ $check($store->locks === [], 'successful receipt batch unlocks all keys');
 // component cannot be recovered as an individual COURSE V2 token.
 $componentLock=Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($a),'web_dev');
 $productRequestKey='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+$db->ownedLocks[$componentLock]=true;
 $componentReplay=new Uc107EnrollmentReceipt($db,'web_dev',$a,'PACK',[
     'payloadHash'=>str_repeat('c',64),
     'requestToken'=>hash('sha256',$productRequestKey.'|'.$componentLock),
@@ -174,6 +195,7 @@ try {
 }
 $check($db->writes===$beforeComponentReplayWrites,
     'failed component recovery makes no additional durable write');
+unset($db->ownedLocks[$componentLock]);
 
 // A one-person GRUP has an IDPAG with exactly one academic row. Before the
 // channel guard, begin(validKey) could incorrectly create an individual V2
@@ -187,6 +209,7 @@ $singleDb->enrollments[]=$a+['id'=>201,'idpag'=>200,'state'=>'0'];
 $single->completeReceipt($a,201);
 $single->confirmPersisted(201);
 $oneLock=Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($a),'web_dev');
+$singleDb->ownedLocks[$oneLock]=true;
 $oneReplay=new Uc107EnrollmentReceipt($singleDb,'web_dev',$a,'GRUP',[
     'payloadHash'=>str_repeat('d',64),
     'requestToken'=>hash('sha256',$singleKey.'|'.$oneLock),
@@ -208,6 +231,7 @@ try {
 }
 $check($singleDb->writes===$singleBefore,
     'single-member GRUP replay does not rewrite component receipt');
+unset($singleDb->ownedLocks[$oneLock]);
 
 try { Uc107EnrollmentBatchScope::begin($store, [$a,$b]); throw new LogicException('missing duplicate'); }
 catch (RuntimeException $e) { $check($e->getMessage() === 'UC107_EXISTING_ACTIVE_ENROLLMENT', 'new product request cannot duplicate active components'); }
@@ -234,6 +258,17 @@ $batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
 $batch->startReceipts($db,'PACK',str_repeat('e',32),str_repeat('c',64));
 $batch->recordIdpag(19);
 $db->enrollments[]=$a+['id'=>101,'idpag'=>19,'state'=>'0'];
+// A scope-held lock is not sufficient if the physical session loses GET_LOCK.
+$keyA=Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($a),'web_dev');
+unset($db->ownedLocks[$keyA]);
+try {
+    $batch->completeReceipt($a,101);
+    throw new LogicException('batch completed receipt after losing academic lock');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_LOCK_OWNERSHIP_LOST',
+        'batch component complete requires ownership on same mysqli');
+}
+$db->ownedLocks[$keyA]=true;
 // Competing legacy enrollment bypasses UC107 lock with another IDPAG:
 // do not commit the otherwise matching member's receipt.
 $db->enrollments[]=$a+['id'=>909,'idpag'=>909,'state'=>'0'];
