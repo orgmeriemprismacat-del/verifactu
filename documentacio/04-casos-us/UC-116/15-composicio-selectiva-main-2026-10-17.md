@@ -62,3 +62,37 @@ Amb les dues còpies locals exactes dels blobs Git publicats `ad7bc1fbdb6b20520c
 - `node web/tests/uc116_channel_cutover_contract.test.cjs`: **18/18 PASS**, Node 22.16.0, casos sintètics purs.
 
 **Aquesta verificació no inclou tots els altres fitxers de la release, ni executa la CLI sobre el checkout compost complet.** Es preserva separat el PASS estàtic de 12 rutes reals via lectura GitHub. No s'alteren les proves d'entorn ajornades, ni es considera CI verd.
+
+---
+
+## Addenda de reconciliació de checkout i release (17/10/2026)
+
+**SUPERADA PARCIALMENT PER AQUESTA ADDENDA** la fotografia anterior de la mateixa PR que deia «35 rutes absents al manifest», «no hi ha crida a `DiscountEvidenceCheckoutProvenanceReader`», «cal connectar el checkout» i «el preflight de release falla». Eren constatacions correctes dels HEAD anteriors, no s'esborren. **La UC continua NO-GO d'entorn i no integrada a main.**
+
+### Codi efectivament compost
+
+- **PR #996 (propietària):** nou `DiscountEvidenceCheckoutProvenanceGuard.php` blob `3e199b6fbe63692209a8f8608b2c32f49e75116e`, test de 33 escenaris `5e44f15993069f1ec38fb112a5dde32560dd703a`, i adaptació de `RedsysCoursePaymentIntentService` blob `7c6a287268362e550a429fd50e189ae34827bb55`. La crida a `verify` apareix tant abans d'estadificar com **una segona vegada sota `lockAndAssertUnclaimed` i la transacció SIF**; el mètode intern `create` i el wrapper `createForPayCheckout` comparteixen el camí. No elimina les barreres de saldo, UC019/UC020, UC004 ni els locks originals. Una matrícula 5–8 sense operació `UC116_DOC` falla tancat, inclòs `VALID_DESC=1` antic, i requereix reconciliació/migració controlada si hi havia aprovacions legacy legítimes.
+- **PR #1060 (propietària de l'AP i manifest):** `PrismaStudentCourseCheckoutService` comprova la procedència **dins la seva pròpia transacció SIF**, després del lock acadèmic i abans del nou DS_ORDER, incloent tipus 1 reclassificat; llegeix ara `PAGAMENT` al snapshot. En aquesta PR #1098 s'ha fet l'adaptació equivalent **sobre el codi actual de main**, no una substitució whole-file de la branca UC019 més antiga; blob resultant `a13b4367e1ce4ac15c7ca38256e2b12e1e0ada48`. La classe compartida Guard és el **mateix blob**, no una implementació alternativa.
+- **PR #1086 (propietària del lector):** `DiscountEvidenceCheckoutProvenanceReader.php` blob `e04323e816d9f22e4fce28626c025c8987d7419a`, lectures WEB `FOR SHARE` amb compte de només lectura, transaccions explícites de preflight i relectura de SIF REVIEW/evidència/projecció/acceptació. `Uc116ReleaseManifestGuard` actualitzat a **41** paths, blob `7ace5cd9fc19d3d096d48d273451b027cdf01ef3`; runner de 41 paths actualitzat, blob `e3637f77c039dc7006ec85456194d89fd3844adc`.
+- **Manifest PAY:** #1060 el porta amb **950** entrades, inclosa una entrada UC019 pròpia del seu front. La composició #1098 conserva el manifest de `main` i afegeix només les **41** rutes UC116, **949** entrades, blob `8346141e639bc1c96ea116c1f76b263d5ce32f75`. No fer overwrite cegament quan s'integrin les dues PR: reconciliar per conjunt de rutes. El resultat actual és **41/41** requerides presents físicament i declarades, **cap nova ruta SIF fora del manifest**.
+- Inspector executat sobre el codi publicat de la composició: `sif/scripts/inspect-uc116-checkout-wiring.cjs` revisa ara tant el curs com AP, els locks, el Guard, Reader i policy; **5/5 fonts presentes, 0 findings**. Runner sintètic `sif/tests/uc116_checkout_wiring_contract.test.cjs`: **12/12 PASS** executat sobre els blobs amb motor V8, no és execució CLI Node ni MySQL.
+
+### Tests separats
+
+| Verificació | Resultat i límit |
+|---|---|
+| `php -l` del guard i runner fake PDO de #996 exactes | **PASS** en PHP 8.4.24. SHA local `git hash-object` idèntic a GitHub: guard `3e199b...`, runner `5e44f...` |
+| `php sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php` | **33/33 PASS** PHP 8.4.24 amb PDO simulat (cap connexió externa, ni SIF/WEB real) |
+| Inspector checkout sobre 5 blobs actuals | **PASS** estàtic, `ok=true`, cap findings |
+| 12 proves sintètiques de l'inspector | **12/12 PASS** en V8 aïllat, no subprocess Node |
+| Cobertura PAY de totes les rutes SIF noves | **PASS estàtic:** 41/41 declarades i presents; total 949 entrades en composició |
+| Scripts de release PHP, totes les suites PHP de la composició, MySQL/ACID | **NO EXECUTAT en aquesta passada**, no atribuir proves antigues a aquest HEAD |
+| HTTP-HMAC/certificats, CSRF/portal, SMTP, Redsys/AEAT i E2E DEV/PRE/PROD | **NO EXECUTAT**, ajornat expressament |
+
+### Condicions abans del GO
+
+El nou guard de checkout realitza un preflight i una relectura **amb lock SIF** abans d'estadificar. Aquestes comprovacions no fan que WEB i SIF comparteixin una única transacció global; cal verificar amb MySQL real les regles d'aïllament, ordre de locks SIF→WEB, privilegis `FOR SHARE` del compte lector, conciliació d'ACK i callbacks concurrents. La persistència de `PAGAMENT`, la factura i la prova de retenció no es certifiquen per un fake PDO.
+
+Requerim també revisar com es tractaran els **tipus 5–8 històrics validats** que no tinguin `UC116_DOC`: el nou codi els bloqueja deliberadament, no els transforma ni els inventa evidència. Les decisions de prova mínima 5–8, repartiment dels rols i retenció/final de mes continuen pendents, com també l'aplicació DDL, grants/config HMAC i la protecció física dels documents/còpies legacy. No s'ha aplicat res a DEV/PRE/PROD.
+
+**Estat final:** codi candidat de WEB/SIF/INTRANET compost, controls de contracte i inventari tancats a la branca; pendent verificació real, resolució de decisions i integració autoritzada. No merge, FTP, desplegament, DDL, secrets, flags, cron o missatgeria.
