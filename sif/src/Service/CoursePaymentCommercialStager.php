@@ -282,6 +282,7 @@ final class CoursePaymentCommercialStager
         if ($existing !== null) {
             if ((string) $existing['NIF_CIF'] !== $nif
                 || (string) $existing['NOM_RAO'] !== $name
+                || ($existing['EMAIL'] ?? null) !== ($email === '' ? null : $email)
                 || (string) $existing['PRODUCT_CODE'] !== $courseCode
                 || (string) $existing['PRODUCT_EDITION'] !== $edition
                 || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
