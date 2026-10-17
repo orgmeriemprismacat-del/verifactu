@@ -162,16 +162,7 @@
       "preproduction",
       "test"
     ],
-    "invalid_environment_behavior": "FAIL_CLOSED_NO_MOODLE_BOOTSTRAP",
-    "standalone_http": {
-      "method": "GET_ONLY",
-      "method_refusal_status": 405,
-      "moodle_principal_refusal_status": 401,
-      "private_code_or_moodle_config_unavailable_status": 503,
-      "unknown_environment_status": 503,
-      "on_503": "GENERIC_SECRETARY_RECOVERY_NO_LOGIN_REDIRECT",
-      "implemented_in": "PR1054_ONLY_NOT_MAIN"
-    }
+    "invalid_environment_behavior": "FAIL_CLOSED_NO_MOODLE_BOOTSTRAP"
   },
   "runtime_campus_environment_boundary": {
     "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",
@@ -197,7 +188,16 @@
     ],
     "no_new_configuration_variables": true,
     "native_test": "intranet-alumne/tests/uc106_campus_session_boundary_test.php",
-    "environment_verified": false
+    "environment_verified": false,
+    "standalone_http": {
+      "method": "GET_ONLY",
+      "method_refusal_status": 405,
+      "moodle_principal_refusal_status": 401,
+      "private_code_or_moodle_config_unavailable_status": 503,
+      "unknown_environment_status": 503,
+      "on_503": "GENERIC_SECRETARY_RECOVERY_NO_LOGIN_REDIRECT",
+      "implemented_in": "PR1054_ONLY_NOT_MAIN"
+    }
   },
   "private_preflight_scoped_secret_guard": {
     "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",
