@@ -173,6 +173,45 @@ final class PrivateDocumentWriterTest
         }
     }
 
+    public function testCollisionReuseRejectsMatchingSymlinkAlias(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+
+        $root = $this->temporaryDirectory();
+        try {
+            $contents = "%PDF-1.4\nimmutable bytes\n%%EOF\n";
+            $original = $root . '/original.pdf';
+            $alias = $root . '/alias.pdf';
+            file_put_contents($original, $contents);
+            if (!@symlink($original, $alias)) {
+                throw new \\RuntimeException('Could not create symlink collision fixture');
+            }
+
+            $writer = new PrivateDocumentWriter($root);
+            // Exercise the post-publication collision helper directly: the
+            // public entrypoint's earlier link check must not be its only
+            // symlink protection. The old helper accepted matching alias
+            // bytes and returned reused=true; recovery correctly refused.
+            $method = new \\ReflectionMethod(PrivateDocumentWriter::class, 'existingResult');
+            Assert::throws(SifException::class, static function () use (
+                $method, $writer, $alias, $contents
+            ): void {
+                $params = ['alias.pdf', hash('sha256', $contents), strlen($contents)];
+                // Support a negative-control run against the original 4-arg
+                // helper as well as this 3-arg refactor.
+                if ($method->getNumberOfParameters() === 4) {
+                    array_splice($params, 1, 0, [$alias]);
+                }
+                $method->invokeArgs($writer, $params);
+            }, 403);
+            Assert::same($contents, file_get_contents($original));
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
     private function temporaryDirectory(): string
     {
         $root = sys_get_temp_dir()

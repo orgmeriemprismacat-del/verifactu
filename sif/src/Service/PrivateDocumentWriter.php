@@ -66,7 +66,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
         }
 
         if (is_file($target)) {
-            return $this->existingResult($storageKey, $target, $hash, $size);
+            return $this->existingResult($storageKey, $hash, $size);
         }
 
         $tmp = tempnam($parent, '.sif-doc-');
@@ -93,7 +93,7 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
                     throw new \RuntimeException('Could not publish private document');
                 }
 
-                return $this->existingResult($storageKey, $target, $hash, $size);
+                return $this->existingResult($storageKey, $hash, $size);
             }
 
             @chmod($target, 0600);
@@ -178,21 +178,19 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
 
     private function existingResult(
         string $storageKey,
-        string $target,
         string $expectedHash,
         int $expectedSize
     ): array {
-        if (!is_readable($target)) {
-            throw SifException::unavailable('Existing private document is not readable');
-        }
-
-        $bytes = file_get_contents($target);
-        if ($bytes === false) {
+        // Reuse must meet the SAME fail-closed custody and stable-byte checks
+        // as crash recovery. A target could become a symlink after the early
+        // is_link() check or during an atomic hard-link collision.
+        $existing = $this->readVerifiedIfExists($storageKey);
+        if ($existing === null) {
             throw SifException::unavailable('Existing private document is unavailable');
         }
 
-        $actualHash = hash('sha256', $bytes);
-        if (!hash_equals($expectedHash, $actualHash) || strlen($bytes) !== $expectedSize) {
+        if (!hash_equals($expectedHash, $existing['hash'])
+            || $existing['size'] !== $expectedSize) {
             throw SifException::conflict(
                 'Private document storage key already exists with different contents'
             );
@@ -200,8 +198,8 @@ final class PrivateDocumentWriter implements DocumentStorageWriterInterface
 
         return [
             'storage_key' => $storageKey,
-            'hash' => $actualHash,
-            'size' => strlen($bytes),
+            'hash' => $existing['hash'],
+            'size' => $existing['size'],
             'reused' => true,
         ];
     }
