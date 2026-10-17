@@ -48,20 +48,44 @@
     }
     const directForm = document.getElementById('uc116-discount-direct-form');
     const directResult = document.getElementById('uc116-discount-direct-result');
+    const readOnlyDialog = document.getElementById('uc116-discount-readonly-dialog');
+    const readOnlyDetail = document.getElementById('uc116-discount-readonly-detail');
+    // Do not reuse #modalConsultaInformacio: UC002/UC106 legacy consumers attach
+    // payment/navigation behaviour there, unrelated to UC116 metadata access.
     let directVersion = 0;
     directForm?.addEventListener('submit', async event => {
         event.preventDefault();
         const raw = document.getElementById('uc116-discount-direct-id')?.value?.trim();
         if (!/^[1-9][0-9]{0,9}$/.test(raw || '') || Number(raw) > 2147483647 || !directResult) return;
         const version = ++directVersion;
+        if (readOnlyDialog?.open) readOnlyDialog.close();
+        readOnlyDetail?.replaceChildren();
         directResult.replaceChildren(el('p', 'Consultant el descompte de la matrícula…'));
         try {
             const result = await request('detail', {id_insc: raw});
-            if (version === directVersion) directResult.replaceChildren(content(result.entry));
+            if (version === directVersion) {
+                const summary = content(result.entry);
+                if (readOnlyDialog && readOnlyDetail && typeof readOnlyDialog.showModal === 'function') {
+                    const openDetail = el('button', 'Obrir fitxa de consulta');
+                    openDetail.type = 'button';
+                    openDetail.className = 'btn btn-outline-secondary btn-sm';
+                    openDetail.addEventListener('click', () => {
+                        if (version !== directVersion) return;
+                        readOnlyDetail.replaceChildren(content(result.entry));
+                        readOnlyDialog.showModal();
+                    });
+                    directResult.replaceChildren(summary, openDetail);
+                } else {
+                    directResult.replaceChildren(summary);
+                }
+            }
         } catch (_error) {
             if (version === directVersion) directResult.replaceChildren(
                 el('p', 'El descompte registrat no es pot consultar en aquest moment.'));
         }
+    });
+    readOnlyDialog?.addEventListener('close', () => {
+        readOnlyDetail?.replaceChildren();
     });
     let modalRequest = 0;
     async function showModal(modal) {
