@@ -75,7 +75,6 @@ final class CourseRegistrationPromotionGuard
         $percent = self::assertMeetingCanonicalScope((string) $scope, $courseCode, $edition);
         // Expiration is inclusive through the end of the last Madrid day.
         self::assertMeetingWindow((string) $rawCode, $starts);
-        self::assertMeetingWindow((string) $rawCode, $starts);
         return [
             'kind' => 'MEETING',
             'mode' => 'PERCENT',
