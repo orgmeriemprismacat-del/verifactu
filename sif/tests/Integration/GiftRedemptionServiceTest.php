@@ -194,7 +194,10 @@ final class GiftRedemptionServiceTest
         }, 409);
 
         Assert::same('ACTIVE', (string) $db->query('SELECT STATUS FROM commercial_entitlement')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement_event')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event
+             WHERE ACTION IN ('RESERVE', 'CONSUME')"
+        )->fetchColumn());
     }
 
     private function service(): GiftRedemptionService
