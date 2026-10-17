@@ -91,7 +91,7 @@ $consume = [
     'UUID_OPERATION'=>$entitlement['CONSUMED_UUID_OPERATION'],
     'CAUSATION_ID'=>'synthetic-key',
 ];
-$reserved = array_replace($entitlement,['STATUS'=>'RESERVED','CONSUMED_AT'=>null,'CONSUMED_UUID_OPERATION'=>null]);
+$reserved = array_replace($entitlement,['STATUS'=>'RESERVED','RESERVED_AT'=>'2026-10-17 11:59:59','CONSUMED_AT'=>null,'CONSUMED_UUID_OPERATION'=>null]);
 $reserve = array_replace($consume,['ACTION'=>'RESERVE','FROM_STATUS'=>'ACTIVE','TO_STATUS'=>'RESERVED','UUID_OPERATION'=>null]);
 $repo = new CommercialEntitlementRepository(new UuidGenerator());
 $service = new GiftRedemptionService($repo,new EnrollmentFundMovementRepository(new UuidGenerator()));
