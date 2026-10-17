@@ -105,6 +105,24 @@ $run('stager rejects explicit null frozen IDPAG before SQL', 422, static functio
     $invalid['inscription']['IDPAG'] = null;
     $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
 });
+$run('stager rejects conflicting IDPAG aliases before SQL', 409, static function () use ($stager, $pdo, $context) {
+    $conflicting = $context;
+    $conflicting['inscription']['IDPAG'] = 42;
+    $conflicting['inscription']['idpag'] = 43;
+    $stager->stage($pdo, $conflicting, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects malformed secondary IDPAG before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['IDPAG'] = 42;
+    $invalid['inscription']['idpag'] = 'invalid';
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager cannot mask null primary with valid secondary', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['IDPAG'] = null;
+    $invalid['inscription']['idpag'] = 42;
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
 if ($pdo->queries !== 0) {
     echo '[FAIL] The staging guard touched PDO before rejecting invalid amounts' . PHP_EOL;
     ++$failed;
