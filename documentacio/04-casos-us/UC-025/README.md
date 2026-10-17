@@ -2,6 +2,7 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Continuació 18/10 — regressions i versions](05-continuacio-i-regressions-2026-10-18.md): format CSV V2, paginació IDPAG i evidència de proves.
 - [Implementació del circuit diagnòstic](03-implementacio-circuit-diagnostic-2026-10-16.md): rutes, parser, custòdia, servei, inspecció, proves i dependència d'auditoria #927.
 - [Configuració i acceptació posterior](04-configuracio-i-acceptacio-2026-10-16.md): cap configuració ni activació executada.
 - [Reauditoria anterior i regressions](02-reauditoria-main-i-regressions-2026-10-16.md): fotografia preservada; els pendents de codi implementats després es detallen a 03.
