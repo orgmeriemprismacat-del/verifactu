@@ -1,3 +1,5 @@
+> **ABAST RECTIFICAT PER PAUSA JA REGISTRADA (17/10/2026):** **REGALA/REGAL (UC-017 compra, UC-018 bescanvi i el cicle GIFT associat) està APARCAT** per indicació expressa de la responsable, en coherència amb `00-control/01-governanca/registre-decisions.md` (registre UC-107, 16/10: «REGAL/AMICS continuen aparcats»). **No és una dependència bloquejant del treball actiu UC-117 de codis promocionals.** No continuar auditoria, implementació, tests d'entorn ni integració de GIFT ara; preservar codi i evidències existents. La [PR #1128](https://github.com/orgmeriemprismacat-del/verifactu/pull/1128) queda **PAUSADA/DRAFT, NO MERGE**, ja que barreja GIFT i preview personal. El preview comercial i el claim d'UC-020c/d ja integrats a main es mantenen vigents, sense necessitar aquesta PR; `ACUM=1` en preview personal es tracta independentment a #1091, no ressuscitant GIFT. Els dossiers 14–26 conserven la seva evidència datada però qualsevol frase que presenti GIFT com a següent pas actiu o la #1128 com a candidata de merge queda **SUPERADA PARCIALMENT PER AQUESTA PAUSA**. No es declara cap altra UC acabada.
+
 > **REVISIÓ VIGENT 17/10/2026 — main `f76463b7fedddbd566518c9fcb2b9967f3ba12f6`:** [Dossier 26 · recorregut WEB/GIFT, font original, contrast de PR i prova ledger/esquema](26-reauditoria-main-f764-ledger-2026-10-17.md). **UC-117 PARCIAL / NO-GO**. La candidata [#1128](https://github.com/orgmeriemprismacat-del/verifactu/pull/1128) conté les proteccions GIFT i l'acceptació ACUM1 només en branca; #1097/UC020c-d ja és a main. Nova prova del contracte `sif/tests/uc117_ledger_schema_contract.cjs`: **18/18 PASS estàtics**, sense BD. La resta d'evidències natives anteriors no s'han reexecutat en aquest tall. Les afirmacions de vigència i SHAs dels dossiers 21–25 són **SUPERADES PARCIALMENT**, no els resultats històrics. Sense merge ni desplegament.
 
 > **CANDIDATA NETA 17/10/2026 (main `999286dba233`):** [Dossier 25 — integració directa sobre main, GIFT, preview i manifest](25-candidata-neta-des-de-main-2026-10-17.md). La implementació GIFT/preview està consolidada en una branca nova, **NO en main**; UC117 global PARCIAL / NO-GO, proves d'entorn pendents. Les fotos dels dossiers 21–24 són **SUPERADES PARCIALMENT** en estat/SHAs; les evidències històriques conserven el seu significat.
@@ -15,7 +17,7 @@
 
 ## Dossiers i revalidació actual
 
-- [26 · Reauditoria de main f764, contrast original/codi-drive i contracte ledger](26-reauditoria-main-f764-ledger-2026-10-17.md): **ESTAT VIGENT**, 18 comprovacions estàtiques noves, PR #1128 no fusionada i proves d'entorn pendents.
+- [26 · Reauditoria de main f764, contrast original/codi-drive i contracte ledger](26-reauditoria-main-f764-ledger-2026-10-17.md): **ANTECEDENT TÈCNIC, GIFT APARCAT**, 18 comprovacions estàtiques històriques; la #1128 no s'ha de promoure mentre duri la pausa.
 
 - [03 · Privacitat del codi personal](03-privacitat-codi-personal-2026-10-16.md): protecció del titular a la previsualització.
 - [14 · Previsualització personal `ACUM=1`](14-preview-personal-acum1-2026-10-17.md): consulta single-code sense autoritzar stacking.
@@ -25,7 +27,7 @@
 - [18 · Preview GIFT amb traça ISSUE i auditoria RESERVE→CONSUME](18-preview-gift-i-auditoria-cadena-2026-10-17.md): lectura no bloquejant, prova original, 14 comprovacions read-only i regressions.
 - [21 · Integració històrica #1092/#1097](21-integracio-1092-1097-main-2026-10-17.md): **antecedent premerge**; se'n conserva la procedència, amb avís de SUPERADA PARCIALMENT.
 - [22 · Reauditoria postmerge de #1097 i correcció de #1113](22-reauditoria-postmerge-1097-2026-10-17.md): **ANTECEDENT, SUPERAT PARCIALMENT** pel tall posterior.
-- [23 · Reconciliació sobre main 5e201 i GIFT offline](23-consolidacio-post-main-5e201-2026-10-17.md): **ESTAT VIGENT** del codi en branca, SHA, manifest, 47 PASS PHP i pendents separats.
+- [23 · Reconciliació sobre main 5e201 i GIFT offline](23-consolidacio-post-main-5e201-2026-10-17.md): **ANTECEDENT HISTÒRIC, SUPERAT PARCIALMENT** pel tall posterior i per la pausa GIFT, SHA, manifest i 47 PASS PHP històrics.
 
 La base de #1092 va importar selectivament els fitxers revisats de #943 i #1091. **Les proves i canvis d'emissió GIFT del dossier 16 amplien aquell primer tall**, no cal tornar a fusionar les dues PR d'origen. Aquest README no inventa una política genèrica d'alliberament ni adapta automàticament el llegat.
 
