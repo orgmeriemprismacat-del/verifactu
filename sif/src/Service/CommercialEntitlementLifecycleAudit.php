@@ -30,6 +30,24 @@ final class CommercialEntitlementLifecycleAudit
                  WHERE v.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
                    AND v.ACTION = 'CLAIM' AND v.RESULT = 'SUCCESS'
                )",
+        'gift_missing_matching_issue_event' => "SELECT COUNT(*) FROM commercial_entitlement e
+             WHERE e.ENTITLEMENT_TYPE = 'GIFT'
+               AND NOT EXISTS (
+                 SELECT 1 FROM commercial_entitlement_event v
+                 WHERE v.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                   AND v.ACTION = 'ISSUE' AND v.RESULT = 'SUCCESS'
+                   AND v.FROM_STATUS IS NULL AND v.TO_STATUS = 'ACTIVE'
+                   AND v.UUID_OPERATION = e.ORIGIN_UUID_OPERATION
+                   AND v.CAUSATION_ID = e.IDEMPOTENCY_KEY
+                   AND v.OCCURRED_AT = e.ISSUED_AT
+               )",
+        'gift_duplicate_issue_events' => "SELECT COUNT(*) FROM (
+             SELECT v.UUID_ENTITLEMENT
+             FROM commercial_entitlement_event v
+             JOIN commercial_entitlement e ON e.UUID_ENTITLEMENT = v.UUID_ENTITLEMENT
+             WHERE e.ENTITLEMENT_TYPE = 'GIFT' AND v.ACTION = 'ISSUE'
+             GROUP BY v.UUID_ENTITLEMENT HAVING COUNT(*) > 1
+             ) duplicate_issue_groups",
         'consumed_missing_proof' => "SELECT COUNT(*) FROM commercial_entitlement
              WHERE STATUS = 'CONSUMED' AND (CONSUMED_AT IS NULL OR CONSUMED_UUID_OPERATION IS NULL)",
         'reserved_missing_timestamp' => "SELECT COUNT(*) FROM commercial_entitlement
