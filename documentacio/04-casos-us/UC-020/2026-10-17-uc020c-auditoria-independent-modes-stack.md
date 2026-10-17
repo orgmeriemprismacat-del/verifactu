@@ -19,6 +19,18 @@
 
 **#1097, possible regressió de precedència TIPUS15:** `web/inc/CourseRegistrationPromotionGuard.php` admet dins `validateStackedUnique()` 11..99, sense exclusió del 15. `CourseRegistrationPriceGuard::assertEntitlement()` denega tipus 15 només quan es marquen opcions documentals; el front #1052 sí que conté una prohibició explícita `COURSE_TEMPORAL_TYPE15_PRECEDENCE_UNRESOLVED` per al 15 amb UNIQUE. **No es pot considerar validada la prioritat TIPUS15; cal un test negatiu amb TIPUS15 sense checkboxes, UNIQUE ACUM1, sense IDPAG/SMTP/claim, i una decisió comercial expressa**. Defecte, fitxer i prova requerits comunicats en [comentari a #1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097#issuecomment-6234574713). No modificar els propietaris #1097/#1052/#963 des d'aquesta PR.
 
+## Nou test PHP de fraccionament SIF, amb FAIL de codi reproduït
+
+La #978 ha publicat un guard fiscal reforçat `TemporalCourseInvoiceSnapshotGuard.php` blob `59ba2ae17ef1d43b268d4928d2fb8d1cc3ca24b6` que exigeix import de rebut positiu i ≤ net72, i presència de `contract_total` + `paid_before` per una fracció. Això no equival a validar el valor monetari de `paid_before`.
+
+**Aquesta PR #1089 ha afegit dues proves executables amb el guard real i SHA exactes**:
+- `sif/tests/Offline/Uc020cStackedReceiptCoverageGuardOfflineTest.php` blob `7af59c92f3564b02a3cf7889280b6546f051e3cd`, **16/16 PASS PHP 8.4.24 -n**, part vàlida i imports/contracte incomplets rebutjats. S'afegeix a preflight/workflow.
+- `sif/tests/Offline/Uc020cStackedLedgerCoveragePendingOwnerTest.php` blob `d5150717a9a2525a7a1bd2cf1852f236378f9507`, **FAIL reproduït (exit 1)**: `paid_before` `not-an-amount`, `null`, `-1.00`, `999.00`, `60.00` en una fracció36 de contracte72 passen incorrectament aquesta barrera PHP. Fitxer del guard propietat de #978; **no se'n fa patch competidor** i la prova queda documentada però no inclosa al preflight verd fins a correcció propietària.
+
+El defecte s'ha notificat a [#978](https://github.com/orgmeriemprismacat-del/verifactu/pull/978#issuecomment-6234814951). Dins un recorregut complet altres guards/ledger podrien impedir aquesta combinació; la prova acredita només la manca de verificació al guard final, no una vulneració d'AEAT, de PAY ni de la BD. **Aquesta és una dependència de codi, no una prova d'entorn ajornada per la responsable.**
+
+[Evidència PHP exacta i classificació PASS / FAIL / NO EXECUTAT](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020c-stacked-receipt-coverage-native.md).
+
 ## NO-GO que roman
 
 - **Codi integrat a main:** NO. #1097 i PR origen continuen DRAFT; cal reconciliació additiva sobre el main al moment efectiu i revisar el manifest.
