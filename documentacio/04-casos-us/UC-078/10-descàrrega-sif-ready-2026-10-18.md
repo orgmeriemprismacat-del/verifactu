@@ -1,3 +1,5 @@
+> **Evidència posterior del 18/10/2026**: [5/5 PASS PHP real en test aïllat del servei exacte i control negatiu del blob anterior](../../05-proves-i-evidencies/UC-078/2026-10-18-download-ready-gate-exact-source.json). Servei corregit `b9d7641ffa1d684f978fcf8c7671eff0b80acba7` i anterior `c8a81f2afa767af7e929b62eacb5a3687337d76a` verificats amb `git hash-object` (PHP 8.4.24). CREATED i PENDING amb scope FULL retornen 503 sense llegir fitxer; READY i ARCHIVED amb scope FULL permeten bytes sintètics; MINIMAL denegat 403. L'antic servei falla el control CREATED (exit 255). **SUPERADA PER aquesta prova** la qualificació del control local de l'estat documental com a només estàtic; els tests d'integració MySQL publicats **continuen NO EXECUTATS**. No és una prova HTTP/HMAC/QR òptic ni de hosting.
+
 # UC-078 · No lliurar bytes PDF mentre el document és CREATED
 
 **Tall 18/10/2026.** Codi candidat a [PR #928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928), no integrat a main ni desplegat. Sense migracions ni canvi de flags.
