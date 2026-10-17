@@ -45,10 +45,12 @@ final class CoursePaymentCommercialStager
         // LegacyCourseSnapshotRepository and specialized checkout paths
         // freeze the payer source ID. Require exact ownership when supplied,
         // but preserve old trusted contexts without this optional field.
-        if (array_key_exists('IDPAG', $inscription) || array_key_exists('idpag', $inscription)) {
+        foreach (['IDPAG', 'idpag'] as $field) {
+            if (!array_key_exists($field, $inscription)) {
+                continue;
+            }
             $inscriptionIdpag = $this->positiveInt(
-                $inscription['IDPAG'] ?? $inscription['idpag'] ?? null,
-                'inscription.IDPAG'
+                $inscription[$field], 'inscription.' . $field
             );
             if ($inscriptionIdpag !== $idpag) {
                 throw SifException::conflict('Frozen course inscription IDPAG differs from payment owner');
