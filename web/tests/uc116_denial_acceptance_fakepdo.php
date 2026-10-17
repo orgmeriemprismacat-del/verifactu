@@ -18,7 +18,11 @@ class Uc116AcceptPdo extends PDO {
                 'TARGET_TYPE'=>1,'TARGET_AMOUNT'=>'82.00','BASE_AMOUNT'=>'100.00'],
             'accepted'=>null,'course'=>[['ID_PREU'=>12,'HORES'=>'30']],
             'preu'=>[['AMOUNT'=>'100.00']], 'discount'=>[['AMOUNT'=>'82.00']],
-            'is_ap'=>true,'fail_update'=>false,
+            'is_ap'=>true,'fail_update'=>false,'engines'=>[
+                ['TABLE_NAME'=>'inscripcions','ENGINE'=>'InnoDB'],
+                ['TABLE_NAME'=>'uc107_enrollment_receipt','ENGINE'=>'InnoDB'],
+                ['TABLE_NAME'=>'discount_documentary_projection','ENGINE'=>'InnoDB'],
+                ['TABLE_NAME'=>'discount_documentary_acceptance','ENGINE'=>'InnoDB']],
         ];
     }
     public function inTransaction():bool{return $this->active;}
@@ -32,7 +36,8 @@ class Uc116AcceptStmt extends PDOStatement {
     public function __construct(public Uc116AcceptPdo $db,public string $sql){}
     public function execute(?array $params=null):bool {
         $p=$params??[];$s=&$this->db->state;$q=$this->sql;$this->rows=[];$this->affected=0;
-        if(str_contains($q,'FROM params WHERE'))$this->rows=$s['params'];
+        if(str_contains($q,'information_schema.TABLES'))$this->rows=$s['engines'];
+        elseif(str_contains($q,'FROM params WHERE'))$this->rows=$s['params'];
         elseif(str_contains($q,'FROM uc107_enrollment_receipt'))$this->rows=($s['receipt'] && ($p[0]??null)===($s['receipt_request_hash']??null) && (int)($p[1]??0)===42)?[$s['receipt']]:[];
         elseif(str_contains($q,'FROM inscripcions WHERE ID=?'))$this->rows=[$s['enrollment']];
         elseif(str_contains($q,'FROM discount_documentary_projection'))$this->rows=[$s['projection']];
@@ -109,4 +114,9 @@ ok($ordinary['target_type']===0&&$ordinary['target_amount']==='100.00','ordinary
 $db=$init();blocked(fn()=>$svc->process($db,'accept',$token,$secret,$id,'83.00',$check),'POST amount mismatch');
 $db=$init();blocked(fn()=>$svc->process($db,'accept',$token,$secret,$id,'82.00',fn($data)=>['eligible'=>false]),'SIF ack required');
 $db=$init();blocked(fn()=>$svc->process($db,'preview',$token,str_repeat('b',64),null,null,$check),'request token mismatch');
+$db=$init();$db->state['engines'][0]['ENGINE']='MyISAM';
+blocked(fn()=>$svc->process($db,'accept',$token,$secret,$id,'82.00',$check),'MyISAM rejected');
+ok($db->state['accepted']===null && !$db->inTransaction(),'no partial nontransactional mutations');
+$db=$init();array_pop($db->state['engines']);
+blocked(fn()=>$svc->process($db,'accept',$token,$secret,$id,'82.00',$check),'missing journal table rejected');
 echo "UC116 denial acceptance fake PDO: $pass PASS / 0 FAIL\n";
