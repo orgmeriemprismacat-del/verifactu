@@ -58,3 +58,12 @@ També es valida `requestId` amb `is_string` abans de `trim`; una array no gener
 **Proves:** 11 comprovacions estàtiques executades contra el blob real (ordre de commit/ACK, mail després de commit, mail abans d'auxiliars, 3 SMTP interns i tipus exactes mysqli) PASS. El contracte source-only `web/tests/uc015_pack_enrollment_writer_contract.cjs` inclou ara la precedència de la branca de recuperació. **NO EXECUTAT:** lint PHP de tot el writer, HTTP real amb ACK injectat, MySQL, journal UC107 ni concurrència; el comportament només queda verificat per traça de font, no per una prova E2E.
 
 **Límit:** no es resol automàticament una inconsistència acadèmica postcommit ni es promet un token quan falla l'ACK. L'operació passa a revisió de secretaria i exigeix comprovació del journal abans de qualsevol reintenció.
+
+
+## Continuació — COMMIT de MySQL amb resultat incert
+
+La crida de `commitTransaction()` pot llençar una excepció si es perd la connexió quan la confirmació està en trànsit. La resposta d'error no és prova que la BD hagi desfet les files: un segon alta/IDPAG automàtic seria insegur. **Implementació candidata `web/ajax/enviarInscripcioPack.php@f55357e2bf459a2222b07f82e59834aed9bfeecf`:** marca `packCommitAttempted=true` immediatament abans de cridar MySQL; si s'ha intentat `COMMIT` i la confirmació local no s'ha acreditat, classifica la resposta com a **resultat desconegut**, amb codi d'auditoria `UC015_PACK_COMMIT_OUTCOME_UNKNOWN`, HTTP 409 i indicació expressa de consultar secretaria abans de repetir. No inventa un rollback completat ni un cobrament, no reutilitza nou IDPAG, i deixa les recuperacions efectives a la conciliació del journal/BD.
+
+**Prioritat de la recuperació:** (1) COMMIT acreditat però ACK UC107 pendent → `UC015_PACK_COMMITTED_RECEIPT_REVIEW`; (2) COMMIT intentat amb desenllaç desconegut → `UC015_PACK_COMMIT_OUTCOME_UNKNOWN`; (3) error anterior al commit → rollback/local guard i missatge habitual. Les fallades auxiliars després del commit no desfan l'alta. Aquesta és una classificació defensiva de l'estat, **no** una reconciliació automàtica ni una aprovació per reintentar banc/SMTP.
+
+**Proves:** estructurals de font actualitzades (`web/tests/uc015_pack_enrollment_writer_contract.cjs`), sense alterar els tests natius 22/44/10.000/20/2.024. **NO EXECUTAT**: interrupció de connexió MySQL en el commit de múltiples files, dos processos concurrents ni HTTP real; no atribuir un PASS d'entorn a aquest mecanisme.
