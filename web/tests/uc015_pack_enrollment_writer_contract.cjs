@@ -27,6 +27,15 @@ check(source.includes("require_once __DIR__ . '/../inc/PackEnrollmentRequestFing
   'Canonical fingerprint helper required by real writer');
 check(source.includes("$e instanceof InvalidArgumentException && $e->getCode() === 422"),
   'Malformed nested POST returns a controlled 422 without exposing data');
+check(source.includes("is_string($request['requestId'] ?? null)"),
+  'Malformed requestId arrays denied without ambiguous array-to-string conversion');
+const committedReview = source.indexOf('if ($packEnrollmentCommitted && !$uc107Acknowledged)');
+const precommitReview = source.indexOf('else if ($uc107Attempted && !$uc107Acknowledged)');
+check(committedReview > 0 && committedReview < precommitReview,
+  'Committed-but-unacknowledged batch is classified before true pre-commit errors');
+check(source.includes('UC015_PACK_COMMITTED_RECEIPT_REVIEW'),
+  'Postcommit UC107 anomaly is auditable without a second signup or hidden rollback');
+
 check(price >= 0 && price < idpag && idpag < insert, 'Exact price before IDPAG and INSERT');
 check(insert < commit && commit < committed && committed < postMail, 'Postcommit gating order');
 check(source.includes("require_once __DIR__ . '/../inc/PackEnrollmentMoneyAllocator.php';"), 'Allocator loaded');
