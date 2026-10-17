@@ -74,5 +74,26 @@
     "database": "NO_EXECUTAT",
     "ci": "NO_VERIFICADA",
     "uc117": "PARCIAL_NO_GO"
+  },
+  "ci": {
+    "workflow": "UC-117 entitlement ledger read-only offline",
+    "run_id": 38993524034,
+    "head_sha": "0490ab39189c69ba7b1784b506d7a3131d8f38a1",
+    "status": "COMPLETED_FAILURE_NO_JOB_STEPS",
+    "jobs": [
+      {
+        "id": 117280859580,
+        "php": "8.4",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 117280859665,
+        "php": "8.2",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "explanation": "GitHub runner jobs report failure without visible steps; no assertion-level failure or successful CI execution can be claimed. Actual PHP local results remain separate."
   }
 }
