@@ -318,5 +318,9 @@ $db->duplicateEvents=[$consume];
 $reject(static fn()=> $service->redeem($db,$anotherKey),
     'service denies two consumption events for one destination');
 $db->duplicateEvents=[];
+$db->originReached=false;
+try { $service->redeem($db,$anotherKey);throw new RuntimeException('Final replay did not reach origin'); }
+catch(RuntimeException $e){$check($e->getMessage()==='REACHED_ORIGIN_AFTER_REPLAY_PROOF',
+    'final alternative-key replay continues only after event proof');}
 $check(!$db->active && $db->originReached && $db->writes===0,'service rollback after synthetic origin boundary');
 echo "UC117 GIFT replay full wiring: $pass PASS (PDO protocol double, no DB).\n";
