@@ -6,11 +6,11 @@
   "kind": "READ_ONLY_PRIVATE_CONFIGURATION_PREFLIGHT",
   "code": {
     "script": "intranet-alumne/scripts/uc106-runtime-preflight.php",
-    "sha": "a1ef5db6c34ce67b6c54c24fe4377c253a83145f",
+    "sha": "57263b5ef29f7d665c1005bcf65745195931dbca",
     "runner": "intranet-alumne/tests/uc106_runtime_preflight_test.php",
-    "runner_sha": "ebe644e4998381fa7638736e88cb94bd99a1c954",
+    "runner_sha": "870db607448440213c9a6c98aa155cb85500b67c",
     "layout_runner": "intranet-alumne/tests/uc106_runtime_layout_test.php",
-    "layout_runner_sha": "588015cb8324477bb971ae9e22cd67b8210f04b2"
+    "layout_runner_sha": "54976188edc00578a69a77edf6295f7735f77bb1"
   },
   "execution": [
     {
@@ -26,7 +26,7 @@
     {
       "command": "php -n intranet-alumne/tests/uc106_runtime_preflight_test.php",
       "status": "PASS",
-      "checks": 62,
+      "checks": 64,
       "failed": 0,
       "environment": "Pure synthetic config/path/extension fixtures; no mysqli/curl/HTTP/DB required"
     },
@@ -59,7 +59,8 @@
     "Production legacy general.js and meus-cursos.js must exist; DEV/PRE do not require these PROD scripts",
     "Realpath symlinks to portal public root are denied",
     "UC107 scoped HMAC cannot be all whitespace",
-    "All seven styles linked from canonical Meus cursos page are readable, plus imported css/variables.css and same-origin img/sidebar.jpg"
+    "All seven styles linked from canonical Meus cursos page are readable, plus imported css/variables.css and same-origin img/sidebar.jpg",
+    "PROD only: require original ../config.php, inc/comprovarSessio.php and legacy production JS; DEV/PRE/TEST: standalone Uc106StudentShellAuth.php with live Moodle session"
   ],
   "not_verified": [
     "real Moodle session",
@@ -79,5 +80,12 @@
   "environment_tests_not_done": [
     "Real CSS loaded via browser in DEV/PRE/PROD",
     "Node SHA integrity asset suite (only node --check syntax executed)"
+  ],
+  "not_verified_operational": [
+    "Moodle production authentication",
+    "physical WEB mysql/grants",
+    "actual binding records",
+    "PAY/SIF/Redsys/SMTP",
+    "HTTP/TLS/E2E"
   ]
 }
