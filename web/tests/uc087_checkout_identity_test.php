@@ -116,6 +116,30 @@ try {
             ['idpag' => 777, 'billing_confirmation' => $signed($spoof)]), 422);
         putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
     }
+    // UC087: do not accept an XML-illegal printable recipient into a signed
+    // PAY/SIF confirmation and defer its failure until after payment.
+    foreach (['name', 'address', 'cp', 'city', 'province'] as $field) {
+        foreach ([
+            'U+FFFE embedded' => "A\u{FFFE}B",
+            'U+FFFF embedded' => "A\u{FFFF}B",
+            'NUL embedded' => "A\x00B",
+        ] as $label => $invalidText) {
+            $invalidBilling = $base;
+            $invalidBilling[$field] = $invalidText;
+            uc087Reject(static fn() =>
+                CourseBillingConfirmation::normalize($invalidBilling), 0);
+            uc087Reject(static fn() =>
+                SifPolicy::normalize($signed($invalidBilling)), 422);
+        }
+    }
+    $safeAccent = $base;
+    $safeAccent['name'] = 'Société & Associats';
+    $safeAccent['address'] = 'Carrer Àngel 12';
+    $safeAccent['city'] = 'L’Hospitalet';
+    $safeWeb = CourseBillingConfirmation::normalize($safeAccent);
+    $safeSif = SifPolicy::normalize($signed($safeWeb));
+    uc087Check($safeWeb === $safeSif['billing'], 'XML-legal Unicode fiscal text survives WEB and SIF');
+
     $frozen = ['confirmed_billing' => $web, 'declared_payer' => $payer];
     SifPolicy::assertSameFrozen($frozen, $signed($web));
     uc087Check(true, 'same classified snapshot reuses unchanged');
