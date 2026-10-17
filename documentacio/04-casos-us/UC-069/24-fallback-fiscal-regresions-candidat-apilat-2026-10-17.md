@@ -48,3 +48,12 @@ El fet que #1083 sigui `mergeable` en un moment donat o que les rutes modificade
 3. **Codi i entorn:** integrar selectivament els fronts quan s'autoritzi, preservar els set 503 fins al cutover i no inferir cobraments. Pendent comprovació de contracte HMAC/rol/nonce, sessió+CSRF, MySQL8/dues connexions/locks/replay, dades econòmiques, PDF/XML/XSD/AEAT, SMTP, PAY/WEB i DEV/PRE/PROD.
 
 **Qualificació final d'aquest lot:** codi propi del fallback de #1067 **corregit**, regressions exactes **36 PASS** i traslladades a la candidata apilada #1083, registre de decisions #944 **reconciliat**, cap nova regla fiscal. **UC-069 global: IMPLEMENTACIÓ PARCIAL / NO-GO**, sense merge, FTP, DDL, activació o desplegament.
+
+
+## Addenda del HEAD apilat i GitHub Actions
+
+Revalidació de la candidata #1083 abans d'aquesta addenda: `917f27bf539614bb570cd08a27c26e3f837cfb50`, encara DRAFT i no fusionada. Els tests NIF/CIF, la classe propietària de fallback i el repository romanen literalment als blobs Git indicats a la secció anterior. Les comprovacions **estructurals addicionals 19/19 PASS** sobre vuit fonts completes del HEAD verifiquen el cablejat del runner, PDO només amb `php` a `--all`, llista inicial de barreres 503, E1 explícit i guard de l'emissor central. **Són assertions V8 de codi font**, no una execució dels 27+ tests del runner de release.
+
+GitHub Actions: [run 39013841897](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39013841897) del workflow UC069 integrat, dos jobs PHP 8.2 i 8.4 en `completed/failure` amb `runner_id=null`, `steps=null`. **CI_BLOCKED/NO_EXECUTAT**; no és un FAIL de PHP i no desmenteix ni substitueix els **36/36 PASS executats localment** amb fonts exactes i PDO simulat. L'evidència estructurada de [proves i CI](../../05-proves-i-evidencies/UC-069/2026-10-17-stacked-fiscal-identity-36-pass.json) preserva els límits.
+
+No s'ha fet merge, rebase, modificació d'un fitxer fiscal propietat de #942/#945/#856, DDL, activació, FTP ni desplegament. Continua **PENDENT VALIDACIÓ FISCAL** la classificació internacional i el circuit plural legítim de receptors.
