@@ -23,8 +23,8 @@ final class PayGroupReturnContext
         }
     }
 
-    /** After SIF intent validation only, while headers can still be written. */
-    public static function remember(array $intent, int $idpag): string
+    /** Check the same request before SIF intent creation and again at storage. */
+    public static function assertSameOriginPost(): void
     {
         self::assertPayHost();
         $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
@@ -35,6 +35,12 @@ final class PayGroupReturnContext
             || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
             throw new RuntimeException('GROUP_RETURN_ORIGIN_INVALID', 403);
         }
+    }
+
+    /** After SIF intent validation only, while headers can still be written. */
+    public static function remember(array $intent, int $idpag): string
+    {
+        self::assertSameOriginPost();
         $order = $intent['ds_order'] ?? null;
         if ($idpag <= 0 || !is_string($order)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
