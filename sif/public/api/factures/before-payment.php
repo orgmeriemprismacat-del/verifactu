@@ -1,5 +1,19 @@
 <?php
 
+// UC069 DRAFT: SIF HTTP issuance is intentionally unavailable until the
+// atomic acceptance and replay contracts pass a separately authorized release.
+// Keep this unconditional 503 ahead of autoload, authentication, DB and issuer;
+// changing an environment variable alone must NOT activate fiscal writes.
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, max-age=0');
+http_response_code(503);
+echo json_encode([
+    'ok' => false,
+    'status' => 'UNAVAILABLE',
+    'code' => 'UC069_SIF_HTTP_RELEASE_PENDING',
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+return;
+
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
