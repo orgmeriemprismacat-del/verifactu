@@ -94,6 +94,22 @@ try {
             'invisible payer cannot obtain a PACK nonce'
         );
     }
+    // XML noncharacters are not a fiscal name, even when other letters make
+    // the value "nonblank". Both start and CSRF-authenticated confirmation
+    // must reject them before a nonce can be issued.
+    foreach (["Pagador\u{FFFE}X", "Pagador\u{FFFF}X"] as $xmlIllegal) {
+        $invalid = ['name' => $xmlIllegal, 'document' => '12345678Z'];
+        parallelRejectCode(
+            fn() => PackBillingConfirmation::begin($scopeA, $tokenA, $invalid),
+            'PACK_DECLARED_PAYER_INVALID',
+            'XML noncharacter payer cannot begin PACK'
+        );
+        parallelRejectCode(
+            fn() => PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $billing, $invalid),
+            'PACK_DECLARED_PAYER_INVALID',
+            'XML noncharacter payer cannot confirm PACK'
+        );
+    }
     $arrayName = ['name' => ['spoofed'], 'document' => '12345678Z'];
     parallelRejectCode(
         fn () => PackBillingConfirmation::begin($scopeA, $tokenA, $arrayName),
@@ -190,7 +206,7 @@ try {
     parallelCheck(!isset($current['idpag:962']), 'expired scoped entry pruned');
     session_write_close();
 
-    echo "UC015 PACK session isolation: {$checks}/33 PASS\n";
+    echo "UC015 PACK session isolation: {$checks}/37 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
