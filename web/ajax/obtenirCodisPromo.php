@@ -1,11 +1,6 @@
 <?php
 declare(strict_types=1);
 
-include("../ConnexioBBDD_PreparedStatment.php");
-include("../inc/buscarPaginaStmt.php");
-include("../inc/missatgesError.php");
-require_once __DIR__ . '/../inc/MeetingPromotionPreview.php';
-
 // A time-limited public preview must not survive expiry in intermediate caches.
 // Codes are never a verified entitlement; the enrollment guard rechecks all.
 header('Cache-Control: no-store, private');
@@ -13,6 +8,8 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: text/plain; charset=utf-8');
 
+$connection = null;
+$stmt = null;
 try {
     $course = $_GET['codi'] ?? null;
     if (!is_string($course) || !preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $course)) {
@@ -20,6 +17,14 @@ try {
         echo '';
         return;
     }
+
+    // Invalid public input never loads DB configuration, PHP legacy includes
+    // or a database connection. A valid request needs only the established
+    // WEB channel dependencies, loaded within the failure boundary.
+    include("../ConnexioBBDD_PreparedStatment.php");
+    include("../inc/buscarPaginaStmt.php");
+    include("../inc/missatgesError.php");
+    require_once __DIR__ . '/../inc/MeetingPromotionPreview.php';
 
     $connection = new ConnexioBBDDSTMT();
     $connection->connectarBD();
@@ -64,8 +69,14 @@ try {
             $items[] = $item;
         }
     }
-    $stmt->close();
-    $connection->desconectarBD();
+    // Close both handles before publishing anything; if cleanup fails,
+    // return an error rather than claiming a successful preview.
+    $completedStatement = $stmt;
+    $stmt = null;
+    $completedStatement->close();
+    $completedConnection = $connection;
+    $connection = null;
+    $completedConnection->desconectarBD();
     // Keep the established comma-separated contract used by mostrarInscripcions.min.js.
     // Only append the comma when an item has passed validation.
     echo implode(',', $items);
@@ -73,4 +84,21 @@ try {
     error_log('UC117 MEETING_PROMOTION_PREVIEW_FAILED ' . get_class($error));
     http_response_code(500);
     echo '';
+} finally {
+    // Never retain an open statement or WEB connection on a fetch/read error.
+    // A cleanup failure must not leak SQL text, credentials or coupon data.
+    if ($stmt !== null && $stmt !== false) {
+        try {
+            $stmt->close();
+        } catch (Throwable $cleanupError) {
+            error_log('UC117 MEETING_PROMOTION_STMT_CLEANUP_FAILED ' . get_class($cleanupError));
+        }
+    }
+    if ($connection !== null) {
+        try {
+            $connection->desconectarBD();
+        } catch (Throwable $cleanupError) {
+            error_log('UC117 MEETING_PROMOTION_DB_CLEANUP_FAILED ' . get_class($cleanupError));
+        }
+    }
 }
