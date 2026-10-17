@@ -104,5 +104,43 @@
     "full_php_offline_subprocesses": 28,
     "checkout_full_suite": "NO EXECUTAT",
     "other_environment_tests": "NO EXECUTAT"
+  },
+  "current_postmerge_20261017": {
+    "source": {
+      "file": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "git_blob": "a8fe47550dc4361f3d6e59f631a8c1ac5367e899",
+      "materialized_byte_identical": true
+    },
+    "node_runtime": "v22.16.0",
+    "syntax": {
+      "command": "node --check sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    "fixture_self_test": {
+      "command": "node sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs --self-test",
+      "pass": 5,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "556aa6ad9a36c2a61a90da6dc461180e413e1d0a9f89b4601b4f346a7bd1e7cf"
+    },
+    "read_only_remote_git_source_inspection": {
+      "checks": 40,
+      "pass": 40,
+      "fail": 0,
+      "files": 17,
+      "note": "Independently evaluated relevant static predicates on remote blob content; not the whole source probe process"
+    },
+    "unexecuted": [
+      "full Node probe on complete checkout",
+      "PHP 32 subprocess offline bundle",
+      "DB, bank, AEAT, deployment"
+    ],
+    "supersedes_for_current_status": [
+      "native_node.blob",
+      "followup.latest_node_source_blob",
+      "remote_static"
+    ],
+    "conclusion": "current Node script verified, parser/self-tests PASS; full source probe remains NOT EXECUTED"
   }
 }
