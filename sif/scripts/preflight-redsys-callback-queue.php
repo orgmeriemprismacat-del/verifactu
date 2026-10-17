@@ -1,5 +1,11 @@
 <?php
 
+// This operator preflight belongs to the private PAY CLI, never to a public route.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit(1);
+}
+
 use Prisma\Sif\Database\ConnectionFactory;
 
 $baseDir = dirname(__DIR__);
