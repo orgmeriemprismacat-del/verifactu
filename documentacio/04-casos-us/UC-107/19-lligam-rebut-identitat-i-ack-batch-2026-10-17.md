@@ -503,3 +503,50 @@ la concurrència i `UC107-FIN-01..17` segueixen
 **NO EXECUTATS** fins a la fase final de desenvolupament.
 Cap fusió a main, cap DDL aplicada, cap flag
 activada, ni cap efecte acadèmic/econòmic real.
+
+## Reconciliació operativa de rebuts: no avortar evidència existent
+
+El CLI canònic `web/scripts/reconcile-uc107-receipt.php` és un
+procediment **només per operadors DEV/PRE**, amb `--read-only`
+o `--commit-abort` explicitat, `REQUEST_HASH` i lock acadèmic
+sense mostrar DNI, correus o bearers. El tall anterior permetia
+qualificar d'apte un `STARTED/ID_RESERVED` si
+`ID_INSC IS NULL` i no hi havia inscripcions amb el seu
+`IDPAG`; no contrastava `RETURN_TOKEN` ni la forma
+canònica de l'estat, ni tornava a verificar sota el
+`FOR UPDATE` que l'`ACADEMIC_KEY` rellegida fos el
+mutex original.
+
+Aquest lot prepara una correcció executiva, **sense executar-la**:
+- després d'adquirir `GET_LOCK`, rellegeix `ACADEMIC_KEY`,
+  `STATUS`, `IDPAG`, `ID_INSC` i `RETURN_TOKEN`
+  sota `FOR UPDATE` i exigeix coincidència exacta
+  d'academic key amb el lock;
+- elegibilitat d'avortament només si no hi ha `ID_INSC`
+  **ni token**, `STARTED` té `IDPAG NULL`
+  o `ID_RESERVED` disposa d'`IDPAG` enter positiu
+  representable, i no es detecta cap matrícula del
+  `IDPAG` original;
+- una consulta `SELECT EXISTS` agregada detecta si
+  **un altre rebut UC107 de la mateixa clau acadèmica**
+  té un `IDPAG` que apunta a una matrícula activa `0/1`.
+  En aquest cas l'avortament es denega i la sortida
+  agregada reflecteix matrícula present, sense exposar
+  cap identificador personal.
+
+**Límit que no s'oculta:** una matrícula creada per un
+escriptor llegat que no té cap rebut UC107 pot no
+ser detectable a partir d'un hash acadèmic no reversible.
+La consulta no és prova exhaustiva d'absència de cobrament
+ni d'activitat SMTP. L'operador segueix obligat a
+revisar el cas i els sistemes econòmics; cap reconciliació
+automàtica autoritzada. La ruta UC-018 BES CANVIA
+té propietat funcional separada i continua aparcada;
+aquest lot no la modifica.
+
+S'ha preparat
+`web/tests/uc107_operator_abort_contract_test.cjs`
+per comprovar l'estricte contracte de CLI a partir
+del codi font sense connectar-se a la BD. **NO EXECUTAT**
+ni el test Node, ni el CLI, ni la migració de WEB,
+ni els escenaris UC107-FIN-01..17.

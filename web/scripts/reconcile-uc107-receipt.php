@@ -107,7 +107,8 @@ try {
     } else { $db->rollback(); $tx = false; }
     $store->release($lock); $held = false;
     echo json_encode(['read_only'=>!$commit,'status'=>$commit?'RECONCILED_ABORTED':$status,
-        'enrollment_present'=>(int)$count>0,'eligible_for_operator_abort'=>$eligible], JSON_THROW_ON_ERROR)."\n";
+        'enrollment_present'=>(int)$count>0 || (int)$otherActive>0,
+        'eligible_for_operator_abort'=>$eligible], JSON_THROW_ON_ERROR)."\n";
 } catch (Throwable $failure) {
     // SQL errors and connection credentials must never be printed.
     fwrite(STDERR,"UC107_OPERATOR_REVIEW_REQUIRED ".get_class($failure)."\n"); $exitCode = 2;
