@@ -13,6 +13,7 @@ const suites = [
     ['WEB ACUM condition and stacked fail-closed gate', php, ['-n', 'web/tests/uc020c_accumulation_flag_offline.php']],
     ['ACUM=1 sequential net vs ACUM=0 original base', php, ['web/tests/uc020c_sequential_quote_offline_test.php']],
     ['UC020d validated coupon to temporal stacked quote and SIF proof', php, ['web/tests/uc020c_claimed_quote_bridge_offline_test.php']],
+    ['CAS-to-enrollment-to-dual-proof ticket ordering and failure propagation', php, ['-n', 'web/tests/uc020c_claim_ticket_transaction_offline_test.php']],
     ['Sequential quote to SIF negative lines and installments', php, ['sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php']],
     ['WEB dual snapshot writer with fake mysqli', php, ['-n', 'web/tests/uc020c_stacked_writer_mysqli_offline_test.php']],
     ['WEB and SIF composite checksum parity', php, ['sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php']],
