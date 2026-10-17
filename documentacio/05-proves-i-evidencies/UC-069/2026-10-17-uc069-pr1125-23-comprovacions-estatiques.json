@@ -1,0 +1,60 @@
+{
+  "name": "UC069-PR1125-2026-10-17-static-live-source-recheck",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc069-unified-on-main-20261017",
+  "audited_head": "da75921506c2dfc47eb3ed4c62eecfba63eeea76",
+  "main_sha": "f76463b7fedddbd566518c9fcb2b9967f3ba12f6",
+  "method": "GitHub fetch_file at exact audited_head then JavaScript string predicates, independently evaluated in the connector orchestration; not native Node test execution",
+  "sources_count": 17,
+  "source_paths": [
+    "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php",
+    "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php",
+    "intranet/alumnes-genera-factura-abans-pagar.php",
+    "sif/public/api/factures/before-payment.php",
+    "intranet/SifInternalApiClient.php",
+    "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+    "sif/src/Service/InvoiceBeforePaymentCommandService.php",
+    "sif/src/Service/InvoiceBeforePaymentService.php",
+    "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+    "sif/tests/run-uc069-direct-command-consent-no-db.php",
+    ".github/workflows/uc069-integrated-atomic-v2-offline.yml",
+    "sif/scripts/run-uc069-offline.sh",
+    "intranet/ajax/mostrarMain.php",
+    "intranet/ajax/alumnes/generaFacturaElectronica_Factures.php"
+  ],
+  "static_assertions": {
+    "pass": 23,
+    "fail": 0,
+    "breakdown": {
+      "unconditional_intranet_503": 6,
+      "sif_http_503": 1,
+      "remaining_contract_checks": 14,
+      "canonical_legacy_dispatcher_readonly": 1,
+      "legacy_http410_no_mutation": 1
+    }
+  },
+  "reproduction": "Clone exact head and run node intranet/tests/uc069_integrated_boundary_static.cjs; this command itself was NOT executed during this audit. The live-source predicates checked the corresponding contracts and boundaries.",
+  "detected_and_fixed": [
+    "Old static check searched PDO php test calls directly inside the workflow; actual workflow delegates to unified runner --all, so old check returned false even though five files were run by the runner.",
+    "First retired-writer static check mistook a preserved historical PHP // comment naming Intranet::generarFacturaElectronica_Alumnes() for executable code; patched test strips comments before checking."
+  ],
+  "changed_test_git_blob": "7ffc2783a292708a96ecb642e5e320eb190e7769",
+  "unchanged_runner_git_blob": "ce02b966f3069d849d6b50690faae7a7c0374cf2",
+  "unchanged_workflow_git_blob": "0012a13ee5350d0f2aa02d356f15dac09d8e7e9c",
+  "full_native_runner": "NO EXECUTAT",
+  "mysql_http_pdf_aeat_redsys_smtp": "NO EXECUTAT",
+  "git_actions_at_previous_head": {
+    "run_id": 39066329476,
+    "status": "failure",
+    "steps": "null",
+    "interpretation": "not PHP failure evidence"
+  },
+  "flags_activated": false,
+  "db_migration_run": false,
+  "ftp_deploy_run": false,
+  "merge_run": false,
+  "status": "CANDIDATE_ONLY_NO_GO"
+}
