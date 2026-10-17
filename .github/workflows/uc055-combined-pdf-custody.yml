@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/uc055-combined-pdf-custody.yml"
+      - "sif/config/pay-domain-deployment.json"
       - "sif/src/Repository/DocumentRepository.php"
       - "sif/src/Repository/DocumentJobRepository.php"
       - "sif/src/Service/PrivateDocumentWriter.php"
