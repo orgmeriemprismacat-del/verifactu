@@ -271,42 +271,52 @@ sequenceDiagram
 
 Ni `freeze` ni `insertPair` fan COMMIT independent. L'actor client no pot ordenar dues reduccions diferents sense un snapshot servidor consistent.
 
-## 5. Seqüència PAY/SIF — consumir l'evidència sense recalcular el cupó
+## 5. Seqüència PAY/SIF — evidència i factura després de cobrament qualificat
 
 ~~~mermaid
 sequenceDiagram
   autonumber
-  participant Bank as Redsys/intent CURS
-  participant R as LegacyCourseSnapshotRepository
-  participant Web as WEB readonly via PDO
+  participant Pay as PAY intenció/worker CURS
+  participant Repo as LegacyCourseSnapshotRepository
+  participant WEB as WEB MySQL només SELECT
   participant Policy as Temporal/StackedSnapshotPolicy
-  participant Guard as TemporalCourseInvoiceSnapshotGuard
   participant Builder as LegacyCourseInvoicePayloadBuilder
+  participant Guard as TemporalCourseInvoiceSnapshotGuard
+  participant Alloc as Allocators de fraccions
   participant Split as InvoiceDiscountLineSplitter
-  participant Fiscal as Emissió fiscal SIF
-  Bank->>R: Context per IDPAG després de cobrament qualificat
-  R->>Web: SELECT matrícula, curs, pricing/temporal/stacked
-  alt Snapshot absent, duplicat o flags SIF OFF
-    R-->>Bank: SifException conflict - NO net only
-  else Evidència completa
-    R->>Policy: Validar ID_INSC, IDPAG, A_PAGAR, fonts i hashes
-    Policy-->>R: Descompte origen i components immutables
-    R->>Builder: build(snapshot, billing confirmat)
-    Builder->>Guard: assertReady / assertTrustedStackedComponents
-    alt Import o components inconsistents
-      Guard-->>Bank: conflict - no factura
-    else Rebut i prova verificats
-      Builder->>Split: Dues reduccions negatives si ACUM1
-      Split-->>Builder: Línies fiscals sense duplicar fraccions
-      Builder-->>Fiscal: Payload fiscal qualificat
-      Fiscal-->>Bank: Resultat SIF segons UC003/014
+  participant SIF as InvoiceService
+  Pay->>Repo: loadCourseContextByIdpag(IDPAG)
+  Repo->>WEB: SELECT inscripcions, curs i proves comercials
+  alt TIPUS temporal amb flags SIF OFF o prova incompatible
+    Repo-->>Pay: Conflict; rebutjar temporal net-only
+  else UNIQUE/MEETING amb lector promocional OFF
+    Repo-->>Pay: Pot no adjuntar discount
+    Note over Pay,Repo: NO-GO de qualificació fiscal. Cal prova de la frontera; no presumir conflict.
+  else Lector qualificat i prova coherent
+    opt Temporal, opcionalment acumulat
+      Repo->>Policy: fromRow temporal o fromRows temporal+stacked
+      Policy-->>Repo: Prova WEB per ID_INSC/IDPAG i imports
+    end
+    Repo-->>Pay: Context amb discount acreditat
+    Note over Pay,Builder: UC003/014/023 validen rebut bancari i cobertura abans de facturar
+    Pay->>Builder: build(snapshot amb payment i confirmació)
+    Builder->>Guard: assertReady; si stacked validar components i paid_before
+    alt Import, origen o cobertura inconsistent
+      Guard-->>Pay: Conflict; no emetre
+    else Components coherents
+      Builder->>Alloc: Calcular fraccions segons contracte congelat
+      Alloc-->>Builder: Reduccions de la fracció
+      Builder->>Split: split(producte brut i components)
+      Split-->>Builder: Línies negatives separades sense doble descompte
+      Builder-->>Pay: Payload fiscal
+      Pay->>SIF: issueInvoice / issueCourseInstallmentInvoice
+      SIF-->>Pay: Resultat fiscal SIF
     end
   end
 ~~~
 
-El snapshot SHA és integritat/correlació entre registres; no és signatura de factura ni autorització Redsys. La distinció `PAY`/`WEB` entre hosts i permisos SELECT s'ha de provar físicament abans de fer GO.
+Un callback posterior **no rellegeix** `promocions` per recalcular el preu original del cupó; el flux PAY consumeix la prova congelada de WEB. La protecció explícita per flags SIF OFF en el lector és diferent entre temporals i cupons sols/MEETING. No s'ha de declarar universalment `CONFLICT` fins qualificar la branca no temporal de `LegacyCourseSnapshotRepository::loadCourseContextByIdpag` i `LegacyCourseInvoicePayloadBuilder::discountSnapshot`. La dada SHA d'un snapshot és integritat/correlació, **no** autorització fiscal ni signatura AEAT.
 
-**Límit per qualificar:** amb el flag `SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED` desactivat, el lector de codis UNIQUE sols o MEETING no carrega la prova promocional; el builder disposa d’un camí sense `discount`. L’error explícit per flag OFF està garantit al lector temporal, no acreditat de manera universal per als altres codis. Cal provar la frontera PAY abans del GO i no donar per vàlida cap factura net-only de cupó nou sense la prova WEB.
 
 ## 6. Classes runtime i responsabilitat
 
@@ -471,6 +481,91 @@ flowchart LR
   WORKER --> FISC
   FISC --> AEAT["Factura SIF, cua, PDF/QR i AEAT segons UC"]
 ~~~
+
+## 10. Activitat de previsualització per endpoint (UC-117 i UC-020c relacionats)
+
+~~~mermaid
+flowchart TD
+  U(["Canviar curs, edició, document o codi"]) --> V["JS incrementa uc020RequestVersion"]
+  V --> T{"Tipus de promoció"}
+  T -->|UNIQUE personal| P["POST obtenirDadesPromo.php amb document, curs, hores, edició"]
+  T -->|MEETING públic| G["GET obtenirCodisPromo.php?codi=CURS"]
+  P --> PV["PersonalPromotionPreview sense DNI de titular"]
+  G --> GV["MeetingPromotionPreview, calendari Europe/Madrid"]
+  PV --> C{"Resposta AJAX continua vigent?"}
+  GV --> C
+  C -->|No| OLD(["Ignorar la resposta obsoleta"])
+  C -->|Sí| A{"Requereix recalcular temporal ACUM1?"}
+  A -->|Sí| TEMP["GET calcularPreu.php amb context; doc encara al GET"]
+  A -->|No| SOLO["Mostrar proposta sobre tarifa base"]
+  TEMP --> VALID{"TIPUS=0 o 11..99 i net coherents?"}
+  VALID -->|No| ERR(["Rebutjar preview; no confirmar preu"])
+  VALID -->|Sí| QUOTE["Aplicar cupó al primer net"]
+  SOLO --> QUOTE
+  QUOTE --> R{"ACUM0 reemplaça oferta més barata?"}
+  R -->|Sí| WARN["Advertir pujada al modal"]
+  R -->|No| SHOW["Mostrar preu provisional"]
+  WARN --> SHOW
+  SHOW --> SEND(["POST d'alta torna a validar l'oferta"])
+~~~
+
+L'endpoint `calcularPreu.php` continua portant `doc` al GET en aquest recorregut del navegador; això és un **pendent de privadesa**, no una prova que el risc s'hagi resolt. El preview personal que rep `document` via POST no és autorització per reclamar un codi.
+
+## 11. Seqüència de replay, fallades SMTP i COMMIT incert
+
+~~~mermaid
+sequenceDiagram
+  autonumber
+  actor B as Comprador
+  participant E as enviarInscripcio.php
+  participant U as UC107 mutex/rebut
+  participant J as UC106 journal/IDPAG
+  participant WEB as WEB MySQL
+  participant Mail as SMTP
+  B->>E: POST amb capacitat i payload
+  E->>U: acquire + receipt.begin
+  alt Replay d'una matrícula COMMITTED coherent
+    U-->>E: Comprovant original
+    E-->>B: Mateix ID; sense altre claim, IDPAG o correu
+  else Intent nou després de validar preu i drets
+    E->>J: start i reservar IDPAG
+    E->>Mail: Correu previ de recuperació
+    alt Fallada abans de BEGIN
+      E->>U: release/review
+      E-->>B: No declarar matrícula nova ni claim consumit
+    else Continuar alta
+      E->>WEB: BEGIN, locks, claim si UNIQUE, INSERT i snapshots
+      alt Fallada dins transacció
+        E->>WEB: ROLLBACK
+        E->>U: release i deixar traça recuperable
+        E-->>B: Revisar estat abans de reintentar
+      else COMMIT real
+        E->>U: receipt.complete i confirmació durable
+        E->>WEB: COMMIT
+        E->>Mail: Correus habituals postcommit
+        alt Fallada després del COMMIT
+          E->>U: Reconciliar intent/receipt existent
+          E-->>B: No repetir alta ni alliberar USED cegament
+        else Comunicacions confirmades
+          E-->>B: Rebut de matrícula durable
+        end
+      end
+    end
+  end
+~~~
+
+`USED=1`, `inscripcions`, prova comercial i `receipt.complete` s'escriuen en la transacció WEB. Els correus SMTP, la reserva prèvia d'IDPAG i Redsys **no** s'hi inclouen. En una resposta incerta cal consultar el rebut UC107; Redsys KO després del COMMIT no desfà automàticament el codi.
+
+## 12. Perspectives exigides: ORIGINAL, DESENVOLUPAT, FINAL i PRODUCCIÓ
+
+| Vista | Referència | Límits d'evidència |
+| --- | --- | --- |
+| ORIGINAL / contrast llegat | `original/web/ajax/enviarInscripcio.php`, `original/web/ajax/calcularPreu.php` i `codi-drive/web-actual/` | Els exemples antics fan un `UPDATE USED=1` sense el contracte de la transacció actual; l'original no equival necessàriament al productiu desplegat. |
+| DESENVOLUPAT integrat | `web/` + `sif/` a main; integració #1097 i documentació #1127 | Els diagrames 1–11 representen el codi desenvolupat, no una execució física E2E. |
+| FINAL objectiu | WEB preu + snapshot immutable; PAY/SIF cobrament i emissió; UC106/107 recuperació | El codi està integrat, però manca validar índexs, grants, dades, flags, concurrència real, privadesa i fiscalitat. |
+| ACTUAL PRODUCCIÓ | Codi i esquemes efectivament desplegats (encara sense comprovació) | **NO VERIFICAT**: GitHub main no substitueix el SHA i la configuració del hosting. |
+
+L'UML de l'arxiu històric a `documentacio-pendent-validacio/07-uml-integrat/uc-020d-aplicar-codi-promocional.md` es manté per traçabilitat, però la proposta de consumir el dret **després** del callback està **SUPERADA PER** aquesta representació del runtime real, que fa el claim UNIQUE dins la matrícula WEB. Vegeu la [matriu de revisió i cobertura](uc-020d-revisio-cobertura-uml-2026-10-18.md).
 
 ### Traçabilitat de verificació
 
