@@ -25,3 +25,11 @@ Afegides regressions a `sif/tests/run-uc002-manual-notice-offline.php`: tipus i 
 **PASS estàtic:** lectura dels contracts, absència de nous writers de diner, barreres 503 intactes, preservació dels dos templates i separació de claus d'idempotència. **NO EXECUTAT:** runner PHP complet de la branca, MySQL 8 de dues sessions, navegador/DOM real, HMAC HTTP darrere 503, SMTP/QA, actualització de flags, migracions o PRE/PROD. Els jobs Actions que no contenen passos no són proves executades.
 
 **Pendents exclusius dels altres fronts:** #929 ha d'integrar el cobrament manual i el writer de lots; #702 resol variants compartides i recàrrecs després del lifecycle, #969 conserva Redsys CURS, #946 projecció WEB; el modal legacy de save/send d'observacions no queda substituït. **UC-023 encara no es declara implementada globalment en main.**
+
+## Recuperació de rebut històric amb fons en revisió
+
+El consumidor `intranet/js/alumnes-pagaments.js` de la mateixa #903 preserva el reconeixement d'un UUID_PAYMENT ja confirmat i interpreta `fund_attribution_status=REVIEW_REQUIRED` com a **avís independent d'atribució de matrícula pendent**. No proposa un nou cobrament, no esborra la clau ni considera `idempotency_reused=true` una validació del lot. El text de la interfície recorda explícitament que no s'ha de tornar a registrar el CHARGE.
+
+La preparació de notificació `MANUAL_INSTALLMENT_RECEIPT` exigeix de nou el lot únic verificat, la relació `fact_rels.RELATION_TYPE=ORIGIN` i la factura no rectificada; els replays històrics amb manca de lot no poden obrir una cua d'email encara que tinguin un UUID_PAYMENT confirmat.
+
+**Actualització de proves:** comprovació local de quatre blobs PHP exactes, `20 + 15 + 9 + 12 = 56 PASS, 0 FAIL`; 4 lints PHP PASS; el contracte UI `REVIEW_REQUIRED` té regressió estàtica versionada però el runner JS complet d'aquesta continuació encara NO EXECUTAT. Tots els gates HTTP/SMTP continuen desactivats.
