@@ -36,6 +36,23 @@ const required = Object.freeze({
     'sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php',
   ],
 });
+// Main@489c2bcff4a1dae1b95c369c171e817f199a1142 owns these paths.
+// The UC020d branch must not silently erase already-integrated runtime files
+// while merging the shared WEB/PAY packaging manifest. These are not UC020d
+// implementations or permissions to change UC019's owned runtime.
+const mainBaselineRuntime = Object.freeze({
+  sifFiles: [
+    'src/Service/UsocDeniedPrismaStudentDecisionPolicy.php',
+    'src/Service/UsocPrismaStudentCheckoutStatePolicy.php',
+    'src/Service/UsocDeniedOrdinaryPricePolicy.php',
+    'src/Service/UsocDeniedOfferCheckoutProof.php',
+  ],
+  webRuntimeFiles: [
+    'inc/Uc019AffiliateEnrollmentPriceFreeze.php',
+    'inc/Uc019DeniedOfferConsentPolicy.php',
+    'inc/Uc019DeniedWebOfferGuard.php',
+  ],
+});
 const manifestRuntime = [
   'inc/CoursePromotionSequentialQuote.php',
   'inc/CourseTemporalPromotionProof.php',
@@ -91,6 +108,16 @@ function inspect(read, exists) {
         blockers.push('MANIFEST_DEPENDENCY_NOT_ONCE:' + runtime);
       }
     }
+    for (const [section, paths] of Object.entries(mainBaselineRuntime)) {
+      const sectionEntries = manifest[section] || [];
+      const sourceRoot = section === 'sifFiles' ? 'sif/' : 'web/';
+      for (const runtime of paths) {
+        if (sectionEntries.filter(v => v === runtime).length !== 1
+          || !exists(sourceRoot + runtime)) {
+          blockers.push('MAIN_RUNTIME_NOT_RECONCILED:' + section + ':' + runtime);
+        }
+      }
+    }
   }
   if (webWriter?.includes("putenv('WEB_COURSE_STACKED")
     || sifRepo?.includes("putenv('SIF_COURSE_STACKED")) {
@@ -122,5 +149,5 @@ function run(argv, io = { stdout: console.log, stderr: console.error }) {
   // Merely having matching source does not certify a live environment.
   return strict && !result.code_ready ? 2 : 0;
 }
-module.exports = { inspect, run, required, manifestRuntime };
+module.exports = { inspect, run, required, manifestRuntime, mainBaselineRuntime };
 if (require.main === module) process.exitCode = run(process.argv.slice(2));
