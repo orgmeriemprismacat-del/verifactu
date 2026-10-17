@@ -17,7 +17,7 @@ try{
     }
     foreach(['validation','actor','role','action','hours'] as $key)if(!isset($raw[$key]))throw new InvalidArgumentException('Missing grant parameter');
     if(!ctype_digit($raw['hours']))throw new InvalidArgumentException('Invalid grant hours');
-} catch(Throwable){fwrite(STDERR,"Usage: php grant-discount-evidence.php --validation=UUID --actor=ACTOR --role=ROLE --action=READ_EVIDENCE|DECIDE_DISCOUNT --hours=1..720 [--revoke] [--apply]\n");exit(64);}
+} catch(Throwable){fwrite(STDERR,"Usage: php grant-discount-evidence.php --validation=UUID --actor=ACTOR --role=ROLE --action=READ_EVIDENCE|DECIDE_DISCOUNT|PURGE_EVIDENCE --hours=1..720 [--revoke] [--apply]\n");exit(64);}
 try {
     $env=(string)(getenv('SIF_ENV')?:'');$apply=isset($raw['--apply']);
     if(!in_array($env,['development','test','preproduction'],true)
