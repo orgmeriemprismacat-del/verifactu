@@ -29,8 +29,12 @@ final class Uc106StudentShellAuth
                 || str_starts_with($codeRoot, $portalRoot . '/')) {
                 throw new RuntimeException('UC106_SHELL_UNAVAILABLE', 503);
             }
-            $payUrls = $codeRoot . '/inc/PrismaPayUrls.php';
-            if (!is_file($payUrls) || !is_readable($payUrls)) {
+            // Resolve the individual private PHP target, not just the root:
+            // a symlink into the public Moodle DocumentRoot must never run.
+            $payUrls = realpath($codeRoot . '/inc/PrismaPayUrls.php');
+            if ($payUrls === false || !is_file($payUrls) || !is_readable($payUrls)
+                || $payUrls === $portalRoot
+                || str_starts_with($payUrls, $portalRoot . '/')) {
                 throw new RuntimeException('UC106_SHELL_UNAVAILABLE', 503);
             }
             require_once $payUrls;
