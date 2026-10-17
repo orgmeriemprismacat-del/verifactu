@@ -22,3 +22,9 @@ La base de #1092 va importar selectivament els fitxers revisats de #943 i #1091.
 Una implementació en PR no és codi integrat. Els manifests i executables finals han de conservar additivament el contingut de `main` i de cada font propietària. Les proves PHP/Node locals no substitueixen MySQL de dues connexions, HTTP/SMTP/Redsys, factura/PDF/QR, AEAT ni E2E DEV/PRE.
 
 **No executar migracions, FTP, desplegaments, activacions o merge sense autorització independent.**
+
+## Integració coordinada amb UC-020c/d (17/10/2026)
+
+La [integració selectiva #1092 + #1097](21-integracio-1092-1097-main-2026-10-17.md) conserva el recorregut GIFT, la previsualització personal, el claim WEB i el snapshot temporal compost en **una candidata separada de `main`**, sense considerar cap d'aquests canvis desplegat. El manifest PAY es compon additivament (919 SIF / 124 WEB / 662 WEB-runtime) sense eliminar dependències anteriors. La prova conjunta de manifest és `sif/tests/uc117_uc020cd_manifest_union_gate.cjs`; les proves d'entorn, BD, pagament i fiscalitat continuen pendents.
+
+**SUPERADA PARCIALMENT PER aquest apartat** només la indicació anterior que no existia cap candidata conjunta de #1092 i #1097; les PR originals continuen OPEN/DRAFT i tots els pendents funcionals, fiscals i E2E de la fitxa es mantenen. La protecció de les rutes legades retirades resta a [#1106](https://github.com/orgmeriemprismacat-del/verifactu/pull/1106), sense duplicació aquí. No merge, FTP, migracions, flags ni desplegament.
