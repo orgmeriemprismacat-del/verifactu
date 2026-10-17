@@ -8,6 +8,7 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\CanonicalGiftEventFixture;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -381,6 +382,17 @@ final class GiftRedemptionConcurrencyTest
             '2027-10-01 00:00:00',
             'UC018|CONCURRENT|ENT|' . $entitlement,
         ]);
+
+        // This fixture represents a paid but still UNCLAIMED GIFT:
+        // one original ISSUE, no CLAIM event until a real enrollment stages.
+        CanonicalGiftEventFixture::seed(
+            $db,
+            $entitlement,
+            $origin,
+            $codeHash,
+            'UC018|CONCURRENT|ENT|' . $entitlement,
+            '2026-10-01 00:00:00'
+        );
 
         return [$db, $legacy, $code];
     }

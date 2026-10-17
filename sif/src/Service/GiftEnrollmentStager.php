@@ -182,6 +182,17 @@ final class GiftEnrollmentStager
                 );
             }
 
+            // UC-117: validate the original immutable ISSUE after the PAID
+            // origin has been locked, and BEFORE CLAIM, reservation, or any
+            // new enrollment operation is persisted. Never stage an orphan
+            // GIFT that redemption would subsequently reject.
+            $this->entitlements->assertIssuedGiftEvent(
+                $sifDb,
+                $entitlement,
+                (string) ($entitlement['ORIGIN_UUID_OPERATION'] ?? ''),
+                (string) ($entitlement['IDEMPOTENCY_KEY'] ?? '')
+            );
+
             $uuidEntitlement = (string) $entitlement['UUID_ENTITLEMENT'];
             $idempotencyKey = sprintf(
                 'GIFT|REDEEM|ENTITLEMENT:%s|INSC:%d',

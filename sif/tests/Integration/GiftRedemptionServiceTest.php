@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Service\GiftRedemptionService;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\CanonicalGiftEventFixture;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -32,6 +33,49 @@ final class GiftRedemptionServiceTest
         Assert::same('120.00', $result['face_value']);
         Assert::same($before, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement_event')->fetchColumn());
         Assert::same('ACTIVE', (string) $db->query('SELECT STATUS FROM commercial_entitlement')->fetchColumn());
+    }
+
+    public function testPreviewRejectsGiftWhoseOriginalIssueEventIsAbsent(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $db->exec("DELETE FROM commercial_entitlement_event WHERE ACTION='ISSUE'");
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->service()->preview($db, $code, $holder);
+        }, 409);
+
+        Assert::same('ACTIVE',
+            (string) $db->query('SELECT STATUS FROM commercial_entitlement')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event
+             WHERE ACTION IN ('RESERVE','CONSUME')"
+        )->fetchColumn());
+    }
+
+    public function testPreviewRejectsAmbiguousDuplicateOriginalIssueEvent(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $row = $db->query(
+            'SELECT UUID_ENTITLEMENT, ORIGIN_UUID_OPERATION, IDEMPOTENCY_KEY, ISSUED_AT
+             FROM commercial_entitlement'
+        )->fetch(\PDO::FETCH_ASSOC);
+        CanonicalGiftEventFixture::seed(
+            $db,
+            (string) $row['UUID_ENTITLEMENT'],
+            (string) $row['ORIGIN_UUID_OPERATION'],
+            hash('sha256', $code),
+            (string) $row['IDEMPOTENCY_KEY'],
+            (string) $row['ISSUED_AT']
+        );
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->service()->preview($db, $code, $holder);
+        }, 409);
+
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event
+             WHERE ACTION IN ('RESERVE','CONSUME')"
+        )->fetchColumn());
     }
 
     public function testRedeemConsumesGiftOnceForMaterializedEnrollmentWithoutNewCharge(): void
@@ -193,7 +237,10 @@ final class GiftRedemptionServiceTest
         }, 409);
 
         Assert::same('ACTIVE', (string) $db->query('SELECT STATUS FROM commercial_entitlement')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement_event')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event
+             WHERE ACTION IN ('RESERVE', 'CONSUME')"
+        )->fetchColumn());
     }
 
     private function service(): GiftRedemptionService
@@ -249,6 +296,18 @@ final class GiftRedemptionServiceTest
             $expiresAt,
             'TEST|GIFT|' . $uuid,
         ]);
+
+        // The original ISSUE and CLAIM trail is mandatory for replay and
+        // consumption; a synthetic row alone is no longer a valid GIFT.
+        CanonicalGiftEventFixture::seed(
+            $db,
+            $uuid,
+            $origin,
+            hash('sha256', $code),
+            'TEST|GIFT|' . $uuid,
+            '2026-09-01 00:00:00',
+            $holder
+        );
 
         $destination = $withDestination ? $this->createDestination($db, $holder, 501) : null;
 
