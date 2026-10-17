@@ -1,6 +1,6 @@
 # UC-020d · UML integrat postmerge — UNIQUE, MEETING, ACUM0/1 i PAY/SIF
 
-**Baseline de les classes traçades:** `main@2257d198e81bf408697a80a2d7fa8530ca269153`, merge de [#1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097) `951ab95ad370c952e0da47983b0f9afeaa68876b`.  
+**Baseline inicial de les classes traçades:** `main@2257d198e81bf408697a80a2d7fa8530ca269153`; **revalidació del 18/10:** `main@2d96380637cbbe4161d45033ea33ce8bbbc0ec27`, merge de [#1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097) `951ab95ad370c952e0da47983b0f9afeaa68876b`.  
 **Fitxa canònica complementària:** [UC-020d — contracte funcional](uc-020d-fitxa-funcional-vigent-2026-10-17.md) i [UC-020c — temporals](uc-020c-uml-integrat-main-2026-10-17.md).  
 **Estat:** codi WEB/SIF integrat; diagrames descriuen **desenvolupat en main**, **no** desplegat. Proves físiques, MySQL, flags, DDL, Redsys i facturació DEV/PRE pendents.
 
@@ -466,21 +466,30 @@ Relacions **lògiques**, no afirmació que existeixin FKs entre hosts ni que aqu
 
 ~~~mermaid
 flowchart LR
-  B["Browser / checkout WEB"] -->|"POST preview"| PRE["obtenirDadesPromo i obtenirCodisPromo"]
-  B -->|"POST matrícula"| WR["enviarInscripcio.php"]
-  B -->|"checkout posterior"| BANK
-  PRE --> PR["MySQL WEB catàleg readonly"]
-  WR --> PG["PriceGuard i PromotionGuard"]
-  PG --> DB[("WEB MySQL: curs, preu, promocions, inscripcions")]
-  WR --> SNAP[("WEB snapshots immutables")]
-  WR --> J["UC106/107: mutex, IDPAG, receipt i SMTP"]
-  DB --> SNAP
-  SNAP -.->|"SELECT autoritzat per ID_INSC/IDPAG"| READ["PAY/SIF: LegacyCourseSnapshotRepository"]
-  READ --> FISC["Policies/guards, builder i allocators"]
-  BANK["Redsys"] --> WORKER["Callback i worker PAY, després de cobrament qualificat"]
-  WORKER --> FISC
-  FISC --> AEAT["Factura SIF, cua, PDF/QR i AEAT segons UC"]
+  B["Navegador comprador WEB"] -->|"POST UNIQUE personal"| P1["obtenirDadesPromo.php"]
+  B -->|"GET MEETING públic"| P2["obtenirCodisPromo.php"]
+  P1 --> CAT[("WEB MySQL: promocions")]
+  P2 --> MEET[("WEB MySQL: trobades")]
+  B -->|"POST alta mateix origen"| WR["enviarInscripcio.php"]
+  WR --> PG["PriceGuard / PromotionGuard"]
+  PG --> CAT
+  PG --> MEET
+  WR --> U["UC106/107: mutex, receipt, IDPAG, SMTP"]
+  WR --> WDB[("WEB MySQL: curs, preu, inscripcions i snapshots")]
+  PG --> WDB
+  B -->|"checkout posterior"| PAY["PAY: intenció CURS"]
+  PAY -->|"SELECT per IDPAG"| READ["LegacyCourseSnapshotRepository"]
+  READ -.->|"lectura WEB autoritzada"| WDB
+  PAY --> BANK["Redsys"]
+  BANK -->|"callback"| WORKER["PAY/SIF: validació, worker UC003"]
+  WORKER --> FISC["SIF: guàrdies fiscals, builder i emissor"]
+  READ -.->|"font comercial congelada"| FISC
+  FISC --> SIFDB[("BD fiscal SIF")]
+  FISC --> AEAT["Cua, PDF/QR i AEAT segons altres UC"]
 ~~~
+
+Les fletxes entre WEB i PAY descriuen una **frontera de lectura que s'ha de qualificar**: no pressuposen un JOIN entre servidors, grants operatius o una release desplegada. La transacció de matrícula WEB no valida ni substitueix el callback bancari PAY. Els dos previews no prometen elegibilitat ni import definitiu.
+
 
 ## 10. Activitat de previsualització per endpoint (UC-117 i UC-020c relacionats)
 
@@ -561,7 +570,7 @@ sequenceDiagram
 | Vista | Referència | Límits d'evidència |
 | --- | --- | --- |
 | ORIGINAL / contrast llegat | `original/web/ajax/enviarInscripcio.php`, `original/web/ajax/calcularPreu.php` i `codi-drive/web-actual/` | Els exemples antics fan un `UPDATE USED=1` sense el contracte de la transacció actual; l'original no equival necessàriament al productiu desplegat. |
-| DESENVOLUPAT integrat | `web/` + `sif/` a main; integració #1097 i documentació #1127 | Els diagrames 1–11 representen el codi desenvolupat, no una execució física E2E. |
+| DESENVOLUPAT integrat | `web/` + `sif/` a main; integració #1097 i documentació #1127 | Els 13 diagrames representen el codi desenvolupat, no una execució física E2E. |
 | FINAL objectiu | WEB preu + snapshot immutable; PAY/SIF cobrament i emissió; UC106/107 recuperació | El codi està integrat, però manca validar índexs, grants, dades, flags, concurrència real, privadesa i fiscalitat. |
 | ACTUAL PRODUCCIÓ | Codi i esquemes efectivament desplegats (encara sense comprovació) | **NO VERIFICAT**: GitHub main no substitueix el SHA i la configuració del hosting. |
 
