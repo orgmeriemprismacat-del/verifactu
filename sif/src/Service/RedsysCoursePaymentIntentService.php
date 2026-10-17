@@ -252,11 +252,18 @@ final class RedsysCoursePaymentIntentService
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 1) {
-            $dsOrder = $this->dsOrder($requestedDsOrder);
             if ($this->prismaStudentCheckout === null || $this->prismaStudentPrices === null) {
                 throw SifException::conflict('Alumne PrisMa checkout staging is not configured.');
             }
-            if ((int) ($inscription['VALID_DESC'] ?? 0) !== 1) {
+            $uc019DenialProof = null;
+            if ((int) ($inscription['VALID_DESC'] ?? 0) === 2) {
+                // UC-019 denial is NOT an ordinary discount approval. Only
+                // the immutable WEB offer and latest actor-bound COMMITTED
+                // SIF decision allow the special path. This is shared by
+                // PAY and direct internal callers before any DS_ORDER.
+                $uc019DenialProof = (new UsocDeniedOfferCheckoutProof())
+                    ->load($sifDb, $legacyDb, $context, 1);
+            } elseif ((int) ($inscription['VALID_DESC'] ?? 0) !== 1) {
                 throw SifException::conflict('Alumne PrisMa discount is not in a payable state.');
             }
             // Alumne PrisMa is a frozen NET course price, not an all-at-once
@@ -269,6 +276,15 @@ final class RedsysCoursePaymentIntentService
             }
 
             $trustedPrice = $this->prismaStudentPrices->resolve($legacyDb, $context);
+            if ($uc019DenialProof !== null) {
+                // Snapshot is still only a server-side commercial proof;
+                // the AP checkout service performs its own re-read and
+                // SIF source/ledger/coverage preflight under its locks.
+                UsocDeniedPrismaStudentDecisionPolicy::fromProof(
+                    $uc019DenialProof, $trustedPrice, $inscription
+                );
+            }
+            $dsOrder = $this->dsOrder($requestedDsOrder);
             $canonicalPartyKey = 'legacy-dni-sha256:' . hash(
                 'sha256',
                 strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim((string) $inscription['DNI'])))
@@ -304,6 +320,18 @@ final class RedsysCoursePaymentIntentService
                 'currency' => 'EUR',
                 'terminal' => $terminal,
             ];
+        }
+
+        if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 0
+            && (int) ($inscription['VALID_DESC'] ?? 1) === 2) {
+            // UC-019 rejected affiliate/funded course reclassified to
+            // ordinary: full current WEB payable, no entity obligation.
+            // The generic course stager and SIF locks still apply; a
+            // forged browser price, token or unknown denial fails 409.
+            $ordinaryProof = (new UsocDeniedOfferCheckoutProof())
+                ->load($sifDb, $legacyDb, $context, 0);
+            $context['uc019_denied_ordinary_price'] =
+                UsocDeniedOrdinaryPricePolicy::fromProof($ordinaryProof, $context);
         }
 
         $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
