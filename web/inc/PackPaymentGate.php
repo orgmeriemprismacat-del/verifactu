@@ -48,7 +48,8 @@ final class PackPaymentGate
         if (!$stmt) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
-        $stmt->bind_param('d', $idpag);
+        // IDPAG is a persistent integer sequence, never a floating-point amount.
+        $stmt->bind_param('i', $idpag);
         $stmt->execute();
         $stmt->store_result();
         $stmt->bind_result(
