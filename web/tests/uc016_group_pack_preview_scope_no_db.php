@@ -18,7 +18,7 @@ $check = static function (bool $condition, string $label) use (&$pass): void {
 foreach ([
     ['PACK|12', 12],
     ["curs online PACK|42 notes", 42],
-    ["altres\\tPACK|00042\\n", 42],
+    ['altres' . chr(9) . 'PACK|00042' . chr(10), 42],
     ['PACK|42 PACK|42', 42],
     ['BACKPACK|42 PACK|19', 19],
     ['PACK|2147483647', 2147483647],
@@ -60,4 +60,4 @@ $check(str_contains($source, '$stmtInfoPack->bind_param("i", $idInfoPack);'),
 $check(str_contains($source, 'self::packIdFromLegacyObservations((string) $observacions)'),
     'PACK constructor uses validated source rather than undefined legacy variable');
 
-echo "PASS UC016 G/P preview and marker: $pass assertions; no DB/network\\n";
+echo 'PASS UC016 G/P preview and marker: ' . $pass . ' assertions; no DB/network' . PHP_EOL;
