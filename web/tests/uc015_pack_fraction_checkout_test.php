@@ -137,6 +137,47 @@ try {
     $invalidMember[1]['ID'] = ['702'];
     packFractionReject($invalidMember, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
     packFractionCheck(true, 'array-valued enrollment identity denied without string casting');
+    // Current WEB batch writer freezes RID (request UUIDv4) + RH1 (hash)
+    // identically across every PACK inscription. The checkout may preserve
+    // older commercial rows with neither field, but must not combine batches.
+    $journalId = '0000000a-0000-4000-8000-000000000001';
+    $journalDigest = str_repeat('a', 64);
+    $journalRows = $rows;
+    foreach ($journalRows as &$journalRow) {
+        $journalRow['OBSERVACIONS'] .= ' RID|' . $journalId
+            . ' RH1|' . $journalDigest;
+    }
+    unset($journalRow);
+    $journalCheckout = PackPaymentGate::authorizeRows($journalRows,
+        ['dni'=>'12345678Z', 'importPagare'=>'50.00'], 940);
+    packFractionCheck($journalCheckout['pack_id'] === 21
+        && count($journalCheckout['snapshot']['items']) === 2,
+        'same request RID and RH1 may complete one canonical PACK');
+    $uppercaseJournal = $journalRows;
+    $uppercaseJournal[1]['OBSERVACIONS'] = str_replace(
+        $journalId, strtoupper($journalId), $uppercaseJournal[1]['OBSERVACIONS']
+    );
+    packFractionCheck(PackPaymentGate::authorizeRows($uppercaseJournal,
+        ['dni'=>'12345678Z', 'importPagare'=>'50.00'], 940)['pack_id'] === 21,
+        'case-insensitive equivalent UUIDv4 RID preserves historical evidence');
+    foreach ([
+        ['RID|' . $journalId, 'RID|0000000b-0000-4000-8000-000000000002'],
+        ['RH1|' . $journalDigest, 'RH1|' . str_repeat('b',64)],
+        ['RID|' . $journalId, 'RID|invalid'],
+        ['RH1|' . $journalDigest, 'RH1|short'],
+        [' RID|' . $journalId, ''],
+        [' RH1|' . $journalDigest, ''],
+        [' RID|' . $journalId . ' RH1|' . $journalDigest, ''],
+        ['RID|' . $journalId, 'RID|' . $journalId . ' RID|' . $journalId],
+        ['RH1|' . $journalDigest, 'RH1|' . $journalDigest . ' RH1|' . $journalDigest],
+    ] as [$present, $substituted]) {
+        $foreignBatch = $journalRows;
+        $foreignBatch[1]['OBSERVACIONS'] = str_replace(
+            $present, $substituted, $foreignBatch[1]['OBSERVACIONS']
+        );
+        packFractionReject($foreignBatch, '50.00', 'PACK_SNAPSHOT_NOT_READY');
+        packFractionCheck(true, 'partial, duplicate or foreign RID/RH1 cannot combine PACK batches');
+    }
     putenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED=0');
     packFractionReject($rows, '50.00', 'PACK_PARTIAL_REQUIRES_RECONCILIATION');
     packFractionCheck(true, 'confirmation flag required together with atomic gate');
