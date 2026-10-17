@@ -84,6 +84,8 @@ namespace Prisma\Sif\Service {
     }
 }
 namespace {
+    // Use the full canonical status class for the shared IDPAG parser.
+    require __DIR__ . '/../src/Service/RedsysCoursePaymentStatusService.php';
     /** Simulate PHP input stream in CLI without a network server or real database. */
     final class Uc063SignedInputStream {
         public static string $payload = '';
@@ -149,6 +151,11 @@ namespace {
         ['invalid-json', 'POST', 422, 'Invalid JSON'],
         ['unexpected-auth', 'POST', 500, 'REDSYS_COURSE_INTENT_UNAVAILABLE'],
         ['over-limit', 'POST', 400, 'Invalid request body'],
+        ['invalid-idpag-bool', 'POST', 422, 'Invalid IDPAG'],
+        ['invalid-idpag-float', 'POST', 422, 'Invalid IDPAG'],
+        ['invalid-idpag-zero-prefix', 'POST', 422, 'Invalid IDPAG'],
+        ['invalid-idpag-spaces', 'POST', 422, 'Invalid IDPAG'],
+        ['invalid-idpag-overflow', 'POST', 422, 'Invalid IDPAG'],
         ['valid-course', 'POST', 200, ''],
         ['valid-maxbody', 'POST', 200, ''],
     ];
@@ -165,12 +172,24 @@ namespace {
             if ($name === 'invalid-config') file_put_contents($fixtureConfigFile, '<?php return "bad config";');
             $input = ['idpag' => 42, 'requested_amount' => '37.50', 'terminal' => '001',
                 'billing_confirmation' => ['payer' => ['name' => 'Example'], 'consent' => true]];
+            if (str_starts_with($name, 'invalid-idpag-')) {
+                $input['idpag'] = match ($name) {
+                    'invalid-idpag-bool' => true,
+                    'invalid-idpag-float' => 42.0,
+                    'invalid-idpag-zero-prefix' => '042',
+                    'invalid-idpag-spaces' => ' 42 ',
+                    'invalid-idpag-overflow' => '9223372036854775808',
+                };
+            }
             if ($name === 'valid-maxbody') {
                 $prefix = json_encode($input, JSON_THROW_ON_ERROR);
                 $input['padding'] = str_repeat('z', 65536 - strlen($prefix) - strlen(',"padding":""'));
             }
             Uc063SignedInputStream::$payload = match ($name) {
                 'valid-course', 'valid-maxbody' => json_encode($input, JSON_THROW_ON_ERROR),
+                'invalid-idpag-bool', 'invalid-idpag-float',
+                'invalid-idpag-zero-prefix', 'invalid-idpag-spaces',
+                'invalid-idpag-overflow' => json_encode($input, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION),
                 'over-limit' => str_repeat('x', 65538),
                 default => '',
             };
@@ -198,9 +217,12 @@ namespace {
                     ? (\Prisma\Sif\Database\ConnectionFactory::$legacyCalls === 1
                         && (\Prisma\Sif\Service\RedsysCoursePaymentIntentService::$lastInput['created_by'] ?? null) === 'signed-operator'
                         && (\Prisma\Sif\Service\RedsysCoursePaymentIntentService::$lastInput['requested_amount'] ?? null) === '37.50'
+                        && (\Prisma\Sif\Service\RedsysCoursePaymentIntentService::$lastInput['idpag'] ?? null) === 42
                         && \Prisma\Sif\Service\RedsysCoursePaymentIntentService::$lastTtl === 1800
                         && Uc063SignedInputStream::$read === strlen(Uc063SignedInputStream::$payload))
                     : \Prisma\Sif\Database\ConnectionFactory::$legacyCalls === 0)
+                && (!str_starts_with($name, 'invalid-idpag-')
+                    || \Prisma\Sif\Service\InternalApiAuthenticator::$calls === 1)
                 && ($name !== 'over-limit' || (Uc063SignedInputStream::$read >= 65537
                     && \Prisma\Sif\Service\InternalApiAuthenticator::$calls === 0));
             echo ($okay ? '[PASS] ' : '[FAIL] ') . $name . PHP_EOL;
