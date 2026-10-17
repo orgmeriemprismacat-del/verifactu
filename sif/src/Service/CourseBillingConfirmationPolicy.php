@@ -40,6 +40,9 @@ final class CourseBillingConfirmationPolicy
                 // text cannot identify a fiscal field; parity with UC-069 operator.
                 // Keep legitimate accented text; never infer postal values.
                 || ($value !== '' && preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1)
+                // UC-069 operator parity: embedded bidi/zero-width Unicode is
+                // unsafe even when the rest of the fiscal text is visible.
+                || preg_match('/\p{Cf}/u', $value) === 1
                 // Match the immutable UC087 XML 1.0 text boundary before a
                 // signed PAY -> SIF intent is ever created. A visible name
                 // containing U+FFFE is not a renderable fiscal recipient.
