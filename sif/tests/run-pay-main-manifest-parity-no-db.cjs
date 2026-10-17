@@ -60,6 +60,50 @@ function compare(candidate, baseline) {
   return { ok: count === 0, missing_count: count, missing };
 }
 
+/**
+ * Model the strict PHP/SQL source-closure rule of the real release builder.
+ * This compares the source tree of origin/main, not only the inventory JSON:
+ * a newly integrated PHP class must not be silently dropped from the PAY tree.
+ */
+function parseMainRuntimeTree(stdout) {
+  const paths = new Set();
+  const specs = [
+    ['sif/src/', '.php'],
+    ['sif/public/api/', '.php'],
+    ['sif/database/migrations/', '.sql'],
+  ];
+  for (const line of stdout.split('\0')) {
+    if (!line) continue;
+    const tab = line.indexOf('\t');
+    if (tab < 0) throw new Error('Unexpected main git tree entry');
+    const [mode, type] = line.slice(0, tab).split(' ');
+    const name = line.slice(tab + 1);
+    for (const [prefix, suffix] of specs) {
+      if (name.startsWith(prefix) && name.endsWith(suffix)) {
+        if (mode !== '100644' || type !== 'blob') {
+          throw new Error('Unsafe main runtime entry: ' + name);
+        }
+        paths.add(name.slice('sif/'.length));
+      }
+    }
+  }
+  return [...paths].sort();
+}
+function missingRuntime(runtime, declarations) {
+  const listed = new Set(declarations);
+  return runtime.filter(p => !listed.has(p));
+}
+function mainRuntimeTree() {
+  const git = spawnSync('git', ['ls-tree', '-r', '-z', 'origin/main',
+    '--', 'sif/src', 'sif/public/api', 'sif/database/migrations'], {
+      cwd: root, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024,
+    });
+  if (git.error || git.status !== 0 || typeof git.stdout !== 'string') {
+    throw new Error('Cannot read main PHP/SQL source tree');
+  }
+  return parseMainRuntimeTree(git.stdout);
+}
+
 function execute() {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === '--self-test') {
@@ -78,6 +122,16 @@ function execute() {
       ['duplicate paths are rejected', throws(() => compare({ ...base, sifFiles: ['src/A.php', 'src/A.php'] }, base))],
       ['traversal paths are rejected', throws(() => compare({ ...base, sifFiles: ['../private/key'] }, base))],
       ['omitted manifest sections fail closed', throws(() => compare({ sifFiles: [], webFiles: [] }, base))],
+      ['new PHP source missing from manifest fails closed',
+        missingRuntime(['src/New.php'], base.sifFiles).length === 1],
+      ['declared original PHP is not reported missing',
+        missingRuntime(['src/A.php'], base.sifFiles).length === 0],
+      ['real main git tree filter checks only SIF PHP/SQL',
+        JSON.stringify(parseMainRuntimeTree(
+          '100644 blob ' + 'a'.repeat(40) + '\tsif/src/New.php\0'
+          + '100644 blob ' + 'b'.repeat(40) + '\tsif/database/migrations/add.sql\0'
+          + '100644 blob ' + 'c'.repeat(40) + '\tsif/tests/no.php\0'
+        )) === JSON.stringify(['database/migrations/add.sql', 'src/New.php'])],
     ];
     for (const [name, ok] of checks) {
       process.stdout.write((ok ? 'PASS ' : 'FAIL ') + name + '\n');
@@ -106,6 +160,9 @@ function execute() {
   const main = JSON.parse(baselineText);
   const candidate = JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
   const result = compare(candidate, main);
+  const mainRuntime = mainRuntimeTree();
+  const missingFromMainManifest = missingRuntime(mainRuntime, main.sifFiles);
+  const missingFromCandidate = missingRuntime(mainRuntime, candidate.sifFiles);
   const missingFiles = [];
   for (const [section, folder] of Object.entries(sections)) {
     for (const entry of candidate[section]) {
@@ -119,12 +176,16 @@ function execute() {
     sections: Object.keys(sections),
     missing_main_declared_entries: result.missing,
     missing_candidate_files: missingFiles.sort(),
+    main_runtime_source_count: mainRuntime.length,
+    undeclared_current_main_php_sql: missingFromMainManifest,
+    current_main_php_sql_missing_from_candidate_manifest: missingFromCandidate,
     baseline_covered: result.ok,
     files_exist: missingFiles.length === 0,
     package_built: false,
     deployment_authorized: false,
   }, null, 2) + '\n');
-  process.exit(result.ok && missingFiles.length === 0 ? 0 : 1);
+  process.exit(result.ok && missingFiles.length === 0
+    && missingFromMainManifest.length === 0 && missingFromCandidate.length === 0 ? 0 : 1);
 }
 
 function throws(fn) {
