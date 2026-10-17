@@ -53,6 +53,13 @@
       "failure": "UC106 status FAIL: A public PHP symlink cannot authorize the Moodle shell",
       "checks": 1,
       "demonstrates": "real regression; copied unchanged baseline blob proved via git hash-object before run"
+    },
+    {
+      "command": "python intranet-alumne/tests/uc107_private_php_boundary_test.py with original endpoint blob ced11ad119bd9d49a7855343ee680118554c7938",
+      "status": "EXPECTED_FAIL",
+      "failure": "UC106/107 recovery boundary: GET denied before Moodle bootstrap",
+      "checks": 1,
+      "demonstrates": "baseline always required CampusPaymentSession.php before validating non-POST; source file git hash-object proved exact origin"
     }
   ],
   "pending": [
