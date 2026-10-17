@@ -490,24 +490,31 @@ class PagamentGrupAutomatic {
          $connexio = new ConnexioBBDDSTMT();
          $connexio->connectarBD();
 
-         // The preview must not count inactive/non-GRUP participants which
-         // the authoritative PAY preflight deliberately excludes.
-         $cnsNumCurs = "SELECT ANY, MES, CURS FROM inscripcions
-            WHERE IDPAG = ? AND TIPUS_INSC = 'G'
-            AND `INSC CURS` IN ('0','1','M')
-            GROUP BY ANY, MES, CURS LIMIT 2001";
+         // Aggregate only active GRUP enrollments, never PACK/inactive rows.
+         // Count ALL members (not only distinct courses) before rendering.
+         // No unbounded cursor, no arbitrary member selected by GROUP BY.
+         $cnsNumCurs = "SELECT COUNT(*) AS member_count,
+             COUNT(DISTINCT `ANY`, `MES`, `CURS`) AS course_count
+            FROM inscripcions WHERE IDPAG = ? AND TIPUS_INSC = 'G'
+             AND `INSC CURS` IN ('0','1','M')";
          if ( $stmt=$connexio->prepare($cnsNumCurs) ) {
             $idPag = $this->idpag;
-            $stmt->bind_param("i", $idPag);
-            $stmt->execute();
-            $stmt->store_result();
-            $numeroCursosDiff = $stmt->num_rows();
+            if (!$stmt->bind_param("i", $idPag)
+               || !$stmt->execute()
+               || !$stmt->store_result()
+               || !$stmt->bind_result($groupMemberCount, $numeroCursosDiff)
+               || $stmt->fetch() !== true) {
+               $connexio->closeStmt();
+               throw new RuntimeException('GROUP_VIEW_SCOPE_QUERY_UNAVAILABLE');
+            }
             $connexio->closeStmt();
          }
          else {
             throw new RuntimeException('GROUP_VIEW_SCOPE_QUERY_UNAVAILABLE');
          }
-         if ($numeroCursosDiff < 1 || $numeroCursosDiff > 2000) {
+         $numeroCursosDiff = (int) $numeroCursosDiff;
+         if ((int) $groupMemberCount < 1 || (int) $groupMemberCount > 2000
+            || $numeroCursosDiff < 1 || $numeroCursosDiff > 2000) {
             throw new RuntimeException('GROUP_VIEW_SCOPE_NOT_FOUND');
          }
          if ( $numeroCursosDiff > 1 ) {
