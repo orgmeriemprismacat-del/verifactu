@@ -39,6 +39,22 @@ final class CoursePaymentCommercialStager
         $inscription = $this->requiredArray($context, 'inscription');
         $course = $this->requiredArray($context, 'course');
 
+        if ($idpag <= 0) {
+            throw SifException::validation('Course payment IDPAG must be positive');
+        }
+        // LegacyCourseSnapshotRepository and specialized checkout paths
+        // freeze the payer source ID. Require exact ownership when supplied,
+        // but preserve old trusted contexts without this optional field.
+        if (array_key_exists('IDPAG', $inscription) || array_key_exists('idpag', $inscription)) {
+            $inscriptionIdpag = $this->positiveInt(
+                $inscription['IDPAG'] ?? $inscription['idpag'] ?? null,
+                'inscription.IDPAG'
+            );
+            if ($inscriptionIdpag !== $idpag) {
+                throw SifException::conflict('Frozen course inscription IDPAG differs from payment owner');
+            }
+        }
+
         $inscriptionId = $this->positiveInt($inscription['ID'] ?? null, 'inscription.ID');
         $courseCode = $this->requiredString($inscription, 'CURS', 'inscription.CURS');
         $year = $this->positiveInt($inscription['ANY'] ?? null, 'inscription.ANY');
