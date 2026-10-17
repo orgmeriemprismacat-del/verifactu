@@ -101,7 +101,7 @@ final class PayGroupReturnContext
         }
     }
 
-    /** @return array{ds_order:string,idpag:int} Exact view only, no "latest" fallback. */
+    /** @return array{ds_order:string,idpag:int,uuid_intent:string} Exact attempt; never "latest". */
     public static function resolve(mixed $view): array
     {
         self::assertPayHost();
@@ -127,7 +127,10 @@ final class PayGroupReturnContext
             || ($entry['source_id'] ?? null) === null) {
             throw new RuntimeException('GROUP_RETURN_CONTEXT_UNAVAILABLE', 410);
         }
-        return ['ds_order' => $entry['ds_order'], 'idpag' => $entry['idpag']];
+        // Remains private to PAY: the opaque browser URL contains no UUID.
+        // The signed SIF status request can now verify this exact attempt.
+        return ['ds_order' => $entry['ds_order'], 'idpag' => $entry['idpag'],
+            'uuid_intent' => $entry['uuid_intent']];
     }
 
     private static function open(bool $readonly): void
