@@ -1,9 +1,13 @@
-name: UC-009 terminal response consistency (pure)
+name: UC-009 reconciliation integrity (pure)
 
 on:
   pull_request:
     paths:
       - "sif/src/Service/AeatTerminalResponseConsistency.php"
+      - "sif/src/Service/AeatReconciliationRecordGuard.php"
+      - "sif/src/Service/AeatEvidenceReconciliationService.php"
+      - "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php"
+      - "sif/tests/run-uc009-record-binding-pure.php"
       - "sif/src/Service/AeatReviewReconciliationService.php"
       - "sif/tests/Integration/AeatReviewReconciliationServiceTest.php"
       - "sif/tests/run-uc009-terminal-response-pure.php"
@@ -27,8 +31,14 @@ jobs:
       - name: Lint changed PHP sources
         run: |
           php -l sif/src/Service/AeatTerminalResponseConsistency.php
+          php -l sif/src/Service/AeatReconciliationRecordGuard.php
+          php -l sif/src/Service/AeatEvidenceReconciliationService.php
+          php -l sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php
+          php -l sif/tests/run-uc009-record-binding-pure.php
           php -l sif/src/Service/AeatReviewReconciliationService.php
           php -l sif/tests/Integration/AeatReviewReconciliationServiceTest.php
           php -l sif/tests/run-uc009-terminal-response-pure.php
-      - name: Test AEAT terminal status without DB or transport
-        run: php sif/tests/run-uc009-terminal-response-pure.php
+      - name: Test AEAT terminal status and exact record binding without DB or transport
+        run: |
+          php sif/tests/run-uc009-terminal-response-pure.php
+          php sif/tests/run-uc009-record-binding-pure.php
