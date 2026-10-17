@@ -28,7 +28,12 @@ try {
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
         'inc/Uc106VerifiedCampusAccess.php', 'inc/PrismaPayUrls.php',
         'inc/WebDatabaseConfig.php'] as $dependency) {
-        if (!is_file($codeRoot . '/' . $dependency) || !is_readable($codeRoot . '/' . $dependency)) {
+        // A codeRoot outside DocumentRoot is insufficient if one required
+        // file resolves through a symlink into the public student portal.
+        $target = realpath($codeRoot . '/' . $dependency);
+        if ($target === false || !is_file($target) || !is_readable($target)
+            || $target === $portalRoot
+            || str_starts_with($target, $portalRoot . '/')) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
     }
