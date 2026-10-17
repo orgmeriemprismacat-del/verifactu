@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 require_once __DIR__.'/Uc111JasomStageTrustedContextSource.php';
 require_once __DIR__.'/Uc111JasomStageTrustedContext.php';
+// Production loads the actual #1109 source inspector and CAS transitions.
+// Isolated unit tests may predeclare synthetic doubles without touching DB.
+if (!class_exists('Uc111JasomStageOutboxDelivery', false)) {
+    require_once __DIR__.'/Uc111JasomStageOutboxDelivery.php';
+}
+if (!class_exists('Uc111JasomStageSourceInspector', false)) {
+    require_once __DIR__.'/Uc111JasomStageSourceInspector.php';
+}
 
 /**
  * Backend-only orchestration for #1109 outbox and #1018 HMAC client.
