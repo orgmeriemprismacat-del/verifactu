@@ -64,8 +64,10 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $pdf = $this->pdf->renderHtml($html);
         // Match the minimum recognizability already required when recovering
         // published bytes. A partial engine response must not become READY
-        // merely because it begins with a PDF header.
-        if (!str_starts_with($pdf, '%PDF-') || !str_contains($pdf, '%%EOF')) {
+        // merely because it begins with a PDF header. The final EOF marker
+        // must be the last non-whitespace content (not an earlier PDF revision).
+        if (!str_starts_with($pdf, '%PDF-')
+            || preg_match('/%%EOF[ \t\r\n]*\z/', $pdf) !== 1) {
             throw SifException::conflict('PDF engine returned invalid PDF bytes');
         }
 
