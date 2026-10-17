@@ -171,9 +171,16 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 
 ## 19. Bateria offline reproduïble (17/10/2026)
 
-`php sif/tests/run-uc020b-offline-suite.php` executa en processos aïllats els **16 runners de UC-020b**, sense BD real, SMTP, Redsys ni AEAT. Admet `--list` i `--only=...` per a diagnòstic sense ocultar runners absents. **Prova local d'aquesta passada: 3/3 runners disponibles PASS** (coordinador 37 casos i verificador WEB 49 casos); la suite dels 16 al checkout íntegre encara **NO EXECUTADA**. El codi no crea cap endpoint ni activa pagaments.
+`php sif/tests/run-uc020b-offline-suite.php` executa en processos aïllats els **17 runners de UC-020b**, sense BD real, SMTP, Redsys ni AEAT. Admet `--list` i `--only=...` per a diagnòstic sense ocultar runners absents. **Prova local d'aquesta passada: 4/4 runners disponibles PASS** (coordinador 37 casos i verificador WEB 49 casos); la suite dels 17 al checkout íntegre encara **NO EXECUTADA**. El codi no crea cap endpoint ni activa pagaments.
 
 
 ## 20. Contracte neutre de notificació posterior a DONE (17/10/2026)
 
 [Pla de notificació sense causes sensibles](19-notificacio-neutra-postdone-2026-10-17.md): prepara un envelope compatible amb `NotificationOutboxRepository` només per casos amb REVIEW/DONE i PRICE_PROJECTION/DONE i un rebut WEB verificat. **34/34 PASS, 2 lints PHP PASS**. No persisteix outbox, no envia SMTP, no crea enllaç de pagament ni defineix una plantilla comercial aprovada; deixa el cutover bloquejat.
+
+
+## 20. Persistència idempotent de notificació neutra (17/10/2026)
+
+[Outbox post-DONE verificat](20-outbox-postdone-neutre-2026-10-17.md): nou servei que rellegeix operació, decisió, REVIEW/DONE, PRICE_PROJECTION/DONE, rebut WEB i correu vigent de WEB abans d'encolar el missatge neutre en la mateixa transacció SIF. Requereix permís actual per expedient i aprovació explícita de plantilla. Sense SMTP ni enllaç de pagament.
+
+**32/32 PASS** del servei amb PDO simulat i **37/37 PASS** del pla actualitzat (afegit hash opac del cas + hash de rebut per fer conflictius reintents de matrícula amb un altre cas). PHP 8.4.24 i 5 nous lints/fitxers verificats en aquesta passada. Bateria agregada: ara **17 runners**, dels quals **4/4 disponibles executats PASS** (total 155 casos sobre els quatre; els altres runners del checkout complet NO EXECUTATS). No es presumeix aprovació comercial del text ni activació de correus.

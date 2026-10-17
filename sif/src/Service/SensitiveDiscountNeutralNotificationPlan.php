@@ -25,6 +25,9 @@ final class SensitiveDiscountNeutralNotificationPlan
         }
     }
 
+    /** Template version must be explicitly configured and approved by caller. */
+    public function version(): string { return $this->templateVersion; }
+
     /**
      * @return array{idempotency_key:string,template_code:string,template_version:string,
      *   recipient_type:string,recipient_hash:string,correlation_id:string,payload:array<string,mixed>}
@@ -89,6 +92,8 @@ final class SensitiveDiscountNeutralNotificationPlan
                 'inscription_id' => $id,
                 'recipient_resolution' => 'WEB_INSCRIPTION_EMAIL_HASH',
                 'price_reconfirmed' => true,
+                'case_fingerprint' => hash('sha256', $validation . '|' . $operationId),
+                'web_receipt_sha256' => $verifiedReceipt['receipt_sha256'],
                 'payment_link_status' => 'NOT_PROVIDED',
                 'contains_personal_cause' => false,
             ],
