@@ -46,6 +46,23 @@
             'Informació històrica del WEB. No acredita per si sola la custòdia documental SIF, una nova aprovació ni autoritza cap cobrament.'));
         return wrapper;
     }
+    const directForm = document.getElementById('uc116-discount-direct-form');
+    const directResult = document.getElementById('uc116-discount-direct-result');
+    let directVersion = 0;
+    directForm?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const raw = document.getElementById('uc116-discount-direct-id')?.value?.trim();
+        if (!/^[1-9][0-9]{0,9}$/.test(raw || '') || Number(raw) > 2147483647 || !directResult) return;
+        const version = ++directVersion;
+        directResult.replaceChildren(el('p', 'Consultant el descompte de la matrícula…'));
+        try {
+            const result = await request('detail', {id_insc: raw});
+            if (version === directVersion) directResult.replaceChildren(content(result.entry));
+        } catch (_error) {
+            if (version === directVersion) directResult.replaceChildren(
+                el('p', 'El descompte registrat no es pot consultar en aquest moment.'));
+        }
+    });
     let modalRequest = 0;
     async function showModal(modal) {
         if (!modal || modal.id !== 'modalConsultaInformacio') return;
