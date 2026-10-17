@@ -4,6 +4,9 @@ on:
     paths:
       - 'sif/src/Service/DiscountEvidenceAcceptancePreflight.php'
       - 'sif/src/Service/DiscountEvidenceGrantAdminService.php'
+      - 'sif/src/Service/DiscountEvidencePurgeService.php'
+      - 'sif/scripts/grant-discount-evidence.php'
+      - 'sif/tests/Support/Uc116LifecycleFakePdo.php'
       - 'sif/public/api/discount-evidence/acceptance-check.php'
       - 'sif/public/api/discount-evidence/queue.php'
       - 'sif/scripts/grant-discount-evidence.php'
@@ -49,6 +52,10 @@ jobs:
           for path in \
             sif/src/Service/DiscountEvidenceAcceptancePreflight.php \
             sif/src/Service/DiscountEvidenceGrantAdminService.php \
+            sif/src/Service/DiscountEvidencePurgeService.php \
+            sif/scripts/grant-discount-evidence.php \
+            sif/tests/run-uc116-lifecycle-fakepdo.php \
+            sif/tests/Support/Uc116LifecycleFakePdo.php \
             sif/public/api/discount-evidence/acceptance-check.php \
             sif/public/api/discount-evidence/queue.php \
             sif/scripts/grant-discount-evidence.php \
@@ -89,6 +96,7 @@ jobs:
           set -eu
           php sif/tests/run-uc116-acceptance-preflight-fakepdo.php
           php sif/tests/run-uc116-secretary-grants-fakepdo.php
+          php sif/tests/run-uc116-lifecycle-fakepdo.php
           php web/tests/uc116_denial_acceptance_fakepdo.php
           php web/tests/uc116_reissued_receipt_gate_fakepdo.php
           php sif/tests/run-uc116-release-manifest-guard-pure.php
