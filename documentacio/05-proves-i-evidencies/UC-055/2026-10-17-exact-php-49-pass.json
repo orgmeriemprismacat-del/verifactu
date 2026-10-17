@@ -1,0 +1,110 @@
+{
+  "uc": "UC-055",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "source_pr": 921,
+  "source_pr_head": "54f59f6efa7dcc4275cb614c9afd4dd1cb41ac1f",
+  "main_observed": "1d8538ad50af6da47e3db4f64a36acf041528d50",
+  "scope": "exact Git blob PHP sources in isolated synthetic local tree",
+  "runtime": {
+    "php": "8.4.24 CLI",
+    "os": "Linux",
+    "pdo": "fake PDO only; no MySQL driver/connection"
+  },
+  "source_blobs": {
+    "sif/src/Repository/DocumentJobRepository.php": "315c94c9b6dca04d276b0fba1eebb4ef790d7052",
+    "sif/src/Repository/DocumentRepository.php": "adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Database/TransactionRunner.php": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php": "6da6056a103ba8472a102b16c0479aa9380854f8",
+    "sif/src/Service/InvoiceBeforePaymentDocumentQueueService.php": "50ea0e4d9872adfe58e6f1cf92e128a28003fc26",
+    "sif/tests/run-uc055-document-queue-no-db.php": "766e4bc4d775e2b24a5ef910d2b1ac264f702852",
+    "sif/tests/run-uc055-document-metadata-no-db.php": "049a211e424cfbe2e384175511a8f13017bae3bd",
+    "sif/tests/run-uc055-invoice-queue-no-db.php": "b31419c23b0b258241b04b82053d743587632dff"
+  },
+  "verification": {
+    "git_hash_object": {
+      "files_checked": 11,
+      "passed": 11,
+      "mismatches": 0
+    },
+    "php_lint": {
+      "files_checked": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    "automated_no_db": [
+      {
+        "command": "php sif/tests/run-uc055-document-metadata-no-db.php",
+        "exit_code": 0,
+        "stdout": "UC-055 document metadata boundary: 15/15 PASS (no database)",
+        "passed": 15
+      },
+      {
+        "command": "php sif/tests/run-uc055-document-queue-no-db.php",
+        "exit_code": 0,
+        "stdout": "UC-055 document queue boundary: 29/29 PASS (no database)",
+        "passed": 29
+      },
+      {
+        "command": "php sif/tests/run-uc055-invoice-queue-no-db.php",
+        "exit_code": 0,
+        "stdout": "UC-055 producer-to-queue contract: 5/5 PASS (no database)",
+        "passed": 5
+      }
+    ],
+    "total_no_db": {
+      "passed": 49,
+      "failed": 0
+    },
+    "additional_local_smoke": {
+      "result": "6/6 PASS",
+      "cases": "overflow/zero ID for both repositories using fake PDO",
+      "note": "not a fourth versioned PR runner; partially overlaps with the 49 checks"
+    },
+    "negative_baselines": [
+      {
+        "repo_file": "DocumentJobRepository.php",
+        "blob": "9c986a597b478bb646ffc0f9d7c20c1965a433af",
+        "runner": "new 29-case runner",
+        "exit_code": 255,
+        "observed": "insert_id_overflow falsely reported a queued job",
+        "result": "EXPECTED_FAIL"
+      },
+      {
+        "repo_file": "DocumentRepository.php",
+        "blob": "af4d36d675c751989dd3f5363a561974c9bb7dc3",
+        "runner": "new 15-case runner",
+        "exit_code": 255,
+        "observed": "insert_id_overflow falsely reported document READY",
+        "result": "EXPECTED_FAIL"
+      }
+    ]
+  },
+  "corrections": [
+    "Both repositories reject lastInsertId values outside PHP integer range instead of saturating at PHP_INT_MAX",
+    "Reused document jobs validate numeric ID, RFC variant UUID_JOB, known job status and matching invoice/type/version/idempotency key",
+    "PENDING/RETRY/PROCESSING/COMPLETED/ERROR remain valid; ERROR is never automatically rearmed",
+    "No changes to fiscal invoice emission, schema or immutable storage"
+  ],
+  "github_actions": {
+    "status": "NOT_ACCREDITED",
+    "detail": "Previous PR jobs report failure with zero steps; local PASS is not a CI PASS"
+  },
+  "deferred_or_external": [
+    "Real MySQL8 and concurrent workers",
+    "Full PDF/QR renderer and private-storage E2E at current composed head",
+    "Real HMAC/ACL document download",
+    "Hosting/cron/permissions, AEAT/SMTP",
+    "Physical crash experiment #696 expressly deferred"
+  ],
+  "other_fronts": {
+    "custody": "#928 open",
+    "read": "#876/#939 open",
+    "download": "#923 open"
+  },
+  "no_side_effects": "No merge, deployment, FTP, DB migration, config flag, AEAT or SMTP performed",
+  "status": "PASS_LOCAL_EXACT_SOURCE; UC055_PARTIAL_NO_GO"
+}

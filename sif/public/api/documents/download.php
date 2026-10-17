@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceScopeResolver;
 use Prisma\Sif\Service\InvoiceDocumentAccessService;
+use Prisma\Sif\Service\DocumentDownloadId;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\ResolvedDocumentAuthorizationPolicy;
 
@@ -50,10 +51,7 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
-    $documentId = (int) ($payload['document_id'] ?? 0);
-    if ($documentId <= 0) {
-        throw SifException::validation('Invalid document id');
-    }
+    $documentId = DocumentDownloadId::fromJson($payload['document_id'] ?? null);
 
     $queryConfig = $config['invoice_query'] ?? [];
     $actor = (new InternalInvoiceScopeResolver(

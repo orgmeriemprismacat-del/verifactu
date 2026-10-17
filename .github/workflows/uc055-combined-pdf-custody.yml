@@ -1,0 +1,75 @@
+name: UC-055 combined PDF custody (no DB)
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc055-combined-pdf-custody.yml"
+      - "sif/src/Repository/DocumentRepository.php"
+      - "sif/src/Repository/DocumentJobRepository.php"
+      - "sif/src/Service/PrivateDocumentWriter.php"
+      - "sif/src/Service/PrivateDocumentStore.php"
+      - "sif/src/Service/VerifactuFiscalPdfRenderer.php"
+      - "sif/src/Service/DocumentDownloadId.php"
+      - "sif/scripts/run-document-worker.php"
+      - "sif/public/api/documents/download.php"
+      - "sif/tests/run-uc055-*.php"
+      - "sif/tests/run-uc078-*.php"
+      - "sif/tests/run-uc036-document-id-pure.php"
+      - "sif/tests/run-uc087-pdf-identity-no-db.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc055-combined-pure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout candidate SHA
+        uses: actions/checkout@v4
+      - name: Install PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo,mbstring,gd
+          coverage: none
+      - name: Lint SIF document boundaries and pure runners
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            sif/src/Repository/DocumentRepository.php \
+            sif/src/Repository/DocumentJobRepository.php \
+            sif/src/Service/PrivateDocumentStore.php \
+            sif/src/Service/PrivateDocumentWriter.php \
+            sif/src/Service/VerifactuFiscalPdfRenderer.php \
+            sif/src/Service/DocumentDownloadId.php \
+            sif/scripts/run-document-worker.php \
+            sif/public/api/documents/download.php \
+            sif/tests/run-uc055-document-metadata-no-db.php \
+            sif/tests/run-uc055-document-queue-no-db.php \
+            sif/tests/run-uc055-invoice-queue-no-db.php \
+            sif/tests/run-uc055-private-read-no-db.php \
+            sif/tests/run-uc036-document-id-pure.php \
+            sif/tests/run-uc078-private-custody-pure.php \
+            sif/tests/run-uc078-worker-root-boundary-pure.php \
+            sif/tests/run-uc078-renderer-pure.php \
+            sif/tests/run-uc078-render-custody-no-db.php \
+            sif/tests/run-uc087-pdf-identity-no-db.php; do
+            php -l "$file"
+          done
+      - name: Run pure document lifecycle contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc055-document-metadata-no-db.php
+          php sif/tests/run-uc055-document-queue-no-db.php
+          php sif/tests/run-uc055-invoice-queue-no-db.php
+          php sif/tests/run-uc055-private-read-no-db.php
+          php sif/tests/run-uc036-document-id-pure.php
+          php sif/tests/run-uc078-private-custody-pure.php
+          php sif/tests/run-uc078-worker-root-boundary-pure.php
+          php sif/tests/run-uc078-renderer-pure.php
+          php sif/tests/run-uc078-render-custody-no-db.php
+          php sif/tests/run-uc087-pdf-identity-no-db.php

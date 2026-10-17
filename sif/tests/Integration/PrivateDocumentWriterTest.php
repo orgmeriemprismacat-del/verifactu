@@ -89,6 +89,70 @@ final class PrivateDocumentWriterTest
             Assert::throws(SifException::class, function () use ($writer): void {
                 $writer->readVerifiedIfExists('factures/alias/pdf/a.pdf');
             }, 403);
+            // Regression UC-078: a rejected key must not create a directory
+            // through an ancestor symlink before throwing 403.
+            $unexpectedDirectory = $root . '/factures/actual/new-after-alias';
+            Assert::same(false, is_dir($unexpectedDirectory));
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->writeVerified(
+                    'factures/alias/new-after-alias/document.pdf',
+                    '%PDF-1.4 must-not-write'
+                );
+            }, 403);
+            Assert::same(false, is_dir($unexpectedDirectory));
+        } finally {
+            $this->removeDirectory($root);
+        }
+    }
+
+    public function testRejectsExternalAncestorBeforeCreatingDirectoriesOutsideCustody(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+        $root = $this->temporaryDirectory();
+        $outside = $this->temporaryDirectory();
+        try {
+            $sentinel = $outside . '/sentinel.txt';
+            file_put_contents($sentinel, 'external-original');
+            if (!symlink($outside, $root . '/alias')) {
+                throw new \RuntimeException('Could not create external symlink fixture');
+            }
+            $writer = new PrivateDocumentWriter($root);
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->writeVerified('alias/new/deep/document.pdf', '%PDF-1.4 denied');
+            }, 403);
+            Assert::same(false, file_exists($outside . '/new'));
+            Assert::same('external-original', file_get_contents($sentinel));
+            Assert::same(['sentinel.txt'], array_values(array_diff(scandir($outside), ['.', '..'])));
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->readVerifiedIfExists('alias/sentinel.txt');
+            }, 403);
+        } finally {
+            // Unlink aliases first; never traverse the external fixture.
+            $this->removeDirectory($root);
+            $this->removeDirectory($outside);
+        }
+    }
+
+    public function testRejectsDanglingAncestorWithoutRepairingItsTarget(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return;
+        }
+        $root = $this->temporaryDirectory();
+        try {
+            $missing = $root . '/missing';
+            if (!symlink($missing, $root . '/alias')) {
+                throw new \RuntimeException('Could not create dangling symlink fixture');
+            }
+            $writer = new PrivateDocumentWriter($root);
+            Assert::throws(SifException::class, function () use ($writer): void {
+                $writer->writeVerified('alias/new/document.pdf', '%PDF-1.4 denied');
+            }, 403);
+            Assert::same(false, file_exists($missing));
+            Assert::same(true, is_link($root . '/alias'));
+            Assert::same($missing, readlink($root . '/alias'));
         } finally {
             $this->removeDirectory($root);
         }
@@ -150,3 +214,4 @@ final class PrivateDocumentWriterTest
         @rmdir($path);
     }
 }
+

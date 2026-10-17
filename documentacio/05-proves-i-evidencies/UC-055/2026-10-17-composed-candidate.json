@@ -1,0 +1,40 @@
+{
+  "uc": "UC-055",
+  "date": "2026-10-17",
+  "main_base_sha": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "source_heads": {
+    "876": "e5e60fccc4840f25534ad1611792f58926ed67d7",
+    "921": "03bbf3122e70276e4798b37efebd0df125d1c842",
+    "923": "f57e0258cd0561c76a97d839050dd877465fa3c2",
+    "928": "6e618a0f70e38469fd7cb507fc62c93231244b35"
+  },
+  "strategy": "promote exact existing Git blobs to one tree atop main; no reimplementation, no source branch mutation",
+  "source_file_count": 31,
+  "private_reader_pure": {
+    "blob": "6550524bbb338884f96b067e969e79962c67f2cc",
+    "php": "8.4.24",
+    "case_count": 10,
+    "passed": 10,
+    "failed": 0,
+    "source_store_blob": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+    "autoload_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "exception_blob": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "historical_source_tests": "Existing PR evidence, not reexecuted against this integrated tree",
+  "no_runtime_mysql": true,
+  "no_actions_pass_claim": true,
+  "not_included": [
+    "UC-007 intranet search",
+    "UC-001 historic UI",
+    "Legacy PDF regeneration"
+  ],
+  "not_executed": [
+    "test DB transaction",
+    "real HTTP HMAC",
+    "hosting storage permissions",
+    "optical PDF QR combined head",
+    "AEAT and SMTP",
+    "crash #696 expressly deferred"
+  ],
+  "no_merge_or_deploy": true
+}

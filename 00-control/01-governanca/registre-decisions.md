@@ -2157,3 +2157,11 @@ Mateixa DEC-UC019-SECRETARIA-DEV-2026-10-16-01 i mateixa #987: cua de pendents, 
 
 
 **Integració del codi UC-019 (17/10/2026):** la decisió es conserva a main amb secretaria restringida a DEV i flags OFF; la integració del repositori no equival a DDL aplicada, avisos SMTP, factures, cobrament ni validació fiscal/operativa. No s'ha autoritzat deploy.
+
+## 2026-10-16 — DEC-UC078-FORMATS-2026-10-16-01: document fiscal PDF amb QR incorporat
+
+**Estat funcional:** ACORDADA expressament per la responsable, aprovada el 16/10/2026 i conservada íntegrament a [DEC-UC078-FORMATS-2026-10-16.md](DEC-UC078-FORMATS-2026-10-16.md). **Estat d'integració:** incorporada a la candidata documental UC-055 a partir del blob exacte de la PR #928; encara **no integrada a main** fins que es fusioni expressament la PR candidata.
+
+**Regla:** el document per al destinatari és un PDF immutable amb QR fiscal llegible incorporat; l'XML és el de comunicació dels registres a AEAT. Facturae/XML o PNG QR autònoms no són requisits del lliurament actual. Conserva les files històriques; no activa ni autoritza workers de nous tipus. Decisions DEC-DOC-PDF, DEC-DOC-RETRY i DEC-DOC del PDF final vigents; no es reemeten factures per un error documental.
+
+**Traçabilitat:** PR d'origen #928; UC-055 candidata d'integració a `documentacio/04-casos-us/UC-055/15-candidata-documental-integrada-2026-10-17.md`. Sense cap autorització de deploy/FTP/migració de BD/flags/SMTP/AEAT.
