@@ -135,11 +135,15 @@ function probe() {
       && stager.includes('Course paid-before amount cannot be negative'));
   check('Stager PHP regression is part of offline suite',
     offlineSuite.includes("'sif/tests/run-uc112-course-staging-balance-no-db.php'"));
-  const stagerOwnerGuard = stager.indexOf("if (array_key_exists('IDPAG', $inscription)");
-  check('Stager rejects invalid and mismatched commercial IDPAG before SQL',
+  const stagerOwnerGuard = stager.indexOf("foreach (['IDPAG', 'idpag'] as $field)");
+  check('Stager checks both IDPAG aliases before SQL',
     stagerOwnerGuard > 0 && stagerOwnerGuard < firstLookup
       && stager.includes('if ($idpag <= 0)')
+      && stager.includes("array_key_exists($field, $inscription)")
       && stager.includes('if ($inscriptionIdpag !== $idpag)'));
+  check('Validator checks all supplied frozen inscription IDPAG aliases',
+    courseValidator.includes("foreach (['IDPAG', 'idpag'] as $field)")
+      && courseValidator.includes('if ($frozenIdpag !== $snapshotIdpag)'));
   const paymentOwnerGuard = courseValidator.indexOf("if (array_key_exists('idpag', $payment))");
   const monetaryGuard = courseValidator.indexOf('$paymentAmount =');
   check('Course payment snapshot IDPAG is checked before monetary effects',
