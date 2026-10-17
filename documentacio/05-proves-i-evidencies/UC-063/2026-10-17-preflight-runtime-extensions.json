@@ -7,7 +7,7 @@
   "test_blob": "4c62467bfd45d6907f29c85d1c1e0d29ff1bf04e",
   "consumer_blobs": {
     "authenticator": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
-    "signed_redsys_validator": "Sif/src/Service/RedsysSignatureValidator.php (look up SHA from checked main; no new implementation)",
+    "signed_redsys_validator": "sif/src/Service/RedsysSignatureValidator.php@9bdcb779cfc40b205ee7330674596a3560605bb8",
     "status": "9382c59182d32a516ba325e37f96e893ac961d36"
   },
   "change": [
