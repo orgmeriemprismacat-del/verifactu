@@ -20,8 +20,8 @@ const evidencePath = path.join(
 );
 
 function validateRecords(records) {
-  if (!Array.isArray(records) || records.length !== 45) {
-    throw new Error('Expected exactly 45 explicitly reviewed main-source blobs');
+  if (!Array.isArray(records) || records.length !== 49) {
+    throw new Error('Expected 49 reviewed blobs (48 identical sources + 1 additive manifest)');
   }
   const seen = new Set();
   for (const row of records) {
@@ -31,7 +31,13 @@ function validateRecords(records) {
       || p.split('/').some(x => x === '.' || x === '..' || x === '')
       || seen.has(p)
       || !/^[0-9a-f]{40}$/.test(row.expected_main_blob)
-      || row.candidate_blob !== row.expected_main_blob) {
+      || !/^[0-9a-f]{40}$/.test(row.candidate_blob)
+      || (row.expected_owner_blob !== undefined && (
+        p !== 'sif/config/pay-domain-deployment.json'
+        || !/^[0-9a-f]{40}$/.test(row.expected_owner_blob)
+        || row.expected_owner_blob === row.expected_main_blob
+      ))
+      || row.candidate_blob !== (row.expected_owner_blob ?? row.expected_main_blob)) {
       throw new Error('Unsafe or duplicate source provenance record');
     }
     seen.add(p);
@@ -70,14 +76,15 @@ function evaluate(records, owner, currentMain) {
   const failures = [];
   let passes = 0;
   for (const row of records) {
-    const want = row.expected_main_blob;
+    const mainWant = row.expected_main_blob;
+    const ownerWant = row.expected_owner_blob ?? mainWant;
     const candidate = owner.get(row.path);
     const baseline = currentMain.get(row.path);
-    if (candidate !== want || baseline !== want) {
+    if (candidate !== ownerWant || baseline !== mainWant) {
       failures.push({
         path: row.path,
-        candidate_matches_pinned: candidate === want,
-        current_main_matches_pinned: baseline === want,
+        candidate_matches_pinned: candidate === ownerWant,
+        current_main_matches_pinned: baseline === mainWant,
       });
     } else {
       passes++;
@@ -92,7 +99,7 @@ function expectThrow(fn) {
 }
 
 function selfTest() {
-  const rows = Array.from({length: 45}, (_, i) => ({
+  const rows = Array.from({length: 49}, (_, i) => ({
     path: 'sif/src/A' + i + '.php',
     expected_main_blob: 'a'.repeat(40),
     candidate_blob: 'a'.repeat(40),
@@ -102,8 +109,21 @@ function selfTest() {
   const want = new Map(rows.map(r => [r.path, r.expected_main_blob]));
   const changed = new Map(want);
   changed.set(rows[0].path, 'b'.repeat(40));
+  const addManifest = rows.map(row => ({...row}));
+  addManifest[48] = {
+    path: 'sif/config/pay-domain-deployment.json',
+    expected_main_blob: 'a'.repeat(40),
+    expected_owner_blob: 'b'.repeat(40),
+    candidate_blob: 'b'.repeat(40),
+  };
+  const ownerAdditive = new Map(want);
+  ownerAdditive.delete(rows[48].path);
+  ownerAdditive.set('sif/config/pay-domain-deployment.json', 'b'.repeat(40));
+  const mainAdditive = new Map(want);
+  mainAdditive.delete(rows[48].path);
+  mainAdditive.set('sif/config/pay-domain-deployment.json', 'a'.repeat(40));
   const tests = [
-    ['45 unique valid records', validateRecords(rows).size === 45],
+    ['49 unique reviewed records', validateRecords(rows).size === 49],
     ['wrong record count rejects', expectThrow(() => validateRecords(rows.slice(1)))],
     ['path traversal rejects', expectThrow(() => validateRecords([
       {...rows[0], path: '../secret'}, ...rows.slice(1)
@@ -115,9 +135,18 @@ function selfTest() {
     ['git tree parser rejects non-blob', expectThrow(() => parseTree(
       '040000 tree ' + 'a'.repeat(40) + '\tsif/src\0'
     ))],
-    ['unchanged ref satisfies provenance', evaluate(rows, want, want).passed === 45],
+    ['unchanged ref satisfies provenance', evaluate(rows, want, want).passed === 49],
     ['drifted current main refuses parity', evaluate(rows, want, changed).failed === 1],
     ['drifted candidate refuses parity', evaluate(rows, changed, want).failed === 1],
+    ['reviewed additive manifest is accepted only with exact owner and main hashes',
+      validateRecords(addManifest).size === 49
+      && evaluate(addManifest, ownerAdditive, mainAdditive).passed === 49],
+    ['manifest diff without explicit owner hash is rejected',
+      expectThrow(() => validateRecords(addManifest.map((row, i) => i === 48
+        ? {...row, expected_owner_blob: undefined} : row)))],
+    ['additive hash on arbitrary PHP source is rejected',
+      expectThrow(() => validateRecords(addManifest.map((row, i) => i === 0
+        ? {...row, expected_owner_blob: 'b'.repeat(40), candidate_blob: 'b'.repeat(40)} : row)))],
   ];
   const failed = tests.filter(([, ok]) => !ok);
   tests.forEach(([name, ok]) => console.log((ok ? 'PASS ' : 'FAIL ') + name));
@@ -134,7 +163,7 @@ function main() {
     throw new Error('Only --self-test supported; direct mode requires no arguments');
   }
   const raw = JSON.parse(fs.readFileSync(evidencePath, 'utf8'));
-  if (raw.schema !== 'uc112_selected_main_provenance/v1'
+  if (raw.schema !== 'uc112_selected_main_provenance/v2'
     || raw.owner_branch !== 'integration/uc016-grup-unificat-20261016') {
     throw new Error('Wrong UC-112 evidence schema or branch');
   }
