@@ -67,20 +67,12 @@ final class CommercialEntitlementRepository
 
         $current = trim((string) ($entitlement['HOLDER_PARTY_KEY'] ?? ''));
         if ($current === $canonicalPartyKey) {
-            // Reusing the same holder must prove the original CLAIM; a
-            // matching current holder alone is not idempotency evidence.
-            $event = $this->findEquivalentEvent(
-                $db,
-                (string) ($entitlement['UUID_ENTITLEMENT'] ?? ''),
-                'CLAIM',
-                $idempotencyKey
-            );
-            CommercialEntitlementReplayEvidence::assertClaimed(
-                $entitlement,
-                $event,
-                $codeHash,
-                $canonicalPartyKey,
-                $idempotencyKey
+            // A holder is claimed once for the life of the GIFT, but a new
+            // enrollment after an authorized RELEASE may have a NEW request
+            // idempotency key. Prove the original, unique CLAIM event rather
+            // than falsely tying holder ownership to a future reservation.
+            $this->assertClaimedHolder(
+                $db, $entitlement, $codeHash, $canonicalPartyKey
             );
             return [
                 'holder_party_key' => $canonicalPartyKey,
@@ -155,6 +147,43 @@ final class CommercialEntitlementRepository
             'holder_party_key' => $canonicalPartyKey,
             'reused' => false,
         ];
+    }
+
+    /**
+     * Revalidation of an existing claimed GIFT holder. An original successful
+     * CLAIM is unique per gift, but future reservations/requests need not
+     * share the original claim CAUSATION_ID. No state transition is made.
+     */
+    public function assertClaimedHolder(
+        \PDO $db,
+        array $entitlement,
+        string $codeHash,
+        string $canonicalPartyKey
+    ): void {
+        $this->assertGift($entitlement);
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        $uuid = trim((string) ($entitlement['UUID_ENTITLEMENT'] ?? ''));
+        if ($uuid === '') {
+            throw SifException::conflict('GIFT_CLAIM_UUID_MISSING');
+        }
+        $stmt = $db->prepare(
+            "SELECT * FROM commercial_entitlement_event
+             WHERE UUID_ENTITLEMENT = ? AND ACTION = 'CLAIM'
+             ORDER BY RECORDED_AT DESC LIMIT 2 FOR UPDATE"
+        );
+        $stmt->execute([$uuid]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1) {
+            throw SifException::conflict('GIFT_CLAIM_EVIDENCE_NOT_UNIQUE');
+        }
+        $event = $rows[0];
+        $originalCause = trim((string) ($event['CAUSATION_ID'] ?? ''));
+        if ($originalCause === '') {
+            throw SifException::conflict('GIFT_CLAIM_CAUSATION_MISSING');
+        }
+        CommercialEntitlementReplayEvidence::assertClaimed(
+            $entitlement, $event, $codeHash, $canonicalPartyKey, $originalCause
+        );
     }
 
     public function reserve(
