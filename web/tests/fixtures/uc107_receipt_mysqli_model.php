@@ -7,6 +7,8 @@ class mysqli
     public array $enrollments = [];
     public int $writes = 0;
     public bool $operationalJournalPresent = true;
+    /** Selected schema of the synthetic physical mysqli session. */
+    public ?string $selectedDatabase = 'web_dev';
     public int $autocommitFlag = 1;
     public ?string $enrollmentEngine = 'InnoDB';
     public ?string $receiptEngine = 'InnoDB';
@@ -24,7 +26,8 @@ class mysqli_stmt
     public function execute(): bool
     {
         $p = $this->params; $s = $this->sql;
-        if (str_contains($s, '@@autocommit')) $this->result = [[$this->db->autocommitFlag]];
+        if ($s === 'SELECT DATABASE()') $this->result = [[$this->db->selectedDatabase]];
+        elseif (str_contains($s, '@@autocommit')) $this->result = [[$this->db->autocommitFlag]];
         elseif (str_contains($s, 'information_schema')) {
             $this->result = [];
             if ($this->db->enrollmentEngine !== null)

@@ -13,6 +13,8 @@ final class Uc107EnrollmentReceipt
     private string $requestHash;
     private string $payloadHash;
     private string $academicKey;
+    /** Immutable selected WEB schema used for the academic mutex key. */
+    private string $database;
     private array $identity;
     private int $enrollmentId = 0;
 
@@ -36,6 +38,7 @@ final class Uc107EnrollmentReceipt
             'any' => $key['any'], 'mes' => (string) $identity['mes'],
         ];
         $this->academicKey = Uc107EnrollmentMutex::lockName($key, $database);
+        $this->database = $database;
         $this->requestHash = hash('sha256', $secret);
         unset($request['requestToken']);
         if (count($request) > 80) throw new InvalidArgumentException('UC107_INVALID_PAYLOAD');
@@ -54,6 +57,7 @@ final class Uc107EnrollmentReceipt
     /** New attempt => null; proven original retry => original confirmation token. */
     public function begin(string $encryptionKey): ?string
     {
+        $this->assertSelectedDatabase();
         // Claims and ID reservation checkpoints must survive the later business rollback.
         $rows = $this->rows('SELECT @@autocommit', '', [], ['enabled']);
         if ((int) ($rows[0]['enabled'] ?? 0) !== 1) {
@@ -137,6 +141,7 @@ final class Uc107EnrollmentReceipt
     /** Claim only AFTER admission/price guards, immediately before reserving IDPAG. */
     public function start(): void
     {
+        $this->assertSelectedDatabase();
         // Product batches MUST create all member STARTED claims through the
         // single atomic INSERT in startBatch(). A stand-alone component claim
         // could survive while another participant fails, before any IDPAG.
@@ -183,6 +188,7 @@ final class Uc107EnrollmentReceipt
         $parameters = [];
         foreach ($receipts as $receipt) {
             if (!($receipt instanceof self) || $receipt->db !== $db
+                || $receipt->database !== $first->database
                 || !in_array($receipt->channel, ['PACK', 'GRUP'], true)
                 || ($channel !== null && $channel !== $receipt->channel)
                 || isset($seen[$receipt->academicKey])) {
@@ -213,6 +219,7 @@ final class Uc107EnrollmentReceipt
     /** Batch preflight checks every component before creating its first claim. */
     public function assertStartAllowed(): void
     {
+        $this->assertSelectedDatabase();
         if ($this->matching(null) !== []) {
             throw new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT');
         }
@@ -226,6 +233,7 @@ final class Uc107EnrollmentReceipt
     /** MUST precede all SMTP and the business BEGIN. */
     public function recordIdpag(int $idpag): void
     {
+        $this->assertSelectedDatabase();
         if ($idpag <= 0) throw new RuntimeException('UC107_INVALID_IDPAG');
         $this->write(
             "UPDATE uc107_enrollment_receipt SET IDPAG=?,STATUS='ID_RESERVED',UPDATED_AT=CURRENT_TIMESTAMP(6) " .
@@ -237,6 +245,7 @@ final class Uc107EnrollmentReceipt
     /** Same transaction as enrollment + any promotion/USOC snapshot. */
     public function complete(int $idpag, int $id, string $encryptionKey): string
     {
+        $this->assertSelectedDatabase();
         if (!in_array($this->channel, ['CURS','USOC','TALLER'], true)) {
             throw new RuntimeException('UC107_BATCH_COMPONENT_TOKEN_FORBIDDEN');
         }
@@ -253,6 +262,7 @@ final class Uc107EnrollmentReceipt
     /** A batch keeps its original product token; do not mint component handoffs. */
     public function completeComponent(int $idpag, int $id): void
     {
+        $this->assertSelectedDatabase();
         if (!in_array($this->channel, ['PACK','GRUP'], true)) {
             throw new RuntimeException('UC107_INDIVIDUAL_RECEIPT_REQUIRES_TOKEN');
         }
@@ -318,6 +328,21 @@ final class Uc107EnrollmentReceipt
         }
         if ($decoded !== $id) {
             throw new RuntimeException('UC107_RECEIPT_INTEGRITY_REQUIRED');
+        }
+    }
+
+    /**
+     * The academic mutex is scoped to the actual selected WEB schema. A
+     * receipt created with the right mysqli handle but the wrong schema name
+     * must never read/write a different academic namespace.
+     * SELECT DATABASE() uses exactly the receipt's write session.
+     */
+    private function assertSelectedDatabase(): void
+    {
+        $rows = $this->rows('SELECT DATABASE()', '', [], ['schema']);
+        if (count($rows) !== 1 || !is_string($rows[0]['schema'])
+            || !hash_equals($this->database, $rows[0]['schema'])) {
+            throw new RuntimeException('UC107_DATABASE_SCOPE_CHANGED');
         }
     }
 
