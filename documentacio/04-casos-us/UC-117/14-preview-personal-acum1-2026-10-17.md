@@ -26,3 +26,11 @@ L'elegibilitat del preview **no significa** que es permeti acumular descomptes a
 **No executat:** MySQL, HTTP real, navegador, API WEB completa, pagaments, SMTP, factura/PDF/QR/AEAT, migració i E2E. Aquest test no avalua acumulació real amb un primer descompte; aquest escenari continua **NO-GO** al front propietari fins a codi complet i proves.
 
 **Estats separats:** preview single-code IMPLEMENTAT EN BRANCA / PROVAT OFFLINE / NO INTEGRAT / NO DESPLEGAT. La UC-117 global continua incompleta per la resta de polítiques i integracions. Sense merge, DDL, FTP, flags ni dades.
+
+## Ampliació: endpoint PHP real amb connector sintètic
+
+A més del helper, la suite `web/tests/uc117_personal_preview_endpoint_simulated_test.php` (blob `ad24971530b3597f5590254541741ab766567e13`) executa el **fitxer real** `web/ajax/obtenirDadesPromo.php` (blob main `38688a5f45cf5749a903896f2632a24bad4c7697`) en subprocessos PHP `-n` aïllats, amb la classe `ConnexioBBDDSTMT` substituïda per una implementació en memòria. Això verifica el contracte d'entrada POST, la vinculació SQL preparada, el `VALID_NOW` retornat per la consulta, i els valors i codis HTTP de la sortida; **no és una prova amb servidor HTTP o MySQL real**.
+
+Execució efectiva PHP 8.4.24: **13/13 endpoint PASS**, `php -n -l` PASS, hash de test i endpoint copiats idèntics a GitHub. Escenaris inclouen `ACUM=1` per percentatge/import/preu final, ús ja consumit, ACUM invàlid, titular diferent, petició GET invàlida, camps absents, zero o dues files i decisió de vigència denegada. **Total increment: 31 proves pures + 13 endpoint = 44/44 PASS offline**, sense fets fiscals ni escriptures a BD. La CI versionada executa les dues suites i el control UTC quan hi hagi runner.
+
+[Resultats i SHAs exactes](../../05-proves-i-evidencies/UC-117/2026-10-17-preview-personal-acum1-offline.json). La PR continua DRAFT; #1052/#978 continuen responsables de la combinació real i del snapshot immutable.
