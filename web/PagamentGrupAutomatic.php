@@ -169,15 +169,18 @@ class PagamentGrupAutomatic {
         $stmtAlumne->bind_param("i", $idPag);
         $stmtInscAlumne->bind_param("i", $idPag);
         $stmtInfoPack->bind_param("i", $idInfoPack);
-        $stmtInfoCurs->bind_param("dds", $anyInsc, $mesInsc, $cursInsc);
+        $stmtInfoCurs->bind_param("iss", $anyInsc, $mesInsc, $cursInsc);
         $this->tipusInsc = 'P';
 
         /* Calculem les dades de la inscripcio */
-        $stmtAlumne->execute();
-        $stmtAlumne->store_result();
-        if ( $stmtAlumne->num_rows() > 0 ) {
-          $stmtAlumne->bind_result($totalPag, $pagament, $correu, $dni, $observacions, $fraccInsc);
-          $stmtAlumne->fetch();
+        if (!$stmtAlumne->execute() || !$stmtAlumne->store_result()) {
+          throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
+        }
+        if ( $stmtAlumne->num_rows() === 1 ) {
+          if (!$stmtAlumne->bind_result($totalPag, $pagament, $correu, $dni, $observacions, $fraccInsc)
+             || $stmtAlumne->fetch() !== true) {
+             throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
+          }
 
           // echo $cnsInscPack."<br>";
           // echo $totalPag." ".$pagament." ".$correu." ".$dni." ".$observacions." ".$fraccInsc."<br>";
@@ -211,29 +214,36 @@ class PagamentGrupAutomatic {
           $idPack = self::packIdFromLegacyObservations((string) $observacions);
           $this->codi = new Text((string) $idPack);
           $idInfoPack = $idPack;
-          $stmtInfoPack->execute();
-          $stmtInfoPack->bind_result($titolPack);
-          $stmtInfoPack->fetch();
-
-          if ($titolPack!=null and $titolPack!='')
-            $this->titol = new Text($titolPack);
-          else
-            $this->titol = null;
+          if (!$stmtInfoPack->execute() || !$stmtInfoPack->bind_result($titolPack)
+             || $stmtInfoPack->fetch() !== true
+             || !is_string($titolPack) || trim($titolPack) === '') {
+             throw new RuntimeException('PACK_VIEW_INFO_NOT_FOUND');
+          }
+          $this->titol = new Text($titolPack);
 
           $cnt = 0;
 
           require_once 'EdicioPack.php';
-          $stmtInscAlumne->execute();
-          $stmtInscAlumne->bind_result($anyEd, $mesEd, $cursEd);
-          while ( $stmtInscAlumne->fetch() ) {
+          if (!$stmtInscAlumne->execute()
+             || !$stmtInscAlumne->bind_result($anyEd, $mesEd, $cursEd)) {
+             throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
+          }
+          while (true) {
+            $memberFetch = $stmtInscAlumne->fetch();
+            if ($memberFetch === null) break;
+            if ($memberFetch !== true || $cnt >= 2000) {
+               throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
+            }
             $anyInsc = $anyEd;
             $mesInsc = $mesEd;
             $cursInsc = $cursEd;
 
-            $stmtInfoCurs->execute();
-            $stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
-            $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd);
-            $stmtInfoCurs->fetch();
+            if (!$stmtInfoCurs->execute()
+                || !$stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
+                    $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd)
+                || $stmtInfoCurs->fetch() !== true) {
+               throw new RuntimeException('PACK_VIEW_EDITION_INFO_UNAVAILABLE');
+            }
 
             // This WEB constructor only receives IDPAG; $dispositiu was never
             // initialized. Preserve the same desktop fallback as the GRUP view.
@@ -244,7 +254,13 @@ class PagamentGrupAutomatic {
             $this->edicions[$cnt]->setInfo();
             $cnt++;
           }
+          if ($cnt < 1) {
+             throw new RuntimeException('PACK_VIEW_MEMBERS_NOT_FOUND');
+          }
 
+        }
+        else {
+           throw new RuntimeException('PACK_VIEW_SCOPE_NOT_FOUND');
         }
         $connexio4->closeStmt();
         $connexio3->closeStmt();
@@ -661,7 +677,7 @@ class PagamentGrupAutomatic {
                            (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)";
 
      if ( $stmt=$connexio->prepare( $dadesCurs ) ) {
-        $stmt->bind_param("dss", $any, $mes, $codiCurs);
+        $stmt->bind_param("iss", $any, $mes, $codiCurs);
         $stmt->execute();
         $stmt->bind_result($datai, $dataf, $idPreu);
         $stmt->fetch();
@@ -672,7 +688,7 @@ class PagamentGrupAutomatic {
         throw new Exception('',2415);
 
      if ( $stmt=$connexio->prepare( $getPreuCar ) ) {
-        $stmt->bind_param("d", $idPreu);
+        $stmt->bind_param("i", $idPreu);
 
         $stmt->execute();
         $stmt->bind_result($price);
