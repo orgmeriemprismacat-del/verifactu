@@ -58,7 +58,7 @@ $invalid = [
     ['HTTP_ORIGIN','https://web-dev.prisma.cat','WEB cross-site origin'],
     ['HTTP_ORIGIN','','missing origin'],
     ['HTTP_ORIGIN','https://pay-dev.prisma.cat/','Origin cannot contain path'],
-    ['HTTP_ORIGIN','null','opaque Origin without Fetch-Site'],
+    ['HTTP_ORIGIN','data:','unrelated opaque Origin'],
     ['HTTP_SEC_FETCH_SITE','cross-site','cross-site fetch metadata'],
     ['HTTP_SEC_FETCH_SITE','same-site','same-site is not same-origin'],
     ['HTTP_HOST','pay.prisma.cat','other PAY environment host'],
@@ -92,6 +92,16 @@ $_SERVER = $original;
 unset($_SERVER['HTTP_SEC_FETCH_SITE']);
 PayPackReturnContext::assertSameOriginPost();
 uc015OriginCheck($db->queries === 0, 'old same-origin browser is allowed');
+$_SERVER = $original;
+
+// An opaque origin is not same-origin when browser metadata says otherwise.
+$_SERVER['HTTP_ORIGIN'] = 'null';
+$_SERVER['HTTP_SEC_FETCH_SITE'] = 'none';
+uc015OriginRejected(
+    fn() => PackPaymentGate::assertCanPrepare($db, ['idPag'=>'940']), 403,
+    'opaque non-same-origin rejected'
+);
+uc015OriginCheck($db->queries === 0, 'opaque foreign form never queried SQL');
 $_SERVER = $original;
 
 // Origin:null is allowed only with same-origin fetch metadata, preserving
