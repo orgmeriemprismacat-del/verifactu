@@ -10,8 +10,8 @@ $A = '00000000-0000-4000-8000-000000000001';
 $B = '00000000-0000-4000-8000-000000000002';
 $C = '00000000-0000-4000-8000-000000000003';
 $actual = [
-    ['UUID_FACTURA'=>$B, 'IMPORT_ASSIGNAT'=>'30.00'],
-    ['UUID_FACTURA'=>$C, 'IMPORT_ASSIGNAT'=>'50.00'],
+    ['UUID_FACTURA'=>$B, 'IMPORT_ASSIGNAT'=>'30.00', 'FISCAL_NUM_VISIBLE'=>'F1/1'],
+    ['UUID_FACTURA'=>$C, 'IMPORT_ASSIGNAT'=>'50.00', 'FISCAL_NUM_VISIBLE'=>'F1/2'],
 ];
 $rows = [
     ['uuid_factura'=>$B, 'amount'=>'30.00'],
@@ -39,15 +39,30 @@ expect(true, ['uuid_factura'=>$B,'invoice_allocations'=>$rows], $actual, 'interm
 expect(true, array_replace($job,['new_invoice_uuid'=>$B]), $actual, 'new F1 anchor');
 expect(true, $job, [$actual[1], $actual[0]], 'DB allocation rows reordered');
 expect(true, $job, [
-    ['UUID_FACTURA'=>$B, 'IMPORT_ASSIGNAT'=>'15.00'],
-    ['UUID_FACTURA'=>$B, 'IMPORT_ASSIGNAT'=>'15.00'],
+    ['UUID_FACTURA'=>$B, 'IMPORT_ASSIGNAT'=>'15.00','FISCAL_NUM_VISIBLE'=>'F1/1'],
+    ['UUID_FACTURA'=>$B, 'IMPORT_ASSIGNAT'=>'15.00','FISCAL_NUM_VISIBLE'=>'F1/1'],
     $actual[1],
 ], 'historic split allocations reconcile by invoice');
 $single = ['uuid_factura'=>$B, 'new_invoice_uuid'=>null,
     'invoice_allocations'=>[['uuid_factura'=>$B,'amount'=>'80.00']],
     'fiscal_documents'=>[array_replace($docs[0],['allocated_amount'=>'80.00'])],
     'fiscal_document_count'=>1, 'fiscal_document_scope'=>'SINGLE'];
-expect(true, $single, [['UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00']], 'single F1 preissued');
+expect(true, $single, [['UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','FISCAL_NUM_VISIBLE'=>'F1/1']], 'single F1 preissued');
+expect(true, $job, [$actual[1],$actual[0]], 'ordering does not alter immutable fiscal numbering');
+expect(true, array_replace($job,['fiscal_documents'=>[
+    array_replace($docs[0], ['status'=>['invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED']]),
+    $docs[1],
+]]), $actual, 'postcommit payment and AEAT status changes are not false REVIEW');
+expect(true, ['uuid_factura'=>$B], [array_diff_key($actual[0],['FISCAL_NUM_VISIBLE'=>true]),$actual[1]], 'historic result without fiscal documents is readable');
+expect(true, ['uuid_factura'=>$B,'invoice_allocations'=>$rows], [array_diff_key($actual[0],['FISCAL_NUM_VISIBLE'=>true]),$actual[1]], 'intermediate allocation-only worker remains readable');
+expect(false, array_replace($job,['fiscal_documents'=>[
+    array_replace($docs[0], ['num_visible'=>'F1/OTHER']),$docs[1],
+]]), $actual, 'worker fiscal number does not match immutable issued F1');
+expect(false, $job, [array_replace($actual[0], ['FISCAL_NUM_VISIBLE'=>'F1/OTHER']),$actual[1]], 'persisted F1 number substituted after terminal worker');
+expect(false, $job, [array_diff_key($actual[0],['FISCAL_NUM_VISIBLE'=>true]),$actual[1]], 'missing persisted visible F1 number');
+expect(false, $job, [array_replace($actual[0],['FISCAL_NUM_VISIBLE'=>['bad']]),$actual[1]], 'invalid persisted number type');
+expect(false, $job, [array_replace($actual[0],['FISCAL_NUM_VISIBLE'=>'  ']),$actual[1]], 'empty persisted fiscal number');
+expect(false, $job, [array_replace($actual[0],['FISCAL_NUM_VISIBLE'=>'F1/1']),array_replace($actual[0],['FISCAL_NUM_VISIBLE'=>'F1/OTHER']),$actual[1]], 'conflicting duplicate F1 numbers');
 foreach ([
     ['label'=>'wrong amount', 'patch'=>['invoice_allocations'=>[
         ['uuid_factura'=>$B,'amount'=>'30.01'], $rows[1]]]],
