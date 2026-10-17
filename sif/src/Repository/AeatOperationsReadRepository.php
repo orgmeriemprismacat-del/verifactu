@@ -23,7 +23,11 @@ final class AeatOperationsReadRepository
                 "SELECT COUNT(*) FROM errors_verifactu
                  WHERE ESTAT = 'OPEN'
                    AND (TIPUS_INCIDENCIA LIKE 'AEAT_%'
-                        OR TIPUS_INCIDENCIA = 'FISCAL_PAYLOAD_CONFLICT')"
+                        OR TIPUS_INCIDENCIA = 'FISCAL_PAYLOAD_CONFLICT'
+                        OR TIPUS_INCIDENCIA IN (
+                            'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED',
+                            'UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE'
+                        ))"
             )->fetchColumn(),
         ];
     }
@@ -106,7 +110,11 @@ final class AeatOperationsReadRepository
              FROM errors_verifactu
              WHERE UUID_FACTURA = ?
                AND (TIPUS_INCIDENCIA LIKE 'AEAT_%'
-                    OR TIPUS_INCIDENCIA = 'FISCAL_PAYLOAD_CONFLICT')
+                    OR TIPUS_INCIDENCIA = 'FISCAL_PAYLOAD_CONFLICT'
+                    OR TIPUS_INCIDENCIA IN (
+                        'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED',
+                        'UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE'
+                    ))
              ORDER BY ID DESC LIMIT 50"
         );
         $incidents->execute([$item['UUID_FACTURA']]);
