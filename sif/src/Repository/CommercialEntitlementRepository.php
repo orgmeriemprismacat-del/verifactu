@@ -54,6 +54,37 @@ final class CommercialEntitlementRepository
      * Other entitlement families are out of scope and cannot pass.
      * No database mutation and no retrospective audit-event synthesis.
      */
+    /**
+     * UC-117 GIFT preview: check original ISSUE evidence without locks or
+     * mutation. This is informational only; reserve/redeem must revalidate
+     * the same right under their existing InnoDB transaction and row lock.
+     */
+    public function assertIssuedGiftEventReadOnly(
+        \PDO $db,
+        array $entitlement,
+        string $originUuidOperation,
+        string $causationId
+    ): void {
+        $this->assertGift($entitlement);
+        $uuid = trim((string) ($entitlement['UUID_ENTITLEMENT'] ?? ''));
+        if ($uuid === '') {
+            throw SifException::conflict('GIFT_ISSUE_UUID_MISSING');
+        }
+        $stmt = $db->prepare(
+            "SELECT * FROM commercial_entitlement_event
+             WHERE UUID_ENTITLEMENT = ? AND ACTION = 'ISSUE'
+             ORDER BY RECORDED_AT DESC LIMIT 2"
+        );
+        $stmt->execute([$uuid]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1) {
+            throw SifException::conflict('GIFT_ISSUE_EVENT_NOT_UNIQUE');
+        }
+        CommercialEntitlementReplayEvidence::assertIssued(
+            $entitlement, $rows[0], $originUuidOperation, $causationId
+        );
+    }
+
     public function assertIssuedGiftEvent(
         \PDO $db,
         array $entitlement,
