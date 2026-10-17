@@ -56,6 +56,13 @@ foreach (["\u{00A0}\u{00A0}", "\u{200B}\u{200B}", "\u{E000}\u{E000}", "\u{0378}\
         'Invisible-only declared payer is not a valid fiscal checkout declaration');
 }
 
+foreach (["Persona\u{200B}Pagadora", "Persona\u{202E}Pagadora",
+          "Persona\u{FFFE}Pagadora"] as $spoofedPayer) {
+    $malformed = $input;
+    $malformed['payer']['name'] = $spoofedPayer;
+    uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize($malformed),
+        'Signed SIF rejects embedded invisible and XML-invalid payer names');
+}
 $confirmed = CourseBillingConfirmationPolicy::normalize($input);
 uc128SifCheck($confirmed['billing'] === $billing && $confirmed['payer'] === $payer,
     'Spanish confirmed receiver and separate payer');
@@ -156,4 +163,4 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::assertSameFrozen
     'declared_payer' => $confirmed['payer'],
 ], $confirmed), 'Changed frozen province cannot reuse intent');
 
-echo "UC128 SIF signed billing minimum: {$passed}/55 PASS\n";
+echo "UC128 SIF signed billing minimum: {$passed}/58 PASS\n";
