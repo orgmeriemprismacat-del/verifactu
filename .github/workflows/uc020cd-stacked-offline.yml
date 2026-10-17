@@ -76,3 +76,11 @@ jobs:
         run: php sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
       - name: Regress main-preserving atomic source integration
         run: node web/tests/uc020cd_end_to_end_source_contract_test.cjs
+      - name: Run owner UC020d PHP pure suite (454 expected assertions)
+        run: php web/tests/run-uc020d-pure.php
+      - name: Confirm owner atomic claim and course price structural contracts
+        run: |
+          node web/tests/uc020d_main_forwardport_contract_test.cjs
+          node web/tests/uc020d_base_tariff_wiring_contract_test.cjs
+      - name: Confirm SIF fiscal route source contract
+        run: node web/tests/uc020c_stacked_fiscal_route_contract_test.cjs
