@@ -95,9 +95,13 @@ try {
         $stmt->close();
         $db->desconectarBD();
         $db = null;
+        if (!is_string($posted['nom-titular'] ?? null)
+            || !is_string($posted['dni'] ?? null)) {
+            throw new RuntimeException('BILLING_PAYER_POST_MALFORMED');
+        }
         $payer = [
-            'name' => (string) ($posted['nom-titular'] ?? ''),
-            'document' => (string) ($posted['dni'] ?? ''),
+            'name' => $posted['nom-titular'],
+            'document' => $posted['dni'],
         ];
         $csrf = CourseBillingConfirmation::begin($approved, $checkoutToken, $payer);
         $billing = [
