@@ -472,6 +472,52 @@ final class AeatReviewReconciliationServiceTest
         )->fetchColumn());
     }
 
+    public function testRefusesTerminalReconciliationIfFrozenFiscalChainChanged(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = $this->issue($db, 'AEAT|RECONCILE|FROZEN-CHAIN');
+        $queue = $db->query('SELECT * FROM fiscal_queue LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        $record = $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
+        $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
+        $requestHash = hash('sha256', (new XmlCodec())->request($payload['aeat']));
+        $attemptUuid = 'aabbccdd-2026-4000-8000-000000000011';
+        $evidenceId = '20261017T090900Z-abcdefabcdefabcdefabcdef';
+        $evidenceHash = str_repeat('b', 64);
+
+        $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW'");
+        $db->exec("UPDATE factura_registres SET HASH_FACT = REPEAT('0', 64)");
+        $db->prepare(
+            "INSERT INTO aeat_submission_attempt
+             (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
+              ENVIRONMENT, ENDPOINT_CODE, REQUEST_HASH, EVIDENCE_ID,
+              EVIDENCE_RESPONSE_SHA256, EVIDENCE_HTTP_STATUS, RESPONSE_CODE,
+              RESPONSE_CSV, RESPONSE_JSON, STATUS, STARTED_AT, FINISHED_AT)
+             VALUES (?, ?, ?, 1, 'preproduction', 'AEAT_WORKER', ?, ?, ?, 200,
+                     'Correcto', 'CSV-FROZEN', ?, 'ACCEPTED', NOW(6), NOW(6))"
+        )->execute([
+            $attemptUuid, (int) $record, (int) $queue['ID'], $requestHash,
+            $evidenceId, $evidenceHash,
+            json_encode([
+                'estado_registro' => 'Correcto',
+                'csv' => 'CSV-FROZEN',
+                'evidence_id' => $evidenceId,
+                'response_sha256' => $evidenceHash,
+                'evidence_http_status' => 200,
+            ], JSON_THROW_ON_ERROR),
+        ]);
+
+        // A correct attempt/queue/response tuple alone is insufficient:
+        // REVIEW cannot become SENT if the frozen hash-chain has changed.
+        Assert::throws(SifException::class, fn () => (new AeatReviewReconciliationService(
+            new TransactionRunner($db), new FiscalQueueRepository(), new IncidentRepository()
+        ))->reconcile((int) $queue['ID'], $attemptUuid, 'tester', 'AEAT_RECONCILER'), 409);
+        Assert::same('REVIEW', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+        Assert::same('PENDING', $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE = 'AEAT_RECONCILE'"
+        )->fetchColumn());
+    }
+
     public function testRejectsMalformedAttemptUuidBeforeDatabaseReconciliation(): void
     {
         $db = TestDatabase::fresh();
