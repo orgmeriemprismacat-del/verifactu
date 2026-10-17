@@ -61,7 +61,11 @@ final class SensitiveDiscountProjectionServiceFactory
             'verify_fresh_quote','verify_consent','payment_fence',
             'resolve_fresh_proposal',
         ];
-        if (!is_array($hooks) || array_keys($hooks) !== $required) {
+        $actual = is_array($hooks) ? array_keys($hooks) : [];
+        sort($actual);
+        $expected = $required;
+        sort($expected);
+        if (!is_array($hooks) || $actual !== $expected) {
             throw SifException::unavailable('UC020b signed projection provider incomplete.');
         }
         foreach ($required as $key) {
@@ -73,12 +77,6 @@ final class SensitiveDiscountProjectionServiceFactory
         $authorized = static function(
             string $actor, array $case, array $operation, array $context = []
         ) use ($authority, $sif, $roles, $validation, $businessId, $action, $hooks): bool {
-            if ($actor === '' || $actor !== ($case['VALIDATED_BY'] ?? $actor)
-                && $actor !== ($case['REQUESTED_BY'] ?? $actor)) {
-                // Review actor and commercial actor can differ; the provider
-                // remains responsible for authenticated scope. Do not infer
-                // any privilege from the old reviewer identity.
-            }
             if (($case['UUID_VALIDATION'] ?? null) !== $validation
                 || ($case['UUID_OPERATION'] ?? null) !== ($operation['UUID_OPERATION'] ?? null)) {
                 return false;
