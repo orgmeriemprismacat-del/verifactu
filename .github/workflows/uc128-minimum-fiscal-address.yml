@@ -9,6 +9,8 @@ on:
       - "sif/scripts/check-uc128-decision-register.py"
       - "sif/tests/test-uc128-decision-register.py"
       - "web/inc/CourseBillingConfirmation.php"
+      - "web/inc/Uc019DeniedOfferConsentPolicy.php"
+      - "web/tests/uc019_denied_offer_consent_pure.php"
       - "web/inc/FiscalRecipientIdentification.php"
       - "web/inc/uc087/**"
       - "web/tests/uc087_checkout_identity_test.php"
@@ -82,6 +84,8 @@ jobs:
           set -euo pipefail
           for file in \
             web/inc/CourseBillingConfirmation.php \
+            web/inc/Uc019DeniedOfferConsentPolicy.php \
+            web/tests/uc019_denied_offer_consent_pure.php \
             web/CourseCheckoutToken.php \
             web/tests/uc014_group_billing_confirmation_test.php \
             web/tests/uc015_pack_billing_confirmation_test.php \
@@ -116,6 +120,8 @@ jobs:
           done
       # These regressions exercise the ES province guard implemented on UC-128 PR #945.
       # Keep them enabled on this PR; no MySQL/hosting/payment credentials needed.
+      - name: Keep main UC-019 denied-offer consent immutable inside fiscal confirmation
+        run: php web/tests/uc019_denied_offer_consent_pure.php
       - name: UC-128 PAY minimum fiscal address contract
         run: php web/tests/uc128_billing_minimum_test.php
       - name: UC-128 real PAY session CSRF nonce smoke (synthetic token, no DB)
