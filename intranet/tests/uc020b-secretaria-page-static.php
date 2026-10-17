@@ -46,6 +46,10 @@ $checks=[
     'handler rejects mismatched preview before decoding document'=>strpos($handler,'UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview(')!==false && strpos($handler,'UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview(')<strpos($handler,'base64_decode($encoded,true)'),
     'handler binds resolve response to submitted decision'=>str_contains($handler,"\$action==='resolve' ? \$payload['decision'] : null"),
     'handler does not activate P05 legacy'=>!str_contains($handler,'Intranet.php'),
+    'projection fieldset has a stable case-bound request id'=>str_contains($page,'id="uc020bProjectionPanel"')&&str_contains($page,'id="uc020bProjectionRequestId"'),
+    'projection cannot collect raw sensitive category or price'=>str_contains($page,'id="uc020bProjectionConsentProof"')&&!str_contains($page,'id="uc020bProjectionInternalReason"'),
+    'projection phases begin disabled'=>str_contains($page,'id="uc020bProjectionComplete" type="button" disabled')&&str_contains($page,'id="uc020bProjectionAcknowledge" type="button" disabled'),
+    'projection JS uses CSP nonce and local path'=>str_contains($page,'src="js/uc020b-price-projection.js"')&&str_contains($page,'<script nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,\'UTF-8\') ?>" src="js/uc020b-price-projection.js"'),
 ];
 $pass=0;$fail=0;
 foreach($checks as $name=>$ok){if($ok){++$pass;echo '[PASS] '.$name.PHP_EOL;}else{++$fail;fwrite(STDERR,'[FAIL] '.$name.PHP_EOL);}}

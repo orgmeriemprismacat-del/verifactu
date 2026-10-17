@@ -36,7 +36,7 @@ header('Content-Type: text/html; charset=utf-8');
 <style nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,'UTF-8') ?>">
 body{font:16px/1.5 system-ui,sans-serif;max-width:740px;margin:2rem auto;padding:0 1rem;color:#242424}
 fieldset{border:1px solid #bbb;border-radius:8px;margin:1.5rem 0;padding:1rem}label{display:block;margin:.75rem 0}
-input,select,button{font:inherit;max-width:100%}input[type=text]{width:100%;padding:.6rem;box-sizing:border-box}
+input,select,button{font:inherit;max-width:100%}input[type=text],input[type=password]{width:100%;padding:.6rem;box-sizing:border-box}
 button{padding:.6rem 1rem;cursor:pointer}button:disabled{opacity:.5;cursor:default}
 output{display:block;white-space:pre-wrap;background:#f4f4f4;border-radius:6px;padding:1rem;min-height:2rem}
 small{color:#555}
@@ -70,6 +70,25 @@ small{color:#555}
 <select id="decision"><option value="APPROVED">Aprovar document</option><option value="REJECTED">Denegar document</option></select>
 <label><input id="reviewed" type="checkbox" disabled> Confirmo que he revisat el document descarregat.</label>
 <p><button id="resolve" type="button" disabled>Registrar decisió</button></p></fieldset>
+<fieldset id="uc020bProjectionPanel"><legend>Projecció comercial després de la revisió documental</legend>
+<p><small>Aquest circuit requereix un expedient documental resolt, permisos UC020B_* específics i política comercial autoritzada al SIF. Cap acció d'aquesta pantalla emet factura, cobra o envia correus.</small></p>
+<label for="uc020bProjectionRequestId">Identificador estable de petició de preu</label>
+<input id="uc020bProjectionRequestId" type="text" maxlength="120" spellcheck="false" autocomplete="off" placeholder="Automàtic en consultar; o el mateix ID de la recuperació">
+<p><small>Conserva l'identificador en el registre restringit. Després d'un resultat incert, reutilitza'l; mai creïs una altra matrícula ni una segona petició amb un ID diferent.</small></p>
+<p><button id="uc020bProjectionInspect" type="button" disabled>Consultar tarifa autoritativa</button></p>
+<output id="uc020bProjectionOffer" aria-live="polite">Sense oferta vigent per aplicar.</output>
+<p><button id="uc020bProjectionPrepare" type="button" disabled>Preparar reconfirmació</button></p>
+<label for="uc020bProjectionConsentProof">Prova opaca de consentiment emesa per un canal prèviament autoritzat</label>
+<input id="uc020bProjectionConsentProof" type="password" autocomplete="off" spellcheck="false" maxlength="4096" disabled>
+<p><small>La pantalla no emet ni signa consentiments. No hi introdueixis justificants, credencials SIF/HMAC ni motius personals. El servidor comprovarà actor, import, revisió i vigència; sense proveïdor aprovat fallarà tancat.</small></p>
+<label><input id="uc020bProjectionConfirmed" type="checkbox" disabled> He comprovat que la reconfirmació s'ha obtingut pel canal autoritzat i correspon a l'import i revisió mostrats.</label>
+<p><button id="uc020bProjectionAcknowledge" type="button" disabled>Verificar reconfirmació al SIF</button>
+<button id="uc020bProjectionComplete" type="button" disabled>Aplicar preu revisat sense cobrar</button></p>
+<p><button id="uc020bProjectionReconcile" type="button" disabled>Recuperar commit incert amb el mateix ID</button>
+<button id="uc020bProjectionRetry" type="button" disabled>Reintentar l'operació pendent amb el mateix ID</button></p>
+<p><button id="uc020bProjectionNotify" type="button" disabled>Reconciliar notificació neutra després de DONE</button></p>
+<output id="uc020bProjectionStatus" role="status" aria-live="polite">Circuit de preu no iniciat.</output>
+</fieldset>
 </form>
 <h2>Estat</h2><output id="status" role="status" aria-live="polite">Sense cap operació.</output>
 <script nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,'UTF-8') ?>">
@@ -228,4 +247,5 @@ small{color:#555}
   button.addEventListener('click',()=>{void run('resolve');});
 })();
 </script>
+<script nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,'UTF-8') ?>" src="js/uc020b-price-projection.js"></script>
 </body></html>

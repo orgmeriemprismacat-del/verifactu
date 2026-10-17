@@ -29,6 +29,7 @@ on:
       - 'intranet/SifInternalSensitiveDiscountIntakeClient.php'
       - 'intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php'
       - 'intranet/validar-descomptes-sensibles.php'
+      - 'intranet/js/uc020b-price-projection.js'
       - 'intranet/tests/uc020b-*.test.cjs'
       - 'intranet/ajax/alumnes/requestSensitiveDiscountCase.php'
       - 'intranet/tests/uc020b-*.php'
@@ -126,6 +127,9 @@ jobs:
           set -euo pipefail
           node --check intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs
           node intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs
+          node --check intranet/js/uc020b-price-projection.js
+          node --check intranet/tests/uc020b-price-projection-ui.test.cjs
+          node intranet/tests/uc020b-price-projection-ui.test.cjs
 
       - name: Shared WEB checkout JS parse (ACUM and UC116 unchanged)
         run: |
