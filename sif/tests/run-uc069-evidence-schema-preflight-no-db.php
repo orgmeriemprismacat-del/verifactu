@@ -24,7 +24,7 @@ final class Uc069EvidenceFakeStatement extends PDOStatement
 final class Uc069EvidenceFakePdo extends PDO
 {
     public array $queries = [];
-    public function __construct(public array $tables, public array $indexes = []) {}
+    public function __construct(public array $tables, public array $indexes = [], public array $storage = []) {}
     public function quote(string $string, int $type = PDO::PARAM_STR): string|false
     {
         return "'" . str_replace("'", "''", $string) . "'";
@@ -47,6 +47,21 @@ final class Uc069EvidenceFakePdo extends PDO
             return new Uc069EvidenceFakeStatement(array_map(
                 static fn (string $name): array => ['Field' => $name], $this->tables[$m[1]]
             ));
+        }
+        if (preg_match("/^SHOW TABLE STATUS LIKE '([a-z_]+)'$/D", $query, $m) === 1) {
+            $regex = '/^' . str_replace('_', '.', preg_quote($m[1], '/')) . '$/D';
+            $matches = [];
+            foreach (array_keys($this->tables) as $table) {
+                if (preg_match($regex, $table) === 1) {
+                    $matches[] = [
+                        'Name' => $table,
+                        'Engine' => $this->storage[$table]['Engine'] ?? 'InnoDB',
+                        'Collation' => $this->storage[$table]['Collation'] ?? 'utf8mb4_unicode_ci',
+                    ];
+                }
+            }
+            usort($matches, static fn (array $a, array $b): int => strcmp($a['Name'], $b['Name']));
+            return new Uc069EvidenceFakeStatement($matches);
         }
         if ($query === 'SHOW INDEX FROM `billing_profile_history`') {
             return new Uc069EvidenceFakeStatement($this->indexes);
@@ -82,15 +97,15 @@ $check = static function (bool $condition, string $label) use (&$pass, &$fail): 
     $condition ? ++$pass : ++$fail;
     echo ($condition ? '[PASS] ' : '[FAIL] ') . $label . PHP_EOL;
 };
-$inspect = static function (array $tables, array $indexes) : array {
-    $db = new Uc069EvidenceFakePdo($tables, $indexes);
+$inspect = static function (array $tables, array $indexes, array $storage = []) : array {
+    $db = new Uc069EvidenceFakePdo($tables, $indexes, $storage);
     return [InvoiceBeforePaymentEvidenceSchemaPreflight::inspect($db), $db->queries];
 };
 
 [$valid, $queries] = $inspect(['billing_profile_history' => $profile, 'sif_audit_event' => $audit], $indexes);
-$check(count($valid) === 5 && count(array_filter($valid)) === 5,
+$check(count($valid) === 7 && count(array_filter($valid)) === 7,
     'Canonical fiscal profile/audit table, column and unique-version checks all pass');
-$check(count($queries) === 5 && array_reduce($queries,
+$check(count($queries) === 7 && array_reduce($queries,
     static fn (bool $ok, string $sql): bool => $ok && str_starts_with($sql, 'SHOW '), true),
     'All schema inspections are five read-only SHOW queries');
 
@@ -98,12 +113,14 @@ $check(count($queries) === 5 && array_reduce($queries,
 $check(!$missing['sif_billing_profile_history_table']
     && !$missing['sif_billing_profile_history_columns']
     && !$missing['sif_billing_profile_unique_version']
+    && !$missing['sif_billing_profile_storage']
     && $missing['sif_audit_event_columns'],
     'Missing profile table fails closed without issuing a profile/index query');
-$check(count($queries) === 3, 'Missing table does not query its columns/index');
+$check(count($queries) === 4, 'Missing table does not query its columns/index/storage');
 
 [$missingAudit] = $inspect(['billing_profile_history' => $profile], $indexes);
-$check(!$missingAudit['sif_audit_event_table'] && !$missingAudit['sif_audit_event_columns'],
+$check(!$missingAudit['sif_audit_event_table'] && !$missingAudit['sif_audit_event_columns']
+    && !$missingAudit['sif_audit_event_storage'],
     'Missing audit table fails closed');
 
 $corrupt = $profile;
@@ -148,7 +165,7 @@ $check(!$aliasOnly['sif_billing_profile_history_table']
     'billing_profile_history' => $profile,
     'sif_audit_event' => $audit,
 ], $indexes);
-$check(count(array_filter($aliasAndExact)) === 5,
+$check(count(array_filter($aliasAndExact)) === 7,
     'Exact table still passes if SHOW TABLES LIKE returns a lookalike first');
 
 // The actual CLI entry must wire the schema inspector and block PROD first.
@@ -156,7 +173,9 @@ $cli = file_get_contents(__DIR__ . '/../scripts/preflight-invoice-before-payment
 $check(is_string($cli)
     && str_contains($cli, 'InvoiceBeforePaymentEvidenceSchemaPreflight::inspect($sifDb)')
     && str_contains($cli, "'sif_billing_profile_unique_version' => false")
-    && str_contains($cli, "'sif_audit_event_columns' => false"),
+    && str_contains($cli, "'sif_audit_event_columns' => false")
+    && str_contains($cli, "'sif_billing_profile_storage' => false")
+    && str_contains($cli, "'sif_audit_event_storage' => false"),
     'Real UC004 CLI preflight checks evidence schema, not only coverage table');
 $guard = is_string($cli) ? strpos($cli, "if (!\$checks['environment_not_production'])") : false;
 $connect = is_string($cli) ? strpos($cli, 'ConnectionFactory::make($config)') : false;
@@ -166,5 +185,20 @@ $check(is_string($cli) && str_contains($cli,
     "['development', 'test', 'testing', 'preproduction', 'local']"),
     'Unknown environment names cannot bypass production preflight denial');
 
+$badEngine = ['billing_profile_history' => ['Engine' => 'MyISAM']];
+[$notTransactional] = $inspect([
+    'billing_profile_history' => $profile, 'sif_audit_event' => $audit,
+], $indexes, $badEngine);
+$check(!$notTransactional['sif_billing_profile_storage']
+    && $notTransactional['sif_audit_event_storage'],
+    'Profile on non-transactional storage is a NO-GO');
+$badCollation = ['sif_audit_event' => ['Collation' => 'utf8_general_ci']];
+[$notUtf8mb4] = $inspect([
+    'billing_profile_history' => $profile, 'sif_audit_event' => $audit,
+], $indexes, $badCollation);
+$check(!$notUtf8mb4['sif_audit_event_storage']
+    && $notUtf8mb4['sif_billing_profile_storage'],
+    'Audit on non-utf8mb4 collation is a NO-GO');
+
 printf("UC069 evidence schema preflight: %d PASS / %d FAIL (no database)\n", $pass, $fail);
-exit($pass === 15 && $fail === 0 ? 0 : 1);
+exit($pass === 17 && $fail === 0 ? 0 : 1);
