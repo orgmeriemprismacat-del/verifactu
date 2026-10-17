@@ -78,5 +78,26 @@ uc009TerminalCase('reject non-terminal attempt', false,
         ['STATUS' => 'UNCERTAIN'], ['estado_registro' => 'Correcto']
     ));
 
+uc009TerminalCase('reject legacy contradicting RESPONSE_CODE without line state', false,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED', 'RESPONSE_CODE' => 'Incorrecto'],
+        ['csv' => 'CSV-LEGACY']
+    ));
+uc009TerminalCase('reject legacy contradicting RESPONSE_CSV without line state', false,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED', 'RESPONSE_CSV' => 'CSV-A'],
+        ['csv' => 'CSV-B']
+    ));
+uc009TerminalCase('accept legacy matching optional fields without line state', true,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'ACCEPTED_WITH_ERRORS', 'RESPONSE_CODE' => 'AceptadoConErrores', 'RESPONSE_CSV' => 'CSV-A'],
+        ['csv' => 'CSV-A']
+    ));
+uc009TerminalCase('reject missing response CSV with anchored ledger CSV', false,
+    static fn (): mixed => AeatTerminalResponseConsistency::assertConsistent(
+        ['STATUS' => 'REJECTED', 'RESPONSE_CSV' => 'CSV-EXISTS'],
+        ['estado_registro' => 'Incorrecto']
+    ));
+
 echo "UC-009 terminal response pure checks: {$passed} passed, {$failed} failed\n";
-exit($failed === 0 && $passed === 11 ? 0 : 1);
+exit($failed === 0 && $passed === 15 ? 0 : 1);
