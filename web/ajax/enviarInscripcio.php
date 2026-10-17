@@ -4,6 +4,7 @@ require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
 require_once dirname(__DIR__) . '/inc/Uc111JasomEnrollmentLink.php';
+require_once dirname(__DIR__) . '/inc/Uc111JasomStageOutbox.php';
 require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
@@ -175,6 +176,9 @@ try {
 	if ($uc111NeedsLink) {
 		// Fail before UC107 STARTED/IDPAG/SMTP if the JASOM link cannot roll back.
 		Uc111JasomEnrollmentLink::assertTransactionalTables($connexio->connexio);
+		// The dispatch intent must commit with the JASOM enrollment, never later.
+		// An unprepared generic outbox must refuse enrollment before IDPAG/SMTP.
+		Uc111JasomStageOutbox::assertReady($connexio->connexio);
 	}
 	$uc107Attempt = new Uc107EnrollmentReceipt(
 		$connexio->connexio, $uc107Store->databaseScope(), $uc107Identity, 'CURS', $_POST
@@ -185,6 +189,10 @@ try {
 			// An old COMMITTED enrollment without a unique canonical link needs
 			// explicit review. Never fabricate a link or a second enrollment.
 			Uc111JasomEnrollmentLink::assertReplayLink(
+				$connexio->connexio, $uc107Attempt->enrollmentId()
+			);
+			// Old receipts with a missing/failed staging intent require human review.
+			Uc111JasomStageOutbox::assertReplayQueued(
 				$connexio->connexio, $uc107Attempt->enrollmentId()
 			);
 		}
@@ -935,6 +943,11 @@ try {
 		// Any failure reaches the existing rollback/uncertain-commit recovery.
 		Uc111JasomEnrollmentLink::insertPending(
 			$connexio->connexio, (int) $idInserit
+		);
+		// SAME InnoDB transaction: no network, no fiscal or personal snapshot.
+		// PAY consumes only after COMMIT using authoritative identity/pricing.
+		Uc111JasomStageOutbox::enqueue(
+			$connexio->connexio, (int) $idInserit, (int) $idPag
 		);
 	}
 	$uc107Scope->assertOwned();
