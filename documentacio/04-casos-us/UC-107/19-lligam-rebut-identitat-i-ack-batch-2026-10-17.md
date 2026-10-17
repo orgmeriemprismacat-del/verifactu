@@ -355,3 +355,15 @@ explícit ja iniciat. Els escriptors actuals mantenen
 `STARTED/ID_RESERVED → BEGIN → INSERT+receipt → COMMIT`;
 el compliment físic d'aquest ordre, els permisos i el comportament
 del hosting s'han de provar a la suite final ajornada.
+
+## Contracte estàtic reproduïble del cicle de rebuts
+
+S'ha preparat `web/tests/uc107_receipt_lifecycle_contract_test.cjs`
+perquè la fase final pugui revisar automàticament la seqüència
+`begin → start/startBatch → recordIdpag → complete →
+COMMIT → ACK`, la pertinença del rebut a la BD WEB,
+el preflight InnoDB/autocommit, la separació dels canals i
+les cinc cadenes de writers. És **una comprovació estructural de
+fonts**, no emula MySQL ni certifica durabilitat, que només pot
+acreditar-se amb transaccions reals. **NO EXECUTADA** en aquesta
+fase, d'acord amb l'ajornament explícit de les suites PHP/Node.
