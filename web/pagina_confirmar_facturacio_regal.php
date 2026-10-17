@@ -49,6 +49,12 @@ try {
     }
     $confirmed = ($_POST['confirmar_facturacio_regal'] ?? '') === '1';
     if ($confirmed) {
+        // Typed opaque challenge: arrays never become "Array" on recovery.
+        $billingCsrf = $_POST['billing_csrf'] ?? null;
+        if (!is_string($billingCsrf)
+            || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
+            throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
         $fields = [];
         foreach (['name','nif','address','cp','city','province','country','email'] as $key) {
             if (!is_string($_POST['billing_' . $key] ?? null)) {
@@ -67,7 +73,7 @@ try {
             }
         }
         $result = GiftBillingConfirmation::confirm(
-            $trusted, $token, (string) ($_POST['billing_csrf'] ?? ''), $fields
+            $trusted, $token, $billingCsrf, $fields
         );
         $billing = $result['billing'];
         $nonce = $result['nonce'];
@@ -89,7 +95,7 @@ try {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $fields;
-        $csrf = (string) ($_POST['billing_csrf'] ?? '');
+        $csrf = $billingCsrf;
         $confirmed = false;
         http_response_code(422);
     } else {
