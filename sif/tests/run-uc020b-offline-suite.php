@@ -37,6 +37,7 @@ $files = [
     'web/tests/uc020b_pending_enrollment_writer_fakepdo.php',
     'sif/tests/run-uc020b-web-commercial-stager-fakepdo.php',
     'web/tests/uc020b_web_stage_hmac_pure.php',
+    'web/tests/uc020b_pending_ui_static.php',
 ];
 
 if (($argv[1] ?? '') === '--list' && count($argv) === 2) {

@@ -220,3 +220,8 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 ## 26. Pont signat WEB pendent → operació comercial SIF (17/10/2026)
 
 [Staging SIF autenticat sense fiscalització](26-pont-web-sif-operacio-pendent-2026-10-17.md): nova API privada `stage-pending.php` (HMAC PAY), client WEB signat i `SensitiveDiscountPendingCommercialStager`. Reconsulta obligatòriament la matrícula i el rebut WEB amb `FOR SHARE`; crea/reutilitza idempotentment a SIF una `commercial_operation` i `commercial_operation_party` **no fiscal i no pagada**, sense crear expedient o grant per defecte. Reintents amb la mateixa petició WEB poden conciliar una resposta SIF incerta. Configuració independent DEV OFF i classificació/rol/catàleg aprovats explícitament. Nous runners FakePDO/HMAC versionats, **encara no executats** en aquesta passada; 39/39 proves prèvies del writer WEB executades. Segueix faltant el dret per expedient UC-116 i el fence de pagament #996.
+
+
+## 27. Formulari WEB amb resposta pendent sense checkout (17/10/2026)
+
+[UI WEB amb confirmació documental pendent](27-ui-web-pendent-sense-checkout-2026-10-17.md): la branca actualitza `web/js1619773569/mostrarInscripcions.min.js` **sobre el blob exacte de main** `feb655868026c16d1d29bd3666fc05ff3e924fd9`. Abans de buscar el token de confirmació UC-107, reconeix JSON `PENDING_SIF` i `SIF_OPERATION_STAGED`, valida booleans que neguen pagament/plaça/cas i mostra un missatge de sol·licitud pendent en text segur. Fa `return` abans de la pujada de carnet llegat i de la redirecció a PAY. Nou runner estàtic versionat, encara no executat; queda tot desactivat per defecte i la UI ordinària es conserva exactament com a main.

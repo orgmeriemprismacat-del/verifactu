@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-17",
+  "pr": 973,
+  "scope": "pending WEB enrollment UI",
+  "parent_head": "10abccb243cda9b757eab5346f657002eb357376",
+  "main_js_sha": "feb655868026c16d1d29bd3666fc05ff3e924fd9",
+  "patch_js_sha": "ffd2c49eb62608b0c530be3a4227c9dbb2c60d31",
+  "php_static_test_sha": "33a5c3a5efded9335e0b2d4b6866319a2017091c",
+  "static_source_verification": {
+    "main_plus_one_conditional": true,
+    "pending_json_before_legacy_upload": true,
+    "no_browser_payment_redirect": true,
+    "non_sensitive_text_output": true
+  },
+  "php_runner_execution": "NOT_EXECUTED",
+  "http_browser": "NOT_EXECUTED",
+  "flags": "OFF",
+  "user_visible_status": "PENDING_SIF/SIF_OPERATION_STAGED are never payment authorization"
+}

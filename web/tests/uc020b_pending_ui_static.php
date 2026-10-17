@@ -1,0 +1,35 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli'){http_response_code(404);exit(1);}
+$root=dirname(__DIR__,2);
+$web=@file_get_contents($root.'/web/js1619773569/mostrarInscripcions.min.js');
+$route=@file_get_contents($root.'/web/ajax/requestSensitiveDiscountPendingEnrollment.php');
+$legacy=@file_get_contents($root.'/web/ajax/enviarInscripcio.php');
+if(!is_string($web)||!is_string($route)||!is_string($legacy)){
+    fwrite(STDERR,"[FAIL] UC020b WEB pending sources missing\n");exit(1);
+}
+$checks=[
+ 'parses pending JSON without assuming payment token'=>str_contains($web,'pendingResponse = JSON.parse(pendingRaw)'),
+ 'accepts pending SIF'=>str_contains($web,"pendingResponse.status === 'PENDING_SIF'"),
+ 'accepts staged SIF operation'=>str_contains($web,"pendingResponse.status === 'SIF_OPERATION_STAGED'"),
+ 'requires actual positive WEB id'=>str_contains($web,'Number.isSafeInteger(pendingResponse.idInsc)'),
+ 'requires no payment'=>str_contains($web,'pendingResponse.paymentEnabled === false'),
+ 'requires no seat'=>str_contains($web,'pendingResponse.placeReserved === false'),
+ 'requires no automatic document right'=>str_contains($web,'pendingResponse.sifCaseCreated === false'),
+ 'requires no notification claim'=>str_contains($web,'pendingResponse.notificationSent === false'),
+ 'uses text not HTML for public status'=>str_contains($web,"$('#modalSuccessBody').text("),
+ 'returns before old image upload'=>strpos($web,"pendingResponse.status === 'PENDING_SIF'") < strpos($web,'enviarImatgeCarnetInscripcio.php'),
+ 'keeps UC107 normal token guard'=>str_contains($web,'/^uc107v2\\.'),
+ 'backend only stages after WEB write'=>strpos($route,'$result = UC020bPendingEnrollmentWriter::fromEnvironment')<strpos($route,'UC020bWebStageClient::fromEnvironment'),
+ 'staging is independently gated'=>str_contains($route,"WEB_UC020B_SIF_STAGE_DEV_ENABLED"),
+ 'staging failure cannot roll back committed WEB'=>str_contains($route,'catch (Throwable $stageError)'),
+ 'legacy sensitive category guard remains'=>str_contains($legacy,'UC020bSensitiveDiscountAdmission::rejectionStatus'),
+ 'legacy checkout still prohibits IDPAG for category'=>strpos($legacy,'requestSensitiveDiscountPendingEnrollment.php')<strpos($legacy,'$connexio->reserveIdPag()'),
+];
+$pass=0;$fail=0;
+foreach($checks as $name=>$ok){
+    if($ok){++$pass;echo '[PASS] '.$name.PHP_EOL;}
+    else{++$fail;fwrite(STDERR,'[FAIL] '.$name.PHP_EOL);}
+}
+echo 'UC020b pending enrollment UI: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
+exit($fail?1:0);
