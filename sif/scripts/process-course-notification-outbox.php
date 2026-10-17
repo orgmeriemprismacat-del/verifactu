@@ -229,6 +229,62 @@ function processCourseNotification(
         ]];
     }
 
+    // The preparation snapshot belongs to a PENDING row. The locked claim
+    // has now committed SENDING; re-read SIF and the actual WEB contact before
+    // handing anything to SMTP. A modified outbox or recipient must not
+    // result in sending a stale/unauthorized email.
+    //
+    // This is a second optimistic validation, not a cross-DB transaction:
+    // it narrows the drift window but cannot make WEB changes atomic with SMTP.
+    // A definite pre-transport mismatch is terminal FAILED for manual review;
+    // if completion itself fails, the ambiguous SENDING is left untouched.
+    try {
+        $afterClaim = loadCourseNotification($sifDb, $uuid);
+        if (($afterClaim['STATUS'] ?? '') !== 'SENDING') {
+            throw SifException::conflict('Claimed course notification status changed');
+        }
+        foreach ([
+            'UUID_NOTIFICATION', 'IDEMPOTENCY_KEY', 'CORRELATION_ID',
+            'TEMPLATE_CODE', 'TEMPLATE_VERSION', 'RECIPIENT_TYPE',
+            'RECIPIENT_HASH', 'PAYLOAD_JSON', 'UUID_FACTURA', 'UUID_PAYMENT',
+        ] as $field) {
+            if ((string) ($row[$field] ?? '') !== (string) ($afterClaim[$field] ?? '')) {
+                throw SifException::conflict('Course notification changed after preparation');
+            }
+        }
+        $latestPayload = json_decode((string) $afterClaim['PAYLOAD_JSON'], true);
+        if (!is_array($latestPayload)) {
+            throw SifException::conflict('Claimed course notification payload is invalid');
+        }
+        $latestRecipient = resolveRecipient(
+            $legacyDb,
+            $latestPayload,
+            (string) $afterClaim['RECIPIENT_HASH']
+        );
+        if ($recipient['email'] !== $latestRecipient['email']
+            || $recipient['name'] !== $latestRecipient['name']) {
+            throw SifException::conflict('Course notification recipient changed before SMTP');
+        }
+    } catch (\Throwable $preSendFailure) {
+        error_log('COURSE_NOTIFICATION_POSTCLAIM_PRE_SEND_FAILED ' . get_class($preSendFailure));
+        // SMTP has NOT been invoked. Reconcile the claimed delivery attempt
+        // as definitively failed; no automatic retry or second send.
+        $completed = $delivery->complete(
+            $sifDb,
+            $uuid,
+            (string) $claim['uuid_delivery_attempt'],
+            false,
+            null,
+            'PRE_SEND_CONFLICT'
+        );
+        return ['exit_code' => 1, 'result' => [
+            'ok' => false,
+            'status' => (string) $completed['status'],
+            'reason' => 'PRE_SEND_CONFLICT_REQUIRES_REVIEW',
+            'uuid_notification' => $uuid,
+        ]];
+    }
+
     try {
         $accepted = $mail->send();
     } catch (\Throwable $smtpFailure) {
@@ -302,7 +358,8 @@ function pendingCourseNotifications(\PDO $db): array
 function loadCourseNotification(\PDO $db, string $uuid): array
 {
     $stmt = $db->prepare(
-        "SELECT UUID_NOTIFICATION, TEMPLATE_CODE, TEMPLATE_VERSION,
+        "SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, CORRELATION_ID,
+                TEMPLATE_CODE, TEMPLATE_VERSION,
                 RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON,
                 UUID_FACTURA, UUID_PAYMENT, STATUS
          FROM notification_outbox
