@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-020b",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "commits": [
+    "3b63771d115703cc6933edd17a14be214180d8ba",
+    "f6773eb93ca25d4b61ddfeff757850b4e6fd23c4",
+    "4d46d8ec4816d0d06bcf6fb1a4fb16787dd0de3c"
+  ],
+  "previous_native_pass": {
+    "php_transport": {
+      "pass": 21,
+      "fail": 0,
+      "version": "8.4.24"
+    },
+    "node_secretary": {
+      "pass": 28,
+      "fail": 0,
+      "version": "22.16.0"
+    }
+  },
+  "new_static_review": {
+    "pass": 8,
+    "fail": 0,
+    "subjects": [
+      "Reconfirmation 4-argument call",
+      "Factory 4-argument propagation",
+      "Example hooks 4-argument shape",
+      "Test fakePDO request-id assertion",
+      "Token SHA256 only"
+    ]
+  },
+  "new_sif_php_runner": "NO_EXECUTADO",
+  "new_sif_config_runner": "NO_EXECUTADO",
+  "suite_38": "NO_EXECUTADO",
+  "ci": "UNVERIFIED_steps_may_be_empty",
+  "real_environment": "DEFERRED",
+  "blobs": {
+    "sif/src/Service/SensitiveDiscountProjectionReconfirmation.php": "aaa29f49577eee930930393bd69ac404cfaa8fb5",
+    "sif/src/Service/SensitiveDiscountProjectionServiceFactory.php": "67f14c1ae5ad22b1fc1c6af5155cd92298fa7c9f",
+    "sif/config/uc020b-projection-hooks.example.php": "92f0ec6d2f5279318ba576d0bc24fbd2ad2dfa1e",
+    "sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php": "bf018140c07206036ee505b0ea1ab4cf3bf16d79",
+    "sif/tests/run-uc020b-projection-route-config-offline.php": "2a677899962f99496eb2b4500755ec3030ed8347"
+  },
+  "status": "DRAFT_NO_GO",
+  "policy_approved": false,
+  "merge_performed": false,
+  "ddl_executed": false,
+  "flags_activated": false
+}

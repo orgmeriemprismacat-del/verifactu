@@ -1,5 +1,8 @@
 # UC-020b — Aplicar descompte sensible: auditoria i consolidació acotada
 
+> **18/10/2026 — consentiment privat ara vinculat a `request_id`:** [Dossier 48: contracte SIF de 4 arguments i regressions](48-consentiment-vinculat-request-id-2026-10-18.md). SIF i fàbrica transmeten l'identificador **idempotent de negoci**, independent del nonce HMAC; plantilla fail-closed actualitzada i proves versionades. **8/8 revisió estàtica PASS; les noves proves PHP SIF NO EXECUTADES**. Es mantenen els 21 PHP / 28 Node PASS del dossier 47. **BREAKING CHANGE** per a qualsevol futur hook privat de tres paràmetres; cap hook actiu ni política autoritzada, no hi ha GO fiscal/comercial.
+
+
 > **18/10/2026 — READY replay i idempotència endurits:** [Dossier 47: binding `request_id`, reanudació de journal READY i proves offline](47-replay-ready-request-binding-2026-10-18.md). Les respostes `prepare/acknowledge` ara han de coincidir amb el request signat; `prepare` amb READY només autoritza reprendre si `idempotency_reused=true` i preflight/SIF ja havien confirmat l'oferta. **21/21 PASS PHP, 28/28 PASS Node** amb blobs Git idèntics; E2E/MySQL/CI íntegra encara **NO EXECUTATS**. Sense nova autorització comercial ni activació: **PR #973 DRAFT / NO-GO**.
 
 
