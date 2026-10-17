@@ -14,6 +14,7 @@ use Prisma\Sif\Service\GiftRedemptionTrustedContextResolver;
 use Prisma\Sif\Service\LegacyGiftUsageReconciler;
 use Prisma\Sif\Service\GiftRedemptionService;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\CanonicalGiftEventFixture;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -315,6 +316,7 @@ final class GiftEnrollmentStagerTest
             'UPDATE commercial_entitlement SET HOLDER_PARTY_KEY = ?'
         );
         $statement->execute([$unclaimed]);
+        CanonicalGiftEventFixture::resetToUnclaimed($db);
 
         $result = $this->stager()->stage(
             $db,
@@ -348,6 +350,7 @@ final class GiftEnrollmentStagerTest
         $db->prepare(
             'UPDATE commercial_entitlement SET HOLDER_PARTY_KEY = ?'
         )->execute([$unclaimed]);
+        CanonicalGiftEventFixture::resetToUnclaimed($db);
 
         $entitlements = new CommercialEntitlementRepository(new UuidGenerator());
         $orchestrator = new GiftRedemptionOrchestrator(
@@ -657,6 +660,18 @@ final class GiftEnrollmentStagerTest
             '2027-09-01 00:00:00',
             'UC018|STAGER|ENT|' . $entitlement,
         ]);
+
+        // A test entitlement is not a valid GIFT if the synthetic fixture
+        // omits the original ISSUE and canonical holder CLAIM trail.
+        CanonicalGiftEventFixture::seed(
+            $db,
+            $entitlement,
+            $origin,
+            hash('sha256', $code),
+            'UC018|STAGER|ENT|' . $entitlement,
+            '2026-09-01 00:00:00',
+            $holder
+        );
 
         return [$db, $code, $holder];
     }
