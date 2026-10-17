@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/Exception/SifException.php';
 require dirname(__DIR__) . '/src/Service/SharedDeclaredPayerIdentityPolicy.php';
 require dirname(__DIR__) . '/src/Service/SharedReceiptCheckoutPayerResolver.php';
+require dirname(__DIR__) . '/src/Service/PackReturnFiscalProjectionPolicy.php';
 require dirname(__DIR__) . '/src/Service/PackReturnReceiptStatusPolicy.php';
 
 use Prisma\Sif\Service\PackReturnReceiptStatusPolicy as Policy;
