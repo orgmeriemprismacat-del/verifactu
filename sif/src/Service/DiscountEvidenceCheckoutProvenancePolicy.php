@@ -20,7 +20,8 @@ final class DiscountEvidenceCheckoutProvenancePolicy
         array $review,
         array $evidence,
         array $projection,
-        ?array $acceptance
+        ?array $acceptance,
+        ?array $erasure = null
     ): array {
         $id=(int)($enrollment['ID']??0);
         $idpag=(int)($enrollment['IDPAG']??0);
@@ -60,9 +61,28 @@ final class DiscountEvidenceCheckoutProvenancePolicy
         $storage=(string)($evidence['STORAGE_STATUS']??'');
         if($storage==='DELETED') {
             // Retention erasure does not retroactively withdraw the decision.
-            if(empty($evidence['DELETED_AT'])
-                || !preg_match('/^[a-f0-9]{64}$/D',(string)($evidence['DELETION_PROOF_HASH']??''))) {
-                throw SifException::conflict('UC116 deleted evidence has no verified tombstone.');
+            $deletedAt=(string)($evidence['DELETED_AT']??'');
+            $digest=(string)($evidence['DELETION_PROOF_HASH']??'');
+            $evidenceUuid=(string)($evidence['UUID_EVIDENCE']??'');
+            $bindingHash=(string)($erasure['PAYLOAD_HASH']??'');
+            if($deletedAt==='' || !preg_match('/^[a-f0-9]{64}$/D',$digest)
+                || !is_array($erasure)
+                || (string)($erasure['WORK_KIND']??'')!=='ERASURE'
+                || (string)($erasure['STATUS']??'')!=='DONE'
+                || (string)($erasure['REQUEST_ID']??'')!=='uc116-erase:'.$evidenceUuid
+                || (string)($erasure['UUID_VALIDATION']??'')!==$uuid
+                || (string)($erasure['UUID_EVIDENCE']??'')!==$evidenceUuid
+                || (string)($erasure['COMPLETED_AT']??'')!==$deletedAt
+                || !preg_match('/^[a-f0-9]{64}$/D',$bindingHash)) {
+                throw SifException::conflict('UC116 deleted evidence lacks a completed matching erasure journal.');
+            }
+            $expected=hash('sha256',json_encode([
+                'request'=>$erasure['REQUEST_ID'],
+                'binding_hash'=>$bindingHash,
+                'absent_at'=>$deletedAt,
+            ],JSON_THROW_ON_ERROR));
+            if(!hash_equals($expected,$digest)){
+                throw SifException::conflict('UC116 deleted evidence has an inconsistent physical erasure proof.');
             }
         } elseif($storage!=='READY'||($evidence['DELETED_AT']??null)!==null) {
             throw SifException::conflict('UC116 proof has no valid custody lineage.');
