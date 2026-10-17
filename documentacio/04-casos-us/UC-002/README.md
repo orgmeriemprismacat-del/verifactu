@@ -6,6 +6,7 @@
 - [Projecció monetària WEB postcommit i recuperació](2026-10-16-projeccio-web-postcommit.md): projector per lots, handoff CURS, configuració i dependències actuals.
 - [Reauditoria main, procedència i recuperació del resultat](2026-10-16-main-resultat-i-recuperacio.md).
 - [Confirmació opt-in de rebut manual, outbox, rol/CSRF/HMAC i recuperació](2026-10-17-rebut-manual-confirmat-outbox.md): implementat en branca; 503 als endpoints; cap SMTP activat.
+- [Notificació tipificada de fraccions manuals UC-023](2026-10-17-notificacio-tipificada-uc023.md): mateix outbox i worker, nou template/opt-ins independents, sense confondre el modal save/send legacy.
 - [Inventari dels 13 paths PAY i preflight de manifest de només lectura](2026-10-17-release-inventory-preflight.md): manteniment del manifest a #976; cap paquet publicable fins a reconciliació.
 - [Històric de la candidata: projecció, atribució i integritat](2026-10-15-reauditoria-confirmed-workspace.md).
 
