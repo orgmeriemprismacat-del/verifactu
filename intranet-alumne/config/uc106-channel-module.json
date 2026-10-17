@@ -92,7 +92,8 @@
     "UC106/24: standalone shell is code in PR #1054 only; its access does not validate the physical database, installed Moodle permissions, host or acceptance. The legacy include/bootstrap requirements are production-only.",
     "UC106/26: standalone DEV/PRE/TEST shell is GET-only before Moodle bootstrap; 405 methods do not redirect to login, 401 denied principals may go to login, and 503 config/host/unknown environment directs to Secretaria without a misleading login loop. Code remains in draft #1054.",
     "SUPERADA PER UC106/31: PR #1054 and #1082 are merged into main; runtime origin, GET/401/405/503 and CSS are code in main, not deployed. Earlier PR-only notes are historical snapshots.",
-    "UC106/31: three public payment entrypoints now enforce method and AJAX origin before loading Moodle, reject a private WEB codeRoot inside their public root (including symlinks), and catch missing/corrupt session helpers with generic 503. These changes are in a separate PR; physical host/DDL/bindings and end-to-end remain unverified."
+    "UC106/31: three public payment entrypoints now enforce method and AJAX origin before loading Moodle, reject a private WEB codeRoot inside their public root (including symlinks), and catch missing/corrupt session helpers with generic 503. These changes are in a separate PR; physical host/DDL/bindings and end-to-end remain unverified.",
+    "UC106/31: optional aggregate read-only diagnostic counts collisions of document-derived legacy USUARI and duplicate IDPAG groups without exposing any identity or constructing a VERIFIED account binding. SQL has not been run on a physical WEB schema."
   ],
   "integrated_course_access": [
     {
@@ -250,5 +251,24 @@
     "python_fixture": "tests/uc106_portal_entrypoint_boundary_test.py",
     "node_contract": "tests/uc106_portal_entrypoint_private_root_contract_test.cjs",
     "runtime_host_verified": false
+  },
+  "legacy_identity_diagnostics": {
+    "status": "SELECT_ONLY_SOURCE_PREPARED_NOT_EXECUTED",
+    "file": "web/database/diagnostics/UC106_LEGACY_ACCOUNT_COLLISIONS_READ_ONLY.sql",
+    "returns_only": [
+      "enrollment_and_missing_field_counts",
+      "document_derived_legacy_owner_collision_group_count",
+      "duplicate_idpag_group_and_row_counts"
+    ],
+    "never_returns": [
+      "DNI",
+      "USUARI",
+      "IDPAG",
+      "Moodle_user_id",
+      "email"
+    ],
+    "creates_verified_bindings": false,
+    "operator_authorization_required_for_real_web_db": true,
+    "no_cross_database_moodle_join": true
   }
 }
