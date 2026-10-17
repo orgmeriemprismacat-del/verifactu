@@ -9,6 +9,7 @@ on:
       - 'intranet/scripts/uc106-secretary-preflight.php'
       - 'intranet/tests/uc106-secretary-preflight-no-db.php'
       - 'intranet/tests/uc106-secretary-preflight-filesystem-no-db.php'
+      - 'intranet/tests/uc106_private_symlink_runtime_test.py'
       - 'web/inc/Uc106VerifiedCampusAccess.php'
       - 'web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql'
       - 'web/database/diagnostics/UC106_VERIFIED_BINDING_PREFLIGHT_READ_ONLY.sql'
@@ -47,6 +48,8 @@ jobs:
           php -l intranet-alumne/tests/uc106_runtime_preflight_test.php
           php -l intranet-alumne/tests/uc106_runtime_layout_test.php
           php -l intranet-alumne/tests/uc106_confirmation_script_gate_test.php
+      - name: Four real UC106 PHP entrypoints reject symlink into public PHP
+        run: python3 intranet/tests/uc106_private_symlink_runtime_test.py
       - name: Secretary offline preflight (pure assertions, no DB)
         run: php -n intranet/tests/uc106-secretary-preflight-no-db.php
       - name: Secretary offline preflight (real temp filesystem/symlink)
