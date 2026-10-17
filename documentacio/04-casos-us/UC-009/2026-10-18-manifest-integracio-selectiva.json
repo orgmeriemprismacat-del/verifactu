@@ -393,7 +393,7 @@
       "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
       "source_blob_sha": "172eb88569effeacece9cad8342bbf0e3f05fe6a",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "7a0e0cdfc29d73db9a44039931c540dc047309ca",
+      "candidate_blob_sha": "88b6a7936f63d94e5c5d0eca3425f6d39ba3dab5",
       "adaptation_reason": "Supersede only the historical 14/10 index entry with 18/10 integration status; retain the old audit text below."
     },
     {
@@ -571,5 +571,9 @@
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
     ".github/workflows/uc009-integration-offline.yml"
   ],
-  "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture."
+  "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
+  "additional_integration_file_blobs": {
+    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "b1fea93e58ff6ad3782616bb0ab7a48269c83afc",
+    ".github/workflows/uc009-integration-offline.yml": "6c077f44549f9647dc95dece70b7484f15b6449b"
+  }
 }
