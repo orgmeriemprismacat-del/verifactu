@@ -196,3 +196,16 @@ Revalidació final dels tests que referencien el checkout després de retirar l'
 ### Estat
 
 Codi WEB/PAY d'aquest lot **IMPLEMENTAT EN BRANCA**, proves no-DB descrites **PASS**, no integrat a main. `UC-016` global **NO TANCADA**, per les decisions fiscals i deltes de settlement, mail, integració amb PACK i proves E2E pendents. **NO-GO PRE/PROD**. Cap merge, FTP, DDL, canvi de flags, correu ni transacció real.
+
+
+## Continuació 7 — origen GRUP abans de reservar la intenció (17/10/2026)
+
+**Defecte corregit en runtime** (sense canviar la política d'origen): `web/inc/PayGroupReturnContext.php@951e2b61a4097db9677fd8ffa6149c3f3e5458aa` només validava `Host` i `Origin` a `remember()`, que el checkout invocava **després** de `SifRedsysGroupIntentClient::create()`. Una petició forana amb credencials i payload vàlids podia, per tant, reservar una intenció SIF i fallar immediatament quan intentava desar el selector de retorn. No s'ha acreditat cap càrrec bancari real incorrecte. Ara `assertSameOriginPost()` comparteix exactament l'antiga regla (Host PAY configurat, POST, Origin PAY o `null` amb Fetch-Site `same-origin`, mai `same-site` o `cross-site`). La pàgina l'executa abans de la crida al SIF i `remember()` la torna a executar en escriure la sessió. L'error públic continua sent genèric; els `403` d'origen prohibit es preserven a la resposta, altres conflictes coneguts són `409` i fallada de classificació incerta `503`.
+
+**Cobertura i empaquetament:** `PayGroupReturnContext.php` no és dins de `webRuntimeFiles` de forma deliberada; el builder canònic `sif/scripts/build-pay-dev-overlay.cjs@9bc90248eafdaf322ee1266475c02448dead046c` l'inclou explícitament com a `groupReturnFiles` i el copia **només** al checkout privat PAY. `pay-web-dependencies.json@7ef852d19c981e2e16c3818de5559513c7fc1fb7` ja el declara. No s'edita cap manifest de release ni es distribueix una classe interna com a fitxer públic WEB. El workflow UC-016 ara en cobreix el lint, el test PHP i el contracte de packaging; **no s'ha executat el builder `--require-complete`**.
+
+**Proves natives exactes (PHP 8.4.24 sense xarxa ni BD):** `web/tests/uc016_group_same_origin_preflight_no_db.php@ef1aefec28b94d10e5e723a33982d988855444dd` sobre la classe canònica byte-idèntica → **14 PASS / 0 FAIL** (3 orígens vàlids i 11 casos negatius, que han de donar excepció codi `403`). Es mantenen **124/124** del lector GRUP, **18/18** dels orígens i gateway i **21/21** de rebutjos del prefix d'entrada. La revisió estructural independent sobre els fitxers GitHub reals ha confirmat **18/18** invariants del nou cablejat i entrega privada. L'execució nativa completa de checkout HTML, MySQL, SIF/Redsys, navegador, SMTP, AEAT, build, entorns i flags segueix **NO EXECUTADA**.
+
+**Compatibilitat concurrent:** PR #1006 modifica la mateixa pàgina de pagament WEB per a retorn PACK opac; s'ha notificat la integració selectiva al front propietari, sense copiar-ne els dos hunks abans del merge coordinat. La PR #976 és propietària del settlement/money/release, #1017 del ledger abans d'SMTP i #856 del control fiscal multireceptor; **cap canvi duplicat**. El tractament dels HTTP 403 no activa cap pagament ni relaxa el tall SIF.
+
+**Estat d'aquest lot:** IMPLEMENTAT EN BRANCA / PROVAT SENSE BD EN L'ABAST CITAT / NO INTEGRAT A MAIN / **UC-016 GLOBAL NO TANCADA — NO-GO PRE/PROD**.
