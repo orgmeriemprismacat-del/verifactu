@@ -27,7 +27,8 @@ $ok('100 accented province characters accepted with php -n', static function () 
 });
 $denied('101 accented province characters denied', $base + ['billing_province'=>str_repeat('À',101)]);
 foreach (["\u{00A0}\u{00A0}", "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}",
-    "Bar\u{202E}celona", "\xFF", '<x>'] as $n=>$province) {
+    "Bar\u{202E}celona", "Par\u{FFFE}is", "Par\u{FFFF}is",
+    "\xFF", '<x>'] as $n=>$province) {
     $denied('invalid Unicode province '.$n, $base + ['billing_province'=>$province]);
 }
 $ok('NIF correction kept as separate signed field', static function () use ($base): bool {
@@ -69,4 +70,4 @@ $ok('explicit V2 confirmation remains available',static function() use($base):bo
         && $got['billing_document']==='B12345674';
 });
 echo "UC087 real proxy UTF8: {$passed} PASS, 0 FAIL\n";
-if ($passed !== 24) exit(1);
+if ($passed !== 26) exit(1);
