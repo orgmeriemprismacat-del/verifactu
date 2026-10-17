@@ -74,11 +74,15 @@ ok(!/^\s*(?:CREATE|ALTER|INSERT|DROP)\b/m.test(sql),
    'UC106 owner resolution requires no executable migration or backfill');
 ok(manifest.portal_identity_contract?.obsolete_migration_status==='DO_NOT_APPLY_HISTORICAL_ONLY',
    'runtime release manifest explicitly supersedes old DDL');
-ok(diagnostic.startsWith('-- UC-106'),'diagnostic trace');
-const statements=diagnostic.split('\n').filter(line=>!/\s*--/.test(line)).join('\n')
+ok(diagnostic.startsWith('-- SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA'),
+   'obsolete human binding diagnostic explicitly superseded');
+const obsoleteStatements=diagnostic.split('\n').filter(line=>!/\s*--/.test(line)).join('\n').trim();
+ok(obsoleteStatements==='', 'no executable manual binding preflight remains');
+const collisionDiagnostic=read('web/database/diagnostics/UC106_LEGACY_ACCOUNT_COLLISIONS_READ_ONLY.sql');
+const statements=collisionDiagnostic.split('\n').filter(line=>!/\s*--/.test(line)).join('\n')
     .split(';').map(s=>s.trim()).filter(Boolean);
-ok(statements.length===6,'six read-only queries');
-ok(statements.every(s=>/^SELECT\b/i.test(s)),'metadata/aggregates SELECT-only');
+ok(statements.length===3,'three approved original-owner aggregate inspections');
+ok(statements.every(s=>/^SELECT\b/i.test(s)),'original-owner diagnostics SELECT-only');
 ok(manifest.private_shared_web_files.includes('inc/Uc106VerifiedCampusAccess.php'),'portal private runtime dependency');
 ok(manifest.portal_identity_contract?.requires_verified_binding_per_enrollment===false
    && manifest.portal_identity_contract?.manual_secretary_linking_or_verification===false,
