@@ -1,5 +1,8 @@
 # UC-107 · Recuperació V2 des del portal autenticat o secretaria
 
+> **REVALIDACIÓ POSTMERGE 17/10/2026:** **SUPERADA PER #1053** (merge `04f2d65dadc08b91f0449bb32157fe5e251b5dd2`) la comparació històrica `WEB.USUARI = Moodle.username` que es conserva més avall com a procedència. El titular del PORTAL es verifica ara per vinculació `uc106_campus_enrollment_binding` **VERIFIED**, origen i ID Moodle estables, snapshots i `FOR UPDATE` al mateix emissor WEB; [#1055](https://github.com/orgmeriemprismacat-del/verifactu/pull/1055), merge `ddb0ec986ef6454883b0a17df6dc211b146ba8b5`, n'exigeix InnoDB. El shell i el botó #1054 són també integrats, sense prova d'entorn. **NO** es recupera V1 CBC, no hi ha deducció per DNI, correu o username. El complement de secrets HMAC no blancs [UC107/21](21-broker-hmac-secret-no-blanc-2026-10-17.md) està **en branca**, no integrat a aquest tall. Les proves UC107-FIN continuen ajornades.
+
+
 **Decisió funcional ACORDADA (16/10/2026):** l'alumne pot recuperar una nova
 confirmació des del portal Moodle o sol·licitant-la a secretaria.
 [DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03](../../../00-control/01-governanca/DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03.md).
