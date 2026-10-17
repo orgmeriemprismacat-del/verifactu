@@ -98,8 +98,22 @@ try {
         packFractionReject($duplicate, '50.00', 'PACK_SNAPSHOT_NOT_READY');
         packFractionCheck(true, 'duplicate immutable PACK metadata denied: ' . $duplicateMetadata);
     }
+    // The historical writer uses PACK|%s, so leading-zero pack IDs can
+    // represent a valid existing commercial pack and must remain readable.
+    $legacyPackIds = $rows;
+    foreach ($legacyPackIds as &$legacyRow) {
+        $legacyRow['OBSERVACIONS'] = str_replace(
+            'PACK|21', 'PACK|00021', $legacyRow['OBSERVACIONS']
+        );
+    }
+    unset($legacyRow);
+    $legacyCheckout = PackPaymentGate::authorizeRows($legacyPackIds,
+        ['dni' => '12345678Z', 'importPagare' => '50.00'], 940);
+    packFractionCheck($legacyCheckout['pack_id'] === 21
+        && $legacyCheckout['source_id'] === '21',
+        'legacy PACK|00021 resolves exact integer pack without changing fiscal source');
     foreach ([
-        ['PACK|21', 'PACK|021'],
+        ['PACK|21', 'PACK|000'],
         ['PACK|21', 'PACK|9223372036854775808'],
         ['PACK_ORDINAL|2', 'PACK_ORDINAL|02'],
         ['PACK_ORDINAL|2', 'PACK_ORDINAL|9223372036854775808'],
