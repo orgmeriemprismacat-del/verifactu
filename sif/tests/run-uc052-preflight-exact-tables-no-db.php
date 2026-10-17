@@ -35,7 +35,11 @@ final class FakeDb {
     public function prepare(string $sql): FakeStatement {
         $tableSql = preg_match('/^\s*SELECT\s+1\s+FROM\s+information_schema\.TABLES\b/i', $sql) === 1;
         $columnSql = preg_match('/^\s*SELECT\s+COLUMN_NAME\s+FROM\s+information_schema\.COLUMNS\b/i', $sql) === 1;
-        $safe = ($tableSql || $columnSql)
+        $indexSql = preg_match('/^\s*SELECT\s+INDEX_NAME,\s*MIN\(NON_UNIQUE\)/i', $sql) === 1
+            && str_contains($sql, 'FROM information_schema.STATISTICS')
+            && str_contains($sql, 'GROUP BY INDEX_NAME')
+            && str_contains($sql, 'SEQ_IN_INDEX');
+        $safe = ($tableSql || $columnSql || $indexSql)
             && str_contains($sql, 'TABLE_SCHEMA = DATABASE()')
             && str_contains($sql, 'BINARY TABLE_NAME = BINARY ?')
             && ($columnSql || (str_contains($sql, "TABLE_TYPE = 'BASE TABLE'") && str_contains($sql, 'LIMIT 1')))
@@ -43,8 +47,10 @@ final class FakeDb {
         if (!$safe || getenv('UC052_DB_THROW') === '1') {
             throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
         }
-        file_put_contents(getenv('UC052_PROBE'), $tableSql ? "prepare-exact\n" : "prepare-columns\n", FILE_APPEND);
-        return new FakeStatement($tableSql ? 'table' : 'column');
+        file_put_contents(getenv('UC052_PROBE'),
+            $tableSql ? "prepare-exact\n" : ($columnSql ? "prepare-columns\n" : "prepare-indexes\n"),
+            FILE_APPEND);
+        return new FakeStatement($tableSql ? 'table' : ($columnSql ? 'column' : 'index'));
     }
     public function query(string $sql): FakeStatement {
         if (str_starts_with($sql, 'SHOW TABLES LIKE ')) {
@@ -72,6 +78,8 @@ final class FakeStatement {
             $this->value = $this->table === getenv('UC052_MISSING') ? false : '1';
         } elseif ($this->mode === 'column') {
             file_put_contents(getenv('UC052_PROBE'), "columns:{$this->table}\n", FILE_APPEND);
+        } elseif ($this->mode === 'index') {
+            file_put_contents(getenv('UC052_PROBE'), "indexes:{$this->table}\n", FILE_APPEND);
         }
         return true;
     }
@@ -81,6 +89,26 @@ final class FakeStatement {
     public function closeCursor(): bool { return true; }
     public function fetchAll(int $mode = \PDO::FETCH_BOTH): array {
         if ($this->mode === 'legacy-columns') { return array_fill(0, 4, []); }
+        if ($this->mode === 'index' && $mode === \PDO::FETCH_ASSOC) {
+            if ($this->table === getenv('UC052_MISSING')) { return []; }
+            $defect = (string) (getenv('UC052_INDEX_DEFECT') ?: '');
+            $rows = [];
+            if ($defect !== 'missing_unique') {
+                $rows[] = [
+                    'INDEX_COLUMNS' => $defect === 'composite_unique'
+                        ? 'NOTIFICATION_ID,UUID_INTENT' : 'NOTIFICATION_ID',
+                    'IS_NON_UNIQUE' => $defect === 'not_unique' ? '1' : '0',
+                ];
+            }
+            if ($defect !== 'missing_due') {
+                $rows[] = [
+                    'INDEX_COLUMNS' => $defect === 'wrong_due'
+                        ? 'AVAILABLE_AT,STATUS' : 'STATUS,AVAILABLE_AT',
+                    'IS_NON_UNIQUE' => '1',
+                ];
+            }
+            return $rows;
+        }
         if ($this->mode !== 'column' || $mode !== \PDO::FETCH_COLUMN) {
             throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
         }
@@ -115,6 +143,11 @@ $cases = [
     ['missing queue STATUS column', '', 'test', false, 'STATUS'],
     ['missing queue UUID_PAYMENT column', '', 'test', false, 'UUID_PAYMENT'],
     ['missing notification SIGNATURE_VERSION column', '', 'test', false, 'SIGNATURE_VERSION'],
+    ['missing unique notification index', '', 'test', false, '', 'missing_unique'],
+    ['nonunique notification index', '', 'test', false, '', 'not_unique'],
+    ['composite-only unique notification index', '', 'test', false, '', 'composite_unique'],
+    ['missing due index', '', 'test', false, '', 'missing_due'],
+    ['due index wrong column order', '', 'test', false, '', 'wrong_due'],
     ['sanitized DB exception', '', 'test', true, ''],
     ['production worker remains blocked', '', 'production', false, ''],
 ];
@@ -131,7 +164,9 @@ try {
         }
     }
     echo "UC-052 exact-table preflight; PHP ", PHP_VERSION, "; blob ", $blob, PHP_EOL;
-    foreach ($cases as [$label, $missing, $environment, $throw, $missingColumn]) {
+    foreach ($cases as $case) {
+        [$label, $missing, $environment, $throw, $missingColumn] = $case;
+        $indexDefect = $case[5] ?? '';
         $probe = $dir . '/probe';
         if (is_file($probe)) { unlink($probe); }
         $proc = proc_open([PHP_BINARY, '-d', 'display_errors=stderr', '-d', 'log_errors=0',
@@ -139,6 +174,7 @@ try {
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $dir, [
                 'UC052_PROBE' => $probe, 'UC052_MISSING' => $missing,
                 'UC052_MISSING_COLUMN' => $missingColumn,
+                'UC052_INDEX_DEFECT' => $indexDefect,
                 'UC052_ENV' => $environment, 'UC052_DB_THROW' => $throw ? '1' : '0',
                 'SIF_REDSYS_WORKER_ALLOW_PRODUCTION' => '0',
             ]);
@@ -159,6 +195,11 @@ try {
             array_filter(explode("\n", (string) $events),
                 static fn (string $line): bool => str_starts_with($line, 'columns:'))
         ));
+        $indexCalls = array_values(array_map(
+            static fn (string $line): string => substr($line, 8),
+            array_filter(explode("\n", (string) $events),
+                static fn (string $line): bool => str_starts_with($line, 'indexes:'))
+        ));
         $data = json_decode($output, true);
         $checks = is_array($data) ? ($data['checks'] ?? null) : null;
         $ok = $cliGuardBeforeBootstrap
@@ -172,6 +213,14 @@ try {
             && ($throw || substr_count((string) $events, 'prepare-exact') === 1)
             && ($throw || substr_count((string) $events, 'prepare-columns') === 1)
             && $columnCalls === ($throw ? [] : ['redsys_notifications', 'redsys_callback_queue'])
+            && ($throw || substr_count((string) $events, 'prepare-indexes') === 1)
+            && $indexCalls === ($throw ? [] : ['redsys_callback_queue'])
+            && ($throw || ($checks['redsys_callback_queue_unique_notification'] ?? null)
+                === (!in_array($indexDefect, ['missing_unique', 'not_unique', 'composite_unique'], true)
+                    && $missing !== 'redsys_callback_queue'))
+            && ($throw || ($checks['redsys_callback_queue_due_index'] ?? null)
+                === (!in_array($indexDefect, ['missing_due', 'wrong_due'], true)
+                    && $missing !== 'redsys_callback_queue'))
             && ($checks['redsys_callback_queue'] ?? null) === (!$throw && $missing !== 'redsys_callback_queue')
             && ($throw || ($checks['normalized_notification_columns'] ?? null) === (!in_array($missingColumn, ['PAYLOAD_HASH', 'SIGNATURE_VERSION'], true) && $missing !== 'redsys_notifications'))
             && ($throw || ($checks['redsys_callback_queue_columns'] ?? null) === (!in_array($missingColumn, ['LOCKED_BY', 'STATUS', 'UUID_PAYMENT'], true) && $missing !== 'redsys_callback_queue'))
@@ -180,7 +229,7 @@ try {
             && (!$throw || ($data['errors']['database'] ?? null) === 'SIF_DATABASE_CONNECTIVITY_FAILED');
         $ok ? $passed++ : $failed++;
         echo json_encode(['case' => $label, 'result' => $ok ? 'PASS' : 'FAIL',
-            'exact_table_probes' => count($tableCalls), 'column_probes' => count($columnCalls), 'live_database' => false]), PHP_EOL;
+            'exact_table_probes' => count($tableCalls), 'column_probes' => count($columnCalls), 'index_probes' => count($indexCalls), 'live_database' => false]), PHP_EOL;
     }
 } finally {
     if (is_file($dir . '/probe')) { unlink($dir . '/probe'); }
