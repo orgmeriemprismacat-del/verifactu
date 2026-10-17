@@ -314,6 +314,69 @@ final class CommercialEntitlementRepository
         );
     }
 
+    /**
+     * UC-018/UC-117: revalidate a previously consumed GIFT when a caller
+     * retries the SAME destination with a new request idempotency key.
+     *
+     * The caller key is not the historical event's CAUSATION_ID; do not
+     * rewrite or synthesize that cause. Instead prove the unique committed
+     * CONSUME event and its original RESERVE under the existing SIF row lock.
+     * This method never mutates, releases or issues a gift.
+     */
+    public function assertCommittedConsumption(
+        \PDO $db,
+        array $entitlement,
+        string $uuidOperation
+    ): void {
+        $this->assertGift($entitlement);
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        $uuidEntitlement = trim((string) ($entitlement['UUID_ENTITLEMENT'] ?? ''));
+        if ($uuidEntitlement === ''
+            || $uuidOperation === ''
+            || strtoupper((string) ($entitlement['STATUS'] ?? '')) !== 'CONSUMED'
+            || (string) ($entitlement['CONSUMED_UUID_OPERATION'] ?? '') !== $uuidOperation
+        ) {
+            throw SifException::conflict('GIFT_CONSUMED_DESTINATION_MISMATCH');
+        }
+
+        // Read at most two candidate records: two means ambiguous historical
+        // evidence, even if only one reports SUCCESS.
+        $stmt = $db->prepare(
+            "SELECT * FROM commercial_entitlement_event
+             WHERE UUID_ENTITLEMENT = ? AND ACTION = 'CONSUME'
+               AND UUID_OPERATION = ?
+             ORDER BY RECORDED_AT DESC LIMIT 2 FOR UPDATE"
+        );
+        $stmt->execute([$uuidEntitlement, $uuidOperation]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1) {
+            throw SifException::conflict('GIFT_CONSUMPTION_EVIDENCE_NOT_UNIQUE');
+        }
+
+        $consume = $rows[0];
+        $originalCause = trim((string) ($consume['CAUSATION_ID'] ?? ''));
+        if ($originalCause === '') {
+            throw SifException::conflict('GIFT_CONSUMPTION_CAUSATION_MISSING');
+        }
+        CommercialEntitlementReplayEvidence::assertConsumed(
+            $entitlement,
+            $consume,
+            $uuidOperation,
+            $originalCause
+        );
+
+        // Prove the same immutable command actually RESERVED this gift first.
+        // Later replays must never create a synthetic reservation event.
+        $reserve = $this->findEquivalentEvent(
+            $db, $uuidEntitlement, 'RESERVE', $originalCause
+        );
+        $reservedSnapshot = $entitlement;
+        $reservedSnapshot['STATUS'] = 'RESERVED';
+        CommercialEntitlementReplayEvidence::assertReserved(
+            $reservedSnapshot, $reserve, $originalCause
+        );
+    }
+
     public function release(
         \PDO $db,
         array $entitlement,
