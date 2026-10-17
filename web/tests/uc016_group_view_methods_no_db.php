@@ -17,6 +17,8 @@ class UC016FakeEdition {
 class UC016FakeStatement {
  public static int $rows = 1;
  public static int $courses = 1;
+ public int $num_rows;
+ public function __construct() { $this->num_rows = self::$rows; }
  public function bind_param(string $type, &$id):bool {
   if($type!=='i')throw new RuntimeException('IDPAG must use integer binding');
   return true;
@@ -29,7 +31,6 @@ class UC016FakeStatement {
   return true;
  }
  public function fetch():?bool {return true;}
- public function num_rows():int {return self::$rows;}
 }
 // Only the already-read GROUP view path uses this SQL stub; no real DB exists.
 class ConnexioBBDDSTMT {
