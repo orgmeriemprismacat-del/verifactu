@@ -4,13 +4,13 @@
   "base_main_sha": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
   "candidate_branch": "audit/uc016-main-money-regression-20261017",
   "source_blobs": {
-    "web_group_scope": "e6d2b64587bf9433787bedf2b88166b7c12dfc17",
+    "web_group_scope": "0abbe8f4dc2b0bdfbbc87969b992d70f9c6f9fab",
     "web_checkout": "82904a0c1a5805b81e4048b3c9d12a7e2609a6c7",
-    "fake_mysqli_runner": "8447ba9b955b54c2bb4b5b2e7c64bc938bda4e83",
+    "fake_mysqli_runner": "55a7904e75213edd8b3101674657a97d4def0021",
     "pure_wiring_runner": "47eaf36ea58830763ed56d4a8a7a1bcc83162ef7",
     "rejected_request_runner": "ab28787d294015d9553a97f8e1be62f7bacb3eae",
     "workflow": "6eddb6103ce3f957c6cb85c0d2faf2c13a38d7a7",
-    "integration_checkout_boundary_test": "85c5c6204fa3d8cbac54fcd8335b5bfb0a7d706e",
+    "integration_checkout_boundary_test": "33fd9b3c56294090f937d8cdb6f0ee4100e6201f",
     "readonly_legacy_diagnostic": "4c78b7d66e08a6ae51d5099cd3e1401404fa0f70",
     "origins_runtime_runner": "b8502bca093e1bba987e0c797e68990ebcd25dbd",
     "origins_static_runner": "d78e0ddc5bb602e5ed4b1125c48ce22658b97ef9",
@@ -22,13 +22,11 @@
     "release_dependencies_main": "7ef852d19c981e2e16c3818de5559513c7fc1fb7"
   },
   "executed": {
-    "php -n -l five local PHP scripts and classes": "PASS / 0 syntax errors; GroupBillingScopeReader, PayGroupReturnContext, three corresponding offline PHP test runners (also lint negative runner)",
-    "php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 124 / FAIL 0; PHP 8.4.24, exact canonical reader and test blobs, synthetic mysqli only",
-    "php -n web/tests/uc016_group_origin_preflight_no_db.php": "PASS 24 / FAIL 0; PHP 8.4.24, exact SHA of canonical PrismaPayUrls and tester; exact signed PAY callback path required, same-host V1 URLs denied",
-    "php -n web/tests/uc016_group_same_origin_preflight_no_db.php": "PASS 14 / FAIL 0; exact canonical class and test blobs, no session writes",
-    "php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php against canonical initial prefix": "PASS 24 / FAIL 0; PHP 8.4.24, exact source prefix updated to the same callback guard as the full candidate; no complete HTML or MySQL execution",
-    "Read-only static invariants on full GitHub source": "PASS 18 / FAIL 0; checks origin prior to SIF, host/origin rechecked in remember, explicit PAY private packaging, no V1 fallback",
-    "php -n -l native exact URL helper and both changed runners": "PASS / 0 syntax errors, hashes 97aa6fe..., b8502bca..., ab28787d..."
+    "PHP 8.4.24 -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 135 / FAIL 0, exact reader/runner Git blobs, synthetic mysqli only",
+    "PHP 8.4.24 -n web/tests/uc016_group_origin_preflight_no_db.php": "PASS 24 / FAIL 0, exact PAY URL and Redsys gateway policy blobs, no external requests",
+    "PHP 8.4.24 -n web/tests/uc016_group_same_origin_preflight_no_db.php": "PASS 14 / FAIL 0, exact GroupReturnContext class and runner, no session mutations",
+    "PHP 8.4.24 -n web/tests/uc016_group_checkout_rejected_requests_no_db.php on local entry prefix": "PASS 24 / FAIL 0, exact guards and helper blobs from canonical checkout prefix; NOT the complete page",
+    "PHP 8.4.24 -n -l for seven mirrored PHP files": "PASS 7 / FAIL 0; GroupBillingScopeReader, PrismaPayUrls, PayGroupReturnContext and the four above-mentioned test runners"
   },
   "previous_reproduction": {
     "fake_mysql_exception_before_early_try": "PASS 14 / FAIL 1 (leaked cursor on execute), fixed",
@@ -39,13 +37,13 @@
     "grouped_preflight_candidate": "PASS 46 / FAIL 0 (SUPERADA PER 53/53 after additional failure coverage)",
     "current_group_scope_fake_mysqli": "PASS 53 / FAIL 0",
     "previous_reader_and_type_preflight": "PASS 53 / FAIL 0 (SUPERADA PER latest 67 PASS)",
-    "latest_pure_and_fake_mysqli": "PASS 124 / FAIL 0",
+    "latest_pure_and_fake_mysqli": "PASS 135 / FAIL 0 (supersedes 124 / 0)",
     "previous_group_scope_fake_mysqli": "PASS 67 / FAIL 0 (historical before typed HTTP fields)"
   },
   "not_executed": [
     "Full php -l on complete candidate web/pagina_efectuar_pagament_grup_automatic.php",
     "Full web/tests/uc016_group_scope_boundary_no_db.php on complete page source",
-    "Full web/tests/uc016_group_checkout_rejected_requests_no_db.php against complete checkout (24 early-guard cases only executed on locally mirrored prefix)",
+    "Full 24-case web/tests/uc016_group_checkout_rejected_requests_no_db.php against COMPLETE checkout file (only exact initial prefix executed)",
     "Node web/tests/uc016_group_origin_wiring_no_db.cjs natively against full page (18 source assertions independently evaluated from GitHub)",
     "Native SIF integration suite, GitHub Actions steps (previous runs steps=[]), PAY builder --require-complete",
     "Real MySQL8 transactions, queue locks, two workers, replay, ledger allocation and SIF callbacks",
@@ -54,7 +52,7 @@
     "Merge, deployment, FTP, migration, activation of flags, real payments or emails"
   ],
   "release_manifest_review": "Existing pay-domain-deployment.json declares group checkout as webFiles and GroupBillingScopeReader as webRuntimeFiles. No manifest edit.",
-  "state": "UC016_WEB_PAY_SIGNED_CALLBACK_EXACT_CANDIDATE_OFFLINE_TESTED; GLOBAL_UC016_NOT_COMPLETE; NO_GO_PRE_PROD",
+  "state": "UC016_WEB_PAY_CODE_ON_DRAFT_PR_OFFLINE_135_24_14_AND_24_EARLY_PASS_GLOBAL_NOT_COMPLETE_NO_GO",
   "prohibited_actions_not_performed": [
     "merge",
     "deployment",
@@ -89,12 +87,13 @@
     "negative_request_regressions": "Versioned isolated negative request runner expanded from 17 to 21 cases, with valid default callback so malformed IDPAG checks still reach the corresponding denial.",
     "origin_before_intent": "PayGroupReturnContext::assertSameOriginPost checks HTTP_HOST, HTTP_ORIGIN, REQUEST_METHOD, HTTP_SEC_FETCH_SITE before GRUP SIF intent and again during remember(); denial preserves 403, other known type conflicts 409, unknown preflight 503.",
     "release_composition": "PayGroupReturnContext.php is intentionally absent from generic webRuntimeFiles manifest: build-pay-dev-overlay.cjs explicitly lists it in groupReturnFiles and copies it to private PAY checkout root; pay-web-dependencies.json declares it.",
-    "signed_callback_exact_endpoint": "PrismaPayUrls::assertSignedRedsysCallbackUrl only accepts exact https://<environment PAY>/api/redsys/callback.php after assertPayUrl; arbitrary same-PAY-host paths, V1 callbacks, query, fragment, port or alternate case fail closed before any SIF intent."
+    "signed_callback_exact_endpoint": "PrismaPayUrls::assertSignedRedsysCallbackUrl requires exactly https://<configured PAY host>/api/redsys/callback.php, not just a host match. Both PACK/GRUP use it before intent; legacy same-PAY-host callbacks and query paths denied.",
+    "billing_response_type": "groupIntentEchoMatches now rejects non-array or non-string billing name/NIF/email before PAY HTML rendering. Optional email absent or empty remains valid; 11 native cases added to fake-mysqli runner, 124->135 PASS."
   },
   "harness_sanity_check": {
-    "label": "24 negative request cases executed on locally mirrored initial checkout prefix, with exact PAY URL helpers. Full page is not available locally.",
-    "result": "PASS 24 / FAIL 0, PHP 8.4.24 -n, no DB/network",
-    "scope": "GET/HEAD, invalid IDPAG, missing merchant key, missing/cross-environment callback, same-host legacy V1 callback, same-host generic callback, query-bearing callback, unavailable WEB-TEST host and invalid Redsys gateway.",
+    "label": "Standalone 24-case negative request runner tested on exact initial PHP checkout boundary, not complete canonical page.",
+    "result": "PASS 24 / FAIL 0",
+    "scope": "GET/HEAD, malformed/missing IDPAG, merchant key missing, callback absent, wrong host, same-PAY-host legacy V1, query callback, missing WEB-TEST and wrong Redsys gateway. PHP subprocesses and exact helper/source SHA verified.",
     "application_end_to_end": "NO EXECUTAT"
   },
   "revalidated_main_sha": "489c2bcff4a1dae1b95c369c171e817f199a1142",
