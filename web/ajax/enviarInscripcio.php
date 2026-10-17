@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
 require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
+require_once dirname(__DIR__) . '/inc/Uc111JasomEnrollmentLink.php';
 require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
@@ -164,15 +165,29 @@ try {
 	$cipher = "AES-128-CBC";
 	// UC107: possession of the original random capability is required for replay.
 	$uc107Attempted = true;
+	$uc111NeedsLink = Uc111JasomEnrollmentLink::applies(
+		$textCodiCurs->obtenirText(), $novell === 1
+	);
 	$uc107Identity = ['dni' => $textDocumentacio->obtenirText(), 'curs' => $textCodiCurs->obtenirText(), 'any' => $numAny->obtenirNumero(), 'mes' => $textEdicio->obtenirText()];
 	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio);
 	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
 	$uc107Scope->assertOwned();
+	if ($uc111NeedsLink) {
+		// Fail before UC107 STARTED/IDPAG/SMTP if the JASOM link cannot roll back.
+		Uc111JasomEnrollmentLink::assertTransactionalTables($connexio->connexio);
+	}
 	$uc107Attempt = new Uc107EnrollmentReceipt(
 		$connexio->connexio, $uc107Store->databaseScope(), $uc107Identity, 'CURS', $_POST
 	);
 	$uc107Replay = $uc107Attempt->begin((string) $keyEncr);
 	if ($uc107Replay !== null) {
+		if ($uc111NeedsLink) {
+			// An old COMMITTED enrollment without a unique canonical link needs
+			// explicit review. Never fabricate a link or a second enrollment.
+			Uc111JasomEnrollmentLink::assertReplayLink(
+				$connexio->connexio, $uc107Attempt->enrollmentId()
+			);
+		}
 		$uc107Scope->confirmPersisted($uc107Attempt->enrollmentId());
 		$uc107Scope->release();
 		$connexio->desconectarBD();
@@ -912,6 +927,17 @@ try {
 		);
 	}
 	$uc107Scope->assertOwned();
+	if ($uc111NeedsLink) {
+		if ($codiCursBD !== 'JASOM' || $novell !== 1) {
+			throw new RuntimeException('UC111_JASOM_LINK_CONTEXT_CHANGED');
+		}
+		// Same WEB transaction as inscripcions, price snapshots and UC107 receipt.
+		// Any failure reaches the existing rollback/uncertain-commit recovery.
+		Uc111JasomEnrollmentLink::insertPending(
+			$connexio->connexio, (int) $idInserit
+		);
+	}
+	$uc107Scope->assertOwned();
 	$hashIdInserit = $uc107Attempt->complete((int) $idPag, (int) $idInserit, (string) $keyEncr);
 	$uc107Scope->assertOwned();
 	$connexio->commitTransaction();
@@ -920,16 +946,6 @@ try {
 	// reserveIdPag() ja ha alliberat el lock després de persistir la reserva.
 
 
-
-
-	if ( $codiCursBD == 'JASOM' && $novell ) {
-		$insertBD2 = "INSERT INTO recent_titulat (ID_INSC) VALUES (?)";
-		$stmt2=$connexio->prepare($insertBD2);
-		$stmt2->bind_param("d", $idInserit);
-		$stmt2->execute();
-		$stmt2->fetch();
-		$connexio->closeStmt();
-	}
 
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
@@ -1083,7 +1099,7 @@ catch(Throwable $e) {
 		catch (Throwable $closeFailure) {
 			error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure));
 		}
-		$uc107Reason = preg_match('/^UC107_[A-Z_]+$/D', $e->getMessage())
+		$uc107Reason = preg_match('/^(?:UC107|UC111)_[A-Z_]+$/D', $e->getMessage())
 			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
 		error_log($uc107Reason . ' ' . get_class($e));
 		http_response_code(409);
