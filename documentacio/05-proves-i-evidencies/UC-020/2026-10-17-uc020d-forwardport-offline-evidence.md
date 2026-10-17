@@ -79,3 +79,21 @@ S'ha executat **el text exacte** dels sis scripts versionats amb imports `node:f
 - **Manifest reconciliat amb el main posterior:** `sif/config/pay-domain-deployment.json@f3d92a4538e795e028b649826d3c834924bbabe6` (commit `16070819d5e11e351073c72b068481fe9db30e87`). Preserva **900 entrades SIF** i **124 WEB** i inclou **652 dependències runtime WEB**, totes les disponibles al main del moment més `CoursePromotionClaimFingerprint.php` i `MeetingPromotionPreview.php`. S'han preservat nou fitxers nous PAY/SIF de USOC i `UsocFinancingTariff.php` WEB: no substituir aquest manifest pel de #967 antic. El main es mou; tornar a comparar abans d'integrar.
 
 **NO EXECUTAT ni autoritzat:** MySQL de doble sessió, SMTP/HTTP real, PAY/Redsys/SIF/AEAT, migracions, FTP, activació de flags o merge. Les decisions de codi històric amb `#`, alliberament postbaixa i representació del codi en factura/PDF continuen pendents, sense assumir-ne aprovació.
+
+## Addenda de proves executades — text intern + plantilla WEB real (17/10/2026)
+
+**Reproducció PHP 8.4.24 amb `php -n`, sense cap connexió o correu real:**
+
+| Test | SHA exacte del test Git | Abast | Resultat |
+| --- | --- | --- | --- |
+| `uc020d_unique_promotion_note_pure_test.php` | `889ad1d2c39bde56504dcf38250459310815a7c5` | Nota, mode i cèntims, reproducció mínima dels mètodes `cents/amount/uniquePromotionNote` | **21/21 PASS** |
+| `uc020d_promotion_mail_description_pure_test.php` | `6d90db4bf3db9da6d8516056a81f19fc3fb4a11b` | Helper complet `CoursePromotionMailDescription.php@cb129abf22014b3857dadae6de76ac12a4f86edf` | **28/28 PASS** |
+| `uc020d_promotion_email_template_pure_test.php` | `c5736dff705075a43963737bae4ff15f158a3ad2` | Plantilla WEB **exacta** `enviamentInscripcioCurt.php@5a0f25dcd5da399aa3268a13b883e31e8b030350` + helper; dades sintètiques, avisos PHP com excepcions, cap SMTP | **18/18 PASS** |
+
+Els tres fitxers de test, el helper de correu i la plantilla van ser executats amb **hash Git calculat localment idèntic** al publicat. `php -n -l` dels fitxers executats: PASS. Els 21 de la nota utilitzen una còpia **aïllada**, no una execució de tot `CourseRegistrationPriceGuard.php`. Total de nova cobertura PHP executada: **67/67 PASS**.
+
+**Comprovació estructural separada:** `uc020d_main_forwardport_contract_test.cjs@0b405ceefcdb8ef1c2856b115a45c42505a8817e` → **26/26 PASS**, codi CJS exacte amb `node:fs/node:path` simulats i bytes dels blobs reals de GitHub. Comprova la nota congelada abans d'IDPAG/SMTP, la distinció de FIXED en la plantilla, els fragments inicialitzats i el nou helper al manifest, però no prova enviament o servidor.
+
+**Cobertura preparada NO EXECUTADA:** `run-uc020d-pure.php@535e6bc62a9cf2e5a9221eded80900a882eb0554` espera **225 assertions** (158 prèvies + 21 nota + 28 helper + 18 plantilla). Tres casos de mode promocional afegits a `course_registration_promotion_mysql_test.php@bd1ed29283d08caab2d35d4189ab757a3991b02a`. Les suites MySQL8/dues sessions, PHP complet del writer, navegador, autenticació, SMTP sink, Redsys/PAY, SIF/AEAT i paquet físic **NO EXECUTADES**. Els PASS d'altres HEAD històrics no s'han reexecutat automàticament.
+
+**Conservació del runtime:** manifest `sif/config/pay-domain-deployment.json@d82b74382c824fe5681e01c259473331112f9501`: 900 SIF, 124 WEB, 653 WEB-runtime, sense perdre cap entrada del main del tall revisat. Cap migració, credencial, FTP, flag, cobrament o merge.
