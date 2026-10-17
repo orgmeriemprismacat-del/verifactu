@@ -5,7 +5,7 @@
   "candidate_branch": "audit/uc016-main-money-regression-20261017",
   "source_blobs": {
     "web_group_scope": "e718de90021f45081b0b64de76440f7b2faad545",
-    "web_checkout": "f964f5a91531e12121b50de187d56252ea2718a9",
+    "web_checkout": "b700e74b3dbc4ddd55db7933ad865c74c572e72d",
     "fake_mysqli_runner": "bbcab4ae1c9f589bc41901ed2d21597bb7cf6d48",
     "pure_wiring_runner": "fe54997e5bd51f1ca3b628cf2b07cb99b78bae51",
     "rejected_request_runner": "691a4c960b09a99112727b671d3e1fc2ee407d52",
