@@ -19,7 +19,7 @@ L'entrada WEB ja comprova HTTPS, host, timestamp, nonce, MAC, canal i cos exacte
 | Fitxer | Origen `main` (blob SHA1) | Tractament |
 | --- | --- | --- |
 | `web/inc/Uc107RecoverySignedProtocol.php` | `3b4c45b6fb45566b6b0b4d95d24dd571c9e94169` | Adaptat: validació compartida d'emissió/verificació, sense canviar el MAC ni el format dels missatges |
-| `web/tests/uc107_recovery_hmac_whitespace_no_db.php` | No existia | Nou: regressió offline de canals PORTAL/SECRETARIA i HMAC previsible construït expressament |
+| `web/tests/uc107_recovery_hmac_whitespace_no_db.php` | No existia | Nou: regressió offline de canals PORTAL/SECRETARIA i HMAC previsible construït expressament (15 PASS natius) |
 | `documentacio/04-casos-us/UC-107/README.md` | `c42ceecee9ff67ddca8389da547144e49893ba62` | Índex canònic i rectificació de l'estat postmerge |
 | `documentacio/04-casos-us/UC-107/16-recuperacio-confirmacio-portal-secretaria-2026-10-16.md` | `0f2f670e5380bde32a13ccd84483215cba64f7b4` | Nota SUPERADA PER a la confusió antiga `Moodle.username = WEB.USUARI` |
 | `00-control/01-governanca/DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01.md` | `81623ea0acbea33c711572dfd18741aae2524aa5` | Nota SUPERADA PER: mutex ja cablejat pels cinc escriptors |
@@ -37,7 +37,7 @@ php -n web/tests/uc107_recovery_hmac_whitespace_no_db.php
 
 La regressió comprova els casos de secret de 32 espais, 40 tabuladors, mixt de blancs, secret massa curt/llarg, MAC vàlid amb un secret blanc previsible al **verificador WEB**, canal Secretaria independent, bloqueig de secret blanc de Secretaria, denegació de reutilització d'una credencial entre canals i funcionament positiu HMAC de Moodle/Secretaria, amb identificadors i secrets completament sintètics.
 
-**Estat de les proves:** prova versionada en branca. L'evidència de GitHub de l'edició és revisió estàtica del blob; la bateria final `UC107-FIN-01..17` i MySQL/HTTP/Moodle/SMTP/Redsys/AEAT/E2E continuen **NO EXECUTADES, ajornades expressament**. Sense afirmar CI verd si GitHub Actions mostra fallades amb `steps=[]`.
+**Proves nadiues executades, delimitades:** PHP CLI **8.4.24** amb `php -n` sobre **blobs exactes de GitHub** (`source before=3b4c45b6fb45566b6b0b4d95d24dd571c9e94169`, `source after=48b0a55929bcffecb5571d5e2acbe76fb0e8dc5e`, `test=db6bc0d2ac42c01eb6df38188950e92543c3dabc`). **Abans: FAIL reproduït (exit 255) perquè accepta 32 espais**. **Després: 15 PASS / 0 FAIL (exit 0)**. `php -n -l` del servei i del test: **PASS**. [Evidència JSON de fonts, ordres i límits](../../05-proves-i-evidencies/UC-107/2026-10-17-hmac-blank-key-regression-local.json). La prova no utilitza MySQL, HTTP, Moodle, SMTP, Redsys, secrets reals ni flags. **`UC107-FIN-01..17` i E2E continuen NO EXECUTATS, ajornats expressament.** GitHub Actions no s'ha declarat verda; el workflow dedicat queda preparat.
 
 ## Límits i situació operativa
 
