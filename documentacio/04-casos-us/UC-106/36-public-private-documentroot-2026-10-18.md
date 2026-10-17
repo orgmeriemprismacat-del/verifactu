@@ -10,15 +10,15 @@
 
 Els guards UC-106/33 i UC-106/35 comprovaven que `PRISMA_COURSE_ACCESS_CODE_ROOT` i els PHP inclosos no resolguessin a `intranet-alumne/` o `intranet/`. Però el portal és normalment un **subdirectori del DocumentRoot del mateix host**: un directori PHP germà del portal podia ser públic sense coincidir amb el subarbre guardat. Igualment, un symlink individual podia apuntar a aquest directori germà.
 
-La PR #1141 amplia la comprovació existent a l'**arrel HTTP física del mateix host** (`$_SERVER['DOCUMENT_ROOT']`, amb `realpath()`) tant per al directori de codi com per als fitxers PHP. Un `DOCUMENT_ROOT` configurat però no resoluble retorna **503**, mai ignora silenciosament el control. El PHP continua resolent abans dels `require_once`; no hi ha permissos ni identitats noves. Si `DOCUMENT_ROOT` manca als tests CLI, es manté el guard preexistent del directori del portal/Intranet, però això **no certifica el hosting**. No es poden inferir altres virtual hosts o `Alias` només amb la variable d'aquest host: són verificació d'entorn diferida.
+La PR #1141 amplia la comprovació existent a l'**arrel HTTP física del mateix host** (`$_SERVER['DOCUMENT_ROOT']`, amb `realpath()`) tant per al directori de codi com per als fitxers PHP. Un `DOCUMENT_ROOT` configurat però no resoluble retorna **503**, mai ignora silenciosament el control. El PHP continua resolent abans dels `require_once`. A més, les tres rutes que emeten/mostren l'enllaç (portal i Secretaria) inclouen ara **el target absolut `realpath()` prèviament validat**, en lloc de tornar a resoldre el path configurable entre la comprovació i la inclusió. El context PAY i la ruta V2 ja usen el mateix patró. No hi ha permisos ni identitats noves. Si `DOCUMENT_ROOT` manca als tests CLI, es manté el guard preexistent del directori del portal/Intranet, però això **no certifica el hosting**. No es poden inferir altres virtual hosts o `Alias` només amb la variable d'aquest host: són verificació d'entorn diferida.
 
 | Ruta afectada | Blob candidat revisat | Acció i classificació |
 | --- | --- | --- |
 | `intranet-alumne/inc/Uc106StudentShellAuth.php` | `17f45cc32f2cc88057fadda6230d33c181e8a46a` | **Adaptat en #1141**: shell autenticat; no publica PHP de carpeta germana |
-| `intranet-alumne/pagaments-cursos.php` | `95a5c05b484cffca04a9a5dc347106f4ee5283e5` | **Adaptat en #1141**: pàgina de matrícules; conserva el gate Moodle i import pendent |
-| `intranet-alumne/ajax/cursos/obtenirUrlPagament.php` | `3424c00605d8b22dc626bea7c97bae296e8dab18` | **Adaptat en #1141**: mateix IDPAG i token servidor, cap cobrament nou |
+| `intranet-alumne/pagaments-cursos.php` | `0d0afd260c584334f811b047d9bb6fb17faaa65f` | **Adaptat en #1141**: pàgina de matrícules; conserva el gate Moodle i import pendent |
+| `intranet-alumne/ajax/cursos/obtenirUrlPagament.php` | `c11b1182437579c431d38165b21b0a3f034d2f88` | **Adaptat en #1141**: mateix IDPAG i token servidor, cap cobrament nou |
 | `intranet-alumne/ajax/cursos/contextPagament.php` | `0ad06ce58bbfd38a4c2886c2527fa337649c2e41` | **Adaptat en #1141**: context PAY, inclou target `realpath()` comprovat |
-| `intranet/enllac-pagament-curs.php` | `2a64ae3800622bbe1d25ede7ecdb258e1496f87b` | **Adaptat en #1141**: permís de Secretaria preexistent primer, sense vincular Moodle |
+| `intranet/enllac-pagament-curs.php` | `56c479fb058831120084e3590a27cd8b44b713b2` | **Adaptat en #1141**: permís de Secretaria preexistent primer, sense vincular Moodle |
 | `intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php` | `0f003fee1fd9ca9691475842462d08793372c0dd` | **Adaptat en #1141**, dependència UC-107: POST + sesskey + HMAC, sense token CBC |
 
 Els canvis de procedència original/codi-drive, la matriu de fitxers **ja consolidats** i els reemplaçaments del legacy continuen a [UC-106/35](35-postmerge-recorregut-original-i-guards-2026-10-18.md) i [UC-106/34](34-identificacio-automatica-original-2026-10-17.md). **Cap fitxer de `original/` o `codi-drive/` s'ha editat o desplegat.** El JavaScript històric de producció, amb host PROD fix, **no es promociona sense reconciliació**.
@@ -33,7 +33,7 @@ Els canvis de procedència original/codi-drive, la matriu de fitxers **ja consol
 | `php -n -l` dels dos PHP byte-idèntics | **2 PASS / 0 FAIL** amb PHP 8.4.24 |
 | PHP shell real + fixture local temporal | **7 PASS / 0 FAIL**: root privat, autenticació, 401, directori públic germà, symlink sentinella, docroot invàlid i compatibilitat CLI |
 | Endpoint de confirmació real en subprocessos PHP + fixture Python temporal | **19 PASS / 0 FAIL**: POST vàlid sintètic, 405/403, DocumentRoot invàlid, public sibling i symlink sense execució |
-| Suites natives del repo `uc106_shell_auth_status_no_db.php`, `uc107_private_php_boundary_test.py`, `uc106_portal_entrypoint_boundary_test.py`, `course_payment_secretary_runtime_test.php` | **ACTUALITZADES EN BRANCA, NO EXECUTADES en aquest tall** |
+| Suites natives del repo `uc106_shell_auth_status_no_db.php`, `uc107_private_php_boundary_test.py`, `uc106_portal_entrypoint_boundary_test.py`, `course_payment_secretary_runtime_test.php` i `uc106_portal_entrypoint_private_root_contract_test.cjs` | **ACTUALITZADES EN BRANCA, NO EXECUTADES en aquest tall** |
 | Altres quatre PHP modificats, suites completes de checkout i GitHub Actions del nou HEAD | **NO EXECUTAT / CI NO ACREDITADA** |
 | WEB/MySQL, Moodle de hosting, correu SMTP, PAY/Redsys, SIF/AEAT, navegador i E2E | **NO EXECUTAT, diferit fins a la validació final** |
 
