@@ -105,8 +105,21 @@ try {
 	$numTipusDescompte = new Numero($submittedDiscountType);
 	$numPreuCar = new Numero($_POST['preuCar']);
 	$numPreuDescompte = new Numero($_POST['preuDescompte']);
-	$promocioATrobadaplicada = $_POST['promocioATrobadaplicada'];
-	$promocioAplicada = $_POST['promocioAplicada'];
+	$promocioATrobadaplicada = $_POST['promocioATrobadaplicada'] ?? '';
+	$promocioAplicada = $_POST['promocioAplicada'] ?? '';
+	// Invalid form types fail before any database access or external effect.
+	if (!is_string($promocioAplicada) || !is_string($promocioATrobadaplicada)) {
+		http_response_code(400);
+		echo 'Error: el codi promocional no és vàlid.';
+		return;
+	}
+	// UNIQUE and MEETING are mutually exclusive before any WEB/IDPAG/SMTP side effect.
+	// The authoritative price guard also enforces this deeper in the flow.
+	if (trim($promocioAplicada) !== '' && trim($promocioATrobadaplicada) !== '') {
+		http_response_code(409);
+		echo 'Error: no es poden combinar dos codis promocionals.';
+		return;
+	}
 	$textCodiCurs = new Text($_POST['codiCurs']);
 	$textTitolCurs = new Text($_POST['titolCurs']);
 
@@ -174,10 +187,9 @@ try {
 	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
 	$uc107Scope->assertOwned();
 	if ($uc111NeedsLink) {
-		// Fail before UC107 STARTED/IDPAG/SMTP if the JASOM link cannot roll back.
+		// The JASOM link and dispatch intent must roll back with the WEB enrollment.
+		// Refuse missing/MyISAM infrastructure BEFORE UC107/IDPAG/SMTP.
 		Uc111JasomEnrollmentLink::assertTransactionalTables($connexio->connexio);
-		// The dispatch intent must commit with the JASOM enrollment, never later.
-		// An unprepared generic outbox must refuse enrollment before IDPAG/SMTP.
 		Uc111JasomStageOutbox::assertReady($connexio->connexio);
 	}
 	$uc107Attempt = new Uc107EnrollmentReceipt(
@@ -186,12 +198,11 @@ try {
 	$uc107Replay = $uc107Attempt->begin((string) $keyEncr);
 	if ($uc107Replay !== null) {
 		if ($uc111NeedsLink) {
-			// An old COMMITTED enrollment without a unique canonical link needs
-			// explicit review. Never fabricate a link or a second enrollment.
+			// Old or corrupt JASOM/outbox records require manual reconciliation.
+			// Never mint a second enrollment or silently repair a missing link.
 			Uc111JasomEnrollmentLink::assertReplayLink(
 				$connexio->connexio, $uc107Attempt->enrollmentId()
 			);
-			// Old receipts with a missing/failed staging intent require human review.
 			Uc111JasomStageOutbox::assertReplayQueued(
 				$connexio->connexio, $uc107Attempt->enrollmentId()
 			);
@@ -207,14 +218,14 @@ try {
 	/* ######################################################################### */
 	$datesRealitzacio = $textDates->obtenirText();
 
-	$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL, ID_PREU FROM curs WHERE CURS=? AND ANY=? AND MES=?";
+	$cnsDatesCurs = "SELECT ID_CURS, DATAI, DATAF, HORES, DATA_RESOL, ID_PREU, ESTAT FROM curs WHERE CURS=? AND ANY=? AND MES=?";
 	$stmt=$connexio->prepare($cnsDatesCurs);
 	$stmt->bind_param("sds", $codiCurs, $any, $mes);
 	$codiCurs = $textCodiCurs->obtenirText();
 	$any = $numAny->obtenirNumero();
 	$mes = $textEdicio->obtenirText();
 	$stmt->execute();
-	$stmt->bind_result($datai, $dataf, $hores, $data_resol, $idPreuServidor);
+	$stmt->bind_result($idCursServidor, $datai, $dataf, $hores, $data_resol, $idPreuServidor, $cursEstatServidor);
 	$stmt->fetch();
 	$connexio->closeStmt();
 
@@ -318,11 +329,29 @@ try {
 	require_once __DIR__ . '/../inc/CourseRegistrationDevActivation.php';
 	// UC-020a: if CJ is claimed, verify entitlement even when general pricing is OFF.
 	// The mutex/receipt replay from UC-106/107 are preserved before this check.
+	$uc020dPricingEnabled = CourseRegistrationDevActivation::pricingFromEnvironment();
+	$temporalOffer = false;
+	$temporalPreviewProof = null;
+	$temporalLockedProof = null;
+	$temporalNetAmount = null;
+	$stackedPromotion = false;
+	// A flag rollback must never resurrect the legacy browser-priced coupon.
+	// Keep UC-107's academic lock/receipt and release on a blocked attempt.
+	if (CourseRegistrationDevActivation::promoBlockedByPricingRollback(
+		$uc020dPricingEnabled, $promocioAplicada, $promocioATrobadaplicada
+	)) {
+		http_response_code(409);
+		$uc107Scope->release();
+		$connexio->desconectarBD();
+		echo 'Error: els codis promocionals requereixen validació del preu al servidor.';
+		return;
+	}
 	if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(
-		CourseRegistrationDevActivation::pricingFromEnvironment(),
+		$uc020dPricingEnabled,
 		$tipusDescompte
 	) || $submittedDiscountType === 4) {
-		// UC-019: afiliació USOC requires a server-authoritative enrollment price.
+		// Preserve main UC019: never restore browser-priced affiliation
+		// merely because the broader WEB pricing rollout was disabled.
 		// Authoritative pre-INSERT price: browser values are only compared, never
 		// persisted as the source of truth. Reserve IDPAG only after this passes.
 		require_once __DIR__ . '/../inc/CourseRegistrationPriceGuard.php';
@@ -340,7 +369,19 @@ try {
 		} catch (\Throwable $priceError) {
 			// A SOAP exception is an unavailable verification, not a denial.
 			$reason = $priceError instanceof \RuntimeException ? $priceError->getMessage() : '';
-			$unavailable = !($priceError instanceof \RuntimeException)
+			// A nontransactional or otherwise unqualified WEB engine is an
+			// operational refusal, not a wrong coupon or an eligibility denial.
+			$promotionEngineUnready = in_array($reason, [
+				'COURSE_PROMOTION_ENGINE_READ_FAILED',
+				'COURSE_PROMOTION_REQUIRES_INNODB',
+				'COURSE_PROMOTION_ISOLATION_READ_FAILED',
+				'COURSE_PROMOTION_REQUIRES_REPEATABLE_READ',
+				'COURSE_PROMOTION_COURSE_ENGINE_READ_FAILED',
+				'COURSE_PROMOTION_COURSE_REQUIRES_INNODB',
+				'COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY',
+			], true);
+			$unavailable = $promotionEngineUnready
+				|| !($priceError instanceof \RuntimeException)
 				|| in_array($reason, [
 					'COURSE_CARNET_JOVE_NOT_VERIFIED',
 					'COURSE_CARNET_JOVE_NOT_CONFIGURED',
@@ -353,15 +394,58 @@ try {
 			$uc107Scope->release($priceError);
 			http_response_code($unavailable ? 503 : 409);
 			$connexio->desconectarBD();
-			echo $unavailable
-				? 'Error: la verificació del descompte no està disponible. Torna-ho a provar.'
-				: 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
+			if ($reason === 'COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED') {
+				// The zero-euro academic/fiscal route is not yet approved. A
+				// retry cannot turn this into a valid Redsys payment.
+				echo 'Error: aquesta promoció requereix un circuit de confirmació sense pagament. Contacta amb secretaria.';
+			} elseif ($promotionEngineUnready) {
+				echo 'Error: ara no es pot validar la promoció. Contacta amb secretaria.';
+			} else {
+				echo $unavailable
+					? 'Error: la verificació del descompte no està disponible. Torna-ho a provar.'
+					: 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
+			}
 			return;
 		}
 		$tipusDescompte = $approvedPrice['discount_type'];
 		$preuCar = $approvedPrice['base'];
 		$preuDescompte = $approvedPrice['net'];
 		$promotion = $approvedPrice['promotion'] ?? null;
+		$temporalOffer = $tipusDescompte >= 11 && $tipusDescompte <= 99;
+		$stackedPromotion = $temporalOffer && is_array($promotion);
+		if ($temporalOffer) {
+			// This is an independently gated UC020c WEB commercial source.
+			// A failed preflight precedes IDPAG and every recovery SMTP.
+			if ($tipusCurs === 'S'
+				|| getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') !== '1'
+				|| getenv('WEB_COURSE_TEMPORAL_PROMOTION_ENABLED') !== '1') {
+				throw new RuntimeException('COURSE_TEMPORAL_BRIDGE_UNAVAILABLE');
+			}
+			require_once __DIR__ . '/../inc/CourseTemporalPromotionEnrollment.php';
+			CourseTemporalPromotionEnrollment::assertAvailable($connexio->connexio);
+			$temporalNetAmount = $approvedPrice['temporal_net'] ?? null;
+			if (!is_string($temporalNetAmount)) {
+				throw new RuntimeException('COURSE_TEMPORAL_FIRST_NET_MISSING');
+			}
+			if ($stackedPromotion) {
+				// The remote PAY/SIF flag must be independently qualified;
+				// this flag alone never activates billing on the SIF host.
+				if (($promotion['kind'] ?? '') !== 'UNIQUE'
+					|| ($promotion['acum'] ?? null) !== 1
+					|| !is_array($promotion['stacked_quote'] ?? null)
+					|| getenv('WEB_COURSE_STACKED_PROMOTION_ENABLED') !== '1') {
+					throw new RuntimeException('COURSE_STACKED_BRIDGE_UNAVAILABLE');
+				}
+				require_once __DIR__ . '/../inc/CourseTemporalStackedSnapshotEnrollment.php';
+				CourseTemporalStackedSnapshotEnrollment::assertAvailable($connexio->connexio);
+			}
+			$temporalPreviewProof = CourseTemporalPromotionEnrollment::selectedProof(
+				$connexio->connexio, (int) $idPreuServidor,
+				$textCodiCurs->obtenirText(), (string) $hores,
+				$textEdicio->obtenirText(), (int) $tipusDescompte,
+				$preuCar, $temporalNetAmount
+			);
+		}
 		// WEB and SIF live on different hosts. A price snapshot must not
 		// turn into an unitemized fiscal receipt if SIF is not yet qualified.
 		if (is_array($promotion)
@@ -382,6 +466,10 @@ try {
 		$titolCurs = $textTitolCurs->obtenirText();
 		$pagFrac = $textPagFrac->obtenirText();
 	} else {
+		if ((int) $tipusDescompte >= 11 && (int) $tipusDescompte <= 99) {
+			// Never accept a browser price for a temporal offer in rollback.
+			throw new RuntimeException('COURSE_TEMPORAL_PRICE_GUARD_DISABLED');
+		}
 		// Preserve the previously integrated Alumne PrisMa verification
 		// until full DEV qualification of the new validator is complete.
 		$preuDescompte = $numPreuDescompte->obtenirNumero();
@@ -861,14 +949,13 @@ try {
 	else if ($tipusDescompte==6) $carnetJove = 'Carnet de familia nombrosa';
 	else if ($tipusDescompte==7) $carnetJove = 'Carnet de familia monoparental';
 	$perenne = 'X';
-	if ( $promocioAplicada != '' ) {
-		$codiDescomptePromo = explode('|', $promocioAplicada)[0];
-		if ( explode('|', $promocioAplicada)[2] == 0 ) {
-			$carnetJove .= 'Promoció '.$codiDescomptePromo." del ".explode('|', $promocioAplicada)[1]."%";
+	if (is_array($promotion) && ($promotion['kind'] ?? null) === 'UNIQUE') {
+		// Already checked and frozen during price validation, before any
+		// recovery SMTP or IDPAG. Never recalculate from browser fields.
+		if (!is_string($promotion['observation_note'] ?? null)) {
+			throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
 		}
-		else {
-			$carnetJove .= 'Promoció '.$codiDescomptePromo." de ".explode('|', $promocioAplicada)[2]."€";
-		}
+		$carnetJove .= $promotion['observation_note'];
 	}
 
 	$tipusDesc=$tipusDescompte;
@@ -888,6 +975,35 @@ try {
 	$connexio->beginTransaction();
 	$enrollmentTransactionActive = true;
 	if ($hasPromotion) {
+		// Hold the academic course/edition -> ID_PREU binding until COMMIT.
+		CourseRegistrationPromotionGuard::assertCourseTariffBinding(
+			$connexio->connexio, $promotion, $codiCursBD, (int) $any,
+			$edicioBD, (string) $hores, (string) $cursEstatServidor,
+			(string) $idCursServidor
+		);
+	}
+	if ($temporalOffer) {
+		// The academic mutex and InnoDB transaction are held. Re-select
+		// and lock the originally approved temporal rule; a new winning
+		// offer or a different row must be reconfirmed.
+		$temporalLockedProof = CourseTemporalPromotionEnrollment::selectedProof(
+			$connexio->connexio, (int) $idPreuServidor,
+			$textCodiCurs->obtenirText(), (string) $hores,
+			$textEdicio->obtenirText(), (int) $tipusDescompte,
+			$preuCar, $temporalNetAmount, true
+		);
+		if (!is_array($temporalPreviewProof)
+			|| !hash_equals(
+				(string) ($temporalPreviewProof['rule_fingerprint'] ?? ''),
+				(string) ($temporalLockedProof['rule_fingerprint'] ?? '')
+			)) {
+			throw new RuntimeException('COURSE_TEMPORAL_RECONFIRM');
+		}
+	}
+	if ($hasPromotion) {
+		// Recompute the ACUM=1 quote against the locked DB code row and
+		// run conditional USED=1 with exact fingerprint and ACUM in the
+		// SAME transaction as both upcoming immutable snapshots.
 		CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
 	}
 	$uc107Scope->assertOwned();
@@ -912,7 +1028,23 @@ try {
 	}
 	$stmt->fetch();
 	$connexio->closeStmt();
-	if ($hasPromotion) {
+	if ($stackedPromotion) {
+		// The approved 100 -> 80 -> 72 quote is one commercial decision:
+		// the first and second snapshots must commit or roll back together.
+		$row = CourseTemporalStackedEvidence::freeze(
+			$temporalLockedProof, $promotion['stacked_quote'],
+			$promotion['row_fingerprint'], (int) $idInserit, (int) $idPag
+		);
+		CourseTemporalStackedSnapshotEnrollment::insertPair(
+			$connexio->connexio, $temporalLockedProof, $row,
+			(int) $idInserit, (int) $idPag
+		);
+	} elseif ($temporalOffer) {
+		CourseTemporalPromotionEnrollment::insertSnapshot(
+			$connexio->connexio, $temporalLockedProof,
+			(int) $idInserit, (int) $idPag, $preuCar, $temporalNetAmount
+		);
+	} elseif ($hasPromotion) {
 		CourseRegistrationPromotionGuard::insertPriceSnapshot(
 			$connexio->connexio, $promotion, (int) $idInserit, (int) $idPag,
 			$preuCar, $preuDescompte
@@ -939,13 +1071,11 @@ try {
 		if ($codiCursBD !== 'JASOM' || $novell !== 1) {
 			throw new RuntimeException('UC111_JASOM_LINK_CONTEXT_CHANGED');
 		}
-		// Same WEB transaction as inscripcions, price snapshots and UC107 receipt.
-		// Any failure reaches the existing rollback/uncertain-commit recovery.
+		// The existing UC-020 price/temporal/stacked and UC-019 snapshots
+		// have already been frozen within this same WEB transaction.
 		Uc111JasomEnrollmentLink::insertPending(
 			$connexio->connexio, (int) $idInserit
 		);
-		// SAME InnoDB transaction: no network, no fiscal or personal snapshot.
-		// PAY consumes only after COMMIT using authoritative identity/pricing.
 		Uc111JasomStageOutbox::enqueue(
 			$connexio->connexio, (int) $idInserit, (int) $idPag
 		);
@@ -957,7 +1087,6 @@ try {
 	$enrollmentTransactionActive = false;
 	$uc107Scope->confirmPersisted((int) $idInserit);
 	// reserveIdPag() ja ha alliberat el lock després de persistir la reserva.
-
 
 
 	$nomFromHead = $nameUser;

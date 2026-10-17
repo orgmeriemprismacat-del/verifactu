@@ -1,0 +1,21 @@
+-- UC-116 additive preparation only. DO NOT execute without separate approval.
+-- No document bytes, personal names, diagnoses, secrets, or URLs.
+CREATE TABLE IF NOT EXISTS discount_documentary_projection (
+    REQUEST_ID VARCHAR(120) NOT NULL PRIMARY KEY,
+    UUID_VALIDATION CHAR(36) NOT NULL,
+    ID_INSC BIGINT NOT NULL,
+    IDPAG BIGINT NOT NULL,
+    ORIGINAL_TYPE SMALLINT NOT NULL,
+    ORIGINAL_AMOUNT DECIMAL(12,2) NOT NULL,
+    DECISION VARCHAR(20) NOT NULL,
+    TARGET_TYPE SMALLINT NOT NULL,
+    BASE_AMOUNT DECIMAL(12,2) NOT NULL,
+    TARGET_AMOUNT DECIMAL(12,2) NOT NULL,
+    STATE VARCHAR(40) NOT NULL,
+    CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_uc116_documentary_enrollment (ID_INSC),
+    KEY idx_uc116_documentary_state (STATE,CREATED_AT),
+    CONSTRAINT chk_uc116_documentary_decision CHECK (DECISION IN ('APPROVED','REJECTED')),
+    CONSTRAINT chk_uc116_documentary_state CHECK (STATE IN ('APPLIED','AWAITING_RECONFIRMATION')),
+    CONSTRAINT chk_uc116_documentary_target CHECK (TARGET_TYPE IN (0,1,5,6,7,8))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,59 @@
+{
+  "kind": "UC107-23-METADATA-FETCH-EOF-ERROR",
+  "review_date": "2026-10-17",
+  "baseline": {
+    "main": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+    "source_blob": "67767c07973ffa975147d3d8e9e3711860616b46"
+  },
+  "candidate": {
+    "branch": "fix/uc107-inno-db-metadata-fetch-failclosed-20261017",
+    "source_blob": "b8c109e52c3cbae7d40be456da94e757b2958f58",
+    "test_blob": "b6071b20e1050c81ba37c0237f2ffdcf9f3ddf7c",
+    "source": "web/inc/Uc107ConfirmationRecovery.php",
+    "test": "web/tests/uc107_recovery_engine_fetch_failclosed_offline_test.php"
+  },
+  "local_experiment": {
+    "runtime": "PHP 8.4.24 -n",
+    "harness": "local isolated model of the changed method body (NOT a GitHub blob, not the complete source class)",
+    "sha256": "55a7fefc1447c98c1169404f1449e3411aaa4d9840d9b9cf2958335c3f33e993",
+    "original_while": "while ($stmt->fetch() === true), no final result check",
+    "baseline_expected_rejection": "FAIL observed; exit 255, unexpectedly accepted a secretarial metadata fetch error after all rows",
+    "modified_while": "while (($fetched = $stmt->fetch()) === true), reject $fetched !== null",
+    "candidate_execution": {
+      "checks": 11,
+      "passed": 11,
+      "failed": 0,
+      "php_lint": "PASS"
+    },
+    "scenario_coverage": [
+      "secretary normal EOF",
+      "portal normal EOF",
+      "secretary error after all rows",
+      "portal error after all rows",
+      "partial metadata failure",
+      "MyISAM Moodle binding",
+      "portal missing binding",
+      "Secretary independent without Moodle binding",
+      "statement closes on read errors"
+    ]
+  },
+  "native_github_test": {
+    "state": "COMMITTED / PREPARED, NOT EXECUTED ON A COMPLETE CHECKOUT",
+    "purpose": "invoke the actual private class guard by reflection using a synthetic mysqli model, and assert no transaction/audit on uncertain metadata; portal no-token on failed fetch and null-engine rejection",
+    "ci": "not accredited"
+  },
+  "deferred": {
+    "UC107_FIN_cases": 17,
+    "executed": 0,
+    "real_mysql": false,
+    "real_http": false,
+    "real_moodle": false,
+    "real_smtp": false,
+    "redsys": false,
+    "aeat": false,
+    "deploy": false,
+    "ddl": false,
+    "flags": false
+  },
+  "status": "PATCH_IN_BRANCH_NO_GO"
+}

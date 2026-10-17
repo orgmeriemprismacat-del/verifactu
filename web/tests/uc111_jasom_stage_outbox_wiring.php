@@ -49,4 +49,11 @@ uc111AssertOrder(str_contains($writer, "CourseRegistrationPromotionGuard::insert
 uc111AssertOrder(str_contains($writer, "Uc107EnrollmentWriteScope::acquire("));
 uc111AssertOrder(!str_contains($writer, 'INSERT INTO recent_titulat'));
 uc111AssertOrder(!str_contains($writer, 'SifNoviceEnrollmentStageClient'));
+// New main includes stacked/temporal offers, never overwrite them in UC111.
+uc111AssertOrder(str_contains($writer, "CourseRegistrationPromotionGuard::assertCourseTariffBinding("));
+uc111AssertOrder(str_contains($writer, "CourseTemporalStackedEvidence::freeze("));
+uc111AssertOrder(str_contains($writer, "CourseTemporalStackedSnapshotEnrollment::insertPair("));
+uc111AssertOrder(str_contains($writer, "CourseTemporalPromotionEnrollment::insertSnapshot("));
+uc111AssertOrder(strpos($writer, "CourseTemporalStackedSnapshotEnrollment::insertPair(") < $positions['novice_link']);
+uc111AssertOrder(strpos($writer, "Uc019AffiliateEnrollmentPriceFreeze::freeze(") < $positions['novice_link']);
 echo "UC111 staging outbox writer contract: {$passed} PASS / 0 FAIL; static only.\n";
