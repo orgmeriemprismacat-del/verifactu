@@ -91,7 +91,7 @@ jobs:
           php -l sif/tests/run-uc117-canonical-gift-fixture-no-db.php
           php -l sif/tests/run-uc117-gift-integration-mysql.php
           php -l sif/tests/run-uc117-gift-mysql-gate-no-db.php
-          php -l sif/tests/run-uc117-gift-issue-pure-no-db.php"
+          php -l sif/tests/run-uc117-gift-issue-pure-no-db.php
       - name: Run real service and real CLI with synthetic PDO
         shell: bash
         run: |
