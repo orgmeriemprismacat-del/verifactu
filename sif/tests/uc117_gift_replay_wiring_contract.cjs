@@ -14,9 +14,11 @@ const proof = read('sif/src/Domain/CommercialEntitlementReplayEvidence.php');
 const tests = [
   ['GIFT repository imports the pure replay proof', repo.includes('use Prisma\\Sif\\Domain\\CommercialEntitlementReplayEvidence;')],
   ['reservation validates the event before reusing it', /if \(\$status === 'RESERVED'\)[\s\S]*?CommercialEntitlementReplayEvidence::assertReserved\([\s\S]*?return \['status' => 'RESERVED', 'reused' => true\]/.test(repo)],
+  ['release retry validates original event and reason', repo.includes("in_array($status, ['ACTIVE', 'EXPIRED'], true)") && repo.includes('CommercialEntitlementReplayEvidence::assertReleased(') && repo.includes("return ['status' => $status, 'reused' => true]")],
   ['consumption replay delegates to immutable event check', /if \(\$status === 'CONSUMED'\)[\s\S]*?\$this->assertConsumedReplay\([\s\S]*?'reused' => true/.test(repo)],
   ['repository method performs strict type-specific proof', /public function assertConsumedReplay\([\s\S]*?\$this->assertGift\(\$entitlement\)[\s\S]*?findEquivalentEvent\([\s\S]*?CommercialEntitlementReplayEvidence::assertConsumed\(/.test(repo)],
   ['redemption service checks proof before origin', service.indexOf('$this->entitlements->assertConsumedReplay(') >= 0 && service.indexOf('$this->entitlements->assertConsumedReplay(') < service.indexOf('$origin = $this->loadPaidGiftOrigin($db, $entitlement);', service.indexOf("if (strtoupper((string) $entitlement['STATUS']) === 'CONSUMED')"))],
+  ['release proof validates reason and clears reserved-at', proof.includes("$event['REASON_CODE']") && proof.includes("$entitlement['RESERVED_AT']")],
   ['event proof requires causation key', proof.includes('hash_equals($causationId')],
   ['event proof requires successful event', proof.includes("($event['RESULT'] ?? '')") && proof.includes("'SUCCESS'")],
   ['event proof validates consumed timestamp and operation', proof.includes("$entitlement['CONSUMED_AT']") && proof.includes("$event['UUID_OPERATION']")],
