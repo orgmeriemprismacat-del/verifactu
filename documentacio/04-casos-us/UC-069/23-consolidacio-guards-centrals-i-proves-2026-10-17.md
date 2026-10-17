@@ -1,5 +1,16 @@
 # UC-069 · Reconciliació selectiva #1067 + #1073: emissor central, EXEMPT/E1 i preflight
 
+## Tercer increment — cobertura de consentiment tipat en la regressió composta
+
+El runner de SIF `run-uc069-v1-v2-declarations-no-db.php`, portat de #1067, s'ha ampliat en aquesta branca: **blob nou `75586630d70cbb252308be1785df0e775583e547`**, de **12 a 15 casos definits**. Les tres assertions addicionals comproven que:
+1. una preview V2, encara que contingui dades fiscals, **no** genera `confirmed_fiscal_snapshot` en el context d'emissió;
+2. una confirmació V2 amb booleà literal `true` **sí** el propaga fins al servei de domini, mantenint el fingerprint verificat;
+3. una acceptació textual `'true'` falla amb 422 i no arriba al servei.
+
+Això protegeix expressament la combinació de l'anti-downgrade de #1067 amb la propagació de context de #1073. No incrementa el recompte de PASS: execució real del runner compost **NO EXECUTADA** en un checkout complet.
+
+---
+
 ## Segon increment — V1 fiscal signat només consultiu al receptor SIF
 
 **Fita demostrada per diff entre candidates:** `#1067@396b391e39fa82984986ee615c519d1cbc9733b1` tenia una barrera V1 estricta al `InvoiceBeforePaymentHttpInputValidator::normalize`: V1 podia mostrar una preview de **província sola i observacions**, però cap dels quatre camps d'identitat nous `billing_country`, `billing_id_type`, `billing_id_country` o `billing_document`. En canvi, `#1073@e9503f1bd8682a1260df65f8f9222e205f72ab86` només rebutjava V1 si hi havia `billing_document`, deixant passar un país o tipus que un client vell podria no haver signat.
