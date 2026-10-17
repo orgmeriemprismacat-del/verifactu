@@ -41,8 +41,6 @@ copy($root.'/web/CourseCheckoutToken.php',$otherPublic.'/CourseCheckoutToken.php
 $pass=0;
 try {
  foreach([
-
-
   [[],[$base],true],
   [['FIXTURE_PERMISSION'=>'0'],[$base],false],
   [['FIXTURE_METHOD'=>'POST'],[$base],false],
@@ -63,7 +61,7 @@ try {
  $publicTrap=$otherPublic.'/inc/public-target.php';
  $sentinel=$temp.'/secretary-public-code-executed';
  file_put_contents($publicTrap, '<?php file_put_contents('
-     .var_export($sentinel,true).", 'EXECUTED');\\n");
+     .var_export($sentinel,true).", 'EXECUTED');\n");
  rename($privateHelper,$privateHelper.'.off');
  if(!symlink($publicTrap,$privateHelper))throw new RuntimeException('Symlink fixture');
  $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/run.php'],
