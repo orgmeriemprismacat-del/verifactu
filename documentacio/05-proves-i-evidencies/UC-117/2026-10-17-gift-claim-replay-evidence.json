@@ -1,0 +1,138 @@
+{
+  "case_use": "UC-117",
+  "scope": "GIFT same-holder CLAIM replay only; validates original event + code hash + holder fingerprint",
+  "baseline_main": "ecaa987c6ee7a8b7fef177315af3bf7335e78b36",
+  "branch": "audit/uc-117-baseline-2026-10-16",
+  "blobs": {
+    "sif/src/Domain/CommercialEntitlementReplayEvidence.php": "7e2612097f19eda8c7caecf934b39c54247b09c1",
+    "sif/src/Repository/CommercialEntitlementRepository.php": "27e99ece286defecc7530f65b82e3a86f0168bea",
+    "sif/tests/run-uc117-gift-replay-evidence-no-db.php": "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093",
+    "sif/tests/run-uc117-gift-replay-wiring-no-db.php": "2eeed50afbfe99a174fbd32df9ce4b2fd5a660b6",
+    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "90f03a31ec16910ae6a648c734d0e93ea725a197",
+    "sif/src/Service/CommercialEntitlementLifecycleAudit.php": "794061c67218b6a56877cc7aed18345a8076c17e",
+    "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php": "fdfc3902b4a008ce3fdc0ebb7af30feb03587fab"
+  },
+  "results": [
+    {
+      "kind": "PHP 8.4.24 pure helper and exact test",
+      "command": "php sif/tests/run-uc117-gift-replay-evidence-no-db.php",
+      "checks": 45,
+      "passed": 45,
+      "failed": 0,
+      "status": "PASS",
+      "environment": "local, no database"
+    },
+    {
+      "kind": "PHP 8.4.24 lint",
+      "command": "php -l <helper and pure test>",
+      "checks": 2,
+      "passed": 2,
+      "status": "PASS"
+    },
+    {
+      "kind": "JavaScript static contract evaluated directly on fetched GitHub source",
+      "checks": 16,
+      "passed": 16,
+      "status": "PASS_STATIC",
+      "caveat": "Not the native Node CJS checkout runner"
+    },
+    {
+      "kind": "PHP 8.4.24 entitlement audit with PDO double",
+      "command": "php sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php",
+      "checks": 17,
+      "passed": 17,
+      "failed": 0,
+      "status": "PASS",
+      "new_check": "gift_claimed_without_claim_event",
+      "database": false
+    }
+  ],
+  "not_executed": [
+    "Native PHP PDO wiring test on complete repository checkout",
+    "MySQL 8/InnoDB concurrency",
+    "Historical GIFT reconciliation",
+    "Native Node CJS on complete checkout",
+    "WEB/PAY/SIF payment and invoice E2E",
+    "SMTP, PDF/QR, AEAT, DEV/PRE hosting",
+    "Full PDO fake replay duplicate path with actual PHP repository (test versioned but not run here)"
+  ],
+  "guarantees": [
+    "Same-holder CLAIM replay requires exact CODE_HASH",
+    "Original CLAIM/SUCCESS event for same UUID and CAUSATION_ID",
+    "CLAIM source status and destination must match ISSUED/ACTIVE",
+    "Existing CLAIM change JSON proves unclaimed previous holder and hashed canonical holder",
+    "No new mutation on replay path",
+    "No silent historical event repairs",
+    "No change to UNIQUE or MEETING coupon policy",
+    "Read-only aggregate count flags legacy claimed GIFT missing CLAIM event for manual reconciliation",
+    "Two events for the same entitlement/action/causation fail closed instead of reusing a random latest event"
+  ],
+  "configuration_changed": false,
+  "merge": false,
+  "ddl": false,
+  "flags": false,
+  "deployed": false,
+  "uc_complete": false,
+  "reexecution": {
+    "date": "2026-10-17",
+    "local_php": "8.4.24",
+    "suites": [
+      {
+        "name": "GIFT immutable replay",
+        "checks": 45,
+        "pass": 45
+      },
+      {
+        "name": "GIFT transaction/expiry",
+        "checks": 13,
+        "pass": 13
+      },
+      {
+        "name": "SIF entitlement read-only audit",
+        "checks": 17,
+        "pass": 17
+      },
+      {
+        "name": "CLI synthetic boundary",
+        "checks": 7,
+        "pass": 7
+      }
+    ],
+    "total_pass": 82,
+    "php_lint_pass": 7,
+    "php_lint_fail": 0,
+    "verified_git_blobs": [
+      "7e2612097f19eda8c7caecf934b39c54247b09c1",
+      "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093",
+      "794061c67218b6a56877cc7aed18345a8076c17e",
+      "fdfc3902b4a008ce3fdc0ebb7af30feb03587fab"
+    ],
+    "limits": "Pure PHP and simulated PDO/CLI, not live MySQL or complete checkout wiring",
+    "extra_static": {
+      "checks": 16,
+      "passed": 16,
+      "source": "Current GitHub GIFT repository/proof/service source",
+      "native_node_checkout": false
+    }
+  },
+  "ci": {
+    "status": "FAILURE_BUT_NO_STEPS_VERIFIABLE",
+    "workflow": "UC-117 entitlement ledger read-only offline",
+    "run_id": 38987622056,
+    "jobs": [
+      {
+        "id": 117262651058,
+        "php": "8.2",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 117262651275,
+        "php": "8.4",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "interpretation": "No steps were returned; do not treat the workflow status as an executed PHP test failure, nor as CI PASS."
+  }
+}

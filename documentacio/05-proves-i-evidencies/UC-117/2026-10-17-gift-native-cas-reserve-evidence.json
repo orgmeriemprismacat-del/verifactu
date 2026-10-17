@@ -1,0 +1,99 @@
+{
+  "uc": "UC-117",
+  "date": "2026-10-17",
+  "baseline_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "git_branch": "audit/uc-117-baseline-2026-10-16",
+  "scope": "Type-specific GIFT only: canonical-code CAS, transaction-aware locked lookups, matching immutable reservation evidence before consuming",
+  "blob_refs": {
+    "sif/src/Repository/CommercialEntitlementRepository.php": "c274a69a48b9ecbf22c983adf63d64b73477c96f",
+    "sif/tests/run-uc117-gift-claim-cas-no-db.php": "7c0524f1bb59bb63682ed4870b8f671b17744c1d",
+    "sif/tests/run-uc117-gift-reservation-proof-no-db.php": "5dca1208b55423391a53332267004df125c7e155",
+    "sif/tests/run-uc117-gift-replay-wiring-no-db.php": "6ceab081f0f2464bde277a921e99fee7571ce6d0",
+    "sif/tests/uc117_gift_transition_wiring_contract.cjs": "a9990aa4cf878a09db3d09e8902896f8eaf6e2ef",
+    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "bb79cfe0ecdfde6c7e5c535aa8497d54996f45f6",
+    ".github/workflows/uc117-entitlement-ledger-offline.yml": "f00df912a47581e38e5bf9e4e156dcd27e140af6"
+  },
+  "actual_executions": [
+    {
+      "command": "php sif/tests/run-uc117-gift-claim-cas-no-db.php",
+      "status": "PASS",
+      "passed": 19,
+      "failed": 0,
+      "mode": "Actual repository and guards with strict in-memory PDO protocol; no real DB"
+    },
+    {
+      "command": "php sif/tests/run-uc117-gift-reservation-proof-no-db.php",
+      "status": "PASS",
+      "passed": 26,
+      "failed": 0,
+      "mode": "Actual repository and RESERVE event checks with strict in-memory PDO protocol; no real DB"
+    },
+    {
+      "command": "php -l <5 source dependencies and 2 exact tests>",
+      "status": "PASS",
+      "passed": 7,
+      "failed": 0
+    },
+    {
+      "command": "git hash-object <repo/test1/test2>",
+      "status": "MATCH",
+      "passed": 3,
+      "failed": 0
+    }
+  ],
+  "passed_native_php_assertions": 45,
+  "verifications": [
+    "CLAIM canonical CODE_HASH and GIFT type CAS",
+    "Active transaction before SELECT FOR UPDATE",
+    "Unblocked preview lookup allowed",
+    "RESERVE/SUCCESS event with same causation before CONSUME",
+    "Duplicate/failed/missing RESERVE rejected with no SQL writes",
+    "Expired GIFT rejected",
+    "Failed UPDATE never appends consumption event",
+    "Successful consume appends correct operation+cause"
+  ],
+  "not_executed": [
+    "Actual MySQL 8 and concurrent sessions",
+    "SIF full integration suite with real DB",
+    "Full GIFT service+repo subprocess runner on whole checkout",
+    "Production/dev/preproduction hosting",
+    "HTTP/SMTP/Redsys/PDF/AEAT",
+    "Full UC-117 commercial lifecycle tests"
+  ],
+  "policy": {
+    "unpaid_enrollment_auto_expiry": false,
+    "release_unique_coupon_after_payment_failure": false,
+    "merge": false,
+    "deploy": false,
+    "ddl": false,
+    "flags_change": false
+  },
+  "status": {
+    "code": "BRANCH_ONLY",
+    "tests": "OFFLINE_PHP_PASS",
+    "database": "NO_EXECUTAT",
+    "ci": "NO_VERIFICADA",
+    "uc117": "PARCIAL_NO_GO"
+  },
+  "ci": {
+    "workflow": "UC-117 entitlement ledger read-only offline",
+    "run_id": 38993524034,
+    "head_sha": "0490ab39189c69ba7b1784b506d7a3131d8f38a1",
+    "status": "COMPLETED_FAILURE_NO_JOB_STEPS",
+    "jobs": [
+      {
+        "id": 117280859580,
+        "php": "8.4",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 117280859665,
+        "php": "8.2",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "explanation": "GitHub runner jobs report failure without visible steps; no assertion-level failure or successful CI execution can be claimed. Actual PHP local results remain separate."
+  }
+}

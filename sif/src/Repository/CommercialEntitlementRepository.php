@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Domain\CommercialEntitlementReplayEvidence;
+use Prisma\Sif\Domain\GiftEntitlementTransitionGuard;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 
@@ -32,6 +34,10 @@ final class CommercialEntitlementRepository
 
         $sql = 'SELECT * FROM commercial_entitlement WHERE CODE_HASH = ?';
         if ($forUpdate) {
+            // In autocommit mode MySQL releases this row lock immediately.
+            // Never let a consumer mistake an unlocked lookup for a
+            // transactional claim/consume serialization point.
+            GiftEntitlementTransitionGuard::requireTransaction($db);
             $sql .= ' FOR UPDATE';
         }
 
@@ -61,6 +67,13 @@ final class CommercialEntitlementRepository
 
         $current = trim((string) ($entitlement['HOLDER_PARTY_KEY'] ?? ''));
         if ($current === $canonicalPartyKey) {
+            // A holder is claimed once for the life of the GIFT, but a new
+            // enrollment after an authorized RELEASE may have a NEW request
+            // idempotency key. Prove the original, unique CLAIM event rather
+            // than falsely tying holder ownership to a future reservation.
+            $this->assertClaimedHolder(
+                $db, $entitlement, $codeHash, $canonicalPartyKey
+            );
             return [
                 'holder_party_key' => $canonicalPartyKey,
                 'reused' => true,
@@ -68,6 +81,13 @@ final class CommercialEntitlementRepository
         }
 
         $expectedUnclaimed = self::unclaimedGiftHolderKey($codeHash);
+        $canonicalCodeHash = strtolower(trim($codeHash));
+        // A stale or mismatched entitlement snapshot must not claim a gift
+        // with a different immutable code, even when its legacy holder key
+        // happens to match. This is separate from holder authorization.
+        if (!hash_equals($canonicalCodeHash, strtolower((string) ($entitlement['CODE_HASH'] ?? '')))) {
+            throw SifException::conflict('Gift entitlement code changed before claim');
+        }
         $status = strtoupper((string) ($entitlement['STATUS'] ?? ''));
         if ($current !== $expectedUnclaimed
             || !in_array($status, ['ISSUED', 'ACTIVE'], true)
@@ -77,18 +97,27 @@ final class CommercialEntitlementRepository
             );
         }
 
+        // CLAIM and its event must commit atomically; expired gifts cannot
+        // acquire a new holder.
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        GiftEntitlementTransitionGuard::requireUnexpired($entitlement, $now);
         $statement = $db->prepare(
             'UPDATE commercial_entitlement
              SET HOLDER_PARTY_KEY = ?
              WHERE UUID_ENTITLEMENT = ?
                AND HOLDER_PARTY_KEY = ?
-               AND STATUS = ?'
+               AND STATUS = ?
+               AND CODE_HASH = ?
+               AND ENTITLEMENT_TYPE = ?
+               AND (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())'
         );
         $statement->execute([
             $canonicalPartyKey,
             (string) $entitlement['UUID_ENTITLEMENT'],
             $expectedUnclaimed,
             $status,
+            $canonicalCodeHash,
+            'GIFT',
         ]);
         if ($statement->rowCount() !== 1) {
             throw SifException::conflict('Gift holder changed concurrently');
@@ -120,6 +149,43 @@ final class CommercialEntitlementRepository
         ];
     }
 
+    /**
+     * Revalidation of an existing claimed GIFT holder. An original successful
+     * CLAIM is unique per gift, but future reservations/requests need not
+     * share the original claim CAUSATION_ID. No state transition is made.
+     */
+    public function assertClaimedHolder(
+        \PDO $db,
+        array $entitlement,
+        string $codeHash,
+        string $canonicalPartyKey
+    ): void {
+        $this->assertGift($entitlement);
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        $uuid = trim((string) ($entitlement['UUID_ENTITLEMENT'] ?? ''));
+        if ($uuid === '') {
+            throw SifException::conflict('GIFT_CLAIM_UUID_MISSING');
+        }
+        $stmt = $db->prepare(
+            "SELECT * FROM commercial_entitlement_event
+             WHERE UUID_ENTITLEMENT = ? AND ACTION = 'CLAIM'
+             ORDER BY RECORDED_AT DESC LIMIT 2 FOR UPDATE"
+        );
+        $stmt->execute([$uuid]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1) {
+            throw SifException::conflict('GIFT_CLAIM_EVIDENCE_NOT_UNIQUE');
+        }
+        $event = $rows[0];
+        $originalCause = trim((string) ($event['CAUSATION_ID'] ?? ''));
+        if ($originalCause === '') {
+            throw SifException::conflict('GIFT_CLAIM_CAUSATION_MISSING');
+        }
+        CommercialEntitlementReplayEvidence::assertClaimed(
+            $entitlement, $event, $codeHash, $canonicalPartyKey, $originalCause
+        );
+    }
+
     public function reserve(
         \PDO $db,
         array $entitlement,
@@ -133,21 +199,24 @@ final class CommercialEntitlementRepository
 
         if ($status === 'RESERVED') {
             $event = $this->findEquivalentEvent($db, (string) $entitlement['UUID_ENTITLEMENT'], 'RESERVE', $idempotencyKey);
-            if ($event !== null) {
-                return ['status' => 'RESERVED', 'reused' => true];
-            }
-            throw SifException::conflict('Gift entitlement is already reserved');
+            // An event with the same key is not automatically a successful
+            // reservation; it must prove the committed transition.
+            CommercialEntitlementReplayEvidence::assertReserved($entitlement, $event, $idempotencyKey);
+            return ['status' => 'RESERVED', 'reused' => true];
         }
 
         if (!in_array($status, ['ISSUED', 'ACTIVE'], true)) {
             throw SifException::conflict('Gift entitlement cannot be reserved from current status');
         }
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        GiftEntitlementTransitionGuard::requireUnexpired($entitlement, $now);
 
         $at = $this->utc($now);
         $stmt = $db->prepare(
             "UPDATE commercial_entitlement
              SET STATUS = 'RESERVED', RESERVED_AT = ?
-             WHERE UUID_ENTITLEMENT = ? AND STATUS = ?"
+             WHERE UUID_ENTITLEMENT = ? AND STATUS = ?
+               AND (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())"
         );
         $stmt->execute([$at, $entitlement['UUID_ENTITLEMENT'], $status]);
         if ($stmt->rowCount() !== 1) {
@@ -187,10 +256,10 @@ final class CommercialEntitlementRepository
 
         if ($status === 'CONSUMED') {
             if ((string) ($entitlement['CONSUMED_UUID_OPERATION'] ?? '') === $uuidOperation) {
-                $event = $this->findEquivalentEvent($db, $uuidEntitlement, 'CONSUME', $idempotencyKey);
+                $this->assertConsumedReplay($db, $entitlement, $uuidOperation, $idempotencyKey);
                 return [
                     'status' => 'CONSUMED',
-                    'reused' => $event !== null,
+                    'reused' => true,
                     'uuid_operation' => $uuidOperation,
                 ];
             }
@@ -200,12 +269,29 @@ final class CommercialEntitlementRepository
         if ($status !== 'RESERVED') {
             throw SifException::conflict('Gift entitlement must be reserved before consumption');
         }
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        // CONSUME is tied to the same staged redemption command that
+        // RESERVED this gift. Status alone would let another operation
+        // consume somebody else's reservation.
+        $reserveEvent = $this->findEquivalentEvent(
+            $db,
+            $uuidEntitlement,
+            'RESERVE',
+            $idempotencyKey
+        );
+        CommercialEntitlementReplayEvidence::assertReserved(
+            $entitlement,
+            $reserveEvent,
+            $idempotencyKey
+        );
+        GiftEntitlementTransitionGuard::requireUnexpired($entitlement, $now);
 
         $at = $this->utc($now);
         $stmt = $db->prepare(
             "UPDATE commercial_entitlement
              SET STATUS = 'CONSUMED', CONSUMED_UUID_OPERATION = ?, CONSUMED_AT = ?
-             WHERE UUID_ENTITLEMENT = ? AND STATUS = 'RESERVED'"
+             WHERE UUID_ENTITLEMENT = ? AND STATUS = 'RESERVED'
+               AND (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())"
         );
         $stmt->execute([$uuidOperation, $at, $uuidEntitlement]);
         if ($stmt->rowCount() !== 1) {
@@ -230,6 +316,96 @@ final class CommercialEntitlementRepository
         return ['status' => 'CONSUMED', 'reused' => false, 'uuid_operation' => $uuidOperation];
     }
 
+    /**
+     * Prove an already consumed GIFT really has the matching successful
+     * immutable CONSUME event. Called by the live redemption replay path
+     * under its existing entitlement row lock and SIF transaction.
+     * Never creates, consumes, releases or repairs a right.
+     */
+    public function assertConsumedReplay(
+        \PDO $db,
+        array $entitlement,
+        string $uuidOperation,
+        string $idempotencyKey
+    ): void {
+        $this->assertGift($entitlement);
+        $event = $this->findEquivalentEvent(
+            $db,
+            (string) ($entitlement['UUID_ENTITLEMENT'] ?? ''),
+            'CONSUME',
+            $idempotencyKey
+        );
+        CommercialEntitlementReplayEvidence::assertConsumed(
+            $entitlement,
+            $event,
+            $uuidOperation,
+            $idempotencyKey
+        );
+    }
+
+    /**
+     * UC-018/UC-117: revalidate a previously consumed GIFT when a caller
+     * retries the SAME destination with a new request idempotency key.
+     *
+     * The caller key is not the historical event's CAUSATION_ID; do not
+     * rewrite or synthesize that cause. Instead prove the unique committed
+     * CONSUME event and its original RESERVE under the existing SIF row lock.
+     * This method never mutates, releases or issues a gift.
+     */
+    public function assertCommittedConsumption(
+        \PDO $db,
+        array $entitlement,
+        string $uuidOperation
+    ): void {
+        $this->assertGift($entitlement);
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        $uuidEntitlement = trim((string) ($entitlement['UUID_ENTITLEMENT'] ?? ''));
+        if ($uuidEntitlement === ''
+            || $uuidOperation === ''
+            || strtoupper((string) ($entitlement['STATUS'] ?? '')) !== 'CONSUMED'
+            || (string) ($entitlement['CONSUMED_UUID_OPERATION'] ?? '') !== $uuidOperation
+        ) {
+            throw SifException::conflict('GIFT_CONSUMED_DESTINATION_MISMATCH');
+        }
+
+        // Read at most two candidate records: two means ambiguous historical
+        // evidence, even if only one reports SUCCESS.
+        $stmt = $db->prepare(
+            "SELECT * FROM commercial_entitlement_event
+             WHERE UUID_ENTITLEMENT = ? AND ACTION = 'CONSUME'
+               AND UUID_OPERATION = ?
+             ORDER BY RECORDED_AT DESC LIMIT 2 FOR UPDATE"
+        );
+        $stmt->execute([$uuidEntitlement, $uuidOperation]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1) {
+            throw SifException::conflict('GIFT_CONSUMPTION_EVIDENCE_NOT_UNIQUE');
+        }
+
+        $consume = $rows[0];
+        $originalCause = trim((string) ($consume['CAUSATION_ID'] ?? ''));
+        if ($originalCause === '') {
+            throw SifException::conflict('GIFT_CONSUMPTION_CAUSATION_MISSING');
+        }
+        CommercialEntitlementReplayEvidence::assertConsumed(
+            $entitlement,
+            $consume,
+            $uuidOperation,
+            $originalCause
+        );
+
+        // Prove the same immutable command actually RESERVED this gift first.
+        // Later replays must never create a synthetic reservation event.
+        $reserve = $this->findEquivalentEvent(
+            $db, $uuidEntitlement, 'RESERVE', $originalCause
+        );
+        $reservedSnapshot = $entitlement;
+        $reservedSnapshot['STATUS'] = 'RESERVED';
+        CommercialEntitlementReplayEvidence::assertReserved(
+            $reservedSnapshot, $reserve, $originalCause
+        );
+    }
+
     public function release(
         \PDO $db,
         array $entitlement,
@@ -241,9 +417,29 @@ final class CommercialEntitlementRepository
     ): array {
         $this->assertGift($entitlement);
         $status = strtoupper((string) $entitlement['STATUS']);
+        if (in_array($status, ['ACTIVE', 'EXPIRED'], true)) {
+            // Idempotent replay of the same explicit release; never a new
+            // recovery decision based solely on payment failure or timeout.
+            $event = $this->findEquivalentEvent(
+                $db,
+                (string) $entitlement['UUID_ENTITLEMENT'],
+                'RELEASE',
+                $idempotencyKey
+            );
+            CommercialEntitlementReplayEvidence::assertReleased(
+                $entitlement,
+                $event,
+                $idempotencyKey,
+                $reasonCode
+            );
+            return ['status' => $status, 'reused' => true];
+        }
         if ($status !== 'RESERVED') {
             throw SifException::conflict('Only a reserved gift entitlement can be released');
         }
+        // An expired reservation may be released into EXPIRED, but only
+        // in the transaction containing its append-only RELEASE event.
+        GiftEntitlementTransitionGuard::requireTransaction($db);
 
         $at = $this->utc($now);
         $target = $this->isExpired($entitlement, $now) ? 'EXPIRED' : 'ACTIVE';
@@ -277,6 +473,7 @@ final class CommercialEntitlementRepository
 
     public function appendEvent(\PDO $db, array $event): string
     {
+        GiftEntitlementTransitionGuard::requireTransaction($db);
         $changeset = json_encode($event['changeset'] ?? null, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         $uuid = $this->uuids->generate();
         $stmt = $db->prepare(
@@ -325,15 +522,25 @@ final class CommercialEntitlementRepository
         string $action,
         string $idempotencyKey
     ): ?array {
+        // Even a read-only replay proof must share the serialization
+        // transaction of the entitlement row. A locking read observes the
+        // committed current event after any waiting concurrent transaction.
+        GiftEntitlementTransitionGuard::requireTransaction($db);
         $stmt = $db->prepare(
             'SELECT * FROM commercial_entitlement_event
              WHERE UUID_ENTITLEMENT = ? AND ACTION = ? AND CAUSATION_ID = ?
-             ORDER BY RECORDED_AT DESC LIMIT 1'
+             ORDER BY RECORDED_AT DESC LIMIT 2 FOR UPDATE'
         );
         $stmt->execute([$uuidEntitlement, $action, $idempotencyKey]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        // The ledger has no unique constraint on this action/causation pair.
+        // Never accept one arbitrary "latest" record as an idempotent replay
+        // if two committed events exist for the same exact command.
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) > 1) {
+            throw SifException::conflict('GIFT_LIFECYCLE_DUPLICATE_CAUSATION');
+        }
 
-        return is_array($row) ? $row : null;
+        return is_array($rows[0] ?? null) ? $rows[0] : null;
     }
 
     private function assertGift(array $entitlement): void

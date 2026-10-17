@@ -1,0 +1,88 @@
+{
+  "uc": "UC-117",
+  "linked_case": "UC-018",
+  "date": "2026-10-17",
+  "baseline_main": "09a8c61fcd9bff68048b4985b9b0c44ec259a664",
+  "branch": "audit/uc-117-baseline-2026-10-16",
+  "scope": "GIFT replay compatibility. A new request key may reuse SAME committed consumed operation and SAME original holder when immutable event proof remains unique and consistent.",
+  "blobs": {
+    "sif/src/Repository/CommercialEntitlementRepository.php": "b7ba7d39ab965ea7286c61ced4d55697112c5279",
+    "sif/src/Service/GiftRedemptionService.php": "462eae229a103d996c27d4c9a3a16148322fcb36",
+    "sif/src/Domain/CommercialEntitlementReplayEvidence.php": "7e2612097f19eda8c7caecf934b39c54247b09c1",
+    "sif/tests/run-uc117-gift-cross-key-replay-no-db.php": "a1d24d7045454aaf26e9a3bd7e12a5c440b41ea5",
+    "sif/tests/run-uc117-gift-reclaim-holder-no-db.php": "e0d78c05c953bed3b25cf057c9302d5185de9e47",
+    "sif/tests/run-uc117-gift-replay-wiring-no-db.php": "f7bfccf6ffab83113bade965dc657854967daa6b",
+    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "5d39b46c3e53c6d3a5283fea7e357d40077b8b14",
+    ".github/workflows/uc117-entitlement-ledger-offline.yml": "d6b3dd89ad500fc248bcb686397647de5976c403"
+  },
+  "local_executions": [
+    {
+      "environment": "PHP 8.4.24 CLI",
+      "mode": "exact extracted GitHub method in locally composed PHP harness; collaborators represented by PDO doubles/pure matching helpers",
+      "subject": "assertCommittedConsumption()",
+      "actual_method_text_fnv1a32": 4188755928,
+      "result": "PASS",
+      "checks_passed": 8,
+      "checks_failed": 0,
+      "notes": "Includes same destination, wrong operation, absent/duplicate/failed consumption event, missing/duplicate/mismatched RESERVE and missing transaction."
+    },
+    {
+      "environment": "PHP 8.4.24 CLI",
+      "mode": "exact extracted GitHub method in locally composed PHP harness; collaborators represented by PDO doubles/pure matching helpers",
+      "subject": "assertClaimedHolder()",
+      "actual_method_text_fnv1a32": 3205202102,
+      "result": "PASS",
+      "checks_passed": 8,
+      "checks_failed": 0,
+      "notes": "Includes unique claim, code mismatch, no/duplicate event, original cause absent, invalid changeset, consumed holder and no transaction."
+    },
+    {
+      "environment": "PHP 8.4.24",
+      "mode": "php -l two extracted method harness files",
+      "checks_passed": 2,
+      "checks_failed": 0,
+      "result": "PASS"
+    },
+    {
+      "environment": "GitHub source text with JavaScript structural checks",
+      "mode": "read-only static checks on actual remote repository/service/test blobs",
+      "checks_passed": 12,
+      "checks_failed": 0,
+      "result": "PASS_STATIC"
+    }
+  ],
+  "native_full_repository_suites": {
+    "files": [
+      "sif/tests/run-uc117-gift-cross-key-replay-no-db.php",
+      "sif/tests/run-uc117-gift-reclaim-holder-no-db.php",
+      "sif/tests/run-uc117-gift-replay-wiring-no-db.php"
+    ],
+    "status": "VERSIONED_NOT_EXECUTED_FULL_CHECKOUT",
+    "expected_false_claims_forbidden": true
+  },
+  "not_executed": [
+    "Full PHP GitHub checkout integration suites",
+    "Actual MySQL/InnoDB and two sessions",
+    "UC018 GiftRedemptionServiceTest::testReplayBackfillsOrReusesSingleCompensationAllocation",
+    "Real WEB-PAY-SIF checkout and Redsys",
+    "SMTP, PDF, QR, AEAT, migrations, flags"
+  ],
+  "safety": [
+    "No cross-destination or cross-holder gift reuse",
+    "No silent event synthesis or historical repair",
+    "Different request keys never overwrite original CAUSATION_ID",
+    "No new gift consumption or payment on replay-proof method",
+    "No GIFT release on Redsys KO",
+    "JASOM partial balance is separate family; no policy transferred to UNIQUE"
+  ],
+  "status": {
+    "code": "IMPLEMENTED_IN_PR_943",
+    "pr_merged": false,
+    "main_contains_changes": false,
+    "tests": "EXACT_METHODS_16_PASS_FULL_CHECKOUT_NOT_EXECUTED",
+    "environment": "NOT_VERIFIED",
+    "ci": "NOT_VERIFIED",
+    "deployed": false,
+    "uc117_global": "PARTIAL"
+  }
+}

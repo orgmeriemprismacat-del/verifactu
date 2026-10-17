@@ -1,0 +1,118 @@
+{
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "environment": {
+    "php": "8.3.6",
+    "node": "24.19.0",
+    "materialization": "selective exact Git blobs; not full checkout",
+    "database": "none; protocol doubles only"
+  },
+  "results": {
+    "guard_main": {
+      "passed": 13,
+      "failed": 7
+    },
+    "guard_pr967": {
+      "sha": "d5070ab738d94c7520d22360aa591204bd31fde7",
+      "passed": 20,
+      "failed": 0
+    },
+    "frozen_reader": {
+      "passed": 15,
+      "failed": 0
+    },
+    "existing_price_guard": {
+      "passed": 33,
+      "failed": 0
+    },
+    "meeting_preview": {
+      "sha": "05c1c6d63a9de8eed5f6d9bf06c60136e50485fd",
+      "passed": 10,
+      "failed": 0
+    },
+    "personal_preview": {
+      "sha": "b9b1e4a2700423392d7fc581858e26282668e3f7",
+      "passed": 21,
+      "failed": 0
+    },
+    "preview_release_overlay": {
+      "passed": 4,
+      "failed": 2
+    },
+    "personal_utc_contract": {
+      "passed": 0,
+      "failed": 1
+    },
+    "php_lint": {
+      "passed": 9,
+      "failed": 0
+    },
+    "node_syntax": "PASS"
+  },
+  "not_executed": [
+    "MySQL",
+    "concurrency",
+    "HTTP with database",
+    "browser",
+    "SMTP",
+    "Redsys",
+    "fiscal issuance",
+    "PDF/QR",
+    "AEAT",
+    "hosting",
+    "deployment",
+    "database diagnostics"
+  ],
+  "status": "UC117 PARTIAL NO_GO; no runtime files changed",
+  "ci_observation": {
+    "commit": "63d49534420037058fbd4d99af3a8e2b8b5a6016",
+    "workflow_runs": 10,
+    "jobs": 11,
+    "all_conclusion": "failure",
+    "all_jobs_steps": [],
+    "interpretation": "NO EXECUTAT / NO VERIFICABLE: no test execution steps observed; not a functional assertion failure",
+    "run_ids": [
+      38892736768,
+      38892736649,
+      38892736658,
+      38892736533,
+      38892736602,
+      38892736728,
+      38892736705,
+      38892736638,
+      38892736759,
+      38892736886
+    ]
+  },
+  "new_test_git_blobs": {
+    "web/tests/uc117_guard_runtime_simulated_test.php": "17eb60104407e97adfac6ad9baf7f5a36a6edc24",
+    "sif/tests/uc117_frozen_discount_offline_test.php": "f97d2f7d006d251f2285ec7c4e75c8ba882d23cc",
+    "web/tests/uc117_personal_timestamp_contract_test.php": "80f80104a50800f6dcd97c81d731ea9ec98de924",
+    "web/tests/uc117_preview_release_contract_test.cjs": "feac99123f4b889b307518db7f534c7651f8a113"
+  },
+  "continuation": {
+    "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+    "personal_preview_commit": "17be72ff9d72e7105923cfa6703e4875b8740275",
+    "release_commit": "fa199061348284b6a1dec7a0f77b1395f8e2deda",
+    "observed_release_head": "3f4e9596d51999590dc9d7489e152a46ef5d5dee",
+    "release_manifest_blob": "0cb80ee990b9f5621ea12fa7926f84c39b392a50",
+    "tests": {
+      "personal_helper": 27,
+      "exact_endpoint_connector_double": 8,
+      "utc_contract": "PASS",
+      "php_lint": 4,
+      "preview_release": 6,
+      "fingerprint_release": 7,
+      "real_claim_with_mysqli_double": 20,
+      "node_syntax": "PASS"
+    },
+    "scope": "runtime changes in their owning PRs; no merge, DB, deployment or flags",
+    "status": "PARTIAL pending explicit UNIQUE consumption/reservation contract",
+    "ci": "not accredited for new heads",
+    "personal_blobs": {
+      "helper": "4920c1e78f6022916cca0e6afdea6553ae3a1a31",
+      "endpoint": "38688a5f45cf5749a903896f2632a24bad4c7697",
+      "pure_test": "ba8a570812faac3139dfdcd49acaf700b8203920",
+      "endpoint_test": "8733eeaa821dd6d973b9c2690df6334d0968f4a8"
+    }
+  }
+}
