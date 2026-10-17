@@ -1,5 +1,10 @@
 # Registre de decisions
 
+## 2026-10-17 · Classificació documental en quatre àmbits (sense moviments massius)
+
+- [DEC-DOC-QUATRE-AMBITS-2026-10-17-01](DEC-DOC-QUATRE-AMBITS-2026-10-17-01.md): **ACORDADA COM A CRITERI ORGANITZATIU**. Separar l'índex de producte, compliment fiscal, desenvolupament i control, preservant les fonts i les rutes; revisió final i paquet de lliurament després de la validació mínima WEB → PAY/SIF → compra, sense equiparar-la a validació global AEAT. **Classificació documentada en branca fins a merge; no renumeració, cap UML verificat automàticament ni signatura.**
+
+
 ## 2026-10-17 · Visibilitat de descomptes i inscripcions històriques (UC-116)
 
 - [DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17](DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17.md): **ACORDADA FUNCIONALMENT** per la responsable. Gestió i Facturació consulten el descompte de la inscripció des de Consulta alumne; els descomptes històrics apareixen també a la validació de descomptes, encara sense `UC116_DOC`. La consulta de `TIPUS_DESC/VALID_DESC` del WEB no atorga dret a llegir documents, decidir ni cobrar. Implementació de lectura en branca, sense tests d'entorn o desplegament; rols reals consultats a intranet.rols(ID,ROL) amb sessió revalidada.
