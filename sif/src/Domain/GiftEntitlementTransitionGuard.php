@@ -24,9 +24,22 @@ final class GiftEntitlementTransitionGuard
         array $entitlement,
         ?\DateTimeImmutable $now = null
     ): void {
+        if (self::isExpired($entitlement, $now)) {
+            throw SifException::conflict('Gift entitlement has expired');
+        }
+    }
+
+    /**
+     * Both previews and mutators must read a SIF UTC DATETIME identically.
+     * Malformed dates fail closed instead of being parsed as relative text.
+     */
+    public static function isExpired(
+        array $entitlement,
+        ?\DateTimeImmutable $now = null
+    ): bool {
         $raw = $entitlement['EXPIRES_AT'] ?? null;
         if ($raw === null || $raw === '') {
-            return;
+            return false;
         }
         if (!is_string($raw) || preg_match('/^[0-9]{4}-(?:0[1-9]|1[0-2])-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $raw) !== 1) {
             throw SifException::conflict('Gift expiration is not a valid UTC timestamp');
@@ -37,8 +50,6 @@ final class GiftEntitlementTransitionGuard
             throw SifException::conflict('Gift expiration is not a valid UTC timestamp');
         }
         $now = ($now ?? new \DateTimeImmutable('now', $utc))->setTimezone($utc);
-        if ($expires <= $now) {
-            throw SifException::conflict('Gift entitlement has expired');
-        }
+        return $expires <= $now;
     }
 }
