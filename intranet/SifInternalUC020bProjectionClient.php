@@ -54,7 +54,8 @@ final class SifInternalUC020bProjectionClient
             $unique[$role]=true;
         }
         if($action==='acknowledge'){
-            if(!is_string($proof)||strlen($proof)<16||strlen($proof)>4096){
+            if(!is_string($proof)||strlen($proof)<16||strlen($proof)>4096
+                ||strpbrk($proof,"\0\r\n")!==false){
                 throw new RuntimeException('UC020b reconfirmation capability invalid.',422);
             }
         }elseif($proof!==null){

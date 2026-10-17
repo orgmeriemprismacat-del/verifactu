@@ -186,6 +186,12 @@ $result=$app->handle($sif,$web,$actor,$confirm);
 check($result['status']==='READY_FOR_WEB'&&$events===['acknowledge'],'server-time consent acknowledges existing journal');
 $invalid=$confirm;$invalid['proof']='short';
 blocks(422,fn()=>$app->handle($sif,$web,$actor,$invalid),'too short opaque reconfirmation denied');
+foreach (["\0", "\r", "\n"] as $byte) {
+    $invalid=$confirm;
+    $invalid['proof']=str_repeat('x',32).$byte;
+    blocks(422,fn()=>$app->handle($sif,$web,$actor,$invalid),
+        'server rejects control byte in consent '.ord($byte));
+}
 $events=[];
 $result=$app->handle($sif,$web,$actor,['action'=>'complete','uuid_validation'=>VALIDATION,'request_id'=>REQUEST]);
 check($result['status']==='DONE'&&$events===['web','finalize','notice'],'completion orders WEB then SIF then neutral outbox');

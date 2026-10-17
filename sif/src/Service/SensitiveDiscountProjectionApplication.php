@@ -89,7 +89,8 @@ final class SensitiveDiscountProjectionApplication
         }
         if ($action === 'acknowledge') {
             $proof = $request['proof'] ?? null;
-            if (!is_string($proof) || strlen($proof) < 16 || strlen($proof) > 4096) {
+            if (!is_string($proof) || strlen($proof) < 16 || strlen($proof) > 4096
+                || strpbrk($proof, "\0\r\n") !== false) {
                 throw SifException::validation('UC020b signed confirmation proof invalid.');
             }
             return $this->actions->dispatch($sif, $web, $actor, $businessId, $action, [
