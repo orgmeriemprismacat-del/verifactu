@@ -8,6 +8,7 @@ on:
       - "sif/config/pay-domain-deployment.json"
       - "sif/scripts/compose-uc117-pay-manifest.cjs"
       - "sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs"
+      - "sif/tests/uc117_offline_workflow_contract.cjs"
       - "sif/src/Service/CommercialEntitlementLifecycleAudit.php"
       - "sif/scripts/audit-uc117-entitlement-lifecycle.php"
       - "sif/src/Domain/CommercialEntitlementReplayEvidence.php"
@@ -136,6 +137,10 @@ jobs:
           node --check sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs
       - name: Run additive manifest regression without mutating checkout
         run: node sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs
+      - name: Verify all GIFT offline CI tests are bound and safe
+        run: |
+          node --check sif/tests/uc117_offline_workflow_contract.cjs
+          node sif/tests/uc117_offline_workflow_contract.cjs
       - name: Require the complete composed PAY manifest and retained main baseline
         shell: bash
         env:
