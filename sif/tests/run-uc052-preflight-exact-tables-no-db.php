@@ -139,15 +139,24 @@ final class FakeStatement {
             throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
         }
         $columns = match ($this->table) {
+            'redsys_payment_intent' => [
+                'UUID_INTENT', 'DS_ORDER', 'SOURCE_TYPE', 'SOURCE_ID',
+                'SNAPSHOT_JSON', 'STATUS',
+            ],
             'redsys_payment_intent_revocation' => ['UUID_INTENT'],
             'redsys_notifications' => [
-                'CURRENCY_CODE', 'TERMINAL', 'SIGNATURE_VERSION', 'PAYLOAD_HASH',
+                'ID', 'DS_ORDER', 'IMPORT', 'RESPONSE_CODE', 'STATUS',
+                'SIGNATURE_VALID', 'CURRENCY_CODE', 'TERMINAL',
+                'SIGNATURE_VERSION', 'PAYLOAD_HASH',
             ],
             'redsys_callback_queue' => [
                 'ID', 'UUID_JOB', 'NOTIFICATION_ID', 'UUID_INTENT', 'STATUS',
                 'ATTEMPTS', 'AVAILABLE_AT', 'LOCKED_AT', 'LOCKED_BY', 'LAST_ERROR',
                 'RESULT_JSON', 'UUID_FACTURA', 'UUID_PAYMENT', 'PROCESSED_AT',
                 'CREATED_AT',
+            ],
+            'redsys_signed_callback_evidence' => [
+                'DS_ORDER', 'PAYLOAD_HASH', 'IMPORT', 'RESPONSE_CODE', 'STATUS',
             ],
             default => [],
         };
@@ -169,12 +178,19 @@ $tables = ['redsys_payment_intent', 'redsys_payment_intent_revocation', 'redsys_
 $cases = [
     ['complete schema', '', 'test', false, ''],
     ...array_map(static fn (string $name): array => ['missing exact ' . $name, $name, 'test', false, ''], $tables),
-    ['missing critical queue column LOCKED_BY', '', 'test', false, 'LOCKED_BY'],
-    ['missing normalized notification column PAYLOAD_HASH', '', 'test', false, 'PAYLOAD_HASH'],
-    ['missing queue STATUS column', '', 'test', false, 'STATUS'],
-    ['missing queue UUID_PAYMENT column', '', 'test', false, 'UUID_PAYMENT'],
-    ['missing notification SIGNATURE_VERSION column', '', 'test', false, 'SIGNATURE_VERSION'],
+    ['missing critical queue column LOCKED_BY', '', 'test', false, 'LOCKED_BY', '', '', 'redsys_callback_queue'],
+    ['missing normalized notification column PAYLOAD_HASH', '', 'test', false, 'PAYLOAD_HASH', '', '', 'redsys_notifications'],
+    ['missing queue STATUS column', '', 'test', false, 'STATUS', '', '', 'redsys_callback_queue'],
+    ['missing queue UUID_PAYMENT column', '', 'test', false, 'UUID_PAYMENT', '', '', 'redsys_callback_queue'],
+    ['missing notification SIGNATURE_VERSION column', '', 'test', false, 'SIGNATURE_VERSION', '', '', 'redsys_notifications'],
     ['missing revocation UUID_INTENT join column', '', 'test', false, 'UUID_INTENT', '', '', 'redsys_payment_intent_revocation'],
+    ['missing intent SNAPSHOT_JSON', '', 'test', false, 'SNAPSHOT_JSON', '', '', 'redsys_payment_intent'],
+    ['missing intent SOURCE_TYPE', '', 'test', false, 'SOURCE_TYPE', '', '', 'redsys_payment_intent'],
+    ['missing signed evidence STATUS', '', 'test', false, 'STATUS', '', '', 'redsys_signed_callback_evidence'],
+    ['missing signed evidence PAYLOAD_HASH', '', 'test', false, 'PAYLOAD_HASH', '', '', 'redsys_signed_callback_evidence'],
+    ['missing notification DS_ORDER', '', 'test', false, 'DS_ORDER', '', '', 'redsys_notifications'],
+    ['missing notification SIGNATURE_VALID', '', 'test', false, 'SIGNATURE_VALID', '', '', 'redsys_notifications'],
+    ['missing notification IMPORT', '', 'test', false, 'IMPORT', '', '', 'redsys_notifications'],
     ['missing unique notification index', '', 'test', false, '', 'missing_unique'],
     ['nonunique notification index', '', 'test', false, '', 'not_unique'],
     ['composite-only unique notification index', '', 'test', false, '', 'composite_unique'],
@@ -257,7 +273,7 @@ try {
             && $tableCalls === ($throw ? [] : $tables)
             && ($throw || substr_count((string) $events, 'prepare-exact') === 1)
             && ($throw || substr_count((string) $events, 'prepare-columns') === 1)
-            && $columnCalls === ($throw ? [] : ['redsys_payment_intent_revocation', 'redsys_notifications', 'redsys_callback_queue'])
+            && $columnCalls === ($throw ? [] : ['redsys_payment_intent', 'redsys_payment_intent_revocation', 'redsys_notifications', 'redsys_callback_queue', 'redsys_signed_callback_evidence'])
             && ($throw || substr_count((string) $events, 'prepare-indexes') === 1)
             && $indexCalls === ($throw ? [] : ['redsys_callback_queue'])
             && ($throw || substr_count((string) $events, 'prepare-fks') === 1)
@@ -275,8 +291,22 @@ try {
                 === (!in_array($indexDefect, ['missing_due', 'wrong_due'], true)
                     && $missing !== 'redsys_callback_queue'))
             && ($checks['redsys_callback_queue'] ?? null) === (!$throw && $missing !== 'redsys_callback_queue')
-            && ($throw || ($checks['normalized_notification_columns'] ?? null) === (!in_array($missingColumn, ['PAYLOAD_HASH', 'SIGNATURE_VERSION'], true) && $missing !== 'redsys_notifications'))
-            && ($throw || ($checks['redsys_callback_queue_columns'] ?? null) === (!in_array($missingColumn, ['LOCKED_BY', 'STATUS', 'UUID_PAYMENT'], true) && $missing !== 'redsys_callback_queue'))
+            && ($throw || ($checks['normalized_notification_columns'] ?? null)
+                === ($missing !== 'redsys_notifications'
+                    && !($missingColumnTable === 'redsys_notifications'
+                         && in_array($missingColumn, ['PAYLOAD_HASH', 'SIGNATURE_VERSION', 'DS_ORDER', 'SIGNATURE_VALID', 'IMPORT'], true))))
+            && ($throw || ($checks['redsys_callback_queue_columns'] ?? null)
+                === ($missing !== 'redsys_callback_queue'
+                    && !($missingColumnTable === 'redsys_callback_queue'
+                         && in_array($missingColumn, ['LOCKED_BY', 'STATUS', 'UUID_PAYMENT'], true))))
+            && ($throw || ($checks['redsys_payment_intent_columns'] ?? null)
+                === ($missing !== 'redsys_payment_intent'
+                    && !($missingColumnTable === 'redsys_payment_intent'
+                         && in_array($missingColumn, ['SNAPSHOT_JSON', 'SOURCE_TYPE'], true))))
+            && ($throw || ($checks['redsys_signed_callback_evidence_columns'] ?? null)
+                === ($missing !== 'redsys_signed_callback_evidence'
+                    && !($missingColumnTable === 'redsys_signed_callback_evidence'
+                         && in_array($missingColumn, ['STATUS', 'PAYLOAD_HASH'], true))))
             && ($throw || ($checks['redsys_payment_intent_revocation_columns'] ?? null)
                 === ($missing !== 'redsys_payment_intent_revocation'
                     && !($missingColumn === 'UUID_INTENT'
