@@ -35,6 +35,10 @@ final class ManualCourseReceiptNoticeService
         $sif->beginTransaction();
         try {
             $plan = $this->sourcePlan($sif, $web, $uuidPayment, true);
+            if ($plan['template_code'] === 'MANUAL_INSTALLMENT_RECEIPT'
+                && getenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED') !== '1') {
+                throw SifException::unavailable('UC-023 installment notice needs separate private authorization');
+            }
             $result = $this->outbox->enqueue($sif, $plan);
             $sif->commit();
             return $result;
@@ -57,7 +61,7 @@ final class ManualCourseReceiptNoticeService
         $uuidPayment = strtolower($uuidPayment);
 
         $payment = $this->one($sif,
-            'SELECT UUID_PAYMENT, ESTAT, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL, DS_ORDER,
+            'SELECT UUID_PAYMENT, IDEMPOTENCY_KEY, ESTAT, TIPUS_MOVIMENT, METODE, SOURCE_CHANNEL, DS_ORDER,
                     REFERENCIA_BANCARIA, IDPAG, IMPORT
              FROM payment_transaction WHERE UUID_PAYMENT = ?' . ($lock ? ' FOR UPDATE' : ''),
             [$uuidPayment]);
@@ -87,6 +91,20 @@ final class ManualCourseReceiptNoticeService
             [(string) $allocation['UUID_FACTURA']]);
         if ($invoice === null) {
             throw SifException::conflict('Manual receipt invoice is missing');
+        }
+        if (($allocation['TIPUS_ASSIGNACIO'] ?? null) === 'INSTALLMENT_PAYMENT') {
+            // The invoice can remain marked ISSUED in legacy records even after
+            // a linked rectification. A notice must not certify live coverage
+            // of that original. No historical payments are mutated here.
+            $rectified = $this->one($sif,
+                'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+                 WHERE UUID_FACTURA_RECTIFICADA = ? LIMIT 1'
+                    . ($lock ? ' FOR UPDATE' : ''),
+                [(string) $allocation['UUID_FACTURA']]
+            );
+            if ($rectified !== null) {
+                throw SifException::conflict('Installment notice invoice has a linked rectification');
+            }
         }
 
         // One enrolled person must be the unambiguous fiscal source.
