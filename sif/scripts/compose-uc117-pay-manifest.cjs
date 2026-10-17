@@ -40,7 +40,12 @@ function validateManifest(base) {
   if (!base || typeof base !== 'object' || Array.isArray(base)) {
     fail('INVALID_BASE');
   }
-  for (const field of ARRAYS) validateEntries(base[field], field);
+  for (const field of ARRAYS) {
+    validateEntries(base[field], field);
+    if (new Set(base[field]).size !== base[field].length) {
+      fail('DUPLICATE_BASE_' + field);
+    }
+  }
 }
 
 function validateOverlay(overlay, root) {
@@ -51,12 +56,20 @@ function validateOverlay(overlay, root) {
   if (new Set(overlay.sifFiles).size !== overlay.sifFiles.length) {
     fail('DUPLICATE_OVERLAY');
   }
+  const canonicalRoot = fs.realpathSync(root);
   for (const file of overlay.sifFiles) {
     if (!/^(?:src\/(?:Domain|Service)|scripts)\/[A-Za-z0-9._/-]+\.php$/.test(file)) {
       fail('UNEXPECTED_SOURCE_PATH');
     }
-    if (!fs.statSync(path.resolve(root, file), {throwIfNoEntry: false})?.isFile()) {
+    const candidate = path.resolve(root, file);
+    // No symlinks to files or folders outside the audited checkout:
+    // a lexical '..' check alone cannot protect the generated release.
+    if (!fs.lstatSync(candidate, {throwIfNoEntry: false})?.isFile()) {
       fail('SOURCE_MISSING');
+    }
+    const canonicalFile = fs.realpathSync(candidate);
+    if (!canonicalFile.startsWith(canonicalRoot + path.sep)) {
+      fail('SOURCE_OUTSIDE_ROOT');
     }
   }
 }
