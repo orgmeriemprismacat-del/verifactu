@@ -267,6 +267,13 @@ final class RedsysSignatureValidator
                 return null;
             }
 
+            // MerchantParameters is decoded before checking the MAC. Reject
+            // nested JSON values rather than cast them to "Array" and emit a
+            // warning for a callback that has not authenticated yet.
+            if (!is_scalar($value)) {
+                throw SifException::validation('Invalid Redsys field type');
+            }
+
             return (string) $value;
         }
 
