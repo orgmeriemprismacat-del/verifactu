@@ -32,6 +32,7 @@ $checks=[
     !str_contains($web,'enviarImatgeCarnetInscripcio.php'),
  'preserves main UC116 private upload check'=>str_contains($web,'UC116_DOCUMENT_REQUIRED')
     && str_contains($web,'submitDocumentaryEvidence'),
+ 'preserves main UC116 MIME allowlist'=>str_contains($web,"!['image/jpeg', 'image/png', 'application/pdf'].includes(evidenceFile.type)"),
  'preserves main UC020c/d stacked promotion UI'=>str_contains($web,'calcularCodiAcumulableUC020(')
     && str_contains($web,'preuPromoPercentatgeCentims(baseCodi, Number(promoDesc))'),
  'keeps UC107 normal token guard'=>str_contains($web,'/^uc107v2\\.'),
