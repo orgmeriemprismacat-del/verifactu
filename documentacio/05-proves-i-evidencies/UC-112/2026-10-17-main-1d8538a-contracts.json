@@ -440,5 +440,84 @@
     "ddl": false,
     "flags": false,
     "deployed": false
+  },
+  "latest_owner_976_2026_10_17": {
+    "main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "owner_pr": 976,
+    "owner_runtime_group_sha": "74e7e2d9709b99be9e47fca4be9a15d8fdc29de1",
+    "group_bank_reuse_commit": "3a434352334e30246a0f4c93bfd0dde51d2063d1",
+    "group_bank_guard_sources": [
+      "redsys_signed_callback_evidence",
+      "redsys_notifications",
+      "payment_transaction",
+      "payment_external_receipt_claim",
+      "redsys_callback_queue"
+    ],
+    "group_test": {
+      "path": "sif/tests/run-uc112-grup-bank-evidence-reuse-no-db.php",
+      "sha": "5e51086ff9c72294e85bab18e93d48dac69d6f20",
+      "php": "8.4.24",
+      "pass": 15,
+      "fail": 0,
+      "mode": "--method-only using owner method exactly extracted into partial class and synthetic PDO",
+      "full_owner_class_php": "NOT EXECUTED",
+      "full_owner_service_wiring": "NOT EXECUTED in PHP but separately confirmed by GitHub source reading"
+    },
+    "manifest": {
+      "blob": "14ce6ceb4bb393640cf6b8e913cd9f0ea45db0f1",
+      "sif": 904,
+      "web": 124,
+      "web_runtime": 650,
+      "missing_declared_paths": 0,
+      "all_current_main_php_sql_declared": true,
+      "current_main_php_sql": 705
+    },
+    "provenance": {
+      "schema": "uc112_selected_main_provenance/v2",
+      "records": 49,
+      "verified": 49,
+      "content_identical_main": 48,
+      "reviewed_additive_manifest": 1
+    },
+    "node_offline": {
+      "version": "22.16.0",
+      "manifest_selftest": {
+        "pass": 14,
+        "fail": 0,
+        "github_blob": "9212f8a4cad4b458c9b08d8ce37499ad9a2f7cbd"
+      },
+      "source_provenance_selftest": {
+        "pass": 12,
+        "fail": 0,
+        "github_blob": "139fe41669f327efa44a3fd124bc1c50e891248a"
+      },
+      "lint": "PASS"
+    },
+    "owner_dependencies": [
+      {
+        "pr": 856,
+        "file": "sif/src/Service/RedsysPackPaymentIntentService.php",
+        "defect": "signed bank evidence may precede notification and allow PACK reuse",
+        "comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/856#issuecomment-6227652808"
+      },
+      {
+        "pr": 852,
+        "file": "sif/src/Service/RedsysPaymentIntentService.php",
+        "defect": "duplicate DS_ORDER generic reuse still checks PENDING+TTL but not bank journal, including MySQL duplicate-key replay",
+        "comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/852#issuecomment-6227710045"
+      }
+    ],
+    "not_executed": [
+      "Full PHP owner class lint/execution",
+      "MySQL 8 concurrent callback/order locking",
+      "Redsys signed HTTP/HMAC",
+      "bank close verification",
+      "private CLI --apply",
+      "full PAY builder/package",
+      "CHARGE/F1/PDF/AEAT/SMTP",
+      "DEV/PRE/PROD/FTP/flags/DDL"
+    ],
+    "no_merge": true,
+    "no_deploy": true
   }
 }
