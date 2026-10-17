@@ -151,6 +151,12 @@ ok(legacyLayout.includes("['development', 'test', 'preproduction']"),
     'nonproduction student shell selects approved environment literals');
 ok(legacyLayout.includes('Uc106StudentShellAuth::authenticated($uc106ModernStatus)'),
     'nonproduction shell requires a current Moodle principal with typed status');
+ok(legacyLayout.includes('is_file($uc106AuthHelper) && is_readable($uc106AuthHelper)')
+   && legacyLayout.includes('$uc106ModernStatus = 503;'),
+   'missing standalone helper fails closed before require rather than a PHP fatal');
+ok(read('intranet-alumne/tests/uc106_shell_http_native_test.py')
+   .includes('missing helper no login loop'),
+   'native PHP shell fixture exercises missing helper with safe 503');
 ok(courseShell.includes('authenticated(?int &$status = null)')
    && courseShell.includes("$status = (int) $error->getCode() === 401 ? 401 : 503;"),
    'Moodle denial is 401; missing service/config is 503 without internal errors');
