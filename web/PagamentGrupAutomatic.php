@@ -168,7 +168,7 @@ class PagamentGrupAutomatic {
 
         $stmtAlumne->bind_param("i", $idPag);
         $stmtInscAlumne->bind_param("i", $idPag);
-        $stmtInfoPack->bind_param("d", $idInfoPack);
+        $stmtInfoPack->bind_param("i", $idInfoPack);
         $stmtInfoCurs->bind_param("dds", $anyInsc, $mesInsc, $cursInsc);
         $this->tipusInsc = 'P';
 
@@ -205,22 +205,11 @@ class PagamentGrupAutomatic {
           if ($fraccInsc == 0) $this->fraccInsc = false;
           else $this->fraccInsc = true;
 
-          //A partir d'observacions, busco el idpag
-          $arrObs = explode(' ',$observacions);
-          $i = 0; $trobat = 0;
-          while ( $i < count($arrObs) && !$trobat ) {
-             if ( explode('|', $arrObs[$i])[0] == 'PACK' ) {
-                $idPack = explode('|', $arrObs[$i])[1];
-                $trobat = 1;
-             }
-             $i++;
-          }
-
-          if ($idPack!=null and $idPack!='')
-             $this->codi = new Text($idPack);
-          else
-             $this->codi = null;
-
+          // Historical PACK identity is a single marker in OBSERVACIONS.
+          // Missing, malformed and conflicting markers must never be treated
+          // as a valid PAY checkout or as a different pack's title.
+          $idPack = self::packIdFromLegacyObservations((string) $observacions);
+          $this->codi = new Text((string) $idPack);
           $idInfoPack = $idPack;
           $stmtInfoPack->execute();
           $stmtInfoPack->bind_result($titolPack);
@@ -267,6 +256,37 @@ class PagamentGrupAutomatic {
       $connexio3->desconectarBD();
       $connexio2->desconectarBD();
       $connexio->desconectarBD();
+   }
+
+   /**
+    * Read one historical PACK|ID_PACK marker from the legacy description.
+    * ID_PACK is an INT column. This is display metadata only, not a payer,
+    * bank, fiscal-recipient or invoice authorization.
+    */
+   private static function packIdFromLegacyObservations(string $observacions): int {
+      $packId = null;
+      foreach (preg_split('/\\s+/', trim($observacions), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $token) {
+         if ($token !== 'PACK' && !str_starts_with($token, 'PACK|')) {
+            continue;
+         }
+         if (preg_match('/^PACK\\|([0-9]+)$/D', $token, $match) !== 1) {
+            throw new RuntimeException('PACK_VIEW_REFERENCE_MALFORMED');
+         }
+         $number = ltrim($match[1], '0');
+         if ($number === '' || strlen($number) > 10
+             || ($number !== '' && (strlen($number) === 10 && strcmp($number, '2147483647') > 0))) {
+            throw new RuntimeException('PACK_VIEW_REFERENCE_MALFORMED');
+         }
+         $current = (int) $number;
+         if ($packId !== null && $packId !== $current) {
+            throw new RuntimeException('PACK_VIEW_REFERENCE_CONFLICT');
+         }
+         $packId = $current;
+      }
+      if ($packId === null) {
+         throw new RuntimeException('PACK_VIEW_REFERENCE_NOT_FOUND');
+      }
+      return $packId;
    }
 
    /*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -470,7 +490,12 @@ class PagamentGrupAutomatic {
          $connexio = new ConnexioBBDDSTMT();
          $connexio->connectarBD();
 
-         $cnsNumCurs = "SELECT any, mes, curs FROM inscripcions WHERE idpag = ? GROUP BY any, mes, curs";
+         // The preview must not count inactive/non-GRUP participants which
+         // the authoritative PAY preflight deliberately excludes.
+         $cnsNumCurs = "SELECT ANY, MES, CURS FROM inscripcions
+            WHERE IDPAG = ? AND TIPUS_INSC = 'G'
+            AND `INSC CURS` IN ('0','1','M')
+            GROUP BY ANY, MES, CURS LIMIT 2001";
          if ( $stmt=$connexio->prepare($cnsNumCurs) ) {
             $idPag = $this->idpag;
             $stmt->bind_param("i", $idPag);
@@ -482,20 +507,23 @@ class PagamentGrupAutomatic {
          else {
             throw new RuntimeException('GROUP_VIEW_SCOPE_QUERY_UNAVAILABLE');
          }
-         if ($numeroCursosDiff < 1) {
+         if ($numeroCursosDiff < 1 || $numeroCursosDiff > 2000) {
             throw new RuntimeException('GROUP_VIEW_SCOPE_NOT_FOUND');
          }
          if ( $numeroCursosDiff > 1 ) {
             $cnsNumCurs2 = "SELECT i.any, i.mes, i.curs, a_pagar, c.datai, c.dataf, c.hores, c.id_preu
             FROM inscripcions as i INNER JOIN curs as c
-            ON i.any = c.any and i.mes = c.mes and i.curs = c.curs WHERE idpag = ? ";
+            ON i.any = c.any and i.mes = c.mes and i.curs = c.curs
+            WHERE i.IDPAG = ? AND i.TIPUS_INSC = 'G'
+              AND i.`INSC CURS` IN ('0','1','M')
+            LIMIT 2001";
             $numPersona = 0;
             if ( $stmt=$connexio->prepare($cnsNumCurs2) ) {
                $stmt->bind_param("i", $idPag);
                $stmt->execute();
                $stmt->store_result();
                $numeroCursosDiff = $stmt->num_rows();
-               if ($numeroCursosDiff < 1) {
+               if ($numeroCursosDiff < 1 || $numeroCursosDiff > 2000) {
                   $connexio->closeStmt();
                   throw new RuntimeException('GROUP_VIEW_COURSE_DATA_UNAVAILABLE');
                }
