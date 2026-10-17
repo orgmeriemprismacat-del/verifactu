@@ -19,9 +19,16 @@ try {
     $configuredRoot = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
     $codeRoot = is_string($configuredRoot) ? realpath($configuredRoot) : false;
     $portalRoot = realpath(__DIR__);
-    if ($codeRoot === false || !str_starts_with($codeRoot, '/')
+    $configuredPublicRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
+    $publicRoot = is_string($configuredPublicRoot) && $configuredPublicRoot !== ''
+        ? realpath($configuredPublicRoot) : false;
+    if (($configuredPublicRoot !== null && $configuredPublicRoot !== ''
+            && $publicRoot === false)
+        || $codeRoot === false || !str_starts_with($codeRoot, '/')
         || $portalRoot === false || $codeRoot === $portalRoot
-        || str_starts_with($codeRoot, $portalRoot . '/')) {
+        || str_starts_with($codeRoot, $portalRoot . '/')
+        || ($publicRoot !== false && ($codeRoot === $publicRoot
+            || str_starts_with($codeRoot, rtrim($publicRoot, '/') . '/')))) {
         // realpath also resolves symlinks pointing into the public portal.
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
@@ -33,7 +40,9 @@ try {
         $target = realpath($codeRoot . '/' . $dependency);
         if ($target === false || !is_file($target) || !is_readable($target)
             || $target === $portalRoot
-            || str_starts_with($target, $portalRoot . '/')) {
+            || str_starts_with($target, $portalRoot . '/')
+            || ($publicRoot !== false && ($target === $publicRoot
+                || str_starts_with($target, rtrim($publicRoot, '/') . '/')))) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
     }
