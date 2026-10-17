@@ -43,3 +43,13 @@ El camí de CLAIM nou continua exigint transacció activa, venciment validat per
 La PR [#1052](https://github.com/orgmeriemprismacat-del/verifactu/pull/1052) continua sent la integradora selectiva UNIQUE/MEETING; #943 no modifica el seu writer ni manifest. La reconciliació #1052/#978, decisions d'ús/restitució de UNIQUE sobre matrícula impagada (UC106), codi històric amb `#`, acumulacions, transferència i tractament fiscal a factura/PDF continuen pendents. No s'apliquen automatismes de devolució, expiració d'inscripció o `USED=0`.
 
 **Estats separats:** GIFT CLAIM/RESERVE/CONSUME/RELEASE endurits en branca; verificació offline pura parcial PASS; cicle UC117 general incomplet; sense merge, DDL, desplegament, FTP, flags ni operació d'entorn.
+
+## Diagnòstic previ de compatibilitat amb drets històrics
+
+Per no introduir una denegació silenciosa als GIFT històrics, el diagnòstic independent i **read-only** `CommercialEntitlementLifecycleAudit` afegeix `gift_claimed_without_claim_event`: recompta drets `GIFT` amb `HOLDER_PARTY_KEY` ja assignat (no `gift:unclaimed:%`) però sense un `CLAIM/SUCCESS` associat. **No mostra DNI, hash de codi, import, UUID ni titular, i no crea esdeveniments retrospectius.** És una comprovació estructural per revisar abans de l'activació, no garanteix cobertura històrica íntegra.
+
+- `sif/src/Service/CommercialEntitlementLifecycleAudit.php` blob `794061c67218b6a56877cc7aed18345a8076c17e`.
+- `sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php` blob `fdfc3902b4a008ce3fdc0ebb7af30feb03587fab`.
+- **17/17 PASS** PHP 8.4.24 amb PDO simulat, `php -l` dels dos fitxers PASS i hash de blobs remot/local idèntic. MySQL real i dades històriques **NO EXECUTATS**.
+
+[Evidència consolidada d'aquest increment](../../05-proves-i-evidencies/UC-117/2026-10-17-gift-claim-replay-evidence.json). Els 16 controls originals del dossier 08 queden **SUPERATS PARCIALMENT PER aquesta ampliació** de la cobertura del diagnòstic, sense reescriure l'històric de proves.
