@@ -1,0 +1,91 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1054,
+  "kind": "READ_ONLY_PRIVATE_CONFIGURATION_PREFLIGHT",
+  "code": {
+    "script": "intranet-alumne/scripts/uc106-runtime-preflight.php",
+    "sha": "57263b5ef29f7d665c1005bcf65745195931dbca",
+    "runner": "intranet-alumne/tests/uc106_runtime_preflight_test.php",
+    "runner_sha": "870db607448440213c9a6c98aa155cb85500b67c",
+    "layout_runner": "intranet-alumne/tests/uc106_runtime_layout_test.php",
+    "layout_runner_sha": "54976188edc00578a69a77edf6295f7735f77bb1"
+  },
+  "execution": [
+    {
+      "command": "php -n -l intranet-alumne/scripts/uc106-runtime-preflight.php",
+      "status": "PASS",
+      "environment": "PHP CLI 8.4.24 local copied exact Git SHA"
+    },
+    {
+      "command": "php -n -l intranet-alumne/tests/uc106_runtime_preflight_test.php",
+      "status": "PASS",
+      "environment": "PHP CLI 8.4.24 local copied exact Git SHA"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_runtime_preflight_test.php",
+      "status": "PASS",
+      "checks": 64,
+      "failed": 0,
+      "environment": "Pure synthetic config/path/extension fixtures; no mysqli/curl/HTTP/DB required"
+    },
+    {
+      "command": "php -n intranet-alumne/scripts/uc106-runtime-preflight.php (without deployment env)",
+      "status": "EXPECTED_NO_GO",
+      "exit_code": 2,
+      "environment": "No DB/HTTP/Moodle or secret output"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_runtime_layout_test.php",
+      "status": "PASS",
+      "checks": 24,
+      "environment": "Synthetic temporary portal, legacy Moodle include/config and private WEB code; inspectHost real paths; no live Moodle/DB/HTTP"
+    }
+  ],
+  "configuration_checked": [
+    "SIF_ENV exact and WEB schema consistency",
+    "HTTPS Moodle origin without port/path/userinfo",
+    "separate nonproduction versus actual campus PROD",
+    "public and private module files readable",
+    "private shared WEB code outside campus public root",
+    "WEB reader DB fields and port format",
+    "UC014 checkout HMAC present, required PHP extensions",
+    "UC107 optional scoped HMAC, channel separation, no WEB master secret, cURL and files",
+    "Moodle config.php must be located outside the portal public root",
+    "reject whitespace-only WEB host/user/password and HMAC values",
+    "Legacy ../config.php must be readable and resolve to PRISMA_CAMPUS_CONFIG_FILE",
+    "Legacy inc/comprovarSessio.php must exist",
+    "Production legacy general.js and meus-cursos.js must exist; DEV/PRE do not require these PROD scripts",
+    "Realpath symlinks to portal public root are denied",
+    "UC107 scoped HMAC cannot be all whitespace",
+    "All seven styles linked from canonical Meus cursos page are readable, plus imported css/variables.css and same-origin img/sidebar.jpg",
+    "PROD only: require original ../config.php, inc/comprovarSessio.php and legacy production JS; DEV/PRE/TEST: standalone Uc106StudentShellAuth.php with live Moodle session"
+  ],
+  "not_verified": [
+    "real Moodle session",
+    "actual WEB MySQL schema and grants",
+    "human verified Moodle-to-enrollment mapping",
+    "web/pay/sif/redsys runtime",
+    "flags, release or production"
+  ],
+  "not_done": [
+    "no merge",
+    "no migration",
+    "no data changes",
+    "no network calls",
+    "no real secrets",
+    "no deployment"
+  ],
+  "environment_tests_not_done": [
+    "Real CSS loaded via browser in DEV/PRE/PROD",
+    "Node SHA integrity asset suite (only node --check syntax executed)"
+  ],
+  "not_verified_operational": [
+    "Moodle production authentication",
+    "physical WEB mysql/grants",
+    "actual binding records",
+    "PAY/SIF/Redsys/SMTP",
+    "HTTP/TLS/E2E"
+  ]
+}

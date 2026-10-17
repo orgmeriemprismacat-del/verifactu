@@ -21,17 +21,37 @@ jobs:
         run: |
           php -l web/inc/Uc106VerifiedCampusAccess.php
           php -l intranet-alumne/inc/CampusPaymentSession.php
+          php -l intranet-alumne/inc/Uc106StudentShellAuth.php
+          php -l intranet-alumne/tests/uc106_student_shell_mode_test.php
+          php -l intranet-alumne/meus-cursos.php
+          php -l intranet-alumne/tests/uc106_campus_session_boundary_test.php
           php -l intranet-alumne/pagaments-cursos.php
           php -l intranet-alumne/ajax/cursos/obtenirUrlPagament.php
           php -l intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php
           php -l intranet-alumne/tests/Support/PortalDatabaseFixture.php
           php -l intranet-alumne/tests/course_payment_verified_binding_test.php
           php -l intranet-alumne/tests/course_payment_runtime_test.php
+          php -l intranet-alumne/scripts/uc106-runtime-preflight.php
+          php -l intranet-alumne/tests/uc106_runtime_preflight_test.php
+          php -l intranet-alumne/tests/uc106_runtime_layout_test.php
+          php -l intranet-alumne/tests/uc106_confirmation_script_gate_test.php
+      - name: Actual student course entrypoint shell (DEV/PRE/TEST vs PROD)
+        run: php -n intranet-alumne/tests/uc106_student_shell_mode_test.php
+      - name: Runtime campus PROD/non-PROD boundary (synthetic Moodle)
+        run: php -n intranet-alumne/tests/uc106_campus_session_boundary_test.php
       - name: Actual PHP verified linkage test with fake mysqli
         run: php -n intranet-alumne/tests/course_payment_verified_binding_test.php
       - name: Actual isolated portal endpoint/page regression
         run: php intranet-alumne/tests/course_payment_runtime_test.php
+      - name: Read-only campus configuration policy regression (no hosting)
+        run: php -n intranet-alumne/tests/uc106_runtime_preflight_test.php
+      - name: Real filesystem CLI configuration check (isolated tree)
+        run: php -n intranet-alumne/tests/uc106_runtime_layout_test.php
+      - name: Actual PHP page render when UC107 flag is OFF/ON (no Moodle/DB)
+        run: php -n intranet-alumne/tests/uc106_confirmation_script_gate_test.php
       - name: Static release and authorization contract
         run: node web/tests/uc106_verified_binding_contract_test.cjs
+      - name: CSS and image integrity of Meus cursos (no browser/HTTP)
+        run: node intranet-alumne/tests/uc106_css_assets_contract_test.cjs
       - name: SQLite synthetic ownership predicate (NOT production MySQL)
         run: python3 web/tests/uc106_verified_binding_sqlite_model_test.py

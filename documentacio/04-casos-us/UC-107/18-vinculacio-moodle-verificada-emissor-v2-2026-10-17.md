@@ -44,3 +44,57 @@ El portal `ajax/cursos/obtenirUrlConfirmacio.php` començava a utilitzar el guar
 **Proves de desenvolupament preparades i no executades ara** per decisió expressa: model PHP, prova estructural JS, 17 `UC107-FIN-01..17`, MySQL/concurrència amb locks, autentificació Moodle i personal real, cURL/TLS, cookies/browser, SMTP, Redsys, SIF/AEAT i E2E. La presència de l'implementació a Git no acredita desplegament, DDL, flags ni que existeixi cap vinculació real.
 
 **Dependència separada:** les altes des de `Intranet::realitzarCanviCurs_modalCanviCurs` (UC-006) conserven la seva orquestració i no es poden promoure cegament sota el lock WEB sense revalidació de l'antic IDPAG, els canvis d'estat d'origen i el tractament econòmic. Igualment UC-017/018 REGAL i UC-088 AMICS resten expressament aparcats: no s'atribueix a UC107 la seva cobertura funcional.
+
+## Postmerge verificat del 17/10/2026 — complement NO competidor
+
+La **PR #1053 s'ha fusionat a main**, merge
+`04f2d65dadc08b91f0449bb32157fe5e251b5dd2`:
+la correcció d'identitat descrita en aquest dossier ja està
+integrada en el codi canònic, però **NO desplegada**. Les expressions
+anteriors «proposta», «candidata» i «fins a fusió» són l'històric del
+desenvolupament i queden **SUPERADES PARCIALMENT PER #1053** únicament
+quant a la integració de codi. Continuen DDL, alta acreditada dels
+bindings i proves d'entorn pendents.
+
+**Límit de transaccionalitat detectat postmerge:** el mètode
+`Uc107ConfirmationRecovery::assertInnoDb` del HEAD #1053 comprova
+`inscripcions` i `uc107_confirmation_reissue_audit`, però no
+`uc106_campus_enrollment_binding`, malgrat que l'emissor PORTAL
+confia en `SELECT ... FOR UPDATE` per bloquejar aquest vincle fins
+al commit. El DDL canònic defineix InnoDB, però no s'ha executat ni
+verificat físicament: si una instal·lació manual utilitza MyISAM, no
+hi ha lock real del binding. El complement
+`fix/uc107-binding-engine-preflight-post1053-20261017`, basat en
+`main@04f2d65dadc08b91f0449bb32157fe5e251b5dd2`, afegeix
+un preflight per **als tres engines només en canal PORTAL**;
+Secretaria conserva els seus dos preflights i el dret de recuperació
+sense Moodle. Una taula absent/no-InnoDB produeix 503 neutre sense
+bearer. No es modifiquen l'ID Moodle, la clau HMAC, les consultes
+UC106 ni cap altre punt d'escriptura.
+
+**Prova preparada i expressament NO executada:** el fixture
+`web/tests/fixtures/uc107_confirmation_recovery_mysqli_model.php`
+modela `bindingEngine='MyISAM'` i la regressió
+`web/tests/uc107_confirmation_recovery_no_db.php` exigeix denegació
+per PORTAL, amb SECRETARIA preservada; el contracte JS afegeix
+l'assercció estàtica del preflight. Les proves d'entorn i
+`UC107-FIN-01..17` continuen ajornades. No s'ha fet DDL, flag,
+FTP, desplegament o merge en aquest complement.
+
+## Dependència frontal NO atribuïble al complement #1055
+
+**Tall comprovat:** `main@04f2d65dadc08b91f0449bb32157fe5e251b5dd2`,
+`intranet-alumne/pagaments-cursos.php` (blob
+`99c3cca68a0cc47bb1303078a5710a1b5c7ddc0e`, línies 65–68).
+Encara exigeix `(string)$course['USUARI'] === $principal['username']`
+per mostrar el botó de recuperació. Aquesta visibilitat és anterior al
+contracte verificat #1053 i amaga el botó d'un compte Moodle
+alfanumèric legítim fins i tot si el POST i WEB autoritzarien V2.
+
+La [PR #1054](https://github.com/orgmeriemprismacat-del/verifactu/pull/1054)
+(UC-106, **OBERTA al tall de l'auditoria**) ja és propietària de
+`intranet-alumne/pagaments-cursos.php` i de la regressió de pantalla.
+**No editar aquest fitxer ni duplicar la seva implementació** en #1055.
+La recuperació autogestionada continua **PARCIAL** mentre #1054 no
+estigui integrada i validada, i mentre la DDL/identitat/hosting
+continuïn NO-GO.

@@ -2,12 +2,28 @@
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
-require('../config.php');
+// PROD retains the original Moodle/serialized-session shell. DEV/PRE/TEST
+// do not need the old session object or its unpromoted AJAX dependencies;
+// they only expose the authenticated same-origin UC106 payment navigation.
+$uc106ShellEnv = getenv('SIF_ENV');
+$configOk = false;
+if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
+    // The standalone course shell is read-only. A POST/PUT must not bootstrap
+    // Moodle or fall through to the historical serialized-session handler.
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+        http_response_code(405);
+        header('Allow: GET');
+    } else {
+        require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';
+        $configOk = Uc106StudentShellAuth::authenticated();
+    }
+} elseif ($uc106ShellEnv === 'production' || $uc106ShellEnv === false || $uc106ShellEnv === '') {
+    require __DIR__ . '/../config.php';
 
-session_start();
-include("inc/comprovarSessio.php");
-
-// print_r($_SESSION);
+    session_start();
+    include __DIR__ . '/inc/comprovarSessio.php';
+}
+// Unknown, padded or mis-cased environments fail closed without Moodle boot.
 
 if (!$configOk) {
 	?>
@@ -15,6 +31,19 @@ if (!$configOk) {
 	<?php
 }
 else {
+// UC106: legacy JS has hard-coded campus.prisma.cat requests. Do not load
+// it on unknown DEV/PRE campus hosts: keep the new authenticated payment link
+// available, but never cross from a test campus to production AJAX.
+// Preserve the old production site if SIF_ENV was not supplied historically,
+// but never load PROD-only JS when the channel explicitly says DEV/TEST/PRE.
+$uc106RuntimeEnv = getenv('SIF_ENV');
+$uc106RuntimeCanLoadLegacy = $uc106RuntimeEnv === false
+    || $uc106RuntimeEnv === ''
+    || $uc106RuntimeEnv === 'production';
+$uc106LegacyCampusScriptsAllowed = $uc106RuntimeCanLoadLegacy
+    && isset($CFG) && is_object($CFG)
+    && ($CFG->wwwroot ?? null) === 'https://campus.prisma.cat'
+    && ($_SERVER['HTTP_HOST'] ?? null) === 'campus.prisma.cat';
 ?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
@@ -46,6 +75,9 @@ else {
 		<div class="contingut">
 			<div class="sidebar active h-100 position-fixed bg-white active"></div>
 			<div class="mainpanel h-100 position-relative float-right ps active">
+				<nav data-uc106-navigation="1" aria-label="Pagaments dels cursos">
+					<a href="/intranet-alumnes/pagaments-cursos.php">Pagaments dels meus cursos</a>
+				</nav>
 			</div>
 		</div>
 		<link rel="stylesheet" href="/intranet-alumnes/css/forms.css?ver=6.0"/>
@@ -54,8 +86,10 @@ else {
 		<link rel="stylesheet" href="/intranet-alumnes/css/alerts.css?ver=6.0"/>
 		<link rel="stylesheet" href="/intranet-alumnes/css/modals.css?ver=6.0"/>
 		<link rel="stylesheet" href="/intranet-alumnes/css/meus-cursos.css?ver=6.1"/>
+		<?php if ($uc106LegacyCampusScriptsAllowed): ?>
 		<script src="/intranet-alumnes/js/general.js?ver=7.0"></script>
 		<script src="/intranet-alumnes/js/meus-cursos.js?ver=5.2"></script>
+		<?php endif; ?>
 		<script defer src="/intranet-alumnes/js/course-payment.js?ver=uc106-2"></script>
 		<?php if (getenv('UC107_CONFIRMATION_RECOVERY_ENABLED') === '1'): ?>
 		<script defer src="/intranet-alumnes/js/course-confirmation.js?ver=uc107-1"></script>

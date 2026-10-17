@@ -41,9 +41,13 @@ final class Uc019ModelReadPdo extends PDO
                 'ENTITY_AMOUNT' => '70.00', 'REVOKED_QUOTE_ID' => null,
             ]]);
         }
-        if (str_contains($query, 'FROM preu p INNER JOIN descomptes')) {
+        if (str_contains($query, 'FROM usoc_affiliate_enrollment_price_snapshot')) {
             return new Uc019ModelReadStmt([[
-                'BASE_AMOUNT' => '100.00', 'AFFILIATE_AMOUNT' => '80.00',
+                'ID_INSC' => '101', 'IDPAG' => '201', 'ID_PREU' => '10',
+                'COURSE_YEAR' => '2026', 'COURSE_MONTH' => '10',
+                'COURSE_CODE' => 'EX', 'COURSE_HOURS' => '20',
+                'DISCOUNT_REF_ID' => '77', 'BASE_AMOUNT' => '100.00',
+                'DISCOUNT_AMOUNT' => '20.00', 'NET_AMOUNT' => '80.00',
             ]]);
         }
         if (str_contains($query, 'FROM inscripcions')) {

@@ -80,7 +80,7 @@ SQL;
             throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
         }
         PrismaPayUrls::base();
-        self::assertInnoDb($db);
+        self::assertInnoDb($db,$principal!==null);
         $active=false;
         try {
             if (!$db->begin_transaction()) throw new RuntimeException('UC107_RECOVERY_DB_UNAVAILABLE',503);
@@ -121,12 +121,19 @@ SQL;
         }
     }
 
-    private static function assertInnoDb(mysqli $db): void
+    /**
+     * A MyISAM campus binding would silently ignore FOR UPDATE. Never
+     * issue a PORTAL bearer unless all participating tables are InnoDB.
+     * SECRETARIA is independent from campus bindings.
+     */
+    private static function assertInnoDb(mysqli $db,bool $portal): void
     {
+        $required=['inscripcions','uc107_confirmation_reissue_audit'];
+        if ($portal) $required[]='uc106_campus_enrollment_binding';
+        $quoted="'".implode("','",$required)."'"; // Fixed table names, never input.
         $stmt=$db->prepare(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
-            "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN " .
-            "('inscripcions','uc107_confirmation_reissue_audit')"
+            "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($quoted)"
         );
         if ($stmt===false) throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
         try {
@@ -136,9 +143,10 @@ SQL;
             }
             $tables=[];
             while ($stmt->fetch()===true) $tables[(string)$name]=strtoupper((string)$engine);
-            if (($tables['inscripcions']??'')!=='INNODB'
-                || ($tables['uc107_confirmation_reissue_audit']??'')!=='INNODB') {
-                throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
+            foreach ($required as $table) {
+                if (($tables[$table]??'')!=='INNODB') {
+                    throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
+                }
             }
         } finally {$stmt->close();}
     }
