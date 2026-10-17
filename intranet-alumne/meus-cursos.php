@@ -7,6 +7,7 @@ header('X-Content-Type-Options: nosniff');
 // they only expose the authenticated same-origin UC106 payment navigation.
 $uc106ShellEnv = getenv('SIF_ENV');
 $configOk = false;
+$uc106ModernStatus = null;
 if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
     // The standalone course shell is read-only. A POST/PUT must not bootstrap
     // Moodle or fall through to the historical serialized-session handler.
@@ -14,8 +15,23 @@ if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
         http_response_code(405);
         header('Allow: GET');
     } else {
-        require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';
-        $configOk = Uc106StudentShellAuth::authenticated();
+        // A partial channel upload may lack this PHP helper. In that case
+        // deny with the same generic 503 as other configuration failures
+        // rather than executing a missing require_once (fatal PHP error).
+        $uc106AuthHelper = __DIR__ . '/inc/Uc106StudentShellAuth.php';
+        if (is_file($uc106AuthHelper) && is_readable($uc106AuthHelper)) {
+            try {
+                require_once $uc106AuthHelper;
+                $configOk = Uc106StudentShellAuth::authenticated($uc106ModernStatus);
+            } catch (Throwable $error) {
+                // A damaged PHP helper must not disclose parser/runtime errors
+                // or turn a broken deployment into a login loop.
+                $configOk = false;
+                $uc106ModernStatus = 503;
+            }
+        } else {
+            $uc106ModernStatus = 503;
+        }
     }
 } elseif ($uc106ShellEnv === 'production' || $uc106ShellEnv === false || $uc106ShellEnv === '') {
     require __DIR__ . '/../config.php';
@@ -24,8 +40,28 @@ if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
     include __DIR__ . '/inc/comprovarSessio.php';
 }
 // Unknown, padded or mis-cased environments fail closed without Moodle boot.
+// A method violation on the standalone shell is not a login failure: return
+// the original 405 and do not redirect to Moodle as though authentication
+// could repair an unsupported request.
+if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)
+    && http_response_code() === 405) {
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('Mètode no permès.');
+}
 
 if (!$configOk) {
+    // A missing private code root, wrong campus origin, disabled service or
+    // unknown SIF_ENV is not an authentication problem. Do not trap an
+    // enrolled student in repeated login attempts.
+    if ($uc106ShellEnv !== false && $uc106ShellEnv !== ''
+        && $uc106ShellEnv !== 'production' && $uc106ModernStatus !== 401) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('No es poden consultar els cursos. Contacta amb secretaria.');
+    }
+    if ($uc106ModernStatus === 401) {
+        http_response_code(401);
+    }
 	?>
 	<script>window.location.href = "/login"</script>
 	<?php

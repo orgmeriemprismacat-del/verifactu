@@ -23,6 +23,7 @@ jobs:
           php -l intranet-alumne/inc/CampusPaymentSession.php
           php -l intranet-alumne/inc/Uc106StudentShellAuth.php
           php -l intranet-alumne/tests/uc106_student_shell_mode_test.php
+          php -l intranet-alumne/tests/uc106_shell_auth_status_no_db.php
           php -l intranet-alumne/meus-cursos.php
           php -l intranet-alumne/tests/uc106_campus_session_boundary_test.php
           php -l intranet-alumne/pagaments-cursos.php
@@ -37,6 +38,10 @@ jobs:
           php -l intranet-alumne/tests/uc106_confirmation_script_gate_test.php
       - name: Actual student course entrypoint shell (DEV/PRE/TEST vs PROD)
         run: php -n intranet-alumne/tests/uc106_student_shell_mode_test.php
+      - name: Real PHP shell HTTP modes and legacy isolation (Python harness, no services)
+        run: python3 intranet-alumne/tests/uc106_shell_http_native_test.py
+      - name: Actual shell auth 200/401/503 and private-path boundary (synthetic Moodle)
+        run: php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php
       - name: Runtime campus PROD/non-PROD boundary (synthetic Moodle)
         run: php -n intranet-alumne/tests/uc106_campus_session_boundary_test.php
       - name: Actual PHP verified linkage test with fake mysqli

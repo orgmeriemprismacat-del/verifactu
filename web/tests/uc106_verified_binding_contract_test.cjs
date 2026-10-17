@@ -149,8 +149,43 @@ ok(cssAssetsContract.includes("image.equals(originalImage)"),
     'native Node asset test verifies binary image matches the reviewed original');
 ok(legacyLayout.includes("['development', 'test', 'preproduction']"),
     'nonproduction student shell selects approved environment literals');
-ok(legacyLayout.includes('Uc106StudentShellAuth::authenticated()'),
-    'nonproduction shell requires current verified Moodle principal');
+ok(legacyLayout.includes('Uc106StudentShellAuth::authenticated($uc106ModernStatus)'),
+    'nonproduction shell requires a current Moodle principal with typed status');
+ok(legacyLayout.includes('is_file($uc106AuthHelper) && is_readable($uc106AuthHelper)')
+   && legacyLayout.includes('$uc106ModernStatus = 503;'),
+   'missing standalone helper fails closed before require rather than a PHP fatal');
+ok(read('intranet-alumne/tests/uc106_shell_http_native_test.py')
+   .includes('missing helper no login loop'),
+   'native PHP shell fixture exercises missing helper with safe 503');
+ok(legacyLayout.includes('catch (Throwable $error)')
+   && legacyLayout.includes('$uc106ModernStatus = 503;'),
+   'corrupt PHP helper cannot escape safe 503 denial');
+ok(read('intranet-alumne/tests/uc106_shell_http_native_test.py')
+   .includes('malformed helper Secretary recovery'),
+   'native PHP fixture verifies malformed helper does not leak parser errors');
+ok(courseShell.includes('authenticated(?int &$status = null)')
+   && courseShell.includes("$status = (int) $error->getCode() === 401 ? 401 : 503;"),
+   'Moodle denial is 401; missing service/config is 503 without internal errors');
+ok(legacyLayout.includes("http_response_code(503);")
+   && legacyLayout.includes("exit('No es poden consultar els cursos. Contacta amb secretaria.');"),
+   'unavailable Moodle shell has safe recovery without login loops');
+ok(shellModeTest.includes("'Denied Moodle principal returns 401'")
+   && shellModeTest.includes("'Unavailable campus returns 503, not 401'"),
+   'native PHP fixture differentiates authentication and infrastructure failures');
+ok(legacyLayout.includes("($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET'")
+   && legacyLayout.includes("http_response_code(405);"),
+   'non-GET standalone requests are denied before bootstrapping Moodle');
+ok(shellModeTest.includes("['POST', 'PUT', 'DELETE', 'HEAD']")
+   && shellModeTest.includes('does not execute Moodle bootstrap'),
+   'real PHP fixture models method refusals before Moodle config');
+ok(layoutTest.includes('A POST/PUT must not bootstrap'),
+   'exact original-to-canonical layout reconstruction covers method guard');
+ok(session.includes("str_starts_with($path, $portalRoot . '/')"),
+   'Moodle bootstrap runtime cannot execute PHP resolving into the public portal');
+ok(sessionBoundaryTest.includes('Symlink resolving into public portal rejected before bootstrap'),
+   'negative PHP fixture covers public config symlink');
+ok(page.includes('Per recuperar un comprovant segur, contacta amb secretaria.'),
+   'UC107 disabled recovery copy directs to Secretary instead of promising autoservice');
 ok(legacyLayout.includes("require __DIR__ . '/../config.php';")
    && legacyLayout.includes("include __DIR__ . '/inc/comprovarSessio.php';"),
     'production preserves the original session gate using anchored paths');
@@ -168,7 +203,13 @@ ok(preflight.includes('Only production executes the serialized legacy Moodle she
     'offline preflight knows legacy dependencies are conditional');
 ok(layoutTest.includes('modern_shell_auth') && layoutTest.includes('SHELL_TOP'),
     'byte-exact legacy layout source test reconstructs reviewed shell delta');
-ok(manifest.version===8
+ok(manifest.version===9
    && manifest.portal_public_files.includes('inc/Uc106StudentShellAuth.php'),
-    'channel manifest includes new standalone Moodle authorization adapter');
+    'channel manifest includes revised standalone Moodle authorization adapter');
+ok(manifest.runtime_campus_environment_boundary?.standalone_http?.method==='GET_ONLY'
+    && manifest.runtime_campus_environment_boundary.standalone_http.method_refusal_status===405,
+    'versioned runtime manifest records GET-only portal boundary');
+ok(manifest.runtime_campus_environment_boundary?.standalone_http?.moodle_principal_refusal_status===401
+    && manifest.runtime_campus_environment_boundary.standalone_http.unknown_environment_status===503,
+    'versioned runtime manifest distinguishes unauthorized principal vs unavailable service');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');
