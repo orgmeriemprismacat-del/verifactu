@@ -99,6 +99,12 @@ final class CourseIntentSnapshotValidator
         }
         $paymentAmount = $this->formatCents($receiptCents);
 
+        // The standard CURS producer freezes a contractual total, the
+        // inscription's payable price and the *pre-payment* balance. They
+        // must describe the same offer before an immutable Redsys intent is
+        // accepted. Older snapshots may omit these optional fields.
+        $this->assertFrozenCourseBalance($inscription, $payment, $receiptCents);
+
         $discount = $snapshot['discount'] ?? null;
         if ($discount === null) {
             // Ordinary, non-discounted installments also inherit a frozen
@@ -155,6 +161,43 @@ final class CourseIntentSnapshotValidator
             $paidBeforeCents = $this->moneyToCents((string) ($payment['paid_before'] ?? ''));
             if ($paidBeforeCents + $receiptCents > $contractCents) {
                 throw SifException::conflict('Redsys course installment exceeds the approved discounted price');
+            }
+        }
+    }
+
+    private function assertFrozenCourseBalance(
+        array $inscription,
+        array $payment,
+        int $receiptCents
+    ): void {
+        $hasTotal = array_key_exists('contract_total', $payment);
+        $hasPrior = array_key_exists('paid_before', $payment);
+        $hasPending = array_key_exists('pending_before', $payment);
+
+        $contractCents = $hasTotal
+            ? $this->moneyToCents((string) $payment['contract_total'])
+            : null;
+        $paidCents = $hasPrior
+            ? $this->moneyToCents((string) $payment['paid_before'])
+            : null;
+        $pendingCents = $hasPending
+            ? $this->moneyToCents((string) $payment['pending_before'])
+            : null;
+
+        if ($contractCents !== null && array_key_exists('A_PAGAR', $inscription)) {
+            $enrollmentTotal = $this->moneyToCents((string) $inscription['A_PAGAR']);
+            if ($enrollmentTotal !== $contractCents) {
+                throw SifException::conflict('Redsys course enrollment price differs from frozen contract');
+            }
+        }
+        if ($pendingCents !== null) {
+            if ($receiptCents > $pendingCents) {
+                throw SifException::conflict('Redsys course receipt exceeds the frozen pending balance');
+            }
+            if ($contractCents !== null && $paidCents !== null
+                && ($paidCents > $contractCents
+                    || $pendingCents !== $contractCents - $paidCents)) {
+                throw SifException::conflict('Redsys course pending balance differs from frozen contract');
             }
         }
     }
