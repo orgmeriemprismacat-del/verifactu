@@ -6,6 +6,7 @@ on:
       - "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php"
       - "sif/src/Service/InvoiceBeforePayment**"
       - "sif/public/api/factures/before-payment.php"
+      - "sif/tests/run-uc069-sif-http-gate-no-db.php"
       - "intranet/SifInternalApiClient.php"
       - "intranet/SifUc004*"
       - "intranet/ajax/alumnes/sifFacturaAbansPagar*.php"
@@ -63,6 +64,7 @@ jobs:
           php -n intranet/tests/test-uc004-issue-request-validator.php
           php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
           php -n sif/tests/run-uc069-direct-command-consent-no-db.php
+          php -n sif/tests/run-uc069-sif-http-gate-no-db.php
           php -n sif/tests/run-uc069-http-validator-unit-no-db.php
           php -n sif/tests/run-uc069-sif-http-consent-no-db.php
           php -n sif/tests/run-uc069-confirmation-no-db.php
