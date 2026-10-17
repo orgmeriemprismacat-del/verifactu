@@ -239,6 +239,16 @@ try {
         static fn () => $stage('20.00', '0.00', '50.00'));
     $db->parties[$participantKey]['SNAPSHOT_JSON'] = $participantSnapshot;
 
+    $frozenEmail = $db->parties[$participantKey]['EMAIL'];
+    $db->parties[$participantKey]['EMAIL'] = 'forged@example.invalid';
+    $reject('replay rejects a changed frozen participant email', 409,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $db->parties[$participantKey]['EMAIL'] = $frozenEmail;
+    $changedEmailContext = $context;
+    $changedEmailContext['inscription']['CORREU'] = 'other@example.invalid';
+    $reject('replay rejects changed trusted contact against frozen email', 409,
+        static fn () => $stage('20.00', '0.00', '50.00', $changedEmailContext));
+
     $lineKey = $first['uuid_operation'] . '|1';
     $originalLine = $db->lines[$lineKey];
     foreach ([
