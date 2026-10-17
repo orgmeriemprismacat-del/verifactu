@@ -149,7 +149,7 @@ check(uml.includes('COMMIT incert') && uml.includes('Correus habituals postcommi
   writer.includes('Uc106EnrollmentAttemptJournal::requireMailConfirmed('),
   'replay and SMTP recovery documented without equating email to DB commit');
 check(uml.includes('TROBADES ||--o{ COURSE_ENROLLMENT_PRICING_SNAPSHOT') &&
-  uml.includes('MODEL LÒGIC') &&
+  uml.includes('Relacions **lògiques**') &&
   audit.includes('no FK física'),
   'MEETING represented conceptually without claiming physical FK');
 check(sif.includes('if ($snapshotEnabled)') &&
