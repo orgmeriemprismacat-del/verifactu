@@ -1,0 +1,47 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+let checks = 0;
+function content(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
+function check(ok, label) { if (!ok) { console.error('FAIL ' + label); process.exitCode = 1; } else { checks++; console.log('PASS ' + label); } }
+const endpoints = [
+ 'intranet/ajax/alumnes/sifFacturaAbansPagar.php',
+ 'intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php',
+ 'intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php',
+ 'intranet/ajax/alumnes/sifFacturaAbansPagarToken.php',
+ 'intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php',
+ 'intranet/alumnes-genera-factura-abans-pagar.php'
+];
+for (const p of endpoints) {
+ const code = content(p);
+ const response = code.indexOf('http_response_code(503);');
+ const stop = code.indexOf('return;', response);
+ const body = code.indexOf('require_once ', stop);
+ check(response > -1 && stop > response && (body < 0 || body > stop) && !code.slice(0, stop).includes("SIF_UC004_INTRANET_HTTP_ENABLED"),
+   p + ' unconditional 503 before dependencies (no enabled bypass)');
+}
+const proxy = content('intranet/ajax/alumnes/sifFacturaAbansPagar.php');
+check(proxy.includes('SifUc004IssueCommand::dispatch('), 'staged proxy dispatches through typed V2 command');
+check(proxy.includes('assertRawJsonSelectionArray('), 'staged proxy preserves JSON list/object shape');
+const sender = content('intranet/SifInternalApiClient.php');
+check(sender.includes("'UC004-V2'") && sender.includes('uc004FiscalContext(') && sender.includes("'confirmed_fiscal_snapshot'"),
+  'sender includes V2 context and literal fiscal acceptance');
+check(!sender.includes('function manageGroupSchoolPayer('), 'F-03 school admin does not leak into this integration');
+const receiver = content('sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php');
+check(receiver.includes("'UC004-V2'") && receiver.includes("!== true") && receiver.includes('assertRawJsonSelectionArray('),
+  'SIF receiver validates typed V2, literal consent and original JSON shape');
+const command = content('sif/src/Service/InvoiceBeforePaymentCommandService.php');
+check(command.includes('InvoiceBeforePaymentFiscalConfirmation::fromPreview(') &&
+ command.includes('new InvoiceBeforePaymentFiscalConfirmationRepository()') &&
+ command.includes('issueBeforePayment('), 'command prepares frozen consent and atomic callback');
+const issue = content('sif/src/Service/InvoiceBeforePaymentService.php');
+check(issue.includes('InvoiceBeforePaymentFiscalConsentGate::assertCanIssue(') &&
+ issue.includes('assertRecorded(') && issue.includes('issueInvoice($payload, $beforeCommit)'),
+ 'issuer fail-closes missing consent and checks evidence in invoice transaction');
+const repo = content('sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php');
+check(repo.includes('billing_profile_history') && repo.includes('sif_audit_event') &&
+ repo.includes('FOR UPDATE') && repo.includes('UC069 previous invoice has no fiscal confirmation evidence'),
+ 'writer checks immutable profile and audit with locked replay');
+console.log(checks + ' static assertions PASS (NOT PHP, SQL or HTTP execution)');
+if (process.exitCode) process.exit(process.exitCode);
