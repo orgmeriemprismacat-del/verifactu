@@ -127,8 +127,12 @@ foreach ([
         str_contains($checkout, 'PAY shared group/pack DB preflight unavailable:')
         && str_contains($checkout, 'http_response_code(503)'),
     'unknown classification errors cannot fall back to bank form' =>
-        str_contains($checkout, 'http_response_code($knownType ? 409 : 503);')
+        str_contains($checkout, '$knownType ? 409 : 503')
+        && str_contains($checkout, 'http_response_code($denialStatus);')
         && str_contains($checkout, "exit('Aquest pagament no està disponible. Contacta amb secretaria.');"),
+    'forbidden Origin retains HTTP 403' =>
+        str_contains($checkout, '$exception->getCode() === 403')
+        && str_contains($checkout, '? 403 : ($knownType ? 409 : 503)'),
     'no old conditional catch paths with empty type bypass' =>
         !str_contains($checkout, "if (\$groupCutoverEnabled && in_array('G', \$preflightTypes, true)) {\n                \$preflightDb->desconectarBD();"),
     'exact IDPAG parser rejects nonstrings before casting' =>
