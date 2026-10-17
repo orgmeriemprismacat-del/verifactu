@@ -135,6 +135,18 @@ namespace {
     $missingContext=[];
     $reject(static fn()=>UsocDeniedOfferCheckoutProof::assertMatches($missingContext,$source,$decision,$offer),'missing context');
 
+    // The production LegacyCourseSnapshotRepository SELECT intentionally
+    // omits USOC_PAYMENT_MODEL for the reclassified TYPE 0/1 context.
+    $canonicalContext = $context;
+    unset($canonicalContext['inscription']['USOC_PAYMENT_MODEL']);
+    $assertSame('80.00', UsocDeniedOfferCheckoutProof::assertMatches(
+        $canonicalContext,$source,$decision,$offer,1
+    )['net_amount'],'canonical TYPE 0/1 projection without model column');
+    $tamperedContext = $context;
+    $tamperedContext['inscription']['USOC_PAYMENT_MODEL'] = 'ENTITY_FINANCING';
+    $reject(static fn()=>UsocDeniedOfferCheckoutProof::assertMatches(
+        $tamperedContext,$source,$decision,$offer,1
+    ),'trusted context cannot contradict null model');
     $web = new Uc019DeniedProofFakePdo();$web->sourceRows=[$source];$web->offerRows=[$offer];
     $sif = new Uc019DeniedProofFakePdo();$sif->decisionRows=[$decision];
     $verified=$proof->load($sif,$web,$context,1);
