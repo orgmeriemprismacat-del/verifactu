@@ -1,3 +1,34 @@
+# UC-020c — Estat actual i consolidació selectiva (17/10/2026)
+
+**ESTAT VIGENT, SUPERADA PARCIALMENT L'AUDITORIA HISTÒRICA QUE SEGUEIX.** Aquest apartat actualitza la fotografia de les branques. Els paràgrafs inferiors sobre "encara falta la connexió de claim + doble INSERT" o "el tiquet de #1089 és la via a integrar" són **HISTÒRICS I SUPERATS PER #1097**, però es conserven per traçabilitat. La fórmula ACUM de DEC-UC020C-2026-10-17-02 continua vigent (ACUM1 sobre net preexistent, ACUM0 sobre tarifa original sense acumular); no s'ha aprovat una nova prioritat per a TIPUS15.
+
+- **Main** revisat: `c0f89f37e07c8784fd18b080a992276b56eab98a`; NO conté aquesta funcionalitat integrada.
+- **#1097 candidata d'integració, només branca DRAFT:** `b7b2235078154bdc8fbe24d9a3370585e80c1241`, preparada sobre main, reuneix WEB PriceGuard/claim/fingerprint, recalculador ACUM1, handler UC107, dues proves InnoDB immutables i lectura fiscal PAY/SIF. Codi de branca; cap merge ni desplegament.
+- **#1052** propietari UC020d: `3cc3ca979daa028c8fa508ef91bd934ad2791d7b`, DRAFT; **#978** propietari temporal PAY/SIF: `f56790d5cdfd714546105b45bc5055d719bd98a9`, DRAFT. #1097 és la composició, no copiar les PR origen en bloc; preservar els canvis UC019/106/107/117 i manifests additius.
+- **#1089 (aquesta PR)** ha quedat **reduïda a proves complementàries, preflight i documentació**. Les classes WEB `CourseTemporalClaimedCouponQuote.php` i `CourseTemporalStackedClaimTicket.php`, i els tres tests associats, s'han **retirat del HEAD**, perquè la #1097 ja executa el recorregut complet amb el guard i writer de les PR propietàries. **SUPERATS PER #1097**, amb blobs/commits i resultats històrics preservats en aquest dossier i en Git. No conservar un segon CAS ni un tiquet innecessari en runtime.
+
+## Codi i proves diferencials que aquesta PR sí que aporta
+
+1. `sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php`: paritat amb classes reals de WEB/SIF en mode import fix i preu final fix (casos 100→80→75 i 100→80→70), més alteracions negatives. Test natiu de la revisió anterior **19/19 PASS** als SHA dels blobs indicats al seu apartat històric.
+2. `web/tests/uc020c_coupon_amount_fixed_property_offline_test.php` (blob GitHub exacte `160a7d5382379f6d160d57da823806311714c0b1`): propietats de `CoursePromotionSequentialQuote.php` (blob exacte `f6741feec6675bfd846b310fa14b742205ae68d6`) en ACUM0/1 i TIPUS_CALC1/2. **2.100 parelles de quotes i 23.103/23.103 comprovacions PASS en PHP 8.4.24 natiu**, lints 2/2 PASS i hashes locals de git coincidents amb els remots. Cap consulta a BDs ni emissió de factura; el hash és comparatiu, no autorització. Prova diferent de les regressions percentuals de #978.
+3. `sif/scripts/preflight-uc020c-code-release.cjs`: corregida la coma absent al parser V8; deduplicada la suite PDO de snapshot compost; els duplicats del mateix executable fan `DUPLICATE_OFFLINE_EXECUTOR` (FAIL explícit), no s'inflen recomptes. Inclou proves independents noves i conserva el plan pre-IDPAG de #978. **Node preflight conjunt NO EXECUTAT** al checkout complet.
+4. Workflow `.github/workflows/uc020c-temporal-offline.yml`: lints i tests independents, incloent la property nativa nova i les cinc línies additives del plan #978; cap execució acreditada de GitHub Actions ni activació d'entorn.
+5. `sif/tests/Offline/README.md` actualitzat amb l'estat i la justificació dels executors independents.
+
+## Defecte/decisió del front propietari, sense patch competidor
+
+**#1097, possible regressió de precedència TIPUS15:** `web/inc/CourseRegistrationPromotionGuard.php` admet dins `validateStackedUnique()` 11..99, sense exclusió del 15. `CourseRegistrationPriceGuard::assertEntitlement()` denega tipus 15 només quan es marquen opcions documentals; el front #1052 sí que conté una prohibició explícita `COURSE_TEMPORAL_TYPE15_PRECEDENCE_UNRESOLVED` per al 15 amb UNIQUE. **No es pot considerar validada la prioritat TIPUS15; cal un test negatiu amb TIPUS15 sense checkboxes, UNIQUE ACUM1, sense IDPAG/SMTP/claim, i una decisió comercial expressa**. Defecte, fitxer i prova requerits comunicats en [comentari a #1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097#issuecomment-6234574713). No modificar els propietaris #1097/#1052/#963 des d'aquesta PR.
+
+## NO-GO que roman
+
+- **Codi integrat a main:** NO. #1097 i PR origen continuen DRAFT; cal reconciliació additiva sobre el main al moment efectiu i revisar el manifest.
+- **Decisions:** TIPUS=15 i precedència documental, política de codis històrics/duplicats, baixa/TPV KO i eventual alliberament de USED, visibilitat fiscal del codi a PDF. ACUM0 que substitueix el descompte temporal és fórmula acordada però checkout amb reconfirmació encara **no implementat a #1097**; es manté fail-closed.
+- **Proves d'entorn no executades:** MySQL8/InnoDB dues sessions, CAS i rollback real, triggers i GRANTs efectius, idempotència UC107, SMTP sandbox, Redsys KO/replay, WEB/PAY/SIF/factura PDF-QR-XML/AEAT, E2E DEV/PRE. Sense autorització no executar DDL/flags/FTP/desplegament, ni tocar original/codi-drive.
+
+---
+
+## Històric de la revisió anterior — SUPERAT PARCIALMENT PER LA COMPOSICIÓ #1097
+
 # UC-020c — Auditoria independent i paritat complementària de codis de preu fix
 
 Tall: 17/10/2026. Main: eedccad53b4b5a67bbdd7dc786590c71ec746fcd. PR propietària #978, head revisat 4e12c5269980f487ced77c22a27c768768c73bb9, després de nou commits nous sobre 17ec91b85f9be2a772fe78be8225d7e746ab1c8b. Aquest canvi és complementari, apilat sobre la branca propietària i sense integració a main.
