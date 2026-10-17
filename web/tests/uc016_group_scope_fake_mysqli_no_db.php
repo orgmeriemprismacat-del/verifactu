@@ -314,5 +314,44 @@ foreach ([
     });
 }
 
+// Browser group fields are preserved as strings without PHP coercion;
+// the existing money/token/nonce validators remain authoritative afterwards.
+foreach ([
+    ['80.00', 'g1.950.deadline.mac', str_repeat('a', 64)],
+    ['80,5', 'g1.950.deadline.mac', str_repeat('b', 64)],
+    [' 80.00 ', 'g1.950.deadline.mac', str_repeat('c', 64)],
+] as $i => [$amount, $token, $nonce]) {
+    $test('GRUP form fields preserved exactly #' . $i, static function () use ($amount, $token, $nonce, $check): void {
+        $form = GroupBillingScopeReader::groupFormFields($amount, $token, $nonce);
+        $check($form === [
+            'amount' => $amount, 'checkout_token' => $token, 'billing_nonce' => $nonce,
+        ], 'transport unexpectedly normalized HTTP fields');
+    });
+}
+foreach ([
+    'amount array' => [['80.00'], 'token', 'nonce'],
+    'amount int' => [80, 'token', 'nonce'],
+    'amount float' => [80.0, 'token', 'nonce'],
+    'amount empty' => ['', 'token', 'nonce'],
+    'amount huge' => [str_repeat('8', 33), 'token', 'nonce'],
+    'token array' => ['80.00', ['token'], 'nonce'],
+    'token bool' => ['80.00', true, 'nonce'],
+    'token empty' => ['80.00', '', 'nonce'],
+    'token huge' => ['80.00', str_repeat('x', 257), 'nonce'],
+    'nonce array' => ['80.00', 'token', ['nonce']],
+    'nonce bool' => ['80.00', 'token', false],
+    'nonce empty' => ['80.00', 'token', ''],
+    'nonce huge' => ['80.00', 'token', str_repeat('a', 129)],
+] as $label => [$amount, $token, $nonce]) {
+    $test('GRUP form transport rejects ' . $label, static function () use ($amount, $token, $nonce, $check): void {
+        try { GroupBillingScopeReader::groupFormFields($amount, $token, $nonce); }
+        catch (RuntimeException $error) {
+            $check($error->getMessage() === 'GROUP_PAYMENT_FORM_INVALID', 'wrong form rejection');
+            return;
+        }
+        throw new RuntimeException('unsafe browser fields accepted');
+    });
+}
+
 printf("UC-016 full scope fake mysqli: PASS %d / FAIL %d\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);
