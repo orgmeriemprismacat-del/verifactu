@@ -20,6 +20,7 @@ $expected = [
     'uc020d_snapshot_provenance_pure_test.php' => 18,
     'uc020d_mysql_isolation_policy_test.php' => 14,
     'uc020d_meeting_claim_guard_pure_test.php' => 19,
+    'uc020d_meeting_canonical_scope_pure_test.php' => 30,
     'uc020d_course_binding_pure_test.php' => 20,
     'uc020d_unique_promotion_note_pure_test.php' => 21,
     'uc020d_promotion_mail_description_pure_test.php' => 28,
@@ -27,6 +28,7 @@ $expected = [
     'uc020d_pricing_rollback_pure_test.php' => 10,
     'uc020d_zero_net_checkout_gate_pure_test.php' => 22,
     'uc020d_course_engine_preflight_pure_test.php' => 19,
+    'uc020d_snapshot_readiness_pure_test.php' => 29,
     'uc020d_meeting_madrid_clock_pure_test.php' => 12,
     'uc020d_meeting_endpoint_offline_mock_test.php' => 101,
 ];
