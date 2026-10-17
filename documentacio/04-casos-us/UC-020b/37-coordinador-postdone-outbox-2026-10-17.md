@@ -12,7 +12,7 @@ Tanmateix, \`SensitiveDiscountProjectionCoordinator::fromServices()\` no podia i
 
 ## Codi adaptat, garanties i procedència
 
-- \`sif/src/Service/SensitiveDiscountProjectionCoordinator.php\` — abans blob \`a94600350905f66283a77ce3fbba2dff9bfb8a48\`, després blob **\`fc20b0fe080477b289fa91fa9df6e3ce7a73292a\`**.
+- \`sif/src/Service/SensitiveDiscountProjectionCoordinator.php\` — abans blob \`a94600350905f66283a77ce3fbba2dff9bfb8a48\`, després blob **\`92a387a6cf50aeb352fc215b6ab0a069cb56ae1d\`**.
 - Paràmetre **opcional** \`SensitiveDiscountNeutralNotificationOutboxService\` a \`fromServices\`, amb closure d'outbox explícita. Cap outbox per defecte: el DONE original conserva exactament els cinc camps i no produeix cap avís. Les instàncies ja existents no canvien de comportament.
 - Quan un futur adaptador **autoritzat** injecti l'outbox, aquest s'executa **després** que \`SensitiveDiscountProjectionFinalizer\` hagi confirmat DONE i que WEB i SIF hagin alliberat les transaccions.
 - Valida que la resposta sigui un registre d'outbox durador (UUIDv4, status tipificat i booleà de replay) i que **\`delivery_performed=false\` / \`payment_enabled=false\`**. Retorna només \`notification_recorded=true\` i \`notification_delivery_performed=false\`; no filtra destinatari, motiu, UUID de notificació, plantilla, token ni hash al consumidor.
@@ -23,13 +23,25 @@ Tanmateix, \`SensitiveDiscountProjectionCoordinator::fromServices()\` no podia i
 
 ## Proves executades exactament i límits
 
-- **Unitat PHP 8.4.24 CLI amb la classe REAL de GitHub, no còpia reconstruïda:** \`php sif/tests/run-uc020b-postdone-notification-pure.php\` -> **37 PASS / 0 FAIL**.
-- Blobs comprovats amb \`git hash-object\` sobre **els fitxers exactes executats**: servei \`fc20b0fe080477b289fa91fa9df6e3ce7a73292a\`, runner nou **\`3fe6381826f32303836f6d4643aaf988e8dc9293\`**, \`SifException\` integrat a main **\`666b776e462322f5112b52908a178e9a026cc979\`**. \`php -l\` servei i test PASS.
+- **Unitat PHP 8.4.24 CLI amb la classe REAL de GitHub, no còpia reconstruïda:** \`php sif/tests/run-uc020b-postdone-notification-pure.php\` -> **47 PASS / 0 FAIL**.
+- Blobs comprovats amb \`git hash-object\` sobre **els fitxers exactes executats**: servei \`92a387a6cf50aeb352fc215b6ab0a069cb56ae1d\`, runner nou **\`0472ca464e917863fd2b76893e82c5e3d5d0bf71\`**, \`SifException\` integrat a main **\`666b776e462322f5112b52908a178e9a026cc979\`**. \`php -l\` servei i test PASS.
 - Proves negatives: pas DONE abans d'encolat, estat anterior al commit, reintent sense WEB, outbox incert/duplicat, resposta amb status/UUID/booleans malformats, intents de declarar pagament o enviament SMTP, privacitat de resposta, transacció aliena, identitat de petició invàlida, retorn DONE inconsistent i recuperació d'un primer encolat amb resultat incert.
-- El runner s'ha incorporat com a **34è** a \`sif/tests/run-uc020b-offline-suite.php\`, mantenint els 33 anteriors. **La suite completa de 34 no s'ha executat**; els 37 PASS són exclusivament d'aquest runner.
+- El runner s'ha incorporat com a **34è** a \`sif/tests/run-uc020b-offline-suite.php\`, mantenint els 33 anteriors. **La suite completa de 34 no s'ha executat**; els 47 PASS són exclusivament d'aquest runner.
 - El runner original \`run-uc020b-projection-coordinator-pure.php\` també inclou tests opcionals del \`fromServices\`, **versionats però NO EXECUTATS** en aquest tall. No s'atribueix cap PASS d'aquests darrers sense evidència.
 
 **NO EXECUTAT:** permisos/sessió HMAC reals, MySQL InnoDB/locks/comits de xarxa, connexió real UC116, SMTP/deliveries, Redsys, PDF, AEAT, DEV/PRE/PROD i E2E. El codi de prova no crea fitxers, no envia correus, no crea factures ni treballa sobre alumnes reals.
+
+## Recuperació independent quan SIF ja és DONE i pot existir un pagament
+
+**Limitació detectada:** després d'un SIF DONE i un timeout de l'outbox, un cobrament legítim posterior pot fer que el payment fence impedeixi repetir el finalitzador. Això no vol dir que el preu sigui incorrecte. **SUPERADA PARCIALMENT** la instrucció anterior de tornar sempre a executar reconcile() quan l'únic pendent és la notificació.
+
+El nou mètode intern **SensitiveDiscountProjectionCoordinator::reconcileNotification(PDO sif, PDO web, actor, requestId)** invoca únicament el servei d'outbox explícit. Ni refà la CAS WEB ni passa pel finalitzador de preu. El mateix servei d'outbox continua acreditant REVIEW/DONE, PRICE_PROJECTION/DONE, rebut WEB, actor, permís per expedient i plantilla aprovats. Sense configuració retorna 503; sense resultats fiables retorna conflicte, mai pagament ni SMTP.
+
+La resposta limitada és status=NOTIFICATION_RECORDED, notification_recorded=true, notification_delivery_performed=false, payment_enabled=false. Això acredita la persistència del registre, no la recepció del correu. El servei no exposa identificador de notificació, email, text de causa o token.
+
+**Recuperacions diferenciades:** una CAS WEB o finalització SIF incerta segueix el recorregut reconcile() amb comprovació del rebut i payment fence. Un SIF DONE *ja acreditat* i exclusivament una resposta d'outbox incerta segueix **reconcileNotification()**, sense retornar al preu. El consumidor HTTP/autenticat d'aquest mètode continua pendent de les decisions i dependències de #972/#996.
+
+**Proves afegides i executades:** 10 assercions addicionals sobre la classe real; **47/47 PASS** en PHP 8.4.24 amb hashes Git exactes del servei **92a387a6cf50aeb352fc215b6ab0a069cb56ae1d** i runner **0472ca464e917863fd2b76893e82c5e3d5d0bf71**. Dos lints PHP PASS. No s'ha executat BD/HTTP/SMTP real.
 
 ## Dependències i limitacions actives
 
