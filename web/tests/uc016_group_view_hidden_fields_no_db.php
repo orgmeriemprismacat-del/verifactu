@@ -131,6 +131,27 @@ try {
             );
         }
     }
+    $source = file_get_contents($webRoot . '/PagamentGrupAutomatic.php');
+    if (!is_string($source)) {
+        throw new RuntimeException('Unable to read canonical GRUP view source');
+    }
+    // IDPAG is a persistent integer; do not bind it as a floating SQL parameter.
+    $assert(
+        substr_count($source, '->bind_param("i", $idPag);') === 3,
+        'three single-statement IDPAG queries bind as integer'
+    );
+    $assert(
+        str_contains($source, '$stmtAlumne->bind_param("i", $idPag);'),
+        'PACK group summary binds IDPAG as integer'
+    );
+    $assert(
+        str_contains($source, '$stmtInscAlumne->bind_param("i", $idPag);'),
+        'PACK member listing binds IDPAG as integer'
+    );
+    $assert(
+        !str_contains($source, '->bind_param("d", $idPag);'),
+        'no floating-point IDPAG statement remains'
+    );
     echo 'PASS UC016 group payment view: ' . $pass . " assertions, no database/network\n";
 } finally {
     if ($originalCwd !== false) {
