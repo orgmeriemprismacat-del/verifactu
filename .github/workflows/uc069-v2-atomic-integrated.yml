@@ -11,6 +11,10 @@ on:
       - "intranet/SifUc004*.php"
       - "intranet/tests/test-uc069*.php"
       - "intranet/ajax/alumnes/sifFacturaAbansPagar.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagar*.php"
+      - "intranet/alumnes-genera-factura-abans-pagar.php"
+      - "intranet/js/alumnes-genera-factura-abans-pagar.js"
+      - "intranet/tests/test-uc069*.cjs"
       - ".github/workflows/uc069-v2-atomic-integrated.yml"
   workflow_dispatch:
 
@@ -26,6 +30,9 @@ jobs:
         php: ["8.2", "8.4"]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -54,7 +61,13 @@ jobs:
             intranet/SifUc004IssueCommand.php \
             intranet/SifUc004IssueRequestValidator.php \
             intranet/SifUc004SessionContext.php \
-            intranet/ajax/alumnes/sifFacturaAbansPagar.php; do
+            intranet/ajax/alumnes/sifFacturaAbansPagar.php \
+            intranet/ajax/alumnes/sifFacturaAbansPagarToken.php \
+            intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php \
+            intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php \
+            intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php \
+            intranet/alumnes-genera-factura-abans-pagar.php \
+            intranet/tests/test-uc069-hard-503-release-boundary-no-db.php; do
             php -l "$path"
           done
       - name: Ensure UC004 Intranet release remains blocked
@@ -62,6 +75,15 @@ jobs:
         run: |
           set -euo pipefail
           php -r '$s=file_get_contents("intranet/ajax/alumnes/sifFacturaAbansPagar.php"); if (!str_contains($s, "http_response_code(503);") || strpos($s, "http_response_code(503);") > strpos($s, "$"."root = dirname(") || str_contains($s, "SIF_UC004_INTRANET_HTTP_ENABLED")) { throw new RuntimeException("UC004 release unexpectedly opened"); }'
+      - name: Verify six literal 503 gates and V2 browser contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          php intranet/tests/test-uc069-hard-503-release-boundary-no-db.php
+          node --check intranet/js/alumnes-genera-factura-abans-pagar.js
+          node intranet/tests/test-uc069-preview-boundary.cjs
+          node intranet/tests/test-uc069-preview-runtime.cjs
+          php intranet/tests/test-uc069-v2-asset-revision-no-db.php
       - name: SIF UC069 pure validation and consent guards (no DB)
         shell: bash
         run: |
