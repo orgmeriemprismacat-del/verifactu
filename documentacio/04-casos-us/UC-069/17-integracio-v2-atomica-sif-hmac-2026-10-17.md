@@ -68,3 +68,19 @@ Revisats els commits posteriors al primer tall:
 ## Darrera observació CI del HEAD consolidat
 
 Workflow `UC069 V2 atomic SIF and HMAC integrated offline`, run [38988740770](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38988740770), jobs `117266130679` (PHP 8.2) i `117266130784` (PHP 8.4): `conclusion=failure`, **sense llista de steps ni runner identificat al resultat de GitHub**. No s'ha pogut acreditar execució de cap ordre PHP/Node del workflow; no atribuir aquests FAIL a defectes del codi ni convertir-los en PASS. Les verificacions pròpies d'aquest lot són les comparacions GitHub exactes i els guards estàtics indicats. Segueixen pendents execució real local/CI i probes MySQL/HTTP autorizades. No merge ni activació.
+
+## Consolidació executiva final d'aquest increment · 17/10/2026
+
+**Codi de PR #1070 i proves de #1071 consolidats literalment aquí, NO a main.** `InvoiceService.php` de main s'ha actualitzat **només** amb el guard de caller directe de #1070 (blob resultant `9389756dd09c028d1046a335c4bd52384b9d4946`); permet sense confirmació exclusivament compatibilitat CLI sintètica TEST, denega HTTP TEST amb 403 i exigeix `wrapForIssuer` + `assertRecorded` quan existeix la classe UC069. La resta d'operacions fiscals i de F-03 de main s'ha preservat. **Sis de sis fitxers** de #1070 comprovats byte a byte dins #1067.
+
+La regressió apilada #1071 també hi és: **cinc executables/workflow byte-idèntics**, i el sisè dossier té una addenda marcada `SUPERADA PARCIALMENT`. Els FAIL antics del guard de V1 corresponen al blob `f1b14f3`, no al dispatcher actual `51090ba`; no continuar tractant-los com una incidència actual sense reexecutar.
+
+**Exempció fiscal explícita:** el builder UC004 exigiex `EXEMPT + E1` en totals i cada línia; ja no infereix E1 quan la causa manca, segons la política documentada per #501. Codi `5d64e8c97ecc2e74309447557b436ad0ae4496a2`; [dossier específic](21-classificacio-e1-explicita-2026-10-17.md). L'assembler existent manté la classificació dels cursos documentats, que continua subjecta al criteri fiscal vigent i no és una nova aprovació del builder.
+
+**Cinc runners oficials no-DB executats a PHP 8.4.24 -n sobre fonts exactes per hash Git:** V1 7/7 PASS, V2 9/9 PASS, input tipat 48/48 PASS, sessió/identitat 14/14 PASS, E1 20/20 PASS. **Total focal 98 PASS / 0 FAIL**. [Manifest amb ordres, SHA i limitacions](../../05-proves-i-evidencies/UC-069/2026-10-17-owner-v1-v2-and-e1-executed.json). Les classes de transport i sessió que alguns runners simulen són les dels seus dobles oficials; **no** és HMAC real, ni BD, ni suite completa de la PR. Els SHA d'execució són anteriors a aquesta addenda documental, però corresponen als mateixos blobs productius i de tests actualment publicats.
+
+**CI remota després de consolidar**, runs 38990386382 (PHP 8.2/8.4), 38990386389 (V1/V2) i 38990386474 (guard central): `failure` amb **`steps=[]`** als quatre jobs examinats. **Cap execució de prova funcional remota acreditada.**
+
+**Estat de publicació:** la candidata #1067 manté els sis `503` incondicionals en INTRANET. La #1069 és ara PR **DRAFT/BLOQUEJADA** que únicament proposa un gate futur desactivat per defecte; no fusionar-lo sobre la UI de #1067 ni activar-lo. #1070 i #1071 han quedat marcades `SUPERADA PER #1067`, es conserven obertes només per traçabilitat administrativa; no duplicar cap merge. #871/#1063/#1065 són ja a main.
+
+**No-GO global fins:** prova conjunta SQL d'idempotència/rollback/locks sobre `sif_test` aïllat, sessió/CSRF/HMAC real, document/PDF/QR/AEAT, integració amb els confirmadors WEB/PAY, identificació internacional pendent i multireceptor #856 sense executor autoritzat. **No merge, FTP, DDL, flags ON, desplegament o emissions amb dades reals en aquesta continuació.**
