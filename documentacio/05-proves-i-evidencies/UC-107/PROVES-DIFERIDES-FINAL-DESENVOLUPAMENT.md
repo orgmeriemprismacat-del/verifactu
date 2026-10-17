@@ -135,3 +135,18 @@ sense IDPAG, `REVIEW_REQUIRED` sense
 IDPAG, i `PERSISTED` històric D/M
 amb IDPAG diferent.
 **NO EXECUTAR ARA.**
+
+## Addenda final de preflight d'esquema
+
+Abans d'UC107-FIN-01/08/09, verificar
+sobre la **BD WEB seleccionada** amb
+consultes de metadades de només lectura:
+`inscripcions`, `uc107_enrollment_receipt`
+i `course_enrollment_attempt_journal` estan
+totes en InnoDB. El DDL històric
+`web/database/bootstrap/web_dev_2026-10-10.sql`
+encara descriu `inscripcions` MyISAM;
+`schema-next/web_dev_greenfield_2026-10-10.sql`
+la descriu InnoDB. La DDL versionada no
+és evidència de l'entorn real.
+**No executar migracions ni proves ara.**

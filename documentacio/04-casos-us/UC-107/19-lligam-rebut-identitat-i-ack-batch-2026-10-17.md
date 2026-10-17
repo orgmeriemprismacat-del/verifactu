@@ -828,3 +828,36 @@ La sortida és **només un recompte**, sense IDPAG, DNI,
 `REQUEST_HASH` ni claus de mutex. Total del dossier diagnòstic
 actual: **11 consultes SELECT preparades**. No s'han executat;
 requereixen les DDL UC106/UC107 aprovades al mateix esquema WEB.
+
+## Bloqueig d'entorn verificat als scripts DDL canònics
+
+S'ha inspeccionat el DDL `inscripcions` versionat a
+`main` (17/10/2026), no una taula real de hosting:
+
+- `web/database/bootstrap/web_dev_2026-10-10.sql`,
+  blob `3bd79d719f7fea584112a419430c0820b1aed395`:
+  `inscripcions` està declarat `ENGINE=MyISAM`,
+  `latin1_spanish_ci`, amb `INSC CURS` per defecte `0`.
+- `web/database/schema-next/web_dev_greenfield_2026-10-10.sql`,
+  blob `1268df21ce052bd17ee21cf10786d45a0f9bceab`:
+  `inscripcions` està declarat `ENGINE=InnoDB`,
+  `utf8mb4_unicode_ci`, també amb `INSC CURS`
+  per defecte `0`.
+
+El servei de rebuts i el CLI requereixen **InnoDB** per
+`inscripcions` i els seus journals, precisament per
+garantir rollback atòmic de la matrícula i del rebut.
+Per tant, un WEB-DEV que s'hagi construït literalment
+sobre l'`inscripcions` del bootstrap MyISAM és
+**NO-GO per a UC-107** fins a haver completat
+una migració de motor/col·lació revisada i
+comprovada al hosting. No s'infereix l'estat
+real del hosting del DDL repositori.
+
+La correcció del motor és propietat del pla
+de separació WEB/migracions de BD, no d'aquest
+lot de rebuts. No s'ha executat un
+`ALTER TABLE`, no s'ha generat cap migració
+que faci una conversió cega, i no s'ha canviat
+cap dada real. La prova d'InnoDB i
+`UC107-FIN-01..17` romanen diferides.
