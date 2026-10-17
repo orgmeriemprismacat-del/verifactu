@@ -85,15 +85,12 @@ try {
         'action'=>'resolve','uuid_validation'=>$uuid,'request_id'=>$request,
         'decision'=>$decision,'content_hash'=>$hash,
     ]);
-    if(($result['uuid_validation']??null)!==$uuid||($result['status']??null)!==$decision
-        ||($result['projection_status']??null)!=='PENDING_PROJECTION')
-        throw new RuntimeException('UC116_DECISION_PROJECTION_NOT_CONFIRMED',409);
-    unset($_SESSION['uc116_reviewed_hash'][$uuid]);
+    require_once dirname(__DIR__).'/UC116SecretaryResolutionResult.php';
+    $confirmed=UC116SecretaryResolutionResult::confirmed($result,$uuid,$decision);
+    // Keep the reviewed hash for the exact same SIF idempotent request if the
+    // HTTP acknowledgment is lost. SIF rechecks grants and the frozen payload.
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['ok'=>true,'result'=>[
-        'status'=>$decision,'projection_status'=>'PENDING_PROJECTION',
-        'idempotency_reused'=>($result['idempotency_reused']??false)===true,
-    ]],JSON_THROW_ON_ERROR);
+    echo json_encode(['ok'=>true,'result'=>$confirmed],JSON_THROW_ON_ERROR);
 } catch(Throwable $error) {
     $code=(int)$error->getCode();
     http_response_code(in_array($code,[401,403,405,409,422,503],true)?$code:503);
