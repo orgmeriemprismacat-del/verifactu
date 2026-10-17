@@ -1,0 +1,47 @@
+# UC-015 — validació de forma del POST i avisos d'alta (18/10/2026)
+
+**Abast:** codi propi de l'alta PACK i l'idempotència acadèmica RID/RH1, sense modificar la confirmació fiscal, `PackPaymentGate`, el worker SIF, el manifest PAY, `original/` ni `codi-drive/`. **Canvi executable en [PR #1138](https://github.com/orgmeriemprismacat-del/verifactu/pull/1138), DRAFT i no integrat a main.** Referència principal: [dossier 37](37-repartiment-exacte-i-notificacions-postcommit-2026-10-18.md); aquest és un increment, no una nova decisió fiscal.
+
+## Regles i decisions vigents
+
+- `DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01`: IDPAG de comptador persistent WEB, els **tres SMTP interns de recuperació previs als INSERT** es conserven. No es restaura `MAX(IDPAG)+1`, ni s'allibera una matrícula ja confirmada per una fallada auxiliar.
+- `DEC-FRAC-2026-10-11-01..06` i `DEC-INT-PACK-GRUP-2026-10-12-01`: preu original/descompte/net en cèntims, i cobertura fiscal governada per SIF. La factura única general de #240 continua **SUPERADA PER** la decisió de cobertura.
+- `UC-107`: la mateixa alta no canvia de fingerprint material sense conflicte i un nou REQUEST_ID amb la mateixa matrícula acadèmica ha de respectar els locks i rebuts existents. El nou helper no genera ni modifica IDPAG, `inscripcions`, `requestId`, `RH1` ni documents.
+
+## Defecte POST i correcció
+
+**Origen (main):** `web/ajax/enviarInscripcioPack.php@2a9199efa57bdeca8ddc9ebe7b03cbd95f59d3e5`, funcions `uc015PackRequestPayload`/`uc015PackRequestHash`. L'expressió `trim((string) ($request[$field] ?? ''))` convertia un valor de forma array en la cadena ambigua `Array` amb warning PHP. Dos arrays diferents obtenien el mateix valor de camp al fingerprint; aquest tractament tampoc distingia explícitament l'entrada malformada abans de reservar recursos.
+
+**Candidata #1138:**
+- `web/inc/PackEnrollmentRequestFingerprint.php@7752a841766dbedbe59a71321e6ffc7ad95a9de4`: exactament els 19 camps històrics, `trim`, normalització `CRLF/CR → LF`, `ksort`, el mateix `json_encode(JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION)`, i `sha256`. Mateix hash **byte a byte** per a totes les entrades escalars vàlides.
+- Arrays, objectes i dades amb codificació JSON invàlida → excepció tipificada `422`, abans d'obrir `ConnexioBBDDSTMT`, abans de bloquejos, reserva d'IDPAG, qualsevol SMTP o escriptura WEB. Ni els camps ni els secrets es mostren en l'error.
+- La signatura de les funcions procedimentals originals continua present com a wrapper perquè cap consumidor intern canviï d'API. La comprovació del `REQUEST_ID` UUID v4, els locks `Uc107EnrollmentBatchScope` i el replay sobre les files `RID/RH1` es mantenen.
+- No s'ha canviat la regla de negoci del fingerprint: el `requestId` no és un camp comercial inclòs en la seva entrada; si l'intent és el mateix, el fingerprint continua lligat al mateix conjunt de dades.
+
+## Ordre correcte dels correus
+
+**SUPERADA PARCIALMENT** l'ordenació inicial del dossier 37: els tres avisos **postcommit** ara es preparen i s'intenten enviar **immediatament després del commit i de retornar el token**, abans de les operacions auxiliars `mailing` i `poblacions`. Els tres correus de recuperació **pre-INSERT** continuen al seu lloc, d'acord amb DEC-IDPAG. Les credencials i la identitat d'emissor dels avisos postcommit es reutilitzen de les lectures preparatòries autoritzades, sense una segona consulta auxiliar que pogués fallar abans de notificar.
+
+El transport injectat `PackEnrollmentPostCommitMailer` continua amb gestió independent de cada avís i error sense PII; **no** és un outbox durable. Si el procés mor després del commit i abans de l'SMTP, la recuperació fiable continua sent una dependència oberta de notificacions, no resolta per aquest lot.
+
+## Proves executades i classificació
+
+**Natives PHP 8.4.24 locals, fitxers exactes GitHub verificats per SHA Git blob:**
+
+- `php -l` de `PackEnrollmentRequestFingerprint.php` i `uc015_pack_request_fingerprint_no_db.php`: **PASS**.
+- `php web/tests/uc015_pack_request_fingerprint_no_db.php`: **2.024 PASS / 0 FAIL**, inclosos 2.000 vectors deterministes diferenciats del hash legacy, sis fixtures d'equivalència, negatives d'array/objecte/UTF-8 i canonicalització.
+- Mateixa prova amb `php -n`: **2.024 PASS / 0 FAIL**.
+- Suites prèvies de la mateixa candidata reexecutades localment (no BD): HMAC 22/22, preu 44/44, propietats de distribució 10.000/10.000, SMTP postcommit 20/20, també sota `php -n`.
+
+**Revisió estàtica:** punt de crida del fingerprint anterior a connexió WEB, preparació del preu abans d'IDPAG, tres mails previs al `INSERT`, tres confirmacions postcommit abans de tasques auxiliars; noms, imports i destinataris del lot exactes.
+
+**NO EXECUTAT:** `php -l` de tot el writer PHP actualitzat, peticions HTTP al writer, MySQL 8/dues connexions i tancament/rollback real, execució del job Actions amb passos, enviament SMTP físic, Redsys, retorn per intent, PDF/QR/AEAT, DEV/PRE/PROD, `--require-complete` o qualsevol desplegament. Els errors de GitHub Actions amb `steps=[]` no són proves PHP fallides.
+
+## Dependències i propietat
+
+- `web/ajax/enviarInscripcioPack.php`: adaptat a la PR #1138; resta d'UC107/journal existent preservat.
+- `sif/config/pay-domain-deployment.json`: **propietat #1099, no editat**. Ha d'incloure **tres** helpers canònics `inc/PackEnrollmentMoneyAllocator.php`, `inc/PackEnrollmentPostCommitMailer.php`, `inc/PackEnrollmentRequestFingerprint.php` a `webRuntimeFiles` abans de qualificar qualsevol paquet PAY. [Handoff versió 3](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6243320804).
+- `web/inc/PackPaymentGate.php`: **propietat #1099, no editat**. Manté pendent el defecte de reconstrucció del descompte a partir del percentatge informatiu: [reproducció 0,02 €](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6243114827).
+- `sif/src/Service/RedsysPackPaymentIntentService.php` i multi-receptor F-01: **propietat #856**, manca encara l'executor legítim N F1/1 CHARGE i validació fiscal. No s'ha obert un segon executor.
+
+**Estat final:** codi del writer **IMPLEMENTAT EN BRANCA**, regressions pures PHP **PASS**, però integració entre PAY–WEB–SIF i E2E **NO VERIFICATS**, desplegament **NO** i la UC-015 **encara no tancada**.
