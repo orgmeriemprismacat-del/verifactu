@@ -158,6 +158,32 @@ $run('stager rejects float secondary inscription ID before SQL', 422, static fun
     $invalid['inscription']['id'] = 7.0;
     $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
 });
+$run('stager rejects a different frozen A_PAGAR before SQL', 409, static function () use ($stager, $pdo, $context) {
+    $different = $context;
+    $different['inscription']['A_PAGAR'] = '51.00';
+    $stager->stage($pdo, $different, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects malformed A_PAGAR before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['A_PAGAR'] = 'fifty';
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects explicit null A_PAGAR before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['A_PAGAR'] = null;
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager keeps independent balance guard with matching A_PAGAR', 409, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['A_PAGAR'] = '50.00';
+    $stager->stage($pdo, $invalid, 42, '20.00', '40.00', '50.00', true, 'synthetic-test');
+});
+$run('stager checks IDPAG before a matching A_PAGAR could touch SQL', 409, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['IDPAG'] = 43;
+    $invalid['inscription']['A_PAGAR'] = '50.00';
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
 if ($pdo->queries !== 0) {
     echo '[FAIL] The staging guard touched PDO before rejecting invalid amounts' . PHP_EOL;
     ++$failed;
