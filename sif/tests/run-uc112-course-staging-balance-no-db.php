@@ -19,6 +19,7 @@ final class Uc112NoDbBeforeStagingPdo extends PDO
 {
     public int $queries = 0;
     public function __construct() {}
+    public function inTransaction(): bool { return false; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         ++$this->queries;
@@ -86,6 +87,9 @@ $run('stager rejects a zero contractual total before SQL', 409, static function 
 });
 $run('stager rejects zero requested amount before SQL', 409, static function () use ($stager, $pdo, $context) {
     $stager->stage($pdo, $context, 42, '0.00', '0.00', '50.00', false, 'synthetic-test');
+});
+$run('valid frozen receipt without transaction cannot stage rows', 409, static function () use ($stager, $pdo, $context) {
+    $stager->stage($pdo, $context, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
 });
 $run('stager rejects zero payment owner before SQL', 422, static function () use ($stager, $pdo, $context) {
     $stager->stage($pdo, $context, 0, '20.00', '0.00', '50.00', true, 'synthetic-test');
