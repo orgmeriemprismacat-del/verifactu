@@ -76,6 +76,42 @@
       "stdout_sha256": "746d49dfdf894390b8793253e50dc5d6ac7a49f27538c50534760995ec57a75f",
       "lint": "PASS",
       "note": "Only exact fixture/self-test section executed. Full Node source probe and all source files not executed on checkout."
+    },
+    "pending_contract": {
+      "source_file": "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "exact_methods": [
+        "assertFrozenCourseBalance",
+        "moneyToCents"
+      ],
+      "exact_method_lengths": [
+        2067,
+        780
+      ],
+      "exact_method_fnv1a32": [
+        "60aa4dbc",
+        "fa1692d0"
+      ],
+      "php": "8.4.24",
+      "cent_grid": 10100,
+      "fixtures": 11,
+      "pass": 10111,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "4bc3b2c994f586a528f937a6bc779e25766dc8f6f9d35d4006e807702c81bc98",
+      "limit": "Real byte-identical methods in isolated service with SifException stub; not complete production class or application checkout."
+    },
+    "participant_source": {
+      "source_file": "sif/src/Service/CoursePaymentCommercialStager.php",
+      "method": "ensureParticipant",
+      "exact_method_bytes": 2335,
+      "exact_method_fnv1a32": "55c12f88",
+      "php": "8.4.24",
+      "pass": 12,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "b9846efd8a9702697b201abad1dd2cb6680616551a63dc6129d7a6095b1e7138",
+      "coverage": "Insert once, replay same source, JSON order equivalence, changed stored/source email, name, NIF, course/edition, amount and original inscription id.",
+      "limit": "Real byte-identical ensureParticipant method in isolated stager with stubbed repository/PDO/helpers; not full repository."
     }
   },
   "prepared_but_not_executed": [
@@ -91,5 +127,11 @@
     "UC-115": "Capacity reservation still PAUSED, six stagers keep null capacity_snapshot_json",
     "other_owners": "#852 owns generic F-03 parser; #996 owns upstream CURS service, #976 GRUP, #856 PACK F-01; no overlapping edits"
   },
-  "status": "IMPLEMENTED IN OPEN DRAFT #1096 only, method-level offline tests executed and passed, full UC-112 not complete/verified/deployed"
+  "status": "IMPLEMENTED IN OPEN DRAFT #1096 only, method-level offline tests executed and passed, full UC-112 not complete/verified/deployed",
+  "latest_git_blobs": {
+    "sif/src/Service/CoursePaymentCommercialStager.php": "38222f95354951cc766f6aae8e7e0d6de003ab4a",
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": "2f5fda65454247a1657b3e359a79da63f3c3ef84"
+  },
+  "limits_updated": "Global CURS unit runners and fake-PDO integration remain unexecuted as complete files. Offline native tests are verified method-level only. No MySQL, bank, AEAT or seat policy execution."
 }
