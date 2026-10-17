@@ -26,6 +26,13 @@ final class RedsysSignatureValidator
         if ($merchantParameters === null || $merchantParameters === '') {
             throw SifException::validation('Missing Redsys merchant parameters');
         }
+        // The durable journal admits at most 16 KiB of the original signed
+        // parameters. Bound untrusted input BEFORE base64/JSON decoding and
+        // costly signature derivation so even a valid MAC is never accepted
+        // by ingress only to be rejected by signed evidence custody.
+        if (strlen($merchantParameters) > 16384) {
+            throw SifException::validation('Invalid Redsys merchant parameters');
+        }
 
         if ($receivedSignature === null || $receivedSignature === '') {
             throw SifException::validation('Missing Redsys signature');
