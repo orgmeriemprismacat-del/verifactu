@@ -92,5 +92,13 @@
     "intranet-alumne/ajax/cursos/obtenirUrlPagament.php": "3424c00605d8b22dc626bea7c97bae296e8dab18",
     "intranet/enllac-pagament-curs.php": "2a64ae3800622bbe1d25ede7ecdb258e1496f87b"
   },
-  "additional_code_hardening": "Three entrypoints requiring UC106 WEB private PHP now include the already validated realpath target rather than repeating an unchecked raw pathname lookup; contextPagament.php and UC107 already use the checked absolute target. This change was statically inspected and the updated Node contract was prepared but not executed."
+  "additional_code_hardening": "Three entrypoints requiring UC106 WEB private PHP now include the already validated realpath target rather than repeating an unchecked raw pathname lookup; contextPagament.php and UC107 already use the checked absolute target. This change was statically inspected and the updated Node contract was prepared but not executed.",
+  "static_review_current_turn": {
+    "result": "36 PASS / 0 FAIL",
+    "tool": "Read-only GitHub source comparison and JS string assertions; not runtime PHP/CI",
+    "scope": "6 PHP x 5 invariants (configured DocumentRoot, canonical realpath, containment, preserved original portal/intranet root and 503) + 5 include-of-resolved-target invariants + manifest v14 with 6 paths",
+    "repo_branch": "audit/uc106-postmerge-shell-private-dependency-20261018",
+    "count": 36,
+    "fail": 0
+  }
 }
