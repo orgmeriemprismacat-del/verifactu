@@ -43,3 +43,135 @@ Per cada `UC107-FIN-XX` guardar: entorn, data/hora, `main` SHA exacte, scripts/v
 **No confondre amb proves ja executades abans:** en revisions anteriors de la PR #937 es van fer proves PHP offline (fins a 115 assercions sobre el HEAD llavors) i V8 sintètic (65), però **no són proves de la integració final**. Els nous canvis d'UC-107 i les proves finals d'aquesta llista encara no s'han executat; queda expressament programat fer-les quan acabi tot el desenvolupament.
 
 **Estat funcional de UC-107 independent:** predicat de duplicat **ACORDAT**; connexió del mutex a tots els escriptors **PENDENT DE DESENVOLUPAMENT**, no per manca de decisió; validació d'entorn i E2E **PENDENT · PROVES FINALS**; desplegament **NO AUTORITZAT**.
+
+## Addenda de codi del 17/10/2026 — UC107/19 (NO EXECUTAR ARA)
+
+En la fase final, estendre **UC107-FIN-09/12/16** amb els negatius
+de `documentacio/04-casos-us/UC-107/19-lligam-rebut-identitat-i-ack-batch-2026-10-17.md`:
+ID_INSC aliè a la matrícula, IDPAG aliè, dos components PACK/GRUP
+amb el mateix ID, un ACK que passa un lastInsertId arbitrari o anterior
+i un únic participant amb rebut durador després d'un error abans de
+COMMIT. Comprovar que fallen tancat, no generen un nou efecte econòmic
+ni un comprovant V2 incorrecte, preserven el journal/review i no
+alliberen com a èxit un lot incomplet. Els tests sintètics
+`uc107_attempt_receipt_offline_test.php` i
+`uc107_batch_receipt_offline_test.php` incorporen negatives
+preparades però **NO EXECUTADES**. Les 17 proves originals
+continuen pendents de la validació de final de desenvolupament.
+
+## Addenda del 17/10/2026 — reconciliació manual, encara diferida
+
+Ampliar **UC107-FIN-09, UC107-FIN-15 i UC107-FIN-16** amb
+la verificació del CLI `web/scripts/reconcile-uc107-receipt.php`
+i el contracte `web/tests/uc107_operator_abort_contract_test.cjs`
+**només al final del desenvolupament**:
+- `STARTED` amb IDPAG NULL i `ID_RESERVED` amb IDPAG
+  enter positiu, sense ID_INSC ni RETURN_TOKEN,
+  davant estats corruptes i tokens ja emesos;
+- rebut rellegit `FOR UPDATE` amb ACADEMIC_KEY
+  diferent de GET_LOCK; lock absent/aliè; target
+  DEV/PRE, sense connexió persistent ni PROD;
+- segon rebut UC107 amb mateixa clau i altra
+  IDPAG que apunta a matrícula activa 0/1;
+- `--commit-abort` només després d'autorització
+  de l'operador, verificació econòmica/SMTP i
+  coincidència exacta de la fila al `UPDATE`;
+- script que no projecta ni imprimeix el bearer.
+
+**NO EXECUTAR ARA**. No provar `--commit-abort`
+sobre dades reals sense revisió, còpia de
+seguretat, autorització explícita i entorn
+aïllat. Cap resultat PASS natiu/E2E s'ha
+registrat en aquest lot.
+
+## Addenda — evidència independent UC106 abans d'una reconciliació UC107
+
+Quan es facin al final `UC107-FIN-09`,
+`UC107-FIN-15` i `UC107-FIN-16`, incloure
+els negatius següents **sense executar-los ara**:
+- `STARTED/ID_RESERVED` individual amb
+  `course_enrollment_attempt_journal` absent,
+  MyISAM o amb incidència `REVIEW_REQUIRED`;
+- journal UC106 amb `IDPAG` exacte de la petició
+  o `ID_INSC` que apunta a una matrícula 0/1
+  encara vigent; comprovar **denegació de
+  --commit-abort** sense efectes ni PII;
+- journal històric PERSISTED de matrícula D/M
+  amb `IDPAG` diferent: no convertir-lo
+  automàticament en una nova duplicitat;
+- segon receipt UC107 no retirat sense
+  `IDPAG` ni matrícula; producte PACK/GRUP
+  amb diversos membres; denegar l'avortament
+  d'un únic component;
+- consulta 10 de
+  `UC107_RECEIPT_INTEGRITY_READ_ONLY.sql`
+  quan ambdues DDL UC106/UC107 estiguin
+  instal·lades en entorn aïllat;
+- verificar que `RETURN_TOKEN` i
+  `RESOLUTION_JSON` només es consulten
+  per nul·litat, mai com a contingut.
+
+Cap `UC107-FIN` ha estat reclassificada
+a PASS. L'operador ha de revisar manualment
+els registres acadèmics, UC106, SMTP,
+Redsys i PAY/SIF abans d'autoritzar
+una operació d'avortament.
+
+## Addenda final · caiguda entre checkpoint UC106 i rebut UC107
+
+Afegir als escenaris `UC107-FIN-09`,
+`UC107-FIN-15` i `UC107-FIN-16`
+**quan acabi el desenvolupament**:
+l'UC106 journal queda `STARTED` amb
+IDPAG reservat, però el rebut UC107 encara
+`STARTED` amb IDPAG NULL (caiguda de
+la sessió després del checkpoint UC106
+i abans del rebut). Esperat: cap
+`--commit-abort` autoritzat, consulta
+diagnòstica 10 informativa, cap reintent
+automàtic ni reenviament SMTP.
+Comprovar també UC106 `STARTED`
+sense IDPAG, `REVIEW_REQUIRED` sense
+IDPAG, i `PERSISTED` històric D/M
+amb IDPAG diferent.
+**NO EXECUTAR ARA.**
+
+## Addenda final de preflight d'esquema
+
+Abans d'UC107-FIN-01/08/09, verificar
+sobre la **BD WEB seleccionada** amb
+consultes de metadades de només lectura:
+`inscripcions`, `uc107_enrollment_receipt`
+i `course_enrollment_attempt_journal` estan
+totes en InnoDB. El DDL històric
+`web/database/bootstrap/web_dev_2026-10-10.sql`
+encara descriu `inscripcions` MyISAM;
+`schema-next/web_dev_greenfield_2026-10-10.sql`
+la descriu InnoDB. La DDL versionada no
+és evidència de l'entorn real.
+**No executar migracions ni proves ara.**
+
+## Preflight específic UC-107 — pendent de l'equip DEV/PRE
+
+Abans d'`UC107-FIN-01..17`, un operador podrà executar
+`php web/scripts/preflight-uc107-readonly.php`
+en un entorn WEB-DEV/PRE aïllat, després de validar
+secrets i connexions del hosting, sense activar flags ni
+aplicar cap DDL. Guardar només el JSON de booleans,
+amb HEAD del codi i entorn. Verificar que les quatre
+taules essencials són InnoDB, que hi ha la clau primària
+de `REQUEST_HASH` i `ATTEMPT_ID`, i que el comptador
+`idpag_sequence` s'ha inicialitzat.
+La comprovació d'imports / màxim IDPAG continua sent
+responsabilitat del preflight d'UC-014; la titularitat
+Moodle i el journal d'auditoria V2 es validen
+separadament segons #1054/#1055.
+**NO EXECUTAR EN AQUESTA FASE.**
+
+La comprovació de metadades UC107 inclou també les claus
+úniques de `REQUEST_HASH` per al reissue V2 i
+`ENROLLMENT_ID` per al binding Moodle, a més
+de les columnes de verificació. Un flag de recuperació
+OFF no és evidència que les taules estiguin preparades;
+cal verificar-les abans de qualsevol cutover autoritzat.
+**Pendent de proves finals, no executar ara.**
