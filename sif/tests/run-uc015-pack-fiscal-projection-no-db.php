@@ -109,4 +109,50 @@ expect(false, $job, [array_replace($actual[0],['IMPORT_ASSIGNAT'=>'30.001']),$ac
 expect(false, $job, [array_diff_key($actual[0],['UUID_FACTURA'=>true]),$actual[1]], 'DB foreign key missing');
 expect(false, array_replace($job,['new_invoice_uuid'=>['x']]), $actual, 'new UUID invalid type');
 expect(false, array_replace($job,['invoice_allocations'=>[$rows[0],$rows[0],$rows[1]]]), $actual, 'worker repeated allocation');
+// Worker RESULT_JSON also persists scalar status / num_visible / fiscal_status.
+// These are projections of the SAME documents, not independent proof.
+$modernMulti = array_replace($job, ['status'=>'PROCESSED', 'num_visible'=>'F1/1']);
+$modernSingle = array_replace($single, [
+    'status'=>'PROCESSED', 'num_visible'=>'F1/1',
+    'fiscal_status'=>$single['fiscal_documents'][0]['status'],
+]);
+$oneActual = [['UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','FISCAL_NUM_VISIBLE'=>'F1/1']];
+expect(true, $modernMulti, $actual, 'terminal multi-F1 same anchor scalar');
+expect(true, $modernMulti, [$actual[1],$actual[0]], 'terminal multi-F1 DB order independent');
+expect(true, $modernSingle, $oneActual, 'terminal single-F1 scalar snapshot matches');
+expect(true, array_diff_key($modernSingle,['fiscal_status'=>true]), $oneActual,
+    'older single projection omits optional fiscal status');
+expect(true, array_replace($modernSingle,['fiscal_documents'=>[
+    array_replace($modernSingle['fiscal_documents'][0],['status'=>[
+        'invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED'
+    ]])], 'fiscal_status'=>['invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED']),
+    $oneActual, 'same newer AEAT snapshot is internally consistent');
+expect(false, array_replace($modernMulti,['num_visible'=>'F1/2']),$actual,
+    'worker scalar number points to another allocated F1');
+expect(false, array_replace($modernMulti,['num_visible'=>'F1/FOREIGN']),$actual,
+    'worker scalar number is unrelated to issued F1');
+expect(false, array_replace($modernMulti,['num_visible'=>null]),$actual,
+    'worker scalar F1 number null');
+expect(false, array_replace($modernMulti,['num_visible'=>31]),$actual,
+    'worker scalar F1 number is nonstring');
+expect(false, array_replace($modernMulti,['status'=>'INCIDENT']),$actual,
+    'worker terminal JSON and queue disagree');
+expect(false, array_replace($modernMulti,['status'=>'PROCESSING']),$actual,
+    'worker terminal JSON still processing');
+expect(false, array_replace($modernMulti,['status'=>['PROCESSED']]),$actual,
+    'worker terminal JSON uses malformed status type');
+expect(false, array_replace($modernMulti,['fiscal_status'=>$docs[0]['status']]),$actual,
+    'a multi-F1 worker must not publish a scalar fiscal status');
+expect(false, array_replace($modernSingle,['fiscal_status'=>null]),$oneActual,
+    'single-F1 fiscal status must be an array when present');
+expect(false, array_replace($modernSingle,['fiscal_status'=>[
+    'invoice'=>'RECTIFIED','payment'=>'PAID','aeat'=>'PENDING'
+]]),$oneActual, 'single-F1 scalar status differs from fiscal document');
+expect(false, array_replace($modernSingle,['fiscal_status'=>[
+    'invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED'
+]]),$oneActual, 'single-F1 scalar AEAT status differs from same worker snapshot');
+// Historical versions have no fiscal_documents, so no new scalar duty.
+expect(true, ['uuid_factura'=>$B,'status'=>'PROCESSING'], $oneActual,
+    'legacy receipt without fiscal_documents keeps historical ledger policy');
+
 echo "UC015 PACK terminal fiscal projection: {$count}/{$count} PASS\n";
