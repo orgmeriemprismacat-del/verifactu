@@ -10,8 +10,21 @@ const root = path.resolve(process.argv[2] || path.join(__dirname, '..', '..'));
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const repo = read('sif/src/Repository/CommercialEntitlementRepository.php');
 const service = read('sif/src/Service/GiftRedemptionService.php');
+const issuer = read('sif/src/Service/GiftEntitlementIssuerService.php');
 const proof = read('sif/src/Domain/CommercialEntitlementReplayEvidence.php');
 const tests = [
+  ['GIFT ISSUE replay requires exactly one locked original event',
+    /public function assertIssuedGiftEvent\([\s\S]*?GiftEntitlementTransitionGuard::requireTransaction\(\$db\)[\s\S]*?ACTION = 'ISSUE'[\s\S]*?LIMIT 2 FOR UPDATE[\s\S]*?count\(\$rows\) !== 1[\s\S]*?CommercialEntitlementReplayEvidence::assertIssued\(/.test(repo)],
+  ['GIFT ISSUE proof validates immutable origin, hash and historical cause',
+    /public static function assertIssued\([\s\S]*?CODE_HASH[\s\S]*?ORIGIN_UUID_OPERATION[\s\S]*?IDEMPOTENCY_KEY[\s\S]*?ACTION[\s\S]*?CAUSATION_ID[\s\S]*?OCCURRED_AT[\s\S]*?holder_state[\s\S]*?code_hash/.test(proof)],
+  ['issuer validates reused entitlement before acknowledging success',
+    /\$this->assertExistingEntitlement\([\s\S]*?\$this->entitlements->assertIssuedGiftEvent\([\s\S]*?\$db->commit\(\)/.test(issuer)],
+  ['issuer still persists new ISSUE and its event atomically',
+    issuer.includes('$db->beginTransaction()')
+      && issuer.includes("INSERT INTO commercial_entitlement")
+      && issuer.includes("'action' => 'ISSUE'")
+      && issuer.indexOf("INSERT INTO commercial_entitlement")
+         < issuer.indexOf("'action' => 'ISSUE'")],
   ['GIFT repository imports the pure replay proof', repo.includes('use Prisma\\Sif\\Domain\\CommercialEntitlementReplayEvidence;')],
   ['same-holder CLAIM verifies original event without binding a later request key',
     /if \(\$current === \$canonicalPartyKey\)[\s\S]*?\$this->assertClaimedHolder\([\s\S]*?'reused' => true/.test(repo)
