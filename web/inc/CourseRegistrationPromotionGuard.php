@@ -405,6 +405,32 @@ final class CourseRegistrationPromotionGuard
 
 
     /**
+     * Prevent known broken WEB snapshot schema from reaching UC107 STARTED,
+     * IDPAG or pre-enrollment SMTP. This is a zero-row SELECT, never a write:
+     * MySQL validates every column expected by insertPriceSnapshot() while
+     * reading no personal values. InnoDB is checked separately by the existing
+     * assertTransactionalTables() call during price validation.
+     */
+    public static function assertSnapshotInsertReadiness(mysqli $db): void
+    {
+        $stmt = $db->prepare(
+            'SELECT ID_INSC, IDPAG, BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT,
+                    DISCOUNT_KIND, DISCOUNT_CODE, DISCOUNT_MODE, DISCOUNT_PCT,
+                    PROMOTION_REF_ID FROM course_enrollment_pricing_snapshot LIMIT 0'
+        );
+        if (!$stmt) {
+            throw new RuntimeException('COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY');
+        }
+        try {
+            if (!$stmt->execute()) {
+                throw new RuntimeException('COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY');
+            }
+        } finally {
+            $stmt->close();
+        }
+    }
+
+    /**
      * Pure fail-closed comparison between the enrollment's original server
      * course/edition tariff and the row re-read under an InnoDB shared lock.
      * Numeric MySQL columns may be returned as numeric strings by mysqli.
