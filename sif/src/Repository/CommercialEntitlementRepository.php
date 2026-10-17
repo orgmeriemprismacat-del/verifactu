@@ -404,12 +404,18 @@ final class CommercialEntitlementRepository
         $stmt = $db->prepare(
             'SELECT * FROM commercial_entitlement_event
              WHERE UUID_ENTITLEMENT = ? AND ACTION = ? AND CAUSATION_ID = ?
-             ORDER BY RECORDED_AT DESC LIMIT 1'
+             ORDER BY RECORDED_AT DESC LIMIT 2'
         );
         $stmt->execute([$uuidEntitlement, $action, $idempotencyKey]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        // The ledger has no unique constraint on this action/causation pair.
+        // Never accept one arbitrary "latest" record as an idempotent replay
+        // if two committed events exist for the same exact command.
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) > 1) {
+            throw SifException::conflict('GIFT_LIFECYCLE_DUPLICATE_CAUSATION');
+        }
 
-        return is_array($row) ? $row : null;
+        return is_array($rows[0] ?? null) ? $rows[0] : null;
     }
 
     private function assertGift(array $entitlement): void
