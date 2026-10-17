@@ -110,6 +110,19 @@ try {
             'XML noncharacter payer cannot confirm PACK'
         );
     }
+    foreach (["Pagador\u{200B}mal", "Pagador\u{202E}mal"] as $spoofed) {
+        $invalid = ['name' => $spoofed, 'document' => '12345678Z'];
+        parallelRejectCode(
+            fn() => PackBillingConfirmation::begin($scopeA, $tokenA, $invalid),
+            'PACK_DECLARED_PAYER_INVALID',
+            'embedded format character cannot begin PACK fiscal confirmation'
+        );
+        parallelRejectCode(
+            fn() => PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $billing, $invalid),
+            'PACK_DECLARED_PAYER_INVALID',
+            'embedded format character cannot confirm PACK fiscal payer'
+        );
+    }
     $arrayName = ['name' => ['spoofed'], 'document' => '12345678Z'];
     parallelRejectCode(
         fn () => PackBillingConfirmation::begin($scopeA, $tokenA, $arrayName),
@@ -206,7 +219,7 @@ try {
     parallelCheck(!isset($current['idpag:962']), 'expired scoped entry pruned');
     session_write_close();
 
-    echo "UC015 PACK session isolation: {$checks}/37 PASS\n";
+    echo "UC015 PACK session isolation: {$checks}/41 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
