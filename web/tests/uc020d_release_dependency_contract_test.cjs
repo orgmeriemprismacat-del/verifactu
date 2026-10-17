@@ -16,6 +16,16 @@ assert.ok(read('web/' + guard).includes("require_once __DIR__ . '/CoursePromotio
   'claim guard loads the declared helper');
 assert.ok(read('web/' + helper).includes('class CoursePromotionClaimFingerprint'),
   'helper declares the required class');
+const mail = 'inc/CoursePromotionMailDescription.php';
+const mailTemplate = 'templates/inscripcions/enviamentInscripcioCurt.php';
+assert.equal(files.filter(file => file === mail).length, 1,
+  'exactly one WEB/PAY runtime entry for promotion email formatter');
+assert.equal(files.filter(file => file === mailTemplate).length, 1,
+  'exactly one WEB/PAY entry for promotion email template');
+assert.ok(read('web/' + mailTemplate).includes(
+  "require_once __DIR__ . '/../../inc/CoursePromotionMailDescription.php'"),
+  'enrollment template explicitly loads the declared formatter');
+
 const builder = read('sif/scripts/build-pay-dev-overlay.cjs');
 assert.ok(builder.includes('for (const file of manifest.webRuntimeFiles || [])'),
   'overlay enumerates WEB runtime dependencies');
@@ -23,4 +33,4 @@ assert.ok(builder.includes("pay-dev/htdocs/private/checkout-release/"),
   'overlay packages private PAY dependencies');
 assert.ok(builder.includes("web-dev/htdocs/"),
   'overlay packages WEB dependencies');
-console.log('UC020dReleaseDependencyContract: 7 PASS');
+console.log('UC020dReleaseDependencyContract: 10 PASS');
