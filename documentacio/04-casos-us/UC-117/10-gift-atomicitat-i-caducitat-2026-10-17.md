@@ -22,15 +22,25 @@ La nova política pura i concreta de GIFT `GiftEntitlementTransitionGuard`:
 
 Aquest guard s'invoca dins `CommercialEntitlementRepository`, abans dels UPDATE, i també al principi de `appendEvent`, de manera que un consumidor que esquivi l'orquestrador no pot deixar l'esdeveniment deslligat. `GiftEntitlementIssuerService`, `GiftEnrollmentStager` i `GiftRedemptionService` ja obren una transacció en les vies principals inspeccionades; no s'hi ha duplicat codi.
 
+### Revalidació de concurrència amb el rellotge de BD
+
+La validació PHP és defensiva, però el venciment pot canviar entre la lectura del dret i l'escriptura, encara que el consumidor hagi obtingut la fila prèviament. Per aquest motiu, els tres `UPDATE` nous de `CLAIM`, `RESERVE` i `CONSUME` incorporen el mateix predicat MySQL:
+
+```sql
+AND (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())
+```
+
+Si l'expiració és vigent a la lectura però ha vençut o s'ha modificat en el moment de l'UPDATE, el `rowCount` no és 1 i el flux falla sense registrar consum. El predicat de l'UPDATE és una defensa addicional al lock/guard del servei; **no és prova de dues sessions MySQL**, que encara està pendent. `RELEASE` no aplica aquest predicat perquè una reserva vençuda ha de poder alliberar-se a `EXPIRED` manualment quan correspongui.
+
 ## 3. Fitxers i procedència
 
 | Fitxer canònic | Blob després del canvi | Classificació |
 | --- | --- | --- |
 | `sif/src/Domain/GiftEntitlementTransitionGuard.php` | `1c9d0df07c7c333bd1d9fa89f1c935065bbb0a91` | **NOU**; guard de transacció/caducitat, sense SQL |
-| `sif/src/Repository/CommercialEntitlementRepository.php` | `497d4f5a836b7e983621325220bcfae853d36dd1` | **ADAPTAT** de main, preserva la resta de GIFT/replay |
+| `sif/src/Repository/CommercialEntitlementRepository.php` | `8010b23e627f3b6f227863255e8c1698d12542bf` | **ADAPTAT** de main, preserva la resta de GIFT/replay |
 | `sif/tests/run-uc117-gift-transition-guard-no-db.php` | `2b80b5ede6ae4ead719c613845646660c0f97737` | **NOU**; proves PHP pures |
 | `sif/tests/run-uc117-gift-replay-wiring-no-db.php` | `cc265a7cc35af48cfb13e56767e0d47d90713dd7` | **AMPLIAT**; proves de mètodes reals amb PDO fake, encara no executat íntegrament sobre checkout |
-| `sif/tests/uc117_gift_transition_wiring_contract.cjs` | `b027c7d9a2bfdd042d357afc517328d44decbba2` | **NOU**; contractes estàtics dels punts d'escriptura |
+| `sif/tests/uc117_gift_transition_wiring_contract.cjs` | `bcd19b111ca2aea974a256598d11d938a6d88e5e` | **NOU**; contractes estàtics dels punts d'escriptura |
 | `.github/workflows/uc117-entitlement-ledger-offline.yml` | `a3ddfb98177564c3c57bb823820b976359606ad0` | **AMPLIAT**; suites PHP 8.2/8.4 i Node quan hi hagi runner |
 
 `original/`, `codi-drive/`, config privada, dades i factures **intactes**.
@@ -43,7 +53,7 @@ Aquest guard s'invoca dins `CommercialEntitlementRepository`, abans dels UPDATE,
 - `php -l sif/tests/run-uc117-gift-transition-guard-no-db.php`: PASS.
 - `php sif/tests/run-uc117-gift-transition-guard-no-db.php`: **13/13 PASS**. Comprova transacció activa/absent, drets sense venciment, data futura, límit exacte, data vençuda, dia de calendari invàlid, format corrupta, valors no text i conversió UTC ↔ Europe/Madrid.
 - Hash del nou guard i test local: **idèntics als blobs de GitHub** indicats.
-- **14/14 comprovacions estàtiques executades** sobre el text real del repositori a GitHub: ubicació de cadascuna de les guardes abans d'UPDATE, transacció abans de l'INSERT d'event, i absència de caducitat automàtica en el nou RELEASE. Són comprovacions textuals JavaScript, **no un test PHP del repositori real**.
+- **18/18 comprovacions estàtiques executades** sobre el text real del repositori a GitHub: ubicació de les guardes abans d'UPDATE, transacció abans de l'INSERT de l'event i predicat de vigència UTC directament als UPDATE de CLAIM/RESERVE/CONSUME, mentre RELEASE conserva l'alliberament a EXPIRED. Són comprovacions textuals JavaScript, **no un test PHP del repositori real**.
 - Les suites pures de la passada anterior es mantenen com a evidència **separada**: 27/27 replays GIFT, 16/16 diagnòstic ledger, 7/7 CLI simulat.
 
 **NO EXECUTAT:** `run-uc117-gift-replay-wiring-no-db.php` amb els fitxers PHP de repo/servei complets, contracte CJS amb Node natiu sobre checkout íntegre, MySQL 8/InnoDB real, concurrència de dues connexions, usuaris reals, pagaments Redsys, navegador, SMTP, factura/PDF/QR, AEAT i E2E. Les proves d'entorn UC-107 diferides expressament es mantenen ajornades. Els workflows GitHub històrics fallits amb `steps=[]` no acrediten execució ni regressions; consultar la CI del HEAD nou.
