@@ -8,16 +8,16 @@
   "sources": {
     "inspector": {
       "path": "sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php",
-      "sha": "871b24f29c47b4785d5d3e3dbb1fd86dccf0a874"
+      "sha": "26c051dc0e8676f304b2729f819cbe3313489050"
     },
     "cli": {
       "path": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
       "old_sha": "32939c45f67164004fd011fbf343e7434594e418",
-      "new_sha": "bf3d6dc41b686b9980bd0a17f2e75f64eab3610e"
+      "new_sha": "86834c2a68f589b3c90bbadbfb1cd64f6116ebe3"
     },
     "runner": {
       "path": "sif/tests/run-uc069-evidence-schema-preflight-no-db.php",
-      "sha": "9754e11686385474eed8959cc77da98a060800a3"
+      "sha": "ce1e796f9e2115b9fc66dc15b7677fd8d02a8869"
     },
     "migration": {
       "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
@@ -34,11 +34,11 @@
       "command": "php sif/tests/run-uc069-evidence-schema-preflight-no-db.php",
       "php": "8.4.24",
       "result": {
-        "pass": 15,
+        "pass": 17,
         "fail": 0,
         "exit": 0
       },
-      "detail": "Exact source and runner, PDO fake. Checks tables, 10 required profile fields, 19 required audit fields, ordered unique index, missing tables/columns/index, LIKE lookalikes, production-gate source ordering. Rejects unknown SIF_ENV aliases before any DB connection."
+      "detail": "Exact source and runner, PDO fake. Checks tables, 10 required profile fields, 19 required audit fields, ordered unique index, missing tables/columns/index, LIKE lookalikes, production-gate source ordering. Rejects unknown SIF_ENV aliases before any DB connection. Adds transactional InnoDB and utf8mb4 collation checks for both evidence tables."
     },
     {
       "kind": "real CLI script with synthetic connection factory and synthetic config",
@@ -48,7 +48,7 @@
           "schema": "all synthetic tables/index present",
           "exit_code": 0,
           "ok": true,
-          "checks": 14
+          "checks": 16
         },
         {
           "env": "development",
@@ -57,7 +57,8 @@
           "ok": false,
           "failed": [
             "sif_audit_event_table",
-            "sif_audit_event_columns"
+            "sif_audit_event_columns",
+            "sif_audit_event_storage"
           ]
         },
         {
@@ -80,6 +81,24 @@
           "exit_code": 1,
           "ok": false,
           "error": "Unknown environment alias blocked before any database connection"
+        },
+        {
+          "env": "development",
+          "schema": "profile table MyISAM instead of InnoDB",
+          "exit_code": 1,
+          "ok": false,
+          "failed": [
+            "sif_billing_profile_storage"
+          ]
+        },
+        {
+          "env": "development",
+          "schema": "audit table utf8 instead of utf8mb4",
+          "exit_code": 1,
+          "ok": false,
+          "failed": [
+            "sif_audit_event_storage"
+          ]
         }
       ],
       "warning": "All fake PDO; never used a network or a production connection; this end-to-end CLI fixture is not an official versioned runner."
@@ -90,7 +109,11 @@
       "expected_audit_columns": 19,
       "missing_profile": [],
       "missing_audit": [],
-      "ordered_unique_index": true
+      "ordered_unique_index": true,
+      "migration_storage": {
+        "billing_profile_history": "InnoDB/utf8mb4",
+        "sif_audit_event": "InnoDB/utf8mb4"
+      }
     },
     {
       "kind": "syntax",
@@ -109,5 +132,5 @@
     "GitHub Actions full checkout on final SHA",
     "deploy/FTP/DDL/flags"
   ],
-  "note": "Updated proof: 15 PASS fake PDO schema/CLI-source checks; synthetic CLI accepts named DEV/TEST/PRE/local and blocks production/prod/unknown before connections. No real DB was contacted."
+  "note": "17 PASS exact fake PDO inspector/CLI-source tests; synthetic CLI checks 16 readiness flags, including InnoDB+utf8mb4 on fiscal evidence. No real database or migration executed."
 }
