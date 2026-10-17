@@ -26,6 +26,7 @@ on:
       - 'web/inc/PayPackReturnContext.php'
       - 'web/inc/PackPaymentGate.php'
       - 'web/tests/uc015_pack_origin_before_intent_no_db.php'
+      - 'web/tests/uc015_pack_fraction_checkout_test.php'
       - 'web/inc/PayPackStatusClient.php'
       - 'web/ajax/consultar_estat_pagament_pack.php'
       - 'web/js1619773569/pay-pack-return.js'
@@ -103,6 +104,8 @@ jobs:
           node -e "const files=require('./sif/config/pay-web-dependencies.json');for(const f of ['inc/PayPackReturnContext.php','inc/PayPackStatusClient.php','ajax/consultar_estat_pagament_pack.php','respostaPagamentPack.php','js1619773569/pay-pack-return.js']){if(!files.includes(f))throw Error('Missing PAY dependency: '+f)}; console.log('PACK PAY manifest PASS')"
       - name: PAY PACK same-origin rejection before DB/SIF intent (fake mysqli)
         run: php -n web/tests/uc015_pack_origin_before_intent_no_db.php
+      - name: PAY PACK server-authoritative scope and fractional guard (pure)
+        run: php web/tests/uc015_pack_fraction_checkout_test.php
       - name: PAY PACK session and signed adapter (synthetic)
         run: php web/tests/uc015_pack_return_offline_test.php
       - name: PAY PACK browser return idempotency and TTL (synthetic)
