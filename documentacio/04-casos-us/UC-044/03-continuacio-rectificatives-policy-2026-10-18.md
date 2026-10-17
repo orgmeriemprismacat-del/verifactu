@@ -62,3 +62,14 @@ Evidència versionada: [PHP 8.4.24, 8 PASS/0 FAIL, SHA reals](../../05-proves-i-
 ## 7. Revalidació de concurrència de main al tancament d'aquesta continuació
 
 `main` ha avançat a `6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`, **2 commits més** que el tall inicial `569ab4a5`. La comparació directa identifica **una sola ruta modificada**: `documentacio/04-casos-us/UC-069/README.md`; no afecta fitxers, regles ni dependències executables UC-044. Aquest nou SHA es fixa per a la següent revisió; no s'ha fet cap rebase/merge en aquesta continuació. La decisió de mantenir #930 DRAFT i NO-GO es conserva.
+
+## 8. Continuació de recuperació: rebut WEB lligat al command exacte
+
+Revisió de `PdoFactRelationMaintenanceStore::execute()`: en el camí de recuperació després de commit WEB ambigu, abans es comparava només `INPUT_HASH` del rebut persistent. Ara també es comprova que el rebut pertany **al mateix `UUID_ITEM`, `UUID_RUN` i `UUID_FACTURA`** de la comanda SIF. Un rebut aliè o inconsistent retorna `UC044_RECEIPT_CONFLICT` i no finalitza la comanda com a aplicada ni fa un segon UPDATE del mapping. És enduriment de la invariància documental; no afecta diners ni registres fiscals.
+
+- Codi: commit `83efcb68751738759d11feb9bc8420f97b0cc5f7`, `sif/src/Repository/PdoFactRelationMaintenanceStore.php`.
+- Fixture transaccional: commit `e758948fe849376e7dc982537624e26566af1eda`, rebut amb hash correcte però `UUID_FACTURA` aliena.
+- Prova afegida: commit `2dbfc87202d46e4f9646a5511ccb22e37881e138`, `foreign_web_receipt_does_not_finalize_command`. El runner de manteniment incorpora **35 casos**.
+- **Estat:** verificació estàtica feta; suite PHP completa i nova regressió **NO EXECUTADES** en aquesta continuació fins a disposar d'execució real acreditada. Els 8 PASS de smoke anteriors no cobreixen aquest adapter.
+
+**SUPERADA PER aquesta addenda:** la frase antiga «recuperar un rebut només perquè coincideix el hash» com a criteri suficient; la recuperació exigeix ara totes les identitats de comanda indicades. #930 continua DRAFT, sense merge, DDL ni activació.
