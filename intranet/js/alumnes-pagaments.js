@@ -195,7 +195,7 @@ function paymentRowsHtml(payments, canNotify, uuidInvoice) {
                 ? '<button type="button" class="btn btn-sm btn-outline-primary sif-manual-receipt-notice" ' +
                   'data-payment="' + sifEscape(payment.UUID_PAYMENT) + '" ' +
                   'data-invoice="' + sifEscape(uuidInvoice) + '">' +
-                  'Preparar avís de rebut</button>'
+                  (payment.TIPUS_ASSIGNACIO === 'INSTALLMENT_PAYMENT' ? 'Preparar avís de fracció' : 'Preparar avís de rebut') + '</button>'
                 : '—') + '</td>' +
             '</tr>';
     });
