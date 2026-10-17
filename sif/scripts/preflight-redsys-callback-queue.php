@@ -37,6 +37,7 @@ $checks = [
     'redsys_signed_callback_evidence' => false,
     'notification_outbox' => false,
     'normalized_notification_columns' => false,
+    'redsys_callback_queue_columns' => false,
 ];
 $errors = [];
 
@@ -59,8 +60,36 @@ try {
         $tableCheck->closeCursor();
     }
 
-    $stmt = $db->query("SHOW COLUMNS FROM redsys_notifications WHERE Field IN ('CURRENCY_CODE', 'TERMINAL', 'SIGNATURE_VERSION', 'PAYLOAD_HASH')");
-    $checks['normalized_notification_columns'] = $stmt !== false && count($stmt->fetchAll()) === 4;
+    // A present table is not sufficient: a partial/obsolete schema cannot
+    // execute the worker, reaper or inspection queries safely. Use the same
+    // exact-schema/name rule as the table probe, without changing any data.
+    $columnCheck = $db->prepare(
+        "SELECT COLUMN_NAME FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND BINARY TABLE_NAME = BINARY ?"
+    );
+    $requiredColumns = [
+        'redsys_notifications' => [
+            'CURRENCY_CODE', 'TERMINAL', 'SIGNATURE_VERSION', 'PAYLOAD_HASH',
+        ],
+        'redsys_callback_queue' => [
+            'ID', 'UUID_JOB', 'NOTIFICATION_ID', 'UUID_INTENT', 'STATUS',
+            'ATTEMPTS', 'AVAILABLE_AT', 'LOCKED_AT', 'LOCKED_BY', 'LAST_ERROR',
+            'RESULT_JSON', 'UUID_FACTURA', 'UUID_PAYMENT', 'PROCESSED_AT',
+            'CREATED_AT',
+        ],
+    ];
+    foreach ($requiredColumns as $table => $required) {
+        $columnCheck->execute([$table]);
+        $existing = $columnCheck->fetchAll(\PDO::FETCH_COLUMN);
+        $columnCheck->closeCursor();
+        if (!is_array($existing)) {
+            throw new \RuntimeException('REDSYS_PREFLIGHT_COLUMN_METADATA_UNAVAILABLE');
+        }
+        $checkName = $table === 'redsys_notifications'
+            ? 'normalized_notification_columns' : 'redsys_callback_queue_columns';
+        $checks[$checkName] = array_diff($required, $existing) === [];
+    }
 } catch (Throwable $exception) {
     $errors['database'] = 'SIF_DATABASE_CONNECTIVITY_FAILED';
 }
