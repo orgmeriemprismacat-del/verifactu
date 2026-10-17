@@ -168,7 +168,15 @@ final class InvoicePayloadValidator
             }
 
             $value = trim($payload[$field]);
-            if ($value === '' || $value !== $payload[$field] || mb_strlen($value, 'UTF-8') > $maxLength) {
+            // UC-069: the signed human role/request ID must be validated even
+            // on PHP hosts without mbstring. Invalid UTF-8 is never accepted.
+            $length = preg_match('//u', $value) === 1
+                ? (function_exists('mb_strlen')
+                    ? mb_strlen($value, 'UTF-8')
+                    : preg_match_all('/./us', $value))
+                : false;
+            if ($value === '' || $value !== $payload[$field]
+                || !is_int($length) || $length > $maxLength) {
                 throw SifException::validation("Invalid invoice trace field {$field}");
             }
         }

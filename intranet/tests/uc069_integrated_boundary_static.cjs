@@ -1,0 +1,92 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+let checks = 0;
+function content(p) { return fs.readFileSync(path.join(root, p), 'utf8'); }
+function check(ok, label) { if (!ok) { console.error('FAIL ' + label); process.exitCode = 1; } else { checks++; console.log('PASS ' + label); } }
+const endpoints = [
+ 'intranet/ajax/alumnes/sifFacturaAbansPagar.php',
+ 'intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php',
+ 'intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php',
+ 'intranet/ajax/alumnes/sifFacturaAbansPagarToken.php',
+ 'intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php',
+ 'intranet/alumnes-genera-factura-abans-pagar.php'
+];
+for (const p of endpoints) {
+ const code = content(p);
+ const response = code.indexOf('http_response_code(503);');
+ const stop = code.indexOf('return;', response);
+ const body = code.indexOf('require_once ', stop);
+ check(response > -1 && stop > response && (body < 0 || body > stop) && !code.slice(0, stop).includes("SIF_UC004_INTRANET_HTTP_ENABLED"),
+   p + ' unconditional 503 before dependencies (no enabled bypass)');
+}
+// The internal HMAC endpoint is a separate entry point: INTRANET 503 alone
+// must not accidentally enable SIF issuance through an authorized API caller.
+const sifHttp = content('sif/public/api/factures/before-payment.php');
+const sif503 = sifHttp.indexOf('http_response_code(503);');
+const sifReturn = sifHttp.indexOf('return;', sif503);
+const sifAutoload = sifHttp.indexOf('require dirname(', sifReturn);
+check(sif503 >= 0 && sifReturn > sif503 && sifAutoload > sifReturn
+      && sifHttp.slice(0, sifReturn).includes('UC069_SIF_HTTP_RELEASE_PENDING'),
+  'SIF HTTP 503 before any autoload, configuration, authentication or DB');
+const proxy = content('intranet/ajax/alumnes/sifFacturaAbansPagar.php');
+check(proxy.includes('SifUc004IssueCommand::dispatch('), 'staged proxy dispatches through typed V2 command');
+check(proxy.includes('assertRawJsonSelectionArray('), 'staged proxy preserves JSON list/object shape');
+const sender = content('intranet/SifInternalApiClient.php');
+check(sender.includes("'UC004-V2'") && sender.includes('uc004FiscalContext(') && sender.includes("'confirmed_fiscal_snapshot'"),
+  'sender includes V2 context and literal fiscal acceptance');
+check(!sender.includes('function manageGroupSchoolPayer('), 'F-03 school admin does not leak into this integration');
+const receiver = content('sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php');
+check(receiver.includes("'UC004-V2'") && receiver.includes("!== true") && receiver.includes('assertRawJsonSelectionArray('),
+  'SIF receiver validates typed V2, literal consent and original JSON shape');
+const command = content('sif/src/Service/InvoiceBeforePaymentCommandService.php');
+check(command.includes('InvoiceBeforePaymentFiscalConfirmation::fromPreview(') &&
+ command.includes('new InvoiceBeforePaymentFiscalConfirmationRepository()') &&
+ command.includes('issueBeforePayment('), 'command prepares frozen consent and atomic callback');
+const issue = content('sif/src/Service/InvoiceBeforePaymentService.php');
+check(issue.includes('InvoiceBeforePaymentFiscalConsentGate::assertCanIssue(') &&
+ issue.includes('assertRecorded(') && issue.includes('issueInvoice($payload, $beforeCommit)'),
+ 'issuer fail-closes missing consent and checks evidence in invoice transaction');
+const repo = content('sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php');
+check(repo.includes('billing_profile_history') && repo.includes('sif_audit_event') &&
+ repo.includes('FOR UPDATE') && repo.includes('UC069 previous invoice has no fiscal confirmation evidence'),
+ 'writer checks immutable profile and audit with locked replay');
+// The signed HTTP edge MUST carry the accepted bit through to the command.
+// A direct PHP caller cannot use the fingerprint as implicit consent.
+const accepted = receiver.indexOf("($payload['confirmed_fiscal_snapshot'] ?? null) !== true");
+const forwarded = receiver.indexOf("$context['confirmed_fiscal_snapshot'] = true;");
+check(accepted >= 0 && forwarded > accepted,
+  'SIF signed consent is forwarded only after validation');
+const confirmPart = command.slice(command.indexOf('public function confirm('));
+const strictConsent = confirmPart.indexOf("($context['confirmed_fiscal_snapshot'] ?? null) !== true");
+const preparation = confirmPart.indexOf("->preparation->prepare(");
+check(strictConsent >= 0 && preparation > strictConsent,
+  'direct command rejects consent absent before DB preparation');
+check(confirmPart.includes("unset($preparationContext['confirmed_fiscal_snapshot']);")
+      && confirmPart.includes('$preparationContext\n        );'),
+  'consent is kept out of the fiscal preview fingerprint');
+check(content('sif/tests/run-uc069-direct-command-consent-no-db.php')
+       .includes('InvoiceBeforePaymentCommandService'),
+  'a native regression covers internal command consent bypass');
+// A PDO seam is not a database connection, but it still needs the PHP PDO
+// extension. php -n may remove PDO entirely, so never use it for this runner.
+const directConsentRunner = content('sif/tests/run-uc069-direct-command-consent-no-db.php');
+check(!directConsentRunner.includes('extends InvoiceBeforePaymentLegacyPreparationService')
+      && directConsentRunner.includes('class Uc069ConsentProbePDO extends PDO')
+      && directConsentRunner.includes('new InvoiceBeforePaymentLegacyPreparationService('),
+  'domain consent regression constructs final production preparation with PDO sentinel');
+const offlineWorkflow = content('.github/workflows/uc069-integrated-atomic-v2-offline.yml');
+const pdoRequired = [
+  'run-uc069-direct-command-consent-no-db.php',
+  'run-uc069-confirmation-no-db.php',
+  'run-uc069-persistence-no-db.php',
+  'run-uc069-signed-chain-no-db.php',
+  'run-uc069-real-preparation-no-db.php',
+];
+check(pdoRequired.every((name) => offlineWorkflow.includes('php sif/tests/' + name)
+      && !offlineWorkflow.includes('php -n sif/tests/' + name))
+      && offlineWorkflow.includes('extensions: pdo_mysql'),
+  'PDO-dependent tests use PDO-enabled PHP; -n is limited to independent runners');
+console.log(checks + ' static assertions PASS (NOT PHP, SQL or HTTP execution)');
+if (process.exitCode) process.exit(process.exitCode);
