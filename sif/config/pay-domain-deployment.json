@@ -900,7 +900,11 @@
     "src/Service/UsocSecretaryNotificationService.php",
     "src/Service/UsocSecretaryPaymentAccessService.php",
     "src/Service/UsocSecretaryValidationService.php",
-    "src/Service/RedsysGenericIntentSourceGuard.php"
+    "src/Service/RedsysGenericIntentSourceGuard.php",
+    "src/Aeat/AeatRecipientCountryCatalog.php",
+    "src/Service/FiscalRecipientIdentificationBoundary.php",
+    "src/Service/FiscalTextXmlGuard.php",
+    "src/Service/SpanishNifControlDiagnostic.php"
   ],
   "webFiles": [
     ".htaccess",
