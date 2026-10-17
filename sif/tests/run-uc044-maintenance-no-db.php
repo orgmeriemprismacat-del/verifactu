@@ -153,6 +153,19 @@ $tests['rectification_without_direct_sif_link_does_not_verify']=function():void 
     uc044Check($a->data['commands']===[] && $b->data['events']===[],
         'unlinked rectification was persisted');
 };
+$tests['rectification_without_direct_sif_link_can_be_quarantined']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $a->data['invoice']['TIPUS_FACTURA']='R4';
+    $b->data['links'][0]['TIPUS_DOCUMENT']='RECTIFICATIVA';
+    $b->data['links'][0]['SYNC_STATE']='VERIFIED';
+    $p['operation']='MARK_REVIEW';
+    unset($p['target_group']);
+    $r=$s->handle($actor,uc044Confirm($s,$actor,$p));
+    uc044Check($r['ok'] && $r['status']==='APPLIED');
+    uc044Check($b->data['links'][0]['SYNC_STATE']==='REVIEW_REQUIRED'
+        && count($b->data['events'])===1);
+    uc044Check(!$r['fiscal_mutation_authorized'] && !$r['payment_authorized']);
+};
 $tests['changed_enrollment_after_preview_never_repaired']=function():void {
     [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$b->data['enrollments'][0]['FACTURA_RELACIONADA']='701';
     $r=$s->handle($actor,$c);uc044Check(!$r['ok'] && $b->data['events']===[]);
