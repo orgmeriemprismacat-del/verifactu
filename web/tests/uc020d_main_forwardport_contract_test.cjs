@@ -96,6 +96,26 @@ const check = [
       && writer.includes("elseif ($promotionEngineUnready)")
       && writer.includes("http_response_code($unavailable ? 503 : 409);")
       && writer.includes("$uc107Scope->release($priceError);")],
+  ['meeting edition is canonical before the downstream mail template',
+    coupon.includes('public static function assertMeetingCanonicalScope(')
+      && coupon.includes('self::assertMeetingCanonicalScope((string) $scope, $courseCode, $edition);')
+      && coupon.includes("preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $parts[2])")
+      && coupon.indexOf('self::assertMeetingCanonicalScope((string) $scope, $courseCode, $edition);')
+        < coupon.indexOf('self::assertMeetingWindow((string) $rawCode, $starts);')],
+  ['snapshot table shape is tested with zero-row SELECT before IDPAG and mail',
+    coupon.includes('public static function assertSnapshotInsertReadiness(mysqli $db)')
+      && coupon.includes('FROM course_enrollment_pricing_snapshot LIMIT 0')
+      && price.includes('CourseRegistrationPromotionGuard::assertSnapshotInsertReadiness($db);')
+      && price.indexOf('CourseRegistrationPromotionGuard::assertSnapshotInsertReadiness($db);')
+        < price.indexOf("['observation_note'] = self::uniquePromotionNote(")
+      && writer.indexOf('CourseRegistrationPriceGuard::validate(') < idpag],
+  ['mysqli errors from preflight are mapped to technical 503',
+    coupon.includes("throw new RuntimeException('COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY', 0, $error);")
+      && writer.includes("'COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY',")
+      && writer.includes('http_response_code($unavailable ? 503 : 409);')],
+  ['canonical scope and snapshot schema guards included in the offline runner',
+    pureRunner.includes("'uc020d_meeting_canonical_scope_pure_test.php' => 30")
+      && pureRunner.includes("'uc020d_snapshot_readiness_pure_test.php' => 29")],
   ['fingerprint listed once in manifest', entries.filter(x=>x==='inc/CoursePromotionClaimFingerprint.php').length === 1],
   ['meeting helper listed once in manifest', entries.filter(x=>x==='inc/MeetingPromotionPreview.php').length === 1],
   ['no claim when pricing rollback disables commercial validation', writer.indexOf('promoBlockedByPricingRollback(') < writer.indexOf('mustValidateSubmittedDiscount(')],
