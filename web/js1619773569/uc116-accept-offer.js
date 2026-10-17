@@ -1,5 +1,6 @@
 'use strict';
 import { readDocumentReceipt, storageKey } from './uc116-capability-store.js';
+import { parseReissuedUc107Url } from './uc116-reissued-link.js';
 const byId=id=>document.getElementById(id);
 const out=byId('uc116-status');
 const amount=byId('uc116-amount');
@@ -67,6 +68,25 @@ async function confirm() {
     } catch(_error) {say('La confirmació és incerta. Conserva aquesta pestanya i torna-ho a provar abans de pagar.',true);}
     finally {busy=false;previewButton.disabled=false;accept.disabled=false;}
 }
+const pasteButton=byId('uc116-use-reissue');
+const pasteInput=byId('uc116-reissued-link');
+pasteButton?.addEventListener('click', async () => {
+    if(busy || !pasteInput)return;
+    try {
+        const next=parseReissuedUc107Url(pasteInput.value, window.location.hostname);
+        token=next;
+        secret=''; // WEB must verify fresh UC107 recovery audit, never V2 alone.
+        quote=null;
+        terms.hidden=true;
+        say('Verificant el comprovant recuperat i la nova tarifa...');
+        await preview();
+    } catch(_error) {
+        token=null;secret='';quote=null;terms.hidden=true;
+        say('L’enllaç recuperat no és vàlid per a aquest entorn. Contacta amb Secretaria.',true);
+    } finally {
+        pasteInput.value='';
+    }
+});
 previewButton.addEventListener('click',preview);
 accept.addEventListener('click',confirm);
 (async()=>{
