@@ -316,3 +316,27 @@ Amb PHP 8.4.24 CLI i dependències sintètiques a directoris temporals, sense co
 El contracte funcional manté matrícula acadèmica i IDPAG persistents després d'abandonar el checkout, sense reserva automàtica de plaça (UC115 pausada). Accés al pagament de la matrícula original per correu, Secretaria autoritzada o portal Moodle amb vinculació individual VERIFIED, sense mapatge per DNI/username/email. Falta validar/aprovar el procediment humà de la proposta PROP-UC106-IDENTITAT-2026-10-17-01; el DDL de vinculació està preparat però no aplicat, ni es coneixen els grants i les dades reals verificades. Resten validació Moodle i WEB MySQL, sessions/HTTP, navegació, SMTP, PAY/SIF, Redsys/AEAT, concurrència i E2E, respectant proves finals UC107 ajornades.
 
 **Estat separat:** implementació i regressions d'aquest increment #1082 PUBLICADES EN BRANCA, no integrades; #1054 i #1055 INTEGRADES A MAIN; proves offline específiques PASS, entorns i desplegament NO EXECUTATS. UC-106 global PARCIAL / NO-GO operatiu. No s'ha fet merge, FTP, DDL, secrets, flags, dades ni desplegament.
+
+
+## UC-106/28 · Tancament del guard d'helpers incomplets i regressió 171 PASS (17/10/2026)
+
+**Revisió main:** eedccad53b4b5a67bbdd7dc786590c71ec746fcd; #1054 i #1055 ja integrades. **Propietat:** el canvi continua exclusivament en [#1082 DRAFT](https://github.com/orgmeriemprismacat-del/verifactu/pull/1082); no és un merge, cap canvi de BD ni desplegament.
+
+**Defecte concret reparat:** en el shell modern DEV/TEST/PRE, si falta el fitxer inc/Uc106StudentShellAuth.php durant un desplegament parcial, el require_once directe podia generar un error PHP abans de la resposta de servei. Ara el runtime exigeix un helper existent i llegible; si no hi és, retorna **503** genèric i orienta a Secretaria. La càrrega i invocació del helper es troben també dins d'un catch Throwable: un fitxer PHP malmès/amb error de parseig no provoca resposta amb diagnòstics PHP ni un bucle de login. No es fa cap fallback a sessions legacy i no s'executa Moodle ni s'emet token. Aquest guard afecta únicament el shell de pagaments UC106 de no producció; el shell PROD original continua igual.
+
+**Fonts exactes i procedència:** pàgina canònica candidata intranet-alumne/meus-cursos.php, blob a73fd9cd5b984e1cda7180056051615a300c7f65; helper inc/Uc106StudentShellAuth.php, blob 2011221a34cd53643c4a2478e5c535342dcf2477. La prova de reconstrucció històrica course_payment_canonical_layout_test.py conserva la font original amb SHA fixat i la nova forma de la plantilla, sense escriure ni restaurar original/codi-drive. El contracte CJS afegeix les negacions del fitxer absent/malmès.
+
+**Proves locals executades amb PHP CLI 8.4.24 i fitxers byte a byte verificats amb git hash-object:**
+
+| Fitxer de prova nou (versionat en #1082) | Sortida executada |
+| --- | --- |
+| intranet-alumne/tests/uc106_shell_auth_status_no_db.php (blob 7ece7fb4d8a61f55fe307ac25cb7a76bae18f746) | **25/25 PASS PHP** |
+| intranet-alumne/tests/uc106_shell_http_native_test.py (blob 70c81ee1264064bce72d8d71eacd08eb8e158739) | **146/146 PASS** (asserts Python sobre subprocessos PHP reals amb Moodle sintètic) |
+
+**TOTAL 171/171 PASS, 0 FAIL** en el perímetre offline. Lint PHP dels dos fitxers funcionals i del test PHP: PASS; compilació Python del runner: PASS. Els casos nous comproven absència de fitxer i sintaxi de helper malmesa, tots dos amb 503 segur, sense exposar cap ruta, exception, contingut acadèmic ni enllaç de pagament. El workflow UC106 manté les suites anteriors i inclou ambdós tests, però el run [39014308795](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39014308795) registrava failure amb job sense passos executats (steps=[]), no una fallada PHP demostrada.
+
+**SUPERADA PER AQUEST TALL** la fotografia dels annexos 26–27 i dels JSON de 159/165 checks respecte dels blobs actuals; aquests registres continuen com a històric i no es sumen. [Evidència final 171 PASS i SHA](../../05-proves-i-evidencies/UC-106/2026-10-17-shell-http-native-171-pass.json).
+
+**Què no es pot marcar implementat/validat des d'aquesta PR:** l'aplicació física del DDL de vinculació Moodle-WEB, grants, expedients VERIFIED verificats humanament, aprovació del procediment PROP-UC106-IDENTITAT, sessions i HTTP real Moodle, SMTP, PAY/SIF, Redsys, AEAT, E2E/concurrència i els fronts #996 (bloqueig documental) i #1019 (estat bancari). Cap acció d'entorn ni fiscal executada. La matrícula/IDPAG persisteix sense caducitat acadèmica automàtica, amb tres vies aprovades de recuperació i UC115 pausada.
+
+**Estat:** desenvolupament del lot HTTP/recuperació de #1082 **IMPLEMENTAT EN BRANCA I PROVAT OFFLINE**; #1054/#1055 a MAIN. **UC106 global PARCIAL / NO-GO operatiu** fins a decisions, dades i validacions separades. Cap merge, deploy, FTP, DDL, flags ni secrets.
