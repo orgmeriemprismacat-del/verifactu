@@ -290,6 +290,9 @@ final class CourseRegistrationPriceGuard
             // transaction; preflight the engine here to avoid recovery SMTP
             // being sent for a knowingly nontransactional academic table.
             CourseRegistrationPromotionGuard::assertCourseTransactionalEngine($db);
+            // Fail before the UC107 journal, IDPAG and recovery SMTP if the
+            // additive snapshot table has drifted or is not yet migrated.
+            CourseRegistrationPromotionGuard::assertSnapshotInsertReadiness($db);
             // Freeze the human-readable explanation during the same
             // authoritative validation, before reserving IDPAG or SMTP.
             // It is not a fiscal source: the monetary snapshot is.
