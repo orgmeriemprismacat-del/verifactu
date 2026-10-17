@@ -1,5 +1,9 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-107 · documentació i UML revalidats sobre main (18/10/2026):** [fitxa funcional](06-fitxes-funcionals/uc-107.md) · [cas d'ús](07-uml-integrat/uc-107-detectar-inscripcio-duplicada.md) · [classes](07-uml-integrat/uc-107-classes-actual-final.md) · [seqüències](07-uml-integrat/uc-107-sequencies-actual-final.md) · [activitats](07-uml-integrat/uc-107-activitats-pagines-actual-final.md) · [estats/dades/components](07-uml-integrat/uc-107-estats-dades-components.md) · [auditoria i proves pendents](04-casos-us/UC-107/27-auditoria-documental-uml-main-2026-10-18.md). **Codi del nucli integrat; UC107-FIN-01..17 i desplegament pendents**. No confondre cobertura UML amb E2E.
+
+
+
 **UML UC-020c actualitzat després de la integració a main:** [fitxa funcional vigent](04-casos-us/UC-020/uc-020c-fitxa-funcional-vigent-2026-10-17.md) i [UML complet de casos d'ús, activitats, seqüències, classes, estats, dades i components](04-casos-us/UC-020/uc-020c-uml-integrat-main-2026-10-17.md). Els diagrames d'UC-020 centrats en Alumne PrisMa i els d'UC-020c a `documentacio-pendent-validacio` són fonts històriques. **Codi integrat / verificació conjunta d'entorns pendent / no desplegat.**
 
 **Implementació PACK/GRUP del 14/10/2026 (branca, no GO):** [traça d'accés, pagador declarat diferent de destinatari fiscal, confirmació, intenció, callback, fraccions, cobertura, tests i bloqueig multireceptor](04-casos-us/UC-015/11-web-pay-sif-pack-grup-fraccions-2026-10-14.md). No altera la decisió comercial ni substitueix proves de MySQL/Redsys.
