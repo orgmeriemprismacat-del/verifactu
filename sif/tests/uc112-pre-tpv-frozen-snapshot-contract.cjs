@@ -50,6 +50,11 @@ const orderedBilling = src => {
 };
 const manifestComplete = (manifest, needed) => Array.isArray(manifest.sifFiles)
   && needed.every(name => manifest.sifFiles.includes(name));
+const exactPositiveId = src =>
+  src.includes('!is_int($value) && !is_string($value)')
+  && src.includes("$digits = ltrim($normalized, '0')")
+  && src.includes('strlen($digits) > strlen($max)')
+  && src.includes('strcmp($digits, $max) > 0');
 
 function selfTest() {
   let passed = 0;
@@ -79,6 +84,16 @@ function selfTest() {
   check('manifest must include every required source', () => {
     assert.equal(manifestComplete({sifFiles: ['a', 'b']}, ['a', 'b']), true);
     assert.equal(manifestComplete({sifFiles: ['a']}, ['a', 'b']), false);
+  });
+  check('overflow guard requires type, decimal normalization and lexical max', () => {
+    const complete = [
+      '!is_int($value) && !is_string($value)',
+      "$digits = ltrim($normalized, '0')",
+      'strlen($digits) > strlen($max)',
+      'strcmp($digits, $max) > 0',
+    ].join(' ');
+    assert.equal(exactPositiveId(complete), true);
+    assert.equal(exactPositiveId(complete.replace('strcmp($digits, $max) > 0', '')), false);
   });
   console.log(`UC-112 source probe self-test: ${passed} PASS / 0 FAIL; only synthetic fixtures tested`);
 }
@@ -122,6 +137,8 @@ function probe() {
       && generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);')
       && generic.includes("findByDsOrder($db, $expected['ds_order'], true)"));
   const stager = content.CoursePaymentCommercialStager;
+  check('Both CURS validators reject saturated or float payer and source IDs',
+    exactPositiveId(courseValidator) && exactPositiveId(stager));
   const guarded = stager.indexOf('$this->assertFrozenReceiptWithinContract(');
   const firstLookup = stager.indexOf('$this->operations->findByIdempotencyKey(');
   check('Course commercial staging checks frozen balance before any SQL',
