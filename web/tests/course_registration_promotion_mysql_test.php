@@ -112,6 +112,94 @@ try {
         $db, 1, 'CURS', '30', '10', '12345678Z', 'N', $makePost('90.00', 0, 'PROMO10|99|0')
     );
     $assert($res['net'] === '90.00' && $res['promotion']['id'] === 1, 'ignore tampered percentage');
+    $assert($res['promotion']['acum'] === 0, 'ordinary single coupon freezes ACUM=0');
+
+    // DEC-UC020C-2026-10-17-02: ACUM=1 alone has no earlier reduction,
+    // so it quotes on the base (100 -> 90) and uses the SAME one-use CAS
+    // and single immutable snapshot. No stacked discount is enabled.
+    $db->begin_transaction();
+    try {
+        $db->query('UPDATE promocions SET ACUM = 1 WHERE ID = 1');
+        $solo = CourseRegistrationPriceGuard::validate(
+            $db, 1, 'CURS', '30', '10', '12345678Z', 'N',
+            $makePost('90.00', 0, 'PROMO10|99|0')
+        );
+        $assert($solo['net'] === '90.00' && $solo['promotion']['acum'] === 1,
+            'single ACUM1 quotes original 100 without preexisting discount');
+        CourseRegistrationPromotionGuard::claimUnique($db, $solo['promotion']);
+        $claimed = $db->query('SELECT USED, ACUM FROM promocions WHERE ID = 1')->fetch_assoc();
+        $assert((int) $claimed['USED'] === 1 && (int) $claimed['ACUM'] === 1,
+            'single ACUM1 claimed exactly once with ACUM preserved');
+        $db->query("INSERT INTO inscripcions (DNI, A_PAGAR, PAGAMENT, GENERAT, CURS, `INSC CURS`, IDPAG)
+                    VALUES ('12345678Z', '90.00', '0.00', 0, 'CURS', '0', 199)");
+        $idSingleAcum = (int) $db->insert_id;
+        CourseRegistrationPromotionGuard::insertPriceSnapshot(
+            $db, $solo['promotion'], $idSingleAcum, 199, '100.00', '90.00'
+        );
+        $stored = $db->query(
+            'SELECT BASE_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT, DISCOUNT_KIND
+             FROM course_enrollment_pricing_snapshot WHERE ID_INSC = ' . $idSingleAcum
+        )->fetch_assoc();
+        $assert($stored['BASE_AMOUNT'] === '100.00'
+            && $stored['DISCOUNT_AMOUNT'] === '10.00'
+            && $stored['NET_AMOUNT'] === '90.00'
+            && $stored['DISCOUNT_KIND'] === 'UNIQUE',
+            'ACUM1 sole discount freezes one exact WEB commercial snapshot');
+    } finally {
+        $db->rollback();
+    }
+    $db->begin_transaction();
+    try {
+        $db->query('UPDATE promocions SET ACUM = 1 WHERE ID = 1');
+        $stale = CourseRegistrationPriceGuard::validate(
+            $db, 1, 'CURS', '30', '10', '12345678Z', 'N',
+            $makePost('90.00', 0, 'PROMO10|99|0')
+        );
+        $db->query('UPDATE promocions SET ACUM = 0 WHERE ID = 1');
+        try {
+            CourseRegistrationPromotionGuard::claimUnique($db, $stale['promotion']);
+            throw new LogicException('Accepted ACUM changed after quotation');
+        } catch (RuntimeException $error) {
+            if ($error instanceof LogicException) throw $error;
+            $assert($error->getMessage() === 'COURSE_PROMOTION_CHANGED_RECONFIRM',
+                'changed ACUM rejected under lock before USED=1');
+        }
+    } finally {
+        $db->rollback();
+    }
+    $db->begin_transaction();
+    try {
+        $db->query('UPDATE promocions SET ACUM = 1 WHERE ID = 1');
+        try {
+            CourseRegistrationPriceGuard::validate(
+                $db, 1, 'CURS', '30', '10', '12345678Z', 'N',
+                $makePost('81.00', 5, 'PROMO10|99|0') + ['checkDiscapacitat'=>'1']
+            );
+            throw new LogicException('Accepted stacking without paired frozen proof');
+        } catch (RuntimeException $error) {
+            if ($error instanceof LogicException) throw $error;
+            $assert($error->getMessage() === 'COURSE_PROMOTION_COMBINATION_NOT_APPROVED',
+                'ACUM1 + regular discount still fails closed');
+        }
+    } finally {
+        $db->rollback();
+    }
+    // Defensive programming: a caller cannot alter the server-frozen ACUM type.
+    $db->begin_transaction();
+    try {
+        $forgedAcum = $res['promotion'];
+        $forgedAcum['acum'] = '1';
+        try {
+            CourseRegistrationPromotionGuard::claimUnique($db, $forgedAcum);
+            throw new LogicException('Accepted non-server ACUM representation');
+        } catch (RuntimeException $error) {
+            if ($error instanceof LogicException) throw $error;
+            $assert($error->getMessage() === 'COURSE_PROMOTION_CLAIM_INVALID',
+                'untyped ACUM in claim payload rejected');
+        }
+    } finally {
+        $db->rollback();
+    }
     // The utf8mb4_unicode_ci lookup matches ASCII case variations. The
     // authoritative code frozen in WEB/SIF must be the stored, canonical one.
     $caseAlias = CourseRegistrationPriceGuard::validate(
