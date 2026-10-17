@@ -57,7 +57,7 @@ No fusionar sense revisió del diff i prova nativa del conjunt; comprovar abans 
 - El servei `InvoiceBeforePaymentCommandService::confirm()` **el torna a exigir abans de cap lectura SQL**. Valors absents, `false`, `1`, `"true"`, `null` o arrays es rebutgen amb 422.
 - L'acceptació s'exclou del `preparationContext` abans de reconstruir el payload. Per tant, no altera el fingerprint ni les relacions/quantitats congelades; es manté al context de l'acceptació i auditoria.
 - El preview consultiu no incorpora consentiment ni emet.
-- Nou `sif/tests/run-uc069-direct-command-consent-no-db.php`, regressió de domini amb `PDO` no inicialitzat i preparació simulada, **9 comprovacions programades, NO executades** en aquesta sessió; test HTTP i fixtures d'integració adaptats. Workflow integrador ampliat.
+- Nou `sif/tests/run-uc069-direct-command-consent-no-db.php`, regressió de domini amb la preparació **real i final** i un `PDO` sentinella sense connexió, **9 comprovacions programades, NO executades** en aquesta sessió; test HTTP i fixtures d'integració adaptats. Workflow integrador ampliat.
 
 **Validació efectuada:** les 8 invariants estàtiques del contracte d'entrada/servei/runner verificades contra els blobs publicats, totes satisfetes; **no equivalen a PASS de PHP natiu ni de BD**. El workflow `UC069 integrated atomic V2 offline` del HEAD intermedi tenia `failure` amb els dos jobs `steps=[]`; cap execució PHP acreditada. Cal reconsultar CI al HEAD definitiu.
 
@@ -83,3 +83,14 @@ Aquests resultats **no substitueixen** el bloqueig incondicional dels sis endpoi
 **Proves afegides, no executades:** `sif/tests/run-uc069-sif-http-gate-no-db.php` cobreix GET, POST i POST amb variable d'activació `1`, exigeix 503 i cap dependència carregada; workflow de PHP 8.2/8.4 ampliat. Control estàtic JS ampliat. **7/7 inspeccions directes de fonts GitHub PASS**, però ni PHP ni JS han estat executats en un checkout complet en aquesta intervenció.
 
 **Per continuar:** l'eventual prova integrada HTTP/HMAC/MySQL requereix autorització de test i canvi de gate, limitat a entorn separat sense dades o workers productius. Aquesta modificació no es pot confondre amb desplegament, prova bancària ni homologació AEAT.
+
+
+## Continuació 17/10 · correcció dels runners i diagnosi SQL read-only
+
+**Defecte de proves corregit a #1073:** el primer runner de consentiment intentava `extends InvoiceBeforePaymentLegacyPreparationService`, però la classe productiva està declarada `final`; PHP hauria rebutjat la definició abans de qualsevol assert. La nova versió (blob `90d72eb8a42922983c556dd639a7e91e1a4aa05a`) instancia **la classe final real** i un `PDO` sentinella sense connexió que compta l'entrada a la primera consulta; comprova sis negatives abans de SQL, transport del `true` i preview consultiu. **9 casos preparats, NO executats contra el checkout complet**.
+
+**Defecte potencial del workflow detectat localment:** en PHP 8.4 amb `php -n`, l'extensió PDO pot desaparèixer (`class_exists('PDO') === false`), tot i que la prova sigui «no-DB». Cinc runners usen classes `PDO`/`PDOStatement` per a la seam; ara s'executaran amb `php` normal i extensió `pdo_mysql` habilitada (workflow blob `680d0a3a6581b711adb0bb129fb095f6fade7e0a`). Es conserva `php -n` només als tests que no necessiten PDO, especialment el signador HMAC sense cURL. En runtime PHP 8.4 local s'ha comprovat el funcionament **del doble PDO mínim** (intercepció d'una crida `prepare`), **no** el runner integrat del repositori.
+
+**Nova diagnosi física preparada, sense execució:** `sif/database/diagnostics/uc069_fiscal_confirmation_schema_readonly.sql` (blob `28eb5d154919783196cb049a3e9408ad6f57be48`). Retorna vuit comprovacions de `information_schema` per a taules InnoDB, columnes fiscals/auditoria, JSON, hashes i índex únic de `billing_profile_history`. **No** efectua DDL ni DML, no prova integritat de dades i no afirma que cap entorn tingui les migracions aplicades.
+
+**Control estàtic renovat:** les vuit propietats principals de coherència de runner/final/PDO/workflow/diagnòstic s'han verificat sobre el codi actual de GitHub. La matriu Actions encara requereix runner real i passos executats; no hi ha PASS PHP 8.2/8.4 ni MySQL acreditat. Els 7 gates HTTP incondicionals continuen intactes.
