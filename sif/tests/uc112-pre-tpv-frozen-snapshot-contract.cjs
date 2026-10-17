@@ -121,6 +121,20 @@ function probe() {
     generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract);')
       && generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);')
       && generic.includes("findByDsOrder($db, $expected['ds_order'], true)"));
+  const stager = content.CoursePaymentCommercialStager;
+  const guarded = stager.indexOf('$this->assertFrozenReceiptWithinContract(');
+  const firstLookup = stager.indexOf('$this->operations->findByIdempotencyKey(');
+  check('Course commercial staging checks frozen balance before any SQL',
+    guarded > 0 && firstLookup > guarded);
+  check('Course commercial staging rejects zero/overpaid amounts using exact cents',
+    stager.includes('$requestedCents <= 0 || $contractCents <= 0')
+      && stager.includes('$paidBeforeCents > $contractCents')
+      && stager.includes('$requestedCents > $contractCents - $paidBeforeCents'));
+  check('Course stager rejects negative prior paid before SQL',
+    stager.includes('$paidBeforeCents < 0')
+      && stager.includes('Course paid-before amount cannot be negative'));
+  check('Stager PHP regression is part of offline suite',
+    offlineSuite.includes("'sif/tests/run-uc112-course-staging-balance-no-db.php'"));
   check('Undiscounted frozen contract is enforced before early return',
     /if \(\$discount === null\) \{[\s\S]*?array_key_exists\('contract_total', \$payment\)/.test(courseValidator)
       && courseValidator.includes('$receiptCents > $contractCents'));
