@@ -109,9 +109,12 @@ final class UsocDeniedOfferCheckoutProof
             || self::exactState($source['VALID_DESC'] ?? null) !== 2
             || self::exactState($enrollment['VALID_DESC'] ?? null) !== 2
             || !array_key_exists('USOC_PAYMENT_MODEL', $source)
-            || !array_key_exists('USOC_PAYMENT_MODEL', $enrollment)
             || $source['USOC_PAYMENT_MODEL'] !== null
-            || $enrollment['USOC_PAYMENT_MODEL'] !== null
+            // The canonical CURS reader deliberately omits this column for
+            // TYPE 0/1. When present in a trusted context, it must be null;
+            // the fresh WEB SELECT above is the authoritative model proof.
+            || (array_key_exists('USOC_PAYMENT_MODEL', $enrollment)
+                && $enrollment['USOC_PAYMENT_MODEL'] !== null)
             || trim((string) ($source['ENTITAT'] ?? '')) !== '') {
             throw SifException::conflict('Denied USOC enrollment is not in a reclassified payable model');
         }
