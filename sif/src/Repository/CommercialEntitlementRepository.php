@@ -480,6 +480,10 @@ final class CommercialEntitlementRepository
         ?\DateTimeImmutable $now = null
     ): array {
         $this->assertGift($entitlement);
+        $reasonCode = strtoupper(trim($reasonCode));
+        if ($reasonCode === '' || strlen($reasonCode) > 80) {
+            throw SifException::validation('Invalid GIFT release reason code');
+        }
         $status = strtoupper((string) $entitlement['STATUS']);
         if (in_array($status, ['ACTIVE', 'EXPIRED'], true)) {
             // Idempotent replay of the same explicit release; never a new
