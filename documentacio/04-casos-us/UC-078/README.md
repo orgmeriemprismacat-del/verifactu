@@ -1,3 +1,5 @@
+> **Continuació 18/10/2026:** [08 · permisos de descàrrega (23 PASS PHP) i defecte de symlink intern a la lectura propietària #876](08-descàrrega-scope-i-dependencia-custodia-2026-10-18.md). Nous runners amb blobs exactes, CI configurada, i comentari a #876 amb la prova negativa real. #928 continua en branca, sense merge; E2E/QR òptic/hosting pendents.
+
 > **Continuació de codi 17/10/2026:** [07 · reús privat verificat, PDF EOF terminal i root separat de public](07-hardening-custodia-i-pdf-2026-10-17.md). Correccions publicades només a #928, regressions afegides i evidència aïllada separada de la CI. #876/#921/#923 continuen dependències. Sense merge, BD o desplegament.
 
 > **Addenda de codi UC-087 (17/10/2026):** [06 · XML segur al PDF fiscal immutable (UC087)](06-uc087-pdf-text-xml-immutable-2026-10-17.md). Implementació publicada en la PR propietària, amb proves focalitzades identificades i proves d'entorn separades. No equival a integració en `main` ni a permís d'IDOtro.
