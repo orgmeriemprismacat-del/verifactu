@@ -125,7 +125,7 @@ expect(true, array_diff_key($modernSingle,['fiscal_status'=>true]), $oneActual,
 expect(true, array_replace($modernSingle,['fiscal_documents'=>[
     array_replace($modernSingle['fiscal_documents'][0],['status'=>[
         'invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED'
-    ]])], 'fiscal_status'=>['invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED']),
+    ]])], 'fiscal_status'=>['invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED']]),
     $oneActual, 'same newer AEAT snapshot is internally consistent');
 expect(false, array_replace($modernMulti,['num_visible'=>'F1/2']),$actual,
     'worker scalar number points to another allocated F1');
