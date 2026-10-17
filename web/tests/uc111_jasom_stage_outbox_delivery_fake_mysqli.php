@@ -10,21 +10,48 @@ require __DIR__ . '/uc111_jasom_stage_outbox_fake_mysqli.php';
 require dirname(__DIR__) . '/inc/Uc111JasomStageOutboxDelivery.php';
 $beforeDelivery = $passed;
 
-$db = new mysqli([['affected'=>1]]);
+// One committed JASOM, one pending recent_titulat, one matching UC107
+// receipt and the event fingerprint. No personal identity/pricing in fixture.
+$source = [
+    'INSCRIPCIO','77','NOVICE_JASOM_STAGE_REQUESTED',
+    hash('sha256','uc111:stage-intent:v1|77|90'),
+    'PENDING',null,null,0,'JASOM',90,'0',0,'CURS','COMMITTED',90,
+];
+$read = ['rows'=>[$source]];
+$post = ['claimed_source'=>true,'row'=>$source];
+$db = new mysqli([$read,['affected'=>1],$post]);
 $token = Uc111JasomStageOutboxDelivery::claim($db,77);
 uc111Check((bool)preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',$token),'claim token UUID');
-uc111Check($db->statements[0]->inputs['types']==='ss','claim bind typed');
-uc111Check($db->statements[0]->inputs['values'][1]==='UC111|JASOM|INSCRIPCIO:77','claim key');
-uc111Check(str_contains($db->sql[0],"STATUS='PENDING'"),'claim only pending');
-uc111Check(str_contains($db->sql[0],'ATTEMPTS<5'),'claim bounded');
-uc111Check(str_contains($db->sql[0],'CLAIM_TOKEN IS NULL'),'claim unoccupied');
-uc111Check(str_contains($db->sql[0],'NEXT_ATTEMPT_AT'),'claim due');
-uc111Check($db->statements[0]->closed,'claim closes stmt');
+uc111Check(count($db->sql)===3,'source before AND after claim');
+uc111Check(str_contains($db->sql[0],'JOIN recent_titulat'),'source includes novice row');
+uc111Check(str_contains($db->sql[0],'uc107_enrollment_receipt'),'source includes confirmed receipt');
+uc111Check(str_contains($db->sql[0],'information_schema.TABLES'),'four InnoDB engines');
+uc111Check($db->statements[1]->inputs['types']==='sss','claim bind typed');
+uc111Check($db->statements[1]->inputs['values'][1]==='UC111|JASOM|INSCRIPCIO:77','claim key');
+uc111Check($db->statements[1]->inputs['values'][2]===$source[3],'claim fingerprint');
+uc111Check(str_contains($db->sql[1],"STATUS='PENDING'"),'claim only pending');
+uc111Check(str_contains($db->sql[1],'SNAPSHOT_SHA256=?'),'claim CAS source hash');
+uc111Check(str_contains($db->sql[1],'ATTEMPTS<5'),'claim bounded');
+uc111Check(str_contains($db->sql[1],'CLAIM_TOKEN IS NULL'),'claim unoccupied');
+uc111Check(str_contains($db->sql[1],'NEXT_ATTEMPT_AT'),'claim due');
+uc111Check($db->statements[0]->closed && $db->statements[1]->closed && $db->statements[2]->closed,'claim statements closed');
 foreach ([['affected'=>0],['affected'=>2],['prepare_ok'=>false],['execute_ok'=>false],['bind_ok'=>false]] as $fault) {
-    $x=new mysqli([$fault]);
+    $x=new mysqli([$read,$fault]);
     uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::claim($x,77),'UC111_STAGE_CLAIM_UNAVAILABLE');
-    if ($x->statements!==[]) uc111Check($x->statements[0]->closed,'claim error closes');
+    if ($x->statements!==[]) uc111Check($x->statements[0]->closed,'source closes on update failure');
 }
+foreach ([[11=>1],[3=>str_repeat('a',64)],[4=>'REVIEW_REQUIRED']] as $changed) {
+    $bad=array_replace($source,$changed);
+    $x=new mysqli([['rows'=>[$bad]]]);
+    uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::claim($x,77),'UC111_STAGE_SOURCE_REVIEW_REQUIRED');
+    uc111Check(count($x->sql)===1,'bad source never claimed');
+}
+// Committed source changed DURING CAS: mark REVIEW_REQUIRED before PAY.
+$x=new mysqli([$read,['affected'=>1],['claimed_source'=>true,'row'=>$source,'override'=>[11=>1]],['affected'=>1]]);
+uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::claim($x,77),'UC111_STAGE_SOURCE_REVIEW_REQUIRED');
+uc111Check(count($x->sql)===4,'postclaim regression reviewed');
+uc111Check(str_contains($x->sql[3],"STATUS='REVIEW_REQUIRED'"),'postclaim no auto retry');
+uc111Check($x->statements[3]->inputs['values'][0]==='SOURCE_CHANGED','postclaim reason bounded');
 uc111Throws(static fn()=>Uc111JasomStageOutboxDelivery::claim(new mysqli([]),0),'UC111_STAGE_OUTBOX_ID_INVALID');
 $operation=[
     'uuid_operation'=>'a981d09c-f820-4f54-93aa-e33a17ab2012',

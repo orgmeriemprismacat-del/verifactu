@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/Uc111JasomStageOutbox.php';
+require_once __DIR__ . '/Uc111JasomStageSourceInspector.php';
+
 /**
  * UC-111: exclusive, bounded staging outbox claim and terminal disposition.
  * Does NOT resolve personal identity, fiscal snapshots, or perform HTTP.
@@ -15,6 +18,10 @@ final class Uc111JasomStageOutboxDelivery
     public static function claim(mysqli $db, int $idInsc): string
     {
         $key = Uc111JasomStageOutbox::idempotencyKey($idInsc);
+        // A pending outbox row ALONE is not permission to contact PAY.
+        // Read one committed snapshot of the outbox, enrollment, novice
+        // decision and matching UC107 receipt BEFORE creating a claim.
+        $source = Uc111JasomStageSourceInspector::inspect($db, $idInsc);
         $token = self::uuidV4();
         $stmt = $db->prepare(
             "UPDATE web_sif_integration_outbox SET " .
@@ -24,17 +31,33 @@ final class Uc111JasomStageOutboxDelivery
             "AND EVENT_KIND='NOVICE_JASOM_STAGE_REQUESTED' " .
             "AND STATUS='PENDING' AND CLAIM_TOKEN IS NULL AND ACK_RESOURCE_UUID IS NULL " .
             "AND ATTEMPTS<" . self::MAX_ATTEMPTS . ' ' .
+            "AND SNAPSHOT_SHA256=? " .
             "AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT<=UTC_TIMESTAMP(6))"
         );
         if ($stmt === false) throw new RuntimeException('UC111_STAGE_CLAIM_UNAVAILABLE');
         try {
-            if (!$stmt->bind_param('ss', $token, $key) || !$stmt->execute()
+            if (!$stmt->bind_param('sss', $token, $key, $source['fingerprint']) || !$stmt->execute()
                 || $stmt->affected_rows !== 1) {
                 // A different consumer, stale processing claim or exhausted
                 // retry count is not permission to resend PAY traffic.
                 throw new RuntimeException('UC111_STAGE_CLAIM_UNAVAILABLE');
             }
         } finally { $stmt->close(); }
+        // The compare-and-set pins the fingerprint, but an independent WEB
+        // row may have changed during the claim. Check the single-source
+        // snapshot again while this exact token owns PROCESSING.
+        try {
+            $again = Uc111JasomStageSourceInspector::inspect($db, $idInsc, 'PROCESSING', $token);
+            if (!hash_equals($source['fingerprint'], $again['fingerprint'])
+                || $source['idpag'] !== $again['idpag']) {
+                throw new RuntimeException('UC111_STAGE_SOURCE_REVIEW_REQUIRED');
+            }
+        } catch (Throwable $error) {
+            // A partially claimed source is uncertain, never retry it blindly.
+            try { self::requireReview($db, $idInsc, $token, 'SOURCE_CHANGED'); }
+            catch (Throwable $ignored) { /* PROCESSING itself blocks retries. */ }
+            throw new RuntimeException('UC111_STAGE_SOURCE_REVIEW_REQUIRED');
+        }
         return $token;
     }
 

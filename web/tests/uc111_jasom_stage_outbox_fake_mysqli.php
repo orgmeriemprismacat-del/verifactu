@@ -56,6 +56,19 @@ class mysqli
         $plan = array_shift($this->plans);
         if (!is_array($plan)) throw new LogicException('Unexpected SQL in UC111 fake');
         $this->sql[] = $sql;
+        // Only the claim's post-CAS source read needs the freshly generated
+        // token. Keep it in-memory; no real mysqli connection is opened.
+        if (($plan['claimed_source'] ?? false) === true) {
+            $prior = $this->statements[count($this->statements)-1] ?? null;
+            $token = $prior?->inputs['values'][0] ?? null;
+            if (!is_string($token)) throw new LogicException('Missing simulated claim token');
+            $row = $plan['row'];
+            $row[4] = 'PROCESSING';
+            $row[5] = $token;
+            $row[7] = 1;
+            foreach (($plan['override'] ?? []) as $index => $value) $row[$index] = $value;
+            $plan = ['rows'=>[$row]];
+        }
         if (($plan['prepare_ok'] ?? true) === false) return false;
         $stmt = new FakeUc111Statement($plan);
         $this->statements[] = $stmt;
