@@ -22,7 +22,7 @@ El nou endpoint és intern i **no s'ha desplegat ni activat**. En PRE/PROD retor
 
 ## Proves i límits
 
-S'han versionat `run-uc020b-case-intake-authority-fakepdo.php`, `run-uc020b-intake-surface-static.php`, `uc020b-signed-case-intake-pure.php`, més regressions per a la pantalla i el gate. Manifest offline incrementat de 19 a **22 runners**. **No s'ha executat encara la suite completa ni els nous runners sobre aquest checkout**: les dades i scripts que ho requereixen continuen pendents i no s'afirma cap PASS nou. Es conserven sense reatribuir els 221 PASS locals del lot anterior.
+S'han versionat `run-uc020b-case-intake-authority-fakepdo.php`, `run-uc020b-intake-surface-static.php`, `uc020b-signed-case-intake-pure.php`, més regressions per a la pantalla i el gate. Manifest offline incrementat de 19 a **22 runners**. **Execució posterior en sandbox: 21/21 PASS** del nou servei d'autorització i **20/20 PASS** del client HMAC, amb els fitxers exactes segons `git hash-object` i **8 lints PHP PASS**. El manifest executat amb els sis scripts materialitzats dona **6/6 processos PASS i 196 casos PASS / 0 FAIL**. Els 16 runners restants, inclòs el nou test d'inspecció estàtica de tots els canals, **NO EXECUTATS**. Veure [evidència](../../05-proves-i-evidencies/UC-020b/2026-10-17-intake-proves-locals.json). No se sumen indiscriminadament amb els 221 PASS del lot anterior.
 
 **NO EXECUTAT:** MySQL amb permisos físics ni DDL, operacions reals, signatura HMAC host, navegació/CSRF amb sessions reals, UC116/WEB/PAY/Redsys, SMTP o factura, DEV/PRE/PROD/E2E. Falta també el payment fence global d'#996 i l'aprovació de les regles/categorització/retenció/fiscalitat.
 
