@@ -21,6 +21,32 @@ final class GroupBillingScopeReader
     }
 
     /**
+     * Preserve the exact three browser POST strings until their dedicated
+     * money and HMAC/nonce validators run. Array/boolean/numeric input must
+     * never be cast to a string (PHP warning and ambiguous identity).
+     * This is transport validation only, never a fiscal decision.
+     *
+     * @return array{amount:string,checkout_token:string,billing_nonce:string}
+     */
+    public static function groupFormFields(mixed $amount, mixed $checkoutToken, mixed $billingNonce): array
+    {
+        foreach ([
+            'amount' => [$amount, 32],
+            'checkout_token' => [$checkoutToken, 256],
+            'billing_nonce' => [$billingNonce, 128],
+        ] as [$value, $maxLength]) {
+            if (!is_string($value) || $value === '' || strlen($value) > $maxLength) {
+                throw new RuntimeException('GROUP_PAYMENT_FORM_INVALID');
+            }
+        }
+        return [
+            'amount' => $amount,
+            'checkout_token' => $checkoutToken,
+            'billing_nonce' => $billingNonce,
+        ];
+    }
+
+    /**
      * The shared checkout may only render a bank form after exactly one
      * previously validated SIF intent, matching the locked P/G preflight.
      * This does NOT validate the SIF intent payload itself, which is checked
