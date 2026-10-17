@@ -4,10 +4,16 @@ on:
   pull_request:
     paths:
       - 'web/inc/CourseRegistrationPriceGuard.php'
+      - 'web/inc/CourseRegistrationDevActivation.php'
+      - 'web/inc/CoursePromotionClaimFingerprint.php'
+      - 'web/inc/CoursePromotionClaimAudit.php'
+      - 'web/inc/CoursePromotionMailDescription.php'
       - 'web/inc/CourseRegistrationPromotionGuard.php'
       - 'web/inc/MeetingPromotionPreview.php'
       - 'web/ajax/enviarInscripcio.php'
       - 'web/ajax/obtenirCodisPromo.php'
+      - 'web/templates/inscripcions/enviamentInscripcioCurt.php'
+      - 'web/scripts/audit-course-promotion-claims.php'
       - 'web/tests/uc020d_*'
       - 'web/tests/run-uc020d-*'
       - 'sif/config/pay-domain-deployment.json'
@@ -35,11 +41,16 @@ jobs:
             web/inc/CourseRegistrationPriceGuard.php \
             web/inc/CourseRegistrationPromotionGuard.php \
             web/inc/CourseRegistrationDevActivation.php \
+            web/inc/CoursePromotionMailDescription.php \
+            web/templates/inscripcions/enviamentInscripcioCurt.php \
             web/inc/MeetingPromotionPreview.php \
             web/ajax/enviarInscripcio.php \
             web/ajax/obtenirCodisPromo.php \
             web/tests/uc020d_course_binding_pure_test.php \
-            web/tests/uc020d_pricing_rollback_pure_test.php; do
+            web/tests/uc020d_pricing_rollback_pure_test.php \
+            web/tests/uc020d_unique_promotion_note_pure_test.php \
+            web/tests/uc020d_promotion_mail_description_pure_test.php \
+            web/tests/uc020d_promotion_email_template_pure_test.php; do
             php -n -l "$file"
           done
       - name: Pure and provenance tests
