@@ -197,6 +197,7 @@ try {
     $db->operations[$first['uuid_operation']]['TAX_SNAPSHOT_JSON'] = $originalTax;
 
     foreach ([
+        'STATUS' => 'CANCELLED',
         'OPERATION_TYPE' => 'GIFT_PURCHASE',
         'SOURCE_CHANNEL' => 'INTRANET',
         'CLASSIFICATION' => 'NON_BILLABLE',
@@ -220,6 +221,7 @@ try {
     $lineKey = $first['uuid_operation'] . '|1';
     $originalLine = $db->lines[$lineKey];
     foreach ([
+        'STATUS' => 'CANCELLED',
         'LINE_TYPE' => 'DISCOUNT',
         'PARENT_UUID_LINE' => 'some-other-line',
         'DESCRIPTION' => 'Unauthorized new course title',
