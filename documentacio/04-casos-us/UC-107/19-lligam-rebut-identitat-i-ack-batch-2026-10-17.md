@@ -465,3 +465,14 @@ de mutex ja acordat a la frontera del rebut privat,
 sense canviar la decisió de duplicats `INSC CURS=0/1`,
 l'IDPAG compartit legitimament per PACK/GRUP,
 preus, SMTP ni cap registre fiscal.
+
+### Regressions de lot per propietat de *tots* els mutexos
+
+S'afegeixen dos casos de `startBatch()` directe al model sense
+BD real: amb **el primer lock absent** es denega abans de
+cap claim, i amb **el primer lock acreditat però el segon
+absent** també es denega abans de cap `INSERT STARTED`.
+Això prova estructuralment el preflight de cada component,
+sense pressuposar que el primer `GET_LOCK` autoritza
+totes les inscripcions d'un PACK/GRUP.
+**Regressions preparades, no executades.**

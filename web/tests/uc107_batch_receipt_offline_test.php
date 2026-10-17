@@ -97,6 +97,15 @@ try {
         'direct batch start respects selected WEB schema');
 }
 $isolatedDb->selectedDatabase='web_dev';
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim]);
+    throw new LogicException('product STARTED accepted without academic GET_LOCK');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_LOCK_OWNERSHIP_LOST',
+        'direct batch preflight requires first component named mutex');
+}
+$check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
+    'missing product mutex leaves no STARTED claim');
 $firstLock=Uc107EnrollmentMutex::lockName(Uc107EnrollmentMutex::normalize($a),'web_dev');
 $isolatedDb->ownedLocks[$firstLock]=true;
 $mixedSchemaComponent=new Uc107EnrollmentReceipt($isolatedDb,'web_pre',$b,'PACK',[
@@ -125,6 +134,20 @@ try {
 }
 $check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
     'mixed-product refusal leaves no partial STARTED claims');
+// Holding the FIRST participant lock is not proof for a later participant.
+$secondWithoutLock=new Uc107EnrollmentReceipt($isolatedDb,'web_dev',$b,'PACK',[
+    'payloadHash'=>str_repeat('d',64),'requestToken'=>str_repeat('1',64)
+]);
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim,$secondWithoutLock]);
+    throw new LogicException('product STARTED allowed with missing second academic lock');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_LOCK_OWNERSHIP_LOST',
+        'atomic batch requires same-session GET_LOCK for every member');
+}
+$check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
+    'loss of a later component mutex does not strand first STARTED claim');
+
 
 
 $db = new mysqli(); $store = new BatchReceiptStore($db);
