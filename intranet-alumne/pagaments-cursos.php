@@ -69,7 +69,7 @@ header('Content-Type: text/html; charset=utf-8');
 <p>Pots continuar el pagament d’una matrícula existent. Per recuperar un comprovant segur, contacta amb secretaria.</p>
 <?php endif; ?>
 <p id="course-payment-message" role="status" aria-live="polite"></p>
-<?php if ($courses === []): ?><p>No hi ha matrícules vinculades de manera verificada a aquest compte. Si ja tens una inscripció, contacta amb secretaria.</p><?php else: ?>
+<?php if ($courses === []): ?><p>No hi ha matrícules associades al teu usuari de Moodle. Si ja tens una inscripció, contacta amb secretaria.</p><?php else: ?>
 <table><thead><tr><th>Curs</th><th>Edició</th><th>Inscripció</th><th>Pagament</th><th>Confirmació</th></tr></thead><tbody>
 <?php foreach ($courses as $course):
     $canPay = true;
@@ -77,8 +77,8 @@ header('Content-Type: text/html; charset=utf-8');
     catch (Throwable $error) { $canPay = false; }
     // Display only; obtainUrlConfirmacio.php rechecks session, owner, state,
     // product, IDPAG uniqueness and the configured recovery gate on each request.
-    // UC107 #1053 uses the verified Moodle origin+stable user ID, signed
-    // to WEB and rechecked under lock. Username need not equal WEB.USUARI.
+    // UC107 rechecks the original Moodle username / WEB.USUARI owner
+    // under lock. No manual VERIFIED enrollment mapping is required.
     // This UI check is only advisory; POST, binding and issuer reauthorize.
     $canConfirm = $recoveryEnabled
         && in_array((string)($course['INSC CURS'] ?? ''), ['0','1'], true)
