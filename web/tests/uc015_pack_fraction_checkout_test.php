@@ -81,6 +81,37 @@ try {
         $wrongOrder[1]['OBSERVACIONS']);
     packFractionReject($wrongOrder, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
     packFractionCheck(true, 'duplicate inscription ordinal denied');
+    // The canonical producer writes every PACK fiscal metadata key exactly
+    // once. Repeated keys, even if numerically equal, must not be accepted
+    // by a last-wins OBSERVACIONS parser.
+    foreach ([
+        'PACK|21',
+        'PACK_ORDINAL|1',
+        'PACK_BASE|60.00',
+        'PACK_DISCOUNT|10.00',
+        'PACK_DISCOUNT_PCT|16.67',
+        'PACK_TOTAL|50.00',
+        'PACK_TOTAL|50.01',
+    ] as $duplicateMetadata) {
+        $duplicate = $rows;
+        $duplicate[0]['OBSERVACIONS'] .= ' ' . $duplicateMetadata;
+        packFractionReject($duplicate, '50.00', 'PACK_SNAPSHOT_NOT_READY');
+        packFractionCheck(true, 'duplicate immutable PACK metadata denied: ' . $duplicateMetadata);
+    }
+    foreach ([
+        ['PACK|21', 'PACK|021'],
+        ['PACK|21', 'PACK|9223372036854775808'],
+        ['PACK_ORDINAL|2', 'PACK_ORDINAL|02'],
+        ['PACK_ORDINAL|2', 'PACK_ORDINAL|9223372036854775808'],
+    ] as [$fromMeta, $toMeta]) {
+        $noncanonical = $rows;
+        $idx = str_starts_with($fromMeta, 'PACK_ORDINAL|') ? 1 : 0;
+        $noncanonical[$idx]['OBSERVACIONS'] = str_replace(
+            $fromMeta, $toMeta, $noncanonical[$idx]['OBSERVACIONS']
+        );
+        packFractionReject($noncanonical, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+        packFractionCheck(true, 'noncanonical or overflowing immutable PACK ID/ordinal denied');
+    }
     $duplicateMember = $rows;
     $duplicateMember[1]['ID'] = $rows[0]['ID'];
     packFractionReject($duplicateMember, '50.00', 'PACK_PAYMENT_NOT_AVAILABLE');
