@@ -87,6 +87,24 @@ $run('stager rejects a zero contractual total before SQL', 409, static function 
 $run('stager rejects zero requested amount before SQL', 409, static function () use ($stager, $pdo, $context) {
     $stager->stage($pdo, $context, 42, '0.00', '0.00', '50.00', false, 'synthetic-test');
 });
+$run('stager rejects zero payment owner before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $stager->stage($pdo, $context, 0, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects frozen other IDPAG before SQL', 409, static function () use ($stager, $pdo, $context) {
+    $different = $context;
+    $different['inscription']['IDPAG'] = 43;
+    $stager->stage($pdo, $different, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects non-numeric frozen IDPAG before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['IDPAG'] = 'invalid';
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
+$run('stager rejects explicit null frozen IDPAG before SQL', 422, static function () use ($stager, $pdo, $context) {
+    $invalid = $context;
+    $invalid['inscription']['IDPAG'] = null;
+    $stager->stage($pdo, $invalid, 42, '20.00', '0.00', '50.00', true, 'synthetic-test');
+});
 if ($pdo->queries !== 0) {
     echo '[FAIL] The staging guard touched PDO before rejecting invalid amounts' . PHP_EOL;
     ++$failed;
