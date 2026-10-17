@@ -103,18 +103,20 @@ try {
             'uuid_factura' => $result['uuid_factura'] ?? $payload['uuid_factura'] ?? null,
             'retry_payment' => false,
         ];
-        if (class_exists(Uc023WebPaymentProjectionRuntime::class)) {
-            try {
+        try {
+            // Even autoload/parse failure of a not-yet-integrated optional
+            // WEB consumer must NOT reverse an acknowledged economic COMMIT.
+            if (class_exists(Uc023WebPaymentProjectionRuntime::class)) {
                 $result['web_projection'] = (new Uc023WebPaymentProjectionRuntime())
                     ->afterCommit($db, $config, $payload, $result);
-            } catch (\Throwable) {
+            } else {
                 $result['web_projection'] = $pending + [
-                    'code' => 'UC023_WEB_FAMILY_PROJECTION_PENDING_OR_REVIEW',
+                    'code' => 'UC023_WEB_PROJECTION_DEPENDENCY_NOT_INSTALLED',
                 ];
             }
-        } else {
+        } catch (\Throwable) {
             $result['web_projection'] = $pending + [
-                'code' => 'UC023_WEB_PROJECTION_DEPENDENCY_NOT_INSTALLED',
+                'code' => 'UC023_WEB_FAMILY_PROJECTION_PENDING_OR_REVIEW',
             ];
         }
     }
