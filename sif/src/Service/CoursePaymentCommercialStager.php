@@ -230,6 +230,11 @@ final class CoursePaymentCommercialStager
         string $uuidOperation,
         string $uuidIntent
     ): void {
+        // Link and status are a single commercial transition. Without the
+        // caller's transaction one update could commit while the other fails.
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Course commercial intent linkage requires a transaction');
+        }
         $this->operations->linkIntent($db, $uuidOperation, $uuidIntent);
         $this->operations->updateStatus($db, $uuidOperation, 'INTENT_CREATED');
     }
