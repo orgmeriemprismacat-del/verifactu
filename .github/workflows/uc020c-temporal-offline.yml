@@ -16,6 +16,7 @@ on:
       - 'sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cStackedReceiptCoverageGuardOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php'
       - 'web/ajax/enviarInscripcio.php'
       - 'web/tests/uc020c*'
@@ -90,6 +91,7 @@ jobs:
           php -l sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
+          php -l sif/tests/Offline/Uc020cStackedReceiptCoverageGuardOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
           php -n -l web/tests/uc020c_accumulation_flag_offline.php
           php -l web/ajax/enviarInscripcio.php
@@ -146,6 +148,8 @@ jobs:
         run: php sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
       - name: Test frozen two-component fiscal guard and independent flag
         run: php sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
+      - name: Test strict payment receipt coverage for partial stacked fiscal contracts
+        run: php sif/tests/Offline/Uc020cStackedReceiptCoverageGuardOfflineTest.php
       - name: Test real SIF repository intake of immutable two-component WEB evidence
         run: php sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
       - name: Audit cross-channel stacked proof and final invoice contract
