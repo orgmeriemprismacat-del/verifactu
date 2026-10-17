@@ -152,6 +152,14 @@ yes((editionView.match(/LIMIT 2001/g) || []).length === 1 &&
     editionView.includes("WHERE i.IDPAG = ? AND i.TIPUS_INSC = 'G'") &&
     editionView.includes("IN ('0','1','M')"),
   'GRUP preview counts every active G member (including single-course >2000)');
+yes(editionView.includes('$stmtInfoCurs->bind_param("iss", $anyInsc, $mesInsc, $cursInsc);') &&
+    editionView.includes('$stmt->bind_param("i", $idPreu);'),
+  'GRUP/PACK course/price identifiers retain INT plus string MES types');
+yes(editionView.includes('PACK_VIEW_INFO_NOT_FOUND') &&
+    editionView.includes('PACK_VIEW_EDITION_INFO_UNAVAILABLE') &&
+    editionView.includes('PACK_VIEW_MEMBERS_NOT_FOUND') &&
+    editionView.includes('PACK_VIEW_SCOPE_NOT_FOUND'),
+  'PACK preview never renders empty/invalid course, title or enrollment data');
 yes(groupReturn.includes("($entry['idpag'] ?? null) !== $idpag") &&
     groupReturn.includes("($entry['uuid_intent'] ?? null) !== strtolower($intentUuid)") &&
     groupReturn.includes('GROUP_RETURN_ATTEMPT_CONFLICT'),
