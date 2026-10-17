@@ -12,6 +12,7 @@ const suites = [
     ['WEB mysqli selection simulation', php, ['-n', 'web/tests/uc020c_temporal_mysqli_simulated_test.php']],
     ['WEB ACUM condition and stacked fail-closed gate', php, ['-n', 'web/tests/uc020c_accumulation_flag_offline.php']],
     ['ACUM=1 sequential net vs ACUM=0 original base', php, ['web/tests/uc020c_sequential_quote_offline_test.php']],
+    ['Nonpercentage coupon modes ACUM0/1 cents and reconfirmation properties', php, ['web/tests/uc020c_coupon_amount_fixed_property_offline_test.php']],
     ['Owner pre-IDPAG ACUM1 plan pure contract', php, ['-n', 'web/tests/uc020c_stacked_checkout_plan_pure_test.php']],
     ['Sequential quote to SIF negative lines and installments', php, ['sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php']],
     ['WEB dual snapshot writer with fake mysqli', php, ['-n', 'web/tests/uc020c_stacked_writer_mysqli_offline_test.php']],
