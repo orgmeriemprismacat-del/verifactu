@@ -86,7 +86,7 @@
     "finding": "Signed HTTP validator previously required true but omitted it from command context; direct PHP callers could confirm by fingerprint alone.",
     "validator_blob": "e9503f1bd8682a1260df65f8f9222e205f72ab86",
     "command_blob": "9f5cf3a0155f7294c233af3d382ddf4128b77a7f",
-    "native_test_blob": "90d72eb8a42922983c556dd639a7e91e1a4aa05a",
+    "native_test_blob": "5a0846616fc92c50885a4b9fcd34861a7346d1de",
     "fix": [
       "forward verified literal true only after strict HTTP validation",
       "re-check strict true at domain command before legacy DB reads",
@@ -118,7 +118,7 @@
       "fix": "Construct real production final preparation and intercept first SQL read with PDO subclass, without connecting.",
       "checks_planned": 9,
       "executed_on_github_checkout": false,
-      "blob": "90d72eb8a42922983c556dd639a7e91e1a4aa05a",
+      "blob": "5a0846616fc92c50885a4b9fcd34861a7346d1de",
       "local_validation": "Standalone PDO subclass with overridden prepare method ran on PHP 8.4, not full repository tests."
     }
   },
@@ -192,5 +192,15 @@
     "execution": "NOT EXECUTED",
     "read_only": true,
     "warning": "Metadata check cannot certify live transactions, applied migrations in target hosts, or production readiness."
+  },
+  "last_ci_observation": {
+    "run_id": 39009093387,
+    "head_at_check": "60c667d8fbce590603e8f819a74c3adaacd2d01a",
+    "status": "completed",
+    "conclusion": "failure",
+    "php84_job_id": 117327534760,
+    "php82_job_id": 117327535026,
+    "steps_each": 0,
+    "interpretation": "No PHP or Node test execution; jobs failed prior to steps; code changes alone cannot certify runner availability."
   }
 }
