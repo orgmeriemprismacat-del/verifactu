@@ -88,7 +88,8 @@ final class CommercialEntitlementRepository
              SET HOLDER_PARTY_KEY = ?
              WHERE UUID_ENTITLEMENT = ?
                AND HOLDER_PARTY_KEY = ?
-               AND STATUS = ?'
+               AND STATUS = ?
+               AND (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())'
         );
         $statement->execute([
             $canonicalPartyKey,
@@ -155,7 +156,8 @@ final class CommercialEntitlementRepository
         $stmt = $db->prepare(
             "UPDATE commercial_entitlement
              SET STATUS = 'RESERVED', RESERVED_AT = ?
-             WHERE UUID_ENTITLEMENT = ? AND STATUS = ?"
+             WHERE UUID_ENTITLEMENT = ? AND STATUS = ?
+               AND (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())"
         );
         $stmt->execute([$at, $entitlement['UUID_ENTITLEMENT'], $status]);
         if ($stmt->rowCount() !== 1) {
@@ -215,7 +217,8 @@ final class CommercialEntitlementRepository
         $stmt = $db->prepare(
             "UPDATE commercial_entitlement
              SET STATUS = 'CONSUMED', CONSUMED_UUID_OPERATION = ?, CONSUMED_AT = ?
-             WHERE UUID_ENTITLEMENT = ? AND STATUS = 'RESERVED'"
+             WHERE UUID_ENTITLEMENT = ? AND STATUS = 'RESERVED'
+               AND (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())"
         );
         $stmt->execute([$uuidOperation, $at, $uuidEntitlement]);
         if ($stmt->rowCount() !== 1) {
