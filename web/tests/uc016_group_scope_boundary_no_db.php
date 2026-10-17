@@ -105,6 +105,16 @@ foreach ([
         !str_contains($checkout, 'include("./Mail.php");')
         && !str_contains($checkout, 'include("./ConnexioBBDD_PreparedStatment.php");')
         && str_contains($checkout, "require_once __DIR__ . '/inc/apiRedsys.php';"),
+    'SIF GRUP echoed fields are checked without lossy casts' =>
+        str_contains($checkout, 'GroupBillingScopeReader::groupIntentEchoMatches(')
+        && str_contains($scope, 'public static function groupIntentEchoMatches(')
+        && !str_contains($checkout, "(int) (\$validatedGroupIntent['idpag'] ?? 0)")
+        && str_contains($checkout, "throw new RuntimeException('GROUP_INTENT_CONTRACT_MISMATCH');"),
+    'SIF GRUP terminal, amounts and status compared strictly as strings' =>
+        str_contains($scope, "'expected_amount' => \$expectedAmount")
+        && str_contains($scope, "'amount' => \$expectedAmount")
+        && str_contains($scope, "'terminal' => \$expectedTerminal")
+        && str_contains($scope, "'status' => 'PENDING'"),
     'GRUP amount and confirmation fields typed before monetary parser' =>
         str_contains($checkout, 'GroupBillingScopeReader::groupFormFields(')
         && str_contains($checkout, "\$groupFields['amount']")
