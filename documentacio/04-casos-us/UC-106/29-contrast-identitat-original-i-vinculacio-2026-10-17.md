@@ -1,3 +1,5 @@
+> **SUPERADA PER la decisió expressa del 17/10/2026:** el contracte funcional original `Moodle.username → WEB.inscripcions.USUARI` és **l'autorització acadèmica automàtica vigent**, no una pista que Secretaria hagi de transformar en `VERIFIED` manual. [DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02](../../../00-control/01-governanca/DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02.md) i [UC106/34](34-identificacio-automatica-original-2026-10-17.md). La inferència de vinculació administrativa que consta més avall és **DESCARTADA**, però es conserven els SHAs i advertiments sobre col·lisions numèriques i l'antic cast float com a evidència històrica.
+
 # UC-106/29 · Identificació original Moodle–WEB: què estava implementat i què queda per governar
 
 **Revalidació independent:** 2026-10-17, `main@eedccad53b4b5a67bbdd7dc786590c71ec746fcd`. **Propietari del lot de codi restant:** [PR #1082](https://github.com/orgmeriemprismacat-del/verifactu/pull/1082). Aquesta auditoria **no aprova cap decisió nova**, no canvia el procés de matrícula i no executa SQL ni desplegaments. Referència obligatòria: `AGENTS.md` i `00-control/01-governanca/registre-decisions.md`.
