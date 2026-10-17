@@ -34,6 +34,7 @@ $files = [
     'sif/tests/run-uc020b-intake-surface-static.php',
     'intranet/tests/uc020b-signed-case-intake-pure.php',
     'web/tests/uc020b_sensitive_admission_pure.php',
+    'web/tests/uc020b_pending_enrollment_writer_fakepdo.php',
 ];
 
 if (($argv[1] ?? '') === '--list' && count($argv) === 2) {

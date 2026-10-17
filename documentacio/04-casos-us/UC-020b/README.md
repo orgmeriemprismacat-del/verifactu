@@ -210,3 +210,8 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 ## 24. Lectura bloquejada WEB durant l'intake SIF (17/10/2026)
 
 [Correcció de cursa SIF→WEB](24-lock-web-pendent-fins-commit-sif-2026-10-17.md): `assertPendingHoldingLock()` manté un `FOR SHARE` d'InnoDB de la matrícula fins que el registre SIF ha confirmat la creació del cas; després allibera la lectura. En errors, rollback i bloqueig de resposta; no activa cobraments. **36/36 PASS** al lector WEB i **28/28 PASS** a l'authority, **4/4 lints PHP PASS**, FakePDO (MySQL real pendent).
+
+
+## 25. Matrícula WEB provisional sense cobrament (17/10/2026)
+
+[Writer WEB pendent i rebut durable](25-matricula-web-provisional-sense-cobrament-2026-10-17.md): camí separat DEV-only i OFF per defecte per als tipus 5–8, que crea `inscripcions.VALID_DESC=0`, `IDPAG=0` i rebut idempotent InnoDB, sense SMTP, enllaços, plaça ni alta fiscal. 39/39 PASS FakePDO (3 lints PHP). Encara falta bridge WEB→SIF i UI de pendent; cap flag, DDL ni merge activats.

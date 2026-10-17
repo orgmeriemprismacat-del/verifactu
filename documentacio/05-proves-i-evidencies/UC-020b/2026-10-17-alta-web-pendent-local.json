@@ -1,0 +1,44 @@
+{
+  "schema": "uc020b-pending-web-enrollment-offline-v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "main_at_review": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "head_before_docs": "18d51c0b29c50f40a42a7db94dd2c2e2d8223b13",
+  "files": {
+    "web/inc/UC020bPendingEnrollmentWriter.php": "6b8fbb6fddc8e257552fb0b1291dcbb939498572",
+    "web/ajax/requestSensitiveDiscountPendingEnrollment.php": "588d5a29f18bd1544a93067f72bd46878f3450fe",
+    "web/tests/uc020b_pending_enrollment_writer_fakepdo.php": "7332dfb6f8fa991371fa8d25d66ef1b92a45c77d",
+    "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql": "d749b0e6d0031f772ff0455694e853f7fca4da2d",
+    "web/ajax/enviarInscripcio.php": "b4fd44846ae8f75c7c58a6a30d82258483221deb"
+  },
+  "tests": {
+    "kind": "local FakePDO, Uc107 and CourseRegistrationPriceGuard method test doubles",
+    "cmd": "php web/tests/uc020b_pending_enrollment_writer_fakepdo.php",
+    "pass": 39,
+    "fail": 0,
+    "php_lint_pass": 3
+  },
+  "static_checks": {
+    "posted_type_normalized_first": true,
+    "origin_guard_before_dispatch": true,
+    "dispatch_before_legacy_db": true,
+    "dispatch_before_idpag_and_smtp": true,
+    "dev_flag_required": true
+  },
+  "not_run": [
+    "full WEB PHP request with real classes",
+    "PDO_MYSQL connection and InnoDB transactions",
+    "web_dev schema installation/DDL",
+    "WEB to SIF signed bridge and grants",
+    "HTML/JS page UX",
+    "Redsys, SMTP, AEAT, E2E/hosting"
+  ],
+  "authorizations_unchanged": [
+    "No category defaults",
+    "Feature flag OFF",
+    "No payment or seat entitlement",
+    "No SMTP"
+  ]
+}
