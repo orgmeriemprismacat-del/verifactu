@@ -16,7 +16,9 @@ const checklist=[
   {name:'denial_web_preview_helper',file:'web/inc/Uc019DeniedWebOfferGuard.php',
    require:['class Uc019DeniedWebOfferGuard','assertFrozenWebOffer','UC019_DENIED_OFFER_SIF_ONLY_NO_LEGACY']},
   {name:'denial_web_checkout_gate',owner_pr:996,file:'web/inc/JasomNovicePaymentGate.php',
-   require:['Uc019DeniedWebOfferGuard::assertFrozenWebOffer','if ($deniedUsoc && !$deniedVerified)']},
+   require:['Uc019DeniedWebOfferGuard::assertFrozenWebOffer',
+    'if ($deniedUsoc && !$deniedVerified)',
+    'if ($discountType === 4','!in_array($enrollment[']},
   {name:'denial_browser_usoc2',file:'web/ajax/mostrar_pagina_pagament_automatic.php',
    require:['UC019_DENIAL_REQUIRES_USOC2_HANDOFF','Uc019DeniedWebOfferGuard::assertFrozenWebOffer']},
   {name:'denial_browser_display',file:'web/PagamentCursAutomatic.php',
@@ -40,7 +42,11 @@ const checklist=[
   {name:'affiliate_writer_hook',owner_pr:978,file:'web/ajax/enviarInscripcio.php',
    require:['Uc019AffiliateEnrollmentPriceFreeze::freeze','CourseRegistrationPriceGuard::validate','beginTransaction','commitTransaction']},
   {name:'denial_pay_dispatch',owner_pr:996,file:'sif/src/Service/RedsysCoursePaymentIntentService.php',
-   require:['UsocDeniedOfferCheckoutProof','UsocDeniedOrdinary','UsocDeniedPrismaStudentDecisionPolicy']},
+   require:['UsocDeniedOfferCheckoutProof','UsocDeniedOrdinary',
+    'UsocDeniedPrismaStudentDecisionPolicy',
+    "findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true)",
+    "findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId, true)",
+    'Invalid Redsys course DS_ORDER']},
 ];
 const requiredRuntime=[
  'src/Service/UsocDeniedOfferCheckoutProof.php',
