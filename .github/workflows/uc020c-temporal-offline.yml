@@ -12,6 +12,7 @@ on:
       - 'sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php'
+      - 'sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php'
       - 'web/ajax/enviarInscripcio.php'
       - 'web/tests/uc020c*'
       - 'web/database/migrations/2026_10_16_course_enrollment_temporal_snapshot.sql'
@@ -80,6 +81,7 @@ jobs:
           php -l sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php
           php -l sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
+          php -l sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
           php -n -l web/tests/uc020c_accumulation_flag_offline.php
           php -l web/ajax/enviarInscripcio.php
           php -l sif/src/Repository/TemporalCourseSnapshotPolicy.php
@@ -127,6 +129,8 @@ jobs:
         run: php sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php
       - name: Test strict read-only PDO retrieval of stacked snapshots
         run: php sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
+      - name: Test frozen two-component fiscal guard and independent flag
+        run: php sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
       - name: Test actual SIF negative fiscal lines from frozen temporal installments
         run: php sif/tests/Offline/Uc020cTemporalFiscalSplitOfflineTest.php
       - name: Test frozen temporal discount split across partial receipts (no DB)
