@@ -139,6 +139,8 @@ $check($audit($uc107,$uc107Paths,$extensions)['ok']===true,
     'UC107 enabled after separately authorized flag with scoped secret');
 $deny(array_replace($uc107,['UC107_RECOVERY_PORTAL_HMAC_SECRET'=>'weak']),
     $uc107Paths,[],'uc107_scoped_secret','UC107 scoped secret quality');
+$deny(array_replace($uc107,['UC107_RECOVERY_PORTAL_HMAC_SECRET'=>str_repeat(' ',64)]),
+    $uc107Paths,[],'uc107_scoped_secret','UC107 all-whitespace HMAC must not pass');
 $deny(array_replace($uc107,['UC107_RECOVERY_PORTAL_HMAC_SECRET'=>$env['UC014_COURSE_CHECKOUT_HMAC_SECRET']]),
     $uc107Paths,[],'uc107_scoped_secret','cross-purpose HMAC reuse denied');
 $deny(array_replace($uc107,['UC107_RECOVERY_SECRETARY_HMAC_SECRET'=>'inappropriate']),

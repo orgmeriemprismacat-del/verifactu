@@ -123,7 +123,8 @@ final class Uc106RuntimePreflight
         if ($recoveryOn) {
             $checks['uc107_web_environment_supported'] = $environment !== 'test' && $allowed;
             $checks['uc107_scoped_secret'] = strlen($portalSecret) >= 32
-                && strlen($portalSecret) <= 4096 && !hash_equals($portalSecret, $secret);
+                && strlen($portalSecret) <= 4096 && trim($portalSecret) !== ''
+                && !hash_equals($portalSecret, $secret);
             $checks['uc107_no_other_channel_secret'] = $secretarySecret === '';
             $checks['uc107_no_web_master_secret'] = $masterSecret === '';
             $checks['uc107_php_curl'] = $extensions['curl'] ?? false;
