@@ -14,6 +14,7 @@ const required = Object.freeze({
     'web/inc/CourseTemporalPromotionEnrollment.php',
     'web/inc/CourseTemporalStackedEvidence.php',
     'web/inc/CourseTemporalStackedSnapshotEnrollment.php',
+    'web/inc/CourseTemporalStackedCheckoutPlan.php',
   ],
   owner_sif: [
     'sif/src/Repository/TemporalCourseSnapshotPolicy.php',
@@ -63,6 +64,7 @@ const manifestRuntime = [
   'inc/CourseTemporalPromotionEnrollment.php',
   'inc/CourseTemporalStackedEvidence.php',
   'inc/CourseTemporalStackedSnapshotEnrollment.php',
+  'inc/CourseTemporalStackedCheckoutPlan.php',
 ];
 function inspect(read, exists) {
   const missingSources = [];
@@ -87,11 +89,21 @@ function inspect(read, exists) {
   if (!(begin >= 0 && claim > begin && pair > claim && commit > pair)) {
     blockers.push('WEB_COMPOSITE_NOT_WRITTEN_AFTER_CAS_BEFORE_COMMIT');
   }
-  // A checked-in immutable quote without an *accepted* ACUM=1 row and the
-  // CAS locking reread is not authorization to change checkout behaviour.
-  if (!webCouponGuard?.includes('COURSE_PROMOTION_STACKED_CAS_VALIDATED')
-    || !webCouponGuard.includes('FOR UPDATE')) {
+  // Real integrated code must revalidate the coupon's ACUM value and full
+  // fingerprint on the locked row, with a one-use SQL CAS in UC107's txn.
+  if (!webCouponGuard?.includes('CourseTemporalStackedCheckoutPlan::quote(')
+    || !webCouponGuard.includes('FROM promocions WHERE CODI_DESCOMPTE = ? FOR UPDATE')
+    || !webCouponGuard.includes('AND USED = 0 AND ACUM = ?')
+    || !webCouponGuard.includes("bind_param('isi', $id, $code, $expectedAcum)")
+    || !webCouponGuard.includes('CoursePromotionClaimFingerprint::matches(')) {
     blockers.push('WEB_ACUM1_CAS_CONTRACT_NOT_INTEGRATED');
+  }
+  const webPriceGuard = read('web/inc/CourseRegistrationPriceGuard.php');
+  if (!webPriceGuard?.includes('CourseTemporalStackedCheckoutPlan::assertReadyBeforeSideEffects(')
+    || !webPriceGuard.includes("getenv('WEB_COURSE_STACKED_PROMOTION_ENABLED') !== '1'")
+    || !webPriceGuard.includes('CourseTemporalPromotionEnrollment::selectedProof(')
+    || !webWriter?.includes('CourseTemporalStackedCheckoutPlan::freezeAfterClaim(')) {
+    blockers.push('WEB_STACKED_PRE_IDPAG_AND_FREEZE_NOT_INTEGRATED');
   }
   if (!sifRepo?.includes('TemporalCourseStackedSnapshotReader')
     || !sifRepo.includes('TemporalCourseStackedSnapshotPolicy::fromRows')) {
@@ -122,6 +134,12 @@ function inspect(read, exists) {
         }
       }
     }
+  }
+  const webTemplate = read('web/inc/development-php-process.environment.example.txt');
+  const sifTemplate = read('sif/config/environments/development.runtime-secrets.example.ini');
+  if (!webTemplate?.split('\n').includes('WEB_COURSE_STACKED_PROMOTION_ENABLED=0')
+    || !sifTemplate?.split('\n').includes('SIF_COURSE_STACKED_SNAPSHOT_READ_ENABLED="0"')) {
+    blockers.push('STACKED_FLAG_DEFAULTS_NOT_OFF');
   }
   if (webWriter?.includes("putenv('WEB_COURSE_STACKED")
     || sifRepo?.includes("putenv('SIF_COURSE_STACKED")) {
