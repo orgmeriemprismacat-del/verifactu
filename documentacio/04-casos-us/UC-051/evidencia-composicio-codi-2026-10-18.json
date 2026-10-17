@@ -1,0 +1,71 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-051",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "source_main": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "source_pr": 968,
+  "source_head_before_merge": "ec9ef13ee60d293a58c48f8098e997dfc525504b",
+  "source_branches": {
+    "receiver": "audit/uc-051-generic-intent-source-gate-20261016",
+    "manifest_owner": "integration/uc016-grup-unificat-20261016"
+  },
+  "upstream_patches": {
+    "generic_gate_merged_via": 1057,
+    "review_manifest_sourced_from": "PR #976, commit b6a915a51ee41588fbaf5c9d93a1f242692a7628",
+    "six_fiscal_confirmation_sources": "Already present in main via UC-069 merge #1125; declaration only"
+  },
+  "manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "blob_sha": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+    "sif_files": 963,
+    "web_files": 124,
+    "web_runtime_files": 673,
+    "review_service_declared": true,
+    "duplicate_paths": 0,
+    "missing_sif_sources": 0,
+    "missing_web_sources": 0,
+    "missing_web_runtime_sources": 0,
+    "unlisted_sif_php_sql_runtime": 0
+  },
+  "git_tree": {
+    "sha": "7b0e7df68a35361d17ef111ee20da2b901e1e8f1",
+    "complete": true,
+    "source_files_total": 20700
+  },
+  "php_checks": {
+    "runtime": "PHP 8.4.24",
+    "runner_count": 8,
+    "offline_pass": 120,
+    "offline_fail": 0,
+    "source_blob_checks": 17,
+    "evidence": "documentacio/04-casos-us/UC-051/evidencia-php-8-runners-2026-10-17.json",
+    "archive_sha256": "c99cbb22a6d0449ca278572b4d5a7ac090ec8ed35f686808b004be5a4d82b8bf"
+  },
+  "not_executed": [
+    "full nine-runner launcher due UC-063 dependent classes unavailable locally",
+    "MySQL 8 separate database and concurrency",
+    "real Redsys HTTP/TLS and bank credentials",
+    "PAY overlay build --require-complete with all source bytes",
+    "SMTP/PDF/QR/AEAT and deployment"
+  ],
+  "ci": {
+    "workflow": "UC-051 Redsys signed callback offline regressions",
+    "status": "failure",
+    "jobs_steps": "[]",
+    "logs": "not found",
+    "interpretation": "Cannot attribute to executed PHP tests; not CI PASS"
+  },
+  "restrictions": {
+    "main_merge_at_evidence_creation": false,
+    "database_migrations": false,
+    "ftp": false,
+    "flags": false,
+    "hosting_deploy": false
+  },
+  "state": "RECEIVER_AND_RELEASE_SOURCE_COMPOSED_IN_PR; OPERATIONAL_NO_GO",
+  "links": [
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/968",
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/976",
+    "https://github.com/orgmeriemprismacat-del/verifactu/issues/1085"
+  ]
+}
