@@ -5,6 +5,7 @@ require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/CourseCheckoutToken.php';
 require_once __DIR__ . '/CourseCheckoutPostGuard.php';
 require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+require_once __DIR__ . '/inc/Uc019DeniedOfferConsentPolicy.php';
 require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 require_once __DIR__ . '/inc/JasomNovicePaymentGate.php';
 
@@ -53,9 +54,14 @@ try {
     $idPag = (string) $approved['idpag'];
     $checkoutToken = (string) $posted['checkout_token'];
     $amount = (string) $approved['payment_amount'];
+    // The approved WEB denial offer, if present, is reread by the PAY POST
+    // gate. Bind its immutable REQUEST_ID, target and full NET amount to the
+    // same billing session; never derive assent from the payment amount.
+    $uc019AcceptanceRequired = Uc019DeniedOfferConsentPolicy::identity($approved) !== null;
     $confirmed = isset($posted['confirmar_facturacio']) && $posted['confirmar_facturacio'] === '1';
 
     if ($confirmed) {
+        Uc019DeniedOfferConsentPolicy::assertConfirmed($approved, $posted);
         $input = [];
         foreach (['name','nif','address','cp','city','province','country','email'] as $key) {
             if (!is_string($posted['billing_' . $key] ?? null)) {
@@ -183,6 +189,18 @@ try {
     <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
     <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
     <input type="hidden" name="confirmar_facturacio" value="1">
+<?php if ($uc019AcceptanceRequired): ?>
+    <p class="info">El descompte USOC s'ha denegat. L'import total de l'oferta
+    <?= ((int) $approved['discount_type'] === 1) ? 'Alumne PrisMa' : 'ordinària' ?>
+    és de <strong><?= billingEscape($approved['total_amount']) ?> €</strong>,
+    íntegrament a càrrec teu, sense import a càrrec d'USOC.
+    La confirmació no efectua el cobrament.</p>
+    <label for="uc019-accept-offer">
+      <input required type="checkbox" id="uc019-accept-offer" name="uc019_accept_offer"
+             value="1" style="width:auto;margin-right:8px">
+      Accepto expressament aquesta oferta i el seu preu abans de continuar
+    </label>
+<?php endif; ?>
     <label for="bill-name">Nom i cognoms o raó social</label>
     <input required id="bill-name" maxlength="150" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
     <label for="bill-nif">NIF/CIF o document fiscal</label>
