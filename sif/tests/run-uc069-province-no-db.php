@@ -58,7 +58,7 @@ $check('Non-string values are rejected', static function () use ($denied): void 
     }
 });
 $check('Empty/unsafe/out-of-bounds province denied', static function () use ($denied): void {
-    foreach (['', ' ', 'x', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}", "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}", "\u{2060}\u{2060}", "Bar\u{202E}celona", "\xFF\xFF", '<script>', "Bar\ncelona", str_repeat('a', 101)] as $bad) {
+    foreach (['', ' ', 'x', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}", "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}", "\u{2060}\u{2060}", "Bar\u{202E}celona", "Par\u{FFFE}is", "Par\u{FFFF}is", "\xFF\xFF", '<script>', "Bar\ncelona", str_repeat('a', 101)] as $bad) {
         $denied(static fn () => InvoiceBeforePaymentProvinceInput::normalize($bad));
     }
 });
@@ -88,7 +88,7 @@ $check('No province remains unset rather than guessed', static function () use (
     }
 });
 $check('Malformed province blocked before any SIF read', static function () use ($base, $denied): void {
-    foreach ([null, false, ' ', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}", "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}", "\u{2060}\u{2060}", "Bar\u{202E}celona", "\xFF\xFF", '<Barcelona>', str_repeat('x', 101)] as $bad) {
+    foreach ([null, false, ' ', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}", "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}", "\u{2060}\u{2060}", "Bar\u{202E}celona", "Par\u{FFFE}is", "Par\u{FFFF}is", "\xFF\xFF", '<Barcelona>', str_repeat('x', 101)] as $bad) {
         $payload = $base;
         $payload['billing_province'] = $bad;
         $denied(static fn () => InvoiceBeforePaymentHttpInputValidator::normalize($payload));
