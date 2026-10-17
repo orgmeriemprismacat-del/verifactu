@@ -1,5 +1,10 @@
 # UC-107 · Inscripcions duplicades i absència d'efectes econòmics dobles
 
+> **Estat canònic revalidat el 17/10/2026 (no és GO operatiu):** els guards i els cinc escriptors CURS/USOC/TALLER/PACK/GRUP, la confirmació V2 i la recuperació per Secretaria/portal estan **integrats a main**. Fusions posteriors verificades: [#1055](https://github.com/orgmeriemprismacat-del/verifactu/pull/1055) `ddb0ec986ef6454883b0a17df6dc211b146ba8b5`, [#1054](https://github.com/orgmeriemprismacat-del/verifactu/pull/1054) `144ca013190ee80222461b051d64a0a5ffa791b0`, [#1056](https://github.com/orgmeriemprismacat-del/verifactu/pull/1056) `703b89f3e9ff881301d9ca200a4fca9b5d018b78` i [#1080](https://github.com/orgmeriemprismacat-del/verifactu/pull/1080) `8e66340da13426a296a35e1fc04d853c82222223`. **SUPERADES PER aquest estat** les frases històriques d'aquest README que presenten el mutex sense connectar, #1055 en branca o #1054 pendent. La recuperació PORTAL ara exigeix la vinculació Moodle VERIFIED per ID estable, no `WEB.USUARI = username`. Les migracions, claus, identitats reals i les proves d'entorn/FIN-01..17 continuen pendents; UC-017/018 i el canvi de curs UC-006 tenen propietaris separats.
+
+> **Continuació tècnica candidata (sense merge):** [21 · rebuig HMAC en blanc al broker WEB](21-broker-hmac-secret-no-blanc-2026-10-17.md). El preflight de campus ja rebutjava secrets `trim()===''`, però la signatura i el verificador WEB els acceptaven si tenien 32 bytes. Enduriment additiu del protocol UC107 sense tocar UCs d'altres fronts, pagaments ni fiscalitat; aquest increment roman **EN BRANCA** fins que s'integri expressament.
+
+
 > **Enduriment additiu post-#1053 (candidat, NO integrat):** la comprovació InnoDB de WEB ha d'incloure `uc106_campus_enrollment_binding` només per a emissió PORTAL, perquè la selecció `FOR UPDATE` de la vinculació no protegeix una taula MyISAM. [Dossier 18, nota postmerge](18-vinculacio-moodle-verificada-emissor-v2-2026-10-17.md); branca `fix/uc107-binding-engine-preflight-post1053-20261017`. No modifica el binding UC106, l'emissió de Secretaria ni UC107-FIN ajornades.
 
 
