@@ -24,7 +24,6 @@
       "result": "PASS",
       "checks_passed": 8,
       "checks_failed": 0,
-      "test_file": "/mnt/data/uc117tmp/cross_key_method.php",
       "notes": "Includes same destination, wrong operation, absent/duplicate/failed consumption event, missing/duplicate/mismatched RESERVE and missing transaction."
     },
     {
@@ -35,7 +34,6 @@
       "result": "PASS",
       "checks_passed": 8,
       "checks_failed": 0,
-      "test_file": "/mnt/data/uc117tmp/claim_holder_method.php",
       "notes": "Includes unique claim, code mismatch, no/duplicate event, original cause absent, invalid changeset, consumed holder and no transaction."
     },
     {
