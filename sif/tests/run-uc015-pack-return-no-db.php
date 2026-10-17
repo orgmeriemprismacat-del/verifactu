@@ -411,4 +411,30 @@ checkStatus('CONFIRMED', $intent, $notification,
     $withProjection(array_replace($fullProjection,[
         'new_invoice_uuid'=>$B,
     ])), $charge, $allocation);
+// The complete PACK read-only classifier must reject contradictory scalars
+// stored in the SAME terminal worker result as its fiscal_documents.
+$withTerminal = array_replace($fullProjection, [
+    'status'=>'PROCESSED', 'num_visible'=>'F1/1',
+]);
+checkStatus('CONFIRMED', $intent, $notification, $withProjection($withTerminal),
+    $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($withTerminal, ['status'=>'INCIDENT'])
+), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($withTerminal, ['status'=>'PROCESSING'])
+), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($withTerminal, ['num_visible'=>'F1/2'])
+), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($withTerminal, ['num_visible'=>'F1/FOREIGN'])
+), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $withProjection(
+    array_replace($withTerminal, ['fiscal_status'=>$fullProjection['fiscal_documents'][0]['status']])
+), $charge, $allocation);
+// A historical result without fiscal_documents retains the existing ledger
+// and fund-owner proof rather than being rejected for missing new metadata.
+checkStatus('CONFIRMED', $intent, $notification, $job, $charge, $allocation);
+
 echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";
