@@ -19,17 +19,23 @@ final class RedsysGroupPaymentStatusService
     ) {
     }
 
-    public function status(\PDO $db, string $dsOrder, int $idpag): array
+    public function status(\PDO $db, string $dsOrder, int $idpag, ?string $uuidIntent = null): array
     {
         if ($idpag < 1 || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
             throw SifException::validation('Invalid group receipt identity');
         }
 
+        if ($uuidIntent !== null
+            && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuidIntent) !== 1) {
+            throw SifException::validation('Invalid group intent UUID');
+        }
         $intent = $this->intents->findByDsOrder($db, $dsOrder);
         if (!is_array($intent)
             || (string) ($intent['DS_ORDER'] ?? '') !== $dsOrder
             || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'GRUP'
-            || (int) ($intent['IDPAG'] ?? 0) !== $idpag) {
+            || (int) ($intent['IDPAG'] ?? 0) !== $idpag
+            || ($uuidIntent !== null
+                && strtolower((string) ($intent['UUID_INTENT'] ?? '')) !== strtolower($uuidIntent))) {
             // Do not disclose whether another DS_ORDER/IDPAG/variant exists.
             throw SifException::notFound('Group receipt not found');
         }

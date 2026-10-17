@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/GroupCheckoutToken.php';
 require_once __DIR__ . '/inc/GroupBillingScopeReader.php';
+require_once __DIR__ . '/inc/GroupBillingHandoffPolicy.php';
 require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
 require_once __DIR__ . '/inc/GroupBillingConfirmation.php';
 require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
@@ -15,15 +16,18 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
 header('Content-Type: text/html; charset=utf-8');
 
-$expectedHost = strtolower((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST));
-$host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
-$origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-$fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
-if (!filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
-    || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
-    || !hash_equals($expectedHost, $host)
-    || ($origin !== '' && !hash_equals('https://' . $expectedHost, $origin))
-    || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
+if (!filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+    http_response_code(403);
+    exit('Confirmació de facturació de grup no disponible.');
+}
+// The first handoff originates on WEB of this environment; the following
+// CSRF-protected confirmation originates only on PAY. Neither admits a
+// foreign or cross-environment browser origin.
+try {
+    $confirmed = GroupBillingHandoffPolicy::assertPost(
+        $_SERVER, $_POST['confirmar_facturacio_grup'] ?? null
+    );
+} catch (RuntimeException $error) {
     http_response_code(403);
     exit('Confirmació de facturació de grup no disponible.');
 }
@@ -32,13 +36,14 @@ function groupBillingEscape(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 try {
-    $token = (string) ($_POST['group_checkout_token'] ?? '');
+    $token = GroupBillingHandoffPolicy::formString($_POST, 'group_checkout_token', 256);
     $identity = GroupCheckoutToken::verify($token);
-    $idpag = (string) ($_POST['idPag'] ?? '');
+    $idpag = GroupBillingHandoffPolicy::formString($_POST, 'idPag', 20);
     if ($idpag !== (string) $identity['idpag']) {
         throw new RuntimeException('GROUP_BILLING_IDPAG_MISMATCH');
     }
-    $raw = trim(str_replace(',', '.', (string) ($_POST['importPagare'] ?? '')));
+    $raw = trim(str_replace(',', '.',
+        GroupBillingHandoffPolicy::formString($_POST, 'importPagare', 32)));
     if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw)) {
         throw new RuntimeException('GROUP_BILLING_AMOUNT_INVALID');
     }
@@ -51,7 +56,6 @@ try {
     } finally {
         $db->desconectarBD();
     }
-    $confirmed = ($_POST['confirmar_facturacio_grup'] ?? '') === '1';
     if ($confirmed) {
         $input = [];
         foreach (['name','nif','address','cp','city','province','country','email'] as $field) {
@@ -61,20 +65,21 @@ try {
             $input[$field] = $_POST['billing_' . $field];
         }
         $result = GroupBillingConfirmation::confirm(
-            $approved, $token, (string) ($_POST['billing_csrf'] ?? ''), $input,
+            $approved, $token,
+            GroupBillingHandoffPolicy::formString($_POST, 'billing_csrf', 128),
+            $input,
             [
-                'name' => (string) ($_POST['payer_name'] ?? ''),
-                'document' => (string) ($_POST['payer_document'] ?? ''),
+                'name' => GroupBillingHandoffPolicy::formString($_POST, 'payer_name', 150),
+                'document' => GroupBillingHandoffPolicy::formString($_POST, 'payer_document', 30),
             ]
         );
         $billing = $result['billing'];
         $payer = $result['payer'];
         $nonce = $result['nonce'];
     } else {
-        $payer = [
-            'name' => trim((string) ($_POST['nom-titular'] ?? '')) ?: (string) $approved['billing']['name'],
-            'document' => (string) ($_POST['dni'] ?? ''),
-        ];
+        // The WEB cardholder form sends the editable document as "nif", not
+        // "dni" or hidden "dniInscrit" (the latter is participant data).
+        $payer = GroupBillingHandoffPolicy::declaredPayer($_POST, $approved['billing']);
         $csrf = GroupBillingConfirmation::begin($approved, $token, $payer);
         $billing = $approved['billing'];
     }

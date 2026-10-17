@@ -17,6 +17,7 @@
   "inc/GiftBillingScopeReader.php",
   "inc/GroupBillingConfirmation.php",
   "inc/GroupBillingScopeReader.php",
+  "inc/GroupBillingHandoffPolicy.php",
   "inc/GroupedPaymentAccessToken.php",
   "inc/GroupedPaymentLegacyCompatibility.php",
   "inc/GroupedPaymentTokenPolicy.php",
@@ -70,5 +71,10 @@
   "inc/PayGroupReturnContext.php",
   "inc/PayGroupStatusClient.php",
   "ajax/consultar_estat_pagament_grup.php",
-  "js1619773569/pay-group-return.js"
+  "js1619773569/pay-group-return.js",
+  "inc/PayPackReturnContext.php",
+  "inc/PayPackStatusClient.php",
+  "ajax/consultar_estat_pagament_pack.php",
+  "respostaPagamentPack.php",
+  "js1619773569/pay-pack-return.js"
 ]
