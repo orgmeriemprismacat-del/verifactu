@@ -72,7 +72,7 @@ class PagamentGrupAutomatic {
       require_once 'Numero.php';
 
       if ( $stmt=$connexio->prepare($cnsGroup) ) {
-         $stmt->bind_param("d", $idPag);
+         $stmt->bind_param("i", $idPag);
          $stmt->execute();
          $stmt->store_result();
          if ( $stmt->num_rows() > 0 ) {
@@ -163,8 +163,8 @@ class PagamentGrupAutomatic {
           throw new Exception('',24043);
         }
 
-        $stmtAlumne->bind_param("d", $idPag);
-        $stmtInscAlumne->bind_param("d", $idPag);
+        $stmtAlumne->bind_param("i", $idPag);
+        $stmtInscAlumne->bind_param("i", $idPag);
         $stmtInfoPack->bind_param("d", $idInfoPack);
         $stmtInfoCurs->bind_param("dds", $anyInsc, $mesInsc, $cursInsc);
         $this->tipusInsc = 'P';
@@ -455,7 +455,7 @@ class PagamentGrupAutomatic {
 
          $cnsNumCurs = "SELECT any, mes, curs FROM inscripcions WHERE idpag = ? GROUP BY any, mes, curs";
          if ( $stmt=$connexio->prepare($cnsNumCurs) ) {
-            $stmt->bind_param("d", $idPag);
+            $stmt->bind_param("i", $idPag);
             $idPag = $this->idpag;
             $stmt->execute();
             $stmt->store_result();
@@ -467,7 +467,7 @@ class PagamentGrupAutomatic {
             ON i.any = c.any and i.mes = c.mes and i.curs = c.curs WHERE idpag = ? ";
             $numPersona = 0;
             if ( $stmt=$connexio->prepare($cnsNumCurs2) ) {
-               $stmt->bind_param("d", $idPag);
+               $stmt->bind_param("i", $idPag);
                $stmt->execute();
                $stmt->store_result();
                $numeroCursosDiff = $stmt->num_rows();
