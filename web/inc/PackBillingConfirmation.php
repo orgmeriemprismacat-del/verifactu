@@ -35,10 +35,6 @@ final class PackBillingConfirmation
     ): array
     {
         self::assertToken($scope, $token);
-        $fiscal = CourseBillingConfirmation::normalize($billing);
-        // A payer distinct from the fiscal recipient is declared explicitly
-        // on the CSRF-protected confirmation screen, not inferred from NIF.
-        $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
         self::openSession();
         $session = $_SESSION[self::SESSION_KEY] ?? null;
         if (!self::entryMatches($session, $scope, $token)
@@ -46,6 +42,17 @@ final class PackBillingConfirmation
             || !hash_equals($session['csrf'], $csrf)) {
             session_write_close();
             throw new RuntimeException('PACK_BILLING_CONFIRMATION_STALE');
+        }
+        // Validate fiscal recipient and payer only AFTER the session scope,
+        // CSRF and expiry checks, like CURS/GRUP/REGAL. An unauthenticated
+        // request must not probe correctable fiscal field errors.
+        try {
+            $fiscal = CourseBillingConfirmation::normalize($billing);
+            $checkedPayer = $declaredPayer === null
+                ? null : self::normalizePayer($declaredPayer);
+        } catch (\Throwable $error) {
+            session_write_close();
+            throw $error;
         }
         $nonce = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY]['confirmed'] = [
@@ -88,9 +95,17 @@ final class PackBillingConfirmation
 
     private static function normalizePayer(array $payer): array
     {
-        $name = trim((string) ($payer['name'] ?? ''));
-        $document = strtoupper(trim((string) ($payer['document'] ?? '')));
+        // Reject typed POST arrays instead of converting them to "Array".
+        // Otherwise a forged array can become a formally valid payer ID.
+        if (!is_string($payer['name'] ?? null)
+            || !is_string($payer['document'] ?? null)) {
+            throw new RuntimeException('PACK_DECLARED_PAYER_INVALID');
+        }
+        $name = trim($payer['name']);
+        $document = strtoupper(trim($payer['document']));
         if (strlen($name) < 2 || strlen($name) > 150
+            || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
+            || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/', $name)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
             throw new RuntimeException('PACK_DECLARED_PAYER_INVALID');
