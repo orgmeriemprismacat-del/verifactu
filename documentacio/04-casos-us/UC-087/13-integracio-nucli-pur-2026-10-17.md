@@ -1,3 +1,5 @@
+> **REVALIDACIÓ A MAIN · 17/10/2026 · SUPERADA PARCIALMENT LA FOTO DE CANDIDATA:** #1063 ja està **MERGED** i les quatre classes i quatre runners purs indicats més avall ja són a `main@ac3558285aa6c37c4125fd9b18f0358f644b980f`. L'afirmació històrica «candidata / pendent de merge» d'aquest dossier només és **SUPERADA PER #1063** quant a aquests fitxers. **NO** estan integrats els deltes finals del mapper/guard/freeze de #942, els confirmadors #945 ni la cadena d'operador #1067/#1073/#1083. **IDOtro continua OFF; UC-087 PARCIAL / NO-GO.** [Auditoria independent de main i evidències executades](2026-10-17-auditoria-independent-main-e61-ac355.md). L'històric que segueix es conserva sense reescriure'l.
+
 # UC-087 — Integració selectiva del nucli pur compartit (17/10/2026)
 
 ## Objectiu i límits

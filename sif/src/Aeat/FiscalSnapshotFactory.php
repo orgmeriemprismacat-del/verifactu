@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Aeat;
 
+use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
+use Prisma\Sif\Service\FiscalTextXmlGuard;
 use Prisma\Sif\Exception\SifException;
 
 /**
@@ -29,7 +31,7 @@ final class FiscalSnapshotFactory
         }
 
         $identity = $this->runtimeIdentity();
-        $this->assertCompleteRecipientBeforeFreezing($payload);
+        self::assertCompleteRecipientBeforeRegistration($payload);
         $this->assertPdfTaxHeaderBeforeFreezing($payload);
 
         return [
@@ -60,7 +62,7 @@ final class FiscalSnapshotFactory
      * This guard is environment-independent: development must not persist
      * immutable invoices that the final fiscal PDF cannot render.
      */
-    private function assertCompleteRecipientBeforeFreezing(array $payload): void
+    public static function assertCompleteRecipientBeforeRegistration(array $payload): void
     {
         $type = strtoupper(trim((string) ($payload['type'] ?? '')));
         // Same exception as VerifactuFiscalPdfRenderer: simplified invoices
@@ -73,12 +75,39 @@ final class FiscalSnapshotFactory
             throw SifException::validation('Full fiscal invoice requires frozen recipient billing');
         }
         foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
-            if (trim((string) ($billing[$field] ?? '')) === '') {
+            $value = $billing[$field] ?? null;
+            // Presence must be meaningful UTF-8, not just nonempty under
+            // ASCII trim (which accepts a field of Unicode whitespace).
+            if (!FiscalTextXmlGuard::hasMeaningfulXmlCharacters($value)) {
                 throw SifException::validation(
                     'Missing mandatory full invoice recipient field: billing.' . $field
                 );
             }
         }
+        // UC-087 / UC-128: the confirmed ES recipient must retain an actual
+        // province at the immutable fiscal boundary, including direct issuers.
+        // Country is checked canonically by the identification guard below.
+        // A non-ES domicile does not acquire a fictitious Spanish province.
+        if (($billing['country'] ?? null) === 'ES'
+            && (!is_string($billing['province'] ?? null)
+                || !FiscalTextXmlGuard::hasMeaningfulXmlCharacters($billing['province']))) {
+            throw SifException::validation('Full ES invoice recipient requires billing.province');
+        }
+
+        // A province outside ES is optional. If one was explicitly
+        // supplied, it must still be a meaningful XML-safe fiscal text;
+        // otherwise malformed bytes could enter an immutable snapshot and
+        // later corrupt the PDF even though the field is not in AEAT XML.
+        if (($billing['country'] ?? null) !== 'ES'
+            && array_key_exists('province', $billing)
+            && !FiscalTextXmlGuard::isAbsentOrMeaningful($billing['province'])) {
+            throw SifException::validation('Invalid optional foreign invoice recipient province');
+        }
+
+        // UC-087: seal only a classified AEAT identifier. IDOtro issuance
+        // remains fail-closed until separately authorized; foreign domicile
+        // with a confirmed Spanish NIF can use the NIF representation.
+        FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
     }
 
     /** The renderer never substitutes an absent VAT quota or classification. */

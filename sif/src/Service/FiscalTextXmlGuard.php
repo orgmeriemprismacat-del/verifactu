@@ -25,6 +25,9 @@ final class FiscalTextXmlGuard
     {
         return is_string($value)
             && preg_match('/[^\p{Z}\p{C}]/u', $value) === 1
+            // Format controls inside visible text enable bidi/zero-width
+            // spoofing; operator and fiscal freeze must agree on rejection.
+            && preg_match('/\p{Cf}/u', $value) !== 1
             && preg_match(
                 '/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD',
                 $value
