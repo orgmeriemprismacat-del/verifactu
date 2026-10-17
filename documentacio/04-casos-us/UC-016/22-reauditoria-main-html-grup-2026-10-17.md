@@ -130,3 +130,16 @@ Al HEAD **e8a7bef20d9d0831eca89999552d5f4d28c536c6**, GitHub Actions ha informat
 **Resten en altres fronts:** #976 settlement, reús i manifest, #1051 PAY/front de callback, #1017 relectura ledger SMTP, #1006 resta del PACK, #856 multireceptor i decisions fiscals. La política d'activació del selector de fraccionament de GRUP continua pendent de determinar sense inventar una regla per cada grup. Sense merge, FTP, DDL, flags ni desplegament.
 
 **Estat al final del lot:** implementació de visualització **PUBLICADA EN BRANCA**, proves locals **PARCIALS**, UC-016 global **PARCIAL / NO-GO**.
+
+
+## Correcció final del selector de transferència compartit — 17/10/2026
+
+**SUPERADA PARCIALMENT la fotografia anterior del lot WEB:** s'ha detectat a la classe canònica que el constructor PACK omple la propietat de codi PACK, però no els camps de curs/mes que els getters de GRUP exigeixen. Amb pagament pendent, la vista crida el render de transferència i, abans de poder mostrar la targeta, podia llançar una excepció 2404 o 2412. La plantilla de transferència de PACK només té el marcador de codi i no necessita mes, mentre que la de GRUP sí que necessita codi de curs més mes.
+
+**Codi publicat en aquesta PR, sense alterar comptes ni pagaments:** web/PagamentGrupAutomatic.php@b46a416221b90e4e26e7181be420df4b3afb4c2d. El selector de transferència usa per a PACK el seu codi immutable obtingut de la inscripció, amb error explícit si manca; per a GRUP manté els getters i el format preexistents, sense fallbacks. La plantilla original de transferència i les seves instruccions bancàries **no** s'han modificat. No s'ha obert cap intenció SIF/REDSYS.
+
+**Runner nou:** web/tests/uc016_group_pack_transfer_reference_no_db.php@73319c56f0ab0cafc3beb0125722f95d4d149a92, afegit també al workflow d'aquest lot. Prova els dos formats, absència de warnings i negatius per codi PACK absent i mes GRUP absent. **6 PASS locals PHP 8.4.24** amb mètode source-idèntic segons FNV32=986452775 i 944 bytes, però Template i altres mètodes simulats, sense HTTP/BD. Lint PHP del runner exactament publicat: PASS.
+
+**Evidència vigent:** [v3 amb 47 + 58 + 6 = 111 asserts locals PASS, tots acotats a fragments exactes amb dependències simulades](../../05-proves-i-evidencies/uc016-group-view-methods-templates-2026-10-17-v3.json). Les evidències anteriors v1/v2 es conserven com a precedents i queden **SUPERADES PARCIALMENT PER v3**. Les proves completes dins del checkout, el banc i el worker continuen NO EXECUTADES; els checks GitHub Actions reporten FAIL amb 0 passos comprovats.
+
+**Límit i estat:** la millora del render/transferència G/P és independent del settlement de #976, el checkout de #1051, la relectura de notificacions de #1017 i els fronts PACK/multireceptor #1006/#856. No es defineixen terminis nous ni fraccionament comercial de GRUP, i no hi ha merge, desplegament, DDL, FTP ni flags. **UC-016 global segueix PARCIAL, implementació de vista desenvolupada en DRAFT.**
