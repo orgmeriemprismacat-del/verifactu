@@ -1,0 +1,77 @@
+{
+  "schema": "uc015-local-evidence/1",
+  "date": "2026-10-14",
+  "baseline_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "scope": "Pure PackPaymentGate::authorizeRows, not HTTP/MySQL/SIF settlement",
+  "runtime": "PHP 8.4.24 (cli) (built: Jul 31 2026 05:11:11) (NTS)",
+  "source_acquisition": "Exact UTF-8 source subset read via authenticated GitHub connector; baseline Git blob hashes verified; not a complete repository checkout",
+  "files": [
+    {
+      "path": "web/inc/PackPaymentGate.php",
+      "baseline_git_blob": "22abf17d149eab8152bfb67a3e8b55691ae915fd",
+      "tested_git_blob": "8093c0723aad330b0c00027362d985823290bba2",
+      "tested_sha256": "b761704c63662ea3b86bfac4b8165e0ecf14aea6314dc0e089f24ac66ad3272a"
+    },
+    {
+      "path": "web/tests/uc015_pack_fraction_checkout_test.php",
+      "baseline_git_blob": "7f76d5a5891c43fb136947bebac308582c3fdbeb",
+      "tested_git_blob": "3cb57898ae50ffbcecbb6d74d997a1cc576fca81",
+      "tested_sha256": "3dfab31eb8583179cd9e217afa40889faa3a6c4ef778681e653faf5b62a9873e"
+    }
+  ],
+  "results": [
+    {
+      "name": "baseline_existing_test",
+      "command": "php web/tests/uc015_pack_fraction_checkout_test.php",
+      "exit_code": 0,
+      "stdout": "UC015 PACK fractional checkout: 15 checks PASS\n",
+      "stderr": ""
+    },
+    {
+      "name": "expanded_regression_against_baseline",
+      "command": "php web/tests/uc015_pack_fraction_checkout_test.php",
+      "exit_code": 255,
+      "stdout": "",
+      "stderr": "PHP Fatal error:  Uncaught RuntimeException: Expected PACK checkout rejection in $RECONSTRUCTED_SOURCE/web/tests/uc015_pack_fraction_checkout_test.php:29\nStack trace:\n#0 $RECONSTRUCTED_SOURCE/web/tests/uc015_pack_fraction_checkout_test.php(112): packFractionReject()\n#1 {main}\n  thrown in $RECONSTRUCTED_SOURCE/web/tests/uc015_pack_fraction_checkout_test.php on line 29\n"
+    },
+    {
+      "name": "php_lint",
+      "command": "php -l web/inc/PackPaymentGate.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/inc/PackPaymentGate.php\n",
+      "stderr": ""
+    },
+    {
+      "name": "php_lint",
+      "command": "php -l web/tests/uc015_pack_fraction_checkout_test.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in web/tests/uc015_pack_fraction_checkout_test.php\n",
+      "stderr": ""
+    },
+    {
+      "name": "expanded_test_after_fix",
+      "command": "php web/tests/uc015_pack_fraction_checkout_test.php",
+      "exit_code": 0,
+      "stdout": "UC015 PACK fractional checkout: 108 checks PASS\n",
+      "stderr": ""
+    },
+    {
+      "name": "environment_restoration",
+      "command": "php -r $keys=['SIF_ENV','SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED','SIF_SHARED_RECEIPT_ATOMIC_ENABLED','SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED']; foreach($keys as $i=>$k){putenv($i===2?$k:$k.'='.($i===0?'production':'0'));} $before=[]; foreach($keys as $k){$before[$k]=getenv($k);} require 'web/tests/uc015_pack_fraction_checkout_test.php'; foreach($keys as $k){if(getenv($k)!==$before[$k]){throw new RuntimeException('Leaked test environment: '.$k);}} echo 'Environment restoration: 4 variables PASS'.PHP_EOL;",
+      "exit_code": 0,
+      "stdout": "UC015 PACK fractional checkout: 108 checks PASS\nEnvironment restoration: 4 variables PASS\n",
+      "stderr": ""
+    }
+  ],
+  "not_executed": [
+    "Full run-uc015-tests.php (includes TestDatabase::fresh)",
+    "MySQL integration/concurrency",
+    "GitHub Actions at published head",
+    "Real HTTP/browser WEB-PAY",
+    "Redsys sandbox",
+    "SMTP delivery",
+    "PDF/QR/AEAT",
+    "Deployment/FTP/database migrations/hosted flag activation"
+  ],
+  "status": "Local regression PASS; baseline defect reproduced; UC-015 remains partial and NO-GO for deployment"
+}
