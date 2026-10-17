@@ -30,8 +30,8 @@ $checks = [
     'receipt_request_hash_unique' => false,
     'uc106_attempt_id_unique' => false,
     'idpag_sequence_initialized' => false,
-    'recovery_audit_innodb_when_enabled' => false,
-    'campus_binding_innodb_when_enabled' => false,
+    'recovery_audit_innodb' => false,
+    'campus_binding_innodb' => false,
 ];
 $expected = ['development' => 'web_dev', 'preproduction' => 'web_pre'];
 $environment = strtolower(trim((string) getenv('SIF_ENV')));
@@ -98,7 +98,10 @@ try {
         "'uc107_confirmation_reissue_audit','uc106_campus_enrollment_binding')"
     );
     if ($query === false) throw new RuntimeException('PREFLIGHT_TABLE_METADATA_UNAVAILABLE');
-    while (($row = $query->fetch_assoc()) !== null) {
+    while (true) {
+        $row = $query->fetch_assoc();
+        if ($row === null) break;
+        if (!is_array($row)) throw new RuntimeException('PREFLIGHT_TABLE_RESULT_INVALID');
         $tables[(string) $row['TABLE_NAME']] = strtoupper((string) ($row['ENGINE'] ?? ''));
     }
     $query->free();
@@ -107,10 +110,12 @@ try {
     $checks['required_tables_innodb'] = count($required) ===
         count(array_filter($required,
             static fn(string $name): bool => ($tables[$name] ?? '') === 'INNODB'));
-    $checks['recovery_audit_innodb_when_enabled'] = !$recoveryEnabled
-        || ($tables['uc107_confirmation_reissue_audit'] ?? '') === 'INNODB';
-    $checks['campus_binding_innodb_when_enabled'] = !$recoveryEnabled
-        || ($tables['uc106_campus_enrollment_binding'] ?? '') === 'INNODB';
+    // Even when the recovery flag is OFF, report *future* readiness
+    // truthfully. An absent migration is not a PASS for enabling the flag.
+    $checks['recovery_audit_innodb'] =
+        ($tables['uc107_confirmation_reissue_audit'] ?? '') === 'INNODB';
+    $checks['campus_binding_innodb'] =
+        ($tables['uc106_campus_enrollment_binding'] ?? '') === 'INNODB';
 
     // Check only field names and key metadata; no student/payment data.
     $query = $db->query(
@@ -120,7 +125,10 @@ try {
         "'course_enrollment_attempt_journal','idpag_sequence')"
     );
     if ($query === false) throw new RuntimeException('PREFLIGHT_COLUMN_METADATA_UNAVAILABLE');
-    while (($row = $query->fetch_assoc()) !== null) {
+    while (true) {
+        $row = $query->fetch_assoc();
+        if ($row === null) break;
+        if (!is_array($row)) throw new RuntimeException('PREFLIGHT_COLUMN_RESULT_INVALID');
         $columns[(string) $row['TABLE_NAME']][(string) $row['COLUMN_NAME']] = true;
     }
     $query->free();
@@ -151,14 +159,20 @@ try {
         "AND TABLE_NAME IN ('uc107_enrollment_receipt','course_enrollment_attempt_journal')"
     );
     if ($query === false) throw new RuntimeException('PREFLIGHT_UNIQUE_METADATA_UNAVAILABLE');
-    while (($row = $query->fetch_assoc()) !== null) {
-        $unique[(string) $row['TABLE_NAME']][(string) $row['COLUMN_NAME']] = true;
+    while (true) {
+        $row = $query->fetch_assoc();
+        if ($row === null) break;
+        if (!is_array($row)) throw new RuntimeException('PREFLIGHT_UNIQUE_RESULT_INVALID');
+        $unique[(string) $row['TABLE_NAME']][] = (string) $row['COLUMN_NAME'];
     }
     $query->free();
+    // A composite PK containing REQUEST_HASH is NOT proof of uniqueness
+    // of REQUEST_HASH on its own. Both durable journals need single-column
+    // primary keys for replay and incident reconciliation to be safe.
     $checks['receipt_request_hash_unique'] =
-        isset($unique['uc107_enrollment_receipt']['REQUEST_HASH']);
+        ($unique['uc107_enrollment_receipt'] ?? []) === ['REQUEST_HASH'];
     $checks['uc106_attempt_id_unique'] =
-        isset($unique['course_enrollment_attempt_journal']['ATTEMPT_ID']);
+        ($unique['course_enrollment_attempt_journal'] ?? []) === ['ATTEMPT_ID'];
 
     if ($checks['required_tables_innodb'] && $checks['required_columns_present']) {
         // Inspect only existence, not counter value or any student IDPAG.
@@ -190,8 +204,8 @@ foreach ($core as $key) {
     if ($checks[$key] !== true) $schemaCompatible = false;
 }
 $recoveryMetadataCompatible = $schemaCompatible
-    && $checks['recovery_audit_innodb_when_enabled']
-    && $checks['campus_binding_innodb_when_enabled'];
+    && $checks['recovery_audit_innodb']
+    && $checks['campus_binding_innodb'];
 
 $answer = [
     'scope' => 'UC107_WEB_DEV_PRE_SCHEMA_READ_ONLY',
@@ -199,7 +213,8 @@ $answer = [
     'checks' => $checks,
     'observations' => [
         'schema_compatible_for_deferred_core_tests' => $schemaCompatible,
-        'recovery_metadata_compatible_if_enabled' => $recoveryMetadataCompatible,
+        'recovery_metadata_compatible_for_future_activation' => $recoveryMetadataCompatible,
+        'recovery_flag_currently_enabled' => $recoveryEnabled,
     ],
     'authorization' => [
         'execute_final_tests' => false,
@@ -217,4 +232,6 @@ $answer = [
     ],
 ];
 echo json_encode($answer, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . PHP_EOL;
-exit($schemaCompatible ? 0 : 2);
+// If recovery is already enabled, refuse a green exit when its metadata
+// is absent. Any positive exit is only a metadata observation, never GO.
+exit($schemaCompatible && (!$recoveryEnabled || $recoveryMetadataCompatible) ? 0 : 2);
