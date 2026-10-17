@@ -265,7 +265,9 @@ final class SensitiveDiscountProjectionPreflight
     {
         $statement = $db->prepare($sql);
         if ($statement === false) throw SifException::unavailable('UC020b SIF query not prepared.');
-        $statement->execute($params);
+        if ($statement->execute($params) !== true) {
+            throw SifException::unavailable('UC020b SIF preflight SELECT execution failed.');
+        }
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
         return is_array($row) ? $row : null;
     }
@@ -274,7 +276,9 @@ final class SensitiveDiscountProjectionPreflight
     {
         $statement = $db->prepare($sql);
         if ($statement === false) throw SifException::unavailable('UC020b projection query not prepared.');
-        $statement->execute($params);
+        if ($statement->execute($params) !== true) {
+            throw SifException::unavailable('UC020b SIF preflight SELECT execution failed.');
+        }
         $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
         return is_array($rows) ? $rows : [];
     }
