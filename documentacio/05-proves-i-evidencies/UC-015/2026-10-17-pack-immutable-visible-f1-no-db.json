@@ -1,0 +1,87 @@
+{
+  "check_id": "UC015-PACK-IMMUTABLE-F1-VISIBLE-2026-10-17",
+  "date": "2026-10-17",
+  "owner_pr": 1006,
+  "baseline_main_at_start": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "status": "DRAFT_NO_GO",
+  "defect": "Worker fiscal_documents number could differ from SIF factura.NUM_VISIBLE while UUID and amounts agree, and the old read-only status returned CONFIRMED.",
+  "prior_helper_blob": "1cd6d1c1c38e56ea9059259f44296d05b8abfeb5",
+  "prior_repro_result": "CONFIRMED (expected REVIEW)",
+  "new_blobs": {
+    "sif/src/Service/PackReturnFiscalProjectionPolicy.php": "d4f9b4a8ca47309e53f6483f966252d006610d98",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "32074d5f11b4a4b67664ba96ec36c0c182b51856",
+    "sif/tests/run-uc015-pack-fiscal-projection-no-db.php": "340e28a80510ff70013fd5c868ee4a23106d956e",
+    "sif/tests/run-uc015-pack-return-no-db.php": "5cdf1b73110fd414c0d1d5420a30c54e3a5f6179",
+    "sif/tests/run-uc015-pack-status-service-no-db.php": "1c5a7e72a3b41d4551b8f2031dc68c57ceca8bce"
+  },
+  "executed": [
+    {
+      "command": "php -l sif/src/Service/PackReturnFiscalProjectionPolicy.php",
+      "result": "PASS",
+      "version": "PHP 8.4.24",
+      "exact_blob": true
+    },
+    {
+      "command": "php -l sif/tests/run-uc015-pack-fiscal-projection-no-db.php",
+      "result": "PASS",
+      "version": "PHP 8.4.24",
+      "exact_blob": true
+    },
+    {
+      "command": "php sif/tests/run-uc015-pack-fiscal-projection-no-db.php",
+      "result": "PASS",
+      "assertions": 49,
+      "failed": 0,
+      "version": "PHP 8.4.24",
+      "data": "synthetic"
+    },
+    {
+      "command": "node sif/tests/run-uc015-pack-release-no-db.cjs",
+      "result": "PASS",
+      "assertions": 18,
+      "failed": 0,
+      "version": "Node 22.16.0",
+      "data": "synthetic manifests"
+    },
+    {
+      "command": "php repro_invoice_number.php",
+      "result": "PASS EXPECTED REVIEW",
+      "notes": "local reproduction only, not a versioned repository test; versioned test suite covers the same guard"
+    }
+  ],
+  "regressions_written_but_not_executed": [
+    "Full PACK policy / real SIF original checkout test runner",
+    "Fake PDO SIF status service complete test runner and query assertions"
+  ],
+  "deferred_integration": [
+    "MySQL 8 2 sessions",
+    "HTTP HMAC",
+    "Redsys callbacks",
+    "outbox SMTP",
+    "PDF QR",
+    "AEAT",
+    "browser cookies",
+    "DEV PRE PROD"
+  ],
+  "behavioral_contract": {
+    "read_only": true,
+    "new_invariant": "fiscal_documents[*].num_visible equals SIF factura.NUM_VISIBLE per UUID_FACTURA",
+    "historical_without_documents": "retain older verified ledger checks",
+    "payment_and_aeat_current_state": "must not compare exact mutable statuses from historical worker projection",
+    "on_mismatch": "REVIEW"
+  },
+  "release_blockers": [
+    "four UC015 SIF paths absent from main and #976 manifests",
+    "shared checkout #1051",
+    "multirecipient executor #856",
+    "end-to-end tests"
+  ],
+  "operations_not_performed": [
+    "merge",
+    "deploy",
+    "FTP",
+    "database migration",
+    "flags",
+    "bank payment"
+  ]
+}

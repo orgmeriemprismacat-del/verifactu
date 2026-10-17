@@ -1,0 +1,83 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "pr": 1078,
+  "classification": "isolated local offline PHP; no official CI steps or environment E2E",
+  "source_blobs": {
+    "web/PagamentGrupAutomatic.php": "1534cff292b845b736bf14be8583927c510ef706",
+    "web/Template.php": "d01fd373fc3f9054007d59c3a6037a7d8ccbfa32",
+    "web/templates/vistes/paginaPagaments/pack.php": "8fe01c8a0ad9fcb4f301d0bc4bffdbcfc04b20b8",
+    "web/templates/vistes/paginaPagaments/grup.php": "dca96ad13239162cba113f0dba3e9af7612476b5",
+    "web/tests/uc016_group_view_methods_no_db.php": "fdca3729143b0561a1c04966630f346be473a01b",
+    "web/tests/uc016_group_pack_summary_no_db.php": "e09de2451566ea39f15d57f5dcdfb4c35e45aada"
+  },
+  "executed_php_8_4_24": [
+    {
+      "target": "source-identical __mostrarPagamentTargeta + mostrar methods",
+      "command": "php -d error_reporting=-1 web/tests/uc016_group_view_methods_no_db.php --method-only",
+      "status": "PASS",
+      "assertions": 47,
+      "method_fingerprints": {
+        "__mostrarPagamentTargeta": {
+          "fnv32": 1428081636,
+          "bytes": 4266
+        },
+        "mostrar": {
+          "fnv32": 272269131,
+          "bytes": 6163
+        }
+      },
+      "limit": "Two GitHub-byte-identical method bodies embedded in a surrogate class. Other class methods, WEB Template and SQL layer stubbed. Full canonical PHP class was not invoked. Includes negative empty scope/failed-query cases."
+    },
+    {
+      "target": "source-identical GRUP/PACK template partials",
+      "command": "php -d error_reporting=-1 web/tests/uc016_group_pack_summary_no_db.php",
+      "status": "PASS",
+      "assertions": 58,
+      "limit": "pack.php and grup.php exact blobs in synthetic WEB folder, with minimal Template.php surrogate exposing the canonical methods; complete Template.php not run. Covers paid/pending visibility, balanced DIVs, six variants, and approved installment copy."
+    },
+    {
+      "command": "php -l web/tests/uc016_group_view_methods_no_db.php",
+      "status": "PASS",
+      "source_blob_verified": true
+    },
+    {
+      "command": "php -l web/tests/uc016_group_pack_summary_no_db.php",
+      "status": "PASS",
+      "source_blob_verified": true
+    },
+    {
+      "command": "php -l web/templates/vistes/paginaPagaments/pack.php",
+      "status": "PASS",
+      "source_blob_verified": true
+    },
+    {
+      "command": "php -l web/templates/vistes/paginaPagaments/grup.php",
+      "status": "PASS",
+      "source_blob_verified": true
+    }
+  ],
+  "ci": {
+    "workflow_run_id": 39014468761,
+    "job_id": 117343587544,
+    "reported": "FAIL",
+    "job_steps": 0,
+    "meaning": "FAIL is reported by the GitHub platform without actual executed steps. All declared PHP CI commands remain NOT EXECUTED there."
+  },
+  "not_executed": [
+    "full canonical PagamentGrupAutomatic.php and Template.php syntax check in local checkout",
+    "run methods suite on full canonical class without --method-only (target: 51 assertions)",
+    "run full Template.php class with real partials (target: 58 assertions)",
+    "existing group checkout 33-assertion runner on canonical runtime",
+    "full package builder --require-complete, MySQL8, concurrent callback, Redsys, SMTP, AEAT, PDF/QR",
+    "DEV/PRE/PROD configs, DDL, migrations, FTP, flags and deployment"
+  ],
+  "functional_effects_without_economic_policy_changes": [
+    "No HTML attribute breakout from legacy group/pack checkout hidden inputs",
+    "Correct local setup of amount and installment display fields",
+    "IDPAG numeric SQL bindings and fail-closed group-empty/query-error display",
+    "PACK template receives and displays actual prior paid/remaining amount, with balanced DIV markup",
+    "Group and pack installment copy follows DEC-FRAC-2026-10-11-02 and avoids obsolete contractual deadline claims"
+  ],
+  "code_status": "Published in draft PR, NOT in main; no merge, deployment or data changes. UC-016 remains PARTIAL due to other owners and environment tests."
+}
