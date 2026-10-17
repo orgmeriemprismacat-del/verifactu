@@ -23,8 +23,8 @@ const layout = read('intranet-alumne/meus-cursos.php');
 
 has(web,/forStudent\(/);has(web,/forSecretary\(/);
 has(web,/Uc106VerifiedCampusAccess::assertBoundEnrollment/);
-has(web,/assertInnoDb\(\$db,\$principal!==null\)/);
-has(web,/uc106_campus_enrollment_binding/);
+has(web,/assertInnoDb\(\$db\)/);
+lacks(web,/uc106_campus_enrollment_binding/);
 has(web,/\$required as \$table/);
 has(web,/\$db,\$principal,\$id,true/);
 lacks(web,/BINARY CAST\(i\.USUARI AS CHAR\) = BINARY \?/);

@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 12,
+  "version": 13,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -97,7 +97,9 @@
     "UC106/32: Secretary link route now rejects non-GET before session and private WEB code; it rechecks the existing page permission before including WEB bridge and rejects private WEB codeRoot inside intranet public root including symlinks. The change is code only in a separate PR until merged; no new role or payment/DB writes.",
     "UC106/33: added runtime realpath checks for each PHP helper loaded from a private WEB root, rejecting file-level symlinks that resolve back into an HTTP public root, on Secretary and three student routes; no new authorization or billing rule.",
     "UC106/33: read-only CLI Secretary preflight reports only boolean flags and cannot certify actual session, binding DB, Redsys, SMTP, deployment or fiscal settlement. Pure and temporary filesystem suites executed locally; host checks require separate authorization.",
-    "UC106/33b: four canonical PHP public entrypoints ran natively from byte-identical GitHub blobs against PHP file symlinks resolving to public trap files: 36 PASS, no target execution; this is only synthetic local testing, not a host acceptance."
+    "UC106/33b: four canonical PHP public entrypoints ran natively from byte-identical GitHub blobs against PHP file symlinks resolving to public trap files: 36 PASS, no target execution; this is only synthetic local testing, not a host acceptance.",
+    "SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02: former VERIFIED binding/read metadata is historical only. The original Moodle.username matches numeric WEB.inscripcions.USUARI automatically; Secretary never manually approves or links student accounts. No new UC106 table/grants/backfill are required.",
+    "UC106/34: identity auto-lookup code and UC107 original-owner lock changes are branch-only until merged; neither code revision nor PHP fixtures confirms host credentials, existing data anomalies, SMTP, Redsys/SIF, or deployed flags."
   ],
   "integrated_course_access": [
     {
@@ -125,25 +127,28 @@
     }
   ],
   "portal_identity_contract": {
-    "method": "VERIFIED_ENROLLMENT_ACCOUNT_BINDING",
-    "physical_schema_status": "MIGRATION_PREPARED_NOT_APPLIED",
-    "migration": "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql",
-    "requires_verified_binding_per_enrollment": true,
+    "method": "AUTOMATIC_ORIGINAL_MOODLE_USERNAME_EQUALS_WEB_USUARI",
+    "decision": "DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02",
+    "principal_source": "CampusPaymentSession::principal() after live Moodle login and origin/host checks",
+    "academic_owner_source": "WEB.inscripcions.USUARI",
+    "canonical_username_required": true,
+    "query": "PREPARED_SELECT_AND_LITERAL_PHP_OWNER_RECHECK_NO_FLOAT_CAST",
     "no_automatic_mapping_by": [
-      "DNI",
-      "digits_of_DNI",
-      "Moodle_username",
-      "Moodle_user_id_to_WEB_USUARI",
+      "Moodle_user_id_as_WEB_owner",
+      "browser_supplied_DNI",
+      "browser_supplied_username",
       "email"
     ],
-    "binding_key": [
-      "moodle_origin",
-      "moodle_user_id",
-      "enrollment_id"
-    ],
-    "admission": "VERIFIED_ONLY",
-    "revoke_supported": true,
-    "require_same_web_idpag_and_owner_snapshot": true
+    "manual_secretary_linking_or_verification": false,
+    "requires_verified_binding_per_enrollment": false,
+    "physical_schema_status": "EXISTING_INSCRIPCIONS_ONLY_NO_NEW_UC106_BINDING_TABLE",
+    "obsolete_migration": "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql",
+    "obsolete_migration_status": "DO_NOT_APPLY_HISTORICAL_ONLY",
+    "admission": "AUTHENTICATED_MOODLE_USERNAME_MATCHES_WEB_USUARI",
+    "same_original_idpag_and_enrollment": true,
+    "payment_guards": "UNIQUE_IDPAG_STATUS_PRODUCT_BALANCE",
+    "uc107_confirmation": "OWNER_RECHECK_FOR_UPDATE_WHEN_ENABLED",
+    "runtime_host_verified": false
   },
   "private_cli_diagnostics_not_for_document_root": [
     "scripts/uc106-runtime-preflight.php"
