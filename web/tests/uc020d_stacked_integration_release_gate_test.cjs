@@ -78,6 +78,37 @@ const missingMainManifest = { ...integrated,
 };
 check(!audit(missingMainManifest).code_ready,
   'already-integrated SIF dependency cannot disappear from staged manifest');
+// A source not among the named UC020d dependencies still invalidates the
+// complete release; this protected main-owned UC019/106/SIF dependencies.
+const absentOther = { ...integrated,
+  'sif/config/pay-domain-deployment.json': JSON.stringify({
+    sifFiles: [...mainBaselineRuntime.sifFiles, 'src/OtherMainRuntime.php'],
+    webFiles: [],
+    webRuntimeFiles: [...manifestRuntime, ...mainBaselineRuntime.webRuntimeFiles],
+  }),
+};
+check(audit(absentOther).blockers.includes(
+  'RELEASE_MANIFEST_SOURCE_ABSENT:sifFiles:src/OtherMainRuntime.php'
+), 'release rejects missing unlisted source anywhere in the manifest');
+const duplicateOther = { ...integrated,
+  'sif/config/pay-domain-deployment.json': JSON.stringify({
+    sifFiles: [...mainBaselineRuntime.sifFiles, mainBaselineRuntime.sifFiles[0]],
+    webFiles: [],
+    webRuntimeFiles: [...manifestRuntime, ...mainBaselineRuntime.webRuntimeFiles],
+  }),
+};
+check(audit(duplicateOther).blockers.some(x =>
+  x.startsWith('RELEASE_MANIFEST_DUPLICATE:sifFiles:')),
+  'duplicated non-UC020 source blocks package');
+const traversal = { ...integrated,
+  'sif/config/pay-domain-deployment.json': JSON.stringify({
+    sifFiles: [...mainBaselineRuntime.sifFiles, '../private/credentials.php'],
+    webFiles: [],
+    webRuntimeFiles: [...manifestRuntime, ...mainBaselineRuntime.webRuntimeFiles],
+  }),
+};
+check(audit(traversal).blockers.includes('RELEASE_MANIFEST_PATH_INVALID:sifFiles'),
+  'manifest cannot escape source roots');
 const noAtomic = { ...integrated,
   'web/ajax/enviarInscripcio.php': '$connexio->beginTransaction();\n'
     + 'CourseRegistrationPromotionGuard::claimUnique(\n'
