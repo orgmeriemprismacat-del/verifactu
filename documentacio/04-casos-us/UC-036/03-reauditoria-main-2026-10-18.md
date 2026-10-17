@@ -60,3 +60,14 @@ La comparació de procedència anterior és per fitxers/contracte (i hashes obse
 **Dades, configuració i comprovacions posteriors:** documents i jobs existents (incloent possibles ERROR/RETRY), arrel SIF_DOCUMENT_ROOT privada, permisos i symlinks, funcions QR/PDF reals, cron, actor FULL, claus per entorn, enablement del proxy, hashes i bytes reals, estat del correu posterior a READY i lectura òptica final. No executar DDL/FTP/deploy/flags/recuperació --apply ni fer merge.
 
 **Estat del lliurament de desenvolupament de UC-036:** PDF+QR de base a main; correcció d'ID i enduriments de custòdia/metadades **encara en PR**. **UC-036 no es pot declarar completament integrada**. La verificació E2E és un estat separat; les absències de tests no s'han confós amb codi absent.
+## 7. Defecte de cobertura de paquet PAY (trobat en aquesta reauditoria)
+
+**Bloqueig de codi de release, NO només prova d'entorn:** l'endpoint PDF/QR corregit a #923 fa autoload de DocumentDownloadId. El manifest **sif/config/pay-domain-deployment.json** conté `public/api/documents/download.php` però **no** `src/Service/DocumentDownloadId.php`. Sense promocionar aquesta dependència, el paquet PAY no contindria la classe i el recorregut de download acabaria amb error de càrrega.
+
+Predicat exacte reexecutat en memòria sobre quatre manifests GitHub, sense accedir a BD ni desplegar: `sifFiles.includes('src/Service/DocumentDownloadId.php')`. **FAIL/absent** en els blobs de main `63ceaac7b7af98a474d58a39c9fb898f425a3ed4`, #923 `9a98b9ca1954be7e94ac27c76c20ec0620cd7940`, #967 `cd658498236ed33fcc86aa3a545c1b289d084822` i #976 `6bdd80cfd87f4387139b6e2a0281017be3ec16d9`. En tots quatre sí que hi és l'endpoint HTTP.
+
+**Sense tocar un fitxer d'un altre front:** #967 i #976 són propietaris concurrents del manifest; defecte i acció coordinada notificats als [comentaris #967](https://github.com/orgmeriemprismacat-del/verifactu/pull/967#issuecomment-6243192423) i [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6243192845). La incorporació selectiva al manifest s'ha de fer **després de disposar de la classe a l'arbre de release**, sense perdre cap entrada concurrent.
+
+**Test propi nou, sense implementació competidora:** `sif/tests/uc036-manifest-coverage.test.cjs` executa aquest predicat amb `node`, i `.github/workflows/uc036-document-id.yml` executa lint PHP + 27 casos purs + check de manifest. **El check de manifest és FAIL al SHA consultat**; workflow GitHub del HEAD nou **NO ACREDITAT/NO EXECUTAT en aquesta reauditoria**. No declarar PASS de CI per haver-ne escrit la YAML. El test fallarà legítimament fins que el propietari integri la dependència.
+
+**Conseqüència:** fins que el manifest del paquet i el codi de #923 es reconciliïn, no afirmar que la descàrrega UC-036 és materialitzable com a release PAY, encara que el parser PHP passi 27/27 casos.
