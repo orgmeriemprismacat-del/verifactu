@@ -30,6 +30,7 @@ foreach (['0','01','-3','abc','1.1','', '123456789012'] as $id) {
     denied(fn() => UC116SecretaryAccess::id($id), 'invalid id');
 }
 denied(fn() => UC116SecretaryAccess::id(42), 'integer form invalid');
+putenv('SIF_UC116_INTRANET_ORIGIN=https://intranet-dev.prisma.cat');
 $_SERVER['HTTP_HOST']='intranet-dev.prisma.cat';
 $_SERVER['HTTP_X_REQUESTED_WITH']='XMLHttpRequest';
 $_SERVER['HTTP_ORIGIN']='https://intranet-dev.prisma.cat';
