@@ -48,6 +48,63 @@ final class DiscountEvidenceCheckoutProvenanceGuard
                 if ($documentaryType) {
                     throw SifException::conflict('UC116 documentary checkout has no verified origin.');
                 }
+                // A rejected documentary discount may have been reclassified
+                // to ordinary/AP (0/1). Its WEB projection/acceptance journal
+                // cannot be silently treated as a non-documentary purchase if
+                // the corresponding UC116_DOC operation is absent in SIF.
+                // Before UC116 WEB schema installation, established unrelated
+                // checkouts keep their original behavior.
+                if (in_array((string) $type, ['0', '1'], true)) {
+                    $schema = $web->prepare(
+                        "SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES "
+                        . "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN "
+                        . "('discount_documentary_projection','discount_documentary_acceptance')"
+                    );
+                    $schema->execute();
+                    $tables = $schema->fetchAll(\PDO::FETCH_ASSOC);
+                    if (!is_array($tables) || count($tables) > 2
+                        || count($tables) === 1) {
+                        throw SifException::conflict('UC116 WEB documentary schema is incomplete.');
+                    }
+                    if (count($tables) === 2) {
+                        $engines = [];
+                        foreach ($tables as $table) {
+                            $name = (string) ($table['TABLE_NAME'] ?? '');
+                            if (isset($engines[$name]) || !in_array($name, [
+                                'discount_documentary_projection',
+                                'discount_documentary_acceptance'
+                            ], true)) {
+                                throw SifException::conflict('UC116 WEB documentary schema is ambiguous.');
+                            }
+                            $engines[$name] = strtoupper((string) ($table['ENGINE'] ?? ''));
+                        }
+                        if (count($engines) !== 2
+                            || in_array(false, array_map(
+                                static fn(string $engine): bool => $engine === 'INNODB',
+                                array_values($engines)
+                            ), true)) {
+                            throw SifException::conflict('UC116 WEB documentary schema is not transactional.');
+                        }
+                        $ownsWeb = !$web->inTransaction();
+                        if ($ownsWeb) $web->beginTransaction();
+                        foreach ([
+                            'discount_documentary_projection',
+                            'discount_documentary_acceptance'
+                        ] as $table) {
+                            // Identifiers are hardcoded, never browser-supplied.
+                            $journal = $web->prepare(
+                                "SELECT ID_INSC FROM {$table} WHERE ID_INSC=? LIMIT 2 FOR SHARE"
+                            );
+                            $journal->execute([$id]);
+                            $records = $journal->fetchAll(\PDO::FETCH_ASSOC);
+                            if (!is_array($records) || $records !== []) {
+                                throw SifException::conflict(
+                                    'UC116 WEB documentary journal has no matching SIF origin.'
+                                );
+                            }
+                        }
+                    }
+                }
                 return ['provenance' => 'NOT_DOCUMENTARY'];
             }
             if (!class_exists(DiscountEvidenceCheckoutProvenanceReader::class)) {
