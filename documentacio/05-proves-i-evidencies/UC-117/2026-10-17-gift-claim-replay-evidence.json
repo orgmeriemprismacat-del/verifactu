@@ -8,7 +8,9 @@
     "sif/src/Repository/CommercialEntitlementRepository.php": "fabe19ec34488ba5123a7a9dc854700006b0aa96",
     "sif/tests/run-uc117-gift-replay-evidence-no-db.php": "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093",
     "sif/tests/run-uc117-gift-replay-wiring-no-db.php": "44f02d41625acc4d66cdf38a54fdf2df106cb3c3",
-    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "e61dbcf1574dcb6cf313338209fa9784a4fba0c5"
+    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "e61dbcf1574dcb6cf313338209fa9784a4fba0c5",
+    "sif/src/Service/CommercialEntitlementLifecycleAudit.php": "794061c67218b6a56877cc7aed18345a8076c17e",
+    "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php": "fdfc3902b4a008ce3fdc0ebb7af30feb03587fab"
   },
   "results": [
     {
@@ -33,6 +35,16 @@
       "passed": 15,
       "status": "PASS_STATIC",
       "caveat": "Not the native Node CJS checkout runner"
+    },
+    {
+      "kind": "PHP 8.4.24 entitlement audit with PDO double",
+      "command": "php sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php",
+      "checks": 17,
+      "passed": 17,
+      "failed": 0,
+      "status": "PASS",
+      "new_check": "gift_claimed_without_claim_event",
+      "database": false
     }
   ],
   "not_executed": [
@@ -50,7 +62,8 @@
     "Existing CLAIM change JSON proves unclaimed previous holder and hashed canonical holder",
     "No new mutation on replay path",
     "No silent historical event repairs",
-    "No change to UNIQUE or MEETING coupon policy"
+    "No change to UNIQUE or MEETING coupon policy",
+    "Read-only aggregate count flags legacy claimed GIFT missing CLAIM event for manual reconciliation"
   ],
   "configuration_changed": false,
   "merge": false,
