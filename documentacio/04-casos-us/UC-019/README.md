@@ -1,6 +1,30 @@
 # UC-019 / UC-019a / UC-019b · USOC
 
-**Document canònic de seguiment en branca, 16/10/2026.** Les fonts històriques i les fitxes/UML originals es conserven; aquest índex no prova que el hosting estigui desplegat.
+**ESTAT D'IMPLEMENTACIÓ: COMPLETA EN BRANCA D'INTEGRACIÓ #1076 (codi).** La validació al hosting i el desplegament són passos posteriors, **no són tasques de programació pendents**. Integració a `main`: encara PENDENT DE MERGE. [Criteri i traça del tancament de codi](2026-10-17-tancament-implementacio-separat-validacio.md).
+
+**ESTAT DE VALIDACIÓ:** suites integrades pendents d'execució (runners GitHub fallen abans de steps); dades/DDL/SMTP/Redsys/AEAT/DEV/PRE pendents fins a tenir els entorns. **NO-GO d'ACTIVACIÓ**, sense rebaixar l'estat de codi. Si es detecta un defecte funcional nou, cal apuntar la classe/ruta exacta i reobrir la implementació d'aquell defecte.
+
+> Les anotacions històriques «implementació parcial», «hook del writer pendent», «guard PAY pendent» i «NO-GO funcional» dels tall previs són **SUPERADES PEL codi de la PR #1076** en la branca d'integració, no pel desplegament.
+
+
+## Integració selectiva iniciada · PR #1076
+
+- **Branca candidata per a main:** [integration/uc019-postmerge-20261017 / PR #1076](https://github.com/orgmeriemprismacat-del/verifactu/pull/1076), creada sobre `main@489c2bcff4a1dae1b95c369c171e817f199a1142`; [dossier d'integració, SHAs, dependències i proves](2026-10-17-integracio-candidata-main-1076.md).
+- **Integració de codi en branca:** fonts UC-019 de #1060 i guards de #996 més *només* hook UC-019 del writer WEB propietari de #978, sense promocionar tot UC-020c. Manifest scoped 904 SIF / 124 WEB / 653 WEB runtime, tots amb font física comprovada.
+- **Proves:** 34 comprovacions estructurals **PASS** sobre 16 fonts del primer commit integrat; els jobs de GitHub Actions han acabat amb error **abans d'executar passos**, sense logs disponibles. Suites PHP/Node integrades i entorn **PENDENTS, NO-GO**. Ni merge, ni DDL, ni flags, ni deploy.
+
+## Tall revalidat 17/10/2026 — main postmerge i prova en branca
+
+- **Main revisat:** `e3d5c96187f775ad2e154fab5a8975ff9ccbfcda`. Els components de #900/#937/#938/#985/#1025/#991/#1033/#1036/#867/#1004/#1057 ja tenen integracions a main; les afirmacions antigues «només en branca» estan **SUPERADES PER** els merges corresponents, no les seves decisions funcionals.
+- **Nou dossier vigent:** [Reauditoria postmerge, recorregut, procedència, defectes, proves i dependències](2026-10-17-auditoria-postmerge-prova-denegacio.md). [Consolidació prèvia de codi al main](2026-10-17-integracio-codi-main.md).
+- **Nova prova read-only en branca (NO merge):** `sif/src/Service/UsocDeniedOfferCheckoutProof.php` + runner independent, **55 PASS** amb PDO simulat; s'ha comprovat l'omissió legítima de `USOC_PAYMENT_MODEL` al lector CURS. Sense activació de checkout.
+- **Nou dossier de preu afiliat immutable:** [Writer WEB preparat, lector SIF adaptat, migració additiva NO executada, provenances, 46 PHP WEB + 48 PHP SIF + 16 Node PASS, gates i crida pendent del front #978](2026-10-17-afiliacio-preu-immutable-codi-gates.md). **NO fusionar ni desplegar aïlladament:** el lector exigeix snapshot i el writer compartit encara no l'insereix.
+- **Denegació AP/ordinària:** [elegibilitat AP a l'instant de denegació, barrera de crides internes, lector de curs únic i policy de tarifa ordinària amb zero deute USOC](2026-10-17-denegacio-ap-reconciliacio-data.md). Runners executats: AP 33, AP state 46, ordinària 39 i proof 64 PASS; els hooks del checkout #996 no són integrats.
+- **Checkout de denegació desenvolupat als fronts propietaris:** [WEB usoc2, preu immutable, guard SIF/WEB, consentiment separat de facturació i proves executades](2026-10-17-checkout-denegacio-codi-coordinat.md). #978 i #996 ja contenen els **hooks codificats en les seves branques**, no en main ni aïlladament desplegables. En aquesta continuació: **19 PHP consentiment + 36 PHP WEB mysqli simulat + 14 Node preflight PASS**, i 13 PASS de revisió estàtica de wiring interbranques (no CI/full E2E). Helper WEB amb `ANY` SQL escapat i proves exactes per SHA.
+- **Reconciliació posterior de packaging/concurrència:** [manifest additiu #978 + #1060 (909 SIF / 124 WEB / 656 WEB runtime) i restauració dins #996 dels panys de pending intents i validador estricte DS_ORDER de main](2026-10-17-reconciliacio-manifest-locks-owner.md). Guard WEB extra per no cobrar `TIPUS_DESC=4` pendent en POST directe; regressions versionades en #996, **NO EXECUTADES nativament**. Les fonts en una altra PR no es consideren integrades.
+- **NO-GO:** #1058; guard PAY de denegació AP/ordinària CODIFICAT A LA BRANCA #996 però PENDENT d'integració amb les classes de #1060 i validació; quotes WEB des de #978 i hook de la congelació d'afiliació al writer WEB de #978 pendent de coordinar; helper/lector/DDL només en aquesta branca. Migracions, entorns, SMTP, Redsys i E2E NO EXECUTATS. **No confondre codi en branca, integració main i deploy.**
+
+**Nota històrica de l'índex, 16/10/2026 (SUPERADA PARCIALMENT pel tall de main del 17/10/2026).** Les fonts històriques i les fitxes/UML originals es conserven; aquest índex no prova que el hosting estigui desplegat.
 
 ## Contracte funcional vigent
 

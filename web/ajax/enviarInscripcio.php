@@ -298,7 +298,8 @@ try {
 	if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(
 		CourseRegistrationDevActivation::pricingFromEnvironment(),
 		$tipusDescompte
-	)) {
+	) || $submittedDiscountType === 4) {
+		// UC-019: afiliació USOC requires a server-authoritative enrollment price.
 		// Authoritative pre-INSERT price: browser values are only compared, never
 		// persisted as the source of truth. Reserve IDPAG only after this passes.
 		require_once __DIR__ . '/../inc/CourseRegistrationPriceGuard.php';
@@ -892,6 +893,22 @@ try {
 		CourseRegistrationPromotionGuard::insertPriceSnapshot(
 			$connexio->connexio, $promotion, (int) $idInserit, (int) $idPag,
 			$preuCar, $preuDescompte
+		);
+	}
+	if ($usocPaymentModel === 'AFFILIATE_DISCOUNT') {
+		// This is the owner writer's only UC-019 hook. The helper is supplied
+		// by draft #1060; without it the entire UC107 transaction rolls back.
+		// Never create a type-4 enrollment with an unfrozen original price.
+		if (!is_array($approvedPrice)
+			|| ($approvedPrice['discount_type'] ?? null) !== 4
+			|| ($approvedPrice['promotion'] ?? null) !== null) {
+			throw new RuntimeException('UC019_AFFILIATE_AUTHORITATIVE_PRICE_REQUIRED');
+		}
+		require_once __DIR__ . '/../inc/Uc019AffiliateEnrollmentPriceFreeze.php';
+		Uc019AffiliateEnrollmentPriceFreeze::freeze(
+			$connexio->connexio, (int) $idInserit, (int) $idPag,
+			(int) $idPreuServidor, (int) $any, (string) $edicioBD,
+			(string) $codiCursBD, (string) $hores, $approvedPrice
 		);
 	}
 	$uc107Scope->assertOwned();
