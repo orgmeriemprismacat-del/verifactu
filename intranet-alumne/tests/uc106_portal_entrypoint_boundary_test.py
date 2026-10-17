@@ -239,7 +239,7 @@ require (string)getenv('FIXTURE_SCRIPT');
     sibling_trap = public_web / "inc/public-sibling-PHP.php"
     sibling_sentinel = sandbox / "unexpected-sibling-PHP-execution.txt"
     sibling_trap.write_text(
-        "<?php file_put_contents(getenv('UC106_FIXTURE_SENTINEL'), 'EXECUTED');\\n",
+        "<?php file_put_contents(getenv('UC106_FIXTURE_SENTINEL'), 'EXECUTED');\n",
         encoding="utf8")
     private_url.unlink()
     private_url.symlink_to(sibling_trap)
