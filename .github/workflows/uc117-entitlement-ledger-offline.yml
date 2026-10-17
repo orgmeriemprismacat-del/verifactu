@@ -25,6 +25,7 @@ on:
       - "sif/tests/run-uc117-gift-cross-key-replay-no-db.php"
       - "sif/tests/run-uc117-gift-reclaim-holder-no-db.php"
       - "sif/tests/run-uc117-gift-issue-replay-no-db.php"
+      - "sif/tests/run-uc117-gift-issuer-replay-no-db.php"
       - "sif/tests/run-uc117-gift-issue-pure-no-db.php"
       - "sif/tests/uc117_gift_transition_wiring_contract.cjs"
       - "sif/tests/uc117_gift_replay_wiring_contract.cjs"
@@ -73,6 +74,7 @@ jobs:
           php -l sif/tests/run-uc117-gift-cross-key-replay-no-db.php
           php -l sif/tests/run-uc117-gift-reclaim-holder-no-db.php
           php -l sif/tests/run-uc117-gift-issue-replay-no-db.php
+          php -l sif/tests/run-uc117-gift-issuer-replay-no-db.php
           php -l sif/tests/run-uc117-gift-issue-pure-no-db.php"
       - name: Run real service and real CLI with synthetic PDO
         shell: bash
@@ -88,6 +90,7 @@ jobs:
           php sif/tests/run-uc117-gift-cross-key-replay-no-db.php
           php sif/tests/run-uc117-gift-reclaim-holder-no-db.php
           php sif/tests/run-uc117-gift-issue-replay-no-db.php
+          php sif/tests/run-uc117-gift-issuer-replay-no-db.php
           php sif/tests/run-uc117-gift-issue-pure-no-db.php
       - name: Verify replay wiring and call order (static)
         run: |
