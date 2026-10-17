@@ -1,12 +1,13 @@
 'use strict';
 import { readDocumentReceipt, storageKey } from './uc116-capability-store.js';
+import { parseReissuedUc107Url } from './uc116-reissued-link.js';
 const byId=id=>document.getElementById(id);
 const out=byId('uc116-status');
 const amount=byId('uc116-amount');
 const terms=byId('uc116-terms');
 const accept=byId('uc116-accept');
 const previewButton=byId('uc116-preview');
-let token=null,secret=null,quote=null,busy=false;
+let token=null,secret='',quote=null,busy=false;
 function say(message,problem=false) {
     out.textContent=message;out.classList.toggle('error',problem);
 }
@@ -67,6 +68,25 @@ async function confirm() {
     } catch(_error) {say('La confirmació és incerta. Conserva aquesta pestanya i torna-ho a provar abans de pagar.',true);}
     finally {busy=false;previewButton.disabled=false;accept.disabled=false;}
 }
+const pasteButton=byId('uc116-use-reissue');
+const pasteInput=byId('uc116-reissued-link');
+pasteButton?.addEventListener('click', async () => {
+    if(busy || !pasteInput)return;
+    try {
+        const next=parseReissuedUc107Url(pasteInput.value, window.location.hostname);
+        token=next;
+        secret=''; // WEB must verify fresh UC107 recovery audit, never V2 alone.
+        quote=null;
+        terms.hidden=true;
+        say('Verificant el comprovant recuperat i la nova tarifa...');
+        await preview();
+    } catch(_error) {
+        token=null;secret='';quote=null;terms.hidden=true;
+        say('L’enllaç recuperat no és vàlid per a aquest entorn. Contacta amb Secretaria.',true);
+    } finally {
+        pasteInput.value='';
+    }
+});
 previewButton.addEventListener('click',preview);
 accept.addEventListener('click',confirm);
 (async()=>{
@@ -77,6 +97,8 @@ accept.addEventListener('click',confirm);
     }
     token=fragment;
     secret=await readDocumentReceipt(token).catch(()=>null);
-    if(!secret){say('No hi ha una autorització de matrícula en aquesta pestanya. Demana a Secretaria una recuperació segura.',true);return;}
+    // A reissued V2 without the original request secret must be verified on WEB
+    // against the freshly authenticated UC107 reissue audit; normal V2 alone fails.
+    if(!secret){secret='';say('Comprovant l’accés recuperat i la verificació del titular...');}
     await preview();
 })();

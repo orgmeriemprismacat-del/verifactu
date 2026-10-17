@@ -18,7 +18,7 @@ class Uc116AcceptPdo extends PDO {
                 'TARGET_TYPE'=>1,'TARGET_AMOUNT'=>'82.00','BASE_AMOUNT'=>'100.00'],
             'accepted'=>null,'course'=>[['ID_PREU'=>12,'HORES'=>'30']],
             'preu'=>[['AMOUNT'=>'100.00']], 'discount'=>[['AMOUNT'=>'82.00']],
-            'is_ap'=>true,'fail_update'=>false,'engines'=>[
+            'is_ap'=>true,'fail_update'=>false,'reissue_audits'=>[],'engines'=>[
                 ['TABLE_NAME'=>'inscripcions','ENGINE'=>'InnoDB'],
                 ['TABLE_NAME'=>'uc107_enrollment_receipt','ENGINE'=>'InnoDB'],
                 ['TABLE_NAME'=>'discount_documentary_projection','ENGINE'=>'InnoDB'],
@@ -37,6 +37,15 @@ class Uc116AcceptStmt extends PDOStatement {
     public function execute(?array $params=null):bool {
         $p=$params??[];$s=&$this->db->state;$q=$this->sql;$this->rows=[];$this->affected=0;
         if(str_contains($q,'information_schema.TABLES'))$this->rows=$s['engines'];
+        elseif(str_contains($q,'FROM uc107_confirmation_reissue_audit')) {
+            $this->rows=[];
+            foreach($s['reissue_audits'] as $proof) {
+                if((int)$proof['ENROLLMENT_ID']!==(int)$p[0]
+                    ||$proof['TOKEN_SHA256']!==$p[1]||$proof['AGE_SECONDS']>(int)$p[2]
+                    ||!in_array($proof['CHANNEL'],['PORTAL','SECRETARIA'],true))continue;
+                $this->rows[]=$proof;
+            }
+        }
         elseif(str_contains($q,'FROM params WHERE'))$this->rows=$s['params'];
         elseif(str_contains($q,'FROM uc107_enrollment_receipt'))$this->rows=($s['receipt'] && ($p[0]??null)===($s['receipt_request_hash']??null) && (int)($p[1]??0)===42)?[$s['receipt']]:[];
         elseif(str_contains($q,'FROM inscripcions WHERE ID=?'))$this->rows=[$s['enrollment']];
@@ -49,7 +58,8 @@ class Uc116AcceptStmt extends PDOStatement {
         elseif(str_starts_with($q,'INSERT INTO discount_documentary_acceptance')) {
             $s['accepted']=['ID_INSC'=>$p[0],'IDPAG'=>$p[1],'REQUEST_ID'=>$p[2],'REVIEW_REQUEST_ID'=>$p[3],
                 'UUID_VALIDATION'=>$p[4],'RECEIPT_REQUEST_HASH'=>$p[5],'ORIGINAL_TYPE'=>$p[6],
-                'TARGET_TYPE'=>$p[7],'ORIGINAL_AMOUNT'=>$p[8],'TARGET_AMOUNT'=>$p[9]];
+                'TARGET_TYPE'=>$p[7],'ORIGINAL_AMOUNT'=>$p[8],'TARGET_AMOUNT'=>$p[9],
+                'CAPABILITY_KIND'=>$p[10]??'UC107_REQUEST'];
             $this->affected=1;
         }
         elseif(str_starts_with($q,'UPDATE inscripcions')){
@@ -119,4 +129,41 @@ blocked(fn()=>$svc->process($db,'accept',$token,$secret,$id,'82.00',$check),'MyI
 ok($db->state['accepted']===null && !$db->inTransaction(),'no partial nontransactional mutations');
 $db=$init();array_pop($db->state['engines']);
 blocked(fn()=>$svc->process($db,'accept',$token,$secret,$id,'82.00',$check),'missing journal table rejected');
+
+putenv('SIF_ENV=development');
+putenv('UC107_CONFIRMATION_RECOVERY_ENABLED=1');
+putenv('WEB_UC116_REISSUED_RECEIPT_ENABLED=1');
+putenv('WEB_UC116_REISSUED_RECEIPT_TTL_SECONDS=300');
+$recover=Uc107ConfirmationTokenV2::issue(42,$key,'COURSE');
+$proof=['REQUEST_HASH'=>str_repeat('e',64),'ENROLLMENT_ID'=>42,'CHANNEL'=>'PORTAL',
+    'TOKEN_SHA256'=>hash('sha256',$recover),'ACTOR_ID'=>'P:'.str_repeat('a',64),
+    'VERIFICATION_REF'=>'SELF_SERVICE','AGE_SECONDS'=>10];
+$recoveryFixture=function()use($init,$proof){
+    $db=$init();$db->state['reissue_audits']=[$proof];
+    $db->state['engines'][]=['TABLE_NAME'=>'uc107_confirmation_reissue_audit','ENGINE'=>'InnoDB'];
+    return $db;
+};
+$db=$recoveryFixture();
+$proposal=$svc->process($db,'preview',$recover,'',null,null,$check);
+ok($proposal['state']==='AWAITING_RECONFIRMATION','audited recovery preview');
+ok($db->state['accepted']===null,'audited recovery preview did not write');
+$accepted=$svc->process($db,'accept',$recover,'',$id,'82.00',$check);
+ok($accepted['state']==='ACCEPTED','audited recovery accepted');
+ok($db->state['accepted']['CAPABILITY_KIND']==='AUDITED_REISSUE','recovery provenance durable');
+ok($db->state['accepted']['RECEIPT_REQUEST_HASH']===hash('sha256',"UC116_REISSUED_V2_ACCEPTANCE\0".$recover),'recovery journal domain separated');
+$replayed=$svc->process($db,'accept',$recover,'',$id,'82.00',$check);
+ok($replayed['idempotency_reused']===true,'audited replay');
+$db=$recoveryFixture();$db->state['reissue_audits']=[];
+blocked(fn()=>$svc->process($db,'preview',$recover,'',null,null,$check),'no audit cannot replace UC107 request token');
+$db=$recoveryFixture();$db->state['reissue_audits'][0]['AGE_SECONDS']=500;
+blocked(fn()=>$svc->process($db,'accept',$recover,'',$id,'82.00',$check),'expired reissue refused');
+$db=$recoveryFixture();$db->state['reissue_audits'][]=$proof;
+blocked(fn()=>$svc->process($db,'accept',$recover,'',$id,'82.00',$check),'duplicate audit refused');
+$db=$recoveryFixture();array_pop($db->state['engines']);
+blocked(fn()=>$svc->process($db,'accept',$recover,'',$id,'82.00',$check),'reissue table InnoDB required');
+$db=$recoveryFixture();$db->state['reissue_audits'][0]['CHANNEL']='SECRETARIA';
+ok($svc->process($db,'accept',$recover,'',$id,'82.00',$check)['state']==='ACCEPTED','secretary reissued acceptance');
+$db=$recoveryFixture();putenv('WEB_UC116_REISSUED_RECEIPT_ENABLED=0');
+blocked(fn()=>$svc->process($db,'accept',$recover,'',$id,'82.00',$check),'recovery flag off');
+putenv('WEB_UC116_REISSUED_RECEIPT_ENABLED=1');
 echo "UC116 denial acceptance fake PDO: $pass PASS / 0 FAIL\n";
