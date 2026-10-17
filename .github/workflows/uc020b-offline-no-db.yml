@@ -66,6 +66,7 @@ jobs:
           SIF_UC020B_WEB_STAGE_DEV_ENABLED: '0'
           SIF_UC020B_SECRETARIA_DEV_ENABLED: '0'
           SIF_UC020B_INTAKE_DEV_ENABLED: '0'
+          SIF_UC020B_PROJECTION_DEV_ENABLED: '0'
         run: |
           set -euo pipefail
           php -v
@@ -75,6 +76,7 @@ jobs:
           test "$SIF_UC020B_WEB_STAGE_DEV_ENABLED" = 0
           test "$SIF_UC020B_SECRETARIA_DEV_ENABLED" = 0
           test "$SIF_UC020B_INTAKE_DEV_ENABLED" = 0
+          test "$SIF_UC020B_PROJECTION_DEV_ENABLED" = 0
 
       - name: Lint UC-020b executable entrypoints and source
         run: |
@@ -93,6 +95,12 @@ jobs:
             intranet/ajax/alumnes/requestSensitiveDiscountCase.php \
             sif/src/Service/SensitiveDiscountProjectionCoordinator.php \
             sif/src/Service/SensitiveDiscountAuthorizedProjectionAdapter.php \
+            sif/src/Service/SensitiveDiscountProjectionCaseAuthority.php \
+            sif/src/Service/SensitiveDiscountProjectionApplication.php \
+            sif/src/Service/SensitiveDiscountProjectionServiceFactory.php \
+            sif/src/Service/SensitiveDiscountProjectionWebConnection.php \
+            sif/config/uc020b-projection.php \
+            sif/public/api/discount-sensitive/projection.php \
             sif/src/Service/SensitiveDiscountWebProjectionWriter.php \
             sif/src/Service/SensitiveDiscountWebReceiptVerifier.php \
             sif/src/Service/SensitiveDiscountProjectionFinalizer.php \
@@ -134,14 +142,14 @@ jobs:
           php web/tests/uc107_mutex_raw_lookup_offline_test.php
           php web/tests/uc107_v2_master_key_blank_no_db_test.php
 
-      - name: Assert expected 35 distinct offline runner paths
+      - name: Assert expected 37 distinct offline runner paths
         run: |
           set -euo pipefail
           registered="$(php sif/tests/run-uc020b-offline-suite.php --list)"
           count="$(printf '%s\n' "$registered" | sed '/^$/d' | wc -l | tr -d ' ')"
           unique="$(printf '%s\n' "$registered" | sed '/^$/d' | sort -u | wc -l | tr -d ' ')"
-          test "$count" -eq 35
-          test "$unique" -eq 35
+          test "$count" -eq 37
+          test "$unique" -eq 37
 
       - name: Every UC-020b fakePDO and pure contract in its own process
         env:
@@ -152,6 +160,7 @@ jobs:
           SIF_UC020B_WEB_STAGE_DEV_ENABLED: '0'
           SIF_UC020B_SECRETARIA_DEV_ENABLED: '0'
           SIF_UC020B_INTAKE_DEV_ENABLED: '0'
+          SIF_UC020B_PROJECTION_DEV_ENABLED: '0'
         run: |
           set -euo pipefail
           php sif/tests/run-uc020b-offline-suite.php
