@@ -48,6 +48,7 @@ $tests = [
     'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php',
     'sif/tests/run-uc112-generic-bank-identity-owner-no-db.php',
     'sif/tests/run-uc112-generic-null-expiry-owner-no-db.php',
+    'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php',
 ];
 foreach ($tests as $test) {
     $checks[] = ['run ' . $test, [$test], $test];
