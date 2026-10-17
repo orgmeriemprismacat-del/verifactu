@@ -1,5 +1,10 @@
 # UC-112/44 · Congelació CURS: imports, pagador i àlies immutables abans del TPV
 
+> **RESULTAT VIGENT · 17/10/2026 (SUPERADA PER aquesta actualització la fotografia de 36 casos inferior):** el validador CURS incorpora també `payment.IDPAG` juntament amb `payment.idpag` com a camps opcionals que, si coexisteixen, han de coincidir amb l'`IDPAG` de la inscripció. Blobs exactes: `CourseIntentSnapshotValidator.php@dc6d5dd9e461c590d6e7907d9e4fce13f62f3a59`, runner `run-uc112-course-frozen-nondiscount-no-db.php@5369b37b4bb8a52cf2e8da8f3d90d0b586e829e9`. **PHP 8.4.24 EXECUTAT: 41/41 casos PASS i 10.100/10.100 cèntims PASS, exit 0.** Preparador comercial sense alteració posterior: **25/25 + 10.100/10.100 PASS**, exit 0, PDO sintètic sense consultes davant entrades denegades. **Node 22.16.0** sobre font exacta `uc112-pre-tpv-frozen-snapshot-contract.cjs@6f3d965ac5d13da1326fe1bb76a139cc8c549407`: `node --check` PASS i `--self-test` **5/5 PASS**. Evidència de SHA i stdout: [2026-10-17-native-41-25-and-node5-verified.json](../../05-proves-i-evidencies/UC-112/2026-10-17-native-41-25-and-node5-verified.json).
+>
+> **SUPERADA PER aquest resultat:** el recompte de 36/36, el blob de validador `1779d293...` i el Node anterior; se'n conserva l'històric. La suite global de **32 processos** i el Node `probe()` sobre checkout complet romanen **NO EXECUTATS**; les proves d'entorn, DB, banc, AEAT i hosting segueixen ajornades. **PR #1096 DRAFT, cap merge ni deploy; UC-115 PAUSADA / UC-112 global PARCIAL.**
+
+
 **Data:** 17/10/2026. **Estat:** canvis de codi implementats en PR #1096 **DRAFT, NO MERGED**; dos runners PHP natives **EXECUTATS i PASS** sobre classes completes i fitxers byte-idèntics a GitHub. La UC-112 global continua **PARCIAL / NO-GO d'entorn i places**.
 
 ## Governs i baselines
