@@ -28,9 +28,9 @@ namespace {
 
     class FakeStatement extends \PDOStatement {
         public array $args = [];
-        public function __construct(private FakePdo $parent, private bool $web = false) {}
+        public function __construct(private FakePdo $parent, private bool $web = false, private ?array $rows = null) {}
         public function execute(?array $params = null): bool { $this->args = $params ?? []; return true; }
-        public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->web ? $this->parent->enrollments : $this->parent->operations; }
+        public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array { return $this->rows ?? ($this->web ? $this->parent->enrollments : $this->parent->operations); }
     }
     class FakePdo extends \PDO {
         public bool $active = false;
@@ -38,11 +38,23 @@ namespace {
         public int $rolled = 0;
         public array $operations = [];
         public array $enrollments = [];
+        public array $schema = [];
+        public array $projection = [];
+        public array $acceptance = [];
         public function __construct() {}
         public function inTransaction(): bool { return $this->active; }
         public function beginTransaction(): bool { if ($this->active) throw new \LogicException('already active'); $this->active = true; ++$this->begun; return true; }
         public function rollBack(): bool { $this->active = false; ++$this->rolled; return true; }
         public function prepare(string $query, array $options = []): \PDOStatement|false {
+            if (str_contains($query, 'FROM information_schema.TABLES')) {
+                return new FakeStatement($this, false, $this->schema);
+            }
+            if (str_contains($query, 'FROM discount_documentary_projection')) {
+                return new FakeStatement($this, false, $this->projection);
+            }
+            if (str_contains($query, 'FROM discount_documentary_acceptance')) {
+                return new FakeStatement($this, false, $this->acceptance);
+            }
             if (str_contains($query, 'FROM inscripcions') && str_contains($query, 'FOR SHARE')) {
                 return new FakeStatement($this, true);
             }
@@ -69,6 +81,29 @@ namespace {
         $result = $guard->verify($sif,$web,['ID'=>42,'TIPUS_DESC'=>$type]);
         check($result['provenance']==='NOT_DOCUMENTARY','ordinary type '.$type);
         check($sif->rolled===1 && $web->begun===0,'no WEB transaction for regular type '.$type);
+    }
+    $sif = new FakePdo(); $web = new FakePdo();
+    $web->schema = [['TABLE_NAME'=>'discount_documentary_projection','ENGINE'=>'InnoDB'],
+        ['TABLE_NAME'=>'discount_documentary_acceptance','ENGINE'=>'InnoDB']];
+    check($guard->verify($sif,$web,['ID'=>42,'TIPUS_DESC'=>1])['provenance']==='NOT_DOCUMENTARY',
+        'AP without UC116 records remains ordinary');
+    check($web->begun===1 && $web->rolled===1,
+        'WEB documentary journal inspection never writes');
+    foreach (['projection','acceptance'] as $journal) {
+        $sif=new FakePdo(); $web=new FakePdo();
+        $web->schema=[['TABLE_NAME'=>'discount_documentary_projection','ENGINE'=>'InnoDB'],
+            ['TABLE_NAME'=>'discount_documentary_acceptance','ENGINE'=>'InnoDB']];
+        $web->{$journal}=[['ID_INSC'=>42]];
+        refused(fn()=> $guard->verify($sif,$web,['ID'=>42,'TIPUS_DESC'=>1]),409,
+            'orphaned UC116 WEB '.$journal.' blocks reclassified AP');
+        check($web->rolled===1 && $sif->rolled===1,'orphan journal cleanup '.$journal);
+    }
+    foreach ([1,2] as $schemaCount) {
+        $sif=new FakePdo(); $web=new FakePdo();
+        $web->schema=[['TABLE_NAME'=>'discount_documentary_projection','ENGINE'=>'MyISAM']];
+        if($schemaCount===2)$web->schema[]=['TABLE_NAME'=>'discount_documentary_acceptance','ENGINE'=>'InnoDB'];
+        refused(fn()=> $guard->verify($sif,$web,['ID'=>42,'TIPUS_DESC'=>0]),409,
+            'incomplete/nontransactional WEB documentary journal schema '.$schemaCount);
     }
     foreach ([5,6,7,8] as $type) {
         $sif = new FakePdo(); $web = new FakePdo();
