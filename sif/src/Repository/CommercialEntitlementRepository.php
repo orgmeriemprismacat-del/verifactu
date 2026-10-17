@@ -63,6 +63,21 @@ final class CommercialEntitlementRepository
 
         $current = trim((string) ($entitlement['HOLDER_PARTY_KEY'] ?? ''));
         if ($current === $canonicalPartyKey) {
+            // Reusing the same holder must prove the original CLAIM; a
+            // matching current holder alone is not idempotency evidence.
+            $event = $this->findEquivalentEvent(
+                $db,
+                (string) ($entitlement['UUID_ENTITLEMENT'] ?? ''),
+                'CLAIM',
+                $idempotencyKey
+            );
+            CommercialEntitlementReplayEvidence::assertClaimed(
+                $entitlement,
+                $event,
+                $codeHash,
+                $canonicalPartyKey,
+                $idempotencyKey
+            );
             return [
                 'holder_party_key' => $canonicalPartyKey,
                 'reused' => true,
