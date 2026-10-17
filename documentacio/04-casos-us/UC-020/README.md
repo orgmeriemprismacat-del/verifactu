@@ -11,6 +11,7 @@ Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`
 - [Fitxa funcional UC-020d vigent: UNIQUE/MEETING, ACUM0/1, privadesa, transacció UC107, errors, PAY/SIF i classificació de fitxers](uc-020d-fitxa-funcional-vigent-2026-10-17.md).
 - [UML UC-020d postmerge: casos d'ús, activitats, seqüències UNIQUE/ACUM1/PAY, classes, estats, ER i components](uc-020d-uml-integrat-main-2026-10-17.md).
 - [Test estàtic nou de traçabilitat del contracte i UML](../../../web/tests/uc020d_postmerge_documentation_contract_test.cjs) (no prova MySQL o HTTP).
+- [Evidència UC-020d: 56/56 PASS PHP natiu aïllat, Node --check i 48 comprovacions estàtiques](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-postmerge-offline-natiu.md), **NO** E2E.
 
 **SUPERADA PER A UC-020d:** la proposta històrica de fer el consum `USED/CONSUMED` del cupó després del callback bancari a `documentacio-pendent-validacio/07-uml-integrat/uc-020d-aplicar-codi-promocional.md`. El codi integrat registra el claim dins del COMMIT acadèmic WEB i no fa alliberament automàtic per Redsys KO. Es preserven sense modificacions la fitxa i els UML històrics.
 
