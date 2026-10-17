@@ -191,7 +191,13 @@ ok(preflight.includes('Only production executes the serialized legacy Moodle she
     'offline preflight knows legacy dependencies are conditional');
 ok(layoutTest.includes('modern_shell_auth') && layoutTest.includes('SHELL_TOP'),
     'byte-exact legacy layout source test reconstructs reviewed shell delta');
-ok(manifest.version===8
+ok(manifest.version===9
    && manifest.portal_public_files.includes('inc/Uc106StudentShellAuth.php'),
-    'channel manifest includes new standalone Moodle authorization adapter');
+    'channel manifest includes revised standalone Moodle authorization adapter');
+ok(manifest.runtime_campus_environment_boundary?.standalone_http?.method==='GET_ONLY'
+    && manifest.runtime_campus_environment_boundary.standalone_http.method_refusal_status===405,
+    'versioned runtime manifest records GET-only portal boundary');
+ok(manifest.runtime_campus_environment_boundary?.standalone_http?.moodle_principal_refusal_status===401
+    && manifest.runtime_campus_environment_boundary.standalone_http.unknown_environment_status===503,
+    'versioned runtime manifest distinguishes unauthorized principal vs unavailable service');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');
