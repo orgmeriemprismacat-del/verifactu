@@ -58,3 +58,7 @@ Evidència versionada: [PHP 8.4.24, 8 PASS/0 FAIL, SHA reals](../../05-proves-i-
 6. No confondre amb el bootstrap inicial de `WEB.fact_rels`: la migració inicial es va comunicar com a efectuada el 13/10, però les migracions d'historial de #930 encara no tenen execució autoritzada/acreditada.
 
 **RESULTAT:** IMPLEMENTAT EN BRANCA (mapping WEB i nou guard fiscal de lectura), PROVAT PARCIAL (8 PASS PHP aïllats), NO INTEGRAT / NO VERIFICAT END-TO-END / NO DESPLEGAT. **UC-044 global NO ACABADA / NO-GO.**
+
+## 7. Revalidació de concurrència de main al tancament d'aquesta continuació
+
+`main` ha avançat a `6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`, **2 commits més** que el tall inicial `569ab4a5`. La comparació directa identifica **una sola ruta modificada**: `documentacio/04-casos-us/UC-069/README.md`; no afecta fitxers, regles ni dependències executables UC-044. Aquest nou SHA es fixa per a la següent revisió; no s'ha fet cap rebase/merge en aquesta continuació. La decisió de mantenir #930 DRAFT i NO-GO es conserva.
