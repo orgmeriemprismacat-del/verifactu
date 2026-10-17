@@ -16,7 +16,7 @@ HEADER = ("header('Cache-Control: private, no-store, max-age=0');\n"
 # Audited additive UC106 shell delta: DEV/PRE/TEST authenticate with live Moodle
 # instead of relying on the full serialized legacy session, PROD stays legacy.
 ORIGINAL_SHELL_TOP = "require('../config.php');\n\nsession_start();\ninclude(\"inc/comprovarSessio.php\");\n\n// print_r($_SESSION);"
-SHELL_TOP = "// PROD retains the original Moodle/serialized-session shell. DEV/PRE/TEST\n// do not need the old session object or its unpromoted AJAX dependencies;\n// they only expose the authenticated same-origin UC106 payment navigation.\n$uc106ShellEnv = getenv('SIF_ENV');\n$configOk = false;\nif (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {\n    // The standalone course shell is read-only. A POST/PUT must not bootstrap\n    // Moodle or fall through to the historical serialized-session handler.\n    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {\n        http_response_code(405);\n        header('Allow: GET');\n    } else {\n        require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';\n        $configOk = Uc106StudentShellAuth::authenticated();\n    }\n} elseif ($uc106ShellEnv === 'production' || $uc106ShellEnv === false || $uc106ShellEnv === '') {\n    require __DIR__ . '/../config.php';\n\n    session_start();\n    include __DIR__ . '/inc/comprovarSessio.php';\n}\n// Unknown, padded or mis-cased environments fail closed without Moodle boot."
+SHELL_TOP = "// PROD retains the original Moodle/serialized-session shell. DEV/PRE/TEST\n// do not need the old session object or its unpromoted AJAX dependencies;\n// they only expose the authenticated same-origin UC106 payment navigation.\n$uc106ShellEnv = getenv('SIF_ENV');\n$configOk = false;\n$uc106ModernStatus = null;\nif (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {\n    // The standalone course shell is read-only. A POST/PUT must not bootstrap\n    // Moodle or fall through to the historical serialized-session handler.\n    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {\n        http_response_code(405);\n        header('Allow: GET');\n    } else {\n        require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';\n        $configOk = Uc106StudentShellAuth::authenticated($uc106ModernStatus);\n    }\n} elseif ($uc106ShellEnv === 'production' || $uc106ShellEnv === false || $uc106ShellEnv === '') {\n    require __DIR__ . '/../config.php';\n\n    session_start();\n    include __DIR__ . '/inc/comprovarSessio.php';\n}\n// Unknown, padded or mis-cased environments fail closed without Moodle boot.\n// A method violation on the standalone shell is not a login failure: return\n// the original 405 and do not redirect to Moodle as though authentication\n// could repair an unsupported request.\nif (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)\n    && http_response_code() === 405) {\n    header('Content-Type: text/plain; charset=utf-8');\n    exit('Mètode no permès.');\n}"
 CASES = [
     {
         "source": "original/intranet-alumne/meus-cursos.php",
@@ -87,6 +87,24 @@ with tempfile.TemporaryDirectory(prefix="uc106-layouts-") as folder:
             check(expected.count(ORIGINAL_SHELL_TOP) == 1,
                   "Original Moodle shell bootstrap anchor drift")
             expected = expected.replace(ORIGINAL_SHELL_TOP, SHELL_TOP, 1)
+            original_denied = 'if (!$configOk) {\n\t?>'
+            replacement_denied = '''if (!$configOk) {
+    // A missing private code root, wrong campus origin, disabled service or
+    // unknown SIF_ENV is not an authentication problem. Do not trap an
+    // enrolled student in repeated login attempts.
+    if ($uc106ShellEnv !== false && $uc106ShellEnv !== ''
+        && $uc106ShellEnv !== 'production' && $uc106ModernStatus !== 401) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('No es poden consultar els cursos. Contacta amb secretaria.');
+    }
+    if ($uc106ModernStatus === 401) {
+        http_response_code(401);
+    }
+\t?>'''
+            check(expected.count(original_denied) == 1,
+                  "Original denial handler anchor drift")
+            expected = expected.replace(original_denied, replacement_denied, 1)
         if case.get("legacy_host_guard"):
             original_else = "else {\n?>"
             check(expected.count(original_else) == 1,

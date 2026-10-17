@@ -97,6 +97,10 @@ RUN
             $method . ' exposes no payment navigation');
         $check(!str_contains($deniedHtml, 'legacy-session-loaded'),
             $method . ' cannot fall back to legacy session');
+        $check(str_contains($deniedHtml, 'Mètode no permès.'),
+            $method . ' gets a safe 405 response instead of a login redirect');
+        $check(!str_contains($deniedHtml, 'window.location.href = "/login"'),
+            $method . ' is not misreported as a login problem');
     }
     $prod=['SIF_ENV'=>'production',
         'PRISMA_CAMPUS_EXPECTED_ORIGIN'=>'https://campus.prisma.cat',
@@ -112,8 +116,21 @@ RUN
         'Unauthenticated PROD redirects');
     $check(!str_contains($html,'href="/intranet-alumnes/pagaments-cursos.php"'),
         'Unauthenticated PROD no payment navigation');
-    foreach ([['FIXTURE_AUTH'=>'0'],['FIXTURE_GUEST'=>'1'],['FIXTURE_SUSPENDED'=>'1'],
-        ['FIXTURE_ID'=>'0'],['FIXTURE_HTTP_HOST'=>'campus-pre.example.test'],
+    foreach ([['FIXTURE_AUTH'=>'0'],['FIXTURE_GUEST'=>'1'],
+              ['FIXTURE_SUSPENDED'=>'1'],['FIXTURE_ID'=>'0']] as $delta) {
+        $html=$render($delta);
+        $check(!str_contains($html,'href="/intranet-alumnes/pagaments-cursos.php"'),
+            'Denied Moodle student sees no payment navigation');
+        $check(str_contains($html,'<!-- fixture-status:401 -->'),
+            'Denied Moodle principal returns 401');
+        $check(str_contains($html,'window.location.href = "/login"'),
+            'Denied Moodle principal receives same-origin login route');
+        $check(!str_contains($html,'legacy-session-loaded'),
+            'Denied Moodle principal never falls back to legacy session');
+    }
+    // A missing root/config, host mismatch or cross-environment origin is
+    // service unavailable: a login redirect would trap legitimate students.
+    foreach ([['FIXTURE_HTTP_HOST'=>'campus-pre.example.test'],
         ['PRISMA_CAMPUS_CONFIG_FILE'=>"$tmp/absent.php"],
         ['PRISMA_COURSE_ACCESS_CODE_ROOT'=>"$tmp/absent"],
         ['PRISMA_COURSE_ACCESS_CODE_ROOT'=>$portal],
@@ -121,11 +138,15 @@ RUN
         as $delta) {
         $html=$render($delta);
         $check(!str_contains($html,'href="/intranet-alumnes/pagaments-cursos.php"'),
-            'Rejected student never gets payment navigation');
-        $check(str_contains($html,'window.location.href = "/login"'),
-            'Rejected student sees same-origin login route');
+            'Unavailable campus never presents a payment navigation');
+        $check(str_contains($html,'<!-- fixture-status:503 -->'),
+            'Unavailable campus returns 503, not 401');
+        $check(str_contains($html,'Contacta amb secretaria.'),
+            'Unavailable campus shows generic Secretary recovery');
+        $check(!str_contains($html,'window.location.href = "/login"'),
+            'Unavailable campus must not cause an endless login loop');
         $check(!str_contains($html,'legacy-session-loaded'),
-            'Non-production rejection never falls back to legacy session');
+            'Unavailable campus never loads legacy session');
     }
     foreach ([' production','production ','LOCAL','local','DEVELOPMENT'] as $unknown) {
         $html=$render(['SIF_ENV'=>$unknown]);
@@ -133,6 +154,11 @@ RUN
             'Unknown or padded SIF_ENV rejects course navigation');
         $check(!str_contains($html,'legacy-session-loaded'),
             'Unknown or padded SIF_ENV skips production legacy auth');
+        $check(str_contains($html,'<!-- fixture-status:503 -->'),
+            'Unknown or padded SIF_ENV returns service unavailable');
+        $check(str_contains($html,'Contacta amb secretaria.')
+            && !str_contains($html,'window.location.href = "/login"'),
+            'Unknown environment avoids misleading login fallback');
     }
     $html=$render(array_replace($prod,['SIF_ENV'=>'']));
     $check(str_contains($html,'legacy-session-loaded'),

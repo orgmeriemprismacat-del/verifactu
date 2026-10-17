@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 8,
+  "version": 9,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -89,7 +89,8 @@
     "UC106/22: native PHP 168/168 offline assertions and source-level CJS 83/83 V8 checks have passed; actions/hardware/real bindings not verified. No DDL, flag, secret or deploy.",
     "UC106/23: promoted precisely the seven CSS linked from meus-cursos.php, the @import dependency variables.css, and same-original sidebar.jpg. Only general.css rewrites a fixed production image URL to same-origin; no JS/endpoint promotion. GitHub code does not prove resources deployed.",
     "UC106/24: DEV/PRE/TEST Meu cursos entrance authenticates with the live CampusPaymentSession principal and private codeRoot, not legacy serialized Moodle objects/AJAX. PROD retains its old session and JS. Unknown SIF_ENV denies without bootstrap. Same-origin payment route and binding-controlled endpoint unchanged.",
-    "UC106/24: standalone shell is code in PR #1054 only; its access does not validate the physical database, installed Moodle permissions, host or acceptance. The legacy include/bootstrap requirements are production-only."
+    "UC106/24: standalone shell is code in PR #1054 only; its access does not validate the physical database, installed Moodle permissions, host or acceptance. The legacy include/bootstrap requirements are production-only.",
+    "UC106/26: standalone DEV/PRE/TEST shell is GET-only before Moodle bootstrap; 405 methods do not redirect to login, 401 denied principals may go to login, and 503 config/host/unknown environment directs to Secretaria without a misleading login loop. Code remains in draft #1054."
   ],
   "integrated_course_access": [
     {
@@ -187,7 +188,16 @@
     ],
     "no_new_configuration_variables": true,
     "native_test": "intranet-alumne/tests/uc106_campus_session_boundary_test.php",
-    "environment_verified": false
+    "environment_verified": false,
+    "standalone_http": {
+      "method": "GET_ONLY",
+      "method_refusal_status": 405,
+      "moodle_principal_refusal_status": 401,
+      "private_code_or_moodle_config_unavailable_status": 503,
+      "unknown_environment_status": 503,
+      "on_503": "GENERIC_SECRETARY_RECOVERY_NO_LOGIN_REDIRECT",
+      "implemented_in": "PR1054_ONLY_NOT_MAIN"
+    }
   },
   "private_preflight_scoped_secret_guard": {
     "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",
