@@ -110,6 +110,18 @@ $db = new mysqli(); $store = new BatchReceiptStore($db);
 $batch = Uc107EnrollmentBatchScope::begin($store, [$a,$b]);
 $batch->startReceipts($db, 'PACK', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', str_repeat('c',64));
 $check(count($db->attempts) === 2, 'durable claim for every component before allocation');
+$db->autocommitFlag=0;
+try {
+    $batch->recordIdpag(17);
+    throw new LogicException('batch recorded IDPAG under disabled autocommit');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_JOURNAL_REQUIRES_AUTOCOMMIT',
+        'batch component reservation rejects disabled autocommit');
+}
+$check(count(array_filter($db->attempts,
+    static fn(array $row): bool => $row['status']==='ID_RESERVED'))===0,
+    'no participant reservation partially written on autocommit failure');
+$db->autocommitFlag=1;
 $db->selectedDatabase='web_pre';
 try {
     $batch->recordIdpag(17);

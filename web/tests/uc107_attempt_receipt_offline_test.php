@@ -21,8 +21,17 @@ $request = ['dni'=>'X123A','codiCurs'=>'TEA','any'=>'2026','edicio'=>'10','reque
 $make = static fn(array $r) => new Uc107EnrollmentReceipt($db, 'web_dev', $identity, 'CURS', $r);
 $db->operationalJournalPresent = false;
 $expect(fn() => $make($request)->begin('synthetic-key'), 'UC107_JOURNAL_SCHEMA_REQUIRED');
+$expect(fn() => $make($request)->start(), 'UC107_JOURNAL_SCHEMA_REQUIRED');
 $check($db->writes === 0, 'missing UC106 operational journal refuses before durable UC107 claim');
 $db->operationalJournalPresent = true;
+// A direct start() cannot bypass the same durable context required by begin().
+$db->receiptEngine='MyISAM';
+$expect(fn() => $make($request)->start(), 'UC107_INNODB_REQUIRED');
+$db->receiptEngine='InnoDB';
+$db->autocommitFlag=0;
+$expect(fn() => $make($request)->start(), 'UC107_JOURNAL_REQUIRES_AUTOCOMMIT');
+$check($db->writes===0, 'direct STARTED claim forbidden without durable context');
+$db->autocommitFlag=1;
 $attempt = $make($request);
 // A logically scoped academic key must match DATABASE() on the actual
 // mysqli connection; a same-handle schema switch is not a valid request.
@@ -34,6 +43,10 @@ $check($db->writes === 0, 'wrong selected WEB database cannot claim STARTED');
 $db->selectedDatabase = 'web_dev';
 $check($attempt->begin('synthetic-key') === null && $db->writes === 0, 'inspection does not claim before price guards');
 $attempt->start();
+$db->autocommitFlag=0;
+$expect(fn() => $attempt->recordIdpag(17), 'UC107_JOURNAL_REQUIRES_AUTOCOMMIT');
+$check($db->writes===1, 'IDPAG checkpoint never attempted under disabled autocommit');
+$db->autocommitFlag=1;
 $attempt->recordIdpag(17);
 $expect(fn() => $make($request)->begin('synthetic-key'), 'UC107_ATTEMPT_REVIEW_REQUIRED');
 $check($db->writes === 2, 'uncertain attempt never reserves or sends again');

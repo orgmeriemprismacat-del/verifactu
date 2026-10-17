@@ -319,3 +319,39 @@ de web_dev a web_pre en `begin`, `start`, `recordIdpag`,
 sol lot; verificació de **zero writes** als camins rebutjats.
 **Proves preparades, NO EXECUTADES**, incloses les proves MySQL de
 sessions i els escenaris finals UC107-FIN-01..17.
+
+## Preflight durador també a l'API d'alta individual
+
+El guard d'InnoDB/autocommit de `begin()` era indispensable per
+detectar un esquema no transaccional, però el mètode públic
+`Uc107EnrollmentReceipt::start()` permetia, teòricament, una
+crida directa sense haver passat pel `begin()` previ dels tres
+writers existents. Això podia crear un `STARTED` amb
+`course_enrollment_attempt_journal` absent, motor MyISAM o
+`@@autocommit=0`. Els wrappers canònics ja criden `begin()`,
+però la seguretat ha de residir també en el servei compartit.
+
+`assertDurableJournalContext()` centralitza el mateix control de
+`DATABASE()`, `@@autocommit=1` i presència/motor InnoDB de les
+taules WEB i del journal UC106 quan és CURS/USOC/TALLER.
+Ara tant `begin()` com `start()` l'exigeixen **abans** de crear
+el claim. `recordIdpag()` exigeix `DATABASE()` concordant i
+`@@autocommit=1` just abans d'escriure l'estat `ID_RESERVED`:
+si un caller canviés el mode de transacció després del claim
+però abans del checkpoint, falla tancat, sense fingir que el
+`IDPAG` sobreviurà a un `ROLLBACK`. La via PACK/GRUP
+segueix exigint el `startBatch()` atòmic i els mateixos preflights.
+
+Regressions sintètiques preparades, **NO EXECUTADES**:
+`start()` individual sense `course_enrollment_attempt_journal`,
+amb MyISAM o autocommit OFF; `recordIdpag()` individual i de
+PACK/GRUP amb autocommit OFF, assegurant que no s'han modificat
+els estats de cap component. No s'han executat proves PHP/Node
+natives ni contra MySQL real.
+
+**Límit conscient:** `@@autocommit=1` només confirma la variable
+de sessió. No detecta necessàriament un `START TRANSACTION`
+explícit ja iniciat. Els escriptors actuals mantenen
+`STARTED/ID_RESERVED → BEGIN → INSERT+receipt → COMMIT`;
+el compliment físic d'aquest ordre, els permisos i el comportament
+del hosting s'han de provar a la suite final ajornada.
