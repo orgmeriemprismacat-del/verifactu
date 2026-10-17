@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+if(PHP_SAPI!=='cli'){http_response_code(404);exit(1);}
+$root=dirname(__DIR__);
+$page=@file_get_contents($root.'/validar-descomptes-sensibles.php');
+$handler=@file_get_contents($root.'/ajax/alumnes/manageSensitiveDiscountEvidence.php');
+if(!is_string($page)||!is_string($handler)){
+    fwrite(STDERR,'[FAIL] Secure UC020b secretary files missing'.PHP_EOL);exit(1);
+}
+$checks=[
+    'page gates DEV before HTML'=>strpos($page,'UC020bSecretaryEvidenceGate::assertEnabled()')<strpos($page,'<!doctype html>'),
+    'page revalidates credential session'=>str_contains($page,"require __DIR__.'/inc/comprovarSessio.php'"),
+    'page checks current preview role'=>str_contains($page,"::actor((bool)(\$configOk??false),'preview')"),
+    'page mints session CSRF'=>str_contains($page,"\$_SESSION['csrf_uc020b_evidence']=bin2hex(random_bytes(32))"),
+    'nonce CSP limits inline scripts'=>str_contains($page,'script-src \'nonce-$nonce\''),
+    'page connects same-origin only'=>str_contains($page,"connect-src 'self'"),
+    'page has no GET mutation'=>!str_contains($page,"method:'GET'"),
+    'page uses safe DOM textContent'=>str_contains($page,'output.textContent = message'),
+    'page never injects HTML'=>!str_contains($page,'.innerHTML'),
+    'page has no browser persistence'=>!str_contains($page,'localStorage')&&!str_contains($page,'sessionStorage'),
+    'download gated by preview hash'=>str_contains($page,"download.disabled=!previewHash||previewUuid!==uuid.value.trim().toLowerCase()"),
+    'content hash validated in browser'=>str_contains($page,"crypto.subtle.digest('SHA-256', buf)"),
+    'explicit review checkbox before decision'=>str_contains($page,'downloadedHash!==previewHash || !reviewed.checked'),
+    'download object URL revoked'=>str_contains($page,'URL.revokeObjectURL(url)'),
+    'handler forces attachment disposition'=>str_contains($handler,'Content-Disposition: attachment'),
+    'handler validates downloaded SHA'=>str_contains($handler,'hash_equals($hash,hash(\'sha256\',$bytes))'),
+    'preview required to decide'=>str_contains($page,'if(!previewHash || previewUuid!==uuid.value.trim().toLowerCase() || downloadedHash!==previewHash || !reviewed.checked)'),
+    'submit keeps one stable requestId'=>str_contains($page,'if(!submitRequestId)submitRequestId=crypto.randomUUID()'),
+    'resolve keeps one stable requestId'=>str_contains($page,'if(!resolveRequestId)resolveRequestId=crypto.randomUUID()'),
+    'no original filename sent'=>!str_contains($page,'payload.append(\'filename\''),
+    'handler checks feature gate'=>str_contains($handler,'UC020bSecretaryEvidenceGate::assertEnabled()'),
+    'handler checks POST'=>str_contains($handler,"\$_SERVER['REQUEST_METHOD']"),
+    'handler uses current session roles'=>str_contains($handler,'UC020bSecretaryEvidenceGate::actor'),
+    'handler checks CSRF'=>str_contains($handler,'UC020bSecretaryEvidenceGate::csrf'),
+    'handler signs via UC116 client'=>str_contains($handler,'SifInternalDiscountEvidenceClient'),
+    'handler strips private output'=>str_contains($handler,'UC020bSecretaryEvidenceGate::publicResult'),
+    'handler sends no private exception text'=>!str_contains($handler,'$e->getMessage()'),
+    'handler does not activate P05 legacy'=>!str_contains($handler,'Intranet.php'),
+];
+$pass=0;$fail=0;
+foreach($checks as $name=>$ok){if($ok){++$pass;echo '[PASS] '.$name.PHP_EOL;}else{++$fail;fwrite(STDERR,'[FAIL] '.$name.PHP_EOL);}}
+echo 'UC020b secretary page static: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
+exit($fail?1:0);

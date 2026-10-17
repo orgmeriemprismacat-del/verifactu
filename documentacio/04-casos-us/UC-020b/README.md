@@ -171,7 +171,7 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 
 ## 19. Bateria offline reproduïble (17/10/2026)
 
-`php sif/tests/run-uc020b-offline-suite.php` executa en processos aïllats els **17 runners de UC-020b**, sense BD real, SMTP, Redsys ni AEAT. Admet `--list` i `--only=...` per a diagnòstic sense ocultar runners absents. **Prova local d'aquesta passada: 4/4 runners disponibles PASS** (coordinador 37 casos i verificador WEB 49 casos); la suite dels 17 al checkout íntegre encara **NO EXECUTADA**. El codi no crea cap endpoint ni activa pagaments.
+`php sif/tests/run-uc020b-offline-suite.php` executa en processos aïllats els **19 runners de UC-020b**, sense BD real, SMTP, Redsys ni AEAT. Admet `--list` i `--only=...` per a diagnòstic sense ocultar runners absents. **Prova local d'aquesta passada: 6/6 runners disponibles PASS** (coordinador 37 casos i verificador WEB 49 casos); la suite dels 19 al checkout íntegre encara **NO EXECUTADA**. El codi no crea cap endpoint ni activa pagaments.
 
 
 ## 20. Contracte neutre de notificació posterior a DONE (17/10/2026)
@@ -184,3 +184,12 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 [Outbox post-DONE verificat](20-outbox-postdone-neutre-2026-10-17.md): nou servei que rellegeix operació, decisió, REVIEW/DONE, PRICE_PROJECTION/DONE, rebut WEB i correu vigent de WEB abans d'encolar el missatge neutre en la mateixa transacció SIF. Requereix permís actual per expedient i aprovació explícita de plantilla. Sense SMTP ni enllaç de pagament.
 
 **32/32 PASS** del servei amb PDO simulat i **37/37 PASS** del pla actualitzat (afegit hash opac del cas + hash de rebut per fer conflictius reintents de matrícula amb un altre cas). PHP 8.4.24 i 5 nous lints/fitxers verificats en aquesta passada. Bateria agregada: ara **17 runners**, dels quals **4/4 disponibles executats PASS** (total 155 casos sobre els quatre; els altres runners del checkout complet NO EXECUTATS). No es presumeix aprovació comercial del text ni activació de correus.
+
+
+## 21. Pantalla i adaptador de Secretaria per a prova sensible (17/10/2026)
+
+[Canal DEV d'evidència UC-020b](21-secretaria-documental-dev-2026-10-17.md): pantalla privada `intranet/validar-descomptes-sensibles.php`, controlador `intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php` i política `UC020bSecretaryEvidenceGate`. Sessió/credencials revalidades, CSRF, rols configurats explícitament per acció i HMAC al client UC-116 propietari de #972. `preview`, `submit`, `download` adjunt verificat i `resolve` manual vinculada al hash del document; el navegador mai no envia import, causa o rol.
+
+**NO ACTIU per defecte i DEV-only** (`SIF_UC020B_SECRETARIA_DEV_ENABLED` OFF; rols/grants sense valors per defecte). No comparteix la pantalla/codi USOC ni reobre el P05 llegat. El document descarregat es verifica amb SHA-256 al servidor i al navegador, i la decisió exigeix revisió explícita de la versió descarregada.
+
+**38 PASS** del gate PHP i **28 PASS** de comprovacions estàtiques de la pàgina, 5 lints PHP PASS. Suite offline de la branca: **19 runners registrats**, **6/6 disponibles PASS** (221 assercions); els 13 restants i les proves HTTP/hosting NO EXECUTATS. UC-020b continua PARCIAL fins a les dependències integrades, habilitació aprovada, productor d'operació, política funcional/fiscal i payment fence #996.
