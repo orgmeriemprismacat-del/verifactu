@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-17",
+  "scope": "UC-117 / UC-020c-d dependent runtime only",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha_reviewed": "0fe8a34a516c545f144fc0d2263bf378d7dc6a1d",
+  "merged_uc020cd_pr": 1097,
+  "merged_uc020cd_commit": "951ab95ad370c952e0da47983b0f9afeaa68876b",
+  "gift_owner_pr": 1092,
+  "gift_owner_sha_reviewed": "16bf31e96df7a24b9257b1f0948898784f842b73",
+  "consolidation_pr": 1113,
+  "consolidation_sha_reviewed": "dfb6c58cc2d6e69e79f951f3de895cffb7131018",
+  "competing_draft_pr": 1115,
+  "manifest": {
+    "main_blob": "caf3d91cea037bd3d143632e082a1e3c1b56b0ea",
+    "candidate_blob": "d99fb04e89699d2073e37bf78743af98c621c117",
+    "overlay_blob": "46192bdfbc3e90dd28e1ca6a67e72ae333dc620a",
+    "sif_files": 919,
+    "web_files": 124,
+    "web_runtime_files": 662,
+    "all_manifest_paths_present_in_candidate_git_tree": true,
+    "main_array_order_preserved": true,
+    "main_metadata_preserved": true,
+    "duplicates": 0,
+    "added_sif_files": [
+      "scripts/audit-uc117-entitlement-lifecycle.php",
+      "src/Domain/CommercialEntitlementReplayEvidence.php",
+      "src/Domain/GiftEntitlementTransitionGuard.php",
+      "src/Service/CommercialEntitlementLifecycleAudit.php"
+    ]
+  },
+  "preserved_merged_main_paths": [
+    {
+      "path": "web/inc/CourseRegistrationPromotionGuard.php",
+      "blob_sha": "dafb92f3216ce27de2c1fef523d5559caca3f7e6",
+      "state": "ja consolidat, main blob preservat al candidat #1113"
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "blob_sha": "433c953c896c786c361d2f935fe314741e26bb25",
+      "state": "ja consolidat, main blob preservat al candidat #1113"
+    },
+    {
+      "path": "web/tests/uc020cd_browser_quote_synthetic_test.cjs",
+      "blob_sha": "89e0ce90423533df3bb588e9d20e88d5fb1f8537",
+      "state": "ja consolidat, main blob preservat al candidat #1113"
+    },
+    {
+      "path": "web/tests/uc020cd_stacked_claim_mysqli_offline_test.php",
+      "blob_sha": "5212d42847c1f1828011eb7efef6ea490f372adf",
+      "state": "ja consolidat, main blob preservat al candidat #1113"
+    }
+  ],
+  "candidate_modified_paths": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "main_sha": "caf3d91cea037bd3d143632e082a1e3c1b56b0ea",
+      "candidate_sha": "d99fb04e89699d2073e37bf78743af98c621c117",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1113"
+    },
+    {
+      "path": "sif/src/Repository/CommercialEntitlementRepository.php",
+      "main_sha": "89741eb98c3ac42772ae2b216327f2d874304e96",
+      "candidate_sha": "1deeb4f6515f8a33443f79f66750e085686b5b4a",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/src/Service/GiftEnrollmentStager.php",
+      "main_sha": "dab64da8e39f2642aefa78f4c774841f139f0fba",
+      "candidate_sha": "bb770e60218e76ad4560a6183445a3debe7f768c",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/src/Service/GiftEntitlementIssuerService.php",
+      "main_sha": "8d8fc353af6fb03258af77d32f2c23b5388caf03",
+      "candidate_sha": "43a0ed6b58469c1e479f5084f8242f8f574dc4c3",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/src/Service/GiftRedemptionService.php",
+      "main_sha": "7b23317269398470a5cf314e111138d248f8f7fa",
+      "candidate_sha": "860f5bf7fb5a36fcc61546b7d57795df482cadd1",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/Integration/GiftEnrollmentStagerTest.php",
+      "main_sha": "9df47dc3feffb24e9195bdd67f2312333a22eb72",
+      "candidate_sha": "2241cae00fb355c20b3a72db0d8bd3299c3c88c9",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/Integration/GiftRedemptionConcurrencyTest.php",
+      "main_sha": "1cad95b977762447b3f0c67479fff26ac9e6fea8",
+      "candidate_sha": "e615f155424b341e46d1ff03e25e50d819626152",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/Integration/GiftRedemptionServiceTest.php",
+      "main_sha": "73a23af5cd32504055bdef38ef70ab9b4bf8f3a1",
+      "candidate_sha": "04213c7e1faf039ea488e96f735ea9398abf832a",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "web/inc/PersonalPromotionPreview.php",
+      "main_sha": "4920c1e78f6022916cca0e6afdea6553ae3a1a31",
+      "candidate_sha": "9716be157fc9d48aef69172344ab796a247d53e0",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "web/tests/uc117_personal_preview_endpoint_simulated_test.php",
+      "main_sha": "8733eeaa821dd6d973b9c2690df6334d0968f4a8",
+      "candidate_sha": "ad24971530b3597f5590254541741ab766567e13",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "web/tests/uc117_personal_promotion_preview_test.php",
+      "main_sha": "ba8a570812faac3139dfdcd49acaf700b8203920",
+      "candidate_sha": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+      "classification": "pendent de promocio a main / candidat diferent",
+      "owner": "#1092 via #1113"
+    }
+  ],
+  "candidate_added_paths": [
+    {
+      "path": "sif/config/uc117-pay-manifest-overlay.json",
+      "main_sha": null,
+      "candidate_sha": "46192bdfbc3e90dd28e1ca6a67e72ae333dc620a",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/scripts/audit-uc117-entitlement-lifecycle.php",
+      "main_sha": null,
+      "candidate_sha": "279b8525c7d9538f663ac59b2a7fc5cf55302813",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/scripts/compose-uc117-pay-manifest.cjs",
+      "main_sha": null,
+      "candidate_sha": "574e33c3978f09b6318e97f4779f990f1103ecc2",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/src/Domain/CommercialEntitlementReplayEvidence.php",
+      "main_sha": null,
+      "candidate_sha": "31794d45862d7d6f6cc5ad5e10ddd37f86387f8c",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/src/Domain/GiftEntitlementTransitionGuard.php",
+      "main_sha": null,
+      "candidate_sha": "8651eab1e05899b82a0d493e1b5fa251c1b1a53a",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/src/Service/CommercialEntitlementLifecycleAudit.php",
+      "main_sha": null,
+      "candidate_sha": "0872f1851ef425a323725bc8cc05ebb1d16f6e5d",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/Support/CanonicalGiftEventFixture.php",
+      "main_sha": null,
+      "candidate_sha": "92a923ab42fb9274ce38d6d2f55dd865a9c6e983",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-audit-cli-synthetic-test.php",
+      "main_sha": null,
+      "candidate_sha": "d841e7284840627de35aab573c934814ac952477",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-canonical-gift-fixture-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "208a7ec46b1a7b5d815d99b03368df8454618453",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "960b9d22dae9867c3eb7dcdc4181fc16bcecb945",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-claim-cas-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "7c0524f1bb59bb63682ed4870b8f671b17744c1d",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-cross-key-replay-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "a1d24d7045454aaf26e9a3bd7e12a5c440b41ea5",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-integration-mysql.php",
+      "main_sha": null,
+      "candidate_sha": "9caa88a4b083d8d2a690f2d08417e8f7ab04fd0b",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issue-preview-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "baefd63125b342e809c695c1f64c08147214e114",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issue-pure-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "39ad651b17e10d3fa65253eba8a0b85091b46bd8",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issue-replay-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "93945caf30776f0f038911bbd83a1fec08416a53",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-issuer-replay-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "627f8cb35f28be6eb1e76d0981751fb18944ac9b",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-mysql-gate-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "83e94d0bacb3332bb9da8bf3e952d2ad80cfbc62",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-reclaim-holder-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "e0d78c05c953bed3b25cf057c9302d5185de9e47",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-replay-evidence-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-replay-wiring-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "519ebf80169ff4bcf38f0a486168b9fe7ea06495",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-reservation-proof-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "5dca1208b55423391a53332267004df125c7e155",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-transition-guard-no-db.php",
+      "main_sha": null,
+      "candidate_sha": "98debaf0734bb3e1f85139b8f02a2627dd0135d2",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs",
+      "main_sha": null,
+      "candidate_sha": "5961c55686bd8b34c5a3bd9ac688b8c3fc5cc3d4",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/uc117_frozen_discount_offline_test.php",
+      "main_sha": null,
+      "candidate_sha": "f97d2f7d006d251f2285ec7c4e75c8ba882d23cc",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/uc117_gift_replay_wiring_contract.cjs",
+      "main_sha": null,
+      "candidate_sha": "910a13b7fe0c8dd14afcf7e8fede279422d5a613",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/uc117_gift_transition_wiring_contract.cjs",
+      "main_sha": null,
+      "candidate_sha": "a9990aa4cf878a09db3d09e8902896f8eaf6e2ef",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/uc117_offline_workflow_contract.cjs",
+      "main_sha": null,
+      "candidate_sha": "a5151a9d168f42d5f9b99f0465b9dc3c40ae9b5e",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    },
+    {
+      "path": "sif/tests/uc117_uc020cd_manifest_union_gate.cjs",
+      "main_sha": null,
+      "candidate_sha": "9cc4567223f8bc1f458f3932d6012315ec02e71d",
+      "classification": "nou en branca, pendent de promocio",
+      "owner": "#1092 via #1113"
+    }
+  ],
+  "source_comparison": {
+    "original/web/ajax/obtenirCodisPromo.php": "89a7788773248f5b717df682ee159339ef5ad26a",
+    "codi-drive/web-actual/ajax/obtenirCodisPromo.php": "89a7788773248f5b717df682ee159339ef5ad26a",
+    "original/web/ajax/obtenirDadesPromo.php": "be54e211f7f05af64d3de3232140925b7af00d61",
+    "codi-drive/web-actual/ajax/obtenirDadesPromo.php": "be54e211f7f05af64d3de3232140925b7af00d61",
+    "original/web/ajax/enviarInscripcio.php": "2c730d9193ff36b698d341e329a8f77273e3f089",
+    "codi-drive/web-actual/ajax/enviarInscripcio.php": "8bbb14c764ca4e576ef5da61812e7a3775a5c970"
+  },
+  "validation": {
+    "remote_git_tree_and_manifest_set": "PASS",
+    "runtime_php_node_native_execution": "NO EXECUTAT en aquest lot, no hi ha checkout accessible al runtime local",
+    "mysql_two_sessions_browser_smtp_redsys_fiscal_prep_prod": "NO EXECUTAT",
+    "github_actions_as_assert_evidence": "NO ACREDITAT"
+  },
+  "restrictions": "DRAFT, no merge, no DDL, no deploy, no FTP, no flags. Main #1097 already merged; competing #1115 retains outdated TYPE15 and ACUM0 behavior."
+}
