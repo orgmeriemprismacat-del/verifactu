@@ -137,4 +137,19 @@ require __DIR__ . '/intranet-alumne/meus-cursos.php';
     on = render(UC107_CONFIRMATION_RECOVERY_ENABLED="1")
     assert_ok("js/course-confirmation.js" in on, "UC107 browser navigation ON")
 
+    # Model a partial upload safely: missing helper must produce a 503 and
+    # not a PHP fatal, Moodle bootstrap, data leak or login redirect.
+    helper = inc / "Uc106StudentShellAuth.php"
+    parked = inc / "Uc106StudentShellAuth.off.php"
+    helper.rename(parked)
+    try:
+        missing = render()
+        assert_ok("<!--fixture-status:503-->" in missing, "missing helper generic 503")
+        assert_ok("<!--fixture-moodle-loaded:no-->" in missing, "missing helper no Moodle")
+        assert_ok("data-uc106-navigation" not in missing, "missing helper no payment link")
+        assert_ok("window.location.href" not in missing, "missing helper no login loop")
+        assert_ok("Contacta amb secretaria." in missing, "missing helper Secretary recovery")
+    finally:
+        parked.rename(helper)
+
 print(f"UC106 real canonical PHP shell, isolated dependencies: {checks} PASS / 0 FAIL")
