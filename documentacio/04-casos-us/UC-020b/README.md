@@ -1,5 +1,7 @@
 # UC-020b — Aplicar descompte sensible: auditoria i consolidació acotada
 
+> **Revalidació 17/10/2026 — dependències UC-019/UC-107 i writer WEB:** [Dossier 33, forward-port de main amb matriu exacta de SHA](33-forwardport-main-uc019-uc107-2026-10-17.md). La branca #973 ja incorpora selectivament els fitxers que hi faltaven, recupera les barreres USOC integrades a main i manté només dues addicions UC020b al writer; JS preservat com a main + 34 línies. **No** és un merge ni una declaració de funcionalitat completa.
+
 > **Revalidació 17/10/2026 — recuperació d'alta WEB pendent:** [Dossier 32, CLI DEV de conciliació del stage SIF](32-recovery-pending-web-sif-2026-10-17.md). Recuperador en PR #973: scan read-only i reintent manual opt-in amb el client HMAC existent, **33 proves FakePDO + 17 comprovacions CLI offline PASS** i cap activació. Els 31 runners agregats no s'han executat íntegrament. La fotografia de bootstrap defineix inscripcions com a MyISAM; el codi exigeix InnoDB i el motor efectiu de web_dev és **PENDENT D'INSPECCIÓ**.
 >
 > **SUPERADA PARCIALMENT la descripció inicial del P05 en aquest README:** a main, intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php és actualment una ruta segura **només USOC, amb gate DEV**, no un HTTP 503 incondicional. Continua **sense ser un executor dels tipus documentals 5–8**. La pantalla nova de Secretaria sensible es troba només en #973, desactivada per defecte i dependent d'UC-116.
