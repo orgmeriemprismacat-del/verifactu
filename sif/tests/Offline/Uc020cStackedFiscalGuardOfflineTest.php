@@ -136,6 +136,19 @@ try {
         $changed['discount']['components'][$index][$field]=$value;
         $reject(static fn()=>$verify($changed),$label);
     }
+    $relabel = $snapshot;
+    $relabel['inscription']['TIPUS_DESC'] = 0;
+    $relabel['discount']['origin'] = 'CODI_PROMO';
+    $reject(static fn() => $verify($relabel),
+        'stacked fingerprint cannot bypass temporal guard by relabeling type and origin');
+    $relabelNoMarker = $relabel;
+    unset($relabelNoMarker['discount']['stacked_composite_fingerprint']);
+    $reject(static fn() => $verify($relabelNoMarker),
+        'temporal component alone still requires original temporal source/type');
+    $generic = $relabelNoMarker;
+    $generic['discount']['components'][0]['origin'] = 'CODI_PROMO';
+    $verify($generic);
+    $assert(true, 'unrelated non-temporal component decision retains its own guard');
     foreach (['AMOUNT','FIXED'] as $mode) {
         $changed=$snapshot;
         $changed['discount']['components'][1]['mode']=$mode;
