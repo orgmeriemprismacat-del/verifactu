@@ -92,6 +92,12 @@ $malformedField = match (getenv('UC051_STAGE')) {
     default => null,
 };
 if ($malformedField !== null) $_POST[$malformedField] = ['synthetic'];
+if (getenv('UC051_STAGE') === 'oversize-parameters') {
+    $_POST['Ds_MerchantParameters'] = str_repeat('A', 16385);
+}
+if (getenv('UC051_STAGE') === 'oversize-signature') {
+    $_POST['Ds_Signature'] = str_repeat('B', 257);
+}
 if (getenv('UC051_STAGE') === 'missing-bootstrap') unlink(__DIR__ . '/src/autoload.php');
 if (getenv('UC051_STAGE') === 'missing-config') unlink(__DIR__ . '/config/sif.php');
 require __DIR__ . '/public/api/redsys/callback.php';
@@ -105,7 +111,9 @@ $cases = [
     ['lock', 500, 0, 0], ['journal', 500, 1, 0], ['service', 500, 1, 1],
     ['release', 500, 1, 1], ['signature', 422, 0, 0],
     ['signature-array', 422, 0, 0], ['parameters-array', 422, 0, 0],
-    ['version-array', 422, 0, 0], ['validation', 422, 1, 1],
+    ['version-array', 422, 0, 0],
+    ['oversize-parameters', 422, 0, 0], ['oversize-signature', 422, 0, 0],
+    ['validation', 422, 1, 1],
     ['method', 405, 0, 0], ['success', 200, 1, 1],
     ['response', 500, 1, 1], ['signature-no-response', 422, 0, 0],
 ];
@@ -130,6 +138,8 @@ try {
             422 => $body === ['ok' => false, 'error' => match ($stage) {
                 'signature', 'signature-no-response' => 'Invalid Redsys signature',
                 'signature-array', 'parameters-array', 'version-array' => 'Invalid Redsys signature envelope',
+                'oversize-parameters' => 'Invalid Redsys merchant parameters',
+                'oversize-signature' => 'Invalid Redsys signature',
                 default => 'Missing Redsys field amount',
             }],
             405 => is_array($result) && $result['body'] === '',
