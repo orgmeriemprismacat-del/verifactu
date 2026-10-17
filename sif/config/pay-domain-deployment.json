@@ -957,7 +957,13 @@
     "vendor/tfpdf/font/unifont/DejaVuSans.ttf",
     "vendor/tfpdf/font/unifont/DejaVu_LICENSE.txt",
     "vendor/tfpdf/font/unifont/ttfonts.php",
-    "vendor/tfpdf/tfpdf.php"
+    "vendor/tfpdf/tfpdf.php",
+    "src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+    "src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php",
+    "src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+    "src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+    "src/Service/InvoiceBeforePaymentProvinceInput.php",
+    "src/Service/InvoiceBeforePaymentRecipientInput.php"
   ],
   "webFiles": [
     ".htaccess",
