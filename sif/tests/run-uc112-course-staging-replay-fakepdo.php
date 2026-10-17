@@ -179,6 +179,34 @@ try {
         && $same['uuid_operation_line'] === $first['uuid_operation_line']);
     $check('replay does not insert more rows', $db->writes === 3);
 
+    // Independent consistency of PRICE and TAX snapshots matters on retry.
+    // An altered DB row or a partial migration must never become an
+    // equivalent/idempotently reusable commercial event.
+    $originalTax = $db->operations[$first['uuid_operation']]['TAX_SNAPSHOT_JSON'];
+    $db->operations[$first['uuid_operation']]['TAX_SNAPSHOT_JSON'] =
+        '{"regime":"TAXABLE","rate":"21.00","tax_amount":"4.20"}';
+    $reject('replay refuses a different frozen operation tax snapshot', 409,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $db->operations[$first['uuid_operation']]['TAX_SNAPSHOT_JSON'] = $originalTax;
+
+    $lineKey = $first['uuid_operation'] . '|1';
+    $originalLine = $db->lines[$lineKey];
+    foreach ([
+        'DESCRIPTION' => 'Unauthorized new course title',
+        'UNIT_PRICE' => '21.00',
+        'GROSS_AMOUNT' => '21.00',
+        'TAX_AMOUNT' => '4.20',
+        'TAX_REGIME' => 'STANDARD',
+        'EXEMPTION_OR_NON_SUBJECT_REASON' => 'E2',
+        'SNAPSHOT_JSON' => '{"contract_total":"200.00"}',
+    ] as $field => $forged) {
+        $db->lines[$lineKey][$field] = $forged;
+        $reject('replay rejects changed frozen line ' . $field, 409,
+            static fn () => $stage('20.00', '0.00', '50.00'));
+        $db->lines[$lineKey] = $originalLine;
+    }
+    $check('failed frozen tax/line replays do not create or update rows', $db->writes === 3);
+
     $reject('a replay cannot change the receipt for the same payment event', 409,
         static fn () => $stage('21.00', '0.00', '50.00'));
     $check('conflicting replay changes nothing', $db->writes === 3);
