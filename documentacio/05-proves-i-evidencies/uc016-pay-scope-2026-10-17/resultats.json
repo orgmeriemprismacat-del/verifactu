@@ -5,25 +5,29 @@
   "candidate_branch": "audit/uc016-main-money-regression-20261017",
   "source_blobs": {
     "web_group_scope": "e6d2b64587bf9433787bedf2b88166b7c12dfc17",
-    "web_checkout": "92a6ec2f88f6faa21777e81d24e43719a71cbe41",
+    "web_checkout": "4906a20b31e849eda7507e6c9bd524f4b8172f70",
     "fake_mysqli_runner": "8447ba9b955b54c2bb4b5b2e7c64bc938bda4e83",
     "pure_wiring_runner": "a4eeaa45e023d9730663f06c1d95527c6319bbf8",
     "rejected_request_runner": "eee0dbfcb84f1c54f90e4f332f71bd0665d4c473",
-    "workflow": "b27bcde30c9fba8be0c5a1c08afd3561a4423149",
+    "workflow": "f66592f749e88cb971235e79f8f78a4c1cfbdc08",
     "integration_checkout_boundary_test": "85c5c6204fa3d8cbac54fcd8335b5bfb0a7d706e",
     "readonly_legacy_diagnostic": "4c78b7d66e08a6ae51d5099cd3e1401404fa0f70",
     "origins_runtime_runner": "001ab9704125c9f1ce279d96d246566b7465f33d",
-    "origins_static_runner": "eb42e131c887ca0a8187a21310097abec5a5f630",
+    "origins_static_runner": "eeff54be4eecffb6df933a2a3e7ed4a2e189c7e0",
     "canonical_pay_urls": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
-    "canonical_redsys_gateway": "12565bec2cecaf9a24dc4341ff8e6c9d9cbc1908"
+    "canonical_redsys_gateway": "12565bec2cecaf9a24dc4341ff8e6c9d9cbc1908",
+    "web_group_return_context": "951e2b61a4097db9677fd8ffa6149c3f3e5458aa",
+    "group_origin_runtime_runner": "31b2da764bcbbb9b0d00c68b597f744761ac702c",
+    "release_builder_main": "9bc90248eafdaf322ee1266475c02448dead046c",
+    "release_dependencies_main": "7ef852d19c981e2e16c3818de5559513c7fc1fb7"
   },
   "executed": {
-    "php -n -l four local exact-blob PHP files": "PASS 4 / FAIL 0; GroupBillingScopeReader + 3 test runners; all blobs verified with git hash-object",
-    "php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 124 / FAIL 0; PHP 8.4.24, exact GitHub reader and test blobs, synthetic mysqli, no server/database/network",
-    "php -n web/tests/uc016_group_origin_preflight_no_db.php": "PASS 18 / FAIL 0; PHP 8.4.24, actual PrismaPayUrls and CourseRedsysGatewayGuard exact GitHub blobs, no network",
-    "php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php on canonical initial checkout prefix": "PASS 21 / FAIL 0; subprocesses of exact initial guards, not the full checkout page, no MySQL extension",
-    "static source checks against entire GitHub checkout": "PASS 16 / FAIL 0; V8 read-only assertions confirming origin/gateway inside one try before both SIF intents and exact group response echo",
-    "historical fake mysqli baseline": "PASS 83 / FAIL 0 (SUPERADA PER 124), see previous_reproduction"
+    "php -n -l five local PHP scripts and classes": "PASS / 0 syntax errors; GroupBillingScopeReader, PayGroupReturnContext, three corresponding offline PHP test runners (also lint negative runner)",
+    "php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 124 / FAIL 0; PHP 8.4.24, exact git blobs, synthetic mysqli only",
+    "php -n web/tests/uc016_group_origin_preflight_no_db.php": "PASS 18 / FAIL 0; PHP 8.4.24, exact git blobs for real URL and Redsys gateway policies",
+    "php -n web/tests/uc016_group_same_origin_preflight_no_db.php": "PASS 14 / FAIL 0; PHP 8.4.24, exact git blobs, no PHP session opened or network requests",
+    "php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php against canonical initial prefix": "PASS 21 / FAIL 0; exact initial guards / helpers, not complete checkout PHP",
+    "Read-only static invariants on full GitHub source": "PASS 18 / FAIL 0; checks origin prior to SIF, host/origin rechecked in remember, explicit PAY private packaging, no V1 fallback"
   },
   "previous_reproduction": {
     "fake_mysql_exception_before_early_try": "PASS 14 / FAIL 1 (leaked cursor on execute), fixed",
@@ -34,22 +38,22 @@
     "grouped_preflight_candidate": "PASS 46 / FAIL 0 (SUPERADA PER 53/53 after additional failure coverage)",
     "current_group_scope_fake_mysqli": "PASS 53 / FAIL 0",
     "previous_reader_and_type_preflight": "PASS 53 / FAIL 0 (SUPERADA PER latest 67 PASS)",
-    "latest_pure_and_fake_mysqli": "PASS 124 / FAIL 0 (supersedes 83/83)",
+    "latest_pure_and_fake_mysqli": "PASS 124 / FAIL 0",
     "previous_group_scope_fake_mysqli": "PASS 67 / FAIL 0 (historical before typed HTTP fields)"
   },
   "not_executed": [
-    "Full php -l of web/pagina_efectuar_pagament_grup_automatic.php (complete candidate PHP source not locally mounted)",
-    "Full versioned web/tests/uc016_group_scope_boundary_no_db.php against full checkout",
-    "Full versioned web/tests/uc016_group_checkout_rejected_requests_no_db.php against full checkout (only 21 early guards run)",
-    "Node web/tests/uc016_group_origin_wiring_no_db.cjs against locally complete page (16/16 structural assertions performed on GitHub source instead)",
-    "Native SIF checkout integration tests and full GitHub CI workflow (GitHub runners steps=[] so no application tests credited)",
-    "MySQL 8 transactions, workers, callbacks, retries, idempotent financial allocations",
-    "Redsys TEST HTTPS callbacks and browser flow, SMTP, PDF/QR, AEAT, PAY-DEV/PRE/PROD or flags",
-    "WEB read-only SQL diagnostics (file prepared and reviewed, NOT executed)",
-    "PAY release builder --require-complete, FTP/deployment/migration"
+    "Full php -l on complete candidate web/pagina_efectuar_pagament_grup_automatic.php",
+    "Full web/tests/uc016_group_scope_boundary_no_db.php on complete page source",
+    "Full web/tests/uc016_group_checkout_rejected_requests_no_db.php against complete page (21 early-guard tests only on locally mounted prefix)",
+    "Node web/tests/uc016_group_origin_wiring_no_db.cjs natively against full page (18 source assertions independently evaluated from GitHub)",
+    "Native SIF integration suite, GitHub Actions steps (previous runs steps=[]), PAY builder --require-complete",
+    "Real MySQL8 transactions, queue locks, two workers, replay, ledger allocation and SIF callbacks",
+    "Redsys TEST real HTTP, browser, SMTP, PDF/QR, AEAT, PAY-DEV/WEB-DEV/PRE/PROD",
+    "Read-only WEB legacy diagnostic SELECTs; no database queried",
+    "Merge, deployment, FTP, migration, activation of flags, real payments or emails"
   ],
   "release_manifest_review": "Existing pay-domain-deployment.json declares group checkout as webFiles and GroupBillingScopeReader as webRuntimeFiles. No manifest edit.",
-  "state": "UC016_WEB_PAY_FIXES_IMPLEMENTED_AND_OFFLINE_PARTIALLY_TESTED; GLOBAL_UC016_INCOMPLETE; NO_GO_PRE_PROD",
+  "state": "UC016_WEB_PAY_RUNTIME_CODE_CANDIDATE_TESTED_OFFLINE; UC016_GLOBAL_NOT_COMPLETE; NO_GO_PRE_PROD",
   "prohibited_actions_not_performed": [
     "merge",
     "deployment",
@@ -82,12 +86,14 @@
     "diagnostics": "web/database/diagnostics/UC016_GROUP_CHECKOUT_PREFLIGHT_READ_ONLY.sql has 3 SELECT-only queries for per-member overpayment, mixed/oversized group and 0/>1 responsible rows. File published, NOT executed.",
     "signed_intent_echo": "GroupBillingScopeReader::groupIntentEchoMatches validates exact IDPAG int or canonical string; rejects bool, float, array, leading zeros, amount/currency/status/terminal mismatch, malformed order, missing UUID before bank form.",
     "origin_startup": "Required nonempty signed PAY callback URL, verified correct PAY origin, WEB asset base, Redsys gateway all resolved inside a guarded try/catch before any SIF intent; HTML uses cached WEB base. No WEB-TEST host is invented; rejected early.",
-    "negative_request_regressions": "Versioned isolated negative request runner expanded from 17 to 21 cases, with valid default callback so malformed IDPAG checks still reach the corresponding denial."
+    "negative_request_regressions": "Versioned isolated negative request runner expanded from 17 to 21 cases, with valid default callback so malformed IDPAG checks still reach the corresponding denial.",
+    "origin_before_intent": "PayGroupReturnContext::assertSameOriginPost checks HTTP_HOST, HTTP_ORIGIN, REQUEST_METHOD and HTTP_SEC_FETCH_SITE before any GRUP SIF intent; remember calls it again before storing read-only selector.",
+    "release_composition": "PayGroupReturnContext.php is intentionally absent from generic webRuntimeFiles manifest: build-pay-dev-overlay.cjs explicitly lists it in groupReturnFiles and copies it to private PAY checkout root; pay-web-dependencies.json declares it."
   },
   "harness_sanity_check": {
-    "label": "The 21 negative child-process requests were run against a locally mounted prefix of web/pagina_efectuar_pagament_grup_automatic.php and byte-identical helper classes.",
-    "result": "PASS 21 / FAIL 0 / PHP -n; GET/HEAD, missing/invalid IDPAG, merchant key missing, callback missing, callback wrong environment, WEB-TEST unavailable, wrong Redsys gateway",
-    "scope": "Only early-denial paths, no DB, actual signed SIF intent, full bank-form HTML, browser or network. It is NOT a complete page run.",
+    "label": "21 negative requests against the locally mounted canonical *prefix* with exact URL/gateway helpers",
+    "result": "PASS 21 / FAIL 0, PHP -n",
+    "scope": "GET/HEAD, invalid IDPAG, missing merchant key, missing/foreign callback, unavailable WEB TEST host, wrong Redsys environment. Full renderer and SIF not exercised.",
     "application_end_to_end": "NO EXECUTAT"
   },
   "revalidated_main_sha": "489c2bcff4a1dae1b95c369c171e817f199a1142",
