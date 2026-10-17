@@ -20,8 +20,15 @@ if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
         // rather than executing a missing require_once (fatal PHP error).
         $uc106AuthHelper = __DIR__ . '/inc/Uc106StudentShellAuth.php';
         if (is_file($uc106AuthHelper) && is_readable($uc106AuthHelper)) {
-            require_once $uc106AuthHelper;
-            $configOk = Uc106StudentShellAuth::authenticated($uc106ModernStatus);
+            try {
+                require_once $uc106AuthHelper;
+                $configOk = Uc106StudentShellAuth::authenticated($uc106ModernStatus);
+            } catch (Throwable $error) {
+                // A damaged PHP helper must not disclose parser/runtime errors
+                // or turn a broken deployment into a login loop.
+                $configOk = false;
+                $uc106ModernStatus = 503;
+            }
         } else {
             $uc106ModernStatus = 503;
         }
