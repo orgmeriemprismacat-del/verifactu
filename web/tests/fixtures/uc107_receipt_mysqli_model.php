@@ -5,6 +5,8 @@ class mysqli
 {
     public array $attempts = [];
     public array $enrollments = [];
+    /** GET_LOCK academic ownership on this synthetic physical session. */
+    public array $ownedLocks = [];
     public int $writes = 0;
     public bool $operationalJournalPresent = true;
     /** Selected schema of the synthetic physical mysqli session. */
@@ -27,6 +29,9 @@ class mysqli_stmt
     {
         $p = $this->params; $s = $this->sql;
         if ($s === 'SELECT DATABASE()') $this->result = [[$this->db->selectedDatabase]];
+        elseif (str_contains($s, 'IS_USED_LOCK(')) {
+            $this->result = [[isset($this->db->ownedLocks[$p[0] ?? '']) ? 1 : 0]];
+        }
         elseif (str_contains($s, '@@autocommit')) $this->result = [[$this->db->autocommitFlag]];
         elseif (str_contains($s, 'information_schema')) {
             $this->result = [];

@@ -58,6 +58,7 @@ final class Uc107EnrollmentReceipt
     public function begin(string $encryptionKey): ?string
     {
         $this->assertDurableJournalContext();
+        $this->assertAcademicMutexOwned();
         $individual = in_array($this->channel, ['CURS', 'USOC', 'TALLER'], true);
         $existing = $this->rows(
             'SELECT ACADEMIC_KEY,PAYLOAD_HASH,CHANNEL,STATUS,IDPAG,ID_INSC,RETURN_TOKEN ' .
@@ -104,9 +105,11 @@ final class Uc107EnrollmentReceipt
             }
             if ($attempt['status'] === 'COMMITTED' && is_string($attempt['token']) && $attempt['token'] !== '') {
                 self::assertReceiptToken($attempt['token'], $this->enrollmentId, $encryptionKey, $this->channel);
+                $this->assertAcademicMutexOwned();
                 return $attempt['token'];
             }
             // Crash after durable enrollment but before receipt acknowledgement.
+            $this->assertAcademicMutexOwned();
             $token = self::confirmationToken($this->enrollmentId, $encryptionKey, $this->channel);
             $this->saveReceipt($idpag, $this->enrollmentId, $token);
             return $token;
@@ -199,6 +202,7 @@ final class Uc107EnrollmentReceipt
     public function assertStartAllowed(): void
     {
         $this->assertSelectedDatabase();
+        $this->assertAcademicMutexOwned();
         if ($this->matching(null) !== []) {
             throw new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT');
         }
@@ -213,6 +217,7 @@ final class Uc107EnrollmentReceipt
     public function recordIdpag(int $idpag): void
     {
         $this->assertSelectedDatabase();
+        $this->assertAcademicMutexOwned();
         // This checkpoint MUST be durable before SMTP and business BEGIN.
         // A switched-off autocommit here would let rollback erase IDPAG proof.
         $this->assertAutocommit();
@@ -228,6 +233,7 @@ final class Uc107EnrollmentReceipt
     public function complete(int $idpag, int $id, string $encryptionKey): string
     {
         $this->assertSelectedDatabase();
+        $this->assertAcademicMutexOwned();
         if (!in_array($this->channel, ['CURS','USOC','TALLER'], true)) {
             throw new RuntimeException('UC107_BATCH_COMPONENT_TOKEN_FORBIDDEN');
         }
@@ -245,6 +251,7 @@ final class Uc107EnrollmentReceipt
     public function completeComponent(int $idpag, int $id): void
     {
         $this->assertSelectedDatabase();
+        $this->assertAcademicMutexOwned();
         if (!in_array($this->channel, ['PACK','GRUP'], true)) {
             throw new RuntimeException('UC107_INDIVIDUAL_RECEIPT_REQUIRES_TOKEN');
         }
@@ -355,6 +362,24 @@ final class Uc107EnrollmentReceipt
         $rows = $this->rows('SELECT @@autocommit', '', [], ['enabled']);
         if (count($rows) !== 1 || (int) ($rows[0]['enabled'] ?? 0) !== 1) {
             throw new RuntimeException('UC107_JOURNAL_REQUIRES_AUTOCOMMIT');
+        }
+    }
+
+    /**
+     * A correct schema name is not proof that THIS mysqli session owns
+     * the GET_LOCK protecting the academic key. Callers must use the UC107
+     * WriteScope/BatchScope, and a lost/foreign lock must fail closed before
+     * any STARTED/ID_RESERVED/COMMITTED journal mutation or V2 replay.
+     * This is the identical server-side proof used by the mutex store.
+     */
+    private function assertAcademicMutexOwned(): void
+    {
+        $rows = $this->rows(
+            'SELECT COALESCE(IS_USED_LOCK(?), 0) = CONNECTION_ID()',
+            's', [$this->academicKey], ['owned']
+        );
+        if (count($rows) !== 1 || (int) ($rows[0]['owned'] ?? 0) !== 1) {
+            throw new RuntimeException('UC107_LOCK_OWNERSHIP_LOST');
         }
     }
 
