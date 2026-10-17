@@ -7,6 +7,7 @@ on:
       - 'web/inc/Uc106VerifiedCampusAccess.php'
       - 'web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql'
       - 'web/database/diagnostics/UC106_VERIFIED_BINDING_PREFLIGHT_READ_ONLY.sql'
+      - 'web/database/diagnostics/UC106_LEGACY_ACCOUNT_COLLISIONS_READ_ONLY.sql'
       - 'web/tests/uc106_verified_binding_contract_test.cjs'
       - '.github/workflows/uc106-verified-campus-binding-no-db.yml'
   workflow_dispatch:
@@ -28,6 +29,7 @@ jobs:
           php -l intranet-alumne/tests/uc106_campus_session_boundary_test.php
           php -l intranet-alumne/pagaments-cursos.php
           php -l intranet-alumne/ajax/cursos/obtenirUrlPagament.php
+          php -l intranet-alumne/ajax/cursos/contextPagament.php
           php -l intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php
           php -l intranet-alumne/tests/Support/PortalDatabaseFixture.php
           php -l intranet-alumne/tests/course_payment_verified_binding_test.php
@@ -48,6 +50,10 @@ jobs:
         run: php -n intranet-alumne/tests/course_payment_verified_binding_test.php
       - name: Actual isolated portal endpoint/page regression
         run: php intranet-alumne/tests/course_payment_runtime_test.php
+      - name: Three UC106 actual portal endpoints with synthetic private roots
+        run: python3 intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py
+      - name: Contract: method guards and private code must precede PHP bootstrap
+        run: node intranet-alumne/tests/uc106_portal_entrypoint_private_root_contract_test.cjs
       - name: Read-only campus configuration policy regression (no hosting)
         run: php -n intranet-alumne/tests/uc106_runtime_preflight_test.php
       - name: Real filesystem CLI configuration check (isolated tree)

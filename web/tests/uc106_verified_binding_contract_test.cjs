@@ -130,8 +130,8 @@ ok(sessionBoundaryTest.includes("Invalid campus origin is rejected before Moodle
     'native PHP test covers hostile URL components');
 ok(preflight.includes("trim($portalSecret) !== ''"), 'private release preflight refuses whitespace-only UC107 scoped HMAC');
 ok(preflightTest.includes('UC107 all-whitespace HMAC must not pass'), 'synthetic PHP regression covers the scoped-key guard');
-ok(manifest.legacy_style_assets?.status==='PROMOTED_SELECTIVELY_IN_PR1054_NOT_IN_MAIN_NOT_DEPLOYED',
-    'asset set is candidate code and not a hosting deployment claim');
+ok(manifest.legacy_style_assets?.status==='PROMOTED_TO_MAIN_BY_PR1054_NOT_DEPLOYED',
+    'reviewed CSS/JPEG are integrated code but not physically deployed');
 ok(manifest.portal_public_files.includes('css/variables.css')
    && manifest.portal_public_files.includes('img/sidebar.jpg'),
     'release inventory includes imported CSS variables and sidebar image');
@@ -203,7 +203,7 @@ ok(preflight.includes('Only production executes the serialized legacy Moodle she
     'offline preflight knows legacy dependencies are conditional');
 ok(layoutTest.includes('modern_shell_auth') && layoutTest.includes('SHELL_TOP'),
     'byte-exact legacy layout source test reconstructs reviewed shell delta');
-ok(manifest.version===9
+ok(manifest.version===10
    && manifest.portal_public_files.includes('inc/Uc106StudentShellAuth.php'),
     'channel manifest includes revised standalone Moodle authorization adapter');
 ok(manifest.runtime_campus_environment_boundary?.standalone_http?.method==='GET_ONLY'
@@ -212,4 +212,10 @@ ok(manifest.runtime_campus_environment_boundary?.standalone_http?.method==='GET_
 ok(manifest.runtime_campus_environment_boundary?.standalone_http?.moodle_principal_refusal_status===401
     && manifest.runtime_campus_environment_boundary.standalone_http.unknown_environment_status===503,
     'versioned runtime manifest distinguishes unauthorized principal vs unavailable service');
+ok(manifest.runtime_campus_environment_boundary.status==='IN_MAIN_PR1054_NOT_DEPLOYED'
+    && manifest.runtime_campus_environment_boundary.standalone_http.implemented_in==='IN_MAIN_PR1082_NOT_DEPLOYED',
+    'historical UC106 merges are reflected without claiming deployment');
+ok(manifest.portal_entrypoint_private_boundary?.files?.length===3
+    && manifest.portal_entrypoint_private_boundary.runtime_host_verified===false,
+    'three new endpoint guards still need hosting verification');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');

@@ -4,11 +4,25 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
-require_once __DIR__ . '/inc/CampusPaymentSession.php';
 try {
+    // Reject unsupported requests before any private dependency or Moodle
+    // bootstrap can run. This page is read-only.
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
+    }
+    $sessionHelper = __DIR__ . '/inc/CampusPaymentSession.php';
+    if (!is_file($sessionHelper) || !is_readable($sessionHelper)) {
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+    }
+    require_once $sessionHelper;
     $configuredRoot = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
     $codeRoot = is_string($configuredRoot) ? realpath($configuredRoot) : false;
-    if ($codeRoot === false || !str_starts_with($codeRoot, '/')) {
+    $portalRoot = realpath(__DIR__);
+    if ($codeRoot === false || !str_starts_with($codeRoot, '/')
+        || $portalRoot === false || $codeRoot === $portalRoot
+        || str_starts_with($codeRoot, $portalRoot . '/')) {
+        // realpath also resolves symlinks pointing into the public portal.
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
@@ -19,10 +33,6 @@ try {
         }
     }
     require_once $codeRoot . '/inc/Uc106VerifiedCampusAccess.php';
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
-        header('Allow: GET');
-        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
-    }
     $principal = CampusPaymentSession::principal();
     // Moodle CSRF is required only for the new recovery action. If unavailable,
     // retain the existing payment page without offering an unsafe fallback.
