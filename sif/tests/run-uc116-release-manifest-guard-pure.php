@@ -5,15 +5,15 @@ use Prisma\Sif\Service\Uc116ReleaseManifestGuard as G;
 $passes=0;
 function ok(bool $x,string $label):void{global $passes;if(!$x)throw new RuntimeException('FAIL '.$label);$passes++;}
 $all=G::REQUIRED;
-ok(count($all)===35 && count($all)===count(array_unique($all)),'35 distinct candidate SIF paths');
+ok(count($all)===36 && count($all)===count(array_unique($all)),'36 distinct candidate SIF paths');
 $r=G::inspect(['sifFiles'=>$all],fn(string $s):bool=>true);
-ok($r['ok'] && $r['required_count']===35,'all included and present');
+ok($r['ok'] && $r['required_count']===36,'all included and present');
 $r=G::inspect(['sifFiles'=>array_slice($all,2)],fn(string $s):bool=>true);
 ok(!$r['ok'] && count($r['missing_manifest'])===2,'missing manifest paths fail');
 $r=G::inspect(['sifFiles'=>$all],fn(string $s):bool=>!str_contains($s,'IntegrityInspector'));
 ok(!$r['ok'] && count($r['missing_sources'])===1,'branch missing source fails');
 $r=G::inspect(['sifFiles'=>[]],fn(string $s):bool=>false);
-ok(!$r['ok'] && count($r['missing_manifest'])===35 && count($r['missing_sources'])===35,'empty release fail closed');
+ok(!$r['ok'] && count($r['missing_manifest'])===36 && count($r['missing_sources'])===36,'empty release fail closed');
 foreach([['sifFiles'=>['x','x']],['sifFiles'=>'malformed'],['sifFiles'=>[null]]] as $invalid){
     try{G::inspect($invalid,fn(string $s):bool=>true);throw new RuntimeException('accepted bad manifest');}
     catch(InvalidArgumentException){ok(true,'bad manifest rejected');}
