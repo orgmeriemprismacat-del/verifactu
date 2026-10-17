@@ -79,7 +79,7 @@ final class SensitiveDiscountProjectionApplication
             // rule snapshot, subject key or documentary category is serialized.
             return [
                 'uuid_validation' => $validation,
-                'status' => 'WAITING_RECONFIRMATION',
+                'status' => 'QUOTE_PREVIEW',
                 'decision' => $proposal['decision'],
                 'proposed_net' => $proposal['proposed_net'],
                 'new_discount_type' => $proposal['new_discount_type'],
