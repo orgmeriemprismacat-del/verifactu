@@ -62,6 +62,10 @@ const groupIntent = sourceFile('sif/src/Service/RedsysGroupPaymentIntentService.
 const groupConfirmation = sourceFile('sif/src/Service/GroupBillingConfirmationPolicy.php');
 const groupReturn = sourceFile('web/inc/PayGroupReturnContext.php');
 const groupScope = sourceFile('web/inc/GroupBillingScopeReader.php');
+const groupAjax = sourceFile('web/ajax/consultar_estat_pagament_grup.php');
+const groupStatusClient = sourceFile('web/inc/PayGroupStatusClient.php');
+const groupStatusApi = sourceFile('sif/public/api/redsys/group-status.php');
+const groupStatusService = sourceFile('sif/src/Service/RedsysGroupPaymentStatusService.php');
 const packConfirmation = sourceFile('sif/src/Service/PackBillingConfirmationPolicy.php');
 const historical = sourceFile('web/realitzaPagamentGrupAutomatic.php');
 
@@ -121,6 +125,18 @@ yes(groupReturn.includes("($entry['uuid_intent'] ?? null)") &&
   'GRUP old return session without SIF UUID is rejected');
 yes(groupScope.includes("preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuid)"),
   'signed SIF GRUP intent UUID has canonical shape before bank redirect');
+yes(groupAjax.includes("$identity['uuid_intent']") &&
+    groupAjax.includes('PayGroupStatusClient())->read('),
+  'private GRUP return propagates immutable SIF UUID from session');
+yes(groupStatusClient.includes("$request['uuid_intent'] = strtolower($uuidIntent)") &&
+    groupStatusClient.includes("GROUP_STATUS_IDENTITY_INVALID"),
+  'signed PAY status transport includes canonical immutable UUID');
+yes(groupStatusApi.includes("['ds_order', 'idpag', 'uuid_intent']") &&
+    groupStatusApi.includes('$intentUuid'),
+  'SIF group-status HMAC endpoint accepts typed UUID identity');
+yes(groupStatusService.includes("strtolower((string) ($intent['UUID_INTENT'] ?? '')) !== strtolower($uuidIntent)") &&
+    groupStatusService.includes("SifException::notFound('Group receipt not found')"),
+  'SIF status refuses UUID mismatch without exposing the foreign order');
 yes(groupConfirmation.includes('group_recipients') &&
     groupConfirmation.includes('billing_by_inscription') &&
     groupConfirmation.includes('multi-recipient billing'),
