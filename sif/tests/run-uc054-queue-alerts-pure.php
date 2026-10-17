@@ -13,7 +13,14 @@ $healthy = [
     ],
     'due' => 0,
     'stale_locks' => 0,
+    'head' => null,
 ];
+$reviewHead = [
+    'queue_id' => 7, 'status' => 'REVIEW', 'attempts' => 2,
+    'next_retry_at' => null, 'locked_at' => null,
+];
+$deadHead = array_replace($reviewHead, ['status' => 'DEAD_LETTER']);
+$processingHead = array_replace($reviewHead, ['status' => 'PROCESSING', 'locked_at' => '2026-10-18 00:00:00']);
 $cases = [
     ['name' => 'empty', 'metrics' => $healthy, 'dead' => 1, 'due' => 100, 'expected' => []],
     ['name' => 'review_even_without_due', 'metrics' => array_replace_recursive($healthy, [
@@ -32,6 +39,18 @@ $cases = [
     ]), 'dead' => 1, 'due' => 100, 'expected' => []],
     ['name' => 'padded_decimal_strings', 'metrics' => array_replace_recursive($healthy, [
         'counts' => ['PENDING' => '0004', 'REVIEW' => '0000'], 'due' => '0000',
+    ]), 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'review_head_after_counts_read', 'metrics' => array_replace($healthy, [
+        'head' => $reviewHead,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_REVIEW_REQUIRED']],
+    ['name' => 'dead_letter_head_default_threshold', 'metrics' => array_replace($healthy, [
+        'head' => $deadHead,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['DEAD_LETTER_THRESHOLD']],
+    ['name' => 'dead_letter_custom_threshold_unchanged', 'metrics' => array_replace($healthy, [
+        'head' => $deadHead,
+    ]), 'dead' => 3, 'due' => 100, 'expected' => []],
+    ['name' => 'processing_head_without_stale_lock', 'metrics' => array_replace($healthy, [
+        'head' => $processingHead,
     ]), 'dead' => 1, 'due' => 100, 'expected' => []],
 ];
 
@@ -54,6 +73,13 @@ $withoutDue = $healthy;
 unset($withoutDue['due']);
 $unknownStatus = $healthy;
 $unknownStatus['counts']['UNKNOWN'] = 1;
+$withoutHead = $healthy;
+unset($withoutHead['head']);
+$invalidHead = array_replace($reviewHead, ['status' => 'SENT']);
+$invalidAttempt = array_replace($reviewHead, ['attempts' => -1]);
+$invalidLockedAt = array_replace($reviewHead, ['locked_at' => 123]);
+$missingId = $reviewHead;
+unset($missingId['queue_id']);
 
 $invalid = [
     ['name' => 'counts_not_array', 'metrics' => array_replace($healthy, ['counts' => 'invalid']), 'dead' => 1, 'due' => 100],
@@ -83,6 +109,22 @@ $invalid = [
     ]), 'dead' => 1, 'due' => 100],
     ['name' => 'overflow_due', 'metrics' => array_replace($healthy, [
         'due' => ((string) PHP_INT_MAX) . '0',
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'missing_head', 'metrics' => $withoutHead, 'dead' => 1, 'due' => 100],
+    ['name' => 'head_not_array', 'metrics' => array_replace($healthy, [
+        'head' => 'invalid',
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'sent_cannot_be_queue_head', 'metrics' => array_replace($healthy, [
+        'head' => $invalidHead,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'negative_head_attempts', 'metrics' => array_replace($healthy, [
+        'head' => $invalidAttempt,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'invalid_head_locked_at', 'metrics' => array_replace($healthy, [
+        'head' => $invalidLockedAt,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'head_missing_queue_id', 'metrics' => array_replace($healthy, [
+        'head' => $missingId,
     ]), 'dead' => 1, 'due' => 100],
 ];
 foreach ($invalid as $case) {
