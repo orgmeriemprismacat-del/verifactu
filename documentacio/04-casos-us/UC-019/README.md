@@ -7,7 +7,7 @@
 - **Nova prova read-only en branca (NO merge):** `sif/src/Service/UsocDeniedOfferCheckoutProof.php` + runner independent, 53 PASS amb PDO simulat; manifest PAY/SIF preparat, sense cap activació. No habilita el checkout per si sola.
 - **NO-GO:** #1058; guard de denegació AP/ordinària pendent d'integrar per #996 i congelació de preu de l'afiliació al WEB pendent de coordinar amb #978. Migracions, entorns, SMTP, Redsys i E2E NO EXECUTATS. **No confondre codi en branca, integració main i deploy.**
 
-**Document canònic de seguiment en branca, 16/10/2026.** Les fonts històriques i les fitxes/UML originals es conserven; aquest índex no prova que el hosting estigui desplegat.
+**Nota històrica de l'índex, 16/10/2026 (SUPERADA PARCIALMENT pel tall de main del 17/10/2026).** Les fonts històriques i les fitxes/UML originals es conserven; aquest índex no prova que el hosting estigui desplegat.
 
 ## Contracte funcional vigent
 
