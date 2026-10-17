@@ -88,6 +88,8 @@ $page = (new ReflectionClass(PagamentRegal::class))->newInstanceWithoutConstruct
 $reflection = new ReflectionClass($page);
 $legacy = $reflection->getProperty('factrel'); $structured = $reflection->getProperty('sifSummary');
 $paid = $reflection->getMethod('estaPagat'); $notice = $reflection->getMethod('avisEstatSif');
+$transfer = $reflection->getMethod('__mostrarPagamentTransferencia');
+webCheck($transfer->invoke($page, 1) === '', 'Disabled REGAL transfer returns a defined empty fragment');
 $legacy->setValue($page,1234);
 foreach (['PENDING','PARTIAL','REFUNDED','PARTIALLY_REFUNDED'] as $state) {
     $structured->setValue($page,['estat_cobrament'=>$state]);

@@ -334,7 +334,8 @@ class PagamentRegal {
    	// $names_function   = array($this->obtenirCodiRegal()->obtenirText());
    	// $mostrar = str_replace($names_template, $names_function, $msg);
 
-      return $mostrar;
+      // Transfer payment is intentionally disabled: render a defined empty fragment.
+      return '';
    }
 
    /*

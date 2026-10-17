@@ -4,15 +4,17 @@ namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Service\LegacySyncService;
+use Prisma\Sif\Service\LegacySyncPostCommitVerifier;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Tests\Support\Assert;
 
 final class GiftLegacySyncProjectionTest
 {
-    public function testGiftSyncAppendsOperationalMarkerWithoutInventingLegacyInvoice(): void
+    public function testLowLevelVerifierAppendsOperationalMarkerWithoutInventingLegacyInvoice(): void
     {
         $db = new GiftLegacySyncSpyPdo();
 
-        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+        (new LegacySyncPostCommitVerifier(new LegacySyncRepository()))->sync(
             $db,
             [
                 [
@@ -46,44 +48,40 @@ final class GiftLegacySyncProjectionTest
         );
     }
 
-    public function testCandidatePaymentPageRecognisesSifPaidProjection(): void
+    public function testOperationalSummaryRequiresSifContextBeforeWebAccess(): void
     {
-        $source = file_get_contents(
-            dirname(__DIR__, 3)
-            . '/codi-drive/pay-prisma-cat-canvis-verifactu/PagamentRegalAutomatic.php'
-        );
-        if ($source === false) {
-            Assert::fail('Could not read candidate gift payment page.');
-        }
-
-        Assert::stringContainsString('OBSERVACIONS FROM regal WHERE ID=?', $source);
-        Assert::stringContainsString('private $sifPaid = false', $source);
-        Assert::stringContainsString('SIF\\\\s+\\\\S+\\\\s+PAID', $source);
-        Assert::stringContainsString('private function estaPagat()', $source);
-        Assert::stringContainsString('if (!$this->estaPagat())', $source);
+        $db = new GiftLegacySyncSpyPdo();
+        Assert::throws(SifException::class, static function () use ($db): void {
+            (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+                $db, [['source_type' => 'REGAL', 'source_id' => 77]],
+                '11111111-1111-4111-8111-111111111111', 'A2026/77', 'PAID'
+            );
+        }, 409);
+        Assert::same([], $db->preparedSql);
+        Assert::same('', $db->observations);
     }
 
-    /** Tests the candidate's actual PHP regex literal, not the WEB constructor/checkout. */
-    public function testCandidateRegexLiteralMatchesOnlyPaidSummary(): void
+    public function testCanonicalPaymentPageReadsStructuredStateNotCodiDriveRegex(): void
     {
-        $source = file_get_contents(dirname(__DIR__, 3)
-            . '/codi-drive/pay-prisma-cat-canvis-verifactu/PagamentRegalAutomatic.php');
-        if (!is_string($source)) Assert::fail('Missing candidate gift payment source.');
-        $patterns = [];
-        foreach (token_get_all($source) as $token) {
-            if (!is_array($token) || $token[0] !== T_CONSTANT_ENCAPSED_STRING
-                || !str_starts_with($token[1], "'/") || !str_contains($token[1], 'PAID')) continue;
-            // Single-quoted PHP strings interpret only escaped backslash and quote.
-            $patterns[] = str_replace([chr(92) . chr(92), chr(92) . chr(39)],
-                [chr(92), chr(39)], substr($token[1], 1, -1));
+        $page = file_get_contents(dirname(__DIR__, 3) . '/web/PagamentRegalAutomatic.php');
+        if (!is_string($page)) Assert::fail('Missing canonical gift WEB page');
+        Assert::stringContainsString('SifLegacySummaryReader::read(', $page);
+        Assert::stringContainsString('SifLegacySummaryReader::paid(', $page);
+        Assert::stringContainsString('if ($this->sifSummary !== null || $factura != -1)', $page);
+        Assert::same(false, str_contains($page, 'OBSERVACIONS FROM regal'));
+    }
+
+    public function testCanonicalPaidPredicateNeverPromotesPartialOrRefunded(): void
+    {
+        require_once dirname(__DIR__, 3) . '/web/inc/SifLegacySummaryReader.php';
+        foreach (['PAID', 'OVERPAID'] as $state) {
+            Assert::same(true, \SifLegacySummaryReader::paid(['estat_cobrament' => $state]));
         }
-        Assert::same(1, count($patterns));
-        $uuid = '11111111-1111-4111-8111-111111111111';
-        Assert::same(1, preg_match($patterns[0], "\nSIF A2026/7 PAID {$uuid}"));
-        foreach (['', "\nSIF A2026/7 PENDING {$uuid}", "\nSIF A2026/7 PARTIALLY_PAID {$uuid}"] as $note) {
-            Assert::same(0, preg_match($patterns[0], $note));
+        foreach (['PENDING', 'PARTIAL', 'REFUNDED', 'PARTIALLY_REFUNDED'] as $state) {
+            Assert::same(false, \SifLegacySummaryReader::paid(['estat_cobrament' => $state]));
         }
     }
+
 }
 
 final class GiftLegacySyncSpyPdo extends \PDO

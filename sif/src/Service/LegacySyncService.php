@@ -210,14 +210,13 @@ final class LegacySyncService
         ?\PDO $sifDb = null,
         ?string $uuidPayment = null
     ): array {
-        if ($sifDb !== null) {
-            return (new LegacySummaryRecoveryService(new LegacySyncPostCommitVerifier($this->repository)))->project(
-                $sifDb, $legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament, $uuidPayment
-            );
+        // The public entrypoint must not bypass the durable journal or version cursor.
+        // Explicit low-level verifier tests may still invoke the verifier directly.
+        if ($sifDb === null) {
+            throw SifException::conflict('UC-047 summary requires committed SIF context');
         }
-        // Low-level verifier remains available to isolated tests/internal callers.
-        return (new LegacySyncPostCommitVerifier($this->repository))->sync(
-            $legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament
+        return (new LegacySummaryRecoveryService(new LegacySyncPostCommitVerifier($this->repository)))->project(
+            $sifDb, $legacyDb, $relations, $uuidFactura, $numVisible, $estatCobrament, $uuidPayment
         );
     }
 

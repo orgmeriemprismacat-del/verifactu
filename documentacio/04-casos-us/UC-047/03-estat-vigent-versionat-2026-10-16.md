@@ -122,3 +122,11 @@ A DEV/PRE cal comprovar amb dades sintètiques: pagament parcial/complet, devolu
 **GitHub Actions:** workflow `UC-047 SIF WEB postcommit and release contract`, run `38977574800`, HEAD `0e0e3f890fbab4fd79a12a5e7d5efc513e70e995`: els dos jobs finalitzen `failure` amb zero passos i sense logs (`BlobNotFound`). Altres workflows del mateix HEAD fallen igual. No és execució fallida dels tests PHP; els tests de suite UC-047 del HEAD nou **NO EXECUTATS** a GitHub. No atribuir-hi els 135 PASS de la candidata anterior. Percepció de GitHub de la causa exacta del no-arrencada pendent de suport/administració.
 
 **NO-GO pendent:** manifest compartit propietat #976, MySQL/DDL/GET_LOCK/HTTP, validació d'entorn, i integració autoritzada. No merge, deploy, flags ni migració executats.
+
+## UC047-ENTRY-01 · Sense bypass del journal + proves canòniques (17/10/2026)
+
+`LegacySyncService::syncAfterSifSuccess` ara rebutja amb conflicte 409 l'absència del PDO SIF **abans de cap consulta o escriptura WEB**. La signatura conserva el paràmetre opcional per compatibilitat de crida però no executa cap projecció no versionada. Els sis CLI i el wrapper Redsys ja lliuren la connexió SIF; les proves de baix nivell usen explícitament `LegacySyncPostCommitVerifier`. Això aplica la regla aprovada DEC-UC047-STATE-2026-10-16-01: journal i revisió són obligatoris per a l'entrada operativa.
+
+`GiftLegacySyncProjectionTest` deixa de llegir/afirmar el codi de `codi-drive/` i comprova el consumidor canònic WEB, el predicat real del lector, el verificador aïllat i la denegació d'entrada sense SIF amb zero SQL. En `web/PagamentRegalAutomatic.php`, la vista de transferència desactivada retorna ara `''` en lloc de la variable `$mostrar` sense inicialitzar; afegida regressió a `run-uc047-web-reader-no-db.php`. No s'habilita transferència, flag o checkout.
+
+**Proves d'entorn ajornades i no acreditades aquí:** suite completa després d'aquest canvi, MySQL 8, DDL, locks, HTTP/constructor real, Redsys/SMTP/AEAT, DEV/PRE/PROD. El manifest compartit PAY encara és una dependència de la PR propietària #976: el contracte `uc047-release-manifest-contract.php` ha de continuar FAIL si no declara els set paths SIF i el lector WEB. Cap merge ni desplegament.
