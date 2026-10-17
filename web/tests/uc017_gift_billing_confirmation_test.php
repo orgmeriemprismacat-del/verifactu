@@ -66,6 +66,12 @@ try {
         giftCheck(preg_match('/^[a-f0-9]{64}$/D', $unicodeCsrf) === 1,
             '2 or 150 accented payer characters are accepted');
     }
+    foreach (["Persona\u{200B}Pagadora", "Persona\u{202E}Pagadora",
+              "Persona\u{FFFE}Pagadora"] as $spoofedPayer) {
+        giftReject(fn () => GiftBillingConfirmation::begin($scope, $token,
+            ['name' => $spoofedPayer, 'document' => '12345678Z']));
+        giftCheck(true, 'Embedded invisible or XML noncharacter payer refused');
+    }
     $csrf = GiftBillingConfirmation::begin($scope, $token, $payer);
     giftCheck(preg_match('/^[0-9a-f]{64}$/D', $csrf) === 1, 'CSRF created');
     giftReject(fn () => GiftBillingConfirmation::confirm($scope, $token, 'forged', $billing));
