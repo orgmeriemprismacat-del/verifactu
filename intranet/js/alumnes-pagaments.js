@@ -181,7 +181,7 @@ function paymentRowsHtml(payments, canNotify, uuidInvoice) {
             payment.ESTAT === 'CONFIRMED' && payment.TIPUS_MOVIMENT === 'CHARGE' &&
             payment.SOURCE_CHANNEL === 'INTRANET' &&
             ['MANUAL', 'TRANSFERENCIA'].indexOf(payment.METODE) !== -1 &&
-            payment.TIPUS_ASSIGNACIO === 'INVOICE_PAYMENT' &&
+            ['INVOICE_PAYMENT', 'INSTALLMENT_PAYMENT'].indexOf(payment.TIPUS_ASSIGNACIO) !== -1 &&
             /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(String(payment.UUID_PAYMENT || ''));
         html += '<tr>' +
             '<td>' + sifEscape(payment.DATA_MOVIMENT || '—') + '</td>' +
