@@ -44,6 +44,8 @@ $checks = [
     'redsys_signed_callback_evidence' => false,
     'notification_outbox' => false,
     'normalized_notification_columns' => false,
+    'redsys_payment_intent_columns' => false,
+    'redsys_signed_callback_evidence_columns' => false,
     'redsys_callback_queue_columns' => false,
     'redsys_payment_intent_revocation_columns' => false,
     'redsys_callback_queue_unique_notification' => false,
@@ -81,17 +83,30 @@ try {
            AND BINARY TABLE_NAME = BINARY ?"
     );
     $requiredColumns = [
+        // claimNext/claimByDsOrder read these frozen intent fields and the
+        // signed-custody guard checks STATUS before any economic effect.
+        'redsys_payment_intent' => [
+            'UUID_INTENT', 'DS_ORDER', 'SOURCE_TYPE', 'SOURCE_ID',
+            'SNAPSHOT_JSON', 'STATUS',
+        ],
         // assertWorkerMaySettle() always LEFT JOINs this table; checking only
         // the five original queue tables could wrongly report preflight ready.
         'redsys_payment_intent_revocation' => ['UUID_INTENT'],
         'redsys_notifications' => [
-            'CURRENCY_CODE', 'TERMINAL', 'SIGNATURE_VERSION', 'PAYLOAD_HASH',
+            'ID', 'DS_ORDER', 'IMPORT', 'RESPONSE_CODE', 'STATUS',
+            'SIGNATURE_VALID', 'CURRENCY_CODE', 'TERMINAL',
+            'SIGNATURE_VERSION', 'PAYLOAD_HASH',
         ],
         'redsys_callback_queue' => [
             'ID', 'UUID_JOB', 'NOTIFICATION_ID', 'UUID_INTENT', 'STATUS',
             'ATTEMPTS', 'AVAILABLE_AT', 'LOCKED_AT', 'LOCKED_BY', 'LAST_ERROR',
             'RESULT_JSON', 'UUID_FACTURA', 'UUID_PAYMENT', 'PROCESSED_AT',
             'CREATED_AT',
+        ],
+        // The custody ledger is queried by DS_ORDER and validated against
+        // the signed bank notification before processing queued effects.
+        'redsys_signed_callback_evidence' => [
+            'DS_ORDER', 'PAYLOAD_HASH', 'IMPORT', 'RESPONSE_CODE', 'STATUS',
         ],
     ];
     foreach ($requiredColumns as $table => $required) {
@@ -102,8 +117,10 @@ try {
             throw new \RuntimeException('REDSYS_PREFLIGHT_COLUMN_METADATA_UNAVAILABLE');
         }
         $checkName = match ($table) {
+            'redsys_payment_intent' => 'redsys_payment_intent_columns',
             'redsys_payment_intent_revocation' => 'redsys_payment_intent_revocation_columns',
             'redsys_notifications' => 'normalized_notification_columns',
+            'redsys_signed_callback_evidence' => 'redsys_signed_callback_evidence_columns',
             default => 'redsys_callback_queue_columns',
         };
         $checks[$checkName] = array_diff($required, $existing) === [];
