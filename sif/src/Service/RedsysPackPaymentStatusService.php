@@ -64,7 +64,8 @@ final class RedsysPackPaymentStatusService
             // complete fiscal allocation must never be shown as CONFIRMED.
             if (count($charges) === 1) {
                 $statement = $db->prepare(
-                    'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO, f.ESTAT_FACTURA
+                    'SELECT pa.UUID_FACTURA, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
+                           f.ESTAT_FACTURA, f.NUM_VISIBLE AS FISCAL_NUM_VISIBLE
                        FROM payment_allocation pa
                   LEFT JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
                       WHERE pa.UUID_PAYMENT = ? ORDER BY pa.ID LIMIT 10001'
