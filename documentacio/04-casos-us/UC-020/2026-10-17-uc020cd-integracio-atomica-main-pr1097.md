@@ -80,3 +80,24 @@ Els darrers canvis de main reforcen la dependència **UC107**: `Uc107EnrollmentM
 **CI sobre HEAD `920eac909d14f29e5e48919b373e31143ff40737`:** run [39046725407](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39046725407), `UC020cd atomic stacked WEB to PAY offline`, conclusió `failure`. Job `pure-atomic-stacked` ID `117436820633`; l'endpoint de passos retorna **0 passos**. Classificació de la bateria: **NO EXECUTADA / NO VERIFICABLE**, no un test funcional FAIL observat. Cal recuperar els runners abans de comptar checks de CI.
 
 **Retenció de gates:** sense merge, rebase, migració, flags, FTP, pagament, email real, factura, AEAT ni activació. La #1097 és implementació coherent **EN BRANCA**, però el GO continua impedit per la divergència de main, el contracte TYPE15 pendent i les proves MySQL/Redsys/PAY/SIF d'entorn encara no acreditades.
+
+
+## Estat separat: implementació i verificació — tall 17/10/2026
+
+A petició de la responsable, **no barrejar absència de verificació amb absència d'implementació**. Les proves conjuntes d'entorn es faran quan es revisin globalment els casos d'ús. L'estat de desenvolupament es determina pel codi disponible, no per un resultat d'Actions sense passos.
+
+| Bloc funcional UC-020c i dependències directes | Estat d'implementació | Evidència / límit |
+| --- | --- | --- |
+| Descompte temporal WEB sense cupó: regla, matrícula i snapshot immutable | **IMPLEMENTAT EN BRANCA** | #978 i consolidació selectiva #1097; no integrat a main |
+| Cupó únic ACUM=1 sobre net temporal, modes TIPUS_CALC 0/1/2 | **IMPLEMENTAT EN BRANCA** | PriceGuard, fingerprint/claim CAS, matriculació UC107 i doble snapshot en #1097 |
+| Lector PAY/SIF de les dues proves, fraccions, guard i dues reduccions fiscals | **IMPLEMENTAT EN BRANCA** | #978/#1097, accés governat per flags independents que romanen OFF |
+| Cupó sol sense un altre descompte (ACUM=0 o ACUM=1) | **IMPLEMENTAT EN BRANCA** | Via UC-020d d'un sol snapshot, independent de la combinació temporal |
+| Cupó ACUM=0 que substitueix una reducció temporal, inclosa pujada 80→90 | **IMPLEMENTACIÓ INCOMPLETA** | Existeix càlcul/UI parcial, però manca el recorregut acadèmic/fiscal complet de substitució amb confirmació explícita; la combinació directa continua fallant tancada |
+| TIPUS=15 juntament amb cupó UNIQUE i precedència documental | **PENDENT DE DECISIÓ FUNCIONAL I IMPLEMENTACIÓ DEL CAS APROVAT** | Denegació preventiva al servidor, no equival a implementació de la política definitiva |
+| Integració definitiva amb main, reconciliació de PR propietàries i manifest | **PENDENT D'INTEGRACIÓ** | #1097 és DRAFT; cap dels HEAD de branca implica merge ni activació |
+
+**Estat global de desenvolupament del perímetre acordat: PARCIAL, no 100 % implementat.** Quan es tanquin les dues files de funcionalitat incompleta i la integració final, es podrà marcar **IMPLEMENTAT**, independentment que les verificacions d'entorn continuïn pendents.
+
+**Estat de verificació global: PENDENT DE VERIFICACIÓ FINAL CONJUNTA**, expressament diferit per la responsable per fer-lo juntament amb els altres casos d'ús. No reobrir sistemàticament cada UC només perquè encara no hi ha E2E. Resten per a aquella fase: comprovació real MySQL/InnoDB de dues connexions i concurrència del claim/rollback; matrícula WEB autenticada, reconfirmació del preu i recuperació UC107; vista i PDF de les dues reduccions; Redsys sandbox/KO/replay; SIF/PAY fraccions i factura fiscal/PDF/QR/AEAT; comprovació de grants, esquemes, flags i manifest en DEV/PRE. L'estat de cada prova continua **NO EXECUTADA / PENDENT**, excepte els tests offline concrets que ja tenen evidència pròpia, sense extrapolar-los a E2E.
+
+**Estat de desplegament: NO DESPLEGAT / FLAGS OFF / DDL NO APLICAT.** Això és una fase separada, posterior a la implementació i a les autoritzacions corresponents; no convertir-ho en un defecte de programació ni donar cap GO implícit.
