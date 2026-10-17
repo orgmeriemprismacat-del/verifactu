@@ -108,6 +108,9 @@ final class InvoiceBeforePaymentHttpInputValidator
             if (($payload['confirmed_fiscal_snapshot'] ?? null) !== true) {
                 throw SifException::validation('Explicit fiscal snapshot acceptance is required');
             }
+            // Propagate the strictly checked acceptance to the command boundary.
+            // It is execution authorization, NEVER part of the fiscal snapshot hash.
+            $context['confirmed_fiscal_snapshot'] = true;
 
             $rawFingerprint = $payload['expected_fingerprint'] ?? null;
             if (!is_string($rawFingerprint)
