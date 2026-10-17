@@ -104,6 +104,20 @@ try {
 }
 $check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
     'mixed-schema product batch leaves no partial STARTED claims');
+// Even with one session, one schema and the same channel, two product
+// payloads are not one academic batch; refuse before any durable write.
+$otherPayloadComponent=new Uc107EnrollmentReceipt($isolatedDb,'web_dev',$b,'PACK',[
+    'payloadHash'=>str_repeat('0',64),'requestToken'=>str_repeat('9',64)
+]);
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim,$otherPayloadComponent]);
+    throw new LogicException('different product payloads accepted as one batch');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_INVALID_BATCH_RECEIPT',
+        'mixed-product payloads cannot share one atomic receipt batch');
+}
+$check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
+    'mixed-product refusal leaves no partial STARTED claims');
 
 
 $db = new mysqli(); $store = new BatchReceiptStore($db);

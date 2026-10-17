@@ -367,3 +367,21 @@ les cinc cadenes de writers. És **una comprovació estructural de
 fonts**, no emula MySQL ni certifica durabilitat, que només pot
 acreditar-se amb transaccions reals. **NO EXECUTADA** en aquesta
 fase, d'acord amb l'ajornament explícit de les suites PHP/Node.
+
+## Coherència de payload del producte en STARTED atòmic
+
+`Uc107EnrollmentReceipt::startBatch()` comprova ara que els
+`PAYLOAD_HASH` interns de tots els rebuts siguin idèntics, a més
+d'esquema, connexió física, canal i clau acadèmica única.
+Això impedeix que un caller futur agrupi components PACK/GRUP
+pertanyents a **dues peticions de producte diferents** en un mateix
+`INSERT STARTED`, sense tocar el replay o el payload signat propi
+de cada producte. `Uc107EnrollmentBatchScope::startReceipts()`
+ja transmet el mateix hash de payload per a tots els components
+i continua compatible.
+
+El model prepara un test negatiu amb `PACK` sobre una sola
+`mysqli`, mateix WEB i dues identitats, però dues empremtes
+de producte diferents: `UC107_INVALID_BATCH_RECEIPT` abans
+de qualsevol escriptura. El contracte estructural Node també
+exigeix aquest guard. **Proves PREPARADES, NO EXECUTADES.**

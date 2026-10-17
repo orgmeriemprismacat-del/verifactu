@@ -65,6 +65,8 @@ ordered('direct PACK/GRUP bulk claims preflight before durable INSERT', startBat
     'INSERT INTO uc107_enrollment_receipt');
 contains('batch rejects foreign/mixed WEB scope', startBatch,
     '$receipt->database !== $first->database');
+contains('batch members must have one immutable product payload', startBatch,
+    'hash_equals($first->payloadHash, $receipt->payloadHash)');
 contains('batch requires same mysqli handle', startBatch,
     '$receipt->db !== $db');
 contains('batch rejects different channel', startBatch,

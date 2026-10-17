@@ -167,6 +167,7 @@ final class Uc107EnrollmentReceipt
         foreach ($receipts as $receipt) {
             if (!($receipt instanceof self) || $receipt->db !== $db
                 || $receipt->database !== $first->database
+                || !hash_equals($first->payloadHash, $receipt->payloadHash)
                 || !in_array($receipt->channel, ['PACK', 'GRUP'], true)
                 || ($channel !== null && $channel !== $receipt->channel)
                 || isset($seen[$receipt->academicKey])) {
