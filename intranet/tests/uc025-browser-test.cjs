@@ -58,10 +58,21 @@ const root = path.resolve(__dirname, '..');
         await page.locator('#search-candidates').click();
         await page.waitForFunction(() => document.querySelector('#request-status').textContent==='Consulta completada.');
         check(await page.locator('#next-candidates').isVisible(), 'candidate paging remains available');
+        fail = true;
+        await page.locator('#next-candidates').click();
+        await page.waitForFunction(() => document.querySelector('#request-status').textContent==='Synthetic source outage');
+        check(await page.locator('#next-candidates').isHidden(), 'failed IDPAG page hides obsolete cursor');
+        fail = false;
+        result = {ok:true, diagnostic_only:true, candidates:[{IDPAG:15,ENROLLMENT_COUNT:2}], next_after_idpag:15};
+        await page.locator('#search-candidates').click();
+        await page.waitForFunction(() => document.querySelector('#next-candidates').hidden===false);
         result = {ok:true, diagnostic_only:true, candidates:[],next_after_idpag:null};
         await page.locator('#next-candidates').click();
         await page.waitForFunction(() => document.querySelector('#next-candidates').hidden);
         check(await page.locator('#results').innerText().then(t => t.includes('No hi ha més resultats.')), 'last candidate page is explicit');
+        result = {ok:true, diagnostic_only:true, candidates:[{IDPAG:15,ENROLLMENT_COUNT:2}], next_after_idpag:15};
+        await page.locator('#search-candidates').click();
+        await page.waitForFunction(() => document.querySelector('#next-candidates').hidden===false);
         result = {ok:true, diagnostic_only:true,idpag:15,classification:'REVIEW_REQUIRED',findings:['MULTIPLE_ENROLLMENTS_FOR_IDPAG'],
             truncated_sources:[],snapshot:{enrollments:[{ID:1,TIPUS_INSC:'P',ANY:2026,MES:'10',CURS:'Curs <script>',ACADEMIC_STATUS:'1'}],
                 payments:[],allocations:[],notifications:[],signed_evidence:[],relations:[],receipt_claims:[]}};
@@ -71,7 +82,8 @@ const root = path.resolve(__dirname, '..');
         check(await page.locator('#results').innerText().then(t => t.includes('Diverses inscripcions comparteixen aquest IDPAG.')),
             'shared IDPAG displays review evidence');
         check(await page.locator('#results script').count()===0, 'IDPAG course text cannot inject HTML');
-        check(calls===5 && errors.length===0, 'five UI requests, no JavaScript errors');
+        check(await page.locator('#next-candidates').isHidden(), 'single-IDPAG inspection clears candidate cursor');
+        check(calls===8 && errors.length===0, 'eight UI requests, no JavaScript errors');
         if (process.env.UC025_TEST_SCREENSHOT) await page.screenshot({path:process.env.UC025_TEST_SCREENSHOT,fullPage:true});
         console.log('UC025 browser fixture: '+passed+' PASS / 0 FAIL');
     } finally {

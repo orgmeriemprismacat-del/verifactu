@@ -18,6 +18,11 @@
     };
     let next = null;
     let busy = false;
+    const nextButton = document.getElementById('next-candidates');
+    const clearCursor = () => {
+        next = null;
+        if (nextButton) nextButton.hidden = true;
+    };
     const node = (tag, text) => {
         const element = document.createElement(tag);
         if (text !== undefined) element.textContent = String(text);
@@ -35,13 +40,14 @@
         t.append(body); results.append(t);
     }
     function render(data) {
+        clearCursor();
         results.replaceChildren();
         if (Array.isArray(data.candidates)) {
             results.append(node('p', 'Identitats repetides; no equivalen a pagaments duplicats.'));
             table(['IDPAG', 'Inscripcions'], data.candidates.map(r => [r.IDPAG, r.ENROLLMENT_COUNT]));
             if (data.candidates.length === 0) results.append(node('p', 'No hi ha més resultats.'));
-            next = data.next_after_idpag;
-            document.getElementById('next-candidates').hidden = next === null;
+            next = data.next_after_idpag ?? null;
+            if (nextButton) nextButton.hidden = next === null;
         } else if (data.snapshot) {
             results.append(node('h2', 'IDPAG ' + data.idpag));
             results.append(node('p', labels[data.classification] || data.classification));
@@ -78,6 +84,8 @@
     async function submit(data) {
         if (busy) return;
         busy = true;
+        // A previous candidate cursor is never valid while another request is pending.
+        clearCursor();
         status.textContent = 'Consultant…';
         const url = form.dataset.mode === 'tpv'
             ? '/ajax/alumnes/analitzarFitxerTPV.php' : '/ajax/alumnes/comprovarIdpags.php';
@@ -90,6 +98,7 @@
             status.textContent = 'Consulta completada.';
         } catch (error) {
             // Never show previous results as if they belonged to the failed query.
+            clearCursor();
             results.replaceChildren();
             status.textContent = error.message || 'No s’ha pogut connectar. Reintenta la mateixa revisió.';
         } finally {
