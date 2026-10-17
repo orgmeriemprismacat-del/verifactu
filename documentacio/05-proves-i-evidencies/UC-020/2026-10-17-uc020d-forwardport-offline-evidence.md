@@ -242,3 +242,12 @@ Al commit de README `cb40bf9636d3e2a4e80e7feafafb55b582b557ff`, run GitHub Actio
 **Proves preparades però NO executades:** `web/tests/course_registration_promotion_mysql_test.php@a7aa7a71e4e25a33aeccf1f05c85106868e96b32` incorpora tres regressions de `CURS_DESCOMPTE` no canònic en schema efímer; no s'han llançat migracions, DDL, BD, claus, flags ni SMTP. `run-uc020d-pure.php@4c5196e834a618b332d7fba83b34893ff769f808` ara declara `438` assertions; `uc020d_main_forwardport_contract_test.cjs@39eeddb50c46e8ea609fdf381ffa1b7b890998c3` conté nous contractes **preparats**, sense afirmar PASS de Node en aquest HEAD.
 
 **PENDENT:** CI amb passos executats (els runs previs amb `steps=[]` no acrediten ni PASS ni FAIL funcional), `php -l` dels fitxers complets del checkout, MySQL 8 de dues sessions, SMTP sink/journal, web/pay-dev, Redsys, SIF/AEAT, E2E i release físic. No s'ha realitzat cap merge, FTP, dada real, DDL ni flag.
+
+
+### Addenda de preflight exclusivament estàtic SQL (17/10/2026)
+
+- Script nou `web/database/preflight/2026_10_17_uc020d_snapshot_schema_readonly.sql@0d176f86ae1f20e2a0df240c5c24d589ae178c43`: només cinc `SELECT` de metadades, cap fila d'alumne ni canvi de DB. **SQL NO EXECUTAT**.
+- Test exacte `web/tests/uc020d_snapshot_schema_readonly_contract_test.cjs@36e7118b633e51c8991edac297ff310e2dba84ee`: **10/10 PASS Node 22.16.0**, `node --check` PASS; arxius locals amb `git hash-object` idèntic als dos SHA publicats. No prova privilegis efectius, motors ni PK de cap BD real.
+- Workflow UC020d ampliat a triggers SQL i test Node, **sense afirmació de CI executada**. El runner PHP es manté en **438 asserts esperats, NO EXECUTAT complet**. Els 59 PHP acotats d'aquesta iteració es conserven com a proves diferents d'aquests 10 controls estructurals.
+
+La matriu d'entorn exigeix `SELECT` de runtime sobre `course_enrollment_pricing_snapshot`, tipus de camps, PK única `ID_INSC`, checks d'import i prova d'alta/rollback amb MySQL8 descartable, només després d'autorització. El test local no substitueix cap d'aquestes comprovacions.
