@@ -204,3 +204,19 @@ Els SHA fixen el **fitxer de cada pas**, no necessàriament l'últim HEAD compos
 **Runner offline** `web/tests/run-uc020d-pure.php` ara té **330 assertions esperades / NO EXECUTAT en conjunt** (266 anteriors + 12 de rellotge + 52 d'endpoint). Workflow offline incorpora lint del test PHP nou i executa el CJS; els resultats anteriors de CI sense `steps` **no s'interpreten com PASS ni FAIL funcional**. `php -n` de l'endpoint mock executa PHP en CLI i simula 400/500, **no** un servidor HTTP real ni MySQL.
 
 **NO EXECUTAT:** consulta en MySQL host, error/recuperació de mysqli real, temps de servidor, retorn del navegador, SMTP, multiusuari, Redsys/PAY, snapshot SIF, AEAT, generació de release físic, DDL, flags, DEV/PRE/PROD. Les proves d'entorn i concurrència es mantenen ajornades; no s'ha fet cap merge, FTP ni activació.
+
+
+## Increment comprovable — prevalidació i tancament segur del preview (17/10/2026)
+
+**Base de comparació:** `main@489c2bcff4a1dae1b95c369c171e817f199a1142`, #1052 DRAFT **EN BRANCA**. **SUPERADA PARCIALMENT PER aquesta secció** l'evidència anterior de 52/52 en test mock, 19/19 estructural i 330 asserts esperats (les execucions històriques continuen traçades al SHA que correspon).
+
+| Fitxer executable de la branca | SHA Git | Execució comprovada |
+| --- | --- | --- |
+| `web/ajax/obtenirCodisPromo.php` | `ba7e2623c9902dd76aa278206a1a19b9f6e44c21` | `php -n -l` PASS, còpia local `git hash-object` idèntica; provat a través del mock, no amb servidor |
+| `web/tests/uc020d_meeting_endpoint_offline_mock_test.php` | `c7021c4da43a67a1277b004739ce00a6cf6da1fa` | **101/101 PHP PASS**, 13 escenaris en subprocessos `php -n`, cap BD real, connexions simulades. `php -n -l` PASS |
+| `web/tests/uc020d_meeting_madrid_wiring_contract_test.cjs` | `a43fa9f3b0651b807a9d40a7f2b8dd284f80315e` | **23/23 Node PASS estructurals**, `node --check` PASS |
+| `web/tests/uc020d_meeting_madrid_clock_pure_test.php` | `4b814307487fbc3c96003dac468cb7d511198db6` | **12/12 PHP PASS** anterior, helper i prova no modificats |
+
+**Test mock executa un endpoint exactament idèntic al de GitHub**, amb inclusions i driver sintètics carregats en un directori temporal i eliminats; comprova error 400 sense incloure DB, 500 neutre per prepare/bind/execute/bind_result/fetch, i 500 per excepció en tancament, amb zero exposició de llistes parcials. El recompte nou és `101` (52 anteriors +49 asserts i escenaris). Resultats de PHP i Node són de naturalesa diferent; no sumar-los com a proves E2E.
+
+**Runner `web/tests/run-uc020d-pure.php` ha estat actualitzat a 379 assertions previstes, NO EXECUTAT com a conjunt físic.** GitHub Actions no acredita la seva execució mentre els jobs no tinguin passos efectivament completats. No hi ha proves PHP-FPM/HTTP, MySQL, concurrència, SMTP, Redsys/PAY, SIF/AEAT, PDF, desplegament ni canvi de dades. No s'ha alterat cap flag, DDL, FTP ni PR aliena.
