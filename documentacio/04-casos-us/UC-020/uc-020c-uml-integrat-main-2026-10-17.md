@@ -323,79 +323,79 @@ sequenceDiagram
 classDiagram
 direction LR
 class CourseRegistrationPriceGuard {
-  +validate(...)
-  +assertPayablePromotionalEnrollment(...)
-  +baseTariffProof(...)
+  +validate()
+  +assertPayablePromotionalEnrollment()
+  +baseTariffProof()
 }
 class CourseRegistrationPromotionGuard {
-  +validate(...)
-  +validateStackedUnique(...)
-  +claimUnique(...)
-  +insertPriceSnapshot(...)
+  +validate()
+  +validateStackedUnique()
+  +claimUnique()
+  +insertPriceSnapshot()
 }
 class CoursePromotionSequentialQuote {
-  +calculate(...)
+  +calculate()
 }
 class CoursePromotionClaimFingerprint {
-  +fingerprint(...)
-  +matches(...)
+  +fingerprint()
+  +matches()
 }
 class CourseTemporalPromotionEnrollment {
-  +assertAvailable(...)
-  +selectedProof(...)
-  +insertSnapshot(...)
+  +assertAvailable()
+  +selectedProof()
+  +insertSnapshot()
 }
 class CourseTemporalPromotionProof {
-  +fromSelectedRow(...)
+  +fromSelectedRow()
 }
 class CourseTemporalStackedEvidence {
-  +freeze(...)
-  +assertMatches(...)
+  +freeze()
+  +assertMatches()
 }
 class CourseTemporalStackedSnapshotEnrollment {
-  +assertAvailable(...)
-  +insertPair(...)
+  +assertAvailable()
+  +insertPair()
 }
 class Uc107EnrollmentWriteScope {
-  +acquire(...)
+  +acquire()
   +assertOwned()
-  +confirmPersisted(...)
+  +confirmPersisted()
 }
 class Uc107EnrollmentReceipt {
-  +begin(...)
+  +begin()
   +start()
-  +complete(...)
+  +complete()
 }
 class LegacyCourseSnapshotRepository {
-  +loadCourseContextByIdpag(...)
+  +loadCourseContextByIdpag()
 }
 class TemporalCourseSnapshotReader {
-  +load(...)
+  +load()
 }
 class TemporalCourseStackedSnapshotReader {
-  +loadOptional(...)
+  +loadOptional()
 }
 class TemporalCourseSnapshotPolicy {
-  +fromRow(...)
+  +fromRow()
 }
 class TemporalCourseStackedSnapshotPolicy {
-  +fromRows(...)
+  +fromRows()
 }
 class TemporalCourseInvoiceSnapshotGuard {
-  +assertReady(...)
-  +assertTrustedStackedComponents(...)
+  +assertReady()
+  +assertTrustedStackedComponents()
 }
 class LegacyCourseInvoicePayloadBuilder {
-  +build(...)
+  +build()
 }
 class CourseInstallmentDiscountAllocator {
-  +allocate(...)
+  +allocate()
 }
 class CourseInstallmentDiscountComponentsAllocator {
-  +allocate(...)
+  +allocate()
 }
 class InvoiceDiscountLineSplitter {
-  +split(...)
+  +split()
 }
 CourseRegistrationPriceGuard ..> CourseRegistrationPromotionGuard : valida codi
 CourseRegistrationPromotionGuard ..> CoursePromotionSequentialQuote : ACUM1
@@ -525,6 +525,7 @@ flowchart LR
   B["Comprador"]
   subgraph WEB["Host WEB · www.prisma.cat"]
     JS["JS de preu i formulari"]
+    Preview["AJAX calcularPreu / obtenirDadesPromo"]
     POST["enviarInscripcio.php"]
     Guards["PriceGuard / PromotionGuard / TemporalProof"]
     UC["UC107: mutex, CAS i snapshots"]
@@ -540,7 +541,8 @@ flowchart LR
   Tax["AEAT via serveis fiscals"]
   B --> JS
   B --> POST
-  JS --> Guards
+  JS --> Preview
+  Preview --> WDB
   POST --> Guards
   POST --> UC
   Guards --> WDB
