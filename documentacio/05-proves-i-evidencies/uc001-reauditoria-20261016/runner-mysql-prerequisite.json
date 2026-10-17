@@ -1,0 +1,11 @@
+{
+    "uc": "UC-001",
+    "mode": "--mysql",
+    "php_version": "8.3.6",
+    "date_utc": "2026-10-16T11:19:30+00:00",
+    "passed": 0,
+    "failed": 0,
+    "infrastructure_error": "Missing required PHP function mb_strlen (enable mbstring); no UC-001 tests executed.",
+    "tests": [],
+    "limits": "--unit includes static endpoint assertions, not real HTTP; --mysql uses synthetic local data, not hosting/PROD or browser E2E."
+}
