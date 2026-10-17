@@ -4,9 +4,17 @@ declare(strict_types=1);
 require_once __DIR__ . '/Uc107EnrollmentMutex.php';
 
 /** WEB write connection adapter; no direct writes or finance side effects. */
-final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentMutexStore
+final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnectionBoundStore
 {
     public function __construct(private mysqli $db) {}
+
+    /** Refuse a second mysqli handle even when both select the same WEB DB. */
+    public function assertSameConnection(mysqli $db): void
+    {
+        if ($this->db !== $db) {
+            throw new RuntimeException('UC107_WRITE_CONNECTION_CHANGED');
+        }
+    }
 
     public function databaseScope(): string
     {
