@@ -36,10 +36,19 @@ try {
     $held = true; $store->assertOwned($lock);
     if (!$db->begin_transaction()) throw new RuntimeException('UC107_OPERATOR_BEGIN_FAILED');
     $tx = true;
-    $stmt = $db->prepare('SELECT STATUS,IDPAG,ID_INSC FROM uc107_enrollment_receipt WHERE REQUEST_HASH=? FOR UPDATE');
-    $stmt->bind_param('s', $hash); $stmt->execute(); $stmt->bind_result($status,$idpag,$id);
-    if (!$stmt->fetch()) throw new RuntimeException('UC107_OPERATOR_ATTEMPT_NOT_FOUND');
+    // The request hash was read before GET_LOCK. Under the same MySQL
+    // transaction and academic lock, revalidate that the locked row still
+    // names the original key; never act on a differently scoped attempt.
+    $stmt = $db->prepare('SELECT ACADEMIC_KEY,STATUS,IDPAG,ID_INSC,RETURN_TOKEN FROM uc107_enrollment_receipt WHERE REQUEST_HASH=? FOR UPDATE');
+    if (!$stmt || !$stmt->bind_param('s', $hash) || !$stmt->execute()
+        || !$stmt->bind_result($lockedAcademic,$status,$idpag,$id,$token)
+        || !$stmt->fetch()) {
+        throw new RuntimeException('UC107_OPERATOR_ATTEMPT_NOT_FOUND');
+    }
     $stmt->close();
+    if (!is_string($lockedAcademic) || !hash_equals($lock, $lockedAcademic)) {
+        throw new RuntimeException('UC107_OPERATOR_LOCK_MISMATCH');
+    }
     $count = 0;
     if ($idpag !== null) {
         $stmt = $db->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG=?');
@@ -49,7 +58,37 @@ try {
         }
         $stmt->close();
     }
-    $eligible = in_array($status, ['STARTED','ID_RESERVED'], true) && $id === null && (int) $count === 0;
+    // Preserve the actual receipt lifecycle: STARTED has not reserved an
+    // IDPAG; ID_RESERVED must have an exact positive, representable IDPAG.
+    // Any RETURN_TOKEN is inconsistent with aborting an uncommitted claim.
+    $idpagValid = is_string($idpag) || is_int($idpag);
+    $idpagValid = $idpagValid && preg_match('/^[1-9][0-9]*$/D', (string)$idpag) === 1
+        && (string)(int)$idpag === (string)$idpag;
+    $stateShapeValid = $status === 'STARTED' ? $idpag === null
+        : ($status === 'ID_RESERVED' && $idpagValid);
+    $eligible = $stateShapeValid && $id === null && $token === null
+        && (int)$count === 0;
+    // A completed enrollment may have been recorded by another UC107
+    // attempt under the SAME academic key but a different IDPAG. Checking
+    // only this receipt's IDPAG is insufficient for an operator abort.
+    // This is a conservative fail-closed candidate check; legacy rows
+    // without UC107 receipts remain an explicit manual reconciliation gate.
+    $stmt = $db->prepare(
+        "SELECT EXISTS(
+           SELECT 1 FROM uc107_enrollment_receipt r
+           JOIN inscripcions i ON i.IDPAG=r.IDPAG
+           WHERE r.ACADEMIC_KEY=? AND r.REQUEST_HASH<>?
+             AND r.STATUS<>'RECONCILED_ABORTED'
+             AND (i.`INSC CURS`='0' OR i.`INSC CURS`='1')
+        )"
+    );
+    if (!$stmt || !$stmt->bind_param('ss', $lock, $hash) || !$stmt->execute()
+        || !$stmt->bind_result($otherActive) || !$stmt->fetch()
+        || !is_numeric($otherActive)) {
+        throw new RuntimeException('UC107_OPERATOR_ACADEMIC_CHECK_FAILED');
+    }
+    $stmt->close();
+    $eligible = $eligible && (int)$otherActive === 0;
     if ($commit) {
         $actor = trim((string) ($options['actor'] ?? ''));
         $reason = trim((string) ($options['reason'] ?? ''));
