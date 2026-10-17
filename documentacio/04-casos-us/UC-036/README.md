@@ -14,3 +14,11 @@
 - **UC-049:** enviament de comunicacions, no acreditat com a part executable automàtica d'aquest recorregut.
 
 No revalidem en bloc l'històric: [fitxa UC-036](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-036.md) i [UML UC-036](../../../documentacio-pendent-validacio/07-uml-integrat/uc-036-generar-consultar-documents.md) continuen consultables com a antecedents. Les afirmacions de «generador/worker/endpoint no existeixen» queden **SUPERADES PER** la implementació contrastada a `main` descrita a l'auditoria. No implica que XML/QR independents estiguin implementats.
+
+## Revalidació del 18/10/2026 — estat posterior al tall anterior
+
+**[Reauditoria sobre main 6d7e5b1195bd i conciliació de propietaris](03-reauditoria-main-2026-10-18.md)**: els estats de PR del dossier del 15/10 són fotografies antigues; per exemple, **#871 ja consta fusionada**, però #923/#928/#921/#876/#939 no ho estan. **No s'ha fet merge.**
+
+**Format funcional acordat a DEC-UC078-FORMATS-2026-10-16-01 en la PR #928 (encara no integrada a main): PDF amb QR incorporat** com a document destinatari; XML de transport de registres AEAT separat. XML/Facturae del destinatari i PNG QR independent **fora de l'abast acordat**, no pendents com a condició d'aquest lliurament PDF. **SUPERADA PER** aquesta decisió la pregunta «cal decidir XML/QR independents?» dels dossiers previs, només com a bloqueig del PDF actual; els textos històrics i els tipus de dades es conserven.
+
+**[Evidència nova reproduïble](../../05-proves-i-evidencies/UC-036/2026-10-18-reauditoria-pure-php.json):** PHP 8.4.24, **27/27 PASS**, **4/4 lint PASS**, bytes exactes verificats per Git blob SHA. Cap E2E d'entorn ni CI verda acreditada. La correcció d'ID executiva encara és **codi en la #923**, no a main.
