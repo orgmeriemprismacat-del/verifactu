@@ -105,6 +105,14 @@ foreach ([
         !str_contains($checkout, 'include("./Mail.php");')
         && !str_contains($checkout, 'include("./ConnexioBBDD_PreparedStatment.php");')
         && str_contains($checkout, "require_once __DIR__ . '/inc/apiRedsys.php';"),
+    'GRUP amount and confirmation fields typed before monetary parser' =>
+        str_contains($checkout, 'GroupBillingScopeReader::groupFormFields(')
+        && str_contains($checkout, "\$groupFields['amount']")
+        && str_contains($checkout, "\$groupFields['checkout_token']")
+        && str_contains($checkout, "\$groupFields['billing_nonce']"),
+    'no browser POST strings copied into final display' =>
+        str_contains($checkout, '\$checkoutDisplayDni = \'\';')
+        && !str_contains($checkout, '(string) ($_POST[\'email\'] ?? \'\')'),
     'database connect errors sanitized before intent' =>
         str_contains($checkout, 'PAY shared group/pack DB preflight unavailable:')
         && str_contains($checkout, 'http_response_code(503)'),
