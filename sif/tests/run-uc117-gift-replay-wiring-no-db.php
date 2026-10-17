@@ -197,6 +197,27 @@ $check($db->writes===0,'none of the rejected transitions has side effects');
 // A fresh mutation must reject expired or corrupt timestamps before UPDATE.
 $db->active=true;
 $now=new DateTimeImmutable('2026-10-17 12:00:00',new DateTimeZone('UTC'));
+// The new CONSUME path must prove that the same command RESERVED first.
+$db->event=$reserve;
+$reject(static fn()=> $repo->consume($db,$reserved,$entitlement['CONSUMED_UUID_OPERATION'],
+    'corr','actor','different-key'),
+    'new CONSUME cannot reuse a reservation from another command');
+$db->event=null;
+$reject(static fn()=> $repo->consume($db,$reserved,$entitlement['CONSUMED_UUID_OPERATION'],
+    'corr','actor','synthetic-key'),
+    'new CONSUME requires a prior RESERVE event');
+$check($db->writes===0,'missing or mismatched RESERVE proof blocks UPDATE');
+$db->event=$reserve;
+try {
+    $repo->consume($db,$reserved,$entitlement['CONSUMED_UUID_OPERATION'],
+        'corr','actor','synthetic-key');
+    throw new RuntimeException('Authorized CONSUME did not reach UPDATE');
+} catch (LogicException $e) {
+    $check($e->getMessage()==='Test must never write',
+        'matching RESERVE proof permits reaching guarded UPDATE');
+}
+$check($db->writes===1,'matching reservation reaches exactly one intended update');
+$db->writes=0;
 $expiredGift=array_replace($newGift,['EXPIRES_AT'=>'2026-10-17 11:59:59']);
 $reject(static fn()=> $repo->reserve($db,$expiredGift,'corr','actor','fresh-key',$now),
     'new RESERVE rejects expired GIFT');
