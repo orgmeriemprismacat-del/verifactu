@@ -42,7 +42,7 @@ final class FakeDb {
         $safe = ($tableSql || $columnSql || $indexSql)
             && str_contains($sql, 'TABLE_SCHEMA = DATABASE()')
             && str_contains($sql, 'BINARY TABLE_NAME = BINARY ?')
-            && ($columnSql || (str_contains($sql, "TABLE_TYPE = 'BASE TABLE'") && str_contains($sql, 'LIMIT 1')))
+            && ($columnSql || $indexSql || (str_contains($sql, "TABLE_TYPE = 'BASE TABLE'") && str_contains($sql, 'LIMIT 1')))
             && substr_count($sql, '?') === 1;
         if (!$safe || getenv('UC052_DB_THROW') === '1') {
             throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
