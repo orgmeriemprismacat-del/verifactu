@@ -284,5 +284,16 @@
     "limits": "Tested fallback expressions in local PHP 8.4 without app classes; full runner/CI/DB/HTTP not executed.",
     "fiscal_decision": "No change to international taxpayer identification, IDOtro OFF, and no tax treatment approval.",
     "owner_coordination": "Preserve these narrowly scoped patches when merging #942."
+  },
+  "concurrent_main_recheck": {
+    "current_main": "013171efcc02ba0974211900107cf104375399a1",
+    "previous_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "new_commits": 15,
+    "new_main_changed_files": 48,
+    "changed_path_overlap_with_pr1073": 0,
+    "primary_other_front": "UC-019",
+    "mergeable_when_rechecked": true,
+    "code_level_warning": "No path overlap is not semantic regression proof; rerun shared Redsys/CURS/UC004 tests on combined checkout.",
+    "no_merge_or_rebase": true
   }
 }
