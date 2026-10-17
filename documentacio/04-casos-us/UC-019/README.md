@@ -1,5 +1,11 @@
 # UC-019 / UC-019a / UC-019b · USOC
 
+## Integració selectiva iniciada · PR #1076
+
+- **Branca candidata per a main:** [integration/uc019-postmerge-20261017 / PR #1076](https://github.com/orgmeriemprismacat-del/verifactu/pull/1076), creada sobre `main@489c2bcff4a1dae1b95c369c171e817f199a1142`; [dossier d'integració, SHAs, dependències i proves](2026-10-17-integracio-candidata-main-1076.md).
+- **Integració de codi en branca:** fonts UC-019 de #1060 i guards de #996 més *només* hook UC-019 del writer WEB propietari de #978, sense promocionar tot UC-020c. Manifest scoped 904 SIF / 124 WEB / 653 WEB runtime, tots amb font física comprovada.
+- **Proves:** 34 comprovacions estructurals **PASS** sobre 16 fonts del primer commit integrat; els jobs de GitHub Actions han acabat amb error **abans d'executar passos**, sense logs disponibles. Suites PHP/Node integrades i entorn **PENDENTS, NO-GO**. Ni merge, ni DDL, ni flags, ni deploy.
+
 ## Tall revalidat 17/10/2026 — main postmerge i prova en branca
 
 - **Main revisat:** `e3d5c96187f775ad2e154fab5a8975ff9ccbfcda`. Els components de #900/#937/#938/#985/#1025/#991/#1033/#1036/#867/#1004/#1057 ja tenen integracions a main; les afirmacions antigues «només en branca» estan **SUPERADES PER** els merges corresponents, no les seves decisions funcionals.
