@@ -29,8 +29,7 @@ final class SensitiveDiscountProjectionRequestBoundary
             throw SifException::validation('UC020b projection request must be an object.');
         }
         $keys = array_keys($body); sort($keys);
-        if ($keys !== ['action','request_id','uuid_validation']
-            && $keys !== ['action','proof','request_id','uuid_validation']) {
+        if ($keys !== ['action','request_id','uuid_validation']) {
             throw SifException::validation('UC020b projection request contains untrusted fields.');
         }
         $action = $body['action'] ?? null;
@@ -41,7 +40,7 @@ final class SensitiveDiscountProjectionRequestBoundary
             || !is_string($id) || preg_match('/^[A-Za-z0-9._:-]{8,120}$/D', $id) !== 1
             || !is_string($case)
             || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $case) !== 1
-            || array_key_exists('proof', $body)) {
+            ) {
             // No POST-supplied prices, decision, actor, grants, proof or timestamps:
             // those require a separate approved authenticated reconfirmation flow.
             throw SifException::validation('UC020b projection request identity invalid.');
