@@ -21,6 +21,24 @@ final class GroupBillingScopeReader
     }
 
     /**
+     * The shared checkout may only render a bank form after exactly one
+     * previously validated SIF intent, matching the locked P/G preflight.
+     * This does NOT validate the SIF intent payload itself, which is checked
+     * by the signed client before calling this final local consistency gate.
+     */
+    public static function assertPreparedIntent(mixed $type, mixed $pack, mixed $group): void
+    {
+        $hasPack = is_array($pack);
+        $hasGroup = is_array($group);
+        if (($type !== 'P' && $type !== 'G')
+            || $hasPack === $hasGroup
+            || ($type === 'P' && !$hasPack)
+            || ($type === 'G' && !$hasGroup)) {
+            throw new RuntimeException('GROUPED_PAYMENT_INTENT_UNVERIFIED');
+        }
+    }
+
+    /**
      * Full bounded classification of active inscriptions for one IDPAG.
      * Exactly one distinct type, G or P, must be read successfully.
      * A partial/error result must not permit a new Redsys intent.
