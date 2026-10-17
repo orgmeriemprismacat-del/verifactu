@@ -38,8 +38,14 @@ final class ManualCourseReceiptDeliveryWorker
         if ($row === null) {
             return ['uuid_notification' => $uuidNotification, 'status' => 'NOT_FOUND', 'sent' => false];
         }
-        if (($row['TEMPLATE_CODE'] ?? null) !== 'MANUAL_COURSE_RECEIPT') {
+        $template = $row['TEMPLATE_CODE'] ?? null;
+        if (!in_array($template, ['MANUAL_COURSE_RECEIPT', 'MANUAL_INSTALLMENT_RECEIPT'], true)) {
             return ['uuid_notification' => $uuidNotification, 'status' => 'NOT_MANUAL_RECEIPT', 'sent' => false];
+        }
+        if ($send && $template === 'MANUAL_INSTALLMENT_RECEIPT'
+            && (getenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED') !== '1'
+                || getenv('SIF_UC023_MANUAL_INSTALLMENT_SMTP_ENABLED') !== '1')) {
+            throw SifException::forbidden('UC-023 installment SMTP is not separately authorized');
         }
 
         $status = (string) ($row['STATUS'] ?? '');
