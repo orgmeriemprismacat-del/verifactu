@@ -150,3 +150,20 @@ encara descriu `inscripcions` MyISAM;
 la descriu InnoDB. La DDL versionada no
 és evidència de l'entorn real.
 **No executar migracions ni proves ara.**
+
+## Preflight específic UC-107 — pendent de l'equip DEV/PRE
+
+Abans d'\`UC107-FIN-01..17\`, un operador podrà executar
+\`php web/scripts/preflight-uc107-readonly.php\`
+en un entorn WEB-DEV/PRE aïllat, després de validar
+secrets i connexions del hosting, sense activar flags ni
+aplicar cap DDL. Guardar només el JSON de booleans,
+amb HEAD del codi i entorn. Verificar que les quatre
+taules essencials són InnoDB, que hi ha la clau primària
+de \`REQUEST_HASH\` i \`ATTEMPT_ID\`, i que el comptador
+\`idpag_sequence\` s'ha inicialitzat.
+La comprovació d'imports / màxim IDPAG continua sent
+responsabilitat del preflight d'UC-014; la titularitat
+Moodle i el journal d'auditoria V2 es validen
+separadament segons #1054/#1055.
+**NO EXECUTAR EN AQUESTA FASE.**
