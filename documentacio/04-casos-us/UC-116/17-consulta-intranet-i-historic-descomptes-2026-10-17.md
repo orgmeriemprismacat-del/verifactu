@@ -22,3 +22,9 @@ La Validació de descomptes disposa del llistat de metadades de tipus 5–8 amb 
 ## Pendents de la fase acordada
 
 Proves de sintaxi i contracte, lectura MySQL amb permís mínim, selecció real de rol, recorregut del modal existent, validació de dades i eventual desplegament, tot **PENDENT** per la validació global de canals. No s'han executat eines o proves de GitHub Actions. Cap merge o mutació de dades en aquest canvi.
+
+## Addenda · Entrada directa de Consulta alumne
+
+Per evitar que el resum de descomptes depengui de la promoció completa del modal legacy, `intranet/alumnes-mostrar-alumne.php` també ofereix una consulta directa per l'ID de matrícula WEB. El mateix `uc116-descompte-consulta.js` crida l'API autenticada i dibuixa només text, sense alterar la consulta/modificació original ni assumir que `Intranet.php` estigui operatiu. Si el modal original està disponible, hi injecta igualment el resum per `#id-insc`. Aquesta via directa no és un cercador per DNI ni dona permisos sobre la fitxa personal.
+
+La pantalla canònica `alumnes-validar-descomptes.php` deixa visible el llistat read-only històric amb el rol específic de consulta **encara que la gestió de decisions UC019/USOC estigui desactivada**; els controls USOC només es renderitzen quan la seva pròpia autenticació/flag ho permet. Una validació antiga no es transforma en decisió nova. L'últim `main` ha avançat per altres fronts; aquesta peça continua **EN BRANCA**, sense cutover ni proves executades.
