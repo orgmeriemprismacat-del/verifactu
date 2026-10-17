@@ -146,5 +146,27 @@
     ],
     "executed_via": "Read exact current GitHub source and check 11 content invariants; not Node command execution on checkout.",
     "schema_applied": "NOT VERIFIED"
+  },
+  "sif_http_release_gate": {
+    "status": "STAGED_UNCONDITIONAL_503",
+    "endpoint": "sif/public/api/factures/before-payment.php",
+    "endpoint_blob": "75e2fb5de70d97c3867edb17f00c8645185c9816",
+    "error_code": "UC069_SIF_HTTP_RELEASE_PENDING",
+    "additional_http_boundary_count": 1,
+    "combined_blocked_http_boundaries": 7,
+    "static_inspection": {
+      "passed": 7,
+      "failed": 0,
+      "nature": "direct GitHub source inspection, not endpoint execution"
+    },
+    "regression_runner": "sif/tests/run-uc069-sif-http-gate-no-db.php",
+    "runner_blob": "9e57eb7949e60d5f9fbc89c2f6e6199f47a89019",
+    "cases": [
+      "GET 503 before autoload",
+      "POST 503 before autoload",
+      "POST flag=1 still 503"
+    ],
+    "execution": "NOT_EXECUTED",
+    "activation": "no env switch can bypass unconditional return; dedicated separate reviewed code change needed"
   }
 }
