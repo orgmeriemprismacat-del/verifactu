@@ -16,23 +16,31 @@ try {
 
     $connection = new ConnexioBBDDSTMT();
     $connection->connectarBD();
+    // trobades.DATA_INICI is a timezone-less DATETIME stored in Madrid local
+    // calendar time. CURRENT_TIMESTAMP uses MySQL's *session* timezone, which
+    // may be UTC even though the preview rule uses Europe/Madrid. Use one PHP
+    // Madrid clock for the SQL prefilter and the final read-only validator;
+    // the checkout still independently revalidates the row and price.
+    $nowMadrid = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
+    $nowMadridSql = $nowMadrid->format('Y-m-d H:i:s');
     // Exact course match: never interpret a user-supplied '%' or '_' as LIKE wildcards.
     $sql = "SELECT CODI_DESCOMPTE, CURS_DESCOMPTE, DATA_INICI
             FROM trobades
-            WHERE DATA_INICI <= CURRENT_TIMESTAMP
+            WHERE DATA_INICI <= ?
               AND SUBSTRING_INDEX(CURS_DESCOMPTE, '|', 1) = ?
               AND ESTAT = 1";
     $stmt = $connection->prepare($sql);
     if (!$stmt) {
         throw new RuntimeException('MEETING_PROMOTION_READ_FAILED');
     }
-    $stmt->bind_param('s', $course);
+    $stmt->bind_param('ss', $nowMadridSql, $course);
     $stmt->execute();
     $stmt->bind_result($rawCode, $rawScope, $starts);
     $items = [];
     while ($stmt->fetch()) {
         $item = MeetingPromotionPreview::fromRow(
-            $course, (string) $rawCode, (string) $rawScope, (string) $starts
+            $course, (string) $rawCode, (string) $rawScope, (string) $starts,
+            $nowMadrid
         );
         if ($item !== null) {
             $items[] = $item;
