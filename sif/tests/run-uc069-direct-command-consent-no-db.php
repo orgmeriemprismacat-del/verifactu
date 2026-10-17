@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Domain consent guard using real final classes. No external DB, HTTP or invoice.
+// Real final domain classes and a strict PDO sentinel. No DB, HTTP or invoice.
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
@@ -15,7 +15,7 @@ use Prisma\Sif\Service\InvoiceBeforePaymentPayloadBuilder;
 use Prisma\Sif\Service\InvoiceBeforePaymentServerPayloadAssembler;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
-/** PDO sentinel: proves whether a command reached SQL, without a database. */
+/** Signals the first SQL access without using a database connection. */
 final class Uc069ConsentProbePDO extends PDO
 {
     public int $reads = 0;
