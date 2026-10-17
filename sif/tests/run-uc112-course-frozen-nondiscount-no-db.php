@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC-112: a no-discount course receipt must respect the frozen contract too.
+ * Directly executes the actual CourseIntentSnapshotValidator with no PDO,
+ * bank network, fiscal writes, secrets, migrations or flags.
+ *
+ *   php sif/tests/run-uc112-course-frozen-nondiscount-no-db.php
+ */
+require __DIR__ . '/../src/autoload.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\CourseIntentSnapshotValidator;
+
+$base = [
+    'inscription' => [
+        'ID' => 7, 'IDPAG' => 42, 'ANY' => 2026, 'MES' => 10,
+        'CURS' => 15, 'NOM' => 'Test', 'DNI' => 'TEST123',
+    ],
+    'course' => ['NOM_CURS' => 'Curs sintètic'],
+    'payment' => [
+        'amount' => '30.00',
+        'contract_total' => '50.00',
+        'paid_before' => '20.00',
+    ],
+];
+
+$cases = [
+    ['non-discount exact remaining balance', [], null],
+    ['non-discount old full receipt without contract remains valid',
+        ['payment' => ['amount' => '30.00']], null],
+    ['non-discount full contract can be collected',
+        ['payment' => ['amount' => '50.00', 'contract_total' => '50.00', 'paid_before' => '0.00']], null],
+    ['non-discount contract may omit old paid_before',
+        ['payment' => ['amount' => '20.00', 'contract_total' => '50.00']], null],
+    ['non-discount receipt over frozen contract denied',
+        ['payment' => ['amount' => '60.00', 'contract_total' => '50.00', 'paid_before' => '0.00']], 409],
+    ['non-discount double installment exceeds frozen contract',
+        ['payment' => ['amount' => '20.00', 'contract_total' => '50.00', 'paid_before' => '40.00']], 409],
+    ['non-discount zero contract cannot authorize a receipt',
+        ['payment' => ['amount' => '10.00', 'contract_total' => '0.00']], 409],
+    ['non-discount malformed contract fails closed',
+        ['payment' => ['amount' => '10.00', 'contract_total' => 'not-an-amount']], 422],
+    ['non-discount malformed prior paid amount fails closed',
+        ['payment' => ['amount' => '20.00', 'contract_total' => '50.00', 'paid_before' => 'twenty']], 422],
+    ['frozen discount installment at contract boundary remains valid',
+        ['discount' => ['origin' => 'ALUMNE_PRISMA', 'mode' => 'FIXED_PRICE',
+            'base' => '100.00', 'amount' => '50.00']], null],
+    ['frozen discount previously over-collected installment remains denied',
+        ['payment' => ['amount' => '30.00', 'contract_total' => '50.00', 'paid_before' => '30.00'],
+         'discount' => ['origin' => 'ALUMNE_PRISMA', 'mode' => 'FIXED_PRICE',
+            'base' => '100.00', 'amount' => '50.00']], 409],
+    ['payment amount cannot differ from expected amount',
+        ['payment' => ['amount' => '31.00', 'contract_total' => '50.00', 'paid_before' => '20.00']], 409, '30.00'],
+    ['non-discount fractional cent overage denied',
+        ['payment' => ['amount' => '0.02', 'contract_total' => '50.00', 'paid_before' => '49.99']], 409],
+    ['non-discount fractional cent boundary accepted',
+        ['payment' => ['amount' => '0.02', 'contract_total' => '50.00', 'paid_before' => '49.98']], null],
+    ['non-discount prior paid with no contract total keeps legacy shape',
+        ['payment' => ['amount' => '30.00', 'paid_before' => '20.00']], null],
+    ['idpag mismatch denied', ['inscription' => ['IDPAG' => 43]], 409],
+];
+
+$passed = 0;
+$failed = 0;
+foreach ($cases as $case) {
+    [$label, $changes, $expectedCode] = $case;
+    $snapshot = $base;
+    foreach ($changes as $section => $values) {
+        $snapshot[$section] = array_replace($snapshot[$section] ?? [], $values);
+    }
+    $expectedAmount = (string) ($case[3] ?? $snapshot['payment']['amount']);
+    $actualCode = null;
+    try {
+        (new CourseIntentSnapshotValidator())->validate($snapshot, 42, '7', $expectedAmount);
+    } catch (SifException $error) {
+        $actualCode = $error->getCode();
+    } catch (Throwable $error) {
+        $actualCode = 'unexpected: ' . get_class($error);
+    }
+
+    if ($actualCode === $expectedCode) {
+        echo '[PASS] ' . $label . PHP_EOL;
+        ++$passed;
+    } else {
+        echo '[FAIL] ' . $label . ' (expected '
+            . var_export($expectedCode, true) . ', got ' . var_export($actualCode, true) . ')' . PHP_EOL;
+        ++$failed;
+    }
+}
+echo "UC-112 frozen non-discount course snapshot: {$passed} PASS / {$failed} FAIL (no DB or bank)" . PHP_EOL;
+exit($failed === 0 ? 0 : 1);
