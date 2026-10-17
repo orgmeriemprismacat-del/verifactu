@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const {FILES, inspect} = require('../scripts/inspect-uc116-checkout-wiring.cjs');
 
 const fake = {
+  [FILES.enrollment]: '$sif->beginTransaction(); WHERE IDEMPOTENCY_KEY=? LIMIT 2 FOR UPDATE; $web->beginTransaction();',
+  [FILES.projection]: '$sif->beginTransaction(); $web->beginTransaction();',
   [FILES.owner]: [
     'assertDocumentaryDiscountPayable($row);',
     '(new DiscountEvidenceCheckoutProvenanceGuard())->verify($sif,$web,$row);',
@@ -50,5 +52,11 @@ test('stale WEB source not rechecked', f => { f[FILES.guard] = f[FILES.guard].re
 test('missing orphaned acceptance check', f => {
   f[FILES.guard] = f[FILES.guard].replace('UC116 WEB documentary journal has no matching SIF origin.', '');
 }, 'ORPHANED_WEB_ACCEPTANCE_CAN_BYPASS_DOCUMENTARY_PROVENANCE', false);
-assert.equal(count, 14);
+test('enrollment lock inversion', f => {
+  f[FILES.enrollment] = '$web->beginTransaction(); $sif->beginTransaction(); WHERE IDEMPOTENCY_KEY=? LIMIT 2 FOR UPDATE;';
+}, 'UC116_ENROLLMENT_REVERSES_SIF_WEB_LOCK_ORDER', false);
+test('projection lock inversion', f => {
+  f[FILES.projection] = '$web->beginTransaction(); $sif->beginTransaction();';
+}, 'UC116_PROJECTOR_REVERSES_SIF_WEB_LOCK_ORDER', false);
+assert.equal(count, 18);
 console.log('UC116 checkout lock wiring: ' + count + '/' + count + ' PASS (synthetic; no MySQL/Redsys)');
