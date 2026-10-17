@@ -14,7 +14,7 @@ Això no prova corrupció del servidor: el SIF ha de denegar els conflictes. Per
 
 ## Correcció publicada
 
-`intranet/validar-descomptes-sensibles.php`: blob Git **6a70d18aa6e40f3018e3c577603039ba0a29e71d** (anterior 031c2470e911afa5647f8a9693b7421ba42f1c92).
+`intranet/validar-descomptes-sensibles.php`: blob Git **28c47bb0f0fd2f0ef05250b262e0b5d04866375e** (anterior 031c2470e911afa5647f8a9693b7421ba42f1c92).
 
 - `resolveIntent` vincula el `resolveRequestId` al trio **UUID expedient + hash del document verificat + decisió explícita**.
 - La relectura/descàrrega de la mateixa prova després d'una resposta incerta **preserva la clau**, que només es reutilitza si l'intent és idèntic.
@@ -24,12 +24,14 @@ Això no prova corrupció del servidor: el SIF ha de denegar els conflictes. Per
 
 **SUPERADA PARCIALMENT:** la instrucció dels dossiers previs que el navegador només havia de repetir el mateix requestId sense concretar si aquest es conservava en reconsultar el document. La regla actual és vinculació exacta de la *mateixa operació de negoci* abans de reintentar.
 
+**Validació addicional de l'alta de cas:** el navegador exigeix UUIDv4 vàlid i idempotency_reused estrictament booleà abans de comunicar PENDING. Quatre casos de runtime sintètic nous comproven acceptació i rebuig de resposta malformada, sense substituir el control HMAC del servidor.
+
 ## Prova real de JavaScript, sense cap servei extern
 
-Runner nou: `intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs`, blob Git **63a72d0689ed3d9c23e4b7726201d545411a948c**.
+Runner nou: `intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs`, blob Git **8bf2de8324207f33136bfd91ce298074ad77dd78**.
 
-- **Node 22.16.0; 18 PASS / 0 FAIL**, repetits quatre cops. `node --check` PASS.
-- El banc executa, amb `vm`, el **JavaScript inline literal** de la pàgina PHP publicada: **9.509 caràcters**, FNV-1a32 **32dbe3ac**, SHA-256 de bytes UTF-8 **22f04a58ab9ae800de2525ce0640bf4e0a34d655e66e303b6fe600be1686cb8a**. Empremta i llargada comparades amb l'extracte de GitHub.
+- **Node 22.16.0; 22 PASS / 0 FAIL**, repetits quatre cops. `node --check` PASS.
+- El banc executa, amb `vm`, el **JavaScript inline literal** de la pàgina PHP publicada: **9.749 caràcters**, FNV-1a32 **200581ec**, SHA-256 de bytes UTF-8 **bbf5be08edf97b52141e77df4510d4e99bca220fb69770aeddc7cf130ac30422**. Empremta i llargada comparades amb l'extracte de GitHub.
 - DOM, `fetch`, `FormData`, `crypto.subtle.digest` i el document PDF són **simulats**. Cobreix primer intent incert, relectura + mateix requestId, denegació d'intent contrari, bloqueig de nova evidència/cas, preservació en canvi temporal d'UUID i decisió modificada abans de la primera crida.
 - S'ha corregit el banc de proves per esperar l'estat real de finalització de la UI, no un nombre fix de ticks després de WebCrypto. La suite s'ha executat quatre vegades sobre els fitxers exactes, sense falsos PASS.
 
