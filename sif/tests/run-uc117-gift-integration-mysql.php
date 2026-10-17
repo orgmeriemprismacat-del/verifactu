@@ -72,11 +72,12 @@ try {
             unset($instance);
         }
         echo "UC117 GIFT integration: $passed passed, $failed failed (isolated sif_test only)\n";
-        exit($failed === 0 ? 0 : 1);
+        $resultCode = $failed === 0 ? 0 : 1;
     } finally {
         $unlock = $guardDb->prepare('SELECT RELEASE_LOCK(?)');
         $unlock->execute([$name]);
     }
+    exit($resultCode);
 } catch (Throwable $error) {
     fwrite(STDERR, "UC117_MYSQL_TEST_UNAVAILABLE [" . get_class($error) . "]\n");
     exit(2);
