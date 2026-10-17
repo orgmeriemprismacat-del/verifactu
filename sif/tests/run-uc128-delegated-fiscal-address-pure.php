@@ -85,6 +85,13 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $tooLongPayer['payer']['name'] = str_repeat('À', 151);
     rejects(static fn () => $normalize($tooLongPayer), 422,
         "$name rejects 151 Unicode payer-name characters");
+    foreach (["Persona\u{200B}Pagadora", "Persona\u{202E}Pagadora",
+              "Persona\u{FFFE}Pagadora"] as $spoofedPayer) {
+        $invalid = $raw;
+        $invalid['payer']['name'] = $spoofedPayer;
+        rejects(static fn () => $normalize($invalid), 422,
+            "$name rejects embedded invisible/XML-invalid payer");
+    }
     $confirmed = $normalize($raw);
     check($confirmed['billing'] === $billing && $confirmed['payer'] === $input['payer']
         && $confirmed[$key] === $scope, "$name preserves recipient, separate payer and scope");
@@ -131,4 +138,4 @@ foreach ($variants as $name => [$policy, $key, $scope, $normalize]) {
     $changed[$key]['amount'] = '91.00';
     rejects(static fn () => $normalize($changed), 409, "$name cannot switch commercial scope");
 }
-echo "UC128 delegated SIF policies: {$passed}/156 PASS\n";
+echo "UC128 delegated SIF policies: {$passed}/165 PASS\n";
