@@ -16,9 +16,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 // Never leak internal configuration or DSNs in the public error response.
 try {
     $configuredCallback = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
-    if ($configuredCallback !== '') {
-        PrismaPayUrls::assertPayUrl($configuredCallback);
+    if ($configuredCallback === '') {
+        throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
     }
+    PrismaPayUrls::assertPayUrl($configuredCallback);
     $webAssetBase = PrismaPayUrls::webBase();
     
 } catch (Throwable $error) {
