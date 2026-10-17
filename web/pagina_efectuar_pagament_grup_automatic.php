@@ -513,7 +513,7 @@ if ($validatedGroupIntent !== null) {
          </div>
          <form id='frm' name='frm' action='<?php echo htmlspecialchars($redsysPaymentUrl, ENT_QUOTES, 'UTF-8'); ?>' method='post'>
    		   <input type="hidden" name="producto" value="<?php echo htmlspecialchars((string) $producto, ENT_QUOTES, 'UTF-8'); ?>"/>
-            <input type="hidden" name="rebut" value="<?php echo htmlspecialchars((string) $id, ENT_QUOTES, 'UTF-8'); ?>"/>
+            <input type="hidden" name="rebut" value="<?php echo htmlspecialchars((string) $order, ENT_QUOTES, 'UTF-8'); ?>"/>
             <input type="hidden" name="Ds_SignatureVersion" value="<?php echo $version; ?>"/>
             <input type="hidden" name="Ds_MerchantParameters" value="<?php echo $params; ?>"/>
             <input type="hidden" name="Ds_Signature" value="<?php echo $signature; ?>"/>
