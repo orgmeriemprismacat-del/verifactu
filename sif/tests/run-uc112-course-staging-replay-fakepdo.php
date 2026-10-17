@@ -273,6 +273,27 @@ try {
         && $db->operations[$first['uuid_operation']]['STATUS'] === 'READY_FOR_PAYMENT');
     $db->transactionOpen = true;
 
+    $reject('nonexistent commercial operation cannot be linked', 409,
+        static fn () => $stager->attachIntent($db, 'nonexistent-operation', 'uc112-test-intent'));
+    foreach ([
+        'SOURCE_TYPE' => 'PACK',
+        'STATUS' => 'REVIEW',
+        'UUID_FACTURA' => 'already-issued-invoice',
+    ] as $field => $invalid) {
+        $had = array_key_exists($field, $db->operations[$first['uuid_operation']]);
+        $original = $db->operations[$first['uuid_operation']][$field] ?? null;
+        $beforeWrites = $db->writes;
+        $db->operations[$first['uuid_operation']][$field] = $invalid;
+        $reject('direct link refuses ineligible operation ' . $field, 409,
+            static fn () => $stager->attachIntent($db, $first['uuid_operation'], 'uc112-test-intent'));
+        $check('ineligible direct link never writes ' . $field, $db->writes === $beforeWrites);
+        if ($had) {
+            $db->operations[$first['uuid_operation']][$field] = $original;
+        } else {
+            unset($db->operations[$first['uuid_operation']][$field]);
+        }
+    }
+
     $stager->attachIntent($db, $first['uuid_operation'], 'uc112-test-intent');
     $linked = $stage('20.00', '0.00', '50.00');
     $check('frozen intent UUID survives idempotent replay',
