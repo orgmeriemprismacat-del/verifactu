@@ -86,13 +86,14 @@ final class GiftRedemptionService
                     throw SifException::conflict('Gift was already redeemed for another operation');
                 }
                 // A terminal status alone is not proof of a completed GIFT.
-                // Require the matching immutable event and original idempotency
-                // before returning success or replaying funds reconciliation.
-                $this->entitlements->assertConsumedReplay(
+                // UC-018 allows a new request idempotency key for the SAME
+                // already-consumed destination. Validate the original immutable
+                // CONSUME + RESERVE cause, not the new caller key, before
+                // continuing idempotent funds reconciliation.
+                $this->entitlements->assertCommittedConsumption(
                     $db,
                     $entitlement,
-                    $destinationUuid,
-                    $idempotencyKey
+                    $destinationUuid
                 );
                 $origin = $this->loadPaidGiftOrigin($db, $entitlement);
                 $destination = $this->loadDestinationEnrollment(
