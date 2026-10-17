@@ -124,17 +124,26 @@ try {
     $denied(['FIXTURE_HTTP_HOST' => 'campus-pre.example.test'], true,
         'Request host mismatch fails closed');
     $denied(['PRISMA_CAMPUS_EXPECTED_ORIGIN' => 'http://campus-dev.example.test',
-        'FIXTURE_MOODLE_ORIGIN' => 'http://campus-dev.example.test'], true,
+        'FIXTURE_MOODLE_ORIGIN' => 'http://campus-dev.example.test'], false,
         'HTTP origin rejected');
     $denied(['PRISMA_CAMPUS_EXPECTED_ORIGIN' => 'https://campus-dev.example.test:443',
-        'FIXTURE_MOODLE_ORIGIN' => 'https://campus-dev.example.test:443'], true,
+        'FIXTURE_MOODLE_ORIGIN' => 'https://campus-dev.example.test:443'], false,
         'Unexpected port rejected');
     $denied(['PRISMA_CAMPUS_EXPECTED_ORIGIN' => 'https://user@campus-dev.example.test',
-        'FIXTURE_MOODLE_ORIGIN' => 'https://user@campus-dev.example.test'], true,
+        'FIXTURE_MOODLE_ORIGIN' => 'https://user@campus-dev.example.test'], false,
         'Credential-bearing origin rejected');
     $denied(['PRISMA_CAMPUS_EXPECTED_ORIGIN' => 'https://campus-dev.example.test/path',
-        'FIXTURE_MOODLE_ORIGIN' => 'https://campus-dev.example.test/path'], true,
+        'FIXTURE_MOODLE_ORIGIN' => 'https://campus-dev.example.test/path'], false,
         'URL path rejected');
+    foreach (['https://campus-dev.example.test/',
+              'https://campus-dev.example.test?preview=1',
+              'https://campus-dev.example.test#fragment',
+              'https://campus..dev.example.test',
+              'https://Campus-dev.example.test'] as $invalidOrigin) {
+        $denied(['PRISMA_CAMPUS_EXPECTED_ORIGIN' => $invalidOrigin,
+            'FIXTURE_MOODLE_ORIGIN' => $invalidOrigin], false,
+            'Invalid campus origin is rejected before Moodle bootstrap');
+    }
     $denied(['FIXTURE_MUTATE_ENV' => '1'], true,
         'Moodle config cannot change selected fiscal environment after bootstrap');
     $denied(['FIXTURE_MUTATE_ORIGIN' => '1'], true,

@@ -17,6 +17,19 @@ final class CampusPaymentSession
             || (($environment === 'production') !== ($origin === 'https://campus.prisma.cat'))) {
             throw new RuntimeException('CAMPUS_ORIGIN_UNAVAILABLE', 503);
         }
+        // Validate the *whole* campus origin before executing the Moodle
+        // bootstrap. This matches UC106's offline policy; credentials, ports,
+        // paths, host aliases and malformed hostnames are not accepted.
+        $parts = parse_url($origin);
+        if (!is_array($parts) || ($parts['scheme'] ?? null) !== 'https'
+            || !is_string($parts['host'] ?? null) || $parts['host'] === ''
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])
+            || isset($parts['path']) || isset($parts['query']) || isset($parts['fragment'])
+            || $origin !== 'https://' . $parts['host']
+            || preg_match('/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])$/D', $parts['host']) !== 1
+            || str_contains($parts['host'], '..')) {
+            throw new RuntimeException('CAMPUS_ORIGIN_UNAVAILABLE', 503);
+        }
         $configured = getenv('PRISMA_CAMPUS_CONFIG_FILE');
         $path = is_string($configured) ? realpath($configured) : false;
         if ($path === false || !str_starts_with($path, '/') || !is_file($path)
@@ -37,12 +50,7 @@ final class CampusPaymentSession
             || getenv('PRISMA_CAMPUS_EXPECTED_ORIGIN') !== $origin) {
             throw new RuntimeException('CAMPUS_ORIGIN_UNAVAILABLE', 503);
         }
-        $parts = parse_url($origin);
-        if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https'
-            || !isset($parts['host']) || isset($parts['user']) || isset($parts['pass'])
-            || isset($parts['port']) || isset($parts['query']) || isset($parts['fragment'])
-            || (isset($parts['path']) && $parts['path'] !== '')
-            || ($CFG->wwwroot ?? null) !== $origin
+        if (($CFG->wwwroot ?? null) !== $origin
             || ($_SERVER['HTTP_HOST'] ?? '') !== $parts['host']) {
             throw new RuntimeException('CAMPUS_ORIGIN_UNAVAILABLE', 503);
         }
