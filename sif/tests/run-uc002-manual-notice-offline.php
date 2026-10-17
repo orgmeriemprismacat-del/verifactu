@@ -148,7 +148,7 @@ function uc002NoticeDbs(array $f): array
         'payment' => [$f['payment']], 'allocations' => [$f['allocation']],
         'invoice' => [$f['invoice']], 'funds' => [$f['fund']],
         'lines' => [['ID' => '7', 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42', 'TOTAL' => '100.00', 'DESC_IMPORT' => '0.00']],
-        'relations' => [['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42']],
+        'relations' => [['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42', 'RELATION_TYPE' => 'ORIGIN']],
     ]);
     $sif->source['rectifications'] = [];
     $web = new Uc002NoticeFakePdo(['enrollment' => [$f['enrollment']]]);
@@ -383,6 +383,15 @@ $cases = [
         [$sif, $web] = uc002NoticeDbs($f);
         $svc = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
         Assert::same(uc002NoticePlan($f), $svc->preview($sif, $web, $f['payment']['UUID_PAYMENT']));
+    },
+    'UC023 unrelated fiscal relation cannot authorize a receipt' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        [$sif, $web] = uc002NoticeDbs($f);
+        $sif->source['relations'][0]['RELATION_TYPE'] = 'RELATED';
+        $svc = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
+        Assert::throws(SifException::class, static fn() =>
+            $svc->preview($sif, $web, $f['payment']['UUID_PAYMENT']), 409
+        );
     },
     'UC023 linked fiscal rectification blocks notice even if invoice still issued' => static function (): void {
         $f = uc023InstallmentNoticeFixture();
