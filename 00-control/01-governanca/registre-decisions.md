@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-18 · DEC-GOV-UC-DEV-2026-10-16-01 — estat de desenvolupament separat de les proves
+
+**ACORDADA segons aprovació explícita del 16/10/2026 registrada a la PR #966.** [Decisió canònica](DEC-GOV-UC-DEV-2026-10-16-01.md) i [fitxa històrica UC-003/16](../../documentacio/04-casos-us/UC-003/16-certificacio-desenvolupament-2026-10-16.md). Per una UC, determinar l'estat del **DESENVOLUPAMENT** sobre codi i dependències integrats a un SHA; no qualificar un defecte de codi com a simple manca de proves ni exigir E2E per declarar acabat només el desenvolupament dins d'un perímetre explícit. Les categories DOCUMENTAT, IMPLEMENTAT, PROVAT, VERIFICAT i DESPLEGAT continuen independents.
+
+**SUPERADA PARCIALMENT** la confusió de «desenvolupament pendent» amb «MySQL/CI/PRE pendents»; això **no** supera els gates de seguretat, fiscalitat, acceptació o desplegament. En el nucli UC-003, les correccions de codi #1112 (merge `8d22428c69ede6741a7ce582ea337619f1e5ade6`) i #1043 (merge `2d96380637cbbe4161d45033ea33ce8bbbc0ec27`) ja estan integrades. [Consolidació postmerge i estats revalidats](../../documentacio/04-casos-us/UC-003/23-consolidacio-postmerge-2026-10-18.md). L'afirmació històrica de «nucli acabat» del 16/10 va requerir les dues correccions posteriors; no es fa passar el SHA antic per l'actual.
+
 ## 2026-10-17 · Visibilitat de descomptes i inscripcions històriques (UC-116)
 
 - [DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17](DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17.md): **ACORDADA FUNCIONALMENT** per la responsable. Gestió i Facturació consulten el descompte de la inscripció des de Consulta alumne; els descomptes històrics apareixen també a la validació de descomptes, encara sense `UC116_DOC`. La consulta de `TIPUS_DESC/VALID_DESC` del WEB no atorga dret a llegir documents, decidir ni cobrar. Implementació de lectura en branca, sense tests d'entorn o desplegament; rols reals consultats a intranet.rols(ID,ROL) amb sessió revalidada.
