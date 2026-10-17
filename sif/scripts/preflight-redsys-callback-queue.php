@@ -50,6 +50,9 @@ $checks = [
     'redsys_payment_intent_revocation_columns' => false,
     'redsys_callback_queue_unique_notification' => false,
     'redsys_callback_queue_due_index' => false,
+    'redsys_payment_intent_unique_order' => false,
+    'redsys_notifications_unique_order' => false,
+    'redsys_signed_evidence_unique_order_hash' => false,
     'redsys_callback_queue_fk_notification' => false,
     'redsys_callback_queue_fk_intent' => false,
 ];
@@ -137,19 +140,44 @@ try {
            AND BINARY TABLE_NAME = BINARY ?
          GROUP BY INDEX_NAME"
     );
-    $indexCheck->execute(['redsys_callback_queue']);
-    $indexes = $indexCheck->fetchAll(\PDO::FETCH_ASSOC);
-    $indexCheck->closeCursor();
-    if (!is_array($indexes)) {
-        throw new \RuntimeException('REDSYS_PREFLIGHT_INDEX_METADATA_UNAVAILABLE');
-    }
-    foreach ($indexes as $index) {
-        $columns = explode(',', (string) ($index['INDEX_COLUMNS'] ?? ''));
-        if ($columns === ['NOTIFICATION_ID'] && (int) ($index['IS_NON_UNIQUE'] ?? 1) === 0) {
-            $checks['redsys_callback_queue_unique_notification'] = true;
+    // These exact UNIQUE constraints prevent two logical jobs or two
+    // competing bank/custody identities for one signed DS_ORDER. The index
+    // name is not authoritative; its ordered columns and uniqueness are.
+    $requiredUnique = [
+        'redsys_callback_queue' => [
+            'columns' => ['NOTIFICATION_ID'],
+            'check' => 'redsys_callback_queue_unique_notification',
+        ],
+        'redsys_payment_intent' => [
+            'columns' => ['DS_ORDER'],
+            'check' => 'redsys_payment_intent_unique_order',
+        ],
+        'redsys_notifications' => [
+            'columns' => ['DS_ORDER'],
+            'check' => 'redsys_notifications_unique_order',
+        ],
+        'redsys_signed_callback_evidence' => [
+            'columns' => ['DS_ORDER', 'PAYLOAD_HASH'],
+            'check' => 'redsys_signed_evidence_unique_order_hash',
+        ],
+    ];
+    foreach ($requiredUnique as $table => $spec) {
+        $indexCheck->execute([$table]);
+        $indexes = $indexCheck->fetchAll(\PDO::FETCH_ASSOC);
+        $indexCheck->closeCursor();
+        if (!is_array($indexes)) {
+            throw new \RuntimeException('REDSYS_PREFLIGHT_INDEX_METADATA_UNAVAILABLE');
         }
-        if (array_slice($columns, 0, 2) === ['STATUS', 'AVAILABLE_AT']) {
-            $checks['redsys_callback_queue_due_index'] = true;
+        foreach ($indexes as $index) {
+            $columns = explode(',', (string) ($index['INDEX_COLUMNS'] ?? ''));
+            if ($columns === $spec['columns'] && (int) ($index['IS_NON_UNIQUE'] ?? 1) === 0) {
+                $checks[$spec['check']] = true;
+            }
+            if ($table === 'redsys_callback_queue'
+                && array_slice($columns, 0, 2) === ['STATUS', 'AVAILABLE_AT']
+            ) {
+                $checks['redsys_callback_queue_due_index'] = true;
+            }
         }
     }
 
