@@ -1,5 +1,16 @@
 # UC-069 · Contractes V1/V2, test-only apilat sobre #1067 (17/10/2026)
 
+## Comprovació independent del guard fiscal SIF (sense modificar #1067)
+
+També s'ha executat **el runner existent del front #1067**, sense copiar-lo ni modificar-lo:
+- `sif/tests/run-uc069-sapi-consent-no-db.php` Git blob `bbcd51f9e7f677aa2e76323122f6235243e5824f`.
+- `sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php` Git blob `34931684362d06c39f271065af90eb626f49f66d`.
+- `sif/src/Exception/SifException.php` Git blob `666b776e462322f5112b52908a178e9a026cc979`.
+
+Els tres fitxers s'han reconstruït localment byte a byte, amb `git hash-object` idèntic als blobs del HEAD propietari, i els tres `php -n -l` han passat. Executat amb **PHP 8.4.24**, `php -n sif/tests/run-uc069-sapi-consent-no-db.php` → **24 PASS / 0 FAIL** (l'única compatibilitat sense writer és TEST+CLI; HTTP TEST simulat, local/DEV/PRE/PROD no bypass). És prova d'un **predicat pur de seguretat**, no emissió real, sessió HTTP, persistència ni validació AEAT. Aquest PASS no converteix en verd el test de downgrade V1, que continua **2 PASS / 5 FAIL** al mateix HEAD.
+
+---
+
 ## Addenda executada — matriu completa de downgrade (SUPERADA PER aquesta prova)
 
 **Nova versió del test V1:** `intranet/tests/test-uc069-signed-client-v1-no-db.php`, Git blob **`4e27a93d20abf900703f66950a1357569947dbb4`**. Aïlla una instància del doble client V1 per a cada cas, no s'atura en la primera fallada i manté l'oracle `503 abans de qualsevol crida`.
