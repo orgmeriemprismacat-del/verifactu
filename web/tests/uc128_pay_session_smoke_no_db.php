@@ -86,6 +86,13 @@ $accentCsrf = CourseBillingConfirmation::begin($approved, $token, $unicodePayer)
 uc128Check(preg_match('/^[a-f0-9]{64}$/D', $accentCsrf) === 1,
     'Two accented characters meet payer minimum');
 
+foreach (["Persona\u{200B}Pagadora", "Persona\u{202E}Pagadora",
+          "Persona\u{FFFE}Pagadora"] as $spoofedPayer) {
+    uc128Reject(static fn () => CourseBillingConfirmation::begin($approved, $token,
+        ['name' => $spoofedPayer, 'document' => $payer['document']]),
+        'PAYMENT_PAYER_DATA_INVALID',
+        'Embedded invisible or XML noncharacter cannot identify payer');
+}
 $csrf = CourseBillingConfirmation::begin($approved, $token, $payer);
 uc128Check(preg_match('/^[a-f0-9]{64}$/D', $csrf) === 1, 'Synthetic checkout gets CSRF');
 $broken = $billing;
@@ -173,4 +180,4 @@ $offerFrozen = CourseBillingConfirmation::requireConfirmed(
 uc128Check($offerFrozen['billing'] === $billing && $offerFrozen['payer']['name'] === $payer['name'],
     'Original approved offer and recipient remain immutable after confirmation');
 
-echo "UC128 PAY session and CSRF smoke: {$checks}/33 PASS (synthetic token; no HTTP)\n";
+echo "UC128 PAY session and CSRF smoke: {$checks}/36 PASS (synthetic token; no HTTP)\n";
