@@ -1,3 +1,17 @@
+## Reconciliació posterior amb main després dels reforços UC-015 — 17/10/2026
+
+**SUPERADA PER AQUEST TALL** la lectura del HEAD que només arribava a `847ec3fc...`: després d'integrar a la PR #1006 el guard del `NUM_VISIBLE`, la barrera de 4 KiB/HTTP i la consolidació #1079, s'ha refrescat la candidata.
+
+- **Main de tall:** `eedccad53b4b5a67bbdd7dc786590c71ec746fcd`.
+- **Antic HEAD preservat:** `156e42e539a888b2243f5c735c2c389db4e3bd83`, còpia `backup/uc015-before-main-sync-20261017-156e42e`.
+- **Nou commit que reconstrueix els 69 blobs de #1006:** `25c68ad611af14fb6ea82a68c778686a891e656c`, parent únic al main de tall (sense merge).
+- **Preflight contra main anterior:** 4 commits/23 paths nous en main, 69 paths UC-015, **intersecció = 0**; sense paths eliminats ni reanomenats. La pujada del ref de #1006 s'ha fet amb expected SHA/fencing; main no s'ha modificat.
+- **Validació postreconstrucció:** `main@eedccad5...#1006@25c68ad6` = **ahead 1 / behind 0 / 69 fitxers**; PR encara `OPEN/DRAFT`, GitHub retorna `mergeable=true`, però **això és només elegibilitat tècnica del diff**, no una ordre ni autorització de merge, fiscalitat o desplegament.
+- **PASS executats i vinculats a blobs exactes:** 49/49 controls PHP de número fiscal immutable i 21/21 controls Node/HTTP de mida de petició PACK, més 18/18 controls Node del contracte de release. Test canònic 22/22 és estàtic contra main i s'ha incorporat a la mateixa candidata.
+- **NO EXECUTAT:** runner PHP complet integrat amb el nou main, Actions amb passos reals, MySQL8 transaccional, Redsys, HTML/cookies, SMTP/outbox, PDF/QR/AEAT, preproducció i E2E.
+
+El manifest SIF de #976 encara requereix la reconciliació dels quatre fitxers PACK, i el checkout compartit de #1051 i l'executor fiscal multireceptor de #856 no s'han substituït. **Estat global de la UC-015: PARCIAL / NO-GO.** Els SHAs i resums precedents d'aquest document es conserven com a històric, no com a HEAD vigent.
+
 # UC-015 — Reconciliació neta de la candidata PACK amb main (17/10/2026)
 
 **Tall verificat:** antic `main@489c2bcff4a1dae1b95c369c171e817f199a1142`; candidat pre-sincronització `#1006@ecf36e321390cdd2b6cc15747197fcd6a731e3da`; nou tall `main@8e66340da13426a296a35e1fc04d853c82222223`; commit reconciliat `847ec3fc72b915ed7a77b7dd850f0b4f2dd0315b`. La branca pre-rebase/històric queda a `backup/uc015-projection-before-sync-20261017-ecf36e3`.
