@@ -27,3 +27,6 @@ S'han versionat `run-uc020b-case-intake-authority-fakepdo.php`, `run-uc020b-inta
 **NO EXECUTAT:** MySQL amb permisos físics ni DDL, operacions reals, signatura HMAC host, navegació/CSRF amb sessions reals, UC116/WEB/PAY/Redsys, SMTP o factura, DEV/PRE/PROD/E2E. Falta també el payment fence global d'#996 i l'aprovació de les regles/categorització/retenció/fiscalitat.
 
 **Estat: ORIGEN D'EXPEDIENT IMPLEMENTAT SOBRE OPERACIONS EXISTENTS EN BRANCA, UC-020b COMPLETA ENCARA PARCIAL / NO-GO.**
+
+
+**SUPERADA PARCIALMENT per [guard WEB obligatori](23-guard-web-pendent-intake-2026-10-17.md):** el primer intake comprovava només l'operació SIF; ara també rellegeix obligatòriament la matrícula WEB pendent i els cèntims exactes, sense crear matrícula ni cobrar. Suite offline actual de 23 runners (7 executats locals PASS, 16 no executats).

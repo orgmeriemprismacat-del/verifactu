@@ -34,8 +34,6 @@ try {
     $config=require dirname(__DIR__,3).'/config/sif.php';
     $policy=require dirname(__DIR__,3).'/config/uc020b-intake.php';
     $db=ConnectionFactory::make($config);
-    // Read-only legacy connector; the guard itself confirms WEB-DEV/InnoDB.
-    $webReadDb=ConnectionFactory::makeLegacy($config);
     $api=$config['internal_api']??[];
     $identity=(new InternalApiAuthenticator(
         $db, new InternalApiRequestRepository(),
@@ -56,6 +54,9 @@ try {
         || !is_string($p['request_id'])) {
         throw SifException::validation('Invalid UC020b intake shape.');
     }
+    // Authenticate and validate the signed request BEFORE opening WEB.
+    // The separate read-only legacy connection must still prove web_dev/InnoDB.
+    $webReadDb=ConnectionFactory::makeLegacy($config);
     $result=(new SensitiveDiscountCaseIntakeAuthority(
         $policy, new SensitiveDiscountPendingEnrollmentGuard($webReadDb)
     ))->register(
