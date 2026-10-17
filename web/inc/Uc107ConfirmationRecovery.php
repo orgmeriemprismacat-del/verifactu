@@ -142,7 +142,18 @@ SQL;
                 throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
             }
             $tables=[];
-            while ($stmt->fetch()===true) $tables[(string)$name]=strtoupper((string)$engine);
+            while (($fetched=$stmt->fetch())===true) {
+                if (!is_string($name) || !is_string($engine)) {
+                    throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
+                }
+                $tables[$name]=strtoupper($engine);
+            }
+            // mysqli_stmt::fetch() returns NULL at EOF but FALSE on a read
+            // error. A failure after the last required metadata row must not
+            // be mistaken for successful InnoDB preflight / safe FOR UPDATE.
+            if ($fetched!==null) {
+                throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
+            }
             foreach ($required as $table) {
                 if (($tables[$table]??'')!=='INNODB') {
                     throw new RuntimeException('UC107_RECOVERY_AUDIT_UNAVAILABLE',503);
