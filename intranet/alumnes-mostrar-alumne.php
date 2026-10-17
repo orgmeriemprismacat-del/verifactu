@@ -59,6 +59,18 @@ else {
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <section id="uc116-discount-direct" class="mx-auto my-3 p-3 border rounded" style="max-width:56rem" aria-labelledby="uc116-discount-direct-title">
             <h2 id="uc116-discount-direct-title" class="h5">Consulta del descompte d'una inscripció</h2>
+            <form id="uc1120-discount-document-form" autocomplete="off" class="mb-3">
+                <label for="uc1120-discount-document">Cerca de matrícules pel document identificatiu exacte</label>
+                <div class="d-flex flex-wrap gap-2">
+                    <input id="uc1120-discount-document" type="text" minlength="6" maxlength="20" 
+                           pattern="[A-Za-z0-9-]{6,20}" class="form-control" style="max-width:20rem"
+                           autocomplete="off" spellcheck="false" required>
+                    <button class="btn btn-outline-primary" type="submit">Cercar matrícules</button>
+                </div>
+                <p class="small text-muted">Resultats limitats a 20 matrícules; cap dada d'identitat ni document es mostra en aquesta llista.</p>
+            </form>
+            <output id="uc1120-discount-search-status" role="status" aria-live="polite"></output>
+            <ul id="uc1120-discount-search-list" aria-label="Matrícules trobades" class="mb-3"></ul>
             <form id="uc116-discount-direct-form" class="d-flex flex-wrap align-items-end gap-2">
                 <label for="uc116-discount-direct-id">ID de matrícula WEB
                     <input id="uc116-discount-direct-id" class="form-control" type="number" min="1" max="2147483647" step="1" required inputmode="numeric">
