@@ -1,5 +1,10 @@
 # UC-014 — compra i cobrament de CURS: estat revalidat
 
+> **ESTAT CANÒNIC DE DOCUMENTACIÓ · 17/10/2026 · lectura de `main@c2082d981f7520846b4a1c17286139a3be7a3457`:** el recorregut de cobrament **CURS ordinari** té les peces de desenvolupament inspeccionades **integrades** a main, inclosa [#959](https://github.com/orgmeriemprismacat-del/verifactu/pull/959) (renderitzat d'`importPagare` en fraccions i límit al pendent), fusionada com `16e9b300680c1b1f8705ab7a26aabe5f6165d6f8`. També consten fusionades #947, #951 i #952. **SUPERADES** les notes inferiors que descriuen aquestes PR com a pendents o que indiquen que el fraccionament encara no funciona a main. **Això és només estat de desenvolupament versionat:** execució E2E/SQL/Redsys/SMTP/AEAT, verificació de hosting, migracions aplicades, flags, FTP i GO continuen no acreditats. No canvia ni les decisions fiscals ni els estats d'altres UC.
+>
+> **Documents canònics actualitzats:** [fitxa funcional vigent](01-fitxa-funcional-vigent-2026-10-17.md) · [UML vigents: casos d'ús, classes, seqüències, activitats i estats](18-uml-vigent-2026-10-17.md) · [matriu codi/proves, pendents i gates](19-matriu-documental-i-proves-2026-10-17.md). Els documents antics d'aquest dossier i de `documentacio-pendent-validacio/` es conserven com a **fotografies històriques**, sense imposar-ne els estats anteriors al main actual.
+
+
 
 > **REVISIÓ ESTÀTICA POSTERIOR · 16/10/2026 · base `main@ef5b841bb1c6ae5a734bf4e6fd6fdaed95e86be1`:** la reauditoria de formulari/plantilla ha detectat un **defecte de codi real en el fraccionament**: `[INPUT_FRACC]` es prepara però no es renderitza a `textManeresPagarVersioWebTargeta.php`; el límit visual `#import` també utilitza el preu original i no el pendent. Correcció selectiva **EN BRANCA, PENDENT DE FUSIÓ**, documentada a [revalidació de fraccions](2026-10-16-revalidacio-fraccionament-formulari.md). **SUPERADA PARCIALMENT** la conclusió inferior de «desenvolupament complet»: els serveis de cobrament estan integrats, però el desenvolupament del formulari UC-014 **NO ESTÀ TANCAT A MAIN** en aquest tall. Les proves/hosting continuen ajornats i no són la causa d'aquest pendent.
 
