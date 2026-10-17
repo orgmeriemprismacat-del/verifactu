@@ -141,6 +141,19 @@ echo "[PASS] tracked refresh updates sources after later refund without fiscal r
 
 // Before advancing a new revision, the currently applied revision must still
 // have matching immutable history. Earlier test only covered replay of same version.
+$missingCurrentSif = new Uc047JournalPdo();
+$missingCurrentWeb = new SummaryDb([11 => insc(), 12 => insc()]);
+$recovery->project($missingCurrentSif, $missingCurrentWeb, $rel, $uuid, 'A2026/7', 'PAID');
+unset($missingCurrentWeb->states[$uuid . ':INSCRIPCIO:11']);
+$missingCurrentSif->invoice['ESTAT_COBRAMENT'] = 'REFUNDED';
+conflict(fn () => $recovery->project($missingCurrentSif, $missingCurrentWeb,
+    $rel, $uuid, 'A2026/7', 'REFUNDED'),
+    'missing current state with immutable history cannot be recreated silently');
+check(count($missingCurrentWeb->history) === 2
+    && !isset($missingCurrentWeb->states[$uuid . ':INSCRIPCIO:11']),
+    'Orphan history is preserved and requires reviewed repair');
+echo "[PASS] missing current WEB state with history fails closed\n";
+
 $advanceHistorySif = new Uc047JournalPdo();
 $advanceHistoryWeb = new SummaryDb([11 => insc(), 12 => insc()]);
 $advanceHistoryOriginal = $recovery->project($advanceHistorySif, $advanceHistoryWeb,

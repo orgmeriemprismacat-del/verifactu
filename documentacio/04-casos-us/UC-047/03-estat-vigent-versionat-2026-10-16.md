@@ -188,3 +188,11 @@ php sif/tests/run-uc047-strict-reader-no-db.php
 **Correcció acotada:** la lectura normalitza `NULL`/`0`/`''` i zeros inicials sense inventar pagament. Les referències positives i dins rang es comparen decimalment; negatives, textos invàlids, decimals, espais o desbordament fallen tancat amb conflicte/revisió operativa abans de modificar WEB. El repositori només emplena `FACTURA_RELACIONADA` si era SQL NULL/0 **i** el SIF li proporciona un valor positiu verificat; preserva els grups positius i el zero absent quan no n'hi ha un de nou. `PAGAMENT`, `A_PAGAR` i el ledger fiscal no s'alteren.
 
 **Proves afegides:** `run-uc047-postcommit-no-db.php` per `NULL/0/'0'/'00'/''`, relació absent sense grup a assignar, grup positiu amb zeros inicials i valors malformats; mocks `SummaryDb` i `Uc047WebPdo` adaptats al CASE del SQL canònic. **NO EXECUTAT** el runner complet del nou HEAD fins tenir execució acreditada; la documentació/prova de la PR UC-001 propietària segueix separada. Sense merge, migració ni activació.
+
+## 18/10/2026 — UC047-HISTORY-ORPHAN-01 · Estat WEB absent amb història existent
+
+**Defecte de recuperació:** quan faltava `sif_legacy_summary_state` per una factura/font però hi havia files de `sif_legacy_summary_history`, la projecció podia tractar la font com a nova i insertar una revisió avançada sense reconèixer el trencament de la cadena d'història.
+
+**Correcció #946:** amb transacció WEB pròpia i després dels locks, `VersionedLegacySummaryRepository::apply()` consulta existència d'història per UUID_FACTURA/SOURCE_TYPE/SOURCE_ID quan no troba estat actual. Amb història persistent retorna 409 i el journal registra `REVIEW_REQUIRED`; no recrea automàticament l'estat ni elimina les evidències. Una font realment nova, sense cap fila d'història, continua admissible encara que el cursor de factura ja tingui revisió superior a 1.
+
+**Regressió:** `sif/tests/run-uc047-versioned-no-db.php` elimina només l'estat després d'una projecció vàlida, conserva l'històric i comprova que l'estat no es reconstrueixi; mocks `SummaryStatement` i `Uc047WebStatement` entenen la consulta d'existència. Les proves d'aquest nou HEAD **NO EXECUTADES** en MySQL ni en la suite global. No modifica factura/pagaments ni permisos; cap merge/DDL/deploy.

@@ -20,6 +20,18 @@ final class VersionedLegacySummaryRepository
             throw SifException::validation('Invalid UC-047 version identity');
         }
         $current = $this->read($db, $invoice, $type, $id);
+        if ($current === null) {
+            // A newly linked source can start at the invoice's current
+            // revision, but a deleted state row must not silently restart
+            // while immutable history for the same invoice/source remains.
+            $historyVersion = $this->query($db,
+                'SELECT VERSION_NO FROM sif_legacy_summary_history
+                 WHERE UUID_FACTURA = ? AND SOURCE_TYPE = ? AND SOURCE_ID = ? LIMIT 1',
+                [$invoice, $type, $id])->fetchColumn();
+            if ($historyVersion !== false) {
+                throw SifException::conflict('UC-047 WEB state missing with prior immutable history');
+            }
+        }
         if ($current !== null) {
             // An advancing version must not silently skip a missing/corrupt
             // previous history row. Read and prove the currently applied

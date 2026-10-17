@@ -76,7 +76,19 @@ final class Uc047WebStatement extends PDOStatement {
             return true;
         }
         if (str_contains($this->sql, 'FROM sif_legacy_summary_history')) {
-            $this->selected = $this->db->history[$params[0].':'.$params[1].':'.$params[2].':'.$params[3]] ?? false;
+            if (count($params) === 3) {
+                // Historical existence probe for a source whose state row is absent.
+                $this->selected = false;
+                $prefix = $params[0].':'.$params[1].':'.$params[2].':';
+                foreach ($this->db->history as $key => $row) {
+                    if (str_starts_with((string) $key, $prefix)) {
+                        $this->selected = (string) $row['VERSION_NO'];
+                        break;
+                    }
+                }
+            } else {
+                $this->selected = $this->db->history[$params[0].':'.$params[1].':'.$params[2].':'.$params[3]] ?? false;
+            }
             return true;
         }
         if (str_starts_with($this->sql, 'INSERT INTO sif_legacy_summary_')) {
