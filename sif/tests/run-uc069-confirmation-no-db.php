@@ -123,6 +123,57 @@ $check('missing actor role rejected', static function () use ($prepared, $hash, 
         $prepared, $hash, 'operador-test'
     ), 403);
 });
+$check('XML-invalid visible recipient fields cannot be accepted', static function () use ($prepared, $actor, $mustDeny): void {
+    foreach (['name', 'nif', 'address', 'city', 'country'] as $field) {
+        foreach (["A\u{FFFE}B", "A\u{FFFF}B", "A\x00B"] as $badText) {
+            $invalid = $prepared;
+            $invalid['payload']['billing'][$field] = $badText;
+            $mustDeny(static fn() => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+                $invalid, $invalid['fingerprint'], 'operador-test', $actor
+            ), 422);
+        }
+    }
+});
+$check('ES postal fields reject XML noncharacters before fiscal freeze', static function () use ($prepared, $actor, $mustDeny): void {
+    foreach (['cp', 'province'] as $field) {
+        foreach (["A\u{FFFE}B", "A\u{FFFF}B"] as $badText) {
+            $invalid = $prepared;
+            $invalid['payload']['billing'][$field] = $badText;
+            $mustDeny(static fn() => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+                $invalid, $invalid['fingerprint'], 'operador-test', $actor
+            ), 422);
+        }
+    }
+});
+$check('foreign full-invoice CP remains required and optional province XML-safe', static function () use ($prepared, $actor, $mustDeny): void {
+    foreach ([
+        ['cp' => '', 'province' => ''],
+        ['cp' => "Par\u{FFFE}is", 'province' => ''],
+        ['cp' => '75001', 'province' => "Par\u{FFFF}is"],
+        ['cp' => '75001', 'province' => "\u{200B}"],
+    ] as $changes) {
+        $invalid = $prepared;
+        $invalid['payload']['billing'] = array_replace(
+            $invalid['payload']['billing'], ['country' => 'FR'], $changes
+        );
+        $mustDeny(static fn() => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $invalid, $invalid['fingerprint'], 'operador-test', $actor
+        ), 422);
+    }
+});
+$check('XML-escapable Unicode recipient keeps exact accepted fingerprint', static function () use ($prepared, $actor): void {
+    $safe = $prepared;
+    $safe['payload']['billing']['name'] = 'Société & Associats';
+    $safe['payload']['billing']['address'] = 'Carrer del <Pont>';
+    $safe['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($safe['payload']);
+    $accepted = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $safe, $safe['fingerprint'], 'operador-test', $actor
+    );
+    if ($accepted['snapshot']['billing'] !== $safe['payload']['billing']) {
+        throw new RuntimeException('Fiscal XML-escapable content was altered in preview');
+    }
+});
+
 $check('missing fiscal address rejected', static function () use ($prepared, $hash, $actor, $mustDeny): void {
     foreach (['name', 'address', 'city'] as $field) {
         foreach ([null, "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}", "\u{200B}", "\u{FEFF}", "\u{202E}"] as $blank) {
@@ -233,4 +284,4 @@ $check('no audit or version for unidentified invoice', static function () use ($
 });
 
 printf("UC-069 no-db: %d PASS / %d FAIL\n", $passed, $failed);
-exit($failed === 0 && $passed === 16 ? 0 : 1);
+exit($failed === 0 && $passed === 20 ? 0 : 1);
