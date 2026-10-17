@@ -136,10 +136,30 @@ foreach (['000940', '0940', '940.0', '9e2', '-940',
     uc015OriginCheck($db->queries === 0, 'invalid IDPAG never queries DB');
 }
 
-// Positive valid origin and IDPAG DOES reach the existing DB reader.
+// A malformed amount or payer may be an array or an unbounded string.
+// Fail closed before reading commercial rows or producing a signed intent.
+foreach ([
+    ['idPag'=>'940','importPagare'=>[],'dni'=>'12345678Z'],
+    ['idPag'=>'940','importPagare'=>'80.00','dni'=>['12345678Z']],
+    ['idPag'=>'940','importPagare'=>str_repeat('9',65),'dni'=>'12345678Z'],
+    ['idPag'=>'940','importPagare'=>'80.00','dni'=>str_repeat('A',129)],
+    ['idPag'=>'940','importPagare'=>'80.00'],
+    ['idPag'=>'940','dni'=>'12345678Z'],
+] as $badForm) {
+    uc015OriginRejected(
+        fn() => PackPaymentGate::assertCanPrepare($db, $badForm), 409,
+        'malformed PACK payment/payer field'
+    );
+    uc015OriginCheck($db->queries === 0,
+        'malformed PAY form cannot reach database or create SIF intent');
+}
+
+// Positive valid origin, IDPAG and typed amount/payer reach the DB reader.
 // This is a sentry, not a real connection or SIF intent.
 try {
-    PackPaymentGate::assertCanPrepare($db, ['idPag'=>'940']);
+    PackPaymentGate::assertCanPrepare($db, [
+        'idPag'=>'940', 'importPagare'=>'80.00', 'dni'=>'12345678Z'
+    ]);
     throw new RuntimeException('UC015 ORIGIN FAILURE: query probe not reached');
 } catch (RuntimeException $e) {
     uc015OriginCheck($e->getMessage() === 'FAKE_DATABASE_PROBE'
