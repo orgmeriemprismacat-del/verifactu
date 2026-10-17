@@ -162,7 +162,19 @@ try {
     $denied(['FIXTURE_MOODLE_ID' => '0'], true, 'Nonpositive stable Moodle ID denied');
     $denied(['PRISMA_CAMPUS_CONFIG_FILE' => $tmp . '/absent.php'], false,
         'Absent Moodle config denied');
+    // The production path policy must also reject a real PHP file inside
+    // the portal before require_once; no untrusted public PHP may bootstrap.
+    $publicPhp = $repo . '/intranet-alumne/meus-cursos.php';
+    $denied(['PRISMA_CAMPUS_CONFIG_FILE' => $publicPhp], false,
+        'Direct public portal PHP config rejected before bootstrap');
+    $publicAlias = $tmp . '/public-config-alias.php';
+    if (!symlink($publicPhp, $publicAlias)) {
+        throw new RuntimeException('Symlink fixture unavailable');
+    }
+    $denied(['PRISMA_CAMPUS_CONFIG_FILE' => $publicAlias], false,
+        'Symlink resolving into public portal rejected before bootstrap');
     echo "UC106 live campus boundary: $pass PASS / 0 FAIL (PHP CLI, synthetic Moodle)\n";
 } finally {
+    if (is_link($tmp . '/public-config-alias.php')) unlink($tmp . '/public-config-alias.php');
     unlink($tmp . '/config.php'); unlink($tmp . '/run.php'); rmdir($tmp);
 }
