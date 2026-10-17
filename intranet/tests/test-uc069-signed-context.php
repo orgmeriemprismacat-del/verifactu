@@ -94,6 +94,7 @@ try {
         });
     }
     foreach ([null, [], true, '', ' ', "\u{00A0}\u{00A0}",
+        "Par\u{FFFE}is", "Par\u{FFFF}is",
         "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}", "Bar\u{202E}celona",
         '<b>x</b>', "Gi\x00rona", str_repeat('a', 101),
         str_repeat('À', 101)] as $province) {
