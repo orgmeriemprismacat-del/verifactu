@@ -71,6 +71,10 @@ try {
                 $input[$identityField] = $_POST['billing_' . $identityField];
             }
         }
+        if (!is_string($_POST['payer_name'] ?? null)
+            || !is_string($_POST['payer_document'] ?? null)) {
+            throw new RuntimeException('GROUP_DECLARED_PAYER_POST_MALFORMED');
+        }
         $result = GroupBillingConfirmation::confirm(
             $approved, $token, (string) ($_POST['billing_csrf'] ?? ''), $input,
             [
