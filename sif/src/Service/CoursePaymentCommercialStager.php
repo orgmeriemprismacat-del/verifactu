@@ -173,7 +173,8 @@ final class CoursePaymentCommercialStager
             $edition,
             $requestedAmount,
             $priceSnapshot,
-            $taxSnapshot
+            $taxSnapshot,
+            $fractional
         );
 
         if (trim((string) ($operation['UUID_FACTURA'] ?? '')) !== '') {
@@ -255,6 +256,11 @@ final class CoursePaymentCommercialStager
                 || (string) $existing['PRODUCT_CODE'] !== $courseCode
                 || (string) $existing['PRODUCT_EDITION'] !== $edition
                 || !$this->moneyEquals($existing['LINE_AMOUNT'] ?? null, $amount)
+                || $this->canonicalJson((string) ($existing['SNAPSHOT_JSON'] ?? ''))
+                    !== $this->canonicalJson($this->json([
+                        'source' => 'legacy_inscription',
+                        'source_id' => $inscriptionId,
+                    ]))
             ) {
                 throw SifException::conflict(
                     'Course commercial participant conflicts with the authoritative snapshot'
@@ -293,7 +299,9 @@ final class CoursePaymentCommercialStager
     ): string {
         $existing = $this->lines->findByOperationAndOrder($db, $uuidOperation, 1, true);
         if ($existing !== null) {
-            if ((string) $existing['PRODUCT_TYPE'] !== 'CURS'
+            if ((string) ($existing['LINE_TYPE'] ?? '') !== 'PRODUCT'
+                || ($existing['PARENT_UUID_LINE'] ?? null) !== null
+                || (string) $existing['PRODUCT_TYPE'] !== 'CURS'
                 || (string) $existing['PRODUCT_CODE'] !== $courseCode
                 || (string) $existing['PRODUCT_EDITION'] !== $edition
                 || (string) $existing['PARTICIPANT_PARTY_KEY'] !== $partyKey
@@ -355,9 +363,15 @@ final class CoursePaymentCommercialStager
         string $edition,
         string $amount,
         string $priceSnapshot,
-        string $taxSnapshot
+        string $taxSnapshot,
+        bool $fractional
     ): void {
-        if ((string) ($operation['SOURCE_TYPE'] ?? '') !== 'CURS_PAYMENT'
+        if ((string) ($operation['OPERATION_TYPE'] ?? '') !== 'COURSE_PAYMENT'
+            || (string) ($operation['SOURCE_CHANNEL'] ?? '') !== 'WEB'
+            || (string) ($operation['CLASSIFICATION'] ?? '') !== 'BILLABLE'
+            || (string) ($operation['CLASSIFICATION_REASON'] ?? '')
+                !== ($fractional ? 'INSTALLMENT_PAYMENT_DUE' : 'COURSE_PAYMENT_DUE')
+            || (string) ($operation['SOURCE_TYPE'] ?? '') !== 'CURS_PAYMENT'
             || (string) ($operation['SOURCE_ID'] ?? '') !== $sourceId
             || (string) ($operation['PRODUCT_TYPE'] ?? '') !== 'CURS'
             || (string) ($operation['PRODUCT_CODE'] ?? '') !== $courseCode
