@@ -118,6 +118,38 @@ function inspect(read, exists) {
   try { manifest = JSON.parse(deployment ?? ''); }
   catch { blockers.push('RELEASE_MANIFEST_INVALID'); }
   if (manifest) {
+    // Verify the WHOLE physical release tree, not just the named UC-020
+    // helpers. A manifest entry whose source is absent makes the bundle
+    // invalid even if every UC020d-specific path exists. This caught ten
+    // missing main-owned UC019/UC106/REDSYS source files on this draft.
+    for (const [section, sourceRoot] of [
+      ['sifFiles', 'sif/'],
+      ['webFiles', 'web/'],
+      ['webRuntimeFiles', 'web/'],
+    ]) {
+      const items = manifest[section];
+      if (!Array.isArray(items)) {
+        blockers.push('RELEASE_MANIFEST_SECTION_INVALID:' + section);
+        continue;
+      }
+      const seen = new Set();
+      for (const item of items) {
+        if (typeof item !== 'string' || item === ''
+          || !item.split('/').every(segment =>
+            segment !== '.' && segment !== '..'
+            && /^[A-Za-z0-9_.-]+$/.test(segment))) {
+          blockers.push('RELEASE_MANIFEST_PATH_INVALID:' + section);
+          continue;
+        }
+        if (seen.has(item)) {
+          blockers.push('RELEASE_MANIFEST_DUPLICATE:' + section + ':' + item);
+        }
+        seen.add(item);
+        if (!exists(sourceRoot + item)) {
+          blockers.push('RELEASE_MANIFEST_SOURCE_ABSENT:' + section + ':' + item);
+        }
+      }
+    }
     const entries = [...(manifest.webFiles || []), ...(manifest.webRuntimeFiles || [])];
     for (const runtime of manifestRuntime) {
       if (entries.filter(v => v === runtime).length !== 1) {
