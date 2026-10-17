@@ -1,0 +1,86 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-078",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_rechecked": "055e37d75ff5981290f998a5560f0a9eaeb0a670",
+  "pr_head_before_evidence": "85914f73df00d3b736457d99917e699b71df98ab",
+  "defect": "InvoiceDocumentAccessService accepted CREATED as downloadable despite the UC-007 contract that documents not READY must fail closed. ARCHIVED access intentionally retained for immutable historical documents.",
+  "sources": {
+    "previous": {
+      "path": "sif/src/Service/InvoiceDocumentAccessService.php",
+      "git_blob": "c8a81f2afa767af7e929b62eacb5a3687337d76a",
+      "git_hash_object_verified": true
+    },
+    "fixed": {
+      "path": "sif/src/Service/InvoiceDocumentAccessService.php",
+      "git_blob": "b9d7641ffa1d684f978fcf8c7671eff0b80acba7",
+      "git_hash_object_verified": true
+    },
+    "integration_test": {
+      "path": "sif/tests/Integration/InvoiceDocumentAccessServiceTest.php",
+      "git_blob": "c739e5796d241cd96ee83e48f351b3b39f266eae"
+    }
+  },
+  "change": {
+    "allowed_document_statuses": [
+      "READY",
+      "ARCHIVED"
+    ],
+    "denied": [
+      "CREATED",
+      "PENDING"
+    ],
+    "premature_download_error": 503,
+    "premature_download_audit": "FAILED/DOCUMENT_STATUS",
+    "scope_gate_before_status": true
+  },
+  "execution": {
+    "php_version": "8.4.24 CLI Linux",
+    "environment": "Temporary local selective source fixture with exact InvoiceDocumentAccessService source and fake PDO, repositories, authorization policy and document bytes store. No real MySQL, HTTP, HMAC, I/O to deployed storage, SMTP or AEAT.",
+    "command": "php -l /tmp/uc078-download/src/Service/InvoiceDocumentAccessService.php && php /tmp/uc078-download/test.php",
+    "positive": {
+      "exit": 0,
+      "passed": 5,
+      "failed": 0,
+      "cases": [
+        "CREATED/FULL => 503 and FAILED/DOCUMENT_STATUS without store read",
+        "PENDING/FULL => 503 and FAILED/DOCUMENT_STATUS without store read",
+        "READY/FULL => success and matching synthetic bytes",
+        "ARCHIVED/FULL => success and matching synthetic bytes",
+        "CREATED/MINIMAL => 403 and DENIED/INVOICE_SCOPE without store read"
+      ]
+    },
+    "negative": {
+      "source_blob": "c8a81f2afa767af7e929b62eacb5a3687337d76a",
+      "exit": 255,
+      "expected_failure": true,
+      "first_case": "CREATED/FULL expected 503, but old source returned bytes and audited ALLOWED/OK"
+    },
+    "static_verified": [
+      "exact source bytes match both respective Git blob SHAs",
+      "both old and fixed source syntax clean with PHP linter",
+      "new integration regression added, existing successful fixture explicitly READY"
+    ]
+  },
+  "not_executed": [
+    "Published MySQL integration test suite TestDatabase::fresh() (destructive, intentionally deferred)",
+    "Real HTTP+HMAC, actor roles and revocation",
+    "Real filesystem and hardened PrivateDocumentStore (owner PR #876)",
+    "Optical QR validation of final PDF bytes",
+    "SMTP/AEAT/hosting/deployment",
+    "Deferred PDF crash test #696"
+  ],
+  "dependent_pull_requests": {
+    "876": "OPEN - private read symlink defect",
+    "921": "OPEN - metadata and queue",
+    "923": "OPEN - document-id validation"
+  },
+  "operations": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "migrations": false,
+    "operational_database": false,
+    "flags": false
+  }
+}
