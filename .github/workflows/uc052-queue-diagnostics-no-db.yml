@@ -9,6 +9,8 @@ on:
       - 'sif/scripts/preflight-redsys-callback-queue.php'
       - 'sif/scripts/process-redsys-callback-queue.php'
       - 'sif/config/pay-domain-deployment.json'
+      - 'sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql'
+      - 'sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql'
       - 'sif/tests/run-uc052-*.php'
   workflow_dispatch:
 
