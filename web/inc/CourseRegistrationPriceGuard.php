@@ -122,13 +122,21 @@ final class CourseRegistrationPriceGuard
      */
     public static function assertPayablePromotionalEnrollment(array $promotion): void
     {
+        $base = $promotion['base_price_cents'] ?? null;
+        $net = $promotion['net_cents'] ?? null;
         if (!in_array($promotion['kind'] ?? null, ['UNIQUE', 'MEETING'], true)
-            || !is_int($promotion['net_cents'] ?? null)
-            || $promotion['net_cents'] < 0) {
+            || !is_int($base) || $base <= 0
+            || !is_int($net) || $net < 0 || $net > $base) {
             throw new RuntimeException('COURSE_PROMOTION_NET_PROOF_INVALID');
         }
-        if ($promotion['net_cents'] === 0) {
+        if ($net === 0) {
             throw new RuntimeException('COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED');
+        }
+        // On a very small base tariff, a percentage can round to a zero-cent
+        // reduction. The immutable snapshot forbids BASE <= NET, so refuse
+        // before reserving IDPAG or sending unrollbackable recovery email.
+        if ($net === $base) {
+            throw new RuntimeException('COURSE_PROMOTION_NO_EFFECTIVE_DISCOUNT');
         }
     }
 
