@@ -89,6 +89,8 @@ try {
         'fraction without ledger paid-before' => ['payment'=>['amount'=>'36.00','contract_total'=>'72.00']],
         'overpayment without matching enrollment' => ['payment'=>['amount'=>'73.00','contract_total'=>'72.00']],
         'zero current payment' => ['payment'=>['amount'=>'0.00','contract_total'=>'72.00']],
+        'paid-before plus full net over contract' => ['payment'=>['amount'=>'72.00','contract_total'=>'72.00','paid_before'=>'36.00']],
+        'paid-before plus new half exceeds contract' => ['payment'=>['amount'=>'36.00','contract_total'=>'72.00','paid_before'=>'50.00']],
     ] as $label=>$replacement) {
         $changed = array_replace($snapshot, $replacement);
         $reject(static fn()=>$verify($changed), $label);
