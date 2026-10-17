@@ -21,6 +21,8 @@ Conseqüència potencial reproduïble amb dades sintètiques: JSON de worker `PR
 
 **PASS real:** PHP 8.4.24 CLI; `php -l` del helper i del nou runner: **2/2 PASS**. `php sif/tests/run-uc015-pack-fiscal-projection-no-db.php`: **39/39 PASS**, amb dades sintètiques i sense DB, que inclouen històric, 1 F1, 2 F1, canvis de cèntims, F1 al·lògena, estat fiscal, document duplicat, ancoratge i dades mal tipades. Els blobs publicats del helper i runner s'han comparat amb els executats localment (Git hash exactes).
 
+**PASS real addicional:** Node 22.16.0 sobre blobs Git exactes: `node --check` dels fitxers `sif/scripts/check-uc015-pack-release.cjs` i `sif/tests/run-uc015-pack-release-no-db.cjs` **2/2 PASS**; `node sif/tests/run-uc015-pack-release-no-db.cjs` **18/18 PASS** amb manifests sintètics. Aquest test comprova que l'absència de `PackReturnFiscalProjectionPolicy.php` manté la release en NO-GO; no confirma el paquet físic de main.
+
 **Regressions afegides però NO EXECUTADES al checkout Git complet:** les sis comprovacions noves del runner existent `run-uc015-pack-return-no-db.php`; `run-uc015-pack-status-service-no-db.php`, `run-uc015-pay-return-privacy-no-db.php`, tot el workflow i `build-pay-dev-overlay.cjs --require-complete`. Cal executar-les quan el checkout complet sigui disponible; no comptar-les com PASS només per estar versionades.
 
 **NO EXECUTAT / prova d'entorn ajornada:** MySQL8 amb dues connexions, migracions i permisos SELECT reals, Redsys sandbox i callback signat, HTTP/cookies i navegadors reals, outbox/SMTP, PDF/QR/XML/AEAT, DEV/PRE/PROD. Aquest helper de només lectura **no resol** l'emissor multireceptor N F1 / 1 CHARGE de #856/#778, ni la fiscalitat internacional pendent.
