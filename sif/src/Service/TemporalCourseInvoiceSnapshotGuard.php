@@ -20,11 +20,32 @@ final class TemporalCourseInvoiceSnapshotGuard
     {
         $inscription = $snapshot['inscription'] ?? null;
         $discount = $snapshot['discount'] ?? null;
-        $type = is_array($inscription) ? (int) ($inscription['TIPUS_DESC'] ?? 0) : 0;
+        $rawType = is_array($inscription) ? ($inscription['TIPUS_DESC'] ?? null) : null;
         $origin = is_array($discount) ? ($discount['origin'] ?? null) : null;
-        $temporalType = $type >= 11 && $type <= 99;
-        if (!$temporalType && $origin !== 'PROMOCIO_TEMPORAL') {
+        $temporalType = self::isExactTemporalType($rawType);
+
+        // A caller cannot evade UC020c by relabeling the inscription or
+        // top-level origin while still presenting the frozen temporal pair.
+        // Generic component discounts that contain no temporal source and
+        // carry no stacked checksum remain in their own fiscal pathways.
+        $hasStackedMarker = is_array($discount)
+            && array_key_exists('stacked_composite_fingerprint', $discount);
+        $hasTemporalPart = false;
+        if (is_array($discount) && is_array($discount['components'] ?? null)) {
+            foreach ($discount['components'] as $piece) {
+                if (is_array($piece)
+                    && ($piece['origin'] ?? null) === 'PROMOCIO_TEMPORAL') {
+                    $hasTemporalPart = true;
+                    break;
+                }
+            }
+        }
+        if (!$temporalType && $origin !== 'PROMOCIO_TEMPORAL'
+            && !$hasStackedMarker && !$hasTemporalPart) {
             return;
+        }
+        if (!$temporalType) {
+            throw SifException::conflict('Temporal course fiscal origin/type mismatch');
         }
 
         // A verified, WEB-frozen ACUM=1 pair is a separate contract from
