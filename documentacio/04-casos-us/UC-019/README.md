@@ -1,5 +1,12 @@
 # UC-019 / UC-019a / UC-019b · USOC
 
+**ESTAT D'IMPLEMENTACIÓ: COMPLETA EN BRANCA D'INTEGRACIÓ #1076 (codi).** La validació al hosting i el desplegament són passos posteriors, **no són tasques de programació pendents**. Integració a `main`: encara PENDENT DE MERGE. [Criteri i traça del tancament de codi](2026-10-17-tancament-implementacio-separat-validacio.md).
+
+**ESTAT DE VALIDACIÓ:** suites integrades pendents d'execució (runners GitHub fallen abans de steps); dades/DDL/SMTP/Redsys/AEAT/DEV/PRE pendents fins a tenir els entorns. **NO-GO d'ACTIVACIÓ**, sense rebaixar l'estat de codi. Si es detecta un defecte funcional nou, cal apuntar la classe/ruta exacta i reobrir la implementació d'aquell defecte.
+
+> Les anotacions històriques «implementació parcial», «hook del writer pendent», «guard PAY pendent» i «NO-GO funcional» dels tall previs són **SUPERADES PEL codi de la PR #1076** en la branca d'integració, no pel desplegament.
+
+
 ## Integració selectiva iniciada · PR #1076
 
 - **Branca candidata per a main:** [integration/uc019-postmerge-20261017 / PR #1076](https://github.com/orgmeriemprismacat-del/verifactu/pull/1076), creada sobre `main@489c2bcff4a1dae1b95c369c171e817f199a1142`; [dossier d'integració, SHAs, dependències i proves](2026-10-17-integracio-candidata-main-1076.md).
