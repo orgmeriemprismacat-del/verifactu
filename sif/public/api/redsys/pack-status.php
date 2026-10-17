@@ -24,9 +24,23 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
     return;
 }
-$raw = file_get_contents('php://input');
+// HMAC authenticates the exact raw body. Limit input *before* allocating a
+// potentially unbounded unauthenticated payload, including chunked requests.
+// PACK status needs only order, IDPAG and UUID_INTENT; 4 KiB is generous.
+$maxBodyBytes = 4096;
+$declaredLength = $_SERVER['CONTENT_LENGTH'] ?? null;
+if (is_string($declaredLength) && ctype_digit($declaredLength)
+    && (float) $declaredLength > $maxBodyBytes) {
+    JsonResponse::send(['ok' => false, 'error' => 'Request body too large'], 413);
+    return;
+}
+$raw = file_get_contents('php://input', false, null, 0, $maxBodyBytes + 1);
 if (!is_string($raw)) {
     JsonResponse::send(['ok' => false, 'error' => 'Invalid input'], 400);
+    return;
+}
+if (strlen($raw) > $maxBodyBytes) {
+    JsonResponse::send(['ok' => false, 'error' => 'Request body too large'], 413);
     return;
 }
 try {
