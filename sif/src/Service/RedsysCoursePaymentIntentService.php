@@ -93,8 +93,8 @@ final class RedsysCoursePaymentIntentService
                 $sifDb, (int) $sourceId, $idpag
             );
             $unnotified = array_merge(
-                $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId),
-                $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId)
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true),
+                $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId, true)
             );
             if (count($unnotified) > 1) {
                 throw SifException::conflict('Multiple unsettled course intents require reconciliation');
@@ -217,7 +217,16 @@ final class RedsysCoursePaymentIntentService
             throw SifException::conflict('Partial payment is not enabled for this course inscription');
         }
 
-        $requestedDsOrder = trim((string) ($input['ds_order'] ?? ''));
+        $rawOrder = $input['ds_order'] ?? '';
+        if (!is_string($rawOrder) && !is_int($rawOrder)) {
+            throw SifException::validation('Invalid Redsys course DS_ORDER');
+        }
+        $requestedDsOrder = (string) $rawOrder;
+        if ($requestedDsOrder !== '') {
+            // Validate the producer's exact bytes before touching fiscal
+            // staging: silently trimming a signed/linked DS_ORDER is unsafe.
+            $this->dsOrder($requestedDsOrder);
+        }
 
         // Special discount/USOC handlers are not authorized to collect a
         // UC-004 invoice through their separate fiscal workflows.
