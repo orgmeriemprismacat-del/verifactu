@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 9,
+  "version": 10,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -90,7 +90,9 @@
     "UC106/23: promoted precisely the seven CSS linked from meus-cursos.php, the @import dependency variables.css, and same-original sidebar.jpg. Only general.css rewrites a fixed production image URL to same-origin; no JS/endpoint promotion. GitHub code does not prove resources deployed.",
     "UC106/24: DEV/PRE/TEST Meu cursos entrance authenticates with the live CampusPaymentSession principal and private codeRoot, not legacy serialized Moodle objects/AJAX. PROD retains its old session and JS. Unknown SIF_ENV denies without bootstrap. Same-origin payment route and binding-controlled endpoint unchanged.",
     "UC106/24: standalone shell is code in PR #1054 only; its access does not validate the physical database, installed Moodle permissions, host or acceptance. The legacy include/bootstrap requirements are production-only.",
-    "UC106/26: standalone DEV/PRE/TEST shell is GET-only before Moodle bootstrap; 405 methods do not redirect to login, 401 denied principals may go to login, and 503 config/host/unknown environment directs to Secretaria without a misleading login loop. Code remains in draft #1054."
+    "UC106/26: standalone DEV/PRE/TEST shell is GET-only before Moodle bootstrap; 405 methods do not redirect to login, 401 denied principals may go to login, and 503 config/host/unknown environment directs to Secretaria without a misleading login loop. Code remains in draft #1054.",
+    "SUPERADA PER UC106/31: PR #1054 and #1082 are merged into main; runtime origin, GET/401/405/503 and CSS are code in main, not deployed. Earlier PR-only notes are historical snapshots.",
+    "UC106/31: three public payment entrypoints now enforce method and AJAX origin before loading Moodle, reject a private WEB codeRoot inside their public root (including symlinks), and catch missing/corrupt session helpers with generic 503. These changes are in a separate PR; physical host/DDL/bindings and end-to-end remain unverified."
   ],
   "integrated_course_access": [
     {
@@ -165,7 +167,7 @@
     "invalid_environment_behavior": "FAIL_CLOSED_NO_MOODLE_BOOTSTRAP"
   },
   "runtime_campus_environment_boundary": {
-    "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",
+    "status": "IN_MAIN_PR1054_NOT_DEPLOYED",
     "entrypoint": "intranet-alumne/inc/CampusPaymentSession.php",
     "prebootstrap": {
       "sif_env_exact": [
@@ -196,7 +198,7 @@
       "private_code_or_moodle_config_unavailable_status": 503,
       "unknown_environment_status": 503,
       "on_503": "GENERIC_SECRETARY_RECOVERY_NO_LOGIN_REDIRECT",
-      "implemented_in": "PR1054_ONLY_NOT_MAIN"
+      "implemented_in": "IN_MAIN_PR1082_NOT_DEPLOYED"
     }
   },
   "private_preflight_scoped_secret_guard": {
@@ -207,7 +209,7 @@
     "not_operational_verification": true
   },
   "legacy_style_assets": {
-    "status": "PROMOTED_SELECTIVELY_IN_PR1054_NOT_IN_MAIN_NOT_DEPLOYED",
+    "status": "PROMOTED_TO_MAIN_BY_PR1054_NOT_DEPLOYED",
     "source": "original/intranet-alumne/css and original/intranet-alumne/img",
     "required_by": "intranet-alumne/meus-cursos.php",
     "test": "intranet-alumne/tests/uc106_css_assets_contract_test.cjs",
@@ -232,5 +234,21 @@
     },
     "release_requires_real_host_validation": true,
     "original_js_still_unpromoted": true
+  },
+  "portal_entrypoint_private_boundary": {
+    "status": "IMPLEMENTED_IN_THIS_PR_NOT_IN_MAIN_NOT_DEPLOYED",
+    "files": [
+      "pagaments-cursos.php",
+      "ajax/cursos/obtenirUrlPagament.php",
+      "ajax/cursos/contextPagament.php"
+    ],
+    "method": "GET_ONLY_BEFORE_MOODLE_BOOTSTRAP",
+    "cross_site_ajax": "DENY_WHEN_SEC_FETCH_SITE_NOT_SAME_ORIGIN",
+    "session_dependency": "CHECK_EXISTENCE_AND_READABILITY_INSIDE_TRY",
+    "private_web_code_root": "REJECT_DOCUMENT_ROOT_AND_REALPATH_SYMLINK_DESCENDANTS",
+    "errors": "GENERIC_503_FOR_UNAVAILABLE_OR_BROKEN_BOOTSTRAP_NO_SECRETS",
+    "python_fixture": "tests/uc106_portal_entrypoint_boundary_test.py",
+    "node_contract": "tests/uc106_portal_entrypoint_private_root_contract_test.cjs",
+    "runtime_host_verified": false
   }
 }
