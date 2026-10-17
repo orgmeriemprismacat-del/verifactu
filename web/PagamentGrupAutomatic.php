@@ -441,6 +441,18 @@ class PagamentGrupAutomatic {
       $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
       $faltaPagar = $preuAPagar - $preuPagat;
       $preumarcat = false;
+      // These placeholders are consumed by the shared GRUP/PACK view.
+      // They must be defined even when no transfer or group-course loop runs.
+      $mostrar = '';
+      $vistaPag = '';
+      $textDades = '';
+      $priceTotalOrig = 0;
+      $textPriceCourseOffer = '';
+      $dates = '';
+      $durada = '';
+      $numeroCursosDiff = $this->tipusInsc === 'P' && is_array($this->edicions)
+         ? max(1, count($this->edicions)) : 0;
+      $fracc = $this->obtenirFraccionat();
 
       $mostrar .= "<h1 class='mb-4'>Pagament d'inscripci&oacute</h1>";
       $titolPage = "Pagament d'inscripci&oacute";
@@ -455,8 +467,8 @@ class PagamentGrupAutomatic {
 
          $cnsNumCurs = "SELECT any, mes, curs FROM inscripcions WHERE idpag = ? GROUP BY any, mes, curs";
          if ( $stmt=$connexio->prepare($cnsNumCurs) ) {
-            $stmt->bind_param("i", $idPag);
             $idPag = $this->idpag;
+            $stmt->bind_param("i", $idPag);
             $stmt->execute();
             $stmt->store_result();
             $numeroCursosDiff = $stmt->num_rows();
