@@ -13,6 +13,51 @@ use Prisma\Sif\Exception\SifException;
  */
 final class CommercialEntitlementReplayEvidence
 {
+    /**
+     * Reusing an already bound gift holder needs the immutable CLAIM event,
+     * matching the original cause, code hash and private holder fingerprint.
+     * CLAIM leaves the commercial status unchanged (ISSUED/ACTIVE), while a
+     * later reserve/consume may legitimately advance the current status.
+     */
+    public static function assertClaimed(
+        array $entitlement,
+        ?array $event,
+        string $codeHash,
+        string $canonicalPartyKey,
+        string $causationId
+    ): void {
+        $status = strtoupper((string) ($entitlement['STATUS'] ?? ''));
+        $codeHash = strtolower(trim($codeHash));
+        $holder = trim($canonicalPartyKey);
+        $sourceStatus = strtoupper((string) ($event['FROM_STATUS'] ?? ''));
+        $json = $event['CHANGESET_JSON'] ?? null;
+        $changes = is_string($json) ? json_decode($json, true) : null;
+
+        if (strtoupper((string) ($entitlement['ENTITLEMENT_TYPE'] ?? '')) !== 'GIFT'
+            || !in_array($status, ['ISSUED', 'ACTIVE', 'RESERVED', 'CONSUMED'], true)
+            || trim((string) ($entitlement['UUID_ENTITLEMENT'] ?? '')) === ''
+            || $holder === ''
+            || (string) ($entitlement['HOLDER_PARTY_KEY'] ?? '') !== $holder
+            || preg_match('/^[a-f0-9]{64}$/D', $codeHash) !== 1
+            || !hash_equals($codeHash, strtolower((string) ($entitlement['CODE_HASH'] ?? '')))
+            || $causationId === ''
+            || !is_array($event)
+            || (string) ($event['UUID_ENTITLEMENT'] ?? '') !== (string) $entitlement['UUID_ENTITLEMENT']
+            || strtoupper((string) ($event['ACTION'] ?? '')) !== 'CLAIM'
+            || strtoupper((string) ($event['RESULT'] ?? '')) !== 'SUCCESS'
+            || !in_array($sourceStatus, ['ISSUED', 'ACTIVE'], true)
+            || strtoupper((string) ($event['TO_STATUS'] ?? '')) !== $sourceStatus
+            || ($event['UUID_OPERATION'] ?? null) !== null
+            || strtoupper((string) ($event['REASON_CODE'] ?? '')) !== 'UC018_CLAIM_HOLDER'
+            || !hash_equals($causationId, (string) ($event['CAUSATION_ID'] ?? ''))
+            || !is_array($changes)
+            || ($changes['previous_holder_state'] ?? '') !== 'UNCLAIMED'
+            || !hash_equals(hash('sha256', $holder), (string) ($changes['holder_key_hash'] ?? ''))
+        ) {
+            throw SifException::conflict('Gift holder replay lacks matching immutable CLAIM evidence');
+        }
+    }
+
     public static function assertReserved(array $entitlement, ?array $event, string $causationId): void
     {
         self::assertMatchingIdentity($entitlement, $event, 'RESERVED', 'RESERVE', $causationId);
