@@ -19,6 +19,7 @@ $values=[
     ['A',false], ['',false], ['  ',false],
     ["\u{00A0}\u{00A0}",false], ["\u{200B}\u{200B}",false],
     ["\u{FEFF}\u{FEFF}",false], ["Bar\u{202E}celona",false],
+    ["Par\u{FFFE}is",false], ["Par\u{FFFF}is",false],
     ["\xFF",false], ["Carrer\nBarcelona",false],
     ['<script>',false], [null,false], [true,false],
     [[],false], [123,false], ['ÀÁ',true],
@@ -42,5 +43,5 @@ foreach($values as $index=>[$input,$expected]){
     ++$passed;
     echo "PASS province parity fixture {$index}\n";
 }
-if ($passed!==22) throw new RuntimeException('Province parity fixture count changed');
-echo "UC087 province INTRANET/SIF parity: {$passed}/22 PASS\n";
+if ($passed!==24) throw new RuntimeException('Province parity fixture count changed');
+echo "UC087 province INTRANET/SIF parity: {$passed}/24 PASS\n";
