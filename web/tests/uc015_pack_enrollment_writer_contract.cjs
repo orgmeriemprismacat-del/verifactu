@@ -34,8 +34,27 @@ check(!source.includes('$preuCursos += $preuCursServidor'), 'No floating-point c
 check((source.slice(0, commit).match(/new MailSMTPComvive\(/g) || []).length === 3, 'Three approved pre-INSERT recovery SMTP calls retained');
 check(source.indexOf('DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01') < insert, 'Pre-INSERT SMTP decision documented');
 check((source.slice(commit).match(/new MailSMTPComvive\(/g) || []).length === 1, 'All later SMTP calls through postcommit helper');
-check((source.match(/\$packPostCommitMails\[\] =/g) || []).length === 3, 'Three original postcommit messages preserved');
+const mailing = source.indexOf("if ($mailingBD == '1')", committed);
+const location = source.indexOf('$cnsPoble = "SELECT ID FROM poblacions', committed);
+check(postMail < mailing && mailing < location, 'Confirmed notices run before optional mailing/location work');
+const batchStart = source.indexOf('$packPostCommitMails = [', committed);
+check(batchStart > committed && batchStart < postMail, 'All notices prepared only after commit');
+check((source.slice(batchStart, postMail).match(/\[\$username, \$password, \$nameUser, \$username, \$nomCognoms, \$email,/g) || []).length === 3, 'Three original postcommit recipients/ordered message arrays preserved');
+check(source.includes("'resguard.secretaria@prisma.cat'") && source.includes("'inscripcions.prisma@gmail.com'"), 'Original internal destinations preserved');
 check(source.includes('UC015_PACK_POSTCOMMIT_MAIL_REVIEW'), 'Review status without student data');
 check(source.includes('UC015_PACK_PRICE_REVIEW_REQUIRED'), 'Invalid commercial price logged without PII');
+// Assert that the money column is sent as a decimal text parameter
+// without shifting any of the other 22 bound positional fields.
+const bindings = source.match(/bind_param\("([dsbi]+)"\s*,\s*\$anyEd,\s*\$mesEd,\s*\$codiCursEd,([\s\S]*?)\);/);
+check(bindings !== null, 'Actual 23-column enrollment prepared statement found');
+const params = ('$anyEd,$mesEd,$codiCursEd,' + bindings[2])
+  .split(',').map(v => v.trim()).filter(Boolean);
+check(params.length === 23 && bindings[1].length === params.length, 'Each of 23 MySQL columns retains one binding');
+const expectedMoneyColumn = params.indexOf('$preuCurs');
+check(expectedMoneyColumn === 16 && bindings[1][expectedMoneyColumn] === 's',
+  '17th bound parameter A_PAGAR remains precise DECIMAL text');
+const idpagColumn = params.indexOf('$idPag');
+check(idpagColumn === 18 && bindings[1][idpagColumn] === 'd', 'IDPAG binding unchanged');
+
 
 console.log(`UC015 PACK writer static contract: ${passed} PASS / 0 FAIL (source-only, no PHP runtime)`);
