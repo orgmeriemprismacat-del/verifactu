@@ -80,9 +80,7 @@ final class SensitiveDiscountProjectionApplication
             return [
                 'uuid_validation' => $validation,
                 'status' => 'QUOTE_PREVIEW',
-                'decision' => $proposal['decision'],
                 'proposed_net' => $proposal['proposed_net'],
-                'new_discount_type' => $proposal['new_discount_type'],
                 'quote_revision' => $proposal['quote_revision'],
                 'requires_reconfirmation' => true,
                 'commercial_applied' => false,
