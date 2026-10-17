@@ -21,26 +21,29 @@ final class AeatTerminalResponseConsistency
             throw SifException::conflict('AEAT terminal attempt status is not valid for reconciliation');
         }
 
-        if (!array_key_exists('estado_registro', $response)) {
-            // A legacy persisted response can lack this optional line field.
-            // Preserve existing gates for it; never invent an AEAT acceptance.
-            return;
-        }
+        // The DB terminal STATUS is independent from the persisted response
+        // JSON and the two optional projection columns. Compare every field
+        // available, even on older rows where the JSON lacks estado_registro.
+        $expectedLineState = match ($terminalStatus) {
+            'ACCEPTED' => 'Correcto',
+            'ACCEPTED_WITH_ERRORS' => 'AceptadoConErrores',
+            'REJECTED' => 'Incorrecto',
+        };
 
-        $lineState = $response['estado_registro'];
-        $mappedStatus = is_string($lineState) ? match ($lineState) {
-            'Correcto' => 'ACCEPTED',
-            'AceptadoConErrores' => 'ACCEPTED_WITH_ERRORS',
-            'Incorrecto' => 'REJECTED',
-            default => null,
-        } : null;
-        if ($mappedStatus === null || !hash_equals($terminalStatus, $mappedStatus)) {
-            throw SifException::conflict('AEAT terminal result conflicts with the recorded line state');
+        if (array_key_exists('estado_registro', $response)) {
+            if (!is_string($response['estado_registro'])
+                || !hash_equals($expectedLineState, $response['estado_registro'])
+            ) {
+                throw SifException::conflict('AEAT terminal result conflicts with the recorded line state');
+            }
         }
 
         $responseCode = $attempt['RESPONSE_CODE'] ?? null;
-        if ($responseCode !== null && !hash_equals((string) $responseCode, $lineState)) {
-            throw SifException::conflict('AEAT terminal response code conflicts with the recorded line state');
+        if ($responseCode !== null
+            && (!is_string($responseCode)
+                || !hash_equals($expectedLineState, $responseCode))
+        ) {
+            throw SifException::conflict('AEAT terminal response code conflicts with the terminal status');
         }
 
         $responseCsv = $attempt['RESPONSE_CSV'] ?? null;
