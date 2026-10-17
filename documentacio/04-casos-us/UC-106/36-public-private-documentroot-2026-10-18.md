@@ -31,6 +31,7 @@ Els canvis de procedència original/codi-drive, la matriu de fitxers **ja consol
 | --- | --- |
 | `git hash-object` de còpies locals dels dos PHP shell/V2 | **PASS**: blobs exactes `17f45...` i `0f003...` |
 | `php -n -l` dels dos PHP byte-idèntics | **2 PASS / 0 FAIL** amb PHP 8.4.24 |
+| Revisió estàtica de sis PHP canònics + manifest v14 | **36 PASS / 0 FAIL**, comparació de fonts GitHub, **no** PHP executat ni E2E |
 | PHP shell real + fixture local temporal | **7 PASS / 0 FAIL**: root privat, autenticació, 401, directori públic germà, symlink sentinella, docroot invàlid i compatibilitat CLI |
 | Endpoint de confirmació real en subprocessos PHP + fixture Python temporal | **19 PASS / 0 FAIL**: POST vàlid sintètic, 405/403, DocumentRoot invàlid, public sibling i symlink sense execució |
 | Suites natives del repo `uc106_shell_auth_status_no_db.php`, `uc107_private_php_boundary_test.py`, `uc106_portal_entrypoint_boundary_test.py`, `course_payment_secretary_runtime_test.php` i `uc106_portal_entrypoint_private_root_contract_test.cjs` | **ACTUALITZADES EN BRANCA, NO EXECUTADES en aquest tall** |
