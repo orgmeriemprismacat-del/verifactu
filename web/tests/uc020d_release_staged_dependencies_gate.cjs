@@ -12,6 +12,8 @@ const required = Object.freeze({
   'inc/CoursePromotionClaimFingerprint.php': '#967',
   'inc/PersonalPromotionPreview.php': 'main (UC-117/#957)',
   'inc/MeetingPromotionPreview.php': '#953',
+  'inc/CoursePromotionMailDescription.php': '#1052',
+  'templates/inscripcions/enviamentInscripcioCurt.php': 'main + #1052',
   'inc/Uc107EnrollmentMutex.php': 'main (UC-107)',
   'inc/Uc107MysqliEnrollmentMutexStore.php': 'main (UC-107)',
   'inc/Uc107EnrollmentWriteScope.php': 'main (UC-107)',
