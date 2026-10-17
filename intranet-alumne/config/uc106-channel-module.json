@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 12,
+  "version": 13,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -97,7 +97,8 @@
     "UC106/32: Secretary link route now rejects non-GET before session and private WEB code; it rechecks the existing page permission before including WEB bridge and rejects private WEB codeRoot inside intranet public root including symlinks. The change is code only in a separate PR until merged; no new role or payment/DB writes.",
     "UC106/33: added runtime realpath checks for each PHP helper loaded from a private WEB root, rejecting file-level symlinks that resolve back into an HTTP public root, on Secretary and three student routes; no new authorization or billing rule.",
     "UC106/33: read-only CLI Secretary preflight reports only boolean flags and cannot certify actual session, binding DB, Redsys, SMTP, deployment or fiscal settlement. Pure and temporary filesystem suites executed locally; host checks require separate authorization.",
-    "UC106/33b: four canonical PHP public entrypoints ran natively from byte-identical GitHub blobs against PHP file symlinks resolving to public trap files: 36 PASS, no target execution; this is only synthetic local testing, not a host acceptance."
+    "UC106/33b: four canonical PHP public entrypoints ran natively from byte-identical GitHub blobs against PHP file symlinks resolving to public trap files: 36 PASS, no target execution; this is only synthetic local testing, not a host acceptance.",
+    "UC106/34: explicit user-approved original automatic Moodle username to inscripcions.USUARI; SUPERADA PER DEC-UC106-USUARI-AUTOMATIC-2026-10-18-01 the previous manual VERIFIED binding proposal. The staged DDL remains historical/not to execute."
   ],
   "integrated_course_access": [
     {
@@ -125,25 +126,18 @@
     }
   ],
   "portal_identity_contract": {
-    "method": "VERIFIED_ENROLLMENT_ACCOUNT_BINDING",
-    "physical_schema_status": "MIGRATION_PREPARED_NOT_APPLIED",
-    "migration": "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql",
-    "requires_verified_binding_per_enrollment": true,
-    "no_automatic_mapping_by": [
-      "DNI",
-      "digits_of_DNI",
-      "Moodle_username",
-      "Moodle_user_id_to_WEB_USUARI",
-      "email"
-    ],
-    "binding_key": [
-      "moodle_origin",
-      "moodle_user_id",
-      "enrollment_id"
-    ],
-    "admission": "VERIFIED_ONLY",
-    "revoke_supported": true,
-    "require_same_web_idpag_and_owner_snapshot": true
+    "method": "MOODLE_USERNAME_EQUALS_WEB_USUARI",
+    "status": "AGREED_AUTOMATIC_ORIGINAL",
+    "source": "Live authenticated Moodle $USER->username",
+    "web_field": "inscripcions.USUARI",
+    "requires_verified_binding_per_enrollment": false,
+    "physical_schema_status": "NOT_REQUIRED_LEGACY_STAGED_DDL_RETAINED",
+    "no_manual_secretary_verification": true,
+    "no_mapping_by_moodle_user_id": true,
+    "exact_php_owner_recheck": true,
+    "requires_original_idpag_unique": true,
+    "no_automatic_academic_expiry": true,
+    "real_host_verified": false
   },
   "private_cli_diagnostics_not_for_document_root": [
     "scripts/uc106-runtime-preflight.php"
