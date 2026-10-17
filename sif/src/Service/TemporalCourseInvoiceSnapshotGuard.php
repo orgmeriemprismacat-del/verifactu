@@ -149,6 +149,34 @@ final class TemporalCourseInvoiceSnapshotGuard
             throw SifException::conflict('Frozen stacked coupon component is inconsistent');
         }
 
+        $paymentAmount = self::cents($payment['amount'] ?? null);
+        if ($paymentAmount <= 0 || $paymentAmount > $net) {
+            throw SifException::conflict('Frozen stacked receipt amount invalid');
+        }
+        // An explicitly present null is malformed fiscal coverage, never
+        // equivalent to a missing optional zero-before field.
+        $paidBefore = array_key_exists('paid_before', $payment)
+            ? self::cents($payment['paid_before']) : 0;
+        if ($paymentAmount + $paidBefore > $net) {
+            throw SifException::conflict('Stacked receipt exceeds frozen contract coverage');
+        }
+        if (isset($payment['covered_before'])
+            && self::cents($payment['covered_before']) > 0
+            && !array_key_exists('paid_before', $payment)) {
+            // The fiscal component allocator consumes paid_before. Do not
+            // silently treat earlier ledger coverage as zero when a signed
+            // or recovered payment supplies only covered_before.
+            throw SifException::conflict('Stacked coverage requires paid-before ledger evidence');
+        }
+        if ($paymentAmount < $net
+            && (!array_key_exists('contract_total', $payment)
+                || !array_key_exists('paid_before', $payment))) {
+            // A partial receipt without the actual original frozen
+            // commercial contract and ledger coverage must not allocate
+            // the whole discount again as though the fraction were a
+            // complete one-off course.
+            throw SifException::conflict('Stacked installment requires contract and coverage');
+        }
         if (array_key_exists('contract_total', $payment)
             && self::cents($payment['contract_total']) !== $net) {
             throw SifException::conflict('Frozen stacked payment contract differs from WEB');
