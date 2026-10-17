@@ -170,7 +170,9 @@ final class PackBillingConfirmation
         }
         $name = trim($payer['name']);
         $document = strtoupper(trim($payer['document']));
-        if (strlen($name) < 2 || strlen($name) > 150
+        // PHP strlen counts UTF-8 bytes, not the form's Unicode characters.
+        $payerCharacters = preg_match_all('/./us', $name);
+        if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
             || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
             // Prevent bidirectional and zero-width spoofing inside a visible payer name.
             || preg_match('/\p{Cf}/u', $name) === 1
