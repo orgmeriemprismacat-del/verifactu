@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Aeat;
 
-use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
 /**
  * Freezes the mapped AEAT registration while the global fiscal chain is locked.
  *
