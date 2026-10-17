@@ -16,6 +16,7 @@ use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
 use Prisma\Sif\Service\LegacyUsocPriceSnapshotResolver;
 use Prisma\Sif\Service\PrismaStudentCourseCheckoutService;
 use Prisma\Sif\Service\RedsysCoursePaymentIntentService;
+use Prisma\Sif\Service\RedsysCoursePaymentStatusService;
 use Prisma\Sif\Service\RedsysDsOrderGenerator;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 use Prisma\Sif\Service\UsocCommercialStager;
@@ -75,6 +76,12 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // The read-only status API already owns the canonical course IDPAG parser.
+    // Reuse its exact numeric identity contract BEFORE opening legacy data.
+    // This is additional boundary defence, not a replacement for the
+    // course service validation controlled by UC-116.
+    $idpag = RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag'] ?? null);
+
     // Never connect to legacy data for an unauthenticated/invalid request.
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $intentService = new RedsysPaymentIntentService(
@@ -100,7 +107,7 @@ try {
     JsonResponse::send([
         'ok' => true,
         'intent' => $service->createForPayCheckout($sifDb, $legacyDb, [
-            'idpag' => $payload['idpag'] ?? null,
+            'idpag' => $idpag,
             'requested_amount' => $payload['requested_amount'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
             'billing_confirmation' => $payload['billing_confirmation'] ?? null,
