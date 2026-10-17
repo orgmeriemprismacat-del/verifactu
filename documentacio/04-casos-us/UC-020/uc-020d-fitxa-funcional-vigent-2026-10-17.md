@@ -2,7 +2,7 @@
 
 **Revalidació específica:** 17/10/2026 · `main@2257d198e81bf408697a80a2d7fa8530ca269153`, després del merge [#1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097), `951ab95ad370c952e0da47983b0f9afeaa68876b`.  
 **Estat separat:** codi central **IMPLEMENTAT i INTEGRAT A MAIN**; contracte documental actualitzat en una **PR independent pendent d'integració**; proves WEB/SIF natives i verificació final d'entorn **PENDENTS**; DDL/flags/desplegament **NO EXECUTATS**.  
-**UML específic:** [UC-020d · UML postmerge](uc-020d-uml-integrat-main-2026-10-17.md).  
+**UML específic:** [UC-020d · UML postmerge, 13 vistes](uc-020d-uml-integrat-main-2026-10-17.md); [matriu de revalidació i acceptació documental 18/10](uc-020d-revisio-cobertura-uml-2026-10-18.md).  
 **Decisió funcional aprovada:** [DEC-UC020C-2026-10-17-02](../../../00-control/01-governanca/DEC-UC020C-2026-10-17-02.md).  
 **Font fiscal/UC-020c relacionada:** [fitxa UC-020c vigent](uc-020c-fitxa-funcional-vigent-2026-10-17.md), [dossier d'integració #1097](2026-10-17-uc020cd-integracio-atomica-main-pr1097.md).
 
@@ -52,7 +52,8 @@ La font `original/web/ajax/enviarInscripcio.php` (`2c730d9193ff36b698d341e329a8f
 | Fallada de `CLAIM`, `INSERT`, snapshot o rebut UC107 **dins** transacció | `ROLLBACK` WEB de matrícula, `USED` i snapshots; el mutex es deixa en estat de recuperació segons UC107. |
 | COMMIT incert, SMTP/IDPAG externs o enviament final fallit | Revisar rebut UC107 i recuperació UC106. **No** reexecutar el consum cegament ni declarar èxit per haver enviat correu. |
 | Redsys KO després de matrícula confirmada | No modificar automàticament `USED=1` ni eliminar la inscripció; reintent/cobrament segueix UC003/106/107. La política d'alliberament requereix decisió separada. |
-| Prova fiscal WEB absent, inconsistent o flags PAY OFF | `CONFLICT` al lector/guard SIF; no emetre factura reduïda «net-only». |
+| Temporal (`TIPUS_DESC` 11..99) amb flags SIF OFF o proves inconsistents | `CONFLICT` explícit; no generar una factura temporal net-only. |
+| UNIQUE sol o MEETING amb lector SIF promocional OFF | El lector pot no adjuntar el `discount` WEB i el builder disposa d'un camí sense descompte. **NO-GO de qualificació**, no està demostrat un `CONFLICT` universal. Cal prova dirigida de PAY abans d'activar el circuit. |
 
 ## 6. Fitxers canònics, procedència i classificació a 17/10
 
@@ -62,7 +63,7 @@ La font `original/web/ajax/enviarInscripcio.php` (`2c730d9193ff36b698d341e329a8f
 | `web/inc/CourseRegistrationPriceGuard.php` | main `a93838b21c45f6adc4bb965477bf85d80811e935`; #963/#1052 | **Adaptat i consolidat**; controls AP/TIPUS15 i altres fronts preservats. |
 | `web/ajax/enviarInscripcio.php` | main `1268f890a1018eb9e694fc6420eb4a186c57c9d9`; UC107/UC019/#1097 | **Adaptat i consolidat**; no crear un writer competidor. |
 | `web/inc/CourseTemporalStackedSnapshotEnrollment.php` | main `4c668196e4bc9cb18856a83fe5e0d9e2ad1acb06`; #978/#1097 | **Consolidat** en el recorregut ACUM1. |
-| `web/ajax/obtenirDadesPromo.php` / `PersonalPromotionPreview.php` | main `38688a5f45cf5749a903896f2632a24bad4c7697` / `4920c1e78f6022916cca0e6afdea6553ae3a1a31`; UC117 | **Consolidat/adaptat**, preview privat; no exposar DNI. |
+| `web/ajax/obtenirDadesPromo.php` / `PersonalPromotionPreview.php` | main `38688a5f45cf5749a903896f2632a24bad4c7697` / `4920c1e78f6022916cca0e6afdea6553ae3a1a31` al tall original; revalidat a main `9716be157fc9d48aef69172344ab796a247d53e0`; UC117 | **Consolidat/adaptat**, preview privat; no exposar DNI. |
 | `web/ajax/obtenirCodisPromo.php` / `MeetingPromotionPreview.php` | main `ba7e2623c9902dd76aa278206a1a19b9f6e44c21` / `341fb01574170b2dfed72e61010948508168ccde` | **Consolidat** MEETING. |
 | `sif/src/Repository/LegacyCourseSnapshotRepository.php` | main `8a6d9a5284e6e793e1cd31f94cbfd6e380dd3da3` | **Consolidat** lector WEB/SIF; qualificació física pendent. |
 | `sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php` | main `ae20fe6b2472affa0a823ba5fca2032e2852843b` | **Consolidat** guard fiscal, sense certificar factura real. |
@@ -89,3 +90,26 @@ No s'ha observat necessitat de restaurar una peça de runtime UC-020d absent i n
 **Flags de tall, independents:** WEB `WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED`, `WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED`, `WEB_COURSE_TEMPORAL_PROMOTION_ENABLED`, `WEB_COURSE_STACKED_PROMOTION_ENABLED`; PAY/SIF `SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED`, `SIF_COURSE_TEMPORAL_SNAPSHOT_READ_ENABLED`, `SIF_COURSE_STACKED_SNAPSHOT_READ_ENABLED`. L'existència de les plantilles no acredita els valors del servidor: consultar-los, no activar-los.
 
 **GO de codi vs GO funcional:** implementació integrada de UC-020d ≠ verificació general de l'UC ≠ migració de BD ≠ desplegament. No fusionar #956/#978/#1052/#1115 en bloc. Conciliar deltes amb main actual sota la propietat de cada PR; mantenir les decisions aprovades i separar fiscalitat pendent de les regles comercials ja acordades.
+
+## 8. Revalidació específica de fitxa/UML, 18/10/2026
+
+**Nou baseline de comparació:** `main@2d96380637cbbe4161d45033ea33ce8bbbc0ec27` (versió posterior al merge #1127). La classe `PersonalPromotionPreview.php` és al blob `9716be157fc9d48aef69172344ab796a247d53e0`; no es pot extrapolar el blob del tall documental del 17/10 com si fos l'últim.
+
+El recorregut executiu és el següent: validació de mètode POST, origen i format → **mutex UC107 i comprovació de replay** → validació comercial servidor (PriceGuard / PromotionGuard) → preflight de flags/esquemes → `receipt.start`, journal, IDPAG i correus previs de recuperació → `BEGIN` InnoDB → `assertCourseTariffBinding`, temporal sota lock, `claimUnique` CAS **només UNIQUE** → `INSERT inscripcions`, snapshot únic o doble, `receipt.complete` i `COMMIT` → comunicacions postcommit i consulta d'estat/recuperació quan fallen.
+
+| Superfície real | HTTP i consum | Límit documentat / proves pendents |
+| --- | --- | --- |
+| `web/pagina_inscripcions.php` + `mostrarInscripcions.min.js` | Pantalla, modal ACUM0 i preview amb versions AJAX | Reconfirmació, errors i curs/edició real DEV/PRE |
+| `web/ajax/obtenirDadesPromo.php` + `PersonalPromotionPreview.php` | **POST** UNIQUE personal amb document, curs, hores i edició; 11 camps sense DNI del titular | No autentica identitat ni reclama dret; revisar privadesa de context client |
+| `web/ajax/obtenirCodisPromo.php` + `MeetingPromotionPreview.php` | **GET** MEETING públic filtrat per curs | Finestra `Europe/Madrid`; no reserva ni fa `USED=1` |
+| `web/ajax/calcularPreu.php` | **GET** de primera tarifa temporal i elegibilitat | El paràmetre `doc` continua al GET; pendent de privadesa amb el front del preview |
+| `web/ajax/enviarInscripcio.php` | **POST same-origin**, guard de preu i transacció acadèmica UC107 | Rollback sota InnoDB, replays, ambigüitat COMMIT, SMTP abans/després de COMMIT |
+| `sif/src/Repository/LegacyCourseSnapshotRepository.php` | SELECT WEB per `IDPAG` i `ID_INSC` | Flags SIF, grants i prova fiscal: la branca UNIQUE/MEETING amb lector OFF és un gate obert |
+| `sif/src/Service/LegacyCourseInvoicePayloadBuilder.php` i `InvoiceDiscountLineSplitter.php` | Construcció fiscal després de cobrament qualificat, línies negatives i fraccions | No confondre el hash WEB amb una signatura ni una prova bancària |
+
+**Visions UML revalidades:** cas d'ús PlantUML, diagrama de navegació, activitat del POST, seqüència UNIQUE/ACUM0, seqüència MEETING, seqüència ACUM1, seqüència PAY/SIF, classes, estats, model de dades lògic, components, previsualització per endpoint i seqüència de recuperació: **13 diagrames en total** (1 PlantUML + 12 Mermaid). S'han distingit `original`/`codi-drive`, codi `main` desenvolupat, objectiu FINAL i producció **no comprovada**. Els diagrames de dades són lògics; **no acrediten claus foranes físiques ni grants interservidor**.
+
+**Dependències i pendents reals, sense duplicar codi d'altres fronts:** #1052/#967 (claim i proves de concurrència), #956 (diagnòstics read-only), #978/#1089 (temporal i fiscal), #963 (preview/preus) i UC117 (privadesa). Especialment, provar el cas amb `SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED=0` i un UNIQUE amb snapshot WEB; el codi del lector selecciona descompte només si el flag és 1, i el builder pot tenir `discountSnapshot=null`. No s'afirma per això que s'hagi emès efectivament cap factura sense prova: és un risc de contracte a qualificar abans del GO. No crear un escriptor fiscal alternatiu des d'aquesta revisió.
+
+**Estat documental:** fitxa/UML contrastats amb fonts de `main` i estructurats; proves estàtiques de contracte pendents d'execució nativa sobre un checkout complet. **Estat funcional/deploy:** NO-GO d'entorn fins a MySQL dues sessions, esquema/grants/triggers, flags WEB+PAY, SMTP sink, HTTP/privadesa, Redsys sandbox/KO, fraccions i factura/PDF/QR/AEAT. Cap revisió de documentació modifica aquests estats.
+
