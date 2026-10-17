@@ -74,6 +74,22 @@ const check = [
       && mailTemplate.includes("$textTipusDescompte = '';")],
   ['synthetic real-template regression is in the pure runner',
     pureRunner.includes("'uc020d_promotion_email_template_pure_test.php' => 18")],
+  ['zero-net coupons refused by server before UC107 STARTED, IDPAG and SMTP',
+    price.includes('public static function assertPayablePromotionalEnrollment(')
+      && price.includes("throw new RuntimeException('COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED')")
+      && price.includes('self::assertPayablePromotionalEnrollment($promotion);')
+      && price.indexOf('self::assertPayablePromotionalEnrollment($promotion);')
+        < price.indexOf("['observation_note'] = self::uniquePromotionNote(")
+      && writer.indexOf('CourseRegistrationPriceGuard::validate(') < idpag],
+  ['academic InnoDB checked before mail and rechecked under enrollment transaction',
+    coupon.includes('public static function assertCourseTransactionalEngine(mysqli $db)')
+      && price.includes('CourseRegistrationPromotionGuard::assertCourseTransactionalEngine($db);')
+      && coupon.includes('self::assertCourseTransactionalEngine($db);')
+      && price.indexOf('CourseRegistrationPromotionGuard::assertCourseTransactionalEngine($db);')
+        < price.indexOf("['observation_note'] = self::uniquePromotionNote(")],
+  ['both new fail-closed PHP suites are wired in the offline runner',
+    pureRunner.includes("'uc020d_zero_net_checkout_gate_pure_test.php' => 16")
+      && pureRunner.includes("'uc020d_course_engine_preflight_pure_test.php' => 19")],
   ['fingerprint listed once in manifest', entries.filter(x=>x==='inc/CoursePromotionClaimFingerprint.php').length === 1],
   ['meeting helper listed once in manifest', entries.filter(x=>x==='inc/MeetingPromotionPreview.php').length === 1],
   ['no claim when pricing rollback disables commercial validation', writer.indexOf('promoBlockedByPricingRollback(') < writer.indexOf('mustValidateSubmittedDiscount(')],
