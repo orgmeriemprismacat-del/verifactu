@@ -17,7 +17,8 @@ final class ManualCourseReceiptMailComposer
 {
     public function prepare(PDO $sif, PDO $web, array $row): array
     {
-        if (($row['TEMPLATE_CODE'] ?? null) !== 'MANUAL_COURSE_RECEIPT'
+        if (!in_array($row['TEMPLATE_CODE'] ?? null,
+            ['MANUAL_COURSE_RECEIPT', 'MANUAL_INSTALLMENT_RECEIPT'], true)
             || ($row['TEMPLATE_VERSION'] ?? null) !== 'v1'
             || ($row['RECIPIENT_TYPE'] ?? null) !== 'ALUMNE'
             || !in_array($row['STATUS'] ?? null, ['PENDING', 'SENDING'], true)
@@ -69,13 +70,15 @@ final class ManualCourseReceiptMailComposer
         $invoice = (string) $plan['payload']['num_visible'];
         $amount = (string) $plan['payload']['receipt_amount'];
         $method = (string) $plan['payload']['method'];
-        $text = "Us confirmem que hem registrat un rebut de "
+        $isInstallment = ($row['TEMPLATE_CODE'] ?? null) === 'MANUAL_INSTALLMENT_RECEIPT';
+        $receiptDescription = $isInstallment ? 'una fracció de pagament de ' : 'un rebut de ';
+        $text = "Us confirmem que hem registrat " . $receiptDescription
             . $amount . " EUR corresponent a la factura " . $invoice . ".\n"
             . "Mètode: " . $method . ".\n"
             . "Aquesta confirmació acredita el rebut indicat, no necessàriament "
             . "el pagament complet de la inscripció.\n"
             . "La factura fiscal original no s'ha modificat.\n";
-        $html = '<p>Us confirmem que hem registrat un rebut de <strong>'
+        $html = '<p>Us confirmem que hem registrat ' . self::esc($receiptDescription) . '<strong>'
             . self::esc($amount) . ' EUR</strong> corresponent a la factura <strong>'
             . self::esc($invoice) . '</strong>.</p>'
             . '<p>Mètode: ' . self::esc($method) . '.</p>'
@@ -86,7 +89,7 @@ final class ManualCourseReceiptMailComposer
         return [
             'ready' => true,
             'to' => $email,
-            'subject' => 'Confirmació de rebut · ' . $invoice,
+            'subject' => ($isInstallment ? 'Confirmació de fracció · ' : 'Confirmació de rebut · ') . $invoice,
             'html' => $html,
             'text' => $text,
             'attachments' => [],
