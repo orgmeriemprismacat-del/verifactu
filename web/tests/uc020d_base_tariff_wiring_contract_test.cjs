@@ -88,8 +88,11 @@ const checks = [
       && promotion.includes('if ((string) $accum !== (string) $expectedAcum)')
       && promotion.includes('AND ACUM = ?')
       && promotion.includes("bind_param('isi', $id, $code, $expectedAcum)")],
-  ['ACUM=1 cannot bypass existing combined-discount refusal',
-    promotion.includes("$regularDiscountType !== 0 || ($uniqueClaim !== '' && $meetingClaim !== '')")
+  ['ACUM1 stacking requires verified temporal proof and a unique code',
+    promotion.includes('$temporalProof !== null')
+      && promotion.includes("$uniqueClaim !== ''")
+      && promotion.includes("($meetingClaim !== '')")
+      && promotion.includes('CourseTemporalStackedCheckoutPlan::quote(')
       && promotion.includes('COURSE_PROMOTION_COMBINATION_NOT_APPROVED')],
   ['unique discount calculation mode rejects null and malformed values',
     promotion.includes("in_array((string) $mode, ['0', '1', '2'], true)")],
