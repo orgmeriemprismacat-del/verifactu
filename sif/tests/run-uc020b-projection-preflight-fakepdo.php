@@ -18,6 +18,7 @@ const HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 final class Uc020bProjectionFakePdo extends PDO
 {
     public bool $transaction = false;
+    public bool $returnFalseQuery = false;
     public int $queries = 0;
     public int $writes = 0;
     public array $data = [];
@@ -85,6 +86,7 @@ final class Uc020bProjectionStatement extends PDOStatement
     public function execute(?array $params=null):bool
     {
         $params??=[];
+        if ($this->db->returnFalseQuery) return false;
         $data=$this->db->data;
         if (str_contains($this->sql,'FROM discount_validation')) {
             $this->one=($params[0]??null)===VALIDATION?$data['case']:false;
@@ -204,6 +206,12 @@ $dbs=fixtures();$bad=quote();$bad['private_reason']='personal';
 expectCode(503,fn()=>inspect(sut(true,true,$bad),$dbs),'unstructured private extra fields denied');
 $dbs=fixtures();$bad=quote();$bad['rule_version']='r2';
 expectCode(503,fn()=>inspect(sut(true,true,$bad),$dbs),'obsolete rule quote denied');
+$dbs=fixtures();$dbs[0]->returnFalseQuery=true;
+expectCode(503,fn()=>inspect(sut(),$dbs),'SIF preflight SELECT execute(false) fails closed');
+check($dbs[0]->writes===0&&$dbs[1]->writes===0,'SIF SELECT failure cannot mutate either DB');
+$dbs=fixtures();$dbs[1]->returnFalseQuery=true;
+expectCode(503,fn()=>inspect(sut(),$dbs),'WEB preflight SELECT execute(false) fails closed');
+check($dbs[0]->writes===0&&$dbs[1]->writes===0,'WEB SELECT failure cannot mutate either DB');
 $dbs=fixtures();$dbs[0]->transaction=true;
 expectCode(409,fn()=>inspect(sut(),$dbs),'preflight cannot be mistaken for writer lock');
 $dbs=fixtures();$dbs[0]->data['case']['RESULT_DISCOUNT_AMOUNT']=null;
