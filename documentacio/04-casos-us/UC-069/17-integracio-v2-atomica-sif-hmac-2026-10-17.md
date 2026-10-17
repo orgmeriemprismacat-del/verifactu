@@ -63,3 +63,8 @@ Revisats els commits posteriors al primer tall:
 **Proves noves importades:** `sif/tests/run-uc087-operator-xml-pure.php` i `intranet/tests/test-uc069-recipient-v1-gate.php`, més regressions del validador, consentiment i província del HEAD #944. El workflow propi inclou aquests casos. **Encara sense passos CI executats acreditats ni test E2E.** Aquests SHA fan de tall de la revisió; qualsevol canvi concurrent posterior requereix tornar a comparar abans de merge.
 
 **Registre de decisions:** continua sent el de main, sense còpia de `registre-decisions.md` de les branques antigues. **No s'han modificat** originals, codi-drive, flags ni dades.
+
+
+## Darrera observació CI del HEAD consolidat
+
+Workflow `UC069 V2 atomic SIF and HMAC integrated offline`, run [38988740770](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38988740770), jobs `117266130679` (PHP 8.2) i `117266130784` (PHP 8.4): `conclusion=failure`, **sense llista de steps ni runner identificat al resultat de GitHub**. No s'ha pogut acreditar execució de cap ordre PHP/Node del workflow; no atribuir aquests FAIL a defectes del codi ni convertir-los en PASS. Les verificacions pròpies d'aquest lot són les comparacions GitHub exactes i els guards estàtics indicats. Segueixen pendents execució real local/CI i probes MySQL/HTTP autorizades. No merge ni activació.
