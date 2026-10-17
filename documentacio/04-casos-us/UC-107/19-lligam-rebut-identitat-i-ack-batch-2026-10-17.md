@@ -568,3 +568,13 @@ pendent. Aquests casos exigeixen revisió manual, no reparació
 automàtica. El contracte de codi de l'operador incorpora
 aquestes condicions, **sense executar el CLI ni les
 proves ajornades**.
+
+### Aïllament de sessió de l'operador
+
+El CLI de reconciliació rebutja explícitament una connexió
+`mysqli` amb host persistent `p:` o sense host seleccionat.
+Els `GET_LOCK` només s'utilitzen en sessions independents,
+no retornables a un pool si hi ha una fallada o un rollback
+incert. És coherent amb la segregació de connexions del
+journal UC106 i manté la limitació DEV/PRE; cap credencial
+no s'ha modificat. Contracte estàtic preparat, **NO EXECUTAT**.

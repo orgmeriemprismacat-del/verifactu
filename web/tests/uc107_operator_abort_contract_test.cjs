@@ -21,6 +21,8 @@ const order = (label, ...values) => {
 has('CLI only', "PHP_SAPI !== 'cli'");
 has('explicit --read-only / --commit-abort mutually exclusive', "($commit && isset($options['read-only']))");
 has('DEV/PRE only', "['development'=>'web_dev','preproduction'=>'web_pre']");
+has('no persistent MySQL operator session', "str_starts_with($config['host'], 'p:')");
+has('invalid persistent session denied', "UC107_OPERATOR_PERSISTENT_CONNECTION_FORBIDDEN");
 has('named academic mutex acquisition', '$store->acquire($lock, 0)');
 has('under lock, exact receipt including bearer and channel', 'SELECT ACADEMIC_KEY,CHANNEL,PAYLOAD_HASH,STATUS,IDPAG,ID_INSC,RETURN_TOKEN');
 has('locked receipt has same academic key', 'hash_equals($lock, $lockedAcademic)');

@@ -19,6 +19,12 @@ $db = null; $store = null; $lock = null; $held = false; $tx = false;
 try {
     $config = WebDatabaseConfig::read();
     if ($config['name'] !== $expectedSchema) throw new RuntimeException('UC107_OPERATOR_SCHEMA_MISMATCH');
+    // Do not operate with a reusable pooled MySQL session: a lost
+    // connection while holding GET_LOCK must never be returned to a pool.
+    if (!is_string($config['host']) || trim($config['host']) === ''
+        || str_starts_with($config['host'], 'p:')) {
+        throw new RuntimeException('UC107_OPERATOR_PERSISTENT_CONNECTION_FORBIDDEN');
+    }
     $db = new mysqli($config['host'], $config['user'], $config['password'], $config['name'], (int) $config['port']);
     if (!$db->set_charset('utf8mb4')) throw new RuntimeException('UC107_OPERATOR_CHARSET_FAILED');
     $engineResult = $db->query("SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('inscripcions','uc107_enrollment_receipt') AND ENGINE='InnoDB'");
