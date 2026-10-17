@@ -35,6 +35,111 @@ final class CourseRegistrationPriceGuard
             || ($requestedType === 3 && $reason === 'COURSE_DISCOUNT_NOT_ELIGIBLE');
     }
 
+    /**
+     * Opaque proof of the WEB base tariff read by the authoritative price
+     * validator. It is compared again under FOR SHARE before any coupon claim.
+     * Use canonical cents so MySQL INT/DECIMAL/string fetches agree.
+     */
+    public static function baseTariffProof(int $priceId, mixed $rawAmount, mixed $starts, mixed $ends): string
+    {
+        if ($priceId <= 0 || !is_string($starts) || $starts === ''
+            || ($ends !== null && !is_string($ends))) {
+            throw new RuntimeException('COURSE_BASE_TARIFF_PROOF_INVALID');
+        }
+        return hash('sha256', json_encode([
+            $priceId,
+            self::cents($rawAmount),
+            $starts,
+            $ends,
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * The personal and meeting coupon fields must be scalar POST strings.
+     * An array would otherwise be coerced to the literal code "Array".
+     * No monetary value or entitlement is accepted from the browser.
+     * @return array{0:string,1:string}
+     */
+    public static function promotionClaims(array $posted): array
+    {
+        $unique = $posted['promocioAplicada'] ?? '';
+        $meeting = $posted['promocioATrobadaplicada'] ?? '';
+        if (!is_string($unique) || !is_string($meeting)) {
+            throw new RuntimeException('COURSE_PROMOTION_INPUT_INVALID');
+        }
+        return [trim($unique), trim($meeting)];
+    }
+
+    /**
+     * Persist a correct, server-derived human-readable explanation of the
+     * UNIQUE coupon. The third pipe-delimited component of the canonical
+     * coupon is its CALCULATION MODE (0/1/2), never an amount in euros.
+     * This text is informational; the immutable pricing snapshot remains the
+     * source of fiscal truth.
+     */
+    public static function uniquePromotionNote(
+        array $promotion, string $baseAmount, string $netAmount
+    ): string {
+        $code = $promotion['code'] ?? null;
+        $mode = $promotion['mode'] ?? null;
+        $expectedNet = $promotion['net_cents'] ?? null;
+        if (($promotion['kind'] ?? null) !== 'UNIQUE'
+            || !is_string($code)
+            || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $code) !== 1
+            || !is_int($expectedNet)) {
+            throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+        }
+
+        $base = self::cents($baseAmount);
+        $net = self::cents($netAmount);
+        if ($base <= 0 || $net < 0 || $net >= $base || $net !== $expectedNet) {
+            throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+        }
+        if ($mode === 'PERCENT') {
+            $pct = $promotion['pct'] ?? null;
+            if (!is_int($pct) || $pct < 1 || $pct > 100
+                || $net !== $base - intdiv($base * $pct + 50, 100)) {
+                throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+            }
+            return 'Promoció ' . $code . ' del ' . $pct . '%';
+        }
+        if ($mode === 'AMOUNT') {
+            return 'Promoció ' . $code . ' de ' . self::amount($base - $net) . '€';
+        }
+        if ($mode === 'FIXED') {
+            return 'Promoció ' . $code . ' amb preu final de ' . self::amount($net) . '€';
+        }
+        throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
+    }
+
+    /**
+     * UC-020d safety boundary: the ordinary PAY/Redsys course intent cannot
+     * collect EUR 0.00. Until an approved no-charge enrollment/entitlement
+     * workflow exists, refuse the coupon BEFORE UC107 STARTED, IDPAG,
+     * recovery SMTP, claim, enrollment or the WEB fiscal snapshot.
+     * This does not redefine the discount, issue a zero invoice, or decide
+     * whether a legitimate 100% promotional right may be honored separately.
+     */
+    public static function assertPayablePromotionalEnrollment(array $promotion): void
+    {
+        $base = $promotion['base_price_cents'] ?? null;
+        $net = $promotion['net_cents'] ?? null;
+        if (!in_array($promotion['kind'] ?? null, ['UNIQUE', 'MEETING'], true)
+            || !is_int($base) || $base <= 0
+            || !is_int($net) || $net < 0 || $net > $base) {
+            throw new RuntimeException('COURSE_PROMOTION_NET_PROOF_INVALID');
+        }
+        if ($net === 0) {
+            throw new RuntimeException('COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED');
+        }
+        // On a very small base tariff, a percentage can round to a zero-cent
+        // reduction. The immutable snapshot forbids BASE <= NET, so refuse
+        // before reserving IDPAG or sending unrollbackable recovery email.
+        if ($net === $base) {
+            throw new RuntimeException('COURSE_PROMOTION_NO_EFFECTIVE_DISCOUNT');
+        }
+    }
+
     /** @return array{base:string,net:string,discount_type:int} */
     public static function validate(
         mysqli $db,
@@ -57,7 +162,7 @@ final class CourseRegistrationPriceGuard
             throw new RuntimeException('COURSE_PRICE_CONTEXT_INVALID');
         }
 
-        $stmt = $db->prepare('SELECT IMPORT FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)');
+        $stmt = $db->prepare('SELECT IMPORT, DATAI, DATAF FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)');
         if (!$stmt) {
             throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED');
         }
@@ -68,7 +173,7 @@ final class CourseRegistrationPriceGuard
             if ($stmt->num_rows !== 1) {
                 throw new RuntimeException('COURSE_BASE_PRICE_NOT_UNIQUE');
             }
-            $stmt->bind_result($baseValue);
+            $stmt->bind_result($baseValue, $baseStarts, $baseEnds);
             $stmt->fetch();
         } finally {
             $stmt->close();
@@ -161,8 +266,7 @@ final class CourseRegistrationPriceGuard
         // scope come only from the WEB database. One-use claims happen later,
         // within the same transaction as INSERT into inscripcions.
         $promotion = null;
-        $uniqueClaim = trim((string) ($posted['promocioAplicada'] ?? ''));
-        $meetingClaim = trim((string) ($posted['promocioATrobadaplicada'] ?? ''));
+        [$uniqueClaim, $meetingClaim] = self::promotionClaims($posted);
         if ($uniqueClaim !== '' || $meetingClaim !== '') {
             if ($courseType === 'S') {
                 throw new RuntimeException('COURSE_SUBSIDIZED_PROMOTION_INVALID');
@@ -172,7 +276,31 @@ final class CourseRegistrationPriceGuard
                 $db, $uniqueClaim, $meetingClaim, $baseCents,
                 $courseCode, $courseHours, $edition, $document, $type
             );
+            // Provenance is issued here, from WEB database values only.
+            $promotion['base_price_id'] = $idPrice;
+            $promotion['base_price_cents'] = $baseCents;
+            $promotion['base_price_proof'] = self::baseTariffProof(
+                $idPrice, $baseValue, $baseStarts, $baseEnds
+            );
             $netCents = $promotion['net_cents'];
+            // A zero-euro coupon has no qualified ordinary Redsys/academic
+            // completion route. Fail before UC107 claims, IDPAG or SMTP.
+            self::assertPayablePromotionalEnrollment($promotion);
+            // The later FOR SHARE protects row contents under the enrollment
+            // transaction; preflight the engine here to avoid recovery SMTP
+            // being sent for a knowingly nontransactional academic table.
+            CourseRegistrationPromotionGuard::assertCourseTransactionalEngine($db);
+            // Fail before the UC107 journal, IDPAG and recovery SMTP if the
+            // additive snapshot table has drifted or is not yet migrated.
+            CourseRegistrationPromotionGuard::assertSnapshotInsertReadiness($db);
+            // Freeze the human-readable explanation during the same
+            // authoritative validation, before reserving IDPAG or SMTP.
+            // It is not a fiscal source: the monetary snapshot is.
+            if (($promotion['kind'] ?? null) === 'UNIQUE') {
+                $promotion['observation_note'] = self::uniquePromotionNote(
+                    $promotion, self::amount($baseCents), self::amount($netCents)
+                );
+            }
         }
 
         // Compare the amount displayed by the browser with the frozen WEB

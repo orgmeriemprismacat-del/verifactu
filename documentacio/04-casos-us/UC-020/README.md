@@ -19,3 +19,18 @@ Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`
 - Resoldre la concurrència multioperador del P05 amb lock/CAS.
 - Comprovar el resultat real de `VALID_DESC` quan es denega un descompte però es reconeix Alumne PrisMa, i absència de notificacions duplicades.
 - Fer E2E/cutover autoritzat; el merge no equival a un desplegament.
+
+## UC-020d · consolidació executable de codis promocionals
+
+- [Forward-port al main del 17/10/2026: UNIQUE, MEETING, preu, curs, privadesa, paquet i límits de verificació](2026-10-17-uc020d-forwardport-main.md). **IMPLEMENTAT EN BRANCA; NO MERGED / NO DESPLEGAT.** Els dossiers del 16/10 de #967/#953/#956 es conserven com a evidències d'origen i queden **SUPERATS PARCIALMENT** pel forward-port respecte a la versió de `main`.
+
+- [Frontera net zero (100%/preu fix zero), gate InnoDB pre-SMTP, decisions i proves acotades](2026-10-17-uc020d-zero-net-boundary.md). **41 PHP PASS acotats de guards, runner global actual 438 assertions NO EXECUTADES, MySQL/SMTP/PAY/SIF/entorn NO-GO; PR #1052 DRAFT.** Inclou 0 € i arrodoniment del descompte a zero cèntims, rebutjats abans d'IDPAG.
+- [Evidència del forward-port actual i distinció entre PASS real, estàtica i proves ajornades](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-forwardport-offline-evidence.md).
+
+- [Preview de trobades amb rellotge Madrid compartit, error SQL sense llista parcial i no-store](../UC-117/02-previsualitzacio-trobades-2026-10-16.md): **12 PHP PASS** de temps, **101 PHP PASS** de l'endpoint en CLI amb BD simulada (13 escenaris, neteja i includes postvalidació), **23 Node PASS estructurals**; sintaxi de fonts acotades PASS. Implementació a #1052; SQL MySQL real, HTTP/hosting, pagaments i proves d'entorn **NO EXECUTATS**. Els recomptes antics del runner queden **SUPERATS PARCIALMENT** només quant a casos preparats, no a proves executades.
+
+- [Validació de la representació MEETING i esquema del snapshot abans d'IDPAG/SMTP](2026-10-17-uc020d-mail-schema-readiness-pre-idpag.md): **30/30 + 29/29 PASS PHP acotats** sobre mètodes del guard reproduïts aïlladament, amb tests de blob Git idèntic. **SUPERADA PARCIALMENT PER aquest increment** la xifra de 379 asserts preparats: el runner en preveu ara **438, NO EXECUTATS conjuntament**. Tres proves MySQL d'edició/curs no canònic preparades, **NO EXECUTADES**. No són verificació d'entorn ni autoritzen merge, flags o desplegament.
+
+- [Preflight de només lectura del model de snapshot WEB](../../../web/database/preflight/2026_10_17_uc020d_snapshot_schema_readonly.sql): **10/10 PASS Node estructurals** del contracte `uc020d_snapshot_schema_readonly_contract_test.cjs`, SQL **NO EXECUTAT** sobre BD. Inspecciona motors, deu columnes, índexs PK i `CHECK`; no aplica DDL ni flags. Aquestes 10 comprovacions no se sumen al runner PHP de 438 preparades.
+
+- [Auditoria creuada de main, codi-drive/original i branca #1052; frontera WEB→SIF, ACUM i proves acotades](2026-10-17-uc020d-auditoria-integracio-main-pr1052.md): **17/17 PASS estructurals V8 amb fonts GitHub exactes i dependències simulades** a `uc020d_web_sif_fiscal_boundary_contract_test.cjs`, en workflow #1052. El càlcul ACUM està **ACORDAT EN #978, NO INTEGRAT AL CLAIM/SNAPSHOT CONJUNT**; la denegació actual és fail-closed. Tot l'entorn (MySQL, checkout real, SMTP, Redsys, fiscal/PDF/AEAT) segueix **NO EXECUTAT**.

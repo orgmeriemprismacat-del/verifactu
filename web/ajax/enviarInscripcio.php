@@ -103,8 +103,21 @@ try {
 	$numTipusDescompte = new Numero($submittedDiscountType);
 	$numPreuCar = new Numero($_POST['preuCar']);
 	$numPreuDescompte = new Numero($_POST['preuDescompte']);
-	$promocioATrobadaplicada = $_POST['promocioATrobadaplicada'];
-	$promocioAplicada = $_POST['promocioAplicada'];
+	$promocioATrobadaplicada = $_POST['promocioATrobadaplicada'] ?? '';
+	$promocioAplicada = $_POST['promocioAplicada'] ?? '';
+	// Invalid form types fail before any database access or external effect.
+	if (!is_string($promocioAplicada) || !is_string($promocioATrobadaplicada)) {
+		http_response_code(400);
+		echo 'Error: el codi promocional no és vàlid.';
+		return;
+	}
+	// UNIQUE and MEETING are mutually exclusive before any WEB/IDPAG/SMTP side effect.
+	// The authoritative price guard also enforces this deeper in the flow.
+	if (trim($promocioAplicada) !== '' && trim($promocioATrobadaplicada) !== '') {
+		http_response_code(409);
+		echo 'Error: no es poden combinar dos codis promocionals.';
+		return;
+	}
 	$textCodiCurs = new Text($_POST['codiCurs']);
 	$textTitolCurs = new Text($_POST['titolCurs']);
 
@@ -184,14 +197,14 @@ try {
 	/* ######################################################################### */
 	$datesRealitzacio = $textDates->obtenirText();
 
-	$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL, ID_PREU FROM curs WHERE CURS=? AND ANY=? AND MES=?";
+	$cnsDatesCurs = "SELECT ID_CURS, DATAI, DATAF, HORES, DATA_RESOL, ID_PREU, ESTAT FROM curs WHERE CURS=? AND ANY=? AND MES=?";
 	$stmt=$connexio->prepare($cnsDatesCurs);
 	$stmt->bind_param("sds", $codiCurs, $any, $mes);
 	$codiCurs = $textCodiCurs->obtenirText();
 	$any = $numAny->obtenirNumero();
 	$mes = $textEdicio->obtenirText();
 	$stmt->execute();
-	$stmt->bind_result($datai, $dataf, $hores, $data_resol, $idPreuServidor);
+	$stmt->bind_result($idCursServidor, $datai, $dataf, $hores, $data_resol, $idPreuServidor, $cursEstatServidor);
 	$stmt->fetch();
 	$connexio->closeStmt();
 
@@ -295,8 +308,20 @@ try {
 	require_once __DIR__ . '/../inc/CourseRegistrationDevActivation.php';
 	// UC-020a: if CJ is claimed, verify entitlement even when general pricing is OFF.
 	// The mutex/receipt replay from UC-106/107 are preserved before this check.
+	$uc020dPricingEnabled = CourseRegistrationDevActivation::pricingFromEnvironment();
+	// A flag rollback must never resurrect the legacy browser-priced coupon.
+	// Keep UC-107's academic lock/receipt and release on a blocked attempt.
+	if (CourseRegistrationDevActivation::promoBlockedByPricingRollback(
+		$uc020dPricingEnabled, $promocioAplicada, $promocioATrobadaplicada
+	)) {
+		http_response_code(409);
+		$uc107Scope->release();
+		$connexio->desconectarBD();
+		echo 'Error: els codis promocionals requereixen validació del preu al servidor.';
+		return;
+	}
 	if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(
-		CourseRegistrationDevActivation::pricingFromEnvironment(),
+		$uc020dPricingEnabled,
 		$tipusDescompte
 	)) {
 		// Authoritative pre-INSERT price: browser values are only compared, never
@@ -316,7 +341,19 @@ try {
 		} catch (\Throwable $priceError) {
 			// A SOAP exception is an unavailable verification, not a denial.
 			$reason = $priceError instanceof \RuntimeException ? $priceError->getMessage() : '';
-			$unavailable = !($priceError instanceof \RuntimeException)
+			// A nontransactional or otherwise unqualified WEB engine is an
+			// operational refusal, not a wrong coupon or an eligibility denial.
+			$promotionEngineUnready = in_array($reason, [
+				'COURSE_PROMOTION_ENGINE_READ_FAILED',
+				'COURSE_PROMOTION_REQUIRES_INNODB',
+				'COURSE_PROMOTION_ISOLATION_READ_FAILED',
+				'COURSE_PROMOTION_REQUIRES_REPEATABLE_READ',
+				'COURSE_PROMOTION_COURSE_ENGINE_READ_FAILED',
+				'COURSE_PROMOTION_COURSE_REQUIRES_INNODB',
+				'COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY',
+			], true);
+			$unavailable = $promotionEngineUnready
+				|| !($priceError instanceof \RuntimeException)
 				|| in_array($reason, [
 					'COURSE_CARNET_JOVE_NOT_VERIFIED',
 					'COURSE_CARNET_JOVE_NOT_CONFIGURED',
@@ -329,9 +366,17 @@ try {
 			$uc107Scope->release($priceError);
 			http_response_code($unavailable ? 503 : 409);
 			$connexio->desconectarBD();
-			echo $unavailable
-				? 'Error: la verificació del descompte no està disponible. Torna-ho a provar.'
-				: 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
+			if ($reason === 'COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED') {
+				// The zero-euro academic/fiscal route is not yet approved. A
+				// retry cannot turn this into a valid Redsys payment.
+				echo 'Error: aquesta promoció requereix un circuit de confirmació sense pagament. Contacta amb secretaria.';
+			} elseif ($promotionEngineUnready) {
+				echo 'Error: ara no es pot validar la promoció. Contacta amb secretaria.';
+			} else {
+				echo $unavailable
+					? 'Error: la verificació del descompte no està disponible. Torna-ho a provar.'
+					: 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
+			}
 			return;
 		}
 		$tipusDescompte = $approvedPrice['discount_type'];
@@ -837,14 +882,13 @@ try {
 	else if ($tipusDescompte==6) $carnetJove = 'Carnet de familia nombrosa';
 	else if ($tipusDescompte==7) $carnetJove = 'Carnet de familia monoparental';
 	$perenne = 'X';
-	if ( $promocioAplicada != '' ) {
-		$codiDescomptePromo = explode('|', $promocioAplicada)[0];
-		if ( explode('|', $promocioAplicada)[2] == 0 ) {
-			$carnetJove .= 'Promoció '.$codiDescomptePromo." del ".explode('|', $promocioAplicada)[1]."%";
+	if (is_array($promotion) && ($promotion['kind'] ?? null) === 'UNIQUE') {
+		// Already checked and frozen during price validation, before any
+		// recovery SMTP or IDPAG. Never recalculate from browser fields.
+		if (!is_string($promotion['observation_note'] ?? null)) {
+			throw new RuntimeException('COURSE_PROMOTION_NOTE_INVALID');
 		}
-		else {
-			$carnetJove .= 'Promoció '.$codiDescomptePromo." de ".explode('|', $promocioAplicada)[2]."€";
-		}
+		$carnetJove .= $promotion['observation_note'];
 	}
 
 	$tipusDesc=$tipusDescompte;
@@ -864,6 +908,12 @@ try {
 	$connexio->beginTransaction();
 	$enrollmentTransactionActive = true;
 	if ($hasPromotion) {
+		// Hold the academic course/edition -> ID_PREU binding until COMMIT.
+		CourseRegistrationPromotionGuard::assertCourseTariffBinding(
+			$connexio->connexio, $promotion, $codiCursBD, (int) $any,
+			$edicioBD, (string) $hores, (string) $cursEstatServidor,
+			(string) $idCursServidor
+		);
 		CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
 	}
 	$uc107Scope->assertOwned();

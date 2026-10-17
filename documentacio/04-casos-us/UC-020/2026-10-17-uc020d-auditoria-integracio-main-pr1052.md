@@ -1,0 +1,76 @@
+# UC-020d — auditoria de consolidació creuada i frontera fiscal (17/10/2026)
+
+**Estat:** PARCIAL, NO-GO. Auditoria d'aquest torn; cap merge, desplegament, FTP, DDL/DML, flag o escriptura fiscal. Aquesta fitxa **no certifica** el HEAD de producció.
+
+## Baselines i titularitat
+
+- Repositori: orgmeriemprismacat-del/verifactu.
+- Main verificat: 489c2bcff4a1dae1b95c369c171e817f199a1142.
+- #1052 DRAFT, branca integration/uc020d-main-forwardport-20261017; HEAD inicial revisat: e20cd7ae22935c6fd1fa93dc03c05e56fa688df9. Merge-base amb main: 8f3fcab39b89dcd67d9331b82b5fee90eb886b8e. Abans d'aquest increment: 117 commits per davant i 35 per darrere. **No incorporat a main.**
+- Els 35 commits de main posteriors al merge-base només coincidien en **sif/config/pay-domain-deployment.json** amb els fitxers canviats per #1052 (comparació de noms, no merge simulat). Manifest: reconciliació additiva imprescindible, repetida al moment d'integrar; preservar UC019/020c i altres propietaris.
+- Origen especialitzat: #967 (claim), #953 (preview trobada), #956 (auditoria read-only). #1052 n'ha adaptat components sense substituir el writer i el manifest actuals de main.
+- Document personal de #957: PR tancada sense merge propi, però web/inc/PersonalPromotionPreview.php **sí que existeix a main**; no traslladar-lo de nou.
+- Dependència paral·lela #978 (UC020c, ACUM i temporal), #963 (selecció/preview de preus) i #1060/#1076 (UC019 i unions de manifest): no crear guard ni writer competidors.
+
+## Recorregut verificat a nivell de fonts
+
+1. Frontend del curs: previsualització personal per web/ajax/obtenirDadesPromo.php + web/inc/PersonalPromotionPreview.php (main); de trobades per web/ajax/obtenirCodisPromo.php + web/inc/MeetingPromotionPreview.php (#1052), GET només lectura, no-store, filtratge per curs/edició i rellotge Madrid.
+2. POST web/ajax/enviarInscripcio.php: control d'origen i tipus, refusar simultaneïtat UNIQUE/MEETING; UC107 reconeix reintents i pren el mutex acadèmic. Amb el pricing desactivat no es permet recórrer al preu promocional del navegador.
+3. CourseRegistrationPriceGuard (WEB) consulta preu, dret ordinari i promocions; exigeix cèntims i document/curs/edició/vigència/titular servidor, compara pressupost del navegador i denega net zero o cap descompte. Per a code UNIQUE, CourseRegistrationPromotionGuard construeix fingerprint de fila; per MEETING valida fila i límit temporal. Les comprovacions InnoDB i snapshot de zero files precedeixen IDPAG i SMTP.
+4. WEB exigeix WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED=1; si no, retorna conflicte abans de reservar IDPAG. A la transacció de matrícula bloqueja curs amb identitat ID_CURS, preu, code UNIQUE FOR UPDATE + UPDATE USED=1 condicional, inscripcions i snapshot de preu amb ID_INSC/IDPAG. MEETING reutilitzable es revalida sota FOR SHARE. Es fa commit conjunt; errors provoquen rollback/mutex i resposta neutra, no reclamació automàtica.
+5. UC106/107 manté matrícula impagada i journal: Redsys KO/abandonament **no** autoritza tornar USED=0. Recuperació pel mateix IDPAG/matrícula, amb supervisió de Secretaria. Un correu de recuperació previ a la transacció no és reversible; els errors tardans han d'anar a revisió.
+6. PAY/SIF a main: LegacyCourseSnapshotRepository només llegeix course_enrollment_pricing_snapshot quan SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED=1; verifica ID_INSC, IDPAG, A_PAGAR i BASE-DISCOUNT=NET. LegacyCourseInvoicePayloadBuilder converteix el descompte verificat a imports fiscals i el servei Redsys d'UC003/UC014 en fa el consum. No és prova de factura ni de cobrament real. Visibilitat del codi al PDF pendent de decisió.
+7. Diagnòstic read-only de #956 portat a #1052: script CLI no productiu, transacció SELECT-only, només recomptes anònims de codis usats, snapshots orfes/duplicats, desajustos de preu/IDPAG i matrícules impagades. **Mai** allibera o recicla codes.
+
+## Comparació selectiva ORIGINAL → CODI-DRIVE → CANÒNIC
+
+| Fitxer / família | Comparació i classificació |
+| --- | --- |
+| ajax/enviarInscripcio.php | Original blob 2c730d9193ff36b698d341e329a8f77273e3f089, codi-drive blob 8bbb14c764ca4e576ef5da61812e7a3775a5c970; canònic #1052 blob aa59303c5eca2e914b8fcbbe4fb631feb5162018: **ADAPTAT en branca**, writer UC106/107 preservat, no restaurar legacy |
+| ajax/obtenirCodisPromo.php | Codi-drive/original blob 89a7788773248f5b717df682ee159339ef5ad26a; main blob ef1bca7bc4c567a5c64de909a6338e138545d83d; #1052 ba7e2623c9902dd76aa278206a1a19b9f6e44c21: **ADAPTAT en branca** per Madrid/no-store/fail closed |
+| ajax/obtenirDadesPromo.php + PersonalPromotionPreview.php | **JA CONSOLIDAT A MAIN** (preview privat de #957 recuperat en integracions posteriors), no promocionar codi-drive |
+| inc/CourseRegistrationPriceGuard.php i CourseRegistrationPromotionGuard.php | Main blobs 3dc27599f0ef36c5830e4c7a364e0f57ad710d3f / 1fde33b90f89461e355f54431c254404bd96ab40; #1052 ec31a7e5adb08c645cb16f4a0ae389995c11e782 / 59db3d73bb43a7320040e8803a6eddd37780f344: **ADAPTATS EN BRANCA** amb bloquejos i fingerprint |
+| inc/CoursePromotionClaimFingerprint.php, MeetingPromotionPreview.php, CoursePromotionMailDescription.php, CoursePromotionClaimAudit.php | **NOUS CANÒNICS EN BRANCA #1052**, no existeix implementació aprovada equivalent a codi-drive |
+| web/templates/inscripcions/enviamentInscripcioCurt.php | Origen codi-drive blob 116ed6e44fe5e00aa16685037e8d0046f7873f0e; **ADAPTAT EN BRANCA**, conserva descripció import / preu final en correu |
+| sif/src/Repository/LegacyCourseSnapshotRepository.php + sif/src/Service/LegacyCourseInvoicePayloadBuilder.php | **JA CONSOLIDATS A MAIN**, blobs faaace012a7b89fd6a694b4f941f38a01ba13a09 / 84e74296781706bf9a029667448b5d601957c046; activació i dades reals NO PROVADES |
+| sif/config/pay-domain-deployment.json | **PENDENT DE RECONCILIACIÓ**, escrit per diversos fronts; preservar la unió additiva, no fer cherry-pick del manifest de #967 |
+| Preflights read-only, suite d'UC020d i workflow | **PENDENTS DE PROMOCIÓ** fins integrar #1052; cap SQL executat sobre BD |
+| Promocions històriques amb #, codis duplicats, promocions ACUM1 combinades | **PENDENT DE DECISIÓ / DEPENDÈNCIA DE CODI**, no copiar vies legacy per fer-les passar |
+
+Les diferències d'origen són context històric, **no** un defecte per si mateixes.
+
+## Decisió de base ACUM, SUPERADA PARCIALMENT
+
+La formulació antiga de #1052 segons la qual ACUM=1 «no estava implementat a l'esquema original» continua sent certa com a límit de codi, **però està SUPERADA PARCIALMENT com a regla funcional** per DEC-UC020C-2026-10-17-02, publicada exclusivament a la branca #978.
+
+- ACUM=1: codi sobre el net després d'altres descomptes. Exemple 100 € −20 %−10 % sobre 80 € = **72 €**.
+- ACUM=0: codi sobre preu base, substituint el descompte anterior. Exemple 100 € −10 % = **90 €**, amb reconfirmació si abans s'havien mostrat 80 €.
+- descomptes.TIPUS=15 és una categoria, no un percentatge; selecció/precedència pendent al propietari #963.
+- #978 aporta CoursePromotionSequentialQuote.php **pur**, no claim ni snapshot fiscal conjunt. #1052 rebutja encara regularDiscountType diferent de zero i ACUM diferent de zero: comportament **fail-closed**, però funcionalitat acumulada **ABSENT DEL RECORREGUT OPERATIU**.
+- NO relaxar aquest guard fins a disposar de fingerprint conjunt, claim atòmic, dues components congelades, línies fiscals/fraccionaments amb conciliació i proves MySQL+SIF. #978/#967/#963 són propietaris; #1052 no ha de duplicar el seu codi.
+
+## Increment executable sense competència
+
+- Nou test web/tests/uc020d_web_sif_fiscal_boundary_contract_test.cjs: **17 invariants estructurals** de flags independents WEB/SIF, prefix de transacció, claims/snapshot, procedència fiscal, imports, sense alliberament automàtic i ACUM temporalment bloquejat.
+- Registrat a .github/workflows/uc020d-forwardport-pure.yml (no canvi al workflow d'altres UC).
+- **PASS 17/17** executat en V8 amb codi de test exacte de GitHub i mock explícit de node:fs/node:path/node:assert sobre blobs GitHub exactes, NO Node sobre checkout físic, NO prova funcional ni entorn.
+- El runner existent web/tests/run-uc020d-pure.php declara **438 assertions esperades**: **NO EXECUTAT ÍNTEGRAMENT EN AQUEST TORN**. Cap PASS històric s'ha traslladat al nou HEAD automàticament.
+- Revisió estàtica dels fragments de WEB i SIF: fonts enumerades; PHP lint real dels fitxers de producció, suite MySQL de 2 sessions, HTTP/SMTP, Redsys, PAY, AEAT, PDF, flags, migracions i paquet real **NO EXECUTAT**.
+- El nou test serveix de regressió de frontera, no substitueix el propietari del càlcul acumulat ni els tests funcionals pendents.
+
+## Pendents i proves posteriors (NO-GO)
+
+1. Reconciliar manifest de #1052 amb main, #978, #1060 i altres PR propietàries abans del merge. Repassar SHA HEAD i compare del moment.
+2. Integrar fórmula ACUM aprovada amb preu temporal, quote i fingerprint, claim, snapshot multicomponent i lector fiscal. Evitar preus inventats, descomptes dobles en fraccionaments i retrocessos automàtics.
+3. Decidir representació i elegibilitat dels codis històrics amb # i col·lisions, cancel·lacions/canvis definitius i alliberament manual; verificar visibilitat personal del codi a PDF, i circuit de net zero.
+4. Revisar DDL real i InnoDB/RR per curs/preu/promocions/trobades/inscripcions/snapshot, constraints PK/índexs i dades de l'entorn **amb permís específic**. No aplicar cap migració des d'aquesta auditoria.
+5. Executar conjuntament PHP, Node, MySQL descartable + dues sessions, HTTP de formularis (inclosa privadesa), SMTP sink i recuperació UC106/107; després Redsys sandbox → PAY/SIF línies fiscals → PDF/QR/AEAT en DEV/PRE autoritzats.
+6. Només amb evidències i decisions aprovades valorar GO. PR oberta, checks estructurals o doc complet **NO** equival a UC implementada/acceptada/desplegada.
+
+**Fonts històriques:** documentacio-pendent-validacio/06-fitxes-funcionals/uc-020d.md i les fitxes/UML originals (no modificades). Els dossiers de #967/#953/#956 i els talls previs de #1052 es conserven: **SUPERATS PARCIALMENT** pel forward-port i les decisions posteriors, mai eliminats.
+
+## Estat de GitHub Actions del HEAD auditat després del commit documental
+
+- HEAD de #1052 verificat en aquesta consulta: ae64e79469572a686cce73b71711878ddb242054; main es manté a 489c2bcff4a1dae1b95c369c171e817f199a1142.
+- Run #39010076658, workflow 'UC020d forward-port pure checks': **failure**. Job #117330581687 ('UC020d offline only') també **failure**, però la consulta detallada torna **0 steps**. No hi ha constància de cap lint/test que hagi arribat a executar-se en aquest run: **no atribuir el failure a una prova de codi fallida**, ni convertir el PASS estructural V8 local en un PASS de CI.
+- La suite PHP del checkout, Node nadiu, GitHub Actions amb passos, MySQL i integració E2E continuen **NO EXECUTATS / NO ACREDITATS EN AQUEST TALL**. Cal una execució CI amb passos i logs visibles abans de declarar el gate resolt.

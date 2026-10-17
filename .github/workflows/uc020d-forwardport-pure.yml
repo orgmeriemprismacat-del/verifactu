@@ -1,0 +1,78 @@
+name: UC020d forward-port pure checks
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/CourseRegistrationPriceGuard.php'
+      - 'web/inc/CourseRegistrationDevActivation.php'
+      - 'web/inc/CoursePromotionClaimFingerprint.php'
+      - 'web/inc/CoursePromotionClaimAudit.php'
+      - 'web/inc/CoursePromotionMailDescription.php'
+      - 'web/inc/CourseRegistrationPromotionGuard.php'
+      - 'web/inc/MeetingPromotionPreview.php'
+      - 'web/ajax/enviarInscripcio.php'
+      - 'web/ajax/obtenirCodisPromo.php'
+      - 'web/templates/inscripcions/enviamentInscripcioCurt.php'
+      - 'web/scripts/audit-course-promotion-claims.php'
+      - 'web/tests/uc020d_*'
+      - 'web/tests/run-uc020d-*'
+      - 'web/database/preflight/2026_10_17_uc020d_snapshot_schema_readonly.sql'
+      - 'sif/config/pay-domain-deployment.json'
+      - '.github/workflows/uc020d-forwardport-pure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    name: UC020d offline only
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions
+        run: |
+          php -v
+          node --version
+      - name: PHP syntax (does not connect to any database)
+        run: |
+          for file in \
+            web/inc/CoursePromotionClaimFingerprint.php \
+            web/inc/CourseRegistrationPriceGuard.php \
+            web/inc/CourseRegistrationPromotionGuard.php \
+            web/inc/CourseRegistrationDevActivation.php \
+            web/inc/CoursePromotionMailDescription.php \
+            web/templates/inscripcions/enviamentInscripcioCurt.php \
+            web/inc/MeetingPromotionPreview.php \
+            web/ajax/enviarInscripcio.php \
+            web/ajax/obtenirCodisPromo.php \
+            web/tests/uc020d_course_binding_pure_test.php \
+            web/tests/uc020d_pricing_rollback_pure_test.php \
+            web/tests/uc020d_unique_promotion_note_pure_test.php \
+            web/tests/uc020d_promotion_mail_description_pure_test.php \
+            web/tests/uc020d_promotion_email_template_pure_test.php \
+            web/tests/uc020d_zero_net_checkout_gate_pure_test.php \
+            web/tests/uc020d_course_engine_preflight_pure_test.php \
+            web/tests/uc020d_meeting_madrid_clock_pure_test.php \
+            web/tests/uc020d_meeting_endpoint_offline_mock_test.php \
+            web/tests/uc020d_meeting_canonical_scope_pure_test.php \
+            web/tests/uc020d_snapshot_readiness_pure_test.php; do
+            php -n -l "$file"
+          done
+      - name: Pure and provenance tests
+        run: |
+          php -n web/tests/run-uc020d-pure.php
+          php -n web/tests/run-uc020d-claim-audit-pure.php
+          php -n web/tests/uc117_meeting_promotion_preview_test.php
+      - name: Static wiring and staged manifest checks
+        run: |
+          node web/tests/uc020d_main_forwardport_contract_test.cjs
+          node web/tests/uc020d_web_sif_fiscal_boundary_contract_test.cjs
+          node web/tests/uc020d_snapshot_schema_readonly_contract_test.cjs
+          node web/tests/uc020d_meeting_madrid_wiring_contract_test.cjs
+          node web/tests/uc020d_enrollment_transaction_contract_test.cjs
+          node web/tests/uc020d_base_tariff_wiring_contract_test.cjs
+          node web/tests/uc020d_meeting_snapshot_contract_test.cjs
+          node web/tests/uc020d_release_dependency_contract_test.cjs
+          node web/tests/uc020d_release_staged_dependencies_gate.cjs --require-complete
