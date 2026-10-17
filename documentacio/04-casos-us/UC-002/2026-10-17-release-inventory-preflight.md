@@ -1,0 +1,45 @@
+# UC-002 — Inventari executable PAY, gate de paquet i dependències de release
+
+**Data:** 2026-10-17 · **Candidata propietària:** [#903](https://github.com/orgmeriemprismacat-del/verifactu/pull/903) (DRAFT/no merge) · **Main comprovat:** `8e66340da13426a296a35e1fc04d853c82222223`.
+
+## Defecte reproduït per lectura de manifest, no per execució d'un desplegament
+
+El manifest de release PAY `sif/config/pay-domain-deployment.json` és compartit i propietat de la integració GRUP [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976). El seu cap revisat `a9016ff0b36c77567936f16b18006b9ff04341a5` (blob `f0b8b476ca640453ebb51fa764f85fff8e6018dd`) i el main revisat ometen exactament **13 PHP de runtime requerits pel UC-002**; 4 altres paths SIF tocats per #903 ja consten al manifest. No s'ha alterat el manifest des del front UC-002 ni s'ha deduït que un fitxer existent a Git sigui present al hosting.
+
+### Paths requerits al manifest de PAY
+
+```text
+public/api/payments/manual-notice.php
+scripts/process-uc002-manual-receipt-notice.php
+scripts/queue-uc002-manual-receipt-notice.php
+scripts/recover-uc002-web-payment.php
+src/Domain/EnrollmentInvoiceNetCapacity.php
+src/Service/ManualCourseReceiptDeliveryWorker.php
+src/Service/ManualCourseReceiptMailComposer.php
+src/Service/ManualCourseReceiptNoticePlan.php
+src/Service/ManualCourseReceiptNoticeService.php
+src/Service/OrderedEnrollmentPaymentPlan.php
+src/Service/OrdinaryEnrollmentPaymentProjection.php
+src/Service/Uc002ManualNoticeWebReader.php
+src/Service/Uc002WebPaymentProjectionRuntime.php
+```
+
+Altres paths ja declarats al manifest: `public/api/payments/register.php`, `src/Repository/EnrollmentFundMovementRepository.php`, `src/Service/CourseLegacyPaymentSyncService.php` i `src/Service/PaymentEnrollmentFundAllocationService.php`. **No afegir-los de nou** ni sobreescriure el manifest amb un snapshot antic.
+
+## Gate de només lectura implementat en aquesta PR
+
+`sif/tests/run-uc002-release-contract-no-db.php` conserva el catàleg exacte dels 13 paths, llegeix `sif/config/pay-domain-deployment.json`, comprova `sifFiles` i l'existència dels sources locals, i produeix JSON sense cap write, connexió BD, SMTP, HTTP, activació de flag, generació de paquet ni mutació fiscal.
+
+- `php sif/tests/run-uc002-release-contract-no-db.php --self-test`: sis asserts purs per a manifest complet, missing path, source absent, duplicats, format invàlid i llista buida. **Escrits, pendents d'execució PHP contra checkout complet**; no atribuir PASS històric.
+- `php sif/tests/run-uc002-release-contract-no-db.php`: `NO_GO_MANIFEST` (exit 3) si falta qualsevol dels 13; `MISSING_SOURCE` o `INVALID_MANIFEST` (exit 2) quan manca la font o l'estructura és invàlida.
+- Quan és coherent, l'estat és `STATIC_CANDIDATE_REQUIRES_RUNTIME` (exit 0), amb `verified_at_runtime=false` i `production_authorized=false`. Un 0 **no** és permís d'alliberament.
+
+Codi nou independent de #976 i dels executables que altre front està modificant a #903. La dependència exacta es notifica al fil de #976; cap canvi a `sif/config/pay-domain-deployment.json` fins a composició coordinada i autorització.
+
+## Limitacions i gates posteriors
+
+La coherència estàtica del paquet és necessària però no suficient: cal conciliar #903 amb #929 (fracció), #946 (journal/WEB), #911 (reclamacions) i les rutes/codi del modal legacy #738/#751. El workspace UC-002 conserva els seus 503 incondicionals i dos GET legacy 410. Les notificacions manuals de rebut no equivalen a la funció `save-send` d'observacions/fraccions.
+
+**NO EXECUTAT**: builder de release conjunt, PHP de checkout complet, MySQL 8, concurrència, HMAC/sessió/CSRF real, SMTP, navegador, FTP, DDL, DEV/PRE/PROD i AEAT. GitHub Actions amb jobs sense steps no acredita cap d'aquests PASS.
+
+**Estats:** documentat i gate implementat **EN BRANCA**; inspecció de manifest main/#976 **PASS estàtic** per constatar les 13 absències; proves de runner/hosting **NO EXECUTAT**. UC-002 **PARCIAL / NO-GO**, sense merge o desplegament. No es considera integrada cap PR només perquè la seva fitxa estigui completa.
