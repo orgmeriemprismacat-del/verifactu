@@ -237,7 +237,7 @@
     "original_js_still_unpromoted": true
   },
   "portal_entrypoint_private_boundary": {
-    "status": "IMPLEMENTED_IN_THIS_PR_NOT_IN_MAIN_NOT_DEPLOYED",
+    "status": "IMPLEMENTED_IN_CODE_NOT_VERIFIED_AT_HOSTING",
     "files": [
       "pagaments-cursos.php",
       "ajax/cursos/obtenirUrlPagament.php",
