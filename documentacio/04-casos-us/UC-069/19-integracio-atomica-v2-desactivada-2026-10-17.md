@@ -62,3 +62,13 @@ No fusionar sense revisió del diff i prova nativa del conjunt; comprovar abans 
 **Validació efectuada:** les 8 invariants estàtiques del contracte d'entrada/servei/runner verificades contra els blobs publicats, totes satisfetes; **no equivalen a PASS de PHP natiu ni de BD**. El workflow `UC069 integrated atomic V2 offline` del HEAD intermedi tenia `failure` amb els dos jobs `steps=[]`; cap execució PHP acreditada. Cal reconsultar CI al HEAD definitiu.
 
 **Bloqueig de release inalterat:** els sis `503` INTRANET continuen abans de dependències/config/sessió; no merge, SQL, flags, FTP ni desplegament.
+
+
+## Continuació 17/10 · contracte transaccional i replay real dins de la seam de proves
+
+- S'ha ampliat `sif/tests/run-uc069-persistence-no-db.php` de **20 a 23 casos definits**, verificant per construcció tres trams addicionals amb el **`TransactionRunner` de producció** i un `PDO` fals estricte que implementa `inTransaction()`: (1) commit de perfil + auditoria + postcondició; (2) excepció de l'auditoria que provoca rollback; (3) replay amb auditoria absent que preserva l'estat històric. Codi del runner blob `5f74249f76f4d06d2508c64fe6c46c7718529134`. **No s'han executat els 23 casos**.
+- Nou `sif/tests/uc069_atomic_sql_contract_static.cjs` (blob `611fc40282c38fe6157f181166eade3596ca5cb1`) fixa onze invariants de declaració SQL, índex subjecte/versió, audit hash, locks, recompte d'auditoria, rol del `TransactionRunner`, callback de `InvoiceService` i presència dels casos reals. Les **11/11 inspeccions equivalents executades directament sobre el text i els SHA de GitHub** van donar resultat favorable; no és execució Node del checkout.
+- El workflow inclou ara el control JS anterior, més el runner PHP de persistència ampliat i les regressions de consentiment de domini ja preparades. Últim run observat `38992250651`: PHP 8.2 job `117276963540` i PHP 8.4 job `117276963699` van fallar amb **`steps=[]`**; cap pas PHP ni Node executat.
+- La migració `2026_09_15_000003_add_functional_audit_control.sql` de `main` defineix les dues taules i el `UNIQUE(SUBJECT_TYPE,SUBJECT_ID,VERSION_NO)`. **No hi ha acreditació que estigui aplicada** ni test MySQL8/concurrència/rollback real. Les proves natives i d'entorn continuen requisit del GO.
+
+Aquests resultats **no substitueixen** el bloqueig incondicional dels sis endpoints INTRANET (`503`), ni impliquen merge, DDL, flags, AEAT, SMTP o desplegament.
