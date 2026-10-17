@@ -59,7 +59,7 @@ try {
     $packReuse = strpos($pack, "'idempotency_reused' => true", (int) $packGuard);
     $check('PACK excludes only verified retirements with IDPAG and locked rows',
         $packLookup !== false
-        && str_contains($pack, "'PACK', (string) $packId, true, $idpag, true"));
+        && str_contains($pack, "'PACK', (string) \$packId, true, \$idpag, true"));
     $check('PACK bank evidence guards the return contract',
         $packGuard !== false && $packReuse !== false && $packGuard < $packReuse
         && str_contains($pack, 'findByDsOrder($db, $dsOrder, true)'));
@@ -67,7 +67,7 @@ try {
     $check('Both generic replay paths use the same locked gate',
         str_contains($generic, 'reuseExistingIntent($db, $intent, $responseContract);')
         && str_contains($generic, 'reuseExistingIntent($db, $intent, $responseContract, $exception);')
-        && str_contains($generic, "findByDsOrder($db, $expected['ds_order'], true)"));
+        && str_contains($generic, "findByDsOrder(\$db, \$expected['ds_order'], true)"));
 
     foreach (['GROUP' => $group, 'PACK' => $pack, 'GENERIC' => $generic] as $label => $source) {
         $check($label . ' guards signed journal before bank reuse',
@@ -124,4 +124,4 @@ try {
 }
 
 echo "UC-112 selective integration: {$passed} PASS / {$failed} FAIL; no DB/bank/network" . PHP_EOL;
-exit($failed === 0 && $passed >= 25 ? 0 : 1);
+exit($failed === 0 && $passed === 29 ? 0 : 1);
