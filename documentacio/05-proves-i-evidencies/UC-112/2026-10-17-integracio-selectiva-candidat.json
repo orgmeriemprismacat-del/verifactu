@@ -96,7 +96,8 @@
       },
       "logs": "unavailable (GitHub job logs 404 BlobNotFound)",
       "classification": "CI_BLOCKED__NO_PHP_TEST_EXECUTION_EVIDENCE",
-      "reason": "Both attempts report failure without any steps; never infer production PHP FAIL/PASS."
+      "reason": "Both attempts report failure without any steps; never infer production PHP FAIL/PASS.",
+      "status_after_second_attempt": "CI_BLOCKED; retry returned zero steps and 404 job logs"
     },
     "merge_readiness": "NOT VERIFIED: original no-DB PHP tests have not executed with step/log evidence"
   },
@@ -121,6 +122,7 @@
     "base": "489c2bcff4a1dae1b95c369c171e817f199a1142",
     "mergeable_on_git": true,
     "merged": false,
-    "draft": false
+    "draft": true,
+    "status_comment": "Convertida a DRAFT per no permetre una fusió accidental mentre el CI de PHP 8.2/8.4 no executa cap pas"
   }
 }
