@@ -119,3 +119,12 @@ A main, sif/public/api/redsys/course-intent.php@2628916530eb4f653702f71daacb7bb9
 **Límits necessaris:** ni el HMAC real ni la validació comercial real s'han executat; el fake autoritza els casos etiquetats, i el servei que retorna la intenció és un *spy*, no `RedsysCoursePaymentIntentService` executat contra MySQL. Les dues fonts SIF real/legacy són PDO simulats, sense base de dades. Això **no és E2E de compra ni demostració de cobrament**. Les proves d'entorn ajornades, #852 i #996 (identitat), #955 (índex) i #976 (conservació del lector de #1019) es mantenen pendents.
 
 La PR #1093 continua independent, sense merge, sense activació de flags ni DDL. Documentat + implementat a candidata + provat parcialment amb PHP real i dependències simulades; verificat al hosting/desplegat: NO.
+
+
+### Cobertura automàtica preparada, sense atribuir execució a GitHub Actions
+
+El workflow canònic `.github/workflows/uc063-offline-idempotency.yml` (mateix fitxer vigent de main, no segon workflow) incorpora triggers sobre l'endpoint de creació, preflight i tres fitxers de proves; `php -l` dels dos PHP de producció i dels runners; execució del runner de 15 casos de creació, de la prova de 9 casos de detecció exacta de taules i del contracte Node de 9 assercions. El workflow manté les regressions ja existents d'idempotència, status signat, UTC/USOC i la suite MySQL 8.4 existent sense relaxar el guard d'esquema de test i opt-in de reset.
+
+**Estat de prova estricte:** les execucions locals 15/15 PHP, 9/9 PHP i 9/9 comprovacions estructurals pertanyen als SHA de les evidències versionades. **Els nous jobs de GitHub Actions no s'han executat ni acrediten cap PASS addicional**; el problema conegut de jobs sense passos segueix separat de la qualitat funcional. No s'han aplicat migracions, DDL, flags ni desplegaments.
+
+Aquest canvi continua sent estrictament additiu a la PR #1093. El README UC-063 segueix sota #955, i les classes compartides d'identitat sota #852/#996. Les proves del flux positiu són contra dobles, no un E2E bancari. La UC global continua marcada **NO ACABADA / NO-GO**.
