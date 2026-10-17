@@ -341,7 +341,18 @@ try {
 		} catch (\Throwable $priceError) {
 			// A SOAP exception is an unavailable verification, not a denial.
 			$reason = $priceError instanceof \RuntimeException ? $priceError->getMessage() : '';
-			$unavailable = !($priceError instanceof \RuntimeException)
+			// A nontransactional or otherwise unqualified WEB engine is an
+			// operational refusal, not a wrong coupon or an eligibility denial.
+			$promotionEngineUnready = in_array($reason, [
+				'COURSE_PROMOTION_ENGINE_READ_FAILED',
+				'COURSE_PROMOTION_REQUIRES_INNODB',
+				'COURSE_PROMOTION_ISOLATION_READ_FAILED',
+				'COURSE_PROMOTION_REQUIRES_REPEATABLE_READ',
+				'COURSE_PROMOTION_COURSE_ENGINE_READ_FAILED',
+				'COURSE_PROMOTION_COURSE_REQUIRES_INNODB',
+			], true);
+			$unavailable = $promotionEngineUnready
+				|| !($priceError instanceof \RuntimeException)
 				|| in_array($reason, [
 					'COURSE_CARNET_JOVE_NOT_VERIFIED',
 					'COURSE_CARNET_JOVE_NOT_CONFIGURED',
@@ -354,9 +365,17 @@ try {
 			$uc107Scope->release($priceError);
 			http_response_code($unavailable ? 503 : 409);
 			$connexio->desconectarBD();
-			echo $unavailable
-				? 'Error: la verificació del descompte no està disponible. Torna-ho a provar.'
-				: 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
+			if ($reason === 'COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED') {
+				// The zero-euro academic/fiscal route is not yet approved. A
+				// retry cannot turn this into a valid Redsys payment.
+				echo 'Error: aquesta promoció requereix un circuit de confirmació sense pagament. Contacta amb secretaria.';
+			} elseif ($promotionEngineUnready) {
+				echo 'Error: ara no es pot validar la promoció. Contacta amb secretaria.';
+			} else {
+				echo $unavailable
+					? 'Error: la verificació del descompte no està disponible. Torna-ho a provar.'
+					: 'Error: el preu, el descompte o el saldo no es poden confirmar. Revisa les opcions i torna a calcular el preu abans de continuar.';
+			}
 			return;
 		}
 		$tipusDescompte = $approvedPrice['discount_type'];
