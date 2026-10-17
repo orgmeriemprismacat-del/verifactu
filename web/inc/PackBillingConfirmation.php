@@ -172,6 +172,8 @@ final class PackBillingConfirmation
         $document = strtoupper(trim($payer['document']));
         if (strlen($name) < 2 || strlen($name) > 150
             || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
+            // Prevent bidirectional and zero-width spoofing inside a visible payer name.
+            || preg_match('/\p{Cf}/u', $name) === 1
             // A name with XML 1.0 noncharacters can pass Unicode presence
             // but cannot become a valid immutable fiscal document/preview.
             || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $name) !== 1
