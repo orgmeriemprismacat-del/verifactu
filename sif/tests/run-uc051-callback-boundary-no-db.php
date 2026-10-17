@@ -124,7 +124,7 @@ try {
             if (!is_dir(dirname($tmp . '/' . $path))) mkdir(dirname($tmp . '/' . $path), 0700, true);
             if (file_put_contents($tmp . '/' . $path, $content) !== strlen($content)) throw new RuntimeException('Fixture write failed');
         }
-        $display = str_ends_with($stage, '-array') ? '1' : '0';
+        $display = (str_ends_with($stage, '-array') || str_starts_with($stage, 'oversize-')) ? '1' : '0';
         $process = proc_open([PHP_BINARY, '-d', 'display_errors=' . $display, $tmp . '/harness.php'],
             [0 => ['pipe','r'], 1 => ['pipe','w'], 2 => ['pipe','w']], $pipes, $tmp,
             ['UC051_STAGE' => $stage]);
