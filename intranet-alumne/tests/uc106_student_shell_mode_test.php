@@ -37,6 +37,12 @@ LEGACY
     file_put_contents("$tmp/run.php", <<<'RUN'
 <?php
 $_SERVER['HTTP_HOST']=(string)getenv('FIXTURE_HTTP_HOST');
+$_SERVER['REQUEST_METHOD']=(string)(getenv('FIXTURE_REQUEST_METHOD') ?: 'GET');
+register_shutdown_function(static function (): void {
+    $status = http_response_code();
+    echo '<!-- fixture-status:' . (is_int($status) ? $status : 200) . ' -->';
+    echo '<!-- fixture-moodle-boot:' . (isset($GLOBALS['CFG']) ? 'yes' : 'no') . ' -->';
+});
 require getenv('FIXTURE_PAGE');
 RUN
 );
@@ -47,6 +53,7 @@ RUN
         'PRISMA_CAMPUS_EXPECTED_ORIGIN'=>'https://campus-dev.example.test',
         'FIXTURE_ORIGIN'=>'https://campus-dev.example.test',
         'FIXTURE_HTTP_HOST'=>'campus-dev.example.test',
+        'FIXTURE_REQUEST_METHOD'=>'GET',
         'FIXTURE_ID'=>'19', 'FIXTURE_AUTH'=>'1','FIXTURE_GUEST'=>'0',
         'FIXTURE_SUSPENDED'=>'0','FIXTURE_LEGACY_AUTH'=>'1',
         'UC107_CONFIRMATION_RECOVERY_ENABLED'=>'0'];
@@ -77,6 +84,19 @@ RUN
             $envName.' no PROD AJAX');
         $check(str_contains($html,'js/course-payment.js?ver=uc106-2'),
             $envName.' typed payment adapter');
+    }
+    // A non-GET request must be rejected before the Moodle bootstrap.
+    // Production keeps its historical handler, not this standalone policy.
+    foreach (['POST', 'PUT', 'DELETE', 'HEAD'] as $method) {
+        $deniedHtml = $render(['FIXTURE_REQUEST_METHOD' => $method]);
+        $check(str_contains($deniedHtml, '<!-- fixture-status:405 -->'),
+            $method . ' standalone shell returns 405');
+        $check(str_contains($deniedHtml, '<!-- fixture-moodle-boot:no -->'),
+            $method . ' does not execute Moodle bootstrap');
+        $check(!str_contains($deniedHtml, 'href="/intranet-alumnes/pagaments-cursos.php"'),
+            $method . ' exposes no payment navigation');
+        $check(!str_contains($deniedHtml, 'legacy-session-loaded'),
+            $method . ' cannot fall back to legacy session');
     }
     $prod=['SIF_ENV'=>'production',
         'PRISMA_CAMPUS_EXPECTED_ORIGIN'=>'https://campus.prisma.cat',
