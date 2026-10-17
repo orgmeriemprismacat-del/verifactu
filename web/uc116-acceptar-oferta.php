@@ -19,5 +19,5 @@ if(!in_array(getenv('SIF_ENV'),['development','preproduction'],true)
 <label><input type="checkbox" id="uc116-confirm"> He revisat el nou preu i accepto expressament aquesta oferta.</label>
 <button type="button" id="uc116-accept">Acceptar el nou preu</button></section>
 <p id="uc116-status" role="status" aria-live="polite"></p>
-<p>Si aquesta sessió no conserva el justificant privat de matrícula, contacta amb Secretaria per recuperar l’accés.</p>
+<p>Si has perdut el token privat original, recupera un comprovant V2 nou des del portal o Secretaria. Per accedir a aquesta oferta, utilitza el nou token en aquest enllaç dins del termini autoritzat; recuperar un comprovant no habilita per si mateix cap cobrament.</p>
 </main><script type="module" src="/js1619773569/uc116-accept-offer.js"></script></body></html>
