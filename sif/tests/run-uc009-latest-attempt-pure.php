@@ -52,5 +52,84 @@ $case('malformed nondecimal row ID', false, $selected, array_replace($latest, ['
 $case('float attempt number is forbidden', false, $selected, array_replace($latest, ['ATTEMPT_NO' => 2.0]));
 $case('missing latest UUID', false, $selected, array_replace($latest, ['UUID_ATTEMPT' => '']));
 
+
+// Exercise the REAL assertLatest() SQL route with PDO-driver-independent doubles.
+final class Uc009LatestAttemptFakeStatement extends PDOStatement
+{
+    public ?array $bound = null;
+    public function __construct(private mixed $row) {}
+    public function execute(?array $params = null): bool
+    {
+        $this->bound = $params;
+        return true;
+    }
+    public function fetch(
+        int $mode = PDO::FETCH_DEFAULT,
+        int $cursorOrientation = PDO::FETCH_ORI_NEXT,
+        int $cursorOffset = 0
+    ): mixed {
+        return $this->row ?? false;
+    }
+}
+
+final class Uc009LatestAttemptFakePdo extends PDO
+{
+    public string $sql = '';
+    public ?Uc009LatestAttemptFakeStatement $stmt = null;
+    public function __construct(private mixed $row, private bool $failSql = false) {}
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        $this->sql = $query;
+        if ($this->failSql) {
+            throw new PDOException('SYNTHETIC_AEAT_DB_FAILURE');
+        }
+        $this->stmt = new Uc009LatestAttemptFakeStatement($this->row);
+        return $this->stmt;
+    }
+}
+
+$dbCase = static function (string $name, ?string $exceptionType, callable $call)
+    use (&$passed, &$failed): void {
+    try {
+        $call();
+        if ($exceptionType !== null) {
+            throw new RuntimeException('Expected failure did not occur');
+        }
+        ++$passed;
+        echo "[PASS] {$name}\n";
+    } catch (Throwable $error) {
+        if ($exceptionType !== null && $error instanceof $exceptionType) {
+            ++$passed;
+            echo "[PASS] {$name} blocked ({$error::class})\n";
+            return;
+        }
+        ++$failed;
+        fwrite(STDERR, "[FAIL] {$name}: {$error->getMessage()}\n");
+    }
+};
+
+$dbCase('selects latest row under lock with bound queue ID', null, static function () use ($selected, $latest): void {
+    $db = new Uc009LatestAttemptFakePdo($latest);
+    AeatLatestSubmissionAttemptGuard::assertLatest($db, 51, $selected);
+    if (!str_contains($db->sql, 'ORDER BY ATTEMPT_NO DESC, ID DESC')
+        || !str_contains($db->sql, 'FOR UPDATE')
+        || $db->stmt?->bound !== [51]
+    ) {
+        throw new RuntimeException('Missing deterministic locking/parameterized latest-attempt SELECT');
+    }
+});
+$dbCase('locked latest row with tied number and newer ID refuses older attempt', SifException::class,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertLatest(
+        new Uc009LatestAttemptFakePdo(array_replace($latest, ['ID' => 16])), 51, $selected
+    ));
+$dbCase('no latest row refuses reconciliation', SifException::class,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertLatest(
+        new Uc009LatestAttemptFakePdo(false), 51, $selected
+    ));
+$dbCase('PDO query error propagates unchanged, not recast as fiscal conflict', PDOException::class,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertLatest(
+        new Uc009LatestAttemptFakePdo(false, true), 51, $selected
+    ));
+
 echo "UC-009 latest attempt pure: {$passed} passed, {$failed} failed\n";
-exit($failed === 0 && $passed === 12 ? 0 : 1);
+exit($failed === 0 && $passed === 16 ? 0 : 1);
