@@ -143,6 +143,16 @@ function probe() {
   const firstLookup = stager.indexOf('$this->operations->findByIdempotencyKey(');
   check('Course commercial staging checks frozen balance before any SQL',
     guarded > 0 && firstLookup > guarded);
+  check('CURS commercial staging requires a transaction before the first SQL',
+    stager.includes("if (!$db->inTransaction())")
+      && stager.indexOf("if (!$db->inTransaction())") > guarded
+      && stager.indexOf("if (!$db->inTransaction())") < firstLookup);
+  check('Frozen CURS amounts reject float and boolean values before string coercion',
+    courseValidator.includes('private function moneyToCents(mixed $value)')
+      && courseValidator.includes('!is_string($value) && !is_int($value)')
+      && courseValidator.includes('$this->moneyToCents($paymentAmount)')
+      && courseValidator.includes('$this->moneyToCents($payment[$field])')
+      && courseValidator.includes('$this->moneyToCents($payment[\'contract_total\'])'));
   check('Frozen CURS pending balance is checked before discount/legacy early return',
     courseValidator.includes('private function assertFrozenCourseBalance(')
       && courseValidator.indexOf('$this->assertFrozenCourseBalance($inscription, $payment, $receiptCents);')
