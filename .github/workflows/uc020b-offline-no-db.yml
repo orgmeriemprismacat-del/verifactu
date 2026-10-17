@@ -9,6 +9,10 @@ on:
       - 'sif/config/uc020b-*.php'
       - 'sif/public/api/discount-sensitive/**'
       - 'web/inc/UC020b*.php'
+      - 'web/inc/Uc107EnrollmentMutex.php'
+      - 'web/inc/Uc107ConfirmationTokenV2.php'
+      - 'web/tests/uc107_mutex_raw_lookup_offline_test.php'
+      - 'web/tests/uc107_v2_master_key_blank_no_db_test.php'
       - 'web/ajax/requestSensitiveDiscountPendingEnrollment.php'
       - 'web/tests/uc020b_*.php'
       - 'web/scripts/uc020b-*.php'
@@ -99,6 +103,14 @@ jobs:
           set -euo pipefail
           node --check intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs
           node intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs
+
+      - name: Existing UC-107 mutex and V2 crypto dependencies (no DB)
+        run: |
+          set -euo pipefail
+          php -l web/inc/Uc107EnrollmentMutex.php
+          php -l web/inc/Uc107ConfirmationTokenV2.php
+          php web/tests/uc107_mutex_raw_lookup_offline_test.php
+          php web/tests/uc107_v2_master_key_blank_no_db_test.php
 
       - name: Assert expected 34 distinct offline runner paths
         run: |
