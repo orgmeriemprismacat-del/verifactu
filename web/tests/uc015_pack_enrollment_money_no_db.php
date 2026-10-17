@@ -50,6 +50,13 @@ $repeated = PackEnrollmentMoneyAllocator::allocate('0.02', ['0.03', '0.01']);
 $check($repeated['lines'][0]['discount_percent'] === '33.33', 'repeating percentage rounded in integer arithmetic');
 $check($repeated['lines'][1]['discount_percent'] === '100.00', 'full discount remainder');
 
+// A two-decimal percentage is lossy: it must NOT be converted back into money.
+$precision = PackEnrollmentMoneyAllocator::allocate('1999.98', ['1000.00', '1000.00']);
+$check($precision['lines'][1]['original'] === '1000.00', 'large base exact');
+$check($precision['lines'][1]['discount'] === '0.02', 'two-cent real discount exact');
+$check($precision['lines'][1]['payable'] === '999.98', 'large net amount exact');
+$check($precision['lines'][1]['discount_percent'] === '0.00', 'descriptive percentage rounds to zero without losing cents');
+
 $large = PackEnrollmentMoneyAllocator::allocate('9999999999.99', ['9999999999.99', '0.00']);
 $check($large['pack_cents'] === 999999999999, 'high-value cents never converted to floating point');
 $check($large['lines'][0]['payable'] === '9999999999.99', 'high-value formatted exactly');
