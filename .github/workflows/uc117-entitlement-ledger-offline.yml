@@ -14,6 +14,7 @@ on:
       - "sif/src/Domain/GiftEntitlementTransitionGuard.php"
       - "sif/src/Repository/CommercialEntitlementRepository.php"
       - "sif/src/Service/GiftRedemptionService.php"
+      - "sif/src/Service/GiftEntitlementIssuerService.php"
       - "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php"
       - "sif/tests/run-uc117-audit-cli-synthetic-test.php"
       - "sif/tests/run-uc117-gift-replay-evidence-no-db.php"
@@ -23,6 +24,7 @@ on:
       - "sif/tests/run-uc117-gift-reservation-proof-no-db.php"
       - "sif/tests/run-uc117-gift-cross-key-replay-no-db.php"
       - "sif/tests/run-uc117-gift-reclaim-holder-no-db.php"
+      - "sif/tests/run-uc117-gift-issue-replay-no-db.php"
       - "sif/tests/uc117_gift_transition_wiring_contract.cjs"
       - "sif/tests/uc117_gift_replay_wiring_contract.cjs"
       - "sif/src/autoload.php"
@@ -61,6 +63,7 @@ jobs:
           php -l sif/src/Domain/GiftEntitlementTransitionGuard.php
           php -l sif/src/Repository/CommercialEntitlementRepository.php
           php -l sif/src/Service/GiftRedemptionService.php
+          php -l sif/src/Service/GiftEntitlementIssuerService.php
           php -l sif/tests/run-uc117-gift-replay-evidence-no-db.php
           php -l sif/tests/run-uc117-gift-replay-wiring-no-db.php
           php -l sif/tests/run-uc117-gift-transition-guard-no-db.php
@@ -68,6 +71,7 @@ jobs:
           php -l sif/tests/run-uc117-gift-reservation-proof-no-db.php
           php -l sif/tests/run-uc117-gift-cross-key-replay-no-db.php
           php -l sif/tests/run-uc117-gift-reclaim-holder-no-db.php
+          php -l sif/tests/run-uc117-gift-issue-replay-no-db.php
       - name: Run real service and real CLI with synthetic PDO
         shell: bash
         run: |
@@ -81,6 +85,7 @@ jobs:
           php sif/tests/run-uc117-gift-reservation-proof-no-db.php
           php sif/tests/run-uc117-gift-cross-key-replay-no-db.php
           php sif/tests/run-uc117-gift-reclaim-holder-no-db.php
+          php sif/tests/run-uc117-gift-issue-replay-no-db.php
       - name: Verify replay wiring and call order (static)
         run: |
           node --check sif/tests/uc117_gift_replay_wiring_contract.cjs
