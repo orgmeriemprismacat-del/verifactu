@@ -64,3 +64,23 @@ FROM uc107_enrollment_receipt
 WHERE STATUS = 'COMMITTED'
   AND CHANNEL IN ('CURS', 'USOC', 'TALLER')
   AND (RETURN_TOKEN IS NULL OR RETURN_TOKEN = '');
+
+-- 08: multiple non-retired receipts for the SAME academic mutex key,
+-- including pending STARTED/ID_RESERVED without any enrollment yet.
+-- Aggregate only. Do not infer duplicate charges from this count.
+SELECT COUNT(*) AS ACADEMIC_KEYS_WITH_MULTIPLE_UNRETIRED_RECEIPTS
+FROM (
+    SELECT ACADEMIC_KEY
+    FROM uc107_enrollment_receipt
+    WHERE STATUS <> 'RECONCILED_ABORTED'
+    GROUP BY ACADEMIC_KEY
+    HAVING COUNT(*) > 1
+) AS candidate_academic_keys;
+
+-- 09: a receipt retired manually but retaining completed enrollment or
+-- per-enrollment V2 bearer evidence. The operator must investigate this
+-- inconsistency before any further attempt; no automated correction.
+SELECT COUNT(*) AS RETIRED_WITH_ENROLLMENT_OR_BEARER
+FROM uc107_enrollment_receipt
+WHERE STATUS = 'RECONCILED_ABORTED'
+  AND (ID_INSC IS NOT NULL OR RETURN_TOKEN IS NOT NULL);

@@ -647,3 +647,25 @@ el pagament compartit legítim ni crea cap avortament automàtic.
 Les comprovacions negatives s'afegeixen al contracte
 `uc107_operator_abort_contract_test.cjs` **preparat i no
 executat**; el procediment operatiu real continua diferit.
+
+### Diagnòstic agregat de les incidències evitades
+
+`web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql`
+passa de **7 a 9 consultes SELECT**; no es modifica cap
+taula ni retorna cap `REQUEST_HASH`, clau acadèmica,
+`ID_INSC` ni `RETURN_TOKEN` en clar.
+
+La consulta 08 compta les claus acadèmiques que tenen
+**més d'un rebut no retirat**, inclosos intents
+`STARTED/ID_RESERVED` que encara no tenen matrícula.
+Això ajuda a detectar el cas que abans escapava
+del CLI quan només comparava IDPAG amb
+`inscripcions`. La consulta 09 compta rebuts
+marcats `RECONCILED_ABORTED` que, inconsistentment,
+encara conserven una matrícula o un bearer.
+Cap recompte autoritza canviar estats, cobraments ni factures.
+
+El contracte de només-lectura s'actualitza a 9 SELECT
+amb la mateixa exclusió de projeccions sensibles.
+**No executat amb Node ni amb MySQL real**;
+revisar primer DDL aprovada, permisos i entorn WEB.
