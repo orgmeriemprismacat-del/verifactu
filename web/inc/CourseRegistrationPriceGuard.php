@@ -266,16 +266,27 @@ final class CourseRegistrationPriceGuard
         // scope come only from the WEB database. One-use claims happen later,
         // within the same transaction as INSERT into inscripcions.
         $promotion = null;
+        $temporalNetCents = $type >= 11 && $type <= 99 ? $netCents : null;
         [$uniqueClaim, $meetingClaim] = self::promotionClaims($posted);
         if ($uniqueClaim !== '' || $meetingClaim !== '') {
             if ($courseType === 'S') {
                 throw new RuntimeException('COURSE_SUBSIDIZED_PROMOTION_INVALID');
             }
             require_once __DIR__ . '/CourseRegistrationPromotionGuard.php';
-            $promotion = CourseRegistrationPromotionGuard::validate(
-                $db, $uniqueClaim, $meetingClaim, $baseCents,
-                $courseCode, $courseHours, $edition, $document, $type
-            );
+            if ($temporalNetCents !== null) {
+                // DEC-UC020C-2026-10-17-02: ACUM1 on the server-verified
+                // temporal NET. A meeting code or ACUM0 is not a dual quote.
+                $promotion = CourseRegistrationPromotionGuard::validateStackedUnique(
+                    $db, $uniqueClaim, $meetingClaim, $baseCents,
+                    $temporalNetCents, $courseCode, $courseHours,
+                    $edition, $document, $type
+                );
+            } else {
+                $promotion = CourseRegistrationPromotionGuard::validate(
+                    $db, $uniqueClaim, $meetingClaim, $baseCents,
+                    $courseCode, $courseHours, $edition, $document, $type
+                );
+            }
             // Provenance is issued here, from WEB database values only.
             $promotion['base_price_id'] = $idPrice;
             $promotion['base_price_cents'] = $baseCents;
@@ -296,7 +307,8 @@ final class CourseRegistrationPriceGuard
             // Freeze the human-readable explanation during the same
             // authoritative validation, before reserving IDPAG or SMTP.
             // It is not a fiscal source: the monetary snapshot is.
-            if (($promotion['kind'] ?? null) === 'UNIQUE') {
+            if (($promotion['kind'] ?? null) === 'UNIQUE'
+                && !isset($promotion['stacked_quote'])) {
                 $promotion['observation_note'] = self::uniquePromotionNote(
                     $promotion, self::amount($baseCents), self::amount($netCents)
                 );
@@ -315,6 +327,10 @@ final class CourseRegistrationPriceGuard
             'net' => self::amount($netCents),
             'discount_type' => $type,
             'promotion' => $promotion,
+            // First temporal NET, prior to an ACUM1 coupon. The final
+            // A_PAGAR is returned separately as net. No browser authority.
+            'temporal_net' => $temporalNetCents === null
+                ? null : self::amount($temporalNetCents),
         ];
     }
 
