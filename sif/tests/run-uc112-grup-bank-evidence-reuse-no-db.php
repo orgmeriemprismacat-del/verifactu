@@ -140,11 +140,17 @@ try {
 }
 $check('Missing bank evidence table fails closed', $missingWasRejected);
 
-$src = file_get_contents(__DIR__ . '/../src/Service/RedsysGroupPaymentIntentService.php');
-$guard = strpos($src, 'assertNoBankEvidenceForReuse($sifDb, $unnotified[0])');
-$reuse = strpos($src, '$result = $this->reuseIntent(');
-$check('Full GRUP producer calls evidence guard before reusing intent',
-    $guard !== false && $reuse !== false && $guard < $reuse);
-
-echo "UC-112 GRUP bank-evidence reuse: {$passed} PASS / {$failed} FAIL" . PHP_EOL;
-exit($failed === 0 && $passed === 16 ? 0 : 1);
+$methodOnly = in_array('--method-only', $argv ?? [], true);
+if (!$methodOnly) {
+    $src = file_get_contents(__DIR__ . '/../src/Service/RedsysGroupPaymentIntentService.php');
+    $guard = strpos($src, 'assertNoBankEvidenceForReuse($sifDb, $unnotified[0])');
+    $reuse = strpos($src, '$result = $this->reuseIntent(');
+    $check('Full GRUP producer calls evidence guard before reusing intent',
+        $guard !== false && $reuse !== false && $guard < $reuse);
+} else {
+    echo '[NO EXECUTAT] Full GRUP call-site (--method-only)' . PHP_EOL;
+}
+$expected = $methodOnly ? 15 : 16;
+echo "UC-112 GRUP bank-evidence reuse: {$passed} PASS / {$failed} FAIL"
+    . ($methodOnly ? ' (method-only)' : ' (full-source)') . PHP_EOL;
+exit($failed === 0 && $passed === $expected ? 0 : 1);
