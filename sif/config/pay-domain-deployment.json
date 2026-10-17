@@ -904,7 +904,11 @@
     "src/Service/UsocDeniedPrismaStudentDecisionPolicy.php",
     "src/Service/UsocPrismaStudentCheckoutStatePolicy.php",
     "src/Service/UsocDeniedOrdinaryPricePolicy.php",
-    "src/Service/UsocDeniedOfferCheckoutProof.php"
+    "src/Service/UsocDeniedOfferCheckoutProof.php",
+    "src/Aeat/AeatRecipientCountryCatalog.php",
+    "src/Service/FiscalRecipientIdentificationBoundary.php",
+    "src/Service/FiscalTextXmlGuard.php",
+    "src/Service/SpanishNifControlDiagnostic.php"
   ],
   "webFiles": [
     ".htaccess",
