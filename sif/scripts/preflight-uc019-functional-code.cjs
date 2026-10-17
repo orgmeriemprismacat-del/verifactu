@@ -13,6 +13,20 @@ const checklist=[
    require:['UsocPrismaStudentCheckoutStatePolicy::resolve','UsocDeniedOfferCheckoutProof','UsocDeniedPrismaStudentDecisionPolicy::fromProof']},
   {name:'denial_state_guard',file:'sif/src/Service/UsocPrismaStudentCheckoutStatePolicy.php',
    require:['class UsocPrismaStudentCheckoutStatePolicy','DENIED_USOC_AP']},
+  {name:'denial_web_preview_helper',file:'web/inc/Uc019DeniedWebOfferGuard.php',
+   require:['class Uc019DeniedWebOfferGuard','assertFrozenWebOffer','UC019_DENIED_OFFER_SIF_ONLY_NO_LEGACY']},
+  {name:'denial_web_checkout_gate',owner_pr:996,file:'web/inc/JasomNovicePaymentGate.php',
+   require:['Uc019DeniedWebOfferGuard::assertFrozenWebOffer','if ($deniedUsoc && !$deniedVerified)']},
+  {name:'denial_browser_usoc2',file:'web/ajax/mostrar_pagina_pagament_automatic.php',
+   require:['UC019_DENIAL_REQUIRES_USOC2_HANDOFF','Uc019DeniedWebOfferGuard::assertFrozenWebOffer']},
+  {name:'denial_browser_display',file:'web/PagamentCursAutomatic.php',
+   require:['Uc019DeniedWebOfferGuard::mayDisplay','uc019DeniedView']},
+  {name:'denial_consent',file:'web/inc/Uc019DeniedOfferConsentPolicy.php',
+   require:['class Uc019DeniedOfferConsentPolicy','assertConfirmed']},
+  {name:'denial_billing_ui',file:'web/pagina_confirmar_facturacio_automatic.php',
+   require:['Uc019DeniedOfferConsentPolicy::assertConfirmed','name="uc019_accept_offer"']},
+  {name:'denial_billing_nonce',file:'web/inc/CourseBillingConfirmation.php',
+   require:['Uc019DeniedOfferConsentPolicy::identity']},
   {name:'denial_ordinary_price',file:'sif/src/Service/UsocDeniedOrdinaryPricePolicy.php',
    require:['class UsocDeniedOrdinaryPricePolicy','UC019_DENIED_ORDINARY_FROZEN_V1']},
   {name:'affiliate_web_freeze',file:'web/inc/Uc019AffiliateEnrollmentPriceFreeze.php',
@@ -35,7 +49,8 @@ const requiredRuntime=[
  'src/Service/UsocDeniedOrdinaryPricePolicy.php',
  'src/Repository/UsocAffiliateDiscountSnapshotReader.php',
 ];
-const requiredWebRuntime=['inc/Uc019AffiliateEnrollmentPriceFreeze.php'];
+const requiredWebRuntime=['inc/Uc019AffiliateEnrollmentPriceFreeze.php',
+ 'inc/Uc019DeniedWebOfferGuard.php','inc/Uc019DeniedOfferConsentPolicy.php'];
 function inspect(root){
  const tests=checklist.map(check=>{
    let src;
