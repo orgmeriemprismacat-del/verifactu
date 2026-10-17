@@ -41,5 +41,31 @@ blocks(503,fn()=>client(),'disabled flag denies signer');
 putenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED=1');
 putenv('SIF_ENV=production');blocks(503,fn()=>client(),'production staging never enabled');
 foreach($env as $key=>$value){if($value===false)putenv($key);else putenv($key.'='.$value);}
+$valid=['uuid_operation'=>'11111111-1111-4111-8111-111111111111',
+    'subject_party_key'=>'INSCRIPCIO:712','id_insc'=>712,
+    'status'=>'PENDING_VALIDATION','idempotency_reused'=>false,
+    'sif_case_created'=>false,'payment_enabled'=>false,'fiscal_authorized'=>false];
+$verified=UC020bWebStageClient::verifiedResponse($valid,712);
+check($verified['status']==='SIF_OPERATION_STAGED'&&!$verified['payment_enabled'],'trusted nonfiscal SIF staging result accepted');
+$valid['idempotency_reused']=true;
+check(UC020bWebStageClient::verifiedResponse($valid,712)['idempotency_reused']===true,'genuine replay boolean preserved');
+$valid['idempotency_reused']='true';
+blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'string replay flag rejected');
+$valid['idempotency_reused']=false;
+$valid['status']='READY_FOR_PAYMENT';
+blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'payment-ready SIF operation refused');
+$valid['status']='PENDING_VALIDATION';
+$valid['payment_enabled']=true;
+blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'paid SIF operation cannot masquerade as pending');
+$valid['payment_enabled']=false;
+$valid['subject_party_key']='INSCRIPCIO:713';
+blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'foreign beneficiary rejected');
+$valid['subject_party_key']='INSCRIPCIO:712';$valid['id_insc']=713;
+blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'foreign WEB enrollment rejected');
+$valid['id_insc']=712;$valid['sif_case_created']=true;
+blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'unapproved documentary case cannot be silently claimed');
+$valid['sif_case_created']=false;$valid['fiscal_authorized']=true;
+blocks(409,fn()=>UC020bWebStageClient::verifiedResponse($valid,712),'fiscal authorization cannot be claimed by staging response');
+
 echo 'UC020b WEB stage HMAC: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail?1:0);
