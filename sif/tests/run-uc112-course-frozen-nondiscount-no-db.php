@@ -90,5 +90,42 @@ foreach ($cases as $case) {
         ++$failed;
     }
 }
-echo "UC-112 frozen non-discount course snapshot: {$passed} PASS / {$failed} FAIL (no DB or bank)" . PHP_EOL;
-exit($failed === 0 ? 0 : 1);
+// Deterministic, cent-exact matrix over one frozen 1.00 EUR contract.
+// This checks the complete small range, not just hand-picked examples.
+$matrixPassed = 0;
+$matrixFailed = 0;
+$formatCents = static fn (int $cents): string => intdiv($cents, 100) . '.'
+    . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+$validator = new CourseIntentSnapshotValidator();
+for ($previous = 0; $previous <= 100; ++$previous) {
+    for ($requested = 1; $requested <= 100; ++$requested) {
+        $snapshot = $base;
+        $snapshot['payment'] = [
+            'amount' => $formatCents($requested),
+            'contract_total' => '1.00',
+            'paid_before' => $formatCents($previous),
+        ];
+        $expectedCode = $previous + $requested <= 100 ? null : 409;
+        $actualCode = null;
+        try {
+            $validator->validate($snapshot, 42, '7', $snapshot['payment']['amount']);
+        } catch (SifException $error) {
+            $actualCode = $error->getCode();
+        } catch (Throwable $error) {
+            $actualCode = 'unexpected: ' . get_class($error);
+        }
+        if ($actualCode === $expectedCode) {
+            ++$matrixPassed;
+        } else {
+            ++$matrixFailed;
+            if ($matrixFailed <= 5) {
+                echo '[FAIL] cent matrix paid=' . $previous . ' requested=' . $requested
+                    . ' expected=' . var_export($expectedCode, true)
+                    . ' got=' . var_export($actualCode, true) . PHP_EOL;
+            }
+        }
+    }
+}
+echo "UC-112 cent matrix: {$matrixPassed} PASS / {$matrixFailed} FAIL" . PHP_EOL;
+echo "UC-112 frozen non-discount course snapshot: {$passed} example PASS / {$failed} example FAIL (no DB or bank)" . PHP_EOL;
+exit($failed === 0 && $matrixFailed === 0 ? 0 : 1);
