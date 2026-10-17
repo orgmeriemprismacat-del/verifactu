@@ -4,6 +4,16 @@
 
 Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`. Aquestes còpies candidates s'han reubicat sense alterar l'històric; els enllaços als documents no revisats apunten explícitament a la carpeta històrica.
 
+## UC-020c — documentació i UML vigents de main (17/10/2026)
+
+La **fitxa canònica** i l'**UML actualitzat** són els següents; complementen els documents UC-020 generals centrats en Alumne PrisMa i **substitueixen per a UC-020c** les vistes de disseny de `documentacio-pendent-validacio`:
+
+- [Fitxa funcional UC-020c vigent: actors, ACUM0/1, TIPUS15, errors, UC107, PAY/SIF i estats](uc-020c-fitxa-funcional-vigent-2026-10-17.md).
+- [UML UC-020c integrat: casos d'ús, activitats, seqüències WEB/PAY, classes, estats, ER i components](uc-020c-uml-integrat-main-2026-10-17.md).
+- [Test de contracte de traçabilitat documental/UML](../../../web/tests/uc020c_documentacio_uml_contract_test.cjs) (comprovació estàtica, no E2E).
+
+**Codi IMPLEMENTAT I INTEGRAT A MAIN** per PR #1097; **VERIFICACIÓ FINAL CONJUNTA PENDENT** per MySQL, WEB/HTTP/UC107, Redsys, PAY/SIF, factura/PDF/QR/AEAT, permisos i DEV/PRE. Flags OFF, DDL i desplegament no executats. UML complet no equival a GO operatiu.
+
 - [Fitxa funcional candidata](uc-020.md)
 - [Classes ACTUAL/FINAL](uc-020-classes-actual-final.md)
 - [Seqüències ACTUAL/FINAL](uc-020-sequencies-actual-final.md)
