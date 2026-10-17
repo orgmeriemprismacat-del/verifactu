@@ -154,13 +154,23 @@ final class UC020bSecretaryEvidenceGate
     }
 
     /** Prevent storage ref, file bytes and internal reasons reaching browser. */
-    public static function publicResult(string $action,array $result,string $uuid):array
+    public static function publicResult(string $action,array $result,string $uuid,?string $expectedDecision=null):array
     {
         $action=self::action($action);
         if(($result['uuid_validation']??null)!==$uuid) {
             throw new RuntimeException('UC020b SIF response is not bound to the case.',409);
         }
         if($action==='download')throw new RuntimeException('UC020b private document requires attachment transport.',422);
+        // A signed SIF response is not a substitute for binding this exact
+        // manual decision to the action requested by the authenticated user.
+        if($action==='resolve' && (!in_array($expectedDecision,['APPROVED','REJECTED'],true)
+            || ($result['status']??null)!==$expectedDecision)) {
+            throw new RuntimeException('UC020b decision response differs from the approved request.',409);
+        }
+        if(in_array($action,['submit','resolve'],true)
+            && !is_bool($result['idempotency_reused']??null)) {
+            throw new RuntimeException('UC020b SIF idempotency proof is incomplete.',409);
+        }
         $safe=['ok'=>true,'uuid_validation'=>$uuid];
         if($action==='preview'||$action==='submit') {
             if(!is_string($result['content_hash']??null)
@@ -178,7 +188,7 @@ final class UC020bSecretaryEvidenceGate
                     throw new RuntimeException('UC020b evidence storage has uncertain status.',409);
                 }
                 $safe['storage_status']=$result['storage_status'];
-                $safe['idempotency_reused']=($result['idempotency_reused']??null)===true;
+                $safe['idempotency_reused']=$result['idempotency_reused'];
             }
         }else {
             if(!in_array($result['status']??null,['APPROVED','REJECTED'],true)
@@ -189,7 +199,7 @@ final class UC020bSecretaryEvidenceGate
             $safe['projection_status']=$result['projection_status'];
             $safe['payment_enabled']=false;
             $safe['notification_sent']=false;
-            $safe['idempotency_reused']=($result['idempotency_reused']??null)===true;
+            $safe['idempotency_reused']=$result['idempotency_reused'];
         }
         return $safe;
     }
