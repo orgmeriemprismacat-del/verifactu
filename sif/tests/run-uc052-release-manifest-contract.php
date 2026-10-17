@@ -16,6 +16,9 @@ if (PHP_SAPI !== 'cli' || count($argv) > 2) {
 }
 
 $required = [
+    // The worker always joins the revocation table before any fiscal effect.
+    // Its migration must travel with the private PAY release sources.
+    'database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql',
     'scripts/process-redsys-callback-queue.php',
     'scripts/preflight-redsys-callback-queue.php',
     'scripts/verify-redsys-callback-queue-health.php',
@@ -33,6 +36,11 @@ try {
         throw new RuntimeException('INVALID_MANIFEST');
     }
     $declared = $manifest['sifFiles'];
+    // The PAY builder also rejects duplicate path entries; this isolated
+    // release contract must not label an invalid manifest as structurally OK.
+    if (count(array_unique($declared)) !== count($declared)) {
+        throw new RuntimeException('DUPLICATE_MANIFEST_ENTRY');
+    }
     $missing = array_values(array_diff($required, $declared));
     $ok = $missing === [];
     echo json_encode([
