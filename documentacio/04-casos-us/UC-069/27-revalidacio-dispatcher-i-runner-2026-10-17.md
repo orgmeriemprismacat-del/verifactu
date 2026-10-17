@@ -34,6 +34,7 @@ Recorregut preparat, no actiu: INTRANET pàgina + cinc AJAX **503** → sessió/
 ## 4. Proves i qualificació
 
 - **DEFECTE CONFIRMAT per inspecció executable de les cadenes dels blobs GitHub:** 5 requisits PDO al workflow antic incomplerts perquè és el fitxer equivocat; 5/5 presents al runner, matriu PDO i ambdós modes `--quick`/`--all` presents. Aquest resultat **no equival** a PASS del test Node complet.
+- **CONTROL DE COMENTARIS HISTÒRICS:** el tombstone HTTP 410 documenta textualment `Intranet::generarFacturaElectronica_Alumnes()` en un comentari, sense executar-lo. La primera comprovació estàtica nova el va identificar falsament com a crida. El test publicat ignora comentaris PHP `//` i `/* ... */` abans de buscar instruccions executables. Aquest és un ajust del test, no del tombstone ni del codi fiscal.
 - **CODI DE TEST REPARAT A BRANCA:** dos nous contractes estàtics de ruta readonly i tombstone 410. Execució completa del test Node i del runner PHP de checkout s'ha de registrar **NO EXECUTAT** mentre no hi hagi una còpia local íntegra i proves efectives del HEAD resultant.
 - **CI:** al HEAD previ la run `39066329476` del workflow UC069 falla amb jobs PHP 8.2 i 8.4 `steps=null`; no acredita ni PASS ni defecte PHP. Reconsultar noves runs després del commit; no convertir aquests estats en evidència funcional.
 - **NO EXECUTAT / PENDENT D'ENTORN:** MySQL 8 dual sessió, locks/replay, HTTP real HMAC/CSRF, ACL descàrrega/PDF/QR, XML/XSD/AEAT, Redsys/SMTP, migracions, flags, FTP, DEV/PRE i desplegament.

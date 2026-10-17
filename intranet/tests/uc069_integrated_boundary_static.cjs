@@ -105,10 +105,15 @@ check(viewDispatcher.includes('Uc001InvoicePageView::ROUTE')
       && !viewDispatcher.includes('unserialize('),
   'legacy general Intranet AJAX dispatcher is not a callable UC004 route');
 const legacyWriter = content('intranet/ajax/alumnes/generaFacturaElectronica_Factures.php');
-check(legacyWriter.includes('http_response_code(410);')
-      && !legacyWriter.includes('generarFacturaElectronica_Alumnes(')
-      && !legacyWriter.includes('INSERT INTO')
-      && !legacyWriter.includes('ConnexioIntranet.php'),
+// Its historical comment names Intranet::generarFacturaElectronica_Alumnes()
+// without invoking it. A comment must not be mistaken for a live PHP call.
+const legacyExecutable = legacyWriter
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/.*$/gm, '');
+check(legacyExecutable.includes('http_response_code(410);')
+      && !legacyExecutable.includes('generarFacturaElectronica_Alumnes(')
+      && !legacyExecutable.includes('INSERT INTO')
+      && !legacyExecutable.includes('ConnexioIntranet.php'),
   'historic UC004 mutator remains 410 without fiscal DB writes');
 console.log(checks + ' static assertions PASS (NOT PHP, SQL or HTTP execution)');
 if (process.exitCode) process.exit(process.exitCode);
