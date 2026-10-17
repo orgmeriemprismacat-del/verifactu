@@ -90,6 +90,8 @@ function probe() {
   const content = Object.fromEntries([...stagers, ...recoveryServices,
     'CommercialTaxSnapshotGuard', 'RedsysCallbackService',
   ].map(n => [n, svc(n)]));
+  const courseValidator = svc('CourseIntentSnapshotValidator');
+  const offlineSuite = read('sif/tests/run-uc112-selective-offline.php');
   const generic = content.RedsysPaymentIntentService;
   const group = content.RedsysGroupPaymentIntentService;
   const pack = content.RedsysPackPaymentIntentService;
@@ -119,6 +121,14 @@ function probe() {
     generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract);')
       && generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);')
       && generic.includes("findByDsOrder($db, $expected['ds_order'], true)"));
+  check('Undiscounted frozen contract is enforced before early return',
+    /if \(\$discount === null\) \{[\s\S]*?array_key_exists\('contract_total', \$payment\)/.test(courseValidator)
+      && courseValidator.includes('$receiptCents > $contractCents'));
+  check('Undiscounted prior payments cannot exceed the frozen contract',
+    courseValidator.includes("array_key_exists('paid_before', $payment)")
+      && courseValidator.includes('$paidBeforeCents + $receiptCents > $contractCents'));
+  check('Native PHP regression is wired into the offline suite',
+    offlineSuite.includes("'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php'"));
   check('Generic expiry distinguishes historical SQL NULL and exact UTC',
     generic.includes('if ($raw === null)') && generic.includes('$this->futureUtcExpiry($raw)'));
   for (const [name, src] of [['GRUP', group], ['PACK', pack]]) {
