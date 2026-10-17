@@ -34,6 +34,10 @@ final class CommercialEntitlementRepository
 
         $sql = 'SELECT * FROM commercial_entitlement WHERE CODE_HASH = ?';
         if ($forUpdate) {
+            // In autocommit mode MySQL releases this row lock immediately.
+            // Never let a consumer mistake an unlocked lookup for a
+            // transactional claim/consume serialization point.
+            GiftEntitlementTransitionGuard::requireTransaction($db);
             $sql .= ' FOR UPDATE';
         }
 
