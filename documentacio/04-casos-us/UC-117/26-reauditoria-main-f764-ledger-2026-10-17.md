@@ -2,6 +2,9 @@
 
 **Abast:** cicle de vida del codi promocional i del dret comercial GIFT, des de les consultes WEB fins a SIF i els consumidors necessaris. **No inclou reimplementar** UC-014, UC-020c/d, UC-017/018 o UC-106/107 ni canviar els seus escriptors compartits. Revisió estàtica sense cap desplegament, DDL, FTP, canvi de flag ni merge.
 
+> **RECTIFICACIÓ D'ABAST, 17/10/2026 — REGALA/REGAL APARCAT.** Aquesta auditoria va revisar tècnicament GIFT, però **aquest recorregut està suspès per decisió prèvia i reiterada de la responsable** (registre de decisions de main, apartat UC-107: «REGAL/AMICS continuen aparcats»). No s'ha de reprendre l'emissió, bescanvi, proves d'entorn, documentació d'acceptació ni integració GIFT fins a una nova decisió expressa. La #1128 es conserva DRAFT/PAUSADA com a **antecedent**, no candidata a fusionar ara. L'abast **actiu** d'UC-117 són els codis i les promocions no REGALA i les dependències imprescindibles, sense reimplementar UC-020c/d ni altres fronts. La documentació de GIFT, la matriu i les proves que segueixen són **històriques**, no una llista de feines prioritzades. **SUPERADA PARCIALMENT** tota recomanació posterior d'integrar GIFT o d'exigir el seu E2E per concloure el tram promocional actiu.
+
+
 ## 1. Fonts i SHAs fixats
 
 - `main`: `f76463b7fedddbd566518c9fcb2b9967f3ba12f6`.
@@ -86,10 +89,10 @@ La diferència amb `original` o `codi-drive` no és una errada per si sola: els 
 
 ## 5. Estat i següents portes
 
-1. **Codi GIFT/preview:** candidat publicat però no fusionat; revalidar #1128 contra el `main` vigent abans d'una autorització de merge. No remoure ni sobreescriure els onze fitxers nous d'UC020d/UC116 del `main` posterior.
+1. **REGALA APARCAT:** no proposar merge, rebase, promoció o continuació de la #1128 com a paquet GIFT, ni nova bateria d'E2E GIFT. La branca i les proves es conserven sense tocar `main` ni els onze fitxers més nous d'UC020d/UC116. El preview personal `ACUM=1` s'ha de tractar en el seu front promocional específic (#1091), separadament de GIFT.
 2. **Altres propietaris:** revisar dependències #963 i #1106 sense duplicar-ne els canvis. #1092/#1113/#1115 són fonts/alternatives, no tres merges necessaris.
 3. **Decisions:** aplicar la ja acordada DEC-UC020C-2026-10-17-02; les polítiques comercials no GIFT segueixen **PENDENT DE DECISIÓ**, no inventar ACUM genèric, restitució ni transferibilitat.
-4. **Validació posterior:** DDL/índexs i grants WEB/SIF en DEV/TEST/PRE, proves de dos clients MySQL amb concurrència real, navegació i POST, Redsys i outbox, reconciliació WEB/SIF després d'errors, factura fiscal/QR/AEAT i verificació E2E de dades segregades.
-5. **Estat lliurament UC117:** implementació **PARCIAL (main + #1128)**, revisió estàtica executada, tests de contracte PASS, verificació E2E pendent. **NO-GO**, sense declarar la UC acabada.
+4. **Validació posterior del tram actiu:** només proves WEB de codi personal, MEETING i UNIQUE, claim atòmic, preu/ACUM i snapshots UC020c/d en entorn segregat, quan pertoqui. Les proves de Redsys/outbox/factura/QR/AEAT **específiques de REGALA/GIFT** queden **APARCADES**, no són gate del tram promocional. Les altres proves conjuntes WEB/PAY/SIF tenen la seva propietat i agenda generals, no s'han executat aquí.
+5. **Estat lliurament UC117:** tram promocional actiu **PARCIAL** en `main` + PRs promocionals pròpies, verificació de checkout i entorn pendent; **#1128 GIFT APARCADA**, no es considera necessària per tancar el tram actiu. Les 18 comprovacions del ledger són només evidència de la feina aparcada. La UC global no s'ha declarat acabada.
 
 **SUPERADA PARCIALMENT** la fotografia de `main` i el catàleg de proves dels dossiers 21–25; preservem íntegres la seva procedència, decisions i resultats datats. Cap document pendent de validació es promociona automàticament.
