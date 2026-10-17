@@ -91,9 +91,16 @@
         busy=true;
         try{
             const data=await request('resolve',{uuid_validation:selected,request_id:requestId,decision,content_hash:preview.content_hash});
-            if(data.result.status!==decision||data.result.projection_status!=='PENDING_PROJECTION')throw new Error('UC116_NOT_COMMITTED');
+            const projection=data.result.projection_status;
+            if(data.result.status!==decision
+                ||!['PENDING_PROJECTION','PROJECTED','AWAITING_RECONFIRMATION'].includes(projection)
+                ||(projection!=='PENDING_PROJECTION'&&data.result.idempotency_reused!==true)) {
+                throw new Error('UC116_NOT_COMMITTED');
+            }
             sessionStorage.removeItem(storageKey);
-            el('uc116-decision-status').textContent='Decisió registrada al SIF. La projecció comercial i els avisos encara són pendents.';
+            el('uc116-decision-status').textContent=projection==='PENDING_PROJECTION'
+                ? 'Decisió registrada al SIF. La projecció comercial i els avisos encara són pendents.'
+                : 'La decisió ja consta registrada i la projecció comercial es troba al seu estat confirmat.';
             preview=null;review.hidden=true;el('uc116-download').disabled=true;
         }catch(_){el('uc116-decision-status').textContent='Confirmació incerta: conserva la pestanya i repeteix el mateix sentit.';}
         finally{busy=false;}
