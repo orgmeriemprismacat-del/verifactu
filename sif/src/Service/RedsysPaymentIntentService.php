@@ -108,22 +108,9 @@ final class RedsysPaymentIntentService
 
         $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
         if ($existing !== null) {
-            // A revoked/expired/REVIEW order must never be handed back as a
-            // fresh payment authorization, even if all identity fields match.
-            if ((string) ($existing['STATUS'] ?? '') !== 'PENDING') {
-                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
-            }
-            $this->assertUnexpiredExistingIntent($existing);
-            if (!$this->sameIntent($existing, $intent)) {
-                throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
-            }
-
-            return [
-                'uuid_intent' => $existing['UUID_INTENT'],
-                'ds_order' => $existing['DS_ORDER'],
-                'status' => $existing['STATUS'],
-                'idempotency_reused' => true,
-            ] + $responseContract;
+            // A plain first read may precede a newly archived signed Redsys
+            // callback. Replay must always reread the intent under a lock.
+            return $this->reuseExistingIntent($db, $intent, $responseContract);
         }
 
         // Do not persist a new bank authorization whose supplied deadline has
@@ -139,27 +126,120 @@ final class RedsysPaymentIntentService
                 throw $exception;
             }
 
-            // A locking/current read sees the committed winner even when the
-            // caller has an older REPEATABLE READ transaction snapshot.
-            $winner = $this->intents->findByDsOrder($db, $intent['ds_order'], true);
-            if ($winner === null) {
-                // A different unique key (e.g. UUID_INTENT) failed.
-                throw $exception;
+            // A duplicate-key recovery has the SAME bank-custody gate as
+            // normal idempotent replay. Never turn a concurrent callback
+            // into a fresh PAY authorization by recovering the winning row.
+            return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);
+        }
+    }
+
+    /**
+     * Replays are not safe merely because the intent remains PENDING in SIF.
+     * The signed callback journal may commit before legacy notifications.
+     * Always compare the locked/current row and five durable bank sources
+     * before returning a payment intent to PAY.
+     */
+    private function reuseExistingIntent(
+        \PDO $db,
+        array $expected,
+        array $responseContract,
+        ?\PDOException $duplicateKey = null
+    ): array {
+        $ownsTransaction = !$db->inTransaction();
+        if ($ownsTransaction) {
+            $db->beginTransaction();
+        }
+
+        try {
+            $saved = $this->intents->findByDsOrder($db, $expected['ds_order'], true);
+            if ($saved === null) {
+                // Duplicate key could be UUID_INTENT, not the Redsys order.
+                if ($duplicateKey !== null) {
+                    throw $duplicateKey;
+                }
+                throw SifException::conflict('Existing Redsys intent disappeared before replay');
             }
-            if ((string) ($winner['STATUS'] ?? '') !== 'PENDING') {
-                throw SifException::conflict('Redsys payment intent is not pending; reconcile before retry');
+            if ((string) ($saved['STATUS'] ?? '') !== 'PENDING') {
+                throw SifException::conflict(
+                    'Redsys payment intent is not pending; reconcile before retry'
+                );
             }
-            $this->assertUnexpiredExistingIntent($winner);
-            if (!$this->sameIntent($winner, $intent)) {
-                throw SifException::conflict('Redsys payment intent DS_ORDER already exists with different data');
+            $this->assertUnexpiredExistingIntent($saved);
+            if (!$this->sameIntent($saved, $expected)) {
+                throw SifException::conflict(
+                    'Redsys payment intent DS_ORDER already exists with different data'
+                );
             }
 
-            return [
-                'uuid_intent' => $winner['UUID_INTENT'],
-                'ds_order' => $winner['DS_ORDER'],
-                'status' => $winner['STATUS'],
+            $this->assertNoBankEvidenceForReuse($db, $saved);
+            $result = [
+                'uuid_intent' => $saved['UUID_INTENT'],
+                'ds_order' => $saved['DS_ORDER'],
+                'status' => $saved['STATUS'],
                 'idempotency_reused' => true,
             ] + $responseContract;
+            if ($ownsTransaction) {
+                $db->commit();
+            }
+            return $result;
+        } catch (\Throwable $error) {
+            if ($ownsTransaction && $db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    /** No callback, money, claim or queue may exist for an offered order. */
+    private function assertNoBankEvidenceForReuse(\PDO $db, array $saved): void
+    {
+        $order = $saved['DS_ORDER'] ?? null;
+        $uuid = $saved['UUID_INTENT'] ?? null;
+        if (!$db->inTransaction()
+            || !is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($uuid) || $uuid === '') {
+            throw SifException::conflict('Bank intent is not locked for safe replay');
+        }
+
+        // The named sources are constants, never user-supplied table names.
+        // A missing migration is an error, not proof of an empty bank journal.
+        foreach ([
+            'redsys_signed_callback_evidence',
+            'redsys_notifications',
+            'payment_transaction',
+        ] as $table) {
+            $stmt = $db->prepare(
+                'SELECT 1 FROM ' . $table
+                . ' WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 1 FOR UPDATE'
+            );
+            $stmt->execute([$order, $order]);
+            if ($stmt->fetchColumn() !== false) {
+                throw SifException::conflict(
+                    'Signed Redsys evidence or payment requires reconciliation'
+                );
+            }
+        }
+
+        $claim = $db->prepare(
+            'SELECT 1 FROM payment_external_receipt_claim'
+            . ' WHERE RECEIPT_KEY = ? LIMIT 1 FOR UPDATE'
+        );
+        $claim->execute(['DS_ORDER|' . $order]);
+        if ($claim->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'Bank receipt claim prevents idempotent intent replay'
+            );
+        }
+
+        $job = $db->prepare(
+            'SELECT 1 FROM redsys_callback_queue WHERE UUID_INTENT = ? LIMIT 1 FOR UPDATE'
+        );
+        $job->execute([$uuid]);
+        if ($job->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'Queued Redsys callback requires reconciliation before retry'
+            );
         }
     }
 
