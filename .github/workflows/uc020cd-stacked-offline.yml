@@ -54,6 +54,7 @@ jobs:
             sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php \
             sif/src/Service/LegacyCourseInvoicePayloadBuilder.php \
             sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php \
+            sif/tests/Offline/Uc020cStackedLedgerCoverageRegressionOfflineTest.php \
             sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
           do php -l "$f"; done
           node --check web/js1619773569/mostrarInscripcions.min.js
@@ -72,6 +73,8 @@ jobs:
         run: php sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
       - name: Execute fiscal final guard, installment and denial fixtures
         run: php sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
+      - name: Reject invalid cumulative paid-before coverage at fiscal boundary
+        run: php -n sif/tests/Offline/Uc020cStackedLedgerCoverageRegressionOfflineTest.php
       - name: Execute exact cents projected split and installment allocator
         run: php sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
       - name: Execute exact production browser quote with synthetic DOM (ACUM0/1)
