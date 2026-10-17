@@ -10,6 +10,7 @@ const path = require('node:path');
 const REQUIRED_SIF = Object.freeze([
   'public/api/redsys/pack-status.php',
   'src/Service/PackReturnReceiptStatusPolicy.php',
+  'src/Service/PackReturnFiscalProjectionPolicy.php',
   'src/Service/RedsysPackPaymentStatusService.php',
 ]);
 const REQUIRED_PAY = Object.freeze([
