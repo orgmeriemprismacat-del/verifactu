@@ -85,6 +85,16 @@ final class GiftRedemptionService
                 if ((string) ($entitlement['CONSUMED_UUID_OPERATION'] ?? '') !== $destinationUuid) {
                     throw SifException::conflict('Gift was already redeemed for another operation');
                 }
+                // A terminal status alone is not proof of a completed GIFT.
+                // UC-018 allows a new request idempotency key for the SAME
+                // already-consumed destination. Validate the original immutable
+                // CONSUME + RESERVE cause, not the new caller key, before
+                // continuing idempotent funds reconciliation.
+                $this->entitlements->assertCommittedConsumption(
+                    $db,
+                    $entitlement,
+                    $destinationUuid
+                );
                 $origin = $this->loadPaidGiftOrigin($db, $entitlement);
                 $destination = $this->loadDestinationEnrollment(
                     $db,

@@ -1,0 +1,43 @@
+name: UC-117 personal ACUM preview offline
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc117-personal-preview-acum.yml"
+      - "web/inc/PersonalPromotionPreview.php"
+      - "web/tests/uc117_personal_promotion_preview_test.php"
+      - "web/tests/uc117_personal_preview_endpoint_simulated_test.php"
+      - "web/tests/uc117_personal_timestamp_contract_test.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc117-personal-preview:
+    name: UC-117 single-coupon personal preview PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+      - name: Set up isolated PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Lint preview source and tests
+        run: |
+          php -n -l web/inc/PersonalPromotionPreview.php
+          php -n -l web/tests/uc117_personal_promotion_preview_test.php
+          php -n -l web/tests/uc117_personal_preview_endpoint_simulated_test.php
+          php -n -l web/tests/uc117_personal_timestamp_contract_test.php
+      - name: Execute actual privacy/ACUM and UTC preview regressions
+        run: |
+          php -n web/tests/uc117_personal_promotion_preview_test.php
+          php -n web/tests/uc117_personal_preview_endpoint_simulated_test.php
+          php -n web/tests/uc117_personal_timestamp_contract_test.php

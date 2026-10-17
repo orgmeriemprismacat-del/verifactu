@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "scope": "UC-117 / UC-018 GIFT replay plus private read-only ledger inventory",
+  "purpose": "Additive PAY packaging overlay. Never replaces a moving main or owner manifest.",
+  "sifFiles": [
+    "scripts/audit-uc117-entitlement-lifecycle.php",
+    "src/Domain/CommercialEntitlementReplayEvidence.php",
+    "src/Domain/GiftEntitlementTransitionGuard.php",
+    "src/Service/CommercialEntitlementLifecycleAudit.php"
+  ],
+  "note": "Explicitly compose with the canonical sif/config/pay-domain-deployment.json at integration. No flags or deployment are authorized."
+}
