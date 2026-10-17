@@ -80,9 +80,20 @@ final class CanonicalGiftEventFixture
         }
     }
 
-    public static function resetToUnclaimed(\PDO $db): void
+    public static function resetToUnclaimed(\PDO $db, string $uuidEntitlement): void
     {
-        // Test fixture only: never delete an operational event in real SIF.
-        $db->exec("DELETE FROM commercial_entitlement_event WHERE ACTION = 'CLAIM'");
+        // Test-only synthetic rewind, scoped to one known entitlement.
+        // Never delete CLAIM events from unrelated fixtures in sif_test.
+        if (preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di',
+            $uuidEntitlement
+        ) !== 1) {
+            throw new \InvalidArgumentException('UC117_TEST_ENTITLEMENT_UUID_INVALID');
+        }
+        $stmt = $db->prepare(
+            "DELETE FROM commercial_entitlement_event
+             WHERE ACTION = 'CLAIM' AND UUID_ENTITLEMENT = ?"
+        );
+        $stmt->execute([$uuidEntitlement]);
     }
 }
