@@ -40,7 +40,7 @@ Meeting ..> U : <<extend>>
 Recovery ..> U : <<extend>>
 Sec --> Recovery
 Pay --> Read
-Read ..> Invoice : <<include>>
+Invoice ..> Read : <<include>>
 @enduml
 ~~~
 
@@ -65,8 +65,11 @@ flowchart LR
 ~~~mermaid
 flowchart TD
   A(["Comprador selecciona curs i edició"]) --> JS["mostrarInscripcions.min.js"]
-  JS --> PV["POST obtenirDadesPromo.php o obtenirCodisPromo.php"]
+  JS --> KIND{"Origen del codi"}
+  KIND -->|UNIQUE personal| PV["POST obtenirDadesPromo.php"]
+  KIND -->|MEETING públic| PM["GET obtenirCodisPromo.php?codi=CURS"]
   PV --> PR{"Preview vàlid?"}
+  PM --> PR
   PR -->|No| E1(["Cap descompte autoritzat"])
   PR -->|Sí| T{"Ja hi ha descompte temporal?"}
   T -->|No| SIMPLE["Cupó sobre tarifa original"]
@@ -81,16 +84,25 @@ flowchart TD
   SIMPLE --> PRICE
   DOUBLE --> PRICE
   PRICE --> POST["POST enviarInscripcio.php"]
-  POST --> GUARD["PriceGuard i PromotionGuard; imports, drets, flags, esquemes"]
-  GUARD --> READY{"Coincideix i està disponible?"}
-  READY -->|No| ERR(["409 reconfirmació / 503 unavailable"])
-  READY -->|Sí| UC107["UC107 mutex + rebut; UC106 IDPAG i recuperació"]
-  UC107 --> TX["BEGIN WEB InnoDB"]
+  POST --> ORIGIN{"POST same-origin i format vàlid?"}
+  ORIGIN -->|No| ERR(["400/405/409 sense matrícula"])
+  ORIGIN -->|Sí| UC107["UC107: mutex + receipt.begin, abans de PriceGuard"]
+  UC107 --> REPLAY{"Reintent COMMITTED equivalent?"}
+  REPLAY -->|Sí| OLD(["Retornar rebut existent, sense nou claim/IDPAG/SMTP"])
+  REPLAY -->|No| GUARD["PriceGuard i PromotionGuard: imports, drets, flags i esquema"]
+  GUARD --> READY{"Preu servidor coincident i qualificat?"}
+  READY -->|No| RELEASE["Alliberar mutex: 409 reconfirmar / 503 indisponible"]
+  READY -->|Sí| PRE["UC107 start + journal; UC106 IDPAG i SMTP previs"]
+  PRE --> TX["BEGIN WEB InnoDB"]
   TX --> LOCK["Bloquejar curs, tarifa, temporal si aplica i codi"]
-  LOCK --> CLAIM{"Prova igual i claim CAS correcte?"}
-  CLAIM -->|No| ROLLBACK["ROLLBACK, alliberar mutex / revisar UC107"]
+  LOCK --> VARIANT{"Dret del cupó?"}
+  VARIANT -->|UNIQUE| CLAIM["promocions FOR UPDATE i UPDATE USED=1 CAS"]
+  VARIANT -->|MEETING| NCLAIM["claimUnique no-op; trobades FOR SHARE al snapshot"]
+  CLAIM --> OKCLAIM{"CAS i fingerprint coincideixen?"}
+  OKCLAIM -->|No| ROLLBACK["ROLLBACK, alliberar mutex / revisar UC107"]
+  OKCLAIM -->|Sí| INS["INSERT inscripcions"]
+  NCLAIM --> INS
   ROLLBACK --> ERR
-  CLAIM -->|Sí| INS["INSERT inscripcions"]
   INS --> SN{"Prova realment aplicada"}
   SN -->|UNIQUE sol/ACUM0 o MEETING| SINGLE["INSERT pricing snapshot"]
   SN -->|ACUM1 temporal| PAIR["INSERT temporal + stacked snapshot"]
@@ -100,7 +112,7 @@ flowchart TD
   POSTCOMMIT --> OK(["Alta WEB durable; encara sense pagament acreditat"])
 ~~~
 
-La branca `MEETING` no fa `UPDATE promocions.USED`: `lockMeetingRow` protegeix la fila exacta de `trobades` sota `FOR SHARE`. El preview és informatiu i pot estar obsolet; la confirmació és del servidor.
+El mutex acadèmic i la comprovació de replay són anteriors a la validació de preu. La branca `MEETING` no fa `UPDATE promocions.USED`: `lockMeetingRow` protegeix la fila exacta de `trobades` sota `FOR SHARE`. El preview és informatiu i pot estar obsolet; la confirmació és del servidor.
 
 ## 3. Seqüència CURS — UNIQUE sense temporal / ACUM0 substitutiu
 
@@ -244,6 +256,8 @@ sequenceDiagram
 
 El snapshot SHA és integritat/correlació entre registres; no és signatura de factura ni autorització Redsys. La distinció `PAY`/`WEB` entre hosts i permisos SELECT s'ha de provar físicament abans de fer GO.
 
+**Límit per qualificar:** amb el flag `SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED` desactivat, el lector de codis UNIQUE sols o MEETING no carrega la prova promocional; el builder disposa d’un camí sense `discount`. L’error explícit per flag OFF està garantit al lector temporal, no acreditat de manera universal per als altres codis. Cal provar la frontera PAY abans del GO i no donar per vàlida cap factura net-only de cupó nou sense la prova WEB.
+
 ## 6. Classes runtime i responsabilitat
 
 ~~~mermaid
@@ -342,6 +356,7 @@ erDiagram
   PREU ||--o{ CURS : referencia_tarifa
   CURS ||--o{ INSCRIPCIONS : matricules
   PROMOCIONS ||--o| COURSE_ENROLLMENT_PRICING_SNAPSHOT : unica_si_aplicada
+  TROBADES ||--o{ COURSE_ENROLLMENT_PRICING_SNAPSHOT : meeting_reutilitzable
   INSCRIPCIONS ||--o| COURSE_ENROLLMENT_PRICING_SNAPSHOT : cupo_sol
   INSCRIPCIONS ||--o| COURSE_ENROLLMENT_TEMPORAL_SNAPSHOT : temporal
   INSCRIPCIONS ||--o| COURSE_ENROLLMENT_STACKED_COUPON_SNAPSHOT : acumulacio
@@ -351,6 +366,12 @@ erDiagram
     int IDPAG
     decimal A_PAGAR
     int TIPUS_DESC
+  }
+  TROBADES {
+    int ID PK
+    string CODI_DESCOMPTE
+    string CURS_DESCOMPTE
+    datetime DATA_INICI
   }
   PROMOCIONS {
     int ID PK
@@ -387,6 +408,7 @@ Relacions **lògiques**, no afirmació que existeixin FKs entre hosts ni que aqu
 flowchart LR
   B["Browser / checkout WEB"] -->|"POST preview"| PRE["obtenirDadesPromo i obtenirCodisPromo"]
   B -->|"POST matrícula"| WR["enviarInscripcio.php"]
+  B -->|"checkout posterior"| BANK
   PRE --> PR["MySQL WEB catàleg readonly"]
   WR --> PG["PriceGuard i PromotionGuard"]
   PG --> DB[("WEB MySQL: curs, preu, promocions, inscripcions")]
@@ -395,8 +417,9 @@ flowchart LR
   DB --> SNAP
   SNAP -.->|"SELECT autoritzat per ID_INSC/IDPAG"| READ["PAY/SIF: LegacyCourseSnapshotRepository"]
   READ --> FISC["Policies/guards, builder i allocators"]
-  FISC --> BANK["Redsys i callbacks qualificats"]
-  FISC --> AEAT["SIF factura, PDF/QR i AEAT"]
+  BANK["Redsys"] --> WORKER["Callback i worker PAY, després de cobrament qualificat"]
+  WORKER --> FISC
+  FISC --> AEAT["Factura SIF, cua, PDF/QR i AEAT segons UC"]
 ~~~
 
 ### Traçabilitat de verificació
