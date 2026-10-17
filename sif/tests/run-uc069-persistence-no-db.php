@@ -44,23 +44,34 @@ namespace {
         {
             return new Uc069TestStatement($this, $query);
         }
+        private bool $txActive = false;
         public function beginTransaction(): bool
         {
+            if ($this->txActive) throw new RuntimeException('Nested transaction in UC069 test double');
             $this->txSnapshot = [$this->profiles, $this->audits];
+            $this->txActive = true;
             return true;
         }
         public function commit(): bool
         {
+            if (!$this->txActive) throw new RuntimeException('Commit without transaction');
             $this->txSnapshot = null;
+            $this->txActive = false;
             return true;
         }
         public function rollBack(): bool
         {
+            if (!$this->txActive) throw new RuntimeException('Rollback without transaction');
             if ($this->txSnapshot !== null) {
                 [$this->profiles, $this->audits] = $this->txSnapshot;
             }
             $this->txSnapshot = null;
+            $this->txActive = false;
             return true;
+        }
+        public function inTransaction(): bool
+        {
+            return $this->txActive;
         }
     }
 
@@ -333,6 +344,64 @@ namespace {
         if (count($db->profiles) !== 1 || count($db->audits) !== 1) throw new RuntimeException('Historic acceptance changed');
     });
 
+    // Use the actual TransactionRunner against the strict PDO seam.
+    $verify('real TransactionRunner commits exact fiscal evidence', static function () use ($confirmation, $created, $digest): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        $result = (new \Prisma\Sif\Database\TransactionRunner($db))->run(
+            static function (PDO $locked) use ($repo, $confirmation, $created, $digest): string {
+                $repo->record($locked, $confirmation, $created);
+                $repo->assertRecorded($locked, $created, $digest);
+                return 'COMMITTED';
+            }
+        );
+        if ($result !== 'COMMITTED' || $db->inTransaction()
+            || count($db->profiles) !== 1 || count($db->audits) !== 1) {
+            throw new RuntimeException('TransactionRunner did not commit exact evidence');
+        }
+    });
+    $verify('real TransactionRunner rolls back on audit failure', static function () use ($confirmation, $created): void {
+        $db = new Uc069TestPDO();
+        $db->failAudit = true;
+        try {
+            (new \Prisma\Sif\Database\TransactionRunner($db))->run(
+                static function (PDO $locked) use ($confirmation, $created): void {
+                    (new InvoiceBeforePaymentFiscalConfirmationRepository())->record($locked, $confirmation, $created);
+                }
+            );
+            throw new RuntimeException('Expected simulated audit failure');
+        } catch (RuntimeException $error) {
+            if ($error->getMessage() !== 'SIMULATED_AUDIT_WRITE_FAILURE') throw $error;
+        }
+        if ($db->inTransaction() || $db->profiles !== [] || $db->audits !== []) {
+            throw new RuntimeException('Audit failure did not roll back evidence');
+        }
+    });
+    $verify('real TransactionRunner keeps evidence unchanged on bad replay', static function () use ($confirmation, $created, $replay): void {
+        $db = new Uc069TestPDO();
+        $repo = new InvoiceBeforePaymentFiscalConfirmationRepository();
+        (new \Prisma\Sif\Database\TransactionRunner($db))->run(
+            static function (PDO $locked) use ($repo, $confirmation, $created): void {
+                $repo->record($locked, $confirmation, $created);
+            }
+        );
+        $db->audits = []; // Simulate incomplete historical acceptance.
+        $previousProfiles = $db->profiles;
+        try {
+            (new \Prisma\Sif\Database\TransactionRunner($db))->run(
+                static function (PDO $locked) use ($repo, $confirmation, $replay): void {
+                    $repo->record($locked, $confirmation, $replay);
+                }
+            );
+            throw new RuntimeException('Replay with missing audit succeeded');
+        } catch (SifException $error) {
+            if ($error->getCode() !== 409) throw $error;
+        }
+        if ($db->inTransaction() || $db->profiles !== $previousProfiles || $db->audits !== []) {
+            throw new RuntimeException('Rejected replay altered historical evidence');
+        }
+    });
+
     printf("UC-069 persistence seam: %d PASS / %d FAIL\n", $tests, $failures);
-    exit($tests === 20 && $failures === 0 ? 0 : 1);
+    exit($tests === 23 && $failures === 0 ? 0 : 1);
 }
