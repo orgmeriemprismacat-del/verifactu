@@ -63,21 +63,18 @@ final class CourseRegistrationPromotionGuard
             $stmt->close();
         }
         $codeParts = explode('|', (string) $rawCode);
-        $scopeParts = explode('|', (string) $scope);
-        if (count($codeParts) !== 2 || count($scopeParts) !== 3
+        if (count($codeParts) !== 2
             || !hash_equals($code, $codeParts[0])
-            || !preg_match('/^[1-9][0-9]{0,3}$/D', $codeParts[1])
-            || !preg_match('/^(0|[1-9][0-9]{0,2})$/D', $scopeParts[1])
-            || $scopeParts[2] !== $edition || $scopeParts[0] !== $courseCode) {
+            || !preg_match('/^[1-9][0-9]{0,3}$/D', $codeParts[1])) {
             throw new RuntimeException('COURSE_MEETING_PROMOTION_SCOPE_INVALID');
         }
-        // The original preview gives meeting codes a specific CURS and MES,
-        // and expires them at 23:59:59 on the final inclusive calendar day.
-        $days = (int) $codeParts[1];
-        $percent = (int) $scopeParts[1];
-        if ($percent < 1 || $percent > 100) {
-            throw new RuntimeException('COURSE_MEETING_PROMOTION_PERCENT_INVALID');
-        }
+        // The mail formatter and the public meeting preview accept only
+        // canonical course/edition strings. Confirm that contract before
+        // any IDPAG, recovery SMTP or enrollment claim; do not allow a raw
+        // DB scope that would fail only during downstream email rendering.
+        $percent = self::assertMeetingCanonicalScope((string) $scope, $courseCode, $edition);
+        // Expiration is inclusive through the end of the last Madrid day.
+        self::assertMeetingWindow((string) $rawCode, $starts);
         self::assertMeetingWindow((string) $rawCode, $starts);
         return [
             'kind' => 'MEETING',
@@ -92,6 +89,31 @@ final class CourseRegistrationPromotionGuard
                 'CURS_DESCOMPTE' => $scope, 'DATA_INICI' => $starts, 'ESTAT' => $state,
             ]),
         ];
+    }
+
+    /**
+     * The personal/mail preview of MEETING uses the same ASCII-safe scope.
+     * This is a pure guard for the WEB-owned database row (not browser data).
+     * It must run during authoritative pricing, before UC107 allocates IDPAG
+     * or sends its existing pre-enrollment recovery mail.
+     */
+    public static function assertMeetingCanonicalScope(
+        string $rawScope, string $expectedCourse, string $expectedEdition
+    ): int {
+        $parts = explode('|', $rawScope);
+        if (count($parts) !== 3
+            || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $parts[0]) !== 1
+            || preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $parts[2]) !== 1
+            || preg_match('/^(0|[1-9][0-9]{0,2})$/D', $parts[1]) !== 1
+            || !hash_equals($expectedCourse, $parts[0])
+            || !hash_equals($expectedEdition, $parts[2])) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_SCOPE_INVALID');
+        }
+        $percent = (int) $parts[1];
+        if ($percent < 1 || $percent > 100) {
+            throw new RuntimeException('COURSE_MEETING_PROMOTION_PERCENT_INVALID');
+        }
+        return $percent;
     }
 
     /** @return array{kind:string,net_cents:int,code:string,canonical:string,id:int|null} */
