@@ -102,5 +102,19 @@ $denied('type 07 not implicitly activated', static fn() =>
     Recipient::normalize(['billing_country'=>'FR', 'billing_id_type'=>'07',
         'billing_document'=>'pA-1234/7']), 422);
 
+// Even the historical ES/NIF compatibility fallback must enforce the AEAT
+// nine-character structural requirement before an invoice can be issued.
+foreach ([
+    'too short' => 'ABC',
+    'too long' => 'B123456789',
+    'punctuation' => 'B12-345678',
+    'zero-width spoof' => "B12\u{200B}45678",
+    'non-string' => ['B12345678'],
+] as $label => $value) {
+    $invalidLegacy = $base;
+    $invalidLegacy['billing']['nif'] = $value;
+    $denied('legacy ES NIF invalid shape: ' . $label,
+        static fn() => Recipient::assertConfirmed($invalidLegacy), 422);
+}
 echo "UC087 recipient fallback: {$passed} PASS, 0 FAIL\n";
-if ($passed !== 23) exit(1);
+if ($passed !== 28) exit(1);
