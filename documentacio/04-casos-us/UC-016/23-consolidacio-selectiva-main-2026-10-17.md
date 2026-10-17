@@ -118,3 +118,15 @@ Els dossiers/evidències històrics no revalidats d'UC-015 continuen a la PR pro
 Encara NO EXECUTAT amb MySQL8 real ni amb les dades de l'entorn: constructor complet, concurrència i worker, callbacks signats Redsys, SMTP sink, PDF/QR, AEAT, builder require-complete, preproducció o producció. La factura multireceptor de 1 CHARGE i N F1 continua pendent de consentiment, executor i validació fiscal; els guards només permeten refusar el que no és segur. Tampoc s'ha decidit una regla nova per activar fraccionament comercial GRUP.
 
 **CLASSIFICACIÓ:** nova part de la UC-016 IMPLEMENTADA EN BRANCA amb PASS focalitzat del parser i revisió estàtica, però UC global PARCIAL i NO-GO; sense merge, dades alterades, DDL, FTP, flags ni desplegament.
+
+## Revalidació del HEAD al final del lot de lectures WEB
+
+**HEAD de main contrastat:** 74d5f2ea64072ec1107b63f2e8102d63ad8cd1dc. Han avançat 87 commits des de la base de la PR #1099 en aquest tall i la comparació dels fitxers de la PR amb les rutes modificades per main detecta **0 solapaments**, encara que la branca segueix divergit/pendent d'integració. Cap merge automàtic.
+
+**Implementació de lectura WEB actual:** web/PagamentGrupAutomatic.php@7d98917bca91dd37239fef341b2a4f81661c847d, preservada en branca i fora de main. GROUP COUNT(*) d'inscripcions G actives i COUNT(DISTINCT ANY,MES,CURS), límit de 2.000 membres inclòs un sol curs, details limitats 2001. PACK|ID_PACK validat, bind_param any/mes/curs iss i preu.ID com i, títol/edicions/llistat amb denegació si falta qualsevol lectura. El parser mateix (1095 bytes/FNV32 2274591016) manté els 16 PASS PHP 8.4.24 en classe aïllada; 22/22 comprovacions estructurals/DDL executades sobre blobs Git PASS, però la resta del constructor i MySQL no executats.
+
+**Nou punt de comprovació pendent en MySQL8:** la consulta legacy agregada inicial del grup encara utilitza GROUP BY rg.IDPAG amb dades de curs no agrupades. Cal verificar el SQL_MODE real, inclòs ONLY_FULL_GROUP_BY, i les dades duplicades/responsables històrics en un entorn controlat abans d'un GO. No s'ha canviat aquesta consulta fiscal/legacy sense dades amb què demostrar equivalència. Les rutes de dades bancàries i els guards SIF són diferents d'aquesta vista.
+
+**GitHub Actions:** el run de consolidació del tall de PR 61f6e8376f8ce3fb56fd7cb73ac5252c02537db1 ha reportat FAIL amb 0 passos executats; això no constitueix ni PASS ni FAIL d'un test PHP. Continuen pendents lint de tot el checkout, proves natives i E2E amb Mysql, Redsys, SMTP, PDF/QR i AEAT.
+
+**Límit final:** només implementació publicada a #1099 DRAFT; multi-receptor amb executor/consentiment/validació fiscal pendent, selector comercial GRUP sense nova decisió. Sense alteracions de dades, DDL, FTP, flags, merge a main ni desplegament. **UC-016 PARCIAL / NO-GO**.
