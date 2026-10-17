@@ -17,6 +17,16 @@ const insert = source.indexOf('$insertBD =');
 const commit = source.indexOf('$connexio->commitTransaction()');
 const committed = source.indexOf('$packEnrollmentCommitted = true;');
 const postMail = source.indexOf('PackEnrollmentPostCommitMailer::deliver(');
+const hashBeforeDb = source.indexOf('$requestHash = uc015PackRequestHash($request);');
+const dbConnect = source.indexOf('$connexio = new ConnexioBBDDSTMT();');
+check(hashBeforeDb > 0 && hashBeforeDb < dbConnect && dbConnect < idpag,
+  'Canonical request hash/shape checked before any DB or IDPAG');
+check(source.includes('PackEnrollmentRequestFingerprint::hash($request)'),
+  'Writer delegates to the pure immutable RID/RH1 fingerprint');
+check(source.includes("require_once __DIR__ . '/../inc/PackEnrollmentRequestFingerprint.php';"),
+  'Canonical fingerprint helper required by real writer');
+check(source.includes("$e instanceof InvalidArgumentException && $e->getCode() === 422"),
+  'Malformed nested POST returns a controlled 422 without exposing data');
 check(price >= 0 && price < idpag && idpag < insert, 'Exact price before IDPAG and INSERT');
 check(insert < commit && commit < committed && committed < postMail, 'Postcommit gating order');
 check(source.includes("require_once __DIR__ . '/../inc/PackEnrollmentMoneyAllocator.php';"), 'Allocator loaded');
