@@ -114,7 +114,10 @@ final class CourseBillingConfirmation
                 throw new RuntimeException('BILLING_FIELD_INVALID_' . $field);
             }
             $value = trim($input[$field]);
-            if (strlen($value) < $min || strlen($value) > $max
+            // Limits on the fiscal form and AEAT XML are Unicode characters,
+            // not UTF-8 bytes. preg_match_all works in PHP without mbstring.
+            $characters = preg_match_all('/./us', $value);
+            if (!is_int($characters) || $characters < $min || $characters > $max
                 || preg_match('//u', $value) !== 1
                 // Unicode separators and control/format/private-use/unassigned-only
                 // text cannot identify a fiscal field; parity with UC-069 operator.
@@ -184,7 +187,8 @@ final class CourseBillingConfirmation
         }
         $name = trim($data['name']);
         $document = strtoupper(trim($data['document']));
-        if (strlen($name) < 2 || strlen($name) > 150
+        $payerCharacters = preg_match_all('/./us', $name);
+        if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
             || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1 || preg_match('/[\x00-\x1F\x7F<>]/', $name)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
             throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
