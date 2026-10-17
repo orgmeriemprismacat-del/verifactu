@@ -60,7 +60,7 @@ flowchart TB
  G -->|només en estat habilitat| PAY["Intenció de pagament SIF"]
  RV --> N
  WP -.->|lectura controlada| Q
- SEC -.->|no equivale a permís de consulta general| Q
+ SEC -.->|no equival a permís de consulta general| Q
 ```
 
 **Aïllament:** el justificant no viatja per correu ni s'allotja en URL del webroot; la ruta antiga `web/ajax/enviarImatgeCarnetInscripcio.php` està deshabilitada (HTTP 503). Només una credencial HMAC no substitueix la política de permisos sobre cada expedient. `original/` i `codi-drive/` no són canals de producció.
@@ -101,7 +101,7 @@ classDiagram
   }
   Uc116SifDocumentClient --> DiscountEvidenceEnrollmentStager : HMAC
   DiscountEvidenceEnrollmentStager --> DiscountEvidencePrivateStorage : bytes
-  UC116SecretaryAccess ..> DiscountEvidenceEnrollmentStager : expediente/ACL
+  UC116SecretaryAccess ..> DiscountEvidenceEnrollmentStager : expedient/ACL
   DiscountEvidenceEnrollmentStager --> DiscountEvidenceCheckoutProvenanceGuard : provenance
   DiscountEvidenceEnrollmentStager --> DiscountEvidenceNoticePlan : resultat
   DiscountEvidencePrivateStorage --> DiscountEvidenceRetentionGate : retencio
