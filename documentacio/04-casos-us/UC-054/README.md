@@ -149,3 +149,11 @@ La correcció original de #924 resoldria l'alerta `REVIEW` només a `sif/scripts
 5. Certificat i endpoint AEAT **TEST** amb autorització, persistència i verificació privada de hash/CSV/resultat fiscal, recuperació postcaiguda sense duplicats; validar permisos/ritmes/release gate i decidir formalment GO/NO-GO. No executar PRODUCCIÓ ni aplicar DDL/FTP/flags per aquest dossier.
 
 **Criteri de sortida:** la correcció de codi ha de fusionar-se només amb autorització expressa, després de revisar integració, contractes i dependències. La UC-054 global no es pot donar per verificada, desplegada o operativament tancada només amb aquest lot.
+
+
+### Comprovació final del tall de main i de CI (18/10/2026)
+
+- El `main` ha avançat del SHA inicial `569ab4a566a066a446ffef265636c451f74da4ee` a `6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6` (2 commits, només `documentacio/04-casos-us/UC-069/README.md` al diff). **Cap dels fitxers de codi UC-054 auditats ha canviat** en aquest interval. La PR #924 segueix **open/DRAFT, mergeable=true** com a metadada GitHub; no equival a apta per integrar ni a verificació.
+- La CI del HEAD de #924 `c1a112123a48b7bf63edccc9d3b42bcd25367319` informa **13 checks fallits**, inclosos `uc009-aeat` i `static-contract`. Els dos jobs consultats tenen `steps=[]` i els logs retornen `404 BlobNotFound`. Classificació: **FAIL de CI reportat, causa no aïllada**; no demostra un `FAIL` d'assert de codi. Els **12/12 + 5/5 PHP locals** estan ancorats als blobs de codi idèntics al HEAD comprovat.
+- `sif/tests/run-uc054-preflight-contract-no-db.php` i `sif/tests/run-uc054-queue-alerts-pure.php` han passat en l'entorn aïllat amb els 11 blobs exactes indicats al manifest d'evidència. Aquesta prova no substitueix el check de GitHub sobre un checkout complet ni qualifica l'entorn.
+
