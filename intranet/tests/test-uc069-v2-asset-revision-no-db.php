@@ -22,7 +22,9 @@ $checks = [
         str_contains($script, 'uc069-billing-country')
         && str_contains($script, 'uc069-billing-id-type'),
     'Default-OFF release gate still blocks page before output' =>
-        strpos($page, "if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1')")
+        strpos($page, "if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1')") !== false
+        && strpos($page, 'include("inc/comprovarSessio.php")') !== false
+        && strpos($page, "if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1')")
             < strpos($page, 'include("inc/comprovarSessio.php")')
         && strpos($page, 'http_response_code(503);') !== false,
 ];
