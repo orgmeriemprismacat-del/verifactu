@@ -21,7 +21,7 @@ S'han reproduït exactament els blobs de main i els bancs de regressió de la UC
 
 ## Porta CI exacta del UC-020b
 
-Fitxer nou a la PR: [workflow offline de UC-020b](../../../.github/workflows/uc020b-offline-no-db.yml), SHA blob **a40e5a7b0ff75c64571bfa495efdb060aa7fd098**.
+Fitxer nou a la PR: [workflow offline de UC-020b](../../../.github/workflows/uc020b-offline-no-db.yml), SHA blob **d6260c0cc484269a317a9169dfe1f5ec87958794**.
 
 - GitHub Actions `pull_request` amb filtres de codi/doc UC-020b i de les dues dependències UC-107, més `workflow_dispatch` explícit.
 - PHP 8.4, Node 22, permís GitHub mínim `contents: read`, checkout sense persistir credencials.
@@ -41,3 +41,5 @@ Fitxer nou a la PR: [workflow offline de UC-020b](../../../.github/workflows/uc0
 - Conciliar la PR històrica #973 amb main abans de cap proposta de merge, amb les proves ajornades i autorització separades.
 
 **Conclusió:** dependències canòniques de main físicament disponibles a la branca i porta offline CI versionada, però UC-020b continua **PARCIAL / NO-GO**. Cap merge, FTP, deploy, migració o activació.
+
+**Revalidació del checkout de la CI:** amb #973 en conflicte amb main, el workflow usa explicitament la referència de **head SHA de la PR** i no `refs/pull/973/merge`. Això no fa cap merge, no executa entorns ni garanteix un PASS fins que Actions executi els jobs.
