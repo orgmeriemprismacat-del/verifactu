@@ -78,5 +78,19 @@ try {
         ),
     ]);
 } catch (\Throwable $error) {
-    JsonResponse::fromThrowable($error);
+    // Even unauthenticated callers can reach configuration/DB bootstrap.
+    // Never echo exception messages: they may contain connection details,
+    // internal SQL paths, secrets or identifiers from a failed lookup.
+    $status = $error instanceof SifException ? (int) $error->getCode() : 503;
+    if (!in_array($status, [401, 403, 404, 409, 422], true)) $status = 503;
+    $publicError = match ($status) {
+        401, 403 => 'ACCESS_DENIED',
+        404 => 'STATUS_NOT_FOUND',
+        422 => 'INVALID_STATUS_REQUEST',
+        default => 'STATUS_UNAVAILABLE',
+    };
+    // Diagnostic intentionally contains no exception message or request PII.
+    error_log('PACK_STATUS_API_FAIL kind=' . ($error instanceof SifException ? 'POLICY' : 'SERVICE')
+        . ' http=' . $status);
+    JsonResponse::send(['ok' => false, 'error' => $publicError], $status);
 }
