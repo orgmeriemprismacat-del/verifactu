@@ -80,6 +80,35 @@ final class PackBillingConfirmationPolicyTest
             ], $normalized), 409);
     }
 
+    public function testRejectsUnsupportedPerEnrolmentFiscalRecipientsInsteadOfSilentlyDroppingThem(): void
+    {
+        foreach (['recipients', 'pack_recipients', 'fiscal_recipients',
+            'billing_by_inscription', 'recipient_by_inscription',
+            'confirmed_pack_recipients'] as $field) {
+            $raw = $this->payload();
+            $raw[$field] = [
+                ['id_insc' => 701, 'recipient_key' => 'NIF:12345678Z'],
+                ['id_insc' => 702, 'recipient_key' => 'NIF:B12345678'],
+            ];
+            Assert::throws(SifException::class, fn () =>
+                PackBillingConfirmationPolicy::normalize(
+                    $raw, $this->snapshot(), 940, 21, '120.00'
+                ), 409);
+        }
+    }
+
+    public function testRejectsUnsupportedPerItemRecipientsInTheSharedFiscalScope(): void
+    {
+        $raw = $this->payload();
+        $raw['pack_scope']['recipients'] = [
+            ['id_insc' => 701, 'recipient_key' => 'NIF:12345678Z'],
+        ];
+        Assert::throws(SifException::class, fn () =>
+            PackBillingConfirmationPolicy::normalize(
+                $raw, $this->snapshot(), 940, 21, '120.00'
+            ), 409);
+    }
+
     public function testRejectsDuplicateAndCrossPaymentEnrollment(): void
     {
         $bad = $this->snapshot();
