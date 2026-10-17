@@ -31,10 +31,10 @@ final class Uc002ManualNoticeWebReader
             || !is_string($password) || $password === '') {
             throw SifException::unavailable('UC002 WEB notice SELECT-only credentials are not configured');
         }
-        if ($dsn === (string) ($config['db']['dsn'] ?? '')
-            || $dsn === (string) ($config['legacy_db']['dsn'] ?? '')) {
-            throw SifException::conflict('UC002 notice reader cannot reuse the SIF or generic legacy connection');
-        }
+        // A DSN identifies a server/schema, NOT its MySQL privileges. A
+        // dedicated SELECT account may legitimately connect to the same WEB
+        // schema as an existing writer. Deny reuse of the writer *account*.
+        self::assertDedicatedAccount($dsn, $user, $config);
 
         $sifSchema = (string) $sif->query('SELECT DATABASE()')->fetchColumn();
         if ($sifSchema !== $expected[0]) {
@@ -47,6 +47,9 @@ final class Uc002ManualNoticeWebReader
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
         $web->exec('SET NAMES utf8mb4');
+        // Defense-in-depth in addition to the account's SELECT-only grants.
+        // If MySQL cannot enforce a read-only session, fail closed.
+        $web->exec('SET SESSION TRANSACTION READ ONLY');
 
         $webSchema = (string) $web->query('SELECT DATABASE()')->fetchColumn();
         if ($webSchema !== $expected[1]) {
@@ -56,5 +59,29 @@ final class Uc002ManualNoticeWebReader
             throw SifException::conflict('UC002 notice WEB reader must not inherit an open transaction');
         }
         return $web;
+    }
+
+    /**
+     * Pure, offline-testable credential boundary. Identity of the account,
+     * not equality of the DSN, separates this reader from fiscal/WEB writers.
+     * Effective grants must still be verified in the target environment.
+     */
+    public static function assertDedicatedAccount(string $dsn, string $user, array $config): void
+    {
+        if (!str_starts_with(strtolower(trim($dsn)), 'mysql:')) {
+            throw SifException::validation('UC002 notice WEB reader requires a MySQL DSN');
+        }
+        $reader = strtolower(trim($user));
+        if ($reader === '') {
+            throw SifException::validation('UC002 notice WEB reader account is missing');
+        }
+        foreach (['db', 'legacy_db', 'legacy_intranet_db'] as $section) {
+            $writer = $config[$section]['user'] ?? null;
+            if (is_string($writer) && trim($writer) !== ''
+                && hash_equals($reader, strtolower(trim($writer)))
+            ) {
+                throw SifException::conflict('UC002 notice reader must use a dedicated MySQL account');
+            }
+        }
     }
 }
