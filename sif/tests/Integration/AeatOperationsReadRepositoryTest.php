@@ -163,4 +163,53 @@ final class AeatOperationsReadRepositoryTest
         Assert::same([], $detail['attempts']);
     }
 
+
+    public function testWorkerUc005BlockingReviewIncidentsRemainVisibleAndUnrelatedTypesDoNot(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'AEAT|OPS|UC005-BLOCKS-READ',
+        ]));
+        $queue = $db->query('SELECT ID, UUID_FACTURA FROM fiscal_queue LIMIT 1')
+            ->fetch(\PDO::FETCH_ASSOC);
+        $queueId = (int) $queue['ID'];
+        $invoiceUuid = (string) $queue['UUID_FACTURA'];
+        $types = [
+            'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED',
+            'UC005_SOURCE_PREFLIGHT_TECHNICAL_FAILURE',
+        ];
+
+        foreach ($types as $type) {
+            (new IncidentRepository())->openDetailedWithJournal($db, [
+                'uuid_factura' => $invoiceUuid,
+                'resource_type' => 'FISCAL_QUEUE',
+                'resource_id' => (string) $queueId,
+                'source_type' => 'AEAT_WORKER',
+                'source_id' => (string) $queueId,
+                'type' => $type,
+                'message' => 'Queue ID ' . $queueId . ': synthetic pre-send hold',
+                'severity' => 'HIGH',
+                'correlation_id' => 'FISCAL_QUEUE:' . $queueId,
+                'idempotency_key' => $type . '|QUEUE:' . $queueId,
+                'reason_code' => $type,
+            ], ['actor_id' => 'sif-aeat-worker', 'actor_role' => 'SYSTEM']);
+        }
+
+        // Avoid widening the authorized AEAT projection to every UC005 incident.
+        (new IncidentRepository())->open(
+            $db, $invoiceUuid, 'UC005_UNRELATED',
+            'Synthetic non-AEAT issue that must not enter the AEAT read model'
+        );
+
+        $reader = new AeatOperationsReadRepository();
+        Assert::same(2, $reader->summary($db)['open_incidents']);
+        $detail = $reader->detail($db, $queueId);
+        $actual = array_column($detail['incidents'], 'TIPUS_INCIDENCIA');
+        sort($actual);
+        sort($types);
+        Assert::same($types, $actual);
+        Assert::same([], $detail['attempts']);
+        Assert::same($invoiceUuid, $detail['queue']['UUID_FACTURA']);
+    }
+
 }
