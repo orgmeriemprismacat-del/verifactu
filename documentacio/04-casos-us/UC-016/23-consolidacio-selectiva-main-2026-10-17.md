@@ -1,0 +1,72 @@
+# UC-016 — Consolidació selectiva WEB/PAY/SIF, PACK compartit i rebut GRUP · 17/10/2026
+
+> **CANDIDATA EN BRANCA · NO MERGED · NO DESPLEGADA · NO-GO E2E/PRE/PROD.**
+> Aquest document revalida un punt de tall nou. Les fotografies de les fitxes UC-016/01, /20, /21 i /22 i les declaracions de les PR propietàries es conserven, però les seves classificacions anteriors de "només en PR" poden estar **SUPERADES PARCIALMENT PER aquesta revalidació**. La prova estàtica i el manifest íntegre no són una prova d'operació.
+
+## Baseline i fonts fixades
+
+**Main base de la candidata:** eedccad53b4b5a67bbdd7dc786590c71ec746fcd. Governança: AGENTS.md, DEC-GOV-2026-10-11-01, [registre canònic](../../../00-control/01-governanca/registre-decisions.md), [DEC-FRAC-2026-10-11-01..06](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md), [DEC-INT-PACK-GRUP-2026-10-12-01](../../../00-control/01-governanca/DECISIO-PACK-GRUP-COBERTURA-2026-10-12.md) i [DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01](../../../00-control/01-governanca/DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md).
+
+**Branca d'integració:** integration/uc016-consolidacio-selectiva-20261017, creada directament des de main. Fonts amb SHA fixats:
+- [PR #1078](https://github.com/orgmeriemprismacat-del/verifactu/pull/1078), head bd599284b7afc9398840087c688266c7e233ce80: vista GRUP/PACK, escapat HTML, paràmetres SQL enters, text i transferències, tests.
+- [PR #1051](https://github.com/orgmeriemprismacat-del/verifactu/pull/1051), head fbb3cb753d50af5eaabb5178d861399e1e628e77: PAY SIF-only, validació d'origen, scope, callback exacte i tests.
+- [PR #1006](https://github.com/orgmeriemprismacat-del/verifactu/pull/1006), source head 158c7b01186dd095cd8cab6fae2ff06d7f2741c9: retorn PACK, fiscal projection read-only i empaquetat PAY. Les fonts executives principals es van recontrastar byte-idèntiques al head posterior d0e58cb003d87faa2cd4cc4b3a8d376cda1cf299 (la branca posterior incorpora altres UC, **no** arrossegar-les en bloc).
+- [PR #1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017), head 3ae9ff4e3689fe8f97bdbf068f701740d552077b: control del ledger abans del correu GRUP.
+- [PR #976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976), head a9016ff0b36c77567936f16b18006b9ff04341a5: grup/replay/worker/manifest històrics. No s'ha copiat la branca global.
+- [PR #856](https://github.com/orgmeriemprismacat-del/verifactu/pull/856), head 622a653e53f15e000f0f438577165c8aa4d9c9ab: només guards negatius F-01 per a mapes fiscals no suportats i proves relacionades; **no** la implementació multireceptor incompleta.
+
+## Regla canònica no modificada
+
+La política "una sola factura obligatòria per IDPAG" de #240 està **SUPERADA PER DEC-INT-PACK-GRUP-2026-10-12-01**. Un cobrament real confirmat és un únic CHARGE identificat i pot requerir N assignacions i N factures legítimes, només per la cobertura fiscal real. No s'ha d'emetre dues vegades una cobertura anterior, ni crear un cobrament fictici per iniciar o acabar el curs.
+
+Els pagadors, receptors fiscals, responsables de grup, alumnes i propietaris dels diners són identitats diferents. Si calen diversos destinataris fiscals sense el connector F-01 complet, el sistema **rebutja/falla tancat**, sense simular una factura única ni aprovar implícitament les variants internacionals. La decisió multireceptor és **ACORDADA FUNCIONALMENT / PENDENT VALIDACIÓ FISCAL**; això no autoritza emetre N F1 amb un únic CHARGE sense implementació/consentiment/verificació per inscripció.
+
+## Recorregut de codi i recuperació
+
+1. **Entrada WEB.** Enllaç d'accés GP2/V1 acceptat sota els controls actuals → vista PagamentGrupAutomatic / formulari. L'escapat de DNI, email i IDPAG és només HTML, no una font d'autoritat. Els imports del navegador no decideixen deutes ni destinatari.
+2. **PAY-POST i preflight G/P.** web/pagina_efectuar_pagament_grup_automatic.php passa a POST-only, resol callback signat exactament al domini PAY, origen d'assets i gateway abans de crear intenció. GroupBillingScopeReader verifica un IDPAG canònic, tipus G o P inequívoc, suma/saldos i responsable; el valor brut dels camps no es converteix a float/array silenciosament. El preflight SQL falla tancat; no hi ha segon SELECT legacy posterior a l'intent.
+3. **GRUP.** Confirmació server-side i nonce validats; origen same-origin; SifRedsysGroupIntentClient crea una intenció signada a SIF. Es confronten exactament ordre, UUID, tipus, IDPAG, imports, moneda, terminal, estat, SOURCE_ID i billing. Abans de reusar PENDING, RedsysGroupPaymentIntentService comprova journal signat, notificacions, claims, CHARGE i cua sota lectures de bloqueig; existeix ja a main.
+4. **PACK dins la mateixa pàgina.** La confirmació PACK i la resposta signada produeixen un selector PAY de sessió privat per al mateix UUID intent. El selector es crea després del gate de SIF i únicament amb origen autoritzat. URLOK i URLKO van a respostaPagamentPack.php?view=...; és read-only, no marca cobraments. No es perd el retorn GRUP, que continua amb el seu selector groupview propi.
+5. **Redsys i assentament.** El callback HMAC és sif/public/api/redsys/callback.php i la cua/worker GRUP de main. El legacy web/realitzaPagamentGrupAutomatic.php continua només custodiant proves V1 verificades per REVIEW: no s'hi restauren factures/UPDATE d'inscripcions ni SMTP.
+6. **Persistència SIF.** redsys_payment_intent, journal, redsys_notifications, redsys_callback_queue, commercial_operation i línies, factura/línies/fact_rels, payment_transaction, payment_allocation, fons/procedència i notification_outbox. Cal provar l'atomicitat real i els locks a MySQL 8; la presència de classes no la demostra.
+7. **Notificacions i documents.** GroupPaymentNotificationService forma outbox dins la transacció original. NotificationMailComposer canònic comprova CHARGE CONFIRMED, import, IDPAG i el tipus del rebut, rebutja UUID_FACTURA en la notificació al responsable, i GroupReceiptMailPolicy torna a llegir les assignacions reals per UUID_PAYMENT abans de preparar SMTP. Responsable GRUP rep només rebut, sense PDF d'altres alumnes.
+8. **Retorn i recuperació.** PayGroupStatusClient i PayPackStatusClient consulten endpoints SIF autenticats i de només lectura. No confondre URLOK amb CONFIRMED. Quan hi ha callback tardà, notificació en cua o divergència, mostrar PENDING/REVIEW segons prova real; mai donar ordre bancària nova sense verificació ni duplicar CHARGE/F1. Si falla la projecció WEB després del COMMIT SIF, refer l'enllaç sobre el mateix pagament.
+
+**Límit important:** la visualització de fracció en GRUP pot renderitzar-se, però la font legacy de GRUP encara no estableix automàticament fraccInsc; la política de presentació comercial queda **PENDENT DE DETERMINAR**. No s'han introduït flags per forçar-la.
+
+## Fitxers i procedència — classificació
+
+| Fitxers / propietari | Estat a aquesta candidata |
+| --- | --- |
+| Nucli GRUP: RedsysGroupPaymentIntentService, RedsysGroupInvoiceService, SharedReceiptWorkerBridge, RedsysPaymentIntentRepository, LegacyGroupSnapshotRepository, LegacyGroupInvoicePayloadBuilder, GroupPaymentNotificationService, RedsysGroupPaymentStatusPolicy/Service, SharedSingleRecipientWorkerBoundary | **JA CONSOLIDATS A MAIN**. Deu blobs principals comparats byte a byte amb #976: coincidents, no recopiats |
+| web/PagamentGrupAutomatic.php, Template.php, inputText.php, plantilles grup.php/pack.php | **ADAPTATS de #1078**, preservant els canvis canònics i la procedència. No s'ha restaurat codi de codi-drive o original |
+| web/inc/GroupBillingScopeReader.php, PayGroupReturnContext.php, PrismaPayUrls.php i tests | **PROMOGUTS de #1051** perquè el main base no havia canviat aquells blobs |
+| web/pagina_efectuar_pagament_grup_automatic.php | **ADAPTAT manualment:** codi estricte #1051 + les dues parts de retorn PACK #1006, sense restaurar GET/POST legacy, time() ni el segon SELECT |
+| Endpoint/serveis PACK read-only, PayPackReturnContext/StatusClient, JS/AJAX i rutes PAY | **PROMOGUTS SELECTIVAMENT de #1006**, sense incorporar els fronts no relacionats de la seva branca |
+| sif/src/Service/GroupReceiptMailPolicy.php, NotificationMailComposer.php i proves | **ADAPTATS de #1017**. Diff del composer contra main: només nou guard UUID_FACTURA i relectura real de ledger; worker canònic byte-idèntic a main, no sobreescrit |
+| GroupBillingConfirmationPolicy.php, PackBillingConfirmationPolicy.php i tests | **PROMOGUTS de #856 només com a barreres defensives**; els dos deltes respecte de main són insercions que rebutgen maps de múltiples receptors no suportats |
+| Executor fiscal N F1 / un CHARGE real multireceptor, consentiment fiscal per inscripció, camps internacionals pendents | **FUNCIONALITAT NO COMPLETA**. #856 i governança fiscal; no habilitar |
+| codi-drive i original de WEB/PAY | **REFERÈNCIES HISTÒRIQUES, NO MODIFICADES**. Escriptures fiscals anteriors substituïdes pel nucli SIF |
+
+## Manifest de release sense sobreescriure main
+
+El manifest PAY de main al punt de partida té 908 SIF / 124 WEB / 653 WEB-runtime. S'han incorporat **només cinc entrades SIF** absents: pack-status.php, PackReturnFiscalProjectionPolicy.php, PackReturnReceiptStatusPolicy.php, RedsysPackPaymentStatusService.php i GroupReceiptMailPolicy.php. No s'ha copiat el manifest obsolet de #976/#1017. Les 77 dependències privades PAY i les rutes de retorn PACK de #1006 queden declarades.
+
+**Evidència estàtica real**: [34 PASS de contracte; 913/913 SIF, 124/124 WEB, 653/653 WEB-runtime i 77/77 PAY privades sense absències ni duplicats](../../05-proves-i-evidencies/UC-016/2026-10-17-consolidacio-selectiva-static.json). La inspecció fa lectura de blobs Git i arbres recursius, **NO** un build executat. El nou checker disponible és sif/tests/uc016_shared_consolidation_contract.test.cjs, amb workflow .github/workflows/uc016-consolidation-no-db.yml; cal executar-los en un checkout real abans de donar PASS natiu.
+
+Els dossiers/evidències històrics no revalidats d'UC-015 continuen a la PR propietària #1006, no copiats ni convertits en font canònica del lot. S'han conservat l'històric UC-016 anterior i la regla documental **SUPERADA PER**.
+
+## Proves i qualificació
+
+**PASS executat en aquesta consolidació:** comparació byte-exacta dels deu principals serveis GRUP de main amb #976; conciliació de dos hunks additius al compositor; 34 asserts estructurals/contracte sobre el codi Git actual; quatre comprovacions de manifest amb fonts físicament presents, sense duplicats, més confirmació explícita dels 5 nous paths del SIF.
+
+**NO EXECUTAT sobre la candidata completa:** CLI PHP/Node nativa del checkout, tests complets SIF/WEB, package builder --require-complete, MySQL8 i dues connexions, Redsys TEST amb HMAC, callback/queue en paral·lel, HTTP navegador, sessió PAY, SMTP sink, PDF/QR, AEAT, reconciliació de dades i entorns DEV/PRE/PROD. No atribuir a aquesta candidata els PASS offline locals de les PR font com si s'haguessin tornat a executar aquí. GitHub Actions havia informat jobs amb zero passos als fronts anteriors; aquesta nova PR requerirà evidència pròpia.
+
+## Pendents abans de qualsevol GO
+
+- **Codi/decisions:** executor multireceptor i consentiment fiscal F-01 per inscripció; criteris fiscals internacionals pendents; compatibilitat de destinataris i fonts de diners; decisió comercial per al selector fraccionat de GRUP; vigència de les altres PR quan avancin en paral·lel.
+- **Configuració:** SIF_ENV i dominis coherents WEB-DEV→PAY-DEV, callback Redsys signat exacte, claus HMAC al gestor privat, flags de settlement i SMTP per defecte OFF, rols d'API intern i permisos de BD. Cap secret versionat.
+- **Dades/entorn:** realment consultar WEB/SIF i els seus esquemes, comandes i assignacions històriques, retorn d'estat, locks, revisions de PDF i autorització de destinataris. Proves DEV i després PRE en fases aprovades.
+- **Integració:** comparar de nou HEAD actual de main i PR propietàries, executar totes les suites natives i el builder complet, corregir els FAIL reproduïts. La candidatura no és un merge: no FTP, SQL, activació de flags ni desplegament.
+
+**ESTAT FINAL D'AQUEST LOT:** DOCUMENTAT i IMPLEMENTAT **EN BRANCA D'INTEGRACIÓ**; revisió estàtica PASS, proves natives i d'entorn NO EXECUTADES, multireceptor funcional **INCOMPLET**, PRE/PROD **NO-GO**. UC-016 NO TANCADA.
