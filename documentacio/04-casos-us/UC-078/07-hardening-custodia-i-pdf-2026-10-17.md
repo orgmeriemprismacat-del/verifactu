@@ -54,3 +54,18 @@ El manifest PAY consultat ja inclou worker, writer, renderer i processor; cap cl
 **Implementació pròpia de UC078:** codi candidat escrit i publicat a #928, inclosos els defectes reproduïbles d'aquest lot; no es declara integrat a main. **Dependències alienes #876/#921/#923:** correccions en PR obertes, no incloses en main per aquest fet. Només una integració coordinada i autoritzada permetrà afirmar «UC implementada en main». Els tests d'entorn es poden executar després de pujar el codi, però no es poden presentar com a PASS anticipats.
 
 **Sense merge, rebase forçat, despliegament, FTP, DDL/migracions, dades operatives o activació de flags.**
+
+
+## Compatibilitat estàtica dels fronts propietaris
+
+Verificat a partir dels fitxers exactes següents, sense copiar-los ni modificar-los a #928:
+
+| Front propietari | Blob consultat | Contracte |
+| --- | --- | --- |
+| #876 · `PrivateDocumentStore.php` | `e63dc9b99e47132b35905ef5a51bb93eb1bac6f5` | `readVerified(string $storedPath, string $expectedHash): string` compatible amb el consumidor de descàrrega |
+| #921 · `DocumentRepository.php` | `adfc5aeb00cdbf411e92d5a3b4acccd6dad95928` | `registerDocument(PDO, uuid, type, path, contents, status)` conserva les crides READY del processor |
+| #921 · `DocumentJobRepository.php` | `315c94c9b6dca04d276b0fba1eebb4ef790d7052` | `recoverStaleProcessing`, `claimNext` i `complete` mantenen els paràmetres necessaris |
+| #923 · `DocumentDownloadId.php` | `cf176e66eaf32766dbe02c658b9734b73e9cdc2e` | `fromJson(mixed): int` abans de l'autorització/lectura |
+| #923 · `api/documents/download.php` | `28ef88fc0ff648fad4cba81313bc8a8727fa869a` | el consumidor utilitza el parser estricte; no sobreescrit |
+
+**PASS d'interfícies estàtiques, NO E2E conjunta.** Les PR estan obertes i no es dona per promocionat ni integrat cap blob. Les execucions MySQL/HTTP, l'estat del manifest i els SHA s'han de repetir després de la integració autoritzada.
