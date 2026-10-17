@@ -19,7 +19,7 @@ try {
     if ($configuredCallback === '') {
         throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
     }
-    PrismaPayUrls::assertPayUrl($configuredCallback);
+    PrismaPayUrls::assertSignedRedsysCallbackUrl($configuredCallback);
     $webAssetBase = PrismaPayUrls::webBase();
     $packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();
 } catch (Throwable $error) {
