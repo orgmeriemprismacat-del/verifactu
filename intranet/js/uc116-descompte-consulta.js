@@ -101,7 +101,7 @@
         searchStatus.replaceChildren(el('p', 'Cercant matrícules per document exacte…'));
         try {
             const result = await request('search_document', {document: documentValue});
-            if (version !== searchVersion || !Array.isArray(result.entries)
+            if (version !== searchVersion || documentInput.value.trim() !== documentValue || !Array.isArray(result.entries)
                 || result.entries.length > 20) return;
             for (const entry of result.entries) {
                 const id = String(entry.id_insc);
@@ -113,7 +113,7 @@
                 button.className = 'btn btn-link';
                 button.addEventListener('click', () => {
                     const directInput = document.getElementById('uc116-discount-direct-id');
-                    if (!directInput || !directForm || version !== searchVersion) return;
+                    if (!directInput || !directForm || version !== searchVersion || documentInput.value.trim() !== documentValue) return;
                     directInput.value = id;
                     directForm.requestSubmit();
                 });
