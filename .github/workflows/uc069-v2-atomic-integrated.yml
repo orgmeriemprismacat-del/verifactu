@@ -121,7 +121,7 @@ jobs:
           php -n sif/tests/run-uc069-v1-proxy-to-sif-no-db.php
           php sif/tests/run-uc069-evidence-schema-preflight-no-db.php
           php -n sif/tests/run-uc087-owner-fallback-no-db.php
-          php -n sif/tests/run-uc087-missing-legacy-cif-no-db.php
+          php sif/tests/run-uc087-missing-legacy-cif-no-db.php
           php sif/tests/run-uc069-sapi-consent-no-db.php
           php sif/tests/run-uc069-issue-gate-no-db.php
           php sif/tests/run-uc069-confirmation-no-db.php
