@@ -92,6 +92,7 @@ jobs:
             intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php \
             intranet/ajax/alumnes/requestSensitiveDiscountCase.php \
             sif/src/Service/SensitiveDiscountProjectionCoordinator.php \
+            sif/src/Service/SensitiveDiscountAuthorizedProjectionAdapter.php \
             sif/src/Service/SensitiveDiscountWebProjectionWriter.php \
             sif/src/Service/SensitiveDiscountWebReceiptVerifier.php \
             sif/src/Service/SensitiveDiscountProjectionFinalizer.php \
@@ -133,14 +134,14 @@ jobs:
           php web/tests/uc107_mutex_raw_lookup_offline_test.php
           php web/tests/uc107_v2_master_key_blank_no_db_test.php
 
-      - name: Assert expected 34 distinct offline runner paths
+      - name: Assert expected 35 distinct offline runner paths
         run: |
           set -euo pipefail
           registered="$(php sif/tests/run-uc020b-offline-suite.php --list)"
           count="$(printf '%s\n' "$registered" | sed '/^$/d' | wc -l | tr -d ' ')"
           unique="$(printf '%s\n' "$registered" | sed '/^$/d' | sort -u | wc -l | tr -d ' ')"
-          test "$count" -eq 34
-          test "$unique" -eq 34
+          test "$count" -eq 35
+          test "$unique" -eq 35
 
       - name: Every UC-020b fakePDO and pure contract in its own process
         env:
