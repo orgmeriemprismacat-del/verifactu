@@ -280,5 +280,39 @@ $test('invalid classification IDPAG never opens a query', static function () use
     throw new RuntimeException('invalid IDPAG accepted');
 });
 
+// The last gate is intentionally presence/variant-only. The SIF-signed client
+// already validated the frozen intent body; no fiscal assertions are invented.
+foreach ([
+    ['P', ['source_type' => 'PACK'], null],
+    ['G', null, ['source_type' => 'GRUP']],
+] as $index => [$type, $pack, $group]) {
+    $test('exactly one prepared matching SIF intent #' . $index, static function () use ($type, $pack, $group): void {
+        GroupBillingScopeReader::assertPreparedIntent($type, $pack, $group);
+    });
+}
+foreach ([
+    ['P', null, null],
+    ['G', null, null],
+    ['P', [], []],
+    ['G', [], []],
+    ['P', null, []],
+    ['G', [], null],
+    ['X', [], null],
+    ['g', null, []],
+    [null, null, []],
+    [1, [], null],
+    ['P', 'fake-verified', null],
+    ['G', null, 'fake-verified'],
+] as $index => [$type, $pack, $group]) {
+    $test('reject missing/mixed/wrong-type bank intent #' . $index, static function () use ($type, $pack, $group, $check): void {
+        try { GroupBillingScopeReader::assertPreparedIntent($type, $pack, $group); }
+        catch (RuntimeException $e) {
+            $check($e->getMessage() === 'GROUPED_PAYMENT_INTENT_UNVERIFIED', 'wrong intent denial');
+            return;
+        }
+        throw new RuntimeException('unverified/multiple intent authorized bank form');
+    });
+}
+
 printf("UC-016 full scope fake mysqli: PASS %d / FAIL %d\n", $pass, $fail);
 exit($fail === 0 ? 0 : 1);
