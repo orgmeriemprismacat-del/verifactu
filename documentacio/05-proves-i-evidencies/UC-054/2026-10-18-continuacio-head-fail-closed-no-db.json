@@ -11,7 +11,7 @@
     "sif/src/Service/AeatQueueOperationalAlerts.php": "c227e60bdd9a84d523e60b1d7a23c38eca436ab3",
     "sif/tests/run-uc054-queue-alerts-pure.php": "0b9251a772ba8f5cb9a5fb3fc78b8fa828782eda",
     "sif/src/Repository/FiscalQueueMetricsRepository.php": "958e13dc6aff54bc75d125b0db959b727d91b4ff",
-    "sif/tests/run-uc054-queue-head-no-db.php": "89ffabd1a7ef1bef2b17479fe75c9c7f6511a666"
+    "sif/tests/run-uc054-queue-head-no-db.php": "c2c407ddddbae2ff6b00f9d332946cf821cf7ddb"
   },
   "verification": "git hash-object of the reconstructed UTF-8 LF files equals each GitHub fetch_file blob sha",
   "executed": [
