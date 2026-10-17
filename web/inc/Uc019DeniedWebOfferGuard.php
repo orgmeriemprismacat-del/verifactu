@@ -44,7 +44,7 @@ final class Uc019DeniedWebOfferGuard
             . 'FROM inscripcions i '
             . 'INNER JOIN usoc_secretary_denial_offer o '
             . 'ON o.ID_INSC = i.ID AND o.IDPAG = i.IDPAG '
-            . 'AND o.COURSE_YEAR = i.ANY AND o.COURSE_MONTH = i.MES '
+            . 'AND o.COURSE_YEAR = i.`ANY` AND o.COURSE_MONTH = i.MES '
             . 'AND o.COURSE_CODE = i.CURS '
             . 'WHERE i.ID = ? AND i.IDPAG = ? LIMIT 2'
         );
