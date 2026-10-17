@@ -155,3 +155,21 @@ El PHP revisat ara **carrega aquests dos scripts només si** `$CFG->wwwroot` de 
 [Evidència de comprovacions d'entorn en runtime](../../05-proves-i-evidencies/UC-106/2026-10-17-runtime-campus-origin-boundary.json).
 
 **Estat independent:** afegit i **PROVAT LOCALMENT EN PR DRAFT**, **NO INTEGRAT A MAIN**, ni verificat amb Moodle real, credencials o BDs reals. Es mantenen els gates no superats: aprovació/verificació humana individual dels vincles acadèmics, migració i grants, fitxers legacy complets DEV/PRE, revocació immediata de bearers `v1` pendents de contracte PAY, #996/#1019/#1055, SMTP/TPV/SIF i E2E. Ni merge, ni FTP, ni DDL, ni canvis de flags, secrets o dades.
+
+
+## UC-106/22 · Revalidació final del tall de codi, sense E2E (17/10/2026)
+
+**Barrera runtime consolidada en PR #1054:** `CampusPaymentSession::open()` no sols impedeix combinar Moodle productiu amb PAY-DEV/PRE/TEST o Moodle no productiu amb PAY-PROD; ara exigeix `SIF_ENV` amb valor literal exacte per evitar que el `trim()` de `PrismaPayUrls::base()` permeti la configuració `production ` com a PROD fiscal mentre el validador la tracti de no productiva. Valida l'origen HTTPS canònic, components URL i hostname **abans** del bootstrap Moodle, i comprova després que cap configuració no hagi alterat SIF_ENV o l'origen. **Sense nova variable, decisió o bypass d'identitat**: usa les decisions d'aïllament d'entorns ja vigents.
+
+**Darrer enduriment de configuració (propi d'UC106):** el preflight privat exigeix que l'HMAC específic de recuperació UC107, si el flag ja està ON, tingui 32–4096 bytes **i no sigui només espais**; continua prohibint compartir-la amb la clau de checkout, tenir la clau de Secretaria o la mestra WEB al portal. Això **no canvia** la HMAC ni l'emissor UC107; només evita donar un fals `OFFLINE_CONFIG_ONLY` per una clau clarament invàlida.
+
+**Blobs revisats exactes:**
+- `intranet-alumne/inc/CampusPaymentSession.php` — `f20e520e500d38479514e1b0f4445722d3deb05c`.
+- `intranet-alumne/tests/uc106_campus_session_boundary_test.php` — `67457fd845eed6d0ebdc28cda17f8be58f90d3ee`.
+- `intranet-alumne/scripts/uc106-runtime-preflight.php` — `52bcfd475bf420b2068ccf8a9771aa47265c3c0f`.
+- `intranet-alumne/tests/uc106_runtime_preflight_test.php` — `11d7d7fcc39f717887cb95df68172d327e0dcd54`.
+- `web/tests/uc106_verified_binding_contract_test.cjs` — `b68552af6d267939462dc640600181481a5d4e4b`.
+
+**Proves efectuades sobre fitxers coincidents amb aquests SHA (PHP 8.4.24, `-n`, exclusivament fixtures):** principal Moodle runtime **65/65 PASS**, preflight configuració **59/59 PASS**, `inspectHost()` de carpetes temporals **22/22 PASS**, renderitzat condicional UC107 **22/22 PASS**, total **168/168 comprovacions natives PHP**, més **7/7 lints PHP PASS**. Contracte estàtic UC106 literal executat en V8 amb `fs/path/assert` simulats sobre blobs GitHub **83/83 PASS**, contracte UC107 **64/64 PASS** de l'anterior tall revalidat, **no Node CLI natiu**. [Evidència actualitzada](../../05-proves-i-evidencies/UC-106/2026-10-17-runtime-campus-origin-boundary.json).
+
+**NO PROVAT / NO GO:** les Actions del repositori segueixen mostrant `failure` amb `steps=[]` (cap pas de prova). No hi ha confirmació de domini Moodle físic de DEV/PRE, comptes reals, DDL/grants de vinculació, dades `VERIFIED` individuals, navegació HTTP, pagaments Redsys ni AEAT. Tampoc s'ha resolt el contracte pendent per invalidar immediatament un bearer de pagament `v1` ja emès. Ni PR integrada, ni FTP, ni migracions, flags, secrets o dades modificades; `main` manté el seu propi SHA.

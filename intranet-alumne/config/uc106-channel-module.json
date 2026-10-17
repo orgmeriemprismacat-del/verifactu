@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 5,
+  "version": 6,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -75,7 +75,8 @@
     "Private UC106 CLI-only configuration preflight checks code roots, WEB/PAY environment boundary and optional UC107 dependencies without reading student records or printing secrets. It is NOT an automatic gate that grants deployment.",
     "UC106/20: offline preflight checks ../config.php and legacy authentication include. Modern and legacy Moodle bootstrap must resolve to one config path; PROD requires its hard-coded campus legacy JS.",
     "UC107 standalone script only emitted when recovery flag=1 and Moodle sesskey() returns a nonempty string; issuer and POST still authorize independently.",
-    "UC106/21: live CampusPaymentSession::open rejects cross-environment Moodle origins before loading config and disallows padded SIF_ENV despite historical trim in PrismaPayUrls. New code in PR #1054, not main or deployed."
+    "UC106/21: live CampusPaymentSession::open rejects cross-environment Moodle origins before loading config and disallows padded SIF_ENV despite historical trim in PrismaPayUrls. New code in PR #1054, not main or deployed.",
+    "UC106/22: native PHP 168/168 offline assertions and source-level CJS 83/83 V8 checks have passed; actions/hardware/real bindings not verified. No DDL, flag, secret or deploy."
   ],
   "integrated_course_access": [
     {
@@ -164,5 +165,12 @@
     "no_new_configuration_variables": true,
     "native_test": "intranet-alumne/tests/uc106_campus_session_boundary_test.php",
     "environment_verified": false
+  },
+  "private_preflight_scoped_secret_guard": {
+    "status": "IMPLEMENTED_IN_PR1054_NOT_MERGED",
+    "preflight": "scripts/uc106-runtime-preflight.php",
+    "uc107_if_enabled": "portal HMAC cannot be whitespace-only, shorter than 32, longer than 4096 or identical to UC014 checkout HMAC",
+    "no_configuration_mutation": true,
+    "not_operational_verification": true
   }
 }
