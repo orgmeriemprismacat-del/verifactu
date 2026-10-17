@@ -75,7 +75,7 @@ class PagamentGrupAutomatic {
          $stmt->bind_param("i", $idPag);
          $stmt->execute();
          $stmt->store_result();
-         if ( $stmt->num_rows() > 0 ) {
+         if ( $stmt->num_rows > 0 ) {
             $this->tipusInsc = 'G';
 
    			$stmt->bind_result($any, $mes, $curs, $nomCurs, $hores, $datai, $dataf,
@@ -176,7 +176,7 @@ class PagamentGrupAutomatic {
         if (!$stmtAlumne->execute() || !$stmtAlumne->store_result()) {
           throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
         }
-        if ( $stmtAlumne->num_rows() === 1 ) {
+        if ( $stmtAlumne->num_rows === 1 ) {
           if (!$stmtAlumne->bind_result($totalPag, $pagament, $correu, $dni, $observacions, $fraccInsc)
              || $stmtAlumne->fetch() !== true) {
              throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
@@ -545,7 +545,7 @@ class PagamentGrupAutomatic {
                $stmt->bind_param("i", $idPag);
                $stmt->execute();
                $stmt->store_result();
-               $numeroCursosDiff = $stmt->num_rows();
+               $numeroCursosDiff = $stmt->num_rows;
                if ($numeroCursosDiff < 1 || $numeroCursosDiff > 2000) {
                   $connexio->closeStmt();
                   throw new RuntimeException('GROUP_VIEW_COURSE_DATA_UNAVAILABLE');
