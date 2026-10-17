@@ -27,6 +27,13 @@ try {
         || !is_readable($root . '/inc/PrismaPayUrls.php')) {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
+    // Resolve the actual helper, not only its private parent directory:
+    // a symlink from WEB code into the public campus is not private.
+    $payUrlsTarget = realpath($root . '/inc/PrismaPayUrls.php');
+    if ($payUrlsTarget === false || $payUrlsTarget === $portalRoot
+        || str_starts_with($payUrlsTarget, $portalRoot . '/')) {
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+    }
     require_once $root . '/inc/PrismaPayUrls.php';
     CampusPaymentSession::open();
     echo json_encode(['ok' => true, 'payOrigin' => PrismaPayUrls::base()], JSON_THROW_ON_ERROR);
