@@ -6,7 +6,10 @@
   "branch": "fix/uc117-personal-preview-acum-single-20261017",
   "files": {
     "web/inc/PersonalPromotionPreview.php": "9716be157fc9d48aef69172344ab796a247d53e0",
-    "web/tests/uc117_personal_promotion_preview_test.php": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8"
+    "web/tests/uc117_personal_promotion_preview_test.php": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+    "web/ajax/obtenirDadesPromo.php": "38688a5f45cf5749a903896f2632a24bad4c7697",
+    "web/tests/uc117_personal_preview_endpoint_simulated_test.php": "ad24971530b3597f5590254541741ab766567e13",
+    ".github/workflows/uc117-personal-preview-acum.yml": "9721e3ea420719811fad4d86239ce4d461313077"
   },
   "execution": {
     "php": "8.4.24",
@@ -16,7 +19,9 @@
     "php_lint_passed": 2,
     "hash_matches": 2,
     "status": "PASS_OFFLINE",
-    "real_database": false
+    "real_database": false,
+    "endpoint_tests_passed": 13,
+    "total_php_assertions_passed": 44
   },
   "controls": [
     "ACUM 0 and 1 only; no coercive default from malformed values",
@@ -39,5 +44,24 @@
     "integrated_main": false,
     "deployed": false,
     "uc_global_complete": false
+  },
+  "endpoint_execution": {
+    "runtime": "PHP 8.4.24 with -n",
+    "command": "php -n web/tests/uc117_personal_preview_endpoint_simulated_test.php",
+    "status": "PASS",
+    "cases": 13,
+    "failed": 0,
+    "synthetic_db": true,
+    "real_http": false,
+    "source_blob_verified": true,
+    "source_endpoint_blob_verified": true,
+    "covers": [
+      "ACUM 0/1 in actual endpoint output",
+      "Percent / fixed discount / final price modes",
+      "Wrong holder used coupon and invalid ACUM fail closed",
+      "Invalid GET/request fields refused with status 400",
+      "Missing/duplicate rows and SQL validity flag denied",
+      "No holder exposure in response"
+    ]
   }
 }
