@@ -13,6 +13,7 @@ on:
       - 'sif/public/api/redsys/group-status.php'
       - 'sif/src/Service/RedsysGroupPaymentStatusService.php'
       - 'sif/tests/run-uc016-group-status-intent-uuid-no-db.php'
+      - 'sif/tests/run-uc016-group-status-public-errors-no-db.cjs'
       - 'web/tests/uc016_group_scope_fake_mysqli_no_db.php'
       - 'sif/src/Service/NotificationMailComposer.php'
       - 'sif/src/Service/GroupReceiptMailPolicy.php'
@@ -62,6 +63,7 @@ jobs:
       - name: Static source, release and fail-closed boundary checks
         run: |
           node --check sif/tests/uc016_shared_consolidation_contract.test.cjs
+          node --check sif/tests/run-uc016-group-status-public-errors-no-db.cjs
           node sif/tests/uc016_shared_consolidation_contract.test.cjs
       - name: GRUP checkout origin, scope and callback without MySQL
         run: |
@@ -70,6 +72,7 @@ jobs:
           php -n web/tests/uc016_group_same_origin_preflight_no_db.php
           php web/tests/uc016_group_return_no_network.php
           php sif/tests/run-uc016-group-status-intent-uuid-no-db.php
+          node sif/tests/run-uc016-group-status-public-errors-no-db.cjs
       - name: GRUP persisted allocation guard and composer (fake PDO)
         run: |
           php sif/tests/run-uc016-group-ledger-guard-no-db.php
