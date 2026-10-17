@@ -5,11 +5,13 @@ on:
     paths:
       - 'web/ajax/enviarInscripcioPack.php'
       - 'web/inc/PackEnrollmentMoneyAllocator.php'
+      - 'web/inc/PackEnrollmentRequestFingerprint.php'
       - 'web/inc/PackEnrollmentPostCommitMailer.php'
       - 'web/tests/uc015_pack_enrollment_money_no_db.php'
       - 'web/tests/uc015_pack_postcommit_mail_no_db.php'
       - 'web/tests/uc015_pack_enrollment_money_property_no_db.php'
       - 'web/tests/uc015_pack_enrollment_writer_contract.cjs'
+      - 'web/tests/uc015_pack_request_fingerprint_no_db.php'
       - '.github/workflows/uc015-pack-enrollment-no-db.yml'
   workflow_dispatch:
 
@@ -31,14 +33,17 @@ jobs:
         run: |
           php -l web/ajax/enviarInscripcioPack.php
           php -l web/inc/PackEnrollmentMoneyAllocator.php
+          php -l web/inc/PackEnrollmentRequestFingerprint.php
           php -l web/inc/PackEnrollmentPostCommitMailer.php
           php -l web/tests/uc015_pack_enrollment_money_no_db.php
           php -l web/tests/uc015_pack_postcommit_mail_no_db.php
+          php -l web/tests/uc015_pack_request_fingerprint_no_db.php
           php -l web/tests/uc015_pack_enrollment_money_property_no_db.php
       - name: Exact-cents and postcommit unit tests (no DB or SMTP)
         run: |
           php -n web/tests/uc015_pack_enrollment_money_no_db.php
           php -n web/tests/uc015_pack_postcommit_mail_no_db.php
+          php -n web/tests/uc015_pack_request_fingerprint_no_db.php
           php -n web/tests/uc015_pack_enrollment_money_property_no_db.php
       - name: Real writer wiring (source-only regression)
         run: node web/tests/uc015_pack_enrollment_writer_contract.cjs
