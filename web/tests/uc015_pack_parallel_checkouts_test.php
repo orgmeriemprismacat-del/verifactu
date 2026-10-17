@@ -73,6 +73,21 @@ try {
     $tokenA = PackCheckoutToken::issue(940);
     $tokenB = PackCheckoutToken::issue(941);
 
+    // Same Unicode codepoint-length rule as UC128 PAY and signed SIF.
+    foreach (['À', str_repeat('À', 151)] as $invalidUnicodeName) {
+        parallelRejectCode(
+            fn () => PackBillingConfirmation::begin($scopeA, $tokenA,
+                ['name' => $invalidUnicodeName, 'document' => '12345678Z']),
+            'PACK_DECLARED_PAYER_INVALID',
+            'PACK payer name rejects 1 or 151 Unicode characters'
+        );
+    }
+    foreach (['Àè', str_repeat('À', 150)] as $validUnicodeName) {
+        $challenge = PackBillingConfirmation::begin($scopeA, $tokenA,
+            ['name' => $validUnicodeName, 'document' => '12345678Z']);
+        parallelCheck(preg_match('/^[a-f0-9]{64}$/D', $challenge) === 1,
+            'PACK accepts 2 or 150 Unicode payer characters regardless of bytes');
+    }
     $csrfA = PackBillingConfirmation::begin($scopeA, $tokenA, $payer);
     $csrfB = PackBillingConfirmation::begin($scopeB, $tokenB, $payer);
     // UC-128: fiscal/payer errors must never precede authorization. On a
@@ -80,6 +95,15 @@ try {
     $badFiscal = $billing;
     $badFiscal['email'] = 'not-an-email';
     $badPayer = ['name' => 'A', 'document' => '12345678Z'];
+    foreach (['À', str_repeat('À', 151)] as $invalidUnicodeName) {
+        parallelRejectCode(
+            fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $billing,
+                ['name' => $invalidUnicodeName, 'document' => '12345678Z']),
+            'PACK_DECLARED_PAYER_INVALID',
+            'PACK authenticated confirmation rejects 1 or 151 Unicode payer characters'
+        );
+    }
+
     foreach (["\u{00A0}\u{00A0}", "\u{200B}\u{200B}",
               "\u{E000}\u{E000}", "\u{0378}\u{0378}"] as $invisibleName) {
         $invalid = ['name' => $invisibleName, 'document' => '12345678Z'];
@@ -219,7 +243,7 @@ try {
     parallelCheck(!isset($current['idpag:962']), 'expired scoped entry pruned');
     session_write_close();
 
-    echo "UC015 PACK session isolation: {$checks}/41 PASS\n";
+    echo "UC015 PACK session isolation: {$checks}/47 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
