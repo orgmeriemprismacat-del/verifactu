@@ -24,8 +24,19 @@ final class PersonalPromotionPreview
 
         // Casting arbitrary nonnumeric text to int would incorrectly grant
         // preview eligibility (e.g. (int) 'invalid' === 0).
+        $acum = self::integer($row['ACUM'] ?? null);
         if (self::integer($row['USED'] ?? null) !== 0
-            || self::integer($row['ACUM'] ?? null) !== 0) {
+            || !in_array($acum, [0, 1], true)) {
+            return '0';
+        }
+        // ACUM=1 may disclose a preview only when the separate
+        // WEB temporal/stacked fiscal cutover is expressly qualified.
+        // This never authorizes ownership: checkout rereads the holder,
+        // exact row, quote, lock and immutable fiscal snapshot.
+        if ($acum === 1
+            && (getenv('WEB_COURSE_STACKED_PROMOTION_ENABLED') !== '1'
+                || getenv('WEB_COURSE_TEMPORAL_PROMOTION_ENABLED') !== '1'
+                || getenv('WEB_COURSE_PROMO_FISCAL_BRIDGE_CONFIRMED') !== '1')) {
             return '0';
         }
         $month = (string) ($row['MES'] ?? '');
@@ -69,7 +80,7 @@ final class PersonalPromotionPreview
         // The old browser expects 11 fields; slot 3 (DNI) is always blank.
         // Unused numeric columns are normalized to prevent delimiter injection.
         return implode('|', ['1', '1', '0', '', $month, $scope,
-            (string) $percent, (string) $mode, $amount, $fixed, '0']);
+            (string) $percent, (string) $mode, $amount, $fixed, (string) $acum]);
     }
 
     private static function integer(mixed $value): ?int
