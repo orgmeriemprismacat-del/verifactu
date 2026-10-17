@@ -472,6 +472,13 @@ class PagamentGrupAutomatic {
             $stmt->execute();
             $stmt->store_result();
             $numeroCursosDiff = $stmt->num_rows();
+            $connexio->closeStmt();
+         }
+         else {
+            throw new RuntimeException('GROUP_VIEW_SCOPE_QUERY_UNAVAILABLE');
+         }
+         if ($numeroCursosDiff < 1) {
+            throw new RuntimeException('GROUP_VIEW_SCOPE_NOT_FOUND');
          }
          if ( $numeroCursosDiff > 1 ) {
             $cnsNumCurs2 = "SELECT i.any, i.mes, i.curs, a_pagar, c.datai, c.dataf, c.hores, c.id_preu
@@ -483,6 +490,10 @@ class PagamentGrupAutomatic {
                $stmt->execute();
                $stmt->store_result();
                $numeroCursosDiff = $stmt->num_rows();
+               if ($numeroCursosDiff < 1) {
+                  $connexio->closeStmt();
+                  throw new RuntimeException('GROUP_VIEW_COURSE_DATA_UNAVAILABLE');
+               }
                $priceTotalOrig = 0;
                $priceTotalAct = 0;
                $stmt->bind_result($anyCurs, $mesCurs, $codiCurs, $aPagar, $datai, $dataf, $hores, $idPreu);
@@ -508,12 +519,17 @@ class PagamentGrupAutomatic {
                $preumarcat = 1;
                $textPrice = new Text($priceTotalAct);
                $textPriceCourseOffer = $textPrice->replace(".", ",");
+               $connexio->closeStmt();
+            }
+            else {
+               throw new RuntimeException('GROUP_VIEW_COURSE_QUERY_UNAVAILABLE');
             }
          }
          else {
             $durada = $this->obtenirHores()->obtenirNumero();
             $dates = $this->__obtenirEdicio(0)->mostrarEdicio();
          }
+         $connexio->desconectarBD();
       }
       else if ( $this->tipusInsc == 'P' ) {
          $textInfoPack = "";
