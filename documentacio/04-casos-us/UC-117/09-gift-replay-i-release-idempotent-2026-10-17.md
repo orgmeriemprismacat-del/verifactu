@@ -58,3 +58,7 @@ El mètode GIFT `release()` ja podia dur un dret reservat a `ACTIVE` o `EXPIRED`
 - **Entorn:** migracions i índexs aplicats, concurrència real, integritat de dades històriques, autorizació, logs/rate-limit, outbox, WEB→PAY→SIF i E2E. Proves UC107 expressament ajornades es respecten.
 
 **Estat separat:** canvi de runtime GIFT **IMPLEMENTAT EN BRANCA**; helper **PROVAT offline**; verificació completa i CI **PENDENTS**; UC-117 transversal **PARCIAL / NO-GO**; sense merge, DDL, FTP, desplegament, flags o secrets.
+
+## 6. CI del HEAD auditat
+
+Workflow específic `UC-117 entitlement ledger read-only offline` run `38984895979`: GitHub el marca com **failure** als jobs PHP 8.4 `117253947473` i PHP 8.2 `117253947683`, però la lectura dels dos retorna **`steps=[]`**. Per tant, la CI **NO acredita execució d'asserts**, tampoc permet atribuir el vermell al PHP. No reexecutar compulsivament ni confondre les 27 comprovacions locals del helper amb aquesta CI. Evidència exacta al [JSON](../../05-proves-i-evidencies/UC-117/2026-10-17-gift-replay-evidence.json).
