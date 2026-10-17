@@ -30,6 +30,7 @@ on:
       - "intranet/SifUc004IssueCommand.php"
       - "intranet/ajax/alumnes/sifFacturaAbansPagar.php"
       - "intranet/tests/test-uc069-old-client-gate.php"
+      - "intranet/tests/test-uc069-recipient-v1-gate.php"
       - "intranet/tests/test-uc087-operator-document-old-client-gate.php"
       - "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php"
       - "intranet/tests/test-uc087-entity-cif-selector-static.php"
@@ -94,6 +95,7 @@ jobs:
           php -l sif/tests/run-uc069-signed-chain-no-db.php
           php -l intranet/tests/test-uc004-issue-request-validator.php
           php -l intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
+          php -l intranet/tests/test-uc069-recipient-v1-gate.php
           php -l intranet/tests/test-uc087-proxy-utf8-no-db.php
           php -l intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php
           php -l intranet/tests/test-uc087-proxy-sif-document-contract-no-db.php
@@ -150,6 +152,8 @@ jobs:
           php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
       - name: UC-069 old signed-client fails closed
         run: php intranet/tests/test-uc069-old-client-gate.php
+      - name: UC-069 V1 client cannot silently sign UC004-V2 recipient identifiers
+        run: php -n intranet/tests/test-uc069-recipient-v1-gate.php
       - name: UC-087 explicit document cannot downgrade to signed-client v1
         run: php intranet/tests/test-uc087-operator-document-old-client-gate.php
       - name: UC-087 missing legacy CIF entity selection remains gated and read-only
