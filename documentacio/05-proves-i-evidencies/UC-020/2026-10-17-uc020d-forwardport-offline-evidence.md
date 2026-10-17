@@ -251,3 +251,7 @@ Al commit de README `cb40bf9636d3e2a4e80e7feafafb55b582b557ff`, run GitHub Actio
 - Workflow UC020d ampliat a triggers SQL i test Node, **sense afirmació de CI executada**. El runner PHP es manté en **438 asserts esperats, NO EXECUTAT complet**. Els 59 PHP acotats d'aquesta iteració es conserven com a proves diferents d'aquests 10 controls estructurals.
 
 La matriu d'entorn exigeix `SELECT` de runtime sobre `course_enrollment_pricing_snapshot`, tipus de camps, PK única `ID_INSC`, checks d'import i prova d'alta/rollback amb MySQL8 descartable, només després d'autorització. El test local no substitueix cap d'aquestes comprovacions.
+
+### CI reconsultat després de l'actualització de codi i preflights
+
+A `#1052@476ebd2d6e113740f21ec2c701d9daaf45856447` (HEAD previ a aquesta constància), workflow `UC020d forward-port pure checks` run `38992621914`, job `117278103859`: GitHub retorna `status=completed`, `conclusion=failure`, però el job exposa **`steps=[]`**. Cap pas PHP, Node o checkout acreditat. **CI NO EXECUTAT / NO VERIFICABLE**, no FAIL funcional reproduït. No s'ha fet rerun cec. Els **59/59 PHP PASS acotats** i **10/10 Node PASS estructurals** d'aquest increment procedeixen únicament del laboratori local amb SHA de test exactes, no d'Actions. Les **438 assertions del runner complet** continuen **NO EXECUTADES com a conjunt**.
