@@ -14,6 +14,50 @@ use Prisma\Sif\Exception\SifException;
 final class CommercialEntitlementReplayEvidence
 {
     /**
+     * UC-117/UC-017: a reused issued GIFT must have its one original,
+     * immutable ISSUE event. This does not authorize a new issuance and
+     * does not assume that the current status is still ACTIVE.
+     */
+    public static function assertIssued(
+        array $entitlement,
+        ?array $event,
+        string $originUuidOperation,
+        string $causationId
+    ): void {
+        $uuid = trim((string) ($entitlement['UUID_ENTITLEMENT'] ?? ''));
+        $hash = strtolower(trim((string) ($entitlement['CODE_HASH'] ?? '')));
+        $issuedAt = trim((string) ($entitlement['ISSUED_AT'] ?? ''));
+        $change = $event['CHANGESET_JSON'] ?? null;
+        $fields = is_string($change) ? json_decode($change, true) : null;
+        if (strtoupper((string) ($entitlement['ENTITLEMENT_TYPE'] ?? '')) !== 'GIFT'
+            || $uuid === ''
+            || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
+            || $originUuidOperation === ''
+            || (string) ($entitlement['ORIGIN_UUID_OPERATION'] ?? '') !== $originUuidOperation
+            || $causationId === ''
+            || (string) ($entitlement['IDEMPOTENCY_KEY'] ?? '') !== $causationId
+            || $issuedAt === ''
+            || !is_array($event)
+            || (string) ($event['UUID_ENTITLEMENT'] ?? '') !== $uuid
+            || strtoupper((string) ($event['ACTION'] ?? '')) !== 'ISSUE'
+            || strtoupper((string) ($event['RESULT'] ?? '')) !== 'SUCCESS'
+            || ($event['FROM_STATUS'] ?? null) !== null
+            || strtoupper((string) ($event['TO_STATUS'] ?? '')) !== 'ACTIVE'
+            || (string) ($event['UUID_OPERATION'] ?? '') !== $originUuidOperation
+            || strtoupper((string) ($event['ACTOR_TYPE'] ?? '')) !== 'SYSTEM'
+            || (string) ($event['CAUSATION_ID'] ?? '') !== $causationId
+            || strtoupper((string) ($event['REASON_CODE'] ?? '')) !== 'UC017_GIFT_PURCHASE'
+            || (string) ($event['OCCURRED_AT'] ?? '') !== $issuedAt
+            || !is_array($fields)
+            || ($fields['holder_state'] ?? null) !== 'UNCLAIMED'
+            || !is_string($fields['code_hash'] ?? null)
+            || !hash_equals($hash, strtolower($fields['code_hash']))
+        ) {
+            throw SifException::conflict('GIFT_ISSUE_EVENT_PROOF_MISSING_OR_CONFLICTING');
+        }
+    }
+
+    /**
      * Reusing an already bound gift holder needs the immutable CLAIM event,
      * matching the original cause, code hash and private holder fingerprint.
      * CLAIM leaves the commercial status unchanged (ISSUED/ACTIVE), while a
