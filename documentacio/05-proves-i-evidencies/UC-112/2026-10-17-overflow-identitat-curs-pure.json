@@ -97,6 +97,25 @@
     "status": "overflow guard now IMPLEMENTED IN OWNER BRANCH; NOT MERGED into main",
     "source_inspection": "optionalPositiveInt rejects values over PHP_INT_MAX, bool, float, leading zeros, whitespace (canonical decimal strings only)",
     "prior_bug_proof_blob": "59b4b040c4223ea6b3fa5470c35f7b19957380a7",
-    "difference_to_CURs": "UC-112 CURS snapshot legacy readers still accept zero-padded decimal ID strings; owner generic method now requires canonical unpadded strings. Verify actual producer contract before eventual owner merge; do not overwrite owner."
+    "difference_to_CURs": "UC-112 CURS snapshot legacy readers still accept zero-padded decimal ID strings; owner generic method now requires canonical unpadded strings. Verify actual producer contract before eventual owner merge; do not overwrite owner.",
+    "native_php_exact_method": {
+      "php": "8.4.24",
+      "source_method_bytes": 1021,
+      "fnv1a32": "d41726a6",
+      "pass": 11,
+      "fail": 0,
+      "exit_code": 0,
+      "scope": "Only owner private optionalPositiveInt method, not generic create(), MySQL or Redsys",
+      "test_includes": [
+        "out-of-range decimal strings",
+        "bool",
+        "float",
+        "leading zeros",
+        "surrounding whitespace",
+        "int and canonical string",
+        "max positive int",
+        "null/empty optional"
+      ]
+    }
   }
 }
