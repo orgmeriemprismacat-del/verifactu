@@ -1,0 +1,71 @@
+{
+  "schema": "prisma.uc112.postmerge.static-node.v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "commit_type": "draft PR #1096 only, not main",
+  "main_base_sha": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "native_node": {
+    "version": "v22.16.0",
+    "source": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+    "blob": "d0852a0f84268912e0e9cb87200731ae13dcf749",
+    "materialization_verified_by_git_hash_object": true,
+    "syntax_check": {
+      "command": "node --check sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    "fixture_self_tests": {
+      "command": "node sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs --self-test",
+      "pass": 5,
+      "fail": 0,
+      "exit_code": 0,
+      "scope": "pure predicate self-tests only"
+    }
+  },
+  "remote_static": {
+    "scope": "GitHub exact source blobs of PR branch, read-only script matching guards and manifest",
+    "files_examined": 17,
+    "passed": 25,
+    "failed": 0,
+    "groups": [
+      "6 commercial frozen price/tax",
+      "2 fiscal snapshot guards",
+      "2 callback bank identities",
+      "WEB billing HMAC boundary",
+      "generic 1062 under lock",
+      "2 ordinary course frozen-money guards",
+      "offline runner dependency",
+      "UTC expiry",
+      "4 GRUP/PACK bank+scope guards",
+      "2 retirement guarantees",
+      "2 manifest consistency checks"
+    ],
+    "bank_execution": false,
+    "php_execution": false,
+    "node_full_checkout_execution": false
+  },
+  "php_native": {
+    "source": "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+    "blob": "4bbbce490ae71ce93fb4a6dc76a5b487e6a26460",
+    "version": "PHP 8.4.24",
+    "examples": {
+      "passed": 16,
+      "failed": 0
+    },
+    "cent_matrix": {
+      "passed": 10100,
+      "failed": 0
+    },
+    "requires_mysql": false,
+    "evidence_file": "documentacio/05-proves-i-evidencies/UC-112/2026-10-17-course-no-discount-frozen-balance-php.json"
+  },
+  "explicitly_unexecuted": [
+    "Node full repo checkout mode",
+    "PHP full 27-process regression suite",
+    "MySQL 8 two-session locks",
+    "Redsys bank real",
+    "HMAC HTTP real",
+    "SIF payment settlement worker/AEAT/PDF/SMTP",
+    "DEPLOY/FTP/flags/DDL"
+  ]
+}
