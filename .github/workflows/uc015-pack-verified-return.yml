@@ -12,6 +12,9 @@ on:
       - 'sif/src/Http/PayBrowserPrivacy.php'
       - 'sif/tests/run-uc015-pay-return-privacy-no-db.php'
       - 'sif/src/Service/RedsysPackPaymentStatusService.php'
+      - 'sif/src/Service/RedsysPackInvoiceService.php'
+      - 'sif/src/Service/PackPaymentNotificationService.php'
+      - 'web/ajax/enviarInscripcioPack.php'
       - 'sif/public/api/redsys/pack-status.php'
       - 'sif/tests/run-uc015-pack-return-no-db.php'
       - 'sif/tests/run-uc015-pack-fiscal-projection-no-db.php'
@@ -29,6 +32,7 @@ on:
       - 'sif/scripts/check-uc015-pack-release.cjs'
       - 'sif/tests/run-uc015-pack-release-no-db.cjs'
       - 'web/tests/uc015_pack_return_browser_test.cjs'
+      - 'web/tests/uc015_pack_canonical_seam_static_test.cjs'
       - '.github/workflows/uc015-pack-verified-return.yml'
   workflow_dispatch:
 
@@ -89,3 +93,7 @@ jobs:
         run: node sif/scripts/check-uc015-pack-release.cjs
       - name: Browser PACK read-only return (synthetic)
         run: node web/tests/uc015_pack_return_browser_test.cjs
+      - name: PACK canonical WEB PAY SIF seam (static source guard)
+        run: |
+          node --check web/tests/uc015_pack_canonical_seam_static_test.cjs
+          node web/tests/uc015_pack_canonical_seam_static_test.cjs
