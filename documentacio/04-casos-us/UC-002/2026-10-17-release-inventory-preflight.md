@@ -55,3 +55,9 @@ La coherència estàtica del paquet és necessària però no suficient: cal conc
 El dossier i les proves del 17/10 acreditaven correctament **13 absències** en aquell tall. Amb la correcció de la vulnerabilitat de ruta fiscal ordinària, #903 incorpora **`src/Service/Uc002ManualInvoiceScopeGuard.php`** al callback de `public/api/payments/register.php`. Per tant, el conjunt actual és de **14 fitxers PAY exigits**, no 13; l'antic recompte queda **SUPERAT PER aquesta addenda**, però se'n conserva l'evidència històrica. El gate `sif/tests/run-uc002-release-contract-no-db.php` ha actualitzat la llista i el seu self-test a 14; **NO s'ha tornat a executar el self-test del gate de 14** en aquest checkout. El manifest compartit de #976 encara necessita composició del seu front.
 
 El nou servei i la prova `sif/tests/run-uc002-manual-fiscal-scope-no-db.php` s'han executat localment com a blobs Git exactes: **22 PASS / 0 FAIL**, sense MySQL. [Detall de la barrera de família fiscal](2026-10-18-guarda-familia-fiscal-general.md). No atribuir aquest PASS als 14 paths del manifest ni al builder de release.
+
+## Verificació posterior del gate de 14 fitxers — 18/10/2026
+
+**SUPERADA PER aquesta evidència la frase anterior «self-test 14 no executat».** S'ha copiat exactament el blob Git `1269e44c3b5465e093460cd275389677ccab4039` a un directori aïllat i `git hash-object` l'ha confirmat. PHP 8.4.24: `php -l` PASS, `--self-test` **6/6 PASS**. S'han executat també dues fixtures sintètiques: 14 fonts fictícies sense entrades al manifest → `NO_GO_MANIFEST`, exit 3; el mateix manifest amb 14 entrades → `STATIC_CANDIDATE_REQUIRES_RUNTIME`, exit 0. Cap de les dues no posa `production_authorized=true`.
+
+[Evidència nativa del gate 14](../../05-proves-i-evidencies/UC-002/2026-10-18-release-gate-14-local.log). Aquest resultat **no** substitueix l'execució del builder #976 ni cap prova d'entorn, MySQL, HMAC, SMTP o deploy. El manifest compartit continua inalterat.
