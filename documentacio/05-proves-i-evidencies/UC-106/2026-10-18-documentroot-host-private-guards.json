@@ -8,16 +8,17 @@
   "source_sha_blobs": {
     "intranet-alumne/inc/Uc106StudentShellAuth.php": "17f45cc32f2cc88057fadda6230d33c181e8a46a",
     "intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php": "0f003fee1fd9ca9691475842462d08793372c0dd",
-    "intranet-alumne/pagaments-cursos.php": "95a5c05b484cffca04a9a5dc347106f4ee5283e5",
-    "intranet-alumne/ajax/cursos/obtenirUrlPagament.php": "3424c00605d8b22dc626bea7c97bae296e8dab18",
+    "intranet-alumne/pagaments-cursos.php": "0d0afd260c584334f811b047d9bb6fb17faaa65f",
+    "intranet-alumne/ajax/cursos/obtenirUrlPagament.php": "c11b1182437579c431d38165b21b0a3f034d2f88",
     "intranet-alumne/ajax/cursos/contextPagament.php": "0ad06ce58bbfd38a4c2886c2527fa337649c2e41",
-    "intranet/enllac-pagament-curs.php": "2a64ae3800622bbe1d25ede7ecdb258e1496f87b"
+    "intranet/enllac-pagament-curs.php": "56c479fb058831120084e3590a27cd8b44b713b2"
   },
   "regression_source_sha_blobs": {
     "intranet-alumne/tests/uc106_shell_auth_status_no_db.php": "d159d4f16ef15dd018ebb10ef1e462de2cd82f72",
     "intranet-alumne/tests/uc107_private_php_boundary_test.py": "116b4985c354124a77292cd7d5a0c107dfb708b1",
     "intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py": "f0b1bfa31cb1aacd09406e397d20f5de6100766e",
-    "intranet-alumne/tests/course_payment_secretary_runtime_test.php": "6029591fda1292afd43827ac08922760c6c05544"
+    "intranet-alumne/tests/course_payment_secretary_runtime_test.php": "6029591fda1292afd43827ac08922760c6c05544",
+    "intranet-alumne/tests/uc106_portal_entrypoint_private_root_contract_test.cjs": "6cfb71e17a3f613c163ce9928eea72106848c3be"
   },
   "executed_current_turn": [
     {
@@ -76,7 +77,8 @@
     "python3 intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py (latest updated source)",
     "php -n intranet-alumne/tests/course_payment_secretary_runtime_test.php (latest updated source)",
     "Native lint of other four updated PHP entrypoint sources",
-    "Moodle live, MySQL WEB, real mail, PAY/SIF Redsys, AEAT, hosting and browser E2E"
+    "Moodle live, MySQL WEB, real mail, PAY/SIF Redsys, AEAT, hosting and browser E2E",
+    "node intranet-alumne/tests/uc106_portal_entrypoint_private_root_contract_test.cjs (latest updated source)"
   ],
   "historical_results_not_reused": "29 PASS shell and 43 PASS V2 belong to prior blobs in UC-106/35 and are not assertions about the new source SHA",
   "operational_state": "CODE_IN_BRANCH_ONLY__NO_MERGE_NO_DEPLOY_NO_DB_MIGRATION_NO_FLAGS",
@@ -84,5 +86,11 @@
     "Only the HTTP host DocumentRoot when provided and the UC106 portal/intranet subtree are statically guarded: other hosts/Apache Alias mappings require postdevelopment verification",
     "No new rule for 5-8/VALID_DESC; owner PR #976/#996",
     "Legacy PROD shell and student listing/secretary workflows still need environment and bundle verification"
-  ]
+  ],
+  "previous_intermediate_blobs_kept_for_trace": {
+    "intranet-alumne/pagaments-cursos.php": "95a5c05b484cffca04a9a5dc347106f4ee5283e5",
+    "intranet-alumne/ajax/cursos/obtenirUrlPagament.php": "3424c00605d8b22dc626bea7c97bae296e8dab18",
+    "intranet/enllac-pagament-curs.php": "2a64ae3800622bbe1d25ede7ecdb258e1496f87b"
+  },
+  "additional_code_hardening": "Three entrypoints requiring UC106 WEB private PHP now include the already validated realpath target rather than repeating an unchecked raw pathname lookup; contextPagament.php and UC107 already use the checked absolute target. This change was statically inspected and the updated Node contract was prepared but not executed."
 }
