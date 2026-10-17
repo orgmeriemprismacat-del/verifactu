@@ -20,7 +20,7 @@ ok(/CREATE TRIGGER trg_uc019_affiliate_price_no_delete[\s\S]*?BEFORE DELETE/.tes
 ok((ddl.match(/SIGNAL SQLSTATE '45000'/g)||[]).length===2,'both mutations rejected');
 ok(!/\bINSERT\s+INTO\s+inscripcions\b/i.test(ddl),'no legacy enrollment backfill');
 ok(!/\bUPDATE\s+inscripcions\b/i.test(ddl),'no legacy enrollment mutation');
-ok(/\bSELECT DATABASE\(\)/.test(diag)&&!(/^\s*(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE)\b/im.test(diag)),'diagnostic is read-only');
+ok(/\bSELECT DATABASE\(\)/.test(diag)&&!/^\s*(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE)\b/im.test(diag),'diagnostic is read-only');
 ok(helper.includes('CourseRegistrationPriceGuard::validate'),'contract demands trusted WEB price guard');
 ok(helper.includes('LIMIT 2 FOR UPDATE'),'locked ambiguous current tariffs');
 ok(helper.includes('USOC_AFFILIATE_TARIFF_CHANGED_RECONFIRM'),'changed base rejected even if net unchanged');
