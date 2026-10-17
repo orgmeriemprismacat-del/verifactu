@@ -97,6 +97,15 @@ final class CoursePaymentCommercialStager
         // authoritative contract, even when a later intent guard exists.
         $this->assertFrozenReceiptWithinContract($requestedAmount, $paidBefore, $contractTotal);
 
+        // FOR UPDATE without a caller transaction cannot protect the
+        // idempotent commercial operation, its party and its line as one
+        // atomic unit. The CURS/USOC checkout already opens this transaction
+        // before stage(); never leave a half-created frozen event for a
+        // future independent caller to mistake for a complete checkout.
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Course commercial staging requires a transaction');
+        }
+
         $paidBeforeCents = $this->moneyToCents($paidBefore);
         $eventKey = 'ID_INSC:' . $inscriptionId
             . '|IDPAG:' . $idpag
