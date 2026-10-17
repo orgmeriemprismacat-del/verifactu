@@ -58,5 +58,16 @@
     "GitHub Actions runnable jobs"
   ],
   "constraints": "No merge, DDL, FTP, flags, bank payments, deployment; owner #976 shared PAY manifest unchanged",
-  "current_state": "DRAFT_NO_GO"
+  "current_state": "DRAFT_NO_GO",
+  "controlled_red_green_baseline": {
+    "old_behavior": "JsonResponse::fromThrowable($error) restored ONLY in disposable local fixture",
+    "old_result": "FAIL_EXPECTED",
+    "exit_code": 1,
+    "expected_exposed_canary": "CANARY_PASSWORD=NEVER-REFLECT-ME",
+    "new_result": "PASS",
+    "assertions": 29,
+    "exit_code_new": 0,
+    "endpoint_new_blob": "bd6fe80138354a5bf1cf67a104b12d47fb325236",
+    "no_real_secrets": true
+  }
 }
