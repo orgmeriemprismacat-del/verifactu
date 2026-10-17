@@ -92,18 +92,21 @@ small{color:#555}
   let previewHash = null;
   let previewUuid = null;
   let resolveRequestId = null;
+  let resolveIntent = null;
   let submitRequestId = null;
   let busy = false;
   const csrf = form.elements.csrfToken.value;
   const setStatus = (message) => { output.textContent = message; };
-  const reset = () => { previewHash = null;previewUuid = null;downloadedHash = null;resolveRequestId = null;submitRequestId = null;button.disabled = true;download.disabled = true;reviewed.checked = false;reviewed.disabled = true; };
+  const clearEvidence = () => { previewHash = null;previewUuid = null;downloadedHash = null;submitRequestId = null;button.disabled = true;download.disabled = true;reviewed.checked = false;reviewed.disabled = true; };
+  const reset = () => { clearEvidence();resolveRequestId = null;resolveIntent = null; };
   uuid.addEventListener('input',reset);
   for (const control of [opUuid,subjectParty,documentaryType]) {
     control.addEventListener('input',()=>{intakeRequestId=null;});
     control.addEventListener('change',()=>{intakeRequestId=null;});
   }
 
-  fileInput.addEventListener('change',() => {previewHash = null;previewUuid = null;downloadedHash = null;download.disabled = true;reviewed.checked = false;reviewed.disabled = true;button.disabled = true;submitRequestId = null;});
+  fileInput.addEventListener('change',clearEvidence);
+  document.getElementById('decision').addEventListener('change',()=>{reviewed.checked=false;button.disabled=true;});
   async function call(data, binary = false) {
     const payload = new FormData();
     payload.append('csrfToken',csrf);
@@ -172,7 +175,9 @@ small{color:#555}
     button.disabled=true;
     try {
       if(action==='preview') {
-        reset();const r=await call({action:'preview'});
+        // Preview may be repeated after uncertain POST. Preserve the original
+        // decision request id; otherwise a retry could create a second case decision.
+        clearEvidence();const r=await call({action:'preview'});
         previewHash=r.content_hash;previewUuid=r.uuid_validation;downloadedHash=null;reviewed.checked=false;reviewed.disabled=true;
         setStatus('Prova revisable: '+r.mime_type+'; mida '+r.size_bytes+' bytes. Hash SHA-256: '+r.content_hash);
       } else if(action==='download') {
@@ -181,6 +186,7 @@ small{color:#555}
         downloadedHash=r.content_hash;reviewed.disabled=false;reviewed.checked=false;
         setStatus('Document descarregat i verificat. Obre’l i revisa’l abans de confirmar la decisió.');
       } else if(action==='submit') {
+        if(resolveRequestId!==null)throw new Error('Hi ha una decisió pendent de reconciliar. No enviïs una altra prova.');
         const f=fileInput.files?.[0];
         if(!f || f.size<1 || f.size>2097152) throw new Error('Selecciona un document vàlid de màxim 2 MiB.');
         if(!submitRequestId)submitRequestId=crypto.randomUUID();
@@ -191,8 +197,13 @@ small{color:#555}
         reset();setStatus('Document rebut per custòdia. Estat '+r.storage_status+'. Cal tornar a consultar la prova abans de decidir.');
       } else if(action==='resolve') {
         if(!previewHash || previewUuid!==uuid.value.trim().toLowerCase() || downloadedHash!==previewHash || !reviewed.checked) throw new Error('Descarrega i revisa la versió actual abans de decidir.');
-        if(!resolveRequestId)resolveRequestId=crypto.randomUUID();
-        const r=await call({action:'resolve',request_id:resolveRequestId,content_hash:previewHash,decision:document.getElementById('decision').value});
+        const chosenDecision=document.getElementById('decision').value;
+        const intent=uuid.value.trim().toLowerCase()+'|'+previewHash+'|'+chosenDecision;
+        if(resolveRequestId!==null && resolveIntent!==intent) {
+          throw new Error('La decisió anterior requereix conciliació. No enviïs una decisió diferent.');
+        }
+        if(resolveRequestId===null){resolveRequestId=crypto.randomUUID();resolveIntent=intent;}
+        const r=await call({action:'resolve',request_id:resolveRequestId,content_hash:previewHash,decision:chosenDecision});
         setStatus('Decisió registrada: '+r.status+'. Projecció comercial: '+r.projection_status+'. No s\'ha habilitat cap cobrament.');
         reset();
       }
