@@ -45,6 +45,8 @@ final class ManualUncoveredInstallmentPreflightTest
             static function (array &$s, array &$r, array &$c, array &$i): void { $r['status'] = 'PENDING'; },
             static function (array &$s, array &$r, array &$c, array &$i): void { $r['method'] = 'REDSYS'; },
             static function (array &$s, array &$r, array &$c, array &$i): void { $r['reference'] = ''; },
+            static function (array &$s, array &$r, array &$c, array &$i): void { $r['movement_date'] = '2026-02-31'; },
+            static function (array &$s, array &$r, array &$c, array &$i): void { $i['payment']['bank'] = 'OTHER'; },
             static function (array &$s, array &$r, array &$c, array &$i): void { $r['amount'] = 40.0; },
             static function (array &$s, array &$r, array &$c, array &$i): void { $s['fiscal_classification'] = ''; },
             static function (array &$s, array &$r, array &$c, array &$i): void { $s['fiscal_timing'] = 'PREINVOICE_REQUIRED'; },
@@ -102,7 +104,7 @@ final class ManualUncoveredInstallmentPreflightTest
             'course_receipt_existing_allocations'=>[],
             'payment'=>[
                 'movement_type'=>'CHARGE','method'=>'TRANSFERENCIA','source_channel'=>'INTRANET',
-                'reference'=>$reference,'movement_date'=>'2026-10-17','idpag'=>15,
+                'reference'=>$reference,'bank'=>'BANC','movement_date'=>'2026-10-17','idpag'=>15,
                 'allocation_type'=>'INSTALLMENT_PAYMENT','idempotency_key'=>'PAYMENT|'.$key,
                 'amount'=>'40.00',
             ],
