@@ -375,12 +375,26 @@ final class CoursePaymentCommercialStager
 
     private function positiveInt(mixed $value, string $label): int
     {
+        // PHP silently saturates out-of-range decimal strings to PHP_INT_MAX.
+        // Two different source IDs could then compare equal and authorize an
+        // unrelated frozen payment. Normalize exact decimal digits *before*
+        // the integer conversion; preserve historical leading-zero strings.
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
         $normalized = trim((string) $value);
-        if ($normalized === '' || !ctype_digit($normalized) || (int) $normalized <= 0) {
+        if ($normalized === '' || !ctype_digit($normalized)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $digits = ltrim($normalized, '0');
+        $max = (string) PHP_INT_MAX;
+        if ($digits === ''
+            || strlen($digits) > strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)) {
             throw SifException::validation('Invalid ' . $label);
         }
 
-        return (int) $normalized;
+        return (int) $digits;
     }
 
     private function money(mixed $value, string $label): string
