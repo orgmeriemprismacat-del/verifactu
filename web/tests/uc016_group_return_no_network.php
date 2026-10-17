@@ -71,6 +71,21 @@ $throws(static fn () => PayGroupReturnContext::remember($conflict, 950),
     'missing SIF UUID cannot create return capability');
 $throws(static fn () => PayGroupReturnContext::resolve('missing'), 'invalid selector rejected');
 $throws(static fn () => PayGroupReturnContext::resolve(str_repeat('f', 32)), 'unknown selector rejected');
+// Older sessions produced before UUID binding must fail closed, not inherit a
+// new SIF attempt that happens to share DS_ORDER/IDPAG.
+if (!session_start()) throw new RuntimeException('Cannot reopen isolated PAY test session');
+$oldEntry = $_SESSION['group_return_v1'][$view] ?? null;
+if (!is_array($oldEntry)) throw new RuntimeException('Missing original test return entry');
+unset($_SESSION['group_return_v1'][$view]['uuid_intent']);
+session_write_close();
+$throws(static fn () => PayGroupReturnContext::resolve($view),
+    'legacy selector without immutable UUID rejected');
+if (!session_start()) throw new RuntimeException('Cannot restore isolated PAY test session');
+$_SESSION['group_return_v1'][$view] = $oldEntry;
+session_write_close();
+$assert(PayGroupReturnContext::resolve($view)['ds_order'] === '2026G001',
+    'restored immutable return identity accepted');
+
 
 unset($_COOKIE['PRISMA_PAY_GROUP_RETURN']);
 $throws(static fn () => PayGroupReturnContext::resolve($view), 'cookie absent rejects selector');
