@@ -350,6 +350,7 @@ try {
 				'COURSE_PROMOTION_REQUIRES_REPEATABLE_READ',
 				'COURSE_PROMOTION_COURSE_ENGINE_READ_FAILED',
 				'COURSE_PROMOTION_COURSE_REQUIRES_INNODB',
+				'COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY',
 			], true);
 			$unavailable = $promotionEngineUnready
 				|| !($priceError instanceof \RuntimeException)
