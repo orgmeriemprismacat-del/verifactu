@@ -282,3 +282,37 @@ La via de portal és Moodle viu + origen/ID estable + binding individual VERIFIE
 **Proves natives preparades, sense dades ni serveis**, després de disposar de checkout complet: `php -n intranet-alumne/tests/uc106_student_shell_mode_test.php`; `python3 intranet-alumne/tests/course_payment_canonical_layout_test.py`; `node web/tests/uc106_verified_binding_contract_test.cjs`; lints PHP corresponents i la suite UC106 ja versionada. **NO EXECUTAT/RESERVAT per la fase final autoritzada:** MySQL8/DDL/grants, procediment de verificació humana i vinculacions reals VERIFIED, HTTP/sessió Moodle física, modal Secretaria i SMTP, PAY/SIF/Redsys/AEAT, navegador i E2E. La proposta `PROP-UC106-IDENTITAT-2026-10-17-01` continua pendent d'aprovar el procediment; #996, #1019 i #1055 mantenen la propietat dels seus defectes. UC-115 continua PAUSADA.
 
 **Estats separats:** DEC-UC106 i RAT-TRES-VIES **ACORDADES**; codi d'identitat/sessió PAY i #1054 **INTEGRATS A MAIN**; HTTP 401/405/503 **IMPLEMENTAT EN BRANCA #1082**, proves estructurals **PASS**, proves natives noves **NO EXECUTADES**, entorns **NO VERIFICATS**, desplegament **NO AUTORITZAT**. UC106 global **PARCIAL / NO-GO**. No s'ha fet merge, FTP, DDL, dades, secrets, flags ni desplegament en aquest front.
+
+## UC-106/27 · Proves natives postmerge i dependències actualitzades (17/10/2026)
+
+**Tall canònic comprovat:** main eedccad53b4b5a67bbdd7dc786590c71ec746fcd. #1054 és MERGED (merge 144ca013190ee80222461b051d64a0a5ffa791b0); **#1055 és també MERGED** (merge ddb0ec986ef6454883b0a17df6dc211b146ba8b5). SUPERADA PER aquesta revisió l'afirmació històrica de l'annex 26 que #1055 encara era en branca. El preflight InnoDB UC107 pertany al seu front, ja integrat: no es duplica. #996 (guard documental UC116) i #1019 (estat CURS/Redsys UC063) continuen OPEN/DRAFT amb propietat separada.
+
+**Codi #1082 DRAFT:** 401 per principal Moodle rebutjat, 405 per mètode no GET abans del bootstrap i 503 per error de configuració/entorn, amb derivació a Secretaria i sense bucle de login; compatibilitat històrica PROD conservada. La candidata actual és un increment sobre main, sense restaurar original ni codi-drive, sense tocar cobraments, fiscalitat, alta acadèmica o migracions.
+
+### Proves executades en aquest tall, amb fitxers PHP reals
+
+S'han copiat byte a byte els dos fitxers canònics de la candidata i s'han verificat els hashes Git locals amb els blobs de GitHub:
+
+| Fitxer funcional | Blob Git exacte |
+| --- | --- |
+| intranet-alumne/meus-cursos.php | 6a4f1d75ba1f8bb90d51cf2627984c7fdd392050 |
+| intranet-alumne/inc/Uc106StudentShellAuth.php | 2011221a34cd53643c4a2478e5c535342dcf2477 |
+
+Amb PHP 8.4.24 CLI i dependències sintètiques a directoris temporals, sense connexions ni registres reals:
+
+| Test reproduïble, incorporat a #1082 | Execució local | Resultat |
+| --- | --- | --- |
+| intranet-alumne/tests/uc106_shell_auth_status_no_db.php (blob 7ece7fb4d8a61f55fe307ac25cb7a76bae18f746) | PHP -n executa el helper real contra un Moodle fictici: 200/401/503, mapatge 403/404/500 a 503, compatibilitat booleana, private root, symlink públic i dependència absent | **25/25 PASS** |
+| intranet-alumne/tests/uc106_shell_http_native_test.py (blob 9b050eb7fd19afd4635499e0a636e141cfccedbd) | Python executa subprocessos **PHP reals** sobre la pàgina exacta: DEV/TEST/PRE, PROD i mode llegat, GET, POST/PUT/DELETE/HEAD/PATCH, 401/405/503, bloqueig del bootstrap, origen del JS i flag UC107 | **134/134 PASS** |
+
+**TOTAL OFFLINE 159/159 PASS; 0 FAIL.** Es distingeixen 25 assertions executades directament en PHP i 134 assertions Python sobre sortides de subprocessos PHP. Lint PHP dels dos fitxers funcionals i del nou test PHP: PASS; compilació Python del nou runner: PASS. Els dos tests nous, amb hashes idèntics als executats, queden versionats; el workflow UC106 inclou les seves invocacions i conserva les proves anteriors.
+
+**SUPERADA PARCIALMENT** la frase dels annexos 25–26 «proves PHP nadiues no executades»: ara hi ha proves natives sobre aquest perímetre concret. No es traslladen els 230 PASS d'un HEAD anterior com si fossin d'aquest. L'execució nativa del runner integral històric de paritat, la suite completa Node i les proves de serveis reals continuen NO EXECUTADES. Els workflows GitHub que fallen amb steps=[] no acrediten cap pas, de manera que no es declara CI verda.
+
+[Evidència JSON amb SHA i sortides](../../05-proves-i-evidencies/UC-106/2026-10-17-shell-http-native-159-pass.json).
+
+### Límits per donar la UC per acabada
+
+El contracte funcional manté matrícula acadèmica i IDPAG persistents després d'abandonar el checkout, sense reserva automàtica de plaça (UC115 pausada). Accés al pagament de la matrícula original per correu, Secretaria autoritzada o portal Moodle amb vinculació individual VERIFIED, sense mapatge per DNI/username/email. Falta validar/aprovar el procediment humà de la proposta PROP-UC106-IDENTITAT-2026-10-17-01; el DDL de vinculació està preparat però no aplicat, ni es coneixen els grants i les dades reals verificades. Resten validació Moodle i WEB MySQL, sessions/HTTP, navegació, SMTP, PAY/SIF, Redsys/AEAT, concurrència i E2E, respectant proves finals UC107 ajornades.
+
+**Estat separat:** implementació i regressions d'aquest increment #1082 PUBLICADES EN BRANCA, no integrades; #1054 i #1055 INTEGRADES A MAIN; proves offline específiques PASS, entorns i desplegament NO EXECUTATS. UC-106 global PARCIAL / NO-GO operatiu. No s'ha fet merge, FTP, DDL, secrets, flags, dades ni desplegament.
