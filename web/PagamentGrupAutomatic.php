@@ -42,18 +42,47 @@ class PagamentGrupAutomatic {
       $connexio4 = new ConnexioBBDDSTMT();
       $connexio4->connectarBD();
 
+      // A stable representative row and exact whole-group sums. Do not mix
+      // arbitrary non-aggregated course/person columns with GROUP BY IDPAG:
+      // ONLY_FULL_GROUP_BY rejects that legacy query and permissive MySQL
+      // selects an arbitrary participant. The SIF/PAY scope remains authoritative.
       $cnsGroup = "SELECT i.ANY, i.MES, i.CURS, c.NOM_CURS, c.HORES, c.DATAI, c.DATAF,
-      i.A_PAGAR, SUM(i.PAGAMENT), rg.CORREU, i.DNI, SUM(A_PAGAR) AS total, c.CURS_ESCOLAR,
-      c.FISS, c.GTAF, c.DATA_RESOL, c.ESTAT
-      FROM inscripcions as i INNER JOIN curs as c
-      ON i.ANY = c.ANY and i.MES = c.MES and i.CURS = c.CURS
-      INNER JOIN respGrups AS rg ON i.IDPAG = rg.IDPAG
-      WHERE rg.IDPAG = ? AND TIPUS_INSC = 'G' AND (`INSC CURS` = '0' OR `INSC CURS` = '1' OR `INSC CURS`='M')
-      AND GTAF IS NOT NULL AND GTAF!='' GROUP BY rg.IDPAG";
+         i.A_PAGAR,
+         (SELECT COALESCE(SUM(p.PAGAMENT), 0) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='G'
+               AND p.`INSC CURS` IN ('0','1','M')) AS group_paid,
+         rg.CORREU, i.DNI,
+         (SELECT SUM(p.A_PAGAR) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='G'
+               AND p.`INSC CURS` IN ('0','1','M')) AS group_due,
+         c.CURS_ESCOLAR, c.FISS, c.GTAF, c.DATA_RESOL, c.ESTAT
+         FROM inscripcions i
+         INNER JOIN curs c ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS
+         INNER JOIN respGrups rg ON i.IDPAG=rg.IDPAG
+         WHERE i.IDPAG=? AND i.TIPUS_INSC='G'
+           AND i.`INSC CURS` IN ('0','1','M')
+           AND c.GTAF IS NOT NULL AND c.GTAF<>''
+           AND (SELECT COUNT(*) FROM respGrups r2 WHERE r2.IDPAG=i.IDPAG)=1
+         ORDER BY i.ID ASC LIMIT 1";
 
-      $cnsInscPack = "SELECT SUM(i.A_PAGAR), SUM(i.PAGAMENT), i.CORREU, i.DNI, i.OBSERVACIONS, FRACCIONAT
-         FROM inscripcions AS i WHERE IDPAG = ? AND TIPUS_INSC = 'P' AND
-         (`INSC CURS` = '0' OR `INSC CURS` = '1' OR `INSC CURS`='M') GROUP BY IDPAG";
+      // A deterministic PACK representative with full active-member totals.
+      // Selecting DNI/OBSERVACIONS beside SUM() with GROUP BY IDPAG was
+      // nondeterministic and invalid with ONLY_FULL_GROUP_BY.
+      $cnsInscPack = "SELECT
+         (SELECT SUM(p.A_PAGAR) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
+               AND p.`INSC CURS` IN ('0','1','M')) AS pack_due,
+         (SELECT COALESCE(SUM(p.PAGAMENT),0) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
+               AND p.`INSC CURS` IN ('0','1','M')) AS pack_paid,
+         i.CORREU, i.DNI, i.OBSERVACIONS,
+         (SELECT MAX(p.FRACCIONAT) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
+               AND p.`INSC CURS` IN ('0','1','M')) AS pack_fractioned
+         FROM inscripcions i
+         WHERE i.IDPAG=? AND i.TIPUS_INSC='P'
+           AND i.`INSC CURS` IN ('0','1','M')
+         ORDER BY i.ID ASC LIMIT 1";
 
       $cnsInscripcionsPack = "SELECT ANY, MES, CURS
       FROM inscripcions AS i WHERE IDPAG = ? AND TIPUS_INSC = 'P' AND
