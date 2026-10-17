@@ -39,8 +39,10 @@ final class CourseTemporalStackedClaimTicket
      */
     public static function assertBeforeReservation(mysqli $db): void
     {
-        if (!class_exists('CourseRegistrationPromotionGuard', false)
-            || !is_callable(['CourseRegistrationPromotionGuard', 'assertTransactionalTables'])
+        // The old main/UC020c copy of CourseRegistrationPromotionGuard lacks
+        // row-fingerprint CAS. A method named claimUnique is NOT sufficient.
+        self::assertFingerprintCasOwnerLoaded();
+        if (!is_callable(['CourseRegistrationPromotionGuard', 'assertTransactionalTables'])
             || !class_exists('CourseTemporalPromotionEnrollment', false)
             || !class_exists('CourseTemporalStackedSnapshotEnrollment', false)
             || !is_callable(['CourseTemporalPromotionEnrollment', 'assertAvailable'])
@@ -62,6 +64,9 @@ final class CourseTemporalStackedClaimTicket
         mysqli $db, array $validatedUniquePromotion, array $temporalProof,
         string $confirmedFinalNet
     ): self {
+        // Fail closed even if a caller skipped assertBeforeReservation().
+        // No backwards-compatible fallback to main's legacy claimUnique.
+        self::assertFingerprintCasOwnerLoaded();
         $candidate = CourseTemporalClaimedCouponQuote::fromValidatedUnique(
             $validatedUniquePromotion, $temporalProof
         );
@@ -71,10 +76,8 @@ final class CourseTemporalStackedClaimTicket
             throw new RuntimeException('COURSE_STACKED_PRICE_RECONFIRM');
         }
         // Explicit dependency on the UC020d owner, NEVER a replacement CAS.
-        if (!class_exists('CourseRegistrationPromotionGuard', false)
-            || !is_callable(['CourseRegistrationPromotionGuard', 'claimUnique'])) {
-            throw new RuntimeException('COURSE_STACKED_CLAIM_OWNER_NOT_LOADED');
-        }
+        // The mandatory owner contract was checked before quote validation.
+        // This call stays in the outer UC107 transaction and is the only CAS.
         // An exception means there is no ticket; the outer UC107 must roll
         // back the transaction and report a controlled reconfirmation/error.
         CourseRegistrationPromotionGuard::claimUnique($db, $validatedUniquePromotion);
@@ -127,6 +130,23 @@ final class CourseTemporalStackedClaimTicket
     {
         if (!$this->pairWritten) {
             throw new RuntimeException('COURSE_STACKED_PAIR_NOT_WRITTEN');
+        }
+    }
+
+    /**
+     * Require the UC020d CAS-capable owner before any coupon consumption.
+     * The legacy guard in main/#978 has claimUnique() but not the fingerprint
+     * comparer nor the strict ACUM contract. This is a CODE-version gate,
+     * not a substitute for the owner's SELECT FOR UPDATE / UPDATE ... USED=1.
+     */
+    private static function assertFingerprintCasOwnerLoaded(): void
+    {
+        if (!class_exists('CourseRegistrationPromotionGuard', false)
+            || !is_callable(['CourseRegistrationPromotionGuard', 'claimUnique'])
+            || !is_callable(['CourseRegistrationPromotionGuard', 'singleCodeAccumulation'])
+            || !class_exists('CoursePromotionClaimFingerprint', false)
+            || !is_callable(['CoursePromotionClaimFingerprint', 'matches'])) {
+            throw new RuntimeException('COURSE_STACKED_FINGERPRINT_CAS_OWNER_REQUIRED');
         }
     }
 
