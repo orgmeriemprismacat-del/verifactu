@@ -13,7 +13,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\AeatReconciliationRecordGuard;
 
-$invoice = '11111111-2222-4333-8444-555555555555';
+$invoice = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
 $queue = ['ID' => '0007', 'UUID_FACTURA' => $invoice];
 $attempt = ['FISCAL_QUEUE_ID' => 7, 'FACTURA_REGISTRE_ID' => '042'];
 $payload = ['fiscal_order' => 3];
