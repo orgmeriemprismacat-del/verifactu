@@ -42,8 +42,11 @@ final class PayGroupReturnContext
     {
         self::assertSameOriginPost();
         $order = $intent['ds_order'] ?? null;
+        $intentUuid = $intent['uuid_intent'] ?? null;
         if ($idpag <= 0 || !is_string($order)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($intentUuid)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $intentUuid) !== 1
             || !in_array($intent['idpag'] ?? null, [$idpag, (string) $idpag], true)
             || ($intent['source_type'] ?? null) !== 'GRUP'
             || ($intent['currency'] ?? null) !== 'EUR'
@@ -64,9 +67,11 @@ final class PayGroupReturnContext
                 }
                 if (($entry['ds_order'] ?? null) === $order
                     && ($entry['idpag'] ?? null) === $idpag
+                    && ($entry['uuid_intent'] ?? null) === strtolower($intentUuid)
                     && ($entry['source_id'] ?? null) === $intent['source_id']
-                    && ($entry['origin'] ?? null) === PrismaPayUrls::base()) {
-                    return (string) $view; // Exact same attempt, no renewal.
+                    && ($entry['origin'] ?? null) === PrismaPayUrls::base()
+                    && is_string($view) && preg_match('/^[a-f0-9]{32}$/D', $view) === 1) {
+                    return $view; // Same UUID-bound attempt, never renew its TTL.
                 }
             }
             if (count($entries) >= self::LIMIT) {
@@ -75,6 +80,7 @@ final class PayGroupReturnContext
             $view = bin2hex(random_bytes(16));
             $entries[$view] = [
                 'ds_order' => $order, 'idpag' => $idpag,
+                'uuid_intent' => strtolower($intentUuid),
                 'source_id' => $intent['source_id'],
                 'origin' => PrismaPayUrls::base(),
                 'expires_at' => $now + self::TTL,
@@ -105,6 +111,10 @@ final class PayGroupReturnContext
             || !is_string($entry['ds_order'] ?? null)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $entry['ds_order']) !== 1
             || !is_int($entry['idpag'] ?? null) || $entry['idpag'] < 1
+            // An old session without the immutable SIF intent UUID cannot
+            // authorize a fresh status lookup for a different bank attempt.
+            || !is_string($entry['uuid_intent'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $entry['uuid_intent']) !== 1
             || ($entry['source_id'] ?? null) === null) {
             throw new RuntimeException('GROUP_RETURN_CONTEXT_UNAVAILABLE', 410);
         }
