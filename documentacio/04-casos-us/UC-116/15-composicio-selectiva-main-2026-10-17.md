@@ -1,0 +1,55 @@
+# UC-116 · Composició selectiva sobre main i límits de GO (17/10/2026)
+
+**Tipus:** auditoria de codi + consolidació de candidat, NO autorització operativa.  
+**Baseline fixa:** `main@8d903b28153c158827b72cdb220baea7fa833452` (17/10/2026).  
+**Branca:** `integration/uc116-canonical-selective-20261017`. **Cap merge a main.**  
+**Scope:** justificants de descompte documental 5–8 per CURS normal, relació UC107 V2, custòdia privada, decisió de Secretaria, oferta posterior, avisos, retenció i barreres de pagament. Altres UC només com a dependències.
+
+## Fonts i decisions
+
+Abans dels canvis: `AGENTS.md`, registre/protocol `DEC-GOV-2026-10-11-01`, README dels canals, [fitxa històrica UC-116 v2.2](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-116.md), dossiers 02–14 i PR #950/#958/#972/#996/#1029/#1035/#1049/#1062/#1066/#1074/#1075/#1086/#1090. **No es ratifiquen aquí** de nou les decisions històriques DEC116-01…05; cal conciliació amb el registre canònic. Es preserven Secretaria manual, autorització per expedient i acció, no cobrar pendent, mateixa matrícula i oferta AP/ordinària després de denegació. **PENDENT DE DECISIÓ:** prova mínima per tipus 5–8, permisos exactes de Gestió/Facturació, retenció final de mes/excepcions i autorització de reemissió d'accés UC116 en tots els entorns.
+
+## Procedència i promoció (no fer copy-all)
+
+| Font | Destí/estat en aquesta candidata | Límit |
+|---|---|---|
+| #958 (HEAD `dd43d489`) | `DiscountEvidencePrivateStorage`, `SubmissionService` i runners; **promocionats selectivament** via l'últim arbre apilat #1086 | No assumeix que hi ha root privat creat ni permís de filesystem |
+| #972 (`841bcd9b`) | API manage HMAC, grants, lectura, decisió, purga i migració SIF; **promocionats** | DDL no executat; purge dry-run i holds |
+| #1029 (`41087f35`) | inspector d'orfes/versions i CLI read-only **promocionats separadament** | No és un reparador i no esborra bytes |
+| #1049 (`fcf21879`) | **únic productor escollit** `enrollment.php`/WEB `uc116-submeter-justificant.php` i projector comercial **promocionats** | Sense API paral·lela `provision.php` de #1035 |
+| #1074 (`91e232d0`) | policy d'oferta denegada **promocionada** | Projecció no equival a acceptació ni cobrament |
+| #1075 (`b1f08b88`) | **única superfície escollida de Secretaria** `intranet/uc116-justificants.php`, API i HMAC, grants, avisos i acceptació WEB **promocionats** | Sense duplicar la UI i endpoint de #1062 ni executor paral·lel d'acceptació #1066 |
+| #1086 (`fe53bda7`) | recuperació V2 auditada i policy/lector de procedència de checkout **promocionats** | El lector de checkout no està connectat al propietari #996, NO-GO |
+| #950 (`30c73183`) | stubbing 503 upload públic, `.htaccess`, JS **reconstruït des de main V2** i tests, sense regressió GET legacy | No restaura SMTP/nom de fitxer ni canvia la font original |
+| #1090 (`5344300c`) | barrera estàtica WEB/INTRANET i 18 fixtures **promocionades** | No és test d'HTTP/browser |
+| `main` de partida | `web/inc/JasomNovicePaymentGate.php` blob `8375e7e815315ef9458c09de512f4141af242c64`; `sif/src/Service/RedsysCoursePaymentIntentService.php` blob `debecacd26c09614a96fe161a466c3406722da5b`; **preservats intactes** | Barren `VALID_DESC!=1` per 5–8, però NO acrediten per si sols la procedència de l'aprovació |
+
+**SUPERADA PER aquesta composició**, només com a **estat del candidat**, la qualificació antiga «productor, pantalla Secretaria o servei de custòdia encara no desenvolupats» dels dossiers previs. Aquests fitxers ara són presents a la branca de composició; **no** passen a `main` ni es consideren provats en el hosting. La documentació 02–14 i els logs originals es conserven com a històric amb el seu tall. No es copien `original/`, `codi-drive/`, dades personals, credencials ni cap mutació fiscal antiga.
+
+## Recorregut compost, errors i recuperació
+
+1. **WEB CURS**: l'alta segueix el `POST ajax/enviarInscripcio.php` i `uc107-request.js` amb `requestToken` original; només V2 `uc107v2.*` autèntic pot continuar. Descomptes 5–8 necessiten fitxer i client privat disponibles **abans** de l'alta. No s'obre un upload buit per altres tipus ni per taller. Retorn `/confirmacio/#...`, no bearer en query o path.
+2. **WEB→PAY/SIF**: després de matrícula COMMITTED, `web/ajax/uc116-submeter-justificant.php` valida mateix origen, token+requestToken, hash de rebut, mateixa ID_INSC/IDPAG, categoria/estat/absència de pagament i fitxer PDF/JPEG/PNG de fins a 2MiB. El client HMAC TLS mateix entorn sol·licita `create_pending` a `/api/discount-evidence/enrollment.php` i `submit` a `manage.php`. Storage privat en estat READY amb hash real i idempotència. Un timeout/ACK ambigu no es converteix en «prova rebuda»; el navegador no redirigeix i ha de conservar la mateixa capacitat/sol·licitud per reintent o requerir Secretaria.
+3. **Secretaria**: `intranet/uc116-justificants.php` i API pròpia demanen sessió, CSRF, rol explícit **i grant per cas/acció**; descàrrega sense URL pública i hash/MIME/mida verificats. Decisió APPROVED/REJECTED manual auditada genera work durable REVIEW/PENDING_PROJECTION; no escriu `VALID_DESC` directament ni factura.
+4. **Projecció**: CLI `project-discount-evidence.php` dry-run per defecte; la policy revalida SIF/WEB i efectes econòmics. APPROVED aplica només estat comercial vàlid, REJECTED crea oferta AP/ordinària immutable `AWAITING_RECONFIRMATION` sense habilitar automàticament cobrament. Crash després de WEB i abans d'ACK SIF exigeix mateix journal i replay idempotent.
+5. **Reconfirmació denegada**: acceptació WEB necessita coincidència UC107 V2+requestToken original, o reemissió **auditada UC107** en DEV/PRE amb flags separats i TTL 60–900 s; mateix ID_INSC/IDPAG, SIF checkpoint signat, preu actual i transacció InnoDB. No crea matrícula ni càrrec, i no accepta un simple ID ni un token V2 no auditat.
+6. **Comunicació i custòdia final**: outbox de missatges genèrics després de la projecció, sense document ni causa sensible; reintents de SENDING ambigu **no** automàtics. Purga física amb journal durable, comprovació de holds i dry-run; retenció final de mes encara bloquejada sense decisió.
+7. **Pagament**: el guard WEB/SIF ja existent impedeix pagar 5–8 amb VALID_DESC no aprovat. **Defecte pendent crític**: `DiscountEvidenceCheckoutProvenanceReader` nou és codi executable però **NO és invocat** per `RedsysCoursePaymentIntentService`. En particular, després de convertir una denegació en TIPUS 0/1, no es pot deduir acreditació documental només de `VALID_DESC=1`. Integració d'aquest lector sota locks/ordre del checkout és responsabilitat #996, no implementar una segona via fiscal aquí.
+
+## Barreres estàtiques executades en aquesta sessió
+
+- **PASS de contracte WEB/INTRANET**: `check-uc116-channel-cutover.cjs` sobre les **12 fonts exactes** de GitHub: `ok=true`, 0 errors. Execució de la funció pura en V8 amb lectures de GitHub, no invocació del CLI Node ni prova d'entorn.
+- **PASS estàtic de dependències PAY**: 35/35 rutes requerides pel `Uc116ReleaseManifestGuard` presents a la branca de composició.
+- **FAIL de preparació de release**: manifest original `sif/config/pay-domain-deployment.json` blob `ec313701ccb289f3f2db05cade8525830b56fbe8` declara 908 `sifFiles` i **no inclou cap de les 35 rutes**. Manifest propietat #1060; no se sobreescriu aquí.
+- **FAIL de wiring de pagament**: `RedsysCoursePaymentIntentService` no invoca `DiscountEvidenceCheckoutProvenanceReader`. Nou inspector read-only `sif/scripts/inspect-uc116-checkout-wiring.cjs` i 8 proves sintètiques per impedir fals GO; coordinat amb #996.
+- **NO EXECUTAT en aquesta composició**: runners PHP complets, PDO/MySQL/ACID, proves unitàries amb el repo complet local, HTTP-HMAC real, cookies/CSRF/navegador, callbacks Redsys, SMTP, copies/backup/retenció i E2E DEV/PRE/PROD. Els PASS locals anteriors de PRs separades no es transfereixen automàticament a aquest SHA. GitHub Actions no és evidència PASS (jobs sense passos i logs indisponibles en revisions anteriors).
+
+## Configuració i dades per a una fase posterior expressament autoritzada
+
+- WEB: esquema amb `uc107_enrollment_receipt`, `uc107_confirmation_reissue_audit`, `discount_documentary_projection`, `discount_documentary_acceptance`, totes InnoDB i amb contracte de columnes/FKs contrastat; DDL WEB 000116/000117 **no aplicats aquí**.
+- PAY/SIF: `discount_validation`, `discount_evidence`, work, grants i holds; migració SIF 000116 **no aplicada**; root privat fora DocumentRoot, MIME/hash, cap URL pública, còpies legades restringides. Verificar connexió WEB de lectura i escriptor segregats segons l'operació, sense credencials al Git.
+- Secrets HMAC/actors/roles, `SIF_ENV`, flags UC116 (upload, projector, Secretaria, avisos, reemissió i purga) **OFF** fins a autorització; grants amb caducitat i scope, no per simple rol.
+- Release: #1060 ha de coordinar 35 paths PAY, amb 12 paths mínims WEB/INTRANET i flux UC107 V2; #996 ha de connectar la procedència SIF al propietari del checkout.
+- E2E finals: pendent→no cobrar; upload fallit/replay/canvi de fitxer; aprovació→projecció→cobrament vàlid; denegació→AP si elegible/ordinària→acceptació privada→cobrament; tancament de sessió, reemissió V2, CSRF, doble decisió, bytes manipulats, orfes, reintents de SMTP i retenció real. Cap d'aquestes proves s'afirma superada en hosting.
+
+**RESULTAT:** composició del codi en branca i documentació; **UC-116 NO ACABADA**, sense main, sense deploy, sense DDL, sense activació de flags, sense grants, sense correu i sense esborrar dades.
