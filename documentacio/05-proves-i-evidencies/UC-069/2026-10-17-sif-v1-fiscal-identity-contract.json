@@ -1,0 +1,89 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-17",
+  "owner_pr": 1067,
+  "status": "FIX_IMPLEMENTED_IN_DRAFT_CANDIDATE_NO_GO",
+  "main_baseline": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "bug": "SIF UC004-V1 preview accepted explicit billing_country, billing_id_type and billing_id_country although only UC004-V2 can transport an explicit fiscal recipient identity; no invoice issuance was possible in V1.",
+  "files": {
+    "validator": {
+      "path": "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+      "before": "bf1823e4205f8900d11cb9afe017b7f24e8b2436",
+      "after": "396b391e39fa82984986ee615c519d1cbc9733b1",
+      "commit": "909b94bb415a72dd8e33f356b01f1d5a9fc3d987"
+    },
+    "runner": {
+      "path": "sif/tests/run-uc069-v1-v2-declarations-no-db.php",
+      "sha": "e0a9c69a0c635286c81871ef4659e6a30cf3ffa8",
+      "commit": "0abcdce31674a4ff7aa91373460b91cb55c303ca"
+    },
+    "unit": {
+      "path": "sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php",
+      "sha": "1e5adcef322f95f87b33e573c0b11b964c5a63f3"
+    },
+    "workflow": {
+      "path": ".github/workflows/uc069-v2-atomic-integrated.yml",
+      "sha": "7262b82fd98e240b80635e25944f682d59a0d624"
+    },
+    "paired_runner": {
+      "path": "sif/tests/run-uc069-v1-proxy-to-sif-no-db.php",
+      "sha": "27586c4c490c02ee83d92ede10bf29085b365d70",
+      "commit": "acadb60eada7a2d85304910c2c0a66c2ba6d741d"
+    }
+  },
+  "local_test": {
+    "runtime": "PHP 8.4.24 -n",
+    "command": "php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php",
+    "input": "Exact GitHub production validator, recipient/province normalizers, SifException and standalone runner; all source blob hashes validated by git hash-object",
+    "tests": 12,
+    "baseline": {
+      "pass": 8,
+      "fail": 4,
+      "exit_code": 1
+    },
+    "patched": {
+      "pass": 12,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "protected_controls": [
+      "V1 consultative preview with no fiscal fields remains",
+      "V1 province-only consultative preview remains",
+      "V1 explicit country/type/document-country/document denied",
+      "V1 confirm remains impossible",
+      "V2 signed fiscal recipient and confirm remain"
+    ],
+    "lint": {
+      "validator": "PASS",
+      "runner": "PASS"
+    },
+    "dependencies": {
+      "recipient_input_sha": "2bed651071642983cbf3b33d5d26fd29eb814a6e",
+      "province_input_sha": "9980a7dd7e15931ae999e6cad2f5d572d5611483",
+      "exception_sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    "proxy_to_sif": {
+      "runtime": "PHP 8.4.24 -n",
+      "command": "php -n sif/tests/run-uc069-v1-proxy-to-sif-no-db.php",
+      "passed": 12,
+      "failed": 0,
+      "exit_code": 0,
+      "mode": "Actual INTRANET request validator+dispatcher, actual SIF HTTP validator+recipient+province classes; a recording V1 client test double, no HMAC/session/DB",
+      "source_blobs": {
+        "intranet/SifUc004IssueCommand.php": "51090ba91cdae8ccfaeeffc2a5f7226332d7c6e6",
+        "intranet/SifUc004IssueRequestValidator.php": "4f93735e920fb31bfebbeb80e0a78bf7a5969ce3",
+        "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php": "396b391e39fa82984986ee615c519d1cbc9733b1",
+        "sif/tests/run-uc069-v1-proxy-to-sif-no-db.php": "27586c4c490c02ee83d92ede10bf29085b365d70"
+      },
+      "lint": "PASS"
+    }
+  },
+  "limits": [
+    "Not entire PHP/Node checkout test suite",
+    "No HTTP HMAC/TLS/CSRF or live authentication",
+    "No MySQL replay/locks, AEAT/PDF/SMTP/Redsys",
+    "No merge/deployment/migrations/flags activated",
+    "Two suites contain overlapping functional assertions; do not claim 24 distinct end-to-end workflows."
+  ],
+  "governance": "Existing DEC-UC069-CONFIRM-2026-10-16-01; V1 preview only, V2 frozen acceptance and explicit recipient."
+}

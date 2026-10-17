@@ -1,0 +1,762 @@
+{
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "candidate_parent": "a428a0ba8a3e5f80c48869791b2dfed68bb4225b",
+  "source_blobs": [
+    {
+      "local": "baseline/original/intranet/ajax/alumnes/generaFacturaElectronica_Factures.php",
+      "git_blob": "350ab3d75e2e81d22ee228fb47c5b44b65783d77"
+    },
+    {
+      "local": "baseline/original/intranet/js/alumnes-genera-factura-abans-pagar.js",
+      "git_blob": "7ed2f0a013c0e42c566a1a650bbfed4c77e866e0"
+    },
+    {
+      "local": "baseline/documentacio-pendent-validacio/06-fitxes-funcionals/uc-069.md",
+      "git_blob": "e7dc1169b4f0fdf4f2e8984451bcccd4a6e07d8a"
+    },
+    {
+      "local": "baseline/documentacio-pendent-validacio/07-uml-integrat/uc-069-confirmar-congelar-dades-fiscals.md",
+      "git_blob": "bd699c2cbbe0fe0f890238915a2caf048bf8cedf"
+    },
+    {
+      "local": "baseline/00-control/01-governanca/registre-decisions.md",
+      "git_blob": "3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904"
+    },
+    {
+      "local": "baseline/intranet/alumnes-genera-factura-abans-pagar.php",
+      "git_blob": "7dc0c10d71a42a4614e7d7112360ac4e05b73ada"
+    },
+    {
+      "local": "candidate/00-control/01-governanca/DEC-UC069-CONFIRM-2026-10-16-01.md",
+      "git_blob": "4a53c8d32e3cf3cdca5b146b22d9aa8f286ebdbb"
+    },
+    {
+      "local": "candidate/00-control/01-governanca/registre-decisions.md",
+      "git_blob": "9877d2cb2d20c2712009b2d421407b2f37eacc64"
+    },
+    {
+      "local": "baseline/intranet/tests/test-uc004-issue-request-validator.php",
+      "git_blob": "6a5a4afd25895ebe7e35646da8c4122b594952b7"
+    },
+    {
+      "local": "baseline/intranet/SifUc004IssueRequestValidator.php",
+      "git_blob": "b728e490676c665c3f678bb856a8f605ed685778"
+    },
+    {
+      "local": "baseline/intranet/SifInternalApiClient.php",
+      "git_blob": "fbca76559595e4649167b1caaa06c81fd45c4cb5"
+    },
+    {
+      "local": "baseline/intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+      "git_blob": "e68b876180456466fe96e76fa7bbcd866f3477d6"
+    },
+    {
+      "local": "baseline/intranet/js/alumnes-genera-factura-abans-pagar.js",
+      "git_blob": "6cafed39bb47bfde319590709889b6d8a6bb5252"
+    },
+    {
+      "local": "baseline/intranet/README.md",
+      "git_blob": "12bbe5f7e0e331f01df9b2b06a12cba2bd958a9d"
+    },
+    {
+      "local": "baseline/codi-drive/intranet-actual/alumnes-genera-factura-abans-pagar.php",
+      "git_blob": "e3cc579fab0baaa30196362c03fa769c3b404320"
+    },
+    {
+      "local": "candidate/documentacio/05-proves-i-evidencies/UC-069/2026-10-16-confirmacio-fiscal-no-db.json",
+      "git_blob": "0cd9baf5c4b076413410d543bf1841fc492377ed"
+    },
+    {
+      "local": "candidate/documentacio/05-proves-i-evidencies/UC-069/2026-10-16-preview-concurrency-static.json",
+      "git_blob": "aea3fa5bc4d5132eb729c6ce66f53f7689a7caba"
+    },
+    {
+      "local": "candidate/documentacio/05-proves-i-evidencies/UC-069/2026-10-16-provincia-confirmada-66-pass.json",
+      "git_blob": "b1ef7cc1e92185cda0893deae1e68f065d35fb80"
+    },
+    {
+      "local": "candidate/documentacio/04-casos-us/UC-069/02-provincia-confirmada-i-procedencia-2026-10-16.md",
+      "git_blob": "4a737d4069290f08a96bbadfd572282275cbfb10"
+    },
+    {
+      "local": "baseline/codi-drive/intranet-actual/js/alumnes-genera-factura-abans-pagar.js",
+      "git_blob": "b801e84a6629e676c3d324e3f38c147182fba266"
+    },
+    {
+      "local": "candidate/documentacio/04-casos-us/UC-069/README.md",
+      "git_blob": "cdbe8cda96d37b9d652514d9bcad98f52cd8ac31"
+    },
+    {
+      "local": "candidate/documentacio/04-casos-us/UC-069/00-auditoria-confirmacio-fiscal-2026-10-16.md",
+      "git_blob": "ea1f1ad6a3ceeae68f51c3bff3ff4e0cf2c6b3e0"
+    },
+    {
+      "local": "candidate/documentacio/04-casos-us/UC-069/01-implementacio-confirmacio-uc004-2026-10-16.md",
+      "git_blob": "42dbaa684dd21d177b40d9176ce3f36fc098ac41"
+    },
+    {
+      "local": "baseline/codi-drive/intranet-actual/ajax/alumnes/sifFacturaAbansPagar.php",
+      "git_blob": "11bd88665214e41d3aa16d03608e12311fe7c60c"
+    },
+    {
+      "local": "baseline/sif/public/api/factures/before-payment.php",
+      "git_blob": "2019375a683b32c3fb1d02908fd378e45c5cf046"
+    },
+    {
+      "local": "baseline/sif/src/Exception/SifException.php",
+      "git_blob": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "local": "baseline/sif/src/Service/InvoiceService.php",
+      "git_blob": "c3fa418373b14752b1ad90b1e86c2776dfcd6127"
+    },
+    {
+      "local": "baseline/sif/src/Service/GiftBillingConfirmationPolicy.php",
+      "git_blob": "2aa8ed63877c8d355dd9ed0537ac7289833ef8ba"
+    },
+    {
+      "local": "baseline/sif/src/Service/RedsysPackPaymentIntentService.php",
+      "git_blob": "fd3acea2b09ab81a5836b5e419685b688381cb32"
+    },
+    {
+      "local": "baseline/sif/src/Service/RedsysGiftPaymentIntentService.php",
+      "git_blob": "92e5db79379bc1079f06e434621b00c24b7ae73e"
+    },
+    {
+      "local": "baseline/sif/src/Service/InvoiceBeforePaymentCommandService.php",
+      "git_blob": "169200baf8696d51069f5a38fe94477bea92450a"
+    },
+    {
+      "local": "baseline/sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "git_blob": "30e1145dc096758e534c42cfd90e0501403f7e94"
+    },
+    {
+      "local": "baseline/sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php",
+      "git_blob": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3"
+    },
+    {
+      "local": "baseline/sif/src/Service/GroupBillingConfirmationPolicy.php",
+      "git_blob": "4f72bc340213c59d8e30752d934011b76a203d53"
+    },
+    {
+      "local": "baseline/sif/src/Service/InvoicePayloadValidator.php",
+      "git_blob": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be"
+    },
+    {
+      "local": "baseline/sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "git_blob": "7ef1d6981e13538cda6d0d3dc17e71651f53e373"
+    },
+    {
+      "local": "baseline/sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+      "git_blob": "495213a94194579020a74f6b7855f70899962ae4"
+    },
+    {
+      "local": "baseline/sif/src/Service/RedsysPaymentIntentService.php",
+      "git_blob": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a"
+    },
+    {
+      "local": "baseline/sif/src/Service/InvoiceBeforePaymentService.php",
+      "git_blob": "86d8dc45f51107e0d69893a00747ce3711907bad"
+    },
+    {
+      "local": "baseline/sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php",
+      "git_blob": "98446f661b394bd540aea54cb3a70f63ffd6ce2a"
+    },
+    {
+      "local": "baseline/sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php",
+      "git_blob": "71653a0c2261dace1e285905303c1d0b1c47f2b5"
+    },
+    {
+      "local": "baseline/sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php",
+      "git_blob": "35b808f24dcd74948a10af263a43fa040633e739"
+    },
+    {
+      "local": "baseline/sif/src/Service/PackBillingConfirmationPolicy.php",
+      "git_blob": "6dafe6755e24ff038c8bc0b8918f0033c7c91978"
+    },
+    {
+      "local": "baseline/sif/src/Service/PayloadIdempotencyValidator.php",
+      "git_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109"
+    },
+    {
+      "local": "baseline/sif/src/Repository/SifAuditEventRepository.php",
+      "git_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2"
+    },
+    {
+      "local": "baseline/sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php",
+      "git_blob": "2a7f3bf6bc0ddd33c40f9ed0ecfc52861f63c937"
+    },
+    {
+      "local": "baseline/sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "git_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9"
+    },
+    {
+      "local": "baseline/sif/README.md",
+      "git_blob": "86847e678a5d08b7f38179a020994cedd8f721e4"
+    },
+    {
+      "local": "baseline/sif/src/Domain/UuidGenerator.php",
+      "git_blob": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    {
+      "local": "candidate/intranet/README.md",
+      "git_blob": "12bbe5f7e0e331f01df9b2b06a12cba2bd958a9d"
+    },
+    {
+      "local": "baseline/sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php",
+      "git_blob": "7efc0623daa5c164411341da4262f3827f039fd0"
+    },
+    {
+      "local": "baseline/sif/tests/Unit/InternalInvoiceBeforePaymentScopeResolverTest.php",
+      "git_blob": "5ef6b4b5bac7b5731b12996afee06c0e56e5dedb"
+    },
+    {
+      "local": "baseline/sif/tests/bootstrap.php",
+      "git_blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    },
+    {
+      "local": "baseline/sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php",
+      "git_blob": "d870160d06c1befb3f215c77a6f51e3073d42797"
+    },
+    {
+      "local": "baseline/sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+      "git_blob": "89ebefcb8e9607209e41c1c697677b7e3681a5fc"
+    },
+    {
+      "local": "candidate/sif/tests/run-uc069-confirmation-no-db.php",
+      "git_blob": "a60d6e54e16b60c2fb5a4e5d6f44421cc96bdd3b"
+    },
+    {
+      "local": "candidate/sif/tests/run-uc069-issue-gate-no-db.php",
+      "git_blob": "c0140ccf26d2dace6eb917bb29ea5088fb61f1f6"
+    },
+    {
+      "local": "candidate/sif/tests/run-uc069-persistence-no-db.php",
+      "git_blob": "c679e13c8e9f8bed89de4f90e110a6f0ba2bf5bf"
+    },
+    {
+      "local": "candidate/sif/tests/run-uc069-preparation-no-db.php",
+      "git_blob": "cff48c581af0a1fd4bcd27f0c5791ba37f46a3eb"
+    },
+    {
+      "local": "candidate/sif/tests/run-uc069-sif-http-consent-no-db.php",
+      "git_blob": "e40ba764b2d09d72381eff4a284fba384738591b"
+    },
+    {
+      "local": "candidate/intranet/tests/test-uc069-preview-boundary.cjs",
+      "git_blob": "b6b4fd03fa9900356463f6da4baa5a7fb4ebcfff"
+    },
+    {
+      "local": "candidate/sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php",
+      "git_blob": "2e7b63eda4d9d2848c7b186c4c286754698342cb"
+    },
+    {
+      "local": "candidate/sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+      "git_blob": "47efc1af2d05bfbafc3b903f791bb6c262dbd065"
+    },
+    {
+      "local": "candidate/sif/tests/bootstrap.php",
+      "git_blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    },
+    {
+      "local": "candidate/sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php",
+      "git_blob": "619d616f4fcf226024f17ee90001d81caff0c8d9"
+    },
+    {
+      "local": "candidate/sif/tests/Unit/InternalInvoiceBeforePaymentScopeResolverTest.php",
+      "git_blob": "b57cc7991053c00c54cf541eee6a8070191df06a"
+    },
+    {
+      "local": "candidate/sif/tests/run-uc069-province-no-db.php",
+      "git_blob": "52fcbfb331f8ed48949f72f251910bf5c8c0b4f0"
+    },
+    {
+      "local": "candidate/sif/README.md",
+      "git_blob": "86847e678a5d08b7f38179a020994cedd8f721e4"
+    },
+    {
+      "local": "baseline/web/pagina_confirmar_facturacio_grup.php",
+      "git_blob": "55dc4f98ffea2a0edd1ce8abb4b877ffa87877c8"
+    },
+    {
+      "local": "baseline/web/pagina_confirmar_facturacio_pack.php",
+      "git_blob": "4d517d68adae86808e430b8ad4b6e66b76f64576"
+    },
+    {
+      "local": "candidate/intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+      "git_blob": "e68b876180456466fe96e76fa7bbcd866f3477d6"
+    },
+    {
+      "local": "baseline/web/inc/CourseBillingConfirmation.php",
+      "git_blob": "2ad824d326163c186003d239e42b505adcf55007"
+    },
+    {
+      "local": "baseline/web/pagina_confirmar_facturacio_automatic.php",
+      "git_blob": "f248ae58e171fab390a0a95b5d57df315571276b"
+    },
+    {
+      "local": "baseline/web/pagina_confirmar_facturacio_regal.php",
+      "git_blob": "f11c76eda84f99280d23d7f2e61cd37e2d4dc355"
+    },
+    {
+      "local": "candidate/sif/src/Exception/SifException.php",
+      "git_blob": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "local": "candidate/sif/src/autoload.php",
+      "git_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "local": "candidate/sif/src/Repository/SifAuditEventRepository.php",
+      "git_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2"
+    },
+    {
+      "local": "candidate/sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+      "git_blob": "a9ec5a15c73132ce6278ec5548192f48fee67658"
+    },
+    {
+      "local": "candidate/sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "git_blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a"
+    },
+    {
+      "local": "candidate/sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php",
+      "git_blob": "6da6056a103ba8472a102b16c0479aa9380854f8"
+    },
+    {
+      "local": "candidate/sif/public/api/factures/before-payment.php",
+      "git_blob": "cd95072c893713bd996df9a16e5addbdbf12c7ef"
+    },
+    {
+      "local": "candidate/sif/src/Domain/UuidGenerator.php",
+      "git_blob": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    {
+      "local": "candidate/sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+      "git_blob": "202650b248f14642f485537417f8b0e319d05b1e"
+    },
+    {
+      "local": "candidate/sif/src/Service/InvoiceBeforePaymentCommandService.php",
+      "git_blob": "5132f18790e84850ae98031afeb58fade7a8b666"
+    },
+    {
+      "local": "candidate/sif/src/Service/InvoiceBeforePaymentProvinceInput.php",
+      "git_blob": "88dfebcaf06c3173b6d361134b23a830031ad695"
+    },
+    {
+      "local": "candidate/sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+      "git_blob": "0eed8ff3bc4533cb73754b65745ce5fb054b81ca"
+    },
+    {
+      "local": "candidate/sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+      "git_blob": "d3db3037b3f4cb91da78e7c1e14e8b559ac4802f"
+    },
+    {
+      "local": "candidate/sif/src/Service/InvoiceBeforePaymentService.php",
+      "git_blob": "b01cc950b036ec6fdf7b335b6bdad7cc0d5143e8"
+    },
+    {
+      "local": "candidate/sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php",
+      "git_blob": "263f783fff230c1313693ac27e29325c0676a176"
+    },
+    {
+      "local": "candidate/sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php",
+      "git_blob": "343b2dd6bb1e65d9c03ab72ed5bb317cfffad56c"
+    },
+    {
+      "local": "candidate/sif/src/Service/PayloadIdempotencyValidator.php",
+      "git_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109"
+    }
+  ],
+  "dependencies": [
+    {
+      "pr": 852,
+      "head": "0ea489d3a2e9fb3e01a5a84c448eacc77bfa6506",
+      "ref": "feat/f03-school-assumption-atomic-guard-20261014",
+      "state": "open",
+      "merged": false,
+      "paths": [
+        ".github/workflows/f03-school-payer-atomic-staging.yml",
+        "documentacio/04-casos-us/UC-006/14-f03-escola-integracio-atomica-2026-10-14.md",
+        "documentacio/04-casos-us/UC-112/13-guard-caducitat-GRUP-pr852-2026-10-16.md",
+        "intranet/SifInternalApiClient.php",
+        "intranet/SifPaymentLinkAdminService.php",
+        "intranet/SifSchoolPayerAdminAccess.php",
+        "intranet/ajax/facturacio/sifPagadorEscola.php",
+        "intranet/facturacio-sif-pagador-escola.php",
+        "intranet/js/sif-school-payer-admin.js",
+        "sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql",
+        "sif/database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql",
+        "sif/public/api/groups/school-payer.php",
+        "sif/src/Service/GroupSchoolPayerTakeoverCommitService.php",
+        "sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php",
+        "sif/src/Service/GroupSchoolTakeoverPreviewService.php",
+        "sif/src/Service/InvoiceService.php",
+        "sif/src/Service/ManualSharedExistingInvoicePaymentService.php",
+        "sif/src/Service/PaymentLinkService.php",
+        "sif/src/Service/PaymentLinkSourceBlockGuard.php",
+        "sif/src/Service/RedsysGroupInvoiceService.php",
+        "sif/src/Service/RedsysGroupPaymentIntentService.php",
+        "sif/src/Service/RedsysPaymentIntentService.php",
+        "sif/tests/Unit/GroupSchoolIntranetAdministrationTest.php",
+        "sif/tests/Unit/GroupSchoolPayerTakeoverCommitServiceTest.php",
+        "sif/tests/run-f03-school-assumption-pure.php"
+      ]
+    },
+    {
+      "pr": 871,
+      "head": "a0704acd9bbe533e1d621c8165d2dc0d55d7b4db",
+      "ref": "audit/uc004-consolidacio-precisio-410-20261014",
+      "state": "open",
+      "merged": false,
+      "paths": [
+        "documentacio/04-casos-us/UC-004/2026-10-14-auditoria-consolidacio-precisio-i-retirada.md",
+        "documentacio/04-casos-us/UC-004/README.md",
+        "documentacio/05-proves-i-evidencies/uc004-consolidacio-2026-10-14/resultats.json",
+        "intranet/ajax/alumnes/generaFacturaElectronica_Factures.php",
+        "intranet/tests/test-uc004-retired-endpoint.php",
+        "sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php",
+        "sif/tests/Unit/InvoiceBeforePaymentServerPayloadAssemblerMoneyTest.php",
+        "sif/tests/run-uc004-money-precision-no-db.php"
+      ]
+    },
+    {
+      "pr": 885,
+      "head": "a86de5f8436742b72bc2bca6dce276a74a80317f",
+      "ref": "candidate/curs-inscripcio-pagament-20261014",
+      "state": "open",
+      "merged": false,
+      "paths": [
+        ".github/scripts/run-channel-route-checks.sh",
+        ".github/scripts/test-channel-route-checks.py",
+        "documentacio/04-casos-us/UC-014/2026-10-14-auditoria-consolidacio-client-pay.md",
+        "documentacio/04-casos-us/UC-014/2026-10-14-candidata-curs-lot1.md",
+        "documentacio/04-casos-us/UC-014/2026-10-14-evidencia-contracte-client.json",
+        "documentacio/04-casos-us/UC-014/README-historic-tall-2026-10-09.md",
+        "documentacio/04-casos-us/UC-014/README.md",
+        "documentacio/05-proves-i-evidencies/2026-10-14-candidata-curs-lot1.json",
+        "documentacio/05-proves-i-evidencies/2026-10-14-pay-course-return-status-evidence.json",
+        "documentacio/05-proves-i-evidencies/2026-10-14-pay-course-return-status.md",
+        "documentacio/05-proves-i-evidencies/2026-10-14-web-pay-route-recovery.md",
+        "sif/config/pay-web-dependencies.json",
+        "sif/config/pay-web-routes.php",
+        "sif/scripts/build-pay-dev-overlay.cjs",
+        "sif/src/Http/PayBrowserPrivacy.php",
+        "web/SifRedsysCourseIntentClient.php",
+        "web/ajax/consultar_estat_pagament_curs.php",
+        "web/inc/PayCourseReturnContext.php",
+        "web/inc/PayCourseStatusClient.php",
+        "web/index.php",
+        "web/js1619773569/mostrarCursPostLoad.min.js",
+        "web/js1619773569/mostrarPackPostLoad.min.js",
+        "web/js1619773569/mostrarRespostaPagamentRegal.min.js",
+        "web/js1619773569/mostrarTallerPostLoad.min.js",
+        "web/js1619773569/pay-browser-privacy.js",
+        "web/js1619773569/pay-course-return.js",
+        "web/js1619773569/prisma-pay.js",
+        "web/pagina_confirmacio_grup_automatic.php",
+        "web/pagina_curs.php",
+        "web/pagina_cursos.php",
+        "web/pagina_efectuar_pagament_automatic.php",
+        "web/pagina_pack.php",
+        "web/pagina_packs.php",
+        "web/pagina_taller.php",
+        "web/respostaKoPagamentAutomatic.php",
+        "web/respostaKoPagamentRegal.php",
+        "web/respostaOkPagamentAutomatic.php",
+        "web/respostaOkPagamentRegal.php",
+        "web/tests/course_candidate_intent_return_contract_test.php",
+        "web/tests/pay_course_return_browser_test.py",
+        "web/tests/pay_course_return_frontend_test.cjs",
+        "web/tests/pay_course_return_http_test.cjs",
+        "web/tests/pay_course_return_test.php",
+        "web/tests/run-pay-course-return.sh",
+        "web/tests/uc014_course_intent_client_contract_test.php",
+        "web/tests/web_pay_route_recovery_frontend_test.cjs",
+        "web/tests/web_pay_route_recovery_runtime_test.cjs"
+      ]
+    },
+    {
+      "pr": 945,
+      "head": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "ref": "audit/uc-128-postal-boundary-20261016",
+      "state": "open",
+      "merged": false,
+      "paths": [
+        ".github/workflows/uc128-minimum-fiscal-address.yml",
+        "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md",
+        "00-control/01-governanca/registre-decisions.md",
+        "documentacio/04-casos-us/UC-128/01-auditoria-limit-postal-2026-10-16.md",
+        "documentacio/04-casos-us/UC-128/02-coordinacio-uc087-csp-2026-10-16.md",
+        "documentacio/04-casos-us/UC-128/03-consolidacio-head-i-proves-2026-10-16.md",
+        "documentacio/04-casos-us/UC-128/README.md",
+        "documentacio/05-proves-i-evidencies/UC-128/2026-10-16-uc128-head-945-php-real.md",
+        "documentacio/05-proves-i-evidencies/UC-128/2026-10-16-validacio-minima-pay-sif.md",
+        "sif/src/Service/CourseBillingConfirmationPolicy.php",
+        "sif/tests/run-uc128-fiscal-address-pure.php",
+        "web/inc/CourseBillingConfirmation.php",
+        "web/pagina_confirmar_facturacio_automatic.php",
+        "web/pagina_confirmar_facturacio_grup.php",
+        "web/pagina_confirmar_facturacio_pack.php",
+        "web/pagina_confirmar_facturacio_regal.php",
+        "web/tests/uc128_billing_forms_csp_test.cjs",
+        "web/tests/uc128_billing_minimum_test.php"
+      ]
+    },
+    {
+      "pr": 942,
+      "head": "93b0c7a362c98765cf94039ba7b025e217933d10",
+      "ref": "audit/uc087-foreign-recipient-boundary-20261016",
+      "state": "open",
+      "merged": false,
+      "paths": [
+        ".github/workflows/uc087-recipient-no-db.yml",
+        "00-control/01-governanca/DEC-UC087-DADES-FACTURACIO-2026-10-16.md",
+        "00-control/01-governanca/registre-decisions.md",
+        "documentacio/04-casos-us/UC-087/00-auditoria-frontera-receptor-estranger-2026-10-16.md",
+        "documentacio/04-casos-us/UC-087/01-contracte-identificacio-nif-idotro-2026-10-16.md",
+        "documentacio/05-proves-i-evidencies/UC-087/2026-10-16-frontera-identificacio-no-db.md",
+        "documentacio/05-proves-i-evidencies/UC-087/2026-10-16-paritat-pais-xsd.md",
+        "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+        "sif/src/Aeat/FiscalMapper.php",
+        "sif/src/Aeat/FiscalSnapshotFactory.php",
+        "sif/src/Aeat/RegistrationSnapshot.php",
+        "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+        "sif/src/Service/InvoicePayloadValidator.php",
+        "sif/tests/run-uc087-aeat-mapper-no-db.php",
+        "sif/tests/run-uc087-country-xsd-no-db.php",
+        "sif/tests/run-uc087-recipient-no-db.php"
+      ]
+    },
+    {
+      "pr": 856,
+      "head": "87fd02d5ba85e4db67459a2e6a4fd2c4fe4347a8",
+      "ref": "feat/f01-multirecipient-fiscal-boundary-20261014",
+      "state": "open",
+      "merged": false,
+      "paths": [
+        "documentacio/04-casos-us/UC-112/14-guard-caducitat-PACK-pr856-2026-10-16.md",
+        "sif/docs/F01-pack-grup-multi-recipient-boundary.md",
+        "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php",
+        "sif/src/Service/GroupBillingConfirmationPolicy.php",
+        "sif/src/Service/PackBillingConfirmationPolicy.php",
+        "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php",
+        "sif/src/Service/PackSharedProjectedBalanceGuard.php",
+        "sif/src/Service/RedsysPackPaymentIntentService.php",
+        "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php",
+        "sif/tests/Unit/GroupBillingConfirmationPolicyTest.php",
+        "sif/tests/Unit/PackBillingConfirmationPolicyTest.php",
+        "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php",
+        "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php",
+        "sif/tests/run-uc112-pack-balance-guard-offline.php"
+      ]
+    }
+  ],
+  "classification": [
+    {
+      "path": "intranet/SifUc004IssueRequestValidator.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "b728e490676c665c3f678bb856a8f605ed685778",
+      "pr944_blob": "fd5fdf1f3ee8e48fede4339e8c46006c4d13c456",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "intranet/js/alumnes-genera-factura-abans-pagar.js",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "6cafed39bb47bfde319590709889b6d8a6bb5252",
+      "pr944_blob": "db23700e066def31c0b3171c0ab9fcdc500d26ff",
+      "codi_drive": [
+        {
+          "path": "intranet-actual/js/alumnes-genera-factura-abans-pagar.js",
+          "sha": "b801e84a6629e676c3d324e3f38c147182fba266"
+        }
+      ],
+      "original": [
+        {
+          "path": "intranet/js/alumnes-genera-factura-abans-pagar.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7ed2f0a013c0e42c566a1a650bbfed4c77e866e0",
+          "size": 20402,
+          "url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/git/blobs/7ed2f0a013c0e42c566a1a650bbfed4c77e866e0"
+        }
+      ]
+    },
+    {
+      "path": "intranet/tests/test-uc004-issue-request-validator.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "6a5a4afd25895ebe7e35646da8c4122b594952b7",
+      "pr944_blob": "0600d29b37228b7c7dde88f411e0fb2e10d8b2c8",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "intranet/tests/test-uc069-preview-boundary.cjs",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "b6b4fd03fa9900356463f6da4baa5a7fb4ebcfff",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/public/api/factures/before-payment.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "2019375a683b32c3fb1d02908fd378e45c5cf046",
+      "pr944_blob": "cd95072c893713bd996df9a16e5addbdbf12c7ef",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "a9ec5a15c73132ce6278ec5548192f48fee67658",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "71653a0c2261dace1e285905303c1d0b1c47f2b5",
+      "pr944_blob": "343b2dd6bb1e65d9c03ab72ed5bb317cfffad56c",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentCommandService.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "169200baf8696d51069f5a38fe94477bea92450a",
+      "pr944_blob": "5132f18790e84850ae98031afeb58fade7a8b666",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "0eed8ff3bc4533cb73754b65745ce5fb054b81ca",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "202650b248f14642f485537417f8b0e319d05b1e",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "495213a94194579020a74f6b7855f70899962ae4",
+      "pr944_blob": "d3db3037b3f4cb91da78e7c1e14e8b559ac4802f",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "98446f661b394bd540aea54cb3a70f63ffd6ce2a",
+      "pr944_blob": "263f783fff230c1313693ac27e29325c0676a176",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentProvinceInput.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "88dfebcaf06c3173b6d361134b23a830031ad695",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentService.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "86d8dc45f51107e0d69893a00747ce3711907bad",
+      "pr944_blob": "b01cc950b036ec6fdf7b335b6bdad7cc0d5143e8",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "d870160d06c1befb3f215c77a6f51e3073d42797",
+      "pr944_blob": "2e7b63eda4d9d2848c7b186c4c286754698342cb",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "89ebefcb8e9607209e41c1c697677b7e3681a5fc",
+      "pr944_blob": "47efc1af2d05bfbafc3b903f791bb6c262dbd065",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/Unit/InternalInvoiceBeforePaymentScopeResolverTest.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "5ef6b4b5bac7b5731b12996afee06c0e56e5dedb",
+      "pr944_blob": "b57cc7991053c00c54cf541eee6a8070191df06a",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php",
+      "status": "adaptat en branca #944; main preservat",
+      "main_blob": "7efc0623daa5c164411341da4262f3827f039fd0",
+      "pr944_blob": "619d616f4fcf226024f17ee90001d81caff0c8d9",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/run-uc069-confirmation-no-db.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "a60d6e54e16b60c2fb5a4e5d6f44421cc96bdd3b",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/run-uc069-issue-gate-no-db.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "c0140ccf26d2dace6eb917bb29ea5088fb61f1f6",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/run-uc069-persistence-no-db.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "c679e13c8e9f8bed89de4f90e110a6f0ba2bf5bf",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/run-uc069-preparation-no-db.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "cff48c581af0a1fd4bcd27f0c5791ba37f46a3eb",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/run-uc069-province-no-db.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "52fcbfb331f8ed48949f72f251910bf5c8c0b4f0",
+      "codi_drive": [],
+      "original": []
+    },
+    {
+      "path": "sif/tests/run-uc069-sif-http-consent-no-db.php",
+      "status": "adaptat nou en branca #944; pendent integracio",
+      "main_blob": null,
+      "pr944_blob": "e40ba764b2d09d72381eff4a284fba384738591b",
+      "codi_drive": [],
+      "original": []
+    }
+  ]
+}

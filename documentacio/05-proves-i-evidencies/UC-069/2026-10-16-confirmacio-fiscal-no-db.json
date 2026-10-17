@@ -1,0 +1,73 @@
+{
+  "title": "UC-069 · verificacions locals de confirmació fiscal",
+  "date": "2026-10-16",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc069-snapshot-fiscal-20261016",
+  "baseline_main_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+  "php_version": "8.4.24",
+  "workspace": "Arbre local selectiu de blobs GitHub exactes; NO checkout complet",
+  "results": [
+    {
+      "runner": "sif/tests/run-uc069-confirmation-no-db.php",
+      "runner_git_blob_sha": "7a0097742a498d15c7b1cbcad1e774411e157935",
+      "passed": 7,
+      "failed": 0,
+      "result": "PASS",
+      "test_type": "PHP pure no DB"
+    },
+    {
+      "runner": "sif/tests/run-uc069-persistence-no-db.php",
+      "runner_git_blob_sha": "c679e13c8e9f8bed89de4f90e110a6f0ba2bf5bf",
+      "passed": 15,
+      "failed": 0,
+      "result": "PASS",
+      "test_type": "PHP PDO double / simulated transactions, not MySQL"
+    },
+    {
+      "runner": "sif/tests/run-uc069-sif-http-consent-no-db.php",
+      "runner_git_blob_sha": "e40ba764b2d09d72381eff4a284fba384738591b",
+      "passed": 8,
+      "failed": 0,
+      "result": "PASS",
+      "test_type": "PHP SIF HTTP validator function, no signed real request"
+    },
+    {
+      "runner": "sif/tests/run-uc069-issue-gate-no-db.php",
+      "runner_git_blob_sha": "c0140ccf26d2dace6eb917bb29ea5088fb61f1f6",
+      "passed": 12,
+      "failed": 0,
+      "result": "PASS",
+      "test_type": "PHP consent gate + InvoiceBeforePaymentService reflection entry point, no DB"
+    }
+  ],
+  "total_passed": 42,
+  "total_failed": 0,
+  "source_blobs": {
+    "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php": "a9ec5a15c73132ce6278ec5548192f48fee67658",
+    "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php": "76dac59dd41c5f0b01185f1036c4149c831e2879",
+    "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php": "202650b248f14642f485537417f8b0e319d05b1e",
+    "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php": "fccd566dd2ea635f1ed6e75c43f88a0eef328011",
+    "sif/src/Service/InvoiceBeforePaymentService.php": "b01cc950b036ec6fdf7b335b6bdad7cc0d5143e8"
+  },
+  "php_lint": "PASS for selective local PHP files listed in the test workspace",
+  "prior_ci": {
+    "workflow": "UC-069 fiscal confirmation no-db",
+    "run_id": 38835246948,
+    "job_id": 116762806884,
+    "conclusion": "failure",
+    "observed_steps": [],
+    "interpretation": "CI infrastructure/job failure; PHP tests were not executed in this run"
+  },
+  "not_executed": [
+    "full checkout test suite",
+    "MySQL8 transaction and FOR UPDATE",
+    "HTTP CSRF/HMAC end-to-end",
+    "real invoice issuance",
+    "PDF/QR",
+    "AEAT transport",
+    "SMTP",
+    "Redsys",
+    "DEV/PRE/PROD deployment and evidence"
+  ],
+  "restrictions": "No merges, deployment, FTP, production data, migrations, or flag activation"
+}

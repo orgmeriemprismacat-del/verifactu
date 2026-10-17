@@ -1,0 +1,393 @@
+{
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "pr944_parent": "a428a0ba8a3e5f80c48869791b2dfed68bb4225b",
+  "runtime": "PHP 8.3.6 + mbstring; Node v24.19.0",
+  "scope": "Selective exact GitHub sources, no complete checkout; no network/DB/browser. Persistence and preparation runners use doubles.",
+  "results": [
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc069-confirmation-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] versioned snapshot from authenticated actor\n[PASS] stale amount or recipient rejected\n[PASS] tampered fingerprint rejected\n[PASS] missing actor role rejected\n[PASS] missing fiscal address rejected\n[PASS] ES recipient without confirmed province rejected\n[PASS] ES recipient without postcode rejected\n[PASS] changing accepted province requires a fresh preview\n[PASS] Unproven province from another record is rejected\n[PASS] country code must be provided precisely\n[PASS] external and non-UC004 callers rejected\n[PASS] no audit or version for unidentified invoice\nUC-069 no-db: 12 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc069-issue-gate-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] No callback blocked in (empty)\n[PASS] No callback blocked in local\n[PASS] No callback blocked in development\n[PASS] No callback blocked in dev\n[PASS] No callback blocked in preproduction\n[PASS] No callback blocked in production\n[PASS] Isolated test synthetic compatibility\n[PASS] Isolated testing synthetic compatibility\n[PASS] Isolated TEST synthetic compatibility\n[PASS] Explicit confirmation writer accepted in development\n[PASS] Explicit confirmation writer accepted in production\n[PASS] Real InvoiceBeforePaymentService entry point rejects no callback\nUC-069 UC004 consent gate: 12 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc069-persistence-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] atomic first confirmation inserts one version and audit\n[PASS] exact retry does not duplicate evidence\n[PASS] retry without historical evidence fails closed\n[PASS] different recipient on retry conflicts\n[PASS] initial issuance cannot overwrite version\n[PASS] corrupted historic snapshot blocks a retry\n[PASS] missing or duplicate audit blocks replay\n[PASS] audit failure rolls back the profile\n[PASS] invalid invoice result cannot add evidence\n[PASS] tampered confirmation digest fails before inserts\n[PASS] commit postcondition matches profile and audit\n[PASS] empty callback cannot authorize invoice\n[PASS] profile alone cannot authorize invoice\n[PASS] duplicate audit cannot authorize invoice\n[PASS] wrong snapshot digest cannot authorize invoice\nUC-069 persistence seam: 15 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc069-preparation-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Legacy province is absent, not inferred\n[PASS] Missing province cannot be confirmed for ES\n[PASS] Confirmed province is normalized in billing and payload\n[PASS] Provenance is frozen in the commercial snapshot\n[PASS] Equivalent normalized declarations share a fingerprint\n[PASS] Different province invalidates the preview fingerprint\n[PASS] Old preview rejected after an operator province change\n[PASS] Fresh preview accepts verified operator decision\n[PASS] Invalid province is rejected before fiscal snapshot preparation\nUC-069 preparation seam: 9 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc069-province-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Province name preserves explicit value\n[PASS] Province is normalized before fingerprinting\n[PASS] UTF-8 human province names remain valid\n[PASS] Non-string values are rejected\n[PASS] Empty/unsafe/out-of-bounds province denied\n[PASS] SIF preview uses the signed declared province\n[PASS] SIF confirmation freezes same declared province\n[PASS] No province remains unset rather than guessed\n[PASS] Malformed province blocked before any SIF read\n[PASS] Provenance is deliberately recorded in the SIF preparation service\nUC-069 province contract: 10 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "sif/tests/run-uc069-sif-http-consent-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] SIF rejects consent missing\n[PASS] SIF rejects consent bool:false\n[PASS] SIF rejects consent int:0\n[PASS] SIF rejects consent int:1\n[PASS] SIF rejects consent string:\"true\"\n[PASS] SIF rejects consent array:{\"confirmed\":true}\n[PASS] SIF accepts signed explicit boolean consent\n[PASS] Preview is still read-only without consent\nUC-069 SIF HMAC consent: 8 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "extension=/workspace/scratch/cda61536b51c/php-runtime/usr/lib/php/20230831/mbstring.so",
+        "intranet/tests/test-uc004-issue-request-validator.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] 67 UC-004 preview/confirm request boundary tests (no network/DB)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "intranet/tests/test-uc069-preview-runtime.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Preview sends the normalized operator province\n[PASS] Missing province is omitted rather than inferred\n[PASS] Request immediately invalidates the previous acceptance\n[PASS] Matching server declaration becomes the current preview\n[PASS] Province changed while request was in flight discards its response\n[PASS] Late success and late failure cannot replace a newer preview\n[PASS] Server dropped or changed the declared province: reject preview\n[PASS] Unproven province cannot become an accepted preview\n[PASS] Different server entity or inscriptions cannot become current\n[PASS] Actual confirm click sends the same province and explicit boolean consent\n[PASS] Typing revokes acceptance immediately before any blur or request\n[PASS] Confirm after a declaration change requests another preview first\nUC-069 preview runtime seams: 12 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "intranet/tests/test-uc069-preview-boundary.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] JavaScript parses\n[PASS] SIF preview presents fiscal recipient and address\n[PASS] ES missing postcode/province is detected\n[PASS] Incomplete fiscal preview disables acceptance\n[PASS] Operator must consciously check acceptance\n[PASS] Confirmation sends exact JSON boolean true\n[PASS] Changing inputs invalidates accepted preview\n[PASS] New preview revokes prior fiscal acceptance\n[PASS] Stale asynchronous preview response is ignored\n[PASS] Server selection is checked before showing the proposal\n[PASS] Late HTTP failure cannot delete a newer preview\n[PASS] All fiscal values inserted as text rather than HTML\nUC-069 browser boundary: 12 PASS / 0 FAIL\n",
+      "stderr": ""
+    }
+  ],
+  "php_lint": [
+    {
+      "path": "intranet/SifUc004IssueRequestValidator.php",
+      "exit_code": 0
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+      "exit_code": 0
+    },
+    {
+      "path": "intranet/tests/test-uc004-issue-request-validator.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/public/api/factures/before-payment.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentCommandService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentProvinceInput.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/InvoiceBeforePaymentService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Unit/InternalInvoiceBeforePaymentScopeResolverTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc069-confirmation-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc069-issue-gate-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc069-persistence-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc069-preparation-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc069-province-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc069-sif-http-consent-no-db.php",
+      "exit_code": 0
+    }
+  ],
+  "source_hashes": {
+    ".github/workflows/uc069-confirmation-pure.yml": {
+      "git_blob": "52543885dcf82fd6d1f326811d4f59e1f93e2d9e",
+      "sha256": "fb4a044fff2b6ee21884ba21454a8c1c6f311400186a9e1924e68d8c53f38e89"
+    },
+    "intranet/SifUc004IssueRequestValidator.php": {
+      "git_blob": "67993a21a9adcdc3bd6c6a70dcb6e45a63c6977e",
+      "sha256": "a28cfcb2f89bae111748f9b74ce6d454687679245fe6ef96a0d987418f5a9fa5"
+    },
+    "intranet/ajax/alumnes/sifFacturaAbansPagar.php": {
+      "git_blob": "e68b876180456466fe96e76fa7bbcd866f3477d6",
+      "sha256": "2fce2c83d939b33de6d4f6fed286eedd83499d67e0e5890373715d31745b84b2"
+    },
+    "intranet/js/alumnes-genera-factura-abans-pagar.js": {
+      "git_blob": "c12898677fbba030fd5a30d6e7b767fe3c1e2c29",
+      "sha256": "c8e57800509ea79d3009fccdb73ce2304b330f36ebead8d803a9910e3875e631"
+    },
+    "intranet/tests/test-uc004-issue-request-validator.php": {
+      "git_blob": "d517e3eb991b250dd279233cbe7d5d7db0a62b78",
+      "sha256": "8c58d57b6a2d91513751e6224386f7ced8ae0634dc1140e38fe411cbb1b76d72"
+    },
+    "intranet/tests/test-uc069-preview-boundary.cjs": {
+      "git_blob": "b6b4fd03fa9900356463f6da4baa5a7fb4ebcfff",
+      "sha256": "9a2c923b55ee5ee0ee4356cb8ccaea49b4653dc3a94766e1a49d31070224bdf0"
+    },
+    "intranet/tests/test-uc069-preview-runtime.cjs": {
+      "git_blob": "eb994a52e2f21544b075aa654ffc1491b8cbfc06",
+      "sha256": "8296a748713ae7387958cbf863530666d56428a9de2cc5ddc43fb888c6885263"
+    },
+    "sif/public/api/factures/before-payment.php": {
+      "git_blob": "cd95072c893713bd996df9a16e5addbdbf12c7ef",
+      "sha256": "2047ceee3486cfb702482ded73603d523a77ccbf25ac784a674920e3052f3c0d"
+    },
+    "sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php": {
+      "git_blob": "6da6056a103ba8472a102b16c0479aa9380854f8",
+      "sha256": "46748c1656d73effd8e6ed2d118488b6c807bbf526c9ee4b5a405681f8221a39"
+    },
+    "sif/src/Contract/PayloadIdempotencyValidatorInterface.php": {
+      "git_blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "sha256": "bdc507ed170c8fdcfab56e683276d1b2d2daae76ebd2ed1521831ffddbd0e20b"
+    },
+    "sif/src/Domain/UuidGenerator.php": {
+      "git_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "sha256": "8e797b0a4c0a2be7c7548503533c1c61762c92920c1da52128772afaaaea47d7"
+    },
+    "sif/src/Exception/SifException.php": {
+      "git_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d"
+    },
+    "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php": {
+      "git_blob": "a9ec5a15c73132ce6278ec5548192f48fee67658",
+      "sha256": "f958c89a223635bef0581a5690f5ac9163af94e59a3df8d6a2dffc05346f97ca"
+    },
+    "sif/src/Repository/SifAuditEventRepository.php": {
+      "git_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+      "sha256": "932d9ce10bb1baf206de483a1641f64aae9aefd71483b5d078bfd3d9117db190"
+    },
+    "sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php": {
+      "git_blob": "343b2dd6bb1e65d9c03ab72ed5bb317cfffad56c",
+      "sha256": "092d7d65cbc9b6e9a30cf1052bbf2e1f204ca51758383ed8862be043e4322987"
+    },
+    "sif/src/Service/InvoiceBeforePaymentCommandService.php": {
+      "git_blob": "5132f18790e84850ae98031afeb58fade7a8b666",
+      "sha256": "58e701d0b5f332f1a07de3ff4951610f7dd5f46d28224a13eb2f2016eda94641"
+    },
+    "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php": {
+      "git_blob": "0eed8ff3bc4533cb73754b65745ce5fb054b81ca",
+      "sha256": "b7f045e482347fee8cb037703a0a526e7e4bd035d0e4a0c8bd1e736252c1d782"
+    },
+    "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php": {
+      "git_blob": "202650b248f14642f485537417f8b0e319d05b1e",
+      "sha256": "b4bcf0f88c7253177ad41ab0f32e45aa19d6226ce92aaaa6194bb25ab05ef7f5"
+    },
+    "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php": {
+      "git_blob": "d3db3037b3f4cb91da78e7c1e14e8b559ac4802f",
+      "sha256": "85de9abdb08c5a2636dc4b533bd2c31504145012af518f3188624be5ef328e6d"
+    },
+    "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php": {
+      "git_blob": "263f783fff230c1313693ac27e29325c0676a176",
+      "sha256": "1083b7e7768f22b80e8a3c558be9cf49a264d0152836c60ef39b8aa81f011020"
+    },
+    "sif/src/Service/InvoiceBeforePaymentProvinceInput.php": {
+      "git_blob": "88dfebcaf06c3173b6d361134b23a830031ad695",
+      "sha256": "38a9233117d8b9cfe80376eee6e29dda0ef305c944926ae773a17ae0614bc9ef"
+    },
+    "sif/src/Service/InvoiceBeforePaymentService.php": {
+      "git_blob": "b01cc950b036ec6fdf7b335b6bdad7cc0d5143e8",
+      "sha256": "6b71973d582018cdb026646ed1f823c9b78a86b41aa40b9ae05099c4f7ee7f1d"
+    },
+    "sif/src/Service/PayloadIdempotencyValidator.php": {
+      "git_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "sha256": "7f839638af5f12079d7c16e1c28e0b85a01b9c8d7a3d81eb1fb0f3c17032de0b"
+    },
+    "sif/src/autoload.php": {
+      "git_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110"
+    },
+    "sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php": {
+      "git_blob": "2e7b63eda4d9d2848c7b186c4c286754698342cb",
+      "sha256": "33ef5b7505c6868360becffd0619015bed39a4923fcb3076982bdf279702746e"
+    },
+    "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php": {
+      "git_blob": "47efc1af2d05bfbafc3b903f791bb6c262dbd065",
+      "sha256": "4d007148f95a98aaa87f4af518baf4189376498c002406faba60950b2fccac7a"
+    },
+    "sif/tests/Unit/InternalInvoiceBeforePaymentScopeResolverTest.php": {
+      "git_blob": "b57cc7991053c00c54cf541eee6a8070191df06a",
+      "sha256": "bc4ba8c87298ddc7fa6c0c68468918c4655b12b878c254ae94759a224178f997"
+    },
+    "sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php": {
+      "git_blob": "619d616f4fcf226024f17ee90001d81caff0c8d9",
+      "sha256": "106d043ea188f28bfe8b0d4397af46d8865f193aed7a4f18b5b8d0bd6f83c5f5"
+    },
+    "sif/tests/bootstrap.php": {
+      "git_blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "sha256": "22b3f5190751fa1265651af259d6f7371d8b7d6c1fdc1786122b49719938890e"
+    },
+    "sif/tests/run-uc069-confirmation-no-db.php": {
+      "git_blob": "a60d6e54e16b60c2fb5a4e5d6f44421cc96bdd3b",
+      "sha256": "c89c75ca27cd33d2f79e48511b034820a833d2a7e968bea5c90b8439c333157a"
+    },
+    "sif/tests/run-uc069-issue-gate-no-db.php": {
+      "git_blob": "c0140ccf26d2dace6eb917bb29ea5088fb61f1f6",
+      "sha256": "dffdaf288fd81257a15b6334043e3527dd02f5503412e4e1b9db3bfd623fae31"
+    },
+    "sif/tests/run-uc069-persistence-no-db.php": {
+      "git_blob": "c679e13c8e9f8bed89de4f90e110a6f0ba2bf5bf",
+      "sha256": "6e33a39efc799fb0d171c325f066d8636056f12fe01ef5b361769995480ae67b"
+    },
+    "sif/tests/run-uc069-preparation-no-db.php": {
+      "git_blob": "cff48c581af0a1fd4bcd27f0c5791ba37f46a3eb",
+      "sha256": "ba7961492726a8a8faa4a6562f21619da9d8bd94667fa05254bd53d9ee3735cc"
+    },
+    "sif/tests/run-uc069-province-no-db.php": {
+      "git_blob": "52fcbfb331f8ed48949f72f251910bf5c8c0b4f0",
+      "sha256": "80b7b0f28ec35998d7967adefa4b7494dd7102d679be75171229429b69333876"
+    },
+    "sif/tests/run-uc069-sif-http-consent-no-db.php": {
+      "git_blob": "e40ba764b2d09d72381eff4a284fba384738591b",
+      "sha256": "9134b651d0d5a57c4e7d9e3a4669827b08b48f3555e1ca7ec887dd1e92362edd"
+    }
+  },
+  "totals": {
+    "php_cases": 133,
+    "js_runtime_seam_cases": 12,
+    "js_static_checks": 12,
+    "php_lint_files": 31,
+    "failures": 0
+  },
+  "not_executed": [
+    "MySQL8/schema/locks/two sessions",
+    "HTTP session/CSRF/HMAC",
+    "real browser/DOM/CSP",
+    "Redsys/payment worker",
+    "PDF/QR/XML/AEAT/SMTP",
+    "hosting/PRE/PROD"
+  ],
+  "regression_before_fix": {
+    "source": "PR944@a428a0b JS",
+    "exit_code": 1,
+    "expected": "Girona",
+    "actual": "undefined",
+    "case": "Preview sends the normalized operator province"
+  }
+}
