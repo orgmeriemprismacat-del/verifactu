@@ -72,6 +72,16 @@ final class CoursePaymentCommercialStager
         $paidBefore = $this->money($paidBefore, 'paid before');
         $contractTotal = $this->money($contractTotal, 'contract total');
 
+        // A trusted CURS producer freezes A_PAGAR as the enrollment's NET
+        // contractual price. Do not stage another total if the field exists;
+        // older trusted commercial contexts without it remain supported.
+        if (array_key_exists('A_PAGAR', $inscription)) {
+            $enrollmentTotal = $this->money($inscription['A_PAGAR'], 'inscription.A_PAGAR');
+            if ($enrollmentTotal !== $contractTotal) {
+                throw SifException::conflict('Course enrollment price differs from frozen contract');
+            }
+        }
+
         // This writer is callable independently of the PAY entrypoint. Never
         // persist a frozen commercial operation that already exceeds its
         // authoritative contract, even when a later intent guard exists.
