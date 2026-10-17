@@ -13,8 +13,10 @@ on:
       - 'web/js1619773569/uc116-reissued-link.js'
       - 'web/tests/uc116_reissued_link.test.mjs'
       - 'sif/src/Service/Uc116ReleaseManifestGuard.php'
+      - 'sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php'
       - 'sif/scripts/inspect-uc116-release-bundle.php'
       - 'sif/tests/run-uc116-release-manifest-guard-pure.php'
+      - 'sif/tests/run-uc116-checkout-provenance-pure.php'
       - 'web/inc/Uc116SifDocumentClient.php'
       - 'web/ajax/uc116-acceptar-oferta.php'
       - 'web/uc116-acceptar-oferta.php'
@@ -52,8 +54,10 @@ jobs:
             web/tests/uc116_denial_acceptance_fakepdo.php \
             web/tests/uc116_reissued_receipt_gate_fakepdo.php \
             sif/src/Service/Uc116ReleaseManifestGuard.php \
+            sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php \
             sif/scripts/inspect-uc116-release-bundle.php \
             sif/tests/run-uc116-release-manifest-guard-pure.php \
+            sif/tests/run-uc116-checkout-provenance-pure.php \
             intranet/UC116SecretaryAccess.php \
             intranet/UC116SecretaryResolutionResult.php \
             intranet/SifInternalDiscountEvidenceQueueClient.php \
@@ -76,6 +80,7 @@ jobs:
           php web/tests/uc116_denial_acceptance_fakepdo.php
           php web/tests/uc116_reissued_receipt_gate_fakepdo.php
           php sif/tests/run-uc116-release-manifest-guard-pure.php
+          php sif/tests/run-uc116-checkout-provenance-pure.php
           node web/tests/uc116_reissued_link.test.mjs
           php intranet/tests/uc116-secretary-access-pure.php
           php intranet/tests/uc116-queue-client-pure.php
