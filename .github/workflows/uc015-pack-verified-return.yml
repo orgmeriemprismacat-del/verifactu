@@ -20,6 +20,8 @@ on:
       - 'sif/tests/run-uc015-pack-status-public-errors-no-db.cjs'
       - 'sif/tests/run-uc015-pack-return-no-db.php'
       - 'sif/tests/run-uc015-pack-fiscal-projection-no-db.php'
+      - 'sif/tests/run-uc015-pack-worker-producer-return-no-db.php'
+      - 'sif/src/Service/SharedReceiptFiscalDocuments.php'
       - 'sif/tests/run-uc015-pack-status-service-no-db.php'
       - 'web/inc/PayPackReturnContext.php'
       - 'web/inc/PayPackStatusClient.php'
@@ -84,6 +86,10 @@ jobs:
         run: php sif/tests/run-uc015-pack-return-no-db.php
       - name: SIF PACK terminal multi-F1 result matches persisted allocations (pure)
         run: php sif/tests/run-uc015-pack-fiscal-projection-no-db.php
+      - name: SIF PACK original fiscal writer to return policy (pure)
+        run: |
+          php -l sif/tests/run-uc015-pack-worker-producer-return-no-db.php
+          php sif/tests/run-uc015-pack-worker-producer-return-no-db.php
       - name: SIF PACK intent-locked reader service (fake PDO)
         run: php sif/tests/run-uc015-pack-status-service-no-db.php
       - name: PAY PACK route and bank return privacy (synthetic)
