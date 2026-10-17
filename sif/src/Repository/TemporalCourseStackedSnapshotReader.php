@@ -14,6 +14,21 @@ final class TemporalCourseStackedSnapshotReader
 {
     public function load(\PDO $webDb, int $idInsc): array
     {
+        $row = $this->loadOptional($webDb, $idInsc);
+        if ($row === null) {
+            throw SifException::conflict('Stacked promotion WEB snapshot missing or ambiguous');
+        }
+        return $row;
+    }
+
+    /**
+     * A legitimate temporal-only enrollment has no stacked coupon row.
+     * Absence is allowed ONLY after a successful, unambiguous SQL read.
+     * Missing schema, permission error, duplicate or corrupt row fail closed.
+     * Enabled only by the calling PAY/SIF route after independent flag checks.
+     */
+    public function loadOptional(\PDO $webDb, int $idInsc): ?array
+    {
         if ($idInsc <= 0) {
             throw SifException::conflict('Invalid enrollment for stacked promotion');
         }
@@ -36,10 +51,13 @@ final class TemporalCourseStackedSnapshotReader
             // Even a damaged/non-unique table can never silently select one
             // of several rows. ID_INSC primary key is additionally checked
             // by the separate WEB migration and deployment preflight.
-            if (!is_array($row) || $stmt->fetch(\PDO::FETCH_ASSOC) !== false) {
-                throw SifException::conflict('Stacked promotion WEB snapshot missing or ambiguous');
+            if ($row !== false && !is_array($row)) {
+                throw SifException::conflict('Stacked promotion WEB snapshot invalid');
             }
-            return $row;
+            if ($stmt->fetch(\PDO::FETCH_ASSOC) !== false) {
+                throw SifException::conflict('Stacked promotion WEB snapshot ambiguous');
+            }
+            return is_array($row) ? $row : null;
         } catch (\PDOException $error) {
             // Missing migration/schema or lack of SELECT permission always
             // blocks the composed fiscal route, never falls back to net-only.
