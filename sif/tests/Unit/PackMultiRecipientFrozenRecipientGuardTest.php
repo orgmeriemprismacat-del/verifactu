@@ -111,4 +111,31 @@ final class PackMultiRecipientFrozenRecipientGuardTest
         Assert::throws(SifException::class, fn () =>
             PackMultiRecipientFrozenRecipientGuard::assertMatches($bad, $one, 940), 409);
     }
+    public function testImpossibleUtcCalendarCannotPassFrozenConsentGate(): void
+    {
+        foreach ([
+            '2026-02-30T00:00:00Z',
+            '2026-13-01T00:00:00Z',
+            '2026-10-14T25:00:00Z',
+            '2026-10-14T00:00:60Z',
+        ] as $invalid) {
+            $snapshot = $this->frozen();
+            $snapshot['billing_confirmed_at'] = $invalid;
+            Assert::throws(SifException::class, fn () =>
+                PackMultiRecipientFrozenRecipientGuard::assertMatches(
+                    $snapshot, $this->commercial(), 940
+                ), 409);
+        }
+    }
+
+    public function testHistoricalButValidFrozenConsentCanStillBeReplayed(): void
+    {
+        $snapshot = $this->frozen();
+        $snapshot['billing_confirmed_at'] = '2020-02-29T23:59:59Z';
+        PackMultiRecipientFrozenRecipientGuard::assertMatches(
+            $snapshot, $this->commercial(), 940
+        );
+        Assert::same('2020-02-29T23:59:59Z', $snapshot['billing_confirmed_at']);
+    }
+
 }
