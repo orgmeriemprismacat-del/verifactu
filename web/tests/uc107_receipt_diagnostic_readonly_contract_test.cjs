@@ -8,7 +8,7 @@ const file = path.join(__dirname, '../database/diagnostics/UC107_RECEIPT_INTEGRI
 const source = fs.readFileSync(file, 'utf8');
 const statements = source.split('\n').filter(line => !/^\s*--/.test(line))
     .join('\n').split(';').map(s => s.trim()).filter(Boolean);
-assert.equal(statements.length, 10, 'ten aggregated read-only SQL statements');
+assert.equal(statements.length, 11, 'eleven aggregated read-only SQL statements');
 for (const statement of statements) {
     assert.match(statement, /^SELECT\b/i, 'each query must be SELECT');
     assert.doesNotMatch(statement, /\b(?:INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|TRUNCATE|REPLACE|CALL|DO|EXEC|USE|SET)\b/i,
@@ -22,6 +22,8 @@ assert.match(source, /INDIVIDUAL_COMMITTED_WITHOUT_RETURN_TOKEN/);
 assert.match(source, /ACADEMIC_KEYS_WITH_MULTIPLE_UNRETIRED_RECEIPTS/);
 assert.match(source, /RETIRED_WITH_ENROLLMENT_OR_BEARER/);
 assert.match(source, /INDIVIDUAL_PENDING_WITH_UC106_EVIDENCE/);
+assert.match(source, /UC107_STARTED_WITH_UC106_RESERVED_CHECKPOINT/);
+assert.match(source, /j\.STATE IN \('STARTED','REVIEW_REQUIRED'\)/);
 assert.match(source, /course_enrollment_attempt_journal/);
 assert.match(source, /j\.STATE IN \('STARTED','REVIEW_REQUIRED'\)/);
 assert.match(source, /j\.IDPAG=r\.IDPAG/);

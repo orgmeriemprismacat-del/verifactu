@@ -816,3 +816,15 @@ aquesta política, i els contractes
 estàtics comproven els dos estats.
 **Cap prova PHP/Node/MySQL ni conciliació
 real executada.**
+
+### Diagnosi concreta de la finestra UC106 reservada / UC107 sense IDPAG
+
+La consulta 11 de `UC107_RECEIPT_INTEGRITY_READ_ONLY.sql`
+compta els rebuts individuals `STARTED` amb `IDPAG NULL`
+que tenen un journal UC106 de la mateixa clau acadèmica en
+`STARTED/REVIEW_REQUIRED` amb `IDPAG` ja reservat.
+Aquest és el cas de caiguda que la regla anterior no identificava.
+La sortida és **només un recompte**, sense IDPAG, DNI,
+`REQUEST_HASH` ni claus de mutex. Total del dossier diagnòstic
+actual: **11 consultes SELECT preparades**. No s'han executat;
+requereixen les DDL UC106/UC107 aprovades al mateix esquema WEB.

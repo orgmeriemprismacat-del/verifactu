@@ -105,3 +105,18 @@ WHERE r.CHANNEL IN ('CURS', 'USOC', 'TALLER')
                  AND (i.`INSC CURS`='0' OR i.`INSC CURS`='1'))
         )
   );
+
+-- 11: crash window between UC106's independently durable IDPAG checkpoint
+-- and UC107's still-unreserved STARTED receipt. All output is a count;
+-- these rows require operator reconciliation, NEVER automatic abort.
+SELECT COUNT(*) AS UC107_STARTED_WITH_UC106_RESERVED_CHECKPOINT
+FROM uc107_enrollment_receipt r
+WHERE r.CHANNEL IN ('CURS', 'USOC', 'TALLER')
+  AND r.STATUS = 'STARTED'
+  AND r.IDPAG IS NULL
+  AND EXISTS (
+      SELECT 1 FROM course_enrollment_attempt_journal j
+      WHERE j.ACADEMIC_LOCK_KEY = r.ACADEMIC_KEY
+        AND j.STATE IN ('STARTED', 'REVIEW_REQUIRED')
+        AND j.IDPAG IS NOT NULL
+  );
