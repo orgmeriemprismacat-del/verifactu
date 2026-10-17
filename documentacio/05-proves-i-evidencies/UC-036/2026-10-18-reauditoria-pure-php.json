@@ -55,5 +55,43 @@
   "sources": [
     "https://github.com/orgmeriemprismacat-del/verifactu/pull/923",
     "https://github.com/orgmeriemprismacat-del/verifactu/pull/928"
-  ]
+  ],
+  "manifest_check": {
+    "test": "sif/tests/uc036-manifest-coverage.test.cjs",
+    "required": "src/Service/DocumentDownloadId.php",
+    "mode": "read-only inspection of actual GitHub manifest JSON; standalone Node script not executed from a complete checkout",
+    "results": [
+      {
+        "ref": "main",
+        "blob": "63ceaac7b7af98a474d58a39c9fb898f425a3ed4",
+        "status": "FAIL",
+        "missing": true
+      },
+      {
+        "ref": "PR #923",
+        "blob": "9a98b9ca1954be7e94ac27c76c20ec0620cd7940",
+        "status": "FAIL",
+        "missing": true
+      },
+      {
+        "ref": "PR #967",
+        "blob": "cd658498236ed33fcc86aa3a545c1b289d084822",
+        "status": "FAIL",
+        "missing": true
+      },
+      {
+        "ref": "PR #976",
+        "blob": "6bdd80cfd87f4387139b6e2a0281017be3ec16d9",
+        "status": "FAIL",
+        "missing": true
+      }
+    ],
+    "owners": "PR #967 and #976; no competing edit to manifest",
+    "owner_comments": [
+      "https://github.com/orgmeriemprismacat-del/verifactu/pull/967#issuecomment-6243192423",
+      "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6243192845"
+    ],
+    "ci_workflow": ".github/workflows/uc036-document-id.yml",
+    "workflow_ci_result": "NO EXECUTAT / NOT ACCREDITED at the new HEAD"
+  }
 }
