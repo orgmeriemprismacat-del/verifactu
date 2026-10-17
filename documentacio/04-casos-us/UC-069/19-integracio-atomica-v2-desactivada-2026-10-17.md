@@ -107,3 +107,17 @@ S'han incorporat també el runner de client V1 antic (corregit per incloure el `
 Runner nou `sif/tests/run-uc069-trace-unicode-no-mbstring.php` (blob `fe4a4670b494ec98f031852ad90d7987767997be`) amb 11 casos, invocat amb `php -n` al workflow. Prova local **només del patró UTF-8 de fallback** feta amb PHP 8.4 `-n`: `mbstring_loaded=false`, 80 caràcters comptats com 80, 81 com 81 i UTF-8 invàlid rebutjat. No prova el runner complet del repositori, `InvoiceService` ni SIF desplegat.
 
 La substitució del fitxer compartit `InvoicePayloadValidator.php` a l'hora d'integrar #942 ha de conservar aquest guard sense `mbstring`. **No merge ni activació fins que es puguin executar les suites reals**; 7 gates HTTP incondicionals preservats.
+
+
+## Continuació 17/10 · dependències compartides HMAC, registre i AEAT sense mbstring
+
+**Revisió transversal de la mateixa cadena UC069:** després de la correcció del camp de traça fiscal a `InvoicePayloadValidator`, s'han identificat tres usos addicionals de `mbstring` sense protecció al recorregut real de factura:
+- `sif/src/Service/InternalApiAuthenticator.php`: validació de l'actor signat amb `mb_strlen` incondicional. Corregit amb verificació UTF-8 i comptatge de caràcters exacte per PCRE quan falta l'extensió, mantenint límit de 120 i error 401.
+- `sif/src/Repository/InvoiceRepository.php`: `mb_substr` incondicional sobre l'identificador de correlació en crear `factura_registre_control`. Ara valida UTF-8 i preserva els primers 120 caràcters complets per PCRE si cal. No canvia la numeració ni la cadena fiscal.
+- `sif/src/Aeat/FiscalMapper.php`: límit de caràcters dels camps AEAT amb `mb_strlen` incondicional. Ara valida UTF-8 i compta Unicode sense mbstring. El cas de longitud superior conserva el missatge de validació anterior; el cas UTF-8 malformat s'informa separadament. **No** s'han importat els canvis internacionals de #942 ni s'ha habilitat IDOtro.
+
+**Blobs del tall:** `InternalApiAuthenticator.php@23b43d847d8781e746d6571bc7c6f7dc31424ada`, `InvoiceRepository.php@00638065ba0d4d29d428172a344ccf1dbe3d0232`, `FiscalMapper.php@a0b56530be7573c3c60828609d4cdd7a4149fe36`. El canvi compartit a `FiscalMapper` i `InvoicePayloadValidator` és estrictament d'Unicode: **coordinar amb #942** en el futur merge, sense substituir cap mapper propi de la seva PR.
+
+**Runners nous:** `sif/tests/run-uc069-aeat-unicode-no-mbstring.php` (sis casos de `FiscalMapper::textLength` real amb `php -n`, NO EXECUTATS) i `run-uc069-trace-unicode-no-mbstring.php` (onze casos de `InvoicePayloadValidator`, NO EXECUTATS). Al control estàtic s'afegeixen quatre invariants de text HMAC/registre/AEAT, i al workflow lint dels tres fitxers compartits més el runner AEAT.
+
+**Execució local estrictament acotada:** PHP 8.4 `-n` confirma que 121 caràcters Unicode es poden truncar als primers 120 preservant UTF-8, i que els comptadors fallback de 80/81 caràcters rebutgen la longitud incorrecta; no és test de `InvoiceRepository`, `FiscalMapper` complet ni emissió real. No es fa cap DDL ni desplegament; la UC roman DRAFT/NO-GO per manca d'execució PHP integrada, MySQL, HMAC/HTTP/PDF/AEAT i prova d'entorns.
