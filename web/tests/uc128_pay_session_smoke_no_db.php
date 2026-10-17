@@ -70,6 +70,22 @@ foreach (['name', 'document'] as $payerField) {
         'PAYMENT_PAYER_DATA_INVALID', 'Array-valued payer field must never become "Array"'
     );
 }
+uc128Reject(static fn () => CourseBillingConfirmation::begin($approved, $token,
+    ['name' => 'À', 'document' => $payer['document']]),
+    'PAYMENT_PAYER_DATA_INVALID', 'One accented payer character cannot satisfy min 2');
+uc128Reject(static fn () => CourseBillingConfirmation::begin($approved, $token,
+    ['name' => str_repeat('À', 151), 'document' => $payer['document']]),
+    'PAYMENT_PAYER_DATA_INVALID', '151 accented payer characters exceed max 150');
+$unicodePayer = $payer;
+$unicodePayer['name'] = str_repeat('À', 150);
+$accentCsrf = CourseBillingConfirmation::begin($approved, $token, $unicodePayer);
+uc128Check(preg_match('/^[a-f0-9]{64}$/D', $accentCsrf) === 1,
+    '150 accented payer characters are valid regardless of UTF-8 byte length');
+$unicodePayer['name'] = 'Àè';
+$accentCsrf = CourseBillingConfirmation::begin($approved, $token, $unicodePayer);
+uc128Check(preg_match('/^[a-f0-9]{64}$/D', $accentCsrf) === 1,
+    'Two accented characters meet payer minimum');
+
 $csrf = CourseBillingConfirmation::begin($approved, $token, $payer);
 uc128Check(preg_match('/^[a-f0-9]{64}$/D', $csrf) === 1, 'Synthetic checkout gets CSRF');
 $broken = $billing;
@@ -157,4 +173,4 @@ $offerFrozen = CourseBillingConfirmation::requireConfirmed(
 uc128Check($offerFrozen['billing'] === $billing && $offerFrozen['payer']['name'] === $payer['name'],
     'Original approved offer and recipient remain immutable after confirmation');
 
-echo "UC128 PAY session and CSRF smoke: {$checks}/29 PASS (synthetic token; no HTTP)\n";
+echo "UC128 PAY session and CSRF smoke: {$checks}/33 PASS (synthetic token; no HTTP)\n";
