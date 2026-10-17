@@ -63,6 +63,24 @@ class PagamentGrupAutomatic {
            AND i.`INSC CURS` IN ('0','1','M')
            AND c.GTAF IS NOT NULL AND c.GTAF<>''
            AND (SELECT COUNT(*) FROM respGrups r2 WHERE r2.IDPAG=i.IDPAG)=1
+           -- The same IDPAG must not mix active payment types; PAY refuses it.
+           AND NOT EXISTS (
+              SELECT 1 FROM inscripcions mixed
+              WHERE mixed.IDPAG=i.IDPAG
+                AND mixed.`INSC CURS` IN ('0','1','M')
+                AND mixed.TIPUS_INSC<>'G'
+           )
+           -- A missing/unsupported course cannot silently disappear from
+           -- the visible list while its debt remains in the group totals.
+           AND NOT EXISTS (
+              SELECT 1 FROM inscripcions member
+              LEFT JOIN curs member_course ON member_course.ANY=member.ANY
+                  AND member_course.MES=member.MES AND member_course.CURS=member.CURS
+              WHERE member.IDPAG=i.IDPAG AND member.TIPUS_INSC='G'
+                AND member.`INSC CURS` IN ('0','1','M')
+                AND (member_course.CURS IS NULL
+                    OR member_course.GTAF IS NULL OR member_course.GTAF='')
+           )
          ORDER BY i.ID ASC LIMIT 1";
 
       // A deterministic PACK representative with full active-member totals.
@@ -82,6 +100,12 @@ class PagamentGrupAutomatic {
          FROM inscripcions i
          WHERE i.IDPAG=? AND i.TIPUS_INSC='P'
            AND i.`INSC CURS` IN ('0','1','M')
+           AND NOT EXISTS (
+              SELECT 1 FROM inscripcions mixed
+              WHERE mixed.IDPAG=i.IDPAG
+                AND mixed.`INSC CURS` IN ('0','1','M')
+                AND mixed.TIPUS_INSC<>'P'
+           )
          ORDER BY i.ID ASC LIMIT 1";
 
       $cnsInscripcionsPack = "SELECT ANY, MES, CURS
