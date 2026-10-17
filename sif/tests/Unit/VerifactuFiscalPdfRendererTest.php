@@ -782,7 +782,8 @@ final class VerifactuFiscalPdfRendererTest
             // The PDF itself remains fail-closed for malformed historical
             // postal data, even if a caller bypasses the SIF issuance guard.
             foreach (['name', 'address', 'cp', 'city'] as $field) {
-                foreach (["\u{200B}", "\u{FEFF}", "\u{00A0}", "\xFF"] as $blank) {
+                foreach (["\u{200B}", "\u{FEFF}", "\u{00A0}", "\xFF",
+                    "A\u{FFFE}B", "A\u{FFFF}B"] as $blank) {
                     $invisible = $nif;
                     $invisible['payload']['billing'][$field] = $blank;
                     $invisible['payload']['fiscal_snapshot']['invoice']['billing'] =
@@ -801,6 +802,23 @@ final class VerifactuFiscalPdfRendererTest
                 $renderer->render($missingProvince, ['DOCUMENT_TYPE' => 'PDF']);
             }, 409);
 
+            // ES province is required. Non-ES province is optional, but
+            // present invalid Unicode must not turn into replacement glyphs.
+            $badEsProvince = $nif;
+            $badEsProvince['payload']['billing']['country'] = 'ES';
+            $badEsProvince['payload']['billing']['province'] = "Bar\u{FFFE}celona";
+            $badEsProvince['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $badEsProvince['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $badEsProvince): void {
+                $renderer->render($badEsProvince, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+            $badForeignProvince = $nif;
+            $badForeignProvince['payload']['billing']['province'] = "Par\u{FFFF}is";
+            $badForeignProvince['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $badForeignProvince['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $badForeignProvince): void {
+                $renderer->render($badForeignProvince, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
             // F2 contains no Destinatarios; retaining that exemption matters.
             $simplified = $nif;
             $simplified['invoice']['type'] = 'F2';
