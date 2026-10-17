@@ -1,5 +1,8 @@
 # UC-020b — Aplicar descompte sensible: auditoria i consolidació acotada
 
+> **Reauditoria 18/10/2026 (codi + proves):** [Dossier 45 — frontera HMAC, matriu d'origen, recorregut/recovery i resultats](45-reauditoria-transport-projeccio-2026-10-18.md). Client i servidor rebutgen NUL/CR/LF en la prova de reconfirmació; nova prova offline **14/14 PASS PHP natiu** amb blobs exactes i workflow ampliat (**38 runners registrats, suite completa NO EXECUTADA**). La pantalla de Secretaria **encara no connecta** la confirmació del preu i les polítiques/permís/fiscalitat continuen pendents: **NO-GO i sense merge/desplegament**.
+
+
 > **Consolidació 17/10 — consumidor HMAC ja implementat:** [Dossier 44: endpoint, aplicació, grants específics, resolver i eliminació de duplicats](44-consolidacio-consumidor-hmac-canonica-2026-10-17.md). SUPERADA PARCIALMENT la menció del dossier 43 que deia que faltava construir l'endpoint: **ara existeix a la PR #973**, desactivat per defecte. Falta la política privada aprovada i verificar permisos, entorns i fiscalitat. Suite reconciliada: **37 runners**, NO EXECUTATS íntegrament en aquest tall. Sense merge ni desplegament.
 
 > **17/10/2026 — endpoint de projecció signat en branca:** [Dossier 44: HMAC, grants UC020B per expedient, preu només de SIF/WEB i gates de consentiment/payment fence](44-api-projeccio-signada-grants-preu-servidor-2026-10-17.md). L'API DEV és fail-closed (flag OFF, sense hooks privats/roles/grants per defecte), i no reutilitza el worker UC116_DOC. **3/3 negatives PHP local PASS** del config exacte i **23/23 controls estàtics PASS** sobre GitHub; els nous FakePDO, 37 runners totals, HMAC/BD/E2E NO EXECUTATS. La política comercial, concessió de grants i confirmació real continuen pendents, no s'inventen.
