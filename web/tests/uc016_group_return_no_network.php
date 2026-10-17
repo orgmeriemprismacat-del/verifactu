@@ -37,7 +37,10 @@ $assert($sid !== '', 'session exists');
 $assert(session_get_cookie_params()['samesite'] === 'Lax', 'bank-return cookie uses Lax');
 $_COOKIE['PRISMA_PAY_GROUP_RETURN'] = $sid;
 $resolved = PayGroupReturnContext::resolve($view);
-$assert($resolved === ['ds_order' => '2026G001', 'idpag' => 950], 'exact session resolver');
+$assert($resolved === [
+    'ds_order' => '2026G001', 'idpag' => 950,
+    'uuid_intent' => $intent['uuid_intent'],
+], 'exact session resolver binds SIF UUID privately');
 
 $same = PayGroupReturnContext::remember($intent, 950);
 $assert($same === $view, 'same attempt reuses the selector');
@@ -116,14 +119,16 @@ $client = new PayGroupStatusClient(static function ($url, $body, $headers) use (
         'ok' => true, 'payment' => $mock,
     ], JSON_THROW_ON_ERROR)];
 });
-$result = $client->read('2026G001', 950);
+$result = $client->read('2026G001', 950, $intent['uuid_intent']);
 $assert($result === ['status' => 'CONFIRMED', 'document_status' => 'NOT_CHECKED'],
     'return status hides fiscal IDs and total debt');
 $last = $requests[0];
 $assert($last['url'] === 'https://pay-dev.prisma.cat/api/redsys/group-status.php',
     'signed query stays on expected PAY host');
-$assert(json_decode($last['body'], true) === ['ds_order' => '2026G001', 'idpag' => 950],
-    'private request ties DS_ORDER and IDPAG');
+$assert(json_decode($last['body'], true) === [
+    'ds_order' => '2026G001', 'idpag' => 950,
+    'uuid_intent' => $intent['uuid_intent'],
+], 'private request ties DS_ORDER, IDPAG and immutable SIF UUID');
 $headers = [];
 foreach ($last['headers'] as $header) {
     [$name, $value] = explode(': ', $header, 2);
@@ -138,6 +143,14 @@ $assert(hash_equals(hash_hmac('sha256', $canonical, 'unit-secret-not-real'),
     $headers['X-SIF-Signature']), 'HMAC covers exact endpoint, body and request ID');
 $assert(($headers['X-SIF-Actor-Roles'] ?? '') === 'PAYMENT_CHANNEL',
     'read role included');
+// The old internal two-field interface stays accepted for controlled callers;
+// the browser return always uses the stricter UUID-bound form.
+$client->read('2026G001', 950);
+$assert(json_decode(end($requests)['body'], true) === [
+    'ds_order' => '2026G001', 'idpag' => 950,
+], 'legacy signed status contract remains backward-compatible');
+$throws(static fn () => $client->read('2026G001', 950, 'wrong-uuid'),
+    'malformed intent UUID rejected before signed network request');
 
 $mock['invoice_count'] = 0;
 $throws(static fn () => $client->read('2026G001', 950), 'confirmed without invoices is rejected');
