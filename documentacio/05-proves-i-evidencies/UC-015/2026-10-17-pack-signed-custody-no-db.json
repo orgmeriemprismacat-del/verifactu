@@ -1,0 +1,63 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "defect_id": "UC015-SIGNED-CUSTODY-01",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1006,
+  "base_head": "cc7606f35c1f4feaabf076cac5c496bc0a904ce3",
+  "source_blobs": {
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "dcb7516c9461234c25c0800d950bfc33c89f0220",
+    "sif/tests/run-uc015-pack-status-service-no-db.php": "393546fef0ecb792c4daf34b9ca06bd806af5a51"
+  },
+  "baseline_reproduced": {
+    "source_blob": "444e37d683e550007d708c23fa5fbbfc0d9c67b",
+    "result": "FAIL expected",
+    "reason": "quarantined signed journal row ignored by old reader, positive ledger otherwise confirmed"
+  },
+  "runners": [
+    {
+      "file": "sif/tests/run-uc015-pack-return-no-db.php",
+      "passed": 88
+    },
+    {
+      "file": "sif/tests/run-uc015-pack-status-service-no-db.php",
+      "passed": 42
+    },
+    {
+      "file": "web/tests/uc015_pack_return_browser_test.cjs",
+      "passed": 30
+    },
+    {
+      "file": "sif/tests/run-pay-web-dependencies-parser-test.php",
+      "passed": 16
+    },
+    {
+      "file": "sif/tests/run-uc015-pack-release-no-db.cjs",
+      "passed": 15
+    }
+  ],
+  "total_passed": 191,
+  "total_failed": 0,
+  "php": "8.4.24",
+  "node": "22.16.0",
+  "runtime": "isolated exact-blob PHP/node, fake PDO, no database or bank",
+  "scope": "read-only signed callback custody preflight; journal row absent supported for historical receipts",
+  "not_executed": [
+    "MySQL 8 real",
+    "Redsys signed callback E2E",
+    "hosting PAY-DEV/TEST/PRE/PROD",
+    "real browser",
+    "SMTP/outbox",
+    "PDF/QR/AEAT",
+    "new HEAD GitHub Actions"
+  ],
+  "no_merge": true,
+  "no_deploy": true,
+  "no_ddl": true,
+  "no_flags": true,
+  "pending": [
+    "shared journal schema and read permissions need environment verification",
+    "release manifest owner #976 missing 3 PACK status paths",
+    "multi-recipient fiscal executor #856/#778/#679"
+  ]
+}
