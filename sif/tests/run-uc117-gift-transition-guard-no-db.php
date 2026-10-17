@@ -14,12 +14,18 @@ final class Uc117TransactionPDO extends PDO
 
 $checks = 0;
 $test = static function (string $name, callable $action, bool $accepted, ?int $errorCode = null) use (&$checks): void {
-    try {
-        $action();
-        if (!$accepted) { throw new \RuntimeException('Forbidden state accepted: ' . $name); }
-    } catch (\Throwable $error) {
-        if ($accepted) { throw $error; }
-        if ($errorCode !== null && $error->getCode() !== $errorCode) { throw $error; }
+    $caught = null;
+    try { $action(); } catch (\Throwable $error) { $caught = $error; }
+    if ($accepted && $caught !== null) { throw $caught; }
+    if (!$accepted && $caught === null) { throw new \RuntimeException('Forbidden state accepted: ' . $name); }
+    if (!$accepted) {
+        if ($errorCode === 409 && !($caught instanceof SifException && $caught->getCode() === 409)) {
+            throw new \RuntimeException('Expected SIF 409: ' . $name, 0, $caught);
+        }
+        if ($errorCode === null && !($caught instanceof \LogicException
+            && $caught->getMessage() === 'GIFT_ENTITLEMENT_TRANSACTION_REQUIRED')) {
+            throw new \RuntimeException('Expected missing-transaction LogicException: ' . $name, 0, $caught);
+        }
     }
     $checks++;
     echo "PASS $name\n";
