@@ -31,3 +31,33 @@ El handler UC-020b de download comprova bytes, SHA-256, mida i MIME. El servei U
 Defecte i proposta de prova registrats a la PR propietària #972, comentari 6235775172. No es crea una resposta artificial ni es bloqueja una crida vàlida des de #973; cal acordar i desplegar primer el contracte al productor, després exigir el camp en el consumidor.
 
 **Estat:** canvi de codi i documentació dins #973, sense merge ni desplegament. UC-020b continua PARCIAL / NO-GO pels fronts #958/#972, #996, decisions funcionals/fiscals i proves d'entorn.
+
+
+## Enduriment posterior: descàrrega vinculada a previsualització signada
+
+**SUPERADA PARCIALMENT la limitació històrica d'aquesta fitxa:** l'adaptador UC-020b ja pot comprovar la vinculació del document sense esperar que #972 incorpori uuid_validation al resultat download. Aquest contracte directe continua sent desitjable per simplificar la comprovació, però no n'és una condició prèvia.
+
+Recorregut executat pel controlador privat DEV en una sola acció autenticada de Secretaria:
+
+1. Petició HMAC preview amb el mateix UUID de validació: UC-116 comprova de nou actor, rols i dret per expedient, i retorna uuid_validation, hash, MIME i mida.
+2. El gate publicResult('preview') comprova que la previsualització pertany a l'expedient sol·licitat i valida els metadades.
+3. Una segona petició HMAC independent download per al mateix cas torna a comprovar el dret per expedient a SIF i obté els bytes.
+4. assertDownloadMatchesPreview comprova que el document descarregat té exactament el mateix hash, MIME i mida que el preview autoritzat; si el productor inclou uuid_validation a la resposta també exigeix que coincideixi. Una substitució concurrent o identitat equivocada retornen 409.
+5. Després el controlador conserva la validació original de SHA256(bytes), MIME, mida i entrega com a adjunt amb nom genèric, sense storage_ref, nom original o causa.
+
+La doble lectura afegeix una petició HMAC, però no modifica cap estat, grant, matrícula, factura o pagament. El productor UC-116 continua íntegrament a #972. Defecte original comunicat al comentari GitHub 6235775172, conservat per traçabilitat.
+
+**SHA d'aquest lot:**
+
+| Fitxer | Git blob actual |
+| --- | --- |
+| intranet/UC020bSecretaryEvidenceGate.php | a6d1eca4485a7401a3fee6fab5c9d2519a217463 |
+| intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php | d7d4004f52fd562311571b6bccbf8211f8b8921d |
+| intranet/tests/uc020b-secretaria-evidence-gate-pure.php | 01e74f0555c4b05b30745f121d2b9f75ad79060a |
+| intranet/tests/uc020b-secretaria-page-static.php | 91bf4e880645a45199f6fa35394fe705184ee70d |
+
+**Verificació executada:** el mètode literal de binding de descàrrega del blob Git consta de 1.039 bytes UTF-8, empremta FNV-1a32 755e897c, i el banc local PHP 8.4.24 ha executat **14 PASS / 0 FAIL**. El mateix banc passa php -l. La revisió estàtica dels quatre blobs Git mostra **8 comprovacions PASS**, que verifiquen que preview va abans de download, la comparació va abans de descodificar bytes i que la resolució manté la decisió del POST.
+
+**NO EXECUTAT:** runner complet de Secretaria amb les deu regressions noves de download i les nou regressions prèvies de decisió; runner estàtic íntegre, sessió, CSRF, HTTP/HMAC UC-116, MySQL, adjunts amb dades reals i suite UC-020b de 34 runners. Les proves de l'extracte no es confonen amb un PASS del circuit real.
+
+**Estat:** codi, proves preparades i documentació dins #973, sense merge, SQL, flags ni desplegament. UC-020b continua PARCIAL / NO-GO per dependències #958/#972/#996 i decisions funcionals/fiscals pendents.
