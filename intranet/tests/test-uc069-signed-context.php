@@ -95,6 +95,7 @@ try {
     }
     foreach ([null, [], true, '', ' ', "\u{00A0}\u{00A0}",
         "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}", "Bar\u{202E}celona",
+        "Par\u{FFFE}is", "Par\u{FFFF}is",
         '<b>x</b>', "Gi\x00rona", str_repeat('a', 101),
         str_repeat('À', 101)] as $province) {
         $check('Invalid province denied before signing #' . $passed, static function () use ($client, $deny, $province): void {
