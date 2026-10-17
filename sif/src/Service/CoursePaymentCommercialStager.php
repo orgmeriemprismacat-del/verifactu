@@ -48,6 +48,11 @@ final class CoursePaymentCommercialStager
         $paidBefore = $this->money($paidBefore, 'paid before');
         $contractTotal = $this->money($contractTotal, 'contract total');
 
+        // This writer is callable independently of the PAY entrypoint. Never
+        // persist a frozen commercial operation that already exceeds its
+        // authoritative contract, even when a later intent guard exists.
+        $this->assertFrozenReceiptWithinContract($requestedAmount, $paidBefore, $contractTotal);
+
         $paidBeforeCents = $this->moneyToCents($paidBefore);
         $eventKey = 'ID_INSC:' . $inscriptionId
             . '|IDPAG:' . $idpag
@@ -368,6 +373,25 @@ final class CoursePaymentCommercialStager
             throw SifException::validation('Invalid ' . $label);
         }
         return DecimalAmount::format($cents);
+    }
+
+    /**
+     * Guard the exact frozen EUR amounts before any SELECT/INSERT/side effect.
+     * Subtraction avoids integer overflow and keeps the zero-paid case valid.
+     */
+    private function assertFrozenReceiptWithinContract(
+        string $requestedAmount,
+        string $paidBefore,
+        string $contractTotal
+    ): void {
+        $requestedCents = $this->moneyToCents($requestedAmount);
+        $paidBeforeCents = $this->moneyToCents($paidBefore);
+        $contractCents = $this->moneyToCents($contractTotal);
+        if ($requestedCents <= 0 || $contractCents <= 0
+            || $paidBeforeCents > $contractCents
+            || $requestedCents > $contractCents - $paidBeforeCents) {
+            throw SifException::conflict('Course receipt exceeds frozen commercial balance');
+        }
     }
 
     private function moneyToCents(string $value): int
