@@ -46,7 +46,11 @@ try {
     }
 
     $input = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
-    if (!is_array($input) || array_keys($input) !== ['ds_order', 'idpag']
+    if (!is_array($input)
+        || !in_array(array_keys($input), [
+            ['ds_order', 'idpag'],
+            ['ds_order', 'idpag', 'uuid_intent'],
+        ], true)
         || !is_string($input['ds_order'] ?? null)
         || (!is_int($input['idpag']) && !is_string($input['idpag']))) {
         throw SifException::validation('Invalid GRUP status input');
@@ -57,6 +61,12 @@ try {
         throw SifException::validation('Invalid group IDPAG');
     }
 
+    $intentUuid = $input['uuid_intent'] ?? null;
+    if ($intentUuid !== null && (!is_string($intentUuid)
+        || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $intentUuid) !== 1)) {
+        throw SifException::validation('Invalid GRUP status intent UUID');
+    }
+
     $service = new RedsysGroupPaymentStatusService(
         new RedsysPaymentIntentRepository(),
         new RedsysNotificationRepository(),
@@ -64,7 +74,9 @@ try {
     );
     JsonResponse::send([
         'ok' => true,
-        'payment' => $service->status($db, $input['ds_order'], (int) $idpagText),
+        'payment' => $service->status(
+            $db, $input['ds_order'], (int) $idpagText, $intentUuid
+        ),
     ]);
 } catch (\Throwable $error) {
     JsonResponse::fromThrowable($error);
