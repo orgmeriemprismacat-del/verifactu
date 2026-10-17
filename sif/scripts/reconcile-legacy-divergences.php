@@ -84,15 +84,15 @@ try {
         } else {
             $source = new PdoLegacyDivergenceSource($sif, $web);
             if ($action === 'preview') {
-            $read = $source->read($command['scope']);
-            $result = ['read_only' => true, 'state_hash' => $read['state_hash']]
-                + (new LegacyDivergenceSnapshotInspector())->inspect($read['snapshot']);
-        } else {
-            $service = new SifLegacyReconciliationService($source, new PdoLegacyDivergenceStore($sif, $environment),
-                (array) ($policy['read_roles'] ?? []), (array) ($policy['resolve_roles'] ?? []),
-                Closure::fromCallable(new LegacyDivergenceSummaryRecovery($sif, $web)));
-            $result = $service->resolve($command['uuid_item'], $command['expected_version'],
-                $command['decision'], $command['reason'], $actor);
+                $read = $source->read($command['scope']);
+                $result = ['read_only' => true, 'state_hash' => $read['state_hash']]
+                    + (new LegacyDivergenceSnapshotInspector())->inspect($read['snapshot']);
+            } else {
+                $service = new SifLegacyReconciliationService($source, new PdoLegacyDivergenceStore($sif, $environment),
+                    (array) ($policy['read_roles'] ?? []), (array) ($policy['resolve_roles'] ?? []),
+                    Closure::fromCallable(new LegacyDivergenceSummaryRecovery($sif, $web)));
+                $result = $service->resolve($command['uuid_item'], $command['expected_version'],
+                    $command['decision'], $command['reason'], $actor);
             }
         }
     }
