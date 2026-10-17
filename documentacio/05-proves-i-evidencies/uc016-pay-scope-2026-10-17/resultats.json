@@ -4,23 +4,23 @@
   "base_main_sha": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
   "candidate_branch": "audit/uc016-main-money-regression-20261017",
   "source_blobs": {
-    "web_group_scope": "e718de90021f45081b0b64de76440f7b2faad545",
-    "web_checkout": "b700e74b3dbc4ddd55db7933ad865c74c572e72d",
-    "fake_mysqli_runner": "bbcab4ae1c9f589bc41901ed2d21597bb7cf6d48",
-    "pure_wiring_runner": "fe54997e5bd51f1ca3b628cf2b07cb99b78bae51",
+    "web_group_scope": "1619dddfe8d1f7e747f08434d139c876822566a4",
+    "web_checkout": "ddd04ab1ef8b04625bfe0d3732dde03ee5a86e9b",
+    "fake_mysqli_runner": "90bf909c34ed39d6401c9e1df2f8e8ff3780722c",
+    "pure_wiring_runner": "1ac21a46fd89d0a83940a78a4e2f7aace868c1ad",
     "rejected_request_runner": "691a4c960b09a99112727b671d3e1fc2ee407d52",
     "workflow": "9d6ac87cdef9d61264095cb2eda2c8c11c4ae8b5",
-    "integration_checkout_boundary_test": "f23be65454c8e01473292bc5b268eec2f0cb55ed"
+    "integration_checkout_boundary_test": "85c5c6204fa3d8cbac54fcd8335b5bfb0a7d706e",
+    "readonly_legacy_diagnostic": "4c78b7d66e08a6ae51d5099cd3e1401404fa0f70"
   },
   "executed": {
-    "php -n -l GroupBillingScopeReader.php": "PASS / PHP 8.4.24 / exact Git blob e718de90021f45081b0b64de76440f7b2faad545",
-    "php -n -l uc016_group_scope_fake_mysqli_no_db.php": "PASS / PHP 8.4.24 / exact Git blob bbcab4ae1c9f589bc41901ed2d21597bb7cf6d48",
-    "php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 67 / FAIL 0 / exit 0 / PHP 8.4.24 / exact Git blobs / no database, network or bank",
-    "isolated Reflection participantBalance() cases": "PASS 16 / FAIL 0 / included within fake mysqli total 53, not additive",
-    "GitHub-blob structural checks": "PASS 27 / FAIL 0 / independent JavaScript static inspection of exact canonical candidate reader and checkout code, not native E2E",
-    "php -n -l web/tests/uc016_group_scope_boundary_no_db.php": "PASS / exit 0 / PHP 8.4.24 / exact GitHub blob 1de983e51137d6947e07cb6c240b02dea4a0f4ae",
-    "php -n -l web/tests/uc016_group_checkout_rejected_requests_no_db.php": "PASS / PHP 8.4.24 / exact Git blob 691a4c960b09a99112727b671d3e1fc2ee407d52",
-    "static legacy integration assertion reconciliation": "PASS 17 / FAIL 0 / independent JS comparison of current canonical checkout to versioned RedsysGroupCheckoutBoundaryTest assertions; this is STATIC, not an execution of PHP test runner"
+    "PHP 8.4.24 -n -l web/inc/GroupBillingScopeReader.php": "PASS / exit 0 / exact blob 1619dddfe8d1f7e747f08434d139c876822566a4",
+    "PHP 8.4.24 -n -l web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS / exit 0 / exact blob 90bf909c34ed39d6401c9e1df2f8e8ff3780722c",
+    "PHP 8.4.24 -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 83 / FAIL 0 / exit 0 / exact source+test git blobs, synthetic mysqli, no DB connection",
+    "PHP 8.4.24 -n -l web/tests/uc016_group_checkout_rejected_requests_no_db.php": "PASS / exit 0 / exact blob 691a4c960b09a99112727b671d3e1fc2ee407d52",
+    "PHP subprocesses on extracted initial checkout boundary": "PASS 17 / FAIL 0 / exits 405/409/503 verified; extracted source prefix with synthetic unused dependencies, NOT full page nor full application",
+    "GitHub exact-blob structural invariants": "PASS 38 / FAIL 0 / checked read-only diagnostic, WEB checkout and manifest source, STATIC inspection not PHP runtime",
+    "Older checkout integration static assertions": "PASS 17 / FAIL 0 / against earlier candidate, not native suite; current test updated and not re-executed"
   },
   "previous_reproduction": {
     "fake_mysql_exception_before_early_try": "PASS 14 / FAIL 1 (leaked cursor on execute), fixed",
@@ -31,20 +31,22 @@
     "grouped_preflight_candidate": "PASS 46 / FAIL 0 (SUPERADA PER 53/53 after additional failure coverage)",
     "current_group_scope_fake_mysqli": "PASS 53 / FAIL 0",
     "previous_reader_and_type_preflight": "PASS 53 / FAIL 0 (SUPERADA PER latest 67 PASS)",
-    "latest_pure_and_fake_mysqli": "PASS 67 / FAIL 0"
+    "latest_pure_and_fake_mysqli": "PASS 83 / FAIL 0; SUPERADA PER this result previous 67/67",
+    "previous_group_scope_fake_mysqli": "PASS 67 / FAIL 0 (historical before typed HTTP fields)"
   },
   "not_executed": [
-    "native execution of sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php after canonical order/fallback reconciliation",
-    "php -l on the complete real checkout PHP (canonical candidate source)",
-    "php -n web/tests/uc016_group_scope_boundary_no_db.php together with complete checkout",
-    "php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php against complete canonical checkout (17 rejection cases)",
-    "GitHub Actions PHP steps absent: run 38984746237 job 117253468649 steps=[] (not a PHP test failure)",
-    "Real MySQL 8 transactions, two workers, concurrency and callback/ledger recovery",
-    "Real Redsys TEST HTTP, browser, signed callback and exact payment/fiscal allocations",
-    "AEAT, PDF/QR, SMTP, PAY-DEV/WEB-DEV host and release builder --require-complete"
+    "PHP -l of complete current web/pagina_efectuar_pagament_grup_automatic.php from PR #1051",
+    "Current php -n web/tests/uc016_group_scope_boundary_no_db.php against complete checkout",
+    "Current native sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php",
+    "php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php against complete checkout source (17 cases, only extracted early branch tested)",
+    "MySQL 8 SELECT diagnostics WEB / GRUP (prepared, NOT EXECUTED)",
+    "GitHub Actions PHP workflow: run 38984746237 / job 117253468649 produced steps=[]",
+    "Real SIF settlement, MySQL 8, two-worker concurrency, retries and preemitted invoice allocation",
+    "Redsys TEST real HTTP/callback/browser, AEAT, PDF/QR, SMTP, PAY-DEV/WEB-DEV",
+    "Release builder --require-complete, FTP, migration, flags and PRE/PROD"
   ],
   "release_manifest_review": "Existing pay-domain-deployment.json declares group checkout as webFiles and GroupBillingScopeReader as webRuntimeFiles. No manifest edit.",
-  "state": "CODE_CANDIDATE_OFFLINE_TESTED_67_PASS; UC016_NOT_COMPLETE; NO_GO_PRE_PROD",
+  "state": "WEB_PAY_CODE_CANDIDATE_LOCAL_83_PASS; UC016_NOT_COMPLETE; NO_GO_PRE_PROD",
   "prohibited_actions_not_performed": [
     "merge",
     "deployment",
@@ -70,12 +72,15 @@
     "callback": "PAY bank MerchantURL exclusively from SIF verified PACK/GRUP callback config; no V1 URL with personal data",
     "order": "Signed SIF DS_ORDER exclusively; removed time() order and obsolete hardcoded merchant; hidden receipt field now uses DS_ORDER",
     "recovery": "All preflight exceptions exit, including when classification did not complete",
-    "note": "Backend fiscal settlement and notification changes reserved to #976/#1017, not duplicated here"
+    "note": "Backend fiscal settlement and notification changes reserved to #976/#1017, not duplicated here",
+    "group_form": "GroupBillingScopeReader::groupFormFields() validates 3 exact POST strings before casting: amount <=32 bytes, token <=256, nonce <=128; downstream validators still decide exact money and HMAC",
+    "after_intent": "Removed second legacy mysqli enrollment/course lookup after the SIF intent; final payer/amount display uses only trusted validated snapshots, not POST fallbacks",
+    "diagnostics": "web/database/diagnostics/UC016_GROUP_CHECKOUT_PREFLIGHT_READ_ONLY.sql has 3 SELECT-only queries for per-member overpayment, mixed/oversized group and 0/>1 responsible rows. File published, NOT executed."
   },
   "harness_sanity_check": {
-    "label": "Standalone negative-request runner was exercised on a deliberately synthetic early-denial PHP fixture, not on the complete checkout.",
-    "result": "PASS 17 / FAIL 0",
-    "scope": "Validates proc_open, fixture construction, CLI HTTP status sentinel, quoting and cleanup mechanics only.",
+    "label": "Early-denial checkout execution on a prefix copied from the audited GitHub page, not the full checkout.",
+    "result": "PASS 17 / FAIL 0 / PHP -n subprocesses / local isolated source prefix",
+    "scope": "Only request-method, missing merchant key and canonical IDPAG guards; gateway dependency reduced to development equivalent, unused dependencies stubs. Does not cover SIF intent, actual bank form, real HTTP host or MySQL.",
     "application_end_to_end": "NO EXECUTAT"
   },
   "revalidated_main_sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
