@@ -47,13 +47,21 @@ final class SensitiveDiscountPendingCommercialStager
             if(!is_string($label)||strlen($label)>40||preg_match('/^[A-Z][A-Z0-9_]{1,39}$/D',$label)!==1){
                 throw SifException::unavailable('UC020b pending classification not approved.');
             }
+            // A misconfigured deployment must never turn a pending request
+            // into a billable, collected or fiscally issued operation.
+            if(in_array($label,[
+                'BILLABLE','READY_FOR_PAYMENT','PAID','PAYMENT_RECEIVED',
+                'INVOICED','ISSUED','SETTLED','COMPLETED',
+            ],true)){
+                throw SifException::unavailable('UC020b pending policy is not safely non-fiscal.');
+            }
             $this->labels[$key]=$label;
         }
     }
 
     /** @return array{uuid_operation:string,subject_party_key:string,id_insc:int,
      * idempotency_reused:bool,status:string,sif_case_created:false,payment_enabled:false,fiscal_authorized:false} */
-    public function stage(PDO $sif,PDO $web,string $actor,array $roles,int $id,string $requestHash):array
+    public function stage(\PDO $sif,\PDO $web,string $actor,array $roles,int $id,string $requestHash):array
     {
         if($sif->inTransaction()||$web->inTransaction())throw SifException::conflict('UC020b stage cannot borrow a transaction.');
         if($id<1||$id>2147483647||!self::sha($requestHash)||trim($actor)===''||strlen($actor)>100){
@@ -122,8 +130,30 @@ final class SensitiveDiscountPendingCommercialStager
             if($gross<1||$net<1||$net>=$gross||$net!==$webNet||$paid!==0){
                 throw SifException::conflict('UC020b pending money changed.');
             }
+            // Reconstruct the exact UC-107 mutex and quote commitment created
+            // by WEB. A syntactically valid receipt SHA is NOT integrity proof.
+            // Compare both commitments before creating anything in SIF.
+            $dni=(string)($student['DNI']??'');
+            $yearText=(string)($student['ANY']??'');
+            if(preg_match('/^[A-Z0-9-]{4,10}$/D',$dni)!==1
+                ||preg_match('/^[A-Z0-9_.:-]{1,10}$/D',$course)!==1
+                ||preg_match('/^[0-9]{4}$/D',$yearText)!==1){
+                throw SifException::conflict('UC020b academic identity is not canonical.');
+            }
+            $academicJson=json_encode(['web_dev',$dni,$course,(int)$yearText,$edition],
+                JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+            $academicKey='uc107:reg:'.substr(hash('sha256',$academicJson),0,54);
             $grossText=DecimalAmount::format($gross);
             $netText=DecimalAmount::format($net);
+            $fingerprint=hash('sha256',json_encode([
+                'academic_lock'=>$academicKey,'request_hash'=>$requestHash,
+                'course'=>$course,'year'=>(int)$yearText,'edition'=>$edition,
+                'type'=>(int)$type,'gross'=>$grossText,'net'=>$netText,
+            ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+            if(!hash_equals($academicKey,(string)$receipt['ACADEMIC_KEY'])
+                ||!hash_equals($fingerprint,(string)$receipt['QUOTE_FINGERPRINT'])){
+                throw SifException::conflict('UC020b WEB enrollment receipt commitment changed.');
+            }
             $discountText=DecimalAmount::format($gross-$net);
             $price=json_encode(['schema'=>'UC020B_WEB_PENDING_V1','source_id'=>$id,
                 'request_sha256'=>$requestHash,'quote_sha256'=>$receipt['QUOTE_FINGERPRINT'],
@@ -145,7 +175,11 @@ final class SensitiveDiscountPendingCommercialStager
             }
             $reused=$existing!==null;
             if($reused){
-                if(($existing['SOURCE_CHANNEL']??null)!=='WEB'||($existing['SOURCE_TYPE']??null)!=='INSCRIPCIO'
+                if(($existing['IDEMPOTENCY_KEY']??null)!==$key
+                    ||($existing['PRODUCT_TYPE']??null)!=='CURS'
+                    ||($existing['CURRENCY']??null)!=='EUR'
+                    ||DecimalAmount::cents($existing['DISCOUNT_AMOUNT']??null)!==($gross-$net)
+                    ||($existing['SOURCE_CHANNEL']??null)!=='WEB'||($existing['SOURCE_TYPE']??null)!=='INSCRIPCIO'
                     ||(string)($existing['SOURCE_ID']??'')!==(string)$id
                     ||($existing['STATUS']??null)!==$this->labels['pending_status']
                     ||($existing['OPERATION_TYPE']??null)!==$this->labels['operation_type']

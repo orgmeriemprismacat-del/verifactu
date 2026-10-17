@@ -36,9 +36,17 @@ final class Uc020bStageFakeDb extends PDO {
             'CORREU'=>'student@example.com','POBLACIO'=>'Barcelona','TELEFON'=>'600000000',
             'A_PAGAR'=>'80.00','IDPAG'=>0,'PAGAMENT'=>'0.00','TIPUS_DESC'=>5,
             'VALID_DESC'=>0,'USUARI'=>0];
+        $key='uc107:reg:'.substr(hash('sha256',json_encode(
+            ['web_dev','12345678Z','COURSE_A',2026,'O1'],
+            JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)),0,54);
+        $fingerprint=hash('sha256',json_encode([
+            'academic_lock'=>$key,'request_hash'=>REQUEST_HASH,
+            'course'=>'COURSE_A','year'=>2026,'edition'=>'O1',
+            'type'=>5,'gross'=>'100.00','net'=>'80.00',
+        ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
         $this->receipt=['REQUEST_HASH'=>REQUEST_HASH,
-            'ACADEMIC_KEY'=>'uc107:reg:'.str_repeat('c',54),'ID_INSC'=>712,
-            'QUOTE_FINGERPRINT'=>QUOTE_HASH,'DISCOUNT_TYPE'=>5,
+            'ACADEMIC_KEY'=>$key,'ID_INSC'=>712,
+            'QUOTE_FINGERPRINT'=>$fingerprint,'DISCOUNT_TYPE'=>5,
             'GROSS_AMOUNT'=>'100.00','NET_AMOUNT'=>'80.00'];
     }
     public function inTransaction():bool{return $this->active;}
@@ -71,43 +79,44 @@ final class Uc020bStageFakeStmt extends PDOStatement {
         elseif(str_contains($this->sql,'RELEASE_LOCK(')){$this->db->locked=false;$this->rows=[['released'=>1]];}
         elseif(str_contains($this->sql,'FROM inscripcions WHERE ID='))$this->rows=$p[0]===712?[$this->db->student]:[];
         elseif(str_contains($this->sql,'FROM uc020b_pending_enrollment_request'))$this->rows=$p[0]===712?[$this->db->receipt]:[];
-        else throw new LogicException('Unexpected stage SQL '.substr($this->sql,0,120));
+        elseif(str_contains($this->sql,'FROM commercial_operation_party WHERE')) {
+            $this->rows=array_values(array_filter($this->db->parties,
+                static fn(array $row):bool =>
+                    $row['UUID_OPERATION']===$p[0]
+                    &&$row['PARTY_KEY']===$p[1]
+                    &&$row['PARTY_ROLE']===$p[2]));
+        } elseif(str_contains($this->sql,'FROM commercial_operation WHERE IDEMPOTENCY_KEY')) {
+            $this->rows=array_values(array_filter($this->db->operations,
+                static fn(array $row):bool=>$row['IDEMPOTENCY_KEY']===$p[0]));
+        } elseif(str_contains($this->sql,'FROM commercial_operation WHERE SOURCE_TYPE')) {
+            $this->rows=array_values(array_filter($this->db->operations,
+                static fn(array $row):bool=>$row['SOURCE_TYPE']===$p[0]
+                    &&$row['SOURCE_ID']===$p[1]));
+        } elseif(str_starts_with($this->sql,'INSERT INTO commercial_operation_party')) {
+            if(!$this->db->inTransaction())throw new LogicException('SIF participant INSERT outside transaction');
+            $columns=['UUID_OPERATION','PARTY_KEY','PARTY_ROLE','LEGACY_PERSON_ID',
+                'NIF_CIF','NOM_RAO','EMAIL','PRODUCT_CODE','PRODUCT_EDITION',
+                'LINE_AMOUNT','SNAPSHOT_JSON'];
+            if(count($columns)!==count($p))throw new LogicException('Wrong SIF party INSERT arity');
+            $this->db->parties[]=array_combine($columns,$p);
+        } elseif(str_starts_with($this->sql,'INSERT INTO commercial_operation (')) {
+            if(!$this->db->inTransaction())throw new LogicException('SIF operation INSERT outside transaction');
+            $columns=['UUID_OPERATION','IDEMPOTENCY_KEY','OPERATION_TYPE','SOURCE_CHANNEL',
+                'SOURCE_TYPE','SOURCE_ID','PRODUCT_TYPE','PRODUCT_CODE','PRODUCT_EDITION',
+                'CLASSIFICATION','CLASSIFICATION_REASON','STATUS','CURRENCY','GROSS_AMOUNT',
+                'DISCOUNT_AMOUNT','NET_AMOUNT','PRICE_SNAPSHOT_JSON','CAPACITY_SNAPSHOT_JSON',
+                'TAX_SNAPSHOT_JSON','EXPIRES_AT','CREATED_BY'];
+            if(count($columns)!==count($p))throw new LogicException('Wrong SIF operation INSERT arity');
+            $row=array_combine($columns,$p);
+            $row['UUID_INTENT']=null;$row['UUID_PAYMENT']=null;$row['UUID_FACTURA']=null;
+            $this->db->operations[]=$row;
+        } else throw new LogicException('Unexpected stage SQL '.substr($this->sql,0,120));
         return true;
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{
         return $this->rows[0]??false;
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
-}
-final class Uc020bFakeOperations extends CommercialOperationRepository {
-    public function findByIdempotencyKey(PDO $db,string $key,bool $forUpdate=false):?array{
-        foreach($db->operations as $row)if($row['IDEMPOTENCY_KEY']===$key)return $row;
-        return null;
-    }
-    public function findBySource(PDO $db,string $source,string $id,bool $forUpdate=false):array{
-        return array_values(array_filter($db->operations,fn($r)=>$r['SOURCE_TYPE']===$source && $r['SOURCE_ID']===$id));
-    }
-    public function insert(PDO $db,array $operation):array{
-        if(!$db->inTransaction())throw new LogicException('Stage must insert inside SIF transaction');
-        $r=[];
-        foreach($operation as $key=>$value)$r[strtoupper($key)]=$value;
-        $r['UUID_INTENT']=null;$r['UUID_PAYMENT']=null;$r['UUID_FACTURA']=null;
-        $db->operations[]=$r;
-        return ['uuid_operation'=>$operation['uuid_operation'],'status'=>$operation['status'],'idempotency_reused'=>false];
-    }
-}
-final class Uc020bFakeParties extends CommercialOperationPartyRepository {
-    public function find(PDO $db,string $uuid,string $key,string $role,bool $forUpdate=false):?array{
-        foreach($db->parties as $r)if($r['UUID_OPERATION']===$uuid&&$r['PARTY_KEY']===$key&&$r['PARTY_ROLE']===$role)return $r;
-        return null;
-    }
-    public function insert(PDO $db,array $party):array{
-        if(!$db->inTransaction())throw new LogicException('Participant insert must be transactional');
-        $r=[];
-        foreach($party as $key=>$value)$r[strtoupper($key)]=$value;
-        $db->parties[]=$r;
-        return ['uuid_operation'=>$party['uuid_operation'],'party_key'=>$party['party_key'],'party_role'=>$party['party_role']];
-    }
 }
 function policy():array {
     return [
@@ -120,7 +129,7 @@ function policy():array {
 }
 function service(?array $p=null):SensitiveDiscountPendingCommercialStager{
     return new SensitiveDiscountPendingCommercialStager($p??policy(),new UuidGenerator(),
-        new Uc020bFakeOperations(),new Uc020bFakeParties());
+        new CommercialOperationRepository(),new CommercialOperationPartyRepository());
 }
 $passed=0;$failed=0;
 function ok(bool $good,string $name):void{
@@ -150,6 +159,12 @@ ok(!str_contains($row['PRICE_SNAPSHOT_JSON'],'student@example.com'),'price snaps
 ok($db[0]->parties[0]['PARTY_ROLE']==='BENEFICIARY'&&$db[0]->parties[0]['PARTY_KEY']==='INSCRIPCIO:712','beneficiary join key is stable');
 $again=run($db);
 ok($again['idempotency_reused']===true&&$again['uuid_operation']===$first['uuid_operation'],'identical SIF operation reused');
+$db[0]->operations[0]['CURRENCY']='USD';
+rejected(409,fn()=>run($db),'replay rejects changed currency');
+$db[0]->operations[0]['CURRENCY']='EUR';
+$db[0]->operations[0]['DISCOUNT_AMOUNT']='19.99';
+rejected(409,fn()=>run($db),'replay rejects changed discount amount');
+$db[0]->operations[0]['DISCOUNT_AMOUNT']='20.00';
 ok(count($db[0]->operations)===1&&count($db[0]->parties)===1,'replay does not duplicate rows');
 $db=fixtures();rejected(403,fn()=>run($db,REQUEST_HASH,'web-server',['SECRETARIA']),'unapproved stage role denied');
 $db=fixtures();rejected(422,fn()=>run($db,'bad'),'invalid receipt digest denied');
@@ -161,6 +176,12 @@ $db=fixtures();$db[1]->student['PAGAMENT']='5.00';rejected(409,fn()=>run($db),'e
 $db=fixtures();$db[1]->student['VALID_DESC']=1;rejected(409,fn()=>run($db),'already approved WEB enrollment not staged');
 $db=fixtures();$db[1]->receipt['REQUEST_HASH']=str_repeat('0',64);rejected(409,fn()=>run($db),'receipt from another browser capability denied');
 $db=fixtures();$db[1]->receipt['QUOTE_FINGERPRINT']='bad';rejected(409,fn()=>run($db),'missing price snapshot hash denied');
+$db=fixtures();$db[1]->receipt['QUOTE_FINGERPRINT']=str_repeat('d',64);
+rejected(409,fn()=>run($db),'valid-looking but corrupted WEB quote hash rejected');
+$db=fixtures();$db[1]->receipt['ACADEMIC_KEY']='uc107:reg:'.str_repeat('d',54);
+rejected(409,fn()=>run($db),'academic key must match WEB identity');
+$db=fixtures();$db[1]->student['DNI']='87654321Z';
+rejected(409,fn()=>run($db),'identity mutation no longer matches immutable academic receipt');
 $db=fixtures();$db[1]->student['TIPUS_DESC']=8;rejected(409,fn()=>run($db),'unapproved documentary category denied');
 $db=fixtures();$db[1]->student['A_PAGAR']='79.99';rejected(409,fn()=>run($db),'WEB amount drift blocked');
 $db=fixtures();$db[1]->student['CORREU']='bad';rejected(409,fn()=>run($db),'invalid beneficiary email blocked');
@@ -173,5 +194,9 @@ ok(count($db[0]->operations)===1&&count($db[0]->parties)===1,'WEB read commit fa
 $db=fixtures();$db[0]->operations[]=['UUID_OPERATION'=>'other','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'712','IDEMPOTENCY_KEY'=>'another'];
 rejected(409,fn()=>run($db),'another SIF commercial operation already covers enrollment');
 rejected(503,fn()=>service([]),'missing explicit staging policy denied');
+$unsafe=policy();$unsafe['classification']='BILLABLE';
+rejected(503,fn()=>service($unsafe),'fiscal BILLABLE staging policy denied');
+$unsafe=policy();$unsafe['pending_status']='READY_FOR_PAYMENT';
+rejected(503,fn()=>service($unsafe),'payment ready staging policy denied');
 echo 'UC020b WEB to SIF stager: '.$passed.' PASS / '.$failed.' FAIL'.PHP_EOL;
 exit($failed?1:0);
