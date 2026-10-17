@@ -1,0 +1,99 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "candidate_pr": 1067,
+  "status": "CODE_IN_DRAFT_BRANCH_PREDEPLOY_NO_GO",
+  "main_baseline": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "sources": {
+    "inspector": {
+      "path": "sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php",
+      "sha": "871b24f29c47b4785d5d3e3dbb1fd86dccf0a874"
+    },
+    "cli": {
+      "path": "sif/scripts/preflight-invoice-before-payment-from-legacy.php",
+      "old_sha": "32939c45f67164004fd011fbf343e7434594e418",
+      "new_sha": "ebbc2d34c77653566e3846890bddfe260fac16cf"
+    },
+    "runner": {
+      "path": "sif/tests/run-uc069-evidence-schema-preflight-no-db.php",
+      "sha": "5558ac6735281f9cc51e2a1994f5591d9aeb03f3"
+    },
+    "migration": {
+      "path": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "sha": "7853919c63bbe39d712ffb715c89f1283badbdd9"
+    },
+    "workflow": {
+      "path": ".github/workflows/uc069-v2-atomic-integrated.yml",
+      "sha": "96224444e5a812b3f046e3f8e14b86e8c8f25e97"
+    }
+  },
+  "executed": [
+    {
+      "kind": "fake PDO schema inspector",
+      "command": "php sif/tests/run-uc069-evidence-schema-preflight-no-db.php",
+      "php": "8.4.24",
+      "result": {
+        "pass": 14,
+        "fail": 0,
+        "exit": 0
+      },
+      "detail": "Exact source and runner, PDO fake. Checks tables, 10 required profile fields, 19 required audit fields, ordered unique index, missing tables/columns/index, LIKE lookalikes, production-gate source ordering."
+    },
+    {
+      "kind": "real CLI script with synthetic connection factory and synthetic config",
+      "scenarios": [
+        {
+          "env": "development",
+          "schema": "all synthetic tables/index present",
+          "exit_code": 0,
+          "ok": true,
+          "checks": 14
+        },
+        {
+          "env": "development",
+          "schema": "synthetic sif_audit_event absent",
+          "exit_code": 1,
+          "ok": false,
+          "failed": [
+            "sif_audit_event_table",
+            "sif_audit_event_columns"
+          ]
+        },
+        {
+          "env": "production",
+          "schema": "not opened",
+          "exit_code": 1,
+          "ok": false,
+          "error": "UC004 preflight is disabled for production; no database was contacted"
+        }
+      ],
+      "warning": "All fake PDO; never used a network or a production connection; this end-to-end CLI fixture is not an official versioned runner."
+    },
+    {
+      "kind": "static exact migration-to-inspector contract",
+      "expected_profile_columns": 10,
+      "expected_audit_columns": 19,
+      "missing_profile": [],
+      "missing_audit": [],
+      "ordered_unique_index": true
+    },
+    {
+      "kind": "syntax",
+      "php_lint": [
+        "inspector PASS",
+        "schema runner PASS",
+        "CLI preflight PASS"
+      ]
+    }
+  ],
+  "not_executed": [
+    "live SIF/WEB/INTRANET databases or migrations",
+    "MySQL8 replay/concurrency/locks",
+    "real HTTP+HMAC+CSRF/session",
+    "Redsys/PDF/AEAT/SMTP",
+    "GitHub Actions full checkout on final SHA",
+    "deploy/FTP/DDL/flags"
+  ],
+  "note": "The inspector only reads MySQL metadata; a preflight PASS is a prerequisite, never permission to issue or deploy."
+}
