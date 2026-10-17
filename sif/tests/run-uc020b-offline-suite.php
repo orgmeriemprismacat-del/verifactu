@@ -48,6 +48,7 @@ $files = [
     'sif/tests/run-uc020b-pending-receipt-integrity-pure.php',
     'web/tests/uc020b_web_stage_hmac_pure.php',
     'web/tests/uc020b_pending_ui_static.php',
+    'intranet/tests/uc020b-projection-transport-pure.php',
 ];
 
 if (($argv[1] ?? '') === '--list' && count($argv) === 2) {

@@ -24,6 +24,8 @@ on:
       - 'web/scripts/uc020b-*.php'
       - 'web/scripts/preflight-uc020b-*.php'
       - 'intranet/UC020b*.php'
+      - 'intranet/SifInternalUC020bProjectionClient.php'
+      - 'intranet/ajax/alumnes/projectSensitiveDiscountPrice.php'
       - 'intranet/SifInternalSensitiveDiscountIntakeClient.php'
       - 'intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php'
       - 'intranet/validar-descomptes-sensibles.php'
@@ -91,6 +93,9 @@ jobs:
             web/scripts/preflight-uc020b-pending-readonly.php \
             web/scripts/uc020b-recover-pending-stage.php \
             intranet/UC020bSecretaryEvidenceGate.php \
+            intranet/UC020bSecretaryProjectionGate.php \
+            intranet/SifInternalUC020bProjectionClient.php \
+            intranet/ajax/alumnes/projectSensitiveDiscountPrice.php \
             intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php \
             intranet/ajax/alumnes/requestSensitiveDiscountCase.php \
             sif/src/Service/SensitiveDiscountProjectionCoordinator.php \
@@ -142,14 +147,14 @@ jobs:
           php web/tests/uc107_mutex_raw_lookup_offline_test.php
           php web/tests/uc107_v2_master_key_blank_no_db_test.php
 
-      - name: Assert expected 37 distinct offline runner paths
+      - name: Assert expected 38 distinct offline runner paths
         run: |
           set -euo pipefail
           registered="$(php sif/tests/run-uc020b-offline-suite.php --list)"
           count="$(printf '%s\n' "$registered" | sed '/^$/d' | wc -l | tr -d ' ')"
           unique="$(printf '%s\n' "$registered" | sed '/^$/d' | sort -u | wc -l | tr -d ' ')"
-          test "$count" -eq 37
-          test "$unique" -eq 37
+          test "$count" -eq 38
+          test "$unique" -eq 38
 
       - name: Every UC-020b fakePDO and pure contract in its own process
         env:
