@@ -1,0 +1,43 @@
+name: UC-069 V2 INTRANET UI (isolated, release OFF)
+on:
+  pull_request:
+    paths:
+      - "intranet/alumnes-genera-factura-abans-pagar.php"
+      - "intranet/js/alumnes-genera-factura-abans-pagar.js"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php"
+      - "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php"
+      - "intranet/tests/test-uc069-preview-boundary.cjs"
+      - "intranet/tests/test-uc069-preview-runtime.cjs"
+      - "intranet/tests/test-uc069-v2-asset-revision-no-db.php"
+      - "intranet/tests/test-uc087-entity-cif-selector-static.php"
+      - "intranet/tests/test-uc069-ui-contract-static.php"
+      - ".github/workflows/uc069-v2-intranet-ui.yml"
+  workflow_dispatch:
+jobs:
+  ui-pure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint isolated staged UI
+        run: |
+          php -l intranet/alumnes-genera-factura-abans-pagar.php
+          php -l intranet/ajax/alumnes/sifFacturaAbansPagarToken.php
+          php -l intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php
+          php -l intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php
+          php -l intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php
+          php -l intranet/tests/test-uc069-v2-asset-revision-no-db.php
+          php -l intranet/tests/test-uc087-entity-cif-selector-static.php
+          php -l intranet/tests/test-uc069-ui-contract-static.php
+          node --check intranet/js/alumnes-genera-factura-abans-pagar.js
+      - name: Release OFF, fiscal V2 and typed session static contracts
+        run: |
+          php -n intranet/tests/test-uc069-ui-contract-static.php
+          php -n intranet/tests/test-uc069-v2-asset-revision-no-db.php
+          php -n intranet/tests/test-uc087-entity-cif-selector-static.php
+      - name: Browser logic simulation, no HTTP
+        run: |
+          node intranet/tests/test-uc069-preview-boundary.cjs
+          node intranet/tests/test-uc069-preview-runtime.cjs
+          node intranet/tests/test-uc004-p06-browser.cjs

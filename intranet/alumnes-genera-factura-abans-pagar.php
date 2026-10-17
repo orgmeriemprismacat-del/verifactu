@@ -1,10 +1,13 @@
 <?php
-// DRAFT boundary: dependencies and cutover remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
+// UC-069: code can be staged without activating issuance or data access.
+// A literal server-side release bit is required; absent/ambiguous values fail closed.
+header('Cache-Control: private, no-store, max-age=0');
+if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1') {
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(503);
+    echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
+    return;
+}
 
 
 include("inc/comprovarSessio.php");
@@ -50,7 +53,7 @@ else {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-genera-factura-abans-pagar.css?ver=1.0"/>
 		<script src="/js/general.js?ver=1.0"></script>
-		<script src="/js/alumnes-genera-factura-abans-pagar.js?ver=20261009-p06"></script>
+		<script src="/js/alumnes-genera-factura-abans-pagar.js?ver=20261017-uc069-v2"></script>
 
 	</body>
 </html>
