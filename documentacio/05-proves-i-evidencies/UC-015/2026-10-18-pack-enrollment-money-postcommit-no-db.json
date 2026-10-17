@@ -6,7 +6,7 @@
   "source": {
     "writer": {
       "path": "web/ajax/enviarInscripcioPack.php",
-      "blob_sha": "d789049f575107ad126f9afbd92b1a5645e13c40"
+      "blob_sha": "f7d3c509ea83181e36407dbff864027ce6e7154e"
     },
     "exact_money": {
       "path": "web/inc/PackEnrollmentMoneyAllocator.php",
@@ -20,7 +20,7 @@
       "path": "web/inc/PackEnrollmentRequestFingerprint.php",
       "blob_sha": "7752a841766dbedbe59a71321e6ffc7ad95a9de4"
     },
-    "writer_source_status": "writer modified further to send confirmed notices before optional marketing/location writes, and delegate RID/RH1 canonicalization; exact source lint NOT EXECUTED"
+    "writer_source_status": "writer modified: fingerprint validated before DB, 3 pre-INSERT recovery mails preserved; postcommit notices before auxiliary writes; committed UC107 ack failure classified as REVIEW and 409; full PHP file lint NOT EXECUTED"
   },
   "environment": {
     "php": "PHP 8.4.24 CLI",
@@ -135,6 +135,13 @@
       "checks": 2024,
       "failures": 0,
       "source_verified_by_git_blob": true
+    },
+    {
+      "command": "UC015 static exact-source checks over writer f7d3c509ea83",
+      "result": "PASS",
+      "checks": 11,
+      "failures": 0,
+      "notes": "manual V8 structural assertions; full native PHP lint not executed"
     }
   ],
   "important_decision": "DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01: preserve exactly 3 internal recovery SMTP calls before INSERT; postcommit 3 notices separately handled",
@@ -205,5 +212,14 @@
     "total_assertions": 2024,
     "native_and_php_n": "PASS both"
   },
-  "mail_order": "pre-INSERT internal recovery mails 3 unchanged; postcommit confirmed 3 sent before optional mailing/location database operations"
+  "mail_order": "pre-INSERT internal recovery mails 3 unchanged; postcommit confirmed 3 sent before optional mailing/location database operations",
+  "postcommit_uc107_ack_review": {
+    "criterion": "commitTransaction completed, packEnrollmentCommitted=true, uc107Acknowledged=false",
+    "response": "HTTP 409, explicitly says durable registration pending review; no second IDPAG or false rollback",
+    "audit_code": "UC015_PACK_COMMITTED_RECEIPT_REVIEW",
+    "test": "static exact-source ordering, not PHP/MySQL injection test",
+    "static_assertions_pass": 11,
+    "php_runtime_status": "NO EXECUTAT",
+    "body_pii": "none"
+  }
 }
