@@ -20,7 +20,7 @@
 
 - `web/tests/uc015_pack_origin_before_intent_no_db.php@8e1db2e508a2b1b11e8023137d0c6a4a106b230f`, invocació prevista **`php -n`**: prova la classe real, Host/Origin/Fetch-Site, peticions sense Origin, `null` opac permès només amb same-origin, mètodes no POST, import/DNI de tipus erroni o excessiu, IDPAG falsificat/amb zeros inicials/overflow i un `mysqli` simulat que registra qualsevol intent de SELECT. Validació completament offline, sense MySQL.
 - `web/tests/uc015_pack_fraction_checkout_test.php@cf656567d0534d72112d2ab92c6fcc634631f8bf`: tres casos nous de matrícula duplicada, overflow i ID de tipus array en el mateix snapshot, conservant les comprovacions de fraccions i entorns.
-- `web/tests/uc015_pack_canonical_seam_static_test.cjs@f7a6e3ec344b678929c46d5b3d4b307507b3e9fe`: 5 assertions estàtiques noves de l'ordre d'admissió i l'exactitud de les identitats.
+- `web/tests/uc015_pack_canonical_seam_static_test.cjs@f7a6e3ec344b678929c46d5b3d4b307507b3e9fe`: 6 assertions estàtiques noves de l'ordre d'admissió i l'exactitud de les identitats.
 - Workflow de #1006 actualitzat: PHP lint del gate i tests, runner `php -n` sense DB, runner pur de fraccionament i guard estàtic.
 - **Executat en aquesta represa: 19/19 comprovacions estructurals directes** contra els 7 blobs GitHub, incloent el predicat compartit, l'ordre `guard → SQL propi → SIF create`, tipatge, unicitat d'ID i cablejat del workflow. **AIXÒ ÉS ESTÀTIC, NO UNA PROVA PHP NATIVA**.
 - **NO EXECUTAT en aquesta represa**: els dos nous/actualitzats runners PHP contra el checkout complet, suite PHP integrada, MySQL, HTTP/SIF HMAC real, callback Redsys, worker, SMTP/outbox, PDF/QR/AEAT, PRE/PROD i E2E. No atribuir-los PASS; GitHub Actions històric continua fallant abans d'iniciar passos.
