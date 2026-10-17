@@ -8,6 +8,7 @@ on:
       - 'sif/public/api/redsys/intents/create.php'
       - 'sif/src/Service/RedsysSignedCallbackReviewService.php'
       - 'sif/src/Service/RedsysGenericIntentSourceGuard.php'
+      - 'sif/src/Service/RedsysSignatureValidator.php'
       - 'sif/src/Service/RedsysCallbackService.php'
       - 'sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php'
       - 'sif/tests/run-uc051-*'
@@ -47,6 +48,7 @@ jobs:
             sif/public/api/redsys/intents/create.php \
             sif/src/Service/RedsysSignedCallbackReviewService.php \
             sif/src/Service/RedsysGenericIntentSourceGuard.php \
+            sif/src/Service/RedsysSignatureValidator.php \
             sif/tests/Integration/RedsysSignedCallbackReviewServiceTest.php \
             sif/tests/run-redsys-callback-review-tests.php \
             sif/tests/run-uc051-*.php; do
