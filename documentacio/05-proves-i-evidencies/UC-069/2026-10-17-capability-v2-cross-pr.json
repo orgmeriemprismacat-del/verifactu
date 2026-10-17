@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-17",
+  "relevant_uc": [
+    "UC-069",
+    "UC-087",
+    "UC-128"
+  ],
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "source_shas": {
+    "main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "owner_pr_944": "post correction, see Github HEAD when consuming",
+    "hmac_successor_pr_1064": "6fca432028916a3df8fed1faf7be9c466e7b6c0d"
+  },
+  "git_blobs": {
+    "intranet/SifUc004IssueCommand.php": "51090ba91cdae8ccfaeeffc2a5f7226332d7c6e6",
+    "intranet/tests/test-uc069-recipient-v1-gate.php": "4a5dd774d3b0722f2cb446d8dc7ce0828a81d439",
+    ".github/workflows/uc069-confirmation-pure.yml": "27e2af1bf471f2c998d6da556f2a19cc7bbde2ac",
+    "00-control/01-governanca/DEC-UC069-CONFIRM-2026-10-16-01.md": "c855e80b451976442129cd7805826953220ee944"
+  },
+  "revision": "UC004-V1 can remain preview-only for province-only and without V2 identity; any billing_country/id_type/id_country/document or confirm requires UC004_RECIPIENT_CONTEXT_VERSION>=2",
+  "required_flow": "SifUc004IssueRequestValidator -> SifUc004IssueCommand -> #1064 SifInternalApiClient V2 signed body -> #944 InvoiceBeforePaymentHttpInputValidator and authenticated SIF endpoint",
+  "executed": {
+    "result": "PASS_STATIC",
+    "detail": "Inspected exact new code guard, full fake V1 test and workflow path + lint; compared canonical decision with current main"
+  },
+  "prepared_not_executed": [
+    {
+      "command": "php -n intranet/tests/test-uc069-recipient-v1-gate.php",
+      "cases_expected": 6
+    },
+    {
+      "command": "php -n intranet/tests/test-uc069-signed-context.php with UC069_COMMAND_ROOT real #944",
+      "expected": "tool/checkout dependent"
+    },
+    {
+      "command": "php -n sif/tests/run-uc069-signed-chain-no-db.php",
+      "expected": "combined synthetic, needs #1064 files"
+    }
+  ],
+  "not_executed_environment": [
+    "HTTP/TLS actual certificates",
+    "MySQL 8 locks/replay",
+    "Redsys real",
+    "PDF/XML/AEAT",
+    "SMTP",
+    "DEV/PRE/PROD"
+  ],
+  "not_authorized": [
+    "merge",
+    "rebase",
+    "deploy",
+    "FTP",
+    "database migration",
+    "flag activation"
+  ],
+  "fiscal_state": "IDOtro OFF; international per-country and multi-recipient unresolved. No new fiscal decision."
+}
