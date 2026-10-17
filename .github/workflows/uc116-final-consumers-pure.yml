@@ -15,6 +15,7 @@ on:
       - 'web/js1619773569/uc116-*'
       - 'web/tests/uc116_denial_acceptance_fakepdo.php'
       - 'intranet/UC116SecretaryAccess.php'
+      - 'intranet/UC116SecretaryResolutionResult.php'
       - 'intranet/SifInternalDiscountEvidenceQueueClient.php'
       - 'intranet/ajax/uc116-justificants.php'
       - 'intranet/uc116-justificants.php'
@@ -42,11 +43,13 @@ jobs:
             web/uc116-acceptar-oferta.php \
             web/tests/uc116_denial_acceptance_fakepdo.php \
             intranet/UC116SecretaryAccess.php \
+            intranet/UC116SecretaryResolutionResult.php \
             intranet/SifInternalDiscountEvidenceQueueClient.php \
             intranet/ajax/uc116-justificants.php \
             intranet/uc116-justificants.php \
             intranet/tests/uc116-secretary-access-pure.php \
-            intranet/tests/uc116-queue-client-pure.php
+            intranet/tests/uc116-queue-client-pure.php \
+            intranet/tests/uc116-secretary-result-pure.php
           do php -l "$path"; done
           node --check web/js1619773569/uc116-capability-store.js
           node --check web/js1619773569/uc116-accept-offer.js
@@ -60,3 +63,4 @@ jobs:
           php web/tests/uc116_denial_acceptance_fakepdo.php
           php intranet/tests/uc116-secretary-access-pure.php
           php intranet/tests/uc116-queue-client-pure.php
+          php intranet/tests/uc116-secretary-result-pure.php
