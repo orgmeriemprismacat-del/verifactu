@@ -101,7 +101,6 @@ Uc107EnrollmentWriteScope --> Uc107EnrollmentMutexStore : manté el lock
 Uc107EnrollmentWriteScope ..> Uc106EnrollmentAttemptJournal : journal individuals
 Uc107EnrollmentReceipt ..> Uc107EnrollmentMutex : clau acadèmica
 Uc107EnrollmentReceipt ..> Uc107ConfirmationTokenV2 : V2 individual
-Uc107EnrollmentWriteScope ..> Uc107EnrollmentReceipt : invocat pels POST
 ```
 
 **Precisió important:** `Uc107EnrollmentMutex::run()` existeix com a helper genèric, però **els cinc escriptors canònics fan servir `Uc107EnrollmentWriteScope` o `Uc107EnrollmentBatchScope`**, no un servei hipotètic de detecció `EnrollmentDuplicateDetectionService`. La comprovació de lock passa per `Uc107MysqliEnrollmentMutexStore` i el valor SQL conserva els camps originals.
