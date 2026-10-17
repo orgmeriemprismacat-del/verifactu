@@ -87,6 +87,15 @@ jobs:
             php -l "$file"
           done
 
+      - name: Assert expected 34 distinct offline runner paths
+        run: |
+          set -euo pipefail
+          registered="$(php sif/tests/run-uc020b-offline-suite.php --list)"
+          count="$(printf '%s\n' "$registered" | sed '/^$/d' | wc -l | tr -d ' ')"
+          unique="$(printf '%s\n' "$registered" | sed '/^$/d' | sort -u | wc -l | tr -d ' ')"
+          test "$count" -eq 34
+          test "$unique" -eq 34
+
       - name: Every UC-020b fakePDO and pure contract in its own process
         env:
           SIF_ENV: test
