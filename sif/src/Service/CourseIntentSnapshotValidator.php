@@ -33,6 +33,18 @@ final class CourseIntentSnapshotValidator
             throw SifException::conflict('Redsys course snapshot IDPAG does not match payment intent');
         }
 
+        // Both legacy and normalized aliases can coexist in a frozen JSON.
+        // An ignored contradictory alias must not survive as a second payer.
+        foreach (['IDPAG', 'idpag'] as $field) {
+            if (!array_key_exists($field, $inscription)) {
+                continue;
+            }
+            $frozenIdpag = $this->positiveInt($inscription[$field], 'inscription.' . $field);
+            if ($frozenIdpag !== $snapshotIdpag) {
+                throw SifException::conflict('Redsys course inscription has conflicting IDPAG aliases');
+            }
+        }
+
         // Payment IDPAG is present in canonical and specialized CURS
         // producers, but some historical full-payment snapshots omit it.
         // When frozen, it must identify exactly the same payment owner.
