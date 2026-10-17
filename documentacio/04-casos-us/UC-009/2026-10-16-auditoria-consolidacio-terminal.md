@@ -185,3 +185,25 @@ sequenceDiagram
 ~~~
 
 **Activitats diferides, no implementacions fictícies:** prova HTTP/actor/rol/CSRF de les entrades d'intranet encara bloquejades amb 503, recepció mTLS AEAT TEST, inspecció dels registres físics de sif_test/sif_pre, verificació de la migració RELEASE_ID i entorn físic, email/notificacions reals i sign-off PRE/PROD. El worker manté el seu recorregut independent (mode TEST/PROD, release gate, schema/F3, cua global i HOLD de ritme).
+
+
+## 11. Continuació del 18/10 — «últim intent» no ambigu i prova PDO sense MySQL
+
+**Baseline de revalidació:** main@569ab4a566a066a446ffef265636c451f74da4ee; PR #1026 DRAFT, no fusionada. El registre canònic ja incorpora DEC-GOV-UC-DEV-2026-10-16-01: separar l'estat del DESENVOLUPAMENT de la verificació d'entorn. Cap nou criteri fiscal aprovat o decisió antiga derogada.
+
+### Defecte i correcció
+
+Les dues conciliacions comprovaven la darrera attempt comparant només MAX(ATTEMPT_NO) per FISCAL_QUEUE_ID. L'esquema aeat_submission_attempt declara un UNIQUE (FACTURA_REGISTRE_ID, ATTEMPT_NO), no unicitat per cua: dues files de diferents registres poden compartir el màxim número i fer ambigu el ledger, encara que el worker ordinari sigui serial.
+
+**Codi propi codificat a #1026:**
+- Nou sif/src/Service/AeatLatestSubmissionAttemptGuard.php. Consulta sota el lock REVIEW els dos primers intents de la cua, ORDER BY ATTEMPT_NO DESC, ID DESC LIMIT 2 FOR UPDATE, amb ID de cua vinculat. Si dos intents comparteixen el número màxim, **cap dels dos no es concilia**; es conserva REVIEW per inspecció manual. Amb màxim únic comprova la mateixa fila exacta per ID, UUID_ATTEMPT i ATTEMPT_NO. IDs/tipus invàlids fail-closed.
+- AeatReviewReconciliationService.php i AeatEvidenceReconciliationService.php recuperen també ID de l'attempt i executen aquest guard abans de cap escriptura o accés a evidència privada. La comprovació de FK del registre i la cadena fiscal del lot previ es conserva.
+- Errors PDO propagats com a error d'infraestructura, no recategoritzats com a acceptació ni conflicte fiscal. Zero SOAP nou, zero canvis de BD/migracions, cap activació.
+- Dues regressions MySQL noves, una per servei, amb dues attempts del mateix màxim i registres diferents, esperant 409, REVIEW i zero event. **Escrites però NO EXECUTADES**.
+- Nou runner sif/tests/run-uc009-latest-attempt-pure.php: 20 casos (identitat, empat al màxim, segon número inferior, malformats, consulta amb FOR UPDATE i binding, PDOException). Workflow offline actualitzat.
+
+**Execució real local:** PHP CLI 8.4.24, arbre temporal de 8 fitxers reconstruïts amb hashes Git byte-idèntics: 15/15 tests purs de resultat terminal, 12/12 de vincle fiscal i 20/20 d'últim intent/FakePDO. **Total 47/47 PASS, 0 FAIL; php -l 8/8 PASS; stderr buit.** La prova no és un checkout integral. Evidència, hashes, límits i comandos a [resultats 18/10](../../05-proves-i-evidencies/UC-009/2026-10-18-guards-pures-locals.json).
+
+**NO EXECUTAT:** lint dels fitxers d'integració complets, suite MySQL 8, dues connexions reals, SOAP AEAT TEST/certificat, sessions/rols/CSRF/HMAC, E2E intranet, PRE/PROD i migracions. GitHub Actions amb jobs steps=[] continua sense evidència funcional.
+
+**Classificació:** CODIFICAT EN BRANCA; PROVAT LOCALMENT només el contracte pur; NO FUSIONAT; UC-009 encara NO TANCADA. Les candidates propietàries #995/#979/#975/#877/#924/#922 i els seguiments #723/#732 es mantenen independents. No s'ha fet merge, DDL, FTP, canvi de flags, activació de 503 ni desplegament. PROD NO-GO.
