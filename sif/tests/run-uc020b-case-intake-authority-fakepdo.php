@@ -11,9 +11,21 @@ namespace Prisma\Sif\Service {
     final class SensitiveDiscountPendingEnrollmentGuard {
         public static bool $reject=false;
         public static int $reads=0;
-        public function assertPending(array $operation,string $type):void {
+        public static int $releasedSuccess=0;
+        public static int $releasedFailure=0;
+        public static bool $held=false;
+        public static bool $failRelease=false;
+        public function assertPendingHoldingLock(array $operation,string $type):void {
             ++self::$reads;
             if(self::$reject)throw SifException::conflict('WEB enrollment is no longer pending.');
+            if(self::$held)throw SifException::conflict('WEB lock already held');
+            self::$held=true;
+        }
+        public function releaseHeld(bool $committed):void {
+            if(!self::$held)return;
+            self::$held=false;
+            if($committed){++self::$releasedSuccess;if(self::$failRelease)throw SifException::conflict('WEB lock release uncertain');}
+            else ++self::$releasedFailure;
         }
     }
     /** Adapter checks authority closures in isolation; core request has its own runner. */
@@ -113,6 +125,7 @@ $res=runIntake($policy,$db);
 ok($res['status']==='PENDING'&&$res['commercial_applied']===false&&$res['payment_enabled']===false,'authorized intake returns pending without price/payment');
 ok($db->queries===1&&!$db->inTransaction(),'grant scoped SQL checked inside transaction');
 ok(\Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::$reads===1,'WEB pending enrollment must be checked before case grant');
+ok(\Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::$releasedSuccess===1&&!\Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::$held,'WEB lock released only after SIF success');
 \Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::$reject=true;
 blocked(409,fn()=>runIntake($policy),'stale WEB enrollment blocks pending case even with valid grant');
 \Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::$reject=false;
@@ -148,6 +161,16 @@ ok(runIntake($bad)['status']==='PENDING','duplicate product configuration collap
 $GLOBALS['product']='COURSE_B';
 blocked(403,fn()=>runIntake($policy),'runtime operation course cannot be spoofed by policy request');
 unset($GLOBALS['product']);
+$guardClass=\Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard::class;
+$guardClass::$releasedSuccess=0;$guardClass::$releasedFailure=0;
+$db=new IntakeGrantFakePdo();$db->grant=false;
+blocked(403,fn()=>runIntake($policy,$db),'operation grant failure must unwind held WEB read');
+ok($guardClass::$releasedFailure===1&&!$guardClass::$held,'SIF authorization error releases WEB lock');
+$guardClass::$releasedSuccess=0;$guardClass::$failRelease=true;
+blocked(409,fn()=>runIntake($policy),'WEB lock release uncertainty must not acknowledge case success');
+ok(!$guardClass::$held,'ambiguous lock release does not leave lock held');
+$guardClass::$failRelease=false;
+
 echo 'UC020b case intake authority: '.$passed.' PASS / '.$failed.' FAIL'.PHP_EOL;
 exit($failed?1:0);
 }

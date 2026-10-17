@@ -95,7 +95,9 @@ final class SensitiveDiscountCaseIntakeAuthority
             function(string $actorId, array $operation, string $subject, string $type)
                 use ($sif): bool {
                 if (!$this->matchesProduct($operation,$type)) return false;
-                $this->webGuard->assertPending($operation, $type);
+                // Keep the WEB InnoDB shared lock until this SIF registration
+                // has committed, not merely until the initial price read.
+                $this->webGuard->assertPendingHoldingLock($operation, $type);
                 $query=$sif->prepare(
                     "SELECT ACTOR_ID FROM uc020b_operation_request_grant
                      WHERE UUID_OPERATION=? AND SUBJECT_PARTY_KEY=? AND ACTOR_ID=?
@@ -122,10 +124,19 @@ final class SensitiveDiscountCaseIntakeAuthority
                 ];
             }
         );
-        return $service->request(
-            $sif,$actor,$requestId,$operationUuid,$subjectKey,
-            $documentType,new \DateTimeImmutable('now',new \DateTimeZone('UTC'))
-        );
+        try {
+            $result = $service->request(
+                $sif,$actor,$requestId,$operationUuid,$subjectKey,
+                $documentType,new \DateTimeImmutable('now',new \DateTimeZone('UTC'))
+            );
+        } catch (\Throwable $error) {
+            $this->webGuard->releaseHeld(false);
+            throw $error;
+        }
+        // SIF has committed before releasing the WEB reader. If the WEB
+        // lock release is ambiguous we return a conflict, not a fake success.
+        $this->webGuard->releaseHeld(true);
+        return $result;
     }
 
     private function matchesProduct(array $operation, string $type): bool

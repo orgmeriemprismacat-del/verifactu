@@ -17,12 +17,78 @@ use Prisma\Sif\Exception\SifException;
  */
 final class SensitiveDiscountPendingEnrollmentGuard
 {
+    private bool $held = false;
+
     public function __construct(private \PDO $webDb) {}
+
+    /**
+     * Hold an InnoDB shared row lock until the caller's SIF transaction has
+     * either committed or rolled back. FOR SHARE requires no WEB write grant.
+     * This only protects the intake interval, not subsequent payments: the
+     * payment gate must independently fence all writers in UC-996.
+     */
+    public function assertPendingHoldingLock(array $operation, string $discountType): void
+    {
+        if ($this->held || $this->webDb->inTransaction()) {
+            throw SifException::conflict('UC020b WEB intake lock is already held.');
+        }
+        if ($this->webDb->beginTransaction() !== true) {
+            throw SifException::unavailable('UC020b WEB intake could not begin a locking read.');
+        }
+        $this->held = true;
+        try {
+            $this->checkPending($operation, $discountType, true);
+        } catch (\Throwable $error) {
+            $this->releaseHeld(false);
+            throw $error;
+        }
+    }
+
+    /** Release the locking read only AFTER SIF has resolved the case write. */
+    public function releaseHeld(bool $sifCommitted): void
+    {
+        if (!$this->held) {
+            return;
+        }
+        $this->held = false;
+        if (!$this->webDb->inTransaction()) {
+            throw SifException::conflict('UC020b WEB intake lost its shared row lock.');
+        }
+        if (!$sifCommitted) {
+            if ($this->webDb->rollBack() !== true) {
+                throw SifException::conflict('UC020b WEB read rollback could not be confirmed.');
+            }
+            return;
+        }
+        try {
+            if ($this->webDb->commit() !== true) {
+                throw SifException::conflict('UC020b WEB read commit cannot be confirmed; reconcile the case.');
+            }
+        } catch (\Throwable $error) {
+            if ($this->webDb->inTransaction()) {
+                $this->webDb->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    public function holdingLock(): bool
+    {
+        return $this->held && $this->webDb->inTransaction();
+    }
 
     public function assertPending(array $operation, string $discountType): void
     {
         if ($this->webDb->inTransaction()) {
             throw SifException::conflict('UC020b pending enrollment reader cannot borrow a transaction.');
+        }
+        $this->checkPending($operation, $discountType, false);
+    }
+
+    private function checkPending(array $operation, string $discountType, bool $holding): void
+    {
+        if ($holding && !$this->holdingLock()) {
+            throw SifException::conflict('UC020b pending WEB locking read has no transaction.');
         }
         $sourceId = $operation['SOURCE_ID'] ?? null;
         if ((!is_string($sourceId) && !is_int($sourceId))
@@ -63,7 +129,7 @@ final class SensitiveDiscountPendingEnrollmentGuard
         $rows = $this->rows(
             $this->webDb,
             'SELECT ID, TIPUS_DESC, VALID_DESC, A_PAGAR, CURS, MES
-             FROM inscripcions WHERE ID=? LIMIT 2',
+             FROM inscripcions WHERE ID=? LIMIT 2' . ($holding ? ' FOR SHARE' : ''),
             [(int)$sourceId]
         );
         if (count($rows) !== 1 || !is_array($rows[0])) {

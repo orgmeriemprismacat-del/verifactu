@@ -205,3 +205,8 @@ El writer WEB posterior s'ha reconciliat també amb el parseig UC-020a de `main`
 ## 23. Guard WEB pendent per a l'intake existent (17/10/2026)
 
 [Verificació de matrícula, preu i categoria abans de l'expedient](23-guard-web-pendent-intake-2026-10-17.md): lectura obligatòria de `WEB.web_dev.inscripcions` via connexió read-only i InnoDB, amb exactitud monetària i estat `VALID_DESC=0`. L'API HMAC obre aquesta connexió **després** d'autenticar la petició. **25/25 PASS** del guard, **23/23 PASS** de l'authority i **20/20 PASS** del client signat; **7/23 runners locals PASS = 223 asserts** amb PHP 8.4.24, sense MySQL real. El productor públic de nova inscripció sensible i el payment fence encara són pendents; no es retira el 503.
+
+
+## 24. Lectura bloquejada WEB durant l'intake SIF (17/10/2026)
+
+[Correcció de cursa SIF→WEB](24-lock-web-pendent-fins-commit-sif-2026-10-17.md): `assertPendingHoldingLock()` manté un `FOR SHARE` d'InnoDB de la matrícula fins que el registre SIF ha confirmat la creació del cas; després allibera la lectura. En errors, rollback i bloqueig de resposta; no activa cobraments. **36/36 PASS** al lector WEB i **28/28 PASS** a l'authority, **4/4 lints PHP PASS**, FakePDO (MySQL real pendent).

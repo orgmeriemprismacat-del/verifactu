@@ -13,6 +13,12 @@ require __DIR__.'/../src/Service/SensitiveDiscountPendingEnrollmentGuard.php';
 final class Uc020bPendingWebPdo extends PDO
 {
     public bool $active = false;
+    public bool $failBegin = false;
+    public bool $failCommit = false;
+    public bool $failRollback = false;
+    public bool $sawForShare = false;
+    public int $commits = 0;
+    public int $rollbacks = 0;
     public string $schema = 'web_dev';
     public string $engine = 'InnoDB';
     public bool $missing = false;
@@ -25,6 +31,13 @@ final class Uc020bPendingWebPdo extends PDO
     public int $statements = 0;
     public function __construct() {}
     public function inTransaction(): bool {return $this->active;}
+    public function beginTransaction():bool {
+        if($this->active)throw new RuntimeException('Fake nested WEB TX');
+        if($this->failBegin)return false;
+        $this->active=true;return true;
+    }
+    public function commit():bool {if($this->failCommit)return false; ++$this->commits;$this->active=false;return true;}
+    public function rollBack():bool {if($this->failRollback)return false; ++$this->rollbacks;$this->active=false;return true;}
     public function prepare(string $sql,array $options=[]):PDOStatement|false {
         ++$this->statements;
         if($this->failPrepare) return false;
@@ -35,12 +48,15 @@ final class Uc020bPendingWebStmt extends PDOStatement
 {
     private array $rows=[];
     public function __construct(private Uc020bPendingWebPdo $db,private string $sql) {}
+    public function hasLock():bool{return str_contains($this->sql,'FOR SHARE');}
     public function execute(?array $args=null):bool {
         if(str_contains($this->sql,'SELECT DATABASE() AS')) {
             $this->rows=[['schema_name'=>$this->db->schema]];
         }elseif(str_contains($this->sql,'information_schema.TABLES')){
             $this->rows=[['TABLE_NAME'=>'inscripcions','ENGINE'=>$this->db->engine]];
         }elseif(str_contains($this->sql,'FROM inscripcions WHERE ID=')) {
+            $this->db->sawForShare = str_contains($this->sql,'FOR SHARE');
+            if($this->db->sawForShare && !$this->db->inTransaction())throw new LogicException('FOR SHARE without transaction');
             if(($args[0]??null)!==712 || $this->db->missing){$this->rows=[];}
             else{
                 $this->rows=[$this->db->enrollment];
@@ -105,5 +121,31 @@ $db=new Uc020bPendingWebPdo();$op=operation();$op['NET_AMOUNT']='81.00';rejects(
 $db=new Uc020bPendingWebPdo();$op=operation();$op['NET_AMOUNT']='80.001';rejects(409,fn()=>probe($db,$op),'SIF exact amount precision denied');
 $db=new Uc020bPendingWebPdo();rejects(409,fn()=>probe($db,null,'4'),'USOC enrollment type cannot use sensitive guard');
 $db=new Uc020bPendingWebPdo();$op=operation();$op['PRODUCT_EDITION']='';rejects(409,fn()=>probe($db,$op),'missing authoritative product edition denied');
+$db=new Uc020bPendingWebPdo();$g=new SensitiveDiscountPendingEnrollmentGuard($db);
+$g->assertPendingHoldingLock(operation(),'5');
+check($g->holdingLock()&&$db->sawForShare&&$db->commits===0,'successful lock kept after validation for SIF write');
+$g->releaseHeld(true);
+check(!$g->holdingLock()&&$db->commits===1,'WEB shared lock released only after SIF commit');
+$db=new Uc020bPendingWebPdo();$g=new SensitiveDiscountPendingEnrollmentGuard($db);
+$g->assertPendingHoldingLock(operation(),'5');$g->releaseHeld(false);
+check($db->rollbacks===1&&!$db->inTransaction(),'SIF error releases WEB shared lock with rollback');
+$db=new Uc020bPendingWebPdo();$db->failBegin=true;
+rejects(503,fn()=>(new SensitiveDiscountPendingEnrollmentGuard($db))->assertPendingHoldingLock(operation(),'5'),'unavailable WEB BEGIN fails closed');
+check($db->statements===0,'failed BEGIN never reads WEB row');
+$db=new Uc020bPendingWebPdo();$db->enrollment['VALID_DESC']=1;$g=new SensitiveDiscountPendingEnrollmentGuard($db);
+rejects(409,fn()=>$g->assertPendingHoldingLock(operation(),'5'),'nonpending WEB row cannot be locked as pending');
+check(!$db->inTransaction()&&$db->rollbacks===1,'invalid WEB state releases lock on exception');
+$db=new Uc020bPendingWebPdo();$g=new SensitiveDiscountPendingEnrollmentGuard($db);
+$g->assertPendingHoldingLock(operation(),'5');
+rejects(409,fn()=>$g->assertPendingHoldingLock(operation(),'5'),'second WEB shared lock on same connection denied');
+$g->releaseHeld(false);
+$db=new Uc020bPendingWebPdo();$g=new SensitiveDiscountPendingEnrollmentGuard($db);
+$g->assertPendingHoldingLock(operation(),'5');$db->failCommit=true;
+rejects(409,fn()=>$g->releaseHeld(true),'WEB lock COMMIT false cannot silently release');
+check(!$db->inTransaction()&&$db->rollbacks===1,'uncertain WEB lock commit triggers rollback attempt');
+$db=new Uc020bPendingWebPdo();$g=new SensitiveDiscountPendingEnrollmentGuard($db);
+$g->assertPendingHoldingLock(operation(),'5');$db->active=false;
+rejects(409,fn()=>$g->releaseHeld(true),'lost WEB lock detected before reporting admission success');
+
 echo 'UC020b pending WEB intake: '.$pass.' PASS / '.$fail.' FAIL'.PHP_EOL;
 exit($fail?1:0);
