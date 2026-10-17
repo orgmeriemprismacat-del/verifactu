@@ -59,6 +59,7 @@ jobs:
           php -n intranet/tests/test-uc069-signed-context.php
           php -n intranet/tests/test-uc004-issue-request-validator.php
           php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
+          php -n sif/tests/run-uc069-direct-command-consent-no-db.php
           php -n sif/tests/run-uc069-http-validator-unit-no-db.php
           php -n sif/tests/run-uc069-sif-http-consent-no-db.php
           php -n sif/tests/run-uc069-confirmation-no-db.php
