@@ -1,5 +1,20 @@
 # UC-063 — Crear intenció Redsys des de l'ecommerce
 
+## Estat actual de desenvolupament · 17/10/2026, 21:52 (substitueix la capçalera anterior)
+
+**Tall revisat:** `main@999286dba23351ee60692858e8bd337fc643520b`. **Nucli canònic de creació/reús, callback signat, journal, recuperació bancària i consulta CURS/USOC integrats parcialment a main.** L'entrada HTTP de creació encara té un delta a [#1093](https://github.com/orgmeriemprismacat-del/verifactu/pull/1093) (bootstrap privat, error 5xx constant, límit 64 KiB, autorització abans de legacy i IDPAG canònic); preflight signat/journal/retirement + `mbstring` i OpenSSL en la mateixa PR. **#1093 és DRAFT: no afirmar que aquests deltes estiguin a main.**
+
+**Dependències propietàries obertes:** [#852](https://github.com/orgmeriemprismacat-del/verifactu/pull/852) disposa ara de validació estricta de DS_ORDER literal i IDPAG genèric; [#996](https://github.com/orgmeriemprismacat-del/verifactu/pull/996) endureix el parser `positiveInt` CURS. Les correccions són **EN BRANQUES**, preserven els altres guards escolars/documentals i no constitueixen una integració autoritzada. [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976) té una còpia històrica del lector status: preservar els guards de #1019 ja integrats en la seva futura conciliació.
+
+**Proves separades:** per #1093, PHP local offline de frontera HTTP (15 PASS en versió anterior; 20 casos actuals preparats però no reexecutats), HMAC real amb claim sintètic (16 PASS × 3 zones), detecció de taules 9 PASS amb PDO simulat, i 13 comprovacions estructurals. Per les dues PR propietàries, 41 i 24 casos PHP **sobre reproducció dels mètodes**, amb runners versionats per executar les classes completes quan es disposi d'un checkout; no afirmar-ho com a suite PHP original executada. **NO EXECUTAT:** MySQL8, concurrència, HMAC HTTPS real, Redsys/sandbox, worker/cobrament fiscal, E2E, SMTP/PDF/QR/AEAT, hosting i GitHub Actions sense passos. L'ajornament no és un defecte de codi.
+
+**Estats independents:** DOCUMENTAT=parcial; IMPLEMENTAT A MAIN=nucli i lector status #1019; IMPLEMENTAT EN PR=enduriment #1093/#852/#996; PROVAT=offline parcial; VERIFICAT EN ENTORN=NO; DESPLEGAT=NO. **UC-063 global NO ACABADA fins a integrar el codi propietari després de revisió.** Cap merge o flag autoritzat.
+
+**SUPERADA PER AQUESTA CAPÇALERA (només estat vigent):** la secció següent del 16/10 que encara tracta #993/#998/#1001/#1019 i #994 com a futures, quan ja s'han integrat a main. Conservar-ne tots els SHA, diagnòstics i PASS com a històric del seu tall, sense donar-los vigència automàtica.
+
+---
+
+
 ## Estat vigent · consolidació del 16/10/2026
 
 **Nucli de creació/reús implementat a main; correccions de recuperació en branca. Verificació d'entorn pendent. No declarar UC global acabada.**
