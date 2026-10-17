@@ -296,4 +296,4 @@ ok(read('intranet/tests/uc106_secretary_entrypoint_boundary_test.py')
    && read('intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py')
    .includes('public PHP target not executed'),
    'native real-route fixtures reject public PHP targets with a sentinel');
-console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');
+console.log('UC106 original automatic Moodle owner static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');
