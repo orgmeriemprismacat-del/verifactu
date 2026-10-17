@@ -52,3 +52,16 @@ Perquè el lector multi-receptor pugui aprovar una operació, l'intent SIF ha de
 MySQL 8 amb dues connexions, web-dev/pay-dev/sif_dev: PACK A+B (dos F1, un CHARGE), PACK mixt (F1 existent parcial + F1 nova), GRUP únic vs multi, exactitud 0,01, reintents/replay, callback tardà, rollback a la segona F1, rectificatives, refusos i descomptes, outbox i custòdia fiscal.
 
 **No s'ha executat encara cap prova MySQL/PHP per aquest PR; els tests afegits són codi, no evidència PASS.** Cap canvi d'activació de flags.
+
+
+## Continuació 17/10/2026 · integritat de la data UTC congelada (UC-128)
+
+**No hi ha cap nova aprovació fiscal ni executor N-F1:** la decisió funcional de 1 CHARGE + N F1 legítimes és a `main` via DEC-UC088, però l'execució internacional/multireceptor i la captura de consentiment per inscripció continuen PENDENT VALIDACIÓ FISCAL. Els guards de la branca #856 segueixen **fail-closed**, sense flag activat.
+
+**Defecte de validació delimitat:** el `billing_confirmed_at` del mapa `confirmed_pack_recipients` només es validava amb regex de forma `YYYY-MM-DDTHH:mm:ssZ`, que admetia valors de calendari impossibles com `2026-02-30` i `25:00:00` dins d'un snapshot congelat. Ara `PackMultiRecipientFrozenRecipientGuard::assertMatches` comprova la data UTC amb `DateTimeImmutable::createFromFormat` i round-trip exacte. **No s'aplica TTL a l'hora de liquidar**: un consentiment legítim pot tenir anys i continuar preservat per conciliació/replay, subjecte a la resta del contracte immutable.
+
+**Codi i proves al propietari #856:** guard `6775dd0cf680ec9c97779a700bd0996fb9d1509c`; prova unitària `d9895677984bc6599acac9dde28fcb3b60265a44` amb calendari impossible, any de traspàs vàlid i consentiment antic; runner pur `6161c4606a08c5e8d09ce715eb38e2e9f445be67` que incorpora ara la classe de proves del guard, i workflow `c5300b6343f6dd0ec7fe79093338f60cba317d37` amb lint i paths.
+
+**Verificació executada:** PHP 8.4.24, `php -l` i contracte aïllat de la mateixa expressió/calendari **8/8 PASS**. **NO EXECUTAT**: runner exacte del repositori amb els nous tests, MySQL, Redsys, concurrència, emissió de N F1, AEAT, SMTP o hosting. [Evidència SHA i límits](../../documentacio/05-proves-i-evidencies/F01/2026-10-17-uc128-frozen-utc-calendar.json).
+
+**PENDENT DE DECISIÓ i d'implementació legítima:** actor/procedència de consentiment fiscal individual, tipus documental per país i CP no-ES, regla fiscal de partició/sèrie/IVA/rectificacions, estadiat `BILLING_RECIPIENT` per línia i executor atòmic N F1 + 1 CHARGE. Fins llavors no generar receptors per inferència ni utilitzar `confirmed_pack_recipients` del navegador. Les comprovacions noves no són un GO. Cap merge, DDL, deploy ni flag.
