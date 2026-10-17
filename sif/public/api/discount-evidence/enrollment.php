@@ -10,6 +10,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\DiscountEvidenceEnrollmentStager;
+use Prisma\Sif\Service\DiscountEvidenceEnrollmentWebConnection;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -59,7 +60,7 @@ try {
             || !preg_match('/^[1-9][0-9]{0,9}$/D', (string) $payload[$key])
             || (int) $payload[$key] < 1) throw SifException::validation('UC116 enrollment identifier invalid.');
     }
-    $webDb = ConnectionFactory::makeLegacy($config);
+    $webDb = DiscountEvidenceEnrollmentWebConnection::make();
     $result = (new DiscountEvidenceEnrollmentStager(new UuidGenerator()))->stage(
         $db, $webDb, (int) $payload['id_insc'], (int) $payload['idpag'], $actorId, (int) $ttlRaw
     );
