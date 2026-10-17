@@ -800,8 +800,20 @@ class PagamentGrupAutomatic {
       $templates = new Template();
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTransferencies( $vista, $this->tipusInsc);
+      if ($this->tipusInsc === 'P') {
+         // PACK transfer instructions use only its PACK code, not course/month.
+         if (!($this->codi instanceof Text)) {
+            throw new RuntimeException('PACK_TRANSFER_REFERENCE_NOT_AVAILABLE');
+         }
+         $transferCode = $this->codi->obtenirText();
+         $transferMonth = '';
+      }
+      else {
+         $transferCode = $this->obtenirCodi()->obtenirText();
+         $transferMonth = $this->obtenirMesEdicio()->obtenirText();
+      }
    	$names_template = array("[CODI]", "[MES]");
-   	$names_function   = array($this->obtenirCodi()->obtenirText(), $this->obtenirMesEdicio()->obtenirText());
+   	$names_function   = array($transferCode, $transferMonth);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
       return $mostrar;
