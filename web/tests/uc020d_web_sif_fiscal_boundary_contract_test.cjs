@@ -41,9 +41,15 @@ const checks = [
     pricing.includes('COURSE_PROMOTION_ZERO_NET_FLOW_UNQUALIFIED')],
   ['WEB does not allow automatic USED release on payment errors',
     !/UPDATE\s+promocions\s+SET\s+USED\s*=\s*0/i.test(writer + coupon)],
-  ['temporary fail-closed ACUM/stacking boundary remains pending coordinated UC-020c',
+  ['standalone ACUM=1 is permitted only without a previous discount',
     coupon.includes("$regularDiscountType !== 0")
-      && coupon.includes("(string) $accum !== '0'")],
+      && coupon.includes('singleCodeAccumulation($accum)')
+      && coupon.includes("'acum' => $singleAccum")
+      && coupon.includes('if ((string) $accum !== (string) $expectedAcum)')
+      && coupon.includes("bind_param('isi', $id, $code, $expectedAcum)")],
+  ['combined ACUM=1 remains a separate blocked owner dependency',
+    coupon.includes('COURSE_PROMOTION_COMBINATION_NOT_APPROVED')
+      && !writer.includes('CourseTemporalStackedSnapshotEnrollment::insertPair(')],
   ['SIF reader has separate explicit opt-in',
     sifReader.includes("getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1'")],
   ['SIF source is frozen WEB snapshot by enrollment ID',
