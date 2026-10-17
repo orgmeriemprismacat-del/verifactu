@@ -1,0 +1,43 @@
+# UC-069 — Candidata conjunta UC004-V2: client HMAC, receptor SIF i consentiment atòmic
+
+**Data:** 17/10/2026  
+**Base:** `main@489c2bcff4a1dae1b95c369c171e817f199a1142`  
+**Propietaris originals:** #944 (SIF/INTRANET UC-069) + #852 (transport UC004-V2) / #1064 (extracció selectiva).  
+**Estat:** IMPLEMENTAT EN BRANCA / **DRAFT / NO-GO**, sense merge, proves d'entorn, DDL ni desplegament. No s'aprova cap política fiscal internacional ni activació de multireceptor.
+
+## Composició real
+
+1. **Client signat:** `intranet/SifInternalApiClient.php` des de #1064, blob `abca0a669daa2ba9f1c7c645135f26cd7ed5e360`; és la versió de #852 **excepte** l'operació escolar `manageGroupSchoolPayer` F-03. `test-uc069-signed-context.php` i el seu workflow importats sense canvis. La versió client envia `UC004-V2` per confirmar, consentiment JSON `true` estricte, país/província/identificador i cos HMAC signat; preview V1 només consultiva.
+2. **Receptor i normalització SIF:** `sif/public/api/factures/before-payment.php`, `InvoiceBeforePaymentHttpInputValidator`, `InvoiceBeforePaymentProvinceInput`, `InvoiceBeforePaymentRecipientInput`. JSON `inscription_ids` ha de ser array real en el wire (no objecte `{"0":11}`), observacions UTF-8 canòniques, 500 caràcters, país explicitat, confirmació V2 exclusiva i consentiment literal. Imports comercials mai procedents del navegador.
+3. **Preparació i traçabilitat:** `InvoiceBeforePaymentBillingPartyRepository`, `InvoiceBeforePaymentLegacyPreparationService`, `InternalInvoiceBeforePaymentScopeResolver`, `InvoiceBeforePaymentCommandService`. Reconstrucció WEB/INTRANET, província `OPERATOR_DECLARED`, perfil V2 congelat, fingerprint de servidor, rol HMAC autoritzat i revalidació abans de confirmar.
+4. **Atomicitat d'emissió:** `InvoiceBeforePaymentFiscalConfirmation`, `InvoiceBeforePaymentFiscalConfirmationRepository`, `InvoiceBeforePaymentFiscalConsentGate` i `InvoiceBeforePaymentService`. El callback que grava el perfil immutable i l'auditoria es passa al **mateix `InvoiceService::issueInvoice` i s'executa dins de la transacció**; `assertRecorded` comprova versió, hash i auditoria abans del commit, inclosos replay i callbacks buits. Sense writer, runtime real rebutjat; l'excepció queda limitada a TEST CLI sintètic.
+5. **Adaptador INTRANET:** `SifUc004IssueRequestValidator`, `SifUc004IssueCommand`, `SifUc004SessionContext` i la classe de data legacy necessària. El cos funcional de `intranet/ajax/alumnes/sifFacturaAbansPagar.php` s'ha portat de #944 **després del `503` literal i incondicional de main**, sense flag d'obertura. Ni una petició POST ni cap variable d'entorn salten ara aquest bloqueig.
+
+## Preservació del main i procedència
+
+Els dotze fitxers SIF del lot s'han publicat amb **blobs exactament idèntics** als de la PR #944 `46b942081cd3dfa3789f05efbeb1611371abb59e` revisada al tall. També els helpers INTRANET, els tests i el signador #1064 coincideixen amb les fonts referenciades. L'única composició textual específica és el proxy, que manté els bytes originals de main fins a `$root = dirname(__DIR__, 2);` i incorpora darrere el cos #944, mantenint el 503 inicial.
+
+**Blobs de main preservats sense alteració:**
+- `InvoiceBeforePaymentServerPayloadAssembler.php` `4d99829612c3f51a4b8e613694be99ece15d1fd8` (#871, imports exactes).
+- `FiscalRecipientIdentificationBoundary.php` `18baaabd999c65a31ad5f10d9cb248bd982a3b3b` (#1063, IDOtro OFF).
+- `InvoiceService.php` `c3fa418373b14752b1ad90b1e86c2776dfcd6127` (transaccions i altres canals).
+- `registre-decisions.md` `1d524fe2f35e9ee732654266e356f7df650265e0` (#1065; document canònic no sobreescrit).
+
+No s'han promocionat les versions antigues de les PR senceres, ni `original/`, `codi-drive/`, tarifes, Redsys, FACT_RELS, altres fronts o variables de desplegament.
+
+## Proves i CI (estat real d'aquest lot)
+
+- S'han importat exactament els runners de #944 de normalització HTTP, consentiment, preview, província, preparació amb fonts sintètiques, evidència de persistència/replay i cadena signada, així com proves del client #1064 i dels validors/procedència INTRANET.
+- Workflow nou `.github/workflows/uc069-v2-atomic-integrated.yml`: matriu PHP 8.2/8.4, lint, verificació estàtica del **503 incondicional**, tests sense MySQL, test del client HMAC amb `php -n` i proves de paritat de fronteres.
+- **EXECUTAT en aquesta revisió:** lectura dels fitxers exactes via GitHub, publicació selectiva, rellegida dels blobs i comparació amb main. **NO EXECUTATS ni acreditats:** runners de la nova branca en checkout complet, resultats CI de PHP, MySQL 8/dues connexions, locks/replay real, HTTP/TLS/CSRF/sessió, navegador, Redsys, AEAT XML/XSD, PDF/QR/custòdia, SMTP, flags o hosting. No reutilitzar els PASS històrics de #944 com a prova integrada.
+
+## Punts bloquejants abans d'integrar el lot a main
+
+1. **Runners i atomicitat real:** executar totes les proves del workflow i reforçar el contracte transaccional amb MySQL8 i dos processos (replay amb timeout, auditoria parcial, rollback si falla inserció, concurrència); comprobar que la migració `billing_profile_history` i l'índex de l'auditoria s'apliquen en l'entorn previst.
+2. **Permisos i sessió:** completar comprovacions de rols reals amb `comprovarSessio.php`, CSRF i HMAC entre les dues aplicacions, sense desserialització permissiva. El literal 503 roman mentre no s'acrediti.
+3. **Pantalla i rutes:** la UI i els endpoints auxiliars UC004 encara romanen tancats en main; aquest lot deliberadament **no** promociona tot el frontend #944 ni declara que els fluxos navegador/document estiguin operatius.
+4. **Identificador estranger:** #942/#945 i #928 encara són propietaris del mapper AEAT, confirmadors WEB/PAY i PDF, CP no-ES i classificació internacional. No activar `IDOtro`, tipus 07 ni inferir residència/titularitat.
+5. **Multireceptor:** #856 segueix sense productor de confirmació fiscal per inscripció ni executor N factures/1 CHARGE; #962 manté el fail-closed. No desbloquejar-lo per aquesta PR.
+6. **Candidatures:** #1064 és font del client signat i queda **coberta funcionalment per aquesta candidata**, però no es tanca ni fusiona automàticament fins verificar el HEAD final i l'absència de deltes; #944 i #852 preserven els seus altres fronts. No crear implementacions competidores.
+
+**Conclusió:** codi executiu del contracte signat i del receptor atòmic preparat de manera conjunta en una candidata revisable, amb tall 503 intacte. **UC-069 global continua PARCIAL / NO-GO d'operació.**
