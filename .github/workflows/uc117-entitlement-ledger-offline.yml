@@ -14,12 +14,12 @@ on:
       - "sif/src/Domain/GiftEntitlementTransitionGuard.php"
       - "sif/src/Repository/CommercialEntitlementRepository.php"
       - "sif/src/Service/GiftRedemptionService.php"
-      - "sif/src/Service/GiftEntitlementIssuerService.php
-      - "sif/src/Service/GiftEnrollmentStager.php
-      - "sif/tests/Support/CanonicalGiftEventFixture.php
-      - "sif/tests/Integration/GiftEnrollmentStagerTest.php
-      - "sif/tests/Integration/GiftRedemptionServiceTest.php
-      - "sif/tests/Integration/GiftRedemptionConcurrencyTest.php
+      - "sif/src/Service/GiftEntitlementIssuerService.php"
+      - "sif/src/Service/GiftEnrollmentStager.php"
+      - "sif/tests/Support/CanonicalGiftEventFixture.php"
+      - "sif/tests/Integration/GiftEnrollmentStagerTest.php"
+      - "sif/tests/Integration/GiftRedemptionServiceTest.php"
+      - "sif/tests/Integration/GiftRedemptionConcurrencyTest.php"
       - "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php"
       - "sif/tests/run-uc117-audit-cli-synthetic-test.php"
       - "sif/tests/run-uc117-gift-replay-evidence-no-db.php"
@@ -30,8 +30,8 @@ on:
       - "sif/tests/run-uc117-gift-cross-key-replay-no-db.php"
       - "sif/tests/run-uc117-gift-reclaim-holder-no-db.php"
       - "sif/tests/run-uc117-gift-issue-replay-no-db.php"
-      - "sif/tests/run-uc117-gift-issuer-replay-no-db.php
-      - "sif/tests/run-uc117-canonical-gift-fixture-no-db.php
+      - "sif/tests/run-uc117-gift-issuer-replay-no-db.php"
+      - "sif/tests/run-uc117-canonical-gift-fixture-no-db.php"
       - "sif/tests/run-uc117-gift-issue-pure-no-db.php"
       - "sif/tests/uc117_gift_transition_wiring_contract.cjs"
       - "sif/tests/uc117_gift_replay_wiring_contract.cjs"
