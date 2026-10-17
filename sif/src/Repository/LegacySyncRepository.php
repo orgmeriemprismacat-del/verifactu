@@ -16,7 +16,11 @@ final class LegacySyncRepository
 
         $legacyDb->prepare(
             'UPDATE inscripcions
-             SET FACTURA_RELACIONADA = COALESCE(FACTURA_RELACIONADA, ?),
+             SET FACTURA_RELACIONADA = CASE
+                     WHEN FACTURA_RELACIONADA IS NULL OR FACTURA_RELACIONADA = 0
+                     THEN COALESCE(?, FACTURA_RELACIONADA)
+                     ELSE FACTURA_RELACIONADA
+                 END,
                  OBSERVACIONS = CASE
                      WHEN LOCATE(?, COALESCE(OBSERVACIONS, \'\')) > 0 THEN OBSERVACIONS
                      ELSE CONCAT(COALESCE(OBSERVACIONS, \'\'), ?)

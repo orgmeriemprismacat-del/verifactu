@@ -93,24 +93,31 @@ try {
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
         $legacySyncService = new LegacySyncService(new LegacySyncRepository());
-        $legacySyncService->syncAfterSifSuccess(
-            $legacyDb,
-            $legacySync['relations'] ?? [],
-            (string) $result['uuid_factura'],
-            (string) $result['num_visible'],
-            (string) ($legacySync['estat_cobrament'] ?? 'PAID')
-        );
         if (($legacySync['mode'] ?? '') === 'PACK_FULL_PAYMENT') {
             $movementDate = trim((string) ($legacySync['movement_date'] ?? ''));
             if ($movementDate === '') {
                 throw new RuntimeException('Missing pack payment movement date for legacy sync');
             }
             $legacySyncService->syncPackFullPayment(
+                $sifDb,
                 $legacyDb,
                 $legacySync['relations'] ?? [],
-                $movementDate
+                $movementDate,
+                (string) $result['uuid_factura'],
+                (string) ($result['uuid_payment'] ?? '')
             );
         }
+        // Match the queue wrapper: monetary projection first, then summary.
+        $result['legacy_summary_projection'] = $legacySyncService->syncAfterSifSuccess(
+            $legacyDb,
+            $legacySync['relations'] ?? [],
+            (string) $result['uuid_factura'],
+            (string) $result['num_visible'],
+            (string) ($legacySync['estat_cobrament'] ?? 'PAID'),
+            $sifDb,
+            isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
+        );
+
         $result['legacy_sync_executed'] = true;
     } else {
         $result['legacy_sync_executed'] = false;

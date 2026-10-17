@@ -19,6 +19,15 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
     {
         $result = $this->inner->process($sifDb, $job);
 
+        $source = strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? '')));
+        $projects = is_array($result['legacy_sync'] ?? null) || is_array($result['shared_receipt_sync'] ?? null)
+            || $source === 'WITHDRAWN_COURSE_DEBT' || ($source === 'CURS' && $this->coursePaymentSync !== null);
+        if ($projects && (($result['ok'] ?? null) !== true || $sifDb->inTransaction()
+            || !is_string($result['uuid_factura'] ?? null) || trim($result['uuid_factura']) === ''
+            || !is_string($result['uuid_payment'] ?? null) || trim($result['uuid_payment']) === '')) {
+            throw SifException::conflict('UC-047 projection requires committed invoice/payment success');
+        }
+
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'WITHDRAWN_COURSE_DEBT') {
             // Only after the SIF atomic CHARGE + fund commit. Failure leaves
             // the worker retryable; the receipt replays without another F1.
@@ -40,6 +49,9 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                     (string) ($result['uuid_payment'] ?? ''),
                     (string) ($debt['amount'] ?? '')
                 );
+            $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
+                $sifDb, $this->legacyDb, $result['uuid_payment']
+            );
             $result['legacy_sync_executed'] = true;
             return $result;
         }
@@ -51,11 +63,13 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             // emits a second invoice/CHARGE.
             $result['legacy_shared_receipt_sync'] = (new SharedReceiptLegacyProjectionService())
                 ->sync($sifDb, $this->legacyDb, $shared);
+            $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
+                $sifDb, $this->legacyDb, $result['uuid_payment']
+            );
             $result['legacy_sync_executed'] = true;
             return $result;
         }
         $sync = $result['legacy_sync'] ?? null;
-
         if (!is_array($sync)) {
             if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) !== 'CURS'
                 || $this->coursePaymentSync === null
@@ -88,6 +102,9 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 (int) $idInscRaw,
                 $uuidFactura,
                 $numVisible
+            );
+            $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
+                $sifDb, $this->legacyDb, $result['uuid_payment']
             );
             $result['legacy_sync_executed'] = true;
 
@@ -147,12 +164,14 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             );
         }
 
-        $this->legacySync->syncAfterSifSuccess(
+        $result['legacy_summary_projection'] = $this->legacySync->syncAfterSifSuccess(
             $this->legacyDb,
             $relations,
             $uuidFactura,
             $numVisible,
-            $estatCobrament
+            $estatCobrament,
+            $sifDb,
+            $result['uuid_payment']
         );
 
         $result['legacy_sync_executed'] = true;
