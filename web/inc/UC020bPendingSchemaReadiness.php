@@ -87,7 +87,8 @@ final class UC020bPendingSchemaReadiness
                 || !is_string($column) || $column === '') {
                 throw new RuntimeException('UC020B_SCHEMA_COLUMN_METADATA_INVALID', 503);
             }
-            $columns[$name][$column] = true;
+            // MySQL column identifiers are case-insensitive; legacy has Poblacio/usuari.
+            $columns[$name][strtoupper($column)] = true;
         }
 
         $indexRows = $this->read(
