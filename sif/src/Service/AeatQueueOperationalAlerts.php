@@ -19,20 +19,19 @@ final class AeatQueueOperationalAlerts
             throw new \InvalidArgumentException('Invalid AEAT queue metrics.');
         }
 
-        // Missing or malformed queue metrics must never produce a green preflight.
-        foreach (['DEAD_LETTER', 'REVIEW'] as $status) {
-            if (!array_key_exists($status, $counts)
-                || !is_int($counts[$status]) && !(is_string($counts[$status]) && ctype_digit($counts[$status]))
-                || (int) $counts[$status] < 0
-            ) {
+        // The metrics repository always supplies all six statuses. A missing
+        // or unknown state can conceal the chain head from the operational gate.
+        $statuses = ['PENDING', 'PROCESSING', 'RETRY', 'REVIEW', 'SENT', 'DEAD_LETTER'];
+        if (array_diff(array_keys($counts), $statuses) !== []) {
+            throw new \InvalidArgumentException('Unknown AEAT queue status.');
+        }
+        foreach ($statuses as $status) {
+            if (!array_key_exists($status, $counts) || !$this->isNonNegativeCounter($counts[$status])) {
                 throw new \InvalidArgumentException('Invalid AEAT queue status count.');
             }
         }
         foreach (['due', 'stale_locks'] as $field) {
-            if (!array_key_exists($field, $metrics)
-                || !is_int($metrics[$field]) && !(is_string($metrics[$field]) && ctype_digit($metrics[$field]))
-                || (int) $metrics[$field] < 0
-            ) {
+            if (!array_key_exists($field, $metrics) || !$this->isNonNegativeCounter($metrics[$field])) {
                 throw new \InvalidArgumentException('Invalid AEAT queue metric.');
             }
         }
@@ -53,5 +52,26 @@ final class AeatQueueOperationalAlerts
         }
 
         return $alerts;
+    }
+
+    private function isNonNegativeCounter(mixed $value): bool
+    {
+        if (is_int($value)) {
+            return $value >= 0;
+        }
+        if (!is_string($value) || $value === '' || !ctype_digit($value)) {
+            return false;
+        }
+
+        // PDO may return decimal strings. Reject overflow rather than silently
+        // saturating to PHP_INT_MAX when checking operational alert thresholds.
+        $digits = ltrim($value, '0');
+        if ($digits === '') {
+            return true;
+        }
+        $max = (string) PHP_INT_MAX;
+
+        return strlen($digits) < strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) <= 0);
     }
 }
