@@ -27,6 +27,8 @@ Conseqüència potencial reproduïble amb dades sintètiques: JSON de worker `PR
 
 **NO EXECUTAT / prova d'entorn ajornada:** MySQL8 amb dues connexions, migracions i permisos SELECT reals, Redsys sandbox i callback signat, HTTP/cookies i navegadors reals, outbox/SMTP, PDF/QR/XML/AEAT, DEV/PRE/PROD. Aquest helper de només lectura **no resol** l'emissor multireceptor N F1 / 1 CHARGE de #856/#778, ni la fiscalitat internacional pendent.
 
+**Evidència versionada de hashes, ordres i resultats:** [2026-10-17-pack-worker-fiscal-projection-no-db.json](../../05-proves-i-evidencies/UC-015/2026-10-17-pack-worker-fiscal-projection-no-db.json). Separació explícita entre comprovació estàtica, test natiu executat i prova d'entorn pendent.
+
 ## Dependència de release sense solapar propietaris
 
 **#976** és propietària de `sif/config/pay-domain-deployment.json`. A la fotografia de main `2b5ebe6a6fb9496efa2a26e19d610f451a74eb59` i la seva branca `14ce6ceb4bb393640cf6b8e913cd9f0ea45db0f1` ja mancaven tres rutes PACK; aquesta implementació afegeix **una quarta**:
