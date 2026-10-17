@@ -13,7 +13,11 @@ interface Uc107EnrollmentMutexStore
     public function acquire(string $lockName, int $timeoutSeconds): bool;
     /** Fail-closed if the current DB session no longer owns the named lock. */
     public function assertOwned(string $lockName): void;
-    /** Current active enrollment ('0'/'1') visible under the acquired lock. */
+    /**
+     * SQL comparison for the original DNI/CURS/MES writer values and validated
+     * integer ANY under the acquired lock (statuses '0'/'1'). Do NOT pass
+     * the uppercased GET_LOCK key as the SQL identity.
+     */
     public function hasMatchingEnrollment(array $key): bool;
     public function release(string $lockName): void;
 }
