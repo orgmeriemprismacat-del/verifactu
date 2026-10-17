@@ -384,9 +384,13 @@ final class CoursePaymentCommercialStager
         string $paidBefore,
         string $contractTotal
     ): void {
-        $requestedCents = $this->moneyToCents($requestedAmount);
-        $paidBeforeCents = $this->moneyToCents($paidBefore);
-        $contractCents = $this->moneyToCents($contractTotal);
+        try {
+            $requestedCents = $this->moneyToCents($requestedAmount);
+            $paidBeforeCents = $this->moneyToCents($paidBefore);
+            $contractCents = $this->moneyToCents($contractTotal);
+        } catch (\InvalidArgumentException $error) {
+            throw SifException::validation('Invalid frozen course monetary terms');
+        }
         if ($paidBeforeCents < 0) {
             throw SifException::validation('Course paid-before amount cannot be negative');
         }
