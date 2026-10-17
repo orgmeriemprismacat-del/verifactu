@@ -1,3 +1,5 @@
+> **ESTAT DECISIONAL VIGENT (17/10/2026):** [14 · matriu de decisions fiscals internacionals PENDENTS](14-criteris-internacionals-pendents-2026-10-17.md). El registre i DEC-UC087 de #942 són ara exactament els de main (#1065), amb antecedent històric [13](13-extracte-historic-registre-2026-10-17.md). El nucli pur #1063 ja és a main; #942 encara conté mappers i proves en PR, no una emissió IDOtro activa. **CP no-ES, country/document, tipus 07, NIF censal i multireceptor PENDENT VALIDACIÓ FISCAL**, sense GO ni flags.
+
 # UC-087 · Receptor estranger o amb dades fiscals incompletes
 
 > **Tall vigent (17/10/2026):** [12 · Text fiscal XML 1.0 abans del freeze i dependència de CP estranger](12-xml-text-immutabilitat-i-dependencia-cp-2026-10-17.md). Revalidat sobre main 89859625 i els propietaris #942/#945/#928; nou guard tècnic i proves executades, sense integració ni habilitació IDOtro. El requisit de CP no-ES resta pendent de decisió i coordinació.
