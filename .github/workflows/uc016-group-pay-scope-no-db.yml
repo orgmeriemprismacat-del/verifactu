@@ -7,6 +7,8 @@ on:
       - 'web/pagina_efectuar_pagament_grup_automatic.php'
       - 'web/tests/uc016_group_scope_*.php'
       - 'web/tests/uc016_group_checkout_rejected_requests_no_db.php'
+      - 'web/tests/uc016_group_origin_preflight_no_db.php'
+      - 'web/tests/uc016_group_origin_wiring_no_db.cjs'
       - 'sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php'
       - '.github/workflows/uc016-group-pay-scope-no-db.yml'
   workflow_dispatch:
@@ -31,10 +33,15 @@ jobs:
           php -l web/tests/uc016_group_scope_boundary_no_db.php
           php -n -l web/tests/uc016_group_scope_fake_mysqli_no_db.php
           php -n -l web/tests/uc016_group_checkout_rejected_requests_no_db.php
+          php -n -l web/tests/uc016_group_origin_preflight_no_db.php
           php -l sif/tests/Integration/RedsysGroupCheckoutBoundaryTest.php
       - name: Pure participant balance and checkout wiring
         run: php -n web/tests/uc016_group_scope_boundary_no_db.php
       - name: Full group scope reader with fake mysqli and rollback paths
         run: php -n web/tests/uc016_group_scope_fake_mysqli_no_db.php
+      - name: Canonical PAY/WEB origins and Redsys gateway are fail-closed
+        run: php -n web/tests/uc016_group_origin_preflight_no_db.php
+      - name: Startup origin gate precedes both SIF intents
+        run: node web/tests/uc016_group_origin_wiring_no_db.cjs
       - name: Actual PAY negative request boundary (PHP -n child processes)
         run: php -n web/tests/uc016_group_checkout_rejected_requests_no_db.php
