@@ -340,20 +340,32 @@ final class Uc107EnrollmentReceipt
         // durable UC107 STARTED claim: the writer cannot safely continue.
         // PACK/GRUP retain their own product journals instead.
         $individual = in_array($this->channel, ['CURS', 'USOC', 'TALLER'], true);
-        $tableList = "'inscripcions','uc107_enrollment_receipt'";
+        // All writers reserve IDPAG via an independent mysqli connection.
+        // Refuse a missing/MyISAM allocator BEFORE creating STARTED claims;
+        // otherwise no receipt can safely progress to ID_RESERVED.
+        $tableList = "'inscripcions','uc107_enrollment_receipt','idpag_sequence'";
         if ($individual) $tableList .= ",'course_enrollment_attempt_journal'";
         $engines = $this->rows(
             "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() " .
             "AND TABLE_NAME IN (" . $tableList . ")",
             '', [], ['name', 'engine']
         );
-        if (count($engines) !== ($individual ? 3 : 2)) {
+        if (count($engines) !== ($individual ? 4 : 3)) {
             throw new RuntimeException('UC107_JOURNAL_SCHEMA_REQUIRED');
         }
         foreach ($engines as $table) {
             if (strtoupper((string) $table['engine']) !== 'INNODB') {
                 throw new RuntimeException('UC107_INNODB_REQUIRED');
             }
+        }
+        // One initialized singleton row is required by reserveIdPag().
+        // Only a read-only existence flag is inspected, not any IDPAG value.
+        $sequence = $this->rows(
+            'SELECT EXISTS(SELECT 1 FROM idpag_sequence WHERE ID=1)',
+            '', [], ['ready']
+        );
+        if (count($sequence) !== 1 || (int) ($sequence[0]['ready'] ?? 0) !== 1) {
+            throw new RuntimeException('UC107_IDPAG_SEQUENCE_NOT_INITIALIZED');
         }
     }
 

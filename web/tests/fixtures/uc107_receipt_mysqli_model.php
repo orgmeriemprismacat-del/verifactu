@@ -14,6 +14,8 @@ class mysqli
     public int $autocommitFlag = 1;
     public ?string $enrollmentEngine = 'InnoDB';
     public ?string $receiptEngine = 'InnoDB';
+    public ?string $sequenceEngine = 'InnoDB';
+    public bool $sequenceInitialized = true;
     public int $failBatchComponent = 0;
     public function prepare(string $sql): mysqli_stmt { return new mysqli_stmt($this, $sql); }
 }
@@ -33,12 +35,17 @@ class mysqli_stmt
             $this->result = [[isset($this->db->ownedLocks[$p[0] ?? '']) ? 1 : 0]];
         }
         elseif (str_contains($s, '@@autocommit')) $this->result = [[$this->db->autocommitFlag]];
+        elseif (str_starts_with($s, 'SELECT EXISTS(SELECT 1 FROM idpag_sequence')) {
+            $this->result = [[$this->db->sequenceInitialized ? 1 : 0]];
+        }
         elseif (str_contains($s, 'information_schema')) {
             $this->result = [];
             if ($this->db->enrollmentEngine !== null)
                 $this->result[] = ['inscripcions', $this->db->enrollmentEngine];
             if ($this->db->receiptEngine !== null)
                 $this->result[] = ['uc107_enrollment_receipt', $this->db->receiptEngine];
+            if ($this->db->sequenceEngine !== null)
+                $this->result[] = ['idpag_sequence', $this->db->sequenceEngine];
             if (str_contains($s, 'course_enrollment_attempt_journal')
                 && $this->db->operationalJournalPresent) {
                 $this->result[] = ['course_enrollment_attempt_journal','InnoDB'];
