@@ -36,3 +36,17 @@ Comparació directa del **mètode real**:
 **Conflictes reals fora del delta petit UC-063:** #852 té 50 paths propis amb treball F-03/UC-069/UC-112. Per exemple `intranet/SifInternalApiClient.php`, `intranet/SifPaymentLinkAdminService.php`, `sif/src/Service/InvoiceService.php`, `sif/src/Service/RedsysGroupPaymentIntentService.php` i `sif/src/Service/RedsysPaymentIntentService.php` tenen blobs diferents entre main i branca. També la mateixa evidència `documentacio/05-proves-i-evidencies/UC-069/2026-10-16-contracte-signat-i-emissor.json` té versions diferents; una part de la funcionalitat escolar només existeix a la branca. El comparador global GitHub trunca a 300 fitxers per la divergència antiga; per tant **no hi ha base per declarar aquesta PR globalment sincronitzada, fusionable ni lliure de conflictes**. El front F-03 ha de reconciliar-se selectivament amb el seu propietari, sense substituir serveis de main.
 
 **Proves:** 41 casos del parser genèric existeixen al runner `sif/tests/run-uc063-generic-identities-no-db.php@4d4e9731766f963ba61d6f3f01d4c490df4cf67b`. PASS 41/41 del mirall local anterior és històric; **NO EXECUTAT** aquí ni el runner original de classe completa, ni PHP lint, MySQL, concurrència, Redsys o E2E. Aquest registre és revisió estàtica, no un GO ni autorització de merge. Mantenir les proves d'entorn ajornades expressament.
+
+
+## Regressió de create() abans de SQL · 18/10/2026
+
+Aquesta continuació afegeix **codi de prova real** a la mateixa PR #852, sense canviar el servei de producció ni competir amb els fronts #1093/#996.
+
+- `sif/tests/run-uc063-generic-create-pre-sql-no-db.php` — blob exacte `286d895dc5835982c1ed517495ed9dc5a8532072`; nou runner de **22 entrades no canòniques** contra `RedsysPaymentIntentService::create()` de classe completa, instanciada amb repositori i `UuidGenerator` reals. PDO fals sense connexió; qualsevol `prepare()` anterior al rebuig incrementa un comptador i produeix fallada explícita. L'invariant exigit és HTTP 422 i zero intents SQL.
+- `.github/workflows/uc112-generic-null-expiry.yml` — blob `f418295484c4fba71f1e2430209dce0babedc6c9`; els 22 casos s'han afegit a `paths` de `pull_request` i `push`, `php -l` i execució, amb matriu PHP 8.2/8.4. El runner anterior de 41 casos es conserva intacte.
+- Commits: `76720b8aa341d4e749857d2ef260f730e59df45b` (runner) i `1874306cf53fbf1f72de53b45c42cd5e5da4eb97` (workflow). **No merge**.
+- **PASS executat:** PHP 8.4.24 `php -l` sobre còpia local de contingut amb `git hash-object` igual al blob GitHub `286d895d...`; resultat «No syntax errors detected».
+- **NO EXECUTAT:** els 22 casos complets contra la classe real (no es disposa del checkout privat connectat al PHP local); MySQL/HTTP/Redsys/E2E també ajornats.
+- **CI sense execució:** run `39077964720`, jobs PHP 8.2 i 8.4 `failure`, `runner_name=""`, `steps=[]`; no és FAIL acreditat del runner PHP ni PASS. No es pot donar per acabada ni validada la UC.
+- **Conciliació pendent de F-03:** múltiples classes d'UC-006/069/112 estan divergents de main; aquesta prova preserva els dos parsers estrictes en el front propietari sense rebase global de #852, sense tornar a promoure una branca antiga per damunt de main.
+
