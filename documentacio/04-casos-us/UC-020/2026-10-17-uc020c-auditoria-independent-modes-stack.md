@@ -1,0 +1,44 @@
+# UC-020c — Auditoria independent i paritat complementària de codis de preu fix
+
+Tall: 17/10/2026. Main: eedccad53b4b5a67bbdd7dc786590c71ec746fcd. PR propietària #978, head revisat 4e12c5269980f487ced77c22a27c768768c73bb9, després de nou commits nous sobre 17ec91b85f9be2a772fe78be8225d7e746ab1c8b. Aquest canvi és complementari, apilat sobre la branca propietària i sense integració a main.
+
+## Regla i històric
+
+DEC-UC020C-2026-10-17-01 fixa que descomptes.PERCENTATGE és sobre preu.IMPORT original. **SUPERADA PARCIALMENT PER DEC-UC020C-2026-10-17-02** la frase antiga de fórmula pendent: promocions.ACUM=1 aplica el codi sobre el net després dels descomptes; ACUM=0 substitueix el descompte anterior sobre tarifa original. 100 € − 20 % − 10 % acumulable = 72 €; el mateix codi no acumulable = 90 €. TIPUS_CALC=0 és percentatge, 1 import de reducció fix i 2 preu final fix. TIPUS=15 és una categoria de descompte, no un percentatge; la prioritat davant d'altres opcions documentals segueix pendent de decisió.
+
+## Recorregut real i límits
+
+1. WEB preview i PriceGuard validen la tarifa i la selecció; el front #963 és propietari de la reconfirmació i de TIPUS15.
+2. A la branca #978, web/ajax/enviarInscripcio.php comprova la petició temporal i CourseTemporalPromotionAccumulationPolicy llegeix promocions.ACUM de servidor, però rebutja deliberadament el cas acumulat amb COURSE_TEMPORAL_STACKING_SNAPSHOT_NOT_READY abans d'IDPAG, SMTP o alta.
+3. #967/#1052 és propietari de la relectura de la mateixa fila de codi sota lock, comparació de fingerprint i claim únic CAS. Encara no està connectat al calculador CoursePromotionSequentialQuote ni al writer dual dins la transacció UC107. No crear implementació competidora.
+4. CourseTemporalPromotionProof, CourseTemporalStackedEvidence i CourseTemporalStackedSnapshotEnrollment a #978 preparen les dues files WEB amb el preu de base, primer descompte, codi, segon descompte i net final; falta connectar el productor real. Els hashes comercials comparatius no són signatures.
+5. A PAY/SIF, LegacyCourseSnapshotRepository, TemporalCourseStackedSnapshotReader/Policy, TemporalCourseInvoiceSnapshotGuard i LegacyCourseInvoicePayloadBuilder protegeixen lectura de les dues proves i projecció de dues línies negatives, subjectes a flags explícits. No s'ha validat la intenció Redsys, els reintents, el PDF/QR o l'AEAT amb una matrícula real.
+6. Els errors de validació i de preflight fallen tancat. Un segon INSERT fallit ha de revertir les dues proves, el claim i la matrícula dins UC107; el SMTP previ a INSERT no es desfà amb rollback SQL, i l'aïllament/journal UC106/107 necessita verificació operativa.
+
+## Comparació i classificació de fitxers
+
+| Fitxer o grup | SHA o referència revisada | Classificació |
+| --- | --- | --- |
+| web/ajax/enviarInscripcio.php | main 31d3dcfc6195232a8b50dab12d74b49c3f5fec5e; #978 87129ff59021332650e20e680344ea4052c68574; codi-drive 8bbb14c764ca4e576ef5da61812e7a3775a5c970; original 2c730d9193ff36b698d341e329a8f77273e3f089 | Adaptat a main, pendent de promoció UC020c selectiva. Fragment UC019 ja integrat via #1076; no reemplaçar la versió main amb el fitxer sencer #978. |
+| web/ajax/calcularPreu.php | main 52702a7beecc9ce38b3e78281520047e7d711304; codi-drive fd75ef966e3e46aeb01c3976e94d4d0c8fbb4653; original 8f532306a16cbaa97684c0286ba89afbfb0f9ab3 | Adaptat, owner #963; discrepància conservadora TIPUS15 pendent. |
+| web/ajax/obtenirCodisPromo.php | main ef1bca7bc4c567a5c64de909a6338e138545d83d; codi-drive/original 89a7788773248f5b717df682ee159339ef5ad26a | Adaptat; no restaurar el legacy; front propi UC117/#953. |
+| Nous helpers WEB CourseTemporalPromotionProof, CoursePromotionSequentialQuote, CourseTemporalStackedEvidence i CourseTemporalStackedSnapshotEnrollment | #978; sense equivalents històrics a codi-drive/original | Pendent de promoció amb integració i proves transaccionals. |
+| Lector/política de prova composta i guards PAY/SIF | #978, no són el PAY legacy de codi-drive | Pendent de promoció i validació fiscal/operativa. |
+| Manifest sif/config/pay-domain-deployment.json | branques #978/#1060 i main concurrrents | Pendent de determinar el manifest additiu final; no esborrar UC019 ni classes UC020c. |
+| Migracions i triggers WEB de snapshots | DDL additiu #978 no aplicat | Pendent de promoció i autorització de migracions; no s'ha fet cap SQL. |
+
+Diferent de codi-drive/original no implica incorrecte. Original i codi-drive romanen immutables i no es recuperen escriptures fiscals legacy.
+
+## Codi i proves d'aquest complement
+
+Fitxer nou sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php: prova les classes reals pures WEB i SIF amb dades sintètiques. Complementa el test percentual de #978 (TIPUS_CALC=0) amb **mode 1 import fix**: 100−20−5 = 75, dues components 20+5; i **mode 2 preu final fix**: 100−20−10 = 70, dues components 20+10. Acredita l'estructura esperada de la prova immutable, modes AMOUNT/FIXED sense percentatge inventat, fingerprints coincidents i rebuig d'import, A_PAGAR o prova de fila manipulats. També diferencia el cas ACUM1 amb preu fix que augmentaria el net (denegat) del cas ACUM0 que substitueix el preu previ i exigeix reconfirmació, sense crear prova dual falsa.
+
+**Verificat:** test SHA Git blob c3e503308ef4442bc049d139d6af89da9bd057ce igual a git hash-object local; php -l en PHP 8.4.24 **PASS**. **NO EXECUTAT** el test PHP funcional perquè no hi ha checkout local de les sis dependències productives; no comptar els 19 asserts com PASS. No s'han reproduït els 18.729 PASS històrics de #978 en aquest HEAD; són evidència de blobs d'altres talls. Sense prova nativa de MySQL, Redis, SMTP, Redsys, ni facturació.
+
+Execució ajornada al checkout complet de la branca: php sif/tests/Offline/Uc020cStackedFixedAndAmountParityOfflineTest.php . Integrar-lo al preflight/CI és feina de l'owner #978 per no competir amb els workflows que modifica.
+
+## Criteris de tancament
+
+Pendents de **codi**: claim CAS #967/#1052, preview/reconfirmació #963, inserció dual en la matrícula UC107, prova WEB de confiança a la intenció i replays PAY, fraccionaments, conciliació manifest compartit i promoció selectiva de #978 sobre main actual. Pendent de **decisió**: prioritat TIPUS15 davant dels documentals; la fórmula ACUM ja és acordada. Pendents de **configuració i entorn**: DDL/triggers/permisos SELECT-INSERT, dades i índexs WEB, MySQL8/InnoDB dues sessions/rollback, idempotència, SMTP sandbox, Redsys i callbacks KO/duplicats, factures PDF/QR/XML, AEAT i E2E DEV/PRE. Cap activació de flags, FTP, merge, migració, deploy o factura.
+
+Estats: documentat parcial i implementat per peces **EN BRANCA**, recorregut integrat **INCOMPLET**; proves de versions antigues parcials; en aquest complement PASS només lint i concordança de blob, test funcional NO EXECUTAT; entorn NO VERIFICAT; NO DESPLEGAT.
