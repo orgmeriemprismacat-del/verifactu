@@ -61,6 +61,9 @@ final class UC020bPendingStageRecovery
                 if ($row['VALID_DESC'] === null) {
                     throw new RuntimeException('UC020B_RECOVERY_MISSING_ENROLLMENT', 409);
                 }
+                if (!in_array((string) $row['VALID_DESC'], ['1', '2'], true)) {
+                    throw new RuntimeException('UC020B_RECOVERY_UNRECOGNIZED_DECISION', 409);
+                }
                 ++$skipped;
                 continue;
             }
