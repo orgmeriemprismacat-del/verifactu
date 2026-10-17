@@ -1,0 +1,45 @@
+# UC-117 — Replay de CLAIM GIFT amb event, hash de codi i prova del titular (17/10/2026)
+
+**Estat:** implementat **en branca #943**, no fusionat; UC-117 completa encara **PARCIAL / NO-GO**. Continuació dels dossiers [09 — replay i RELEASE](09-gift-replay-i-release-idempotent-2026-10-17.md) i [10 — transaccions i caducitat](10-gift-atomicitat-i-caducitat-2026-10-17.md).
+
+## Tall i necessitat
+
+- `main` revalidat: `ecaa987c6ee7a8b7fef177315af3bf7335e78b36`; l'últim canvi detectat respecte de `e3d5c96187f775ad2e154fab5a8975ff9ccbfcda` no altera els fitxers GIFT directes d'aquest lot.
+- `AGENTS.md` blob `8ece6077a291e927a528219a3fc70a4564fadaef`; protocol de decisions del 11/10 blob `cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da`. No s'aprova cap regla comercial nova.
+- El `CommercialEntitlementRepository::claimGiftHolder()` acceptava un titular ja present amb `reused=true` només per coincidència del `HOLDER_PARTY_KEY`. No comprovava l'event `CLAIM` ni que el hash de codi aportat correspongués a `CODE_HASH`. Era una escletxa de traçabilitat i idempotència de l'API interna, **no una explotació demostrada en entorn**.
+
+## Implementació funcional
+
+Quan el titular actual coincideix amb el titular canònic, el repositori busca l'esdeveniment `CLAIM` de la mateixa clau de causa. El comprovador pur `CommercialEntitlementReplayEvidence::assertClaimed()` exigeix:
+
+- Dret de tipus `GIFT`, amb `CODE_HASH` exacte (SHA-256 del codi), `HOLDER_PARTY_KEY` concordant i UUID de dret present.
+- Esdeveniment `CLAIM/SUCCESS` sobre el mateix dret, `CAUSATION_ID` idèntic i `REASON_CODE = UC018_CLAIM_HOLDER`. `FROM_STATUS` i `TO_STATUS` han de coincidir en `ISSUED` o `ACTIVE`; el CLAIM original no modifica el seu estat comercial.
+- El `CHANGESET_JSON` immutable ha d'indicar `previous_holder_state = UNCLAIMED` i `holder_key_hash = SHA256(titular)`, mai el document/titular en clar.
+- L'estat present pot haver avançat posteriorment fins a `RESERVED` o `CONSUMED`, sense convertir això en una segona reclamació. `EXPIRED` no admet aquesta reutilització en el flux operatiu.
+- Una prova absent, invàlida o contraditòria retorna conflicte 409, **sense UPDATE, sense correu, sense nova factura ni creació d'event**.
+
+El camí de CLAIM nou continua exigint transacció activa, venciment validat per PHP i predicat `UTC_TIMESTAMP()` de l'UPDATE (dossier 10). La resta del recorregut GIFT `RESERVE/CONSUME/RELEASE` no s'ha substituït ni s'ha creat una implementació paral·lela.
+
+**Límit històric important:** un GIFT importat o modificat manualment que ja tingués titular canònic però no un `CLAIM` vàlid quedarà bloquejat quan es vulgui fer replay. Cal diagnòstic i reconciliació autoritzada amb prova d'origen; **no se li fabrica cap event retrospectiu**.
+
+## Fitxers, procedència i proves
+
+| Fitxer | Blob PR #943 | Estat |
+| --- | --- | --- |
+| `sif/src/Domain/CommercialEntitlementReplayEvidence.php` | `7e2612097f19eda8c7caecf934b39c54247b09c1` | Adaptat: `assertClaimed` |
+| `sif/src/Repository/CommercialEntitlementRepository.php` | `fabe19ec34488ba5123a7a9dc854700006b0aa96` | Adaptat: exigeix prova sobre holder ja associat |
+| `sif/tests/run-uc117-gift-replay-evidence-no-db.php` | `7b87bf7c24f61e559ed88e5cea8d9ed3e9466093` | Ampliat amb 18 casos CLAIM |
+| `sif/tests/run-uc117-gift-replay-wiring-no-db.php` | `44f02d41625acc4d66cdf38a54fdf2df106cb3c3` | Amplia prova de classe real amb PDO fake; no executada íntegrament aquí |
+| `sif/tests/uc117_gift_replay_wiring_contract.cjs` | `e61dbcf1574dcb6cf313338209fa9784a4fba0c5` | Afegeix comprovacions estàtiques de CLAIM |
+
+**PASS executat localment amb PHP 8.4.24:** `php sif/tests/run-uc117-gift-replay-evidence-no-db.php` = **45/45**; `php -l` de helper i test **2/2 PASS**; hashes locals = blobs GitHub per als dos fitxers. Escenaris: replay vàlid en ACTIVE i després de consum, esdeveniment absent, titulació equivocada, hash de codi diferent, causació diferent, JSON corrupte, estat origen/destí incorrecte, event no reeixit, operació no nul·la i empremta de titular discordant.
+
+**PASS estàtic executable:** **15/15** condicions de codi de GitHub, incloent connexió del `CLAIM` amb `assertClaimed()` abans de `reused=true`, comparacions de hashes i preservació del rollback del servei. **No** és execució del runner Node ni prova PHP del repositori complet.
+
+**NO EXECUTAT:** runner natiu de les classes GIFT completes sobre checkout, MySQL 8/InnoDB real i dues sessions, consulta de GIFT històrics, preprod/prod, navegador, SMTP, Redsys, factura/PDF/QR, AEAT i E2E. CI amb jobs sense passos verificables no equival a suite executada.
+
+## Coordinació i bloquejos globals
+
+La PR [#1052](https://github.com/orgmeriemprismacat-del/verifactu/pull/1052) continua sent la integradora selectiva UNIQUE/MEETING; #943 no modifica el seu writer ni manifest. La reconciliació #1052/#978, decisions d'ús/restitució de UNIQUE sobre matrícula impagada (UC106), codi històric amb `#`, acumulacions, transferència i tractament fiscal a factura/PDF continuen pendents. No s'apliquen automatismes de devolució, expiració d'inscripció o `USED=0`.
+
+**Estats separats:** GIFT CLAIM/RESERVE/CONSUME/RELEASE endurits en branca; verificació offline pura parcial PASS; cicle UC117 general incomplet; sense merge, DDL, desplegament, FTP, flags ni operació d'entorn.
