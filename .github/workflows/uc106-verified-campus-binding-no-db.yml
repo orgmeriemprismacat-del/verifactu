@@ -7,6 +7,7 @@ on:
       - 'web/inc/Uc106VerifiedCampusAccess.php'
       - 'web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql'
       - 'web/database/diagnostics/UC106_VERIFIED_BINDING_PREFLIGHT_READ_ONLY.sql'
+      - 'web/database/diagnostics/UC106_LEGACY_ACCOUNT_COLLISIONS_READ_ONLY.sql'
       - 'web/tests/uc106_verified_binding_contract_test.cjs'
       - '.github/workflows/uc106-verified-campus-binding-no-db.yml'
   workflow_dispatch:
