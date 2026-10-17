@@ -20,6 +20,21 @@
       "assertions": 19,
       "failed": 0,
       "note": "Direct source predicates for Origin gate ordering, typed IDPAG/amount/payer, duplicate inscription IDs and workflow. Not PHP runtime execution."
+    },
+    {
+      "type": "ISOLATED_NATIVE_PHP_EXCERPT_NOT_FULL_CLASS",
+      "result": "PASS",
+      "command": "php -n /mnt/data/uc015_isolated_check/test.php",
+      "version": "PHP 8.4.24 -n",
+      "assertions": 53,
+      "failed": 0,
+      "scope": "Locally reconstructed excerpts of assertSameOriginPost() and assertCanPrepare() preflight through fake mysqli; not the GitHub complete files or repository runner",
+      "exact_source_blob_execution": false,
+      "lint": [
+        "php -n -l isolated PayPackReturnContext excerpt: PASS",
+        "php -n -l isolated PackPaymentGate excerpt: PASS"
+      ],
+      "temporary_fixture_only": true
     }
   ],
   "added_but_not_executed": [
@@ -64,5 +79,6 @@
     "bank payment",
     "flag activation"
   ],
-  "state": "IMPLEMENTED_IN_DRAFT_PR_STATIC_REVIEW_ONLY_NO_GO"
+  "state": "IMPLEMENTED_IN_DRAFT_PR_STATIC_REVIEW_ONLY_NO_GO",
+  "note": "The GitHub source-level assertions use exact blobs; the 53/53 native fragment check is a separate reconstituted excerpt, not the complete git-blob runtime."
 }
