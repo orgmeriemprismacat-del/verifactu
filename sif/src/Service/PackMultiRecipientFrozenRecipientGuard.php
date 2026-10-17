@@ -28,7 +28,7 @@ final class PackMultiRecipientFrozenRecipientGuard
         $confirmedAt = $snapshot['billing_confirmed_at'] ?? null;
         if ($idpag <= 0 || !is_array($sharedScope) || !is_array($recipientScope)
             || !is_string($confirmedAt)
-            || preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D', $confirmedAt) !== 1
+            || !self::validUtcConfirmationTime($confirmedAt)
             || (int) ($sharedScope['idpag'] ?? 0) !== $idpag
             || (int) ($recipientScope['idpag'] ?? 0) !== $idpag
             || (int) ($sharedScope['pack_id'] ?? 0) <= 0
@@ -84,6 +84,22 @@ final class PackMultiRecipientFrozenRecipientGuard
         if (count(array_unique($expected)) < 2) {
             throw SifException::conflict('One fiscal recipient must use the existing single-recipient PACK route');
         }
+    }
+
+    /**
+     * Validate calendar values without imposing a settlement-time TTL:
+     * legitimately delayed/replayed consent can be years old.
+     */
+    private static function validUtcConfirmationTime(string $raw): bool
+    {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D', $raw) !== 1) {
+            return false;
+        }
+        $date = \DateTimeImmutable::createFromFormat(
+            '!Y-m-d\TH:i:s\Z', $raw, new \DateTimeZone('UTC')
+        );
+        return $date instanceof \DateTimeImmutable
+            && $date->format('Y-m-d\TH:i:s\Z') === $raw;
     }
 
     private static function sorted(array $pairs): array
