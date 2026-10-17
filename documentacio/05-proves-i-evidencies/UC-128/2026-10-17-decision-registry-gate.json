@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-128",
+  "pr": 945,
+  "main_head": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "main_registry_blob": "1d524fe2f35e9ee732654266e356f7df650265e0",
+  "branch_registry_blob": "6bf6ab011496cde1cdc26ec6d582c9e0152ebdc3",
+  "script": {
+    "path": "sif/scripts/check-uc128-decision-register.py",
+    "blob": "b74507cde597899067dd5a362aabf263231af883"
+  },
+  "tests": {
+    "path": "sif/tests/test-uc128-decision-register.py",
+    "blob": "903c54ba98d73322e3a8695debc5fbf2e0b85950"
+  },
+  "actual_executed": {
+    "runtime": "Python 3 local isolated copy of exact GitHub script/test blobs",
+    "hash_proof": "git hash-object matched both published Git blobs",
+    "syntax": "python3 -m py_compile PASS",
+    "command": "python3 sif/tests/test-uc128-decision-register.py",
+    "result": "12/12 PASS",
+    "checks": "Positive additive; missing original main line; missing UC128; mutated approved UC087/069; duplicate UC128; lost AJORNADA; empty main/candidate; CLI success/failure/no-file"
+  },
+  "static_live_git_check": {
+    "result": "PASS",
+    "source": "Read-only GitHub current HEAD files",
+    "canonical_nonblank_lines": 1332,
+    "preserved_in_order": 1332,
+    "missing": 0,
+    "uc128_unique_decision_headers": 1,
+    "advanced_geographic_normalization_deferred": true,
+    "main_registry_has_canonical_uc069_087_088": true
+  },
+  "ci_added": {
+    "workflow": ".github/workflows/uc128-minimum-fiscal-address.yml",
+    "blob": "43d511858d892f551fb753f436b805a49b4eeeaf",
+    "behavior": "Read-only git fetch origin main followed by exact-line preservation and unique UC128 decision validation",
+    "state": "PREPARAT - NO EXECUTAT REMOTAMENT"
+  },
+  "not_executed": [
+    "GitHub Actions step on this HEAD",
+    "Cross-PR HMAC/HTTP tests",
+    "MySQL/Redsys/PDF/AEAT/SMTP",
+    "DEV/PRE/PROD"
+  ],
+  "no_actions": [
+    "merge",
+    "rebase",
+    "FTP",
+    "deploy",
+    "DDL",
+    "flags"
+  ],
+  "conclusion": "Governance divergence mechanically guarded; code PRs remain separate and fiscal decisions stay pending"
+}
