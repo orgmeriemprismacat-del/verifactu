@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/Uc107ConfirmationTokenV2.php';
 require_once __DIR__ . '/CourseRegistrationPriceGuard.php';
+require_once __DIR__ . '/Uc116ReissuedReceiptGate.php';
 
 /**
  * WEB owns the replacement price after an explicit, authenticated UC107
@@ -19,9 +20,10 @@ final class Uc116DocumentaryAcceptanceService
     {
         if (!in_array($action, ['preview','accept'], true)
             || !preg_match('/^uc107v2\.[A-Za-z0-9_-]{39,240}$/D', $receiptToken)
-            || !preg_match('/^[a-f0-9]{64}$/D', $requestToken)) {
+            || ($requestToken !== '' && !preg_match('/^[a-f0-9]{64}$/D', $requestToken))) {
             throw new RuntimeException('UC116_ACCEPTANCE_CAPABILITY_INVALID', 403);
         }
+        $isReissued = $requestToken === '';
         if ($action === 'accept' && (!is_string($requestId)
             || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $requestId) !== 1
             || !is_string($confirmedAmount))) {
@@ -30,12 +32,13 @@ final class Uc116DocumentaryAcceptanceService
         if ($web->inTransaction()) throw new LogicException('UC116 acceptance requires its own transaction.');
         // The acceptance journal, UC107 receipt and legacy enrollment must all
         // be rollback-capable. MyISAM makes a dual UPDATE+INSERT unsafe.
-        $engines=$this->rows($web,
-            "SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() "
-            ."AND TABLE_NAME IN ('inscripcions','uc107_enrollment_receipt',"
-            ."'discount_documentary_projection','discount_documentary_acceptance')",[]);
         $required=['inscripcions','uc107_enrollment_receipt',
             'discount_documentary_projection','discount_documentary_acceptance'];
+        if ($isReissued) $required[]='uc107_confirmation_reissue_audit';
+        $tableList="'".implode("','",$required)."'"; // Server-controlled names only.
+        $engines=$this->rows($web,
+            "SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() "
+            ."AND TABLE_NAME IN ($tableList)",[]);
         $seen=[];
         foreach($engines as $engine){
             $table=(string)($engine['TABLE_NAME']??'');
@@ -54,17 +57,22 @@ final class Uc116DocumentaryAcceptanceService
         }
         $id=Uc107ConfirmationTokenV2::decode($receiptToken,$keys[0]['VALOR'],'COURSE');
         if ($id < 1) throw new RuntimeException('UC116_ACCEPTANCE_CAPABILITY_INVALID',403);
-        $hash=hash('sha256',$requestToken);
+        $hash = $isReissued
+            ? Uc116ReissuedReceiptGate::authorize($web,$id,$receiptToken)['capability_hash']
+            : hash('sha256',$requestToken);
         // SIF-first ordering: never hold WEB row locks while awaiting an HMAC
         // preflight. The projector itself locks SIF before WEB and a reverse
         // order could deadlock the two independent servers.
-        $preReceipts=$this->rows($web,'SELECT ID_INSC,IDPAG,RETURN_TOKEN,CHANNEL,STATUS FROM uc107_enrollment_receipt '
-            .'WHERE REQUEST_HASH=? AND ID_INSC=? LIMIT 2',[$hash,$id]);
-        if (count($preReceipts)!==1 || ($preReceipts[0]['CHANNEL']??null)!=='CURS'
-            || ($preReceipts[0]['STATUS']??null)!=='COMMITTED'
-            || !is_string($preReceipts[0]['RETURN_TOKEN']??null)
-            || !hash_equals($preReceipts[0]['RETURN_TOKEN'],$receiptToken)) {
-            throw new RuntimeException('UC116_ACCEPTANCE_RECEIPT_UNMATCHED',403);
+        $preReceipts=[];
+        if (!$isReissued) {
+            $preReceipts=$this->rows($web,'SELECT ID_INSC,IDPAG,RETURN_TOKEN,CHANNEL,STATUS FROM uc107_enrollment_receipt '
+                .'WHERE REQUEST_HASH=? AND ID_INSC=? LIMIT 2',[$hash,$id]);
+            if (count($preReceipts)!==1 || ($preReceipts[0]['CHANNEL']??null)!=='CURS'
+                || ($preReceipts[0]['STATUS']??null)!=='COMMITTED'
+                || !is_string($preReceipts[0]['RETURN_TOKEN']??null)
+                || !hash_equals($preReceipts[0]['RETURN_TOKEN'],$receiptToken)) {
+                throw new RuntimeException('UC116_ACCEPTANCE_RECEIPT_UNMATCHED',403);
+            }
         }
         $preEnrollment=$this->one($web,'SELECT ID,IDPAG,DNI,CURS,`ANY`,MES,`INSC CURS`,TIPUS_DESC,VALID_DESC,'
             .'PAGAMENT,A_PAGAR,GENERAT,FACTURA_RELACIONADA,USOC_PAYMENT_MODEL '
@@ -72,7 +80,7 @@ final class Uc116DocumentaryAcceptanceService
         $preProjection=$this->manyOne($web,'SELECT * FROM discount_documentary_projection WHERE ID_INSC=? LIMIT 2',[$id]);
         $preAccepted=$this->manyOne($web,'SELECT * FROM discount_documentary_acceptance WHERE ID_INSC=? LIMIT 2',[$id],false);
         if ($preEnrollment===null || $preProjection===null
-            || (string)$preReceipts[0]['IDPAG']!==(string)$preEnrollment['IDPAG']
+            || (!$isReissued && (string)$preReceipts[0]['IDPAG']!==(string)$preEnrollment['IDPAG'])
             || (string)$preProjection['IDPAG']!==(string)$preEnrollment['IDPAG']) {
             throw new RuntimeException('UC116_ACCEPTANCE_ENROLLMENT_CHANGED',409);
         }
@@ -94,13 +102,21 @@ final class Uc116DocumentaryAcceptanceService
         }
         $web->beginTransaction();
         try {
-            $receipts=$this->rows($web,'SELECT ID_INSC,IDPAG,RETURN_TOKEN,CHANNEL,STATUS FROM uc107_enrollment_receipt '
-                .'WHERE REQUEST_HASH=? AND ID_INSC=? LIMIT 2 FOR UPDATE',[$hash,$id]);
-            if(count($receipts)!==1 || (string)$receipts[0]['CHANNEL']!=='CURS'
-                || (string)$receipts[0]['STATUS']!=='COMMITTED'
-                || !is_string($receipts[0]['RETURN_TOKEN']??null)
-                || !hash_equals($receipts[0]['RETURN_TOKEN'],$receiptToken)) {
-                throw new RuntimeException('UC116_ACCEPTANCE_RECEIPT_UNMATCHED',403);
+            $receipts=[];
+            if ($isReissued) {
+                $rechecked=Uc116ReissuedReceiptGate::authorize($web,$id,$receiptToken);
+                if (!hash_equals($hash,$rechecked['capability_hash'])) {
+                    throw new RuntimeException('UC116_RECOVERED_RECEIPT_CHANGED',403);
+                }
+            } else {
+                $receipts=$this->rows($web,'SELECT ID_INSC,IDPAG,RETURN_TOKEN,CHANNEL,STATUS FROM uc107_enrollment_receipt '
+                    .'WHERE REQUEST_HASH=? AND ID_INSC=? LIMIT 2 FOR UPDATE',[$hash,$id]);
+                if(count($receipts)!==1 || (string)$receipts[0]['CHANNEL']!=='CURS'
+                    || (string)$receipts[0]['STATUS']!=='COMMITTED'
+                    || !is_string($receipts[0]['RETURN_TOKEN']??null)
+                    || !hash_equals($receipts[0]['RETURN_TOKEN'],$receiptToken)) {
+                    throw new RuntimeException('UC116_ACCEPTANCE_RECEIPT_UNMATCHED',403);
+                }
             }
             $enrollment=$this->one($web,'SELECT ID,IDPAG,DNI,CURS,`ANY`,MES,`INSC CURS`,TIPUS_DESC,VALID_DESC,'
                 .'PAGAMENT,A_PAGAR,GENERAT,FACTURA_RELACIONADA,USOC_PAYMENT_MODEL '
@@ -108,7 +124,7 @@ final class Uc116DocumentaryAcceptanceService
             $projection=$this->manyOne($web,'SELECT * FROM discount_documentary_projection WHERE ID_INSC=? LIMIT 2 FOR UPDATE',[$id]);
             $accepted=$this->manyOne($web,'SELECT * FROM discount_documentary_acceptance WHERE ID_INSC=? LIMIT 2 FOR UPDATE',[$id],false);
             if ($enrollment===null || $projection===null
-                || (string)($receipts[0]['IDPAG']??'')!==(string)($enrollment['IDPAG']??'')
+                || (!$isReissued && (string)($receipts[0]['IDPAG']??'')!==(string)($enrollment['IDPAG']??''))
                 || (string)$projection['IDPAG']!==(string)$enrollment['IDPAG']
                 || ($enrollment['USOC_PAYMENT_MODEL']??null)!==null) {
                 throw new RuntimeException('UC116_ACCEPTANCE_ENROLLMENT_CHANGED',409);
@@ -116,6 +132,7 @@ final class Uc116DocumentaryAcceptanceService
             if ($accepted!==null) {
                 if ($action==='accept' && $requestId===(string)$accepted['REQUEST_ID']
                     && (string)$accepted['RECEIPT_REQUEST_HASH']===$hash
+                    && (string)($accepted['CAPABILITY_KIND']??'UC107_REQUEST')===($isReissued?'AUDITED_REISSUE':'UC107_REQUEST')
                     && (int)$accepted['IDPAG']===(int)$enrollment['IDPAG']
                     && (int)$accepted['TARGET_TYPE']===(int)$enrollment['TIPUS_DESC']
                     && CourseRegistrationPriceGuard::cents((string)$accepted['TARGET_AMOUNT'])
@@ -150,10 +167,11 @@ final class Uc116DocumentaryAcceptanceService
             }
             $q=$web->prepare('INSERT INTO discount_documentary_acceptance '
                 .'(ID_INSC,IDPAG,REQUEST_ID,REVIEW_REQUEST_ID,UUID_VALIDATION,RECEIPT_REQUEST_HASH,'
-                .'ORIGINAL_TYPE,TARGET_TYPE,ORIGINAL_AMOUNT,TARGET_AMOUNT) VALUES (?,?,?,?,?,?,?,?,?,?)');
+                .'ORIGINAL_TYPE,TARGET_TYPE,ORIGINAL_AMOUNT,TARGET_AMOUNT,CAPABILITY_KIND) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
             $q->execute([$id,(int)$enrollment['IDPAG'],$requestId,$projection['REQUEST_ID'],
                 $projection['UUID_VALIDATION'],$hash,(int)$enrollment['TIPUS_DESC'],
-                $quote['target_type'],$enrollment['A_PAGAR'],$quote['target_amount']]);
+                $quote['target_type'],$enrollment['A_PAGAR'],$quote['target_amount'],
+                $isReissued?'AUDITED_REISSUE':'UC107_REQUEST']);
             $q=$web->prepare('UPDATE inscripcions SET TIPUS_DESC=?,VALID_DESC=1,A_PAGAR=? '
                 .'WHERE ID=? AND IDPAG=? AND TIPUS_DESC=? AND VALID_DESC=0 AND PAGAMENT=0 '
                 .'AND GENERAT=0 AND A_PAGAR=? AND (FACTURA_RELACIONADA IS NULL OR FACTURA_RELACIONADA=\'\') AND USOC_PAYMENT_MODEL IS NULL');
