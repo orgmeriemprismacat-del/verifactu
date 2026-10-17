@@ -1,0 +1,125 @@
+{
+  "uc": "UC-128",
+  "timestamp": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_observed": "e61fb18b00840cf59219fb6d20077e73304e186c",
+  "owner_pr": 945,
+  "pack_owner_pr": 1006,
+  "provenance": {
+    "web/inc/CourseBillingConfirmation.php": "d914bbb279b5dbd83c226aecf40eb7a70f2c4c00",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "8a93baef5bbf44145c565c665963720a9ee8564e",
+    "web/inc/GroupBillingConfirmation.php": "a8ef424a38312ad9b48ac748877d7d8146bfc898",
+    "web/inc/GiftBillingConfirmation.php": "ad8ad82f03660a01cf124851e2009d7688defe6d",
+    "web/inc/PackBillingConfirmation.php (#1006)": "8ca6cceadc070dc4cc89c7279384dc7f156769e1",
+    "web/tests/uc128_billing_minimum_test.php": "133ec47e69fc006f5aa25d76bcefa1fcee165d7c",
+    "sif/tests/run-uc128-fiscal-address-pure.php": "32b32d77a86e265624bd29474e622cc7f1010b5c",
+    "sif/tests/run-uc128-delegated-fiscal-address-pure.php": "021287d43743ab74dc0538308674da6b1f0cc4b1",
+    "web/tests/uc128_pay_session_smoke_no_db.php": "79f236b4b0c06b98eaf60947121bc7ac61fc1415",
+    "web/tests/uc128_form_recovery_test.py": "dd61c7aa3c6ee62474cd383c05922f40fe637a9a",
+    "web/tests/uc014_group_billing_confirmation_test.php": "bb061c02e482f388d43fd3d2d04f499adc6770f1",
+    "web/tests/uc017_gift_billing_confirmation_test.php": "01148900c9e45ffa2588fdecb5849307f8fe5099",
+    "web/tests/uc015_pack_parallel_checkouts_test.php (#1006)": "6b0cdfdbd6ecc890e6c96c7e998c13bd9d6cdc7b"
+  },
+  "problem": "strlen() byte count lets a single multibyte payer/name satisfy min2, and rejects otherwise valid 100/150 Unicode characters. Visible-only (non-C) guard did not reject embedded Cf or XML-invalid U+FFFE in signed declared payer names.",
+  "fix": "Use PCRE UTF-8 preg_match_all('/./us') codepoint length without mbstring in PAY/SIF fields, PAY CURS/GRUP/REGAL payer, PACK owner #1006; reject embedded Unicode format controls and XML-invalid codepoints for payer names before nonce/intent.",
+  "actual_execution": [
+    {
+      "runtime": "PHP 8.4.24 CLI",
+      "command": "php -l /tmp/uc128_char_length_isolated.php && php /tmp/uc128_char_length_isolated.php",
+      "result": "PASS 16/16; syntax PASS",
+      "source_type": "isolated PCRE contract, not an exact repository runner"
+    },
+    {
+      "runtime": "PHP 8.4.24 CLI, no php.ini/extensions",
+      "command": "php -n /tmp/uc128_char_length_isolated.php",
+      "result": "PASS 16/16",
+      "source_type": "isolated PCRE contract"
+    },
+    {
+      "runtime": "PHP 8.4.24 CLI",
+      "command": "php -l /tmp/uc128_payer_unicode_contract.php && php /tmp/uc128_payer_unicode_contract.php",
+      "result": "PASS 10/10; syntax PASS; old strlen bypass reproduced",
+      "source_type": "isolated PCRE contract"
+    },
+    {
+      "runtime": "PHP 8.4.24 CLI without extensions",
+      "command": "php -n /tmp/uc128_payer_unicode_contract.php",
+      "result": "PASS 10/10; old strlen bypass reproduced",
+      "source_type": "isolated PCRE contract"
+    }
+  ],
+  "static_verification": {
+    "result": "PASS",
+    "details": "All five published owner-class blobs reread from GitHub; four PAY/SIF normalize implementations use preg_match_all codepoint counts; PACK shared payer matches Unicode categories/format/XML guard. Owner PRs untouched outside their owned paths."
+  },
+  "prepared_not_executed": [
+    {
+      "owner_pr": 945,
+      "command": "php web/tests/uc128_billing_minimum_test.php",
+      "expected": 49
+    },
+    {
+      "owner_pr": 945,
+      "command": "php sif/tests/run-uc128-fiscal-address-pure.php",
+      "expected": 58
+    },
+    {
+      "owner_pr": 945,
+      "command": "php sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "expected": 165
+    },
+    {
+      "owner_pr": 945,
+      "command": "php web/tests/uc128_pay_session_smoke_no_db.php",
+      "expected": 36
+    },
+    {
+      "owner_pr": 945,
+      "command": "python3 web/tests/uc128_form_recovery_test.py",
+      "expected": 259
+    },
+    {
+      "owner_pr": 945,
+      "command": "php web/tests/uc014_group_billing_confirmation_test.php",
+      "expected": 18
+    },
+    {
+      "owner_pr": 945,
+      "command": "php web/tests/uc017_gift_billing_confirmation_test.php",
+      "expected": "old cases +7"
+    },
+    {
+      "owner_pr": 1006,
+      "command": "php web/tests/uc015_pack_parallel_checkouts_test.php",
+      "expected": 47
+    }
+  ],
+  "historical_evidence": "Earlier 239/239 PHP pure PASS belong to an older #945 SHA and do not establish PASS for this Unicode update.",
+  "external_no_run": [
+    "current HEAD PHP source lint",
+    "full PHP runner executed on exact source",
+    "full Python template runner",
+    "CI workflow completed with steps",
+    "MySQL/locking",
+    "HTTP/TLS/HMAC and live CSRF",
+    "Redsys callback/worker",
+    "PDF/QR/XML/AEAT",
+    "SMTP",
+    "hosting DEV/PRE/PROD"
+  ],
+  "blocked_decisions": [
+    "IDOtro OFF and classification by country",
+    "CP non-ES requirement and foreign document recognition",
+    "multi-recipient confirmed issuer N F1/1 CHARGE in #856 (no executor)",
+    "advanced geographic postal normalizer deferred"
+  ],
+  "forbidden_actions_not_taken": [
+    "merge",
+    "rebase",
+    "deploy",
+    "FTP",
+    "DDL",
+    "toggle flags",
+    "modify original/ or codi-drive/"
+  ]
+}
