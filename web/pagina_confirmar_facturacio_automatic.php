@@ -61,6 +61,12 @@ try {
     $confirmed = isset($posted['confirmar_facturacio']) && $posted['confirmar_facturacio'] === '1';
 
     if ($confirmed) {
+        // Typed opaque challenge: arrays never become "Array" on recovery.
+        $billingCsrf = $posted['billing_csrf'] ?? null;
+        if (!is_string($billingCsrf)
+            || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
+            throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
         Uc019DeniedOfferConsentPolicy::assertConfirmed($approved, $posted);
         $input = [];
         foreach (['name','nif','address','cp','city','province','country','email'] as $key) {
@@ -80,7 +86,7 @@ try {
             }
         }
         $result = CourseBillingConfirmation::confirm(
-            $approved, $checkoutToken, (string) ($posted['billing_csrf'] ?? ''), $input
+            $approved, $checkoutToken, $billingCsrf, $input
         );
         $billing = $result['billing'];
         $nonce = $result['nonce'];
@@ -130,7 +136,7 @@ try {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;
-        $csrf = (string) ($_POST['billing_csrf'] ?? '');
+        $csrf = $billingCsrf;
         $confirmed = false;
         http_response_code(422);
     } else {
