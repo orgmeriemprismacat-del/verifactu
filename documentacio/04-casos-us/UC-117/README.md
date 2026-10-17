@@ -1,3 +1,5 @@
+> **AUDITORIA VIGENT (2257d198e81b, 17/10/2026):** [Dossier 24 · sincronització selectiva de main, traça real, procedència i proves](24-revalidacio-main-i-sincronitzacio-selectiva-2026-10-17.md). La candidata #1113 preserva les peces GIFT/preview, incorpora 14 fonts canòniques de main recuperades i conserva el manifest PAY 960/124/673 sense pèrdua d'entrades. **UC117 PARCIAL / NO-GO.** Les fotografies dels dossiers 21–23 són **SUPERADES PARCIALMENT** pel que fa a SHA, fitxers nous a main i numeració de release; les proves històriques romanen delimitades al tall original.
+
 # UC-117 — Cicle de vida de codis promocionals i drets futurs
 
 > **REVALIDACIÓ MÉS RECENT (main 5e201bf, 17/10/2026):** [Dossier 23 · sincronització de contingut sense merge i 47 comprovacions PHP PASS](23-consolidacio-post-main-5e201-2026-10-17.md). Manifest PAY **960/124/673** (1.757 rutes). #1097 integrada; #1092 GIFT a la candidata #1113. UC117 **PARCIAL / NO-GO**, polítiques no GIFT/seguretat i verificació d'entorn pendents. **SUPERADA PARCIALMENT** la fotografia 0fe8a34 del dossier 22 i les xifres premerge del 21.
