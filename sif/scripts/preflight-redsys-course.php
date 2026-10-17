@@ -163,9 +163,20 @@ exit(count($failed) === 0 ? 0 : 1);
 
 function tableExists(\PDO $db, string $table): bool
 {
-    $stmt = $db->query('SHOW TABLES LIKE ' . $db->quote($table));
+    // LIKE would treat underscores in fiscal table names as SQL wildcards.
+    // Match an actual base table, in the connected schema, byte-for-byte.
+    $stmt = $db->prepare(
+        "SELECT 1 FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND BINARY TABLE_NAME = BINARY ?
+           AND TABLE_TYPE = 'BASE TABLE'
+         LIMIT 1"
+    );
+    if (!$stmt instanceof \PDOStatement || !$stmt->execute([$table])) {
+        throw new \RuntimeException('Cannot inspect required SIF table');
+    }
 
-    return $stmt !== false && $stmt->fetchColumn() !== false;
+    return $stmt->fetchColumn() !== false;
 }
 
 function rowExists(\PDO $db, string $sql): bool
