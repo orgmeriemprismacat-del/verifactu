@@ -52,7 +52,8 @@ jobs:
             web/tests/uc020d_promotion_mail_description_pure_test.php \
             web/tests/uc020d_promotion_email_template_pure_test.php \
             web/tests/uc020d_zero_net_checkout_gate_pure_test.php \
-            web/tests/uc020d_course_engine_preflight_pure_test.php; do
+            web/tests/uc020d_course_engine_preflight_pure_test.php \
+            web/tests/uc020d_meeting_madrid_clock_pure_test.php; do
             php -n -l "$file"
           done
       - name: Pure and provenance tests
@@ -63,6 +64,7 @@ jobs:
       - name: Static wiring and staged manifest checks
         run: |
           node web/tests/uc020d_main_forwardport_contract_test.cjs
+          node web/tests/uc020d_meeting_madrid_wiring_contract_test.cjs
           node web/tests/uc020d_enrollment_transaction_contract_test.cjs
           node web/tests/uc020d_base_tariff_wiring_contract_test.cjs
           node web/tests/uc020d_meeting_snapshot_contract_test.cjs
