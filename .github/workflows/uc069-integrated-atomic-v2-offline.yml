@@ -34,6 +34,7 @@ jobs:
           php-version: ${{ matrix.php }}
           tools: none
           coverage: none
+          extensions: pdo_mysql
       - name: Lint staged SIF and INTRANET PHP
         run: |
           for file in \
@@ -60,15 +61,18 @@ jobs:
           node --check intranet/js/alumnes-genera-factura-abans-pagar.js
       - name: Test signed client, consent and replay without MySQL or network
         run: |
+          # php -n disables dynamically loaded PDO on some runners; retain it
+          # only for tests independent of PDO (the HMAC transport requires no curl).
+          php -r 'if (!class_exists("PDO")) { fwrite(STDERR, "PDO extension missing\\n"); exit(1); }'
           php -n intranet/tests/test-uc069-signed-context.php
           php -n intranet/tests/test-uc004-issue-request-validator.php
           php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
-          php -n sif/tests/run-uc069-direct-command-consent-no-db.php
+          php sif/tests/run-uc069-direct-command-consent-no-db.php
           php -n sif/tests/run-uc069-sif-http-gate-no-db.php
           php -n sif/tests/run-uc069-http-validator-unit-no-db.php
           php -n sif/tests/run-uc069-sif-http-consent-no-db.php
-          php -n sif/tests/run-uc069-confirmation-no-db.php
-          php -n sif/tests/run-uc069-persistence-no-db.php
+          php sif/tests/run-uc069-confirmation-no-db.php
+          php sif/tests/run-uc069-persistence-no-db.php
           php -n sif/tests/run-uc069-issue-gate-no-db.php
-          php -n sif/tests/run-uc069-signed-chain-no-db.php
-          php -n sif/tests/run-uc069-real-preparation-no-db.php
+          php sif/tests/run-uc069-signed-chain-no-db.php
+          php sif/tests/run-uc069-real-preparation-no-db.php
