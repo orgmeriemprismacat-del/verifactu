@@ -100,3 +100,33 @@ Al HEAD **e8a7bef20d9d0831eca89999552d5f4d28c536c6**, GitHub Actions ha informat
 **Bloquejos no duplicats:** #1051 (origen, callback, PAY i billing); #976 (settlement, reús, worker i manifest); #1017 (relectura ledger SMTP); #1006 (checkout compartit PACK); #856 (multireceptor i validació fiscal). Pendent PHP del checkout complet i 33 assertions, MySQL amb carreres/reintents, Redsys TEST, SMTP sink, comprovació retorn, AEAT, PDF/QR i proves reals d'entorn.
 
 **Estat: UC-016 PARCIAL. IMPLEMENTAT EN BRANCA amb proves offline focalitzades, NO INTEGRAT NI DESPLEGAT.** Cap merge, DDL, FTP, bandera o canvi en dades.
+
+
+## Continuació del lot de presentació GRUP/PACK — 17/10/2026
+
+**SUPERADA PARCIALMENT la fotografia de les seccions anteriors:** la PR #1078 ara conté més que els camps ocults i el runner inicial. Continua DRAFT, sense merge ni operacions d'entorn. Main consultat: eedccad53b4b5a67bbdd7dc786590c71ec746fcd. Els fitxers d'aquest lot no són propietat dels altres fronts UC-016/015 revisats (#976, #1051, #1017, #1006, #856, #1079).
+
+### Codi publicat addicional, sense regles econòmiques noves
+
+- **web/PagamentGrupAutomatic.php@1534cff292b845b736bf14be8583927c510ef706:** manté el hardening dels tres inputs ocults, dues inicialitzacions de fragments i la variable pendent; fixa cinc bindings SQL IDPAG com enters segons el DDL; inicialitza variables de visualització en els dos canals; transmet al render PACK l'import real ja pagat. El camí GRUP rebutja sense construir un checkout un prepare fallit, absència d'inscripcions en la consulta inicial o la secundària, o segon prepare fallit. Tanca instruccions i connexió del camí normal.
+- **web/Template.php@d01fd373fc3f9054007d59c3a6037a7d8ccbfa32:** passa el pagament previ a la vista PACK amb tercer argument opcional per mantenir compatibilitat amb consumidors de dos arguments.
+- **web/templates/vistes/paginaPagaments/pack.php@8fe01c8a0ad9fcb4f301d0bc4bffdbcfc04b20b8:** mostra finalment el resum de preu/pagat/pendent que calculava però mai intercalava en el missatge HTML; es normalitzen els tancaments de contenidors.
+- **web/templates/vistes/paginaPagaments/grup.php@dca96ad13239162cba113f0dba3e9af7612476b5:** correcció dels tancaments de contenidors, incloses les variants fraccionades.
+- **Les dues plantilles:** text de fraccions actualitzat a la decisió vigent [DEC-FRAC-2026-10-11-02](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md). Se suprimeix la condició històrica que obligava un primer pagament abans de començar i tota la liquidació una setmana després de la finalització. El text nou admet fraccions abans i després de l'inici, manté els venciments acordats i explicita que les dates acadèmiques no creen càrrecs automàtics. **Només canvia el text informatiu, no els venciments reals, la facturació o els flags.**
+- Es manté web/templates/vistes/inputText.php@3c0df6fb78c7927c9f8e5df8d6d9ed4e3d472467.
+- **Dos runners nous versionats:** web/tests/uc016_group_view_methods_no_db.php@fdca3729143b0561a1c04966630f346be473a01b, web/tests/uc016_group_pack_summary_no_db.php@e09de2451566ea39f15d57f5dcdfb4c35e45aada, amb workflow de sintaxi i execució offline. Evidència: [v2 47+58 assertions](../../05-proves-i-evidencies/uc016-group-view-methods-templates-2026-10-17-v2.json). **SUPERADA PARCIALMENT** l'evidència v1 de 47+46 per aquesta nova versió, però es conserva l'històric.
+
+### Evidències i límits exactes
+
+**PASS PHP 8.4.24 real sense base de dades ni xarxa:**
+- **47 assertions** amb els dos mètodes reals de la vista, copiats literalment i amb igual longitud i hash FNV32 als fragments del blob Git publicat, en una classe substituta que simula les dependències. Cobreix HTML hostil, imports i fraccionament de visualització, G/P pagat i refusos del grup buit/consulta fallida. Execució en mode method-only, no la classe original completa.
+- **58 assertions** amb els dos fitxers de plantilla G/P byte-idèntics als blobs Git i dos mètodes de Template substituts, comprovant sis variants, import ja pagat, pendent, dates aprovades, contenidors equilibrats i absència d'avisos. No és execució del Template.php complet.
+- Lint PHP dels dos runners i de les dues plantilles canòniques comparades per blob: PASS.
+
+**NO EXECUTAT:** l'execució dels runners amb totes les classes originals del checkout privat, PHP lint de PagamentGrupAutomatic.php i Template.php complets, builder final, MySQL8 amb carreres, Redsys TEST, SMTP, HTTP/navegador, PDF/QR, AEAT i entorns. El runner de mètodes en mode complet té **51 assertions previstes**; no s'han reportat com a PASS.
+
+**CI:** el darrer run revisat [39014468761](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39014468761) figura FAIL però el seu job 117343587544 té **zero passos executats**. No atribuir cap error concret al codi PHP ni cap test CI com a superat.
+
+**Resten en altres fronts:** #976 settlement, reús i manifest, #1051 PAY/front de callback, #1017 relectura ledger SMTP, #1006 resta del PACK, #856 multireceptor i decisions fiscals. La política d'activació del selector de fraccionament de GRUP continua pendent de determinar sense inventar una regla per cada grup. Sense merge, FTP, DDL, flags ni desplegament.
+
+**Estat al final del lot:** implementació de visualització **PUBLICADA EN BRANCA**, proves locals **PARCIALS**, UC-016 global **PARCIAL / NO-GO**.
