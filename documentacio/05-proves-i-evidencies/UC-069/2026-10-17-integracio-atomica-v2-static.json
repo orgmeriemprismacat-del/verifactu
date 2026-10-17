@@ -67,5 +67,18 @@
     "deploy": false,
     "legacy_sources_modified": false,
     "international_idotro_enabled": false
+  },
+  "schema_static": {
+    "status": "DECLARATION_COMPATIBLE_NOT_DEPLOYED",
+    "migration": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+    "migration_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+    "checks": [
+      "billing_profile_history includes SNAPSHOT_HASH, VERSION_NO, BILLING_SNAPSHOT_JSON, SUBJECT_TYPE, SUBJECT_ID, UUID_PROFILE_VERSION, ACTOR_ID and CORRELATION_ID",
+      "billing_profile_history has UNIQUE (SUBJECT_TYPE,SUBJECT_ID,VERSION_NO) and InnoDB",
+      "sif_audit_event contains RESOURCE_TYPE/RESOURCE_ID, ACTION, RESULT, AFTER_HASH and actor/correlation fields",
+      "SifAuditEventRepository in main accepts same append event fields and writes corresponding columns"
+    ],
+    "verified_as": "source DDL/contract only; physical schema, applied migrations and transaction behavior not checked",
+    "audit_repository_main_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2"
   }
 }
