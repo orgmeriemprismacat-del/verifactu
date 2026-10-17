@@ -4,7 +4,7 @@
 
 ## Decisions vigents i estat de les PR
 
-Consultar `00-control/01-governanca/registre-decisions.md`, el protocol `DEC-GOV-2026-10-11-01`, `DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01`, `DEC-UC107-CONFIRMATION-V2-2026-10-16-02` i `DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03`. Dependències acadèmiques: `DEC-UC106-2026-10-16-01` i `RAT-UC106-TRES-VIES-2026-10-16-01`. **Cap decisió funcional/fiscal nova** en aquest canvi.
+Consultar `00-control/01-governanca/registre-decisions.md`, el protocol `PROTOCOL-DECISIONS-2026-10-11.md`, `DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01`, `DEC-UC107-CONFIRMATION-V2-2026-10-16-02` i `DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03`. Dependència acadèmica contrastada: `documentacio/04-casos-us/UC-106/README.md` i la migració de vinculació Moodle del mateix recorregut. **Cap decisió funcional/fiscal nova** en aquest canvi.
 
 Regla ratificada: només és duplicat acadèmic la coincidència de **DNI + CURS + ANY + MES** amb `INSC CURS IN ('0','1')`, encara que el pagament sigui pendent. Els estats D/M no compleixen *aquest* predicat. El correu, la sessió Moodle i un IDPAG compartit no són identificadors suficients d'una persona o matrícula. Un PAY bearer V2 és AEAD autenticat per àmbit COURSE/TALLER, i **V1 CBC no pot entrar al lector V2**. La recuperació legítima no crea nova matrícula, IDPAG, SMTP, cobrament ni factura.
 
@@ -55,13 +55,13 @@ Els helpers `Uc107EnrollmentMutex.php`, `Uc107MysqliEnrollmentMutexStore.php`, `
 
 ## Control executable nou, evidència i proves
 
-`scripts/audit/verify-uc107-integration.cjs` és un **guard de només lectura**: `node scripts/audit/verify-uc107-integration.cjs <arrel-repositori>`. Inspecciona 17 criteris (12 del codi canònic + 5 dependències concretes de #1054/#1055/#1056), calcula SHA1 de blob Git de cada entrada i emet JSON. Estat `BLOCKED`/exit 2 si hi ha divergència; `NO_STATIC_BLOCKERS_OBSERVED`/exit 0 quan només aquests marcadors coincideixen. Ni el segon estat ni un SHA impliquen E2E o GO d'entorn: fixa permanentment `environment_verified=false`, `final_tests_executed=false`, `migration_applied=false`, `flags_activated=false` i `deployment_authorized=false`. És **anàlisi estructural**, no substitut de revisar semàntica ni curs real.
+`scripts/audit/verify-uc107-integration.cjs` és un **guard de només lectura**: `node scripts/audit/verify-uc107-integration.cjs <arrel-repositori>`. Inspecciona 17 criteris (12 del codi canònic + 5 dependències concretes de #1054/#1055/#1056), calcula SHA1 de blob Git de cada entrada i emet JSON. Estat `BLOCKED`/exit 2 si hi ha divergència; `NO_STATIC_BLOCKERS_OBSERVED`/exit 0 quan només aquests marcadors coincideixen. Ni el segon estat ni un SHA impliquen E2E o GO d'entorn: fixa permanentment `environment_verified=false`, `final_tests_executed=false`, `migration_applied=false`, `flags_activated=false` i `deployment_authorized=false`. La impossibilitat de llegir un fitxer es classifica `SOURCE_UNAVAILABLE`, **mai** com a correcció d'una PR absent. És **anàlisi estructural**, no substitut de revisar semàntica ni curs real.
 
-`scripts/audit/verify-uc107-integration-smoke.cjs` és una prova de **fitxers SINTÈTICS**, sense xarxa, BD ni dades reals. Prova exit 0/2, l'antic username erroni i la diferència entre `STATIC_FAIL` i `OWNER_NOT_INTEGRATED`. Els dos scripts no canvien cap escriptor, no entren a `original/` ni `codi-drive/`, i no toquen els fitxers que ja tenen PR.
+`scripts/audit/verify-uc107-integration-smoke.cjs` és una prova de **fitxers SINTÈTICS**, sense xarxa, BD ni dades reals. Prova exit 0/2, l'antic username erroni i la diferència entre `STATIC_FAIL`, `SOURCE_UNAVAILABLE` i `OWNER_NOT_INTEGRATED`. Els dos scripts no canvien cap escriptor, no entren a `original/` ni `codi-drive/`, i no toquen els fitxers que ja tenen PR.
 
 **Resultats del tall:**
 - Revisió estructural real dels blobs GitHub: **12/12 STATIC_MATCH** en camins de main; **5/5 OWNER_NOT_INTEGRATED** en els tres fronts oberts. Cap certificació funcional.
-- Sintaxi de les dues noves peces CJS validada amb el compilador JS i `node --check` sobre la implementació local del guard: **PASS**. Smoke local sintètic: **14/14 assercions PASS**. Els fitxers publicats es revalidaran amb els SHAs reconsultats i no s'anomenaran E2E.
+- Sintaxi de les dues noves peces CJS validada amb el compilador JS i `node --check` sobre la implementació local del guard: **PASS**. Smoke local sintètic: **16/16 assercions PASS**. Els fitxers publicats es revalidaran amb els SHAs reconsultats i no s'anomenaran E2E.
 - **NO EXECUTAT:** el guard natiu contra el checkout complet de main, PHP/Node funcionals existents, MySQL 8/dos processos, HTTP/cookies/Moodle, SMTP, Redsys/AEAT, flags, DDL, operacions de conciliació d'operador, ni `UC107-FIN-01..17`. El dossier `documentacio/05-proves-i-evidencies/UC-107/PROVES-DIFERIDES-FINAL-DESENVOLUPAMENT.md` ordena **NO executar aquestes proves finals ara**.
 
 ## Configuració, persistència i posteriors
