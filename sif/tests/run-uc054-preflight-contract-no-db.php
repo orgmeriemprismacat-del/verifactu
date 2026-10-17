@@ -11,6 +11,7 @@ $cases = [
     [new AeatWorkerPreflightScriptTest(), 'testWorkerSeparatesApplicationEnvironmentFromAeatMode'],
     [new AeatOperationsPreflightContractTest(), 'testOperationsPreflightCannotReportReadyWithMissingSchemaOrOutOfScopeF3'],
     [new AeatOperationsPreflightContractTest(), 'testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy'],
+    [new AeatOperationsPreflightContractTest(), 'testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering'],
     [new AeatOperationsPreflightContractTest(), 'testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets'],
 ];
 
