@@ -6,6 +6,9 @@ on:
       - 'intranet-alumne/**'
       - 'intranet/enllac-pagament-curs.php'
       - 'intranet/tests/uc106_secretary_entrypoint_boundary_test.py'
+      - 'intranet/scripts/uc106-secretary-preflight.php'
+      - 'intranet/tests/uc106-secretary-preflight-no-db.php'
+      - 'intranet/tests/uc106-secretary-preflight-filesystem-no-db.php'
       - 'web/inc/Uc106VerifiedCampusAccess.php'
       - 'web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql'
       - 'web/database/diagnostics/UC106_VERIFIED_BINDING_PREFLIGHT_READ_ONLY.sql'
@@ -31,6 +34,9 @@ jobs:
           php -l intranet-alumne/tests/uc106_campus_session_boundary_test.php
           php -l intranet-alumne/pagaments-cursos.php
           php -l intranet/enllac-pagament-curs.php
+          php -l intranet/scripts/uc106-secretary-preflight.php
+          php -l intranet/tests/uc106-secretary-preflight-no-db.php
+          php -l intranet/tests/uc106-secretary-preflight-filesystem-no-db.php
           php -l intranet-alumne/ajax/cursos/obtenirUrlPagament.php
           php -l intranet-alumne/ajax/cursos/contextPagament.php
           php -l intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php
@@ -41,6 +47,10 @@ jobs:
           php -l intranet-alumne/tests/uc106_runtime_preflight_test.php
           php -l intranet-alumne/tests/uc106_runtime_layout_test.php
           php -l intranet-alumne/tests/uc106_confirmation_script_gate_test.php
+      - name: Secretary offline preflight (pure assertions, no DB)
+        run: php -n intranet/tests/uc106-secretary-preflight-no-db.php
+      - name: Secretary offline preflight (real temp filesystem/symlink)
+        run: php -n intranet/tests/uc106-secretary-preflight-filesystem-no-db.php
       - name: Authorized Secretary payment link and private WEB code boundary (isolated PHP)
         run: python3 intranet/tests/uc106_secretary_entrypoint_boundary_test.py
       - name: Actual student course entrypoint shell (DEV/PRE/TEST vs PROD)
