@@ -21,18 +21,66 @@ final class UC116DiscountSummaryAccess
             'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64,
         ]);
         [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-        // Map the actual INTRANET role tokens (which may be numeric) via
-        // deployment configuration; NEVER infer roles from a translated label.
-        // Business entitlement: Secretaria, Gestió and Facturació may read
-        // enrollment discount metadata. This setting is NOT an evidence grant.
-        $permitted = array_values(array_filter(array_map(
-            static fn($v): string => trim($v),
-            explode(',', (string) (getenv('SIF_UC116_DISCOUNT_SUMMARY_ROLES') ?: ''))
-        )));
-        if ($permitted === [] || array_intersect($roles, $permitted) === []) {
+        // Reuse the legacy source of truth: usuaris.ROLS stores role IDs
+        // and intranet.rols maps (ID -> ROL). Session roles were already
+        // refreshed from usuaris by comprovarSessio.php. No guessed numeric
+        // IDs, default grants, or deployment role-list configuration.
+        if (!self::hasMetadataRole($roles)) {
             throw new RuntimeException('UC116_DISCOUNT_SUMMARY_ROLE_REQUIRED', 403);
         }
         return [$actor, $roles];
+    }
+
+    /** Resolve only the three business-approved read roles, from Intranet DB. */
+    private static function hasMetadataRole(array $roles): bool
+    {
+        $db = null;
+        try {
+            require_once __DIR__ . '/ConnexioIntranet.php';
+            $db = new ConnexioIntranet();
+            $db->connectarBD();
+            $ids = array_values(array_unique(array_map(
+                static fn($v): string => trim((string) $v), $roles
+            )));
+            if ($ids === [] || count($ids) > 32) return false;
+            foreach ($ids as $rawId) {
+                // Historical role IDs are numeric; reject malformed role
+                // tokens rather than comparing names supplied by the client.
+                if (!preg_match('/^[1-9][0-9]{0,8}$/D', $rawId)) return false;
+                $id = (int) $rawId;
+                $stmt = $db->prepare('SELECT ROL FROM rols WHERE ID=?');
+                $stmt->bind_param('i', $id);
+                $stmt->execute();
+                $stmt->store_result();
+                if ($stmt->num_rows !== 1) return false;
+                $stmt->bind_result($roleName);
+                if (!$stmt->fetch()) return false;
+                $db->closeStmt();
+                if (in_array(self::canonicalRole((string) $roleName), [
+                    'SECRETARIA', 'GESTIO', 'FACTURACIO'
+                ], true)) return true;
+            }
+            return false;
+        } catch (Throwable $error) {
+            // DB grants/schema unavailable: no reading private student state.
+            return false;
+        } finally {
+            if ($db !== null) {
+                try { $db->desconectarBD(); } catch (Throwable $ignored) {}
+            }
+        }
+    }
+
+    /** Canonical human role names from Intranet. No broad substring checks. */
+    private static function canonicalRole(string $value): string
+    {
+        $ascii = strtr(trim($value), [
+            'à'=>'a','è'=>'e','é'=>'e','í'=>'i','ï'=>'i','ò'=>'o',
+            'ó'=>'o','ú'=>'u','ü'=>'u','ç'=>'c',
+            'À'=>'A','È'=>'E','É'=>'E','Í'=>'I','Ï'=>'I','Ò'=>'O',
+            'Ó'=>'O','Ú'=>'U','Ü'=>'U','Ç'=>'C',
+        ]);
+        return strtoupper($ascii);
     }
 
     public static function csrfToken(): string

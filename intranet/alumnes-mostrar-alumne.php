@@ -16,7 +16,16 @@ else {
 	}
 	$csrfAlumnesLifecycle = $_SESSION['csrf_alumnes_lifecycle'];
     require_once __DIR__ . '/UC116DiscountSummaryAccess.php';
-    $csrfUc116DiscountSummary = UC116DiscountSummaryAccess::csrfToken();
+    $uc116DiscountSummaryAuthorized = false;
+    $csrfUc116DiscountSummary = '';
+    try {
+        UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
+        $csrfUc116DiscountSummary = UC116DiscountSummaryAccess::csrfToken();
+        $uc116DiscountSummaryAuthorized = true;
+    } catch (Throwable $ignored) {
+        // An unrelated reader of Consulta alumne must not inherit the
+        // sensitive discount-metadata capability from a page permission.
+    }
 ?>
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
@@ -25,7 +34,9 @@ else {
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfAlumnesLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
+<?php if ($uc116DiscountSummaryAuthorized): ?>
         <meta name="csrf-token-uc116-discount-summary" content="<?php echo htmlspecialchars($csrfUc116DiscountSummary, ENT_QUOTES, 'UTF-8'); ?>">
+<?php endif; ?>
 
 		<title>Consulta / Modifica alumne | Intranet</title>
 
@@ -45,6 +56,7 @@ else {
 		<script src="https://kit.fontawesome.com/4c5c8acff3.js" crossorigin="anonymous"></script>
 	</head>
 	<body>
+<?php if ($uc116DiscountSummaryAuthorized): ?>
         <section id="uc116-discount-direct" class="mx-auto my-3 p-3 border rounded" style="max-width:56rem" aria-labelledby="uc116-discount-direct-title">
             <h2 id="uc116-discount-direct-title" class="h5">Consulta del descompte d'una inscripció</h2>
             <form id="uc116-discount-direct-form" class="d-flex flex-wrap align-items-end gap-2">
@@ -56,6 +68,7 @@ else {
             <output id="uc116-discount-direct-result" role="status" aria-live="polite"></output>
             <p class="small text-muted mt-2">Inclou matrícules antigues sense UC116_DOC. La consulta no modifica cap descompte ni permet consultar documents privats.</p>
         </section>
+<?php endif; ?>
 		<div class="contingut">
 			<div class="sidebar h-100 position-fixed bg-white"></div>
 			<div class="mainpanel h-100 position-relative float-end ps"></div>
@@ -86,10 +99,14 @@ else {
 		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=1.1"></script>
 <?php } ?>
 		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
+<?php if ($uc116DiscountSummaryAuthorized): ?>
         <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-1"></script>
+<?php endif; ?>
+<?php if ($uc116DiscountSummaryAuthorized): ?>
         <nav aria-label="Consulta de descomptes" style="position:absolute;right:1rem;top:.25rem;z-index:2">
             <a href="/alumnes-descomptes-historics.php" rel="nofollow">Històric de descomptes</a>
         </nav>
+<?php endif; ?>
 	</body>
 </html>
 <?php } ?>

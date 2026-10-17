@@ -14,8 +14,11 @@ final class UC116DiscountSummaryReader
         $stmt->execute();
         $stmt->store_result();
         if ($stmt->num_rows !== 1) throw new RuntimeException('UC116_WEB_INSCRIPTION_MISSING_OR_AMBIGUOUS', 409);
-        $fields = $this->read($stmt);
-        return UC116DiscountSummary::present($fields);
+        $rows = $this->readRows($stmt, 1);
+        if (count($rows) !== 1) {
+            throw new RuntimeException('UC116_WEB_INSCRIPTION_MISSING_OR_AMBIGUOUS', 409);
+        }
+        return UC116DiscountSummary::present($rows[0]);
     }
 
     public function historicPage(ConnexioWeb $web, int $before): array
@@ -31,11 +34,10 @@ final class UC116DiscountSummaryReader
         $stmt->bind_param('i', $before);
         $stmt->execute();
         $stmt->store_result();
-        $rows = [];
-        while ($row = $this->read($stmt)) {
-            if (count($rows) < 50) $rows[] = UC116DiscountSummary::present($row);
-            else break;
-        }
+        $rows = array_map(
+            static fn(array $row): array => UC116DiscountSummary::present($row),
+            $this->readRows($stmt, 50)
+        );
         return [
             'entries' => $rows,
             'has_more' => $stmt->num_rows > 50,
@@ -43,17 +45,23 @@ final class UC116DiscountSummaryReader
         ];
     }
 
-    /** @return array<string,mixed>|null */
-    private function read(mysqli_stmt $stmt): ?array
+    /** @return list<array<string,mixed>> */
+    private function readRows(mysqli_stmt $stmt, int $limit): array
     {
+        // Bind once before iterating the stored result. Rebinding on every
+        // fetch could invalidate reference storage on some mysqli versions.
         $id=$idpag=$course=$year=$month=$type=$status=$payable=$paid=null;
         if (!$stmt->bind_result($id,$idpag,$course,$year,$month,$type,$status,$payable,$paid)) {
             throw new RuntimeException('UC116_WEB_READ_BINDING_FAILED', 503);
         }
-        if (!$stmt->fetch()) return null;
-        return [
-            'ID'=>$id,'IDPAG'=>$idpag,'CURS'=>$course,'ANY'=>$year,'MES'=>$month,
-            'TIPUS_DESC'=>$type,'VALID_DESC'=>$status,'A_PAGAR'=>$payable,'PAGAMENT'=>$paid,
-        ];
+        $rows=[];
+        while (count($rows) < $limit && $stmt->fetch()) {
+            $rows[]=[
+                'ID'=>$id,'IDPAG'=>$idpag,'CURS'=>$course,'ANY'=>$year,
+                'MES'=>$month,'TIPUS_DESC'=>$type,'VALID_DESC'=>$status,
+                'A_PAGAR'=>$payable,'PAGAMENT'=>$paid,
+            ];
+        }
+        return $rows;
     }
 }

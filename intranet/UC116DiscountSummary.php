@@ -26,10 +26,12 @@ final class UC116DiscountSummary
             '0' => 'Tarifa ordinària',
             '1' => 'Alumne PrisMa',
             '4' => 'Afiliació USOC',
-            '5' => 'Descompte documental · tipus 5',
-            '6' => 'Descompte documental · tipus 6',
-            '7' => 'Descompte documental · tipus 7',
-            '8' => 'Descompte documental · tipus 8',
+            // Històric confirmat al codi Intranet original; these are
+            // restricted-role metadata, never a link to sensitive evidence.
+            '5' => 'Discapacitat superior al 33%',
+            '6' => 'Família nombrosa',
+            '7' => 'Família monoparental',
+            '8' => 'Víctima de violència de gènere',
         ];
         $states = [
             '0' => 'Pendent de validació al WEB',
