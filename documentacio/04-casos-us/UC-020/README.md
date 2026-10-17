@@ -4,6 +4,16 @@
 
 Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`. Aquestes còpies candidates s'han reubicat sense alterar l'històric; els enllaços als documents no revisats apunten explícitament a la carpeta històrica.
 
+## UC-020d — contracte i UML revalidats sobre main (17/10/2026)
+
+**Codi integrat a main per #1097; documentació nova pendent de la seva PR pròpia.** Aquesta secció distingeix el claim/acumulació implementats de les proves finals d'entorn **NO EXECUTADES**; no és un GO de deploy, DDL, flags ni Redsys.
+
+- [Fitxa funcional UC-020d vigent: UNIQUE/MEETING, ACUM0/1, privadesa, transacció UC107, errors, PAY/SIF i classificació de fitxers](uc-020d-fitxa-funcional-vigent-2026-10-17.md).
+- [UML UC-020d postmerge: casos d'ús, activitats, seqüències UNIQUE/ACUM1/PAY, classes, estats, ER i components](uc-020d-uml-integrat-main-2026-10-17.md).
+- [Test estàtic nou de traçabilitat del contracte i UML](../../../web/tests/uc020d_postmerge_documentation_contract_test.cjs) (no prova MySQL o HTTP).
+
+**SUPERADA PER A UC-020d:** la proposta històrica de fer el consum `USED/CONSUMED` del cupó després del callback bancari a `documentacio-pendent-validacio/07-uml-integrat/uc-020d-aplicar-codi-promocional.md`. El codi integrat registra el claim dins del COMMIT acadèmic WEB i no fa alliberament automàtic per Redsys KO. Es preserven sense modificacions la fitxa i els UML històrics.
+
 ## UC-020c — documentació i UML vigents de main (17/10/2026)
 
 La **fitxa canònica** i l'**UML actualitzat** són els següents; complementen els documents UC-020 generals centrats en Alumne PrisMa i **substitueixen per a UC-020c** les vistes de disseny de `documentacio-pendent-validacio`:
