@@ -202,5 +202,40 @@
     "php82_job_id": 117327535026,
     "steps_each": 0,
     "interpretation": "No PHP or Node test execution; jobs failed prior to steps; code changes alone cannot certify runner availability."
+  },
+  "ownership_runtime_completeness": {
+    "verified": "No remaining #944-owned runtime file absent from #1073 PR changed file list, at observed refs.",
+    "runtime_files_unpromoted": 0,
+    "exception": "Other owners #942/#945 and multirecipient #856 remain deliberately separate."
+  },
+  "preview_and_legacy_client_regressions": {
+    "imported": [
+      "intranet/tests/test-uc069-preview-boundary.cjs",
+      "intranet/tests/test-uc069-preview-runtime.cjs",
+      "intranet/tests/test-uc069-old-client-gate.php",
+      "intranet/tests/test-uc069-date-dependency-no-db.php",
+      "intranet/tests/test-uc069-v2-asset-revision-no-db.php",
+      "sif/tests/run-uc069-sapi-consent-no-db.php"
+    ],
+    "status": "CODE_PUBLISHED_UNEXECUTED",
+    "old_client_fixture": "Added declared ES country so capability gate 503 is reached before an invalid-input 422.",
+    "asset_gate": "Test adapted from owner flag-open logic to draft's unconditional 503."
+  },
+  "invoice_trace_unicode_fallback": {
+    "scope": "InvoicePayloadValidator::assertTraceMetadata (shared service), only one additive validation hunk",
+    "baseline_main_blob": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be",
+    "candidate_blob": "bbab9fe1a2c88afec1203a556309fec4547df543",
+    "runner": "sif/tests/run-uc069-trace-unicode-no-mbstring.php",
+    "runner_blob": "fe4a4670b494ec98f031852ad90d7987767997be",
+    "runner_cases_defined": 11,
+    "runner_execution": "NOT_EXECUTED",
+    "local_php84_no_ini_check": {
+      "mbstring_present": false,
+      "unicode80": 80,
+      "unicode81": 81,
+      "invalid_utf8": false,
+      "meaning": "Fallback expression only, not the complete shared validator or runner."
+    },
+    "shared_owner": "#942 must preserve this change during fiscal mapper integration."
   }
 }
