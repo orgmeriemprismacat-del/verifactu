@@ -7,6 +7,7 @@
 - [Reauditoria main, procedència i recuperació del resultat](2026-10-16-main-resultat-i-recuperacio.md).
 - [Confirmació opt-in de rebut manual, outbox, rol/CSRF/HMAC i recuperació](2026-10-17-rebut-manual-confirmat-outbox.md): implementat en branca; 503 als endpoints; cap SMTP activat.
 - [Notificació tipificada de fraccions manuals UC-023](2026-10-17-notificacio-tipificada-uc023.md): mateix outbox i worker, nou template/opt-ins independents, sense confondre el modal save/send legacy.
+- [Lector WEB dels rebuts amb compte SQL separat i read-only](2026-10-18-lector-web-notificacio-compte-separat.md): correcció del bloqueig per DSN igual; 10 proves PHP natives executades.
 - [Inventari dels 13 paths PAY i preflight de manifest de només lectura](2026-10-17-release-inventory-preflight.md): manteniment del manifest a #976; cap paquet publicable fins a reconciliació.
 - [Conciliació de 70 paths #903/main sense merge](2026-10-17-conciliacio-blobs-main-70.md): 59 nous i 11 adaptats, cap blob base modificat a main.
 - [Històric de la candidata: projecció, atribució i integritat](2026-10-15-reauditoria-confirmed-workspace.md).
@@ -24,6 +25,7 @@ php sif/tests/run-uc002-ordered-enrollment-offline.php
 php sif/tests/run-uc002-web-projection-offline.php
 php sif/tests/run-uc002-web-projection-cli-offline.php
 bash sif/tests/run-uc002-manual-notice-offline.sh
+php sif/tests/run-uc002-web-reader-isolation-no-db.php
 ```
 
 Les proves amb PDO simulat i HTTP a loopback no substitueixen MySQL 8, HMAC/sessió reals, SMTP, navegador ni PRE/PROD. La projecció WEB ordinària ja està implementada en candidata, desactivada i pendent d'entorn; no cobreix totes les variants ni dades històriques inconsistents. El rebut manual ordinari ja té productor, cua, compositor i consumidor preparats en #903 (amb ruta HTTP expressament inactiva); la notificació d'observacions/fraccions del modal antic continua pendent i no s'ha assimilat al rebut. Continuen pendents l'origen sense factura, els circuits específics i la integració. El probe separat de notificació retorna exit 3 KNOWN GAP. Els documents anteriors es conserven amb SUPERADA PER acotada i els seus límits.
