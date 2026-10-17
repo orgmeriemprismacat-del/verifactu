@@ -117,7 +117,8 @@ final class PackPaymentGate
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         $packId = (int) $checkout['pack_id'];
-        $stmtPack->bind_param('d', $packId);
+        // ID_PACK is a canonical integer identifier, never a floating-point amount.
+        $stmtPack->bind_param('i', $packId);
         $stmtPack->execute();
         $stmtPack->bind_result($packTitle, $packCode);
         if (!$stmtPack->fetch() || trim((string) $packTitle) === '') {
@@ -348,10 +349,22 @@ final class PackPaymentGate
     private static function metadata(string $observations): array
     {
         $result = [];
+        // The canonical enrollment writer emits one value for each PACK field.
+        // Do not silently accept a second, contradictory PACK|/PACK_TOTAL|
+        // value and let the last token overwrite the commercial agreement.
+        $immutableFields = [
+            'PACK' => true, 'PACK_ORDINAL' => true, 'PACK_BASE' => true,
+            'PACK_DISCOUNT' => true, 'PACK_DISCOUNT_PCT' => true,
+            'PACK_TOTAL' => true,
+        ];
         foreach (preg_split('/\s+/', trim($observations)) ?: [] as $token) {
             $parts = explode('|', $token, 2);
             if (count($parts) === 2) {
-                $result[strtoupper(trim($parts[0]))] = trim($parts[1]);
+                $key = strtoupper(trim($parts[0]));
+                if (isset($immutableFields[$key]) && array_key_exists($key, $result)) {
+                    throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
+                }
+                $result[$key] = trim($parts[1]);
             }
         }
         return $result;
@@ -359,8 +372,14 @@ final class PackPaymentGate
 
     private static function positiveInt(mixed $value): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
+        if (!is_string($value) && !is_int($value)) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+        }
+        $raw = (string) $value;
+        // Both ID_PACK and ordinal come from frozen enrollment observations:
+        // forbid leading zeros, negatives and values outside the PHP int range.
+        if (preg_match('/^[1-9][0-9]*$/D', $raw) !== 1
+            || (string) (int) $raw !== $raw) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         return (int) $raw;
