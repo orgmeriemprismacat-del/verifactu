@@ -81,10 +81,16 @@ final class InvoiceBeforePaymentHttpInputValidator
         }
 
         $context = array_merge($context, InvoiceBeforePaymentRecipientInput::normalize($payload));
-        // An explicit document correction requires the signed V2 contract;
-        // V1 remains preview-only and cannot silently drop this material ID.
-        if (array_key_exists('billing_document', $context) && $version !== 'UC004-V2') {
-            throw SifException::validation('UC087 document correction requires UC004-V2');
+        // V1 is only a consultative preview. It can transport the historical
+        // province field, but no new UC087 fiscal identification context:
+        // a legacy V1 client may silently discard unknown signed arguments.
+        // Reject at the SIF boundary as well as in the INTRANET dispatcher.
+        if ($version === 'UC004-V1') {
+            foreach (['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document'] as $field) {
+                if (array_key_exists($field, $context)) {
+                    throw SifException::validation('UC004-V2 is required for explicit fiscal recipient identification');
+                }
+            }
         }
 
         $rawAction = $payload['action'] ?? null;
