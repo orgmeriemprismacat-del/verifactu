@@ -127,3 +127,9 @@ L'evidència anterior de **67/67 proves noves** i **26/26 checks del contracte c
 **Recompte de proves estructurals de sis CJS versionats, per script:** main-forwardport 26/26, transacció 16/16, tarifa 26/26, MEETING 12/12, paquet 10/10, staged gate pur 5/5 = **95/95 PASS V8 aïllats**. Els quatre primers conserven SHA exactes verificats i no han canviat amb aquest increment; els dos últims s'han tornat a executar després del canvi. **No és** Node sobre checkout físic, MySQL o constructor FTP.
 
 **Estat independent:** les 131 proves PHP acotades del punt anterior segueixen acreditades; el runner de 225 **NO EXECUTAT íntegrament**; MySQL, HTTP, SMTP, Redsys, lector fiscal, QR/PDF, AEAT i hosting NO EXECUTATS. Workflow i manifest preparats; GO de publicació encara pendent.
+
+## Addenda 17/10/2026 — denegació simultània de codis al POST
+
+**Correcció publicada:** `web/ajax/enviarInscripcio.php` rebutja `promocioAplicada` i `promocioATrobadaplicada` simultàniament no buits amb HTTP 409, **abans** de la consulta de curs, la creació del scope/IDPAG i els correus SMTP. Es manté la comprovació comercial posterior al PriceGuard com a defensa en profunditat; no es relaxa cap regla de combinació, no s'activa cap flag i no s'ha modificat cap BD. Commit `20992fd0e7c921b2c4ca73c61f162ae1bfdb214c`.
+
+**Contracte de wiring:** `web/tests/uc020d_main_forwardport_contract_test.cjs` actualitzat al commit `5b7423ffecea8a01b519c6ce077c0b82a3bf014a`. Executat en V8 aïllat amb els **9 fitxers de codi/manifest exactes** llegits de GitHub i `node:fs/path/assert` simulats: **27/27 comprovacions estructurals PASS**. No equival a la suite Node del checkout ni a un POST HTTP real. Les proves MySQL/HTTP/SMTP/Redsys/PAY/SIF/AEAT continuen NO EXECUTADES.
