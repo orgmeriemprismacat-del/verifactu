@@ -1,0 +1,53 @@
+name: UC-069 typed fiscal V2 bridge (offline only)
+
+on:
+  pull_request:
+    paths:
+      - 'intranet/SifUc004IssueRequestValidator.php'
+      - 'intranet/SifUc004IssueCommand.php'
+      - 'intranet/tests/test-uc004-issue-request-validator.php'
+      - 'intranet/tests/test-uc069-v2-input-no-db.php'
+      - 'intranet/tests/test-uc069-signed-client-v1-no-db.php'
+      - 'intranet/tests/test-uc069-signed-client-v2-no-db.php'
+      - '.github/workflows/uc069-v2-typed-input.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'intranet/SifUc004IssueRequestValidator.php'
+      - 'intranet/SifUc004IssueCommand.php'
+      - 'intranet/tests/test-uc004-issue-request-validator.php'
+      - 'intranet/tests/test-uc069-v2-input-no-db.php'
+      - 'intranet/tests/test-uc069-signed-client-v1-no-db.php'
+      - 'intranet/tests/test-uc069-signed-client-v2-no-db.php'
+      - '.github/workflows/uc069-v2-typed-input.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  typed-v2-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax checks
+        run: |
+          php -n -l intranet/SifUc004IssueRequestValidator.php
+          php -n -l intranet/SifUc004IssueCommand.php
+          php -n -l intranet/tests/test-uc004-issue-request-validator.php
+          php -n -l intranet/tests/test-uc069-v2-input-no-db.php
+          php -n -l intranet/tests/test-uc069-signed-client-v1-no-db.php
+          php -n -l intranet/tests/test-uc069-signed-client-v2-no-db.php
+      - name: Run isolated V2 boundary and client compatibility
+        run: |
+          php -n intranet/tests/test-uc004-issue-request-validator.php
+          php -n intranet/tests/test-uc069-v2-input-no-db.php
+          php -n intranet/tests/test-uc069-signed-client-v1-no-db.php
+          php -n intranet/tests/test-uc069-signed-client-v2-no-db.php
