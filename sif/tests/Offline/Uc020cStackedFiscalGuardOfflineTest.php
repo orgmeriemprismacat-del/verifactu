@@ -80,6 +80,8 @@ try {
     foreach ([
         'bad accumulated net' => ['inscription'=>['A_PAGAR'=>'80.00']],
         'wrong category' => ['inscription'=>['TIPUS_DESC'=>0]],
+        'coerced category text' => ['inscription'=>['TIPUS_DESC'=>'20junk']],
+        'coerced category float' => ['inscription'=>['TIPUS_DESC'=>20.0]],
         'no fiscal payment' => ['payment'=>null],
         'wrong contract total' => ['payment'=>['amount'=>'72.00','contract_total'=>'80.00']],
         'fraction without contract' => ['payment'=>['amount'=>'36.00','paid_before'=>'36.00']],
