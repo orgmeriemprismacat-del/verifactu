@@ -1,0 +1,45 @@
+name: UC-116 documentary offer acceptance pure checks
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/DiscountEvidenceOfferAcceptance*'
+      - 'sif/public/api/discount-evidence/offer-accept.php'
+      - 'sif/tests/run-uc116-offer-acceptance*'
+      - 'intranet-alumne/uc116-oferta-documental.php'
+      - 'intranet-alumne/inc/Uc116PortalOfferClient.php'
+      - 'intranet-alumne/js/uc116-oferta.js'
+      - 'intranet-alumne/tests/uc116_portal_offer_client_pure.php'
+      - 'web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql'
+  workflow_dispatch:
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP lint and JS syntax
+        run: |
+          set -eu
+          for file in \
+            sif/src/Service/DiscountEvidenceOfferAcceptancePolicy.php \
+            sif/src/Service/DiscountEvidenceOfferAcceptanceService.php \
+            sif/src/Service/DiscountEvidenceOfferAcceptanceWebConnection.php \
+            sif/public/api/discount-evidence/offer-accept.php \
+            sif/tests/run-uc116-offer-acceptance-policy-pure.php \
+            sif/tests/run-uc116-offer-acceptance-fakepdo.php \
+            sif/tests/run-uc116-offer-acceptance-writer-pure.php \
+            intranet-alumne/inc/Uc116PortalOfferClient.php \
+            intranet-alumne/uc116-oferta-documental.php \
+            intranet-alumne/tests/uc116_portal_offer_client_pure.php
+          do
+            php -l "$file"
+          done
+          node --check intranet-alumne/js/uc116-oferta.js
+      - name: Isolated acceptance regressions
+        run: |
+          set -eu
+          php sif/tests/run-uc116-offer-acceptance-policy-pure.php
+          php sif/tests/run-uc116-offer-acceptance-fakepdo.php
+          php sif/tests/run-uc116-offer-acceptance-writer-pure.php
+          php intranet-alumne/tests/uc116_portal_offer_client_pure.php
