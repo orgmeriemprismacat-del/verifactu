@@ -23,3 +23,10 @@ Les **53 proves PHP anteriors** (31 preview, 22 transicions GIFT) són evidènci
 - **PENDENT VALIDACIÓ FISCAL** de compensacions/rectificacions; **PENDENT ENTORN** DDL, índexs, grants, proves WEB/PAY, locks dues connexions, SMTP, Redsys sandbox i AEAT.
 
 **SUPERADA PARCIALMENT PER AQUEST DOCUMENT:** la conclusió dels dossiers 21–24 segons la qual #1113 era la candidata actual i els seus SHA de main eren els vigents. Les proves i procedència anteriors es conserven com a històric. Cap GO funcional/fiscal ni permís de merge o deploy.
+
+
+## 5. Nova execució PHP nativa, mateixa PR #1128
+
+**SUPERADA PARCIALMENT** la frase anterior que deia que les 53 comprovacions no s'havien reexecutat en aquest tall. Ara s'han executat **en un directori temporal aïllat** els fitxers exactes de la branca, amb `git hash-object` idèntic als sis blobs de GitHub: `php -n web/tests/uc117_personal_promotion_preview_test.php` **31/31 PASS**, `php sif/tests/run-uc117-gift-transition-guard-no-db.php` **22/22 PASS**, i **6/6 `php -l` PASS** amb PHP CLI 8.4.24. **Total 53 PASS / 0 FAIL.** [Evidència detallada de SHA i comandes](../../05-proves-i-evidencies/UC-117/2026-10-17-main-clean-native-php-53-pass.json).
+
+**Límit:** és una execució de proves pures de sis fitxers representatius, no la suite completa en el checkout integrat. MySQL, HTTP/navegador, SMTP, Redsys, factura/PDF/QR/AEAT i proves d'entorn continuen **NO EXECUTAT**. Aquesta evidència no autoritza fusionar ni desplegar i no resol les decisions no GIFT.

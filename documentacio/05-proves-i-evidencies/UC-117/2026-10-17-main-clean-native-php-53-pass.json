@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "uc": "UC-117",
+  "date": "2026-10-17",
+  "pr": 1128,
+  "head_before_test_evidence": "ce4bf188bbfd46c4f41d125c258fe492c73ed4b4",
+  "run_mode": "isolated native PHP 8.4.24 on exact GitHub source blobs, not full repository checkout",
+  "executions": [
+    {
+      "command": "php -n web/tests/uc117_personal_promotion_preview_test.php",
+      "status": "PASS",
+      "assertions": 31,
+      "scope": "read-only personal preview, privacy and ACUM=1"
+    },
+    {
+      "command": "php sif/tests/run-uc117-gift-transition-guard-no-db.php",
+      "status": "PASS",
+      "assertions": 22,
+      "scope": "GIFT transaction boundary, expiry UTC and preview/mutation parity"
+    }
+  ],
+  "checks": {
+    "assertions_total": 53,
+    "assertions_passed": 53,
+    "assertions_failed": 0,
+    "git_hash_object_sha_verified": 6,
+    "php_lint_pass": 6,
+    "php_lint_fail": 0
+  },
+  "sources": [
+    {
+      "path": "web/inc/PersonalPromotionPreview.php",
+      "blob_sha": "9716be157fc9d48aef69172344ab796a247d53e0",
+      "local_git_hash_object_sha": "9716be157fc9d48aef69172344ab796a247d53e0",
+      "matches_pr_source": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "web/tests/uc117_personal_promotion_preview_test.php",
+      "blob_sha": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+      "local_git_hash_object_sha": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+      "matches_pr_source": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "local_git_hash_object_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "matches_pr_source": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "local_git_hash_object_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "matches_pr_source": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/GiftEntitlementTransitionGuard.php",
+      "blob_sha": "8651eab1e05899b82a0d493e1b5fa251c1b1a53a",
+      "local_git_hash_object_sha": "8651eab1e05899b82a0d493e1b5fa251c1b1a53a",
+      "matches_pr_source": true,
+      "php_lint": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-transition-guard-no-db.php",
+      "blob_sha": "98debaf0734bb3e1f85139b8f02a2627dd0135d2",
+      "local_git_hash_object_sha": "98debaf0734bb3e1f85139b8f02a2627dd0135d2",
+      "matches_pr_source": true,
+      "php_lint": "PASS"
+    }
+  ],
+  "not_executed": [
+    "full checkout suite",
+    "MySQL real and transaction concurrence",
+    "HTTP/CSRF/browser",
+    "SMTP/outbox",
+    "Redsys sandbox",
+    "invoice PDF QR AEAT",
+    "DEV/PRE/PROD deployment/flags"
+  ],
+  "result_limit": "No evidence of integrated checkout, fiscal or environment correctness",
+  "forbidden_actions": {
+    "merge": false,
+    "deploy": false,
+    "migrations": false,
+    "flags": false
+  }
+}
