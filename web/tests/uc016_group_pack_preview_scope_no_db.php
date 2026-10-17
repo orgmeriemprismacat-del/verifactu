@@ -51,10 +51,14 @@ $check(substr_count($source, "TIPUS_INSC = 'G'") >= 2,
     'both GRUP preview SELECTs explicitly exclude PACK and ordinary enrollments');
 $check(substr_count($source, "IN ('0','1','M')") >= 2,
     'both GRUP preview SELECTs use the active-payment membership states');
-$check(substr_count($source, 'LIMIT 2001') === 2,
-    'preview queries bound maximum rows to PAY active-member cap');
-$check(str_contains($source, 'if ($numeroCursosDiff < 1 || $numeroCursosDiff > 2000)'),
-    'preview fails closed for absent and oversized group scope');
+$check(str_contains($source, 'COUNT(*) AS member_count')
+    && str_contains($source, 'COUNT(DISTINCT `ANY`, `MES`, `CURS`) AS course_count'),
+    'single-course GRUP still counts all active participant rows');
+$check(substr_count($source, 'LIMIT 2001') === 1,
+    'multi-course detail query bounds rows without truncating preview');
+$check(str_contains($source, 'if ((int) $groupMemberCount < 1 || (int) $groupMemberCount > 2000')
+    && str_contains($source, '$numeroCursosDiff > 2000'),
+    'preview fails closed for absent and oversized member scope even with one course');
 $check(str_contains($source, '$stmtInfoPack->bind_param("i", $idInfoPack);'),
     'PACK ID_PACK is read as a signed integer per WEB DDL');
 $check(str_contains($source, 'self::packIdFromLegacyObservations((string) $observacions)'),
