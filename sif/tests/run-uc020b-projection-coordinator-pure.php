@@ -26,6 +26,19 @@ namespace Prisma\Sif\Service {
                 'web_applied'=>true,'payment_enabled'=>false,'receipt'=>['committed'=>true]];
         }
     }
+    final class SensitiveDiscountNeutralNotificationOutboxService {
+        public bool $fail=false;
+        public array $reply=[
+            'uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            'status'=>'PENDING','idempotency_reused'=>false,
+            'delivery_performed'=>false,'payment_enabled'=>false,
+        ];
+        public function enqueue(\PDO $sif,\PDO $web,string $actor,string $requestId):array {
+            $GLOBALS['events'][]='actual-notify';
+            if ($this->fail) throw new \RuntimeException('Fake post-commit outbox uncertainty');
+            return $this->reply;
+        }
+    }
     final class SensitiveDiscountProjectionFinalizer {
         public function finalize(\PDO $sif,\PDO $web,string $actor,string $requestId):array {
             $GLOBALS['events'][]='actual-finalize';
@@ -64,7 +77,7 @@ function rejects(int $code, callable $fn,string $label):void {
     try{$fn();check(false,$label);}catch(SifException $e){check($e->getCode()===$code,$label);}
     catch(\Throwable $e){check(false,$label.' unexpected '.$e::class);}
 }
-function fixture(array &$events, array $replies=[],array $throws=[]):Coordinator {
+function fixture(array &$events, array $replies=[],array $throws=[], ?\Closure $notice=null):Coordinator {
     return new Coordinator(
         static function(\PDO $sif,string $actor,string $requestId,array $proposal)use(&$events,$replies,$throws):array {
             $events[]='prepare';
@@ -85,7 +98,8 @@ function fixture(array &$events, array $replies=[],array $throws=[]):Coordinator
             $events[]='finalize';
             if(isset($throws['finalize']))throw SifException::conflict('reconciliation required');
             return $replies['finalize']??['uuid_validation'=>'22222222-2222-4222-8222-222222222222','status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false];
-        }
+        },
+        $notice
     );
 }
 $now=new \DateTimeImmutable('2026-10-17T00:10:00+02:00');$sif=new Uc020bCoordinatorFakePdo();$web=new Uc020bCoordinatorFakePdo();
@@ -159,6 +173,68 @@ $real->acknowledge($sif,'operator',ID,[],'confirmation-proof-length-at-least-16'
 $real->complete($sif,$web,'operator',ID,[]);
 $real->reconcile($sif,$web,'operator',ID);
 check($events===['actual-journal','actual-confirm','actual-web','actual-finalize','actual-finalize'],'service factory invokes actual method signatures in order');
+// UC020b: optional notification outbox is a post-COMMIT, distinct step.
+$events=[];
+$approvedNotice=static function(\PDO $sif,\PDO $web,string $actor,string $id)use(&$events):array {
+    $events[]='notice';
+    return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'status'=>'PENDING','idempotency_reused'=>false,
+        'delivery_performed'=>false,'payment_enabled'=>false,
+        'recipient'=>'private@example.com','sensitive_reason'=>'DO_NOT_ECHO'];
+};
+$c=fixture($events,[],[],$approvedNotice);
+$done=$c->complete($sif,$web,'operator',ID,[]);
+check($done['status']==='DONE'&&$done['notification_recorded']===true,'post-DONE durable outbox is reported separately');
+check($done['notification_delivery_performed']===false&&!isset($done['recipient'])&&!isset($done['sensitive_reason']),'notification response never leaks PII or claims SMTP');
+check($events===['web','finalize','notice'],'outbox runs after WEB and SIF commits');
+$events=[];$c=fixture($events,[],[],$approvedNotice);
+$reconciled=$c->reconcile($sif,$web,'operator',ID);
+check($reconciled['notification_recorded']===true&&$events===['finalize','notice'],'reconcile repeats only finalized SIF and outbox, not WEB');
+$events=[];$failureNotice=static function(\PDO $sif,\PDO $web,string $actor,string $id)use(&$events):array {
+    $events[]='notice-uncertain';
+    throw new \RuntimeException('provider detail or private data must not leak');
+};
+$c=fixture($events,[],[],$failureNotice);
+try{$c->complete($sif,$web,'operator',ID,[]);check(false,'notification failure never claims DONE response');}
+catch(SifException $e){check($e->getCode()===409&&!str_contains($e->getMessage(),'provider detail'),'notification after SIF commit produces generic recovery conflict');}
+check($events===['web','finalize','notice-uncertain'],'failed enqueue never tries WEB CAS again in the same call');
+$events=[];$c=fixture($events,[],[],$failureNotice);
+rejects(409,fn()=>$c->reconcile($sif,$web,'operator',ID),'reconciliation failure remains conflict, not false success');
+check($events===['finalize','notice-uncertain'],'reconciliation does not mutate WEB after notice failure');
+$events=[];$malformed=static function(\PDO $sif,\PDO $web,string $actor,string $id)use(&$events):array {
+    $events[]='notice-bad';
+    return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'status'=>'PENDING','idempotency_reused'=>'true',
+        'delivery_performed'=>false,'payment_enabled'=>false];
+};
+rejects(409,fn()=>fixture($events,[],[],$malformed)->reconcile($sif,$web,'operator',ID),'untrusted string replay claim from outbox refused');
+$events=[];$claimPayment=static function(\PDO $sif,\PDO $web,string $actor,string $id)use(&$events):array {
+    $events[]='notice-unsafe';
+    return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'status'=>'PENDING','idempotency_reused'=>true,
+        'delivery_performed'=>false,'payment_enabled'=>true];
+};
+rejects(409,fn()=>fixture($events,[],[],$claimPayment)->reconcile($sif,$web,'operator',ID),'outbox cannot authorize payment');
+$events=[];$claimDelivery=static function(\PDO $sif,\PDO $web,string $actor,string $id)use(&$events):array {
+    $events[]='notice-smtp';
+    return ['uuid_notification'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'status'=>'PENDING','idempotency_reused'=>true,
+        'delivery_performed'=>true,'payment_enabled'=>false];
+};
+rejects(409,fn()=>fixture($events,[],[],$claimDelivery)->reconcile($sif,$web,'operator',ID),'outbox producer cannot claim SMTP sent');
+$events=[];$c=fixture($events,['finalize'=>['uuid_validation'=>'bad','status'=>'DONE','idempotency_reused'=>false,'web_applied'=>true,'payment_enabled'=>false]],[],$approvedNotice);
+rejects(409,fn()=>$c->reconcile($sif,$web,'operator',ID),'invalid DONE cannot enqueue notification');
+check($events===['finalize'],'invalid DONE prevents enqueue entirely');
+$events=[];$sif->active=true;
+rejects(409,fn()=>fixture($events,[],[],$approvedNotice)->complete($sif,$web,'operator',ID,[]),'active SIF txn cannot enqueue');
+check($events===[],'active transaction rejected before any service call');$sif->active=false;
+$events=[];$factoryNotice=new \Prisma\Sif\Service\SensitiveDiscountNeutralNotificationOutboxService();
+$realWithNotice=Coordinator::fromServices(new SensitiveDiscountProjectionJournal(),new SensitiveDiscountProjectionReconfirmation(),new SensitiveDiscountWebProjectionWriter(),new SensitiveDiscountProjectionFinalizer(),$factoryNotice);
+$realResult=$realWithNotice->reconcile($sif,$web,'operator',ID);
+check($realResult['notification_recorded']===true&&$events===['actual-finalize','actual-notify'],'real service factory wires post-DONE outbox without WEB mutation');
+$events=[];$factoryNotice->fail=true;
+rejects(409,fn()=>$realWithNotice->reconcile($sif,$web,'operator',ID),'factory outbox uncertain outcome requires idempotent reconciliation');
+check($events===['actual-finalize','actual-notify'],'failed factory outbox cannot re-run WEB');
 echo "UC020b projection coordinator: {$passed} PASS / {$failed} FAIL".PHP_EOL;
 exit($failed ? 1 : 0);
 }
