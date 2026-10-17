@@ -7,7 +7,7 @@ mkdir($temp,0700);
 $config = <<<'PHP'
 <?php
 $CFG=(object)['wwwroot'=>'https://campus-dev.example.test'];
-$USER=(object)['id'=>(int)(getenv('FIXTURE_MOODLE_ID')?:'19'),'username'=>getenv('FIXTURE_USERNAME')?:'student.one'];
+$USER=(object)['id'=>(int)(getenv('FIXTURE_MOODLE_ID')?:'19'),'username'=>getenv('FIXTURE_USERNAME')?:'12345678'];
 function isloggedin(){return getenv('FIXTURE_LOGGED_IN')==='1';}
 function isguestuser(){return getenv('FIXTURE_GUEST')==='1';}
 function sesskey(){return 'fixture-sesskey';}
@@ -38,7 +38,7 @@ $binding=['enrollment_id'=>'101','idpag_snapshot'=>'201',
  'moodle_user_id'=>'19','status'=>'VERIFIED','verified_at'=>'2026-10-17 00:00:00','revoked_at'=>null,
  'verified_by'=>'staff-fixture','verification_ref_sha256'=>str_repeat('a',64)];
 $env=array_merge(getenv(),['FIXTURE_ROOT'=>$root,'FIXTURE_LOGGED_IN'=>'1','FIXTURE_GUEST'=>'0','FIXTURE_ENDPOINT'=>'obtenirUrlPagament.php',
- 'PRISMA_COURSE_ACCESS_CODE_ROOT'=>$root.'/web','FIXTURE_USERNAME'=>'student.one','FIXTURE_MOODLE_ID'=>'19',
+ 'PRISMA_COURSE_ACCESS_CODE_ROOT'=>$root.'/web','FIXTURE_USERNAME'=>'12345678','FIXTURE_MOODLE_ID'=>'19',
  'FIXTURE_ROWS'=>json_encode([$row]),'FIXTURE_BINDINGS'=>json_encode([$binding]),'FIXTURE_METHOD'=>'GET',
  'FIXTURE_FETCH_SITE'=>'same-origin','FIXTURE_IDPAG'=>'201','SIF_ENV'=>'development',
  'UC107_CONFIRMATION_RECOVERY_ENABLED'=>'0',
@@ -51,14 +51,12 @@ try {
   [[],200,true,1],
   [['FIXTURE_LOGGED_IN'=>'0'],401,false,0],
   [['FIXTURE_GUEST'=>'1'],401,false,0],
-  [['FIXTURE_USERNAME'=>'other'],200,true,1],
-  [['FIXTURE_MOODLE_ID'=>'20'],409,false,1],
-  [['FIXTURE_BINDINGS'=>'[]'],409,false,1],
-  [['FIXTURE_BINDINGS'=>json_encode([array_replace($binding,['status'=>'PENDING'])])],409,false,1],
-  [['FIXTURE_BINDINGS'=>json_encode([array_replace($binding,['idpag_snapshot'=>'202'])])],409,false,1],
-  [['FIXTURE_BINDINGS'=>json_encode([array_replace($binding,['web_owner_snapshot'=>'87654321'])])],409,false,1],
+  [['FIXTURE_USERNAME'=>'other'],401,false,0],
+  [['FIXTURE_USERNAME'=>'0012345678'],401,false,0],
+  [['FIXTURE_MOODLE_ID'=>'20'],200,true,1],
+  [['FIXTURE_BINDINGS'=>'[]'],200,true,1],
+  [['FIXTURE_NO_BINDING_TABLE'=>'1'],200,true,1],
   [['FIXTURE_ROWS'=>json_encode([array_replace($row,['USUARI'=>87654321])])],409,false,1],
-  [['FIXTURE_NO_BINDING_TABLE'=>'1'],503,false,1],
   [['FIXTURE_METHOD'=>'POST'],405,false,0],
   [['FIXTURE_FETCH_SITE'=>'cross-site'],403,false,0],
   [['FIXTURE_IDPAG'=>'0'],409,false,0],
@@ -80,7 +78,7 @@ try {
    throw new RuntimeException('Unexpected actual AJAX response '.$stdout.' '.json_encode($delta));
   }
   if($ok&&!str_starts_with($actual['body']['url'],'https://pay-dev.prisma.cat/pagament/#v1.201.101.')) throw new RuntimeException('Wrong original identity');
-  if(!$ok&&(isset($actual['body']['url'])||str_contains($stdout,'student.one')||str_contains($stdout,'fixture-only'))) throw new RuntimeException('Failure disclosure');
+  if(!$ok&&(isset($actual['body']['url'])||str_contains($stdout,'12345678')||str_contains($stdout,'fixture-only'))) throw new RuntimeException('Failure disclosure');
   ++$pass;
  }
  foreach ([ [[],200,true], [['FIXTURE_LOGGED_IN'=>'0'],401,false],
@@ -123,7 +121,7 @@ try {
    $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
    $reviewText = $case === 'shared-idpag'
        ? 'Consulta el pagament amb secretaria.'
-       : 'No hi ha matrícules vinculades de manera verificada a aquest compte.';
+       : 'No hi ha matrícules vinculades';
    if($exit!==0||$err!==''||!str_contains($out,$reviewText)
       ||str_contains($out,'data-idpag=')||($case === 'shared-idpag' && !str_contains($out,'10/2026'))) {
      throw new RuntimeException('Unpayable course rendering failed: '.$case.' '.$err);
@@ -131,8 +129,8 @@ try {
    ++$pass;
  }
 
- // UC107 #1053 authenticates the stable Moodle account, not WEB.USUARI as username.
- // With an explicit verified INT WEB owner and a different Moodle username,
+ // UC107 retains the original automatic WEB.USUARI owner.
+ // With the authenticated Moodle username equal to WEB owner,
  // the actual payment page must expose V2 recovery only when its flag is on.
  $pageEnv['FIXTURE_ROWS']=json_encode([$row]);
  $pageEnv['UC107_CONFIRMATION_RECOVERY_ENABLED']='1';
@@ -140,7 +138,7 @@ try {
  $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
  if($exit!==0||$err!==''||!str_contains($out,'js/course-confirmation.js')||!str_contains($out,'data-uc107-confirmation="1"')
    ||!str_contains($out,'data-id-insc="101"')||!str_contains($out,'data-uc107-sesskey="fixture-sesskey"')) {
-   throw new RuntimeException('Verified numeric WEB owner must see UC107 recovery after #1053 '.$err);
+   throw new RuntimeException('Original Moodle username owner must see UC107 recovery '.$err);
  }
  ++$pass;
  $pageEnv['FIXTURE_ROWS']=json_encode([array_replace($row,['PAGAMENT'=>'90.00'])]);
@@ -151,12 +149,12 @@ try {
     throw new RuntimeException('Paid original enrollment must retain V2 recovery without a new payment '.$err);
  }
  ++$pass;
- $pageEnv['FIXTURE_MOODLE_ID']='20';
+ $pageEnv['FIXTURE_USERNAME']='other';
  $process=proc_open([PHP_BINARY,'-n','-d','extension=ctype',$temp.'/page.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$pageEnv);
  $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
  if($exit!==0||$err!==''||str_contains($out,'data-uc107-confirmation="1"')
     ||!str_contains($out,'No hi ha matrícules vinculades de manera verificada')) {
-   throw new RuntimeException('Different Moodle ID must not see UC107 recovery '.$err);
+   throw new RuntimeException('Different username must not see UC107 recovery '.$err);
  }
  ++$pass;
 } finally {
