@@ -36,7 +36,7 @@ const required = Object.freeze({
     'sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php',
   ],
 });
-// Main@489c2bcff4a1dae1b95c369c171e817f199a1142 owns these paths.
+// Main@66495067d3dc8b65868de3b5e1a017ceb46eca06 owns these paths.
 // The UC020d branch must not silently erase already-integrated runtime files
 // while merging the shared WEB/PAY packaging manifest. These are not UC020d
 // implementations or permissions to change UC019's owned runtime.
@@ -46,6 +46,10 @@ const mainBaselineRuntime = Object.freeze({
     'src/Service/UsocPrismaStudentCheckoutStatePolicy.php',
     'src/Service/UsocDeniedOrdinaryPricePolicy.php',
     'src/Service/UsocDeniedOfferCheckoutProof.php',
+    'src/Aeat/AeatRecipientCountryCatalog.php',
+    'src/Service/FiscalRecipientIdentificationBoundary.php',
+    'src/Service/FiscalTextXmlGuard.php',
+    'src/Service/SpanishNifControlDiagnostic.php',
   ],
   webRuntimeFiles: [
     'inc/Uc019AffiliateEnrollmentPriceFreeze.php',
