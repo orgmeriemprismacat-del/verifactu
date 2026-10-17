@@ -17,16 +17,18 @@ final class Uc054QueueHeadPdo extends \PDO
     {
         $this->sql[] = $query;
         if (str_contains($query, 'GROUP BY STATUS')) {
-            return new Uc054QueueHeadStatement([
+            return new Uc054QueueHeadStatement($this->headRow === null ? [
+                ['STATUS' => 'SENT', 'TOTAL' => '2'],
+            ] : [
                 ['STATUS' => 'PENDING', 'TOTAL' => '2'],
                 ['STATUS' => 'REVIEW', 'TOTAL' => '1'],
             ]);
         }
         if (str_contains($query, 'SELECT COUNT(*) FROM fiscal_queue')) {
-            return new Uc054QueueHeadStatement(null, 2);
+            return new Uc054QueueHeadStatement(null, $this->headRow === null ? 0 : 2);
         }
         if (str_contains($query, 'SELECT MIN(')) {
-            return new Uc054QueueHeadStatement(null, '2026-10-18 00:00:00');
+            return new Uc054QueueHeadStatement(null, $this->headRow === null ? null : '2026-10-18 00:00:00');
         }
         if (str_contains($query, 'SELECT ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT')) {
             return new Uc054QueueHeadStatement(null, null, $this->headRow);
@@ -41,7 +43,7 @@ final class Uc054QueueHeadPdo extends \PDO
         if (!str_contains($query, "WHERE STATUS = 'PROCESSING'")) {
             throw new \RuntimeException('Unexpected prepared SQL in UC054 queue head fixture.');
         }
-        return new Uc054QueueHeadStatement(null, 1);
+        return new Uc054QueueHeadStatement(null, $this->headRow === null ? 0 : 1);
     }
 }
 
@@ -111,8 +113,11 @@ foreach ($cases as $case) {
         if (($metrics['head'] ?? null) !== $case['expected']) {
             throw new \RuntimeException('Projected head differs from the selected fiscal order head.');
         }
-        if ($metrics['counts']['REVIEW'] !== 1 || $metrics['due'] !== 2
-            || $metrics['stale_locks'] !== 1
+        $expectedReview = $case['head'] === null ? 0 : 1;
+        $expectedDue = $case['head'] === null ? 0 : 2;
+        $expectedStale = $case['head'] === null ? 0 : 1;
+        if ($metrics['counts']['REVIEW'] !== $expectedReview || $metrics['due'] !== $expectedDue
+            || $metrics['stale_locks'] !== $expectedStale
         ) {
             throw new \RuntimeException('Existing queue metrics changed.');
         }
