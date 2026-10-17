@@ -1,5 +1,7 @@
 # UC-117 — Cicle de vida de codis promocionals i drets futurs
 
+> **REVALIDACIÓ MÉS RECENT (main 5e201bf, 17/10/2026):** [Dossier 23 · sincronització de contingut sense merge i 47 comprovacions PHP PASS](23-consolidacio-post-main-5e201-2026-10-17.md). Manifest PAY **960/124/673** (1.757 rutes). #1097 integrada; #1092 GIFT a la candidata #1113. UC117 **PARCIAL / NO-GO**, polítiques no GIFT/seguretat i verificació d'entorn pendents. **SUPERADA PARCIALMENT** la fotografia 0fe8a34 del dossier 22 i les xifres premerge del 21.
+
 > **ESTAT REVALIDAT (17/10/2026, main `0fe8a34a516c545f144fc0d2263bf378d7dc6a1d`):** #1097 (UC-020c/d) **JA FUSIONADA A MAIN**; ACUM0 substitutiu, ACUM1 apilat i TIPUS15 legítim segons prova documental implementats però verificació d'entorn/flags pendent. #1092 GIFT i preview personal ACUM1 encara **NO INTEGRATS** (candidata #1113). [Dossier vigent 22](22-reauditoria-postmerge-1097-2026-10-17.md) **SUPERA PARCIALMENT** el resum premerge del dossier 21, que es conserva com a històric. #1115 és una altra candidata no fusionada i amb divergències pendents. **UC117 global PARCIAL; NO-GO.**
 
 
@@ -14,7 +16,8 @@
 - [17 · Fixtures sintètics GIFT amb reset acotat i contracte CI](17-fixtures-gift-i-contracte-ci-2026-10-17.md): ISSUE/CLAIM de test, reset limitat per UUID i protecció dels tests offline.
 - [18 · Preview GIFT amb traça ISSUE i auditoria RESERVE→CONSUME](18-preview-gift-i-auditoria-cadena-2026-10-17.md): lectura no bloquejant, prova original, 14 comprovacions read-only i regressions.
 - [21 · Integració històrica #1092/#1097](21-integracio-1092-1097-main-2026-10-17.md): **antecedent premerge**; se'n conserva la procedència, amb avís de SUPERADA PARCIALMENT.
-- [22 · Reauditoria postmerge de #1097 i correcció de #1113](22-reauditoria-postmerge-1097-2026-10-17.md): **ESTAT VIGENT**, SHAs, classificació, quatre regressions, proves 31+13 i pendents.
+- [22 · Reauditoria postmerge de #1097 i correcció de #1113](22-reauditoria-postmerge-1097-2026-10-17.md): **ANTECEDENT, SUPERAT PARCIALMENT** pel tall posterior.
+- [23 · Reconciliació sobre main 5e201 i GIFT offline](23-consolidacio-post-main-5e201-2026-10-17.md): **ESTAT VIGENT** del codi en branca, SHA, manifest, 47 PASS PHP i pendents separats.
 
 La base de #1092 va importar selectivament els fitxers revisats de #943 i #1091. **Les proves i canvis d'emissió GIFT del dossier 16 amplien aquell primer tall**, no cal tornar a fusionar les dues PR d'origen. Aquest README no inventa una política genèrica d'alliberament ni adapta automàticament el llegat.
 
