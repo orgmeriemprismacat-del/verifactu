@@ -53,3 +53,12 @@ El guard ja exigia InnoDB per `inscripcions/promocions/trobades/preu/course_enro
 Continuen **PENDENTS DE DECISIÓ COMERCIAL** els codis històrics amb `#`/duplicats i la reutilització després de baixa; l'alta impagada persistent de DEC-UC106 **no** permet `USED=0` automàtic en Redsys KO. Les promocions net 0 o sense estalvi real es bloquegen abans d'efectes fins que es defineixi el circuit gratuït. **PENDENT VALIDACIÓ FISCAL:** exposició del codi personal al PDF i tractament fiscal de variants. Resten per acreditar el preflight efectiu d'InnoDB, índexs, PK, dades, locks de dues sessions, SMTP previ al commit, lectur fiscal i E2E.
 
 **NO-GO de fusió o activació derivat d'aquest dossier.** El codi nou existeix només a #1052 fins a merge autoritzat. Cap flag, migració, desplegament, FTP, escriptura fiscal o BD real s'ha executat.
+
+
+## 5. Preparació del preflight SQL de qualificació (sense executar-lo)
+
+Per no confondre el `SELECT LIMIT 0` de runtime amb la comprovació completa del model, s'ha afegit `web/database/preflight/2026_10_17_uc020d_snapshot_schema_readonly.sql@0d176f86ae1f20e2a0df240c5c24d589ae178c43`. Conté **cinc SELECT a `information_schema`**: existència/motor InnoDB, noms i tipus de les 10 columnes, recompte agregat, índexs/PRIMARY KEY `ID_INSC`, i constrenyiments `CHECK`. Cap consulta llegeix files de matrícula, DNI, codis o quantitats reals. **NO EXECUTAT sobre cap BD**; tampoc valida privilegis reals de lectura ni d'escriptura.
+
+`web/tests/uc020d_snapshot_schema_readonly_contract_test.cjs@36e7118b633e51c8991edac297ff310e2dba84ee`: **10/10 PASS estructurals amb Node 22.16.0** sobre exactament els blobs de SQL/JS publicats a GitHub, `node --check` PASS, cap connexió. El workflow offline invoca aquesta prova i es dispara també si canvia l'SQL. Aquestes deu proves **no** formen part de les 438 assertions PHP del runner; resultats separats i sense atribuir-los a CI.
+
+**Configuració a verificar amb autorització posterior:** usuari WEB amb privilegi de `SELECT` necessari per al preflight de zero files; motor InnoDB; 10 columnes amb tipus correctes; PK i `CHECK`; índexs de codi, aïllament de la transacció, dues connexions i recuperació d'errors amb SMTP sink. No se n'ha aplicat cap canvi de permisos, DDL ni flag.
