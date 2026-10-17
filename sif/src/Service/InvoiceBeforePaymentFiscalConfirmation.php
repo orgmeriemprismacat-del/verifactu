@@ -38,10 +38,7 @@ final class InvoiceBeforePaymentFiscalConfirmation
 
         $billing = $payload['billing'];
         foreach (['name', 'nif', 'address', 'city', 'country'] as $field) {
-            if (!is_string($billing[$field] ?? null)
-                || preg_match('/[^\p{Z}\p{C}]/u', $billing[$field]) !== 1
-                || preg_match('/\p{Cf}/u', $billing[$field]) === 1
-                || preg_match('/[\x00-\x1f\x7f]/', $billing[$field]) === 1) {
+            if (!self::meaningfulXmlText($billing[$field] ?? null)) {
                 throw SifException::validation('UC069 missing required fiscal recipient field: ' . $field);
             }
         }
@@ -57,10 +54,7 @@ final class InvoiceBeforePaymentFiscalConfirmation
         }
         if ($country === 'ES') {
             foreach (['cp', 'province'] as $field) {
-                if (!is_string($billing[$field] ?? null)
-                    || preg_match('/[^\p{Z}\p{C}]/u', $billing[$field]) !== 1
-                    || preg_match('/\p{Cf}/u', $billing[$field]) === 1
-                    || preg_match('/[\x00-\x1f\x7f]/', $billing[$field]) === 1) {
+                if (!self::meaningfulXmlText($billing[$field] ?? null)) {
                     throw SifException::validation(
                         'UC069 ES billing recipient requires confirmed ' . $field
                     );
@@ -74,6 +68,21 @@ final class InvoiceBeforePaymentFiscalConfirmation
                 throw SifException::validation(
                     'UC069 ES billing province requires explicit confirmation provenance'
                 );
+            }
+        }
+
+        // The current F1 issuance/PDF contract still requires CP for all
+        // countries. Province is optional outside ES, but when declared it
+        // must be safe to freeze/print. This does not decide whether future
+        // foreign-address flows may omit CP.
+        if ($country !== 'ES') {
+            if (!self::meaningfulXmlText($billing['cp'] ?? null)) {
+                throw SifException::validation('UC069 full invoice requires recipient postal code');
+            }
+            $province = $billing['province'] ?? null;
+            if ($province !== null && $province !== ''
+                && !self::meaningfulXmlText($province)) {
+                throw SifException::validation('UC069 invalid optional foreign recipient province');
             }
         }
 
@@ -113,4 +122,20 @@ final class InvoiceBeforePaymentFiscalConfirmation
             'inscription_ids' => $payload['uc004_context']['inscription_ids'] ?? [],
         ];
     }
+
+    /**
+     * Required recipient text must be meaningful Unicode and XML 1.0-safe.
+     * Text is not escaped or changed here: that belongs to AEAT/PDF codecs.
+     */
+    private static function meaningfulXmlText(mixed $value): bool
+    {
+        return is_string($value)
+            && preg_match('/[^\p{Z}\p{C}]/u', $value) === 1
+            && preg_match('/\p{Cf}/u', $value) !== 1
+            && preg_match(
+                '/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD',
+                $value
+            ) === 1;
+    }
+
 }
