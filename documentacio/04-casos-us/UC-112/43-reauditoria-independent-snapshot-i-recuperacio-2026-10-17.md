@@ -1,5 +1,25 @@
 # UC-112/43 · Reauditoria independent postmerge: congelació pre-TPV i recuperació bancària
 
+## Addenda executable 2 · UC-112 / saldo del preparador comercial CURS (17/10/2026)
+
+**SUPERADA PER aquesta addenda** l'afirmació intermèdia que la #1096 modifica un únic fitxer runtime i que el runner general té 27 processos. El lot actual inclou **dos** fitxers runtime acotats al congelat CURS (validador d'intenció i preparador comercial), amb regressions separades; `sif/tests/run-uc112-selective-offline.php` té **28 subprocessos**, preparats però NO EXECUTATS tots en un checkout íntegre.
+
+### Defecte, decisió preexistent i correcció real
+
+La revisió de `sif/src/Service/CoursePaymentCommercialStager.php@a0ab69ce8be17fd3a87f80b97d6f305ed43366c8` a `main@c0f89f37e07c8784fd18b080a992276b56eab98a` ha mostrat que el mètode públic `stage()` normalitzava `requestedAmount`, `paidBefore` i `contractTotal` però **no comprovava dins del preparador** si el rebut era positiu ni si superava el saldo contractual abans de consultar o escriure `commercial_operation`. El controlador especialitzat `RedsysCoursePaymentIntentService` ja comprova el saldo pendent autoritatiu; aquest segon guard cobreix crides directes al preparador i impedeix persistir una fotografia comercial incoherent per una via que oblidés el preflight. No s'ha acreditat un cobrament indegut per Redsys.
+
+**Codi publicat a la PR #1096, blob `52bdb95713075d6c8bd47417d2bc8d328b2248eb`:** abans de `findByIdempotencyKey` o de cap SQL, `assertFrozenReceiptWithinContract()` reutilitza cèntims exactes, denega rebut o contracte zero, diners previs negatius, deute ja exhaurit i `requested > contract - paid_before`. Utilitza resta per evitar suma susceptible de desbordament. Text monetari incorrecte → `422`; contradicció contractual → `409`. Manté la regla funcional aprovada `DEC-FRAC-2026-10-11-01`, sense definir descomptes nous ni tocar fiscalitat, reserves UC-115, altres serveis, esquema de BD o vies originals.
+
+### Proves, camps i dependències
+
+- **EXECUTAT:** PHP 8.4.24 sobre **fragment funcional exactament coincident byte a byte** amb els mètodes privats publicats (1.058 bytes, FNV-1a32 `68220fe0`) i parser DecimalAmount equivalent per a imports de tipus string: **9/9 exemples PASS + 10.100/10.100 parelles de cèntims PASS**. `php -l` del fragment/harness PASS. **No és execució de la classe completa ni del runner publicat**.
+- **ESTÀTIC EXECUTAT sobre GitHub:** 15/15 contractes PASS de 9 blobs seleccionats de la branca, inclòs guard abans de consulta, `422` per entrada malformada, existència de la regressió nativa i custòdia bancària ja integrada. No equival a PHP funcional.
+- **PUBLICAT però NO EXECUTAT:** `sif/tests/run-uc112-course-staging-balance-no-db.php@1183221b41d0d8e6dcda026555efd3e48ec6952d`. Aquesta suite invoca **la classe completa** per reflexió, comprova 16 casos d'entrada, zero consultes al PDO sintètic davant imports invàlids i 10.100 combinacions de cèntims. Està declarada al runner global de **28** subprocessos, pendent d'execució en checkout complet.
+- **Evidència versionada:** `documentacio/05-proves-i-evidencies/UC-112/2026-10-17-course-staging-frozen-balance-guard.json`.
+- **Separació d'entorn:** no MySQL real, no codi del banc, no HTTP/worker/CHARGE, no AEAT/PDF/SMTP, no DDL ni flags. La implementació completa de reserva/capacitat continua PAUSADA a UC-115, i **sis** stagers mantenen `capacity_snapshot_json = null`. Aquesta addenda no els declara complets.
+
+**No hi ha implementació competidora de #976 (GRUP), #856 (PACK F-01) ni #852 (F-03/genèric)**. El preparador CURS no figura als seus fitxers canviats i la #1096 continua draft, sense merge, deploy, FTP ni activació. `original/` i `codi-drive/` no s'han modificat.
+
 ## Addenda de consolidació executable · 17/10/2026 · UC-112 sense descompte
 
 **SUPERADA PER aquesta addenda** la declaració inicial d'aquesta PR «només test/documentació, sense canvis de runtime» i el recompte «26 processos PHP» del runner posterior al nou cas. La PR #1096 incorpora ara **un únic canvi de runtime acotat** a un validador de cursos que no és propietat dels fronts #976/#856/#852, el seu runner PHP sintètic i l'enllaç dins la suite offline (27 subprocessos, encara NO EXECUTATS com a conjunt en aquest entorn).
