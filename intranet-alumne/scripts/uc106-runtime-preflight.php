@@ -59,7 +59,7 @@ final class Uc106RuntimePreflight
         $originEnvironmentValid = $originValid && ($environment === 'production'
             ? $productionCampus : (!$productionCampus && $allowed));
 
-        $name = $get('WEB_DB_NAME');
+        $name = trim($get('WEB_DB_NAME'));
         $expected = [
             'development' => ['web_dev'],
             'preproduction' => ['web_pre'],
@@ -69,7 +69,7 @@ final class Uc106RuntimePreflight
             && in_array($name, $expected[$environment], true);
         if ($environment === 'test') {
             $webNameOk = preg_match('/^sif_legacy_test(?:_[a-z0-9_]+)?$/D', $name) === 1
-                && in_array($get('WEB_DB_HOST'), ['localhost','127.0.0.1','::1'], true);
+                && in_array(trim($get('WEB_DB_HOST')), ['localhost','127.0.0.1','::1'], true);
         }
         $port = $get('WEB_DB_PORT');
         $dbPortOk = $port === '' || (preg_match('/^[0-9]+$/D', $port) === 1
@@ -86,12 +86,14 @@ final class Uc106RuntimePreflight
             'campus_https_origin' => $originValid,
             'campus_environment_isolation' => $originEnvironmentValid,
             'campus_config_readable' => $paths['campus_config'] ?? false,
+            'campus_config_outside_portal' => $paths['config_outside_portal'] ?? false,
             'private_code_root_readable' => $paths['private_root'] ?? false,
             'private_root_outside_portal_root' => $paths['private_outside_portal'] ?? false,
             'web_db_environment' => $webNameOk,
-            'web_db_connection_fields' => $get('WEB_DB_HOST') !== ''
-                && $get('WEB_DB_USER') !== '' && $get('WEB_DB_PASSWORD') !== '' && $dbPortOk,
-            'course_hmac_present' => strlen($secret) >= 32,
+            'web_db_connection_fields' => trim($get('WEB_DB_HOST')) !== ''
+                && trim($get('WEB_DB_USER')) !== ''
+                && trim($get('WEB_DB_PASSWORD')) !== '' && $dbPortOk,
+            'course_hmac_present' => strlen($secret) >= 32 && trim($secret) !== '',
             'php_mysqli' => $extensions['mysqli'] ?? false,
             'php_ctype' => $extensions['ctype'] ?? false,
             'uc107_flag_recognized' => $recoveryFlagValid,
@@ -155,6 +157,9 @@ final class Uc106RuntimePreflight
             ? realpath($configPath) : false;
         $paths = [
             'campus_config' => $config !== false && is_file($config) && is_readable($config),
+            'config_outside_portal' => $portalRoot !== false && $config !== false
+                && $config !== $portalRoot
+                && !str_starts_with($config, $portalRoot . '/'),
             'private_root' => $privateRoot !== false && is_dir($privateRoot) && is_readable($privateRoot),
             'private_outside_portal' => $portalRoot !== false && $privateRoot !== false
                 && $privateRoot !== $portalRoot

@@ -6,9 +6,9 @@
   "kind": "READ_ONLY_PRIVATE_CONFIGURATION_PREFLIGHT",
   "code": {
     "script": "intranet-alumne/scripts/uc106-runtime-preflight.php",
-    "sha": "cb239c34ae3138ddee5dd7cf39e246a6fe89cb75",
+    "sha": "4bf0548b24fbadfb67f40259d53c593998b0f249",
     "runner": "intranet-alumne/tests/uc106_runtime_preflight_test.php",
-    "runner_sha": "77ab34021d3f590fc1d6895ff576139cca093cf5"
+    "runner_sha": "541b7fa6413639d4396218b6dea7582e237ae8e7"
   },
   "execution": [
     {
@@ -24,7 +24,7 @@
     {
       "command": "php -n intranet-alumne/tests/uc106_runtime_preflight_test.php",
       "status": "PASS",
-      "checks": 47,
+      "checks": 52,
       "failed": 0,
       "environment": "Pure synthetic config/path/extension fixtures; no mysqli/curl/HTTP/DB required"
     },
@@ -43,7 +43,9 @@
     "private shared WEB code outside campus public root",
     "WEB reader DB fields and port format",
     "UC014 checkout HMAC present, required PHP extensions",
-    "UC107 optional scoped HMAC, channel separation, no WEB master secret, cURL and files"
+    "UC107 optional scoped HMAC, channel separation, no WEB master secret, cURL and files",
+    "Moodle config.php must be located outside the portal public root",
+    "reject whitespace-only WEB host/user/password and HMAC values"
   ],
   "not_verified": [
     "real Moodle session",
