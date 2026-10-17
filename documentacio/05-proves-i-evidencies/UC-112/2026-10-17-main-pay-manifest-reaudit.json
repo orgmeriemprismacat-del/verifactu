@@ -1,0 +1,61 @@
+{
+  "date": "2026-10-17",
+  "scope": "UC-112 source contract revalidation after PAY-DEV merge",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "62939a416fcce1029a1275879a18b01fcc55bc5b",
+  "main_blobs": {
+    "manifest": "ae24f6b95d7f18f3984fab3423a0aab5cda584a2",
+    "generic": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a",
+    "retirement": "6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988",
+    "group": "23f019d41060a96517bb6ef98cc5192047c6617b",
+    "pack": "fd3acea2b09ab81a5836b5e419685b688381cb32"
+  },
+  "manifest": {
+    "json_valid": true,
+    "sifFiles": 888,
+    "uc112_paths_declared": 8,
+    "uc112_paths_missing": 0,
+    "result": "STATIC PASS",
+    "not_evidence_of": [
+      "release package build",
+      "DDL applied",
+      "DEV/PRE runtime"
+    ]
+  },
+  "runtime_gates": [
+    {
+      "component": "GRUP",
+      "status": "NOT_ON_MAIN",
+      "owner": "#976"
+    },
+    {
+      "component": "PACK",
+      "status": "NOT_ON_MAIN",
+      "owner": "#856"
+    },
+    {
+      "component": "retirement locked immutable reread/replay",
+      "status": "NOT_ON_MAIN",
+      "owner": "#976"
+    },
+    {
+      "component": "generic strict SQL NULL",
+      "status": "NOT_ON_MAIN",
+      "owner": "#852"
+    }
+  ],
+  "checks": {
+    "manifest": 9,
+    "manifest_pass": 9,
+    "runtime_gaps": 4
+  },
+  "execution": {
+    "static_source_review": "EXECUTED",
+    "php_runners": "NOT EXECUTED in this followup",
+    "mysql": "NOT EXECUTED",
+    "redsys": "NOT EXECUTED",
+    "migration": "NOT EXECUTED",
+    "deploy": "NOT EXECUTED"
+  },
+  "overall": "UC-112 PARTIAL. No merge, deployment, FTP, DDL, flags or financial operations."
+}

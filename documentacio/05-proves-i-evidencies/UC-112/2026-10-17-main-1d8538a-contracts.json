@@ -1,0 +1,583 @@
+{
+  "schema": "uc112_static_source_and_package_gates/v1",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_commit": "1d8538ad50af6da47e3db4f64a36acf041528d50",
+  "agencies": {
+    "agents_md_blob": "8ece6077a291e927a528219a3fc70a4564fadaef",
+    "decision": "DEC-UC112-RENEWAL-2026-10-16-01"
+  },
+  "scope": "Direct GitHub contents reads of production code and manifest; sources at pinned main SHA, no repository checkout or PHP runtime execution",
+  "mode": "executed_static_source_assertions_only",
+  "main_assertions": {
+    "passed": 11,
+    "failed": 8,
+    "total": 19,
+    "checks": [
+      {
+        "name": "manifest_json_891_unique",
+        "status": "PASS",
+        "evidence": "sif/config/pay-domain-deployment.json@ed6511e40884ec3a30455ffbce048158e8d9900f: 891 entries, 891 distinct"
+      },
+      {
+        "name": "package_verified_intent_retirement_service",
+        "status": "PASS",
+        "evidence": "6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988"
+      },
+      {
+        "name": "package_verified_course_adapter",
+        "status": "PASS",
+        "evidence": "60b25b66ce8aae52022557544fdb85835ca675f0"
+      },
+      {
+        "name": "package_verified_shared_adapter",
+        "status": "PASS",
+        "evidence": "7513656a93da9d78ac3a526f24021829b150ee03"
+      },
+      {
+        "name": "package_verified_shared_policy",
+        "status": "PASS",
+        "evidence": "277ac4990adae45d34c5c758f57bfbb229c36a87"
+      },
+      {
+        "name": "package_private_cli_library",
+        "status": "PASS",
+        "evidence": "11ca374024bcf270c085177414f91c0c49ebb89d"
+      },
+      {
+        "name": "package_retire_course_cli",
+        "status": "PASS",
+        "evidence": "9760efc5968699e24638ea68449390a35e043b77"
+      },
+      {
+        "name": "package_retire_shared_cli",
+        "status": "PASS",
+        "evidence": "0dbf097812a0a4db9529f1ff0ef1d1ecf66f4e1f"
+      },
+      {
+        "name": "package_ddl_additive",
+        "status": "PASS",
+        "evidence": "27ad8e1933a08df99e26fd48013061e629dc9437"
+      },
+      {
+        "name": "repository_verified_bank_retirement_exclusion",
+        "status": "PASS",
+        "evidence": "735edecb4cd2247693c1fd6e1a6786937d054204"
+      },
+      {
+        "name": "course_status_signed_evidence_review",
+        "status": "PASS",
+        "evidence": "eb6c9b1e026c8592686b0b07f5cf101bdb2359b6"
+      },
+      {
+        "name": "group_verified_retirement_hook",
+        "status": "FAIL",
+        "evidence": "main 23f019d41060a96517bb6ef98cc5192047c6617b; owned by #976 candidate 6cf9ef904872ebe141eead5340bf7cbee13e54c0"
+      },
+      {
+        "name": "pack_verified_retirement_hook",
+        "status": "FAIL",
+        "evidence": "main fd3acea2b09ab81a5836b5e419685b688381cb32; owned by #856 candidate 032574ecf55c74b2710b76d1ba38ab136421bcb4"
+      },
+      {
+        "name": "retirement_locked_five_terms",
+        "status": "FAIL",
+        "evidence": "main 6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988; owned by #976 candidate 698585c38ab158ac98e9f1f7cb609c59b2ae238a"
+      },
+      {
+        "name": "retirement_replay_bank_recheck_pre_idempotency",
+        "status": "FAIL",
+        "evidence": "main 6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988; owned by #976 candidate 698585c38ab158ac98e9f1f7cb609c59b2ae238a"
+      },
+      {
+        "name": "retirement_ledger_exact_identity",
+        "status": "FAIL",
+        "evidence": "main 6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988; owned by #976 candidate 698585c38ab158ac98e9f1f7cb609c59b2ae238a"
+      },
+      {
+        "name": "group_strict_expiry_and_literal_dsorder",
+        "status": "FAIL",
+        "evidence": "main 23f019d41060a96517bb6ef98cc5192047c6617b; owned by #976 candidate 6cf9ef904872ebe141eead5340bf7cbee13e54c0"
+      },
+      {
+        "name": "pack_strict_expiry_and_literal_dsorder",
+        "status": "FAIL",
+        "evidence": "main fd3acea2b09ab81a5836b5e419685b688381cb32; owned by #856 candidate 032574ecf55c74b2710b76d1ba38ab136421bcb4"
+      },
+      {
+        "name": "generic_strict_sql_null_only",
+        "status": "FAIL",
+        "evidence": "main 4c6af7971804e6a61b8742a035d6cc7db5e5b02a; owned by #852 candidate dc3de2f4a4bc32c457e48853860bb92fe2bcb3d5"
+      }
+    ],
+    "note": "11 PASS / 8 FAIL applies to pinned main files and does not include owner PR changes"
+  },
+  "pr_head_predicate_comparison": {
+    "passed": 8,
+    "failed": 0,
+    "total": 8,
+    "meaning": "static presence of the 8 missing predicates in separate PR heads ONLY, not merged/executable composite",
+    "heads": {
+      "852": "5d5b88abf0efa89c3bd4d91d3b03f8b2c88a09fa",
+      "856": "3ef0a31010f9bc19d285635ad229e1838fb07ac0",
+      "976": "a3043d6e317cfdce9bbfa049ed4d7c895b6462f9"
+    }
+  },
+  "pr_1010_test_changes": {
+    "commit": "f1f08bb72ecdec9a64339fe5871e775f6959e337",
+    "blob": "a4d776f9170c200cede64ecf9733dcffa6659ae2",
+    "new_static_checks": [
+      "sifFiles contains no duplicates",
+      "private CLI restricted to CLI and development/test",
+      "bank proof has unpaid, final closed, digest, verification time"
+    ],
+    "json_output": "--json",
+    "expected_total_checks": 22,
+    "php_executed": true,
+    "preceding_commit": "7801337247cd52de5c4f0b5f0aebd5c9fedeba92",
+    "replay_checker_refinement": "detect $check/$claim/$queued fetchColumn branch before saved replay rather than only static table names",
+    "php_executed_scope": "Only PHP lint and 22-check synthetic positive/negative fixture with isolated local copy, never main repository full checkout"
+  },
+  "unexecuted": [
+    "updated PHP runner on complete checkout",
+    "PHP full UC-112 offline suites",
+    "MySQL 8 real concurrency / locks",
+    "bank verification",
+    "CLI --apply",
+    "Redsys signed HTTP HMAC callback",
+    "worker and invoice/payment allocation",
+    "AEAT, PDF/QR, mail outbox SMTP",
+    "real PAY package assembly",
+    "DEV/PRE/PROD deployment",
+    "PHP test runner against exact main checkout, notwithstanding synthetic fixture PASS"
+  ],
+  "decision_notes": [
+    "No merge, flags, deployment, migration, bank operations or FTP performed",
+    "Missing manifest path findings in prior dossiers superseded: 8/8 present in 891 unique entries",
+    "Only 11/8 refer to checks executed at pinned main; 22-check PHP runner created but not run",
+    "New static-test source itself passed PHP 8.4.24 lint and synthetic fixture positive/negative tests; these do not certify production classes"
+  ],
+  "local_php_fixture_evidence": {
+    "runtime": "PHP 8.4.24 CLI",
+    "source": "exact GitHub version in isolated local /tmp test harness, SHA-1 Git blob verified byte-for-byte",
+    "lint": "PASS",
+    "json_output_valid": "PASS",
+    "positive_fixture": {
+      "pass": 22,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "negative_fixture": {
+      "pass": 14,
+      "fail": 8,
+      "exit_code": 1,
+      "all_eight_intentionally_removed_guards_reported": "PASS"
+    },
+    "empty_directory_smoke": {
+      "pass": 1,
+      "fail": 21,
+      "exit_code": 1,
+      "json_valid": true
+    },
+    "scope": "No main sources exercised by PHP; synthetic strings only; no DB, bank, or other side effects",
+    "git_blob_verified_against_github": "a4d776f9170c200cede64ecf9733dcffa6659ae2",
+    "verification_command": "git hash-object /tmp/uc112-static-check/sif/tests/run-uc112-main-consolidation-contract.php",
+    "verification_result": "PASS: local executed script bytes identical to GitHub blob in PR #1010 HEAD"
+  },
+  "latest_main_recheck": {
+    "main_commit": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+    "compared_to_original": "1d8538ad50af6da47e3db4f64a36acf041528d50",
+    "ahead_by": 14,
+    "finding": "No differences in seven UC-112 production/runtime/repository/status and PAY manifest blobs revisited; the main 11/8 result remains valid for these unchanged paths at this SHA",
+    "unchanged_sha": {
+      "sif/config/pay-domain-deployment.json": "ed6511e40884ec3a30455ffbce048158e8d9900f",
+      "sif/src/Service/RedsysGroupPaymentIntentService.php": "23f019d41060a96517bb6ef98cc5192047c6617b",
+      "sif/src/Service/RedsysPackPaymentIntentService.php": "fd3acea2b09ab81a5836b5e419685b688381cb32",
+      "sif/src/Service/VerifiedIntentRetirementService.php": "6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988",
+      "sif/src/Service/RedsysPaymentIntentService.php": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a",
+      "sif/src/Repository/RedsysPaymentIntentRepository.php": "735edecb4cd2247693c1fd6e1a6786937d054204",
+      "sif/src/Service/RedsysCoursePaymentStatusService.php": "eb6c9b1e026c8592686b0b07f5cf101bdb2359b6"
+    },
+    "side_change_scope": "UC-106/107 enrollment/confirmation sources not reused for UC112 defects; compare_commit_files checked; not a full E2E retest"
+  },
+  "latest_ci": {
+    "workflow": "UC-112 offline frozen intent and expiry",
+    "run_id": 38979801064,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38979801064",
+    "head_commit": "0110946a529bc213054e188127ed1e7357015af1",
+    "observed_jobs": [
+      {
+        "name": "PHP 8.2",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "name": "PHP 8.4",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "interpretation": "CI_BLOCKED: no job steps observed; no PHP execution/functional FAIL accredited"
+  },
+  "owner_852_progress": {
+    "status": "in_branch_not_main",
+    "new_blob": "93f879c02d7b0eee68340fadcd65c004bb42fe1c",
+    "runtime_commit": "2ddfdbb7123582e6c13d6b197c7b34defed48e38",
+    "test_blob": "d13c10eb51e7aa680898be3f2d63ae86145bfd47",
+    "sources_static": {
+      "pass": 10,
+      "fail": 0,
+      "meaning": "three private methods byte-identical to main, bank validation before school guard, strict NULL retained"
+    },
+    "isolated_php": {
+      "php": "8.4.24",
+      "test_git_blob_verified": true,
+      "pass": 38,
+      "fail": 0,
+      "source_scope": "mirror of relevant class methods and create prologue; complete production class not executed"
+    },
+    "dossier": "documentacio/04-casos-us/UC-112/35-identitat-bancaria-abans-guard-escolar-pr852-2026-10-17.md"
+  },
+  "owner_976_manifest_safety": {
+    "main_blob": "ed6511e40884ec3a30455ffbce048158e8d9900f",
+    "main_sifFiles": 891,
+    "pr_976_blob": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
+    "pr_976_sifFiles": 879,
+    "main_only_declared_SIF_paths": 12,
+    "missing_source_files_on_owner_branch": 11,
+    "existing_but_old_source_files_on_owner_branch": 1,
+    "additional_main_only_WEB_files": 1,
+    "additional_main_only_WEB_runtime_files": 16,
+    "comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6226607434",
+    "prohibition": "Do not copy the manifest alone; owner branch lacks runtime dependencies. No changes made to its manifest."
+  },
+  "latest_main_recheck_second": {
+    "main_commit": "d62aa464a578a53a29b91347f5f04a01dcc250b2",
+    "previous_main": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+    "ahead_by": 3,
+    "scope": "28 changed files, UC-019 funding readers/validator and related diagnostics/tests; none of the seven UC112 source/manifest blobs examined earlier changed",
+    "caveat": "Downstream USOC snapshot interactions from the UC019 changes are NOT executed/tested as part of this UC112 isolated audit; preserve owner front and rerun in later integrated checkout"
+  },
+  "latest_ci_recheck": {
+    "run_id": 38981719892,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38981719892",
+    "observed_commit": "2b4de2c6c22c8551383c2eb63a51504973091182",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "php": "8.4",
+        "job_id": 117243873148,
+        "steps": []
+      },
+      {
+        "php": "8.2",
+        "job_id": 117243873252,
+        "steps": []
+      }
+    ],
+    "classification": "CI_BLOCKED, no evidence that PHP steps executed; do not count PASS or runtime functional FAIL"
+  },
+  "owner_976_progress_2026_10_17": {
+    "status": "OWNER_BRANCH_IMPLEMENTED__NOT_IN_MAIN",
+    "branch": "integration/uc016-grup-unificat-20261016",
+    "service_blob": "269d74d84c1905b0766147683b64d92aa5e35a76",
+    "service_commit": "2ad79824060d2b73ac0666b5c1b414b1069a25b3",
+    "change": "GRUP verified-retirement lookup also binds IDPAG and requests FOR UPDATE under operation transaction",
+    "repository_blob": "735edecb4cd2247693c1fd6e1a6786937d054204",
+    "test_blob": "702ae367ed33752d4ca3784421f804c2a5bc0bc0",
+    "test": {
+      "php_version": "8.4.24",
+      "scope": "--repository-only, exact GitHub source blobs + fake PDO",
+      "lint": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "exit_code": 0,
+      "not_executed_service_callsites": 2,
+      "independent_static_service_checks_pass": 2,
+      "full_owner_checkout_runner": "NO EXECUTAT",
+      "native_repo_blob": "735edecb4cd2247693c1fd6e1a6786937d054204",
+      "autoload_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    "parity_script": {
+      "blob": "e1a38f7f21d43ce54831d547901dd4da4c013dfb",
+      "Node": "synthetic 9 PASS / 0 FAIL; git blob byte-verified",
+      "workflow": ".github/workflows/uc112-pay-main-release-parity.yml",
+      "real_owner_release": "FAIL by static parity; not run from complete Git checkout"
+    },
+    "main_snapshot": {
+      "sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+      "manifest_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+      "sifFiles": 900,
+      "webFiles": 124,
+      "webRuntimeFiles": 650
+    },
+    "owner_manifest": {
+      "blob": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
+      "sifFiles": 879,
+      "webFiles": 123,
+      "webRuntimeFiles": 633,
+      "missing_declared_paths_from_main": 39,
+      "missing_physical_source_paths": 37,
+      "source_old_count": 1,
+      "undeclared_but_existing_identical_count": 1
+    },
+    "notes": [
+      "Latest main adds RedsysGenericIntentSourceGuard.php and the strict generic API boundary; no copying an old generic endpoint",
+      "Do not replace owner manifest with main without source closure",
+      "No merge, DDL, flags, bank, FTP or deployment"
+    ],
+    "owner_dossier": "documentacio/04-casos-us/UC-112/36-grup-locked-scope-i-release-main-parity-2026-10-17.md",
+    "previous_test_blob": "56eb36e55ec3578206d21590c44f3929d65972ec",
+    "test_commit": "12ea10c71ff18302958250d9aad15ef131212f22",
+    "latest_main_manifest": {
+      "main_sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+      "blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+      "declarations": {
+        "sifFiles": 900,
+        "webFiles": 124,
+        "webRuntimeFiles": 650
+      },
+      "owner_declarations": {
+        "sifFiles": 879,
+        "webFiles": 123,
+        "webRuntimeFiles": 633
+      },
+      "main_only": 39,
+      "physically_absent_owner": 37,
+      "outdated_owner": 1,
+      "identical_but_undeclared": 1
+    }
+  },
+  "owner_976_reconciled_post_uc087": {
+    "date": "2026-10-17",
+    "reconciled_from_main": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+    "commits": {
+      "sources": "8d603746d62ee4ea835a101c2a6b3a9d404673bc",
+      "config_and_guide": "f774964ffa801b2a1c53cb2b1807102458fd8399",
+      "builder_test": "1aea3a90b903bbb664fef62bfb8dc927887795f5",
+      "source_pin_runner": "0162b2cfdf89981e185a7890b4a84a469f09f92e",
+      "generic_endpoint_and_test": "5be2a546632f9d32c100054906df05c63f306953",
+      "runtime_gate_hardened": "d10edc9d17e03be90e4ad74700025b2ad4dc8c73"
+    },
+    "original_manifest_closure": {
+      "main_sif": 900,
+      "main_web": 124,
+      "main_web_runtime": 650,
+      "restored_declared_paths": 39,
+      "restored_main_source_blobs": 37,
+      "replaced_outdated_runtime_blobs": 1,
+      "declared_identical_existing": 1,
+      "missing_declared_paths_at_reconciled_git_tree": 0
+    },
+    "source_provenance": {
+      "versioned_blob_records": 45,
+      "main_and_owner_exact": 45,
+      "verification": "read-only tree Git source comparison",
+      "json": "documentacio/05-proves-i-evidencies/UC-112/2026-10-17-owner976-promoted-source-provenance.json"
+    },
+    "security_endpoint": {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "old": "5cb65378b29414193b3838c38bc632db09faf798",
+      "new": "1b64fdab5f1cc029dc0626d135e8c196148c97c2",
+      "generic_source_guard_sha": "5094e460c066267700684370f57664d29baa756e",
+      "origin": "already merged into main under UC051, selectively copied into owner"
+    },
+    "executed_native_tests": [
+      {
+        "name": "main-promoted-blobs synthetic",
+        "runtime": "Node 22.16.0",
+        "github_blob": "bcb95805e988c846df523ee62a803537d66e95ce",
+        "pass": 9,
+        "fail": 0
+      },
+      {
+        "name": "PAY release manifest and PHP/SQL closure synthetic",
+        "runtime": "Node 22.16.0",
+        "github_blob": "3b881b1213148f5ad24031936c2c85a7011eb37c",
+        "pass": 12,
+        "fail": 0
+      },
+      {
+        "name": "original UC051 generic source guard PHP",
+        "runtime": "PHP 8.4.24",
+        "github_blob": "50d794a2c8d746849ffdba312e51391f107713e3",
+        "pass": 10,
+        "fail": 0,
+        "other_exact_source_blobs": 4,
+        "php_lint": "PASS"
+      }
+    ],
+    "executed_tests_total": {
+      "pass": 31,
+      "fail": 0,
+      "suite": "offline syntax/logic/static wiring, not E2E"
+    },
+    "not_executed_in_this_continue": [
+      "new builder real synthetic test against full copied builder",
+      "native complete owner checkout and PHP UC112 suite",
+      "GitHub Actions real completed job steps",
+      "MySQL8 row locks and concurrent callbacks",
+      "Redsys HMAC over HTTP, bank evidence, CLI --apply",
+      "fiscal CHARGE F1 allocation, SMTP, PDF/QR, AEAT, PAY release package and DEV/PRE hosting"
+    ],
+    "new_dependency_owner": {
+      "pr": 1063,
+      "main_sha": "317227afd4fd13697b0b879838a5ec6f98861fbf",
+      "php_sql_runtime_count": 705,
+      "undeclared_current_main": 4,
+      "main_manifest_sha": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+      "file_paths": [
+        "src/Aeat/AeatRecipientCountryCatalog.php",
+        "src/Service/FiscalRecipientIdentificationBoundary.php",
+        "src/Service/FiscalTextXmlGuard.php",
+        "src/Service/SpanishNifControlDiagnostic.php"
+      ],
+      "reported_comment_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1063#issuecomment-6227429353",
+      "status": "FAIL static strict builder closure / owner action required, no competing patch"
+    },
+    "main_unchanged_uc112_core_after_registry": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "merged": false,
+    "ddl": false,
+    "flags": false,
+    "deployed": false
+  },
+  "latest_owner_976_2026_10_17": {
+    "main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "owner_pr": 976,
+    "owner_runtime_group_sha": "74e7e2d9709b99be9e47fca4be9a15d8fdc29de1",
+    "group_bank_reuse_commit": "3a434352334e30246a0f4c93bfd0dde51d2063d1",
+    "group_bank_guard_sources": [
+      "redsys_signed_callback_evidence",
+      "redsys_notifications",
+      "payment_transaction",
+      "payment_external_receipt_claim",
+      "redsys_callback_queue"
+    ],
+    "group_test": {
+      "path": "sif/tests/run-uc112-grup-bank-evidence-reuse-no-db.php",
+      "sha": "5e51086ff9c72294e85bab18e93d48dac69d6f20",
+      "php": "8.4.24",
+      "pass": 15,
+      "fail": 0,
+      "mode": "--method-only using owner method exactly extracted into partial class and synthetic PDO",
+      "full_owner_class_php": "NOT EXECUTED",
+      "full_owner_service_wiring": "NOT EXECUTED in PHP but separately confirmed by GitHub source reading"
+    },
+    "manifest": {
+      "blob": "14ce6ceb4bb393640cf6b8e913cd9f0ea45db0f1",
+      "sif": 904,
+      "web": 124,
+      "web_runtime": 650,
+      "missing_declared_paths": 0,
+      "all_current_main_php_sql_declared": true,
+      "current_main_php_sql": 705
+    },
+    "provenance": {
+      "schema": "uc112_selected_main_provenance/v2",
+      "records": 49,
+      "verified": 49,
+      "content_identical_main": 48,
+      "reviewed_additive_manifest": 1
+    },
+    "node_offline": {
+      "version": "22.16.0",
+      "manifest_selftest": {
+        "pass": 14,
+        "fail": 0,
+        "github_blob": "9212f8a4cad4b458c9b08d8ce37499ad9a2f7cbd"
+      },
+      "source_provenance_selftest": {
+        "pass": 12,
+        "fail": 0,
+        "github_blob": "139fe41669f327efa44a3fd124bc1c50e891248a"
+      },
+      "lint": "PASS"
+    },
+    "owner_dependencies": [
+      {
+        "pr": 856,
+        "file": "sif/src/Service/RedsysPackPaymentIntentService.php",
+        "defect": "signed bank evidence may precede notification and allow PACK reuse",
+        "comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/856#issuecomment-6227652808"
+      },
+      {
+        "pr": 852,
+        "file": "sif/src/Service/RedsysPaymentIntentService.php",
+        "defect": "duplicate DS_ORDER generic reuse still checks PENDING+TTL but not bank journal, including MySQL duplicate-key replay",
+        "comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/852#issuecomment-6227710045"
+      }
+    ],
+    "not_executed": [
+      "Full PHP owner class lint/execution",
+      "MySQL 8 concurrent callback/order locking",
+      "Redsys signed HTTP/HMAC",
+      "bank close verification",
+      "private CLI --apply",
+      "full PAY builder/package",
+      "CHARGE/F1/PDF/AEAT/SMTP",
+      "DEV/PRE/PROD/FTP/flags/DDL"
+    ],
+    "no_merge": true,
+    "no_deploy": true
+  },
+  "latest_2026_10_17_pack_generic_branch_status": {
+    "latest_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "owner_pack": {
+      "pr": 856,
+      "source_sha": "8afb27a92eac2c0fd3878515d949d00d91ea7e39",
+      "commit": "e10f37628ea05fdf11e630eff484a6dfa6616f35",
+      "tests": {
+        "unit_sha": "30dc7c04f50fb988f285676abb1f1d41bc4129a0",
+        "runner_sha": "cff419d386b4c05dacccefd0ce31e27a6a0143a6",
+        "expected_complete_runner": 14,
+        "unit_cases": 15,
+        "executed_local_partial": {
+          "php": "8.4.24",
+          "pass": 13,
+          "fail": 0
+        },
+        "exact_full_github_execution": "NOT EXECUTED"
+      },
+      "static_source": {
+        "pass": 10,
+        "fail": 0
+      },
+      "dossier": "documentacio/04-casos-us/UC-112/39-pack-journal-bancari-abans-notificacio-2026-10-17.md",
+      "merged": false
+    },
+    "owner_generic": {
+      "pr": 852,
+      "source_sha": "59b4b040c4223ea6b3fa5470c35f7b19957380a7",
+      "commit": "e328dd2d31b219de1d622166fc3635b2db5c64bd",
+      "tests": {
+        "runner_sha": "7cf0334bc7fbd1b937abe4cf38262b717a4220f9",
+        "expected_runner_assertions": 29,
+        "executed_local_partial": {
+          "php": "8.4.24",
+          "pass": 17,
+          "fail": 0
+        },
+        "exact_full_github_execution": "NOT EXECUTED"
+      },
+      "static_source": {
+        "pass": 11,
+        "fail": 0
+      },
+      "dossier": "documentacio/04-casos-us/UC-112/40-generic-bank-journal-idempotent-replay-2026-10-17.md",
+      "merged": false
+    },
+    "related_owner": {
+      "pr": 976,
+      "source_sha": "74e7e2d9709b99be9e47fca4be9a15d8fdc29de1",
+      "test_php_local_method_only_pass": 15,
+      "merged": false
+    },
+    "boundary": "Neither owner PR may be considered integrated in main; real MySQL concurrency, signed bank callbacks, full checkout CI and environment not executed",
+    "source_contracts_checked": 21,
+    "code_merge": false,
+    "ddl": false,
+    "flags": false,
+    "ftp": false,
+    "deploy": false
+  }
+}

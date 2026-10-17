@@ -1,0 +1,126 @@
+{
+  "id": "UC-112-2026-10-16-recovery-continuation",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "checked_main": "8de7182483d30fae0b4a469e4826575542841a6d",
+  "scope": "bank-verified retirement replay plus strict historical NULL and literal DS_ORDER on existing intent; read-only local source-excerpt testing",
+  "decisions": [
+    "DEC-UC112-RENEWAL-2026-10-16-01",
+    "DEC-UC106-2026-10-16-01",
+    "DEC-GOV-2026-10-11-01"
+  ],
+  "owners": {
+    "retirement_and_group": "#976 integration/uc016-grup-unificat-20261016",
+    "pack": "#856 feat/f01-multirecipient-fiscal-boundary-20261014",
+    "generic": "#852 feat/f03-school-assumption-atomic-guard-20261014"
+  },
+  "remote_source_blobs": {
+    "retirement": "698585c38ab158ac98e9f1f7cb609c59b2ae238a",
+    "group": "6cf9ef904872ebe141eead5340bf7cbee13e54c0",
+    "pack": "032574ecf55c74b2710b76d1ba38ab136421bcb4",
+    "generic": "dc3de2f4a4bc32c457e48853860bb92fe2bcb3d5"
+  },
+  "published_test_blobs": {
+    "courseRetirementUnit": "966b0df3d118eba4dab6b01666f156d5b100e88f",
+    "sharedRetirementUnit": "c81f7c7abe6d3cea9a9c919cbad3260cef80bc17",
+    "groupExpiryUnit": "9697fd02fb9e6f8c5b5f32903703f26912684d67",
+    "packExpiryUnit": "88ceeaba37ab31a0ffd35c0a37e73889f9a81e09",
+    "genericExpiryRunner": "84be3df0e5c973d7ac2d47f52b6eea6d75275af2"
+  },
+  "test_methods_published_but_not_executed_on_full_checkout": {
+    "course": 34,
+    "shared": 29,
+    "group": 10,
+    "pack": 11,
+    "generic_cases": 30
+  },
+  "local_php_version": "8.4.24",
+  "local_runs": [
+    {
+      "name": "generic expiry, literal methods extracted",
+      "cases": 30,
+      "pass": 30,
+      "fail": 0,
+      "zones": [
+        "UTC",
+        "Europe/Madrid",
+        "Asia/Tokyo"
+      ],
+      "sha256_local_script": "2c13e0ef6705b0258927b7b69745a83837c1d77fb795d94a83fea0738434a0c4"
+    },
+    {
+      "name": "GRUP and PACK expiry, code fragments extracted",
+      "cases": 60,
+      "pass": 60,
+      "fail": 0,
+      "zones": [
+        "UTC",
+        "Europe/Madrid",
+        "Asia/Tokyo"
+      ],
+      "sha256_local_script": "541381b7bebe2e0ea2ce6218acb1242217be87fd610f76fa402ba40f05a86017"
+    },
+    {
+      "name": "verified retirement replay, bank and ledger fake PDO",
+      "cases": 64,
+      "pass": 64,
+      "fail": 0,
+      "channels": [
+        "CURS",
+        "USOC_ALUMNE",
+        "GRUP",
+        "PACK"
+      ],
+      "sha256_local_script": "0d04c34315d97106e85a44fb23eba08d769821ceae2ba645f7cf645414144390"
+    },
+    {
+      "name": "literal DS_ORDER shape, predicate extracted",
+      "cases": 60,
+      "pass": 60,
+      "fail": 0,
+      "zones": [
+        "UTC",
+        "Europe/Madrid",
+        "Asia/Tokyo"
+      ],
+      "channels": [
+        "GRUP",
+        "PACK"
+      ],
+      "notes": "PHP 8.4.24, four snippets all linted; invalid order vs valid order in 3 zones, 2 channels; no full service",
+      "sha256_local_script": "c7a821e5e83ef0ee4a4918d91be702285b64e16552c55d813acbf0053d392107"
+    }
+  ],
+  "local_results": {
+    "pass": 214,
+    "fail": 0
+  },
+  "local_php_lint": "PASS for four test extraction scripts; this is not lint of complete remote source",
+  "claims_excluded": [
+    "No original full service runner executed on authenticated GitHub checkout",
+    "No PDO-MySQL driver or real transaction in these local runs",
+    "Not a bank confirmation, Redsys signed HTTP callback, SMTP, PDF, AEAT or DEV/PRE verification",
+    "Do not add source-excerpt PASS to previous full suites as independent requirements"
+  ],
+  "github_actions": {
+    "generic_expiry": {
+      "id": 38972607081,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38972607081",
+      "jobs": "failure with steps=null and logs=null",
+      "classification": "CI_BLOCKED, PHP NO EXECUTAT"
+    },
+    "verified_retirement": {
+      "id": 38971841103,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38971841103",
+      "jobs": "failure with steps=null and logs=null",
+      "classification": "CI_BLOCKED, PHP NO EXECUTAT"
+    }
+  },
+  "restrictions": [
+    "no merge",
+    "no DDL/migrations",
+    "no deploy/FTP",
+    "no flags",
+    "no original/codi-drive modification"
+  ],
+  "overall": "patched on owner branches; not integrated to main; main still lacks hooks and PAY manifest migration files; UC112 not yet operationally closed"
+}

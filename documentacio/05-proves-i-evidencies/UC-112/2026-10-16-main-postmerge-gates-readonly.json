@@ -1,0 +1,274 @@
+{
+  "evidence_type": "UC-112 selective reconciliation read-only source contract audit",
+  "date": "2026-10-16",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_initial": "cbcb547c31967f43592a79a1cb36bfa18f8e5565",
+  "main_followup": "1253b53091fbee6b62f107f80cffe83199d0d39b",
+  "source_blobs": {
+    "manifest_initial": "71b839f00284cfea5b8bfb0c4879950e80cae7e1",
+    "manifest_followup": "a0317b3b3f541e8156ffa9c06f938b5543d73bbb",
+    "group_main": "23f019d41060a96517bb6ef98cc5192047c6617b",
+    "pack_main": "fd3acea2b09ab81a5836b5e419685b688381cb32",
+    "repository_main": "735edecb4cd2247693c1fd6e1a6786937d054204",
+    "course_status_main": "eb6c9b1e026c8592686b0b07f5cf101bdb2359b6",
+    "group_owner_852": "45a215cb917d065950233d4fdba1d746c4129827",
+    "group_integrator_976": "66e4c3e2f68c618e268214ae3f27e08960cb5423",
+    "pack_owner_856": "93f639787d299f549f96533ba01f49c276f9687f",
+    "manifest_integrator_976": "fddca6ce22f46de94861a63626bdbde157ec5d98",
+    "web_enrollment_initial": "bdf5e99a683c0d89a1effe1ff4e4435807e0b052",
+    "web_enrollment_followup": "1ed5040aa695d1c281ead8975a10d17ba2aa89f5"
+  },
+  "method": "Static comparison of exact GitHub API blobs/fields on two immutable main cuts; no checkout or PHP runtime execution of repository",
+  "source_checks": [
+    {
+      "id": "manifest-valid-sifFiles",
+      "status": "PASS",
+      "source": "sif/config/pay-domain-deployment.json",
+      "detail": "JSON object and sifFiles array; 857 entries in both main SHAs"
+    },
+    {
+      "id": "manifest-includes-src/Service/VerifiedIntentRetirementService.php",
+      "status": "FAIL",
+      "source": "sif/config/pay-domain-deployment.json",
+      "detail": "File present in main but absent in release sifFiles array; owner #976",
+      "path": "src/Service/VerifiedIntentRetirementService.php"
+    },
+    {
+      "id": "manifest-includes-src/Service/VerifiedCourseIntentRetirementService.php",
+      "status": "FAIL",
+      "source": "sif/config/pay-domain-deployment.json",
+      "detail": "File present in main but absent in release sifFiles array; owner #976",
+      "path": "src/Service/VerifiedCourseIntentRetirementService.php"
+    },
+    {
+      "id": "manifest-includes-src/Service/VerifiedSharedIntentRetirementService.php",
+      "status": "FAIL",
+      "source": "sif/config/pay-domain-deployment.json",
+      "detail": "File present in main but absent in release sifFiles array; owner #976",
+      "path": "src/Service/VerifiedSharedIntentRetirementService.php"
+    },
+    {
+      "id": "manifest-includes-src/Service/VerifiedSharedIntentRetirementPolicy.php",
+      "status": "FAIL",
+      "source": "sif/config/pay-domain-deployment.json",
+      "detail": "File present in main but absent in release sifFiles array; owner #976",
+      "path": "src/Service/VerifiedSharedIntentRetirementPolicy.php"
+    },
+    {
+      "id": "manifest-includes-scripts/lib/verified-intent-retirement-cli.php",
+      "status": "FAIL",
+      "source": "sif/config/pay-domain-deployment.json",
+      "detail": "File present in main but absent in release sifFiles array; owner #976",
+      "path": "scripts/lib/verified-intent-retirement-cli.php"
+    },
+    {
+      "id": "manifest-includes-scripts/retire-verified-course-intent.php",
+      "status": "FAIL",
+      "source": "sif/config/pay-domain-deployment.json",
+      "detail": "File present in main but absent in release sifFiles array; owner #976",
+      "path": "scripts/retire-verified-course-intent.php"
+    },
+    {
+      "id": "manifest-includes-scripts/retire-verified-shared-intent.php",
+      "status": "FAIL",
+      "source": "sif/config/pay-domain-deployment.json",
+      "detail": "File present in main but absent in release sifFiles array; owner #976",
+      "path": "scripts/retire-verified-shared-intent.php"
+    },
+    {
+      "id": "manifest-includes-database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql",
+      "status": "FAIL",
+      "source": "sif/config/pay-domain-deployment.json",
+      "detail": "File present in main but absent in release sifFiles array; owner #976",
+      "path": "database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql"
+    },
+    {
+      "id": "grup-owner-verified-retirement-exclusion",
+      "status": "FAIL",
+      "source": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "detail": "Main and #976 omit 4th true argument. #852 branch includes opt-in. Not merged."
+    },
+    {
+      "id": "pack-owner-verified-retirement-exclusion",
+      "status": "FAIL",
+      "source": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "detail": "Main uses raw SELECT and includes retired intents. #856 branch includes IDPAG-scoped locked opt-in. Not merged."
+    },
+    {
+      "id": "repository-durable-retirement-filter",
+      "status": "PASS",
+      "source": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "detail": "Contains excludeVerifiedRetired NOT EXISTS redsys_verified_intent_retirement; structural only"
+    },
+    {
+      "id": "status-signed-evidence-quarantine",
+      "status": "PASS",
+      "source": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "detail": "Contains signedEvidenceRequiresReview and journal query; structural only"
+    },
+    {
+      "id": "retirement-locked-bank-terms-immutable",
+      "status": "FAIL",
+      "source": "sif/src/Service/VerifiedIntentRetirementService.php",
+      "detail": "main@23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c omits five-way initial-versus-locked comparison; #976 owner commit 794921c1004fd52f14c2173a58fe0a6e8755f805 implements it; not integrated",
+      "owner": "#976",
+      "owner_head_blob": "1291051247c9b20071f73ee63aa9ef7917164d20"
+    },
+    {
+      "id": "retirement-late-bank-before-replay",
+      "status": "FAIL",
+      "source": "sif/src/Service/VerifiedIntentRetirementService.php",
+      "owner": "#976",
+      "detail": "Main checks bank only after early replay return. Owner branch rejects late signed callback/payment/claim/queue before idempotent success."
+    },
+    {
+      "id": "retirement-replay-ledger-identity",
+      "status": "FAIL",
+      "source": "sif/src/Service/VerifiedIntentRetirementService.php",
+      "owner": "#976",
+      "detail": "Main replay does not compare DS_ORDER/UUID_OPERATION/IDPAG/SOURCE_TYPE/SOURCE_ID ledger fields. Fixed on owner."
+    },
+    {
+      "id": "group-explicit-expiry-and-literal-order",
+      "status": "FAIL",
+      "source": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "owner": "#976",
+      "detail": "Main can normalize empty explicit expiry or return malformed historic order; owner rejects."
+    },
+    {
+      "id": "pack-explicit-expiry-and-literal-order",
+      "status": "FAIL",
+      "source": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "owner": "#856",
+      "detail": "Main can normalize empty explicit expiry or trim malformed merchant order; owner rejects."
+    },
+    {
+      "id": "generic-reuse-strict-null",
+      "status": "FAIL",
+      "source": "sif/src/Service/RedsysPaymentIntentService.php",
+      "owner": "#852",
+      "detail": "Main treats trimmed empty EXPIRES_AT like historical NULL; owner validates explicit field and values."
+    }
+  ],
+  "totals": {
+    "pass": 3,
+    "fail": 16
+  },
+  "checker": "sif/tests/run-uc112-main-consolidation-contract.php",
+  "checker_status": "19 source controls in PR #1010; 3 PASS / 16 FAIL on main, all 19 satisfied in an unmerged composition of #976/#856/#852 sources. No PHP main checker run.",
+  "local_checker_lint": {
+    "language": "PHP",
+    "php_version": "8.4.24",
+    "result": "PASS",
+    "scope": "checker copy authored in local container"
+  },
+  "isolated_checker_fixtures": [
+    {
+      "name": "all required contract paths and hooks present",
+      "synthetic": true,
+      "result": "PASS",
+      "passed": 13,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "8 manifest omissions and 2 owner hooks missing",
+      "synthetic": true,
+      "result": "EXPECTED_FAIL",
+      "passed": 3,
+      "failed": 10,
+      "exit_code": 1
+    }
+  ],
+  "not_executed": [
+    "real GitHub checkout PHP checker",
+    "main UC112 suites",
+    "MySQL 8 locks/transaction/recovery",
+    "private CLI --apply",
+    "real bank verification",
+    "Redsys callback signed HTTP",
+    "worker/invoice CHARGE",
+    "SMTP/PDF/QR/AEAT",
+    "package build",
+    "DEV/PRE/PROD",
+    "full original course/shared retirement runners from owner #976",
+    "CI jobs PHP 8.2/8.4 (runner did not start)"
+  ],
+  "constraints": [
+    "no merges",
+    "no deployment/FTP",
+    "no DB migrations",
+    "no flags",
+    "no original/codi-drive modifications"
+  ],
+  "owners": {
+    "group": "#852 / #976",
+    "pack": "#856",
+    "manifest": "#976",
+    "locked_bank_terms": "#976"
+  },
+  "pull_request": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1010",
+  "overall": "PARCIAL / NO-GO",
+  "main_third": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+  "local_immutable_comparator": {
+    "synthetic": true,
+    "php": "8.4.24",
+    "lint": "PASS",
+    "cases": 40,
+    "pass": 40,
+    "fail": 0,
+    "notes": "Extracted immutable comparison predicate only, NOT full original PHP service or PDO integration"
+  },
+  "main_current": "8de7182483d30fae0b4a469e4826575542841a6d",
+  "composed_owner_sources": {
+    "pass": 19,
+    "fail": 0,
+    "claim": "static comparison of exact blobs from three open branches, NOT a merged or runnable tree"
+  },
+  "local_excerpt_checks": {
+    "pass": 214,
+    "fail": 0,
+    "evidence": "2026-10-16-replay-null-bankorder-offline.json",
+    "scope": "PHP 8.4.24 isolated extracted methods and snippets, no full service run"
+  },
+  "checker_php84_synthetic_smoke": {
+    "local_script_sha256": "49226b9f5a329645b656a7cf7f8572954b648068ad1d6435c716bc5f1fc0f156",
+    "remote_checker_blob": "9c9b732ce20e25d026f91e9ea6ac9bf7dfe58087",
+    "note": "Local equivalent checker copied manually for execution and differs in comments/bytes; NOT claimed byte-identical to remote blob. Synthetic source-tree fixtures only.",
+    "lint": "PASS",
+    "expected_missing_main_like": {
+      "pass": 3,
+      "fail": 16,
+      "exit": 1
+    },
+    "expected_all_owner_like": {
+      "pass": 19,
+      "fail": 0,
+      "exit": 0
+    },
+    "php_version": "8.4.24"
+  },
+  "main_last": "f5adf29c7ba5ca2d3a0beacd797b966ae80b827c",
+  "main_last_manifest": {
+    "blob": "02210f2c193f8c5b01c25821233b65c373288302",
+    "sifFiles": 862,
+    "uc112_missing_paths": 8
+  },
+  "owner_manifest_release_delta": {
+    "owner_blob": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
+    "owner_sifFiles": 879,
+    "missing_main_paths": [
+      "scripts/inspect-redsys-callback-queue.php",
+      "scripts/verify-redsys-callback-queue-health.php"
+    ],
+    "inspect_file_missing_on_owner": true,
+    "verify_owner_file_blob": "406dcb8356e207b9b6932a3b4ab6c8b5dfb6d6d1",
+    "verify_main_file_blob": "54eed805c12b96a0ea3f6350096c9a80ded28aee",
+    "status": "needs owned UC003/052 release reconciliation; not safe to add manifest-only entry"
+  },
+  "worker_main_last": {
+    "classifier_blob": "05e865b069ee58a59d9d72e2f00843bae073d105",
+    "worker_blob": "9ed38792d5c23dbac187b4b8b2e27320b38388e6",
+    "statement": "worker normalizes array fiscal status to textual PROCESSED and requires valid UUID result; no MySQL/queue execution"
+  }
+}
