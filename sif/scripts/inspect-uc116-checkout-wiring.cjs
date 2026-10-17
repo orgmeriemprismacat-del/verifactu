@@ -1,42 +1,64 @@
 'use strict';
 
 /**
- * UC-116 checkout provenance cutover inspector (read-only).
- * A VALID_DESC=1 legacy field does not, by itself, prove a reviewed document.
- * Do not treat this as a payments test or a replacement for PR #996.
+ * UC-116 checkout source check (read-only). The actual payment/settlement
+ * remains owned by UC-014/020 and must be tested separately in MySQL/Redsys.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 
 const FILES = Object.freeze({
   owner: 'sif/src/Service/RedsysCoursePaymentIntentService.php',
-  provenance: 'sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php',
+  ap: 'sif/src/Service/PrismaStudentCourseCheckoutService.php',
+  guard: 'sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php',
+  reader: 'sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php',
   policy: 'sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php',
 });
 
 function inspect(read) {
   if (typeof read !== 'function') throw new TypeError('read function required');
-  const owner = read(FILES.owner);
-  const provenance = read(FILES.provenance);
-  const policy = read(FILES.policy);
+  const sources = Object.fromEntries(
+    Object.entries(FILES).map(([role, name]) => [role, read(name)])
+  );
   const findings = [];
   for (const [role, filename] of Object.entries(FILES)) {
-    if (typeof ({owner, provenance, policy})[role] !== 'string') {
+    if (typeof sources[role] !== 'string' || !sources[role].trim()) {
       findings.push('MISSING_' + role.toUpperCase() + ':' + filename);
     }
   }
+  const owner = sources.owner;
   if (typeof owner === 'string') {
     if (!owner.includes('assertDocumentaryDiscountPayable')) {
       findings.push('DOCUMENTARY_PAYMENT_GATE_MISSING');
     }
-    if (!owner.includes('DiscountEvidenceCheckoutProvenanceReader')
-        || !/->verify\s*\(/.test(owner)) {
-      findings.push('DOCUMENTARY_CHECKOUT_PROVENANCE_NOT_WIRED');
+    const guardCalls = owner.match(/new DiscountEvidenceCheckoutProvenanceGuard\(\)\)->verify\s*\(/g) || [];
+    if (guardCalls.length < 2 || owner.indexOf('lockAndAssertUnclaimed(') < 0
+        || owner.lastIndexOf('DiscountEvidenceCheckoutProvenanceGuard') <
+           owner.indexOf('lockAndAssertUnclaimed(')) {
+      findings.push('COURSE_CHECKOUT_PROVENANCE_NOT_RECHECKED_UNDER_LOCK');
     }
   }
-  if (typeof provenance === 'string'
-      && !provenance.includes('DiscountEvidenceCheckoutProvenancePolicy::assertEligible')) {
-    findings.push('DOCUMENTARY_CHECKOUT_PROVENANCE_POLICY_NOT_CALLED');
+  const ap = sources.ap;
+  if (typeof ap === 'string' && (!ap.includes('DiscountEvidenceCheckoutProvenanceGuard')
+      || !/lockInscription\([^;]*;\s*(?:\/\/[^\n]*\n\s*)*\(new DiscountEvidenceCheckoutProvenanceGuard\(\)\)->verify\s*\(/.test(ap))) {
+    findings.push('AP_CHECKOUT_PROVENANCE_NOT_RECHECKED_UNDER_LOCK');
+  }
+  const guard = sources.guard;
+  if (typeof guard === 'string' &&
+      (!guard.includes("SOURCE_TYPE='UC116_DOC'") || !guard.includes('FOR UPDATE')
+       || !guard.includes('DiscountEvidenceCheckoutProvenanceReader')
+       || !/->verify\s*\(/.test(guard))) {
+    findings.push('CHECKOUT_SOURCE_GUARD_INCOMPLETE');
+  }
+  const reader = sources.reader;
+  if (typeof reader === 'string') {
+    if (!reader.includes('DiscountEvidenceCheckoutProvenancePolicy::assertEligible')) {
+      findings.push('CHECKOUT_PROVENANCE_POLICY_NOT_CALLED');
+    }
+    if (!reader.includes('discount_documentary_projection WHERE ID_INSC=? LIMIT 2 FOR SHARE')
+        || !reader.includes('discount_documentary_acceptance WHERE ID_INSC=? LIMIT 2 FOR SHARE')) {
+      findings.push('WEB_READONLY_SHARE_LOCKS_NOT_USED');
+    }
   }
   return {ok: findings.length === 0, findings, inspected: Object.keys(FILES).length};
 }
