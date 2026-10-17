@@ -26,12 +26,12 @@ Això no prova corrupció del servidor: el SIF ha de denegar els conflictes. Per
 
 ## Prova real de JavaScript, sense cap servei extern
 
-Runner nou: `intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs`, blob Git **be7c80fd716309d39b8f3001170938bfb4f28ab1**.
+Runner nou: `intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs`, blob Git **63a72d0689ed3d9c23e4b7726201d545411a948c**.
 
-- **Node 22.16.0; 18 PASS / 0 FAIL**, repetits tres cops. `node --check` PASS.
+- **Node 22.16.0; 18 PASS / 0 FAIL**, repetits quatre cops. `node --check` PASS.
 - El banc executa, amb `vm`, el **JavaScript inline literal** de la pàgina PHP publicada: **9.509 caràcters**, FNV-1a32 **32dbe3ac**, SHA-256 de bytes UTF-8 **22f04a58ab9ae800de2525ce0640bf4e0a34d655e66e303b6fe600be1686cb8a**. Empremta i llargada comparades amb l'extracte de GitHub.
 - DOM, `fetch`, `FormData`, `crypto.subtle.digest` i el document PDF són **simulats**. Cobreix primer intent incert, relectura + mateix requestId, denegació d'intent contrari, bloqueig de nova evidència/cas, preservació en canvi temporal d'UUID i decisió modificada abans de la primera crida.
-- S'ha corregit una espera insuficient del banc de proves durant WebCrypto asíncron **abans** de certificar PASS; no s'ha falsejat un resultat de runtime.
+- S'ha corregit el banc de proves per esperar l'estat real de finalització de la UI, no un nombre fix de ticks després de WebCrypto. La suite s'ha executat quatre vegades sobre els fitxers exactes, sense falsos PASS.
 
 **NO EXECUTAT:** PHP complet de la pantalla amb sessions reals, HTTP/HMAC amb PAY, BD WEB i SIF, custòdia privada UC-116, SMTP, Redsys, AEAT, navegadors reals, E2E DEV/PRE i suite global de 34 runners.
 
