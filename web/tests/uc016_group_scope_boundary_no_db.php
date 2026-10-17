@@ -111,8 +111,8 @@ foreach ([
         && str_contains($checkout, "\$groupFields['checkout_token']")
         && str_contains($checkout, "\$groupFields['billing_nonce']"),
     'no browser POST strings copied into final display' =>
-        str_contains($checkout, '\$checkoutDisplayDni = \'\';')
-        && !str_contains($checkout, '(string) ($_POST[\'email\'] ?? \'\')'),
+        str_contains($checkout, "\$checkoutDisplayDni = '';")
+        && !str_contains($checkout, "(string) (\$_POST['email'] ?? '')"),
     'database connect errors sanitized before intent' =>
         str_contains($checkout, 'PAY shared group/pack DB preflight unavailable:')
         && str_contains($checkout, 'http_response_code(503)'),
