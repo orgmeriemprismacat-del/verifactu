@@ -29,56 +29,87 @@ final class ConnectionFactory {
 }
 final class FakeDb {
     public function prepare(string $sql): FakeStatement {
-        $safe = preg_match('/^\s*SELECT\s+1\s+FROM\s+information_schema\.TABLES\b/i', $sql) === 1
+        $tableSql = preg_match('/^\s*SELECT\s+1\s+FROM\s+information_schema\.TABLES\b/i', $sql) === 1;
+        $columnSql = preg_match('/^\s*SELECT\s+COLUMN_NAME\s+FROM\s+information_schema\.COLUMNS\b/i', $sql) === 1;
+        $safe = ($tableSql || $columnSql)
             && str_contains($sql, 'TABLE_SCHEMA = DATABASE()')
             && str_contains($sql, 'BINARY TABLE_NAME = BINARY ?')
-            && str_contains($sql, "TABLE_TYPE = 'BASE TABLE'")
-            && str_contains($sql, 'LIMIT 1') && substr_count($sql, '?') === 1;
+            && ($columnSql || (str_contains($sql, "TABLE_TYPE = 'BASE TABLE'") && str_contains($sql, 'LIMIT 1')))
+            && substr_count($sql, '?') === 1;
         if (!$safe || getenv('UC052_DB_THROW') === '1') {
             throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
         }
-        file_put_contents(getenv('UC052_PROBE'), "prepare-exact\n", FILE_APPEND);
-        return new FakeStatement();
+        file_put_contents(getenv('UC052_PROBE'), $tableSql ? "prepare-exact\n" : "prepare-columns\n", FILE_APPEND);
+        return new FakeStatement($tableSql ? 'table' : 'column');
     }
     public function query(string $sql): FakeStatement {
         if (str_starts_with($sql, 'SHOW TABLES LIKE ')) {
             file_put_contents(getenv('UC052_PROBE'), "legacy-like-wildcard\n", FILE_APPEND);
-            return new FakeStatement('1'); // A different table matches an underscore wildcard.
+            return new FakeStatement('legacy'); // Legacy wildcard falsely matches a decoy table.
         }
-        if (!str_contains($sql, 'SHOW COLUMNS FROM redsys_notifications')) {
-            throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
+        if (str_contains($sql, 'SHOW COLUMNS FROM redsys_notifications')) {
+            return new FakeStatement('legacy-columns');
         }
-        return new FakeStatement('1', true);
+        throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
     }
     public function quote(string $value): string { return "'" . $value . "'"; }
 }
 final class FakeStatement {
-    private string|false $value;
-    public function __construct(string|false $value = false, private bool $columns = false) {
-        $this->value = $value;
-    }
+    private string|false $value = false;
+    private string $table = '';
+    public function __construct(private string $mode) {}
     public function execute(array $parameters = []): bool {
         if (count($parameters) !== 1 || !is_string($parameters[0])) {
             throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
         }
-        $name = $parameters[0];
-        file_put_contents(getenv('UC052_PROBE'), "table:{$name}\n", FILE_APPEND);
-        $this->value = $name === getenv('UC052_MISSING') ? false : '1';
+        $this->table = $parameters[0];
+        if ($this->mode === 'table') {
+            file_put_contents(getenv('UC052_PROBE'), "table:{$this->table}\n", FILE_APPEND);
+            $this->value = $this->table === getenv('UC052_MISSING') ? false : '1';
+        } elseif ($this->mode === 'column') {
+            file_put_contents(getenv('UC052_PROBE'), "columns:{$this->table}\n", FILE_APPEND);
+        }
         return true;
     }
-    public function fetchColumn(): string|false { return $this->value; }
+    public function fetchColumn(): string|false {
+        return $this->mode === 'legacy' ? '1' : $this->value;
+    }
     public function closeCursor(): bool { return true; }
-    public function fetchAll(): array { return $this->columns ? array_fill(0, 4, []) : []; }
+    public function fetchAll(int $mode = \PDO::FETCH_BOTH): array {
+        if ($this->mode === 'legacy-columns') { return array_fill(0, 4, []); }
+        if ($this->mode !== 'column' || $mode !== \PDO::FETCH_COLUMN) {
+            throw new \RuntimeException('UC052_FAKE_SECRET_NOT_FOR_OUTPUT');
+        }
+        $columns = match ($this->table) {
+            'redsys_notifications' => [
+                'CURRENCY_CODE', 'TERMINAL', 'SIGNATURE_VERSION', 'PAYLOAD_HASH',
+            ],
+            'redsys_callback_queue' => [
+                'ID', 'UUID_JOB', 'NOTIFICATION_ID', 'UUID_INTENT', 'STATUS',
+                'ATTEMPTS', 'AVAILABLE_AT', 'LOCKED_AT', 'LOCKED_BY', 'LAST_ERROR',
+                'RESULT_JSON', 'UUID_FACTURA', 'UUID_PAYMENT', 'PROCESSED_AT',
+                'CREATED_AT',
+            ],
+            default => [],
+        };
+        if ($this->table === getenv('UC052_MISSING')) { return []; }
+        return array_values(array_filter(
+            $columns,
+            static fn (string $column): bool => $column !== getenv('UC052_MISSING_COLUMN')
+        ));
+    }
 }
 STUB,
 ];
 $tables = ['redsys_payment_intent', 'redsys_notifications', 'redsys_callback_queue',
     'redsys_signed_callback_evidence', 'notification_outbox'];
 $cases = [
-    ['complete schema', '', 'test', false],
-    ...array_map(static fn (string $name): array => ['missing exact ' . $name, $name, 'test', false], $tables),
-    ['sanitized DB exception', '', 'test', true],
-    ['production worker remains blocked', '', 'production', false],
+    ['complete schema', '', 'test', false, ''],
+    ...array_map(static fn (string $name): array => ['missing exact ' . $name, $name, 'test', false, ''], $tables),
+    ['missing critical queue column LOCKED_BY', '', 'test', false, 'LOCKED_BY'],
+    ['missing normalized notification column PAYLOAD_HASH', '', 'test', false, 'PAYLOAD_HASH'],
+    ['sanitized DB exception', '', 'test', true, ''],
+    ['production worker remains blocked', '', 'production', false, ''],
 ];
 $passed = 0;
 $failed = 0;
@@ -93,13 +124,14 @@ try {
         }
     }
     echo "UC-052 exact-table preflight; PHP ", PHP_VERSION, "; blob ", $blob, PHP_EOL;
-    foreach ($cases as [$label, $missing, $environment, $throw]) {
+    foreach ($cases as [$label, $missing, $environment, $throw, $missingColumn]) {
         $probe = $dir . '/probe';
         if (is_file($probe)) { unlink($probe); }
         $proc = proc_open([PHP_BINARY, '-d', 'display_errors=stderr', '-d', 'log_errors=0',
             $dir . '/scripts/preflight-redsys-callback-queue.php'],
             [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $dir, [
                 'UC052_PROBE' => $probe, 'UC052_MISSING' => $missing,
+                'UC052_MISSING_COLUMN' => $missingColumn,
                 'UC052_ENV' => $environment, 'UC052_DB_THROW' => $throw ? '1' : '0',
                 'SIF_REDSYS_WORKER_ALLOW_PRODUCTION' => '0',
             ]);
@@ -115,6 +147,11 @@ try {
             array_filter(explode("\n", (string) $events),
                 static fn (string $line): bool => str_starts_with($line, 'table:'))
         ));
+        $columnCalls = array_values(array_map(
+            static fn (string $line): string => substr($line, 8),
+            array_filter(explode("\n", (string) $events),
+                static fn (string $line): bool => str_starts_with($line, 'columns:'))
+        ));
         $data = json_decode($output, true);
         $checks = is_array($data) ? ($data['checks'] ?? null) : null;
         $ok = is_array($checks) && ($data['read_only'] ?? null) === true
@@ -125,14 +162,17 @@ try {
             && !str_contains((string) $events, 'legacy-like-wildcard')
             && $tableCalls === ($throw ? [] : $tables)
             && ($throw || substr_count((string) $events, 'prepare-exact') === 1)
+            && ($throw || substr_count((string) $events, 'prepare-columns') === 1)
+            && $columnCalls === ($throw ? [] : ['redsys_notifications', 'redsys_callback_queue'])
             && ($checks['redsys_callback_queue'] ?? null) === (!$throw && $missing !== 'redsys_callback_queue')
-            && ($throw || ($checks['normalized_notification_columns'] ?? null) === true)
+            && ($throw || ($checks['normalized_notification_columns'] ?? null) === ($missingColumn !== 'PAYLOAD_HASH' && $missing !== 'redsys_notifications'))
+            && ($throw || ($checks['redsys_callback_queue_columns'] ?? null) === ($missingColumn !== 'LOCKED_BY' && $missing !== 'redsys_callback_queue'))
             && ($missing === '' || $throw || ($checks[$missing] ?? null) === false)
             && ($environment !== 'production' || ($checks['environment_safe_for_worker'] ?? null) === false)
             && (!$throw || ($data['errors']['database'] ?? null) === 'SIF_DATABASE_CONNECTIVITY_FAILED');
         $ok ? $passed++ : $failed++;
         echo json_encode(['case' => $label, 'result' => $ok ? 'PASS' : 'FAIL',
-            'exact_table_probes' => count($tableCalls), 'live_database' => false]), PHP_EOL;
+            'exact_table_probes' => count($tableCalls), 'column_probes' => count($columnCalls), 'live_database' => false]), PHP_EOL;
     }
 } finally {
     if (is_file($dir . '/probe')) { unlink($dir . '/probe'); }
