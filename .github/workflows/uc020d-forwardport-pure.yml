@@ -12,6 +12,14 @@ on:
       - 'web/inc/MeetingPromotionPreview.php'
       - 'web/ajax/enviarInscripcio.php'
       - 'web/ajax/obtenirCodisPromo.php'
+      - 'web/ajax/obtenirDadesPromo.php'
+      - 'web/inc/PersonalPromotionPreview.php'
+      - 'web/js1619773569/mostrarInscripcions.min.js'
+      - 'web/inc/CourseTemporal*'
+      - 'web/inc/CoursePromotionSequentialQuote.php'
+      - 'sif/src/Repository/LegacyCourseSnapshotRepository.php'
+      - 'sif/src/Repository/TemporalCourse*'
+      - 'sif/src/Service/TemporalCourse*'
       - 'web/templates/inscripcions/enviamentInscripcioCurt.php'
       - 'web/scripts/audit-course-promotion-claims.php'
       - 'web/tests/uc020d_*'
@@ -40,6 +48,13 @@ jobs:
           for file in \
             web/inc/CoursePromotionClaimFingerprint.php \
             web/inc/CourseRegistrationPriceGuard.php \
+            web/inc/PersonalPromotionPreview.php \
+            web/inc/CourseTemporalPromotionProof.php \
+            web/inc/CourseTemporalPromotionEnrollment.php \
+            web/inc/CourseTemporalStackedEvidence.php \
+            web/inc/CourseTemporalStackedSnapshotEnrollment.php \
+            web/inc/CourseTemporalStackedCheckoutPlan.php \
+            web/inc/CoursePromotionSequentialQuote.php \
             web/inc/CourseRegistrationPromotionGuard.php \
             web/inc/CourseRegistrationDevActivation.php \
             web/inc/CoursePromotionMailDescription.php \
@@ -49,6 +64,15 @@ jobs:
             web/ajax/obtenirCodisPromo.php \
             web/tests/uc020d_course_binding_pure_test.php \
             web/tests/uc020d_single_coupon_acum_pure_test.php \
+            web/tests/uc020d_personal_acum_preview_pure_test.php \
+            web/tests/uc020c_stacked_checkout_plan_pure_test.php \
+            sif/src/Repository/TemporalCourseSnapshotPolicy.php \
+            sif/src/Repository/TemporalCourseSnapshotReader.php \
+            sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php \
+            sif/src/Repository/TemporalCourseStackedSnapshotReader.php \
+            sif/src/Repository/LegacyCourseSnapshotRepository.php \
+            sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php \
+            sif/src/Service/LegacyCourseInvoicePayloadBuilder.php \
             web/tests/uc020d_pricing_rollback_pure_test.php \
             web/tests/uc020d_unique_promotion_note_pure_test.php \
             web/tests/uc020d_promotion_mail_description_pure_test.php \
@@ -68,6 +92,8 @@ jobs:
           php -n web/tests/uc117_meeting_promotion_preview_test.php
       - name: Static wiring and staged manifest checks
         run: |
+          node --check web/js1619773569/mostrarInscripcions.min.js
+          node web/tests/uc020d_stacked_browser_preview_contract_test.cjs
           node web/tests/uc020d_main_forwardport_contract_test.cjs
           node web/tests/uc020d_web_sif_fiscal_boundary_contract_test.cjs
           node web/tests/uc020d_stacked_integration_release_gate_test.cjs
