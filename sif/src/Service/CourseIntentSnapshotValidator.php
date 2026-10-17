@@ -185,7 +185,16 @@ final class CourseIntentSnapshotValidator
             : null;
 
         if ($contractCents !== null && array_key_exists('A_PAGAR', $inscription)) {
-            $enrollmentTotal = $this->moneyToCents((string) $inscription['A_PAGAR']);
+            // The legacy CURS entrypoint accepts ',' or '.' as the decimal
+            // separator. Normalize only the trusted enrollment price, never
+            // a browser-supplied or frozen contractual amount.
+            $legacyPrice = $inscription['A_PAGAR'];
+            if (!is_string($legacyPrice) && !is_int($legacyPrice)) {
+                throw SifException::validation('Invalid frozen course enrollment price type');
+            }
+            $enrollmentTotal = $this->moneyToCents(
+                str_replace(',', '.', trim((string) $legacyPrice))
+            );
             if ($enrollmentTotal !== $contractCents) {
                 throw SifException::conflict('Redsys course enrollment price differs from frozen contract');
             }
