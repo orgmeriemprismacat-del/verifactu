@@ -39,6 +39,18 @@ try {
 		echo 'Error: el tipus de descompte no es pot confirmar. Torna a calcular el preu.';
 		return;
 	}
+	// UC-020b DEV-only provisional admission is a SEPARATE no-checkout path.
+	// This is not the legacy enrollment flow: no IDPAG, recovery SMTP,
+	// payment link, course seat or fiscal record is created here. The feature
+	// remains disabled without an explicitly approved category/course policy.
+	if (in_array($submittedDiscountType, [5, 6, 7, 8], true)
+		&& getenv('SIF_ENV') === 'development'
+		&& getenv('WEB_DB_NAME') === 'web_dev'
+		&& getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1'
+		&& strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+		require __DIR__ . '/requestSensitiveDiscountPendingEnrollment.php';
+		return;
+	}
 	// UC-020b: documentary discounts lack the authorized UC-116 case
 	// bridge. Deny before opening WEB DB, reserving IDPAG or taking UC-107 lock.
 	require_once __DIR__ . '/../inc/UC020bSensitiveDiscountAdmission.php';
