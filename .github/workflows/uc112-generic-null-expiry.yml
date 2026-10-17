@@ -7,6 +7,7 @@ on:
       - 'sif/tests/run-uc112-generic-bank-identity-owner-no-db.php'
       - 'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php'
       - 'sif/tests/run-uc063-generic-identities-no-db.php'
+      - 'sif/tests/run-uc063-generic-create-pre-sql-no-db.php'
       - '.github/workflows/uc112-generic-null-expiry.yml'
   push:
     paths:
@@ -15,6 +16,7 @@ on:
       - 'sif/tests/run-uc112-generic-bank-identity-owner-no-db.php'
       - 'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php'
       - 'sif/tests/run-uc063-generic-identities-no-db.php'
+      - 'sif/tests/run-uc063-generic-create-pre-sql-no-db.php'
       - '.github/workflows/uc112-generic-null-expiry.yml'
 permissions:
   contents: read
@@ -39,9 +41,11 @@ jobs:
           php -l sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
           php -l sif/tests/run-uc112-generic-bank-custody-replay-no-db.php
           php -l sif/tests/run-uc063-generic-identities-no-db.php
+          php -l sif/tests/run-uc063-generic-create-pre-sql-no-db.php
       - name: Run original-class reflection regression
         run: |
           php sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
           php sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
           php sif/tests/run-uc112-generic-bank-custody-replay-no-db.php
           php sif/tests/run-uc063-generic-identities-no-db.php
+          php sif/tests/run-uc063-generic-create-pre-sql-no-db.php
