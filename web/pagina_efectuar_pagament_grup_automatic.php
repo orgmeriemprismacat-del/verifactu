@@ -418,28 +418,16 @@ if ($validatedGroupIntent !== null) {
       $miObj = new RedsysAPI;
 
       // Valores de entrada
-      $fuc="11250743";
-      $terminal="1";
-      if ($validatedPackCheckout !== null || $validatedGroupIntent !== null) {
-         $fuc = $packMerchantCode;
-         $terminal = $packTerminal;
-      }
+      // No legacy merchant defaults in the canonical PACK/GRUP SIF-only route.
+      $fuc = $packMerchantCode;
+      $terminal = $packTerminal;
       $moneda="978";
       $trans="0";
-      if ($validatedPackCheckout !== null) {
-         $order = (string) $packOrder;
-         $id = $order;
+      $order = $hasPackIntent ? (string) $packOrder : (string) $groupOrder;
+      if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1) {
+         http_response_code(409);
+         exit('Ordre SIF no disponible.');
       }
-      else if ($validatedGroupIntent !== null) {
-         $order = (string) $groupOrder;
-         $id = $order;
-      }
-      else {
-         $id = time();
-         $order = strval($id);
-      }
-
-      $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
       if ($validatedGroupIntent !== null) {
@@ -451,25 +439,14 @@ if ($validatedGroupIntent !== null) {
          $urlOK .= '?groupview=' . $groupReturnView;
          $urlKO .= '?groupview=' . $groupReturnView;
       }
-      if ($validatedPackCheckout === null) {
-
-
-      }
-
-      if ( $tipusInsc == 'G' ) {
-         if ($groupCutoverEnabled) {
-            if ($validatedGroupIntent === null || $groupCallbackUrl === null) {
-               http_response_code(409);
-               exit('Aquest pagament de grup no està disponible.');
-            }
-            $url = $groupCallbackUrl;
+      if ($hasGroupIntent) {
+         if (!$groupCutoverEnabled || !is_string($groupCallbackUrl) || $groupCallbackUrl === '') {
+            http_response_code(409);
+            exit('Aquest pagament de grup no està disponible.');
          }
-         else {
-            $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
-         }
-      }
-      if ( $tipusInsc == 'P' ) {
-         if ($validatedPackCheckout === null || $packCallbackUrl === null) {
+         $url = $groupCallbackUrl;
+      } else {
+         if (!is_string($packCallbackUrl) || $packCallbackUrl === '') {
             http_response_code(409);
             exit('Aquest pagament de pack no està disponible.');
          }
@@ -486,23 +463,16 @@ if ($validatedGroupIntent !== null) {
          throw new RuntimeException('REDSYS_CHECKOUT_AMOUNT_INVALID');
       }
 
-      $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
-         ? $packPaymentUrl
-         : $packPaymentUrl;
+      $redsysPaymentUrl = $packPaymentUrl;
 
       $name='Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
 
-      if ($validatedPackCheckout !== null) {
+      if ($hasPackIntent) {
          $producto = 'Pack P' . (string) $validatedPackCheckout['pack_id'];
          $redsysTitular = trim($nomTitularPag);
-      }
-      else if ($validatedGroupIntent !== null) {
+      } else {
          $producto = 'Grup ' . (int) $idPag;
          $redsysTitular = $nomTitularPag;
-      }
-      else {
-         $producto = $dniTitularPag." | ".stripslashes($titolPag);
-         $redsysTitular = $dniTitularPag;
       }
 
       // Se Rellenan los campos
