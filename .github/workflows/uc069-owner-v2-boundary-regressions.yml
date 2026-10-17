@@ -1,0 +1,56 @@
+name: UC-069 V2 owner contracts (no database)
+
+on:
+  pull_request:
+    paths:
+      - 'intranet/SifUc004IssueCommand.php'
+      - 'intranet/SifUc004IssueRequestValidator.php'
+      - 'intranet/SifUc004SessionContext.php'
+      - 'intranet/tests/test-uc069-v2-input-no-db.php'
+      - 'intranet/tests/test-uc069-signed-client-v1-no-db.php'
+      - 'intranet/tests/test-uc069-signed-client-v2-no-db.php'
+      - 'intranet/tests/test-uc069-session-principal-no-db.php'
+      - '.github/workflows/uc069-owner-v2-boundary-regressions.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'intranet/SifUc004IssueCommand.php'
+      - 'intranet/SifUc004IssueRequestValidator.php'
+      - 'intranet/SifUc004SessionContext.php'
+      - 'intranet/tests/test-uc069-v2-input-no-db.php'
+      - 'intranet/tests/test-uc069-signed-client-v1-no-db.php'
+      - 'intranet/tests/test-uc069-signed-client-v2-no-db.php'
+      - 'intranet/tests/test-uc069-session-principal-no-db.php'
+      - '.github/workflows/uc069-owner-v2-boundary-regressions.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  offline-v2-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: PHP 8.4 (no database)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint real owner code and pure regressions
+        run: |
+          php -n -l intranet/SifUc004IssueCommand.php
+          php -n -l intranet/SifUc004IssueRequestValidator.php
+          php -n -l intranet/SifUc004SessionContext.php
+          php -n -l intranet/tests/test-uc069-v2-input-no-db.php
+          php -n -l intranet/tests/test-uc069-signed-client-v1-no-db.php
+          php -n -l intranet/tests/test-uc069-signed-client-v2-no-db.php
+          php -n -l intranet/tests/test-uc069-session-principal-no-db.php
+      - name: Exercise V2 input, downgrade and session boundaries
+        run: |
+          php -n intranet/tests/test-uc069-v2-input-no-db.php
+          php -n intranet/tests/test-uc069-signed-client-v1-no-db.php
+          php -n intranet/tests/test-uc069-signed-client-v2-no-db.php
+          php -n intranet/tests/test-uc069-session-principal-no-db.php
