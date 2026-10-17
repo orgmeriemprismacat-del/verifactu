@@ -53,11 +53,11 @@
           "fnv1a32": "277406bc"
         }
       },
-      "pass": 19,
+      "pass": 21,
       "fail": 0,
       "exit_code": 0,
-      "stdout_sha256": "c80ffaa60b48ef16eec31b3cf01bb24e14b5fcff7d98fba09099a500bc0f3bc0",
-      "coverage": "Valid replay and 18 mutated operation/line amounts, tax, descriptions, snapshots and identity fixtures",
+      "stdout_sha256": "2a2b278ca44c0cac8e9eb354cf67535ed359214e966ed27eaf7d77ea61ec8a21",
+      "coverage": "Valid replay, two equivalent reordered JSON snapshots, and 18 mutated operation/line amounts, tax, descriptions, snapshots and identity fixtures",
       "limitations": "Executed exact methods in isolated class shell with fake line repository, not the full staging service"
     },
     "static_git_source": {
@@ -107,5 +107,15 @@
     "No MySQL8 real locking/transactions, Redsys bank/HTTP callback, fiscal worker, AEAT/PDF/SMTP, DEV/PRE/PROD or deployment was executed"
   ],
   "change_policy": "No merge, data writes, migration, real bank operation, FTP, flags or deploy",
-  "status": "Two scoped runtime fixes on open PR #1096; exact method-level PHP PASS; full integration, environment and capacity NOT VERIFIED"
+  "status": "Two scoped runtime fixes on open PR #1096; byte-identical private-method PHP 10108+21 PASS; full integration, environment and capacity NOT VERIFIED",
+  "static_schema_readonly": {
+    "checks": 10,
+    "pass": 10,
+    "fail": 0,
+    "migrations": {
+      "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql": "4a7c29a2e92c7869835d567dcbd971a07abfca8b"
+    },
+    "guarantees": "TAX_RATE is DECIMAL(5,2); QUANTITY, UNIT_PRICE, GROSS_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT, TAX_AMOUNT are DECIMAL(...,2), therefore exact 2-decimal moneyEquals is schema-compatible; commercial PRICE_SNAPSHOT_JSON, TAX_SNAPSHOT_JSON and line SNAPSHOT_JSON are JSON NOT NULL."
+  }
 }
