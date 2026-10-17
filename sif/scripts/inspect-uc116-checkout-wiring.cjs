@@ -9,6 +9,8 @@ const path = require('node:path');
 
 const FILES = Object.freeze({
   owner: 'sif/src/Service/RedsysCoursePaymentIntentService.php',
+  enrollment: 'sif/src/Service/DiscountEvidenceEnrollmentStager.php',
+  projection: 'sif/src/Service/DiscountEvidenceCommercialProjectionService.php',
   ap: 'sif/src/Service/PrismaStudentCourseCheckoutService.php',
   guard: 'sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php',
   reader: 'sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php',
@@ -25,6 +27,22 @@ function inspect(read) {
     if (typeof sources[role] !== 'string' || !sources[role].trim()) {
       findings.push('MISSING_' + role.toUpperCase() + ':' + filename);
     }
+  }
+  const enroll = sources.enrollment;
+  if (typeof enroll === 'string') {
+    const sifTxn = enroll.indexOf('$sif->beginTransaction();');
+    const earlyLock = enroll.indexOf('WHERE IDEMPOTENCY_KEY=? LIMIT 2 FOR UPDATE');
+    const webTxn = enroll.indexOf('$web->beginTransaction();');
+    if (sifTxn < 0 || earlyLock < sifTxn || webTxn < earlyLock) {
+      findings.push('UC116_ENROLLMENT_REVERSES_SIF_WEB_LOCK_ORDER');
+    }
+  }
+  const projector = sources.projection;
+  if (typeof projector === 'string'
+      && (projector.indexOf('$sif->beginTransaction();') < 0
+          || projector.indexOf('$web->beginTransaction();') <
+             projector.indexOf('$sif->beginTransaction();'))) {
+    findings.push('UC116_PROJECTOR_REVERSES_SIF_WEB_LOCK_ORDER');
   }
   const owner = sources.owner;
   if (typeof owner === 'string') {
