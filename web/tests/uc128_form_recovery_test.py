@@ -107,6 +107,22 @@ $request=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 $variant=$request['variant'];
 $billing=['name'=>'Empresa fiscal','nif'=>'B12345678','address'=>"Carrer d'Exemple 10",'cp'=>'08001','city'=>'Barcelona','province'=>'','country'=>'ES','email'=>'fiscal@example.invalid'];
 $course=['idpag'=>41,'enrollment_id'=>11,'payment_amount'=>'90.00','course_title'=>'Curs sintètic'];
+
+if($variant==='automatic' && ($request['denied'] ?? false)) {
+ $course['discount_status']=2;
+ $course['discount_type']=1;
+ $course['total_amount']='120.00';
+ $course['uc019_denied_offer']=[
+   'source'=>'WEB_DENIAL_PREVIEW_ONLY','target_type'=>1,
+   'request_id'=>(string)($request['offer_request_id'] ?? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+   'amount'=>'120.00',
+ ];
+}
+if($variant==='automatic' && ($request['denied_no_evidence'] ?? false)) {
+ $course['discount_status']=2;
+ $course['discount_type']=1;
+}
+
 $group=['amount'=>'90.00','billing'=>$billing,'group_scope'=>['idpag'=>41,'amount'=>'90.00','inscription_ids'=>[11,12]]];
 $pack=['idpag'=>41,'pack_id'=>7,'payment_amount'=>'90.00','snapshot'=>['pack'=>['ID_PACK'=>7],'billing'=>$billing,'items'=>[['inscription'=>['ID'=>11,'IDPAG'=>41]],['inscription'=>['ID'=>12,'IDPAG'=>41]]]]];
 $gift=['amount'=>'90.00','title'=>'Regal sintètic','billing'=>$billing,'gift_scope'=>['gift_id'=>9,'amount'=>'90.00','code_sha256'=>hash('sha256','SYNTHETIC')]];
@@ -127,8 +143,12 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
 '''
         (fixture / 'driver.php').write_text(driver)
 
-        def render(variant, post=None, session=''):
-            request = dict(variant=variant, session=session)
+        def render(variant, post=None, session='', denied=False,
+                   offer_request_id=None, denied_no_evidence=False):
+            request = dict(variant=variant, session=session, denied=denied,
+                           denied_no_evidence=denied_no_evidence)
+            if offer_request_id is not None:
+                request['offer_request_id'] = offer_request_id
             if post is not None:
                 request['post'] = post
             result = subprocess.run(['php', str(fixture / 'driver.php')],
@@ -302,7 +322,50 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             foreign_nif, foreign_payment = render(variant, abroad, fresh['session'])
             check(foreign_nif['status'] == 200 and len(foreign_payment.get(nonce_field, '')) == 64
                   and 'NIF espanyol' in foreign_nif['html'], f'{variant}: Spanish NIF abroad can confirm')
-    print(f'UC128 PHP template recovery: {assertions}/218 PASS (DB/readers doubled; no HTTP)')
+        # UC-019 already exists on main: retain its frozen denied-offer price
+        # consent while adding the UC-128 fiscal editor and 422 recovery.
+        denied_initial, denied_fields = render('automatic', denied=True)
+        check(denied_initial['status'] == 200
+              and denied_fields.get('uc019_accept_offer') == '1',
+              'course: declined USOC offer requires explicit price assent')
+        denied_post = dict(denied_fields,
+                           billing_name='Empresa fiscal',
+                           billing_nif='B12345678',
+                           billing_address="Carrer d'Exemple 10",
+                           billing_cp='08001', billing_city='Barcelona',
+                           billing_province='Barcelona', billing_country='ES',
+                           billing_email='fiscal@example.invalid')
+        denied_post.pop('uc019_accept_offer', None)
+        unaccepted, unaccepted_fields = render(
+            'automatic', denied_post, denied_initial['session'], denied=True)
+        check(unaccepted['status'] == 409
+              and not unaccepted_fields.get('billing_confirmation_nonce'),
+              'course: no fiscal nonce without denied-offer price consent')
+        invalid_acceptance = dict(denied_post, uc019_accept_offer='true')
+        bogus, bogus_fields = render(
+            'automatic', invalid_acceptance, denied_initial['session'], denied=True)
+        check(bogus['status'] == 409
+              and not bogus_fields.get('billing_confirmation_nonce'),
+              'course: noncanonical commercial consent cannot confirm')
+        denied_post['uc019_accept_offer'] = '1'
+        changed, changed_fields = render(
+            'automatic', denied_post, denied_initial['session'], denied=True,
+            offer_request_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
+        check(changed['status'] == 409
+              and not changed_fields.get('billing_confirmation_nonce'),
+              'course: changing approved offer REQUEST_ID invalidates the CSRF')
+        accepted, accepted_form = render(
+            'automatic', denied_post, denied_initial['session'], denied=True)
+        check(accepted['status'] == 200
+              and len(accepted_form.get('billing_confirmation_nonce', '')) == 64
+              and '120.00' in accepted['html'],
+              'course: stable explicitly accepted offer and fiscal recipient confirm')
+        absent, absent_form = render('automatic', denied_no_evidence=True)
+        check(absent['status'] == 409
+              and not absent_form.get('billing_confirmation_nonce'),
+              'course: denied status without approved WEB offer fails closed')
+
+    print(f'UC128 PHP template recovery: {assertions}/224 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
