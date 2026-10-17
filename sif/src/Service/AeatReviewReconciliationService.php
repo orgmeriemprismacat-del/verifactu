@@ -49,7 +49,7 @@ final class AeatReviewReconciliationService
             $item = $this->queue->reviewForUpdate($db, $queueId);
 
             $attempt = $db->prepare(
-                'SELECT UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE,
+                'SELECT ID, UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE,
                         RELEASE_ID, REQUEST_HASH, EVIDENCE_ID, EVIDENCE_RESPONSE_SHA256,
                         EVIDENCE_HTTP_STATUS, RESPONSE_JSON,
                         RESPONSE_CSV, RESPONSE_CODE, STATUS, ERROR_CODE, ERROR_DETAIL,
@@ -65,12 +65,7 @@ final class AeatReviewReconciliationService
                 throw SifException::notFound('AEAT submission attempt not found for review job');
             }
 
-            $latestAttemptNo = (int) $db->query(
-                'SELECT COALESCE(MAX(ATTEMPT_NO), 0) FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID = ' . (int) $queueId
-            )->fetchColumn();
-            if ((int) $row['ATTEMPT_NO'] !== $latestAttemptNo) {
-                throw SifException::conflict('Only the latest AEAT submission attempt can reconcile a review job');
-            }
+            AeatLatestSubmissionAttemptGuard::assertLatest($db, $queueId, $row);
 
             $remoteStatus = strtoupper((string) $row['STATUS']);
             if (!in_array($remoteStatus, ['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED'], true)) {
