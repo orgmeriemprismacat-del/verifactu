@@ -1,0 +1,74 @@
+{
+  "schema": "uc112_group_bank_evidence_before_reuse/v1",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 976,
+  "owner_branch": "integration/uc016-grup-unificat-20261016",
+  "baseline_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "decisions": [
+    "DEC-UC112-RENEWAL-2026-10-16-01",
+    "DEC-UC106-2026-10-16-01",
+    "DECISIONS-FRACCIONAMENT-2026-10-11"
+  ],
+  "source": {
+    "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+    "before_blob": "269d74d84c1905b0766147683b64d92aa5e35a76",
+    "after_blob": "74e7e2d9709b99be9e47fca4be9a15d8fdc29de1",
+    "commit": "3a434352334e30246a0f4c93bfd0dde51d2063d1",
+    "change": "Before returning a pending GROUP intent as idempotently reusable, read signed callback journal, legacy notifications, money transaction, external receipt claim and callback queue with locking current reads. Missing schema and any evidence block reuse; no payment/invoice writes."
+  },
+  "test": {
+    "path": "sif/tests/run-uc112-grup-bank-evidence-reuse-no-db.php",
+    "blob": "5e51086ff9c72294e85bab18e93d48dac69d6f20",
+    "created_commit": "8db91ac876283b573828391ac7ef93d18d1572c7",
+    "method_only_commit": "44efa40b3c077a273c3d09d952aa3be310d35ea3",
+    "php": "8.4.24 CLI",
+    "executed_method_only": {
+      "pass": 15,
+      "fail": 0,
+      "exit": 0,
+      "local_runner_byte_identical_to_git_blob": true,
+      "method": "actual source method extracted byte-for-byte from owner blob, inserted in partial class stub",
+      "scope": "synthetic PDO only; no MySQL, bank or full class bootstrap"
+    },
+    "source_wiring": {
+      "static_source_inspected": true,
+      "call_before_reuse": true,
+      "runtime_test_in_full_checkout": "NOT EXECUTED"
+    },
+    "lint": {
+      "test": "PASS",
+      "extracted_method_stub": "PASS",
+      "full_676_line_owner_class": "NOT EXECUTED"
+    },
+    "workflow": ".github/workflows/uc016-grup-integracio-pura.yml",
+    "full_checkout_expected": 16
+  },
+  "known_risks": [
+    "Lock acquisition order and read isolation with real signed ingress are not certified; two-session MySQL 8 test deferred.",
+    "Post-return bank authorization/callback can arrive; result is not bank verification and UI may not infer payment.",
+    "Server-side bank source verification is required before administrative retirement, even if no callback exists."
+  ],
+  "dependent_owner_pack": {
+    "pr": 856,
+    "source_blob": "032574ecf55c74b2710b76d1ba38ab136421bcb4",
+    "comment_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/856#issuecomment-6227652808",
+    "state": "similar gap documented in PACK existingIntentResult; no competing runtime patch"
+  },
+  "state": {
+    "documented": true,
+    "implemented_in_owner_branch": true,
+    "merged_main": false,
+    "mysql_tested": false,
+    "environment_verified": false,
+    "deployed": false
+  },
+  "operations": {
+    "merge": false,
+    "rebase": false,
+    "migration": false,
+    "flags": false,
+    "ftp": false,
+    "bank": false
+  }
+}
