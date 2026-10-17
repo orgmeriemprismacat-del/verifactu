@@ -108,6 +108,25 @@ $human = uc128SifWithBilling($input, ['name' => 'Associació Àgora', 'province'
 uc128SifCheck(CourseBillingConfirmationPolicy::normalize($human)['billing'] === $human['billing'],
     'Real accented names and fiscal province are preserved');
 
+// SIF must count the same Unicode code points as PAY/HTML/XML, even on php -n.
+$unicodeProvince = str_repeat('À', 100);
+$unicodeName = str_repeat('À', 150);
+uc128SifCheck(CourseBillingConfirmationPolicy::normalize(uc128SifWithBilling(
+    $input, ['province' => $unicodeProvince]))['billing']['province'] === $unicodeProvince,
+    '100 accented province characters survive signed boundary');
+uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(uc128SifWithBilling(
+    $input, ['province' => str_repeat('À', 101)])), '101 province codepoints fail');
+uc128SifCheck(CourseBillingConfirmationPolicy::normalize(uc128SifWithBilling(
+    $input, ['name' => $unicodeName]))['billing']['name'] === $unicodeName,
+    '150 accented recipient-name characters survive signed boundary');
+uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(uc128SifWithBilling(
+    $input, ['name' => str_repeat('À', 151)])), '151 recipient-name codepoints fail');
+uc128SifReject(static fn () => CourseBillingConfirmationPolicy::normalize(uc128SifWithBilling(
+    $input, ['name' => 'À'])), 'One multibyte recipient name is only one codepoint');
+uc128SifCheck(CourseBillingConfirmationPolicy::normalize(uc128SifWithBilling(
+    $input, ['name' => 'Àè']))['billing']['name'] === 'Àè',
+    'Two accented codepoints satisfy minimum');
+
 // UC-087 #942 currently gates foreign-document identification separately.
 // Do not equate optional foreign province with approval to charge a foreign recipient.
 // The foreign postal field rule remains part of a later, classified AEAT path.
@@ -137,4 +156,4 @@ uc128SifReject(static fn () => CourseBillingConfirmationPolicy::assertSameFrozen
     'declared_payer' => $confirmed['payer'],
 ], $confirmed), 'Changed frozen province cannot reuse intent');
 
-echo "UC128 SIF signed billing minimum: {$passed}/49 PASS\n";
+echo "UC128 SIF signed billing minimum: {$passed}/55 PASS\n";
