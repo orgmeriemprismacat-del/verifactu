@@ -76,7 +76,7 @@ try {
             || ($payment['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
             || ($payment['SOURCE_CHANNEL'] ?? null) !== 'INTRANET'
             || !in_array($payment['METODE'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
-            || ($payment['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT') {
+            || !in_array($payment['TIPUS_ASSIGNACIO'] ?? null, ['INVOICE_PAYMENT', 'INSTALLMENT_PAYMENT'], true)) {
             throw new RuntimeException('El rebut correspon a un altre circuit', 409);
         }
         ++$found;
