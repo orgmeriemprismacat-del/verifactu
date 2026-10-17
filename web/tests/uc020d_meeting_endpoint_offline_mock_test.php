@@ -54,7 +54,13 @@ try {
 final class ConnexioBBDDSTMT
 {
     public function connectarBD(): void { $GLOBALS['db_connects']++; }
-    public function desconectarBD(): void { $GLOBALS['db_disconnects']++; }
+    public function desconectarBD(): void
+    {
+        ++$GLOBALS['db_disconnects'];
+        if ($GLOBALS['scenario'] === 'disconnect_fail') {
+            throw new RuntimeException('SIMULATED_DISCONNECT_FAILURE');
+        }
+    }
     public function prepare(string $sql): FakeMeetingStatement|false
     {
         if ($GLOBALS['scenario'] === 'prepare_fail') return false;
@@ -93,7 +99,14 @@ final class FakeMeetingStatement
         [$this->code, $this->scope, $this->starts] = $rows[$this->index++];
         return true;
     }
-    public function close(): bool { return true; }
+    public function close(): bool
+    {
+        ++$GLOBALS['db_stmt_closes'];
+        if ($GLOBALS['scenario'] === 'close_fail') {
+            throw new RuntimeException('SIMULATED_STATEMENT_CLOSE_FAILURE');
+        }
+        return true;
+    }
 }
 SOURCE;
     file_put_contents($fixture . '/web/ConnexioBBDD_PreparedStatment.php', $fakeDb);
@@ -105,6 +118,7 @@ $scenario = $argv[1] ?? 'valid';
 $GLOBALS['scenario'] = $scenario;
 $GLOBALS['db_connects'] = 0;
 $GLOBALS['db_disconnects'] = 0;
+$GLOBALS['db_stmt_closes'] = 0;
 $GLOBALS['bound'] = null;
 $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
 $old = $now->modify('-1 day')->format('Y-m-d H:i:s');
@@ -134,6 +148,9 @@ echo json_encode([
     'status' => $status === false ? 200 : $status,
     'bound' => $GLOBALS['bound'],
     'connects' => $GLOBALS['db_connects'],
+    'disconnects' => $GLOBALS['db_disconnects'],
+    'stmt_closes' => $GLOBALS['db_stmt_closes'],
+    'db_included' => class_exists('ConnexioBBDDSTMT', false),
 ], JSON_THROW_ON_ERROR);
 SOURCE;
     file_put_contents($fixture . '/run.php', $runner);
@@ -150,6 +167,8 @@ SOURCE;
         'execute_fail' => [500, ''],
         'result_fail' => [500, ''],
         'fetch_fail' => [500, ''],
+        'close_fail' => [500, ''],
+        'disconnect_fail' => [500, ''],
     ];
     foreach ($cases as $scenario => [$expectedStatus, $expectedOutput]) {
         $pipes = [];
@@ -167,6 +186,13 @@ SOURCE;
         $result = json_decode((string) $stdout, true, 512, JSON_THROW_ON_ERROR);
         $check($result['status'] === $expectedStatus, $scenario . ' status');
         $check($result['output'] === $expectedOutput, $scenario . ' output');
+        $hasDb = $scenario !== 'invalid_input';
+        $hasStmt = $hasDb && $scenario !== 'prepare_fail';
+        // Errors still release the real statement/connection wrapper,
+        // even after a partial fetch. Invalid input has no includes.
+        $check($result['db_included'] === $hasDb, $scenario . ' lazy DB include');
+        $check($result['disconnects'] === (int) $hasDb, $scenario . ' DB cleanup');
+        $check($result['stmt_closes'] === (int) $hasStmt, $scenario . ' statement cleanup');
         if ($scenario === 'invalid_input') {
             $check($result['connects'] === 0, 'invalid course rejects before connection');
         } else {
