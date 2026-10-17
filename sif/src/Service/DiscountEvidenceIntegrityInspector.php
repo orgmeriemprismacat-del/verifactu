@@ -64,6 +64,7 @@ final class DiscountEvidenceIntegrityInspector
         }
         $active = 0;
         $evidenceIds = [];
+        $deletedEvidence = [];
         foreach ($evidence as $proof) {
             $id = (string) ($proof['UUID_EVIDENCE'] ?? '');
             $status = (string) ($proof['STORAGE_STATUS'] ?? '');
@@ -78,6 +79,12 @@ final class DiscountEvidenceIntegrityInspector
             if ($status === 'DELETED') {
                 if (empty($deleted) || !preg_match('/^[a-f0-9]{64}$/D', (string) ($proof['DELETION_PROOF_HASH'] ?? ''))) {
                     $blockers[] = 'DELETION_TOMBSTONE_INVALID';
+                }
+                if ($id !== '') {
+                    $deletedEvidence[$id] = [
+                        'deleted_at' => $deleted,
+                        'proof_hash' => (string) ($proof['DELETION_PROOF_HASH'] ?? ''),
+                    ];
                 }
                 continue;
             }
@@ -138,6 +145,7 @@ final class DiscountEvidenceIntegrityInspector
             $followUp[] = 'PENDING_WITHOUT_EVIDENCE';
         }
         $reviews = 0;
+        $erasures = [];
         foreach ($work as $job) {
             $kind = (string) ($job['WORK_KIND'] ?? '');
             $jobEvidenceId = (string) ($job['UUID_EVIDENCE'] ?? '');
@@ -154,6 +162,9 @@ final class DiscountEvidenceIntegrityInspector
                     $followUp[] = 'COMMERCIAL_PROJECTION_PENDING';
                 }
             } elseif ($kind === 'ERASURE') {
+                if ($jobEvidenceId !== '') {
+                    $erasures[$jobEvidenceId][] = $job;
+                }
                 if ((string) ($job['STATUS'] ?? '') === 'PREPARED') {
                     $followUp[] = 'ERASURE_JOURNAL_RECOVERY';
                 } elseif ((string) ($job['STATUS'] ?? '') === 'DONE') {
@@ -171,6 +182,36 @@ final class DiscountEvidenceIntegrityInspector
                 }
             } else {
                 $blockers[] = 'WORK_KIND_UNRECOGNIZED';
+            }
+        }
+        foreach ($deletedEvidence as $proofId => $deletedRow) {
+            $jobs = $erasures[$proofId] ?? [];
+            if (count($jobs) !== 1) {
+                $blockers[] = 'ERASURE_JOURNAL_MISSING_OR_AMBIGUOUS';
+                continue;
+            }
+            $job = $jobs[0];
+            $request = 'uc116-erase:' . $proofId;
+            $bindingHash = (string) ($job['PAYLOAD_HASH'] ?? '');
+            $completedAt = (string) ($job['COMPLETED_AT'] ?? '');
+            $deletedAt = (string) ($deletedRow['deleted_at'] ?? '');
+            if (($job['STATUS'] ?? null) !== 'DONE'
+                || (string) ($job['REQUEST_ID'] ?? '') !== $request
+                || (string) ($job['UUID_VALIDATION'] ?? '') !== $validationId
+                || (string) ($job['UUID_EVIDENCE'] ?? '') !== $proofId
+                || !preg_match('/^[a-f0-9]{64}$/D', $bindingHash)
+                || $completedAt === '' || $deletedAt === ''
+                || $completedAt !== $deletedAt) {
+                $blockers[] = 'ERASURE_JOURNAL_BINDING_INVALID';
+                continue;
+            }
+            $expected = hash('sha256', json_encode([
+                'request' => $request,
+                'binding_hash' => $bindingHash,
+                'absent_at' => $deletedAt,
+            ], JSON_THROW_ON_ERROR));
+            if (!hash_equals($expected, (string) ($deletedRow['proof_hash'] ?? ''))) {
+                $blockers[] = 'ERASURE_JOURNAL_PROOF_MISMATCH';
             }
         }
         if ($reviews > 1) {
