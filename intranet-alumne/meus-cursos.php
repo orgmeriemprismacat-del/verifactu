@@ -8,8 +8,15 @@ header('X-Content-Type-Options: nosniff');
 $uc106ShellEnv = getenv('SIF_ENV');
 $configOk = false;
 if (in_array($uc106ShellEnv, ['development', 'test', 'preproduction'], true)) {
-    require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';
-    $configOk = Uc106StudentShellAuth::authenticated();
+    // The standalone course shell is read-only. A POST/PUT must not bootstrap
+    // Moodle or fall through to the historical serialized-session handler.
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+        http_response_code(405);
+        header('Allow: GET');
+    } else {
+        require_once __DIR__ . '/inc/Uc106StudentShellAuth.php';
+        $configOk = Uc106StudentShellAuth::authenticated();
+    }
 } elseif ($uc106ShellEnv === 'production' || $uc106ShellEnv === false || $uc106ShellEnv === '') {
     require __DIR__ . '/../config.php';
 
