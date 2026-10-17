@@ -15,7 +15,9 @@ final class FakeSifPdo extends \PDO {
         $key='legacy-dni-sha256:'.hash('sha256','AB123456');
         $this->state=['rows'=>[ ['VALIDATION_STATUS'=>'REJECTED','SUBJECT_PARTY_KEY'=>$key,
             'DISCOUNT_TYPE'=>'5','RULE_SNAPSHOT_JSON'=>json_encode(['idpag'=>710,'document_only'=>true]),
-            'VALIDATED_AT'=>'2026-10-16 15:00:00','VALIDATED_BY'=>'secretary','STORAGE_STATUS'=>'READY','SOURCE_TYPE'=>'UC116_DOC','SOURCE_ID'=>'42','CLASSIFICATION'=>'NON_BILLABLE',
+            'VALIDATED_AT'=>'2026-10-16 15:00:00','VALIDATED_BY'=>'secretary',
+            'STORAGE_STATUS'=>'READY','CONTENT_HASH'=>str_repeat('a',64),
+            'DELETED_AT'=>null,'DELETION_PROOF_HASH'=>null,'SOURCE_TYPE'=>'UC116_DOC','SOURCE_ID'=>'42','CLASSIFICATION'=>'NON_BILLABLE',
             'UUID_INTENT'=>null,'UUID_FACTURA'=>null,'WORK_STATUS'=>'AWAITING_RECONFIRMATION',
             'WORK_REQUEST'=>'UC116:review:abcdef','PARTY_KEY'=>$key] ], 'effects'=>false];
     }
@@ -59,6 +61,30 @@ foreach([
     deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'reject '.$key);
     ok($d->rollbacks===1,'rollback '.$key);
 }
+// Ready and physically erased evidence have different integrity requirements.
+foreach ([
+    ['STORAGE_STATUS','DELETED'], // Deleted without tombstone is not valid.
+    ['CONTENT_HASH','tampered'],
+    ['DELETED_AT','2026-10-16 15:01:00'], // READY cannot be already deleted.
+    ['DELETION_PROOF_HASH',str_repeat('b',64)], // READY cannot carry deletion proof.
+] as [$field,$value]) {
+    $d=new FakeSifPdo();$d->state['rows'][0][$field]=$value;
+    deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'custody inconsistency '.$field);
+    ok($d->rollbacks===1,'custody rollback '.$field);
+}
+$d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
+$d->state['rows'][0]['DELETED_AT']='2027-01-16 15:01:00';
+$d->state['rows'][0]['DELETION_PROOF_HASH']=str_repeat('b',64);
+ok($srv->check($d,42,710,$id,$request,$party)['eligible']===true,
+    'deleted evidence with verified tombstone retains reviewed denial');
+$d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
+$d->state['rows'][0]['DELETED_AT']='2027-01-16 15:01:00';
+$d->state['rows'][0]['DELETION_PROOF_HASH']='invalid';
+deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'invalid deletion proof hash');
+$d=new FakeSifPdo();$d->state['rows'][0]['STORAGE_STATUS']='DELETED';
+$d->state['rows'][0]['DELETED_AT']=null;
+$d->state['rows'][0]['DELETION_PROOF_HASH']=str_repeat('b',64);
+deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'missing deletion timestamp');
 $d=new FakeSifPdo();$d->state['effects']=true;
 deny(fn()=>$srv->check($d,42,710,$id,$request,$party),'refuse economic effects');
 foreach(['bad','00000000-0000-0000-0000-000000000000'] as $invalid){
