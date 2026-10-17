@@ -120,52 +120,102 @@ El mutex acadèmic i la comprovació de replay són anteriors a la validació de
 sequenceDiagram
   autonumber
   actor B as Comprador
-  participant UI as JS i preview WEB
+  participant UI as JS WEB
   participant E as enviarInscripcio.php
+  participant U as UC107 mutex/rebut i UC106 journal
   participant P as CourseRegistrationPriceGuard
   participant G as CourseRegistrationPromotionGuard
-  participant U as UC106/UC107
   participant DB as MySQL WEB
-  B->>UI: Codi UNIQUE; validar document/curs i preu mostrat
-  opt ACUM0 substitueix temporal previ
+  participant Mail as SMTP recuperació
+  B->>UI: Introduir UNIQUE i veure preu provisional
+  opt ACUM0 substitueix temporal
     UI-->>B: Advertiment 80 a 90; TIPUS_DESC=0
   end
-  B->>E: POST confirmat amb preu visible
-  E->>U: mutex i comprovació de replay
-  E->>P: validate
-  P->>DB: SELECT preu, descomptes, curs
-  P->>G: validate, fromUnique
-  G->>DB: SELECT promocions amb vigència SQL
-  G-->>P: Preu i fingerprint (no claim)
-  P-->>E: Prova comercial i import servidor
-  alt Canvi d'import o condició
-    E-->>B: 409 reconfirmar
-  else Preflight vàlid
-    E->>U: IDPAG i gestió de recuperació prèvia
-    E->>DB: BEGIN
-    E->>G: assertCourseTariffBinding
-    G->>DB: curs FOR SHARE
-    E->>G: claimUnique
-    G->>DB: preu FOR SHARE; promocions FOR UPDATE
-    G->>G: Verificar titular i fingerprint ja llegit, ACUM i temps
-    G->>DB: UPDATE promocions SET USED=1 WHERE USED=0 AND ACUM=?
-    alt CAS perdut o regla alterada
-      G-->>E: COURSE_PROMOTION_CHANGED_RECONFIRM
-      E->>DB: ROLLBACK
-      E->>U: release/review
-      E-->>B: No matrícula nova; reconfirmar
-    else Claim 1 fila
-      E->>DB: INSERT inscripcions i A_PAGAR
-      E->>G: insertPriceSnapshot
-      G->>DB: INSERT course_enrollment_pricing_snapshot
-      E->>U: receipt.complete
-      E->>DB: COMMIT
-      E-->>B: Matrícula amb prova immutable
+  B->>E: POST amb import i tipus confirmats
+  E->>E: Comprovar same-origin, format i exclusió UNIQUE+MEETING
+  E->>U: acquire + receipt.begin amb payload i capacitat
+  alt Replay COMMITTED equivalent
+    U-->>E: Token anterior
+    E-->>B: Comprovant original, sense cap altre consum
+  else Alta nova
+    E->>P: validate (preu, curs, document, descomptes)
+    P->>G: validate -> fromUnique
+    G->>DB: SELECT promocions, USED, abast, vigència SQL
+    G-->>P: Import/row_fingerprint sense claim
+    alt Preu o schema no qualificats
+      P-->>E: Reconfirmació o indisponibilitat
+      E->>U: release
+      E-->>B: 409 / 503, sense matrícula
+    else Preflight correcte
+      E->>U: start + journal; reservar IDPAG
+      E->>Mail: Correus previs de recuperació
+      Note over E,Mail: SMTP i reserva IDPAG fora del ROLLBACK acadèmic
+      E->>DB: BEGIN
+      E->>G: assertCourseTariffBinding
+      G->>DB: curs FOR SHARE
+      E->>G: claimUnique
+      G->>DB: preu FOR SHARE; promocions FOR UPDATE
+      G->>G: Fingerprint, import, USED, ACUM i vigència
+      G->>DB: UPDATE USED=1 WHERE USED=0 AND ACUM=? (1 fila)
+      alt CAS perdut o regla alterada
+        E->>DB: ROLLBACK
+        E->>U: release / review
+        E-->>B: No afirmar èxit; recuperar intent si cal
+      else Claim correcte
+        E->>DB: INSERT inscripcions
+        E->>G: insertPriceSnapshot
+        G->>DB: INSERT course_enrollment_pricing_snapshot
+        E->>U: receipt.complete
+        E->>DB: COMMIT
+        E-->>B: Matrícula i prova immutable, banc encara pendent
+      end
     end
   end
 ~~~
 
-Un `ACUM1` sense cap reducció anterior recorre també el camí d'un cupó sol. `USED=1` es conserva si després el banc retorna KO sobre una matrícula que ja ha fet COMMIT; no es fa un segon `UPDATE USED=0`.
+Un UNIQUE `ACUM=1` sense cap descompte temporal segueix el camí del snapshot **únic**. Per `ACUM=0` el temporal mostrat anteriorment és descartat, i no s'escriu una prova fictícia d'aquella reducció. Els correus previs de recuperació no es desfan amb un ROLLBACK. **UC107 adquireix el mutex abans de PriceGuard**, però crea el registre durador d'intent després dels guards comercials.
+
+### 3.1. Seqüència MEETING — reutilitzable, sense consumir USED
+
+~~~mermaid
+sequenceDiagram
+  autonumber
+  actor B as Comprador
+  participant UI as mostrarInscripcions.min.js
+  participant Preview as obtenirCodisPromo.php
+  participant E as enviarInscripcio.php
+  participant U as UC107 / UC106
+  participant P as PriceGuard / PromotionGuard
+  participant DB as MySQL WEB
+  B->>UI: Seleccionar CURS i codi de trobada
+  UI->>Preview: GET ?codi=CURS
+  Preview->>DB: SELECT trobades, vigència Madrid
+  Preview-->>UI: Codis públics elegibles, sense claim
+  B->>E: POST promocioATrobadaplicada i preu
+  E->>U: acquire + receipt.begin; comprovar replay
+  E->>P: validate, fromMeeting (sense combinar amb temporal)
+  P->>DB: SELECT trobades, CURS, edició, període
+  alt Fora d'abast / caducat / combinació prohibida
+    E-->>B: 409 i alliberar mutex
+  else Preflight autoritzat
+    E->>U: start, IDPAG, correus previs
+    E->>DB: BEGIN
+    E->>P: assertCourseTariffBinding
+    P->>DB: curs FOR SHARE
+    E->>P: claimUnique(MEETING) és no-op
+    E->>DB: INSERT inscripcions
+    E->>P: insertPriceSnapshot
+    P->>DB: preu FOR SHARE i trobades FOR SHARE
+    P->>P: Comparar fingerprint i vigència
+    P->>DB: INSERT course_enrollment_pricing_snapshot
+    E->>U: receipt.complete
+    E->>DB: COMMIT
+    E-->>B: Matrícula amb prova MEETING, sense fer USED=1
+  end
+~~~
+
+Aquesta variant **no** fa `UPDATE promocions.USED`, **no** acumula amb un temporal en el mateix checkout i rellegeix la fila activa sota lock abans de persistir el snapshot. El `trobades.DATA_INICI` històric és un `DATETIME` de calendari `Europe/Madrid`, no el `TIMESTAMP` de `promocions`; les dues polítiques horàries no són intercanviables.
+
 
 ## 4. Seqüència CURS — temporal UC-020c + UNIQUE ACUM1
 
