@@ -163,6 +163,9 @@ small{color:#555}
       let reply;
       try{reply=await res.json();}catch(_){throw new Error('La resposta de SIF no és verificable.');}
       if(!res.ok||reply.ok!==true||!reply.result||reply.result.status!=='PENDING'
+         ||typeof reply.result.uuid_validation!=='string'
+         ||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(reply.result.uuid_validation)
+         ||typeof reply.result.idempotency_reused!=='boolean'
          ||reply.result.payment_enabled!==false||reply.result.commercial_applied!==false) {
         throw new Error(res.status===409?'Conflicte de sol·licitud: revisa l’operació al SIF.':'No s’ha autoritzat la creació de l’expedient.');
       }
