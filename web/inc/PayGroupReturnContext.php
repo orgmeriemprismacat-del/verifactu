@@ -68,8 +68,7 @@ final class PayGroupReturnContext
                 // Reusing DS_ORDER for another UUID or fiscal scope is an
                 // identity contradiction, not a safe second browser attempt.
                 if (($entry['ds_order'] ?? null) === $order
-                    && ($entry['idpag'] ?? null) === $idpag
-                    && (($entry['uuid_intent'] ?? null) !== strtolower($intentUuid)
+                    && (($entry['idpag'] ?? null) !== $idpag
                         || ($entry['source_id'] ?? null) !== $intent['source_id']
                         || ($entry['origin'] ?? null) !== PrismaPayUrls::base())) {
                     throw new RuntimeException('GROUP_RETURN_ATTEMPT_CONFLICT', 409);
@@ -124,7 +123,12 @@ final class PayGroupReturnContext
             // authorize a fresh status lookup for a different bank attempt.
             || !is_string($entry['uuid_intent'] ?? null)
             || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $entry['uuid_intent']) !== 1
-            || ($entry['source_id'] ?? null) === null) {
+            || !is_string($entry['source_id'] ?? null)
+            || preg_match(
+                '/^IDPAG:' . preg_quote((string) $entry['idpag'], '/')
+                    . '\\|PAID_BEFORE:(?:0|[1-9][0-9]{0,12})$/D',
+                $entry['source_id']
+            ) !== 1) {
             throw new RuntimeException('GROUP_RETURN_CONTEXT_UNAVAILABLE', 410);
         }
         // Remains private to PAY: the opaque browser URL contains no UUID.
