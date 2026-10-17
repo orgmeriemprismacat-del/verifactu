@@ -989,3 +989,28 @@ El resultat continua limitat als noms i motors de taula,
 sense cap registre d'alumnes, IDPAG ni bearer. Continua
 havent-hi **11 consultes SELECT**, preparades però no
 executades, i no substitueixen el preflight CLI d'InnoDB.
+
+## Tall de codi i evidència de l'allocator/preflight WEB — 17/10/2026
+
+**Codi revisat:** `001faa2ab740355ea1ddf6a2021d8f50d95ca5b1`.
+**150/150 comprovacions estructurals PASS; 0 FAIL**, amb
+SHA exactes dels 12 fitxers font crítics en
+`2026-10-17-rebut-identitat-revisio-estatica.json`.
+La revisió cobreix la nova protecció d'`idpag_sequence`
+abans de `STARTED`, l'script CLI de només lectura,
+les claus úniques de journals i reemissions,
+11 SELECT diagnòstics i l'ordre dels cinc escriptors.
+Els recomptes anteriors 93/125/72 són altres fotografies
+**SUPERADES PARCIALMENT PER** aquest tall; no es poden
+sumar ni presentar com a proves PHP/MySQL de concurrència.
+
+**Implementació:** PR draft #1056, 15 fitxers UC107.
+**Provat nativament:** NO EXECUTAT.
+**Verificat en hosting:** NO VERIFICAT.
+**Desplegat/migrat/activat:** NO.
+**Tests UC107-FIN-01..17:** PENDENTS AL FINAL.
+
+L'esquema antic de bootstrap WEB es conserva MyISAM i
+`schema-next` el descriu InnoDB; l'estat real del
+hosting no s'ha consultat. Cap migració automàtica,
+cap credencial ni flag modificada en aquest lot.
