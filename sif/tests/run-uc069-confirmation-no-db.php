@@ -55,6 +55,21 @@ $mustDeny = static function (callable $case, int $status): void {
     throw new RuntimeException("Expected SIF denial {$status}");
 };
 
+$check('Fiscal confirmation actor rejects malformed Unicode and hidden formatting', static function () use ($prepared, $hash, $actor, $mustDeny): void {
+    foreach (["operator\u{200B}test", "operator\u{202E}test", "operator\u{FEFF}test", "operator\xFF"] as $invalid) {
+        $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $prepared, $hash, $invalid, $actor
+        ), 403);
+    }
+    foreach (["FACT\u{200B}URACIO", "FACT\u{202E}URACIO", "FACT\xFF"] as $invalidRole) {
+        $bad = $actor;
+        $bad['actor_role'] = $invalidRole;
+        $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+            $prepared, $hash, 'operador-test', $bad
+        ), 403);
+    }
+});
+
 $check('versioned snapshot from authenticated actor', static function () use ($prepared, $hash, $actor): void {
     $receipt = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
         $prepared, $hash, 'operador-test', $actor
@@ -284,4 +299,4 @@ $check('no audit or version for unidentified invoice', static function () use ($
 });
 
 printf("UC-069 no-db: %d PASS / %d FAIL\n", $passed, $failed);
-exit($failed === 0 && $passed === 20 ? 0 : 1);
+exit($failed === 0 && $passed === 21 ? 0 : 1);
