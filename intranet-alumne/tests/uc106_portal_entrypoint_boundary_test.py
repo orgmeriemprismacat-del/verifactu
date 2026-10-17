@@ -64,6 +64,7 @@ final class PrismaPayUrls {
 }
 """, encoding="utf8")
     (private / "inc/ExistingCoursePaymentAccess.php").write_text("""<?php
+require_once __DIR__ . '/PrismaPayUrls.php';
 final class FixtureWebDatabase { public function close(): void {} }
 final class ExistingCoursePaymentAccess {
     public static function connect(): FixtureWebDatabase { return new FixtureWebDatabase(); }
@@ -174,8 +175,7 @@ require (string)getenv('FIXTURE_SCRIPT');
             session.write_bytes(original)
 
     alias = sandbox / "external-public-symlink"
-    if not alias.symlink_to(portal, target_is_directory=True):
-        pass
+    alias.symlink_to(portal, target_is_directory=True)
     for kind in targets:
         for bad in (str(portal), str(alias), str(sandbox / "missing")):
             status, has_session, has_private, body = run(
