@@ -55,11 +55,12 @@ La numeració P-CUR-07 és una **descomposició documental** del postcommit, no 
 - **No-èxit:** denegació, intenció caducada/revocada, inconsistència, late callback, retry o incidència **no** produeixen un segon `CHARGE`; l'estat de retorn no pot fingir `CONFIRMED`.
 - **Repetició:** mateix `DS_ORDER` no crea altres factures/pagaments ni notificacions duplicades; ordres diferents autoritzades per la mateixa inscripció poden liquidar fraccions diferents.
 
-**Acceptació postdesplegament pendent:** PHP/Node i proves segures; MySQL aïllat per ingressos/factures múltiples, saldo, callback/replay/fencing i concurrència; navegació i Redsys sandbox; SMS/correu QA quan sigui aplicable; PDF/QR, AEAT i evidència fiscal; migracions versionades aplicades i auditades; flags/cron/cutover, FTP i entorn DEV/PRE. **Cap d'aquestes proves no s'ha executat en aquesta revisió documental.**
+**Acceptació postdesplegament pendent:** PHP/Node i proves segures; MySQL aïllat per ingressos/factures múltiples, saldo, callback/replay/fencing i concurrència; navegació i Redsys sandbox; correu QA quan sigui aplicable; PDF/QR, AEAT i evidència fiscal; migracions versionades aplicades i auditades; flags/cron/cutover, FTP i entorn DEV/PRE. **Cap d'aquestes proves no s'ha executat en aquesta revisió documental.**
 
 ## 6. Traçabilitat i documents
 
 - [UML vigent per casos d'ús, classes, seqüències, activitats i estats](18-uml-vigent-2026-10-17.md).
+- [Activitats UML per superfície P-CUR-01/02/03a/03b/04/05/06/07](20-activitats-per-pagina-2026-10-17.md).
 - [Matriu d'evidència i cobertura documental](19-matriu-documental-i-proves-2026-10-17.md).
 - [Diagrames i inventari històrics (tall 09/10)](02-uml-actual-final.md) i [traçabilitat històrica](03-tracabilitat-proves-i-decisions.md), conservar per procedència, **no utilitzar els seus pendents com a main vigent**.
 - [Decisions de fraccionament](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md), [registre canònic](../../../00-control/01-governanca/registre-decisions.md), [contracte PAY](08-checkout-canonical-pay-sif-2026-10-12.md), [confirmació de facturació](09-confirmacio-facturacio-2026-10-12.md) i [E2E pendent](09-verificacio-e2e-checkout-pay-2026-10-12.md).
