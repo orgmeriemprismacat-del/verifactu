@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - 'sif/src/Service/PackReturnReceiptStatusPolicy.php'
+      - 'sif/src/Service/SharedReceiptCheckoutPayerResolver.php'
+      - 'sif/src/Service/SharedDeclaredPayerIdentityPolicy.php'
+      - 'sif/src/Service/PackBillingConfirmationPolicy.php'
+      - 'sif/src/Service/RedsysPackPaymentIntentService.php'
       - 'sif/src/Http/PayBrowserPrivacy.php'
       - 'sif/tests/run-uc015-pay-return-privacy-no-db.php'
       - 'sif/src/Service/RedsysPackPaymentStatusService.php'
@@ -45,6 +49,9 @@ jobs:
       - name: PHP syntax (no DB or SMTP)
         run: |
           php -l sif/src/Service/PackReturnReceiptStatusPolicy.php
+          php -l sif/src/Service/SharedReceiptCheckoutPayerResolver.php
+          php -l sif/src/Service/SharedDeclaredPayerIdentityPolicy.php
+          php -l sif/tests/run-uc015-pack-return-no-db.php
           php -l sif/src/Http/PayBrowserPrivacy.php
           php -l sif/tests/run-uc015-pay-return-privacy-no-db.php
           php -l sif/src/Service/RedsysPackPaymentStatusService.php

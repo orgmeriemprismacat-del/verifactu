@@ -98,5 +98,21 @@
     "multi-recipient executor and legal validation #856/#778/#679",
     "SIF manifest 3 PACK paths #976",
     "real environment schema and E2E evidence"
-  ]
+  ],
+  "workflow_coverage_update": {
+    "path": ".github/workflows/uc015-pack-verified-return.yml",
+    "blob": "522fd2a6819c3c74ef5ad35077dca3c417855e62",
+    "additional_trigger_files": [
+      "sif/src/Service/SharedReceiptCheckoutPayerResolver.php",
+      "sif/src/Service/SharedDeclaredPayerIdentityPolicy.php",
+      "sif/src/Service/PackBillingConfirmationPolicy.php",
+      "sif/src/Service/RedsysPackPaymentIntentService.php"
+    ],
+    "extra_lint": [
+      "SharedReceiptCheckoutPayerResolver.php",
+      "SharedDeclaredPayerIdentityPolicy.php",
+      "run-uc015-pack-return-no-db.php"
+    ],
+    "status": "VERSIONED_NOT_CI_EXECUTED"
+  }
 }

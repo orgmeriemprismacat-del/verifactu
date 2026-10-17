@@ -46,3 +46,9 @@ PHP **8.4.24**, Node **22.16.0**, subconjunt local de fonts del repositori amb P
 Bloquejos separats: executor fiscal N F1 / 1 CHARGE i validació multireceptor (#856/#778/#679), els tres components PACK absents de `sif/config/pay-domain-deployment.json` (front #976) i comprovació física de migracions i permisos del journal i propietat dels lots. No s'ha fet merge, FTP, DDL, activació de flags, cobraments ni desplegament.
 
 [Evidència de SHA i proves](../../05-proves-i-evidencies/UC-015/2026-10-17-pack-frozen-declared-payer-no-db.json).
+
+## Dependències a CI incorporades en aquesta continuació
+
+El workflow UC-015 `.github/workflows/uc015-pack-verified-return.yml` també queda actualitzat perquè els canvis del classificador compartit `SharedDeclaredPayerIdentityPolicy.php`, el verificador immutable `SharedReceiptCheckoutPayerResolver.php`, el productor `RedsysPackPaymentIntentService.php` o `PackBillingConfirmationPolicy.php` activin els tests del retorn PACK, a més de les modificacions de la pròpia política. El workflow fa lint de les dues classes reutilitzades i del runner de política, i executa els runners natius existents.
+
+**És un canvi de cobertura de CI, no un nou PASS:** la comprovació de l'estructura YAML és estàtica i no substitueix l'execució a GitHub Actions. El resultat actual pot continuar `failure` amb `runner_id=0` i `steps=[]`; cal acreditar un runner real abans d'acceptar el gate. El nou workflow queda en el mateix commit d'aquesta PR i no modifica els fronts compartits.
