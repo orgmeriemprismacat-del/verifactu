@@ -24,9 +24,19 @@ final class Uc106StudentShellAuth
             }
             $codeRoot = realpath($configured);
             $portalRoot = realpath(dirname(__DIR__));
-            if ($codeRoot === false || $portalRoot === false
+            // Moodle is often mounted below the host's DocumentRoot.
+            // Code in a sibling public folder is not private either.
+            $configuredPublicRoot = $_SERVER['DOCUMENT_ROOT'] ?? null;
+            $publicRoot = is_string($configuredPublicRoot) && $configuredPublicRoot !== ''
+                ? realpath($configuredPublicRoot) : false;
+            if (($configuredPublicRoot !== null && $configuredPublicRoot !== ''
+                    && $publicRoot === false)
+                || $codeRoot === false || $portalRoot === false
                 || $codeRoot === $portalRoot
-                || str_starts_with($codeRoot, $portalRoot . '/')) {
+                || str_starts_with($codeRoot, $portalRoot . '/')
+                || ($publicRoot !== false
+                    && ($codeRoot === $publicRoot
+                        || str_starts_with($codeRoot, rtrim($publicRoot, '/') . '/')))) {
                 throw new RuntimeException('UC106_SHELL_UNAVAILABLE', 503);
             }
             // Resolve the individual private PHP target, not just the root:
@@ -34,7 +44,10 @@ final class Uc106StudentShellAuth
             $payUrls = realpath($codeRoot . '/inc/PrismaPayUrls.php');
             if ($payUrls === false || !is_file($payUrls) || !is_readable($payUrls)
                 || $payUrls === $portalRoot
-                || str_starts_with($payUrls, $portalRoot . '/')) {
+                || str_starts_with($payUrls, $portalRoot . '/')
+                || ($publicRoot !== false
+                    && ($payUrls === $publicRoot
+                        || str_starts_with($payUrls, rtrim($publicRoot, '/') . '/')))) {
                 throw new RuntimeException('UC106_SHELL_UNAVAILABLE', 503);
             }
             require_once $payUrls;
