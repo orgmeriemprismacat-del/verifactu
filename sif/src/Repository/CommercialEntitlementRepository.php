@@ -112,7 +112,7 @@ final class CommercialEntitlementRepository
                AND HOLDER_PARTY_KEY = ?
                AND STATUS = ?
                AND CODE_HASH = ?
-               AND ENTITLEMENT_TYPE = 'GIFT'
+               AND ENTITLEMENT_TYPE = ?
                AND (EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())'
         );
         $statement->execute([
@@ -121,6 +121,7 @@ final class CommercialEntitlementRepository
             $expectedUnclaimed,
             $status,
             $canonicalCodeHash,
+            'GIFT',
         ]);
         if ($statement->rowCount() !== 1) {
             throw SifException::conflict('Gift holder changed concurrently');
