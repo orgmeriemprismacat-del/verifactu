@@ -34,7 +34,6 @@ const suites = [
     ['No frozen discount override', php, ['sif/tests/Offline/Uc020cTemporalOverrideGuardOfflineTest.php']],
     ['Final fiscal builder frozen snapshot guard', php, ['sif/tests/Offline/Uc020cTemporalInvoiceSnapshotGuardOfflineTest.php']],
     ['Strict PDO reader', php, ['sif/tests/Offline/Uc020cTemporalReaderOfflineTest.php']],
-    ['Strict SELECT-only dual PDO reader', php, ['sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php']],
     ['WEB-to-SIF PDO+invoice builder', php, ['sif/tests/Offline/Uc020cTemporalSnapshotWiringTest.php']],
     ['WEB enrollment transaction source contract', process.execPath, ['web/tests/uc020c_enrollment_contract_test.cjs']],
     ['Type 15 pending-owner safe boundary', process.execPath, ['web/tests/uc020c_type15_pending_boundary_test.cjs']],
@@ -59,7 +58,16 @@ for (const key of ['PATH','SYSTEMROOT','SystemRoot','WINDIR','COMSPEC','PATHEXT'
 env.SIF_ENV = 'development';
 
 const results = [];
+// A duplicated executable with a different label must not inflate the PASS
+// count or obscure missing coverage in the UC020c release preflight.
+const seenCommands = new Set();
 for (const [label, binary, args] of suites) {
+    const signature = JSON.stringify([binary, args]);
+    if (seenCommands.has(signature)) {
+        results.push({label, status: 'FAIL', reason: 'DUPLICATE_OFFLINE_EXECUTOR'});
+        continue;
+    }
+    seenCommands.add(signature);
     const file = path.join(root, args[args.length - 1]);
     if (!fs.existsSync(file)) {
         results.push({label, status: 'FAIL', reason: 'TEST_SOURCE_MISSING'});
