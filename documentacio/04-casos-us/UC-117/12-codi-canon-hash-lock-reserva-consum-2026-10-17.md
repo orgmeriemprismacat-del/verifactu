@@ -53,3 +53,9 @@ Les suites antigues del dossier 11 estan separades: 45/45 replay GIFT pur, 13/13
 - CI de GitHub no s'ha de marcar PASS sense passos executats. **NO GO de producció** independent de l'estat del codi.
 
 **Estat separat:** codi funcional del subcircuit GIFT **IMPLEMENTAT EN BRANCA**, dos tests nous **PROVATS offline (45/45)**, MySQL/hosting **NO VERIFICATS**, UC-117 global **PARCIAL**, cap merge, FTP, desplegament, migració, flags o dades reals.
+
+## Estat real del workflow al HEAD del 17/10
+
+Al HEAD `0490ab39189c69ba7b1784b506d7a3131d8f38a1`, el workflow específic de la UC-117 [run 38993524034](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38993524034) figura `completed/failure`. Tant el job PHP 8.4 (`117280859580`) com el job PHP 8.2 (`117280859665`) retornen **`steps=[]`**. Per tant la CI és **NO VERIFICABLE A NIVELL D'ASSERTS**: no se'n pot inferir ni un FAIL funcional del PHP ni un PASS d'execució. La suite local sí s'ha reexecutat després d'actualitzar el workflow: **19/19 + 26/26 = 45/45 PASS**, set lints PHP PASS i els tres blobs locals del repositori/tests concorden exactament amb GitHub. Cap connexió a BD.
+
+[Evidència JSON amb tots els resultats i límits](../../05-proves-i-evidencies/UC-117/2026-10-17-gift-native-cas-reserve-evidence.json).
