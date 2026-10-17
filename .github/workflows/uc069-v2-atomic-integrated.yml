@@ -9,6 +9,7 @@ on:
       - "sif/scripts/preflight-invoice-before-payment-from-legacy.php"
       - "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
       - "sif/tests/run-uc069-*.php"
+      - "sif/tests/run-uc087-owner-fallback-no-db.php"
       - "intranet/SifInternalApiClient.php"
       - "intranet/SifUc004*.php"
       - "intranet/tests/test-uc069*.php"
@@ -54,6 +55,7 @@ jobs:
             sif/tests/run-uc069-v1-proxy-to-sif-no-db.php \
             sif/src/Service/InvoiceBeforePaymentProvinceInput.php \
             sif/src/Service/InvoiceBeforePaymentRecipientInput.php \
+            sif/tests/run-uc087-owner-fallback-no-db.php \
             sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php \
             sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php \
             sif/src/Service/InvoiceBeforePaymentService.php \
@@ -102,6 +104,7 @@ jobs:
           php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php
           php -n sif/tests/run-uc069-v1-proxy-to-sif-no-db.php
           php sif/tests/run-uc069-evidence-schema-preflight-no-db.php
+          php -n sif/tests/run-uc087-owner-fallback-no-db.php
           php sif/tests/run-uc069-sapi-consent-no-db.php
           php sif/tests/run-uc069-issue-gate-no-db.php
           php sif/tests/run-uc069-confirmation-no-db.php
