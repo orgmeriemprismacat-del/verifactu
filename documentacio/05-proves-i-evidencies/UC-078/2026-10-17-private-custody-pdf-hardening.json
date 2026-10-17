@@ -1,0 +1,71 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-078",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc078-private-custody-boundary-20261015",
+  "baseline_main": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "branch_head_before_evidence": "7e875c5950641f83fb19da15151b3076100272c6",
+  "scope": "PDF immutable writer reuse, private-root boundary, PDF EOF validity on renderer and recovery",
+  "source_blobs": {
+    "src/Service/PrivateDocumentWriter.php": "7f5711613403ccf59fd8dc5d96f718bec554ec49",
+    "src/Service/VerifactuFiscalPdfRenderer.php": "540bee6465e1182a5864c5152ca5361bd672eb5a",
+    "src/Service/FiscalDocumentJobProcessor.php": "9092da23fe326c2b617ee11e9736799e6a4df0f8",
+    "tests/Integration/PrivateDocumentWriterTest.php": "6e6528db02cb9fab011b0893355ff7b2322cdb7b",
+    "tests/run-uc078-worker-root-boundary-pure.php": "7aa85d7f6de662d56a251f3701b4cd2f2d6d9af3",
+    "tests/run-uc078-render-custody-no-db.php": "1f4e521dcae76a690aaebb5b6dc1a7f5318b9ab0",
+    "tests/run-uc078-pdf-recovery-envelope-no-db.php": "dbb24d967dfbd689711bdaee6c6223f09f64a579",
+    ".github/workflows/uc078-pdf-custody.yml": "a0fb6214c7822764eca5e25de784fdd5daf44328"
+  },
+  "executed": [
+    {
+      "kind": "isolated PHP method reproduction",
+      "command": "php -l /tmp/uc078_method_verify.php && php /tmp/uc078_method_verify.php",
+      "php": "8.4.24",
+      "cases": 6,
+      "pass": 6,
+      "fail": 0,
+      "detail": "Exact verifiedRecoveredBytes method body from reviewed blob, minimal substitute class and SifException; correct PDF/EOF, trailing whitespace, missing header, missing/unfinished trailer and hash mismatch. Not a full repository runner."
+    },
+    {
+      "kind": "isolated root-boundary predicate",
+      "command": "php -l /tmp/uc078_roots.php && php /tmp/uc078_roots.php",
+      "php": "8.4.24",
+      "cases": 5,
+      "pass": 5,
+      "fail": 0,
+      "detail": "Exact path-containment predicate reimplemented in synthetic temporary filesystem; same, child, parent and disjoint sibling directories. Not full worker run."
+    }
+  ],
+  "static_checks": [
+    "PrivateDocumentWriter::existingResult delegates to readVerifiedIfExists, eliminating unaudited direct read",
+    "PrivateDocumentWriter rejects custody parent of HTTP public root",
+    "Both renderer and recovery processor use terminal %%EOF regex",
+    "New pure regression covers recovered bytes and corrupted final PDF",
+    "Workflow retains UC087 postal/ID tests and adds recovery contract",
+    "PAY manifest already includes writer, renderer, processor and worker (read-only)"
+  ],
+  "ci": {
+    "commit_checked": "7e875c5950641f83fb19da15151b3076100272c6",
+    "check_runs": 13,
+    "conclusion": "failure",
+    "uc078_job_id": 117341355139,
+    "uc078_steps": [],
+    "interpretation": "CI NOT ACCREDITED: no job steps available; failures are not proof PHP tests executed or failed"
+  },
+  "not_executed": [
+    "Full PHP source tree lint and no-DB regression suite at the published branch HEAD",
+    "MySQL processing/locks/retry/status transitions on exclusive test schema",
+    "HTTP/HMAC/ACL download with roles and revocation",
+    "Final optical PDF QR readback and actual archived bytes",
+    "SMTP, AEAT and real scheduler",
+    "Hosting/FTP, deployment, migration or production flags",
+    "Deferred crash test #696"
+  ],
+  "changes_to_other_fronts": false,
+  "no_merge": true,
+  "no_deploy": true,
+  "no_ftp": true,
+  "no_migration": true,
+  "no_flags": true,
+  "notes": "Prior 27 PASS results are recorded in separate 2026-10-17-offline-exact-php-results.json and are not attributed to this new HEAD."
+}
