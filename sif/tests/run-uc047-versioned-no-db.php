@@ -71,6 +71,55 @@ check($moving['revision'] === 2 && $moving['estat_cobrament'] === 'PAID', 'Postf
 check(count($movingWeb->history) === 4, 'Both observed versions have immutable history');
 echo "[PASS] state changed during WEB commit converges before success\n";
 
+// Commit WEB can race with an ownership/payment change on SIF. The postflight
+// must recheck scope before VERIFIED; WEB has already committed and is not rolled back.
+$scopeSif = new Uc047JournalPdo();
+$scopeWeb = new SummaryDb([11 => insc(), 12 => insc()]);
+$scopeWeb->afterCommit = static function () use ($scopeSif): void {
+    $scopeSif->sources = array_values(array_filter($scopeSif->sources,
+        static fn (array $source): bool => (string) $source['SOURCE_ID'] !== '12'));
+};
+conflict(fn () => $recovery->project($scopeSif, $scopeWeb, $rel, $uuid, 'A2026/7', 'PAID'),
+    'SIF relation removed during WEB commit cannot produce VERIFIED', 409);
+$scopeKey = array_key_first($scopeSif->projections);
+check($scopeSif->projections[$scopeKey]['STATUS'] === 'REVIEW_REQUIRED',
+    'Postcommit relation mismatch is durable REVIEW_REQUIRED');
+check(count($scopeWeb->history) === 2 && count($scopeWeb->states) === 2,
+    'WEB committed but is not mislabeled as a verified current SIF scope');
+
+$paymentScopeSif = new Uc047JournalPdo();
+$paymentScopeWeb = new SummaryDb([11 => insc(), 12 => insc()]);
+$paymentScopeWeb->afterCommit = static function () use ($paymentScopeSif): void {
+    $paymentScopeSif->confirmedPayment = false;
+};
+conflict(fn () => $recovery->project($paymentScopeSif, $paymentScopeWeb, $rel,
+    $uuid, 'A2026/7', 'PAID', '22222222-2222-4222-8222-222222222222'),
+    'SIF payment deallocation during WEB commit cannot produce VERIFIED', 409);
+$paymentScopeKey = array_key_first($paymentScopeSif->projections);
+check($paymentScopeSif->projections[$paymentScopeKey]['STATUS'] === 'REVIEW_REQUIRED',
+    'Lost initiating payment is durably marked for manual review');
+
+$postflightOutageSif = new Uc047JournalPdo();
+$postflightOutageWeb = new SummaryDb([11 => insc(), 12 => insc()]);
+$postflightOutageWeb->afterCommit = static function () use ($postflightOutageSif): void {
+    $postflightOutageSif->failQuery = 'SELECT SOURCE_TYPE';
+};
+conflict(fn () => $recovery->project($postflightOutageSif, $postflightOutageWeb,
+    $rel, $uuid, 'A2026/7', 'PAID'),
+    'SIF outage after WEB commit is retryable, not VERIFIED', 503);
+$outageKey = array_key_first($postflightOutageSif->projections);
+check($postflightOutageSif->projections[$outageKey]['STATUS'] === 'RETRY',
+    'Unknown postcommit source check is recorded as RETRY');
+$historyBeforeRecovery = count($postflightOutageWeb->history);
+$postflightOutageSif->failQuery = null;
+$outageRecovered = $recovery->recover($postflightOutageSif, $postflightOutageWeb, $outageKey);
+check($outageRecovered['status'] === 'VERIFIED'
+    && array_column($outageRecovered['relations'], 'result') === ['ALREADY_SYNCED', 'ALREADY_SYNCED'],
+    'Postflight outage can recover by verifying committed WEB state');
+check(count($postflightOutageWeb->history) === $historyBeforeRecovery,
+    'Recovered postflight outage does not duplicate immutable history');
+echo "[PASS] UC-047 source/payment postflight race and outage recovery\n";
+
 $churnSif = new Uc047JournalPdo(); $churnSif->invoice['ESTAT_COBRAMENT'] = 'PARTIAL';
 $churnWeb = new SummaryDb([11 => insc(), 12 => insc()]);
 $hook = static function () use ($churnSif, $churnWeb, &$hook): void {

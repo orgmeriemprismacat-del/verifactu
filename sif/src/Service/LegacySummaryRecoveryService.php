@@ -69,10 +69,22 @@ final class LegacySummaryRecoveryService
                     $this->failure($sifDb, $key, $current, $error);
                     throw $error;
                 }
+                // WEB has committed, but source ownership and payment allocation
+                // can change on SIF while that independent transaction is running.
+                // A current payment-state check alone would falsely acknowledge an
+                // invoice whose relation or initiating payment was invalidated.
+                try {
+                    $stateAfterWebCommit = $this->assertSource($sifDb, $current);
+                } catch (\Throwable $error) {
+                    // WEB cannot be rolled back across servers. Persist a safe
+                    // retry/review outcome, never a false VERIFIED checkpoint.
+                    $this->failure($sifDb, $key, $current, $error);
+                    throw $error;
+                }
                 $this->journal->finish($sifDb, $key, 'VERIFIED', $outcomes, null);
-                // Observe a payment/refund committed during WEB projection and
-                // converge again before reporting success. No fiscal lock spans servers.
-                if ($this->invoiceState($sifDb, $current) === $current['estat_cobrament']) {
+                // If a payment/refund changed the valid SIF state, observe it
+                // in a newer revision (bounded; no distributed transaction).
+                if ($stateAfterWebCommit === $current['estat_cobrament']) {
                     return ['projection_key' => $key, 'status' => 'VERIFIED', 'relations' => $outcomes,
                         'revision' => $revision['revision'], 'estat_cobrament' => $current['estat_cobrament']];
                 }
