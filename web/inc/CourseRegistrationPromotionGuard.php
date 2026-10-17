@@ -412,20 +412,12 @@ final class CourseRegistrationPromotionGuard
     }
 
     /**
-     * Validate and keep the WEB academic edition -> tariff binding locked
-     * until the caller's enrollment transaction commits or rolls back.
-     * Revalidating the preu row alone would miss an operator changing ID_PREU
-     * on curs between the initial quote and the enrollment.
+     * Preflight academic row atomicity before assigning IDPAG or sending
+     * pre-enrollment SMTP. It is repeated inside the business transaction
+     * before FOR SHARE in case an operator changes the schema meanwhile.
      */
-    public static function assertCourseTariffBinding(
-        mysqli $db, array $promotion, string $courseCode, int $year,
-        string $edition, string $expectedHours, string $expectedStatus,
-        string $expectedCourseId
-    ): void {
-        if ($courseCode === '' || $year <= 0 || $edition === ''
-            || $expectedCourseId === '') {
-            throw new RuntimeException('COURSE_PROMOTION_COURSE_CONTEXT_INVALID');
-        }
+    public static function assertCourseTransactionalEngine(mysqli $db): void
+    {
         $engineQuery = $db->prepare(
             "SELECT ENGINE FROM information_schema.TABLES
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'curs'"
@@ -447,6 +439,24 @@ final class CourseRegistrationPromotionGuard
         } finally {
             $engineQuery->close();
         }
+    }
+
+    /**
+     * Validate and keep the WEB academic edition -> tariff binding locked
+     * until the caller's enrollment transaction commits or rolls back.
+     * Revalidating the preu row alone would miss an operator changing ID_PREU
+     * on curs between the initial quote and the enrollment.
+     */
+    public static function assertCourseTariffBinding(
+        mysqli $db, array $promotion, string $courseCode, int $year,
+        string $edition, string $expectedHours, string $expectedStatus,
+        string $expectedCourseId
+    ): void {
+        if ($courseCode === '' || $year <= 0 || $edition === ''
+            || $expectedCourseId === '') {
+            throw new RuntimeException('COURSE_PROMOTION_COURSE_CONTEXT_INVALID');
+        }
+        self::assertCourseTransactionalEngine($db);
         $stmt = $db->prepare(
             'SELECT ID_CURS, ID_PREU, HORES, ESTAT FROM curs
                WHERE CURS = ? AND ANY = ? AND MES = ? FOR SHARE'
