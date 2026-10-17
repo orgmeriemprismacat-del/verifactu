@@ -332,6 +332,15 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                 denied_country, denied_country_fields = render(variant, forged_country, initial['session'])
                 check(denied_country['status'] == 409 and not denied_country_fields.get(nonce_field),
                       f'{variant}: invalid fiscal country cannot bypass session CSRF')
+            # Malformed POST CSRF arrays must not be coerced to "Array" nor
+            # reflected as a challenge inside an editable 422.
+            for malformed_csrf in (['forged'], {'spoofed': 'csrf'}, 1, ''):
+                bad_csrf = dict(recovered, billing_province='', billing_csrf=malformed_csrf)
+                blocked, blocked_fields = render(variant, bad_csrf, initial['session'])
+                check(blocked['status'] == 409
+                      and not blocked_fields.get(nonce_field)
+                      and 'role="alert"' not in blocked['html'],
+                      f'{variant}: malformed typed CSRF cannot reach fiscal recovery')
             forged = dict(recovered, billing_province='Barcelona', billing_csrf='forged')
             denied, denied_fields = render(variant, forged, initial['session'])
             check(denied['status'] == 409 and not denied_fields.get(nonce_field), f'{variant}: CSRF still fails closed')
@@ -437,7 +446,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
               and not absent_form.get('billing_confirmation_nonce'),
               'course: denied status without approved WEB offer fails closed')
 
-    print(f'UC128 PHP template recovery: {assertions}/275 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/291 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
