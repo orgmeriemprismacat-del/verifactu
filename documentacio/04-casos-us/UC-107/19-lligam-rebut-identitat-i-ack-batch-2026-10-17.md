@@ -942,3 +942,39 @@ continua sent responsabilitat dels fronts UC-106
 (#1054) i UC-107 V2 (#1055) i les proves finals.
 El contracte font del preflight queda actualitzat;
 **no s'ha executat ni el script PHP ni el test Node**.
+
+## Eliminació d'intents orfes abans de la reserva global d'IDPAG
+
+El `reserveIdPag()` real a
+`web/ConnexioBBDD_PreparedStatment.php` (main blob
+`42776e8d4d7967203fdb254c3fdbac3ec254749d`)
+reserva IDPAG en una sessió MySQL independent fent
+`UPDATE idpag_sequence ... WHERE ID=1`. Si la taula
+és absent, MyISAM o no està inicialitzada, el writer
+pot haver persistit `STARTED` als journals sense poder
+acabar l'alta, encara que no s'hagi enviat cap SMTP.
+
+Per evitar-ho, `Uc107EnrollmentReceipt::assertDurableJournalContext()`
+ara exigeix, **abans de qualsevol claim individual o
+PACK/GRUP**, que `idpag_sequence` existeixi en el mateix
+esquema WEB, sigui **InnoDB** i tingui la fila singleton
+`ID=1`, comprovada només amb `SELECT EXISTS`.
+El circuit individual exigeix quatre taules en InnoDB:
+`inscripcions`, `uc107_enrollment_receipt`,
+`idpag_sequence` i `course_enrollment_attempt_journal`.
+Els productes PACK/GRUP exigeixen les tres primeres,
+a més del journal propi de producte controlat en el seu
+front. Denegacions: `UC107_JOURNAL_SCHEMA_REQUIRED`,
+`UC107_INNODB_REQUIRED` o
+`UC107_IDPAG_SEQUENCE_NOT_INITIALIZED`.
+
+S'han actualitzat el model `mysqli` i les regressions
+sintètiques individuals i de lot per taula absent,
+MyISAM i seqüència sense singleton: cap pot crear
+`STARTED` durable. El contracte estàtic del cicle també
+exigeix el nou preflight. **Proves PHP/Node PREPARADES,
+NO EXECUTADES**, així com MySQL i tot el paquet final.
+La comprovació de la seqüència inicialitzada no substitueix
+la validació que el comptador no sigui inferior als màxims
+històrics: això continua sent del preflight de l'allocator
+(UC-014) i de la migració autoritzada.

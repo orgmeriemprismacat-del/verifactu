@@ -98,6 +98,12 @@ contains('exact identity refuses conflicting row', exact,
 ordered('durable context enforces same schema, autocommit and InnoDB', durable,
     '$this->assertSelectedDatabase();', '$this->assertAutocommit();',
     'information_schema.TABLES', 'UC107_INNODB_REQUIRED');
+contains('durable context validates persistent IDPAG allocator engine', durable,
+    "'inscripcions','uc107_enrollment_receipt','idpag_sequence'");
+contains('durable context checks presence of singleton sequence row', durable,
+    'SELECT EXISTS(SELECT 1 FROM idpag_sequence WHERE ID=1)');
+contains('durable context rejects an uninitialized allocator', durable,
+    'UC107_IDPAG_SEQUENCE_NOT_INITIALIZED');
 contains('autocommit preflight must be exact', auto,
     "count($rows) !== 1 || (int) ($rows[0]['enabled'] ?? 0) !== 1");
 contains('selected database uses the actual mysqli session', selected,

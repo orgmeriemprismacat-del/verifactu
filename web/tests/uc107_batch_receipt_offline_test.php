@@ -88,6 +88,36 @@ $check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
 // A different selected schema, even on the same mysqli object, must fail
 // before any product claim, and mixed component schema scopes are forbidden.
 $isolatedDb->receiptEngine='InnoDB';
+// A product must refuse durable batch STARTED for a missing/MyISAM or
+// uninitialized global IDPAG allocator, before any component can be claimed.
+$isolatedDb->sequenceEngine=null;
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim]);
+    throw new LogicException('batch allowed missing IDPAG sequence');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_JOURNAL_SCHEMA_REQUIRED',
+        'batch preflight rejects missing allocator');
+}
+$isolatedDb->sequenceEngine='MyISAM';
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim]);
+    throw new LogicException('batch allowed MyISAM IDPAG allocator');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_INNODB_REQUIRED',
+        'batch preflight rejects nontransactional allocator');
+}
+$isolatedDb->sequenceEngine='InnoDB';
+$isolatedDb->sequenceInitialized=false;
+try {
+    Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim]);
+    throw new LogicException('batch allowed uninitialized IDPAG allocator');
+} catch (RuntimeException $e) {
+    $check($e->getMessage()==='UC107_IDPAG_SEQUENCE_NOT_INITIALIZED',
+        'batch preflight rejects missing singleton sequence row');
+}
+$check($isolatedDb->attempts===[] && $isolatedDb->writes===0,
+    'allocator failure cannot leave partial PACK/GRUP STARTED');
+$isolatedDb->sequenceInitialized=true;
 $isolatedDb->selectedDatabase='web_pre';
 try {
     Uc107EnrollmentReceipt::startBatch($isolatedDb,[$firstClaim]);

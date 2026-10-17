@@ -24,6 +24,20 @@ $expect(fn() => $make($request)->begin('synthetic-key'), 'UC107_JOURNAL_SCHEMA_R
 $expect(fn() => $make($request)->start(), 'UC107_JOURNAL_SCHEMA_REQUIRED');
 $check($db->writes === 0, 'missing UC106 operational journal refuses before durable UC107 claim');
 $db->operationalJournalPresent = true;
+// A missing/nontransactional or uninitialized IDPAG sequence must be denied
+// BEFORE a durable UC107 STARTED claim or UC106 operational attempt.
+$db->sequenceEngine=null;
+$expect(fn() => $make($request)->begin('synthetic-key'),
+    'UC107_JOURNAL_SCHEMA_REQUIRED');
+$db->sequenceEngine='MyISAM';
+$expect(fn() => $make($request)->start(),
+    'UC107_INNODB_REQUIRED');
+$db->sequenceEngine='InnoDB';
+$db->sequenceInitialized=false;
+$expect(fn() => $make($request)->start(),
+    'UC107_IDPAG_SEQUENCE_NOT_INITIALIZED');
+$check($db->writes===0, 'unsafe IDPAG sequence never creates a STARTED claim');
+$db->sequenceInitialized=true;
 // A direct start() cannot bypass the same durable context required by begin().
 $db->receiptEngine='MyISAM';
 $expect(fn() => $make($request)->start(), 'UC107_INNODB_REQUIRED');
