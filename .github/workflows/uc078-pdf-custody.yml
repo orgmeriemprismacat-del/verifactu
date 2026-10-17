@@ -44,6 +44,8 @@ jobs:
           php -l sif/tests/run-uc078-pdf-recovery-envelope-no-db.php
           php -l sif/tests/run-uc078-download-scope-no-db.php
           php -l sif/tests/run-uc078-internal-role-download-no-db.php
+          php -l sif/tests/run-uc078-pdf-backfill-lock-no-db.php
+          php -l sif/src/Service/InvoicePdfJobRecoveryService.php
           php -l sif/src/Service/FiscalDocumentJobProcessor.php
       - name: PAY runtime files remain in deployment allowlist
         run: |
@@ -82,3 +84,5 @@ jobs:
         run: php sif/tests/run-uc078-download-scope-no-db.php
       - name: Authenticated internal roles cannot escalate invoice PDF scope (no DB)
         run: php sif/tests/run-uc078-internal-role-download-no-db.php
+      - name: Recheck PDF backfill eligibility under invoice lock (fake PDO)
+        run: php sif/tests/run-uc078-pdf-backfill-lock-no-db.php
