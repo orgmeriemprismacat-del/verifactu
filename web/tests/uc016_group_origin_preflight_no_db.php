@@ -56,7 +56,7 @@ try {
             $check(PrismaPayUrls::webBase() === 'https://' . $web, 'incorrect WEB origin');
             $check(CourseRedsysGatewayGuard::fromEnvironment() === $gateway, 'incorrect Redsys gateway');
             $callback = 'https://' . $pay . '/api/redsys/callback.php';
-            $check(PrismaPayUrls::assertPayUrl($callback) === $callback, 'correct PAY callback rejected');
+            $check(PrismaPayUrls::assertSignedRedsysCallbackUrl($callback) === $callback, 'correct PAY callback rejected');
         });
     }
     $test('TEST PAY exists but WEB assets origin deliberately unavailable', static function () use ($set, $check, $reject): void {
@@ -86,9 +86,15 @@ try {
     }
     $test('missing PAY callback URL is not an authorized destination', static function () use ($set, $reject): void {
         $set('development');
-        $reject(static fn() => PrismaPayUrls::assertPayUrl(''));
+        $reject(static fn() => PrismaPayUrls::assertSignedRedsysCallbackUrl(''));
     });
     foreach ([
+        'same-host legacy V1 callback' => 'https://pay-dev.prisma.cat/realitzaPagamentGrupAutomatic.php',
+        'same-host course legacy callback' => 'https://pay-dev.prisma.cat/realitzaPagamentAutomatic.php',
+        'same-host arbitrary endpoint' => 'https://pay-dev.prisma.cat/api/redsys/group-intent.php',
+        'same-host callback with query' => 'https://pay-dev.prisma.cat/api/redsys/callback.php?order=1234',
+        'same-host callback trailing slash' => 'https://pay-dev.prisma.cat/api/redsys/callback.php/',
+        'same-host callback case altered' => 'https://pay-dev.prisma.cat/api/redsys/Callback.php',
         'cross-environment callback' => 'https://pay.prisma.cat/api/redsys/callback.php',
         'website instead of PAY' => 'https://web-dev.prisma.cat/api/redsys/callback.php',
         'insecure HTTP' => 'http://pay-dev.prisma.cat/api/redsys/callback.php',
@@ -100,7 +106,7 @@ try {
     ] as $name => $url) {
         $test('invalid callback rejected ' . $name, static function () use ($set, $reject, $url): void {
             $set('development');
-            $reject(static fn() => PrismaPayUrls::assertPayUrl($url));
+            $reject(static fn() => PrismaPayUrls::assertSignedRedsysCallbackUrl($url));
         });
     }
 } finally {
