@@ -18,6 +18,10 @@ final class LegacyCourseInvoicePayloadBuilder
     {
         $inscription = $this->requiredArray($snapshot, 'inscription');
         $course = $this->requiredArray($snapshot, 'course');
+        // Signed intents and recovery jobs may reach this builder without
+        // re-reading WEB. Never issue NET-only or forged fiscal lines for a
+        // frozen temporal promotion, even if an upstream guard regresses.
+        TemporalCourseInvoiceSnapshotGuard::assertReady($snapshot);
 
         $inscriptionId = (int) $this->required($inscription, ['ID', 'id'], 'inscription.ID');
         if ($inscriptionId <= 0) {
