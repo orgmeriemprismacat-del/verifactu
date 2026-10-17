@@ -81,3 +81,15 @@ Els dossiers/evidències històrics no revalidats d'UC-015 continuen a la PR pro
 **Precisió documental:** els documents històrics UC-015 encara no revalidats, inclosos diversos JSON d'evidència declarada, es conserven a la PR propietària #1006. La candidata conserva només el codi i les proves de la dependència PACK, més el nou dossier compartit; no converteix l'històric en noves decisions. Els avenços paral·lels de main d'UC-063/UC-106 no s'han incorporat a aquesta branca antiga ni sobreescrit, i continuen propietat de main.
 
 **ESTAT:** integrada selectivament **EN BRANCA** la compatibilitat de codi G/P i el guard del rebut; **NO-GO DE MERGE/DEPLOY** sense proves natives i qualificació de decisions fiscals pendents. No s'ha executat cap DDL, FTP ni activat flags.
+
+## Continuació — UUID explícit al SIF (17/10/2026)
+
+**Estat:** PR #1099 DRAFT i no fusionada. Main del tall: e61fb18b00840cf59219fb6d20077e73304e186c. El compare ha divergit; no s'ha fet merge ni desplegament.
+
+**Defecte reparat:** l'endpoint sif/public/api/redsys/group-status.php utilitzava l'operador de coalescència NULL per detectar uuid_intent, cosa que confonia una clau absent (contracte signat anterior de 2 camps) amb una clau present de valor NULL. Aquest segon cas feia degradar la consulta signada a DS_ORDER + IDPAG, sense exigir UUID vàlid.
+
+**Correcció publicada:** array_key_exists distingeix absent de NULL. Una clau uuid_intent present però null, buida o d'un altre tipus es rebutja amb validació 422. El contracte intern signat antic de dos camps manté compatibilitat; la via del navegador PAY sempre hi aporta l'UUID privat, que es compara amb el registre de la intenció SIF.
+
+**Regressions actualitzades:** sif/tests/run-uc016-group-status-public-errors-no-db.cjs afegeix vectors null i cadena buida; sif/tests/uc016_shared_consolidation_contract.test.cjs exigeix la barrera de presència i tipus. Estat d'aquest tall: revisió estàtica PASS; aquests vectors nous NO EXECUTATS després del canvi. No es transfereixen PASS HTTP d'un blob anterior al nou.
+
+**Pendents:** executar les suites PHP/Node sobre el HEAD actual, build require-complete, MySQL amb concurrència, callback Redsys real, SMTP capturat, PDF/QR, AEAT i validació fiscal multireceptor. No s'han executat FTP, DDL, activacions de flags ni merge. UC-016 PARCIAL / NO-GO.
