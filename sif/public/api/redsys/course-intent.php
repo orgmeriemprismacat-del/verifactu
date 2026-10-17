@@ -39,7 +39,8 @@ try {
         return;
     }
 
-    $rawBody = file_get_contents('php://input');
+    // Read at most one byte above the accepted limit, not an unbounded body.
+    $rawBody = file_get_contents('php://input', false, null, 0, 65537);
     // Limit signed internal input before opening a DB or claiming HMAC replay.
     // Billing confirmation contains structured address/consent details, so it
     // has a larger bound than the two-identifier course-status request.
