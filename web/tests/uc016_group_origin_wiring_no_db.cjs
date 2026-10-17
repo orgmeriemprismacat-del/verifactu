@@ -22,6 +22,9 @@ function check(ok, label) { assert.ok(ok, label); ++pass; }
 check(source.includes("if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')"),
   'POST-only route guard missing');
 check(callback > 0 && callback < origin, 'callback PAY host must be checked before asset lookup');
+check(source.includes("if ($configuredCallback === '')")
+  && source.includes("throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');"),
+  'a missing callback must reject the checkout before creating any SIF intent');
 check(origin > 0 && origin < gateway, 'WEB base must be resolved before Redsys config');
 check(gateway < firstCatch && firstCatch > 0,
   'Redsys gateway configuration must be inside the guarded startup catch');
