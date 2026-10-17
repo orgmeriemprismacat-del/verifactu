@@ -22,6 +22,8 @@ El guard `PackReturnFiscalProjectionPolicy` comprovava que `RESULT_JSON.invoice_
 - **Afegides, NO EXECUTADES sobre el checkout complet:** regressions del classificador PACK i del servei amb PDO simulat que verifiquen SELECT amb `FISCAL_NUM_VISIBLE`, resposta `CONFIRMED` legítima, fals `CONFIRMED` amb número alterat i canvi lícit d'estats de pagament/AEAT. Els fitxers s'han versionat amb el canvi runtime, però no se'ls atribueix un PASS de suite general.
 - **NO EXECUTAT i ajornat al trànsit d'entorns:** MySQL8 amb dues sessions, permisos SELECT, Redsys sandbox, callback/worker real, HTTP/cookies PAY, PDF/QR/AEAT, SMTP/outbox, DEV/PRE/PROD i E2E.
 
+**Evidència durable de les execucions i versions:** [49 comprovacions natives i hash de l'endpoint](../../05-proves-i-evidencies/UC-015/2026-10-17-pack-immutable-visible-f1-no-db.json). La suite PHP completa de la política i el fake PDO s'han ampliat, però no s'han executat sobre un checkout complet en aquesta sessió.
+
 ## Dependències i GO/NO-GO
 
 Segueix faltant integrar la PR #1006 amb #976 (manifest SIF: 4 paths PACK), #1051 (pàgina de checkout GRUP/PACK) i #856 (executor fiscal multireceptor, decisions pendents). **SUPERADA PER** les decisions DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01 qualsevol regla antiga de factura única general; aquesta auditoria no n'adopta cap alternativa.
