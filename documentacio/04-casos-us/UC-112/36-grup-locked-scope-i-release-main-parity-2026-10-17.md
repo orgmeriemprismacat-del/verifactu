@@ -1,5 +1,7 @@
 # UC-112/36 · GRUP: reús de retirada bancària amb IDPAG i bloqueig de fila; paritat de release
 
+> **SUPERADA PER UC-112/37 per a la paritat del paquet #976:** els 39 fitxers/declaracions que faltaven al main `e3d5c961` han estat conciliats amb blobs exactes (commit `8d603746d62ee4ea835a101c2a6b3a9d404673bc`), i la guia/build/config amb el commit `f774964ffa801b2a1c53cb2b1807102458fd8399`. La frontera genèrica `intents/create.php` també s'ha actualitzat (commit `5be2a546632f9d32c100054906df05c63f306953`). Vegeu [37-release-dependencies-main-byte-exact-2026-10-17.md](37-release-dependencies-main-byte-exact-2026-10-17.md) i [evidència JSON actualitzada](../../05-proves-i-evidencies/UC-112/2026-10-17-owner976-grup-locked-scope-manifest-parity.json). Aquest dossier 36 conserva el **diagnòstic històric** dels SHAs antics, no un blocatge actual de 39 rutes. El main posterior `317227afd4fd13697b0b879838a5ec6f98861fbf` té quatre PHP fiscals nous de UC-087 sense declaració al manifest; **release real segueix NO-GO**, ja detectat pel gate ampliat. Cap merge, DDL, flags o desplegament.
+
 **Tall:** 17/10/2026. **Baseline comparativa `main@252cb7514c709f800c64b14638e5df1cfabff8e3`.** Candidata propietària [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976), **DRAFT**. **No s'ha fet merge, desplegament, FTP, migració, activació de flags ni operació Redsys.**
 
 ## 1. Contracte vigent
