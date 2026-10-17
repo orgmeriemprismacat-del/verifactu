@@ -11,6 +11,10 @@ if (!is_string($source) || $source === '') {
     throw new RuntimeException('Missing Redsys queue preflight source');
 }
 $blob = sha1('blob ' . strlen($source) . "\0" . $source);
+$cliGuardAt = strpos($source, "if (PHP_SAPI !== 'cli')");
+$bootstrapAt = strpos($source, "require \$baseDir . '/src/autoload.php'");
+$cliGuardBeforeBootstrap = $cliGuardAt !== false && $bootstrapAt !== false
+    && $cliGuardAt < $bootstrapAt;
 $dir = sys_get_temp_dir() . '/uc052-exact-' . bin2hex(random_bytes(12));
 $files = [
     'scripts/preflight-redsys-callback-queue.php' => $source,
@@ -108,6 +112,9 @@ $cases = [
     ...array_map(static fn (string $name): array => ['missing exact ' . $name, $name, 'test', false, ''], $tables),
     ['missing critical queue column LOCKED_BY', '', 'test', false, 'LOCKED_BY'],
     ['missing normalized notification column PAYLOAD_HASH', '', 'test', false, 'PAYLOAD_HASH'],
+    ['missing queue STATUS column', '', 'test', false, 'STATUS'],
+    ['missing queue UUID_PAYMENT column', '', 'test', false, 'UUID_PAYMENT'],
+    ['missing notification SIGNATURE_VERSION column', '', 'test', false, 'SIGNATURE_VERSION'],
     ['sanitized DB exception', '', 'test', true, ''],
     ['production worker remains blocked', '', 'production', false, ''],
 ];
@@ -154,7 +161,8 @@ try {
         ));
         $data = json_decode($output, true);
         $checks = is_array($data) ? ($data['checks'] ?? null) : null;
-        $ok = is_array($checks) && ($data['read_only'] ?? null) === true
+        $ok = $cliGuardBeforeBootstrap
+            && is_array($checks) && ($data['read_only'] ?? null) === true
             && ($data['environment'] ?? null) === $environment
             && ($data['ok'] ?? null) === !in_array(false, $checks, true)
             && $exit === (($data['ok'] ?? false) ? 0 : 1)
@@ -165,8 +173,8 @@ try {
             && ($throw || substr_count((string) $events, 'prepare-columns') === 1)
             && $columnCalls === ($throw ? [] : ['redsys_notifications', 'redsys_callback_queue'])
             && ($checks['redsys_callback_queue'] ?? null) === (!$throw && $missing !== 'redsys_callback_queue')
-            && ($throw || ($checks['normalized_notification_columns'] ?? null) === ($missingColumn !== 'PAYLOAD_HASH' && $missing !== 'redsys_notifications'))
-            && ($throw || ($checks['redsys_callback_queue_columns'] ?? null) === ($missingColumn !== 'LOCKED_BY' && $missing !== 'redsys_callback_queue'))
+            && ($throw || ($checks['normalized_notification_columns'] ?? null) === (!in_array($missingColumn, ['PAYLOAD_HASH', 'SIGNATURE_VERSION'], true) && $missing !== 'redsys_notifications'))
+            && ($throw || ($checks['redsys_callback_queue_columns'] ?? null) === (!in_array($missingColumn, ['LOCKED_BY', 'STATUS', 'UUID_PAYMENT'], true) && $missing !== 'redsys_callback_queue'))
             && ($missing === '' || $throw || ($checks[$missing] ?? null) === false)
             && ($environment !== 'production' || ($checks['environment_safe_for_worker'] ?? null) === false)
             && (!$throw || ($data['errors']['database'] ?? null) === 'SIF_DATABASE_CONNECTIVITY_FAILED');
