@@ -1679,6 +1679,7 @@
     "inc/ExistingCoursePaymentAccess.php",
     "inc/Uc106VerifiedCampusAccess.php",
     "inc/PrismaPayUrls.php",
+    "inc/Uc019AffiliateEnrollmentPriceFreeze.php",
     "inc/UsocFinancingTariff.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
