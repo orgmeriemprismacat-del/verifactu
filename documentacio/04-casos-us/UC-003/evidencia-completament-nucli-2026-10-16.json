@@ -1,0 +1,342 @@
+{
+  "baseline_main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "prior_candidate": "dd7a8e9acc178d7072e6b9bb1b0225734eec32d3",
+  "php": "8.3.6",
+  "negative_control": {
+    "worker_commit": "dd7a8e9acc178d7072e6b9bb1b0225734eec32d3",
+    "exit_code": 1,
+    "stdout": "[PASS] technical failure at attempt 1 retries after 1 minutes\n[PASS] technical failure at attempt 2 retries after 5 minutes\n[PASS] technical failure at attempt 3 retries after 15 minutes\n[PASS] technical failure at attempt 4 retries after 60 minutes\n[PASS] functional 409 commits incident and journal\n[PASS] functional 422 commits incident and journal\n[PASS] fifth technical failure commits redacted incident\n[FAIL] unknown scalar status cannot persist PROCESSED: Expected incident result\n[FAIL] success claiming retry cannot persist PROCESSED: Expected incident result\n[FAIL] success claiming incident cannot persist PROCESSED: Expected incident result\n[FAIL] numeric status cannot persist PROCESSED: Expected incident result\n[FAIL] object status cannot persist PROCESSED: Expected incident result\n[FAIL] conflicting fiscal projection cannot persist PROCESSED: Expected incident result\n[PASS] missing payment UUID cannot persist PROCESSED\n[PASS] unsuccessful processor cannot persist PROCESSED\n[PASS] journal failure rolls back both incident and queue transition\n[PASS] superseded claim cannot publish completion or incident\n[PASS] revoked intent becomes incident before processor effects\n[PASS] pre-normalized fiscal result remains compatible with shared bridge\n13 passed, 6 failed (real worker/repositories, simulated PDO; no MySQL/E2E)\n",
+    "stderr": ""
+  },
+  "runs": [
+    {
+      "command": "php sif/tests/run-uc003-guard-unit.php",
+      "exit_code": 0,
+      "stdout": "[PASS] testWorkerResultGuardAcceptsCommittedInvoiceAndPayment\n[PASS] testWorkerResultGuardRejectsIncompleteOrUnsuccessfulPayloads\n[PASS] testRepositoryGuardRejectsInvalidResultsWithoutDatabaseAccess\n[PASS] testWorkerRejectsMalformedInvocationBeforeQueueAccess\n[PASS] testQueueRejectsMissingWorkerIdentityBeforeAcquiringClaim\n[PASS] testClaimNextAndTargetedClaimRejectUncommittedLease\n[PASS] testClaimNextAndTargetedClaimCommitOwnedLease\n[PASS] testWorkerNeverProcessesLostClaim\n[PASS] testWorkerProcessesOnlyAfterCommittedClaim\n[PASS] testWorkerSeparatesFiscalProjectionFromQueueStatus\n[PASS] testQueueRejectsInvalidTargetedClaimBeforeDatabaseAccess\n[PASS] testRejectedLeaseFencesAllTerminalTransitionsWithoutMysql\nUC-003 guard unit: 12 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc003-cli-boundary.php",
+      "exit_code": 0,
+      "stdout": "UC-003 CLI boundary | PHP 8.3.6 | source_git_blob=a0f2101ac95b373853a44537ad1767923b3b91b1\nPASS missing worker\nPASS empty worker\nPASS blank worker\nPASS mistyped target must not become general\nPASS unsupported dry-run must not run\nPASS unknown option with target\nPASS positional argument\nPASS separate target argument\nPASS empty target\nPASS blank target\nPASS target over existing limit\nPASS target shorter than Redsys minimum\nPASS target punctuation rejected\nPASS target whitespace inside rejected\nPASS duplicate target different\nPASS duplicate target identical\nPASS duplicate worker\nPASS duplicate limit\nPASS limit zero\nPASS limit above bound\nPASS limit negative\nPASS limit empty\nPASS limit suffix\nPASS limit decimal\nPASS limit exponent\nPASS limit leading zero\nPASS limit signed\nPASS limit whitespace\nPASS general defaults\nPASS general minimum\nPASS general maximum\nPASS targeted exact\nPASS targeted minimum 4 chars\nPASS targeted existing 40 byte bound\nPASS existing whitespace normalization\nPASS production remains blocked\nUC-003 CLI boundary: 36 passed, 0 failed; no real DB/worker invoked.\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc003-result-classifier.php",
+      "exit_code": 0,
+      "stdout": "PASS success without explicit status\nPASS success with explicit processed status\nPASS retry is counted only as retry\nPASS incident is counted only as incident\nPASS missing ok is not processed\nPASS ok false without status is not processed\nPASS success missing invoice uuid is not processed\nPASS success missing payment uuid is not processed\nPASS unknown status is rejected\nPASS retry with ok true is rejected\nPASS incident without ok false is rejected\nPASS lowercase terminal status is rejected\nUC-003 result classifier: 12 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc003-claim-acquisition-pure.php",
+      "exit_code": 0,
+      "stdout": "[PASS] missing worker ID rejected\n[PASS] worker ID rejected before SQL\n[PASS] lost claim rejected\n[PASS] lost claim rolls back\n[PASS] claim update checks old state\n[PASS] claim binds expected parameters\n[PASS] owned claim commits\n[PASS] owned job returns lease identity\n[PASS] invalid processed result 0\n[PASS] invalid processed result 1\n[PASS] invalid processed result 2\n[PASS] invalid processed result 3\n[PASS] invalid result rejected before SQL\n[PASS] complete result reaches persistence\n[PASS] processed job identity bound\n[PASS] processed lease identity bound\nUC-003 pure queue guards: 16 checks passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-redsys-ingress-concurrency-offline-tests.php",
+      "exit_code": 0,
+      "stdout": "[PASS] retired key is quarantined in the FIRST durable commit\n[PASS] duplicate custody can escalate but can NEVER downgrade review\n[PASS] lost HTTP response preserves quarantine on the next connection\n[PASS] targeted recovery does not steal a live DS_ORDER lock\n[PASS] global recovery skips live worker and recovers abandoned worker\n[PASS] superseded claim cannot reach the business processor\n[PASS] owned pre-migration job still completes once\n[PASS] HTTP ingress persists retired-key restriction before incident recovery\n8 passed, 0 failed (offline scripted PDO, no MySQL/E2E)\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc003-covered-invoice-contract.php",
+      "exit_code": 0,
+      "stdout": "UC-003 covered invoice contract: 6 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc003-worker-recovery-no-db.php",
+      "exit_code": 0,
+      "stdout": "[PASS] technical failure at attempt 1 retries after 1 minutes\n[PASS] technical failure at attempt 2 retries after 5 minutes\n[PASS] technical failure at attempt 3 retries after 15 minutes\n[PASS] technical failure at attempt 4 retries after 60 minutes\n[PASS] functional 409 commits incident and journal\n[PASS] functional 422 commits incident and journal\n[PASS] fifth technical failure commits redacted incident\n[PASS] unknown scalar status cannot persist PROCESSED\n[PASS] success claiming retry cannot persist PROCESSED\n[PASS] success claiming incident cannot persist PROCESSED\n[PASS] numeric status cannot persist PROCESSED\n[PASS] object status cannot persist PROCESSED\n[PASS] conflicting fiscal projection cannot persist PROCESSED\n[PASS] missing payment UUID cannot persist PROCESSED\n[PASS] unsuccessful processor cannot persist PROCESSED\n[PASS] journal failure rolls back both incident and queue transition\n[PASS] superseded claim cannot publish completion or incident\n[PASS] revoked intent becomes incident before processor effects\n[PASS] pre-normalized fiscal result remains compatible with shared bridge\n19 passed, 0 failed (real worker/repositories, simulated PDO; no MySQL/E2E)\n",
+      "stderr": ""
+    }
+  ],
+  "lint": [
+    {
+      "path": "sif/public/api/redsys/callback.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/scripts/process-redsys-callback-queue.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Exception/StaleRedsysJobClaimException.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/IncidentActionRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/IncidentRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/RedsysNotificationRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/ConfirmedRedsysReceiptDate.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackDispatcher.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackWorker.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseInstallmentPaymentService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseInvoiceService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseReceiptIssuer.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseSettlementHandler.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseSifBalanceGuard.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysCoveredInvoicePaymentContract.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysDsOrderGenerator.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysGiftInvoiceService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysGiftPaymentIntentService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysGiftPaymentStatusService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupInvoiceService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysIntentHandler.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysInvoicePayloadBuilder.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysJobProcessor.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysOrderCriticalSection.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysPackEvidenceVerifier.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysPackInvoiceService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysPackWorkerAcceptanceGate.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysSignatureValidator.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysWithdrawnDebtSettlementHandler.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/RedsysWorkerResultClassifier.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/SensitiveDataRedactor.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptWorkerBridge.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Integration/RedsysCallbackDispatcherTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Support/RedsysGuardPdo.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Unit/RedsysCallbackGuardUnitTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Unit/RedsysCoveredInvoicePaymentContractTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Unit/RedsysSignatureValidatorTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-redsys-callback-review-tests.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-redsys-ingress-concurrency-offline-tests.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc003-claim-acquisition-pure.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc003-cli-boundary.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc003-covered-invoice-contract.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc003-guard-unit.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc003-result-classifier.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc003-worker-recovery-no-db.php",
+      "exit_code": 0
+    }
+  ],
+  "scope": "Real worker, queue, IncidentRepository, IncidentActionRepository, redactor and classifier; simulated PDO and economic processor; no config, connections or live settlement.",
+  "yaml_parse": "PASS",
+  "source_blobs": {
+    "sif/src/Service/RedsysCallbackWorker.php": "9ed38792d5c23dbac187b4b8b2e27320b38388e6",
+    "sif/src/Service/RedsysWorkerResultClassifier.php": "925dee3e61c29d1b0be06280ae6da338add6d783",
+    "sif/src/Repository/IncidentRepository.php": "83812c081f6a68509af86a91faa70a171a2ce19f",
+    "sif/src/Repository/IncidentActionRepository.php": "285e01c16ac21b2cdb6be0cccb8007c9e4598203",
+    "sif/src/Service/SensitiveDataRedactor.php": "e3b006191a7220a2dcf3287b21abe9a95e0b21bc",
+    "sif/src/Service/PayloadIdempotencyValidator.php": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+    "sif/src/Contract/PayloadIdempotencyValidatorInterface.php": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+    "sif/tests/run-uc003-worker-recovery-no-db.php": "42a75efeca789fa6dc90dd0aa2bb55fd50aa7194",
+    "sif/tests/run-redsys-ingress-concurrency-offline-tests.php": "ea5f5d4e4876dd6757836d98d9baa3fb0a90e5f9"
+  }
+}

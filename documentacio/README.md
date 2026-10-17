@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UML UC-020c actualitzat després de la integració a main:** [fitxa funcional vigent](04-casos-us/UC-020/uc-020c-fitxa-funcional-vigent-2026-10-17.md) i [UML complet de casos d'ús, activitats, seqüències, classes, estats, dades i components](04-casos-us/UC-020/uc-020c-uml-integrat-main-2026-10-17.md). Els diagrames d'UC-020 centrats en Alumne PrisMa i els d'UC-020c a `documentacio-pendent-validacio` són fonts històriques. **Codi integrat / verificació conjunta d'entorns pendent / no desplegat.**
+
 **Implementació PACK/GRUP del 14/10/2026 (branca, no GO):** [traça d'accés, pagador declarat diferent de destinatari fiscal, confirmació, intenció, callback, fraccions, cobertura, tests i bloqueig multireceptor](04-casos-us/UC-015/11-web-pay-sif-pack-grup-fraccions-2026-10-14.md). No altera la decisió comercial ni substitueix proves de MySQL/Redsys.
 
 **Primera prioritat WEB–PAY–SIF (14/10/2026):** [matriu canònica per variant, codi executable, dependències, persistència, acceptació i deutes separats](../00-control/05-qualitat-i-cobertura/matriu-canonica-p1-web-pay-sif-2026-10-14.md). Preserva antecedents amb «SUPERADA PER» i reflecteix la migració informada com a feta de WEB.fact_rels, sense declarar GO ni certificació de dades.

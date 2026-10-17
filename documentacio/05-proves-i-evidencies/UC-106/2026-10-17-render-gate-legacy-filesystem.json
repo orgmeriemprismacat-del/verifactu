@@ -1,0 +1,71 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1054,
+  "reviewed_candidate_head": "b2dcc4c6ff5a5f88f4b0c5d02a854041c813f01e",
+  "main_reference": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+  "scope": "LOCAL_PHP_EXPLICIT_FIX_AND_OFFLINE_FILE_LAYOUT",
+  "code_git_blobs": {
+    "intranet-alumne/pagaments-cursos.php": "427230ad14d835e5cc4a46c6997faa1926e61b25",
+    "intranet-alumne/scripts/uc106-runtime-preflight.php": "cc5b2bab800b2200a9e1d14b9c7f3047aee5060a",
+    "intranet-alumne/tests/uc106_runtime_preflight_test.php": "e807a92ca0ebaf64cc9920470fb72e9a61b8e30e",
+    "intranet-alumne/tests/uc106_runtime_layout_test.php": "dde9c4223e632a0d1620d8bad4a3a6e5c7a2b7f8",
+    "intranet-alumne/tests/uc106_confirmation_script_gate_test.php": "c6ca164078e39d151db472cdd4cc9c683b8509bf",
+    "intranet-alumne/tests/course_payment_runtime_test.php": "6759d6efd4d879bd02c6eb7675a2851320483ac0",
+    "web/tests/uc106_verified_binding_contract_test.cjs": "bfabfefaf77f8125f0fea2a821a67aed15ca6fb1"
+  },
+  "executed_local": [
+    {
+      "cmd": "php -n -l (five modified/new PHP files)",
+      "status": "PASS",
+      "files": 5
+    },
+    {
+      "cmd": "php -n intranet-alumne/tests/uc106_runtime_preflight_test.php",
+      "status": "PASS",
+      "assertions": 58
+    },
+    {
+      "cmd": "php -n intranet-alumne/tests/uc106_runtime_layout_test.php",
+      "status": "PASS",
+      "assertions": 22
+    },
+    {
+      "cmd": "php -n intranet-alumne/tests/uc106_confirmation_script_gate_test.php",
+      "status": "PASS",
+      "assertions": 22
+    },
+    {
+      "cmd": "native PHP CLI UC106 preflight with no deployment environment",
+      "status": "EXPECTED_NO_GO",
+      "exit": 2
+    },
+    {
+      "cmd": "V8 static UC106 real CJS source with simulated fs/path/assert on exact GitHub blobs",
+      "status": "PASS",
+      "assertions": 75,
+      "not_native_node": true
+    }
+  ],
+  "prepared_not_executed": [
+    "Complete PHP course_payment_runtime_test.php with mysqli fixture",
+    "Native Node CLI CJS unit tests",
+    "Moodle sessions, permission checks, MySQL real schema and binding records",
+    "HTTP/TLS/CSRF browser, PAY/SIF/Redsys/SMTP, UC107 final E2E"
+  ],
+  "not_done": [
+    "No merge",
+    "No DDL or MySQL writes",
+    "No staff account verification or mapping",
+    "No change to secrets, flags, production hosting or FTP"
+  ],
+  "key_guards": [
+    "UC107 browser client loads only with enabled recovery + nonempty Moodle sesskey",
+    "Legacy Moodle shell resolves ../config.php and its old authorization include",
+    "Modern and legacy Moodle bootstrap paths resolve to the same file",
+    "Legacy PROD JS assets required in PROD; nonproduction deliberately suppresses hard-coded PROD AJAX",
+    "Symlinks to public portal not accepted as private code root"
+  ],
+  "status": "CODE_IN_DRAFT_PR_NO_ENV_GO"
+}

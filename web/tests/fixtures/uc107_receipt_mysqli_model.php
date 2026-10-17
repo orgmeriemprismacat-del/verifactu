@@ -5,7 +5,18 @@ class mysqli
 {
     public array $attempts = [];
     public array $enrollments = [];
+    /** GET_LOCK academic ownership on this synthetic physical session. */
+    public array $ownedLocks = [];
     public int $writes = 0;
+    public bool $operationalJournalPresent = true;
+    /** Selected schema of the synthetic physical mysqli session. */
+    public ?string $selectedDatabase = 'web_dev';
+    public int $autocommitFlag = 1;
+    public ?string $enrollmentEngine = 'InnoDB';
+    public ?string $receiptEngine = 'InnoDB';
+    public ?string $sequenceEngine = 'InnoDB';
+    public bool $sequenceInitialized = true;
+    public int $failBatchComponent = 0;
     public function prepare(string $sql): mysqli_stmt { return new mysqli_stmt($this, $sql); }
 }
 class mysqli_stmt
@@ -19,8 +30,27 @@ class mysqli_stmt
     public function execute(): bool
     {
         $p = $this->params; $s = $this->sql;
-        if (str_contains($s, '@@autocommit')) $this->result = [[1]];
-        elseif (str_contains($s, 'information_schema')) $this->result = [['inscripcions','InnoDB'],['uc107_enrollment_receipt','InnoDB']];
+        if ($s === 'SELECT DATABASE()') $this->result = [[$this->db->selectedDatabase]];
+        elseif (str_contains($s, 'IS_USED_LOCK(')) {
+            $this->result = [[isset($this->db->ownedLocks[$p[0] ?? '']) ? 1 : 0]];
+        }
+        elseif (str_contains($s, '@@autocommit')) $this->result = [[$this->db->autocommitFlag]];
+        elseif (str_starts_with($s, 'SELECT EXISTS(SELECT 1 FROM idpag_sequence')) {
+            $this->result = [[$this->db->sequenceInitialized ? 1 : 0]];
+        }
+        elseif (str_contains($s, 'information_schema')) {
+            $this->result = [];
+            if ($this->db->enrollmentEngine !== null)
+                $this->result[] = ['inscripcions', $this->db->enrollmentEngine];
+            if ($this->db->receiptEngine !== null)
+                $this->result[] = ['uc107_enrollment_receipt', $this->db->receiptEngine];
+            if ($this->db->sequenceEngine !== null)
+                $this->result[] = ['idpag_sequence', $this->db->sequenceEngine];
+            if (str_contains($s, 'course_enrollment_attempt_journal')
+                && $this->db->operationalJournalPresent) {
+                $this->result[] = ['course_enrollment_attempt_journal','InnoDB'];
+            }
+        }
         elseif (str_starts_with($s, 'SELECT ACADEMIC_KEY')) {
             $a = $this->db->attempts[$p[0]] ?? null;
             $this->result = $a ? [array_values($a)] : [];
@@ -37,10 +67,27 @@ class mysqli_stmt
                     && (count($p) === 4 || $r['idpag'] === $p[4])) $this->result[] = [$r['id'],$r['idpag']];
             }
         } elseif (str_starts_with($s, 'INSERT INTO uc107_')) {
-            if (isset($this->db->attempts[$p[0]])) return false;
-            $this->db->attempts[$p[0]] = ['academic'=>$p[1],'payload'=>$p[2],'channel'=>$p[3],
-                'status'=>'STARTED','idpag'=>null,'id'=>null,'token'=>null];
-            $this->affected_rows = 1; ++$this->db->writes;
+            // InnoDB treats one multi-row INSERT as a statement-atomic claim.
+            // Injecting failure at a later tuple must not persist earlier ones.
+            $count = substr_count($s, "'STARTED'");
+            if ($count < 1 || count($p) !== $count * 4) {
+                throw new LogicException('unexpected UC107 claim shape');
+            }
+            $staged = [];
+            for ($i = 0; $i < $count; $i++) {
+                $offset = $i * 4;
+                $request = $p[$offset];
+                if ($this->db->failBatchComponent === $i + 1
+                    || isset($this->db->attempts[$request]) || isset($staged[$request])) {
+                    return false;
+                }
+                $staged[$request] = ['academic'=>$p[$offset+1],
+                    'payload'=>$p[$offset+2],'channel'=>$p[$offset+3],
+                    'status'=>'STARTED','idpag'=>null,'id'=>null,'token'=>null];
+            }
+            foreach ($staged as $key => $row) $this->db->attempts[$key] = $row;
+            $this->affected_rows = $count;
+            $this->db->writes += $count;
         } elseif (str_contains($s, "SET IDPAG=?")) {
             $a = &$this->db->attempts[$p[1]];
             if ($a['status'] === 'STARTED' && $a['idpag'] === null) {

@@ -125,8 +125,18 @@ $batch = Uc107EnrollmentBatchScope::begin($batchStore, [$personB, $identity]);
 $names = array_keys($batchState->locks);
 $sortedNames = $names; sort($sortedNames, SORT_STRING);
 $check(count($names) === 2 && $names === $sortedNames, 'multiple members/components lock in deterministic order');
-$batch->confirmPersisted(99);
-$check($batchState->locks === [], 'one committed batch releases all academic locks');
+$batchStore->database = 'web_pre';
+$fails(fn() => $batch->assertOwned(), 'UC107_DATABASE_SCOPE_CHANGED');
+$batch->release(new RuntimeException('SYNTHETIC_SCHEMA_SWITCH'));
+$check($batchState->locks === [], 'schema switch fails closed and releases every batch lock');
+$batchStore->database = 'web_dev';
+$batch = Uc107EnrollmentBatchScope::begin($batchStore, [$personB, $identity]);
+// Scope-only model: no receipts and no product transaction exist here.
+// Claiming success must now fail closed; the full receipt model exercises
+// the real positive multi-participant acknowledgment path.
+$fails(fn() => $batch->confirmPersisted(99), 'UC107_BATCH_RECEIPT_INCOMPLETE');
+$batch->release();
+$check($batchState->locks === [], 'unstarted batch cannot acknowledge but can release safely');
 $expectDuplicate = false;
 try { Uc107EnrollmentBatchScope::begin($batchStore, [$identity, $identity]); }
 catch (RuntimeException $e) { $expectDuplicate = $e->getMessage() === 'UC107_DUPLICATE_BATCH_COMPONENT'; }

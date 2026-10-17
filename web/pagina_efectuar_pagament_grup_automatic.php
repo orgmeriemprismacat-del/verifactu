@@ -2,6 +2,7 @@
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 require_once __DIR__ . '/inc/RedsysExactMoney.php';
+require_once __DIR__ . '/inc/RedsysGroupIntentSourceIdGuard.php';
 // Validate the direct callback origin before any SIF intent can be created.
 if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
     PrismaPayUrls::assertPayUrl(trim((string) getenv('SIF_REDSYS_CALLBACK_URL')));
@@ -15,6 +16,7 @@ $packOrder = null;
 $groupOrder = null;
 $packCallbackUrl = null;
 $groupCallbackUrl = null;
+$groupReturnView = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
 $packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
@@ -202,13 +204,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $validatedGroupBilling
                 );
                 $groupOrder = trim((string) ($validatedGroupIntent['ds_order'] ?? ''));
+                // SIF indexes each real installment by IDPAG and the preceding
+                // confirmed amount in integer cents, not by IDPAG alone.
+                RedsysGroupIntentSourceIdGuard::assertMatches(
+                    (int) $preflightIdpag, $validatedGroupIntent
+                );
                 // Validate the immutable SIF contract before preparing Redsys.
                 if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $groupOrder)
                     || trim((string) ($validatedGroupIntent['uuid_intent'] ?? '')) === ''
                     || (int) ($validatedGroupIntent['idpag'] ?? 0) !== (int) $preflightIdpag
                     || (string) ($validatedGroupIntent['source_type'] ?? '') !== 'GRUP'
-                    || (string) ($validatedGroupIntent['source_id'] ?? '')
-                        !== 'IDPAG:' . (string) (int) $preflightIdpag
                     || (string) ($validatedGroupIntent['expected_amount'] ?? '') !== $requestedGroupAmount
                     || (string) ($validatedGroupIntent['amount'] ?? '') !== $requestedGroupAmount
                     || (string) ($validatedGroupIntent['currency'] ?? '') !== 'EUR'
@@ -236,6 +241,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($groupCallbackUrl === '' || !$callbackSecure) {
                     throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
                 }
+                // Browser return remains read-only. Create its opaque PAY session
+                // BEFORE emitting HTML and only after validating the signed intent.
+                require_once __DIR__ . '/inc/PayGroupReturnContext.php';
+                $groupReturnView = PayGroupReturnContext::remember(
+                    $validatedGroupIntent, (int) $preflightIdpag
+                );
             }
         } catch (Throwable $exception) {
             if (in_array('P', $preflightTypes, true)) {
@@ -411,6 +422,15 @@ if ($validatedGroupIntent !== null) {
       $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
+      if ($validatedGroupIntent !== null) {
+         // One selector per DS_ORDER/IDPAG held privately in the PAY session.
+         // Do not expose the bank order, participant or recipient to the URL.
+         if (!is_string($groupReturnView) || !preg_match('/^[a-f0-9]{32}$/D', $groupReturnView)) {
+            throw new RuntimeException('GROUP_RETURN_CONTEXT_UNAVAILABLE');
+         }
+         $urlOK .= '?groupview=' . $groupReturnView;
+         $urlKO .= '?groupview=' . $groupReturnView;
+      }
       if ($validatedPackCheckout === null) {
 
 

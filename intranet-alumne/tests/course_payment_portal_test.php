@@ -56,11 +56,63 @@ foreach([
 }
 mysqli::$data=[$base,array_replace($base,['ID'=>'102','USUARI'=>'someone.else','INSC CURS'=>'D'])];
 $reject(fn()=>ExistingCoursePaymentAccess::link($db,'student.one','201'),'Inactive duplicate IDPAG');
+$sharedListing = ExistingCoursePaymentAccess::courses($db, 'student.one');
+$assert(count($sharedListing) === 1 && (string) $sharedListing[0]['IDPAG_UNIQUE'] === '0',
+    'List retains the academic course, marks a shared IDPAG');
+$reject(fn()=>ExistingCoursePaymentAccess::assertPayable($sharedListing[0], 'student.one'),
+    'Shared IDPAG never advertises a payment action');
+$assert(ExistingCoursePaymentAccess::balanceState($sharedListing[0]) === 'PENDING',
+    'Shared enrollment remains pending academically, not settled');
 mysqli::$data=[];
 $reject(fn()=>ExistingCoursePaymentAccess::link($db,'student.one','201'),'Unknown IDPAG');
 mysqli::$data=[$base,array_replace($base,['ID'=>'102','IDPAG'=>'202','USUARI'=>'other'])];
 $courses=ExistingCoursePaymentAccess::courses($db,'student.one');
 $assert(count($courses)===1&&$courses[0]['ID']==='101','Only own courses');
+$assert((string) $courses[0]['IDPAG_UNIQUE'] === '1','Unique IDPAG permits portal action');
+foreach ([['ID'=>'0'],['ID'=>'01'],['IDPAG'=>'0'],['IDPAG'=>'01'],
+    ['ID'=>null],['IDPAG'=>null]] as $invalid) {
+    $reject(fn()=>ExistingCoursePaymentAccess::assertPayable(array_replace($base,$invalid), 'student.one'),
+        'Malformed persisted identity cannot render a payment action');
+}
+// A real MySQL *_ci collation may return multiple distinct Moodle usernames
+// for one equality predicate. The listing must not leak their courses.
+mysqli::$caseInsensitiveUsernames = true;
+mysqli::$data = [$base, array_replace($base, [
+    'ID'=>'103', 'IDPAG'=>'203', 'USUARI'=>'STUDENT.ONE', 'CURS'=>'PRIVATE_SECOND_ACCOUNT'
+])];
+$strictCourses = ExistingCoursePaymentAccess::courses($db, 'student.one');
+$assert(count($strictCourses) === 1 && $strictCourses[0]['ID'] === '101'
+    && $strictCourses[0]['CURS'] === 'COURSE', 'Collation insensitive SQL: literal account isolation');
+$reject(fn()=>ExistingCoursePaymentAccess::link($db, 'student.one', '203'),
+    'Case-variant account cannot obtain an access token');
+mysqli::$caseInsensitiveUsernames = false;
+// Real mysqli prepared statements may decode an INT column as PHP int.
+// A typed int is not a different academic identity from its exact
+// decimal representation in Moodle's authenticated username.
+mysqli::$data = [array_replace($base, [
+    'ID'=>'110', 'IDPAG'=>'310', 'USUARI'=>12345678, 'CURS'=>'NUMERIC_OWNER'
+])];
+$numericCourses = ExistingCoursePaymentAccess::courses($db, '12345678');
+$assert(count($numericCourses) === 1 && $numericCourses[0]['CURS'] === 'NUMERIC_OWNER',
+    'Integer WEB owner matches the exact Moodle username');
+$numericUrl = ExistingCoursePaymentAccess::link($db, '12345678', '310');
+$numericClaims = CourseCheckoutToken::verify(parse_url($numericUrl, PHP_URL_FRAGMENT));
+$assert($numericClaims['idpag'] === 310 && $numericClaims['enrollment_id'] === 110,
+    'Integer owner has a link to the original enrollment');
+$assert(ExistingCoursePaymentAccess::courses($db, '012345678') === [],
+    'Leading-zero variant never rebinds integer owner');
+$reject(fn()=>ExistingCoursePaymentAccess::link($db, '012345678', '310'),
+    'Leading-zero variant cannot issue a checkout token');
+foreach ([12.34, true, null] as $unsupportedOwner) {
+    mysqli::$data = [array_replace($base, ['ID'=>'110', 'IDPAG'=>'310',
+        'USUARI'=>$unsupportedOwner])];
+    $claimedUsername = $unsupportedOwner === null ? '12345678' : (string) $unsupportedOwner;
+    $assert(ExistingCoursePaymentAccess::courses($db, $claimedUsername) === [],
+        'Unexpected owner type cannot authorize the listing');
+    $reject(fn()=>ExistingCoursePaymentAccess::link($db, $claimedUsername, '310'),
+        'Unexpected owner type cannot issue a token');
+}
+mysqli::$data = [$base, array_replace($base, ['ID'=>'102','IDPAG'=>'202','USUARI'=>'other'])];
 $assert($courses[0]['ANY']==='2026'&&$courses[0]['MES']==='10','Edition of the original enrollment');
 $assert(ExistingCoursePaymentAccess::balanceState($base)==='PENDING','Positive debt shown');
 $assert(ExistingCoursePaymentAccess::balanceState(array_replace($base,['PAGAMENT'=>'90.10']))==='NO_PENDING_AMOUNT','No outstanding amount');

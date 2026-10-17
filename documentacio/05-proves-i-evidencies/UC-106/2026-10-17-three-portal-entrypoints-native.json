@@ -1,0 +1,93 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "scope": "Three existing public student-payment entrypoints plus a read-only legacy identity diagnostic",
+  "candidate_pr_status": "BRANCH_NOT_MERGED_NOT_DEPLOYED",
+  "base_main_sha": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "verified_git_blob_sha": {
+    "intranet-alumne/pagaments-cursos.php": "b78589c6d877e1f2602d3aaa1d5e9b6c8675f8c0",
+    "intranet-alumne/ajax/cursos/obtenirUrlPagament.php": "1159b059526c1476b5c43b08cc742d832fd254f4",
+    "intranet-alumne/ajax/cursos/contextPagament.php": "bbcd9433ae52645f2f5c028ee8ffda6460aca8f1",
+    "intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py": "611d1875fc08665eb72a8134ccb7663cee74a4ed",
+    "intranet-alumne/tests/uc106_portal_entrypoint_private_root_contract_test.cjs": "534a1939ebc0408ccd1886b9628d9fd77d24659a",
+    "web/database/diagnostics/UC106_LEGACY_ACCOUNT_COLLISIONS_READ_ONLY.sql": "43250681e8fdd7bd03abf52ee464d539145513fd"
+  },
+  "execution_environment": {
+    "php": "8.4.24 CLI",
+    "python": "3.13.5",
+    "node": "22.16.0",
+    "network": "disabled",
+    "mysql": "not connected"
+  },
+  "file_integrity": "Six exact candidate PHP/test/SQL files copied locally were verified using git hash-object and matched GitHub blob SHAs; no reconstructed/simplified production PHP substituted.",
+  "executed": [
+    {
+      "command": "php -l intranet-alumne/pagaments-cursos.php",
+      "status": "PASS"
+    },
+    {
+      "command": "php -l intranet-alumne/ajax/cursos/obtenirUrlPagament.php",
+      "status": "PASS"
+    },
+    {
+      "command": "php -l intranet-alumne/ajax/cursos/contextPagament.php",
+      "status": "PASS"
+    },
+    {
+      "command": "python3 -m py_compile intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py",
+      "status": "PASS"
+    },
+    {
+      "command": "python3 intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py",
+      "status": "PASS",
+      "assertions": 152,
+      "failures": 0,
+      "stdout": "UC106 three real PHP entrypoints / synthetic Moodle and WEB: 152 PASS / 0 FAIL"
+    },
+    {
+      "command": "node intranet-alumne/tests/uc106_portal_entrypoint_private_root_contract_test.cjs",
+      "status": "PASS",
+      "assertions": 34,
+      "failures": 0,
+      "stdout": "UC106 portal + legacy aggregate diagnostics: 34 PASS / 0 FAIL"
+    }
+  ],
+  "total_executed_assertions": 186,
+  "failures": 0,
+  "tests_description": [
+    "GET success and authenticated origin for page, token and context in isolated PHP CLI",
+    "POST/PUT/DELETE/HEAD return 405 before Moodle/prisma bootstrap",
+    "Cross-site AJAX GET returns 403 before loading Moodle",
+    "Missing or syntax-invalid Moodle helper returns opaque 503 without PHP fatal",
+    "Private WEB codeRoot under the public portal, external symlink resolving into portal, or absent root fails 503 before private PHP execution",
+    "Missing private WEB URL helper fails 503 without secrets",
+    "401 authentic Moodle principal denial is preserved as 401",
+    "Source contract requires correct ordering/guard on all three entrypoints",
+    "Three prepared SQL SELECT-only aggregate queries disclose only counts, no identifiers"
+  ],
+  "not_executed": [
+    "SQL diagnostic against WEB production/preproduction schema",
+    "Installed Moodle physical session/authentication",
+    "WEB MySQL 8 binding table and VERIFIED records/grants",
+    "Full existing PHP/Node/Python repository suite",
+    "Redsys/SMTP/PAY/SIF/AEAT and browser E2E",
+    "Actual hosting DocumentRoot/VHost/config checks",
+    "GitHub Actions successfully executing jobs"
+  ],
+  "security_boundaries": {
+    "bootstrap": "public helper missing/malformed caught inside try and generic error",
+    "method": "non-GET rejected before bootstrap",
+    "origin": "AJAX Sec-Fetch-Site non-same-origin rejected before bootstrap",
+    "private_code": "realpath root cannot be portal root or descendant, including symlinks",
+    "identity": "no username/DNI inferred binding or automatic backfill"
+  },
+  "side_effects": {
+    "main_merge": false,
+    "ftp": false,
+    "deploy": false,
+    "database_migration": false,
+    "data_write": false,
+    "flag_changes": false,
+    "secrets_read": false
+  }
+}

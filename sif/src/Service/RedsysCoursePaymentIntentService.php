@@ -76,6 +76,7 @@ final class RedsysCoursePaymentIntentService
         $confirmation = CourseBillingConfirmationPolicy::normalize($input['billing_confirmation'] ?? null);
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'IDPAG');
         $context = $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
+        $this->assertDocumentaryDiscountPayable($context['inscription']);
         $context['confirmed_billing'] = $confirmation['billing'];
         $context['declared_payer'] = $confirmation['payer'];
         $context['billing_confirmed_at'] = $confirmation['confirmed_at'];
@@ -152,6 +153,15 @@ final class RedsysCoursePaymentIntentService
         }
     }
 
+    /** UC-116: authoritative snapshot only; a browser claim never approves proof. */
+    private function assertDocumentaryDiscountPayable(array $inscription): void
+    {
+        if (in_array((int) ($inscription['TIPUS_DESC'] ?? 0), [5, 6, 7, 8], true)
+            && !in_array($inscription['VALID_DESC'] ?? null, [1, '1'], true)) {
+            throw SifException::conflict('Documentary discount is not in a payable state.');
+        }
+    }
+
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
         return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, null);
@@ -170,19 +180,16 @@ final class RedsysCoursePaymentIntentService
             throw SifException::validation('Invalid Redsys course terminal');
         }
 
-        $rawOrder = $input['ds_order'] ?? '';
-        if (!is_string($rawOrder) && !is_int($rawOrder)) {
-            throw SifException::validation('Invalid Redsys course DS_ORDER');
-        }
-        $requestedDsOrder = (string) $rawOrder;
-        if ($requestedDsOrder !== '') {
-            // Validate the public producer input before reading/staging. The
-            // helper alone cannot protect it if the caller trims beforehand.
-            $this->dsOrder($requestedDsOrder);
-        }
-
         $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
+        $this->assertDocumentaryDiscountPayable($inscription);
+        // UC-116: the final price/status alone is not documentary proof.
+        // Always preflight SIF case lineage, including a reclassified 0/1,
+        // before any DS_ORDER, commercial staging or payment-intent write.
+        // A missing or ambiguous origin fails closed for 5-8.
+        (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+            $sifDb, $legacyDb, $inscription
+        );
         // Includes direct internal callers that do not use the PAY named lock.
         // Source-level revocations must not be bypassed by a fresh DS_ORDER.
         (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
@@ -215,6 +222,17 @@ final class RedsysCoursePaymentIntentService
         $fractional = (int) ($inscription['FRACCIONAT'] ?? 0) === 1;
         if (!$fractional && $requestedCents !== $pendingCents) {
             throw SifException::conflict('Partial payment is not enabled for this course inscription');
+        }
+
+        $rawOrder = $input['ds_order'] ?? '';
+        if (!is_string($rawOrder) && !is_int($rawOrder)) {
+            throw SifException::validation('Invalid Redsys course DS_ORDER');
+        }
+        $requestedDsOrder = (string) $rawOrder;
+        if ($requestedDsOrder !== '') {
+            // Validate the producer's exact bytes before touching fiscal
+            // staging: silently trimming a signed/linked DS_ORDER is unsafe.
+            $this->dsOrder($requestedDsOrder);
         }
 
         // Special discount/USOC handlers are not authorized to collect a
@@ -250,11 +268,18 @@ final class RedsysCoursePaymentIntentService
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 1) {
-            $dsOrder = $this->dsOrder($requestedDsOrder);
             if ($this->prismaStudentCheckout === null || $this->prismaStudentPrices === null) {
                 throw SifException::conflict('Alumne PrisMa checkout staging is not configured.');
             }
-            if ((int) ($inscription['VALID_DESC'] ?? 0) !== 1) {
+            $uc019DenialProof = null;
+            if ((int) ($inscription['VALID_DESC'] ?? 0) === 2) {
+                // UC-019 denial is NOT an ordinary discount approval. Only
+                // the immutable WEB offer and latest actor-bound COMMITTED
+                // SIF decision allow the special path. This is shared by
+                // PAY and direct internal callers before any DS_ORDER.
+                $uc019DenialProof = (new UsocDeniedOfferCheckoutProof())
+                    ->load($sifDb, $legacyDb, $context, 1);
+            } elseif ((int) ($inscription['VALID_DESC'] ?? 0) !== 1) {
                 throw SifException::conflict('Alumne PrisMa discount is not in a payable state.');
             }
             // Alumne PrisMa is a frozen NET course price, not an all-at-once
@@ -267,6 +292,15 @@ final class RedsysCoursePaymentIntentService
             }
 
             $trustedPrice = $this->prismaStudentPrices->resolve($legacyDb, $context);
+            if ($uc019DenialProof !== null) {
+                // Snapshot is still only a server-side commercial proof;
+                // the AP checkout service performs its own re-read and
+                // SIF source/ledger/coverage preflight under its locks.
+                UsocDeniedPrismaStudentDecisionPolicy::fromProof(
+                    $uc019DenialProof, $trustedPrice, $inscription
+                );
+            }
+            $dsOrder = $this->dsOrder($requestedDsOrder);
             $canonicalPartyKey = 'legacy-dni-sha256:' . hash(
                 'sha256',
                 strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim((string) $inscription['DNI'])))
@@ -304,6 +338,18 @@ final class RedsysCoursePaymentIntentService
             ];
         }
 
+        if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 0
+            && (int) ($inscription['VALID_DESC'] ?? 1) === 2) {
+            // UC-019 rejected affiliate/funded course reclassified to
+            // ordinary: full current WEB payable, no entity obligation.
+            // The generic course stager and SIF locks still apply; a
+            // forged browser price, token or unknown denial fails 409.
+            $ordinaryProof = (new UsocDeniedOfferCheckoutProof())
+                ->load($sifDb, $legacyDb, $context, 0);
+            $context['uc019_denied_ordinary_price'] =
+                UsocDeniedOrdinaryPricePolicy::fromProof($ordinaryProof, $context);
+        }
+
         $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {
@@ -312,6 +358,12 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents);
+            // Repeat UC116 lineage under this owner-held SIF transaction and
+            // enrollment payment lock. The earlier read-only preflight alone
+            // must not authorize a new bank intent after a concurrent change.
+            (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+                $sifDb, $legacyDb, $inscription
+            );
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );

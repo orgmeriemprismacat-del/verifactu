@@ -1,0 +1,35 @@
+name: UC107 V2 master key guard (offline)
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/Uc107ConfirmationTokenV2.php'
+      - 'web/tests/uc107_v2_master_key_blank_no_db_test.php'
+      - '.github/workflows/uc107-v2-masterkey-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-crypto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: openssl
+          coverage: none
+      - name: Lint V2 issuer and synthetic key test
+        run: |
+          php -n -l web/inc/Uc107ConfirmationTokenV2.php
+          php -n -l web/tests/uc107_v2_master_key_blank_no_db_test.php
+          php -n -l web/tests/uc107_confirmation_token_v2_no_db_test.php
+      - name: Reject predictable V2 master keys without DB or network
+        run: php -n web/tests/uc107_v2_master_key_blank_no_db_test.php
+      - name: Guard existing V2 issue/decode and CBC rejection contract
+        run: php -n web/tests/uc107_confirmation_token_v2_no_db_test.php

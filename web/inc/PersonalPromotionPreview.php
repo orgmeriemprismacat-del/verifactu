@@ -24,8 +24,13 @@ final class PersonalPromotionPreview
 
         // Casting arbitrary nonnumeric text to int would incorrectly grant
         // preview eligibility (e.g. (int) 'invalid' === 0).
+        // ACUM=1 is eligible for a *single* personal coupon: without a
+        // preceding discount, the basis is still the original course price.
+        // Stacking and consumption are decided only by the WEB server under
+        // the checkout lock, never by this public, read-only preview.
+        $acum = self::integer($row['ACUM'] ?? null);
         if (self::integer($row['USED'] ?? null) !== 0
-            || self::integer($row['ACUM'] ?? null) !== 0) {
+            || !in_array($acum, [0, 1], true)) {
             return '0';
         }
         $month = (string) ($row['MES'] ?? '');
@@ -69,7 +74,7 @@ final class PersonalPromotionPreview
         // The old browser expects 11 fields; slot 3 (DNI) is always blank.
         // Unused numeric columns are normalized to prevent delimiter injection.
         return implode('|', ['1', '1', '0', '', $month, $scope,
-            (string) $percent, (string) $mode, $amount, $fixed, '0']);
+            (string) $percent, (string) $mode, $amount, $fixed, (string) $acum]);
     }
 
     private static function integer(mixed $value): ?int

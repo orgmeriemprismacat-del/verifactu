@@ -90,6 +90,46 @@ final class SifInternalUsocClient
         ]);
     }
 
+    /** Only used after a validated, role-authorized secretary session. */
+    public function secretaryPaymentAccess(string $actorId, array $roles, int $idInsc): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'secretary_payment_access', 'id_insc' => $idInsc,
+        ]);
+    }
+
+    /** Only used after a validated, role-authorized secretary session. */
+    public function secretaryValidationList(string $actorId, array $roles, int $afterId = 0): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'secretary_validation_list', 'after_id' => $afterId,
+        ]);
+    }
+
+    /** Only used after a validated, role-authorized secretary session. */
+    public function secretaryValidationPreview(string $actorId, array $roles, int $idInsc): array
+    {
+        return $this->request($actorId, $roles, [
+            'action' => 'secretary_validation_preview',
+            'id_insc' => $idInsc,
+        ]);
+    }
+
+    public function secretaryValidationApply(
+        string $actorId,
+        array $roles,
+        string $requestId,
+        int $idInsc,
+        int $desiredValidDesc
+    ): array {
+        return $this->request($actorId, $roles, [
+            'action' => 'secretary_validation_apply',
+            'request_id' => $requestId,
+            'id_insc' => $idInsc,
+            'desired_valid_desc' => $desiredValidDesc,
+        ]);
+    }
+
     public function beginValidationDecision(
         string $actorId,
         array $roles,

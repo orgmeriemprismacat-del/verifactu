@@ -5,29 +5,45 @@ header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 try {
-    $configuredRoot = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
-    $codeRoot = is_string($configuredRoot) ? realpath($configuredRoot) : false;
-    if ($codeRoot === false || !str_starts_with($codeRoot, '/')) {
-        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
-    }
-    foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
-        'inc/PrismaPayUrls.php', 'inc/WebDatabaseConfig.php'] as $dependency) {
-        if (!is_file($codeRoot . '/' . $dependency) || !is_readable($codeRoot . '/' . $dependency)) {
-            throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
-        }
-    }
-    require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
+    // Read-only Secretary navigation. Reject unsupported methods before
+    // touching a session bootstrap, WEB configuration, or private token code.
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
     }
     // The source modal is /alumnes/mostrar-alumne/, not a new fiscal role.
-    // open() reauthenticates and checks the current page permission.
-    if (!is_file(__DIR__ . '/LegacyInvoiceReadContext.php')) {
+    // Authenticate and check its existing permission before loading the
+    // private WEB checkout bridge. No new Secretary role is introduced.
+    $sessionHelper = __DIR__ . '/LegacyInvoiceReadContext.php';
+    if (!is_file($sessionHelper) || !is_readable($sessionHelper)) {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
-    require_once __DIR__ . '/LegacyInvoiceReadContext.php';
+    require_once $sessionHelper;
     LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/');
+
+    $configuredRoot = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
+    $codeRoot = is_string($configuredRoot) ? realpath($configuredRoot) : false;
+    $intranetRoot = realpath(__DIR__);
+    if ($codeRoot === false || !str_starts_with($codeRoot, '/')
+        || $intranetRoot === false || $codeRoot === $intranetRoot
+        || str_starts_with($codeRoot, $intranetRoot . '/')) {
+        // Resolve the true target; a symlink into the public intranet does
+        // not become private merely because its configured path is outside.
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+    }
+    foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
+        'inc/PrismaPayUrls.php', 'inc/WebDatabaseConfig.php'] as $dependency) {
+        // Even if codeRoot is private, an individual required PHP file may
+        // symlink back into the public intranet. Resolve each target before
+        // loading any of the shared payment bridge.
+        $target = realpath($codeRoot . '/' . $dependency);
+        if ($target === false || !is_file($target) || !is_readable($target)
+            || $target === $intranetRoot
+            || str_starts_with($target, $intranetRoot . '/')) {
+            throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+        }
+    }
+    require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
     $url = null;
     if (isset($_GET['idInsc'])) {
         $id = ExistingCoursePaymentAccess::idpag($_GET['idInsc']);
@@ -45,7 +61,7 @@ $html = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES
 header('Content-Type: text/html; charset=utf-8');
 ?>
 <!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Enllaç de pagament · PrisMa</title></head>
-<body><main><h1>Enllaç de pagament del curs</h1>
+<body><main><h1>Enllaç de pagament del curs</h1><p><a href="/confirmacio-matricula.php">Recuperar un comprovant de confirmació V2 (secretaria)</a></p>
 <form method="get"><label>Inscripció <input name="idInsc" inputmode="numeric" pattern="[1-9][0-9]*" required></label><button>Obtenir l’enllaç</button></form>
 <?php if ($url !== null): ?><p>Facilita aquest enllaç a l’alumne. Si caduca, el pots tornar a obtenir.</p><p><a href="<?= $html($url) ?>" rel="noreferrer"><?= $html($url) ?></a></p><?php endif; ?>
 </main></body></html>

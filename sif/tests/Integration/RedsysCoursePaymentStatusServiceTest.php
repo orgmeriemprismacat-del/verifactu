@@ -72,11 +72,12 @@ final class RedsysCoursePaymentStatusServiceTest
 
         $db->prepare(
             "UPDATE redsys_callback_queue
-             SET STATUS = 'PROCESSED', UUID_FACTURA = ?, UUID_PAYMENT = ?, PROCESSED_AT = NOW()
+             SET STATUS = 'PROCESSED', UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW()
              WHERE ID = ?"
         )->execute([
             '11111111-1111-4111-8111-111111111111',
             '22222222-2222-4222-8222-222222222222',
+            '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}', 
             $job['ID'],
         ]);
 
@@ -241,6 +242,196 @@ final class RedsysCoursePaymentStatusServiceTest
         $stored = (new RedsysPaymentIntentRepository())->findByDsOrder($db, '106000000010');
         Assert::same('PENDING', $stored['STATUS']);
         Assert::same('2000-01-01 00:00:00', $stored['EXPIRES_AT']);
+    }
+
+    /**
+     * Old receipts without journal rows are accepted only when the original
+     * server callback still carries a valid signature. A PROCESSED queue row
+     * cannot turn unsigned evidence into a bank-confirmed payment.
+     */
+    public function testUnsignedHistoricalNotificationCannotConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000851', 851);
+        $notification = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000851', 851, '50.00', '0000', true,
+            $this->rawPayload('063000000851'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
+        $db->prepare(
+            "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
+             UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW() WHERE ID = ?"
+        )->execute([
+            '11111111-1111-4111-8111-111111111111',
+            '22222222-2222-4222-8222-222222222222', '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}',  $job['ID']
+        ]);
+
+        // This intentionally mutates only the disposable test schema.
+        $db->prepare('UPDATE redsys_notifications SET SIGNATURE_VALID = 0 WHERE DS_ORDER = ?')
+            ->execute(['063000000851']);
+        $result = $this->service()->status($db, '063000000851', 851);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['uuid_factura']);
+        Assert::same(null, $result['uuid_payment']);
+    }
+
+    public function testContradictoryNotificationIdpagCannotConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000852', 852);
+        $notification = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000852', 852, '50.00', '0000', true,
+            $this->rawPayload('063000000852'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
+        $db->prepare(
+            "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
+             UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW() WHERE ID = ?"
+        )->execute([
+            '11111111-1111-4111-8111-111111111111',
+            '22222222-2222-4222-8222-222222222222', '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}',  $job['ID']
+        ]);
+
+        $db->prepare('UPDATE redsys_notifications SET IDPAG = ? WHERE DS_ORDER = ?')
+            ->execute([853, '063000000852']);
+        $result = $this->service()->status($db, '063000000852', 852);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['uuid_factura']);
+        Assert::same(null, $result['uuid_payment']);
+    }
+
+    public function testProcessedQueueFromDifferentIntentCannotConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000853', 853);
+        $otherIntent = $this->createIntent($db, '063000000854', 854);
+        $notification = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000853', 853, '50.00', '0000', true,
+            $this->rawPayload('063000000853'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
+
+        // Deliberately corrupt only this disposable database fixture with
+        // another existing intent UUID that satisfies the reference FK.
+        $db->prepare(
+            "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
+             UUID_INTENT = ?, UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW()
+             WHERE ID = ?"
+        )->execute([
+            $otherIntent['UUID_INTENT'],
+            '11111111-1111-4111-8111-111111111111',
+            '22222222-2222-4222-8222-222222222222', '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}',  $job['ID']
+        ]);
+        $result = $this->service()->status($db, '063000000853', 853);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['uuid_factura']);
+        Assert::same(null, $result['uuid_payment']);
+    }
+
+    public function testStoredSignedAmountDifferentFromFrozenIntentCannotConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000855', 855);
+        $notification = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000855', 855, '50.00', '0000', true,
+            $this->rawPayload('063000000855'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
+        $db->prepare(
+            "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
+             UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW() WHERE ID = ?"
+        )->execute([
+            '11111111-1111-4111-8111-111111111111',
+            '22222222-2222-4222-8222-222222222222', '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"22222222-2222-4222-8222-222222222222"}',  $job['ID']
+        ]);
+        // Synthetic corruption only in the resettable sif_test* database.
+        $db->prepare('UPDATE redsys_notifications SET IMPORT = ? WHERE DS_ORDER = ?')
+            ->execute(['49.99', '063000000855']);
+        $status = $this->service()->status($db, '063000000855', 855);
+        Assert::same('REVIEW', $status['status']);
+        Assert::same(null, $status['uuid_payment']);
+        Assert::same(null, $status['uuid_factura']);
+    }
+
+    public function testSignedBankDeclineWithWrongCurrencyRequiresReview(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, '063000000856', 856);
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000856', 856, '50.00', '0190', true,
+            $this->rawPayload('063000000856'), 'ERROR'
+        );
+        $db->prepare('UPDATE redsys_notifications SET CURRENCY_CODE = ? WHERE DS_ORDER = ?')
+            ->execute(['840', '063000000856']);
+        $status = $this->service()->status($db, '063000000856', 856);
+        Assert::same('REVIEW', $status['status']);
+        Assert::same(null, $status['uuid_payment']);
+    }
+
+    public function testProcessedResultJsonWithWrongPaymentCannotConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000857', 857);
+        $notification = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000857', 857, '50.00', '0000', true,
+            $this->rawPayload('063000000857'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $notification['notification_id'], (string) $intent['UUID_INTENT']);
+        $db->prepare(
+            "UPDATE redsys_callback_queue SET STATUS = 'PROCESSED',
+             UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW()
+             WHERE ID = ?"
+        )->execute([
+            '11111111-1111-4111-8111-111111111111',
+            '22222222-2222-4222-8222-222222222222',
+            '{"ok":true,"uuid_factura":"11111111-1111-4111-8111-111111111111","uuid_payment":"33333333-3333-4333-8333-333333333333"}',
+            $job['ID'],
+        ]);
+        $status = $this->service()->status($db, '063000000857', 857);
+        Assert::same('REVIEW', $status['status']);
+        Assert::same(null, $status['uuid_factura']);
+        Assert::same(null, $status['uuid_payment']);
+    }
+
+    public function testUnknownSignedNotificationStatusIsReview(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createIntent($db, '063000000858', 858);
+        (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000858', 858, '50.00', '0000', true,
+            $this->rawPayload('063000000858'), 'VALIDATED'
+        );
+        // The corrupt state is intentionally written only to sif_test*.
+        $db->prepare('UPDATE redsys_notifications SET STATUS = ? WHERE DS_ORDER = ?')
+            ->execute(['UNKNOWN', '063000000858']);
+        $result = $this->service()->status($db, '063000000858', 858);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same(null, $result['uuid_payment']);
+        Assert::same(null, $result['uuid_factura']);
+    }
+
+    public function testUnknownQueueStatusIsReviewNotProcessing(): void
+    {
+        $db = TestDatabase::fresh();
+        $intent = $this->createIntent($db, '063000000859', 859);
+        $receipt = (new RedsysNotificationRepository())->recordReceived(
+            $db, '063000000859', 859, '50.00', '0000', true,
+            $this->rawPayload('063000000859'), 'VALIDATED'
+        );
+        $job = (new RedsysCallbackQueueRepository(new UuidGenerator()))
+            ->enqueue($db, (int) $receipt['notification_id'], (string) $intent['UUID_INTENT']);
+        $db->prepare('UPDATE redsys_callback_queue SET STATUS = ? WHERE ID = ?')
+            ->execute(['UNKNOWN', $job['ID']]);
+        $result = $this->service()->status($db, '063000000859', 859);
+        Assert::same('REVIEW', $result['status']);
+        Assert::same('UNKNOWN', $result['queue_status']);
+        Assert::same(null, $result['uuid_payment']);
+        Assert::same(null, $result['uuid_factura']);
     }
 
     private function service(): RedsysCoursePaymentStatusService

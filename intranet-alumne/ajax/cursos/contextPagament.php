@@ -4,7 +4,6 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('Content-Type: application/json; charset=utf-8');
-require_once dirname(__DIR__, 2) . '/inc/CampusPaymentSession.php';
 try {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         header('Allow: GET');
@@ -13,9 +12,26 @@ try {
     if (isset($_SERVER['HTTP_SEC_FETCH_SITE']) && $_SERVER['HTTP_SEC_FETCH_SITE'] !== 'same-origin') {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 403);
     }
+    $sessionHelper = dirname(__DIR__, 2) . '/inc/CampusPaymentSession.php';
+    if (!is_file($sessionHelper) || !is_readable($sessionHelper)) {
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+    }
+    require_once $sessionHelper;
     $configured = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
     $root = is_string($configured) ? realpath($configured) : false;
-    if ($root === false || !is_file($root . '/inc/PrismaPayUrls.php')) {
+    $portalRoot = realpath(dirname(__DIR__, 2));
+    if ($root === false || !str_starts_with($root, '/')
+        || $portalRoot === false || $root === $portalRoot
+        || str_starts_with($root, $portalRoot . '/')
+        || !is_file($root . '/inc/PrismaPayUrls.php')
+        || !is_readable($root . '/inc/PrismaPayUrls.php')) {
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+    }
+    // Resolve the actual helper, not only its private parent directory:
+    // a symlink from WEB code into the public campus is not private.
+    $payUrlsTarget = realpath($root . '/inc/PrismaPayUrls.php');
+    if ($payUrlsTarget === false || $payUrlsTarget === $portalRoot
+        || str_starts_with($payUrlsTarget, $portalRoot . '/')) {
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
     require_once $root . '/inc/PrismaPayUrls.php';
