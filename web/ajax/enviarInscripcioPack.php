@@ -826,20 +826,33 @@ try {
 
 	echo $hashIdInserit;
 
-	// Notifications confirming an already committed enrollment are a
-	// separate batch from the mandated pre-INSERT internal recovery mails.
-	$packPostCommitMails = [];
-	$nomFromHead = $nameUser;
-	$correuFromHead = $username;
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = "Inscripcions PrisMa";
-	$correuTo = "inscripcions.prisma@gmail.com";
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$packPostCommitMails[] = [$username, $password, $nomFromHead, $correuFromHead,
-		$nomReplyHead, $correuReplyHead, $nomTo, $correuTo, $subjectMailInsc, $msgInsc];
+	// The 3 mandated internal recovery emails have already been attempted
+	// before INSERT (DEC-IDPAG). These are the 3 distinct confirmation
+	// notices and only run after the durable PACK transaction commits.
+	// Send before optional mailing/location writes: their failure must not
+	// suppress a confirmed student's receipt.
+	$packPostCommitMails = [
+		[$username, $password, $nameUser, $username, $nomCognoms, $email,
+			'Inscripcions PrisMa', 'inscripcions.prisma@gmail.com',
+			$subjectMailInsc, $msgInsc],
+		[$username, $password, $nameUser, $username, $nomCognoms, $email,
+			'PrisMa Secretaria', 'resguard.secretaria@prisma.cat',
+			$subject2, $missatge],
+		[$username, $password, $nameUser, $username, $nomCognoms, $email,
+			$nomCognoms, $email, $subject, $missatge],
+	];
+	$packDevMock = getenv('SIF_ENV') === 'development'
+		&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'mock';
+	$packMailResult = PackEnrollmentPostCommitMailer::deliver(
+		$packEnrollmentCommitted,
+		$packPostCommitMails,
+		static fn (array $args): MailSMTPComvive => new MailSMTPComvive(...$args),
+		$packDevMock
+	);
+	if ($packMailResult['failed'] > 0) {
+		// Preserve the committed enrollment; notify operations without PII.
+		error_log('UC015_PACK_POSTCOMMIT_MAIL_REVIEW failed=' . $packMailResult['failed']);
+	}
 
 	if ($mailingBD == '1') {
 		$cnsMailing = "SELECT ID FROM mailing WHERE MAIL=?";
@@ -881,63 +894,6 @@ try {
 	}
 	else {
 		throw new Exception('',2918);
-	}
-
-	/* ######################################################################### */
-
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	if ( $stmt=$connexio->prepare($cnsParam) ) {
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$nameUser = $autentificacioInscripcio[2];
-		$connexio->closeStmt();
-	}
-	else {
-		throw new Exception('',2919);
-	}
-
-	$subject = "Inscripció al pack ".$titolPack;
-	$subject2 = "Inscripció al pack ".$titolPack." ".$dataInsc;
-
-	$nomFromHead = $nameUser;
-	$correuFromHead = $username;
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$packPostCommitMails[] = [$username, $password, $nomFromHead, $correuFromHead,
-		$nomReplyHead, $correuReplyHead, $nomTo, $correuTo, $subject2, $missatge];
-
-	$nomTo = $nomCognoms;
-	$correuTo = $email;
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$packPostCommitMails[] = [$username, $password, $nomFromHead, $correuFromHead,
-		$nomReplyHead, $correuReplyHead, $nomTo, $correuTo, $subject, $missatge];
-
-	$packDevMock = getenv('SIF_ENV') === 'development'
-		&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'mock';
-	$packMailResult = PackEnrollmentPostCommitMailer::deliver(
-		$packEnrollmentCommitted,
-		$packPostCommitMails,
-		static fn (array $args): MailSMTPComvive => new MailSMTPComvive(...$args),
-		$packDevMock
-	);
-	if ($packMailResult['failed'] > 0) {
-		// Never convert a committed N-row enrollment into a false failure.
-		// No PII, recipient, password or exception body is logged.
-		error_log('UC015_PACK_POSTCOMMIT_MAIL_REVIEW failed=' . $packMailResult['failed']);
 	}
 
 	$connexio->desconectarBD();
