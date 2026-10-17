@@ -1,5 +1,23 @@
 # UC-107/20 · Auditoria independent de main i control de consolidació entre fronts
 
+## Estat vigent després de les integracions autoritzades · 17/10/2026
+
+**SUPERADA PER AQUEST TALL POSTMERGE** la fotografia inicial de les PR #1054, #1055 i #1056 com a obertes, en draft o pendents de promoció en les taules i la conclusió històriques que segueixen a continuació. Es conserven per traçabilitat de l'auditoria original, **no són l'estat vigent**.
+
+| PR | Estat verificat a GitHub | Merge commit integrat a main |
+| --- | --- | --- |
+| [#1055](https://github.com/orgmeriemprismacat-del/verifactu/pull/1055) · comprovació InnoDB del binding Moodle | **MERGED** | `ddb0ec986ef6454883b0a17df6dc211b146ba8b5` |
+| [#1054](https://github.com/orgmeriemprismacat-del/verifactu/pull/1054) · shell Moodle, sessió i botó V2 | **MERGED** | `144ca013190ee80222461b051d64a0a5ffa791b0` |
+| [#1056](https://github.com/orgmeriemprismacat-del/verifactu/pull/1056) · rebut exacte, ACK de lot, allocator i diagnòstics | **MERGED** | `703b89f3e9ff881301d9ca200a4fca9b5d018b78` |
+
+**Comprovació estàtica postmerge:** contra el commit immòbil `main@09a8c61fcd9bff68048b4985b9b0c44ec259a664`, lectura directa dels 14 fitxers canònics implicats i dels 17 conjunts de marcadors del control: **17/17 STATIC_MATCH; 0 absències observades**. És inspecció de fonts GitHub, **no** prova funcional, ni execució nativa del guard contra un checkout ni aprovació del desplegament. Les tres PR canòniques ja són a `main`. El guard proposat per #1080 encara és EN BRANCA fins a fusió i revisió final del HEAD.
+
+**Evolució del significat del control:** els cinc marcadors abans etiquetats `OWNER_NOT_INTEGRATED` passen a `DEPENDENCY_REGRESSION` si algun desapareix o divergeix després de la integració; `SOURCE_UNAVAILABLE` assenyala lectura impossible sense atribuir una regressió falsa al propietari; `STATIC_FAIL` detecta divergència en els 12 invariants de base. El camp `owner_pr` és traça històrica, no declaració d'una PR oberta. La prova sintètica associada cobreix aquests casos.
+
+**Pendent d'entorn i decisió operativa:** no s'han aplicat les migracions UC106/UC107 ni verificat InnoDB/índexs i grants físics, vinculacions Moodle `VERIFIED` reals, cap secret/configuració, flags, HTTP, correu, cobrament ni E2E. `UC107-FIN-01..17` continua expressament ajornat. **UC107: codi dels tres fronts integrat; validació d'entorn pendent; NO-GO per desplegament.** Cap merge de codi equival a activació de funcionalitat ni al tancament complet del cas d'ús.
+
+---
+
 **Tall:** 17/10/2026. **Main consultat:** `489c2bcff4a1dae1b95c369c171e817f199a1142`. **AGENTS.md:** blob `8ece6077a291e927a528219a3fc70a4564fadaef`. **Tipus de canvi d'aquest lot:** únicament dos nous controls de `scripts/audit/` i aquest dossier; cap escriptor acadèmic, document personal o configuració operativa modificats. No és una revalidació automàtica de tots els precedents.
 
 ## Decisions vigents i estat de les PR
