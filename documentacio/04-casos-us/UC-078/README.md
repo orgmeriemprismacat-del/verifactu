@@ -1,3 +1,7 @@
+> **Continuació 18/10/2026 · backfill PDF:** [09 · revalidació de factura sota lock](09-backfill-pdf-lock-2026-10-18.md). Implementació a #928, 7 casos PASS amb servei exacte i PDO simulat; no MySQL real.
+
+> **Continuació 18/10/2026 · descàrrega:** [10 · no exposar CREATED, conservar READY/ARCHIVED](10-descàrrega-sif-ready-2026-10-18.md). 5 casos PASS amb classe exacta i control negatiu; integració MySQL encara pendent.
+
 > **Continuació 18/10/2026 (recuperació PDF):** [09 · revalidació de l'elegibilitat fiscal sota el lock i 7 casos reproduïts](09-backfill-pdf-lock-2026-10-18.md). Codi + runner a #928; proves amb servei exacte i PDO simulat, control negatiu del blob antic. No equival a MySQL/hosting ni autoritza merge.
 
 > **Continuació 18/10/2026:** [08 · permisos de descàrrega (23 PASS PHP) i defecte de symlink intern a la lectura propietària #876](08-descàrrega-scope-i-dependencia-custodia-2026-10-18.md). Nous runners amb blobs exactes, CI configurada, i comentari a #876 amb la prova negativa real. #928 continua en branca, sense merge; E2E/QR òptic/hosting pendents.
