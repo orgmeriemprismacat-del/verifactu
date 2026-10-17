@@ -45,6 +45,7 @@ try {
             'idpag' => "490' data-evil='true",
             'dni' => 'X" onfocus="alert(1)',
             'email' => "a' onmouseover='alert(2)@example.invalid",
+            'fractioned' => false,
         ],
         [
             'label' => 'PACK, valid values retained',
@@ -52,6 +53,15 @@ try {
             'idpag' => '491',
             'dni' => '12345678Z',
             'email' => 'contacte@example.invalid',
+            'fractioned' => false,
+        ],
+        [
+            'label' => 'GRUP, installment display variables initialized',
+            'kind' => 'G',
+            'idpag' => '492',
+            'dni' => '87654321X',
+            'email' => 'fraccio@example.invalid',
+            'fractioned' => true,
         ],
     ];
     foreach ($cases as $case) {
@@ -63,11 +73,32 @@ try {
             'email' => new Text($case['email']),
             'aPagar' => new Numero('100.00'),
             'pagament' => new Numero('20.00'),
-            'fraccInsc' => false,
+            'fraccInsc' => $case['fractioned'],
         ] as $name => $value) {
             $class->getProperty($name)->setValue($subject, $value);
         }
-        $html = $render->invoke($subject, 1);
+        $warningsInCanonicalRenderer = [];
+        $previousHandler = set_error_handler(
+            static function (int $severity, string $message, string $file) use (
+                &$warningsInCanonicalRenderer, $webRoot
+            ): bool {
+                if ($file === $webRoot . '/PagamentGrupAutomatic.php') {
+                    $warningsInCanonicalRenderer[] = $message;
+                    return true;
+                }
+                return false;
+            }
+        );
+        try {
+            $html = $render->invoke($subject, 1);
+        } finally {
+            restore_error_handler();
+        }
+        $assert(
+            $warningsInCanonicalRenderer === [],
+            $case['label'] . ': no PHP notices in canonical renderer: '
+                . implode(', ', $warningsInCanonicalRenderer)
+        );
         $escape = static fn (string $value): string => htmlspecialchars(
             $value,
             ENT_QUOTES | ENT_SUBSTITUTE,
@@ -89,6 +120,16 @@ try {
         $assert(!str_contains($html, "' data-evil='"), $case['label'] . ': no raw IDPAG injection');
         $assert(!str_contains($html, '" onfocus="'), $case['label'] . ': no raw DNI injection');
         $assert(!str_contains($html, "' onmouseover='"), $case['label'] . ': no raw email injection');
+        if ($case['fractioned']) {
+            $assert(
+                str_contains($html, "<input type='hidden' id='frac' name='frac' value='1'>"),
+                'installment flag remains enabled for a group marked as installment'
+            );
+            $assert(
+                str_contains($html, "name='import' value='100.00'"),
+                'installment keeps the original total price separately from the fraction'
+            );
+        }
     }
     echo 'PASS UC016 group payment view: ' . $pass . " assertions, no database/network\n";
 } finally {
