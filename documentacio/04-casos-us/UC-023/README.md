@@ -4,6 +4,7 @@
 
 - [Connexió actual del workspace, contracte de reintent, fons, configuració i proves](2026-10-16-connexio-workspace-dedicada.md).
 - [Gate de família fiscal activa (17/10): noves fraccions, rectificatives, replay i evidència local](2026-10-17-gate-familia-fiscal-i-replay.md).
+- [Primera fracció manual sense factura (18/10): prevalidació executiva, barrera ISSUE_AND_PAY, SHA i emissor pendent](2026-10-18-primera-fraccio-manual-sense-factura.md).
 - [Evidència PHP local byte-idèntica](../../05-proves-i-evidencies/UC-023/2026-10-17-policy-local-php84.md): `php sif/tests/run-uc023-policies-no-db.php`, 6 PASS; no substitueix MySQL/E2E.
 - [Avís explícit de fracció tipificat a la PR propietària #903](https://github.com/orgmeriemprismacat-del/verifactu/blob/fix/uc002-confirmed-workspace-projection-20261015/documentacio/04-casos-us/UC-002/2026-10-17-notificacio-tipificada-uc023.md): mateix outbox/worker que el rebut ordinari, nou template i opt-ins; **només en branca, sense SMTP, activació ni merge**.
 - [Auditoria i històric de procedència, SHA i correccions](2026-10-15-auditoria-consolidacio-main-i-origens.md).
