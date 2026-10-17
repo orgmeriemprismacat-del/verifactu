@@ -35,6 +35,15 @@ check(committedReview > 0 && committedReview < precommitReview,
   'Committed-but-unacknowledged batch is classified before true pre-commit errors');
 check(source.includes('UC015_PACK_COMMITTED_RECEIPT_REVIEW'),
   'Postcommit UC107 anomaly is auditable without a second signup or hidden rollback');
+const commitAttempt = source.indexOf('$packCommitAttempted = true;');
+const uncertainCommit = source.indexOf('else if ($packCommitAttempted && !$packEnrollmentCommitted)');
+check(source.includes('$packCommitAttempted = false;') && commitAttempt > 0 && commitAttempt < commit,
+  'Explicit uncertain COMMIT tracking before DB commit invocation');
+check(uncertainCommit > committedReview && uncertainCommit < precommitReview,
+  'Unknown database commit outcome is reviewed before ordinary enrollment failure');
+check(source.includes('UC015_PACK_COMMIT_OUTCOME_UNKNOWN'),
+  'Unknown commit outcome is auditable without falsely denying persisted rows');
+
 
 check(price >= 0 && price < idpag && idpag < insert, 'Exact price before IDPAG and INSERT');
 check(insert < commit && commit < committed && committed < postMail, 'Postcommit gating order');
