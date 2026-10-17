@@ -48,3 +48,11 @@ S'ha rellegit `RedsysPaymentIntentService.php@4c6af7971804e6a61b8742a035d6cc7db5
 La PR #1019 continua DRAFT sense merge. **PASS:** nou endpoint PHP real amb 9 proves de frontera sintètica, dos lint exactes i 28 controls estàtics; els PASS d'altres documents pertanyen als seus SHAs històrics. **NO EXECUTAT:** lector complet amb PDO real/fakes del checkout, MySQL 8/dues sessions (15 casos preparats), HTTP HMAC real, Redsys sandbox, worker econòmic, SMTP/PDF/AEAT, E2E DEV/PRE/PROD. **CI amb `steps=null`:** cal revalidar al HEAD del lot; no equival a tests de PHP realment fallits. **DESPLEGAMENT:** no realitzat.
 
 **Conclusió:** el codi de la consulta CURS/USOC i de l'API d'estat s'ha ampliat i provat acotadament, però hi ha almenys una dependència de codi genèric compartit oberta en altres PR; no declarar la UC-063 transversal com a acabada ni GO.
+
+## Addenda de prova executable exacta — 17/10/2026
+
+La revisió final de l'API ha preservat la mateixa ruta, HMAC i contracte de resposta i ha afegit `@require` a la càrrega de l'autoload i de la configuració, després de la comprovació `is_file`, per no imprimir avisos PHP amb rutes en una fallada de lectura de fitxer que es produeixi després de la comprovació.
+
+Els blobs **finals** són `sif/public/api/redsys/course-status.php@899a4792bc6b3bb5abe986a217b1a0d568fcba68` i `sif/tests/run-uc063-course-status-boundary-no-db.php@3cd7a4721774adb0a941b178cf2559d35bfaf155`; cadascun s'ha comparat byte a byte amb el fitxer PHP executat localment mitjançant `git hash-object`, amb coincidència exacta i `php -l` PASS. La suite local PHP 8.4.24 ha passat **10/10, 0 FAIL**: els nou casos anteriors més configuració que retorna un tipus incorrecte (`invalid-config`), que no provoca exposició de detalls interns. [Evidència JSON actualitzada](../../05-proves-i-evidencies/UC-063/2026-10-17-course-status-api-boundary.json).
+
+**SUPERADA PER aquesta addenda, exclusivament a la qualificació de la prova:** la xifra històrica 9/9 de més amunt. Ni aquesta prova de frontera sintètica ni el nou guard converteixen en PASS les proves natives del lector complet, MySQL, HMAC de hosting o Redsys bancari. El defecte compartit del creador genèric de #852/#976 continua obert.
