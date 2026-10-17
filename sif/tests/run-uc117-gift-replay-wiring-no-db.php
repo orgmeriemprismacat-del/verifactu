@@ -118,8 +118,17 @@ $reject=static function(callable $run,string $label)use($check):void{
     try{$run();}catch(SifException $e){$check($e->getCode()===409,$label);return;}
     throw new RuntimeException('FAIL accepted forbidden '.$label);
 };
-$db=new Uc117ReplayPdo();$db->entitlement=$entitlement;$db->event=$consume;
+$db=new Uc117ReplayPdo();$db->active=true;$db->entitlement=$entitlement;$db->event=$consume;
 $check($repo->consume($db,$entitlement,$entitlement['CONSUMED_UUID_OPERATION'],'corr','actor','synthetic-key')['reused']===true,'repository valid consume replay');
+$db->active=false;
+try { $repo->consume($db,$entitlement,$entitlement['CONSUMED_UUID_OPERATION'],
+    'corr','actor','synthetic-key'); throw new RuntimeException('Unsafe replay was allowed'); }
+catch (LogicException $e) {
+    $check($e->getMessage()==='GIFT_ENTITLEMENT_TRANSACTION_REQUIRED',
+        'read-only consumed replay requires a locking transaction');
+}
+$db->active=true;
+
 $check($db->writes===0,'repository replay no SQL writes');
 $db->duplicateEvents = [$consume];
 $reject(static fn()=> $repo->consume($db,$entitlement,$entitlement['CONSUMED_UUID_OPERATION'],'corr','actor','synthetic-key'),
@@ -239,7 +248,7 @@ $command=[
  'destination_operation_uuid'=>$entitlement['CONSUMED_UUID_OPERATION'],
  'idempotency_key'=>'synthetic-key','correlation_id'=>'test-corr','actor_id'=>'test-actor',
 ];
-$db->entitlement=$entitlement;$db->event=null;
+$db->active=false;$db->entitlement=$entitlement;$db->event=null;
 $reject(static fn()=> $service->redeem($db,$command),'service blocks missing event before origin read');
 $check(!$db->active && !$db->originReached && $db->writes===0,'service rolls back without origin or writes');
 $db->event=$consume;
