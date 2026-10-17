@@ -1,3 +1,5 @@
+> **Enduriment addicional 18/10/2026 — contracte terminal del worker a #927:** RedsysWorkerPaymentAuditTrail::completed() refusa ara PROCESSED amb ok diferent de true, i RETRY/INCIDENT amb ok=true, abans d'escriure cap terminal. Regressió afegida al runner run-uc086-worker-trace-no-db.php (tres resultats contradictoris). És una validació de contracte en branca, no confirma MySQL/worker E2E. Conserva REQUESTED sense inventar una confirmació bancària.
+
 > **Vigència 17/10/2026:** [protecció explícita de COMMIT físicament incert](06-commit-incert-i-recuperacio-2026-10-17.md). SUPERADA PER aquest increment la inferència de FAILED econòmic després d'un COMMIT que retorna false/llança; el resultat exigeix conciliació read-only. La resta de la traça de worker i lectura del dossier 05 continua vigent. L'increment és a #927, no a main.
 
 # UC-086 · Traça executable del worker Redsys i lectures econòmiques — 17/10/2026

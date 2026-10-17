@@ -122,6 +122,19 @@ $cases = [
         uc086Throws(static fn()=> $audit->completed($db, $context, ['ok'=>true]), RuntimeException::class);
         uc086Assert(count($events->events) === 1 && $events->events[0]['result']==='REQUESTED', 'Inconsistent durable terminal');
     },
+    'contradictory queue result fails closed' => static function (): void {
+        $db = new Uc086TracePdo(); $events = new Uc086TraceEvents();
+        $audit = new RedsysWorkerPaymentAuditTrail($events);
+        $context = $audit->requested($db, uc086Job());
+        foreach ([
+            ['ok' => false, 'status' => 'PROCESSED'],
+            ['ok' => true, 'status' => 'RETRY'],
+            ['ok' => true, 'status' => 'INCIDENT'],
+        ] as $invalid) {
+            uc086Throws(static fn()=> $audit->completed($db, $context, $invalid), UnexpectedValueException::class);
+        }
+        uc086Assert(count($events->events) === 1, 'Contradictory terminal was persisted');
+    },
     'unknown queue result is not a success event' => static function (): void {
         $db = new Uc086TracePdo(); $events = new Uc086TraceEvents();
         $audit = new RedsysWorkerPaymentAuditTrail($events);

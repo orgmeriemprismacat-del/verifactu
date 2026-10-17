@@ -95,6 +95,9 @@ final class RedsysWorkerPaymentAuditTrail
         if (!in_array($status, ['PROCESSED', 'RETRY', 'INCIDENT'], true)) {
             throw new \UnexpectedValueException('Worker audit cannot classify unknown queue outcome');
         }
+        if (($status === 'PROCESSED') !== (($outcome['ok'] ?? null) === true)) {
+            throw new \UnexpectedValueException('Worker audit status and ok flag disagree');
+        }
         $uuidPayment = $outcome['uuid_payment'] ?? null;
         if ($status !== 'PROCESSED' || !is_string($uuidPayment)
             || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/Di', $uuidPayment) !== 1
