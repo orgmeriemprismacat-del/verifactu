@@ -42,6 +42,22 @@ final class FactRelationMaintenancePolicy
             }
             $type=str_starts_with($fiscalType,'R')?'RECTIFICATIVA':'INVOICE';
             if ($before['TIPUS_DOCUMENT']!==$type) throw SifException::conflict('UC044_DOCUMENT_TYPE_CONFLICT');
+            if ($type==='RECTIFICATIVA') {
+                // Match WebInvoiceRelationWriter: resolved enrollment origins from
+                // the original invoice never replace the R document's own
+                // explicit SIF rectification link.
+                $hasRectificationLink=false;
+                foreach ($snapshot['relations']??[] as $relation) {
+                    if (($relation['UUID_FACTURA']??null)===$uuid
+                        && ($relation['SOURCE_TYPE']??null)==='RECTIFICATIVA') {
+                        $hasRectificationLink=true;
+                        break;
+                    }
+                }
+                if (!$hasRectificationLink) {
+                    throw SifException::conflict('UC044_RECTIFICATION_SOURCE_LINK_MISSING');
+                }
+            }
             $origins=[];
             $lines=[];
             foreach ($snapshot['lines']??[] as $line) $lines[(string)$line['ID']]=$line;
