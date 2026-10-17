@@ -9,9 +9,10 @@ $endpoint=file_get_contents($root.'/public/api/discount-sensitive/projection.php
 $config=file_get_contents($root.'/config/uc020b-projection.php');
 $application=file_get_contents($root.'/src/Service/SensitiveDiscountProjectionApplication.php');
 $factory=file_get_contents($root.'/src/Service/SensitiveDiscountProjectionServiceFactory.php');
+$reconfirmation=file_get_contents($root.'/src/Service/SensitiveDiscountProjectionReconfirmation.php');
 $web=file_get_contents($root.'/src/Service/SensitiveDiscountProjectionWebConnection.php');
 if (!is_string($endpoint)||!is_string($config)||!is_string($application)
-    ||!is_string($factory)||!is_string($web)) {
+    ||!is_string($factory)||!is_string($web)||!is_string($reconfirmation)) {
     fwrite(STDERR,"[FAIL] missing projection runtime file\n");exit(1);
 }
 $checks=[
@@ -51,12 +52,22 @@ $checks=[
         && str_contains($factory,"'verify_consent','payment_fence'"),
     'write/finalize fences not deduced from client'=>
         str_contains($factory, '$hooks[\'payment_fence\']') && !str_contains($factory,'return true; // payment'),
+    'business request passed to approved consent provider'=>
+        str_contains($factory, "['verify_consent'])(".'$actor, $requestId, $proposal, $proof)')
+        && str_contains($reconfirmation, '($actor, $requestId, $freshProposal, $opaqueConfirmation)'),
 ];
 $pass=0;$fail=0;
 foreach($checks as $name=>$ok) {
     if($ok){++$pass;echo "[PASS] {$name}\n";}
     else{++$fail;fwrite(STDERR,"[FAIL] {$name}\n");}
 }
+// Executable shape check without loading secrets or an actual private provider.
+$example=require $root.'/config/uc020b-projection-hooks.example.php';
+check(is_array($example)
+    && isset($example['verify_consent'])
+    && $example['verify_consent'] instanceof \Closure
+    && (new \ReflectionFunction($example['verify_consent']))->getNumberOfRequiredParameters()===4,
+    'private hook example requires actor, business request ID, proposal and proof');
 $vars=[
     'SIF_ENV',
     'SIF_UC020B_PROJECTION_DEV_ENABLED',
