@@ -76,6 +76,19 @@ try {
     $bad = new class implements PdfEngineInterface { public function renderHtml(string $html): string { return '%PDF-1.4 truncated'; } };
     $badRenderer = new VerifactuFiscalPdfRenderer($bad, $qr, $builder, 'G00000000', 'Associacio PrisMa');
     $reject(409, static fn () => $badRenderer->render($frozen, ['DOCUMENT_TYPE' => 'PDF']));
+    // A previous %%EOF marker must not bless a truncated incremental update.
+    $nonterminal = new class implements PdfEngineInterface {
+        public function renderHtml(string $html): string {
+            return "%PDF-1.4\n%%EOF\nunfinished incremental revision";
+        }
+    };
+    $nonterminalRenderer = new VerifactuFiscalPdfRenderer(
+        $nonterminal, $qr, $builder, 'G00000000', 'Associacio PrisMa'
+    );
+    $reject(409, static fn () => $nonterminalRenderer->render(
+        $frozen, ['DOCUMENT_TYPE' => 'PDF']
+    ));
+
     file_put_contents($private . '/' . $key, 'tampered synthetic fixture');
     $reject(409, static fn () => $storage->writeVerified($key, $bytes));
     $check(hash_file('sha256', $private . '/' . $key) !== $first['hash'], 'tampering detected without replacement');
