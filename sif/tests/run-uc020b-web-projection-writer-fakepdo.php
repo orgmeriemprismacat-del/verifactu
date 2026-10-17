@@ -33,6 +33,10 @@ final class Uc020bWriterFakePdo extends PDO
     public int $rollbacks=0;
     public bool $failUpdate=false;
     public bool $failReceiptInsert=false;
+    public bool $returnFalseUpdate=false;
+    public bool $returnFalseReceiptInsert=false;
+    public bool $returnFalseMetadata=false;
+    public bool $returnFalseRead=false;
     public bool $failCommit=false;
     public bool $failCommitSif=false;
     public bool $returnFalseBegin=false;
@@ -65,8 +69,10 @@ final class Uc020bWriterFakeStatement extends PDOStatement
         $p=$params??[];$s=$this->sql;$d=&$this->db->data;
         $this->rows=[];$this->one=false;$this->affected=0;
         if(str_contains($s,'FROM information_schema.TABLES')){
+            if($this->db->returnFalseMetadata)return false;
             $this->rows=$d['engines'];
         } elseif(str_contains($s,'FROM commercial_operation')) {
+            if($this->db->returnFalseRead)return false;
             $this->one=($p[0]??null)===UC_OP?$d['operation']:false;
         } elseif(str_contains($s,'FROM discount_validation')) {
             $this->one=($p[0]??null)===UC_CASE?$d['case']:false;
@@ -85,6 +91,7 @@ final class Uc020bWriterFakeStatement extends PDOStatement
         } elseif(str_contains($s,'UPDATE inscripcions SET')) {
             ++$this->db->writes;
             if($this->db->failUpdate)throw new RuntimeException('FAKE_WEB_CAS_FAILURE');
+            if($this->db->returnFalseUpdate){$this->affected=1;return false;}
             if(!$this->db->active)throw new RuntimeException('WEB_UPDATE_OUTSIDE_TRANSACTION');
             if((int)$d['web']['ID']===$p[3]&&(int)$d['web']['TIPUS_DESC']===(int)$p[4]
                 &&(int)$d['web']['VALID_DESC']===0
@@ -96,6 +103,7 @@ final class Uc020bWriterFakeStatement extends PDOStatement
         } elseif(str_contains($s,'INSERT INTO uc020b_web_projection_receipt')) {
             ++$this->db->writes;
             if($this->db->failReceiptInsert)throw new RuntimeException('FAKE_WEB_RECEIPT_FAILURE');
+            if($this->db->returnFalseReceiptInsert){$this->affected=1;return false;}
             if(!$this->db->active||$d['receipt']!==null)throw new RuntimeException('INVALID_WEB_RECEIPT_INSERT');
             $keys=['ID_INSC','UUID_VALIDATION','UUID_OPERATION','REQUEST_ID','DECISION_CODE',
                 'PROPOSAL_SHA256','CONFIRMATION_SHA256','QUOTE_REVISION','OLD_NET','NEW_NET',
@@ -218,6 +226,18 @@ check(!$web->inTransaction()&&$web->data['receipt']===null&&$web->data['web']['V
 [$sif,$web,$proposal]=specimen();$web->failReceiptInsert=true;
 try{sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal);check(false,'receipt failure surfaces');}catch(RuntimeException $e){check($e->getMessage()==='FAKE_WEB_RECEIPT_FAILURE','receipt failure surfaces');}
 check($web->data['receipt']===null&&$web->data['web']['VALID_DESC']===0&&$web->rollbacks===1,'failed receipt insert also rolls back WEB CAS');
+[$sif,$web,$proposal]=specimen();$web->returnFalseMetadata=true;
+fails(503,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'metadata SELECT execute(false) fails closed');
+check($web->writes===0,'metadata execute(false) cannot mutate WEB');
+[$sif,$web,$proposal]=specimen();$sif->returnFalseRead=true;
+fails(503,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'SIF operation SELECT execute(false) fails closed');
+check($web->writes===0,'SIF read execute(false) blocks WEB mutation');
+[$sif,$web,$proposal]=specimen();$web->returnFalseUpdate=true;
+fails(503,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'WEB CAS execute(false) fails even with fake stale rowCount 1');
+check($web->rollbacks===1 && $web->data['web']['VALID_DESC']===0 && $web->data['receipt']===null,'failed CAS never commits');
+[$sif,$web,$proposal]=specimen();$web->returnFalseReceiptInsert=true;
+fails(503,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'receipt INSERT execute(false) fails even with fake stale rowCount 1');
+check($web->rollbacks===1 && $web->data['web']['VALID_DESC']===0 && $web->data['receipt']===null,'failed receipt SQL rolls back WEB CAS');
 [$sif,$web,$proposal]=specimen();$web->failCommit=true;
 fails(409,fn()=>sut()->apply($sif,$web,UC_ACTOR,UC_REQUEST,$proposal),'ambiguous WEB commit requires reconciliation');
 [$sif,$web,$proposal]=specimen();$sif->returnFalseBegin=true;
