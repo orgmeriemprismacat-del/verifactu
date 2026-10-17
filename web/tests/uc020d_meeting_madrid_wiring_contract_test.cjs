@@ -18,7 +18,14 @@ const checks = [
   ['exact course prefix predicate', sql.includes("SUBSTRING_INDEX(CURS_DESCOMPTE, '|', 1) = ?")],
   ['only active meeting rows', sql.includes('AND ESTAT = 1')],
   ['two placeholders and no interpolation', (sql.match(/\?/g) || []).length === 2 && !sql.includes('${')],
-  ['bound clock precedes course code', endpoint.includes("$stmt->bind_param('ss', $nowMadridSql, $course);")],
+  ['bound clock precedes course code', endpoint.includes("$stmt->bind_param('ss', $nowMadridSql, $course)")],
+  ['database prepare/bind/execute failures are not empty previews',
+    endpoint.includes("|| !$stmt->execute()") && endpoint.includes("|| !$stmt->bind_result(")],
+  ['fetch errors refuse publishing partial preview lists',
+    endpoint.includes('if ($fetchStatus === null)')
+      && endpoint.includes('if ($fetchStatus !== true)')
+      && endpoint.indexOf('if ($fetchStatus !== true)') < endpoint.indexOf('if ($item !== null)')],
+  ['no unverified fetch loop', !endpoint.includes('while ($stmt->fetch())')],
   ['same clock supplied to final validator', /MeetingPromotionPreview::fromRow\(\s*\$course,\s*\(string\) \$rawCode,\s*\(string\) \$rawScope,\s*\(string\) \$starts,\s*\$nowMadrid\s*\)/.test(endpoint)],
   ['Madrid calendar expiration remains in helper', helper.includes("new DateTimeZone('Europe/Madrid')") && helper.includes('setTime(23, 59, 59)')],
   ['invalid and expired rows filtered from CSV', endpoint.includes('if ($item !== null)') && endpoint.includes("echo implode(',', $items);")],
