@@ -149,7 +149,7 @@ $app=new SensitiveDiscountProjectionApplication($authority,$preflight,$adapter);
 $body=['action'=>'inspect','uuid_validation'=>VALIDATION,'request_id'=>REQUEST];
 
 $r=$app->handle($sif,$web,$actor,$body);
-check($r['status']==='WAITING_RECONFIRMATION'
+check($r['status']==='QUOTE_PREVIEW'
     && $r['proposed_net']==='80.00'&&$r['payment_enabled']===false,'approved server quote preview is nonbillable');
 check(!isset($r['proposal_fingerprint'])&&!isset($r['rule_snapshot'])&&!isset($r['reviewer']),
     'public preview exposes no reviewer or internal binding hash');
