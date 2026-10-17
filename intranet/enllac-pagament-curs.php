@@ -5,9 +5,30 @@ header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
 try {
+    // Read-only Secretary navigation. Reject unsupported methods before
+    // touching a session bootstrap, WEB configuration, or private token code.
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
+    }
+    // The source modal is /alumnes/mostrar-alumne/, not a new fiscal role.
+    // Authenticate and check its existing permission before loading the
+    // private WEB checkout bridge. No new Secretary role is introduced.
+    $sessionHelper = __DIR__ . '/LegacyInvoiceReadContext.php';
+    if (!is_file($sessionHelper) || !is_readable($sessionHelper)) {
+        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
+    }
+    require_once $sessionHelper;
+    LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/');
+
     $configuredRoot = getenv('PRISMA_COURSE_ACCESS_CODE_ROOT');
     $codeRoot = is_string($configuredRoot) ? realpath($configuredRoot) : false;
-    if ($codeRoot === false || !str_starts_with($codeRoot, '/')) {
+    $intranetRoot = realpath(__DIR__);
+    if ($codeRoot === false || !str_starts_with($codeRoot, '/')
+        || $intranetRoot === false || $codeRoot === $intranetRoot
+        || str_starts_with($codeRoot, $intranetRoot . '/')) {
+        // Resolve the true target; a symlink into the public intranet does
+        // not become private merely because its configured path is outside.
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
@@ -17,17 +38,6 @@ try {
         }
     }
     require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php';
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
-        header('Allow: GET');
-        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 405);
-    }
-    // The source modal is /alumnes/mostrar-alumne/, not a new fiscal role.
-    // open() reauthenticates and checks the current page permission.
-    if (!is_file(__DIR__ . '/LegacyInvoiceReadContext.php')) {
-        throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
-    }
-    require_once __DIR__ . '/LegacyInvoiceReadContext.php';
-    LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/');
     $url = null;
     if (isset($_GET['idInsc'])) {
         $id = ExistingCoursePaymentAccess::idpag($_GET['idInsc']);

@@ -203,7 +203,7 @@ ok(preflight.includes('Only production executes the serialized legacy Moodle she
     'offline preflight knows legacy dependencies are conditional');
 ok(layoutTest.includes('modern_shell_auth') && layoutTest.includes('SHELL_TOP'),
     'byte-exact legacy layout source test reconstructs reviewed shell delta');
-ok(manifest.version===10
+ok(manifest.version===11
    && manifest.portal_public_files.includes('inc/Uc106StudentShellAuth.php'),
     'channel manifest includes revised standalone Moodle authorization adapter');
 ok(manifest.runtime_campus_environment_boundary?.standalone_http?.method==='GET_ONLY'
@@ -218,4 +218,21 @@ ok(manifest.runtime_campus_environment_boundary.status==='IN_MAIN_PR1054_NOT_DEP
 ok(manifest.portal_entrypoint_private_boundary?.files?.length===3
     && manifest.portal_entrypoint_private_boundary.runtime_host_verified===false,
     'three new endpoint guards still need hosting verification');
+const secretary = read('intranet/enllac-pagament-curs.php');
+const secretaryNative = read('intranet/tests/uc106_secretary_entrypoint_boundary_test.py');
+ok(manifest.secretary_entrypoint_private_boundary?.entrypoint==='intranet/enllac-pagament-curs.php'
+   && manifest.secretary_entrypoint_private_boundary.host_verified===false,
+   'Secretary gate is code-only and cannot imply deployment');
+ok(secretary.indexOf("($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET'")
+    < secretary.indexOf("LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/')")
+   && secretary.indexOf("LegacyInvoiceReadContext::open('/alumnes/mostrar-alumne/')")
+    < secretary.indexOf("require_once $codeRoot . '/inc/ExistingCoursePaymentAccess.php'"),
+   'Secretary must authorize before loading private WEB payment bridge');
+ok(secretary.includes("$codeRoot === $intranetRoot")
+   && secretary.includes("str_starts_with($codeRoot, $intranetRoot . '/')"),
+   'Secretary rejects private code inside intranet public root and symlink aliases');
+ok(secretaryNative.includes('denied principal before private WEB code')
+   && secretaryNative.includes('public/missing WEB root blocked')
+   && secretaryNative.includes('private WEB helper safe 503'),
+   'native Secretary fixture tests authorization order and damaged dependencies');
 console.log('UC106 verified Moodle binding static: '+pass+' PASS / 0 FAIL (no PHP/MySQL/HTTP)');
