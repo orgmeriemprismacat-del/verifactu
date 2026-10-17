@@ -37,6 +37,22 @@
   - Hash blobs respectius `088d0087`, `9fff8831`, `5ff7a527` i `c33c40a9`; quatre fitxers amb `php -l` PASS. Dobles PDO/entorn, sense PHP/MySQL hosting.
 - **NO EXECUTAT:** MySQL 8/InnoDB en dues connexions reals, `GET_LOCK` entre processos, configuració/grants efectius, HTTP HMAC/nonce i navegador darrere 503, BD històrica, FTP, DDL, AEAT, SMTP, PRE/PROD. GitHub Actions amb jobs fallits sense passos no són una prova funcional reproduïda.
 
+## Recuperació privada posterior al COMMIT (nova CLI)
+
+`sif/scripts/recover-uc023-web-family.php` (blob exacte `ebff96abe25fd1297ad4b9b596f72a1f7a71dd67`) afegeix l'entrada operativa específica que mancava, sense tocar `recover-uc002-web-payment.php` ordinari. Sempre és CLI i només development/test/preproduction; producció i HTTP estan prohibits. **No fa cap cobrament, factura, reintent econòmic, backfill o correu.**
+
+```bash
+# Llista de matrícules candidates del ledger SIF durable (sense WEB)
+php sif/scripts/recover-uc023-web-family.php --list
+php sif/scripts/recover-uc023-web-family.php --list --after=100
+# Consulta de nombre de rebuts confirmats (sense WEB)
+php sif/scripts/recover-uc023-web-family.php 100
+# Aplicació SOLS després d'autorització de l'entorn i flag:
+php sif/scripts/recover-uc023-web-family.php 100 --apply
+```
+
+La llista és **descoberta de candidats**, no acredita que la família és correcta ni que la projecció està pendent. `--apply` requereix `SIF_UC023_WEB_PAYMENT_PROJECTION_ENABLED=1`, el writer privat separat i `CourseInstallmentFamilyWebProjection` amb tots els seus guards. Un error retorna `PENDING_OR_REVIEW`, `retry_payment=false`, sense divulgar SQL o credencials. PHP CLI 8.4: `php -l` PASS i quatre proves d'arguments invàlids amb exit 2 PASS; consulta i apply reals **NO EXECUTATS**.
+
 ## Límits i dependències
 - **#929** incorpora el dispatch opcional postcommit, però #929 i #903 NO estan fusionades ni necessàriament coinstal·lades; sense la classe de #903 retorna PENDING explícit.
 - La primera fracció MANUAL sense F1 necessita encara un emissor fiscal manual realment autenticat/atòmic; el preflight de #929 no fa d'emissor.
