@@ -155,12 +155,31 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                 check(denied_payer['status'] == 409 and not denied_form.get(nonce_field),
                       f'{variant}: invisible-only declared payer cannot begin consent')
 
+            # Never cast an array-valued declared payer into the word "Array".
+            # Opening POST uses nom-titular/dni; consent is not created here.
+            for payer_field in ('nom-titular', 'dni'):
+                forged_begin = dict(post, **{'nom-titular': 'Persona pagadora', 'dni': '12345678Z'})
+                forged_begin[payer_field] = ['spoofed']
+                forged_begin.pop(flag, None)
+                denied_begin, denied_values = render(variant, forged_begin, initial['session'])
+                check(denied_begin['status'] == 409
+                      and not denied_values.get(nonce_field),
+                      f'{variant}: array-valued {payer_field} cannot open confirmation')
             check('billing_id_type' in post and 'billing_id_country' in post,
                   f'{variant}: conditional document controls are present')
             post.update(billing_name='Empresa editada', billing_nif='B12345678',
                         billing_address="Carrer d'Exemple 10", billing_cp='08001',
                         billing_city='Barcelona', billing_province='', billing_country='ES',
                         billing_email='edited@example.invalid')
+            # The GROUP/PACK editor also accepts a separately declared payer.
+            if variant in ('grup', 'pack'):
+                for payer_field in ('payer_name', 'payer_document'):
+                    bad_payer_post = dict(post, billing_province='Barcelona')
+                    bad_payer_post[payer_field] = ['spoofed']
+                    denied_payer, denied_fields = render(variant, bad_payer_post, initial['session'])
+                    check(denied_payer['status'] == 409
+                          and not denied_fields.get(nonce_field),
+                          f'{variant}: array-valued {payer_field} cannot confirm')
             # A forged PHP array is never an editable fiscal value: reject it
             # before mapping an identification exception to a 422 form.
             for identity_key in ('billing_id_type', 'billing_id_country'):
@@ -282,7 +301,7 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             foreign_nif, foreign_payment = render(variant, abroad, fresh['session'])
             check(foreign_nif['status'] == 200 and len(foreign_payment.get(nonce_field, '')) == 64
                   and 'NIF espanyol' in foreign_nif['html'], f'{variant}: Spanish NIF abroad can confirm')
-    print(f'UC128 PHP template recovery: {assertions}/206 PASS (DB/readers doubled; no HTTP)')
+    print(f'UC128 PHP template recovery: {assertions}/218 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
