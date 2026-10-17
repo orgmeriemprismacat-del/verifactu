@@ -226,12 +226,12 @@ final class SensitiveDiscountWebProjectionWriter
                      WHERE ID=? AND TIPUS_DESC=? AND VALID_DESC=0 AND A_PAGAR=? AND CURS=? AND MES=?'
                 );
                 if ($update === false) throw SifException::unavailable('UC020b WEB CAS unavailable.');
-                $update->execute([
+                if ($update->execute([
                     $proposal['new_discount_type'], $proposal['expected_valid_desc'],
                     DecimalAmount::format($target), $proposal['id_insc'],
                     $case['DISCOUNT_TYPE'], DecimalAmount::format($frozen),
                     $op['PRODUCT_CODE'], $op['PRODUCT_EDITION'],
-                ]);
+                ]) !== true) throw SifException::unavailable('UC020b WEB CAS execution unavailable.');
                 if ($update->rowCount() !== 1) {
                     throw SifException::conflict('UC020b WEB CAS lost a concurrent enrollment change.');
                 }
@@ -261,13 +261,13 @@ final class SensitiveDiscountWebProjectionWriter
                      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
                 );
                 if ($insert === false) throw SifException::unavailable('UC020b WEB receipt insert unavailable.');
-                $insert->execute([
+                if ($insert->execute([
                     $fields['id_insc'], $fields['uuid_validation'], $fields['uuid_operation'],
                     $fields['request_id'], $fields['decision'], $fields['proposal_sha256'],
                     $fields['confirmation_sha256'], $fields['quote_revision'],
                     $fields['old_net'], $fields['net'], $fields['valid_desc'],
                     $fields['discount_type'], $fields['recorded_at_utc'], $sealed['receipt_sha256'],
-                ]);
+                ]) !== true) throw SifException::unavailable('UC020b WEB receipt execution unavailable.');
                 if ($insert->rowCount() !== 1) {
                     throw SifException::conflict('UC020b WEB receipt was not persisted together with CAS.');
                 }
@@ -317,7 +317,7 @@ final class SensitiveDiscountWebProjectionWriter
         $stmt = $webDb->prepare("SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('inscripcions','uc020b_web_projection_receipt')");
         if ($stmt === false) throw SifException::unavailable('UC020b WEB engine preflight unavailable.');
-        $stmt->execute();
+        if ($stmt->execute() !== true) throw SifException::unavailable('UC020b WEB engine metadata query failed.');
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         $engines = [];
         foreach ($rows as $row) $engines[$row['TABLE_NAME'] ?? ''] = strtoupper((string)($row['ENGINE'] ?? ''));
@@ -393,7 +393,7 @@ final class SensitiveDiscountWebProjectionWriter
     {
         $statement = $db->prepare($sql);
         if ($statement === false) throw SifException::unavailable('UC020b query unavailable.');
-        $statement->execute($parameters);
+        if ($statement->execute($parameters) !== true) throw SifException::unavailable('UC020b query execution failed.');
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
         return is_array($row) ? $row : null;
     }
@@ -402,7 +402,7 @@ final class SensitiveDiscountWebProjectionWriter
     {
         $statement = $db->prepare($sql);
         if ($statement === false) throw SifException::unavailable('UC020b query unavailable.');
-        $statement->execute($parameters);
+        if ($statement->execute($parameters) !== true) throw SifException::unavailable('UC020b query execution failed.');
         $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
         return is_array($rows) ? $rows : [];
     }
