@@ -103,6 +103,10 @@ final class UC020bWebStageClient
                 ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$op['uuid_operation'])!==1
                 ||($op['subject_party_key']??null)!=='INSCRIPCIO:'.$idInsc
                 ||($op['id_insc']??null)!==$idInsc
+                ||!is_bool($op['idempotency_reused']??null)
+                ||!is_string($op['status']??null)
+                ||preg_match('/^[A-Z][A-Z0-9_]{1,39}$/D',$op['status'])!==1
+                ||in_array($op['status'],['BILLABLE','READY_FOR_PAYMENT','PAID','PAYMENT_RECEIVED','INVOICED','ISSUED','SETTLED','COMPLETED'],true)
                 ||($op['sif_case_created']??null)!==false
                 ||($op['payment_enabled']??null)!==false
                 ||($op['fiscal_authorized']??null)!==false){
