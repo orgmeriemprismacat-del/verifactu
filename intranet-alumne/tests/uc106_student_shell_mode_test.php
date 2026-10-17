@@ -154,6 +154,11 @@ RUN
             'Unknown or padded SIF_ENV rejects course navigation');
         $check(!str_contains($html,'legacy-session-loaded'),
             'Unknown or padded SIF_ENV skips production legacy auth');
+        $check(str_contains($html,'<!-- fixture-status:503 -->'),
+            'Unknown or padded SIF_ENV returns service unavailable');
+        $check(str_contains($html,'Contacta amb secretaria.')
+            && !str_contains($html,'window.location.href = "/login"'),
+            'Unknown environment avoids misleading login fallback');
     }
     $html=$render(array_replace($prod,['SIF_ENV'=>'']));
     $check(str_contains($html,'legacy-session-loaded'),
