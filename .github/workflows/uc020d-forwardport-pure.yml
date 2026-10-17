@@ -53,7 +53,8 @@ jobs:
             web/tests/uc020d_promotion_email_template_pure_test.php \
             web/tests/uc020d_zero_net_checkout_gate_pure_test.php \
             web/tests/uc020d_course_engine_preflight_pure_test.php \
-            web/tests/uc020d_meeting_madrid_clock_pure_test.php; do
+            web/tests/uc020d_meeting_madrid_clock_pure_test.php \
+            web/tests/uc020d_meeting_endpoint_offline_mock_test.php; do
             php -n -l "$file"
           done
       - name: Pure and provenance tests
