@@ -1,0 +1,267 @@
+{
+  "uc": "UC-117",
+  "date": "2026-10-17",
+  "purpose": "Forward-port selected code without merge/deploy",
+  "source_branches": [
+    {
+      "pr": 943,
+      "selected": 22
+    },
+    {
+      "pr": 1091,
+      "selected": 6
+    }
+  ],
+  "main_parent": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "selected_commit": "1dc704dcc1338795c2dcd3f528730d192b84462f",
+  "selected_tree": "02df2ed3d9430def00414ff3d401db1f933fe393",
+  "selected_file_count": 28,
+  "files": [
+    {
+      "path": ".github/workflows/uc117-entitlement-ledger-offline.yml",
+      "blob_sha": "6cd1fc0d055500fdbc58fb6a1b76a5408d8bfaa7",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/config/uc117-pay-manifest-overlay.json",
+      "blob_sha": "46192bdfbc3e90dd28e1ca6a67e72ae333dc620a",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/scripts/audit-uc117-entitlement-lifecycle.php",
+      "blob_sha": "279b8525c7d9538f663ac59b2a7fc5cf55302813",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/scripts/compose-uc117-pay-manifest.cjs",
+      "blob_sha": "574e33c3978f09b6318e97f4779f990f1103ecc2",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/src/Domain/CommercialEntitlementReplayEvidence.php",
+      "blob_sha": "7e2612097f19eda8c7caecf934b39c54247b09c1",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/src/Domain/GiftEntitlementTransitionGuard.php",
+      "blob_sha": "1c9d0df07c7c333bd1d9fa89f1c935065bbb0a91",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/src/Repository/CommercialEntitlementRepository.php",
+      "blob_sha": "b7ba7d39ab965ea7286c61ced4d55697112c5279",
+      "source_pr": 943,
+      "source_status": "modified"
+    },
+    {
+      "path": "sif/src/Service/CommercialEntitlementLifecycleAudit.php",
+      "blob_sha": "794061c67218b6a56877cc7aed18345a8076c17e",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/src/Service/GiftRedemptionService.php",
+      "blob_sha": "462eae229a103d996c27d4c9a3a16148322fcb36",
+      "source_pr": 943,
+      "source_status": "modified"
+    },
+    {
+      "path": "sif/tests/run-uc117-audit-cli-synthetic-test.php",
+      "blob_sha": "d841e7284840627de35aab573c934814ac952477",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php",
+      "blob_sha": "fdfc3902b4a008ce3fdc0ebb7af30feb03587fab",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-claim-cas-no-db.php",
+      "blob_sha": "7c0524f1bb59bb63682ed4870b8f671b17744c1d",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-cross-key-replay-no-db.php",
+      "blob_sha": "a1d24d7045454aaf26e9a3bd7e12a5c440b41ea5",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-reclaim-holder-no-db.php",
+      "blob_sha": "e0d78c05c953bed3b25cf057c9302d5185de9e47",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-replay-evidence-no-db.php",
+      "blob_sha": "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-replay-wiring-no-db.php",
+      "blob_sha": "f7bfccf6ffab83113bade965dc657854967daa6b",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-reservation-proof-no-db.php",
+      "blob_sha": "5dca1208b55423391a53332267004df125c7e155",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc117-gift-transition-guard-no-db.php",
+      "blob_sha": "2b80b5ede6ae4ead719c613845646660c0f97737",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc117-pay-manifest-overlay-no-db.cjs",
+      "blob_sha": "5961c55686bd8b34c5a3bd9ac688b8c3fc5cc3d4",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/uc117_frozen_discount_offline_test.php",
+      "blob_sha": "f97d2f7d006d251f2285ec7c4e75c8ba882d23cc",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/uc117_gift_replay_wiring_contract.cjs",
+      "blob_sha": "5d39b46c3e53c6d3a5283fea7e357d40077b8b14",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": "sif/tests/uc117_gift_transition_wiring_contract.cjs",
+      "blob_sha": "a9990aa4cf878a09db3d09e8902896f8eaf6e2ef",
+      "source_pr": 943,
+      "source_status": "added"
+    },
+    {
+      "path": ".github/workflows/uc117-personal-preview-acum.yml",
+      "blob_sha": "9721e3ea420719811fad4d86239ce4d461313077",
+      "source_pr": 1091,
+      "source_status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-117/14-preview-personal-acum1-2026-10-17.md",
+      "blob_sha": "da50c5bd73970e030892b88f195a04813cf50b62",
+      "source_pr": 1091,
+      "source_status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-117/2026-10-17-preview-personal-acum1-offline.json",
+      "blob_sha": "8ded6596ce76b7784563ed86957b342c91d627ac",
+      "source_pr": 1091,
+      "source_status": "added"
+    },
+    {
+      "path": "web/inc/PersonalPromotionPreview.php",
+      "blob_sha": "9716be157fc9d48aef69172344ab796a247d53e0",
+      "source_pr": 1091,
+      "source_status": "modified"
+    },
+    {
+      "path": "web/tests/uc117_personal_preview_endpoint_simulated_test.php",
+      "blob_sha": "ad24971530b3597f5590254541741ab766567e13",
+      "source_pr": 1091,
+      "source_status": "modified"
+    },
+    {
+      "path": "web/tests/uc117_personal_promotion_preview_test.php",
+      "blob_sha": "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+      "source_pr": 1091,
+      "source_status": "modified"
+    }
+  ],
+  "verification": [
+    {
+      "scope": "Selective tree",
+      "type": "Git compare main parent -> candidate commit",
+      "status": "PASS",
+      "files": 28,
+      "ahead": 1,
+      "behind": 0
+    },
+    {
+      "scope": "Manifest additive compositor",
+      "runtime": "Node 22.16.0",
+      "executed": 24,
+      "pass": 24,
+      "fail": 0,
+      "blobs": [
+        "574e33c3978f09b6318e97f4779f990f1103ecc2",
+        "5961c55686bd8b34c5a3bd9ac688b8c3fc5cc3d4"
+      ],
+      "status": "PASS_NATIVE_LOCAL"
+    },
+    {
+      "scope": "Personal coupon preview",
+      "runtime": "PHP 8.4.24 -n",
+      "executed": 31,
+      "pass": 31,
+      "fail": 0,
+      "source_blobs": [
+        "9716be157fc9d48aef69172344ab796a247d53e0",
+        "7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8"
+      ],
+      "status": "PASS_NATIVE_LOCAL"
+    },
+    {
+      "scope": "Personal preview endpoint",
+      "runtime": "PHP 8.4.24 -n",
+      "executed": 13,
+      "pass": 13,
+      "fail": 0,
+      "source_blobs": [
+        "38688a5f45cf5749a903896f2632a24bad4c7697",
+        "ad24971530b3597f5590254541741ab766567e13"
+      ],
+      "status": "PASS_NATIVE_LOCAL_WITH_FAKE_CONNECTOR"
+    },
+    {
+      "scope": "GIFT CLAIM and RESERVE->CONSUME",
+      "runtime": "PHP 8.4.24",
+      "executed": 45,
+      "pass": 45,
+      "fail": 0,
+      "source_note": "Earlier repository GIFT blob, not the final ported b7ba7 runtime revision",
+      "status": "PASS_PREVIOUS_SOURCE_NOT_FULL_CHECKOUT"
+    },
+    {
+      "scope": "GIFT original replay exact methods",
+      "runtime": "PHP 8.4.24",
+      "executed": 16,
+      "pass": 16,
+      "fail": 0,
+      "source_note": "Exact extracted GitHub methods + local simulated collaborators; not full repository suite",
+      "status": "PASS_EXTRACTED_METHODS"
+    }
+  ],
+  "pending": [
+    "Full checkout PHP regression on combined candidate",
+    "Two-connection MySQL race & locks",
+    "GIFT history audit real data",
+    "Combine temporal and unique discounts in #1052/#978",
+    "WEB/PAY/SIF HTTP, SMTP, Redsys, PDF, QR, AEAT",
+    "Business approval for cancellation/reversal policies"
+  ],
+  "deployment_manifest_mutated": false,
+  "merge_into_main": false,
+  "active_flags_changed": false,
+  "ddl_executed": false,
+  "production_data_modified": false,
+  "uc_complete": false
+}
