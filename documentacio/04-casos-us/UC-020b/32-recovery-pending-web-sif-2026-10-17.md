@@ -17,7 +17,7 @@ WEB pot haver fet COMMIT de matrícula provisional i rebut immutable sense que s
 | web/inc/UC020bPendingStageRecovery.php | Nou a #973, hash Git 1baccdbdf3f09b9d6d1b31288bfc45586c0e7cf5: lectura fail-closed |
 | web/scripts/uc020b-recover-pending-stage.php | Nou a #973, hash 232f0ffd9087531b52e457ccf1322f8a3ca22062: CLI DEV, dry-run per defecte |
 | web/tests/uc020b_pending_stage_recovery_fakepdo.php | Nou a #973, hash b8da3814e4d48c2803a077ccaa75e1c9fb68f8b6: 33 regressions |
-| sif/tests/run-uc020b-offline-suite.php | Adaptat a #973; s'afegeix el runner sense retirar els anteriors (30 totals) |
+| sif/tests/run-uc020b-offline-suite.php | Adaptat a #973; s'afegeixen els dos runners sense retirar els anteriors (31 totals) |
 | web/inc/UC020bWebStageClient.php | Ja a #973; es reutilitza el transport existent sense duplicar HMAC |
 | sif/public/api/discount-sensitive/stage-pending.php | Ja a #973; conserva l'autoritat de revalidació i l'idempotència |
 | original/ i codi-drive/ | Fonts històriques contrastades; no modificades |
@@ -36,11 +36,12 @@ Cap taula nova és necessària per a aquesta eina. El scanner exigeix que **insc
 
 **PASS local PHP 8.4.24, blobs exactes verificats:**  
 - Runner web/tests/uc020b_pending_stage_recovery_fakepdo.php: **33 PASS / 0 FAIL**.
-- php -l dels tres PHP: **3 PASS / 0 FAIL**.
+- Runner web/tests/uc020b_pending_stage_recovery_cli_offline.php: **17 PASS / 0 FAIL** en processos CLI que no arriben a DB. SHA Git 56ee38ea12b97be0bc28f85ae61758621f985110.
+- php -l dels quatre PHP: **4 PASS / 0 FAIL**.
 - Negatius: MyISAM, sessió/esquema erronis, claus absents, rangs invàlids, import/tipus alterats, inscripció absent, IDPAG/PAGAMENT existent, estat desconegut, hash defectuós, resposta pagable o UUID invàlid. El FakePDO impedeix qualsevol SQL que no sigui SELECT.
 - CLI local sense flags d'execució i invocat amb entorn PROD sintètic: refusos correctes abans d'obrir BD (no substitueix HTTP real).
 
-**NO EXECUTAT:** suite de 30 runners del checkout complet, MySQL/privilegis/locks reals, migracions, HMAC HTTP, Secretaria, navegadors, SMTP, Redsys, PDF, AEAT ni DEV/PRE. GitHub Actions no acredita un PASS del HEAD final.
+**NO EXECUTAT:** suite de 31 runners del checkout complet, MySQL/privilegis/locks reals, migracions, HMAC HTTP, Secretaria, navegadors, SMTP, Redsys, PDF, AEAT ni DEV/PRE. GitHub Actions no acredita un PASS del HEAD final.
 
 ## Dependències i decisions que no es dupliquen
 
