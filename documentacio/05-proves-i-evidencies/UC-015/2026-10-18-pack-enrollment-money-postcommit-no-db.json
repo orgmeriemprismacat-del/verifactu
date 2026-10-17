@@ -118,5 +118,14 @@
     "status": "not included in the owner candidate; handoff comment on #1099; no competing manifest change"
   },
   "fiscal_status": "Multi-recipient fiscal executor not implemented; #856 owner, fiscal verification pending",
-  "result": "SOURCE-EXACT_LOCAL_TESTS_PASS__INTEGRATION_NOT_VERIFIED__NO_GO"
+  "result": "SOURCE-EXACT_LOCAL_TESTS_PASS__INTEGRATION_NOT_VERIFIED__NO_GO",
+  "ci_observed": {
+    "workflow": "UC-015 PACK enrollment boundaries (no DB or SMTP)",
+    "run_id": 39079078020,
+    "job_id": 117532163456,
+    "conclusion": "failure",
+    "steps": [],
+    "logs_url": null,
+    "interpretation": "NO TEST EXECUTION: GitHub Actions failed before executing any step; not evidence of PHP or code failure."
+  }
 }
