@@ -93,6 +93,8 @@ uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed($approve
 $missingOffer = array_replace($approved, ['discount_status' => 2, 'discount_type' => 1]);
 uc128Reject(static fn () => CourseBillingConfirmation::begin($missingOffer, $token, $payer),
     'UC019_DENIED_OFFER_PREVIEW_MISSING', 'Denied offer without approved WEB evidence is refused');
+uc128Check(session_status() === PHP_SESSION_NONE,
+    'Missing denied-offer proof is rejected before opening the PHP session');
 
 $offer = array_replace($missingOffer, [
     'total_amount' => '120.00',
@@ -107,10 +109,18 @@ $badSource = $offer;
 $badSource['uc019_denied_offer']['source'] = 'BROWSER_POST';
 uc128Reject(static fn () => CourseBillingConfirmation::begin($badSource, $token, $payer),
     'UC019_DENIED_OFFER_PREVIEW_CHANGED', 'Forged commercial source cannot open checkout');
+uc128Check(session_status() === PHP_SESSION_NONE,
+    'Forged offer evidence leaves no active PAY session');
 
 $offerCsrf = CourseBillingConfirmation::begin($offer, $token, $payer);
 uc128Check(preg_match('/^[a-f0-9]{64}$/D', $offerCsrf) === 1,
     'Denied offer opens a scoped CSRF challenge');
+uc128Reject(static fn () => CourseBillingConfirmation::confirm(
+    $badSource, $token, $offerCsrf, $billing),
+    'UC019_DENIED_OFFER_PREVIEW_CHANGED',
+    'Invalid commercial identity cannot enter an authorized fiscal session');
+uc128Check(session_status() === PHP_SESSION_NONE,
+    'Rejected confirmation leaves no locked PHP session');
 uc128Reject(static fn () => Uc019DeniedOfferConsentPolicy::assertConfirmed($offer, []),
     'UC019_DENIED_OFFER_EXPLICIT_ACCEPTANCE_REQUIRED', 'No silent price acceptance');
 uc128Reject(static fn () => Uc019DeniedOfferConsentPolicy::assertConfirmed(
@@ -136,9 +146,15 @@ uc128Check(preg_match('/^[a-f0-9]{64}$/D', $deniedConfirmed['nonce']) === 1,
 uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed(
     $changedRequest, $token, $deniedConfirmed['nonce']),
     'BILLING_CONFIRMATION_REQUIRED', 'Changed offer cannot reuse frozen billing nonce');
+uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed(
+    $badSource, $token, $deniedConfirmed['nonce']),
+    'UC019_DENIED_OFFER_PREVIEW_CHANGED',
+    'Corrupted approved offer cannot enter frozen billing session');
+uc128Check(session_status() === PHP_SESSION_NONE,
+    'Rejected frozen commercial proof leaves no locked session');
 $offerFrozen = CourseBillingConfirmation::requireConfirmed(
     $offer, $token, $deniedConfirmed['nonce']);
 uc128Check($offerFrozen['billing'] === $billing && $offerFrozen['payer']['name'] === $payer['name'],
     'Original approved offer and recipient remain immutable after confirmation');
 
-echo "UC128 PAY session and CSRF smoke: {$checks}/23 PASS (synthetic token; no HTTP)\n";
+echo "UC128 PAY session and CSRF smoke: {$checks}/29 PASS (synthetic token; no HTTP)\n";
