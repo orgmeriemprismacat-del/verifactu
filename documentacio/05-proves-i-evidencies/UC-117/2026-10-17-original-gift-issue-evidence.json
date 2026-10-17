@@ -1,0 +1,84 @@
+{
+  "case_use": "UC-117",
+  "dependence": "UC-017 GIFT ISSUE",
+  "date": "2026-10-17",
+  "branch": "integration/uc117-selective-main-20261017",
+  "baseline": "main@8d903b28153c158827b72cdb220baea7fa833452",
+  "source_blobs": {
+    "sif/src/Domain/CommercialEntitlementReplayEvidence.php": "31794d45862d7d6f6cc5ad5e10ddd37f86387f8c",
+    "sif/src/Repository/CommercialEntitlementRepository.php": "6e3cc075e4d112f2cba1bd75b667e134842d321c",
+    "sif/src/Service/GiftEntitlementIssuerService.php": "43a0ed6b58469c1e479f5084f8242f8f574dc4c3",
+    "sif/src/Service/CommercialEntitlementLifecycleAudit.php": "97f544e33da487b3158ef98fe53c6661a6c694a0",
+    "sif/tests/run-uc117-gift-issue-pure-no-db.php": "39ad651b17e10d3fa65253eba8a0b85091b46bd8",
+    "sif/tests/run-uc117-gift-issue-replay-no-db.php": "93945caf30776f0f038911bbd83a1fec08416a53",
+    "sif/tests/run-uc117-entitlement-lifecycle-audit-no-db.php": "15c987d6ed7db606808da84a2b9f592b4807213b",
+    "sif/tests/uc117_gift_replay_wiring_contract.cjs": "187e0ee50ebc4b84715ac2d313837fecd56dd3da",
+    ".github/workflows/uc117-entitlement-ledger-offline.yml": "456bb68337187020ed102e5c936efa94647d635f"
+  },
+  "executed": [
+    {
+      "runtime": "PHP 8.4.24",
+      "scope": "Exact extracted method CommercialEntitlementReplayEvidence::assertIssued",
+      "hash": "FNV-1a32 1893202174",
+      "checks": 25,
+      "pass": 25,
+      "fail": 0,
+      "database": false,
+      "context": "Local compatible SifException and alias; exact PHP method text from GitHub, not entire source class"
+    },
+    {
+      "runtime": "PHP 8.4.24",
+      "scope": "Exact extracted method CommercialEntitlementRepository::assertIssuedGiftEvent",
+      "hash": "FNV-1a32 1756597971",
+      "checks": 19,
+      "pass": 19,
+      "fail": 0,
+      "database": false,
+      "context": "Local stub with exact repository method, fake PDO, pure helper identical to GitHub; not complete repository service"
+    },
+    {
+      "runtime": "PHP 8.4.24",
+      "scope": "Local pure test file and exact extracted method",
+      "checks": 1,
+      "pass": 1,
+      "command": "php -l sif/tests/run-uc117-gift-issue-pure-no-db.php",
+      "note": "Local test git hash-object 39ad651b17e10d3fa65253eba8a0b85091b46bd8 matches GitHub"
+    },
+    {
+      "runtime": "JavaScript static verification against fetched GitHub blobs",
+      "scope": "Issuer/repository/pure helper wiring",
+      "checks": 4,
+      "pass": 4,
+      "fail": 0,
+      "kind": "STATIC_ONLY"
+    },
+    {
+      "runtime": "JavaScript inspection against fetched PHP source",
+      "scope": "Read-only GIFT ISSUE anomaly counter and test expectation",
+      "queries": 12,
+      "status": "STRUCTURALLY_VERIFIED_NOT_EXECUTED_DB"
+    }
+  ],
+  "not_executed": [
+    "Full GitHub checkout native SIF PHP suite, including run-uc117-gift-issue-replay-no-db.php",
+    "Actual GiftEntitlementIssuerService::issue with PDO/MySQL",
+    "Concurrent issued gift retry in two MySQL sessions",
+    "Preproduction/production schema and historical content checks",
+    "Redsys callback, SMTP, PDFs, AEAT, WEB/PAY/SIF E2E"
+  ],
+  "invariants": [
+    "Reused GIFT row is NOT success without exactly one immutable ISSUE event",
+    "Original event must match origin operation, code hash, idempotency key, dates and system actor",
+    "No automatic historical INSERT, UPDATE or fiscal mutation",
+    "New issuance path unchanged, still atomically appends ISSUE",
+    "Audit counters never print holders, code hashes or IDs"
+  ],
+  "scope_boundary": {
+    "no_merge": true,
+    "no_deployment": true,
+    "no_ddl_executed": true,
+    "no_flags_activated": true,
+    "no_external_db_access": true
+  },
+  "overall_uc": "PARTIAL_NO_GO"
+}
