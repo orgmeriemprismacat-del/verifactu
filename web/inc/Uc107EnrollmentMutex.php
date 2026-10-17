@@ -65,6 +65,17 @@ final class Uc107EnrollmentMutex
             throw new InvalidArgumentException('UC107_INVALID_LOCK_TIMEOUT');
         }
         $key = self::normalize($identity);
+        // The named lock deliberately uses a coarser uppercase academic key.
+        // The SELECT must compare the values the writer will insert instead:
+        // on a case-sensitive WEB collation, rewriting them to uppercase can
+        // miss the existing exact row or invent a duplicate that SQL does not
+        // consider equal. Keep the same distinction as EnrollmentWriteScope.
+        $lookup = [
+            'dni' => (string) $identity['dni'],
+            'curs' => (string) $identity['curs'],
+            'any' => $key['any'],
+            'mes' => (string) $identity['mes'],
+        ];
         // GET_LOCK is SERVER-global: DEV/PRE/PROD can share one MySQL server.
         // The actual selected WEB database must be part of the lock identity.
         $scope = self::requireDatabaseScope($store->databaseScope());
@@ -79,7 +90,7 @@ final class Uc107EnrollmentMutex
         $primaryFailure = null;
         try {
             self::assertOwnedAndScope($store, $name, $scope);
-            if ($store->hasMatchingEnrollment($key)) {
+            if ($store->hasMatchingEnrollment($lookup)) {
                 return [
                     'status' => 'DUPLICATE',
                     'reason' => 'EXISTING_ACTIVE_ENROLLMENT',
