@@ -97,6 +97,10 @@ RUN
             $method . ' exposes no payment navigation');
         $check(!str_contains($deniedHtml, 'legacy-session-loaded'),
             $method . ' cannot fall back to legacy session');
+        $check(str_contains($deniedHtml, 'Mètode no permès.'),
+            $method . ' gets a safe 405 response instead of a login redirect');
+        $check(!str_contains($deniedHtml, 'window.location.href = "/login"'),
+            $method . ' is not misreported as a login problem');
     }
     $prod=['SIF_ENV'=>'production',
         'PRISMA_CAMPUS_EXPECTED_ORIGIN'=>'https://campus.prisma.cat',
