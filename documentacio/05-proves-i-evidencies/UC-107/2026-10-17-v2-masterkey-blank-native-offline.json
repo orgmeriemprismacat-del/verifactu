@@ -1,0 +1,59 @@
+{
+  "case": "UC107/24_V2_MASTER_KEY_BLANK_FAIL_CLOSED",
+  "date": "2026-10-17",
+  "source": {
+    "main_sha": "c0f89f37e07c8784fd18b080a992276b56eab98a",
+    "before_blob": "0d5a10e46a992c3f704a15b125be42806b70ce77",
+    "after_blob": "f9afc141ca21cc07753d1721a58da12675d132f3",
+    "path": "web/inc/Uc107ConfirmationTokenV2.php"
+  },
+  "test": {
+    "path": "web/tests/uc107_v2_master_key_blank_no_db_test.php",
+    "blob": "5f6503b22c4ab783f8d2b1377d408e850affd8f8",
+    "runtime": "PHP 8.4.24 CLI with php -n",
+    "git_hash_object_equal_to_github": true,
+    "baseline": {
+      "exit": 255,
+      "expected_failure": "UC107_V2_MASTER_KEY_UNEXPECTED_ACCEPT predictable blank master key forbidden for issuer"
+    },
+    "patched": {
+      "exit": 0,
+      "passed": 29,
+      "failed": 0,
+      "stdout": "UC107 V2 master key fail-closed: 29 PASS, 0 FAIL (synthetic only)"
+    },
+    "syntax": {
+      "service": "PASS",
+      "test": "PASS"
+    },
+    "scope": "COURSE + TALLER, predicted AEAD forgery under blank key, whitespace-bearing valid-key byte compatibility",
+    "existing_v2_suite": {
+      "path": "web/tests/uc107_confirmation_token_v2_no_db_test.php",
+      "blob": "d34f0891e703cad13a5823eccb5f7841d9df7777",
+      "git_hash_object_equal_to_github": true,
+      "runtime": "PHP 8.4.24, php -n",
+      "exit": 0,
+      "passed": 32,
+      "failed": 0,
+      "stdout": "UC107 AEAD confirmation V2: 32 checks PASS (synthetic only)",
+      "scope": "Existing baseline suite directly executed on the updated exact service blob, covering issue/decode, tampered AEAD IV/tag/cipher, scope and legacy CBC rejection."
+    },
+    "total_native_offline_assertions": 61
+  },
+  "limitations": {
+    "real_web_database": false,
+    "production_config_checked": false,
+    "legacy_key_entropy_proven": false,
+    "mysql": false,
+    "http": false,
+    "moodle": false,
+    "smtp": false,
+    "redsys": false,
+    "aeat": false,
+    "uc107_fin_01_17_executed": false,
+    "deployed": false,
+    "db_migrations_applied": false,
+    "flags_activated": false,
+    "ci_confirmed_green": false
+  }
+}

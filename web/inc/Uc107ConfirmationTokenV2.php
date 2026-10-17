@@ -106,7 +106,11 @@ final class Uc107ConfirmationTokenV2
 
     private static function deriveKey(string $masterKey): string
     {
-        if ($masterKey === '' || strlen($masterKey) > 4096) {
+        // A length-valid but whitespace-only key has zero useful entropy.
+        // Refuse it on both the issuer and the reader; keep all bytes of a
+        // nonblank historical master key intact for V2 compatibility.
+        if ($masterKey === '' || strlen($masterKey) > 4096
+            || trim($masterKey) === '') {
             throw new RuntimeException('UC107_CONFIRMATION_KEY_REQUIRED', 400);
         }
         $key = hash_hkdf('sha256', $masterKey, 32, self::KEY_INFO);
