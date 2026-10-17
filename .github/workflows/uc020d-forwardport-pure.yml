@@ -50,7 +50,9 @@ jobs:
             web/tests/uc020d_pricing_rollback_pure_test.php \
             web/tests/uc020d_unique_promotion_note_pure_test.php \
             web/tests/uc020d_promotion_mail_description_pure_test.php \
-            web/tests/uc020d_promotion_email_template_pure_test.php; do
+            web/tests/uc020d_promotion_email_template_pure_test.php \
+            web/tests/uc020d_zero_net_checkout_gate_pure_test.php \
+            web/tests/uc020d_course_engine_preflight_pure_test.php; do
             php -n -l "$file"
           done
       - name: Pure and provenance tests
