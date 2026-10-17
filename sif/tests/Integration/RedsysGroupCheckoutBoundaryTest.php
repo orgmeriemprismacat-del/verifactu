@@ -36,6 +36,7 @@ final class RedsysGroupCheckoutBoundaryTest
             'GROUP_INTENT_CONTRACT_MISMATCH',
             'GroupBillingScopeReader::canonicalIdpag(',
             'GroupBillingScopeReader::activePaymentType(',
+            'GroupBillingScopeReader::groupFormFields(',
             'GroupBillingScopeReader::assertPreparedIntent(',
         ] as $required) {
             Assert::stringContainsString($required, $source);
@@ -47,6 +48,10 @@ final class RedsysGroupCheckoutBoundaryTest
         Assert::same(false, str_contains($source, '$id = time();'));
         Assert::same(false, str_contains($source, 'realitzaPagamentGrupAutomatic.php?idPag='));
         Assert::same(false, str_contains($source, '11250743'));
+        Assert::same(false, str_contains($source, 'SELECT c.NOM_CURS, c.CURS, i.TIPUS_INSC'));
+        Assert::same(false, str_contains($source, 'new ConnexioBBDDSTMT();') 
+            && substr_count($source, 'new ConnexioBBDDSTMT();') > 1);
+        Assert::same(false, str_contains($source, 'include("./Mail.php");'));
         Assert::stringContainsString(
             'name="rebut" value="<?php echo htmlspecialchars((string) $order',
             $source
