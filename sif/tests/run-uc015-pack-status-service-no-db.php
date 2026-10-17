@@ -76,8 +76,8 @@ namespace {
         'TIPUS_MOVIMENT'=>'CHARGE', 'ESTAT'=>'CONFIRMED', 'IMPORT'=>'80.00',
         'METODE'=>'REDSYS', 'SOURCE_CHANNEL'=>'REDSYS', 'PROVIDER_REF'=>'123456789012']];
     $db->allocations = [
-        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b, 'IMPORT_ASSIGNAT'=>'30.00', 'ESTAT_FACTURA'=>'ISSUED'],
-        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$c, 'IMPORT_ASSIGNAT'=>'50.00', 'ESTAT_FACTURA'=>'ISSUED'],
+        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b, 'IMPORT_ASSIGNAT'=>'30.00', 'ESTAT_FACTURA'=>'ISSUED', 'FISCAL_NUM_VISIBLE'=>'F1/1'],
+        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$c, 'IMPORT_ASSIGNAT'=>'50.00', 'ESTAT_FACTURA'=>'ISSUED', 'FISCAL_NUM_VISIBLE'=>'F1/2'],
     ];
     $db->funds = [
         ['UUID_FACTURA'=>$b, 'IMPORT'=>'30.00', 'CURRENCY'=>'EUR',
@@ -120,6 +120,8 @@ namespace {
         && $status['document_status'] === 'NOT_CHECKED', 'exact verified intent and PDF unavailable');
     uc015StatusCheck(count($db->queries) === 4, 'signed custody plus three ledger SELECT statements');
     uc015StatusCheck(str_contains($db->queries[2], 'pa.TIPUS_ASSIGNACIO'), 'query original assignment type');
+    uc015StatusCheck(str_contains($db->queries[2], 'f.NUM_VISIBLE AS FISCAL_NUM_VISIBLE'),
+        'the SIF status query fetches real immutable F1 number');
     uc015StatusCheck(str_contains($db->queries[1], 'METODE, SOURCE_CHANNEL, PROVIDER_REF'),
         'receipt SELECT includes the authoritative Redsys payment origin');
     uc015StatusCheck(str_contains($db->queries[1], 'BINARY DS_ORDER = BINARY ?'),
@@ -131,6 +133,43 @@ namespace {
         'every fund lot must bind the frozen operation and Redsys order');
     uc015StatusCheck(!preg_match('/\b(INSERT|UPDATE|DELETE)\b/i', implode(' ', $db->queries)),
         'no business writes');
+    // Stronger postsettlement RESULT_JSON from the real shared worker.
+    // This must agree with immutable invoice numbers read from SIF.
+    $savedWorker = $db->job;
+    $workerProjection = [
+        'ok'=>true, 'uuid_payment'=>$a, 'uuid_factura'=>$b,
+        'new_invoice_uuid'=>null,
+        'invoice_allocations'=>[
+            ['uuid_factura'=>$b,'amount'=>'30.00'],
+            ['uuid_factura'=>$c,'amount'=>'50.00'],
+        ],
+        'fiscal_documents'=>[
+            ['uuid_factura'=>$b,'num_visible'=>'F1/1','allocated_amount'=>'30.00',
+                'status'=>['invoice'=>'ISSUED','payment'=>'PARTIAL','aeat'=>'PENDING']],
+            ['uuid_factura'=>$c,'num_visible'=>'F1/2','allocated_amount'=>'50.00',
+                'status'=>['invoice'=>'ISSUED','payment'=>'PAID','aeat'=>'ACCEPTED']],
+        ],
+        'fiscal_document_count'=>2, 'fiscal_document_scope'=>'MULTIPLE',
+    ];
+    $db->job['RESULT_JSON'] = json_encode($workerProjection, JSON_THROW_ON_ERROR);
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'CONFIRMED',
+        'terminal worker fiscal numbers match SIF immutable invoice numbers');
+    $alteredWorker = $workerProjection;
+    $alteredWorker['fiscal_documents'][0]['num_visible'] = 'F1/OTHER';
+    $db->job['RESULT_JSON'] = json_encode($alteredWorker, JSON_THROW_ON_ERROR);
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'worker fiscal number changed despite matching money and invoice UUID');
+    $db->job['RESULT_JSON'] = json_encode($workerProjection, JSON_THROW_ON_ERROR);
+    $db->allocations[0]['FISCAL_NUM_VISIBLE'] = 'F1/OTHER';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'current SIF fiscal number differs from the signed worker result');
+    $db->allocations[0]['FISCAL_NUM_VISIBLE'] = 'F1/1';
+    $workerProjection['fiscal_documents'][0]['status']['payment'] = 'PAID';
+    $workerProjection['fiscal_documents'][0]['status']['aeat'] = 'ACCEPTED';
+    $db->job['RESULT_JSON'] = json_encode($workerProjection, JSON_THROW_ON_ERROR);
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'CONFIRMED',
+        'mutating financial and AEAT states do not alter the immutable F1 number');
+    $db->job = $savedWorker;
     uc015StatusReject(fn() => $service->status($db, '123456789012', 950, $b), 'foreign UUID_INTENT');
     uc015StatusReject(fn() => $service->status($db, '123456789012', 950, 'invalid'), 'malformed UUID');
     uc015StatusReject(fn() => $service->status($db, '123456789013', 950, $d), 'foreign DS_ORDER');
