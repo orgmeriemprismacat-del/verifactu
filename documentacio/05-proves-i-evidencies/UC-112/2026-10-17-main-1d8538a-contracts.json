@@ -284,19 +284,19 @@
     "service_commit": "2ad79824060d2b73ac0666b5c1b414b1069a25b3",
     "change": "GRUP verified-retirement lookup also binds IDPAG and requests FOR UPDATE under operation transaction",
     "repository_blob": "735edecb4cd2247693c1fd6e1a6786937d054204",
-    "test_blob": "56eb36e55ec3578206d21590c44f3929d65972ec",
+    "test_blob": "702ae367ed33752d4ca3784421f804c2a5bc0bc0",
     "test": {
-      "PHP": "8.4.24",
+      "php_version": "8.4.24",
+      "scope": "--repository-only, exact GitHub source blobs + fake PDO",
       "lint": "PASS",
-      "exact_native_repository_assertions": {
-        "pass": 11,
-        "fail": 0
-      },
-      "owner_service_checks": {
-        "remote_static_pass": 2,
-        "local_partial_checkout": "not executed (file absent locally); runner complete not counted"
-      },
-      "MySQL": "NOT EXECUTED"
+      "passed": 11,
+      "failed": 0,
+      "exit_code": 0,
+      "not_executed_service_callsites": 2,
+      "independent_static_service_checks_pass": 2,
+      "full_owner_checkout_runner": "NO EXECUTAT",
+      "native_repo_blob": "735edecb4cd2247693c1fd6e1a6786937d054204",
+      "autoload_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
     },
     "parity_script": {
       "blob": "e1a38f7f21d43ce54831d547901dd4da4c013dfb",
@@ -326,6 +326,26 @@
       "Do not replace owner manifest with main without source closure",
       "No merge, DDL, flags, bank, FTP or deployment"
     ],
-    "owner_dossier": "documentacio/04-casos-us/UC-112/36-grup-locked-scope-i-release-main-parity-2026-10-17.md"
+    "owner_dossier": "documentacio/04-casos-us/UC-112/36-grup-locked-scope-i-release-main-parity-2026-10-17.md",
+    "previous_test_blob": "56eb36e55ec3578206d21590c44f3929d65972ec",
+    "test_commit": "12ea10c71ff18302958250d9aad15ef131212f22",
+    "latest_main_manifest": {
+      "main_sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+      "blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+      "declarations": {
+        "sifFiles": 900,
+        "webFiles": 124,
+        "webRuntimeFiles": 650
+      },
+      "owner_declarations": {
+        "sifFiles": 879,
+        "webFiles": 123,
+        "webRuntimeFiles": 633
+      },
+      "main_only": 39,
+      "physically_absent_owner": 37,
+      "outdated_owner": 1,
+      "identical_but_undeclared": 1
+    }
   }
 }
