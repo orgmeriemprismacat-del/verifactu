@@ -77,6 +77,7 @@ namespace {
         ['missing-autoload', 'POST', 500, 'REDSYS_COURSE_STATUS_UNAVAILABLE'],
         ['missing-config', 'POST', 500, 'REDSYS_COURSE_STATUS_UNAVAILABLE'],
         ['autoload-exception', 'POST', 500, 'REDSYS_COURSE_STATUS_UNAVAILABLE'],
+        ['invalid-config', 'POST', 500, 'REDSYS_COURSE_STATUS_UNAVAILABLE'],
         ['pdo-error', 'POST', 500, 'REDSYS_COURSE_STATUS_UNAVAILABLE'],
         ['unavailable', 'POST', 503, 'REDSYS_COURSE_STATUS_UNAVAILABLE'],
         ['wrong-method', 'GET', 405, 'Method not allowed'],
@@ -89,6 +90,9 @@ namespace {
             $restore();
             if ($name === 'missing-autoload') unlink($autoload);
             if ($name === 'missing-config') unlink($fixtureConfigFile);
+            if ($name === 'invalid-config') {
+                file_put_contents($fixtureConfigFile, '<?php return "not_an_api_config";');
+            }
             if ($name === 'autoload-exception') {
                 file_put_contents($autoload, '<?php throw new \\RuntimeException("BOOTSTRAP_TEST_SECRET_DO_NOT_LEAK");');
             }
