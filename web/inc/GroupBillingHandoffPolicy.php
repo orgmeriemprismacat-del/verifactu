@@ -64,7 +64,14 @@ final class GroupBillingHandoffPolicy
     /** Input name "nif" is the editable payer-document field on WEB. */
     public static function declaredPayer(array $post, array $defaultBilling): array
     {
-        $name = trim(self::formString($post, 'nom-titular', 150));
+        // The WEB form may leave the initial editable cardholder name blank.
+        // Preserve the prior responsible-name preview; confirmation still
+        // requires explicit payer review/CSRF on PAY before any SIF intent.
+        $rawName = $post['nom-titular'] ?? '';
+        if (!is_string($rawName) || strlen($rawName) > 150) {
+            throw new RuntimeException('GROUP_BILLING_PAYER_NAME_INVALID');
+        }
+        $name = trim($rawName);
         $document = self::formString($post, 'nif', 30);
         $defaultName = $defaultBilling['name'] ?? null;
         if ($name === '') {
