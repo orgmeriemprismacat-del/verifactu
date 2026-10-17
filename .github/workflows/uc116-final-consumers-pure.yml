@@ -13,6 +13,13 @@ on:
       - 'web/js1619773569/uc116-reissued-link.js'
       - 'web/tests/uc116_reissued_link.test.mjs'
       - 'sif/src/Service/Uc116ReleaseManifestGuard.php'
+      - 'sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php'
+      - 'sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php'
+      - 'sif/src/Service/RedsysCoursePaymentIntentService.php'
+      - 'sif/src/Service/PrismaStudentCourseCheckoutService.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/scripts/inspect-uc116-checkout-wiring.cjs'
+      - 'sif/tests/uc116_checkout_wiring_contract.test.cjs'
       - 'sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php'
       - 'sif/scripts/inspect-uc116-release-bundle.php'
       - 'sif/tests/run-uc116-release-manifest-guard-pure.php'
@@ -54,6 +61,11 @@ jobs:
             web/tests/uc116_denial_acceptance_fakepdo.php \
             web/tests/uc116_reissued_receipt_gate_fakepdo.php \
             sif/src/Service/Uc116ReleaseManifestGuard.php \
+            sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php \
+            sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php \
+            sif/src/Service/RedsysCoursePaymentIntentService.php \
+            sif/src/Service/PrismaStudentCourseCheckoutService.php \
+            sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php \
             sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php \
             sif/scripts/inspect-uc116-release-bundle.php \
             sif/tests/run-uc116-release-manifest-guard-pure.php \
@@ -81,6 +93,13 @@ jobs:
           php web/tests/uc116_reissued_receipt_gate_fakepdo.php
           php sif/tests/run-uc116-release-manifest-guard-pure.php
           php sif/tests/run-uc116-checkout-provenance-pure.php
+          php sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php
+          node sif/tests/uc116_checkout_wiring_contract.test.cjs
+          node sif/scripts/inspect-uc116-checkout-wiring.cjs
+          php sif/scripts/inspect-uc116-release-bundle.php
+          node web/tests/uc116_channel_cutover_contract.test.cjs
+          node web/tests/uc116_legacy_upload_v2_wiring.test.cjs
+          node web/scripts/check-uc116-channel-cutover.cjs
           node web/tests/uc116_reissued_link.test.mjs
           php intranet/tests/uc116-secretary-access-pure.php
           php intranet/tests/uc116-queue-client-pure.php
