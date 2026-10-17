@@ -70,5 +70,24 @@
     "ci": "NOT_VERIFIED",
     "environment": "NOT_VERIFIED",
     "overall_uc": "PARTIAL_NO_GO"
+  },
+  "ci": {
+    "run_id": 38984895979,
+    "status": "FAILED_NO_EXECUTION_STEPS_VERIFIABLE",
+    "jobs": [
+      {
+        "id": 117253947473,
+        "php": "8.4",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 117253947683,
+        "php": "8.2",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "interpretation": "CI jobs were red but returned no execution steps. Do not attribute this to failing PHP assertions or claim CI ran the test suite."
   }
 }
