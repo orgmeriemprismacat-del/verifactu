@@ -263,6 +263,16 @@ try {
         static fn () => $stage('20.00', '0.00', '50.00', $different));
     $check('disagreement is caught before any SQL', $db->reads === $readsBefore && $db->writes === 3);
 
+    $db->transactionOpen = false;
+    $writesBeforeLink = $db->writes;
+    $reject('linking a CURS intent without a transaction cannot perform partial writes', 409,
+        static fn () => $stager->attachIntent($db, $first['uuid_operation'], 'uc112-test-intent'));
+    $check('rejected intent transition has no SQL or status change',
+        $db->writes === $writesBeforeLink
+        && ($db->operations[$first['uuid_operation']]['UUID_INTENT'] ?? null) === null
+        && $db->operations[$first['uuid_operation']]['STATUS'] === 'READY_FOR_PAYMENT');
+    $db->transactionOpen = true;
+
     $stager->attachIntent($db, $first['uuid_operation'], 'uc112-test-intent');
     $linked = $stage('20.00', '0.00', '50.00');
     $check('frozen intent UUID survives idempotent replay',
