@@ -93,3 +93,28 @@ Els dossiers/evidències històrics no revalidats d'UC-015 continuen a la PR pro
 **Regressions actualitzades:** sif/tests/run-uc016-group-status-public-errors-no-db.cjs afegeix vectors null i cadena buida; sif/tests/uc016_shared_consolidation_contract.test.cjs exigeix la barrera de presència i tipus. Estat d'aquest tall: revisió estàtica PASS; aquests vectors nous NO EXECUTATS després del canvi. No es transfereixen PASS HTTP d'un blob anterior al nou.
 
 **Pendents:** executar les suites PHP/Node sobre el HEAD actual, build require-complete, MySQL amb concurrència, callback Redsys real, SMTP capturat, PDF/QR, AEAT i validació fiscal multireceptor. No s'han executat FTP, DDL, activacions de flags ni merge. UC-016 PARCIAL / NO-GO.
+
+## Continuació final de lectures WEB GRUP/PACK — 17/10/2026
+
+**NOU TALL D'IMPLEMENTACIÓ EN BRANCA; les fotografies anteriors del dossier estan SUPERADES PARCIALMENT per aquesta secció.** PR #1099 DRAFT, NO MERGED. Main revisat durant la continuació: e61fb18b00840cf59219fb6d20077e73304e186c, sense solapament a la comparació inicial de fitxers amb la candidata. No s'ha fet rebase, merge ni desplegament.
+
+### Correccions executables
+
+- **Vista GRUP (web/PagamentGrupAutomatic.php):** les dues consultes de previsualització són exclusives de matrícules G actives (INSC CURS 0/1/M), com el preflight PAY. L'agregació principal ara retorna COUNT(*) del nombre real de participants i COUNT(DISTINCT ANY,MES,CURS) de cursos diferents, sense confondre el nombre de cursos amb el nombre de persones. Això rebutja també un grup amb un únic curs i més de 2.000 matrícules; els detalls de grup multicurs conserven el límit de 2.001 registres per detectar truncaments. Cap cobrament ni dada fiscal es modifica.
+- **Identificador PACK històric:** la lectura de l'etiqueta PACK|ID_PACK d'OBSERVACIONS és ara una funció pura que rebutja absència, malformació, overflow o múltiples identitats conflictives. Els repetits del mateix identificador són compatibles. La consulta info_pack.ID_PACK utilitza mysqli i, conforme a l'esquema real.
+- **Tipus de consulta d'edicions:** el bind de ANY/MES/CURS passa de dds a iss per mantenir ANY INT i MES VARCHAR(2), i els imports de preu es consulten amb ANY int/MES text; el preu.ID també és int. No es degrada el codi de curs ni el mes 03 a un paràmetre decimal.
+- **Error i recuperació PACK:** si la consulta agregada no existeix, falla, el títol del PACK és buit/absent o falla la consulta de qualsevol edició, la vista rebutja el render. L'iterador distingeix final real de files (null) d'error (false), denega manca de matrícules i frena després de 2.000. Així no es reusen dades d'una edició anterior quan la consulta actual no troba resultat. El codi no crea cap intenció SIF/REDSYS en aquests casos.
+- **Retorn GRUP:** PayGroupReturnContext detecta també un DS_ORDER amb IDPAG contradictori i no accepta un SOURCE_ID de sessió malformat o d'un altre grup; conserva la vinculació UUID_INTENT afegida anteriorment. El retorn del navegador continua ocultant la identitat fiscal i fa únicament consultes de lectura.
+
+### Proves (no confondre les classes)
+
+- **16 PASS REALS en PHP 8.4.24** del mètode de parser PACK extraït byte per byte en una classe aïllada. Hash FNV32 2274591016 i longitud 1095 bytes, idèntics a la funció del nou blob. PHP -l del fitxer de prova aïllat PASS. **No és execució del constructor complet**.
+- **22/22 PASS de comprovació ESTÀTICA** sobre els blobs exactes GitHub, DDL dels camps, comprovacions dels filtres/membres/cursos, flags de fail-closed i regressions versionades; no s'han executat ni inventat proves natives.
+- **Regressions versionades per executar en un checkout de GitHub funcional:** web/tests/uc016_group_pack_preview_scope_no_db.php, web/tests/uc016_group_view_methods_no_db.php, web/tests/uc016_group_return_no_network.php i sif/tests/uc016_shared_consolidation_contract.test.cjs. Els dos workflows UC-016 han estat actualitzats, però GitHub Actions havia informat zero passos reals; no s'interpreta com a PASS o error de PHP.
+- **[Evidència source-exact v2](../../05-proves-i-evidencies/UC-016/2026-10-17-preview-pack-marker-source-exact-v2.json)**, que SUPERa parcialment la v1 anterior pel nou snapshot de codi; la v1 es conserva per traçabilitat.
+
+### Límits de GO no eliminats
+
+Encara NO EXECUTAT amb MySQL8 real ni amb les dades de l'entorn: constructor complet, concurrència i worker, callbacks signats Redsys, SMTP sink, PDF/QR, AEAT, builder require-complete, preproducció o producció. La factura multireceptor de 1 CHARGE i N F1 continua pendent de consentiment, executor i validació fiscal; els guards només permeten refusar el que no és segur. Tampoc s'ha decidit una regla nova per activar fraccionament comercial GRUP.
+
+**CLASSIFICACIÓ:** nova part de la UC-016 IMPLEMENTADA EN BRANCA amb PASS focalitzat del parser i revisió estàtica, però UC global PARCIAL i NO-GO; sense merge, dades alterades, DDL, FTP, flags ni desplegament.
