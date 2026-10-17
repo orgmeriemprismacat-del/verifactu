@@ -16,16 +16,30 @@ class UC016FakeEdition {
 }
 class UC016FakeStatement {
  public static int $rows = 1;
- public function bind_param(string $type, &$id):void {if($type!=='i')throw new RuntimeException('IDPAG must use integer binding');}
- public function execute():void {}
- public function store_result():void {}
+ public static int $courses = 1;
+ public function bind_param(string $type, &$id):bool {
+  if($type!=='i')throw new RuntimeException('IDPAG must use integer binding');
+  return true;
+ }
+ public function execute():bool {return true;}
+ public function store_result():bool {return true;}
+ public function bind_result(&$members, &$courses):bool {
+  $members = self::$rows;
+  $courses = self::$courses;
+  return true;
+ }
+ public function fetch():?bool {return true;}
  public function num_rows():int {return self::$rows;}
 }
 // Only the already-read GROUP view path uses this SQL stub; no real DB exists.
 class ConnexioBBDDSTMT {
  public static bool $rejectPrepare = false;
+ public static array $queries = [];
  public function connectarBD():void {}
- public function prepare(string $sql):UC016FakeStatement|false {return self::$rejectPrepare ? false : new UC016FakeStatement();}
+ public function prepare(string $sql):UC016FakeStatement|false {
+  self::$queries[] = $sql;
+  return self::$rejectPrepare ? false : new UC016FakeStatement();
+ }
  public function closeStmt():void {}
  public function desconectarBD():void {}
 }
@@ -94,7 +108,17 @@ try {
  try { $exercise($groupFactory(),'mostrar'); $scopeRejected = false; }
  catch (RuntimeException $e) { $scopeRejected = $e->getMessage() === 'GROUP_VIEW_SCOPE_NOT_FOUND'; }
  $check($scopeRejected,'empty GRUP scope rejected, no payment page');
+ UC016FakeStatement::$rows = 2001;
+ try { $exercise($groupFactory(),'mostrar'); $oversizeRejected = false; }
+ catch (RuntimeException $e) { $oversizeRejected = $e->getMessage() === 'GROUP_VIEW_SCOPE_NOT_FOUND'; }
+ $check($oversizeRejected,'single-course GRUP with >2000 participants rejected');
  UC016FakeStatement::$rows = 1;
+ $check(
+  count(array_filter(ConnexioBBDDSTMT::$queries,
+   static fn(string $q):bool => str_contains($q, 'COUNT(DISTINCT') &&
+     str_contains($q, 'COUNT(*)') && str_contains($q, "TIPUS_INSC = 'G'"))) >= 1,
+  'group member count includes all active GRUP rows independent of course count'
+ );
  ConnexioBBDDSTMT::$rejectPrepare = true;
  try { $exercise($groupFactory(),'mostrar'); $queryRejected = false; }
  catch (RuntimeException $e) { $queryRejected = $e->getMessage() === 'GROUP_VIEW_SCOPE_QUERY_UNAVAILABLE'; }
