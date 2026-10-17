@@ -27,6 +27,18 @@
 
 [DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01](DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01.md): regla del llegat ratificada per Meriem, import net íntegre a càrrec de l’alumne i cap import USOC. Oferta congelada/denegació reclassificada/notificació/accés incorporats al codi de #1004 (integració autoritzada, no activada); guard de cobrament AP pendent al front #996. DDL només preparat, proves d’entorn ajornades; cap activació.
 
+## 2026-10-18 · DEC-UC106-USUARI-AUTOMATIC-2026-10-18-01 · Recuperar la identificació original, sense vinculacions manuals
+
+**ESTAT: ACORDADA per instrucció expressa de la responsable (18/10/2026):** «revisa el codi original. secretaria no ha de fer cap vinculacio ni verifacio. es fa automatic a partir del inscripcions.USUARI».
+
+**Regla exacta:** el compte Moodle *ja autenticat* utilitza el seu `$USER->username` del servidor, que correspon automàticament a `WEB.inscripcions.USUARI` tal com feia `original/intranet-alumne/inc/comprovarSessio.php` i les consultes de `original/intranet-alumne/IntranetAlumne.php`. La consulta s'executa a WEB sense alta de vinculació per part de Secretaria ni taula `VERIFIED` obligatòria. `USUARI` segueix sortint del writer WEB d'inscripcions. Només llegeix matrícules existents i només emet l'enllaç amb propietat literal comprovada, IDPAG únic, estat/saldo legítim i token HMAC del pagament original. Ni `Moodle.user.id` ni cap camp aportat pel navegador substitueix `USUARI`. El perfil Moodle suspès/guest/no autenticat és denegat. Per a usernames que no corresponen a la representació canònica numèrica del `USUARI` WEB, no s'inventa cap conversió o associació: denegació i diagnòstic tècnic.
+
+**SUPERADA PER aquesta decisió:** `PROP-UC106-IDENTITAT-2026-10-17-01` en la part que exigia verificació humana de cada matrícula, nous verificadors/rols de Secretaria i taula `uc106_campus_enrollment_binding` per a la via ordinària. El DDL preparat queda històric / NO EXECUTAR en aquest recorregut; no fer migració ni backfill. No esborra altres evidències/decisions històriques ni els controls independents del pagament. Per UC107, adaptar el consumidor del contracte de titularitat sota transacció sense crear permisos nous.
+
+**Motiu:** preservar el recorregut original ja desplegat i no introduir passos administratius no sol·licitats. **Traçabilitat:** `original/intranet-alumne/inc/comprovarSessio.php@26a4ea1a1cbb6594376dca0ca4110261cdd03bb8`, `original/intranet-alumne/IntranetAlumne.php@cd54ba1ef2b36a1b320e71c11ca82ba1ad9c2ac4`, `original/web/ajax/enviarInscripcio.php@2c730d9193ff36b698d341e329a8f77273e3f089`. Codi i proves de l'adaptador `web/inc/Uc106VerifiedCampusAccess.php` en PR específica. **Entorn real/SQL/MySQL/Moodle/SMTP/TPV/AEAT NO VERIFICATS**; cap activació de flags, DDL ni deploy.
+
+---
+
 ## 2026-10-17 · PROP-UC106-IDENTITAT-2026-10-17-01 · Vinculació explícita matrícula–Moodle
 
 **ESTAT: PROPOSADA / PENDENT VALIDACIÓ DEL PROCEDIMENT OPERATIU.** No consta autorització específica sobre quin rol o criteri acreditarà la identitat d'una persona; no inventar signants, grups ni proves documentals. La responsable ha demanat una identificació segura sense inferir per DNI, username, ID Moodle o conversions.
