@@ -29,7 +29,16 @@ $reset=static function()use($db,$services,$source,$id,$v,$ref):void {
 $now=new DateTimeImmutable('2026-01-16 10:00:00',new DateTimeZone('UTC'));
 $later=new DateTimeImmutable('2026-04-17 10:00:00',new DateTimeZone('UTC'));
 $resolve=static fn(string $decision='APPROVED',string $request='review-request-001',?DateTimeImmutable $at=null)=>$services->resolution->resolve($db,'secretary:1',['SECRETARIA'],$v,'op:1','subject:1',$request,$decision,$db->evidence['CONTENT_HASH'],$at??$now);
-$purge=static fn(bool $dry=false,?DateTimeImmutable $at=null)=>$worker->purge->purge($db,'worker:1',['WORKER'],$id,$at??$later,$dry);
+$purge=static function(bool $dry=false,?DateTimeImmutable $at=null,bool $projected=true)use($worker,$db,$id,$later):array {
+    // Simulate the separate SIF->WEB projector ACK explicitly for older
+    // physical-storage tests. The pending-projection test opts out.
+    $review=$db->works['review-request-001']??null;
+    if($projected && is_array($review) && $review['STATUS']==='PENDING_PROJECTION') {
+        $db->works['review-request-001']['STATUS']=
+            $db->validation['STATUS']==='APPROVED'?'PROJECTED':'AWAITING_RECONFIRMATION';
+    }
+    return $worker->purge->purge($db,'worker:1',['WORKER'],$id,$at??$later,$dry);
+};
 $assert=static function(bool $ok):void {if(!$ok)throw new RuntimeException('assertion failed');};
 $reject=static function(callable $f,int $code)use($assert):void {try{$f();}catch(SifException $e){$assert($e->getCode()===$code);return;}throw new RuntimeException('expected rejection');};
 $pass=0;$fail=0;
@@ -51,6 +60,11 @@ try {
     $test('new request cannot decide resolved case again',static function()use($resolve,$reject){$resolve();$reject(fn()=>$resolve('APPROVED','review-request-002'),409);});
     $test('resolution commit failure rolls back all metadata and outbox',static function()use($resolve,$db,$assert){$db->failCommitAt=1;try{$resolve();throw new LogicException('expected failure');}catch(RuntimeException $e){$assert($e->getMessage()==='Injected commit failure');}$assert($db->works===[]&&$db->validation['STATUS']==='PENDING'&&$db->evidence['DELETE_AFTER']===null);});
     $test('ambiguous month end resolves review without inventing purge date',static function()use($resolve,$purge,$db,$assert,$reject){$resolve('APPROVED','review-request-001',new DateTimeImmutable('2026-01-31 10:00:00',new DateTimeZone('UTC')));$assert($db->evidence['DELETE_AFTER']===null);$reject(fn()=>$purge(),409);});
+    $test('purge refuses review with WEB commercial projection pending',
+        static function()use($resolve,$purge,$reject){$resolve();$reject(fn()=>$purge(false,null,false),409);});
+    $test('purge refuses review with an invalid terminal projection state',
+        static function()use($resolve,$purge,$db,$reject){$resolve();$db->works['review-request-001']['STATUS']='UNKNOWN';
+            $reject(fn()=>$purge(false,null,false),409);});
     $test('dry run neither journals nor removes',static function()use($resolve,$purge,$db,$assert,$base,$ref){$resolve();$before=$db->works;$r=$purge(true);$assert($r['dry_run']===true&&is_file($base.'/private/'.$ref)&&$db->works===$before);});
     $test('retention hold blocks physical purge',static function()use($resolve,$purge,$db,$reject,$assert,$base,$ref){$resolve();$db->hold=['RELEASED_AT'=>null];$reject(fn()=>$purge(),409);$assert(is_file($base.'/private/'.$ref));});
     $test('deadline not reached blocks purge',static function()use($resolve,$purge,$now,$reject){$resolve();$reject(fn()=>$purge(false,$now),409);});
