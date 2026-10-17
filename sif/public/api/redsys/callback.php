@@ -38,6 +38,17 @@ try {
         ], true) && !is_string($value)) {
             throw SifException::validation('Invalid Redsys signature envelope');
         }
+        // Reject oversized unauthenticated fields before opening a database
+        // connection. The signed-evidence journal has the same 16 KiB cap.
+        $name = strtolower((string) $field);
+        if ($name === 'ds_merchantparameters'
+            && is_string($value) && strlen($value) > 16384) {
+            throw SifException::validation('Invalid Redsys merchant parameters');
+        }
+        if ($name === 'ds_signature'
+            && is_string($value) && strlen($value) > 256) {
+            throw SifException::validation('Invalid Redsys signature');
+        }
     }
     $config = require $configPath;
     $db = ConnectionFactory::make($config);
