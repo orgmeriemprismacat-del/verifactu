@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/Service/PackReturnReceiptStatusPolicy.php';
+
+use Prisma\Sif\Service\PackReturnReceiptStatusPolicy as Policy;
+
+$A = '00000000-0000-4000-8000-000000000001';
+$B = '00000000-0000-4000-8000-000000000002';
+$C = '00000000-0000-4000-8000-000000000003';
+$D = '00000000-0000-4000-8000-000000000004';
+$order = '123456789012';
+$intent = ['IDPAG' => 950, 'SOURCE_ID' => '17', 'SOURCE_TYPE' => 'PACK',
+    'DS_ORDER' => $order, 'UUID_INTENT' => $D,
+    'EXPECTED_AMOUNT' => '80.00', 'CURRENCY' => 'EUR', 'TERMINAL' => '1', 'STATUS' => 'PENDING',
+    'SNAPSHOT_JSON'=>json_encode(['pack'=>['ID_PACK'=>17], 'items'=>[
+        ['inscription'=>['ID'=>701,'IDPAG'=>950]],
+        ['inscription'=>['ID'=>702,'IDPAG'=>950]],
+    ]], JSON_THROW_ON_ERROR)];
+$notification = ['ID' => 11, 'DS_ORDER' => $order,
+    'STATUS' => 'VALIDATED', 'SIGNATURE_VALID' => 1, 'IDPAG' => 950,
+    'IMPORT' => '80.00', 'CURRENCY_CODE' => '978', 'RESPONSE_CODE' => '0000', 'TERMINAL' => '1'];
+$job = [
+    'UUID_INTENT' => $D, 'NOTIFICATION_ID' => 11,
+    'STATUS' => 'PROCESSED', 'UUID_PAYMENT' => $A, 'UUID_FACTURA' => $B,
+    'RESULT_JSON' => json_encode(['ok' => true, 'uuid_payment' => $A, 'uuid_factura' => $B]),
+];
+$charge = [['UUID_PAYMENT' => $A, 'DS_ORDER' => $order, 'IDPAG' => 950,
+    'IMPORT' => '80.00', 'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
+    'METODE'=>'REDSYS', 'SOURCE_CHANNEL'=>'REDSYS', 'PROVIDER_REF'=>$order]];
+$allocation = [
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $B, 'IMPORT_ASSIGNAT' => '30.00', 'ESTAT_FACTURA' => 'ISSUED'],
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA' => $C, 'IMPORT_ASSIGNAT' => '50.00', 'ESTAT_FACTURA' => 'ISSUED'],
+];
+$funds = [
+    ['UUID_FACTURA'=>$B,'IMPORT'=>'30.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701'],
+    ['UUID_FACTURA'=>$C,'IMPORT'=>'50.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>702,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'702'],
+];
+$count = 0;
+function checkStatus(string $expected, array $intent, ?array $notification, ?array $job,
+    array $charges = [], array $allocations = [], ?array $fundRows = null): void
+{
+    global $count, $funds;
+    $got = Policy::classify($intent, $notification, $job, $charges, $allocations, $fundRows ?? $funds);
+    if ($got['status'] !== $expected) {
+        throw new RuntimeException("Expected {$expected} got {$got['status']} for case " . ($count + 1));
+    }
+    if ($expected !== 'CONFIRMED' && ($got['uuid_payment'] !== null || $got['invoice_count'] !== 0)) {
+        throw new RuntimeException('Unverified fiscal identifiers leaked');
+    }
+    ++$count;
+}
+checkStatus('CONFIRMED', $intent, $notification, $job, $charge, $allocation);
+$yes = Policy::classify($intent, $notification, $job, $charge, $allocation, $funds);
+if ($yes['invoice_count'] !== 2 || $yes['uuid_payment'] !== $A) throw new RuntimeException('Multi invoice coverage');
+++$count;
+checkStatus('CONFIRMED', $intent, $notification, $job, $charge, [
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'ISSUED']],
+    [['UUID_FACTURA'=>$B,'IMPORT'=>'80.00','CURRENCY'=>'EUR','ID_INSC_DESTI'=>701,'SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>'701']]);
+checkStatus('PENDING', $intent, null, null);
+checkStatus('PENDING', array_replace($intent, ['EXPIRES_AT' => null]), null, null);
+checkStatus('PENDING', array_replace($intent, ['EXPIRES_AT' => '']), null, null);
+checkStatus('PENDING', array_replace($intent, ['EXPIRES_AT' => '2100-01-01 00:00:00']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'PROCESSING']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'PROCESSED']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => '2100-02-31 12:00:00']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => '2100-02-29 12:00:00']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => '2100-01-01']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => 21000101]), null, null);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT' => '2000-01-01 00:00:00']), null, null);
+checkStatus('PROCESSING', $intent, $notification, null);
+foreach (['QUEUED', 'RETRY', 'PROCESSING'] as $state) {
+    checkStatus('PROCESSING', $intent, $notification, array_replace($job, ['STATUS' => $state]));
+}
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['STATUS' => 'INCIDENT']));
+checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'REVIEW']), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['STATUS' => 'CANCELLED']), $notification, $job, $charge, $allocation);
+checkStatus('CANCELLED', array_replace($intent, ['STATUS' => 'CANCELLED']), null, null);
+checkStatus('REJECTED', $intent, array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0180']), null);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR']), null);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0180']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0180', 'SIGNATURE_VALID' => 0]), null);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR', 'RESPONSE_CODE' => '0180', 'CURRENCY_CODE' => 'EUR']), null);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'ERROR']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['STATUS' => 'REVIEW']), null);
+checkStatus('REVIEW', $intent, array_replace($notification, ['SIGNATURE_VALID' => 0]), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['IDPAG' => 951]), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['IMPORT' => '79.99']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['CURRENCY_CODE' => 'USD']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['TERMINAL' => '2']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, [$charge[0], $charge[0]], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, []);
+// A fiscal reference with matching totals is not proof of INVOICE_PAYMENT.
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [array_replace($allocation[0], ['TIPUS_ASSIGNACIO'=>'CREDIT_BALANCE']), $allocation[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [array_diff_key($allocation[0], ['TIPUS_ASSIGNACIO'=>true]), $allocation[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED']]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.01','ESTAT_FACTURA'=>'ISSUED']]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.001','ESTAT_FACTURA'=>'ISSUED']]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>'RECTIFIED']]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, [
+    ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$B,'IMPORT_ASSIGNAT'=>'80.00','ESTAT_FACTURA'=>null]]);
+checkStatus('REVIEW', $intent, $notification, array_replace($job,['UUID_PAYMENT'=>$C]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job,['UUID_FACTURA'=>$A]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job,['UUID_PAYMENT'=>'bad']), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job,['STATUS'=>'WTF']), $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['SOURCE_TYPE'=>'CURS']), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['CURRENCY'=>'USD']), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['EXPECTED_AMOUNT'=>'80.001']), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['EXPIRES_AT'=>'2001-01-01 00:00:00']), null, null);
+checkStatus('REVIEW', array_replace($intent, ['SOURCE_ID'=>'not-a-pack']), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['IDPAG'=>0]), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, []);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [$funds[0]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [array_replace($funds[0], ['IMPORT'=>'30.01']), $funds[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [array_replace($funds[0], ['SOURCE_ID'=>'999']), $funds[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [array_replace($funds[0], ['CURRENCY'=>'USD']), $funds[1]]);
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation, [array_replace($funds[0], ['UUID_FACTURA'=>$A]), $funds[1]]);
+checkStatus('CONFIRMED', $intent, $notification, $job, $charge, $allocation, [$funds[1], $funds[0]]);
+checkStatus('REVIEW', $intent, array_replace($notification, ['CURRENCY_CODE' => 'EUR']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['DS_ORDER' => '123456789013']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['ID' => 12]), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['RESPONSE_CODE' => '0100']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, array_replace($notification, ['RESPONSE_CODE' => 'BAD']), $job, $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['UUID_INTENT' => $A]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['NOTIFICATION_ID' => 12]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['RESULT_JSON' => '{"ok":false}']), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['RESULT_JSON' => 'invalid']), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['RESULT_JSON' => json_encode(['ok'=>true,'uuid_payment'=>$C,'uuid_factura'=>$B])]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, array_replace($job, ['RESULT_JSON' => json_encode(['ok'=>true,'uuid_payment'=>$A,'uuid_factura'=>$C])]), $charge, $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, [array_replace($charge[0], ['DS_ORDER' => '123456789013'])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, [array_replace($charge[0], ['IDPAG' => 951])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job, [array_replace($charge[0], ['TIPUS_MOVIMENT' => 'REFUND'])], $allocation);
+checkStatus('REVIEW', array_replace($intent, ['UUID_INTENT' => $A]), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['DS_ORDER' => 'A']), $notification, $job, $charge, $allocation);
+checkStatus('CONFIRMED', $intent, array_replace($notification, ['RESPONSE_CODE' => '0099']), $job, $charge, $allocation);
+// Ledger evidence must not be hidden by a signed ERROR or a pending callback.
+checkStatus('REVIEW', $intent,
+    array_replace($notification, ['STATUS'=>'ERROR', 'RESPONSE_CODE'=>'0180']),
+    null, $charge, [], []);
+checkStatus('REVIEW', array_replace($intent, ['STATUS'=>'CANCELLED']),
+    null, null, $charge, [], []);
+checkStatus('REVIEW', $intent, null, null, $charge, [], []);
+checkStatus('REVIEW', $intent, $notification, null, $charge, [], []);
+checkStatus('REVIEW', $intent, $notification,
+    array_replace($job, ['STATUS'=>'RETRY']), $charge, [], []);
+// A coherent invoice/CHARGE may still be allocated to an enrollment that
+// does not belong to the frozen PACK. Its amount alone is not enough.
+checkStatus('REVIEW', $intent, $notification, $job, $charge, $allocation,
+    [array_replace($funds[0], ['ID_INSC_DESTI'=>703, 'SOURCE_ID'=>'703']), $funds[1]]);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>'not-json']), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
+    'pack'=>['ID_PACK'=>99], 'items'=>[
+        ['inscription'=>['ID'=>701,'IDPAG'=>950]], ['inscription'=>['ID'=>702,'IDPAG'=>950]],
+    ]], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
+    'pack'=>['ID_PACK'=>17], 'items'=>[
+        ['inscription'=>['ID'=>701,'IDPAG'=>999]], ['inscription'=>['ID'=>702,'IDPAG'=>950]],
+    ]], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
+    'pack'=>['ID_PACK'=>17], 'items'=>[
+        ['inscription'=>['ID'=>701,'IDPAG'=>950]], ['inscription'=>['ID'=>701,'IDPAG'=>950]],
+    ]], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
+checkStatus('REVIEW', array_replace($intent, ['SNAPSHOT_JSON'=>json_encode([
+    'pack'=>['ID_PACK'=>17], 'items'=>[],
+    ], JSON_THROW_ON_ERROR)]), $notification, $job, $charge, $allocation);
+// A numerically matching CHARGE must belong to this very Redsys order;
+// the settlement writer requires all three fields, not just DS_ORDER/IDPAG.
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_replace($charge[0], ['METODE'=>'TRANSFER'])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_replace($charge[0], ['SOURCE_CHANNEL'=>'INTRANET'])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_replace($charge[0], ['PROVIDER_REF'=>'123456789013'])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_diff_key($charge[0], ['METODE'=>true])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_diff_key($charge[0], ['SOURCE_CHANNEL'=>true])], $allocation);
+checkStatus('REVIEW', $intent, $notification, $job,
+    [array_diff_key($charge[0], ['PROVIDER_REF'=>true])], $allocation);
+echo "UC015 PACK return SIF pure: {$count}/{$count} PASS\n";

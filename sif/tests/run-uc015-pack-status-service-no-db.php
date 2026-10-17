@@ -1,0 +1,282 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Standalone synthetic integration of the REAL PACK SIF status service and
+ * policy using fake read-only PDO/result repositories. Run in its own process.
+ * Never connects to MySQL, Redsys or a real payment ledger.
+ */
+namespace Prisma\Sif\Exception {
+    class SifException extends \RuntimeException {
+        public static function validation(string $message): self { return new self($message, 400); }
+        public static function notFound(string $message): self { return new self($message, 404); }
+    }
+}
+namespace Prisma\Sif\Repository {
+    class RedsysPaymentIntentRepository {
+        public function findByDsOrder(\PDO $db, string $order): ?array { return $db->intent; }
+    }
+    class RedsysNotificationRepository {
+        public function findByDsOrder(\PDO $db, string $order): ?array { return $db->notification; }
+    }
+    class RedsysCallbackQueueRepository {
+        public function findByNotificationId(\PDO $db, int $id): ?array { return $db->job; }
+    }
+}
+namespace {
+    require dirname(__DIR__) . '/src/Service/PackReturnReceiptStatusPolicy.php';
+    require dirname(__DIR__) . '/src/Service/RedsysPackPaymentStatusService.php';
+
+    final class Uc015ReadOnlyPdo extends \PDO {
+        public array $intent = [], $charge = [], $allocations = [], $funds = [], $signed = [], $queries = [];
+        public ?array $notification = [], $job = [];
+        public function __construct() {}
+        public function prepare(string $query, array $options = []): \PDOStatement|false {
+            $this->queries[] = $query;
+            return new Uc015ReadOnlyStatement($this, $query);
+        }
+    }
+    final class Uc015ReadOnlyStatement extends \PDOStatement {
+        public function __construct(private Uc015ReadOnlyPdo $db, private string $sql) {}
+        public function execute(?array $params = null): bool { return true; }
+        public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, ...$args): array {
+            if (str_contains($this->sql, 'FROM redsys_signed_callback_evidence')) return $this->db->signed;
+            if (str_contains($this->sql, 'FROM payment_transaction')) return $this->db->charge;
+            if (str_contains($this->sql, 'FROM payment_allocation')) return $this->db->allocations;
+            if (str_contains($this->sql, 'FROM enrollment_fund_movement')) return $this->db->funds;
+            throw new \RuntimeException('Unexpected SIF query');
+        }
+    }
+    $a = '00000000-0000-4000-8000-000000000001';
+    $b = '00000000-0000-4000-8000-000000000002';
+    $c = '00000000-0000-4000-8000-000000000003';
+    $d = '00000000-0000-4000-8000-000000000004';
+    $db = new Uc015ReadOnlyPdo();
+    $db->intent = ['SOURCE_TYPE'=>'PACK', 'SOURCE_ID'=>'17', 'IDPAG'=>950,
+        'DS_ORDER'=>'123456789012', 'UUID_INTENT'=>$d, 'STATUS'=>'PENDING',
+        'EXPECTED_AMOUNT'=>'80.00', 'CURRENCY'=>'EUR', 'TERMINAL'=>'1',
+        'SNAPSHOT_JSON'=>json_encode(['pack'=>['ID_PACK'=>17], 'items'=>[
+            ['inscription'=>['ID'=>701,'IDPAG'=>950]],
+            ['inscription'=>['ID'=>702,'IDPAG'=>950]],
+        ]], JSON_THROW_ON_ERROR)];
+    $db->notification = ['ID'=>11, 'DS_ORDER'=>'123456789012', 'IDPAG'=>950,
+        'STATUS'=>'VALIDATED', 'SIGNATURE_VALID'=>1, 'RESPONSE_CODE'=>'0000',
+        'IMPORT'=>'80.00', 'CURRENCY_CODE'=>'978', 'TERMINAL'=>'1'];
+    $db->job = ['UUID_INTENT'=>$d, 'NOTIFICATION_ID'=>11, 'STATUS'=>'PROCESSED',
+        'UUID_PAYMENT'=>$a, 'UUID_FACTURA'=>$b,
+        'RESULT_JSON'=>json_encode(['ok'=>true, 'uuid_payment'=>$a, 'uuid_factura'=>$b])];
+    $db->charge = [['UUID_PAYMENT'=>$a, 'DS_ORDER'=>'123456789012', 'IDPAG'=>950,
+        'TIPUS_MOVIMENT'=>'CHARGE', 'ESTAT'=>'CONFIRMED', 'IMPORT'=>'80.00',
+        'METODE'=>'REDSYS', 'SOURCE_CHANNEL'=>'REDSYS', 'PROVIDER_REF'=>'123456789012']];
+    $db->allocations = [
+        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b, 'IMPORT_ASSIGNAT'=>'30.00', 'ESTAT_FACTURA'=>'ISSUED'],
+        ['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$c, 'IMPORT_ASSIGNAT'=>'50.00', 'ESTAT_FACTURA'=>'ISSUED'],
+    ];
+    $db->funds = [
+        ['UUID_FACTURA'=>$b, 'IMPORT'=>'30.00', 'CURRENCY'=>'EUR',
+            'ID_INSC_DESTI'=>701, 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'701'],
+        ['UUID_FACTURA'=>$c, 'IMPORT'=>'50.00', 'CURRENCY'=>'EUR',
+            'ID_INSC_DESTI'=>702, 'SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'702'],
+    ];
+    $service = new \Prisma\Sif\Service\RedsysPackPaymentStatusService(
+        new \Prisma\Sif\Repository\RedsysPaymentIntentRepository(),
+        new \Prisma\Sif\Repository\RedsysNotificationRepository(),
+        new \Prisma\Sif\Repository\RedsysCallbackQueueRepository()
+    );
+    $checks = 0;
+    function uc015StatusCheck(bool $condition, string $why): void {
+        global $checks;
+        if (!$condition) throw new \RuntimeException('FAIL: ' . $why);
+        ++$checks;
+    }
+    function uc015StatusReject(callable $call, string $why): void {
+        global $checks;
+        try { $call(); }
+        catch (\Prisma\Sif\Exception\SifException) { ++$checks; return; }
+        throw new \RuntimeException('Expected rejection: ' . $why);
+    }
+    $status = $service->status($db, '123456789012', 950, $d);
+    uc015StatusCheck($status['status'] === 'CONFIRMED'
+        && $status['uuid_payment'] === $a && $status['invoice_count'] === 2,
+        'valid CHARGE allocated to two real F1');
+    uc015StatusCheck($status['uuid_intent'] === $d
+        && $status['document_status'] === 'NOT_CHECKED', 'exact verified intent and PDF unavailable');
+    uc015StatusCheck(count($db->queries) === 4, 'signed custody plus three ledger SELECT statements');
+    uc015StatusCheck(str_contains($db->queries[2], 'pa.TIPUS_ASSIGNACIO'), 'query original assignment type');
+    uc015StatusCheck(str_contains($db->queries[1], 'METODE, SOURCE_CHANNEL, PROVIDER_REF'),
+        'receipt SELECT includes the authoritative Redsys payment origin');
+    uc015StatusCheck(str_contains($db->queries[1], 'BINARY DS_ORDER = BINARY ?'),
+        'case-sensitive physical DS_ORDER');
+    uc015StatusCheck(!preg_match('/\b(INSERT|UPDATE|DELETE)\b/i', implode(' ', $db->queries)),
+        'no business writes');
+    uc015StatusReject(fn() => $service->status($db, '123456789012', 950, $b), 'foreign UUID_INTENT');
+    uc015StatusReject(fn() => $service->status($db, '123456789012', 950, 'invalid'), 'malformed UUID');
+    uc015StatusReject(fn() => $service->status($db, '123456789013', 950, $d), 'foreign DS_ORDER');
+    uc015StatusReject(fn() => $service->status($db, '123456789012', 951, $d), 'foreign IDPAG');
+    $saved = $db->intent;
+    $db->intent['SOURCE_TYPE'] = 'GRUP';
+    uc015StatusReject(fn() => $service->status($db, '123456789012', 950, $d), 'other channel');
+    $db->intent = $saved;
+    $saved = $db->notification; $db->notification = null;
+    $savedCharge = $db->charge; $db->charge = [];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'PENDING',
+        'no callback and no charge remains PENDING');
+    uc015StatusCheck(str_contains(end($db->queries), 'FROM payment_transaction'),
+        'PENDING consults the ledger before returning');
+    $db->charge = $savedCharge;
+    $db->notification = $saved;
+    // No callback + no physical CHARGE is PENDING only for a real, unexpired
+    // PENDING intent; never for an inconsistent process state or invalid UTC.
+    $savedNotice = $db->notification;
+    $savedJob = $db->job;
+    $savedCharge = $db->charge;
+    $savedIntent = $db->intent;
+    $db->notification = null;
+    $db->job = null;
+    $db->charge = [];
+    $db->intent['STATUS'] = 'PROCESSING';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'processing intent without bank callback cannot be PENDING');
+    $db->intent['STATUS'] = 'PROCESSED';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'processed intent without bank callback cannot be PENDING');
+    $db->intent['STATUS'] = 'PENDING';
+    $db->intent['EXPIRES_AT'] = '2100-02-31 12:00:00';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'normalized impossible UTC date cannot appear PENDING');
+    $db->intent['EXPIRES_AT'] = '2100-01-01 00:00:00';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'PENDING',
+        'canonical future UTC date is PENDING');
+    $db->intent = $savedIntent;
+    $db->charge = $savedCharge;
+    $db->notification = $savedNotice;
+    $db->job = $savedJob;
+    $saved = $db->job; $db->job = ['STATUS'=>'INCIDENT','UUID_INTENT'=>$d,'NOTIFICATION_ID'=>11];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'worker incident');
+    $db->job = $saved;
+    $saved = $db->charge; $db->charge = [$saved[0], $saved[0]];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'duplicated physical charge');
+    $db->charge = $saved;
+    $saved = $db->funds; $db->funds = [];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'no original enrollment fund lots');
+    $db->funds = $saved;
+    $saved = $db->allocations;
+    $db->allocations = [['TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','UUID_FACTURA'=>$b,'IMPORT_ASSIGNAT'=>'79.99','ESTAT_FACTURA'=>'ISSUED']];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'fiscal allocation differs from charge');
+    $db->allocations = $saved;
+    // Contradictory/unknown allocation types must fail closed even if amounts reconcile.
+    $saved = $db->allocations;
+    $db->allocations[0]['TIPUS_ASSIGNACIO'] = 'CREDIT_BALANCE';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW', 'reject non-invoice assignment');
+    unset($db->allocations[0]['TIPUS_ASSIGNACIO']);
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW', 'reject absent assignment type');
+    $db->allocations = $saved;
+    // Terminal states must not conceal an existing financial movement.
+    $savedNotice = $db->notification;
+    $savedJob = $db->job;
+    $savedCharge = $db->charge;
+    $db->job = null;
+    $db->notification = array_replace($savedNotice, [
+        'STATUS'=>'ERROR', 'RESPONSE_CODE'=>'0180'
+    ]);
+    $db->charge = [];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REJECTED',
+        'signed bank rejection without a recorded movement');
+    $db->charge = $savedCharge;
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'signed bank rejection with a stored movement');
+    $db->notification = null;
+    $db->intent['STATUS'] = 'CANCELLED';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'cancelled intent with a stored movement');
+    $db->intent['STATUS'] = 'PENDING';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'missing callback with a stored movement');
+    $db->notification = $savedNotice;
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'accepted callback without a job but with a stored movement');
+    $db->job = ['STATUS'=>'RETRY', 'UUID_INTENT'=>$d, 'NOTIFICATION_ID'=>11];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'retrying worker with a recorded movement');
+    $db->job = $savedJob;
+    $db->charge = $savedCharge;
+    $db->notification = $savedNotice;
+    // The actual read-only service may only confirm memberships frozen in
+    // the validated SIF intent, even when all ledger cents reconcile.
+    $saved = $db->funds;
+    $db->funds[0]['ID_INSC_DESTI'] = 703;
+    $db->funds[0]['SOURCE_ID'] = '703';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'foreign enrollment fund attribution must be rejected');
+    $db->funds = $saved;
+    $saved = $db->intent;
+    $db->intent['SNAPSHOT_JSON'] = '{bad';
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'invalid frozen PACK snapshot must reject positive return');
+    $db->intent = $saved;
+    // Money/UUID agreement alone is not Redsys payment-origin evidence.
+    // A forged/legacy foreign channel must never yield a confirmed receipt.
+    $savedCharge = $db->charge;
+    foreach ([
+        ['METODE'=>'TRANSFER'],
+        ['SOURCE_CHANNEL'=>'INTRANET'],
+        ['PROVIDER_REF'=>'123456789013'],
+    ] as $bad) {
+        $db->charge = [array_replace($savedCharge[0], $bad)];
+        uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+            'wrong Redsys economic origin must be reviewed');
+    }
+    foreach (['METODE', 'SOURCE_CHANNEL', 'PROVIDER_REF'] as $absent) {
+        $db->charge = [array_diff_key($savedCharge[0], [$absent => true])];
+        uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+            'missing Redsys economic origin must be reviewed');
+    }
+    $db->charge = $savedCharge;
+    // Signed custody from the shared Redsys ingress journal is authoritative
+    // when present, but older pre-journal receipts remain readable.
+    $hash = str_repeat('a', 64);
+    $db->notification['PAYLOAD_HASH'] = $hash;
+    $signedOk = ['PAYLOAD_HASH'=>$hash, 'IMPORT'=>'80.00',
+        'RESPONSE_CODE'=>'0000', 'STATUS'=>'CAPTURED'];
+    $db->signed = [$signedOk];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'CONFIRMED',
+        'coherent captured signed evidence and fully reconciled ledger');
+    uc015StatusCheck(str_contains($db->queries[count($db->queries)-4], 'FROM redsys_signed_callback_evidence'),
+        'journal read occurs before any positive ledger classification');
+    foreach ([
+        ['PAYLOAD_HASH'=>str_repeat('b',64)],
+        ['IMPORT'=>'80.01'],
+        ['RESPONSE_CODE'=>'0080'],
+        ['STATUS'=>'REVIEW_REQUIRED'],
+        ['PAYLOAD_HASH'=>'invalid']
+    ] as $change) {
+        $db->signed = [array_replace($signedOk, $change)];
+        uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+            'incoherent or quarantined signed evidence fails closed');
+    }
+    $db->signed = [$signedOk, $signedOk];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'duplicate signed custody rows fail closed');
+    $db->signed = [$signedOk];
+    $saved = $db->notification;
+    $db->notification = null;
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'signed custody without bank notification cannot be presented as pending');
+    $db->notification = $saved;
+    $db->notification['SIGNATURE_VALID'] = 0;
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REVIEW',
+        'signed custody with invalid notification signature');
+    $db->notification = $saved;
+    $db->notification['STATUS'] = 'ERROR';
+    $db->notification['RESPONSE_CODE'] = '0180';
+    $db->job = null; $db->charge = [];
+    $db->signed = [array_replace($signedOk, ['RESPONSE_CODE'=>'0180'])];
+    uc015StatusCheck($service->status($db, '123456789012', 950, $d)['status'] === 'REJECTED',
+        'coherent signed bank KO without charge remains rejected');
+    $db->signed = []; // fixture remains isolated
+    echo "UC015 PACK status service read-only: {$checks}/{$checks} PASS\n";
+}
