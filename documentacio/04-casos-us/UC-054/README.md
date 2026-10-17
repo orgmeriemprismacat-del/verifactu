@@ -89,3 +89,61 @@ Commit `7b0b47720dce2641fb7f50f11468ea35444799be`: el runner pur de UC-054 afege
 `main` consultat: `d86dbe48e24dc3156296b071f99cc0354ad4f418`. La política `AeatQueueOperationalAlerts` en aquesta branca rebutja ara, abans d'avaluar alertes, comptadors absents, negatius o no numèrics als camps `counts.DEAD_LETTER`, `counts.REVIEW`, `due` i `stale_locks`; conserva valors enters i cadenes decimals procedents del connector PDO. Això evita reportar un preflight verd amb mètriques parcials o corruptes. Els comptadors proporcionats per `FiscalQueueMetricsRepository::snapshot` continuen compatibles. Commit de correcció `cda4f978e23e86c32cbe1baba615a86b883b64f9`, i proves negatives afegides amb `77d5ca0ce40c784a30f1456d9018aa54ad110994`.
 
 **Proves:** les quatre regressions noves són en codi però la seva execució exacta després d'aquests commits és **NO EXECUTAT** en aquest tall. La política no fa escriptures fiscals. No confondre proves locals anteriors amb PASS dels canvis nous. Continuen NO EXECUTAT els E2E MySQL, AEAT i hosting. Cap merge ni desplegament.
+
+
+## Reauditoria i consolidació additiva — 18/10/2026 (PR #924)
+
+**Revalidació nova:** `main@569ab4a566a066a446ffef265636c451f74da4ee` (no equival a PROD) i PR #924 existent, base inicial `6f72def5b5b638e0582733a174190da7717bd9c6`. Aquesta secció **SUPERa les fotografies històriques** del 15–16/10 quan parlen de proves, vigència de main o abast de la correcció, però conserva el dossier anterior com a procedència.
+
+### Defecte addicional verificat i correcció publicada en la mateixa PR
+
+La correcció original de #924 resoldria l'alerta `REVIEW` només a `sif/scripts/preflight-aeat-worker.php`. El consumidor HMAC de l'API `sif/public/api/aeat/operations.php`, acció `preflight`, encara basava `data.ready` en configuració, esquema i F3 sense fer `snapshot()` de `fiscal_queue`. La vista `intranet/js/sif-registres-aeat.js::showPreflight` interpreta aquesta resposta com «Preflight preparat», de manera que **un REVIEW podia coexistir amb un green API**, encara que la pantalla continués 503. És una incoherència de codi (no un incident observat a hosting).
+
+- Commit `4d81b16d98d6f057365e4a39d72a770b86ed00cd`: l'API llegeix les mètriques via `FiscalQueueMetricsRepository::snapshot(PDO)` quan esquema/F3 són vàlids i utilitza la **mateixa política pura** `AeatQueueOperationalAlerts` del CLI. Exposa `queue_operationally_ready` com a check requerit, `queue_alerts` i limita `ready` a `aeatPreflight.ready && schemaReady && scopeReady && queueReady`. L'operació és lectura i manté HMAC+READ.
+- Commit `7fa2b8255c38635620be61763ae4b766b33b68d7`: regressió de contracte de la ruta API, incloses les dependències, l'ordre de comprovació i prohibició d'enviament/migració. Complementa el test existent sense alterar el runner UC009 compartit, propietat de #979.
+- Commit `3d9e3a818634f254493bcef7cf67b96c4c57fdc7`: `sif/tests/run-uc054-preflight-contract-no-db.php`, runner independent sense serveis externs que invoca cinc mètodes de contracte (dos del CLI/worker i tres de l'API).
+
+**Sense canvis de regles fiscals ni reenviament:** `AeatPreflight::check()` conserva el significat de prerequisits locals; la resposta de l'API ara incorpora també la disponibilitat operativa de la cua. La funció `SerialWorker` i els repositoris de persistència no s'han alterat. Un `REVIEW` obliga a investigar/conciliar amb evidència, mai autoritza un segon SOAP. `SENT` continua sense equivaldre a `ACCEPTED`.
+
+### Matriu de procedència i propietat després de l'actualització
+
+| Família/fitxer | Main@tall | Branca #924 / resultat | Límits |
+| --- | --- | --- | --- |
+| `sif/src/Aeat/SerialWorker.php`, `sif/src/Service/FiscalQueueProcessor.php`, `sif/src/Repository/FiscalQueueRepository.php` | **Ja consolidats** (main) | No editats | CLAIM_TOKEN, ordre global, REVIEW sense retry; execució MySQL pendent |
+| `sif/src/Repository/AeatSubmissionAttemptRepository.php`, reconciliacions i custòdia | **Ja consolidats** (main) | No editats | Intent anterior al transport, resposta/evidència privada, no acreditació remota |
+| `sif/src/Repository/FiscalQueueMetricsRepository.php` | **Ja consolidat** (main; blob `55e7018f4c55ff71228ebc6ff9a944322a407ea9`) | Reutilitzat | SELECT per estat/due/locks, no diu quin ID és el bloqueig exacte |
+| `sif/scripts/preflight-aeat-worker.php` | Antic diagnòstic (blob `e90824edf6c8d5787c58956077bd8858fcf97ae1`) | **Adaptat en branca** (blob `2db32a55f9ccda82af52b152e8e6512586b4caea`) | Alerta REVIEW, no enviar |
+| `sif/src/Service/AeatQueueOperationalAlerts.php` | Absent | **Nou en branca** (blob `1ecfe872af6c9d8866e05a3025d41642dffa9f40`) | Validació estricta mètriques, no recuperació |
+| `sif/public/api/aeat/operations.php` | API READ/RECONCILE integrada (blob `47373efa16bc032e05dd2a1904c6e9aad6e27bb7`) | **Adaptat en branca** (blob `4eebcb599067a928f9230cfc70ebb0e22de72af3`) | Check read-only que ja reflecteix `REVIEW`, sense tocar bridge |
+| `sif/tests/Integration/AeatWorkerPreflightScriptTest.php` | Contracte estàtic (main) | **Adaptat #924** | Regressió del wiring CLI |
+| `sif/tests/Integration/AeatOperationsPreflightContractTest.php` | Contracte API integrat (blob `403f0605b79143936730ea3a9569bf079663ed71`) | **Adaptat #924** (blob `9b98e12a45bb426f83fa6c66e27fbf3b4f6c3d85`) | Prova estàtica, no E2E |
+| Runners UC054 sense BD | Absent | **Nous en #924** | CLI offline i contractes, no certifiquen CI/AEAT |
+| `intranet/SifInternalAeatClient.php` | **Substitueix amb enduriment** la còpia `codi-drive/intranet-actual/` | No importar font antiga | HMAC, TLS i frontera target a preservar |
+| `intranet/sif-registres-aeat.php`, `intranet/ajax/sif/sifAeat.php` | **Pàgina i bridge 503 abans de sessió**, verificat estàticament | **Pendent d'activació al front UC009 #995** | No alterar ni activar |
+| `sif/src/Repository/AeatOperationsReadRepository.php`, UI JS, menú | Lectura/shell a main, inactius | **No duplicar** #922, #975, #877 | Canvis en PR propietàries; cap merge tàcit |
+| `codi-drive/` i `original/` | Fonts històriques no deployables | **Substituïdes o pendents de determinar**, no promocionades | Cap worker fiscal canònic d'origen a restaurar |
+
+### UML i recorregut revalidats
+
+[UC-054 · UML actual/branques, seqüències, classes, activitat operativa, estats, rutes i matriu de dades](2026-10-18-uml-recorregut-cua-fiscal.md). Els UML històrics de `documentacio-pendent-validacio/07-uml-integrat/uc-054-operar-cua-fiscal-respostes.md` i de UC077 **queden SUPERATS PARCIALMENT PER** l'estat de main pel tractament de locks `PROCESSING -> REVIEW`, ledger d'intents i destí SOAP subjecte al release gate (ja no únicament TEST en codi). La fitxa històrica UC054 tampoc substitueix el circuit real. No s'han reubicat fonts històriques, no s'ha aprovat una nova política fiscal.
+
+**Errors i recuperació:** integritat/petjada o dependència fiscal fallida → quarantena/REVIEW i incidència; caiguda del worker → lock obsolet retingut en REVIEW; AEAT incerta → evidència pendent de conciliació; esgotament tècnic → DEAD_LETTER; resultat terminal → SENT i estat AEAT de línia independent. `sif/public/api/aeat/operations.php` ofereix accions de lectura, `reconcile` per resultat terminal ancorat i `reconcile_evidence` per prova privada verificable, sempre sense segon enviament. La UI i notificacions segueixen pendents de qualificació i activació; `errors_verifactu` no demostra per si sola un correu lliurat.
+
+### Evidència d'aquesta sessió i estats independents
+
+- **PASS, execució local PHP 8.4.24:** `php -l` de `src/autoload.php`, `AeatQueueOperationalAlerts.php` i `run-uc054-queue-alerts-pure.php` reconstruïts fora del checkout però amb **Git blob SHA exactes** (`90a706911186688d3f4e81cdcd3ef137dddadbd8`, `1ecfe872af6c9d8866e05a3025d41642dffa9f40`, `bca66ab936948a6b580cab88803e68fafc9b04f0`).
+- **PASS, execució PHP local sobre aquests blobs exactes:** `run-uc054-queue-alerts-pure.php`: **12/12** casos (REVIEW amb due=0, diversos bloquejos, llindars i mètriques corruptes).
+- **PASS, comprovació estàtica de fonts Git exactes en branca:** **11/11** asserts de propietat API/CLI, HMAC/READ, política, ordre schema/F3/queue, absència de SOAP/migració, 503 a pàgina i bridge. No són 11 tests PHP ni prova HTTP.
+- **NO EXECUTAT sobre HEAD nou:** `php sif/tests/run-uc054-preflight-contract-no-db.php` (cinc mètodes), lint complet de l'API/test PHP modificats, `php sif/tests/run-uc009-tests.php` amb MySQL, efectes reals sobre DB, concurrència, evidència SOAP/AEAT, CI d'aquest HEAD i E2E UI. No inferir PASS d'una inspecció de fonts.
+- **CI històric de #924 abans d'aquests commits:** 11 checks amb conclusió `failure` (incloent `uc009-aeat`); jobs/logs antics sense evidència de proves de codi executades. Estat **FAIL reportat per GitHub / causa no determinada**, no declarar green ni atribuir automàticament la fallada al patch.
+- **DOCUMENTAT:** dossier/UML en branca, sí. **IMPLEMENTAT:** codi de correcció en branca, sí; **integrat a main:** no. **PROVAT:** només la regressió pura exacta i inspecció citades. **VERIFICAT EN ENTORN / DESPLEGAT:** no.
+
+### Gates posteriors i decisions/dependències
+
+1. Revisar #924 respecte del HEAD contemporani de `main`, amb CI funcional, sintaxi, contractes CLI/API i integració efectiva abans de qualsevol merge autoritzat. Cap competidor conegut dels nous paths API/contracte; #979 és propietària de `run-uc009-tests.php`.
+2. Provar amb **BD MySQL de proves aïllada i prescindible** (`sif_test*`, no dades de PRE/PROD): primera fila REVIEW, REVIEW amb `due=0`, blocatge de la cadena, dos workers, `PROCESSING` caducat, reconciliació amb/ sense evidència, intents idempotents, `DEAD_LETTER`, resposta `REJECTED` i `ACCEPTED_WITH_ERRORS`. El runner UC009 **reinicialitza taules**.
+3. Revisar la configuració real i llindars `SIF_AEAT_DEAD_LETTER_ALERT`, `SIF_AEAT_DUE_ALERT`, `SIF_AEAT_STALE_LOCK_SECONDS` amb la responsable abans del GO; la política conserva els llindars existents. **Punt de decisió operativa pendent:** llindar DEAD_LETTER superior a 1 pot deixar una fila bloquejant sense alerta d'aquest tipus, encara que el worker no salti la fila. Cal decidir si l'aptitud ha de bloquejar incondicionalment qualsevol DEAD_LETTER o només el llindar configurat; no canviar silenciosament la regla.
+4. Qualificar separadament sessió/READ/RECONCILE, bridge HMAC, CSRF, notificacions i UX de `queue_alerts` als fronts #995/#975/#877/#864, sense retirar els 503. No confondre capa de consulta amb alliberament de la cua.
+5. Certificat i endpoint AEAT **TEST** amb autorització, persistència i verificació privada de hash/CSV/resultat fiscal, recuperació postcaiguda sense duplicats; validar permisos/ritmes/release gate i decidir formalment GO/NO-GO. No executar PRODUCCIÓ ni aplicar DDL/FTP/flags per aquest dossier.
+
+**Criteri de sortida:** la correcció de codi ha de fusionar-se només amb autorització expressa, després de revisar integració, contractes i dependències. La UC-054 global no es pot donar per verificada, desplegada o operativament tancada només amb aquest lot.
