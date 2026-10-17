@@ -171,6 +171,40 @@ final class SifPaymentWorkspace
                 'reason' => 'La lectura SIF és incompleta o econòmicament incoherent; cal rellegir i conciliar abans de cobrar.',
             ];
         }
+        // Fiscal source takes precedence over generic invoice collection:
+        // the ordinary UC-002 writer must never assign PACK/GRUP/REGAL/USOC
+        // or responsible-company money without its dedicated payer contract.
+        $variant = strtoupper(trim((string) ($context['flow_variant'] ?? '')));
+        if (($input['is_claim'] ?? false) === true || $variant === 'RECLAMACIO') {
+            return [
+                'action' => 'ROUTE_CLAIM_PAYMENT',
+                'route' => 'UC-24',
+                'mutation_allowed' => false,
+                'reason' => 'El cobrament de reclamació requereix el circuit autoritzat UC-024.',
+                'amount' => $amount,
+            ];
+        }
+        if (in_array($variant, [
+            'PACK', 'GRUP', 'REGAL', 'USOC', 'EMPRESA_RESPONSABLE',
+        ], true)) {
+            return [
+                'action' => 'ROUTE_SPECIAL_PAYMENT',
+                'route' => self::routeForVariant($variant, false, false),
+                'mutation_allowed' => false,
+                'reason' => 'La família fiscal té un pagador i una atribució propis; el cobrament genèric UC-002 està bloquejat.',
+                'amount' => $amount,
+            ];
+        }
+        if ($variant !== 'CURS') {
+            return [
+                'action' => 'REVIEW_FISCAL_SOURCE',
+                'route' => 'UC-002/UC-022',
+                'mutation_allowed' => false,
+                'reason' => 'Origen de factura desconegut: cal acreditar el circuit abans de registrar diners.',
+                'amount' => $amount,
+            ];
+        }
+
         $outstanding = self::money(
             $context['financial']['outstanding'] ?? '0.00'
         );
@@ -190,20 +224,6 @@ final class SifPaymentWorkspace
                 'amount' => $amount,
                 'outstanding' => $outstanding,
                 'excess' => self::amount(self::cents($amount) - self::cents($outstanding)),
-            ];
-        }
-
-        // Claims have their own UC-024 authenticated registration contract.
-        // Never send CLAIM_PAYMENT through the generic UC-002 writer.
-        if (($input['is_claim'] ?? false) === true
-            || strtoupper(trim((string) ($context['flow_variant'] ?? ''))) === 'RECLAMACIO'
-        ) {
-            return [
-                'action' => 'ROUTE_CLAIM_PAYMENT',
-                'route' => 'UC-24',
-                'mutation_allowed' => false,
-                'reason' => 'Cal tramitar el cobrament de reclamació pel circuit específic UC-024.',
-                'amount' => $amount,
             ];
         }
 
