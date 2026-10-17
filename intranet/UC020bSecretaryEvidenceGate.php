@@ -203,4 +203,28 @@ final class UC020bSecretaryEvidenceGate
         }
         return $safe;
     }
+
+    /**
+     * The UC-116 private download reply does not yet contain a case id. Bind
+     * it to a separately authorized, signed preview of this exact validation.
+     * Both calls must be made by the authenticated backend; no browser-supplied
+     * hash can act as the preflight.
+     */
+    public static function assertDownloadMatchesPreview(array $download,array $preview,string $uuid):void
+    {
+        if(($preview['ok']??null)!==true
+            ||($preview['uuid_validation']??null)!==$uuid
+            ||!is_string($preview['content_hash']??null)
+            ||preg_match('/^[a-f0-9]{64}$/D',$preview['content_hash'])!==1
+            ||!in_array($preview['mime_type']??null,['application/pdf','image/jpeg','image/png'],true)
+            ||!is_int($preview['size_bytes']??null)
+            ||$preview['size_bytes']<1||$preview['size_bytes']>2097152
+            ||array_key_exists('uuid_validation',$download)
+                && ($download['uuid_validation']??null)!==$uuid
+            ||($download['content_hash']??null)!==$preview['content_hash']
+            ||($download['mime_type']??null)!==$preview['mime_type']
+            ||($download['size_bytes']??null)!==$preview['size_bytes']) {
+            throw new RuntimeException('UC020b private download differs from the authorized case preview.',409);
+        }
+    }
 }
