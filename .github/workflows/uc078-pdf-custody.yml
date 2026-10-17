@@ -42,6 +42,7 @@ jobs:
           php -l sif/tests/run-uc087-pdf-postal-xml-no-db.php
           php -l sif/tests/run-uc078-render-custody-no-db.php
           php -l sif/tests/run-uc078-pdf-recovery-envelope-no-db.php
+          php -l sif/tests/run-uc078-download-scope-no-db.php
           php -l sif/src/Service/FiscalDocumentJobProcessor.php
       - name: PAY runtime files remain in deployment allowlist
         run: |
@@ -76,3 +77,5 @@ jobs:
         run: php sif/tests/run-pdf-fiscal-unit.php
       - name: Immutable recovery rejects nonterminal PDF EOF (no DB)
         run: php sif/tests/run-uc078-pdf-recovery-envelope-no-db.php
+      - name: Authorized PDF download scope (no DB, no HTTP)
+        run: php sif/tests/run-uc078-download-scope-no-db.php
