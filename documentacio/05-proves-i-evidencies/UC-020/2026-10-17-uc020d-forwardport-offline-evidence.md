@@ -133,3 +133,40 @@ L'evidència anterior de **67/67 proves noves** i **26/26 checks del contracte c
 **Correcció publicada:** `web/ajax/enviarInscripcio.php` rebutja `promocioAplicada` i `promocioATrobadaplicada` simultàniament no buits amb HTTP 409, **abans** de la consulta de curs, la creació del scope/IDPAG i els correus SMTP. Es manté la comprovació comercial posterior al PriceGuard com a defensa en profunditat; no es relaxa cap regla de combinació, no s'activa cap flag i no s'ha modificat cap BD. Commit `20992fd0e7c921b2c4ca73c61f162ae1bfdb214c`.
 
 **Contracte de wiring:** `web/tests/uc020d_main_forwardport_contract_test.cjs` actualitzat al commit `5b7423ffecea8a01b519c6ce077c0b82a3bf014a`. Executat en V8 aïllat amb els **9 fitxers de codi/manifest exactes** llegits de GitHub i `node:fs/path/assert` simulats: **27/27 comprovacions estructurals PASS**. No equival a la suite Node del checkout ni a un POST HTTP real. Les proves MySQL/HTTP/SMTP/Redsys/PAY/SIF/AEAT continuen NO EXECUTADES.
+
+## Increment actual: pre-IDPAG zero-net i cursus InnoDB — 17/10/2026
+
+**Talls:** #1052 DRAFT, base canònica revisada `main@489c2bcff4a1dae1b95c369c171e817f199a1142`. Aquesta addenda **SUPERa PARCIALMENT** la xifra històrica «225 asserts preparats» —ara el runner en declara **260**—, però no requalifica cap PASS anterior ni afirma haver executat el checkout sencer.
+
+### PHP natiu, mètodes aïllats i SHA Git exactes
+
+Entorn: PHP 8.4.24 CLI, `php -n`, sense `mysqli` del sistema ni MySQL. Els dos tests nous són **literalment els mateixos fitxers que a GitHub**, verificats per `git hash-object`. Per fer-los funcionals en aquest laboratori limitat, es van copiar només els **cossos complets dels mètodes nous** dins dues classes temporals mínimes: no és el guard de producció carregat des de GitHub.
+
+| Test versionat | SHA del test executat i de GitHub | Resultat real |
+|---|---|---|
+| `web/tests/uc020d_zero_net_checkout_gate_pure_test.php` | `c481eec677918b836861c4907c62357837078212` | **16/16 PASS** |
+| `web/tests/uc020d_course_engine_preflight_pure_test.php` | `4f49c22deb9b70590d25dd1a0fffe130594564bd` | **19/19 PASS** |
+
+**Total executable acotat: 35/35 PASS.** `php -n -l` **4/4 PASS** per als tests exactes i els dos contenidors de mètodes aïllats. **Primera execució de la prova InnoDB: NO EXECUTAT**, perquè declarar `class mysqli` dins el fitxer feia que PHP la predeclarés i saltés el guard d'extensions; defecte del test reproduït, corregit amb `class_alias(Uc020dFakeMysqli::class, 'mysqli')` i el mateix test de 19 casos executat posteriorment amb PASS. No reetiquetar l'avortament inicial com a error funcional del mètode ni comptar-lo com a prova superada.
+
+### Revisió estàtica sobre les fonts exactes GitHub
+
+**10/10 comprovacions de wiring i integritat PASS estàtic** sobre aquests blobs versionats (no execució del node test de la PR):
+- `CourseRegistrationPriceGuard.php@48854e388c1968305ab29ccac70f013bad89554c` (mètode de net positiu i invocació al guard abans de nota/IDPAG)
+- `CourseRegistrationPromotionGuard.php@eca2a77903cba61eb324583cba96c8ebee888fe0` (preflight `curs` InnoDB i revalidació a la transacció)
+- `enviarInscripcio.php@558d9ec585a7a3c43988b3d1fcc5470cf7241dcd` (errors neutres 409/503 i unlock UC107)
+- `run-uc020d-pure.php@33dfe847a66763de5ab43e34bcfc697f568e1785` (nou total de 260 assertions)
+- `uc020d_main_forwardport_contract_test.cjs@7cef5f9557fffc79c45c5296625ebf30ea796498` (actualitzat posteriorment per verificar els errors del writer)
+- `uc020d-forwardport-pure.yml@c110af3660e450d883d902a284aec70072cdd9b1` (lint d'ambdós tests)
+
+Els SHA fixen el **fitxer de cada pas**, no necessàriament l'últim HEAD compost quan `main` o altres fronts avancen. Les xifres antigues del runner queden **SUPERADES PARCIALMENT** pel nou recompte preparat.
+
+### Execucions pendents i criteri d'acceptació
+
+- `web/tests/run-uc020d-pure.php`: **260 asserts esperats, NO EXECUTAT** sobre un checkout complet. `web/tests/uc020d_main_forwardport_contract_test.cjs`: **31 asserts estructurals preparats, NO EXECUTAT** en Node sobre checkout complet.
+- Lint dels fitxers originals complets `web/inc/CourseRegistrationPriceGuard.php`, `web/inc/CourseRegistrationPromotionGuard.php`, `web/ajax/enviarInscripcio.php`: **NO EXECUTAT localment** per no disposar de checkout autenticat. Només els mètodes mínims han superat sintaxi; revisar aquests PHP complets amb el runner/CI quan sigui possible.
+- SQL agregat `2026_10_17_uc020d_zero_net_readonly.sql`: **revisió estàtica PASS; SQL NO EXECUTAT**; BD WEB-DEV/PRE només després d'autorització. Suites destructives de doble connexió exclusivament en `sif_legacy_test_priceguard*` buit i doble opt-in, **NO EXECUTAT**.
+- Proves HTTP i recuperació del journal/SMTP, flags, bridge WEB→PAY, Redsys sandbox, lector SIF, PDF/AEAT, empaquetat i hosting: **NO EXECUTAT**.
+- Pendents funcionals/fiscals: compatibilitat `#`, política d'alliberament, recorregut zero sense cobrament i visibilitat del codi al PDF. Cap decisió aprovada per inferència.
+
+**Estat segregat:** codi/diagnòstic **IMPLEMENTAT EN BRANCA**, mètodes acotats **PASS**, contractes estructurals **revisats**, runner integrat/MySQL/entorn **NO EXECUTATS**, sistema **NO DESPLEGAT**. No merge, DDL, flags ni secrets.
