@@ -70,5 +70,55 @@
   "ddl": false,
   "flags": false,
   "deployed": false,
-  "uc_complete": false
+  "uc_complete": false,
+  "reexecution": {
+    "date": "2026-10-17",
+    "local_php": "8.4.24",
+    "suites": [
+      {
+        "name": "GIFT immutable replay",
+        "checks": 45,
+        "pass": 45
+      },
+      {
+        "name": "GIFT transaction/expiry",
+        "checks": 13,
+        "pass": 13
+      },
+      {
+        "name": "SIF entitlement read-only audit",
+        "checks": 17,
+        "pass": 17
+      },
+      {
+        "name": "CLI synthetic boundary",
+        "checks": 7,
+        "pass": 7
+      }
+    ],
+    "total_pass": 82,
+    "php_lint_pass": 7,
+    "php_lint_fail": 0,
+    "verified_git_blobs": [
+      "7e2612097f19eda8c7caecf934b39c54247b09c1",
+      "7b87bf7c24f61e559ed88e5cea8d9ed3e9466093",
+      "794061c67218b6a56877cc7aed18345a8076c17e",
+      "fdfc3902b4a008ce3fdc0ebb7af30feb03587fab"
+    ],
+    "limits": "Pure PHP and simulated PDO/CLI, not live MySQL or complete checkout wiring"
+  },
+  "ci": {
+    "status": "FAILED_WITHOUT_VERIFIABLE_JOB_STEPS",
+    "workflow": "UC-117 entitlement ledger read-only offline",
+    "run_id": 38987357936,
+    "job_ids": [
+      117261825750,
+      117261825921
+    ],
+    "steps_returned": [
+      0,
+      0
+    ],
+    "interpretation": "No evidence of test step execution; do not infer PHP assertions failed or passed in GitHub Actions."
+  }
 }
