@@ -32,6 +32,7 @@ on:
       - "sif/tests/run-uc063-signed-status-probe.php"
       - "sif/tests/run-uc063-course-status-offline.php"
       - "sif/tests/run-uc063-course-status-request-no-db.php"
+      - "sif/tests/run-uc063-course-status-boundary-no-db.php"
       - "sif/tests/run-uc112-course-status-offline.php"
       - "sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php"
       - "sif/tests/run-uc106-course-status-no-db.php"
@@ -93,6 +94,7 @@ jobs:
             sif/tests/run-uc063-signed-status-probe.php \
             sif/tests/run-uc063-course-status-offline.php \
             sif/tests/run-uc063-course-status-request-no-db.php \
+            sif/tests/run-uc063-course-status-boundary-no-db.php \
             sif/tests/run-uc112-course-status-offline.php \
             sif/tests/run-uc063-mysql-races.php; do
             php -l "$file"
@@ -108,6 +110,7 @@ jobs:
             php -d date.timezone="$timezone" sif/tests/run-uc063-signed-status-probe.php
             php -d date.timezone="$timezone" sif/tests/run-uc063-course-status-request-no-db.php
           done
+          php sif/tests/run-uc063-course-status-boundary-no-db.php
           php sif/tests/run-uc112-course-status-offline.php
           php sif/tests/run-uc106-course-status-no-db.php
 
