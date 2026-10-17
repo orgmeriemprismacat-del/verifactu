@@ -39,3 +39,9 @@
 Els `239/239 PASS` d'un HEAD antic acreditaven altres blobs: **no es reutilitzen com a resultat d'aquest increment**. Sense PHP lint complet dels fitxers exactes, CI amb passos acreditats, MySQL8/dues connexions, navegador/HTTP/TLS/HMAC real, Redsys, XML/PDF/QR/AEAT, SMTP o hosting. Les proves d'entorn expressament ajornades es mantenen fora d'aquest lot.
 
 **Lliurament:** correcció funcional, regressions i documentació publicades a PR propietàries. **UC-128: implementada parcialment en candidates / NO-GO global**, no fusionada ni desplegada; pendents integració coherent, fiscalitat internacional/multireceptor i proves executores del nou HEAD. Cap merge, rebase, FTP, DDL, dades reals ni flags.
+
+## Addenda de sintaxi del runner Python (17/10/2026)
+
+Durant la inspecció del fitxer `web/tests/uc128_form_recovery_test.py`, s'ha detectat que el bloc nou de **24 comprovacions Unicode per les quatre pantalles** havia quedat indentat dins de cap bloc vàlid, després de les proves independents UC019. Això hauria provocat un error de parseig Python, no un FAIL funcional de la confirmació. **Corregit al mateix fitxer i mateixa PR #945**: commit `7944fdcdec399335fc2ad32a8a045cfa790a9d1c`, blob nou `6095c6f2efa1a8fa336f39a4fefa4f6dfa6454df`. Els casos han passat abans del tram UC019, **dins del bucle de variants** i s'ha conservat el total **275 esperats**.
+
+**PASS inspecció estàtica d'indentació i lectura del blob GitHub**, però **NO EXECUTAT** encara `python3 -m py_compile` del fitxer complet recuperat ni les 275 proves amb les plantilles PHP. **SUPERADA PARCIALMENT** la referència al blob antic `99a7899fe68f565968a555a49283e119ba0eb4a0` de la taula anterior; mantinguda com a rastre del defecte trobat i corregit. [Evidència actualitzada](../../05-proves-i-evidencies/UC-128/2026-10-17-paritat-unicode-cf-estat-final.json).
