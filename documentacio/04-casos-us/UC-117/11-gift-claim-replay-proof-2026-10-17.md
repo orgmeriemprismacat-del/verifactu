@@ -53,3 +53,11 @@ Per no introduir una denegació silenciosa als GIFT històrics, el diagnòstic i
 - **17/17 PASS** PHP 8.4.24 amb PDO simulat, `php -l` dels dos fitxers PASS i hash de blobs remot/local idèntic. MySQL real i dades històriques **NO EXECUTATS**.
 
 [Evidència consolidada d'aquest increment](../../05-proves-i-evidencies/UC-117/2026-10-17-gift-claim-replay-evidence.json). Els 16 controls originals del dossier 08 queden **SUPERATS PARCIALMENT PER aquesta ampliació** de la cobertura del diagnòstic, sense reescriure l'històric de proves.
+
+## Reexecució consolidada i estat CI del nou HEAD
+
+Reexecutades localment quatre suites sintètiques (PHP 8.4.24) després d'aquest increment: **45/45** prova GIFT replay, **13/13** guard transacció/caducitat, **17/17** diagnòstic ledger i **7/7** frontera CLI = **82/82 PASS** per a aquests àmbits acotats; `php -l` **7/7 PASS** als fitxers locals executats. Els blobs verificats amb `git hash-object` coincideixen amb els SHA del registre JSON. **No** es presenta el test del repositori GIFT complet, ni MySQL, ni E2E com a executat.
+
+GitHub Actions run `38987357936` (HEAD anterior del mateix lot): dos jobs PHP 8.2/8.4 consten `failure`, però `steps=[]` en tots dos; **CI NO VERIFICABLE**, no és evidència de fallada dels asserts. `main` reconsultat més tard a `489c2bcff4a1dae1b95c369c171e817f199a1142`, dues commits després del tall `ecaa987...`, sense modificacions als fitxers UC-117/GIFT objecte d'aquesta auditoria. L'actualització no suposa integració ni desplegament.
+
+El conjunt de resultats i SHAs queda consolidat a [l'evidència JSON](../../05-proves-i-evidencies/UC-117/2026-10-17-gift-claim-replay-evidence.json). Les comprovacions del nou event `CLAIM` sobre historial real requereixen accés i autorització separats: **NO EXECUTAT**.
