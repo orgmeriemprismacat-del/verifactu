@@ -108,6 +108,21 @@ final class GroupBillingScopeReader
                 return false;
             }
         }
+        // The signed client authenticates transport and the SIF balances.
+        // Independently require a render-safe billing shape before HTML:
+        // casting an array from SIF 'email' would otherwise emit a warning
+        // after the intent has already been reserved. Empty/missing optional
+        // email is unchanged; name and NIF must remain real strings.
+        $billing = $intent['billing'] ?? null;
+        if (!is_array($billing)
+            || !is_string($billing['name'] ?? null)
+            || trim($billing['name']) === ''
+            || !is_string($billing['nif'] ?? null)
+            || trim($billing['nif']) === ''
+            || (array_key_exists('email', $billing)
+                && !is_string($billing['email']))) {
+            return false;
+        }
         return true;
     }
 
