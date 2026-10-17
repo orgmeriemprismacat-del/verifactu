@@ -77,6 +77,7 @@ $requestHash = null;
 
 $idPagReserved = false;
 $packTransactionStarted = false;
+$packCommitAttempted = false;
 $packEnrollmentCommitted = false;
 $packRequestLockReserved = false;
 $packRequestLockName = 'prisma_pack_req_' . substr(hash('sha256', $requestId), 0, 48);
@@ -794,6 +795,9 @@ try {
 		$idInserit = $uc107LastPackId;
 		$connexio->closeStmt();
 		$uc107Batch->assertOwned();
+		// A network loss while COMMIT is in flight has an unknown outcome.
+		// Preserve an explicit REVIEW signal instead of inviting a new IDPAG.
+		$packCommitAttempted = true;
 		$connexio->commitTransaction();
 		$packTransactionStarted = false;
 		$packEnrollmentCommitted = true;
@@ -908,6 +912,13 @@ catch(Throwable $e) {
 		error_log('UC015_PACK_COMMITTED_RECEIPT_REVIEW ' . get_class($e));
 		http_response_code(409);
 		echo 'La inscripció s’ha registrat però la confirmació està pendent de verificació. Contacta amb secretaria abans de repetir-la.';
+	}
+	else if ($packCommitAttempted && !$packEnrollmentCommitted) {
+		// A failed COMMIT call may have persisted the rows server-side;
+		// rollback attempts do not prove that no transaction committed.
+		error_log('UC015_PACK_COMMIT_OUTCOME_UNKNOWN ' . get_class($e));
+		http_response_code(409);
+		echo 'No es pot determinar encara l’estat de la inscripció. Contacta amb secretaria abans de tornar a provar-la.';
 	}
 	else if ($uc107Attempted && !$uc107Acknowledged) {
 		error_log('UC107_PACK_REVIEW_REQUIRED ' . get_class($e));
