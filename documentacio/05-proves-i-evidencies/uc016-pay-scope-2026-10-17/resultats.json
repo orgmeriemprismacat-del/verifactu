@@ -19,14 +19,16 @@
     "web_group_return_context": "951e2b61a4097db9677fd8ffa6149c3f3e5458aa",
     "group_origin_runtime_runner": "ef1aefec28b94d10e5e723a33982d988855444dd",
     "release_builder_main": "9bc90248eafdaf322ee1266475c02448dead046c",
-    "release_dependencies_main": "7ef852d19c981e2e16c3818de5559513c7fc1fb7"
+    "release_dependencies_main": "7ef852d19c981e2e16c3818de5559513c7fc1fb7",
+    "uc016_index": "eb49262af6dada6d46087c8f222c01b7845b12b8"
   },
   "executed": {
     "PHP 8.4.24 -n web/tests/uc016_group_scope_fake_mysqli_no_db.php": "PASS 135 / FAIL 0, exact reader/runner Git blobs, synthetic mysqli only",
     "PHP 8.4.24 -n web/tests/uc016_group_origin_preflight_no_db.php": "PASS 24 / FAIL 0, exact PAY URL and Redsys gateway policy blobs, no external requests",
     "PHP 8.4.24 -n web/tests/uc016_group_same_origin_preflight_no_db.php": "PASS 14 / FAIL 0, exact GroupReturnContext class and runner, no session mutations",
     "PHP 8.4.24 -n web/tests/uc016_group_checkout_rejected_requests_no_db.php on local entry prefix": "PASS 24 / FAIL 0, exact guards and helper blobs from canonical checkout prefix; NOT the complete page",
-    "PHP 8.4.24 -n -l for seven mirrored PHP files": "PASS 7 / FAIL 0; GroupBillingScopeReader, PrismaPayUrls, PayGroupReturnContext and the four above-mentioned test runners"
+    "PHP 8.4.24 -n -l for seven mirrored PHP files": "PASS 7 / FAIL 0; GroupBillingScopeReader, PrismaPayUrls, PayGroupReturnContext and the four above-mentioned test runners",
+    "GitHub canonical source structural checks": "PASS 23 / FAIL 0; independent JS assertions over complete current page, GroupBillingScopeReader, PrismaPayUrls, PayGroupReturnContext and versioned wiring; not a PHP/HTTP execution"
   },
   "previous_reproduction": {
     "fake_mysql_exception_before_early_try": "PASS 14 / FAIL 1 (leaked cursor on execute), fixed",
@@ -44,7 +46,7 @@
     "Full php -l on complete candidate web/pagina_efectuar_pagament_grup_automatic.php",
     "Full web/tests/uc016_group_scope_boundary_no_db.php on complete page source",
     "Full 24-case web/tests/uc016_group_checkout_rejected_requests_no_db.php against COMPLETE checkout file (only exact initial prefix executed)",
-    "Node web/tests/uc016_group_origin_wiring_no_db.cjs natively against full page (18 source assertions independently evaluated from GitHub)",
+    "Node web/tests/uc016_group_origin_wiring_no_db.cjs on complete local checkout (23 equivalent structural checks on GitHub files; no full local checkout)",
     "Native SIF integration suite, GitHub Actions steps (previous runs steps=[]), PAY builder --require-complete",
     "Real MySQL8 transactions, queue locks, two workers, replay, ledger allocation and SIF callbacks",
     "Redsys TEST real HTTP, browser, SMTP, PDF/QR, AEAT, PAY-DEV/WEB-DEV/PRE/PROD",
@@ -88,7 +90,8 @@
     "origin_before_intent": "PayGroupReturnContext::assertSameOriginPost checks HTTP_HOST, HTTP_ORIGIN, REQUEST_METHOD, HTTP_SEC_FETCH_SITE before GRUP SIF intent and again during remember(); denial preserves 403, other known type conflicts 409, unknown preflight 503.",
     "release_composition": "PayGroupReturnContext.php is intentionally absent from generic webRuntimeFiles manifest: build-pay-dev-overlay.cjs explicitly lists it in groupReturnFiles and copies it to private PAY checkout root; pay-web-dependencies.json declares it.",
     "signed_callback_exact_endpoint": "PrismaPayUrls::assertSignedRedsysCallbackUrl requires exactly https://<configured PAY host>/api/redsys/callback.php, not just a host match. Both PACK/GRUP use it before intent; legacy same-PAY-host callbacks and query paths denied.",
-    "billing_response_type": "groupIntentEchoMatches now rejects non-array or non-string billing name/NIF/email before PAY HTML rendering. Optional email absent or empty remains valid; 11 native cases added to fake-mysqli runner, 124->135 PASS."
+    "billing_response_type": "groupIntentEchoMatches now rejects non-array or non-string billing name/NIF/email before PAY HTML rendering. Optional email absent or empty remains valid; 11 native cases added to fake-mysqli runner, 124->135 PASS.",
+    "callback_integration_boundary": "Exact SIF callback URL check is active in shared PACK/GRUP checkout, but #1006 PACK owns separate read-only browser return path. Both need selective integration, not branch file replacement."
   },
   "harness_sanity_check": {
     "label": "Standalone 24-case negative request runner tested on exact initial PHP checkout boundary, not complete canonical page.",
