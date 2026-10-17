@@ -283,7 +283,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             error_log('PAY grouped checkout preflight denied: ' . get_class($exception));
             $knownType = in_array('P', $preflightTypes, true)
                 || in_array('G', $preflightTypes, true);
-            http_response_code($knownType ? 409 : 503);
+            // Preserve explicit 403 for foreign Host/Origin; other validated
+            // preflight conflicts remain 409 and unknown SQL state stays 503.
+            $denialStatus = $exception->getCode() === 403
+                ? 403 : ($knownType ? 409 : 503);
+            http_response_code($denialStatus);
             exit('Aquest pagament no està disponible. Contacta amb secretaria.');
         }
 
