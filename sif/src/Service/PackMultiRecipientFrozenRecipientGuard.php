@@ -45,7 +45,7 @@ final class PackMultiRecipientFrozenRecipientGuard
         foreach ($commercial as $line) {
             if (!is_array($line) || !is_int($line['id_insc'] ?? null)
                 || $line['id_insc'] <= 0 || !is_string($line['recipient_key'] ?? null)
-                || !preg_match('/^NIF:[A-Z0-9]{5,20}$/D', $line['recipient_key'])
+                || !preg_match('/^NIF:[A-Z0-9]{9}$/D', $line['recipient_key'])
                 || isset($expected[$line['id_insc']])) {
                 throw SifException::conflict('PACK locked fiscal line has duplicated or invalid recipient ownership');
             }
@@ -66,7 +66,7 @@ final class PackMultiRecipientFrozenRecipientGuard
             if (!is_array($row) || !is_int($row['id_insc'] ?? null)
                 || $row['id_insc'] <= $lastId
                 || !is_string($row['recipient_key'] ?? null)
-                || !preg_match('/^NIF:[A-Z0-9]{5,20}$/D', $row['recipient_key'])) {
+                || !preg_match('/^NIF:[A-Z0-9]{9}$/D', $row['recipient_key'])) {
                 throw SifException::conflict('PACK recipient consent contains invalid or unordered enrolment recipients');
             }
             $id = $row['id_insc'];
