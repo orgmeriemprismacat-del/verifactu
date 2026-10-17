@@ -31,22 +31,23 @@ try {
   assert.equal(successfulCli.status, 0); asserted++;
   assert.equal(JSON.parse(successfulCli.stdout).counts.matched, entries.length); asserted++;
 
-  // The old Moodle username equality must block the gate without leaking data.
+  // The old Moodle username equality must be a post-merge dependency regression.
   const portal = path.join(root, 'intranet-alumne/pagaments-cursos.php');
   fs.appendFileSync(portal, "\n&& (string)($course['USUARI'] ?? '') === $principal['username'];\n");
   const obsolete = inspect(root);
   assert.equal(obsolete.static_gate, 'BLOCKED'); asserted++;
   assert.deepEqual(obsolete.checks.filter(c => c.status !== 'STATIC_MATCH').map(c => c.id),
     ['UC107-OWNER-1054-MOODLE-BUTTON']); asserted++;
+  assert.equal(obsolete.counts.dependency_regression, 1); asserted++;
   const blockedCli = spawnSync(process.execPath, [path.join(__dirname, 'verify-uc107-integration.cjs'), root], { encoding: 'utf8' });
   assert.equal(blockedCli.status, 2); asserted++;
 
-  // A missing core guard is a STATIC_FAIL, distinct from owned open-PR gaps.
+  // A missing core guard is a STATIC_FAIL, distinct from merged dependency regressions.
   const token = path.join(root, 'web/inc/Uc107ConfirmationTokenV2.php');
   fs.writeFileSync(token, 'legacy decoder\n');
   const broken = inspect(root);
   assert.equal(broken.counts.static_fail, 1); asserted++;
-  assert.equal(broken.counts.owner_not_integrated, 1); asserted++;
+  assert.equal(broken.counts.dependency_regression, 1); asserted++;
   assert.equal(broken.environment_verified, false); asserted++;
   assert.equal(broken.final_tests_executed, false); asserted++;
   // Missing/unreadable files are NOT evidence that an owner's fix is absent.
