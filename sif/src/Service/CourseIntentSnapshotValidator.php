@@ -33,6 +33,16 @@ final class CourseIntentSnapshotValidator
             throw SifException::conflict('Redsys course snapshot IDPAG does not match payment intent');
         }
 
+        // Payment IDPAG is present in canonical and specialized CURS
+        // producers, but some historical full-payment snapshots omit it.
+        // When frozen, it must identify exactly the same payment owner.
+        if (array_key_exists('idpag', $payment)) {
+            $paymentIdpag = $this->positiveInt($payment['idpag'], 'payment.idpag');
+            if ($paymentIdpag !== $snapshotIdpag) {
+                throw SifException::conflict('Redsys course payment IDPAG differs from inscription');
+            }
+        }
+
         foreach (['ANY', 'MES', 'CURS', 'NOM', 'DNI'] as $field) {
             if (!array_key_exists($field, $inscription) || $inscription[$field] === '' || $inscription[$field] === null) {
                 throw SifException::validation('Missing Redsys course inscription field ' . $field);
