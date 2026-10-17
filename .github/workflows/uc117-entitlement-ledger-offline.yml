@@ -39,6 +39,8 @@ on:
       - "sif/tests/run-uc117-gift-issue-pure-no-db.php"
       - "sif/tests/uc117_gift_transition_wiring_contract.cjs"
       - "sif/tests/uc117_gift_replay_wiring_contract.cjs"
+      - "sif/tests/uc117_ledger_schema_contract.cjs"
+      - "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
       - "sif/src/autoload.php"
   workflow_dispatch:
 
@@ -120,6 +122,8 @@ jobs:
           node sif/tests/uc117_gift_replay_wiring_contract.cjs
           node --check sif/tests/uc117_gift_transition_wiring_contract.cjs
           node sif/tests/uc117_gift_transition_wiring_contract.cjs
+          node --check sif/tests/uc117_ledger_schema_contract.cjs
+          node sif/tests/uc117_ledger_schema_contract.cjs
 
   uc117-pay-manifest:
     name: UC-117 Node 22 PAY additive manifest safety
