@@ -509,7 +509,18 @@ final class FiscalMapper
 
     private function textLength(string $value, int $max, string $label): void
     {
-        if (mb_strlen($value, 'UTF-8') > $max) {
+        // UC069/087: use the AEAT character limit on hosts lacking mbstring.
+        // Reject malformed UTF-8 rather than letting an invalid XML name pass.
+        $length = preg_match('//u', $value) === 1
+            ? (function_exists('mb_strlen')
+                ? mb_strlen($value, 'UTF-8')
+                : preg_match_all('/./us', $value))
+            : false;
+        if (!is_int($length)) {
+            throw SifException::validation("{$label} contains invalid UTF-8");
+        }
+        if ($length > $max) {
+            // Preserve the existing error contract for overlength AEAT text.
             throw SifException::validation("{$label} exceeds AEAT maximum length");
         }
     }

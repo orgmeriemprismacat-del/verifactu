@@ -1,0 +1,159 @@
+name: UC069 V2 atomic SIF and HMAC integrated offline
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/InvoiceBeforePayment*.php"
+      - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
+      - "sif/src/Repository/InvoiceRepository.php"
+      - "sif/src/Aeat/FiscalMapper.php"
+      - "sif/src/Repository/InvoiceBeforePayment*.php"
+      - "sif/public/api/factures/before-payment.php"
+      - "sif/scripts/preflight-invoice-before-payment-from-legacy.php"
+      - "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+      - "sif/tests/run-uc069-*.php"
+      - "sif/tests/run-uc087-owner-fallback-no-db.php"
+      - "sif/tests/run-uc087-missing-legacy-cif-no-db.php"
+      - "intranet/tests/test-uc087-entity-cif-selector-static.php"
+      - "intranet/SifInternalApiClient.php"
+      - "intranet/SifUc004*.php"
+      - "intranet/tests/test-uc069*.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagar.php"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagar*.php"
+      - "intranet/alumnes-genera-factura-abans-pagar.php"
+      - "intranet/js/alumnes-genera-factura-abans-pagar.js"
+      - "intranet/tests/test-uc069*.cjs"
+      - "intranet/tests/uc069_integrated_boundary_static.cjs"
+      - "sif/tests/uc069_atomic_sql_contract_static.cjs"
+      - "sif/scripts/run-uc069-offline.sh"
+      - ".github/workflows/uc069-v2-atomic-integrated.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  v2-atomic-offline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+          extensions: mbstring, pdo_mysql, dom, xml
+      - name: Lint UC069 candidate and atomic evidence classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in \
+            sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php \
+            sif/src/Service/InvoicePayloadValidator.php \
+            sif/src/Service/InternalApiAuthenticator.php \
+            sif/src/Repository/InvoiceRepository.php \
+            sif/src/Aeat/FiscalMapper.php \
+            sif/tests/run-uc069-trace-unicode-no-mbstring.php \
+            sif/tests/run-uc069-aeat-unicode-no-mbstring.php \
+            sif/tests/run-uc069-direct-command-consent-no-db.php \
+            sif/tests/run-uc069-http-domain-consent-bridge-no-db.php \
+            sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php \
+            sif/scripts/preflight-invoice-before-payment-from-legacy.php \
+            sif/tests/run-uc069-evidence-schema-preflight-no-db.php \
+            sif/tests/run-uc069-v1-v2-declarations-no-db.php \
+            sif/tests/run-uc069-v1-proxy-to-sif-no-db.php \
+            sif/src/Service/InvoiceBeforePaymentProvinceInput.php \
+            sif/src/Service/InvoiceBeforePaymentRecipientInput.php \
+            sif/tests/run-uc087-owner-fallback-no-db.php \
+            sif/tests/run-uc087-missing-legacy-cif-no-db.php \
+            sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php \
+            sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php \
+            sif/src/Service/InvoiceBeforePaymentService.php \
+            sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php \
+            sif/tests/run-uc069-explicit-e1-no-db.php \
+            sif/src/Service/InvoiceBeforePaymentCommandService.php \
+            sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php \
+            sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php \
+            sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php \
+            sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php \
+            sif/public/api/factures/before-payment.php \
+            sif/tests/run-uc069-sif-http-gate-no-db.php \
+            intranet/Date.php \
+            intranet/SifInternalApiClient.php \
+            intranet/SifUc004IssueCommand.php \
+            intranet/SifUc004IssueRequestValidator.php \
+            intranet/SifUc004SessionContext.php \
+            intranet/ajax/alumnes/sifFacturaAbansPagar.php \
+            intranet/ajax/alumnes/sifFacturaAbansPagarToken.php \
+            intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php \
+            intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php \
+            intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php \
+            intranet/alumnes-genera-factura-abans-pagar.php \
+            intranet/tests/test-uc069-hard-503-release-boundary-no-db.php \
+            intranet/tests/test-uc087-entity-cif-selector-static.php; do
+            php -l "$path"
+          done
+      - name: Ensure UC004 Intranet release remains blocked
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -r '$s=file_get_contents("intranet/ajax/alumnes/sifFacturaAbansPagar.php"); if (!str_contains($s, "http_response_code(503);") || strpos($s, "http_response_code(503);") > strpos($s, "$"."root = dirname(") || str_contains($s, "SIF_UC004_INTRANET_HTTP_ENABLED")) { throw new RuntimeException("UC004 release unexpectedly opened"); }'
+      - name: Verify six literal 503 gates and V2 browser contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          php intranet/tests/test-uc069-hard-503-release-boundary-no-db.php
+          php -n intranet/tests/test-uc087-entity-cif-selector-static.php
+          node --check intranet/js/alumnes-genera-factura-abans-pagar.js
+          bash -n sif/scripts/run-uc069-offline.sh
+          node intranet/tests/uc069_integrated_boundary_static.cjs
+          node sif/tests/uc069_atomic_sql_contract_static.cjs
+          node intranet/tests/test-uc069-preview-boundary.cjs
+          node intranet/tests/test-uc069-preview-runtime.cjs
+          php intranet/tests/test-uc069-v2-asset-revision-no-db.php
+      - name: SIF UC069 pure validation and consent guards (no DB)
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc069-http-validator-unit-no-db.php
+          php -n sif/tests/run-uc069-trace-unicode-no-mbstring.php
+          php -n sif/tests/run-uc069-aeat-unicode-no-mbstring.php
+          php sif/tests/run-uc069-direct-command-consent-no-db.php
+          php sif/tests/run-uc069-http-domain-consent-bridge-no-db.php
+          php -n sif/tests/run-uc069-sif-http-gate-no-db.php
+          php sif/tests/run-uc069-sif-http-consent-no-db.php
+          php -n sif/tests/run-uc069-v1-v2-declarations-no-db.php
+          php -n sif/tests/run-uc069-v1-proxy-to-sif-no-db.php
+          php sif/tests/run-uc069-evidence-schema-preflight-no-db.php
+          php -n sif/tests/run-uc087-owner-fallback-no-db.php
+          php sif/tests/run-uc087-missing-legacy-cif-no-db.php
+          php sif/tests/run-uc069-sapi-consent-no-db.php
+          php sif/tests/run-uc069-issue-gate-no-db.php
+          php sif/tests/run-uc069-confirmation-no-db.php
+          php -n sif/tests/run-uc069-explicit-e1-no-db.php
+          php sif/tests/run-uc069-province-no-db.php
+          php sif/tests/run-uc087-operator-xml-pure.php
+          php sif/tests/run-uc069-preparation-no-db.php
+          php sif/tests/run-uc069-real-preparation-no-db.php
+          php sif/tests/run-uc069-persistence-no-db.php
+      - name: INTRANET client, proxy boundary and signed chain (no network)
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -n intranet/tests/test-uc069-signed-context.php
+          php intranet/tests/test-uc004-issue-request-validator.php
+          php intranet/tests/test-uc069-old-client-gate.php
+          php intranet/tests/test-uc069-recipient-v1-gate.php
+          php intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
+          php intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php
+          php intranet/tests/test-uc087-proxy-sif-document-contract-no-db.php
+          php intranet/tests/test-uc087-proxy-utf8-no-db.php
+          php sif/tests/run-uc069-signed-chain-no-db.php

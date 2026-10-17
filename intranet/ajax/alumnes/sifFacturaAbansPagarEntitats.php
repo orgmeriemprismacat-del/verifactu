@@ -30,9 +30,10 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
 }
 
 // The legacy session stores serialized Intranet instances; load their class
-// definitions before calling unserialize() in this stateless AJAX request.
+// definitions before decoding the legacy session in this AJAX request.
 require_once $root . '/Date.php';
 require_once $root . '/Intranet.php';
+require_once $root . '/SifUc004SessionContext.php';
 require_once $root . '/SifInvoiceBeforePaymentAccess.php';
 
 $user = null;
@@ -40,12 +41,7 @@ $intranet = null;
 $connection = null;
 
 try {
-    $user = is_string($_SESSION['usuari'])
-        ? unserialize($_SESSION['usuari'])
-        : $_SESSION['usuari'];
-    $intranet = is_string($_SESSION['intranet'])
-        ? unserialize($_SESSION['intranet'])
-        : $_SESSION['intranet'];
+    [$user, $intranet] = SifUc004SessionContext::decode($_SESSION);
 
     if (!is_object($user) || !is_object($intranet)) {
         throw new RuntimeException('Invalid authenticated session', 401);
@@ -79,7 +75,11 @@ try {
         $entityName = trim((string) $name);
         $entityNif = trim((string) $nif);
 
-        if ($entityId <= 0 || $entityName === '' || $entityNif === '') {
+        // UC-087: the selection must not hide an otherwise authorized entity
+        // whose historical CIF can be declared explicitly for THIS invoice.
+        // The SIF issuer still rejects missing fiscal ID without signed
+        // billing_document and a new accepted preview.
+        if ($entityId <= 0 || $entityName === '') {
             continue;
         }
 
@@ -87,7 +87,8 @@ try {
             'id' => $entityId,
             'name' => $entityName,
             'nif' => $entityNif,
-            'label' => $entityName . ' · ' . $entityNif,
+            'label' => $entityName . ' · '
+                . ($entityNif === '' ? 'CIF pendent de confirmar' : $entityNif),
         ];
     }
 
@@ -115,7 +116,8 @@ try {
     if (is_object($user)) {
         $_SESSION['usuari'] = serialize($user);
     }
-    if (is_object($intranet)) {
+    // Never reserialize legacy INTRANET strings with incomplete cached classes.
+    if ($intranet instanceof Intranet && !is_string($_SESSION['intranet'] ?? null)) {
         $_SESSION['intranet'] = serialize($intranet);
     }
 }
