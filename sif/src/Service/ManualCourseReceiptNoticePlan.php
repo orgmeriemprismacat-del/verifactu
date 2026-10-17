@@ -25,6 +25,22 @@ final class ManualCourseReceiptNoticePlan
     ): array {
         $uuidPayment = self::uuid($payment['UUID_PAYMENT'] ?? null, 'payment');
         $uuidInvoice = self::uuid($allocation['UUID_FACTURA'] ?? null, 'invoice');
+        $allocationType = $allocation['TIPUS_ASSIGNACIO'] ?? null;
+        if (!in_array($allocationType, ['INVOICE_PAYMENT', 'INSTALLMENT_PAYMENT'], true)) {
+            throw SifException::conflict('Unknown manual receipt allocation type');
+        }
+        $installment = $allocationType === 'INSTALLMENT_PAYMENT';
+        if ($installment) {
+            // Old receipt identities lacking a stable economic event must not
+            // be promoted into new installment notices without reconciliation.
+            $key = $payment['IDEMPOTENCY_KEY'] ?? null;
+            if (!is_string($key)
+                || !(str_starts_with($key, 'INTRANET|PAGAMENT|COMMAND:')
+                    || str_starts_with($key, 'MANUAL|FRACCIO|EVENT:'))
+            ) {
+                throw SifException::conflict('Installment notice requires immutable receipt identity');
+            }
+        }
         if (($payment['ESTAT'] ?? null) !== 'CONFIRMED'
             || ($payment['TIPUS_MOVIMENT'] ?? null) !== 'CHARGE'
             || ($payment['SOURCE_CHANNEL'] ?? null) !== 'INTRANET'
@@ -38,7 +54,6 @@ final class ManualCourseReceiptNoticePlan
 
         $amount = self::cents($payment['IMPORT'] ?? null);
         if ($amount <= 0
-            || ($allocation['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT'
             || self::cents($allocation['IMPORT_ASSIGNAT'] ?? null) !== $amount
             || self::uuid($invoice['UUID_FACTURA'] ?? null, 'invoice') !== $uuidInvoice
             || ($invoice['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
@@ -82,9 +97,10 @@ final class ManualCourseReceiptNoticePlan
             throw SifException::validation('Manual notice has no verified recipient');
         }
 
+        $template = $installment ? 'MANUAL_INSTALLMENT_RECEIPT' : 'MANUAL_COURSE_RECEIPT';
         return [
-            'idempotency_key' => 'NOTIFY|MANUAL_COURSE_RECEIPT|PAYMENT:' . $uuidPayment,
-            'template_code' => 'MANUAL_COURSE_RECEIPT',
+            'idempotency_key' => 'NOTIFY|' . $template . '|PAYMENT:' . $uuidPayment,
+            'template_code' => $template,
             'template_version' => 'v1',
             'recipient_type' => 'ALUMNE',
             'recipient_hash' => hash('sha256', $email),
@@ -92,7 +108,7 @@ final class ManualCourseReceiptNoticePlan
             'uuid_payment' => $uuidPayment,
             'correlation_id' => 'MANUAL|' . $uuidPayment,
             'payload' => [
-                'confirmation_scope' => 'RECEIPT_ONLY',
+                'confirmation_scope' => $installment ? 'INSTALLMENT_RECEIPT_ONLY' : 'RECEIPT_ONLY',
                 'recipient_resolution' => 'WEB_INSCRIPCIO_EMAIL_HASH',
                 'id_insc' => $id,
                 'uuid_payment' => $uuidPayment,
