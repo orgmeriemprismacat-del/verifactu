@@ -123,6 +123,12 @@ $check(($options[CURLOPT_CONNECTTIMEOUT] ?? null) === 5
     'timeouts and bounded response callback are installed');
 $check(str_contains($options[CURLOPT_POSTFIELDS] ?? '', '"moodleUserId":"501"'),
     'stable Moodle ID authenticated in signed body');
+$headers = $options[CURLOPT_HTTPHEADER] ?? [];
+$check(count(array_filter($headers, static fn (string $header): bool =>
+    preg_match('/^X-UC107-Recovery-Signature: [a-f0-9]{64}$/D', $header) === 1)) === 1,
+    'backend request still carries the signed HMAC header');
+$check(in_array('X-UC107-Recovery-Channel: PORTAL', $headers, true),
+    'HMAC purpose/channel is not weakened by transport hardening');
 
 $reset();
 $check($secretary() === $expected, 'valid distinct secretary channel also succeeds');
@@ -153,5 +159,10 @@ $reset(null, 200, str_repeat('x', 2049));
 $refuse($portal, 503, 'overlarge WEB response');
 $check($GLOBALS['uc107_fake_curl']['close_count'] === 1,
     'oversized response does not leak the handle');
+$reset(null, 200, json_encode(['ok' => true, 'url' =>
+    'https://pay.prisma.cat/confirmacio/#uc107v2.' . str_repeat('A', 39)], JSON_THROW_ON_ERROR));
+$refuse($portal, 503, 'cross-environment PAY response');
+$check($GLOBALS['uc107_fake_curl']['close_count'] === 1,
+    'cross-environment rejection closes the handle');
 
 echo "UC107 private cURL setup: $passed PASS, 0 FAIL (synthetic/no network)\n";
