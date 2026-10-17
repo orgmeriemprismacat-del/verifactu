@@ -147,6 +147,21 @@ function probe() {
     stager.includes("if (!$db->inTransaction())")
       && stager.indexOf("if (!$db->inTransaction())") > guarded
       && stager.indexOf("if (!$db->inTransaction())") < firstLookup);
+  const attachStart = stager.indexOf('public function attachIntent(');
+  const attachEnd = stager.indexOf('private function ensureParticipant(', attachStart);
+  const attachSource = stager.slice(attachStart, attachEnd);
+  check('CURS intent linkage requires transaction and locks eligible operation first',
+    attachStart > 0
+      && attachSource.indexOf("if (!$db->inTransaction())") > 0
+      && attachSource.indexOf("if (!$db->inTransaction())") <
+          attachSource.indexOf('$this->operations->findByUuid(')
+      && attachSource.includes('$this->operations->linkIntent(')
+      && attachSource.includes('$this->operations->updateStatus('));
+  check('CURS replay and direct intent linkage deny existing payment or invoice',
+    stager.includes("($operation['UUID_PAYMENT'] ?? '')")
+      && stager.includes("($operation['UUID_FACTURA'] ?? '')")
+      && attachSource.includes("($operation['UUID_PAYMENT'] ?? '')")
+      && attachSource.includes("($operation['UUID_FACTURA'] ?? '')"));
   check('Frozen CURS amounts reject float and boolean values before string coercion',
     courseValidator.includes('private function moneyToCents(mixed $value)')
       && courseValidator.includes('!is_string($value) && !is_int($value)')
