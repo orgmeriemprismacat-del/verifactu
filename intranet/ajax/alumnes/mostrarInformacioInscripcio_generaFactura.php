@@ -1,10 +1,13 @@
 <?php
-// DRAFT boundary: dependencies and cutover remain pending.
-header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: private, no-store, max-age=0");
-http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
-return;
+// UC-069: code can be staged without activating issuance or data access.
+// A literal server-side release bit is required; absent/ambiguous values fail closed.
+header('Cache-Control: private, no-store, max-age=0');
+if (getenv('SIF_UC004_INTRANET_HTTP_ENABLED') !== '1') {
+    header('Content-Type: application/json; charset=utf-8');
+    http_response_code(503);
+    echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
+    return;
+}
 
 
 // UC-004 P06: read-only inscription search protected by the same edit role as
@@ -35,9 +38,10 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
 }
 
 // Intranet may be serialized in the session; its class must exist before
-// unserialize(). The session bootstrap only loads Usuari, not Intranet.
+// decoding. The session bootstrap loads Usuari, not Intranet.
 require_once $root . '/Date.php';
 require_once $root . '/Intranet.php';
+require_once $root . '/SifUc004SessionContext.php';
 require_once $root . '/SifInvoiceBeforePaymentAccess.php';
 require_once $root . '/SifUc004InscriptionSearchInput.php';
 require_once $root . '/SifUc004InscriptionSearchHtml.php';
@@ -46,12 +50,7 @@ $user = null;
 $intranet = null;
 $connection = null;
 try {
-    $user = is_string($_SESSION['usuari'])
-        ? unserialize($_SESSION['usuari'], ['allowed_classes' => true])
-        : $_SESSION['usuari'];
-    $intranet = is_string($_SESSION['intranet'])
-        ? unserialize($_SESSION['intranet'], ['allowed_classes' => true])
-        : $_SESSION['intranet'];
+    [$user, $intranet] = SifUc004SessionContext::decode($_SESSION);
 
     if (!is_object($user) || !is_object($intranet)) {
         throw new RuntimeException('Invalid authenticated session', 401);
@@ -135,7 +134,8 @@ try {
     if (is_object($user)) {
         $_SESSION['usuari'] = serialize($user);
     }
-    if (is_object($intranet)) {
+    // Never reserialize legacy INTRANET strings with incomplete cached classes.
+    if ($intranet instanceof Intranet && !is_string($_SESSION['intranet'] ?? null)) {
         $_SESSION['intranet'] = serialize($intranet);
     }
 }
