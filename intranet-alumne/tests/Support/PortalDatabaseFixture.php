@@ -13,11 +13,7 @@ class mysqli
     public function close(): bool { return true; }
     public function prepare(string $sql): mysqli_stmt|false {
         $verified = class_exists('Uc106VerifiedCampusAccess', false) &&
-            in_array($sql, [
-                Uc106VerifiedCampusAccess::COURSES_SQL,
-                Uc106VerifiedCampusAccess::PAYABLE_SQL,
-                Uc106VerifiedCampusAccess::CONFIRMATION_SQL,
-            ], true);
+            $sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
         if (!$verified && !in_array($sql, [
             ExistingCoursePaymentAccess::OWNED_COURSE_SQL,
             ExistingCoursePaymentAccess::COURSES_SQL,
@@ -42,8 +38,8 @@ class mysqli_stmt
     }
     public function execute(): bool {
         $hasVerifiedClass = class_exists('Uc106VerifiedCampusAccess', false);
-        $verifiedList = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::COURSES_SQL;
-        $verifiedPayment = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::PAYABLE_SQL;
+        $verifiedList = $hasVerifiedClass && false;
+        $verifiedPayment = $hasVerifiedClass && false;
         $verifiedConfirmation = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
         if ($verifiedConfirmation && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL) {
             $id = $this->params[0] ?? '';
@@ -163,8 +159,8 @@ class mysqli_stmt
         $row = $this->rows[$this->offset++];
         $columns = ['ID','IDPAG','USUARI','CURS','A_PAGAR','PAGAMENT','INSC CURS','TIPUS_INSC','TIPUS_DESC','VALID_DESC','ANY','MES'];
         $hasVerifiedClass = class_exists('Uc106VerifiedCampusAccess', false);
-        $verifiedList = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::COURSES_SQL;
-        $verifiedPayment = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::PAYABLE_SQL;
+        $verifiedList = $hasVerifiedClass && false;
+        $verifiedPayment = $hasVerifiedClass && false;
         $verifiedConfirmation = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
         if ($this->sql === ExistingCoursePaymentAccess::COURSES_SQL || $verifiedList) {
             $columns[] = 'IDPAG_UNIQUE';
