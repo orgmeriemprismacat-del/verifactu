@@ -135,6 +135,32 @@ $check('missing fiscal address rejected', static function () use ($prepared, $ha
         }
     }
 });
+$check('format controls embedded inside visible fiscal recipient text are rejected', static function () use ($prepared, $actor, $mustDeny): void {
+    foreach (['name', 'nif', 'address', 'city', 'cp', 'province'] as $field) {
+        foreach (["\u{200B}", "\u{FEFF}", "\u{202E}", "\n"] as $control) {
+            $changed = $prepared;
+            $changed['payload']['billing'][$field] .= $control;
+            $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+            $mustDeny(static fn () => InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+                $changed, $changed['fingerprint'], 'operador-test', $actor
+            ), 422);
+        }
+    }
+});
+$check('legitimate accented fiscal name and address still freeze', static function () use ($prepared, $actor): void {
+    $changed = $prepared;
+    $changed['payload']['billing']['name'] = 'Escola Àgora';
+    $changed['payload']['billing']['address'] = 'Carrer de l’Àlber 5';
+    $changed['payload']['billing']['city'] = 'Girona';
+    $changed['fingerprint'] = (new PayloadIdempotencyValidator())->calculateHash($changed['payload']);
+    $accepted = InvoiceBeforePaymentFiscalConfirmation::fromPreview(
+        $changed, $changed['fingerprint'], 'operador-test', $actor
+    );
+    if ($accepted['snapshot']['billing']['name'] !== 'Escola Àgora'
+        || $accepted['snapshot']['billing']['city'] !== 'Girona') {
+        throw new RuntimeException('Valid UTF-8 fiscal recipient was altered');
+    }
+});
 $check('ES recipient without confirmed province rejected', static function () use ($prepared, $actor, $mustDeny): void {
     foreach ([null, '', '  ', "\u{00A0}", "\u{2003}", "\u{202F}", "\u{200B}", "\u{FEFF}", "\u{202E}", 7, []] as $province) {
         $changed = $prepared;
@@ -207,4 +233,4 @@ $check('no audit or version for unidentified invoice', static function () use ($
 });
 
 printf("UC-069 no-db: %d PASS / %d FAIL\n", $passed, $failed);
-exit($failed === 0 && $passed === 14 ? 0 : 1);
+exit($failed === 0 && $passed === 16 ? 0 : 1);
