@@ -16,6 +16,7 @@ on:
       - "intranet/tests/test-uc069-preview-runtime.cjs"
       - "intranet/tests/test-uc069-old-client-gate.php"
       - "intranet/tests/test-uc069-date-dependency-no-db.php"
+      - "intranet/tests/test-uc069-v2-asset-revision-no-db.php"
       - "sif/tests/run-uc069-sapi-consent-no-db.php"
       - "sif/tests/uc069_atomic_sql_contract_static.cjs"
       - "sif/tests/run-uc069-persistence-no-db.php"
@@ -76,6 +77,7 @@ jobs:
           php -n intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php
           php -n intranet/tests/test-uc069-old-client-gate.php
           php -n intranet/tests/test-uc069-date-dependency-no-db.php
+          php -n intranet/tests/test-uc069-v2-asset-revision-no-db.php
           php -n sif/tests/run-uc069-sapi-consent-no-db.php
           php sif/tests/run-uc069-direct-command-consent-no-db.php
           php -n sif/tests/run-uc069-sif-http-gate-no-db.php
