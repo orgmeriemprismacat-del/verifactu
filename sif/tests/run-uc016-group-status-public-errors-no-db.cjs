@@ -132,6 +132,8 @@ async function main() {
       ['x'.repeat(4097), 413],
       ['{', 422],
       [JSON.stringify({ ds_order: '2026G001', idpag: 950, uuid_intent: ['bad'] }), 422],
+      [JSON.stringify({ ds_order: '2026G001', idpag: 950, uuid_intent: null }), 422],
+      [JSON.stringify({ ds_order: '2026G001', idpag: 950, uuid_intent: '' }), 422],
     ]) {
       const response = await call(port, 'POST', 'ok', body);
       assert.equal(response.status, code); checks++;
