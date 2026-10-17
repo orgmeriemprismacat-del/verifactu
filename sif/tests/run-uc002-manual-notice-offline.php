@@ -65,6 +65,7 @@ final class Uc002NoticeFakePdo extends PDO
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         foreach ([
+            'FROM factura_rectificacio' => 'rectifications',
             'payment_transaction' => 'payment',
             'payment_allocation' => 'allocations',
             'enrollment_fund_movement' => 'funds',
@@ -131,6 +132,15 @@ function uc002NoticePlan(array $f): array
     );
 }
 
+function uc023InstallmentNoticeFixture(): array
+{
+    $f = uc002NoticeFixture();
+    $f['payment']['IDEMPOTENCY_KEY'] =
+        'INTRANET|PAGAMENT|COMMAND:44444444-4444-4444-8444-444444444444';
+    $f['allocation']['TIPUS_ASSIGNACIO'] = 'INSTALLMENT_PAYMENT';
+    return $f;
+}
+
 function uc002NoticeDbs(array $f): array
 {
     $sif = new Uc002NoticeFakePdo([
@@ -139,6 +149,7 @@ function uc002NoticeDbs(array $f): array
         'lines' => [['ID' => '7', 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42', 'TOTAL' => '100.00']],
         'relations' => [['SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => '42']],
     ]);
+    $sif->source['rectifications'] = [];
     $web = new Uc002NoticeFakePdo(['enrollment' => [$f['enrollment']]]);
     return [$sif, $web];
 }
@@ -277,6 +288,124 @@ $cases = [
         Assert::same('SIMULATED_READY', $out['status']);
         Assert::same(false, $out['sent']);
         Assert::same(0, $sif->commits);
+    },
+    'UC023 installment has distinct immutable notice type and recipient' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $p = uc002NoticePlan($f);
+        Assert::same('MANUAL_INSTALLMENT_RECEIPT', $p['template_code']);
+        Assert::same('NOTIFY|MANUAL_INSTALLMENT_RECEIPT|PAYMENT:' . $f['payment']['UUID_PAYMENT'], $p['idempotency_key']);
+        Assert::same('INSTALLMENT_RECEIPT_ONLY', $p['payload']['confirmation_scope']);
+        Assert::same('80.00', $p['payload']['receipt_amount']);
+        Assert::same(hash('sha256', 'alumna.exemple@example.org'), $p['recipient_hash']);
+        Assert::same(false, str_contains(json_encode($p), 'alumna.exemple@example.org'));
+    },
+    'UC023 ordinary and installment notification idempotency never alias' => static function (): void {
+        $ordinary = uc002NoticePlan(uc002NoticeFixture());
+        $fraction = uc002NoticePlan(uc023InstallmentNoticeFixture());
+        Assert::notSame($ordinary['idempotency_key'], $fraction['idempotency_key']);
+        Assert::same($ordinary['uuid_payment'], $fraction['uuid_payment']);
+    },
+    'UC023 ambiguous legacy receipt identity cannot be notified' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['payment']['IDEMPOTENCY_KEY'] =
+            'MANUAL|FRACCIO|ID_INSC:42|DATA:2026-06-12|IMPORT:80.00|USUARI:adam';
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+    },
+    'UC023 manual immutable direct event is eligible' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['payment']['IDEMPOTENCY_KEY'] = 'MANUAL|FRACCIO|EVENT:BANK-XYZ-123';
+        Assert::same('MANUAL_INSTALLMENT_RECEIPT', uc002NoticePlan($f)['template_code']);
+    },
+    'UC023 cannot notify ordinary receipt labelled as special without event key' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        unset($f['payment']['IDEMPOTENCY_KEY']);
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f), 409);
+    },
+    'UC023 invoice allocation amount must reconcile exactly' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['allocation']['IMPORT_ASSIGNAT'] = '79.99';
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f));
+    },
+    'UC023 attribution cannot target another enrollment' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        $f['fund']['ID_INSC_DESTI'] = '43';
+        Assert::throws(SifException::class, static fn() => uc002NoticePlan($f));
+    },
+    'UC023 notice service reads verified payment and no rectification' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        [$sif, $web] = uc002NoticeDbs($f);
+        $svc = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
+        Assert::same(uc002NoticePlan($f), $svc->preview($sif, $web, $f['payment']['UUID_PAYMENT']));
+    },
+    'UC023 linked fiscal rectification blocks notice even if invoice still issued' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        [$sif, $web] = uc002NoticeDbs($f);
+        $sif->source['rectifications'] = [
+            ['UUID_FACTURA_RECTIFICATIVA' => '55555555-5555-4555-8555-555555555555']
+        ];
+        $svc = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
+        Assert::throws(SifException::class, static fn() => $svc->preview($sif, $web, $f['payment']['UUID_PAYMENT']), 409);
+    },
+    'UC023 queue requires independent opt in before any outbox writes' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        [$sif, $web] = uc002NoticeDbs($f);
+        $before = getenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED');
+        putenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED');
+        try {
+            $svc = new ManualCourseReceiptNoticeService(new NotificationOutboxRepository(new UuidGenerator()));
+            Assert::throws(SifException::class, static fn() => $svc->queue($sif, $web, $f['payment']['UUID_PAYMENT']), 503);
+            Assert::same(1, $sif->rollbacks);
+            Assert::same(0, $sif->commits);
+        } finally {
+            if ($before === false) putenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED');
+            else putenv('SIF_UC023_MANUAL_INSTALLMENT_NOTICE_ENABLED=' . $before);
+        }
+    },
+    'UC023 composer and worker dry run without SMTP' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        [$sif, $web] = uc002NoticeDbs($f);
+        $plan = uc002NoticePlan($f);
+        $row = [
+            'STATUS' => 'PENDING', 'PAYLOAD_JSON' => json_encode($plan['payload']),
+            'NEXT_ATTEMPT_AT' => null,
+        ];
+        foreach ([
+            'idempotency_key'=>'IDEMPOTENCY_KEY','template_code'=>'TEMPLATE_CODE',
+            'template_version'=>'TEMPLATE_VERSION','recipient_type'=>'RECIPIENT_TYPE',
+            'recipient_hash'=>'RECIPIENT_HASH','uuid_payment'=>'UUID_PAYMENT',
+            'uuid_factura'=>'UUID_FACTURA','correlation_id'=>'CORRELATION_ID'
+        ] as $key => $column) $row[$column] = $plan[$key];
+        $prepared = (new ManualCourseReceiptMailComposer())->prepare($sif, $web, $row);
+        Assert::same(true, $prepared['ready']);
+        Assert::stringContainsString('fracció', $prepared['subject']);
+        Assert::stringContainsString('80.00 EUR', $prepared['text']);
+        Assert::same([], $prepared['attachments']);
+        $uuid = '33333333-3333-4333-8333-333333333333';
+        $sif->source['notice'] = [$row + ['UUID_NOTIFICATION'=>$uuid]];
+        $worker = new ManualCourseReceiptDeliveryWorker(
+            new NotificationOutboxDeliveryService(new UuidGenerator()),
+            new ManualCourseReceiptMailComposer()
+        );
+        $out = $worker->processOne($sif, $web, $uuid, false);
+        Assert::same('SIMULATED_READY', $out['status']);
+        Assert::same(false, $out['sent']);
+        Assert::same(0, $sif->commits);
+    },
+    'UC023 wrong template and stale outbox are not delivered' => static function (): void {
+        $f = uc023InstallmentNoticeFixture();
+        [$sif, $web] = uc002NoticeDbs($f);
+        $p = uc002NoticePlan($f);
+        $row = [
+            'STATUS'=>'PENDING','PAYLOAD_JSON'=>json_encode($p['payload']),
+            'IDEMPOTENCY_KEY'=>$p['idempotency_key'],
+            'TEMPLATE_CODE'=>'MANUAL_COURSE_RECEIPT', 'TEMPLATE_VERSION'=>'v1',
+            'RECIPIENT_TYPE'=>'ALUMNE','RECIPIENT_HASH'=>$p['recipient_hash'],
+            'UUID_PAYMENT'=>$p['uuid_payment'],'UUID_FACTURA'=>$p['uuid_factura'],
+            'CORRELATION_ID'=>$p['correlation_id'],
+        ];
+        Assert::throws(SifException::class, static fn() =>
+            (new ManualCourseReceiptMailComposer())->prepare($sif, $web, $row), 409
+        );
     },
     'changed outbox payload blocks mail' => static function (): void {
         $f = uc002NoticeFixture(); [$sif,$web] = uc002NoticeDbs($f);
