@@ -615,3 +615,35 @@ estan **PREPARATS / NO EXECUTATS**. El CLI
 modificat cap dada. Només l'operador autoritzat
 pot executar aquest canvi després d'una revisió
 acadèmica, econòmica i de notificacions.
+
+## Risc evitat: avortar un component de PACK/GRUP o ignorar un intent germà
+
+La consulta CLI d'un `STARTED/ID_RESERVED` individual no
+pot demostrar que un altre participant del mateix PACK/GRUP
+sigui segur d'avortar. Per la decisió existent d'atomicitat
+de producte, `--commit-abort` **no és elegible per als canals
+PACK i GRUP**: el seu journal i procediment de reconciliació
+de producte n'han de gestionar tots els participants. El CLI
+continua disponible en mode `--read-only` per diagnosticar-los
+sense cap canvi de dades. A la sortida agregada es marca
+`product_reconciliation_required=true` per a aquests canals.
+
+Un altre buit en el gate anterior era la consulta
+`JOIN inscripcions`: **no trobava un segon rebut de la mateixa
+clau acadèmica** si aquest seguia `STARTED` o
+`ID_RESERVED` sense matrícula confirmada. La nova consulta
+`SELECT 1 ... WHERE ACADEMIC_KEY=? AND REQUEST_HASH<>? AND
+STATUS<>'RECONCILED_ABORTED' LIMIT 1 FOR UPDATE`, sota el mateix
+`GET_LOCK`, impedeix avortar si existeix qualsevol rebut
+germà no retirat, encara que no tingui cap `IDPAG` ni alta
+acadèmica. Davant error SQL, també falla tancat. La sortida
+agregada incorpora `other_academic_attempt_present`, separat
+de `enrollment_present`: un intent pendent **no es presenta
+com si fos una matrícula ja confirmada**.
+
+Aquest enduriment conserva la regla ratificada
+`DNI/CURS/ANY/MES` i els estats `0/1`, no canvia
+el pagament compartit legítim ni crea cap avortament automàtic.
+Les comprovacions negatives s'afegeixen al contracte
+`uc107_operator_abort_contract_test.cjs` **preparat i no
+executat**; el procediment operatiu real continua diferit.

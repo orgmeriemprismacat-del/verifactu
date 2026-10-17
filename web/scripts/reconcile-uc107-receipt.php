@@ -78,7 +78,11 @@ try {
     $receiptShapeValid = in_array($channel, ['CURS','USOC','TALLER','PACK','GRUP'], true)
         && is_string($payloadHash)
         && preg_match('/^[a-f0-9]{64}$/D', $payloadHash) === 1;
-    $eligible = $stateShapeValid && $receiptShapeValid
+    // PACK/GRUP participants belong to ONE product attempt and share IDPAG.
+    // Retiring an individual member would leave the durable product batch
+    // inconsistent. Their original product journal owns reconciliation.
+    $individualChannel = in_array($channel, ['CURS','USOC','TALLER'], true);
+    $eligible = $stateShapeValid && $receiptShapeValid && $individualChannel
         && $id === null && (int)$tokenAbsent === 1
         && (int)$count === 0;
     // A completed enrollment may have been recorded by another UC107
@@ -101,7 +105,28 @@ try {
         throw new RuntimeException('UC107_OPERATOR_ACADEMIC_CHECK_FAILED');
     }
     $stmt->close();
-    $eligible = $eligible && (int)$otherActive === 0;
+
+    // A sibling non-retired UC107 attempt is evidence of an unresolved or
+    // committed activity even when its IDPAG has NO inscripcions row yet.
+    // That case escaped the previous JOIN-based active-enrollment query.
+    // Lock the matching rows with the original academic GET_LOCK still held.
+    $stmt = $db->prepare(
+        "SELECT 1 FROM uc107_enrollment_receipt
+         WHERE ACADEMIC_KEY=? AND REQUEST_HASH<>?
+           AND STATUS<>'RECONCILED_ABORTED'
+         LIMIT 1 FOR UPDATE"
+    );
+    if (!$stmt || !$stmt->bind_param('ss', $lock, $hash) || !$stmt->execute()
+        || !$stmt->bind_result($siblingFlag)) {
+        throw new RuntimeException('UC107_OPERATOR_SIBLING_CHECK_FAILED');
+    }
+    $siblingFetched = $stmt->fetch();
+    $stmt->close();
+    if ($siblingFetched === false) {
+        throw new RuntimeException('UC107_OPERATOR_SIBLING_CHECK_FAILED');
+    }
+    $otherReceiptPresent = $siblingFetched === true;
+    $eligible = $eligible && (int)$otherActive === 0 && !$otherReceiptPresent;
     if ($commit) {
         $actor = trim((string) ($options['actor'] ?? ''));
         $reason = trim((string) ($options['reason'] ?? ''));
@@ -124,6 +149,8 @@ try {
     $store->release($lock); $held = false;
     echo json_encode(['read_only'=>!$commit,'status'=>$commit?'RECONCILED_ABORTED':$status,
         'enrollment_present'=>(int)$count>0 || (int)$otherActive>0,
+        'other_academic_attempt_present'=>$otherReceiptPresent,
+        'product_reconciliation_required'=>!$individualChannel,
         'eligible_for_operator_abort'=>$eligible], JSON_THROW_ON_ERROR)."\n";
 } catch (Throwable $failure) {
     // SQL errors and connection credentials must never be printed.
