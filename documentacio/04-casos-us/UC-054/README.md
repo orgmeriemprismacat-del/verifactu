@@ -180,7 +180,7 @@ La correcció original de #924 resoldria l'alerta `REVIEW` només a `sif/scripts
 | `sif/public/api/aeat/operations.php` | **ADAPTAT EN #924** `a31e8f58e19897fdc930879592b29d5a0cc14979`; conserva autenticació HMAC, READ i conciliació RECONCILE |
 | `sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php` | **ADAPTAT EN #924** `122cf53d5d5cb9719e194e5f835dd11276aef6e4`, expectatives de capçal amb MySQL; prova no executada ara |
 | `sif/tests/run-uc054-queue-alerts-pure.php` | **ADAPTAT EN #924** `0b9251a772ba8f5cb9a5fb3fc78b8fa828782eda` |
-| `sif/tests/run-uc054-queue-head-no-db.php` | **NOU EN #924** `89ffabd1a7ef1bef2b17479fe75c9c7f6511a666`, PDO simulat |
+| `sif/tests/run-uc054-queue-head-no-db.php` | **NOU EN #924** `c2c407ddddbae2ff6b00f9d332946cf821cf7ddb`, PDO simulat |
 | `sif/tests/Integration/AeatOperationsPreflightContractTest.php`, `run-uc054-preflight-contract-no-db.php` | **ADAPTATS EN #924** (6 mètodes), capçal i read-only verificables per inspecció; runner PHP complet del HEAD NO EXECUTAT en aquesta continuació |
 | `sif/src/Aeat/SerialWorker.php`, `sif/src/Repository/FiscalQueueRepository.php` | **JA CONSOLIDATS A MAIN**, no editats; són l'origen del contracte d'ordre fiscal |
 | `intranet/js/sif-registres-aeat.js`, pàgina/bridge, `AeatOperationsReadRepository.php` | **PENDENT EN ALTRES FRONTS** #975/#995/#922; no tocar ni donar-los per integrats |
