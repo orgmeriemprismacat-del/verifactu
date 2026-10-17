@@ -20,6 +20,7 @@ const append = method('appendEvent','isExpired');
 const txn = 'GiftEntitlementTransitionGuard::requireTransaction($db)';
 const expiry = 'GiftEntitlementTransitionGuard::requireUnexpired($entitlement, $now)';
 const beforeUpdate = (body, token) => body.indexOf(token) >= 0 && body.indexOf(token) < body.indexOf('UPDATE commercial_entitlement');
+const databaseExpiry = '(EXPIRES_AT IS NULL OR EXPIRES_AT > UTC_TIMESTAMP())';
 const tests = [
   ['guard imported', repo.includes('use Prisma\\Sif\\Domain\\GiftEntitlementTransitionGuard;')],
   ['CLAIM transaction before update', beforeUpdate(claim,txn)],
@@ -34,6 +35,10 @@ const tests = [
   ['RELEASE transaction before update', beforeUpdate(release,txn)],
   ['RELEASE may move expired reservation into EXPIRED', !release.includes(expiry) && release.includes('$target = $this->isExpired(')],
   ['RELEASE replay independent of new mutation', release.indexOf('CommercialEntitlementReplayEvidence::assertReleased(') < release.indexOf(txn)],
+  ['CLAIM repeats expiry predicate in MySQL UPDATE', claim.slice(claim.indexOf('UPDATE commercial_entitlement')).includes(databaseExpiry)],
+  ['RESERVE repeats expiry predicate in MySQL UPDATE', reserve.slice(reserve.indexOf('UPDATE commercial_entitlement')).includes(databaseExpiry)],
+  ['CONSUME repeats expiry predicate in MySQL UPDATE', consume.slice(consume.indexOf('UPDATE commercial_entitlement')).includes(databaseExpiry)],
+  ['RELEASE may transition an expired reservation without expiry restriction', !release.includes(databaseExpiry)],
   ['append-only event requires transaction before INSERT', append.indexOf(txn) >= 0 && append.indexOf(txn) < append.indexOf('INSERT INTO commercial_entitlement_event')],
 ];
 let failures = 0;
