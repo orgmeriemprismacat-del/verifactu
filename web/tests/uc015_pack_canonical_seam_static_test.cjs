@@ -74,6 +74,13 @@ const checks = [
       && packGate.includes('!is_int($submittedIdpag)')
       && packGate.includes("preg_match('/^[1-9][0-9]*$/D', $idpagRaw)")
       && packGate.includes('(string) (int) $idpagRaw !== $idpagRaw')],
+  ['PACK malformed browser money/payer fields are rejected before SQL',
+    () => packGate.includes("!is_string($submittedAmount)")
+      && packGate.includes("!is_string($submittedDocument)")
+      && packGate.includes("strlen($submittedAmount) > 64")
+      && packGate.includes("strlen($submittedDocument) > 128")
+      && packGate.indexOf("!is_string($submittedAmount)")
+        < packGate.indexOf("$stmt = $db->prepare(")],
   ['PACK SQL binds IDPAG as integer, never a floating-point double',
     () => packGate.includes("$stmt->bind_param('i', $idpag)")
       && !packGate.includes("$stmt->bind_param('d', $idpag)")],
