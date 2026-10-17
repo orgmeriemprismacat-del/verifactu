@@ -111,6 +111,7 @@ foreach ([null, 2, [], 'ZZZ', 'F1', '', '12'] as $value) {
 }
 foreach (['', ' ', 'G', "\u{00A0}\u{00A0}", "\u{2003}", "\u{202F}",
     "\u{200B}\u{200B}", "\u{FEFF}\u{FEFF}", "Bar\u{202E}celona",
+    "Par\u{FFFE}is", "Par\u{FFFF}is",
     "\xFF\xFF", '<b>X</b>'] as $value) {
     $check('Province rejects missing/Unicode-only/invalid declaration', static function () use ($confirm, $deny422, $value): void {
         $deny422(array_replace($confirm, ['billing_province' => $value]));
@@ -179,4 +180,4 @@ $check('Invalid fingerprint fails before signing', static function () use ($conf
 });
 
 printf("UC-069 INTRANET typed V2 boundary: %d PASS / 0 FAIL\n", $passed);
-exit($passed === 45 ? 0 : 1);
+exit($passed === 47 ? 0 : 1);
