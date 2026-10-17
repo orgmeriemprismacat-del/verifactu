@@ -5,8 +5,10 @@ on:
     paths:
       - 'intranet/SifUc004IssueRequestValidator.php'
       - 'intranet/SifUc004IssueCommand.php'
+      - 'intranet/SifUc004SessionContext.php'
       - 'intranet/tests/test-uc004-issue-request-validator.php'
       - 'intranet/tests/test-uc069-v2-input-no-db.php'
+      - 'intranet/tests/test-uc069-session-principal-no-db.php'
       - 'intranet/tests/test-uc069-signed-client-v1-no-db.php'
       - 'intranet/tests/test-uc069-signed-client-v2-no-db.php'
       - '.github/workflows/uc069-v2-typed-input.yml'
@@ -15,8 +17,10 @@ on:
     paths:
       - 'intranet/SifUc004IssueRequestValidator.php'
       - 'intranet/SifUc004IssueCommand.php'
+      - 'intranet/SifUc004SessionContext.php'
       - 'intranet/tests/test-uc004-issue-request-validator.php'
       - 'intranet/tests/test-uc069-v2-input-no-db.php'
+      - 'intranet/tests/test-uc069-session-principal-no-db.php'
       - 'intranet/tests/test-uc069-signed-client-v1-no-db.php'
       - 'intranet/tests/test-uc069-signed-client-v2-no-db.php'
       - '.github/workflows/uc069-v2-typed-input.yml'
@@ -41,13 +45,16 @@ jobs:
         run: |
           php -n -l intranet/SifUc004IssueRequestValidator.php
           php -n -l intranet/SifUc004IssueCommand.php
+          php -n -l intranet/SifUc004SessionContext.php
           php -n -l intranet/tests/test-uc004-issue-request-validator.php
           php -n -l intranet/tests/test-uc069-v2-input-no-db.php
+          php -n -l intranet/tests/test-uc069-session-principal-no-db.php
           php -n -l intranet/tests/test-uc069-signed-client-v1-no-db.php
           php -n -l intranet/tests/test-uc069-signed-client-v2-no-db.php
       - name: Run isolated V2 boundary and client compatibility
         run: |
           php -n intranet/tests/test-uc004-issue-request-validator.php
           php -n intranet/tests/test-uc069-v2-input-no-db.php
+          php -n intranet/tests/test-uc069-session-principal-no-db.php
           php -n intranet/tests/test-uc069-signed-client-v1-no-db.php
           php -n intranet/tests/test-uc069-signed-client-v2-no-db.php
