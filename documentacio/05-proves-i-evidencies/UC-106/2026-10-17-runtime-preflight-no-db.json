@@ -6,11 +6,11 @@
   "kind": "READ_ONLY_PRIVATE_CONFIGURATION_PREFLIGHT",
   "code": {
     "script": "intranet-alumne/scripts/uc106-runtime-preflight.php",
-    "sha": "52bcfd475bf420b2068ccf8a9771aa47265c3c0f",
+    "sha": "a1ef5db6c34ce67b6c54c24fe4377c253a83145f",
     "runner": "intranet-alumne/tests/uc106_runtime_preflight_test.php",
-    "runner_sha": "11d7d7fcc39f717887cb95df68172d327e0dcd54",
+    "runner_sha": "ebe644e4998381fa7638736e88cb94bd99a1c954",
     "layout_runner": "intranet-alumne/tests/uc106_runtime_layout_test.php",
-    "layout_runner_sha": "dde9c4223e632a0d1620d8bad4a3a6e5c7a2b7f8"
+    "layout_runner_sha": "588015cb8324477bb971ae9e22cd67b8210f04b2"
   },
   "execution": [
     {
@@ -26,7 +26,7 @@
     {
       "command": "php -n intranet-alumne/tests/uc106_runtime_preflight_test.php",
       "status": "PASS",
-      "checks": 59,
+      "checks": 62,
       "failed": 0,
       "environment": "Pure synthetic config/path/extension fixtures; no mysqli/curl/HTTP/DB required"
     },
@@ -39,7 +39,7 @@
     {
       "command": "php -n intranet-alumne/tests/uc106_runtime_layout_test.php",
       "status": "PASS",
-      "checks": 22,
+      "checks": 24,
       "environment": "Synthetic temporary portal, legacy Moodle include/config and private WEB code; inspectHost real paths; no live Moodle/DB/HTTP"
     }
   ],
@@ -58,7 +58,8 @@
     "Legacy inc/comprovarSessio.php must exist",
     "Production legacy general.js and meus-cursos.js must exist; DEV/PRE do not require these PROD scripts",
     "Realpath symlinks to portal public root are denied",
-    "UC107 scoped HMAC cannot be all whitespace"
+    "UC107 scoped HMAC cannot be all whitespace",
+    "All seven styles linked from canonical Meus cursos page are readable, plus imported css/variables.css and same-origin img/sidebar.jpg"
   ],
   "not_verified": [
     "real Moodle session",
@@ -74,5 +75,9 @@
     "no network calls",
     "no real secrets",
     "no deployment"
+  ],
+  "environment_tests_not_done": [
+    "Real CSS loaded via browser in DEV/PRE/PROD",
+    "Node SHA integrity asset suite (only node --check syntax executed)"
   ]
 }
