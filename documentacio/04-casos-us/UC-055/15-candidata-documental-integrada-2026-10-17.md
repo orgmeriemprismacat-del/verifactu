@@ -43,3 +43,13 @@ La decisió **DEC-UC078-FORMATS-2026-10-16-01** fou acordada per la responsable 
 - **PROVAT LOCALMENT:** només proves amb execució real i blob SHA acreditat; evidències anteriors per PR no equivalen a E2E conjunta.
 - **VERIFICAT A L'ENTORN:** pendent d'autorització i disponibilitat de TEST/PRE; no bloqueja descriure codi complet, però sí declarar la UC operativa.
 - **DESPLEGAT:** NO. Sense merge a main, FTP, DDL, migració, flags, enviaments fiscals o correus.
+
+## Preflight estàtic del manifest de lliurament PAY-DEV
+
+**Defecte nou localitzat i corregit en aquesta candidata:** el parser de descàrrega `sif/src/Service/DocumentDownloadId.php` existeix a la font exacta de #923, però **no figurava** a `sif/config/pay-domain-deployment.json` del main base. Si s'hagués construït un release PAY segons aquell allowlist, l'endpoint PHP hauria invocat una classe absent. **No s'afirma que existeixi aquesta fallada al hosting actual**, que no s'ha consultat.
+
+La candidata incorpora exactament una entrada additiva `src/Service/DocumentDownloadId.php` al manifest, preservant totes les entrades de main. El workflow `uc055-combined-pdf-custody.yml` comprova que els **8 fitxers runtime** de l'endpoint/worker/repositoris/writer/reader/renderer/parser figuren **una única vegada** en el manifest; el canvi de manifest també activa el workflow quan hi ha runners disponibles.
+
+**Verificació executada del fitxer GitHub:** JSON parsejat, 8/8 paths presents exactament una vegada; blob manifest `64874961ec355dbe07e327c83e027e2735aa000e`. [Evidència de manifest i límits](../../05-proves-i-evidencies/UC-055/2026-10-17-manifest-runtime-8-pass.json).
+
+**Límit:** és un preflight de **codi versionat**, no una validació de fitxers a `htdocs/` ni permís per FTP o activar el worker. Requereix comprovar a l'entorn real directori privat fora de DocumentRoot, configuració, SSL/HMAC, permisos i dependències abans de producció. Crash #696 segueix ajornat.
