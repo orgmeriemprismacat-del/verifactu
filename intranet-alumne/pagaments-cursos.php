@@ -32,6 +32,7 @@ try {
         // realpath also resolves symlinks pointing into the public portal.
         throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
     }
+    $privateFiles = [];
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
         'inc/Uc106VerifiedCampusAccess.php', 'inc/PrismaPayUrls.php',
         'inc/WebDatabaseConfig.php'] as $dependency) {
@@ -45,8 +46,9 @@ try {
                 || str_starts_with($target, rtrim($publicRoot, '/') . '/')))) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
+        $privateFiles[$dependency] = $target;
     }
-    require_once $codeRoot . '/inc/Uc106VerifiedCampusAccess.php';
+    require_once $privateFiles['inc/Uc106VerifiedCampusAccess.php'];
     $principal = CampusPaymentSession::principal();
     // Moodle CSRF is required only for the new recovery action. If unavailable,
     // retain the existing payment page without offering an unsafe fallback.
