@@ -21,6 +21,7 @@
 - [16 · Integració selectiva de la frontera AEAT sobre UC069 a main](16-integracio-aeat-sobre-main-uc069-2026-10-18.md) — **estat d'aquesta candidata**, blocs PHP, errors/recuperació, dependències i proves efectives.
 - [13 · Nucli pur UC087 integrat per #1063](13-integracio-nucli-pur-2026-10-17.md) — història de la promoció inicial, **SUPERADA PARCIALMENT** la seva fotografia premerge.
 - [Auditoria independent 17/10 i comparació amb codi-drive/original](2026-10-17-auditoria-independent-main-e61-ac355.md) — evidència històrica abans de #1125; **SUPERADA PARCIALMENT PER #1125** l'estat d'UC069 en branca.
+- [Evidència local i estàtica de la candidata del 18/10](../../05-proves-i-evidencies/UC-087/2026-10-18-integracio-main-uc069-evidencia.json) — 51 PHP pures PASS, 4 lint i 16 controls estàtics; les suites de mapper/registre sobre checkout complet segueixen NO EXECUTADES.
 - [Resultats locals exactes del tall històric 17/10](../../05-proves-i-evidencies/UC-087/2026-10-17-auditoria-main-vs-942-exact-blobs.json) — no és una execució del HEAD actual.
 - [Decisió canònica vigent](../../../00-control/01-governanca/DEC-UC087-DADES-FACTURACIO-2026-10-16.md) i [registre de decisions](../../../00-control/01-governanca/registre-decisions.md).
 - [Branca propietària de procedència #942](https://github.com/orgmeriemprismacat-del/verifactu/pull/942). Conservar els dossiers 00–15 de #942 com a antecedents **sense promoció documental en bloc**.
