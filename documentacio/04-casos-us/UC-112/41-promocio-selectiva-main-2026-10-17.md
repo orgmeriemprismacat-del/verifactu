@@ -35,3 +35,13 @@ Workflow `.github/workflows/uc112-selective-bank-recovery.yml`: PHP 8.2/8.4, lin
 - La fusió d'aquesta candidata a main **no és un desplegament**. Cap verificació de banc real, HMAC/HTTP, MySQL, AEAT/PDF/SMTP, migració, secrets, flags, DEV/PRE/PROD o FTP en aquest tall.
 
 **Estats separats:** codi IMPLEMENTAT en candidata; integració a main segons estat real de la PR; proves offline pendents dels runners originals; E2E/entorn NO EXECUTAT; operació real i desplegament NO-GO.
+
+## Actualització de la PR #1077 i estat CI (17/10/2026)
+
+[**PR #1077 — consolidació selectiva cap a main**](https://github.com/orgmeriemprismacat-del/verifactu/pull/1077): GitHub ha confirmat `mergeable=true` sobre la base indicada. **No s'ha executat el merge:** `main` continua inalterat en el perímetre UC-112.
+
+**Revisió estructural independent executada sobre el codi de la PR:** **29 controls PASS / 0 FAIL** (F-01 i F-03 no introduïts, dues vies de reús genèric, cinc fonts bancàries, compatibilitat SQL NULL estricta, retorns GRUP/PACK, cinc termes immutables, custòdia signada, manifest/fitxers). Verificació Git del paquet de fonts: 904 SIF + 124 WEB + 650 WEB-runtime **sense fitxers declarats absents**; 705 PHP/SQL runtime SIF declarats. **No s'ha construït cap ZIP ni provat el servidor.**
+
+**Proves PHP CI: CI_BLOCKED, NO PASS NI FAIL DE CODI DEMOSTRAT.** [Workflow UC-112 selectiu, run 39009860768](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39009860768): primer intent PHP8.2/8.4 amb `failure`, consulta de jobs retornant `steps=[]` per ambdós; el reintent expressament iniciat en aquesta sessió (`run_attempt=2`) també ha acabat `failure`, amb **0 passos** als jobs 117330889833 (PHP8.2) i 117330889673 (PHP8.4). Els logs GitHub retornen `404 BlobNotFound`. Per tant, **no s'ha acreditat ni una execució PHP de les suites originals**; la fallada aparença d'Actions no es pot atribuir al codi sense una traça d'execució.
+
+**Conseqüència:** la PR resta oberta i fusionable per Git, però **NO es considera validada per merge** fins a executar els tests no-DB i revisar les intercalacions bancàries d'entorn quan correspongui. **La tasca de promoció selectiva està materialitzada en una PR real**, no està integrada a main ni desplegada. No s'han creat decisions fiscals noves, aplicat migracions, habilitat flags, enviat correus ni tocat banc/FTP/hosting.
