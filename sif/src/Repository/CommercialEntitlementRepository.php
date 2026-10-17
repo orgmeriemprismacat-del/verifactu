@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Domain\CommercialEntitlementReplayEvidence;
+use Prisma\Sif\Domain\GiftEntitlementTransitionGuard;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 
@@ -78,6 +79,10 @@ final class CommercialEntitlementRepository
             );
         }
 
+        // CLAIM and its event must commit atomically; expired gifts cannot
+        // acquire a new holder.
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        GiftEntitlementTransitionGuard::requireUnexpired($entitlement, $now);
         $statement = $db->prepare(
             'UPDATE commercial_entitlement
              SET HOLDER_PARTY_KEY = ?
@@ -143,6 +148,8 @@ final class CommercialEntitlementRepository
         if (!in_array($status, ['ISSUED', 'ACTIVE'], true)) {
             throw SifException::conflict('Gift entitlement cannot be reserved from current status');
         }
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        GiftEntitlementTransitionGuard::requireUnexpired($entitlement, $now);
 
         $at = $this->utc($now);
         $stmt = $db->prepare(
@@ -201,6 +208,8 @@ final class CommercialEntitlementRepository
         if ($status !== 'RESERVED') {
             throw SifException::conflict('Gift entitlement must be reserved before consumption');
         }
+        GiftEntitlementTransitionGuard::requireTransaction($db);
+        GiftEntitlementTransitionGuard::requireUnexpired($entitlement, $now);
 
         $at = $this->utc($now);
         $stmt = $db->prepare(
@@ -289,6 +298,9 @@ final class CommercialEntitlementRepository
         if ($status !== 'RESERVED') {
             throw SifException::conflict('Only a reserved gift entitlement can be released');
         }
+        // An expired reservation may be released into EXPIRED, but only
+        // in the transaction containing its append-only RELEASE event.
+        GiftEntitlementTransitionGuard::requireTransaction($db);
 
         $at = $this->utc($now);
         $target = $this->isExpired($entitlement, $now) ? 'EXPIRED' : 'ACTIVE';
@@ -322,6 +334,7 @@ final class CommercialEntitlementRepository
 
     public function appendEvent(\PDO $db, array $event): string
     {
+        GiftEntitlementTransitionGuard::requireTransaction($db);
         $changeset = json_encode($event['changeset'] ?? null, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         $uuid = $this->uuids->generate();
         $stmt = $db->prepare(
