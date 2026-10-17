@@ -1,5 +1,12 @@
 # UC-112/46 · Tancament de la foto comercial pre-TPV i reús immutable CURS
 
+> **ADDENDA VIGENT 18/10/2026 (SUPERADA PER aquesta addenda la fotografia de blobs i recomptes anterior):** la PR #1096 incorpora el suport del separador decimal llegat `A_PAGAR='50,00'` amb dos decimals exactes (sense floats), i completa els guards de reús: `OPERATION_TYPE`, `SOURCE_CHANNEL`, `CLASSIFICATION`, `CLASSIFICATION_REASON`, estat `READY_FOR_PAYMENT/INTENT_CREATED`, procedència immutable del participant, línia de tipus `PRODUCT` sense pare, estat `READY_FOR_PAYMENT`, preus, TAX/E1 i snapshots. Un `CANCELLED/REVIEW` no es converteix en pagable pel sol fet de tenir `UUID_INTENT=NULL`; la retirada bancàriament verificada integrada a main restaura explícitament `READY_FOR_PAYMENT` per al seu propi procés.
+>
+> **SHA de codi actuals de la branca, NO de main:** `CourseIntentSnapshotValidator.php@d99702609e8d87d8049ca6308ea210c342baba32`; `CoursePaymentCommercialStager.php@fc1e1765fd505709d2ff5a64a6596a54e82904e6`. **Proves PHP 8.4.24 realment EXECUTADES en dos mètodes exactes:** saldo i coma decimal **10.110 PASS / 0 FAIL**, FNV `b2ad8539` (2.501 bytes); reús/estat de l'operació **21 PASS / 0 FAIL**, FNV `d360cefe` (2.153 bytes). **15 comprovacions estàtiques GitHub PASS.** Evidència [18/10: saldo i reús CURS](../../05-proves-i-evidencies/UC-112/2026-10-18-saldo-i-reus-cur-php-exacte.json).
+>
+> **Tests PUBLICATS, NO EXECUTATS sobre els fitxers complets actuals:** runner validador 70 casos + 10.100 cèntims; stager de rebutjos 38 casos + 10.100 cèntims; runner nou positiu amb fake PDO i comprovació de modificacions; Node 6 fixtures; suite offline total **34 subprocessos**. No és un resultat PASS d'aquestes suites completes. **NO-GO d'entorn** mantingut, UC-115 places PAUSADA, PR #1096 DRAFT, sense merge, DDL, flags ni desplegament.
+
+
 **Data:** 17/10/2026. **Estat de codi:** implementat **únicament a la [PR #1096](https://github.com/orgmeriemprismacat-del/verifactu/pull/1096), DRAFT / NO MERGED**. S'han executat controls PHP reals sobre mètodes byte-idèntics, però ni la suite completa del checkout ni les proves amb MySQL i Redsys. No es demana cap decisió funcional nova.
 
 ## Fonts i decisions que es preserven
