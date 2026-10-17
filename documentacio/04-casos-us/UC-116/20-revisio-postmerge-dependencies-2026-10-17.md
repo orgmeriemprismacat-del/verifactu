@@ -2,7 +2,7 @@
 
 **Baseline verificada per GitHub:** `main@5e201bf307a53944bf8139250bd1d4f06792aa26`. `AGENTS.md`, registre de decisions, protocol, dossier 17/18, codi canònic i referències històriques consultats. **No** és inspecció de hosting, de dades reals ni una nova autorització de release.
 
-**Fusió existent:** [#1117](https://github.com/orgmeriemprismacat-del/verifactu/pull/1117), `merged=true`, merge SHA `5e201bf307a53944bf8139250bd1d4f06792aa26`. La composició SELECTIVA del nucli UC-116 ja és a `main`; no s'han de tornar a fusionar les PR font apilades #950/#958/#972/#1029/#1049/#1075/#1098/#1114 com si fossin delta pendent. La [#1118](https://github.com/orgmeriemprismacat-del/verifactu/pull/1118) és **una correcció posterior en branca**, no integrada.
+**Fusió existent:** [#1117](https://github.com/orgmeriemprismacat-del/verifactu/pull/1117), `merged=true`, merge SHA `5e201bf307a53944bf8139250bd1d4f06792aa26`. La composició SELECTIVA del nucli UC-116 ja és a `main`; no s'han de tornar a fusionar les PR font apilades #950/#958/#972/#1029/#1049/#1075/#1098/#1114 com si fossin delta pendent. La [#1118](https://github.com/orgmeriemprismacat-del/verifactu/pull/1118) era una correcció posterior en branca en el tall inicial; **ara està fusionada a `main`**, merge `5995d68476e151098c13d90f8e215aa3d5812d1d`. Això no equival a proves de navegador/entorn.
 
 ## Contracte vigent i fronteres
 
@@ -15,7 +15,7 @@
 
 | Font/destí | Estat i evidència |
 | --- | --- |
-| `web/js1619773569/mostrarInscripcions.min.js` | **ADAPTAT a main**, blob `a872576c10a64c03f669c114e7a357172021583b`; preserva UC020/107 i el mòdul privat. L'allowlist MIME pre-alta és propietat de **#1118**, blob candidat `3307e2969fadf30e960c036af24ce7ac2dadb71e`: **PENDENT DE PROMOCIÓ**, no copiar d'una altra PR. |
+| `web/js1619773569/mostrarInscripcions.min.js` | **ADAPTAT a main**, blob `a872576c10a64c03f669c114e7a357172021583b`; preserva UC020/107 i el mòdul privat. L'allowlist MIME pre-alta és propietat de **#1118**, blob candidat `3307e2969fadf30e960c036af24ce7ac2dadb71e`: **JA PROMOCIONAT A `main` VIA #1118**, sense copiar el fitxer des d'una altra PR. |
 | `web/ajax/uc116-submeter-justificant.php` | **JA CONSOLIDAT**, blob `a3b772475bb7fa6b3c97ce73097ed960439a5fce`. El PHP torna a comprovar MIME amb `finfo`: `file.type` del navegador mai és autoritat. |
 | `web/ajax/enviarImatgeCarnetInscripcio.php` | **SUBSTITUÏT** al canònic per 503 abans de tocar bytes/SMTP, blob `4adbff4445cc6aef66feeb59d02d67e2916835a1`. No recuperar la ruta antiga d'`original/` o `codi-drive/`. |
 | `web/ajax/enviarInscripcio.php` | **ADAPTACIÓ COMPARTIDA JA A MAIN**, blob `1268f890a1018eb9e694fc6420eb4a186c57c9d9`; UC107/UC020 tenen propietaris propis. Cap reescriptura competidora. |
@@ -41,4 +41,4 @@
 - **NO EXECUTAT, per ajornament exprés:** PHP lint i suites, Actions, MySQL real/ACID, HTTP/HMAC, navegador/cercador/modal, rol/sessió amb comptes reals, Redsys, SMTP, restauració/retenció i E2E DEV/PRE/PROD. No declarar cap `FAIL` de proves que no s'han fet.
 - **Sense accions sobre entorn:** no merge, FTP, deploy, DDL, dades reals, secrets, flag, grant real, cron, ni alteració de `original/` o `codi-drive/`.
 
-**Conclusió:** `NUCLI UC116 INTEGRAT EN MAIN / CORRECCIÓ MIME #1118 EN BRANCA / CONSULTA ALUMNE GENERAL PARCIAL / PROVES I OPERACIÓ PENDENTS`. La documentació històrica del README queda preservada, marcada explícitament com a fotografia superada pel tall postmerge.
+**Conclusió (posterior a #1118):** `NUCLI UC116 I PREFLIGHT MIME INTEGRATS EN MAIN / CONSULTA ALUMNE GENERAL PARCIAL / PROVES I OPERACIÓ PENDENTS`. La documentació històrica del README queda preservada, marcada explícitament com a fotografia superada pel tall postmerge.
