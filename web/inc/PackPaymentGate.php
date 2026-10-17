@@ -145,8 +145,19 @@ final class PackPaymentGate
         $paidCents = 0;
         $fraccionat = false;
         $ordinals = [];
+        $inscriptionIds = [];
 
         foreach ($rows as $row) {
+            $memberId = $row['ID'] ?? null;
+            if ((!is_int($memberId) && !is_string($memberId))
+                || !preg_match('/^[1-9][0-9]*$/D', (string) $memberId)
+                || (string) (int) $memberId !== (string) $memberId
+                || isset($inscriptionIds[(string) $memberId])) {
+                // A JOIN returning the same enrollment more than once must
+                // never multiply its fiscal lines or grant PACK entitlement.
+                throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+            }
+            $inscriptionIds[(string) $memberId] = true;
             $meta = self::metadata((string) ($row['OBSERVACIONS'] ?? ''));
             foreach (['PACK', 'PACK_ORDINAL', 'PACK_BASE', 'PACK_DISCOUNT', 'PACK_DISCOUNT_PCT', 'PACK_TOTAL'] as $key) {
                 if (!array_key_exists($key, $meta)) {
