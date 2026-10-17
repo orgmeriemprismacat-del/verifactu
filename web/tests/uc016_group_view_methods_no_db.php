@@ -15,15 +15,17 @@ class UC016FakeEdition {
  public function mostrarEdicioPagamentPack():string {return 'Curs sintètic';}
 }
 class UC016FakeStatement {
+ public static int $rows = 1;
  public function bind_param(string $type, &$id):void {if($type!=='i')throw new RuntimeException('IDPAG must use integer binding');}
  public function execute():void {}
  public function store_result():void {}
- public function num_rows():int {return 1;}
+ public function num_rows():int {return self::$rows;}
 }
 // Only the already-read GROUP view path uses this SQL stub; no real DB exists.
 class ConnexioBBDDSTMT {
+ public static bool $rejectPrepare = false;
  public function connectarBD():void {}
- public function prepare(string $sql):UC016FakeStatement {return new UC016FakeStatement();}
+ public function prepare(string $sql):UC016FakeStatement|false {return self::$rejectPrepare ? false : new UC016FakeStatement();}
  public function closeStmt():void {}
  public function desconectarBD():void {}
 }
@@ -86,6 +88,18 @@ try {
   $check(str_contains($html,'pagat en la seva totalitat'),'fully-paid message');
   $check(!str_contains($html,'[VISTA_PAY]'),'no unresolved payment content');
  }
+ // The GRUP view may never fabricate a payment page on missing scope.
+ $groupFactory=static fn():object => $make(['tipusInsc'=>'G','idpag'=>149,'aPagar'=>new Numero('100.00'),'pagament'=>new Numero('100.00'),'titol'=>new UC016FakeTitle(),'hores'=>new Numero(30),'edicions'=>[new UC016FakeEdition()],'fraccInsc'=>false]);
+ UC016FakeStatement::$rows = 0;
+ try { $exercise($groupFactory(),'mostrar'); $scopeRejected = false; }
+ catch (RuntimeException $e) { $scopeRejected = $e->getMessage() === 'GROUP_VIEW_SCOPE_NOT_FOUND'; }
+ $check($scopeRejected,'empty GRUP scope rejected, no payment page');
+ UC016FakeStatement::$rows = 1;
+ ConnexioBBDDSTMT::$rejectPrepare = true;
+ try { $exercise($groupFactory(),'mostrar'); $queryRejected = false; }
+ catch (RuntimeException $e) { $queryRejected = $e->getMessage() === 'GROUP_VIEW_SCOPE_QUERY_UNAVAILABLE'; }
+ $check($queryRejected,'failed GRUP scope query rejected, no payment page');
+ ConnexioBBDDSTMT::$rejectPrepare = false;
  if (!in_array('--method-only', $argv ?? [], true)) {
  $source=file_get_contents($webRoot.'/PagamentGrupAutomatic.php');
  $check(is_string($source),'main view source available');
