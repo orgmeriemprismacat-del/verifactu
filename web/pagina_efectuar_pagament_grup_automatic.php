@@ -10,9 +10,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     http_response_code(405);
     exit('Method not allowed');
 }
-// Validate the direct callback origin before any SIF intent can be created.
-if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
-    PrismaPayUrls::assertPayUrl(trim((string) getenv('SIF_REDSYS_CALLBACK_URL')));
+// Resolve ALL PAY/WEB origins and the Redsys gateway before creating an
+// SIF intent. In particular, PAY-TEST has no approved independent WEB origin;
+// discovering that only while rendering HTML would strand a pending intent.
+// Never leak internal configuration or DSNs in the public error response.
+try {
+    $configuredCallback = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
+    if ($configuredCallback !== '') {
+        PrismaPayUrls::assertPayUrl($configuredCallback);
+    }
+    $webAssetBase = PrismaPayUrls::webBase();
+    
+} catch (Throwable $error) {
+    error_log('PAY grouped checkout runtime origin unavailable: ' . get_class($error));
+    http_response_code(503);
+    exit('El pagament no està disponible temporalment.');
 }
 // UC-015: prepare PACK checkouts from server-side data and create the SIF intent
 // before building any Redsys merchant parameters.
@@ -328,9 +340,9 @@ if ($validatedGroupIntent !== null) {
    <meta name="viewport" content="width=device-width, initial-scale=1">
    <?php include("./inc/buscarMetaTags.php");flush();?>
    <style>.url-no-mostrar{display:none}</style>
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
+   <link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/estructura.min.css?ver=5.0' />
    <script src="/js1619773569/jquery-3.5.1.min.js"></script>
-   <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
+   <link rel='shortcut icon' type='image/x-icon' href='<?= $webAssetBase ?>/favicon.ico'/>
 
 </head>
 <body class="index">
@@ -508,21 +520,21 @@ if ($validatedGroupIntent !== null) {
    </div>
    <footer class="prisma-footer"></footer>
    <script async>
-      var headerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.2' />";
+      var headerCSS = "<link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/header.min.css?ver=5.2' />";
       if(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-         headerCSS += "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
+         headerCSS += "<link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
       }
       else {
-         headerCSS += "<link rel='stylesheet' media='screen and (min-width: 769px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_wind.min.css?ver=5.0' />";
-         headerCSS += "<link rel='stylesheet' media='screen and (max-width: 768px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
+         headerCSS += "<link rel='stylesheet' media='screen and (min-width: 769px)' href='<?= $webAssetBase ?>/css1619773569/header_wind.min.css?ver=5.0' />";
+         headerCSS += "<link rel='stylesheet' media='screen and (max-width: 768px)' href='<?= $webAssetBase ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
       }
-      var footerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.0' />";
+      var footerCSS = "<link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/footer.min.css?ver=6.0' />";
       $('head').append(headerCSS);
       $('head').append(footerCSS);
    </script>
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/efectuarPagamentGrup.min.css?ver=5.0"/>
+   <link rel="stylesheet" href="<?= $webAssetBase ?>/css1619773569/efectuarPagamentGrup.min.css?ver=5.0"/>
    <script async src="/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js?ver=pay-privacy-1"></script>
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/404.min.css?ver=1.0"/>
+   <link rel="stylesheet" href="<?= $webAssetBase ?>/css1619773569/404.min.css?ver=1.0"/>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 </body>
 </html>
