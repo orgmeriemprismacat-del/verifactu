@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-17",
+  "scope": "UC128 governance convergence with already-integrated UC019 commercial offer",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 945,
+  "main_head": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "canonical_registry": "3bec19bac4effc3b2b12569475ad79b7a05c624a",
+  "pr_registry": "929ea3ff6c808ec7b896aa3476735522839997bc",
+  "register_reconciliation_commit": "fcbc45edc117ce40e3e9b8dffb33d5b7f0abcb83",
+  "status": "PASS_STATIC",
+  "registry_checks": {
+    "canonical_nonempty_lines_preserved_in_order": 1333,
+    "missing": 0,
+    "uc128_decision_header_count": 1,
+    "advanced_postal_normalization_deferred": true,
+    "uc069_087_088_kept": true
+  },
+  "source_code": {
+    "web/inc/CourseBillingConfirmation.php": "2ff40c8d4a6a53f6bdf665c6a8a0a29c0d6e9069",
+    "web/pagina_confirmar_facturacio_automatic.php": "79712789ef3007d31dc7a03f41e154ce09e1f599",
+    "web/inc/Uc019DeniedOfferConsentPolicy.php": "856359889f077a8bffb3c0b58ccf3fb97801b25f",
+    "web/tests/uc019_denied_offer_consent_pure.php": "2d402e9f00acac08fb01f282824737865cd7582d",
+    "web/tests/uc128_pay_session_smoke_no_db.php": "92054047822841ed77614cc0d13698cfd02fd49e",
+    "web/tests/uc128_form_recovery_test.py": "483b9541f81e961db051320f30e01349b1b59ab5",
+    ".github/workflows/uc128-minimum-fiscal-address.yml": "53322a5b8c391799215d8a77f4d5ebcabbbd5f0b"
+  },
+  "executed_local": [
+    {
+      "type": "native exact PHP policy/test from main and branch",
+      "result": "PASS",
+      "assertions": 19,
+      "syntax_lint": "PASS",
+      "git_hash": "verified both exact blobs"
+    }
+  ],
+  "prepared_unexecuted": [
+    {
+      "runner": "php web/tests/uc128_pay_session_smoke_no_db.php",
+      "assertions": 29
+    },
+    {
+      "runner": "python3 web/tests/uc128_form_recovery_test.py",
+      "assertions": 226
+    },
+    {
+      "runner": "GitHub Actions UC128 PHP8.2/8.4 workflow",
+      "assertions": null
+    }
+  ],
+  "ci_guard": "Read newest main registry and compare canonical UC019 helper/test bytes using git show+cmp; report FAIL on stale copy. No merge/rebase/write to main.",
+  "dependencies": [
+    "#1067 UC069 V2 HMAC receiver candidate",
+    "#942 foreign recipient mapping without IDOtro enablement",
+    "#856 PACK multi-recipient incomplete",
+    "#1006 PACK fiscal consent session",
+    "#976 GRUP"
+  ],
+  "no_go": [
+    "International fiscal decision pending",
+    "Multi-F1 atomic emitter absent",
+    "Cross-PR integration and E2E not yet verified",
+    "Production/DEV deployment not authorized"
+  ],
+  "forbidden_actions_not_used": [
+    "merge",
+    "rebase",
+    "FTP",
+    "DDL",
+    "flag enablement",
+    "deploy"
+  ]
+}
