@@ -93,6 +93,24 @@ $cases = [
     ['payment IDPAG aliases cannot contradict each other', ['payment' => ['idpag' => 42, 'IDPAG' => 43]], 409],
     ['null uppercase payment IDPAG cannot hide behind valid lower alias',
         ['payment' => ['idpag' => 42, 'IDPAG' => null]], 422],
+    ['overflow inscription ID cannot match saturated source ID',
+        ['inscription' => ['ID' => '9223372036854775808']], 422, null, 42, (string) PHP_INT_MAX],
+    ['overflow inscription IDPAG cannot match saturated request owner',
+        ['inscription' => ['IDPAG' => '9223372036854775808']], 422, null, PHP_INT_MAX],
+    ['overflow payment IDPAG cannot match legitimate maximum request owner',
+        ['inscription' => ['IDPAG' => (string) PHP_INT_MAX],
+         'payment' => ['idpag' => '9223372036854775808']], 422, null, PHP_INT_MAX],
+    ['legitimate PHP maximum integer remains valid as a frozen payer ID',
+        ['inscription' => ['IDPAG' => (string) PHP_INT_MAX],
+         'payment' => ['idpag' => (string) PHP_INT_MAX]], null, null, PHP_INT_MAX],
+    ['leading zeros preserve the normal payer identity',
+        ['inscription' => ['IDPAG' => '00042'], 'payment' => ['idpag' => '00042']], null],
+    ['JSON boolean payment IDPAG cannot become payer number one',
+        ['inscription' => ['IDPAG' => 1], 'payment' => ['idpag' => true]], 422, null, 1],
+    ['JSON float payment IDPAG cannot masquerade as an integer',
+        ['payment' => ['idpag' => 42.0]], 422],
+    ['oversized alternate source alias is rejected as invalid',
+        ['inscription' => ['id' => '9223372036854775808']], 422],
 ];
 
 $passed = 0;
@@ -104,9 +122,11 @@ foreach ($cases as $case) {
         $snapshot[$section] = array_replace($snapshot[$section] ?? [], $values);
     }
     $expectedAmount = (string) ($case[3] ?? $snapshot['payment']['amount']);
+    $intentIdpag = $case[4] ?? 42;
+    $sourceId = $case[5] ?? '7';
     $actualCode = null;
     try {
-        (new CourseIntentSnapshotValidator())->validate($snapshot, 42, '7', $expectedAmount);
+        (new CourseIntentSnapshotValidator())->validate($snapshot, $intentIdpag, $sourceId, $expectedAmount);
     } catch (SifException $error) {
         $actualCode = $error->getCode();
     } catch (Throwable $error) {
