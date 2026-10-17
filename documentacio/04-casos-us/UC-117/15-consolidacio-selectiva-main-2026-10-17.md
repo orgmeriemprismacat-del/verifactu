@@ -36,3 +36,11 @@
 - La regla UC106 aprovada manté inscripcions impagades persistents. No inferir venciment ni alliberament automàtic de `promocions.USED` amb Redsys KO.
 
 **Estats:** codi seleccionat IMPLEMENTAT EN CANDIDAT SOBRE MAIN / proves offline PARCIALMENT EXECUTADES amb fonts comprovades / CI i entorn NO VERIFICATS / **NO FUSIONAT** / NO DESPLEGAT. Ni merge a main, ni FTP, ni migració, ni flags, ni secrets.
+
+## Actualització selectiva posterior — paquet PAY coherent a la branca
+
+**SUPERADA PARCIALMENT** la fotografia inicial en què el manifest PAY tenia les quatre dependències GIFT/UC117 només a l'overlay pendent. Aquestes dependències s'han incorporat additivament a `sif/config/pay-domain-deployment.json` **en aquesta branca**, sobre el mateix blob de `main` `ec313701ccb289f3f2db05cade8525830b56fbe8`, sense substituir les rutes dels altres fronts. El candidat té blob `dae95f7f7a07a86dfb3a9b90f31db20abd2d81bb`.
+
+Comparació estructural amb el main: **SIF 908 → 912** (quatre fonts UC117 existents i verificades), **WEB 124 → 124**, **WEB runtime 653 → 653**; **cap baixa ni cap duplicat** a les tres llistes. L'overlay continua versionat per reconcilair la procedència de les quatre fonts, no com a substitut del manifest complet. La CI `.github/workflows/uc117-entitlement-ledger-offline.yml` (blob `a99e6490114a623e9520b050a912d2c024c5b0a9`) inclou ara `--mode=check` amb el manifest del commit base de main i falla si el candidat perd qualsevol ruta de les tres llistes o alguna dependència UC117.
+
+**No és un deploy ni una garantia sobre #1052/#978:** aquests fronts tenen manifests diferents i s'han de reconciliar amb aquest candidat abans de la integració conjunta. No executar FTP, DDL, activació de flags ni merge sense autorització. Per a la comprovació original `ISSUE` i les seves 44 proves PHP locals acotades, veure el [dossier 16](16-issue-gift-immutable-original-2026-10-17.md).
