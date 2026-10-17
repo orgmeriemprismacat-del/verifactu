@@ -45,6 +45,26 @@ class mysqli_stmt
         $verifiedList = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::COURSES_SQL;
         $verifiedPayment = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::PAYABLE_SQL;
         $verifiedConfirmation = $hasVerifiedClass && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL;
+        if ($verifiedConfirmation && $this->sql === Uc106VerifiedCampusAccess::CONFIRMATION_SQL) {
+            $id = $this->params[0] ?? '';
+            $user = $this->params[1] ?? '';
+            $this->rows = array_values(array_filter(mysqli::$data,
+                static function (array $row) use ($id, $user): bool {
+                    if ((string) ($row['ID'] ?? '') !== $id
+                        || (string) ($row['USUARI'] ?? '') !== $user
+                        || !in_array((string) ($row['INSC CURS'] ?? ''), ['0','1'], true)) {
+                        return false;
+                    }
+                    foreach (mysqli::$data as $other) {
+                        if ((string) ($other['IDPAG'] ?? '') === (string) ($row['IDPAG'] ?? '')
+                            && (string) ($other['ID'] ?? '') !== $id) return false;
+                    }
+                    return true;
+                }));
+            $this->rows = array_slice($this->rows, 0, 2);
+            $this->num_rows = count($this->rows);
+            return true;
+        }
         if ($verifiedList || $verifiedPayment || $verifiedConfirmation) {
             $origin = $this->params[$verifiedList ? 0 : 1] ?? '';
             $userId = $this->params[$verifiedList ? 1 : 2] ?? '';
@@ -149,7 +169,8 @@ class mysqli_stmt
         if ($this->sql === ExistingCoursePaymentAccess::COURSES_SQL || $verifiedList) {
             $columns[] = 'IDPAG_UNIQUE';
         }
-        if ($verifiedList || $verifiedPayment || $verifiedConfirmation) {
+        if (($verifiedList || $verifiedPayment || $verifiedConfirmation)
+            && $this->sql !== Uc106VerifiedCampusAccess::CONFIRMATION_SQL) {
             $columns = array_merge($columns, [
                 '_MOODLE_ORIGIN', '_MOODLE_USER_ID',
                 '_WEB_OWNER_SNAPSHOT', '_IDPAG_SNAPSHOT'
