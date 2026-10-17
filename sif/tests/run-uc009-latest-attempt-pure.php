@@ -57,7 +57,8 @@ $case('missing latest UUID', false, $selected, array_replace($latest, ['UUID_ATT
 final class Uc009LatestAttemptFakeStatement extends PDOStatement
 {
     public ?array $bound = null;
-    public function __construct(private mixed $row) {}
+    private int $fetchCount = 0;
+    public function __construct(private mixed $row, private mixed $runnerUp = false) {}
     public function execute(?array $params = null): bool
     {
         $this->bound = $params;
@@ -68,7 +69,8 @@ final class Uc009LatestAttemptFakeStatement extends PDOStatement
         int $cursorOrientation = PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
-        return $this->row ?? false;
+        ++$this->fetchCount;
+        return ($this->fetchCount === 1 ? $this->row : $this->runnerUp) ?? false;
     }
 }
 
@@ -76,14 +78,14 @@ final class Uc009LatestAttemptFakePdo extends PDO
 {
     public string $sql = '';
     public ?Uc009LatestAttemptFakeStatement $stmt = null;
-    public function __construct(private mixed $row, private bool $failSql = false) {}
+    public function __construct(private mixed $row, private bool $failSql = false, private mixed $runnerUp = false) {}
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         $this->sql = $query;
         if ($this->failSql) {
             throw new PDOException('SYNTHETIC_AEAT_DB_FAILURE');
         }
-        $this->stmt = new Uc009LatestAttemptFakeStatement($this->row);
+        $this->stmt = new Uc009LatestAttemptFakeStatement($this->row, $this->runnerUp);
         return $this->stmt;
     }
 }
@@ -131,5 +133,24 @@ $dbCase('PDO query error propagates unchanged, not recast as fiscal conflict', P
         new Uc009LatestAttemptFakePdo(false, true), 51, $selected
     ));
 
+$dbCase('distinct lower-number runner-up is permitted', null,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertUnambiguousMaximum(
+        $latest, ['ID' => 14, 'ATTEMPT_NO' => 1]
+    ));
+$dbCase('pure tie at maximum number is rejected', SifException::class,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertUnambiguousMaximum(
+        $latest, ['ID' => 14, 'ATTEMPT_NO' => 2]
+    ));
+$dbCase('real locking query blocks even selected newest row if runner-up ties', SifException::class,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertLatest(
+        new Uc009LatestAttemptFakePdo($latest, false, ['ID' => 14, 'ATTEMPT_NO' => 2]),
+        51, $selected
+    ));
+$dbCase('real locking query accepts distinct lower-number runner-up', null,
+    static fn (): mixed => AeatLatestSubmissionAttemptGuard::assertLatest(
+        new Uc009LatestAttemptFakePdo($latest, false, ['ID' => 14, 'ATTEMPT_NO' => 1]),
+        51, $selected
+    ));
+
 echo "UC-009 latest attempt pure: {$passed} passed, {$failed} failed\n";
-exit($failed === 0 && $passed === 16 ? 0 : 1);
+exit($failed === 0 && $passed === 20 ? 0 : 1);
