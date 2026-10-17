@@ -235,6 +235,16 @@ final class CoursePaymentCommercialStager
         if (!$db->inTransaction()) {
             throw SifException::conflict('Course commercial intent linkage requires a transaction');
         }
+        $operation = $this->operations->findByUuid($db, $uuidOperation, true);
+        if ($operation === null
+            || (string) ($operation['SOURCE_TYPE'] ?? '') !== 'CURS_PAYMENT'
+            || !in_array((string) ($operation['STATUS'] ?? ''), [
+                'READY_FOR_PAYMENT', 'INTENT_CREATED',
+            ], true)
+            || trim((string) ($operation['UUID_FACTURA'] ?? '')) !== ''
+        ) {
+            throw SifException::conflict('Course intent cannot link to an ineligible commercial operation');
+        }
         $this->operations->linkIntent($db, $uuidOperation, $uuidIntent);
         $this->operations->updateStatus($db, $uuidOperation, 'INTENT_CREATED');
     }
