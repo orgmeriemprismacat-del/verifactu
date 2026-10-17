@@ -61,6 +61,10 @@ Tots s'allotgen a [UML UC-020d postmerge](uc-020d-uml-integrat-main-2026-10-17.m
 
 ## 4. Criteris d'acceptació i proves
 
+**Revisió estàtica executada en aquest tall:** **22/22 comprovacions PASS** sobre blobs GitHub reconsultats: 13 blocs de diagrames (1 PlantUML + 12 Mermaid), 4 activitats/flowcharts, 5 seqüències, classes/estats/ER, equilibri de `alt/opt/end`, links índex-fitxa-UML, GET/POST contrastats amb PHP i JS, ordre del mutex UC107 abans de PriceGuard, MEETING sense CAS, bloqueig condicional PAY, règim de perspectives i SUPERADA PER de l'històric. **Això no és execució del test Node sobre el checkout complet ni render Mermaid/PlantUML.**
+
+
+
 | Contracte verificable | Font | Estat en aquesta revisió |
 | --- | --- | --- |
 | HTTP personal POST i trobades GET | PHP endpoints, JS i UML | Revisió estàtica, comprovar en test Node |
