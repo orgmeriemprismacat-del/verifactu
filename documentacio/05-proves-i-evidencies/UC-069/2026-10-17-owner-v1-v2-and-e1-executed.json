@@ -19,7 +19,10 @@
     "intranet/tests/test-uc069-signed-client-v2-no-db.php": "6188ece5434db95853138e5707614c4b5049fb96",
     "sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php": "5d64e8c97ecc2e74309447557b436ad0ae4496a2",
     "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
-    "sif/tests/run-uc069-explicit-e1-no-db.php": "48274f2c6abc642118076d6a37277b8b5a094a92"
+    "sif/tests/run-uc069-explicit-e1-no-db.php": "48274f2c6abc642118076d6a37277b8b5a094a92",
+    "intranet/tests/test-uc069-v2-input-no-db.php": "108f4d0e68063d5e8e14c654b3c20be5535ed5b2",
+    "intranet/SifUc004SessionContext.php": "a11664e2af4f69dcdc96d7d862468b40e1bb25cf",
+    "intranet/tests/test-uc069-session-principal-no-db.php": "b461b7fd42ae6cd4f23a1ca3a102c4ed7ff9f214"
   },
   "executed": [
     {
@@ -42,23 +45,40 @@
       "failed": 0,
       "exit_code": 0,
       "notes": "Exact production builder and SifException; no-DB synthetic invoice preview, 8 old invalid E1 cases used to pass erroneously"
+    },
+    {
+      "command": "php -n intranet/tests/test-uc069-v2-input-no-db.php",
+      "passed": 48,
+      "failed": 0,
+      "exit_code": 0,
+      "notes": "Exact production INTRANET request validator and exact versioned runner; no HTTP, DB, sessions or HMAC."
+    },
+    {
+      "command": "php -n intranet/tests/test-uc069-session-principal-no-db.php",
+      "passed": 14,
+      "failed": 0,
+      "exit_code": 0,
+      "notes": "Exact production typed session decoder and exact versioned runner with fake legacy User/Intranet/Text/Date models; no live authentication."
     }
   ],
   "total": {
-    "passed": 36,
+    "passed": 98,
     "failed": 0
   },
-  "byte_integrity": "git hash-object matched all actual source and runner SHA from GitHub branch at time of test",
+  "byte_integrity": "git hash-object matched exact production classes and all five runners against the current GitHub candidate; fake clients/models only where the official runners declare them",
   "lint": {
     "scopes": [
       "SifUc004IssueRequestValidator",
       "SifUc004IssueCommand",
-      "V1 test runner",
-      "V2 test runner",
+      "V1 runner",
+      "V2 runner",
       "InvoiceBeforePaymentPayloadBuilder",
-      "E1 test runner"
+      "E1 runner",
+      "typed-input runner",
+      "SifUc004SessionContext",
+      "session-principal runner"
     ],
-    "passed": 6,
+    "passed": 9,
     "failed": 0
   },
   "historical_issue": {
@@ -67,7 +87,7 @@
     "kind": "SUPERADA_PER_NEW_OWNER_CODE"
   },
   "limits": [
-    "No full GitHub checkout or remote Actions PASS",
+    "Five official PHP no-DB suites run locally with exact source blobs; not full GitHub checkout or entire workflow",
     "V1/V2 clients are transport doubles; no real HMAC/HTTP/TLS",
     "No SQL transactions, AEAT, PDF/QR or Redsys",
     "No merge, deployments, migrations or flag activation"
