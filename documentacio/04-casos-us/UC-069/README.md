@@ -1,12 +1,12 @@
 # UC-069 — Confirmació fiscal explícita i immutable
 
-> **REFERÈNCIA D'INTEGRACIÓ (18/10/2026):** la [PR #1125](https://github.com/orgmeriemprismacat-del/verifactu/pull/1125) és l'única candidata de codi. **L'estat de fusió a `main` s'ha de consultar a la PR**, no inferir-lo de la fotografia premerge del 17/10 que es conserva més avall. Si la PR consta fusionada, això acredita la incorporació del codi al repositori però **NO** la verificació, el paquet PAY ni el desplegament. Els sis 503 INTRANET, el 503 SIF i el 410 llegat s'han de preservar. La verificació i el manifest incomplet de sis PHP segueixen oberts a [l'issue #1134](https://github.com/orgmeriemprismacat-del/verifactu/issues/1134) i al propietari del manifest #976. Proves natives i d'entorn ajornades a petició expressa de la responsable; cap activació ni migració.
+> **ESTAT CANÒNIC POSTMERGE (18/10/2026):** la UC-069 té el **CODI I LA DOCUMENTACIÓ INTEGRATS A `main`** per la [PR #1125](https://github.com/orgmeriemprismacat-del/verifactu/pull/1125), commit de fusió [`569ab4a566a066a446ffef265636c451f74da4ee`](https://github.com/orgmeriemprismacat-del/verifactu/commit/569ab4a566a066a446ffef265636c451f74da4ee). S'han verificat en fonts de `main` els sis bloquejos **HTTP 503 d'INTRANET**, el **503 del receptor SIF** i el **410 llegat**. **NO equival a verificació funcional, paquet PAY complet, desplegament o autorització fiscal.** Les suites natives i les proves d'entorn estan **NO EXECUTADES / ajornades** fins que es reprenguin; l'[issue #1134](https://github.com/orgmeriemprismacat-del/verifactu/issues/1134) és l'únic seguiment actiu. Falten sis fitxers al manifest PAY, propietat del front #976; IDOtro continua OFF.
 
-> **TANCAMENT PROVISIONAL DE LA FASE D'IMPLEMENTACIÓ (18/10/2026):** el codi propi revisat de la UC-069 queda **CONSOLIDAT EN BRANCA** (#1125) i el front de desenvolupament es **PAUSA PER ARA**, sense afirmar que estigui fusionat, verificat o desplegat. El seguiment **actiu** de proves pendents i de la represa després de pujar el codi és [l'issue #1134](https://github.com/orgmeriemprismacat-del/verifactu/issues/1134). La llista documental del 18/10 és només antecedent traçable; no s'han de portar dues checklists operatives en paral·lel. La PR #1125 ha de continuar oberta fins a la integració expressament autoritzada. **NO-GO d'activació.**
+> **FASE D'IMPLEMENTACIÓ CONSOLIDADA (18/10/2026):** la PR #1125 ja està **FUSIONADA A `main`** i el desenvolupament propi de la UC-069 es dona per tancat provisionalment, **sense** afirmar que el circuit sigui operatiu, verificat o desplegat. El seguiment **actiu** de verificacions i dependències és [l'issue #1134](https://github.com/orgmeriemprismacat-del/verifactu/issues/1134); la checklist documental del 18/10 es conserva com a antecedent, sense duplicar tasques. **NO-GO d'activació.**
 
 > **VERIFICACIONS AJORNADES FINS A PUJAR EL CODI (18/10/2026):** a petició expressa de la responsable, les suites natives pendents i les proves d'entorn es registren com a **NO EXECUTADES / PENDENTS POSTPUJADA**, no com a errors de la UC. La pujada no elimina els 503 ni autoritza activació. [Checklist de represa i evidència exigida](../../05-proves-i-evidencies/UC-069/2026-10-18-verificacions-ajornades-postpujada.md). L'execució offline continua tècnicament possible sobre un checkout complet, però queda ajornada operativament.
 
-> **VIGÈNCIA D'AQUEST ÍNDEX (17/10/2026):** candidata unificada `integration/uc069-unified-on-main-20261017` sobre `main@2257d198e81bf408697a80a2d7fa8530ca269153`. El **codi de la UC-069 és una CANDIDATA**, encara **NO fusionada, NO desplegada i NO-GO d'activació**. El `main` pot avançar en paral·lel; revalidar-ne HEAD i dependències abans de qualsevol merge.
+> **FOTOGRAFIA HISTÒRICA PREMERGE (17/10/2026, SUPERADA PER #1125):** la candidata `integration/uc069-unified-on-main-20261017` es va construir sobre `main@2257d198e81bf408697a80a2d7fa8530ca269153`. En aquell tall el codi encara no estava fusionat. **Aquesta situació d'integració està SUPERADA PER la fusió #1125**, però no queden superats els bloquejos d'activació ni les proves pendents.
 
 ## Regla acordada i font d'autoritat
 
@@ -16,7 +16,7 @@ Els termes internacionals (IDOtro, tipus 07, NIF censal i criteris fiscals per p
 
 ## Successor tècnic i procedència
 
-- [Unificació i matriu exacta main / #944 / #1067 / #1073 / #1083](25-consolidacio-unica-2026-10-17.md) (**font tècnica actual d'aquesta branca**).
+- [Unificació i matriu exacta main / #944 / #1067 / #1073 / #1083](25-consolidacio-unica-2026-10-17.md) (**font tècnica de la candidata, ara integrada a `main`; conservar els SHA com a històric**).
 - [Revalidació del dispatcher legacy i correcció de prova del runner](27-revalidacio-dispatcher-i-runner-2026-10-17.md): el validador estàtic de #1125 consulta el runner real, verifica els guards d'entrada i no confon `Intranet.php` amb una ruta general publicada. Execució completa del checkout i validació d'entorn pendents.
 - Històric íntegre de la [README original de #944](README-historic-944-2026-10-17.md): **SUPERADA PARCIALMENT** en l'estat de les PR i el tall de main, NO en decisions, errors reproduïts ni evidències de proves passades.
 - Documentació de #944 (dossiers 00–19), #1067 (15,17,18,20–24), #1073 (19–20), #1083 (23–24), #1069 (19 UI) i #1072 (17 HTTP) recuperada com a **fotografies històriques traçables per SHA**. Consultar sempre el dossier 25 abans de reutilitzar estat i nombres de proves.
@@ -34,10 +34,11 @@ Per dades/entorns: DDL existent a main `sif/database/migrations/2026_09_15_00000
 | Dimensió | Situació |
 | --- | --- |
 | DECISIÓ FUNCIONAL | ACORDADA a main |
-| CODI UC004-V2 / INTRANET / SIF / evidència | RECONCILIAT EN BRANCA, **NO a main** |
-| TESTS VERSIONATS | Integrats al candidat; consultable el registre de proves executades en el dossier 25 |
+| CODI UC004-V2 / INTRANET / SIF / evidència | **INTEGRAT A `main` per #1125**, encara desactivat amb 7×503 |
+| TESTS VERSIONATS | **Integrats a `main`**; inspecció estàtica focal documentada, suite nativa completa **NO EXECUTADA / AJORNADA** (#1134) |
 | MYSQL / HTTP / E2E / AEAT / SMTP / Redsys / hosting | **NO VERIFICAT** per aquesta integració |
-| MERGE / DDL / FTP / FLAGS / DEPLOY | **NO EXECUTAT** |
+| MERGE #1125 | **EXECUTAT** (commit `569ab4a566a066a446ffef265636c451f74da4ee`) |
+| DDL / FTP / FLAGS / DEPLOY | **NO EXECUTAT** |
 | UC-069 GLOBAL | **PARCIAL / NO-GO** |
 
 No modificar `original/` ni `codi-drive/`, ni restaurar escriptures fiscals històriques. Els diagramas i fitxes anteriors no acrediten per si mateixos l'estat productiu.
