@@ -23,6 +23,7 @@ use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
+use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -183,6 +184,9 @@ try {
     ))->run(
         $auditContext,
         static function (\PDO $txDb) use ($service, $payload, $funds, $installmentFunds): array {
+            // The authenticated endpoint must re-check fiscal ownership from
+            // locked SIF rows; flow_variant/browser data alone is not authority.
+            (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($txDb, $payload);
             if (array_key_exists('derive_enrollment_order', $payload) && !is_bool($payload['derive_enrollment_order'])) {
                 throw SifException::validation('Invalid ordered enrollment attribution selector');
             }
