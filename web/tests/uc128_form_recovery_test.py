@@ -380,7 +380,40 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
               and not absent_form.get('billing_confirmation_nonce'),
               'course: denied status without approved WEB offer fails closed')
 
-    print(f'UC128 PHP template recovery: {assertions}/226 PASS (DB/readers doubled; no HTTP)')
+            # PAY's four exact PHP templates must agree with SIF on Unicode
+            # codepoint-length boundaries and keep invalid data editable.
+            for field, text, valid_size in [
+                ('province', 'À' * 100, True),
+                ('province', 'À' * 101, False),
+                ('name', 'À' * 150, True),
+                ('name', 'À' * 151, False),
+                ('name', 'À', False),
+                ('name', 'Àè', True),
+            ]:
+                unicode_start, unicode_fields = render(variant)
+                unicode_post = dict(unicode_fields,
+                                    billing_name='Empresa fiscal',
+                                    billing_nif='B12345678',
+                                    billing_address="Carrer d'Exemple 10",
+                                    billing_cp='08001',
+                                    billing_city='Barcelona',
+                                    billing_province='Barcelona',
+                                    billing_country='ES',
+                                    billing_email='fiscal@example.invalid')
+                unicode_post['billing_' + field] = text
+                checked, checked_fields = render(
+                    variant, unicode_post, unicode_start['session'])
+                if valid_size:
+                    check(checked['status'] == 200
+                          and len(checked_fields.get(nonce_field, '')) == 64,
+                          f'{variant}: Unicode {field} length is counted in characters')
+                else:
+                    check(checked['status'] == 422
+                          and not checked_fields.get(nonce_field)
+                          and checked_fields.get('billing_' + field) == text,
+                          f'{variant}: invalid Unicode {field} length is editable, no nonce')
+
+    print(f'UC128 PHP template recovery: {assertions}/250 PASS (DB/readers doubled; no HTTP)')
 
 
 if __name__ == '__main__':
