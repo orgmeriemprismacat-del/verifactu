@@ -137,3 +137,42 @@ Main ha avançat mentre aquest front treballava: **`66495067d3dc8b65868de3b5e1a0
 **Canvis integrats per altres fronts confirmats:** la PR #1076 / UC-019 consta a main; UC-107/106 també han avançat. Les 11 dependències no són funcionalitat absent a main; només **absents a la branca antiga #1052**, que no es pot tractar com a paquet desplegable autònom. #978 continua sense merge; consultar el seu HEAD abans de transportar la prova de dues components.
 
 **No s'ha fet merge, rebase, force, FTP, DDL ni activacions**. Les proves de checkout MySQL, pagaments, factures i LIVE continuen diferides, no qualificades.
+
+
+## Re-auditoria de codi i packaging · 17/10/2026, tall `main@e61fb18b`
+
+**SUPERADA PARCIALMENT tota afirmació precedent «ACUM amb descompte temporal encara no cablejat»**: ara existeix una implementació *candidata* a la branca #1052. **No es considera integrada a main, validada a hosting ni desplegada.** Main revisat `e61fb18b00840cf59219fb6d20077e73304e186c`, #1052 en DRAFT i no mergeable en la darrera consulta; #978 segueix propietària de la prova temporal i el seu guard fiscal. La decisió funcional original `DEC-UC020C-2026-10-17-02.md`, blob `e4f8d67a837febb5a8ec2193986eb5d3e5b61a20`, s'ha indexat **additivament** al registre de decisions de la #1052, sense substituir el registre de main ni atribuir l'acord a cap agent.
+
+### Traça concreta ara implementada EN BRANCA
+
+- **UI/preview:** `PersonalPromotionPreview.php` consulta `ACUM` sense mostrar el DNI; un codi acumulable només es mostra quan tres flags WEB explícits valen 1. `mostrarInscripcions.min.js` obté la tarifa temporal de `calcularPreu.php`, rebutja TIPUS15/USOC/AP com a stack, invalida respostes AJAX tardanes i calcula 100→80→72 en cèntims. La UI només previsualitza: ni titularitat ni preu de POST constitueixen autorització.
+- **Pre-IDPAG:** `CourseRegistrationPriceGuard.php` verifica preu original, tipus temporal, `CourseTemporalPromotionEnrollment::selectedProof`, preflight de taules InnoDB i snapshot i regla de la fila `promocions` via `CourseTemporalStackedCheckoutPlan::quote`. Denega flags OFF, modalitats incompatibles, zero net i el canvi d'import sense reconfirmació.
+- **Dins UC107:** `web/ajax/enviarInscripcio.php` torna a verificar la prova temporal amb `FOR UPDATE`, vincle curs→tarifa i fila personal del codi sota lock, full fingerprint inclòs `ACUM`, i fa `UPDATE USED=1 ... AND ACUM=?`. En la mateixa transacció que `inscripcions`, `CourseTemporalStackedSnapshotEnrollment::insertPair` congela dues files comercials immutables; qualsevol fallada surt al rollback general. No hi ha `USED=0` automàtic després d'un Redsys KO i no s'interpreta matrícula impagada com a dret de cobrament.
+- **PAY/SIF:** `LegacyCourseSnapshotRepository` llegeix dos snapshots WEB per `ID_INSC` únic i valida IDPAG, regla temporal, hash de quote i composite. `TemporalCourseInvoiceSnapshotGuard` exigeix dues components ordenades, cèntims exactes, import total, percentatges/identitats coherents, flag SIF propi, fraccions amb `contract_total/paid_before` i denega un origen fiscal «blanquejat» per reetiquetatge de `TIPUS_DESC`/origen. Builder i splitter conserven línies negatives independents, no una factura neta sense justificació.
+- **Matís important:** `ACUM=0` només conserva la via de codi no acumulat/sobre tarifa original. Substitució d'un temporal anterior que pugés la quota visual de 80→90 requereix reconfirmació expressa i no entra per cap bypass de `TIPUS_DESC` immutable. Històrics `#`, duplicats, alliberament USED, TYPE15 i visibilitat fiscal del codi segueixen sense ampliar-se implícitament.
+
+### Verificació real del paquet, distinta del gate estructural
+
+La primera revisió del manifest de 1.702 entrades semblava `code_ready=true`, però la inspecció de **tot l'arbre GitHub recursiu**, sense truncament, al HEAD `e15f8561c6938ab96fc6f31cd254ed002cef14dc` va trobar **10 fonts absents** (9 SIF i 1 WEB) que un deploy incomplet hauria omès silenciosament:
+
+`sif/scripts/process-usoc-secretary-notifications.php`; vuit serveis SIF `UsocSecretaryDenialOffer`, `UsocSecretaryLegacyWriter`, `UsocSecretaryNoticeDeliverySource`, `UsocSecretaryNotificationPlan`, `UsocSecretaryNotificationService`, `UsocSecretaryPaymentAccessService`, `UsocSecretaryValidationService`, `RedsysGenericIntentSourceGuard`; i `web/inc/Uc106VerifiedCampusAccess.php`.
+
+Tots deu han estat **promocionats sense modificació, amb els blobs exactes de main**, per conservar dependències aprovades de propietaris aliens. Relectura després dels commits al HEAD `32a2204c7d98fedbf267bbe4f4f64e2613093055`: git tree `truncated=false`, **915/915 SIF, 124/124 WEB, 663/663 WEB-runtime**, sense entrades repetides, ni absents. Això valida **existència i referència de packaging**, no binaris/versions instal·lades o funcionament de dependències entre elles.
+
+Per evitar un fals positiu futur, `web/tests/uc020d_stacked_integration_release_gate.cjs` valida ara **tots** els path del manifest, impedeix `../`, duplicats i fonts inexistents amb `RELEASE_MANIFEST_SOURCE_ABSENT`; `uc020d_stacked_integration_release_gate_test.cjs` **20/20 proves negatives/positives PASS** en V8 sobre els blobs versionats i amb `fs/assert` simulats. `.github/workflows/uc020d-forwardport-pure.yml` usa ara `--require-integrated`. Execució del gate `inspect` contra **un git tree real i fonts exactes** del commit `6eae606de2b6b0b10c02f62aff7818e616fb9f43`: `code_ready=true`, zero `missing_sources`, zero `blockers`, **`environment_verified=false` / `flags_activated=false`**.
+
+### Proves PHP realment executades, i què demostren
+
+En un subconjunt PHP 8.4.24 **reconstruït localment des de contingut GitHub i comparat byte a byte amb `git hash-object`**, no en el checkout sencer ni amb connexió MySQL:
+
+| Suite exacta | Blob GitHub del test | PASS natius | Àmbit |
+|---|---|---:|---|
+| `web/tests/uc020d_personal_acum_preview_pure_test.php` | `15e4fd135b347b049df52b21f0d950acd08e902f` | **16/16** | privadesa i flags del preview, helper `043e22889f13969b5a4af78f8789686bf892b43e` |
+| `web/tests/uc020c_sequential_quote_offline_test.php` | `030a10e1f75d6be1e3bb9bcb72f79c6c14768f00` | **4.255/4.255** | cèntims exactes, percentatges, ACUM0/1, imports fixos i propietats; helper `f6741feec6675bfd846b310fa14b742205ae68d6` |
+| `sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php` | `a08f58d7562e3f98fe35e11a58f89d5979092831` | **47/47** | guard real, dues components i fraccions, flags, alteració de dades, SifException `666b776e462322f5112b52908a178e9a026cc979`, guard `ae20fe6b2472affa0a823ba5fca2032e2852843b` |
+
+**TOTAL 4.318 assercions PHP natives PASS**, i 6 lints PHP -n PASS. Són proves **pures i de guard de dades sintètiques**; no s'executa `CourseRegistrationPriceGuard::validate` contra MYSQL real, ni el POST HTTP, lock de dues sessions, SMTP real, callback Redsys, ledger, fraccions fiscals d'una factura real, AEAT, PDF, triggers, ni `php web/tests/run-uc020d-pure.php` en un checkout complet. Distingir-les de `20/20 PASS V8` estructurals i dels tests E2E diferits. GitHub Actions sovint informa `failure` amb `steps=[]` i **no equival a proves PHP fallides o superades**.
+
+### Bloquejos que sí que persisteixen
+
+**NO-GO operatiu** fins a: adaptar la PR #1052 divergent sobre un **main actualitzat**, reconciliar el registre de decisions complet (no sobreescriure'ns), executar `php -l` de les peces PHP de checkout, suites offline íntegres i proves MySQL8/DLL, transaccions i dues sessions, browser/HTTP/CSRF, logs SMTP test, Redsys sandbox i pas PAY/SIF/AEAT fiscal verificat, auditar DDL triggers i permisos d'immobilitat. L'ACUM0 substitutiu sobre oferta temporal i TIPUS15 tenen encara condicions funcionals addicionals. Tots els flags WEB i SIF continuen per defecte **OFF**. **No merge, FTP, migració, cobraments o factures reals.**
