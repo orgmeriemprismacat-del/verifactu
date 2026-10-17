@@ -15,6 +15,9 @@ for (const statement of statements) {
         'no mutation/DDL or session writes');
 }
 assert.match(source, /information_schema\.TABLES/);
+assert.match(source, /'idpag_sequence'/);
+assert.match(source, /'uc107_confirmation_reissue_audit'/);
+assert.match(source, /'uc106_campus_enrollment_binding'/);
 assert.match(source, /COMMITTED_WITHOUT_MATCHING_WEB_ROW/);
 assert.match(source, /REPEATED_COMMITTED_ENROLLMENT_GROUPS/);
 assert.match(source, /BATCH_COMMITTED_WITH_MEMBER_BEARER/);

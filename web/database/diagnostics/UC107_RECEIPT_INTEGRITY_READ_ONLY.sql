@@ -14,7 +14,10 @@ WHERE TABLE_SCHEMA = DATABASE()
   AND TABLE_NAME IN (
     'inscripcions',
     'uc107_enrollment_receipt',
-    'course_enrollment_attempt_journal'
+    'course_enrollment_attempt_journal',
+    'idpag_sequence',
+    'uc107_confirmation_reissue_audit',
+    'uc106_campus_enrollment_binding'
   )
 ORDER BY TABLE_NAME;
 

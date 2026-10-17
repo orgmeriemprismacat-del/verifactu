@@ -978,3 +978,14 @@ La comprovació de la seqüència inicialitzada no substitueix
 la validació que el comptador no sigui inferior als màxims
 històrics: això continua sent del preflight de l'allocator
 (UC-014) i de la migració autoritzada.
+
+### Diagnòstic de metadades coherent amb l'allocator
+
+El `SELECT 01` del diagnòstic agregat UC107 ara inclou
+`idpag_sequence` (imprescindible per reservar IDPAG),
+`uc107_confirmation_reissue_audit` i
+`uc106_campus_enrollment_binding` (dependències V2).
+El resultat continua limitat als noms i motors de taula,
+sense cap registre d'alumnes, IDPAG ni bearer. Continua
+havent-hi **11 consultes SELECT**, preparades però no
+executades, i no substitueixen el preflight CLI d'InnoDB.
