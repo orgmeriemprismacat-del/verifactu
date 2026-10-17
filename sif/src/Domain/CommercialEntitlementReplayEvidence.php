@@ -17,7 +17,8 @@ final class CommercialEntitlementReplayEvidence
     {
         self::assertMatchingIdentity($entitlement, $event, 'RESERVED', 'RESERVE', $causationId);
 
-        if (!in_array(strtoupper((string) ($event['FROM_STATUS'] ?? '')), ['ISSUED', 'ACTIVE'], true)
+        if (trim((string) ($entitlement['RESERVED_AT'] ?? '')) === ''
+            || !in_array(strtoupper((string) ($event['FROM_STATUS'] ?? '')), ['ISSUED', 'ACTIVE'], true)
             || ($event['UUID_OPERATION'] ?? null) !== null
         ) {
             throw SifException::conflict('Gift reservation replay event does not match state');
