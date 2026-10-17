@@ -70,13 +70,11 @@ final class CourseRegistrationPromotionGuard
             || $uniqueClaim === '') {
             throw new RuntimeException('COURSE_STACKED_COMBINATION_NOT_APPROVED');
         }
-        // descomptes.TIPUS=15 is a category with unresolved precedence
-        // against documentary benefits, NOT a 15% promotional entitlement.
-        // Until that owner decision exists, never consume a UNIQUE coupon
-        // or freeze a mixed price based on this unqualified selection.
-        if ($temporalType === 15) {
-            throw new RuntimeException('COURSE_STACKED_TYPE15_PRECEDENCE_PENDING');
-        }
+        // TYPE15 follows the original WEB selector: it is available only
+        // when none of the documentary benefit flags is selected. The
+        // authoritative PriceGuard::assertEntitlement() checks those flags
+        // before this method; a validated TYPE15 remains a temporal offer.
+        // DEC-UC020C-2026-10-17-02 then applies ACUM=1 to its verified net.
         $claimed = trim(explode('|', $uniqueClaim, 2)[0]);
         if (preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $claimed) !== 1) {
             throw new RuntimeException('COURSE_PROMOTION_INVALID_CODE');
