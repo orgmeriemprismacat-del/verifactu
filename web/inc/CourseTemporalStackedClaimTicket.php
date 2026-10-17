@@ -33,6 +33,23 @@ final class CourseTemporalStackedClaimTicket
     ) {}
 
     /**
+     * Read-only schema/engine preflight, to be called by the UC107 owner
+     * BEFORE allocating IDPAG, sending SMTP or writing any enrollment.
+     * Only delegates to existing #978 readers; never supplies fallback tables.
+     */
+    public static function assertBeforeReservation(mysqli $db): void
+    {
+        if (!class_exists('CourseTemporalPromotionEnrollment', false)
+            || !class_exists('CourseTemporalStackedSnapshotEnrollment', false)
+            || !is_callable(['CourseTemporalPromotionEnrollment', 'assertAvailable'])
+            || !is_callable(['CourseTemporalStackedSnapshotEnrollment', 'assertAvailable'])) {
+            throw new RuntimeException('COURSE_STACKED_SNAPSHOT_PREFLIGHT_UNAVAILABLE');
+        }
+        CourseTemporalPromotionEnrollment::assertAvailable($db);
+        CourseTemporalStackedSnapshotEnrollment::assertAvailable($db);
+    }
+
+    /**
      * Validate the server-side offer and confirmed amount BEFORE the CAS.
      * The caller MUST have started the academic transaction; this method
      * does not begin/commit one and cannot prove the outer transaction scope.
