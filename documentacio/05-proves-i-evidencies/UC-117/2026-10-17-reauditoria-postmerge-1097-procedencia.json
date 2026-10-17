@@ -344,10 +344,14 @@
     "codi-drive/web-actual/ajax/enviarInscripcio.php": "8bbb14c764ca4e576ef5da61812e7a3775a5c970"
   },
   "validation": {
-    "remote_git_tree_and_manifest_set": "PASS",
-    "runtime_php_node_native_execution": "NO EXECUTAT en aquest lot, no hi ha checkout accessible al runtime local",
+    "remote_git_tree_and_manifest_set": "PASS: 1705/1705 manifest file paths exist, main order/meta retained, no duplication",
     "mysql_two_sessions_browser_smtp_redsys_fiscal_prep_prod": "NO EXECUTAT",
-    "github_actions_as_assert_evidence": "NO ACREDITAT"
+    "github_actions_as_assert_evidence": "NO ACREDITAT",
+    "php_personal_preview": "PASS 31/31 PHP 8.4.24 exact Git blobs: web/inc/PersonalPromotionPreview.php@9716be157fc9d48aef69172344ab796a247d53e0; web/tests/uc117_personal_promotion_preview_test.php@7eabbb394fde1e8817e8b66ba6dc54e832bc1fb8",
+    "php_endpoint_double": "PASS 13/13 PHP 8.4.24 subprocess with synthetic DB connector, original endpoint and test Git blobs verified with git hash-object; no HTTP/MySQL",
+    "node_manifest_fixture": "PASS 10/10 Node 22 --self-test, full source Git blob 9cc4567223f8bc1f458f3932d6012315ec02e71d; node --check PASS",
+    "native_lint": "PASS php -l 4 targeted files and node --check manifest gate",
+    "full_checkout_php_node_suites": "NO EXECUTAT: remote repository checkout inaccessible to local runtimes; selective tests above copied byte-exact"
   },
   "restrictions": "DRAFT, no merge, no DDL, no deploy, no FTP, no flags. Main #1097 already merged; competing #1115 retains outdated TYPE15 and ACUM0 behavior."
 }
