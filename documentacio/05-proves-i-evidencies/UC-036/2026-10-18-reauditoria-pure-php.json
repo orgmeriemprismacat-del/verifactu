@@ -1,0 +1,59 @@
+{
+  "uc": "UC-036",
+  "date": "2026-10-18",
+  "main_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "source_pr": 923,
+  "source_head_before": "f57e0258cd0561c76a97d839050dd877465fa3c2",
+  "mode": "offline exact Git blobs; not full checkout, no DB/network/secret",
+  "php": "8.4.24 CLI Linux",
+  "blobs": {
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "sif/tests/run-uc036-document-id-pure.php": "9b593b38a2f146ca382f9f67c8782bafaf218e32",
+    "sif/public/api/documents/download.php": "28ef88fc0ff648fad4cba81313bc8a8727fa869a"
+  },
+  "git_hash_object_match": true,
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc036-document-id-pure.php",
+      "pass": 27,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "command": "php -l four files listed in blobs",
+      "pass": 4,
+      "fail": 0,
+      "exit": 0
+    }
+  ],
+  "static_check": [
+    "main download.php still coerces document_id to int (blob 584c22ab6313b677feb7061a9becbbfc7903d2c7)",
+    "PR #923 download.php calls DocumentDownloadId::fromJson before InvoiceDocumentAccessService",
+    "main worker limits claim to PDF",
+    "DEC-UC078-FORMATS-2026-10-16-01 agreed on #928 but not integrated to main"
+  ],
+  "remote_ci": {
+    "head": "f57e0258cd0561c76a97d839050dd877465fa3c2",
+    "workflows_returned": 9,
+    "conclusions": [
+      "failure"
+    ],
+    "php_test_results_accredited": false,
+    "diagnosis": "A failed GitHub workflow is not evidence of a PHP test assertion failure."
+  },
+  "not_executed": [
+    "HTTP/HMAC/anti-replay/ACL",
+    "database and transaction runner",
+    "PDF final QR optical readback",
+    "real private storage and symlinks",
+    "SMTP/AEAT",
+    "hosting DEV/PRE/PROD",
+    "crash recovery #696 deliberately deferred"
+  ],
+  "limitations": "Pure runner validates ID only, not complete UC or production readiness. No merge/deploy/FTP/migration/flags.",
+  "sources": [
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/923",
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/928"
+  ]
+}
