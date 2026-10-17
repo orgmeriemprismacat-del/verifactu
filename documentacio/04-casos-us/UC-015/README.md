@@ -1,4 +1,51 @@
+> **Retorn PACK vs. resultat fiscal del worker (17/10/2026):** [conciliació de la projecció terminal i les assignacions SIF](26-retorn-pack-projeccio-fiscal-worker-2026-10-17.md). El lector read-only de #1006 només pot mostrar `CONFIRMED` quan els `fiscal_documents` i `invoice_allocations` persistits al resultat `PROCESSED` coincideixen amb el ledger, sense substituir el contracte dels rebuts històrics. Helper nou i regressions natives 39/39 PASS en subconjunt; suites combinades/MySQL/Redsys/E2E NO EXECUTADES. Quart path de release pendent del manifest propietari #976. **UC-015 PARCIAL / NO-GO.**
+
+> **Addenda UC-087 (17/10/2026):** [UC-087 guard Unicode/XML del pagador PACK](22-uc087-guard-xml-pagador-pack-2026-10-17.md). Implementat i documentat **només en la PR propietària**; les proves focalitzades no acrediten el circuit complet ni el desplegament. Sense merge, activació d'IDOtro ni proves d'entorn.
+
 # UC-015 — Comprar pack
+
+**17/10/2026 — Pagador declarat i consentiment fiscal congelats (UC015-FROZEN-PAYER-01):** el retorn read-only de PACK verifica també el pagador original i l'evidència SHA dels lots contra la confirmació immutable SIF, reutilitzant `SharedReceiptCheckoutPayerResolver::fromFrozenIntent()`. Una substitució coherent de tots els propietaris no pot mostrar `CONFIRMED`; un consentiment incomplet és `REVIEW`, i els rebuts històrics sense confirmació conserven el camí anterior. [Dossier i resultats](24-retorn-pack-pagador-declarat-congelat-2026-10-17.md): **264/264 PASS locals**, no MySQL/Redsys/E2E ni GO.
+
+**17/10/2026 — Coherència del pagador i propietari dels lots (UC015-RECEIPT-OWNER-SHAPE-01):** #1006 comprova `PAYER_TYPE/PAYER_REF`, `FUND_OWNER_TYPE/FUND_OWNER_REF`, `OWNERSHIP_BASIS/EVIDENCE_REF`, el pagador comú dels lots d'un mateix CHARGE i `UUID_MOVEMENT` no duplicat. `DIRECT` exigeix identitat de pagador/propietari; `THIRD_PARTY` i `ASSIGNMENT` exigeixen evidència. No confon el pagador amb el receptor fiscal. [Dossier i proves](23-retorn-pack-coherencia-pagador-propietari-2026-10-17.md): **247/247 PASS locals**, sense MySQL/Redsys/E2E real; release NO-GO.
+
+**17/10/2026 — Procedència dels lots del rebut (UC015-RECEIPT-FUND-PROVENANCE-01):** el retorn PACK comprova que cada lot financer pertanyi a l'operació congelada, al DS_ORDER Redsys, a una línia/matrícula única i a l'evidència immutable de propietat PACK. Anomalies o duplicacions amb cèntims quadrats -> `REVIEW`. [Codi, regressions i límits](21-retorn-pack-procedencia-lots-fons-2026-10-17.md). **222/222 comprovacions locals PASS** en cinc runners exactes sense MySQL/Redsys real; UC global NO-GO.
+
+**17/10/2026 — Identitat econòmica del CHARGE PACK:** el retorn PAY–SIF comprova `METODE=REDSYS`, `SOURCE_CHANNEL=REDSYS` i `PROVIDER_REF=DS_ORDER` abans d'exposar `CONFIRMED`, igual que el liquidador compartit. Regressions negatives per origen absent o aliè; cinc runners locals **204/204 PASS** sobre blobs exactes, sense MySQL/Redsys real. [Dossier, proves i límits](20-retorn-pack-contracte-origen-redsys-2026-10-17.md). No és un GO de release ni merge.
+
+**17/10/2026 — Custòdia Redsys signada (UC015-SIGNED-CUSTODY-01):** el retorn PACK consulta el registre compartit `redsys_signed_callback_evidence`, només amb SELECT; discrepàncies, múltiples registres o `REVIEW_REQUIRED` impedeixen mostrar falsos `CONFIRMED` i donen `REVIEW`. [Dossier i regressions](19-retorn-pack-custodia-signada-2026-10-17.md). **191/191 comprovacions locals PASS** en cinc runners sense BD, no és E2E.
+
+**17/10/2026 — Retorn PACK sense callback (UC015-PENDING-UTC-01):** el lector no torna `PENDING` per un intent `PROCESSING/PROCESSED` sense notificació, ni per una data UTC explícita impossible o caducada; qualsevol incoherència retorna `REVIEW`. [Auditoria, fitxers i proves](18-retorn-pack-intent-pending-utc-2026-10-17.md). Proves locals exactes en subconjunt sense BD: **180/180 comprovacions PASS** entre cinc runners; CI, MySQL/Redsys/E2E/hosting continuen NO EXECUTATS.
+
+**17/10/2026 — Rebut PACK i matrícules congelades:** #1006 ara verifica que els lots pagats pertanyin a les inscripcions del snapshot SIF del mateix IDPAG/PACK; un lot extern ja no pot mostrar CONFIRMED. Regressió anterior reproduïda i **166/166 comprovacions locals sintètiques PASS** sobre runners exactes (no MySQL/Redsys). [Dossier i evidència](16-retorn-pack-readonly-sif-2026-10-16.md). Cap GO ni merge.
+
+**17/10/2026 — Correcció de cursa del retorn PACK (#1006):** les respostes antigues d'una consulta PAY no poden sobreescriure el darrer estat SIF després d'una reconsulta o bfcache; regressió contra el codi anterior FAIL esperat i **30/30 PASS** al JavaScript corregit amb Node. [Detall i evidència](16-retorn-pack-readonly-sif-2026-10-16.md). Codi encara en PR DRAFT, sense GO d'entorn.
+
+**Proves incrementals 17/10/2026:** 146/146 comprovacions PASS als cinc runners originals no-DB/Node sobre blobs Git exactes en un subconjunt aïllat (72 política, 25 servei, 18 browser, 15 release, 16 parser). [Evidència i límits](16-retorn-pack-readonly-sif-2026-10-16.md). No són MySQL/Redsys/E2E; CI sense runner (`steps=[]`) i UC global NO-GO.
+
+**17/10/2026 · Fix de retorn PACK contra saldo contradictori:** #1006, commit `f3c9d9380337`. El lector PAY–SIF ara comprova `payment_transaction` per `DS_ORDER` fins i tot davant ERROR, cancel·lació o callback encara absent; la presència d'un moviment sense worker `PROCESSED` impedeix mostrar REJECTED/CANCELLED/PENDING i passa a REVIEW. [Dossier i proves](16-retorn-pack-readonly-sif-2026-10-16.md). Proves locals aïllades PASS 25+17 i lint 2; suites completes/MySQL/banc pendents. No és GO ni merge.
+
+## Tall UC-015 — 17/10/2026 · PR #1006 DRAFT, sense merge
+
+[Retorn PACK read-only, guard d'assignacions, matriu de fonts i límits de proves](16-retorn-pack-readonly-sif-2026-10-16.md) · [Evidència de proves natives dirigides](../../05-proves-i-evidencies/UC-015/2026-10-17-pack-allocation-type-guard-native.json).
+La candidata #1006 reuneix les antigues #1003/#868 i la nova correcció `INVOICE_PAYMENT`, però no és main ni un entorn. `main@40a7c5cf` i el manifest del front #976 continuen sense els tres components SIF del nou endpoint PACK. NO-GO: executor fiscal multireceptor (#856/#778), conciliació de release, MySQL/Redsys/callback/SMTP/PDF/AEAT i proves d'entorn. Mantenim les fotografies històriques següents sense elevar-les a estat vigent.
+
+## Revalidació del 14/10/2026 — consolidació parcial
+
+[Auditoria nova, correcció del guard d'entorn i evidència executable](12-auditoria-consolidacio-guard-entorn-2026-10-14.md).
+Tall de codi: `main@78e6878c15b86092f80fc294c69df74a97a77d6c`.
+La #840 ja consta fusionada; #861, #856, #839, #838 i #841 continuen en branca al tall consultat.
+No presentar les fraccions PACK com a funcionalitat globalment absent ni donar per integrats aquests altres fronts.
+
+El lot corregeix `web/inc/PackPaymentGate.php` perquè els tres flags no habilitin fraccions fora de DEV/TEST.
+Proves locals del guard: **108 comprovacions PASS**, lint **2/2 PASS**, regressió reproduïda contra el codi anterior.
+No equival a HTTP real, MySQL, Redsys, SMTP, PDF/QR o AEAT ni a una autorització d'activació.
+El canvi està en la branca que conté aquesta revalidació; la UC continua **parcial / NO-GO de desplegament**.
+
+**SUPERADA PER** [aquesta revalidació](12-auditoria-consolidacio-guard-entorn-2026-10-14.md), només pel que fa als estats i rutes que s'hi han contrastat, la lectura dels pendents de 09–10/10 com si fossin una fotografia de `main` actual.
+La regla general de factura única o de cobrament sempre íntegre queda subordinada a DEC-FRAC-2026-10-11-01..06 i DEC-INT-PACK-GRUP-2026-10-12-01.
+Això no modifica la política d'alta pública, no acredita multireceptor i no revalida en bloc els UML antics.
+
+## Històric del tall 09–10/10/2026 — conservat, no estat actual
 
 > **Nota d'integració 10/10/2026:** document recuperat de la PR #392. L'estat i els SHA de codi descriuen el tall de revisió indicat, no una revalidació del desplegament ni dels canvis funcionals posteriors a `main`. No s'han executat proves MySQL/Redsys.\n\n> **Actualització 10/10/2026:** [PR #340 worker UC-003](https://github.com/orgmeriemprismacat-del/verifactu/pull/340) i [PR #413 consumidor/verificador UC-015](https://github.com/orgmeriemprismacat-del/verifactu/pull/413) substitueixen #216 com a candidates prioritàries de la ruta `DS_ORDER → queue → worker`. **No fusionar fins validar MySQL i preproducció.**
 
@@ -30,3 +77,8 @@ Els originals de fitxa v1.18 i els UML previs segueixen **preservats** a `docume
 - Consultar `main` recent i les PR actives **just abans** de qualsevol canvi o merge.
 
 **NO-GO PRODUCCIÓ.** Els documents poden passar una revisió documental independent; la UC funcional continua sense certificació de producció.
+## Estat consolidat de desenvolupament — 17/10/2026
+
+**SUPERADA PER PR #1006** la separació històrica de les correccions en #1003 (sessions) i #868 (guard WEB de fraccions). Les dues PR s'han tancat sense merge després de copiar byte-idèntics els seus fitxers a #1006. Main de referència: 89859625f94629c56d83649cf7c62358a962f22d. #1006 continua DRAFT, no fusionada ni desplegada.
+Guard #868: 108 proves PHP PASS al blob original; sessions #1003: 10+19 comprovacions PASS al seu tall. Són evidències de proves aïllades, no E2E. La nova capacitat de retorn PACK té tests offline; el manifest SIF propietat #976 encara no declara els tres paths del retorn.
+**NO-GO de la UC general:** executor fiscal N-F1/1 CHARGE multireceptor i validació fiscal (#856/#778), coordinació GRUP (#1002/#976), MySQL8, Redsys, callback, SMTP/outbox, PDF/QR/AEAT i proves d'entorn. Cap merge, FTP, migració ni activació de flags.

@@ -1,0 +1,99 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "id": "UC015-RECEIPT-OWNER-SHAPE-01",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "old_head": "d4309c4b7e1363b88af41547533b3fda2efc309f",
+  "main_reference": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "source_contracts": [
+    "sif/src/Service/SharedReceiptFundPersistenceService.php",
+    "sif/src/Service/SharedReceiptCheckoutPayerResolver.php",
+    "sif/database/migrations/2026_10_12_000005_shared_receipt_fund_ownership.sql"
+  ],
+  "previous_blobs": {
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "9c27a61c8c0e9d8e1c41c4946c09150298622a68",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "0739213146f47bd38673057f8539077938ee7ca8"
+  },
+  "tested_exact_blobs": {
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "c6b8441361dd242ef289c465160473d451f7ca58",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "1f3ad2483b32e50052e790c69042781002b2d7ca",
+    "sif/tests/run-uc015-pack-return-no-db.php": "ba100c92f597d51aa39043ea44b8b83eeaf72d87",
+    "sif/tests/run-uc015-pack-status-service-no-db.php": "4f18836858f6df8f6d4135a6026745b322167a30"
+  },
+  "old_code_negative_test": {
+    "policy": "FAIL expected: Expected REVIEW got CONFIRMED for case 106",
+    "service": "FAIL expected: foreign or incomplete owner evidence cannot confirm a PACK receipt"
+  },
+  "runtime": {
+    "php": "8.4.24",
+    "node": "22.16.0",
+    "database": "fake PDO",
+    "network": "none"
+  },
+  "native_test_results": [
+    {
+      "file": "sif/tests/run-uc015-pack-return-no-db.php",
+      "pass": 117
+    },
+    {
+      "file": "sif/tests/run-uc015-pack-status-service-no-db.php",
+      "pass": 69
+    },
+    {
+      "file": "web/tests/uc015_pack_return_browser_test.cjs",
+      "pass": 30
+    },
+    {
+      "file": "sif/tests/run-pay-web-dependencies-parser-test.php",
+      "pass": 16
+    },
+    {
+      "file": "sif/tests/run-uc015-pack-release-no-db.cjs",
+      "pass": 15
+    }
+  ],
+  "total_passed": 247,
+  "total_failed": 0,
+  "syntax_php": "4/4 PASS",
+  "syntax_node": "PASS",
+  "other_exact_blobs": {
+    "web/js1619773569/pay-pack-return.js": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
+    "web/tests/uc015_pack_return_browser_test.cjs": "dee32da38c2074a325906c25c11485f8bccced58",
+    "sif/tests/run-pay-web-dependencies-parser-test.php": "fc44d497f5e3e19b568a49c06c7aeedff66139b8",
+    "sif/tests/run-uc015-pack-release-no-db.cjs": "2257751d79987875cb4c09176270c7445a2423ed"
+  },
+  "positive_examples": [
+    "one payer and two DIRECT owner rows",
+    "one payer and a justified THIRD_PARTY owner",
+    "one payer and a justified ASSIGNMENT owner"
+  ],
+  "negative_examples": [
+    "unknown payer/owner type",
+    "missing references",
+    "mismatched DIRECT payer/owner",
+    "THIRD_PARTY/ASSIGNMENT without evidence",
+    "different receipt payer across lots",
+    "duplicate UUID_MOVEMENT"
+  ],
+  "not_executed": [
+    "full checkout/CI",
+    "real MySQL8 schema and locks",
+    "Redsys callback",
+    "live PAY browser",
+    "SMTP/outbox",
+    "PDF/QR/AEAT",
+    "DEV/PRE/PROD"
+  ],
+  "pending": [
+    "multirecipient emitter #856/#778/#679",
+    "SIF release manifest #976",
+    "environment schema/permission and E2E"
+  ],
+  "no_go": true,
+  "merge": false,
+  "ddl": false,
+  "ftp": false,
+  "flags": false,
+  "deploy": false
+}
