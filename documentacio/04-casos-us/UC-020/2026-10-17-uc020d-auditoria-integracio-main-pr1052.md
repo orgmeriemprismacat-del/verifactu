@@ -98,3 +98,25 @@ DEC-UC020C-2026-10-17-02, font propietària #978 (encara NO integrada a main), a
 **Límit molt important:** ACUM=1 **amb un descompte previ** encara no està connectat. Els components `CourseTemporalStackedEvidence/Enrollment` i els lectors SIF existeixen al HEAD de #978, no a #1052 ni a main; el writer de #1052 no invoca `insertPair` i el lector fiscal de #978 no encaminava encara el snapshot de dues components. El guard fiscal de #978 rebutja `components` sense verificació d'origen. Aquesta denegació és una mesura de seguretat que cal preservar fins a completar el contracte autenticat, els tests i la qualificació d'entorn.
 
 **Accions fora de l'abast d'aquesta addenda:** no s'han modificat #978/#963/#967, ni s'ha fet merge/rebase, FTP, DDL, canvi de flags, execució de MySQL o cobrament/factura real. UC-020d continua PARCIAL / NO-GO.
+
+## Addenda de reconciliació del manifest WEB/PAY i gate d'integració (17/10/2026)
+
+**Baseline revisada de nou:** main `489c2bcff4a1dae1b95c369c171e817f199a1142`. Manifest de main `sif/config/pay-domain-deployment.json@e6b186ac5b8b29cd1407a4067e5960b6feae0068`, inventari **904 SIF / 124 WEB / 653 WEB runtime**. Manifest de #1052 `@d82b74382c824fe5681e01c259473331112f9501`, **900 SIF / 124 WEB / 653 WEB runtime**. Cap entrada duplicada. No és segur reemplaçar el manifest de main pel de #1052: li falten 4 SIF i 3 WEB runtime **ja integrats** a main, tots set absents també del checkout antic de la branca. En canvi, #1052 conté 3 helpers WEB propis que main encara no conté.
+
+Dependències ja integrades que cal preservar al cutover, sense competir amb UC019:
+
+- SIF: `src/Service/UsocDeniedPrismaStudentDecisionPolicy.php`, `UsocPrismaStudentCheckoutStatePolicy.php`, `UsocDeniedOrdinaryPricePolicy.php`, `UsocDeniedOfferCheckoutProof.php`.
+- WEB runtime: `inc/Uc019AffiliateEnrollmentPriceFreeze.php`, `Uc019DeniedOfferConsentPolicy.php`, `Uc019DeniedWebOfferGuard.php`.
+- Extras del lot #1052: `inc/CoursePromotionClaimFingerprint.php`, `MeetingPromotionPreview.php`, `CoursePromotionMailDescription.php`.
+
+La branca #978, encara no fusionada, té **altres dependències temporals**: 6 helpers runtime WEB i 7 fonts SIF, incloent `CoursePromotionSequentialQuote`, `CourseTemporalStackedEvidence`, `CourseTemporalStackedSnapshotEnrollment`, `TemporalCourseStackedSnapshotReader/Policy` i `TemporalCourseInvoiceSnapshotGuard`. No fer servir aquest manifest com a font que substitueixi main. El resultat final ha de ser una **unió selectiva de fonts exactes, dependències reals i entries sense duplicats**, després de revalidar i incorporar els fronts propietaris.
+
+**Increment executable de qualitat, sense tocar els altres fronts:**
+
+- `web/tests/uc020d_stacked_integration_release_gate.cjs`: CLI **read-only**, mode per defecte diagnòstic i `--require-integrated` amb exit 2 quan falta el contracte de codi. No executa DDL, cobrament o factura ni activa flags. Distingeix fonts de #978, DEC pendent de promoció, `claimUnique`/doble snapshot, encaminament del lector PAY, guard fiscal de `components` i l'inventari ja integrat de main.
+- `web/tests/uc020d_stacked_integration_release_gate_test.cjs`: **17/17 PASS V8 estructurals** sobre els dos JS exactes de GitHub amb require/assert simulat, inclosa una fallada inicial de fixture (sobreescrivia la prova del guard fiscal) reproduïda i corregida. No és Node real en checkout.
+- Workflow `.github/workflows/uc020d-forwardport-pure.yml` inclou la fixture i l'auditoria per defecte (sense estricta, perquè el codi encara està incomplet). Un resultat en CI sense passos no és PASS.
+- El diagnòstic estátic sobre #1052 retorna `code_ready=false`, **17 fonts propietàries/de decisió/tests encara no presents** i bloquejos de wiring (CAS doble, lector/guard SIF, manifest propi i 7 dependències de main). Aquest recompte no prova l'absència de funcionalitat en altres PR: localitza precisament què s'ha de reconciliar.
+- Mode estricte no és un certificat operatiu: encara amb `code_ready=true` la sortida declara sempre `environment_verified=false` i `flags_activated=false`. Concurrència MySQL, Redsys/PAY, factura/fraccions, SMTP/AEAT i empaquetat físic continuen gates independents.
+
+**No s'ha efectuat cap merge/rebase, force, FTP, migració o flag.** No es promouen els 7 fitxers d'UC019 separadament a la branca antiga sense revisar el seu arbre de dependències; main n'és el propietari canònic. El test serveix per impedir un fals GO i preparar un forward-port final coherent.
