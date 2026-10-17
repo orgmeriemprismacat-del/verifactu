@@ -519,5 +519,65 @@
     ],
     "no_merge": true,
     "no_deploy": true
+  },
+  "latest_2026_10_17_pack_generic_branch_status": {
+    "latest_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "owner_pack": {
+      "pr": 856,
+      "source_sha": "8afb27a92eac2c0fd3878515d949d00d91ea7e39",
+      "commit": "e10f37628ea05fdf11e630eff484a6dfa6616f35",
+      "tests": {
+        "unit_sha": "30dc7c04f50fb988f285676abb1f1d41bc4129a0",
+        "runner_sha": "cff419d386b4c05dacccefd0ce31e27a6a0143a6",
+        "expected_complete_runner": 14,
+        "unit_cases": 15,
+        "executed_local_partial": {
+          "php": "8.4.24",
+          "pass": 13,
+          "fail": 0
+        },
+        "exact_full_github_execution": "NOT EXECUTED"
+      },
+      "static_source": {
+        "pass": 10,
+        "fail": 0
+      },
+      "dossier": "documentacio/04-casos-us/UC-112/39-pack-journal-bancari-abans-notificacio-2026-10-17.md",
+      "merged": false
+    },
+    "owner_generic": {
+      "pr": 852,
+      "source_sha": "59b4b040c4223ea6b3fa5470c35f7b19957380a7",
+      "commit": "e328dd2d31b219de1d622166fc3635b2db5c64bd",
+      "tests": {
+        "runner_sha": "7cf0334bc7fbd1b937abe4cf38262b717a4220f9",
+        "expected_runner_assertions": 29,
+        "executed_local_partial": {
+          "php": "8.4.24",
+          "pass": 17,
+          "fail": 0
+        },
+        "exact_full_github_execution": "NOT EXECUTED"
+      },
+      "static_source": {
+        "pass": 11,
+        "fail": 0
+      },
+      "dossier": "documentacio/04-casos-us/UC-112/40-generic-bank-journal-idempotent-replay-2026-10-17.md",
+      "merged": false
+    },
+    "related_owner": {
+      "pr": 976,
+      "source_sha": "74e7e2d9709b99be9e47fca4be9a15d8fdc29de1",
+      "test_php_local_method_only_pass": 15,
+      "merged": false
+    },
+    "boundary": "Neither owner PR may be considered integrated in main; real MySQL concurrency, signed bank callbacks, full checkout CI and environment not executed",
+    "source_contracts_checked": 21,
+    "code_merge": false,
+    "ddl": false,
+    "flags": false,
+    "ftp": false,
+    "deploy": false
   }
 }
