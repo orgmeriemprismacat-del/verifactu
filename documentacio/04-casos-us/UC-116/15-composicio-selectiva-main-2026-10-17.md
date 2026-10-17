@@ -53,3 +53,12 @@ Abans dels canvis: `AGENTS.md`, registre/protocol `DEC-GOV-2026-10-11-01`, READM
 - E2E finals: pendent→no cobrar; upload fallit/replay/canvi de fitxer; aprovació→projecció→cobrament vàlid; denegació→AP si elegible/ordinària→acceptació privada→cobrament; tancament de sessió, reemissió V2, CSRF, doble decisió, bytes manipulats, orfes, reintents de SMTP i retenció real. Cap d'aquestes proves s'afirma superada en hosting.
 
 **RESULTAT:** composició del codi en branca i documentació; **UC-116 NO ACABADA**, sense main, sense deploy, sense DDL, sense activació de flags, sense grants, sense correu i sense esborrar dades.
+
+### Addenda de proves de contracte Node executades
+
+Amb les dues còpies locals exactes dels blobs Git publicats `ad7bc1fbdb6b20520c9d55d3ec11de70bbf1f6e6` (`web/scripts/check-uc116-channel-cutover.cjs`) i `a557b400805da48aa4bc185c7e43380eea973fd4` (`web/tests/uc116_channel_cutover_contract.test.cjs`), `git hash-object` local coincideix amb els dos SHA de la branca i s'han executat:
+
+- `node --check` dels dos fitxers: **PASS**.
+- `node web/tests/uc116_channel_cutover_contract.test.cjs`: **18/18 PASS**, Node 22.16.0, casos sintètics purs.
+
+**Aquesta verificació no inclou tots els altres fitxers de la release, ni executa la CLI sobre el checkout compost complet.** Es preserva separat el PASS estàtic de 12 rutes reals via lectura GitHub. No s'alteren les proves d'entorn ajornades, ni es considera CI verd.
