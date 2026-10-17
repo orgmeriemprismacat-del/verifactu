@@ -1,6 +1,6 @@
 {
   "uc": "UC-106",
-  "version": 11,
+  "version": 12,
   "status": "CODE_LAYOUTS_IN_MAIN_NOT_DEPLOYED",
   "portal_public_files": [
     "meus-cursos.php",
@@ -94,7 +94,9 @@
     "SUPERADA PER UC106/31: PR #1054 and #1082 are merged into main; runtime origin, GET/401/405/503 and CSS are code in main, not deployed. Earlier PR-only notes are historical snapshots.",
     "UC106/31: three public payment entrypoints now enforce method and AJAX origin before loading Moodle, reject a private WEB codeRoot inside their public root (including symlinks), and catch missing/corrupt session helpers with generic 503. These changes are in a separate PR; physical host/DDL/bindings and end-to-end remain unverified.",
     "UC106/31: optional aggregate read-only diagnostic counts collisions of document-derived legacy USUARI and duplicate IDPAG groups without exposing any identity or constructing a VERIFIED account binding. SQL has not been run on a physical WEB schema.",
-    "UC106/32: Secretary link route now rejects non-GET before session and private WEB code; it rechecks the existing page permission before including WEB bridge and rejects private WEB codeRoot inside intranet public root including symlinks. The change is code only in a separate PR until merged; no new role or payment/DB writes."
+    "UC106/32: Secretary link route now rejects non-GET before session and private WEB code; it rechecks the existing page permission before including WEB bridge and rejects private WEB codeRoot inside intranet public root including symlinks. The change is code only in a separate PR until merged; no new role or payment/DB writes.",
+    "UC106/33: added runtime realpath checks for each PHP helper loaded from a private WEB root, rejecting file-level symlinks that resolve back into an HTTP public root, on Secretary and three student routes; no new authorization or billing rule.",
+    "UC106/33: read-only CLI Secretary preflight reports only boolean flags and cannot certify actual session, binding DB, Redsys, SMTP, deployment or fiscal settlement. Pure and temporary filesystem suites executed locally; host checks require separate authorization."
   ],
   "integrated_course_access": [
     {
@@ -283,5 +285,29 @@
     "native_test": "intranet/tests/uc106_secretary_entrypoint_boundary_test.py",
     "native_test_data": "ISOLATED_SYNTHETIC_SECRETARY_AND_WEB_NO_DATABASE",
     "host_verified": false
+  },
+  "private_php_target_realpath_guard": {
+    "status": "IMPLEMENTED_IN_CODE_NOT_HOST_VERIFIED",
+    "applies_to": [
+      "intranet/enllac-pagament-curs.php",
+      "intranet-alumne/pagaments-cursos.php",
+      "intranet-alumne/ajax/cursos/obtenirUrlPagament.php",
+      "intranet-alumne/ajax/cursos/contextPagament.php"
+    ],
+    "policy": "REJECT_ANY_REQUIRED_PRIVATE_PHP_FILE_RESOLVING_INTO_ITS_CALLER_PUBLIC_DOCUMENTROOT",
+    "includes_symlink_target_validation": true,
+    "no_alternate_checkout": false,
+    "identity_policy_unchanged": true
+  },
+  "secretary_cli_release_preflight": {
+    "status": "IMPLEMENTED_SOURCE_NOT_EXECUTED_ON_REAL_HOST",
+    "script": "intranet/scripts/uc106-secretary-preflight.php",
+    "environment": "LOCAL_CLI_ONLY",
+    "reports": "BOOLEANS_ONLY_NO_PATHS_DNI_OR_SECRETS",
+    "files_checked": "PUBLIC_AUTH_DEPENDENCIES_AND_PRIVATE_SHARED_WEB_PHP_REALPATH",
+    "native_pure_test": "intranet/tests/uc106-secretary-preflight-no-db.php",
+    "native_filesystem_test": "intranet/tests/uc106-secretary-preflight-filesystem-no-db.php",
+    "cannot_approve_real_verified_bindings": true,
+    "no_operational_acceptance": true
   }
 }
