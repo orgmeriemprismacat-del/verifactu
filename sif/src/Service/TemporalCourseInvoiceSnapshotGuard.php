@@ -160,6 +160,14 @@ final class TemporalCourseInvoiceSnapshotGuard
         if ($paymentAmount + $paidBefore > $net) {
             throw SifException::conflict('Stacked receipt exceeds frozen contract coverage');
         }
+        if (isset($payment['covered_before'])
+            && self::cents($payment['covered_before']) > 0
+            && !array_key_exists('paid_before', $payment)) {
+            // The fiscal component allocator consumes paid_before. Do not
+            // silently treat earlier ledger coverage as zero when a signed
+            // or recovered payment supplies only covered_before.
+            throw SifException::conflict('Stacked coverage requires paid-before ledger evidence');
+        }
         if ($paymentAmount < $net
             && (!array_key_exists('contract_total', $payment)
                 || !array_key_exists('paid_before', $payment))) {
