@@ -23,14 +23,33 @@ final class AeatLatestSubmissionAttemptGuard
              FROM aeat_submission_attempt
              WHERE FISCAL_QUEUE_ID = ?
              ORDER BY ATTEMPT_NO DESC, ID DESC
-             LIMIT 1 FOR UPDATE'
+             LIMIT 2 FOR UPDATE'
         );
         $stmt->execute([$queueId]);
         $latest = $stmt->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($latest)) {
             throw SifException::conflict('AEAT reconciliation has no latest submission attempt');
         }
+        $runnerUp = $stmt->fetch(\PDO::FETCH_ASSOC);
+        self::assertUnambiguousMaximum($latest, is_array($runnerUp) ? $runnerUp : null);
         self::assertIdentity($selected, $latest);
+    }
+
+    /**
+     * Both rows can share the maximum number because the physical uniqueness
+     * constraint is on (FACTURA_REGISTRE_ID, ATTEMPT_NO), not fiscal_queue.
+     * In that case even the row with the greatest ID must remain in REVIEW.
+     */
+    public static function assertUnambiguousMaximum(array $latest, ?array $runnerUp): void
+    {
+        if ($runnerUp === null) {
+            return;
+        }
+        $latestNo = self::positiveInteger($latest['ATTEMPT_NO'] ?? null);
+        $runnerUpNo = self::positiveInteger($runnerUp['ATTEMPT_NO'] ?? null);
+        if ($latestNo !== null && $latestNo === $runnerUpNo) {
+            throw SifException::conflict('AEAT latest submission attempt number is ambiguous');
+        }
     }
 
     /**
