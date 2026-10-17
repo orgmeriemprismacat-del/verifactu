@@ -26,6 +26,7 @@ $throws = static function (callable $call, string $label) use ($assert): void {
 };
 $intent = [
     'ds_order' => '2026G001', 'idpag' => 950,
+    'uuid_intent' => '11111111-1111-4111-8111-111111111111',
     'source_type' => 'GRUP', 'source_id' => 'IDPAG:950|PAID_BEFORE:0',
     'paid_before' => '0.00', 'currency' => 'EUR', 'status' => 'PENDING',
 ];
@@ -42,12 +43,32 @@ $same = PayGroupReturnContext::remember($intent, 950);
 $assert($same === $view, 'same attempt reuses the selector');
 $second = $intent;
 $second['ds_order'] = '2026G002';
+$second['uuid_intent'] = '22222222-2222-4222-8222-222222222222';
 $second['source_id'] = 'IDPAG:950|PAID_BEFORE:8000';
 $second['paid_before'] = '80.00';
 $view2 = PayGroupReturnContext::remember($second, 950);
 $assert($view2 !== $view && strlen($view2) === 32, 'second receipt gets its own selector');
 $assert(PayGroupReturnContext::resolve($view)['ds_order'] === '2026G001', 'first tab still resolves first intent');
 $assert(PayGroupReturnContext::resolve($view2)['ds_order'] === '2026G002', 'second tab resolves second intent');
+// Same Redsys order is never an excuse to reuse a selector for another
+// immutable UUID or a different source snapshot.
+$conflict = $intent;
+$conflict['uuid_intent'] = '33333333-3333-4333-8333-333333333333';
+$throws(static fn () => PayGroupReturnContext::remember($conflict, 950),
+    'same DS_ORDER, different intent UUID fails closed');
+$conflict = $intent;
+$conflict['source_id'] = 'IDPAG:950|PAID_BEFORE:100';
+$conflict['paid_before'] = '1.00';
+$throws(static fn () => PayGroupReturnContext::remember($conflict, 950),
+    'same DS_ORDER, different frozen balance fails closed');
+$conflict = $intent;
+$conflict['uuid_intent'] = 'bad-uuid';
+$throws(static fn () => PayGroupReturnContext::remember($conflict, 950),
+    'invalid SIF UUID cannot create return capability');
+$conflict = $intent;
+unset($conflict['uuid_intent']);
+$throws(static fn () => PayGroupReturnContext::remember($conflict, 950),
+    'missing SIF UUID cannot create return capability');
 $throws(static fn () => PayGroupReturnContext::resolve('missing'), 'invalid selector rejected');
 $throws(static fn () => PayGroupReturnContext::resolve(str_repeat('f', 32)), 'unknown selector rejected');
 
