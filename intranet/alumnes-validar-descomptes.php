@@ -10,25 +10,38 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 
 try {
-    require_once __DIR__ . '/UC019SecretaryAccess.php';
-    UC019SecretaryAccess::assertEnabled();
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
         throw new RuntimeException('Metode no permes', 405);
     }
     require __DIR__ . '/inc/comprovarSessio.php';
-    [$actorId] = UC019SecretaryAccess::actor((bool) ($configOk ?? false));
-    if (!isset($_SESSION['csrf_validar_descomptes'])
-        || !is_string($_SESSION['csrf_validar_descomptes'])
-        || preg_match('/^[a-f0-9]{64}$/D', $_SESSION['csrf_validar_descomptes']) !== 1) {
-        $_SESSION['csrf_validar_descomptes'] = bin2hex(random_bytes(32));
+    require_once __DIR__ . '/UC116DiscountSummaryAccess.php';
+    UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
+    $csrfUc116DiscountSummary = UC116DiscountSummaryAccess::csrfToken();
+    // UC019/USOC is a distinct DECIDE capability. An absent USOC flag or
+    // revoked secretary role must not hide read-only legacy discount history.
+    $uc019Authorized = false;
+    $csrfToken = '';
+    $actorScope = '';
+    try {
+        require_once __DIR__ . '/UC019SecretaryAccess.php';
+        UC019SecretaryAccess::assertEnabled();
+        [$actorId] = UC019SecretaryAccess::actor((bool) ($configOk ?? false));
+        if (!isset($_SESSION['csrf_validar_descomptes'])
+            || !is_string($_SESSION['csrf_validar_descomptes'])
+            || preg_match('/^[a-f0-9]{64}$/D', $_SESSION['csrf_validar_descomptes']) !== 1) {
+            $_SESSION['csrf_validar_descomptes'] = bin2hex(random_bytes(32));
+        }
+        $csrfToken = $_SESSION['csrf_validar_descomptes'];
+        $actorScope = hash('sha256', $actorId);
+        $uc019Authorized = true;
+    } catch (Throwable $ignored) {
+        // USOC decision controls remain hidden; no authorization fallback.
     }
-    $csrfToken = $_SESSION['csrf_validar_descomptes'];
-    $actorScope = hash('sha256', $actorId);
-} catch (\Throwable $error) {
+} catch (Throwable $error) {
     $code = (int) $error->getCode();
     http_response_code(in_array($code, [401, 403, 405, 503], true) ? $code : 503);
     header('Content-Type: text/plain; charset=utf-8');
-    echo 'Validacio USOC no disponible o no autoritzada.';
+    echo 'Consulta de descomptes no disponible o no autoritzada.';
     return;
 }
 
@@ -38,9 +51,10 @@ header('Content-Type: text/html; charset=utf-8');
 <html lang="ca">
 <head>
 <meta charset="utf-8">
+<meta name="csrf-token-uc116-discount-summary" content="<?= htmlspecialchars($csrfUc116DiscountSummary, ENT_QUOTES, 'UTF-8') ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="csrf-token-validar-descomptes" content="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-<title>Secretaria · Validació USOC</title>
+<title>Validació de descomptes · Intranet</title>
 <style>
 :root { font-family: system-ui, sans-serif; color-scheme: light; }
 body { max-width: 790px; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; }
@@ -57,7 +71,18 @@ small { color: #444; }
 </head>
 <body data-uc019-actor="<?= htmlspecialchars($actorScope, ENT_QUOTES, 'UTF-8') ?>">
 <main>
-<h1>Validar afiliació USOC</h1>
+<h1>Validació de descomptes</h1>
+<p>Els descomptes documentals històrics de tipus 5–8 es consulten més avall. Aquesta pantalla no els aprova automàticament.</p>
+<section aria-labelledby="uc116-historic-title">
+<h2 id="uc116-historic-title">Descomptes documentals històrics · consulta WEB</h2>
+<p>Visualització del tipus de descompte i estat de la matrícula, també si no disposa d'un expedient UC116_DOC. La revisió de justificants privats continua al circuit restringit de Secretaria.</p>
+<button id="uc116-historic-refresh" type="button">Actualitzar històric</button>
+<ul id="uc116-historic-list"></ul>
+<button id="uc116-historic-next" type="button" hidden>Veure anteriors</button>
+<output id="uc116-historic-status" role="status" aria-live="polite"></output>
+</section>
+<?php if ($uc019Authorized): ?>
+<h2>Afiliació USOC · Secretaria</h2>
 <p>Consulta una inscripció i confirma l'afiliació comunicada per FEUSOC. L'acceptació no genera cap cobrament ni factura per si mateixa.</p>
 <section aria-labelledby="uc019-cua-titol">
 <h2 id="uc019-cua-titol">Inscripcions pendents</h2>
@@ -90,7 +115,11 @@ small { color: #444; }
 <output id="uc019-missatge" role="status" aria-live="polite"></output>
 </section>
 <p><small>Els avisos, enllaços de pagament i documents tenen circuits separats. No s'envia cap correu automàtic des d'aquesta pantalla.</small></p>
+<?php endif; ?>
 </main>
+<?php if ($uc019Authorized): ?>
 <script defer src="js/uc019-secretaria.js"></script>
+<?php endif; ?>
+<script defer src="js/uc116-descompte-consulta.js"></script>
 </body>
 </html>
