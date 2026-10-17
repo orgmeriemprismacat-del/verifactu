@@ -51,7 +51,7 @@ foreach ($fixtures as $i => $fixture) {
 }
 $normalized = PackEnrollmentRequestFingerprint::canonicalPayload($fixtures[1]);
 $check(count($normalized) === 19, 'all 19 legacy fields always present');
-$check(array_keys($normalized) === array_keys(array_change_key_case($normalized)), 'keys deterministic');
+$check(PackEnrollmentRequestFingerprint::canonicalPayload($fixtures[1]) === $normalized, 'canonicalization is deterministic');
 $sortedKeys = array_keys($normalized); sort($sortedKeys);
 $check(array_keys($normalized) === $sortedKeys, 'canonical key order');
 $check($normalized['nom'] === 'Júlia', 'UTF-8 preserved');
