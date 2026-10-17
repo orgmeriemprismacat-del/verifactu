@@ -10,6 +10,7 @@ on:
       - 'web/inc/CoursePromotionSequentialQuote.php'
       - 'web/inc/CourseTemporalClaimedCouponQuote.php'
       - 'web/inc/CourseTemporalStackedClaimTicket.php'
+      - 'web/inc/CourseTemporalStackedCheckoutPlan.php'
       - 'web/tests/uc020c_sequential_quote_offline_test.php'
       - 'sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php'
       - 'sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php'
@@ -83,6 +84,8 @@ jobs:
           php -l web/inc/CoursePromotionSequentialQuote.php
           php -l web/inc/CourseTemporalClaimedCouponQuote.php
           php -n -l web/inc/CourseTemporalStackedClaimTicket.php
+          php -n -l web/inc/CourseTemporalStackedCheckoutPlan.php
+          php -n -l web/tests/uc020c_stacked_checkout_plan_pure_test.php
           php -n -l web/tests/uc020c_claim_ticket_transaction_offline_test.php
           php -l web/tests/uc020c_claimed_quote_bridge_offline_test.php
           php -l web/tests/uc020c_sequential_quote_offline_test.php
@@ -131,6 +134,8 @@ jobs:
         run: php -n web/tests/uc020c_accumulation_flag_offline.php
       - name: Test sequential coupon math ACUM1 vs ACUM0 in exact integer cents
         run: php web/tests/uc020c_sequential_quote_offline_test.php
+      - name: Verify pre-IDPAG validated ACUM1 checkout plan without DB
+        run: php -n web/tests/uc020c_stacked_checkout_plan_pure_test.php
       - name: Test validated UC020d coupon handoff to dual WEB and SIF proof
         run: php web/tests/uc020c_claimed_quote_bridge_offline_test.php
       - name: Test CAS claim ticket then enrollment and immutable pair in owned transaction
