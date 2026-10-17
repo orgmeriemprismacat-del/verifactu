@@ -19,8 +19,12 @@ final class PayPackReturnContext
         }
     }
 
-    /** Only after the server has validated the canonical SIF intent response. */
-    public static function remember(array $intent, int $idpag): string
+    /**
+     * PAY browser handoff: validate Host + Origin + Fetch-Site BEFORE any
+     * SIF intent is created, including when billing confirmation is flag-OFF.
+     * This must remain the exact predicate used later by remember().
+     */
+    public static function assertSameOriginPost(): void
     {
         self::assertPayHost();
         $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
@@ -31,6 +35,12 @@ final class PayPackReturnContext
             || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
             throw new RuntimeException('PACK_RETURN_ORIGIN_INVALID', 403);
         }
+    }
+
+    /** Only after the server has validated the canonical SIF intent response. */
+    public static function remember(array $intent, int $idpag): string
+    {
+        self::assertSameOriginPost();
         $dsOrder = $intent['ds_order'] ?? null;
         if ($idpag < 1 || !is_string($dsOrder)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1
