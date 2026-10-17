@@ -11,6 +11,7 @@ Els termes internacionals (IDOtro, tipus 07, NIF censal i criteris fiscals per p
 ## Successor tècnic i procedència
 
 - [Unificació i matriu exacta main / #944 / #1067 / #1073 / #1083](25-consolidacio-unica-2026-10-17.md) (**font tècnica actual d'aquesta branca**).
+- [Revalidació del dispatcher legacy i correcció de prova del runner](27-revalidacio-dispatcher-i-runner-2026-10-17.md): el validador estàtic de #1125 consulta el runner real, verifica els guards d'entrada i no confon `Intranet.php` amb una ruta general publicada. Execució completa del checkout i validació d'entorn pendents.
 - Històric íntegre de la [README original de #944](README-historic-944-2026-10-17.md): **SUPERADA PARCIALMENT** en l'estat de les PR i el tall de main, NO en decisions, errors reproduïts ni evidències de proves passades.
 - Documentació de #944 (dossiers 00–19), #1067 (15,17,18,20–24), #1073 (19–20), #1083 (23–24), #1069 (19 UI) i #1072 (17 HTTP) recuperada com a **fotografies històriques traçables per SHA**. Consultar sempre el dossier 25 abans de reutilitzar estat i nombres de proves.
 - [Auditoria independent de #1108](../../../00-control/04-auditories/2026-10-17-uc069-consolidacio-creuada-main-prs.md): evidència històrica, no certificació del nou tree.

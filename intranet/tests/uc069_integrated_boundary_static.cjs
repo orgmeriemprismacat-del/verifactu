@@ -84,9 +84,31 @@ const pdoRequired = [
   'run-uc069-signed-chain-no-db.php',
   'run-uc069-real-preparation-no-db.php',
 ];
-check(pdoRequired.every((name) => offlineWorkflow.includes('php sif/tests/' + name)
-      && !offlineWorkflow.includes('php -n sif/tests/' + name))
-      && offlineWorkflow.includes('extensions: pdo_mysql'),
-  'PDO-dependent tests use PDO-enabled PHP; -n is limited to independent runners');
+// The workflow delegates to the unified runner; individual PHP commands
+// are in that script, not directly in the YAML. Keep coverage and PDO modes
+// checked at the executable boundary, otherwise this assertion falsely fails.
+const offlineRunner = content('sif/scripts/run-uc069-offline.sh');
+check(pdoRequired.every((name) => offlineRunner.includes('php sif/tests/' + name)
+      && !offlineRunner.includes('php -n sif/tests/' + name))
+      && offlineWorkflow.includes('extensions: pdo_mysql')
+      && offlineWorkflow.includes('bash sif/scripts/run-uc069-offline.sh --quick')
+      && offlineWorkflow.includes('bash sif/scripts/run-uc069-offline.sh --all'),
+  'PDO-dependent suites delegated to unified runner; PHP without -n and both CI modes');
+
+// The legacy Intranet class still contains historic UC004 page/writer code.
+// Do not mistake it for a live route: the canonical AJAX dispatcher is strictly
+// UC001 read-only, and the old mutating endpoint is permanently HTTP 410.
+const viewDispatcher = content('intranet/ajax/mostrarMain.php');
+check(viewDispatcher.includes('Uc001InvoicePageView::ROUTE')
+      && viewDispatcher.includes('route !== Uc001InvoicePageView::ROUTE')
+      && !viewDispatcher.includes('->mostrarPage(')
+      && !viewDispatcher.includes('unserialize('),
+  'legacy general Intranet AJAX dispatcher is not a callable UC004 route');
+const legacyWriter = content('intranet/ajax/alumnes/generaFacturaElectronica_Factures.php');
+check(legacyWriter.includes('http_response_code(410);')
+      && !legacyWriter.includes('generarFacturaElectronica_Alumnes(')
+      && !legacyWriter.includes('INSERT INTO')
+      && !legacyWriter.includes('ConnexioIntranet.php'),
+  'historic UC004 mutator remains 410 without fiscal DB writes');
 console.log(checks + ' static assertions PASS (NOT PHP, SQL or HTTP execution)');
 if (process.exitCode) process.exit(process.exitCode);
