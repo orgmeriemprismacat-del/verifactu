@@ -70,6 +70,13 @@ final class CourseRegistrationPromotionGuard
             || $uniqueClaim === '') {
             throw new RuntimeException('COURSE_STACKED_COMBINATION_NOT_APPROVED');
         }
+        // descomptes.TIPUS=15 is a category with unresolved precedence
+        // against documentary benefits, NOT a 15% promotional entitlement.
+        // Until that owner decision exists, never consume a UNIQUE coupon
+        // or freeze a mixed price based on this unqualified selection.
+        if ($temporalType === 15) {
+            throw new RuntimeException('COURSE_STACKED_TYPE15_PRECEDENCE_PENDING');
+        }
         $claimed = trim(explode('|', $uniqueClaim, 2)[0]);
         if (preg_match('/^[A-Za-z0-9_-]{1,25}$/D', $claimed) !== 1) {
             throw new RuntimeException('COURSE_PROMOTION_INVALID_CODE');
