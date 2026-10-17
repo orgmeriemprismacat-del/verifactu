@@ -1,0 +1,34 @@
+name: UC-116 private review notices offline
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/DiscountEvidenceNotice*'
+      - 'sif/scripts/*discount-evidence-notices.php'
+      - 'sif/tests/run-uc116-notice-*'
+  workflow_dispatch:
+jobs:
+  pure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP runtime
+        run: php -v
+      - name: Syntax check and offline security regressions
+        run: |
+          set -eu
+          for f in \
+            sif/src/Service/DiscountEvidenceNoticePlan.php \
+            sif/src/Service/DiscountEvidenceNoticeQueueService.php \
+            sif/src/Service/DiscountEvidenceNoticeDeliverySource.php \
+            sif/src/Service/DiscountEvidenceNoticeContent.php \
+            sif/scripts/queue-discount-evidence-notices.php \
+            sif/scripts/process-discount-evidence-notices.php \
+            sif/tests/run-uc116-notice-plan-pure.php \
+            sif/tests/run-uc116-notice-queue-fakepdo.php \
+            sif/tests/run-uc116-notice-delivery-source-fakepdo.php \
+            sif/tests/run-uc116-notice-content-pure.php
+          do php -l "$f"; done
+          php sif/tests/run-uc116-notice-plan-pure.php
+          php sif/tests/run-uc116-notice-queue-fakepdo.php
+          php sif/tests/run-uc116-notice-delivery-source-fakepdo.php
+          php sif/tests/run-uc116-notice-content-pure.php
