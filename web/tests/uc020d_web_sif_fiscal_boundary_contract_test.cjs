@@ -47,9 +47,14 @@ const checks = [
       && coupon.includes("'acum' => $singleAccum")
       && coupon.includes('if ((string) $accum !== (string) $expectedAcum)')
       && coupon.includes("bind_param('isi', $id, $code, $expectedAcum)")],
-  ['combined ACUM=1 remains a separate blocked owner dependency',
-    coupon.includes('COURSE_PROMOTION_COMBINATION_NOT_APPROVED')
-      && !writer.includes('CourseTemporalStackedSnapshotEnrollment::insertPair(')],
+  ['combined ACUM1 requires preflight and claim before two frozen snapshots',
+    pricing.includes("getenv('WEB_COURSE_STACKED_PROMOTION_ENABLED') !== '1'")
+      && coupon.includes('CourseTemporalStackedCheckoutPlan::quote(')
+      && writer.includes('CourseTemporalStackedSnapshotEnrollment::insertPair(')
+      && writer.indexOf('CourseRegistrationPromotionGuard::claimUnique(')
+        < writer.indexOf('CourseTemporalStackedSnapshotEnrollment::insertPair(')
+      && writer.indexOf('CourseTemporalStackedSnapshotEnrollment::insertPair(')
+        < writer.indexOf('$connexio->commitTransaction();')],
   ['SIF reader has separate explicit opt-in',
     sifReader.includes("getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1'")],
   ['SIF source is frozen WEB snapshot by enrollment ID',
