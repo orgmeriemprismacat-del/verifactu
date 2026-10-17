@@ -139,8 +139,19 @@ $tests['rectification_uses_immutable_original_source']=function():void {
     $a->data['invoice']['TIPUS_FACTURA']='R4';$b->data['links'][0]['TIPUS_DOCUMENT']='RECTIFICATIVA';
     $a->data['rectifications']=[$uuid=>$original];$a->data['relations'][0]['UUID_FACTURA']=$original;
     $a->data['lines'][0]['UUID_FACTURA']=$original;
+    $a->data['relations'][]=['ID'=>'2','UUID_FACTURA'=>$uuid,'SOURCE_TYPE'=>'RECTIFICATIVA','SOURCE_ID'=>null,
+        'FACTURA_RELACIONADA'=>null,'ID_FACTURA_LINIA'=>null,'RELATION_TYPE'=>'RECTIFIES','VISIBLE_ALUMNE'=>0];
     $before=$a->data['relations'];$r=$s->handle($actor,uc044Confirm($s,$actor,$p));
     uc044Check($r['ok'] && $a->data['relations']===$before && count($a->data['invoice'])===5);
+};
+$tests['rectification_without_direct_sif_link_does_not_verify']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();$uuid=$p['uuid_factura'];$original='bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee';
+    $a->data['invoice']['TIPUS_FACTURA']='R4';$b->data['links'][0]['TIPUS_DOCUMENT']='RECTIFICATIVA';
+    $a->data['rectifications']=[$uuid=>$original];$a->data['relations'][0]['UUID_FACTURA']=$original;
+    $a->data['lines'][0]['UUID_FACTURA']=$original;
+    uc044Throws(fn()=>$s->handle($actor,$p),409);
+    uc044Check($a->data['commands']===[] && $b->data['events']===[],
+        'unlinked rectification was persisted');
 };
 $tests['changed_enrollment_after_preview_never_repaired']=function():void {
     [$s,$a,$b,$actor,$p]=uc044Fixture();$c=uc044Confirm($s,$actor,$p);$b->data['enrollments'][0]['FACTURA_RELACIONADA']='701';
