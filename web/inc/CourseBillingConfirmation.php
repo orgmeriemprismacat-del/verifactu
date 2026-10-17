@@ -115,6 +115,13 @@ final class CourseBillingConfirmation
                 // text cannot identify a fiscal field; parity with UC-069 operator.
                 // Keep legitimate accented text; never infer postal values.
                 || ($value !== '' && preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1)
+                // Match the immutable UC087 XML 1.0 text boundary before a
+                // signed PAY -> SIF intent is ever created. A visible name
+                // containing U+FFFE is not a renderable fiscal recipient.
+                || ($value !== '' && preg_match(
+                    '/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD',
+                    $value
+                ) !== 1)
                 || preg_match('/[\x00-\x1F\x7F<>]/', $value)) {
                 throw new RuntimeException('BILLING_FIELD_INVALID_' . $field);
             }
