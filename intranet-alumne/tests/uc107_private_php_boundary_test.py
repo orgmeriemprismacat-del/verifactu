@@ -83,7 +83,8 @@ final class ExistingCoursePaymentAccess {
     runner.write_text("""<?php
 $_SERVER = [
     'REQUEST_METHOD' => (string)getenv('UC107_FIXTURE_METHOD'),
-    'HTTP_SEC_FETCH_SITE' => (string)getenv('UC107_FIXTURE_FETCH')
+    'HTTP_SEC_FETCH_SITE' => (string)getenv('UC107_FIXTURE_FETCH'),
+    'DOCUMENT_ROOT' => (string)getenv('UC107_FIXTURE_DOCUMENT_ROOT')
 ];
 $_POST = [
     'sesskey' => (string)getenv('UC107_FIXTURE_SESSKEY'),
@@ -105,6 +106,7 @@ require (string)getenv('UC107_FIXTURE_ROUTE');
         "UC107_FIXTURE_FETCH": "same-origin",
         "UC107_FIXTURE_SESSKEY": "valid",
         "UC107_FIXTURE_DENY": "0",
+        "UC107_FIXTURE_DOCUMENT_ROOT": str(root / "campus"),
         "PRISMA_COURSE_ACCESS_CODE_ROOT": str(private),
     })
     meta = re.compile(r"<!-- fixture-status:(\d+):session:([01]) -->\s*$")
@@ -151,6 +153,20 @@ require (string)getenv('UC107_FIXTURE_ROUTE');
     code, loaded, body = execute(PRISMA_COURSE_ACCESS_CODE_ROOT=str(root / "missing"))
     check(code == 503 and loaded, "missing private WEB root is 503")
 
+    # Portal is a subdirectory of the host's DocumentRoot. A second sibling
+    # public PHP directory was previously accepted as a "private" code root.
+    public_sibling = root / "campus" / "shared-public-web"
+    for relative, contents in stubs.items():
+        candidate = public_sibling / relative
+        candidate.parent.mkdir(parents=True, exist_ok=True)
+        candidate.write_text(contents, encoding="utf8")
+    code, loaded, body = execute(
+        PRISMA_COURSE_ACCESS_CODE_ROOT=str(public_sibling))
+    check(code == 503 and loaded and json.loads(body)["ok"] is False,
+          "sibling public WEB PHP directory denied by host DocumentRoot")
+    code, loaded, body = execute(UC107_FIXTURE_DOCUMENT_ROOT=str(root / "missing-documentroot"))
+    check(code == 503 and loaded, "non-resolving configured DocumentRoot denied")
+
     private_client = private / "inc/Uc107RecoveryPrivateClient.php"
     original = private_client.read_bytes()
     private_client.unlink()
@@ -171,6 +187,24 @@ require (string)getenv('UC107_FIXTURE_ROUTE');
         check(code == 503 and loaded, "individual PHP symlink to public portal denied")
         check(not sentinel.exists(), "no PHP in public trap executed")
         check("EXECUTED" not in body, "public PHP output never reaches browser")
+    finally:
+        private_client.unlink()
+        private_client.write_bytes(original)
+
+    # A PHP symlink can point outside /intranet-alumnes while still being in
+    # the same host's public DocumentRoot. It must not execute a single byte.
+    sibling_trap = public_sibling / "inc/public-sibling-trap.php"
+    sibling_sentinel = root / "UC107-sibling-public-executed"
+    sibling_trap.write_text(
+        "<?php file_put_contents(" + json.dumps(str(sibling_sentinel))
+        + ", 'EXECUTED');\\n", encoding="utf8")
+    private_client.unlink()
+    private_client.symlink_to(sibling_trap)
+    try:
+        code, loaded, body = execute()
+        check(code == 503 and loaded, "public sibling PHP symlink denied")
+        check(not sibling_sentinel.exists(), "sibling public PHP not executed")
+        check("EXECUTED" not in body, "sibling PHP output cannot leak")
     finally:
         private_client.unlink()
         private_client.write_bytes(original)
