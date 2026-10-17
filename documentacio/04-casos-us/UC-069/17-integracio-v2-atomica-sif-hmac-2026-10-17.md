@@ -35,9 +35,18 @@ No s'han promocionat les versions antigues de les PR senceres, ni `original/`, `
 
 1. **Runners i atomicitat real:** executar totes les proves del workflow i reforçar el contracte transaccional amb MySQL8 i dos processos (replay amb timeout, auditoria parcial, rollback si falla inserció, concurrència); comprobar que la migració `billing_profile_history` i l'índex de l'auditoria s'apliquen en l'entorn previst.
 2. **Permisos i sessió:** completar comprovacions de rols reals amb `comprovarSessio.php`, CSRF i HMAC entre les dues aplicacions, sense desserialització permissiva. El literal 503 roman mentre no s'acrediti.
-3. **Pantalla i rutes:** la UI i els endpoints auxiliars UC004 encara romanen tancats en main; aquest lot deliberadament **no** promociona tot el frontend #944 ni declara que els fluxos navegador/document estiguin operatius.
+3. **Pantalla i rutes:** la UI, el JavaScript i els cinc endpoints auxiliars de #944 **s'han incorporat a la mateixa candidata** darrere dels primers bytes de `503; return;` de main, sense flag de publicació. La pàgina i el proxy tenen els camps fiscals V2 preparats, però els sis endpoints no són operatius. No es declara validat el flux navegador/document ni s'obre cap URL.
 4. **Identificador estranger:** #942/#945 i #928 encara són propietaris del mapper AEAT, confirmadors WEB/PAY i PDF, CP no-ES i classificació internacional. No activar `IDOtro`, tipus 07 ni inferir residència/titularitat.
 5. **Multireceptor:** #856 segueix sense productor de confirmació fiscal per inscripció ni executor N factures/1 CHARGE; #962 manté el fail-closed. No desbloquejar-lo per aquesta PR.
 6. **Candidatures:** #1064 és font del client signat i queda **coberta funcionalment per aquesta candidata**, però no es tanca ni fusiona automàticament fins verificar el HEAD final i l'absència de deltes; #944 i #852 preserven els seus altres fronts. No crear implementacions competidores.
 
 **Conclusió:** codi executiu del contracte signat i del receptor atòmic preparat de manera conjunta en una candidata revisable, amb tall 503 intacte. **UC-069 global continua PARCIAL / NO-GO d'operació.**
+
+
+## Continuació de staging UI / sis gates (17/10/2026)
+
+Després de preparar l'API i el signador, s'han portat al mateix lot: `intranet/alumnes-genera-factura-abans-pagar.php`, `intranet/js/alumnes-genera-factura-abans-pagar.js` i els cinc endpoints `ajax/alumnes/*` del P06 UC004. **Tots sis** preserven el prefix literal de main fins al primer punt executable de sessió/consulta; no s'ha copiat el gate configurable de #944, evitant obrir-los només amb una variable d'entorn. El JavaScript és blob exacte de #944 i inclou revalidació de fingerprint, canvi de receptor/província, consentiment i generació de preview; les rutes PHP són composicions `503` main + cos #944.
+
+Comprovació estàtica contra GitHub executada **sobre els sis paths:** `unchanged503Prefix=true` i `noToggle=true` en tots sis, amb els SHA comparats i preservats. S'ha incorporat `intranet/tests/test-uc069-hard-503-release-boundary-no-db.php` per fer 24 probes CLI (`UNSET/1/true/0` × 6 rutes) abans de qualsevol connexió, més els tests Node `test-uc069-preview-boundary.cjs` / `test-uc069-preview-runtime.cjs` i el control de versió d'asset PHP. El workflow conjunt està ampliat, però **encara no s'ha executat una suite amb passos PHP/Node acreditats**. No hi ha navegador real, CSRF/session HTTP real, ni BD. Un PASS d'aquestes sondes no autoritza retirar els 503.
+
+**CI de la primera publicació de #1067:** run `38988154635`, 8.2/8.4 `failure` amb `steps=[]`; reexecució també acaba `failure` sense passos reportats. És un bloqueig de plataforma/runner, no una prova funcional PHP executada ni un PASS.
