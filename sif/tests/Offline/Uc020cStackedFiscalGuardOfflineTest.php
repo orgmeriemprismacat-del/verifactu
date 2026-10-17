@@ -92,6 +92,7 @@ try {
         'paid-before plus full net over contract' => ['payment'=>['amount'=>'72.00','contract_total'=>'72.00','paid_before'=>'36.00']],
         'paid-before plus new half exceeds contract' => ['payment'=>['amount'=>'36.00','contract_total'=>'72.00','paid_before'=>'50.00']],
         'explicit null paid-before cannot masquerade as absent' => ['payment'=>['amount'=>'36.00','contract_total'=>'72.00','paid_before'=>null]],
+        'nonzero covered-before without paid-before' => ['payment'=>['amount'=>'72.00','contract_total'=>'72.00','covered_before'=>'36.00']],
     ] as $label=>$replacement) {
         $changed = array_replace($snapshot, $replacement);
         $reject(static fn()=>$verify($changed), $label);
