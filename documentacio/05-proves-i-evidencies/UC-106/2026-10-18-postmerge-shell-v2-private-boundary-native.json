@@ -1,0 +1,66 @@
+{
+  "uc": "UC-106",
+  "dependent_uc": "UC-107",
+  "date": "2026-10-18",
+  "base_main_sha": "569ab4a566a066a446ffef265636c451f74da4ee",
+  "mode": "local isolated real PHP runner with Git-blob-identical source/test files, no network or services",
+  "php": "8.4.24 CLI -n",
+  "executed_now": true,
+  "exact_git_blobs": {
+    "intranet-alumne/inc/Uc106StudentShellAuth.php": "9e8cf00d8b4a608aed8431c81911007eb1669a9e",
+    "intranet-alumne/tests/uc106_shell_auth_status_no_db.php": "d3ebc95d00d0e235b4d02ef2d1fe925ff72992d8",
+    "intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php": "0b69dda61e0a5a76ca56fcc573a2626be69a1904",
+    "intranet-alumne/tests/uc107_private_php_boundary_test.py": "6c32dfaaf76ca9b41653191e719c05e27e0791af"
+  },
+  "results": [
+    {
+      "command": "php -n -l intranet-alumne/inc/Uc106StudentShellAuth.php",
+      "status": "PASS",
+      "checks": 1
+    },
+    {
+      "command": "php -n -l intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+      "status": "PASS",
+      "checks": 1
+    },
+    {
+      "command": "php -n -l intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php",
+      "status": "PASS",
+      "checks": 1
+    },
+    {
+      "command": "python -m py_compile intranet-alumne/tests/uc107_private_php_boundary_test.py",
+      "status": "PASS",
+      "checks": 1
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php",
+      "status": "PASS",
+      "checks": 29,
+      "failures": 0,
+      "coverage": "valid synthetic principal, 401/503 isolation, missing/invalid root, symlink root, missing PHP and public PHP symlink with non-executed marker"
+    },
+    {
+      "command": "python intranet-alumne/tests/uc107_private_php_boundary_test.py",
+      "status": "PASS",
+      "checks": 43,
+      "failures": 0,
+      "coverage": "actual HTTP recovery entrypoint in PHP subprocesses, POST/session/sesskey, GET/PUT/DELETE and cross-site prebootstrap, missing helper/root/dependency, public helper symlink with non-executed marker"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php with baseline Uc106StudentShellAuth.php blob 2011221a34cd53643c4a2478e5c535342dcf2477",
+      "status": "EXPECTED_FAIL",
+      "failure": "UC106 status FAIL: A public PHP symlink cannot authorize the Moodle shell",
+      "checks": 1,
+      "demonstrates": "real regression; copied unchanged baseline blob proved via git hash-object before run"
+    }
+  ],
+  "pending": [
+    "Complete UC106 suite on a checked-out repository at current PR HEAD",
+    "Actual Moodle/WEB/MySQL/Redsys/SMTP and user sessions",
+    "CI workflow results on published PR",
+    "Hosting symlink/config/DocumentRoot audit and E2E with consent",
+    "No flag activation, database migration, deployment or merge executed"
+  ],
+  "conclusion": "Only local preflight and synthetic routes were executed. No real environment has been certified."
+}
