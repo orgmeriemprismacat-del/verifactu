@@ -6,6 +6,11 @@
 
 **Estat separat:** decisió versionada en la branca candidata; no considerada present a `main` fins a la integració expressa. Les decisions no resoltes de retenció final de mes i document mínim per categoria continuen sense canvis.
 
+## 2026-10-17 · Traçabilitat DEC-UC020C-2026-10-17-02 / integració #1097
+
+- [DEC-UC020C-2026-10-17-02](DEC-UC020C-2026-10-17-02.md) — **ACORDADA FUNCIONALMENT** a la propietària #978: `promocions.ACUM=1` aplica el codi sobre el net preexistent; `ACUM=0` el substitueix calculant sobre la base original i pot requerir reconfirmació. Imports en cèntims exactes, no provenen del POST. Aquesta entrada indexa una decisió preexistent: **no amplia l'aprovació fiscal ni autoritza cap desplegament, DDL o flag**.
+- [Consolidació #1097](../../documentacio/04-casos-us/UC-020/2026-10-17-uc020cd-integracio-atomica-main-pr1097.md) — **CODI IMPLEMENTAT I INTEGRAT A `main`** el 17/10/2026 mitjançant [PR #1097](https://github.com/orgmeriemprismacat-del/verifactu/pull/1097), merge `951ab95ad370c952e0da47983b0f9afeaa68876b` (pares: `74d5f2ea64072ec1107b63f2e8102d63ad8cd1dc` + `4c4d6ec19fba6c120436ce6300860cf4adcfeeb8`). Reutilitza #1052 per claim/PriceGuard, #978 per proves temporals/PAY-SIF i conserva les millores de `main` d'UC019/106/107. `ACUM=1` acumulat, `ACUM=0` substitutiu amb una sola prova i `TIPUS=15` segons la precedència de `original` estan codificats. **VERIFICACIÓ FINAL CONJUNTA PENDENT**, inclosos MySQL, Redsys, factura SIF/PDF/QR/AEAT i E2E; el merge **no implica GO**, DDL, flags ni desplegament. Les PR origen #978/#1052 i la complementària #1089 requereixen revisió de deltes abans de qualsevol merge posterior.
+
 ## 2026-10-17 · Conciliació de decisions aprovades UC-069, UC-087 i UC-088
 
 **Conciliació documental additiva sobre main@317227afd4fd13697b0b879838a5ec6f98861fbf.** Es preserva íntegrament el registre anterior; les decisions originàries de #944, #942 i #961 queden indexades a main sense considerar fusionades les PR funcionals ni aprovar noves classificacions fiscals.
