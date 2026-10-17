@@ -1,0 +1,87 @@
+{
+  "uc": "UC-020b",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "strategy": "NON_DESTRUCTIVE_TWO_PARENT_MERGE_OF_MAIN_INTO_OWNER_BRANCH",
+  "baseline1": {
+    "main": "5e201bf307a53944bf8139250bd1d4f06792aa26",
+    "owner": "d49b45896a261e3a9d4b7b7d5ac0bb49e12b9b71",
+    "result": "b943e06468c48fedcdb3b715c6a91a52665576d0",
+    "tree": "7cd275044ca6aa9617a19917b016fae0ea0373a4",
+    "files_unique_pr": 137,
+    "shared_reconciled": 6
+  },
+  "baseline2": {
+    "main": "c2082d981f7520846b4a1c17286139a3be7a3457",
+    "owner_previous": "4c19976588488e867e7a3fa1e5ea7bb25be3ab56",
+    "result": "5be548195680f514154d6b55a0f1da54e50046e1",
+    "tree": "5d476a1628fb09f117a614a1828cc8137036f80a",
+    "force": false,
+    "removed_main_files": 0
+  },
+  "static_git_tree_validation": {
+    "mergeable_verified": true,
+    "branch_behind_main_at_baseline2": 0,
+    "changed_files_after_merge": 144,
+    "main_only_untouched": true,
+    "forbidden_original_or_codi_drive_changes": 0
+  },
+  "owner_blob_reuse": {
+    "UC116_958": {
+      "verified_code_blobs_on_main": 5,
+      "total_code_blobs": 5
+    },
+    "UC116_972": {
+      "verified_code_blobs_on_main": 17,
+      "total_code_blobs": 17
+    },
+    "payment_fence_996": {
+      "verified_code_blobs_on_main": 7,
+      "total_code_blobs": 7
+    },
+    "owner_pr_merged": false,
+    "source_of_truth": "actual main Git tree; PR state separate"
+  },
+  "crucial_git_blobs": {
+    "web/ajax/enviarInscripcio.php": "d005e4c82834b2ecc26f1ae9f730cfa2b6bcface",
+    "web/js1619773569/mostrarInscripcions.min.js": "6dd9aad1ec33905c4f501b6e90f9c20d7d5f4ba2",
+    "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+    "web/tests/uc020b_pending_ui_static.php": "cd546dd08ef4c2c4ede9ed96de40d4b5da891ed6",
+    ".github/workflows/uc020b-offline-no-db.yml": "768479051da3f9a3b7c44b12774e630f74727638"
+  },
+  "checked_now": {
+    "mode": "static_read_of_exact_reconciled_git_blobs",
+    "checks_pass": 16,
+    "checks_fail": 0,
+    "php_runtime": false,
+    "html_browser_runtime": false
+  },
+  "git_ci": {
+    "old_head": "b943e06468c48fedcdb3b715c6a91a52665576d0",
+    "run_id": 39062033062,
+    "job_id": 117481791568,
+    "conclusion": "failure",
+    "steps": [],
+    "logs": "404 BlobNotFound",
+    "interpretation": "NO_EXECUTION_EVIDENCE_DO_NOT_MARK_PHP_FAIL"
+  },
+  "integration_gap": {
+    "UC116_main_projection_worker": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+    "owner_source_type": "UC116_DOC",
+    "requires_positive_idpag": true,
+    "UC020b_stage_source_type": "INSCRIPCIO",
+    "UC020b_has_no_idpag": true,
+    "conclusion": "UC116 worker is not authorized to project the UC020b pending source; explicit consumer composition remains pending"
+  },
+  "not_executed": [
+    "full 34-runner offline suite for merged tree",
+    "live web_dev InnoDB schema, migrations, grants",
+    "production/preproduction or DEV HTTP/HMAC",
+    "private evidence authorization with live sessions",
+    "Redsys/SMTP/AEAT",
+    "deployment/flags/FTP",
+    "PR #973 merge to main"
+  ],
+  "state": "CODE_CONSOLIDATED_IN_BRANCH_AND_MERGEABLE_AT_BASELINE_2;_ACTIVATION_NO_GO"
+}
