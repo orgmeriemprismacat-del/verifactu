@@ -131,7 +131,7 @@ desenvolupament.
 
 ## Evidència estàtica del lot (sense proves finals)
 
-[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **122/122 comprovacions estàtiques PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
+[Resultat de comprovacions sobre blobs GitHub exactes](../../../documentacio/05-proves-i-evidencies/UC-107/2026-10-17-rebut-identitat-revisio-estatica.json): **124/124 comprovacions estàtiques PASS**, que comproven el guard de matrícula, l'ACK per IDs reals, l'ordre dels cinc escriptors, la privadesa i la naturalesa només-SELECT de set consultes diagnòstiques. **No** és un PASS de PHP/Node natiu, MySQL, Redsys o les 17 proves ajornades.
 
 ## Enduriment de la frontera del replay PACK/GRUP
 
@@ -385,3 +385,36 @@ El model prepara un test negatiu amb `PACK` sobre una sola
 de producte diferents: `UC107_INVALID_BATCH_RECEIPT` abans
 de qualsevol escriptura. El contracte estructural Node també
 exigeix aquest guard. **Proves PREPARADES, NO EXECUTADES.**
+
+## Revisió final del codi d'aquesta iteració
+
+**SHA de codi revisat:** `81ea65ce4ff3d04ef0d1d8e1dfdcfc3ac44892af`
+(`main` inicial d'aquest lot `31f60eeddc10f329ec202f0b7886756b0f8bc14f`).
+**124/124 comprovacions de fonts/SQL/ordre PASS, 0 FAIL**,
+amb blobs exactes al JSON de proves estàtiques.
+El primer tall de 123 PASS + 1 fals negatiu documental
+s'ha reconciliat reexaminant el text (majúscula
+`No detecta necessàriament`); **no hi havia fallada de codi**.
+Els comptatges anteriors 61/104/122/124 d'altres fotografies
+són revisions de subconjunts diferents i estan
+**SUPERATS PARCIALMENT PER aquesta revisió**, no són tests
+PHP/Node acumulatius.
+
+**Codi nou revisat:** vinculació de la sessió física amb
+`DATABASE()` en tot el cicle, bloqueig de `start()`
+sense context UC106/WEB InnoDB, comprovació d'autocommit
+abans de `ID_RESERVED`, unicitat acadèmica per tota la clau,
+autenticació separada dels rebuts i no barrejar esquemes,
+canals o payloads de dos productes en `startBatch()`.
+L'ordre dels escriptors originals queda inalterat.
+
+**Proves preparades (no executades):**
+`web/tests/uc107_receipt_lifecycle_contract_test.cjs`,
+`web/tests/uc107_attempt_receipt_offline_test.php`,
+`web/tests/uc107_batch_receipt_offline_test.php` i
+`web/tests/uc107_receipt_diagnostic_readonly_contract_test.cjs`.
+No s'ha executat PHP/Node CLI, MySQL ni cap `UC107-FIN-01..17`;
+no s'ha aplicat cap migració ni canvi d'entorn. Un
+`START TRANSACTION` explícit no queda descartat únicament
+per `@@autocommit=1`, i exigirà comprovació real
+dels escriptors i sessions en el final de desenvolupament.

@@ -4,12 +4,12 @@
   "scope": "UC107/19 academic receipt identity + batch acknowledgement + read-only diagnostics",
   "repository": "orgmeriemprismacat-del/verifactu",
   "base_main_sha": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
-  "reviewed_code_commit": "1fb39aa7821a62a25fdeb6912c649161a0eed8ad",
+  "reviewed_code_commit": "81ea65ce4ff3d04ef0d1d8e1dfdcfc3ac44892af",
   "branch": "fix/uc107-batch-ack-enrollment-ids-20261017",
   "method": "JavaScript assertions run against GitHub file blobs through the authenticated GitHub connector; source-order, guards, regression fixtures and read-only SQL structure; not PHP/Node CLI or real database execution",
   "checks": {
     "static": {
-      "PASS": 122,
+      "PASS": 124,
       "FAIL": 0
     },
     "php_cli": "NO_EXECUTAT_AJORNAT",
@@ -21,7 +21,7 @@
   "reviewed_source_blobs": [
     {
       "path": "web/inc/Uc107EnrollmentReceipt.php",
-      "sha": "7054a81f37a9cf43587cfa9e32ed04c99a74cf2c"
+      "sha": "04a6273102f5dbe0cfd334a58d76215688aa9854"
     },
     {
       "path": "web/inc/Uc107EnrollmentBatchScope.php",
@@ -29,15 +29,19 @@
     },
     {
       "path": "web/tests/fixtures/uc107_receipt_mysqli_model.php",
-      "sha": "a8498cd5dcfb5acb2b1193a3de25b4a50dacef0d"
+      "sha": "56e202ce50e72b91d3d399ebe246eb069f98f73b"
     },
     {
       "path": "web/tests/uc107_attempt_receipt_offline_test.php",
-      "sha": "3a2423d61f10fd0602825c49e40fc1cb1aa78504"
+      "sha": "06631d828918e9a799ca899e3ff79b92821ae023"
     },
     {
       "path": "web/tests/uc107_batch_receipt_offline_test.php",
-      "sha": "7c6f4f2b6c84fc9b144227276045b9e0b7784e2d"
+      "sha": "7a5afca142ef05fe9ce3a0954c167c457a327cc1"
+    },
+    {
+      "path": "web/tests/uc107_receipt_lifecycle_contract_test.cjs",
+      "sha": "23a67b1254cb448b2c3eef15d19813103dcbefa7"
     },
     {
       "path": "web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql",
@@ -52,19 +56,21 @@
     "Static assertions cannot establish PHP runtime correctness or transaction commitment",
     "Real MySQL engine, schemas and contents not inspected",
     "No deployment, FTP, DDL, flags, secrets, financial mutations or real environment changes",
-    "UC107-FIN-01..17 explicitly deferred to end of development"
+    "UC107-FIN-01..17 explicitly deferred to end of development",
+    "@@autocommit=1 does not necessarily exclude an explicit transaction already in progress; current writer ordering is inspected structurally only.",
+    "Static checks and fixture preparation do not certify functional correctness, concurrency, runtime compatibility, or production deployment."
   ],
   "additional_verified_invariants": [
-    "Receipt complete and replay verify exactly one active academic enrollment across ALL IDPAG, plus matching ID_INSC and reserved IDPAG",
-    "Individual channel complete() cannot issue a product component V2; product completeComponent() cannot create an individual tokenless receipt",
-    "Product component start() is refused, only atomic PACK/GRUP startBatch()",
-    "Atomic startBatch() independently invokes read-only begin('') durable preflight before any bulk claim",
-    "Preflight refuses autocommit disabled, missing receipt table and MyISAM even if caller skips preliminary begin",
-    "Existing PACK/GRUP receipt cannot issue individual V2 on replay even for one-participant GRUP",
-    "Current five individual and product writers use insert/receipt before COMMIT and ACK after COMMIT",
-    "Seven SQL diagnostics are SELECT-only, project no individual IDs, tokens or personal values",
-    "All PHP/Node/DB/HTTP/SMTP/Redsys/AEAT/E2E test suites remain deferred and NOT executed"
+    "Matching physical selected MySQL WEB database is required in begin/start/assertStartAllowed/recordIdpag/complete/completeComponent",
+    "Direct individual start cannot bypass UC106/UC107 journal and InnoDB/autocommit preflight",
+    "IDPAG checkpoint rechecks autocommit=1 to refuse an uncertain pre-business-transaction reservation",
+    "PACK/GRUP startBatch requires the same mysqli handle, WEB database scope, channel, and immutable product payload for all components",
+    "Academic identity and IDPAG are revalidated in completed receipts and original V2 replay; any second active academic enrollment on a different IDPAG blocks issuance",
+    "PACK/GRUP STARTED claims remain one atomic SQL statement, no per-member V2 capability, batch ACK binds unique enrollment IDs to final completed ID",
+    "Seven SELECT-only PII-safe diagnostics and a new structurally reproducible Node contract are prepared but not executed",
+    "Real MySQL START TRANSACTION may be active even with @@autocommit=1: the code does not assert that this mode alone proves no explicit transaction",
+    "Five real POST writers still order INSERT / complete receipt / COMMIT / ACK and unchanged code owned by other fronts"
   ],
-  "status": "STATIC_REVIEW_ONLY_NO_NATIVE_OR_ENV_TESTS_EXECUTED",
-  "explanation": "122 source/path/ordering/SQL assertions PASS and 0 FAIL against GitHub blobs 1fb39aa7; the prior 124 assertions used a different subset, so totals are NOT comparable or cumulative. The most recent source change parenthesizes instanceof expressions without changing functionality. PHP CLI, Node CLI, MySQL, browser, SMTP, Redsys, PAY, AEAT, UC107-FIN and E2E were NOT executed (expressly deferred)."
+  "status": "SOURCE_STRUCTURAL_REVIEW_124_PASS_NATIVE_ENVIRONMENT_TESTS_DEFERRED",
+  "explanation": "124 read-only structural assertions on exact GitHub source blobs: 123 initially passed; one false negative on uppercase document phrase 'No detecta' was independently rechecked on identical blob and passed. Assertions are NOT native PHP or Node CLI tests. No database, browser, HTTP, SMTP, Redsys, PAY/SIF, AEAT, UC107-FIN or E2E execution."
 }
