@@ -127,10 +127,24 @@ final class CourseBillingConfirmation
 
     private static function key(array $approved, string $token): string
     {
-        return hash('sha256', implode('|', [
+        $parts = [
             $token, (string) $approved['idpag'], (string) $approved['enrollment_id'],
             (string) $approved['payment_amount'],
-        ]));
+        ];
+        // UC-019: billing confirmation for a denied offer must also bind
+        // the immutable REQUEST_ID, target and total that the student
+        // explicitly accepted. Do not change normal course session keys.
+        if (($approved['uc019_denied_offer'] ?? null) !== null
+            || ((int) ($approved['discount_status'] ?? -1) === 2
+                && in_array((int) ($approved['discount_type'] ?? -1), [0, 1], true))) {
+            require_once __DIR__ . '/Uc019DeniedOfferConsentPolicy.php';
+            $identity = Uc019DeniedOfferConsentPolicy::identity($approved);
+            if ($identity === null) {
+                throw new RuntimeException('UC019_DENIAL_BILLING_PROOF_MISSING');
+            }
+            $parts[] = $identity;
+        }
+        return hash('sha256', implode('|', $parts));
     }
 
     private static function assertIdentity(array $approved, array $token): void
