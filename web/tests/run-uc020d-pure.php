@@ -27,6 +27,7 @@ $expected = [
     'uc020d_pricing_rollback_pure_test.php' => 10,
     'uc020d_zero_net_checkout_gate_pure_test.php' => 22,
     'uc020d_course_engine_preflight_pure_test.php' => 19,
+    'uc020d_meeting_madrid_clock_pure_test.php' => 12,
 ];
 
 $selected = $expected;
