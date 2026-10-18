@@ -4,9 +4,9 @@
 
 - [Connexió actual del workspace, contracte de reintent, fons, configuració i proves](2026-10-16-connexio-workspace-dedicada.md).
 - [Gate de família fiscal activa (17/10): noves fraccions, rectificatives, replay i evidència local](2026-10-17-gate-familia-fiscal-i-replay.md).
-- [Identitat de rebut manual sense Redsys, set negatives i font d'evidència encara absent](2026-10-18-evidencia-manual-f1-sense-redsys.md): guard defensiu de la primera F1 i contracte d'emissor pendent, sense falsejar DS_ORDER.
+- [Primera F1 manual: evidència independent, DS_ORDER prohibit i comprovació de rebut ja reclamat](2026-10-18-evidencia-manual-f1-sense-redsys.md): gate de només lectura, 26 regressions de branca preparades; cap emissor/atestador operatiu ni nova F1.
 - [Primera fracció manual sense factura (18/10): prevalidació executiva, barrera ISSUE_AND_PAY, SHA i emissor pendent](2026-10-18-primera-fraccio-manual-sense-factura.md).
-- [Projecció WEB UC-023 de múltiples F1, recuperació i 48 PASS offline (#903)](https://github.com/orgmeriemprismacat-del/verifactu/blob/fix/uc002-confirmed-workspace-projection-20261015/documentacio/04-casos-us/UC-002/2026-10-18-projeccio-familia-f1-uc023.md): consumidor propietari separat; en aquesta #929 només hi ha el handoff post-COMMIT opcional, mai un segon CHARGE.
+- [Projecció WEB UC-023 de múltiples F1 i contracte congelat SIF, 74 PASS offline (#903)](https://github.com/orgmeriemprismacat-del/verifactu/blob/fix/uc002-confirmed-workspace-projection-20261015/documentacio/04-casos-us/UC-002/2026-10-18-projeccio-familia-f1-uc023.md): consumidor propietari separat; en aquesta #929 només hi ha el handoff post-COMMIT opcional, mai un segon CHARGE.
 - [Handoff post-COMMIT SIF→WEB i preservació del rebut confirmat](2026-10-18-handoff-projeccio-web-multif1.md): un sol gateway CHARGE, PENDING/REVIEW en errors WEB, `retry_payment=false`, no merge.
 - [Evidència PHP local byte-idèntica](../../05-proves-i-evidencies/UC-023/2026-10-17-policy-local-php84.md): `php sif/tests/run-uc023-policies-no-db.php`, 6 PASS; no substitueix MySQL/E2E.
 - [Correcció del rebut directe: referència externa obligatòria per a altes noves](../../05-proves-i-evidencies/UC-023/2026-10-18-referencia-externa-directe-php84.md): 5 PASS PHP de política; compatibilitat de replay històric, sense certificació bancària.
