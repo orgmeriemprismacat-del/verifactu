@@ -329,6 +329,25 @@ $tests['corrupt_web_receipt_result_never_finalizes_sif']=function():void {
         'inconsistent receipt was finalized as success');
     uc044Check(count($b->data['events'])===1,'recovery wrote another WEB receipt');
 };
+$tests['duplicate_key_upsert_uses_only_mutable_columns']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $c=uc044Confirm($s,$actor,$p);
+    $s->handle($actor,$c);
+    $actor['request_id']='new-hmac-request-id';
+    $replay=$s->handle($actor,$c);
+    uc044Check(($replay['replayed']??false)===true,'expected idempotent replay');
+    $inserts=array_values(array_filter($a->sql,static fn(string $query):bool=>
+        str_starts_with($query,'INSERT INTO fact_relation_maintenance_command')));
+    uc044Check(count($inserts)===2,'prepare must exercise insert and duplicate replay');
+    foreach ($inserts as $sql) {
+        uc044Check(str_contains($sql,'ON DUPLICATE KEY UPDATE STATUS=STATUS'),
+            'no-op conflict update requires only the permitted STATUS column');
+        uc044Check(!str_contains($sql,'UPDATE KEY_HASH=KEY_HASH'),
+            'immutable KEY_HASH update violates the column grant');
+    }
+    uc044Check(count($a->data['commands'])===1 && count($b->data['events'])===1,
+        'duplicate replay must not add a new intent or WEB receipt');
+};
 $passed=0;$failed=0;
 foreach($tests as $name=>$test) { try {$test();$passed++;echo '[PASS] '.$name.PHP_EOL;}
     catch(Throwable $e) {$failed++;echo '[FAIL] '.$name.': '.$e->getMessage().PHP_EOL;} }
