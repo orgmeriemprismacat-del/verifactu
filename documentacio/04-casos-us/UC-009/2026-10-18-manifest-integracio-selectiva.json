@@ -296,8 +296,9 @@
       "source_pr": 995,
       "source_head": "d9c956e28458d3d1eb1dbc32e26bf8f136df7161",
       "source_blob_sha": "444578019c0300d2a6b477f4a51f754d0f4a9f99",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "444578019c0300d2a6b477f4a51f754d0f4a9f99"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "b45e768d3e30d532923e679650a1c094e5e1e1ab",
+      "adaptation_reason": "Adapt #995 source contract for the strict latest-attempt guard now implemented as a separate class and for new preflight projections."
     },
     {
       "path": "sif/tests/Unit/AeatReleaseGateTest.php",
@@ -360,16 +361,18 @@
       "source_pr": 975,
       "source_head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
       "source_blob_sha": "f29f18ba51c7027aaeab1a78ff3a3f58f3cb0ba1",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "f29f18ba51c7027aaeab1a78ff3a3f58f3cb0ba1"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "ce8547b45990a88285efaa0d73a2e84d0f93291a",
+      "adaptation_reason": "Adapt #975 UI: prevent reconcile actions on ambiguous maximum attempt numbers and expose safely escaped operational head/HOLD indicators from newest #924 API."
     },
     {
       "path": "intranet/tests/test-uc009-panel-static.php",
       "source_pr": 975,
       "source_head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
       "source_blob_sha": "22cd404e6170714131c5b4cded76c02af1b887a8",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "22cd404e6170714131c5b4cded76c02af1b887a8"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "6a854ab04cd302e254b24860cd6b7ab164c44e62",
+      "adaptation_reason": "Adapt #975 contract: assert the duplicate-attempt UI gate and escaped queue head/HOLD strings."
     },
     {
       "path": ".github/workflows/uc-009-intranet-overlay.yml",
@@ -622,28 +625,32 @@
     "UC-009 README retains historical 14/10 dossier and adds supersession for single 18/10 integrated candidate",
     "UC-054 pure-runner nominal metrics repaired to match six categories required by unchanged AeatQueueOperationalAlerts; regression published in composite only",
     "SUPERADA per l'últim HEAD #924: la correcció local de fixtures de 6 comptadors es substitueix per la suite original de l'autor amb head i HOLD, exacta al nou HEAD.",
-    "PAY manifest de release composat additivament des del main més recent: preserva set fitxers post-base i inclou quatre serveis AEAT runtime nous, sense executar deploy."
+    "PAY manifest de release composat additivament des del main més recent: preserva set fitxers post-base i inclou quatre serveis AEAT runtime nous, sense executar deploy.",
+    "Prepared-panel read-only preflight now renders redacted queue_head and queue_alerts with HTML escaping; duplicate latest attempt numbers disable both reconcile buttons.",
+    "AeatIntranetUiContractTest references the separate latest-attempt guard from #1026 rather than an outdated inline error string in the service."
   ],
   "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
   "file_counts": {
     "source_files": 71,
-    "exact_git_blobs": 67,
-    "adapted": 4,
+    "exact_git_blobs": 64,
+    "adapted": 7,
     "manifest_files": 1,
-    "additional_integration_files": 4
+    "additional_integration_files": 5
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
     ".github/workflows/uc009-integration-offline.yml",
     "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
-    "sif/config/pay-domain-deployment.json"
+    "sif/config/pay-domain-deployment.json",
+    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs"
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "1fb6b50b4f2812c304cdc5dd508659f4d5048900",
-    ".github/workflows/uc009-integration-offline.yml": "54aaf4978274a83e6e900af3cb297fbe8c1ac83b",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "975cbc5fcbb583f19844aeb78f04cc3653d68389",
-    "sif/config/pay-domain-deployment.json": "d6e6c55844d6f794e8126568e77a18984e52d45c"
+    ".github/workflows/uc009-integration-offline.yml": "5af4919500b04ee635f9bac1e771fa619d6678df",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "0cf644cfd811b01f9bbb9150615a3adc18203216",
+    "sif/config/pay-domain-deployment.json": "d6e6c55844d6f794e8126568e77a18984e52d45c",
+    "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005"
   },
   "source_pr_924_policy": "UC054 head/HOLD preflight and operational rule from #924 are a draft pending ratification; staging source bytes does not activate AEAT.",
   "release_manifest_reconciliation": {
@@ -652,5 +659,6 @@
     "final_blob": "d6e6c55844d6f794e8126568e77a18984e52d45c",
     "preserved_new_main_entries": 7,
     "additional_required_aeat_runtime": 4
-  }
+  },
+  "runtime_ui_stays_503": true
 }
