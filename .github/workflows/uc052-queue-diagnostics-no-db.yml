@@ -11,6 +11,10 @@ on:
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql'
       - 'sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql'
+      - 'sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql'
+      - 'sif/database/migrations/2026_06_02_000001_create_sif_core.sql'
+      - 'sif/database/migrations/2026_06_19_000004_harden_redsys_notifications.sql'
+      - 'sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql'
       - 'sif/tests/run-uc052-*.php'
   workflow_dispatch:
 
