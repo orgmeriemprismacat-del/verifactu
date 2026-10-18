@@ -18,7 +18,7 @@ El SQL WEB versionat acredita que les notes corresponen a les columnes **`inscri
 | `intranet/Uc002LegacyNoteWebConnection.php` | Credencials separades `SIF_UC002_WEB_NOTE_WRITER_*`, `PDO` preparat, `SIF_ENV` i esquema `web_dev`/`web_pre`/fixture TEST fixats; producció denegada; cap reutilització del compte legacy/fiscal/lector de rebuts. |
 | `web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql` | Dues taules additives: comandes idempotents i intents de notificació. Cap nota en clar, secret o correu desat en l'outbox. **SQL només preparat; no aplicat.** |
 | `intranet/ajax/alumnes/uc002ObservacionsPagament.php` | API de previsualització i desament, `POST`, sessió/rol editor del workspace, same-origin, CSRF i validació del contracte; **503 incondicional abans de carregar res**. |
-| `intranet/tests/uc002-legacy-note-repository-offline.php` | 13 escenaris fake PDO: versions, desament parcial, replays, actor alterat, col·lisions, rollback d'outbox, 0 import. |
+| `intranet/tests/uc002-legacy-note-repository-offline.php` | 17 escenaris fake PDO: versions, desament parcial, replays, actor alterat, col·lisions, rollback d'outbox, 0 import. |
 | `web/database/diagnostics/UC002_PAYMENT_NOTES_PREFLIGHT_READ_ONLY.sql` | Comprovació de schema, InnoDB, índexs i columnes sense escriptures. |
 
 ### Com funciona un SAVE i el SAVE_SEND
@@ -33,7 +33,7 @@ El SQL WEB versionat acredita que les notes corresponen a les columnes **`inscri
 
 **PASS en aquesta continuació:** 15/15 inspeccions estàtiques del codi versionat (connexió segregada, camps de nota, locks, transacció única, intents `HOLD_POLICY`, API 503 abans de dependències, sense funcions de cobrament, shape del test, etc.). El resultat és només un contrast de codi; no acredita PHP runtime.
 
-**ESCRITES PERÒ PENDENTS D'EXECUCIÓ NATIVA contra el checkout:** 13 proves `php intranet/tests/uc002-legacy-note-repository-offline.php`. No atribuir-ne PASS fins a executar-les, ni sumar-les als 28 PASS previs del parser pur. PHP mbstring/PDO MySQL i servidor WEB no estan disponibles per a aquesta validació d'entorn; l'execució amb PDO simulat no substitueix MySQL8.
+**ESCRITES PERÒ PENDENTS D'EXECUCIÓ NATIVA contra el checkout:** 17 proves `php intranet/tests/uc002-legacy-note-repository-offline.php`. No atribuir-ne PASS fins a executar-les, ni sumar-les als 28 PASS previs del parser pur. PHP mbstring/PDO MySQL i servidor WEB no estan disponibles per a aquesta validació d'entorn; l'execució amb PDO simulat no substitueix MySQL8.
 
 **NO EXECUTAT:** migració, connexions SQL, GRANT/SHOW GRANTS, HMAC, ACL navegador, token CSRF real, SMTP, concurrència en dues sessions, build ni desplegament. La UI antiga continua bloquejada i els endpoints canònics tenen 410/503. El token del workspace UC-002 encara ha de reconciliar-se amb els permisos de consulta d'alumne de #1130 abans del cutover. El compte SQL nou requereix verificació column-level real per DBA; una cadena DSN diferent no prova el mínim privilegi.
 
