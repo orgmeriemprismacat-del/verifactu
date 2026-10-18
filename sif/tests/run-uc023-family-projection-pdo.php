@@ -99,6 +99,38 @@ chk('2 fiscal invoices update WEB once',static function(){[$sif,$web]=setup();$r
 chk('first 40 receipt is partial no premature academic completion',static function(){[$sif,$web]=setup(false);$r=(new CourseInstallmentFamilyWebProjection())->sync($sif,$web,10,15);eq2('40.00',$r['projected_payment']);eq2('40.00',$web->row['PAGAMENT']);eq2('M',$web->row['INSC CURS']);});
 chk('replay is substitutive and idempotent',static function(){[$sif,$web]=setup();$proj=new CourseInstallmentFamilyWebProjection();$proj->sync($sif,$web,10,15);$proj->sync($sif,$web,10,15);eq2('90.00',$web->row['PAGAMENT']);eq2(2,$web->commits);});
 chk('WEB update failure preserves money and rolls back',static function(){[$sif,$web]=setup();$web->errorOnUpdate=true;try{(new CourseInstallmentFamilyWebProjection())->sync($sif,$web,10,15);}catch(Throwable){eq2(0,$web->commits);eq2(1,$web->rollbacks);return;}throw new RuntimeException('expected failure');});
+chk('legacy fully issued F1 can project without commercial staging',static function(){
+    [$sif,$web]=setup();
+    $sif->operations=[];
+    $sif->invoices=[$sif->invoices[0]];
+    $sif->invoices[0]['total']='90.00';
+    $sif->invoices[0]['lines'][0]['total']='95.00';
+    $sif->allocations=[$sif->allocations[0]];
+    $sif->allocations[0]['amount']='90.00';
+    $sif->allocations[0]['payment_amount']='90.00';
+    $sif->funds=[$sif->funds[0]];
+    $sif->funds[0]['amount']='90.00';
+    $r=(new CourseInstallmentFamilyWebProjection())->sync($sif,$web,10,15);
+    eq2('90.00',$r['projected_payment']);
+    eq2(1,$web->commits);
+});
+chk('CURS_PAYMENT frozen source supports family projection',static function(){
+    [$sif,$web]=setup();
+    $sif->operations=[[
+        'UUID_OPERATION'=>'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        'SOURCE_TYPE'=>'CURS_PAYMENT',
+        'SOURCE_ID'=>'ID_INSC:10|IDPAG:15|PAID_BEFORE:0',
+        'CURRENCY'=>'EUR','NET_AMOUNT'=>'40.00',
+        'PRICE_SNAPSHOT_JSON'=>json_encode([
+            'source'=>'legacy_pending_balance',
+            'contract_total'=>'90.00',
+            'paid_before'=>'0.00',
+            'requested_amount'=>'40.00',
+        ]),
+    ]];
+    $r=(new CourseInstallmentFamilyWebProjection())->sync($sif,$web,10,15);
+    eq2('90.00',$r['projected_payment']);
+});
 chk('refuse WEB money decline without lifecycle reconciliation',static function(){rejected(static function($s,$w){$w->row['PAGAMENT']='90.00';$s->allocations=array_slice($s->allocations,0,1);$s->funds=array_slice($s->funds,0,1);});});
 chk('refuse unsound IDPAG',static function(){rejected(static function($s,$w){$w->row['IDPAG']=100;});});
 chk('refuse unrelated fiscal invoice',static function(){rejected(static function($s,$w){$s->invoices[1]['relations'][0]['source_id']=77;});});
