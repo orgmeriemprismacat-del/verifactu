@@ -29,6 +29,7 @@
   "inc/missatgesError.php",
   "inc/PackConfirmationToken.php",
   "inc/PackPaymentConfirmationPost.php",
+  "inc/PackIntentResponseGuard.php",
   "inc/PackPaymentGate.php",
   "inc/PayBrowserAccess.php",
   "inc/PrismaPayUrls.php",
