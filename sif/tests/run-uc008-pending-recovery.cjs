@@ -1,0 +1,144 @@
+'use strict';
+
+// Pure functions extracted verbatim from the production panel.
+// No real browser, SQL, network, fiscal data or external storage.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const source = fs.readFileSync(path.join(__dirname, '../public/sif/incidencies/app.js'), 'utf8');
+const begin = source.indexOf('    const pendingScope = ');
+const end = source.indexOf('    const esc = ', begin);
+assert.ok(begin >= 0 && end > begin, 'Pending command helpers not found');
+const pendingSource = source.slice(begin, end);
+const operationId = '12345678-1234-4234-9234-123456789abc';
+const command = {
+    action: 'assign', incident_id: 7, correlation_id: operationId,
+    idempotency_key: 'PANEL|ASSIGN|7|' + operationId
+};
+const scopeA = 'a'.repeat(32);
+const scopeB = 'b'.repeat(32);
+
+function storage(map = new Map(), denied = false) {
+    return {
+        map,
+        getItem(k) { if (denied) throw Error('denied'); return map.get(k) ?? null; },
+        setItem(k, v) { if (denied) throw Error('denied'); map.set(k, v); },
+        removeItem(k) { if (denied) throw Error('denied'); map.delete(k); }
+    };
+}
+function create(store, scope = scopeA, call = async () => ({}), canManage = true) {
+    return new Function('app', 'canManage', 'sessionStorage', 'call',
+        'let mutationNeedsReview=false; let reviewIncidentId=null;'
+        + pendingSource
+        + '\nreturn {persistPendingOperation, readPendingOperation,'
+        + 'clearPendingOperation, reconcilePendingOperation,'
+        + 'state:()=>({pendingOperation,mutationNeedsReview,reviewIncidentId,pendingStorageError})};'
+    )({dataset: {pendingScope: scope}}, canManage, store, call);
+}
+function receipt(id = 7, correlation = operationId, type = 'ASSIGN') {
+    return {
+        ok: true, incident: {ID: id},
+        actions: [{ACTION_TYPE: type, CORRELATION_ID: correlation}]
+    };
+}
+const tests = [];
+function test(label, run) { tests.push([label, run]); }
+test('empty authenticated session has no pending command', () => {
+    assert.equal(create(storage()).state().mutationNeedsReview, false);
+});
+test('identity written before transport contains no entered payload', () => {
+    const store = storage();
+    const ui = create(store);
+    ui.persistPendingOperation({...command, details: 'private note', evidence: {reference:'private'}});
+    assert.equal(ui.state().mutationNeedsReview, true);
+    const text = [...store.map.values()][0];
+    assert.ok(text.includes(operationId));
+    assert.ok(!text.includes('private'));
+    assert.deepEqual(Object.keys(JSON.parse(text)).sort(),
+        ['version','incident_id','action','correlation_id','idempotency_key'].sort());
+});
+test('reload in same session restores review gate and original incident', () => {
+    const store = storage();
+    create(store).persistPendingOperation(command);
+    const reloaded = create(store);
+    assert.equal(reloaded.state().mutationNeedsReview, true);
+    assert.equal(reloaded.state().reviewIncidentId, 7);
+});
+test('other authenticated scope cannot read this session pending operation', () => {
+    const store = storage();
+    create(store).persistPendingOperation(command);
+    assert.equal(create(store, scopeB).state().pendingOperation, null);
+});
+test('absence of journal correlation keeps recovery locked', async () => {
+    const store = storage();
+    create(store).persistPendingOperation(command);
+    const ui = create(store, scopeA, async () => ({incident: {ID:7}, actions:[]}));
+    assert.equal(await ui.reconcilePendingOperation(), false);
+    assert.equal(ui.state().mutationNeedsReview, true);
+});
+test('matching incident, action and correlation clears the same-session gate', async () => {
+    const store = storage();
+    create(store).persistPendingOperation(command);
+    const queries = [];
+    const ui = create(store, scopeA, async req => {queries.push(req); return receipt();});
+    assert.equal(await ui.reconcilePendingOperation(), true);
+    assert.equal(ui.state().mutationNeedsReview, false);
+    assert.equal(store.map.size, 0);
+    assert.deepEqual(queries, [{action:'view',incident_id:7}]);
+});
+test('matching correlation but wrong incident does not clear', async () => {
+    const store = storage(); create(store).persistPendingOperation(command);
+    assert.equal(await create(store, scopeA, async () => receipt(8)).reconcilePendingOperation(), false);
+    assert.equal(store.map.size, 1);
+});
+test('matching correlation but wrong action does not clear', async () => {
+    const store = storage(); create(store).persistPendingOperation(command);
+    assert.equal(await create(store, scopeA, async () => receipt(7,operationId,'REOPEN')).reconcilePendingOperation(), false);
+    assert.equal(store.map.size, 1);
+});
+test('wrong correlation does not clear', async () => {
+    const store = storage(); create(store).persistPendingOperation(command);
+    assert.equal(await create(store, scopeA, async () => receipt(7,'another','ASSIGN')).reconcilePendingOperation(), false);
+});
+test('readback failure preserves pending marker', async () => {
+    const store = storage(); create(store).persistPendingOperation(command);
+    const ui = create(store, scopeA, async () => {throw Error('read unavailable');});
+    await assert.rejects(ui.reconcilePendingOperation());
+    assert.equal(store.map.size, 1);
+    assert.equal(ui.state().mutationNeedsReview, true);
+});
+test('duplicate pending command cannot overwrite the original key', () => {
+    const store = storage(); const ui = create(store);
+    ui.persistPendingOperation(command);
+    assert.throws(() => ui.persistPendingOperation({...command,incident_id:8}));
+    assert.equal(JSON.parse([...store.map.values()][0]).incident_id, 7);
+});
+test('storage unavailable on page load fails closed', () => {
+    const ui = create(storage(new Map(), true));
+    assert.equal(ui.state().mutationNeedsReview, true);
+    assert.ok(ui.state().pendingStorageError instanceof Error);
+});
+test('storage unavailable on first write prevents issuing an operation', () => {
+    const ui = create(storage(new Map(), true));
+    assert.throws(() => ui.persistPendingOperation(command), /No s’ha desat/);
+});
+test('corrupt pending command fails closed', () => {
+    const store = storage(new Map([['sif:incident:pending:v1:' + scopeA, '{broken']]));
+    assert.equal(create(store).state().mutationNeedsReview, true);
+});
+test('missing session scope fails closed for managers', () => {
+    assert.equal(create(storage(), '').state().mutationNeedsReview, true);
+});
+test('read-only actor does not require command persistence', () => {
+    assert.equal(create(storage(), '', async()=>({}), false).state().mutationNeedsReview, false);
+});
+
+(async () => {
+    let failed = 0;
+    for (const [label, fn] of tests) {
+        try { await fn(); console.log('PASS ' + label); }
+        catch (error) { ++failed; console.error('FAIL ' + label + ': ' + error.message); }
+    }
+    console.log((tests.length-failed) + ' PASS / ' + failed + ' FAIL / ' + tests.length);
+    process.exitCode = failed ? 1 : 0;
+})().catch(error => { console.error(error); process.exitCode = 1; });
