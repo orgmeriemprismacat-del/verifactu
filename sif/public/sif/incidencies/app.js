@@ -454,9 +454,10 @@
             // After an ambiguous mutation, re-reading a different incident
             // (or no detail) cannot clear the review gate.
             if (!mutationInFlight && pendingOperation) {
+                const pendingIncidentId = pendingOperation.incident_id;
                 if (await reconcilePendingOperation()) {
                     showAlert('Operació pendent confirmada a l’historial de la incidència #'
-                        + reviewIncidentId + '. No s’ha repetit cap mutació.', 'success');
+                        + pendingIncidentId + '. No s’ha repetit cap mutació.', 'success');
                 } else {
                     showAlert('Encara no es pot confirmar l’operació pendent a l’expedient original. No repetiu-la.');
                 }
