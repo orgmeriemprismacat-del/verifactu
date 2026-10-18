@@ -20,3 +20,26 @@
 **NO EXECUTAT en aquesta reconciliació:** PHP lint de l'arxiu gran adaptat, runners #1109 sobre aquest nou HEAD, MySQL InnoDB i locks de dues sessions, POST HTTP, SMTP, HMAC, Firefox/Chrome, Redsys, AEAT, DDL o E2E. Els PASS offline descrits al dossier #1109 són històrics del seu HEAD anterior, no s'atribueixen a aquest commit. Executar la prova estructural `php web/tests/uc111_jasom_stage_outbox_wiring.php` sobre un checkout del nou HEAD abans de GO, i les proves sense BD amb `php -n` com indiquen els propis fitxers.
 
 **Estats**: DOCUMENTAT/IMPLEMENTAT EN BRANCA (alta JASOM i outbox); PROVAT només comprovació estàtica d'aquesta reconciliació; VERIFICAT hosting = no; DESPLEGAT = no; **UC-111 NO acabada**. No merge, migracions, FTP o flags.
+
+## 18/10/2026 — Revalidació post-PAY abans d'ACK (lot de continuació)
+
+**Main contrastat:** `de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b` (no s'ha modificat).
+**Propietària del canvi:** PR #1109, sense PR competidora ni merge.
+**Blobs publicats:**
+- `web/inc/Uc111JasomStageDispatchCoordinator.php` — `e85a4b3ab677c2885dedc1a55c41b359dda46225`.
+- `web/tests/uc111_jasom_stage_dispatcher_offline.php` — `04c3c5a1a664ff65489746ee027f18623e040e28`.
+- `web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php` — `6c1dddebe6d698e827e5fcb3cf3084890c7f0416`.
+
+**Defecte revalidat:** el coordinador llegia la matrícula, el rebut/intent i l'autoritat de persona/preu abans de fer `stageCommitted()` a PAY, però després d'una resposta positiva podia confirmar `ACKNOWLEDGED` sense tornar a comprovar l'origen WEB. Una modificació de `inscripcions`, `recent_titulat`, `uc107_enrollment_receipt`, l'estat de claim o la prova d'identitat/preu durant el POST podia produir un ACK inconsistent amb la font ja canviada.
+
+**Correcció executable:** després de validar la resposta PAY i abans de l'ACK, `Uc111JasomStageSourceInspector::inspect(..., 'PROCESSING', sameClaimToken)` torna a verificar la mateixa font i `Uc111JasomStageTrustedContextSource::resolve()` torna a llegir la procedència privada; `Uc111JasomStageTrustedContext::validate()` recalcula el segell complet d'identitat i fiscalitat. Qualsevol diferència, error o revocació entra a `REVIEW_REQUIRED/SOURCE_CHANGED`, sense ACK ni segona crida PAY. Si la mutació remota ja s'havia confirmat, la resposta s'ha de consultar via recuperació #1018, no repetir el staging automàticament. `ACKNOWLEDGED` només és possible després de tres relectures d'autoritat coherents. **Aquesta comprovació no és una transacció distribuïda**: encara hi pot haver una cursa posterior, resolta per idempotència, journal i conciliació de fonts reals.
+
+**Proves afegides:** als dos runners propietaris s'afegeixen canvis de persona, matrícula i pèrdua de proveïdor *després* de PAY però *abans* d'ACK; s'actualitzen els recomptes esperats de tres lectures d'autoritat i cinc lectures de font del coordinador/claim. A més, s'ha reparat un error de càrrega dels dobles del runner pur que, en carregar el coordinador primer, podia provocar redeclaració de classes.
+
+**Execució nativa real acotada:** PHP CLI 8.4.24 amb `-n`, sobre una còpia local byte-idèntica del blob Git `e85a4b3a...` (`git hash-object` verificat). `php -n -l` del coordinador i del runner de validació local: PASS. Exercici determinista de coordinador amb interfície de font, inspector, claim, validació i client PAY simulats: **24 PASS / 0 FAIL**, incloent happy path, deriva després de PAY, autoritat perduda, timeout, resultat PAY desconegut, fallada d'ACK, fallada de review i dos flags OFF. Aquesta prova nativa **NO és** l'execució dels dos runners GitHub actualitzats: aquests continuen **NO EXECUTATS** sobre checkout complet del seu HEAD. No atribuir-los 56/28 PASS històrics com a resultat nou.
+
+**Pendents reals de desenvolupament:** proveïdor independent autoritzat amb prova estable d'una única persona i snapshot fiscal congelat per JASOM; worker/CLI de remeses integrat sense activació per defecte; articulació amb el client signat de #1018. No inventar dades fiscals a partir de `DNI`, `inscripcions.USUARI`, navegador ni de l'event hash. Pending PRE/PROD validation, MySQL de dues sessions, HTTP TLS/HMAC real, recuperació de timeout i coherència fiscal. La decisió `DEC-USOC-JASOM-SALDOS-2026-10-15-01` continua íntegra; cap dret abans de validació i cobrament íntegre conciliat.
+
+**SUPERADA PARCIALMENT** per aquest increment la descripció anterior de només dues lectures d'autoritat i quatre lectures de font, així com la idea que un ACK podia seguir immediatament una resposta PAY vàlida sense un tercer contrast de WEB. Es conserva el text històric com a procedència.
+
+**Estat:** DOCUMENTAT i IMPLEMENTAT *en la PR #1109*, PROVAT només al perímetre natiu acotat indicat; VERIFICAT MySQL/WEB→PAY/E2E NO; DESPLEGAT NO; **UC-111 NO ACABADA**. No es fa merge, FTP, BD, SMTP ni activació de flags.
