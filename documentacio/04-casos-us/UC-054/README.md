@@ -271,3 +271,8 @@ La [PR #1147](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147) d'U
 **Delta pendent d'integració al front #1147:** només el nou parser `positiveThreshold()` i les seves crides CLI/API, runner i contracte d'aquest últim lot UC054 encara requereixen reconciliació. No copiar les versions velles de #1147 sobre les darreres fonts de #924 ni fusionar les dues PR sense contrast de blobs. [Nota al front propietari, amb fonts i SHA](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147#issuecomment-6244035702). En canvi, el gate `--check-current` de #924 continua retornant NO-GO sobre el **manifest antic de la pròpia branca**, cosa esperada fins que es composi el release sobre main/#1147.
 
 **Estat:** la feina de manifests/UC009 es manté al front #1147, sense edició competidora d'aquest JSON ni merge/deploy.
+
+
+### Revalidació actualitzada de la vista UC009 a #1147
+
+**SUPERADA PARCIALMENT la nota «UI sense consumir `queue_alerts` / `queue_head`»:** a `#1147@1c356a26c1f4dde706639bd86efce3d8ea80c050`, `intranet/js/sif-registres-aeat.js` (blob `ce8547b45990a88285efaa0d73a2e84d0f93291a`) ja representa aquests camps en el modal `showPreflight`, escapant codis i capçal i mantenint la distinció `SENT`/acceptació. Això és **codi de branca**, no panell activat: els 503 de la pàgina i del bridge, RBAC i proves d'entorn continuen pendents. No s'ha desenvolupat cap segona vista a #924 ni modificat la PR #1147. El delta de parser estricte 1/100/900 continua pendent de promoció selectiva per la integradora.
