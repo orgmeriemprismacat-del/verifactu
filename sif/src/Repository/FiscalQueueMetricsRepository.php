@@ -62,7 +62,19 @@ final class FiscalQueueMetricsRepository
             'stale_locks' => (int) $stale->fetchColumn(),
             'oldest_actionable_at' => $this->oldestActionableAt($db),
             'head' => $head,
+            'flow_control_hold' => $this->hasFlowControlHold($db),
         ];
+    }
+
+    private function hasFlowControlHold(\PDO $db): bool
+    {
+        // The serial worker uses this sentinel after an attempt begins, until
+        // its real AEAT deadline is durably recorded. Never auto-clear it.
+        $next = $db->query(
+            'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1'
+        )->fetchColumn();
+
+        return $next === '9999-12-31 23:59:59';
     }
 
     private function oldestActionableAt(\PDO $db): ?string
