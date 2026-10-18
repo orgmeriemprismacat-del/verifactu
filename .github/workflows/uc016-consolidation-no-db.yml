@@ -8,6 +8,8 @@ on:
       - 'web/PagamentGrupAutomatic.php'
       - 'web/pagina_confirmar_facturacio_grup.php'
       - 'web/inc/GroupBillingHandoffPolicy.php'
+      - 'web/inc/GroupBillingConfirmation.php'
+      - 'web/tests/uc016_group_billing_session_isolation_no_db.php'
       - 'web/tests/uc016_group_billing_handoff_no_db.php'
       - 'web/Edicio.php'
       - 'web/EdicioPack.php'
@@ -60,6 +62,8 @@ jobs:
           php -l sif/tests/run-uc016-group-callback-exact-money-no-db.php
           php -l web/pagina_confirmar_facturacio_grup.php
           php -l web/inc/GroupBillingHandoffPolicy.php
+          php -l web/inc/GroupBillingConfirmation.php
+          php -l web/tests/uc016_group_billing_session_isolation_no_db.php
           php -l web/tests/uc016_group_billing_handoff_no_db.php
           php -l web/Edicio.php
           php -l web/EdicioPack.php
@@ -95,6 +99,8 @@ jobs:
         run: |
           node --check web/js1619773569/mostrarPagamentGrupAutomatic.min.js
           node --test web/tests/uc016_group_declared_payer_document_ui_no_db.cjs
+      - name: GRUP fiscal consent, CSRF, Unicode and independent IDPAG tabs (no DB)
+        run: php web/tests/uc016_group_billing_session_isolation_no_db.php
       - name: Verify GRUP billing WEB-to-PAY origins and cardholder field contract
         run: php web/tests/uc016_group_billing_handoff_no_db.php
       - name: Verify GRUP/PACK edition constructor arguments without MySQL
