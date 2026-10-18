@@ -1,5 +1,8 @@
 # UC-088 — Canonicalitat NIF al planificador pur PACK (18/10/2026)
 
+
+> **CONCILIACIÓ SELECTIVA SOBRE MAIN VIGENT (18/10/2026):** `main@ad46034fa540eb50013149d2db46b833623e7eac`. La PR #1164 s'ha reconstruït amb `git tree` nou i un únic pare `main`, sense merge ni canvi del contingut funcional; commit inicial reconciliat `484fd687531da62c396a5a22234f2ba91661c248`. 3 paths originals, blobs preservats; planner 3de5b27da26237a352190173a1862d5cd2b39e52; test d1a64295b39756bf5e456190c90159e378fba051. L'HEAD previ ha quedat preservat en una branca `archive/` específica. El compare posterior a la reconstrucció era **1 commit davant / 0 darrere** i cap path aliè. Aquesta anotació **SUPERADA PARCIALMENT** les bases històriques citades més avall, que es conserven com a procedència. Ni aquests commits ni la reconciliació acrediten la suite PHP completa, MySQL/REDSYS/AEAT/SMTP/HTTP ni desplegament; la UC-088 multireceptor continua NO-GO.
+
 **Base revalidada:** `main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919`. **Abast:** només el contracte de partició pur, la regressió i aquest dossier. **UC-088 multireceptor: NO-GO.** Aquest lot no habilita un executor N F1/1 CHARGE, ni un gate, ni un tipus nou d'identificació fiscal.
 
 ## Decisions, abast i dependències
