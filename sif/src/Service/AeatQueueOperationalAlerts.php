@@ -66,6 +66,11 @@ final class AeatQueueOperationalAlerts
         $deadLetterCount = max((int) $counts['DEAD_LETTER'], $headStatus === 'DEAD_LETTER' ? 1 : 0);
         if ($deadLetterCount >= $deadLetterThreshold) {
             $alerts[] = 'DEAD_LETTER_THRESHOLD';
+        } elseif ($headStatus === 'DEAD_LETTER') {
+            // Even when the aggregate alert threshold is deliberately higher
+            // than 1, the serial worker cannot pass a DEAD_LETTER chain head.
+            // The threshold still controls aggregate alerting, not chain safety.
+            $alerts[] = 'AEAT_DEAD_LETTER_HEAD_BLOCKED';
         }
         // A REVIEW hold blocks the chain even with due=0. The head catches a
         // transition to REVIEW after the aggregate counts were fetched.
