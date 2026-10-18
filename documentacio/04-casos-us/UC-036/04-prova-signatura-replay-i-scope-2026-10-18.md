@@ -42,3 +42,9 @@ Comprovat: signatura vàlida; lectura enter i cadena límit; rol FULL i denegaci
 - **Prova d'integració:** HMAC real INTRA→SIF, antireplay amb clau SQL, perms FULL/MINIMAL amb factures reals sintètiques, auditoria de `DENIED/FAILED/ALLOWED`, lectura amb hash i bytes, navegador/proxy, docs al hosting.
 - **Entorn:** DEV/PRE, cron worker, paths privats, PDFs reals i QR òptic final, SMTP i AEAT separats. Crash #696 expressament ajornat.
 - **Restriccions:** cap merge, desplegament, FTP, SQL operatiu, secrets ni flags.
+
+## Separació del resultat de CI i relectura de main (18/10)
+
+El workflow UC036 s'ha separat **additivament en dos jobs independents**: `uc036-php-boundary` (lint, 27 + 23 proves pures) i `uc036-pay-package` (manifest de runtime). YAML estructuralment validada localment; Git blob **`ad5c292bbd82e17d5713e5d6d3953cdf0fe071da`**, verificat després de publicar. Això evita interpretar un bloqueig conegut de paquet com un resultat negatiu del parser; el job PAY és deliberadament **FAIL fins incloure la classe**. GitHub Actions pot continuar sense executar passos; no declarar PASS remot.
+
+Main avançat durant aquesta represa a `b1b9acfac895a47557c546e4523c90d322a1cde6`. El manifest segueix al blob `2baaa37e0c4ff285035df63fb8f01d74091ce966`, sense `DocumentDownloadId.php`. El productor `InvoiceService.php` sí ha passat del blob `9389756dd09c028d1046a335c4bd52384b9d4946` a `a00aad30f5e1f9768c989f8b39d1e9677742a80d`; la crida `withPdfJob` en el fragment d'emissió comprovat continua en el mateix lloc, però això no equival a una revalidació exhaustiva de les noves línies UC-006/F-03. No s'ha traslladat codi d'aquesta UC a la #923.
