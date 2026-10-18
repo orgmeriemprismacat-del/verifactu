@@ -273,6 +273,7 @@ test('mutated A needs its journal receipt even after selecting B', async () => {
     assert.equal(f.mutationCalls()[0].payload.incident_id, 7);
     assert.equal(f.el('detail-id').textContent, '#8');
     assert.equal(f.el('alert').className, 'alert success');
+    assert.match(f.el('alert').textContent, /incidència #7.*una altra incidència/);
     assert.ok(f.calls.some(call => call.payload.action === 'view' && call.payload.incident_id === 7));
 });
 test('new pending detail disables mutation of prior selected incident', async () => {
