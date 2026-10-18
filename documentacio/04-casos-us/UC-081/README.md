@@ -22,3 +22,10 @@ No activar flags, executar migracions, desplegar o fer merge des d'aquesta fitxa
 ### 18/10/2026 — addenda funcional del nucli (només #920)
 
 [Continuació de codi, test i límits](2026-10-16-implementacio-recuperacio.md#addenda-18102026--replays-devidència-i-coherència-capçalerajournal): ADD_EVIDENCE antic després de REOPEN retorna 409 en lloc de fals replay; comprovacions de deriva entre capçalera i journal per ASSIGN/RESOLVE/DISMISS/REOPEN. Sis regressions noves preparades en la mateixa classe d'integració; prova estàtica 14/14 PASS sobre els fitxers exactes llegits. **No s'ha executat la suite PHP/MySQL del HEAD nou**; CI del nou HEAD retorna failure sense passos. Les proves locals antigues 14/14 no cobreixen els nous deltes. Estat: implementat en branca, no integrat a main, UC encara PARCIAL/NO-GO. #864 i #819 continuen amb propietat separada.
+
+
+### 18/10/2026 — Atomicitat de l'OPEN amb caller extern i savepoints AEAT
+
+La mateixa #920 incorpora dues proteccions de recuperació addicionals: (a) `openDetailedWithJournal` fa un SAVEPOINT únic quan el caller ja té transacció, amb rollback només de l'incident nou si falla OPEN; (b) la reconciliació AEAT fa servir un SAVEPOINT aleatori propi per no destruir el del caller. [Detall, procedència i proves preparades](2026-10-16-implementacio-recuperacio.md#addenda-18102026--atomicitat-dopen-sota-transacció-externa-i-propietat-dels-savepoints).
+
+Quatre nous tests d'integració preparats; **PHP i MySQL del HEAD actual NO EXECUTATS** en aquesta auditoria. Els scripts/actions configuren execució però no són evidència de PASS. Estat: implementació **en branca**, cap merge ni desplegament. La UC global continua PARCIAL / NO-GO; #864 UI, #819 notificacions, #1023 diagnòstic de menú i #733 continuen amb seguiment independent.
