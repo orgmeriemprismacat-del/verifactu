@@ -59,6 +59,8 @@ const editionView = sourceFile('web/PagamentGrupAutomatic.php');
 const checkout = sourceFile('web/pagina_efectuar_pagament_grup_automatic.php');
 const packContext = sourceFile('web/inc/PayPackReturnContext.php');
 const packGate = sourceFile('web/inc/PackPaymentGate.php');
+const packWriter = sourceFile('web/ajax/enviarInscripcioPack.php');
+const packInvoice = sourceFile('sif/src/Service/RedsysPackInvoiceService.php');
 const builder = sourceFile('sif/scripts/build-pay-dev-overlay.cjs');
 const composer = sourceFile('sif/src/Service/NotificationMailComposer.php');
 const groupLedger = sourceFile('sif/src/Service/GroupReceiptMailPolicy.php');
@@ -113,6 +115,28 @@ yes(packGate.includes('PayPackReturnContext::assertSameOriginPost();') &&
     packGate.indexOf('PayPackReturnContext::assertSameOriginPost();') <
       packGate.indexOf('$stmt = $db->prepare('),
   'PACK scope uses the identical PAY POST origin guard before its own SQL');
+// The integrated PACK WEB writer must not be published without all three
+// reviewed private runtime helpers, and its cents and fiscal handoff guards.
+for (const helper of [
+  'inc/PackEnrollmentMoneyAllocator.php',
+  'inc/PackEnrollmentPostCommitMailer.php',
+  'inc/PackEnrollmentRequestFingerprint.php',
+]) {
+  yes(pack.webRuntimeFiles.includes(helper), 'PACK WEB runtime helper declared: ' + helper);
+  yes(packWriter.includes("require_once __DIR__ . '/../" + helper + "'"),
+    'PACK writer loads its own helper: ' + helper);
+}
+yes(packWriter.includes('PackEnrollmentMoneyAllocator::allocate(') &&
+    packWriter.includes('PackEnrollmentPostCommitMailer::deliver(') &&
+    packWriter.includes('PackEnrollmentRequestFingerprint::hash('),
+  'PACK WEB enrollment price, fingerprint and notification services wired');
+yes(packGate.includes('$roundedPercentHundredths = $base === 0 ? 0 : intdiv(') &&
+    !packGate.includes('$expectedDiscount = intdiv('),
+  'PACK gate checks rounded percentage from authoritative cents, never reverse');
+yes(packInvoice.includes('Pack invoice total does not match validated Redsys amount') &&
+    !packInvoice.includes('number_format((float)'),
+  'PACK legacy fallback requires exact invoice/receipt cents, not rounded float');
+
 yes(packGate.includes('hash_equals($journalFingerprint, $fingerprint)') &&
     packGate.includes('hash_equals($journalRequestId, $requestId)') &&
     packGate.includes('isset($immutableFields[$key]) && array_key_exists($key, $result)'),
