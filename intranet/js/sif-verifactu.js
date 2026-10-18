@@ -123,12 +123,9 @@
             total: Number(data.total || 0),
             open_total: Number(data.open_total || 0),
             critical_open: Number(data.critical_open || 0),
-            by_status: {
-                OPEN: Number(data.by_status?.OPEN || 0),
-                IN_PROGRESS: Number(data.by_status?.IN_PROGRESS || 0),
-                RESOLVED: Number(data.by_status?.RESOLVED || 0),
-                DISMISSED: Number(data.by_status?.DISMISSED || 0)
-            },
+            // Preserve the full validated status distribution; dropping future
+            // statuses would turn a valid cache into contradictory totals.
+            by_status: Object.fromEntries(Object.entries(data.by_status)),
             validated_at: new Date().toISOString()
         };
         // The browser may deny sessionStorage (privacy mode, disabled storage).
