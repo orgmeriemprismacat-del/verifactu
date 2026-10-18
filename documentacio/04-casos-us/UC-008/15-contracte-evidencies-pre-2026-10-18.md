@@ -95,3 +95,11 @@ Al main revisat, intranet/js/sif-verifactu.js (blob 17fc401500ad96c636547168d5e2
 **Frescor de bridge:** el preflight PRE independent ja emet checked_at. Ara el helper SIF Uc008EvidenceContract comprova també aquest timestamp del bridge per separat de menu.checked_at, amb el mateix límit temporal. Això impedeix embolcallar un bridge antic dins d'un menú nou. El runner PHP afegeix dos negatius (caducat i sense timestamp); **22 casos preparats, NO EXECUTATS** en el nou SHA. Els 20 PASS inicials són del tall anterior, no d'aquesta modificació.
 
 **Dependències reals pendents:** menú PRE (front #1023 i lector intra_pre read-only sense modificar la frontera actual DEV/TEST), JS panell #864, lifecycle/AEAT #920, projector #819, navegació/ACL/CSRF, proves natives PHP i Node, MySQL, concurrència/rollback, sessions/HMAC/navegador i E2E autorizat. UC-008 continua oberta. Cap merge, FTP, DDL, secret, flag, migració ni desplegament.
+
+## Revalidació PHP nativa exacta (tanda 18/10)
+
+[Evidència completa](../../05-proves-i-evidencies/UC-008/2026-10-18-php-native-contract.md). El validador de timestamps de `Uc008EvidenceContract` ja no accepta calendaris/segons impossibles que el parser de PHP normalitza sense excepció. Prova del defecte reproduïda en el blob anterior; dos negatius nous afegits. El helper corregit (blob `97cae32fa1b0733364ad5f56b23f4bc1b7ce71f2`) i el runner (blob `10ae3146a77d053096e111676408dd57ae7c78b3`) s'han executat amb PHP 8.4.24 CLI, **24 PASS / 0 FAIL**, els dos lints PASS i blobs locals comprovats byte a byte mitjançant Git hash-object.
+
+Bridge PHP (classe blob `2a0dae1512902b18265d5b710df5086351224d52`, CLI `b6cef947c6c263dfe3b17f49668b790d0275fb52`): lints natius PASS i guard `SIF_ENV=production` exit 2 amb el codi esperat; helper provat amb 20/20 casos sintètics locals i factories simulades. **NO** és una execució del runner oficial de 23 casos amb clients PHP canònics ni prova del frontend complet.
+
+**SUPERADA PARCIALMENT** per aquestes execucions la declaració històrica de «22 casos PHP preparats però no executats», exclusivament pel runner pur de contracte ara ampliat a 24. No supera els gates de sessió/menu PRE, MySQL, concurrència, HTTP, navegador, fiscalitat, CI o desplegament. Fonts antigues, rutes i proves pendents conservades. #1159 continua en branca DRAFT.
