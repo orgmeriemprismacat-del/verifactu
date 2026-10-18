@@ -161,7 +161,10 @@ final class CoursePaymentCommercialStager
                 $operation = $this->operations->findByUuid($db, $uuidOperation, true);
                 $created = true;
             } catch (\PDOException $exception) {
-                if ((string) $exception->getCode() !== '23000') {
+                // SQLSTATE 23000 also includes foreign-key and CHECK failures.
+                // Only a MySQL duplicate-key collision may be recovered as an
+                // idempotent retry; all other integrity errors must propagate.
+                if (!$this->isDuplicateKeyViolation($exception)) {
                     throw $exception;
                 }
                 $operation = $this->operations->findByIdempotencyKey($db, $idempotencyKey, true);
@@ -528,6 +531,15 @@ final class CoursePaymentCommercialStager
     private function moneyToCents(string $value): int
     {
         return DecimalAmount::cents($value);
+    }
+
+    /** Recover only MySQL ER_DUP_ENTRY; never swallow other integrity errors. */
+    private function isDuplicateKeyViolation(\PDOException $exception): bool
+    {
+        $details = $exception->errorInfo;
+        return is_array($details)
+            && (string) ($details[0] ?? '') === '23000'
+            && (int) ($details[1] ?? 0) === 1062;
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool
