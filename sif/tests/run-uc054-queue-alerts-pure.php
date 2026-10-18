@@ -14,6 +14,7 @@ $healthy = [
     'due' => 0,
     'stale_locks' => 0,
     'head' => null,
+    'flow_control_hold' => false,
 ];
 $reviewHead = [
     'queue_id' => 7, 'status' => 'REVIEW', 'attempts' => 2,
@@ -58,6 +59,12 @@ $cases = [
     ['name' => 'processing_head_without_stale_lock', 'metrics' => array_replace($healthy, [
         'head' => $processingHead,
     ]), 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'durable_flow_control_hold', 'metrics' => array_replace($healthy, [
+        'flow_control_hold' => true,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_FLOW_CONTROL_HOLD']],
+    ['name' => 'flow_hold_with_review', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['REVIEW' => 1], 'flow_control_hold' => true,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_REVIEW_REQUIRED', 'AEAT_FLOW_CONTROL_HOLD']],
 ];
 
 $failed = 0;
@@ -81,6 +88,8 @@ $unknownStatus = $healthy;
 $unknownStatus['counts']['UNKNOWN'] = 1;
 $withoutHead = $healthy;
 unset($withoutHead['head']);
+$withoutFlowControl = $healthy;
+unset($withoutFlowControl['flow_control_hold']);
 $invalidHead = array_replace($reviewHead, ['status' => 'SENT']);
 $invalidAttempt = array_replace($reviewHead, ['attempts' => -1]);
 $invalidLockedAt = array_replace($reviewHead, ['locked_at' => 123]);
@@ -131,6 +140,10 @@ $invalid = [
     ]), 'dead' => 1, 'due' => 100],
     ['name' => 'head_missing_queue_id', 'metrics' => array_replace($healthy, [
         'head' => $missingId,
+    ]), 'dead' => 1, 'due' => 100],
+    ['name' => 'missing_flow_control', 'metrics' => $withoutFlowControl, 'dead' => 1, 'due' => 100],
+    ['name' => 'flow_control_not_boolean', 'metrics' => array_replace($healthy, [
+        'flow_control_hold' => '0',
     ]), 'dead' => 1, 'due' => 100],
 ];
 foreach ($invalid as $case) {
