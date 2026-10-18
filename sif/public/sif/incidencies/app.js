@@ -21,6 +21,7 @@
     let detailRequestSerial = 0;
     let mutationInFlight = false;
     let mutationNeedsReview = false;
+    let reviewIncidentId = null;
 
     const esc = value => {
         const div = document.createElement('div');
@@ -114,16 +115,21 @@
             if (resetForm) resetForm.reset();
             if (await refreshAll()) {
                 mutationNeedsReview = false;
+                reviewIncidentId = null;
                 showAlert(successMessage, 'success');
             } else {
                 mutationNeedsReview = true;
-                showAlert('Operació registrada, però no s’ha pogut actualitzar el panell. Refresqueu la consulta abans de repetir cap acció.');
+                reviewIncidentId = requestedIncidentId;
+                showAlert('Operació registrada, però no s’ha pogut actualitzar el panell. Refresqueu aquesta incidència abans de repetir cap acció.');
             }
         } catch (error) {
             // 409 = stale lifecycle; 5xx, malformed success, JSON errors and
             // transport failures may be post-commit. No automatic retry.
             const definiteDenial = [400, 401, 403, 404, 422].includes(error?.status);
-            if (!definiteDenial) mutationNeedsReview = true;
+            if (!definiteDenial) {
+                mutationNeedsReview = true;
+                reviewIncidentId = requestedIncidentId;
+            }
             showAlert((error instanceof Error ? error.message : 'Operació SIF fallida.')
                 + (mutationNeedsReview ? ' Cal actualitzar el panell i revisar l’estat abans de repetir-la.' : ''));
         } finally {
@@ -210,7 +216,7 @@
         const response = await call({action: 'view', incident_id: requestedId});
         // A slow response to a previous selection may not replace the active
         // incident, since the next mutation uses currentIncidentId.
-        if (serial !== detailRequestSerial) return;
+        if (serial !== detailRequestSerial) return false;
         const incident = response.incident;
         if (!incident || Number(incident.ID) !== requestedId
             || !Array.isArray(response.actions)) {
@@ -287,6 +293,7 @@
 
         detail.classList.remove('hidden');
         detail.scrollIntoView({behavior: 'smooth', block: 'start'});
+        return true;
     }
 
     function operationBase(action) {
@@ -303,8 +310,15 @@
         hideAlert();
         try {
             await Promise.all([loadSummary(), loadList()]);
-            if (currentIncidentId) await loadDetail(currentIncidentId);
-            if (!mutationInFlight) mutationNeedsReview = false;
+            let detailConfirmed = false;
+            if (currentIncidentId) detailConfirmed = await loadDetail(currentIncidentId);
+            // After an ambiguous mutation, re-reading a different incident
+            // (or no detail) cannot clear the review gate.
+            if (!mutationInFlight && mutationNeedsReview
+                && reviewIncidentId === currentIncidentId && detailConfirmed === true) {
+                mutationNeedsReview = false;
+                reviewIncidentId = null;
+            }
             return true;
         } catch (error) {
             showAlert(error.message);
