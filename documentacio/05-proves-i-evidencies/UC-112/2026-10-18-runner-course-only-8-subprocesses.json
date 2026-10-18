@@ -53,6 +53,31 @@
       "stdout_sha256": "2e39a06c337f84ce88210cdcbd7ee27f449cfd546e4251305fafe339d0964c5b",
       "stderr_sha256": "da0e925291c9320e502b7c0147f671dbb062034fa3c9e41ad213f27449092e84",
       "reason": "Incomplete checkout: 26 required GRUP/PACK/generic or other cross-channel files absent in partial local tree. Exit 2 is intentional and not FAIL."
+    },
+    {
+      "command": "php -d date.timezone=<zone> sif/tests/run-uc112-selective-offline.php --course-only",
+      "zones": [
+        "UTC",
+        "Europe/Madrid",
+        "Asia/Tokyo"
+      ],
+      "subprocesses_per_zone": 8,
+      "passes_per_zone": 8,
+      "fails_per_zone": 0,
+      "skips_per_zone": 0,
+      "processes_total": 3,
+      "processes_exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "stderr_bytes_per_zone": [
+        0,
+        0,
+        0
+      ],
+      "stdout_sha256_same_each_zone": "767929546630067037fb00a003376fa96ddb6d01dff44e167df90ebd802e9dcd",
+      "scope": "Only timezone-smoke of frozen CURS three PHP runners + lints; DOES NOT exercise real UTC expiry / signed bank callback."
     }
   ],
   "prior_exact_native_php_three_runners": {
@@ -73,5 +98,13 @@
   ],
   "uc_115": "PAUSADA; no seat reservation proved",
   "overall_status": "UC-112 PARCIAL / NO-GO E2E; PR #1096 DRAFT, no merge",
-  "prohibited_operations": "none executed: no merge, bank action, DB migration, FTP, flag, deploy"
+  "prohibited_operations": "none executed: no merge, bank action, DB migration, FTP, flag, deploy",
+  "native_source_regression_unchanged": {
+    "gate_source_contract": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+    "gate_sha": "bc8a35e662939549f81b849f922afa53ec523c81",
+    "source_checks_pass": 50,
+    "source_checks_fail": 0,
+    "self_fixtures_pass": 6,
+    "notes": "JS executed in V8 with fs/path/assert shims against 19 exact GitHub source blobs; NOT Node CLI / E2E."
+  }
 }
