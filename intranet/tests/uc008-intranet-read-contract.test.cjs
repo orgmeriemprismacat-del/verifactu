@@ -96,13 +96,70 @@ async function mustReject(status, body, reject = false) {
         assert.equal(validSummary({total:2,open_total:1,critical_open:2,by_status:{OPEN:1}}),false));
     await check('status counts malformed rejected', () =>
         assert.equal(validSummary({total:1,open_total:1,critical_open:0,by_status:{OPEN:'1'}}),false));
-    await check('empty incident list is valid', () => assert.equal(validIncidents([]),true));
+    await check('empty incident list is valid', () => assert.equal(validIncidents([], 0),true));
     await check('absent incident list is invalid', () => {
-        assert.equal(validIncidents(undefined),false);
-        assert.ok(source.includes('if (!validIncidents(list.incidents)) throw new Error'));
+        assert.equal(validIncidents(undefined, 0),false);
+        assert.ok(source.includes('if (!validIncidents(list.incidents, list.count)) throw new Error'));
     });
     await check('non-array incident list invalid', () => assert.equal(validIncidents({}),false));
     await check('null incident list row invalid', () => assert.equal(validIncidents([null]),false));
+
+
+    // The backend's summary() guarantees total=sum(by_status) and
+    // open_total=OPEN+IN_PROGRESS; list() returns exact count.
+    await check('status sum cannot disagree with total', () => {
+        assert.equal(validSummary({total:5,open_total:2,critical_open:1,by_status:{OPEN:2,RESOLVED:1}}), false);
+    });
+    await check('open statuses cannot disagree with open_total', () => {
+        assert.equal(validSummary({total:3,open_total:1,critical_open:0,by_status:{OPEN:2,RESOLVED:1}}), false);
+    });
+    await check('status overflow rejected', () => {
+        assert.equal(validSummary({total:Number.MAX_SAFE_INTEGER,open_total:0,critical_open:0,
+            by_status:{RESOLVED:Number.MAX_SAFE_INTEGER,DISMISSED:1}}), false);
+    });
+    const incident = {ID: '42', ESTAT:'OPEN', SEVERITY:'LOW'};
+    await check('valid incident row with string DB id', () => assert.equal(validIncidents([incident],1), true));
+    await check('missing list count rejected', () => assert.equal(validIncidents([incident]), false));
+    await check('wrong list count rejected', () => assert.equal(validIncidents([incident],2), false));
+    await check('invalid incident ID rejected', () => assert.equal(validIncidents([{...incident,ID:'0'}],1), false));
+    await check('invalid incident status rejected', () => assert.equal(validIncidents([{...incident,ESTAT:'UNKNOWN'}],1), false));
+    await check('invalid incident severity rejected', () => assert.equal(validIncidents([{...incident,SEVERITY:'UNKNOWN'}],1), false));
+
+    const cacheSource = extract('    function saveValidatedSummary(', '    function renderUnavailableWithoutCache(');
+    const cacheFor = sessionStorage => new Function('sessionStorage','cacheKey','validSummary',
+        cacheSource + '\nreturn {saveValidatedSummary,readValidatedSummary};'
+    )(sessionStorage,'test-uc008-cache',validSummary);
+    const validData = {total:3,open_total:1,critical_open:0,
+        by_status:{OPEN:1,RESOLVED:1,OTHER:1}};
+    await check('blocked sessionStorage cannot invalidate live SIF read', () => {
+        const blocked = {
+            setItem(){throw new Error('denied');},
+            getItem(){throw new Error('denied');},
+            removeItem(){throw new Error('denied');}
+        };
+        const cache = cacheFor(blocked);
+        assert.doesNotThrow(() => cache.saveValidatedSummary(validData));
+        assert.equal(cache.readValidatedSummary(), null);
+    });
+    await check('cache retains full status distribution', () => {
+        let saved = '';
+        const storage = {
+            setItem(k,v){saved=v;},
+            getItem(){return saved;},
+            removeItem(){saved='';}
+        };
+        const cache = cacheFor(storage);
+        cache.saveValidatedSummary(validData);
+        const restored = cache.readValidatedSummary();
+        assert.ok(restored);
+        assert.equal(restored.by_status.OTHER, 1);
+        assert.equal(restored.total, 3);
+    });
+    await check('corrupt cache does not become validated summary', () => {
+        const storage = {getItem(){return JSON.stringify({total:0,validated_at:'invalid'});},
+            removeItem(){}};
+        assert.equal(cacheFor(storage).readValidatedSummary(), null);
+    });
 
     console.log(passed + ' passed, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
