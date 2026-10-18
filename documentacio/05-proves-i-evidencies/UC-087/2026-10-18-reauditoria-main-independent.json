@@ -1,0 +1,194 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "method": "Static GitHub blob + literal-source inspections executed with connected GitHub read API; NOT executed PHP/Node, NOT full semantic proof, NOT host deployment",
+  "sources": {
+    "AGENTS.md": "8ece6077a291e927a528219a3fc70a4564fadaef",
+    "00-control/01-governanca/registre-decisions.md": "fd9149ae82170c54cc174c7e6f7acbd4b96b0712",
+    "documentacio/04-casos-us/UC-087/README.md": "b6fa8c74d08ddacada481b21b415e448d2019a01",
+    "web/pagina_confirmar_facturacio_pack.php": "4d517d68adae86808e430b8ad4b6e66b76f64576",
+    "sif/src/Service/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "sif/src/Aeat/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "web/inc/uc087/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/config/pay-domain-deployment.json": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "sif/config/pay-web-dependencies.json": "5608278ddc9cc0b39d67be86f887cbb6cb1227d6",
+    "sif/src/Repository/InvoiceRepository.php": "00638065ba0d4d29d428172a344ccf1dbe3d0232",
+    "sif/src/Aeat/RegistrationSnapshot.php": "add111be29912d637bf6a1350acb7d26f799d164",
+    "sif/src/Aeat/FiscalMapper.php": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+    "sif/src/Service/InvoicePayloadValidator.php": "c49d163645327701a117341fae109233e5294a93",
+    "web/inc/CourseBillingConfirmation.php": "536cd1d63a32a5682fde8887bd900735866190a7",
+    "web/inc/GroupBillingConfirmation.php": "d03b3a8dfaad2642d06e6a77abd151a819c6714f",
+    "web/pagina_confirmar_facturacio_grup.php": "d7d092b54bea506e795841ad4b454651d04e6fde",
+    "web/pagina_confirmar_facturacio_regal.php": "aeb813fd6e17a7fcb23ed7e49a048e7b8d3b8c55",
+    "sif/src/Service/VerifactuFiscalPdfRenderer.php": "540bee6465e1182a5864c5152ca5361bd672eb5a"
+  },
+  "manifest_snapshot": {
+    "sifFiles": 964,
+    "webFiles": 124,
+    "webRuntimeFiles": 676,
+    "payWebDependencies": 76
+  },
+  "checks": [
+    {
+      "id": "PARITY_FiscalRecipientIdentificationBoundary",
+      "status": "PASS",
+      "detail": "SIF and WEB blob SHA identical"
+    },
+    {
+      "id": "PARITY_AeatRecipientCountryCatalog",
+      "status": "PASS",
+      "detail": "SIF and WEB blob SHA identical"
+    },
+    {
+      "id": "PARITY_SifException",
+      "status": "PASS",
+      "detail": "SIF and WEB blob SHA identical"
+    },
+    {
+      "id": "MANIFEST_FiscalRecipientIdentification",
+      "status": "PASS",
+      "detail": "WEB runtime + private dependencies"
+    },
+    {
+      "id": "MANIFEST_uc087_AeatRecipientCountryCatalog",
+      "status": "PASS",
+      "detail": "WEB runtime + private dependencies"
+    },
+    {
+      "id": "MANIFEST_uc087_FiscalRecipientIdentificationBoundary",
+      "status": "PASS",
+      "detail": "WEB runtime + private dependencies"
+    },
+    {
+      "id": "MANIFEST_uc087_SifException",
+      "status": "PASS",
+      "detail": "WEB runtime + private dependencies"
+    },
+    {
+      "id": "WEB_DISJOINT",
+      "status": "PASS",
+      "detail": "webFiles ∩ webRuntimeFiles = 0"
+    },
+    {
+      "id": "WEB_PAY_URLS_SINGLE",
+      "status": "PASS",
+      "detail": "PrismaPayUrls in webFiles only"
+    },
+    {
+      "id": "IDOtro_OFF_DEFAULT",
+      "status": "PASS",
+      "detail": "guard requires env variable literal '1'; host not inspected"
+    },
+    {
+      "id": "NIF_POSTAL_INDEPENDENT",
+      "status": "PASS",
+      "detail": "NIF/IDOtro explicit branch; not fiscal approval"
+    },
+    {
+      "id": "F2_EXCEPTION",
+      "status": "PASS",
+      "detail": "F2 not subject to recipient classification guard"
+    },
+    {
+      "id": "PRE_PDO_GUARD",
+      "status": "PASS",
+      "detail": "recipient guard text appears before previous(PDO)"
+    },
+    {
+      "id": "IMMUTABLE_FISCAL_GRAPH",
+      "status": "PASS",
+      "detail": "freeze appears before insertInvoice in graph builder"
+    },
+    {
+      "id": "CENTRAL_AEAT_MAPPING",
+      "status": "PASS",
+      "detail": "mapper calls canonical identifier mapping"
+    },
+    {
+      "id": "PDF_IMMUTABLE",
+      "status": "PASS",
+      "detail": "renderer has frozen recipient mismatch guard"
+    },
+    {
+      "id": "CURS_REVOKE_NONCE",
+      "status": "PASS",
+      "detail": "authenticated correction unsets stored confirmed nonce"
+    },
+    {
+      "id": "GRUP_REVOKE_NONCE",
+      "status": "PASS",
+      "detail": "group correction includes unset on stored confirmation; static signal"
+    },
+    {
+      "id": "GRUP_TRANSPORT_ID",
+      "status": "PASS",
+      "detail": "page parses identity fields from POST"
+    },
+    {
+      "id": "REGAL_TRANSPORT_ID",
+      "status": "PASS",
+      "detail": "page parses identity fields from POST"
+    },
+    {
+      "id": "PACK_TRANSPORT_ID",
+      "status": "FAIL",
+      "detail": "PACK page lines 61-75 omit id_type/id_country"
+    },
+    {
+      "id": "PACK_RENDER_ID",
+      "status": "FAIL",
+      "detail": "PACK page lines 139-155 omit identification widget"
+    },
+    {
+      "id": "PACK_RECOVER_422",
+      "status": "FAIL",
+      "detail": "PACK page lines 87-90 fallback 409, no recoverable 422"
+    }
+  ],
+  "summary": {
+    "total": 23,
+    "pass_static": 20,
+    "fail_static": 3,
+    "php_executed": 0,
+    "node_executed": 0,
+    "e2e_executed": 0
+  },
+  "owner_coordination": {
+    "pr": 1006,
+    "pr_head": "05c19faff641d3c30bf1ac1fe8e8623e9729fa92",
+    "comment_id": 6253636111,
+    "subsystem": "PACK POST, form, 422 recovery",
+    "competitor_fix_created": false
+  },
+  "not_executed": [
+    "php_unit_on_current_checkout",
+    "php_pure_runners_current_checkout",
+    "node_manifest_builder_current_checkout",
+    "mysql_8_and_transaction_rollback",
+    "http_tls_csrf_hmac",
+    "redsys_actual_callbacks",
+    "fiscal_document_pdf_qr_ocr_or_visual",
+    "aeat_xsd_and_test",
+    "smtp_notices",
+    "dev_pre_prod_hosting"
+  ],
+  "decision": {
+    "idotro_enabled": false,
+    "flag_host_verified": false,
+    "international_fiscal_validated": false
+  },
+  "mutations": {
+    "business_code": false,
+    "repository_docs_branch": true,
+    "db": false,
+    "ftp": false,
+    "deploy": false,
+    "flags": false,
+    "merge": false
+  }
+}
