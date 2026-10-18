@@ -654,19 +654,40 @@
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
-    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "2798457114dcbabe9acc1aabfb372cc10c5d9bee",
+    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "b4e442ef40e7d1aa55ff3ddc17555b5518b800a0",
     ".github/workflows/uc009-integration-offline.yml": "5af4919500b04ee635f9bac1e771fa619d6678df",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "8de2c0cb32770a393d28a05936489221be68a759",
-    "sif/config/pay-domain-deployment.json": "d6e6c55844d6f794e8126568e77a18984e52d45c",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "d1451df5e8b5f29f252a33bb97db344cd9d6d218",
+    "sif/config/pay-domain-deployment.json": "e51a5756facd15de44f15300631e0dd44646294e",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
     "base_main_blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
-    "candidate_previous_blob": "63ceaac7b7af98a474d58a39c9fb898f425a3ed4",
-    "final_blob": "d6e6c55844d6f794e8126568e77a18984e52d45c",
+    "candidate_previous_blob": "d6e6c55844d6f794e8126568e77a18984e52d45c",
+    "final_blob": "e51a5756facd15de44f15300631e0dd44646294e",
     "preserved_new_main_entries": 7,
-    "additional_required_aeat_runtime": 4
+    "additional_required_aeat_runtime": 4,
+    "latest_main_sha": "de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b",
+    "latest_main_blob": "cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7",
+    "retained_main_counts": {
+      "sif": 963,
+      "web": 124,
+      "webRuntime": 676
+    },
+    "final_counts": {
+      "sif": 967,
+      "web": 124,
+      "webRuntime": 677
+    },
+    "candidate_additional_sif_runtime": 4,
+    "candidate_additional_web_runtime": 1,
+    "retained_current_web_uc087_runtime": [
+      "inc/FiscalRecipientIdentification.php",
+      "inc/uc087/AeatRecipientCountryCatalog.php",
+      "inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "inc/uc087/SifException.php"
+    ],
+    "no_deployment": true
   },
   "runtime_ui_stays_503": true,
   "last_dossier_update": "18/10/2026 — Release 967 PAY files, latest head/HOLD proposal and guarded preflight UI, no cutover.",
