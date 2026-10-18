@@ -6,11 +6,11 @@
   "integrator_pr": 1099,
   "owner_source": {
     "path": "sif/src/Service/GroupInvoiceCommercialStager.php",
-    "sha": "f8440706b6c3944415c03e5acde8f242fd9190d9"
+    "sha": "da5a30513d842d2350706a592f1bfaa8a815f63b"
   },
   "regression": {
     "path": "sif/tests/run-uc016-group-commercial-stager-money-no-db.php",
-    "sha": "5f0f9c252ace382a74b862edf6a31039e1a9e5ab"
+    "sha": "5aec75398748451d9f7679c44cbfa07d71697cfd"
   },
   "runtime_validation": {
     "type": "PHP 8.4.24 isolated exact method-body reproduction with DecimalAmount semantics, private-method Reflection and synthetic class; not the full repository class",
@@ -21,11 +21,11 @@
     ],
     "php_lint": "PASS",
     "normal_php": {
-      "pass": 37,
+      "pass": 55,
       "fail": 0
     },
     "php_n": {
-      "pass": 37,
+      "pass": 55,
       "fail": 0
     }
   },
@@ -34,13 +34,16 @@
     "invalid_money": 9,
     "valid_positive": 3,
     "invalid_positive": 8,
-    "comparisons": 9
+    "comparisons": 9,
+    "valid_identifiers": 4,
+    "invalid_identifiers": 14
   },
   "source_review": {
     "no_float_normalization": true,
     "accepts_only_string_or_int_money": true,
     "over_precision_denied": true,
-    "equivalent_exact_cent_forms_allowed": true
+    "equivalent_exact_cent_forms_allowed": true,
+    "strict_integer_ids": true
   },
   "not_executed": [
     "native full-class PHP runner through repository autoload",
@@ -53,5 +56,6 @@
   "merge": false,
   "deploy": false,
   "db_migration": false,
-  "flags": false
+  "flags": false,
+  "supersedes_partially": "Original 37-case isolated method probe; 18 ID vectors added, no full class run"
 }
