@@ -301,6 +301,25 @@ test('ok true without action journal UUID does not unblock mutations', async () 
     await f.submit('assign');
     assert.equal(f.mutationCalls().length, 1);
 });
+test('readback of another incident never clears an ambiguous mutation', async () => {
+    const f = await fixture({networkError: true});
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
+    f.el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '8'}})}});
+    await tick();
+    f.el('refresh').dispatch('click');
+    await tick();
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
+    assert.match(f.el('alert').textContent, /pendent de comprovar/);
+    f.el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '7'}})}});
+    await tick();
+    f.el('refresh').dispatch('click');
+    await tick();
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 2);
+});
+
 test('ok true for other incident does not confirm current mutation', async () => {
     const f = await fixture({mutationResponse: {ok: true, incident_id: 8, uuid_action: 'other-action'}});
     await f.submit('assign');
