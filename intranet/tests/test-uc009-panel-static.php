@@ -90,6 +90,30 @@ try {
         'UC-009 status explanation must cover queue list and detail'
     );
 
+    // The UI must mirror the server's fail-closed rule for tied maximum
+    // attempt numbers: never offer two reconciliation actions that will fail.
+    $require(
+        str_contains($content['script'], 'latestMatches.length === 1')
+            && str_contains($content['script'], 'uniqueLatest &&'),
+        'UC-009 tied latest attempts must not offer reconciliation actions'
+    );
+    $require(
+        str_contains($content['script'], "data.queue_alerts")
+            && str_contains($content['script'], "data.queue_head"),
+        'UC-009 preflight must show operational queue alerts and the redacted chain head'
+    );
+    $require(
+        str_contains($content['script'], 'queueAlerts.map(code =>')
+            && str_contains($content['script'], "esc(code)")
+            && str_contains($content['script'], "esc(head.queue_id)"),
+        'UC-009 operational metadata must be HTML-escaped'
+    );
+    $require(
+        str_contains($content['script'], 'no implica acceptació AEAT')
+            && str_contains($content['script'], 'No es pot forçar cap enviament.'),
+        'UC-009 no preflight status is authority to resend or claim acceptance'
+    );
+
     $require(
         !str_contains($content['bridge'], '$_GET['),
         'UC-009 bridge cannot mutate through GET'
