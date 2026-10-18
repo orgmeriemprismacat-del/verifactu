@@ -1,0 +1,117 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/**
+ * UC-053 read-model of UC-047's versioned WEB summary.
+ * Never treats OBSERVACIONS as the current state once the versioned schema exists.
+ * Returns only typed diagnostic codes; no mutation or cross-host atomicity claim.
+ */
+final class LegacyVersionedSummaryEvidence
+{
+    public function classify(array $snapshot, array $invoice, string $uuid, string $id): array
+    {
+        foreach (['web_summary_states', 'web_summary_history_latest', 'sif_summary_revisions'] as $field) {
+            if (!isset($snapshot[$field]) || !is_array($snapshot[$field]) || !array_is_list($snapshot[$field])) {
+                return ['SUMMARY_VERSIONED_EVIDENCE_INCOMPLETE'];
+            }
+        }
+        $states = $this->forEnrollment($snapshot['web_summary_states'], $uuid, $id);
+        $history = $this->forEnrollment($snapshot['web_summary_history_latest'], $uuid, $id);
+        $cursor = array_values(array_filter(
+            $snapshot['sif_summary_revisions'],
+            static fn (mixed $row): bool => is_array($row)
+                && strtolower((string) ($row['uuid_factura'] ?? '')) === $uuid
+        ));
+        if (count($states) > 1 || count($history) > 1 || count($cursor) > 1) {
+            return ['SUMMARY_VERSIONED_AMBIGUOUS'];
+        }
+        if ($states === []) {
+            return [$history !== [] ? 'SUMMARY_VERSIONED_STATE_LOST' : 'SUMMARY_VERSIONED_MISSING'];
+        }
+        if ($history === []) return ['SUMMARY_VERSIONED_HISTORY_MISSING'];
+        if ($cursor === []) return ['SUMMARY_VERSIONED_SIF_CURSOR_MISSING'];
+
+        $state = $states[0];
+        $historic = $history[0];
+        $sif = $cursor[0];
+        $stateRevision = $this->revision($state['version_no'] ?? null);
+        $historyRevision = $this->revision($historic['version_no'] ?? null);
+        $sifRevision = $this->revision($sif['version_no'] ?? null);
+        if ($stateRevision === null || $historyRevision === null || $sifRevision === null) {
+            return ['SUMMARY_VERSIONED_REVISION_INVALID'];
+        }
+        $number = $invoice['num_visible'] ?? null;
+        $paymentState = $invoice['estat_cobrament'] ?? null;
+        if (!is_string($number) || trim($number) === '' || !is_string($paymentState)
+            || !in_array($paymentState,
+                ['PENDING', 'PARTIAL', 'PAID', 'OVERPAID', 'REFUNDED', 'PARTIALLY_REFUNDED'], true)) {
+            return ['SUMMARY_VERSIONED_SIF_STATE_INVALID'];
+        }
+        try {
+            $expectedHash = hash('sha256', json_encode([$number, $paymentState], JSON_THROW_ON_ERROR));
+        } catch (\Throwable) {
+            return ['SUMMARY_VERSIONED_SIF_STATE_INVALID'];
+        }
+        foreach ([$state, $historic] as $row) {
+            if (!is_string($row['num_visible'] ?? null) || !is_string($row['estat_cobrament'] ?? null)
+                || !is_string($row['snapshot_hash'] ?? null)
+                || !preg_match('/^[a-f0-9]{64}$/D', $row['snapshot_hash'])) {
+                return ['SUMMARY_VERSIONED_CORRUPT'];
+            }
+            // A hash of the SIF state is not independently valid evidence
+            // unless it also matches the values stored in the WEB row.
+            try {
+                $rowHash = hash('sha256', json_encode(
+                    [$row['num_visible'], $row['estat_cobrament']], JSON_THROW_ON_ERROR
+                ));
+            } catch (\Throwable) {
+                return ['SUMMARY_VERSIONED_CORRUPT'];
+            }
+            if (!hash_equals($rowHash, $row['snapshot_hash'])) {
+                return ['SUMMARY_VERSIONED_CORRUPT'];
+            }
+        }
+        if (!is_string($sif['snapshot_hash'] ?? null)
+            || !preg_match('/^[a-f0-9]{64}$/D', $sif['snapshot_hash'])) {
+            return ['SUMMARY_VERSIONED_SIF_CURSOR_CORRUPT'];
+        }
+        if ($historyRevision !== $stateRevision
+            || $historic['num_visible'] !== $state['num_visible']
+            || $historic['estat_cobrament'] !== $state['estat_cobrament']
+            || !hash_equals($historic['snapshot_hash'], $state['snapshot_hash'])) {
+            return ['SUMMARY_VERSIONED_HISTORY_CONFLICT'];
+        }
+        if (!hash_equals($sif['snapshot_hash'], $expectedHash)) {
+            return ['SUMMARY_VERSIONED_SIF_CURSOR_STALE'];
+        }
+        if ($stateRevision !== $sifRevision) {
+            return [$stateRevision < $sifRevision
+                ? 'SUMMARY_VERSIONED_STALE'
+                : 'SUMMARY_VERSIONED_REVISION_CONFLICT'];
+        }
+        if (!hash_equals($state['snapshot_hash'], $expectedHash)) {
+            return ['SUMMARY_VERSIONED_STATE_CONFLICT'];
+        }
+        return [];
+    }
+
+    private function forEnrollment(array $rows, string $uuid, string $id): array
+    {
+        return array_values(array_filter($rows, static fn (mixed $row): bool => is_array($row)
+            && ($row['source_type'] ?? null) === 'INSCRIPCIO'
+            && strtolower((string) ($row['uuid_factura'] ?? '')) === $uuid
+            && (string) ($row['source_id'] ?? '') === $id));
+    }
+
+    private function revision(mixed $value): ?int
+    {
+        if ((!is_int($value) && !is_string($value))
+            || !preg_match('/^[1-9][0-9]{0,17}$/D', (string) $value)) {
+            return null;
+        }
+        $revision = (int) $value;
+        return $revision > 0 ? $revision : null;
+    }
+}
