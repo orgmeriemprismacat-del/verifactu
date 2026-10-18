@@ -1,5 +1,9 @@
 # UC-008 · Gestionar incidències SIF
 
+> **Candidata d'integració de codi — 18/10/2026.** La branca `integration/uc008-uc081-selective-20261018` combina selectivament les PR #1159, #864, #920 i #1023 sobre main, **sense merge a main ni desplegament**. Aquest estat supera parcialment només la fotografia antiga de «PR separades», no la manca de proves conjuntes. [Integració, SHAs, dependències i proves pendents](16-integracio-selectiva-uc008-uc081-2026-10-18.md). UC-008 continua oberta / NO-GO.
+
+
+
 ## Estat contrastat el 14/10/2026
 
 **Implementació parcial integrada; correcció d'errors del panell en aquesta branca; UC oberta. NO-GO d'activació/desplegament.**
