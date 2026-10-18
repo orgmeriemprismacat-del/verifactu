@@ -25,6 +25,8 @@ on:
       - 'sif/tests/run-uc015-pack-status-service-no-db.php'
       - 'web/inc/PayPackReturnContext.php'
       - 'web/inc/PackPaymentGate.php'
+      - 'web/pagina_confirmar_facturacio_pack.php'
+      - 'web/tests/uc015_pack_billing_post_owner_contract.cjs'
       - 'web/tests/uc015_pack_origin_before_intent_no_db.php'
       - 'web/tests/uc015_pack_fraction_checkout_test.php'
       - 'web/inc/PayPackStatusClient.php'
@@ -117,6 +119,10 @@ jobs:
         run: node sif/scripts/check-uc015-pack-release.cjs
       - name: Browser PACK read-only return (synthetic)
         run: node web/tests/uc015_pack_return_browser_test.cjs
+      - name: PACK fiscal POST shape and owner-source privacy (static, no DB)
+        run: |
+          node --check web/tests/uc015_pack_billing_post_owner_contract.cjs
+          node web/tests/uc015_pack_billing_post_owner_contract.cjs
       - name: PACK canonical WEB PAY SIF seam (static source guard)
         run: |
           node --check web/tests/uc015_pack_canonical_seam_static_test.cjs
