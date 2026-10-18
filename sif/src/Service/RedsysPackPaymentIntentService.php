@@ -47,9 +47,36 @@ final class RedsysPackPaymentIntentService
         }
 
         $snapshot = $input['snapshot'] ?? null;
+        // This field may only be created by a future SIF authorization step.
+        // It must never be accepted as trusted commercial data from PAY.
+        if (is_array($snapshot) && array_key_exists('confirmed_pack_recipients', $snapshot)) {
+            throw SifException::conflict('PACK per-enrolment fiscal consent cannot originate in an untrusted snapshot');
+        }
         if (!is_array($snapshot) || $snapshot === []) {
             throw SifException::validation('PACK payment intent snapshot is required');
         }
+        // No multi-recipient fiscal scope is derived from a PAY checkout
+        // snapshot. Until the dedicated SIF consent writer and multi-F1
+        // settlement exist, reject every per-item fiscal receiver rather than
+        // silently issuing to snapshot.billing.
+        foreach (['recipients', 'fiscal_recipients', 'billing_by_inscription',
+            'recipient_by_inscription'] as $field) {
+            if (array_key_exists($field, $snapshot)) {
+                throw SifException::conflict('PACK multi-recipient snapshot is not authorized');
+            }
+        }
+        foreach ((array) ($snapshot['items'] ?? []) as $item) {
+            if (!is_array($item)) {
+                continue; // The existing commercial validator rejects it.
+            }
+            foreach (['billing', 'billing_recipient', 'fiscal_recipient',
+                'recipient'] as $field) {
+                if (array_key_exists($field, $item)) {
+                    throw SifException::conflict('PACK item fiscal recipient requires SIF confirmation');
+                }
+            }
+        }
+
         $pack = $snapshot['pack'] ?? null;
         if (!is_array($pack)) {
             throw SifException::validation('PACK snapshot requires pack metadata');

@@ -56,6 +56,36 @@ final class RedsysPackPaymentIntentServiceTest
         );
     }
 
+    public function testNoUntrustedMultiRecipientMapReachesFiscalIntent(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service();
+        $base = $this->input('910000000090');
+        $cases = [
+            ['snapshot' => ['confirmed_pack_recipients' => ['idpag' => 910]]],
+            ['snapshot' => ['recipients' => [
+                ['id_insc' => 501, 'recipient_key' => 'NIF:12345678Z'],
+            ]]],
+            ['item' => ['billing_recipient' => [
+                'name' => 'Other', 'nif' => 'B12345678',
+            ]]],
+        ];
+        foreach ($cases as $case) {
+            $input = $base;
+            if (isset($case['item'])) {
+                $input['snapshot']['items'][0] += $case['item'];
+            } else {
+                $input['snapshot'] += $case['snapshot'];
+            }
+            Assert::throws(SifException::class, fn () =>
+                $service->create($db, $input), 409);
+        }
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testRetryReusesCanonicalPackIntentEvenWhenCheckoutGeneratedAnotherOrder(): void
     {
         $db = TestDatabase::fresh();
@@ -230,7 +260,7 @@ final class RedsysPackPaymentIntentServiceTest
             $operation = null;
             $uuids = [];
             foreach (['80.00', '130.00'] as $index => $amount) {
-                $input = $this->input('9100000001' . str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT));
+                $input = $this->input('910PACKFRAC' . ($index + 1));
                 $input['expected_amount'] = $amount;
                 $input['snapshot']['payment']['amount'] = $amount;
                 $intent = $intents->create($db, $input);
@@ -324,7 +354,7 @@ final class RedsysPackPaymentIntentServiceTest
         try {
             putenv('SIF_ENV=test');
             putenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1');
-            $dsOrder = '910000000090';
+            $dsOrder = '910PACKOUTBOXFAIL';
             $input = $this->input($dsOrder);
             $input['expected_amount'] = '80.00';
             $input['snapshot']['payment']['amount'] = '80.00';

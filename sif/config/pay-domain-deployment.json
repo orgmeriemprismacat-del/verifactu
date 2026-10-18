@@ -743,6 +743,7 @@
     "src/Service/PackEnrollmentFundAllocationService.php",
     "src/Service/PackMultiRecipientAtomicResultGuard.php",
     "src/Service/PackMultiRecipientLockedPreflightService.php",
+    "src/Service/PackMultiRecipientFrozenRecipientGuard.php",
     "src/Service/PackMultiRecipientReceiptPartitionPlanner.php",
     "src/Service/PackPaymentCommercialStager.php",
     "src/Service/PackPaymentNotificationService.php",
