@@ -1,3 +1,10 @@
+## 18/10/2026 — Composició de descàrrega PDF amb lector privat
+
+**SUPERADA PER aquest tall** la fotografia inferior que deia que els sis PHP de PDF/QR de #928 eren només en una branca. La **PR #1170 és MERGED** i els sis fitxers de runtime del generador/worker/custòdia pròpia ja són a `main`. Això no prova el funcionament al hosting ni la lectura òptica del QR.
+
+[Dossier 13: candidata conjunta de lectura, metadades, cua i descàrrega](13-integracio-custodia-descarga-2026-10-18.md) · [Evidència de 34 comprovacions estàtiques i límits](../../05-proves-i-evidencies/UC-078/2026-10-18-candidata-conjunta-custodia-descarga.json). La composició de #876/#921/#923 és en la branca `integration/uc087-uc078-document-download-secure-20261018`, amb blobs de codi propietari reutilitzats, encara **no integrats a main**. La prova conjunta PHP/entorn continua pendent.
+
+
 # UC-078 · PDF fiscal amb QR, custòdia privada i recuperació
 
 > **ESTAT CANÒNIC 18/10/2026:** el **PDF amb QR i la custòdia del destinatari SÓN A MAIN per [#1170](https://github.com/orgmeriemprismacat-del/verifactu/pull/1170)**, merge `de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b`. La fotografia antiga «només branca #928» queda **SUPERADA PER #1170** quant al codi integrat, **NO** quant a proves/hosting. La lectura segura de bytes, metadades i descàrrega signada dels propietaris #876/#921/#923 està ara **PROMOGUDA EN LA CANDIDATA** `integration/uc087-uc078-document-download-secure-20261018` (pendent de merge). [Dossier 13, 27 controls estàtics i prova PHP pura executada 26/26](13-integracio-segura-lectura-metadata-download-2026-10-18.md). **Proves completes/entorns NO EXECUTATS / AJORNATS.** Ni XML del destinatari ni PNG QR independent aprovats; IDOtro OFF i UC078/087 NO-GO d'operació/activació.
