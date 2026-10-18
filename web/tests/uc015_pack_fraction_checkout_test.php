@@ -66,6 +66,37 @@ try {
     packFractionCheck($checkout['snapshot']['legacy_pending_amount'] === '60.00', 'frozen pending snapshot');
     packFractionCheck($checkout['snapshot']['items'][0]['inscription']['DESC_IMPORT'] === '10.00',
         'discount not silently reapplied to current receipt');
+    // A two-decimal percentage is only a descriptive snapshot. The source
+    // PACK allocation 1999.98 EUR from two 1000 EUR components leaves 0.02
+    // discount on the second one but displays 0.00%; never reject its cents.
+    $preciseRows = [
+        packFractionRow(701, 1, '1000.00', '0.00', '0.00', '1000.00', '0.00'),
+        packFractionRow(702, 2, '1000.00', '0.02', '0.00', '999.98', '0.00'),
+    ];
+    $preciseCheckout = PackPaymentGate::authorizeRows($preciseRows,
+        ['dni' => '12345678Z', 'importPagare' => '1999.98'], 940);
+    packFractionCheck($preciseCheckout['total_amount'] === '1999.98'
+        && $preciseCheckout['snapshot']['items'][1]['inscription']['DESC_IMPORT'] === '0.02'
+        && $preciseCheckout['snapshot']['items'][1]['inscription']['DESC_PCT'] === '0.00',
+        'real two-cent discount survives rounded zero percent');
+
+    $falsePercent = $preciseRows;
+    $falsePercent[1]['OBSERVACIONS'] = str_replace(
+        'PACK_DISCOUNT_PCT|0.00', 'PACK_DISCOUNT_PCT|0.01',
+        $falsePercent[1]['OBSERVACIONS']
+    );
+    packFractionReject($falsePercent, '1999.98', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'forged descriptive percentage rejected');
+
+    $falseDiscount = $preciseRows;
+    $falseDiscount[1]['OBSERVACIONS'] = str_replace(
+        ['PACK_DISCOUNT|0.02', 'PACK_TOTAL|999.98'],
+        ['PACK_DISCOUNT|0.52', 'PACK_TOTAL|999.48'],
+        $falseDiscount[1]['OBSERVACIONS']
+    );
+    $falseDiscount[1]['A_PAGAR'] = '999.48';
+    packFractionReject($falseDiscount, '1999.48', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'materially forged cents cannot hide behind 0.00 percent');
     packFractionReject($rows, '60.01', 'PACK_PAYMENT_NOT_AVAILABLE');
     packFractionCheck(true, 'overpayment denied');
     packFractionReject($rows, '50.001', 'PACK_PAYMENT_NOT_AVAILABLE');
