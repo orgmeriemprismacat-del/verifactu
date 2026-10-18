@@ -72,6 +72,17 @@ La presència de `sif/src/Service/AeatFiscalMapper.php@1c769ff907145ff848d4c6047
 
 **F2:** el mapper vigent omet explícitament `Destinatarios` per factura simplificada i manté la forma anterior del camp NIF intern; `sif/tests/run-uc087-aeat-mapper-no-db.php` recull casos F2 i no autoritza alterar aquesta compatibilitat. No extrapolar-ne l'exempció a F1 ni a rectificatives.
 
+## Correcció de codi additiva d'aquest lot — id_type canònic pre-PDO
+
+**Defecte nou confirmat per lectura de codi (diferent dels cinc gaps de PACK):** `sif/src/Aeat/FiscalMapper.php@bbed967d1d79c8f3505d347ff76003a1c5c2c558` mapeja `billing.id_type='nif'` a `NIF` amb `toAeatIdentifier()`, però `sif/src/Service/VerifactuFiscalPdfRenderer.php@540bee6465e1182a5864c5152ca5361bd672eb5a` compara el `id_type` immutable literal amb `NIF` i pot rebutjar el PDF generat posteriorment. La normalització WEB evita el defecte als tres checkouts confirmats, però un payload directe/manual o un snapshot preconstruït podria conservar una classificació no canònica fins al `freeze`. És un risc de **factura emesa sense PDF recuperable**, no una evidència de factura real afectada.
+
+**Canvi de codi publicat només en aquesta branca:**
+- `sif/src/Aeat/FiscalSnapshotFactory.php`, blob base `b64369875d11693a5a56f4b269a28a33b90bb892` → nou `ed7809a03ddb06269df90345c701a94fd9022380`. `assertCompleteRecipientBeforeRegistration` refusa `id_type` explícit que no sigui una cadena, que contingui espais ASCII inicials/finals o que no sigui majúscula **abans** d'acceptar el receptor per a F1/R1/R3/R4. La comprovació central es reutilitza en `freeze` i `RegistrationSnapshot::invoice` abans de `previous(PDO)`. No modifica `FiscalRecipientIdentificationBoundary`, el choice AEAT, el flag IDOtro, F2/R5 ni les factures històriques.
+- `sif/tests/run-uc087-issuance-boundaries-no-db.php`, blob base `cd21fd33c7a719f6d72d6605bc800451f3eeca18` → nou `375d5624bca0f002fc27f68e08d769d7273284b5`. **8 casos nous**: `nif`, ` NIF`, `NIF `, `nIf`, cadascun rebutjat amb 422 tant en `freeze` com en el registre abans de PDO. S'ha preservat íntegre el runner anterior. **NO EXECUTAT** per ajornament exprés de proves natives.
+- **Solapament de propietaris revisat:** #945/#856/#976/#928/#880/#1006/#1147 **no** modifiquen cap d'aquests dos paths. No s'ha substituït codi en branches alienes.
+
+**Verificació real d'aquest canvi:** 9/9 comprovacions **ESTÀTIQUES** PASS (presència i ordre del guard, exempció F2, no canvi del flag, enumeració i posició de les 8 proves, SHA comparats). **PHP lint, runners, MySQL, HTTP i hosting: NO EXECUTAT**, no és un PASS funcional. Les 25 comprovacions inicials (20 PASS/5 FAIL PACK) continuen diferenciades a l'evidència JSON. **Estat: CODIFICAT EN PR, pendent d'integració/proves; main no s'ha modificat.**
+
 ## Proves, evidències i criteri d'estat
 
 - **Revisió estàtica executada en aquest tall:** **25 comprovacions**, **20 PASS / 5 FAIL ESTÀTICS** (5 contractes PACK: 3 de pantalla/POST i 2 de sessió a main). Paritat exacta de tres classes SIF/WEB, quatre fonts a manifest i inventari, disjunció de destins, guard IDOtro, F2, mapper/registre freeze pre-PDO, PDF immutable i senyals de recuperació WEB. Resultat estructurat a [l'evidència JSON](../../05-proves-i-evidencies/UC-087/2026-10-18-reauditoria-main-independent.json). No són assertions PHP.
