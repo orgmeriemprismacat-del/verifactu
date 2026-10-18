@@ -15,10 +15,27 @@
       "negative_cases": 12
     },
     "php_runtime": {
-      "status": "NO EXECUTAT"
+      "status": "PASS_ISOLATED_ONLY",
+      "scope": "13 receipt-validation cases on production method; not full upload"
     },
     "mysql_http_env": {
       "status": "NO EXECUTAT"
+    },
+    "exact_blob_no_db_runner": {
+      "status": "PASS",
+      "passed": 13,
+      "failed": 0,
+      "command": "php intranet/tests/uc025-completed-receipt-no-db.php",
+      "php_version": "8.4.24",
+      "php_lint": "PASS",
+      "runner_blob_sha": "f0eb9df6ec28fd61c79fb20a0f7c306a879d0fcf",
+      "production_blob_sha": "95314942f123e090ac05cf6d983b6336f3e0a818",
+      "verification": "git hash-object exact byte equality against GitHub blob",
+      "limitations": "Only assertDiagnosticCompletion via Reflection; parser/store loaded but not executed. No database, network or full workflow."
+    },
+    "workflow_php_full": {
+      "status": "NO EXECUTAT",
+      "reason": "mbstring and PDO SQLite unavailable in isolated runtime"
     }
   },
   "effects": {
