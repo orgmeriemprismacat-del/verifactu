@@ -10,6 +10,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\IncidentActionRepository;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Service\IncidentLifecycleService;
+use Prisma\Sif\Service\IncidentOperationRecovery;
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
@@ -48,6 +49,17 @@ try {
     );
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    if ($action === 'recover') {
+        // A missing row is NOT permission to retry. Actor, manager role and
+        // the original idempotency key are verified by the read-only service.
+        JsonResponse::send((new IncidentOperationRecovery())->lookup(
+            $db,
+            $actor,
+            (array) ($incidentConfig['manage_roles'] ?? []),
+            $payload
+        ));
+        return;
+    }
     if ($action === 'summary') {
         JsonResponse::send($service->summary($actor));
         return;
