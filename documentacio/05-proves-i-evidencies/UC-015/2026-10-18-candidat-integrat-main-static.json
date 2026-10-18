@@ -1,0 +1,127 @@
+{
+  "schema": "uc015-candidate-static-evidence/v1",
+  "captured_date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "candidate_pr": 1099,
+  "candidate_snapshot_sha": "0b552bd28c737477cb64d9ec311a7915512e4559",
+  "status": "DRAFT_NO_MERGE_NO_GO",
+  "checks": [
+    {
+      "kind": "git-tree-physical-blob-presence",
+      "status": "PASS_STATIC",
+      "sif_tree": "c05ed8fd304484462389bcc4dee6f277d9643466",
+      "web_tree": "4923aca59706fc33c8f599ca6166fec05c5fcce3",
+      "sif": {
+        "declared": 969,
+        "found": 969,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "web": {
+        "declared": 124,
+        "found": 124,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "web_runtime": {
+        "declared": 681,
+        "found": 681,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "pay_private": {
+        "declared": 82,
+        "found": 82,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "manifest_blobs": {
+        "sif": "1b6199362896ab06da905e834bab058fa0340fdf",
+        "pay": "d69be0b1903aa978ff2265eca8602f06ff149df4"
+      }
+    },
+    {
+      "kind": "exact-owner-git-blobs",
+      "status": "PASS_STATIC",
+      "items": [
+        {
+          "owner_pr": 1138,
+          "path": "web/ajax/enviarInscripcioPack.php",
+          "blob": "f55357e2bf459a2222b07f82e59834aed9bfeecf"
+        },
+        {
+          "owner_pr": 1138,
+          "path": "web/inc/PackEnrollmentMoneyAllocator.php",
+          "blob": "0f03cffc5c9f12b969073a84ad841fbc7b1e3b32"
+        },
+        {
+          "owner_pr": 1138,
+          "path": "web/inc/PackEnrollmentPostCommitMailer.php",
+          "blob": "0ded50f3ec02866a225011615ba5488b4166cb4c"
+        },
+        {
+          "owner_pr": 1138,
+          "path": "web/inc/PackEnrollmentRequestFingerprint.php",
+          "blob": "7752a841766dbedbe59a71321e6ffc7ad95a9de4"
+        },
+        {
+          "owner_pr": 1154,
+          "path": "sif/src/Service/RedsysPackInvoiceService.php",
+          "blob": "bf9d8326e30408025315d5a06086dbe15789303c"
+        },
+        {
+          "owner_pr": 1161,
+          "path": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+          "blob": "3ff63411d2dacbd8c3dfbce1cb0717f12d4c587a"
+        },
+        {
+          "owner_pr": 1006,
+          "path": "web/inc/PackBillingConfirmation.php",
+          "blob": "ec9f0bc423625f903ef0a4f710206cf521b47183"
+        },
+        {
+          "owner_pr": 1006,
+          "path": "web/tests/uc015_pack_parallel_checkouts_test.php",
+          "blob": "d333ab9dde9b584a1cbde88ac129bfed3ea54ee9"
+        },
+        {
+          "owner_pr": 945,
+          "path": "web/pagina_confirmar_facturacio_pack.php",
+          "blob": "daa7bdfb8f7c3777da582cc6c270361de382e48f"
+        }
+      ]
+    },
+    {
+      "kind": "pack-billing-post-source-markers",
+      "status": "PASS_STATIC",
+      "assertions": 10,
+      "description": "Source is scalar-typed before HMAC and DB, phase exact, recovery payer typed, CSP/Referrer header and immutable fiscal UI retained",
+      "not_run_as": "node web/tests/uc015_pack_billing_post_owner_contract.cjs"
+    },
+    {
+      "kind": "pack-discount-integer-algorithm",
+      "status": "PASS_ISOLATED_PHP",
+      "version": "PHP 8.4.24",
+      "cases": 10,
+      "randomized_properties": 100000,
+      "note": "Isolated formula, not integrated repository PHPUnit/runner"
+    }
+  ],
+  "not_executed": [
+    "php web/tests/uc015_pack_fraction_checkout_test.php",
+    "php web/tests/uc015_pack_parallel_checkouts_test.php",
+    "php web/tests/uc015_pack_enrollment_money_no_db.php",
+    "php web/tests/uc015_gp2_cookie_denial_no_db_test.php",
+    "node web/tests/uc015_pack_billing_post_owner_contract.cjs",
+    "node sif/tests/uc016_shared_consolidation_contract.test.cjs",
+    "php sif/tests/run-uc015-tests.php (resets dedicated test database)",
+    "MySQL8 two sessions, actual Redsys TEST callback, SMTP/outbox, PDF/QR/AEAT and DEV/PRE E2E"
+  ],
+  "blockers": [
+    "Real multi-recipient N F1 / one CHARGE fiscal executor not available in shared runtime; SharedSingleRecipientWorkerBoundary remains enabled; owner PR #856.",
+    "PRs #1006, #1138, #1154, #1161, #945, #1099 are drafts until authorized integration; copied blobs are not main.",
+    "Fiscal and environment validation, real bank evidence and release approval still required."
+  ],
+  "authorized_mutations": "GitHub development branches and draft PR only; no main merge, flags, DDL, FTP, deployment or real charge"
+}
