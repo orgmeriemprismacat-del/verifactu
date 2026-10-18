@@ -8,6 +8,7 @@ on:
       - 'sif/src/Repository/CommercialOperationRepository.php'
       - 'sif/src/Repository/EnrollmentPaymentFlowLockRepository.php'
       - 'sif/src/Service/RedsysCourseSifBalanceGuard.php'
+      - 'sif/src/Service/PaymentLinkSourceBlockGuard.php'
       - 'sif/src/Repository/CommercialOperationPartyRepository.php'
       - 'sif/src/Repository/CommercialOperationLineRepository.php'
       - 'sif/src/Repository/OperationalEventRepository.php'
@@ -21,6 +22,7 @@ on:
       - 'sif/tests/run-uc020-commercial-pdo-no-db.php'
       - 'sif/tests/run-uc020-enrollment-payment-lock-pdo-offline.php'
       - 'sif/tests/run-uc020-course-balance-pdo-offline.php'
+      - 'sif/tests/run-uc020-payment-source-block-pdo-offline.php'
       - '.github/workflows/uc020-ap-sif-offline.yml'
   workflow_dispatch:
 permissions:
@@ -46,6 +48,7 @@ jobs:
           php -l sif/src/Repository/CommercialOperationRepository.php
           php -l sif/src/Repository/EnrollmentPaymentFlowLockRepository.php
           php -l sif/src/Service/RedsysCourseSifBalanceGuard.php
+          php -l sif/src/Service/PaymentLinkSourceBlockGuard.php
           php -l sif/src/Repository/CommercialOperationPartyRepository.php
           php -l sif/src/Repository/CommercialOperationLineRepository.php
           php -l sif/src/Repository/OperationalEventRepository.php
@@ -58,6 +61,7 @@ jobs:
           php -l sif/tests/run-uc020-commercial-pdo-no-db.php
           php -l sif/tests/run-uc020-enrollment-payment-lock-pdo-offline.php
           php -l sif/tests/run-uc020-course-balance-pdo-offline.php
+          php -l sif/tests/run-uc020-payment-source-block-pdo-offline.php
           php -l sif/tests/Unit/PrismaStudentDiscountPolicyTest.php
       - name: Fail closed on simulated PDO prepare execute and fetch errors
         run: php sif/tests/run-uc020a-history-pdo-failclosed-offline.php
@@ -73,6 +77,8 @@ jobs:
         run: php sif/tests/run-uc020-enrollment-payment-lock-pdo-offline.php
       - name: Reject missing or misattributed confirmed course money in SIF
         run: php sif/tests/run-uc020-course-balance-pdo-offline.php
+      - name: Reject unavailable or revoked individual source payment links
+        run: php sif/tests/run-uc020-payment-source-block-pdo-offline.php
       - name: Preserve WEB SQL and SIF policy eligibility parity
         run: php -n sif/tests/run-uc020a-policy-sql-parity-offline.php
       - name: Execute canonical AP policy unit class without a database
