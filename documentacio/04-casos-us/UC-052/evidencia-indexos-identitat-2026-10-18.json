@@ -55,9 +55,11 @@
       "fail": 0
     },
     "prepared_in_php_runner": {
-      "total_synthetic_cases": 31,
+      "total_synthetic_cases": 38,
       "new_cases": 7,
-      "status": "VERSIONED_BUT_NOT_EXECUTED"
+      "status": "VERSIONED_BUT_NOT_EXECUTED",
+      "case_count_method": "32 explicit array entries plus 6 dynamic missing-table cases in array_map; exact source inspected in current branch",
+      "native_executed": false
     },
     "native_php_lint": "NO EXECUTAT per al SHA nou",
     "mysql8": "NO EXECUTAT",
@@ -68,7 +70,12 @@
       "retried_jobs": "FAIL, 0 steps executed",
       "new_head_ci": "NO EXECUTAT"
     },
-    "historical_tests": "24/24 and 11/11 PHP local PASS refer to prior source blobs only, not this head"
+    "historical_tests": "24/24 and 11/11 PHP local PASS refer to prior source blobs only, not this head",
+    "static_case_count_reconciliation": {
+      "old_count_reported": 31,
+      "corrected_count": 38,
+      "reason": "The earlier count omitted some previously versioned negative cases; only the static inventory was re-counted, no PHP CLI execution."
+    }
   },
   "states": {
     "implemented_in_branch": true,
