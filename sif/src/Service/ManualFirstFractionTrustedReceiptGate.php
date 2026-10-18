@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use PDO;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\PaymentRepository;
 
 /**
  * UC-023 first MANUAL F1: bridge from a LOCKED independent receipt/evidence
@@ -20,7 +23,8 @@ final class ManualFirstFractionTrustedReceiptGate
 {
     public function __construct(
         private readonly \Closure $loadLockedEvidence,
-        private readonly ?ManualUncoveredInstallmentPreflight $preflight = null
+        private readonly ?ManualUncoveredInstallmentPreflight $preflight = null,
+        private readonly ?PaymentRepository $payments = null
     ) {
     }
 
@@ -82,6 +86,26 @@ final class ManualFirstFractionTrustedReceiptGate
                     'Manual receipt evidence cannot use a Redsys DS_ORDER'
                 );
             }
+        }
+
+        // A new fiscal invoice must not be issued for money already recorded
+        // by any channel. Reuse the canonical global receipt-claim and legacy
+        // payment lookup, including row locks, rather than a second bank-key
+        // lookup with weaker semantics. This guards the preflight; the future
+        // atomic issuer must still claim the external reference on payment
+        // INSERT to resolve concurrent first-time submissions.
+        $payments = $this->payments ?? new PaymentRepository(
+            new UuidGenerator(),
+            new PaymentStatusCalculator()
+        );
+        if ($payments->findByExternalReceipt(
+            $sif,
+            ['reference' => $reference],
+            true
+        ) !== null) {
+            throw SifException::conflict(
+                'Confirmed manual receipt is already recorded; reconcile the original payment'
+            );
         }
 
         $plan = ($this->preflight ?? new ManualUncoveredInstallmentPreflight())
