@@ -87,6 +87,10 @@ foreach ([
     $call = uc047Call($source, 'syncAfterSifSuccess');
     uc047Check(count($call['arguments']) === 7 && $call['arguments'][5] === '$sifDb',
         $path . ': durable SIF journal session is wired');
+    if (str_starts_with($path, 'scripts/')) {
+        uc047Check(($call['arguments'][0] ?? '') === 'Uc047LegacyWebWriterConnection::open($config,$legacyDb)',
+            $path . ': dedicated opt-in WEB writer, not SIF_LEGACY_DB reader');
+    }
     uc047Check(str_contains($source, "$" . "result['legacy_summary_projection']"),
         $path . ': durable result is propagated');
 }
@@ -98,6 +102,13 @@ foreach (['scripts/process-manual-gift.php', 'scripts/process-redsys-gift.php'] 
         $giftPath . ': success only after durable summary');
     uc047Check(is_string($code) && str_contains($code, "'UC-047 REGAL requires committed SIF invoice and source relations'"),
         $giftPath . ': no WEB write without committed SIF result');
+}
+foreach (['scripts/recover-legacy-summary.php', 'scripts/refresh-legacy-summaries.php'] as $toolPath) {
+    $source = file_get_contents(dirname(__DIR__, 2) . '/' . $toolPath);
+    uc047Check(is_string($source)
+        && str_contains($source, 'Uc047LegacyWebWriterConnection::open($config, $reader)')
+        && str_contains($source, 'ConnectionFactory::makeLegacy($config)'),
+        $toolPath . ': read-only selection separate from explicit apply writer');
 }
 echo "UC-047 CLI static contract: {$passed} PASS / {$failed} FAIL\n";
 exit($failed === 0 ? 0 : 1);

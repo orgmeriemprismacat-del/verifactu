@@ -12,6 +12,7 @@ if (!is_array($manifest) || !is_array($manifest['sifFiles'] ?? null)
     exit(1);
 }
 $requiredSif = [
+    'src/Database/Uc047LegacyWebWriterConnection.php',
     'src/Repository/LegacySummaryProjectionJournal.php',
     'src/Repository/LegacySummaryRevisionRepository.php',
     'src/Repository/VersionedLegacySummaryRepository.php',
