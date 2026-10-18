@@ -61,3 +61,12 @@ Regressió deliberadament vermella i PR DRAFT apilada: passarà només després 
 **GO pendent:** correcció de #946, suite completa sobre HEAD real, manifest/cablejat coordinats amb #976, permisos mínims, migracions només amb autorització, MySQL InnoDB de dues sessions, revisions/locks, error 409/503, E2E REGAL/worker, prova HTTP amb ConnexioBBDDSTMT i validació DEV/PRE. [Seguiment #1142](https://github.com/orgmeriemprismacat-del/verifactu/issues/1142). Cap merge, deploy, FTP, flag, cron, DDL ni dades reals.
 
 **Estat global UC047: NO ACABAT / NO-GO.** Una regressió publicada no equival a correcció productiva ni a deploy.
+
+
+## Addenda de revalidació de main posterior a la publicació d'aquest lot (18/10/2026)
+
+El repositori ha avançat **mentre aquesta auditoria s'executava**. Segona fotografia llegida: **main@1c505ade36545099fe0d16251016ed2ef7b9fa7f**, 19 commits per davant del tall inicial f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc. La comparació **main nou ↔ #946@4589e021641576d710a5b25eec31c3f5fb977b74** és ara **diverged (19 commits main no presents a #946, 1 commit propi #946)**. Aquesta constatació **SUPERa NOMÉS** la frase temporal anterior de «1 endavant / 0 enrere» per a qualsevol decisió futura d'integració. La PR #946 segueix oberta DRAFT, no fusionada; no hem fet cap rebase/merge.
+
+Els nous canvis main toquen entre altres **00-control/01-governanca/registre-decisions.md**, que #946 també modifica; cal reconciliar el contingut del registre abans d'una integració autoritzada, sense eliminar decisions concurrentment integrades. Main també ha actualitzat **sif/config/pay-domain-deployment.json**: blob actual **cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7** (coincideix amb el blob inspeccionat a #976). El manifest actual main continua sense els **vuit** paths SIF UC047 ni **inc/SifLegacySummaryReader.php** WEB. Per tant el bloqueig de release **continua**, però el SHA de manifest main 2baaa37e... de la primera fotografia ja no és el vigent de main.
+
+La nova prova de regressió i el seu diagnòstic sobre el lector #946 segueixen vàlids: main nou encara **no conté** web/inc/SifLegacySummaryReader.php; el blob i HEAD propietari examinats no han canviat. L'encaix amb #976 i la reconciliació de registre de decisions són **pendents independents**, no una autorització de merge. El front d'aquest lot només ha actualitzat la seva addenda; cap ruta propietària ni històrica ha estat editada.
