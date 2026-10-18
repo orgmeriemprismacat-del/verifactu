@@ -592,11 +592,17 @@ final class RedsysGroupPaymentIntentService
 
     private function positiveMoney(mixed $value, string $label): string
     {
-        $cents = $this->moneyToCents((string) $value);
+        // The PAY client sends a canonical DECIMAL string. Do not convert a
+        // boolean, integer, float, leading zero or malformed subcent into a
+        // different immutable bank amount before SIF intent creation.
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $value) !== 1) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $cents = $this->moneyToCents($value);
         if ($cents <= 0) {
             throw SifException::validation('Invalid ' . $label);
         }
-
         return $this->amount($cents);
     }
 
