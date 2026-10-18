@@ -121,7 +121,11 @@ for (const action of mutations) {
             const f = await fixture({status});
             const form = await f.submit(action);
             assert.equal(f.el('alert').className, 'alert error');
-            assert.equal(f.el('alert').textContent, 'Synthetic denial');
+            if (status === 409 || status >= 500) {
+                assert.match(f.el('alert').textContent, /Synthetic denial.*actualitzar/i);
+            } else {
+                assert.equal(f.el('alert').textContent, 'Synthetic denial');
+            }
             assert.equal(form.resets, 0);
             assert.equal(form.fields.evidence_ref, 'synthetic-ref');
             assert.equal(f.mutationCalls().length, 1);
