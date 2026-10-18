@@ -207,6 +207,8 @@ La ruta d'emissió directa o snapshot preconstruït pot conservar `billing.id_ty
 
 **Extensió addicional IDOtro sense activar-lo:** el mapatge AEAT elimina espais perifèrics del document estranger, mentre que el PDF compara el document congelat sense aquests canvis. El nou guard exigeix `billing.nif` exactament canònic si `id_type` és `02..06`, amb validació anterior al freeze/registre. No canvia el gate OFF ni decideix quins documents internacionals s'admeten.
 
+**Precisió sobre SQL:** «pre-PDO» en aquest dossier vol dir **abans de la lectura de cadena dins `RegistrationSnapshot::invoice` i abans dels INSERT fiscals**. La transacció d'`InvoiceService` pot haver obert PDO, fet SELECT/locks i reservat seqüència abans del `freeze`; la reversió d'aquests efectes en error és una **prova MySQL/rollback ajornada**, no una evidència PASS. [Seqüència exacta i límits](19-auditoria-recorregut-main-2026-10-18.md).
+
 **Proves afegides però ajornades:** **14 assertions negatives** al runner `sif/tests/run-uc087-issuance-boundaries-no-db.php`: 4 valors `id_type` no canònics i 3 identificadors estrangers amb espais/tabs als extrems, cadascun per `freeze` i `registration` abans de PDO. Les inspeccions estàtiques han donat 9/9 PASS per a la primera barrera i 10/10 PASS per a l'extensió, sense execució PHP; **PHP, HTTP, E2E i proves d'entorn NO EXECUTADES**. És codi candidat en #1179, **no** a main.
 
 ## 7. Estat de la identificació i recuperació
