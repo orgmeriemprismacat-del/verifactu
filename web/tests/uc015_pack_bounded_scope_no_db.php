@@ -6,7 +6,7 @@ declare(strict_types=1);
  * UC-015: exercise the real PACK mysqli reader on php -n with a fake DB.
  * No MySQL, session, payment intent, invoice, migration, or external call.
  */
-if (class_exists('mysqli')) {
+if (extension_loaded('mysqli')) {
     throw new RuntimeException('Use php -n; real mysqli must not be loaded');
 }
 
