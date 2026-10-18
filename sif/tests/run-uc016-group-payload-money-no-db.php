@@ -127,6 +127,36 @@ $test('derived discount preserves one cent and provenance', static function () u
 $test('negative derived discount remains rejected', static function () use ($fixture, $rejects422): void {
     $rejects422($fixture([['A_PAGAR' => '0.30', 'IMPORT_BASE' => '0.29']]));
 });
+$test('explicit gross discount and net cents must reconcile', static function () use ($fixture, $builder, $check): void {
+    $result = $builder->build($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00', 'DESC_IMPORT' => '2.00',
+    ]]));
+    $check($result['lines'][0]['import_base'] === '12.00', 'Explicit gross lost');
+    $check($result['lines'][0]['discount_amount'] === '2.00', 'Explicit discount lost');
+    $check($result['lines'][0]['total'] === '10.00', 'Exact net lost');
+});
+$test('contradictory explicit discount rejected rather than silently invoiced', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([[
+        'A_PAGAR' => '10.00', 'IMPORT_BASE' => '12.00', 'DESC_IMPORT' => '1.00',
+    ]]));
+});
+$test('explicit discount without frozen gross cannot be ignored', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'DESC_IMPORT' => '2.00']]));
+});
+$test('explicit zero discount without gross keeps net as gross', static function () use ($fixture, $builder, $check): void {
+    $result = $builder->build($fixture([['A_PAGAR' => '10.00', 'DESC_IMPORT' => '0.00']]));
+    $check($result['lines'][0]['import_base'] === '10.00', 'Net-only source gross changed');
+    $check($result['lines'][0]['discount_amount'] === '0.00', 'Zero discount changed');
+});
+$test('invalid discount without base still fails strict money parsing', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'DESC_IMPORT' => '1.005']]));
+});
+$test('negative declared gross is not a valid group invoice', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '10.00', 'IMPORT_BASE' => '-1.00', 'DESC_IMPORT' => '0.00']]));
+});
+$test('negative net cannot be balanced by a negative fiscal gross', static function () use ($fixture, $rejects422): void {
+    $rejects422($fixture([['A_PAGAR' => '-1.00', 'IMPORT_BASE' => '-1.00', 'DESC_IMPORT' => '0.00']]));
+});
 $test('exact header at parser limit', static function () use ($fixture, $builder, $check): void {
     $result = $builder->build($fixture([['A_PAGAR' => '9999999999.98'], ['A_PAGAR' => '0.01']]));
     $check($result['totals']['total'] === '9999999999.99', 'Cent lost at limit');
