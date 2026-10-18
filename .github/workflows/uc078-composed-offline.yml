@@ -10,6 +10,7 @@ on:
       - 'sif/public/api/documents/download.php'
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/tests/uc078-composed-runtime-preflight.test.cjs'
+      - 'sif/tests/run-uc078-download-composed-no-db.php'
       - '.github/workflows/uc078-composed-offline.yml'
   workflow_dispatch:
 
@@ -50,6 +51,9 @@ jobs:
           php -l sif/src/Service/PrivateDocumentWriter.php
           php -l sif/src/Service/FiscalDocumentJobProcessor.php
           php -l sif/src/Service/VerifactuFiscalPdfRenderer.php
+          php -l sif/tests/run-uc078-download-composed-no-db.php
+      - name: Composed strict document ID and real private custody (PHP -n, no DB)
+        run: php -n sif/tests/run-uc078-download-composed-no-db.php
       - name: Private read and metadata (no DB)
         run: |
           php sif/tests/run-uc007-private-store-symlink-no-db.php
