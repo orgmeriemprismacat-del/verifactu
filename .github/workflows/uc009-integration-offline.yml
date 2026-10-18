@@ -19,6 +19,11 @@ on:
       - "sif/tests/run-uc054-queue-head-no-db.php"
       - "sif/tests/run-uc054-release-manifest-no-db.cjs"
       - "sif/config/pay-domain-deployment.json"
+      - "sif/config/pay-web-dependencies.json"
+      - "web/inc/FiscalRecipientIdentification.php"
+      - "web/inc/uc087/**"
+      - "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs"
+      - "sif/tests/run-pay-main-manifest-parity-no-db.cjs"
       - "documentacio/04-casos-us/UC-054/**"
       - "documentacio/05-proves-i-evidencies/UC-054/**"
       - "sif/public/api/aeat/operations.php"
@@ -62,6 +67,10 @@ jobs:
           php -l sif/src/Service/AeatReconciliationRecordGuard.php
           php -l sif/src/Service/AeatLatestSubmissionAttemptGuard.php
           php -l sif/src/Service/AeatQueueOperationalAlerts.php
+          php -l web/inc/FiscalRecipientIdentification.php
+          php -l web/inc/uc087/AeatRecipientCountryCatalog.php
+          php -l web/inc/uc087/FiscalRecipientIdentificationBoundary.php
+          php -l web/inc/uc087/SifException.php
           php -l sif/src/Repository/FiscalQueueMetricsRepository.php
           php -l sif/tests/run-uc054-queue-head-no-db.php
           php -l sif/src/Service/AeatReviewReconciliationService.php
@@ -77,6 +86,8 @@ jobs:
           node --check intranet/js/sif-registres-aeat.js
           node --check intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs
           node --check sif/tests/run-uc054-release-manifest-no-db.cjs
+          node --check sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs
+          node --check sif/tests/run-pay-main-manifest-parity-no-db.cjs
           python3 -m py_compile intranet/tests/uc009_prepared_bridge_test.py
 
       - name: Verify pinned source blobs, adaptations and closed cutover
@@ -97,6 +108,9 @@ jobs:
         run: |
           node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test
           node sif/tests/run-uc054-release-manifest-no-db.cjs --check-current
+          node sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs --self-test
+          node sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs --require-sources
+          node sif/tests/run-pay-main-manifest-parity-no-db.cjs --self-test
 
       - name: SIF no-database release, queue and reconciliation tests
         run: |
