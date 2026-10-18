@@ -247,6 +247,25 @@ try {
     }
     $registration = new RegistrationSnapshot();
     $db = new Uc087NoDatabase();
+
+    // The AEAT mapper is case-insensitive for the incoming document type,
+    // but the PDF compares immutable billing.id_type with the mapped choice
+    // exactly. A direct/manual or prebuilt fiscal snapshot must not persist
+    // a type that the later document worker would reject.
+    foreach (['nif', ' NIF', 'NIF ', 'nIf'] as $badType) {
+        $candidate = $payload;
+        $candidate['billing']['id_type'] = $badType;
+        uc087BoundaryReject('freeze rejects noncanonical ID type: ' . $badType, 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000099', $date));
+
+        $recordCandidate = $snapshot;
+        $recordCandidate['invoice']['billing']['id_type'] = $badType;
+        uc087BoundaryReject('registration rejects noncanonical ID type before PDO: ' . $badType, 422,
+            static fn() => $registration->invoice(
+                $db, ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date
+            ));
+    }
+
     // This is the final official AEAT registration edge, not a call to the
     // factory. Caller-supplied/legacy snapshots must still fail BEFORE PDO.
     foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
