@@ -43,9 +43,16 @@ async function fixture(options = {}) {
         return elements.get(id);
     };
     el('incident-app').dataset = {csrf: 'synthetic-csrf', canManage: options.readOnly ? '0' : '1',
-        intranetBase: 'https://intranet-pre.prisma.cat'};
+        intranetBase: 'https://intranet-pre.prisma.cat', pendingScope: 'a'.repeat(32)};
     const calls = [];
     let mutationCompleted = false;
+    let lastMutation = null;
+    const pendingStorage = options.storage || new Map();
+    const sessionStorage = {
+        getItem(key) { if (options.storageBlocked) throw Error('blocked'); return pendingStorage.get(key) ?? null; },
+        setItem(key,value) { if (options.storageBlocked) throw Error('blocked'); pendingStorage.set(key,value); },
+        removeItem(key) { if (options.storageBlocked) throw Error('blocked'); pendingStorage.delete(key); }
+    };
     const document = {
         getElementById: el,
         createElement: () => {
@@ -59,7 +66,7 @@ async function fixture(options = {}) {
     };
     const crypto = options.noCrypto ? undefined : webcrypto;
     const context = {
-        document, window: {crypto, location: {href: ''}}, crypto,
+        document, window: {crypto, location: {href: ''}}, crypto, sessionStorage,
         Uint8Array, Error, console,
         FormData: class {
             constructor(form) { assert.ok(form, 'FormData needs a live form'); this.data = {...form.fields}; }
@@ -74,6 +81,7 @@ async function fixture(options = {}) {
             assert.equal(init.headers['X-CSRF-Token'], 'synthetic-csrf');
             const response = (json, status = 200) => ({ok: status >= 200 && status < 300, status, json: async () => json});
             if (mutations.has(body.action)) {
+                lastMutation = body;
                 if (options.mutationResponder) {
                     mutationCompleted = true;
                     return options.mutationResponder(body, response);
@@ -95,7 +103,7 @@ async function fixture(options = {}) {
                     return response({ok: false, error: 'Synthetic readback denied'}, options.viewAfterMutationStatus);
                 }
                 const receipt = mutationCompleted && !options.missingJournal
-                    ? [{UUID_ACTION: 'synthetic-action', ACTION_TYPE: 'ASSIGN'}] : [];
+                    ? [{UUID_ACTION: 'synthetic-action', ACTION_TYPE: ({evidence:'ADD_EVIDENCE'}[lastMutation?.action] || lastMutation?.action?.toUpperCase()), CORRELATION_ID: lastMutation?.correlation_id}] : [];
                 // Once a write is acknowledged, a view of the original
                 // incident has to include its journal receipt. Before that,
                 // custom responders can simulate slow/out-of-order selection.
@@ -122,7 +130,7 @@ async function fixture(options = {}) {
         await tick();
         return form;
     };
-    return {el, calls, submit, mutationCalls: () => calls.filter(call => mutations.has(call.payload.action))};
+    return {el, calls, submit, storage: pendingStorage, mutationCalls: () => calls.filter(call => mutations.has(call.payload.action))};
 }
 
 const tests = [];
@@ -337,7 +345,7 @@ test('two simultaneous submits create only one SIF command', async () => {
     assert.equal(f.mutationCalls().length, 1);
     assert.equal(f.el('alert').className, 'alert success');
 });
-test('ambiguous network result blocks new key until successful manual readback', async () => {
+test('ambiguous network result stays blocked when journal has no matching action', async () => {
     const f = await fixture({networkError: true});
     await f.submit('assign');
     assert.equal(f.mutationCalls().length, 1);
@@ -347,7 +355,9 @@ test('ambiguous network result blocks new key until successful manual readback',
     f.el('refresh').dispatch('click');
     await tick();
     await f.submit('assign');
-    assert.equal(f.mutationCalls().length, 2);
+    // A successful READ without the pending correlation is not proof that
+    // the earlier POST failed to commit. No fresh idempotency key allowed.
+    assert.equal(f.mutationCalls().length, 1);
 });
 test('409 stale lifecycle requires readback before new command', async () => {
     const f = await fixture({status: 409});
@@ -357,7 +367,7 @@ test('409 stale lifecycle requires readback before new command', async () => {
     f.el('refresh').dispatch('click');
     await tick();
     await f.submit('reopen');
-    assert.equal(f.mutationCalls().length, 2);
+    assert.equal(f.mutationCalls().length, 1);
 });
 test('422 definite validation error does not claim an uncertain commit', async () => {
     const f = await fixture({status: 422});
