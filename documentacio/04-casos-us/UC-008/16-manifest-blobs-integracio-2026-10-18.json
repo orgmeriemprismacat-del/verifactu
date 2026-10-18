@@ -1,0 +1,222 @@
+{
+  "schema": "uc008-integration-selective-manifest-v1",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main_sha": "ae658a01e82964281ab362dd01c89dd441b589c4",
+  "integration_branch": "integration/uc008-uc081-selective-20261018",
+  "merged_to_main": false,
+  "original_and_codi_drive_unmodified": true,
+  "source_prs": [
+    {
+      "pr": 1159,
+      "head": "2786c2cbe9176301876af5b35e0e61836bdf6388",
+      "files": [
+        {
+          "path": ".github/workflows/uc008-evidence-contract.yml",
+          "status": "added",
+          "blob_sha": "1a51f3c41fcf6bdce47a53b8037498d8071da6f1"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-008/15-contracte-evidencies-pre-2026-10-18.md",
+          "status": "added",
+          "blob_sha": "8d87d041acebc03dcb6767191a80e35a638be162"
+        },
+        {
+          "path": "documentacio/05-proves-i-evidencies/UC-008/2026-10-18-php-native-contract.md",
+          "status": "added",
+          "blob_sha": "a1c64b4dfb057cc63ed1572defe3c852b82bb9e8"
+        },
+        {
+          "path": "documentacio/05-proves-i-evidencies/UC-008/2026-10-18-session-cache-isolation.md",
+          "status": "added",
+          "blob_sha": "e390004cca6ddb635b76ecf8bc37e83845a1c6e6"
+        },
+        {
+          "path": "intranet/SifUc008BridgeEvidence.php",
+          "status": "added",
+          "blob_sha": "2a0dae1512902b18265d5b710df5086351224d52"
+        },
+        {
+          "path": "intranet/js/sif-verifactu.js",
+          "status": "modified",
+          "blob_sha": "996d20f0694bbda4f2f8e8566645430d0f45b351"
+        },
+        {
+          "path": "intranet/scripts/uc008-bridge-preflight.php",
+          "status": "added",
+          "blob_sha": "b6cef947c6c263dfe3b17f49668b790d0275fb52"
+        },
+        {
+          "path": "intranet/sif-verifactu.php",
+          "status": "modified",
+          "blob_sha": "a3ba91f13f04c4cdb38224f4836648ca48a782d3"
+        },
+        {
+          "path": "intranet/tests/test-uc008-bridge-evidence.php",
+          "status": "added",
+          "blob_sha": "49f3939d268e916b9a6002824190d55a3ad64b59"
+        },
+        {
+          "path": "intranet/tests/uc008-intranet-read-contract.test.cjs",
+          "status": "added",
+          "blob_sha": "602074749d4052a5a0bb38b93d87b4f89a52ce4d"
+        },
+        {
+          "path": "sif/scripts/lib/Uc008EvidenceContract.php",
+          "status": "added",
+          "blob_sha": "97cae32fa1b0733364ad5f56b23f4bc1b7ce71f2"
+        },
+        {
+          "path": "sif/scripts/validate-uc008-evidence.php",
+          "status": "modified",
+          "blob_sha": "05e83cd4c96572807c8b7f4fe6286ce64ccd6927"
+        },
+        {
+          "path": "sif/scripts/verify-incidents-panel-preproduction.php",
+          "status": "modified",
+          "blob_sha": "c55816c49032847b059dbb78dd90bebb01db7ffb"
+        },
+        {
+          "path": "sif/tests/run-uc008-evidence-contract.php",
+          "status": "added",
+          "blob_sha": "10ae3146a77d053096e111676408dd57ae7c78b3"
+        }
+      ]
+    },
+    {
+      "pr": 864,
+      "head": "d9a3e6d8234129812216122fda9e689268d4eb78",
+      "files": [
+        {
+          "path": "documentacio/04-casos-us/UC-008/14-auditoria-consolidacio-errors-panell-2026-10-14.md",
+          "status": "added",
+          "blob_sha": "1d155bfc7c8615b55271d7804f076d75c87e6e51"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-008/14-evidencia-local-2026-10-14.json",
+          "status": "added",
+          "blob_sha": "49904d904e358b57cfade4067fa075860403203e"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-008/README-historic-2026-10-09.md",
+          "status": "added",
+          "blob_sha": "9f80f915b3278de62318ff56a2b6ae06d603f45d"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-008/README.md",
+          "status": "modified",
+          "blob_sha": "aba0d7a14352380cc0ae8651053b88803e83f52a"
+        },
+        {
+          "path": "sif/public/sif/incidencies/app.js",
+          "status": "modified",
+          "blob_sha": "b4abb93a7ff8689c7d5535248e7b0df11d6e0f2c"
+        },
+        {
+          "path": "sif/tests/run-uc008-panel-mutations.cjs",
+          "status": "added",
+          "blob_sha": "6d3f6d2a17f478a251dc12021ef5610f8a69373d"
+        }
+      ]
+    },
+    {
+      "pr": 920,
+      "head": "68e8e6b073c5ac81e4ca9adacd2469676b731b51",
+      "files": [
+        {
+          "path": ".github/workflows/uc081-boundary-contract.yml",
+          "status": "added",
+          "blob_sha": "0af298ac068cd96292c93e29ab622ab6e6ec160f"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-081/2026-10-15-auditoria-lifecycle-consolidacio.md",
+          "status": "added",
+          "blob_sha": "7d33805d1c4ccb8865e36582449e2ed47f920938"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-081/2026-10-16-implementacio-recuperacio.md",
+          "status": "added",
+          "blob_sha": "fdd572b47d840f504a11b17c190dbcbfb8533211"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-081/README.md",
+          "status": "added",
+          "blob_sha": "555465ed42d8e5cf7c704b70b8e8dbc4954daed4"
+        },
+        {
+          "path": "sif/src/Repository/IncidentActionRepository.php",
+          "status": "modified",
+          "blob_sha": "204df84dd599f0bdea0eb8fe40cf04affd845e23"
+        },
+        {
+          "path": "sif/src/Repository/IncidentRepository.php",
+          "status": "modified",
+          "blob_sha": "81468e4bf1128e474f6ca14ff1814129c60abf56"
+        },
+        {
+          "path": "sif/src/Service/IncidentLifecycleService.php",
+          "status": "modified",
+          "blob_sha": "5f67131f7b8b0eebfc96b245a2d0a7f5a1d4322b"
+        },
+        {
+          "path": "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php",
+          "status": "modified",
+          "blob_sha": "2dfa4be8a8f7baef05cef4cc95f33bac6122d285"
+        },
+        {
+          "path": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+          "status": "modified",
+          "blob_sha": "137b330f93ebc8e123cbf7aa52ea861119095db6"
+        },
+        {
+          "path": "sif/tests/Integration/IncidentLifecycleRecoveryTest.php",
+          "status": "added",
+          "blob_sha": "cd5352b6ac7081fa0a03ee859a869455e0f56f0a"
+        },
+        {
+          "path": "sif/tests/Support/Uc081MemoryPdo.php",
+          "status": "added",
+          "blob_sha": "22c0fe1604af2dadb18a55b26377f4626cd4c929"
+        },
+        {
+          "path": "sif/tests/run-uc081-boundary-contract.php",
+          "status": "added",
+          "blob_sha": "c929aa7d369f4cf3f06495a70537b67f53c36977"
+        },
+        {
+          "path": "sif/tests/run-uc081-recovery-no-db.php",
+          "status": "added",
+          "blob_sha": "9a2c485af63be96b9ed4201a58ac3ae0f04e32e4"
+        }
+      ]
+    },
+    {
+      "pr": 1023,
+      "head": "7fe1895ba9519e23491a84038e9e30e285d2a960",
+      "files": [
+        {
+          "path": "documentacio/04-casos-us/UC-081/2026-10-16-preflight-menu-intranet-no-go.md",
+          "status": "added",
+          "blob_sha": "8f58475114d3cbff6a679f14b0202886757da988"
+        },
+        {
+          "path": "intranet/SifIncidentMenuPreflight.php",
+          "status": "added",
+          "blob_sha": "e211e13610cb3b15aa08271411ba34548807d03c"
+        },
+        {
+          "path": "intranet/scripts/uc081-menu-preflight.php",
+          "status": "added",
+          "blob_sha": "83824ec8801093de5cf44b16f0e49515860e809c"
+        },
+        {
+          "path": "intranet/tests/test-uc081-menu-preflight.php",
+          "status": "added",
+          "blob_sha": "c02e5bb19e883d6a101996097240fbc24f862060"
+        }
+      ]
+    }
+  ],
+  "unique_source_files": 37,
+  "evidence_note": "Snapshot of GitHub pull request file lists and exact blob SHA; not runtime, CI, deployment or PRE validation."
+}
