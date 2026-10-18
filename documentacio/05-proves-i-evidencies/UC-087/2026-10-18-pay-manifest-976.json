@@ -1,0 +1,99 @@
+{
+  "date": "2026-10-18",
+  "scope": "UC-087/UC-128 WEB/PAY manifest ownership #976",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 976,
+  "owner_branch": "integration/uc016-grup-unificat-20261016",
+  "owner_head_prior_to_documentation": "2f799288c4f20bdda1ac7b6350bf0ddd7a5d01f9",
+  "main_sha_when_validated": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "source_pr": 1160,
+  "source_head_sha": "13257ad78c199a03a7992125ccbf316bf0f29a2a",
+  "manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "initial_blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+    "modified_blob": "cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7",
+    "declarations": {
+      "sifFiles": 963,
+      "webFiles": 124,
+      "webRuntimeFiles": 676
+    },
+    "added_to_webRuntimeFiles": [
+      "inc/FiscalRecipientIdentification.php",
+      "inc/uc087/AeatRecipientCountryCatalog.php",
+      "inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "inc/uc087/SifException.php"
+    ],
+    "added_to_webFiles": [],
+    "removed_redundant_webRuntimeFile": "inc/PrismaPayUrls.php",
+    "preserved_via_webFiles": true,
+    "reason": "Builder copies webRuntimeFiles to both WEB-DEV and PAY-private destinations; listing a file also in webFiles creates duplicate destinations and fails closed.",
+    "safe_source_destination_count_before": 796,
+    "safe_source_destination_count_after": 800
+  },
+  "dependency_inventory": {
+    "path": "sif/config/pay-web-dependencies.json",
+    "initial_blob": "7ef852d19c981e2e16c3818de5559513c7fc1fb7",
+    "modified_blob": "5608278ddc9cc0b39d67be86f887cbb6cb1227d6",
+    "count_before": 72,
+    "count_after": 76,
+    "added": [
+      "inc/FiscalRecipientIdentification.php",
+      "inc/uc087/AeatRecipientCountryCatalog.php",
+      "inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "inc/uc087/SifException.php"
+    ]
+  },
+  "parity_test": {
+    "path": "sif/tests/run-pay-main-manifest-parity-no-db.cjs",
+    "blob": "946108d236552a13fc6d798a761ee218e1963ca6",
+    "rule": "Main's redundant webRuntimeFiles entry is covered by the unchanged webFiles destination; candidate disallows any shared webFiles/webRuntimeFiles destination and all missing SIF or WEB runtime paths remain failures.",
+    "native_self_test": "NOT_EXECUTED"
+  },
+  "uc087_test": {
+    "path": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+    "blob": "eb8590352ca7224da880b01dbbb84968880a758a",
+    "execution": {
+      "node": "v22.16.0",
+      "command": "node --check <exact local Git blob>; node <exact local Git blob> --self-test",
+      "git_hash_object_matches_github_blob": true,
+      "passed": 8,
+      "failed": 0,
+      "scope": "synthetic positive/negative tests; no application PHP executed"
+    }
+  },
+  "owner_workflow": {
+    "path": ".github/workflows/uc112-pay-main-release-parity.yml",
+    "blob": "45c9b594fd2e0c5ddba308fef2981bdb0f13965f",
+    "adds": "CI trigger on dependency inventory/test and runs 8 synthetic cases and declaration-only check"
+  },
+  "github_source_static": {
+    "passed": 17,
+    "failed": 0,
+    "checks": "No lost SIF/public paths; no shared WEB destination; 4 new paths in runtime/inventory only; all list uniqueness and workflow/test wiring"
+  },
+  "source_file_status": {
+    "files_exist_in_pr_1160": true,
+    "files_exist_in_main": false,
+    "files_exist_in_pr_976": false,
+    "expected_strict_check": "FAIL until #1160 sources are integrated; do not copy them into PR #976 or declare deployment GO."
+  },
+  "verification": {
+    "executed": [
+      "8/8 Node synthetic checks on identical test blob",
+      "Node syntax check of same exact test blob",
+      "17/17 GitHub source-level structural invariants"
+    ],
+    "not_executed": [
+      "full checkout release parity test",
+      "full package builder",
+      "PHP/Node checkout runtime",
+      "MySQL, HTTP, Redsys, PDF, AEAT, SMTP, DEV/PRE/PROD"
+    ],
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "ddl": false,
+    "flags": false
+  },
+  "current_release_status": "NO-GO until #1160 source promotion and owner #976/main reconciliation; declaration corrected but sources absent"
+}
