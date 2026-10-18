@@ -22,7 +22,9 @@
             reply.legacy_save_allowed !== false || reply.legacy_send_allowed !== false ||
             reply.invoice_issuance_allowed !== false || reply.has_more !== false ||
             !Array.isArray(reply.invoices) || reply.invoices.length > maxInvoices ||
-            reply.count !== reply.invoices.length) {
+            reply.count !== reply.invoices.length ||
+            (reply.resolution === 'NO_SIF_INVOICE' && reply.count !== 0) ||
+            (reply.resolution === 'READ_ONLY_SIF' && reply.count === 0)) {
             return false;
         }
         const seen = new Set();
@@ -101,6 +103,18 @@
         event.stopPropagation();
         event.stopImmediatePropagation();
         showStatus('L’edició i l’enviament econòmics antics estan retirats. Consulta el SIF; no es poden desar imports per GET.');
+    }
+
+    // Pressing Enter can submit a legacy payment form without clicking
+    // save/send. Keep the old economic form disabled for every input method.
+    function preventLegacyFormSubmit(event) {
+        const form = event.target;
+        if (!form || typeof form.closest !== 'function' ||
+            !form.closest('#modalConsultaInformacio #dades-pagament')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        showStatus('El formulari econòmic llegat està retirat. Consulta el SIF; no es poden guardar pagaments per GET.');
     }
 
     async function querySif(id, output, button) {
@@ -196,6 +210,7 @@
 
     // Capturing before jQuery delegates legacy save/save-send handlers.
     document.addEventListener('click', preventLegacyEconomicWrites, true);
+    document.addEventListener('submit', preventLegacyFormSubmit, true);
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', mount, {once: true});
     } else {
