@@ -104,7 +104,7 @@ if (!is_array($expectedCounts)
     || ($expectedCounts['source_files'] ?? null) !== 72
     || ($expectedCounts['exact_git_blobs'] ?? null) !== 65
     || ($expectedCounts['adapted'] ?? null) !== 7
-    || count($extra) !== 12
+    || count($extra) !== 13
 ) {
     $failures[] = 'UC009 provenance count drift';
 }
@@ -214,6 +214,48 @@ if (count($includedPayFiles) !== 967
     || count($includedWebRuntime) !== 676
 ) {
     $failures[] = 'PAY/WEB release inventory unexpectedly changed: revalidate current main delta';
+}
+
+
+// Verify the physical closure of the entire release, not just the new AEAT
+// classes. A correct JSON inventory with one missing PHP runtime still builds
+// a broken PAY/WEB application. No files are executed or published here.
+foreach ([
+    'sifFiles' => 'sif',
+    'webFiles' => 'web',
+    'webRuntimeFiles' => 'web',
+] as $section => $channel) {
+    $entries = is_array($payManifestData)
+        && is_array($payManifestData[$section] ?? null)
+        ? $payManifestData[$section] : [];
+    if ($entries === []) {
+        $failures[] = 'Empty or unavailable release inventory: ' . $section;
+        continue;
+    }
+    $rootChannel = realpath($repo . '/' . $channel);
+    if ($rootChannel === false) {
+        $failures[] = 'Missing channel root: ' . $channel;
+        continue;
+    }
+    foreach ($entries as $relative) {
+        if (!is_string($relative) || $relative === ''
+            || str_starts_with($relative, '/')
+            || str_contains($relative, '\\')
+            || str_contains($relative, "\0")
+            || preg_match('~(?:^|/)\.\.(?:/|$)~', $relative) === 1
+        ) {
+            $failures[] = 'Unsafe release file declaration: ' . $section;
+            continue;
+        }
+        $physical = realpath($rootChannel . '/' . $relative);
+        if ($physical === false
+            || !str_starts_with($physical, $rootChannel . DIRECTORY_SEPARATOR)
+            || !is_file($physical)
+        ) {
+            $failures[] = 'Declared release source missing or outside root: '
+                . $channel . '/' . $relative;
+        }
+    }
 }
 
 $prod = @file_get_contents($repo . '/sif/config/environments/production.runtime-secrets.example.ini');
