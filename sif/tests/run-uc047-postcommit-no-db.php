@@ -315,13 +315,38 @@ $invalidInvoiceProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
 );
 conflict(fn()=>$invalidInvoiceProcessor->process(new SummarySifDb(false),[]),'non-string SIF invoice UUID blocks legacy write');
 check($invalidInvoiceWeb->inscriptions[11]['OBSERVACIONS']==='Earlier note','No WEB mutation with non-string UUID_FACTURA');
+// Valid fiscal result cannot write summaries with the legacy reader or
+// without an explicitly injected summary PDO.
+$missingWriterReader = new SummaryDb([11=>insc()]);
+$missingWriter = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($settlement),$missingWriterReader,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+);
+conflict(fn()=>$missingWriter->process(new SummarySifDb(false),[]),
+    'Redsys callback summary without dedicated writer remains unavailable',503);
+check($missingWriterReader->inscriptions[11]['OBSERVACIONS']==='Earlier note',
+    'Writer absent: no WEB summary mutation');
+$sameReader = new SummaryDb([11=>insc()]);
+$unsafeWriter = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($settlement),$sameReader,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository()),
+    null,null,$sameReader
+);
+conflict(fn()=>$unsafeWriter->process(new SummarySifDb(false),[]),
+    'Redsys summary may not reuse the read-only snapshot PDO');
+check($sameReader->inscriptions[11]['OBSERVACIONS']==='Earlier note',
+    'Reused reader cannot mutate summaries');
 $completedSif = new SummaryDb([11=>insc()]);
+$completedWriter = new SummaryDb([11=>insc()]);
 $completedProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
     new SummarySifProcessor($settlement),$completedSif,
-    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository()),
+    null,null,$completedWriter
 );
 $completed = $completedProcessor->process(new SummarySifDb(false),[]);
 check(($completed['legacy_sync_executed']??false)===true,'Committed SIF result projected');
-check(str_contains($completedSif->inscriptions[11]['OBSERVACIONS'],$uuid),'SIF summary persisted');
+check(str_contains($completedWriter->inscriptions[11]['OBSERVACIONS'],$uuid),'SIF summary persisted on writer, not reader');
+check($completedSif->inscriptions[11]['OBSERVACIONS']==='Earlier note',
+    'Commercial read-only PDO remains unchanged by summary projection');
 echo "[PASS] successful committed SIF projects summary\n";
 echo "UC-047 no-DB verifier tests: PASS\n";

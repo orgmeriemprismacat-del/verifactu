@@ -16,12 +16,15 @@ final class RedsysLegacySyncingProcessorCourseTest
         $sif = new RedsysLegacySyncingProcessorSifPdo('95.50');
         $legacy = new RedsysLegacySyncingProcessorLegacyPdo('95.50');
         $inner = new RedsysLegacySyncingProcessorInner();
+        $summaryWriter = new RedsysLegacySyncingProcessorLegacyPdo('95.50');
 
         $processor = new RedsysLegacySyncingProcessor(
             $inner,
             $legacy,
             new LegacySyncService(new LegacySyncRepository()),
-            new CourseLegacyPaymentSyncService()
+            new CourseLegacyPaymentSyncService(),
+            null,
+            $summaryWriter
         );
 
         $job = [
@@ -38,6 +41,7 @@ final class RedsysLegacySyncingProcessorCourseTest
         Assert::same('95.50', $result['legacy_payment_sync']['projected_payment']);
         Assert::same('PAID', $result['legacy_payment_sync']['status']);
         Assert::same('95.50', $legacy->updatedPayment);
+        Assert::same(null, $summaryWriter->updatedPayment);
         Assert::same('VERIFIED', $result['legacy_summary_projection']['status']);
         Assert::same('PAID', $result['legacy_summary_projection']['invoices'][0]['estat_cobrament']);
     }
