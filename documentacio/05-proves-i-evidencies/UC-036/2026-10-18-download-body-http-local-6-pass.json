@@ -48,5 +48,37 @@
     "authorization and private storage for bytes",
     "document processing and QR optical",
     "DEV/PRE/PROD"
-  ]
+  ],
+  "ci_head_check": {
+    "pr923_head_before_evidence_update": "c3d1d6ab8e1e11c0d2c17dc8aee92ae337a3221e",
+    "run_id": 39085500474,
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "id": 117551054357,
+        "name": "uc036-php-boundary",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 117551053669,
+        "name": "uc036-pay-package",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "interpretation": "No PHP/Node steps ran according to GitHub jobs; CI PASS not accredited. Separate exact-blob 6/6 local HTTP run is accredited."
+  },
+  "package_blocker_latest": {
+    "main_sha": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+    "manifest_blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+    "document_download_id_included": false,
+    "download_endpoint_included": true,
+    "owner_prs": [
+      967,
+      976
+    ],
+    "pr923_behind_main_by_commits_at_check": 1301,
+    "no_merge": true
+  }
 }
