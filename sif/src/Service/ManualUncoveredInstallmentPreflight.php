@@ -35,6 +35,27 @@ final class ManualUncoveredInstallmentPreflight
             throw SifException::conflict('Manual installment needs frozen enrollment, receiver and fiscal classification');
         }
 
+        // MANUAL/TRANSFERENCIA must never be given an invented Redsys identity.
+        // Check all three trusted-input layers, including aliases from legacy
+        // producers, before calculating an issuer-ready fiscal plan.
+        foreach ([
+            $confirmedReceipt,
+            $candidateInvoice['payment'] ?? null,
+            $candidateInvoice['relations'][0] ?? null,
+        ] as $identity) {
+            if (!is_array($identity)) {
+                continue; // Subsequent structural guards reject missing blocks.
+            }
+            foreach (['ds_order', 'dsOrder', 'DS_ORDER'] as $key) {
+                if (array_key_exists($key, $identity)
+                    && !in_array($identity[$key], [null, ''], true)) {
+                    throw SifException::conflict(
+                        'Manual first fraction must not impersonate Redsys DS_ORDER'
+                    );
+                }
+            }
+        }
+
         $method = $confirmedReceipt['method'] ?? null;
         $reference = $confirmedReceipt['reference'] ?? null;
         $date = $confirmedReceipt['movement_date'] ?? null;
