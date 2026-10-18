@@ -20,4 +20,10 @@ Es reutilitza l'esquema SIF ja versionat `2026_06_19_000002_create_redsys_paymen
 
 Dependències: #927 propietària de `RedsysCallbackWorker`, auditoria transaccional i `reconcile.php`; #976 propietària del paquet de release; #887 valida la reserva física d'IDPAG. Cap fitxer d'aquests fronts s'ha modificat.
 
+## Classificació PHP executada sense BD
+
+El runner `sif/tests/run-uc025a-findings-no-db.php` (blob `d4979e270e59d7ec23656f9890a3b92b05497667`) executa per Reflection el mètode privat `findings()` de **la classe de producció completa**, `IdpagInspectionService.php` (blob `ebc60106e5d9af9b3686e7fbf0e7d86eb5261fbb`), després de comprovar literalment els blobs amb `git hash-object`. **10 PASS / 0 FAIL**, lint de servei i runner PASS, PHP 8.4.24. Casos de grup compartit, intent pendent sense càrrec, dues comandes diferents, mateixa comanda confirmada, matrícula WEB absent i pagament encara PENDING.
+
+És una prova **pura i aïllada** del classificador: no executa el repositori PDO, els 201 registres/truncament, MySQL, HMAC o navegació. El runner PHP de workflow complet continua **NO EXECUTAT**.
+
 **SUPERADA PARCIALMENT:** l'afirmació del dossier 03 que l'inspector ja cobria tot el journal operatiu de Redsys per IDPAG. Ara cobreix intents i jobs SIF visibles, però un origen sense IDPAG o una notificació no vinculada continua fora de l'abast i requereix diagnòstic causal separat. No declarar la UC acabada amb aquesta ampliació.

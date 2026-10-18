@@ -30,6 +30,18 @@
       "status": "PASS",
       "php": "8.4.24",
       "exact_php_blob": "056c16a3c76bcd1177ec1867d1b3d83581cd383c"
+    },
+    "php_pure_findings": {
+      "status": "PASS",
+      "passed": 10,
+      "failed": 0,
+      "php_version": "8.4.24",
+      "php_lint_service_and_runner": "PASS",
+      "command": "php sif/tests/run-uc025a-findings-no-db.php",
+      "production_service_blob": "ebc60106e5d9af9b3686e7fbf0e7d86eb5261fbb",
+      "runner_blob": "d4979e270e59d7ec23656f9890a3b92b05497667",
+      "provenance": "Exact source files verified with git hash-object",
+      "limitations": "Reflection on private findings() of real service; no PDO, MySQL, HTTP, network or session"
     }
   },
   "effects": {
