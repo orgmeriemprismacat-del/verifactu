@@ -31,3 +31,9 @@ No revalidem en bloc l'històric: [fitxa UC-036](../../../documentacio-pendent-v
 - [Evidència JSON i Git blobs](../../05-proves-i-evidencies/UC-036/2026-10-18-hmac-id-scope-23-pass.json): separa la simulació SQL, els errors esperats, la reproducció local, el workflow i el paquet PAY encara bloquejat.
 
 Aquests PASS no substitueixen la suite d'entorn ni resolen la manca de `DocumentDownloadId.php` al manifest. La CI nova encara requereix resultats reals dels seus passos.
+
+## Límit HTTP real de la descàrrega — 18/10/2026
+
+- [Dossier 05: límit 128 KiB i retorn 413 abans de SQL](05-limit-body-http-2026-10-18.md). Correcció executiva pròpia de la #923 a `sif/public/api/documents/download.php`, preservant el contracte signat i els serveis de custòdia/autorització.
+- [Evidència exacta](../../05-proves-i-evidencies/UC-036/2026-10-18-download-body-http-local-6-pass.json): **6/6 PASS** del runner HTTP local amb la candidata i **2 PASS/4 FAIL esperats** al blob exacte antic de main. PHP 8.4.24, sense BD ni secrets. Workflow focalitzat actualitzat, CI del HEAD no acreditada.
+- El bloqueig del manifest PAY `DocumentDownloadId.php` i els fronts #928/#921/#876/#939 continuen **independents i pendents d'integració**. No s'ha fet merge, deploy, FTP, DDL ni flags.
