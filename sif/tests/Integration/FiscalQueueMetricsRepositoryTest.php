@@ -30,6 +30,8 @@ final class FiscalQueueMetricsRepositoryTest
         Assert::same(1, $metrics['due']);
         Assert::same(1, $metrics['stale_locks']);
         Assert::notSame(null, $metrics['oldest_actionable_at']);
+        // Fresh test state has no durable crash HOLD to block AEAT dispatch.
+        Assert::same(false, $metrics['flow_control_hold']);
         Assert::same((int) $ids[0], $metrics['head']['queue_id']);
         Assert::same('PENDING', $metrics['head']['status']);
         Assert::same(0, $metrics['head']['attempts']);
