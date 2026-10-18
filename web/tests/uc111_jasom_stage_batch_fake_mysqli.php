@@ -52,8 +52,7 @@ class FakeBatchStmt
     }
     public function close(): void {$this->closed = true;}
 }
-require dirname(__DIR__) . '/inc/Uc111JasomStageBatchProcessor.php';
-final class FakeBatchDispatch
+final class Uc111JasomStageDispatchCoordinator
 {
     public array $ids = [];
     public function __construct(public array $results = []) {}
@@ -65,6 +64,7 @@ final class FakeBatchDispatch
         return $result;
     }
 }
+require dirname(__DIR__) . '/inc/Uc111JasomStageBatchProcessor.php';
 $passed = 0;
 function ok(bool $value, string $name): void
 {
@@ -89,7 +89,7 @@ function enableBatch(): void
     putenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=1');
 }
 $db = new mysqli(['7']);
-$dispatcher = new FakeBatchDispatch();
+$dispatcher = new Uc111JasomStageDispatchCoordinator();
 $runner = new Uc111JasomStageBatchProcessor($dispatcher);
 foreach (['SIF_ENV=production','UC111_STAGE_OUTBOX_DISPATCH_ENABLED=0',
           'SIF_NOVICE_ENROLLMENT_STAGE_ENABLED=0'] as $disabled) {
@@ -101,8 +101,9 @@ enableBatch();
 foreach ([0,21,-1] as $invalid) {
     rejects(static fn()=>$runner->run($db,$invalid),'UC111_STAGE_BATCH_LIMIT_INVALID');
 }
-rejects(static fn()=>new Uc111JasomStageBatchProcessor(new stdClass()),'UC111_STAGE_DISPATCHER_REQUIRED');
-$db = new mysqli(['7','8']); $dispatcher = new FakeBatchDispatch();
+try { new Uc111JasomStageBatchProcessor(new stdClass()); throw new RuntimeException('Accepted invalid dispatcher'); }
+catch (TypeError $expected) { ++$passed; }
+$db = new mysqli(['7','8']); $dispatcher = new Uc111JasomStageDispatchCoordinator();
 $result = (new Uc111JasomStageBatchProcessor($dispatcher))->run($db,2);
 ok($result===['selected'=>2,'acknowledged'=>2,'not_acknowledged'=>0], 'batch result');
 ok($dispatcher->ids===[7,8], 'stable ascending dispatch');
@@ -114,23 +115,23 @@ foreach (["STATUS='PENDING'","CLAIM_TOKEN IS NULL","ACK_RESOURCE_UUID IS NULL",
 }
 ok($db->statements[0]->closed,'statement closed');
 $db = new mysqli([]);
-$result=(new Uc111JasomStageBatchProcessor(new FakeBatchDispatch()))->run($db,10);
+$result=(new Uc111JasomStageBatchProcessor(new Uc111JasomStageDispatchCoordinator()))->run($db,10);
 ok($result===['selected'=>0,'acknowledged'=>0,'not_acknowledged'=>0],'empty batch');
 $db=new mysqli(['5','6','7']);
-$dispatcher=new FakeBatchDispatch([6=>new RuntimeException('sensitive account no show'),7=>['ok'=>false]]);
+$dispatcher=new Uc111JasomStageDispatchCoordinator([6=>new RuntimeException('sensitive account no show'),7=>['ok'=>false]]);
 $res=(new Uc111JasomStageBatchProcessor($dispatcher))->run($db,5);
 ok($res===['selected'=>3,'acknowledged'=>1,'not_acknowledged'=>2],'failure counted, no retry');
 ok($dispatcher->ids===[5,6,7],'do not resend failed enrollment');
 ok(!str_contains(json_encode($res,JSON_THROW_ON_ERROR),'sensitive'),'no leak');
 foreach ([['0'],['01'],['1e3'],['-2'],['9223372036854775808'],[null],[true],[7,7],[1,2,3]] as $bad) {
-    $db=new mysqli($bad);$dispatcher=new FakeBatchDispatch();
+    $db=new mysqli($bad);$dispatcher=new Uc111JasomStageDispatchCoordinator();
     rejects(static fn()=>(new Uc111JasomStageBatchProcessor($dispatcher))->run($db,2),
         'UC111_STAGE_BATCH_SOURCE_INVALID');
     ok($dispatcher->ids===[], 'invalid selection sends nothing');
     ok($db->statements[0]->closed, 'invalid statement closed');
 }
 foreach (['prepare','bind','execute','result','fetch'] as $fault) {
-    $db=new mysqli(['7'],[$fault=>true]);$dispatcher=new FakeBatchDispatch();
+    $db=new mysqli(['7'],[$fault=>true]);$dispatcher=new Uc111JasomStageDispatchCoordinator();
     rejects(static fn()=>(new Uc111JasomStageBatchProcessor($dispatcher))->run($db,2),
         'UC111_STAGE_BATCH_SELECT_UNAVAILABLE');
     ok($dispatcher->ids===[], 'SQL failure no dispatch');
