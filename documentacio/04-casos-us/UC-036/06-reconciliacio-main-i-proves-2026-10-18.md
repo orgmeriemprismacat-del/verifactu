@@ -27,3 +27,15 @@ Es preserven com a històric els dossiers 01–05 i els seus SHAs. **SUPERADA PE
 ## Retorn a la fotografia anterior
 
 Punta original conservada a `archive/uc036-pr923-before-reconcile-d410dc6-20261018`, commit `d410dc6acfb0e7b5f43a63c6c8313c5aa369bb3a`. El canvi actual s'ha de revisar com a delta acotat respecte del main indicat. La branca de revisió no és un desplegament, i main pot avançar per altres fronts posteriorment.
+
+## Verificació posterior a la conciliació publicada
+
+La PR #923 s'ha actualitzat amb **força sota lease** des de l'HEAD preservat `d410dc6acfb0e7b5f43a63c6c8313c5aa369bb3a` al candidat `f2f0d50508444112f3d36a5377773f7b44b03ccf`, sobre `main@72f26c10384dd79ba25aebb4b1a819aaa8b26ae0`. GitHub confirma 1 commit ahead, 0 behind i **20 paths** respecte d'aquella base. L'arxiu anterior continua accessible, sense perdre la feina de cap front.
+
+**Inspecció independent del candidat (10/10 PASS estàtic):** parser i endpoint al manifest sense duplicats; blob del parser exacte; crida `DocumentDownloadId::fromJson`; límit 131072 bytes; HMAC abans de parsejar l'ID; no `(int)` permissiu; `InvoiceDocumentAccessService` de main exigeix `READY`/`ARCHIVED` (no `CREATED`); autoload conserva resolució PSR-4. Blobs runtime `ac730efb4...`, `cf176e66...`, `b9d7641f...` i autoload `90a70691...`. **Són proves estàtiques, NO PHP executat en el candidat.**
+
+**Actions al commit conciliat:** run [39148477791](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39148477791) reporta `failure` en `uc036-php-boundary` (job 117737090242) i `uc036-pay-package` (job 117737090404), però **tots dos jobs tornen `steps=[]`**. No hi ha evidència que les ordres PHP o Node s'hagin executat; no etiquetar-ho com a FAIL funcional ni PASS de CI.
+
+**Reconsulta després de publicar:** `main@4373d23079c819a4cda4d4c48468ed105eaf46a3` havia avançat 12 commits respecte de la base. El compare GitHub mostra només 8 paths canviats, **cap dels 20 paths de #923**. El manifest de main manté blob `cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7`. La PR continua *mergeable*, oberta i DRAFT; el nou tronc encara no s'ha incorporat a la branca, que marca 12 commits behind fins a una nova reconciliació. No fer merge ni modificar altres fronts per compensar aquesta cursa.
+
+**Estat:** codi propi selectivament reconciliat i documentat en PR, sense accions al servidor. Dependències obertes #876/#921 i proves d'entorn/seguretat/QR real encara NO-GO. #939 i el lot #1170 ja són main. La prova de crash #696 es manté ajornada.
