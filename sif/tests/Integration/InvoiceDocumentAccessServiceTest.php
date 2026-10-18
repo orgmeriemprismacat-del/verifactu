@@ -30,6 +30,46 @@ final class InvoiceDocumentAccessServiceTest
         }
     }
 
+    public function testCreatedDocumentCannotBeDownloadedBeforeReadyAndIsAudited(): void
+    {
+        [$db, $invoice, $id, $root] = $this->fixture();
+        try {
+            // CREATED may carry a registered hash but is not yet a published
+            // READY document: never return bytes based on that metadata alone.
+            $db->prepare("UPDATE factura_documents SET ESTAT = 'CREATED' WHERE ID = ?")
+                ->execute([$id]);
+            Assert::throws(
+                SifException::class,
+                fn () => $this->service($db, $root)->download(
+                    $this->actor($invoice['uuid_factura'], 'FULL', 'uc078-not-ready'),
+                    $id
+                ),
+                503
+            );
+            $this->assertLastAudit($db, 'FAILED', 'DOCUMENT_STATUS');
+        } finally {
+            $this->cleanup($root);
+        }
+    }
+
+    public function testArchivedImmutableDocumentRetainsAuthorizedAccess(): void
+    {
+        [$db, $invoice, $id, $root, $bytes] = $this->fixture();
+        try {
+            $db->prepare("UPDATE factura_documents SET ESTAT = 'ARCHIVED' WHERE ID = ?")
+                ->execute([$id]);
+            $result = $this->service($db, $root)->download(
+                $this->actor($invoice['uuid_factura'], 'FULL', 'uc078-archived'),
+                $id
+            );
+            Assert::same('ARCHIVED', $result['document']['status']);
+            Assert::same($bytes, $result['bytes']);
+            $this->assertLastAudit($db, 'ALLOWED', 'OK');
+        } finally {
+            $this->cleanup($root);
+        }
+    }
+
     public function testAuditRecordsRoleThatActuallyGrantedFullScope(): void
     {
         [$db, $invoice, $id, $root] = $this->fixture();
@@ -133,7 +173,9 @@ final class InvoiceDocumentAccessServiceTest
         mkdir($root, 0700, true);
         $bytes = '%PDF-1.4 immutable UC007';
         file_put_contents($root . '/invoice.pdf', $bytes);
-        (new DocumentRepository())->registerDocument($db, $invoice['uuid_factura'], 'PDF', 'invoice.pdf', $bytes);
+        (new DocumentRepository())->registerDocument(
+            $db, $invoice['uuid_factura'], 'PDF', 'invoice.pdf', $bytes, 'READY'
+        );
         $id = (int) $db->query('SELECT ID FROM factura_documents ORDER BY ID DESC LIMIT 1')->fetchColumn();
         return [$db, $invoice, $id, $root, $bytes];
     }
