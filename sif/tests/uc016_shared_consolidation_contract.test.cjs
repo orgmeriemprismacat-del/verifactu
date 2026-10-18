@@ -59,6 +59,8 @@ const editionView = sourceFile('web/PagamentGrupAutomatic.php');
 const checkout = sourceFile('web/pagina_efectuar_pagament_grup_automatic.php');
 const packContext = sourceFile('web/inc/PayPackReturnContext.php');
 const packGate = sourceFile('web/inc/PackPaymentGate.php');
+const packPost = sourceFile('web/inc/PackPaymentConfirmationPost.php');
+const packEcho = sourceFile('web/inc/PackIntentResponseGuard.php');
 const packWriter = sourceFile('web/ajax/enviarInscripcioPack.php');
 const packInvoice = sourceFile('sif/src/Service/RedsysPackInvoiceService.php');
 const builder = sourceFile('sif/scripts/build-pay-dev-overlay.cjs');
@@ -179,6 +181,30 @@ yes(packSingleRecipientBoundary.includes('audited N-invoice/one-CHARGE executor'
     sourceFile('sif/src/Service/SharedReceiptWorkerBridge.php')
       .includes('SharedSingleRecipientWorkerBoundary::assertSupported('),
   'runtime still rejects multi-recipient settlement; pure planner is NOT an executor');
+
+yes(pack.webRuntimeFiles.includes('inc/PackPaymentConfirmationPost.php') &&
+    webDependencies.includes('inc/PackPaymentConfirmationPost.php') &&
+    pack.webRuntimeFiles.includes('inc/PackIntentResponseGuard.php') &&
+    webDependencies.includes('inc/PackIntentResponseGuard.php'),
+  'typed PACK POST and SIF echo shipped in private PAY runtime');
+yes(packGate.includes('LIMIT 2001') &&
+    packGate.includes('$stmt->num_rows > self::MAX_PACK_ENROLLMENTS') &&
+    packGate.includes('count($rows) > self::MAX_PACK_ENROLLMENTS'),
+  'PACK gate never reads or approves an incomplete over-2000 enrollment family');
+yes(checkout.includes('PackPaymentConfirmationPost::requireFields($_POST)') &&
+    checkout.indexOf('PackPaymentConfirmationPost::requireFields($_POST)') <
+      checkout.indexOf('PackPaymentGate::assertCanPrepare(') &&
+    !checkout.includes("(string) ($_POST['pack_checkout_token'] ?? '')") &&
+    !checkout.includes("(string) ($_POST['pack_billing_nonce'] ?? '')") &&
+    packPost.includes('!is_string($token)') &&
+    packPost.includes('!is_string($nonce)'),
+  'PACK typed nonce and token are verified before WEB SQL or SIF intent');
+yes(checkout.includes('PackIntentResponseGuard::canonicalOrder(') &&
+    checkout.indexOf('PackIntentResponseGuard::canonicalOrder(') <
+      checkout.indexOf('PayPackReturnContext::remember(') &&
+    packEcho.includes('PACK_INTENT_CONTRACT_MISMATCH') &&
+    packEcho.includes("!is_string($intent[$field] ?? null)"),
+  'PACK signed intent echo has exact UUID, identity, amounts and status');
 
 yes(packGate.includes('PayPackReturnContext::assertSameOriginPost();') &&
     packGate.indexOf('PayPackReturnContext::assertSameOriginPost();') <
