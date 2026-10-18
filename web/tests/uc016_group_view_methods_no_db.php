@@ -68,6 +68,7 @@ try {
   $check($warnings===[],'renderer no warnings '.implode(';',$warnings));
   $check(str_contains($html,'id="nom_cognom_titular_erroni"'),'name field error span has the actual JS target ID');
   $check(!str_contains($html,'[ID_SPAN_ERRONI]'),'no unresolved error-span template placeholder');
+  $check(!str_contains($html,'<span id=""></span>'),'name validation span does not have an empty ID');
 
   foreach(['idPag'=>$idpag,'dniInscrit'=>$dni,'email'=>$email] as $field=>$v){
    $e=htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
