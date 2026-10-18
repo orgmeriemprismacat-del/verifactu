@@ -249,7 +249,7 @@ try {
         'legacy slot permits a new valid confirmation after 422');
     parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeB, $tokenB, $confirmedB['nonce']), 'legacy scoped to original pack');
     PackBillingConfirmation::begin($scopeB, $tokenB, $payer);
-    parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $confirmedA2['nonce']), 'new checkout clears old single-slot session safely');
+    parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $freshLegacy['nonce']), 'new checkout clears the latest valid legacy confirmation safely');
 
     // Limit the number of operation slots in a single PHP session.
     $lastScope = null;
