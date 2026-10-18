@@ -74,6 +74,7 @@ async function fixture(options = {}) {
             assert.equal(init.headers['X-CSRF-Token'], 'synthetic-csrf');
             const response = (json, status = 200) => ({ok: status >= 200 && status < 300, status, json: async () => json});
             if (mutations.has(body.action)) {
+                if (options.mutationResponder) return options.mutationResponder(body, response);
                 if (options.networkError) throw new Error('Network unavailable');
                 if (options.invalidJson) return {ok: true, status: 200, json: async () => { throw new Error('JSON'); }};
                 if (options.status) return response({ok: false, error: 'Synthetic denial'}, options.status);
@@ -246,6 +247,66 @@ test('view must return the requested incident id', async () => {
     assert.equal(f.el('alert').className, 'alert error');
     await f.submit('assign');
     assert.equal(f.mutationCalls().length, 0);
+});
+
+test('two simultaneous submits create only one SIF command', async () => {
+    const pending = [];
+    const f = await fixture({mutationResponder: (body, response) =>
+        new Promise(resolve => pending.push(() => resolve(response({
+            ok: true, incident_id: body.incident_id, uuid_action: 'synthetic-action'
+        }))))});
+    const first = f.submit('assign');
+    await tick();
+    const second = f.submit('assign');
+    await tick();
+    assert.equal(f.mutationCalls().length, 1);
+    assert.equal(pending.length, 1);
+    pending[0]();
+    await Promise.all([first, second]);
+    assert.equal(f.mutationCalls().length, 1);
+    assert.equal(f.el('alert').className, 'alert success');
+});
+test('ambiguous network result blocks new key until successful manual readback', async () => {
+    const f = await fixture({networkError: true});
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
+    assert.match(f.el('alert').textContent, /pendent de comprovar/);
+    f.el('refresh').dispatch('click');
+    await tick();
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 2);
+});
+test('409 stale lifecycle requires readback before new command', async () => {
+    const f = await fixture({status: 409});
+    await f.submit('reopen');
+    await f.submit('reopen');
+    assert.equal(f.mutationCalls().length, 1);
+    f.el('refresh').dispatch('click');
+    await tick();
+    await f.submit('reopen');
+    assert.equal(f.mutationCalls().length, 2);
+});
+test('422 definite validation error does not claim an uncertain commit', async () => {
+    const f = await fixture({status: 422});
+    await f.submit('assign');
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 2);
+});
+test('ok true without action journal UUID does not unblock mutations', async () => {
+    const f = await fixture({mutationResponse: {ok: true, incident_id: 7}});
+    await f.submit('assign');
+    assert.match(f.el('alert').textContent, /no acredita l’acció registrada/);
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
+});
+test('ok true for other incident does not confirm current mutation', async () => {
+    const f = await fixture({mutationResponse: {ok: true, incident_id: 8, uuid_action: 'other-action'}});
+    await f.submit('assign');
+    assert.match(f.el('alert').textContent, /no acredita l’acció registrada/);
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
 });
 
 (async () => {
