@@ -26,6 +26,20 @@ declare(strict_types=1);
  * check FAIL, 2=only missing/non-executed checks or incomplete accounting.
  * A checkout prerequisite must never look like a PHP regression failure.
  */
+/**
+ * A child returning 2 signals an explicitly unavailable prerequisite. A PHP
+ * fatal/parse error (usually 255), failed assertion (1) or any other code
+ * is a true FAIL, never silently treated as an unavailable test.
+ */
+function uc112OfflineChildStatus(int $exitCode): string
+{
+    return match ($exitCode) {
+        0 => 'PASS',
+        2 => 'NOT_EXECUTED',
+        default => 'FAIL',
+    };
+}
+
 function uc112OfflineExitStatus(int $passed, int $failed, int $skipped, int $expected): int
 {
     if ($failed > 0) {
@@ -56,6 +70,22 @@ if (in_array('--self-test-status', $argv, true)) {
             ++$errors;
             fwrite(STDERR, '[FAIL] ' . $label . ' expected ' . $expected
                 . ' got ' . $actual . PHP_EOL);
+        } else {
+            echo '[PASS] ' . $label . PHP_EOL;
+        }
+    }
+    foreach ([
+        ['successful child', 0, 'PASS'],
+        ['explicitly unavailable child', 2, 'NOT_EXECUTED'],
+        ['assertion failure', 1, 'FAIL'],
+        ['PHP fatal or parse error', 255, 'FAIL'],
+        ['unknown abnormal exit', -1, 'FAIL'],
+    ] as [$label, $childExit, $expectedStatus]) {
+        $actualStatus = uc112OfflineChildStatus($childExit);
+        if ($actualStatus !== $expectedStatus) {
+            ++$errors;
+            fwrite(STDERR, '[FAIL] ' . $label . ' expected ' . $expectedStatus
+                . ' got ' . $actualStatus . PHP_EOL);
         } else {
             echo '[PASS] ' . $label . PHP_EOL;
         }
@@ -182,9 +212,16 @@ foreach ($checks as [$label, $arguments, $requiredFile]) {
     fclose($pipes[2]);
     $status = proc_close($process);
 
-    if ($status === 0) {
+    $childResult = uc112OfflineChildStatus($status);
+    if ($childResult === 'PASS') {
         ++$passed;
         echo '[PASS] ' . $label . PHP_EOL;
+    } elseif ($childResult === 'NOT_EXECUTED') {
+        ++$skipped;
+        fwrite(STDERR, '[NOT EXECUTED] ' . $label
+            . ' (child explicitly unavailable; exit=' . $status . ')' . PHP_EOL);
+        if ($stdout !== '') echo $stdout;
+        if ($stderr !== '') fwrite(STDERR, $stderr);
     } else {
         ++$failed;
         echo '[FAIL] ' . $label . ' (exit=' . $status . ')' . PHP_EOL;
