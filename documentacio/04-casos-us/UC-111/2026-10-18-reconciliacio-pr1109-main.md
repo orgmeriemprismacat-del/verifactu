@@ -76,3 +76,20 @@ PHP amb xarxa WEB→PAY, HMAC/TLS d'entorn, permisos, captura de canvis durant
 HTTP real, SMTP, dades i factures reals, consum de worker autoritzat i E2E.
 Els tests offline acrediten **política i flux del codi**, no connexió a BD real
 ni desplegament. Cap flag, DDL, merge, SMTP, FTP o desplegament.
+
+### Preflight WEB complet abans de crear matrícula — actualització 18/10/2026
+
+**Defecte comprovat:** `Uc111JasomStageOutbox::assertReady()` només verificava per `SELECT ... LIMIT 0` les columnes inicials d'enqueue (`REQUEST_UUID`, `SOURCE_KIND`, etc.). El consumidor post-COMMIT també necessita `ATTEMPTS`, `NEXT_ATTEMPT_AT`, `LAST_ERROR_CODE` i marques temporals per claim/ACK/review. Una WEB amb taula parcial podia superar el preflight abans d'IDPAG/SMTP, registrar la matrícula i quedar bloquejada més tard per manca de columnes.
+
+**Canvi en #1109:** s'amplia el `SELECT LIMIT 0` existent a totes les columnes exigides per l'esquema del `web/database/schema-next/web_dev_greenfield_2026-10-10.sql` (font main blob `1268df21...`), sense crear migració ni segona cua. Preflight continua exigint InnoDB i UNIQUE completes `REQUEST_UUID` + `IDEMPOTENCY_KEY`; una columna absent fa refusar l'alta `JASOM+novell` **abans del primer efecte durable**, no un enrolament sense cua.
+
+**Blobs i proves actuals:**
+- `web/inc/Uc111JasomStageOutbox.php` blob `cda8a850a28842245c9847a65491810953a5e0ea`.
+- `web/tests/uc111_jasom_stage_outbox_fake_mysqli.php` blob `96b1d78c17e7fdd0e3eb9840d40ed848a6a7ddc2`.
+- PHP 8.4.24 `php -n -l` dels dos fitxers **PASS** (bytes del runtime iguals als blobs publicats).
+- Runner propi del repositori `php -n web/tests/uc111_jasom_stage_outbox_fake_mysqli.php`: **79 PASS / 0 FAIL**; set nous controls de columna.
+- Fixture complementària no publicada, amb el helper real i `mysqli` sintètic que refusa schema antic: **16 PASS / 0 FAIL** (no confondre amb 79).
+- Reexecució dels altres dos runners de coordinació sobre l'Outbox nou: **65 PASS + 32 PASS / 0 FAIL**, amb blobs Git verificats.
+- **NO EXECUTAT:** esquema/migracions/taules físiques en BD real; múltiples connexions MySQL, DDL, cap email o resposta HTTP del hosting.
+
+Aquest lot és una comprovació de **presència**, no una prova íntegra de tipus, defaults, índexs secundaris o contingut real del hosting. Els diagnòstics read-only de WEB-DEV/PRE i els controls d'aïllament continuen ajornats. Cap activació de worker/flags, pujada a hosting, merge ni modificació fiscal. **UC-111 PARCIAL**.
