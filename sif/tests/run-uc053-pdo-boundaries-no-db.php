@@ -49,7 +49,7 @@ $u = '00000000-0000-4000-8000-000000000001';
 $sifTables = ['factura', 'fact_rels', 'payment_transaction', 'payment_allocation', 'factura_rectificacio', 'enrollment_fund_movement'];
 $meta = static fn(array $tables): array => array_map(static fn(string $t): array => ['TABLE_NAME' => $t, 'ENGINE' => 'InnoDB'], $tables);
 $sifHandler = static function(string $sql, array $args) use ($u, $sifTables, $meta): array {
-    if (str_contains($sql, 'information_schema')) return $meta($sifTables);
+    if (str_contains($sql, 'information_schema')) return $meta(array_values(array_intersect($args, $sifTables)));
     if (str_contains($sql, 'FROM fact_rels')) return [['UUID_FACTURA' => $u, 'SOURCE_TYPE' => 'INSCRIPCIO',
         'SOURCE_ID' => '5', 'RELATION_TYPE' => 'ORIGIN', 'ID_FACTURA_LINIA' => '1', 'FACTURA_RELACIONADA' => '8', 'IDPAG' => '20', 'DS_ORDER' => 'test123']];
     if (str_contains($sql, 'FROM factura WHERE')) return [['UUID_FACTURA' => $u, 'NUM_VISIBLE' => 'F26-1',
@@ -59,7 +59,7 @@ $sifHandler = static function(string $sql, array $args) use ($u, $sifTables, $me
     throw new RuntimeException('Unexpected SIF SQL');
 };
 $webHandler = static function(string $sql, array $args) use ($u, $meta): array {
-    if (str_contains($sql, 'information_schema')) return $meta(['inscripcions', 'fact_rels']);
+    if (str_contains($sql, 'information_schema')) return $meta(array_values(array_intersect($args, ['inscripcions', 'fact_rels'])));
     if (str_contains($sql, 'FROM inscripcions')) return [['ID' => '5', 'IDPAG' => '20', 'FACTURA_RELACIONADA' => '8',
         'A_PAGAR' => '100.00', 'PAGAMENT' => '0.00', 'DATA PAG' => null,
         'OBSERVACIONS' => "Private name and sensitive free text\nSIF F26-1 PENDING {$u}"]];
