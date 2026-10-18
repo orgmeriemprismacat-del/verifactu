@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-18 · DEC-UC082-REPARTIMENT-PER-ID-2026-10-18-01 · Preu per inscrit i cobrament compartit per ordre ID
+
+**ACORDADA / RATIFICADA expressament per la responsable.** Les inscripcions GRUP tenen A_PAGAR individual calculat des de descomptes_grup segons el nombre d'inscrits; els PACK conserven el desglossament comercial per inscripció. El total del mateix IDPAG és SUM(A_PAGAR). Cada cobrament real confirmat s'imputa per inscripcions.ID **ASC numèric**, omplint el primer saldo pendent abans de passar al següent, en cèntims, sense sobreescriure imports ja atribuïts ni inventar moviments.
+
+**Evidència i regla vigent:** [DEC-UC082-REPARTIMENT-PER-ID-2026-10-18-01](DEC-UC082-REPARTIMENT-PER-ID-2026-10-18-01.md). A main ja hi ha GroupPaymentAllocationPlanner, GroupConfirmedReceiptFundAttributionService i els guards/planners ordered. Els callbacks originals GRUP no imposaven ORDER BY i els de PACK feien A_PAGAR DESC; no restaurar tampoc la branca parcial de PAGAMENT. **SUPERADA PER** aquesta ratificació queda només la inferència que falta un algoritme de repartiment en el codi canònic. Continua pendent connectar verificació read-only econòmica/històrica a UC-082 (#992/#918/#903/#946), verificar MySQL/E2E i solucionar la cobertura global; cap merge/DDL/flags/desplegament autoritzat.
+
 ## 2026-10-18 · DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR per al receptor fiscal
 
 **ACORDADA EXPRESSAMENT 16/10/2026**: la factura del destinatari es lliura com a **PDF amb QR fiscal integrat**; el registre XML és per a la comunicació AEAT. **No** s'aprova XML Facturae per al destinatari ni PNG QR independent. [Decisió original i alternatives](DEC-UC078-FORMATS-2026-10-16.md), font propietària [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928).
