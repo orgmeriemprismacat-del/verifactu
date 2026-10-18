@@ -59,6 +59,9 @@ jobs:
             intranet/scripts/uc008-bridge-preflight.php \
             intranet/scripts/uc081-menu-preflight.php \
             intranet/sif-verifactu.php \
+            intranet/ajax/sif/sifIncidents.php \
+            intranet/ajax/sif/sifPanelLaunch.php \
+            intranet/tests/test-uc008-session-handoff.php \
             intranet/tests/test-uc008-bridge-evidence.php \
             intranet/tests/test-uc081-menu-preflight.php
           do php -l "$path"; done
@@ -71,6 +74,7 @@ jobs:
         run: |
           php intranet/tests/test-uc081-menu-preflight.php
           php intranet/tests/test-uc008-bridge-evidence.php
+          php intranet/tests/test-uc008-session-handoff.php
       - name: SIF and Intranet JS contracts
         run: |
           node --check sif/public/sif/incidencies/app.js
