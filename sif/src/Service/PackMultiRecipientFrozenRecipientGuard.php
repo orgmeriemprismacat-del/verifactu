@@ -29,9 +29,10 @@ final class PackMultiRecipientFrozenRecipientGuard
         if ($idpag <= 0 || !is_array($sharedScope) || !is_array($recipientScope)
             || !is_string($confirmedAt)
             || !self::validUtcConfirmationTime($confirmedAt)
-            || (int) ($sharedScope['idpag'] ?? 0) !== $idpag
-            || (int) ($recipientScope['idpag'] ?? 0) !== $idpag
-            || (int) ($sharedScope['pack_id'] ?? 0) <= 0
+            || self::positiveCanonicalId($sharedScope['idpag'] ?? null) !== $idpag
+            || self::positiveCanonicalId($recipientScope['idpag'] ?? null) !== $idpag
+            || self::positiveCanonicalId($sharedScope['pack_id'] ?? null) === null
+            || self::positiveCanonicalId($recipientScope['pack_id'] ?? null) === null
             || ($recipientScope['pack_id'] ?? null) !== $sharedScope['pack_id']
             || ($recipientScope['snapshot_sha256'] ?? null) !== ($sharedScope['snapshot_sha256'] ?? null)
             || !is_string($sharedScope['snapshot_sha256'] ?? null)
@@ -100,6 +101,23 @@ final class PackMultiRecipientFrozenRecipientGuard
         );
         return $date instanceof \DateTimeImmutable
             && $date->format('Y-m-d\TH:i:s\Z') === $raw;
+    }
+
+    /**
+     * SIF snapshots may encode canonical integer ids as JSON numbers or text.
+     * Never treat "940junk", floats, arrays, booleans or overflowing decimals
+     * as the same immutable IDPAG or PACK identity.
+     */
+    private static function positiveCanonicalId(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1
+            || (string) (int) $value !== $value) {
+            return null;
+        }
+        return (int) $value;
     }
 
     private static function sorted(array $pairs): array
