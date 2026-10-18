@@ -53,9 +53,9 @@ Quan una peça no aplica, s'ha de justificar explícitament en lloc de crear un 
 | UC-11 | Importar factura històrica | [Fitxa i UML](uc-011-importar-factura-historica.md) | `[BASE]` |
 | UC-12 | Gestionar el cicle de morositat i reclamació | [Fitxa i UML](uc-012-morositat-reclamacio.md) | `[PARCIAL]` |
 | UC-13 | Orquestrar la doble facturació USOC | [Fitxa i UML](uc-013-orquestrar-doble-facturacio-usoc.md) | `[PARCIAL]` |
-| UC-14 | Comprar curs normal per Redsys | [Fitxa i UML](uc-014-comprar-curs-redsys.md) · [classes A/F](uc-014-classes-actual-final.md) · [seqüències A/F](uc-014-sequencies-actual-final.md) · [activitats RM-037](uc-014-activitats-pagines-redsys-actual-final.md) · [auditoria 02/10](uc-014-auditoria-tracabilitat-2026-10-02.md) · [tancament](uc-014-tancament-auditoria-2026-10-02.md) · [CI net 04/10](uc-014-reconciliacio-ci-main-2026-10-04.md) | `[AUDITORIA + IMPLEMENTACIÓ TANCADES · GATE UC-014 SELECTIU · ACCEPTACIÓ REDSYS PREPROD/CUTOVER PENDENT]` |
-| UC-14a | Comprar taller | [Fitxa i UML](uc-014a-comprar-taller.md) | `[PARCIAL]` |
-| UC-14b | Comprar jornada | [Fitxa i UML](uc-014b-comprar-jornada.md) | `[PARCIAL]` |
+| UC-14 | Comprar i cobrar CURS ordinari per Redsys | [Fitxa vigent 17/10](../04-casos-us/UC-014/01-fitxa-funcional-vigent-2026-10-17.md) · [UML vigent 17/10](../04-casos-us/UC-014/18-uml-vigent-2026-10-17.md) · [activitats per pantalla](../04-casos-us/UC-014/20-activitats-per-pagina-2026-10-17.md) · [matriu i proves](../04-casos-us/UC-014/19-matriu-documental-i-proves-2026-10-17.md) · [UML i fitxa històrics (02/10)](../../documentacio-pendent-validacio/07-uml-integrat/uc-014-comprar-curs-redsys.md) | `[DESENVOLUPAMENT ORDINARI INTEGRAT A MAIN 17/10 · UML DOCUMENTAT · PROVES E2E/REDSYS/PRE/CUTOVER PENDENTS]` |
+| UC-14a | Comprar taller | [Fitxa i UML històrics](../../documentacio-pendent-validacio/07-uml-integrat/uc-014a-comprar-taller.md) | `[PARCIAL]` |
+| UC-14b | Comprar jornada | [Fitxa i UML històrics](../../documentacio-pendent-validacio/07-uml-integrat/uc-014b-comprar-jornada.md) | `[PARCIAL]` |
 | UC-15 | Comprar pack | [Fitxa i UML](uc-015-comprar-pack.md) | `[BASE/ASYNC/PARCIAL]` |
 | UC-16 | Facturar grup | [Fitxa i UML](uc-016-facturar-grup.md) | `[BASE/ASYNC/PARCIAL]` |
 | UC-16a | Afegir participant després d'emetre | [Fitxa i UML](uc-016a-afegir-participant-grup-emes.md) | `[DISSENY]` |
