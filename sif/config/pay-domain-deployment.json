@@ -476,6 +476,7 @@
     "src/Service/DashboardNotificationService.php",
     "src/Service/DebtClaimPolicy.php",
     "src/Service/DiscountSnapshotFileReader.php",
+    "src/Service/DocumentDownloadId.php",
     "src/Service/DompdfPdfEngine.php",
     "src/Service/EconomicPaymentDistributionPlanner.php",
     "src/Service/EnrollmentCancellationDecisionValidator.php",
