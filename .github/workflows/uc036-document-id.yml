@@ -10,6 +10,11 @@ on:
       - "sif/src/autoload.php"
       - "sif/config/pay-domain-deployment.json"
       - "sif/tests/run-uc036-document-id-pure.php"
+      - "sif/tests/run-uc036-signed-download-boundary-no-db.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
+      - "sif/src/Repository/InternalApiRequestRepository.php"
+      - "sif/src/Service/InternalInvoiceScopeResolver.php"
+      - "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php"
       - "sif/tests/uc036-manifest-coverage.test.cjs"
   workflow_dispatch:
 
@@ -34,7 +39,10 @@ jobs:
           php -l sif/src/Service/DocumentDownloadId.php
           php -l sif/public/api/documents/download.php
           php -l sif/tests/run-uc036-document-id-pure.php
+          php -l sif/tests/run-uc036-signed-download-boundary-no-db.php
       - name: Strict signed-download ID regression (no DB)
         run: php sif/tests/run-uc036-document-id-pure.php
+      - name: HMAC replay ID and FULL scope without MySQL
+        run: php sif/tests/run-uc036-signed-download-boundary-no-db.php
       - name: Verify PAY deployment manifest contains required runtime
         run: node sif/tests/uc036-manifest-coverage.test.cjs
