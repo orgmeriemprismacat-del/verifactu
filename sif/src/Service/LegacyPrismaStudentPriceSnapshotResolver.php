@@ -38,8 +38,16 @@ final class LegacyPrismaStudentPriceSnapshotResolver
         if ((int) ($inscription['TIPUS_DESC'] ?? -1) === 1
             && (int) ($inscription['VALID_DESC'] ?? -1) === 2) {
             $stmt = $legacyDb->prepare('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? LIMIT 2');
-            $stmt->execute([$inscription['ID']]);
+            if ($stmt === false) {
+                throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be prepared.');
+            }
+            if ($stmt->execute([$inscription['ID']]) !== true) {
+                throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be executed.');
+            }
             $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be read.');
+            }
             if (count($rows) !== 1) throw SifException::conflict('Denied USOC AP source missing or ambiguous');
             foreach (['ID', 'IDPAG', 'ANY', 'MES', 'CURS', 'A_PAGAR', 'TIPUS_DESC', 'VALID_DESC'] as $field) {
                 if ((string) ($rows[0][$field] ?? '') !== (string) ($inscription[$field] ?? '')) {
@@ -152,8 +160,17 @@ final class LegacyPrismaStudentPriceSnapshotResolver
     private function many(\PDO $db, string $sql, array $parameters): array
     {
         $statement = $db->prepare($sql);
-        $statement->execute($parameters);
+        if ($statement === false) {
+            throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be prepared.');
+        }
+        if ($statement->execute($parameters) !== true) {
+            throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be executed.');
+        }
 
-        return $statement->fetchAll(\PDO::FETCH_ASSOC);
+        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows)) {
+            throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be read.');
+        }
+        return $rows;
     }
 }

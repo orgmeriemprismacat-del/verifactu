@@ -1,0 +1,51 @@
+# UC-020 — consolidació selectiva de consultes SIF Alumne PrisMa (18/10/2026)
+
+**Tall de codi:** main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919. **Abast d'aquesta PR:** només les consultes PDO d'historial i tarifa AP al SIF i una regressió offline. **Estat:** codi en branca DRAFT, no fusionat, NO-GO d'entorn. Cap merge, flags, migració, SMTP, cobrament, FTP, AEAT ni desplegament.
+
+## Decisions i regla vigent
+
+Lectures obligatòries: AGENTS.md, registre-decisions.md, PROTOCOL-DECISIONS-2026-10-11.md, DEC-UC020C-2026-10-17-02.md i DECISIONS-FRACCIONAMENT-2026-10-11.md. DEC-UC020-FALLBACK-2026-10-16-01 està incorporada a main per #1013: descompte sol·licitat denegat definitivament -> comprovar AP -> si no és elegible, tarifa ordinària. **Error tècnic o document pendent NO són una denegació comercial**. #1097 ja va integrar el codi UC020c/d, amb ACUM=1 sobre net, ACUM=0 substitutiu i prova fiscal separada; no reintroduir el criteri superat del llegat ni fusionar #978/#1052 en bloc. No s'aprova cap decisió fiscal nova aquí.
+
+AP V2: pagament positiu d'una inscripció amb A_PAGAR positiu, curs regal o GENERAT=1; excloure inscripcions D/M. Una factura només emesa, no cobrada, no acredita AP. L'historial s'avalua amb document, exclusió de la mateixa matrícula i DATA_INSC congelada; el SIF conserva decisió, traça i import autoritatius. La tarifa històrica ha de ser única i quadrar amb A_PAGAR. Un resultat SQL correcte i buit continua sent un NO elegible real o conflicte de tarifa (409), segons frontera. En canvi, qualsevol false de PDO prepare, execute o fetchAll és indisponibilitat tècnica i es classifica **503**, no historial inexistent ni descompte denegat.
+
+## Recorregut real inspeccionat i recuperació
+
+1. WEB: web/js1619773569/mostrarInscripcions.min.js -> web/ajax/calcularPreu.php -> web/inc/buscarAlumneCarnetJove.php, buscarAlumneJornada.php o buscarAlumnePrisMa.php segons el cas; un fallback només segueix una denegació definitiva, no errors SOAP/SQL. La previsualització no és prova fiscal.
+2. POST: web/ajax/enviarInscripcio.php invoca web/inc/CourseRegistrationPriceGuard.php i exigeix reconfirmació si canvia tipus o import abans de crear IDPAG, enviar correus o gravar la matrícula. Després hi intervenen UC106/107, claim promocional i integracions WEB/PAY; la seva propietat no és d'aquest lot.
+3. PAY/SIF AP: sif/src/Service/PrismaStudentCourseCheckoutService.php obre circuit autoritatiu, llegeix historial amb sif/src/Repository/LegacyPrismaStudentHistoryRepository.php, aplica PrismaStudentDiscountPolicy, valida saldo/cobertura, bloqueig i idempotència i, només amb dret vàlid, crea operació comercial, discount_validation, traça operational_event i intenció Redsys. La consulta d'historial ocorre abans de la transacció SIF; el 503 no ha de generar aquests efectes.
+4. El lector sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php reconstrueix preu històric amb preu/descomptes; la branca específica de denegació USOC rellegeix inscripcions i valida l'oferta congelada. Les tres consultes retornen 503 quan PDO indica fallada tècnica i preserven 409 si SQL ha funcionat i les files realment no existeixen, són ambigües o incoherents. Sense recalcular descomptes a partir de navegador.
+5. Redsys/callback, pagament SIF, factura i línies amb prova congelada, documents PDF/QR, registre AEAT i notificacions són consumidors posteriors/dependències. **No** s'han exercitat ni alterat en aquesta PR. La recuperació d'error de consulta passa per reintentar el procés autoritzat després de restablir BD, sense crear una matrícula, claim o intenció compensatòria sobre un false. Les operacions ja confirmades es reconcilien pel ledger, mai recreant fiscalitat antiga. P05 documental de la INTRANET manté el gate canònic 503 i depèn d'UC019/UC116.
+
+## Promoció selectiva i procedència dels fitxers
+
+| Fitxer | Main d'origen (Git blob SHA) | Estat i acció |
+| --- | --- | --- |
+| sif/src/Repository/LegacyPrismaStudentHistoryRepository.php | 8df99cead0deba4b0dfdcf2df09ffed7135d8792 | ADAPTAT, nou b418a79e9117e2dc7e0f755541e42b98e5849788, comprovació strict de prepare/execute/fetchAll, mateixa SQL/parametres |
+| sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php | 3c2cd55b51ec10d9c0f28a24c8900071e4d6b561 | ADAPTAT, nou 18dd3c3e41153f4d53a299e855728198eb19e596, comprovació a base, descompte i font denegació USOC |
+| sif/src/Exception/SifException.php | 666b776e462322f5112b52908a178e9a026cc979 | JA CONSOLIDAT; reutilitzat SifException::unavailable(503), sense canvi |
+| sif/src/Domain/PrismaStudentDiscountPolicy.php | 23919c1fef8d3241b7a12611864f878bbc67005c | JA CONSOLIDAT; no altera V2 |
+| sif/tests/run-uc020a-history-pdo-failclosed-offline.php | nou | TEST NOU amb 20 casos PDO sintètics; no SQL MySQL real |
+| web/inc/buscarAlumnePrisMa.php; web/inc/buscarAlumneJornada.php | e4daa463f1afaba259fe459237a0429c7205d1c6; 56b0519073b469a1e5aab221fd8178f13d861a8e | PENDENTS DE PROMOCIÓ de la correcció pròpia #1156; NO TOCAR |
+| web/ajax/calcularPreu.php; CourseRegistrationPriceGuard.php; web/js1619773569/mostrarInscripcions.min.js | 52702a7beecc9ce38b3e78281520047e7d711304; a93838b21c45f6adc4bb965477bf85d80811e935; compareu el fitxer WEB a main | JA ADAPTATS A MAIN; possibles deltes oberts #963/#1052, NO DUPLICAR |
+| web/ajax/enviarInscripcio.php; fitxa/UML/README UC-020 | 1268f890a1018eb9e694fc6420eb4a186c57c9d9; veure #1137/#973 | JA CONSOLIDATS PARCIALMENT; PENDENTS DE RECONCILIAR AMB FRONTS PROPIS |
+
+Contrast d'origen sobre el mateix commit: codi-drive/web-actual/inc/buscarAlumnePrisMa.php=6ee42e205412a3cc925f22a262ab527cf2558749; original/web/inc/buscarAlumnePrisMa.php=5f2639ba7f60ce243bd48b128cb3875410ee628f. Jornada a original i codi-drive comparteix SHA 2ee29171f4732864d910081f929bdaffd2bb2efc; el canònic main ja divergeix. El preview canònic també divergeix del codi-drive (fd75ef966e3e46aeb01c3976e94d4d0c8fbb4653) i d'original (8f532306a16cbaa97684c0286ba89afbfb0f9ab3). Diferent d'origen NO implica incorrecte. No existeix un SIF class homòleg a la ruta consultada codi-drive/pay-prisma-cat-canvis-verifactu/src/Repository/LegacyPrismaStudentHistoryRepository.php; no s'ha copiat cap arbre històric ni secrets.
+
+## Regressió executable i evidència
+
+Comandament: **php sif/tests/run-uc020a-history-pdo-failclosed-offline.php** (CLI PHP 8.4.24; subclasses de PDO i PDOStatement, sense connexió real).
+- Baseline exacta main de les dues classes: **8 PASS / 12 FAIL**, exit 1: prepare retornant false causa Error; execute false es pot confondre amb absència de files/409; fetchAll false causa TypeError. Fallada reproduïda, no és prova que la BD real hagi fallat.
+- Amb les dues classes corregides, fitxers PHP hash byte-a-byte igual als Git blobs a publicar: **20 PASS / 0 FAIL**, exit 0; **3/3 php -l PASS**. Inclou resultats vàlids, filtres de document/data/matrícula, 503 de prepare/execute/fetchAll a tres fronteres i 409 per manca real de tarifes.
+- Hash del test executat: **5e9d119162acddef55002c984426249ee4c01081**. Dels fitxers de producció: **b418a79e9117e2dc7e0f755541e42b98e5849788** i **18dd3c3e41153f4d53a299e855728198eb19e596**.
+- **NO EXECUTAT:** test MySQL real, transaccions de dues connexions, connexió WEB/SIF a hosting, tota la suite integrada SIF/WEB, CI del HEAD, HTTP, SOAP, SMTP, Redsys, PAY/SIF invoice, PDF/QR, AEAT, DEV/PRE/PROD. Les verificacions finals d'entorn es conserven expressament ajornades per a la fase conjunta. PASS offline no és GO.
+
+## Altres fronts, defectes i límits sense duplicació
+
+- #1156 DRAFT: hardening mysqli de WEB buscarAlumnePrisMa/Jornada, test propi de falsos retorns; aquesta PR SIF no hi competeix.
+- #963 i #1052 DRAFT: preview WEB, PriceGuard, reconfirmació i claims. Comprovar al seu front el tractament HTTP 503 de les consultes WEB quan mysqli retorna false; no alterar aquí web/ajax/calcularPreu.php o PriceGuard.
+- #973 DRAFT: expedient documental UC020b, projecció signada, Secretaria/WEB/PAY i notificacions neutres; no restaurar P05 ni tocar fitxers compartits. #1137 DRAFT: documentació/UML/índex de 020d; per això aquesta evidència va a un dossier nou, sense reescriure README dels altres fronts.
+- #978/#967/#1052 i #1089 són fonts/complements; #1097 ja és la integració selectiva real de part de 020c/d. Revisar només deltes encara absents i conflictes semàntics, no copiar antics HEADs sobre main.
+- #1060 propietari de PrismaStudentCourseCheckoutService.php (UC019); no modificar-lo ni substituir-lo amb aquest lot.
+- Pendent d'entorn final conjunt: esquema i permisos de WEB/PAY, dades històriques i índexs, decisions fiscals pendents d'altres UC, flags OFF i contractes autoritzats, prova de reconfirmació i idempotència, Redsys/PDF/QR/AEAT i reconciliació de notificacions. No autoritza cap migració ni activació.
+
+**Conclusió local:** defecte PDO específic corregit i provat en branca sense canviar criteris AP. UC-020 global segueix **PARCIAL / NO-GO**, no certificada ni desplegada.
