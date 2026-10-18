@@ -201,6 +201,12 @@ Els tres problemes inicials de pantalla/transport i els dos de sessió a main es
 
 Entrades d'UC069 romanen **7× HTTP 503** encara que el codi HMAC/confirmació es trobi a main. La ruta manual passa pel builder i per `InvoicePayloadValidator`/freeze central quan s'emet, sense ometre el guard fiscal; això **no** demostra disponibilitat de la UI d'operador. Cap activació en aquesta UC.
 
+### Enduriment preventiu pre-PDO en aquesta PR (encara no a main)
+
+La ruta d'emissió directa o snapshot preconstruït pot conservar `billing.id_type` no canònic: el mapper AEAT reconeix `nif` com a `NIF`, però el renderer del PDF compara la classificació fiscal congelada exactament. **Codi nou de la PR d'auditoria:** `FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration` rebutja `id_type` explícit no canònic abans de `freeze` i abans de `RegistrationSnapshot::previous(PDO)`. No canvia la captura WEB ni interpreta un document estranger; preserva F2 i IDOtro OFF. [Traça i blobs exactes al dossier 19](19-auditoria-recorregut-main-2026-10-18.md).
+
+**Proves afegides però ajornades:** vuit variants negatives del runner `sif/tests/run-uc087-issuance-boundaries-no-db.php`, quatre valors no canònics per dues barreres, sense cap alteració de la base de dades. Només es van executar 9 inspeccions estàtiques de codi (PASS); **PHP i E2E NO EXECUTATS**. Aquest enduriment és una proposta executable publicada en branca i no s'ha integrat a main.
+
 ## 7. Estat de la identificació i recuperació
 
 ```mermaid
