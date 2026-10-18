@@ -62,7 +62,51 @@ foreach ([
         throw new RuntimeException('F-01 admitted invalid '.$location.' key: '.$label);
     }
 }
-if ($checks !== 9) {
-    throw new RuntimeException('UC087 F-01 9-assertion contract changed');
+// Immutable SIF scope aliases must not be collapsed by PHP numeric casts.
+// The prior guard accepted "940junk" as IDPAG 940; reject both consent sides.
+$unsafeIds = ['940junk', '0940', '9.4e2', '9223372036854775808',
+    '940.0', 940.0, true, [], 0, -1, null];
+foreach ([
+    'idpag' => $unsafeIds,
+    'pack_id' => ['21junk', '021', '2.1e1', '9223372036854775808',
+        '21.0', 21.0, true, [], 0, -1, null],
+] as $field => $invalid) {
+    foreach ($invalid as $bad) {
+        foreach (['confirmed_pack_scope', 'confirmed_pack_recipients'] as $scope) {
+            $frozen = $freeze($keys);
+            $frozen[$scope][$field] = $bad;
+            try {
+                Guard::assertMatches($frozen, $commercial($keys), 940);
+            } catch (SifException $error) {
+                if ($error->getCode() === 409) {
+                    ++$checks;
+                    continue;
+                }
+                throw $error;
+            }
+            throw new RuntimeException('F-01 accepted invalid immutable '.$scope.'.'.$field);
+        }
+    }
 }
-echo "UC087 F-01 canonical NIF preflight: {$checks}/9 PASS\n";
+$canonical = $freeze($keys);
+foreach (['confirmed_pack_scope', 'confirmed_pack_recipients'] as $scope) {
+    $canonical[$scope]['idpag'] = '940';
+    $canonical[$scope]['pack_id'] = '21';
+}
+Guard::assertMatches($canonical, $commercial($keys), 940);
+++$checks;
+$mixedType = $canonical;
+$mixedType['confirmed_pack_recipients']['pack_id'] = 21;
+try {
+    Guard::assertMatches($mixedType, $commercial($keys), 940);
+} catch (SifException $error) {
+    if ($error->getCode() === 409) {
+        ++$checks;
+    } else {
+        throw $error;
+    }
+}
+if ($checks !== 55) {
+    throw new RuntimeException('UC087 F-01 55-assertion contract changed');
+}
+echo "UC087 F-01 canonical NIF/scope preflight: {$checks}/55 PASS\n";
