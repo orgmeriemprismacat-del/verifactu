@@ -286,6 +286,12 @@ final class ManualSharedExistingInvoicePaymentService
                 );
             }
 
+            // Original manual GRUP receipts cannot bypass an atomic school takeover.
+            if ($source === 'GRUP') {
+                (new GroupSchoolPayerTakeoverGuard())
+                    ->assertOriginalGroupCheckoutAllowed($db, $idpag);
+            }
+
             $paidBefore = [];
             $requests = [];
             $invoiceScope = $enforceGlobalOrder

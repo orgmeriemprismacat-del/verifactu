@@ -1095,12 +1095,20 @@ final class RedsysCoursePaymentIntentService
 
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw < 1) {
+        // Persisted enrollment IDs and signed PAY IDs must be canonical.
+        // Never fold bool/float/whitespace/zero padding/overflow into an ID.
+        if (is_int($value) && $value > 0) {
+            return $value;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
             throw SifException::validation("Invalid {$label}");
         }
-
-        return (int) $raw;
+        $max = (string) PHP_INT_MAX;
+        if (strlen($value) > strlen($max)
+            || (strlen($value) === strlen($max) && strcmp($value, $max) > 0)) {
+            throw SifException::validation("Invalid {$label}: integer overflow");
+        }
+        return (int) $value;
     }
 
     private function cents(mixed $value, string $label): int
