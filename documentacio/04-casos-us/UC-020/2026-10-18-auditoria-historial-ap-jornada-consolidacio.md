@@ -2,7 +2,7 @@
 
 **Actualització de codi i proves (18/10/2026):** 114/114 PASS PHP 8.4.24 amb els dos lectors de la mateixa branca executats i comparats per SHA: AP `72f2ddb5686634431c126a3218ee30dbc771d0e8`, Jornada `6720e1ca5ea1ad96d13cc1ee58ec7466ede4e6cc`, test `1b92a2197e0e7c636253eb8d7f537da17d890bad`. Els 40 asserts nous proven també el comportament de `mysqli_sql_exception` en prepare/bind/execute/store; els 74 previs es conserven com a tall anterior **SUPERAT PARCIALMENT** en cobertura, no com a FAIL. El `finally` tanca statements preparats; el `catch` preserva la causa internament però emet el codi propi i estable 503. DDL, HTTP, MySQL real, flags i desplegament NO executats.
 
-**Actualització de dependència:** la [PR #996](https://github.com/orgmeriemprismacat-del/verifactu/pull/996) consta ara **CLOSED / NOT MERGED** (comprovat el 18/10); la protecció UC-116 de cobrament no es pot donar per integrada per aquesta PR. Conservar-la com a procedència pendent de reconciliació del front propietari; no aplicar-la dins #1156.
+**Actualització de dependència:** la [PR #996](https://github.com/orgmeriemprismacat-del/verifactu/pull/996) consta **CLOSED / NOT MERGED** (18/10), però **el guard no és absent a main**: `sif/src/Service/RedsysCoursePaymentIntentService.php` té blob **`f648618e9255a8a7a27aba44d4fe32b8328ff205` idèntic a `main` i al HEAD #996**, amb `assertDocumentaryDiscountPayable()` per TIPUS 5–8 i crides a `DiscountEvidenceCheckoutProvenanceGuard::verify()` abans d'una intenció Redsys de curs. Aquest lector SIF canònic té blob `c250a0e6420c35afbb72ba3b3013b9a955ef006a`. **Implementació del gate parcialment ja a main; validació real de MySQL/entorn no acreditada.** L'estat tancat de la #996 no autoritza integrar el seu diff residual ni declarar UC-020b acabada. No tocar aquest front a #1156.
 
 **Baseline auditat:** main@f6bb6fc926494f4ce4bb77bff9c37a749f186116. **Branca de publicació:** nascuda de main@b1b9acfac895a47557c546e4523c90d322a1cde6, amb els dos fitxers PHP d'origen comprovats byte a byte. **Abast:** UC-020 Alumne PrisMa, UC-020a Jornada/Carnet Jove i les dependències necessàries per comprendre denegació, alta WEB, pagament i prova fiscal. No constitueix una reauditoria ni certificació completa de les UC adjacents.
 
@@ -26,6 +26,7 @@
 | `web/inc/buscarAlumnePrisMa.php` | `e4daa463` | `6ee42e20` / `5f2639ba` | **Adaptat en aquesta PR**, error SQL fail-closed; política AP moderna preservada |
 | `web/inc/buscarAlumneJornada.php` | `56b05190` | `2ee29171` / `2ee29171` | **Adaptat en aquesta PR**, retorns comprovats, `num_rows` com a propietat |
 | `web/ajax/calcularPreu.php` | `52702a7b` | `fd75ef96` / `8f532306` | **Ja consolidat i adaptat**; compartit amb #963, no sobreescrit |
+| `web/pagina_descomptes.php` + `web/inc/PublicDiscountInformationPage.php` | `696c365c` / `1036e623` | llegat `codi-drive/web-actual/PaginaDescomptes.php@3379eedc` | **Substituït deliberadament**: pàgina de lectura pública sense preus ni elegibilitat, DEV + flag OFF per defecte; no restaurar la classe de 512 línies del llegat |
 | `web/inc/buscarAlumneCarnetJove.php` | `f74ba247` | `e83205b7` / `e83205b7` | **Ja consolidat i adaptat**: SOAP segur, valors estrictes |
 | `web/ajax/enviarInscripcio.php` | `1268f890` | `8bbb14c7` / `2c730d91` | **Ja consolidat i adaptat**: UC-106/107/019 i #1097 |
 | `web/js1619773569/mostrarInscripcions.min.js` | `3307e296` | `b425a4bf` / `73368bf3` | **Ja consolidat i adaptat**, concurrència AJAX i imports |
@@ -42,6 +43,8 @@
 **No confondre diferència amb l'origen i defecte:** els originals conserven una via antiga d'elegibilitat i mutacions obsoletes. `original/` i `codi-drive/` no es modifiquen ni es converteixen en runtime. Es mantenen les millores recents de main i els anteriors documents històrics.
 
 **Side effect d'error del preview a revalidar:** quan una excepció no és de Carnet Jove, `calcularPreu.php` acaba cridant `missatgeError(...)` (`web/inc/missatgesError.php@c669d678`). Aquest helper legacy construeix HTML, **envia correu al suport i escriu fitxer de log** dins d'un error AJAX, mentre que el `catch` no assigna HTTP 503 en aquest camí. Cal que el propietari #963 qualifiqui la resposta HTTP, el fall-back del navegador i els efectes SMTP/log sota reintents. **NO s'ha executat SMTP en aquesta auditoria**; no assumir que el codi nou és un avís transaccional ni que el ROLLBACK pot revertir correus.
+
+**Substitució de pàgina informativa UC-020:** no existeix `web/PaginaDescomptes.php` a main; això **no prova un fitxer pendent de promoció**. El consumidor actual de `/descomptes` és `web/pagina_descomptes.php` → `PublicDiscountInformationPage::render('overview')` i el d'USOC fa la mateixa crida amb `'usoc'`. La nova pàgina és intencionadament informativa, només en `web-dev`, `SIF_ENV=development` i `WEB_DISCOUNT_INFO_ENABLED=1`, sense restablir el càlcul obsolet ni el tractament de PII del llegat. No s'ha executat HTTP al servidor per aquest contrast.
 
 ## Altres fronts: defectes i dependències sense implementar-los dues vegades
 
