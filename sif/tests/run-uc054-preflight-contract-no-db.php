@@ -13,6 +13,7 @@ $cases = [
     [new AeatOperationsPreflightContractTest(), 'testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy'],
     [new AeatOperationsPreflightContractTest(), 'testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering'],
     [new AeatOperationsPreflightContractTest(), 'testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold'],
+    [new AeatOperationsPreflightContractTest(), 'testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi'],
     [new AeatOperationsPreflightContractTest(), 'testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets'],
 ];
 
