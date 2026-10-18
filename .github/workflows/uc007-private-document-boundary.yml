@@ -1,0 +1,31 @@
+name: UC-007 private document boundary (offline)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/PrivateDocumentStore.php'
+      - 'sif/src/Exception/SifException.php'
+      - 'sif/tests/run-uc007-private-store-symlink-no-db.php'
+      - '.github/workflows/uc007-private-document-boundary.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  private-document-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint immutable document store and isolated tests
+        run: |
+          php -l sif/src/Service/PrivateDocumentStore.php
+          php -l sif/src/Exception/SifException.php
+          php -l sif/tests/run-uc007-private-store-symlink-no-db.php
+      - name: Reject symlink aliases in private custody (no database)
+        run: php sif/tests/run-uc007-private-store-symlink-no-db.php
