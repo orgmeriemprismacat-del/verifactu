@@ -1,3 +1,5 @@
+
+**Precisió de recompte (18/10/2026):** el runner actual té **32 escenaris explícits i 6 absències de taula generades dinàmicament: 38 casos PHP preparats**. Les xifres anteriors de 31 casos eren un recompte estàtic incomplet, **SUPERAT PER aquest inventari**. La correcció del nombre **no implica haver executat** la suite nativa del nou SHA; es conserven els PASS històrics només per als blobs corresponents.
 # Scripts operatius del SIF
 
 Aquesta carpeta conté utilitats executables per preparar, validar i operar fluxos del SIF.
@@ -54,7 +56,7 @@ Les eines següents són **CLI privades** a `sif/scripts/`, mai endpoints del `p
 
 **Vigència dels tests (18/10/2026):** el preflight actual té set casos negatius nous i els seus 37 camps s'han contrastat estàticament amb el DDL (**37/37 PASS**). La suite PHP nativa del nou SHA és **NO EXECUTAT**; les xifres de 24/24 i 11/11 pertanyen als blobs anteriors i no són una certificació de la release nova. [Evidència del tall actual](../../documentacio/04-casos-us/UC-052/evidencia-lectors-custodia-schema-2026-10-18.json). El cleanup postterminal de #1043 **ja és a main**; la possibilitat de reencuar manualment `INCIDENT` segueix [PENDENT DE DECISIÓ a #1139](https://github.com/orgmeriemprismacat-del/verifactu/issues/1139).
 
-**Tàndem desenvolupament/proves actual (18/10/2026):** [control d'índexs d'identitat amb 15 PASS estàtics](../../documentacio/04-casos-us/UC-052/evidencia-indexos-identitat-2026-10-18.json). Set casos negatius PHP addicionals estan preparats (31 casos totals del runner), **no executats al SHA nou**. Les correccions de worker #1043 i callback/revisió #968 **ja estan a `main`**, mentre GRUP #976 encara és propietat d'una PR separada. Un preflight verd no autoritza cap replay d'`INCIDENT`.
+**Tàndem desenvolupament/proves actual (18/10/2026):** [control d'índexs d'identitat amb 15 PASS estàtics](../../documentacio/04-casos-us/UC-052/evidencia-indexos-identitat-2026-10-18.json). Set casos negatius PHP addicionals estan preparats (38 casos totals del runner), **no executats al SHA nou**. Les correccions de worker #1043 i callback/revisió #968 **ja estan a `main`**, mentre GRUP #976 encara és propietat d'una PR separada. Un preflight verd no autoritza cap replay d'`INCIDENT`.
 
 **Recuperació/decisió:** el reaper usa lock per `DS_ORDER` i fencing; la gestió d'incidències a `/api/incidents/manage.php` no reencua automàticament un `INCIDENT`. Abans d'un replay manual cal aprovar actor/rol, custòdia signada, estat bancari, efectes F1/CHARGE ja persistits, locks/CAS, idempotència i journal. Errors del worker postterminal són responsabilitat del front UC-003; ingressos anòmals del front UC-051. **No executar aquí migracions, flags, reprocessaments, cobrament ni proves contra entorns reals sense autorització.**
 
