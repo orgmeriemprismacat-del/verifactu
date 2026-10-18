@@ -283,6 +283,31 @@ final class IncidentLifecycleRecoveryTest
             if (!($db instanceof Uc081MemoryPdo)) $db->exec('DROP TRIGGER uc081_test_update_failure');
         }
     }
+    public function testAeatReconciliationPreservesCallerNamedSavepoint(): void
+    {
+        $db = $this->db(); $id = $this->aeatIncident($db);
+        $db->beginTransaction();
+        try {
+            // Collision with the fixed name used by older UC-081 code.
+            $db->exec('SAVEPOINT uc081_aeat_close');
+            Assert::same(1, (new IncidentRepository())->resolveAeatQueueReview(
+                $db, '11111111-1111-4111-8111-111111111111', 42
+            ));
+            Assert::same(true, $db->inTransaction());
+            $this->assertState($db, $id, 'RESOLVED', 2);
+
+            // This MUST still refer to the caller's checkpoint. Old code
+            // replaced/released that checkpoint, making this impossible.
+            $db->exec('ROLLBACK TO SAVEPOINT uc081_aeat_close');
+            $db->exec('RELEASE SAVEPOINT uc081_aeat_close');
+            $this->assertState($db, $id, 'OPEN', 1);
+            $db->commit();
+            $this->assertState($db, $id, 'OPEN', 1);
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+        }
+    }
+
     public function testOpenJournalFailureInsideCallerTransactionRollsBackOnlyNewIncident(): void
     {
         $db = $this->db();
