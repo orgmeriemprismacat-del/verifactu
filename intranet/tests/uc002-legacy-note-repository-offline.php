@@ -76,6 +76,7 @@ final class Uc002NoteFakePdo extends PDO
     public array $commands = [];
     public array $outbox = [];
     public bool $failOutbox = false;
+    public bool $failCommit = false;
     public bool $tx = false;
     public int $updates = 0;
     public int $commits = 0;
@@ -95,7 +96,11 @@ final class Uc002NoteFakePdo extends PDO
         $this->before = [$this->enrollment, $this->commands, $this->outbox, $this->updates];
         return true;
     }
-    public function commit(): bool { $this->tx = false; ++$this->commits; return true; }
+    public function commit(): bool
+    {
+        if ($this->failCommit) return false;
+        $this->tx = false; ++$this->commits; return true;
+    }
     public function rollBack(): bool
     {
         [$this->enrollment, $this->commands, $this->outbox, $this->updates] = $this->before;
@@ -210,6 +215,38 @@ $tests = [
         $req = uc002NoteRequest($svc, $db); unset($req['expected_notes_sha256']);
         return uc002MustReject(fn() => $svc->apply($db, $req, 'editor.42'), 422)
             && $db->commands === [] && $db->updates === 0;
+    },
+    'unconfirmed COMMIT never claims notes have been saved' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $req = uc002NoteRequest($svc, $db); $db->failCommit = true;
+        return uc002MustReject(fn() => $svc->apply($db, $req, 'editor.42'), 503)
+            && $db->enrollment['pag_observacions'] === 'Anterior'
+            && $db->commands === [] && $db->rollbacks === 1 && $db->commits === 0;
+    },
+    'replay with deleted hold outbox fails closed' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $req = uc002NoteRequest($svc, $db, 'SAVE_SEND');
+        $svc->apply($db, $req, 'editor.42');
+        $db->outbox = [];
+        return uc002MustReject(fn() => $svc->apply($db, $req, 'editor.42'), 409)
+            && $db->updates === 1 && $db->rollbacks === 1;
+    },
+    'comfraccio-only SAVE preserves existing pagobs' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $req = uc002NoteRequest($svc, $db);
+        unset($req['pagobs']); $req['comfraccio'] = 'Nou acord';
+        $svc->apply($db, $req, 'editor.42');
+        return $db->enrollment['pag_observacions'] === 'Anterior'
+            && $db->enrollment['forma_pagament'] === 'Nou acord'
+            && $db->updates === 1;
+    },
+    'same UUID for different enrollment is never reused' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $req = uc002NoteRequest($svc, $db);
+        $svc->apply($db, $req, 'editor.42');
+        $req['id_insc'] = 99;
+        return uc002MustReject(fn() => $svc->apply($db, $req, 'editor.42'), 409)
+            && $db->updates === 1;
     },
     'unknown enrollment ID is rejected without mutation' => function (): bool {
         $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
