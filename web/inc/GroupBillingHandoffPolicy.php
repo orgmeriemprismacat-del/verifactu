@@ -68,7 +68,9 @@ final class GroupBillingHandoffPolicy
         // Preserve the prior responsible-name preview; confirmation still
         // requires explicit payer review/CSRF on PAY before any SIF intent.
         $rawName = $post['nom-titular'] ?? '';
-        if (!is_string($rawName) || strlen($rawName) > 150) {
+        // Keep an upper byte-bound while allowing up to 150 UTF-8 scalars;
+        // GroupBillingConfirmation::normalizePayer enforces that actual limit.
+        if (!is_string($rawName) || strlen($rawName) > 600) {
             throw new RuntimeException('GROUP_BILLING_PAYER_NAME_INVALID');
         }
         $name = trim($rawName);
