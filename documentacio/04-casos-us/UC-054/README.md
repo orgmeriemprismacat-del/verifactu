@@ -262,3 +262,12 @@ La nota anterior que identificava `run-uc054-queue-head-no-db.php` com a no exec
 ### Integració propietària i NO-GO
 
 La [PR #1147](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147) d'UC-009 ja havia incorporat una **versió antiga** d'UC-054, però sense el nou repositori de capçal/HOLD ni el parser estricte. [Dependència i deltes anotats al mateix front](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147#issuecomment-6244035702), no una implementació competidora. `intranet/js/sif-registres-aeat.js` és propietat de #1147/#975: pendent mostrar `queue_alerts` i `queue_head`. La pàgina i el bridge continuen amb 503 abans de sessió. No s'ha fet merge, migració, FTPS, secret, flag, SMTP, AEAT real o desplegament.
+
+
+### Reconsulta del front integrador #1147 — 18/10/2026, correcció de la fotografia de manifest
+
+**SUPERADA PARCIALMENT** la referència anterior que deia que #1147 no disposava del nou lector del capçal/HOLD ni de l'entrada de manifest. La integradora #1147 ha avançat fins al SHA `1c356a26c1f4dde706639bd86efce3d8ea80c050` i **ja conté** el repositori `dc238160b92ff5ad92592bac650c758e9d8f6cc7`, la política anterior a llindars `ff5a4bb05dc595a8d15009b721a23c38eca436ab3`, l'API de capçal `a31e8f58e19897fdc930879592b29d5a0cc14979` i un manifest PAY de **967 entrades SIF** (blob `d6e6c55844d6f794e8126568e77a18984e52d45c`) que **ja declara** `src/Service/AeatQueueOperationalAlerts.php`. Això **soluciona la manca declarativa del manifest dins la candidata #1147**, no a `main` ni a la branca antiga #924; no equival a build ni release qualificats.
+
+**Delta pendent d'integració al front #1147:** només el nou parser `positiveThreshold()` i les seves crides CLI/API, runner i contracte d'aquest últim lot UC054 encara requereixen reconciliació. No copiar les versions velles de #1147 sobre les darreres fonts de #924 ni fusionar les dues PR sense contrast de blobs. [Nota al front propietari, amb fonts i SHA](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147#issuecomment-6244035702). En canvi, el gate `--check-current` de #924 continua retornant NO-GO sobre el **manifest antic de la pròpia branca**, cosa esperada fins que es composi el release sobre main/#1147.
+
+**Estat:** la feina de manifests/UC009 es manté al front #1147, sense edició competidora d'aquest JSON ni merge/deploy.
