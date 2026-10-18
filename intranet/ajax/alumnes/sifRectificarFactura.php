@@ -163,10 +163,7 @@ function normalizeCorrection(mixed $value): array
 
     $amount = $value['amount'] ?? $value['import'] ?? null;
     if ($amount !== null && $amount !== '') {
-        if (!is_numeric($amount)) {
-            throw new RuntimeException('Import de rectificació invàlid', 422);
-        }
-        $result['amount'] = number_format((float) $amount, 2, '.', '');
+        $result['amount'] = normalizeRectificationMoney($amount, 'amount');
     }
 
     foreach ([
@@ -219,7 +216,10 @@ function normalizeFiscal(mixed $value): array
         if (!array_key_exists($field, $value) || !is_numeric($value[$field])) {
             throw new RuntimeException('Camp fiscal invàlid: ' . $field, 422);
         }
-        $result[$field] = number_format((float) $value[$field], 2, '.', '');
+        // DEC-SIF-2026-10-12 excludes VAT percentages from monetary precision.
+        $result[$field] = $field === 'iva_pct'
+            ? number_format((float) $value[$field], 2, '.', '')
+            : normalizeRectificationMoney($value[$field], $field);
     }
 
     $regime = strtoupper(trim((string) ($value['iva_regim'] ?? '')));
@@ -241,6 +241,27 @@ function normalizeFiscal(mixed $value): array
     return $result;
 }
 
+/**
+ * Exact fiscal boundary for the INTRANET host (no filesystem dependency on PAY).
+ * Same accepted money grammar as SIF DecimalAmount, with strict scalar types.
+ * No implicit rounding before UC-074 fingerprinting or UC-005 preview/confirm.
+ */
+function normalizeRectificationMoney(mixed $value, string $field): string
+{
+    if ((!is_string($value) && !is_int($value))
+        || preg_match('/^(-?)(\d{1,10})(?:\.(\d{1,2}))?$/D', trim((string) $value), $match) !== 1
+    ) {
+        throw new RuntimeException('Import fiscal exacte invàlid: ' . $field, 422);
+    }
+
+    $whole = ltrim($match[2], '0');
+    $whole = $whole === '' ? '0' : $whole;
+    $fraction = str_pad($match[3] ?? '', 2, '0');
+    $negative = $match[1] === '-' && ($whole !== '0' || $fraction !== '00');
+
+    return ($negative ? '-' : '') . $whole . '.' . $fraction;
+}
+
 function normalizeBilling(mixed $value): array
 {
     if (!is_array($value)) {
@@ -256,6 +277,8 @@ function normalizeBilling(mixed $value): array
         'province' => ['province', 'provincia'],
         'country' => ['country', 'pais'],
         'email' => ['email', 'correu'],
+        'id_type' => ['id_type'],
+        'id_country' => ['id_country'],
     ];
     $limits = [
         'name' => 180,
@@ -266,6 +289,8 @@ function normalizeBilling(mixed $value): array
         'province' => 120,
         'country' => 2,
         'email' => 180,
+        'id_type' => 3,
+        'id_country' => 2,
     ];
 
     $result = [];
@@ -274,12 +299,16 @@ function normalizeBilling(mixed $value): array
             if (!array_key_exists($key, $value)) {
                 continue;
             }
+            if (in_array($target, ['id_type', 'id_country'], true) && !is_string($value[$key])) {
+                throw new RuntimeException('Identificació fiscal corregida invàlida', 422);
+            }
             $text = trim((string) $value[$key]);
             if ($text !== '' && mb_strlen($text, 'UTF-8') > $limits[$target]) {
                 throw new RuntimeException('Camp de receptor massa llarg: ' . $target, 422);
             }
             if ($text !== '') {
-                $result[$target] = $target === 'country' ? strtoupper($text) : $text;
+                $result[$target] = in_array($target, ['country', 'id_type', 'id_country'], true)
+                    ? strtoupper($text) : $text;
             }
             break;
         }
