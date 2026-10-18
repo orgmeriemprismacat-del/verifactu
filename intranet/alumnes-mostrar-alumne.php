@@ -34,6 +34,19 @@ else {
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfAlumnesLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
+<?php
+        // UC-002 is a separate owner (#903). Never copy the old payment
+        // save/send consumer: load its prepared read-only guard only after
+        // the canonical class AND JS have been integrated into this channel.
+        // OFF by default; its endpoint still has unconditional HTTP 503.
+        if (getenv('SIF_UC002_LEGACY_MODAL_READ_ENABLED') === '1'
+            && is_file(__DIR__ . '/Uc002LegacyModalPageTag.php')
+            && is_file(__DIR__ . '/js/uc002-legacy-modal-consumer.js')) {
+            require_once __DIR__ . '/Uc002LegacyModalPageTag.php';
+            echo Uc002LegacyModalPageTag::render();
+        }
+?>
+
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <meta name="csrf-token-uc116-discount-summary" content="<?php echo htmlspecialchars($csrfUc116DiscountSummary, ENT_QUOTES, 'UTF-8'); ?>">
 <?php endif; ?>
