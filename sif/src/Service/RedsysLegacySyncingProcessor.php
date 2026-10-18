@@ -29,6 +29,13 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             throw SifException::conflict('UC-047 projection requires committed invoice/payment success');
         }
 
+        if ($projects) {
+            // Require a distinct, non-transactional WEB summary writer *before*
+            // any commercial legacy update. Otherwise a settled SIF receipt
+            // could leave WEB money projected while the summary is blocked.
+            $this->summaryWriter();
+        }
+
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'WITHDRAWN_COURSE_DEBT') {
             // Only after the SIF atomic CHARGE + fund commit. Failure leaves
             // the worker retryable; the receipt replays without another F1.
@@ -188,6 +195,9 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         }
         if ($this->summaryWriterDb === $this->legacyDb) {
             throw SifException::conflict('UC047_WEB_SUMMARY_WRITER_MUST_DIFFER_FROM_READER');
+        }
+        if ($this->summaryWriterDb->inTransaction()) {
+            throw SifException::conflict('UC047_WEB_SUMMARY_WRITER_TRANSACTION_ACTIVE');
         }
         return $this->summaryWriterDb;
     }
