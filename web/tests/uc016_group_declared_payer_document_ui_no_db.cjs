@@ -37,6 +37,15 @@ test('El text de pagador nomes es reetiqueta per al token SIF del grup', () => {
     assert.match(source, /#doc \.element-selected'\)\.text\('NIF\/NIE del pagador declarat'\)/);
     assert.match(source, /#doc #doc-passaport a'\)\.text\('Un altre document del pagador declarat'\)/);
 });
+test('El nom introduit es presenta com a pagador declarat, no com a titular bancari', () => {
+    const groupStart = source.indexOf("if ($('#group_checkout_token').length) {");
+    const groupEnd = source.indexOf('\n\t\t\t}', groupStart);
+    assert.ok(groupStart >= 0 && groupEnd > groupStart);
+    assert.ok(source.slice(groupStart, groupEnd).includes(
+        "$('#nom-titular').closest('.form-group').find('label .camp').text('Nom del pagador declarat')"
+    ));
+    assert.doesNotMatch(source.slice(groupStart, groupEnd), /titular de la targeta/);
+});
 test('La manca del selector no provoca TypeError ni inici del cobrament', () => {
     assert.match(source, /selectedDocument\.length === 1 \? selectedDocument\.text\(\) : ''/);
     assert.match(source, /validDoc = 'Cal seleccionar el tipus de document'/);
