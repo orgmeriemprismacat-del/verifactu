@@ -27,7 +27,14 @@
       "no SQL writes on injection"
     ],
     "full_native_php_runner": "NOT_EXECUTED_ON_NEW_BLOBS",
-    "reason": "Complete private repository checkout not available in this environment; not a failing PHP test"
+    "reason": "Complete private repository checkout not available in this environment; not a failing PHP test",
+    "source_gate_updated": {
+      "path": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "blob": "bc8a35e662939549f81b849f922afa53ec523c81",
+      "commit": "1363bc7a22f3746ae2f7a1980ab577f5a0c9185e",
+      "status": "EXECUTED_V8_SOURCE_50_PASS",
+      "caveat": "Does not replace execution of amended native PHP fake PDO test"
+    }
   },
   "executed": {
     "php_extracted_helper": {
@@ -45,7 +52,8 @@
         "gate_blob": "36749f5852c226b21bf1fc033219f0e5fc8bdbd1",
         "pass": 48,
         "fail": 0,
-        "environment": "Exact Node JavaScript executed in V8 with filesystem/require shims fed by GitHub source"
+        "environment": "Exact Node JavaScript executed in V8 with filesystem/require shims fed by GitHub source",
+        "historical_before_added_sql_regression": true
       },
       "gate_11": {
         "gate_blob": "1ade6738cfde3dc6ae5d5fdc9e17011c358d0818",
@@ -56,6 +64,23 @@
       "new_sql_static_assertions": {
         "pass": 9,
         "fail": 0
+      },
+      "gate_50": {
+        "gate_blob": "bc8a35e662939549f81b849f922afa53ec523c81",
+        "pass": 50,
+        "fail": 0,
+        "exit_code": 0,
+        "sources_read": 19,
+        "new_controls": [
+          "CURS replay only recovers SQLSTATE 23000 with native MySQL 1062",
+          "CURS synthetic PDO covers FK 1452/missing errno/native 1062/no matching idempotency"
+        ],
+        "execution": "Actual JavaScript evaluated in V8 with fs/path/assert shim backed by exact GitHub source; NOT Node CLI on a checkout",
+        "fixtures": {
+          "pass": 6,
+          "fail": 0,
+          "exit_code": 0
+        }
       }
     }
   },
