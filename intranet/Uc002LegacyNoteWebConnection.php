@@ -9,7 +9,10 @@ declare(strict_types=1);
  * Only after deployment DBA verifies minimum MySQL grants:
  *   SELECT(ID,pag_observacions,forma_pagament), UPDATE(pag_observacions,forma_pagament)
  *     on WEB.inscripcions;
- *   SELECT, INSERT on uc002_payment_note_command/outbox.
+ *   SELECT, INSERT on uc002_payment_note_command;
+ *   SELECT, INSERT and UPDATE(STATUS) on uc002_payment_note_outbox.
+ * The UPDATE privilege is used ONLY to cancel stale or duplicate HOLD_POLICY
+ * intents inside the same enrollment-locked WEB transaction.
  * The connection itself is not proof of grants or live schema readiness.
  */
 final class Uc002LegacyNoteWebConnection
