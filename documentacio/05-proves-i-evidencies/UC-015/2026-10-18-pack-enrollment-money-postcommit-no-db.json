@@ -6,7 +6,7 @@
   "source": {
     "writer": {
       "path": "web/ajax/enviarInscripcioPack.php",
-      "blob_sha": "f7d3c509ea83181e36407dbff864027ce6e7154e"
+      "blob_sha": "f55357e2bf459a2222b07f82e59834aed9bfeecf"
     },
     "exact_money": {
       "path": "web/inc/PackEnrollmentMoneyAllocator.php",
@@ -20,7 +20,7 @@
       "path": "web/inc/PackEnrollmentRequestFingerprint.php",
       "blob_sha": "7752a841766dbedbe59a71321e6ffc7ad95a9de4"
     },
-    "writer_source_status": "writer modified: fingerprint validated before DB, 3 pre-INSERT recovery mails preserved; postcommit notices before auxiliary writes; committed UC107 ack failure classified as REVIEW and 409; full PHP file lint NOT EXECUTED"
+    "writer_source_status": "Writer in #1138: exact cents; 3 internal recovery mails pre-INSERT preserved; 3 postcommit notices immediately before auxiliaries; request shape before DB; post-COMMIT UC107 anomaly and uncertain COMMIT outcome explicitly REVIEW. Full writer PHP lint NO EXECUTAT."
   },
   "environment": {
     "php": "PHP 8.4.24 CLI",
@@ -142,6 +142,13 @@
       "checks": 11,
       "failures": 0,
       "notes": "manual V8 structural assertions; full native PHP lint not executed"
+    },
+    {
+      "command": "Static checks on GitHub writer exact source f55357e2bf459a2222b07f82e59834aed9bfeecf",
+      "result": "PASS",
+      "checks": 12,
+      "failures": 0,
+      "kind": "source-only, not PHP runtime"
     }
   ],
   "important_decision": "DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01: preserve exactly 3 internal recovery SMTP calls before INSERT; postcommit 3 notices separately handled",
@@ -221,5 +228,22 @@
     "static_assertions_pass": 11,
     "php_runtime_status": "NO EXECUTAT",
     "body_pii": "none"
+  },
+  "current_reconciled_main_sha": "055e37d75ff5981290f998a5560f0a9eaeb0a670",
+  "commit_uncertainty": {
+    "state": "commitTransaction attempted, but outcome not locally confirmed",
+    "flag": "packCommitAttempted",
+    "audit_code": "UC015_PACK_COMMIT_OUTCOME_UNKNOWN",
+    "http_code": 409,
+    "response": "Do not re-enroll automatically; secretaria manual journal/DB reconciliation",
+    "proof": "12/12 source-exact structural assertions",
+    "mysql_failure_injection": "NO EXECUTAT"
+  },
+  "candidate_reconciled": {
+    "mode": "selective rebuild of 16 own paths onto current main; NOT a merge",
+    "backup": "backup/uc015-pr1138-before-main-sync-20261018-8f6acfdb",
+    "original_base": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+    "rebuilt_base": "055e37d75ff5981290f998a5560f0a9eaeb0a670",
+    "overlap_with_main": 0
   }
 }
