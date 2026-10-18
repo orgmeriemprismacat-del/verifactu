@@ -205,7 +205,9 @@ Entrades d'UC069 romanen **7× HTTP 503** encara que el codi HMAC/confirmació e
 
 La ruta d'emissió directa o snapshot preconstruït pot conservar `billing.id_type` no canònic: el mapper AEAT reconeix `nif` com a `NIF`, però el renderer del PDF compara la classificació fiscal congelada exactament. **Codi nou de la PR d'auditoria:** `FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration` rebutja `id_type` explícit no canònic abans de `freeze` i abans de `RegistrationSnapshot::previous(PDO)`. No canvia la captura WEB ni interpreta un document estranger; preserva F2 i IDOtro OFF. [Traça i blobs exactes al dossier 19](19-auditoria-recorregut-main-2026-10-18.md).
 
-**Proves afegides però ajornades:** vuit variants negatives del runner `sif/tests/run-uc087-issuance-boundaries-no-db.php`, quatre valors no canònics per dues barreres, sense cap alteració de la base de dades. Només es van executar 9 inspeccions estàtiques de codi (PASS); **PHP i E2E NO EXECUTATS**. Aquest enduriment és una proposta executable publicada en branca i no s'ha integrat a main.
+**Extensió addicional IDOtro sense activar-lo:** el mapatge AEAT elimina espais perifèrics del document estranger, mentre que el PDF compara el document congelat sense aquests canvis. El nou guard exigeix `billing.nif` exactament canònic si `id_type` és `02..06`, amb validació anterior al freeze/registre. No canvia el gate OFF ni decideix quins documents internacionals s'admeten.
+
+**Proves afegides però ajornades:** **14 assertions negatives** al runner `sif/tests/run-uc087-issuance-boundaries-no-db.php`: 4 valors `id_type` no canònics i 3 identificadors estrangers amb espais/tabs als extrems, cadascun per `freeze` i `registration` abans de PDO. Les inspeccions estàtiques han donat 9/9 PASS per a la primera barrera i 10/10 PASS per a l'extensió, sense execució PHP; **PHP, HTTP, E2E i proves d'entorn NO EXECUTADES**. És codi candidat en #1179, **no** a main.
 
 ## 7. Estat de la identificació i recuperació
 
