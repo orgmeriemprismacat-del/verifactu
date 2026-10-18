@@ -213,15 +213,20 @@ final class IncidentActionRepository
     ): void {
         $validator = new PayloadIdempotencyValidator();
         $storedEvidence = json_decode((string) ($existing['EVIDENCE_JSON'] ?? 'null'), true);
-        // Legacy evidence was user-supplied and could contain the key
-        // _sif_closure_version by coincidence. Recognize the *whole* v2
-        // envelope, not merely that untrusted key: otherwise a valid old
-        // idempotent closure would be misclassified and rejected.
+        // Historical evidence was user-supplied and could contain even the
+        // complete v2-looking envelope. It is NOT proof of the hash format.
+        // Recognize v2 only if both the envelope and its immutable v2 hash
+        // agree. Otherwise allow the explicitly guarded legacy hash path,
+        // which still requires current order and retained closure criterion.
         $hasV2Envelope = is_array($storedEvidence)
             && ($storedEvidence['_sif_closure_version'] ?? null) === 2
             && array_key_exists('closure_criteria', $storedEvidence)
             && array_key_exists('evidence', $storedEvidence)
-            && is_string($storedEvidence['closure_criteria']);
+            && is_string($storedEvidence['closure_criteria'])
+            && hash_equals(
+                (string) ($existing['PAYLOAD_HASH'] ?? ''),
+                $validator->calculateHash($payload)
+            );
         if ($closureCriteria !== null && !$hasV2Envelope) {
             // Legacy closures did not hash their criterion. Reuse only while
             // still the latest command AND the locked header retains it.
