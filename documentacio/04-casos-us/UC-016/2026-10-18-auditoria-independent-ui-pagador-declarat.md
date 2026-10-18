@@ -23,7 +23,7 @@
 
 | Fitxer o capa | SHA/font i comparació | Classificació en aquest tall |
 | --- | --- | --- |
-| `web/js1619773569/mostrarPagamentGrupAutomatic.min.js` | `original` i `codi-drive/web-actual` `009cea22273c6e8c3cb4b6d2d6c07acf0cc0e5db`; `main` `5142a10b3979fc17b343e695312932acc5d581f2`; aquesta branca `c320f635a37c51b95279be29b8c8bdd87b6f717f` | **ADAPTAT** selectivament, sense recuperar AJAX/legacy obsolets |
+| `web/js1619773569/mostrarPagamentGrupAutomatic.min.js` | `original` i `codi-drive/web-actual` `009cea22273c6e8c3cb4b6d2d6c07acf0cc0e5db`; `main` `5142a10b3979fc17b343e695312932acc5d581f2`; aquesta branca `a716b96473d49236e350586bc243f3e2a4724c98` | **ADAPTAT** selectivament, sense recuperar AJAX/legacy obsolets |
 | `web/templates/vistes/paginaPagaments/html/inputDNI.php` | `original`, `codi-drive` i `main` `4e9f2ebe08a71f4d7407c58556a7056b0e189e95` | **JA CONSOLIDAT però compartit**; encara diu «alumne/a» al HTML original; la personalització només s'aplica al client GRUP amb token. Una futura adaptació servidor requereix coordinar-se amb el front vista #1078/#1099 |
 | `web/PagamentGrupAutomatic.php`, `Template.php`, plantilles compartides | `main` del primer `b872b28974cddc3c6609f8f414ebb28f756a04b1`; #1078 i #1099 alteren vista, no a main | **PENDENT DE PROMOCIÓ** del front propietari, no duplicar |
 | `web/inc/GroupBillingScopeReader.php`, `PayGroupReturnContext.php`, `web/pagina_efectuar_pagament_grup_automatic.php` | `main` existeix; #1051 i #1099 tenen deltes no integrats | **JA BASE CONSOLIDADA / ADAPTACIÓ PENDENT** dels propietaris |
@@ -35,7 +35,7 @@
 
 ## Defecte funcional de vista reparat en aquesta branca
 
-Al `main` auditat, la plantilla compartida diu «NIF/NIE de l'alumne/a» i el JS de GRUP mostrava «Nom i cognoms del titular de la targeta»; aquesta última afirmació presumeix titularitat bancària que la declaració PAY no demostra. El JS també feia `.html().trim()` sobre un selector que pot faltar, amb risc de TypeError abans de mostrar errors. **Correcció selectiva:** al camí GRUP amb `group_checkout_token`, canviar només les etiquetes de document al pagador declarat, tractar textos NIF/alternatius històrics i nous, i denegar un selector absent/desconegut sense enviar el formulari. Ni augmentar camps bancaris ni permetre pagament per una validació client: SIF continua sent l'autoritat.
+Al `main` auditat, la plantilla compartida diu «NIF/NIE de l'alumne/a» i el JS de GRUP mostrava «Nom i cognoms del titular de la targeta»; aquesta última afirmació presumeix titularitat bancària que la declaració PAY no demostra. El JS també feia `.html().trim()` sobre un selector que pot faltar, amb risc de TypeError abans de mostrar errors. **Correcció selectiva:** al camí GRUP amb `group_checkout_token`, canviar les etiquetes de selector i de camp NIF/CIF/document alternatiu al pagador declarat només per GRUP amb token, tractar textos històrics i nous, i denegar un selector absent/desconegut sense enviar el formulari. Ni augmentar camps bancaris ni permetre pagament per una validació client: SIF continua sent l'autoritat.
 
 Prova afegida: `web/tests/uc016_group_declared_payer_document_ui_no_db.cjs` (asserts de contracte sobre la font canònica); workflow `.github/workflows/uc016-group-declared-payer-ui-no-db.yml`. No cal modificar el manifest: `sif/config/pay-domain-deployment.json@2baaa37e0c4ff285035df63fb8f01d74091ce966` ja inclou el mateix JS WEB; `sif/config/pay-web-routes.php@4e671f343de20709d342178a87134da6e835fca5` també el declara.
 
@@ -51,7 +51,7 @@ Prova afegida: `web/tests/uc016_group_declared_payer_document_ui_no_db.cjs` (ass
 | --- | --- |
 | Revisió estàtica de blobs i rutes, propietaris PR, lectura de codi | **PASS** de comprovacions documentals, no d'execució funcional |
 | Node 22 — transcripció aïllada i fidel de `tipusDocumentPagadorGrup`, 3 suites (NIF, document alternatiu, formes invàlides) | **PASS 3/3** local, però no és la suite del repositori sencer |
-| `node --check` + nou `node --test` de la font canònica en checkout GitHub, workflow CI | **NO EXECUTAT** al repositori: no hi ha checkout privat disponible a l'entorn local; workflow publicat però no s'ha acreditat un runner amb passos |
+| `node --check` + nou `node --test` de la font canònica en checkout GitHub, workflow CI | **NO EXECUTAT** al repositori: no hi ha checkout privat disponible a l'entorn local; GitHub Actions [run 39085061140](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39085061140) apareix `failure`, però el job `117549763951` té **0 passos** i no té logs disponibles: no acredita cap FAIL de codi ni PASS de test |
 | PHP, MySQL 8 amb dues connexions, cues/worker, Redsys, navegació real, SMTP/outbox, factura PDF/QR/AEAT, DEV/PRE/PROD | **NO EXECUTAT**; sense flags ni desplegament |
 
 **Pendents posteriors:** conciliar #1099 amb les PR propietàries abans de merge autoritzat; validar imports/receptor/titularitat contra dades WEB i SIF reals; provar replays/fracccions/mixt/0,01 € i outbox; verificar físicament manifests WEB/PAY i sessions same-origin de l'entorn; comprovar drets d'accés i contingut de la vista #1078. L'UC continua PARCIAL / NO-GO i cap informe substitueix aquesta evidència.
