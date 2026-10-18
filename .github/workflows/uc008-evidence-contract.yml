@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'sif/scripts/validate-uc008-evidence.php'
+      - 'sif/scripts/verify-incidents-panel-preproduction.php'
       - 'sif/scripts/lib/Uc008EvidenceContract.php'
       - 'sif/tests/run-uc008-evidence-contract.php'
       - '.github/workflows/uc008-evidence-contract.yml'
@@ -26,6 +27,7 @@ jobs:
       - name: Syntax of validator and contract
         run: |
           php -l sif/scripts/validate-uc008-evidence.php
+          php -l sif/scripts/verify-incidents-panel-preproduction.php
           php -l sif/scripts/lib/Uc008EvidenceContract.php
           php -l sif/tests/run-uc008-evidence-contract.php
       - name: Offline contract tests (synthetic evidence only)
