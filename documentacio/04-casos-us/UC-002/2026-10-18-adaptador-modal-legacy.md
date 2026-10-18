@@ -36,3 +36,13 @@ Els dos fitxers de codi/test s'han recreat temporalment en un directori aïllat 
 - Simulació sintètica addicional de captura contra DOM fingit: **4/4 PASS**, separada dels 5 tests exactes.
 
 No és una prova de navegador amb DOM/jQuery real, base de dades, permisos ni servidor. L'adaptador **només bloqueja** l'antiga mutació fins al consumidor de notes, i no s'ha enviat cap correu o cobrament.
+
+## Contracte estricte d'observacions afegit a la mateixa PR
+
+El consumidor antic barrejava camps econòmics amb dues notes `pagobs` i `comfraccio`. En aquesta branca s'ha implementat també el contracte **pur** `intranet/Uc002LegacyPaymentNoteCommand.php` (blob `9a6eb142471b325c928fa259c2564905d71d3cdb`). Accepta només `action=SAVE|SAVE_SEND`, `id_insc` positiu exacte, `command_id` UUIDv4 i una o dues notes de text UTF-8 limitades a 4.000 bytes. Qualsevol camp econòmic aliè —incloent `apagar`, `pagament`, `datapag`, `idpag`, `fraccio`, `factura`, `rec`, `recPag`, `amount`, `uuid_factura`, `ds_order`, destinataris o referències— retorna error 422. Ometre un camp de nota **no implica esborrar-lo**.
+
+`SAVE_SEND` retorna exclusivament la intenció `request_notification_after_commit=true`, amb `persisted=false` i `notification_queued=false`. Cal encara comprovar en el servidor la matrícula, actor, rols, versió, origen i credencials d'escriptura, i un repositori que guardi **únicament** les notes abans d'encuar una notificació amb destinatari autoritatiu. El contracte no s'ha connectat a un endpoint públic ni al JS del modal: la barrera visual i els 410 continuen vigents. No presenta una preparació com a desament real.
+
+**Proves natives del parser:** `intranet/tests/uc002-legacy-note-command-test.php` (blob `6d59072b78648e6483f2f717bfcf22569453dccc`), `php -l` dels dos fitxers **PASS** i `php intranet/tests/uc002-legacy-note-command-test.php` **28/28 PASS** amb PHP 8.4.24. `git hash-object` dels dos fitxers temporals coincideix exactament amb GitHub. Casos: SAVE, SAVE_SEND, idempotència, notes omeses, quinze noms de camps prohibits, ID/UUID invàlids, UTF-8, controls, longitud, avisos buits i correu del navegador. **No** són proves de BD, sessió, servei notificador ni HTTP.
+
+**SUPERADA PARCIALMENT:** manca de distinció estructural entre notes i pagaments a nivell de contracte pur. **NO SUPERADA:** persistència autenticada de les notes, destinatari per a `save-send`, transacció/outbox i integració funcional. Aquests continuen NO-GO.
