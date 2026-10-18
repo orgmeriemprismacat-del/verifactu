@@ -1,3 +1,5 @@
+> **Dependència #876 corregida en branca — 18/10/2026:** `PrivateDocumentStore` de #876 (blob `b07c8d0b7fc45966d037a384d6ce37fbcb5f462d`) rebutja symlinks interns amb **17/17 PASS** reals; el seu blob anterior tenia 6/17 FAIL. Vegeu [dossier 08, actualització SUPERADA PER](08-descàrrega-scope-i-dependencia-custodia-2026-10-18.md). Codi pendent d'integració a main; no hem duplicat la correcció a #928.
+
 > **Continuació 18/10/2026 · backfill PDF:** [09 · revalidació de factura sota lock](09-backfill-pdf-lock-2026-10-18.md). Implementació a #928, 7 casos PASS amb servei exacte i PDO simulat; no MySQL real.
 
 > **Continuació 18/10/2026 · descàrrega:** [10 · no exposar CREATED, conservar READY/ARCHIVED](10-descàrrega-sif-ready-2026-10-18.md). 5 casos PASS amb classe exacta i control negatiu; integració MySQL encara pendent.
