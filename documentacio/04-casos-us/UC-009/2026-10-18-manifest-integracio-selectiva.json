@@ -31,8 +31,8 @@
     },
     {
       "pr": 924,
-      "head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
-      "files": 18
+      "head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
+      "files": 19
     },
     {
       "pr": 922,
@@ -450,7 +450,7 @@
     {
       "path": "documentacio/04-casos-us/UC-054/2026-10-18-uml-recorregut-cua-fiscal.md",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "0b2ee70e46fbec485d3076dbbe828635215ca996",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "0b2ee70e46fbec485d3076dbbe828635215ca996"
@@ -458,15 +458,15 @@
     {
       "path": "documentacio/04-casos-us/UC-054/README.md",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
-      "source_blob_sha": "ff61e0c079a054f164e6f7f5e34737fe364315c4",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
+      "source_blob_sha": "3d180767795ee0d4bda61c6479ff2d426cd49105",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "ff61e0c079a054f164e6f7f5e34737fe364315c4"
+      "candidate_blob_sha": "3d180767795ee0d4bda61c6479ff2d426cd49105"
     },
     {
       "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-offline-exact-blobs.json",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763"
@@ -474,7 +474,7 @@
     {
       "path": "sif/public/api/aeat/operations.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "596ba0a0fc0f4cf7bdc4d071623e184fe2345874",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "596ba0a0fc0f4cf7bdc4d071623e184fe2345874"
@@ -482,7 +482,7 @@
     {
       "path": "sif/scripts/preflight-aeat-worker.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "a0374b1ca12b8f51f51ac845cc8eb34c1b9f2ec8",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "a0374b1ca12b8f51f51ac845cc8eb34c1b9f2ec8"
@@ -490,7 +490,7 @@
     {
       "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a"
@@ -498,15 +498,15 @@
     {
       "path": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
-      "source_blob_sha": "1d5a57bcbd871190fb3963dc87359c4cd192271e",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
+      "source_blob_sha": "e9dffc7edcf4eb636a152e2d7871ea7a0f93fe9a",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "1d5a57bcbd871190fb3963dc87359c4cd192271e"
+      "candidate_blob_sha": "e9dffc7edcf4eb636a152e2d7871ea7a0f93fe9a"
     },
     {
       "path": "sif/tests/Integration/AeatWorkerPreflightScriptTest.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "d2a03be6c64cedef2959f799ef2b8be9243b3732",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "d2a03be6c64cedef2959f799ef2b8be9243b3732"
@@ -514,15 +514,15 @@
     {
       "path": "sif/tests/run-uc054-preflight-contract-no-db.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
-      "source_blob_sha": "5c2c508b632858d4aa829ef7bc3127423ec7ff17",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
+      "source_blob_sha": "2ed9d0f8f223f259784b419227c984db7006d871",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "5c2c508b632858d4aa829ef7bc3127423ec7ff17"
+      "candidate_blob_sha": "2ed9d0f8f223f259784b419227c984db7006d871"
     },
     {
       "path": "sif/tests/run-uc054-queue-alerts-pure.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "8056fbc95385cc1cdf1ac81ee20a1c2fc298e502",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "8056fbc95385cc1cdf1ac81ee20a1c2fc298e502"
@@ -556,7 +556,7 @@
     {
       "path": ".github/workflows/uc054-queue-preflight.yml",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "fc2a406b840820fae06867dbd15ab206e09a1115",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "fc2a406b840820fae06867dbd15ab206e09a1115"
@@ -564,7 +564,7 @@
     {
       "path": "documentacio/04-casos-us/UC-054/2026-10-18-criteri-operatiu-capcal-i-flow-hold.md",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852"
@@ -572,7 +572,7 @@
     {
       "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-continuacio-head-fail-closed-no-db.json",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b"
@@ -580,7 +580,7 @@
     {
       "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-head-block-hold-smoke.json",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737"
@@ -588,7 +588,7 @@
     {
       "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "dc238160b92ff5ad92592bac650c758e9d8f6cc7",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "dc238160b92ff5ad92592bac650c758e9d8f6cc7"
@@ -596,7 +596,7 @@
     {
       "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "b67616ff9a3952717d2a62a45f7083b74e0ce614",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "b67616ff9a3952717d2a62a45f7083b74e0ce614"
@@ -604,7 +604,7 @@
     {
       "path": "sif/tests/run-uc054-queue-head-no-db.php",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "e5fd98de8e9e7126aadb295c21e615f1692fb508",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "e5fd98de8e9e7126aadb295c21e615f1692fb508"
@@ -612,10 +612,18 @@
     {
       "path": "sif/tests/run-uc054-release-manifest-no-db.cjs",
       "source_pr": 924,
-      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
       "source_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-operational-thresholds-and-release.json",
+      "source_pr": 924,
+      "source_head": "1e0a1928b8c5d3ccee7dbf9124861b62d02d92db",
+      "source_blob_sha": "8907976bda6f7dc3a03e524d10922b0db57beb5b",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "8907976bda6f7dc3a03e524d10922b0db57beb5b"
     }
   ],
   "pending_review": "Revalidate the 7 PRs and fiscal dependencies #723/#732; environment E2E deferred. Composite PR is sole candidate, not main integration.",
@@ -631,8 +639,8 @@
   ],
   "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
   "file_counts": {
-    "source_files": 71,
-    "exact_git_blobs": 64,
+    "source_files": 72,
+    "exact_git_blobs": 65,
     "adapted": 7,
     "manifest_files": 1,
     "additional_integration_files": 5
@@ -648,11 +656,11 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "f5aadcc572caddcb02e86f6530114381099b2396",
     ".github/workflows/uc009-integration-offline.yml": "5af4919500b04ee635f9bac1e771fa619d6678df",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "0cf644cfd811b01f9bbb9150615a3adc18203216",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "8de2c0cb32770a393d28a05936489221be68a759",
     "sif/config/pay-domain-deployment.json": "d6e6c55844d6f794e8126568e77a18984e52d45c",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005"
   },
-  "source_pr_924_policy": "UC054 head/HOLD preflight and operational rule from #924 are a draft pending ratification; staging source bytes does not activate AEAT.",
+  "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
     "base_main_blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
     "candidate_previous_blob": "63ceaac7b7af98a474d58a39c9fb898f425a3ed4",
@@ -661,5 +669,12 @@
     "additional_required_aeat_runtime": 4
   },
   "runtime_ui_stays_503": true,
-  "last_dossier_update": "18/10/2026 — Release 967 PAY files, latest head/HOLD proposal and guarded preflight UI, no cutover."
+  "last_dossier_update": "18/10/2026 — Release 967 PAY files, latest head/HOLD proposal and guarded preflight UI, no cutover.",
+  "local_policy_smoke": {
+    "php": "8.4.24",
+    "source_git_blob": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a",
+    "pass": 27,
+    "fail": 0,
+    "scope": "17 queue/head/HOLD and 10 threshold tests on exact source class with isolated harness; not the complete owner runner nor an environment test."
+  }
 }
