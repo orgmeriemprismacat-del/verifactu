@@ -1,6 +1,6 @@
 # UC-112/49 · Revalidació independent dels controls pre-TPV (18/10/2026)
 
-**Estat: PARCIAL / NO-GO E2E.** Aquesta addenda és una prova de font executada, **no una certificació PHP, bancària o d'entorn**. No modifica cap regla funcional ni cap fitxer de producció; complementa [UC-112/47](47-reauditoria-main-i-gates-2026-10-18.md), [UC-112/48](48-consolidacio-selectiva-sobre-main-2026-10-18.md) i l'[auditoria transversal de #1171](../../../../00-control/04-auditories/2026-10-18-uc112-main-de7a8ff-i-fronts.md).
+**Estat: PARCIAL / NO-GO E2E.** Aquesta addenda és una prova de font executada, **no una certificació PHP, bancària o d'entorn**. No modifica cap regla funcional ni cap fitxer de producció; complementa [UC-112/47](47-reauditoria-main-i-gates-2026-10-18.md), [UC-112/48](48-consolidacio-selectiva-sobre-main-2026-10-18.md) i l'[auditoria transversal de #1171](../../../00-control/04-auditories/2026-10-18-uc112-main-de7a8ff-i-fronts.md).
 
 ## SHA i fonts revalidats
 
