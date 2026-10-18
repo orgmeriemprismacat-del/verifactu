@@ -3,6 +3,8 @@
 declare(strict_types=1);
 require __DIR__.'/../src/Exception/SifException.php';
 require __DIR__.'/../src/Service/CourseInstallmentFamilyProjectionPlan.php';
+require __DIR__.'/../src/Service/CourseCommercialReceiptScope.php';
+require __DIR__.'/../src/Service/CourseInstallmentFrozenContractGuard.php';
 require __DIR__.'/../src/Service/CourseInstallmentFamilyWebProjection.php';
 require __DIR__.'/uc023-family-fixture.php';
 
@@ -27,6 +29,7 @@ final class FakeProjectionStatement extends PDOStatement {
                 $this->changed=1;
             } else throw new RuntimeException('Unknown WEB query '.substr($s,0,110));
         } elseif(str_contains($s,'GET_LOCK(') || str_contains($s,'RELEASE_LOCK(')) $this->col='1';
+        elseif(str_contains($s,'FROM commercial_operation')) $this->rows=$this->db->operations;
         elseif(str_contains($s,'SELECT DISTINCT UUID_FACTURA FROM fact_rels')) $this->rows=array_map(fn($x)=>['UUID_FACTURA'=>$x['uuid_factura']],$this->db->invoices);
         elseif(str_contains($s,'SELECT DISTINCT UUID_FACTURA FROM factura_linia')) $this->rows=array_map(fn($x)=>['UUID_FACTURA'=>$x['uuid_factura']],$this->db->invoices);
         elseif(str_contains($s,'FROM factura WHERE UUID_FACTURA = ?')) {
@@ -66,7 +69,7 @@ final class FakeProjectionPdo extends PDO {
     public bool $tx=false;
     public int $commits=0,$rollbacks=0,$orphans=0;
     public bool $errorOnUpdate=false;
-    public array $row=[],$invoices=[],$allocations=[],$funds=[];
+    public array $row=[],$invoices=[],$allocations=[],$funds=[],$operations=[];
     public function __construct(public string $kind) {}
     public function prepare(string $query,array $options=[]): PDOStatement|false{return new FakeProjectionStatement($this,$query);}
     public function beginTransaction(): bool{$this->tx=true;return true;}
@@ -80,6 +83,11 @@ function setup(bool $paid=true): array{
     $sif->invoices=$paid?$invoices:[$invoices[0]];
     $sif->allocations=$paid?$allocs:[$allocs[0]];
     $sif->funds=$paid?$funds:[$funds[0]];
+    $sif->operations=[[
+        'UUID_OPERATION'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        'SOURCE_TYPE'=>'CURS', 'SOURCE_ID'=>'10', 'CURRENCY'=>'EUR',
+        'NET_AMOUNT'=>'90.00', 'PRICE_SNAPSHOT_JSON'=>'{}',
+    ]];
     $web->row=['ID'=>10,'IDPAG'=>15,'TIPUS_INSC'=>null,'A_PAGAR'=>'90.00','PAGAMENT'=>'0.00','INSC CURS'=>'M','DATA PAG'=>null];
     return [$sif,$web];
 }
@@ -98,4 +106,8 @@ chk('refuse orphaned IDPAG receipt',static function(){rejected(static function($
 chk('refuse negative discount mismatch',static function(){rejected(static function($s,$w){$s->invoices[0]['lines'][1]['desc_import']='1.00';});});
 chk('refuse un-attributed fund lot',static function(){rejected(static function($s,$w){$s->funds[1]['id_insc_desti']=11;});});
 chk('refuse missing 2nd allocation',static function(){rejected(static function($s,$w){array_pop($s->allocations);});});
+chk('refuse WEB A_PAGAR divergent from frozen SIF NET_AMOUNT',static function(){rejected(static function($s,$w){$w->row['A_PAGAR']='95.00';});});
+chk('refuse stale SIF commercial price',static function(){rejected(static function($s,$w){$s->operations[0]['NET_AMOUNT']='95.00';});});
+chk('refuse partial family without frozen commercial operation',static function(){rejected(static function($s,$w){$s->operations=[];});});
+chk('refuse mismatching CURS_PAYMENT commercial IDPAG',static function(){rejected(static function($s,$w){$s->operations[0]['SOURCE_TYPE']='CURS_PAYMENT';$s->operations[0]['SOURCE_ID']='ID_INSC:10|IDPAG:16|PAID_BEFORE:0';});});
 echo "UC023 projection PDO stubs: $pass PASS, $fail FAIL\n";exit($fail===0?0:1);
