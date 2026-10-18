@@ -104,3 +104,12 @@ La correcció de la primera versió de #1162 classificava `false` sota `PDO::ERR
 [Evidència amb SHA, comandes, manifest, resultats i límits](../../05-proves-i-evidencies/UC-020/2026-10-18-ap-sif-pdo-modes-execucio-offline.md). El manifest `sif/config/pay-domain-deployment.json` de main conté exactament una vegada els set paths crítics del circuit AP, amb endpoint `/api/redsys/course-intent.php`; PASS de revisió estàtica, no de desplegament.
 
 **LÍMIT:** una comprovació offline de lectors no valida ni substitueix MySQL real, HTTP/Carnet Jove, concurrència Redsys/SIF, PDF/QR/AEAT o DEV/PRE; les dependències #1156/#963/#1052/#973/#1060 es mantenen en propietat i pendents segons els seus estats reals. Cap merge, FTP, DDL, flag ni notificació real.
+
+
+## Persistència de `discount_validation` — correcció additiva (18/10/2026)
+
+Durant el seguiment de l'UC-020 s'ha reproduït un **segon error directe de la ruta AP** sota `PDO::ERRMODE_SILENT` al repositori SIF comercial: les lectures idempotents i l'`INSERT` de `sif/src/Repository/DiscountValidationRepository.php` podien interpretar `execute=false` com una fila absent o retornar un resultat d'alta no persistida. La correcció exigeix els resultats de PDO i normalitza `PDOException` a 503; conserva SQL, claus, 16 bindings i `FOR UPDATE`. Aquesta peça no estava en els deltes dels fronts #963/#973/#978/#967/#1052/#1060/#1089/#1137/#1156 contrastats.
+
+**Origen main** `3d542df687dd55359582a85f4c74cc24624bba8f`; **nou blob preparat** `eff5f15d9e105df873b32e1cb81e3869768b4d56`. **Regressió nativa executada** amb `SifException.php` real i doble PDO: **8 PASS / 16 FAIL** en origen (exit 1), **24/24 PASS** amb el fix (exit 0), PHP 8.4.24, blobs exactes; el codi i la prova passen `php -l`. [Evidència i matriu de proves](../../05-proves-i-evidencies/UC-020/2026-10-18-discount-validation-pdo-offline.md).
+
+El canvi no substitueix el servei propietari de #1060 ni prova operacions de BD reals. El workflow offline de #1162 executa la prova nova; cal verificar-ne els passos abans de marcar CI PASS. Altres repositoris comercials compartits requereixen auditories pròpies abans de tocar-los, per evitar canvis competidors en altres UC. La UC-020 continua PARCIAL/NO-GO.
