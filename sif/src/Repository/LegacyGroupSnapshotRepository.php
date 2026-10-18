@@ -131,7 +131,7 @@ final class LegacyGroupSnapshotRepository
         }
 
         $stmt = $legacyDb->prepare(
-            'SELECT NOM_CURS, DATAI, DATAF, HORES
+            'SELECT NOM_CURS, DATAI, DATAF, HORES, GTAF
              FROM curs
              WHERE `ANY` = ? AND MES = ? AND CURS = ?'
         );
@@ -141,8 +141,18 @@ final class LegacyGroupSnapshotRepository
             (string) $inscription['CURS'],
         ]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($row)) return null;
 
-        return is_array($row) ? $row : null;
+        // WEB preview denies incomplete/unsupported group courses. Recheck
+        // independently at the SIF snapshot boundary before creating Redsys.
+        // Do not add GTAF to the frozen course JSON: valid pre-existing
+        // pending intents must preserve their original snapshot identity.
+        if (trim((string) ($row['GTAF'] ?? '')) === '') {
+            throw SifException::conflict('Group course has no active GTAF payment scope');
+        }
+        unset($row['GTAF']);
+
+        return $row;
     }
 
     private function money(mixed $value): string

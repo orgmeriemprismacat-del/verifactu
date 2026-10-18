@@ -113,6 +113,11 @@ yes(groupCommercialStager.includes('if (is_int($value))')
     && groupCommercialStager.includes('(string) (int) $value === $value')
     && !groupCommercialStager.includes("return (int) $raw;"),
   'GRUP staging source IDs reject bools/floats/overflow and nonliteral aliases');
+yes(groupSnapshotRepo.includes('HORES, GTAF')
+    && groupSnapshotRepo.includes("trim((string) ($row['GTAF'] ?? ''))")
+    && groupSnapshotRepo.includes("unset($row['GTAF'])")
+    && groupSnapshotRepo.includes("Group course has no active GTAF payment scope"),
+  'GRUP SIF rechecks WEB GTAF course eligibility without altering frozen intent JSON');
 yes(groupSnapshotRepo.includes('ORDER BY ID LIMIT 2001')
     && groupSnapshotRepo.includes('count($rows) > 2000')
     && groupSnapshotRepo.includes('Group IDPAG has mixed active enrollment types'),

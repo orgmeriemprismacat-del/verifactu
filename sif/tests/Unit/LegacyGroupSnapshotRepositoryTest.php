@@ -29,12 +29,14 @@ final class LegacyGroupSnapshotRepositoryTest
                 'DATAI' => '2026-06-10',
                 'DATAF' => '2026-06-20',
                 'HORES' => '12',
+                'GTAF' => 'ACTIU',
             ],
             [
                 'NOM_CURS' => 'Comunicacio assertiva',
                 'DATAI' => '2026-06-10',
                 'DATAF' => '2026-06-20',
                 'HORES' => '12',
+                'GTAF' => 'ACTIU',
             ],
         ]);
 
@@ -48,6 +50,7 @@ final class LegacyGroupSnapshotRepositoryTest
         Assert::same(801, $snapshot['items'][0]['inscription']['ID']);
         Assert::same(950, $snapshot['items'][0]['inscription']['IDPAG']);
         Assert::same('Comunicacio assertiva', $snapshot['items'][0]['course']['NOM_CURS']);
+        Assert::same(false, array_key_exists('GTAF', $snapshot['items'][0]['course']));
         Assert::same(802, $snapshot['items'][1]['inscription']['ID']);
         Assert::same(4, count($db->preparedSql));
         Assert::stringContainsString('ORDER BY ID LIMIT 2001', $db->preparedSql[0]);
@@ -143,6 +146,29 @@ final class LegacyGroupSnapshotRepositoryTest
                 (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '0.01');
             }, $code);
             Assert::same(1, count($db->preparedSql));
+        }
+    }
+
+    public function testGroupCourseGtafMustStillBeAvailableAtSifSnapshot(): void
+    {
+        foreach ([null, '', '   '] as $gtaf) {
+            $course = [
+                'NOM_CURS' => 'Curs de prova', 'DATAI' => '2026-06-10',
+                'DATAF' => '2026-06-20', 'HORES' => '12', 'GTAF' => $gtaf,
+            ];
+            $db = new LegacyGroupSpyPdo([
+                [$this->inscription(801, 'Anna', 'Participant', '80.00', 9101)],
+                [
+                    'NOM' => 'Responsable', 'COGNOMS' => 'Grup',
+                    'DNI' => '44444444G', 'CORREU' => 'resp@example.test',
+                ],
+                $course,
+            ]);
+            Assert::throws(SifException::class, function () use ($db): void {
+                (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '80.00');
+            }, 409);
+            Assert::same(3, count($db->preparedSql));
+            Assert::stringContainsString('HORES, GTAF', $db->preparedSql[2]);
         }
     }
 
