@@ -266,7 +266,7 @@ try {
     try {
         // The duplicate may concern a different unique key. If no saved
         // operation matches this event, do not silently invent an answer.
-        $stage('30.00', '0.00', '50.00');
+        $stage('30.00', '10.00', '50.00');
     } catch (PDOException $error) {
         $caughtNative = (int) ($error->errorInfo[1] ?? 0);
     }
