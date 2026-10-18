@@ -92,6 +92,11 @@ final class AeatIntranetUiContractTest
             Assert::stringContainsString($token, $api);
         }
         Assert::stringContainsString('requiredChecks.has(key)', $js);
+        Assert::stringContainsString('data.queue_alerts', $js);
+        Assert::stringContainsString('data.queue_head', $js);
+        Assert::stringContainsString('AEAT_FLOW_CONTROL_HOLD', $this->read(
+            $root . '/sif/src/Service/AeatQueueOperationalAlerts.php'
+        ));
         Assert::stringContainsString("'N/A'", $js);
         Assert::stringContainsString("'evidence_directory' => getenv('SIF_AEAT_EVIDENCE_DIR')", $config);
 
@@ -150,7 +155,14 @@ final class AeatIntranetUiContractTest
 
         Assert::stringContainsString('reconciled_without_resend', $service);
         Assert::stringContainsString('REQUEST_HASH', $service);
-        Assert::stringContainsString('Only the latest AEAT submission attempt', $service);
+        $latestGuard = $this->read(
+            $root . '/sif/src/Service/AeatLatestSubmissionAttemptGuard.php'
+        );
+        Assert::stringContainsString('AeatLatestSubmissionAttemptGuard::assertLatest', $service);
+        Assert::stringContainsString('Only the latest AEAT submission attempt', $latestGuard);
+        Assert::stringContainsString('LIMIT 2 FOR UPDATE', $latestGuard);
+        Assert::stringContainsString('latestMatches.length === 1', $js);
+        Assert::stringContainsString('uniqueLatest &&', $js);
         Assert::stringContainsString('AeatReviewReconciliationService', $api);
         Assert::stringContainsString('reconciled_without_resend', $evidenceService);
         Assert::stringContainsString('readVerifiedPair', $evidenceService);
