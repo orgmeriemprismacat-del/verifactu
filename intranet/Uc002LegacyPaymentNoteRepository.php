@@ -60,6 +60,9 @@ final class Uc002LegacyPaymentNoteRepository
             throw new RuntimeException('No es pot iniciar la transacció de notes WEB', 503);
         }
         try {
+            // Serialize all note commands on the enrollment first. This also
+            // avoids cross-command lock-order inversions with WEB projectors.
+            $locked = $this->enrollment($web, $plan['id_insc'], true);
             $existing = $this->one($web,
                 'SELECT ID_INSC, ACTOR_SHA256, ACTION, INTENT_SHA256, AFTER_SHA256
                  FROM uc002_payment_note_command WHERE COMMAND_UUID = ? FOR UPDATE',
@@ -78,7 +81,6 @@ final class Uc002LegacyPaymentNoteRepository
                 return self::result($plan, true, (string) $existing['AFTER_SHA256'], $notice);
             }
 
-            $locked = $this->enrollment($web, $plan['id_insc'], true);
             $before = self::notes($locked);
             $beforeHash = self::fingerprint($before);
             if (!hash_equals($expected, $beforeHash)) {
