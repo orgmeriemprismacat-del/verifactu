@@ -25,3 +25,17 @@ El runner offline s'ha ampliat de **16 a 24 casos definits**: rebut amb ordre in
 Falten **(1)** una font durable i independent d'evidència bancària/comptable amb qui pot certificar-la, com es bloqueja i quina prova immutable s'accepta; **(2)** un emissor manual autenticat que reutilitzi el writer fiscal canònic per fer **F1 + únic CHARGE + assignacions + lots + auditories** en una sola transacció, amb idempotència i recuperació; **(3)** resolució fiscal temporal i prova amb MySQL8/dues sessions. Aquest lot no crea una segona factura o un segon pagament, no usa `issueInvoice` per saltar el guard i no inventa `DS_ORDER`.
 
 **Estat d'aquest increment:** guard de codi IMPLEMENTAT EN BRANCA, runner redactat i estàtica inspeccionada; emissor MANUAL NO IMPLEMENTAT, MySQL/SMTP/AEAT/DEV/PRE NO EXECUTATS, no merge, DDL, flags ni desplegament. No confondre avanç defensiu amb UC-023 tancada.
+
+## Continuació del 18/10 — un rebut extern ja reclamat no pot preparar una altra F1
+
+**Defecte de preflight revalidat:** la versió inicial validava el `loadLockedEvidence` i el pla de primera F1, però no comprovava si aquell mateix rebut bancari ja tenia un `payment_transaction` confirmat amb una altra clau o canal. Un segon `operation_id` no acredita una segona entrada de diners.
+
+**Correcció en la mateixa PR #929**: `ManualFirstFractionTrustedReceiptGate::prepare` utilitza el `PaymentRepository::findByExternalReceipt(..., true)` canònic de `main`, **abans** del planificador fiscal. La consulta reutilitza `payment_external_receipt_claim`, els àlies BANK_REFERENCE/BANK_REF i el fallback de `payment_transaction.REFERENCIA_BANCARIA`, sempre amb `FOR UPDATE`. Si el rebut ja està enregistrat: 409 i cap F1/CHARGE/lot. No s'afegeix una taula, un identificador sintètic o un escriptor paral·lel.
+
+**Límit de concurrència:** el preflight de només lectura NO reserva una referència encara lliure. El futur emissor MANUAL ha de mantenir la mateixa transacció, reclamar atòmicament el rebut quan crea `payment_transaction` (l'escriptor canònic ja té la clau única) i fer rollback de la F1 si competeix una altra alta. No considerar la consulta preflight una prova suficient d'exclusivitat concurrent. Tampoc no converteix una declaració de secretaria en una atestació bancària acceptada.
+
+Blobs del tall: `ManualFirstFractionTrustedReceiptGate.php@a9f4f9d25ef24e6f8b18c49075d0c63cf032cf54` i runner versionat `run-uc023-first-manual-evidence-gate-no-db.php@db57dd0fc3cc19eedcc2663a38943e8a6184441a`. `PaymentRepository` de main es reutilitza sense canvis.
+
+**PASS executat aquí** amb PHP CLI 8.4.24: `php -l` de la classe del gate, i 6 proves locals (6 PASS/0 FAIL) sobre **el fitxer de gate amb Git blob exactament igual al de GitHub**; les dependències `PaymentRepository`, `ManualUncoveredInstallmentPreflight`, `PDO` i atestació eren dobles de prova. Aquests 6 casos acrediten el wiring i les denegacions sense executar SQL físic. El runner de la branca s'ha ampliat de 24 a **26 casos definits**, incloent referència ja reclamada i coincidència històrica, però el runner complet amb repositori real **NO EXECUTAT** en aquest tall.
+
+**SUPERADA PARCIALMENT PER aquest increment en branca:** la manca d'una consulta de consum econòmic anterior al planificador de primera F1. **NO SUPERADA:** manca de font durable aprovada d'atestació manual, emissor F1+CHARGE+lots atòmic, validació fiscal, MySQL/concurrència, proves d'entorn i merge. Cap desplegament, migració de BD, FTP o flag.
