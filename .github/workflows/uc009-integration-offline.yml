@@ -17,6 +17,8 @@ on:
       - "sif/src/Service/AeatQueueOperationalAlerts.php"
       - "sif/src/Repository/FiscalQueueMetricsRepository.php"
       - "sif/tests/run-uc054-queue-head-no-db.php"
+      - "sif/tests/run-uc054-release-manifest-no-db.cjs"
+      - "sif/config/pay-domain-deployment.json"
       - "documentacio/04-casos-us/UC-054/**"
       - "documentacio/05-proves-i-evidencies/UC-054/**"
       - "sif/public/api/aeat/operations.php"
@@ -71,6 +73,7 @@ jobs:
           php -l documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php
           php -l sif/tests/Integration/AeatOperationsReadRepositoryTest.php
           node --check intranet/js/sif-registres-aeat.js
+          node --check sif/tests/run-uc054-release-manifest-no-db.cjs
           python3 -m py_compile intranet/tests/uc009_prepared_bridge_test.py
 
       - name: Verify pinned source blobs, adaptations and closed cutover
@@ -85,6 +88,11 @@ jobs:
           php intranet/tests/test-uc009-menu-discovery.php
           php intranet/tests/test-uc009-prepared-page.php
           python3 intranet/tests/uc009_prepared_bridge_test.py
+
+      - name: Verify PAY runtime files required by AEAT guards and UC054
+        run: |
+          node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test
+          node sif/tests/run-uc054-release-manifest-no-db.cjs --check-current
 
       - name: SIF no-database release, queue and reconciliation tests
         run: |
