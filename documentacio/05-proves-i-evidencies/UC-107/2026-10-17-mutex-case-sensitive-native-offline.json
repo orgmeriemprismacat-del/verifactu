@@ -1,0 +1,55 @@
+{
+  "case": "UC-107/22",
+  "timestamp": "2026-10-17",
+  "baseline": {
+    "main_sha": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+    "file": "web/inc/Uc107EnrollmentMutex.php",
+    "git_blob": "146fc9740fda721c278623a183ce2c4e87d4ff33",
+    "check": {
+      "command": "php -n web/tests/uc107_mutex_raw_lookup_offline_test.php",
+      "exit": 255,
+      "observed": "LogicException UC107_CASE_LOOKUP_FAIL: case-distinct row is not false duplicate",
+      "interpretation": "EXPECTED RED using unchanged exact baseline blob"
+    }
+  },
+  "candidate": {
+    "file": "web/inc/Uc107EnrollmentMutex.php",
+    "git_blob": "91ef62c3eff6df2da0b299e7148eef20066b2c7a",
+    "test": "web/tests/uc107_mutex_raw_lookup_offline_test.php",
+    "test_blob": "aa377f401be2650031d920327dfc372b07e6a761",
+    "runtime": "PHP 8.4.24 CLI, php -n",
+    "executed": [
+      {
+        "command": "php -n -l web/inc/Uc107EnrollmentMutex.php",
+        "result": "PASS no syntax errors"
+      },
+      {
+        "command": "php -n -l web/tests/uc107_mutex_raw_lookup_offline_test.php",
+        "result": "PASS no syntax errors"
+      },
+      {
+        "command": "php -n web/tests/uc107_mutex_raw_lookup_offline_test.php",
+        "result": "PASS 16 assertions, 0 FAIL, exit 0"
+      }
+    ],
+    "source_hash_verified": "git hash-object equals published GitHub blob for BOTH files",
+    "model": "synthetic case-sensitive SQL lookup, no database",
+    "source_comment_updated": "Store interface specifies original DNI/CURS/MES SQL values and normalized int ANY"
+  },
+  "scope": {
+    "code_writers_modified": false,
+    "mysql_run": false,
+    "full_suite_run": false,
+    "uc107_final_cases_executed": 0,
+    "uc107_final_cases_deferred": 17,
+    "http": false,
+    "mailto": false,
+    "payment": false,
+    "fiscal": false,
+    "ddl": false,
+    "deploy": false,
+    "flags": false,
+    "ci_confirmed_green": false
+  },
+  "limits": "Case-sensitive SQL is a pure model; real WEB collations, legacy writers, concurrency, SMTP and end-to-end deliberately await authorized environment tests. Does not replace already integrated five writer checks."
+}

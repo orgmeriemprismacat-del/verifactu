@@ -1,0 +1,126 @@
+name: UC-116 final consumers pure checks
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/DiscountEvidenceAcceptancePreflight.php'
+      - 'sif/src/Service/DiscountEvidenceGrantAdminService.php'
+      - 'sif/src/Service/DiscountEvidencePurgeService.php'
+      - 'sif/scripts/grant-discount-evidence.php'
+      - 'sif/tests/Support/Uc116LifecycleFakePdo.php'
+      - 'sif/public/api/discount-evidence/acceptance-check.php'
+      - 'sif/public/api/discount-evidence/queue.php'
+      - 'sif/scripts/grant-discount-evidence.php'
+      - 'sif/tests/run-uc116-*'
+      - 'web/inc/Uc116DocumentaryAcceptanceService.php'
+      - 'web/inc/Uc116ReissuedReceiptGate.php'
+      - 'web/js1619773569/uc116-reissued-link.js'
+      - 'web/tests/uc116_reissued_link.test.mjs'
+      - 'sif/src/Service/Uc116ReleaseManifestGuard.php'
+      - 'sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php'
+      - 'sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php'
+      - 'sif/src/Service/RedsysCoursePaymentIntentService.php'
+      - 'sif/src/Service/PrismaStudentCourseCheckoutService.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/scripts/inspect-uc116-checkout-wiring.cjs'
+      - 'sif/src/Service/DiscountEvidenceIntegrityInspector.php'
+      - 'sif/scripts/inspect-discount-evidence.php'
+      - 'sif/scripts/purge-discount-evidence.php'
+      - 'sif/tests/run-uc116-purge-cli-gate-pure.php'
+      - 'sif/tests/run-uc116-integrity-inspection-pure.php'
+      - 'sif/tests/uc116_checkout_wiring_contract.test.cjs'
+      - 'sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php'
+      - 'sif/scripts/inspect-uc116-release-bundle.php'
+      - 'sif/tests/run-uc116-release-manifest-guard-pure.php'
+      - 'sif/tests/run-uc116-checkout-provenance-pure.php'
+      - 'web/inc/Uc116SifDocumentClient.php'
+      - 'web/ajax/uc116-acceptar-oferta.php'
+      - 'web/uc116-acceptar-oferta.php'
+      - 'web/js1619773569/uc116-*'
+      - 'web/tests/uc116_denial_acceptance_fakepdo.php'
+      - 'web/tests/uc116_reissued_receipt_gate_fakepdo.php'
+      - 'intranet/UC116SecretaryAccess.php'
+      - 'intranet/UC116SecretaryResolutionResult.php'
+      - 'intranet/SifInternalDiscountEvidenceQueueClient.php'
+      - 'intranet/ajax/uc116-justificants.php'
+      - 'intranet/uc116-justificants.php'
+      - 'intranet/js/uc116-secretaria.js'
+      - 'intranet/tests/uc116-*'
+  workflow_dispatch:
+jobs:
+  pure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP and JavaScript syntax
+        run: |
+          set -eu
+          for path in \
+            sif/src/Service/DiscountEvidenceAcceptancePreflight.php \
+            sif/src/Service/DiscountEvidenceGrantAdminService.php \
+            sif/src/Service/DiscountEvidencePurgeService.php \
+            sif/src/Service/DiscountEvidenceIntegrityInspector.php \
+            sif/scripts/inspect-discount-evidence.php \
+            sif/scripts/purge-discount-evidence.php \
+            sif/tests/run-uc116-purge-cli-gate-pure.php \
+            sif/tests/run-uc116-integrity-inspection-pure.php \
+            sif/scripts/grant-discount-evidence.php \
+            sif/tests/run-uc116-lifecycle-fakepdo.php \
+            sif/tests/Support/Uc116LifecycleFakePdo.php \
+            sif/public/api/discount-evidence/acceptance-check.php \
+            sif/public/api/discount-evidence/queue.php \
+            sif/scripts/grant-discount-evidence.php \
+            sif/tests/run-uc116-acceptance-preflight-fakepdo.php \
+            sif/tests/run-uc116-secretary-grants-fakepdo.php \
+            web/inc/Uc116DocumentaryAcceptanceService.php \
+            web/inc/Uc116ReissuedReceiptGate.php \
+            web/ajax/uc116-acceptar-oferta.php \
+            web/uc116-acceptar-oferta.php \
+            web/tests/uc116_denial_acceptance_fakepdo.php \
+            web/tests/uc116_reissued_receipt_gate_fakepdo.php \
+            sif/src/Service/Uc116ReleaseManifestGuard.php \
+            sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php \
+            sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php \
+            sif/src/Service/RedsysCoursePaymentIntentService.php \
+            sif/src/Service/PrismaStudentCourseCheckoutService.php \
+            sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php \
+            sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php \
+            sif/scripts/inspect-uc116-release-bundle.php \
+            sif/tests/run-uc116-release-manifest-guard-pure.php \
+            sif/tests/run-uc116-checkout-provenance-pure.php \
+            intranet/UC116SecretaryAccess.php \
+            intranet/UC116SecretaryResolutionResult.php \
+            intranet/SifInternalDiscountEvidenceQueueClient.php \
+            intranet/ajax/uc116-justificants.php \
+            intranet/uc116-justificants.php \
+            intranet/tests/uc116-secretary-access-pure.php \
+            intranet/tests/uc116-queue-client-pure.php \
+            intranet/tests/uc116-secretary-result-pure.php
+          do php -l "$path"; done
+          node --check web/js1619773569/uc116-capability-store.js
+          node --check web/js1619773569/uc116-accept-offer.js
+          node --check web/js1619773569/uc116-reissued-link.js
+          node --check web/js1619773569/uc116-upload.js
+          node --check intranet/js/uc116-secretaria.js
+      - name: No database, network or SMTP tests
+        run: |
+          set -eu
+          php sif/tests/run-uc116-acceptance-preflight-fakepdo.php
+          php sif/tests/run-uc116-secretary-grants-fakepdo.php
+          php sif/tests/run-uc116-lifecycle-fakepdo.php
+          php sif/tests/run-uc116-purge-cli-gate-pure.php
+          php sif/tests/run-uc116-integrity-inspection-pure.php
+          php web/tests/uc116_denial_acceptance_fakepdo.php
+          php web/tests/uc116_reissued_receipt_gate_fakepdo.php
+          php sif/tests/run-uc116-release-manifest-guard-pure.php
+          php sif/tests/run-uc116-checkout-provenance-pure.php
+          php sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php
+          node sif/tests/uc116_checkout_wiring_contract.test.cjs
+          node sif/scripts/inspect-uc116-checkout-wiring.cjs
+          php sif/scripts/inspect-uc116-release-bundle.php
+          node web/tests/uc116_channel_cutover_contract.test.cjs
+          node web/tests/uc116_legacy_upload_v2_wiring.test.cjs
+          node web/scripts/check-uc116-channel-cutover.cjs
+          node web/tests/uc116_reissued_link.test.mjs
+          php intranet/tests/uc116-secretary-access-pure.php
+          php intranet/tests/uc116-queue-client-pure.php
+          php intranet/tests/uc116-secretary-result-pure.php

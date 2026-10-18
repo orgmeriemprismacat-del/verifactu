@@ -183,6 +183,13 @@ final class RedsysCoursePaymentIntentService
         $context = $trustedContext ?? $this->legacySnapshots->loadCourseContextByIdpag($legacyDb, $idpag);
         $inscription = $context['inscription'];
         $this->assertDocumentaryDiscountPayable($inscription);
+        // UC-116: the final price/status alone is not documentary proof.
+        // Always preflight SIF case lineage, including a reclassified 0/1,
+        // before any DS_ORDER, commercial staging or payment-intent write.
+        // A missing or ambiguous origin fails closed for 5-8.
+        (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+            $sifDb, $legacyDb, $inscription
+        );
         // Includes direct internal callers that do not use the PAY named lock.
         // Source-level revocations must not be bypassed by a fresh DS_ORDER.
         (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
@@ -351,6 +358,12 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents);
+            // Repeat UC116 lineage under this owner-held SIF transaction and
+            // enrollment payment lock. The earlier read-only preflight alone
+            // must not authorize a new bank intent after a concurrent change.
+            (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+                $sifDb, $legacyDb, $inscription
+            );
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
@@ -1082,12 +1095,20 @@ final class RedsysCoursePaymentIntentService
 
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw < 1) {
+        // Persisted enrollment IDs and signed PAY IDs must be canonical.
+        // Never fold bool/float/whitespace/zero padding/overflow into an ID.
+        if (is_int($value) && $value > 0) {
+            return $value;
+        }
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
             throw SifException::validation("Invalid {$label}");
         }
-
-        return (int) $raw;
+        $max = (string) PHP_INT_MAX;
+        if (strlen($value) > strlen($max)
+            || (strlen($value) === strlen($max) && strcmp($value, $max) > 0)) {
+            throw SifException::validation("Invalid {$label}: integer overflow");
+        }
+        return (int) $value;
     }
 
     private function cents(mixed $value, string $label): int

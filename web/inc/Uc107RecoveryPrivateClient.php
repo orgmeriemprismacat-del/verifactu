@@ -87,7 +87,11 @@ final class Uc107RecoveryPrivateClient
         try {
             $headers=[];
             foreach ($prepared['headers'] as $key=>$value) $headers[]=$key.': '.$value;
-            curl_setopt_array($handle,[
+            // curl_setopt_array may stop on the first rejected option.
+            // Never send the signed request unless TLS verification, HTTPS-only
+            // protocol, redirect refusal, timeout and bounded response handler
+            // were ALL installed successfully.
+            if (curl_setopt_array($handle,[
                 CURLOPT_POST=>true,
                 CURLOPT_POSTFIELDS=>$prepared['body'],
                 CURLOPT_HTTPHEADER=>$headers,
@@ -102,7 +106,9 @@ final class Uc107RecoveryPrivateClient
                     $response.=$chunk;
                     return strlen($chunk);
                 },
-            ]);
+            ]) !== true) {
+                throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
+            }
             if (curl_exec($handle)===false) {
                 throw new RuntimeException('UC107_RECOVERY_UNAVAILABLE',503);
             }

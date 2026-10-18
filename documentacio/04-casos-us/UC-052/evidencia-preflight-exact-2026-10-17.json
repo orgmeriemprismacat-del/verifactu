@@ -1,0 +1,74 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-17",
+  "scope": "Read-only Redsys callback queue preflight: exact table identity and PAY release gate",
+  "base_main_reviewed": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "baseline": {
+    "path": "sif/scripts/preflight-redsys-callback-queue.php",
+    "blob_sha": "c124cde1ed371d53c4e4e8843ba2b215a46a119a",
+    "defect": "SHOW TABLES LIKE treats underscores in required table names as wildcards"
+  },
+  "candidate": {
+    "path": "sif/scripts/preflight-redsys-callback-queue.php",
+    "blob_sha": "c7e4d2d08db65a3784e5fee5f7003b3834ca0a3a",
+    "test_path": "sif/tests/run-uc052-preflight-exact-tables-no-db.php",
+    "test_blob_sha": "f3411c4f6ea5b022eb02d87663172e99e8a8bd7b",
+    "query": "Prepared SELECT from information_schema.TABLES, DATABASE(), BINARY TABLE_NAME = BINARY ?, TABLE_TYPE BASE TABLE"
+  },
+  "local_tests_executed": {
+    "php": "8.4.24 CLI",
+    "cmd": "php sif/tests/run-uc052-preflight-exact-tables-no-db.php",
+    "source_blob_verified_identical_to_github": true,
+    "test_blob_verified_identical_to_github": true,
+    "cases": 8,
+    "pass": 8,
+    "fail": 0,
+    "php_lint": {
+      "preflight": "PASS",
+      "runner": "PASS"
+    },
+    "cases_covered": [
+      "complete synthetic schema",
+      "missing redsys_payment_intent",
+      "missing redsys_notifications",
+      "missing redsys_callback_queue with wildcard decoy",
+      "missing redsys_signed_callback_evidence",
+      "missing notification_outbox",
+      "sanitized database exception",
+      "production worker guard remains blocked"
+    ],
+    "real_database_connection": false,
+    "bank_or_fiscal_effect": false
+  },
+  "negative_control": {
+    "preflight_blob_sha": "c124cde1ed371d53c4e4e8843ba2b215a46a119a",
+    "cmd": "php sif/tests/run-uc052-preflight-exact-tables-no-db.php /path/to/baseline-preflight.php",
+    "pass": 0,
+    "fail_expected": 8,
+    "legacy_like_wildcard_probe_seen": true,
+    "exact_table_probes_seen": 0,
+    "note": "The baseline also lacks the new additive read_only field; the SQL probe separately demonstrates the LIKE-wildcard defect."
+  },
+  "main_checked": {
+    "worker_cli_blob": "8d05b39845751d936058ed3b21fbce33f5613c08",
+    "worker_cli_corrected_on_main": true,
+    "main_manifest_blob": "ed6511e40884ec3a30455ffbce048158e8d9900f",
+    "declared_redsys_operator_clis": 4
+  },
+  "dependencies_outside_this_pr": [
+    "PR #1043: terminal RELEASE_LOCK failure recovery, unmerged",
+    "PR #968: signed callback REVIEW/quarantine recovery, unmerged",
+    "PR #976: GROUP integration and branch manifest reconciliation, unmerged",
+    "Manual replay of INCIDENT requires explicit decision"
+  ],
+  "not_executed": [
+    "MySQL 8 integration",
+    "Two physical concurrent workers",
+    "Real postcommit crash and retry",
+    "Full PAY release bundle",
+    "Redsys sandbox HTTP",
+    "Deployment/hosting/FTP/DB migrations/flags",
+    "SMTP/PDF/AEAT end-to-end"
+  ],
+  "release_authorized": false
+}

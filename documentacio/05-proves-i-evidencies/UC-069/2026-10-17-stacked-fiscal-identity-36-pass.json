@@ -1,0 +1,135 @@
+{
+  "schema": "prisma.uc069.stacked-fiscal-identity/1",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 1083,
+  "base_pr": 1073,
+  "source_prs": [
+    944,
+    1067,
+    942,
+    945,
+    856
+  ],
+  "integration_branch": "integration/uc069-unify-central-guards-20261017",
+  "scope": "Carry owner UC069/UC087 fiscal NIF+CIF fail-closed tests into stacked UC069 HMAC→consent→audit candidate, without changing any production code or approved fiscal rules.",
+  "exact_sources": {
+    "sif/src/Service/InvoiceBeforePaymentRecipientInput.php": "e0b099062de927610ecf9712731f6d4d2661aa0c",
+    "sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php": "7e04c44781b915cee32fb33edf99d5e2dba02ce7",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/run-uc087-owner-fallback-no-db.php": "0ec09a4f1b759ceafd7c8e1273558f91a41db713",
+    "sif/tests/run-uc087-missing-legacy-cif-no-db.php": "bafc09e6bcdb976615ce1ca6b4e2f2ef00f1644c",
+    "intranet/tests/test-uc087-entity-cif-selector-static.php": "fa8b4c5f00043218eacd45b7a3cd0f2fd93f15bb",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php": "1d84ea01d017b5a8e6dad45bf8e2bb67b3349f56",
+    "sif/scripts/run-uc069-offline.sh": "ec77a40592e2da51c66e122f3576e0b1c6408e5a"
+  },
+  "execution": [
+    {
+      "kind": "real PHP source+exact runner",
+      "version": "8.4.24",
+      "cmd": "php -n sif/tests/run-uc087-owner-fallback-no-db.php",
+      "passes": 28,
+      "fails": 0,
+      "exit": 0,
+      "scope": "NIF ES legacy, Unicode document, country/type provenance, fail closed without optional UC087 guard; no real DB."
+    },
+    {
+      "kind": "real PHP repository + PDO fake",
+      "version": "8.4.24",
+      "cmd": "php sif/tests/run-uc087-missing-legacy-cif-no-db.php",
+      "passes": 8,
+      "fails": 0,
+      "exit": 0,
+      "scope": "real billing party repository loaded via real autoloader with PDO/Statement doubles; no MySQL."
+    },
+    {
+      "kind": "PHP syntax",
+      "files": 6,
+      "result": "PASS",
+      "detail": "Two original runners, two production classes, SifException and autoloader, byte-identical to GitHub blobs"
+    },
+    {
+      "kind": "static route contract",
+      "passes": 6,
+      "fails": 0,
+      "route_sha": "1d84ea01d017b5a8e6dad45bf8e2bb67b3349f56",
+      "detail": "V8 inspection, not PHP runner execution"
+    }
+  ],
+  "negative_control": {
+    "source": "Old #1067 recipient file",
+    "blob": "2bed651071642983cbf3b33d5d26fd29eb814a6e",
+    "expected_failure": true,
+    "observed_exit": 255,
+    "case": "legacy ES NIF too short not rejected"
+  },
+  "test_integration": {
+    "branch": "integration/uc069-unify-central-guards-20261017",
+    "pr": 1083,
+    "changed_production_paths": [],
+    "test_paths": [
+      "sif/tests/run-uc087-owner-fallback-no-db.php",
+      "sif/tests/run-uc087-missing-legacy-cif-no-db.php",
+      "intranet/tests/test-uc087-entity-cif-selector-static.php"
+    ],
+    "script": "sif/scripts/run-uc069-offline.sh",
+    "quick": "adds 2 php lint + 1 entity selector static check",
+    "all": "adds 28-case PHP -n and 8-case PDO PHP (not -n)",
+    "preexisting_guards": "7 hard HTTP 503 gates, HMAC/consent, E1 explicit, central issuer, preflight unchanged"
+  },
+  "registry": {
+    "main_and_944_exact_sha": "3bec19bac4effc3b2b12569475ad79b7a05c624a",
+    "reason": "new main UC112 #1077 implementation status note, owner 944 lacked no exclusive lines; #1083 does not edit registry"
+  },
+  "deferred": {
+    "fiscal": [
+      "IDOtro remains OFF",
+      "type 07, NIF census, non-ES postal/AEAT/PDF not validated",
+      "PACK/GRUP plural recipient consent producer and atomic N invoices/one charge unavailable (#856)"
+    ],
+    "technical": [
+      "main merge not authorized",
+      "full checkout runner #1083 not run",
+      "MySQL8 multiple session race/replay",
+      "HTTP/HMAC/CSRF/TLS real",
+      "Redsys/AEAT/PDF/SMTP and hosting"
+    ]
+  },
+  "no_merge": true,
+  "no_migrations": true,
+  "no_flags": true,
+  "no_real_bank": true,
+  "no_deploy": true,
+  "conclusion": "Tests integrated into latest stacked UC069 draft #1083 and proven locally with byte-identical source files; candidate not complete or live.",
+  "structural_validation_final": {
+    "kind": "V8 source-structure assertions against eight complete GitHub file blobs of #1083",
+    "total": 19,
+    "passed": 19,
+    "failed": 0,
+    "scope": "NIF fallback, original runner hashes, PDO enabled only in --all, selector early 503 and read-only contract, E1 and central consent gate unchanged",
+    "not_php_execution": true
+  },
+  "github_actions_observed": {
+    "commit": "917f27bf539614bb570cd08a27c26e3f837cfb50",
+    "workflow": "UC069 integrated atomic V2 offline",
+    "run_id": 39013841897,
+    "conclusion": "failure",
+    "classification": "CI_BLOCKED_NO_STEPS",
+    "jobs": [
+      {
+        "id": 117341751891,
+        "name": "integrated-offline (8.2)",
+        "runner_id": null,
+        "steps": null
+      },
+      {
+        "id": 117341751917,
+        "name": "integrated-offline (8.4)",
+        "runner_id": null,
+        "steps": null
+      }
+    ],
+    "note": "No step execution; not evidence of PHP failure. Local exact-source 36 tests passed independently."
+  }
+}

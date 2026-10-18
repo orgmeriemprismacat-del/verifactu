@@ -102,6 +102,9 @@ final class RedsysCourseInvoiceService implements RedsysCourseReceiptIssuer
         $amount = $this->amount($notification);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
+        // A legacy explicit discount file must never replace a frozen
+        // UC-020c commercial decision from WEB (both payment channels).
+        TemporalCourseDiscountOverrideGuard::assertAllowed($snapshot, $discountSnapshot);
         if ($discountSnapshot !== null) {
             $snapshot['discount'] = $discountSnapshot;
         }

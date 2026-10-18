@@ -1,0 +1,31 @@
+name: UC107 private recovery cURL options (offline)
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/Uc107RecoveryPrivateClient.php'
+      - 'web/tests/uc107_recovery_curl_setup_offline_test.php'
+      - '.github/workflows/uc107-private-curl-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fake-curl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Syntax of private recovery client and pure fake
+        run: |
+          php -n -l web/inc/Uc107RecoveryPrivateClient.php
+          php -n -l web/tests/uc107_recovery_curl_setup_offline_test.php
+      - name: cURL setup fail-closed (synthetic, no network)
+        run: php -n web/tests/uc107_recovery_curl_setup_offline_test.php

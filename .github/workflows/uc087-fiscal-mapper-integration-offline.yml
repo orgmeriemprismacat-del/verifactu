@@ -1,0 +1,73 @@
+name: UC087 fiscal mapper integration offline
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Aeat/FiscalMapper.php'
+      - 'sif/src/Aeat/FiscalSnapshotFactory.php'
+      - 'sif/src/Aeat/RegistrationSnapshot.php'
+      - 'sif/src/Service/InvoicePayloadValidator.php'
+      - 'sif/src/Service/FiscalTextXmlGuard.php'
+      - 'sif/tests/run-uc087-*.php'
+      - '.github/workflows/uc087-fiscal-mapper-integration-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-offline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+          extensions: mbstring, dom, libxml, xml, xmlwriter
+      - name: Lint exact promotion and test sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          for p in \
+            sif/src/Aeat/FiscalMapper.php \
+            sif/src/Aeat/FiscalSnapshotFactory.php \
+            sif/src/Aeat/RegistrationSnapshot.php \
+            sif/src/Service/InvoicePayloadValidator.php \
+            sif/src/Service/FiscalTextXmlGuard.php \
+            sif/tests/run-uc087-recipient-no-db.php \
+            sif/tests/run-uc087-country-xsd-no-db.php \
+            sif/tests/run-uc087-xml-text-pure.php \
+            sif/tests/run-uc087-nif-control-diagnostic-no-db.php \
+            sif/tests/run-uc087-aeat-mapper-no-db.php \
+            sif/tests/run-uc087-issuance-boundaries-no-db.php \
+            sif/tests/run-uc087-unicode-presence-pure.php; do
+            php -l "$p"
+          done
+      - name: No-DB fiscal identity and Unicode contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -n sif/tests/run-uc087-recipient-no-db.php
+          php -n sif/tests/run-uc087-country-xsd-no-db.php
+          php -n sif/tests/run-uc087-xml-text-pure.php
+          php -n sif/tests/run-uc087-nif-control-diagnostic-no-db.php
+          php -n sif/tests/run-uc087-unicode-presence-pure.php
+      - name: Fiscal mapper and pre-registration boundaries without DB
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc087-aeat-mapper-no-db.php
+          php sif/tests/run-uc087-issuance-boundaries-no-db.php
+      - name: Existing central AEAT mapper unit regressions
+        shell: bash
+        run: |
+          php -r 'require "sif/tests/bootstrap.php"; $test = new Prisma\Sif\Tests\Unit\AeatCentralFiscalMapperTest(); $passes = 0; foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) { if (str_starts_with($method->getName(), "test")) { $method->invoke($test); ++$passes; } } if ($passes === 0) { throw new RuntimeException("No AEAT mapper tests executed"); } echo "Central mapper: {$passes} PASS\n";'
+
+# No DB credentials, fiscal flags, HTTP, Redsys or AEAT transport are used here.
+# CI jobs without executed steps must be classified as infrastructure NO EXECUTAT, not PHP FAIL.

@@ -1,5 +1,8 @@
 # DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01 · Regla existent de matrícula duplicada
 
+> **REVALIDACIÓ TÈCNICA POSTMERGE 17/10/2026, SENSE NOVA DECISIÓ:** **SUPERADA PER #1008** (merge `1253b53091fbee6b62f107f80cffe83199d0d39b`) la fotografia històrica d'aquest document que diu que els escriptors encara no invoquen el mutex. Els escriptors CURS/USOC/TALLER/PACK/GRUP són a `main`; els reforços del rebut, ID_INSC, IDPAG i ACK batch ja s'han integrat per [#1056](https://github.com/orgmeriemprismacat-del/verifactu/pull/1056), merge `703b89f3e9ff881301d9ca200a4fca9b5d018b78`. Es manté intacte el **predicat ratificat DNI/CURS/ANY/MES amb `INSC CURS IN ('0','1')`**, sense deduplicar per IDPAG/correu ni equiparar V2 a un pagament. Les migracions i proves d'entorn/finals continuen pendents. Les altes d'altres UCs, com canvi de curs i REGAL/AMICS, mantenen els seus fronts.
+
+
 **Estat de la decisió:** ACORDADA / RATIFICACIÓ DE COMPORTAMENT HISTÒRIC (16/10/2026).  
 **Origen:** consulta ja implementada al codi original de la WEB i confirmació expressa de la responsable del projecte (16/10/2026): el mateix document, curs, any i edició, amb matrícula vigent, és un duplicat. Aquesta decisió **no introdueix una política nova** ni requereix tornar-la a aprovar.  
 **Aplicació a `main` (revalidació posterior):** el document, el precheck revisat, el classificador i el mutex han estat **integrats a `main` per la PR #937**, merge `3f0a7c7daca4612bd8aa94e808e7a4540bd28287` (16/10/2026). **El mutex encara NO està connectat** als escriptors de `enviarInscripcio.php` i `enviarInscripcioAfiliat.php`; per tant, la unicitat transaccional no està implementada ni desplegada.
