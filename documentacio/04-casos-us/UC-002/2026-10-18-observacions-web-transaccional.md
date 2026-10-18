@@ -85,3 +85,13 @@ Retorna els estats explícits `HOLD_POLICY`, `CANCELLED`, `REVIEW_STALE_NOTES` i
 **Límits:** l'inspector encara no és una CLI d'operació ni un worker SMTP: és una peça de servei/contracte executable només en proves o per un consumidor futur. No existeix decisió aprovada del destinatari ni permisos/credencials MySQL8 acreditats. `uc002ObservacionsPagament.php` manté el **503 incondicional** i els GET antics el **410**. La primera F1 manual continua propietat de #929, sense atestació bancària independent aprovada ni emissor fiscal atòmic MANUAL.
 
 **Estat del tram:** codi de coherència IMPLEMENTAT EN BRANCA, inspector PROVAT amb doble PDO, writer de 25 casos PENDENT D'EXECUCIÓ, integració/hosting/Mysql/SMTP **NO-GO**. Cap merge, DDL, desplegament, flags o enviaments.
+
+## Continuació — `INSPECT_HOLD` d'observacions, no un enviament
+
+L'endpoint existent `intranet/ajax/alumnes/uc002ObservacionsPagament.php` (blob `516a3e24bedc707a0c9275b462446beac08f4020`) consumeix ara l'inspector de només lectura mitjançant l'acció tipificada `INSPECT_HOLD`. El contracte posterior al 503 exigeix sessió amb dret d'edició UC-002, same-origin, CSRF, `POST application/json` amb les claus exactes `action`, `command_id`, `id_insc`, UUIDv4 i matrícula positiva. Comprova que la matrícula declarada coincideix amb la que l'inspector ha rellegit sota lock.
+
+La resposta no retorna cap nota en clar ni email i **sempre `delivery_allowed=false`**. Un `HOLD_POLICY` és una petició de notificació retinguda per decisió pendent, no un enviament en curs. `REVIEW_STALE_NOTES` i `REVIEW_DUPLICATE_HOLD` són estats de diagnòstic, tampoc permeten enviar.
+
+**503 preservat i executable:** `intranet/tests/uc002-legacy-note-http-disabled-offline.php` (blob `2674b915334d1ca91eb193fa2244d003630f74ce`), amb el blob de l'endpoint `516a3e24...` verificat per `git hash-object`. PHP 8.4: tots dos `php -l` PASS i **5/5 PASS** en GET, POST, PUT, HEAD i DELETE; cada resposta té `mutation_performed=false`, `notification_queued=false` i `mail_sent=false`. [Evidència exacta del gate](../../05-proves-i-evidencies/UC-002/2026-10-18-notes-inspect-http-boundary-php84.log).
+
+**Límit:** l'acció `INSPECT_HOLD` continua inabastable per HTTP perquè hi ha 503 incondicional abans del `require_once`. Les comprovacions d'ACL/CSRF i lector de MySQL reals continuen NO EXECUTADES. No s'ha implementat destinatari autoritzat, cap transferència bancària o emissió de F1 manual. Cap merge, DDL, mail, flag o deploy.
