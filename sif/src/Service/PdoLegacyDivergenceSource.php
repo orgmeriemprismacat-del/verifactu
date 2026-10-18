@@ -23,6 +23,9 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
         $this->engines($this->sif, ['factura', 'fact_rels', 'payment_transaction',
             'payment_allocation', 'factura_rectificacio', 'enrollment_fund_movement']);
         $this->engines($this->web, ['inscripcions', 'fact_rels']);
+        // Only treat OBSERVACIONS as the live summary before any part of
+        // UC-047's versioned schema is installed. Partial migrations fail closed.
+        $versionedSummary = $this->versionedSummaryAvailable();
         foreach ([$this->sif, $this->web] as $db) {
             if ($db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false) {
                 throw SifException::unavailable('UC-053 could not select read isolation');
@@ -83,6 +86,62 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
                  ESTAT_AEAT, TOTAL FROM factura WHERE UUID_FACTURA IN (' . $this->marks($uuids) . ') ORDER BY UUID_FACTURA', $uuids);
             $snapshot = ['inventory_mode' => 'FULL', 'detail_version' => 1, 'scope_complete' => true, 'requested_scope' => $scope,
                 'sif_invoices' => [], 'sif_relations' => [], 'legacy_inscriptions' => [], 'web_relations' => []];
+            if ($versionedSummary) {
+                $snapshot['summary_contract'] = 'UC047_VERSIONED_V1';
+                $snapshot['web_summary_states'] = [];
+                $snapshot['web_summary_history_latest'] = [];
+                $snapshot['sif_summary_revisions'] = [];
+                $snapshot['sif_summary_projections'] = [];
+                $states = $ids === [] ? [] : $this->rows($this->web,
+                    "SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, VERSION_NO, NUM_VISIBLE,
+                        ESTAT_COBRAMENT, SNAPSHOT_HASH, PROJECTION_KEY
+                     FROM sif_legacy_summary_state WHERE SOURCE_TYPE='INSCRIPCIO'
+                         AND SOURCE_ID IN (" . $this->marks($ids) . ")
+                     ORDER BY SOURCE_ID, UUID_FACTURA LIMIT 5001", $ids);
+                $history = $ids === [] ? [] : $this->rows($this->web,
+                    "SELECT h.UUID_FACTURA, h.SOURCE_TYPE, h.SOURCE_ID, h.VERSION_NO,
+                            h.NUM_VISIBLE, h.ESTAT_COBRAMENT, h.SNAPSHOT_HASH, h.PROJECTION_KEY
+                     FROM sif_legacy_summary_history h
+                     JOIN (SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID,
+                                  MAX(VERSION_NO) AS LAST_VERSION
+                           FROM sif_legacy_summary_history
+                           WHERE SOURCE_TYPE='INSCRIPCIO'
+                             AND SOURCE_ID IN (" . $this->marks($ids) . ")
+                           GROUP BY UUID_FACTURA, SOURCE_TYPE, SOURCE_ID) last_revision
+                       ON last_revision.UUID_FACTURA=h.UUID_FACTURA
+                      AND last_revision.SOURCE_TYPE=h.SOURCE_TYPE
+                      AND last_revision.SOURCE_ID=h.SOURCE_ID
+                      AND last_revision.LAST_VERSION=h.VERSION_NO
+                     ORDER BY h.SOURCE_ID,h.UUID_FACTURA LIMIT 5001", $ids);
+                $revisions = $uuids === [] ? [] : $this->rows($this->sif,
+                    'SELECT UUID_FACTURA, VERSION_NO, SNAPSHOT_HASH
+                     FROM sif_legacy_summary_revision WHERE UUID_FACTURA IN ('
+                     . $this->marks($uuids) . ') ORDER BY UUID_FACTURA LIMIT 5001', $uuids);
+                $projectionKeys = [];
+                foreach ($states as $row) {
+                    $key = $row['PROJECTION_KEY'] ?? null;
+                    if (!is_string($key) || preg_match('/^[a-f0-9]{64}$/D', $key) !== 1) {
+                        throw SifException::conflict('UC-053 versioned summary projection identity invalid');
+                    }
+                    $projectionKeys[$key] = true;
+                }
+                $projectionRows = $projectionKeys === [] ? [] : $this->rows($this->sif,
+                    'SELECT PROJECTION_KEY, UUID_FACTURA, STATUS FROM sif_legacy_summary_projection
+                     WHERE PROJECTION_KEY IN (' . $this->marks(array_keys($projectionKeys))
+                     . ') ORDER BY PROJECTION_KEY LIMIT 5001', array_keys($projectionKeys));
+                foreach ($states as $row) $snapshot['web_summary_states'][] = $this->summaryRow($row);
+                foreach ($history as $row) $snapshot['web_summary_history_latest'][] = $this->summaryRow($row);
+                foreach ($revisions as $row) $snapshot['sif_summary_revisions'][] = [
+                    'uuid_factura' => strtolower((string) $row['UUID_FACTURA']),
+                    'version_no' => $row['VERSION_NO'],
+                    'snapshot_hash' => $row['SNAPSHOT_HASH'],
+                ];
+                foreach ($projectionRows as $row) $snapshot['sif_summary_projections'][] = [
+                    'projection_key' => $row['PROJECTION_KEY'],
+                    'uuid_factura' => strtolower((string) $row['UUID_FACTURA']),
+                    'status' => $row['STATUS'],
+                ];
+            }
             foreach ($relations as $r) {
                 $snapshot['sif_relations'][] = ['uuid_factura' => strtolower((string) $r['UUID_FACTURA']),
                     'source_type' => $r['SOURCE_TYPE'], 'source_id' => $r['SOURCE_ID'],
@@ -90,11 +149,16 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
                     'factura_relacionada' => $r['FACTURA_RELACIONADA'], 'idpag' => $r['IDPAG'], 'ds_order' => $r['DS_ORDER']];
             }
             foreach ($legacy as $r) {
-                if (strlen((string) $r['OBSERVACIONS']) > 100000) throw SifException::conflict('UC-053 summary exceeds safe bound');
-                preg_match_all('/(?:^|\n)SIF[ \t]+(\S+)[ \t]+(\S+)[ \t]+([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?=\s|$)/i',
-                    (string) $r['OBSERVACIONS'], $matches, PREG_SET_ORDER);
-                $markers = array_map(static fn(array $m): array => ['num_visible' => $m[1],
-                    'estat_cobrament' => $m[2], 'uuid_factura' => strtolower($m[3])], $matches);
+                // Once the versioned summary is installed, legacy notes
+                // remain historical and are never used to assert live state.
+                $markers = [];
+                if (!$versionedSummary) {
+                    if (strlen((string) $r['OBSERVACIONS']) > 100000) throw SifException::conflict('UC-053 summary exceeds safe bound');
+                    preg_match_all('/(?:^|\n)SIF[ \t]+(\S+)[ \t]+(\S+)[ \t]+([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})(?=\s|$)/i',
+                        (string) $r['OBSERVACIONS'], $matches, PREG_SET_ORDER);
+                    $markers = array_map(static fn(array $m): array => ['num_visible' => $m[1],
+                        'estat_cobrament' => $m[2], 'uuid_factura' => strtolower($m[3])], $matches);
+                }
                 // Discard free-text notes and all personal/account fields.
                 $snapshot['legacy_inscriptions'][] = ['id' => $r['ID'], 'idpag' => $r['IDPAG'],
                     'factura_relacionada' => $r['FACTURA_RELACIONADA'],
@@ -157,6 +221,49 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
             foreach ([$this->web, $this->sif] as $db) if ($db->inTransaction()) $db->rollBack();
             throw $error;
         }
+    }
+
+    /** Both WEB projection tables and both SIF cursor/journal tables are one contract. */
+    private function versionedSummaryAvailable(): bool
+    {
+        $sifTables = ['sif_legacy_summary_revision', 'sif_legacy_summary_projection'];
+        $webTables = ['sif_legacy_summary_state', 'sif_legacy_summary_history'];
+        $sifRows = $this->rows($this->sif,
+            'SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+             AND TABLE_NAME IN (?, ?)', $sifTables);
+        $webRows = $this->rows($this->web,
+            'SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+             AND TABLE_NAME IN (?, ?)', $webTables);
+        if ($sifRows === [] && $webRows === []) return false;
+        foreach ([[$sifRows, $sifTables], [$webRows, $webTables]] as [$rows, $expected]) {
+            $found = [];
+            foreach ($rows as $row) {
+                $name = (string) ($row['TABLE_NAME'] ?? '');
+                if (!in_array($name, $expected, true) || isset($found[$name])
+                    || strtoupper((string) ($row['ENGINE'] ?? '')) !== 'INNODB') {
+                    throw SifException::conflict('UC-053 versioned summary schema is inconsistent');
+                }
+                $found[$name] = true;
+            }
+            if (count($found) !== count($expected)) {
+                throw SifException::conflict('UC-053 versioned summary cutover is incomplete');
+            }
+        }
+        return true;
+    }
+
+    private function summaryRow(array $row): array
+    {
+        return [
+            'uuid_factura' => strtolower((string) $row['UUID_FACTURA']),
+            'source_type' => $row['SOURCE_TYPE'],
+            'source_id' => $row['SOURCE_ID'],
+            'version_no' => $row['VERSION_NO'],
+            'num_visible' => $row['NUM_VISIBLE'],
+            'estat_cobrament' => $row['ESTAT_COBRAMENT'],
+            'snapshot_hash' => $row['SNAPSHOT_HASH'],
+            'projection_key' => $row['PROJECTION_KEY'],
+        ];
     }
 
     private function marks(array $values): string { return implode(',', array_fill(0, count($values), '?')); }
