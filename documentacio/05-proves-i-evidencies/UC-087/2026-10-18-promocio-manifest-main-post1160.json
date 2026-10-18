@@ -1,0 +1,68 @@
+{
+  "scope": "UC-087/UC-128 manifest WEB/PAY: selective promotion from owner #976 after code #1160 already merged",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_base": "f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc",
+  "source_owner_pr": 976,
+  "source_owner_head": "dccf72a22f47656f342384758ddada3a14ac3b3a",
+  "source_code_pr": 1160,
+  "source_code_merge_sha": "f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc",
+  "branch": "integration/uc087-webpay-manifest-main-from-976-20261018",
+  "exact_promoted_git_blobs": {
+    "sif/config/pay-domain-deployment.json": "cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7",
+    "sif/config/pay-web-dependencies.json": "5608278ddc9cc0b39d67be86f887cbb6cb1227d6",
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs": "eb8590352ca7224da880b01dbbb84968880a758a",
+    "sif/tests/run-pay-main-manifest-parity-no-db.cjs": "946108d236552a13fc6d798a761ee218e1963ca6"
+  },
+  "webhook_delivery": "none; no deploy or bank calls",
+  "web_source_blobs_after_pr1160": {
+    "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "web/inc/uc087/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "structural_verification": {
+    "checks": 20,
+    "passed": 20,
+    "failed": 0,
+    "method": "Read GitHub candidate files/manifest actual bytes and compare exact Git blobs, keys, arrays, duplicates, and workflow commands; not application execution",
+    "validations": [
+      "required four files in private WEB/PAY runtime",
+      "required four absent in webFiles to avoid a duplicated release destination",
+      "required four in PAY dependency inventory",
+      "no shared webFiles/webRuntimeFiles destinations",
+      "no duplicates in each manifest array or dependency inventory",
+      "inc/PrismaPayUrls.php preserved via webFiles, removed only from redundant webRuntimeFiles",
+      "sifFiles 963, webFiles 124, webRuntimeFiles 676, PAY dependencies 76",
+      "both manifests and both runners byte-identical to owner #976",
+      "read-only workflow runs strict WEB source-closure check and main SIF parity",
+      "no deployment step in workflow"
+    ],
+    "manifest_delta": "Add four private runtime paths and inventory paths; remove one duplicate inc/PrismaPayUrls.php placement; preserve 963 SIF and 124 webFiles as-is"
+  },
+  "native_tests": {
+    "previous_owner_evidence": "8/8 synthetic Node tests passed on same Git blob eb859035... in the #976 owner front, not rerun as the composed complete checkout in this turn",
+    "composed_checkout_Node_self_test": "NOT_EXECUTED",
+    "composed_checkout_source_closure": "NOT_EXECUTED",
+    "composed_checkout_parity": "NOT_EXECUTED",
+    "full_release_builder": "NOT_EXECUTED",
+    "full_SIF_PHP_and_e2e": "NOT_EXECUTED",
+    "mysql_redsys_aeat_pdf_smtp_dev_pre_prod": "NOT_EXECUTED — intentionally deferred"
+  },
+  "invariants": {
+    "release_ready": false,
+    "production_authorized": false,
+    "IDOtro": "OFF by default; no international fiscal approval",
+    "UC069_HTTP_503": "unchanged by this PR",
+    "package_built": false,
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "db_migrations": false,
+    "flags_activated": false,
+    "pack": "#1006 separate; not promoted",
+    "pdf": "#928 separate; not promoted",
+    "rectifications": "#880 separate; not promoted",
+    "broader_owner_976": "remains open/draft; no merge of its unrelated GRUP changes"
+  }
+}
