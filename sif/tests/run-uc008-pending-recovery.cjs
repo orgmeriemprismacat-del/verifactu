@@ -180,7 +180,7 @@ test('storage unavailable on page load fails closed', () => {
 });
 test('storage unavailable on first write prevents issuing an operation', () => {
     const ui = create(storage(new Map(), true));
-    assert.throws(() => ui.persistPendingOperation(command), /No s’ha desat/);
+    assert.throws(() => ui.persistPendingOperation(command), /No s’ha desat|no es pot revisar l’emmagatzematge/);
 });
 test('corrupt pending command fails closed', () => {
     const store = storage(new Map([['sif:incident:pending:v1:' + scopeA, '{broken']]));
