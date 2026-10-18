@@ -60,6 +60,14 @@ final class CourseInstallmentFamilyWebProjection
                 throw SifException::conflict('UC023 SIF post-lock read snapshot unavailable');
             }
             $snapshot = $this->family($sif, $inscriptionId, $resolvedIdpag);
+            // WEB.A_PAGAR is a projection, not authority for the immutable
+            // course price. Reconcile it with the SIF commercial staging in
+            // this same post-lock snapshot before writing any WEB balance.
+            (new CourseInstallmentFrozenContractGuard())->assertMatches(
+                $inscriptionId, $resolvedIdpag, $contract,
+                $this->commercialOperations($sif, $inscriptionId),
+                $snapshot['invoices']
+            );
             $plan = (new CourseInstallmentFamilyProjectionPlan())->calculate(
                 $inscriptionId, $resolvedIdpag, $contract,
                 $snapshot['invoices'], $snapshot['allocations'], $snapshot['funds']
@@ -112,6 +120,21 @@ final class CourseInstallmentFamilyWebProjection
                 throw SifException::conflict('UC023 projection mutex release failed; inspect durable WEB state');
             }
         }
+    }
+
+    private function commercialOperations(PDO $sif, int $insc): array
+    {
+        $rows = $this->all($sif, "SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID,
+                CURRENCY, NET_AMOUNT, PRICE_SNAPSHOT_JSON
+            FROM commercial_operation
+            WHERE (SOURCE_TYPE = 'CURS' AND SOURCE_ID = ?)
+               OR (SOURCE_TYPE = 'CURS_PAYMENT' AND SOURCE_ID LIKE ?)
+            ORDER BY UUID_OPERATION LIMIT 202",
+            [(string) $insc, 'ID_INSC:' . $insc . '|IDPAG:%']);
+        if (count($rows) > 200) {
+            throw SifException::conflict('UC023 commercial source history exceeds safe bound');
+        }
+        return $rows;
     }
 
     private function family(PDO $sif, int $insc, int $idpag): array
