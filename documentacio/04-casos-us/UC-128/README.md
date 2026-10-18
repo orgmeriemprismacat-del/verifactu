@@ -1,12 +1,12 @@
 # UC-128 · Dades fiscals mínimes i verificació postal diferenciada
 
-> **ESTAT POSTMERGE (18/10/2026):** els confirmadors fiscals WEB/PAY de **CURS, GRUP i REGAL** i la revalidació SIF són **A MAIN per #1160**, merge `f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc`; la frase històrica «candidata, no main» queda **SUPERADA PER #1160**. #1146 ja havia integrat el nucli fiscal SIF i #1125 UC069, amb 7 rutes HTTP 503. El manifest de dependències de WEB/PAY de #976 es promou en candidata acotada; PACK segueix sota #1006. **IDOtro OFF · UC-128/087 NO-GO d'activació, proves natives i d'entorn ajornades.**
+> **ESTAT POSTMERGE (18/10/2026):** els confirmadors fiscals WEB/PAY de **CURS, GRUP i REGAL** i la revalidació SIF són **A MAIN per #1160**, merge `f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc`; la frase històrica «candidata, no main» queda **SUPERADA PER #1160**. #1146 ja havia integrat el nucli fiscal SIF i #1125 UC069, amb 7 rutes HTTP 503. El manifest de dependències WEB/PAY ja és **main per #1166** (merge `59ca8400f481ed4ab81b63da7b35fc209583ff14`), promoció selectiva de #976 sense fusionar GRUP; PACK segueix sota #1006. **IDOtro OFF · UC-128/087 NO-GO d'activació, proves natives i d'entorn ajornades.**
 
 ## Font funcional i tècnica
 
 - [Decisió mínima expressament aprovada](../../../00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md) — les dades fiscals reals es confirmen abans del snapshot; no acoblar tot el desenvolupament a geonormalització postal avançada. IDOtro, CP estranger, NIF censal i tipus 07 no aprovats.
 - [01 · Integració WEB/PAY → SIF de CURS/GRUP/REGAL](01-integracio-captura-web-pay-sif-2026-10-18.md) — **dossier d'integració històric de #1160, ara fusionada**, amb SHAs, entrada→SIF, errors 409/422, dependències i proves.
-- [UC-087, nucli i confirmadors ara a main; manifest en promoció](../UC-087/README.md).
+- [UC-087, nucli, confirmadors i manifest ja a main](../UC-087/README.md).
 - [18 · Manifest WEB/PAY recuperat selectivament de #976](../UC-087/18-promocio-manifest-webpay-post-1160-2026-10-18.md) — no és desplegament ni certificat de paquet.
 - [Font propietària #945](https://github.com/orgmeriemprismacat-del/verifactu/pull/945): conservar les fitxes històriques 01–21 i evidències de cada HEAD dins la seva PR. Aquest dossier **no** les promociona en bloc ni confon la seva anterior fotografia «#1067/#942 encara en branca» amb l'estat de main.
 - [Verificacions postpujada del recorregut fiscal](https://github.com/orgmeriemprismacat-del/verifactu/issues/1150): proves reals expressament ajornades; no importar resultats de proves parcials d'altres commits.
@@ -15,7 +15,7 @@
 
 | Tram | Estat |
 | --- | --- |
-| WEB/PAY confirmadors CURS/GRUP/REGAL, document/país, província ES, control CSRF tipat, Unicode, pagador separat i retorn d'error editable | **Integrat a main per #1160**; paquet encara NO-GO fins a manifest/validació |
+| WEB/PAY confirmadors CURS/GRUP/REGAL, document/país, província ES, control CSRF tipat, Unicode, pagador separat i retorn d'error editable | **Integrat a main per #1160**; manifest **main per #1166**, paquet real encara NO VERIFICAT |
 | Confirmació PACK i protecció estricta de la sessió | **DEPENDÈNCIA #1006**, no promocionada en aquest lot |
 | Contracte signat SIF `CourseBillingConfirmationPolicy` | **Integrat a main per #1160**; revalida el receptor i el pagador |
 | Emissió i registre fiscal central UC087 | **Main** via #1146; IDOtro OFF |
@@ -23,4 +23,4 @@
 | Dades reals/host/AEAT/Redsys/PDF/SMTP | **NO EXECUTAT / AJORNAT** |
 | Geonormalització avançada, elegibilitat internacional i multireceptor | **PENDENT DECISIÓ / VALIDACIÓ FISCAL** |
 
-**#1160 ja fusionada a main, sense desplegament, FTP, migració, canvi de dades o activació de flags.** La correcció del manifest continua candidata i les verificacions completes queden ajornades.
+**#1160 ja fusionada a main, sense desplegament, FTP, migració, canvi de dades o activació de flags.** La correcció del manifest ja és a **main per #1166**; la construcció del paquet, les proves completes i el hosting continuen **NO EXECUTATS / AJORNATS**.
