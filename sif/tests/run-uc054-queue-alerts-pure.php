@@ -46,9 +46,15 @@ $cases = [
     ['name' => 'dead_letter_head_default_threshold', 'metrics' => array_replace($healthy, [
         'head' => $deadHead,
     ]), 'dead' => 1, 'due' => 100, 'expected' => ['DEAD_LETTER_THRESHOLD']],
-    ['name' => 'dead_letter_custom_threshold_unchanged', 'metrics' => array_replace($healthy, [
+    ['name' => 'dead_letter_head_blocks_even_below_threshold', 'metrics' => array_replace($healthy, [
         'head' => $deadHead,
-    ]), 'dead' => 3, 'due' => 100, 'expected' => []],
+    ]), 'dead' => 3, 'due' => 100, 'expected' => ['AEAT_DEAD_LETTER_HEAD_BLOCKED']],
+    ['name' => 'dead_letter_head_and_count_below_threshold', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 2], 'head' => $deadHead,
+    ]), 'dead' => 3, 'due' => 100, 'expected' => ['AEAT_DEAD_LETTER_HEAD_BLOCKED']],
+    ['name' => 'dead_letter_head_at_threshold_uses_existing_alert', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 3], 'head' => $deadHead,
+    ]), 'dead' => 3, 'due' => 100, 'expected' => ['DEAD_LETTER_THRESHOLD']],
     ['name' => 'processing_head_without_stale_lock', 'metrics' => array_replace($healthy, [
         'head' => $processingHead,
     ]), 'dead' => 1, 'due' => 100, 'expected' => []],
