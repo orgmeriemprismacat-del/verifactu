@@ -77,6 +77,7 @@ final class PackMultiRecipientAtomicResultGuardTest
                 'id_insc' => $attribution['id_insc'],
                 'uuid_line' => $attribution['uuid_line'],
                 'uuid_factura' => $uuid, 'amount' => $attribution['amount'],
+                'uuid_payment' => self::UUID_PAYMENT,
                 'movement_type' => 'EXTERNAL_ALLOCATION',
                 'verified_source' => 'SIF_IMMUTABLE_ORIGIN',
             ];
@@ -153,6 +154,16 @@ final class PackMultiRecipientAtomicResultGuardTest
         $badPayment['uuid_payment'] = 'not-an-immutable-uuid';
         Assert::throws(SifException::class, fn () =>
             PackMultiRecipientAtomicResultGuard::assertMatches($plan, $new, $badPayment, $lots), 422);
+
+        $foreignLot = $lots;
+        $foreignLot[1]['uuid_payment'] = '77777777-7777-4777-8777-777777777777';
+        Assert::throws(SifException::class, fn () =>
+            PackMultiRecipientAtomicResultGuard::assertMatches($plan, $new, $payment, $foreignLot), 409);
+
+        $missingLot = $lots;
+        unset($missingLot[1]['uuid_payment']);
+        Assert::throws(SifException::class, fn () =>
+            PackMultiRecipientAtomicResultGuard::assertMatches($plan, $new, $payment, $missingLot), 422);
 
         $lowercased = $payment;
         $lowercased['uuid_payment'] = strtoupper(self::UUID_PAYMENT);
