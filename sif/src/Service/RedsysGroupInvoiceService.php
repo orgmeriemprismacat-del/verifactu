@@ -232,6 +232,10 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 $paymentService, $paymentPayload, $uuidFactura,
                 $dsOrder, $basePayload, $amount
             ): array {
+                (new GroupSchoolPayerTakeoverGuard())
+                    ->assertOriginalGroupReceiptReplayOnly(
+                        $db, (int) ($paymentPayload['idpag'] ?? 0), $dsOrder
+                    );
                 $receipt = $db->prepare(
                     'SELECT UUID_PAYMENT FROM payment_transaction
                      WHERE DS_ORDER = ? ORDER BY UUID_PAYMENT FOR UPDATE'
@@ -359,10 +363,13 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         array $snapshot,
         array $payload
     ): array {
-        $idpag = (int) ($snapshot['payment']['idpag'] ?? $snapshot['payment']['IDPAG'] ?? 0);
-        if ($idpag <= 0) {
-            throw SifException::validation('Group commercial staging requires IDPAG');
+        $payment = $snapshot['payment'] ?? null;
+        if (!is_array($payment)) {
+            throw SifException::validation('Group commercial staging requires payment snapshot');
         }
+        $idpag = $this->positiveGroupIdpag(
+            $payment['idpag'] ?? $payment['IDPAG'] ?? null
+        );
 
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {
@@ -406,22 +413,28 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     private function idpag(array $notification): int
     {
-        if (!array_key_exists('IDPAG', $notification) || $notification['IDPAG'] === null || $notification['IDPAG'] === '') {
-            throw SifException::validation('Validated Redsys group notification requires IDPAG');
-        }
+        return $this->positiveGroupIdpag($notification['IDPAG'] ?? null);
+    }
 
-        $idpag = (int) $notification['IDPAG'];
-        if ($idpag <= 0) {
-            throw SifException::validation('Invalid Redsys group IDPAG');
+    private function positiveGroupIdpag(mixed $value): int
+    {
+        // A frozen group reference cannot be changed by integer coercion,
+        // including a float, bool, exponent, leading-zero alias or overflow.
+        // MySQL INT columns are returned as integers or exact decimal strings.
+        if (is_int($value)) {
+            if ($value > 0) return $value;
+        } elseif (is_string($value)
+            && preg_match('/^[1-9][0-9]*$/D', $value) === 1
+            && (string) (int) $value === $value) {
+            return (int) $value;
         }
-
-        return $idpag;
+        throw SifException::validation('Invalid Redsys group IDPAG');
     }
 
     private function amount(array $notification): string
     {
-        // DEC-SIF-2026-10-12: never silently round or coerce a signed
-        // receipt amount. DECIMAL from redsys_notifications is a string.
+        // DEC-SIF-2026-10-12: never round or coerce a signed receipt amount.
+        // The DECIMAL field read from redsys_notifications is a string.
         $value = $notification['IMPORT'] ?? null;
         if (!is_string($value)
             || preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $value) !== 1) {
