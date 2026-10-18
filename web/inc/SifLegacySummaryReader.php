@@ -29,7 +29,27 @@ final class SifLegacySummaryReader
         } catch (\Throwable) {
             throw new RuntimeException('SIF_SUMMARY_UNAVAILABLE', 503);
         }
-        if ($count === 0) return null; // No projection: historical path only.
+        if ($count === 0) {
+            // No current state is not proof that this source was never projected.
+            // If immutable history survives a lost state row, the old FACT_REL
+            // must not be allowed to resurrect a stale paid state. This read
+            // remains on the same WEB connection; it does not write or call SIF.
+            try {
+                $history = $connection->prepare('SELECT 1 FROM sif_legacy_summary_history
+                    WHERE SOURCE_TYPE = ? AND SOURCE_ID = ? LIMIT 1');
+                if ($history === false || $history->bind_param('si', $type, $id) === false
+                    || $history->execute() === false || $history->store_result() === false) {
+                    throw new RuntimeException('SIF_SUMMARY_UNAVAILABLE', 503);
+                }
+                $hasHistory = $history->num_rows > 0;
+            } catch (\Throwable) {
+                throw new RuntimeException('SIF_SUMMARY_UNAVAILABLE', 503);
+            }
+            if ($hasHistory) {
+                throw new RuntimeException('SIF_SUMMARY_STATE_MISSING', 409);
+            }
+            return null; // Only truly untracked sources may use the historical path.
+        }
         if ($count !== 1) throw new RuntimeException('SIF_SUMMARY_INVOICE_AMBIGUOUS', 409);
         if (!$readOk) throw new RuntimeException('SIF_SUMMARY_UNAVAILABLE', 503);
         // Corrupt UTF-8 in the recorded number/state also fails closed without
