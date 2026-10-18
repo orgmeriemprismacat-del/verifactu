@@ -1,11 +1,12 @@
 # UC-078 · PDF fiscal amb QR, custòdia privada i recuperació
 
-> **ESTAT 18/10/2026:** el **PDF/QR i custòdia** de [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928) tenen la implementació pròpia preparada en `integration/uc087-uc078-pdf-custody-main-20261018`. És **branca, NO main**, i les proves completes/entorn són **NO EXECUTADES / AJORNADES**. El PDF fiscal existent de main no és prova de PDF final verificat, descàrrega autoritzada, factura XML independent, ni un GO d'activació.
+> **ESTAT CANÒNIC 18/10/2026:** el **PDF amb QR i la custòdia del destinatari SÓN A MAIN per [#1170](https://github.com/orgmeriemprismacat-del/verifactu/pull/1170)**, merge `de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b`. La fotografia antiga «només branca #928» queda **SUPERADA PER #1170** quant al codi integrat, **NO** quant a proves/hosting. La lectura segura de bytes, metadades i descàrrega signada dels propietaris #876/#921/#923 està ara **PROMOGUDA EN LA CANDIDATA** `integration/uc087-uc078-document-download-secure-20261018` (pendent de merge). [Dossier 13 i 27 controls estàtics](13-integracio-segura-lectura-metadata-download-2026-10-18.md). **Proves completes/entorns NO EXECUTATS / AJORNATS.** Ni XML del destinatari ni PNG QR independent aprovats; IDOtro OFF i UC078/087 NO-GO d'operació/activació.
 
 ## Contracte aprovat i arquitectura
 
 - [DEC-UC078-FORMATS-2026-10-16-01](../../../00-control/01-governanca/DEC-UC078-FORMATS-2026-10-16.md): la responsable ha escollit **PDF amb QR fiscal integrat** com a lliurament al destinatari; l'XML continua reservat a AEAT. Ni PNG QR independent ni Facturae/XML descarregable aprovats en aquest abast.
 - [12 · Promoció selectiva dels sis fitxers executables del PDF/QR](12-integracio-selectiva-sif-main-2026-10-18.md): **referència de codi per a la nova branca**; SHAs exactes, entrada→worker→renderer→custòdia→READY→descàrrega, errors, reintents i dependències.
+- [13 · Descàrrega segura, metadades i symlinks de #876/#921/#923](13-integracio-segura-lectura-metadata-download-2026-10-18.md) — candidata acotada sobre #1170, manifests i regressions originàries.
 - [Dossier i proves completes a la branca propietària #928](https://github.com/orgmeriemprismacat-del/verifactu/tree/audit/uc078-private-custody-boundary-20261015/documentacio/04-casos-us/UC-078): conservar l'històric 01–11, evidències locals i revisions com a testimonis datats; els seus PASS previs **no** són una execució del nou HEAD.
 - [Nucli fiscal UC-087 ja a main](../UC-087/README.md): NIF/IDOtro d'emissió, dades congelades i XML fiscal; IDOtro roman OFF per nova emissió.
 
@@ -13,12 +14,12 @@
 
 | Component | Estat |
 | --- | --- |
-| `VerifactuFiscalPdfRenderer` / validació NIF-IDOtro contra ALTA congelada | **Promogut en candidata** des de #928; no main |
-| `PrivateDocumentWriter`, worker, recuperació d'EOF PDF i lock del backfill | **Promoguts en candidata** des de #928; no main |
-| Autorització `InvoiceDocumentAccessService` READY/ARCHIVED | **Promoguda en candidata**, però resta acoblar lectura privada segura |
-| `PrivateDocumentStore` i symlink intern | **#876 OPEN/DRAFT**, no assumir merged |
-| `DocumentRepository` / `DocumentJobRepository` | **#921 OPEN/DRAFT**, metadades i errors pendents |
-| `DocumentDownloadId` i ruta HMAC | **#923 OPEN/DRAFT**; la classe de parser i manifest de publicació només en branca |
+| `VerifactuFiscalPdfRenderer` / validació NIF-IDOtro contra ALTA congelada | **Main per #1170**; verificació PDF real i òptica QR postpujada |
+| `PrivateDocumentWriter`, worker, recuperació d'EOF PDF i lock del backfill | **Main per #1170**; cap recuperació `--apply` autoritzada |
+| Autorització `InvoiceDocumentAccessService` READY/ARCHIVED | **Main per #1170**; lectura de bytes endureix candidat de #876 |
+| `PrivateDocumentStore` i symlinks interns | **Candidat de promoció exacta #876**; encara NO main fins al merge |
+| `DocumentRepository` / `DocumentJobRepository` | **Candidat de promoció exacta #921**; encara NO main fins al merge |
+| `DocumentDownloadId` i ruta HMAC | **Candidat de promoció exacta #923**, manifest additiu sobre #1166, encara NO main |
 | Tests exactes, QR òptic PDF final i E2E | Runners preparats; **proves conjuntes/entorns ajornats** |
 | Fiscalitat internacional, N receptors, tipus 07 | **PENDENT VALIDACIÓ FISCAL; IDOtro OFF** |
 
