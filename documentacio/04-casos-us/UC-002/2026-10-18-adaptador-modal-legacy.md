@@ -23,3 +23,16 @@ La segona ruta llegat, blob `627575a766158d3d26013ffb82c041131c2ad5d2`, enllaça
 La primera F1 manual sense factura, d'altra banda, té preflight a #929 però **NO** emissor fiscal verificat. `CommercialCourseInvoiceCoverageRepository::lockAndAssertCanIssue` a main restringeix la via parcial a `REDSYS` amb signatura i `DS_ORDER`; una referència de banc introduïda al navegador no ho substitueix. El programa nou no altera el servei fiscal ni duplica #929.
 
 **Estat UC-002:** parcial/no-go. **Proves obligatòries després de la integració:** Node canònic, navegador click/capture, PHP HTTP 410, sessió/ACL de consulta alumne, ambdós canals, no-writes en WEB/SIF; emissor UC-023 exigeix aprovació fiscal específica i evidència bancària real. Cap merge, DDL, FTP, canvi de flag o correu d'aquest lot.
+
+
+## Execució local sobre fonts exactes de #1167
+
+Els dos fitxers de codi/test s'han recreat temporalment en un directori aïllat i s'ha comprovat byte a byte la seva identitat com a blobs Git. **No** s'ha clonat cap repositori privat ni s'ha executat cap codi de servidor.
+
+- JS `intranet/js/uc002-legacy-modal-guard.js`: Git blob GitHub i `git hash-object` local **`0f24dc73fa4b462b64b7623d687f02429778f0cd`**.
+- Test `intranet/tests/uc002-legacy-modal-guard.test.cjs`: Git blob GitHub i `git hash-object` local **`f873a9fadf716f36f125a12fad86bc888c2b49b0`**.
+- `node --check intranet/js/uc002-legacy-modal-guard.js` → **PASS**.
+- `node intranet/tests/uc002-legacy-modal-guard.test.cjs` → **5 PASS / 0 FAIL**: captura, altres botons, bloqueig de save/send/edició econòmica, reentrades sense duplicar avís i absència de crides a xarxa/HTML insegur.
+- Simulació sintètica addicional de captura contra DOM fingit: **4/4 PASS**, separada dels 5 tests exactes.
+
+No és una prova de navegador amb DOM/jQuery real, base de dades, permisos ni servidor. L'adaptador **només bloqueja** l'antiga mutació fins al consumidor de notes, i no s'ha enviat cap correu o cobrament.
