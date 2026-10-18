@@ -1289,7 +1289,6 @@
     "inc/CourseTemporalStackedSnapshotEnrollment.php",
     "inc/ExistingCoursePaymentAccess.php",
     "inc/FiscalRecipientIdentification.php",
-    "inc/PrismaPayUrls.php",
     "inc/uc087/AeatRecipientCountryCatalog.php",
     "inc/uc087/FiscalRecipientIdentificationBoundary.php",
     "inc/uc087/SifException.php",
