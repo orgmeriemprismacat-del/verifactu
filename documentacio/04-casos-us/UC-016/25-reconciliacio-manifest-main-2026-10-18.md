@@ -49,3 +49,19 @@ La incorporació no comporta DDL, escriptura fiscal nova, secrets, flags, rebase
 - **Entorns i dades posteriors:** coherència de WEB/PAY/SIF per entorn, API HMAC i host, callback exacte, grants i esquemes, reconciliació de saldo/històric, flags de diners/SMTP OFF. Sense merge, FTP, migració, flags ni pagament real.
 
 **ESTAT DEL LOT:** defecte de manifest i fonts corregit EN BRANCA, desenvolupament global UC-016 NO ACABAT i NO-GO operatiu.
+
+## Continuació — proteccions escolars GRUP preservades de main
+
+**Tall revalidat:** `main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919` i candidata anterior `8ccad9019d7a6bd737805b1266612963522b6e87`. Després del primer commit del manifest, es comprova que dos serveis GRUP de la branca retenien un blob antic anterior a la protecció escolar integrada a main. **No es recupera una política antiga:** es promocionen exactament els fitxers ja integrats a main, sense crear una implementació alternativa del front UC-006.
+
+| Fitxer | SHA candidat antic | SHA main incorporat | Delta |
+| --- | --- | --- | --- |
+| `sif/src/Service/RedsysGroupInvoiceService.php` | `fd2223195e262d8f11fa9898c3cd211775a0a0df` | `e5c82e953be81f22c0935b49037e2d7d4bf6e5e7` | 4 línies inserides, cap línia eliminada |
+| `sif/src/Service/RedsysGroupPaymentIntentService.php` | `74e7e2d9709b99be9e47fca4be9a15d8fdc29de1` | `b763365cd0ca8178dc6988b0a43c029d7bc9c5c7` | 4 línies inserides, cap línia eliminada |
+
+- `RedsysGroupPaymentIntentService::create()` comprova `GroupSchoolPayerTakeoverGuard::assertOriginalGroupCheckoutAllowed()` abans d'oferir nou checkout d'un GRUP original amb deute assumit per l'escola.
+- `RedsysGroupInvoiceService` afegeix `GroupSchoolPayerTakeoverGuard::assertOriginalGroupReceiptReplayOnly()` sobre el camí de cobrament posterior, perquè el retorn tardà no reobri un cobrament de l'origen equivocat.
+- `GroupSchoolPayerTakeoverGuard.php@c31c034ccd613cfd240a8b05cdd900306689e3a0` és ja **byte-idèntic a main i a la candidata**, està declarat al manifest PAY i no requereix una classe duplicada. Cap canvi de DDL ni de flags en aquest lot.
+- **PASS estructural executat:** 8/8 verificacions sobre blocs exactes de GitHub. **NO EXECUTAT:** PHP CLI, migració en BD, checkout després d'assumpció escolar, callback tardà/replay i concurrència MySQL. Si el ledger de takeover no existeix o les dades són incoherents, cal demostrar el resultat real en l'entorn de prova abans de cap GO.
+
+**SUPERADA EN BRANCA** la divergència d'aquests dos serveis respecte del tall de main fixat. Altres fronts segueixen propietaris dels seus fitxers i de les proves. No es fa merge, desplegament, FTP, activació, ni migració.
