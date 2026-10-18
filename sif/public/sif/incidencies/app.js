@@ -132,7 +132,11 @@
                 if (resetForm) resetForm.reset();
                 mutationNeedsReview = false;
                 reviewIncidentId = null;
-                showAlert(successMessage, 'success');
+                const notice = currentIncidentId !== requestedIncidentId
+                    ? 'Operació de la incidència #' + requestedIncidentId
+                        + ' confirmada al journal; ara esteu consultant una altra incidència.'
+                    : successMessage;
+                showAlert(notice, 'success');
             } else {
                 mutationNeedsReview = true;
                 reviewIncidentId = requestedIncidentId;
