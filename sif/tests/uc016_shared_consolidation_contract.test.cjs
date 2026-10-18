@@ -188,8 +188,9 @@ yes(pack.webRuntimeFiles.includes('inc/PackPaymentConfirmationPost.php') &&
     webDependencies.includes('inc/PackIntentResponseGuard.php'),
   'typed PACK POST and SIF echo shipped in private PAY runtime');
 yes(packGate.includes('LIMIT 2001') &&
-    packGate.includes('$stmt->num_rows > self::MAX_PACK_ENROLLMENTS') &&
-    packGate.includes('count($rows) > self::MAX_PACK_ENROLLMENTS'),
+    packGate.includes('$expectedRows > self::MAX_PACK_ENROLLMENTS') &&
+    packGate.includes('count($rows) > self::MAX_PACK_ENROLLMENTS') &&
+    packGate.includes('$fetchStatus !== null || count($rows) !== $expectedRows'),
   'PACK gate never reads or approves an incomplete over-2000 enrollment family');
 yes(checkout.includes('PackPaymentConfirmationPost::requireFields($_POST)') &&
     checkout.indexOf('PackPaymentConfirmationPost::requireFields($_POST)') <
