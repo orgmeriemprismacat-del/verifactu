@@ -55,3 +55,11 @@ La taula SIF `fact_relation_maintenance_command` defineix `KEY_HASH` com a ident
 **Pendent abans de proposar integració:** executar les 41 proves PHP i la resta dels runners en una instal·lació PHP disponible, amb els seus SHA; resoldre la manca de runner Actions; revalidar el `main` que segueix avançant; provar `GRANT UPDATE(STATUS,RESULT_JSON,FINISHED_AT)` en un esquema de proves segregat, dues connexions MySQL i commits amb fallada; validar dades/índexs/ANY/ENTITAT i dependències amb #946/#997/#918/#992. Només després discutir GO de codi i, de manera independent, GO d'entorn.
 
 **Conclusió:** composició de fitxers preparada, conflicte de GRANT de replay corregit i regressió publicada a **la PR propietària**. **UC-044 NO ACABADA / NO-GO**. Cap merge, desplegament, migració, FTP ni activació de flags.
+
+## 5. Intent de reproducció nativa i bloqueig independent de codi
+
+L'entorn d'aquesta continuació disposa de **PHP CLI 8.4.24 i Node 22.16.0**, però no té una còpia de treball del repositori muntada; l'intent `git ls-remote https://github.com/orgmeriemprismacat-del/verifactu.git HEAD` ha fallat per resolució DNS del host GitHub. La consulta i els canvis al repositori s'han efectuat amb el connector GitHub. **No s'ha executat falsament el runner de 41 casos fent servir fragments o fixtures que no siguin els fitxers exactes de la PR.**
+
+CI propi del HEAD `7703e899dff0a462d1aeb80b3502123e0fc204df`: workflow `39151524838`, job `117745983375`, `failure` amb **zero passos** i cap execució PHP acreditada; el backend de logs no proporciona un resultat de proves. S'han executat **10 comprovacions estàtiques** sobre blobs Git i arbres (fitxer JSON enllaçat més amunt), no tests PHP ni MySQL. **Pendent real:** obtenir runner GitHub funcional o worktree local amb els SHA exactes per executar la suite i el lint; posteriorment proves MySQL, permisos i E2E amb autorització.
+
+La revalidació de dependències del 18/10 confirma `#838` MERGED; `#946/#997/#918/#992/#876` continuen OPEN/DRAFT. No s'han utilitzat fitxers d'aquestes PR com si fossin a `main`.
