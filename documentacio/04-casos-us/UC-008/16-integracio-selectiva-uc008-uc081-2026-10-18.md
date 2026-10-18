@@ -123,6 +123,12 @@ Històric i referències SUPERADA PARCIALMENT: els estats antics de «codi nomé
 
 **No tocat:** servei i repositoris propietat de #920, fiscalitat i workers, `original/`, `codi-drive/`, BD o flags. El projector #819 i el menú PRE continuen dependències independents. No merge, desplegament o acceptació d'entorn.
 
+## 12. Recuperació autoritativa amb clau idempotent exacta
+
+**SUPERADA PARCIALMENT la cerca de correlació al `view` descrita en les primeres versions d'aquest dossier.** A la candidata #1176 s'ha afegit el helper read-only `IncidentOperationRecovery` i l'acció `recover` del controlador del panell. La identitat de l'operació es comprova al journal amb `IDEMPOTENCY_KEY`, `INCIDENT_ID`, `ACTOR_ID`, `ACTION_TYPE` i `CORRELATION_ID`; el `UUID_ACTION` confirma l'escriptura. No es fa cap DML ni se suposa que una fila absent signifiqui una petició fallida. El client només allibera la marca si el SIF retorna `RECORDED`, justificant no buit i `retry_authorized=false`. En qualsevol altra situació continua bloquejat.
+
+[Contracte nou, dades, SHAs, proves natives 15/15 i pendents](18-recuperacio-autoritativa-clau-exacta-2026-10-18.md). **NO-GO:** no hi ha ledger pre-submit durable entre sessions/dispositius, ni proves de MySQL real/HTTP/CSRF/E2E. Els fronts #920/#819/#1023 mantenen la seva responsabilitat, sense merge o deploy.
+
 ## 11. Continuïtat del bloqueig després de reload: implementació acotada i NO-GO global
 
 **SUPERADA PARCIALMENT** la fotografia de l'apartat 10 que deia que no hi havia cap recuperació després de recarregar. En aquesta branca integradora, el panell disposa ara d'un **guard fail-closed amb `sessionStorage`** per la mateixa sessió i pestanya; això no és una custòdia durable global ni un retry automàtic.
