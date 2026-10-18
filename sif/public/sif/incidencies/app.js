@@ -91,6 +91,19 @@
 
     // Selectively adapted from PR #236: capture form before asynchronous dispatch,
     // retain backend errors and distinguish an accepted write from a failed refresh.
+    // The acknowledgement must be visible in the append-only journal of the
+    // exact incident submitted, not merely on the currently selected detail.
+    async function verifyMutationReceipt(incidentId, actionUuid) {
+        const view = await call({action: 'view', incident_id: incidentId});
+        if (!view || !view.incident || Number(view.incident.ID) !== incidentId
+            || !Array.isArray(view.actions) || !view.actions.some(action =>
+                action && typeof action.UUID_ACTION === 'string'
+                && action.UUID_ACTION.toLowerCase() === actionUuid.toLowerCase())) {
+            throw new Error('L’acció no es pot confirmar a l’historial de la incidència original.');
+        }
+        return true;
+    }
+
     async function runMutation(task, successMessage, resetForm = null) {
         // Do not send parallel mutations with fresh idempotency keys from a
         // double click; after an ambiguous result the operator must reload
@@ -112,8 +125,9 @@
                 || typeof result.uuid_action !== 'string' || result.uuid_action.trim() === '') {
                 throw new Error('La resposta SIF no acredita l’acció registrada.');
             }
-            if (resetForm) resetForm.reset();
+            await verifyMutationReceipt(requestedIncidentId, result.uuid_action);
             if (await refreshAll()) {
+                if (resetForm) resetForm.reset();
                 mutationNeedsReview = false;
                 reviewIncidentId = null;
                 showAlert(successMessage, 'success');
