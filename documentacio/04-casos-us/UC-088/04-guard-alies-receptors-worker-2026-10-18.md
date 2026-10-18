@@ -1,5 +1,8 @@
 # UC-088 — Enduriment d'àlies fiscals explícits al worker PACK/GRUP (18/10/2026)
 
+
+> **CONCILIACIÓ SELECTIVA SOBRE MAIN VIGENT (18/10/2026):** `main@ad46034fa540eb50013149d2db46b833623e7eac`. La PR #1144 s'ha reconstruït amb `git tree` nou i un únic pare `main`, sense merge ni canvi del contingut funcional; commit inicial reconciliat `b4116f2e47ef44cbbaf1ce460397d0d122893591`. 4 paths originals, blobs preservats; classe d6c11a759b994f9cf1f86080b8769db68f48c124; prova 356335c038d4ed272079ca945c3d98cc3e98710c. L'HEAD previ ha quedat preservat en una branca `archive/` específica. El compare posterior a la reconstrucció era **1 commit davant / 0 darrere** i cap path aliè. Aquesta anotació **SUPERADA PARCIALMENT** les bases històriques citades més avall, que es conserven com a procedència. Ni aquests commits ni la reconciliació acrediten la suite PHP completa, MySQL/REDSYS/AEAT/SMTP/HTTP ni desplegament; la UC-088 multireceptor continua NO-GO.
+
 **Base revisada:** `main@6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`. **Canvi funcional acotat:** evitar que el worker monoreceptor descarti sense error un mapa explícit de receptors fiscals simplement perquè apareix amb un àlies alternatiu o dins `confirmed_billing`. **Estat:** candidat en branca, **no integrat**, cap cutover ni suport N F1/1 CHARGE.
 
 ## Decisions i contracte vigent
