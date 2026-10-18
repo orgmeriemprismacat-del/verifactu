@@ -1,0 +1,121 @@
+{
+  "schema": "prisma.uc112.overflow_safe_identity_20261017.v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "baseline_main": "2257d198e81bf408697a80a2d7fa8530ca269153",
+  "candidate": {
+    "validator_path": "sif/src/Service/CourseIntentSnapshotValidator.php",
+    "validator_git_blob": "66e7fb1eaf7c8b6459ddcb03411445dc548b897e",
+    "stager_path": "sif/src/Service/CoursePaymentCommercialStager.php",
+    "stager_git_blob": "e05faaa1431b60ceb402ea2b90b9c4f99b11b345",
+    "ownership": "PR #1096, not integrated into main"
+  },
+  "reason": {
+    "php_version": "8.4.24",
+    "php_int_max": "9223372036854775807",
+    "observed": "The PHP casts of distinct decimal strings 9223372036854775808 and 9223372036854775809 are equal to PHP_INT_MAX.",
+    "invariant": "Validate the exact decimal string is positive and no larger than PHP_INT_MAX before casting. Reject bool and float. Preserve leading-zero decimal strings without aliasing."
+  },
+  "direct_php_method_tests": {
+    "run_environment": "isolated PHP 8.4.24 container; exact private positiveInt method bodies copied from GitHub source and validated with FNV-1a32",
+    "validator_method": {
+      "source_length_bytes": 1083,
+      "fnv1a32": "d1ee15b9",
+      "pass": 30014,
+      "fail": 0
+    },
+    "stager_method": {
+      "source_length_bytes": 1041,
+      "fnv1a32": "a0813706",
+      "pass": 30014,
+      "fail": 0
+    },
+    "total_pass": 60028,
+    "total_fail": 0,
+    "exit_code": 0,
+    "test_inputs": {
+      "valid_values": "IDs 1..10000 each as int, decimal string, and zero-padded string (30,000 cases per method)",
+      "invalid_values": [
+        "two distinct out-of-range decimals",
+        "leading-zero out-of-range decimal",
+        "very long decimal",
+        "negative",
+        "leading plus",
+        "scientific notation",
+        "all-zero string",
+        "single zero",
+        "empty string",
+        "bool true",
+        "bool false",
+        "float 42.0",
+        "null"
+      ]
+    },
+    "source_syntax": "php -l PASS on exact-method test harness",
+    "stdout_sha256": "42f8d03ef0f82eb69e7077a30423e8124bc6a47e506bca801c519eb7ab64ae49",
+    "limitation": "This executes the exact two method bodies, NOT the full production service classes and not the full 32-process suite."
+  },
+  "github_source_checks": {
+    "pass": 22,
+    "fail": 0,
+    "scope": "exact GitHub blobs of two runtime services, both new PHP runners, Node probe, offline aggregator, release manifest; static assertions only"
+  },
+  "pending_runners": {
+    "validator_path": "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+    "validator_blob": "c23a07dff0b32f9732465bdf5271d68389cb8d13",
+    "validator_example_count": 49,
+    "stager_path": "sif/tests/run-uc112-course-staging-balance-no-db.php",
+    "stager_blob": "7f2a141792bb5937a635747a52e8850faad838a0",
+    "stager_example_count": 30,
+    "each_monetary_matrix_cases": 10100,
+    "source_probe": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+    "source_probe_blob": "712dbc28ff40c493e50733f16e233d7e3670df98",
+    "source_probe_fixtures": 6,
+    "execution_status": "NOT EXECUTED on complete classes/checkout at these latest blobs",
+    "offline_aggregator_subprocesses": 32
+  },
+  "dependencies": [
+    "UC-020c and UC-020d temporal/stacked discounts have separate owners; their manifest and some channel sources changed on main, not overwritten by #1096.",
+    "UC-115 seat/capacity reservation remains PAUSED; six reviewed stagers have null capacity snapshots.",
+    "PRs #976 / #856 / #852 own shared groups, PACK F-01 and school F-03; no duplicate implementations."
+  ],
+  "deferred_tests": [
+    "full 49-case + 30-case PHP service runners",
+    "full 6 fixture Node script",
+    "32 subprocess offline suite",
+    "MySQL 8 real/concurrent",
+    "Redsys and callback bank proof",
+    "AEAT, PDF/QR, mail and DEV/PRE/PROD"
+  ],
+  "changes_disallowed": "No merge, deployment, FTP, migrations, flag activation or write to real data.",
+  "owner_after_report": {
+    "observed_at": "2026-10-17",
+    "pull_request": 852,
+    "head_commit": "9115e92e6ddbd519e328072afe9ead815d137ef5",
+    "generic_service_blob": "1d252956b00a59e2f81a67a6ca8bd25ae4737722",
+    "status": "overflow guard now IMPLEMENTED IN OWNER BRANCH; NOT MERGED into main",
+    "source_inspection": "optionalPositiveInt rejects values over PHP_INT_MAX, bool, float, leading zeros, whitespace (canonical decimal strings only)",
+    "prior_bug_proof_blob": "59b4b040c4223ea6b3fa5470c35f7b19957380a7",
+    "difference_to_CURs": "UC-112 CURS snapshot legacy readers still accept zero-padded decimal ID strings; owner generic method now requires canonical unpadded strings. Verify actual producer contract before eventual owner merge; do not overwrite owner.",
+    "native_php_exact_method": {
+      "php": "8.4.24",
+      "source_method_bytes": 1021,
+      "fnv1a32": "d41726a6",
+      "pass": 11,
+      "fail": 0,
+      "exit_code": 0,
+      "scope": "Only owner private optionalPositiveInt method, not generic create(), MySQL or Redsys",
+      "test_includes": [
+        "out-of-range decimal strings",
+        "bool",
+        "float",
+        "leading zeros",
+        "surrounding whitespace",
+        "int and canonical string",
+        "max positive int",
+        "null/empty optional"
+      ]
+    }
+  }
+}
