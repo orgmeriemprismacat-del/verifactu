@@ -64,8 +64,7 @@ try {
         usleep(50000);
     }
     if (!$ready) {
-        fwrite(STDERR, "[NOT EXECUTED] Local PHP server failed to start\n");
-        exit(2);
+        throw new RuntimeException('Local PHP server failed to start');
     }
 
     $request = static function (string $method, string $body) use ($port): array {
