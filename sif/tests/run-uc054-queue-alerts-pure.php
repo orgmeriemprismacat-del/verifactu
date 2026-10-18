@@ -67,7 +67,42 @@ $cases = [
     ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_REVIEW_REQUIRED', 'AEAT_FLOW_CONTROL_HOLD']],
 ];
 
+$thresholdCases = [
+    ['name' => 'threshold_default_unset', 'raw' => false, 'default' => 100, 'expected' => 100],
+    ['name' => 'threshold_explicit', 'raw' => '3', 'default' => 1, 'expected' => 3],
+    ['name' => 'threshold_zero_padded', 'raw' => '0003', 'default' => 1, 'expected' => 3],
+];
+$invalidThresholds = [
+    ['name' => 'threshold_explicit_zero', 'raw' => '0'],
+    ['name' => 'threshold_negative', 'raw' => '-1'],
+    ['name' => 'threshold_empty', 'raw' => ''],
+    ['name' => 'threshold_decimal', 'raw' => '1.5'],
+    ['name' => 'threshold_overflow', 'raw' => ((string) PHP_INT_MAX) . '0'],
+    ['name' => 'threshold_non_numeric', 'raw' => 'abc'],
+];
+
 $failed = 0;
+foreach ($thresholdCases as $case) {
+    try {
+        $actual = AeatQueueOperationalAlerts::positiveThreshold($case['raw'], $case['default']);
+        if ($actual !== $case['expected']) {
+            throw new \RuntimeException('Invalid threshold result');
+        }
+        echo '[PASS] UC054 ' . $case['name'] . PHP_EOL;
+    } catch (\Throwable $error) {
+        fwrite(STDERR, '[FAIL] UC054 ' . $case['name'] . ': ' . $error->getMessage() . PHP_EOL);
+        $failed++;
+    }
+}
+foreach ($invalidThresholds as $case) {
+    try {
+        AeatQueueOperationalAlerts::positiveThreshold($case['raw'], 1);
+        fwrite(STDERR, '[FAIL] UC054 ' . $case['name'] . ' accepted' . PHP_EOL);
+        $failed++;
+    } catch (InvalidArgumentException) {
+        echo '[PASS] UC054 ' . $case['name'] . ' rejected' . PHP_EOL;
+    }
+}
 foreach ($cases as $case) {
     $actual = $policy->evaluate($case['metrics'], $case['dead'], $case['due']);
     if ($actual !== $case['expected']) {
