@@ -7,6 +7,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Repository\LegacySyncRepository;
 use Prisma\Sif\Service\LegacySummaryRecoveryService;
 use Prisma\Sif\Service\LegacySyncPostCommitVerifier;
@@ -39,7 +40,8 @@ try {
         echo json_encode(['read_only' => true, 'invoices' => $invoices], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR), PHP_EOL;
         exit(0);
     }
-    $web = ConnectionFactory::makeLegacy($config);
+    $reader = ConnectionFactory::makeLegacy($config);
+    $web = Uc047LegacyWebWriterConnection::open($config, $reader);
     if ($web->query('SELECT DATABASE()')->fetchColumn() !== $pairs[$environment][1]) {
         throw new RuntimeException('UC047_WEB_ENVIRONMENT_MISMATCH');
     }
