@@ -4,7 +4,7 @@
 
 - [Implementació actual del canal ordinari, cerca i repartiment transaccional](2026-10-16-canal-ordinari-i-repartiment.md): components, regles, proves i bloquejos.
 - [Projecció monetària WEB postcommit i recuperació](2026-10-16-projeccio-web-postcommit.md): projector per lots, handoff CURS, configuració i dependències actuals.
-- [Projecció WEB especialitzada UC-023 per família de F1](2026-10-18-projeccio-familia-f1-uc023.md): codi al front #903, 48 PASS offline, mutex CURS i recuperació CLI inspect-only, NO-GO d'entorn.
+- [Projecció WEB especialitzada UC-023 per família de F1](2026-10-18-projeccio-familia-f1-uc023.md): contracte congelat SIF contrastat amb WEB, 74 PASS locals (polítiques i PDO simulat), mutex CURS i recuperació CLI inspect-only, NO-GO d'entorn.
 - [Reauditoria main, procedència i recuperació del resultat](2026-10-16-main-resultat-i-recuperacio.md).
 - [Confirmació opt-in de rebut manual, outbox, rol/CSRF/HMAC i recuperació](2026-10-17-rebut-manual-confirmat-outbox.md): implementat en branca; 503 als endpoints; cap SMTP activat.
 - [Notificació tipificada de fraccions manuals UC-023](2026-10-17-notificacio-tipificada-uc023.md): mateix outbox i worker, nou template/opt-ins independents, sense confondre el modal save/send legacy.
@@ -28,6 +28,7 @@ php sif/tests/run-uc002-ordered-enrollment-offline.php
 php sif/tests/run-uc002-web-projection-offline.php
 php sif/tests/run-uc002-web-projection-cli-offline.php
 bash sif/tests/run-uc002-manual-notice-offline.sh
+php sif/tests/run-uc023-frozen-contract-pure.php
 php sif/tests/run-uc023-family-projection-pure.php
 php sif/tests/run-uc023-family-projection-pdo.php
 php sif/tests/run-uc023-family-projection-runtime.php
