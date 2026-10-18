@@ -60,7 +60,7 @@ Prova afegida: `web/tests/uc016_group_declared_payer_document_ui_no_db.cjs` (ass
 
 ---
 
-## Revalidació del 18/10/2026, 19:25–19:xx (continuació; estat més recent)
+## Revalidació del 18/10/2026 (continuació)
 
 > **SUPERADA PARCIALMENT** la fotografia inicial d'aquest dossier sobre `main@2d5d1005`: `main` ha avançat 115 commits fins a `ad46034fa540eb50013149d2db46b833623e7eac`. **La regla funcional i els límits d'entorn no canvien.**
 
@@ -73,3 +73,5 @@ Prova afegida: `web/tests/uc016_group_declared_payer_document_ui_no_db.cjs` (ass
 - **Codi monetari no cobert per aquest lot:** `sif/src/Service/RedsysGroupInvoiceService.php@e5c82e953be81f22c0935b49037e2d7d4bf6e5e7` de main i `@fd2223195e262d8f11fa9898c3cd211775a0a0df` de #976 conserven `number_format((float) $notification['IMPORT'], 2, '.', '')`. La prova/correcció correspon als fronts #976/#1051/#1099; **no crear un segon worker ni un segon canvi a aquest fitxer**. Preservar la política monetària DEC-SIF i rebutjar subcèntims, exponents o flotants a l'entrada fiscal autoritativa, si la ruta exacta ho exigeix.
 - **NO-GO UC-016 global**: abans de completar, coordinar les branques #976/#1099/#1051/#1078/#1017/#856, confirmar fiscalitat i provar fluxos reals MySQL8, doble worker, callbacks, fracccions, retorn, settlement, SMTP, AEAT i entorns. Sense merge, desplegament, migració ni flags en aquest treball.
 
+
+- **Nova governança documental integrada a main**: `DEC-DOC-QUATRE-AMBITS-2026-10-17-01@50e93a7f9c55f3035924b980c3e524b62cc0bbe2` distingeix producte, compliment fiscal, desenvolupament i control, però **no ordena traslladar ni reclassificar dossiers durant integracions concurrents**. Aquest dossier és evidència de desenvolupament/control del UC-016; cap fitxa històrica ni UML s'ha promocionat per l'efecte d'aquest canvi organitzatiu. Tall documental posterior: `main@ae658a01e82964281ab362dd01c89dd441b589c4`.
