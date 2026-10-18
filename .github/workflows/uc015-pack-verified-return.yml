@@ -25,6 +25,9 @@ on:
       - 'sif/tests/run-uc015-pack-status-service-no-db.php'
       - 'web/inc/PayPackReturnContext.php'
       - 'web/inc/PackPaymentGate.php'
+      - 'web/inc/PackPaymentConfirmationPost.php'
+      - 'web/tests/uc015_pack_bounded_scope_no_db.php'
+      - 'web/tests/uc015_pack_confirmation_post_no_db.php'
       - 'web/pagina_confirmar_facturacio_pack.php'
       - 'web/tests/uc015_pack_billing_post_owner_contract.cjs'
       - 'web/tests/uc015_pack_origin_before_intent_no_db.php'
@@ -76,6 +79,9 @@ jobs:
           php -l sif/public/api/redsys/pack-status.php
           php -l web/inc/PayPackReturnContext.php
           php -l web/inc/PackPaymentGate.php
+          php -l web/inc/PackPaymentConfirmationPost.php
+          php -l web/tests/uc015_pack_bounded_scope_no_db.php
+          php -l web/tests/uc015_pack_confirmation_post_no_db.php
           php -l web/tests/uc015_pack_origin_before_intent_no_db.php
           php -l web/tests/uc015_pack_fraction_checkout_test.php
           php -l web/tests/uc015_pack_return_idempotency_no_db.php
@@ -107,6 +113,10 @@ jobs:
           node -e "const files=require('./sif/config/pay-web-dependencies.json');for(const f of ['inc/PayPackReturnContext.php','inc/PayPackStatusClient.php','ajax/consultar_estat_pagament_pack.php','respostaPagamentPack.php','js1619773569/pay-pack-return.js']){if(!files.includes(f))throw Error('Missing PAY dependency: '+f)}; console.log('PACK PAY manifest PASS')"
       - name: PAY PACK same-origin rejection before DB/SIF intent (fake mysqli)
         run: php -n web/tests/uc015_pack_origin_before_intent_no_db.php
+      - name: PAY PACK bounded enrollment and typed confirmation form (no MySQL)
+        run: |
+          php -n web/tests/uc015_pack_bounded_scope_no_db.php
+          php web/tests/uc015_pack_confirmation_post_no_db.php
       - name: PAY PACK server-authoritative scope and fractional guard (pure)
         run: php web/tests/uc015_pack_fraction_checkout_test.php
       - name: PAY PACK session and signed adapter (synthetic)
