@@ -101,8 +101,8 @@ async function mustReject(status, body, reject = false) {
         assert.equal(validIncidents(undefined, 0),false);
         assert.ok(source.includes('if (!validIncidents(list.incidents, list.count)) throw new Error'));
     });
-    await check('non-array incident list invalid', () => assert.equal(validIncidents({}),false));
-    await check('null incident list row invalid', () => assert.equal(validIncidents([null]),false));
+    await check('non-array incident list invalid', () => assert.equal(validIncidents({},1),false));
+    await check('null incident list row invalid', () => assert.equal(validIncidents([null],1),false));
 
 
     // The backend's summary() guarantees total=sum(by_status) and
