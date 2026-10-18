@@ -1,0 +1,54 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-036",
+  "baseline_main": "59e0ef56ade92a3cc46469a287441e8de6736ce9",
+  "candidate_pr": 923,
+  "runner": "sif/tests/run-uc036-signed-download-boundary-no-db.php",
+  "runner_blob": "364ae33e5f715e2cc385aa005e07c26326ea9ff8",
+  "php_version": "8.4.24 Linux CLI",
+  "verified_source_blobs": {
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/InternalApiAuthenticator.php": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+    "sif/src/Repository/InternalApiRequestRepository.php": "c83cc6d7706b01150a90e37593b4e04096ac102e",
+    "sif/src/Service/InternalInvoiceScopeResolver.php": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+    "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php": "6a98804ccda22444475253631369e042809510ea",
+    "sif/src/Contract/DocumentAuthorizationPolicyInterface.php": "0078207355e5c70f2a0c8a4f76830e59721c670a",
+    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e"
+  },
+  "commands": [
+    {
+      "cmd": "php -l sif/tests/run-uc036-signed-download-boundary-no-db.php",
+      "result": "PASS"
+    },
+    {
+      "cmd": "php sif/tests/run-uc036-signed-download-boundary-no-db.php",
+      "passed": 23,
+      "failed": 0,
+      "exit_code": 0
+    }
+  ],
+  "tested": [
+    "actual InternalApiAuthenticator authenticates synthetic HMAC",
+    "actual InternalApiRequestRepository against fake PDO simulated unique replay violation",
+    "real DocumentDownloadId canonical parsing",
+    "actual InternalInvoiceScopeResolver maps FULL/MINIMAL",
+    "actual ResolvedDocumentAuthorizationPolicy denies MINIMAL",
+    "tampered signature/method/path/timestamp/key fail before claim",
+    "invalid signed document ids return validation 422"
+  ],
+  "mock_limitations": [
+    "fake PDO, no MySQL table, indexes, locking, or physical anti-replay",
+    "signing constructed from matching canonical contract; not actual INTRANET client execution",
+    "no full endpoint call or browser",
+    "no real document, storage, hash, audit writes, SMTP or AEAT"
+  ],
+  "prior_runner": {
+    "name": "run-uc036-document-id-pure.php",
+    "passed": 27,
+    "failed": 0
+  },
+  "deployment_manifest": "FAIL: missing src/Service/DocumentDownloadId.php at main and active PR; owner #967/#976",
+  "workflow": ".github/workflows/uc036-document-id.yml",
+  "new_workflow_ci": "NO EXECUTAT/NO PASS acreditat al nou SHA",
+  "restrictions": "No merge, deployment, FTP, migrations, flags or live DB"
+}
