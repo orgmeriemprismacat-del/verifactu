@@ -66,6 +66,8 @@ jobs:
             sif/tests/run-uc047-recovery-no-db.php \
             sif/tests/run-uc047-versioned-no-db.php \
             sif/tests/Support/Uc047WebPdo.php \
+            sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php \
+            sif/tests/Integration/RedsysLegacySyncingProcessorTest.php \
             sif/tests/run-uc047-web-reader-no-db.php \
             sif/tests/run-uc047-strict-reader-no-db.php \
             sif/tests/Contract/uc047-web-writer-credentials-no-db.php \

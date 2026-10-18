@@ -90,6 +90,12 @@ foreach ([
     if (str_starts_with($path, 'scripts/')) {
         uc047Check(($call['arguments'][0] ?? '') === 'Uc047LegacyWebWriterConnection::open($config,$legacyDb)',
             $path . ': dedicated opt-in WEB writer, not SIF_LEGACY_DB reader');
+    } else {
+        uc047Check(($call['arguments'][0] ?? '') === '$this->summaryWriter()',
+            $path . ': worker summary requires injected writer, not legacy reader');
+        uc047Check(str_contains($source, 'UC047_WEB_SUMMARY_WRITER_NOT_CONFIGURED')
+            && str_contains($source, 'UC047_WEB_SUMMARY_WRITER_MUST_DIFFER_FROM_READER'),
+            $path . ': no missing or aliased writer can be used for summary');
     }
     uc047Check(str_contains($source, "$" . "result['legacy_summary_projection']"),
         $path . ': durable result is propagated');
