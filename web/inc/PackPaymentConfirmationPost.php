@@ -7,8 +7,9 @@ declare(strict_types=1);
  *
  * The existing PackBillingConfirmation remains the sole owner of the
  * signed checkout identity, CSRF/scope, nonce and expiry checks. This pure
- * boundary only rejects malformed PHP POST values before any commercial
- * SELECT or SIF/Redsys intent is prepared.
+ * boundary only rejects malformed PHP POST values before the detailed PACK
+ * member/pricing SELECT and before any SIF/Redsys intent is prepared.
+ * The shared G/P type-classification SELECT has already occurred.
  */
 final class PackPaymentConfirmationPost
 {
