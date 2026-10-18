@@ -93,6 +93,27 @@
         }
       },
       "note": "Expected mutant failure is not a failure of the published candidate; Github branch and main were never mutated."
+    },
+    "parent_offline_runner_partial_checkout": {
+      "runner_blob": "9ba98ba608aed7d7308ac65ac8be3ed4ecfc7e4c",
+      "mode": "Exact original parent runner, PHP 8.4.24 with native proc_open, on local 13-file partial checkout. Missing files yield NOT_EXECUTED.",
+      "self_test": {
+        "pass": 6,
+        "fail": 0,
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stdout_sha256": "8d00a58ceb59808a996849ef80e707b348cbf25e39da863f2c95761cac0bc2a5"
+      },
+      "partial_execution": {
+        "processes_pass": 8,
+        "processes_fail": 0,
+        "processes_not_executed": 26,
+        "expected_processes": 34,
+        "exit_code": 2,
+        "stdout_sha256": "2e39a06c337f84ce88210cdcbd7ee27f449cfd546e4251305fafe339d0964c5b",
+        "stderr_sha256": "da0e925291c9320e502b7c0147f671dbb062034fa3c9e41ad213f27449092e84"
+      },
+      "note": "Not a completed 34/34 run: other 26 paths are not present in the local partial tree. PASS processes overlap the three counted CURS PHP runners. No MySQL/bank writes."
     }
   },
   "source_probe": {
