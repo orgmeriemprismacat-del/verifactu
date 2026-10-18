@@ -34,10 +34,17 @@ function packBillingEscape(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+$billingError = null;
 try {
-    $token = (string) ($_POST['pack_checkout_token'] ?? '');
+    // Reject PHP array-valued form keys before casts, HMAC, DB or session.
+    $token = $_POST['pack_checkout_token'] ?? null;
+    $idpag = $_POST['idPag'] ?? null;
+    $phase = $_POST['confirmar_facturacio_pack'] ?? null;
+    if (!is_string($token) || !is_string($idpag)
+        || ($phase !== null && $phase !== '1')) {
+        throw new RuntimeException('PACK_BILLING_POST_MALFORMED');
+    }
     $identity = PackCheckoutToken::verify($token);
-    $idpag = (string) ($_POST['idPag'] ?? '');
     if ($idpag !== (string) $identity['idpag']) {
         throw new RuntimeException('PACK_BILLING_IDPAG_MISMATCH');
     }
@@ -46,6 +53,11 @@ try {
     $posted = $_POST;
     if (!isset($posted['dni']) && is_string($posted['nif'] ?? null)) {
         $posted['dni'] = $posted['nif'];
+    }
+    if ((array_key_exists('nom-titular', $posted)
+            && !is_string($posted['nom-titular']))
+        || !is_string($posted['dni'] ?? null)) {
+        throw new RuntimeException('PACK_DECLARED_PAYER_POST_MALFORMED');
     }
     $db = new ConnexioBBDDSTMT();
     $db->connectarBD();
@@ -57,8 +69,23 @@ try {
     }
     $amount = $verifiedScope['amount'];
     $sourceDni = (string) $posted['dni'];
-    $confirmed = ($_POST['confirmar_facturacio_pack'] ?? '') === '1';
+    $confirmed = $phase === '1';
     if ($confirmed) {
+        // Typed opaque challenge: arrays never become "Array" on recovery.
+        $billingCsrf = $_POST['billing_csrf'] ?? null;
+        if (!is_string($billingCsrf)
+            || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
+            throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
+        // PACK's session confirmator is owned by a separate closed/unmerged PR.
+        // Do not create a competing confirmator; reject an invisible payer
+        // before a PAY page can display confirmation/nonce.
+        $declaredPayerName = $_POST['payer_name'] ?? null;
+        if (!is_string($declaredPayerName)
+            || !is_string($_POST['payer_document'] ?? null)
+            || preg_match('/[^\p{Z}\p{C}]/u', trim($declaredPayerName)) !== 1) {
+            throw new RuntimeException('PACK_DECLARED_PAYER_INVALID');
+        }
         $input = [];
         foreach (['name','nif','address','cp','city','province','country','email'] as $field) {
             if (!is_string($_POST['billing_' . $field] ?? null)) {
@@ -66,8 +93,18 @@ try {
             }
             $input[$field] = $_POST['billing_' . $field];
         }
+        foreach (['id_type', 'id_country'] as $identityField) {
+            if (array_key_exists('billing_' . $identityField, $_POST)) {
+                // Malformed POST arrays are not recoverable fiscal text. Never
+                // reflect them into the editable 422 confirmation form.
+                if (!is_string($_POST['billing_' . $identityField])) {
+                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
+                }
+                $input[$identityField] = $_POST['billing_' . $identityField];
+            }
+        }
         $result = PackBillingConfirmation::confirm(
-            $verifiedScope, $token, (string) ($_POST['billing_csrf'] ?? ''), $input,
+            $verifiedScope, $token, $billingCsrf, $input,
             [
                 'name' => (string) ($_POST['payer_name'] ?? ''),
                 'document' => (string) ($_POST['payer_document'] ?? ''),
@@ -81,13 +118,32 @@ try {
             'name' => trim((string) ($_POST['nom-titular'] ?? '')) ?: (string) $verifiedScope['billing']['name'],
             'document' => $sourceDni,
         ];
+        if (preg_match('/[^\p{Z}\p{C}]/u', (string) $payer['name']) !== 1) {
+            throw new RuntimeException('PACK_DECLARED_PAYER_INVALID');
+        }
         $csrf = PackBillingConfirmation::begin($verifiedScope, $token, $payer);
         $billing = $verifiedScope['billing'];
     }
 } catch (Throwable $error) {
-    error_log('PACK billing confirmation denied: ' . get_class($error));
-    http_response_code(409);
-    exit('No podem confirmar aquest pagament de pack. Torna a la pàgina anterior o contacta amb secretaria.');
+    $billingError = CourseBillingConfirmation::validationMessage($error);
+    if (($confirmed ?? false) && $billingError !== null && isset($input)
+        && is_string($_POST['payer_name'] ?? null)
+        && is_string($_POST['payer_document'] ?? null)) {
+        // Validation did not create a nonce; retain edits and the submitted
+        // challenge. A subsequent POST still passes normal CSRF/scope checks.
+        $billing = $input;
+        $csrf = $billingCsrf;
+        $confirmed = false;
+        $payer = [
+            'name' => (string) ($_POST['payer_name'] ?? ''),
+            'document' => (string) ($_POST['payer_document'] ?? ''),
+        ];
+        http_response_code(422);
+    } else {
+        error_log('PACK billing confirmation denied: ' . get_class($error));
+        http_response_code(409);
+        exit('No podem confirmar aquest pagament de pack. Torna a la pàgina anterior o contacta amb secretaria.');
+    }
 }
 ?>
 <!doctype html>
@@ -106,13 +162,20 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <h1>Confirma la facturació del pack</h1>
 <p><?= count($verifiedScope['pack_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= packBillingEscape($amount) ?> €</strong>.</p>
 <p>Revisa les dades de la factura del PACK. Si les inscripcions exigeixen destinataris fiscals diferents, aquest checkout es bloqueja i cal conciliació administrativa. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
+<?php if ($billingError !== null): ?>
+<p role="alert"><?= packBillingEscape($billingError) ?></p>
+<?php endif; ?>
 <?php if ($confirmed): ?>
 <h2>Pagador declarat d'aquest rebut</h2>
 <p><strong><?= packBillingEscape($payer['name']) ?></strong> — <?= packBillingEscape($payer['document']) ?></p>
 <p>És una declaració al checkout, no una comprovació del titular de la targeta.</p>
 <h2>Dades fiscals confirmades</h2>
 <p><strong><?= packBillingEscape($billing['name']) ?></strong> — <?= packBillingEscape($billing['nif']) ?></p>
+<?= FiscalRecipientIdentification::summaryHtml($billing) ?>
 <p><?= packBillingEscape($billing['address']) ?>, <?= packBillingEscape($billing['cp']) ?> <?= packBillingEscape($billing['city']) ?> (<?= packBillingEscape($billing['country']) ?>)</p>
+<?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
+  <p>Província / regió: <?= packBillingEscape($billing['province']) ?></p>
+<?php endif; ?>
 <p><?= packBillingEscape($billing['email']) ?></p>
 <form method="post" action="<?= packBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
 <input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
@@ -141,7 +204,7 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 $labels = [
     'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF',
     'address' => 'Adreça fiscal', 'cp' => 'Codi postal',
-    'city' => 'Població', 'province' => 'Província (opcional)',
+    'city' => 'Població', 'province' => 'Província (obligatòria si país ES)',
     'country' => 'País (ISO, dues lletres)', 'email' => 'Correu de facturació',
 ];
 foreach ($labels as $field => $label):
@@ -153,7 +216,9 @@ foreach ($labels as $field => $label):
 maxlength="<?= $field === 'country' ? '2' : '180' ?>"
 value="<?= packBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
+<?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
 <p><button type="submit">Confirmar dades de facturació</button></p>
 </form>
 <?php endif; ?>
-</main></body></html>
+</main>
+</body></html>
