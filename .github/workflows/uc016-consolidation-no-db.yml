@@ -11,6 +11,8 @@ on:
       - 'web/inc/GroupBillingConfirmation.php'
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
       - 'sif/src/Service/GroupInvoiceCommercialStager.php'
+      - 'sif/src/Service/GroupPaymentNotificationService.php'
+      - 'sif/tests/run-group-receipt-outbox-pure.php'
       - 'sif/src/Service/LegacyGroupInvoicePayloadBuilder.php'
       - 'sif/tests/run-uc016-group-payload-money-no-db.php'
       - 'sif/src/Service/RedsysGroupInvoiceService.php'
@@ -72,6 +74,8 @@ jobs:
           php -l sif/src/Service/LegacyGroupInvoicePayloadBuilder.php
           php -l sif/tests/run-uc016-group-payload-money-no-db.php
           php -l sif/src/Service/RedsysGroupInvoiceService.php
+          php -l sif/src/Service/GroupPaymentNotificationService.php
+          php -l sif/tests/run-group-receipt-outbox-pure.php
           php -l sif/src/Service/RedsysGroupPaymentIntentService.php
           php -l sif/src/Service/GroupInvoiceCommercialStager.php
           php -l sif/tests/run-uc016-group-commercial-stager-money-no-db.php
@@ -113,6 +117,8 @@ jobs:
           node sif/tests/uc016_shared_consolidation_contract.test.cjs
       - name: GRUP legacy view rendering and name validation span (no DB)
         run: php web/tests/uc016_group_view_methods_no_db.php
+      - name: GRUP receipt-only outbox and literal IDPAG (no DB/SMTP)
+        run: php sif/tests/run-group-receipt-outbox-pure.php
       - name: GRUP invoice payload frozen price and identity integrity (no DB)
         run: php sif/tests/run-uc016-group-payload-money-no-db.php
       - name: GRUP staging commercial exact EUR cents (no DB)

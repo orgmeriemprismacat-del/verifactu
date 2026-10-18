@@ -89,6 +89,7 @@ const packStagingShapeRunner = sourceFile('sif/tests/run-uc015-pack-sif-input-sh
 const groupViewSource = sourceFile('web/PagamentGrupAutomatic.php');
 const groupConfirmedSession = sourceFile('web/inc/GroupBillingConfirmation.php');
 const groupInvoiceSource = sourceFile('sif/src/Service/RedsysGroupInvoiceService.php');
+const groupReceiptProducer = sourceFile('sif/src/Service/GroupPaymentNotificationService.php');
 const groupPayloadBuilder = sourceFile('sif/src/Service/LegacyGroupInvoicePayloadBuilder.php');
 const declaredPayerUi = sourceFile('web/js1619773569/mostrarPagamentGrupAutomatic.min.js');
 yes(groupConfirmedSession.includes("unset($entries[$slot]['confirmed'])")
@@ -139,6 +140,12 @@ yes(groupIntent.includes('new ConfirmedInvoicePaymentBalanceReader()')
     && !groupIntent.includes('number_format(max(0.0, (float)')
     && !groupIntent.includes('number_format((float) $left'),
   'GRUP reuses only canonical literal bank terms and confirmed SIF receipt balance');
+yes(groupReceiptProducer.includes('private static function positiveGroupIdpag(mixed $value)')
+    && groupReceiptProducer.includes("self::positiveGroupIdpag($snapshot['payment']['idpag'] ?? null)")
+    && groupReceiptProducer.includes("self::positiveGroupIdpag($payment['IDPAG'] ?? null)")
+    && groupReceiptProducer.includes("'confirmation_scope' => 'RECEIPT_ONLY'")
+    && groupReceiptProducer.includes("'NOTIFY|GROUP_RECEIPT_CONFIRMED|ORDER:'"),
+  'GRUP receipt-only outbox requires canonical frozen group and persisted confirmed CHARGE');
 yes(groupPayloadBuilder.includes('Group discount lacks frozen gross amount')
     && groupPayloadBuilder.includes('Group gross, discount and net are inconsistent')
     && groupPayloadBuilder.includes('Group fiscal snapshot contains duplicate inscription IDs')
