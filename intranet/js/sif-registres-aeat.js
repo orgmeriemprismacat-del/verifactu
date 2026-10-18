@@ -140,9 +140,16 @@
 
         const attempts = Array.isArray(data.attempts) ? data.attempts : [];
         const latestAttemptNo = attempts.reduce((max, attempt) => Math.max(max, Number(attempt.ATTEMPT_NO) || 0), 0);
+        // The server refuses any queue with two attempts tied for the maximum
+        // ATTEMPT_NO, even if both rows look independently reconcilable.
+        const latestMatches = attempts.filter(attempt => Number(attempt.ATTEMPT_NO) === latestAttemptNo);
+        const uniqueLatest = latestAttemptNo > 0 && latestMatches.length === 1;
+        if (latestMatches.length > 1) {
+            showAlert('Hi ha més d’un intent amb el número màxim. Cal revisar el ledger abans de conciliar.', 'warning');
+        }
         document.getElementById('sif-aeat-attempts').innerHTML = attempts.length ? attempts.map(attempt => {
             const terminal = ['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED'].includes(String(attempt.STATUS));
-            const isLatest = Number(attempt.ATTEMPT_NO) === latestAttemptNo;
+            const isLatest = uniqueLatest && Number(attempt.ATTEMPT_NO) === latestAttemptNo;
             const reconcile = canReconcile
                 && String(queue.STATUS) === 'REVIEW' && terminal && isLatest
                 ? '<button class="btn btn-sm btn-warning sif-aeat-reconcile" data-attempt="' +
@@ -244,11 +251,31 @@
             return '<tr><td><code>' + esc(key) + '</code></td><td>' +
                 badge(state) + '</td></tr>';
         }).join('');
+        // queue_alerts and queue_head are read-only, redacted API projections.
+        // Never treat readiness as AEAT acceptance or permission to resend.
+        const queueAlerts = Array.isArray(data.queue_alerts) ? data.queue_alerts : null;
+        const alertItems = queueAlerts === null
+            ? '<p class="text-muted">Diagnòstic operatiu de la cua no disponible.</p>'
+            : queueAlerts.length
+                ? '<ul class="list-group mb-3">' + queueAlerts.map(code =>
+                    '<li class="list-group-item list-group-item-warning"><code>' + esc(code) + '</code></li>'
+                ).join('') + '</ul>'
+                : '<p class="text-muted">No hi ha alertes operatives retornades.</p>';
+        const head = data.queue_head && typeof data.queue_head === 'object'
+            && !Array.isArray(data.queue_head) ? data.queue_head : null;
+        const headDetail = head
+            ? '<p>Capçal de cua: <strong>' + badge(head.status) +
+                '</strong> · ID <code>' + esc(head.queue_id) +
+                '</code> · Intents <code>' + esc(head.attempts) +
+                '</code></p>'
+            : '<p class="text-muted">Cap capçal pendent informat.</p>';
         document.getElementById('sif-aeat-preflight-body').innerHTML =
             '<div class="mb-3">' + (data.ready === true
-                ? '<div class="alert alert-success">Preflight preparat.</div>'
-                : '<div class="alert alert-warning">Preflight no preparat. No s\'ha de forçar cap enviament.</div>') +
-            '</div><div class="table-responsive"><table class="table table-sm"><tbody>' + rows + '</tbody></table></div>';
+                ? '<div class="alert alert-success">Comprovacions de preflight satisfetes; no implica acceptació AEAT.</div>'
+                : '<div class="alert alert-warning">Preflight no preparat. No s\\'ha de forçar cap enviament.</div>') +
+            '</div><div class="table-responsive"><table class="table table-sm"><tbody>' + rows +
+            '</tbody></table></div><h3 class="h6 mt-3">Bloquejos de cua AEAT</h3>' +
+            alertItems + headDetail;
         bootstrap.Modal.getOrCreateInstance(document.getElementById('sif-aeat-preflight-modal')).show();
     }
 
