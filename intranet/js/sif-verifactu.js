@@ -33,8 +33,13 @@
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({...payload, csrf_token: csrf})
         });
-        const json = await response.json().catch(() => ({ok:false,error:'Resposta JSON no vàlida'}));
-        if (!response.ok || json.ok === false) throw new Error(json.error || 'Operació SIF fallida');
+        const json = await response.json().catch(() => null);
+        if (!response.ok || json === null || typeof json !== 'object' ||
+            Array.isArray(json) || json.ok !== true) {
+            const message = json && typeof json.error === 'string' && json.error.trim()
+                ? json.error : 'Resposta SIF invàlida o operació no confirmada';
+            throw new Error(message);
+        }
         return json;
     }
 
@@ -47,6 +52,26 @@
     function hideAlert() {
         alertBox.classList.add('d-none');
         alertBox.textContent = '';
+    }
+
+    // The SIF query contract returns numeric totals even for an empty table.
+    // Never cache an absent/malformed summary as a successful zero-incidents read.
+    function validSummary(data) {
+        const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
+        if (!data || typeof data !== 'object' || Array.isArray(data) ||
+            !nonnegative(data.total) ||
+            !nonnegative(data.open_total) ||
+            !nonnegative(data.critical_open) ||
+            data.total < data.open_total ||
+            data.open_total < data.critical_open ||
+            !data.by_status || typeof data.by_status !== 'object' ||
+            Array.isArray(data.by_status)) return false;
+        return Object.values(data.by_status).every(nonnegative);
+    }
+
+    function validIncidents(items) {
+        return Array.isArray(items) && items.every(item =>
+            item !== null && typeof item === 'object' && !Array.isArray(item));
     }
 
     function metricsFrom(data) {
@@ -127,7 +152,8 @@
         let summaryResponse;
         try {
             summaryResponse = await post(queryEndpoint, {action:'summary'});
-            const data = summaryResponse.summary || {};
+            const data = summaryResponse.summary;
+            if (!validSummary(data)) throw new Error('Resum SIF invàlid');
             renderSummary(data);
             saveValidatedSummary(data);
         } catch (error) {
@@ -143,7 +169,8 @@
 
         try {
             const list = await post(queryEndpoint, {action:'list', filters:{}, limit:8});
-            renderIncidents(Array.isArray(list.incidents) ? list.incidents : []);
+            if (!validIncidents(list.incidents)) throw new Error('Llistat SIF invàlid');
+            renderIncidents(list.incidents);
         } catch (error) {
             rows.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Llistat temporalment indisponible. El resum anterior sí que ha estat validat.</td></tr>';
             showAlert('El resum SIF és actual, però no s’ha pogut carregar el llistat: ' + error.message, 'warning');
