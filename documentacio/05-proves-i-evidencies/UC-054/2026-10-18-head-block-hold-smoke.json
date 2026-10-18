@@ -8,7 +8,8 @@
     "sif/src/Service/AeatQueueOperationalAlerts.php": "ff5a4bb05dc595a8d15009b721a23e9693e29487",
     "sif/src/Repository/FiscalQueueMetricsRepository.php": "dc238160b92ff5ad92592bac650c758e9d8f6cc7",
     "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
-    "sif/tests/run-uc054-queue-head-no-db.php": "e5fd98de8e9e7126aadb295c21e615f1692fb508"
+    "sif/tests/run-uc054-queue-head-no-db.php": "e5fd98de8e9e7126aadb295c21e615f1692fb508",
+    "sif/tests/run-uc054-queue-alerts-pure.php": "d68a0054deef99879399052c5c66028032a52ba1"
   },
   "verification": "git hash-object of reconstructed exact PHP source matches connected GitHub blob SHA",
   "executed": [
@@ -60,10 +61,25 @@
         "flow HOLD + REVIEW head",
         "flow HOLD without head"
       ]
+    },
+    {
+      "type": "PHP exact 36-case queue policy regression",
+      "command": "php tests/run-uc054-queue-alerts-pure.php",
+      "status": "PASS",
+      "passed": 36,
+      "failed": 0,
+      "exit_code": 0,
+      "stderr": "empty",
+      "scenarios": "14 positive and 22 negative queue/head/flow-control cases; using exact GitHub runner and policy blobs"
+    },
+    {
+      "type": "PHP lint exact pure runner",
+      "command": "php -l tests/run-uc054-queue-alerts-pure.php",
+      "status": "PASS",
+      "count": 1
     }
   ],
   "not_executed": [
-    "exact updated 14+22 scenario runner in GitHub",
     "seven source contract methods on the updated HEAD",
     "MySQL 8 schema, transactions, concurrency, signed HTTP, intranet UI, AEAT TEST",
     "GitHub Actions functional jobs, PRE/PROD, flags, release or deployment"
