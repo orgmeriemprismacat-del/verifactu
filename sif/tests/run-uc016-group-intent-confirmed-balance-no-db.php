@@ -56,6 +56,29 @@ $service = $ref->newInstanceWithoutConstructor();
 $equals = $ref->getMethod('moneyEquals');
 $balance = $ref->getMethod('paidTotalForInvoice');
 
+$money = $ref->getMethod('positiveMoney');
+foreach (['0.01', '80.00', '1000000000.25'] as $valid) {
+    if ($money->invoke($service, $valid, 'group requested amount') !== $valid) {
+        throw new RuntimeException('Canonical PAY request money changed before Redsys');
+    }
+    ++$passed;
+}
+foreach ([
+    '0.00', '-1.00', '1.005', '1e2', '01.00', ' 1.00 ',
+    '1', '1.0', '1,00', 1, 1.0, true, false, [], null,
+    '99999999999.00'
+] as $invalid) {
+    try {
+        $money->invoke($service, $invalid, 'group requested amount');
+        throw new RuntimeException('Noncanonical group request amount accepted');
+    } catch (SifException $error) {
+        if ($error->getCode() !== 422) {
+            throw new RuntimeException('Noncanonical group money returned wrong error');
+        }
+        ++$passed;
+    }
+}
+
 $idpag = $ref->getMethod('positiveInt');
 foreach ([940, '940', 1, '1'] as $valid) {
     $expected = (int) $valid;
