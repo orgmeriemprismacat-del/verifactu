@@ -109,5 +109,20 @@
     "migrations": false,
     "flags": false,
     "secrets": false
+  },
+  "reconciliation_with_new_main": {
+    "new_main_sha": "185da4b8fea1d680ebc603ff665e6b5c47ddecc5",
+    "reconciliation_merge_commit": "1208c96243790fe4cb9ad37770dcd7a4d5c46040",
+    "main_changed_paths": 121,
+    "overlapping_path": "00-control/01-governanca/registre-decisions.md",
+    "registry_preserved_new_UC001_decisions": true,
+    "candidate_changed_paths": 26,
+    "behind_main_after_reconciliation": 0,
+    "main_PrivateDocumentStore_sha": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+    "reader_preserved_from_main": true,
+    "owner_876_symlink_guard_sha": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "owner_876_symlink_fix_still_unmerged": true,
+    "native_testing_after_reconciliation": "NOT EXECUTED; static source verifications only",
+    "additional_risk": "Reader symlink fix must be semantically reconciled with main changed by UC001/UC007 before claiming safe PDF download"
   }
 }
