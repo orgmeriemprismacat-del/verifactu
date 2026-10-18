@@ -1,0 +1,130 @@
+{
+  "uc": [
+    "UC-078",
+    "UC-087",
+    "UC-007",
+    "UC-055",
+    "UC-036"
+  ],
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main": "4373d23079c819a4cda4d4c48468ed105eaf46a3",
+  "upstream_merged_pdf": {
+    "pr": 1170,
+    "merge": "de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b"
+  },
+  "upstream_merged_rectification": {
+    "pr": 1172,
+    "merge": "72f26c10384dd79ba25aebb4b1a819aaa8b26ae0"
+  },
+  "branch": "integration/uc087-uc078-document-download-secure-20261018",
+  "source_owner_sha": {
+    "876": "c66b915bb428015c4d911475480b60a45ce53aec",
+    "921": "03bbf3122e70276e4798b37efebd0df125d1c842",
+    "923": "d410dc6acfb0e7b5f43a63c6c8313c5aa369bb3a"
+  },
+  "promoted_exact_git_blobs": {
+    "sif/src/Service/PrivateDocumentStore.php": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "sif/src/Repository/DocumentRepository.php": "adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+    "sif/src/Repository/DocumentJobRepository.php": "315c94c9b6dca04d276b0fba1eebb4ef790d7052",
+    "sif/public/api/documents/download.php": "ac730efb4cac8f143ec8941ea09102f7fb6816a6",
+    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e"
+  },
+  "existing_consumer_untouched": {
+    "sif/src/Service/InvoiceDocumentAccessService.php": "b9d7641ffa1d684f978fcf8c7671eff0b80acba7",
+    "intranet/ajax/alumnes/sifFactures.php": "fa0a317449b1de00a159991e89f029825be6790e",
+    "sif/tests/run-uc007-read-boundary-no-db.php": "586ffa9a9d4830f30b46414938bf9d0d25d2df8a"
+  },
+  "promoted_test_blobs": {
+    "sif/tests/run-uc007-private-store-symlink-no-db.php": "5d9ecb438f737c8de15e3b2fc844456950f0a6f0",
+    "sif/tests/run-uc055-document-metadata-no-db.php": "049a211e424cfbe2e384175511a8f13017bae3bd",
+    "sif/tests/run-uc055-document-queue-no-db.php": "766e4bc4d775e2b24a5ef910d2b1ac264f702852",
+    "sif/tests/run-uc055-invoice-queue-no-db.php": "b31419c23b0b258241b04b82053d743587632dff",
+    "sif/tests/run-uc036-document-id-pure.php": "9b593b38a2f146ca382f9f67c8782bafaf218e32",
+    "sif/tests/run-uc036-download-body-http-no-db.php": "ddabc05e51f587a19a66a80936f519a67b8696b3",
+    "sif/tests/run-uc036-signed-download-boundary-no-db.php": "364ae33e5f715e2cc385aa005e07c26326ea9ff8",
+    "sif/tests/uc036-manifest-coverage.test.cjs": "0cf430676be4d09cf882ca577d96620a7803e9dd"
+  },
+  "promoted_read_only_workflows": {
+    ".github/workflows/uc007-private-document-boundary.yml": "61f12f8208aa8e825b1265a89c07d6571264ce22",
+    ".github/workflows/uc055-document-boundaries.yml": "5fb41e0042673cbd36c0530ff9fa4912501c8d1d",
+    ".github/workflows/uc036-document-id.yml": "8ab00d9d52c56cb3d1423eb875b4fcac1a7caa15"
+  },
+  "manifest_delta": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "main_before": "cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7",
+    "candidate_after": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "added_sif_files": [
+      "src/Service/DocumentDownloadId.php"
+    ],
+    "preserved_sif_count_before": 963,
+    "candidate_sif_count": 964,
+    "webFiles": 124,
+    "webRuntimeFiles": 676,
+    "web_cross_destinations_duplicates": 0,
+    "absent_from_old_owner_manifest_preservation": "Do not reuse #923 old 857 SIF manifest."
+  },
+  "source_checks": {
+    "result": "PASS",
+    "method": "Read-only string/source invariant checks against concrete GitHub candidate blobs; not execution of PHP",
+    "checks": 27,
+    "passed": 27,
+    "failed": 0,
+    "domains": [
+      "symlink before and after I/O",
+      "stable realpath and confinement",
+      "SHA256, file size",
+      "PDO metadata fails closed",
+      "document job idempotency collision rejects mismatched identity",
+      "strict HTTP method, bounded raw body before config/HMAC",
+      "same raw bytes used for HMAC",
+      "doc ID canonical positive <=2147483647",
+      "actor and invoice scope before bytes",
+      "READY/ARCHIVED only",
+      "DENIED FAILED ALLOWED audit",
+      "manifest complete"
+    ]
+  },
+  "prior_owner_results_not_reexecuted": [
+    {
+      "pr": 876,
+      "php_cli_local": "17/17 PASS",
+      "old_blob_negative": "11 PASS / 6 FAIL",
+      "not_composed_test": true
+    },
+    {
+      "pr": 921,
+      "php_cli_local": "prior metadata/queue runner results in owner evidence",
+      "not_composed_test": true
+    },
+    {
+      "pr": 923,
+      "php_cli_local": "27/27 ID, independent HMAC/body tests in owner evidence",
+      "not_composed_test": true
+    }
+  ],
+  "not_executed_this_lot": [
+    "full PHP no-DB runner battery on combined checkout",
+    "MySQL8, transaction locks and rollback",
+    "HTTP/TLS with signed HMAC and ACL against real DB",
+    "private document root host ownership/permissions and symlink TOCTOU under attacker rewrites",
+    "optical QR recognition from generated final PDF",
+    "AEAT, SMTP, DEV/PRE/PROD",
+    "crash recovery #696"
+  ],
+  "authorization": {
+    "merge_status": "branch only",
+    "ftp": false,
+    "ddl": false,
+    "deployment": false,
+    "flags": false,
+    "real_data": false,
+    "document_enabled_flag": "NOT ACTIVATED",
+    "idoTro_issuance": "OFF by default",
+    "uc069_seven_http_503": "UNCHANGED",
+    "pdf_document": "PDF+QR integrated",
+    "separate_recipient_Facturae_or_QR_png": "NOT APPROVED",
+    "old_original_and_codi_drive": "UNCHANGED"
+  },
+  "overall": "Source integration candidate only, not full UC-078/087 GO"
+}
