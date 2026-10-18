@@ -465,10 +465,14 @@ final class IncidentRepository
         // The caller owns the AEAT terminal-evidence decision. This method only
         // closes the matching incident and its journal, never sends to AEAT.
         $ownsTransaction = !$db->inTransaction();
+        $savepoint = null;
         if ($ownsTransaction) {
             $db->beginTransaction();
         } else {
-            $db->exec('SAVEPOINT uc081_aeat_close');
+            // A fixed name could replace the caller's own SAVEPOINT, and the
+            // release below would silently destroy the caller's recovery mark.
+            $savepoint = 'uc081_aeat_' . bin2hex(random_bytes(8));
+            $db->exec('SAVEPOINT ' . $savepoint);
         }
         try {
             $stmt = $db->prepare(
@@ -515,17 +519,17 @@ final class IncidentRepository
             }
             if ($ownsTransaction) {
                 $db->commit();
-            } else {
-                $db->exec('RELEASE SAVEPOINT uc081_aeat_close');
+            } elseif ($savepoint !== null) {
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
             }
             return count($incidents);
         } catch (\Throwable $exception) {
             if ($db->inTransaction()) {
                 if ($ownsTransaction) {
                     $db->rollBack();
-                } else {
-                    $db->exec('ROLLBACK TO SAVEPOINT uc081_aeat_close');
-                    $db->exec('RELEASE SAVEPOINT uc081_aeat_close');
+                } elseif ($savepoint !== null) {
+                    $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                    $db->exec('RELEASE SAVEPOINT ' . $savepoint);
                 }
             }
             throw $exception;
