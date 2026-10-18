@@ -66,6 +66,14 @@ Altres canvis d'estat des del dossier #932 històric: `LegacyGroupInvoicePayload
 - **NO EXECUTAT / ajornat:** suite completa amb checkout i autoload integral de totes les dependències, MySQL i locks/concurrència, HTTP, Redsys sandbox/callback i ACK, N F1/1 CHARGE, AEAT, QR/PDF, SMTP/outbox, DEV/PRE/PROD. La prova pura no habilita cap flag.
 - Cap merge, desplegament, FTP, migració de BD, activació de flags, canvi d'`original/` o `codi-drive/`. **UC-088 global encara NO-GO fiscal multireceptor**.
 
+## Consolidació sobre main i estat del CI (18/10/2026)
+
+- **Main exacte de reconstrucció:** `2d5d100555bb26e1e9e84a96ce5d5136bb31c919` (arbre base `431b6652aded7f5d8eea57815c1fddebeee7170e`). Quatre paths exclusivament d'aquest lot recreats amb els mateixos SHA de blob; compare inicial de la nova base: **1 commit davant / 0 darrere, sense solapaments**.
+- **HEAD integrador de #1144:** `98f8ddd7300a0ab04e9111c49f49221acd1b3382`, substitut de l'antic HEAD `983c41ea1ad07ca8135b4b654fee7aac498fe7bb` que queda preservat a `archive/uc088-1144-pre-main-reconcile-20261018-983c41ea1`. No és merge amb main; no s'han perdut les modificacions d'altres UC dels 97 commits que faltaven.
+- **GitHub Actions al HEAD reconciliat:** workflow `UC-088 fail-closed shared worker` [run 39084515477](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39084515477), job `uc088-worker-guard` 117548179253, conclusió de plataforma `failure`; consulta específica de passos: **0 passos**. **NO EXECUTAT el PHP a Actions / FAIL d'infraestructura**, no s'atribueix FAIL funcional. No repetir el CI com a gate sense runner.
+- **L'execució PHP local exacta continua vigent** perquè els blobs guard i tests són els mateixos del HEAD reconciliat: 132+33 PASS sobre les dependències pures necessàries, i lint PASS. No són prova de MySQL/Redsys/E2E.
+- **Estat:** CANDIDATA (PR DRAFT), no fusionada; UC-088 global NO-GO N-F1/1 CHARGE.
+
 ## Dependències de titularitat aliena
 
 #856 (consentiment PACK i guards), #1099 (integració PACK/GRUP), #932 (regressió multiconcepte), #961 (dossier i abast, decisions ja a main), #948 (amics aparcat). Cap fitxer reservat d'aquestes PR s'edita; si s'integren canvis posteriors, confrontar aquests àlies amb el snapshot real congelat sense restaurar rutes antigues.
