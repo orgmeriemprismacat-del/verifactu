@@ -65,6 +65,7 @@ const builder = sourceFile('sif/scripts/build-pay-dev-overlay.cjs');
 const composer = sourceFile('sif/src/Service/NotificationMailComposer.php');
 const groupLedger = sourceFile('sif/src/Service/GroupReceiptMailPolicy.php');
 const groupIntent = sourceFile('sif/src/Service/RedsysGroupPaymentIntentService.php');
+const groupSnapshotRepo = sourceFile('sif/src/Repository/LegacyGroupSnapshotRepository.php');
 const groupConfirmation = sourceFile('sif/src/Service/GroupBillingConfirmationPolicy.php');
 const groupReturn = sourceFile('web/inc/PayGroupReturnContext.php');
 const groupScope = sourceFile('web/inc/GroupBillingScopeReader.php');
@@ -91,6 +92,10 @@ yes(groupBillingPage.includes('CourseBillingConfirmation::validationMessage($err
     && groupBillingPage.includes('FiscalRecipientIdentification::fieldsHtml($billing)')
     && groupBillingPage.includes('GroupBillingHandoffPolicy::declaredPayer($_POST,'),
   'GRUP preserves main recoverable billing errors and identity fields with WEB-to-PAY scope');
+yes(groupSnapshotRepo.includes('WHERE IDPAG = ? LIMIT 2')
+    && groupSnapshotRepo.includes("if ($stmt->fetch(\\PDO::FETCH_ASSOC) !== false)")
+    && groupSnapshotRepo.includes('Group has multiple legacy responsible records'),
+  'SIF revalidates one responsible GRUP row rather than choosing an arbitrary fiscal target');
 yes(groupIntent.includes('The PAY client sends a canonical DECIMAL string')
     && groupIntent.includes('$cents = $this->moneyToCents($value);')
     && !groupIntent.includes('moneyToCents((string) $value)'),

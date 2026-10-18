@@ -69,14 +69,21 @@ final class LegacyGroupSnapshotRepository
 
     private function findResponsible(\PDO $legacyDb, int $idpag): ?array
     {
+        // PAY already requires exactly one respGrups row. Recheck at SIF
+        // snapshot time: a duplicated IDPAG is never an arbitrary fiscal
+        // recipient or notification target.
         $stmt = $legacyDb->prepare(
             'SELECT NOM, COGNOMS, DNI, CORREU, ADRECA, Codi_Postal, Poblacio
              FROM respGrups
-             WHERE IDPAG = ?'
+             WHERE IDPAG = ? LIMIT 2'
         );
         $stmt->execute([$idpag]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false) return null;
 
+        if ($stmt->fetch(\PDO::FETCH_ASSOC) !== false) {
+            throw SifException::conflict('Group has multiple legacy responsible records');
+        }
         return is_array($row) ? $row : null;
     }
 
