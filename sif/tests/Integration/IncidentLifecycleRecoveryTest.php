@@ -140,6 +140,35 @@ final class IncidentLifecycleRecoveryTest
         $this->assertState($db, $id, 'RESOLVED', 2);
     }
 
+    public function testLegacyClosureFullV2LookingEvidenceMustUseStoredLegacyHash(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $payload = $this->closePayload('legacy-full-v2-looking-evidence');
+        // User-supplied historic evidence could coincidentally resemble the
+        // entire v2 JSON wrapper, not just its version marker. The immutable
+        // payload hash, not user evidence shape, distinguishes the versions.
+        $payload['evidence'] = [
+            '_sif_closure_version' => 2,
+            'closure_criteria' => $payload['closure_criteria'],
+            'evidence' => ['reference' => 'historic-user-data'],
+        ];
+        $this->legacyClosure($db, $id, $payload);
+        $before = (new IncidentActionRepository())->listForIncident($db, $id);
+        $replay = $s->resolve($this->actor(), $id, $payload);
+        Assert::same(true, $replay['reused']);
+        Assert::same($before[1]['UUID_ACTION'], $replay['uuid_action']);
+        Assert::same($before, (new IncidentActionRepository())->listForIncident($db, $id));
+        Assert::throws(
+            SifException::class,
+            fn () => $s->resolve(
+                $this->actor(), $id,
+                array_merge($payload, ['closure_criteria' => 'Different criterion'])
+            ),
+            409
+        );
+        $this->assertState($db, $id, 'RESOLVED', 2);
+    }
+
     public function testEvidenceReplayWithinSameCycleRemainsIdempotent(): void
     {
         $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
