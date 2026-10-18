@@ -41,7 +41,7 @@ try {
 
     $metrics = (new FiscalQueueMetricsRepository())->snapshot(
         $db,
-        (int) (getenv('SIF_AEAT_STALE_LOCK_SECONDS') ?: 900)
+        AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_STALE_LOCK_SECONDS'), 900)
     );
     $result['queue'] = $metrics;
 
@@ -59,8 +59,8 @@ try {
         $result['alerts'][] = 'F3_OUT_OF_DECLARED_SCOPE';
     }
 
-    $deadLetterThreshold = (int) (getenv('SIF_AEAT_DEAD_LETTER_ALERT') ?: 1);
-    $dueThreshold = (int) (getenv('SIF_AEAT_DUE_ALERT') ?: 100);
+    $deadLetterThreshold = AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DEAD_LETTER_ALERT'), 1);
+    $dueThreshold = AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DUE_ALERT'), 100);
 
     $result['alerts'] = array_merge(
         $result['alerts'],
