@@ -37,6 +37,8 @@
 
 **No confondre diferència amb l'origen i defecte:** els originals conserven una via antiga d'elegibilitat i mutacions obsoletes. `original/` i `codi-drive/` no es modifiquen ni es converteixen en runtime. Es mantenen les millores recents de main i els anteriors documents històrics.
 
+**Side effect d'error del preview a revalidar:** quan una excepció no és de Carnet Jove, `calcularPreu.php` acaba cridant `missatgeError(...)` (`web/inc/missatgesError.php@c669d678`). Aquest helper legacy construeix HTML, **envia correu al suport i escriu fitxer de log** dins d'un error AJAX, mentre que el `catch` no assigna HTTP 503 en aquest camí. Cal que el propietari #963 qualifiqui la resposta HTTP, el fall-back del navegador i els efectes SMTP/log sota reintents. **NO s'ha executat SMTP en aquesta auditoria**; no assumir que el codi nou és un avís transaccional ni que el ROLLBACK pot revertir correus.
+
 ## Altres fronts: defectes i dependències sense implementar-los dues vegades
 
 - **#963 / `web/ajax/calcularPreu.php`:** el `catch` distingeix explícitament errors SOAP/Carnet Jove, però encara no mapatge específic dels nous errors d'historial a HTTP 503. Test pendent: statement que retorna `false` → HTTP no satisfactori i cap preu ordinari habilitat al JS. La comprovació del nou helper no és prova HTTP.
