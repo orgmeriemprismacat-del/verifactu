@@ -67,6 +67,18 @@ namespace {
         fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($shared),$reader,new LegacySyncService(),null,null,$reader))->process($sif,['SOURCE_TYPE'=>'SHARED_RECEIPT']),409);
     testIt('writer with active transaction refuses shared before monetary projection',
         fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($shared),$reader,new LegacySyncService(),null,null,new FakePdo(true)))->process($sif,['SOURCE_TYPE'=>'SHARED_RECEIPT']),409);
+    // The summary writer and snapshot reader also must not alias the fiscal PDO.
+    // Otherwise the monetary WEB writer could run before project() notices the
+    // invalid cross-server session and refuses a late summary checkpoint.
+    testIt('writer identical to SIF session rejected before commercial projection',
+        fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($shared),$reader,new LegacySyncService(),null,null,$sif))
+            ->process($sif,['SOURCE_TYPE'=>'SHARED_RECEIPT']),409);
+    testIt('commercial reader identical to SIF session rejected before commercial projection',
+        fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($shared),$sif,new LegacySyncService(),null,null,new FakePdo()))
+            ->process($sif,['SOURCE_TYPE'=>'SHARED_RECEIPT']),409);
+    testIt('commercial reader transaction active rejected before monetary projection',
+        fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($shared),new FakePdo(true),new LegacySyncService(),null,null,new FakePdo()))
+            ->process($sif,['SOURCE_TYPE'=>'SHARED_RECEIPT']),409);
     testIt('invalid fiscal status rejects before writer check',
         fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($shared+['legacy_sync'=>[]]),$reader,new LegacySyncService()))->process(new FakePdo(true),[]),409);
     $result=(new RedsysLegacySyncingProcessor(new FakeInner($base),$reader,new LegacySyncService()))->process($sif,['SOURCE_TYPE'=>'OTHER']);
