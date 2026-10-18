@@ -21,6 +21,19 @@ final class IdpagInspectionRepository
             'enrollments' => $this->read($web,
                 'SELECT ID, IDPAG, TIPUS_INSC, `ANY`, MES, CURS, `INSC CURS` AS ACADEMIC_STATUS
                  FROM inscripcions WHERE IDPAG = ? ORDER BY ID ASC LIMIT 201', [$idpag]),
+            // An intent can exist without notification or confirmed payment.
+            // The snapshot JSON contains private checkout data; never expose it.
+            'intents' => $this->read($sif,
+                'SELECT UUID_INTENT, DS_ORDER, SOURCE_TYPE, EXPECTED_AMOUNT, CURRENCY, STATUS, EXPIRES_AT
+                 FROM redsys_payment_intent WHERE IDPAG = ?
+                 ORDER BY CREATED_AT ASC, UUID_INTENT ASC LIMIT 201', [$idpag]),
+            // Operational status only: no LAST_ERROR or RESULT_JSON free text.
+            'jobs' => $this->read($sif,
+                'SELECT q.UUID_JOB, q.UUID_INTENT, i.DS_ORDER, q.STATUS, q.ATTEMPTS,
+                        q.UUID_PAYMENT, q.UUID_FACTURA
+                 FROM redsys_callback_queue q
+                 JOIN redsys_payment_intent i ON i.UUID_INTENT = q.UUID_INTENT
+                 WHERE i.IDPAG = ? ORDER BY q.ID ASC LIMIT 201', [$idpag]),
             'payments' => $this->read($sif,
                 'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, ESTAT, IMPORT, DS_ORDER
                  FROM payment_transaction WHERE IDPAG = ? ORDER BY ID ASC LIMIT 201', [$idpag]),
@@ -33,7 +46,8 @@ final class IdpagInspectionRepository
                     SELECT DS_ORDER FROM payment_transaction WHERE IDPAG = ?
                     UNION SELECT DS_ORDER FROM redsys_notifications WHERE IDPAG = ?
                     UNION SELECT DS_ORDER FROM fact_rels WHERE IDPAG = ?
-                 ) ORDER BY e.ID ASC LIMIT 201', [$idpag, $idpag, $idpag]),
+                    UNION SELECT DS_ORDER FROM redsys_payment_intent WHERE IDPAG = ?
+                 ) ORDER BY e.ID ASC LIMIT 201', [$idpag, $idpag, $idpag, $idpag]),
             'relations' => $this->read($sif,
                 'SELECT UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, DS_ORDER
                  FROM fact_rels WHERE IDPAG = ? ORDER BY ID ASC LIMIT 201', [$idpag]),

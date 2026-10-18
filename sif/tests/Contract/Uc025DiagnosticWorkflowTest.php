@@ -292,6 +292,37 @@ final class Uc025DiagnosticWorkflowTest
         Assert::same(true, in_array('MULTIPLE_CONFIRMED_CHARGES_SAME_ORDER', $result['findings'], true));
     }
 
+    public function testInspectorIncludesIntentsJobsAndSignedEvidenceBeforePayment(): void
+    {
+        $db = new Uc025MemoryPdo();
+        $db->exec("INSERT INTO inscripcions(ID,IDPAG,TIPUS_INSC) VALUES (1,15,'G'),(2,15,'G')");
+        $db->exec("INSERT INTO redsys_payment_intent(UUID_INTENT,DS_ORDER,IDPAG,SOURCE_TYPE,
+            EXPECTED_AMOUNT,CURRENCY,STATUS,CREATED_AT)
+            VALUES ('intent-15','00015',15,'GRUP','25.50','EUR','PENDING','2026-10-18'),
+                   ('intent-16','00016',16,'CURS','19.00','EUR','PENDING','2026-10-18')");
+        $db->exec("INSERT INTO redsys_callback_queue(UUID_JOB,UUID_INTENT,STATUS,ATTEMPTS)
+            VALUES ('job-15','intent-15','RETRY',2),('job-16','intent-16','QUEUED',0)");
+        $db->exec("INSERT INTO redsys_signed_callback_evidence(DS_ORDER,STATUS,IMPORT,RESPONSE_CODE)
+            VALUES ('00015','CAPTURED','25.50','0000')");
+        $result = (new IdpagInspectionService(new IdpagInspectionRepository()))->inspect(
+            $db, $db, ['action' => 'inspect_idpag', 'idpag' => 15]
+        );
+        Assert::same('REVIEW_REQUIRED', $result['classification']);
+        Assert::same(1, count($result['snapshot']['intents']));
+        Assert::same('intent-15', $result['snapshot']['intents'][0]['UUID_INTENT']);
+        Assert::same(1, count($result['snapshot']['jobs']));
+        Assert::same('job-15', $result['snapshot']['jobs'][0]['UUID_JOB']);
+        Assert::same(1, count($result['snapshot']['signed_evidence']));
+        Assert::same('00015', $result['snapshot']['signed_evidence'][0]['DS_ORDER']);
+        Assert::same(true, in_array('REDSYS_INTENT_WITHOUT_CONFIRMED_CHARGE',
+            $result['findings'], true));
+        Assert::same(false, $result['bank_settlement_verified']);
+        Assert::same(false, in_array('MULTIPLE_CONFIRMED_CHARGES_SAME_ORDER',
+            $result['findings'], true));
+        Assert::same(false, array_key_exists('SNAPSHOT_JSON', $result['snapshot']['intents'][0]));
+        Assert::same(false, array_key_exists('LAST_ERROR', $result['snapshot']['jobs'][0]));
+    }
+
     public function testInspectorPaginationAndNoPersonalColumns(): void
     {
         $db = new Uc025MemoryPdo();
@@ -423,6 +454,10 @@ final class Uc025MemoryPdo extends \PDO
             CREATE TABLE redsys_notifications (ID INTEGER PRIMARY KEY, IDPAG INTEGER, DS_ORDER TEXT, STATUS TEXT,
             SIGNATURE_VALID INTEGER, IMPORT TEXT, RESPONSE_CODE TEXT, SIGNATURE_VERSION TEXT, PAYLOAD_HASH TEXT,
             CREATED_AT TEXT, UPDATED_AT TEXT);
+            CREATE TABLE redsys_payment_intent (UUID_INTENT TEXT PRIMARY KEY, DS_ORDER TEXT, IDPAG INTEGER,
+                SOURCE_TYPE TEXT, EXPECTED_AMOUNT TEXT, CURRENCY TEXT, STATUS TEXT, EXPIRES_AT TEXT, CREATED_AT TEXT);
+            CREATE TABLE redsys_callback_queue (ID INTEGER PRIMARY KEY, UUID_JOB TEXT, UUID_INTENT TEXT,
+                STATUS TEXT, ATTEMPTS INTEGER, UUID_PAYMENT TEXT, UUID_FACTURA TEXT);
             CREATE TABLE redsys_signed_callback_evidence (ID INTEGER PRIMARY KEY, DS_ORDER TEXT, STATUS TEXT,
             IMPORT TEXT, RESPONSE_CODE TEXT, PAYLOAD_HASH TEXT, SIGNATURE_VERSION TEXT);
             CREATE TABLE fact_rels (ID INTEGER PRIMARY KEY, IDPAG INTEGER, UUID_FACTURA TEXT, SOURCE_TYPE TEXT, SOURCE_ID INTEGER, DS_ORDER TEXT);

@@ -64,6 +64,11 @@ final class IdpagInspectionService
         }
         if ($confirmed > 1) $findings[] = 'MULTIPLE_CHARGES_MAY_BE_INSTALLMENTS_OR_REQUIRE_REVIEW';
         if ($confirmed === 0) $findings[] = 'NO_CONFIRMED_SIF_CHARGE_IN_SCOPE';
+        // An in-flight Redsys attempt is evidence of activity, not proof of
+        // a duplicate charge or bank settlement. Keep it visible for review.
+        if ($confirmed === 0 && ($snapshot['intents'] ?? []) !== []) {
+            $findings[] = 'REDSYS_INTENT_WITHOUT_CONFIRMED_CHARGE';
+        }
         if ($snapshot['relations'] === []) $findings[] = 'SIF_RELATION_MISSING';
         return array_values(array_unique($findings));
     }

@@ -14,7 +14,8 @@
         MULTIPLE_CHARGES_MAY_BE_INSTALLMENTS_OR_REQUIRE_REVIEW: 'Els càrrecs poden correspondre a fraccions o requerir revisió.',
         NO_CONFIRMED_SIF_CHARGE_IN_SCOPE: 'No s’ha trobat cap càrrec confirmat en aquest abast.',
         SIF_RELATION_MISSING: 'No s’ha trobat el pont de factura SIF.',
-        WEB_ENROLLMENT_MISSING: 'No s’ha trobat la inscripció a WEB.'
+        WEB_ENROLLMENT_MISSING: 'No s’ha trobat la inscripció a WEB.',
+        REDSYS_INTENT_WITHOUT_CONFIRMED_CHARGE: 'Hi ha un intent Redsys sense càrrec SIF confirmat en aquest abast; consulta la cua abans de concloure.'
     };
     let next = null;
     let busy = false;
@@ -56,6 +57,14 @@
             results.append(node('h3', 'Inscripcions WEB'));
             table(['Inscripció', 'Tipus', 'Any', 'Mes', 'Curs', 'Estat'],
                 data.snapshot.enrollments.map(r => [r.ID, r.TIPUS_INSC, r.ANY, r.MES, r.CURS, r.ACADEMIC_STATUS]));
+            results.append(node('h3', 'Intents Redsys'));
+            table(['Intent', 'Comanda', 'Origen', 'Import previst', 'Moneda', 'Estat'],
+                (data.snapshot.intents || []).map(r => [r.UUID_INTENT, r.DS_ORDER, r.SOURCE_TYPE,
+                    r.EXPECTED_AMOUNT, r.CURRENCY, r.STATUS]));
+            results.append(node('h3', 'Cua de callbacks Redsys'));
+            table(['Job', 'Intent', 'Comanda', 'Estat', 'Intents', 'Pagament', 'Factura'],
+                (data.snapshot.jobs || []).map(r => [r.UUID_JOB, r.UUID_INTENT, r.DS_ORDER,
+                    r.STATUS, r.ATTEMPTS, r.UUID_PAYMENT, r.UUID_FACTURA]));
             results.append(node('h3', 'Cobraments SIF'));
             table(['Pagament', 'Moviment', 'Estat', 'Import', 'Comanda'],
                 data.snapshot.payments.map(r => [r.UUID_PAYMENT, r.TIPUS_MOVIMENT, r.ESTAT, r.IMPORT, r.DS_ORDER]));

@@ -75,6 +75,8 @@ const root = path.resolve(__dirname, '..');
         await page.waitForFunction(() => document.querySelector('#next-candidates').hidden===false);
         result = {ok:true, diagnostic_only:true,idpag:15,classification:'REVIEW_REQUIRED',findings:['MULTIPLE_ENROLLMENTS_FOR_IDPAG'],
             truncated_sources:[],snapshot:{enrollments:[{ID:1,TIPUS_INSC:'P',ANY:2026,MES:'10',CURS:'Curs <script>',ACADEMIC_STATUS:'1'}],
+                intents:[{UUID_INTENT:'intent-15',DS_ORDER:'00015',SOURCE_TYPE:'GRUP',EXPECTED_AMOUNT:'25.50',CURRENCY:'EUR',STATUS:'PENDING'}],
+                jobs:[{UUID_JOB:'job-15',UUID_INTENT:'intent-15',DS_ORDER:'00015',STATUS:'RETRY',ATTEMPTS:2}],
                 payments:[],allocations:[],notifications:[],signed_evidence:[],relations:[],receipt_claims:[]}};
         await page.locator('[name=idpag]').fill('15');
         await page.locator('button[type=submit]').click();
@@ -82,6 +84,8 @@ const root = path.resolve(__dirname, '..');
         check(await page.locator('#results').innerText().then(t => t.includes('Diverses inscripcions comparteixen aquest IDPAG.')),
             'shared IDPAG displays review evidence');
         check(await page.locator('#results script').count()===0, 'IDPAG course text cannot inject HTML');
+        check(await page.locator('#results').innerText().then(t => t.includes('intent-15') && t.includes('job-15')),
+            'IDPAG pending Redsys intent and queue job are visible without bank payload');
         check(await page.locator('#next-candidates').isHidden(), 'single-IDPAG inspection clears candidate cursor');
         check(calls===8 && errors.length===0, 'eight UI requests, no JavaScript errors');
         if (process.env.UC025_TEST_SCREENSHOT) await page.screenshot({path:process.env.UC025_TEST_SCREENSHOT,fullPage:true});
