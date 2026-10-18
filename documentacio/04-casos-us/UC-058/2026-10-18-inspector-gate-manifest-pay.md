@@ -1,0 +1,24 @@
+# UC-058 — Gate de publicació de l'inspector privat · 18/10/2026
+
+**Main auditat:** `2d5d100555bb26e1e9e84a96ce5d5136bb31c919`. **Manifest canònic:** `sif/config/pay-domain-deployment.json`, blob `2baaa37e0c4ff285035df63fb8f01d74091ce966`. Aquesta comprovació és additiva i no edita el manifest ni cap propietat d'altres PR.
+
+## Troballa contrastada
+
+El manifest a main declara `scripts/process-course-notification-outbox.php` i `scripts/run-payment-notifications.php`, però **NO** conté les dues rutes noves de la [PR #1020](https://github.com/orgmeriemprismacat-del/verifactu/pull/1020):
+
+1. `src/Service/NotificationOutboxStatusInspector.php`
+2. `scripts/inspect-notification-outbox.php`
+
+La classe i el CLI estan implementats només a la branca #1020. **Resultat del control actual de declaracions: FAIL/BLOCKED (0 de 2)**. Afegir-los al manifest compartit correspon al front propietari del manifest quan aquest es reconciliï; no es crea una versió competidora del fitxer.
+
+## Test/contracte versionat
+
+`node sif/tests/run-uc058-inspector-release-manifest-no-db.cjs` comprova que les dues rutes apareguin exactament una vegada al manifest i que la font existeixi al checkout. Inclou sis fixtures sintètiques que han de distingir absència, duplicació i estructura invàlida. No connecta a BD, SMTP, Redsys, hosting ni llegeix secrets.
+
+**Estat d'evidència:** validació estructural V8 de les entrades del manifest real, amb control sintètic que passa afegint les dues rutes: revisió de contracte, **no execució nativa Node d'aquest script**. `php -l`, runners PHP, MySQL i E2E segueixen expressament ajornats.
+
+## Requisits de coordinació
+
+Per resoldre el bloqueig cal incorporar **de manera additiva** els dos paths al `sifFiles` actual, sense perdre cap de les 963 entrades observades al tall, i tornar a executar el test, el builder real PAY i els preflights de release **quan se n'autoritzi la verificació**. La presència al manifest és necessària però no prova còpia efectiva, permisos de CLI, configuració privada, seguretat del hosting ni aptitud productiva.
+
+**Semàntica:** la lectura `SENT` només significa acceptació pel canal, no recepció; `SENDING` ambigu mai autoritza replay SMTP. L'inspector és privat i read-only. Cap merge, FTP, DDL, flag ni desplegament.
