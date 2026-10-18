@@ -1,0 +1,36 @@
+name: UC-015 grouped PAY token reader (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'web/ajax/mostrar_pagina_pagament_grup_automatic.php'
+      - 'web/inc/PayBrowserAccess.php'
+      - 'web/inc/LegacyPaymentToken.php'
+      - 'web/inc/GroupedPaymentAccessToken.php'
+      - 'web/inc/GroupedPaymentTokenPolicy.php'
+      - 'web/inc/GroupedPaymentLegacyCompatibility.php'
+      - 'web/tests/uc015_gp2_cookie_denial_no_db_test.php'
+      - '.github/workflows/uc015-gp2-reader-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grouped-pay-reader:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP 8.4 and OpenSSL (no MySQL service)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: openssl
+          coverage: none
+      - name: Validate source and offline regression syntax
+        run: |
+          php -l web/ajax/mostrar_pagina_pagament_grup_automatic.php
+          php -l web/tests/uc015_gp2_cookie_denial_no_db_test.php
+      - name: Deny missing, ambiguous or malformed PAY grouped access
+        run: php web/tests/uc015_gp2_cookie_denial_no_db_test.php
