@@ -281,6 +281,18 @@
       "ftp": false,
       "ddl": false,
       "flags": false
+    },
+    "transaction_order_static": {
+      "verified_paths": [
+        "sif/src/Service/InvoiceService.php@a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+        "sif/src/Repository/InvoiceRepository.php@00638065ba0d4d29d428172a344ccf1dbe3d0232",
+        "sif/src/Aeat/RegistrationSnapshot.php@add111be29912d637bf6a1350acb7d26f799d164",
+        "sif/src/Aeat/FiscalSnapshotFactory.php@8c5613f95cf86410be102017e3083f2a005be58a"
+      ],
+      "observation": "InvoiceService transaction/locks/sequence and chain lock can precede FiscalSnapshotFactory::freeze. The candidate guard precedes immutable invoice/fiscal record/queue INSERT and RegistrationSnapshot::previous(PDO), NOT all SQL in issueInvoice.",
+      "rollback_mysql": "NO EXECUTAT — AJORNAT",
+      "sql_or_ddl_executed": false,
+      "php_executed": false
     }
   }
 }
