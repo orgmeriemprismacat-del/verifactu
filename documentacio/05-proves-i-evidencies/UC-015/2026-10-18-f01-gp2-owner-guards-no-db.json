@@ -87,5 +87,44 @@
     "hash_exact": true,
     "local_command": "php -l /mnt/data/uc015_local_verified/web/ajax/mostrar_pagina_pagament_grup_automatic.php",
     "note": "Syntax only. Included files are not evaluated and no database connection, crypto or HTTP request occurred."
+  },
+  "latest_canonical_release_tree": {
+    "result": "PASS_STATIC_READONLY",
+    "candidate_commit_inspected": "64f603365e1fb1f2c7c336681e96d7caf29244ab",
+    "root_tree": "ed42100305ab30ccedbe2e912023fd23f378af18",
+    "sif_tree": "5f48f27a1a0d4e5a17b47e110bd6107284ff93c0",
+    "web_tree": "b3e14dee0272ebf508503757441dfa99a618b05e",
+    "recursive_git_trees_not_truncated": true,
+    "manifest_blobs": {
+      "sif": "1b6199362896ab06da905e834bab058fa0340fdf",
+      "pay": "d69be0b1903aa978ff2265eca8602f06ff149df4"
+    },
+    "groups": {
+      "sifFiles": {
+        "declared": 969,
+        "present": 969,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "webFiles": {
+        "declared": 124,
+        "present": 124,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "webRuntimeFiles": {
+        "declared": 681,
+        "present": 681,
+        "missing": 0,
+        "duplicates": 0
+      },
+      "payWebDependencies": {
+        "declared": 82,
+        "present": 82,
+        "missing": 0,
+        "duplicates": 0
+      }
+    },
+    "limits": "Only Git tree path/blob presence, not functional PHP/MySQL, deployment or hidden runtime config."
   }
 }
