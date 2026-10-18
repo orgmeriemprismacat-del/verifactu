@@ -8,10 +8,67 @@ require dirname(__DIR__) . '/src/autoload.php';
 use Prisma\Sif\Service\ManualFirstFractionTrustedReceiptGate;
 use Prisma\Sif\Exception\SifException;
 
+final class Uc023EvidenceFakeStatement extends PDOStatement
+{
+    private array $rows = [];
+    public function __construct(private Uc023EvidenceFakePdo $db, private string $sql) {}
+    public function execute(?array $params = null): bool
+    {
+        $params ??= [];
+        $this->rows = [];
+        $this->db->queries[] = ['sql' => $this->sql, 'params' => $params];
+        $original = 'BANK-RECEIPT-0001';
+        if (str_contains($this->sql, 'FROM payment_external_receipt_claim')) {
+            if (!str_contains($this->sql, 'FOR UPDATE')
+                || !in_array('BANK_REFERENCE|' . $original, $params, true)
+                || !in_array('BANK_REF|' . $original, $params, true)) {
+                throw new RuntimeException('Canonical external claim was not checked under locks');
+            }
+            if ($this->db->claimed) {
+                $this->rows = [$this->db->existingReceipt()];
+            }
+        } elseif (str_contains($this->sql, 'FROM payment_transaction')) {
+            if (!str_contains($this->sql, 'REFERENCIA_BANCARIA = ?')
+                || !str_contains($this->sql, 'FOR UPDATE')
+                || $params !== [$original]) {
+                throw new RuntimeException('Historic external reference was not checked under locks');
+            }
+            if ($this->db->historical) {
+                $this->rows = [$this->db->existingReceipt()];
+            }
+        } else {
+            throw new RuntimeException('Unexpected SIF SQL in evidence gate');
+        }
+        return true;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        return $this->rows;
+    }
+}
+
 final class Uc023EvidenceFakePdo extends PDO
 {
-    public function __construct(public bool $active = true) {}
+    public array $queries = [];
+    public function __construct(
+        public bool $active = true,
+        public bool $claimed = false,
+        public bool $historical = false
+    ) {}
     public function inTransaction(): bool { return $this->active; }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        return new Uc023EvidenceFakeStatement($this, $query);
+    }
+    public function existingReceipt(): array
+    {
+        return [
+            'UUID_PAYMENT' => '33333333-3333-4333-8333-333333333333',
+            'REFERENCIA_BANCARIA' => 'BANK-RECEIPT-0001',
+            'ESTAT' => 'CONFIRMED',
+            'TIPUS_MOVIMENT' => 'CHARGE',
+        ];
+    }
 }
 
 function uc023FirstFixture(): array
@@ -58,7 +115,13 @@ function uc023FirstFixture(): array
     return [$scope,$receipt,[],$invoice,$evidence];
 }
 
-function uc023EvidenceRun(array $f, bool $active = true, ?array $stored = null): array
+function uc023EvidenceRun(
+    array $f,
+    bool $active = true,
+    ?array $stored = null,
+    bool $claimed = false,
+    bool $historical = false
+): array
 {
     [$scope,$receipt,$coverage,$invoice,$evidence] = $f;
     $reader = static function (PDO $db, int $id, string $reference) use ($evidence,$stored): ?array {
@@ -68,7 +131,7 @@ function uc023EvidenceRun(array $f, bool $active = true, ?array $stored = null):
         return $stored ?? $evidence;
     };
     return (new ManualFirstFractionTrustedReceiptGate($reader))->prepare(
-        new Uc023EvidenceFakePdo($active),$scope,$receipt,$coverage,$invoice
+        new Uc023EvidenceFakePdo($active,$claimed,$historical),$scope,$receipt,$coverage,$invoice
     );
 }
 
@@ -136,6 +199,14 @@ foreach ([
         return uc023Reject(static fn()=>uc023EvidenceRun($f));
     });
 }
+uc023Case('existing external receipt claim blocks another fiscal F1', static function(): bool {
+    return uc023Reject(static fn() =>
+        uc023EvidenceRun(uc023FirstFixture(), true, null, true, false));
+});
+uc023Case('historical bank reference blocks another fiscal F1', static function(): bool {
+    return uc023Reject(static fn() =>
+        uc023EvidenceRun(uc023FirstFixture(), true, null, false, true));
+});
 uc023Case('null and blank DS_ORDER do not masquerade as bank evidence', static function (): bool {
     $f=uc023FirstFixture();
     $f[1]['ds_order']=null;
@@ -159,4 +230,4 @@ uc023Case('fiscal amount mismatch denied by existing preflight', static function
     return uc023Reject(static fn()=>uc023EvidenceRun($f));
 });
 echo "UC023 first manual trusted receipt: {$passed} passed / {$failed} failed\n";
-exit($failed===0 && $passed===24 ? 0 : 1);
+exit($failed===0 && $passed===26 ? 0 : 1);
