@@ -1,0 +1,42 @@
+{
+  "id": "UC016-RELEASE-MANIFEST-PHYSICAL-PARITY-2026-10-19",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "checked_pr": 1099,
+  "checked_head": "d9c1cc28633ca0d91956fa4b2f999e702ee24910",
+  "main_baseline": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "git_tree_sha": "c78a8f4d5f7216a2c563184b1b272dc931c28b48",
+  "tree_truncated": false,
+  "tracked_blob_count": 20062,
+  "manifest_blob": "98ce98420f731f0efadf0a096e47bc0d413fe22f",
+  "private_dependencies_blob": "0cf84fbb293dddacdcb8aa50c91283525277609d",
+  "main_manifest_blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+  "declared": {
+    "sif": 969,
+    "web": 124,
+    "web_runtime": 683,
+    "pay_private": 84
+  },
+  "missing_physical_paths": {
+    "sifFiles": [],
+    "webFiles": [],
+    "webRuntimeFiles": [],
+    "payPrivate": []
+  },
+  "lost_main_paths": {
+    "sifFiles": [],
+    "webFiles": [],
+    "webRuntimeFiles": []
+  },
+  "duplicate_entries": {
+    "sifFiles": 0,
+    "webFiles": 0,
+    "webRuntimeFiles": 0,
+    "payPrivate": 0
+  },
+  "static_gate": "PASS",
+  "limit": "Git blob paths only. Builder --require-complete, PHP lint, runtime dependency autoload, MySQL8, Redsys, SMTP, AEAT/PDF/QR, environment and deployment NOT EXECUTED",
+  "merged": false,
+  "installed": false,
+  "activated_flags": false,
+  "uc_status": "PARCIAL_NO_GO"
+}
