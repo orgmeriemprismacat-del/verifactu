@@ -91,3 +91,12 @@ Revisió de `PdoFactRelationMaintenanceStore::execute()`: en el camí de recuper
 - **SUPERADA PER aquesta addenda:** la qualificació anterior segons la qual el lector de snapshot sempre ha de rebutjar un ID SIF/WEB invàlid fins i tot quan l'operació desitjada és posar un vincle existent en revisió. No se substitueix la regla estricta d'autoritzar verificacions o reparacions.
 
 **Pendent següent:** executar realment els 39 casos del store i el lint sobre exactament aquest head, reconciliar la branca molt endarrerida amb main només amb autorització d'integració, i validar MySQL/HTTP, locks, permisos, triggers, recuperació i DEV/PRE amb l'autorització d'entorn corresponent. Cap merge, DDL, FTP, flag ni desplegament efectuat.
+
+## 9. Revalidació de la recuperació amb RESULT_JSON immutable (18/10)
+
+**Nova revisió sobre `main@de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b` i #930 anterior `d3d5fe478acc788491cd41ad0de302b29d3e3dfe`.** El control previ exigia coincidència de l'embolcall del rebut (`UUID_ITEM`, `UUID_RUN`, `UUID_FACTURA`, `INPUT_HASH`), però no revalidava la identitat de comanda *dins de* `RESULT_JSON`. Això permetia tractar com a èxit un rebut documental internament contradictori en la recuperació posterior a commit WEB; no s'ha demostrat manipulació ni afectació de dades reals.
+
+- `PdoFactRelationMaintenanceStore::execute` ara només recupera un `RESULT_JSON` objecte amb `ok===true`, `status=APPLIED|NO_CHANGE`, i `uuid_run`, `uuid_item`, `operation` exactament iguals a la comanda immutable. En contradicció: `UC044_RECEIPT_CONFLICT`, sense inventar un èxit ni segon UPDATE.
+- Codi commit `d9dc0dd0f84c4fb222fc2594464fbb67e7307008`; fixture `3d57134e62f02734b3c3676e7dc810256cb8c32c`; regressió `3614933be7e6f2e64a3c3bf99c8f536f4f4bad74`, `corrupt_web_receipt_result_never_finalizes_sif`.
+- **SUPERADA PER aquesta addenda** l'assumpció que validar només l'embolcall del rebut era suficient per acceptar qualsevol payload de resultat. El runner inclou **40 casos** al tall de publicació (recompte verificat del fitxer); la regressió PHP nova **NO EXECUTADA** en aquesta revisió. Les proves d'entorn, dades i concurrència reals continuen diferides.
+- No s'han tocat escriptors d'altres UC, `original/`, `codi-drive/`, secrets, SQL aplicat, flags ni desplegament. #930 continua en DRAFT i **NO-GO**.
