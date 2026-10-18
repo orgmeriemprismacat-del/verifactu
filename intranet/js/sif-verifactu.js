@@ -7,7 +7,11 @@
     const csrf = document.querySelector('.mainpanel')?.dataset.csrf || '';
     const queryEndpoint = '/ajax/sif/sifIncidents.php';
     const launchEndpoint = '/ajax/sif/sifPanelLaunch.php';
-    const cacheKey = 'sif-verifactu:last-valid-summary:v1';
+    // The cache scope is random per authenticated server session. It is not
+    // a CSRF token or an access credential and is never sent to PAY.
+    const cacheScope = document.querySelector('.mainpanel')?.dataset.cacheScope || '';
+    const cacheKey = /^[a-f0-9]{32}$/.test(cacheScope)
+        ? 'sif-verifactu:last-valid-summary:v2:' + cacheScope : null;
     const alertBox = document.getElementById('sif-verifactu-alert');
     const summary = document.getElementById('sif-verifactu-summary');
     const rows = document.getElementById('sif-verifactu-incidents');
@@ -130,6 +134,7 @@
         };
         // The browser may deny sessionStorage (privacy mode, disabled storage).
         // A cache failure must not turn a successful live SIF read into an error.
+        if (cacheKey === null) return;
         try {
             sessionStorage.setItem(cacheKey, JSON.stringify(safe));
         } catch (_) {
@@ -138,6 +143,7 @@
     }
 
     function readValidatedSummary() {
+        if (cacheKey === null) return null;
         try {
             const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
             if (!cached || !validSummary(cached)
