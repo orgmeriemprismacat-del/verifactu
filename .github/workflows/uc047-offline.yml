@@ -73,6 +73,7 @@ jobs:
             sif/tests/Contract/uc047-web-writer-credentials-no-db.php \
             sif/tests/Contract/uc047-web-orphan-history-no-db.php \
             sif/tests/Contract/uc047-projection-key-provenance-no-db.php \
+            sif/tests/Contract/uc047-worker-writer-preflight-no-db.php \
             sif/tests/Contract/uc047-cli-projection-contract.php \
             sif/tests/Contract/uc047-release-manifest-contract.php \
             web/PagamentRegalAutomatic.php \
