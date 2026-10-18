@@ -70,3 +70,60 @@ El repositori ha avançat **mentre aquesta auditoria s'executava**. Segona fotog
 Els nous canvis main toquen entre altres **00-control/01-governanca/registre-decisions.md**, que #946 també modifica; cal reconciliar el contingut del registre abans d'una integració autoritzada, sense eliminar decisions concurrentment integrades. Main també ha actualitzat **sif/config/pay-domain-deployment.json**: blob actual **cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7** (coincideix amb el blob inspeccionat a #976). El manifest actual main continua sense els **vuit** paths SIF UC047 ni **inc/SifLegacySummaryReader.php** WEB. Per tant el bloqueig de release **continua**, però el SHA de manifest main 2baaa37e... de la primera fotografia ja no és el vigent de main.
 
 La nova prova de regressió i el seu diagnòstic sobre el lector #946 segueixen vàlids: main nou encara **no conté** web/inc/SifLegacySummaryReader.php; el blob i HEAD propietari examinats no han canviat. L'encaix amb #976 i la reconciliació de registre de decisions són **pendents independents**, no una autorització de merge. El front d'aquest lot només ha actualitzat la seva addenda; cap ruta propietària ni històrica ha estat editada.
+
+
+## Annex: inventari individual dels 49 paths propietaris de #946
+
+La classificació és **relativa a main@f35fe72b**. «Nou/pendent de promoció» indica que el path no existia a main; «adaptat/present a main en versió prèvia» indica que el path ja existia i #946 en modifica el contingut. **Cap fila implica merge ni desplegament.** Les diferències respecte de l'origen no són defectes per si soles. Els 49 paths continuen sota propietat #946 i aquesta PR no els modifica.
+
+| Path canònic | Estat del fitxer | Acció d'aquest lot |
+| --- | --- | --- |
+| .github/workflows/uc047-offline.yml | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| 00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| 00-control/01-governanca/registre-decisions.md | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| documentacio/04-casos-us/UC-047/00-auditoria-postcommit-2026-10-16.md | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| documentacio/04-casos-us/UC-047/01-reauditoria-main-cli-2026-10-16.md | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| documentacio/04-casos-us/UC-047/02-journal-i-recuperacio-2026-10-16.md | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| documentacio/04-casos-us/UC-047/03-estat-vigent-versionat-2026-10-16.md | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| documentacio/04-casos-us/UC-047/04-sequencia-postcommit-i-errors-2026-10-18.md | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| documentacio/04-casos-us/UC-047/05-frontera-credencials-escriptura-web-2026-10-18.md | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| documentacio/04-casos-us/UC-047/README.md | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/scripts/process-manual-course.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/scripts/process-manual-gift.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/scripts/process-manual-group.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/scripts/process-manual-pack.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/scripts/process-redsys-course.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/scripts/process-redsys-gift.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/scripts/process-redsys-group.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/scripts/process-redsys-pack.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/scripts/recover-legacy-summary.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/scripts/refresh-legacy-summaries.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/src/Database/Uc047LegacyWebWriterConnection.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/src/Repository/LegacySummaryProjectionJournal.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/src/Repository/LegacySummaryRevisionRepository.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/src/Repository/LegacySyncRepository.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/src/Repository/VersionedLegacySummaryRepository.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/src/Service/LegacySummaryRecoveryService.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/src/Service/LegacySyncPostCommitVerifier.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/src/Service/LegacySyncService.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/src/Service/RedsysLegacySyncingProcessor.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/tests/Contract/uc047-cli-projection-contract.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/Contract/uc047-release-manifest-contract.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/Contract/uc047-web-writer-credentials-no-db.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/Integration/GiftLegacySyncProjectionTest.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/tests/Integration/RedsysLegacySyncingProcessorTest.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/tests/Support/Uc047JournalPdo.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/Support/Uc047WebPdo.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/Unit/RedsysLegacySyncingProcessorCourseTest.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| sif/tests/run-uc047-focused-no-db.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/run-uc047-offline.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/run-uc047-postcommit-no-db.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/run-uc047-recovery-no-db.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/run-uc047-strict-reader-no-db.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/run-uc047-versioned-no-db.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| sif/tests/run-uc047-web-reader-no-db.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| web/PagamentRegalAutomatic.php | Adaptat en #946 · versió anterior a main | No editar; mantenir #946 |
+| web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
+| web/inc/SifLegacySummaryReader.php | Nou en #946 · pendent de promoció | No editar; mantenir #946 |
