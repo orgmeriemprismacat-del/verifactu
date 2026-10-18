@@ -82,6 +82,9 @@ const packPartitionPlanner = sourceFile('sif/src/Service/PackMultiRecipientRecei
 const packChargeGuard = sourceFile('sif/src/Service/PackMultiRecipientAtomicResultGuard.php');
 const packMultirecipientRunner = sourceFile('sif/tests/run-pack-multi-recipient-no-db.php');
 const packSingleRecipientBoundary = sourceFile('sif/src/Service/SharedSingleRecipientWorkerBoundary.php');
+const packFrozenGuard = sourceFile('sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php');
+const packStaging = sourceFile('sif/src/Service/RedsysPackPaymentIntentService.php');
+const packStagingShapeRunner = sourceFile('sif/tests/run-uc015-pack-sif-input-shape-no-db.php');
 
 const groupViewSource = sourceFile('web/PagamentGrupAutomatic.php');
 const groupConfirmedSession = sourceFile('web/inc/GroupBillingConfirmation.php');
@@ -186,6 +189,33 @@ yes(packChargeGuard.includes("self::uuid($allocation['uuid_payment'] ?? null) !=
 yes(packMultirecipientRunner.includes('PackMultiRecipientReceiptPartitionPlannerTest::class') &&
     packMultirecipientRunner.includes('PackMultiRecipientAtomicResultGuardTest::class'),
   'no-DB pure owner tests remain wired');
+yes(pack.sifFiles.includes('src/Service/PackMultiRecipientFrozenRecipientGuard.php') &&
+    packFrozenGuard.includes('self::positiveCanonicalId(') &&
+    packFrozenGuard.includes("(string) (int) $value !== $value") &&
+    packMultirecipientRunner.includes('PackMultiRecipientFrozenRecipientGuardTest::class'),
+  'frozen multi-recipient consent rejects JSON IDPAG/pack aliases and is included in release');
+yes(sourceFile('sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php')
+      .includes('PackMultiRecipientFrozenRecipientGuard::assertMatches($frozen, $commercial, $idpag)'),
+  'locked fiscal coverage verifies immutable per-enrollment F01 consent before partition');
+yes(packStaging.includes("array_key_exists('confirmed_pack_recipients', $snapshot)") &&
+    packStaging.includes('PACK item fiscal recipient requires SIF confirmation'),
+  'SIF staging never trusts a PAY-supplied per-item recipient map');
+const typedStagePos = packStaging.indexOf('private function positiveInt(mixed $value');
+const typedMoneyPos = packStaging.indexOf('private function positiveMoney(mixed $value');
+const moneyEqualsPos = packStaging.indexOf('private function moneyEquals(mixed $left');
+const typedStage = typedStagePos >= 0 && typedMoneyPos > typedStagePos
+  ? packStaging.slice(typedStagePos, typedMoneyPos) : '';
+const typedMoney = typedMoneyPos >= 0 && moneyEqualsPos > typedMoneyPos
+  ? packStaging.slice(typedMoneyPos, moneyEqualsPos) : '';
+yes(typedStage.includes('!is_int($value) && !is_string($value)') &&
+    typedStage.includes("(string) (int) $canonical !== $canonical") &&
+    typedMoney.includes('!is_string($value)') &&
+    !typedMoney.includes('str_replace(\',\', \'.\', (string) $value)'),
+  'PACK SIF staging rejects coerced IDs, overflows, and binary-float money');
+yes(packStagingShapeRunner.includes("ReflectionClass(RedsysPackPaymentIntentService::class)") &&
+    packStagingShapeRunner.includes("getMethod('positiveInt')") &&
+    packStagingShapeRunner.includes("getMethod('positiveMoney')"),
+  'real PACK SIF input shape is covered by a no-DB runner');
 yes(packSingleRecipientBoundary.includes('audited N-invoice/one-CHARGE executor') &&
     sourceFile('sif/src/Service/SharedReceiptWorkerBridge.php')
       .includes('SharedSingleRecipientWorkerBoundary::assertSupported('),
