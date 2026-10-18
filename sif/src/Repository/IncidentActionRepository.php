@@ -178,6 +178,32 @@ final class IncidentActionRepository
         }
     }
 
+    /**
+     * Evidence-only replay is valid while it belongs to the current incident
+     * cycle, even if other evidence was appended afterwards. A later ASSIGN,
+     * RESOLVE, DISMISS or REOPEN supersedes it. In particular, after
+     * RESOLVE -> REOPEN the same OPEN status must not revive an older
+     * evidence request as if it had been added to the reopened cycle.
+     *
+     * Caller holds the incident row FOR UPDATE in the enclosing transaction.
+     */
+    public function assertEvidenceReplayInCurrentCycle(\PDO $db, int $incidentId, int $actionId): void
+    {
+        if ($incidentId < 1 || $actionId < 1) {
+            throw SifException::validation('Invalid incident evidence action identity');
+        }
+        $stmt = $db->prepare(
+            "SELECT ID FROM sif_incident_action
+             WHERE INCIDENT_ID = ? AND ACTION_TYPE <> 'ADD_EVIDENCE'
+             ORDER BY ID DESC LIMIT 1 FOR UPDATE"
+        );
+        $stmt->execute([$incidentId]);
+        $lastLifecycleActionId = $stmt->fetchColumn();
+        if ($lastLifecycleActionId === false || (int) $lastLifecycleActionId > $actionId) {
+            throw SifException::conflict('Incident evidence belongs to a superseded cycle; reload the current incident');
+        }
+    }
+
     private function assertReplayMatches(
         \PDO $db,
         array $existing,
