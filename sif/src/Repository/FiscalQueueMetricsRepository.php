@@ -40,12 +40,41 @@ final class FiscalQueueMetricsRepository
                 ->format('Y-m-d H:i:s'),
         ]);
 
+        // Match SerialWorker/claimNext ordering. Counts and due totals alone can
+        // hide a blocked fiscal chain head. This SELECT never claims or changes it.
+        $headRow = $db->query(
+            "SELECT ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT
+             FROM fiscal_queue
+             WHERE STATUS <> 'SENT'
+             ORDER BY ID LIMIT 1"
+        )->fetch(\PDO::FETCH_ASSOC);
+        $head = $headRow === false ? null : [
+            'queue_id' => (int) $headRow['ID'],
+            'status' => (string) $headRow['STATUS'],
+            'attempts' => (int) $headRow['ATTEMPTS'],
+            'next_retry_at' => $headRow['NEXT_RETRY_AT'] === null ? null : (string) $headRow['NEXT_RETRY_AT'],
+            'locked_at' => $headRow['LOCKED_AT'] === null ? null : (string) $headRow['LOCKED_AT'],
+        ];
+
         return [
             'counts' => $counts,
             'due' => $due,
             'stale_locks' => (int) $stale->fetchColumn(),
             'oldest_actionable_at' => $this->oldestActionableAt($db),
+            'head' => $head,
+            'flow_control_hold' => $this->hasFlowControlHold($db),
         ];
+    }
+
+    private function hasFlowControlHold(\PDO $db): bool
+    {
+        // The serial worker uses this sentinel after an attempt begins, until
+        // its real AEAT deadline is durably recorded. Never auto-clear it.
+        $next = $db->query(
+            'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1'
+        )->fetchColumn();
+
+        return $next === '9999-12-31 23:59:59';
     }
 
     private function oldestActionableAt(\PDO $db): ?string

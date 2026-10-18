@@ -36,12 +36,50 @@ final class AeatQueueOperationalAlerts
             }
         }
 
-        $alerts = [];
-        if ((int) ($counts['DEAD_LETTER'] ?? 0) >= $deadLetterThreshold) {
-            $alerts[] = 'DEAD_LETTER_THRESHOLD';
+        // Independent SELECTs may straddle a concurrent claim/recovery. Use
+        // the ordered head conservatively as well as the aggregate counters.
+        if (!array_key_exists('head', $metrics) || (!is_array($metrics['head']) && $metrics['head'] !== null)) {
+            throw new \InvalidArgumentException('Invalid AEAT fiscal queue head.');
         }
-        // A REVIEW hold can block the ordered fiscal chain even with zero due jobs.
-        if ((int) ($counts['REVIEW'] ?? 0) > 0) {
+        $headStatus = null;
+        if ($metrics['head'] !== null) {
+            $head = $metrics['head'];
+            if (!array_key_exists('queue_id', $head)
+                || !$this->isNonNegativeCounter($head['queue_id'])
+                || (int) $head['queue_id'] < 1
+                || !array_key_exists('attempts', $head)
+                || !$this->isNonNegativeCounter($head['attempts'])
+                || !isset($head['status'])
+                || !is_string($head['status'])
+                || !in_array($head['status'], ['PENDING', 'PROCESSING', 'RETRY', 'REVIEW', 'DEAD_LETTER'], true)
+                || !array_key_exists('next_retry_at', $head)
+                || ($head['next_retry_at'] !== null && !is_string($head['next_retry_at']))
+                || !array_key_exists('locked_at', $head)
+                || ($head['locked_at'] !== null && !is_string($head['locked_at']))
+            ) {
+                throw new \InvalidArgumentException('Invalid AEAT fiscal queue head.');
+            }
+            $headStatus = $head['status'];
+        }
+
+        if (!array_key_exists('flow_control_hold', $metrics)
+            || !is_bool($metrics['flow_control_hold'])) {
+            throw new \InvalidArgumentException('Invalid AEAT flow-control state.');
+        }
+
+        $alerts = [];
+        $deadLetterCount = max((int) $counts['DEAD_LETTER'], $headStatus === 'DEAD_LETTER' ? 1 : 0);
+        if ($deadLetterCount >= $deadLetterThreshold) {
+            $alerts[] = 'DEAD_LETTER_THRESHOLD';
+        } elseif ($headStatus === 'DEAD_LETTER') {
+            // Even when the aggregate alert threshold is deliberately higher
+            // than 1, the serial worker cannot pass a DEAD_LETTER chain head.
+            // The threshold still controls aggregate alerting, not chain safety.
+            $alerts[] = 'AEAT_DEAD_LETTER_HEAD_BLOCKED';
+        }
+        // A REVIEW hold blocks the chain even with due=0. The head catches a
+        // transition to REVIEW after the aggregate counts were fetched.
+        if ((int) $counts['REVIEW'] > 0 || $headStatus === 'REVIEW') {
             $alerts[] = 'AEAT_REVIEW_REQUIRED';
         }
         if ((int) ($metrics['due'] ?? 0) >= $dueThreshold) {
@@ -49,6 +87,9 @@ final class AeatQueueOperationalAlerts
         }
         if ((int) ($metrics['stale_locks'] ?? 0) > 0) {
             $alerts[] = 'STALE_WORKER_LOCK';
+        }
+        if ($metrics['flow_control_hold']) {
+            $alerts[] = 'AEAT_FLOW_CONTROL_HOLD';
         }
 
         return $alerts;
