@@ -9,6 +9,8 @@ on:
       - 'intranet/SifUc008BridgeEvidence.php'
       - 'intranet/scripts/uc008-bridge-preflight.php'
       - 'intranet/tests/test-uc008-bridge-evidence.php'
+      - 'intranet/js/sif-verifactu.js'
+      - 'intranet/tests/uc008-intranet-read-contract.test.cjs'
       - 'sif/tests/run-uc008-evidence-contract.php'
       - '.github/workflows/uc008-evidence-contract.yml'
   workflow_dispatch:
@@ -38,6 +40,11 @@ jobs:
           php -l intranet/tests/test-uc008-bridge-evidence.php
       - name: Offline contract tests (synthetic evidence only)
         run: php sif/tests/run-uc008-evidence-contract.php
+      - name: Node intranet read-only JSON contract
+        run: |
+          node --check intranet/js/sif-verifactu.js
+          node --check intranet/tests/uc008-intranet-read-contract.test.cjs
+          node intranet/tests/uc008-intranet-read-contract.test.cjs
       - name: Offline PRE bridge and constructor regressions
         run: php intranet/tests/test-uc008-bridge-evidence.php
       - name: Fail-closed wrong environment before DB or secrets
