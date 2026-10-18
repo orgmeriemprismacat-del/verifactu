@@ -115,6 +115,7 @@
         }
         mutationInFlight = true;
         const requestedIncidentId = currentIncidentId;
+        let writeAcknowledged = false;
         hideAlert();
         try {
             const result = await task();
@@ -125,6 +126,7 @@
                 || typeof result.uuid_action !== 'string' || result.uuid_action.trim() === '') {
                 throw new Error('La resposta SIF no acredita l’acció registrada.');
             }
+            writeAcknowledged = true;
             await verifyMutationReceipt(requestedIncidentId, result.uuid_action);
             if (await refreshAll()) {
                 if (resetForm) resetForm.reset();
@@ -139,7 +141,11 @@
         } catch (error) {
             // 409 = stale lifecycle; 5xx, malformed success, JSON errors and
             // transport failures may be post-commit. No automatic retry.
-            const definiteDenial = [400, 401, 403, 404, 422].includes(error?.status);
+            // A readback 401/403 after a successful write is NOT evidence
+            // that the write was denied. Only a denial from the write phase
+            // can safely bypass the mandatory review of the original incident.
+            const definiteDenial = !writeAcknowledged
+                && [400, 401, 403, 404, 422].includes(error?.status);
             if (!definiteDenial) {
                 mutationNeedsReview = true;
                 reviewIncidentId = requestedIncidentId;
