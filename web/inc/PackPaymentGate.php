@@ -11,6 +11,10 @@ declare(strict_types=1);
  */
 final class PackPaymentGate
 {
+    // The WEB pack writer allows no more than 2,000 course enrollments.
+    // Read one sentinel extra row to detect incomplete/oversized snapshots.
+    private const MAX_PACK_ENROLLMENTS = 2000;
+
     public static function assertCanPrepare(mysqli $db, array $post): array
     {
         // Source of truth is the SAME PAY browser origin predicate checked
@@ -51,7 +55,7 @@ final class PackPaymentGate
              FROM inscripcions i
              INNER JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
              WHERE i.IDPAG=? AND i.TIPUS_INSC='P'
-               AND i.`INSC CURS` IN ('0','1','M')"
+               AND i.`INSC CURS` IN ('0','1','M') LIMIT 2001"
         );
         if (!$stmt) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
@@ -60,6 +64,10 @@ final class PackPaymentGate
         $stmt->bind_param('i', $idpag);
         $stmt->execute();
         $stmt->store_result();
+        if ($stmt->num_rows < 2 || $stmt->num_rows > self::MAX_PACK_ENROLLMENTS) {
+            $stmt->close();
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+        }
         $stmt->bind_result(
             $rowId,
             $rowIdpag,
@@ -104,10 +112,6 @@ final class PackPaymentGate
         }
         $stmt->close();
 
-        if (count($rows) < 2) {
-            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
-        }
-
         $checkout = self::authorizeRows($rows, $post, $idpag);
 
         $stmtPack = $db->prepare(
@@ -138,6 +142,11 @@ final class PackPaymentGate
     /** Pure-ish policy over DB-fetched rows for deterministic tests. */
     public static function authorizeRows(array $rows, array $post, int $idpag): array
     {
+        // The preflight and the pure policy must agree on complete membership.
+        // Oversized batches may not be truncated into a payable subset.
+        if (count($rows) < 2 || count($rows) > self::MAX_PACK_ENROLLMENTS) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+        }
         $items = [];
         $packId = null;
         $packTitle = null;
