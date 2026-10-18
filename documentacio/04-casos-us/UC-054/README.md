@@ -220,3 +220,10 @@ La correcció original de #924 resoldria l'alerta `REVIEW` només a `sif/scripts
 **Coordinació real, sense duplicar fronts:** el propietari del JS `intranet/js/sif-registres-aeat.js` és [PR #975](https://github.com/orgmeriemprismacat-del/verifactu/pull/975). Hi ha un [comentari amb el defecte, contracte d'API, proposta de prova i dependència](https://github.com/orgmeriemprismacat-del/verifactu/pull/975#issuecomment-6243638329). **No hem editat el JS**, ni la pàgina/bridge 503 de #995; una alerta exposada a l'API no implica que la UI ja la mostri. #922 i #1026 continuen responsables del read-model i la integritat de conciliació.
 
 **Estats independents:** codi UC054 en #924 DRAFT, sí; integrat a `main`, NO; proves pures parcials, sí; suite global/CI funcional/MySQL/AEAT/UI, NO EXECUTAT; desplegat, NO. No es modifica `original/` ni `codi-drive/`. Cap merge, DDL, FTP, flag ni enviament real.
+
+
+### Revalidació d'execució PDO sintètica (18/10/2026) — SUPERADA PARCIALMENT la nota «NO EXECUTAT»
+
+La nota anterior que identificava `run-uc054-queue-head-no-db.php` com a no executat **queda SUPERADA PER aquesta execució real**. S'han reconstruït amb SHA Git idèntic i sense checkout complet `sif/src/autoload.php` (`90a706911186688d3f4e81cdcd3ef137dddadbd8`), `sif/src/Repository/FiscalQueueMetricsRepository.php` (`dc238160b92ff5ad92592bac650c758e9d8f6cc7`) i `sif/tests/run-uc054-queue-head-no-db.php` (`e5fd98de8e9e7126aadb295c21e615f1692fb508`). PHP 8.4.24: `php -l` **3/3 PASS** i runner **6/6 PASS** (`REVIEW`, `RETRY`, `PROCESSING`, cua buida, `HOLD` persistent amb `REVIEW`, `HOLD` persistent sense capçal). No hi ha connexions de MySQL reals, SOAP ni accions d'escriptura. [Evidència actualitzada](../../05-proves-i-evidencies/UC-054/2026-10-18-head-block-hold-smoke.json).
+
+**Manté NO EXECUTAT:** runner pur complet 14+22, set contractes CLI/API exactes del HEAD, suite MySQL i `GET_LOCK` real, HTTP/RBAC/CSRF/HMAC, AEAT TEST, CI funcional i entorns. No extrapolar PASS als passos que no s'han fet. Les vies d'intranet segueixen 503 i #975 conserva la propietat del JS. Cap merge, bandera, DDL o desplegament.
