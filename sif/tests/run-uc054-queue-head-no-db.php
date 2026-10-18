@@ -9,7 +9,7 @@ final class Uc054QueueHeadPdo extends \PDO
 {
     public array $sql = [];
 
-    public function __construct(private ?array $headRow)
+    public function __construct(private ?array $headRow, private bool $held = false)
     {
     }
 
@@ -32,6 +32,9 @@ final class Uc054QueueHeadPdo extends \PDO
         }
         if (str_contains($query, 'SELECT ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT')) {
             return new Uc054QueueHeadStatement(null, null, $this->headRow);
+        }
+        if (str_contains($query, 'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1')) {
+            return new Uc054QueueHeadStatement(null, $this->held ? '9999-12-31 23:59:59' : null);
         }
 
         throw new \RuntimeException('Unexpected SQL in UC054 queue head SELECT fixture.');
@@ -103,15 +106,26 @@ $cases = [
         'next_retry_at' => null, 'locked_at' => '2026-10-18 00:00:00',
     ]],
     ['name' => 'empty_head', 'head' => null, 'expected' => null],
+    ['name' => 'flow_control_hold', 'head' => [
+        'ID' => '7', 'STATUS' => 'REVIEW', 'ATTEMPTS' => '2',
+        'NEXT_RETRY_AT' => null, 'LOCKED_AT' => null,
+    ], 'held' => true, 'expected' => [
+        'queue_id' => 7, 'status' => 'REVIEW', 'attempts' => 2,
+        'next_retry_at' => null, 'locked_at' => null,
+    ]],
+    ['name' => 'hold_without_head', 'head' => null, 'held' => true, 'expected' => null],
 ];
 
 $failed = 0;
 foreach ($cases as $case) {
     try {
-        $db = new Uc054QueueHeadPdo($case['head']);
+        $db = new Uc054QueueHeadPdo($case['head'], $case['held'] ?? false);
         $metrics = (new FiscalQueueMetricsRepository())->snapshot($db, 900);
         if (($metrics['head'] ?? null) !== $case['expected']) {
             throw new \RuntimeException('Projected head differs from the selected fiscal order head.');
+        }
+        if ($metrics['flow_control_hold'] !== ($case['held'] ?? false)) {
+            throw new \RuntimeException('Flow-control HOLD was not read correctly.');
         }
         $expectedReview = $case['head'] === null ? 0 : 1;
         $expectedDue = $case['head'] === null ? 0 : 2;
@@ -122,7 +136,7 @@ foreach ($cases as $case) {
             throw new \RuntimeException('Existing queue metrics changed.');
         }
         $joined = implode("\n", $db->sql);
-        foreach (["WHERE STATUS <> 'SENT'", 'ORDER BY ID LIMIT 1'] as $predicate) {
+        foreach (["WHERE STATUS <> 'SENT'", 'ORDER BY ID LIMIT 1', 'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1'] as $predicate) {
             if (!str_contains($joined, $predicate)) {
                 throw new \RuntimeException('Head selection no longer matches the serial fiscal worker.');
             }
