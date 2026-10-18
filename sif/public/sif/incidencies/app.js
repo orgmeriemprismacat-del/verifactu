@@ -19,6 +19,8 @@
     const alertBox = document.getElementById('alert');
     let currentIncidentId = null;
     let detailRequestSerial = 0;
+    let mutationInFlight = false;
+    let mutationNeedsReview = false;
 
     const esc = value => {
         const div = document.createElement('div');
@@ -89,19 +91,42 @@
     // Selectively adapted from PR #236: capture form before asynchronous dispatch,
     // retain backend errors and distinguish an accepted write from a failed refresh.
     async function runMutation(task, successMessage, resetForm = null) {
-        hideAlert();
-        try {
-            await task();
-        } catch (error) {
-            showAlert(error instanceof Error ? error.message : 'Operació SIF fallida.');
+        // Do not send parallel mutations with fresh idempotency keys from a
+        // double click; after an ambiguous result the operator must reload
+        // authoritative state before creating another command.
+        if (mutationInFlight) return;
+        if (mutationNeedsReview) {
+            showAlert('Hi ha una operació amb resultat pendent de comprovar. Actualitzeu el panell abans de tornar a actuar.');
             return;
         }
-
-        if (resetForm) resetForm.reset();
-        if (await refreshAll()) {
-            showAlert(successMessage, 'success');
-        } else {
-            showAlert('Operació registrada, però no s’ha pogut actualitzar el panell. Refresqueu la consulta abans de repetir cap acció.');
+        mutationInFlight = true;
+        hideAlert();
+        try {
+            const result = await task();
+            // A successful HTTP envelope alone is not a committed journal
+            // acknowledgement. UC-081 returns the action UUID and incident ID.
+            if (!result || !Number.isSafeInteger(Number(result.incident_id))
+                || Number(result.incident_id) !== currentIncidentId
+                || typeof result.uuid_action !== 'string' || result.uuid_action.trim() === '') {
+                throw new Error('La resposta SIF no acredita l’acció registrada.');
+            }
+            if (resetForm) resetForm.reset();
+            if (await refreshAll()) {
+                mutationNeedsReview = false;
+                showAlert(successMessage, 'success');
+            } else {
+                mutationNeedsReview = true;
+                showAlert('Operació registrada, però no s’ha pogut actualitzar el panell. Refresqueu la consulta abans de repetir cap acció.');
+            }
+        } catch (error) {
+            // 409 = stale lifecycle; 5xx, malformed success, JSON errors and
+            // transport failures may be post-commit. No automatic retry.
+            const definiteDenial = [400, 401, 403, 404, 422].includes(error?.status);
+            if (!definiteDenial) mutationNeedsReview = true;
+            showAlert((error instanceof Error ? error.message : 'Operació SIF fallida.')
+                + (mutationNeedsReview ? ' Cal actualitzar el panell i revisar l’estat abans de repetir-la.' : ''));
+        } finally {
+            mutationInFlight = false;
         }
     }
 
@@ -278,6 +303,7 @@
         try {
             await Promise.all([loadSummary(), loadList()]);
             if (currentIncidentId) await loadDetail(currentIncidentId);
+            if (!mutationInFlight) mutationNeedsReview = false;
             return true;
         } catch (error) {
             showAlert(error.message);
