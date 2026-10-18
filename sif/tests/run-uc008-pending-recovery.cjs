@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../public/sif/incidencies/app.js'), 'utf8');
+const panelPage = fs.readFileSync(path.join(__dirname, '../public/sif/incidencies/index.php'), 'utf8');
 const begin = source.indexOf('    const pendingScope = ');
 const end = source.indexOf('    const esc = ', begin);
 assert.ok(begin >= 0 && end > begin, 'Pending command helpers not found');
@@ -131,6 +132,32 @@ test('missing session scope fails closed for managers', () => {
 });
 test('read-only actor does not require command persistence', () => {
     assert.equal(create(storage(), '', async()=>({}), false).state().mutationNeedsReview, false);
+});
+
+test('panel session generates a dedicated opaque recovery namespace', () => {
+    assert.ok(panelPage.includes("hash_hmac('sha256'"));
+    assert.ok(panelPage.includes('session_id()'));
+    assert.ok(panelPage.includes('data-pending-scope='));
+    assert.ok(panelPage.includes("authenticated_at"));
+});
+test('operationBase persists only opaque command metadata before returning', () => {
+    const from = source.indexOf('    function operationBase(action) {');
+    const end = source.indexOf('    async function refreshAll()', from);
+    const section = source.slice(from, end);
+    assert.ok(from >= 0 && end > from);
+    assert.ok(section.indexOf('persistPendingOperation(command)') <
+        section.indexOf('return command;'));
+    assert.ok(section.includes('idempotency_key:'));
+});
+test('manual readback cannot unlock merely because summary/list succeeded', () => {
+    const section = source.slice(source.indexOf('    async function refreshAll('),
+        source.indexOf('    rows.addEventListener('));
+    assert.ok(section.includes('await reconcilePendingOperation()'));
+    assert.ok(!section.includes('mutationNeedsReview = false'));
+});
+test('sign-out warns about pending operation and remains available', () => {
+    assert.ok(source.includes('window.confirm(warning)'));
+    assert.ok(source.includes("action: 'logout'"));
 });
 
 (async () => {
