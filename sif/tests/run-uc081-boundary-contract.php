@@ -88,6 +88,16 @@ $checks = [
         'testAeatReconciliationPreservesCallerNamedSavepoint',
         'ROLLBACK TO SAVEPOINT uc081_aeat_close',
     ]),
+    'closure_v2_requires_envelope_and_frozen_hash' => $has('journal', [
+        "'_sif_closure_version'", "array_key_exists('closure_criteria'", 
+        "array_key_exists('evidence'", 
+        "hash_equals(", '$validator->calculateHash($payload)',
+        '$validator->assertMatches($legacyPayload',
+    ]),
+    'legacy_evidence_version_collision_regressions' => $has('recovery_tests', [
+        'testLegacyClosureEvidenceVersionMarkerDoesNotImpersonateV2Envelope',
+        'testLegacyClosureFullV2LookingEvidenceMustUseStoredLegacyHash',
+    ]),
     'append_only_journal' => $has('journal', ['function append(', 'INSERT INTO sif_incident_action'])
         && !preg_match('/\\b(?:UPDATE|DELETE\\s+FROM)\\s+sif_incident_action\\b/i', $sources['journal']),
     'incident_idempotency_unique' => $has('migration', [
