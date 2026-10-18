@@ -72,6 +72,18 @@ $rejects422 = static function (array $snapshot) use ($builder): void {
     throw new RuntimeException('Invalid source money was accepted/normalized before fiscal validation');
 };
 
+$rejects409 = static function (array $snapshot) use ($builder): void {
+    try {
+        $builder->build($snapshot);
+    } catch (SifException $error) {
+        if ($error->getCode() !== 409) {
+            throw new RuntimeException('Expected conflict/409, got ' . $error->getCode());
+        }
+        return;
+    }
+    throw new RuntimeException('Contradictory group fiscal snapshot was accepted');
+};
+
 $invalid = [
     'third-decimal' => '10.005', 'zero-third-decimal' => '10.000',
     'scientific' => '1e2', 'comma' => '10,00', 'float' => 10.0,
@@ -195,6 +207,32 @@ $test('canonical string year IDPAG and inscription stay unchanged', static funct
     $payload = $builder->build($snapshot);
     $check($payload['relations'][1]['source_id'] === 101, 'Canonical numeric inscription id lost');
     $check($payload['idempotency_key'] === 'LEGACY|GRUP|IDPAG:77', 'Canonical payment id lost');
+});
+$test('two participants may not share one source inscription ID', static function () use ($fixture, $rejects409): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00'], ['A_PAGAR' => '20.00']]);
+    $snapshot['items'][1]['inscription']['ID'] = 101;
+    $rejects409($snapshot);
+});
+$test('different group IDPAG in one member never enters invoice links', static function () use ($fixture, $rejects409): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00'], ['A_PAGAR' => '20.00']]);
+    $snapshot['items'][1]['inscription']['IDPAG'] = 78;
+    $rejects409($snapshot);
+});
+$test('explicit invalid member IDPAG is rejected without casts', static function () use ($fixture, $rejects422): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['items'][0]['inscription']['IDPAG'] = '077';
+    $rejects422($snapshot);
+});
+$test('payment IDPAG absent may still inherit the canonical member source', static function () use ($fixture, $builder, $check): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    unset($snapshot['payment']['idpag']);
+    $payload = $builder->build($snapshot);
+    $check($payload['idempotency_key'] === 'LEGACY|GRUP|IDPAG:77', 'Missing legacy IDPAG fallback failed');
+});
+$test('explicit null payment IDPAG may not inherit participant identity', static function () use ($fixture, $rejects422): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['payment']['idpag'] = null;
+    $rejects422($snapshot);
 });
 $test('exact header at parser limit', static function () use ($fixture, $builder, $check): void {
     $result = $builder->build($fixture([['A_PAGAR' => '9999999999.98'], ['A_PAGAR' => '0.01']]));
