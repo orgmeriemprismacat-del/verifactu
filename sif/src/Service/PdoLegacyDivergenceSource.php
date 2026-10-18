@@ -64,9 +64,12 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
                 }
                 $uuids = array_values(array_unique($uuids)); sort($uuids, SORT_STRING);
                 $ids = array_values(array_unique($ids)); sort($ids, SORT_STRING);
+                // In versioned mode the current summary is structured; do
+                // not even fetch the historical free-text OBSERVACIONS column.
+                $notes = $versionedSummary ? 'NULL AS OBSERVACIONS' : 'OBSERVACIONS';
                 $legacy = $ids === [] ? [] : $this->rows($this->web,
-                    'SELECT ID, IDPAG, FACTURA_RELACIONADA, A_PAGAR, PAGAMENT, `DATA PAG`, OBSERVACIONS
-                     FROM inscripcions WHERE ID IN (' . $this->marks($ids) . ') ORDER BY ID', $ids);
+                    'SELECT ID, IDPAG, FACTURA_RELACIONADA, A_PAGAR, PAGAMENT, `DATA PAG`, '
+                     . $notes . ' FROM inscripcions WHERE ID IN (' . $this->marks($ids) . ') ORDER BY ID', $ids);
                 $groups = array_values(array_unique(array_filter(array_column($legacy, 'FACTURA_RELACIONADA'),
                     static fn(mixed $v): bool => $v !== null && (string) $v !== '' && (string) $v !== '0')));
                 $links = $groups === [] ? [] : $this->rows($this->web,
