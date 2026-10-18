@@ -46,3 +46,18 @@ El SQL WEB versionat acredita que les notes corresponen a les columnes **`inscri
 - **Primera F1 manual (#929):** `ManualFirstFractionTrustedReceiptGate` ja exigeix una font independent de conciliació bancària/comptable sota lock, però no existeix el lector/atestació aprovat i el `CommercialCourseInvoiceCoverageRepository` actual només permet Redsys verificat. No inventar un DS_ORDER ni cridar un emissor genèric per esquivar aquest límit. **PENDENT VALIDACIÓ FISCAL** de la ruta concreta; cap F1 manual emesa en aquest lot.
 
 **Dictamen:** codi de persistència de notes + intenció hold **IMPLEMENTAT EN BRANCA**, però **NO ACTIVAT, NO PROVAT AMB MYSQL, NO INTEGRAT, NO DESPLEGAT**. El `save-send` complet i l'emissor fiscal de primera F1 continuen **NO-GO**. No s'ha fet merge, DDL, SMTP, escriptura de dades d'alumnes ni canvi de flags.
+
+## Continuació 18/10/2026 — cancel·lació d'intents retinguts obsolets i deduplicació
+
+**Nou helper integrat en el writer existent:** `intranet/Uc002LegacyNoteHeldIntentPolicy.php` (blob `fe021de8116c20064dd4824119ec00ea78cf1dbb`) és cridat des de `Uc002LegacyPaymentNoteRepository::apply` (blob `e72b01e1118107370c97c7e54f40479dde9790b7`), **dins la mateixa transacció WEB i després d'obtenir el lock de `inscripcions.ID`**. No s'ha creat un segon escriptor o canal HTTP.
+
+- Cada `SAVE` o `SAVE_SEND` cancel·la (`STATUS=CANCELLED`) els `HOLD_POLICY` del mateix `ID_INSC` amb SHA de notes diferent. El desament i la cancel·lació fan un únic COMMIT; qualsevol error fa rollback.
+- Un segon `SAVE_SEND` per exactament el mateix hash de notes no crea un segon `HOLD_POLICY`: desa la nova comanda amb el seu outbox `CANCELLED`, i deixa l'únic intent anterior retingut. No se n'envia cap. Si ja hi havia dos intents retinguts duplicats a l'històric, produeix `409` i cap nova mutació confirmada.
+- El replay d'una comanda anterior, encara que el seu intent hagi passat a `CANCELLED`, conserva el mateix `COMMAND_UUID` i retorna `notification_status=CANCELLED`, sense reenviament.
+- `Uc002LegacyNoteWebConnection` i la migració expliciten el permís mínim necessari: `SELECT, INSERT` a `uc002_payment_note_command`; `SELECT, INSERT, UPDATE(STATUS)` a `uc002_payment_note_outbox`; `UPDATE` només sobre les dues columnes de notes WEB. **Cap GRANT s'ha aplicat ni provat**.
+
+**Prova PHP real amb font Git exacta (8.4.24)**: helper `fe021de...` i runner `a60ace...`, **12/12 PASS i dos php -l PASS**, amb PDO simulat, incloent concurrència serialitzada *representada*, cancel·lació, duplicats, separació de matrícules i transacció obligatòria. El runner del repositori `intranet/tests/uc002-legacy-note-repository-offline.php` (blob `f9c20a1d3c174e2ebc6c1d9d2cccebee4dd51d67`) s'ha ampliat amb 4 casos d'integració **ESCRITS PERÒ NO EXECUTATS** contra el checkout; no s'atribueixen 21 PASS.
+
+[Evidència exacta i límits](../../05-proves-i-evidencies/UC-002/2026-10-18-legacy-note-hold-dedup-offline.log). **NO EXECUTAT:** MySQL 8 real, locks entre processos, grants, runner de 21 casos, navegador, SMTP, emissor primera F1, migracions i cutover. A més, les modificacions de notes que arribin per futurs canals no coordinats amb aquest writer exigeixen revalidar el SHA abans de cap notificació; `HOLD_POLICY` no és permís d'enviament.
+
+**SUPERADA PARCIALMENT PER aquesta continuació:** la possibilitat que *el nou writer* acumulés notificacions d'observacions retingudes obsoletes o duplicades d'una mateixa versió. **NO SUPERADA:** el destinatari/plantilla autoritzats, el consumidor SMTP, l'ACL de consulta alumne #1130 i l'emissor fiscal MANUAL #929. Estat global encara **PARCIAL/NO-GO**.
