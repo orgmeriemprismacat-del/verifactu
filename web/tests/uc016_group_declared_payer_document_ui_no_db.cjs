@@ -44,7 +44,7 @@ test('La manca del selector no provoca TypeError ni inici del cobrament', () => 
     assert.doesNotMatch(source, /\.html\(\)\.trim\(\)\.indexOf\("NIF\/NIE"\)/);
 });
 test('Les etiquetes de camp NIF/CIF i document alternatiu no canvien CURS/PACK', () => {
-    assert.equal((source.match(/var nomCamp = \\$\\('#group_checkout_token'\\)\\.length/g) || []).length, 2);
+    assert.equal(source.split("var nomCamp = $('#group_checkout_token').length").length - 1, 2);
     assert.ok(source.includes("? 'NIF/CIF o document del pagador declarat'"));
     assert.ok(source.includes("? 'Document alternatiu del pagador declarat'"));
     assert.ok(source.includes(": 'DNI amb lletra'"));
