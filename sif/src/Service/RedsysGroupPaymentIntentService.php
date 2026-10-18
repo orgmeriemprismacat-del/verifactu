@@ -115,6 +115,10 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
+            // Do not offer new TPV sessions after an atomic school takeover.
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalGroupCheckoutAllowed($sifDb, $idpag);
+
             $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
             if ($linkedInvoice === '' && $paidBeforeCents > 0) {
                 throw SifException::conflict(
@@ -563,24 +567,11 @@ final class RedsysGroupPaymentIntentService
 
     private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
     {
-        $stmt = $db->prepare(
-            "SELECT COALESCE(SUM(
-                CASE
-                    WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
-                        THEN pa.IMPORT_ASSIGNAT
-                    WHEN pt.TIPUS_MOVIMENT = 'REFUND'
-                        THEN -pa.IMPORT_ASSIGNAT
-                    ELSE 0
-                END
-             ), 0)
-             FROM payment_allocation pa
-             INNER JOIN payment_transaction pt
-                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ?"
-        );
-        $stmt->execute([$uuidFactura]);
-
-        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
+        // Reuse the SIF ledger authority also used by the invoice worker:
+        // only CONFIRMED movements, exact integer cents, no silent clamp.
+        // An over-refund or unrecognised confirmed movement is REVIEW/409.
+        return (new ConfirmedInvoicePaymentBalanceReader())
+            ->totalForInvoice($db, $uuidFactura);
     }
 
     private function positiveInt(mixed $value, string $label): int
@@ -623,10 +614,16 @@ final class RedsysGroupPaymentIntentService
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        // Reusing a DS_ORDER is only safe for a byte-exact canonical
+        // DECIMAL snapshot; floats, exponents and subcents must not
+        // become equal by rounding before the bank.
+        if (!is_string($left) || !is_string($right)) {
+            return false;
+        }
+        $canonical = '/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D';
+        return preg_match($canonical, $left) === 1
+            && preg_match($canonical, $right) === 1
+            && hash_equals($left, $right);
     }
 
     private function canonicalSnapshot(string|array $snapshot): string
