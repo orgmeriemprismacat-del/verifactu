@@ -1,0 +1,31 @@
+name: UC020a AP and Jornada history fail-closed offline
+on:
+  pull_request:
+    paths:
+      - 'web/inc/buscarAlumnePrisMa.php'
+      - 'web/inc/buscarAlumneJornada.php'
+      - 'web/tests/uc020a_history_lookup_failclosed_offline_test.php'
+      - '.github/workflows/uc020a-history-failclosed-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  php-history-failclosed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: none
+          coverage: none
+      - name: Syntax check AP and Jornada production readers
+        run: |
+          set -eu
+          php -l web/inc/buscarAlumnePrisMa.php
+          php -l web/inc/buscarAlumneJornada.php
+          php -l web/tests/uc020a_history_lookup_failclosed_offline_test.php
+      - name: Execute actual readers with mysqli false and exception doubles
+        run: php -n web/tests/uc020a_history_lookup_failclosed_offline_test.php
