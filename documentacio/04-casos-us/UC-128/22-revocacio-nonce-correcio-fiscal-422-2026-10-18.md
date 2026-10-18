@@ -45,6 +45,12 @@ Les regressions inclouen quatre etapes: CSRF forjat no revoca nonce antic; CSRF 
 
 La UI PAY pot tornar 422 amb els valors fiscals escapats i el mateix CSRF, però després d'aquest 422 cap nonce fiscal anterior és vàlid. El consentiment comercial UC-019 de CURS continua independent i vinculat a `REQUEST_ID` i import total. El posterior servei d'intenció signada SIF ha de tornar a validar `confirmed_billing` / pagador / snapshot; les operacions ja congelades no es modifiquen. Errors postemissió passen per UC-120/074/005.
 
-#1067 operador UC004-V2, #942/possible successor UC087 (IDOtro OFF), #856 sense executor multireceptor, #976 GRUP, #928 PDF i #1006 PACK conserven les seves dependències. **No s'ha fusionat** cap front ni activat cap flag o migració.
+el codi operador UC004-V2 de #1125 i el nucli fiscal UC087 de #1146 ja són a main; IDOtro continua OFF. #945 (PAY), #1006 (PACK) i #856 (sense executor multireceptor), #976 GRUP, #928 PDF i #1006 PACK conserven les seves dependències. **No s'ha fusionat** cap front ni activat cap flag o migració.
 
 **Estat UC-128:** aquest defecte de revocació queda codificat i documentat en les PR propietàries; la funcionalitat global encara **PARCIAL / NO-GO** fins tests exactes, conciliació amb `main` i decisions fiscals no aprovades. Cap merge, rebase, FTP, desplegament, DDL ni secret.
+
+## Addenda — revalidació de decisions canòniques i PHP (18/10/2026)
+
+Amb `main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919`, registre canònic `d410ade945ff17e9104e49f3a726efee37c55298`, el registre de #945 s'ha reconstruït additivament com a blob `5ccd8a906c28769e3af0e0d2fb26368cda1be564`, **1.347 línies substantives de main preservades** i una sola DEC128. La política fiscal internacional no es modifica.
+
+**PASS executat, exclusivament de la primitiva PHP de sessió en dades sintètiques:** PHP CLI 8.4.24, `php -l` PASS, **7/7 PASS** per persistència de `unset` amb `session_write_close`, CSRF forjat sense revocació, revocació autenticada del slot A sense afectar B, generació d'un nou hash i format llegat. **No és un PASS de les classes exactes del repositori**; els tests natius continuen NO EXECUTAT als HEAD publicats. El rerun del job PACK `117545324471` també ha finalitzat failure amb `steps=[]`, de manera que no prova ni reprova el canvi. [Evidència JSON actualitzada](../../05-proves-i-evidencies/UC-128/2026-10-18-revocacio-nonce-correcions-422.json).
