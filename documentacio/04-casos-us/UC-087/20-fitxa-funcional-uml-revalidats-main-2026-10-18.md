@@ -1,8 +1,8 @@
 # UC-087/20 · Fitxa funcional revalidada i UML del recorregut desenvolupat (18/10/2026)
 
-> **Estat:** fitxa i UML **reconstruïts del codi canònic** \`main@2e896a69ed75921cf65d157b1264f8590341eec5\` i de les PR propietàries contrastades. **PENDENT VALIDACIÓ FUNCIONAL/FISCAL I PROVES D'ENTORN.** Els diagrames documenten el recorregut de codi i els bloquejos, **no un sistema desplegat ni un GO**. No s'han validat visualment al renderer Mermaid ni executat els PHP/Node del checkout complet.
+> **Estat:** fitxa i UML **reconstruïts del codi canònic** `main@2e896a69ed75921cf65d157b1264f8590341eec5` i de les PR propietàries contrastades. **PENDENT VALIDACIÓ FUNCIONAL/FISCAL I PROVES D'ENTORN.** Els diagrames documenten el recorregut de codi i els bloquejos, **no un sistema desplegat ni un GO**. No s'han validat visualment al renderer Mermaid ni executat els PHP/Node del checkout complet.
 >
-> **Proveniència històrica:** \`documentacio-pendent-validacio/06-fitxes-funcionals/uc-087.md@dfad87e353e3d399e1d238cbb88c736f3441d921\` i \`documentacio-pendent-validacio/07-uml-integrat/uc-087-validar-receptor-estranger-dades-incompletes.md@b39308740b3fcaf423392663ca4de32e73f4ff83\`. Eren \`STRUCTURED_DRAFT_NEEDS_CASE_REVIEW\` / \`DISSENY/BLOQUEJANT\` i afirmaven que \`InvoicePayloadValidator\` només comprovava nom i NIF, que no hi havia mapping NIF/IDOtro ni guards de freeze. **Aquest diagnòstic d'absència de codi queda SUPERAT PER #1063 + #1146**, però les propostes fiscals internacionals i la manca d'evidència funcional no. No es promociona literalment la fitxa ni el disseny antic.
+> **Proveniència històrica:** `documentacio-pendent-validacio/06-fitxes-funcionals/uc-087.md@dfad87e353e3d399e1d238cbb88c736f3441d921` i `documentacio-pendent-validacio/07-uml-integrat/uc-087-validar-receptor-estranger-dades-incompletes.md@b39308740b3fcaf423392663ca4de32e73f4ff83`. Eren `STRUCTURED_DRAFT_NEEDS_CASE_REVIEW` / `DISSENY/BLOQUEJANT` i afirmaven que `InvoicePayloadValidator` només comprovava nom i NIF, que no hi havia mapping NIF/IDOtro ni guards de freeze. **Aquest diagnòstic d'absència de codi queda SUPERAT PER #1063 + #1146**, però les propostes fiscals internacionals i la manca d'evidència funcional no. No es promociona literalment la fitxa ni el disseny antic.
 
 ## 1. Finalitat, actor i precondicions
 
@@ -10,8 +10,8 @@
 
 Actors funcionals: receptor o representant que facilita les dades; comprador/pagador que les confirma al checkout; operador INTRANET amb autorització; SIF com a únic emissor; Redsys com a prestador del cobrament, **no** autoritat de dades fiscals; AEAT, sistema documental i notificacions com a consumidors posteriors.
 
-- **Acordat parcialment — DEC-UC087-DADES-FACTURACIO-2026-10-16-01:** país domicili \`ES\` proposat per defecte i modificable; document i país d'expedició independents del domicili. \`FR + NIF\` espanyol explícit **no** es classifica com IDOtro per residència. Identitat fiscal del destinatari diferent del pagador/inscrit.
-- **Guard actual:** \`FiscalRecipientIdentificationBoundary\` admet \`NIF\` de nou ASCII alfanumèrics o \`IDOtro\` 02–06 amb país XSD explícit; \`IDOtro\` només pot superar el guard de runtime amb \`SIF_UC087_IDOTRO_ISSUANCE_ENABLED='1'\`, avui **OFF com a regla de codi** i **sense configuració de servidor verificada**.
+- **Acordat parcialment — DEC-UC087-DADES-FACTURACIO-2026-10-16-01:** país domicili `ES` proposat per defecte i modificable; document i país d'expedició independents del domicili. `FR + NIF` espanyol explícit **no** es classifica com IDOtro per residència. Identitat fiscal del destinatari diferent del pagador/inscrit.
+- **Guard actual:** `FiscalRecipientIdentificationBoundary` admet `NIF` de nou ASCII alfanumèrics o `IDOtro` 02–06 amb país XSD explícit; `IDOtro` només pot superar el guard de runtime amb `SIF_UC087_IDOTRO_ISSUANCE_ENABLED='1'`, avui **OFF com a regla de codi** i **sense configuració de servidor verificada**.
 - **Pendents fiscal/negoci:** tipus 07, valor censal NIF, validesa internacional i jurisdicció, política CP no-ES i N receptors/1 CHARGE. El catàleg XML no és validació fiscal d'una operació internacional. No s'activa el flag.
 - **Precondicions operatives:** canal i actor autoritzats, scope comercial i import autoritatiu, confirmació antifalsificació CSRF/session/token o HMAC segons origen, absència de canvi sobre la mateixa intenció/UUID congelats; fiscalització central abans de les escriptures, no per l'existència d'un botó.
 
@@ -19,28 +19,28 @@ Actors funcionals: receptor o representant que facilita les dades; comprador/pag
 
 | Camp / artefacte | Origen i tractament | Persistència / ús |
 | --- | --- | --- |
-| \`billing.name\`, \`billing.nif\` | Receptor fiscal declarat, no participant ni titular Redsys presumit | Congelat al snapshot de factura; AEAT NIF/IDOtro |
-| \`billing.address,cp,city,province,country\` | País \`ES\` inicial modificable; província ES exigida; no-ES opcional però XML-safe | Snapshot immutable i PDF; \`country\` **no** classifica document |
-| \`billing.id_type,id_country\` | Classificació explícita quan pertoca; NIF sense país emissor IDOtro; 02–06 amb país XSD | Choice AEAT; flag IDOtro fail-closed |
-| \`billing.email\` | Camp operatiu checkout, no dada del choice AEAT | Avisos només quan el circuit autoritzat ho permet |
-| \`payer.name,document,source\` | Declaració separada \`PAY_CHECKOUT_DECLARED\` | Intenció/rebut, no reemplaça receptor ni prova titular bancari |
-| Consentiment \`CSRF,nonce,confirmed_at\` | Sessió privada PAY amb scope i caducitat | Permet exigir coincidència immutable en intenció; no constitueix pagament |
-| \`UUID_FACTURA\`, \`fiscal_snapshot\`, registre | Només SIF en transacció; AEAT fields generats centralment | \`factura\`, \`factura_linia\`, \`factura_registres\`, \`fiscal_chain_state\`, \`fiscal_queue\` |
-| PDF/QR / \`document_job\` | Consumidor del snapshot, no font original | Custòdia privada, metadades, integritat, lectura signada amb gates |
+| `billing.name`, `billing.nif` | Receptor fiscal declarat, no participant ni titular Redsys presumit | Congelat al snapshot de factura; AEAT NIF/IDOtro |
+| `billing.address,cp,city,province,country` | País `ES` inicial modificable; província ES exigida; no-ES opcional però XML-safe | Snapshot immutable i PDF; `country` **no** classifica document |
+| `billing.id_type,id_country` | Classificació explícita quan pertoca; NIF sense país emissor IDOtro; 02–06 amb país XSD | Choice AEAT; flag IDOtro fail-closed |
+| `billing.email` | Camp operatiu checkout, no dada del choice AEAT | Avisos només quan el circuit autoritzat ho permet |
+| `payer.name,document,source` | Declaració separada `PAY_CHECKOUT_DECLARED` | Intenció/rebut, no reemplaça receptor ni prova titular bancari |
+| Consentiment `CSRF,nonce,confirmed_at` | Sessió privada PAY amb scope i caducitat | Permet exigir coincidència immutable en intenció; no constitueix pagament |
+| `UUID_FACTURA`, `fiscal_snapshot`, registre | Només SIF en transacció; AEAT fields generats centralment | `factura`, `factura_linia`, `factura_registres`, `fiscal_chain_state`, `fiscal_queue` |
+| PDF/QR / `document_job` | Consumidor del snapshot, no font original | Custòdia privada, metadades, integritat, lectura signada amb gates |
 
-| Canal / pàgina | Ruta de PAY (clau de \`sif/config/pay-web-routes.php\`) | Classe confirmació |
+| Canal / pàgina | Ruta de PAY (clau de `sif/config/pay-web-routes.php`) | Classe confirmació |
 | --- | --- | --- |
-| CURS | \`POST confirmarFacturacioAuto\` → \`pagina_confirmar_facturacio_automatic.php\` | \`CourseBillingConfirmation\` |
-| GRUP | \`POST confirmarFacturacioGrup\` → \`pagina_confirmar_facturacio_grup.php\` | \`GroupBillingConfirmation\` |
-| REGAL | \`POST confirmarFacturacioRegal\` → \`pagina_confirmar_facturacio_regal.php\` | \`GiftBillingConfirmation\` |
-| PACK | \`POST confirmarFacturacioPack\` → \`pagina_confirmar_facturacio_pack.php\` | \`PackBillingConfirmation\`, **GAP de pantalla/POST i versió main antiga** |
+| CURS | `POST confirmarFacturacioAuto` → `pagina_confirmar_facturacio_automatic.php` | `CourseBillingConfirmation` |
+| GRUP | `POST confirmarFacturacioGrup` → `pagina_confirmar_facturacio_grup.php` | `GroupBillingConfirmation` |
+| REGAL | `POST confirmarFacturacioRegal` → `pagina_confirmar_facturacio_regal.php` | `GiftBillingConfirmation` |
+| PACK | `POST confirmarFacturacioPack` → `pagina_confirmar_facturacio_pack.php` | `PackBillingConfirmation`, **GAP de pantalla/POST i versió main antiga** |
 | INTRANET | UC004-V2 HMAC → SIF (front #1125) | Codi integrat, però **7 HTTP 503**, sense entrada activada |
 
-Les rutes són claus **relatives** en el router, no URLs públiques verificades. \`sif/public/pay-web.php\` resol amb \`PayWebRouter\` i arrel privada; el manifest de \`#1166\` inclou les quatre dependències \`web/inc/uc087/*\` sense col·lisions. Intencions SIF \`sif/public/api/redsys/{course-intent,group-intent,gift-intent}.php\`; factura \`sif/public/api/factures/issue.php\`; consulta/document privat \`sif/public/api/documents/download.php\`. No assumir habilitació de flags de canal, disponibilitat HTTP, xarxa o secrets.
+Les rutes són claus **relatives** en el router, no URLs públiques verificades. `sif/public/pay-web.php` resol amb `PayWebRouter` i arrel privada; el manifest de `#1166` inclou les quatre dependències `web/inc/uc087/*` sense col·lisions. Intencions SIF `sif/public/api/redsys/{course-intent,group-intent,gift-intent}.php`; factura `sif/public/api/factures/issue.php`; consulta/document privat `sif/public/api/documents/download.php`. No assumir habilitació de flags de canal, disponibilitat HTTP, xarxa o secrets.
 
 ## 3. Diagrama de casos d'ús — codi i decisions
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
     U["Receptor / comprador"] --> C(["UC-087 Confirmar receptor fiscal"])
     O["Operador INTRANET"] --> C
@@ -57,13 +57,13 @@ flowchart LR
     I --> RECT(["Error postemissió: rectificació sense UPDATE"])
     classDef blocked fill:#f4eeee,stroke:#b76565,color:#522;
     class REVIEW,PACK blocked;
-\`\`\`
+```
 
 La branca "Sí" representa **una condició de política futura**, no un flux avui autoritzat. L'emissió només és possible després de tots els controls; el diagrama no afirma que tots els canals comercialment estiguin oberts.
 
 ## 4. Diagrama de classes — implementació observada
 
-\`\`\`mermaid
+```mermaid
 classDiagram
     class FiscalRecipientIdentificationBoundary {
         +normalizeForCheckout(billing)
@@ -111,13 +111,13 @@ classDiagram
     RegistrationSnapshot --> FiscalMapper
     FiscalMapper --> FiscalRecipientIdentificationBoundary
     VerifactuFiscalPdfRenderer ..> FiscalMapper : paritat immutable, no invoca mapper
-\`\`\`
+```
 
-Aquesta és una **vista de dependències rellevants**, no totes les propietats/constructors. La dependència entre renderer i mapper representa paritat de contracte AEAT, **no una crida al mapper des del render**. Les classes WEB/PAY que representen la frontera SIF són còpies revisades de mateix blob, no \`require\` entre servidors.
+Aquesta és una **vista de dependències rellevants**, no totes les propietats/constructors. La dependència entre renderer i mapper representa paritat de contracte AEAT, **no una crida al mapper des del render**. Les classes WEB/PAY que representen la frontera SIF són còpies revisades de mateix blob, no `require` entre servidors.
 
 ## 5. Seqüència actual — confirmació i emissió protegida
 
-\`\`\`mermaid
+```mermaid
 sequenceDiagram
     actor U as Receptor o comprador
     participant W as Pàgina PAY
@@ -158,15 +158,15 @@ sequenceDiagram
         DB-->>D: Job documental (consum posterior)
         D->>D: Validar paritat PDF/AEAT, custòdia immutable
     end
-\`\`\`
+```
 
-**Límit de seqüència:** és una **composició de punts de codi** del contracte WEB/PAY/SIF i l'emissió, no una prova E2E ni una afirmació que cada checkout invoqui l'emissió síncronament. Redsys/callback/worker i transaccions concretes depenen de cada UC; \`#856\` multireceptor encara no autoritza N factures/1 CHARGE.
+**Límit de seqüència:** és una **composició de punts de codi** del contracte WEB/PAY/SIF i l'emissió, no una prova E2E ni una afirmació que cada checkout invoqui l'emissió síncronament. Redsys/callback/worker i transaccions concretes depenen de cada UC; `#856` multireceptor encara no autoritza N factures/1 CHARGE.
 
 ## 6. Activitats per pantalla i gestió d'errors
 
 ### CURS / GRUP / REGAL — pàgina PAY
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     A["POST protegida i token/scope comercial"] --> B{"Token, sessió i CSRF correctes?"}
     B -->|No| X["Denegació; no exposar recuperació de dades"]
@@ -177,13 +177,13 @@ flowchart TD
     E -->|409 IDOtro OFF| H["Bloqueig i revisió humana"]
     E -->|Vàlid| F["Crear nonce + confirmació congelada"]
     F --> G["Enviar a la preparació PAY/SIF signada"]
-\`\`\`
+```
 
-CURS, GRUP i REGAL incorporen transport de \`billing_id_type\` i \`billing_id_country\` a main per #1160. **Revisió estàtica:** la implementació respectiva és al repositori; prova navegador/sessió no executada.
+CURS, GRUP i REGAL incorporen transport de `billing_id_type` i `billing_id_country` a main per #1160. **Revisió estàtica:** la implementació respectiva és al repositori; prova navegador/sessió no executada.
 
 ### PACK — dues fotografies de codi diferents
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
     A["PACK main: entrada POST"] --> B["Només 8 camps base; manquen id_type i id_country"]
     B --> C["PackBillingConfirmation main"]
@@ -193,17 +193,17 @@ flowchart TD
     G["#1006 branca"] --> H["Ja ordena CSRF abans de validació"]
     H --> I["Ja revoca nonce del mateix IDPAG"]
     I --> J["Pantalla i POST encara pendents de corregir"]
-\`\`\`
+```
 
 Els tres problemes inicials de pantalla/transport i els dos de sessió a main es detallen a [UC087/19](19-auditoria-recorregut-main-2026-10-18.md) i [l'evidència](../../05-proves-i-evidencies/UC-087/2026-10-18-reauditoria-main-independent.json). **La branca #1006 ja resol l'ordre de CSRF i la revocació**, però no el frontend fiscal complet. No duplicar fitxers propietaris.
 
 ### INTRANET UC004 / factura manual
 
-Entrades d'UC069 romanen **7× HTTP 503** encara que el codi HMAC/confirmació es trobi a main. La ruta manual passa pel builder i per \`InvoicePayloadValidator\`/freeze central quan s'emet, sense ometre el guard fiscal; això **no** demostra disponibilitat de la UI d'operador. Cap activació en aquesta UC.
+Entrades d'UC069 romanen **7× HTTP 503** encara que el codi HMAC/confirmació es trobi a main. La ruta manual passa pel builder i per `InvoicePayloadValidator`/freeze central quan s'emet, sense ometre el guard fiscal; això **no** demostra disponibilitat de la UI d'operador. Cap activació en aquesta UC.
 
 ## 7. Estat de la identificació i recuperació
 
-\`\`\`mermaid
+```mermaid
 stateDiagram-v2
     [*] --> Captura
     Captura --> Invalid: 422 / dades o format no representables
@@ -223,7 +223,7 @@ stateDiagram-v2
         No transició automàtica a Facturat
         sense decisió fiscal explícita
     end note
-\`\`\`
+```
 
 Estats del **model funcional**, no valors literals d'una única columna MySQL ni una nova màquina d'estats runtime. La rectificativa no edita la factura original; un nou identificador fiscal no reescriu una ordre Redsys congelada.
 
@@ -231,8 +231,8 @@ Estats del **model funcional**, no valors literals d'una única columna MySQL ni
 
 | Referència | Verificació | Resultat d'aquest tall |
 | --- | --- | --- |
-| Guard, XSD països, mapping F1/F2/R1/R3/R4, Unicode | \`sif/tests/run-uc087-{recipient,country-xsd,aeat-mapper,issuance-boundaries,xml-text,unicode-presence}-*.php\` segons nom exacte del repositori | Codi a main; **NO EXECUTAT en checkout complet** |
-| WEB CURS/GRUP/REGAL | \`web/tests/uc087_checkout_identity_test.php\`, \`uc087_uc128_three_checkout_static.cjs\` i proves UC014/017 | Existents, **NO REEXECUTADES en aquest HEAD** |
+| Guard, XSD països, mapping F1/F2/R1/R3/R4, Unicode | `sif/tests/run-uc087-{recipient,country-xsd,aeat-mapper,issuance-boundaries,xml-text,unicode-presence}-*.php` segons nom exacte del repositori | Codi a main; **NO EXECUTAT en checkout complet** |
+| WEB CURS/GRUP/REGAL | `web/tests/uc087_checkout_identity_test.php`, `uc087_uc128_three_checkout_static.cjs` i proves UC014/017 | Existents, **NO REEXECUTADES en aquest HEAD** |
 | PACK | Proves CSRF/nonce per IDPAG de #1006 més POST/camps i recuperació 422 | **5 FALLADES DE COBERTURA ESTÀTICA a main** (2 resoltes només en branca); tests PHP/E2E no executats |
 | PDF/QR/rectificació i custòdia | Runners UC087 PDF i rectificació, + tests propietaris #1170/#1172/#1177 | Codi a main, entorn **NO EXECUTAT** |
 | Integritat/HTTP/AEAT | MySQL 8, idempotència/rollback/concurrència, XSD XML complet, 7×503, Redsys HMAC, AEAT TEST, SMS/SMTP si aplica, PDF òptic final, custòdia i host | **AJORNAT expressament — issue #1150** |
