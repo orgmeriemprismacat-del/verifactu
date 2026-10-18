@@ -44,6 +44,21 @@ final class RedsysPaymentIntentService
         $currency = $this->currency($input['currency'] ?? 'EUR');
         $terminal = $this->terminal($input['terminal'] ?? null);
 
+        // Durable F-03 guard, checked after signed bank identity and before
+        // any channel-specific snapshot or school SQL read.
+        if (in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)) {
+            if ($idpag === null
+                || preg_match('/^[1-9][0-9]*$/D', $sourceId) !== 1
+                || (string) (int) $sourceId !== $sourceId) {
+                throw SifException::validation('Individual school-group intent needs an enrollment and IDPAG');
+            }
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalIndividualCheckoutAllowed($db, (int) $sourceId, $idpag);
+        } elseif ($sourceType === 'GRUP') {
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalGroupCheckoutAllowed($db, $idpag ?? 0);
+        }
+
         if ($sourceType === 'CURS') {
             $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
         } elseif ($sourceType === 'PACK') {
@@ -529,10 +544,10 @@ final class RedsysPaymentIntentService
     {
         // Never silently normalize an externally supplied bank identifier:
         // the merchant signature and the persisted order must use exact bytes.
-        $dsOrder = (string) $value;
-        if (trim($dsOrder) === '') {
-            throw SifException::validation('Redsys payment intent DS_ORDER is required');
+        if (!is_string($value) || $value === '') {
+            throw SifException::validation('Redsys payment intent DS_ORDER must be a literal string');
         }
+        $dsOrder = $value;
         // The signed Redsys ingress journal accepts only 4-12 alphanumeric
         // characters with four leading digits. Enforce the same contract
         // before persisting a new intent, not after the customer has paid.
@@ -552,17 +567,23 @@ final class RedsysPaymentIntentService
             return null;
         }
 
-        $normalized = trim((string) $value);
-        if (!ctype_digit($normalized)) {
-            throw SifException::validation('Redsys payment intent IDPAG must be a positive integer');
-        }
-
-        $integer = (int) $normalized;
-        if ($integer <= 0) {
+        // Bank enrollment identity is exact, not a quantity to trim/cast.
+        // Reject floats, booleans, leading zeroes and decimal overflow before SQL.
+        if (is_int($value)) {
+            if ($value > 0) {
+                return $value;
+            }
             throw SifException::validation('Redsys payment intent IDPAG must be positive');
         }
-
-        return $integer;
+        if (!is_string($value) || preg_match('/^[1-9][0-9]*$/D', $value) !== 1) {
+            throw SifException::validation('Redsys payment intent IDPAG must be a canonical positive integer');
+        }
+        $max = (string) PHP_INT_MAX;
+        if (strlen($value) > strlen($max)
+            || (strlen($value) === strlen($max) && strcmp($value, $max) > 0)) {
+            throw SifException::validation('Redsys payment intent IDPAG exceeds integer range');
+        }
+        return (int) $value;
     }
 
     private function currency(mixed $value): string
