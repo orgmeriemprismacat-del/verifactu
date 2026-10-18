@@ -35,6 +35,16 @@ final class ManualInstallmentPaymentEvidenceScriptTest
         Assert::stringContainsString('!in_array(false, $checks, true)', $source);
         Assert::stringContainsString('factura_registres', $source);
         Assert::stringContainsString('FISCAL_REGISTER_COUNT', $source);
+        Assert::stringContainsString('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY', $source);
+        Assert::stringContainsString('beginTransaction()', $source);
+        Assert::stringContainsString('rollBack()', $source);
+        Assert::stringContainsString('Uc023InstallmentEvidenceInspector', $source);
+        Assert::stringContainsString('hasMatchingTerminalEvent', $source);
+        Assert::stringContainsString('RECTIFICATION_LINK_COUNT', $source);
+        Assert::stringContainsString('enrollment_fund_movement', $source);
+        Assert::stringContainsString('REVIEW_REQUIRED', $source);
+        Assert::stringContainsString('series', $source);
+        Assert::stringContainsString('exit($allValid ? 0 : 1)', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
 
         foreach (['INSERT ', 'UPDATE ', 'DELETE ', 'TRUNCATE ', 'REPLACE '] as $mutation) {
