@@ -1,5 +1,9 @@
 # UC-020 — auditoria i consolidació de l'historial AP/Jornada (18/10/2026)
 
+**Actualització de codi i proves (18/10/2026):** 114/114 PASS PHP 8.4.24 amb els dos lectors de la mateixa branca executats i comparats per SHA: AP `72f2ddb5686634431c126a3218ee30dbc771d0e8`, Jornada `6720e1ca5ea1ad96d13cc1ee58ec7466ede4e6cc`, test `1b92a2197e0e7c636253eb8d7f537da17d890bad`. Els 40 asserts nous proven també el comportament de `mysqli_sql_exception` en prepare/bind/execute/store; els 74 previs es conserven com a tall anterior **SUPERAT PARCIALMENT** en cobertura, no com a FAIL. El `finally` tanca statements preparats; el `catch` preserva la causa internament però emet el codi propi i estable 503. DDL, HTTP, MySQL real, flags i desplegament NO executats.
+
+**Actualització de dependència:** la [PR #996](https://github.com/orgmeriemprismacat-del/verifactu/pull/996) consta ara **CLOSED / NOT MERGED** (comprovat el 18/10); la protecció UC-116 de cobrament no es pot donar per integrada per aquesta PR. Conservar-la com a procedència pendent de reconciliació del front propietari; no aplicar-la dins #1156.
+
 **Baseline auditat:** main@f6bb6fc926494f4ce4bb77bff9c37a749f186116. **Branca de publicació:** nascuda de main@b1b9acfac895a47557c546e4523c90d322a1cde6, amb els dos fitxers PHP d'origen comprovats byte a byte. **Abast:** UC-020 Alumne PrisMa, UC-020a Jornada/Carnet Jove i les dependències necessàries per comprendre denegació, alta WEB, pagament i prova fiscal. No constitueix una reauditoria ni certificació completa de les UC adjacents.
 
 **Governança consultada:** AGENTS.md@8ece6077a291e927a528219a3fc70a4564fadaef; registre de decisions, protocol de 11/10, regla de fallback de 16/10, DEC-UC020C-2026-10-17-02 i dossiers UC-020; README de WEB, SIF i Intranet; PR #112, #129, #655, #818, #1004, #1013, #1097, #963, #973, #978, #996, #1052, #1089 i #1137. Estats verificats al servei GitHub, sense deduir integració de cap branca oberta.
@@ -43,7 +47,7 @@
 
 - **#963 / `web/ajax/calcularPreu.php`:** el `catch` distingeix explícitament errors SOAP/Carnet Jove, però encara no mapatge específic dels nous errors d'historial a HTTP 503. Test pendent: statement que retorna `false` → HTTP no satisfactori i cap preu ordinari habilitat al JS. La comprovació del nou helper no és prova HTTP.
 - **#1052 / `web/inc/CourseRegistrationPriceGuard.php`:** `assertEntitlement` comprova `prepare`, però no comprova els booleans de `execute`/`store_result` de l'historial. Amb MySQLi configurat per retornar `false` això podria semblar `COURSE_DISCOUNT_NOT_ELIGIBLE`. Cal afegir prova de rebuig i evitar fallback, preservant el preu i la revalidació UC107. No crear un guard alternatiu.
-- **#973:** flux documental sensible (intake, consentiment, pricing WEB/SIF, recuperació) encara DRAFT, no main. **#996:** bloqueig de cobrament documental, també DRAFT. **#1137:** fitxa/UML/índex UC020d, fitxers no tocats. **#1089:** proves de paritat d'import fix i preu fix, sense atribució a main.
+- **#973:** flux documental sensible (intake, consentiment, pricing WEB/SIF, recuperació) encara DRAFT, no main. **#996:** antic candidat de bloqueig de cobrament documental ara TANCAT SENSE MERGE (HEAD `ad00255b382b47468746385e26e1f59923e79ceb`); implementació no acreditada a main, reconciliació pendent del front UC-116. **#1137:** fitxa/UML/índex UC020d, fitxers no tocats. **#1089:** proves de paritat d'import fix i preu fix, sense atribució a main.
 
 ## Proves i estats independents
 
