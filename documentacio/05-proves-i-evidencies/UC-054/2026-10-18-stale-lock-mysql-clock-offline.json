@@ -52,7 +52,7 @@
     "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
     "git_blob": "f87ffe80d8958e0796dd054d4050e93241f46b11",
     "method": "testStaleLocksUseDatabaseClockAcrossPhpTimezone",
-    "requirement": "MySQL 8 fixture database; one PROCESSING lock 3600 seconds old and another 60 seconds old; PHP timezone Pacific/Honolulu",
+    "requirement": "MySQL 8 test fixture: one PROCESSING lock 3600 seconds old and another 60 seconds old; PHP timezone Pacific/Honolulu (stable margin from 900-second threshold)",
     "status": "NO EXECUTAT"
   },
   "cross_uc_dependency": {
@@ -73,5 +73,22 @@
     "live API/roles/CSRF/HMAC and AEAT TEST",
     "DEV/PRE/PROD, migration, FTP, deployment, flags"
   ],
-  "governance": "Read-only metrics correction in #924 only; no merge or deployment authorization. Decision PROP-UC054-QUEUE-HEAD-2026-10-18-01 remains pending ratification."
+  "governance": "Read-only metrics correction in #924 only; no merge or deployment authorization. Decision PROP-UC054-QUEUE-HEAD-2026-10-18-01 remains pending ratification.",
+  "negative_control": {
+    "purpose": "Confirm the new PHP/PDO-double regression fails against the exact previously published UC-054 metrics source, not a synthetic approximation.",
+    "previous_metrics_blob": "dc238160b92ff5ad92592bac650c758e9d8f6cc7",
+    "runner_blob": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
+    "sha_verified": true,
+    "executed": "php tests/run-uc054-queue-head-no-db.php",
+    "expected_failure_cases": 6,
+    "observed_failure_cases": 6,
+    "reason": "Old metrics binds a PHP DateTimeImmutable formatted cutoff instead of integer MySQL seconds; test rejects staleParams !== [900].",
+    "interpretation": "Expected FAIL on old code; NOT a failure of the corrected branch.",
+    "restored_new_metrics_sha": "b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66",
+    "rerun_corrected": {
+      "pass": 6,
+      "fail": 0,
+      "exit": 0
+    }
+  }
 }
