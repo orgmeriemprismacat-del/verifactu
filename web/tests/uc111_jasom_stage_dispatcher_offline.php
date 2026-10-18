@@ -42,12 +42,17 @@ final class Uc111JasomStageOutboxDelivery {
 final class TrustedStageFixture implements Uc111JasomStageTrustedContextSource {
     public int $calls=0;
     public bool $changed=false;
+    public bool $changedAfterPay=false;
     public bool $unavailable=false;
+    public bool $unavailableAfterPay=false;
     public function resolve(mysqli $db,int $enrollmentId,int $idpag,string $fingerprint): array {
         ++$this->calls;
-        if ($this->unavailable)throw new RuntimeException('identity lookup failed');
+        if ($this->unavailable || ($this->unavailableAfterPay&&$this->calls===3)) {
+            throw new RuntimeException('identity lookup failed');
+        }
         $a=fixture($enrollmentId,$idpag,$fingerprint);
         if($this->changed&&$this->calls===2)$a['person']['party_key']='person:other-verified-registry-key';
+        if($this->changedAfterPay&&$this->calls===3)$a['person']['party_key']='person:other-verified-registry-key';
         return $a;
     }
 }
@@ -55,11 +60,17 @@ final class StageTransportFixture {
     public int $calls=0;
     public bool $failure=false;
     public bool $invalid=false;
+    public bool $sourceChangedAfterPay=false;
     public function stageCommitted(int $id,string $person,array $price): array {
         ++$this->calls;
         if($this->failure)throw new RuntimeException('timeout with unknown PAY outcome');
         if($this->invalid)return ['status'=>'FAILED'];
         if($id!==77||$person!=='person:verified-172')throw new RuntimeException('bad trusted context');
+        if($this->sourceChangedAfterPay) {
+            Uc111JasomStageSourceInspector::$values[2]=[
+                'idpag'=>91,'fingerprint'=>hash('sha256','uc111:stage-intent:v1|77|90')
+            ];
+        }
         return [
             'uuid_operation'=>'a981d09c-f820-4f54-93aa-e33a17ab2013',
             'uuid_validation'=>'a981d09c-f820-4f54-93aa-e33a17ab2014',
@@ -130,6 +141,7 @@ function resetFixture():void {
     Uc111JasomStageSourceInspector::$values=[
         ['idpag'=>90,'fingerprint'=>$base['event_fingerprint']],
         ['idpag'=>90,'fingerprint'=>$base['event_fingerprint']],
+        ['idpag'=>90,'fingerprint'=>$base['event_fingerprint']],
     ];
     Uc111JasomStageSourceInspector::$events=[];
     Uc111JasomStageOutboxDelivery::$events=[];
@@ -149,9 +161,9 @@ denies(static fn()=>$svc->dispatch($db,77),'remote flag off');
 check($source->calls===0,'remote off before work');
 resetFixture();$result=$svc->dispatch($db,77);
 check($result===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],'happy ack');
-check($source->calls===2,'two source resolutions');
+check($source->calls===3,'three source resolutions including post-PAY');
 check($transport->calls===1,'one send');
-check(Uc111JasomStageSourceInspector::$events===['read:PENDING','read:PROCESSING'],'read order');
+check(Uc111JasomStageSourceInspector::$events===['read:PENDING','read:PROCESSING','read:PROCESSING'],'pre/post-PAY read order');
 check(Uc111JasomStageOutboxDelivery::$events===['claim','validate-ack','ack'],'transitions');
 resetFixture();$source=new TrustedStageFixture();$source->unavailable=true;$tx=new StageTransportFixture();$svc=new Uc111JasomStageDispatchCoordinator($source,$tx);
 denies(static fn()=>$svc->dispatch($db,77),'unavailable authority');
@@ -170,6 +182,21 @@ resetFixture();$src=new TrustedStageFixture();$tx=new StageTransportFixture();$s
 Uc111JasomStageOutboxDelivery::$denyAck=true;
 denies(static fn()=>$svc->dispatch($db,77),'ack uncertain');
 check(Uc111JasomStageOutboxDelivery::$events===['claim','validate-ack','ack','review:NETWORK_OUTCOME_UNKNOWN'],'ack uncertain review');
+// PAY already accepted staging, but WEB source or identity changes before ACK.
+// The result is not discarded and no second POST is attempted: manual review.
+resetFixture();$src=new TrustedStageFixture();$src->changedAfterPay=true;$tx=new StageTransportFixture();$svc=new Uc111JasomStageDispatchCoordinator($src,$tx);
+denies(static fn()=>$svc->dispatch($db,77),'verified person changed after PAY');
+check($src->calls===3&&$tx->calls===1,'post-PAY drift after one transport');
+check(Uc111JasomStageOutboxDelivery::$events===['claim','validate-ack','review:SOURCE_CHANGED'],'post-PAY identity mismatch never ACKs');
+resetFixture();$src=new TrustedStageFixture();$tx=new StageTransportFixture();$tx->sourceChangedAfterPay=true;$svc=new Uc111JasomStageDispatchCoordinator($src,$tx);
+denies(static fn()=>$svc->dispatch($db,77),'enrollment mutated during PAY request');
+check($tx->calls===1,'one PAY request even on source drift');
+check(Uc111JasomStageOutboxDelivery::$events===['claim','validate-ack','review:SOURCE_CHANGED'],'post-PAY enrollment drift requires review');
+resetFixture();$src=new TrustedStageFixture();$src->unavailableAfterPay=true;$tx=new StageTransportFixture();$svc=new Uc111JasomStageDispatchCoordinator($src,$tx);
+denies(static fn()=>$svc->dispatch($db,77),'source resolver unavailable after PAY');
+check($tx->calls===1,'no retry after losing authority');
+check(Uc111JasomStageOutboxDelivery::$events===['claim','validate-ack','review:SOURCE_CHANGED'],'post-PAY resolver failure blocks ACK');
+
 resetFixture();$src=new TrustedStageFixture();$tx=new StageTransportFixture();$svc=new Uc111JasomStageDispatchCoordinator($src,$tx);
 Uc111JasomStageSourceInspector::$values[1]=['idpag'=>91,'fingerprint'=>$fp];
 denies(static fn()=>$svc->dispatch($db,77),'source changed after claim');
