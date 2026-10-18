@@ -21,7 +21,21 @@ if (!is_string($cacheScopeRaw) || preg_match('/^[a-f0-9]{32}$/D', $cacheScopeRaw
     $cacheScopeRaw = bin2hex(random_bytes(16));
     $_SESSION['sif_verifactu_cache_scope'] = $cacheScopeRaw;
 }
-$cacheScope = htmlspecialchars($cacheScopeRaw, ENT_QUOTES, 'UTF-8');
+// A PHP session identifier may be reused by a login flow: bind the cache
+// namespace to the credential-checked user as well as this random seed.
+// HMAC prevents disclosing the username in a browser storage key.
+$cacheOwner = isset($sessionUser) && $sessionUser instanceof Usuari
+    ? $sessionUser->getUsuari() : null;
+$cacheUsername = $cacheOwner instanceof Text ? trim((string) $cacheOwner->get()) : '';
+if ($cacheUsername === '') {
+    http_response_code(401);
+    return;
+}
+$cacheScope = htmlspecialchars(
+    substr(hash_hmac('sha256', $cacheUsername, $cacheScopeRaw), 0, 32),
+    ENT_QUOTES,
+    'UTF-8'
+);
 ?>
 <!doctype html>
 <html lang="ca">
