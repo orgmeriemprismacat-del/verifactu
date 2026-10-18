@@ -36,8 +36,8 @@ Els errors d'arrel, symlink, hash, bytes buits, ID no canònic, abast insuficien
 [Evidència exacta de fonts i límits](../../05-proves-i-evidencies/UC-078/2026-10-18-candidata-conjunta-custodia-descarga.json):
 
 - **EXECUTAT: 34/34 PASS estàtics** contra els blobs exactes i l'arbre Git de la candidata. Comprova els onze paths de runtime en el manifest, root privat, symlinks, hash, metadades, idempotència, HMAC abans de l'ID, FULL/READY, `%%EOF` terminal, PDF-only, ALTA immutable i filtres del backfill.
-- **VALIDAT sintàcticament:** Node `--check` del runner nou `uc078-composed-runtime-preflight.test.cjs@d3d23d821e6d323a92cc0eeca98a31eae8732d7c`; parse YAML del workflow `.github/workflows/uc078-composed-offline.yml@5249ac1cc42ab7e34b8cb5f34f9a7cccb0ac3c13` (2 jobs).
-- **CONFIGURAT, NO EXECUTAT encara sobre HEAD conjunt:** preflight Node real sobre checkout complet i 14 runners PHP sense BD dels quatre fronts, en workflow de només lectura i fixtures sintètiques. Els PASS locals previs de #876/#921/#923/#928 provenen de commits diferents i no són una passada integrada.
+- **VALIDAT sintàcticament:** Node `--check` del runner nou `uc078-composed-runtime-preflight.test.cjs@d3d23d821e6d323a92cc0eeca98a31eae8732d7c`; parse YAML del workflow `.github/workflows/uc078-composed-offline.yml@a7301d9d05bbc98c6bf5d380158461ed7f10eec0` (2 jobs).
+- **CONFIGURAT, NO EXECUTAT encara sobre HEAD conjunt:** preflight Node real sobre checkout complet i 17 runners PHP sense BD dels quatre fronts, en workflow de només lectura i fixtures sintètiques. Els PASS locals previs de #876/#921/#923/#928 provenen de commits diferents i no són una passada integrada.
 - **NO EXECUTAT / ajornat:** MySQL8 real i concurrència, HTTP HMAC/ACL/revocació en servidor, PDF real i lectura **òptica independent** del QR final/mida, rutes del hosting, SMTP/AEAT, paquet FTP efectiu i crash #696 (ajornament explícit).
 - Els checks GitHub Actions que fallen sense passos no acrediten ni PASS ni FAIL funcional de PHP. No insistir en reintents com a substitut de la prova real.
 
