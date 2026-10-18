@@ -67,7 +67,12 @@ final class SharedSingleRecipientWorkerBoundary
                 if (!is_array($item)) {
                     throw SifException::validation('Invalid frozen shared receipt item');
                 }
-                foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+                // Check plural keys as well as explicit singular attribution:
+                // item and its nested inscription are not trusted exceptions.
+                foreach (array_merge(
+                    ['billing_recipient', 'fiscal_recipient', 'recipient_key'],
+                    $recipientMapKeys
+                ) as $key) {
                     if (array_key_exists($key, $item)) {
                         self::unsupported();
                     }
@@ -80,7 +85,10 @@ final class SharedSingleRecipientWorkerBoundary
                     if (!is_array($inscription)) {
                         throw SifException::validation('Invalid frozen shared inscription');
                     }
-                    foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
+                    foreach (array_merge(
+                        ['billing_recipient', 'fiscal_recipient', 'recipient_key'],
+                        $recipientMapKeys
+                    ) as $key) {
                         if (array_key_exists($key, $inscription)) {
                             self::unsupported();
                         }
