@@ -117,6 +117,19 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
                 }
 
+                // Validate the browser's typed fiscal capability BEFORE the
+                // PACK member SELECT; never turn a forged PHP array into "Array"
+                // or prepare a new bank intent after a malformed nonce.
+                $packBillingConfirmationEnabled = filter_var(
+                    getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0',
+                    FILTER_VALIDATE_BOOLEAN
+                );
+                $packConfirmedPost = null;
+                if ($packBillingConfirmationEnabled) {
+                    require_once __DIR__ . '/inc/PackPaymentConfirmationPost.php';
+                    $packConfirmedPost = PackPaymentConfirmationPost::requireFields($_POST);
+                }
+
                 require_once __DIR__ . '/inc/PackPaymentGate.php';
                 require_once __DIR__ . '/inc/SifPaymentIntentClient.php';
 
@@ -126,15 +139,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 );
 
                 $packBillingConfirmation = null;
-                if (filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+                if ($packBillingConfirmationEnabled) {
                     require_once __DIR__ . '/PackCheckoutToken.php';
                     require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
                     require_once __DIR__ . '/inc/PackBillingScope.php';
                     require_once __DIR__ . '/inc/PackBillingConfirmation.php';
                     $packBillingConfirmation = PackBillingConfirmation::requireConfirmed(
                         PackBillingScope::fromApproved($validatedPackCheckout),
-                        (string) ($_POST['pack_checkout_token'] ?? ''),
-                        (string) ($_POST['pack_billing_nonce'] ?? '')
+                        $packConfirmedPost['checkout_token'],
+                        $packConfirmedPost['billing_nonce']
                     );
                 }
 
