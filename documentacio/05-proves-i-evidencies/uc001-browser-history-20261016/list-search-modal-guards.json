@@ -1,0 +1,48 @@
+{
+  "uc": "UC-001",
+  "date": "2026-10-16",
+  "pr": 939,
+  "staged_js_sha": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+  "readonly_list_php_sha": "a615d3ce60f984c73dec7adad1b86cccd9bd2d41",
+  "procedure": "Extracted and exact-whitelisted actual expression from the full GitHub staged JavaScript blob, then executed each expression with synthetic values in an isolated V8 runtime.",
+  "contracts": [
+    {
+      "function": "mostrarModalConsultaInformacio",
+      "pass": 7,
+      "fail": 0,
+      "root": "uc001-historical-readonly"
+    },
+    {
+      "function": "mostrarModalPrevisualitzaFactura",
+      "pass": 7,
+      "fail": 0,
+      "root": "uc001-historical-readonly"
+    },
+    {
+      "function": "cercarUSuari",
+      "pass": 6,
+      "fail": 0,
+      "root": "totes-factures / regCursos"
+    },
+    {
+      "function": "cercarFacturesLlegat",
+      "pass": 6,
+      "fail": 0,
+      "errorPrefix": "Error:"
+    }
+  ],
+  "static_additional": "In actual source, dnies type is checked before split('#') and every reviewed JS change exactly matches the approved deterministic source transform: disabled legacy cancellation plus five restricted replacements.",
+  "pass": 26,
+  "fail": 0,
+  "real_browser": false,
+  "real_mysql": false,
+  "ci_verified": false,
+  "not_executed": [
+    "Node test scripts against full checkout",
+    "PHP fake list runner against full checkout",
+    "real browser/session/roles",
+    "MySQL GESTIO",
+    "historic immutable PDF mapping"
+  ],
+  "purpose": "No false acceptance of generic HTML and no false rejection of legitimate invoice data containing the word Error."
+}

@@ -114,7 +114,41 @@ header('Content-Type: text/html; charset=utf-8');
         <div class="sidebar h-100 position-fixed bg-white"></div>
         <div class="mainpanel h-100 position-relative float-right ps"></div>
     </div>
-    <script src="/js/general.js?ver=1.0"></script>
+    <!-- Dedicated UC-001 read-only modals: no historic script bundle. -->
+    <div class="modal fade" id="modalLoading" tabindex="-1" role="dialog" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content"><div class="modal-body text-center" role="status">Carregant la consulta…</div></div>
+      </div>
+    </div>
+    <div class="modal fade" id="modalErrors" tabindex="-1" role="alertdialog" aria-labelledby="uc001-error-title" aria-modal="true">
+      <div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="uc001-error-title">Consulta no disponible</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body" role="alert"></div>
+      </div></div>
+    </div>
+    <div class="modal fade" id="modalSuccess" tabindex="-1" role="dialog" aria-labelledby="uc001-success-title" aria-modal="true">
+      <div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="uc001-success-title">Operació completada</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body"></div>
+      </div></div>
+    </div>
+    <div class="modal fade" id="modalConsultaInformacio" tabindex="-1" role="dialog" aria-labelledby="uc001-detail-title" aria-modal="true">
+      <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="uc001-detail-title">Consulta de factura</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body"></div>
+      </div></div>
+    </div>
+    <div class="modal fade" id="modalPrevisualizaFactura" tabindex="-1" role="dialog" aria-labelledby="uc001-preview-title" aria-modal="true">
+      <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="uc001-preview-title">Resum de factura històrica</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body"></div>
+      </div></div>
+    </div>
+    <script src="/js/uc001-read-ui.js?ver=1.0"></script>
     <script>
         window.sifUc005RectificationConfig = <?php
             echo json_encode(
@@ -124,6 +158,6 @@ header('Content-Type: text/html; charset=utf-8');
             );
         ?>;
     </script>
-    <script src="/js/alumnes-factura.js?v=38787edc91fa63657fc6f551d97f86b452448188"></script>
+    <script src="/js/alumnes-factura.js?v=80f805aecb14823ff73788acb8626c626d9ab8ec"></script>
 </body>
 </html>

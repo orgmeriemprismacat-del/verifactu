@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-17",
+  "base": "907d07c1ca3dad0d71f5679bde8fe27ccdd70424",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "sha": {
+    "guard": "1c9d2f008928fd939f38f0cd8c1369e6f6b9e7db",
+    "actor": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+    "id_test": "19118c293bfc43a2cce2522618de80c932aac2e6",
+    "existing_relation_test": "568b43bd15db224857489065eb368cb32985b7c0"
+  },
+  "environment": "PHP 8.4.24 CLI",
+  "executed": [
+    {
+      "name": "negative baseline for overflowing IDs",
+      "pass": 43,
+      "fail": 6,
+      "expected_fail": true
+    },
+    {
+      "name": "full class in independent fake-MySQLi/SIF harness",
+      "pass": 49,
+      "fail": 0
+    },
+    {
+      "name": "versioned range test on full class",
+      "pass": 60,
+      "fail": 0
+    },
+    {
+      "name": "php -l guard, actor and range test",
+      "result": "PASS"
+    }
+  ],
+  "not_executed": [
+    "runner whole checkout",
+    "CI new head",
+    "MySQL",
+    "HTTP/session",
+    "two-connection concurrency",
+    "PDF/QR",
+    "AEAT",
+    "Redsys",
+    "SMTP",
+    "DEV/PRE E2E"
+  ],
+  "deferred": {
+    "issue_444": "stored invalid legacy relation values require data audit and decision"
+  },
+  "never_touched": [
+    "original",
+    "codi-drive",
+    "real DB",
+    "production flags"
+  ]
+}
