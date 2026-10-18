@@ -67,11 +67,14 @@ jobs:
           php -l sif/tests/run-shared-payer-precharge-pure.php
           php -l sif/tests/run-uc016-group-payload-money-no-db.php
           php -l sif/tests/run-uc016-group-snapshot-money-no-db.php
+          php -l sif/tests/run-uc016-group-callback-exact-money-no-db.php
           php -l web/tests/uc016_group_intent_curl_no_network.php
       - name: Pure UC016 fiscal amounts and snapshot
         run: |
           php sif/tests/run-uc016-group-payload-money-no-db.php
           php sif/tests/run-uc016-group-snapshot-money-no-db.php
+      - name: GRUP signed callback exact money boundary (no DB)
+        run: php sif/tests/run-uc016-group-callback-exact-money-no-db.php
       - name: Pure WEB-to-SIF intent contract (mock cURL)
         run: php -n web/tests/uc016_group_intent_curl_no_network.php
       - name: GRUP original receipt-only outbox
