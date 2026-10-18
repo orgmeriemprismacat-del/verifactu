@@ -212,15 +212,17 @@
   },
   "focused_correction": {
     "identifier": "UC087-CANON-ID-TYPE-AND-IDOTRO-DOCUMENT-2026-10-18",
-    "description": "Fail closed on noncanonical explicit id_type and IDOtro document edge whitespace BEFORE immutable fiscal snapshot/official chain PDO. Prevent immutable AEAT/XML-to-PDF identity divergence; F2, current issuance gate and fiscal policy untouched.",
+    "description": "Single shared canonical recipient PDF/AEAT guard applied at early InvoicePayloadValidator intake (before trimming and before ordinary transaction), at FiscalSnapshotFactory fiscal freeze, and at RegistrationSnapshot pre-chain PDO boundary; preserves F2/R5 exception and leaves foreign issuance flag OFF.",
     "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
     "before": {
       "sif/src/Aeat/FiscalSnapshotFactory.php": "b64369875d11693a5a56f4b269a28a33b90bb892",
-      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "cd21fd33c7a719f6d72d6605bc800451f3eeca18"
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "cd21fd33c7a719f6d72d6605bc800451f3eeca18",
+      "sif/src/Service/InvoicePayloadValidator.php": "c49d163645327701a117341fae109233e5294a93"
     },
     "after": {
-      "sif/src/Aeat/FiscalSnapshotFactory.php": "8c5613f95cf86410be102017e3083f2a005be58a",
-      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "1b0e36e6a5901f255d62c1c2f0458a358b925c96"
+      "sif/src/Aeat/FiscalSnapshotFactory.php": "88a9cb22a8c8e7fbced248fe89d27ac5a14ab9dd",
+      "sif/src/Service/InvoicePayloadValidator.php": "f7d55691a81f1e5d88e46e2d5f64814ab34d1140",
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "6b3bbd56d10fa0f9566a998084937a44e47aad08"
     },
     "static_checks": {
       "executed": true,
@@ -238,10 +240,26 @@
         "two assertions each case declared",
         "both failure codes explicitly 422",
         "new cases do not enable any flag"
-      ]
+      ],
+      "current_revision": {
+        "executed": true,
+        "result": "16 PASS / 0 FAIL, static GitHub blob/source inspections only",
+        "coverage": [
+          "shared guard reused by validator and freeze",
+          "validator invoked before name/nif trim and IDOtro gate",
+          "registration calls freeze guard before previous PDO",
+          "type and foreign ID byte-parity checks retained",
+          "type 02..06 only and F2/R5 bypass preserved",
+          "new 7 validator assertions, 14 preexisting freeze/registration tests, two positive F2 tests present",
+          "no runtime flags changed"
+        ]
+      }
     },
     "new_test_cases": {
-      "added": 14,
+      "added_negative_assertions": 21,
+      "added_positive_assertions": 2,
+      "total_added_assertions": 23,
+      "scenarios": 7,
       "type_variants": [
         "nif",
         " NIF",
@@ -251,19 +269,25 @@
       "foreign_document_variants": [
         " pA-1234/7",
         "pA-1234/7 ",
-        "pA-1234/7\\t (source PHP escaped tab)"
+        "pA-1234/7\\t"
       ],
-      "per_variant": [
-        "freeze rejects 422",
-        "RegistrationSnapshot::invoice rejects 422 before any PDO"
+      "negative_assertions_per_scenario": [
+        "validator 422 before transaction",
+        "freeze 422",
+        "RegistrationSnapshot 422 before chain PDO"
+      ],
+      "f2_regressions": [
+        "validator still accepts F2 with legacy id_type=nif",
+        "freeze still retains F2 recipient exception"
       ]
     },
     "native_execution": {
-      "php": "NO EXECUTAT · AJORNAT EXPRESSAMENT",
-      "unit": "NO EXECUTAT",
+      "php": "NO EXECUTAT · AJORNAT",
+      "node": "NO EXECUTAT",
       "mysql": "NO EXECUTAT",
       "http": "NO EXECUTAT",
-      "pdf": "NO EXECUTAT"
+      "pdf": "NO EXECUTAT",
+      "xsd": "NO EXECUTAT"
     },
     "scope_control": {
       "no_pr_owner_overlap_confirmed": [
@@ -289,7 +313,7 @@
         "sif/src/Aeat/RegistrationSnapshot.php@add111be29912d637bf6a1350acb7d26f799d164",
         "sif/src/Aeat/FiscalSnapshotFactory.php@8c5613f95cf86410be102017e3083f2a005be58a"
       ],
-      "observation": "InvoiceService transaction/locks/sequence and chain lock can precede FiscalSnapshotFactory::freeze. The candidate guard precedes immutable invoice/fiscal record/queue INSERT and RegistrationSnapshot::previous(PDO), NOT all SQL in issueInvoice.",
+      "observation": "The new validator call catches these 7 malformed input patterns before InvoiceService::createOrReuseInvoice begins DB transaction in normal issueInvoice flow; raw/prebuilt immutable snapshots remain protected by factory freeze and RegistrationSnapshot::invoice before its chain PDO and any fiscal INSERT. Other invalid data or replay may already cause SELECT/locks/sequence before freeze; complete rollback is not evidenced.",
       "rollback_mysql": "NO EXECUTAT — AJORNAT",
       "sql_or_ddl_executed": false,
       "php_executed": false
