@@ -176,12 +176,23 @@ final class LegacyGroupInvoicePayloadBuilder
                 ? $this->money(DecimalAmount::format($this->cents($base) - $this->cents($total)))
                 : $this->money($explicitDiscount);
         } else {
+            // A nonzero discount without a frozen gross amount cannot be
+            // attributed to an invoice line. Never discard it silently or
+            // manufacture gross/discount evidence from today's group price.
+            if ($explicitDiscount !== null && $explicitDiscount !== ''
+                && $this->cents($explicitDiscount) !== 0) {
+                throw SifException::validation('Group discount lacks frozen gross amount');
+            }
             $base = $total;
             $discount = '0.00';
         }
 
-        if ($this->cents($discount) < 0) {
-            throw SifException::validation('Invalid group discount amount');
+        $baseCents = $this->cents($base);
+        $discountCents = $this->cents($discount);
+        $netCents = $this->cents($total);
+        if ($baseCents < 0 || $netCents < 0 || $discountCents < 0
+            || $baseCents - $discountCents !== $netCents) {
+            throw SifException::validation('Group gross, discount and net are inconsistent');
         }
 
         return [
