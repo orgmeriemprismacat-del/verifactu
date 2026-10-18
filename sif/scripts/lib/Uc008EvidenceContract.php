@@ -80,7 +80,15 @@ final class Uc008EvidenceContract
             return false;
         }
         try {
-            $timestamp = (new DateTimeImmutable($value))->getTimestamp();
+            $parsed = new DateTimeImmutable($value);
+            // PHP normalizes impossible calendar dates and seconds (e.g. :60)
+            // with a warning, without throwing. Those are not valid evidence.
+            $errors = DateTimeImmutable::getLastErrors();
+            if ($errors !== false
+                && (($errors['warning_count'] ?? 0) > 0 || ($errors['error_count'] ?? 0) > 0)) {
+                return false;
+            }
+            $timestamp = $parsed->getTimestamp();
         } catch (Exception) {
             return false;
         }
