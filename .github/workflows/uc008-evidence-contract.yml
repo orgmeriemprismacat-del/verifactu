@@ -1,0 +1,32 @@
+name: UC-008 evidence contract
+
+on:
+  pull_request:
+    paths:
+      - 'sif/scripts/validate-uc008-evidence.php'
+      - 'sif/scripts/lib/Uc008EvidenceContract.php'
+      - 'sif/tests/run-uc008-evidence-contract.php'
+      - '.github/workflows/uc008-evidence-contract.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Syntax of validator and contract
+        run: |
+          php -l sif/scripts/validate-uc008-evidence.php
+          php -l sif/scripts/lib/Uc008EvidenceContract.php
+          php -l sif/tests/run-uc008-evidence-contract.php
+      - name: Offline contract tests (synthetic evidence only)
+        run: php sif/tests/run-uc008-evidence-contract.php
