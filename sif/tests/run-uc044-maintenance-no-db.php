@@ -312,6 +312,23 @@ $tests['invalid_web_group_is_visible_and_quarantinable_not_verified']=function()
     uc044Check($b->data['enrollments'][0]['FACTURA_RELACIONADA']==='invalid-group',
         'WEB enrollment was silently changed');
 };
+$tests['corrupt_web_receipt_result_never_finalizes_sif']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $c=uc044Confirm($s,$actor,$p);
+    $b->fail='commit_after';
+    try { $s->handle($actor,$c); throw new RuntimeException('Expected uncertain commit'); }
+    catch (PDOException $expected) {}
+    uc044Check(count($b->data['events'])===1
+        && array_values($a->data['commands'])[0]['STATUS']==='PREPARED',
+        'fixture must preserve an ambiguous committed WEB receipt');
+    $b->fail='receipt_bad_result';
+    $r=$s->handle($actor,$c);
+    uc044Check(!$r['ok'] && ($r['reason_code']??null)==='UC044_RECEIPT_CONFLICT',
+        'invalid receipt result was accepted');
+    uc044Check(array_values($a->data['commands'])[0]['STATUS']==='REVIEW_REQUIRED',
+        'inconsistent receipt was finalized as success');
+    uc044Check(count($b->data['events'])===1,'recovery wrote another WEB receipt');
+};
 $passed=0;$failed=0;
 foreach($tests as $name=>$test) { try {$test();$passed++;echo '[PASS] '.$name.PHP_EOL;}
     catch(Throwable $e) {$failed++;echo '[FAIL] '.$name.': '.$e->getMessage().PHP_EOL;} }
