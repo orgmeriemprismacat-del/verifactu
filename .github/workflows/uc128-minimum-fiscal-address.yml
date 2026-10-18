@@ -15,6 +15,7 @@ on:
       - "web/inc/uc087/**"
       - "web/tests/uc087_checkout_identity_test.php"
       - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Exception/SifException.php"
       - "sif/src/Aeat/AeatRecipientCountryCatalog.php"
       - "web/CourseCheckoutToken.php"
       - "web/tests/uc128_form_recovery_test.py"
@@ -80,6 +81,21 @@ jobs:
             git show "FETCH_HEAD:$path" > "$RUNNER_TEMP/$(basename "$path")"
             if ! cmp -s "$RUNNER_TEMP/$(basename "$path")" "$path"; then
               echo "UC128 missing current canonical UC019 dependency: $path" >&2
+              exit 1
+            fi
+          done
+          # PAY hosts a deliberate, immutable copy of the UC087 pure boundary:
+          # WEB and SIF are separate deployments and must retain byte parity.
+          # A newer main boundary must never be silently shadowed by #945.
+          for pair in \
+            "sif/src/Exception/SifException.php|web/inc/uc087/SifException.php" \
+            "sif/src/Aeat/AeatRecipientCountryCatalog.php|web/inc/uc087/AeatRecipientCountryCatalog.php" \
+            "sif/src/Service/FiscalRecipientIdentificationBoundary.php|web/inc/uc087/FiscalRecipientIdentificationBoundary.php"; do
+            IFS='|' read -r sif_path web_path <<< "$pair"
+            expected="$RUNNER_TEMP/uc128-$(basename "$web_path")"
+            git show "FETCH_HEAD:$sif_path" > "$expected"
+            if ! cmp -s "$expected" "$web_path"; then
+              echo "UC128 PAY/SIF UC087 pure boundary parity changed: $sif_path != $web_path" >&2
               exit 1
             fi
           done
