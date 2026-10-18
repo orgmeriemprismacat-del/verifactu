@@ -100,9 +100,9 @@ if (!is_array($extra)) {
 }
 $expectedCounts = $manifest['file_counts'] ?? [];
 if (!is_array($expectedCounts)
-    || count($manifest['files']) !== 71 || $exact !== 64 || $adapted !== 7
-    || ($expectedCounts['source_files'] ?? null) !== 71
-    || ($expectedCounts['exact_git_blobs'] ?? null) !== 64
+    || count($manifest['files']) !== 72 || $exact !== 65 || $adapted !== 7
+    || ($expectedCounts['source_files'] ?? null) !== 72
+    || ($expectedCounts['exact_git_blobs'] ?? null) !== 65
     || ($expectedCounts['adapted'] ?? null) !== 7
     || count($extra) !== 5
 ) {
