@@ -1,3 +1,5 @@
+> **Continuació UC-007 / dependència UC-078 — 18/10/2026:** [Rebuig d'enllaços simbòlics en lectura privada (17 PASS nous, 6 FAIL al blob anterior)](2026-10-18-custodia-symlink-uc078.md). El lector de `sif/` corregit i el seu runner són a #876, no encara a main; l'evidència no equival a tests de hosting. Les proves històriques 52/52 d'aquest README són un tall anterior, separat. Crash PDF #696 continua ajornat.
+
 # UC-007 · Auditoria i consolidació del 14/10/2026
 
 **Nou tall revisat:** `main@78e6878c15b86092f80fc294c69df74a97a77d6c`, comprovat de nou abans de publicar. **UC OBERTA / NO-GO d'activació i desplegament.**
