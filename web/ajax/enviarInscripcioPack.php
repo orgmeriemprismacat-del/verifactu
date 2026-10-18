@@ -21,34 +21,19 @@ include("../MailSMTP.php");
 require_once __DIR__ . '/../inc/PackConfirmationToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
+require_once __DIR__ . '/../inc/PackEnrollmentMoneyAllocator.php';
+require_once __DIR__ . '/../inc/PackEnrollmentPostCommitMailer.php';
+require_once __DIR__ . '/../inc/PackEnrollmentRequestFingerprint.php';
 
+// Preserve the historical function signatures for callers/tests. The exact
+// scalar canonicalization is unchanged; malformed nested POST data now fails
+// before an idempotency lock, IDPAG reservation or mail can be sent.
 function uc015PackRequestPayload(array $request) {
-	$fields = [
-		'nom', 'cog', 'dni', 'telf', 'email', 'adreca', 'codiPostal', 'poblacio',
-		'perfil', 'perfilAltres', 'titulacio', 'titulacioAltres', 'titulacioSecundaria',
-		'titulacioEstudiant', 'tbTitulacio', 'conegut', 'comentaris', 'mailing', 'idPack'
-	];
-
-	$payload = [];
-	foreach ($fields as $field) {
-		$value = trim((string) ($request[$field] ?? ''));
-		$payload[$field] = str_replace(["\r\n", "\r"], "\n", $value);
-	}
-	ksort($payload);
-
-	return $payload;
+	return PackEnrollmentRequestFingerprint::canonicalPayload($request);
 }
 
 function uc015PackRequestHash(array $request) {
-	$json = json_encode(
-		uc015PackRequestPayload($request),
-		JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
-	);
-	if (!is_string($json)) {
-		throw new Exception('No es pot calcular el hash idempotent del pack');
-	}
-
-	return hash('sha256', $json);
+	return PackEnrollmentRequestFingerprint::hash($request);
 }
 
 function uc015PackConfirmationHash($idInscripcio, $keyEncr) {
@@ -82,7 +67,8 @@ if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site', 'non
 
 $request = $_POST;
 
-$requestId = strtolower(trim((string) ($request['requestId'] ?? '')));
+$requestId = is_string($request['requestId'] ?? null)
+	? strtolower(trim($request['requestId'])) : '';
 if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $requestId) !== 1) {
 	http_response_code(422);
 	exit('Error: identificador de petició PACK invàlid');
@@ -91,6 +77,7 @@ $requestHash = null;
 
 $idPagReserved = false;
 $packTransactionStarted = false;
+$packCommitAttempted = false;
 $packEnrollmentCommitted = false;
 $packRequestLockReserved = false;
 $packRequestLockName = 'prisma_pack_req_' . substr(hash('sha256', $requestId), 0, 48);
@@ -405,10 +392,10 @@ try {
 			$connexio->closeStmt();
 			throw new Exception('',2906);
 		}
-		$preuPack = floatval($preuPackServidor);
+		$preuPackServidor = (string) $preuPackServidor;
 		$connexio->closeStmt();
 
-		$preuCursos = 0.0;
+		// Preserve MySQL price strings until integer-cent allocation.
 		$preusCursosServidor = [];
 		foreach ($edicions as $edicioPreu) {
 			if ( $stmtPreuServidor = $connexio->prepare($cnsPreuServidor) ) {
@@ -420,9 +407,7 @@ try {
 					$connexio->closeStmt();
 					throw new Exception('',2907);
 				}
-				$preuCursServidor = round((float) $preuCursServidor, 2);
-				$preuCursos += $preuCursServidor;
-				$preusCursosServidor[] = $preuCursServidor;
+				$preusCursosServidor[] = (string) $preuCursServidor;
 				$connexio->closeStmt();
 			}
 			else {
@@ -434,11 +419,19 @@ try {
 		throw new Exception('',2916);
 	}
 
-	$preuPackCents = (int) round($preuPack * 100);
-	$preuCursosCents = (int) round($preuCursos * 100);
-	if ($preuPackCents < 0 || $preuCursosCents < 0 || $preuPackCents > $preuCursosCents) {
-		throw new Exception('',2906);
+	// Server-authoritative commercial split in exact cents before IDPAG/SMTP.
+	try {
+		$packPriceAllocation = PackEnrollmentMoneyAllocator::allocate(
+			$preuPackServidor, $preusCursosServidor
+		);
+	} catch (RuntimeException $priceError) {
+		error_log('UC015_PACK_PRICE_REVIEW_REQUIRED');
+		throw new Exception('', 2906, $priceError);
 	}
+	$preuPackCents = $packPriceAllocation['pack_cents'];
+	$preuCursosCents = $packPriceAllocation['original_cents'];
+	$preuPack = $packPriceAllocation['pack_amount'];
+	$preuCursos = $packPriceAllocation['original_amount'];
 
 	$datai = $edicions[0]->obtenirDataInici()->obtenirText();
 	$dataf = $edicions[count($edicions)-1]->obtenirDataFi()->obtenirText();
@@ -641,6 +634,9 @@ try {
 
 	$subject = "Inscripció al pack ".$titolPack;
 
+	// DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01: these three
+	// *internal recovery* emails intentionally precede the enrollment INSERT.
+	// They are distinct from post-commit confirmations and must not be moved.
 	$nomFromHead = 'Secretaria PrisMa';
 	$correuFromHead = 'inscripcions@prisma.cat';
 	$nomReplyHead = $nomCognoms;
@@ -738,12 +734,11 @@ try {
 	$packTransactionStarted = true;
 
 	if ( $stmt=$connexio->prepare($insertBD) ) {
-		$stmt->bind_param("dsssssssssssdsdsdddssss", $anyEd, $mesEd, $codiCursEd,
+		$stmt->bind_param("dsssssssssssdsdssddssss", $anyEd, $mesEd, $codiCursEd,
 			$nomBD, $cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
 			$perfilsBD, $titulacionsBD, $telfBD, $comentarisBD, $pagFraccBD, $mailingBD,
 			$preuCurs, $usuariBD, $idPag, $perenne, $conegutBD, $tipusInsc, $observacions);
 
-		$aux = round((float) $preuPack, 2);
 		$totalPackLinesCents = 0;
 		$tipusInsc = 'P';
 		for ( $i=0; $i<count($edicions); $i++ ) {
@@ -759,23 +754,19 @@ try {
 			 * abans d'iniciar la transacció. No es rellegeix la taula preu
 			 * entre la validació comercial i la persistència del PACK.
 			 */
-			$preuCursOriginal = $preusCursosServidor[$i] ?? null;
-			if (!is_numeric($preuCursOriginal)) {
-				throw new Exception('',2916);
+			$priceLine = $packPriceAllocation['lines'][$i] ?? null;
+			if (!is_array($priceLine)) {
+				throw new Exception('', 2916);
 			}
-			$preuCursOriginal = round((float) $preuCursOriginal, 2);
-
-			$preuCurs = round(min($aux, $preuCursOriginal), 2);
-			$aux = round(max(0, $aux - $preuCurs), 2);
-			$totalPackLinesCents += (int) round($preuCurs * 100);
-			$descompteCurs = round(max(0, $preuCursOriginal - $preuCurs), 2);
-			$descomptePct = $preuCursOriginal > 0
-				? round(($descompteCurs / $preuCursOriginal) * 100, 2)
-				: 0.0;
+			$preuCursOriginal = $priceLine['original'];
+			$preuCurs = $priceLine['payable'];
+			$descompteCurs = $priceLine['discount'];
+			$descomptePct = $priceLine['discount_percent'];
+			$totalPackLinesCents += $priceLine['payable_cents'];
 
 			/* Snapshot comercial mínim per no reconstruir ordre/imports després del cobrament. */
 			$observacions = sprintf(
-				'PACK|%s PACK_ORDINAL|%d PACK_BASE|%.2f PACK_DISCOUNT|%.2f PACK_DISCOUNT_PCT|%.2f PACK_TOTAL|%.2f RID|%s RH1|%s',
+				'PACK|%s PACK_ORDINAL|%d PACK_BASE|%s PACK_DISCOUNT|%s PACK_DISCOUNT_PCT|%s PACK_TOTAL|%s RID|%s RH1|%s',
 				$idPack,
 				$i + 1,
 				$preuCursOriginal,
@@ -797,13 +788,16 @@ try {
 			);
 		}
 
-		if ((int) round($aux * 100) !== 0 || $totalPackLinesCents !== $preuPackCents) {
+		if ($totalPackLinesCents !== $preuPackCents) {
 			throw new Exception('',2915);
 		}
 
 		$idInserit = $uc107LastPackId;
 		$connexio->closeStmt();
 		$uc107Batch->assertOwned();
+		// A network loss while COMMIT is in flight has an unknown outcome.
+		// Preserve an explicit REVIEW signal instead of inviting a new IDPAG.
+		$packCommitAttempted = true;
 		$connexio->commitTransaction();
 		$packTransactionStarted = false;
 		$packEnrollmentCommitted = true;
@@ -820,18 +814,33 @@ try {
 
 	echo $hashIdInserit;
 
-	$nomFromHead = $nameUser;
-	$correuFromHead = $username;
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = "Inscripcions PrisMa";
-	$correuTo = "inscripcions.prisma@gmail.com";
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subjectMailInsc, $msgInsc);
+	// The 3 mandated internal recovery emails have already been attempted
+	// before INSERT (DEC-IDPAG). These are the 3 distinct confirmation
+	// notices and only run after the durable PACK transaction commits.
+	// Send before optional mailing/location writes: their failure must not
+	// suppress a confirmed student's receipt.
+	$packPostCommitMails = [
+		[$username, $password, $nameUser, $username, $nomCognoms, $email,
+			'Inscripcions PrisMa', 'inscripcions.prisma@gmail.com',
+			$subjectMailInsc, $msgInsc],
+		[$username, $password, $nameUser, $username, $nomCognoms, $email,
+			'PrisMa Secretaria', 'resguard.secretaria@prisma.cat',
+			$subject2, $missatge],
+		[$username, $password, $nameUser, $username, $nomCognoms, $email,
+			$nomCognoms, $email, $subject, $missatge],
+	];
+	$packDevMock = getenv('SIF_ENV') === 'development'
+		&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'mock';
+	$packMailResult = PackEnrollmentPostCommitMailer::deliver(
+		$packEnrollmentCommitted,
+		$packPostCommitMails,
+		static fn (array $args): MailSMTPComvive => new MailSMTPComvive(...$args),
+		$packDevMock
+	);
+	if ($packMailResult['failed'] > 0) {
+		// Preserve the committed enrollment; notify operations without PII.
+		error_log('UC015_PACK_POSTCOMMIT_MAIL_REVIEW failed=' . $packMailResult['failed']);
+	}
 
 	if ($mailingBD == '1') {
 		$cnsMailing = "SELECT ID FROM mailing WHERE MAIL=?";
@@ -875,55 +884,18 @@ try {
 		throw new Exception('',2918);
 	}
 
-	/* ######################################################################### */
-
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	if ( $stmt=$connexio->prepare($cnsParam) ) {
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$nameUser = $autentificacioInscripcio[2];
-		$connexio->closeStmt();
-	}
-	else {
-		throw new Exception('',2919);
-	}
-
-	$subject = "Inscripció al pack ".$titolPack;
-	$subject2 = "Inscripció al pack ".$titolPack." ".$dataInsc;
-
-	$nomFromHead = $nameUser;
-	$correuFromHead = $username;
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject2, $missatge);
-
-	$nomTo = $nomCognoms;
-	$correuTo = $email;
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject, $missatge);
-
 	$connexio->desconectarBD();
 
 }
 catch(Throwable $e) {
+	// Invalid POST structure is a client input error. It has no side effect:
+	// the request fingerprint is calculated before the DB is even opened.
+	if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+		&& !$idPagReserved && !$packTransactionStarted && !$uc107Attempted) {
+		http_response_code(422);
+		echo 'Error: dades de la inscripció PACK invàlides.';
+		return;
+	}
 	if ($packTransactionStarted && isset($connexio)) {
 		try { $connexio->rollbackTransaction(); }
 		catch (Throwable $rollbackFailure) { error_log('UC107_PACK_ROLLBACK_FAILED'); }
@@ -933,7 +905,22 @@ catch(Throwable $e) {
 		try { $uc107Batch->release($e); }
 		catch (Throwable $cleanup) { $e = $cleanup; }
 	}
-	if ($uc107Attempted && !$uc107Acknowledged) {
+	if ($packEnrollmentCommitted && !$uc107Acknowledged) {
+		// The N academic rows may already be durable. A post-COMMIT UC107
+		// receipt acknowledgement failure is NOT an enrollment rollback.
+		// Never invite a fresh signup/IDPAG; manual journal review is needed.
+		error_log('UC015_PACK_COMMITTED_RECEIPT_REVIEW ' . get_class($e));
+		http_response_code(409);
+		echo 'La inscripció s’ha registrat però la confirmació està pendent de verificació. Contacta amb secretaria abans de repetir-la.';
+	}
+	else if ($packCommitAttempted && !$packEnrollmentCommitted) {
+		// A failed COMMIT call may have persisted the rows server-side;
+		// rollback attempts do not prove that no transaction committed.
+		error_log('UC015_PACK_COMMIT_OUTCOME_UNKNOWN ' . get_class($e));
+		http_response_code(409);
+		echo 'No es pot determinar encara l’estat de la inscripció. Contacta amb secretaria abans de tornar a provar-la.';
+	}
+	else if ($uc107Attempted && !$uc107Acknowledged) {
 		error_log('UC107_PACK_REVIEW_REQUIRED ' . get_class($e));
 		http_response_code(409);
 		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";

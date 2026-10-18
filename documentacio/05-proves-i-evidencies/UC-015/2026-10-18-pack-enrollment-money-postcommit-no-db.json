@@ -1,0 +1,249 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-18",
+  "main_baseline_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "branch": "audit/uc015-hmac-fronteres-20261018",
+  "source": {
+    "writer": {
+      "path": "web/ajax/enviarInscripcioPack.php",
+      "blob_sha": "f55357e2bf459a2222b07f82e59834aed9bfeecf"
+    },
+    "exact_money": {
+      "path": "web/inc/PackEnrollmentMoneyAllocator.php",
+      "blob_sha": "0f03cffc5c9f12b969073a84ad841fbc7b1e3b32"
+    },
+    "mailer": {
+      "path": "web/inc/PackEnrollmentPostCommitMailer.php",
+      "blob_sha": "0ded50f3ec02866a225011615ba5488b4166cb4c"
+    },
+    "request_fingerprint": {
+      "path": "web/inc/PackEnrollmentRequestFingerprint.php",
+      "blob_sha": "7752a841766dbedbe59a71321e6ffc7ad95a9de4"
+    },
+    "writer_source_status": "Writer in #1138: exact cents; 3 internal recovery mails pre-INSERT preserved; 3 postcommit notices immediately before auxiliaries; request shape before DB; post-COMMIT UC107 anomaly and uncertain COMMIT outcome explicitly REVIEW. Full writer PHP lint NO EXECUTAT."
+  },
+  "environment": {
+    "php": "PHP 8.4.24 CLI",
+    "node": "Node 22.16.0",
+    "db": "not connected",
+    "smtp": "not connected",
+    "payment": "not connected"
+  },
+  "executed": [
+    {
+      "command": "php -l web/inc/PackEnrollmentMoneyAllocator.php",
+      "result": "PASS",
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "php -l web/inc/PackEnrollmentPostCommitMailer.php",
+      "result": "PASS",
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "php -l web/tests/uc015_pack_enrollment_money_no_db.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l web/tests/uc015_pack_postcommit_mail_no_db.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l web/tests/uc015_pack_enrollment_money_property_no_db.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php web/tests/uc015_pack_enrollment_money_no_db.php",
+      "result": "PASS",
+      "checks": 44,
+      "failures": 0
+    },
+    {
+      "command": "php web/tests/uc015_pack_postcommit_mail_no_db.php",
+      "result": "PASS",
+      "checks": 20,
+      "failures": 0
+    },
+    {
+      "command": "php web/tests/uc015_pack_enrollment_money_property_no_db.php",
+      "result": "PASS",
+      "checks": 10000,
+      "failures": 0,
+      "deterministic": true
+    },
+    {
+      "command": "php -n web/tests/uc015_pack_enrollment_money_no_db.php",
+      "result": "PASS",
+      "checks": 44,
+      "failures": 0
+    },
+    {
+      "command": "php -n web/tests/uc015_pack_postcommit_mail_no_db.php",
+      "result": "PASS",
+      "checks": 20,
+      "failures": 0
+    },
+    {
+      "command": "php -n web/tests/uc015_pack_enrollment_money_property_no_db.php",
+      "result": "PASS",
+      "checks": 10000,
+      "failures": 0
+    },
+    {
+      "command": "node --check web/tests/uc015_pack_enrollment_writer_contract.cjs",
+      "result": "PASS",
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "static assertions over exact GitHub writer blob",
+      "result": "PASS",
+      "checks": 20,
+      "failures": 0
+    },
+    {
+      "command": "php -l web/PackCheckoutToken.php and web/tests/uc015_pack_checkout_hmac_boundary_no_db.php",
+      "result": "PASS",
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "php web/tests/uc015_pack_checkout_hmac_boundary_no_db.php",
+      "result": "PASS",
+      "checks": 22,
+      "failures": 0,
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "php -l web/inc/PackEnrollmentRequestFingerprint.php",
+      "result": "PASS",
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "php -l web/tests/uc015_pack_request_fingerprint_no_db.php",
+      "result": "PASS",
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "php web/tests/uc015_pack_request_fingerprint_no_db.php",
+      "result": "PASS",
+      "checks": 2024,
+      "failures": 0,
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "php -n web/tests/uc015_pack_request_fingerprint_no_db.php",
+      "result": "PASS",
+      "checks": 2024,
+      "failures": 0,
+      "source_verified_by_git_blob": true
+    },
+    {
+      "command": "UC015 static exact-source checks over writer f7d3c509ea83",
+      "result": "PASS",
+      "checks": 11,
+      "failures": 0,
+      "notes": "manual V8 structural assertions; full native PHP lint not executed"
+    },
+    {
+      "command": "Static checks on GitHub writer exact source f55357e2bf459a2222b07f82e59834aed9bfeecf",
+      "result": "PASS",
+      "checks": 12,
+      "failures": 0,
+      "kind": "source-only, not PHP runtime"
+    }
+  ],
+  "important_decision": "DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01: preserve exactly 3 internal recovery SMTP calls before INSERT; postcommit 3 notices separately handled",
+  "external_no_execute": [
+    "php -l entire modified web/ajax/enviarInscripcioPack.php",
+    "Node contract runner over a full local checkout",
+    "CI job steps",
+    "MySQL8 with two sessions",
+    "Redsys sandbox/callback",
+    "SMTP network",
+    "PDF/QR/AEAT",
+    "WEB/PAY physical packaging and preproduction"
+  ],
+  "release_dependency": {
+    "owner_pr": 1099,
+    "manifest": "sif/config/pay-domain-deployment.json",
+    "array": "webRuntimeFiles",
+    "required": [
+      "inc/PackEnrollmentMoneyAllocator.php",
+      "inc/PackEnrollmentPostCommitMailer.php",
+      "inc/PackEnrollmentRequestFingerprint.php"
+    ],
+    "status": "not included in the owner candidate; handoff comment on #1099; no competing manifest change",
+    "handoff_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6243320804"
+  },
+  "fiscal_status": "Multi-recipient fiscal executor not implemented; #856 owner, fiscal verification pending",
+  "result": "SOURCE-EXACT_LOCAL_TESTS_PASS__INTEGRATION_NOT_VERIFIED__NO_GO",
+  "ci_observed": {
+    "workflow": "UC-015 PACK enrollment boundaries (no DB or SMTP)",
+    "run_id": 39079078020,
+    "job_id": 117532163456,
+    "conclusion": "failure",
+    "steps": [],
+    "logs_url": null,
+    "interpretation": "NO TEST EXECUTION: GitHub Actions failed before executing any step; not evidence of PHP or code failure."
+  },
+  "known_consumer_gap": {
+    "owner_pr": 1099,
+    "path": "web/inc/PackPaymentGate.php",
+    "blob_main": "22abf17d149eab8152bfb67a3e8b55691ae915fd",
+    "blob_pr1099": "214f58982fca5449396c88231c2847fec802bb42",
+    "test_case": {
+      "pack_total": "1999.98",
+      "bases": [
+        "1000.00",
+        "1000.00"
+      ],
+      "second_line_discount": "0.02",
+      "second_line_net": "999.98",
+      "second_line_discount_percent": "0.00",
+      "legacy_gate_difference_cents": 2
+    },
+    "observed": "PHP local arithmetic reproduces rejection by the existing formula; full PackPaymentGate integration test NOT EXECUTED",
+    "handoff_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6243114827",
+    "status": "owner correction pending, no competing edit"
+  },
+  "existing_hmac_sha": {
+    "source": "5a59f3bab1e3f325b950d902dab311ed635de0f5",
+    "test": "33d523a8f3916fd0e7544dbb2f1fa7ab118c3128"
+  },
+  "request_fingerprint": {
+    "prior_accepted_post_scalars": "byte-identical SHA256 for all 19 fields, ordering, whitespace, Unicode, JSON flags",
+    "nested_POST": "arrays and objects explicitly rejected HTTP 422 before DB lock/IDPAG/SMTP",
+    "invalid_utf8": "422",
+    "exact_helper_blob": "7752a841766dbedbe59a71321e6ffc7ad95a9de4",
+    "exact_test_blob": "80d80ee9c533f296f1a8d39c2c2fd794818d0141",
+    "deterministic_diff_vectors": 2000,
+    "total_assertions": 2024,
+    "native_and_php_n": "PASS both"
+  },
+  "mail_order": "pre-INSERT internal recovery mails 3 unchanged; postcommit confirmed 3 sent before optional mailing/location database operations",
+  "postcommit_uc107_ack_review": {
+    "criterion": "commitTransaction completed, packEnrollmentCommitted=true, uc107Acknowledged=false",
+    "response": "HTTP 409, explicitly says durable registration pending review; no second IDPAG or false rollback",
+    "audit_code": "UC015_PACK_COMMITTED_RECEIPT_REVIEW",
+    "test": "static exact-source ordering, not PHP/MySQL injection test",
+    "static_assertions_pass": 11,
+    "php_runtime_status": "NO EXECUTAT",
+    "body_pii": "none"
+  },
+  "current_reconciled_main_sha": "055e37d75ff5981290f998a5560f0a9eaeb0a670",
+  "commit_uncertainty": {
+    "state": "commitTransaction attempted, but outcome not locally confirmed",
+    "flag": "packCommitAttempted",
+    "audit_code": "UC015_PACK_COMMIT_OUTCOME_UNKNOWN",
+    "http_code": 409,
+    "response": "Do not re-enroll automatically; secretaria manual journal/DB reconciliation",
+    "proof": "12/12 source-exact structural assertions",
+    "mysql_failure_injection": "NO EXECUTAT"
+  },
+  "candidate_reconciled": {
+    "mode": "selective rebuild of 16 own paths onto current main; NOT a merge",
+    "backup": "backup/uc015-pr1138-before-main-sync-20261018-8f6acfdb",
+    "original_base": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+    "rebuilt_base": "055e37d75ff5981290f998a5560f0a9eaeb0a670",
+    "overlap_with_main": 0
+  }
+}
