@@ -52,19 +52,30 @@ final class LegacyGroupSnapshotRepository
 
     private function findGroupInscriptionsByIdpag(\PDO $legacyDb, int $idpag): array
     {
+        // Read the WHOLE active IDPAG set, not only its G rows. Otherwise
+        // an accidental PACK/other member could be silently excluded from
+        // a fiscal snapshot. Match PAY's 2,000-member fail-closed boundary.
         $stmt = $legacyDb->prepare(
             'SELECT ID, IDPAG, `ANY`, MES, CURS, `Grup`, TIPUS_INSC, NOM, COGNOMS, DNI, CORREU,
                     FACTURA_RELACIONADA, A_PAGAR, `INSC CURS`, PAGAMENT, FRACCIO,
                     FRACCIONAT, pag_observacions
              FROM inscripcions
-             WHERE IDPAG = ? AND TIPUS_INSC = \'G\'
+             WHERE IDPAG = ?
                AND (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\' OR `INSC CURS` = \'M\')
-             ORDER BY ID'
+             ORDER BY ID LIMIT 2001'
         );
         $stmt->execute([$idpag]);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
 
-        return is_array($rows) ? $rows : [];
+        if (!is_array($rows) || count($rows) > 2000) {
+            throw SifException::conflict('Group legacy scope is missing or exceeds 2000 participants');
+        }
+        foreach ($rows as $row) {
+            if (!is_array($row) || ($row['TIPUS_INSC'] ?? null) !== 'G') {
+                throw SifException::conflict('Group IDPAG has mixed active enrollment types');
+            }
+        }
+        return $rows;
     }
 
     private function findResponsible(\PDO $legacyDb, int $idpag): ?array
