@@ -99,14 +99,22 @@
     async function reconcilePendingOperation() {
         if (!pendingOperation) return false;
         const record = pendingOperation;
-        const view = await call({action: 'view', incident_id: record.incident_id});
-        const expectedType = commandTypes[record.action];
-        if (!view || !view.incident || Number(view.incident.ID) !== record.incident_id
-            || !Array.isArray(view.actions)) return false;
-        const matched = view.actions.some(action => action
-            && action.ACTION_TYPE === expectedType
-            && action.CORRELATION_ID === record.correlation_id);
-        return matched && clearPendingOperation();
+        // The server checks the EXACT unique idempotency key, authenticated
+        // actor and manager role. An absent row is still an uncertain command.
+        const status = await call({
+            action: 'recover',
+            incident_id: record.incident_id,
+            command_action: record.action,
+            correlation_id: record.correlation_id,
+            idempotency_key: record.idempotency_key
+        });
+        const recorded = status && status.recovery_status === 'RECORDED'
+            && status.retry_authorized === false
+            && status.incident_id === record.incident_id
+            && status.command_action === record.action
+            && typeof status.uuid_action === 'string'
+            && status.uuid_action.trim() !== '';
+        return recorded && clearPendingOperation();
     }
 
     if (canManage) {
