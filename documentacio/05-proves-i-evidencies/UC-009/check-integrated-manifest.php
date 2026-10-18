@@ -158,6 +158,28 @@ foreach ([
     }
 }
 
+
+$includedWebRuntime = is_array($payManifestData)
+    && is_array($payManifestData['webRuntimeFiles'] ?? null)
+    ? $payManifestData['webRuntimeFiles'] : [];
+foreach ([
+    'inc/PrismaPayUrls.php',
+    'inc/FiscalRecipientIdentification.php',
+    'inc/uc087/AeatRecipientCountryCatalog.php',
+    'inc/uc087/FiscalRecipientIdentificationBoundary.php',
+    'inc/uc087/SifException.php',
+] as $requiredWebPath) {
+    if (!in_array($requiredWebPath, $includedWebRuntime, true)) {
+        $failures[] = 'Missing WEB/PAY boundary dependency from release: ' . $requiredWebPath;
+    }
+}
+if (count($includedWebRuntime) !== count(array_unique($includedWebRuntime))) {
+    $failures[] = 'Duplicate WEB runtime release entry';
+}
+if (count($includedPayFiles) !== 967 || count($includedWebRuntime) !== 677) {
+    $failures[] = 'PAY/WEB runtime release inventory unexpectedly changed: revalidate current main deltas';
+}
+
 $prod = @file_get_contents($repo . '/sif/config/environments/production.runtime-secrets.example.ini');
 if (!is_string($prod) || !str_contains($prod, 'SIF_AEAT_PRODUCTION_ENABLED="0"')) {
     $failures[] = 'PROD reference no longer explicitly disabled';
