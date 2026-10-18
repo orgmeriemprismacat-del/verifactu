@@ -37,6 +37,42 @@ test('El text de pagador nomes es reetiqueta per al token SIF del grup', () => {
     assert.match(source, /#doc \.element-selected'\)\.text\('NIF\/NIE del pagador declarat'\)/);
     assert.match(source, /#doc #doc-passaport a'\)\.text\('Un altre document del pagador declarat'\)/);
 });
+// Execute the exact relabel block with a minimal DOM adapter. This is not a browser E2E test.
+function simulateDeclaredPayerLabels(hasGroupToken) {
+    const block = source.match(/if \(\$\('#group_checkout_token'\)\.length\) \{[\s\S]*?\n\t\t\t\}/);
+    assert.ok(block, 'Missing guarded GROUP-only relabel block');
+    const labels = {};
+    let changes = 0;
+    const $ = (selector) => {
+        if (selector === '#group_checkout_token') return {length: hasGroupToken ? 1 : 0};
+        if (selector === '#nom-titular') return {
+            closest(group) {
+                assert.equal(group, '.form-group');
+                return {find(child) {
+                    assert.equal(child, 'label .camp');
+                    return {text(value) {labels.name = value; changes++;}};
+                }};
+            }
+        };
+        return {text(value) {labels[selector] = value; changes++;}};
+    };
+    vm.runInNewContext(block[0], {$});
+    return {labels, changes};
+}
+
+test('El token GRUP realment canvia els quatre textos visibles', () => {
+    const {labels, changes} = simulateDeclaredPayerLabels(true);
+    assert.equal(changes, 4);
+    assert.equal(labels.name, 'Nom del pagador declarat');
+    assert.equal(labels['#doc .element-selected'], 'NIF/NIE del pagador declarat');
+    assert.equal(labels['#doc #doc-dni a'], 'NIF/NIE del pagador declarat');
+    assert.equal(labels['#doc #doc-passaport a'], 'Un altre document del pagador declarat');
+});
+test('Sense token GRUP no canvia cap etiqueta de PACK/CURS', () => {
+    const {labels, changes} = simulateDeclaredPayerLabels(false);
+    assert.equal(changes, 0);
+    assert.equal(Object.keys(labels).length, 0);
+});
 test('El nom introduit es presenta com a pagador declarat, no com a titular bancari', () => {
     const groupStart = source.indexOf("if ($('#group_checkout_token').length) {");
     const groupEnd = source.indexOf('\n\t\t\t}', groupStart);
