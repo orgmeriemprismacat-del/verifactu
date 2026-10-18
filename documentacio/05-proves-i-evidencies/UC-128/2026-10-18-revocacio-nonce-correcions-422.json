@@ -101,5 +101,42 @@
     "no deploy",
     "no flag activation"
   ],
-  "state": "Coded/published in owner candidates, not main; UC128 overall NO-GO"
+  "state": "Coded/published in owner candidates, not main; UC128 overall NO-GO",
+  "addenda": {
+    "date": "2026-10-18",
+    "sha_revalidation": {
+      "main_head": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+      "registry_main_blob": "d410ade945ff17e9104e49f3a726efee37c55298",
+      "pr945_registry_blob": "5ccd8a906c28769e3af0e0d2fb26368cda1be564",
+      "reconciliation_commit": "2a100dcd04eee0023853ad1ad1011d0ba4555e21",
+      "canonical_substantive_lines_preserved_in_order": 1347,
+      "uc128_decision_entries": 1,
+      "uc069_and_uc087_core_in_main": [
+        "#1125 merged",
+        "#1146 merged"
+      ],
+      "international_issuance_flag": "OFF"
+    },
+    "isolated_runtime": {
+      "tool": "local PHP CLI 8.4.24, temporary synthetic session",
+      "syntax": "PASS",
+      "executed_assertions": 7,
+      "result": "7/7 PASS",
+      "scope": "PHP $_SESSION nested unset + session_write_close persistence, forged CSRF preservation, A/B slot isolation, fresh nonce and legacy slot. Not a run of exact GitHub application classes."
+    },
+    "ci_rerun": {
+      "workflow_run_id": 39083189503,
+      "job_id": 117545324471,
+      "result": "failure",
+      "steps_executed": 0,
+      "status": "NO EXECUTAT PHP",
+      "note": "Rerun accepted by GitHub, infrastructure executed zero job steps"
+    },
+    "repo_regressions": {
+      "course": 42,
+      "group": 24,
+      "pack": 57,
+      "status": "NO EXECUTAT on new branch SHA"
+    }
+  }
 }
