@@ -21,7 +21,7 @@ final class PackIntentResponseGuard
     ): string {
         if ($idpag <= 0
             || preg_match('/^[1-9][0-9]*$/D', $sourceId) !== 1
-            || preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $expectedAmount) !== 1
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $expectedAmount) !== 1
             || preg_match('/^[0-9]{1,3}$/D', $terminal) !== 1) {
             throw new RuntimeException('PACK_INTENT_CONTRACT_MISMATCH', 409);
         }
