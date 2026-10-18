@@ -124,13 +124,13 @@ try {
         if ($schemaReady && $scopeReady) {
             $queueMetrics = (new FiscalQueueMetricsRepository())->snapshot(
                 $db,
-                (int) (getenv('SIF_AEAT_STALE_LOCK_SECONDS') ?: 900)
+                AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_STALE_LOCK_SECONDS'), 900)
             );
             $queueHead = $queueMetrics['head'] ?? null;
             $queueAlerts = (new AeatQueueOperationalAlerts())->evaluate(
                 $queueMetrics,
-                (int) (getenv('SIF_AEAT_DEAD_LETTER_ALERT') ?: 1),
-                (int) (getenv('SIF_AEAT_DUE_ALERT') ?: 100)
+                AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DEAD_LETTER_ALERT'), 1),
+                AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DUE_ALERT'), 100)
             );
             $queueReady = $queueAlerts === [];
         }
