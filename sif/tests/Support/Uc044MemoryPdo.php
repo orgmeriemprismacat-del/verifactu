@@ -91,6 +91,14 @@ final class Uc044MemoryPdo extends PDO
                     'UUID_FACTURA'=>'bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee',
                     'INPUT_HASH'=>$command['INPUT_HASH'],'RESULT_JSON'=>'{"ok":true,"status":"APPLIED"}']],0];
             }
+            if ($this->fail==='receipt_bad_result' && isset($this->data['events'][$p[0]])) {
+                $this->fail=null;
+                $receipt=$this->data['events'][$p[0]];
+                $result=json_decode($receipt['RESULT_JSON'],true,64,JSON_THROW_ON_ERROR);
+                $result['operation']='FORGED_OPERATION';
+                $receipt['RESULT_JSON']=json_encode($result,JSON_THROW_ON_ERROR);
+                return [[$receipt],0];
+            }
             return [isset($this->data['events'][$p[0]])?[$this->data['events'][$p[0]]]:[],0];
         }
         if (str_starts_with($sql,'INSERT INTO fact_relation_maintenance_event')) {
