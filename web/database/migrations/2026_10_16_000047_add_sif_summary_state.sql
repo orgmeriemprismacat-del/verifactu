@@ -23,5 +23,7 @@ CREATE TABLE IF NOT EXISTS sif_legacy_summary_history (
     SNAPSHOT_HASH CHAR(64) NOT NULL,
     PROJECTION_KEY CHAR(64) NOT NULL,
     RECORDED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, VERSION_NO)
+    PRIMARY KEY (UUID_FACTURA, SOURCE_TYPE, SOURCE_ID, VERSION_NO),
+    -- The WEB reader checks history by source when the current row is absent.
+    KEY idx_sif_summary_history_source (SOURCE_TYPE, SOURCE_ID)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
