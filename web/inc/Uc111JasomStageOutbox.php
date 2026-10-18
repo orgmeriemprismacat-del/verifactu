@@ -60,9 +60,13 @@ final class Uc111JasomStageOutbox
             self::assertUniqueIndexes($indexes);
         } finally { $stmt->close(); }
 
+        // The writer and post-commit worker need the full queue shape.
+        // Checking only the initial intent columns would let an old schema
+        // pass preflight and then fail at CLAIM/ACK after WEB has committed.
         $stmt = $db->prepare(
             'SELECT REQUEST_UUID,SOURCE_KIND,SOURCE_ID,EVENT_KIND,IDEMPOTENCY_KEY,' .
-            'SNAPSHOT_SHA256,STATUS,CLAIM_TOKEN,ACK_RESOURCE_UUID ' .
+            'SNAPSHOT_SHA256,STATUS,ATTEMPTS,NEXT_ATTEMPT_AT,CLAIM_TOKEN,' .
+            'ACK_RESOURCE_UUID,LAST_ERROR_CODE,CREATED_AT,UPDATED_AT ' .
             'FROM web_sif_integration_outbox LIMIT 0'
         );
         if ($stmt === false) throw new RuntimeException('UC111_STAGE_OUTBOX_SCHEMA_REQUIRED');
