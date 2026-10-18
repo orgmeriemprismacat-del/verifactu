@@ -43,12 +43,14 @@
     "sif/tests/run-uc036-document-id-pure.php": "9b593b38a2f146ca382f9f67c8782bafaf218e32",
     "sif/tests/run-uc036-download-body-http-no-db.php": "ddabc05e51f587a19a66a80936f519a67b8696b3",
     "sif/tests/run-uc036-signed-download-boundary-no-db.php": "364ae33e5f715e2cc385aa005e07c26326ea9ff8",
-    "sif/tests/uc036-manifest-coverage.test.cjs": "0cf430676be4d09cf882ca577d96620a7803e9dd"
+    "sif/tests/uc036-manifest-coverage.test.cjs": "0cf430676be4d09cf882ca577d96620a7803e9dd",
+    "sif/tests/run-uc078-download-composed-no-db.php": "17fd51bd816f9130144784a169685635b61fa33a"
   },
   "promoted_read_only_workflows": {
     ".github/workflows/uc007-private-document-boundary.yml": "61f12f8208aa8e825b1265a89c07d6571264ce22",
     ".github/workflows/uc055-document-boundaries.yml": "5fb41e0042673cbd36c0530ff9fa4912501c8d1d",
-    ".github/workflows/uc036-document-id.yml": "8ab00d9d52c56cb3d1423eb875b4fcac1a7caa15"
+    ".github/workflows/uc036-document-id.yml": "8ab00d9d52c56cb3d1423eb875b4fcac1a7caa15",
+    ".github/workflows/uc078-secure-document-download-composed-offline.yml": "9dec8bc4af37162ca31977ff40180ed5578a47e6"
   },
   "manifest_delta": {
     "path": "sif/config/pay-domain-deployment.json",
@@ -104,7 +106,7 @@
     }
   ],
   "not_executed_this_lot": [
-    "full PHP no-DB runner battery on combined checkout",
+    "full owner 8-runner no-DB battery on a complete repository checkout (26/26 composed class test executed separately with local autoload fixture)",
     "MySQL8, transaction locks and rollback",
     "HTTP/TLS with signed HMAC and ACL against real DB",
     "private document root host ownership/permissions and symlink TOCTOU under attacker rewrites",
@@ -126,5 +128,36 @@
     "separate_recipient_Facturae_or_QR_png": "NOT APPROVED",
     "old_original_and_codi_drive": "UNCHANGED"
   },
-  "overall": "Source integration candidate only, not full UC-078/087 GO"
+  "overall": "Source integration candidate only, not full UC-078/087 GO",
+  "local_pure_php_execution": {
+    "environment": "PHP 8.4.24 CLI Linux, php -n, no MySQL, no network",
+    "original_git_blobs_verified_by_git_hash_object": {
+      "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+      "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+      "sif/src/Service/PrivateDocumentStore.php": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+      "sif/tests/run-uc078-download-composed-no-db.php": "17fd51bd816f9130144784a169685635b61fa33a"
+    },
+    "command": "php -n sif/tests/run-uc078-download-composed-no-db.php",
+    "note": "Real PHP runner and three production class bytes exactly match GitHub Git blobs. The local autoload.php is a tiny stand-in that loads precisely these classes because the container does not have a private full checkout.",
+    "results": {
+      "total": 26,
+      "passed": 26,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "categories": [
+      "strict 32-bit positive HTTP IDs",
+      "negative malformed IDs: 422",
+      "valid private file bytes/hash",
+      "invalid SHA/data/path/size fails closed",
+      "symlink alias, symlink directory, outside file and traversal rejected"
+    ],
+    "lint": {
+      "files": 4,
+      "passed": 4,
+      "failed": 0
+    },
+    "independent_extra_harness": "A separate local independent PHP probe against identical three classes ran 33/33 PASS; this additional harness is not the versioned runner and does not certify wider checkout.",
+    "limitations": "Does not run central InvoiceDocumentAccessService, DocumentJobRepository, DB, HMAC/HTTP, QR, hosting or concurrent TOCTOU attacks."
+  }
 }
