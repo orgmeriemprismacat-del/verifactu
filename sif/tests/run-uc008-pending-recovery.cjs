@@ -99,6 +99,23 @@ test('matching correlation but wrong action does not clear', async () => {
     assert.equal(await create(store, scopeA, async () => receipt(7,'reopen')).reconcilePendingOperation(), false);
     assert.equal(store.map.size, 1);
 });
+test('RECORDED without journal UUID does not clear', async () => {
+    const store = storage(); create(store).persistPendingOperation(command);
+    const ui = create(store, scopeA, async () => ({
+        recovery_status:'RECORDED', incident_id:7,
+        command_action:'assign', retry_authorized:false
+    }));
+    assert.equal(await ui.reconcilePendingOperation(), false);
+    assert.equal(store.map.size, 1);
+});
+test('server response claiming retry authorization cannot clear gate', async () => {
+    const store = storage(); create(store).persistPendingOperation(command);
+    const ui = create(store, scopeA, async () => ({
+        ...receipt(), retry_authorized:true
+    }));
+    assert.equal(await ui.reconcilePendingOperation(), false);
+    assert.equal(ui.state().mutationNeedsReview, true);
+});
 test('not-recorded response does not clear', async () => {
     const store = storage(); create(store).persistPendingOperation(command);
     assert.equal(await create(store, scopeA, async () => receipt(7,'assign','REVIEW_REQUIRED')).reconcilePendingOperation(), false);
