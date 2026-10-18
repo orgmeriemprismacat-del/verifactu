@@ -13,6 +13,8 @@ on:
       - 'sif/tests/run-uc054-queue-alerts-pure.php'
       - 'sif/tests/run-uc054-queue-head-no-db.php'
       - 'sif/tests/run-uc054-preflight-contract-no-db.php'
+      - 'sif/tests/run-uc054-release-manifest-no-db.cjs'
+      - 'sif/config/pay-domain-deployment.json'
       - '.github/workflows/uc054-queue-preflight.yml'
   workflow_dispatch:
 
@@ -31,6 +33,9 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: PHP syntax
         run: |
           php -l sif/src/Service/AeatQueueOperationalAlerts.php
@@ -49,3 +54,7 @@ jobs:
         run: php sif/tests/run-uc054-queue-head-no-db.php
       - name: CLI and API source contracts (no DB)
         run: php sif/tests/run-uc054-preflight-contract-no-db.php
+      - name: PAY release manifest fixtures (no DB)
+        run: node sif/tests/run-uc054-release-manifest-no-db.cjs --self-test
+      - name: PAY release manifest gate (required runtime class)
+        run: node sif/tests/run-uc054-release-manifest-no-db.cjs --check-current
