@@ -50,6 +50,8 @@ async function fixture(options = {}) {
     let lastMutation = null;
     const pendingStorage = options.storage || new Map();
     const sessionStorage = {
+        get length() { if (options.storageBlocked) throw Error('blocked'); return pendingStorage.size; },
+        key(index) { if (options.storageBlocked) throw Error('blocked'); return [...pendingStorage.keys()][index] ?? null; },
         getItem(key) { if (options.storageBlocked) throw Error('blocked'); return pendingStorage.get(key) ?? null; },
         setItem(key,value) { if (options.storageBlocked) throw Error('blocked'); pendingStorage.set(key,value); },
         removeItem(key) { if (options.storageBlocked) throw Error('blocked'); pendingStorage.delete(key); }
@@ -347,6 +349,18 @@ test('two simultaneous submits create only one SIF command', async () => {
     await Promise.all([first, second]);
     assert.equal(f.mutationCalls().length, 1);
     assert.equal(f.el('alert').className, 'alert success');
+});
+test('previous-session pending marker prevents a new mutation', async () => {
+    const priorScope = 'b'.repeat(32);
+    const storage = new Map([['sif:incident:pending:v1:' + priorScope,
+        JSON.stringify({version:1,incident_id:7,action:'assign',
+            correlation_id:'12345678-1234-4234-9234-123456789abc',
+            idempotency_key:'PANEL|ASSIGN|7|12345678-1234-4234-9234-123456789abc'})]]);
+    const f = await fixture({storage});
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 0);
+    assert.match(f.el('alert').textContent, /emmagatzematge|recuperació|comanda/i);
+    assert.equal(storage.size, 1);
 });
 test('ambiguous network result stays blocked when journal has no matching action', async () => {
     const f = await fixture({networkError: true});
