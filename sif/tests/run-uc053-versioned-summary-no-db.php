@@ -48,7 +48,9 @@ $cases = [
     'current structured revision ignores multiple historical notes'
         => [static fn(array $s): array => $s, []],
     'WEB state absent and never historically projected is recoverable'
-        => [static function(array $s): array { $s['web_summary_states'] = []; $s['web_summary_history_latest'] = []; return $s; }, ['SUMMARY_VERSIONED_MISSING']],
+        => [static function(array $s): array { $s['web_summary_states'] = []; $s['web_summary_history_latest'] = []; $s['sif_summary_projections'] = []; return $s; }, ['SUMMARY_VERSIONED_MISSING']],
+    'WEB current and history lost but VERIFIED SIF journal remains blocks recovery'
+        => [static function(array $s): array { $s['web_summary_states'] = []; $s['web_summary_history_latest'] = []; return $s; }, ['SUMMARY_VERSIONED_STATE_LOST']],
     'WEB current missing but history survives is never reprojected blindly'
         => [static function(array $s): array { $s['web_summary_states'] = []; return $s; }, ['SUMMARY_VERSIONED_STATE_LOST']],
     'missing WEB history is corruption not success'
