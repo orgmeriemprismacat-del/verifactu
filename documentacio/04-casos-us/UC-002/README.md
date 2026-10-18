@@ -10,6 +10,7 @@
 - [Notificació tipificada de fraccions manuals UC-023](2026-10-17-notificacio-tipificada-uc023.md): mateix outbox i worker, nou template/opt-ins independents, sense confondre el modal save/send legacy.
 - [Frontera primera fracció sense F1 a #929](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc023-id-insc-exact-20261015/documentacio/04-casos-us/UC-023/2026-10-18-primera-fraccio-manual-sense-factura.md): #903 bloqueja ISSUE_AND_PAY genèric fins a emissor fiscal manual atòmic verificat; 503 mantingut.
 - [Lector WEB dels rebuts amb compte SQL separat i read-only](2026-10-18-lector-web-notificacio-compte-separat.md): correcció del bloqueig per DSN igual; 10 proves PHP natives executades.
+- [Consumidor del modal antic, muntatge condicional a Consulta alumne i límits de save/send](2026-10-18-modal-antic-consumidor-sense-get.md): lectura SIF de branca, nous guards de clic/submit i dependència #1114/#1130; el correu d'acord de fraccionament continua separat i pendent.
 - [Guarda autoritativa de família fiscal i rutes especials](2026-10-18-guarda-familia-fiscal-general.md): API SIF i workspace fail-closed; 22 proves PHP SIF i 11 comprovacions V8.
 - [Inventari actualitzat a 14 paths PAY i preflight de manifest de només lectura](2026-10-17-release-inventory-preflight.md): manteniment del manifest a #976; cap paquet publicable fins a reconciliació.
 - [Conciliació de 70 paths #903/main sense merge](2026-10-17-conciliacio-blobs-main-70.md): 59 nous i 11 adaptats, cap blob base modificat a main.
