@@ -31,4 +31,54 @@ final class ManualInstallmentReceiptIdentityPolicyTest
         $policy->assertNewReceiptIdentity(self::EVENT, false);
         $policy->assertNewReceiptIdentity(self::EVENT, true);
     }
+
+    public function testNewDirectManualChargeRequiresSeparateExternalReceiptReference(): void
+    {
+        $policy = new ManualInstallmentReceiptIdentityPolicy();
+        $valid = [
+            'idempotency_key' => self::EVENT,
+            'movement_type' => 'CHARGE',
+            'method' => 'MANUAL',
+            'source_channel' => 'INTRANET',
+            'reference' => 'BANK-CONFIRMED-123',
+        ];
+        $policy->assertNewDirectChargeHasReceiptReference($valid);
+
+        foreach ([
+            ['reference' => null],
+            ['reference' => ''],
+            ['reference' => ' '],
+            ['reference' => "REF\nX"],
+            ['reference' => 'FRACCIO|ID_INSC:10|EVENT:BANK-123'],
+            ['reference' => str_repeat('X', 121)],
+            ['idempotency_key' => self::LEGACY],
+            ['idempotency_key' => 'MANUAL|FRACCIO|EVENT:EVT|SPOOF'],
+            ['movement_type' => 'REFUND'],
+            ['method' => 'REDSYS'],
+            ['source_channel' => 'WEB'],
+        ] as $changed) {
+            Assert::throws(
+                SifException::class,
+                static fn () => $policy->assertNewDirectChargeHasReceiptReference(
+                    array_replace($valid, $changed)
+                ),
+                422
+            );
+        }
+    }
+
+    public function testNewDirectManualChargeCannotMintRedsysOrder(): void
+    {
+        Assert::throws(SifException::class, static function (): void {
+            (new ManualInstallmentReceiptIdentityPolicy())->assertNewDirectChargeHasReceiptReference([
+                'idempotency_key' => self::EVENT,
+                'movement_type' => 'CHARGE',
+                'method' => 'MANUAL',
+                'source_channel' => 'INTRANET',
+                'reference' => 'BANK-EXTERNAL-123',
+                'ds_order' => '123456789012',
+            ]);
+        }, 409);
+    }
+
 }
