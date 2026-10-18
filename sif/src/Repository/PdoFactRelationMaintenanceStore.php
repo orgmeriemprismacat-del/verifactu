@@ -191,8 +191,14 @@ final class PdoFactRelationMaintenanceStore implements FactRelationMaintenanceSt
         $ids=[];$lineIds=[];
         foreach ($relations as $r) {
             if (($r['SOURCE_TYPE']??'')==='INSCRIPCIO') {
-                $ids[Policy::id($r['SOURCE_ID'])]=true;
-                if ($r['ID_FACTURA_LINIA']!==null) $lineIds[Policy::id($r['ID_FACTURA_LINIA'])]=true;
+                // Keep malformed/absent origins in the snapshot so that an
+                // operator may quarantine an existing WEB link. Validation
+                // remains strict in FactRelationMaintenancePolicy for
+                // VERIFY_LINK and REPAIR_GROUP; never invent a source ID.
+                $sourceId=self::lookupId($r['SOURCE_ID']??null);
+                if ($sourceId!==null) $ids[$sourceId]=true;
+                $lineId=self::lookupId($r['ID_FACTURA_LINIA']??null);
+                if ($lineId!==null) $lineIds[$lineId]=true;
             }
         }
         $lines=[];
@@ -207,7 +213,10 @@ final class PdoFactRelationMaintenanceStore implements FactRelationMaintenanceSt
                 'SELECT ID,FACTURA_RELACIONADA,`ANY`,ENTITAT FROM inscripcions WHERE ID IN (' . $this->marks($keys) . ') ORDER BY ID' . ($lock?' FOR UPDATE':''),$keys);
             $groups=[];
             foreach ($sources as $s) {
-                if ($s['FACTURA_RELACIONADA']!==null) $groups[Policy::id($s['FACTURA_RELACIONADA'])]=true;
+                $group=self::lookupId($s['FACTURA_RELACIONADA']??null);
+                if ($group!==null) $groups[$group]=true;
+                // Missing/invalid groups stay in $sources for quarantine.
+                // They cannot be VERIFIED or REPAIRED by the strict planner.
             }
             if ($groups!==[]) {
                 $keys=array_keys($groups);sort($keys,SORT_NUMERIC);
@@ -282,6 +291,12 @@ final class PdoFactRelationMaintenanceStore implements FactRelationMaintenanceSt
         // MySQL hides trigger definitions from accounts without TRIGGER rights.
         // Never grant the application permission to drop its history guards:
         // DBA verification of triggers/column-level grants is a release check.
+    }
+
+    private static function lookupId(mixed $value): ?int
+    {
+        try { return Policy::id($value); }
+        catch (SifException $error) { return null; }
     }
 
     private function marks(array $values): string { return implode(',',array_fill(0,count($values),'?')); }
