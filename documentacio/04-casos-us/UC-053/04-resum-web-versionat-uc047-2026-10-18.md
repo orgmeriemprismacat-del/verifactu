@@ -1,0 +1,51 @@
+# UC-053 — Resum WEB versionat i dependència UC-047 (18/10/2026)
+
+**IMPLEMENTAT EN BRANCA #918. PARCIAL / NO-GO global.** No integrat a main, ni provat amb BD/entorn real, ni desplegat. Sense DDL, FTP, flags, secrets ni comunicacions.
+
+## Regla i procedència
+
+Llegits AGENTS.md, registre canònic, protocol DEC-GOV-2026-10-11-01, dossier UC-053 00–03, fitxa/UML històrics i PR propietàries. **DEC-UC047-STATE-2026-10-16-01**, acordada i documentada a #946 però encara no integrada a main, estableix que l'estat WEB vigent és una projecció estructurada i versionada; OBSERVACIONS és historial, no estat actual ni font fiscal. SIF continua sent l'autoritat econòmica/fiscal. No hi ha decisió nova ni restauració de writers legacy.
+
+Base d'aquest front #918: 3cc5db9a261bd50de21d6a2da4a9cc72f4d12900. Main consultat: 72f26c10384dd79ba25aebb4b1a819aaa8b26ae0. Dependències contrastades: #946 d83f84739754ddd519076e50da8f9a045b42f675, #992 10faabfb7f7b1ceba3eec88c7a118fe99959545e i #1027 c8828426ed1c123d7c1148c03fa3929b62987431. Les PR continuen sent branques, no codi integrat.
+
+**SUPERADA PER aquest canvi només en el mode detallat amb esquema UC-047 complet:** interpretar OBSERVACIONS com la font de la versió vigent, o exigir una sola nota per UUID per declarar coherència. El contracte històric LEGACY_NOTES i les fixtures FULL/RELATIONS_ONLY es conserven. No esborrem ni reescrivim les notes antigues.
+
+## Recorregut implementat
+
+1. La CLI privada d'UC-053 manté autorització servidor, parelles físiques DEV/PRE i límits. PdoLegacyDivergenceSource exigeix les taules base InnoDB i detecta conjuntament els quatre components UC-047: SIF.sif_legacy_summary_revision, SIF.sif_legacy_summary_projection, WEB.sif_legacy_summary_state i WEB.sif_legacy_summary_history. Cap present = contracte antic; instal·lació parcial o motor no transaccional = conflicte fail-closed.
+2. Dues connexions diferents fan lectures READ ONLY / REPEATABLE READ, sense prometre un instant distribuït. WEB ofereix estat vigent i última revisió d'historial per factura/inscripció, amb GROUP BY MAX(VERSION_NO) + JOIN. SIF aporta cursor de revisió i checkpoints de la factura. Consultes limitades a 5.000 resultats i scope explícit.
+3. Un resum versionat no necessita llegir OBSERVACIONS. La consulta recupera NULL AS OBSERVACIONS i no porta notes lliures/personal al snapshot. El mode antic continua protegint grandària i descartant text lliure després d'extreure marcadors.
+4. LegacyVersionedSummaryEvidence contrasta UUID_FACTURA/SOURCE_TYPE/SOURCE_ID, revisió WEB/historial/SIF, hash SHA-256 de [NUM_VISIBLE,ESTAT_COBRAMENT], PROJECTION_KEY i checkpoint SIF VERIFIED. Hash incorrecte, versió obsoleta, història absent, journal RETRY o fila perduda => codi de revisió, mai RESOLVED.
+5. **Protecció de pèrdua total WEB:** el lector consulta el journal SIF també si no hi ha files WEB, no només les claus de les files actuals. Un checkpoint VERIFIED/SUPERSEDED anterior amb estat/història WEB ara absents és STATE_LOST i no es pot confondre amb una primera projecció.
+6. SifLegacyReconciliationService només delega RECOVER_SUMMARY al servei propietari #946 si la diferència única és SUMMARY_MARKER_MISSING històrica o SUMMARY_VERSIONED_MISSING nova sense història ni checkpoint verificat anterior. Les dues lectures posteriors i els events REQUESTED/terminal segueixen sent obligatoris. No es crea factura, càrrec, devolució, PDF, correu ni registre AEAT.
+
+## Inventari de fitxers
+
+| Àmbit | Classificació |
+| --- | --- |
+| sif/src/Service/LegacyVersionedSummaryEvidence.php | NOU, comprovador pur de resum UC-047 |
+| sif/src/Service/PdoLegacyDivergenceSource.php | ADAPTAT: esquema/captura, projecció, journal, privacitat i límits |
+| sif/src/Service/LegacyDivergenceSnapshotInspector.php | ADAPTAT: mode UC047_VERSIONED_V1 i notes històriques preservades |
+| sif/src/Service/SifLegacyReconciliationService.php | ADAPTAT: recuperació acotada |
+| sif/src/Service/LegacyDivergenceSummaryRecovery.php | ADAPTAT: delegació sense writer alternatiu |
+| sif/tests/run-uc053-versioned-summary-no-db.php | NOU: proves de revisió/corrupció/història |
+| sif/tests/run-uc053-versioned-source-no-db.php | NOU: contractes SQL i PDO simulats |
+| sif/tests/run-uc053-pdo-boundaries-no-db.php | ADAPTAT: metadades reals del subconjunt de taules |
+| #946 — UC-047, SQL i consumidor WEB | PENDENT PROMOCIÓ, altre front; no copiat |
+| #992 / #1027 — lots i gate d'evidència | PENDENT PROMOCIÓ, altres fronts; no duplicat |
+| original/ i codi-drive/ | REFERÈNCIA HISTÒRICA intacta |
+
+## Proves i resultats
+
+- **PASS executat localment:** PHP 8.4.24, sintaxi del verificador pur i 16 proves sintètiques / 0 FAIL de la seva classificació (present, absent, estat perdut amb journal, versió antiga/futura, historial corrupte, SIF cursor, hash, checkpoint pendent i estranger). El fitxer executat coincideix exactament amb el blob remot bf8b24405ed1d4cf16e9fc09f099b3ab8faf19b9. Aquest test no acredita que s'ha executat el runner integrat d'inspector.
+- **REVISIÓ ESTÀTICA:** contracte de camps i hash #946, comprovacions de fail-closed i SQL de només lectura. Les noves regressions del lector i del servei són versionades.
+- **NO EXECUTAT:** runners PHP de la font real i inspector integrats sobre aquests nous blobs, MySQL/InnoDB/dues fonts reals, concurrència/GET_LOCK, HTTP, CLI nominal, PRE/PROD, dades reals, suite global/CI funcional, Redsys, AEAT/PDF, SMTP i E2E. GitHub Actions ja ha mostrat failures abans de steps (BlobNotFound) en aquest repositori: no atribuir-les a PHP sense logs.
+
+## Dependències abans de GO
+
+- Integració/validació amb #946 i les seves taules/journal. No executar migracions sense autorització expressa.
+- #992/#1027 exigeixen autenticació i vinculació durable dels resultats econòmics: scope/hash/cursor, UUID_OPERATION, UUID_PAYMENT, actualitat temporal i run. El gate actual declara proof_source_authenticated=false; no tancar el sentinel econòmic ni l'incident global.
+- La release de PAY necessita incloure els PHP nous UC-053 i UC-047 al manifest. El fitxer sif/config/pay-domain-deployment.json a main no els declara i el front propietari del manifest és #976: no crear canvi competidor; comunicar el deute i provar el packaging quan es reconcilï.
+- Rectificatives, múltiples factures, canvis/baixes, devolucions i famílies transformades encara requereixen una comparació autoritativa i revisió supervisada.
+
+**DOCUMENTAT: sí. IMPLEMENTAT: en branca #918. PROVAT: parcial pur. VERIFICAT E2E/ENTORN: no. INTEGRAT MAIN: no. DESPLEGAT: no. UC-053 segueix PARCIAL / NO-GO.**
