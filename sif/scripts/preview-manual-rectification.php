@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Service\ManualRectificationPayloadBuilder;
@@ -13,14 +14,14 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$config = require dirname(__DIR__) . '/config/sif.php';
-
-[$selector, $input] = parseManualRectificationArgs(array_slice($argv, 1));
-if ($selector === null) {
-    usage('preview');
-}
-
 try {
+    // Reject malformed original amounts before configuration, policy or DB access.
+    [$selector, $input] = parseManualRectificationArgs(array_slice($argv, 1));
+    if ($selector === null) {
+        usage('preview');
+    }
+    $config = require dirname(__DIR__) . '/config/sif.php';
+
     (new RectificationCliExecutionPolicy())->assertAllowed(
         (string) ($config['env'] ?? 'unknown'),
         $input,
@@ -141,16 +142,19 @@ function amount(mixed $value): string
         usage('preview');
     }
 
-    if (!is_numeric($value)) {
+    if (!is_int($value) && !is_string($value)) {
+        throw SifException::validation('Rectification amount requires an exact decimal string or integer');
+    }
+    try {
+        $cents = DecimalAmount::cents($value);
+    } catch (\InvalidArgumentException) {
+        throw SifException::validation('Invalid exact rectification amount');
+    }
+    if ($cents === 0) {
         throw SifException::validation('Invalid rectification amount');
     }
 
-    $amount = (float) $value;
-    if (abs($amount) < 0.005) {
-        throw SifException::validation('Invalid rectification amount');
-    }
-
-    return number_format($amount, 2, '.', '');
+    return DecimalAmount::format($cents);
 }
 
 function optionValue(array $args, array $prefixes): ?string
