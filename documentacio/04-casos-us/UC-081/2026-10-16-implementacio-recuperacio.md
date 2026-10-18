@@ -95,3 +95,40 @@ UC completa: **PARCIAL / NO-GO operatiu**, perquè encara cal:
 4. Configuració/ACL/secrets/menú efectius; política productiva de rols/SLA/notificacions quan correspongui. Gate actual limitat a DEV; PRE requereix autorització específica.
 
 No és absent el lifecycle base de main ni s'ha d'implementar de nou la UI que ja existeix. Tampoc es declaren integrades les correccions d'aquesta candidata. **Sense merge, FTP, migracions de BD, flags, desplegament o activació.**
+
+
+## Addenda 18/10/2026 — replays d'evidència i coherència capçalera/journal
+
+**Nova continuació del mateix front #920**, sense PR competidora ni fusió.
+Main observat durant la revalidació: `f6bb6fc926494f4ce4bb77bff9c37a749f186116` i després `69f3696fcd0de263e0c15e0880e0a80e51eb2ca5` (altres fronts continuen avançant).
+Els tres blobs del nucli en aquell main continuaven els anteriors a #920:
+`IncidentLifecycleService.php@9bcf9cc80d69498eb783e1c2af82e01535473d5e`,
+`IncidentActionRepository.php@285e01c16ac21b2cdb6be0cccb8007c9e4598203` i
+`IncidentRepository.php@83812c081f6a68509af86a91faa70a171a2ce19f`.
+No interpretar aquests SHAs com una verificació automàtica de tots els commits posteriors.
+
+### Dos defectes addicionals corregits a la candidata
+
+1. **ADD_EVIDENCE en un cicle antic.** Amb estat inicial OPEN i gravetat/responsable iguals, el replay d'una evidència d'abans de RESOLVE → REOPEN podia superar el hash i retornar `ok=true, reused=true`. Ara `IncidentActionRepository::assertEvidenceReplayInCurrentCycle`, invocat en la branca reutilitzada de `IncidentLifecycleService::addEvidence`, bloqueja la lectura de l'última acció no-evidència. Si és posterior a la pròpia evidència, retorna **409**, sense cap INSERT/UPDATE. Les evidències posteriors dins el mateix cicle no impedeixen un replay legítim. Si l'històric no permet acreditar una ordre de cicle, falla tancat, no fabrica OPEN.
+2. **Replay després de deriva de la capçalera sense journal.** La comprovació d'última ordre de #920 era necessària però no suficient quan un writer antic o una discrepància deixava la capçalera canviada sense afegir un esdeveniment. Ara els replays d'ASSIGN, RESOLVE/DISMISS i REOPEN exigeixen, sota el lock existent, que `ESTAT` correspongui a l'acció; ASSIGN també comprova responsable i els tancaments comproven `CLOSURE_CRITERIA` i `RESOLUTION_NOTES`. Si hi ha deriva, **409** amb exigència de recarregar/reconciliar, mai un fals èxit. Això no autoritza ni reimplanta cap writer de modificacions directes.
+
+Tots dos canvis usen `errors_verifactu`, `sif_incident_action`, el servei i el repositori canònics de #920. Cap canvi de DDL, `TransactionRunner`, serveis AEAT, transport, flags, UI #864, projectors #819, original/ o codi-drive/. `IncidentRepository::resolveAeatQueueReview` i els seus predicats fiscals no es modifiquen en aquest increment.
+
+### Proves noves, estat i límits
+
+`sif/tests/Integration/IncidentLifecycleRecoveryTest.php` incorpora sis mètodes, descoberts pel runner existent `sif/tests/run-uc081-recovery-no-db.php`:
+
+- replay d'evidència del mateix cicle després d'una altra evidència: mateixa acció, sense duplicat;
+- replay d'evidència antiga després de RESOLVE → REOPEN: 409, sense mutació, i evidència nova acceptada amb clau nova;
+- replay d'evidència després de nova assignació idèntica: 409 encara que estat i responsable coincideixin;
+- replay d'assignació quan la capçalera retrocedeix sense journal: 409;
+- replay de tancament quan varia només el criteri de capçalera: 409;
+- replay de REOPEN quan la capçalera es torna a marcar tancada sense journal: 409.
+
+Els tres tests de deriva simulen una **anomalia sintètica deliberada** amb `IncidentRepository::updateLifecycle` després d'una acció real del servei; no constitueixen un nou endpoint o flux autoritzat.
+
+**REVISIÓ ESTÀTICA EXECUTADA** contra el codi publicat: 14/14 invariants PASS, 0 FAIL (wiring servei→repositori, lock i predicat de cicle, tres controls de capçalera, sis proves, descobriment dinàmic del runner, distinció main/branca).
+
+**PHP de la nova versió i MySQL: NO EXECUTATS en aquesta sessió.** Els 14 PASS del dossier anterior corresponen a un HEAD previ i **no** s'atribueixen als sis tests afegits. La primera consulta de CI del HEAD `8d27f17a43cdc132053e4e7dadffecc7a49755e9` retorna, entre d'altres, run UC-081 `39081791886` i SIF MySQL `39081791846`, amb `completed/failure` però jobs amb `steps=[]`; **cap pas PHP/MySQL acreditat**. No es considera PASS ni defecte funcional reproduït per Actions.
+
+**Pendent de revalidació abans d'integrar:** PHP lint i `php sif/tests/run-uc081-recovery-no-db.php` sobre el HEAD, suite MySQL amb les sis regressions, rollback/concurrència real, revalidació de #920 contra main avançat i fitxers solapats; després #864 UI i #819 notificacions sota els seus propietaris. Sessió/rols/HMAC/CSRF/menú, SQL aplicat, E2E DEV/PRE i notificacions reals continuen pendents d'entorn i de les autoritzacions corresponents. **UC-081 PARCIAL / NO-GO**, sense merge, DDL, FTP, desplegament ni activació.
