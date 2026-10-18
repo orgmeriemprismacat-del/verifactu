@@ -272,7 +272,7 @@
         document.getElementById('sif-aeat-preflight-body').innerHTML =
             '<div class="mb-3">' + (data.ready === true
                 ? '<div class="alert alert-success">Comprovacions de preflight satisfetes; no implica acceptació AEAT.</div>'
-                : '<div class="alert alert-warning">Preflight no preparat. No s\\'ha de forçar cap enviament.</div>') +
+                : '<div class="alert alert-warning">Preflight no preparat. No es pot forçar cap enviament.</div>') +
             '</div><div class="table-responsive"><table class="table table-sm"><tbody>' + rows +
             '</tbody></table></div><h3 class="h6 mt-3">Bloquejos de cua AEAT</h3>' +
             alertItems + headDetail;
