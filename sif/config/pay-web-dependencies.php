@@ -11,10 +11,11 @@ foreach ($dependencies as $dependency) {
     }
     // The PHP include inventory may name the audited PAY-only return scripts.
     // Reject unrelated JS rather than silently broadening the trusted surface.
-    $isPhp = preg_match('~^[A-Za-z0-9_/-]+\.php$~D', $dependency) === 1;
+    $isPhp = preg_match('~^[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*\.php$~D', $dependency) === 1;
     $isPayReturnScript = in_array($dependency, [
         'js1619773569/pay-course-return.js',
         'js1619773569/pay-group-return.js',
+        'js1619773569/pay-pack-return.js',
     ], true);
     if (!$isPhp && !$isPayReturnScript) {
         throw new RuntimeException('Invalid PAY dependency path');

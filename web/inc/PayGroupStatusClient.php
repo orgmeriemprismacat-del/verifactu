@@ -19,9 +19,13 @@ final class PayGroupStatusClient
     }
 
     /** @return array{status:string,document_status:string} No fiscal IDs or personal data. */
-    public function read(string $order, int $idpag): array
+    public function read(string $order, int $idpag, ?string $uuidIntent = null): array
     {
         if ($idpag < 1 || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1) {
+            throw new RuntimeException('GROUP_STATUS_IDENTITY_INVALID', 410);
+        }
+        if ($uuidIntent !== null
+            && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuidIntent) !== 1) {
             throw new RuntimeException('GROUP_STATUS_IDENTITY_INVALID', 410);
         }
         $base = rtrim((string) getenv('SIF_INTERNAL_API_BASE_URL'), '/');
@@ -34,7 +38,11 @@ final class PayGroupStatusClient
             throw new RuntimeException('GROUP_STATUS_CONFIGURATION_INVALID', 503);
         }
 
-        $body = json_encode(['ds_order' => $order, 'idpag' => $idpag], JSON_THROW_ON_ERROR);
+        $request = ['ds_order' => $order, 'idpag' => $idpag];
+        // Optional only for old signed PAY callers; the browser return always
+        // supplies the immutable UUID bound in its private PAY session.
+        if ($uuidIntent !== null) $request['uuid_intent'] = strtolower($uuidIntent);
+        $body = json_encode($request, JSON_THROW_ON_ERROR);
         $timestamp = (string) time();
         $bytes = random_bytes(16);
         $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);

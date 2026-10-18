@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/GroupCheckoutToken.php';
 require_once __DIR__ . '/inc/GroupBillingScopeReader.php';
+require_once __DIR__ . '/inc/GroupBillingHandoffPolicy.php';
 require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
 require_once __DIR__ . '/inc/GroupBillingConfirmation.php';
 require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
@@ -15,15 +16,18 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
 header('Content-Type: text/html; charset=utf-8');
 
-$expectedHost = strtolower((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST));
-$host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
-$origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
-$fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
-if (!filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
-    || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
-    || !hash_equals($expectedHost, $host)
-    || ($origin !== '' && !hash_equals('https://' . $expectedHost, $origin))
-    || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
+if (!filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+    http_response_code(403);
+    exit('Confirmació de facturació de grup no disponible.');
+}
+// The first handoff originates on WEB of this environment; the following
+// CSRF-protected confirmation originates only on PAY. Neither admits a
+// foreign or cross-environment browser origin.
+try {
+    $confirmed = GroupBillingHandoffPolicy::assertPost(
+        $_SERVER, $_POST['confirmar_facturacio_grup'] ?? null
+    );
+} catch (RuntimeException $error) {
     http_response_code(403);
     exit('Confirmació de facturació de grup no disponible.');
 }
@@ -33,13 +37,14 @@ function groupBillingEscape(mixed $value): string
 }
 $billingError = null;
 try {
-    $token = (string) ($_POST['group_checkout_token'] ?? '');
+    $token = GroupBillingHandoffPolicy::formString($_POST, 'group_checkout_token', 256);
     $identity = GroupCheckoutToken::verify($token);
-    $idpag = (string) ($_POST['idPag'] ?? '');
+    $idpag = GroupBillingHandoffPolicy::formString($_POST, 'idPag', 20);
     if ($idpag !== (string) $identity['idpag']) {
         throw new RuntimeException('GROUP_BILLING_IDPAG_MISMATCH');
     }
-    $raw = trim(str_replace(',', '.', (string) ($_POST['importPagare'] ?? '')));
+    $raw = trim(str_replace(',', '.',
+        GroupBillingHandoffPolicy::formString($_POST, 'importPagare', 32)));
     if (!preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw)) {
         throw new RuntimeException('GROUP_BILLING_AMOUNT_INVALID');
     }
@@ -52,7 +57,7 @@ try {
     } finally {
         $db->desconectarBD();
     }
-    $confirmed = ($_POST['confirmar_facturacio_grup'] ?? '') === '1';
+    // $confirmed was authenticated before any WEB SQL by GroupBillingHandoffPolicy.
     if ($confirmed) {
         // Typed opaque challenge: arrays never become "Array" on recovery.
         $billingCsrf = $_POST['billing_csrf'] ?? null;
@@ -92,21 +97,16 @@ try {
         $payer = $result['payer'];
         $nonce = $result['nonce'];
     } else {
-        if ((array_key_exists('nom-titular', $_POST)
-                && !is_string($_POST['nom-titular']))
-            || !is_string($_POST['dni'] ?? null)) {
-            throw new RuntimeException('GROUP_DECLARED_PAYER_POST_MALFORMED');
-        }
-        $payer = [
-            'name' => trim((string) ($_POST['nom-titular'] ?? '')) ?: (string) $approved['billing']['name'],
-            'document' => $_POST['dni'],
-        ];
+        // WEB sends the editable payer document as nif, not participant DNI.
+        $payer = GroupBillingHandoffPolicy::declaredPayer($_POST, $approved['billing']);
         $csrf = GroupBillingConfirmation::begin($approved, $token, $payer);
         $billing = $approved['billing'];
     }
 } catch (Throwable $error) {
     $billingError = CourseBillingConfirmation::validationMessage($error);
-    if (($confirmed ?? false) && $billingError !== null && isset($input)) {
+    if (($confirmed ?? false) && $billingError !== null && isset($input)
+        && is_string($_POST['payer_name'] ?? null)
+        && is_string($_POST['payer_document'] ?? null)) {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;

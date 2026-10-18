@@ -1,0 +1,102 @@
+{
+  "uc": "UC-015",
+  "as_of": "2026-10-17",
+  "baseline_main": "89859625f94629c56d83649cf7c62358a962f22d",
+  "target_pull_request": 1006,
+  "historical_backup_branch": "backup/uc015-pack-return-pre-rebase-20261017",
+  "status": "CODE_CONSOLIDATED_IN_DRAFT_PR_NOT_MAIN_NOT_DEPLOYED",
+  "scope": "PACK PAY fiscal confirmation and read-only bank return",
+  "rebase": {
+    "parent_main": "89859625f94629c56d83649cf7c62358a962f22d",
+    "source_pr_head_before_rebase": "5171cb193d73a9df738ae86f54e75c20a7fcd1dd",
+    "prepared_rebased_commit": "2e7637c0444cf987c2a4c98b383481543d493517",
+    "merged_into_main": false,
+    "tree_diff": "23 expected paths; 19 additions, 4 selective modifications, zero deletions or unrelated changes",
+    "consolidated_from_1003": [
+      "web/inc/PackBillingConfirmation.php",
+      "web/tests/uc015_pack_parallel_checkouts_test.php",
+      ".github/workflows/uc015-pack-billing-session-isolation.yml",
+      "documentacio/04-casos-us/UC-015/15-auditoria-consolidacio-sessions-pack-2026-10-16.md"
+    ]
+  },
+  "exact_blobs": {
+    "web/inc/PayPackReturnContext.php": "c2643a1c98a568b7c3336988fa46d80f1923f8f2",
+    "web/tests/uc015_pack_return_idempotency_no_db.php": "337a59b95aed68572705ca4154bef358a1cbaf4d",
+    "web/inc/PayPackStatusClient.php": "c613ed77c35e2958b39c7a78d7d27a1b06d9c67b",
+    "web/inc/PackBillingConfirmation.php": "7f79058c7e54f57be73d541fd76dacb661fffc04",
+    "sif/scripts/check-uc015-pack-release.cjs": "0f479d92be73510bb4b4c9817c20115686de7329",
+    "sif/tests/run-uc015-pack-release-no-db.cjs": "2257751d79987875cb4c09176270c7445a2423ed"
+  },
+  "executions": [
+    {
+      "name": "Published PHP PACK return idempotency test",
+      "command": "php web/tests/uc015_pack_return_idempotency_no_db.php",
+      "pass": 49,
+      "total": 49,
+      "notes": "Exact Git blobs for class and test; PrismaPayUrls fixed DEV origin stub in isolated PHP CLI"
+    },
+    {
+      "name": "PAY response-status contradiction guard",
+      "command": "php local synthetic PAY status contract harness",
+      "pass": 30,
+      "total": 30,
+      "notes": "Exact Git blob for PayPackStatusClient; fake signed SIF transport"
+    },
+    {
+      "name": "Release preflight pure function",
+      "command": "node sif/tests/run-uc015-pack-release-no-db.cjs",
+      "pass": 15,
+      "total": 15,
+      "notes": "Exact Git blobs for script and test; synthetic release manifests"
+    },
+    {
+      "name": "PACK fiscal confirmation scoped sessions",
+      "command": "php local synthetic billing session harness",
+      "pass": 16,
+      "total": 16,
+      "notes": "Exact Git blob for PackBillingConfirmation; token and billing normalization stubs"
+    }
+  ],
+  "total_assertions_not_unique_business_scenarios": 110,
+  "known_release_dependency": {
+    "owner_pr": 976,
+    "missing_sif_files": [
+      "public/api/redsys/pack-status.php",
+      "src/Service/PackReturnReceiptStatusPolicy.php",
+      "src/Service/RedsysPackPaymentStatusService.php"
+    ],
+    "missing_pay_dependencies": [],
+    "release_status": "NO_GO_MISSING_RELEASE_PATHS"
+  },
+  "other_blockers": [
+    "UC-015 multirecipient N-F1/one-CHARGE executor not implemented in main; owned by #856/#778",
+    "Pack fraction environment gate #868 not merged",
+    "Group return ownership and shared checkout #1002/#976 not merged",
+    "Physical MySQL 8, dual connection, Redsys callback/worker, SMTP/outbox, PDF/QR/AEAT and E2E tests deferred and not run"
+  ],
+  "forbidden_actions_not_done": [
+    "merge",
+    "deployment",
+    "FTP",
+    "database migration",
+    "flag activation",
+    "production payment",
+    "SMTP sending"
+  ],
+  "decision": "NO_GO_UC_GENERAL",
+  "moved_source_pull_requests": [
+    1003,
+    868
+  ],
+  "consolidated_fraction_guard": {
+    "source_pr": 868,
+    "source_head": "96ae7ec919ca0958d020e93e295057b677d294cf",
+    "files_count": 5,
+    "guard_blob": "8093c0723aad330b0c00027362d985823290bba2",
+    "test_blob": "3cb57898ae50ffbcecbb6d74d997a1cc576fca81",
+    "copied_byte_identical": true,
+    "source_pr_closed_without_merge": true,
+    "previous_source_pass": 108,
+    "rerun_on_new_head": false
+  }
+}

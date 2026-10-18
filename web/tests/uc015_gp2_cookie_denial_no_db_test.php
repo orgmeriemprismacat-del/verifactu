@@ -47,7 +47,10 @@ class SyntheticStatement {
         return true;
     }
     public function bind_result(&...$values): void { $values[0] = (string) getenv('UC015_SYNTHETIC_KEY'); }
-    public function fetch(): bool { return true; }
+    public function fetch(): ?bool {
+        $value = getenv('UC015_SYNTHETIC_NO_PARAM_ROW');
+        return $value === '1' ? false : ($value === 'null' ? null : true);
+    }
 }
 class ConnexioBBDDSTMT {
     public function connectarBD(): void {}
@@ -94,6 +97,7 @@ RUNNER);
             'UC015_SYNTHETIC_KEY' => $key,
             'UC015_SYNTHETIC_TOKEN' => $token,
             'UC015_SYNTHETIC_READ_FAIL' => '0',
+            'UC015_SYNTHETIC_NO_PARAM_ROW' => '0',
             'SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED' => '0',
             'GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT' => '0',
             'GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL' => '',
@@ -118,6 +122,22 @@ RUNNER);
     $assert($ok($run($valid)), 'valid gp2 only grants read-only checkout');
     $assert($unavailable($run($valid,['UC015_SYNTHETIC_READ_FAIL'=>'1'])),
         'WEB reader unavailable returns HTTP 503 without exposing DB exception');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_KEY'=>''])),
+        'gp2 missing encryption key returns 503, not an invalid-link 400');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'1'])),
+        'gp2 no active key row returns 503');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_KEY'=>''])),
+        'legacy V1 missing encryption key returns 503, not invalid-link 400');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'1'])),
+        'legacy V1 no active key row returns 503');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'null'])),
+        'gp2 nullable fetch returns 503 without leaking state');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'null'])),
+        'legacy V1 nullable fetch returns 503');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_KEY'=>'  ' ])),
+        'gp2 whitespace-only active key returns 503');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_KEY'=>'  ' ])),
+        'legacy V1 whitespace-only active key returns 503');
     $assert($denied($run($expired)), 'expired gp2 HTTP 400');
     $assert($denied($run($changed)), 'tampered gp2 HTTP 400');
     $assert($denied($run('gp2.not-valid')), 'malformed gp2 HTTP 400');

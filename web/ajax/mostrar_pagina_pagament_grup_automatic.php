@@ -28,9 +28,15 @@ try {
 	$stmt->bind_param("s", $tipusParam);
 	$tipusParam = 'keyEncriptar';
 	$stmt->execute();
+	$keyEncr = null;
 	$stmt->bind_result($keyEncr);
-	$stmt->fetch();
+	$keyFound = $stmt->fetch();
 	$connexio->closeStmt();
+	// A missing/empty server-side key is a PAY configuration failure, not
+	// an invalid or expired customer's invitation (HTTP 400).
+	if ($keyFound !== true || !is_string($keyEncr) || trim($keyEncr) === '') {
+		throw new RuntimeException('GROUPED_PAYMENT_KEY_UNAVAILABLE', 503);
+	}
 
 	$mostrar = '';
 	// Token failures MUST be HTTP denials, not HTTP 200 error pages.

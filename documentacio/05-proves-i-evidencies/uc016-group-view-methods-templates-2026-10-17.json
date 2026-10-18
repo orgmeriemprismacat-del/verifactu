@@ -1,0 +1,78 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "pr": 1078,
+  "branch": "audit/uc016-group-view-hidden-fields-20261017",
+  "scope": "offline isolated exact-method and exact-template regressions only; never live HTTP/DB",
+  "source_blobs": {
+    "web/PagamentGrupAutomatic.php": "1534cff292b845b736bf14be8583927c510ef706",
+    "web/templates/vistes/paginaPagaments/pack.php": "f264286a3f146eeced8f58c42400a0065bd7024a",
+    "web/templates/vistes/paginaPagaments/grup.php": "9fc86a52e1184afebcb9548e1789b443c8a475c3",
+    "web/tests/uc016_group_view_methods_no_db.php": "fdca3729143b0561a1c04966630f346be473a01b",
+    "web/tests/uc016_group_pack_summary_no_db.php": "7fdad8fc85825056ff0b0e8e9f3c4085fbc5b667"
+  },
+  "test_environment": "PHP 8.4.24 local; no network; synthetic dependencies",
+  "executed": [
+    {
+      "command": "php -d error_reporting=-1 web/tests/uc016_group_view_methods_no_db.php --method-only",
+      "result": "PASS",
+      "assertions": 47,
+      "details": "Executed against a local surrogate class containing the two source-identical methods extracted from the exact published PagamentGrupAutomatic.php blob; template and legacy DB interfaces were stubs. Covered malicious HTML attribute delimiters G/P, installment form, paid-in-full group and pack, and negative group scope/query failures. This did NOT invoke the full canonical class file.",
+      "source_method_fingerprints": {
+        "__mostrarPagamentTargeta": {
+          "fnv32": 1428081636,
+          "bytes": 4266
+        },
+        "mostrar": {
+          "fnv32": 272269131,
+          "bytes": 6163
+        }
+      }
+    },
+    {
+      "command": "php -d error_reporting=-1 web/tests/uc016_group_pack_summary_no_db.php",
+      "result": "PASS",
+      "assertions": 46,
+      "details": "Executed with SHA-identical canonical pack.php and grup.php templates, and a narrow Template.php surrogate containing the changed methods. Checked 6 variants, no notices, visible paid/pending lines, installment copy and balanced DIV tags. The complete Template.php file was NOT executed locally."
+    },
+    {
+      "command": "php -l web/tests/uc016_group_view_methods_no_db.php",
+      "result": "PASS",
+      "details": "Syntax PASS and git hash-object matched the exact GitHub blob."
+    },
+    {
+      "command": "php -l web/tests/uc016_group_pack_summary_no_db.php",
+      "result": "PASS",
+      "details": "Syntax PASS and git hash-object matched the exact GitHub blob."
+    },
+    {
+      "command": "php -l web/templates/vistes/paginaPagaments/pack.php",
+      "result": "PASS",
+      "details": "SHA-identical source from GitHub."
+    },
+    {
+      "command": "php -l web/templates/vistes/paginaPagaments/grup.php",
+      "result": "PASS",
+      "details": "SHA-identical source from GitHub."
+    }
+  ],
+  "no_execution": [
+    "web/tests/uc016_group_view_methods_no_db.php without --method-only on the full canonical checkout (expected 51 assertions)",
+    "web/tests/uc016_group_pack_summary_no_db.php on the full canonical Template.php",
+    "php -l full canonical web/PagamentGrupAutomatic.php and web/Template.php",
+    "full group checkout request/response including signed origin and callbacks",
+    "WEB/SIF MySQL8 database data and concurrent transactions",
+    "Redsys TEST and webhook HMAC",
+    "SMTP sink and mail worker",
+    "PDF/QR/AEAT",
+    "manifest builder --require-complete",
+    "PRE/PROD, FTP, DDL, migration and flags"
+  ],
+  "github_actions": {
+    "run_id": 39014275914,
+    "status": "completed",
+    "conclusion": "failure",
+    "note": "GitHub Actions consistently returns a failed check with zero documented job steps. Do not treat the check failure as a PHP runtime test or a passed test."
+  },
+  "summary": "Independently owned HTML/legacy display correction implemented in PR #1078; UC-016 overall remains PARTIAL, draft, not merged or deployed."
+}
