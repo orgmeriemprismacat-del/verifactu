@@ -1,5 +1,7 @@
 # DEC-UC087-DADES-FACTURACIO-2026-10-16-01 · Dades del receptor i país per defecte
 
+> **ADDENDA D'INTEGRACIÓ (18/10/2026 · VIGENT):** el nucli pur UC-087 #1063 i la decisió #1065 ja eren a main; els cinc fitxers fiscals centrals `FiscalMapper`, `InvoicePayloadValidator`, `FiscalSnapshotFactory`, `RegistrationSnapshot` i `FiscalTextXmlGuard` **també són a main per [#1146](https://github.com/orgmeriemprismacat-del/verifactu/pull/1146)**, merge `f6bb6fc926494f4ce4bb77bff9c37a749f186116`. **SUPERADA PARCIALMENT** la fotografia inferior «mappers/guards només a #942», no la regla funcional ni els bloquejos de fiscalitat internacional. #942 ha estat **TANCADA SENSE MERGE** després de verificar **13/15 blobs PHP idèntics i 2 adaptats només pel fallback UTF-8 UC069**; #945 captura PAY, #928 PDF, #880 rectificatives i #856 multireceptor continuen sense promoció global. `SIF_UC087_IDOTRO_ISSUANCE_ENABLED` **OFF per defecte**; cens NIF, tipus 07, CP no-ES i elegibilitat internacional **PENDENT VALIDACIÓ FISCAL**. **NO EXECUTAT / ajornat:** proves nadiues completes, MySQL/AEAT/HTTP/Redsys/PDF/SMTP/entorns; cap deploy, DDL, FTP o flag autoritzat.
+
 > **Estat d'integració a main (17/10/2026):** nucli pur del guard UC-087, catàleg AEAT, XML i diagnòstic NIF promoguts per #1063 a main; els mappers i comprovacions integrades #942 i els formularis #945 segueixen en branca. IDOtro continua OFF, sense validació fiscal de classificació estrangera, tipus 07 o NIF censal.
 
 
