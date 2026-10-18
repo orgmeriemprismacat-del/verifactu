@@ -67,5 +67,51 @@
     "SMTP",
     "PDF/QR E2E",
     "crash #696"
-  ]
+  ],
+  "published_candidate": "f2f0d50508444112f3d36a5377773f7b44b03ccf",
+  "rebase_branch_updated_with_expected_sha": true,
+  "changed_paths_vs_fixed_base": 20,
+  "static_checks": {
+    "passed": 10,
+    "failed": 0,
+    "type": "read-only checks on exact Git blobs, no PHP executed on composite head",
+    "details": [
+      "manifest endpoint",
+      "manifest parser",
+      "SIF entries unique",
+      "parser blob valid",
+      "endpoint parser call",
+      "body limit",
+      "auth before parsing ID",
+      "no numeric coercion",
+      "READY/ARCHIVED only",
+      "PSR4 autoload"
+    ]
+  },
+  "remote_ci": {
+    "run_id": 39148477791,
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "id": 117737090242,
+        "name": "uc036-php-boundary",
+        "steps": []
+      },
+      {
+        "id": 117737090404,
+        "name": "uc036-pay-package",
+        "steps": []
+      }
+    ],
+    "accredited_pass": false,
+    "php_assertions_failed_observed": false
+  },
+  "late_main": {
+    "sha": "4373d23079c819a4cda4d4c48468ed105eaf46a3",
+    "new_commits_since_base": 12,
+    "changed_paths": 8,
+    "overlap_with_uc036_paths": 0,
+    "manifest_blob": "cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7",
+    "rebase_chasing_main": false
+  }
 }
