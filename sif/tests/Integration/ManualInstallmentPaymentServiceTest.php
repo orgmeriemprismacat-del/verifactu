@@ -35,6 +35,7 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'adam',
+            'reference' => 'BANK-PROOF-UC023-DIRECT-FIRST-40',
             'operation_id' => 'UC023-DIRECT-FIRST-40',
         ]);
         $second = $service->registerByUuid($db, $invoice['uuid_factura'], [
@@ -119,6 +120,7 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'adam',
+            'reference' => 'BANK-PROOF-BANK-20260612-B',
             'operation_id' => 'BANK-20260612-B',
         ]);
         $repeat = $service->registerByUuid($db, $invoice['uuid_factura'], [
@@ -216,6 +218,7 @@ final class ManualInstallmentPaymentServiceTest
                 'movement_date' => '2026-06-13',
                 'id_insc' => 10,
                 'user' => 'adam',
+                'reference' => 'BANK-PROOF-BANK-OVERPAY-30',
                 'operation_id' => 'BANK-OVERPAY-30',
             ]);
         }, 409);
