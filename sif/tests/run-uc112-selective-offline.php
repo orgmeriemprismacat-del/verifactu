@@ -137,6 +137,17 @@ foreach ($courseOnly ? [] : ['UTC', 'Europe/Madrid', 'Asia/Tokyo'] as $timezone)
     }
 }
 
+// A silently shortened all-green subset must never look like the promised
+// executable gate. Updating a curated scope requires reviewing its contract.
+$expectedProcesses = $courseOnly ? 8 : 34;
+if (count($checks) !== $expectedProcesses) {
+    fwrite(STDERR, sprintf(
+        "[NOT EXECUTED] UC-112 %s expected %d processes; got %d. Review the test scope.\n",
+        $courseOnly ? 'CURS-only' : 'all-channels', $expectedProcesses, count($checks)
+    ));
+    exit(2);
+}
+
 if (!function_exists('proc_open')) {
     fwrite(STDERR, "NOT EXECUTED: proc_open is unavailable.\n");
     exit(2);
@@ -183,7 +194,8 @@ foreach ($checks as [$label, $arguments, $requiredFile]) {
 }
 
 echo sprintf(
-    "UC-112 local offline processes: %d PASS / %d FAIL / %d NOT EXECUTED; database/bank/E2E NOT TESTED\n",
+    "UC-112 %s local offline processes: %d PASS / %d FAIL / %d NOT EXECUTED; database/bank/E2E NOT TESTED\n",
+    $courseOnly ? 'CURS-only (GRUP/PACK not run)' : 'all-channels',
     $passed,
     $failed,
     $skipped
