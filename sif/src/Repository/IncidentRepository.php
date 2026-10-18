@@ -188,8 +188,16 @@ final class IncidentRepository
         array $actor = []
     ): array {
         $ownsTransaction = !$db->inTransaction();
+        // When the worker owns a wider transaction, do not leave a newly
+        // inserted incident without its OPEN journal if it catches an error
+        // and decides to continue unrelated work. Keep its earlier writes.
+        // Unique identifier avoids replacing a savepoint created by a caller.
+        $savepoint = null;
         if ($ownsTransaction) {
             $db->beginTransaction();
+        } else {
+            $savepoint = 'uc081_open_' . bin2hex(random_bytes(8));
+            $db->exec('SAVEPOINT ' . $savepoint);
         }
 
         try {
@@ -241,12 +249,19 @@ final class IncidentRepository
 
             if ($ownsTransaction) {
                 $db->commit();
+            } elseif ($savepoint !== null) {
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
             }
 
             return $result;
         } catch (\Throwable $exception) {
-            if ($ownsTransaction && $db->inTransaction()) {
-                $db->rollBack();
+            if ($db->inTransaction()) {
+                if ($ownsTransaction) {
+                    $db->rollBack();
+                } elseif ($savepoint !== null) {
+                    $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                    $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+                }
             }
             throw $exception;
         }
