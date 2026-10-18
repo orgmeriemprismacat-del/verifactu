@@ -7,6 +7,7 @@ on:
       - "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php"
       - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/tests/run-uc015-pack-sif-input-shape-no-db.php"
       - "sif/tests/run-uc112-pack-retirement-owner-no-db.php"
       - "sif/tests/run-uc112-pack-intent-reuse-probe.php"
       - "sif/tests/run-uc112-pack-bank-evidence-no-db.php"
@@ -29,6 +30,7 @@ on:
       - "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php"
       - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/tests/run-uc015-pack-sif-input-shape-no-db.php"
       - "sif/tests/run-uc112-pack-retirement-owner-no-db.php"
       - "sif/tests/run-uc112-pack-intent-reuse-probe.php"
       - "sif/tests/run-uc112-pack-bank-evidence-no-db.php"
@@ -65,6 +67,7 @@ jobs:
           php -l sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php
           php -l sif/tests/run-pack-multi-recipient-mysql.php
           php -l sif/src/Service/RedsysPackPaymentIntentService.php
+          php -l sif/tests/run-uc015-pack-sif-input-shape-no-db.php
           php -l sif/tests/run-uc112-pack-retirement-owner-no-db.php
           php -l sif/tests/run-uc112-pack-bank-evidence-no-db.php
           php -l sif/tests/run-uc112-pack-intent-reuse-probe.php
@@ -75,6 +78,8 @@ jobs:
         run: |
           php sif/tests/run-uc087-f01-nif-shape-no-db.php
           php -n sif/tests/run-uc087-f01-nif-shape-no-db.php
+      - name: UC015 PACK typed SIF staging IDs and money (no DB)
+        run: php sif/tests/run-uc015-pack-sif-input-shape-no-db.php
       - name: UC112 PACK bank-verified intent reuse and payer scope (no DB)
         run: php sif/tests/run-uc112-pack-retirement-owner-no-db.php
       - name: UC112 PACK signed bank evidence before reuse (no DB)
