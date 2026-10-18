@@ -1,5 +1,8 @@
 # UC-112/53 · Gate PHP natiu CURS amb checkout parcial
 
+> **ACTUALITZACIÓ DE SEGURETAT D'ABAST · 18/10/2026 — SUPERADA PER aquest bloc només la versió anterior del runner i els SHA de stdout.** El runner propietari passa a `3147a8863bc984fff49a94f87562a056e1b20cef` (commit [`7fea9018`](https://github.com/orgmeriemprismacat-del/verifactu/commit/7fea9018c93db086d775a0661e4b963a69fc85f1)): imposa exactament **8 processos CURS** o **34 multicanal** i marca `exit 2` si la definició d'abast canvia sense revisió. La sortida distingeix explícitament `CURS-only (GRUP/PACK not run)` i `all-channels`. **PHP 8.4.24 executat sobre el blob exacte:** `php -l` PASS; `--self-test-status` **8/8 PASS**; `--course-only` **8/8 PASS, 0 FAIL, 0 NO EXECUTAT, exit 0**, en UTC/Madrid/Tokyo, `stderr` buit i stdout SHA-256 idèntic `9d2b6898db7ed320b54f68497d52f227ddab44f01705140f857e6faa03064b2e`. Mode general en checkout parcial: **8 PASS / 26 NO EXECUTAT, exit 2**, stdout SHA-256 `061f0dad34d96084a7c6c42197d18dc21b41e3f5ba74fce1729fe944a69343b9`. [Evidència nova versionada](../../05-proves-i-evidencies/UC-112/2026-10-18-runner-scoped-8-34-contract.json). La prova de 20.379 assercions PHP continua vigent (mateixes classes i regressions), però no és E2E ni suposa GO de GRUP/PACK.
+
+
 **Tall:** 18/10/2026, `main@2e896a69ed75921cf65d157b1264f8590341eec5`; propietari únic [PR #1096](https://github.com/orgmeriemprismacat-del/verifactu/pull/1096), oberta en **DRAFT / NO MERGED**. **Estat UC global: PARCIAL / NO-GO E2E.**
 
 ## Canvi implementat, sense duplicar l'owner
