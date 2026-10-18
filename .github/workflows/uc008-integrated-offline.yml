@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'sif/src/Service/IncidentLifecycleService.php'
+      - 'sif/src/Service/IncidentOperationRecovery.php'
+      - 'sif/public/sif/incidencies/actions.php'
+      - 'sif/tests/run-uc008-server-recovery-no-db.php'
       - 'sif/src/Repository/IncidentRepository.php'
       - 'sif/src/Repository/IncidentActionRepository.php'
       - 'sif/public/sif/incidencies/**'
@@ -47,6 +50,9 @@ jobs:
           set -euo pipefail
           for path in \
             sif/public/sif/incidencies/index.php \
+            sif/public/sif/incidencies/actions.php \
+            sif/src/Service/IncidentOperationRecovery.php \
+            sif/tests/run-uc008-server-recovery-no-db.php \
             sif/src/Service/IncidentLifecycleService.php \
             sif/src/Repository/IncidentRepository.php \
             sif/src/Repository/IncidentActionRepository.php \
@@ -70,6 +76,7 @@ jobs:
       - name: Core UC-008 evidence and UC-081 recovery without database
         run: |
           php sif/tests/run-uc008-evidence-contract.php
+          php sif/tests/run-uc008-server-recovery-no-db.php
           php sif/tests/run-uc081-boundary-contract.php
           php sif/tests/run-uc081-recovery-no-db.php
       - name: Intranet menu and bridge pure contracts
