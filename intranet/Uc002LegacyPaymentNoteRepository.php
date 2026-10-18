@@ -56,7 +56,9 @@ final class Uc002LegacyPaymentNoteRepository
             'notes' => $plan['notes'],
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
-        $web->beginTransaction();
+        if (!$web->beginTransaction()) {
+            throw new RuntimeException('No es pot iniciar la transacció de notes WEB', 503);
+        }
         try {
             $existing = $this->one($web,
                 'SELECT ID_INSC, ACTOR_SHA256, ACTION, INTENT_SHA256, AFTER_SHA256
@@ -70,7 +72,9 @@ final class Uc002LegacyPaymentNoteRepository
                     throw new RuntimeException('La clau de desament correspon a una altra petició', 409);
                 }
                 $notice = $this->notice($web, $plan);
-                $web->commit();
+                if (!$web->commit()) {
+                    throw new RuntimeException('COMMIT de notes WEB no confirmat', 503);
+                }
                 return self::result($plan, true, (string) $existing['AFTER_SHA256'], $notice);
             }
 
@@ -123,7 +127,9 @@ final class Uc002LegacyPaymentNoteRepository
                 $notice = 'HOLD_POLICY';
             }
 
-            $web->commit();
+            if (!$web->commit()) {
+                throw new RuntimeException('COMMIT de notes WEB no confirmat', 503);
+            }
             return self::result($plan, false, $afterHash, $notice);
         } catch (Throwable $error) {
             if ($web->inTransaction()) {
