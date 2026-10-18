@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use PDO;
+use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Repository\InvoiceRepository;
 
 /**
  * UC-023 first MANUAL F1: bridge from a LOCKED independent receipt/evidence
@@ -24,7 +26,8 @@ final class ManualFirstFractionTrustedReceiptGate
     public function __construct(
         private readonly \Closure $loadLockedEvidence,
         private readonly ?ManualUncoveredInstallmentPreflight $preflight = null,
-        private readonly ?PaymentRepository $payments = null
+        private readonly ?PaymentRepository $payments = null,
+        private readonly ?InvoiceRepository $invoices = null
     ) {
     }
 
@@ -117,6 +120,24 @@ final class ManualFirstFractionTrustedReceiptGate
             || !hash_equals($plan['receipt_reference_hash'], hash('sha256', $reference))
         ) {
             throw SifException::conflict('First manual fraction route is not uniquely uncovered');
+        }
+
+        // An idempotency-identical F1 may already exist even when payment
+        // reconciliation is incomplete. A preflight may not instruct callers
+        // to mint another fiscal document over that original. Returning a
+        // conflict preserves the prior invoice for separate reconciliation.
+        $invoiceKey = $plan['invoice_idempotency_key'] ?? null;
+        if (!is_string($invoiceKey) || $invoiceKey === '' || strlen($invoiceKey) > 100) {
+            throw SifException::conflict('First manual F1 has no immutable fiscal issue key');
+        }
+        $invoices = $this->invoices ?? new InvoiceRepository(
+            new UuidGenerator(),
+            new HashCalculator()
+        );
+        if ($invoices->findByIdempotencyKey($sif, $invoiceKey, true) !== null) {
+            throw SifException::conflict(
+                'Original fiscal invoice already exists for this receipt; reconcile without new issuance'
+            );
         }
 
         return [
