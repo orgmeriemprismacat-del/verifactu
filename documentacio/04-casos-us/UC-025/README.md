@@ -2,6 +2,7 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Validació de resposta COMPLETED](08-rebut-diagnostic-complet-2026-10-18.md): forma del UUID_RUN, identitat de files i totals de la resposta SIF.
 - [Recuperació de revisió TPV en sessió](07-recuperacio-review-id-sessio-2026-10-18.md): mateix review_id després de recàrrega o timeout, separat per actor.
 - [Compatibilitat UC-086 i transacció única](06-compatibilitat-uc086-transaccio-unica-2026-10-18.md): petició nova davant errors transitoris, prova causal i commit incert.
 - [Continuació 18/10 — regressions i versions](05-continuacio-i-regressions-2026-10-18.md): format CSV V2, paginació IDPAG i evidència de proves.

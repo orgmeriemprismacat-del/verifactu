@@ -182,6 +182,50 @@ final class Uc025DiagnosticWorkflowTest
         } finally { $this->clean($root); }
     }
 
+    public function testUploadRejectsIncompleteOrMismatchedCompletedRun(): void
+    {
+        $root = $this->temp();
+        try {
+            $upload = new \TpvReconciliationUpload(new \TpvStatementParser(),
+                new \TpvStatementEvidenceStore($root, dirname(__DIR__, 3) . '/sif/public'));
+            $valid = [
+                '_http_status' => 200, 'ok' => true, 'status' => 'COMPLETED',
+                'creates_payments' => false, 'creates_invoices' => false,
+                'uuid_run' => '00000000-0000-0000-0000-000000000010',
+                'idempotency_reused' => false,
+                'summary' => ['rows' => 1, 'matched' => 0, 'pending' => 0,
+                    'conflicts' => 0, 'missing_source' => 1],
+                'items' => [[
+                    'SOURCE_REFERENCE' => '000123AB', 'RESULT' => 'MISSING_SOURCE',
+                    'difference' => ['source_line' => 2, 'movement_type' => 'CHARGE',
+                        'amount' => '23.40', 'movement_date' => '2026-10-16'],
+                ]],
+            ];
+            $review = '00000000-0000-0000-0000-000000000001';
+            Assert::same($valid['uuid_run'], $upload->process($this->csv(), $review,
+                fn () => $valid)['uuid_run']);
+
+            $badResponses = [];
+            $bad = $valid; unset($bad['uuid_run']); $badResponses[] = $bad;
+            $bad = $valid; $bad['uuid_run'] = 'not-an-uuid'; $badResponses[] = $bad;
+            $bad = $valid; $bad['items'] = []; $badResponses[] = $bad;
+            $bad = $valid; $bad['summary']['rows'] = 2; $badResponses[] = $bad;
+            $bad = $valid; $bad['summary']['missing_source'] = 0; $badResponses[] = $bad;
+            $bad = $valid; $bad['items'][0]['RESULT'] = 'MATCHED'; $badResponses[] = $bad;
+            $bad = $valid; $bad['items'][0]['SOURCE_REFERENCE'] = 'OTHER'; $badResponses[] = $bad;
+            $bad = $valid; $bad['items'][0]['difference']['source_line'] = 3; $badResponses[] = $bad;
+            $bad = $valid; $bad['items'][0]['difference']['amount'] = '23.41'; $badResponses[] = $bad;
+            $bad = $valid; unset($bad['items'][0]['difference']); $badResponses[] = $bad;
+            $bad = $valid; $bad['idempotency_reused'] = 'false'; $badResponses[] = $bad;
+            $bad = $valid; unset($bad['summary']); $badResponses[] = $bad;
+            foreach ($badResponses as $bad) {
+                Assert::throws(\RuntimeException::class, fn () => $upload->process(
+                    $this->csv(), $review, fn () => $bad
+                ), 502);
+            }
+        } finally { $this->clean($root); }
+    }
+
     public function testRepeatedFileOrderCannotBecomeMatched(): void
     {
         $db = new Uc025MemoryPdo();
