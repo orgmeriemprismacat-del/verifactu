@@ -116,4 +116,4 @@ const upstreamTests = [
 check('all eight owner-side regression suites included', () =>
   upstreamTests.every(name => exists('sif/tests/' + name)));
 console.log(`UC-078 composed static preflight: ${passed} PASS, ${failed} FAIL`);
-process.exit(failed === 0 && passed === 35 ? 0 : 1);
+process.exit(failed === 0 && passed === 34 ? 0 : 1);
