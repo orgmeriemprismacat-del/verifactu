@@ -143,3 +143,12 @@ Al HEAD **e8a7bef20d9d0831eca89999552d5f4d28c536c6**, GitHub Actions ha informat
 **Evidència vigent:** [v3 amb 47 + 58 + 6 = 111 asserts locals PASS, tots acotats a fragments exactes amb dependències simulades](../../05-proves-i-evidencies/uc016-group-view-methods-templates-2026-10-17-v3.json). Les evidències anteriors v1/v2 es conserven com a precedents i queden **SUPERADES PARCIALMENT PER v3**. Les proves completes dins del checkout, el banc i el worker continuen NO EXECUTADES; els checks GitHub Actions reporten FAIL amb 0 passos comprovats.
 
 **Límit i estat:** la millora del render/transferència G/P és independent del settlement de #976, el checkout de #1051, la relectura de notificacions de #1017 i els fronts PACK/multireceptor #1006/#856. No es defineixen terminis nous ni fraccionament comercial de GRUP, i no hi ha merge, desplegament, DDL, FTP ni flags. **UC-016 global segueix PARCIAL, implementació de vista desenvolupada en DRAFT.**
+
+
+## Continuació 18/10/2026 — id del span de validació del nom
+
+`web/PagamentGrupAutomatic.php@44c0a0507d8cdce431df7d18c63d34345e9dd915` (commit `f4e6cd02efb32f4857bb6c5c5b48bbba95c3de18`) afegeix el tercer reemplaçament `nom_cognom_titular_erroni` a l'input de nom, per completar `[ID_SPAN_ERRONI]` i correspondre al destí real de `validarNomTitular()`. S'ha ampliat `web/tests/uc016_group_view_methods_no_db.php@d5f437e3ffbd3c10cba140e1236053935ce2971f` amb un template substitut que renderitza l'`id` i comprova absència de span anònim. No cal duplicar la correcció a una nova PR.
+
+**Reconciliació amb la integradora:** la vista WEB #1099 conserva importants SELECT deterministes, control de `ONLY_FULL_GROUP_BY`, límits i parser PACK que aquesta branca antiga no reimplementa. El fix s'ha adaptat **sobre la versió actual #1099** a `web/PagamentGrupAutomatic.php@12e285f379adf29254cd797ab3f111cf8c49db7b` (commit `707e897f6202e2dfcfab933bd4584085383c5cf3`): el camp era `nom_erroni`, no `nom_cognom_titular_erroni`. No copiar el PHP sencer de #1078 sobre #1099 o main. La UI GRUP amb token SIF ja està etiquetada com a **pagador declarat** en #1099 sense suposar titularitat real dels fons.
+
+**Proves:** reemplaçament real de la plantilla en execució PHP 8.4 aïllada `4/4 PASS` (amb PHP habitual i `php -n`); els mètodes complets amb dependències reals WEB/BD, HTTP/Redsys/SMTP i CI amb passos **NO EXECUTATS**. **DRAFT / UC global PARCIAL / NO-GO**.
