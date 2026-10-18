@@ -17,6 +17,10 @@ CREATE TABLE IF NOT EXISTS uc002_payment_note_command (
   CONSTRAINT chk_uc002_note_id CHECK (ID_INSC > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Revisions cancel superseded HOLD_POLICY intents in the same WEB transaction.
+-- Duplicate SAVE_SEND for an unchanged note version records CANCELLED, never
+-- a second HOLD. Grant the dedicated note writer UPDATE(STATUS) on this outbox
+-- in addition to SELECT/INSERT; never grant DELETE or fiscal table writes.
 -- This is a durable HOLD, not an SMTP delivery queue. Recipient/template
 -- policy of legacy "enviarNotificacioObsPagament" is NOT approved/resolved.
 -- No email or plaintext notes reside here and no generic notice worker
