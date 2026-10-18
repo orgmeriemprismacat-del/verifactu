@@ -51,6 +51,23 @@
       "pass": 12,
       "fail": 0,
       "stdout_sha256": "63275350824ff2822f589435755fefe28f95debdd25e1c82821b8a281babf299"
+    },
+    "multi_zone_smoke": {
+      "zones": [
+        "UTC",
+        "Europe/Madrid",
+        "Asia/Tokyo"
+      ],
+      "php": "8.4.24",
+      "full_three_synthetic_runners_each_zone": true,
+      "processes_executed": 9,
+      "processes_pass": 9,
+      "processes_fail": 0,
+      "stderr_bytes_each": 0,
+      "identical_sha256_stdout_across_zones": true,
+      "per_zone_assertions": 20379,
+      "total_repeated_assertions": 61137,
+      "meaning": "Timezone-independent smoke for these frozen CURS/ledger replay runners only; NOT calendar expiry tests, not an end-to-end payment nor 34-process full suite."
     }
   },
   "source_probe": {
