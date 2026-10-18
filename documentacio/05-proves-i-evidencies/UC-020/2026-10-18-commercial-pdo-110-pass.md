@@ -58,3 +58,9 @@ Cap test crea una taula o modifica dades reals. Una fallada retorna error sense 
 **No executat (deliberadament):** tests de MySQL/InnoDB i dues connexions, acoblament complet de `PrismaStudentCourseCheckoutService` (#1060), Redsys, navegació/HTTP WEB↔PAY, SMTP, PDF/QR, AEAT, grans dades històriques, permisos, DEV/PRE/PROD i desplegament. L'UC-020 no queda certificada com a operativa; mantenir la verificació final conjunta expressament ajornada.
 
 **Enllaços:** [dossier funcional i procedència](../../04-casos-us/UC-020/2026-10-18-commercial-pdo-persistence.md) · [consolidació anterior AP/PDO](../../04-casos-us/UC-020/2026-10-18-sif-ap-pdo-history-failclosed.md). Sense merge, SQL destructiu, DDL, flags, FTP ni dades reals.
+
+## Reconsulta GitHub Actions del HEAD exactament publicat
+
+**HEAD de PR:** `f169968c4e54a4d66af9d7c4a1fac1d68fdebf84`. [Workflow específic #39169691707](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39169691707) `UC-020 AP SIF history and SQL parity offline`: `status=completed`, `conclusion=failure`. El job `ap-sif-pure` ID `117799978044` retorna **`steps=[]`** en la lectura de passos. Per tant **CI: NO EXECUTAT / NO VERIFICABLE** per a les proves PHP; ni PASS ni FAIL funcional acreditat. Això no supera els gates d'infraestructura o entorn.
+
+**El PASS local sí és independent:** 110/110 a PHP 8.4.24 amb SHA de fonts exactes, 5/5 lints i 3/3 autoload; el workflow no és la font d'aquest resultat. No es pot fer un merge ni un GO a partir del test local sense els controls acordats.

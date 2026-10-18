@@ -40,3 +40,9 @@ Els fitxers dels repositoris són codi SIF canònic nou, no promocions cegues de
 **Altres propietaris (sense codi competidor):** #1060 `PrismaStudentCourseCheckoutService`, #1156 lectors mysqli WEB, #963 preview HTTP 503, #1052 `CourseRegistrationPriceGuard` i `UsocSecretaryDenialOffer`, #973 documental sensible, #1089 promocions. No modificar P05 o activar el circuit documental mentre faltin decisions funcionals/fiscals.
 
 **NO EXECUTAT expressament:** MySQL real i transaccions de dues sessions, migracions/GRANTs, HTTP/SOAP/Carnet Jove, SMTP, Redsys, SIF facturació i PDF/QR/AEAT, DEV/PRE/PROD. `main` no està modificat per aquesta PR, sense merge, flags, FTP ni desplegament. **Estat global UC-020: PARCIAL / NO-GO**.
+
+## Contrast de procedència i revalidació de CI
+
+Contrast de les quatre rutes exactes `codi-drive/pay-prisma-cat-canvis-verifactu/src/Repository/{CommercialOperationRepository,CommercialOperationPartyRepository,CommercialOperationLineRepository,OperationalEventRepository}.php` a `main@2e896a69ed75921cf65d157b1264f8590341eec5`: **NOT_FOUND** per a totes quatre. `original/web/inc/buscarAlumnePrisMa.php` existeix (blob `5f2639ba7f60ce243bd48b128cb3875410ee628f`) però és el lector AP històric, **no** un repositori SIF comercial que es pugui promocionar. Les correccions són adaptacions dels repositoris SIF canònics, sense copiar fonts històriques ni canviar la frontera fiscal.
+
+**CI del commit** `f169968c4e54a4d66af9d7c4a1fac1d68fdebf84`: el [run 39169691707](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39169691707) conclou `failure`, però el job `117799978044` informa **0 passos**; classificació de la prova **NO EXECUTADA / NO VERIFICABLE**, no fallada funcional reproduïda. [Evidència ampliada](../../05-proves-i-evidencies/UC-020/2026-10-18-commercial-pdo-110-pass.md). Estat de la PR: DRAFT, sense merge ni desplegament.
