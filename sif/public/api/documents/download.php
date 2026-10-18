@@ -22,9 +22,16 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-$rawBody = file_get_contents('php://input');
+// Same 128 KiB limit as the authenticated INTRANET document proxy.
+// The extra byte makes oversized requests fail before configuration, SQL,
+// HMAC replay claims or private document reads. Never hash a truncated body.
+$rawBody = file_get_contents('php://input', false, null, 0, 131073);
 if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
+    return;
+}
+if (strlen($rawBody) > 131072) {
+    JsonResponse::send(['ok' => false, 'error' => 'Document request body too large'], 413);
     return;
 }
 
