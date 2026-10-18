@@ -126,7 +126,7 @@ async function scenario(name, attempts, expected) {
     assert.equal(table.includes('sif-aeat-reconcile-evidence'), expected.evidence,
         name + ': wrong evidence reconciliation availability');
     if (expected.ambiguous) {
-        assert.match(element('sif-aeat-alert').textContent || '', /$^/); // see below
+        assert.match(element('sif-aeat-alert').textContent || '', /més d’un intent/);
     }
 
     const clickPreflight = element('sif-aeat-preflight').listeners.click;
