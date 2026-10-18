@@ -101,6 +101,27 @@ namespace {
             if ($result['recovery_status'] !== 'REVIEW_REQUIRED') throw new \RuntimeException('Foreign action accepted');
         });
     }
+    foreach ([
+        'evidence' => 'ADD_EVIDENCE',
+        'resolve' => 'RESOLVE',
+        'dismiss' => 'DISMISS',
+        'reopen' => 'REOPEN',
+    ] as $command => $type) {
+        $test('recorded lifecycle type ' . $type . ' matches exact command', function () use (
+            $lookup, $database, $row, $actor, $roles, $request, $command, $type
+        ): void {
+            $wanted = $request;
+            $wanted['command_action'] = $command;
+            $wanted['idempotency_key'] = 'PANEL|' . strtoupper($command) . '|7|' . $request['correlation_id'];
+            $matching = $row;
+            $matching['IDEMPOTENCY_KEY'] = $wanted['idempotency_key'];
+            $matching['ACTION_TYPE'] = $type;
+            $result = $lookup->lookup($database([$matching]), $actor, $roles, $wanted);
+            if ($result['recovery_status'] !== 'RECORDED' || $result['command_action'] !== $command) {
+                throw new \RuntimeException('Lifecycle command mapping failed');
+            }
+        });
+    }
     $test('empty manager roles denied before SQL', function () use ($lookup, $database, $actor, $request): void {
         $db = $database();
         try { $lookup->lookup($db, $actor, [], $request); } catch (\Throwable $e) {
