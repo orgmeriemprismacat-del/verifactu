@@ -1,6 +1,7 @@
 # UC-044 · Consulta i manteniment de relacions d'origen
 
-**Vista vigent (continuació del 18/10/2026):** [guard de rectificatives, SHAs actuals, codi i proves PHP, dependències i NO-GO](03-continuacio-rectificatives-policy-2026-10-18.md).
+**Vista vigent (compatibilitat i permisos, 18/10/2026):** [composició sobre main i correcció de reintents amb privilegis mínims](04-compat-main-idempotencia-permisos-2026-10-18.md).
+**Continuació anterior (guard de rectificatives):** [codi, proves PHP i límits](03-continuacio-rectificatives-policy-2026-10-18.md).
 **Reauditoria anterior (16/10/2026):** [SHAs, procedència i recorregut històrics](02-reauditoria-main-d86dbe-2026-10-16.md).
 **Contracte de la candidata:** [implementació de consulta, mapping WEB i recuperació](01-manteniment-mapping-web-2026-10-16.md).
 **Estat:** CODIFICAT EN BRANCA #930; proves locals acotades; NO verificat a MySQL/HTTP/hosting ni desplegat. Cap tancament global acreditat.

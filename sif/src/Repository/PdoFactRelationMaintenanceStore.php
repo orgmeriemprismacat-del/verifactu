@@ -60,7 +60,7 @@ final class PdoFactRelationMaintenanceStore implements FactRelationMaintenanceSt
             $this->statement($this->sif,
                 "INSERT INTO fact_relation_maintenance_command
                  (UUID_RUN,UUID_ITEM,KEY_HASH,UUID_FACTURA,INPUT_HASH,INTENT_JSON,STATUS)
-                 VALUES (?,?,?,?,?,?,'PREPARED') ON DUPLICATE KEY UPDATE KEY_HASH=KEY_HASH",
+                 VALUES (?,?,?,?,?,?,'PREPARED') ON DUPLICATE KEY UPDATE STATUS=STATUS",
                 [$run,$item,$key,$intent['uuid_factura'],$intent['input_hash'],Policy::json($intent)]);
             $rows=$this->rows($this->sif,'SELECT * FROM fact_relation_maintenance_command WHERE KEY_HASH=? FOR UPDATE',[$key]);
             if (count($rows)!==1 || !hash_equals((string)$rows[0]['INPUT_HASH'],$intent['input_hash'])) {
