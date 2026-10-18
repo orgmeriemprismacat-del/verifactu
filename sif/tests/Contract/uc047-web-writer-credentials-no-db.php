@@ -40,6 +40,9 @@ uc047WriterReject($config, array_replace($vars,['enabled'=>'0']), 403, 'Writer r
 uc047WriterReject($config, array_replace($vars,['user'=>'web_reader']), 403, 'Reader cannot become writer');
 uc047WriterReject($config, array_replace($vars,['dsn'=>'mysql:host=other;dbname=web_dev']), 403, 'Writer cannot target different DSN');
 uc047WriterReject($config, array_replace($vars,['password'=>'secret-fiscal']), 403, 'Fiscal DB credential cannot be reused');
+uc047WriterReject(array_replace($config,['legacy_intranet_db'=>['password'=>'secret-intranet']]),
+    array_replace($vars,['password'=>'secret-intranet']), 403,
+    'INTRANET DB credential cannot be reused for WEB writing');
 uc047WriterReject($config, array_replace($vars,['password'=>'']), 403, 'Writer secret must be provisioned');
 foreach (['local','production','unknown'] as $env) {
     uc047WriterReject(array_replace($config,['env'=>$env]),$vars,403,'Environment '.$env.' cannot write');
@@ -50,6 +53,41 @@ foreach (['test'=>'sif_legacy_test','preproduction'=>'web_pre'] as $env=>$db) {
     $targetVars=array_replace($vars,['dsn'=>$targetDsn]);
     uc047WriterCheck(Writer::preflight($targetConfig,$targetVars)['database']===$db,
         'Isolated writer target for '.$env);
+}
+// Reject before any database/host operation when the reader is in a transaction.
+final class Uc047WriterReaderDouble extends PDO {
+    public bool $transaction = false;
+    public int $queryCount = 0;
+    public function __construct() {}
+    public function inTransaction(): bool { return $this->transaction; }
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false {
+        $this->queryCount++;
+        throw new RuntimeException('No connection should be made in this test');
+    }
+}
+$reader = new Uc047WriterReaderDouble();
+$reader->transaction = true;
+try {
+    Writer::open($config, $reader);
+    throw new LogicException('Allowed a writer while reader is transactional');
+} catch (SifException $error) {
+    uc047WriterCheck($error->getCode() === 409 && $reader->queryCount === 0,
+        'Transactional read session blocks writer before network');
+}
+$reader->transaction = false;
+$before = getenv('SIF_UC047_WEB_WRITE_ENABLED');
+putenv('SIF_UC047_WEB_WRITE_ENABLED=0');
+try {
+    try {
+        Writer::open($config, $reader);
+        throw new LogicException('Accepted writer when disabled');
+    } catch (SifException $error) {
+        uc047WriterCheck($error->getCode() === 403 && $reader->queryCount === 0,
+            'Disabled writer rejects before opening PDO or reading MySQL');
+    }
+} finally {
+    if ($before === false) putenv('SIF_UC047_WEB_WRITE_ENABLED');
+    else putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $before);
 }
 echo "UC047 WEB writer credentials no-DB: {$passed} PASS / 0 FAIL\n";
 

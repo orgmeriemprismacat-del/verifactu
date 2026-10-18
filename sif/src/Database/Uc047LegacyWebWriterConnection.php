@@ -35,7 +35,8 @@ final class Uc047LegacyWebWriterConnection
         if ($dsn === '' || $readerDsn === '' || $dsn !== $readerDsn
             || $user === '' || $password === '' || $readerUser === ''
             || $user === $readerUser
-            || $password === (string) ($config['db']['password'] ?? '')) {
+            || $password === (string) ($config['db']['password'] ?? '')
+            || $password === (string) ($config['legacy_intranet_db']['password'] ?? '')) {
             throw SifException::forbidden('UC047_WEB_WRITER_CREDENTIAL_BOUNDARY');
         }
         return ['dsn' => $dsn, 'user' => $user, 'password' => $password,
