@@ -4,6 +4,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Aeat\FiscalSnapshotFactory;
 
 final class InvoicePayloadValidator
 {
@@ -58,6 +59,11 @@ final class InvoicePayloadValidator
         if (!is_array($payload['billing'])) {
             throw SifException::validation('Invalid billing block');
         }
+
+        // UC087: catch PDF/AEAT identity parity errors at invoice intake,
+        // before the transaction may reserve a fiscal number or chain lock.
+        // Repeat at freeze and official registration for prebuilt snapshots.
+        FiscalSnapshotFactory::assertCanonicalRecipientForDocument($payload);
 
         foreach (['name', 'nif'] as $key) {
             if (!isset($payload['billing'][$key])
