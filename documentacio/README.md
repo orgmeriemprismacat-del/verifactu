@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-116 · Justificants sensibles de descompte (revisió 17/10/2026):** [fitxa funcional postmerge](06-fitxes-funcionals/uc-116.md) · [UML vigent](07-uml-integrat/uc-116-custodiar-evidencies-descompte.md) · [activitats per pantalla](07-uml-integrat/uc-116-activitats-pagines-justificants-actual-final.md) · [dossier, decisions i evidències](04-casos-us/UC-116/README.md). Històric preservat a `documentacio-pendent-validacio/`; nucli de codi a main, consulta general Intranet parcial, proves i activació pendents.
+
 **UML UC-020c actualitzat després de la integració a main:** [fitxa funcional vigent](04-casos-us/UC-020/uc-020c-fitxa-funcional-vigent-2026-10-17.md) i [UML complet de casos d'ús, activitats, seqüències, classes, estats, dades i components](04-casos-us/UC-020/uc-020c-uml-integrat-main-2026-10-17.md). Els diagrames d'UC-020 centrats en Alumne PrisMa i els d'UC-020c a `documentacio-pendent-validacio` són fonts històriques. **Codi integrat / verificació conjunta d'entorns pendent / no desplegat.**
 
 **Implementació PACK/GRUP del 14/10/2026 (branca, no GO):** [traça d'accés, pagador declarat diferent de destinatari fiscal, confirmació, intenció, callback, fraccions, cobertura, tests i bloqueig multireceptor](04-casos-us/UC-015/11-web-pay-sif-pack-grup-fraccions-2026-10-14.md). No altera la decisió comercial ni substitueix proves de MySQL/Redsys.
