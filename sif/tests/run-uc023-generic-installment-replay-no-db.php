@@ -106,7 +106,7 @@ foreach ($bad as $label=>$mutator) {
 uc023ReplayCheck('requires an existing SIF transaction', static function():void{
     [$db,$p]=uc023ReplayFixture();$db->active=false;
     try{(new Uc023GenericInstallmentReplayGate())->assertReplayOnly($db,$p);}
-    catch(LogicException){if($db->queries!==0)return;throw new RuntimeException('Wrong query count');}
+    catch(LogicException){if($db->queries===0)return;throw new RuntimeException('Wrong query count');}
     throw new RuntimeException('Expected fail closed');
 });
 printf("UC023 generic replay-only PDO doubles: %d PASS / %d FAIL\n",$passed,$failed);
