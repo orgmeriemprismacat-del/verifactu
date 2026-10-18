@@ -55,6 +55,9 @@ jobs:
           php -l web/pagina_efectuar_pagament_grup_automatic.php
           php -l web/inc/GroupBillingScopeReader.php
           php -l web/PagamentGrupAutomatic.php
+          php -l web/tests/uc016_group_view_methods_no_db.php
+          php -l sif/src/Service/RedsysGroupInvoiceService.php
+          php -l sif/tests/run-uc016-group-callback-exact-money-no-db.php
           php -l web/pagina_confirmar_facturacio_grup.php
           php -l web/inc/GroupBillingHandoffPolicy.php
           php -l web/tests/uc016_group_billing_handoff_no_db.php
@@ -84,6 +87,14 @@ jobs:
           node --check sif/tests/uc016_shared_consolidation_contract.test.cjs
           node --check sif/tests/run-uc016-group-status-public-errors-no-db.cjs
           node sif/tests/uc016_shared_consolidation_contract.test.cjs
+      - name: GRUP legacy view rendering and name validation span (no DB)
+        run: php web/tests/uc016_group_view_methods_no_db.php
+      - name: GRUP exact signed-callback money (no DB)
+        run: php sif/tests/run-uc016-group-callback-exact-money-no-db.php
+      - name: GRUP declared payer browser source (no DB)
+        run: |
+          node --check web/js1619773569/mostrarPagamentGrupAutomatic.min.js
+          node --test web/tests/uc016_group_declared_payer_document_ui_no_db.cjs
       - name: Verify GRUP billing WEB-to-PAY origins and cardholder field contract
         run: php web/tests/uc016_group_billing_handoff_no_db.php
       - name: Verify GRUP/PACK edition constructor arguments without MySQL

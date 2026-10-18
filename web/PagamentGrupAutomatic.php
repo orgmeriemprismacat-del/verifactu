@@ -892,7 +892,7 @@ class PagamentGrupAutomatic {
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-      $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular', 'nom_erroni');
+      $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular', 'nom_cognom_titular_erroni');
       $formNom = str_replace($names_template, $names_function, $inputNom);
 
       $inputDni = $templates->getTemplate_Web_Formulari_Dni();

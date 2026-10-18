@@ -52,7 +52,7 @@ if(!mkdir($temp,0700))throw new RuntimeException('Cannot make offline test direc
 $stub=<<<'PHPSTUB'
 <?php
 class Template {
- public function getTemplate_Web_Formulari_Nom():string{return '<input name="[ID_INPUT]">[NOM_LABEL]';}
+ public function getTemplate_Web_Formulari_Nom():string{return '<input name="[ID_INPUT]">[NOM_LABEL]<span id="[ID_SPAN_ERRONI]"></span>';}
  public function getTemplate_Web_Formulari_Dni():string{return '<input name="[ID_INPUT]">[NOM_LABEL]';}
  public function getTemplate_Web_Formulari_Fraccionat():string{return '<input name="[ID_INPUT]">[NOM_LABEL]';}
  public function getTemplate_Web_Pagaments_PagamentAmbTargeta($vista,$type,$potsFracc,$frac):string{
@@ -81,6 +81,9 @@ try {
   $instance=$make(['tipusInsc'=>$kind,'idpag'=>$idpag,'dni'=>new Text($dni),'email'=>new Text($email),'aPagar'=>new Numero('100.00'),'pagament'=>new Numero('20.00'),'fraccInsc'=>$fraction]);
   [$html,$warnings]=$exercise($instance,'__mostrarPagamentTargeta');
   $check($warnings===[],'renderer no warnings '.implode(';',$warnings));
+  $check(str_contains($html,'id="nom_cognom_titular_erroni"'),'rendered name error span ID used by JavaScript');
+  $check(!str_contains($html,'<span id=""></span>'),'no anonymous span after name substitution');
+
   foreach(['idPag'=>$idpag,'dniInscrit'=>$dni,'email'=>$email] as $field=>$v){
    $e=htmlspecialchars($v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
    $check(str_contains($html,$e),'escaped attribute '.$field);

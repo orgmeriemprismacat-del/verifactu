@@ -75,6 +75,27 @@ const groupStatusService = sourceFile('sif/src/Service/RedsysGroupPaymentStatusS
 const packConfirmation = sourceFile('sif/src/Service/PackBillingConfirmationPolicy.php');
 const historical = sourceFile('web/realitzaPagamentGrupAutomatic.php');
 
+const groupViewSource = sourceFile('web/PagamentGrupAutomatic.php');
+const groupConfirmedSession = sourceFile('web/inc/GroupBillingConfirmation.php');
+const groupInvoiceSource = sourceFile('sif/src/Service/RedsysGroupInvoiceService.php');
+const declaredPayerUi = sourceFile('web/js1619773569/mostrarPagamentGrupAutomatic.min.js');
+yes(groupConfirmedSession.includes("unset($entries[$slot]['confirmed'])")
+    && groupConfirmedSession.includes("preg_match_all('/./us', $name)")
+    && groupConfirmedSession.includes('self::scopeSlot($scope)'),
+  'GRUP keeps main fiscal nonce revocation and Unicode payer guard per IDPAG');
+yes(groupBillingPage.includes('CourseBillingConfirmation::validationMessage($error)')
+    && groupBillingPage.includes('FiscalRecipientIdentification::fieldsHtml($billing)')
+    && groupBillingPage.includes('GroupBillingHandoffPolicy::declaredPayer($_POST,'),
+  'GRUP preserves main recoverable billing errors and identity fields with WEB-to-PAY scope');
+yes(groupInvoiceSource.includes('DecimalAmount::cents($value)')
+    && !groupInvoiceSource.includes("number_format((float) $notification['IMPORT']"),
+  'GRUP signed receipt money rejects float normalization');
+yes(groupInvoiceSource.includes('GroupSchoolPayerTakeoverGuard'),
+  'main group school-payer takeover replay guard survives integration');
+yes(groupViewSource.includes("'nom_cognom_titular_erroni'")
+    && declaredPayerUi.includes("text('Nom del pagador declarat')"),
+  'GRUP name error span and payer label match the browser behavior');
+
 yes(pack.webRuntimeFiles.includes('inc/GroupBillingHandoffPolicy.php') &&
     webDependencies.includes('inc/GroupBillingHandoffPolicy.php'),
   'same-environment GRUP handoff helper is declared in PAY runtime and private inventory');
