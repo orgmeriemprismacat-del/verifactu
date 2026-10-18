@@ -37,6 +37,7 @@ function billingEscape(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+$billingError = null;
 $posted = $_POST;
 $db = null;
 try {
@@ -53,12 +54,19 @@ try {
     $idPag = (string) $approved['idpag'];
     $checkoutToken = (string) $posted['checkout_token'];
     $amount = (string) $approved['payment_amount'];
-    // The WEB-only offer was reread by the PAY POST guard. Bind this same
-    // offer REQUEST_ID/target/full NET to the billing session nonce.
+    // The approved WEB denial offer, if present, is reread by the PAY POST
+    // gate. Bind its immutable REQUEST_ID, target and full NET amount to the
+    // same billing session; never derive assent from the payment amount.
     $uc019AcceptanceRequired = Uc019DeniedOfferConsentPolicy::identity($approved) !== null;
     $confirmed = isset($posted['confirmar_facturacio']) && $posted['confirmar_facturacio'] === '1';
 
     if ($confirmed) {
+        // Typed opaque challenge: arrays never become "Array" on recovery.
+        $billingCsrf = $posted['billing_csrf'] ?? null;
+        if (!is_string($billingCsrf)
+            || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
+            throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
         Uc019DeniedOfferConsentPolicy::assertConfirmed($approved, $posted);
         $input = [];
         foreach (['name','nif','address','cp','city','province','country','email'] as $key) {
@@ -67,8 +75,18 @@ try {
             }
             $input[$key] = $posted['billing_' . $key];
         }
+        foreach (['id_type', 'id_country'] as $identityField) {
+            if (array_key_exists('billing_' . $identityField, $posted)) {
+                // Malformed POST arrays are not recoverable fiscal text. Never
+                // reflect them into the editable 422 confirmation form.
+                if (!is_string($posted['billing_' . $identityField])) {
+                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
+                }
+                $input[$identityField] = $posted['billing_' . $identityField];
+            }
+        }
         $result = CourseBillingConfirmation::confirm(
-            $approved, $checkoutToken, (string) ($posted['billing_csrf'] ?? ''), $input
+            $approved, $checkoutToken, $billingCsrf, $input
         );
         $billing = $result['billing'];
         $nonce = $result['nonce'];
@@ -89,9 +107,13 @@ try {
         $stmt->close();
         $db->desconectarBD();
         $db = null;
+        if (!is_string($posted['nom-titular'] ?? null)
+            || !is_string($posted['dni'] ?? null)) {
+            throw new RuntimeException('BILLING_PAYER_POST_MALFORMED');
+        }
         $payer = [
-            'name' => (string) ($posted['nom-titular'] ?? ''),
-            'document' => (string) ($posted['dni'] ?? ''),
+            'name' => $posted['nom-titular'],
+            'document' => $posted['dni'],
         ];
         $csrf = CourseBillingConfirmation::begin($approved, $checkoutToken, $payer);
         $billing = [
@@ -109,9 +131,19 @@ try {
     if ($db !== null) {
         try { $db->desconectarBD(); } catch (Throwable $ignored) {}
     }
-    error_log('UC014 billing confirmation denied: ' . get_class($error));
-    http_response_code(409);
-    exit('No s\'ha pogut confirmar la facturació. Torna a la pàgina de pagament o contacta amb secretaria.');
+    $billingError = CourseBillingConfirmation::validationMessage($error);
+    if (($confirmed ?? false) && $billingError !== null && isset($input)) {
+        // Validation did not create a nonce; retain edits and the submitted
+        // challenge. A subsequent POST still passes normal CSRF/scope checks.
+        $billing = $input;
+        $csrf = $billingCsrf;
+        $confirmed = false;
+        http_response_code(422);
+    } else {
+        error_log('UC014 billing confirmation denied: ' . get_class($error));
+        http_response_code(409);
+        exit('No s\'ha pogut confirmar la facturació. Torna a la pàgina de pagament o contacta amb secretaria.');
+    }
 }
 ?>
 <!doctype html>
@@ -136,10 +168,17 @@ try {
   <h1>Confirma les dades de facturació</h1>
   <p class="info">Inscripció: <?= billingEscape($approved['course_title']) ?> · Import a pagar ara: <strong><?= billingEscape($amount) ?> €</strong>.</p>
   <p>Revisa el destinatari de la factura abans de continuar. Aquestes dades són diferents del titular de la targeta. La confirmació no efectua cap cobrament.</p>
+<?php if ($billingError !== null): ?>
+<p role="alert"><?= billingEscape($billingError) ?></p>
+<?php endif; ?>
 <?php if ($confirmed): ?>
   <h2>Dades confirmades</h2>
   <p><strong><?= billingEscape($billing['name']) ?></strong> · <?= billingEscape($billing['nif']) ?></p>
+<?= FiscalRecipientIdentification::summaryHtml($billing) ?>
   <p><?= billingEscape($billing['address']) ?>, <?= billingEscape($billing['cp']) ?> <?= billingEscape($billing['city']) ?> (<?= billingEscape($billing['country']) ?>)</p>
+<?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
+  <p>Província / regió: <?= billingEscape($billing['province']) ?></p>
+<?php endif; ?>
   <p><?= billingEscape($billing['email']) ?></p>
   <form action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
     <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
@@ -182,7 +221,7 @@ try {
       <input required id="bill-city" maxlength="100" name="billing_city" value="<?= billingEscape($billing['city']) ?>">
     </div></div>
     <div class="row"><div>
-      <label for="bill-province">Província (opcional)</label>
+      <label for="bill-province">Província (obligatòria si país ES)</label>
       <input id="bill-province" maxlength="100" name="billing_province" value="<?= billingEscape($billing['province']) ?>">
     </div><div>
       <label for="bill-country">País (ISO, 2 lletres)</label>
@@ -190,9 +229,11 @@ try {
     </div></div>
     <label for="bill-email">Correu per a la factura</label>
     <input required type="email" id="bill-email" maxlength="190" name="billing_email" value="<?= billingEscape($billing['email']) ?>">
-    <p><button type="submit">Confirmar dades de facturació</button></p>
+    <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
+<p><button type="submit">Confirmar dades de facturació</button></p>
   </form>
 <?php endif; ?>
 </main>
+
 </body>
 </html>
