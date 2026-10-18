@@ -1,3 +1,5 @@
+> **Manifest PAY del parser corregit a la #923 — 18/10/2026:** [dossier 04 (addenda SUPERADA PER)](04-prova-signatura-replay-i-scope-2026-10-18.md). `src/Service/DocumentDownloadId.php` consta al manifest de la branca amb una única alta, comprovació estàtica PASS. **Encara absent a main** i pendent de conciliació amb #967/#976, CI i desplegament. La CI no és un PASS d'entorn.
+
 # UC-036 · Generar / consultar PDF, QR o XML
 
 **Estat de la revisió del 15/10/2026:** auditoria sobre `main` `6f72def5b5b638e0582733a174190da7717bd9c6`, amb una correcció limitada en branca. **PARCIAL / NO-GO funcional i operatiu**; documentar o publicar una PR no equival a acabar la UC.
