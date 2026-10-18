@@ -112,6 +112,40 @@ final class LegacyGroupSnapshotRepositoryTest
         Assert::same(1, count($db->preparedSql));
     }
 
+    public function testRejectsOverpaidParticipantEvenWhenOtherMembersHaveDebt(): void
+    {
+        $first = $this->inscription(801, 'Anna', 'Participant', '50.00', 9101);
+        $first['PAGAMENT'] = '50.01';
+        $second = $this->inscription(802, 'Biel', 'Participant', '100.00', 9102);
+        $second['PAGAMENT'] = '0.00';
+        $db = new LegacyGroupSpyPdo([[$first, $second]]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '80.00');
+        }, 409);
+        Assert::same(1, count($db->preparedSql));
+    }
+
+    public function testRejectsMalformedParticipantMoneyBeforeFiscalIdentityRead(): void
+    {
+        foreach ([
+            ['A_PAGAR', '1.005', 422],
+            ['PAGAMENT', '1e2', 422],
+            ['PAGAMENT', -1.0, 422],
+            ['PAGAMENT', '-0.01', 409],
+            ['A_PAGAR', '-1.00', 409],
+            ['PAGAMENT', true, 422],
+        ] as [$field, $invalid, $code]) {
+            $member = $this->inscription(801, 'Anna', 'Participant', '80.00', 9101);
+            $member[$field] = $invalid;
+            $db = new LegacyGroupSpyPdo([[$member]]);
+            Assert::throws(SifException::class, function () use ($db): void {
+                (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '0.01');
+            }, $code);
+            Assert::same(1, count($db->preparedSql));
+        }
+    }
+
     public function testRejectsInvalidIdpagBeforeQueryingLegacy(): void
     {
         $db = new LegacyGroupSpyPdo([]);
