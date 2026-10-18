@@ -54,6 +54,7 @@ final class Uc002LegacyPaymentNoteRepository
         $payloadHash = hash('sha256', json_encode([
             'action' => $plan['action'],
             'id_insc' => $plan['id_insc'],
+            'expected_notes_sha256' => $expected,
             'notes' => $plan['notes'],
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
@@ -74,6 +75,14 @@ final class Uc002LegacyPaymentNoteRepository
                     || !hash_equals((string) ($existing['ACTOR_SHA256'] ?? ''), $actorHash)
                     || !hash_equals((string) ($existing['INTENT_SHA256'] ?? ''), $payloadHash)) {
                     throw new RuntimeException('La clau de desament correspon a una altra petició', 409);
+                }
+                // A command replay must still carry a valid recorded
+                // post-write fingerprint. Never report success for corrupt
+                // immutable command metadata.
+                $committedHash = $existing['AFTER_SHA256'] ?? null;
+                if (!is_string($committedHash)
+                    || preg_match('/^[0-9a-f]{64}$/D', $committedHash) !== 1) {
+                    throw new RuntimeException('Corrupt persisted UC002 notes command', 409);
                 }
                 $notice = $this->notice($web, $plan);
                 if (!$web->commit()) {
@@ -104,7 +113,16 @@ final class Uc002LegacyPaymentNoteRepository
             $params[] = $plan['id_insc'];
             $stmt = $web->prepare('UPDATE inscripcions SET ' . implode(', ', $assignments)
                 . ' WHERE ID = ?');
-            $stmt->execute($params);
+            if (!$stmt->execute($params)) {
+                throw new RuntimeException('WEB note UPDATE was not confirmed', 503);
+            }
+            // A trigger, schema mismatch or constrained database write must
+            // never leave the command/outbox claiming bytes not persisted.
+            // Re-read in the SAME transaction before registering its hash.
+            $reloaded = self::notes($this->enrollment($web, $plan['id_insc'], false));
+            if (!hash_equals($afterHash, self::fingerprint($reloaded))) {
+                throw new RuntimeException('WEB note state changed during persistence', 409);
+            }
 
             $stmt = $web->prepare(
                 'INSERT INTO uc002_payment_note_command
