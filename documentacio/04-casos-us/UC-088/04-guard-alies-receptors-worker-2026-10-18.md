@@ -74,6 +74,14 @@ Altres canvis d'estat des del dossier #932 històric: `LegacyGroupInvoicePayload
 - **L'execució PHP local exacta continua vigent** perquè els blobs guard i tests són els mateixos del HEAD reconciliat: 132+33 PASS sobre les dependències pures necessàries, i lint PASS. No són prova de MySQL/Redsys/E2E.
 - **Estat:** CANDIDATA (PR DRAFT), no fusionada; UC-088 global NO-GO N-F1/1 CHARGE.
 
+## Traça estàtica addicional del 409 al consumidor Redsys
+
+A `main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919`, `sif/src/Service/RedsysCallbackWorker.php` (blob `0d87c9cdd9c360778e6c5481c5d7be4b359e51ca`) rep l'excepció que puja del processador; un `SifException` de codi **409 o 422** es considera error funcional. La branca funcional invoca `moveToIncident()` **sense esperar `maxAttempts`**, i aquesta intenta `redsys_callback_queue.STATUS=INCIDENT` via `RedsysCallbackQueueRepository::markIncident` i `openDetailedWithJournal` abans de tornar `ok=false/status=INCIDENT`. Per tant, per aquest tipus d'error no és correcte pressuposar tres reintents previs.
+
+Quan el guard de `SharedReceiptWorkerBridge::settle()` retorna el 409 abans de `InvoiceService::settleSharedConfirmedReceipt`, aquest camí no crea una nova factura o CHARGE SIF. **El cobrament bancari ja confirmat no desapareix**; el cas necessita conciliació operativa autoritzada del rebut i els documents, mai una nova ordre de pagament automàtica. L'alta d'incidència pot fallar i propagar excepció: no es presumeix persistència exitosa només perquè existeix el `catch`.
+
+**Només revisió estàtica del consumidor actual**, sense execució d'aquest worker ni MySQL. La visibilitat efectiva de l'incident a INTRANET, la política de recuperació manual i la publicació/ACK de cua no es consideren provades per aquesta inspecció; són dependències dels fronts de worker/incidències i verificacions d'entorn. Aquest lot no altera `RedsysCallbackWorker.php` ni `RedsysCallbackQueueRepository.php`.
+
 ## Dependències de titularitat aliena
 
 #856 (consentiment PACK i guards), #1099 (integració PACK/GRUP), #932 (regressió multiconcepte), #961 (dossier i abast, decisions ja a main), #948 (amics aparcat). Cap fitxer reservat d'aquestes PR s'edita; si s'integren canvis posteriors, confrontar aquests àlies amb el snapshot real congelat sense restaurar rutes antigues.
