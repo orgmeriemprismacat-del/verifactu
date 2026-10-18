@@ -69,7 +69,7 @@ final class StageTransportFixture {
         if($this->invalid)return ['status'=>'FAILED'];
         if($id!==77||$person!=='person:verified-172')throw new RuntimeException('bad trusted context');
         if($this->sourceChangedAfterPay) {
-            Uc111JasomStageSourceInspector::$values[2]=[
+            Uc111JasomStageSourceInspector::$values[0]=[
                 'idpag'=>91,'fingerprint'=>hash('sha256','uc111:stage-intent:v1|77|90')
             ];
         }
