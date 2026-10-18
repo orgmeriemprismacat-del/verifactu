@@ -47,7 +47,10 @@ class SyntheticStatement {
         return true;
     }
     public function bind_result(&...$values): void { $values[0] = (string) getenv('UC015_SYNTHETIC_KEY'); }
-    public function fetch(): bool { return getenv('UC015_SYNTHETIC_NO_PARAM_ROW') !== '1'; }
+    public function fetch(): ?bool {
+        $value = getenv('UC015_SYNTHETIC_NO_PARAM_ROW');
+        return $value === '1' ? false : ($value === 'null' ? null : true);
+    }
 }
 class ConnexioBBDDSTMT {
     public function connectarBD(): void {}
@@ -127,6 +130,14 @@ RUNNER);
         'legacy V1 missing encryption key returns 503, not invalid-link 400');
     $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'1'])),
         'legacy V1 no active key row returns 503');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'null'])),
+        'gp2 nullable fetch returns 503 without leaking state');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'null'])),
+        'legacy V1 nullable fetch returns 503');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_KEY'=>'  ' ])),
+        'gp2 whitespace-only active key returns 503');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_KEY'=>'  ' ])),
+        'legacy V1 whitespace-only active key returns 503');
     $assert($denied($run($expired)), 'expired gp2 HTTP 400');
     $assert($denied($run($changed)), 'tampered gp2 HTTP 400');
     $assert($denied($run('gp2.not-valid')), 'malformed gp2 HTTP 400');
