@@ -73,3 +73,21 @@ Revisió de `PdoFactRelationMaintenanceStore::execute()`: en el camí de recuper
 - **Estat:** verificació estàtica feta; suite PHP completa i nova regressió **NO EXECUTADES** en aquesta continuació fins a disposar d'execució real acreditada. Els 8 PASS de smoke anteriors no cobreixen aquest adapter.
 
 **SUPERADA PER aquesta addenda:** la frase antiga «recuperar un rebut només perquè coincideix el hash» com a criteri suficient; la recuperació exigeix ara totes les identitats de comanda indicades. #930 continua DRAFT, sense merge, DDL ni activació.
+
+## 9. Quarantena de mapping amb evidència SIF/WEB incompleta (18/10/2026)
+
+**Tall contrastat:** `main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919`, `AGENTS.md@8ece6077a291e927a528219a3fc70a4564fadaef`, registre canònic `d410ade945ff17e9104e49f3a726efee37c55298`, protocol `cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da` i contracte grup↔document `70acd2c83f01c71502e7bf79c6e4b9082e73fef8`. `#838` continua merged; `#946/#997/#918/#992/#876` segueixen obertes. El codi de recuperació del mateix store es manté en #930, no en un front competidor.
+
+**Defecte de codi de #930:** el mètode `PdoFactRelationMaintenanceStore::readSnapshot()` executava `Policy::id()` sobre `SIF.fact_rels.SOURCE_ID` i `ID_FACTURA_LINIA` i sobre `WEB.inscripcions.FACTURA_RELACIONADA` mentre preparava **qualsevol** consulta de snapshot. Un valor NULL/malformat d'origen podia bloquejar fins i tot `view` i `MARK_REVIEW`. Això impedia a l'operador posar en quarantena un mapping precisament quan les fonts eren inconsistents.
+
+**Correcció:** en les lectures, `lookupId()` aplica el mateix validador positiu però tracta identificadors incerts com a **no aptes per a l'expansió de consultes SQL** (sense inventar-los); el snapshot conserva els registres d'origen i les files WEB originals, inclosos els valors defectuosos. Així es pot consultar i marcar **només** `WEB.fact_rels.SYNC_STATE=REVIEW_REQUIRED` d'un vincle existent amb identificador WEB i UUID document vàlids. La política `FactRelationMaintenancePolicy::plan()` segueix fent la validació estricta de tots els orígens i línies per a `VERIFY_LINK` i `REPAIR_GROUP`; no hi ha cap autorització fiscal, econòmica o de PDF nova.
+
+**No és una recuperació indiscriminada:** si no existeix el vincle WEB, falla la connexió o la BD, no hi ha permís, falta l'auditoria o l'estat del vincle és invàlid, el circuit continua fallant tancat. Les dades SIF o les matrícules WEB defectuoses **no s'editen** en aquesta UC; qualsevol reparació d'origen real queda als fronts propietaris.
+
+- **Codi publicat:** commit `54fa30c0d7e3df2e504dbd633a7c97fcdf16958c`, `sif/src/Repository/PdoFactRelationMaintenanceStore.php`, blob `7b218fff528b7f42b179d7236a28f7a63871237f`.
+- **Proves afegides:** commit `4ff4a85169d9f91fbb0998f3762a2d39a31787c8`, `sif/tests/run-uc044-maintenance-no-db.php`, blob `9025c9d5b0a35931c57377bd46c3d36d34190d95`. 4 casos nous: font SIF NULL visible i quarantena; font NULL rebutjada per verify/repair; línia fiscal malformada quarantinable però no verificable; grup WEB invàlid visible i quarantinable, sense alterar la matrícula.
+- **Total actual del runner: 39 casos versionats**, dels quals els 4 nous encara **NO EXECUTATS amb PHP** en aquesta auditoria. Els 8 PASS del smoke pur del 18/10 no cobreixen aquesta correcció. No extrapolar el log històric de 35 casos.
+- **CI del head de proves `4ff4a851`:** workflow UC-044 `39085230092`, job `117550252950`, `failure` amb 0 steps i cap runner; el backend de logs no ha retornat contingut. És un FAIL d'infraestructura/evidència sense una fallada PHP reproduïda. **NO-GO** per declarar la regressió superada.
+- **SUPERADA PER aquesta addenda:** la qualificació anterior segons la qual el lector de snapshot sempre ha de rebutjar un ID SIF/WEB invàlid fins i tot quan l'operació desitjada és posar un vincle existent en revisió. No se substitueix la regla estricta d'autoritzar verificacions o reparacions.
+
+**Pendent següent:** executar realment els 39 casos del store i el lint sobre exactament aquest head, reconciliar la branca molt endarrerida amb main només amb autorització d'integració, i validar MySQL/HTTP, locks, permisos, triggers, recuperació i DEV/PRE amb l'autorització d'entorn corresponent. Cap merge, DDL, FTP, flag ni desplegament efectuat.
