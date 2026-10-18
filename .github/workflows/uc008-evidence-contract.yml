@@ -10,6 +10,7 @@ on:
       - 'intranet/scripts/uc008-bridge-preflight.php'
       - 'intranet/tests/test-uc008-bridge-evidence.php'
       - 'intranet/js/sif-verifactu.js'
+      - 'intranet/sif-verifactu.php'
       - 'intranet/tests/uc008-intranet-read-contract.test.cjs'
       - 'sif/tests/run-uc008-evidence-contract.php'
       - '.github/workflows/uc008-evidence-contract.yml'
@@ -38,6 +39,7 @@ jobs:
           php -l intranet/SifUc008BridgeEvidence.php
           php -l intranet/scripts/uc008-bridge-preflight.php
           php -l intranet/tests/test-uc008-bridge-evidence.php
+          php -l intranet/sif-verifactu.php
       - name: Offline contract tests (synthetic evidence only)
         run: php sif/tests/run-uc008-evidence-contract.php
       - name: Node intranet read-only JSON contract
