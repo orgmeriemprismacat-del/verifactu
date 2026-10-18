@@ -1,5 +1,8 @@
 # DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR com a document del destinatari
 
+> **ADDENDA D'ESTAT TÈCNIC (18/10/2026 · VIGENT):** `main` incorpora **PDF/QR i custòdia per #1170** (merge `de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b`) i les **fronteres de lectura privada, metadades/document_job i descàrrega signada per #1177** (merge `1a584036647f73aec9477973264df85e5ef63125`). **SUPERADA PARCIALMENT** qualsevol fotografia de #876/#921/#923 encara únicament en branca per al codi seleccionat; no les proves ni el desplegament. **La decisió de formats NO canvia**: destinatari PDF amb QR, XML registre AEAT, no Facturae/XML separat ni PNG QR independent. Proves nadiues del conjunt i d'entorn, ACL/HMAC/MySQL, PDF final òptic, permisos de custòdia i crash #696 **NO EXECUTATS / AJORNATS**; IDOtro OFF, 7 HTTP 503 UC069 i cap FTP/DDL/flags o activació. [Dossier UC078/13](../../documentacio/04-casos-us/UC-078/13-integracio-descarrega-segura-2026-10-18.md).
+
+
 - **Estat:** ACORDADA.
 - **Data i aprovació:** 16/10/2026, Meriem selecciona explícitament «PDF amb QR» en la pregunta «Quins documents ha de poder obtenir el destinatari dins del UC-078?», durant la continuació de la implementació.
 - **Abast:** UC-078; document fiscal destinat al receptor, generació, custòdia i descàrrega.
