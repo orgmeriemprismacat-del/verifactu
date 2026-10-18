@@ -93,6 +93,41 @@ try {
         $a, $tokenA, $verifiedA2['nonce']
     )['payer']['name'] === 'Escola Pagadora', 'separate validated payer retained');
 
+    // A valid CSRF edit that fails fiscal validation must revoke ONLY that
+    // IDPAG's previously payable nonce, preserving the other GRUP tab.
+    $invalidBilling = $billing;
+    $invalidBilling['email'] = 'not-an-email';
+    $reject(static fn() => GroupBillingConfirmation::confirm(
+        $a, $tokenA, $csrfA2, $invalidBilling
+    ), 'BILLING_DOCUMENT_OR_EMAIL_INVALID', 'invalid fiscal edit rejected');
+    $reject(static fn() => GroupBillingConfirmation::requireConfirmed(
+        $a, $tokenA, $verifiedA2['nonce']
+    ), 'GROUP_BILLING_CONFIRMATION_REQUIRED',
+        'previous same-IDPAG fiscal nonce revoked even on invalid edit');
+    $check(GroupBillingConfirmation::requireConfirmed(
+        $b, $tokenB, $verifiedB['nonce']
+    )['group_scope'] === $b['group_scope'],
+        'invalid fiscal edit does not revoke unrelated GRUP consent');
+
+    $unicode = GroupBillingConfirmation::confirm(
+        $a, $tokenA, $csrfA2, $billing,
+        ['name' => 'Clínica Màrius', 'document' => 'B12345678']
+    );
+    $check(GroupBillingConfirmation::requireConfirmed(
+        $a, $tokenA, $unicode['nonce']
+    )['payer']['name'] === 'Clínica Màrius',
+        'Unicode payer name retained under current-main fiscal rules');
+    $reject(static fn() => GroupBillingConfirmation::confirm(
+        $a, $tokenA, $csrfA2, $billing,
+        ['name' => "Pagador\u{200E} Invisible", 'document' => 'B12345678']
+    ), 'GROUP_DECLARED_PAYER_INVALID',
+        'invisible bidi control cannot enter the confirmed payer');
+    $reject(static fn() => GroupBillingConfirmation::requireConfirmed(
+        $a, $tokenA, $unicode['nonce']
+    ), 'GROUP_BILLING_CONFIRMATION_REQUIRED',
+        'unsafe payer resubmission revokes its own previous fiscal nonce');
+
+
     // Older single-slot confirmations already in the browser remain readable
     // until their existing token expires; a new begin upgrades the storage.
     $legacyToken = GroupCheckoutToken::issue(952);
