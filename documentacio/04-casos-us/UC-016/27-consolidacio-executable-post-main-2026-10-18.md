@@ -48,3 +48,11 @@
 5. **Documentació final:** contrastar fitxa i UML ACTUAL/FINAL, fluxos P01–P11 i proves sobre la versió real integrada a main. La classificació a producte/fiscal/desenvolupament/control no acredita automàticament document final signable.
 
 **Estat global:** documentat i més codi consolidat **en DRAFT**, proves offline focalitzades executades i entorns reals pendents. **No fer merge, desplegar, executar migracions, habilitar flags o SMTP sense autorització expressa.**
+
+## Complement: saldo confirmat i identitat econòmica del reús (18/10/2026)
+
+**SUPERADA PARCIALMENT** la descripció anterior dels càlculs de saldo quan encara admetien imports arrodonits. El servei `RedsysGroupPaymentIntentService.php` de `main@b763365cd0ca8178dc6988b0a43c029d7bc9c5c7` conserva a `main` un càlcul `SUM(...)` sense filtrar `ESTAT=CONFIRMED`, transforma el resultat amb `(float)` i `max(0.0,...)`; `moneyEquals()` compara `EXPECTED_AMOUNT` amb `number_format((float))`. Aquestes vies poden donar una equivalència de replay o un saldo incorrecte davant dades no confirmades/anòmales; **no és evidència d'un cobrament real defectuós**.
+
+**Correcció única a la propietària [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976) i promoció selectiva a #1099:** la font del servei torna a partir del blob canònic de `main` perquè no es perdi `GroupSchoolPayerTakeoverGuard`, i canvia només dues funcions: `paidTotalForInvoice()` reutilitza `ConfirmedInvoicePaymentBalanceReader::totalForInvoice()` (confirma estat de cada moviment, processa exactament compensacions/devolucions en cèntims, rebutja sobredevolució), i `moneyEquals()` admet només dos DECIMAL canònics literalment idèntics, mai floats, exponents, zeros inicials ni subcèntims. El lector ja existeix al SIF i al manifest PAY; no s'introdueix cap segon ledger.
+
+**Regressió versionada:** `sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php`, `22` comprovacions dissenyades amb `PDO` sintètic, Reflection de la classe real i import literal; es connecta al workflow offline. **No declarar PASS executat** fins que es pugui llançar el runner natiu sobre el checkout d'aquest mateix HEAD. No prova MySQL, doble worker, Redsys, AEAT, SMTP, PDF, host ni desplegament. Una incompatibilitat amb import o rebut antic queda en REVIEW, mai normalitzada silenciosament ni amb segona ordre bancària.

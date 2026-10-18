@@ -9,6 +9,8 @@ on:
       - 'web/pagina_confirmar_facturacio_grup.php'
       - 'web/inc/GroupBillingHandoffPolicy.php'
       - 'web/inc/GroupBillingConfirmation.php'
+      - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php'
       - 'web/tests/uc016_group_billing_session_isolation_no_db.php'
       - 'web/tests/uc016_group_billing_handoff_no_db.php'
       - 'web/Edicio.php'
@@ -59,6 +61,8 @@ jobs:
           php -l web/PagamentGrupAutomatic.php
           php -l web/tests/uc016_group_view_methods_no_db.php
           php -l sif/src/Service/RedsysGroupInvoiceService.php
+          php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
           php -l sif/tests/run-uc016-group-callback-exact-money-no-db.php
           php -l web/pagina_confirmar_facturacio_grup.php
           php -l web/inc/GroupBillingHandoffPolicy.php
@@ -93,6 +97,8 @@ jobs:
           node sif/tests/uc016_shared_consolidation_contract.test.cjs
       - name: GRUP legacy view rendering and name validation span (no DB)
         run: php web/tests/uc016_group_view_methods_no_db.php
+      - name: GRUP immutable intent reuse and confirmed balance (no DB)
+        run: php sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
       - name: GRUP exact signed-callback money (no DB)
         run: php sif/tests/run-uc016-group-callback-exact-money-no-db.php
       - name: GRUP declared payer browser source (no DB)

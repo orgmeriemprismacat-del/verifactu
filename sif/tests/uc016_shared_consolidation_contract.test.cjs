@@ -91,6 +91,11 @@ yes(groupBillingPage.includes('CourseBillingConfirmation::validationMessage($err
     && groupBillingPage.includes('FiscalRecipientIdentification::fieldsHtml($billing)')
     && groupBillingPage.includes('GroupBillingHandoffPolicy::declaredPayer($_POST,'),
   'GRUP preserves main recoverable billing errors and identity fields with WEB-to-PAY scope');
+yes(groupIntent.includes('new ConfirmedInvoicePaymentBalanceReader()')
+    && groupIntent.includes('return preg_match($canonical, $left) === 1')
+    && !groupIntent.includes('number_format(max(0.0, (float)')
+    && !groupIntent.includes('number_format((float) $left'),
+  'GRUP reuses only canonical literal bank terms and confirmed SIF receipt balance');
 yes(groupInvoiceSource.includes('DecimalAmount::cents($value)')
     && !groupInvoiceSource.includes("number_format((float) $notification['IMPORT']"),
   'GRUP signed receipt money rejects float normalization');
