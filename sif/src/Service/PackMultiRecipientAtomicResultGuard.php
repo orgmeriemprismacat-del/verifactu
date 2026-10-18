@@ -74,6 +74,11 @@ final class PackMultiRecipientAtomicResultGuard
             throw SifException::conflict('One or more new fiscal partitions were not issued');
         }
 
+        // This proposed CHARGE is one immutable SIF payment, not merely a
+        // matching order/amount. Every fiscal allocation MUST be reread with
+        // its own UUID_PAYMENT and belong to this same payment transaction.
+        // Never silently combine rows from two real receipts.
+        $uuidPayment = self::uuid($payment['uuid_payment'] ?? null);
         if (($payment['ds_order'] ?? null) !== $order
             || (int) ($payment['idpag'] ?? 0) !== $idpag
             || ($payment['movement_type'] ?? null) !== 'CHARGE'
@@ -88,6 +93,9 @@ final class PackMultiRecipientAtomicResultGuard
         foreach ($payment['invoice_allocations'] as $allocation) {
             if (!is_array($allocation)) throw SifException::validation('Malformed invoice payment allocation');
             $uuid = self::uuid($allocation['uuid_factura'] ?? null);
+            if (self::uuid($allocation['uuid_payment'] ?? null) !== $uuidPayment) {
+                throw SifException::conflict('PACK invoice allocation belongs to another CHARGE');
+            }
             if (isset($actualInvoices[$uuid])) {
                 throw SifException::conflict('One CHARGE allocates twice to the same F1');
             }
