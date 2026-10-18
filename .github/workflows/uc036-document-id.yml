@@ -11,6 +11,7 @@ on:
       - "sif/config/pay-domain-deployment.json"
       - "sif/tests/run-uc036-document-id-pure.php"
       - "sif/tests/run-uc036-signed-download-boundary-no-db.php"
+      - "sif/tests/run-uc036-download-body-http-no-db.php"
       - "sif/src/Service/InternalApiAuthenticator.php"
       - "sif/src/Repository/InternalApiRequestRepository.php"
       - "sif/src/Service/InternalInvoiceScopeResolver.php"
@@ -40,10 +41,13 @@ jobs:
           php -l sif/public/api/documents/download.php
           php -l sif/tests/run-uc036-document-id-pure.php
           php -l sif/tests/run-uc036-signed-download-boundary-no-db.php
+          php -l sif/tests/run-uc036-download-body-http-no-db.php
       - name: Strict signed-download ID regression (no DB)
         run: php sif/tests/run-uc036-document-id-pure.php
       - name: HMAC replay ID and FULL scope without MySQL
         run: php sif/tests/run-uc036-signed-download-boundary-no-db.php
+      - name: Bounded real local HTTP without SQL
+        run: php sif/tests/run-uc036-download-body-http-no-db.php
 
   uc036-pay-package:
     runs-on: ubuntu-latest
