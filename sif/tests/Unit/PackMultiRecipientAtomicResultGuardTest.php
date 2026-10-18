@@ -15,6 +15,7 @@ final class PackMultiRecipientAtomicResultGuardTest
     private const OLD_F1 = '22222222-2222-4222-8222-222222222222';
     private const NEW_A = '33333333-3333-4333-8333-333333333333';
     private const NEW_B = '44444444-4444-4444-8444-444444444444';
+    private const UUID_PAYMENT = '55555555-5555-4555-8555-555555555555';
 
     private function scenario(): array
     {
@@ -45,11 +46,16 @@ final class PackMultiRecipientAtomicResultGuardTest
                 'invoice_status' => 'ISSUED_F1_UNRECTIFIED',
             ];
         }
-        $allocations = [['uuid_factura' => self::OLD_F1, 'amount' => '0.10']];
+        $allocations = [['uuid_payment' => self::UUID_PAYMENT,
+            'uuid_factura' => self::OLD_F1, 'amount' => '0.10']];
         foreach ($new as $part) {
-            $allocations[] = ['uuid_factura' => $part['uuid_factura'], 'amount' => $part['amount']];
+            $allocations[] = [
+                'uuid_payment' => self::UUID_PAYMENT,
+                'uuid_factura' => $part['uuid_factura'], 'amount' => $part['amount'],
+            ];
         }
         $payment = [
+            'uuid_payment' => self::UUID_PAYMENT,
             'ds_order' => '123456789012', 'idpag' => 940,
             'movement_type' => 'CHARGE', 'status' => 'CONFIRMED',
             'source_channel' => 'REDSYS', 'amount' => '0.70',
@@ -116,6 +122,41 @@ final class PackMultiRecipientAtomicResultGuardTest
         $lots[] = $lots[0];
         Assert::throws(SifException::class, fn() =>
             PackMultiRecipientAtomicResultGuard::assertMatches($p, $n, $payment, $lots), 409);
+    }
+
+    public function testAllInvoiceAllocationsMustBelongToTheSameImmutableCharge(): void
+    {
+        [$plan, $new, $payment, $lots] = $this->scenario();
+        PackMultiRecipientAtomicResultGuard::assertMatches($plan, $new, $payment, $lots);
+        Assert::same(self::UUID_PAYMENT, $payment['invoice_allocations'][0]['uuid_payment']);
+
+        // Same DS_ORDER, IDPAG, amount and invoice totals do NOT authorize
+        // treating an allocation made by another real payment as this CHARGE.
+        $foreign = $payment;
+        $foreign['invoice_allocations'][1]['uuid_payment'] =
+            '66666666-6666-4666-8666-666666666666';
+        Assert::throws(SifException::class, fn () =>
+            PackMultiRecipientAtomicResultGuard::assertMatches($plan, $new, $foreign, $lots), 409);
+
+        $missing = $payment;
+        unset($missing['invoice_allocations'][1]['uuid_payment']);
+        Assert::throws(SifException::class, fn () =>
+            PackMultiRecipientAtomicResultGuard::assertMatches($plan, $new, $missing, $lots), 422);
+
+        $missingPayment = $payment;
+        unset($missingPayment['uuid_payment']);
+        Assert::throws(SifException::class, fn () =>
+            PackMultiRecipientAtomicResultGuard::assertMatches(
+                $plan, $new, $missingPayment, $lots), 422);
+
+        $badPayment = $payment;
+        $badPayment['uuid_payment'] = 'not-an-immutable-uuid';
+        Assert::throws(SifException::class, fn () =>
+            PackMultiRecipientAtomicResultGuard::assertMatches($plan, $new, $badPayment, $lots), 422);
+
+        $lowercased = $payment;
+        $lowercased['uuid_payment'] = strtoupper(self::UUID_PAYMENT);
+        PackMultiRecipientAtomicResultGuard::assertMatches($plan, $new, $lowercased, $lots);
     }
 
     public function testUnverifiedOwnerAndMissingLotAbort(): void
