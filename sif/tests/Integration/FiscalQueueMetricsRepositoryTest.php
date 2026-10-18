@@ -38,4 +38,37 @@ final class FiscalQueueMetricsRepositoryTest
         Assert::same(null, $metrics['head']['locked_at']);
         Assert::same(null, $metrics['head']['next_retry_at']);
     }
+    /**
+     * LOCKED_AT is persisted using MySQL NOW(), so its staleness must not
+     * depend on the timezone of the PHP worker host.
+     */
+    public function testStaleLocksUseDatabaseClockAcrossPhpTimezone(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'METRICS|MYSQL-CLOCK-STALE',
+        ]));
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'METRICS|MYSQL-CLOCK-FRESH',
+        ]));
+        $ids = $db->query('SELECT ID FROM fiscal_queue ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN);
+        $db->prepare(
+            "UPDATE fiscal_queue SET STATUS = 'PROCESSING',
+                 LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND) WHERE ID = ?"
+        )->execute([901, $ids[0]]);
+        $db->prepare(
+            "UPDATE fiscal_queue SET STATUS = 'PROCESSING',
+                 LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND) WHERE ID = ?"
+        )->execute([899, $ids[1]]);
+
+        $previousTimezone = date_default_timezone_get();
+        try {
+            date_default_timezone_set('Pacific/Honolulu');
+            $metrics = (new FiscalQueueMetricsRepository())->snapshot($db, 900);
+            Assert::same(1, $metrics['stale_locks']);
+        } finally {
+            date_default_timezone_set($previousTimezone);
+        }
+    }
+
 }
