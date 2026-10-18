@@ -35,6 +35,7 @@ function groupBillingEscape(mixed $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+$billingError = null;
 try {
     $token = GroupBillingHandoffPolicy::formString($_POST, 'group_checkout_token', 256);
     $identity = GroupCheckoutToken::verify($token);
@@ -56,7 +57,14 @@ try {
     } finally {
         $db->desconectarBD();
     }
+    // $confirmed was authenticated before any WEB SQL by GroupBillingHandoffPolicy.
     if ($confirmed) {
+        // Typed opaque challenge: arrays never become "Array" on recovery.
+        $billingCsrf = $_POST['billing_csrf'] ?? null;
+        if (!is_string($billingCsrf)
+            || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
+            throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
         $input = [];
         foreach (['name','nif','address','cp','city','province','country','email'] as $field) {
             if (!is_string($_POST['billing_' . $field] ?? null)) {
@@ -64,29 +72,56 @@ try {
             }
             $input[$field] = $_POST['billing_' . $field];
         }
+        foreach (['id_type', 'id_country'] as $identityField) {
+            if (array_key_exists('billing_' . $identityField, $_POST)) {
+                // Malformed POST arrays are not recoverable fiscal text. Never
+                // reflect them into the editable 422 confirmation form.
+                if (!is_string($_POST['billing_' . $identityField])) {
+                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
+                }
+                $input[$identityField] = $_POST['billing_' . $identityField];
+            }
+        }
+        if (!is_string($_POST['payer_name'] ?? null)
+            || !is_string($_POST['payer_document'] ?? null)) {
+            throw new RuntimeException('GROUP_DECLARED_PAYER_POST_MALFORMED');
+        }
         $result = GroupBillingConfirmation::confirm(
-            $approved, $token,
-            GroupBillingHandoffPolicy::formString($_POST, 'billing_csrf', 128),
-            $input,
+            $approved, $token, $billingCsrf, $input,
             [
-                'name' => GroupBillingHandoffPolicy::formString($_POST, 'payer_name', 150),
-                'document' => GroupBillingHandoffPolicy::formString($_POST, 'payer_document', 30),
+                'name' => (string) ($_POST['payer_name'] ?? ''),
+                'document' => (string) ($_POST['payer_document'] ?? ''),
             ]
         );
         $billing = $result['billing'];
         $payer = $result['payer'];
         $nonce = $result['nonce'];
     } else {
-        // The WEB cardholder form sends the editable document as "nif", not
-        // "dni" or hidden "dniInscrit" (the latter is participant data).
+        // WEB sends the editable payer document as nif, not participant DNI.
         $payer = GroupBillingHandoffPolicy::declaredPayer($_POST, $approved['billing']);
         $csrf = GroupBillingConfirmation::begin($approved, $token, $payer);
         $billing = $approved['billing'];
     }
 } catch (Throwable $error) {
-    error_log('Group billing confirmation denied: ' . get_class($error));
-    http_response_code(409);
-    exit('No podem confirmar aquest pagament de grup. Torna a la pàgina anterior o contacta amb secretaria.');
+    $billingError = CourseBillingConfirmation::validationMessage($error);
+    if (($confirmed ?? false) && $billingError !== null && isset($input)
+        && is_string($_POST['payer_name'] ?? null)
+        && is_string($_POST['payer_document'] ?? null)) {
+        // Validation did not create a nonce; retain edits and the submitted
+        // challenge. A subsequent POST still passes normal CSRF/scope checks.
+        $billing = $input;
+        $csrf = $billingCsrf;
+        $confirmed = false;
+        $payer = [
+            'name' => (string) ($_POST['payer_name'] ?? ''),
+            'document' => (string) ($_POST['payer_document'] ?? ''),
+        ];
+        http_response_code(422);
+    } else {
+        error_log('Group billing confirmation denied: ' . get_class($error));
+        http_response_code(409);
+        exit('No podem confirmar aquest pagament de grup. Torna a la pàgina anterior o contacta amb secretaria.');
+    }
 }
 ?>
 <!doctype html>
@@ -105,13 +140,20 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <h1>Confirma la facturació del grup</h1>
 <p><?= count($approved['group_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= groupBillingEscape($amount) ?> €</strong>.</p>
 <p>Revisa les dades de la factura. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
+<?php if ($billingError !== null): ?>
+<p role="alert"><?= groupBillingEscape($billingError) ?></p>
+<?php endif; ?>
 <?php if ($confirmed): ?>
 <h2>Pagador declarat d'aquest rebut</h2>
 <p><strong><?= groupBillingEscape($payer['name']) ?></strong> — <?= groupBillingEscape($payer['document']) ?></p>
 <p>És una declaració al checkout, no una comprovació del titular de la targeta.</p>
 <h2>Dades fiscals confirmades</h2>
 <p><strong><?= groupBillingEscape($billing['name']) ?></strong> — <?= groupBillingEscape($billing['nif']) ?></p>
+<?= FiscalRecipientIdentification::summaryHtml($billing) ?>
 <p><?= groupBillingEscape($billing['address']) ?>, <?= groupBillingEscape($billing['cp']) ?> <?= groupBillingEscape($billing['city']) ?> (<?= groupBillingEscape($billing['country']) ?>)</p>
+<?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
+  <p>Província / regió: <?= groupBillingEscape($billing['province']) ?></p>
+<?php endif; ?>
 <p><?= groupBillingEscape($billing['email']) ?></p>
 <form method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
 <input type="hidden" name="idPag" value="<?= groupBillingEscape($idpag) ?>">
@@ -138,7 +180,7 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 $labels = [
     'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF',
     'address' => 'Adreça fiscal', 'cp' => 'Codi postal',
-    'city' => 'Població', 'province' => 'Província (opcional)',
+    'city' => 'Població', 'province' => 'Província (obligatòria si país ES)',
     'country' => 'País (ISO, dues lletres)', 'email' => 'Correu de facturació',
 ];
 foreach ($labels as $field => $label):
@@ -150,7 +192,9 @@ foreach ($labels as $field => $label):
 maxlength="<?= $field === 'country' ? '2' : '180' ?>"
 value="<?= groupBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
+<?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
 <p><button type="submit">Confirmar dades de facturació</button></p>
 </form>
 <?php endif; ?>
-</main></body></html>
+</main>
+</body></html>
