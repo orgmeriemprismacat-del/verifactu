@@ -47,6 +47,28 @@ foreach (['PACK' => 'confirmed_pack_scope', 'GRUP' => 'confirmed_group_scope'] a
             throw new RuntimeException("{$type}/{$location}/{$alias}: explicit recipients accepted");
         }
     }
+    // An item-level fiscal map, including one buried in the WEB/PAY
+    // inscription object, must never bypass the shared monorecipient worker.
+    foreach (['item', 'inscription'] as $location) {
+        foreach ($aliases as $alias) {
+            $snapshot = $normal;
+            if ($location === 'item') {
+                $snapshot['items'][0][$alias] = [['id_insc' => 101]];
+            } else {
+                $snapshot['items'][0]['inscription'][$alias] = [['id_insc' => 101]];
+            }
+            try {
+                SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, $type);
+            } catch (SifException $e) {
+                if ($e->getCode() !== 409) {
+                    throw new RuntimeException("{$type}/{$location}/{$alias}: expected 409, got {$e->getCode()}");
+                }
+                ++$passed;
+                continue;
+            }
+            throw new RuntimeException("{$type}/{$location}/{$alias}: explicit recipients accepted");
+        }
+    }
 }
 
 echo "UC-088 worker aliases: {$passed} PASS, 0 FAIL (pure, no DB)\n";
