@@ -396,7 +396,7 @@
       "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
       "source_blob_sha": "172eb88569effeacece9cad8342bbf0e3f05fe6a",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "defabec0bf1c12ae801d320416f5b601f61e92ed",
+      "candidate_blob_sha": "086d651d9e1fbebc8ccd8aabec20df9fb90871f6",
       "adaptation_reason": "Supersede only the historical 14/10 index entry with 18/10 integration status; retain the old audit text below."
     },
     {
@@ -654,7 +654,7 @@
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
-    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "f5aadcc572caddcb02e86f6530114381099b2396",
+    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "858cf26a15adc174d42cce8062471d74fc74a456",
     ".github/workflows/uc009-integration-offline.yml": "5af4919500b04ee635f9bac1e771fa619d6678df",
     "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "8de2c0cb32770a393d28a05936489221be68a759",
     "sif/config/pay-domain-deployment.json": "d6e6c55844d6f794e8126568e77a18984e52d45c",
