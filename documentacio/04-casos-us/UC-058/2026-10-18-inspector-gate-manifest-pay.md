@@ -17,6 +17,8 @@ La classe i el CLI estan implementats només a la branca #1020. **Resultat del c
 
 **Estat d'evidència:** validació estructural V8 de les entrades del manifest real, amb control sintètic que passa afegint les dues rutes: revisió de contracte, **no execució nativa Node d'aquest script**. `php -l`, runners PHP, MySQL i E2E segueixen expressament ajornats.
 
+**Seguiment formal:** [issue #1165 · les dues rutes a l'inventari PAY compartit](https://github.com/orgmeriemprismacat-del/verifactu/issues/1165). La incidència documenta fitxers, prova de regressió i dependència del front propietari, sense implementar una via rival.
+
 ## Requisits de coordinació
 
 Per resoldre el bloqueig cal incorporar **de manera additiva** els dos paths al `sifFiles` actual, sense perdre cap de les 963 entrades observades al tall, i tornar a executar el test, el builder real PAY i els preflights de release **quan se n'autoritzi la verificació**. La presència al manifest és necessària però no prova còpia efectiva, permisos de CLI, configuració privada, seguretat del hosting ni aptitud productiva.
