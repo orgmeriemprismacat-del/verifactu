@@ -71,3 +71,19 @@ Històric i referències SUPERADA PARCIALMENT: els estats antics de «codi nomé
 - **NO EXECUTAT** encara el runner PHP complet en un checkout de la branca ni el PHP del controlador HTTP amb sessió real. GitHub Actions `steps=null` continua bloquejant la prova del candidat.
 
 **SUPERADA PARCIALMENT** la lectura anterior que donava per suficient un scope aleatori per sessió sense lligam a identitat ni rols. No es modifica el contracte ni l'estat del productor PRE: menú `intra_pre` i les validacions d'entorn continuen pendents. Cap merge a main, desplegament, FTP, migracions, flags, AEAT ni escriptures sobre dades reals.
+
+## 7. Contracte integrat del panell i recuperació d'operacions ambigües (18/10/2026)
+
+**Fonts:** JS del panell SIF provinent de #864, combinat amb `sif/public/sif/incidencies/actions.php` ja integrat i `IncidentLifecycleService` de #920. El flux de `assign/evidence/resolve/dismiss/reopen` conserva els camps de correlació, clau idempotent i, per al tancament, `closure_criteria` i `resolution_notes`; el servei aplica idempotència i bloqueig de lifecycle. L'error HTTP `409` significa conflicte o ordre obsoleta, no un permís per regenerar un idempotency key i repetir sense llegir l'estat.
+
+**Defectes reproduïbles per inspecció del codi anterior:** el panell SIF podia dibuixar zeros falsos si summary/list responien `{ok:true}` sense estructura; dos `view` asíncrons podien arribar desordenats i deixar l'ID anterior com a selecció activa; i un doble submit o resultat ambigu podia obrir una segona mutació amb nova clau abans de revalidar la primera. No s'ha reproduït cap pagament, factura ni incident real.
+
+**Correcció a la branca integradora, sense modificar les PR d'origen:**
+- `sif/public/sif/incidencies/app.js` exigeix `total`, `open_total`, `critical_open` i `by_status` numèrics coherents, `count` exacte i llista d'incidències explícita. Malformed read no és «zero».
+- `loadDetail` usa una seqüència creixent: una resposta `view` tardana queda descartada i no modifica `currentIncidentId`. El tancament manual del detall invalida peticions anteriors i es comprova que `incident.ID` concorda amb la petició.
+- `runMutation` permet només una mutació en vol; exigeix postcondició `incident_id` del registre sol·licitat i `uuid_action` no buit. En `409`, `5xx`, xarxa/JSON ambigu o èxit sense justificant de journal, bloqueja noves ordres fins a una relectura completa satisfactòria. No reintenta automàticament; `400/401/403/404/422` poden tornar a validar-se o corregir-se sense declarar un commit ambigu.
+- Les claus d'idempotència continuen generades amb random criptogràfic i no es reutilitzen des de l'UI sense confirmar el cicle; el servei continua essent l'única autoritat de replay/ordre/journal.
+
+**Proves:** el runner `sif/tests/run-uc008-panel-mutations.cjs` s'ha ampliat amb 13 regressions (7 resums/detalls i 6 dobles clics/reintents/rebut de journal), mantenint les 41 de #864. Hi ha **54 casos preparats** en total, però **NO EXECUTATS amb Node CLI** en aquesta integració. Sintaxi de l'app i runner verificada en V8 sobre blobs exactes de GitHub. S'han executat, de forma independent i amb stubs de DOM/HTTP, les funcions productives exactes en V8: **13/13 validacions de summary/list, 3/3 escenaris de vista asíncrona i 6/6 invariants de mutació/recuperació PASS**, sense simular MySQL. Aquests 22 casos de comprovació aïllada **no** equivalen als 54 del runner i no es poden sumar als PASS Node històrics de #864.
+
+**Pendent:** execució Node 22 nativa dels 54 casos, CI amb passos útils, MySQL 8 real amb locks/rollback/replay de #920, navegador/rols/CSRF/launch, cas corrector i evidència PRE. Cap merge, canvis fiscals, FTP, migracions, flags ni desplegament. UC-008 encara NO-GO.
