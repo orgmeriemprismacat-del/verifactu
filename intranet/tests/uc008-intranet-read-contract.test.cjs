@@ -126,9 +126,10 @@ async function mustReject(status, body, reject = false) {
     await check('invalid incident severity rejected', () => assert.equal(validIncidents([{...incident,SEVERITY:'UNKNOWN'}],1), false));
 
     const cacheSource = extract('    function saveValidatedSummary(', '    function renderUnavailableWithoutCache(');
-    const cacheFor = sessionStorage => new Function('sessionStorage','cacheKey','validSummary',
-        cacheSource + '\nreturn {saveValidatedSummary,readValidatedSummary};'
-    )(sessionStorage,'test-uc008-cache',validSummary);
+    const cacheFor = (sessionStorage, key = 'test-uc008-cache') =>
+        new Function('sessionStorage','cacheKey','validSummary',
+            cacheSource + '\nreturn {saveValidatedSummary,readValidatedSummary};'
+        )(sessionStorage,key,validSummary);
     const validData = {total:3,open_total:1,critical_open:0,
         by_status:{OPEN:1,RESOLVED:1,OTHER:1}};
     await check('blocked sessionStorage cannot invalidate live SIF read', () => {
@@ -159,6 +160,36 @@ async function mustReject(status, body, reject = false) {
         const storage = {getItem(){return JSON.stringify({total:0,validated_at:'invalid'});},
             removeItem(){}};
         assert.equal(cacheFor(storage).readValidatedSummary(), null);
+    });
+
+    await check('no cache scope disables storage read and write', () => {
+        const storage = {
+            getItem(){throw new Error('must not read');},
+            setItem(){throw new Error('must not write');},
+            removeItem(){throw new Error('must not remove');}
+        };
+        const cache = cacheFor(storage, null);
+        cache.saveValidatedSummary(validData);
+        assert.equal(cache.readValidatedSummary(), null);
+    });
+    await check('different authenticated sessions never consume each other cache', () => {
+        const state = new Map();
+        const storage = {
+            setItem(key, value){state.set(key, value);},
+            getItem(key){return state.get(key) ?? null;},
+            removeItem(key){state.delete(key);}
+        };
+        const sessionA = cacheFor(storage, 'sif-v2-session-a');
+        const sessionB = cacheFor(storage, 'sif-v2-session-b');
+        sessionA.saveValidatedSummary(validData);
+        assert.equal(sessionB.readValidatedSummary(), null);
+        assert.equal(sessionA.readValidatedSummary().total, 3);
+    });
+    await check('cache uses server-provided opaque scope, not CSRF', () => {
+        assert.ok(source.includes('dataset.cacheScope'));
+        assert.ok(source.includes("'sif-verifactu:last-valid-summary:v2:' + cacheScope"));
+        assert.ok(source.includes("const cacheKey = /^[a-f0-9]{32}$/.test(cacheScope)"));
+        assert.ok(!source.includes("const cacheKey = 'sif-verifactu:last-valid-summary:v1'"));
     });
 
     console.log(passed + ' passed, ' + failed + ' failed');
