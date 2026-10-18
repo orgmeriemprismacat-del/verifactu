@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-18",
+  "scope": "UC-007 reader; dependency UC-078 PDF custody and authorized document download",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pull_request": 876,
+  "consumer_pull_request": 928,
+  "executed_local": {
+    "php_version": "8.4.24 CLI Linux",
+    "filesystem": "unique synthetic temporary private and outside roots; cleaned after each run",
+    "network": false,
+    "pdo": false,
+    "mysql": false,
+    "smtp": false,
+    "aeat": false,
+    "hosting": false
+  },
+  "source_blobs": {
+    "old_reader": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+    "new_reader": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "exception": "666b776e462322f5112b52908a178e9a026cc979",
+    "test_runner": "5d9ecb438f737c8de15e3b2fc844456950f0a6f0"
+  },
+  "source_integrity": "Locally tested old reader, corrected reader, exception and runner git hash-object values verified against GitHub file blobs.",
+  "commands": [
+    "php -l sif/src/Service/PrivateDocumentStore.php",
+    "php -l sif/tests/run-uc007-private-store-symlink-no-db.php",
+    "php sif/tests/run-uc007-private-store-symlink-no-db.php"
+  ],
+  "baseline_negative_control": {
+    "source_sha": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+    "runner_exit_code": 1,
+    "passed": 11,
+    "failed": 6,
+    "skipped": 0,
+    "expected_failures": [
+      "symlink to file inside private root",
+      "symlinked ancestor within private root",
+      "absolute path through linked ancestor",
+      "dangling symbolic link (503 returned instead of expected 403)",
+      "absolute external alias pointing into custody",
+      "symlink ancestor involving .. segments"
+    ]
+  },
+  "corrected": {
+    "source_sha": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "runner_exit_code": 0,
+    "passed": 17,
+    "failed": 0,
+    "skipped": 0,
+    "normal_cases": [
+      "relative, absolute and nested real bytes unchanged",
+      "uppercase SHA accepted",
+      "wrong SHA rejected 409",
+      "empty and missing files unavailable 503",
+      "outside-root absolute path forbidden 403"
+    ],
+    "security_cases": [
+      "same-root symlink target with identical expected SHA forbidden 403",
+      "same-root ancestor symlink with matching expected SHA forbidden 403",
+      "absolute path through linked directory forbidden 403",
+      "external target and ancestor symlink forbidden 403",
+      "dangling symlink forbidden 403",
+      "outside-root symlink into custody forbidden 403",
+      "dot-dot path through linked ancestor forbidden 403",
+      "original immutable bytes unchanged"
+    ]
+  },
+  "change": "Pre- and post-read lexical path-component symlink checks; retain realpath containment, SHA-256, size and empty-document guards. No file mutation, no re-render, no new document.",
+  "limitations": [
+    "PHP path checks cannot by themselves guarantee atomic no-symlink semantics against a process that can replace directories between syscalls; operation requires protected custody permissions and deployment verification.",
+    "Existing full UC-007 search+identity 52-case runner not executed in this turn, historical prior results not added to new 17 PASS.",
+    "Real authenticated HTTP, MySQL and any filesystem or hosting alias configuration not tested.",
+    "PDF crash #696 expressly deferred pending exclusive test environment.",
+    "No merger, deployment, FTP, DDL, feature flag activation or operational database use."
+  ],
+  "status": {
+    "documented": true,
+    "implemented_on_branch": true,
+    "locally_tested": true,
+    "merged_main": false,
+    "deployed": false,
+    "environment_verified": false
+  }
+}
