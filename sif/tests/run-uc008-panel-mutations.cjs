@@ -91,6 +91,9 @@ async function fixture(options = {}) {
             if (body.action === 'list') return response(options.listResponse ??
                 {ok: true, count: 0, incidents: []});
             if (body.action === 'view') {
+                if (mutationCompleted && options.viewAfterMutationStatus) {
+                    return response({ok: false, error: 'Synthetic readback denied'}, options.viewAfterMutationStatus);
+                }
                 const receipt = mutationCompleted && !options.missingJournal
                     ? [{UUID_ACTION: 'synthetic-action', ACTION_TYPE: 'ASSIGN'}] : [];
                 // Once a write is acknowledged, a view of the original
@@ -237,6 +240,14 @@ test('late view cannot replace newer selected incident before mutation', async (
     await f.submit('assign');
     assert.equal(f.mutationCalls().length, 1);
     assert.equal(f.mutationCalls()[0].payload.incident_id, 8);
+});
+test('HTTP 403 on post-write readback cannot cancel review gate', async () => {
+    const f = await fixture({viewAfterMutationStatus: 403});
+    await f.submit('assign');
+    assert.equal(f.el('alert').className, 'alert error');
+    assert.match(f.el('alert').textContent, /revisar l’estat/);
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
 });
 test('accepted HTTP response without journal receipt never confirms success', async () => {
     const f = await fixture({missingJournal: true});
