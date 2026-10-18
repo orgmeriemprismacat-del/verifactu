@@ -87,11 +87,17 @@ final class AeatOperationsPreflightContractTest
             "'head' => \$head",
             "'flow_control_hold' => \$this->hasFlowControlHold(\$db)",
             'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1',
+            'LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND)',
+            '$stale->execute([$staleLockSeconds]);',
         ] as $required) {
             Assert::stringContainsString($required, $source);
         }
         if (preg_match('/\\b(?:INSERT|UPDATE|DELETE|DROP|ALTER)\\s+(?:INTO|FROM|TABLE|fiscal_queue)\\b/i', $source) === 1) {
             Assert::fail('AEAT operational metrics must remain read-only.');
+        }
+        if (str_contains($source, "LOCKED_AT < ?")
+            || str_contains($source, "DateTimeImmutable('now')")) {
+            Assert::fail('Stale AEAT locks must use the database clock.');
         }
         if (str_contains($source, 'SELECT *') || str_contains($source, 'UUID_FACTURA')) {
             Assert::fail('Queue head snapshot must not expose fiscal payload or payer identifiers.');
