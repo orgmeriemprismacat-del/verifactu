@@ -138,3 +138,7 @@ Els set mètodes proven prepare false, execute false, fetchAll false, SELECT bui
 ## Rebase selectiu de 18/10 — main@ad46034fa540eb50013149d2db46b833623e7eac
 
 Es reconstrueix el lot sobre un commit pare únic `main@ad46034fa540eb50013149d2db46b833623e7eac` després de comparar `main@f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc` amb el nou main: 75 commits avançats, **cap ruta solapada** amb els 17 paths d'aquesta candidata. Codi i runners del lot es preserven byte a byte (només nova addenda del dossier); les evidències nadiues es refereixen als mateixos blobs exactes. Decisions UC001 de #939 ja integrades a main; #944 continua no fusionada. Cap prova MySQL/HTTP ni autorització de desplegament o merge.
+
+## Reexecució 18/10 després de rebase — coverage conjunt sobre el mateix blob
+
+Al HEAD de rebase `802ca52da073b30f54cae63cbc331ee95306017c`, el repositori de coverage té el blob exacte `626465619a99e0cb5bd96f509ee42013b176262a`. S'han executat **els dos runners exactes** sobre aquest blob: origen/ID **4/4 PASS** i PDO silenciós **7/7 PASS**; **11/11 PASS**, **7/7 hashes Git** i lint de set fitxers sense errors amb PHP 8.4.24 CLI. [Resultat estructurat](../../05-proves-i-evidencies/UC-004/2026-10-18-coverage-combined-exact-11pass.json). L'autoloader és l'única fixture local; no hi ha MySQL instal·lat, no s'ha provat rollback real ni la resta d'entorn.
