@@ -96,3 +96,11 @@ La correcció de la primera versió de #1162 classificava `false` sota `PDO::ERR
 **Evidència:** validació del diff i dels blobs GitHub quan es publiqui el nou commit; els resultats anteriors 20/20 i 29/29 conserven els seus SHA i **no acrediten automàticament** la nova ampliació de 32 proves. Executar `php sif/tests/run-uc020a-history-pdo-failclosed-offline.php` i `php -l` sobre el HEAD final quan hi hagi un checkout local o runner funcional. MySQL/HTTP/SOAP/Redsys/PDF/AEAT/DEV/PRE romanen NO EXECUTATS i expressament ajornats.
 
 **Estat d'aquest lot:** correcció de codi preparada per PR, **NO-GO operatiu**; no merge ni configuració.
+
+## Tancament de la verificació offline d'aquest lot (18/10/2026)
+
+**SUPERADA PER aquest tall** l'afirmació de l'addenda anterior que els 12 casos nous de PDOException estaven només preparats sense execució. S'ha publicat una **segona prova exacta i independent** `sif/tests/run-uc020a-pdo-modes-offline.php` (blob `1fa4b48fa5f82a3b8a0c157304b79826b086959d`) i executat contra els blobs de producció del HEAD (`7b6c74447d21c9277f27c229567c216c8764ee33` i `5a4fe6ad7cbd590bc73a72d1588b8fe683495047`): **32/32 PASS**. En paral·lel, el test versionat de paritat de policy `08bf90566743a43db30259cd03eb529a7ef5bae6` executat nativament: **29/29 PASS**. Lints PHP de fonts i runners PASS. No s'ha reexecutat nativament el runner preexistent ampliat a 32 casos i no se li trasllada el PASS del nou runner.
+
+[Evidència amb SHA, comandes, manifest, resultats i límits](../../05-proves-i-evidencies/UC-020/2026-10-18-ap-sif-pdo-modes-execucio-offline.md). El manifest `sif/config/pay-domain-deployment.json` de main conté exactament una vegada els set paths crítics del circuit AP, amb endpoint `/api/redsys/course-intent.php`; PASS de revisió estàtica, no de desplegament.
+
+**LÍMIT:** una comprovació offline de lectors no valida ni substitueix MySQL real, HTTP/Carnet Jove, concurrència Redsys/SIF, PDF/QR/AEAT o DEV/PRE; les dependències #1156/#963/#1052/#973/#1060 es mantenen en propietat i pendents segons els seus estats reals. Cap merge, FTP, DDL, flag ni notificació real.

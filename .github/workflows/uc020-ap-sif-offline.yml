@@ -7,6 +7,7 @@ on:
       - 'sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php'
       - 'sif/tests/Unit/PrismaStudentDiscountPolicyTest.php'
       - 'sif/tests/run-uc020a-history-pdo-failclosed-offline.php'
+      - 'sif/tests/run-uc020a-pdo-modes-offline.php'
       - 'sif/tests/run-uc020a-policy-sql-parity-offline.php'
       - '.github/workflows/uc020-ap-sif-offline.yml'
   workflow_dispatch:
@@ -31,10 +32,13 @@ jobs:
           php -l sif/src/Repository/LegacyPrismaStudentHistoryRepository.php
           php -l sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php
           php -l sif/tests/run-uc020a-history-pdo-failclosed-offline.php
+          php -l sif/tests/run-uc020a-pdo-modes-offline.php
           php -l sif/tests/run-uc020a-policy-sql-parity-offline.php
           php -l sif/tests/Unit/PrismaStudentDiscountPolicyTest.php
       - name: Fail closed on simulated PDO prepare execute and fetch errors
         run: php sif/tests/run-uc020a-history-pdo-failclosed-offline.php
+      - name: Execute exact PHP modes and historical AP price smoke (32 cases)
+        run: php sif/tests/run-uc020a-pdo-modes-offline.php
       - name: Preserve WEB SQL and SIF policy eligibility parity
         run: php -n sif/tests/run-uc020a-policy-sql-parity-offline.php
       - name: Execute canonical AP policy unit class without a database
