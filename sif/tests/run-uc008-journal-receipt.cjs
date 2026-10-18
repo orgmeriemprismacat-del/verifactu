@@ -22,6 +22,8 @@ function create(response) {
     const compiled = new Function('call', 'showAlert', 'hideAlert', 'refreshAll',
         'let currentIncidentId = 7; let mutationInFlight = false;'
         + 'let mutationNeedsReview = false; let reviewIncidentId = null;'
+        + 'let pendingOperation = null; let pendingStorageError = null;'
+        + 'function clearPendingOperation(){pendingOperation=null;mutationNeedsReview=false;reviewIncidentId=null;return true;}'
         + functions + '\nreturn {runMutation, setSelected: id => {currentIncidentId=id;},'
         + 'state: () => ({mutationNeedsReview, reviewIncidentId, mutationInFlight})};'
     );
