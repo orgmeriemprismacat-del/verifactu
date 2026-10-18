@@ -2,6 +2,8 @@
 
 **Repositori:** `orgmeriemprismacat-del/verifactu`. **Tall verificat de lectura:** `main@c2082d981f7520846b4a1c17286139a3be7a3457`; arbre de commit `ca591143fb66d48ca957dbbed1aaad6c50796d75`. **Tipus d'evidència:** existència del fitxer + lectura selectiva de contingut + estats de PR. No s'ha fet clon complet ni execució de proves o validació de versions desplegades. Les traces històriques sota `documentacio-pendent-validacio/` són antecedents.
 
+> **Revalidació incremental 18/10/2026 · `main@72f26c10384dd79ba25aebb4b1a819aaa8b26ae0`:** comprovats de nou els blobs d'entrada WEB, plantilla fraccionada, client PAY, intenció SIF, callback worker, lector d'estat i productor outbox. La plantilla #959, el client HMAC i el lector d'estat no han canviat respecte al tall 17/10. Canvis integrats recents: `web/pagina_confirmar_facturacio_automatic.php` valida el challenge CSRF tipat i camps opcionals d'identificació fiscal sense reflectir arrays malformats; `RedsysCoursePaymentIntentService` exigeix ID canònic i rebutja overflow; `RedsysCallbackWorker` separa l'èxit terminal persistent d'errors de `RELEASE_LOCK`, impedint tornar a classificar com a retry una liquidació PROCESSED. **No canvien els rols ni el recorregut dels UML vigents**, però reforcen els guards d'error. Aquesta revalidació segueix sent **estàtica**: proves runtime/CI/hosting no acreditades; els dos jobs de la PR #1123 del 17/10 apareixen com a `failure`, amb `steps=[]` i logs no disponibles, així que no s'atribueixen a cap test concret ni es declaren PASS.
+
 ## 1. Checklist de documents necessaris
 
 | Peça | On s'ha consolidat | Dictamen al tall |
