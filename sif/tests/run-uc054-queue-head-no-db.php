@@ -8,6 +8,7 @@ use Prisma\Sif\Repository\FiscalQueueMetricsRepository;
 final class Uc054QueueHeadPdo extends \PDO
 {
     public array $sql = [];
+    public ?array $staleParams = null;
 
     public function __construct(private ?array $headRow, private bool $held = false)
     {
@@ -46,7 +47,12 @@ final class Uc054QueueHeadPdo extends \PDO
         if (!str_contains($query, "WHERE STATUS = 'PROCESSING'")) {
             throw new \RuntimeException('Unexpected prepared SQL in UC054 queue head fixture.');
         }
-        return new Uc054QueueHeadStatement(null, $this->headRow === null ? 0 : 1);
+        return new Uc054QueueHeadStatement(
+            null,
+            $this->headRow === null ? 0 : 1,
+            null,
+            $this
+        );
     }
 }
 
@@ -55,12 +61,16 @@ final class Uc054QueueHeadStatement extends \PDOStatement
     public function __construct(
         private ?array $all = null,
         private mixed $column = null,
-        private ?array $row = null
+        private ?array $row = null,
+        private ?Uc054QueueHeadPdo $staleOwner = null
     ) {
     }
 
     public function execute(?array $params = null): bool
     {
+        if ($this->staleOwner !== null) {
+            $this->staleOwner->staleParams = $params;
+        }
         return true;
     }
 
@@ -135,13 +145,24 @@ foreach ($cases as $case) {
         ) {
             throw new \RuntimeException('Existing queue metrics changed.');
         }
+        if ($db->staleParams !== [900]) {
+            throw new \RuntimeException('Stale interval must use numeric MySQL-bound seconds.');
+        }
         $joined = implode("\n", $db->sql);
-        foreach (["WHERE STATUS <> 'SENT'", 'ORDER BY ID LIMIT 1', 'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1'] as $predicate) {
+        foreach ([
+            "WHERE STATUS <> 'SENT'",
+            'ORDER BY ID LIMIT 1',
+            'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1',
+            'LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND)',
+        ] as $predicate) {
             if (!str_contains($joined, $predicate)) {
                 throw new \RuntimeException('Head selection no longer matches the serial fiscal worker.');
             }
         }
         foreach ($db->sql as $sql) {
+            if (str_contains($sql, "LOCKED_AT < ?")) {
+                throw new \RuntimeException('Stale query uses PHP host clock instead of MySQL NOW().');
+            }
             if (preg_match('/^\s*(?:UPDATE|DELETE|INSERT|ALTER|DROP)\b/i', $sql)) {
                 throw new \RuntimeException('Metrics query attempted a mutation.');
             }
