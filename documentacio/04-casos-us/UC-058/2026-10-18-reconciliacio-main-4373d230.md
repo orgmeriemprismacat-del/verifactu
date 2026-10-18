@@ -6,7 +6,7 @@
 
 El compare entre `main@2d5d1005` (base antiga de #969) i la nova base dona **92 commits de main** i només **un solapament de path** en els 18 fitxers propis de #969: `00-control/01-governanca/registre-decisions.md`. Cap dels PHP, tests, README de scripts, dossiers UC-058 o evidències V8 propis no ha estat modificat per aquests 92 commits.
 
-La reconstrucció importa selectivament 17 fitxers propis de #969 conservant-ne el contingut exacte (PHP, proves, dossiers i evidències), amb dues adaptacions documentals: la fitxa `documentacio/04-casos-us/UC-058/README.md` guanya una nota de vigència sense suprimir antecedents i el registre transversal de decisions es reconcilia sobre el registre **actual** de main en comptes de copiar l'antic.
+La reconstrucció importa selectivament els 18 fitxers propis de #969: 16 es preserven amb contingut exacte (PHP, proves, dossiers i evidències), i 2 reben adaptacions documentals: la fitxa `documentacio/04-casos-us/UC-058/README.md` guanya una nota de vigència sense suprimir antecedents i el registre transversal de decisions es reconcilia sobre el registre **actual** de main en comptes de copiar l'antic.
 
 **Decisions recuperades:** `DEC-UC058-BATCH-PRECLAIM-2026-10-16-01` i `DEC-UC058-HISTORICAL-RECEIPT-2026-10-16-02`, aprovades el 16/10, amb les alternatives, límits i `SUPERADA PER` originals. El registre de base SHA blob `15eaa05ba2370419836795209e28c7f3ba966011` reté també les decisions incorporades per altres fronts, entre elles `DEC-UC078-FORMATS-2026-10-16-01` i `DEC-UC128-MINIM-2026-10-16-01`. El registre modificat continua **en candidata**, mai autoritat de main abans d'integració expressament autoritzada.
 
