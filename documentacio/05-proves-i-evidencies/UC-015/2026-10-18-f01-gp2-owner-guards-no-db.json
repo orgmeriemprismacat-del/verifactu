@@ -161,7 +161,7 @@
     "result": "PASS",
     "runtime": "PHP 8.4.24 local, programmatically copied byte-exact source files from integrator PR #1099",
     "runner_environment": "Isolated /mnt/data/uc015_local_verified/web, no DB/SMTP/Redsys/AEAT, no real fiscal state or external network",
-    "source_integrity": "6/6 PHP file hashes verified via git hash-object against GitHub blob SHA; 6/6 php -l PASS",
+    "source_integrity": "7/7 PHP file hashes verified via git hash-object against GitHub blob SHA; 7/7 php -l PASS (re-executed locally)",
     "totals": {
       "assertions_or_cases": 12088,
       "passed": 12088,
