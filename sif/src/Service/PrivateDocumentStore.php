@@ -32,6 +32,9 @@ final class PrivateDocumentStore
             ? $storedPath
             : $this->root . DIRECTORY_SEPARATOR . ltrim($storedPath, '/\\');
 
+        // Fail closed on private-root aliases, including symbolic-link
+        // ancestors that resolve to another file within this same root.
+        $this->assertNoSymlinkedPath($candidate);
         $resolved = realpath($candidate);
         if ($resolved === false || !is_file($resolved) || !is_readable($resolved)) {
             throw SifException::unavailable('Document bytes are unavailable');
@@ -56,7 +59,28 @@ final class PrivateDocumentStore
             throw SifException::conflict('Document integrity check failed');
         }
 
+        // Recheck the original lexical path; never report success if it
+        // changed to a symlink during I/O, even with identical bytes.
+        $this->assertNoSymlinkedPath($candidate);
+        if (realpath($candidate) !== $resolved) {
+            throw SifException::conflict('Document path changed during verification');
+        }
+
         return $bytes;
+    }
+
+    private function assertNoSymlinkedPath(string $candidate): void
+    {
+        // realpath() hides an alias to another location inside custody.
+        // Walk lexical path components before and after reading the file.
+        for ($cursor = $candidate; ; $cursor = dirname($cursor)) {
+            if (is_link($cursor)) {
+                throw SifException::forbidden('Document path contains a symbolic link');
+            }
+            if (dirname($cursor) === $cursor) {
+                break;
+            }
+        }
     }
 
     private function isAbsolutePath(string $path): bool
