@@ -304,3 +304,19 @@ El valor `$staleLockSeconds` queda lligat com a dada numèrica; no s'introdueixe
 **UC-077/UC-009:** `sif/src/Service/FiscalQueueProcessor.php::recoverStaleLocks()` continua derivant `$lockedBefore` amb el rellotge PHP i consultant `LOCKED_AT < ?`. És una ruta de **recuperació amb efectes**, no un simple diagnòstic; no s'ha alterat des d'UC-054, perquè cal preservar els intents `STARTED/UNCERTAIN`, la transacció i el pas a `REVIEW`. [Defecte i prova comunicats a #922](https://github.com/orgmeriemprismacat-del/verifactu/pull/922#issuecomment-6252773379) i [delta de font comunicat a #1147](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147#issuecomment-6244035702). No fer un segon worker o un segon flux de recovery.
 
 **Continua NO-GO:** validació MySQL 8 del predicat/bind amb dues sessions, runner de vuit contractes PHP, REST/HMAC/rols, AEAT TEST, integració coordinada a main i posterior verificació PRE. La decisió `PROP-UC054-QUEUE-HEAD-2026-10-18-01` segueix PENDENT DE RATIFICACIÓ. Cap merge, DDL, FTP, flags, certificats o desplegament.
+
+
+### Regressió negativa sobre la versió anterior — 18/10/2026
+
+Per no donar per reproduït un defecte només amb una revisió de font, s'ha executat **el mateix runner PHP PDO** `run-uc054-queue-head-no-db.php@0f3bb8d4c923fbe43794bcf120f63da04e34aa7b` sobre dos blobs exactes del repositori:
+
+| Repositori de mètriques | Prova offline executada | Interpretació |
+| --- | --- | --- |
+| **Abans:** `dc238160b92ff5ad92592bac650c758e9d8f6cc7` | **6/6 FAIL esperats** | Passa un timestamp de PHP, no `[900]`, i no usa el rellotge SQL |
+| **Després:** `b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66` | **6/6 PASS**, exit 0 | SQL `DATE_SUB(NOW(), INTERVAL ? SECOND)`, bind `[900]`, sense DML |
+
+Els dos blobs s'han contrastat amb `git hash-object`; s'ha restaurat la versió corregida i se n'han reexecutat els sis casos correctament. **No confondre els sis FAIL del control negatiu amb una fallada del nou codi.** [Evidència versionada](../../05-proves-i-evidencies/UC-054/2026-10-18-stale-lock-mysql-clock-offline.json).
+
+La regressió de MySQL amb fus horari PHP diferent s'ha fet robusta davant retards de CI: `LOCKED_AT` s'inicialitza amb 3.600 s d'antiguitat (stale) i 60 s (fresh), llindar 900 s; test `FiscalQueueMetricsRepositoryTest::testStaleLocksUseDatabaseClockAcrossPhpTimezone` blob `f87ffe80d8958e0796dd054d4050e93241f46b11`. **CODIFICADA, NO EXECUTADA** amb MySQL. El contracte estàtic CLI/API també exigeix ara SQL amb rellotge DB i prohibeix el cutoff PHP (blob `a9e2d706f45a76c78fa6c50e92ba43fcbedb5fb0`), però el seu runner de vuit mètodes continua NO EXECUTAT sobre el HEAD final.
+
+**Requisit d'entorn:** verificar també que les connexions MySQL que escriuen i consulten `LOCKED_AT` utilitzen una zona horària coherent. La discrepància de la recuperació real del worker és responsabilitat UC-077 i no s'ha duplicat dins aquest lot.
