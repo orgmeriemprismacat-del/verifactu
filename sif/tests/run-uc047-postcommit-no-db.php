@@ -26,6 +26,7 @@ final class SummaryDb extends PDO {
     public ?Closure $afterCommit = null;
     public ?int $dropStructuredId = null;
     public ?int $dropUpdateId = null;
+    public ?int $failSummaryUpdateId = null;
     public ?int $failReadId = null;
     public bool $failCommit = false;
     public array $engines = ['inscripcions'=>'InnoDB', 'regal'=>'InnoDB', 'sif_legacy_summary_state'=>'InnoDB', 'sif_legacy_summary_history'=>'InnoDB'];
@@ -115,6 +116,7 @@ final class SummaryStatement extends PDOStatement {
         }
         if (str_starts_with($this->sql,'UPDATE inscripcions')) {
             $id=(int)$params[3];
+            if ($this->db->failSummaryUpdateId === $id) return false;
             if ($this->db->dropUpdateId === $id || !isset($this->db->inscriptions[$id])) return true;
             $row = $this->db->inscriptions[$id];
             // Mirror the canonical INT column: SQL NULL/0 (including an empty
@@ -131,6 +133,7 @@ final class SummaryStatement extends PDOStatement {
         }
         if (str_starts_with($this->sql,'UPDATE regal')) {
             $id=(int)$params[2];
+            if ($this->db->failSummaryUpdateId === $id) return false;
             if (!isset($this->db->gifts[$id])) return true;
             $row=$this->db->gifts[$id];
             if (!str_contains((string)$row['OBSERVACIONS'],(string)$params[0])) {
@@ -210,6 +213,21 @@ $lost=new SummaryDb([11=>insc(),12=>insc()]);
 $lost->dropUpdateId=12;
 conflict(fn()=>$proj->sync($lost,$rel,$uuid,'A2026/7','PAID'),'silent SQL no-op detected');
 check($lost->inscriptions[11]['OBSERVACIONS']==='Earlier note','Rollback after no-op');
+$silentWrite = new SummaryDb([11=>insc(),12=>insc()]);
+$silentWrite->failSummaryUpdateId = 12;
+conflict(fn()=>$proj->sync($silentWrite,$rel,$uuid,'A2026/7','PAID'),
+    'silent PDO UPDATE=false on second source is RETRY, never VERIFIED',503);
+check($silentWrite->inscriptions[11]['OBSERVACIONS']==='Earlier note'
+    && $silentWrite->inscriptions[12]['OBSERVACIONS']==='Earlier note',
+    'silent PDO enrollment failure rolls back earlier legacy updates');
+$silentGiftWrite = new SummaryDb([], [77=>['OBSERVACIONS'=>'Gift']]);
+$silentGiftWrite->failSummaryUpdateId = 77;
+conflict(fn()=>$proj->sync($silentGiftWrite,
+    [['source_type'=>'REGAL','source_id'=>77]],$uuid,'A2026/7','PAID'),
+    'silent PDO gift UPDATE=false never becomes VERIFIED',503);
+check($silentGiftWrite->gifts[77]['OBSERVACIONS']==='Gift',
+    'failed REGAL write leaves original notes intact');
+echo "[PASS] silent PDO UPDATE=false is fail-closed for enrollment and gift\n";
 $gift=new SummaryDb([], [77=>['OBSERVACIONS'=>'Gift']]);
 $proj->sync($gift,[['source_type'=>'REGAL','source_id'=>77]],$uuid,'A2026/7','PAID');
 $proj->sync($gift,[['source_type'=>'REGAL','source_id'=>77]],$uuid,'A2026/7','PAID');
