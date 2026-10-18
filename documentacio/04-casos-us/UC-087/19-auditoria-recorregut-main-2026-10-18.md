@@ -84,6 +84,12 @@ La presència de `sif/src/Service/AeatFiscalMapper.php@1c769ff907145ff848d4c6047
 
 **Verificació real d'aquest canvi:** 9/9 comprovacions **ESTÀTIQUES** PASS per al primer guard i 10/10 PASS de l'extensió IDOtro (presència/ordre de barreres, F2 intacta, no canvi de flag, casos 422 preparats, SHA contrastats). **PHP lint, runners, MySQL, HTTP i hosting: NO EXECUTAT**, no és un PASS funcional. Les 25 comprovacions inicials (20 PASS/5 FAIL PACK) continuen diferenciades a l'evidència JSON. **Estat: CODIFICAT EN PR, pendent d'integració/proves; main no s'ha modificat.**
 
+### Precisió transaccional: abans dels INSERT fiscals, no abans de qualsevol PDO
+
+**Abast exacte del guard candidat:** `FiscalSnapshotFactory::freeze()` crida `assertCompleteRecipientBeforeRegistration()` abans de generar la còpia fiscal, i `RegistrationSnapshot::invoice()` la reexecuta **abans de la seva pròpia crida** a `previous(PDO)`. A `InvoiceRepository::createInvoiceGraph()`, això és també **abans** de `insertInvoice`, `insertLines`, `insertFiscalRecord`, l'actualització de `fiscal_chain_state` i `insertFiscalQueue`.
+
+**No equival a «zero PDO anterior»:** `InvoiceService::createOrReuseInvoice()` ja s'executa dins `TransactionRunner` i pot haver realitzat `findByIdempotencyKey`, locks, `FiscalSequenceRepository::next` i `InvoiceRepository::lockChainState` **abans** d'invocar el freeze. En cas de rebuig, la hipòtesi operativa és que el rollback desfà les reserves fetes en la transacció; **la seva atomicitat física s'ha de comprovar a MySQL 8** a la fase d'entorn autoritzada. No atribuir PASS de rollback ni afirmar que la nova barrera rebutja l'entrada abans de qualsevol SQL. La prova amb `Uc087NoDatabase` només demostra l'ordre esperat de `RegistrationSnapshot::invoice` quan s'executi, no tota la transacció.
+
 ## Proves, evidències i criteri d'estat
 
 - **Revisió estàtica executada en aquest tall:** **25 comprovacions**, **20 PASS / 5 FAIL ESTÀTICS** (5 contractes PACK: 3 de pantalla/POST i 2 de sessió a main). Paritat exacta de tres classes SIF/WEB, quatre fonts a manifest i inventari, disjunció de destins, guard IDOtro, F2, mapper/registre freeze pre-PDO, PDF immutable i senyals de recuperació WEB. Resultat estructurat a [l'evidència JSON](../../05-proves-i-evidencies/UC-087/2026-10-18-reauditoria-main-independent.json). No són assertions PHP.
