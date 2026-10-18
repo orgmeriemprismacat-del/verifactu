@@ -36,9 +36,15 @@ function packBillingEscape(mixed $value): string
 }
 $billingError = null;
 try {
-    $token = (string) ($_POST['pack_checkout_token'] ?? '');
+    // Reject PHP array-valued form keys before casts, HMAC, DB or session.
+    $token = $_POST['pack_checkout_token'] ?? null;
+    $idpag = $_POST['idPag'] ?? null;
+    $phase = $_POST['confirmar_facturacio_pack'] ?? null;
+    if (!is_string($token) || !is_string($idpag)
+        || ($phase !== null && $phase !== '1')) {
+        throw new RuntimeException('PACK_BILLING_POST_MALFORMED');
+    }
     $identity = PackCheckoutToken::verify($token);
-    $idpag = (string) ($_POST['idPag'] ?? '');
     if ($idpag !== (string) $identity['idpag']) {
         throw new RuntimeException('PACK_BILLING_IDPAG_MISMATCH');
     }
@@ -63,7 +69,7 @@ try {
     }
     $amount = $verifiedScope['amount'];
     $sourceDni = (string) $posted['dni'];
-    $confirmed = ($_POST['confirmar_facturacio_pack'] ?? '') === '1';
+    $confirmed = $phase === '1';
     if ($confirmed) {
         // Typed opaque challenge: arrays never become "Array" on recovery.
         $billingCsrf = $_POST['billing_csrf'] ?? null;
@@ -120,7 +126,9 @@ try {
     }
 } catch (Throwable $error) {
     $billingError = CourseBillingConfirmation::validationMessage($error);
-    if (($confirmed ?? false) && $billingError !== null && isset($input)) {
+    if (($confirmed ?? false) && $billingError !== null && isset($input)
+        && is_string($_POST['payer_name'] ?? null)
+        && is_string($_POST['payer_document'] ?? null)) {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;
