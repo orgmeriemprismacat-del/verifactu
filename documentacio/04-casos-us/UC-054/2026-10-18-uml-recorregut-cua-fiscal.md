@@ -258,3 +258,25 @@ flowchart TD
 El diagrama simplifica la **presentació** d'alertes: a codi, els bloquejos múltiples es poden retornar junts, inclòs `AEAT_FLOW_CONTROL_HOLD` quan també hi ha `REVIEW` o `DEAD_LETTER`. Tots els SELECT són de diagnòstic i poden observar instants diferents. Cap resposta d'aquest circuit crea un nou `aeat_submission_attempt`, modifica `fiscal_queue` o fa una consulta remota AEAT. La vista intranet roman 503 fins a qualificació al front #995 i el JS propietari de visualització és #975.
 
 **Regressions:** PHP exact-blob `13/13 PASS` a la política; runners totals de cua, PDO i source contract codificats però no reexecutats sobre el darrer HEAD; MySQL/HTTP/AEAT no verificats.
+
+
+## 9. Addenda: comptar locks obsolets sense desajust horari
+
+**Correcció només en #924:** `FiscalQueueMetricsRepository::snapshot()` llegeix `LOCKED_AT` amb el rellotge SQL `DATE_SUB(NOW(), INTERVAL ? SECOND)`. `LOCKED_AT` és enregistrat amb `NOW()` de la mateixa sessió MySQL en el claim; no es calcula el cutoff amb `DateTimeImmutable('now')` del servidor PHP.
+
+```mermaid
+sequenceDiagram
+    participant C as CLI / API HMAC READ
+    participant M as FiscalQueueMetricsRepository
+    participant DB as MySQL SIF
+    C->>M: snapshot(PDO, staleLockSeconds=900)
+    M->>DB: SELECT ... LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND)
+    Note over DB: bind = [900]; mateix rellotge SQL que escriu LOCKED_AT
+    DB-->>M: stale_locks
+    M-->>C: mètriques i capçal read-only
+    Note over C: diagnòstic, NO recuperar locks ni enviar SOAP
+```
+
+**Pendent de l'altre front:** `FiscalQueueProcessor::recoverStaleLocks()` encara usa el llindar temporal de PHP; pot divergir de les mètriques quan els fusos no són equivalents. Veure [incidència i proposta de prova UC-077](https://github.com/orgmeriemprismacat-del/verifactu/pull/922#issuecomment-6252773379). Preservar `REVIEW`, fencing i ledger, sense canviar-los dins d'UC-054.
+
+**Prova real:** runner PDO read-only PHP 8.4.24 **6/6 PASS**, blobs Git exactes. **NO EXECUTAT:** test MySQL de boundary 901/899 segons, concurrència, recuperació i AEAT. [Evidència](../../05-proves-i-evidencies/UC-054/2026-10-18-stale-lock-mysql-clock-offline.json).
