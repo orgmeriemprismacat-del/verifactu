@@ -21,6 +21,10 @@ final class Uc112StageReplayPdo extends PDO
     public int $reads = 0;
     public int $writes = 0;
     public bool $transactionOpen = true;
+    // Mimic two requests racing for the same idempotency key.
+    public bool $missNextIdempotencyLookup = false;
+    // [SQLSTATE, MySQL errno] to throw on the next commercial insert.
+    public ?array $insertIntegrityError = null;
 
     public function __construct() {}
 
@@ -49,6 +53,15 @@ final class Uc112StageReplayStmt extends PDOStatement
         $this->rows = [];
         $this->affected = 0;
 
+        if (str_starts_with($s, 'INSERT INTO COMMERCIAL_OPERATION (')
+            && $this->db->insertIntegrityError !== null) {
+            [$sqlState, $nativeCode] = $this->db->insertIntegrityError;
+            $this->db->insertIntegrityError = null;
+            $error = new PDOException('Synthetic MySQL integrity error', (int) $sqlState);
+            $error->errorInfo = [$sqlState, $nativeCode, 'Synthetic integrity error'];
+            throw $error;
+        }
+
         if (preg_match('/^INSERT INTO (COMMERCIAL_OPERATION|COMMERCIAL_OPERATION_PARTY|COMMERCIAL_OPERATION_LINE)\s*\((.*?)\)\s*VALUES/si', $this->sql, $match) === 1) {
             $table = strtoupper($match[1]);
             $columns = preg_split('/\s*,\s*/', trim($match[2]));
@@ -71,9 +84,13 @@ final class Uc112StageReplayStmt extends PDOStatement
         }
 
         if (str_starts_with($s, 'SELECT * FROM COMMERCIAL_OPERATION WHERE IDEMPOTENCY_KEY = ?')) {
-            foreach ($this->db->operations as $row) {
-                if ($row['IDEMPOTENCY_KEY'] === $params[0]) {
-                    $this->rows = [$row];
+            if ($this->db->missNextIdempotencyLookup) {
+                $this->db->missNextIdempotencyLookup = false;
+            } else {
+                foreach ($this->db->operations as $row) {
+                    if ($row['IDEMPOTENCY_KEY'] === $params[0]) {
+                        $this->rows = [$row];
+                    }
                 }
             }
         } elseif (str_starts_with($s, 'SELECT * FROM COMMERCIAL_OPERATION WHERE UUID_OPERATION = ?')) {
@@ -199,6 +216,62 @@ try {
         $legacyCommaReplay['uuid_operation'] === $first['uuid_operation']
         && !$legacyCommaReplay['operation_created']
         && $db->writes === 3);
+
+    // A duplicate-key race is the ONLY retriable SQLSTATE 23000 failure.
+    // A rejected foreign-key or CHECK constraint must not be interpreted as
+    // proof that an existing commercial operation may be reused.
+    $forceInsertError = static function (string $state, ?int $errno) use ($db): void {
+        $db->missNextIdempotencyLookup = true;
+        $db->insertIntegrityError = [$state, $errno];
+    };
+    $beforeIntegrityWrites = $db->writes;
+    $beforeIntegrityReads = $db->reads;
+    $forceInsertError('23000', 1452); // Foreign key, not duplicate key.
+    $caughtNative = null;
+    try {
+        $stage('20.00', '0.00', '50.00');
+    } catch (PDOException $error) {
+        $caughtNative = (int) ($error->errorInfo[1] ?? 0);
+    }
+    $check('MySQL FK 1452 propagates instead of replaying commercial state',
+        $caughtNative === 1452 && $db->writes === $beforeIntegrityWrites);
+    $check('nonduplicate integrity error never rereads a prior operation',
+        $db->reads === $beforeIntegrityReads + 1);
+
+    $beforeIntegrityReads = $db->reads;
+    $forceInsertError('23000', null); // SQLSTATE without MySQL native errno.
+    $caughtNative = 'not-thrown';
+    try {
+        $stage('20.00', '0.00', '50.00');
+    } catch (PDOException $error) {
+        $caughtNative = $error->errorInfo[1] ?? null;
+    }
+    $check('ambiguous SQLSTATE 23000 without MySQL 1062 propagates',
+        $caughtNative === null && $db->writes === $beforeIntegrityWrites
+        && $db->reads === $beforeIntegrityReads + 1);
+
+    $beforeIntegrityReads = $db->reads;
+    $forceInsertError('23000', 1062);
+    $recovered = $stage('20.00', '0.00', '50.00');
+    $check('MySQL duplicate 1062 rereads the matching frozen operation',
+        !$recovered['operation_created']
+        && $recovered['uuid_operation'] === $first['uuid_operation']
+        && $recovered['uuid_operation_line'] === $first['uuid_operation_line']
+        && $db->reads >= $beforeIntegrityReads + 4);
+    $check('duplicate-key recovery does not create new commercial rows',
+        $db->writes === $beforeIntegrityWrites && count($db->operations) === 1);
+
+    $forceInsertError('23000', 1062);
+    $caughtNative = null;
+    try {
+        // The duplicate may concern a different unique key. If no saved
+        // operation matches this event, do not silently invent an answer.
+        $stage('30.00', '0.00', '50.00');
+    } catch (PDOException $error) {
+        $caughtNative = (int) ($error->errorInfo[1] ?? 0);
+    }
+    $check('duplicate 1062 without matching idempotency key propagates',
+        $caughtNative === 1062 && $db->writes === $beforeIntegrityWrites);
 
     // Independent consistency of PRICE and TAX snapshots matters on retry.
     // An altered DB row or a partial migration must never become an
