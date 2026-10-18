@@ -564,6 +564,54 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
     }
 
+
+    public function testSameExternalReceiptWithDistinctOperationIdCannotCreateSecondCharge(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $service = $this->service($db);
+        $first = $service->registerByUuid($db, $invoice['uuid_factura'], [
+            'amount' => '40.00', 'movement_date' => '2026-06-12',
+            'id_insc' => 10, 'user' => 'adam',
+            'operation_id' => 'UC023-EVENT-A', 'reference' => 'BANK-ONE-REAL-RECEIPT',
+        ]);
+        $second = $service->registerByUuid($db, $invoice['uuid_factura'], [
+            'amount' => '40.00', 'movement_date' => '2026-06-12',
+            'id_insc' => 10, 'user' => 'adam',
+            'operation_id' => 'UC023-EVENT-B', 'reference' => 'BANK-ONE-REAL-RECEIPT',
+        ]);
+        Assert::same(true, $second['idempotency_reused']);
+        Assert::same($first['uuid_payment'], $second['uuid_payment']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+    }
+
+    public function testSameDirectOperationCannotRewriteExternalReference(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        $input = [
+            'amount' => '40.00', 'movement_date' => '2026-06-12',
+            'id_insc' => 10, 'user' => 'adam',
+            'operation_id' => 'UC023-IMMUTABLE-REF', 'reference' => 'BANK-REFERENCE-ORIGINAL',
+        ];
+        $service = $this->service($db);
+        $first = $service->registerByUuid($db, $invoice['uuid_factura'], $input);
+        $input['reference'] = 'BANK-REFERENCE-CHANGED';
+        Assert::throws(SifException::class, static fn () =>
+            $service->registerByUuid($db, $invoice['uuid_factura'], $input), 409
+        );
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same($first['uuid_payment'],
+            (string) $db->query('SELECT UUID_PAYMENT FROM payment_transaction')->fetchColumn());
+    }
+
     private function service(\PDO $db): ManualInstallmentPaymentService
     {
         return new ManualInstallmentPaymentService(
