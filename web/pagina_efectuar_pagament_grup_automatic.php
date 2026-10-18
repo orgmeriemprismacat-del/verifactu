@@ -164,27 +164,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     'billing_confirmation' => $packBillingConfirmation,
                 ]);
 
-                $canonicalPackOrder = trim((string) ($intent['ds_order'] ?? ''));
-                if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $canonicalPackOrder) !== 1) {
-                    throw new RuntimeException('PACK_INTENT_ORDER_MISMATCH');
-                }
-                // DS_ORDER may be reused canonically by SIF; never trust the
-                // remaining contract of an intent until all fields match.
-                $amountFromSif = trim((string) ($intent['expected_amount'] ?? ''));
-                $packContractValid =
-                    trim((string) ($intent['uuid_intent'] ?? '')) !== ''
-                    && (int) ($intent['idpag'] ?? 0) === (int) $validatedPackCheckout['idpag']
-                    && strtoupper(trim((string) ($intent['source_type'] ?? ''))) === 'PACK'
-                    && (string) ($intent['source_id'] ?? '') === (string) $validatedPackCheckout['source_id']
-                    && preg_match('/^\d{1,10}\.\d{2}$/D', $amountFromSif) === 1
-                    && $amountFromSif === (string) $validatedPackCheckout['payment_amount']
-                    && strtoupper(trim((string) ($intent['currency'] ?? ''))) === 'EUR'
-                    && (string) ($intent['terminal'] ?? '') === $packTerminal
-                    && strtoupper(trim((string) ($intent['status'] ?? ''))) === 'PENDING';
-                if (!$packContractValid) {
-                    throw new RuntimeException('PACK_INTENT_CONTRACT_MISMATCH');
-                }
-
+                // The HMAC-authenticated SIF API response is untrusted JSON
+                // until every typed identity, UUID, amount and Redsys field
+                // matches the frozen WEB/PAY request. No PHP numeric aliases.
+                require_once __DIR__ . '/inc/PackIntentResponseGuard.php';
+                $canonicalPackOrder = PackIntentResponseGuard::canonicalOrder(
+                    $intent,
+                    (int) $validatedPackCheckout['idpag'],
+                    (string) $validatedPackCheckout['source_id'],
+                    (string) $validatedPackCheckout['payment_amount'],
+                    $packTerminal
+                );
                 $packOrder = $canonicalPackOrder;
 
                 $packCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
