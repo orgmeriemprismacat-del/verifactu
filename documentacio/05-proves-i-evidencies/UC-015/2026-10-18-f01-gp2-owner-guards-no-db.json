@@ -1,0 +1,81 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-18",
+  "verification_type": "SOURCE_PARITY_AND_ISOLATED_PHP_GUARD_ONLY",
+  "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "candidate_sha_at_check": "728128fb19b856bfef20ddb5c3534dee80ca176e",
+  "candidate_pr": 1099,
+  "no_merge_no_deploy_no_database_changes": true,
+  "owner_sha_checks": {
+    "result": "PASS",
+    "checked": 7,
+    "exact_match": 7,
+    "paths": [
+      {
+        "path": "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php",
+        "sha": "3de5b27da26237a352190173a1862d5cd2b39e52",
+        "owner_pr": 1164
+      },
+      {
+        "path": "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php",
+        "sha": "d1a64295b39756bf5e456190c90159e378fba051",
+        "owner_pr": 1164
+      },
+      {
+        "path": "sif/src/Service/PackMultiRecipientAtomicResultGuard.php",
+        "sha": "04634d0901e658769e7c990ab0834002e9e9f772",
+        "owner_pr": 1174
+      },
+      {
+        "path": "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php",
+        "sha": "01891b1495556a65e64fe4d2b4653ed067d57900",
+        "owner_pr": 1174
+      },
+      {
+        "path": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+        "sha": "15e032439b16389da7d2e976c63a226134a0ab77",
+        "owner_pr": 1161
+      },
+      {
+        "path": "web/tests/uc015_gp2_cookie_denial_no_db_test.php",
+        "sha": "1fdbfe039501b98fa722e7555b475cbda4164b6f",
+        "owner_pr": 1161
+      },
+      {
+        "path": ".github/workflows/uc015-gp2-reader-no-db.yml",
+        "sha": "64c1702e9451f9da11c3bd445a9b70fdfd00e688",
+        "owner_pr": 1161
+      }
+    ]
+  },
+  "local_isolated_php": {
+    "result": "PASS",
+    "php_version": "8.4.24",
+    "cases": 8,
+    "passed": 8,
+    "failed": 0,
+    "command": "php -l /tmp/uc015_key_cardinality_smoke.php && php /tmp/uc015_key_cardinality_smoke.php",
+    "scope": "Isolated reimplementation of the exact two-fetch guard expression with a synthetic statement. Tests one key, missing, null, empty, whitespace, duplicate and second-fetch error. Does not execute repository endpoint, cryptographic helpers, versioned regression or DB."
+  },
+  "github_actions": {
+    "run": 39168645231,
+    "job": "grouped-pay-reader",
+    "conclusion": "failure",
+    "runner_id": 0,
+    "steps": 0,
+    "classification": "NO_EXECUTAT_INFRA_CI",
+    "never_claim_php_test_fail": true
+  },
+  "not_executed": [
+    "php web/tests/uc015_gp2_cookie_denial_no_db_test.php (full repository checkout)",
+    "php sif/tests/run-pack-multi-recipient-no-db.php",
+    "node sif/tests/uc016_shared_consolidation_contract.test.cjs",
+    "MySQL8 SIF WEB dual connection",
+    "Redsys signed callback and worker",
+    "SMTP notification outbox",
+    "PDF/QR and AEAT",
+    "DEV/PRE/PROD E2E"
+  ],
+  "runtime_multi_recipient_status": "NO_GO_UNIMPLEMENTED_N_F1_ONE_CHARGE",
+  "note": "Existing runtime SharedSingleRecipientWorkerBoundary rejects multi-recipient fiscal snapshots; pure UC088 guards are not an executable substitute."
+}
