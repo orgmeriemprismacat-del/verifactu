@@ -109,11 +109,13 @@ final class TrustedContextFake implements Uc111JasomStageTrustedContextSource {
     public int $calls=0;
     public bool $unavailable=false;
     public bool $changeSecond=false;
+    public bool $changeThird=false;
     public function resolve(mysqli $db,int $enrollmentId,int $idpag,string $eventFingerprint):array {
         ++$this->calls;
         if($this->unavailable)throw new RuntimeException('no authority');
         $ctx=trusted($enrollmentId,$idpag,$eventFingerprint);
         if($this->changeSecond&&$this->calls===2)$ctx['person']['party_key']='person:verified-but-different';
+        if($this->changeThird&&$this->calls===3)$ctx['person']['party_key']='person:verified-but-different';
         return $ctx;
     }
 }
@@ -121,11 +123,16 @@ final class StageClientFake {
     public int $calls=0;
     public bool $timeout=false;
     public bool $untrusted=false;
+    public bool $changeSourceAfterPay=false;
+    public ?mysqli $dbForMutation=null;
     public function stageCommitted(int $id,string $person,array $price):array {
         ++$this->calls;
         if($this->timeout)throw new RuntimeException('HTTP outcome unknown');
         if($this->untrusted)return ['status'=>'FAILED'];
         if($id!==77||$person!=='person:verified-172')throw new RuntimeException('unexpected caller');
+        if($this->changeSourceAfterPay && $this->dbForMutation!==null) {
+            $this->dbForMutation->noviceApproved=true;
+        }
         return [
             'uuid_operation'=>'a981d09c-f820-4f54-93aa-e33a17ab2013',
             'uuid_validation'=>'a981d09c-f820-4f54-93aa-e33a17ab2014',
@@ -142,9 +149,9 @@ $sut=new Uc111JasomStageDispatchCoordinator($source,$client);
 $result=$sut->dispatch($db,77);
 yes($result===['ok'=>true,'stage_status'=>'ACKNOWLEDGED'],'happy ACK');
 yes($db->state==='ACKNOWLEDGED'&&$db->token===null,'DB terminal');
-yes($source->calls===2&&$client->calls===1,'exact calls');
-yes(count($db->sql)===6,'four source reads two CAS updates');
-yes(count(array_filter($db->sql,static fn($s)=>str_contains($s,'SELECT o.SOURCE_KIND')))===4,'source reads');
+yes($source->calls===3&&$client->calls===1,'three authority reads, one PAY call');
+yes(count($db->sql)===7,'five source reads two CAS updates');
+yes(count(array_filter($db->sql,static fn($s)=>str_contains($s,'SELECT o.SOURCE_KIND')))===5,'source reads');
 yes(array_reduce($db->statements,static fn($a,$st)=>$a&&$st->closed,true),'all statements closed');
 resetRun();$db=new mysqli();$source=new TrustedContextFake();$source->unavailable=true;$client=new StageClientFake();$sut=new Uc111JasomStageDispatchCoordinator($source,$client);
 denied(static fn()=>$sut->dispatch($db,77),'not verified');
@@ -158,6 +165,13 @@ yes($db->state==='PENDING'&&$client->calls===0,'secretary state not silently res
 resetRun();$db=new mysqli();$source=new TrustedContextFake();$source->changeSecond=true;$client=new StageClientFake();$sut=new Uc111JasomStageDispatchCoordinator($source,$client);
 denied(static fn()=>$sut->dispatch($db,77),'identity revoked between checks');
 yes($db->state==='REVIEW_REQUIRED'&&$client->calls===0,'identity drift review');
+// Post-PAY drift must not produce ACK even when PAY responded success.
+resetRun();$db=new mysqli();$source=new TrustedContextFake();$source->changeThird=true;$client=new StageClientFake();$sut=new Uc111JasomStageDispatchCoordinator($source,$client);
+denied(static fn()=>$sut->dispatch($db,77),'identity revoked after PAY response');
+yes($db->state==='REVIEW_REQUIRED'&&$client->calls===1&&$source->calls===3,'post-PAY identity change is review, never ACK');
+resetRun();$db=new mysqli();$source=new TrustedContextFake();$client=new StageClientFake();$client->dbForMutation=$db;$client->changeSourceAfterPay=true;$sut=new Uc111JasomStageDispatchCoordinator($source,$client);
+denied(static fn()=>$sut->dispatch($db,77),'WEB novice state changed during PAY');
+yes($db->state==='REVIEW_REQUIRED'&&$client->calls===1,'post-PAY WEB drift requires review without resend');
 resetRun();$db=new mysqli();$db->changedAfterClaim=true;$source=new TrustedContextFake();$client=new StageClientFake();$sut=new Uc111JasomStageDispatchCoordinator($source,$client);
 denied(static fn()=>$sut->dispatch($db,77),'source changed after claim');
 yes($db->state==='REVIEW_REQUIRED'&&$client->calls===0,'source drift review no send');
