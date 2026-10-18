@@ -35,6 +35,7 @@ final class LegacyGroupInvoicePayloadBuilder
 
         $idpag = $this->idpag($snapshot, $firstInscription);
         $lines = [];
+        $seenInscriptionIds = [];
         $relations = [[
             'source_type' => 'GRUP',
             'source_id' => $idpag,
@@ -51,6 +52,16 @@ final class LegacyGroupInvoicePayloadBuilder
             );
             if ($inscriptionId <= 0) {
                 throw SifException::validation('Invalid inscription.ID');
+            }
+            if (isset($seenInscriptionIds[$inscriptionId])) {
+                throw SifException::conflict('Group fiscal snapshot contains duplicate inscription IDs');
+            }
+            $seenInscriptionIds[$inscriptionId] = true;
+
+            $itemIdpag = $this->optional($inscription, ['IDPAG', 'idpag']);
+            if ($itemIdpag !== null && $itemIdpag !== ''
+                && $this->positiveId($itemIdpag, 'inscription.IDPAG') !== $idpag) {
+                throw SifException::conflict('Group fiscal snapshot mixes distinct IDPAGs');
             }
 
             $lines[] = $this->line($inscription, $course, $inscriptionId);
@@ -257,8 +268,12 @@ final class LegacyGroupInvoicePayloadBuilder
             throw SifException::validation('Invalid payment snapshot');
         }
 
-        $value = $this->optional($payment, ['idpag', 'IDPAG'])
-            ?? $this->optional($inscription, ['IDPAG', 'idpag']);
+        // An explicitly supplied but invalid payment ID is not permission
+        // to fall back to the first member's IDPAG. The legacy fallback is
+        // only for truly absent payment ID fields.
+        $value = array_key_exists('idpag', $payment) || array_key_exists('IDPAG', $payment)
+            ? $this->optional($payment, ['idpag', 'IDPAG'])
+            : $this->optional($inscription, ['IDPAG', 'idpag']);
 
         if ($value === null || $value === '') {
             throw SifException::validation('Missing group IDPAG');
