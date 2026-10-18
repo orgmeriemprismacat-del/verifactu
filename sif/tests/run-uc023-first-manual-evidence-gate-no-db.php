@@ -36,6 +36,14 @@ final class Uc023EvidenceFakeStatement extends PDOStatement
             if ($this->db->historical) {
                 $this->rows = [$this->db->existingReceipt()];
             }
+        } elseif (str_contains($this->sql, 'FROM factura WHERE IDEMPOTENCY_KEY = ?')) {
+            $fiscalKey = 'SIF|ISSUE|IDPAG:15|RECEIPT:' . hash('sha256', $original);
+            if (!str_contains($this->sql, 'FOR UPDATE') || $params !== [$fiscalKey]) {
+                throw new RuntimeException('Existing fiscal invoice was not checked under locks');
+            }
+            if ($this->db->existingFiscalKey) {
+                $this->rows = [['UUID_FACTURA' => '44444444-4444-4444-8444-444444444444']];
+            }
         } else {
             throw new RuntimeException('Unexpected SIF SQL in evidence gate');
         }
@@ -45,6 +53,10 @@ final class Uc023EvidenceFakeStatement extends PDOStatement
     {
         return $this->rows;
     }
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        return $this->rows[0] ?? false;
+    }
 }
 
 final class Uc023EvidenceFakePdo extends PDO
@@ -53,7 +65,8 @@ final class Uc023EvidenceFakePdo extends PDO
     public function __construct(
         public bool $active = true,
         public bool $claimed = false,
-        public bool $historical = false
+        public bool $historical = false,
+        public bool $existingFiscalKey = false
     ) {}
     public function inTransaction(): bool { return $this->active; }
     public function prepare(string $query, array $options = []): PDOStatement|false
@@ -120,7 +133,8 @@ function uc023EvidenceRun(
     bool $active = true,
     ?array $stored = null,
     bool $claimed = false,
-    bool $historical = false
+    bool $historical = false,
+    bool $existingFiscalKey = false
 ): array
 {
     [$scope,$receipt,$coverage,$invoice,$evidence] = $f;
@@ -131,7 +145,7 @@ function uc023EvidenceRun(
         return $stored ?? $evidence;
     };
     return (new ManualFirstFractionTrustedReceiptGate($reader))->prepare(
-        new Uc023EvidenceFakePdo($active,$claimed,$historical),$scope,$receipt,$coverage,$invoice
+        new Uc023EvidenceFakePdo($active,$claimed,$historical,$existingFiscalKey),$scope,$receipt,$coverage,$invoice
     );
 }
 
@@ -207,6 +221,10 @@ uc023Case('historical bank reference blocks another fiscal F1', static function(
     return uc023Reject(static fn() =>
         uc023EvidenceRun(uc023FirstFixture(), true, null, false, true));
 });
+uc023Case('existing fiscal invoice idempotency blocks a second F1', static function(): bool {
+    return uc023Reject(static fn() =>
+        uc023EvidenceRun(uc023FirstFixture(), true, null, false, false, true));
+});
 uc023Case('null and blank DS_ORDER do not masquerade as bank evidence', static function (): bool {
     $f=uc023FirstFixture();
     $f[1]['ds_order']=null;
@@ -230,4 +248,4 @@ uc023Case('fiscal amount mismatch denied by existing preflight', static function
     return uc023Reject(static fn()=>uc023EvidenceRun($f));
 });
 echo "UC023 first manual trusted receipt: {$passed} passed / {$failed} failed\n";
-exit($failed===0 && $passed===26 ? 0 : 1);
+exit($failed===0 && $passed===27 ? 0 : 1);
