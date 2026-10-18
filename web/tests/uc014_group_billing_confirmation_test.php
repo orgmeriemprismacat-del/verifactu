@@ -21,6 +21,17 @@ function gcReject(callable $test): void
     try { $test(); } catch (RuntimeException) { return; }
     throw new RuntimeException('Unsafe GRUP confirmation was accepted');
 }
+function gcRejectCode(callable $test, string $expected): void
+{
+    try {
+        $test();
+    } catch (RuntimeException $error) {
+        gcAssert($error->getMessage() === $expected,
+            'GRUP expected ' . $expected . ', got ' . $error->getMessage());
+        return;
+    }
+    throw new RuntimeException('GRUP accepted a forbidden billing correction');
+}
 
 try {
     $token = GroupCheckoutToken::issue(940);
@@ -71,6 +82,23 @@ try {
     gcAssert($confirmed['billing']['nif'] === 'B12345678'
         && $confirmed['payer']['name'] === 'Persona Pagadora'
         && $confirmed['group_scope']['inscription_ids'] === [701, 702], 'fiscal/payer/scope kept separate');
+    $badFiscal = $billing;
+    $badFiscal['province'] = '';
+    gcRejectCode(fn () => GroupBillingConfirmation::confirm(
+        $scope, $token, 'forged', $badFiscal), 'GROUP_BILLING_CONFIRMATION_STALE');
+    gcAssert(GroupBillingConfirmation::requireConfirmed(
+        $scope, $token, $result['nonce'])['billing'] === $billing,
+        'Forged CSRF cannot revoke valid group fiscal consent');
+    gcRejectCode(fn () => GroupBillingConfirmation::confirm(
+        $scope, $token, $csrf, $badFiscal), 'BILLING_FIELD_INVALID_province');
+    gcRejectCode(fn () => GroupBillingConfirmation::requireConfirmed(
+        $scope, $token, $result['nonce']), 'GROUP_BILLING_CONFIRMATION_REQUIRED');
+    $newConsent = GroupBillingConfirmation::confirm($scope, $token, $csrf, $billing);
+    gcAssert(GroupBillingConfirmation::requireConfirmed(
+        $scope, $token, $newConsent['nonce'])['billing'] === $billing,
+        'Group corrected fiscal data receives fresh nonce');
+    gcRejectCode(fn () => GroupBillingConfirmation::requireConfirmed(
+        $scope, $token, $result['nonce']), 'GROUP_BILLING_CONFIRMATION_REQUIRED');
     gcReject(fn () => GroupBillingConfirmation::requireConfirmed(
         array_replace($scope, ['amount' => '79.00', 'group_scope' => array_replace(
             $scope['group_scope'], ['amount' => '79.00']
@@ -103,7 +131,7 @@ try {
     gcAssert($editedConfirmed['billing']['name'] === 'Destinatari Factura'
         && $editedConfirmed['payer']['name'] === 'Escola Pagadora',
         'group fiscal recipient remains different from payer');
-    echo "Group billing contract: {$passed}/18 PASS\n";
+    echo "Group billing contract: {$passed}/24 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($prior === false) putenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
