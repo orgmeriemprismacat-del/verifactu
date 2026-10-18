@@ -716,12 +716,17 @@ final class GroupInvoiceCommercialStager
 
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
-            throw SifException::validation('Invalid ' . $label);
+        // Invoice/source and enrollment IDs are literal positive integers.
+        // Converting an overlarge number, float or leading-zero alias would
+        // silently connect a different enrollment to fiscal coverage.
+        if (is_int($value)) {
+            if ($value > 0) return $value;
+        } elseif (is_string($value)
+            && preg_match('/^[1-9][0-9]*$/D', $value) === 1
+            && (string) (int) $value === $value) {
+            return (int) $value;
         }
-
-        return (int) $raw;
+        throw SifException::validation('Invalid ' . $label);
     }
 
     private function money(mixed $value, string $label): string
