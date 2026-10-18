@@ -61,3 +61,27 @@ El SQL WEB versionat acredita que les notes corresponen a les columnes **`inscri
 [Evidència exacta i límits](../../05-proves-i-evidencies/UC-002/2026-10-18-legacy-note-hold-dedup-offline.log). **NO EXECUTAT:** MySQL 8 real, locks entre processos, grants, runner de 21 casos, navegador, SMTP, emissor primera F1, migracions i cutover. A més, les modificacions de notes que arribin per futurs canals no coordinats amb aquest writer exigeixen revalidar el SHA abans de cap notificació; `HOLD_POLICY` no és permís d'enviament.
 
 **SUPERADA PARCIALMENT PER aquesta continuació:** la possibilitat que *el nou writer* acumulés notificacions d'observacions retingudes obsoletes o duplicades d'una mateixa versió. **NO SUPERADA:** el destinatari/plantilla autoritzats, el consumidor SMTP, l'ACL de consulta alumne #1130 i l'emissor fiscal MANUAL #929. Estat global encara **PARCIAL/NO-GO**.
+
+## Continuació 18/10 — relectura post-UPDATE i inspector HOLD_POLICY
+
+### Correccions del writer existent
+
+La mateixa classe propietària `intranet/Uc002LegacyPaymentNoteRepository.php`, blob `4b860289cba0d77bd0f9357ba6ce36731a39ff9b`, exigeix ara:
+
+- **Replay immutable inclosa la versió inicial**: `expected_notes_sha256` és part d'`INTENT_SHA256`. La mateixa `COMMAND_UUID` no es pot reexecutar amb la mateixa nota però un `expected_notes_sha256` diferent; retorna 409 sense repetir el writer.
+- **Postcondició d'escriptura**: després d'actualitzar només `pag_observacions` i/o `forma_pagament`, el servei rellegeix amb SELECT dins **la mateixa transacció**, calcula el fingerprint real i l'exigeix exactament igual al SHA final esperat abans d'inserir comanda o outbox. Si un trigger, truncament o qualsevol transformació altera les dades, es fa rollback. Un `PDOStatement::execute` que retorni false tampoc acredita desament.
+- **Replay d'integritat**: els `AFTER_SHA256` dels registres idempotents preexistents han de tenir exactament 64 hex minúscules. Valors corruptes bloquegen l'èxit.
+
+El runner PDO fake `intranet/tests/uc002-legacy-note-repository-offline.php` (blob `420b869198885beb1e9e3eb5eb59bb24c42f2356`) passa de 21 a **25 casos definits** amb quatre regressions noves (precondició replay canviada, UPDATE de text alterat, UPDATE no confirmat i hash històric corrupte). **Aquests 25 casos encara NO han estat executats en el checkout complet** en aquest lot. Les dades i la migració de WEB no s'han alterat per aquesta correcció.
+
+### Inspector de consumidor sense capacitat de lliurament
+
+Nou `intranet/Uc002LegacyNoteHeldOutboxInspector.php` (blob `f3d7dae852ff89159be0847ea6bc270c054ab5c3`). És una verificació SELECT-only de l'outbox específic de notes, **no** una extensió del worker de rebuts fiscals. Primer localitza la matrícula, obre una transacció, bloqueja la mateixa inscripció abans de comanda/outbox, verifica ACTION `SAVE_SEND`, els hashes de comanda/outbox i rellegeix les notes WEB vigents. Rebutja identitats corruptes, estat desconegut, text canviat i HOLD duplicat. No fa cap SQL UPDATE/INSERT ni torna text de notes, adreça electrònica o destinatari al consumidor.
+
+Retorna els estats explícits `HOLD_POLICY`, `CANCELLED`, `REVIEW_STALE_NOTES` i `REVIEW_DUPLICATE_HOLD` quan la lectura és íntegra, però **sempre `delivery_allowed=false`, `recipient_approved=false` i `mail_sent=false`**. Un futur consumidor amb una decisió aprovada de destinatari i plantilla encara haurà de tornar a validar la versió, autorització, claims/locks i política abans de qualsevol SMTP. Aquest inspector no és una autorització delegada per activar l'outbox.
+
+**Proves executades sobre fonts byte-idèntiques a GitHub:** `php -l` dels dos nous fitxers PASS, `php intranet/tests/uc002-legacy-note-held-inspector-offline.php` **17/17 PASS** amb PHP CLI 8.4 i fake PDO. Valida terminalitat CANCELLED, una sola HOLD, text obsolet per un altre writer, duplicats, hash i matrícules, absències, claims prohibits, transaction ownership i COMMIT incert. [Evidència exacta](../../05-proves-i-evidencies/UC-002/2026-10-18-held-outbox-inspector-php84.log).
+
+**Límits:** l'inspector encara no és una CLI d'operació ni un worker SMTP: és una peça de servei/contracte executable només en proves o per un consumidor futur. No existeix decisió aprovada del destinatari ni permisos/credencials MySQL8 acreditats. `uc002ObservacionsPagament.php` manté el **503 incondicional** i els GET antics el **410**. La primera F1 manual continua propietat de #929, sense atestació bancària independent aprovada ni emissor fiscal atòmic MANUAL.
+
+**Estat del tram:** codi de coherència IMPLEMENTAT EN BRANCA, inspector PROVAT amb doble PDO, writer de 25 casos PENDENT D'EXECUCIÓ, integració/hosting/Mysql/SMTP **NO-GO**. Cap merge, DDL, desplegament, flags o enviaments.
