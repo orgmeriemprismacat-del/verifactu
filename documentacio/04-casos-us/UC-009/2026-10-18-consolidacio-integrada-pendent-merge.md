@@ -66,6 +66,9 @@ En el cos inactiu del panell, el JS mostra ara els camps redaccionats queue_aler
 
 **Evidència real local nova, acotada:** PHP CLI 8.4.24, AeatQueueOperationalAlerts reproduït amb el darrer blob SHA **e1f290136e8928edf46c903c0681d0cc4cf9fd2a**, idèntic al de l'autor #924. php -l PASS, **27/27 escenaris PHP PASS, 0 FAIL**: 17 de cua/capçal/HOLD i 10 de llindars (absents, explícits i invàlids). És un smoke amb harness aïllat, no la suite sencera ni cap MySQL, HTTP, mTLS, CI o desplegament.
 
+**Verificació real Node 22.16 addicional:** script de gate manifest d'UC-054 reconstruït amb el seu blob Git exactament 0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7. Sintaxi Node PASS, prova pròpia de fixtures **5/5 PASS** i comprovació sobre un **manifest sintètic local** també PASS. Això no substitueix executar el gate sobre el manifest real de 967 fitxers al checkout; la presència de les quatre dependències i la conservació de set entrades post-base s'han contrastat separadament via GitHub amb SHA del manifest. Cap connexió de xarxa, migració ni release real.
+
+
 ## 4. Evidència disponible i pendents separats
 
 **Revisió estàtica nova en aquesta branca:** comprovats els 503 incondicionals, access shared, JS SENT neutre, menu read-only, release gate revocable, readiness queue, visibilitat dels dos bloquejos UC005, test de gate, PROD disabled i els flags comercials DEV preservats: **11/11 contractes de font PASS**. Les comprovacions de text no són execució PHP, HTTP ni MySQL.
