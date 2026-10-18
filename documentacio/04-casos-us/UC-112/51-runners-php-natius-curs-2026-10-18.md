@@ -38,3 +38,13 @@ Els casos cobreixen: identitat exacta `ID/IDPAG` i alias del snapshot; imports s
 **SUPERADA PER aquest dossier** només la frase històrica que els tres runners PHP originals sobre les classes completes «NO EXECUTATS» en qualsevol entorn. Aquesta execució local és verificable i limitada als blobs indicats; no supera cap pendent de proves MySQL/entorn, ni reemplaça els resultats d'altres commits. Conservar `original/` i `codi-drive/` com a fonts de contrast inalterades, i no obrir una implementació competidora de #1096.
 
 **Accions d'aquest lot:** proves locals amb dades sintètiques + documentació i evidència en branca propietària. Sense merge, BD, FTP, banc, migracions, secrets, flags ni desplegament.
+
+## Addenda: runner pare triestat exactament executat
+
+El runner propietari `sif/tests/run-uc112-selective-offline.php@9ba98ba608aed7d7308ac65ac8be3ed4ecfc7e4c` s'ha recuperat també en bytes exactes de GitHub i executat amb PHP 8.4.24:
+
+- `php sif/tests/run-uc112-selective-offline.php --self-test-status`: **6 PASS / 0 FAIL**, exit **0**, sense stderr.
+- `php sif/tests/run-uc112-selective-offline.php` **sobre l'arbre temporal parcial**: **8 subprocessos PASS / 0 FAIL / 26 NO EXECUTAT**, exit **2**. Els 8 corresponen a cinc lints i als tres runners CURS originals d'aquest dossier.
+- El codi `2` significa que falten precondicions/fitxers del checkout i no es confon amb el codi `1` de FAIL funcional. Cap dels 26 controls no executats s'ha comptat com a PASS, i cap FAIL de runtime s'ha inventat.
+
+**Això continua sense ser l'execució del paquet complet de 34 subprocessos**: quan es disposi del checkout íntegre cal reexecutar-lo amb tots els fitxers. Els hashes de stdout i stderr del runner pare consten en l'[evidència JSON](../../05-proves-i-evidencies/UC-112/2026-10-18-runners-originals-php84-sha-exactes.json), que conserva els resultats originals dels tres runners com a proves independents. Les proves de MySQL/Redsys/AEAT/SMTP/DEV/PRE/PROD continuen ajornades i no certificades.
