@@ -5,12 +5,17 @@ on:
       - 'sif/src/Domain/PrismaStudentDiscountPolicy.php'
       - 'sif/src/Repository/LegacyPrismaStudentHistoryRepository.php'
       - 'sif/src/Repository/DiscountValidationRepository.php'
+      - 'sif/src/Repository/CommercialOperationRepository.php'
+      - 'sif/src/Repository/CommercialOperationPartyRepository.php'
+      - 'sif/src/Repository/CommercialOperationLineRepository.php'
+      - 'sif/src/Repository/OperationalEventRepository.php'
       - 'sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php'
       - 'sif/tests/Unit/PrismaStudentDiscountPolicyTest.php'
       - 'sif/tests/run-uc020a-history-pdo-failclosed-offline.php'
       - 'sif/tests/run-uc020a-pdo-modes-offline.php'
       - 'sif/tests/run-uc020a-policy-sql-parity-offline.php'
       - 'sif/tests/run-uc020-discount-repo-failclosed-offline.php'
+      - 'sif/tests/run-uc020-commercial-pdo-no-db.php'
       - '.github/workflows/uc020-ap-sif-offline.yml'
   workflow_dispatch:
 permissions:
@@ -33,11 +38,16 @@ jobs:
           php -l sif/src/Exception/SifException.php
           php -l sif/src/Repository/LegacyPrismaStudentHistoryRepository.php
           php -l sif/src/Repository/DiscountValidationRepository.php
+          php -l sif/src/Repository/CommercialOperationRepository.php
+          php -l sif/src/Repository/CommercialOperationPartyRepository.php
+          php -l sif/src/Repository/CommercialOperationLineRepository.php
+          php -l sif/src/Repository/OperationalEventRepository.php
           php -l sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php
           php -l sif/tests/run-uc020a-history-pdo-failclosed-offline.php
           php -l sif/tests/run-uc020a-pdo-modes-offline.php
           php -l sif/tests/run-uc020a-policy-sql-parity-offline.php
           php -l sif/tests/run-uc020-discount-repo-failclosed-offline.php
+          php -l sif/tests/run-uc020-commercial-pdo-no-db.php
           php -l sif/tests/Unit/PrismaStudentDiscountPolicyTest.php
       - name: Fail closed on simulated PDO prepare execute and fetch errors
         run: php sif/tests/run-uc020a-history-pdo-failclosed-offline.php
@@ -45,6 +55,8 @@ jobs:
         run: php sif/tests/run-uc020a-pdo-modes-offline.php
       - name: Reject silent PDO failures on AP discount validation persistence
         run: php sif/tests/run-uc020-discount-repo-failclosed-offline.php
+      - name: Fail closed on shared AP commercial operation and journal persistence
+        run: php sif/tests/run-uc020-commercial-pdo-no-db.php
       - name: Preserve WEB SQL and SIF policy eligibility parity
         run: php -n sif/tests/run-uc020a-policy-sql-parity-offline.php
       - name: Execute canonical AP policy unit class without a database
