@@ -132,6 +132,54 @@ final class PackMultiRecipientFrozenRecipientGuardTest
         }
     }
 
+    public function testForgedOrOverflowingFiscalScopeIdentityIsNeverCoerced(): void
+    {
+        // Scope identity is frozen SIF data. A value that PHP can CAST to
+        // 940/21 is not necessarily the same immutable fiscal identity.
+        foreach (['940junk', '0940', '9.4e2', '9223372036854775808',
+            '940.0', 940.0, true, [], 0, -1, null] as $invalidId) {
+            foreach (['confirmed_pack_scope', 'confirmed_pack_recipients'] as $field) {
+                $snapshot = $this->frozen();
+                $snapshot[$field]['idpag'] = $invalidId;
+                Assert::throws(SifException::class, fn () =>
+                    PackMultiRecipientFrozenRecipientGuard::assertMatches(
+                        $snapshot, $this->commercial(), 940
+                    ), 409);
+            }
+        }
+
+        foreach (['21junk', '021', '2.1e1', '9223372036854775808',
+            '21.0', 21.0, true, [], 0, -1, null] as $invalidPack) {
+            foreach (['confirmed_pack_scope', 'confirmed_pack_recipients'] as $field) {
+                $snapshot = $this->frozen();
+                $snapshot[$field]['pack_id'] = $invalidPack;
+                Assert::throws(SifException::class, fn () =>
+                    PackMultiRecipientFrozenRecipientGuard::assertMatches(
+                        $snapshot, $this->commercial(), 940
+                    ), 409);
+            }
+        }
+
+        // Canonical JSON integer strings are permitted ONLY when both fiscal
+        // scopes carry the very same literal pack identity.
+        $canonical = $this->frozen();
+        $canonical['confirmed_pack_scope']['idpag'] = '940';
+        $canonical['confirmed_pack_recipients']['idpag'] = '940';
+        $canonical['confirmed_pack_scope']['pack_id'] = '21';
+        $canonical['confirmed_pack_recipients']['pack_id'] = '21';
+        PackMultiRecipientFrozenRecipientGuard::assertMatches(
+            $canonical, $this->commercial(), 940
+        );
+        Assert::same('21', $canonical['confirmed_pack_scope']['pack_id']);
+
+        $differentType = $canonical;
+        $differentType['confirmed_pack_recipients']['pack_id'] = 21;
+        Assert::throws(SifException::class, fn () =>
+            PackMultiRecipientFrozenRecipientGuard::assertMatches(
+                $differentType, $this->commercial(), 940
+            ), 409);
+    }
+
     public function testImpossibleUtcCalendarCannotPassFrozenConsentGate(): void
     {
         foreach ([
