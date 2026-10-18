@@ -120,18 +120,18 @@ final class PdoLegacyDivergenceSource implements LegacyDivergenceSource
                     'SELECT UUID_FACTURA, VERSION_NO, SNAPSHOT_HASH
                      FROM sif_legacy_summary_revision WHERE UUID_FACTURA IN ('
                      . $this->marks($uuids) . ') ORDER BY UUID_FACTURA LIMIT 5001', $uuids);
-                $projectionKeys = [];
                 foreach ($states as $row) {
                     $key = $row['PROJECTION_KEY'] ?? null;
                     if (!is_string($key) || preg_match('/^[a-f0-9]{64}$/D', $key) !== 1) {
                         throw SifException::conflict('UC-053 versioned summary projection identity invalid');
                     }
-                    $projectionKeys[$key] = true;
                 }
-                $projectionRows = $projectionKeys === [] ? [] : $this->rows($this->sif,
+                // Also read prior journal entries when WEB current/history have
+                // vanished; otherwise a lost projection could look never created.
+                $projectionRows = $uuids === [] ? [] : $this->rows($this->sif,
                     'SELECT PROJECTION_KEY, UUID_FACTURA, STATUS FROM sif_legacy_summary_projection
-                     WHERE PROJECTION_KEY IN (' . $this->marks(array_keys($projectionKeys))
-                     . ') ORDER BY PROJECTION_KEY LIMIT 5001', array_keys($projectionKeys));
+                     WHERE UUID_FACTURA IN (' . $this->marks($uuids)
+                     . ') ORDER BY PROJECTION_KEY LIMIT 5001', $uuids);
                 foreach ($states as $row) $snapshot['web_summary_states'][] = $this->summaryRow($row);
                 foreach ($history as $row) $snapshot['web_summary_history_latest'][] = $this->summaryRow($row);
                 foreach ($revisions as $row) $snapshot['sif_summary_revisions'][] = [
