@@ -24,7 +24,7 @@
 
 **Promoció del manifest sense sobreescriure versions:** a `sif/config/pay-domain-deployment.json` s'ha afegit **només** `src/Service/DocumentDownloadId.php` a `sifFiles` sobre el manifest de main ja consolidat per #1166 (`cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7`). Resultat `97af56ef41c3b03c002fc9d0aed8d137c8bb585b`, amb **964 SIF / 124 WEB / 676 WEB-runtime**, `public/api/documents/download.php` preservat i sense duplicats WEB ni eliminació de cap font. La PR #923 conté un manifest **més antic**: no copiar-la mai en bloc.
 
-**Tests versionats amb blobs exactes de les propietàries:** #876 runner symlinks + workflow, #921 tres runners de metadades/cua + workflow, #923 tres runners PHP d'ID/HMAC/body i test Node de manifest + workflow. La suite genèrica UC-007 de lectura `run-uc007-read-boundary-no-db.php@586ffa9a9d4830f30b46414938bf9d0d25d2df8a` ja existia a main: no duplicada.
+**Tests versionats amb blobs exactes de les propietàries:** També s'ha afegit un **runner conjunt pur no-DB** i un workflow PHP 8.2/8.4 `uc078-secure-document-download-composed-offline.yml` sobre els fitxers que ja són al checkout, sense crear un segon servei. #876 runner symlinks + workflow, #921 tres runners de metadades/cua + workflow, #923 tres runners PHP d'ID/HMAC/body i test Node de manifest + workflow. La suite genèrica UC-007 de lectura `run-uc007-read-boundary-no-db.php@586ffa9a9d4830f30b46414938bf9d0d25d2df8a` ja existia a main: no duplicada.
 
 ## Recorregut d'entrada a bytes i tractament dels errors
 
@@ -40,6 +40,8 @@
 ## Proves, cobertura i límits
 
 **En aquesta candidata:** comprovacions de font GitHub **27/27 controls estructurals PASS** sobre guards, ordre de validació, read path, APIs del repositori i manifest; aquest recompte **NO** és execució PHP ni HTTP. S'ha comparat la signatura de `registerDocument`, `ensurePending`, `complete` i `readVerified` amb els consumidors de #1170 a main sense modificar-los.
+
+**Nova prova executable d'aquest lot, independent de la suite completa:** el runner versionat `sif/tests/run-uc078-download-composed-no-db.php@17fd51bd816f9130144784a169685635b61fa33a` s'ha reconstruït localment amb el **mateix Git blob** i les classes originals `SifException@666b776e`, `DocumentDownloadId@cf176e66`, `PrivateDocumentStore@b07c8d0b`. PHP **8.4.24 `-n`: 26/26 PASS, exit 0**, més **4/4 PHP lint PASS**. L'autoload del checkout privat s'ha substituït exclusivament per un autoload mínim local que carrega les tres classes exactes; per tant no és prova de la suite/checkout global. Inclou ID HTTP malformat (422), bytes/hash, symlinks interns/externs, arrel privada i fitxer buit/gran. Una segona prova independent local contra les mateixes classes obté **33/33 PASS**, però no és el runner versionat. [Evidència SHA i abast](../../05-proves-i-evidencies/UC-078/2026-10-18-integracio-lectura-segura-876-921-923.json).
 
 **Evidència propietària històrica, no traslladada al HEAD conjunt:** #876 runner symlinks **17/17 PHP PASS** davant l'antic **11 PASS/6 FAIL** al seu SHA; #921 metadades sense DB amb casos `prepare/execute/lastInsertId` fallit; #923 27 casos purs d'ID i altres HMAC/body (executats al seu entorn/tall). Els seus resultats tenen SHAs/temps propis; no són PASS de la branca composta.
 
