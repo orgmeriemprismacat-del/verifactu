@@ -113,6 +113,58 @@ final class IncidentLifecycleRecoveryTest
         $this->reopen($db,$id); Assert::throws(SifException::class,fn()=>$s->resolve($this->actor(),$id,$p),409);
         $this->assertState($db,$id,'OPEN',3);
     }
+    public function testEvidenceReplayWithinSameCycleRemainsIdempotent(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $a = ['reason_code'=>'SOURCE_CHECK','idempotency_key'=>'UC081|evidence-a','evidence'=>['reference'=>'source-a']];
+        $b = ['reason_code'=>'SOURCE_CHECK','idempotency_key'=>'UC081|evidence-b','evidence'=>['reference'=>'source-b']];
+        $first = $s->addEvidence($this->actor(), $id, $a);
+        $s->addEvidence($this->actor(), $id, $b);
+        $replay = $s->addEvidence($this->actor(), $id, $a);
+        Assert::same(false, $first['reused']);
+        Assert::same(true, $replay['reused']);
+        Assert::same($first['uuid_action'], $replay['uuid_action']);
+        $this->assertState($db, $id, 'OPEN', 3);
+    }
+
+    public function testEvidenceReplayAfterReopenRejectsOldCycle(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $old = ['reason_code'=>'SOURCE_CHECK','idempotency_key'=>'UC081|evidence-old','evidence'=>['reference'=>'original-cycle']];
+        $s->addEvidence($this->actor(), $id, $old);
+        $s->resolve($this->actor(), $id, $this->closePayload());
+        $this->reopen($db, $id);
+        // Header is OPEN again with the same severity/assignee, so the legacy
+        // payload hash alone cannot distinguish the old cycle.
+        Assert::throws(SifException::class, fn() => $s->addEvidence($this->actor(), $id, $old), 409);
+        $this->assertState($db, $id, 'OPEN', 4);
+
+        $fresh = ['reason_code'=>'SOURCE_CHECK','idempotency_key'=>'UC081|evidence-fresh','evidence'=>['reference'=>'reopened-cycle']];
+        $created = $s->addEvidence($this->actor(), $id, $fresh);
+        $retry = $s->addEvidence($this->actor(), $id, $fresh);
+        Assert::same(false, $created['reused']);
+        Assert::same(true, $retry['reused']);
+        Assert::same($created['uuid_action'], $retry['uuid_action']);
+        $this->assertState($db, $id, 'OPEN', 5);
+    }
+
+    public function testEvidenceReplayAfterSameAssigneeReassignmentConflicts(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $s->assign($this->actor(), $id, [
+            'assignee_id'=>'manager-a','reason_code'=>'TRIAGE','idempotency_key'=>'UC081|assign-first'
+        ]);
+        $evidence = ['reason_code'=>'SOURCE_CHECK','idempotency_key'=>'UC081|evidence-before-reassign','evidence'=>['reference'=>'pre-reassignment']];
+        $s->addEvidence($this->actor(), $id, $evidence);
+        // Assignee and IN_PROGRESS remain exactly the same; the new command
+        // still starts a new lifecycle phase and supersedes old evidence replay.
+        $s->assign($this->actor(), $id, [
+            'assignee_id'=>'manager-a','reason_code'=>'REVIEW','idempotency_key'=>'UC081|assign-second'
+        ]);
+        Assert::throws(SifException::class, fn() => $s->addEvidence($this->actor(), $id, $evidence), 409);
+        $this->assertState($db, $id, 'IN_PROGRESS', 4);
+    }
+
     public function testReadOnlyActorCannotMutateAnyLifecycleOperation(): void
     {
         $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $actor=['actor_id'=>'auditor','roles'=>['AUDITOR_FISCAL'],'request_id'=>'read-only'];
