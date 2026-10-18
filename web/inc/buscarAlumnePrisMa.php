@@ -18,13 +18,19 @@ $consAlumnePrisMa = "SELECT ID FROM inscripcions WHERE DNI=? AND
                      AND UPPER(`INSC CURS`)!='D'
                      AND UPPER(`INSC CURS`)!='M'";
 $stmtPrisMa = $connexio->prepare($consAlumnePrisMa);
-$stmtPrisMa->bind_param("s", $doc);
-$stmtPrisMa->execute();
-$stmtPrisMa->store_result();
-if ($stmtPrisMa->num_rows > 0)
-   $alumnePrisma = true;
-else
-   $alumnePrisma = false;
-$connexio->closeStmt();
+if ($stmtPrisMa === false) {
+   // No confondre errors de MySQL amb denegacions que permeten tarifa ordinària.
+   throw new RuntimeException('COURSE_AP_HISTORY_QUERY_FAILED', 503);
+}
+try {
+   if (!$stmtPrisMa->bind_param("s", $doc)
+       || !$stmtPrisMa->execute()
+       || !$stmtPrisMa->store_result()) {
+      throw new RuntimeException('COURSE_AP_HISTORY_QUERY_FAILED', 503);
+   }
+   $alumnePrisma = $stmtPrisMa->num_rows > 0;
+} finally {
+   $connexio->closeStmt();
+}
 
 ?>
