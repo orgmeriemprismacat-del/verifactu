@@ -1,0 +1,122 @@
+{
+  "date": "2026-10-18",
+  "goal": "Integració en una única candidata de custòdia fiscal PDF amb QR, metadades, cua, descàrrega amb HMAC/ID i lectura privada. Sense merge.",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc087-uc078-document-download-secure-20261018",
+  "baselines": {
+    "main": "ad46034fa540eb50013149d2db46b833623e7eac",
+    "stage_before_evidence": "77b686313aa6e76aee915f956e43d255194effbe",
+    "prior_integrated_pr_1170": {
+      "merged": true,
+      "runtime_from_928_exact": true
+    }
+  },
+  "source_ownership": {
+    "876": {
+      "state": "OPEN_DRAFT",
+      "private_read_blob": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d"
+    },
+    "921": {
+      "state": "OPEN_DRAFT",
+      "document_repo_blob": "adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+      "job_repo_blob": "315c94c9b6dca04d276b0fba1eebb4ef790d7052"
+    },
+    "923": {
+      "state": "OPEN_DRAFT",
+      "strict_id_blob": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+      "download_endpoint_blob": "ac730efb4cac8f143ec8941ea09102f7fb6816a6"
+    },
+    "928": {
+      "state": "OPEN_DRAFT",
+      "runtime_six_files_already_in_main_via_1170": true
+    }
+  },
+  "staging_commits": [
+    {
+      "sha": "f71e98fa993a3aba869b408fa41933ad03451e06",
+      "kind": "5 exact runtime blobs from owner PRs"
+    },
+    {
+      "sha": "2472c1d91a7d638a0d0a6e29f9bd16bfe317651c",
+      "kind": "PAY manifest adds only DocumentDownloadId"
+    },
+    {
+      "sha": "7bba130a619fb9c914cf857c5b33aec4b5569b10",
+      "kind": "11 exact owner no-DB tests and workflows"
+    },
+    {
+      "sha": "58e6a7799452e52f91f799451903173d2430dfa1",
+      "kind": "new composed static runtime preflight"
+    },
+    {
+      "sha": "3f285231aefd3d75afc377b60631a38d0d835943",
+      "kind": "new combined PHP/Node safe workflow"
+    },
+    {
+      "sha": "77b686313aa6e76aee915f956e43d255194effbe",
+      "kind": "correct 35->34 contract-count regression"
+    }
+  ],
+  "release_manifest": {
+    "source_blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "main_entry_count": 963,
+    "staging_entry_count": 964,
+    "added": [
+      "src/Service/DocumentDownloadId.php"
+    ],
+    "lost_main_entries": [],
+    "required_runtime_paths": 11,
+    "all_in_allowlist": true,
+    "duplicate_paths": 0
+  },
+  "executed": {
+    "kind": "JS static checks on exact GitHub fetched source/blob tree",
+    "result": "PASS",
+    "passed": 34,
+    "failed": 0,
+    "source_commit": "3f285231aefd3d75afc377b60631a38d0d835943",
+    "coverage": "11 PAY runtime paths and 23 trust, storage, document-status, PDF/QR and release closure guards",
+    "node_syntax": {
+      "command": "node --check (exact source via GitHub blob)",
+      "result": "PASS",
+      "git_blob": "d3d23d821e6d323a92cc0eeca98a31eae8732d7c"
+    },
+    "yaml_parse": {
+      "parser": "PyYAML local parser",
+      "result": "PASS",
+      "jobs": [
+        "release-source-contract",
+        "php-offline-contracts"
+      ],
+      "git_blob": "5249ac1cc42ab7e34b8cb5f34f9a7cccb0ac3c13"
+    }
+  },
+  "workflow": {
+    "path": ".github/workflows/uc078-composed-offline.yml",
+    "php_suites_configured": 14,
+    "scope": "All tests selected are synthetic, no real DB or external services, except HTTP fixture limited to local test server.",
+    "execution_on_combined_HEAD": "NOT_EXECUTED",
+    "github_actions_success": "NOT_ACCREDITED"
+  },
+  "not_executed": [
+    "Node preflight on full checked-out staging branch (only analogous 34 source checks executed against GitHub responses)",
+    "14 PHP suites actually executed against combined checkout",
+    "MySQL8/transactions/locks/e2e and hosted runtime",
+    "Real signed HTTP HMAC/ACL/revocation with user roles, SMTP and AEAT",
+    "Optical decoding of final PDF QR and physical 30-40 mm size",
+    "FTP/build on hosting, migrations, or real feature flags",
+    "Crash PDF test #696 expressly deferred"
+  ],
+  "predecessors": {
+    "integration_1084": "OPEN_DRAFT on stale base: do not merge wholesale over this candidate",
+    "integration_1170": "MERGED to main, do not copy its six runtime files again"
+  },
+  "operations": {
+    "merged_to_main": false,
+    "deployed": false,
+    "ftp": false,
+    "migrations": false,
+    "flags": false,
+    "operational_database": false
+  }
+}
