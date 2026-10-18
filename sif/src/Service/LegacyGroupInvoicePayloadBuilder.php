@@ -24,7 +24,10 @@ final class LegacyGroupInvoicePayloadBuilder
         }
 
         $firstInscription = $this->itemInscription($items[0], 0);
-        $academicYear = (int) $this->required($firstInscription, ['ANY', 'any', 'year'], 'inscription.ANY');
+        $academicYear = $this->positiveId(
+            $this->required($firstInscription, ['ANY', 'any', 'year'], 'inscription.ANY'),
+            'inscription.ANY'
+        );
         if ($academicYear <= 0) {
             throw SifException::validation('Invalid inscription.ANY');
         }
@@ -32,6 +35,7 @@ final class LegacyGroupInvoicePayloadBuilder
 
         $idpag = $this->idpag($snapshot, $firstInscription);
         $lines = [];
+        $seenInscriptionIds = [];
         $relations = [[
             'source_type' => 'GRUP',
             'source_id' => $idpag,
@@ -42,9 +46,22 @@ final class LegacyGroupInvoicePayloadBuilder
         foreach ($items as $index => $item) {
             $inscription = $this->itemInscription($item, $index);
             $course = $this->itemCourse($item, $index);
-            $inscriptionId = (int) $this->required($inscription, ['ID', 'id'], 'inscription.ID');
+            $inscriptionId = $this->positiveId(
+                $this->required($inscription, ['ID', 'id'], 'inscription.ID'),
+                'inscription.ID'
+            );
             if ($inscriptionId <= 0) {
                 throw SifException::validation('Invalid inscription.ID');
+            }
+            if (isset($seenInscriptionIds[$inscriptionId])) {
+                throw SifException::conflict('Group fiscal snapshot contains duplicate inscription IDs');
+            }
+            $seenInscriptionIds[$inscriptionId] = true;
+
+            $itemIdpag = $this->optional($inscription, ['IDPAG', 'idpag']);
+            if ($itemIdpag !== null && $itemIdpag !== ''
+                && $this->positiveId($itemIdpag, 'inscription.IDPAG') !== $idpag) {
+                throw SifException::conflict('Group fiscal snapshot mixes distinct IDPAGs');
             }
 
             $lines[] = $this->line($inscription, $course, $inscriptionId);
@@ -176,12 +193,23 @@ final class LegacyGroupInvoicePayloadBuilder
                 ? $this->money(DecimalAmount::format($this->cents($base) - $this->cents($total)))
                 : $this->money($explicitDiscount);
         } else {
+            // A nonzero discount without a frozen gross amount cannot be
+            // attributed to an invoice line. Never discard it silently or
+            // manufacture gross/discount evidence from today's group price.
+            if ($explicitDiscount !== null && $explicitDiscount !== ''
+                && $this->cents($explicitDiscount) !== 0) {
+                throw SifException::validation('Group discount lacks frozen gross amount');
+            }
             $base = $total;
             $discount = '0.00';
         }
 
-        if ($this->cents($discount) < 0) {
-            throw SifException::validation('Invalid group discount amount');
+        $baseCents = $this->cents($base);
+        $discountCents = $this->cents($discount);
+        $netCents = $this->cents($total);
+        if ($baseCents < 0 || $netCents < 0 || $discountCents < 0
+            || $baseCents - $discountCents !== $netCents) {
+            throw SifException::validation('Group gross, discount and net are inconsistent');
         }
 
         return [
@@ -224,7 +252,10 @@ final class LegacyGroupInvoicePayloadBuilder
 
     private function detail(array $inscription): string
     {
-        $year = (int) $this->required($inscription, ['ANY', 'any', 'year'], 'inscription.ANY');
+        $year = $this->positiveId(
+            $this->required($inscription, ['ANY', 'any', 'year'], 'inscription.ANY'),
+            'inscription.ANY'
+        );
         $month = $this->month($this->required($inscription, ['MES', 'mes'], 'inscription.MES'));
 
         return 'Convocatoria ' . $month . ' ' . $year;
@@ -237,19 +268,32 @@ final class LegacyGroupInvoicePayloadBuilder
             throw SifException::validation('Invalid payment snapshot');
         }
 
-        $value = $this->optional($payment, ['idpag', 'IDPAG'])
-            ?? $this->optional($inscription, ['IDPAG', 'idpag']);
+        // An explicitly supplied but invalid payment ID is not permission
+        // to fall back to the first member's IDPAG. The legacy fallback is
+        // only for truly absent payment ID fields.
+        $value = array_key_exists('idpag', $payment) || array_key_exists('IDPAG', $payment)
+            ? $this->optional($payment, ['idpag', 'IDPAG'])
+            : $this->optional($inscription, ['IDPAG', 'idpag']);
 
-        if ($value === null || $value === '' || !is_numeric($value)) {
+        if ($value === null || $value === '') {
             throw SifException::validation('Missing group IDPAG');
         }
 
-        $idpag = (int) $value;
-        if ($idpag <= 0) {
-            throw SifException::validation('Invalid group IDPAG');
-        }
+        return $this->positiveId($value, 'group IDPAG');
+    }
 
-        return $idpag;
+    private function positiveId(mixed $value, string $label): int
+    {
+        // Source IDs and academic years must survive exact round-trip into
+        // MySQL integer keys; avoid float/bool/leading-zero/overflow aliases.
+        if (is_int($value)) {
+            if ($value > 0) return $value;
+        } elseif (is_string($value)
+            && preg_match('/^[1-9][0-9]*$/D', $value) === 1
+            && (string) (int) $value === $value) {
+            return (int) $value;
+        }
+        throw SifException::validation('Invalid ' . $label);
     }
 
     private function itemInscription(mixed $item, int $index): array

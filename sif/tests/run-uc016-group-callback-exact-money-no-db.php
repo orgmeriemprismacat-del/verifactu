@@ -8,9 +8,8 @@ declare(strict_types=1);
  * Exact private-method regression against the current canonical SIF class.
  * There is intentionally no PDO, network, payment registration or fiscal write.
  *
- * This test is expected to FAIL on main@40a7c5c (17/10/2026) until the
- * existing owner of RedsysGroupInvoiceService (#976) fixes the float boundary.
- * Never replace the service in a parallel PR to make this test pass.
+ * This test exercises the current owner branch before any merge to main.
+ * The fiscal stage and the callback also reject coercible, ambiguous IDPAG.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -75,6 +74,58 @@ foreach ($reject as $label => $raw) {
         fwrite(STDERR, 'FAIL unexpected exception: ' . $label
             . ' (' . get_class($error) . ')' . PHP_EOL);
     }
+}
+
+// The persisted Redsys IDPAG and the frozen SIF snapshot must preserve the
+// exact same positive group identity; never cast an exponent, float or
+// overflowing string into another IDPAG while replaying a receipt.
+$groupIdMethod = $reflection->getMethod('idpag');
+$canonicalIdMethod = $reflection->getMethod('positiveGroupIdpag');
+foreach ([7, '7', 2048, '2048'] as $value) {
+    foreach ([
+        'validated notification' => static fn () => $groupIdMethod->invoke($subject, ['IDPAG' => $value]),
+        'frozen snapshot ID parser' => static fn () => $canonicalIdMethod->invoke($subject, $value),
+    ] as $label => $call) {
+        try {
+            if ($call() !== (int) $value) throw new RuntimeException('Group IDPAG lost its identity');
+            ++$passed;
+        } catch (Throwable $error) {
+            ++$failed;
+            fwrite(STDERR, 'FAIL accepted: ' . $label . PHP_EOL);
+        }
+    }
+}
+foreach ([
+    null, '', 0, '0', '-1', '+7', '07', ' 7 ', '7.0',
+    '7e0', 7.0, true, false, [], '9223372036854775808',
+] as $value) {
+    foreach ([
+        'validated notification' => static fn () => $groupIdMethod->invoke($subject, ['IDPAG' => $value]),
+        'frozen snapshot ID parser' => static fn () => $canonicalIdMethod->invoke($subject, $value),
+    ] as $label => $call) {
+        try {
+            $call();
+            ++$failed;
+            fwrite(STDERR, 'FAIL accepted invalid group IDPAG: ' . $label . PHP_EOL);
+        } catch (SifException $error) {
+            if ($error->getCode() === 422) ++$passed;
+            else ++$failed;
+        } catch (Throwable $error) {
+            ++$failed;
+            fwrite(STDERR, 'FAIL unexpected group IDPAG error: ' . $label . PHP_EOL);
+        }
+    }
+}
+$serviceSource = file_get_contents(
+    dirname(__DIR__) . '/src/Service/RedsysGroupInvoiceService.php'
+);
+if (is_string($serviceSource)
+    && str_contains($serviceSource, '$idpag = $this->positiveGroupIdpag(')
+    && str_contains($serviceSource, "'payment'] ?? null")) {
+    ++$passed;
+} else {
+    ++$failed;
+    fwrite(STDERR, 'FAIL stageCommercialPayload does not recheck frozen IDPAG' . PHP_EOL);
 }
 
 printf("UC-016 GRUP callback exact-money contract: PASS %d / FAIL %d\n", $passed, $failed);

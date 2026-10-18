@@ -89,6 +89,7 @@ const packStagingShapeRunner = sourceFile('sif/tests/run-uc015-pack-sif-input-sh
 const groupViewSource = sourceFile('web/PagamentGrupAutomatic.php');
 const groupConfirmedSession = sourceFile('web/inc/GroupBillingConfirmation.php');
 const groupInvoiceSource = sourceFile('sif/src/Service/RedsysGroupInvoiceService.php');
+const groupPayloadBuilder = sourceFile('sif/src/Service/LegacyGroupInvoicePayloadBuilder.php');
 const declaredPayerUi = sourceFile('web/js1619773569/mostrarPagamentGrupAutomatic.min.js');
 yes(groupConfirmedSession.includes("unset($entries[$slot]['confirmed'])")
     && groupConfirmedSession.includes("preg_match_all('/./us', $name)")
@@ -133,6 +134,18 @@ yes(groupIntent.includes('new ConfirmedInvoicePaymentBalanceReader()')
     && !groupIntent.includes('number_format(max(0.0, (float)')
     && !groupIntent.includes('number_format((float) $left'),
   'GRUP reuses only canonical literal bank terms and confirmed SIF receipt balance');
+yes(groupPayloadBuilder.includes('Group discount lacks frozen gross amount')
+    && groupPayloadBuilder.includes('Group gross, discount and net are inconsistent')
+    && groupPayloadBuilder.includes('Group fiscal snapshot contains duplicate inscription IDs')
+    && groupPayloadBuilder.includes('Group fiscal snapshot mixes distinct IDPAGs')
+    && groupPayloadBuilder.includes('private function positiveId(mixed $value')
+    && groupPayloadBuilder.includes("array_key_exists('idpag', $payment)"),
+  'GRUP fiscal payload rejects unrelated/duplicate members and contradictory price evidence');
+yes(groupInvoiceSource.includes('private function positiveGroupIdpag(mixed $value)')
+    && groupInvoiceSource.includes('return $this->positiveGroupIdpag($notification')
+    && groupInvoiceSource.includes('$idpag = $this->positiveGroupIdpag(')
+    && groupInvoiceSource.includes('GroupSchoolPayerTakeoverGuard'),
+  'GRUP callback and frozen invoice stage retain literal IDPAG and main school guard');
 yes(groupInvoiceSource.includes('DecimalAmount::cents($value)')
     && !groupInvoiceSource.includes("number_format((float) $notification['IMPORT']"),
   'GRUP signed receipt money rejects float normalization');
