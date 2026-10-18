@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-036 / dependency UC-078",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 923,
+  "baseline_main": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "pr_branch_commit": "01d52399212a9d56b83f3d996964b490d5c7efcf",
+  "files": {
+    "manifest_previous_blob": "9a98b9ca1954be7e94ac27c76c20ec0620cd7940",
+    "manifest_new_blob": "03f541eb363713aba9e9f49191e1a2a9f2150d96",
+    "parser_php_blob": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "manifest_test_blob": "0cf430676be4d09cf882ca577d96620a7803e9dd"
+  },
+  "diff": "One additive 'src/Service/DocumentDownloadId.php' in sifFiles; 856 entries before, 857 after; no existing manifest entries deleted, changed or reordered.",
+  "checks": [
+    {
+      "case": "JSON manifest parses",
+      "status": "PASS",
+      "kind": "STATIC"
+    },
+    {
+      "case": "public/api/documents/download.php included",
+      "status": "PASS",
+      "kind": "STATIC"
+    },
+    {
+      "case": "src/Service/DocumentDownloadId.php included",
+      "status": "PASS",
+      "kind": "STATIC"
+    },
+    {
+      "case": "DocumentDownloadId.php exists in PR #923 with strict fromJson",
+      "status": "PASS",
+      "kind": "STATIC"
+    },
+    {
+      "case": "PHP and real overlay package deployed",
+      "status": "NOT_EXECUTED"
+    }
+  ],
+  "coordination": "Shared manifest also modified by PR #967/#976. The parser-owning PR #923 now carries only the one missing entry and source. Before integration recheck main and reconcile unrelated owner additions. Do not merge PRs automatically.",
+  "limitations": "No FTP, runtime package on hosting, MySQL, HTTP/HMAC/QR optical test or CI positive; PHP tests recorded separately under UC-036. Crash PDF #696 deferred.",
+  "operations": {
+    "merged": false,
+    "deployed": false,
+    "ftp": false,
+    "migrations": false,
+    "flags": false
+  }
+}

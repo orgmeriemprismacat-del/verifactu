@@ -1,0 +1,138 @@
+{
+  "uc": "UC-036",
+  "date": "2026-10-18",
+  "main_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "source_pr": 923,
+  "source_head_before": "f57e0258cd0561c76a97d839050dd877465fa3c2",
+  "mode": "offline exact Git blobs; not full checkout, no DB/network/secret",
+  "php": "8.4.24 CLI Linux",
+  "blobs": {
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "sif/tests/run-uc036-document-id-pure.php": "9b593b38a2f146ca382f9f67c8782bafaf218e32",
+    "sif/public/api/documents/download.php": "28ef88fc0ff648fad4cba81313bc8a8727fa869a"
+  },
+  "git_hash_object_match": true,
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc036-document-id-pure.php",
+      "pass": 27,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "command": "php -l four files listed in blobs",
+      "pass": 4,
+      "fail": 0,
+      "exit": 0
+    }
+  ],
+  "static_check": [
+    "main download.php still coerces document_id to int (blob 584c22ab6313b677feb7061a9becbbfc7903d2c7)",
+    "PR #923 download.php calls DocumentDownloadId::fromJson before InvoiceDocumentAccessService",
+    "main worker limits claim to PDF",
+    "DEC-UC078-FORMATS-2026-10-16-01 agreed on #928 but not integrated to main"
+  ],
+  "remote_ci": {
+    "head": "f57e0258cd0561c76a97d839050dd877465fa3c2",
+    "workflows_returned": 9,
+    "conclusions": [
+      "failure"
+    ],
+    "php_test_results_accredited": false,
+    "diagnosis": "A failed GitHub workflow is not evidence of a PHP test assertion failure."
+  },
+  "not_executed": [
+    "HTTP/HMAC/anti-replay/ACL",
+    "database and transaction runner",
+    "PDF final QR optical readback",
+    "real private storage and symlinks",
+    "SMTP/AEAT",
+    "hosting DEV/PRE/PROD",
+    "crash recovery #696 deliberately deferred"
+  ],
+  "limitations": "Pure runner validates ID only, not complete UC or production readiness. No merge/deploy/FTP/migration/flags.",
+  "sources": [
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/923",
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/928"
+  ],
+  "manifest_check": {
+    "test": "sif/tests/uc036-manifest-coverage.test.cjs",
+    "required": "src/Service/DocumentDownloadId.php",
+    "mode": "read-only inspection of actual GitHub manifest JSON; standalone Node script not executed from a complete checkout",
+    "results": [
+      {
+        "ref": "main",
+        "blob": "63ceaac7b7af98a474d58a39c9fb898f425a3ed4",
+        "status": "FAIL",
+        "missing": true
+      },
+      {
+        "ref": "PR #923",
+        "blob": "9a98b9ca1954be7e94ac27c76c20ec0620cd7940",
+        "status": "FAIL",
+        "missing": true
+      },
+      {
+        "ref": "PR #967",
+        "blob": "cd658498236ed33fcc86aa3a545c1b289d084822",
+        "status": "FAIL",
+        "missing": true
+      },
+      {
+        "ref": "PR #976",
+        "blob": "6bdd80cfd87f4387139b6e2a0281017be3ec16d9",
+        "status": "FAIL",
+        "missing": true
+      },
+      {
+        "ref": "main after UC-051",
+        "blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+        "status": "FAIL",
+        "missing": true
+      }
+    ],
+    "owners": "PR #967 and #976; no competing edit to manifest",
+    "owner_comments": [
+      "https://github.com/orgmeriemprismacat-del/verifactu/pull/967#issuecomment-6243192423",
+      "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6243192845"
+    ],
+    "ci_workflow": ".github/workflows/uc036-document-id.yml",
+    "workflow_ci_result": "NO EXECUTAT / NOT ACCREDITED at the new HEAD",
+    "local_runner_validation": {
+      "runtime": "Node.js syntax check and execution; PyYAML structural parse; no DB/network",
+      "exact_git_blobs": {
+        "sif/tests/uc036-manifest-coverage.test.cjs": "0cf430676be4d09cf882ca577d96620a7803e9dd",
+        ".github/workflows/uc036-document-id.yml": "e5bd9bc047ca852aef8dfb9818efdbdda8d06114"
+      },
+      "node_check": "PASS",
+      "yaml_parse": "PASS",
+      "negative_fixture_missing_validator": {
+        "expected_exit": 1,
+        "actual_exit": 1,
+        "result": "PASS - blocker correctly detected"
+      },
+      "positive_fixture_includes_validator": {
+        "expected_exit": 0,
+        "actual_exit": 0,
+        "result": "PASS"
+      },
+      "actual_git_manifests": "4/4 FAIL missing class (static JSON inspection, not run from full checkout)"
+    }
+  },
+  "late_main_recheck": {
+    "initial_main": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+    "new_main": "bdc13ab8cb4e44711b4cda63e5d4a1a9d74cb653",
+    "delta_commits": 1,
+    "main_manifest_blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+    "document_id_class_missing_in_manifest": true,
+    "diff_scoped_to_uc036_runtime": false
+  },
+  "new_workflow_ci": {
+    "run_id": 39079945982,
+    "job_id": 117534672619,
+    "conclusion": "failure",
+    "steps": [],
+    "accreditation": "No evidence any PHP or Node CI steps ran; not an assertion FAIL"
+  }
+}

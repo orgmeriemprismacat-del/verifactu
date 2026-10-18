@@ -1,0 +1,71 @@
+{
+  "uc": "UC-036",
+  "kind": "selective_reconciliation",
+  "date": "2026-10-18",
+  "main_sha": "72f26c10384dd79ba25aebb4b1a819aaa8b26ae0",
+  "main_tree": "6dfc37e636bef998764b4c80a4f2370755b5f8a4",
+  "origin_pr": 923,
+  "origin_head": "d410dc6acfb0e7b5f43a63c6c8313c5aa369bb3a",
+  "origin_preserved_branch": "archive/uc036-pr923-before-reconcile-d410dc6-20261018",
+  "main_manifest_blob": "cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7",
+  "manifest_before_count": 963,
+  "manifest_after_count": 964,
+  "added_entry": "src/Service/DocumentDownloadId.php",
+  "preserves_other_entries_and_order": true,
+  "canonical_endpoint_blob": "ac730efb4cac8f143ec8941ea09102f7fb6816a6",
+  "parser_blob": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+  "integration_status": {
+    "pr1170": "merged",
+    "pr939": "merged",
+    "pr928": "open partially promoted via 1170",
+    "pr876": "open",
+    "pr921": "open",
+    "pr967": "open shared manifest",
+    "pr976": "open shared manifest"
+  },
+  "checks": [
+    {
+      "name": "JSON manifest valid",
+      "status": "PASS static"
+    },
+    {
+      "name": "single path added",
+      "status": "PASS static"
+    },
+    {
+      "name": "other manifest paths unchanged",
+      "status": "PASS static"
+    },
+    {
+      "name": "parser endpoint blobs preserved",
+      "status": "PASS static"
+    }
+  ],
+  "historical_php_runs": [
+    {
+      "suite": "uc036-document-id",
+      "pass": 27
+    },
+    {
+      "suite": "uc036-signed-boundary",
+      "pass": 23
+    },
+    {
+      "suite": "uc036-body-http",
+      "pass": 6
+    }
+  ],
+  "reexecuted_php_on_reconciled_head": false,
+  "remote_ci_accredited": false,
+  "operations_not_done": [
+    "merge to main",
+    "deploy",
+    "FTP",
+    "DDL",
+    "flags",
+    "AEAT",
+    "SMTP",
+    "PDF/QR E2E",
+    "crash #696"
+  ]
+}

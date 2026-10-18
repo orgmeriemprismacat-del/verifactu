@@ -1,0 +1,84 @@
+{
+  "uc": "UC-036",
+  "audited_at": "2026-10-18",
+  "baseline_main": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "scope": "SIF POST /api/documents/download.php; pre-config bounded HTTP request body, no fiscal DB or downloads",
+  "environment": "PHP 8.4.24 CLI Linux, loopback PHP built-in HTTP server; no external network",
+  "paths_and_verified_git_blobs": {
+    "sif/public/api/documents/download.php main": "584c22ab6313b677feb7061a9becbbfc7903d2c7",
+    "sif/public/api/documents/download.php fixed PR #923": "ac730efb4cac8f143ec8941ea09102f7fb6816a6",
+    "sif/tests/run-uc036-download-body-http-no-db.php": "ddabc05e51f587a19a66a80936f519a67b8696b3",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Http/JsonResponse.php": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8"
+  },
+  "execution": {
+    "candidate": {
+      "command": "php sif/tests/run-uc036-download-body-http-no-db.php",
+      "exit_code": 0,
+      "passed": 6,
+      "failed": 0,
+      "details": [
+        "GET 405",
+        "GET JSON error",
+        "131073 bytes POST 413",
+        "131073 bytes JSON error",
+        "150000 bytes POST 413",
+        "150000 bytes JSON error"
+      ]
+    },
+    "negative_control_on_exact_main_blob": {
+      "exit_code": 1,
+      "passed": 2,
+      "failed": 4,
+      "reason": "main reads unbounded body and does not respond HTTP 413"
+    },
+    "lint": {
+      "endpoint": "PASS",
+      "runner": "PASS",
+      "autoload": "PASS",
+      "json_response": "PASS"
+    },
+    "hashes_match_git": true
+  },
+  "safety": "Negative requests stop before loading SIF config and before SQL/HMAC replay claim, storage or AEAT. PHP local test server only; no DB credentials, no deploy.",
+  "restrictions": "No merge, FTP, deployment, migrations or flag changes.",
+  "not_executed": [
+    "valid signed HTTP download",
+    "MySQL, HMAC replay SQL index",
+    "authorization and private storage for bytes",
+    "document processing and QR optical",
+    "DEV/PRE/PROD"
+  ],
+  "ci_head_check": {
+    "pr923_head_before_evidence_update": "c3d1d6ab8e1e11c0d2c17dc8aee92ae337a3221e",
+    "run_id": 39085500474,
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "id": 117551054357,
+        "name": "uc036-php-boundary",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 117551053669,
+        "name": "uc036-pay-package",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "interpretation": "No PHP/Node steps ran according to GitHub jobs; CI PASS not accredited. Separate exact-blob 6/6 local HTTP run is accredited."
+  },
+  "package_blocker_latest": {
+    "main_sha": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+    "manifest_blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+    "document_download_id_included": false,
+    "download_endpoint_included": true,
+    "owner_prs": [
+      967,
+      976
+    ],
+    "pr923_behind_main_by_commits_at_check": 1301,
+    "no_merge": true
+  }
+}
