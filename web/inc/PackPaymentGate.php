@@ -64,7 +64,8 @@ final class PackPaymentGate
         $stmt->bind_param('i', $idpag);
         $stmt->execute();
         $stmt->store_result();
-        if ($stmt->num_rows < 2 || $stmt->num_rows > self::MAX_PACK_ENROLLMENTS) {
+        $expectedRows = (int) $stmt->num_rows;
+        if ($expectedRows < 2 || $expectedRows > self::MAX_PACK_ENROLLMENTS) {
             $stmt->close();
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
@@ -89,7 +90,7 @@ final class PackPaymentGate
         );
 
         $rows = [];
-        while ($stmt->fetch()) {
+        while (($fetchStatus = $stmt->fetch()) === true) {
             $rows[] = [
                 'ID' => $rowId,
                 'IDPAG' => $rowIdpag,
@@ -109,6 +110,12 @@ final class PackPaymentGate
                 'OBSERVACIONS' => $rowObservacions,
                 'NOM_CURS' => $rowNomCurs,
             ];
+        }
+        // A failed or prematurely exhausted fetch must never turn a complete
+        // commercial family into a chargeable subset of its inscriptions.
+        if ($fetchStatus !== null || count($rows) !== $expectedRows) {
+            $stmt->close();
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         $stmt->close();
 
