@@ -11,7 +11,8 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         private \PDO $legacyDb,
         private LegacySyncService $legacySync,
         private ?CourseLegacyPaymentSyncService $coursePaymentSync = null,
-        private ?CoursePaymentNotificationService $courseNotifications = null
+        private ?CoursePaymentNotificationService $courseNotifications = null,
+        private ?\PDO $summaryWriterDb = null
     ) {
     }
 
@@ -50,7 +51,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                     (string) ($debt['amount'] ?? '')
                 );
             $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
-                $sifDb, $this->legacyDb, $result['uuid_payment']
+                $sifDb, $this->summaryWriter(), $result['uuid_payment']
             );
             $result['legacy_sync_executed'] = true;
             return $result;
@@ -64,7 +65,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             $result['legacy_shared_receipt_sync'] = (new SharedReceiptLegacyProjectionService())
                 ->sync($sifDb, $this->legacyDb, $shared);
             $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
-                $sifDb, $this->legacyDb, $result['uuid_payment']
+                $sifDb, $this->summaryWriter(), $result['uuid_payment']
             );
             $result['legacy_sync_executed'] = true;
             return $result;
@@ -104,7 +105,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
                 $numVisible
             );
             $result['legacy_summary_projection'] = $this->legacySync->refreshPaymentSummaries(
-                $sifDb, $this->legacyDb, $result['uuid_payment']
+                $sifDb, $this->summaryWriter(), $result['uuid_payment']
             );
             $result['legacy_sync_executed'] = true;
 
@@ -165,7 +166,7 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         }
 
         $result['legacy_summary_projection'] = $this->legacySync->syncAfterSifSuccess(
-            $this->legacyDb,
+            $this->summaryWriter(),
             $relations,
             $uuidFactura,
             $numVisible,
@@ -177,5 +178,17 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
         $result['legacy_sync_executed'] = true;
 
         return $result;
+    }
+
+    /** Summary persistence has its own WEB credentials; never reuse the snapshot reader. */
+    private function summaryWriter(): \PDO
+    {
+        if ($this->summaryWriterDb === null) {
+            throw SifException::unavailable('UC047_WEB_SUMMARY_WRITER_NOT_CONFIGURED');
+        }
+        if ($this->summaryWriterDb === $this->legacyDb) {
+            throw SifException::conflict('UC047_WEB_SUMMARY_WRITER_MUST_DIFFER_FROM_READER');
+        }
+        return $this->summaryWriterDb;
     }
 }
