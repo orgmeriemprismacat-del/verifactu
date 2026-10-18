@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -109,7 +110,7 @@ try {
         }
         // Match the queue wrapper: monetary projection first, then summary.
         $result['legacy_summary_projection'] = $legacySyncService->syncAfterSifSuccess(
-            $legacyDb,
+            Uc047LegacyWebWriterConnection::open($config, $legacyDb),
             $legacySync['relations'] ?? [],
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
