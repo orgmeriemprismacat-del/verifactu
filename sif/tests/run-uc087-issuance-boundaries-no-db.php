@@ -266,6 +266,26 @@ try {
             ));
     }
 
+    // IDOtro's AEAT mapping trims surrounding ASCII whitespace, while
+    // the PDF compares the original immutable document byte-for-byte.
+    // This 422 must win over the intentionally OFF issuance gate (409).
+    // No environment flag is turned on and PDO is a rejection tripwire.
+    foreach ([' pA-1234/7', 'pA-1234/7 ', "pA-1234/7\t"] as $badForeignDocument) {
+        $candidate = $payload;
+        $candidate['billing']['nif'] = $badForeignDocument;
+        $candidate['billing']['id_type'] = '03';
+        $candidate['billing']['id_country'] = 'FR';
+        uc087BoundaryReject('freeze rejects IDOtro document with edge whitespace', 422,
+            static fn() => $factory->freeze($candidate, 'A2026/000098', $date));
+
+        $recordCandidate = $snapshot;
+        $recordCandidate['invoice']['billing'] = $candidate['billing'];
+        uc087BoundaryReject('registration rejects IDOtro document whitespace before PDO', 422,
+            static fn() => $registration->invoice(
+                $db, ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date
+            ));
+    }
+
     // This is the final official AEAT registration edge, not a call to the
     // factory. Caller-supplied/legacy snapshots must still fail BEFORE PDO.
     foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
