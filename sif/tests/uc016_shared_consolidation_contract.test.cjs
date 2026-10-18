@@ -74,6 +74,10 @@ const groupStatusApi = sourceFile('sif/public/api/redsys/group-status.php');
 const groupStatusService = sourceFile('sif/src/Service/RedsysGroupPaymentStatusService.php');
 const packConfirmation = sourceFile('sif/src/Service/PackBillingConfirmationPolicy.php');
 const historical = sourceFile('web/realitzaPagamentGrupAutomatic.php');
+const packPartitionPlanner = sourceFile('sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php');
+const packChargeGuard = sourceFile('sif/src/Service/PackMultiRecipientAtomicResultGuard.php');
+const packMultirecipientRunner = sourceFile('sif/tests/run-pack-multi-recipient-no-db.php');
+const packSingleRecipientBoundary = sourceFile('sif/src/Service/SharedSingleRecipientWorkerBoundary.php');
 
 const groupViewSource = sourceFile('web/PagamentGrupAutomatic.php');
 const groupConfirmedSession = sourceFile('web/inc/GroupBillingConfirmation.php');
@@ -132,6 +136,22 @@ yes(checkout.includes('PayGroupReturnContext::assertSameOriginPost()'),
 yes(checkout.indexOf('PayGroupReturnContext::assertSameOriginPost();') <
     checkout.indexOf('GroupBillingScopeReader::activePaymentType('),
   'shared PACK/GRUP Host and Origin admission precedes the first enrollment-type SELECT');
+// Imported verbatim from owner PRs #1164/#1174: these are pure defensive
+// contracts for a future N-F1/one-CHARGE writer, NEVER authorization to run it.
+yes(packPartitionPlanner.includes("preg_match('/^NIF:[A-Z0-9]{9}$/D'") &&
+    packPartitionPlanner.includes('count($recipients) < 2'),
+  'owner UC088 partition planner demands canonical bounded multi-recipient NIF');
+yes(packChargeGuard.includes("self::uuid($allocation['uuid_payment'] ?? null) !== $uuidPayment") &&
+    packChargeGuard.includes("self::uuid($lot['uuid_payment'] ?? null) !== $uuidPayment"),
+  'all fiscal allocations and enrollment lots belong to identical UUID_PAYMENT');
+yes(packMultirecipientRunner.includes('PackMultiRecipientReceiptPartitionPlannerTest::class') &&
+    packMultirecipientRunner.includes('PackMultiRecipientAtomicResultGuardTest::class'),
+  'no-DB pure owner tests remain wired');
+yes(packSingleRecipientBoundary.includes('audited N-invoice/one-CHARGE executor') &&
+    sourceFile('sif/src/Service/SharedReceiptWorkerBridge.php')
+      .includes('SharedSingleRecipientWorkerBoundary::assertSupported('),
+  'runtime still rejects multi-recipient settlement; pure planner is NOT an executor');
+
 yes(packGate.includes('PayPackReturnContext::assertSameOriginPost();') &&
     packGate.indexOf('PayPackReturnContext::assertSameOriginPost();') <
       packGate.indexOf('$stmt = $db->prepare('),
