@@ -50,9 +50,9 @@
   },
   "test_added_not_executed": {
     "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
-    "git_blob": "d2ee8a6bd1def20d580fc11560a28509813a1889",
+    "git_blob": "f87ffe80d8958e0796dd054d4050e93241f46b11",
     "method": "testStaleLocksUseDatabaseClockAcrossPhpTimezone",
-    "requirement": "MySQL 8 fixture database; one PROCESSING lock 901 seconds old and another 899 seconds old; PHP timezone Pacific/Honolulu",
+    "requirement": "MySQL 8 fixture database; one PROCESSING lock 3600 seconds old and another 60 seconds old; PHP timezone Pacific/Honolulu",
     "status": "NO EXECUTAT"
   },
   "cross_uc_dependency": {
