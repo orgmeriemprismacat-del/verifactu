@@ -13,6 +13,7 @@ if (class_exists('mysqli')) {
 class mysqli
 {
     public int $rowsToReturn = 0;
+    public string $fetchMode = 'probe';
     public int $statements = 0;
     public ?Uc015PackCountStatement $last = null;
 
@@ -23,7 +24,7 @@ class mysqli
             || !str_contains($sql, 'LIMIT 2001')) {
             throw new RuntimeException('UNBOUNDED_OR_FOREIGN_PACK_SELECT');
         }
-        $this->last = new Uc015PackCountStatement($this->rowsToReturn);
+        $this->last = new Uc015PackCountStatement($this->rowsToReturn, $this->fetchMode);
         return $this->last;
     }
 }
@@ -32,8 +33,9 @@ final class Uc015PackCountStatement
     public bool $closed = false;
     public bool $bindingOutputAttempted = false;
     public int $num_rows;
+    private int $fetchCount = 0;
 
-    public function __construct(int $count)
+    public function __construct(int $count, private string $mode)
     {
         $this->num_rows = $count;
     }
@@ -52,8 +54,13 @@ final class Uc015PackCountStatement
         $this->bindingOutputAttempted = true;
         return true;
     }
-    public function fetch(): bool
+    public function fetch(): ?bool
     {
+        if ($this->mode === 'early_eof' || $this->mode === 'partial_error') {
+            ++$this->fetchCount;
+            if ($this->fetchCount <= 2) return true;
+            return $this->mode === 'early_eof' ? null : false;
+        }
         throw new RuntimeException('EXPECTED_BOUNDED_READER_CONTINUES');
     }
 }
@@ -99,6 +106,20 @@ foreach ([2, 2000] as $count) {
     $verify($db->last !== null && $db->last->bindingOutputAttempted,
         'complete-size candidate is not accidentally rejected ' . $count);
 }
-$verify($db->statements === 6, 'only six intended bounded SELECTs executed');
+foreach (['early_eof', 'partial_error'] as $mode) {
+    $db->rowsToReturn = 3;
+    $db->fetchMode = $mode;
+    try {
+        PackPaymentGate::assertCanPrepare($db, $post);
+        throw new RuntimeException('Incomplete PACK reader accepted');
+    } catch (RuntimeException $e) {
+        $verify($e->getMessage() === 'PACK_PAYMENT_NOT_AVAILABLE',
+            'partial/failing fetch rejects entire scope: ' . $mode);
+    }
+    $verify($db->last !== null && $db->last->closed
+        && $db->last->bindingOutputAttempted,
+        'partial reader closes statement before payment: ' . $mode);
+}
+$verify($db->statements === 8, 'only eight intended bounded SELECTs executed');
 $verify(session_status() === PHP_SESSION_NONE, 'no PAY session opened');
 echo "UC015 PACK bounded DB scope fake mysqli: {$checks} PASS / 0 FAIL\n";
