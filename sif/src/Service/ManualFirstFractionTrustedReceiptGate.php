@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * UC-023 first MANUAL F1: bridge from a LOCKED independent receipt/evidence
+ * reader to the existing fiscal coverage preflight. No invoice/payment writer.
+ *
+ * The verified evidence loader is intentionally injected: there is currently
+ * no approved, persisted bank/accounting attestation source in PAY main.
+ * A browser field, staff note, or DS_ORDER fabricated for MANUAL must NEVER
+ * be treated as verification. The absent production loader fails closed.
+ */
+final class ManualFirstFractionTrustedReceiptGate
+{
+    public function __construct(
+        private readonly \Closure $loadLockedEvidence,
+        private readonly ?ManualUncoveredInstallmentPreflight $preflight = null
+    ) {
+    }
+
+    public function prepare(
+        PDO $sif,
+        array $trustedScope,
+        array $receipt,
+        array $issuedCoverage,
+        array $candidateInvoice
+    ): array {
+        if (!$sif->inTransaction()) {
+            throw new \LogicException('First manual fraction evidence requires one SIF transaction');
+        }
+
+        $id = $trustedScope['inscription_id'] ?? null;
+        $reference = $receipt['reference'] ?? null;
+        if (!is_int($id) || $id <= 0
+            || !is_string($reference) || trim($reference) !== $reference
+            || $reference === '' || strlen($reference) > 120
+            || !in_array($receipt['method'] ?? null, ['MANUAL', 'TRANSFERENCIA'], true)
+            || ($receipt['source_channel'] ?? null) !== 'INTRANET') {
+            throw SifException::conflict('Manual F1 cannot infer original receipt or enrollment identity');
+        }
+
+        // This bridge is scoped to the FIRST invoice only. A mixed receipt or
+        // a second F1 must use its existing specialist routing transaction.
+        if ($issuedCoverage !== [] || ($trustedScope['paid_before'] ?? null) !== '0.00') {
+            throw SifException::conflict('Already covered manual fractions require a specialist fiscal route');
+        }
+
+        $evidence = ($this->loadLockedEvidence)($sif, $id, $reference);
+        if (!is_array($evidence)
+            || ($evidence['status'] ?? null) !== 'CONFIRMED'
+            || !in_array($evidence['provenance'] ?? null, [
+                'BANK_RECONCILIATION', 'ACCOUNTING_RECEIPT_VERIFIED',
+            ], true)
+            || ($evidence['inscription_id'] ?? null) !== $id
+            || ($evidence['idpag'] ?? null) !== ($trustedScope['idpag'] ?? null)
+            || ($evidence['reference'] ?? null) !== $reference
+            || ($evidence['method'] ?? null) !== ($receipt['method'] ?? null)
+            || ($evidence['movement_date'] ?? null) !== ($receipt['movement_date'] ?? null)
+            || ($evidence['amount'] ?? null) !== ($receipt['amount'] ?? null)
+            || ($receipt['method'] ?? null) === 'TRANSFERENCIA'
+                && ($evidence['bank'] ?? null) !== ($receipt['bank'] ?? null)
+            || !is_string($evidence['evidence_sha256'] ?? null)
+            || preg_match('/^[0-9a-f]{64}$/D', $evidence['evidence_sha256']) !== 1
+            || !is_string($evidence['evidence_id'] ?? null)
+            || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/Di', $evidence['evidence_id']) !== 1
+        ) {
+            throw SifException::conflict('First manual fraction lacks an independent confirmed receipt source');
+        }
+
+        $plan = ($this->preflight ?? new ManualUncoveredInstallmentPreflight())
+            ->inspect($trustedScope, $receipt, $issuedCoverage, $candidateInvoice);
+        if (($plan['requires_atomic_issuer'] ?? null) !== true
+            || ($plan['invoice_allocations'] ?? null) !== []
+            || ($plan['new_invoice_amount'] ?? null) !== ($receipt['amount'] ?? null)
+            || !is_string($plan['receipt_reference_hash'] ?? null)
+            || !hash_equals($plan['receipt_reference_hash'], hash('sha256', $reference))
+        ) {
+            throw SifException::conflict('First manual fraction route is not uniquely uncovered');
+        }
+
+        return [
+            'status' => 'PREPARED_AWAITING_ATOMIC_MANUAL_ISSUER',
+            'requires_atomic_issuer' => true,
+            'has_issued_invoice' => false,
+            'has_registered_charge' => false,
+            'has_written_funds' => false,
+            'invoice_idempotency_key' => $plan['invoice_idempotency_key'],
+            'new_invoice_amount' => $plan['new_invoice_amount'],
+            'evidence_id' => strtolower($evidence['evidence_id']),
+            'evidence_sha256' => $evidence['evidence_sha256'],
+        ];
+    }
+}
