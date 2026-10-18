@@ -1,0 +1,59 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "code_commit": "cad701cd6a8b00cd6cf737aa811e72adb3ab3385",
+  "execution": {
+    "php": "8.4.24 CLI",
+    "mode": "exact Git source runner in isolated disposable directory",
+    "runner": "sif/tests/run-uc004-money-precision-no-db.php",
+    "methods": 18,
+    "passed": 18,
+    "failed": 0,
+    "php_lint_pass": 6,
+    "git_hash_matches": 6,
+    "autoload": "minimal PSR-4 fixture replacing repository autoload.php only",
+    "case_names": [
+      "testAcceptsExactStringsAndIntegers",
+      "testRejectsSubcentsBeforeTheyBecomeUnpaid",
+      "testRejectsSubcentsBeforeTheyBecomeInvoiceAmounts",
+      "testRejectsFloatsForBothMonetaryInputs",
+      "testRejectsScientificAndMalformedAmounts",
+      "testRejectsNonScalarCoercion",
+      "testPreservesLegacyNullPaymentConvention",
+      "testDoesNotConfuseAlreadyPaidWithInvalidInput",
+      "testAddsIntegerCentsWithoutBinaryRounding",
+      "testUsesSharedParserRangeForLinesAndAggregate",
+      "testRejectsInvalidSecondParticipant",
+      "testPreservesIdentityRelationsAndFiscalClassification",
+      "testZeroAndEmptyLegacyInvoiceMarkersMeanNoRelatedInvoice",
+      "testRejectsLossySourceIdentifiers",
+      "testRejectsLossyPaymentGroupReference",
+      "testRejectsLossyEditionDates",
+      "testRejectsLossyFiscalYearAndEntityId",
+      "testKeepsExistingEligibilityGuards"
+    ]
+  },
+  "source_blobs": {
+    "sif/src/Service/InvoiceBeforePaymentServerPayloadAssembler.php": "a38eac0746d58ee82166ba311d3cc5658851a3cd",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/tests/Unit/InvoiceBeforePaymentServerPayloadAssemblerMoneyTest.php": "5cd0cbd5e246049219c332496bf6015cbdb2cd70",
+    "sif/tests/run-uc004-money-precision-no-db.php": "6752f0cde117b7ce1f74e06997a41bcbac2c61fc",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+  },
+  "result": "18/18 PASS",
+  "distinct_focus_runs": {
+    "selection": 4,
+    "coverage": 4,
+    "assembler": 18,
+    "sum": 26
+  },
+  "limitations": [
+    "No full repository checkout, isolated autoload fixture.",
+    "No MySQL/PDO integration and no real data.",
+    "No HTTP/HMAC/ACL/browser, AEAT, PDF/QR, Redsys, payment settlement, SMTP or hosting checks.",
+    "PDF crash expressly deferred.",
+    "No DDL/migration, FTP, flags, deployment or merge."
+  ]
+}

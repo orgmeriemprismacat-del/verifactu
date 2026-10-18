@@ -49,8 +49,10 @@ final class InvoiceBeforePaymentSelectionRepository
 
         $byId = [];
         foreach ($rows as $row) {
-            $id = (int) ($row['ID'] ?? 0);
-            if ($id <= 0 || isset($byId[$id])) {
+            // Do not coerce a malformed or overflowed SQL value into the
+            // identifier of another inscription.
+            $id = $this->positiveInscriptionId($row['ID'] ?? null, true);
+            if (isset($byId[$id])) {
                 throw SifException::conflict('Invalid or duplicated legacy inscription row');
             }
             $byId[$id] = $row;
@@ -72,31 +74,49 @@ final class InvoiceBeforePaymentSelectionRepository
         if ($ids === []) {
             throw SifException::validation('Invoice before payment requires at least one inscription ID');
         }
+        // Same maximum as the signed UC004 HTTP contract. Also protects the
+        // legacy CLI/internal callers before preparing a dynamic IN (...) list.
+        if (count($ids) > 200) {
+            throw SifException::validation('Invoice before payment accepts at most 200 inscriptions');
+        }
 
         $normalised = [];
         $seen = [];
 
         foreach ($ids as $value) {
-            if (is_string($value) && ctype_digit(trim($value))) {
-                $value = (int) trim($value);
-            }
+            $id = $this->positiveInscriptionId($value, false);
 
-            if (!is_int($value) || $value <= 0) {
-                throw SifException::validation('Invalid invoice before payment inscription ID');
-            }
-
-            if (isset($seen[$value])) {
+            if (isset($seen[$id])) {
                 throw SifException::validation(
-                    "Duplicate invoice before payment inscription ID {$value}"
+                    "Duplicate invoice before payment inscription ID {$id}"
                 );
             }
 
-            $seen[$value] = true;
-            $normalised[] = $value;
+            $seen[$id] = true;
+            $normalised[] = $id;
         }
 
         sort($normalised, SORT_NUMERIC);
 
         return $normalised;
+    }
+
+    private function positiveInscriptionId(mixed $value, bool $fromLegacyRow): int
+    {
+        // Preserve historical whitespace/leading-zero numeric text, but
+        // check the original digits and range before casting to an integer.
+        $text = is_string($value) ? trim($value) : (is_int($value) ? (string) $value : '');
+        $digits = ltrim($text, '0');
+        $max = (string) PHP_INT_MAX;
+        if ($text === '' || preg_match('/^[0-9]+$/D', $text) !== 1
+            || $digits === '' || strlen($digits) > strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)
+        ) {
+            if ($fromLegacyRow) {
+                throw SifException::conflict('Invalid or duplicated legacy inscription row');
+            }
+            throw SifException::validation('Invalid invoice before payment inscription ID');
+        }
+        return (int) $digits;
     }
 }

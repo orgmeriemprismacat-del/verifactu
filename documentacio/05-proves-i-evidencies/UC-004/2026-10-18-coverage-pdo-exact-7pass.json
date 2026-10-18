@@ -1,0 +1,38 @@
+{
+  "uc": "UC-004",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "source_head": "486f6f82f5b684ac4196f4c59c09c7f995b99001",
+  "command": "php -d error_reporting=-1 sif/tests/run-uc004-coverage-pdo-no-db.php",
+  "environment": "PHP 8.4.24 CLI, disposable local copy of GitHub blobs; minimal local autoload.php fixture; no PDO drivers, MySQL or real writes",
+  "result": {
+    "passed": 7,
+    "failed": 0,
+    "synthetic_pdo": true,
+    "git_blob_hash_matches": 5,
+    "php_syntax_pass": 5
+  },
+  "blobs": {
+    "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php": "626465619a99e0cb5bd96f509ee42013b176262a",
+    "sif/tests/Unit/InvoiceBeforePaymentCoveragePdoFailureTest.php": "676831feb376cc987f5483b814505ff9b518be22",
+    "sif/tests/run-uc004-coverage-pdo-no-db.php": "24d8ec9161f1de34b83357f1d9a54f3bf47f725c",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+  },
+  "passed_cases": [
+    "testLookupPrepareFailureIsNotAnEmptyClaimList",
+    "testLookupExecuteFailureIsNotAnEmptyClaimList",
+    "testLookupFetchFailureIsNotAnEmptyClaimList",
+    "testLegitimateEmptyLookupAndLockingRemainUnchanged",
+    "testClaimPrepareAndExecuteFailuresFailClosed",
+    "testClaimFailsIfSecondOriginIsNotPersisted",
+    "testSuccessfulClaimStillUsesAllOrigins"
+  ],
+  "exclusions": [
+    "No MySQL/PDO real driver used",
+    "No HTTP/HMAC or full SIF issuer exercised",
+    "No transaction rollback/concurrency check in database",
+    "No AEAT, PDF/QR, Redsys, SMTP, DEV/TEST/PRE/PROD verification",
+    "No DDL, migration, flags, FTP, merge or deployment"
+  ]
+}
