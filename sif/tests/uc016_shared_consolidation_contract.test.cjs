@@ -91,6 +91,10 @@ yes(groupBillingPage.includes('CourseBillingConfirmation::validationMessage($err
     && groupBillingPage.includes('FiscalRecipientIdentification::fieldsHtml($billing)')
     && groupBillingPage.includes('GroupBillingHandoffPolicy::declaredPayer($_POST,'),
   'GRUP preserves main recoverable billing errors and identity fields with WEB-to-PAY scope');
+yes(groupIntent.includes('if (is_int($value))')
+    && groupIntent.includes('(string) (int) $value === $value')
+    && groupIntent.includes("preg_match('/^[1-9][0-9]*$/D', $value)"),
+  'GRUP signed IDPAG refuses casts of arrays/bools/floats and nonliteral integers');
 yes(groupIntent.includes('new ConfirmedInvoicePaymentBalanceReader()')
     && groupIntent.includes('return preg_match($canonical, $left) === 1')
     && !groupIntent.includes('number_format(max(0.0, (float)')
