@@ -17,6 +17,17 @@
     },
     "mysql_or_hosting": {
       "status": "NO EXECUTAT"
+    },
+    "isolated_exact_review_method": {
+      "status": "PASS",
+      "passed": 8,
+      "failed": 0,
+      "php_version": "8.4.24",
+      "method_characters": 1740,
+      "method_fnv32": "178fb4b7",
+      "source_blob": "30b591d48fcf1ae81369102819793b828e1c7057",
+      "scope": "Isolated copy of exact reviewId() method with synthetic PHP sessions; no HTTP or complete app bootstrap",
+      "php_lint": "PASS"
     }
   },
   "effects": {

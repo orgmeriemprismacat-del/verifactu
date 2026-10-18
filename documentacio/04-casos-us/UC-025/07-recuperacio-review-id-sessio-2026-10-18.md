@@ -18,7 +18,8 @@ La pàgina `PaymentReconciliationPage.php` generava un identificador aleatori no
 ## Estat de comprovació
 
 - Inspecció estàtica sobre #916 i #927: efecte diagnòstic, claus/idempotència, fronteres de sessió i propietat de fitxers.
-- S'han afegit proves al checkout de la PR; **NO EXECUTADES íntegrament** contra PHP de producció/mbstring/PDO SQLite ni contra un servidor INTRANET.
+- **PASS 8 / 0 FAIL** de l'únic mètode `reviewId()` copiat sense adaptacions (PHP 8.4.24) amb sessions sintètiques: UUID inicial, recàrrega, revisió explícita, GET posterior, error 422, conservació després d'error, rotació d'actor i 403 per reutilització antiga. `php -l` PASS. Identitat del fragment de producció confirmada per llargada **1.740 caràcters** i FNV32 **178fb4b7** a la font GitHub i a la còpia local (blob `30b591d48fcf1ae81369102819793b828e1c7057`). És prova **aïllada del mètode**, no de sessió HTTP real ni del PHP complet.
+- Els tests del checkout de la PR **NO EXECUTATS íntegrament** contra PHP de producció/mbstring/PDO SQLite ni contra un servidor INTRANET.
 - Falta verificar sessió real, recàrrega amb timeout, CSRF, actor revocat, dues pestanyes, GET/POST amb cookies, recuperació en MySQL i semàntica del banc. Cap dada real utilitzada.
 
 **SUPERADA PARCIALMENT** l'afirmació anterior que el botó i el mateix formulari cobrien tota la recuperació: sense conservar la sessió a través del GET, el reintent després de recàrrega canviava de clau. Aquest document no modifica les regles econòmiques, els criteris fiscals o la dependència de transacció única #927.
