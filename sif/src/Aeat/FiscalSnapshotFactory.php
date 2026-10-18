@@ -104,6 +104,19 @@ final class FiscalSnapshotFactory
             throw SifException::validation('Invalid optional foreign invoice recipient province');
         }
 
+        // UC-087: the AEAT mapper accepts an input type case-insensitively,
+        // but the immutable PDF verifies the frozen ID type byte-for-byte.
+        // Reject noncanonical metadata *before* fiscal writes/PDO rather than
+        // issuing an invoice whose PDF would fail on a later document job.
+        // PAY already normalizes this field before signing its confirmation;
+        // direct/manual and prebuilt snapshots must not bypass that boundary.
+        if (array_key_exists('id_type', $billing)
+            && (!is_string($billing['id_type'])
+                || trim($billing['id_type']) !== $billing['id_type']
+                || strtoupper($billing['id_type']) !== $billing['id_type'])) {
+            throw SifException::validation('Full invoice recipient requires canonical billing.id_type');
+        }
+
         // UC-087: seal only a classified AEAT identifier. IDOtro issuance
         // remains fail-closed until separately authorized; foreign domicile
         // with a confirmed Spanish NIF can use the NIF representation.
