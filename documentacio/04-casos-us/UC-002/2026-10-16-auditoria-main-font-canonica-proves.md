@@ -66,3 +66,15 @@ Main reconsultat `8e66340da13426a296a35e1fc04d853c82222223`, #903 DRAFT a `80410
 **Revisió estàtica PASS**: reproduït el defecte de les fixtures per lectura de `projectInvoiceView`, `decide`, `ordinaryEnrollmentAttribution` i `buildPaymentPayload` al blob #903 `3ca894c5645e7876fd3c5f884b0a8aeb7f6b141f`; el diff del fitxer de tests només canvia les fixtures i conserva tots els 13 mètodes. **Proves natives PHP dels mètodes NO EXECUTADES en aquesta continuació**: no hi ha checkout íntegre ni `mbstring` disponible al PHP d'aquest entorn de treball; runner no destructiu segueix preparat. La CI de Github continua sense passos acreditats. Les proves a executar sobre l'arbre final #903+PR #1016 són `php sif/tests/run-uc002-canonical-workspace-offline.php` i, després, el conjunt del canal; no interpretar fitxers en dues PR com a main integrat. No merge/DDL/deploy/SMTP.
 
 **SUPERADA PER aquesta actualització:** la fixture antiga incompatible amb la lectura `CONFIRMED` i l'atribució explícita. **NO SUPERADA:** l'acceptació PHP real, la composició de PR, el modal legacy, el 503 i els bloquejos MySQL/SIF/WEB/SMTP/entorn. Estat del UC-002 global: **PARCIAL**.
+
+## Continuació 18/10/2026 — regressió de famílies especials
+
+`main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919`; PR #903 revisada a `b66eebd96d68d58030058f2279cd726e4b49629d`. El front funcional #903 ja ha implementat el guard de fonts fiscals especials i el projector de famílies F1 associat a #929; les seves proves en branca no són integració main. Aquest lot de #1016 **només** amplia el test canònic existent, amb tres mètodes nous, sense tocar el codi de producció ni competir amb els 16 casos PHP/11 JS del front funcional.
+
+- `testSpecialFiscalFamiliesNeverUseGenericPaymentWriter`: PACK/GRUP/REGAL/USOC/empresa responsable es deriven al seu circuit, `mutation_allowed=false`, i no permeten `buildPaymentPayload` genèric, fins i tot quan l'import supera el pendent.
+- `testUnrecognizedFiscalFamilyRequiresReviewBeforeCharging`: origen desconegut passa a `REVIEW_FISCAL_SOURCE`, sense cobrament.
+- `testClaimRoutePrecedesOrdinaryOverpaymentDecision`: una reclamació supera la regla ordinària d'excés i deriva a UC-024 sense mutació genèrica.
+
+**16 mètodes de prova al fitxer** (13 anteriors, tres nous). SHA del fitxer publicat: `6c2c659149f1de0687ebdb5b59e37073b7e9610b`. **PASS revisió estàtica:** correspondència d'actions/rutes amb `SifPaymentWorkspace::decide` de #903; **NO EXECUTAT:** PHP complet dels 16 mètodes, MySQL, E2E, CI acreditada i hosting. El runner offline existent continua no destructiu i carrega `intranet/SifPaymentWorkspace.php`. Cap merge, DDL, flags o desplegament.
+
+**SUPERADA PER** aquesta ampliació: la manca de regressió canònica de derivació de famílies especials dins la suite de #1016. No se superen els 503/410, les dependències de #929/#946/#976 ni les validacions d'entorn.
