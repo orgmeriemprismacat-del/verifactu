@@ -25,6 +25,11 @@ $syntaxFiles = [
     'sif/src/Service/RedsysPackPaymentIntentService.php',
     'sif/src/Service/RedsysPaymentIntentService.php',
     'sif/src/Service/VerifiedIntentRetirementService.php',
+    'sif/src/Service/CourseIntentSnapshotValidator.php',
+    'sif/src/Service/CoursePaymentCommercialStager.php',
+    'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php',
+    'sif/tests/run-uc112-course-staging-balance-no-db.php',
+    'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
     'sif/tests/run-uc112-selective-integration-scope-no-db.php',
     'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php',
     'sif/tests/run-uc112-pack-bank-evidence-no-db.php',
@@ -48,6 +53,9 @@ $tests = [
     'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php',
     'sif/tests/run-uc112-generic-bank-identity-owner-no-db.php',
     'sif/tests/run-uc112-generic-null-expiry-owner-no-db.php',
+    'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php',
+    'sif/tests/run-uc112-course-staging-balance-no-db.php',
+    'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
 ];
 foreach ($tests as $test) {
     $checks[] = ['run ' . $test, [$test], $test];
