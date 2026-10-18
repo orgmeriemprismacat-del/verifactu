@@ -18,3 +18,7 @@ UC-081 comparteix servei/repositoris amb UC-008. PAY gestiona les incidències; 
 | Configuració, permisos reals, menú i E2E | Pendent d'entorn | No acreditat |
 
 No activar flags, executar migracions, desplegar o fer merge des d'aquesta fitxa.
+
+### 18/10/2026 — addenda funcional del nucli (només #920)
+
+[Continuació de codi, test i límits](2026-10-16-implementacio-recuperacio.md#addenda-18102026--replays-devidència-i-coherència-capçalerajournal): ADD_EVIDENCE antic després de REOPEN retorna 409 en lloc de fals replay; comprovacions de deriva entre capçalera i journal per ASSIGN/RESOLVE/DISMISS/REOPEN. Sis regressions noves preparades en la mateixa classe d'integració; prova estàtica 14/14 PASS sobre els fitxers exactes llegits. **No s'ha executat la suite PHP/MySQL del HEAD nou**; CI del nou HEAD retorna failure sense passos. Les proves locals antigues 14/14 no cobreixen els nous deltes. Estat: implementat en branca, no integrat a main, UC encara PARCIAL/NO-GO. #864 i #819 continuen amb propietat separada.
