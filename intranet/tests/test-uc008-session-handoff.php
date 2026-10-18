@@ -43,19 +43,36 @@ foreach (['read', 'launch'] as $endpoint) {
 }
 $check('page binds cache scope to validated user',
     str_contains($text['page'], '$sessionUser instanceof Usuari')
-    && str_contains($text['page'], "hash_hmac('sha256', $cacheUsername, $cacheScopeRaw)"));
+    && str_contains($text['page'], "hash_hmac('sha256', $cacheSubject, $cacheScopeRaw)"));
 $check('page prevents unidentified scope generation',
     str_contains($text['page'], "if ($cacheUsername === '')"));
 $check('page does not store raw username as cache scope',
     !str_contains($text['page'], 'data-cache-scope="<?= $cacheUsername ?>"'));
+$check('cache namespace incorporates freshly checked roles',
+    str_contains($text['page'], '$sessionUser->getRols()')
+    && str_contains($text['page'], 'sort($cacheRoles, SORT_STRING)')
+    && str_contains($text['page'], 'json_encode([$cacheUsername, $cacheRoles], JSON_THROW_ON_ERROR)'));
 $seed = str_repeat('a', 32);
-$scope = static fn (string $username, string $seed): string =>
-    substr(hash_hmac('sha256', $username, $seed), 0, 32);
-$alice = $scope('test-user-a', $seed);
-$bob = $scope('test-user-b', $seed);
-$check('same user and same session seed stable', $alice === $scope('test-user-a', $seed));
+$scope = static function (string $username, array $roles, string $seed): string {
+    $roles = array_values(array_unique(array_map(
+        static fn (string $role): string => strtoupper(trim($role)), $roles
+    )));
+    sort($roles, SORT_STRING);
+    return substr(hash_hmac('sha256',
+        json_encode([$username, $roles], JSON_THROW_ON_ERROR), $seed), 0, 32);
+};
+$alice = $scope('test-user-a', ['STAFF'], $seed);
+$bob = $scope('test-user-b', ['STAFF'], $seed);
+$check('same user, roles and session seed stable',
+    $alice === $scope('test-user-a', ['STAFF'], $seed));
 $check('different user in same PHP session isolated', $alice !== $bob);
-$check('same user with different seed isolated', $alice !== $scope('test-user-a', str_repeat('b', 32)));
+$check('same user with different seed isolated',
+    $alice !== $scope('test-user-a', ['STAFF'], str_repeat('b', 32)));
+$check('revoked role invalidates cached summary namespace',
+    $alice !== $scope('test-user-a', ['READ'], $seed));
+$check('role ordering or case does not rotate namespace',
+    $scope('test-user-a', ['READ', 'STAFF'], $seed)
+        === $scope('test-user-a', ['staff', 'read'], $seed));
 $check('scope is non-identifying 32 hex chars',
     preg_match('/^[a-f0-9]{32}$/D', $alice) === 1 && !str_contains($alice, 'test-user-a'));
 
