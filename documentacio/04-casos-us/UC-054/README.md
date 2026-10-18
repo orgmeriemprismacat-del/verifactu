@@ -276,3 +276,31 @@ La [PR #1147](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147) d'U
 ### Revalidació actualitzada de la vista UC009 a #1147
 
 **SUPERADA PARCIALMENT la nota «UI sense consumir `queue_alerts` / `queue_head`»:** a `#1147@1c356a26c1f4dde706639bd86efce3d8ea80c050`, `intranet/js/sif-registres-aeat.js` (blob `ce8547b45990a88285efaa0d73a2e84d0f93291a`) ja representa aquests camps en el modal `showPreflight`, escapant codis i capçal i mantenint la distinció `SENT`/acceptació. Això és **codi de branca**, no panell activat: els 503 de la pàgina i del bridge, RBAC i proves d'entorn continuen pendents. No s'ha desenvolupat cap segona vista a #924 ni modificat la PR #1147. El delta de parser estricte 1/100/900 continua pendent de promoció selectiva per la integradora.
+
+
+## Addenda de desenvolupament — 18/10/2026 · rellotge coherent per a locks obsolets
+
+**Nou tall revalidat:** `main@ad46034fa540eb50013149d2db46b833623e7eac`; propietària **#924 DRAFT, sense integrar a main**. La integradora UC-009 #1147 havia absorbit els blobs del parser estricte, API, capçal, HOLD, tests i manifest; aquesta addenda és **un delta UC-054 posterior** que #1147 encara ha de seleccionar, juntament amb la prova de MySQL. No considerar la PR font fusionada.
+
+### Defecte corregit, fitxer i prova
+
+La columna `fiscal_queue.LOCKED_AT` s'actualitza amb `NOW()` de MySQL en el claim. Fins ara, `FiscalQueueMetricsRepository::snapshot()` seleccionava `PROCESSING` obsolets amb `LOCKED_AT < ?`, calculant el llindar mitjançant `new DateTimeImmutable('now')` a PHP. Si el procés PHP i la sessió MySQL tenien fusos horaris diferents, el diagnòstic `stale_locks` podia ser anticipat o endarrerit.
+
+**CORREGIT EN BRANCA #924:** `sif/src/Repository/FiscalQueueMetricsRepository.php` passa a fer exclusivament **SELECT**:
+```sql
+SELECT COUNT(*) FROM fiscal_queue
+WHERE STATUS = 'PROCESSING'
+  AND LOCKED_AT IS NOT NULL
+  AND LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND)
+```
+El valor `$staleLockSeconds` queda lligat com a dada numèrica; no s'introdueixen SQL dinàmic, mutacions ni alteracions de `CLAIM_TOKEN`. El predicat conserva les consultes d'ordre fiscal i els camps `head`/`flow_control_hold`. `DATE_SUB(NOW(), INTERVAL ? SECOND)` contrasta el mateix rellotge de sessió DB que genera `LOCKED_AT`. Blob canònic anterior `dc238160b92ff5ad92592bac650c758e9d8f6cc7`, blob nou `b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66`, commit `d0c8444cf6c75c0a82de916c213eacd42f8c84dd`.
+
+**Tests CODIFICATS:** `sif/tests/run-uc054-queue-head-no-db.php` blob `0f3bb8d4c923fbe43794bcf120f63da04e34aa7b` verifica SELECT i paràmetre `[900]` amb PDO simulat, i `FiscalQueueMetricsRepositoryTest::testStaleLocksUseDatabaseClockAcrossPhpTimezone` blob `d2ee8a6bd1def20d580fc11560a28509813a1889` prepara dos locks de **901 s i 899 s** utilitzant `NOW()` de MySQL i canvia el fus PHP a `Pacific/Honolulu`, restaurant-lo amb `finally`. Aquest segon test és **NO EXECUTAT**; no s'ha utilitzat cap BD real.
+
+**EXECUCIÓ REAL:** amb PHP **8.4.24** s'han reconstruït `src/autoload.php`, el repositori i el runner PDO des dels **tres blobs Git exactes**, contrastats per `git hash-object`. `php -l` **PASS 2/2** (repositori i runner); `php sif/tests/run-uc054-queue-head-no-db.php` **PASS 6/6, zero fallades**. És una prova PDO sintètica, no MySQL o concurrència real. [Manifest amb SHA i límits](../../05-proves-i-evidencies/UC-054/2026-10-18-stale-lock-mysql-clock-offline.json).
+
+### Dependència externa que NO s'ha duplicat
+
+**UC-077/UC-009:** `sif/src/Service/FiscalQueueProcessor.php::recoverStaleLocks()` continua derivant `$lockedBefore` amb el rellotge PHP i consultant `LOCKED_AT < ?`. És una ruta de **recuperació amb efectes**, no un simple diagnòstic; no s'ha alterat des d'UC-054, perquè cal preservar els intents `STARTED/UNCERTAIN`, la transacció i el pas a `REVIEW`. [Defecte i prova comunicats a #922](https://github.com/orgmeriemprismacat-del/verifactu/pull/922#issuecomment-6252773379) i [delta de font comunicat a #1147](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147#issuecomment-6244035702). No fer un segon worker o un segon flux de recovery.
+
+**Continua NO-GO:** validació MySQL 8 del predicat/bind amb dues sessions, runner de vuit contractes PHP, REST/HMAC/rols, AEAT TEST, integració coordinada a main i posterior verificació PRE. La decisió `PROP-UC054-QUEUE-HEAD-2026-10-18-01` segueix PENDENT DE RATIFICACIÓ. Cap merge, DDL, FTP, flags, certificats o desplegament.
