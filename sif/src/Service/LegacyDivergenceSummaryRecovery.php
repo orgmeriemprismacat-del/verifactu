@@ -20,7 +20,8 @@ final class LegacyDivergenceSummaryRecovery
             throw SifException::unavailable('UC-047 durable summary recovery dependency is not integrated');
         }
         $o = $diagnostic['observed'];
-        if (($diagnostic['comparison_codes'] ?? null) !== ['SUMMARY_MARKER_MISSING']) {
+        if (!in_array(($diagnostic['comparison_codes'] ?? null),
+            [['SUMMARY_MARKER_MISSING'], ['SUMMARY_VERSIONED_MISSING']], true)) {
             throw SifException::conflict('UC-053 cannot repair this discrepancy through summary recovery');
         }
         $service = new LegacySummaryRecoveryService(
