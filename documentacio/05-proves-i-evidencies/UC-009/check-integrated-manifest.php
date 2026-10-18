@@ -100,11 +100,11 @@ if (!is_array($extra)) {
 }
 $expectedCounts = $manifest['file_counts'] ?? [];
 if (!is_array($expectedCounts)
-    || count($manifest['files']) !== 70 || $exact !== 66 || $adapted !== 4
-    || ($expectedCounts['source_files'] ?? null) !== 70
-    || ($expectedCounts['exact_git_blobs'] ?? null) !== 66
+    || count($manifest['files']) !== 71 || $exact !== 67 || $adapted !== 4
+    || ($expectedCounts['source_files'] ?? null) !== 71
+    || ($expectedCounts['exact_git_blobs'] ?? null) !== 67
     || ($expectedCounts['adapted'] ?? null) !== 4
-    || count($extra) !== 3
+    || count($extra) !== 4
 ) {
     $failures[] = 'UC009 provenance count drift';
 }
@@ -119,6 +119,42 @@ foreach (['intranet/sif-registres-aeat.php', 'intranet/ajax/sif/sifAeat.php'] as
         || !str_contains($contents, 'UC009_PANEL_PENDING_CUTOVER')
     ) {
         $failures[] = 'Unconditional UC009 cutover barrier missing: ' . $entry;
+    }
+}
+
+
+$payManifest = @file_get_contents($repo . '/sif/config/pay-domain-deployment.json');
+$payManifestData = is_string($payManifest) ? json_decode($payManifest, true) : null;
+$includedPayFiles = is_array($payManifestData)
+    && is_array($payManifestData['sifFiles'] ?? null)
+    ? $payManifestData['sifFiles'] : [];
+$requiredAeatRuntime = [
+    'src/Service/AeatQueueOperationalAlerts.php',
+    'src/Service/AeatTerminalResponseConsistency.php',
+    'src/Service/AeatReconciliationRecordGuard.php',
+    'src/Service/AeatLatestSubmissionAttemptGuard.php',
+];
+foreach ($requiredAeatRuntime as $requiredRuntimeFile) {
+    if (!in_array($requiredRuntimeFile, $includedPayFiles, true)) {
+        $failures[] = 'Required AEAT runtime missing from PAY release: ' . $requiredRuntimeFile;
+    }
+}
+if (count($includedPayFiles) !== count(array_unique($includedPayFiles))) {
+    $failures[] = 'Duplicate PAY release runtime entry';
+}
+// The latest main release graph gained seven unrelated files; preserving them
+// avoids silently rolling back concurrent payment and fiscal work.
+foreach ([
+    'src/Service/RedsysSignedCallbackReviewService.php',
+    'src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php',
+    'src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php',
+    'src/Service/InvoiceBeforePaymentFiscalConfirmation.php',
+    'src/Service/InvoiceBeforePaymentFiscalConsentGate.php',
+    'src/Service/InvoiceBeforePaymentProvinceInput.php',
+    'src/Service/InvoiceBeforePaymentRecipientInput.php',
+] as $preservedPath) {
+    if (!in_array($preservedPath, $includedPayFiles, true)) {
+        $failures[] = 'Later main PAY release dependency missing: ' . $preservedPath;
     }
 }
 
