@@ -726,34 +726,43 @@ final class GroupInvoiceCommercialStager
 
     private function money(mixed $value, string $label): string
     {
-        if (!is_numeric($value)) {
+        // Commercial and fiscal money may only be validated in exact cents.
+        // PDO DECIMAL fields are strings; floats would lose source precision.
+        if (!is_string($value) && !is_int($value)) {
             throw SifException::validation('Invalid ' . $label);
         }
-
-        $amount = number_format((float) $value, 2, '.', '');
-        if ((float) $amount < 0) {
+        try {
+            $cents = \Prisma\Sif\Domain\DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException) {
             throw SifException::validation('Invalid ' . $label);
         }
-
-        return $amount;
+        if ($cents < 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        return \Prisma\Sif\Domain\DecimalAmount::format($cents);
     }
 
     private function positiveMoney(mixed $value, string $label): string
     {
         $amount = $this->money($value, $label);
-        if ((float) $amount <= 0) {
+        if (\Prisma\Sif\Domain\DecimalAmount::cents($amount) <= 0) {
             throw SifException::validation('Invalid ' . $label);
         }
-
         return $amount;
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        if ((!is_string($left) && !is_int($left))
+            || (!is_string($right) && !is_int($right))) {
+            return false;
+        }
+        try {
+            return \Prisma\Sif\Domain\DecimalAmount::cents($left)
+                === \Prisma\Sif\Domain\DecimalAmount::cents($right);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
     }
 
     private function canonicalNif(string $nif): string
