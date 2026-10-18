@@ -104,7 +104,7 @@ if (!is_array($expectedCounts)
     || ($expectedCounts['source_files'] ?? null) !== 72
     || ($expectedCounts['exact_git_blobs'] ?? null) !== 65
     || ($expectedCounts['adapted'] ?? null) !== 7
-    || count($extra) !== 5
+    || count($extra) !== 12
 ) {
     $failures[] = 'UC009 provenance count drift';
 }
@@ -184,6 +184,25 @@ if (!in_array('inc/PrismaPayUrls.php', $includedWeb, true)
 }
 if (count(array_intersect($includedWeb, $includedWebRuntime)) !== 0) {
     $failures[] = 'WEB and WEB runtime inventories overlap';
+}
+$webDependencyJson = @file_get_contents($repo . '/sif/config/pay-web-dependencies.json');
+$webDependencies = is_string($webDependencyJson) ? json_decode($webDependencyJson, true) : null;
+if (!is_array($webDependencies) || count($webDependencies) !== count(array_unique($webDependencies))) {
+    $failures[] = 'Private PAY/WEB dependency inventory missing or duplicated';
+    $webDependencies = [];
+}
+foreach ([
+    'inc/FiscalRecipientIdentification.php',
+    'inc/uc087/AeatRecipientCountryCatalog.php',
+    'inc/uc087/FiscalRecipientIdentificationBoundary.php',
+    'inc/uc087/SifException.php',
+] as $reviewedUc087Dependency) {
+    if (!in_array($reviewedUc087Dependency, $webDependencies, true)) {
+        $failures[] = 'Reviewed UC087 dependency absent from private PAY include inventory: ' . $reviewedUc087Dependency;
+    }
+    if (!is_file($repo . '/web/' . $reviewedUc087Dependency)) {
+        $failures[] = 'Reviewed UC087 runtime source absent from candidate tree: ' . $reviewedUc087Dependency;
+    }
 }
 if (count($includedWeb) !== count(array_unique($includedWeb))
     || count($includedWebRuntime) !== count(array_unique($includedWebRuntime))
