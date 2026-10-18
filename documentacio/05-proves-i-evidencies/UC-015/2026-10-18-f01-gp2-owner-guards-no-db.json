@@ -126,5 +126,35 @@
       }
     },
     "limits": "Only Git tree path/blob presence, not functional PHP/MySQL, deployment or hidden runtime config."
+  },
+  "local_exact_endpoint_reader_smoke": {
+    "result": "PASS",
+    "php_version": "8.4.24",
+    "total_cases": 14,
+    "passed": 14,
+    "failed": 0,
+    "endpoint": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+    "sha_checked": "15e032439b16389da7d2e976c63a226134a0ab77",
+    "sha_from_git_hash_object": "15e032439b16389da7d2e976c63a226134a0ab77",
+    "endpoint_is_byte_exact": true,
+    "environment": "temporary isolated local working directory /mnt/data/uc015_local_verified; no actual DB, network, banker, SMTP, AEAT",
+    "execution": "python /tmp/uc015_reader_endpoint_synthetic.py",
+    "scenarios": [
+      "gp2.valid single key -> HTTP200",
+      "V1.valid single key -> HTTP200",
+      "gp2 no active key -> HTTP503",
+      "V1 no active key -> HTTP503",
+      "gp2 first fetch error -> HTTP503",
+      "gp2 two active key rows -> HTTP503",
+      "V1 two active key rows -> HTTP503",
+      "gp2 second fetch error -> HTTP503",
+      "V1 second fetch error -> HTTP503",
+      "gp2 empty key -> HTTP503",
+      "V1 whitespace key -> HTTP503",
+      "gp2 invalid token -> HTTP400",
+      "V1 invalid token -> HTTP400",
+      "gp2 SQL failure -> HTTP503"
+    ],
+    "limitations": "Executes the exact production endpoint PHP file but with fake PayBrowserAccess, fake crypto decoding, fake mysqli reader and fake view/error rendering. Does not authenticate real gp2/V1 HMACs, execute full versioned regression, connect to MySQL, send a payment or verify browser and Redsys behavior."
   }
 }
