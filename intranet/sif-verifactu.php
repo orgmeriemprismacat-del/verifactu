@@ -14,6 +14,14 @@ if (!isset($_SESSION['sif_verifactu_csrf']) || !is_string($_SESSION['sif_verifac
     $_SESSION['sif_verifactu_csrf'] = bin2hex(random_bytes(32));
 }
 $csrf = htmlspecialchars($_SESSION['sif_verifactu_csrf'], ENT_QUOTES, 'UTF-8');
+// A per-authenticated-session, non-credential namespace avoids showing a
+// previous user's cached summary after logout/login in the same browser tab.
+$cacheScopeRaw = $_SESSION['sif_verifactu_cache_scope'] ?? null;
+if (!is_string($cacheScopeRaw) || preg_match('/^[a-f0-9]{32}$/D', $cacheScopeRaw) !== 1) {
+    $cacheScopeRaw = bin2hex(random_bytes(16));
+    $_SESSION['sif_verifactu_cache_scope'] = $cacheScopeRaw;
+}
+$cacheScope = htmlspecialchars($cacheScopeRaw, ENT_QUOTES, 'UTF-8');
 ?>
 <!doctype html>
 <html lang="ca">
@@ -36,7 +44,7 @@ $csrf = htmlspecialchars($_SESSION['sif_verifactu_csrf'], ENT_QUOTES, 'UTF-8');
 <body>
 <div class="contingut">
     <div class="sidebar h-100 position-fixed bg-white"></div>
-    <main class="mainpanel h-100 position-relative float-end ps" data-csrf="<?= $csrf ?>">
+    <main class="mainpanel h-100 position-relative float-end ps" data-csrf="<?= $csrf ?>" data-cache-scope="<?= $cacheScope ?>">
         <div class="p-3">
             <nav class="breadcrump d-flex align-items-center pb-2 border-bottom" aria-label="breadcrumb">
                 <button type="button"
