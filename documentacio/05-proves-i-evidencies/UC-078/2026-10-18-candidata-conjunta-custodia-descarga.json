@@ -55,6 +55,10 @@
     {
       "sha": "77b686313aa6e76aee915f956e43d255194effbe",
       "kind": "correct 35->34 contract-count regression"
+    },
+    {
+      "sha": "ae60ea84843734ea1a1879b3036efe0110b9485c",
+      "kind": "extend composed workflow with PDF rendering-to-custody and frozen recipient regressions"
     }
   ],
   "release_manifest": {
@@ -88,19 +92,25 @@
         "release-source-contract",
         "php-offline-contracts"
       ],
-      "git_blob": "5249ac1cc42ab7e34b8cb5f34f9a7cccb0ac3c13"
+      "git_blob": "a7301d9d05bbc98c6bf5d380158461ed7f10eec0"
     }
   },
   "workflow": {
     "path": ".github/workflows/uc078-composed-offline.yml",
-    "php_suites_configured": 14,
+    "php_suites_configured": 17,
     "scope": "All tests selected are synthetic, no real DB or external services, except HTTP fixture limited to local test server.",
     "execution_on_combined_HEAD": "NOT_EXECUTED",
-    "github_actions_success": "NOT_ACCREDITED"
+    "github_actions_success": "NOT_ACCREDITED",
+    "workflow_blob": "a7301d9d05bbc98c6bf5d380158461ed7f10eec0",
+    "extended_pure_runners": [
+      "run-uc078-render-custody-no-db.php",
+      "run-uc087-pdf-identity-no-db.php",
+      "run-uc087-pdf-postal-xml-no-db.php"
+    ]
   },
   "not_executed": [
     "Node preflight on full checked-out staging branch (only analogous 34 source checks executed against GitHub responses)",
-    "14 PHP suites actually executed against combined checkout",
+    "17 PHP suites actually executed against combined checkout",
     "MySQL8/transactions/locks/e2e and hosted runtime",
     "Real signed HTTP HMAC/ACL/revocation with user roles, SMTP and AEAT",
     "Optical decoding of final PDF QR and physical 30-40 mm size",
