@@ -36,10 +36,12 @@ function create(store, scope = scopeA, call = async () => ({}), canManage = true
         + 'state:()=>({pendingOperation,mutationNeedsReview,reviewIncidentId,pendingStorageError})};'
     )({dataset: {pendingScope: scope}}, canManage, store, call);
 }
-function receipt(id = 7, correlation = operationId, type = 'ASSIGN') {
+function receipt(id = 7, command = 'assign', status = 'RECORDED') {
     return {
-        ok: true, incident: {ID: id},
-        actions: [{ACTION_TYPE: type, CORRELATION_ID: correlation}]
+        ok: true, recovery_status: status, incident_id: id,
+        command_action: command,
+        uuid_action: '87654321-9876-4876-9876-123456789abc',
+        retry_authorized: false
     };
 }
 const tests = [];
@@ -70,14 +72,14 @@ test('other authenticated scope cannot read this session pending operation', () 
     create(store).persistPendingOperation(command);
     assert.equal(create(store, scopeB).state().pendingOperation, null);
 });
-test('absence of journal correlation keeps recovery locked', async () => {
+test('server REVIEW_REQUIRED keeps recovery locked', async () => {
     const store = storage();
     create(store).persistPendingOperation(command);
-    const ui = create(store, scopeA, async () => ({incident: {ID:7}, actions:[]}));
+    const ui = create(store, scopeA, async () => ({ok:true, recovery_status:'REVIEW_REQUIRED', retry_authorized:false, incident_id:7}));
     assert.equal(await ui.reconcilePendingOperation(), false);
     assert.equal(ui.state().mutationNeedsReview, true);
 });
-test('matching incident, action and correlation clears the same-session gate', async () => {
+test('actor-bound exact idempotency recovery clears the same-session gate', async () => {
     const store = storage();
     create(store).persistPendingOperation(command);
     const queries = [];
@@ -85,7 +87,7 @@ test('matching incident, action and correlation clears the same-session gate', a
     assert.equal(await ui.reconcilePendingOperation(), true);
     assert.equal(ui.state().mutationNeedsReview, false);
     assert.equal(store.map.size, 0);
-    assert.deepEqual(queries, [{action:'view',incident_id:7}]);
+    assert.deepEqual(queries, [{action:'recover',incident_id:7,command_action:'assign',correlation_id:operationId,idempotency_key:command.idempotency_key}]);
 });
 test('matching correlation but wrong incident does not clear', async () => {
     const store = storage(); create(store).persistPendingOperation(command);
@@ -94,12 +96,12 @@ test('matching correlation but wrong incident does not clear', async () => {
 });
 test('matching correlation but wrong action does not clear', async () => {
     const store = storage(); create(store).persistPendingOperation(command);
-    assert.equal(await create(store, scopeA, async () => receipt(7,operationId,'REOPEN')).reconcilePendingOperation(), false);
+    assert.equal(await create(store, scopeA, async () => receipt(7,'reopen')).reconcilePendingOperation(), false);
     assert.equal(store.map.size, 1);
 });
-test('wrong correlation does not clear', async () => {
+test('not-recorded response does not clear', async () => {
     const store = storage(); create(store).persistPendingOperation(command);
-    assert.equal(await create(store, scopeA, async () => receipt(7,'another','ASSIGN')).reconcilePendingOperation(), false);
+    assert.equal(await create(store, scopeA, async () => receipt(7,'assign','REVIEW_REQUIRED')).reconcilePendingOperation(), false);
 });
 test('readback failure preserves pending marker', async () => {
     const store = storage(); create(store).persistPendingOperation(command);
