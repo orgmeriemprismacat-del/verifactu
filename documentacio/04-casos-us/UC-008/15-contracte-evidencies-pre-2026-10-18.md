@@ -25,13 +25,14 @@ Es conserven els controls antics del validador de hashes SHA-256 dels JSON, rols
 
 ## Recorregut i dependències posteriors
 
-Productor SIF PRE: sif/scripts/verify-incidents-panel-preproduction.php llegeix preflight i E2E. Productor de gestor: sif/scripts/verify-incident-manager-evidence.php consulta errors_verifactu i sif_incident_action sense escriure. Per al menú i el bridge PRE **no hi ha productor canònic revalidat** compatible amb el contracte històric complet de #236; #1023 només inventaria DEV en mode de lectura. El validador final falla tancat fins que aquestes peces emetin dades vàlides reals. No s'han fabricat evidències PRE ni activat res.
+Productor SIF PRE: sif/scripts/verify-incidents-panel-preproduction.php **adaptat en aquest mateix lot** des de #236 amb els tres checks i els dos camps de revisió Git; rebutja revisions inexistents o divergents abans de llançar preflight, E2E o connexió BD. Un valor correcte de revisió només permet continuar les comprovacions, no n'acredita els resultats. Productor de gestor: sif/scripts/verify-incident-manager-evidence.php consulta errors_verifactu i sif_incident_action sense escriure. Per al menú i el bridge PRE **no hi ha productor canònic revalidat** compatible amb el contracte històric complet de #236; #1023 només inventaria DEV en mode de lectura. El validador final falla tancat fins que aquestes peces emetin dades vàlides reals. No s'han fabricat evidències PRE ni activat res.
 
 El recorregut funcional inclou lectura/launch INTRANET amb sessió, rol, CSRF, client HMAC, panell SIF via sif/public/sif/incidencies/actions.php i IncidentLifecycleService, repositoris, workers productors i projecció d'avisos. Tancar una incidència no repara factures, pagaments, PDF ni reenviaments AEAT; la reparació correspon a la UC afectada.
 
 ## Classificació dels fitxers d'aquest lot
 
 - sif/scripts/validate-uc008-evidence.php: **ADAPTAT** sobre canònic; no suplantat per font antiga.
+- sif/scripts/verify-incidents-panel-preproduction.php: **ADAPTAT** sobre canònic, checks i fingerprint PRE de #236 abans de fer preflight/E2E.
 - sif/scripts/lib/Uc008EvidenceContract.php: **NOU**, funció pura acotada.
 - sif/tests/run-uc008-evidence-contract.php: **NOU**, regressió reproduïble sense BD.
 - codi-drive/ i original/: **SENSE MODIFICACIONS**; la resta de procedència figura al dossier 14 de #864 i als dossiers canònics previs, sense pressuposar-ne la integració.
@@ -41,10 +42,10 @@ El recorregut funcional inclou lectura/launch INTRANET amb sessió, rol, CSRF, c
 
 Execució PHP 8.4.24 local, sobre els dos fitxers nous de contingut verificat: dos php -l PASS, 20 PASS / 0 FAIL del runner (un control positiu només sintètic i 19 casos adversos). Rebutja bridge absent, host erroni, camps incomplets, revisions divergents, timestamps caducats o futurs i recompte mal format. El test no connecta a MySQL/HTTP ni toca entorns.
 
-NO EXECUTAT: suite global PHP/MySQL ni concurrència real, validador complet dins un checkout integral, CI del nou HEAD, HTTP/ACL/CSRF/sessió/launch, navegador, SMTP, AEAT, PDF, PRE/PROD i E2E real. Les proves d'entorn expressament ajornades continuen ajornades. **Les proves locals no validen la configuració efectiva.**
+NO EXECUTAT: suite global PHP/MySQL ni concurrència real, validador i productor complets dins un checkout integral, CI del nou HEAD, HTTP/ACL/CSRF/sessió/launch, navegador, SMTP, AEAT, PDF, PRE/PROD i E2E real. Les proves d'entorn expressament ajornades continuen ajornades. **Les proves locals no validen la configuració efectiva.**
 
 ## Pendents de codi i entorn
 
-Cal reconciliar els productors PRE de revisió Git, bridge i timestamps amb l'esquema esperat, així com sessió real, menú/rols/assets, política de gate PRE, sortides redactades, anti-replay i lifecycle #920, UI #864 i projector #819. No promoure en bloc el general_v5.js ni els AJAX de codi-drive. Cal provar en entorns autoritzats el mateix SHA desplegat, els hosts, configuració HMAC, estat real de migracions, fixtures sintètiques, seqüència ASSIGN → ADD_EVIDENCE → RESOLVE, journal, i verificar correlació d'evidències.
+Cal configurar i provar la revisió Git del productor PRE SIF ara adaptat i reconciliar el productor de menú/bridge PRE i timestamps amb l'esquema esperat, així com sessió real, menú/rols/assets, política de gate PRE, sortides redactades, anti-replay i lifecycle #920, UI #864 i projector #819. No promoure en bloc el general_v5.js ni els AJAX de codi-drive. Cal provar en entorns autoritzats el mateix SHA desplegat, els hosts, configuració HMAC, estat real de migracions, fixtures sintètiques, seqüència ASSIGN → ADD_EVIDENCE → RESOLVE, journal, i verificar correlació d'evidències.
 
 **SUPERADA PARCIALMENT PER AQUEST LOT** la idea que els tres JSON amb checks antics són suficients per declarar verificació UC-008; els requisits històrics i el dossier anterior continuen preservats. No es declara acabada la UC ni superats els gates fiscals o operatius.
