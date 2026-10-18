@@ -46,6 +46,7 @@ async function fixture(options = {}) {
         intranetBase: 'https://intranet-pre.prisma.cat', pendingScope: 'a'.repeat(32)};
     const calls = [];
     let mutationCompleted = false;
+    let journalReadComplete = false;
     let lastMutation = null;
     const pendingStorage = options.storage || new Map();
     const sessionStorage = {
@@ -93,7 +94,8 @@ async function fixture(options = {}) {
                 mutationCompleted = true;
                 return response({ok: true, incident_id: body.incident_id, uuid_action: 'synthetic-action'});
             }
-            if (mutationCompleted && options.refreshError) return response({ok: false, error: 'Read unavailable'}, 503);
+            if (mutationCompleted && journalReadComplete && options.refreshError)
+                return response({ok: false, error: 'Read unavailable'}, 503);
             if (body.action === 'summary') return response(options.summaryResponse ??
                 {ok: true, summary: {total: 1, open_total: 1, critical_open: 0, by_status: {OPEN: 1}}});
             if (body.action === 'list') return response(options.listResponse ??
@@ -102,6 +104,7 @@ async function fixture(options = {}) {
                 if (mutationCompleted && options.viewAfterMutationStatus) {
                     return response({ok: false, error: 'Synthetic readback denied'}, options.viewAfterMutationStatus);
                 }
+                if (mutationCompleted) journalReadComplete = true;
                 const receipt = mutationCompleted && !options.missingJournal
                     ? [{UUID_ACTION: 'synthetic-action', ACTION_TYPE: ({evidence:'ADD_EVIDENCE'}[lastMutation?.action] || lastMutation?.action?.toUpperCase()), CORRELATION_ID: lastMutation?.correlation_id}] : [];
                 // Once a write is acknowledged, a view of the original
