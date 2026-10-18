@@ -14,6 +14,8 @@ on:
       - 'sif/tests/run-uc112-grup-bank-evidence-reuse-no-db.php'
       - 'sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php'
       - 'sif/src/Service/LegacyGroupInvoicePayloadBuilder.php'
+      - 'sif/src/Service/GroupInvoiceCommercialStager.php'
+      - 'sif/tests/run-uc016-group-commercial-stager-money-no-db.php'
       - 'sif/src/Service/SharedDeclaredPayerIdentityPolicy.php'
       - 'sif/src/Service/SharedAtomicIntentConfirmationGate.php'
       - 'sif/src/Service/SharedReceiptCheckoutPayerResolver.php'
@@ -58,6 +60,8 @@ jobs:
           php -l sif/tests/run-uc112-grup-bank-evidence-reuse-no-db.php
           php -l sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php
           php -l sif/src/Service/LegacyGroupInvoicePayloadBuilder.php
+          php -l sif/src/Service/GroupInvoiceCommercialStager.php
+          php -l sif/tests/run-uc016-group-commercial-stager-money-no-db.php
           php -l sif/src/Service/SharedDeclaredPayerIdentityPolicy.php
           php -l sif/src/Service/SharedAtomicIntentConfirmationGate.php
           php -l sif/src/Service/SharedReceiptCheckoutPayerResolver.php
@@ -77,6 +81,8 @@ jobs:
           php -l web/tests/uc016_group_intent_curl_no_network.php
       - name: GRUP confirmed ledger and bank-intent replay money (no DB)
         run: php sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
+      - name: GRUP commercial stager exact cents (no DB)
+        run: php sif/tests/run-uc016-group-commercial-stager-money-no-db.php
       - name: GRUP SIF single responsible and fail-closed legacy lookup (no DB)
         run: php sif/tests/run-uc016-group-responsible-cardinality-no-db.php
       - name: Pure UC016 fiscal amounts and snapshot
