@@ -95,6 +95,36 @@ namespace {
     StubEvents::reset();
     $res=(new RedsysLegacySyncingProcessor(new FakeInner($group),$reader,new LegacySyncService(),null,null,new FakePdo()))->process($sif,['SOURCE_TYPE'=>'GROUP']);
     checkIt('valid GROUP keeps monetary before summary order',StubEvents::$events===['group-money','summary'] && ($res['legacy_sync_executed']??false));
+    // PACK and specialized CURS follow the same preflight invariant.
+    $pack=$base+['num_visible'=>'A2026/7', 'legacy_sync'=>[
+        'mode'=>'PACK_FULL_PAYMENT', 'relations'=>[], 'estat_cobrament'=>'PAID',
+        'movement_date'=>'2026-10-18']];
+    $course=$base+['num_visible'=>'A2026/7'];
+    $courseJob=['SOURCE_TYPE'=>'CURS', 'SNAPSHOT_JSON'=>json_encode([
+        'inscription'=>['ID'=>11,'IDPAG'=>5], 'payment'=>['idpag'=>5]])];
+    testIt('PACK cannot project money when summary writer aliases SIF PDO',
+        fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($pack),$reader,new LegacySyncService(),null,null,$sif))
+            ->process($sif,['SOURCE_TYPE'=>'PACK']),409);
+    testIt('CURS cannot project money when summary writer aliases SIF PDO',
+        fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($course),$reader,new LegacySyncService(),
+            new \Prisma\Sif\Service\CourseLegacyPaymentSyncService(),null,$sif))
+            ->process($sif,$courseJob),409);
+    testIt('PACK cannot project money with a WEB reader transaction already active',
+        fn()=>(new RedsysLegacySyncingProcessor(new FakeInner($pack),new FakePdo(true),new LegacySyncService(),null,null,new FakePdo()))
+            ->process($sif,['SOURCE_TYPE'=>'PACK']),409);
+    StubEvents::reset();
+    $packOk=(new RedsysLegacySyncingProcessor(new FakeInner($pack),$reader,new LegacySyncService(),null,null,new FakePdo()))
+        ->process($sif,['SOURCE_TYPE'=>'PACK']);
+    checkIt('PACK keeps monetary before summary and returns success',
+        StubEvents::$events===['pack-money','summary'] && ($packOk['legacy_sync_executed']??false)===true);
+    StubEvents::reset();
+    $courseOk=(new RedsysLegacySyncingProcessor(new FakeInner($course),$reader,new LegacySyncService(),
+        new \Prisma\Sif\Service\CourseLegacyPaymentSyncService(),
+        new \Prisma\Sif\Service\CoursePaymentNotificationService(), new FakePdo()))
+        ->process($sif,$courseJob);
+    checkIt('CURS keeps monetary, summary, notification in that order',
+        StubEvents::$events===['course-money','summary','notification']
+        && ($courseOk['legacy_sync_executed']??false)===true);
     echo "UC047 worker preflight exact-code: $passed PASS / $failed FAIL\n";
     exit($failed===0?0:1);
 }
