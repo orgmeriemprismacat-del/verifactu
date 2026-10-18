@@ -23,6 +23,7 @@ $menu = [
     'checked_at' => $time, 'existing_target_count' => 1,
     'bridge' => [
         'scope' => 'uc-008-intranet-bridge-contract', 'ok' => true,
+        'checked_at' => $time,
         'environment' => 'preproduction', 'internal_host' => 'pay-pre.prisma.cat',
         'panel_host' => 'pay-pre.prisma.cat', 'read_only' => true,
         'production_authorized' => false,
@@ -46,6 +47,8 @@ $mutate('bridge may write', static function (&$p, &$m) { $m['bridge']['read_only
 $mutate('unexpected production authorization', static function (&$p, &$m) { $m['bridge']['production_authorized'] = true; }, 'menu_bridge_no_production_authorization');
 $mutate('stale PRE evidence', static function (&$p) { $p['executed_at'] = '2026-10-16T00:00:00+02:00'; }, 'preproduction_evidence_fresh');
 $mutate('stale menu', static function (&$p, &$m) { $m['checked_at'] = '2026-10-16T00:00:00+02:00'; }, 'menu_evidence_fresh');
+$mutate('stale bridge with fresh menu', static function (&$p, &$m) { $m['bridge']['checked_at'] = '2026-10-16T00:00:00+02:00'; }, 'menu_bridge_evidence_fresh');
+$mutate('bridge without timestamp', static function (&$p, &$m) { unset($m['bridge']['checked_at']); }, 'menu_bridge_evidence_fresh');
 $mutate('stale manager', static function (&$p, &$m, &$e) { $e['verified_at'] = '2026-10-16T00:00:00+02:00'; }, 'manager_evidence_fresh');
 $mutate('future timestamp', static function (&$p) { $p['executed_at'] = '2026-10-18T12:06:00+02:00'; }, 'preproduction_evidence_fresh');
 $mutate('natural language date rejected', static function (&$p) { $p['executed_at'] = 'tomorrow'; }, 'preproduction_evidence_fresh');
