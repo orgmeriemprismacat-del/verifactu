@@ -297,9 +297,9 @@ try {
     $simplifiedNonCanonical['billing']['id_type'] = 'nif';
     uc087BoundaryPass('F2 retains legacy type compatibility at validator',
         $validator->validate($simplifiedNonCanonical)['billing']['id_type'] === 'nif');
+    $f2Retained = $factory->freeze($simplifiedNonCanonical, 'A2026/000097', $date);
     uc087BoundaryPass('F2 retains legacy type compatibility at freeze',
-        $factory->freeze($simplifiedNonCanonical, 'A2026/000097', $date)
-            ['invoice']['billing']['id_type'] === 'nif');
+        $f2Retained['invoice']['billing']['id_type'] === 'nif');
 
     // This is the final official AEAT registration edge, not a call to the
     // factory. Caller-supplied/legacy snapshots must still fail BEFORE PDO.
