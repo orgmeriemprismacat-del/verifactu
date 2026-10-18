@@ -16,6 +16,7 @@ $methods = [
     'testMoreThanTwoThousandActiveMembersFailBeforeFiscalOrBillingRead',
     'testRejectsOverpaidParticipantEvenWhenOtherMembersHaveDebt',
     'testRejectsMalformedParticipantMoneyBeforeFiscalIdentityRead',
+    'testGroupCourseGtafMustStillBeAvailableAtSifSnapshot',
     'testRejectsDuplicateResponsibleBeforeReadingCourseOrIssuingIntent',
     'testMissingResponsibleStillRejectsWithoutCourseQuery',
 ];
