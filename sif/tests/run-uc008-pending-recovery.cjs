@@ -22,6 +22,8 @@ const scopeB = 'b'.repeat(32);
 function storage(map = new Map(), denied = false) {
     return {
         map,
+        get length() { if (denied) throw Error('denied'); return map.size; },
+        key(index) { if (denied) throw Error('denied'); return [...map.keys()][index] ?? null; },
         getItem(k) { if (denied) throw Error('denied'); return map.get(k) ?? null; },
         setItem(k, v) { if (denied) throw Error('denied'); map.set(k, v); },
         removeItem(k) { if (denied) throw Error('denied'); map.delete(k); }
@@ -67,10 +69,48 @@ test('reload in same session restores review gate and original incident', () => 
     assert.equal(reloaded.state().mutationNeedsReview, true);
     assert.equal(reloaded.state().reviewIncidentId, 7);
 });
-test('other authenticated scope cannot read this session pending operation', () => {
+test('new authenticated scope detects earlier session pending marker and blocks', () => {
     const store = storage();
     create(store).persistPendingOperation(command);
-    assert.equal(create(store, scopeB).state().pendingOperation, null);
+    const nextLogin = create(store, scopeB);
+    assert.equal(nextLogin.state().pendingOperation, null);
+    assert.equal(nextLogin.state().mutationNeedsReview, true);
+    assert.ok(nextLogin.state().pendingStorageError instanceof Error);
+    assert.equal(store.map.size, 1);
+});
+test('new session cannot overwrite pending identity from old session', () => {
+    const store = storage();
+    create(store).persistPendingOperation(command);
+    const nextLogin = create(store, scopeB);
+    assert.throws(() => nextLogin.persistPendingOperation(
+        {...command, incident_id: 8,
+            idempotency_key: 'PANEL|ASSIGN|8|' + operationId}
+    ));
+    assert.equal(store.map.size, 1);
+});
+test('corrupt previous-session marker still blocks new operations', () => {
+    const store = storage(new Map([
+        ['sif:incident:pending:v1:' + scopeA, 'not json']
+    ]));
+    const nextLogin = create(store, scopeB);
+    assert.equal(nextLogin.state().mutationNeedsReview, true);
+    assert.ok(nextLogin.state().pendingStorageError instanceof Error);
+});
+test('multiple session markers cannot be silently bypassed', () => {
+    const store = storage(new Map([
+        ['sif:incident:pending:v1:' + scopeA, JSON.stringify(command)],
+        ['sif:incident:pending:v1:' + scopeB, JSON.stringify(command)]
+    ]));
+    const ui = create(store, scopeB);
+    assert.equal(ui.state().mutationNeedsReview, true);
+    assert.ok(ui.state().pendingStorageError instanceof Error);
+});
+test('unrelated storage values do not block normal operations', () => {
+    const store = storage(new Map([['unrelated:session:item', 'opaque']]));
+    const ui = create(store);
+    assert.equal(ui.state().mutationNeedsReview, false);
+    ui.persistPendingOperation(command);
+    assert.equal(ui.state().reviewIncidentId, 7);
 });
 test('server REVIEW_REQUIRED keeps recovery locked', async () => {
     const store = storage();
