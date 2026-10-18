@@ -162,3 +162,33 @@ Els escenaris estan preparats en la mateixa classe/runner existents, sense crear
 **PHP / MySQL del HEAD d'aquest increment: NO EXECUTATS.** Els mètodes són proves preparades però no PASS, i una validació de codi textual no acredita sintaxi, SQL MySQL, triggers, bloquejos o recuperació real. També continuen pendents CI executable, suite global, HTTP/HMAC/CSRF, navegador, SMTP, entorns i E2E, preservant les verificacions ajornades expressament.
 
 **Pendents específics:** comprovar el nou test amb `php sif/tests/run-uc081-recovery-no-db.php`, `php -l` sobre el HEAD publicat i la classe real en MySQL aïllat; revisar que el caller no converteixi un error d'obertura en èxit operatiu encara que la transacció pròpia es mantingui coherent. #733 continua oberta pels altres deltes; #864, #819 i #1023 conserven la seva propietat. UC-081 PARCIAL / NO-GO; sense merge, migració, flags, FTP o desplegament.
+
+
+## Addenda 18/10/2026 — identificació de closures V2 per hash i evidència
+
+**Tipus de canvi:** correcció de compatibilitat de la idempotència, **dins de la mateixa #920**. No introdueix criteri fiscal, política d'accés, canvi de nivell SLA ni DDL. No es modifiquen els registres ni els hashes històrics. `main` llegit durant aquesta continuació va avançar de `72f26c10384dd79ba25aebb4b1a819aaa8b26ae0` a `ad46034fa540eb50013149d2db46b833623e7eac` mentre altres fronts treballaven; cap dels dos SHAs s'ha utilitzat com si fos un merge de #920.
+
+### Defecte de compatibilitat i solució
+
+La primera implementació de `IncidentActionRepository::assertReplayMatches()` de #920 classificava els tancaments V2 mirant només `_sif_closure_version = 2` a `EVIDENCE_JSON`. La primera addenda d'aquest lot havia reforçat això exigint l'embolcall `closure_criteria + evidence`, però l'evidència antiga podia ser **aportada per l'usuari** amb les mateixes claus, fins i tot amb la forma completa de l'embolcall. Aquestes claus, per elles mateixes, **no acrediten el format del hash**. L'atribució de versió per estructura d'evidència queda **SUPERADA PER** la comprovació conjunta del contingut de l'embolcall i de la igualtat del `PAYLOAD_HASH` congelat amb el hash V2 calculat del payload original.
+
+Implementació vigent **només en la branca**:
+- Una ordre V2 vàlida verifica l'embolcall complet i el seu hash immutable, sense reescriure l'evidència.
+- Quan el hash V2 no coincideix, es comprova estrictament el hash històric del payload legacy (sense inventar criteri dins el hash vell), que **només** permet replay si l'acció segueix essent la darrera ordre de lifecycle i el `CLOSURE_CRITERIA` de la capçalera bloquejada coincideix exactament.
+- Evidències legacy amb un marcador `_sif_closure_version` o amb un JSON que imita tota l'estructura V2 ja no es classifiquen automàticament com a V2.
+- Reutilitzar una clau amb criteri/evidència diferents, o recuperar una ordre superada per REOPEN, continua retornant **409**.
+
+### Fitxers i evidència d'aquesta continuació
+
+- `sif/src/Repository/IncidentActionRepository.php`: detecció vinculada a hash V2 i conservació del camí legacy protegit.
+- `sif/tests/Integration/IncidentLifecycleRecoveryTest.php`: **2 casos nous** de regressió (marcador parcial i embolcall complet aportats a l'evidència històrica). Hi ha **26 mètodes test preparats** en total a la classe, però això no certifica la seva execució.
+- `sif/tests/run-uc081-boundary-contract.php`: 2 invariants estàtiques noves per al hash versionat i els tests de col·lisió.
+- `documentacio/04-casos-us/UC-081/README.md` i aquest dossier: estat i traçabilitat actualitzats.
+
+**Comprovació estàtica executada** sobre blobs de GitHub d'aquests tres fitxers: **11/11 PASS**, només presència i coherència estructural; no equival a PHP runtime ni a DB.
+
+**Prova PHP aïllada executada**: PHP **8.4.24**, `php -l` PASS i **8/8 PASS** d'un harness temporal amb la funció `assertReplayMatches` copiada del codi candidat, validador de hash compatible i doble PDO. Escenaris: legacy amb marcador parcial, legacy amb embolcall complet, V2 correcte, criteri canviat (409), ordre legacy superada (409), criteri de capçalera divergent (409). Això exercita la branca de decisió PHP i l'excepció, però **NO** executa la classe productiva sencera, la suite de 26 escenaris de la PR, les consultes SQL reals ni MySQL.
+
+**NO EXECUTAT:** `php sif/tests/run-uc081-recovery-no-db.php` del HEAD complet, `php -l` de tots els fitxers de la PR, suite MySQL/concurrència, HTTP/HMAC/CSRF, AEAT real, UI #864, feed #819, SMTP, menú/sessió, entorns DEV/PRE i E2E. S'ha intentat l'accés de checkout directe en l'entorn local, però el GitHub privat no és accessible per DNS; el PHP local no disposa de `pdo_mysql`. GitHub Actions havia mostrat jobs amb `steps=[]`; no s'infereix PASS de CI.
+
+**Estat:** DOCUMENTAT / IMPLEMENTAT **a la candidata #920**; PROVAT **només en la branca de lògica aïllada indicada**; VERIFICAT **estàticament en GitHub**; DESPLEGAT **no**. Manté les dependències #864, #819, #1023 i la issue #733. **UC-081 PARCIAL / NO-GO**. No s'ha fet merge, rebase forçat, FTP, DDL/DML, flags, AEAT o desplegament.
