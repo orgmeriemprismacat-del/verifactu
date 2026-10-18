@@ -1,0 +1,91 @@
+{
+  "id": "UC016-P1-POST-MAIN-2026-10-18",
+  "checked_date": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "owner_pr": 1099,
+  "checked_pr_head": "707e897f6202e2dfcfab933bd4584085383c5cf3",
+  "owner_commits": {
+    "UC016_integrator_monetary_ui": "707e897f6202e2dfcfab933bd4584085383c5cf3",
+    "owner_976_monetary": "a7eab839695941f65a47d146bd5a9a69f5ff390b",
+    "owner_1078_name_span": "f4e6cd02efb32f4857bb6c5c5b48bbba95c3de18",
+    "original_1163_ui": "132d7422375cbb13bda2ac3f058c49f7a01e5505"
+  },
+  "source_blobs": {
+    "sif/src/Service/RedsysGroupInvoiceService.php": "814d867ecf62365b326a947ae2d983e9d914c476",
+    "web/PagamentGrupAutomatic.php": "12e285f379adf29254cd797ab3f111cf8c49db7b",
+    "web/js1619773569/mostrarPagamentGrupAutomatic.min.js": "8f25a472f8c068541e34b9dd75a96c79c425613e",
+    "web/inc/GroupBillingConfirmation.php": "37c6d614142d5adabd775cbde7e40361a29a2ddc",
+    "web/pagina_confirmar_facturacio_grup.php": "2acda5c82b52de6c0ee317e19cbd724e02aaa532",
+    "sif/tests/run-uc016-group-callback-exact-money-no-db.php": "2d56ce07f2e4fdade8214145fe33684b881d4a4a",
+    "web/tests/uc016_group_declared_payer_document_ui_no_db.cjs": "c261e1a490c56f7263dc7a49bfbfd435ce7388d6",
+    "web/tests/uc016_group_view_methods_no_db.php": "be589f50d04805ce44f715bb2b353635269f4fc2"
+  },
+  "release_manifest": {
+    "sifFiles": 969,
+    "webFiles": 124,
+    "webRuntimeFiles": 681,
+    "privatePayDependencies": 82,
+    "counts_verified_by": "parsed GitHub contents on head 707e897f6202e2dfcfab933bd4584085383c5cf3",
+    "all_entries_physically_verified": false,
+    "builder_require_complete_executed": false,
+    "no_duplicates_in_lists": true
+  },
+  "executed_tests": [
+    {
+      "name": "GRUP document classifier and DOM relabel",
+      "runtime": "V8 with narrowly simulated Node APIs",
+      "pass": 10,
+      "fail": 0,
+      "exact_source_blobs": true,
+      "node_cli": false,
+      "browser": false
+    },
+    {
+      "name": "GRUP signed callback cents parser/method",
+      "runtime": "PHP 8.4 native isolated faithful reconstruction of method and DecimalAmount semantics",
+      "pass": 23,
+      "fail": 0,
+      "php_n_pass": 23,
+      "whole_production_class": false
+    },
+    {
+      "name": "GRUP name error span replacement",
+      "runtime": "PHP 8.4 native isolated str_replace and Template placeholder fixture",
+      "pass": 4,
+      "fail": 0,
+      "php_n_pass": 4,
+      "whole_production_view": false
+    },
+    {
+      "name": "Cross-file main guard presence",
+      "runtime": "GitHub exact PHP text static",
+      "pass": 8,
+      "fail": 0,
+      "whole_runtime": false
+    }
+  ],
+  "github_actions": {
+    "run_id": 39161640963,
+    "job_id": 117775992163,
+    "conclusion": "failure",
+    "steps": 0,
+    "result_interpretation": "No PHP/Node test job steps executed; cannot attribute failure to code"
+  },
+  "not_executed": [
+    "native complete Node source test with repository checkout",
+    "full production PHP lint and runner",
+    "MySQL 8 multi-transaction with real schema",
+    "Redsys sandbox HMAC/callback/web browser",
+    "SMTP fake outbox integration under real ledger",
+    "full PAY overlay builder --require-complete",
+    "PDF/QR and AEAT real environment",
+    "DEV/TEST/PRE deployment verification"
+  ],
+  "deployed": false,
+  "merged": false,
+  "activated_flags": false,
+  "migrated_db": false,
+  "fiscal_status": "PENDING_VALIDATION_MULTI_RECIPIENT_AND_EXCEPTIONS",
+  "overall": "IMPLEMENTED_BRANCH_PARTIAL_NO_GO"
+}
