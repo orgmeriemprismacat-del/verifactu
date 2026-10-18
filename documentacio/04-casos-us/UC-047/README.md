@@ -5,6 +5,7 @@
 - [Regla aprovada, estat versionat, consumidor WEB, recorregut i proves vigents](03-estat-vigent-versionat-2026-10-16.md).
 - [Seqüència UML revalidada: commit SIF, journal, postverificació, conflictes i recuperació](04-sequencia-postcommit-i-errors-2026-10-18.md).
 - [Correcció del lector amb historial WEB orfe i regressió executada (NO-GO d'entorn)](07-correccio-lector-historial-orfe-2026-10-18.md).
+- [Validació de PROJECTION_KEY entre estat WEB i història, 7 PASS locals i límits](08-verificacio-projection-key-2026-10-18.md).
 - [Connexió WEB d'escriptura amb permisos separats (NO-GO fins a configuració i validació)](05-frontera-credencials-escriptura-web-2026-10-18.md).
 - [Journal durable i recuperació; fotografia anterior, regla pendent superada pel dossier 03](02-journal-i-recuperacio-2026-10-16.md).
 - [Reauditoria de main i signatures CLI](01-reauditoria-main-cli-2026-10-16.md).
