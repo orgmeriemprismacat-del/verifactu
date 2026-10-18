@@ -67,3 +67,19 @@
 4. Registrar captures de HTTP/ledger de TEST i PRE sense dades reals ni secrets i obtenir autorització de deploy separada.
 
 **Resultat d'aquest lot:** un defecte de classificació de fallada de lectura corregit i provat amb doble sintètic; el desenvolupament integral UC-015 i la seva certificació continuen pendents d'integrar els altres fronts i de validar els subcasos fiscals.
+
+
+## Continuació 18/10/2026 — reconciliació selectiva amb `main` avançat i ampliació de regressió
+
+> **SUPERADA PER AQUEST ADDENDUM només la fotografia de branca/CI del tall inicial** d'aquest dossier. Els SHA antics són evidència històrica i es mantenen. No s'ha alterat cap decisió comercial/fiscal ni s'ha fet merge/deploy.
+
+- **Nou `main` de reconciliació:** `ad46034fa540eb50013149d2db46b833623e7eac`, 115 commits posterior al tall `2d5d100555bb26e1e9e84a96ce5d5136bb31c919`. Comparació: **cap coincidència de camins** en els tres fitxers propis d'aquesta PR. L'integrador no ha recuperat cap arbre antic sencer.
+- **Branca PR #1161:** l'antic HEAD `ffd12e10d9fd16172d227533def347e83a36fc84` es conserva a `backup/uc015-pr1161-before-main-sync-20261018-ffd12e10`. Nou commit reconstruït exactament sobre el nou `main`: `e32fd4cbe2e1b162f0301e5688126802ad961e50`, 3 blobs propis preservats (PHP consumer `3ff63411d2dacbd8c3dfbce1cb0717f12d4c587a`, prova `0c6b9c4650ebd5f086f20929631977d05520e7fc`, dossier `062eee4c6bd82a040de94cf1e365c2f3611718ae`). Ref actualitzada amb **force-with-lease de HEAD esperat**, sense tocar `main`.
+- **Prova versionada ampliada després de reconciliar:** `web/tests/uc015_gp2_cookie_denial_no_db_test.php` també comprèn `fetch() === null` i secrets fets només d'espais, ambdós per a gp2 i V1. Commit `3cff2f98337dabea6cfdbd94929830eaa531d20c`, blob `63be139f33b4a8c142b63c40558375556133235e`. Encara **no executat en checkout íntegre**; no imputar aquesta execució a CI.
+- **PASS executat en PHP 8.4.24 local (sobre el PHP exacte, hash Git comprovat):** `php -l` sense errors i **12/12 comprovacions smoke** de la ruta real `web/ajax/mostrar_pagina_pagament_grup_automatic.php` amb dobles de SELECT i desxifradors (cap DB, cap xarxa, cap Redsys). HTTP 200 gp2/V1 autoritzat; HTTP 503 secret absent, buit, només espais, `fetch=false`, `fetch=null` o excepció SELECT; HTTP 400 token manipulat o V1 no autoritzat. La prova **no exerceix la implementació criptogràfica real** perquè els desxifradors són dobles, a diferència del runner versionat pendent.
+- **GitHub Actions (#1161, execució 39084779080):** job `117548946622` amb `runner_id=0`, `steps=[]`, conclusió `failure`; classificar com **NO EXECUTAT (infra CI)**, no com a test PHP fallit.
+- **Dependències no integrades ni sobreescrites:** #1138 (alta PACK), #1006/#1099 (checkout/retorn SIF i manifest), #1154 (imports fallback), #856 (multireceptor). La manca d'executor fiscal multireceptor no es pot convertir en mera «prova pendent»; és **pendent real de desenvolupament**. El pagament PACK ordinari també resta per provar conjuntament.
+
+**Proves a repetir abans d'autoritzar un merge:** `php web/tests/uc015_gp2_cookie_denial_no_db_test.php`, `node web/tests/uc015_gp2_local_http_boundary_test.cjs`, `php -l web/ajax/mostrar_pagina_pagament_grup_automatic.php`; verificar SHA final de `main` i el manifest additiu. No executar `sif/tests/run-uc015-tests.php` sobre cap BD compartida: invoca `TestDatabase::fresh()`; només una base de test explícitament aïllada i autoritzada.
+
+**Límit d'aquesta continuació:** una correcció acotada amb regressions ampliades, sense merge, FTP, migracions, flags, SMTP ni Redsys TEST. **NO-GO UC-015 global.**
