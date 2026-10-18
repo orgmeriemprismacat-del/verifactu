@@ -45,9 +45,14 @@
     "path": "sif/tests/run-uc112-pre-tpv-acceptance-source.cjs",
     "mode": "pure read only; intentionally not wired into CI",
     "local_node_version": "v22.16.0",
-    "local_node_syntax_check": "PASS on locally authored equivalent runner",
-    "missing_checkout_self_test": "exit 2, 11 NOT_EXECUTED",
-    "complete_github_checkout_run": "NOT_EXECUTED"
+    "local_node_syntax_check": "PASS on byte-identical published Git blob (Node 22.16.0)",
+    "missing_checkout_self_test": "exit 2; 11 NOT_EXECUTED (no actual checkout)",
+    "complete_github_checkout_run": "NOT_EXECUTED",
+    "blob_sha": "1ade6738cfde3dc6ae5d5fdc9e17011c358d0818",
+    "local_git_hash_object": "1ade6738cfde3dc6ae5d5fdc9e17011c358d0818",
+    "mock_mainlike": "exit 1; 7 PASS, 4 GAP, 0 NOT_EXECUTED (synthetic source fixtures)",
+    "mock_candidate": "exit 0; 11 PASS, 0 GAP, 0 NOT_EXECUTED (synthetic source fixtures)",
+    "tests_are_synthetic": true
   },
   "tests_not_executed": [
     "PHP full classes",
