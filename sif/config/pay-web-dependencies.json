@@ -28,6 +28,7 @@
   "inc/LegacyPaymentToken.php",
   "inc/missatgesError.php",
   "inc/PackConfirmationToken.php",
+  "inc/PackPaymentConfirmationPost.php",
   "inc/PackPaymentGate.php",
   "inc/PayBrowserAccess.php",
   "inc/PrismaPayUrls.php",
