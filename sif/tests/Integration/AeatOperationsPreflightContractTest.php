@@ -85,6 +85,8 @@ final class AeatOperationsPreflightContractTest
             'ORDER BY ID LIMIT 1',
             "'queue_id' => (int) \$headRow['ID']",
             "'head' => \$head",
+            "'flow_control_hold' => \$this->hasFlowControlHold(\$db)",
+            'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1',
         ] as $required) {
             Assert::stringContainsString($required, $source);
         }
@@ -93,6 +95,23 @@ final class AeatOperationsPreflightContractTest
         }
         if (str_contains($source, 'SELECT *') || str_contains($source, 'UUID_FACTURA')) {
             Assert::fail('Queue head snapshot must not expose fiscal payload or payer identifiers.');
+        }
+    }
+
+    public function testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold(): void
+    {
+        $source = file_get_contents(dirname(__DIR__, 2) . '/src/Service/AeatQueueOperationalAlerts.php');
+        if (!is_string($source)) {
+            Assert::fail('Cannot inspect AEAT operational alert policy.');
+        }
+        foreach ([
+            'AEAT_REVIEW_REQUIRED',
+            'AEAT_DEAD_LETTER_HEAD_BLOCKED',
+            'AEAT_FLOW_CONTROL_HOLD',
+            "\$headStatus === 'DEAD_LETTER'",
+            "\$metrics['flow_control_hold']",
+        ] as $required) {
+            Assert::stringContainsString($required, $source);
         }
     }
 
