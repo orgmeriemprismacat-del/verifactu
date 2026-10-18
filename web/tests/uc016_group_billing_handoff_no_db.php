@@ -101,6 +101,24 @@ try {
     $payer = GroupBillingHandoffPolicy::declaredPayer($fields, ['name' => 'Responsable']);
     $check($payer === ['name' => 'Pagador Escola', 'document' => 'B12345678'],
         'editable NIF not participant hidden DNI is declared payer');
+
+    $unicodeName = str_repeat('À', 150);
+    $check(GroupBillingHandoffPolicy::declaredPayer(
+        array_replace($fields, ['nom-titular' => $unicodeName]),
+        ['name' => 'Responsable']
+    )['name'] === $unicodeName,
+        'full 150 Unicode-character payer name survives byte-safe WEB handoff');
+    try {
+        GroupBillingHandoffPolicy::declaredPayer(
+            array_replace($fields, ['nom-titular' => str_repeat('A', 601)]),
+            ['name' => 'Responsable']
+        );
+        throw new LogicException('Overlong payer name accepted');
+    } catch (RuntimeException $error) {
+        if ($error instanceof LogicException) throw $error;
+        $check(true, 'overlong payer name rejected before session or DB');
+    }
+
     $check(GroupBillingHandoffPolicy::declaredPayer(
         array_replace($fields, ['nom-titular' => '  ']), ['name' => 'Responsable']
     )['name'] === 'Responsable', 'blank payer name retains fiscal default for editing');
