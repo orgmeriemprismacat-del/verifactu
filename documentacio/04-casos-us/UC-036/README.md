@@ -24,3 +24,10 @@ No revalidem en bloc l'històric: [fitxa UC-036](../../../documentacio-pendent-v
 **[Evidència nova reproduïble](../../05-proves-i-evidencies/UC-036/2026-10-18-reauditoria-pure-php.json):** PHP 8.4.24, **27/27 PASS**, **4/4 lint PASS**, bytes exactes verificats per Git blob SHA. Cap E2E d'entorn ni CI verda acreditada. La correcció d'ID executiva encara és **codi en la #923**, no a main.
 
 **Bloqueig de paquet PAY confirmat el 18/10:** el manifest desplegable encara no conté `src/Service/DocumentDownloadId.php`, malgrat empaquetar `public/api/documents/download.php`. Nou test pur `sif/tests/uc036-manifest-coverage.test.cjs` (**FAIL real de predicat sobre els manifests revisats**); CI especialitzada afegida però no acreditada. Sol·licitud de coordinació als propietaris #967/#976, **sense editar el manifest competidor**. Veure §7 de la reauditoria.
+
+## Regressió HMAC / replay / scope del 18/10/2026
+
+- [Prova conjunta sobre autenticador i autorització reals](04-prova-signatura-replay-i-scope-2026-10-18.md): parser de la #923, autenticació HMAC, antireplay simulat amb PDO fals, rols FULL/MINIMAL i policy d'accés. **23/23 PASS amb PHP real**, sense BD física ni HTTP complet.
+- [Evidència JSON i Git blobs](../../05-proves-i-evidencies/UC-036/2026-10-18-hmac-id-scope-23-pass.json): separa la simulació SQL, els errors esperats, la reproducció local, el workflow i el paquet PAY encara bloquejat.
+
+Aquests PASS no substitueixen la suite d'entorn ni resolen la manca de `DocumentDownloadId.php` al manifest. La CI nova encara requereix resultats reals dels seus passos.
