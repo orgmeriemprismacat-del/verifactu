@@ -47,6 +47,28 @@ function packFractionRow(int $id, int $ordinal, string $base, string $discount,
 }
 try {
     putenv('SIF_ENV=development');
+    // The commercial writer permits at most 2,000 immutable PACK enrollments.
+    // The PAY reader must not accept the first 2,000 of a 2,001-member PACK.
+    $largePack = [];
+    for ($idx = 1; $idx <= 2000; ++$idx) {
+        $largePack[] = packFractionRow(
+            10000 + $idx, $idx, '0.01', '0.00', '0.00', '0.01', '0.00'
+        );
+    }
+    $maxPack = PackPaymentGate::authorizeRows(
+        $largePack, ['dni'=>'12345678Z', 'importPagare'=>'20.00'], 940
+    );
+    packFractionCheck($maxPack['total_amount'] === '20.00'
+        && count($maxPack['snapshot']['items']) === 2000,
+        'exact 2000-member PACK remains payable without truncation');
+    $oversizedPack = $largePack;
+    $oversizedPack[] = packFractionRow(
+        12001, 2001, '0.01', '0.00', '0.00', '0.01', '0.00'
+    );
+    packFractionReject($oversizedPack, '20.01', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, '2001st PACK enrollment is never silently excluded');
+    packFractionReject([], '20.00', 'PACK_PAYMENT_NOT_AVAILABLE');
+    packFractionCheck(true, 'missing PACK scope fails before any fiscal intent');
     // A distinct discount line exists commercially: 60 - 10 = 50.
     $rows = [
         packFractionRow(701, 1, '60.00', '10.00', '16.67', '50.00', '20.00'),
