@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Domain\HashCalculator;
@@ -106,7 +107,7 @@ try {
             throw SifException::conflict('UC-047 REGAL requires committed SIF invoice and source relations');
         }
         $result['legacy_summary_projection'] = (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
-            $legacyDb,
+            Uc047LegacyWebWriterConnection::open($config, $legacyDb),
             $legacySync['relations'],
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
