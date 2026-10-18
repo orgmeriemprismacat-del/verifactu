@@ -1,3 +1,13 @@
+> **REVALIDACIÓ POSTERIOR · 18/10/2026 · SUPERADA PARCIALMENT la fotografia vermella d'aquest dossier.**
+>
+> La **correcció de producció candidat** s'ha publicat directament a la PR propietària [#946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946): lector `web/inc/SifLegacySummaryReader.php@c975d17abf2205d75d5fcdb107ee0e1c6042af19`, commit `1e67e7cb6531d14fda92c3067dc236b3392d9161`. Si manca state, consulta history parametritzada; history present → 409, absent → fallback històric, consulta fallida → 503. La prova de quatre casos (`@5ff059adf2aba2fd86db6b695000fe21392ac781`) s'ha incorporat a #946, al runner offline i al lint CI; PHP 8.4.24 local **4 PASS/0 FAIL**, `php -l` PASS. Continua sense verificació integrada d'entorn.
+>
+> Aquesta PR dependent **#1169** aporta ara la **regressió ampliada de 18 casos** (`sif/tests/Contract/uc047-web-orphan-history-no-db.php@224330bbb1903ec4ad58f1ee523a016ad0f612ff`, commit `1ef91697c3f58e06383f5ca98c544d8404a792a8`), **PHP 8.4.24 executat: 18 PASS/0 FAIL, exit 0 i lint PASS** sobre el lector #946 `@c975d17a` i el test exacte (amb SHA Git contrastat). Aquest PASS pertany al conjunt focalitzat dependent, no a la suite completa #946/CI ni a MySQL real. El test nou comprova fonts REGAL/INSCRIPCIO, consulta indexable amb bind si, vuit modes de fallada mysqli history, filtratge de diagnòstics, fila actual vàlida i rebuig d'entrada invàlida.
+>
+> El SQL no aplicat `web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql@d6829e0d40061e2099f32c4a3916f30fa8f7fbea` prepara l'índex `idx_sif_summary_history_source`; verificar compatibilitat de hash/DDL i esquemes abans d'aplicar. **Cap merge, deploy, FTP, DDL ni flags. UC-047 encara NO-GO per #976, main divergent, permisos i E2E.** Les afirmacions històriques inferiors de «lector no corregit» i «1 PASS/3 FAIL» descriuen **només el blob anterior `782bc2a5`**, i queden **SUPERADES PER** aquesta revalidació, no eliminades.
+
+---
+
 # UC-047 — Regressió WEB: historial orfe i fallback REGAL (18/10/2026)
 
 **Estat:** defecte reproduït; prova funcional independent i documentació en branca apilada sobre #946. Correcció del lector a la PR propietària **#946**; no implementar-la aquí. **NO-GO** d'integració/desplegament.
