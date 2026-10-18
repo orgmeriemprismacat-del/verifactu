@@ -1,5 +1,20 @@
 # UC-001 · Emetre o reutilitzar factura
 
+## Estat contrastat el 14/10/2026
+
+[35 — Auditoria i consolidació acotada](35-auditoria-consolidacio-2026-10-14.md) · [evidència nova](../../05-proves-i-evidencies/uc001-2026-10-14/resultats.json) · [34 — Reconciliació de la PR #809](34-reconciliacio-pr809-main-2026-10-13.md).
+
+**Main revisat:** `78e6878c15b86092f80fc294c69df74a97a77d6c`. La #809 està **fusionada** (merge `fb8cd13e93bf3a2d5e19d0d20017eb02f1d04c20`); no presentar aquell lot com a exclusivament local. La nova correcció de la frontera genèrica `issue.php` queda **en aquesta branca**, pendent d'integració: rebutja rectificatives sense alterar l'emissor compartit d'UC-005.
+
+**Proves d'aquesta auditoria:** 11 mètodes de política PHP PASS, 6 casos CLI de les dues rutes retirades PASS i 8 fitxers PHP lint PASS. Mostra local amb blobs d'origen verificats; no és un checkout complet, HTTP, MySQL, PDF, SMTP, AEAT ni E2E. Les proves antigues següents no s'han reexecutat ni es traslladen al nou SHA.
+
+**UC-001 NO TANCADA.** Cinc absències de pantalla confirmades; dependències de projecció WEB, callbacks i avisos en PR separades. El dossier 35 separa codi, decisions i qualificació d'entorn. Cap merge, desplegament, migració de BD o activació autoritzats per aquest lot.
+
+**SUPERADA PER aquesta revisió, només quant a vigència/integració:** la lectura de les notes del 09–12/10 com a estat actual i l'afirmació que el lot #809 continua només local. Es preserven íntegres les notes i evidències anteriors; no se'n deroguen globalment les regles funcionals.
+
+<details>
+<summary>Històric conservat del 09–12/10/2026 — fotografies, no estat actual</summary>
+
 **Última represa (12/10/2026):** [cercadors i històric WEB/GESTIO separat](32-cercadors-i-historic-separat-2026-10-12.md), [manifest de fitxers i evidències](33-manifest-cercadors-i-historic-2026-10-12.json). **128 comprovacions de canal, 185 assertions de quatre regressions i 10 lints PASS locals.** Part del lot observada al commit remot `4a828e2`; delta final i fixture encara locals, sense publicació per Codex. Resten5/42 dependències directes; detall/PDF, entorn, fiscalitat i producció pendents. Nou export històric localitzat amb procedència pendent de confirmar. **UC-001 NO TANCADA.** Reserva pròpia alliberada; nou abast de codi pendent de recuperar el xat cloud actiu amb abast no llegible. Les notes següents són fotografies històriques.
 
 **Estat vigent després de resoldre concurrència (12/10/2026):** [formulari restringit i precisió reconciliada](30-continuacio-formulari-i-precisio-2026-10-12.md), [manifest i proves](31-manifest-formulari-precisio-2026-10-12.json). Concurrència descartada amb llistat/read/wait, sense interpretar «No ho sé» com aprovació. Nou delta local: 126 tests SIF, 63 canal, 349 assertions i 9 CLI PASS; 8/39 prerequisits encara absents. **UC-001 NO TANCADA; cap commit/push/PR nou ni deploy.** Els estats següents conserven fotografies anteriors.
@@ -70,3 +85,5 @@
 **Lot 15 (10/10):** dues aprovacions de SHA Git blob explícites per `inc/comprovarSessio.php` i `LegacyInvoiceReadContext.php`, sense valors automàtics procedents de les PR draft UC-007 #409/#417. Fitxers absents, pins incorrectes i deriva posterior mantenen el **NO-GO**; el recompte 33/35 no canvia. Test local de fixtures **28/28 PASS PHP 8.4.24** amb SHA idèntic al publicat; execució completa de l'altre test i de MySQL/HTTP/PREPROD pendents. Els hashes no són una auditoria de seguretat. 
 
 **Lot 16 (10/10):** inventari automàtic contrastat dels 33 prerequisits de la pàgina: **9 presents a `intranet/`, 10 dependències històriques idèntiques, 10 deltes respecte d'`original/` i 4 components nous només a `codi-drive/`**. Decisions per SHA complet al [manifest de procedència](../../../00-control/03-inventaris/uc001-dependencies-sha-2026-10-10.json). Els 10 recursos sense canvis no es dupliquen en aquesta reorganització; cal verificar la distribució base a cada entorn. `SifInternalApiClient.php` a `intranet/` ja ha avançat respecte de la còpia de contrast: **no sobreescriure**. Cap prova de producció, **NO-GO**.
+
+</details>
