@@ -89,6 +89,30 @@ final class Uc111JasomStageDispatchCoordinator
             $this->review($webDb,$idInsc,$token,'PAY_RESULT_UNTRUSTED');
             throw new RuntimeException('UC111_STAGE_REVIEW_REQUIRED',503);
         }
+        // PAY may have accepted the stage while the WEB enrollment or
+        // authority changed in transit. Never ACK a success against a stale
+        // enrollment/identity/fiscal snapshot: retain the PAY result for
+        // operator reconciliation instead of sending another stage request.
+        try {
+            $afterPay=Uc111JasomStageSourceInspector::inspect(
+                $webDb,$idInsc,'PROCESSING',$token
+            );
+            if ($afterPay!==$first) {
+                throw new RuntimeException('UC111_STAGE_SOURCE_CHANGED_AFTER_PAY');
+            }
+            $finalRaw=$this->source->resolve(
+                $webDb,$idInsc,$afterPay['idpag'],$afterPay['fingerprint']
+            );
+            $finalContext=Uc111JasomStageTrustedContext::validate(
+                $finalRaw,$idInsc,$afterPay['idpag'],$afterPay['fingerprint']
+            );
+            if (!hash_equals($checked['seal'],$finalContext['seal'])) {
+                throw new RuntimeException('UC111_STAGE_CONTEXT_CHANGED_AFTER_PAY');
+            }
+        } catch (Throwable $failure) {
+            $this->review($webDb,$idInsc,$token,'SOURCE_CHANGED');
+            throw new RuntimeException('UC111_STAGE_REVIEW_REQUIRED',503);
+        }
         try {
             Uc111JasomStageOutboxDelivery::acknowledge($webDb,$idInsc,$token,$operation);
         } catch (Throwable $failure) {
