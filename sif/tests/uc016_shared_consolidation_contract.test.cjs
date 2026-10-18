@@ -92,6 +92,10 @@ yes(groupBillingPage.includes('CourseBillingConfirmation::validationMessage($err
     && groupBillingPage.includes('FiscalRecipientIdentification::fieldsHtml($billing)')
     && groupBillingPage.includes('GroupBillingHandoffPolicy::declaredPayer($_POST,'),
   'GRUP preserves main recoverable billing errors and identity fields with WEB-to-PAY scope');
+yes(groupSnapshotRepo.includes('ORDER BY ID LIMIT 2001')
+    && groupSnapshotRepo.includes('count($rows) > 2000')
+    && groupSnapshotRepo.includes('Group IDPAG has mixed active enrollment types'),
+  'SIF checks whole bounded active IDPAG membership before fiscal snapshot');
 yes(groupSnapshotRepo.includes('WHERE IDPAG = ? LIMIT 2')
     && groupSnapshotRepo.includes("if ($stmt->fetch(\\PDO::FETCH_ASSOC) !== false)")
     && groupSnapshotRepo.includes('Group has multiple legacy responsible records'),

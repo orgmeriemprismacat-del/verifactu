@@ -12,6 +12,8 @@ $test = new \Prisma\Sif\Tests\Unit\LegacyGroupSnapshotRepositoryTest();
 $methods = [
     'testLoadsLegacyGroupSnapshotByIdpag',
     'testRejectsInvalidIdpagBeforeQueryingLegacy',
+    'testMixedActiveIdpagNeverSilentlyDropsPackParticipants',
+    'testMoreThanTwoThousandActiveMembersFailBeforeFiscalOrBillingRead',
     'testRejectsDuplicateResponsibleBeforeReadingCourseOrIssuingIntent',
     'testMissingResponsibleStillRejectsWithoutCourseQuery',
 ];
