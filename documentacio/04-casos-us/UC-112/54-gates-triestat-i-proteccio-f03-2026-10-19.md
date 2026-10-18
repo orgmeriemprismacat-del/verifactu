@@ -33,6 +33,12 @@ Des del merge selectiu [#1151](https://github.com/orgmeriemprismacat-del/verifac
 
 La **protecció** F-03 de `main` no és un **GO** d'alta/assumpció fiscal ni de cobrament escolar. Els seus flags, migració opcional i condicions DEV/TEST continuen a les seves decisions i fronts propis.
 
+## Verificació del manifest amb l'arbre Git, sense paquet físic
+
+La consulta recursiva de l'arbre Git del HEAD de #1096 `74deac5a48960952bee1e753d19b802541a8fe46` ha retornat **21.042 entrades, sense truncament**. Contra el blob de manifest PAY `97af56ef41c3b03c002fc9d0aed8d137c8bb585b`, s'han comprovat totes les rutes declarades: **964/964 SIF**, **124/124 WEB** i **676/676 WEB-runtime**, amb **0 absents, 0 duplicades dins de cada conjunt i 0 symlinks/gitlinks**. No s'ha llegit ni alterat cap fitxer privat d'hostings; comparació només de paths i modes Git. [Evidència remota completa](../../05-proves-i-evidencies/UC-112/2026-10-19-manifest-git-tree-1764-paths.json).
+
+**PASS exclusivament d'existència de fonts al Git remot.** No es converteix en PASS del test PHP que exigeix les 964 fonts del manifest presents en un **checkout físic**, ni en paquet generat/paritat runtime, `php -l` de tots els fitxers o hosting validat. Les tres col·leccions poden compartir alguna ruta WEB, de manera que les 1.764 entrades són declaracions per conjunt, no necessàriament fitxers únics globals.
+
 ## Resultats complementaris i límits
 
 - Comprovador de contractes UC-112 en V8 sobre fonts GitHub: **50 PASS/0 FAIL**; sis fixtures del comprovador **PASS**. No és Node CLI ni E2E.
