@@ -132,6 +132,9 @@ final class PackMultiRecipientAtomicResultGuard
                 || ($lot['verified_source'] ?? null) !== 'SIF_IMMUTABLE_ORIGIN') {
                 throw SifException::conflict('Fund lot has no SIF-verified original ownership');
             }
+            if (self::uuid($lot['uuid_payment'] ?? null) !== $uuidPayment) {
+                throw SifException::conflict('PACK fund lot belongs to another CHARGE');
+            }
             $uuid = self::uuid($lot['uuid_factura'] ?? null);
             $key = $uuid . '|' . $lot['id_insc'] . '|' . (string) ($lot['uuid_line'] ?? '');
             if (isset($actualLots[$key])) throw SifException::conflict('Duplicate persisted fund lot');
