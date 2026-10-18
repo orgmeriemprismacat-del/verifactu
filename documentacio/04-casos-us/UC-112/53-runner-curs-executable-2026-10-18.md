@@ -21,6 +21,8 @@ Sobre un **arbre local parcial reconstruït de blobs GitHub exactes**, PHP 8.4.2
 | `php sif/tests/run-uc112-selective-offline.php --course-only` | **8/8 subprocessos PASS**, 0 FAIL, 0 NO EXECUTAT; exit 0 | stdout SHA-256 `767929546630067037fb00a003376fa96ddb6d01dff44e167df90ebd802e9dcd`, stderr buit |
 | `php sif/tests/run-uc112-selective-offline.php` | 8 PASS / 0 FAIL / **26 NO EXECUTAT**; exit 2 | Els 26 fitxers d'altres circuits no són al checkout parcial |
 
+**Focalització multi-TZ executada:** el mode `--course-only` s'ha reexecutat amb PHP `-d date.timezone=UTC`, `Europe/Madrid` i `Asia/Tokyo`: **8/8 subprocessos PASS a cada zona**, exit 0, `stderr` buit i el mateix SHA de stdout (`767929546630067037fb00a003376fa96ddb6d01dff44e167df90ebd802e9dcd`). També s'han reexecutat els **50/50 controls de font** en V8 amb els blobs actuals del runner i serveis; 6/6 fixtures PASS. Aquests controls no demostren la gestió de caducitat amb banc real.
+
 Els tres subprocessos funcionals del mode CURS executen **20.379 assercions PHP / 0 FAIL** sobre el runtime original (inclosos els **57 PASS** de replay després de la correcció SQLSTATE `23000/1062` del [dossier 52](52-integritat-sql-replay-curs-2026-10-18.md)). Aquests 20.379 casos **no se sumen una altra vegada** als vuit subprocessos, que inclouen els mateixos runners. L'evidència del triple-temps i mutació red/green també es conserva als dossiers [51](51-runners-php-natius-curs-2026-10-18.md) i 52.
 
 **Evidència nova:** [8/8 + 8 autoproves + 34 incomplet, amb SHA exactes](../../05-proves-i-evidencies/UC-112/2026-10-18-runner-course-only-8-subprocesses.json).
