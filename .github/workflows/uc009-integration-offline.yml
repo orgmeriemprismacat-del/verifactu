@@ -72,7 +72,10 @@ jobs:
           php -l sif/tests/run-uc054-queue-alerts-pure.php
           php -l documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php
           php -l sif/tests/Integration/AeatOperationsReadRepositoryTest.php
+          php -l sif/tests/Integration/AeatIntranetUiContractTest.php
+          php -l intranet/tests/test-uc009-panel-static.php
           node --check intranet/js/sif-registres-aeat.js
+          node --check intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs
           node --check sif/tests/run-uc054-release-manifest-no-db.cjs
           python3 -m py_compile intranet/tests/uc009_prepared_bridge_test.py
 
@@ -83,6 +86,7 @@ jobs:
         run: |
           php intranet/tests/run-uc009-panel-disabled.php
           php intranet/tests/test-uc009-panel-static.php
+          node intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs
           php intranet/tests/run-uc009-client-boundary-pure.php
           php intranet/tests/test-uc009-access-context.php
           php intranet/tests/test-uc009-menu-discovery.php
