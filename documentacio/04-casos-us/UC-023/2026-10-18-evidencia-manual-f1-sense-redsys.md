@@ -39,3 +39,13 @@ Blobs del tall: `ManualFirstFractionTrustedReceiptGate.php@a9f4f9d25ef24e6f8b18c
 **PASS executat aquí** amb PHP CLI 8.4.24: `php -l` de la classe del gate, i 6 proves locals (6 PASS/0 FAIL) sobre **el fitxer de gate amb Git blob exactament igual al de GitHub**; les dependències `PaymentRepository`, `ManualUncoveredInstallmentPreflight`, `PDO` i atestació eren dobles de prova. Aquests 6 casos acrediten el wiring i les denegacions sense executar SQL físic. El runner de la branca s'ha ampliat de 24 a **26 casos definits**, incloent referència ja reclamada i coincidència històrica, però el runner complet amb repositori real **NO EXECUTAT** en aquest tall.
 
 **SUPERADA PARCIALMENT PER aquest increment en branca:** la manca d'una consulta de consum econòmic anterior al planificador de primera F1. **NO SUPERADA:** manca de font durable aprovada d'atestació manual, emissor F1+CHARGE+lots atòmic, validació fiscal, MySQL/concurrència, proves d'entorn i merge. Cap desplegament, migració de BD, FTP o flag.
+
+## Continuació 18/10 — evitar repetir una F1 fiscal ja emesa
+
+Fins i tot quan no hi ha cap `payment_transaction` per la referència, pot existir una `factura` emesa sota la mateixa clau idempotent després d'un incident d'emissió. La preparació no ha d'intentar una altra F1 ni recrear-ne el pagament automàticament.
+
+**Implementació en la PR propietària #929:** després de `ManualUncoveredInstallmentPreflight` i de l'absència d'un rebut ja reclamat, el gate exigeix `invoice_idempotency_key` no buit i limitat a 100 bytes, i reutilitza `InvoiceRepository::findByIdempotencyKey(PDO, key, true)` de `main`. Si existeix la factura, 409 amb instrucció de reconciliar l'original. No modifica ni publica factura, FISCAL_ORDER, CHARGE, fund lot o notificació. Conservar l'original, inclòs el seu PDF/QR si n'hi ha; cap emissió alternativa.
+
+**SHA i prova:** gate publicat `cc676d215d49f4824616dfb2c5692234e53fd23c`; runner ampliat a **27 escenaris definits** `run-uc023-first-manual-evidence-gate-no-db.php@c5c1c5400f6725cd84a806930c2b2f4558244865`. Verificació PHP CLI 8.4.24 feta aquí sobre el gate **byte-idèntic al blob GitHub**, `php -l` PASS i **7 proves locals PASS / 0 FAIL**, amb `PDO`, `PaymentRepository`, `InvoiceRepository` i preflight simulats, inclosa la nova F1 preexistent. El runner versionat complet i MySQL encara **NO EXECUTATS**.
+
+**SUPERADA PARCIALMENT PER aquest increment en branca:** manca de consulta de F1 fiscal anterior per clau idempotent abans de preparar la primera fracció. No substitueix un emissor amb reclamat atòmic de clau/rebut, atestació oficial, fiscalitat i proves d'InnoDB concurrents; no és un GO per a DEV/PRE/PROD. Sense merge, migracions, activació ni desplegament.
