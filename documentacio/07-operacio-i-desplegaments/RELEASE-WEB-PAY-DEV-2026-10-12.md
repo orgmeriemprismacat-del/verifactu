@@ -1,3 +1,5 @@
+> **RELEASE UC-087/128 · ESTAT POSTMERGE (18/10/2026):** `main` incorpora el codi WEB/PAY CURS/GRUP/REGAL per #1160 (`f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc`) i el manifest PAY selectiu de #976 per #1166 (`59ca8400f481ed4ab81b63da7b35fc209583ff14`). Les quatre classes `inc/FiscalRecipientIdentification.php` i `inc/uc087/{AeatRecipientCountryCatalog,FiscalRecipientIdentificationBoundary,SifException}.php` són a `webRuntimeFiles` i a l'inventari de dependències; el generador les copia tant a WEB-DEV com al checkout privat PAY. **No afegir-les també a `webFiles`**, perquè duplicaria el destí; `inc/PrismaPayUrls.php` s'ha deduplicat, mantenint el lliurament des de `webFiles`. La integració no equival a `--require-complete` executat, paquet validat, hosting verificat, migració, ni desplegament. Abans de publicar cal passar els guards de manifest, inspecció de fonts, parser PHP, preflight i les proves d'entorn quan la responsable les reprengui; fins aleshores **NO-GO d'activació/FTP, IDOtro OFF, 7 HTTP 503 UC069**, sense canviar flags.
+
 # Release de codi WEB/PAY DEV — circuit principal
 
 ## Continuació de consolidació — 14/10/2026
