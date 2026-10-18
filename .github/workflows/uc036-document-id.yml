@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 jobs:
-  uc036-document-id:
+  uc036-php-boundary:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -44,5 +44,12 @@ jobs:
         run: php sif/tests/run-uc036-document-id-pure.php
       - name: HMAC replay ID and FULL scope without MySQL
         run: php sif/tests/run-uc036-signed-download-boundary-no-db.php
+
+  uc036-pay-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
       - name: Verify PAY deployment manifest contains required runtime
         run: node sif/tests/uc036-manifest-coverage.test.cjs
