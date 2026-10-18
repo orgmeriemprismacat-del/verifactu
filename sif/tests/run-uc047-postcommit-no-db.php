@@ -326,6 +326,63 @@ conflict(fn()=>$missingWriter->process(new SummarySifDb(false),[]),
     'Redsys callback summary without dedicated writer remains unavailable',503);
 check($missingWriterReader->inscriptions[11]['OBSERVACIONS']==='Earlier note',
     'Writer absent: no WEB summary mutation');
+
+$settledShared = [
+    'ok' => true, 'uuid_factura' => $uuid,
+    'uuid_payment' => '22222222-2222-4222-8222-222222222222',
+    'shared_receipt_sync' => ['source_type' => 'INSCRIPCIO', 'source_id' => 11],
+];
+$sharedBeforeWriter = new SummaryDb([11=>insc()]);
+$sharedWithoutWriter = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($settledShared), $sharedBeforeWriter,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+);
+conflict(fn() => $sharedWithoutWriter->process(new SummarySifDb(false),
+    ['SOURCE_TYPE' => 'SHARED_RECEIPT']),
+    'Shared receipt refuses missing summary writer before commercial projection', 503);
+check($sharedBeforeWriter->locks === []
+    && $sharedBeforeWriter->inscriptions[11]['OBSERVACIONS'] === 'Earlier note',
+    'Shared receipt never touches WEB commercial rows before writer preflight');
+
+$withdrawnBeforeWriter = new SummaryDb([11=>insc()]);
+$withdrawnWithoutWriter = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($settlement + ['no_new_invoice' => true]), $withdrawnBeforeWriter,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository())
+);
+conflict(fn() => $withdrawnWithoutWriter->process(new SummarySifDb(false),
+    ['SOURCE_TYPE' => 'WITHDRAWN_COURSE_DEBT']),
+    'Withdrawn course debt refuses missing writer before commercial projection', 503);
+check($withdrawnBeforeWriter->locks === []
+    && $withdrawnBeforeWriter->inscriptions[11]['OBSERVACIONS'] === 'Earlier note',
+    'Withdrawn debt leaves WEB commercial state untouched if writer is missing');
+
+$sharedAlias = new SummaryDb([11=>insc()]);
+$sharedUnsafe = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($settledShared), $sharedAlias,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository()),
+    null, null, $sharedAlias
+);
+conflict(fn() => $sharedUnsafe->process(new SummarySifDb(false),
+    ['SOURCE_TYPE' => 'SHARED_RECEIPT']),
+    'Shared receipt rejects summary writer aliased to reader before projection');
+check($sharedAlias->locks === [], 'Aliased writer does not enter shared monetary projection');
+
+$activeSummaryWriter = new SummaryDb([11=>insc()]);
+$activeSummaryWriter->beginTransaction();
+$activeWriterReader = new SummaryDb([11=>insc()]);
+$activeWriterProcessor = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
+    new SummarySifProcessor($settledShared), $activeWriterReader,
+    new \Prisma\Sif\Service\LegacySyncService(new LegacySyncRepository()),
+    null, null, $activeSummaryWriter
+);
+conflict(fn() => $activeWriterProcessor->process(new SummarySifDb(false),
+    ['SOURCE_TYPE' => 'SHARED_RECEIPT']),
+    'Already-transactional summary writer is rejected before commercial projection');
+check($activeWriterReader->locks === []
+    && $activeWriterReader->inscriptions[11]['OBSERVACIONS'] === 'Earlier note',
+    'Writer with active transaction cannot cause a partial monetary WEB update');
+$activeSummaryWriter->rollBack();
+
 $sameReader = new SummaryDb([11=>insc()]);
 $unsafeWriter = new \Prisma\Sif\Service\RedsysLegacySyncingProcessor(
     new SummarySifProcessor($settlement),$sameReader,
