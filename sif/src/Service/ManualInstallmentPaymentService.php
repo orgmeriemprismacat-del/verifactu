@@ -110,6 +110,14 @@ final class ManualInstallmentPaymentService
             array $paymentResult
         ) use ($afterPersist, $invoice, $workspace, &$fundResult, &$historicalReview): void {
             $reused = ($paymentResult['idempotency_reused'] ?? false) === true;
+            if (!$workspace && !$reused) {
+                // PaymentService has already established that this is a NEW
+                // CHARGE, not an immutable idempotent/cross-channel replay.
+                // A synthetic provider_ref must never become proof of receipt.
+                // Throwing here rolls the new CHARGE back to its SAVEPOINT.
+                (new ManualInstallmentReceiptIdentityPolicy())
+                    ->assertNewDirectChargeHasReceiptReference($paymentPayload);
+            }
             if (!$workspace && $reused) {
                 // Historical MANUAL|FRACCIO rows may predate the fund ledger.
                 // Report the mismatch without inventing movements on replay.
