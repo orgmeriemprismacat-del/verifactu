@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 // Run with php -n: the fake mysqli makes it impossible to reach real MySQL.
+// PHP predeclares top-level classes, so class_exists('mysqli') would always
+// be true even for our own fake. Only extension_loaded detects a real driver.
 // This exercises the actual PACK entry point and its actual shared PAY return
 // guard, not a copy of the Origin predicate or a synthetic route.
-if (class_exists('mysqli')) {
+if (extension_loaded('mysqli')) {
     throw new RuntimeException('Run with php -n so mysqli cannot access MySQL');
 }
 class mysqli
