@@ -108,6 +108,11 @@ Uc111JasomStageOutbox::assertReady($db);
 uc111Check(count($db->sql) === 3, 'three schema probes');
 uc111Check(str_contains($db->sql[1], 'STATISTICS'), 'unique metadata inspected');
 uc111Check(str_contains($db->sql[2], 'LIMIT 0'), 'column shape inspected');
+// Preflight must cover the post-COMMIT worker columns, not just enqueue().
+foreach (['ATTEMPTS','NEXT_ATTEMPT_AT','CLAIM_TOKEN','ACK_RESOURCE_UUID',
+          'LAST_ERROR_CODE','CREATED_AT','UPDATED_AT'] as $column) {
+    uc111Check(str_contains($db->sql[2], $column), 'runtime column ' . $column);
+}
 uc111Check(array_reduce($db->statements, static fn(bool $ok, FakeUc111Statement $s):bool => $ok && $s->closed, true), 'all statements closed');
 foreach ([[],[['web_sif_integration_outbox','MyISAM']], [['web_sif_integration_outbox','InnoDB'],['web_sif_integration_outbox','InnoDB']]] as $tables) {
     uc111Throws(static fn() => Uc111JasomStageOutbox::assertReady(new mysqli($plan($tables))), 'UC111_STAGE_OUTBOX_SCHEMA_REQUIRED');
