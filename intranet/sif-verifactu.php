@@ -31,8 +31,25 @@ if ($cacheUsername === '') {
     http_response_code(401);
     return;
 }
+// Role revocation must also invalidate the previously cached summary.
+// Roles are reloaded from the database by comprovarSessio.php on each request.
+$cacheRoles = $sessionUser->getRols();
+if (!is_array($cacheRoles) || $cacheRoles === []) {
+    http_response_code(401);
+    return;
+}
+$cacheRoles = array_values(array_unique(array_filter(array_map(
+    static fn ($role): string => strtoupper(trim((string) $role)),
+    $cacheRoles
+), static fn (string $role): bool => $role !== '')));
+if ($cacheRoles === []) {
+    http_response_code(401);
+    return;
+}
+sort($cacheRoles, SORT_STRING);
+$cacheSubject = json_encode([$cacheUsername, $cacheRoles], JSON_THROW_ON_ERROR);
 $cacheScope = htmlspecialchars(
-    substr(hash_hmac('sha256', $cacheUsername, $cacheScopeRaw), 0, 32),
+    substr(hash_hmac('sha256', $cacheSubject, $cacheScopeRaw), 0, 32),
     ENT_QUOTES,
     'UTF-8'
 );
