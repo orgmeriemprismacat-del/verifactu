@@ -165,6 +165,48 @@ final class IncidentLifecycleRecoveryTest
         $this->assertState($db, $id, 'IN_PROGRESS', 4);
     }
 
+    public function testAssignmentReplayRejectsHeaderRegressionWithoutJournal(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $payload = ['assignee_id'=>'manager-a','reason_code'=>'TRIAGE','idempotency_key'=>'UC081|assign-header-drift'];
+        $s->assign($this->actor(), $id, $payload);
+        // Synthetic external/legacy drift: NOT a permitted production writer.
+        (new IncidentRepository())->updateLifecycle($db, $id, 'OPEN', 'MEDIUM', null, null, null, null);
+        Assert::throws(SifException::class, fn() => $s->assign($this->actor(), $id, $payload), 409);
+        $this->assertState($db, $id, 'OPEN', 2);
+    }
+
+    public function testClosureReplayRejectsChangedHeaderCriterionWithoutJournal(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $payload = $this->closePayload('criterion-drift');
+        $s->resolve($this->actor(), $id, $payload);
+        // Even if status and most fields agree, unjournaled changes to the
+        // authoritative closure criterion must not be silently acknowledged.
+        (new IncidentRepository())->updateLifecycle(
+            $db, $id, 'RESOLVED', 'MEDIUM', null, '2026-10-16 12:00:00.000000',
+            $payload['resolution_notes'], 'UNJOURNALED_CRITERION'
+        );
+        Assert::throws(SifException::class, fn() => $s->resolve($this->actor(), $id, $payload), 409);
+        $this->assertState($db, $id, 'RESOLVED', 2);
+    }
+
+    public function testReopenReplayRejectsHeaderRegressionWithoutJournal(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $payload = $this->closePayload('before-drift-reopen');
+        $s->resolve($this->actor(), $id, $payload);
+        $this->reopen($db, $id);
+        // Revert only the header, never the journal: deliberately corrupted
+        // synthetic state to prove that the public replay cannot claim OPEN.
+        (new IncidentRepository())->updateLifecycle(
+            $db, $id, 'RESOLVED', 'MEDIUM', null, '2026-10-16 12:00:00.000000',
+            $payload['resolution_notes'], $payload['closure_criteria']
+        );
+        Assert::throws(SifException::class, fn() => $this->reopen($db, $id), 409);
+        $this->assertState($db, $id, 'RESOLVED', 3);
+    }
+
     public function testReadOnlyActorCannotMutateAnyLifecycleOperation(): void
     {
         $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $actor=['actor_id'=>'auditor','roles'=>['AUDITOR_FISCAL'],'request_id'=>'read-only'];
