@@ -11,10 +11,51 @@ declare(strict_types=1);
  *
  * Usage from repository root:
  *   php sif/tests/run-uc112-selective-offline.php
+ *   php sif/tests/run-uc112-selective-offline.php --self-test-status
  *
  * Status is based on real process exit codes. A missing PHP executable,
  * source file or disabled process functions is NOT a PASS.
  */
+
+/**
+ * Tri-state result: 0=all executable checks PASS, 1=at least one executed
+ * check FAIL, 2=only missing/non-executed checks or incomplete accounting.
+ * A checkout prerequisite must never look like a PHP regression failure.
+ */
+function uc112OfflineExitStatus(int $passed, int $failed, int $skipped, int $expected): int
+{
+    if ($failed > 0) {
+        return 1;
+    }
+    if ($skipped > 0 || $expected <= 0 || $passed !== $expected) {
+        return 2;
+    }
+    return 0;
+}
+
+// Works with the single runner file; no checkout, PDO or external service.
+if (in_array('--self-test-status', $argv, true)) {
+    $examples = [
+        ['all passed', 34, 0, 0, 34, 0],
+        ['one failed', 33, 1, 0, 34, 1],
+        ['one unavailable', 33, 0, 1, 34, 2],
+        ['failure and unavailable', 32, 1, 1, 34, 1],
+        ['incomplete accounting', 33, 0, 0, 34, 2],
+        ['no checks configured', 0, 0, 0, 0, 2],
+    ];
+    $errors = 0;
+    foreach ($examples as [$label, $passed, $failed, $skipped, $total, $expected]) {
+        $actual = uc112OfflineExitStatus($passed, $failed, $skipped, $total);
+        if ($actual !== $expected) {
+            ++$errors;
+            fwrite(STDERR, '[FAIL] ' . $label . ' expected ' . $expected
+                . ' got ' . $actual . PHP_EOL);
+        } else {
+            echo '[PASS] ' . $label . PHP_EOL;
+        }
+    }
+    exit($errors === 0 ? 0 : 1);
+}
 
 $repositoryRoot = dirname(__DIR__, 2);
 $php = PHP_BINARY;
@@ -25,6 +66,11 @@ $syntaxFiles = [
     'sif/src/Service/RedsysPackPaymentIntentService.php',
     'sif/src/Service/RedsysPaymentIntentService.php',
     'sif/src/Service/VerifiedIntentRetirementService.php',
+    'sif/src/Service/CourseIntentSnapshotValidator.php',
+    'sif/src/Service/CoursePaymentCommercialStager.php',
+    'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php',
+    'sif/tests/run-uc112-course-staging-balance-no-db.php',
+    'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
     'sif/tests/run-uc112-selective-integration-scope-no-db.php',
     'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php',
     'sif/tests/run-uc112-pack-bank-evidence-no-db.php',
@@ -48,6 +94,9 @@ $tests = [
     'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php',
     'sif/tests/run-uc112-generic-bank-identity-owner-no-db.php',
     'sif/tests/run-uc112-generic-null-expiry-owner-no-db.php',
+    'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php',
+    'sif/tests/run-uc112-course-staging-balance-no-db.php',
+    'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
 ];
 foreach ($tests as $test) {
     $checks[] = ['run ' . $test, [$test], $test];
@@ -113,4 +162,4 @@ echo sprintf(
     $failed,
     $skipped
 );
-exit($failed === 0 && $skipped === 0 && $passed === count($checks) ? 0 : 1);
+exit(uc112OfflineExitStatus($passed, $failed, $skipped, count($checks)));
