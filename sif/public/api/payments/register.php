@@ -24,6 +24,7 @@ use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
 use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
+use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -208,6 +209,14 @@ try {
                 && is_array($payload['enrollment_allocations']) && $payload['enrollment_allocations'] !== [];
             if ($hasInstallment && $hasExplicitPlan) {
                 throw SifException::validation('Installment and explicit enrollment allocation plans cannot be combined');
+            }
+            // UC-023 is owned by /api/payments/installment.php. The generic
+            // route may recover an older confirmed command only if its
+            // original allocation AND fund lot already exist. This runs
+            // before PaymentService, so it cannot create NEW installment money
+            // or backfill a historical receipt with missing provenance.
+            if ($hasInstallment) {
+                (new Uc023GenericInstallmentReplayGate())->assertReplayOnly($txDb, $payload);
             }
             $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
             if ($hasExplicitPlan) {
