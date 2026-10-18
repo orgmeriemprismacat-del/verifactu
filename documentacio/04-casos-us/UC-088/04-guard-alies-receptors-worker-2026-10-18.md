@@ -49,6 +49,16 @@ No es promocionen fitxers WEB en aquest lot: l'entrada comercial PACK/GRUP és p
 
 Altres canvis d'estat des del dossier #932 històric: `LegacyGroupInvoicePayloadBuilder.php` actualment és blob `22727831112120f49338ba61912cb7c153b2a315` a main (no el blob que cita aquell dossier); #872 manté una PR oberta i no s'ha assumit que el seu delta concret hi sigui. Els PR #838 (writer WEB.fact_rels), #835 (CURS) i #862 (outbox GRUP) consten ara **fusionats**, mentre #882, #856 i #1099 segueixen candidats. El fet que una PR antiga indiqui «pendent de promoció» no reverteix una integració ja acreditada, ni un merge equival a desplegament.
 
+## Actualització de reauditoria i proves — 18/10/2026 (vigent)
+
+**Relectura posterior:** `main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919`; la classe a main continua blob `9bf79b82509a9b90c4a197288946e04593359bdd` i el workflow és `0ca345c545d2d9a50f91fbab94b4a5293cbbf36d`. Els fronts #856 i #1099 segueixen en DRAFT i no són propietaris de `SharedSingleRecipientWorkerBoundary.php`. L'antic tall de main `6d7e5b11` es conserva com a procedència, no com a HEAD actual.
+
+**Nou defecte reproduït a la continuació:** el guard inicial de la PR #1144 detectava mapes plurals a l'arrel, scope i `confirmed_billing`, però no els mateixos àlies dins `items[*]` o `items[*].inscription`. El test nou incorpora dues ubicacions, PACK i GRUP, sense desactivar cap control anterior. El guard conserva la detecció de les tres claus singulars fiscals històriques i hi uneix els tretze àlies explícits. No inspecciona ni altera camps acadèmics arbitraris.
+
+**SUPERADA PARCIALMENT** l'afirmació del primer tall de la #1144 de només 80 comprovacions: la suite focal actual és de **132 assercions**. Evidència reproduïble en PHP 8.4.24 amb quatre fitxers copiats byte a byte des dels blobs GitHub del lot: `src/autoload.php@90a70691`, `SifException.php@666b776e`, el guard i el runner nous, tots amb `git hash-object` idèntic a GitHub. **132/132 PASS**, `php -l` dels quatre PASS. Executat també el runner històric complet `run-uc088-worker-single-recipient-boundary-no-db.php@0ce791f4` amb els mateixos fitxers reals: **33/33 PASS**, lint PASS. És execució real d'un subset de dependències exactes, **no** una acreditació del checkout sencer, MySQL, Redsys, AEAT, SMTP ni hosting.
+
+**Publicació / conciliació:** aquesta nota és a la mateixa branca propietària #1144. La base històrica queda conservada; la reconciliació de la PR sobre el SHA de main actual s'ha de verificar per compare abans d'integrar. No fer merge ni desplegar sense autorització.
+
 ## Proves i límits
 
 - **PASS local PHP 8.4.24, bloc pur reproduït amb blobs exactes:** `php -l` de la classe i del nou runner; 80/80 assercions PASS després de corregir, per PACK i GRUP, tres ubicacions, tretze àlies, més rutes monoreceptor. Blob de classe corregida: `a881ae167b723668b8f64fc31e580e5ac89eaf4d`; runner: `c67643acd45f0f5dabfd01d64cf3d6f962adaf60`. Amb el blob original, regressió **FAIL** reproduïda. Sense MySQL, xarxa ni dades personals.
