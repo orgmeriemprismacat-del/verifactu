@@ -1,5 +1,9 @@
 # UC-081 — Cicle intern d'incidències
 
+> **Candidata conjunta UC-081/UC-008 — 18/10/2026, només en branca.** La composició de #920 amb el JS UC-008 #864, bridge #1159 i diagnòstic de menú #1023 és a `integration/uc008-uc081-selective-20261018`. No és un merge a main ni certifica el replay MySQL. Vegeu [dossier d'integració](../UC-008/16-integracio-selectiva-uc008-uc081-2026-10-18.md). Estat NO-GO; la resta del README conserva la traçabilitat històrica de #920.
+
+
+
 **Implementació del nucli en candidata #920; UC global encara PARCIAL.** Base contrastada: `main@ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. Ni aquesta candidata ni les dependències obertes equivalen a codi integrat o desplegat.
 
 - [Contracte vigent i continuació de codi](2026-10-16-implementacio-recuperacio.md).
