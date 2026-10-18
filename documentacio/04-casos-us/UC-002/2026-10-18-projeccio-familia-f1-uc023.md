@@ -61,3 +61,28 @@ La llista és **descoberta de candidats**, no acredita que la família és corre
 - **SUPERADA PER aquest lot, NOMÉS EN BRANCA:** la manca d'un projector WEB per a dues F1 ordinàries de la mateixa inscripció. **NO SUPERADA:** la manca de proves d'entorn, reconciliació de lifecycle o fusió de dependències.
 
 **Dictamen:** codi de projecció UC-023 implementat en candidata, proves pures/PDO simulats passades, E2E i integració a main pendents, **NO-GO operatiu**.
+
+## Revalidació del contracte comercial congelat (18/10, continuació)
+
+**Defecte detectat:** la projecció calculava el pagament a partir de la família de F1 i `WEB.inscripcions.A_PAGAR`, però no confrontava el preu WEB amb el contracte econòmic immutable de `SIF.commercial_operation`. Això podia publicar un estat de deute incorrecte si el preu WEB havia divergit, encara que els pagaments i els lots fossin vàlids.
+
+**Correcció implementada en aquesta mateixa PR #903:** `CourseInstallmentFrozenContractGuard` (nou fitxer) reutilitza `CourseCommercialReceiptScope` ja integrat a main. Dins **la mateixa instantània SIF post-lock** que la família F1, el projector llegeix les operacions `CURS` i `CURS_PAYMENT` per matrícula (màxim 200), comprova UUIDs únics, EUR, matrícula/IDPAG, import de curs congelat i, per a `CURS_PAYMENT`, el `PRICE_SNAPSHOT_JSON` de preu complet, import de la fracció i `PAID_BEFORE` coherents. Qualsevol divergència amb `A_PAGAR` retorna 409 i fa rollback WEB, sense reescriure `PAGAMENT` ni tornar a registrar un rebut.
+
+**Compatibilitat sense inventar fonts:** una F1 única, completa, vigent i no rectificada pot actuar com a evidència fiscal històrica de l'obligació de 90 EUR encara que no hi hagi `commercial_operation` antic. Dues F1, o una F1 parcial de 40/90, **requereixen** cobertura comercial SIF congelada; no s'infereix el preu contractual d'una sola fracció. No s'obliga a emetre una F1 nova quan hi ha factura pel total. La verificació de línies/orígens/pagaments/lot i els bloquejos existents es mantenen.
+
+Fitxers modificats o nous en #903 i Git blob verificats contra la còpia PHP local:
+
+| Fitxer | Blob |
+| --- | --- |
+| `sif/src/Service/CourseInstallmentFrozenContractGuard.php` | `f73fa9b7153bc0cfa46d9de5591e8d9be468c5d9` |
+| `sif/src/Service/CourseInstallmentFamilyWebProjection.php` | `1765703a38f419e276ec09b488dc1e7de3b3015c` |
+| `sif/tests/run-uc023-frozen-contract-pure.php` | `a32e8577b70adac71bcc8aa75238b6c022a83380` |
+| `sif/tests/run-uc023-family-projection-pdo.php` | `1ce9a5df60f8dc2e4cbd9203159821abeae8e964` |
+
+Dependència exacta reutilitzada de main: `CourseCommercialReceiptScope.php@a7d75f5001d0108b091014277f59bd4cb5cfb3d6`, sense canvi.
+
+**PASS executat localment (PHP CLI 8.4.24, blobs exactes):** política comercial congelada **20 PASS**; projector PDO simulat, inclosos dos casos positius de compatibilitat i quatre rebutjos nous, **17 PASS**; planificador econòmic de F1 existent **29 PASS**; runtime postcommit existent **8 PASS**. Total **74 PASS / 0 FAIL** de proves delimitades, amb 7 lints PHP correctes (inclou la dependència canònica). Els darrers 29+8 mantenen el mateix blob; no equivalen a proves d'entorn ni es multipliquen com a E2E.
+
+**NO EXECUTAT:** MySQL 8 real, congelació comercial entre dos processos, concurrència de callbacks, permisos del lector SIF, grants WEB, configuració real, HMAC/nonce després del 503, navegador, SMTP, AEAT, PRE/PROD i cap desplegament. Les suites PDO utilitzen dobles sense dades reals. La verificació fiscal de primera factura manual i el lifecycle #702 mantenen els seus bloquejos propis. Cap decisió fiscal nova ni flag activat.
+
+**SUPERADA PARCIALMENT PER aquest increment (únicament branca):** la manca de comparació de `A_PAGAR` amb el contracte SIF congelat. No supera ni el deute de migració comercial històrica ni la comprovació real d'entorn.
