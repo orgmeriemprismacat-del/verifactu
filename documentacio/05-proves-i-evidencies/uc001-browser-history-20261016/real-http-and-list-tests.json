@@ -1,0 +1,134 @@
+{
+  "uc": "UC-001",
+  "tested_at": "2026-10-16",
+  "scope": "historic read-only listing, detail, deny-mode HTTP",
+  "commit_scope": "GitHub PR #939; source/test blob hashes verified after local tests",
+  "php": "8.4.24",
+  "executed": [
+    {
+      "name": "Historic detail presenter fake GESTIO",
+      "app_path": "intranet/Uc001LegacyInvoiceDetail.php",
+      "app_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "test": "intranet/tests/test-uc001-history-presenter-no-db.php (locally reconstructed from code; app blob exact)",
+      "passed": 12,
+      "failed": 0,
+      "exit_code": 0,
+      "db": "fake SELECT only"
+    },
+    {
+      "name": "Historic invoice listing fake GESTIO",
+      "app_path": "intranet/Uc001LegacyInvoiceLookup.php",
+      "app_blob": "a615d3ce60f984c73dec7adad1b86cccd9bd2d41",
+      "test": "intranet/tests/test-uc001-history-list-no-db.php",
+      "test_blob": "b31c7180fd092a1587542f8078ca86a792d9703b",
+      "passed": 8,
+      "failed": 0,
+      "exit_code": 0,
+      "db": "fake SELECT only",
+      "bug_fixed": "original test blob 0fc1784b22595fb34499492752bb59f9a13465f8 failed PHP fatal: duplicate FakeLegacySelect declaration. Changed second require to require_once; test rerun."
+    },
+    {
+      "name": "PHP syntax (5 exact app/test source paths)",
+      "paths": [
+        "intranet/Uc001LegacyInvoiceDetail.php",
+        "intranet/Uc001LegacyInvoiceLookup.php",
+        "intranet/ajax/alumnes/descarregaFactura.php",
+        "intranet/tests/test-uc001-history-list-no-db.php",
+        "intranet/tests/test-uc001-history-presenter-no-db.php"
+      ],
+      "passed": 5,
+      "failed": 0
+    },
+    {
+      "name": "Actual localhost HTTP status for disabled historical endpoints",
+      "script": "intranet/tests/test-uc001-historic-http-disabled.py",
+      "script_blob": "024b2af04368200ce5db27b00e84df4294cd15ef",
+      "passed": 6,
+      "failed": 0,
+      "exit_code": 0,
+      "served": "php -S 127.0.0.1:<ephemeral> -t <isolated extracted intranet>",
+      "flags": "SIF_UC001_INVOICE_PAGE_ENABLED=0, SIF_UC007_QUERY_ENABLED=0, SIF_UC080_DOCUMENT_ENABLED=0",
+      "results": [
+        {
+          "endpoint": "mostraModalConsultaInformacio_Factures.php",
+          "method": "GET",
+          "code": 503
+        },
+        {
+          "endpoint": "mostraModalPrevFactura_Factures.php",
+          "method": "GET",
+          "code": 503
+        },
+        {
+          "endpoint": "mostraModalConsultaInformacio_Factures.php",
+          "method": "POST",
+          "code": 405
+        },
+        {
+          "endpoint": "mostraModalPrevFactura_Factures.php",
+          "method": "POST",
+          "code": 405
+        },
+        {
+          "endpoint": "descarregaFactura.php",
+          "method": "GET",
+          "code": 405
+        },
+        {
+          "endpoint": "descarregaFactura.php",
+          "method": "POST",
+          "code": 410
+        }
+      ]
+    },
+    {
+      "name": "Actual historical controller + REAL origin and SHA gate with FAKE session/GESTIO",
+      "script": "intranet/tests/test-uc001-historic-http-fake-auth.py",
+      "test_blob": "567e4fae5d4b642ea25ff301e85c70fe3aec6283",
+      "app_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "wrapper_blobs": {
+        "detail": "1bdc0c66f3f6bdb874a35879311fe929285a157a",
+        "summary": "b78d75f6b28a14a960c741db5f52db6785b8a262"
+      },
+      "passed": 14,
+      "failed": 0,
+      "exit_code": 0,
+      "scope": "real PHP -S HTTP on 127.0.0.1, real LegacyInvoiceMutationAuthorization::assertSameOrigin and Uc001ReadChannelGate::assertReady, temporary test-only SHA approvals; FAKE SifInvoiceReadContext/role and GESTIO SELECT fixture",
+      "cases": [
+        "FULL mocked reader: detail 200, escaped payload",
+        "FULL mocked reader: summary 200, escaped payload",
+        "invalid ID 0: 422",
+        "invalid ID abc: 422",
+        "not found ID 999: 404",
+        "MINIMAL mocked role: 403",
+        "external fake origin: 403",
+        "POST not permitted: 405",
+        "valid referrer without Origin: 200",
+        "no Origin or Referer: 403",
+        "missing X-Requested-With: 403",
+        "untrusted Referer: 403",
+        "tampered synthetic bootstrap SHA: 503",
+        "restored synthetic bootstrap SHA: 200"
+      ],
+      "real_boundary_blobs": {
+        "origin_authorization": "214e56495463059d426261cc20d1877fa2601944",
+        "read_channel_gate": "ea7a2777d306257a9b4be66941652ca2d14da022"
+      }
+    }
+  ],
+  "not_executed": [
+    "Full checkout integration suite runner",
+    "MySQL 8 and GESTIO/WEB physical tables",
+    "Browser UI click tests",
+    "SIF document download with custody and PDF hash",
+    "AEAT and SMTP",
+    "Release pins and hosting deployment",
+    "Real session-authenticated HTTP with actual Intranet actor (fake positive HTTP executed, not live session)"
+  ],
+  "source_integrity": "Confirmed local PHP production classes, endpoint stubs, corrected history list test, and HTTP regression script git hash-object equal same paths fetched from PR #939. Fake-auth HTTP test was executed with local git hash-object matching its PR blob. Source and test hash-object checked after 14-case HTTP run; no real security pin approvals were set.",
+  "deploy": false,
+  "migrations": false,
+  "flags_activated": false,
+  "main_merged": false,
+  "environment_limit": "No mysqli/pdo_mysql/curl PHP extensions installed; session/auth required dependencies not available in isolated checkout. These results establish deterministic unit and denial behaviour only."
+}

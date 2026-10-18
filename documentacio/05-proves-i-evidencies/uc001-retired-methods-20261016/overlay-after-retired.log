@@ -1,0 +1,335 @@
+No syntax errors detected in sif/src/Service/InternalInvoiceIssuePayloadPolicy.php
+No syntax errors detected in sif/tests/Unit/InternalInvoiceIssuePayloadPolicyTest.php
+No syntax errors detected in sif/tests/run-uc001-issue-boundary.php
+No syntax errors detected in sif/src/Repository/InvoiceRepository.php
+No syntax errors detected in sif/src/Service/WebInvoiceRelationOutbox.php
+No syntax errors detected in sif/src/Service/WebInvoiceRelationWriter.php
+No syntax errors detected in sif/src/Service/WebInvoiceRelationProjectionPlan.php
+No syntax errors detected in sif/src/Service/WebSifInvoiceBridgePlanner.php
+No syntax errors detected in sif/tests/Unit/WebInvoiceRelationWriterNoDbTest.php
+No syntax errors detected in sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php
+No syntax errors detected in sif/tests/run-web-invoice-relation-writer-no-db.php
+No syntax errors detected in sif/scripts/sync-web-invoice-relations.php
+No syntax errors detected in intranet/SifInternalDocumentClient.php
+No syntax errors detected in intranet/Uc001LegacyInvoiceDetail.php
+No syntax errors detected in intranet/Uc001InvoicePageCutoverGate.php
+No syntax errors detected in intranet/alumnes-factura.php
+No syntax errors detected in intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php
+No syntax errors detected in intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php
+No syntax errors detected in intranet/ajax/alumnes/descarregaFactura.php
+No syntax errors detected in intranet/tests/test-uc001-browser-history-boundary.php
+No syntax errors detected in intranet/tests/test-uc001-history-presenter-no-db.php
+No syntax errors detected in intranet/tests/test-uc001-history-list-no-db.php
+No syntax errors detected in intranet/tests/test-uc001-invoice-page-cutover.php
+No syntax errors detected in intranet/tests/test-uc001-page-browser-assets.php
+No syntax errors detected in intranet/tests/test-uc001-document-targets.php
+No syntax errors detected in sif/src/Service/PrivateDocumentStore.php
+No syntax errors detected in intranet/ajax/alumnes/sifFactures.php
+No syntax errors detected in sif/tests/run-uc007-read-boundary-no-db.php
+No syntax errors detected in intranet/tests/test-uc001-document-curl-budget.php
+PASS testUsesAuthenticatedActorWithoutCreatingNativeAeatFields
+PASS testPropagatesAuthenticatedRequestContextWithoutChangingBusinessFields
+PASS testRejectsCallerSuppliedNativeAeatStructures
+PASS testRejectsRedsysInvoiceThroughGenericInternalEndpoint
+PASS testRejectsRedsysPaymentThroughGenericInternalEndpoint
+PASS testRejectsInvoiceBeforePaymentBypass
+PASS testRejectsRectificationsBeforeTheGenericIssuerCanBeCalled
+PASS testRejectsReservedRectificationSeriesWithoutAValidType
+PASS testPreservesOrdinaryBusinessFieldsWithoutAuthorizingFiscalEligibility
+PASS testRectificationRoutingDoesNotReplaceActorAuthentication
+PASS testExcludedRectificationTypesAreNotReopened
+UC-001 pure issue policy: 11 PASS, 0 FAIL; no HTTP/MySQL/E2E
+PASS: grouped invoices, rectifications, historical gate, unrelated origins
+[PASS] testGroupBridgeReplayOutageRectificationAndHistory
+[PASS] testLegacyKeysMixedCaseUuidAndPendingLinkRemainIdempotent
+[PASS] testConflictingOrReviewedExistingLinkIsNotOverwritten
+[PASS] testAlreadyRectifiedOriginalRetainsValidDocumentProjection
+PASS: SIF->WEB relation writer offline contracts
+{
+    "suite": "UC007_READ_BOUNDARY_NO_DB",
+    "php_version": "8.3.6",
+    "total": 52,
+    "passed": 52,
+    "failed": 0,
+    "environment_tests": "NO EXECUTAT: MySQL, authenticated HTTP/browser, PDF renderer/crash, SMTP, AEAT, deployment",
+    "results": [
+        {
+            "case": "store.relative_binary_bytes",
+            "status": "PASS"
+        },
+        {
+            "case": "store.absolute_inside",
+            "status": "PASS"
+        },
+        {
+            "case": "store.normalized_hash",
+            "status": "PASS"
+        },
+        {
+            "case": "store.exact_limit",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_empty_even_with_matching_hash",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_oversize",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_missing",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_missing_path",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_malformed_hash",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_hash_mismatch",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_directory",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_relative_escape",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_sibling_prefix",
+            "status": "PASS"
+        },
+        {
+            "case": "store.reject_symlink_escape",
+            "status": "PASS"
+        },
+        {
+            "case": "search.valid_empty",
+            "status": "PASS"
+        },
+        {
+            "case": "search.merge_order_and_dedup",
+            "status": "PASS"
+        },
+        {
+            "case": "search.limit_sets_has_more",
+            "status": "PASS"
+        },
+        {
+            "case": "search.upstream_has_more_preserved",
+            "status": "PASS"
+        },
+        {
+            "case": "search.upstream_error_401",
+            "status": "PASS"
+        },
+        {
+            "case": "search.upstream_error_403",
+            "status": "PASS"
+        },
+        {
+            "case": "search.upstream_error_422",
+            "status": "PASS"
+        },
+        {
+            "case": "search.upstream_error_503",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_ok_false",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_missing_ok",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_missing_results",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_nonlist_results",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_null_results",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_missing_count",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_count_mismatch",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_count_string",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_missing_has_more",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_has_more_string",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_row_not_array",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_missing_uuid",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_empty_uuid",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_uuid_array",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_duplicate_uuid_in_one_response",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_missing_status",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_status_zero",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_status_string",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_redirect",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_no_content",
+            "status": "PASS"
+        },
+        {
+            "case": "search.reject_invalid_status",
+            "status": "PASS"
+        },
+        {
+            "case": "search.guard_wired_before_enrollment_resolution",
+            "status": "PASS"
+        },
+        {
+            "case": "identity.reject_execute_failure_and_close",
+            "status": "PASS"
+        },
+        {
+            "case": "identity.reject_store_failure_and_close",
+            "status": "PASS"
+        },
+        {
+            "case": "identity.reject_bind_failure_and_close",
+            "status": "PASS"
+        },
+        {
+            "case": "identity.reject_fetch_failure_and_close",
+            "status": "PASS"
+        },
+        {
+            "case": "identity.reject_partial_fetch_failure_and_close",
+            "status": "PASS"
+        },
+        {
+            "case": "identity.complete_rows_dedup_and_close",
+            "status": "PASS"
+        },
+        {
+            "case": "identity.empty_complete_result",
+            "status": "PASS"
+        },
+        {
+            "case": "identity.too_many_matches_close",
+            "status": "PASS"
+        }
+    ]
+}
+UC001 history/browser: 21 PASS / 0 FAIL
+UC-001 invoice page preflight: 83 passed, 0 failed
+UC-001 browser asset gate: 43 passed, 0 failed
+No syntax errors detected in intranet/tests/test-uc001-history-presenter-no-db.php
+PASS byte-exact tested production class
+PASS detail heading
+PASS XSS escaped
+PASS no raw image markup
+PASS course HTML escaped
+PASS prepared historical read
+PASS reader connection closed
+PASS summary heading
+PASS missing historical invoice is 404
+PASS bad input rejected -1/detail
+PASS bad input rejected 0/detail
+PASS bad input rejected 42/unexpected
+UC001 historic presenter fake DB: 12 PASS, 0 FAIL
+No syntax errors detected in intranet/tests/test-uc001-history-list-no-db.php
+PASS byte-exact class copy
+PASS historic invoice button with true invoice ID
+PASS historic summary button with true invoice ID
+PASS normal word Error remains visible
+PASS HTML XSS escaped
+PASS no mutating or re-render PDF link
+PASS zero rows has no fake invoice controls
+PASS invalid fiscal history ID cannot become a button
+UC001 historic list actions: 8 PASS, 0 FAIL
+PASS mostraModalConsultaInformacio_Factures.php GET: HTTP 503
+PASS mostraModalPrevFactura_Factures.php GET: HTTP 503
+PASS mostraModalConsultaInformacio_Factures.php POST: HTTP 405
+PASS mostraModalPrevFactura_Factures.php POST: HTTP 405
+PASS descarregaFactura.php GET: HTTP 405
+PASS descarregaFactura.php POST: HTTP 410
+UC-001 historical HTTP disabled boundary: 6 PASS, 0 FAIL
+PASS mostraModalConsultaInformacio_Factures.php GET 42 FULL: HTTP 200
+PASS mostraModalPrevFactura_Factures.php GET 42 FULL: HTTP 200
+PASS mostraModalConsultaInformacio_Factures.php GET 0 FULL: HTTP 422
+PASS mostraModalConsultaInformacio_Factures.php GET abc FULL: HTTP 422
+PASS mostraModalPrevFactura_Factures.php GET 999 FULL: HTTP 404
+PASS mostraModalPrevFactura_Factures.php GET 42 MINIMAL: HTTP 403
+PASS mostraModalConsultaInformacio_Factures.php GET 42 FULL: HTTP 403
+PASS mostraModalConsultaInformacio_Factures.php POST 42 FULL: HTTP 405
+PASS valid referrer only: HTTP 200
+PASS no origin or referrer: HTTP 403
+PASS missing X-Requested-With: HTTP 403
+PASS external referrer only: HTTP 403
+PASS tampered pinned bootstrap: HTTP 503
+PASS restored pinned bootstrap: HTTP 200
+UC-001 HTTP with fake auth and GESTIO: 14 PASS, 0 FAIL
+PASS TEST IPv6 loopback
+PASS TEST IPv4 loopback
+PASS TEST localhost
+PASS TEST external HTTP rejected
+PASS TEST production HTTPS rejected
+PASS TEST disabled HTTP rejected
+PASS DEV expected HTTPS
+PASS DEV prod HTTPS rejected
+PASS DEV local HTTP rejected
+PASS TEST wrong path rejected
+PASS TEST userinfo rejected
+PASS TEST query rejected
+UC-001 document target: 12 PASS, 0 FAIL
+PASS small response
+PASS exactly 20 MiB
+PASS one byte over limit
+PASS oversize in first chunk
+UC-001 document cURL budget: 4 PASS, 0 FAIL
+UC-001 historic modal response predicates: 14 PASS, 0 FAIL
+UC001 historical list and search response guards: 12 PASS, 0 FAIL
+UC-001 integrated no-DB checks PASS; MySQL/HTTP/browser/AEAT/PDF/CI remain separate.

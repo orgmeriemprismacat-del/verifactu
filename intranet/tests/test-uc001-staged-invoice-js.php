@@ -93,6 +93,76 @@ $check('missing endpoint marker blocked', $has($changed, 'STAGE-SINGLE-END'));
 $changed = $inspect($source, '');
 $check('empty staging fails closed', $changed['status'] === 'NO_GO_STATIC_BLOCKERS');
 
+// Reviewed UI follow-up: the two modal HTTP-200 predicates may change
+// from the old "error" substring heuristic to the exact historic HTML root.
+// Reject both the old heuristic and unrelated additions to the staged file.
+$withModalCallbacks = str_replace(
+    'function mostrarModalPrevisualitzaFactura( id ) { return id; }',
+    "function mostrarModalPrevisualitzaFactura( id ) {\n"
+    . "  request.done(function( res ) {\n"
+    . "    if ( !res.toLowerCase().includes(\"error\") ) { return res; }\n"
+    . "  });\n}\n"
+    . "function mostrarModalConsultaInformacio( id ) {\n"
+    . "  request.done(function( res ) {\n"
+    . "    if ( !res.toLowerCase().includes(\"error\") ) { return res; }\n"
+    . "  });\n}\n",
+    $source
+);
+$reviewedBaseline = substr($withModalCallbacks, 0,
+    strpos($withModalCallbacks, 'function mostrarModalAnulaFactura( id ) {'))
+    . $replacement
+    . substr($withModalCallbacks,
+        strpos($withModalCallbacks, 'function mostrarModalPrevisualitzaFactura( id ) {'));
+$approvedPredicate = 'if (typeof res === \'string\' && res.includes(\'class="uc001-historical-readonly"\')) {';
+$reviewedStaged = str_replace(
+    'if ( !res.toLowerCase().includes("error") ) {',
+    $approvedPredicate,
+    $reviewedBaseline
+);
+$reviewedReport = $inspect($withModalCallbacks, $reviewedStaged, $blob($withModalCallbacks));
+$check('two explicitly reviewed historic guards are accepted',
+    $reviewedReport['blockers'] === []);
+$unsafeOld = $inspect($withModalCallbacks, $reviewedBaseline, $blob($withModalCallbacks));
+$check('unfixed historic guards fail exact JS audit',
+    $has($unsafeOld, 'STAGE-EXACT-ONLY-LEGACY-BLOCK-REMOVED'));
+$unsafeExtra = $inspect($withModalCallbacks, $reviewedStaged . "\n// unknown additional behavior", $blob($withModalCallbacks));
+$check('unknown third UI change fails exact JS audit',
+    $has($unsafeExtra, 'STAGE-EXACT-ONLY-LEGACY-BLOCK-REMOVED'));
+
+// The real historic list/search has three further reviewed guards: response
+// split type-check, exact error prefix and an explicit invoice-list HTML root.
+$withList = $source
+    . "function cercarFacturesLlegat(dni) {\n"
+    . "  let vectDnies = dnies.split('#');\n"
+    . "  if (dnies.toLowerCase().includes(\"error\")) { return; }\n"
+    . "}\n"
+    . "function cercarUSuari(dniUser) {\n"
+    . "  request.done(function( res ) {\n"
+    . "    if ( !res.toLowerCase().includes(\"error\") ) { return res; }\n"
+    . "  });\n}\n";
+$listBase = substr($withList, 0, strpos($withList, 'function mostrarModalAnulaFactura( id ) {'))
+    . $replacement
+    . substr($withList, strpos($withList, 'function mostrarModalPrevisualitzaFactura( id ) {'));
+$listReviewed = str_replace(
+    [
+        "let vectDnies = dnies.split('#');",
+        'if (dnies.toLowerCase().includes("error")) {',
+        'if ( !res.toLowerCase().includes("error") ) {',
+    ],
+    [
+        "let vectDnies = typeof dnies === 'string' ? dnies.split('#') : [];",
+        'if (typeof dnies !== \'string\' || dnies.startsWith("Error:")) {',
+        'if (typeof res === \'string\' && res.includes(\'id="totes-factures" class="regCursos"\')) {',
+    ],
+    $listBase
+);
+$listReport = $inspect($withList, $listReviewed, $blob($withList));
+$check('historic list/search finite delta accepted',
+    $listReport['blockers'] === []);
+$listUnsafe = $inspect($withList, $listBase, $blob($withList));
+$check('unsafe list/error/split heuristic blocked',
+    $has($listUnsafe, 'STAGE-EXACT-ONLY-LEGACY-BLOCK-REMOVED'));
+
 foreach ($failed as $name) {
     fwrite(STDERR, 'FAIL: ' . $name . "\n");
 }

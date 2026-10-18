@@ -99,4 +99,90 @@ final class InternalInvoiceIssuePayloadPolicyTest
             ], ['actor_id' => 'adam']);
         }, 422);
     }
+
+    public function testRejectsRectificationsBeforeTheGenericIssuerCanBeCalled(): void
+    {
+        foreach (['R1', 'R3', 'R4'] as $type) {
+            foreach ([null, 'A', 'R'] as $series) {
+                $payload = [
+                    'idempotency_key' => 'UC001|RECTIFICATION|' . $type . '|' . ($series ?? 'ABSENT'),
+                    'source_channel' => 'INTRANET',
+                    'type' => $type,
+                    // Supplying approval-like fields must not bypass the
+                    // dedicated endpoint's authenticated approval lookup.
+                    'classification_event_uuid' => '11111111-1111-4111-8111-111111111111',
+                    'confirmation_token' => 'not-an-approval',
+                ];
+                if ($series !== null) {
+                    $payload['series'] = $series;
+                }
+                $issuerCalled = false;
+                $error = Assert::throws(SifException::class, function () use ($payload, &$issuerCalled): void {
+                    (new InternalInvoiceIssuePayloadPolicy())->prepare($payload, ['actor_id' => 'synthetic-auditor']);
+                    $issuerCalled = true;
+                }, 422);
+                Assert::same(false, $issuerCalled);
+                Assert::stringContainsString('dedicated UC-005 endpoint', $error->getMessage());
+            }
+        }
+    }
+
+    public function testRejectsReservedRectificationSeriesWithoutAValidType(): void
+    {
+        foreach ([null, 'F1', 'F2', 'UNKNOWN'] as $type) {
+            $payload = ['source_channel' => 'INTRANET', 'series' => 'R'];
+            if ($type !== null) {
+                $payload['type'] = $type;
+            }
+            Assert::throws(SifException::class, function () use ($payload): void {
+                (new InternalInvoiceIssuePayloadPolicy())->prepare($payload, ['actor_id' => 'synthetic-auditor']);
+            }, 422);
+        }
+    }
+
+    public function testPreservesOrdinaryBusinessFieldsWithoutAuthorizingFiscalEligibility(): void
+    {
+        // F2 remains subject to its existing downstream validation/decision.
+        // This boundary fix must not decide its functional eligibility.
+        foreach (['F1', 'F2'] as $type) {
+            $payload = [
+                'idempotency_key' => 'UC001|ORDINARY|' . $type,
+                'source_channel' => 'INTRANET',
+                'series' => 'A',
+                'type' => $type,
+                'totals' => ['total' => '0.29'],
+                'payment' => ['method' => 'TRANSFER', 'amount' => '0.29', 'movement_date' => '2026-10-14 10:00:00'],
+                'relations' => [['source_type' => 'INSCRIPCIO', 'source_id' => 42]],
+            ];
+            $prepared = (new InternalInvoiceIssuePayloadPolicy())->prepare($payload, [
+                'actor_id' => 'synthetic-auditor',
+                'invoice_issue_role' => 'FACTURACIO',
+                'request_id' => '22222222-2222-4222-8222-222222222222',
+            ]);
+            foreach ($payload as $key => $value) {
+                Assert::same($value, $prepared[$key]);
+            }
+            Assert::same('synthetic-auditor', $prepared['created_by']);
+            Assert::same('FACTURACIO', $prepared['actor_role']);
+            Assert::same('22222222-2222-4222-8222-222222222222', $prepared['request_id']);
+        }
+    }
+
+    public function testRectificationRoutingDoesNotReplaceActorAuthentication(): void
+    {
+        Assert::throws(SifException::class, function (): void {
+            (new InternalInvoiceIssuePayloadPolicy())->prepare(['series' => 'R', 'type' => 'R1'], []);
+        }, 403);
+    }
+
+    public function testExcludedRectificationTypesAreNotReopened(): void
+    {
+        foreach (['R2', 'R5'] as $type) {
+            Assert::throws(SifException::class, function () use ($type): void {
+                (new InternalInvoiceIssuePayloadPolicy())->prepare([
+                    'source_channel' => 'INTRANET', 'type' => $type,
+                ], ['actor_id' => 'synthetic-auditor']);
+            }, 422);
+        }
+    }
 }

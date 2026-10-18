@@ -10115,6 +10115,9 @@ class Intranet
 	* pantalla o s'ha de descarregar. Si $descarrega = true, significa que s'ha de descarregar
 	*/
 	public function generaFactura($factura, $descarrega, $marcaGenerada = true) {
+		// UC-001: permanent retirement, including direct calls; no flag bypass.
+		throw new RuntimeException('LEGACY_INVOICE_RENDERER_RETIRED', 410);
+
 		if ( $descarrega ) {
 			$widthPantalla = "width: 700px; margin: 0 auto;";
 			$mostrar = "<html><head>
@@ -13733,6 +13736,9 @@ class Intranet
 	*/
 	public function generarFacturaElectronica_Alumnes($empresa, $concepte1,
 	$concepte2, $preu, $cursos, $edicions, $inscripcions, $observacions) {
+		// UC-001: permanent retirement, including direct calls; no flag bypass.
+		throw new RuntimeException('LEGACY_INVOICE_MUTATION_RETIRED', 410);
+
 		$conIntra = new ConnexioIntranet();
 		$conIntra->connectarBD();
 		if ( $stmt=$conIntra->prepare( $this->consultesBD_Intra["buscarEntitat"] ) ) {
@@ -15337,6 +15343,9 @@ class Intranet
 	public function guardarDadesFactura_Factures(
 	$id, $factura, $rao, $cif, $cp, $poblacio, $adreca,
 	$concepte1, $concepte2, $obs) {
+		// UC-001: permanent retirement, including direct calls; no flag bypass.
+		throw new RuntimeException('LEGACY_INVOICE_MUTATION_RETIRED', 410);
+
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -15455,6 +15464,9 @@ class Intranet
 	* a la factura $id restant-li l'import $tornar
 	*/
 	public function anularFactura( $idFact, $tornar, $dataDevol, $obsDev ) {
+		// UC-001: permanent retirement, including direct calls; no flag bypass.
+		throw new RuntimeException('LEGACY_INVOICE_MUTATION_RETIRED', 410);
+
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
