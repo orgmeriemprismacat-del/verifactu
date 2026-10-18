@@ -1,0 +1,79 @@
+{
+    "source_blob": "967395873d063b2b6564c331878c4b9e6a7a02bf",
+    "staged_blob": "38787edc91fa63657fc6f551d97f86b452448188",
+    "source_expected_blob": "967395873d063b2b6564c331878c4b9e6a7a02bf",
+    "expected_staged_blob": "38787edc91fa63657fc6f551d97f86b452448188",
+    "source_line_of_removal": 1029,
+    "removed_lines": 100,
+    "checks": [
+        {
+            "id": "STAGE-SOURCE-PINNED",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-SOURCE-LEGACY-PRESENT",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-SINGLE-START",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-SINGLE-END",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-EXACT-ONLY-LEGACY-BLOCK-REMOVED",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-ABSENT-ANULARFACTURA-FACTURES-PHP",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-ABSENT-GUARDARDADESFACTURA-FACTURES-PHP",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-ABSENT-MOSTRARMODALANULAFACTURA",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-ABSENT-FACTURA-ANUL-LADA-",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-PRESERVE-SIFRECTIFICARFACTURA-PHP",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-PRESERVE-X-CSRF-TOKEN",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-PRESERVE-UC007SIFSEARCH",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-PRESERVE-MOSTRARMODALCONSULTAINFORMACIO",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-PRESERVE-MOSTRARMODALPREVISUALITZAFACTURA",
+            "status": "STATIC_PRESENT"
+        },
+        {
+            "id": "STAGE-PRESERVE-MOSTRARTOTESFACTURESUSUARI-FACTURES-PHP",
+            "status": "STATIC_PRESENT"
+        }
+    ],
+    "blockers": [],
+    "status": "NO_GO_PENDING_UI_E2E",
+    "safe_to_deploy": false,
+    "limitations": "Exact diff and token checks only; no browser, HTTP, auth, UC-005/007, PHP runtime or production proof",
+    "paths": {
+        "developed": "codi-drive/intranet-actual/js/alumnes-factura.js",
+        "staged": "intranet/js/alumnes-factura.js"
+    },
+    "evaluated_ref": "checkout local; revalidate git rev-parse HEAD and path SHAs before release"
+}

@@ -349,8 +349,8 @@ function cercarFacturesLlegat(dni, email, factRel, factNum, generation) {
 		if (generation !== uc007SearchGeneration)
 			return;
 
-		let vectDnies = dnies.split('#');
-		if (dnies.toLowerCase().includes("error")) {
+		let vectDnies = typeof dnies === 'string' ? dnies.split('#') : [];
+		if (typeof dnies !== 'string' || dnies.startsWith("Error:")) {
 			afegirHeaderModalError("Alerta");
 			afegirTextModalError("Hi ha hagut un error a l'hora de fer la consulta d'usuaris");
 			mostrarModalError();
@@ -915,7 +915,7 @@ function cercarUSuari(dniUser) {
 	});
 
 	request.done(function( res ) {
-		if ( !res.toLowerCase().includes("error") ) {
+		if (typeof res === 'string' && res.includes('id="totes-factures" class="regCursos"')) {
 			$('#resultats-cerca').html(res);
 			$('#resultats-cerca .anula-factura').remove();
 			$('#resultats-cerca').show();
@@ -964,7 +964,7 @@ function mostrarModalConsultaInformacio( id ) {
 	});
 
 	request.done(function( res ) {
-		if ( !res.toLowerCase().includes("error") ) {
+		if (typeof res === 'string' && res.includes('class="uc001-historical-readonly"')) {
 			$("#modalConsultaInformacio .modal-body").html(res);
 			// UC-007 final: el fallback històric és consulta. Cap edició ni anul·lació
 			// s'exposa des d'aquesta pantalla; les correccions deriven als UC fiscals.
@@ -1040,7 +1040,7 @@ function mostrarModalPrevisualitzaFactura( id ) {
 	});
 
 	request.done(function( res ) {
-		if ( !res.toLowerCase().includes("error") ) {
+		if (typeof res === 'string' && res.includes('class="uc001-historical-readonly"')) {
 			paginaFactura = 1;
 			numPaginesFactura = 1;
 			$("#modalPrevisualizaFactura .modal-body").html(res);
