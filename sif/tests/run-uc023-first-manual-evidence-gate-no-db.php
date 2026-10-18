@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Service\ManualFirstFractionTrustedReceiptGate;
+use Prisma\Sif\Exception\SifException;
+
+final class Uc023EvidenceFakePdo extends PDO
+{
+    public function __construct(public bool $active = true) {}
+    public function inTransaction(): bool { return $this->active; }
+}
+
+function uc023FirstFixture(): array
+{
+    $reference = 'BANK-RECEIPT-0001';
+    $uuid = '11111111-1111-4111-8111-111111111111';
+    $key = 'SIF|ISSUE|IDPAG:15|RECEIPT:' . hash('sha256', $reference);
+    $scope = [
+        'inscription_id'=>10, 'idpag'=>15, 'uuid_operation'=>$uuid,
+        'billing_nif'=>'B12345678', 'fiscal_classification'=>'ADVANCE',
+        'fiscal_timing'=>'ON_RECEIPT', 'contract_total'=>'90.00', 'paid_before'=>'0.00',
+    ];
+    $receipt = [
+        'status'=>'CONFIRMED', 'method'=>'TRANSFERENCIA', 'source_channel'=>'INTRANET',
+        'reference'=>$reference, 'movement_date'=>'2026-10-17',
+        'amount'=>'40.00', 'bank'=>'BANC',
+    ];
+    $invoice = [
+        'type'=>'F1', 'source_channel'=>'INTRANET', 'uuid_operation'=>$uuid,
+        'idempotency_key'=>$key, 'billing'=>['nif'=>'B12345678'],
+        'totals'=>['total'=>'40.00'],
+        'relations'=>[['source_type'=>'INSCRIPCIO','source_id'=>10,'idpag'=>15]],
+        'course_receipt_existing_allocations'=>[],
+        'payment'=>[
+            'movement_type'=>'CHARGE', 'method'=>'TRANSFERENCIA',
+            'source_channel'=>'INTRANET', 'reference'=>$reference, 'bank'=>'BANC',
+            'movement_date'=>'2026-10-17', 'idpag'=>15,
+            'allocation_type'=>'INSTALLMENT_PAYMENT',
+            'idempotency_key'=>'PAYMENT|'.$key, 'amount'=>'40.00',
+        ],
+        'lines'=>[
+            ['source_type'=>'INSCRIPCIO','source_id'=>10,'total'=>'45.00'],
+            ['source_type'=>null,'source_id'=>null,'total'=>'-5.00','discount_amount'=>'5.00'],
+        ],
+    ];
+    $evidence = [
+        'status'=>'CONFIRMED', 'provenance'=>'BANK_RECONCILIATION',
+        'inscription_id'=>10,'idpag'=>15,'reference'=>$reference,
+        'method'=>'TRANSFERENCIA','movement_date'=>'2026-10-17',
+        'amount'=>'40.00','bank'=>'BANC',
+        'evidence_sha256'=>hash('sha256', 'PRIVATE_SOURCE_BYTES'),
+        'evidence_id'=>'22222222-2222-4222-8222-222222222222',
+    ];
+    return [$scope,$receipt,[],$invoice,$evidence];
+}
+
+function uc023EvidenceRun(array $f, bool $active = true, ?array $stored = null): array
+{
+    [$scope,$receipt,$coverage,$invoice,$evidence] = $f;
+    $reader = static function (PDO $db, int $id, string $reference) use ($evidence,$stored): ?array {
+        if (!$db->inTransaction() || $id !== 10 || $reference !== 'BANK-RECEIPT-0001') {
+            throw new RuntimeException('Unsafe read');
+        }
+        return $stored ?? $evidence;
+    };
+    return (new ManualFirstFractionTrustedReceiptGate($reader))->prepare(
+        new Uc023EvidenceFakePdo($active),$scope,$receipt,$coverage,$invoice
+    );
+}
+
+$passed=0; $failed=0;
+function uc023Case(string $label, callable $fn): void {
+    global $passed,$failed;
+    try { if ($fn() !== true) throw new RuntimeException('Assertion failed'); ++$passed; echo "[PASS] $label\n"; }
+    catch (Throwable $e) { ++$failed; echo "[FAIL] $label: ".$e->getMessage()."\n"; }
+}
+function uc023Reject(callable $fn): bool {
+    try {$fn();return false;}catch(SifException|LogicException){return true;}
+}
+
+uc023Case('trusted evidence prepares but does not issue F1 or CHARGE', static function (): bool {
+    $plan=uc023EvidenceRun(uc023FirstFixture());
+    return $plan['status']==='PREPARED_AWAITING_ATOMIC_MANUAL_ISSUER'
+        && $plan['requires_atomic_issuer']===true
+        && $plan['has_issued_invoice']===false
+        && $plan['has_registered_charge']===false
+        && $plan['has_written_funds']===false
+        && $plan['new_invoice_amount']==='40.00';
+});
+uc023Case('transaction is mandatory', static fn(): bool =>
+    uc023Reject(static fn() => uc023EvidenceRun(uc023FirstFixture(), false)));
+uc023Case('absent source cannot authorize invoice', static function(): bool {
+    $f=uc023FirstFixture();return uc023Reject(static fn()=>uc023EvidenceRun($f,true,[]));
+});
+foreach ([
+    'unverified source'=>['status','PENDING'],
+    'client origin not accepted'=>['provenance','BROWSER_FORM'],
+    'foreign matrícula'=>['inscription_id',11],
+    'different IDPAG'=>['idpag',16],
+    'different reference'=>['reference','SOME-OTHER-RECEIPT'],
+    'different amount'=>['amount','40.01'],
+    'different bank'=>['bank','UNKNOWN'],
+    'wrong method'=>['method','REDSYS'],
+    'invalid evidence SHA'=>['evidence_sha256','untraceable'],
+    'missing evidence ID'=>['evidence_id',''],
+] as $label=>$change) {
+    uc023Case($label, static function () use($change): bool {
+        $f=uc023FirstFixture();
+        $e=$f[4];$e[$change[0]]=$change[1];
+        return uc023Reject(static fn()=>uc023EvidenceRun($f,true,$e));
+    });
+}
+uc023Case('prior covered invoice requires specialist, never first F1', static function(): bool {
+    $f=uc023FirstFixture();
+    $f[2]=[['uuid_factura'=>'22222222-2222-4222-8222-222222222222','covered_amount'=>'20.00']];
+    return uc023Reject(static fn()=>uc023EvidenceRun($f));
+});
+uc023Case('historic paid balance cannot become fresh first invoice', static function(): bool {
+    $f=uc023FirstFixture();$f[0]['paid_before']='5.00';
+    return uc023Reject(static fn()=>uc023EvidenceRun($f));
+});
+uc023Case('fiscal amount mismatch denied by existing preflight', static function(): bool {
+    $f=uc023FirstFixture();$f[3]['totals']['total']='90.00';
+    return uc023Reject(static fn()=>uc023EvidenceRun($f));
+});
+echo "UC023 first manual trusted receipt: {$passed} passed / {$failed} failed\n";
+exit($failed===0 && $passed===16 ? 0 : 1);
