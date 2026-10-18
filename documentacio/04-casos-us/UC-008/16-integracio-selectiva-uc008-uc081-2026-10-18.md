@@ -55,3 +55,19 @@ Històric i referències SUPERADA PARCIALMENT: els estats antics de «codi nomé
 - La PR d'integració és [#1176](https://github.com/orgmeriemprismacat-del/verifactu/pull/1176), DRAFT.
 - Primer workflow combinat de #1176: run [39152052579](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39152052579) completed/failure; job `integrated-offline` amb `steps=null`. No hi ha prova executable acreditada, ni FAIL funcional reproduït. Els workflows UC-081 `39152052513` i UC-008 evidence `39152052541` tenen el mateix patró. Cal executor CI operatiu o execució local **dels fitxers exactes d'aquest HEAD** per superar la barrera.
 - Els tests de PHP 24/24 del validador i 20/20 del bridge corresponen a l'extracció local exacta de #1159 (blobs preservats en el candidat); no s'han executat ni acreditat encara els runners conjunts UC-081 o UI SIF en aquesta branca. NO-GO.
+
+## 6. Enduriment de handoff de sessió i cache (18/10, PR #1176)
+
+**Defecte de codi reproduït per inspecció del candidat compost:** el bootstrap `intranet/inc/comprovarSessio.php` (blob `d5a14eb918583ba487a547574c0c5df4635c324a`) fa una deserialització amb allowlist Usuari/Text, revalida les credencials i refresca rols. Però `intranet/ajax/sif/sifIncidents.php` i `intranet/ajax/sif/sifPanelLaunch.php` tornaven a aplicar `unserialize($_SESSION['usuari'])` sense la mateixa allowlist. No hi havia necessitat funcional de deserialitzar una segona vegada: `$sessionUser` ja és la instància validada pel bootstrap.
+
+**Correcció sobre aquesta branca integradora, sense tocar les quatre PR fonts:** els dos endpoints fan servir `$usuariObject = $sessionUser ?? null` i exigeixen `instanceof Usuari`. Es conserven la barrera de funcionalitat default-off, mètode POST, CSRF, actor/rol, client HMAC, launch i errors. No s'introdueix una altra classe de sessió ni una segona font de rols. Blobs nous: read `ea03b97eac25fbb16ddedcfbd92e41c997ac9e2a`; launch `c79fd23787eabb1225d1eb6d8731f73e3d2b09c7`.
+
+**Enduriment complementari de cache:** el marcador aleatori per sessió de la pàgina intranet es vincula amb HMAC a `[usuari validat, rols vigents normalitzats]`. Un canvi d'usuari o revocació/modificació de rols invalida el namespace anterior, fins i tot si el login reutilitza la sessió PHP. No es desa el nom d'usuari ni el CSRF a la clau del navegador. L'HTML continua publicant només un valor opac de 32 hex. Pàgina blob `ab0e6bb8b6efde852488a0674f32a642dfc8c851`.
+
+**Proves delimitades:**
+- Inspecció exacta dels quatre blobs GitHub: 12 comprovacions estructurals PASS per bootstrap, reús de l'actor i eliminació de la segona deserialització, CSRF, cache i rol.
+- PHP 8.4 CLI local, 5/5 comprovacions pures de la derivació HMAC: estabilitat, separació d'actors, revocació de rols, normalització de l'ordre/case i rotació de la llavor. No usa BD ni sessió real.
+- Nova prova versionada `intranet/tests/test-uc008-session-handoff.php` (blob `b4d41be2d96b5d13c90871a20c33575bb9229fa9`, 16 assertions previstes). Executa inspecció del codi canònic i aïllament de scopes offline; integrada al workflow junt amb `php -l` dels dos AJAX i la pàgina.
+- **NO EXECUTAT** encara el runner PHP complet en un checkout de la branca ni el PHP del controlador HTTP amb sessió real. GitHub Actions `steps=null` continua bloquejant la prova del candidat.
+
+**SUPERADA PARCIALMENT** la lectura anterior que donava per suficient un scope aleatori per sessió sense lligam a identitat ni rols. No es modifica el contracte ni l'estat del productor PRE: menú `intra_pre` i les validacions d'entorn continuen pendents. Cap merge a main, desplegament, FTP, migracions, flags, AEAT ni escriptures sobre dades reals.
