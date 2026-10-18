@@ -1,0 +1,79 @@
+{
+  "id": "UC047-SIF-WEB-PDO-ALIAS-2026-10-18",
+  "scope": "RedsysLegacySyncingProcessor - SIF/WEB distinct session preflight before any commercial WEB projection",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "review": {
+    "main_baseline": "ad46034fa540eb50013149d2db46b833623e7eac",
+    "owner_pr": 946,
+    "owner_branch": "audit/uc-047-postcommit-legacy-20261016",
+    "prior_processor_blob": "e1cbe3e72bb9c0af828e7010aa0cb59e496ea9f7",
+    "corrected_processor_blob": "dbf9ebbc0f7c61c29f5e8ef59df9cdd5fb7eb8ff",
+    "corrected_commit": "93713d3d0cba850ada78944e3f8e2e8b50eeea75",
+    "test_path": "sif/tests/Contract/uc047-worker-writer-preflight-no-db.php",
+    "test_blob": "0b3700cc9c25cede935bc08ce1350ded6389b9e8",
+    "test_commits": [
+      "1f6e61d3a404340c3fe3bd440ad8f5f22ce97f98",
+      "4c88d0049df3bc669da0382e966956756aaf0a35"
+    ],
+    "exception_blob": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "environment": "PHP 8.4.24 CLI; real process() and SifException from SHA-verified source; fake PDO/commercial services/SIF processor, no MySQL",
+  "checks": {
+    "prior": {
+      "pass": 11,
+      "fail": 6,
+      "exit": 1
+    },
+    "corrected": {
+      "pass": 17,
+      "fail": 0,
+      "exit": 0
+    },
+    "syntax": [
+      "php -l processor PASS",
+      "php -l contract PASS"
+    ],
+    "hash_check": "git hash-object of exact source and test matched GitHub blobs on publication"
+  },
+  "cases": {
+    "baseline_9": [
+      "missing writer shared before money (503)",
+      "missing writer withdrawn before money (503)",
+      "alias writer to commercial reader (409)",
+      "summary writer in transaction (409)",
+      "fiscal result invalid rejected",
+      "non-UC047 job unaffected",
+      "shared money before summary",
+      "withdrawn money before summary",
+      "group money before summary"
+    ],
+    "new_8": [
+      "writer exactly SIF PDO (409 before shared-money)",
+      "commercial reader exactly SIF PDO (409 before shared-money)",
+      "commercial reader in active transaction (409 before shared-money)",
+      "PACK writer exactly SIF PDO (409 before pack-money)",
+      "CURS writer exactly SIF PDO (409 before course-money)",
+      "PACK commercial reader transacted (409 before pack-money)",
+      "PACK success pack-money then summary",
+      "CURS success course-money then summary then notification"
+    ]
+  },
+  "not_executed": [
+    "complete UC047 offline aggregate and all integration tests",
+    "native PDO_MYSQL, INNODB, transaction and lock concurrency",
+    "actual Redsys worker, its bootstrap and credential grants",
+    "DEV/PRE/PROD HTTP/E2E, bank, SMTP, AEAT",
+    "release manifest builder/check with #976 sources composed"
+  ],
+  "known_limitation": "PDO object identity is a guard, not proof that different objects target different physical databases. Worker #976 must also use validated WEB/SIF DSNs and grants. The original fiscal operation may already have committed before WEB projection begins; no distributed transaction implied.",
+  "no_operations": [
+    "merge",
+    "DDL",
+    "FTP",
+    "deploy",
+    "flags",
+    "cron",
+    "real payments"
+  ],
+  "release_status": "DRAFT #946, not main, NO-GO"
+}
