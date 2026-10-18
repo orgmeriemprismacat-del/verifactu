@@ -61,7 +61,8 @@ final class SifLegacyReconciliationService
             $repair = null;
             if ($action === 'RECOVER_SUMMARY') {
                 $repairOk = false;
-                if (count($before) === 1 && ($before[0]['comparison_codes'] ?? []) === ['SUMMARY_MARKER_MISSING']
+                if (count($before) === 1 && in_array(($before[0]['comparison_codes'] ?? []),
+                    [['SUMMARY_MARKER_MISSING'], ['SUMMARY_VERSIONED_MISSING']], true)
                     && $this->recoverSummary !== null) {
                     try {
                         $repair = ($this->recoverSummary)($before[0], $actor);
