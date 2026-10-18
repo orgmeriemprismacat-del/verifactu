@@ -1,5 +1,8 @@
 # UC-063 · Composició de validació integrada (18/10/2026)
 
+> **ESTAT POSTMERGE · 18/10/2026 — SUPERADA PER AQUESTA NOTA la qualificació anterior de "candidata no fusionada".** La PR d'integració [#1151](https://github.com/orgmeriemprismacat-del/verifactu/pull/1151) figura `merged=true`, squash `69f3696fcd0de263e0c15e0880e0a80e51eb2ca5`. Arbre de `main@69f3696fcd0de263e0c15e0880e0a80e51eb2ca5`: `6a345c22d9ba8ac7419bc8ad3e4d9618403afe35`, exactament el mateix de la candidatura examinada `7786c7155cefc250c3f8da209e78a45e16e80b28`. Per tant, els 68 fitxers d'origen i aquest dossier són codi/documentació **INTEGRATS A MAIN** en bytes, no merament en branques. Els quatre PR d'origen es preserven com a procedència, no s'han fusionat per separat. **Continuem NO-GO d'entorn**: sense PHP de suite acreditat, MySQL/TPV/E2E ajornats, cap DDL, flags, FTP o desplegament. Els apartats següents reflecteixen les etapes històriques de composició anteriors al merge.
+
+
 > **CANDIDATA TÈCNICA, NO FUSIÓ DE PR NI DESPLEGAMENT.** Aquesta branca fa una composició literal dels blobs ja publicats als fronts propietaris i afegeix exclusivament aquesta evidència de coordinació. No és una PR competidora ni autoritza la mutació econòmica, la BD, el TPV o cap flag.
 
 ## Base i procedència
