@@ -15,6 +15,7 @@ on:
       - 'sif/tests/run-uc020a-pdo-modes-offline.php'
       - 'sif/tests/run-uc020a-policy-sql-parity-offline.php'
       - 'sif/tests/run-uc020-discount-repo-failclosed-offline.php'
+      - 'sif/tests/run-uc020-discount-sqlstate-offline.php'
       - 'sif/tests/run-uc020-commercial-pdo-no-db.php'
       - '.github/workflows/uc020-ap-sif-offline.yml'
   workflow_dispatch:
@@ -47,6 +48,7 @@ jobs:
           php -l sif/tests/run-uc020a-pdo-modes-offline.php
           php -l sif/tests/run-uc020a-policy-sql-parity-offline.php
           php -l sif/tests/run-uc020-discount-repo-failclosed-offline.php
+          php -l sif/tests/run-uc020-discount-sqlstate-offline.php
           php -l sif/tests/run-uc020-commercial-pdo-no-db.php
           php -l sif/tests/Unit/PrismaStudentDiscountPolicyTest.php
       - name: Fail closed on simulated PDO prepare execute and fetch errors
@@ -55,6 +57,8 @@ jobs:
         run: php sif/tests/run-uc020a-pdo-modes-offline.php
       - name: Reject silent PDO failures on AP discount validation persistence
         run: php sif/tests/run-uc020-discount-repo-failclosed-offline.php
+      - name: Distinguish legitimate no-row from unknown discount SQLSTATE
+        run: php sif/tests/run-uc020-discount-sqlstate-offline.php
       - name: Fail closed on shared AP commercial operation and journal persistence
         run: php sif/tests/run-uc020-commercial-pdo-no-db.php
       - name: Preserve WEB SQL and SIF policy eligibility parity

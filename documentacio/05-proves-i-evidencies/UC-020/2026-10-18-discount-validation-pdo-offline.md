@@ -35,3 +35,10 @@ El repositori de `main` (`sif/src/Repository/DiscountValidationRepository.php`, 
 - **NO EXECUTAT:** suite conjunta, MySQL de dues connexions, HTTP, Redsys, SIF, factura/PDF/QR/AEAT, test de permisos del hosting, DEV/PRE/PROD. Mantenir aquests gates expressament ajornats; no activar flags, no DDL, no merge ni desplegament.
 
 **Estat d'aquest tall:** una bretxa de persistència comercial reproduïda i corregida en PR, PASS offline exacte. UC-020 global encara PARCIAL.
+
+
+## Addenda del 18/10 — SQLSTATE desconegut i 02000
+
+**SUPERADA PARCIALMENT** la interpretació de la secció anterior, limitada a `00000`: en una lectura `fetch() === false`, `02000` és absència correcta, però `errorCode() === null` no és una prova vàlida d'absència i s'ha de bloquejar amb 503. El nou blob del mateix `DiscountValidationRepository.php` és `137fa459d1b941d248175d4ac183ea6815fef3b0`, que substitueix a la PR l'intermedi `eff5f15d...`. Prova `run-uc020-discount-sqlstate-offline.php` SHA `7d51eb5134e01ca1866cac058242d8c3fe7b4d61`: baseline 16 PASS / 4 FAIL, correcció **20/20 PASS**. La regressió anterior també reexecutada amb el canvi: **24/24 PASS**, sense BD real. [Matriu i evidència reproduïble](2026-10-18-discount-sqlstate-20-pass.md).
+
+S'han conservat SQL, claus, `FOR UPDATE`, idempotència, dades fiscals i el front propietari #1060. Cap merge, migració, flags ni desplegament.

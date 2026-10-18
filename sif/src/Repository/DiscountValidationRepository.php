@@ -76,7 +76,7 @@ final class DiscountValidationRepository
             $row = $stmt->fetch(\PDO::FETCH_ASSOC);
             if ($row === false) {
                 $sqlState = $stmt->errorCode();
-                if (is_string($sqlState) && $sqlState !== '00000') {
+                if (!in_array($sqlState, ['00000', '02000'], true)) {
                     throw SifException::unavailable('Discount validation lookup unavailable');
                 }
                 return null;

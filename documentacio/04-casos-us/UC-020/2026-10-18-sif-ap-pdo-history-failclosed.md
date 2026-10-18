@@ -113,3 +113,8 @@ Durant el seguiment de l'UC-020 s'ha reproduït un **segon error directe de la r
 **Origen main** `3d542df687dd55359582a85f4c74cc24624bba8f`; **nou blob preparat** `eff5f15d9e105df873b32e1cb81e3869768b4d56`. **Regressió nativa executada** amb `SifException.php` real i doble PDO: **8 PASS / 16 FAIL** en origen (exit 1), **24/24 PASS** amb el fix (exit 0), PHP 8.4.24, blobs exactes; el codi i la prova passen `php -l`. [Evidència i matriu de proves](../../05-proves-i-evidencies/UC-020/2026-10-18-discount-validation-pdo-offline.md).
 
 El canvi no substitueix el servei propietari de #1060 ni prova operacions de BD reals. El workflow offline de #1162 executa la prova nova; cal verificar-ne els passos abans de marcar CI PASS. Altres repositoris comercials compartits requereixen auditories pròpies abans de tocar-los, per evitar canvis competidors en altres UC. La UC-020 continua PARCIAL/NO-GO.
+
+
+## Addenda SQLSTATE PDO a la validació AP (18/10/2026)
+
+**SUPERADA PARCIALMENT** la cobertura anterior que tractava `errorCode() === null` com a consulta correcta sense files i rebutjava `02000`. El repositori `DiscountValidationRepository.php` s'ha ajustat al mateix contracte `00000/02000` emprat pel lector comercial compartit; la resta d'estats i l'errorCode desconegut són **503**, mai nova operació assumida segura. Blobs corregits i proves: [evidència nativa SQLSTATE, 20/20 PASS](../../05-proves-i-evidencies/UC-020/2026-10-18-discount-sqlstate-20-pass.md). La regressió completa existent de 24 comprovacions continua PASS. No s'han tocat el checkout propietari #1060, WEB ni SIF factura; els E2E i MySQL romanen ajornats.
