@@ -69,6 +69,17 @@ check('truncated SIF response cannot present trusted amounts', () => {
     x.invoices[0].financial = {scope: 'INVOICE_NOT_ENROLLMENT'};
     assert.equal(model.validReadOnlyResult(x, 12), false);
 });
+check('empty and nonempty resolution cannot be interchanged', () => {
+    const x = reply();
+    x.resolution = 'NO_SIF_INVOICE';
+    assert.equal(model.validReadOnlyResult(x, 12), false);
+    x.invoices = []; x.count = 0;
+    x.resolution = 'READ_ONLY_SIF';
+    assert.equal(model.validReadOnlyResult(x, 12), false);
+    x.resolution = 'NO_SIF_INVOICE';
+    assert.equal(model.validReadOnlyResult(x, 12), true);
+});
+
 check('pagination and duplicates fail closed', () => {
     const x = reply(); x.has_more = true;
     assert.equal(model.validReadOnlyResult(x, 12), false);
@@ -94,9 +105,30 @@ check('obsolete financial save buttons are blocked in capture phase', () => {
     assert.equal(ev.stopped, true);
     assert.equal(ev.immediate, true);
 });
+check('legacy form keyboard submit is blocked in capture phase', () => {
+    assert.equal(listeners.submit.capture, true);
+    const ev = {
+        target: {closest: (selector) => selector.includes('#dades-pagament') ? {} : null},
+        prevented: false, stopped: false, immediate: false,
+        preventDefault() {this.prevented = true;},
+        stopPropagation() {this.stopped = true;},
+        stopImmediatePropagation() {this.immediate = true;},
+    };
+    fakeDocument.getElementById = () => null;
+    listeners.submit.fn(ev);
+    assert.equal(ev.prevented, true);
+    assert.equal(ev.stopped, true);
+    assert.equal(ev.immediate, true);
+    const unrelated = {
+        target: {closest: () => null},
+        preventDefault() {throw Error('Unrelated form must not be blocked');},
+    };
+    listeners.submit.fn(unrelated);
+});
+
 check('no obsolete GET writer or payment charge API', () => {
     assert.doesNotMatch(source, /guardarEnviarDadesPagament_ConsultaInformacio\.php|guardarDadesPagament_ConsultaInformacio\.php|efectuarPagament\.php/);
     assert.ok(source.includes('method: \'POST\''));
 });
 
-console.log('UC002 legacy modal UI: ' + passed + '/10 PASS');
+console.log('UC002 legacy modal UI: ' + passed + '/12 PASS');
