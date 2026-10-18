@@ -40,6 +40,7 @@ final class VersionedLegacySummaryRepository
             $previousNumber = $current['NUM_VISIBLE'] ?? null;
             $previousState = $current['ESTAT_COBRAMENT'] ?? null;
             $previousHash = $current['SNAPSHOT_HASH'] ?? null;
+            $previousKey = $current['PROJECTION_KEY'] ?? null;
             if ((!is_int($previousRaw) && !is_string($previousRaw))
                 || !ctype_digit((string) $previousRaw)
                 || strlen((string) $previousRaw) > 18 || (int) $previousRaw < 1
@@ -48,15 +49,19 @@ final class VersionedLegacySummaryRepository
                 || !in_array($previousState,
                     ['PENDING', 'PARTIAL', 'PAID', 'OVERPAID', 'REFUNDED', 'PARTIALLY_REFUNDED'], true)
                 || !is_string($previousHash)
-                || !hash_equals(LegacySummaryRevisionRepository::hash($previousNumber, $previousState), $previousHash)) {
+                || !hash_equals(LegacySummaryRevisionRepository::hash($previousNumber, $previousState), $previousHash)
+                || !is_string($previousKey) || preg_match('/^[a-f0-9]{64}$/D', $previousKey) !== 1) {
                 throw SifException::conflict('UC-047 previous WEB state is corrupt');
             }
             $previous = (int) $previousRaw;
             if ($previous > $version['revision']) throw SifException::conflict('UC-047 stale WEB revision refused');
             $this->assertHistory($db, $invoice, $type, $id, $previousNumber, $previousState,
-                ['revision' => $previous, 'snapshot_hash' => $previousHash]);
+                ['revision' => $previous, 'snapshot_hash' => $previousHash, 'projection_key' => $previousKey]);
             if ($previous === $version['revision']) {
-                $this->assertRow($current, $number, $state, $version);
+                // A distinct retry key for the same observed state remains idempotent.
+                // The persisted key, however, must match its immutable history.
+                $this->assertRow($current, $number, $state,
+                    ['revision' => $previous, 'snapshot_hash' => $previousHash, 'projection_key' => $previousKey]);
                 return 'ALREADY_SYNCED';
             }
         }
@@ -85,7 +90,7 @@ final class VersionedLegacySummaryRepository
 
     private function read(\PDO $db, string $invoice, string $type, int $id): ?array
     {
-        $row = $this->query($db, 'SELECT VERSION_NO, NUM_VISIBLE, ESTAT_COBRAMENT, SNAPSHOT_HASH
+        $row = $this->query($db, 'SELECT VERSION_NO, NUM_VISIBLE, ESTAT_COBRAMENT, SNAPSHOT_HASH, PROJECTION_KEY
             FROM sif_legacy_summary_state WHERE UUID_FACTURA = ? AND SOURCE_TYPE = ? AND SOURCE_ID = ? FOR UPDATE',
             [$invoice, $type, $id])->fetch(\PDO::FETCH_ASSOC);
         return is_array($row) ? $row : null;
@@ -94,7 +99,7 @@ final class VersionedLegacySummaryRepository
     private function assertHistory(\PDO $db, string $invoice, string $type, int $id,
         string $number, string $state, array $version): void
     {
-        $row = $this->query($db, 'SELECT VERSION_NO, NUM_VISIBLE, ESTAT_COBRAMENT, SNAPSHOT_HASH
+        $row = $this->query($db, 'SELECT VERSION_NO, NUM_VISIBLE, ESTAT_COBRAMENT, SNAPSHOT_HASH, PROJECTION_KEY
             FROM sif_legacy_summary_history WHERE UUID_FACTURA = ? AND SOURCE_TYPE = ? AND SOURCE_ID = ? AND VERSION_NO = ?',
             [$invoice, $type, $id, $version['revision']])->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($row)) throw SifException::conflict('UC-047 immutable WEB history is missing');
@@ -105,7 +110,9 @@ final class VersionedLegacySummaryRepository
     {
         if ((string) ($row['VERSION_NO'] ?? '') !== (string) $version['revision']
             || ($row['NUM_VISIBLE'] ?? null) !== $number || ($row['ESTAT_COBRAMENT'] ?? null) !== $state
-            || ($row['SNAPSHOT_HASH'] ?? null) !== $version['snapshot_hash']) {
+            || ($row['SNAPSHOT_HASH'] ?? null) !== $version['snapshot_hash']
+            || !is_string($row['PROJECTION_KEY'] ?? null)
+            || !hash_equals((string) $version['projection_key'], $row['PROJECTION_KEY'])) {
             throw SifException::conflict('UC-047 WEB version postcondition failed');
         }
     }
