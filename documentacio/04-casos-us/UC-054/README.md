@@ -200,3 +200,23 @@ La correcció original de #924 resoldria l'alerta `REVIEW` només a `sif/scripts
 **Pendents reals de desenvolupament:** el nou `queue_head` necessita consumidor visual en el front UC-009, criteri aprovat per `DEAD_LETTER` amb llindar major que 1, revisió de la integració selectiva de la PR #924 a main i resolució independent dels deutes #732 (UC009) i #733 (UC008). Fins aleshores **NO CERTIFICAR DESENVOLUPAMENT COMPLET DE UC-054** ni retirar cap barrera 503.
 
 **Configuració i entorn posteriors:** comprovar `SIF_AEAT_STALE_LOCK_SECONDS` (mínim 60), `SIF_AEAT_DUE_ALERT`, `SIF_AEAT_DEAD_LETTER_ALERT`; BD `sif_test*` descartable per a proves, després TEST AEAT/amb evidència, entorns i permisos explícitament autoritzats. Cap merge, DDL, FTP, SMTP, flag ni desplegament executat.
+
+
+## Continuació executiva del 18/10/2026 — capçal DEAD_LETTER i HOLD de flux AEAT
+
+**SUPERADA PARCIALMENT** la frase anterior «un DEAD_LETTER de capçal amb llindar superior a 1 pot donar ready=true»: a la PR #924 això ja queda **corregit en codi de la branca**, però **NO integrat a main**. No s'ha canviat el llindar global, no s'ha decidit forçar NO-GO per un DEAD_LETTER posterior que encara no és el capçal, ni s'ha autoritzat activar el SIF.
+
+- `AeatQueueOperationalAlerts.php` (blob `ff5a4bb05dc595a8d15009b721a23e9693e29487`): introdueix `AEAT_DEAD_LETTER_HEAD_BLOCKED` quan el primer registre no `SENT` és `DEAD_LETTER` però el recompte agregat continua per sota del llindar; conserva `DEAD_LETTER_THRESHOLD` quan aquest ja s'activa. La política continua advertint `REVIEW` fins i tot si el capçal canvia durant les consultes independents.
+- `FiscalQueueMetricsRepository.php` (blob `dc238160b92ff5ad92592bac650c758e9d8f6cc7`): consulta **sense mutació** `aeat_worker_state.NEXT_SEND_AT` per `ID=1`; només exposa `flow_control_hold: bool`. El sentinel persistent `9999-12-31 23:59:59`, ja utilitzat per `FlowControlledTransport` i `SerialWorker`, impedeix readiness mitjançant `AEAT_FLOW_CONTROL_HOLD`. No fa `UPDATE`, `INSERT`, recuperació ni SOAP.
+- `sif/tests/run-uc054-queue-alerts-pure.php` (blob `d68a0054deef99879399052c5c66028032a52ba1`): hi ha 14 escenaris de resultats esperats i 22 entrades invàlides negatives **codificades**. El test complet d'aquest HEAD encara no s'ha executat en aquesta continuació.
+- `sif/tests/run-uc054-queue-head-no-db.php` (blob `e5fd98de8e9e7126aadb295c21e615f1692fb508`): sis casos simulats amb `PDO` del capçal i `HOLD`, encara **no executats** per aquesta continuació.
+- `sif/tests/Integration/AeatOperationsPreflightContractTest.php` (blob `1d5a57bcbd871190fb3963dc87359c4cd192271e`) i runner de set mètodes (blob `5c2c508b632858d4aa829ef7bc3127423ec7ff17`): inclouen checks de no-mutació, `FLOW_CONTROL_HOLD` i capçal; **NO EXECUTAT** aquest runner íntegre en aquesta sessió.
+- Workflow **nou només en branca** `.github/workflows/uc054-queue-preflight.yml`: PHP 8.4, 10 `php -l` i els tres runners offline, sense BD/AEAT/FTP/flags. Que el workflow existeixi no significa CI verda.
+
+**PASS real d'aquesta continuació:** PHP 8.4.24, `php -l` i smoke **13/13** contra una reproducció local exacta del blob Git `ff5a4bb05dc595a8d15009b721a23e9693e29487`. Inclou retenció DEAD_LETTER amb llindar 3, coincidència de llindar, `REVIEW` i HOLD persistent, sol/combinat, fallada per manca de mètrica de HOLD, estat desconegut i overflow. [Manifest precís de proves i omissions](../../05-proves-i-evidencies/UC-054/2026-10-18-head-block-hold-smoke.json). Sense MySQL, transport, AEAT TEST, navegador ni autorització d'entorn.
+
+**Decisió identificada (NO APROVADA):** [PROP-UC054-QUEUE-HEAD-2026-10-18-01](2026-10-18-criteri-operatiu-capcal-i-flow-hold.md), amb regles, exemples i alternatives; cal ratificació/registre canònic posterior quan correspongui, sense atribuir autoritat a una PR DRAFT.
+
+**Coordinació real, sense duplicar fronts:** el propietari del JS `intranet/js/sif-registres-aeat.js` és [PR #975](https://github.com/orgmeriemprismacat-del/verifactu/pull/975). Hi ha un [comentari amb el defecte, contracte d'API, proposta de prova i dependència](https://github.com/orgmeriemprismacat-del/verifactu/pull/975#issuecomment-6243638329). **No hem editat el JS**, ni la pàgina/bridge 503 de #995; una alerta exposada a l'API no implica que la UI ja la mostri. #922 i #1026 continuen responsables del read-model i la integritat de conciliació.
+
+**Estats independents:** codi UC054 en #924 DRAFT, sí; integrat a `main`, NO; proves pures parcials, sí; suite global/CI funcional/MySQL/AEAT/UI, NO EXECUTAT; desplegat, NO. No es modifica `original/` ni `codi-drive/`. Cap merge, DDL, FTP, flag ni enviament real.
