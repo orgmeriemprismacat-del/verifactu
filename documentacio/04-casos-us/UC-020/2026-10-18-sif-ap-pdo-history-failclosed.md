@@ -78,3 +78,21 @@ Comandament: **php sif/tests/run-uc020a-history-pdo-failclosed-offline.php** (CL
 **Estat:** política i recuperació PDO implementades únicament a la branca #1162; verificació parcial offline, **NO-GO** de l'UC-020 completa. Les proves conjuntes segueixen expressament ajornades.
 
 **Conclusió local:** defectes de consulta PDO i paritat SQL/AP V2 corregits i provats offline en branca sense canviar les decisions de negoci. UC-020 global segueix **PARCIAL / NO-GO**, no certificada ni desplegada.
+
+## Addenda de robustesa — PDO amb excepcions (18/10/2026)
+
+**Nova baseline de lectura**: `main@2e896a69ed75921cf65d157b1264f8590341eec5`. Els lectors canònics PDO de main mantenen les versions anteriors a #1162, i la #1060 continua propietària del servei de checkout i conciliació. `AGENTS.md`, el registre de decisions i `DEC-UC020C-2026-10-17-02` s'han reconsultat; aquest lot no canvia cap regla de preu, descompte, facturació o dret documental.
+
+La correcció de la primera versió de #1162 classificava `false` sota `PDO::ERRMODE_SILENT` com a **503**. Amb `PDO::ERRMODE_EXCEPTION`, `prepare/execute/fetchAll` poden llançar `PDOException`; el controlador d'intenció pot enviar 500 genèric, i el consumidor necessita reconèixer tots dos modes com a indisponibilitat tècnica, **mai** com a historial buit.
+
+**Modificació additiva del mateix front SIF (sense tocar cap PR propietària):**
+
+- `sif/src/Repository/LegacyPrismaStudentHistoryRepository.php`: bloc `try` al voltant de la lectura i `catch (PDOException)` que produeix `SifException::unavailable(503)`. SQL, filtre `DNI`, `ID` exclosa i instant històric inalterats.
+- `sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php`: mateix tractament a les consultes de tarifa base, tarifa AP i expedient de denegació USOC; consulta correcta amb zero files segueix sent conflicte 409 quan correspongui. El `catch` és només PDO: no intercepta ni altera els conflictes de negoci `SifException`.
+- `sif/tests/run-uc020a-history-pdo-failclosed-offline.php`: ampliació de 20 a **32 escenaris definits** (12 de `PDOException` sintètica a `prepare/execute/fetchAll` en quatre punts), sense BD ni xarxa. La mateixa suite es manté al workflow offline ja publicat.
+- La projecció HTTP `/api/redsys/course-intent.php` emet l'estat 503 sense exposar SQL intern; comprovació estàtica. Cal provar HTTP real en fase conjunta, no inventar execució.
+- **No implementat en aquest lot:** `PrismaStudentCourseCheckoutService::assertNoUnsettledIntent/one/execute`; fitxer propietat #1060, defecte i prova documentats a [#1060](https://github.com/orgmeriemprismacat-del/verifactu/pull/1060#issuecomment-6253100848).
+
+**Evidència:** validació del diff i dels blobs GitHub quan es publiqui el nou commit; els resultats anteriors 20/20 i 29/29 conserven els seus SHA i **no acrediten automàticament** la nova ampliació de 32 proves. Executar `php sif/tests/run-uc020a-history-pdo-failclosed-offline.php` i `php -l` sobre el HEAD final quan hi hagi un checkout local o runner funcional. MySQL/HTTP/SOAP/Redsys/PDF/AEAT/DEV/PRE romanen NO EXECUTATS i expressament ajornats.
+
+**Estat d'aquest lot:** correcció de codi preparada per PR, **NO-GO operatiu**; no merge ni configuració.

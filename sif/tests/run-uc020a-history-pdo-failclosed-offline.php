@@ -16,16 +16,27 @@ final class Uc020Stmt extends PDOStatement
 {
     public array $parameters = [];
 
-    public function __construct(private bool $ok, private array|false $rows) {}
+    public function __construct(
+        private bool $ok,
+        private array|false $rows,
+        private bool $executeThrows = false,
+        private bool $fetchThrows = false
+    ) {}
 
     public function execute(?array $params = null): bool
     {
         $this->parameters = $params ?? [];
+        if ($this->executeThrows) {
+            throw new PDOException('SYNTHETIC_PDO_EXECUTE_ERROR');
+        }
         return $this->ok;
     }
 
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array|false
     {
+        if ($this->fetchThrows) {
+            throw new PDOException('SYNTHETIC_PDO_FETCH_ERROR');
+        }
         return $this->rows;
     }
 }
@@ -48,10 +59,18 @@ final class Uc020Db extends PDO
             throw new LogicException('Test called an unexpected SQL query');
         }
         $step = array_shift($this->steps);
+        if (($step['prepare_throws'] ?? false) === true) {
+            throw new PDOException('SYNTHETIC_PDO_PREPARE_ERROR');
+        }
         if (($step['prepare'] ?? true) === false) {
             return false;
         }
-        $stmt = new Uc020Stmt(($step['execute'] ?? true) === true, $step['rows'] ?? []);
+        $stmt = new Uc020Stmt(
+            ($step['execute'] ?? true) === true,
+            $step['rows'] ?? [],
+            ($step['execute_throws'] ?? false) === true,
+            ($step['fetch_throws'] ?? false) === true
+        );
         $this->statements[] = $stmt;
         return $stmt;
     }
@@ -163,6 +182,42 @@ $cases = [
     },
     'denied-usoc-source-genuinely-missing-is-409' => static function (): void {
         uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['rows' => []]]), uc020Context(true)), SifException::class, 409);
+    },
+    'history-prepare-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentHistoryRepository())->findByDocument(new Uc020Db([['prepare_throws' => true]]), 'X'), SifException::class, 503);
+    },
+    'history-execute-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentHistoryRepository())->findByDocument(new Uc020Db([['execute_throws' => true]]), 'X'), SifException::class, 503);
+    },
+    'history-fetch-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentHistoryRepository())->findByDocument(new Uc020Db([['fetch_throws' => true]]), 'X'), SifException::class, 503);
+    },
+    'tariff-base-prepare-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['prepare_throws' => true]]), uc020Context()), SifException::class, 503);
+    },
+    'tariff-base-execute-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['execute_throws' => true]]), uc020Context()), SifException::class, 503);
+    },
+    'tariff-base-fetch-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['fetch_throws' => true]]), uc020Context()), SifException::class, 503);
+    },
+    'tariff-discount-prepare-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['rows' => [['IMPORT' => '120.00']]], ['prepare_throws' => true]]), uc020Context()), SifException::class, 503);
+    },
+    'tariff-discount-execute-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['rows' => [['IMPORT' => '120.00']]], ['execute_throws' => true]]), uc020Context()), SifException::class, 503);
+    },
+    'tariff-discount-fetch-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['rows' => [['IMPORT' => '120.00']]], ['fetch_throws' => true]]), uc020Context()), SifException::class, 503);
+    },
+    'denied-usoc-source-prepare-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['prepare_throws' => true]]), uc020Context(true)), SifException::class, 503);
+    },
+    'denied-usoc-source-execute-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['execute_throws' => true]]), uc020Context(true)), SifException::class, 503);
+    },
+    'denied-usoc-source-fetch-exception-is-503' => static function (): void {
+        uc020ExpectException(static fn() => (new LegacyPrismaStudentPriceSnapshotResolver())->resolve(new Uc020Db([['fetch_throws' => true]]), uc020Context(true)), SifException::class, 503);
     },
 ];
 

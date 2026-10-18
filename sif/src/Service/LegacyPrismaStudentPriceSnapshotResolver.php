@@ -37,16 +37,20 @@ final class LegacyPrismaStudentPriceSnapshotResolver
         // catalogue or relabel the denial as approval.
         if ((int) ($inscription['TIPUS_DESC'] ?? -1) === 1
             && (int) ($inscription['VALID_DESC'] ?? -1) === 2) {
-            $stmt = $legacyDb->prepare('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? LIMIT 2');
-            if ($stmt === false) {
-                throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be prepared.');
-            }
-            if ($stmt->execute([$inscription['ID']]) !== true) {
-                throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be executed.');
-            }
-            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-            if (!is_array($rows)) {
-                throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be read.');
+            try {
+                $stmt = $legacyDb->prepare('SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT FROM inscripcions WHERE ID = ? LIMIT 2');
+                if ($stmt === false) {
+                    throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be prepared.');
+                }
+                if ($stmt->execute([$inscription['ID']]) !== true) {
+                    throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be executed.');
+                }
+                $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+                if (!is_array($rows)) {
+                    throw SifException::unavailable('Denied USOC Alumne PrisMa source query could not be read.');
+                }
+            } catch (\PDOException $exception) {
+                throw SifException::unavailable('Denied USOC Alumne PrisMa source query is unavailable.');
             }
             if (count($rows) !== 1) throw SifException::conflict('Denied USOC AP source missing or ambiguous');
             foreach (['ID', 'IDPAG', 'ANY', 'MES', 'CURS', 'A_PAGAR', 'TIPUS_DESC', 'VALID_DESC'] as $field) {
@@ -159,17 +163,21 @@ final class LegacyPrismaStudentPriceSnapshotResolver
 
     private function many(\PDO $db, string $sql, array $parameters): array
     {
-        $statement = $db->prepare($sql);
-        if ($statement === false) {
-            throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be prepared.');
-        }
-        if ($statement->execute($parameters) !== true) {
-            throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be executed.');
-        }
+        try {
+            $statement = $db->prepare($sql);
+            if ($statement === false) {
+                throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be prepared.');
+            }
+            if ($statement->execute($parameters) !== true) {
+                throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be executed.');
+            }
 
-        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($rows)) {
-            throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be read.');
+            $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($rows)) {
+                throw SifException::unavailable('Historical Alumne PrisMa tariff query could not be read.');
+            }
+        } catch (\PDOException $exception) {
+            throw SifException::unavailable('Historical Alumne PrisMa tariff query is unavailable.');
         }
         return $rows;
     }
