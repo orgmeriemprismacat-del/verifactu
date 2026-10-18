@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -419,10 +420,23 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     private function amount(array $notification): string
     {
-        if (!array_key_exists('IMPORT', $notification) || !is_numeric($notification['IMPORT'])) {
+        // DEC-SIF-2026-10-12: never silently round or coerce a signed
+        // receipt amount. DECIMAL from redsys_notifications is a string.
+        $value = $notification['IMPORT'] ?? null;
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $value) !== 1) {
             throw SifException::validation('Invalid Redsys group amount');
         }
 
-        return number_format((float) $notification['IMPORT'], 2, '.', '');
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\\InvalidArgumentException) {
+            throw SifException::validation('Invalid Redsys group amount');
+        }
+        if ($cents <= 0) {
+            throw SifException::validation('Invalid Redsys group amount');
+        }
+
+        return DecimalAmount::format($cents);
     }
 }
