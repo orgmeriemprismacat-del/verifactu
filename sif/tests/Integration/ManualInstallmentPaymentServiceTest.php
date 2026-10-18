@@ -27,6 +27,7 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'adam',
+            'reference' => 'BANK-PROOF-UC023-DIRECT-FIRST-40',
             'operation_id' => 'UC023-DIRECT-FIRST-40',
         ]);
         $repeat = $service->registerByUuid($db, $invoice['uuid_factura'], [
@@ -41,6 +42,7 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-20',
             'id_insc' => 10,
             'user' => 'adam',
+            'reference' => 'BANK-PROOF-UC023-DIRECT-SECOND-80',
             'operation_id' => 'UC023-DIRECT-SECOND-80',
         ]);
 
@@ -88,6 +90,7 @@ final class ManualInstallmentPaymentServiceTest
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
         $input['amount']='41.00';$input['movement_date']='2026-06-20';
         $input['operation_id']='UC023-SECOND-AFTER-LEGACY';
+        $input['reference']='BANK-PROOF-UC023-SECOND-AFTER-LEGACY';
         // A later legacy event never rewrites the first payment.
         $second=$this->service($db)->registerByUuid($db,$invoice['uuid_factura'],$input);
         Assert::notSame($old['uuid_payment'],$second['uuid_payment']);
@@ -108,6 +111,7 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'adam',
+            'reference' => 'BANK-PROOF-BANK-20260612-A',
             'operation_id' => 'BANK-20260612-A',
         ]);
         $second = $service->registerByUuid($db, $invoice['uuid_factura'], [
@@ -122,6 +126,7 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'adam',
+            'reference' => 'BANK-PROOF-BANK-20260612-A',
             'operation_id' => 'BANK-20260612-A',
         ]);
 
@@ -155,6 +160,7 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'pablo',
+            'reference' => 'BANK-PROOF-UC023-NUM-VISIBLE-60',
             'operation_id' => 'UC023-NUM-VISIBLE-60',
         ]);
 
@@ -177,6 +183,7 @@ final class ManualInstallmentPaymentServiceTest
                 'movement_date' => '2026-06-12',
                 'id_insc' => 999,
                 'user' => 'adam',
+                'reference' => 'BANK-PROOF-BANK-WRONG-INSCRIPTION',
                 'operation_id' => 'BANK-WRONG-INSCRIPTION',
             ]);
         }, 409);
@@ -199,6 +206,7 @@ final class ManualInstallmentPaymentServiceTest
             'movement_date' => '2026-06-12',
             'id_insc' => 10,
             'user' => 'adam',
+            'reference' => 'BANK-PROOF-BANK-PARTIAL-100',
             'operation_id' => 'BANK-PARTIAL-100',
         ]);
 
@@ -397,6 +405,7 @@ final class ManualInstallmentPaymentServiceTest
                 'movement_date' => '2026-06-12',
                 'id_insc' => 10,
                 'user' => 'adam',
+                'reference' => 'BANK-PROOF-UC023-CANCELLED-NEW',
                 'operation_id' => 'UC023-CANCELLED-NEW',
             ]);
         }, 409);
@@ -430,6 +439,7 @@ final class ManualInstallmentPaymentServiceTest
                 'movement_date' => '2026-06-12',
                 'id_insc' => 10,
                 'user' => 'adam',
+                'reference' => 'BANK-PROOF-UC023-RECTIFIED-NEW',
                 'operation_id' => 'UC023-RECTIFIED-NEW',
             ]);
         }, 409);
@@ -446,7 +456,7 @@ final class ManualInstallmentPaymentServiceTest
         );
         $input = [
             'amount' => '40.00', 'movement_date' => '2026-06-12',
-            'id_insc' => 10, 'user' => 'adam', 'operation_id' => 'UC023-REPLAY-BEFORE-CANCELLATION',
+            'id_insc' => 10, 'user' => 'adam', 'reference' => 'BANK-PROOF-UC023-REPLAY-BEFORE-CANCELLATION', 'operation_id' => 'UC023-REPLAY-BEFORE-CANCELLATION',
         ];
         $service = $this->service($db);
         $confirmed = $service->registerByUuid($db, $invoice['uuid_factura'], $input);
@@ -483,6 +493,7 @@ final class ManualInstallmentPaymentServiceTest
             $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
                 'amount' => '40.00', 'movement_date' => '2026-06-12',
                 'id_insc' => 10, 'user' => 'adam',
+                'reference' => 'BANK-PROOF-UC023-LEGACY-NO-LINE-ROLLBACK',
                 'operation_id' => 'UC023-LEGACY-NO-LINE-ROLLBACK',
             ]);
         }, 409);
@@ -508,6 +519,45 @@ final class ManualInstallmentPaymentServiceTest
         }, 422);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+    }
+
+
+    public function testNewDirectManualChargeNeedsIndependentExternalReference(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
+                'amount' => '40.00', 'movement_date' => '2026-06-12',
+                'id_insc' => 10, 'user' => 'adam',
+                'operation_id' => 'UC023-NO-REAL-RECEIPT',
+                // Only the synthetic FRACCIO provider_ref would exist.
+            ]);
+        }, 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+    }
+
+    public function testNewDirectManualChargeCannotInventRedsysOrder(): void
+    {
+        $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(
+            Fixtures::invoicePayload(['emesa_abans_cobrament' => 1])
+        );
+        Assert::throws(SifException::class, function () use ($db, $invoice): void {
+            $this->service($db)->registerByUuid($db, $invoice['uuid_factura'], [
+                'amount' => '40.00', 'movement_date' => '2026-06-12',
+                'id_insc' => 10, 'user' => 'adam',
+                'operation_id' => 'UC023-SPOOF-DS-ORDER',
+                'reference' => 'BANK-PROOF-UC023-SPOOF-DS-ORDER',
+                'ds_order' => '123456789012',
+            ]);
+        }, 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
     }
 
