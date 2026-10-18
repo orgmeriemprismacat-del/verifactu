@@ -43,6 +43,10 @@ final class GroupBillingConfirmation
             session_write_close();
             throw new RuntimeException('GROUP_BILLING_CONFIRMATION_STALE');
         }
+        // Authenticated correction replaces the previous consent attempt.
+        // If fiscal validation now fails (422), the old nonce must not remain
+        // payable with an obsolete recipient. Never revoke on forged CSRF.
+        unset($_SESSION[self::SESSION_KEY]['confirmed']);
         // A payer distinct from the fiscal recipient is explicitly declared;
         // authenticate the session CSRF before any correctable field error.
         try {
