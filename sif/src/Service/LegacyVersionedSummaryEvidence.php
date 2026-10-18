@@ -12,7 +12,7 @@ final class LegacyVersionedSummaryEvidence
 {
     public function classify(array $snapshot, array $invoice, string $uuid, string $id): array
     {
-        foreach (['web_summary_states', 'web_summary_history_latest', 'sif_summary_revisions'] as $field) {
+        foreach (['web_summary_states', 'web_summary_history_latest', 'sif_summary_revisions', 'sif_summary_projections'] as $field) {
             if (!isset($snapshot[$field]) || !is_array($snapshot[$field]) || !array_is_list($snapshot[$field])) {
                 return ['SUMMARY_VERSIONED_EVIDENCE_INCOMPLETE'];
             }
@@ -73,6 +73,11 @@ final class LegacyVersionedSummaryEvidence
                 return ['SUMMARY_VERSIONED_CORRUPT'];
             }
         }
+        if (!is_string($state['projection_key'] ?? null)
+            || !preg_match('/^[a-f0-9]{64}$/D', $state['projection_key'])
+            || ($historic['projection_key'] ?? null) !== $state['projection_key']) {
+            return ['SUMMARY_VERSIONED_PROJECTION_CORRUPT'];
+        }
         if (!is_string($sif['snapshot_hash'] ?? null)
             || !preg_match('/^[a-f0-9]{64}$/D', $sif['snapshot_hash'])) {
             return ['SUMMARY_VERSIONED_SIF_CURSOR_CORRUPT'];
@@ -93,6 +98,14 @@ final class LegacyVersionedSummaryEvidence
         }
         if (!hash_equals($state['snapshot_hash'], $expectedHash)) {
             return ['SUMMARY_VERSIONED_STATE_CONFLICT'];
+        }
+        $proofs = array_values(array_filter($snapshot['sif_summary_projections'],
+            static fn (mixed $row): bool => is_array($row)
+                && ($row['projection_key'] ?? null) === $state['projection_key']
+                && strtolower((string) ($row['uuid_factura'] ?? '')) === $uuid));
+        if (count($proofs) !== 1) return ['SUMMARY_VERSIONED_PROJECTION_MISSING'];
+        if (($proofs[0]['status'] ?? null) !== 'VERIFIED') {
+            return ['SUMMARY_VERSIONED_PROJECTION_NOT_VERIFIED'];
         }
         return [];
     }
