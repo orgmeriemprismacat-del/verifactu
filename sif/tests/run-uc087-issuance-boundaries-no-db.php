@@ -255,6 +255,8 @@ try {
     foreach (['nif', ' NIF', 'NIF ', 'nIf'] as $badType) {
         $candidate = $payload;
         $candidate['billing']['id_type'] = $badType;
+        uc087BoundaryReject('validator rejects noncanonical ID type before transaction: ' . $badType, 422,
+            static fn() => $validator->validate($candidate));
         uc087BoundaryReject('freeze rejects noncanonical ID type: ' . $badType, 422,
             static fn() => $factory->freeze($candidate, 'A2026/000099', $date));
 
@@ -275,6 +277,8 @@ try {
         $candidate['billing']['nif'] = $badForeignDocument;
         $candidate['billing']['id_type'] = '03';
         $candidate['billing']['id_country'] = 'FR';
+        uc087BoundaryReject('validator rejects IDOtro whitespace before transaction', 422,
+            static fn() => $validator->validate($candidate));
         uc087BoundaryReject('freeze rejects IDOtro document with edge whitespace', 422,
             static fn() => $factory->freeze($candidate, 'A2026/000098', $date));
 
@@ -285,6 +289,17 @@ try {
                 $db, ['LAST_FISCAL_ORDER' => 1], $recordCandidate, $date
             ));
     }
+
+    // Existing F2 compatibility is outside the explicit full-recipient
+    // classification. The new pre-transaction check must not widen it.
+    $simplifiedNonCanonical = $payload;
+    $simplifiedNonCanonical['type'] = 'F2';
+    $simplifiedNonCanonical['billing']['id_type'] = 'nif';
+    uc087BoundaryPass('F2 retains legacy type compatibility at validator',
+        $validator->validate($simplifiedNonCanonical)['billing']['id_type'] === 'nif');
+    uc087BoundaryPass('F2 retains legacy type compatibility at freeze',
+        $factory->freeze($simplifiedNonCanonical, 'A2026/000097', $date)
+            ['invoice']['billing']['id_type'] === 'nif');
 
     // This is the final official AEAT registration edge, not a call to the
     // factory. Caller-supplied/legacy snapshots must still fail BEFORE PDO.
