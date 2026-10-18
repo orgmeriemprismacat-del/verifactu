@@ -157,6 +157,45 @@ $test('negative declared gross is not a valid group invoice', static function ()
 $test('negative net cannot be balanced by a negative fiscal gross', static function () use ($fixture, $rejects422): void {
     $rejects422($fixture([['A_PAGAR' => '-1.00', 'IMPORT_BASE' => '-1.00', 'DESC_IMPORT' => '0.00']]));
 });
+// Once an identity has entered a fiscal snapshot, it must never be changed
+// by a PHP numeric cast (floats, exponent strings, leading zeroes, overflow).
+foreach (['077', ' 77 ', '77.0', '7.7e1', '-77', '9223372036854775808'] as $badIdpag) {
+    $test('reject nonliteral IDPAG/' . $badIdpag, static function () use ($fixture, $rejects422, $badIdpag): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['payment']['idpag'] = $badIdpag;
+        $rejects422($snapshot);
+    });
+}
+foreach ([true, 77.0, [], null] as $badIdpag) {
+    $test('reject typed IDPAG/' . get_debug_type($badIdpag), static function () use ($fixture, $rejects422, $badIdpag): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['payment']['idpag'] = $badIdpag;
+        $rejects422($snapshot);
+    });
+}
+foreach (['0101', '101.0', '1.01e2', '-101', '9223372036854775808', true, 101.0] as $badInscription) {
+    $test('reject nonliteral inscription ID/' . get_debug_type($badInscription) . '/' . json_encode($badInscription), static function () use ($fixture, $rejects422, $badInscription): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['items'][0]['inscription']['ID'] = $badInscription;
+        $rejects422($snapshot);
+    });
+}
+foreach (['02025', '2025.0', '2.025e3', '-2025', '9223372036854775808', true, 2025.0] as $badYear) {
+    $test('reject nonliteral year/' . get_debug_type($badYear) . '/' . json_encode($badYear), static function () use ($fixture, $rejects422, $badYear): void {
+        $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+        $snapshot['items'][0]['inscription']['ANY'] = $badYear;
+        $rejects422($snapshot);
+    });
+}
+$test('canonical string year IDPAG and inscription stay unchanged', static function () use ($fixture, $builder, $check): void {
+    $snapshot = $fixture([['A_PAGAR' => '10.00']]);
+    $snapshot['payment']['idpag'] = '77';
+    $snapshot['items'][0]['inscription']['ID'] = '101';
+    $snapshot['items'][0]['inscription']['ANY'] = '2025';
+    $payload = $builder->build($snapshot);
+    $check($payload['relations'][1]['source_id'] === 101, 'Canonical numeric inscription id lost');
+    $check($payload['idempotency_key'] === 'LEGACY|GRUP|IDPAG:77', 'Canonical payment id lost');
+});
 $test('exact header at parser limit', static function () use ($fixture, $builder, $check): void {
     $result = $builder->build($fixture([['A_PAGAR' => '9999999999.98'], ['A_PAGAR' => '0.01']]));
     $check($result['totals']['total'] === '9999999999.99', 'Cent lost at limit');
