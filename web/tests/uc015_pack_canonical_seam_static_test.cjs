@@ -17,6 +17,7 @@ const source = relative => fs.readFileSync(inside(relative), 'utf8');
 const enrollment = source('web/ajax/enviarInscripcioPack.php');
 const checkout = source('web/pagina_efectuar_pagament_grup_automatic.php');
 const packGate = source('web/inc/PackPaymentGate.php');
+const packEcho = source('web/inc/PackIntentResponseGuard.php');
 const packReturn = source('web/inc/PayPackReturnContext.php');
 const invoice = source('sif/src/Service/RedsysPackInvoiceService.php');
 const notification = source('sif/src/Service/PackPaymentNotificationService.php');
@@ -115,9 +116,14 @@ const checks = [
   ['PACK checkout creates an intent through the SIF client',
     () => checkout.includes('new SifPaymentIntentClient()')
       && checkout.includes("'source_type' => 'PACK'")],
-  ['PACK checkout rechecks the canonical SIF order and contract',
-    () => checkout.includes('$canonicalPackOrder')
-      && checkout.includes('PACK_INTENT_CONTRACT_MISMATCH')],
+  ['PACK checkout checks typed SIF identity, UUID and exact amount before Redsys',
+    () => checkout.includes('PackIntentResponseGuard::canonicalOrder(')
+      && checkout.includes('$canonicalPackOrder')
+      && checkout.indexOf('PackIntentResponseGuard::canonicalOrder(')
+        < checkout.indexOf('PayPackReturnContext::remember(')
+      && packEcho.includes('PACK_INTENT_CONTRACT_MISMATCH')
+      && packEcho.includes("!is_string($intent[$field] ?? null)")
+      && packEcho.includes("$actualIdpag !== $idpag")],
   ['Unknown or mixed checkout cannot silently become a PACK charge',
     () => checkout.includes('PACK_PAYMENT_NOT_AVAILABLE')
       && checkout.includes('Tipus de pagament no compatible amb aquest circuit')],
