@@ -12,6 +12,10 @@ declare(strict_types=1);
  * Usage from repository root:
  *   php sif/tests/run-uc112-selective-offline.php
  *   php sif/tests/run-uc112-selective-offline.php --self-test-status
+ *   php sif/tests/run-uc112-selective-offline.php --course-only
+ *
+ * --course-only runs only the eight CURS-specific lint/test subprocesses.
+ * The default still runs all 34 cross-channel subprocesses.
  *
  * Status is based on real process exit codes. A missing PHP executable,
  * source file or disabled process functions is NOT a PASS.
@@ -42,6 +46,8 @@ if (in_array('--self-test-status', $argv, true)) {
         ['failure and unavailable', 32, 1, 1, 34, 1],
         ['incomplete accounting', 33, 0, 0, 34, 2],
         ['no checks configured', 0, 0, 0, 0, 2],
+        ['course-only all passed', 8, 0, 0, 8, 0],
+        ['course-only one unavailable', 7, 0, 1, 8, 2],
     ];
     $errors = 0;
     foreach ($examples as [$label, $passed, $failed, $skipped, $total, $expected]) {
@@ -58,6 +64,7 @@ if (in_array('--self-test-status', $argv, true)) {
 }
 
 $repositoryRoot = dirname(__DIR__, 2);
+$courseOnly = in_array('--course-only', $argv, true);
 $php = PHP_BINARY;
 $checks = [];
 
@@ -76,6 +83,22 @@ $syntaxFiles = [
     'sif/tests/run-uc112-pack-bank-evidence-no-db.php',
     'sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php',
 ];
+
+// The CURS subset remains deterministic without the unrelated GRUP/PACK
+// fixtures. Keep the default exhaustive gate unchanged, including its NO
+// EXECUTAT accounting when a repository checkout is incomplete.
+$courseTests = [
+    'sif/tests/run-uc112-course-frozen-nondiscount-no-db.php',
+    'sif/tests/run-uc112-course-staging-balance-no-db.php',
+    'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
+];
+if ($courseOnly) {
+    $courseSources = [
+        'sif/src/Service/CourseIntentSnapshotValidator.php',
+        'sif/src/Service/CoursePaymentCommercialStager.php',
+    ];
+    $syntaxFiles = array_values(array_intersect($syntaxFiles, array_merge($courseSources, $courseTests)));
+}
 
 foreach ($syntaxFiles as $file) {
     $checks[] = ['lint ' . $file, ['-l', $file], $file];
@@ -98,10 +121,13 @@ $tests = [
     'sif/tests/run-uc112-course-staging-balance-no-db.php',
     'sif/tests/run-uc112-course-staging-replay-fakepdo.php',
 ];
+if ($courseOnly) {
+    $tests = array_values(array_intersect($tests, $courseTests));
+}
 foreach ($tests as $test) {
     $checks[] = ['run ' . $test, [$test], $test];
 }
-foreach (['UTC', 'Europe/Madrid', 'Asia/Tokyo'] as $timezone) {
+foreach ($courseOnly ? [] : ['UTC', 'Europe/Madrid', 'Asia/Tokyo'] as $timezone) {
     foreach ([
         'sif/tests/run-uc112-pack-intent-reuse-probe.php',
         'sif/tests/run-uc112-group-intent-reuse-probe.php',
