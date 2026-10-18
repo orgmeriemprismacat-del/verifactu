@@ -74,8 +74,32 @@ final class LegacyGroupSnapshotRepository
             if (!is_array($row) || ($row['TIPUS_INSC'] ?? null) !== 'G') {
                 throw SifException::conflict('Group IDPAG has mixed active enrollment types');
             }
+            // The corresponding PAY read rejects an overpaid participant.
+            // Recheck against the NEW legacy snapshot at SIF ingress so one
+            // overpaid member cannot be hidden by another member's debt.
+            $due = $this->participantCents($row['A_PAGAR'] ?? null);
+            $paid = $this->participantCents($row['PAGAMENT'] ?? null);
+            if ($paid > $due) {
+                throw SifException::conflict('Group participant payment exceeds its obligation');
+            }
         }
         return $rows;
+    }
+
+    private function participantCents(mixed $value): int
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid group participant monetary type');
+        }
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException) {
+            throw SifException::validation('Invalid group participant monetary precision');
+        }
+        if ($cents < 0) {
+            throw SifException::conflict('Group participant has negative monetary balance');
+        }
+        return $cents;
     }
 
     private function findResponsible(\PDO $legacyDb, int $idpag): ?array
