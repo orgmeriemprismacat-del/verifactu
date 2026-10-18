@@ -31,8 +31,8 @@
     },
     {
       "pr": 924,
-      "head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
-      "files": 10
+      "head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "files": 18
     },
     {
       "pr": 922,
@@ -447,23 +447,23 @@
     {
       "path": "documentacio/04-casos-us/UC-054/2026-10-18-uml-recorregut-cua-fiscal.md",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
-      "source_blob_sha": "f3c99cdfcffb79bcaaef86a964f5d34a50a3a97b",
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "0b2ee70e46fbec485d3076dbbe828635215ca996",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "f3c99cdfcffb79bcaaef86a964f5d34a50a3a97b"
+      "candidate_blob_sha": "0b2ee70e46fbec485d3076dbbe828635215ca996"
     },
     {
       "path": "documentacio/04-casos-us/UC-054/README.md",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
-      "source_blob_sha": "ee7a3dc78714bf131584fea0a1d8d02876a2adf9",
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "ff61e0c079a054f164e6f7f5e34737fe364315c4",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "ee7a3dc78714bf131584fea0a1d8d02876a2adf9"
+      "candidate_blob_sha": "ff61e0c079a054f164e6f7f5e34737fe364315c4"
     },
     {
       "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-offline-exact-blobs.json",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
       "source_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "8560dcd20f4f9558da69729fa44fd133aed98763"
@@ -471,39 +471,39 @@
     {
       "path": "sif/public/api/aeat/operations.php",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
-      "source_blob_sha": "4eebcb599067a928f9230cfc70ebb0e22de72af3",
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "596ba0a0fc0f4cf7bdc4d071623e184fe2345874",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "4eebcb599067a928f9230cfc70ebb0e22de72af3"
+      "candidate_blob_sha": "596ba0a0fc0f4cf7bdc4d071623e184fe2345874"
     },
     {
       "path": "sif/scripts/preflight-aeat-worker.php",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
-      "source_blob_sha": "2db32a55f9ccda82af52b152e8e6512586b4caea",
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "a0374b1ca12b8f51f51ac845cc8eb34c1b9f2ec8",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "2db32a55f9ccda82af52b152e8e6512586b4caea"
+      "candidate_blob_sha": "a0374b1ca12b8f51f51ac845cc8eb34c1b9f2ec8"
     },
     {
       "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
-      "source_blob_sha": "0c4efd0056195fa9534a58b20ae895dbc030f645",
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "0c4efd0056195fa9534a58b20ae895dbc030f645"
+      "candidate_blob_sha": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a"
     },
     {
       "path": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
-      "source_blob_sha": "9b98e12a45bb426f83fa6c66e27fbf3b4f6c3d85",
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "1d5a57bcbd871190fb3963dc87359c4cd192271e",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "9b98e12a45bb426f83fa6c66e27fbf3b4f6c3d85"
+      "candidate_blob_sha": "1d5a57bcbd871190fb3963dc87359c4cd192271e"
     },
     {
       "path": "sif/tests/Integration/AeatWorkerPreflightScriptTest.php",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
       "source_blob_sha": "d2a03be6c64cedef2959f799ef2b8be9243b3732",
       "classification": "EXACT_SOURCE",
       "candidate_blob_sha": "d2a03be6c64cedef2959f799ef2b8be9243b3732"
@@ -511,19 +511,18 @@
     {
       "path": "sif/tests/run-uc054-preflight-contract-no-db.php",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
-      "source_blob_sha": "485bca39efccca6047af1e57dbc044d0bdb77808",
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "5c2c508b632858d4aa829ef7bc3127423ec7ff17",
       "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "485bca39efccca6047af1e57dbc044d0bdb77808"
+      "candidate_blob_sha": "5c2c508b632858d4aa829ef7bc3127423ec7ff17"
     },
     {
       "path": "sif/tests/run-uc054-queue-alerts-pure.php",
       "source_pr": 924,
-      "source_head": "a6711d97742536672f9a90568b1b7d9b6a92c1e7",
-      "source_blob_sha": "bca66ab936948a6b580cab88803e68fafc9b04f0",
-      "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "955729118b9d377ab95d1b7d74e16fa00150b048",
-      "adaptation_reason": "Align all positive nominal fixtures with the six counters required by the exact #924 policy and isolate negative dimensions; no production service change."
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "8056fbc95385cc1cdf1ac81ee20a1c2fc298e502",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "8056fbc95385cc1cdf1ac81ee20a1c2fc298e502"
     },
     {
       "path": "documentacio/04-casos-us/UC-077/README.md",
@@ -550,6 +549,70 @@
       "classification": "ADAPTED_INTEGRATION_UC005_REVIEW_VISIBILITY",
       "candidate_blob_sha": "378901f284b80d83ad480b402b0778a9afcecb4b",
       "adaptation_reason": "Preserve #922 FISCAL_PAYLOAD_CONFLICT and also project the two specific UC005 worker pre-send REVIEW incidents; keep unrelated UC005 incidents out."
+    },
+    {
+      "path": ".github/workflows/uc054-queue-preflight.yml",
+      "source_pr": 924,
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "fc2a406b840820fae06867dbd15ab206e09a1115",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "fc2a406b840820fae06867dbd15ab206e09a1115"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-18-criteri-operatiu-capcal-i-flow-hold.md",
+      "source_pr": 924,
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "0f2dae4c50568b53a472d82f101a9755c1bb4852"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-continuacio-head-fail-closed-no-db.json",
+      "source_pr": 924,
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-head-block-hold-smoke.json",
+      "source_pr": 924,
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "6eb7c9a9df6b816950a5e524095494c542bc5737"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "source_pr": 924,
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "dc238160b92ff5ad92592bac650c758e9d8f6cc7",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "dc238160b92ff5ad92592bac650c758e9d8f6cc7"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
+      "source_pr": 924,
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "b67616ff9a3952717d2a62a45f7083b74e0ce614",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "b67616ff9a3952717d2a62a45f7083b74e0ce614"
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-head-no-db.php",
+      "source_pr": 924,
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "e5fd98de8e9e7126aadb295c21e615f1692fb508",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "e5fd98de8e9e7126aadb295c21e615f1692fb508"
+    },
+    {
+      "path": "sif/tests/run-uc054-release-manifest-no-db.cjs",
+      "source_pr": 924,
+      "source_head": "37df3a2c506d149022f0f5a6873dcea44de9549d",
+      "source_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+      "classification": "EXACT_SOURCE",
+      "candidate_blob_sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7"
     }
   ],
   "pending_review": "Revalidate the 7 PRs and fiscal dependencies #723/#732; environment E2E deferred. Composite PR is sole candidate, not main integration.",
@@ -557,25 +620,37 @@
     "development template preserves later main UC020c/d OFF flags while pinning TEST endpoint and producer placeholders",
     "AEAT operations read model and regression test extend exact #922 candidate with two UC005 pre-send REVIEW incident codes, no other types",
     "UC-009 README retains historical 14/10 dossier and adds supersession for single 18/10 integrated candidate",
-    "UC-054 pure-runner nominal metrics repaired to match six categories required by unchanged AeatQueueOperationalAlerts; regression published in composite only"
+    "UC-054 pure-runner nominal metrics repaired to match six categories required by unchanged AeatQueueOperationalAlerts; regression published in composite only",
+    "SUPERADA per l'últim HEAD #924: la correcció local de fixtures de 6 comptadors es substitueix per la suite original de l'autor amb head i HOLD, exacta al nou HEAD.",
+    "PAY manifest de release composat additivament des del main més recent: preserva set fitxers post-base i inclou quatre serveis AEAT runtime nous, sense executar deploy."
   ],
   "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
   "file_counts": {
-    "source_files": 63,
-    "exact_git_blobs": 58,
-    "adapted": 5,
+    "source_files": 71,
+    "exact_git_blobs": 67,
+    "adapted": 4,
     "manifest_files": 1,
-    "additional_integration_files": 3
+    "additional_integration_files": 4
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
     ".github/workflows/uc009-integration-offline.yml",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php"
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+    "sif/config/pay-domain-deployment.json"
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "1fb6b50b4f2812c304cdc5dd508659f4d5048900",
-    ".github/workflows/uc009-integration-offline.yml": "439477f82440123e386cbac74d3403285b1cd088",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "6eb06612b1b0e9e83f85415c3a0132234b4126ec"
+    ".github/workflows/uc009-integration-offline.yml": "54aaf4978274a83e6e900af3cb297fbe8c1ac83b",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "975cbc5fcbb583f19844aeb78f04cc3653d68389",
+    "sif/config/pay-domain-deployment.json": "d6e6c55844d6f794e8126568e77a18984e52d45c"
+  },
+  "source_pr_924_policy": "UC054 head/HOLD preflight and operational rule from #924 are a draft pending ratification; staging source bytes does not activate AEAT.",
+  "release_manifest_reconciliation": {
+    "base_main_blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+    "candidate_previous_blob": "63ceaac7b7af98a474d58a39c9fb898f425a3ed4",
+    "final_blob": "d6e6c55844d6f794e8126568e77a18984e52d45c",
+    "preserved_new_main_entries": 7,
+    "additional_required_aeat_runtime": 4
   }
 }
