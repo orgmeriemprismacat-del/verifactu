@@ -33,7 +33,8 @@ $sifVersioned = static function(string $sql, array $args) use (
         return [['UUID_FACTURA' => $u, 'VERSION_NO' => '1', 'SNAPSHOT_HASH' => $summaryHash]];
     }
     if (str_contains($sql, 'FROM sif_legacy_summary_projection')) {
-        return [['PROJECTION_KEY' => $summaryKey, 'UUID_FACTURA' => $u, 'STATUS' => $journalStatus]];
+        return $journalStatus === 'NONE' ? [] :
+            [['PROJECTION_KEY' => $summaryKey, 'UUID_FACTURA' => $u, 'STATUS' => $journalStatus]];
     }
     return $sifHandler($sql, $args);
 };
@@ -101,11 +102,16 @@ $check(in_array('SUMMARY_VERSIONED_STATE_LOST', $result['items'][0]['comparison_
     'lost WEB current state with existing history blocks unsafe fallback');
 $historyVisible = false;
 [$observation, $sifReader, $webReader, $result] = $inspect();
+$check($result['items'][0]['comparison_codes'] === ['SUMMARY_VERSIONED_STATE_LOST'],
+    'previously VERIFIED SIF journal prevents an unsafe reproject after WEB data loss');
+$journalStatus = 'NONE';
+[$observation, $sifReader, $webReader, $result] = $inspect();
 $check($result['items'][0]['comparison_codes'] === ['SUMMARY_VERSIONED_MISSING']
     && $result['items'][0]['checks_complete'] === false,
     'never-projected WEB state can be recovered by UC-047 only');
 $historyVisible = true;
 $stateVisible = true;
+$journalStatus = 'VERIFIED';
 
 $webSchema = false;
 [$sif, $web] = $make();
