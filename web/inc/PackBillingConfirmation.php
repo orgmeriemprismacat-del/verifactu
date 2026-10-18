@@ -53,6 +53,15 @@ final class PackBillingConfirmation
             session_write_close();
             throw new RuntimeException('PACK_BILLING_CONFIRMATION_STALE');
         }
+        // A CSRF-authenticated attempt to replace confirmed fiscal data
+        // revokes the OLD nonce even if the new fields fail with a recoverable
+        // 422. Only the matching IDPAG is affected; keep unrelated PACKs.
+        // Do not let a forged CSRF revoke another person's consent.
+        if (self::isLegacyEntry()) {
+            unset($_SESSION[self::SESSION_KEY]['confirmed']);
+        } else {
+            unset($_SESSION[self::SESSION_KEY]['entries'][self::scopeSlot($scope)]['confirmed']);
+        }
         // Never expose an editable fiscal field error to a request whose
         // PACK session, commercial scope or CSRF has not been authenticated.
         // Keep the lock until validated consent is written to this IDPAG.
