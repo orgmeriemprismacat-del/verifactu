@@ -73,6 +73,17 @@ final class ManualFirstFractionTrustedReceiptGate
             throw SifException::conflict('First manual fraction lacks an independent confirmed receipt source');
         }
 
+        // A bank/accounting attestation is not a Redsys notification.
+        // Disallow a forged order even when all amount/recipient fields match.
+        foreach (['ds_order', 'dsOrder', 'DS_ORDER'] as $key) {
+            if (array_key_exists($key, $evidence)
+                && !in_array($evidence[$key], [null, ''], true)) {
+                throw SifException::conflict(
+                    'Manual receipt evidence cannot use a Redsys DS_ORDER'
+                );
+            }
+        }
+
         $plan = ($this->preflight ?? new ManualUncoveredInstallmentPreflight())
             ->inspect($trustedScope, $receipt, $issuedCoverage, $candidateInvoice);
         if (($plan['requires_atomic_issuer'] ?? null) !== true
