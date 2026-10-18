@@ -33,7 +33,13 @@ final class RedsysLegacySyncingProcessor implements RedsysJobProcessor
             // Require a distinct, non-transactional WEB summary writer *before*
             // any commercial legacy update. Otherwise a settled SIF receipt
             // could leave WEB money projected while the summary is blocked.
-            $this->summaryWriter();
+            $writer = $this->summaryWriter();
+            if ($writer === $sifDb || $this->legacyDb === $sifDb) {
+                throw SifException::conflict('UC047_WEB_SESSION_MUST_DIFFER_FROM_SIF');
+            }
+            if ($this->legacyDb->inTransaction()) {
+                throw SifException::conflict('UC047_WEB_COMMERCIAL_READER_TRANSACTION_ACTIVE');
+            }
         }
 
         if (strtoupper(trim((string) ($job['SOURCE_TYPE'] ?? ''))) === 'WITHDRAWN_COURSE_DEBT') {
