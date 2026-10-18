@@ -235,7 +235,7 @@ Estats del **model funcional**, no valors literals d'una única columna MySQL ni
 | WEB CURS/GRUP/REGAL | `web/tests/uc087_checkout_identity_test.php`, `uc087_uc128_three_checkout_static.cjs` i proves UC014/017 | Existents, **NO REEXECUTADES en aquest HEAD** |
 | PACK | Proves CSRF/nonce per IDPAG de #1006 més POST/camps i recuperació 422 | **5 FALLADES DE COBERTURA ESTÀTICA a main** (2 resoltes només en branca); tests PHP/E2E no executats |
 | PDF/QR/rectificació i custòdia | Runners UC087 PDF i rectificació, + tests propietaris #1170/#1172/#1177 | Codi a main, entorn **NO EXECUTAT** |
-| Integritat/HTTP/AEAT | MySQL 8, idempotència/rollback/concurrència, XSD XML complet, 7×503, Redsys HMAC, AEAT TEST, SMS/SMTP si aplica, PDF òptic final, custòdia i host | **AJORNAT expressament — issue #1150** |
+| Integritat/HTTP/AEAT | MySQL 8, idempotència/rollback/concurrència, XSD XML complet, 7×503, Redsys HMAC, AEAT TEST, SMTP si aplica, PDF òptic final, custòdia i host | **AJORNAT expressament — issue #1150** |
 
 Per donar per **desenvolupada** UC087 dins un perímetre s'exigeix codi real integrat, dependències físiques i cap defecte de codi confirmat no atribuït. Per donar per **verificada o desplegada** s'exigeixen proves de l'entorn autoritzat amb versions/SHAs físics, permisos, configuració i evidència; això és una fase diferent. **No es dóna per acabada la UC global**.
 
