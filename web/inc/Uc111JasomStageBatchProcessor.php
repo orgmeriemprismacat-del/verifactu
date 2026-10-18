@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+if (!class_exists('Uc111JasomStageDispatchCoordinator', false)) {
+    require_once __DIR__ . '/Uc111JasomStageDispatchCoordinator.php';
+}
+
 /**
  * UC-111: explicit, bounded CLI orchestration over ALREADY COMMITTED WEB intents.
  * The injected coordinator owns every identity/price recheck, CAS claim and PAY
@@ -10,11 +14,8 @@ declare(strict_types=1);
  */
 final class Uc111JasomStageBatchProcessor
 {
-    public function __construct(private object $dispatcher)
+    public function __construct(private Uc111JasomStageDispatchCoordinator $dispatcher)
     {
-        if (!is_callable([$dispatcher, 'dispatch'])) {
-            throw new InvalidArgumentException('UC111_STAGE_DISPATCHER_REQUIRED');
-        }
     }
 
     /**
