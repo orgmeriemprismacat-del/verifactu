@@ -1,3 +1,5 @@
+> **POSTMERGE VIGENT (18/10/2026):** `DocumentRepository` i `DocumentJobRepository` amb comprovació SQL i idempotència completa **integrats a main per [#1177](https://github.com/orgmeriemprismacat-del/verifactu/pull/1177)**, merge `1a584036647f73aec9477973264df85e5ef63125`. El text inferior «codi només en candidata #921» queda **SUPERAT PER #1177** en integració, no en verificació; 49/49 PASS locals històrics del propietari no són una reexecució nativa del checkout nou. MySQL/concurrència/worker real, PDF/QR òptic, SMTP, hosting i crash #696 **NO EXECUTATS / AJORNATS**. Cap revisió de fiscalitat internacional, ni FTP, DDL, flags o desplegament.
+
 # UC-055 · Metadades documentals i cua immutable
 
 > **ESTAT 18/10/2026: CODI CANDIDAT, NO MAIN.** Els repositoris `DocumentRepository.php` i `DocumentJobRepository.php` provenen de la [PR propietària #921](https://github.com/orgmeriemprismacat-del/verifactu/pull/921), incorporats amb els **mateixos SHA Git** a la branca `integration/uc087-uc078-secure-download-20261018`, sense substituir el worker/renderer de PDF/QR integrat per #1170.
