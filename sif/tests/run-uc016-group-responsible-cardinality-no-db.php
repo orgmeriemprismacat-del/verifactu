@@ -14,6 +14,8 @@ $methods = [
     'testRejectsInvalidIdpagBeforeQueryingLegacy',
     'testMixedActiveIdpagNeverSilentlyDropsPackParticipants',
     'testMoreThanTwoThousandActiveMembersFailBeforeFiscalOrBillingRead',
+    'testRejectsOverpaidParticipantEvenWhenOtherMembersHaveDebt',
+    'testRejectsMalformedParticipantMoneyBeforeFiscalIdentityRead',
     'testRejectsDuplicateResponsibleBeforeReadingCourseOrIssuingIntent',
     'testMissingResponsibleStillRejectsWithoutCourseQuery',
 ];

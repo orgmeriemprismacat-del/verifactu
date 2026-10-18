@@ -100,6 +100,11 @@ yes(groupCommercialStager.includes('DecimalAmount::cents($left)')
     && !groupCommercialStager.includes('number_format((float)')
     && !groupCommercialStager.includes('if (!is_numeric($value))'),
   'GRUP staging prevents precision loss on commercial gross/discount/net and fiscal replay');
+yes(groupSnapshotRepo.includes("$this->participantCents($row['A_PAGAR'] ?? null)")
+    && groupSnapshotRepo.includes("$this->participantCents($row['PAGAMENT'] ?? null)")
+    && groupSnapshotRepo.includes("Group participant payment exceeds its obligation")
+    && groupSnapshotRepo.includes("DecimalAmount::cents($value)"),
+  'GRUP SIF rechecks each member paid <= due in exact cents before fiscal snapshot');
 yes(groupSnapshotRepo.includes('ORDER BY ID LIMIT 2001')
     && groupSnapshotRepo.includes('count($rows) > 2000')
     && groupSnapshotRepo.includes('Group IDPAG has mixed active enrollment types'),
