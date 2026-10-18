@@ -2,6 +2,8 @@
 
 **Estat:** implementació en candidata [#1176](https://github.com/orgmeriemprismacat-del/verifactu/pull/1176), sense merge a main, desplegament, FTP, DDL, DML, migracions o flags. **UC-008 NO-GO.** No s'ha aprovat cap nou tractament fiscal, cap nou esquema de BD ni cap estratègia global de recuperació.
 
+> **SUPERADA PARCIALMENT per [dossier 18](18-recuperacio-autoritativa-clau-exacta-2026-10-18.md):** l'antiga verificació de `ACTION_TYPE + CORRELATION_ID` a `view` ja no és el contracte vigent de recuperació. El candidat integra una consulta read-only al journal amb la clau d'idempotència exacta i l'actor autenticat. Les limitacions de durabilitat entre sessions descrites aquí **continuen vigents**.
+ 
 ## 1. Defecte i frontera
 
 Amb una resposta HTTP/JSON ambigua, la transacció del lifecycle UC-081 podia acabar correctament tot i que el navegador no veiés l'ACK. Generar una altra clau idempotent en un nou formulari, especialment després de recarregar el panell, podia enviar una nova acció. Una relectura del header o una resposta `view` sense coincidència del journal **no prova absència de commit ni que la petició original no estigui encara en curs**.
