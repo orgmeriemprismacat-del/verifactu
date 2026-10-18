@@ -1,5 +1,11 @@
 # Registre de decisions
 
+## 2026-10-18 · DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR per al receptor fiscal
+
+**ACORDADA EXPRESSAMENT 16/10/2026**: la factura del destinatari es lliura com a **PDF amb QR fiscal integrat**; el registre XML és per a la comunicació AEAT. **No** s'aprova XML Facturae per al destinatari ni PNG QR independent. [Decisió original i alternatives](DEC-UC078-FORMATS-2026-10-16.md), font propietària [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928).
+
+**Lliurament d'aquest lot (18/10):** sis fitxers de worker/renderer/custòdia/descàrrega + proves del propietari #928, promocionats byte-identicament en la candidata `integration/uc087-uc078-pdf-custody-main-20261018`. La decisió **no autoritza** esborrar document_job, re-renderitzar documents publicats, ignorar hash SHA-256, relaxar l'òptica QR del PDF final, ampliar formats ni desplegar. Dependències independents #876 lectura privada/symlinks, #921 metadades DB i #923 descàrrega/parsing **segueixen en branques** i s'han de conciliar abans de l'operació. **NO EXECUTAT / AJORNAT:** prova conjunta de checkout, MySQL, HTTP/HMAC/ACL, QR llegible del PDF final, FTP/hosting i crash #696. IDOtro continua OFF; cap activació fiscal.
+
 ## 2026-10-18 · DEC-UC128-MINIM-2026-10-16-01 · Fase mínima fiscal abans de snapshot
 
 **ACORDADA PARCIALMENT el 16/10/2026**, aprovació expressa recollida en [DEC-UC128-MINIM-2026-10-16-01](DEC-UC128-MINIM-2026-10-16-01.md). Capturar i confirmar dades reals del receptor fiscal abans del snapshot, país ES inicial modificable i província no buida quan domicili ES; normalització postal avançada **AJORNADA** sense relaxar guards. **Codi WEB/PAY CURS/GRUP/REGAL i revalidació SIF INTEGRATS A MAIN per #1160** (merge `f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc`), a més del nucli UC087 #1146 i UC069 #1125 amb 7 HTTP 503. La fotografia històrica «només en candidata de #945» queda **SUPERADA PER #1160**. Manifest de 4 dependències WEB/PAY de #976 **integrat selectivament a main per #1166** (merge `59ca8400f481ed4ab81b63da7b35fc209583ff14`), sense publicació a entorn; PACK segueix #1006. **PENDENT VALIDACIÓ FISCAL:** IDOtro OFF, NIF censal, tipus 07, CP no-ES i multireceptor. Proves natives completes/entorns **NO EXECUTATS / AJORNATS**, sense deploy/DDL/FTP/flags.
