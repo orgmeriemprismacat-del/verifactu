@@ -1,0 +1,51 @@
+name: UC-112 generic nullable expiry pure regression
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/RedsysPaymentIntentService.php'
+      - 'sif/tests/run-uc112-generic-null-expiry-owner-no-db.php'
+      - 'sif/tests/run-uc112-generic-bank-identity-owner-no-db.php'
+      - 'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php'
+      - 'sif/tests/run-uc063-generic-identities-no-db.php'
+      - 'sif/tests/run-uc063-generic-create-pre-sql-no-db.php'
+      - '.github/workflows/uc112-generic-null-expiry.yml'
+  push:
+    paths:
+      - 'sif/src/Service/RedsysPaymentIntentService.php'
+      - 'sif/tests/run-uc112-generic-null-expiry-owner-no-db.php'
+      - 'sif/tests/run-uc112-generic-bank-identity-owner-no-db.php'
+      - 'sif/tests/run-uc112-generic-bank-custody-replay-no-db.php'
+      - 'sif/tests/run-uc063-generic-identities-no-db.php'
+      - 'sif/tests/run-uc063-generic-create-pre-sql-no-db.php'
+      - '.github/workflows/uc112-generic-null-expiry.yml'
+permissions:
+  contents: read
+jobs:
+  generic-expiry:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+      - name: Lint exact PHP sources
+        run: |
+          php -l sif/src/Service/RedsysPaymentIntentService.php
+          php -l sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
+          php -l sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
+          php -l sif/tests/run-uc112-generic-bank-custody-replay-no-db.php
+          php -l sif/tests/run-uc063-generic-identities-no-db.php
+          php -l sif/tests/run-uc063-generic-create-pre-sql-no-db.php
+      - name: Run original-class reflection regression
+        run: |
+          php sif/tests/run-uc112-generic-null-expiry-owner-no-db.php
+          php sif/tests/run-uc112-generic-bank-identity-owner-no-db.php
+          php sif/tests/run-uc112-generic-bank-custody-replay-no-db.php
+          php sif/tests/run-uc063-generic-identities-no-db.php
+          php sif/tests/run-uc063-generic-create-pre-sql-no-db.php

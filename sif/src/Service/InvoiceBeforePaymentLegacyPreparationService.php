@@ -23,9 +23,55 @@ final class InvoiceBeforePaymentLegacyPreparationService
         int $entityId,
         array $context = []
     ): array {
+        // Parse and validate the signed operator declaration before any
+        // legacy DB reads. An empty legacy CIF is accepted only when a
+        // replacement document is explicitly supplied for this invoice.
+        $recipient = InvoiceBeforePaymentRecipientInput::normalize($context);
         $selection = $this->selection->loadByIds($legacyWebDb, $inscriptionIds);
-        $billing = $this->billing->loadByEntityId($legacyIntranetDb, $entityId);
+        $billing = $this->billing->loadByEntityId(
+            $legacyIntranetDb, $entityId,
+            array_key_exists('billing_document', $recipient)
+        );
+
+        // The legacy entity record does not carry an authoritative province.
+        // Accept only a normalized, explicit, operator-provided value through
+        // the signed UC-004 preview/confirm contract. Never guess from CP,
+        // municipality or the student's address, and never UPDATE legacy.
+        if (array_key_exists('billing_province', $context)) {
+            $billing['province'] = InvoiceBeforePaymentProvinceInput::normalize(
+                $context['billing_province']
+            );
+        }
+
+        foreach (['billing_country' => 'country', 'billing_id_type' => 'id_type', 'billing_id_country' => 'id_country'] as $key => $field) {
+            if (array_key_exists($key, $recipient)) $billing[$field] = $recipient[$key];
+        }
+
+        if (array_key_exists('billing_document', $recipient)) {
+            // Never UPDATE entitats or infer a new recipient from student
+            // enrollment. The operator's explicit value is for this frozen
+            // fiscal proposal and is rechecked by the UC087 issuance guard.
+            $billing['nif'] = $recipient['billing_document'];
+        }
         $input = $this->assembler->buildInput($selection, $billing, $context);
+        // Preserve the identification after the shared monetary assembler,
+        // without touching that file or changing totals/lines owned by #871.
+        foreach (['billing_country' => 'country', 'billing_id_type' => 'id_type', 'billing_id_country' => 'id_country'] as $key => $field) {
+            if (array_key_exists($key, $recipient)) {
+                $input['billing'][$field] = $recipient[$key];
+                $input['uc004_context'][$key . '_source'] = 'OPERATOR_DECLARED';
+            }
+        }
+
+        if (array_key_exists('billing_document', $recipient)) {
+            $input['billing']['nif'] = $recipient['billing_document'];
+            $input['uc004_context']['billing_document_source'] = 'OPERATOR_DECLARED';
+        }
+
+        if (array_key_exists('billing_province', $context)) {
+            // This provenance participates in the approved preview digest.
+            $input['uc004_context']['billing_province_source'] = 'OPERATOR_DECLARED';
+        }
         $payload = $this->beforePaymentBuilder->build($input);
 
         return [
@@ -43,6 +89,14 @@ final class InvoiceBeforePaymentLegacyPreparationService
                 'entity_id' => (int) $billing['entity_id'],
                 'name' => (string) $billing['name'],
                 'nif' => (string) $billing['nif'],
+                'address' => $billing['address'] ?? null,
+                'cp' => $billing['cp'] ?? null,
+                'city' => $billing['city'] ?? null,
+                'province' => $billing['province'] ?? null,
+                'country' => $billing['country'] ?? 'ES',
+                'email' => $billing['email'] ?? null,
+                'id_type' => $payload['billing']['id_type'] ?? null,
+                'id_country' => $payload['billing']['id_country'] ?? null,
             ],
         ];
     }

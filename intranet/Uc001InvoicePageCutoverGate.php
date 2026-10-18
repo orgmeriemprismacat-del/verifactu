@@ -9,7 +9,7 @@ declare(strict_types=1);
  */
 final class Uc001InvoicePageCutoverGate
 {
-    public const INVOICE_JS_BLOB = '38787edc91fa63657fc6f551d97f86b452448188';
+    public const INVOICE_JS_BLOB = '80f805aecb14823ff73788acb8626c626d9ab8ec';
 
     private const REQUIRED_FLAGS = [
         'SIF_UC001_INVOICE_PAGE_ENABLED',
@@ -36,7 +36,9 @@ final class Uc001InvoicePageCutoverGate
         'SifInternalDocumentClient.php',
         'Uc001InvoicePageActorMode.php',
         'Uc001InvoicePageView.php',
+        'Uc001HistoricalFullReadGate.php',
         'Uc001LegacyInvoiceLookup.php',
+        'Uc001LegacyInvoiceDetail.php',
         'Uc001LegacyLookupEndpoint.php',
         'Intranet.php',
         'ConnexioIntranet.php',
@@ -58,7 +60,7 @@ final class Uc001InvoicePageCutoverGate
         'ajax/alumnes/guardarDadesFactura_Factures.php',
         'ajax/alumnes/anularFactura_Factures.php',
         'js/alumnes-factura.js',
-        'js/general.js',
+        'js/uc001-read-ui.js',
         'css/general.min.css',
         'css/variables.css',
         'img/sidebar.jpg',
@@ -71,6 +73,7 @@ final class Uc001InvoicePageCutoverGate
 
     private const PINNED_BLOBS = [
         'js/alumnes-factura.js' => self::INVOICE_JS_BLOB,
+        'js/uc001-read-ui.js' => '3bdea117738627e9875fe5cefcf8b30d49f5e6ff',
         'ajax/alumnes/guardarDadesFactura_Factures.php' => '20548601e3e226e056567daea0d6f6125ac2d7e2',
         'ajax/alumnes/anularFactura_Factures.php' => '291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6',
     ];

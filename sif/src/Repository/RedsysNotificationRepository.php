@@ -8,13 +8,13 @@ final class RedsysNotificationRepository
 {
     public function findByDsOrder(\PDO $db, string $dsOrder, bool $forUpdate = false): ?array
     {
-        $sql = 'SELECT * FROM redsys_notifications WHERE DS_ORDER = ?';
+        $sql = 'SELECT * FROM redsys_notifications WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?';
         if ($forUpdate) {
             $sql .= ' FOR UPDATE';
         }
 
         $stmt = $db->prepare($sql);
-        $stmt->execute([$dsOrder]);
+        $stmt->execute([$dsOrder, $dsOrder]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return $row ?: null;

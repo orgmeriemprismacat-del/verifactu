@@ -57,7 +57,12 @@ final class InvoiceBeforePaymentLegacyScriptsTest
         Assert::stringContainsString('InvoiceBeforePaymentDocumentQueueService', $source);
         Assert::stringContainsString('new DocumentJobRepository()', $source);
         Assert::stringContainsString("documentsConfig['generator_version']", $source);
-        Assert::stringContainsString('issueBeforePayment($prepared[\'input\'])', $commandSource);
+        // UC-069 supersedes the old direct issuance assertion. The command
+        // must validate the accepted preview and persist fiscal evidence
+        // through InvoiceService's beforeCommit callback.
+        Assert::stringContainsString('InvoiceBeforePaymentFiscalConfirmation::fromPreview(', $commandSource);
+        Assert::stringContainsString('$this->issuer->issueBeforePayment(', $commandSource);
+        Assert::stringContainsString('$recorder->record($db, $confirmation, $invoice)', $commandSource);
         Assert::stringContainsString('fingerprint_verified', $commandSource);
 
         if (str_contains($source, 'registerPayment(') || str_contains($source, 'LegacySyncService')) {

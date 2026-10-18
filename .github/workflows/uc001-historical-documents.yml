@@ -1,0 +1,43 @@
+name: UC-001 historical document reader
+on:
+  pull_request:
+    paths:
+      - 'intranet/Uc001HistoricalDocument*.php'
+      - 'intranet/Intranet.php'
+      - 'intranet/IntranetProva.php'
+      - 'intranet/LegacyConnexioWeb.php'
+      - 'intranet/tests/*retired*'
+      - 'intranet/tests/run-uc001-legacy-tombstones.sh'
+      - 'intranet/Uc001InvoicePageView.php'
+      - 'intranet/Uc001ReadChannelGate.php'
+      - 'intranet/SifInvoiceReadContext.php'
+      - 'intranet/SifInternal*Client.php'
+      - 'intranet/factures-historiques.php'
+      - 'intranet/ajax/alumnes/sifDocumentsHistorics.php'
+      - 'intranet/js/uc001-historical-documents.js'
+      - 'intranet/tests/*historical*'
+      - 'sif/src/Service/InternalInvoiceScopeResolver.php'
+      - '.github/workflows/uc001-historical-documents.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-read-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, curl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pure reader, DOM fixture and signed loopback HTTP
+        run: bash intranet/tests/run-uc001-historical-documents.sh
+      - name: Retired class methods and legacy HTTP contracts
+        run: bash intranet/tests/run-uc001-retired-methods.sh

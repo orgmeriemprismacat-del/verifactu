@@ -29,7 +29,10 @@ try {
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
         'inc/Uc106VerifiedCampusAccess.php', 'inc/PrismaPayUrls.php',
         'inc/WebDatabaseConfig.php'] as $dependency) {
-        if (!is_file($codeRoot . '/' . $dependency) || !is_readable($codeRoot . '/' . $dependency)) {
+        $target = realpath($codeRoot . '/' . $dependency);
+        if ($target === false || !is_file($target) || !is_readable($target)
+            || $target === $portalRoot
+            || str_starts_with($target, $portalRoot . '/')) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
     }

@@ -1,3 +1,5 @@
+> **DOCUMENT HISTÒRIC · SUPERADA PARCIALMENT PER [DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02](../../../00-control/01-governanca/DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02.md)**: el requisit nou de taula/vinculació manual `VERIFIED` amb Moodle.user.id no s'ha aprovat i queda substituït per la **revalidació automàtica de `Moodle.username == WEB.inscripcions.USUARI` dins la transacció WEB**, per a l'ID de matrícula original. Secretaria no fa cap vinculació de comptes. **NO ESTAN SUPERATS** el HMAC de canal, el bloqueig InnoDB de matrícula, els tokens V2, el registre d'auditoria, els permisos propis de Secretaria per lliurar confirmacions i les proves finals. [Dossier i codi UC106/34](../UC-106/34-identificacio-automatica-original-2026-10-17.md). Es manté a continuació la traça antiga, no és un contracte aplicable actualment.
+
 # UC-107 · Comprovant V2 amb titularitat Moodle verificada a WEB
 
 **Data:** 17/10/2026. **Base de codi:** `main@40a7c5cfae8b277d2aa4dbe923025b81388d72bb`, després de #1047 i de la consolidació UC-106 de vinculacions verificades. **Decisions vigents no alterades:**

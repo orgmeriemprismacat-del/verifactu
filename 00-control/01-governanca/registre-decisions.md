@@ -1,5 +1,49 @@
 # Registre de decisions
 
+## 2026-10-18 · DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR per al receptor fiscal
+
+**ACORDADA EXPRESSAMENT 16/10/2026**: la factura del destinatari es lliura com a **PDF amb QR fiscal integrat**; el registre XML és per a la comunicació AEAT. **No** s'aprova XML Facturae per al destinatari ni PNG QR independent. [Decisió original i alternatives](DEC-UC078-FORMATS-2026-10-16.md), font propietària [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928).
+
+**Lliurament d'aquest lot (18/10):** sis fitxers de worker/renderer/custòdia/descàrrega + proves del propietari #928, promocionats byte-identicament en la candidata `integration/uc087-uc078-pdf-custody-main-20261018`. La decisió **no autoritza** esborrar document_job, re-renderitzar documents publicats, ignorar hash SHA-256, relaxar l'òptica QR del PDF final, ampliar formats ni desplegar. Dependències independents #876 lectura privada/symlinks, #921 metadades DB i #923 descàrrega/parsing **segueixen en branques** i s'han de conciliar abans de l'operació. **NO EXECUTAT / AJORNAT:** prova conjunta de checkout, MySQL, HTTP/HMAC/ACL, QR llegible del PDF final, FTP/hosting i crash #696. IDOtro continua OFF; cap activació fiscal.
+
+## 2026-10-18 · DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02 — dues columnes iguals; malformats no vàlids
+
+**ACORDADA EXPRESSAMENT PER LA RESPONSABLE, 18/10/2026.** [Contracte funcional, casos i procedència](DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md). Confirma que `factures.factura_relacionada` té **el mateix significat** que `inscripcions.FACTURA_RELACIONADA`: `NULL`, `0` o `''` són absència legítima de factura relacionada i pagament al registre legacy (**NO 503**). Els valors reals `abc`, `-7`, fora de rang i altres valors no decimals són **invàlids i donen 503 fail-closed** (mai convertir-los en absència).
+
+**AMPLIA** [DEC-UC001-INSC-FACTREL-2026-10-18-01](DEC-UC001-INSC-FACTREL-2026-10-18-01.md) sense invalidar la regla de matrícula. **SUPERADA PER aquesta ampliació** la reserva d'aquella decisió que no s'estenia a factures i la classificació funcional pendent de #444. Els controls per origen `INSCRIPCIO` / `HISTORIC_WEB_FACTURES` continuen requerint una **primera consulta SIF** i el resultat del legacy no prova absència de cobrament SIF posterior. Una relació positiva requereix la segona consulta SIF.
+
+**Estats:** implementació i tests de regressió preparats en PR #1015, promoguts selectivament a #939; diagnòstic de dades real, execució MySQL, concurrència, HTTP i deploy **PENDENTS DE VERIFICACIÓ, no de decisió**. Cap merge/flag/DDL/FTP autoritzat.
+
+## 2026-10-18 · DEC-UC001-INSC-FACTREL-2026-10-18-01 — NULL/0/buit a inscripcions és absència legítima
+
+**ACORDADA EXPRESSAMENT PER LA RESPONSABLE (18/10/2026).** [Decisió canònica i procedència](DEC-UC001-INSC-FACTREL-2026-10-18-01.md).
+
+**Regla:** a `inscripcions.FACTURA_RELACIONADA`, SQL `NULL`, `0` numèric/textual o `''` signifiquen **sense factura relacionada i sense pagament al registre històric**. No són errors ni poden provocar `503` pel sol valor. El guard de UC-001/007 conserva la cerca SIF inicial per `INSCRIPCIO` abans de donar absència de relació; un estat legacy no substitueix la consulta al ledger SIF d'un cobrament confirmat posterior. El codi ja retorna `null` en aquests casos; s'afegeixen regressions per assegurar-ho.
+
+**SUPERADA PARCIALMENT PER aquesta decisió** l'afirmació dels dossiers UC-001 43/44 i de la issue #444 que faltava decidir si aquests tres valors de **la columna d'inscripcions** eren dades corruptes. **CONTINUA PENDENT** el tractament de `factures.factura_relacionada` i de valors realment malformats (p. ex. `abc`, `-7`) fins a evidència i decisió pròpia. No s'estén aquesta regla a altres columnes ni s'aproven noves classificacions fiscals.
+
+**Estats separats:** decisió documentada en candidata #1015/#939 fins a incorporació expressa a `main`; comportament preexistent en codi, regressions afegides però sense proves d'entorn. Cap merge, DDL, flag ni desplegament per aquesta anotació.
+
+## 2026-10-18 · DEC-UC128-MINIM-2026-10-16-01 · Fase mínima fiscal abans de snapshot
+
+**ACORDADA PARCIALMENT el 16/10/2026**, aprovació expressa recollida en [DEC-UC128-MINIM-2026-10-16-01](DEC-UC128-MINIM-2026-10-16-01.md). Capturar i confirmar dades reals del receptor fiscal abans del snapshot, país ES inicial modificable i província no buida quan domicili ES; normalització postal avançada **AJORNADA** sense relaxar guards. **Codi WEB/PAY CURS/GRUP/REGAL i revalidació SIF INTEGRATS A MAIN per #1160** (merge `f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc`), a més del nucli UC087 #1146 i UC069 #1125 amb 7 HTTP 503. La fotografia històrica «només en candidata de #945» queda **SUPERADA PER #1160**. Manifest de 4 dependències WEB/PAY de #976 **integrat selectivament a main per #1166** (merge `59ca8400f481ed4ab81b63da7b35fc209583ff14`), sense publicació a entorn; PACK segueix #1006. **PENDENT VALIDACIÓ FISCAL:** IDOtro OFF, NIF censal, tipus 07, CP no-ES i multireceptor. Proves natives completes/entorns **NO EXECUTATS / AJORNATS**, sense deploy/DDL/FTP/flags.
+
+## 2026-10-18 · DEC-GOV-UC-DEV-2026-10-16-01 — estat de desenvolupament separat de les proves
+
+**ACORDADA segons aprovació explícita del 16/10/2026 registrada a la PR #966.** [Decisió canònica](DEC-GOV-UC-DEV-2026-10-16-01.md) i [fitxa històrica UC-003/16](../../documentacio/04-casos-us/UC-003/16-certificacio-desenvolupament-2026-10-16.md). Per una UC, determinar l'estat del **DESENVOLUPAMENT** sobre codi i dependències integrats a un SHA; no qualificar un defecte de codi com a simple manca de proves ni exigir E2E per declarar acabat només el desenvolupament dins d'un perímetre explícit. Les categories DOCUMENTAT, IMPLEMENTAT, PROVAT, VERIFICAT i DESPLEGAT continuen independents.
+
+**SUPERADA PARCIALMENT** la confusió de «desenvolupament pendent» amb «MySQL/CI/PRE pendents»; això **no** supera els gates de seguretat, fiscalitat, acceptació o desplegament. En el nucli UC-003, les correccions de codi #1112 (merge `8d22428c69ede6741a7ce582ea337619f1e5ade6`) i #1043 (merge `2d96380637cbbe4161d45033ea33ce8bbbc0ec27`) ja estan integrades. [Consolidació postmerge i estats revalidats](../../documentacio/04-casos-us/UC-003/23-consolidacio-postmerge-2026-10-18.md). L'afirmació històrica de «nucli acabat» del 16/10 va requerir les dues correccions posteriors; no es fa passar el SHA antic per l'actual.
+
+## 2026-10-17 · DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02 · Resolució original Moodle→WEB
+
+**ESTAT: ACORDADA EXPRESSAMENT PER LA RESPONSABLE (17/10/2026).** «Secretaria no ha de fer cap vinculació ni verificació. Es fa automàtic a partir d'inscripcions.USUARI». [Decisió, procedència i controls](DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02.md).
+
+**Regla vigent:** autenticació Moodle real → `$USER->username` canònic → `WEB.inscripcions.USUARI`; consultar automàticament les inscripcions originals per SELECT preparat i postcomprovació literal, sense `Moodle.user.id` com a propietari WEB, sense `VERIFIED`, signatures de Secretaria ni noves taules de vinculacions. La matrícula, l'IDPAG, el saldo i els controls del cobrament continuen existents. El comprovant UC107 fa la mateixa revalidació de l'owner dins de la transacció amb auditoria V2.
+
+**SUPERADA PER aquesta decisió** `PROP-UC106-IDENTITAT-2026-10-17-01` en la part que exigia una vinculació manual per matrícula, actor validador, prova opaca i revocació d'un `binding` nou. La proposta no era una regla funcional confirmada, i l'original ja feia la consulta automàtica. La migració `uc106_campus_enrollment_binding` és **OBSOLETA/NO APLICAR**; conservar-ne la procedència però no crear ni esborrar dades. El `Moodle.user.id` pot identificar l'actor de l'auditoria, no substituir `USUARI`.
+
+**Estat de lliurament independent:** implementació i regressions en branca UC106/34 fins a la seva integració; no acredita correspondència de comptes real, anàlisi de col·lisions històriques, MySQL/hosting, SMTP/Redsys/PAY/SIF/AEAT o E2E ni autoritza DDL/flags/desplegament.
+
 ## 2026-10-17 · Visibilitat de descomptes i inscripcions històriques (UC-116)
 
 - [DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17](DEC-UC116-CONSULTA-HISTORIC-DESCOMPTES-2026-10-17.md): **ACORDADA FUNCIONALMENT** per la responsable. Gestió i Facturació consulten el descompte de la inscripció des de Consulta alumne; els descomptes històrics apareixen també a la validació de descomptes, encara sense `UC116_DOC`. La consulta de `TIPUS_DESC/VALID_DESC` del WEB no atorga dret a llegir documents, decidir ni cobrar. Implementació de lectura en branca, sense tests d'entorn o desplegament; rols reals consultats a intranet.rols(ID,ROL) amb sessió revalidada.
@@ -16,7 +60,7 @@
 **Conciliació documental additiva sobre main@317227afd4fd13697b0b879838a5ec6f98861fbf.** Es preserva íntegrament el registre anterior; les decisions originàries de #944, #942 i #961 queden indexades a main sense considerar fusionades les PR funcionals ni aprovar noves classificacions fiscals.
 
 - [DEC-UC069-CONFIRM-2026-10-16-01](DEC-UC069-CONFIRM-2026-10-16-01.md): **ACORDADA.** La confirmació de dades fiscals pot coincidir amb la comanda si és visible, editable, expressa, autoritzada i immutable. L'obligació universal de pantalla diferenciada anterior queda **SUPERADA PARCIALMENT**, no els guards ni el consentiment. #944 i el client V2 #1064 són DRAFT; cap activació.
-- [DEC-UC087-DADES-FACTURACIO-2026-10-16-01](DEC-UC087-DADES-FACTURACIO-2026-10-16.md): **ACORDADA PARCIALMENT.** País fiscal Espanya per defecte, modificable, separat del tipus documental. Nucli pur #1063 integrat; #942/#945 continuen propietaris de mapper/confirmadors. **PENDENT VALIDACIÓ FISCAL**: IDOtro OFF, tipus 07, NIF censal, criteri CP no-ES i PDF/XML #928.
+- [DEC-UC087-DADES-FACTURACIO-2026-10-16-01](DEC-UC087-DADES-FACTURACIO-2026-10-16.md): **ACORDADA PARCIALMENT.** País fiscal Espanya per defecte, modificable, separat del tipus documental. Nucli pur #1063 i guards/mapper SIF central #1146 **integrats a main** (merge `f6bb6fc926494f4ce4bb77bff9c37a749f186116`); #942 **SUPERADA PER #1063 + #1146 / TANCADA SENSE MERGE**, #945 continua propietària dels confirmadors WEB/PAY. #928 PDF i #880 rectificatives, pendents de promoció. **PENDENT VALIDACIÓ FISCAL**: IDOtro OFF, tipus 07, NIF censal, criteri CP no-ES i multireceptor; proves completes/entorn ajornades, cap activació.
 - [DEC-UC088-PAGAMENT-CONJUNT-MULTIRECEPTOR-2026-10-16-01](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md): **ACORDADA FUNCIONALMENT / PENDENT VALIDACIÓ FISCAL.** Una operació pot tenir 1 CHARGE real i N factures legítimes, amb assignacions exactes. #962 és guard fail-closed a main; #856 segueix DRAFT sense productor de consentiment per inscripció ni executor N F1/1 CHARGE.
 - [DEC-UC088-DESCOMPTE-AMICS-APARCAT-2026-10-16-02](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md): **PAUSA ACORDADA** de la variant d'amics; cap eliminació d'històrics ni generalització a altres productes.
 - [DEC-UC098-LLIBRES-CIRCUIT-HISTORIC-2026-10-16-01](DECISIONS-UC088-PERIMETRE-MULTIRECEPTOR-2026-10-16.md): **FET CONFIRMAT.** Llibres de societat diferent i venda cessada; preservar factura i documentació històrica, nova venda mixta fora de l'abast operatiu actual.
@@ -29,7 +73,7 @@
 
 ## 2026-10-17 · PROP-UC106-IDENTITAT-2026-10-17-01 · Vinculació explícita matrícula–Moodle
 
-**ESTAT: PROPOSADA / PENDENT VALIDACIÓ DEL PROCEDIMENT OPERATIU.** No consta autorització específica sobre quin rol o criteri acreditarà la identitat d'una persona; no inventar signants, grups ni proves documentals. La responsable ha demanat una identificació segura sense inferir per DNI, username, ID Moodle o conversions.
+**ESTAT HISTÒRIC: PROPOSADA / SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02.** L'exigència nova de verificació manual per matrícula no va estar aprovada i no es manté. La responsable ha ratificat l'algoritme original: Moodle autenticat → username → `inscripcions.USUARI`, automàtic, sense cap alta o verificació per Secretaria. El criteri pendent de validació de l'antiga proposta ha quedat descartat; aquesta entrada s'arxiva com a procedència i no com a gate operatiu.
 
 **Contracte de dades comprovat en codi:** el writer WEB deriva `inscripcions.USUARI` dels dígits del document, en lloc de l'ID estable Moodle. `USUARI` i `$USER->username` **no acrediten** una relació universal. La representació textual del `USUARI` emmagatzemat només pot verificar instantànies; no autoritza automàticament cap nou compte. [Dossier UC-106/17](../../documentacio/04-casos-us/UC-106/17-contracte-vinculacio-moodle-web-2026-10-17.md).
 

@@ -46,6 +46,8 @@ final class RecoveryPdo extends \PDO
     public array $actions = [];
     public array $events = [];
     public bool $locked = false;
+    public bool $failRelease = false;
+    public int $terminalUpdateAttempts = 0;
     public bool $failJournal = false;
     public bool $revokeIntent = false;
     private bool $transaction = false;
@@ -88,8 +90,11 @@ final class RecoveryPdo extends \PDO
         }
         if (str_starts_with($sql, 'SELECT RELEASE_LOCK')) {
             check($this->locked, 'Release without ownership');
-            $this->locked = false; $this->events[] = 'UNLOCK';
-            return ['column' => 1];
+            // Simulate MySQL reporting an unsuccessful lock release after a
+            // completed queue write; the fake session is then made inert.
+            $this->locked = false;
+            $this->events[] = $this->failRelease ? 'UNLOCK_FAILED' : 'UNLOCK';
+            return ['column' => $this->failRelease ? 0 : 1];
         }
         if (str_starts_with($sql, 'SELECT 1 FROM redsys_callback_queue')) {
             check($this->locked, 'Claim check without order lock');
@@ -106,6 +111,7 @@ final class RecoveryPdo extends \PDO
             return ['rows' => []]; // Compatibility with pre-journal queued jobs.
         }
         if (str_starts_with($sql, 'UPDATE redsys_callback_queue')) {
+            ++$this->terminalUpdateAttempts;
             check(str_contains($sql, "STATUS = 'PROCESSING' AND LOCKED_BY = ? AND ATTEMPTS = ?"),
                 'Terminal update lost fencing');
             if ($this->queue['STATUS'] !== 'PROCESSING'
@@ -295,10 +301,34 @@ $tests['pre-normalized fiscal result remains compatible with shared bridge'] = s
     check((new RedsysWorkerResultClassifier())->classify($result) === 'PROCESSED', 'Completion not countable');
 };
 
+$tests['lock release failure after committed PROCESSED cannot retry receipt'] = static function (): void {
+    $db = new RecoveryPdo();
+    $db->failRelease = true;
+    $originalFiscal = ['invoice' => 'ISSUED', 'payment' => 'PAID'];
+    $p = new RecoveryProcessor(static fn (): array => completed(['status' => $originalFiscal]));
+    try {
+        process($db, $p);
+        throw new \LogicException('Expected lock release failure');
+    } catch (\RuntimeException $exception) {
+        check($exception->getMessage() === 'REDSYS_ORDER_LOCK_RELEASE_FAILED',
+            'Cleanup error was masked by a second queue transition');
+    }
+    check($p->calls === 1 && $db->queue['STATUS'] === 'PROCESSED',
+        'Confirmed receipt was not persisted once');
+    check(($db->queue['RESULT']['status'] ?? null) === 'PROCESSED'
+        && ($db->queue['RESULT']['fiscal_status'] ?? null) === $originalFiscal,
+        'Fiscal status was lost at terminal normalization');
+    check($db->terminalUpdateAttempts === 1, 'Postterminal error retried or incidented the queue');
+    check(array_slice($db->events, -2) === ['PROCESSED', 'UNLOCK_FAILED'],
+        'Lock cleanup must follow committed terminal state');
+    check($db->incidents === [] && $db->actions === [],
+        'Postterminal cleanup opened a contradictory incident');
+};
+
 $failed = 0;
 foreach ($tests as $name => $test) {
     try { $test(); echo "[PASS] {$name}\n"; }
     catch (\Throwable $e) { ++$failed; echo "[FAIL] {$name}: {$e->getMessage()}\n"; }
 }
 echo (count($tests) - $failed) . ' passed, ' . $failed . " failed (real worker/repositories, simulated PDO; no MySQL/E2E)\n";
-exit($failed === 0 && count($tests) === 19 ? 0 : 1);
+exit($failed === 0 && count($tests) === 20 ? 0 : 1);

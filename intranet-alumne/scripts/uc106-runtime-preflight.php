@@ -156,7 +156,7 @@ final class Uc106RuntimePreflight
             'checks' => $checks,
             'not_verified' => [
                 'moodle_live_session', 'web_mysql_schema_and_grants',
-                'uc106_verified_real_enrollment_bindings',
+                'uc106_real_username_web_owner_correspondence_and_collisions',
                 'web_pay_sif_http_and_redsys', 'production_activation',
             ],
         ];

@@ -45,6 +45,39 @@ final class UC116DiscountSummaryReader
         ];
     }
 
+    /**
+     * Exact-document administrative lookup for Consulta alumne (issue #1120).
+     * This is NOT identity verification, account ownership or payment approval.
+     * Return only the IDs/course labels necessary to select an enrollment.
+     */
+    public function searchDocument(ConnexioWeb $web, string $document): array
+    {
+        if (!preg_match('/^[A-Z0-9-]{6,20}$/D', $document)) {
+            throw new RuntimeException('UC1120_DOCUMENT_QUERY_INVALID', 422);
+        }
+        // Scope to exactly one document and bound the result. Never echo DNI.
+        $stmt = $web->prepare('SELECT ' . self::COLUMNS
+            . ' FROM inscripcions WHERE DNI=? ORDER BY ID DESC LIMIT 21');
+        $stmt->bind_param('s', $document);
+        $stmt->execute();
+        $stmt->store_result();
+        $rows = $this->readRows($stmt, 20);
+        $entries = [];
+        foreach ($rows as $row) {
+            $view = UC116DiscountSummary::present($row);
+            $entries[] = [
+                'id_insc' => $view['id_insc'],
+                'course' => $view['course'],
+                'edition' => $view['edition'],
+            ];
+        }
+        return [
+            'entries' => $entries,
+            'has_more' => $stmt->num_rows > 20,
+            'limited' => true,
+        ];
+    }
+
     /** @return list<array<string,mixed>> */
     private function readRows(mysqli_stmt $stmt, int $limit): array
     {

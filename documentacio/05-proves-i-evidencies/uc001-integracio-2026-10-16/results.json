@@ -1,0 +1,85 @@
+{
+  "uc": "UC-001",
+  "date": "2026-10-16",
+  "main_sha": "e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7",
+  "integration_pr": 939,
+  "runtime": {
+    "php_cli": "8.4.24",
+    "pdo_mysql": false,
+    "php_curl_extension": false,
+    "network_access": false
+  },
+  "execution": [
+    {
+      "name": "Issue generic boundary independent smoke",
+      "source": "sif/src/Service/InternalInvoiceIssuePayloadPolicy.php",
+      "git_blob_sha": "0d3e98ecfb653e4ed8fbd3c3eef3d9e2e995947e",
+      "script_kind": "independent smoke, NOT canonical 11-method runner",
+      "command": "php verify_policy.php",
+      "pass": 33,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "WEB SIF grouped projection canonical unit",
+      "source": "sif/src/Service/WebInvoiceRelationProjectionPlan.php",
+      "git_blob_sha": "fd6ddadf585dea15e0b10ae7a3c3f592692d2dbe",
+      "test_source": "sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php",
+      "test_git_blob_sha": "67ce1a4f8d350db1b2e381fb4aebd1e094c214eb",
+      "command": "php sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php",
+      "result": "PASS",
+      "exit_code": 0
+    },
+    {
+      "name": "Internal document targets canonical unit",
+      "source": "intranet/SifInternalDocumentClient.php",
+      "git_blob_sha": "319f0d4235afb3638ecffacb35dd73e966627150",
+      "test_git_blob_sha": "e04259961a7b9c820643ed2065c38e0dec57d0dd",
+      "command": "php intranet/tests/test-uc001-document-targets.php",
+      "pass": 12,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "Internal document budget fake cURL canonical unit",
+      "source": "intranet/SifInternalDocumentClient.php",
+      "git_blob_sha": "319f0d4235afb3638ecffacb35dd73e966627150",
+      "test_git_blob_sha": "fc5b7a09ef0e0ad9221eeda37a47c5954f853f6a",
+      "command": "php -n -d allow_url_fopen=0 intranet/tests/test-uc001-document-curl-budget.php",
+      "pass": 4,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "Syntax subset",
+      "command": "php -l (7 PHP files)",
+      "pass": 7,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "Suite selected composition",
+      "command": "bash run_local_selected.sh (isolated extracted sources, matching blob SHAs)",
+      "exit_code": 0
+    }
+  ],
+  "reviewed_static_contracts": 10,
+  "not_executed": [
+    "full project integrated runner on complete checkout",
+    "sif/tests/run-uc001-issue-boundary.php canonical 11-method runner",
+    "sif/tests/run-web-invoice-relation-writer-no-db.php",
+    "sif/tests/run-uc007-read-boundary-no-db.php",
+    "MySQL 8 SIF and WEB transactions/leases/two workers",
+    "HTTP HMAC and browser",
+    "PDF/QR storage and real cURL",
+    "SMTP",
+    "AEAT",
+    "hosting DEV/PRE/PROD"
+  ],
+  "operational_go": false,
+  "merge_authorized_by_this_evidence": false,
+  "db_migrated": false,
+  "flags_changed": false,
+  "main_changed": false,
+  "notes": "Selected local tests ran on exact Git-blobs of source and canonical tests where indicated, in an isolated partial filesystem. They are not evidence for full repository checkout, CI runner, MySQL or end-to-end integration."
+}

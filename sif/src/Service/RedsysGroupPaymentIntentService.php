@@ -115,6 +115,10 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
+            // Do not offer new TPV sessions after an atomic school takeover.
+            (new GroupSchoolPayerTakeoverGuard())
+                ->assertOriginalGroupCheckoutAllowed($sifDb, $idpag);
+
             $linkedInvoice = trim((string) ($operation['UUID_FACTURA'] ?? ''));
             if ($linkedInvoice === '' && $paidBeforeCents > 0) {
                 throw SifException::conflict(

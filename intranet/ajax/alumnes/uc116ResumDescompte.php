@@ -27,7 +27,7 @@ try {
     UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
     UC116DiscountSummaryAccess::assertCsrf($_POST['csrf'] ?? null);
     $action = $_POST['action'] ?? null;
-    if (!in_array($action, ['detail', 'history'], true)) {
+    if (!in_array($action, ['detail', 'history', 'search_document'], true)) {
         throw new RuntimeException('UC116_DISCOUNT_READ_ACTION_INVALID', 422);
     }
 
@@ -39,6 +39,25 @@ try {
     if ($action === 'detail') {
         $id = UC116DiscountSummaryAccess::id($_POST['id_insc'] ?? null);
         $result = ['entry' => $reader->detail($web, $id)];
+    } elseif ($action === 'search_document') {
+        // The ability to read documentary metadata is not enough to enumerate
+        // students. Also require the existing Consulta alumne page permission.
+        require_once dirname(__DIR__, 2) . '/LegacyInvoiceReadAuthorization.php';
+        $rawUser = $_SESSION['usuari'] ?? null;
+        if (!is_string($rawUser) || strlen($rawUser) > 65536) {
+            throw new RuntimeException('UC1120_SEARCH_SESSION_REQUIRED', 401);
+        }
+        $user = @unserialize($rawUser, [
+            'allowed_classes' => [Usuari::class, Text::class],
+            'max_depth' => 64,
+        ]);
+        LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/mostrar-alumne/');
+        $document = $_POST['document'] ?? null;
+        if (!is_string($document) || strlen($document) > 20
+            || preg_match('/^[A-Za-z0-9-]{6,20}$/D', $document) !== 1) {
+            throw new RuntimeException('UC1120_DOCUMENT_QUERY_INVALID', 422);
+        }
+        $result = $reader->searchDocument($web, strtoupper($document));
     } else {
         $cursor = $_POST['before'] ?? '2147483647';
         $result = $reader->historicPage($web, UC116DiscountSummaryAccess::id($cursor));

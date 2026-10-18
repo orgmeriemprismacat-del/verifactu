@@ -54,6 +54,24 @@ try {
         'city' => 'Girona', 'province' => 'Girona',
         'country' => 'ES', 'email' => 'factures@example.org',
     ];
+    // UC-128: payer name min/max are Unicode characters, not UTF-8 bytes.
+    foreach (['À', str_repeat('À', 151)] as $invalidName) {
+        giftReject(fn () => GiftBillingConfirmation::begin($scope, $token,
+            ['name' => $invalidName, 'document' => '12345678Z']));
+        giftCheck(true, '1 or 151 Unicode payer characters are rejected');
+    }
+    foreach (['Àè', str_repeat('À', 150)] as $validName) {
+        $unicodeCsrf = GiftBillingConfirmation::begin($scope, $token,
+            ['name' => $validName, 'document' => '12345678Z']);
+        giftCheck(preg_match('/^[a-f0-9]{64}$/D', $unicodeCsrf) === 1,
+            '2 or 150 accented payer characters are accepted');
+    }
+    foreach (["Persona\u{200B}Pagadora", "Persona\u{202E}Pagadora",
+              "Persona\u{FFFE}Pagadora"] as $spoofedPayer) {
+        giftReject(fn () => GiftBillingConfirmation::begin($scope, $token,
+            ['name' => $spoofedPayer, 'document' => '12345678Z']));
+        giftCheck(true, 'Embedded invisible or XML noncharacter payer refused');
+    }
     $csrf = GiftBillingConfirmation::begin($scope, $token, $payer);
     giftCheck(preg_match('/^[0-9a-f]{64}$/D', $csrf) === 1, 'CSRF created');
     giftReject(fn () => GiftBillingConfirmation::confirm($scope, $token, 'forged', $billing));
