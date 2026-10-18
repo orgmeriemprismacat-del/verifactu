@@ -32,7 +32,7 @@ La prova modificada forma part de `php sif/tests/run-uc112-selective-offline.php
 ## Proves i evidència del lot
 
 - **PASS PHP 8.4.24, 8/8 casos purs:** el mètode exacte del nou blob ha estat executat en una classe aïllada amb excepcions sintètiques (1062, FK 1451/1452, CHECK 3819, codi absent i altres SQLSTATE); `php -l` de la prova aïllada PASS. **No és execució del servei complet.**
-- **PASS V8 amb les fonts exactes de GitHub:** gate estructural UC-112 **48/48**, gate pre-TPV **11/11**, i 9 controls estàtics addicionals sobre la protecció SQL i els nous casos PDO. Les dues proves JS s'han executat amb adaptadors de lectura, **no Node CLI sobre checkout físic**.
+- **PASS V8 amb les fonts exactes de GitHub:** gate estructural UC-112 **50/50** (ampliat des del 48/48 inicial amb dues guardes de SQLSTATE 1062 i regressió PDO), gate pre-TPV **11/11**, i 9 comprovacions estàtiques específiques efectuades també de manera independent. Les dues proves JS s'han executat amb adaptadors de lectura, **no Node CLI sobre checkout físic**.
 - **NO EXECUTAT en el nou blob:** runner PHP íntegre amb PDO sintètic, suite pare de 34 processos, concurrència MySQL8 amb dues sessions, Redsys/banc/HMAC, CHARGE, factura/AEAT, PDF/QR, SMTP/outbox, paquet real, DEV/PRE/PROD.
 - Els **20.373 PASS** natius del dossier [51](51-runners-php-natius-curs-2026-10-18.md) corresponen al blob CURS anterior: continuen com a històric, **no** acrediten aquest canvi.
 - [Evidència JSON reproduïble i límits](../../05-proves-i-evidencies/UC-112/2026-10-18-cur-sqlstate-1062-failclosed.json).
