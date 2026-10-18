@@ -110,6 +110,26 @@ uc128Check($frozen['billing'] === $billing && $frozen['payer']['name'] === $paye
 uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed($approved, $token,
     str_repeat('0', 64)), 'BILLING_CONFIRMATION_REQUIRED', 'Mismatched nonce denied');
 
+// An authenticated attempt to correct an already-confirmed invoice replaces
+// that consent. A failed 422 must not leave the earlier nonce payable.
+uc128Reject(static fn () => CourseBillingConfirmation::confirm($approved, $token, 'forged', $broken),
+    'BILLING_CONFIRMATION_STALE', 'Forged correction cannot revoke prior fiscal nonce');
+uc128Check(CourseBillingConfirmation::requireConfirmed(
+    $approved, $token, $confirmed['nonce'])['billing'] === $billing,
+    'Forged CSRF leaves the prior authorized nonce intact');
+uc128Reject(static fn () => CourseBillingConfirmation::confirm($approved, $token, $csrf, $broken),
+    'BILLING_FIELD_INVALID_province', 'Authorized failed correction returns correctable error');
+uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed(
+    $approved, $token, $confirmed['nonce']),
+    'BILLING_CONFIRMATION_REQUIRED', 'Authorized failed correction revokes the earlier nonce');
+$fresh = CourseBillingConfirmation::confirm($approved, $token, $csrf, $billing);
+uc128Check(CourseBillingConfirmation::requireConfirmed(
+    $approved, $token, $fresh['nonce'])['billing'] === $billing,
+    'Corrected fiscal input receives a fresh valid confirmation');
+uc128Reject(static fn () => CourseBillingConfirmation::requireConfirmed(
+    $approved, $token, $confirmed['nonce']),
+    'BILLING_CONFIRMATION_REQUIRED', 'Fresh confirmation cannot revive old nonce');
+
 
 // UC-019 is already canonical in main: a denied USOC offer requires separate
 // commercial acceptance, and the fiscal consent is bound to REQUEST_ID/total.
@@ -180,4 +200,4 @@ $offerFrozen = CourseBillingConfirmation::requireConfirmed(
 uc128Check($offerFrozen['billing'] === $billing && $offerFrozen['payer']['name'] === $payer['name'],
     'Original approved offer and recipient remain immutable after confirmation');
 
-echo "UC128 PAY session and CSRF smoke: {$checks}/36 PASS (synthetic token; no HTTP)\n";
+echo "UC128 PAY session and CSRF smoke: {$checks}/42 PASS (synthetic token; no HTTP)\n";
