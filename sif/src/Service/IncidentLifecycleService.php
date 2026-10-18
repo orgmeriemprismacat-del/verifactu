@@ -199,6 +199,12 @@ final class IncidentLifecycleService
                 );
             } else {
                 $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
+                // A direct/legacy state change without journal must not make
+                // this replay advertise a completed assignment incorrectly.
+                if ((string) $incident['ESTAT'] !== 'IN_PROGRESS'
+                    || ($incident['ASSIGNED_TO'] ?? null) !== $assigneeId) {
+                    throw SifException::conflict('Incident header changed since the assignment; reload the incident');
+                }
             }
 
             return [
@@ -331,6 +337,9 @@ final class IncidentLifecycleService
                 );
             } else {
                 $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
+                if ((string) $incident['ESTAT'] !== 'OPEN') {
+                    throw SifException::conflict('Incident header changed since reopening; reload the incident');
+                }
             }
 
             return [
@@ -408,6 +417,11 @@ final class IncidentLifecycleService
                 );
             } else {
                 $this->actions->assertCurrentLifecycleAction($db, $incidentId, (int) $action['action_id']);
+                if ((string) $incident['ESTAT'] !== $targetStatus
+                    || ($incident['CLOSURE_CRITERIA'] ?? null) !== $closureCriteria
+                    || ($incident['RESOLUTION_NOTES'] ?? null) !== $resolutionNotes) {
+                    throw SifException::conflict('Incident closure changed without matching journal; reload the incident');
+                }
             }
 
             return [
