@@ -1,5 +1,7 @@
 # UC-112/52 · Reús CURS: només col·lisió MySQL 1062, mai error d'integritat genèric
 
+> **VERIFICACIÓ POSTERIOR AL NOU BLOB — 18/10/2026.** Les afirmacions històriques de «runner PDO complet NO EXECUTAT» de més avall queden **SUPERADES PER** aquesta reexecució focalitzada: PHP **8.4.24**, servei CURS complet `CoursePaymentCommercialStager@b7d58ff9bd9b3bbcca5f0a5bef0b7b7cb3226adb`, validador `CourseIntentSnapshotValidator@b4a64958d7106a5db00baf982f6c37377f9eb90f` i repositoris originals: **57/57 PASS** de replay i integritat SQL simulada, més **10.183/10.183 PASS** del validador i **10.139/10.139 PASS** de saldos; **12/12 lints**, totals **20.379 PASS / 0 FAIL**. Els 12 PHP s'han reconstruït de GitHub amb blobs exactes (`git hash-object`); tres processos amb `exit 0`, `stderr` buit i `stdout_sha256` publicat a [l'evidència post-1062](../../05-proves-i-evidencies/UC-112/2026-10-18-php84-three-runners-updated-stager-20379-pass.json). **Limitació:** PDO sintètic, sense MySQL8 real ni suite global completa; la política de recuperació bancària no canvia, UC-115 continua PAUSADA, no merge ni desplegament.
+
 **Estat (18/10/2026): CODI PUBLICAT A #1096, NO INTEGRAT A MAIN · PROVES PARCIALS · NO-GO E2E.**
 
 ## Fonts, SHAs i propietat
