@@ -213,6 +213,12 @@
             throw new Error('Identificador d’incidència invàlid.');
         }
         const serial = ++detailRequestSerial;
+        if (currentIncidentId !== requestedId) {
+            // A new selection is not active until SIF confirms its identity.
+            // Otherwise the prior incident could be mutated while loading.
+            currentIncidentId = null;
+            detail.classList.add('hidden');
+        }
         const response = await call({action: 'view', incident_id: requestedId});
         // A slow response to a previous selection may not replace the active
         // incident, since the next mutation uses currentIncidentId.
