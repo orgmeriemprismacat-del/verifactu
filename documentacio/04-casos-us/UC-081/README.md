@@ -29,3 +29,10 @@ No activar flags, executar migracions, desplegar o fer merge des d'aquesta fitxa
 La mateixa #920 incorpora dues proteccions de recuperació addicionals: (a) `openDetailedWithJournal` fa un SAVEPOINT únic quan el caller ja té transacció, amb rollback només de l'incident nou si falla OPEN; (b) la reconciliació AEAT fa servir un SAVEPOINT aleatori propi per no destruir el del caller. [Detall, procedència i proves preparades](2026-10-16-implementacio-recuperacio.md#addenda-18102026--atomicitat-dopen-sota-transacció-externa-i-propietat-dels-savepoints).
 
 Quatre nous tests d'integració preparats; **PHP i MySQL del HEAD actual NO EXECUTATS** en aquesta auditoria. Els scripts/actions configuren execució però no són evidència de PASS. Estat: implementació **en branca**, cap merge ni desplegament. La UC global continua PARCIAL / NO-GO; #864 UI, #819 notificacions, #1023 diagnòstic de menú i #733 continuen amb seguiment independent.
+
+
+### 18/10/2026 — Compatibilitat del hash històric amb evidència d'aspecte V2
+
+[Addenda de correcció i proves](2026-10-16-implementacio-recuperacio.md): `IncidentActionRepository` reconeix el V2 per **embolcall més hash congelat**, no només per una clau de l'evidència aportada. Conserva replays legacy compatibles, amb ordre i criteri actual sota lock, i rebutja canvis de payload amb 409. Dos tests nous de col·lisió; 26 escenaris en el runner preparats.
+
+**Provat en aquesta continuació:** comprovació estàtica GitHub 11/11 PASS i harness PHP aïllat 8/8 PASS (`php -l` PASS); **NO executada** la classe/runner complet de #920 ni MySQL, CI funcional o E2E. Estat encara **OPEN/DRAFT en #920**, no `main`, no desplegat. El tancament del UC global segueix NO-GO fins resoldre proves i dependències, sense substituir decisions fiscals ni obrir un segon front.
