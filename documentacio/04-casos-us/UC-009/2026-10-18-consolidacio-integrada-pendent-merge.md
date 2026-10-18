@@ -80,3 +80,16 @@ En el cos inactiu del panell, el JS mostra ara els camps redaccionats queue_aler
 **PENDENTS de codi/decisió del cas global:** revalidar els requisits fiscals separats dels productors #723, procediments d'anul·lació/subsanació sota les seves UC, i resoldre #732 amb la fotografia actual de main; estudiar permisos/menú i l'ordre de cutover en entorn real abans de treure el 503. Encara no es pot certificar el desenvolupament global a main segons DEC-GOV-UC-DEV-2026-10-16-01.
 
 **Límits d'autorització:** aquesta branca no és release. No fer merge, desplegament, FTP, DDL, activació de flags, retirada de 503, enviament AEAT TEST/PROD o modificació de credencials/certificats sense autorització expressa. PROD NO-GO.
+
+
+## 5. Reconciliació del manifest amb main de 18/10 (nou tall)
+
+**Tall de main revisat en aquesta continuació:** de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b. La branca candidata continua basada en el pare fixat 6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6; no s'ha fet rebase, merge ni desplegament.
+
+S'ha comprovat el manifest sif/config/pay-domain-deployment.json d'aquest main (blob cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7) contra el de la candidata anterior (blob d6e6c55844d6f794e8126568e77a18984e52d45c). El main contenia **963** fitxers PAY/SIF, **124** WEB i **676** runtime WEB; la candidata tenia 967/124/673. El diferencial WEB no era segur per ignorar: quatre classes WEB UC-087 incorporades a main no figuraven en el candidat, mentre que aquest mantenia el helper WEB/PAY PrismaPayUrls.php absent del nou manifest de main encara que el fitxer existeix en l'arbre canònic.
+
+**Correcció publicada només a la PR #1147:** manifest recompost a partir dels tres arrays del nou main i ampliat additivament amb els quatre runtime AEAT (AeatLatestSubmissionAttemptGuard, AeatQueueOperationalAlerts, AeatReconciliationRecordGuard i AeatTerminalResponseConsistency) i el helper WEB/PAY PrismaPayUrls. Conserva expressament FiscalRecipientIdentification i les seves tres dependències UC-087, inclosos catàleg de països, validador i excepció: **967 PAY/SIF, 124 WEB i 677 runtime WEB**. Cap duplicat; entorn, kind i webScope inalterats. Les entrades post-base de Redsys i InvoiceBeforePayment també resten conservades.
+
+**Regressió de release ampliada:** el verificador read-only de 71/72 fitxers d'origen (segons el manifest de la PR en el seu HEAD) comprova ara les cinc dependències WEB/PAY, les quatre classes AEAT, els set fitxers post-base, les cardinalitats 967/677 i que el PROD continua OFF. Les comprovacions de codi/configuració d'aquest manifest s'han fet per lectura del GitHub connectat; el runner PHP complet encara no s'ha executat en un checkout d'aquest HEAD.
+
+Aquesta reconciliació del manifest evita perdre funcionalitat fiscal dels altres fronts quan es generi un futur paquet complet PAY/WEB. **No autoritza publicar-lo** ni provar-lo sobre BDs productives; PRE/PROD segueix NO-GO.
