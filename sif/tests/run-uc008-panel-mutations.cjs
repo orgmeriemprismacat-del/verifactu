@@ -74,7 +74,10 @@ async function fixture(options = {}) {
             assert.equal(init.headers['X-CSRF-Token'], 'synthetic-csrf');
             const response = (json, status = 200) => ({ok: status >= 200 && status < 300, status, json: async () => json});
             if (mutations.has(body.action)) {
-                if (options.mutationResponder) return options.mutationResponder(body, response);
+                if (options.mutationResponder) {
+                    mutationCompleted = true;
+                    return options.mutationResponder(body, response);
+                }
                 if (options.networkError) throw new Error('Network unavailable');
                 if (options.invalidJson) return {ok: true, status: 200, json: async () => { throw new Error('JSON'); }};
                 if (options.status) return response({ok: false, error: 'Synthetic denial'}, options.status);
@@ -88,9 +91,15 @@ async function fixture(options = {}) {
             if (body.action === 'list') return response(options.listResponse ??
                 {ok: true, count: 0, incidents: []});
             if (body.action === 'view') {
-                if (options.viewResponder) return options.viewResponder(body.incident_id, response);
+                const receipt = mutationCompleted && !options.missingJournal
+                    ? [{UUID_ACTION: 'synthetic-action', ACTION_TYPE: 'ASSIGN'}] : [];
+                // Once a write is acknowledged, a view of the original
+                // incident has to include its journal receipt. Before that,
+                // custom responders can simulate slow/out-of-order selection.
+                if (!mutationCompleted && options.viewResponder)
+                    return options.viewResponder(body.incident_id, response);
                 return response({ok: true, incident: {ID: Number(body.incident_id), ESTAT: 'OPEN', SEVERITY: 'MEDIUM',
-                    UUID_FACTURA: '11111111-1111-4111-8111-111111111111', RESOURCE_TYPE: 'FISCAL_QUEUE', RESOURCE_ID: '9'}, actions: []});
+                    UUID_FACTURA: '11111111-1111-4111-8111-111111111111', RESOURCE_TYPE: 'FISCAL_QUEUE', RESOURCE_ID: '9'}, actions: receipt});
             }
             return response({ok: true});
         }
@@ -228,6 +237,32 @@ test('late view cannot replace newer selected incident before mutation', async (
     await f.submit('assign');
     assert.equal(f.mutationCalls().length, 1);
     assert.equal(f.mutationCalls()[0].payload.incident_id, 8);
+});
+test('accepted HTTP response without journal receipt never confirms success', async () => {
+    const f = await fixture({missingJournal: true});
+    await f.submit('assign');
+    assert.match(f.el('alert').textContent, /historial de la incidència original/);
+    assert.equal(f.el('alert').className, 'alert error');
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
+});
+test('mutated A needs its journal receipt even after selecting B', async () => {
+    let release;
+    const f = await fixture({mutationResponder: (body, response) =>
+        new Promise(resolve => { release = () => resolve(response({
+            ok: true, incident_id: body.incident_id, uuid_action: 'synthetic-action'
+        })); })});
+    const submitted = f.submit('assign'); // A = 7
+    await tick();
+    f.el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '8'}})}});
+    await tick();
+    release();
+    await submitted;
+    assert.equal(f.mutationCalls().length, 1);
+    assert.equal(f.mutationCalls()[0].payload.incident_id, 7);
+    assert.equal(f.el('detail-id').textContent, '#8');
+    assert.equal(f.el('alert').className, 'alert success');
+    assert.ok(f.calls.some(call => call.payload.action === 'view' && call.payload.incident_id === 7));
 });
 test('new pending detail disables mutation of prior selected incident', async () => {
     const pending = new Map();
