@@ -36,10 +36,12 @@ final class ManualUncoveredInstallmentPreflight
         }
 
         // MANUAL/TRANSFERENCIA must never be given an invented Redsys identity.
-        // Check all three trusted-input layers, including aliases from legacy
-        // producers, before calculating an issuer-ready fiscal plan.
+        // Check the commercial scope, top-level draft, receipt, payment and
+        // invoice relation, including aliases from legacy producers.
         foreach ([
+            $trustedScope,
             $confirmedReceipt,
+            $candidateInvoice,
             $candidateInvoice['payment'] ?? null,
             $candidateInvoice['relations'][0] ?? null,
         ] as $identity) {
