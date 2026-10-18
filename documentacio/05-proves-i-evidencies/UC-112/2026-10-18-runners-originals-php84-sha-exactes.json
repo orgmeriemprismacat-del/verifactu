@@ -29,7 +29,8 @@
     "sif/src/Repository/CommercialOperationLineRepository.php": "21e1b34cb82d23da3524c0793f56e5df82bbd388",
     "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php": "c42c87c2f8954d5998b8b57963a2bb3f57d5db96",
     "sif/tests/run-uc112-course-staging-balance-no-db.php": "1cc3fef462eaabacacd94c17e8ba6c4c7ae50f68",
-    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": "2f5fda65454247a1657b3e359a79da63f3c3ef84"
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": "2f5fda65454247a1657b3e359a79da63f3c3ef84",
+    "sif/tests/run-uc112-selective-offline.php": "9ba98ba608aed7d7308ac65ac8be3ed4ecfc7e4c"
   },
   "tests": [
     {
@@ -62,7 +63,7 @@
   ],
   "results": {
     "original_native_runners": 3,
-    "php_lint_pass": 12,
+    "php_lint_pass": 13,
     "checks_pass": 20373,
     "checks_fail": 0,
     "stderr_errors": 0
@@ -73,7 +74,32 @@
     "No Redsys bank, signed HMAC HTTP E2E, worker/CHARGE, invoice/AEAT/PDF/SMTP",
     "No environment verification DEV/PRE/PROD or deployed package",
     "UC-115 capacity snapshots stay NULL under explicit PAUSED decision",
-    "UC-112 global status remains PARCIAL / NO-GO E2E; PR #1096 is DRAFT, not merged"
+    "UC-112 global status remains PARCIAL / NO-GO E2E; PR #1096 is DRAFT, not merged",
+    "Original parent 34-process runner was attempted on the partial local tree: 8 PASS, 0 FAIL, 26 NOT_EXECUTED, exit 2. Do not call this an executed full checkout."
   ],
-  "restrictions_respected": "Read-only offline tests against synthetic data. No merge, deployment, bank operation, FTP, production data, DDL, or flags."
+  "restrictions_respected": "Read-only offline tests against synthetic data. No merge, deployment, bank operation, FTP, production data, DDL, or flags.",
+  "parent_runner_partial": {
+    "scope": "Original parent runner, exact GitHub blob under a TEMPORARY MINIMAL tree; not full repo checkout",
+    "native_php_version": "8.4.24",
+    "run_self_test_status": {
+      "command": "php sif/tests/run-uc112-selective-offline.php --self-test-status",
+      "exit_code": 0,
+      "pass": 6,
+      "fail": 0,
+      "stderr_bytes": 0,
+      "stdout_sha256": "8d00a58ceb59808a996849ef80e707b348cbf25e39da863f2c95761cac0bc2a5"
+    },
+    "run_partial": {
+      "command": "php sif/tests/run-uc112-selective-offline.php",
+      "exit_code": 2,
+      "processes_pass": 8,
+      "processes_fail": 0,
+      "processes_not_executed": 26,
+      "expected_processes": 34,
+      "stdout_sha256": "2e39a06c337f84ce88210cdcbd7ee27f449cfd546e4251305fafe339d0964c5b",
+      "stderr_sha256": "da0e925291c9320e502b7c0147f671dbb062034fa3c9e41ad213f27449092e84",
+      "missing_checkout_files": "26; expected, not a functional PHP FAIL"
+    },
+    "note": "This does not make 34 subprocesses PASS. It verifies tri-state exit code, actual available subprocess dispatch, and unavailability accounting."
+  }
 }
