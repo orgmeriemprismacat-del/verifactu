@@ -283,6 +283,107 @@ final class IncidentLifecycleRecoveryTest
             if (!($db instanceof Uc081MemoryPdo)) $db->exec('DROP TRIGGER uc081_test_update_failure');
         }
     }
+    public function testOpenJournalFailureInsideCallerTransactionRollsBackOnlyNewIncident(): void
+    {
+        $db = $this->db();
+        $trigger = 'uc081_test_open_journal_failure';
+        if (!($db instanceof Uc081MemoryPdo)) {
+            // MySQL DDL commits: install the synthetic fault before caller work.
+            $db->exec("CREATE TRIGGER {$trigger} BEFORE INSERT ON sif_incident_action
+                FOR EACH ROW BEGIN IF NEW.REASON_CODE = 'UC081_FAIL_OPEN'
+                THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'synthetic OPEN journal failure';
+                END IF; END");
+        }
+        try {
+            $db->beginTransaction();
+            $caller = $this->openInCallerTransaction($db);
+            if ($db instanceof Uc081MemoryPdo) $db->failNext = 'INSERT INTO sif_incident_action';
+            Assert::throws(\RuntimeException::class, fn() =>
+                (new IncidentRepository())->openDetailedWithJournal($db, [
+                    'type' => 'UC081_FAILURE', 'message' => 'Synthetic failed incident journal',
+                    'reason_code' => 'UC081_FAIL_OPEN',
+                    'idempotency_key' => 'UC081|OPEN|FAIL',
+                    'correlation_id' => 'UC081|OPEN|FAIL',
+                ])
+            );
+            Assert::same(true, $db->inTransaction());
+            $this->assertState($db, $caller, 'OPEN', 1);
+            if ($db instanceof Uc081MemoryPdo) {
+                Assert::same(1, count($db->incidents));
+                Assert::same(1, count($db->actions));
+            } else {
+                Assert::same(0, (int) $db->query(
+                    "SELECT COUNT(*) FROM errors_verifactu WHERE IDEMPOTENCY_KEY = 'UC081|OPEN|FAIL'"
+                )->fetchColumn());
+                Assert::same(0, (int) $db->query(
+                    "SELECT COUNT(*) FROM sif_incident_action WHERE REASON_CODE = 'UC081_FAIL_OPEN'"
+                )->fetchColumn());
+            }
+            // A caller catching the failure can commit unrelated valid work
+            // without persisting a header that has no OPEN journal.
+            $db->commit();
+            $this->assertState($db, $caller, 'OPEN', 1);
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+            if (!($db instanceof Uc081MemoryPdo)) $db->exec("DROP TRIGGER {$trigger}");
+        }
+    }
+
+    public function testOpenJournalSuccessRespectsCallerTransactionRollback(): void
+    {
+        $db = $this->db();
+        $db->beginTransaction();
+        try {
+            $created = (new IncidentRepository())->openDetailedWithJournal($db, [
+                'type' => 'UC081_CALLER',
+                'message' => 'Synthetic incident inside caller transaction',
+                'reason_code' => 'CALLER_OPEN',
+                'idempotency_key' => 'UC081|OPEN|CALLER_ROLLBACK',
+            ]);
+            $id = (int) $created['incident_id'];
+            Assert::same(true, $db->inTransaction());
+            Assert::same(false, $created['reused']);
+            $this->assertState($db, $id, 'OPEN', 1);
+            $db->rollBack();
+            Assert::throws(SifException::class, fn() => $this->view($db, $id), 404);
+            if ($db instanceof Uc081MemoryPdo) {
+                Assert::same(0, count($db->incidents));
+                Assert::same(0, count($db->actions));
+            } else {
+                Assert::same(0, (int) $db->query(
+                    "SELECT COUNT(*) FROM errors_verifactu WHERE IDEMPOTENCY_KEY = 'UC081|OPEN|CALLER_ROLLBACK'"
+                )->fetchColumn());
+            }
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+        }
+    }
+
+    public function testOpenJournalReplayWithinCallerTransactionIsStillIdempotent(): void
+    {
+        $db = $this->db();
+        $db->beginTransaction();
+        try {
+            $repo = new IncidentRepository();
+            $payload = [
+                'type' => 'UC081_CALLER',
+                'message' => 'Synthetic replay inside caller transaction',
+                'reason_code' => 'CALLER_OPEN',
+                'idempotency_key' => 'UC081|OPEN|CALLER_REPLAY',
+            ];
+            $created = $repo->openDetailedWithJournal($db, $payload);
+            $replay = $repo->openDetailedWithJournal($db, $payload);
+            Assert::same(false, $created['reused']);
+            Assert::same(true, $replay['reused']);
+            Assert::same($created['uuid_incident'], $replay['uuid_incident']);
+            Assert::same(true, $db->inTransaction());
+            $this->assertState($db, (int) $created['incident_id'], 'OPEN', 1);
+            $db->commit();
+        } finally {
+            if ($db->inTransaction()) $db->rollBack();
+        }
+    }
+
     private function openInCallerTransaction(\PDO $db): int
     {
         return (int) (new IncidentRepository())->openDetailedWithJournal($db,['type'=>'CALLER_WORK','message'=>'Unrelated caller work','idempotency_key'=>'UC081|CALLER','correlation_id'=>'UC081|CALLER'])['incident_id'];
