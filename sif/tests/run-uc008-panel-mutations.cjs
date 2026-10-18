@@ -229,6 +229,26 @@ test('late view cannot replace newer selected incident before mutation', async (
     assert.equal(f.mutationCalls().length, 1);
     assert.equal(f.mutationCalls()[0].payload.incident_id, 8);
 });
+test('new pending detail disables mutation of prior selected incident', async () => {
+    const pending = new Map();
+    const f = await fixture({noSelection: true, viewResponder: (id, response) =>
+        new Promise(resolve => pending.set(Number(id), () => resolve(response({
+            ok: true, incident: {ID: Number(id), ESTAT: 'OPEN', SEVERITY: 'MEDIUM'}, actions: []
+        }))))});
+    f.el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '7'}})}});
+    await tick();
+    pending.get(7)();
+    await tick();
+    f.el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '8'}})}});
+    await tick();
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 0);
+    pending.get(8)();
+    await tick();
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
+    assert.equal(f.mutationCalls()[0].payload.incident_id, 8);
+});
 test('closing detail invalidates outstanding view response', async () => {
     let finish;
     const f = await fixture({noSelection: true, viewResponder: (id, response) =>
