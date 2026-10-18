@@ -69,6 +69,38 @@
         "staging-replay fakePDO"
       ],
       "note": "Already reported in previous evidence; not added again to 8 subprocesses"
+    },
+    "scope_mutation_red_green": {
+      "method": "In a temporary local copy of the exact runner source, intentionally remove one CURS-only test or one all-channel test, execute PHP CLI, then restore the original source byte-for-byte and verify git hash-object.",
+      "variants": [
+        {
+          "kind": "CURS_ONLY_REMOVE_ONE",
+          "expected": 8,
+          "observed": 6,
+          "exit_code": 2,
+          "stdout": "",
+          "stderr": "[NOT EXECUTED] UC-112 CURS-only expected 8 processes; got 6. Review the test scope.\n",
+          "stderr_sha256": "80c5dc7c8b11eab6103743c67261704ea6e43264778e8bb1c760ece33636b638"
+        },
+        {
+          "kind": "ALL_CHANNELS_REMOVE_ONE",
+          "expected": 34,
+          "observed": 33,
+          "exit_code": 2,
+          "stdout": "",
+          "stderr": "[NOT EXECUTED] UC-112 all-channels expected 34 processes; got 33. Review the test scope.\n",
+          "stderr_sha256": "dd4e264627cbc45438204ceeb093849a94e13e0985dda14e8e3a2b1037af0530"
+        }
+      ],
+      "restored_hash": "3147a8863bc984fff49a94f87562a056e1b20cef",
+      "restored_result": {
+        "mode": "--course-only",
+        "exit_code": 0,
+        "passed": 8,
+        "failed": 0,
+        "not_executed": 0
+      },
+      "note": "Mutated source never published to GitHub. This is a local test of cardinality fail-closed, not a real bank/DB test."
     }
   },
   "prior_evidence": "2026-10-18-runner-course-only-8-subprocesses.json",
