@@ -217,9 +217,16 @@ final class PackPaymentGate
             if ($base - $discount !== $total) {
                 throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
             }
-            // Arithmetic in integer subunits: never round a browser-derived float.
-            $expectedDiscount = intdiv($base * $discountPctCents + 5000, 10000);
-            if (abs($expectedDiscount - $discount) > 1) {
+            // PACK_DISCOUNT_PCT is a two-decimal *display* percentage. The
+            // persisted PACK_DISCOUNT and PACK_TOTAL are authoritative cents.
+            // Reconstruct only the descriptive percentage (same half-up rule
+            // as PackEnrollmentMoneyAllocator), never cents from rounded %.
+            // Values are bounded by cents() to <= 999999999999, so *10000
+            // is safe on 64-bit PHP even for the maximum valid component.
+            $roundedPercentHundredths = $base === 0 ? 0 : intdiv(
+                $discount * 10000 + intdiv($base, 2), $base
+            );
+            if ($roundedPercentHundredths !== $discountPctCents) {
                 throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
             }
 
