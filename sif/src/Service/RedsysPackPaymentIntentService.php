@@ -615,17 +615,33 @@ final class RedsysPackPaymentIntentService
 
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
+        // Source IDs and inscription ordinals must not be inferred by casts:
+        // 940.0/true/arrays and decimal strings beyond PHP_INT_MAX were
+        // previously coerced into a different valid-looking identity.
+        if (!is_int($value) && !is_string($value)) {
             throw SifException::validation('Invalid ' . $label);
         }
-
-        return (int) $raw;
+        $raw = trim((string) $value);
+        if ($raw === '' || !ctype_digit($raw)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        // Preserve historically accepted zero-padded *string* IDs without
+        // allowing overflow/clamping. Comparison is on canonical digits.
+        $canonical = ltrim($raw, '0');
+        if ($canonical === '' || (string) (int) $canonical !== $canonical) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        return (int) $canonical;
     }
 
     private function positiveMoney(mixed $value, string $label): string
     {
-        $raw = trim(str_replace(',', '.', (string) $value));
+        // An exact decimal must arrive as text. PHP floats can already have
+        // lost cents before casting, and arrays must not emit warnings.
+        if (!is_string($value)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $raw = trim(str_replace(',', '.', $value));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
             throw SifException::validation('Invalid ' . $label);
         }
