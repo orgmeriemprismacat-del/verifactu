@@ -80,6 +80,31 @@ try {
     uc087BoundaryPass('ES nonblank province survives fiscal freeze',
         $spanishSnapshot['invoice']['billing']['province'] === 'Barcelona');
 
+    // UC087: these same postal errors should now fail at validator intake,
+    // before the ordinary issuance transaction/sequence allocation. Frozen
+    // and prebuilt invoice paths remain guarded separately below.
+    $postalIntakeFailures = [
+        'address missing' => ['address', null, true, false],
+        'postcode invisible' => ['cp', "\u{00A0}", false, false],
+        'city XML-invalid' => ['city', "Par\u{FFFE}is", false, false],
+        'country missing' => ['country', null, true, false],
+        'ES province missing' => ['province', null, true, true],
+        'ES province invisible' => ['province', "\u{00A0}", false, true],
+        'FR region XML-invalid' => ['province', "Par\u{FFFE}is", false, false],
+    ];
+    foreach ($postalIntakeFailures as $label => [$field, $invalidValue, $remove, $es]) {
+        $candidate = $es ? $spanish : $payload;
+        if ($remove) {
+            unset($candidate['billing'][$field]);
+        } else {
+            $candidate['billing'][$field] = $invalidValue;
+        }
+        uc087BoundaryReject('validator rejects mandatory postal data before transaction: ' . $label, 422,
+            static fn() => $validator->validate($candidate));
+    }
+    uc087BoundaryPass('valid ES postcode and province pass pre-transaction postal guard',
+        $validator->validate($spanish)['billing']['province'] === 'Barcelona');
+
     // The direct fiscal issuer must reject invisible data even if PAY was
     // bypassed. No non-ASCII real words are rejected by this presence check.
     $presenceFailures = [
