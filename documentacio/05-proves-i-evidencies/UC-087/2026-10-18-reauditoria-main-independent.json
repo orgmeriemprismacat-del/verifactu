@@ -25,7 +25,9 @@
     "web/inc/GroupBillingConfirmation.php": "d03b3a8dfaad2642d06e6a77abd151a819c6714f",
     "web/pagina_confirmar_facturacio_grup.php": "d7d092b54bea506e795841ad4b454651d04e6fde",
     "web/pagina_confirmar_facturacio_regal.php": "aeb813fd6e17a7fcb23ed7e49a048e7b8d3b8c55",
-    "sif/src/Service/VerifactuFiscalPdfRenderer.php": "540bee6465e1182a5864c5152ca5361bd672eb5a"
+    "sif/src/Service/VerifactuFiscalPdfRenderer.php": "540bee6465e1182a5864c5152ca5361bd672eb5a",
+    "web/inc/PackBillingConfirmation.php": "ef5c78eff7da1be465b5b87719a96388425f905a",
+    "#1006:web/inc/PackBillingConfirmation.php": "ec9f0bc423625f903ef0a4f710206cf521b47183"
   },
   "manifest_snapshot": {
     "sifFiles": 964,
@@ -148,12 +150,22 @@
       "id": "PACK_RECOVER_422",
       "status": "FAIL",
       "detail": "PACK page lines 87-90 fallback 409, no recoverable 422"
+    },
+    {
+      "id": "PACK_CSRF_BEFORE_FISCAL_VALIDATION_MAIN",
+      "status": "FAIL",
+      "detail": "main PackBillingConfirmation::confirm lines 37-42 calls CourseBillingConfirmation::normalize before session/CSRF check; #1006 already orders auth before normalization. Static contract, no external exploit asserted."
+    },
+    {
+      "id": "PACK_INVALID_CORRECTION_REVOKES_NONCE_MAIN",
+      "status": "FAIL",
+      "detail": "main PackBillingConfirmation::confirm lines 37-57 does not unset prior confirmation on authenticated failed normalization, so old nonce may remain valid; #1006 contains revoke-after-CSRF before validation. PHP/session test not executed."
     }
   ],
   "summary": {
-    "total": 23,
+    "total": 25,
     "pass_static": 20,
-    "fail_static": 3,
+    "fail_static": 5,
     "php_executed": 0,
     "node_executed": 0,
     "e2e_executed": 0
@@ -163,7 +175,14 @@
     "pr_head": "05c19faff641d3c30bf1ac1fe8e8623e9729fa92",
     "comment_id": 6253636111,
     "subsystem": "PACK POST, form, 422 recovery",
-    "competitor_fix_created": false
+    "competitor_fix_created": false,
+    "session_owner_pr_1006": {
+      "branch_sha": "05c19faff641d3c30bf1ac1fe8e8623e9729fa92",
+      "source_blob": "ec9f0bc423625f903ef0a4f710206cf521b47183",
+      "csfr_order_corrected_in_branch": true,
+      "nonce_revoke_corrected_in_branch": true,
+      "merged_to_main": false
+    }
   },
   "not_executed": [
     "php_unit_on_current_checkout",
