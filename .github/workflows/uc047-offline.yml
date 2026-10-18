@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/uc047-offline.yml'
       - 'sif/src/Service/Legacy*'
+      - 'sif/src/Database/Uc047LegacyWebWriterConnection.php'
       - 'sif/src/Service/RedsysLegacySyncingProcessor.php'
       - 'sif/src/Repository/Legacy*'
       - 'sif/src/Repository/VersionedLegacySummaryRepository.php'
@@ -41,6 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           for file in \
+            sif/src/Database/Uc047LegacyWebWriterConnection.php \
             sif/src/Repository/LegacySyncRepository.php \
             sif/src/Repository/LegacySummaryProjectionJournal.php \
             sif/src/Repository/LegacySummaryRevisionRepository.php \
@@ -66,6 +68,7 @@ jobs:
             sif/tests/Support/Uc047WebPdo.php \
             sif/tests/run-uc047-web-reader-no-db.php \
             sif/tests/run-uc047-strict-reader-no-db.php \
+            sif/tests/Contract/uc047-web-writer-credentials-no-db.php \
             sif/tests/Contract/uc047-cli-projection-contract.php \
             sif/tests/Contract/uc047-release-manifest-contract.php \
             web/PagamentRegalAutomatic.php \
