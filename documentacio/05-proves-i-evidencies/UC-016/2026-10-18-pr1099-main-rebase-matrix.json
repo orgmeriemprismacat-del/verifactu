@@ -1181,11 +1181,67 @@
     "sha_match_all": true,
     "mode_preserved": true,
     "unique_paths": true,
-    "source_file_paths_no_secrets": true,
     "source_files_referenced": 160,
     "static_comparison": "PASS",
     "php_cli_this_turn": "NO_EXECUTAT",
     "node_suite_this_turn": "NO_EXECUTAT",
-    "mysql_http_redsys_smtp_aeat_pdf_e2e": "NO_EXECUTAT"
+    "mysql_http_redsys_smtp_aeat_pdf_e2e": "NO_EXECUTAT",
+    "immutable_reference_paths_untouched": true,
+    "secret_content_review": "NO_EXECUTAT",
+    "ci_remote_on_new_commit": {
+      "commit": "71c127ace96110d1c55d366cadff6593544b2955",
+      "observed_runs": [
+        {
+          "run_id": 39083312226,
+          "job_id": 117544591657,
+          "name": "UC-016 consolidated PAY/GRUP/PACK contracts",
+          "conclusion": "failure",
+          "steps": 0
+        },
+        {
+          "run_id": 39083312354,
+          "job_id": 117544591900,
+          "name": "PAY-DEV GRUP monetary, payer and worker boundaries",
+          "conclusion": "failure",
+          "steps": 0
+        },
+        {
+          "run_id": 39083312345,
+          "job_id": 117544591787,
+          "name": "UC-015 PACK billing session isolation",
+          "conclusion": "failure",
+          "steps": 0
+        },
+        {
+          "run_id": 39083312320,
+          "job_id": 117544591848,
+          "name": "UC-016 GRUP persisted ledger guard before mail",
+          "conclusion": "failure",
+          "steps": 0
+        }
+      ],
+      "interpretation": "FAIL de l'orquestrador sense cap pas; ni PASS ni FAIL del codi PHP/Node acreditat"
+    }
+  },
+  "source_reconciliation": {
+    "pr1078": {
+      "head": "bd599284b7afc9398840087c688266c7e233ce80",
+      "compared_paths": 15,
+      "exact_blobs": 12,
+      "adapted_blobs": 3,
+      "missing_paths": 0,
+      "adapted_paths": [
+        ".github/workflows/uc016-group-view-hidden-fields-no-db.yml",
+        "web/PagamentGrupAutomatic.php",
+        "web/tests/uc016_group_view_methods_no_db.php"
+      ]
+    },
+    "pr872": {
+      "path": "sif/src/Service/LegacyGroupInvoicePayloadBuilder.php",
+      "main_sha": "22727831112120f49338ba61912cb7c153b2a315",
+      "pr_sha": "22727831112120f49338ba61912cb7c153b2a315",
+      "integration_sha": "22727831112120f49338ba61912cb7c153b2a315",
+      "status": "ja_integrat_main"
+    }
   }
 }
