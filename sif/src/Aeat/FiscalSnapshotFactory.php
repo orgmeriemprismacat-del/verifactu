@@ -117,6 +117,18 @@ final class FiscalSnapshotFactory
             throw SifException::validation('Full invoice recipient requires canonical billing.id_type');
         }
 
+        // The AEAT IDOtro mapper trims ASCII edges from the document,
+        // whereas the immutable PDF must match the frozen billing.nif
+        // byte-for-byte. A direct/prebuilt snapshot must not seal an ID
+        // that is different from the eventual fiscal document identity.
+        // Keep the foreign issuance gate OFF; this check is independent
+        // of whether international issuance is ever authorized.
+        if (in_array($billing['id_type'] ?? null, ['02', '03', '04', '05', '06'], true)
+            && is_string($billing['nif'] ?? null)
+            && trim($billing['nif']) !== $billing['nif']) {
+            throw SifException::validation('Full foreign invoice recipient requires canonical billing.nif');
+        }
+
         // UC-087: seal only a classified AEAT identifier. IDOtro issuance
         // remains fail-closed until separately authorized; foreign domicile
         // with a confirmed Spanish NIF can use the NIF representation.
