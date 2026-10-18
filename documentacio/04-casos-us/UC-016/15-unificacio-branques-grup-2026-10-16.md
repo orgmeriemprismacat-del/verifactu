@@ -83,3 +83,12 @@ L'unificador també endureix els imports de `GroupPaymentNotificationService`: U
 **DESPLEGAT:** NO.
 
 **UC-016: NO TANCADA. NO-GO PRE/PROD.** Aquesta branca és una candidata de revisió, no una ordre de merge. Sense migracions, dades reals, FTP, flags, AEAT o SMTP.
+
+
+## Continuació 18/10/2026 — contracte monetari del callback, propietari #976
+
+La branca propietària #976 incorpora ara `sif/src/Service/RedsysGroupInvoiceService.php@ed1e41362ee3a4993b22715b4661c35218a92e25` (commit `a7eab839695941f65a47d146bd5a9a69f5ff390b`), que substitueix `number_format((float) ...)` per un contracte decimal canònic positiu de dos decimals amb `DecimalAmount`. Es rebutgen coma, exponent, subcèntims, floats, zeros, negatius i camps absents abans de tractar una notificació com a import fiscal. Es promociona **literalment** de #1051 el runner `sif/tests/run-uc016-group-callback-exact-money-no-db.php@2d56ce07f2e4fdade8214145fe33684b881d4a4a`, connectat a la CI focal `uc016-grup-integracio-pura.yml`.
+
+**Precisió sobre main:** aquest blob de #976 **no es pot copiar directament** com a implementació canònica: li falta `GroupSchoolPayerTakeoverGuard` incorporat a main posteriorment. La candidata integradora #1099 ha adaptat la correcció monetària **sobre el blob actual de main** a `sif/src/Service/RedsysGroupInvoiceService.php@814d867ecf62365b326a947ae2d983e9d914c476` (commit `707e897f6202e2dfcfab933bd4584085383c5cf3`), conservant aquesta protecció escolar. Per tant, la **ruta d'integració preferent és #1099**, no un cherry-pick global de #976. Aquest dossier deixa traçable la procedència sense duplicar serveis.
+
+**Proves:** vectors monetaris purs en PHP 8.4 reconstruint fidelment el mètode i el parser, `23/23 PASS` tant amb PHP habitual com amb `php -n`; **el runner del checkout complet i PHP del servei real NO EXECUTATS**, igual que MySQL, banca, SMTP, AEAT i E2E. No implica fusió, deploy o activació. **UC-016 PARCIAL / NO-GO**.
