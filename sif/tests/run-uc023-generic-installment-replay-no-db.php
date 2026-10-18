@@ -10,8 +10,19 @@ use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
 
 final class Uc023ReplayStatement extends PDOStatement
 {
-    public function __construct(private array $rows) {}
-    public function execute(?array $params = null): bool { return true; }
+    public function __construct(private array $rows, private Uc023ReplayPdo $db, private string $sql) {}
+    public function execute(?array $params = null): bool {
+        $key = $params[0] ?? null;
+        if (str_contains($this->sql, 'FROM payment_transaction') && $key !== $this->db->paymentKey) {
+            $this->rows = [];
+        }
+        if ((str_contains($this->sql, 'FROM payment_allocation')
+            || str_contains($this->sql, 'FROM enrollment_fund_movement'))
+            && $key !== UC023_PAYMENT) {
+            $this->rows = [];
+        }
+        return true;
+    }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array {
         return $this->rows;
     }
@@ -21,14 +32,15 @@ final class Uc023ReplayPdo extends PDO
 {
     public bool $active = true;
     public int $queries = 0;
+    public string $paymentKey = 'INTRANET|PAGAMENT|COMMAND:33333333-3333-4333-8333-333333333333';
     public array $payments = [], $allocations = [], $funds = [];
     public function __construct() {}
     public function inTransaction(): bool { return $this->active; }
     public function prepare(string $query, array $options = []): PDOStatement|false {
         ++$this->queries;
-        if (str_contains($query, 'FROM payment_transaction')) return new Uc023ReplayStatement($this->payments);
-        if (str_contains($query, 'FROM payment_allocation')) return new Uc023ReplayStatement($this->allocations);
-        if (str_contains($query, 'FROM enrollment_fund_movement')) return new Uc023ReplayStatement($this->funds);
+        if (str_contains($query, 'FROM payment_transaction')) return new Uc023ReplayStatement($this->payments, $this, $query);
+        if (str_contains($query, 'FROM payment_allocation')) return new Uc023ReplayStatement($this->allocations, $this, $query);
+        if (str_contains($query, 'FROM enrollment_fund_movement')) return new Uc023ReplayStatement($this->funds, $this, $query);
         throw new RuntimeException('Unexpected query in the UC023 replay-only test');
     }
 }
@@ -99,6 +111,8 @@ $bad = [
     'generic refund pretending to be installment'=>static function(&$d,&$p){$p['movement_type']='REFUND';},
     'foreign payment method'=>static function(&$d,&$p){$p['method']='REDSYS';},
     'empty original idempotency key'=>static function(&$d,&$p){$p['idempotency_key']='';},
+    'unrelated confirmed receipt with another idempotency key'=>static function(&$d,&$p){$p['idempotency_key']='OTHER|EVENT:456';},
+    'orphaned foreign payment UUID does not authorize existing funds'=>static function(&$d,&$p){$d->payments[0]['UUID_PAYMENT']='44444444-4444-4444-8444-444444444444';},
 ];
 foreach ($bad as $label=>$mutator) {
     uc023ReplayCheck('reject '.$label,static fn()=>uc023ExpectReject($mutator, $label==='empty original idempotency key'?422:409));
@@ -110,4 +124,4 @@ uc023ReplayCheck('requires an existing SIF transaction', static function():void{
     throw new RuntimeException('Expected fail closed');
 });
 printf("UC023 generic replay-only PDO doubles: %d PASS / %d FAIL\n",$passed,$failed);
-exit($failed===0 && $passed===23?0:1);
+exit($failed===0 && $passed===25?0:1);
