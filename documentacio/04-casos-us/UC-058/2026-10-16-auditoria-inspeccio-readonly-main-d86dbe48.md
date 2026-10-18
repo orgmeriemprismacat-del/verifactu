@@ -1,5 +1,8 @@
 # UC-058 — Auditoria de l'outbox i inspecció privada de només lectura (16/10/2026)
 
+> **Continuació i rebase selectiva · 18/10/2026 · main@f6bb6fc926494f4ce4bb77bff9c37a749f186116:** #1020 es reconstrueix amb els mateixos cinc blobs de codi/documentació/evidència del tall anterior i **0 fitxers propis modificats per main** durant els 23 commits intermedis. Els dos PHP runtime del lector segueixen sense estar inclosos al manifest PAY. **#969 té activitat posterior al seu rebase anterior** i es deixa al seu front: no copiar, substituir ni donar-ne per integrat el contingut. Es preserven les dades antigues d'aquest dossier com a històric **SUPERAT PER aquesta nota quant al SHA**. Proves V8 ja fetes, PHP/MySQL/SMTP no executades. Cap merge, DDL, FTP, flag ni deploy.
+
+
 ## Revalidació 18/10/2026 — main actualitzat sense modificar els altres fronts
 
 **Tall actual de main:** `6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`. Aquesta nota és **posterior** al dossier original del 16/10; totes les referències de sota a `main@d86dbe48...` i a #902 com a PR pendent són un **tall històric SUPERAT PER aquesta revalidació**, no l'estat vigent. La reconstrucció de la nostra branca #1020 sobre aquest main és una **rebase selectiva sense merge**; la font pre-rebase íntegra queda en `archive/uc058-inspector-pre-rebase-20261018-a66a6a5` amb HEAD `a66a6a5105aa36385c9b5ae5eb7a74748a8028cc`. No es creen vies operatives noves ni es modifiquen `original/` o `codi-drive/`.
