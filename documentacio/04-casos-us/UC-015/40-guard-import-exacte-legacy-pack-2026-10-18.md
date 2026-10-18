@@ -56,3 +56,15 @@ Test: `php sif/tests/run-pay-domain-tests.php` (inclou `Unit/PackMoneyExactnessT
 - **NO EXECUTAT / ajornat**: PHP suite global i tests d'altres PR, MySQL8 dues connexions, efecte sobre snapshots reals, ingress/callback Redsys TEST, idempotència worker, HTTP/navegador, SMTP/outbox, PDF/QR/AEAT, conciliació de migració/dades WEB i SIF, paquet PAY complet i entorns DEV/PRE/PROD.
 - **Configuració**: secrets HMAC/certificat i domini PAY per entorn només en privat, `SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED`, `SIF_SHARED_RECEIPT_ATOMIC_ENABLED` i `SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED` OFF fins autorització. Cap dada fiscal real processada.
 - **Estat UC-015: NO TANCADA / NO-GO** per #1006/#1099/#1138/#856, defecte de percentatge i validació fiscal/entorns. Aquest lot de guard monetari no n'implica completitud.
+
+## Evidència PHP real d'aquesta sessió (18/10/2026)
+
+- **PASS PHP CLI 8.4.24, aïllat: 30/30 comprovacions.** Comanda `php /tmp/uc015_pack_exact_guard_smoke.php` sobre un arnés local petit que reprodueix els tres mètodes extrets del blob de branca `bf9d8326e30408025315d5a06086dbe15789303c` (`assertPaymentMatchesInvoice`, `exactPositiveCents`, `amount`) amb `SifException` mínima; 4 imports iguals amb format diferent, 1 normalització, mismatch 409, 8 valors de text invàlids i 4 tipus no admesos a cadascun dels dos punts d'entrada. Sortida: `UC015 isolated exact money method smoke: 30/30 PASS`.
+- **PASS `php -l` de l'arnés aïllat**, sortida `No syntax errors detected`.
+- **NO EXECUTAT**: `php -l` dels dos fitxers GitHub complets ni la classe `PackMoneyExactnessTest` dins el runner canònic. L'arnés **no equival** a executar el fitxer complet del repositori, ni proveeix les classes/dependències SIF senceres.
+- GitHub és font de veritat: `RedsysPackInvoiceService.php` blob `bf9d8326e30408025315d5a06086dbe15789303c`, `PackMoneyExactnessTest.php` blob `1a63692a7a91f73ff4548f1d21c0974ac95bdabb`. Test runtime real pendent de checkout / CI funcional.
+
+## Coordinació després de publicar la branca
+
+- [PR #1154](https://github.com/orgmeriemprismacat-del/verifactu/pull/1154) publicada en **DRAFT**, sense merge.
+- Incidència de percentatge i dependències de manifest comunicades directament a [#1099, comentari 6243663326](https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6243663326). Heads actius seguien avançant: #1099 `8ccad9019d7a6bd737805b1266612963522b6e87` i #1138 `a0aca003e93d213328f66f665f292a5e3d8d5ada` en la darrera comprovació; el dossier conserva explícitament el tall inicial en lloc de barrejar versions.
