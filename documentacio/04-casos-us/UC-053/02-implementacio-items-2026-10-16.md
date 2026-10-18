@@ -1,3 +1,5 @@
+> **ACTUALITZACIÓ 18/10/2026:** [04 — Lector WEB versionat UC-047](04-resum-web-versionat-uc047-2026-10-18.md) **SUPERADA PER**, només per a la lectura d'estat vigent quan l'esquema UC-047 és complet, les afirmacions anteriors que encara s'han de jutjar les notes d'OBSERVACIONS com a estat actual. Preservem històric, proves i compatibilitat sense convertir el desenvolupament en GO d'entorn.
+
 # UC-053 — Investigació i resolució d'items existents (16/10/2026)
 
 **Implementació en branca, parcial. No integrada ni desplegada.** Continuació encarregada per Meriem: «continuem fins a accabar d'implementar el cas d'ús». Es materialitza el recorregut per item; no s'aprova una política nova de reparació fiscal ni s'autoritzen operacions d'entorn.
