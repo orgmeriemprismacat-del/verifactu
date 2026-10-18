@@ -36,6 +36,8 @@ final class Uc008EvidenceContract
                 && ($preproduction['checks']['runtime_git_revision_matches_expected'] ?? false) === true,
             'preproduction_evidence_fresh' => self::fresh($preproduction['executed_at'] ?? null, $now, $maximumAge),
             'menu_evidence_fresh' => self::fresh($menu['checked_at'] ?? null, $now, $maximumAge),
+            // Prevent a fresh menu wrapper from laundering old bridge results.
+            'menu_bridge_evidence_fresh' => self::fresh($bridge['checked_at'] ?? null, $now, $maximumAge),
             'manager_evidence_fresh' => self::fresh($manager['verified_at'] ?? null, $now, $maximumAge),
             'menu_unique_target_strict' => ($menu['existing_target_count'] ?? null) === 1,
             'menu_bridge_scope_valid' => ($bridge['scope'] ?? null) === 'uc-008-intranet-bridge-contract',
