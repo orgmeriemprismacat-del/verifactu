@@ -68,6 +68,31 @@
       "per_zone_assertions": 20379,
       "total_repeated_assertions": 61137,
       "meaning": "Timezone-independent smoke for these frozen CURS/ledger replay runners only; NOT calendar expiry tests, not an end-to-end payment nor 34-process full suite."
+    },
+    "mutation_test": {
+      "purpose": "Ensure the new native 57-assertion PDO fake regression actually rejects the prior overly broad SQLSTATE 23000 catch.",
+      "local_mutation": "Temporarily replace `if (!$this->isDuplicateKeyViolation($exception))` with the historical `if ((string) $exception->getCode() !== '23000')` in local, untracked reconstructed code only.",
+      "mutated_runner": {
+        "exit_code": 1,
+        "pass": 54,
+        "fail": 3,
+        "failed_checks": [
+          "MySQL FK 1452 propagates instead of replaying commercial state",
+          "nonduplicate integrity error never rereads a prior operation",
+          "ambiguous SQLSTATE 23000 without MySQL 1062 propagates"
+        ],
+        "stderr_bytes": 0
+      },
+      "restore": {
+        "restored_blob": "b7d58ff9bd9b3bbcca5f0a5bef0b7b7cb3226adb",
+        "verified_with": "git hash-object",
+        "correct_runner": {
+          "exit_code": 0,
+          "pass": 57,
+          "fail": 0
+        }
+      },
+      "note": "Expected mutant failure is not a failure of the published candidate; Github branch and main were never mutated."
     }
   },
   "source_probe": {
