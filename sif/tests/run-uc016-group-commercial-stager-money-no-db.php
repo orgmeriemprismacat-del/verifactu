@@ -22,6 +22,30 @@ $service = $ref->newInstanceWithoutConstructor();
 $money = $ref->getMethod('money');
 $positive = $ref->getMethod('positiveMoney');
 $equals = $ref->getMethod('moneyEquals');
+$positiveId = $ref->getMethod('positiveInt');
+foreach ([1, '1', 2026, '2026'] as $id) {
+    $expected = (int) $id;
+    if ($positiveId->invoke($service, $id, 'group source ID') !== $expected) {
+        throw new RuntimeException('Canonical group source ID was changed');
+    }
+    ++$pass;
+}
+foreach ([
+    0, '0', '-1', '01', ' 1 ', '+1', '1e2',
+    true, false, 1.0, [], null,
+    '9223372036854775808', '9999999999999999999999'
+] as $invalid) {
+    try {
+        $positiveId->invoke($service, $invalid, 'group source ID');
+        throw new RuntimeException('Noncanonical group source ID accepted');
+    } catch (SifException $error) {
+        if ($error->getCode() !== 422) {
+            throw new RuntimeException('Wrong source-ID rejection code');
+        }
+        ++$pass;
+    }
+}
+
 $pass = 0;
 $check = static function (bool $ok, string $label) use (&$pass): void {
     if (!$ok) throw new RuntimeException('UC016_STAGER_MONEY_FAIL: ' . $label);

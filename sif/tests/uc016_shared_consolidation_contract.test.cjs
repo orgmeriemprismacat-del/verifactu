@@ -105,6 +105,10 @@ yes(groupSnapshotRepo.includes("$this->participantCents($row['A_PAGAR'] ?? null)
     && groupSnapshotRepo.includes("Group participant payment exceeds its obligation")
     && groupSnapshotRepo.includes("DecimalAmount::cents($value)"),
   'GRUP SIF rechecks each member paid <= due in exact cents before fiscal snapshot');
+yes(groupCommercialStager.includes('if (is_int($value))')
+    && groupCommercialStager.includes('(string) (int) $value === $value')
+    && !groupCommercialStager.includes("return (int) $raw;"),
+  'GRUP staging source IDs reject bools/floats/overflow and nonliteral aliases');
 yes(groupSnapshotRepo.includes('ORDER BY ID LIMIT 2001')
     && groupSnapshotRepo.includes('count($rows) > 2000')
     && groupSnapshotRepo.includes('Group IDPAG has mixed active enrollment types'),
