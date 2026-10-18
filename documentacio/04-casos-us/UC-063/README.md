@@ -1,5 +1,23 @@
 # UC-063 — Crear intenció Redsys des de l'ecommerce
 
+## Estat canònic postmerge · 18/10/2026
+
+**CODI INTEGRAT A `main`; VERIFICACIÓ FINAL D'ENTORN PENDENT; NO DESPLEGAT ACREDITAT.** La [PR #1151](https://github.com/orgmeriemprismacat-del/verifactu/pull/1151) s'ha fusionat expressament autoritzada mitjançant squash al commit [`69f3696fcd0de263e0c15e0880e0a80e51eb2ca5`](https://github.com/orgmeriemprismacat-del/verifactu/commit/69f3696fcd0de263e0c15e0880e0a80e51eb2ca5). Arbre Git final `6a345c22d9ba8ac7419bc8ad3e4d9618403afe35` **idèntic** a l'arbre de la candidatura `7786c7155cefc250c3f8da209e78a45e16e80b28`: 68 blobs dels fronts #852 (41), #996 (10), #1093 (16), #955 (1) i 1 dossier de composició. Les PR d'origen no s'han fusionat individualment, encara que el seu codi està incorporat via #1151.
+
+**Entrades i efectes del circuit:** WEB confirma l'autorització, el pagament pendent i les dades fiscals; el client HMAC prepara una intenció CURS/USOC; l'API `/api/redsys/course-intent.php` acota cos i valida actor/`IDPAG`; el servei comú conserva `DS_ORDER` literal i un snapshot idempotent a `redsys_payment_intent`. El callback signat, el journal, la cua, el worker i la conciliació posterior continuen sota UC-003/051/052; el retorn privat consulta `/api/redsys/course-status.php`. **Cap creació d'intenció significa per si mateixa CHARGE, factura, document, notificació ni inscripció nova.**
+
+**Resultats segregats:** 
+- **PASS estructural:** 69 rutes exactes, cap solapament, cap canvi a `original/` o `codi-drive/`, blobs propietaris i lector `RedsysCoursePaymentStatusService@9382c59182d32a516ba325e37f96e893ac961d36` preservats.
+- **CI sense proves observables:** la PR i el commit integrat generen `failure` en diversos workflows; els jobs mostrejats tenen `steps=[]` i `runner_name=""`, sense diagnòstic PHP. Exemples: runs `39081743184` (UC-063, tres jobs), `39081743178` (parser genèric) i `39081794423` (SIF MySQL). No equival a FAIL funcional ni a PASS.
+- **NO EXECUTAT sobre l'arbre fusionat:** lint PHP complet, 22 casos pre-SQL i suites natives integrades. **Expressament ajornat:** MySQL 8, concurrència real, sandbox Redsys/HMAC, E2E, SMTP, PDF/QR, AEAT, hosting i dades.
+- **NO AUTORITZAT/NO FET:** FTP, desplegament, DDL, execució de migracions, canvi de flags o pagaments reals. Incloure scripts SQL versionats a main **no** implica que s'hagin aplicat.
+- #976 (UC-016 GRUP) segueix una PR independent no fusionada; el seu lector d'estat té el blob `9382c591...` preservat, però el seu circuit complet continua sota el front propietari.
+
+**SUPERADA PER AQUESTA SECCIÓ, només respecte de l'estat d'integració:** qualsevol capçalera històrica d'aquest README que descriu #852/#996/#1093/#955 com a codi exclusivament en branques. Els SHA, incidències, proves històriques i els límits ambientals es conserven literalment més avall.
+
+---
+
+
 > **ÍNDEX ACTUALITZAT · 18/10/2026 · TALL `main@bdc13ab8cb4e44711b4cda63e5d4a1a9d74cb653`.** **#852 RECONCILIADA EN BRANCA:** HEAD `4b14f7a7c016f7e52ac2d64016604b11a07f6e65`, 1 commit ahead/0 behind al tall, `mergeable=true`, encara DRAFT i **NO integrada a main**. Auditoria de 51 fitxers: 30 exclusius, 8 idèntics, 11 PHP adaptats sobre main i 2 evidències/tests UC-069 de main preservats (delta final 41 fitxers). Es mantenen `RedsysPaymentIntentService::dsOrder/optionalPositiveInt` estrictes, journal/replay/expiry i guards d'assumpció F-03, sense arrossegar els serveis fiscalment obsolets de la branca. Proves PHP 22+41 casos versionades però **NO EXECUTADES sobre el HEAD nou**: CI `39079862367` i `39079862449` (0 steps, sense runner); revisió de mètodes i blobs **PASS estàtic**, no PHP/E2E. #1093 API/preflight **HEAD `346de7a75d818c5999e2097a3442d1f1d7985c1a`** i #996 parser CURS **HEAD `ad00255b382b47468746385e26e1f59923e79ceb`**, totes dues reconciliades sobre el mateix main, **sense merge**. #976 continua essent un front propietari diferent de GRUP i ha de preservar aquests guards quan es reconcilïi. Aquest encapçalament **SUPERA NOMÉS ELS SHA/ESTATS de capçaleres anteriors**, conserva històric literal i NO-GO, proves MySQL/Redsys/SMTP/PDF/AEAT/hosting ajornades. Cap migració, flag, FTP ni desplegament.
  
 
