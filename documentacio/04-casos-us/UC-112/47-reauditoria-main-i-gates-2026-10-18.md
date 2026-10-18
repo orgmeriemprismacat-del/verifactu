@@ -70,3 +70,8 @@ S'afegeix, **sense CI ni canvis de producció**, sif/tests/run-uc112-pre-tpv-acc
 - **Promoció pendent:** #1096 (imports/aliases/replay/transacció CURS) amb verificació explícita dels dos guards UC-116 de main; altres dependències #976/#856/#852 revisades al moment de consolidació, sense assumir tot el codi integrat.
 - **Dades i entorn més endavant:** validar esquema/índexs i migració additiva sense executar-la aquí; proves MySQL concurrents, prova bancària traçable, recorregut HMAC/Redsys/worker, factures/AEAT/PDF/SMTP, paritat de release, WEB/PAY DEV i PRE, autoritzacions fiscals, flags i desplegament separats.
 - **Estat UC-112:** PARCIAL fins a promoció efectiva de propietaris, integració comprovada i proves ajornades. No es declara acabada per haver documentat un control.
+
+
+## Addenda d'execució del gate exacte · 18/10/2026
+
+**SUPERADA PER aquesta addenda** només la menció anterior «sintaxi d'un runner equivalent»: s'ha materialitzat localment el mateix fitxer publicat i comprovat el seu **blob Git SHA-1 1ade6738cfde3dc6ae5d5fdc9e17011c358d0818**, idèntic al de la branca. En Node 22.16.0, node --check: **PASS**. Tres execucions reals **del runner exacte però amb fonts sintètiques**: imitació main (7 PASS/4 GAP, exit 1), imitació owner candidat (11 PASS/0 GAP, exit 0), fitxers absents (11 NOT_EXECUTED, exit 2). Aquestes fixtures **no són el repositori sencer**. Les 7 PASS/4 GAP de main@69f3696f són de la revisió separada dels blobs complets de GitHub. No es promouen els resultats a prova PHP o banc; MySQL/HTTP/worker/entorns continuen NO EXECUTATS.
