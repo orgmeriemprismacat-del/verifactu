@@ -103,3 +103,13 @@ Al main revisat, intranet/js/sif-verifactu.js (blob 17fc401500ad96c636547168d5e2
 Bridge PHP (classe blob `2a0dae1512902b18265d5b710df5086351224d52`, CLI `b6cef947c6c263dfe3b17f49668b790d0275fb52`): lints natius PASS i guard `SIF_ENV=production` exit 2 amb el codi esperat; helper provat amb 20/20 casos sintètics locals i factories simulades. **NO** és una execució del runner oficial de 23 casos amb clients PHP canònics ni prova del frontend complet.
 
 **SUPERADA PARCIALMENT** per aquestes execucions la declaració històrica de «22 casos PHP preparats però no executats», exclusivament pel runner pur de contracte ara ampliat a 24. No supera els gates de sessió/menu PRE, MySQL, concurrència, HTTP, navegador, fiscalitat, CI o desplegament. Fonts antigues, rutes i proves pendents conservades. #1159 continua en branca DRAFT.
+
+## Revalidació del cache per sessió autenticada
+
+**Problema:** el lector intranet conservava un resum validat en `sessionStorage` sota una clau fixa, reutilitzable després d'un canvi de sessió autenticada en la mateixa pestanya si el SIF passava a indisponible. No s'hi desa el llistat, però el resum operatiu d'un altre usuari tampoc no s'ha d'oferir com a fallback.
+
+**Codi selectiu nou:** `intranet/sif-verifactu.php` emet `data-cache-scope` de 128 bits aleatoris per sessió, independent del CSRF; `intranet/js/sif-verifactu.js` construeix una clau de cache v2 associada a l'scope i falla tancat si no és vàlid. No s'emmagatzemen CSRF, identitats, factures ni claus HMAC com a marcador.
+
+**Proves:** [dossier d'evidència d'aïllament](../../05-proves-i-evidencies/UC-008/2026-10-18-session-cache-isolation.md): `intranet/sif-verifactu.php` blob `a3ba91f13f04c4cdb38224f4836648ca48a782d3` verificat i PHP 8.4.24 lint PASS; extracció exacta del bloc PHP del marcador amb 6/6 comprovacions natives de sessions sintètiques; JS blob `996d20f0694bbda4f2f8e8566645430d0f45b351` i runner blob `602074749d4052a5a0bb38b93d87b4f89a52ce4d`, **39/39 PASS amb V8 i mòduls Node simulats** (no navegador ni Node CLI natiu). El workflow inclou el lint de la pàgina.
+
+**SUPERADA PARCIALMENT** la clau de cache global v1 en el perímetre de codi d'aquest lot, sense acreditar canvis reals de sessió, logout, ACL o navegació fins a E2E autoritzat. Es conserva el flux default-off i la dependència de menú PRE (#1023), lifecycle (#920), JS SIF (#864) i notificacions (#819). Sense merge, desplegament, DDL, flags ni migració.
