@@ -18,6 +18,7 @@
     const detail = document.getElementById('detail');
     const alertBox = document.getElementById('alert');
     let currentIncidentId = null;
+    let detailRequestSerial = 0;
 
     const esc = value => {
         const div = document.createElement('div');
@@ -104,10 +105,36 @@
         }
     }
 
+    // Summary and list shapes are authoritative SIF contracts, not optional
+    // presentation hints. Missing fields must never turn into a fake zero.
+    function validSummary(data) {
+        const count = value => Number.isSafeInteger(value) && value >= 0;
+        if (!data || typeof data !== 'object' || Array.isArray(data)
+            || !count(data.total) || !count(data.open_total)
+            || !count(data.critical_open) || data.critical_open > data.open_total
+            || !data.by_status || typeof data.by_status !== 'object'
+            || Array.isArray(data.by_status)) return false;
+        const counts = Object.values(data.by_status);
+        const sum = counts.reduce((total, value) => total + value, 0);
+        return counts.every(count)
+            && Number.isSafeInteger(sum) && sum === data.total
+            && (data.by_status.OPEN ?? 0) + (data.by_status.IN_PROGRESS ?? 0) === data.open_total;
+    }
+
+    function validList(response) {
+        return response && Number.isSafeInteger(response.count)
+            && Array.isArray(response.incidents)
+            && response.count === response.incidents.length
+            && response.incidents.every(row => row !== null
+                && typeof row === 'object' && !Array.isArray(row)
+                && Number.isSafeInteger(Number(row.ID)) && Number(row.ID) > 0);
+    }
+
     async function loadSummary() {
         const response = await call({action: 'summary'});
-        const data = response.summary || {};
-        const statuses = data.by_status || {};
+        const data = response.summary;
+        if (!validSummary(data)) throw new Error('Resum d’incidències SIF incomplet o incoherent.');
+        const statuses = data.by_status;
         const metrics = [
             ['Obertes', data.open_total || 0],
             ['Crítiques obertes', data.critical_open || 0],
@@ -129,7 +156,8 @@
             assignee_id: document.getElementById('filter-assignee').value.trim() || null
         };
         const response = await call({action: 'list', filters, limit: 100});
-        const incidents = Array.isArray(response.incidents) ? response.incidents : [];
+        if (!validList(response)) throw new Error('Llistat d’incidències SIF incomplet o incoherent.');
+        const incidents = response.incidents;
         rows.innerHTML = incidents.length ? incidents.map(item => {
             const resource = item.RESOURCE_TYPE
                 ? esc(item.RESOURCE_TYPE) + '<br><code>' + esc(item.RESOURCE_ID || '—') + '</code>'
@@ -148,10 +176,22 @@
     }
 
     async function loadDetail(id) {
-        const response = await call({action: 'view', incident_id: Number(id)});
-        const incident = response.incident || {};
-        const actions = Array.isArray(response.actions) ? response.actions : [];
-        currentIncidentId = Number(id);
+        const requestedId = Number(id);
+        if (!Number.isSafeInteger(requestedId) || requestedId < 1) {
+            throw new Error('Identificador d’incidència invàlid.');
+        }
+        const serial = ++detailRequestSerial;
+        const response = await call({action: 'view', incident_id: requestedId});
+        // A slow response to a previous selection may not replace the active
+        // incident, since the next mutation uses currentIncidentId.
+        if (serial !== detailRequestSerial) return;
+        const incident = response.incident;
+        if (!incident || Number(incident.ID) !== requestedId
+            || !Array.isArray(response.actions)) {
+            throw new Error('Detall d’incidència SIF incomplet o incoherent.');
+        }
+        const actions = response.actions;
+        currentIncidentId = requestedId;
 
         document.getElementById('detail-id').textContent = '#' + currentIncidentId;
         document.getElementById('detail-meta').textContent =
@@ -257,6 +297,7 @@
     document.getElementById('filter-assignee').addEventListener('change', () => loadList().catch(error => showAlert(error.message)));
     document.getElementById('refresh').addEventListener('click', refreshAll);
     document.getElementById('close-detail').addEventListener('click', () => {
+        ++detailRequestSerial; // invalidate a pending view before hiding
         detail.classList.add('hidden');
         currentIncidentId = null;
     });
