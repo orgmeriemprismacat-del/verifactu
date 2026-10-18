@@ -80,6 +80,13 @@ final class InvoicePayloadValidator
             FiscalRecipientIdentificationBoundary::assertReadyToIssue($payload['billing']);
         }
 
+        // Full F1/rectification postal presence, ES province and XML-safe
+        // fields already block immutable freeze. Check them at intake too,
+        // BEFORE InvoiceService acquires transaction locks/fiscal sequence.
+        // Keep the same check at freeze and RegistrationSnapshot for callers
+        // that supply a prebuilt payload; F2 keeps its existing exception.
+        FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration($payload);
+
         if (!is_array($payload['totals'])) {
             throw SifException::validation('Invalid totals block');
         }
