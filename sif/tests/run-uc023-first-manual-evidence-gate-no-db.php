@@ -114,6 +114,33 @@ foreach ([
         return uc023Reject(static fn()=>uc023EvidenceRun($f,true,$e));
     });
 }
+// A manual source must never be translated into a fake Redsys DS_ORDER.
+foreach ([
+    'manual receipt DS_ORDER'=>['receipt','ds_order','R-FAKE-ORDER'],
+    'manual receipt uppercase DS_ORDER'=>['receipt','DS_ORDER','R-FAKE-ORDER'],
+    'fiscal payment DS_ORDER alias'=>['payment','dsOrder','R-FAKE-ORDER'],
+    'fiscal origin DS_ORDER'=>['relation','ds_order','R-FAKE-ORDER'],
+    'trusted evidence DS_ORDER'=>['evidence','DS_ORDER','R-FAKE-ORDER'],
+] as $label=>$change) {
+    uc023Case($label . ' is refused', static function () use ($change): bool {
+        $f=uc023FirstFixture();
+        [$where,$key,$value]=$change;
+        if ($where==='receipt') $f[1][$key]=$value;
+        if ($where==='payment') $f[3]['payment'][$key]=$value;
+        if ($where==='relation') $f[3]['relations'][0][$key]=$value;
+        if ($where==='evidence') $f[4][$key]=$value;
+        return uc023Reject(static fn()=>uc023EvidenceRun($f));
+    });
+}
+uc023Case('null and blank DS_ORDER do not masquerade as bank evidence', static function (): bool {
+    $f=uc023FirstFixture();
+    $f[1]['ds_order']=null;
+    $f[3]['payment']['dsOrder']='';
+    $f[3]['relations'][0]['DS_ORDER']=null;
+    $f[4]['ds_order']='';
+    return uc023EvidenceRun($f)['status']==='PREPARED_AWAITING_ATOMIC_MANUAL_ISSUER';
+});
+
 uc023Case('prior covered invoice requires specialist, never first F1', static function(): bool {
     $f=uc023FirstFixture();
     $f[2]=[['uuid_factura'=>'22222222-2222-4222-8222-222222222222','covered_amount'=>'20.00']];
@@ -128,4 +155,4 @@ uc023Case('fiscal amount mismatch denied by existing preflight', static function
     return uc023Reject(static fn()=>uc023EvidenceRun($f));
 });
 echo "UC023 first manual trusted receipt: {$passed} passed / {$failed} failed\n";
-exit($failed===0 && $passed===16 ? 0 : 1);
+exit($failed===0 && $passed===22 ? 0 : 1);
