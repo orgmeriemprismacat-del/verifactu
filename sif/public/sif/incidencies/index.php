@@ -70,6 +70,14 @@ $roles = array_map(static fn ($role): string => strtoupper(trim((string) $role))
 $manageRoles = array_map(static fn ($role): string => strtoupper(trim((string) $role)), (array) (($config['incidents']['manage_roles'] ?? [])));
 $canManage = array_intersect($roles, $manageRoles) !== [];
 $csrf = $session->csrfToken();
+// Opaque UI namespace only; not an authentication token or a credential.
+// Regeneration of the authenticated PHP session changes the namespace.
+$pendingScope = substr(hash_hmac('sha256', json_encode([
+    (string) ($actor['actor_id'] ?? ''),
+    array_values($roles),
+    (string) ($actor['authenticated_at'] ?? ''),
+    (string) ($actor['request_id'] ?? ''),
+], JSON_THROW_ON_ERROR), session_id()), 0, 32);
 ?>
 <!doctype html>
 <html lang="ca">
@@ -95,6 +103,7 @@ $csrf = $session->csrfToken();
 <main id="incident-app" class="shell"
       data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>"
       data-can-manage="<?= $canManage ? '1' : '0' ?>"
+      data-pending-scope="<?= htmlspecialchars($pendingScope, ENT_QUOTES, 'UTF-8') ?>"
       data-intranet-base="<?= htmlspecialchars($intranetBaseUrl, ENT_QUOTES, 'UTF-8') ?>">
     <section class="hero">
         <div>
