@@ -66,12 +66,25 @@
             data.open_total < data.critical_open ||
             !data.by_status || typeof data.by_status !== 'object' ||
             Array.isArray(data.by_status)) return false;
-        return Object.values(data.by_status).every(nonnegative);
+        const counts = Object.values(data.by_status);
+        if (!counts.every(nonnegative)) return false;
+        const totalByStatus = counts.reduce((sum, count) => sum + count, 0);
+        const openByStatus = (data.by_status.OPEN ?? 0) + (data.by_status.IN_PROGRESS ?? 0);
+        return Number.isSafeInteger(totalByStatus)
+            && totalByStatus === data.total
+            && openByStatus === data.open_total;
     }
 
-    function validIncidents(items) {
-        return Array.isArray(items) && items.every(item =>
-            item !== null && typeof item === 'object' && !Array.isArray(item));
+    function validIncidents(items, declaredCount) {
+        const validId = id => (Number.isSafeInteger(id) && id > 0)
+            || (typeof id === 'string' && /^[1-9]\d*$/.test(id));
+        return Array.isArray(items)
+            && Number.isSafeInteger(declaredCount)
+            && declaredCount === items.length
+            && items.every(item => item !== null && typeof item === 'object'
+                && !Array.isArray(item) && validId(item.ID)
+                && ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'DISMISSED'].includes(item.ESTAT)
+                && ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(item.SEVERITY));
     }
 
     function metricsFrom(data) {
@@ -118,16 +131,24 @@
             },
             validated_at: new Date().toISOString()
         };
-        sessionStorage.setItem(cacheKey, JSON.stringify(safe));
+        // The browser may deny sessionStorage (privacy mode, disabled storage).
+        // A cache failure must not turn a successful live SIF read into an error.
+        try {
+            sessionStorage.setItem(cacheKey, JSON.stringify(safe));
+        } catch (_) {
+            // No persisted fallback for this tab; the live result remains valid.
+        }
     }
 
     function readValidatedSummary() {
         try {
             const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
-            if (!cached || typeof cached !== 'object' || !cached.validated_at) return null;
+            if (!cached || !validSummary(cached)
+                || typeof cached.validated_at !== 'string'
+                || !Number.isFinite(Date.parse(cached.validated_at))) return null;
             return cached;
         } catch (_) {
-            sessionStorage.removeItem(cacheKey);
+            try { sessionStorage.removeItem(cacheKey); } catch (_) {}
             return null;
         }
     }
@@ -169,7 +190,7 @@
 
         try {
             const list = await post(queryEndpoint, {action:'list', filters:{}, limit:8});
-            if (!validIncidents(list.incidents)) throw new Error('Llistat SIF invàlid');
+            if (!validIncidents(list.incidents, list.count)) throw new Error('Llistat SIF invàlid');
             renderIncidents(list.incidents);
         } catch (error) {
             rows.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Llistat temporalment indisponible. El resum anterior sí que ha estat validat.</td></tr>';
