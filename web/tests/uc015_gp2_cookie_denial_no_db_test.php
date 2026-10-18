@@ -47,15 +47,23 @@ class SyntheticStatement {
         return true;
     }
     public function bind_result(&...$values): void { $values[0] = (string) getenv('UC015_SYNTHETIC_KEY'); }
+    private int $fetches = 0;
     public function fetch(): ?bool {
-        $value = getenv('UC015_SYNTHETIC_NO_PARAM_ROW');
-        return $value === '1' ? false : ($value === 'null' ? null : true);
+        ++$this->fetches;
+        $mode = getenv('UC015_SYNTHETIC_NO_PARAM_ROW');
+        if ($this->fetches === 1) {
+            return $mode === '1' ? false : ($mode === 'null' ? null : true);
+        }
+        if ($mode === 'duplicate') return true;
+        if ($mode === 'second_error') return false;
+        return null;
     }
 }
 class ConnexioBBDDSTMT {
     public function connectarBD(): void {}
     public function prepare(string $sql): SyntheticStatement {
         if (!str_starts_with(ltrim($sql),'SELECT ')) throw new RuntimeException('Unexpected DB write in token read');
+        if (!str_contains($sql, 'LIMIT 2')) throw new RuntimeException('Encryption key read must be bounded');
         return new SyntheticStatement();
     }
     public function closeStmt(): void {}
@@ -130,6 +138,15 @@ RUNNER);
         'legacy V1 missing encryption key returns 503, not invalid-link 400');
     $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'1'])),
         'legacy V1 no active key row returns 503');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'duplicate'])),
+        'gp2 duplicated active key rows deny as temporary service failure');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'duplicate'])),
+        'V1 duplicated active key rows deny before legacy token verification');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'second_error'])),
+        'gp2 second fetch error is not accepted as unique active key');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'second_error'])),
+        'V1 second fetch error fails closed');
+
     $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'null'])),
         'gp2 nullable fetch returns 503 without leaking state');
     $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'null'])),

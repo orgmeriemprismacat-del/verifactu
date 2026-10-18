@@ -22,8 +22,10 @@ try {
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
 
+	// Two simultaneous active key rows are a server-side ambiguity, not a
+	// customer token error. Read at most two and fail closed unless unique.
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2";
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 	$tipusParam = 'keyEncriptar';
@@ -31,10 +33,13 @@ try {
 	$keyEncr = null;
 	$stmt->bind_result($keyEncr);
 	$keyFound = $stmt->fetch();
+	$secondKeyRow = $keyFound === true ? $stmt->fetch() : null;
 	$connexio->closeStmt();
-	// A missing/empty server-side key is a PAY configuration failure, not
-	// an invalid or expired customer's invitation (HTTP 400).
-	if ($keyFound !== true || !is_string($keyEncr) || trim($keyEncr) === '') {
+	// A missing, empty or ambiguous active key is a PAY service failure.
+	// mysqli_stmt::fetch() returns null only when there is no next row;
+	// false indicates an error and must not be accepted as unique.
+	if ($keyFound !== true || $secondKeyRow !== null
+		|| !is_string($keyEncr) || trim($keyEncr) === '') {
 		throw new RuntimeException('GROUPED_PAYMENT_KEY_UNAVAILABLE', 503);
 	}
 
