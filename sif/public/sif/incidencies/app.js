@@ -33,10 +33,34 @@
         assign: 'ASSIGN', evidence: 'ADD_EVIDENCE',
         resolve: 'RESOLVE', dismiss: 'DISMISS', reopen: 'REOPEN'
     };
+    const pendingNamespace = 'sif:incident:pending:v1:';
+
+    function assertNoOtherSessionPending() {
+        // A fresh SIF PHP session changes pendingScope, but the previous
+        // sessionStorage marker survives in this same tab. Do not silently
+        // treat it as absent and issue a fresh idempotency key.
+        try {
+            const length = sessionStorage.length;
+            if (!Number.isSafeInteger(length) || length < 0 || typeof sessionStorage.key !== 'function') {
+                throw new Error('Storage inventory unsupported');
+            }
+            for (let i = 0; i < length; i++) {
+                const key = sessionStorage.key(i);
+                if (typeof key !== 'string') throw new Error('Invalid storage inventory');
+                if (key.startsWith(pendingNamespace) && key !== pendingKey) {
+                    throw new Error('Pending command in another SIF panel session');
+                }
+            }
+        } catch (_) {
+            throw new Error('Hi ha una operació d’una altra sessió o no es pot revisar l’emmagatzematge. '
+                + 'No es poden enviar comandes noves sense conciliació autoritativa.');
+        }
+    }
 
     function readPendingOperation() {
         if (!canManage) return null;
         if (pendingKey === null) throw new Error('No es pot verificar la sessió de recuperació.');
+        assertNoOtherSessionPending();
         let value;
         try { value = sessionStorage.getItem(pendingKey); }
         catch (_) { throw new Error('No es pot accedir a l’estat local de recuperació.'); }
@@ -60,6 +84,7 @@
 
     function persistPendingOperation(operation) {
         if (!pendingKey) throw new Error('La recuperació segura no està disponible per a aquesta sessió.');
+        assertNoOtherSessionPending();
         const record = {
             version: 1,
             incident_id: operation.incident_id,
@@ -89,6 +114,7 @@
         try {
             sessionStorage.removeItem(pendingKey);
             if (sessionStorage.getItem(pendingKey) !== null) return false;
+            assertNoOtherSessionPending();
         } catch (_) { return false; }
         pendingOperation = null;
         mutationNeedsReview = false;
