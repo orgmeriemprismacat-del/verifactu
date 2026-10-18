@@ -6,8 +6,8 @@ require __DIR__ . '/bootstrap.php';
 // Optional exact dependency checkout; never load overrides in production.
 $auditRoot = getenv('UC025_TEST_UC086_SOURCE_ROOT');
 if (is_string($auditRoot) && $auditRoot !== '') {
-    foreach (['Database/TransactionRunner.php', 'Service/PaymentActionGateway.php',
-        'Repository/PaymentActionEventRepository.php'] as $path) {
+    foreach (['Exception/CommitOutcomeUnknownException.php', 'Database/TransactionRunner.php',
+        'Service/PaymentActionGateway.php', 'Repository/PaymentActionEventRepository.php'] as $path) {
         require_once $auditRoot . '/sif/src/' . $path;
     }
 }

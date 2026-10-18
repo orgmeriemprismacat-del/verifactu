@@ -1,3 +1,5 @@
+> **VIGÈNCIA 18/10/2026:** les instruccions de composició amb #927 i la recuperació després d'errors transitoris s'actualitzen a [06-compatibilitat UC-086](06-compatibilitat-uc086-transaccio-unica-2026-10-18.md). **SUPERADA PARCIALMENT** la referència a l'antic HEAD i al conjunt de només quatre fitxers: ara cal incloure també `CommitOutcomeUnknownException.php`. Es conserva el procediment històric i els gates d'entorn.
+
 # UC-025/025a — configuració i acceptació posterior
 
 Cap valor aplicat, flag activat, dada importada o servidor modificat en aquesta feina. El codi es prepara per integrar; main no equival a hosting.

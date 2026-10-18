@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Prisma\Sif\Tests\Contract;
 
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Exception\CommitOutcomeUnknownException;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\TpvReconciliationRepository;
@@ -15,31 +17,43 @@ use Prisma\Sif\Tests\Support\Assert;
 /** Composition against the exact UC086 dependency selected by the test runner. */
 final class Uc025AuditCompositionTest
 {
-    public function testAuditedReconciliationKeepsOneCausalTerminalAfterRetry(): void
+    public function testAuditedTransientFailureNeedsNewCausalRequest(): void
     {
         $db = $this->database();
         $db->failureCode = 1213;
         $gateway = new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator()));
-        $result = $gateway->runService($this->context(), fn (TransactionRunner $runner) => $this->reconcile($db, $runner));
+        Assert::throws(SifException::class, fn () => $gateway->runService($this->context(),
+            fn (TransactionRunner $runner) => $this->reconcile($db, $runner)), 503);
+        Assert::same(1, $db->begins);
+        Assert::same(1, $db->rollbacks);
+
+        // The operator issues a fresh signed request with the same TPV review.
+        // The new gateway/runner owns another request_id and transaction.
+        $retryContext = $this->context();
+        $retryContext['request_id'] = 'request-025-retry';
+        $retryGateway = new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator()));
+        $result = $retryGateway->runService($retryContext,
+            fn (TransactionRunner $runner) => $this->reconcile($db, $runner));
         Assert::same(true, $result['ok']);
         $events = $db->query('SELECT UUID_EVENT, CAUSATION_ID, RESULT FROM payment_action_event ORDER BY ID')->fetchAll(\PDO::FETCH_ASSOC);
-        Assert::same(2, count($events));
-        Assert::same('REQUESTED', $events[0]['RESULT']);
-        Assert::same('SUCCEEDED', $events[1]['RESULT']);
+        Assert::same(['REQUESTED', 'FAILED', 'REQUESTED', 'SUCCEEDED'], array_column($events, 'RESULT'));
         Assert::same($events[0]['UUID_EVENT'], $events[1]['CAUSATION_ID']);
+        Assert::same($events[2]['UUID_EVENT'], $events[3]['CAUSATION_ID']);
+        Assert::same(2, $db->begins);
     }
 
-    public function testAuditedCommitFailureDoesNotRetryAndRecordsFailure(): void
+    public function testAuditedCommitFailureRemainsIndeterminateWithoutFalseFailed(): void
     {
         $db = $this->database();
         $db->failCommit = true;
         $gateway = new PaymentActionGateway($db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator()));
-        Assert::throws(\PDOException::class, fn () => $gateway->runService($this->context(),
+        Assert::throws(CommitOutcomeUnknownException::class, fn () => $gateway->runService($this->context(),
             fn (TransactionRunner $runner) => $this->reconcile($db, $runner)));
         Assert::same(1, $db->begins);
+        // Synthetic SQLite rolls back here, but a real COMMIT outcome is not proven.
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM reconciliation_run')->fetchColumn());
         $results = $db->query('SELECT RESULT FROM payment_action_event ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN);
-        Assert::same(['REQUESTED', 'FAILED'], $results);
+        Assert::same(['REQUESTED'], $results);
     }
 
     private function reconcile(Uc025MemoryPdo $db, TransactionRunner $runner): array

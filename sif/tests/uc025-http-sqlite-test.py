@@ -49,7 +49,7 @@ def main():
             shutil.copyfile(AUDIT / "sif/public/api/payments/reconcile.php", stage / "public/api/payments/reconcile.php")
         preload = ""
         if AUDIT:
-            for path in ["Database/TransactionRunner.php", "Service/PaymentActionGateway.php", "Repository/PaymentActionEventRepository.php"]:
+            for path in ["Exception/CommitOutcomeUnknownException.php", "Database/TransactionRunner.php", "Service/PaymentActionGateway.php", "Repository/PaymentActionEventRepository.php"]:
                 preload += "require_once " + json.dumps(str(AUDIT / "sif/src" / path)) + ";\n"
         (stage / "src/autoload.php").write_text("<?php\nrequire_once " + json.dumps(str(ROOT / "sif/src/autoload.php")) + ";\n" + preload)
         (stage / "config/sif.php").write_text(

@@ -191,16 +191,22 @@ final class Uc025DiagnosticWorkflowTest
         Assert::same('MULTIPLE_FILE_MOVEMENTS_FOR_ORDER', $result['items'][0]['DIFFERENCE_CODE']);
     }
 
-    public function testTransientPreCommitFailureRetriesOnlyOnce(): void
+    public function testTransientPreCommitFailureNeedsNewRequest(): void
     {
         foreach ([1062, 1213, 1205] as $code) {
             $db = new Uc025MemoryPdo();
             $db->failureCode = $code;
-            $result = $this->service($db)->reconcile(str_repeat('a', 64), 'retry', 'actor', 'corr',
-                [['ds_order' => '001', 'movement_type' => 'CHARGE', 'amount' => '1.00']]);
+            $rows = [['ds_order' => '001', 'movement_type' => 'CHARGE', 'amount' => '1.00']];
+            Assert::throws(SifException::class, fn () => $this->service($db)->reconcile(
+                str_repeat('a', 64), 'retry', 'actor', 'corr', $rows
+            ), 503);
+            Assert::same(1, $db->begins);
+            Assert::same(1, $db->rollbacks);
+            // New request/new runner after the synthetic transient has cleared.
+            // The review/idempotency key and normalized rows remain identical.
+            $result = $this->service($db)->reconcile(str_repeat('a', 64), 'retry', 'actor', 'corr', $rows);
             Assert::same(true, $result['ok']);
             Assert::same(2, $db->begins);
-            Assert::same(1, $db->rollbacks);
         }
     }
 
@@ -208,7 +214,9 @@ final class Uc025DiagnosticWorkflowTest
     {
         $db = new Uc025MemoryPdo();
         $db->failCommit = true;
-        Assert::throws(\PDOException::class, fn () => $this->service($db)->reconcile(str_repeat('a', 64), 'commit', 'actor', 'corr',
+        $uncertainCommit = \Prisma\Sif\Exception\CommitOutcomeUnknownException::class;
+        $expected = class_exists($uncertainCommit) ? $uncertainCommit : \PDOException::class;
+        Assert::throws($expected, fn () => $this->service($db)->reconcile(str_repeat('a', 64), 'commit', 'actor', 'corr',
             [['ds_order' => '001', 'movement_type' => 'CHARGE', 'amount' => '1.00']]));
         Assert::same(1, $db->begins);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM reconciliation_run')->fetchColumn());

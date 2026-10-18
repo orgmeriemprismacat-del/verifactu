@@ -2,6 +2,7 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Compatibilitat UC-086 i transacció única](06-compatibilitat-uc086-transaccio-unica-2026-10-18.md): petició nova davant errors transitoris, prova causal i commit incert.
 - [Continuació 18/10 — regressions i versions](05-continuacio-i-regressions-2026-10-18.md): format CSV V2, paginació IDPAG i evidència de proves.
 - [Implementació del circuit diagnòstic](03-implementacio-circuit-diagnostic-2026-10-16.md): rutes, parser, custòdia, servei, inspecció, proves i dependència d'auditoria #927.
 - [Configuració i acceptació posterior](04-configuracio-i-acceptacio-2026-10-16.md): cap configuració ni activació executada.

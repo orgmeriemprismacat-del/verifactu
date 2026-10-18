@@ -22,22 +22,28 @@ final class TpvReconciliationService
         string $correlationId,
         array $rows
     ): array {
-        // Retry only failures whose transaction has been rolled back by the
-        // runner. Never retry uncertain COMMIT/connection failures.
-        for ($attempt = 0; $attempt < 2; ++$attempt) {
-            $operationCompleted = false;
-            try {
-                return $this->reconcileAttempt($inputHash, $idempotencyKey, $actorId, $correlationId, $rows, $operationCompleted);
-            } catch (\PDOException $error) {
-                if ($operationCompleted) throw $error; // Commit/audit hook: never retry.
-                $driverCode = (int) ($error->errorInfo[1] ?? 0);
-                $runKeyRace = $driverCode === 1062
-                    && str_contains(strtoupper($error->getMessage()), 'IDEMPOTENCY_KEY');
-                if (!$runKeyRace && !in_array($driverCode, [1213, 1205], true)) throw $error;
-                if ($attempt === 1) throw SifException::unavailable('TPV reconciliation is busy; retry the same request');
+        // UC-086 runService supplies a single-use TransactionRunner. Never
+        // open a second transaction in the same audited request after a
+        // rolled-back deadlock, lock timeout or run-key collision. A fresh
+        // signed request with the SAME review/idempotency key may recover it.
+        // Commit/after-commit failures are not retryable here.
+        $operationCompleted = false;
+        try {
+            return $this->reconcileAttempt($inputHash, $idempotencyKey, $actorId, $correlationId, $rows, $operationCompleted);
+        } catch (\PDOException $error) {
+            if ($operationCompleted) {
+                throw $error;
             }
+            $driverCode = (int) ($error->errorInfo[1] ?? 0);
+            $runKeyRace = $driverCode === 1062
+                && str_contains(strtoupper($error->getMessage()), 'IDEMPOTENCY_KEY');
+            if ($runKeyRace || in_array($driverCode, [1213, 1205], true)) {
+                throw SifException::unavailable(
+                    'TPV reconciliation is busy; submit a new signed request with the same review key'
+                );
+            }
+            throw $error;
         }
-        throw SifException::unavailable('TPV reconciliation is busy');
     }
 
     private function reconcileAttempt(
