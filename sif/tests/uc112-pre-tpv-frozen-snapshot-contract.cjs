@@ -137,6 +137,19 @@ function probe() {
       && generic.includes('return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);')
       && generic.includes("findByDsOrder($db, $expected['ds_order'], true)"));
   const stager = content.CoursePaymentCommercialStager;
+  const replayTest = read('sif/tests/run-uc112-course-staging-replay-fakepdo.php');
+  check('CURS integrity replay requires MySQL native duplicate errno 1062',
+    stager.includes('private function isDuplicateKeyViolation(\\PDOException $exception): bool')
+      && stager.includes("(string) ($details[0] ?? '') === '23000'")
+      && stager.includes("(int) ($details[1] ?? 0) === 1062")
+      && stager.includes('if (!$this->isDuplicateKeyViolation($exception))')
+      && !stager.includes("(string) $exception->getCode() !== '23000'"));
+  check('CURS fake PDO explicitly tests FK rejection and legitimate duplicate reread',
+    ['missNextIdempotencyLookup', 'insertIntegrityError',
+      "$forceInsertError('23000', 1452)", "$forceInsertError('23000', null)",
+      "$forceInsertError('23000', 1062)", "'duplicate 1062 without matching idempotency key propagates'"]
+      .every(token => replayTest.includes(token))
+      && offlineSuite.includes("'sif/tests/run-uc112-course-staging-replay-fakepdo.php'"));
   check('Both CURS validators reject saturated or float payer and source IDs',
     exactPositiveId(courseValidator) && exactPositiveId(stager));
   const guarded = stager.indexOf('$this->assertFrozenReceiptWithinContract(');
