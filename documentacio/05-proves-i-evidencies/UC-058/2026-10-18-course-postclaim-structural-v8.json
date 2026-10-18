@@ -1,0 +1,158 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-18",
+  "main_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "pr": 969,
+  "inspected_commit_sha": "4589c84ada7a8848ccf648a2d9b8f8a0291e94ff",
+  "worker_path": "sif/scripts/process-course-notification-outbox.php",
+  "reason": "Revalidar outbox frozen snapshot and WEB recipient after a successful claim, before SMTP",
+  "method": "V8 string/structural assertions on exact connected GitHub source blobs; not native PHP execution",
+  "result": "PASS",
+  "pass": 30,
+  "fail": 0,
+  "checks": [
+    {
+      "name": "worker exists in owner branch",
+      "result": "PASS"
+    },
+    {
+      "name": "CLI still forbids HTTP",
+      "result": "PASS"
+    },
+    {
+      "name": "strict PENDING template v1 guard",
+      "result": "PASS"
+    },
+    {
+      "name": "terminal states before claim",
+      "result": "PASS"
+    },
+    {
+      "name": "normalizes delivery environment",
+      "result": "PASS"
+    },
+    {
+      "name": "QA DEV before claim",
+      "result": "PASS"
+    },
+    {
+      "name": "revalidates AFTER claim BEFORE send",
+      "result": "PASS"
+    },
+    {
+      "name": "no duplicate actual send",
+      "result": "PASS"
+    },
+    {
+      "name": "single claim",
+      "result": "PASS"
+    },
+    {
+      "name": "frozen row query includes idempotency",
+      "result": "PASS"
+    },
+    {
+      "name": "frozen row rechecked SENDING",
+      "result": "PASS"
+    },
+    {
+      "name": "all needed source fields checked",
+      "result": "PASS"
+    },
+    {
+      "name": "WEB recipient email and name refreshed",
+      "result": "PASS"
+    },
+    {
+      "name": "failure completion false and PRE_SEND_CONFLICT",
+      "result": "PASS"
+    },
+    {
+      "name": "no SMTP inside postclaim guard",
+      "result": "PASS"
+    },
+    {
+      "name": "failure returns manual review code",
+      "result": "PASS"
+    },
+    {
+      "name": "postclaim failure stops batch",
+      "result": "PASS"
+    },
+    {
+      "name": "no automatic resend for SENDING",
+      "result": "PASS"
+    },
+    {
+      "name": "extra contract guard is present",
+      "result": "PASS"
+    },
+    {
+      "name": "contract tests exact field mapping",
+      "result": "PASS"
+    },
+    {
+      "name": "fixture claim success is opt-in",
+      "result": "PASS"
+    },
+    {
+      "name": "fixture writes no SQL",
+      "result": "PASS"
+    },
+    {
+      "name": "synthetic mailer has no network",
+      "result": "PASS"
+    },
+    {
+      "name": "fixture drift SIF case",
+      "result": "PASS"
+    },
+    {
+      "name": "fixture drift WEB case",
+      "result": "PASS"
+    },
+    {
+      "name": "stable fixture checks fake SMTP sentinel",
+      "result": "PASS"
+    },
+    {
+      "name": "fixture completion checks proper argument index",
+      "result": "PASS"
+    },
+    {
+      "name": "fixture sets SENDING only after claim",
+      "result": "PASS"
+    },
+    {
+      "name": "isolated process does not inherit credentials",
+      "result": "PASS"
+    },
+    {
+      "name": "readme/doc updated for postclaim drift",
+      "result": "PASS"
+    }
+  ],
+  "tests_written_but_not_executed": [
+    "sif/tests/Contract/uc058-course-preclaim-pure.php",
+    "sif/tests/run-uc058-worker-preflight-pure.php"
+  ],
+  "deferred": [
+    "php -l",
+    "PHP CLI fixture runner and contract",
+    "MySQL with two real connections",
+    "SMTP acceptance and timeout",
+    "E2E Redsys/outbox/mail",
+    "Hosting release"
+  ],
+  "safety": [
+    "Claimed row must still be SENDING and match full immutable outbox identity, payload and fiscal refs",
+    "WEB enrollment ID and IDPAG email/name are reread before SMTP",
+    "Definitive pre-SMTP drift attempts complete(false, PRE_SEND_CONFLICT); failure to persist retains conservative SENDING",
+    "No automatic retry of ambiguous deliveries",
+    "No merge, deploy, migration, FTP, SMTP or activation"
+  ],
+  "limitations": [
+    "Cross-SIF/WEB/SMTP linearizability cannot be guaranteed by optimistic revalidation",
+    "Behavior is implemented in PR branch; not integrated into main"
+  ]
+}

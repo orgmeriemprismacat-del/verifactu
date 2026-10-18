@@ -1,0 +1,131 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-18",
+  "branch": "audit/uc058-course-env-failclosed-20261016",
+  "main_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "inspected_commit_sha": "cf06147e40514cbb213c864a6eeb4d05e547d388",
+  "previous_owner_head": "fcdc879fcf33d2548b53a648577750b0c07a04a5",
+  "archive_branch": "archive/uc058-course-pre-rebase-20261018-fcdc879f",
+  "kind": "V8 structural/textual checks on the connected GitHub PHP/docs blobs; no PHP was executed",
+  "status": "PASS",
+  "pass": 25,
+  "fail": 0,
+  "checks": [
+    {
+      "name": "all nine remote files readable",
+      "result": "PASS"
+    },
+    {
+      "name": "worker PHP source preserved byte-identical",
+      "result": "PASS"
+    },
+    {
+      "name": "producer PHP source preserved byte-identical",
+      "result": "PASS"
+    },
+    {
+      "name": "preclaim contract source preserved",
+      "result": "PASS"
+    },
+    {
+      "name": "producer unit source preserved",
+      "result": "PASS"
+    },
+    {
+      "name": "both PHP runners preserved",
+      "result": "PASS"
+    },
+    {
+      "name": "terminal observation before environment guard",
+      "result": "PASS"
+    },
+    {
+      "name": "v1 template guard before recipient query",
+      "result": "PASS"
+    },
+    {
+      "name": "environment string normalized",
+      "result": "PASS"
+    },
+    {
+      "name": "send allowed only for named configured environments",
+      "result": "PASS"
+    },
+    {
+      "name": "no PHPMailer loading inside dry-run",
+      "result": "PASS"
+    },
+    {
+      "name": "dry-run renders both text and html",
+      "result": "PASS"
+    },
+    {
+      "name": "hash based recipient read before claim",
+      "result": "PASS"
+    },
+    {
+      "name": "DEV QA sink before claim",
+      "result": "PASS"
+    },
+    {
+      "name": "single claim and single send",
+      "result": "PASS"
+    },
+    {
+      "name": "no exit inside per UUID processor",
+      "result": "PASS"
+    },
+    {
+      "name": "claim attempted boundary before claim",
+      "result": "PASS"
+    },
+    {
+      "name": "batch selects bounded 20",
+      "result": "PASS"
+    },
+    {
+      "name": "preclaim failures can continue batch",
+      "result": "PASS"
+    },
+    {
+      "name": "no automatic resend after SMTP exception",
+      "result": "PASS"
+    },
+    {
+      "name": "replay preserves stored snapshot fields",
+      "result": "PASS"
+    },
+    {
+      "name": "both decisions recorded once in latest register",
+      "result": "PASS"
+    },
+    {
+      "name": "registry keeps latest decisions of other fronts",
+      "result": "PASS"
+    },
+    {
+      "name": "README preserves historical and latest snapshots",
+      "result": "PASS"
+    },
+    {
+      "name": "dossier documents no native PHP verification",
+      "result": "PASS"
+    }
+  ],
+  "untested": [
+    "php -l",
+    "PHP contract/replay/worker pure runners",
+    "MySQL 8, concurrency/locks",
+    "SMTP/transport acceptance",
+    "Redsys/PDF/QR/AEAT/E2E",
+    "Hosting, deployment, release manifest"
+  ],
+  "owner_pr": "#969",
+  "merged": false,
+  "deployed": false,
+  "notes": [
+    "Changes in #969 were selectively rebuilt on the latest main; 6 PHP source blobs match the original owner head exactly.",
+    "Two UC-058 decisions were added to the latest decision register without replacing its other entries.",
+    "This does not constitute implementation integration, runtime PHP proof, environment verification, or a GO decision."
+  ]
+}
