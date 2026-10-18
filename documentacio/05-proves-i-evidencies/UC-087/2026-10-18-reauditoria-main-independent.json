@@ -212,7 +212,7 @@
   },
   "focused_correction": {
     "identifier": "UC087-CANON-ID-TYPE-AND-IDOTRO-DOCUMENT-2026-10-18",
-    "description": "Single shared canonical recipient PDF/AEAT guard applied at early InvoicePayloadValidator intake (before trimming and before ordinary transaction), at FiscalSnapshotFactory fiscal freeze, and at RegistrationSnapshot pre-chain PDO boundary; preserves F2/R5 exception and leaves foreign issuance flag OFF.",
+    "description": "One shared canonical identity guard at early InvoicePayloadValidator, immutable freeze and final RegistrationSnapshot; and existing full-postal/ES-province XML-safe guard now also called at InvoicePayloadValidator to reject missing/invalid recipient address before ordinary issue transaction. F2/R5 exception and IDOtro OFF preserved.",
     "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
     "before": {
       "sif/src/Aeat/FiscalSnapshotFactory.php": "b64369875d11693a5a56f4b269a28a33b90bb892",
@@ -221,8 +221,8 @@
     },
     "after": {
       "sif/src/Aeat/FiscalSnapshotFactory.php": "88a9cb22a8c8e7fbced248fe89d27ac5a14ab9dd",
-      "sif/src/Service/InvoicePayloadValidator.php": "f7d55691a81f1e5d88e46e2d5f64814ab34d1140",
-      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "6b3bbd56d10fa0f9566a998084937a44e47aad08"
+      "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "71eddd77037e67222f626e10d2b29420d7dd6ad5"
     },
     "static_checks": {
       "executed": true,
@@ -253,12 +253,34 @@
           "new 7 validator assertions, 14 preexisting freeze/registration tests, two positive F2 tests present",
           "no runtime flags changed"
         ]
+      },
+      "postal_early_validation": {
+        "result": "12 PASS / 0 FAIL (static source/blob inspections only)",
+        "details": [
+          "validator calls FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration after required identity handling",
+          "postal check ordered before monetary validation and transaction",
+          "existing canonical guard precedes trimming",
+          "postal check after required name/NIF normalization",
+          "F2/R5 exception preserved",
+          "freeze still enforces complete postal data",
+          "registration still enforces final pre-chain-PDO guard",
+          "seven postal cases exist",
+          "422 asserted in validator test",
+          "Spanish valid province positive case",
+          "F2 positive case retained",
+          "no flags/environment writes"
+        ],
+        "file_blobs": {
+          "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+          "sif/tests/run-uc087-issuance-boundaries-no-db.php": "71eddd77037e67222f626e10d2b29420d7dd6ad5",
+          "sif/src/Aeat/FiscalSnapshotFactory.php": "88a9cb22a8c8e7fbced248fe89d27ac5a14ab9dd"
+        }
       }
     },
     "new_test_cases": {
-      "added_negative_assertions": 21,
-      "added_positive_assertions": 2,
-      "total_added_assertions": 23,
+      "added_negative_assertions": 28,
+      "added_positive_assertions": 3,
+      "total_added_assertions": 31,
       "scenarios": 7,
       "type_variants": [
         "nif",
@@ -279,6 +301,18 @@
       "f2_regressions": [
         "validator still accepts F2 with legacy id_type=nif",
         "freeze still retains F2 recipient exception"
+      ],
+      "postal_intake_negative_variants": [
+        "address missing",
+        "cp NBSP invisible",
+        "city XML-invalid U+FFFE",
+        "country missing",
+        "ES province missing",
+        "ES province NBSP invisible",
+        "FR optional region XML-invalid U+FFFE"
+      ],
+      "postal_positive_variants": [
+        "ES mandatory province and valid postal address passes InvoicePayloadValidator"
       ]
     },
     "native_execution": {
@@ -294,9 +328,9 @@
         945,
         856,
         976,
+        1006,
         928,
         880,
-        1006,
         1147
       ],
       "main_unchanged": true,
@@ -313,7 +347,7 @@
         "sif/src/Aeat/RegistrationSnapshot.php@add111be29912d637bf6a1350acb7d26f799d164",
         "sif/src/Aeat/FiscalSnapshotFactory.php@8c5613f95cf86410be102017e3083f2a005be58a"
       ],
-      "observation": "The new validator call catches these 7 malformed input patterns before InvoiceService::createOrReuseInvoice begins DB transaction in normal issueInvoice flow; raw/prebuilt immutable snapshots remain protected by factory freeze and RegistrationSnapshot::invoice before its chain PDO and any fiscal INSERT. Other invalid data or replay may already cause SELECT/locks/sequence before freeze; complete rollback is not evidenced.",
+      "observation": "For ordinary InvoiceService::issueInvoice and issueCourseInstallmentInvoice flows, both the canonical ID and full postal/ES province/XML-safe recipient guards now run within InvoicePayloadValidator before createOrReuseInvoice opens its invoice transaction. Factory freeze and RegistrationSnapshot still protect callers/snapshots that bypass validator, after other DB/sequence operations may have happened. Rollback remains an unexecuted MySQL task.",
       "rollback_mysql": "NO EXECUTAT — AJORNAT",
       "sql_or_ddl_executed": false,
       "php_executed": false
