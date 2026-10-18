@@ -50,5 +50,20 @@
   "deployment_manifest": "FAIL: missing src/Service/DocumentDownloadId.php at main and active PR; owner #967/#976",
   "workflow": ".github/workflows/uc036-document-id.yml",
   "new_workflow_ci": "NO EXECUTAT/NO PASS acreditat al nou SHA",
-  "restrictions": "No merge, deployment, FTP, migrations, flags or live DB"
+  "restrictions": "No merge, deployment, FTP, migrations, flags or live DB",
+  "final_workflow": {
+    "sha": "ad5c292bbd82e17d5713e5d6d3953cdf0fe071da",
+    "structure_checked": "PASS, 2 independent jobs",
+    "php_job": "uc036-php-boundary",
+    "packaging_job": "uc036-pay-package",
+    "remote_runs": "NO PASS accredited"
+  },
+  "main_followup": {
+    "sha": "b1b9acfac895a47557c546e4523c90d322a1cde6",
+    "manifest_sha": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+    "document_download_id_shipped": false,
+    "invoice_service_blob": "a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+    "withPdfJob_call_preserved": true,
+    "full_invoice_service_revalidation": false
+  }
 }
