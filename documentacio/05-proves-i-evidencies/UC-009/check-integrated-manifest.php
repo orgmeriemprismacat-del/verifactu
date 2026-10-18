@@ -159,25 +159,42 @@ foreach ([
 }
 
 
+$includedWeb = is_array($payManifestData)
+    && is_array($payManifestData['webFiles'] ?? null)
+    ? $payManifestData['webFiles'] : [];
 $includedWebRuntime = is_array($payManifestData)
     && is_array($payManifestData['webRuntimeFiles'] ?? null)
     ? $payManifestData['webRuntimeFiles'] : [];
 foreach ([
-    'inc/PrismaPayUrls.php',
     'inc/FiscalRecipientIdentification.php',
     'inc/uc087/AeatRecipientCountryCatalog.php',
     'inc/uc087/FiscalRecipientIdentificationBoundary.php',
     'inc/uc087/SifException.php',
-] as $requiredWebPath) {
-    if (!in_array($requiredWebPath, $includedWebRuntime, true)) {
-        $failures[] = 'Missing WEB/PAY boundary dependency from release: ' . $requiredWebPath;
+] as $requiredWebRuntimePath) {
+    if (!in_array($requiredWebRuntimePath, $includedWebRuntime, true)) {
+        $failures[] = 'Missing UC087 WEB runtime dependency: ' . $requiredWebRuntimePath;
     }
 }
-if (count($includedWebRuntime) !== count(array_unique($includedWebRuntime))) {
-    $failures[] = 'Duplicate WEB runtime release entry';
+// #1166 deliberately keeps PrismaPayUrls in webFiles ONLY. Duplicating a path
+// across webFiles/webRuntimeFiles fails the real PAY/WEB release builder.
+if (!in_array('inc/PrismaPayUrls.php', $includedWeb, true)
+    || in_array('inc/PrismaPayUrls.php', $includedWebRuntime, true)
+) {
+    $failures[] = 'PrismaPayUrls must ship only via webFiles';
 }
-if (count($includedPayFiles) !== 967 || count($includedWebRuntime) !== 677) {
-    $failures[] = 'PAY/WEB runtime release inventory unexpectedly changed: revalidate current main deltas';
+if (count(array_intersect($includedWeb, $includedWebRuntime)) !== 0) {
+    $failures[] = 'WEB and WEB runtime inventories overlap';
+}
+if (count($includedWeb) !== count(array_unique($includedWeb))
+    || count($includedWebRuntime) !== count(array_unique($includedWebRuntime))
+) {
+    $failures[] = 'Duplicate WEB release inventory entry';
+}
+if (count($includedPayFiles) !== 967
+    || count($includedWeb) !== 124
+    || count($includedWebRuntime) !== 676
+) {
+    $failures[] = 'PAY/WEB release inventory unexpectedly changed: revalidate current main delta';
 }
 
 $prod = @file_get_contents($repo . '/sif/config/environments/production.runtime-secrets.example.ini');
