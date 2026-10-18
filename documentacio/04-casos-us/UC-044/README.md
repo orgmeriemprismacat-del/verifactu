@@ -7,6 +7,7 @@
 **Estat:** CODIFICAT EN BRANCA #930; proves locals acotades; NO verificat a MySQL/HTTP/hosting ni desplegat. Cap tancament global acreditat.
 
 - [Auditoria i procedència, amb addendes històriques](00-auditoria-consolidacio-2026-10-15.md).
+- [Evidència estàtica de compatibilitat: 10 PASS, no és execució PHP/MySQL](../../05-proves-i-evidencies/UC-044/2026-10-18-grant-main-compat-static.json).
 - [Evidència PHP 18/10: 8 PASS amb blobs exactes](../../05-proves-i-evidencies/UC-044/2026-10-18-policy-smoke-php84.log).
 - [Evidència local anterior (16/10)](../../05-proves-i-evidencies/UC-044/2026-10-16-maintenance-local.log).
 - [Contracte grup↔document WEB](../../05-bases-de-dades/CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md).
