@@ -187,6 +187,33 @@ try {
     parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $confirmedB['nonce']), 'cross-operation nonce');
     parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeB, $tokenB, $confirmedA['nonce']), 'reverse cross-operation nonce');
 
+    // UC-128: a failed CSRF-authenticated correction revokes the previous
+    // fiscal nonce for A only. A forged CSRF must not revoke either checkout.
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, 'forged', $badFiscal),
+        'PACK_BILLING_CONFIRMATION_STALE', 'forged correction cannot revoke A');
+    parallelCheck(PackBillingConfirmation::requireConfirmed(
+        $scopeA, $tokenA, $confirmedA['nonce'])['pack_scope']['idpag'] === 940,
+        'forged correction leaves original A nonce usable');
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $badFiscal),
+        'BILLING_DOCUMENT_OR_EMAIL_INVALID', 'authorized correction fails without nonce');
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $confirmedA['nonce']),
+        'PACK_BILLING_CONFIRMATION_REQUIRED',
+        'failed authorized correction revokes previous A fiscal nonce');
+    parallelCheck(PackBillingConfirmation::requireConfirmed(
+        $scopeB, $tokenB, $confirmedB['nonce'])['pack_scope']['idpag'] === 941,
+        'failed A correction cannot revoke distinct PACK B');
+    $oldConfirmedA = $confirmedA;
+    $confirmedA = PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA, $billing);
+    parallelCheck(PackBillingConfirmation::requireConfirmed(
+        $scopeA, $tokenA, $confirmedA['nonce'])['pack_scope']['idpag'] === 940,
+        'A can confirm fresh fiscal consent after corrected 422');
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $oldConfirmedA['nonce']),
+        'PACK_BILLING_CONFIRMATION_REQUIRED', 'fresh A consent cannot revive old nonce');
+
     // Reopening one operation revokes only its previous confirmation.
     $csrfA2 = PackBillingConfirmation::begin($scopeA, $tokenA, $payer);
     parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $confirmedA['nonce']), 'same operation revoked');
@@ -209,6 +236,17 @@ try {
     $_SESSION['uc015_pack_billing_confirmation_v1'] = $legacy;
     session_write_close();
     parallelCheck(PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $confirmedA2['nonce'])['pack_scope']['idpag'] === 940, 'legacy single-slot confirmation remains readable');
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA2, $badFiscal),
+        'BILLING_DOCUMENT_OR_EMAIL_INVALID',
+        'legacy valid fiscal correction may fail without reviving previous nonce');
+    parallelRejectCode(
+        fn () => PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $confirmedA2['nonce']),
+        'PACK_BILLING_CONFIRMATION_REQUIRED', 'failed legacy correction revokes its old nonce');
+    $freshLegacy = PackBillingConfirmation::confirm($scopeA, $tokenA, $csrfA2, $billing);
+    parallelCheck(PackBillingConfirmation::requireConfirmed(
+        $scopeA, $tokenA, $freshLegacy['nonce'])['pack_scope']['idpag'] === 940,
+        'legacy slot permits a new valid confirmation after 422');
     parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeB, $tokenB, $confirmedB['nonce']), 'legacy scoped to original pack');
     PackBillingConfirmation::begin($scopeB, $tokenB, $payer);
     parallelReject(fn() => PackBillingConfirmation::requireConfirmed($scopeA, $tokenA, $confirmedA2['nonce']), 'new checkout clears old single-slot session safely');
@@ -243,7 +281,7 @@ try {
     parallelCheck(!isset($current['idpag:962']), 'expired scoped entry pruned');
     session_write_close();
 
-    echo "UC015 PACK session isolation: {$checks}/47 PASS\n";
+    echo "UC015 PACK session isolation: {$checks}/57 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($previous === false) putenv('SIF_UC015_PACK_CHECKOUT_HMAC_SECRET');
