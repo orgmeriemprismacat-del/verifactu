@@ -234,3 +234,45 @@ La nota anterior que identificava `run-uc054-queue-head-no-db.php` com a no exec
 **SUPERADA PER aquest resultat** la qualificació anterior `run-uc054-queue-alerts-pure.php` **NO EXECUTAT**: s'ha reconstruït de GitHub amb SHA de blob idèntic `d68a0054deef99879399052c5c66028032a52ba1`, juntament amb `AeatQueueOperationalAlerts.php` (`ff5a4bb05dc595a8d15009b721a23e9693e29487`) i `src/autoload.php` (`90a706911186688d3f4e81cdcd3ef137dddadbd8`). PHP 8.4.24, `php -l` del runner PASS i `php tests/run-uc054-queue-alerts-pure.php` **36/36 PASS, exit 0, stderr buit** (14 escenaris de resultat + 22 entrades negatives). La prova PDO de capçal/HOLD és igualment **6/6 PASS** amb blobs exactes. Evidència [JSON actualitzat](../../05-proves-i-evidencies/UC-054/2026-10-18-head-block-hold-smoke.json).
 
 **Pendent real després d'aquesta execució:** set contractes PHP CLI/API sobre el HEAD, MySQL/concurrència/transaccions, HTTP/ACL/HMAC/CSRF, certificat/AEAT TEST, CI funcionant i panell #975/#995 amb gates 503. Proves locals dels helpers `36/36 + 6/6` no acrediten aquestes integracions ni `main`, i la política de `DEAD_LETTER` fora del capçal continua **PENDENT DE RATIFICACIÓ**. No s'ha fet merge, desplegament, migració, SMTP ni activació.
+
+
+## Continuació 18/10/2026 — parser estricte de llindars i bloqueig real del paquet PAY
+
+**Revalidació de codi:** `main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919`, PR [#924](https://github.com/orgmeriemprismacat-del/verifactu/pull/924) DRAFT. Les fotografies d'aquest dossier que citen només 36 proves pures o declaren el manifest complet queden **SUPERADES PARCIALMENT PER aquesta addenda**. L'existència de la classe a #924 encara **NO** significa integració a `main`, paquet PAY complet o desplegament.
+
+### Codi desenvolupat en aquesta mateixa PR
+
+- `AeatQueueOperationalAlerts::positiveThreshold(string|false,int)`: funció pura que manté defaults només quan `getenv` retorna **false** (variable absent). Rebutja zero explícit, buit, signe negatiu, decimal, cadena no numèrica i overflow; accepta enters decimals positius representables, incloses cadenes amb zeros a l'esquerra. Blob `e1f290136e8928edf46c903c0681d0cc4cf9fd2a`.
+- `sif/scripts/preflight-aeat-worker.php` (blob `a0374b1ca12b8f51f51ac845cc8eb34c1b9f2ec8`) i `sif/public/api/aeat/operations.php` (blob `596ba0a0fc0f4cf7bdc4d071623e184fe2345874`) ara passen tots tres overrides `SIF_AEAT_DEAD_LETTER_ALERT`, `SIF_AEAT_DUE_ALERT` i `SIF_AEAT_STALE_LOCK_SECONDS` al parser. Defaults vigents **1 / 100 / 900**; el repositori exigeix mínim 60 segons per a stale locks. Configuració invàlida bloqueja el diagnòstic i mai autoritza enviament.
+- Contracte d'API/CLI `AeatOperationsPreflightContractTest` i runner de 8 mètodes actualitzats. `sif/tests/run-uc054-queue-alerts-pure.php` blob `8056fbc95385cc1cdf1ac81ee20a1c2fc298e502`.
+- **Dependència de paquet real NO PROMOCIONADA EN AQUESTA BRANCA:** `src/Service/AeatQueueOperationalAlerts.php` està absent del `sifFiles` del manifest `sif/config/pay-domain-deployment.json`, tant al `main` llegit (963 entrades, blob `2baaa37e0c4ff285035df63fb8f01d74091ce966`) com a la còpia antiga de #924 (856 entrades). El builder `sif/scripts/build-pay-dev-overlay.cjs` exigeix totes les fonts PHP de `src/` declarades i fallarà en faltar aquesta classe. **No substituir el manifest nou pel de la branca antiga.** La reconciliació del manifest és propietat del front integrador/release, amb totes les dependències modernes de main conservades.
+- Nou test de contracte de paquet **sense mutacions**: `sif/tests/run-uc054-release-manifest-no-db.cjs` (`--self-test` i `--check-current`) amb 5 fixtures PASS, blob `0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7`. La comprovació sobre el manifest actual és **NO-GO esperat**, no un PASS inventat. El workflow de la PR inclou aquesta porta i no s'ha de declarar verd abans que el manifest integri la classe.
+
+### Proves i traçabilitat d'aquest lot
+
+**Executat PHP 8.4.24 i Node 22.16 amb blobs Git exactes:**
+- Política pura: `php tests/run-uc054-queue-alerts-pure.php` **45/45 PASS**, zero stderr, exit 0.
+- Lectura sintètica de cua/HOLD: `php tests/run-uc054-queue-head-no-db.php` **6/6 PASS** (mateixos blobs del lot anterior).
+- Manifest Node: `node tests/run-uc054-release-manifest-no-db.cjs --self-test` **5/5 PASS**, sintaxi PASS.
+- Lint PHP de la classe i el runner modificats **2/2 PASS**; **9/9 comprovacions estàtiques de cablejat** del CLI, API i contracte sobre GitHub.
+- **NO EXECUTAT:** runner de vuit contractes PHP sobre checkout íntegre, lint complet de CLI/API, suite MySQL/concurrència, integració HTTP/HMAC/CSRF, AEAT TEST, CI funcional amb passos i proves DEV/PRE/PROD. GitHub Actions amb jobs sense passos no és evidència de PASS ni de fallada d'assert.
+
+[Manifest d'evidència i SHA](../../05-proves-i-evidencies/UC-054/2026-10-18-operational-thresholds-and-release.json).
+
+### Integració propietària i NO-GO
+
+La [PR #1147](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147) d'UC-009 ja havia incorporat una **versió antiga** d'UC-054, però sense el nou repositori de capçal/HOLD ni el parser estricte. [Dependència i deltes anotats al mateix front](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147#issuecomment-6244035702), no una implementació competidora. `intranet/js/sif-registres-aeat.js` és propietat de #1147/#975: pendent mostrar `queue_alerts` i `queue_head`. La pàgina i el bridge continuen amb 503 abans de sessió. No s'ha fet merge, migració, FTPS, secret, flag, SMTP, AEAT real o desplegament.
+
+
+### Reconsulta del front integrador #1147 — 18/10/2026, correcció de la fotografia de manifest
+
+**SUPERADA PARCIALMENT** la referència anterior que deia que #1147 no disposava del nou lector del capçal/HOLD ni de l'entrada de manifest. La integradora #1147 ha avançat fins al SHA `1c356a26c1f4dde706639bd86efce3d8ea80c050` i **ja conté** el repositori `dc238160b92ff5ad92592bac650c758e9d8f6cc7`, la política anterior a llindars `ff5a4bb05dc595a8d15009b721a23c38eca436ab3`, l'API de capçal `a31e8f58e19897fdc930879592b29d5a0cc14979` i un manifest PAY de **967 entrades SIF** (blob `d6e6c55844d6f794e8126568e77a18984e52d45c`) que **ja declara** `src/Service/AeatQueueOperationalAlerts.php`. Això **soluciona la manca declarativa del manifest dins la candidata #1147**, no a `main` ni a la branca antiga #924; no equival a build ni release qualificats.
+
+**Delta pendent d'integració al front #1147:** només el nou parser `positiveThreshold()` i les seves crides CLI/API, runner i contracte d'aquest últim lot UC054 encara requereixen reconciliació. No copiar les versions velles de #1147 sobre les darreres fonts de #924 ni fusionar les dues PR sense contrast de blobs. [Nota al front propietari, amb fonts i SHA](https://github.com/orgmeriemprismacat-del/verifactu/pull/1147#issuecomment-6244035702). En canvi, el gate `--check-current` de #924 continua retornant NO-GO sobre el **manifest antic de la pròpia branca**, cosa esperada fins que es composi el release sobre main/#1147.
+
+**Estat:** la feina de manifests/UC009 es manté al front #1147, sense edició competidora d'aquest JSON ni merge/deploy.
+
+
+### Revalidació actualitzada de la vista UC009 a #1147
+
+**SUPERADA PARCIALMENT la nota «UI sense consumir `queue_alerts` / `queue_head`»:** a `#1147@1c356a26c1f4dde706639bd86efce3d8ea80c050`, `intranet/js/sif-registres-aeat.js` (blob `ce8547b45990a88285efaa0d73a2e84d0f93291a`) ja representa aquests camps en el modal `showPreflight`, escapant codis i capçal i mantenint la distinció `SENT`/acceptació. Això és **codi de branca**, no panell activat: els 503 de la pàgina i del bridge, RBAC i proves d'entorn continuen pendents. No s'ha desenvolupat cap segona vista a #924 ni modificat la PR #1147. El delta de parser estricte 1/100/900 continua pendent de promoció selectiva per la integradora.

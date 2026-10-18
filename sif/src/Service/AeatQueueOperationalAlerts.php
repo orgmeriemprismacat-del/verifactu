@@ -8,6 +8,28 @@ namespace Prisma\Sif\Service;
  */
 final class AeatQueueOperationalAlerts
 {
+    /** Parse an explicitly configured alert threshold without silently defaulting "0". */
+    public static function positiveThreshold(string|false $raw, int $default): int
+    {
+        if ($default < 1) {
+            throw new \InvalidArgumentException('Invalid default AEAT threshold.');
+        }
+        if ($raw === false) {
+            return $default;
+        }
+        if ($raw === '' || !ctype_digit($raw)) {
+            throw new \InvalidArgumentException('Invalid AEAT operational threshold.');
+        }
+        $digits = ltrim($raw, '0');
+        $max = (string) PHP_INT_MAX;
+        if ($digits === '' || strlen($digits) > strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)) {
+            throw new \InvalidArgumentException('Invalid AEAT operational threshold.');
+        }
+
+        return (int) $digits;
+    }
+
     public function evaluate(array $metrics, int $deadLetterThreshold = 1, int $dueThreshold = 100): array
     {
         if ($deadLetterThreshold < 1 || $dueThreshold < 1) {
