@@ -664,7 +664,7 @@
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "7dfecf76835a0f01db5cf16557ac21197091cbdf",
-    ".github/workflows/uc009-integration-offline.yml": "dcc2ba50c0d82834d92fd98ce3c6557e00f031b8",
+    ".github/workflows/uc009-integration-offline.yml": "f2594187e9102a02a9514f5102a08666cdcf7eb6",
     "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "8d8ad85333b17a7781c57234b379cdb950d7a972",
     "sif/config/pay-domain-deployment.json": "6228c4cbec72b6a7d866e0850fb2675113d74ef8",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "4f17dee8c7f1af0059131d81a804aa9dfa501005",
