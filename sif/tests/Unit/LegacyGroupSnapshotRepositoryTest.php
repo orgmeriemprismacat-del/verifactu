@@ -50,7 +50,8 @@ final class LegacyGroupSnapshotRepositoryTest
         Assert::same('Comunicacio assertiva', $snapshot['items'][0]['course']['NOM_CURS']);
         Assert::same(802, $snapshot['items'][1]['inscription']['ID']);
         Assert::same(4, count($db->preparedSql));
-        Assert::stringContainsString('TIPUS_INSC = \'G\'', $db->preparedSql[0]);
+        Assert::stringContainsString('ORDER BY ID LIMIT 2001', $db->preparedSql[0]);
+        Assert::same(false, str_contains($db->preparedSql[0], "AND TIPUS_INSC = 'G'"));
         Assert::stringContainsString('respGrups', $db->preparedSql[1]);
         Assert::stringContainsString('FROM curs', $db->preparedSql[2]);
     }
@@ -85,6 +86,30 @@ final class LegacyGroupSnapshotRepositoryTest
         }, 409);
 
         Assert::same(2, count($db->preparedSql));
+    }
+
+    public function testMixedActiveIdpagNeverSilentlyDropsPackParticipants(): void
+    {
+        $group = $this->inscription(801, 'Anna', 'Participant', '80.00', 9101);
+        $pack = $this->inscription(802, 'Biel', 'Participant', '80.00', 9102);
+        $pack['TIPUS_INSC'] = 'P';
+        $db = new LegacyGroupSpyPdo([[$group, $pack]]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '80.00');
+        }, 409);
+        Assert::same(1, count($db->preparedSql));
+    }
+
+    public function testMoreThanTwoThousandActiveMembersFailBeforeFiscalOrBillingRead(): void
+    {
+        $member = $this->inscription(801, 'Anna', 'Participant', '0.01', 9101);
+        $db = new LegacyGroupSpyPdo([array_fill(0, 2001, $member)]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '20.01');
+        }, 409);
+        Assert::same(1, count($db->preparedSql));
     }
 
     public function testRejectsInvalidIdpagBeforeQueryingLegacy(): void
