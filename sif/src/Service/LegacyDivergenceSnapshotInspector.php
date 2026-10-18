@@ -234,13 +234,26 @@ final class LegacyDivergenceSnapshotInspector
         elseif ((string) $relation['idpag'] !== (string) ($legacy['idpag'] ?? '')) {
             $issues[] = 'IDPAG_CONFLICT';
         }
-        $markers = array_values(array_filter($legacy['summary_markers'] ?? [],
-            static fn(array $m): bool => ($m['uuid_factura'] ?? '') === $uuid));
-        if (count($markers) !== 1) {
-            $issues[] = $markers === [] ? 'SUMMARY_MARKER_MISSING' : 'SUMMARY_MARKER_DUPLICATE';
-        } elseif (($markers[0]['num_visible'] ?? null) !== ($invoice['num_visible'] ?? null)
-            || ($markers[0]['estat_cobrament'] ?? null) !== ($invoice['estat_cobrament'] ?? null)) {
-            $issues[] = 'SUMMARY_STATE_CONFLICT';
+        // Once UC-047's versioned schema exists, the immutable notes are
+        // history, never evidence of the currently projected payment state.
+        $summaryContract = $snapshot['summary_contract'] ?? 'LEGACY_NOTES';
+        if ($summaryContract === 'UC047_VERSIONED_V1') {
+            foreach ((new LegacyVersionedSummaryEvidence())->classify(
+                $snapshot, $invoice, $uuid, $this->id($legacy['id'])
+            ) as $summaryIssue) {
+                $issues[] = $summaryIssue;
+            }
+        } elseif ($summaryContract === 'LEGACY_NOTES') {
+            $markers = array_values(array_filter($legacy['summary_markers'] ?? [],
+                static fn(array $m): bool => ($m['uuid_factura'] ?? '') === $uuid));
+            if (count($markers) !== 1) {
+                $issues[] = $markers === [] ? 'SUMMARY_MARKER_MISSING' : 'SUMMARY_MARKER_DUPLICATE';
+            } elseif (($markers[0]['num_visible'] ?? null) !== ($invoice['num_visible'] ?? null)
+                || ($markers[0]['estat_cobrament'] ?? null) !== ($invoice['estat_cobrament'] ?? null)) {
+                $issues[] = 'SUMMARY_STATE_CONFLICT';
+            }
+        } else {
+            $issues[] = 'SUMMARY_EVIDENCE_CONTRACT_UNSUPPORTED';
         }
         $links = array_values(array_filter($snapshot['web_relations'] ?? [],
             static fn(array $r): bool => ($r['uuid_factura'] ?? '') === $uuid
