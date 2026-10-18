@@ -82,10 +82,15 @@ async function fixture(options = {}) {
                 return response({ok: true, incident_id: body.incident_id, uuid_action: 'synthetic-action'});
             }
             if (mutationCompleted && options.refreshError) return response({ok: false, error: 'Read unavailable'}, 503);
-            if (body.action === 'summary') return response({ok: true, summary: {open_total: 1}});
-            if (body.action === 'list') return response({ok: true, incidents: []});
-            if (body.action === 'view') return response({ok: true, incident: {ID: 7, ESTAT: 'OPEN', SEVERITY: 'MEDIUM',
-                UUID_FACTURA: '11111111-1111-4111-8111-111111111111', RESOURCE_TYPE: 'FISCAL_QUEUE', RESOURCE_ID: '9'}, actions: []});
+            if (body.action === 'summary') return response(options.summaryResponse ??
+                {ok: true, summary: {total: 1, open_total: 1, critical_open: 0, by_status: {OPEN: 1}}});
+            if (body.action === 'list') return response(options.listResponse ??
+                {ok: true, count: 0, incidents: []});
+            if (body.action === 'view') {
+                if (options.viewResponder) return options.viewResponder(body.incident_id, response);
+                return response({ok: true, incident: {ID: Number(body.incident_id), ESTAT: 'OPEN', SEVERITY: 'MEDIUM',
+                    UUID_FACTURA: '11111111-1111-4111-8111-111111111111', RESOURCE_TYPE: 'FISCAL_QUEUE', RESOURCE_ID: '9'}, actions: []});
+            }
             return response({ok: true});
         }
     };
@@ -179,6 +184,68 @@ test('repair links retain the configured intranet environment', async () => {
     assert.match(f.el('repair-links').innerHTML, /https:\/\/intranet-pre\.prisma\.cat\/alumnes-factura\.php/);
     assert.match(f.el('repair-links').innerHTML, /https:\/\/intranet-pre\.prisma\.cat\/sif-registres-aeat\.php/);
     assert.doesNotMatch(f.el('repair-links').innerHTML, /https:\/\/intranet\.prisma\.cat/);
+});
+
+test('malformed summary never renders false zero', async () => {
+    const f = await fixture({noSelection: true, summaryResponse: {ok: true}});
+    assert.match(f.el('alert').textContent, /Resum d.incide.ncies SIF incomplet|Resum d’incidències SIF incomplet/u);
+    assert.doesNotMatch(f.el('summary').innerHTML, /Obertes<\/span><strong>0<\/strong>/);
+});
+test('inconsistent totals are rejected before rendering', async () => {
+    const f = await fixture({noSelection: true, summaryResponse:
+        {ok: true, summary: {total: 2, open_total: 2, critical_open: 0, by_status: {OPEN: 1}}}});
+    assert.equal(f.el('alert').className, 'alert error');
+});
+test('missing list is an error, not an empty result', async () => {
+    const f = await fixture({noSelection: true, listResponse: {ok: true}});
+    assert.match(f.el('alert').textContent, /Llistat d’incidències SIF incomplet/);
+    assert.doesNotMatch(f.el('incident-rows').innerHTML, /No hi ha incidències/);
+});
+test('list count mismatch is an error', async () => {
+    const f = await fixture({noSelection: true, listResponse: {ok: true, count: 3, incidents: []}});
+    assert.equal(f.el('alert').className, 'alert error');
+});
+test('late view cannot replace newer selected incident before mutation', async () => {
+    const pending = new Map();
+    const f = await fixture({noSelection: true, viewResponder: (id, response) =>
+        new Promise(resolve => pending.set(Number(id), () => resolve(response({
+            ok: true, incident: {ID: Number(id), ESTAT: 'OPEN', SEVERITY: 'LOW'}, actions: []
+        }))))});
+    f.el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '7'}})}});
+    f.el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '8'}})}});
+    await tick();
+    assert.ok(pending.has(7) && pending.has(8));
+    pending.get(8)();
+    await tick();
+    pending.get(7)();
+    await tick();
+    assert.equal(f.el('detail-id').textContent, '#8');
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 1);
+    assert.equal(f.mutationCalls()[0].payload.incident_id, 8);
+});
+test('closing detail invalidates outstanding view response', async () => {
+    let finish;
+    const f = await fixture({noSelection: true, viewResponder: (id, response) =>
+        new Promise(resolve => { finish = () => resolve(response({
+            ok: true, incident: {ID: Number(id), ESTAT: 'OPEN', SEVERITY: 'LOW'}, actions: []
+        })); })});
+    f.el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '7'}})}});
+    await tick();
+    f.el('close-detail').dispatch('click');
+    finish();
+    await tick();
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 0);
+});
+test('view must return the requested incident id', async () => {
+    const f = await fixture({noSelection: true, viewResponder: (id, response) =>
+        response({ok: true, incident: {ID: 999, ESTAT: 'OPEN', SEVERITY: 'LOW'}, actions: []})});
+    f.el('incident-rows').dispatch('click', {target: {closest: () => ({dataset: {id: '7'}})}});
+    await tick();
+    assert.equal(f.el('alert').className, 'alert error');
+    await f.submit('assign');
+    assert.equal(f.mutationCalls().length, 0);
 });
 
 (async () => {
