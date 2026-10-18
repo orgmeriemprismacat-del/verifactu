@@ -52,6 +52,20 @@ final class GroupBillingConfirmation
             session_write_close();
             throw new RuntimeException('GROUP_BILLING_CONFIRMATION_STALE');
         }
+        // A valid CSRF replacement revokes the previous fiscal nonce even
+        // if the edited data later fails validation. Other IDPAGs survive.
+        if (self::isLegacyEntry()) {
+            unset($_SESSION[self::SESSION_KEY]['confirmed']);
+        } else {
+            $entries = self::liveEntries();
+            $slot = self::scopeSlot($scope);
+            if (!isset($entries[$slot]) || !self::entryMatches($entries[$slot], $scope, $token)) {
+                session_write_close();
+                throw new RuntimeException('GROUP_BILLING_CONFIRMATION_STALE');
+            }
+            unset($entries[$slot]['confirmed']);
+            $_SESSION[self::SESSION_KEY] = ['entries' => $entries];
+        }
         // Validate consent and session BEFORE inspecting editable fiscal data.
         // Keep the PAY session lock until the authorized confirmation is saved.
         try {
@@ -158,14 +172,19 @@ final class GroupBillingConfirmation
 
     private static function normalizePayer(array $payer): array
     {
-        // Browser form arrays must never be coerced to text on a PAY page.
+        // Preserve typed, Unicode and XML-safe payer checks integrated at
+        // main (UC-128); never cast browser form arrays to "Array".
         if (!is_string($payer['name'] ?? null)
             || !is_string($payer['document'] ?? null)) {
             throw new RuntimeException('GROUP_DECLARED_PAYER_INVALID');
         }
         $name = trim($payer['name']);
         $document = strtoupper(trim($payer['document']));
-        if (strlen($name) < 2 || strlen($name) > 150
+        $payerCharacters = preg_match_all('/./us', $name);
+        if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
+            || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
+            || preg_match('/\p{Cf}/u', $name) === 1
+            || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/', $name)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
             throw new RuntimeException('GROUP_DECLARED_PAYER_INVALID');
