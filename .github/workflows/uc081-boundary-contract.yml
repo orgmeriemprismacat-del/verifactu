@@ -1,0 +1,58 @@
+name: UC-081 boundary and recovery contracts
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/IncidentLifecycleService.php"
+      - "sif/src/Repository/IncidentRepository.php"
+      - "sif/src/Repository/IncidentActionRepository.php"
+      - "sif/public/api/incidents/manage.php"
+      - "sif/public/sif/incidencies/actions.php"
+      - "sif/database/migrations/2026_09_29_000010_add_incident_lifecycle.sql"
+      - "sif/tests/run-uc081-boundary-contract.php"
+      - "intranet/SifIncidentPanelRuntimeGate.php"
+      - "intranet/SifIncidentSyncApplication.php"
+      - "intranet/sif-verifactu.php"
+      - "intranet/js/sif-verifactu.js"
+      - "intranet/ajax/sif/sifIncidents.php"
+      - "intranet/ajax/sif/sifPanelLaunch.php"
+      - "intranet/scripts/sync-sif-incidents.php"
+      - "sif/src/Database/TransactionRunner.php"
+      - "sif/src/Service/PayloadIdempotencyValidator.php"
+      - "sif/src/Contract/PayloadIdempotencyValidatorInterface.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/Domain/UuidGenerator.php"
+      - "sif/src/autoload.php"
+      - "sif/tests/run-uc081-recovery-no-db.php"
+      - "sif/tests/Support/Assert.php"
+      - "sif/tests/Support/Uc081MemoryPdo.php"
+      - "sif/tests/Integration/IncidentLifecycleRecoveryTest.php"
+      - ".github/workflows/uc081-boundary-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP runner syntax
+        run: php -l sif/tests/run-uc081-boundary-contract.php
+      - name: Static sources only (no database or environment acceptance)
+        run: php sif/tests/run-uc081-boundary-contract.php
+      - name: Recovery PHP syntax
+        run: |
+          php -l sif/src/Service/IncidentLifecycleService.php
+          php -l sif/src/Repository/IncidentRepository.php
+          php -l sif/src/Repository/IncidentActionRepository.php
+          php -l sif/tests/Integration/IncidentLifecycleRecoveryTest.php
+          php -l sif/tests/Support/Uc081MemoryPdo.php
+          php -l sif/tests/run-uc081-recovery-no-db.php
+      - name: Recovery scenarios (in-memory PDO model, not MySQL)
+        run: php sif/tests/run-uc081-recovery-no-db.php
