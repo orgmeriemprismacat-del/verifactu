@@ -61,5 +61,22 @@ for (const file of pages) {
   passed++;
 }
 
+// UC-015 PACK: form PHP array shapes must be denied before token parsing,
+// MySQL or a fresh billing session. This test reads the actual guarded page.
+const packSource = fs.readFileSync(path.join(root, 'pagina_confirmar_facturacio_pack.php'), 'utf8');
+const tokenTypeCheck = packSource.indexOf('!is_string($token) || !is_string($idpag)');
+const tokenVerify = packSource.indexOf('PackCheckoutToken::verify($token)');
+const firstDb = packSource.indexOf('new ConnexioBBDDSTMT()');
+assert.ok(tokenTypeCheck > 0 && tokenVerify > tokenTypeCheck && firstDb > tokenVerify,
+  'PACK array-valued token/idPag rejected before HMAC and database');
+assert.ok(packSource.includes("($phase !== null && $phase !== '1')") &&
+  packSource.includes("$confirmed = $phase === '1';"),
+  'PACK confirmation selector accepts only missing or exact scalar 1');
+const recovery = packSource.indexOf('CourseBillingConfirmation::validationMessage($error)');
+const payerTypedRecovery = packSource.indexOf("is_string($_POST['payer_name'] ?? null)", recovery);
+assert.ok(recovery > 0 && payerTypedRecovery > recovery &&
+  packSource.includes("is_string($_POST['payer_document'] ?? null)"),
+  'PACK correctable 422 cannot reflect an array as visible payer text');
+
 assert.equal(passed, 4);
 console.log(`UC128 PAY confirmation pages (CSP/fields/POST): ${passed}/4 PASS`);
