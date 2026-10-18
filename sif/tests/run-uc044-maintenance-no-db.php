@@ -254,6 +254,64 @@ $tests['foreign_web_receipt_does_not_finalize_command']=function():void {
         && array_values($a->data['commands'])[0]['STATUS']==='REVIEW_REQUIRED',
         'foreign receipt was not durably rejected');
 };
+$tests['incomplete_sif_source_remains_readable_and_quarantinable']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $a->data['relations'][0]['SOURCE_ID']=null;
+    $b->data['links'][0]['SYNC_STATE']='VERIFIED';
+    $view=$s->handle($actor,['action'=>'view','uuid_factura'=>$p['uuid_factura']]);
+    uc044Check($view['ok'] && $view['snapshot']['relations'][0]['SOURCE_ID']===null,
+        'incomplete source was hidden or rejected by read path');
+    $p['operation']='MARK_REVIEW';unset($p['target_group']);
+    $c=uc044Confirm($s,$actor,$p);
+    $result=$s->handle($actor,$c);
+    uc044Check($result['ok'] && $result['status']==='APPLIED'
+        && $b->data['links'][0]['SYNC_STATE']==='REVIEW_REQUIRED',
+        'unsafe SIF source blocked WEB quarantine');
+    uc044Check($a->data['relations'][0]['SOURCE_ID']===null
+        && $a->data['relations'][0]['ID_FACTURA_LINIA']==='9',
+        'quarantine silently repaired immutable SIF origins');
+};
+$tests['incomplete_sif_source_cannot_be_verified_or_repaired']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $a->data['relations'][0]['SOURCE_ID']=null;
+    $b->data['links'][0]['FACTURA_RELACIONADA']='700';
+    $p['operation']='VERIFY_LINK';unset($p['target_group']);
+    uc044Throws(fn()=>$s->handle($actor,$p),409);
+    $p['operation']='REPAIR_GROUP';$p['target_group']=700;
+    uc044Throws(fn()=>$s->handle($actor,$p),409);
+    uc044Check($a->data['commands']===[] && $b->data['events']===[],
+        'incomplete source allowed a write');
+};
+$tests['broken_line_reference_can_be_quarantined_but_not_verified']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $a->data['relations'][0]['ID_FACTURA_LINIA']='invalid-line';
+    $b->data['links'][0]['FACTURA_RELACIONADA']='700';
+    $p['operation']='VERIFY_LINK';unset($p['target_group']);
+    uc044Throws(fn()=>$s->handle($actor,$p),409);
+    $b->data['links'][0]['SYNC_STATE']='VERIFIED';
+    $p['operation']='MARK_REVIEW';
+    $c=uc044Confirm($s,$actor,$p);
+    $result=$s->handle($actor,$c);
+    uc044Check($result['ok'] && $b->data['links'][0]['SYNC_STATE']==='REVIEW_REQUIRED',
+        'invalid line ID blocked quarantine');
+    uc044Check($a->data['relations'][0]['ID_FACTURA_LINIA']==='invalid-line',
+        'quarantine changed original SIF relation');
+};
+$tests['invalid_web_group_is_visible_and_quarantinable_not_verified']=function():void {
+    [$s,$a,$b,$actor,$p]=uc044Fixture();
+    $b->data['enrollments'][0]['FACTURA_RELACIONADA']='invalid-group';
+    $b->data['links'][0]['SYNC_STATE']='VERIFIED';
+    $view=$s->handle($actor,['action'=>'view','uuid_factura'=>$p['uuid_factura']]);
+    uc044Check($view['ok'] && $view['snapshot']['enrollments'][0]['FACTURA_RELACIONADA']==='invalid-group',
+        'invalid WEB group was erased from evidence');
+    $p['operation']='REPAIR_GROUP';uc044Throws(fn()=>$s->handle($actor,$p),409);
+    $p['operation']='MARK_REVIEW';unset($p['target_group']);
+    $result=$s->handle($actor,uc044Confirm($s,$actor,$p));
+    uc044Check($result['ok'] && $b->data['links'][0]['SYNC_STATE']==='REVIEW_REQUIRED',
+        'invalid WEB group blocked review quarantine');
+    uc044Check($b->data['enrollments'][0]['FACTURA_RELACIONADA']==='invalid-group',
+        'WEB enrollment was silently changed');
+};
 $passed=0;$failed=0;
 foreach($tests as $name=>$test) { try {$test();$passed++;echo '[PASS] '.$name.PHP_EOL;}
     catch(Throwable $e) {$failed++;echo '[FAIL] '.$name.': '.$e->getMessage().PHP_EOL;} }
