@@ -113,7 +113,33 @@ final class IncidentLifecycleRecoveryTest
         $this->reopen($db,$id); Assert::throws(SifException::class,fn()=>$s->resolve($this->actor(),$id,$p),409);
         $this->assertState($db,$id,'OPEN',3);
     }
-    public function testEvidenceReplayWithinSameCycleRemainsIdempotent(): void
+    public function testLegacyClosureEvidenceVersionMarkerDoesNotImpersonateV2Envelope(): void
+    {
+        $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
+        $payload = $this->closePayload('legacy-user-evidence-marker');
+        // A historical evidence object could use this key without having
+        // the closure v2 wrapper. The old payload hash must remain valid.
+        $payload['evidence'] = [
+            '_sif_closure_version' => 2,
+            'reference' => 'historical-user-supplied-evidence',
+        ];
+        $this->legacyClosure($db, $id, $payload);
+        $before = (new IncidentActionRepository())->listForIncident($db, $id);
+        $replay = $s->resolve($this->actor(), $id, $payload);
+        Assert::same(true, $replay['reused']);
+        Assert::same($before[1]['UUID_ACTION'], $replay['uuid_action']);
+        Assert::same($before, (new IncidentActionRepository())->listForIncident($db, $id));
+        Assert::throws(
+            SifException::class,
+            fn () => $s->resolve(
+                $this->actor(), $id,
+                array_merge($payload, ['closure_criteria' => 'Different criterion'])
+            ),
+            409
+        );
+        $this->assertState($db, $id, 'RESOLVED', 2);
+    }
+
     {
         $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
         $a = ['reason_code'=>'SOURCE_CHECK','idempotency_key'=>'UC081|evidence-a','evidence'=>['reference'=>'source-a']];
