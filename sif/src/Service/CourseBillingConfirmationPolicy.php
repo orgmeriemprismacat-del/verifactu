@@ -19,27 +19,51 @@ final class CourseBillingConfirmationPolicy
             throw SifException::validation('UC014 billing confirmation is required');
         }
 
+        $declaredBilling = FiscalRecipientIdentificationBoundary::normalizeForCheckout($input['billing']);
         $billing = [];
         foreach ([
-            'name' => [2, 150], 'nif' => [5, 20], 'address' => [3, 180],
+            'name' => [2, 150], 'nif' => [1, 80], 'address' => [3, 180],
             'cp' => [2, 20], 'city' => [2, 100], 'province' => [0, 100],
             'country' => [2, 2], 'email' => [3, 190],
         ] as $key => [$min, $max]) {
-            $value = $input['billing'][$key] ?? null;
+            $value = $declaredBilling[$key] ?? null;
             if (!is_string($value)) {
                 throw SifException::validation('Invalid UC014 billing ' . $key);
             }
             $value = trim($value);
-            if (strlen($value) < $min || strlen($value) > $max
+            // Limits on the fiscal form and AEAT XML are Unicode characters,
+            // not UTF-8 bytes. preg_match_all works in PHP without mbstring.
+            $characters = preg_match_all('/./us', $value);
+            if (!is_int($characters) || $characters < $min || $characters > $max
+                || preg_match('//u', $value) !== 1
+                // Unicode separators and control/format/private-use/unassigned-only
+                // text cannot identify a fiscal field; parity with UC-069 operator.
+                // Keep legitimate accented text; never infer postal values.
+                || ($value !== '' && preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1)
+                // UC-069 operator parity: embedded bidi/zero-width Unicode is
+                // unsafe even when the rest of the fiscal text is visible.
+                || preg_match('/\p{Cf}/u', $value) === 1
+                // Match the immutable UC087 XML 1.0 text boundary before a
+                // signed PAY -> SIF intent is ever created. A visible name
+                // containing U+FFFE is not a renderable fiscal recipient.
+                || ($value !== '' && preg_match(
+                    '/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD',
+                    $value
+                ) !== 1)
                 || preg_match('/[\x00-\x1F\x7F<>]/', $value)) {
                 throw SifException::validation('Invalid UC014 billing ' . $key);
             }
             $billing[$key] = $value;
         }
-        $billing['nif'] = strtoupper(preg_replace('/[\s.\-]/', '', $billing['nif']));
+        foreach (['id_type', 'id_country'] as $field) {
+            if (array_key_exists($field, $declaredBilling)) $billing[$field] = $declaredBilling[$field];
+        }
         $billing['country'] = strtoupper($billing['country']);
-        if (!preg_match('/^[A-Z0-9]{5,20}$/D', $billing['nif'])
-            || !preg_match('/^[A-Z]{2}$/D', $billing['country'])
+        // UC-128: frontera signada; mateixa validació mínima que PAY.
+        if ($billing['country'] === 'ES' && preg_match('/[^\p{Z}\p{C}]/u', $billing['province']) !== 1) {
+            throw SifException::validation('Invalid UC014 billing province');
+        }
+        if (!preg_match('/^[A-Z]{2}$/D', $billing['country'])
             || filter_var($billing['email'], FILTER_VALIDATE_EMAIL) === false) {
             throw SifException::validation('Invalid UC014 fiscal document or email');
         }
@@ -53,7 +77,13 @@ final class CourseBillingConfirmationPolicy
         }
         $payerName = trim($payerName);
         $payerDocument = strtoupper(trim($payerDocument));
-        if (strlen($payerName) < 2 || strlen($payerName) > 150
+        $payerCharacters = preg_match_all('/./us', $payerName);
+        if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
+            || preg_match('/[^\p{Z}\p{C}]/u', $payerName) !== 1
+            // Embedded bidi/zero-width controls and XML noncharacters are
+            // unsafe even if other visible letters are present.
+            || preg_match('/\p{Cf}/u', $payerName) === 1
+            || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $payerName) !== 1
             || preg_match('/[\x00-\x1F\x7F<>]/', $payerName)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $payerDocument)) {
             throw SifException::validation('Invalid UC014 declared payer');

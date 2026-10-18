@@ -44,6 +44,24 @@ try {
         'city' => 'Girona', 'province' => 'Girona',
         'country' => 'ES', 'email' => 'factura@example.org',
     ];
+    // UC-128: payer name min/max are Unicode characters, not UTF-8 bytes.
+    foreach (['À', str_repeat('À', 151)] as $invalidName) {
+        gcReject(fn () => GroupBillingConfirmation::begin($scope, $token,
+            ['name' => $invalidName, 'document' => '12345678Z']));
+        gcAssert(true, '1 or 151 Unicode payer characters are rejected');
+    }
+    foreach (['Àè', str_repeat('À', 150)] as $validName) {
+        $unicodeCsrf = GroupBillingConfirmation::begin($scope, $token,
+            ['name' => $validName, 'document' => '12345678Z']);
+        gcAssert(preg_match('/^[a-f0-9]{64}$/D', $unicodeCsrf) === 1,
+            '2 or 150 accented payer characters are accepted');
+    }
+    foreach (["Persona\u{200B}Pagadora", "Persona\u{202E}Pagadora",
+              "Persona\u{FFFE}Pagadora"] as $spoofedPayer) {
+        gcReject(fn () => GroupBillingConfirmation::begin($scope, $token,
+            ['name' => $spoofedPayer, 'document' => '12345678Z']));
+        gcAssert(true, 'Embedded invisible or XML noncharacter payer refused');
+    }
     $csrf = GroupBillingConfirmation::begin($scope, $token, $payer);
     gcAssert(preg_match('/^[a-f0-9]{64}$/D', $csrf) === 1, 'CSRF created');
     gcReject(fn () => GroupBillingConfirmation::confirm($scope, $token, 'invalid', $billing));
@@ -85,7 +103,7 @@ try {
     gcAssert($editedConfirmed['billing']['name'] === 'Destinatari Factura'
         && $editedConfirmed['payer']['name'] === 'Escola Pagadora',
         'group fiscal recipient remains different from payer');
-    echo "Group billing contract: {$passed}/11 PASS\n";
+    echo "Group billing contract: {$passed}/18 PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     if ($prior === false) putenv('SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET');
