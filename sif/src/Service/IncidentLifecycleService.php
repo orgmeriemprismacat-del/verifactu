@@ -252,6 +252,14 @@ final class IncidentLifecycleService
 
             if (!$action['reused']) {
                 $this->assertActive($incident);
+            } else {
+                // An old evidence command must not claim success after another
+                // lifecycle cycle reopens the incident with the same status.
+                $this->actions->assertEvidenceReplayInCurrentCycle(
+                    $db,
+                    $incidentId,
+                    (int) $action['action_id']
+                );
             }
 
             return [
