@@ -116,6 +116,8 @@ foreach ([
 }
 // A manual source must never be translated into a fake Redsys DS_ORDER.
 foreach ([
+    'trusted scope DS_ORDER'=>['scope','ds_order','R-FAKE-ORDER'],
+    'fiscal invoice draft DS_ORDER'=>['invoice','DS_ORDER','R-FAKE-ORDER'],
     'manual receipt DS_ORDER'=>['receipt','ds_order','R-FAKE-ORDER'],
     'manual receipt uppercase DS_ORDER'=>['receipt','DS_ORDER','R-FAKE-ORDER'],
     'fiscal payment DS_ORDER alias'=>['payment','dsOrder','R-FAKE-ORDER'],
@@ -125,6 +127,8 @@ foreach ([
     uc023Case($label . ' is refused', static function () use ($change): bool {
         $f=uc023FirstFixture();
         [$where,$key,$value]=$change;
+        if ($where==='scope') $f[0][$key]=$value;
+        if ($where==='invoice') $f[3][$key]=$value;
         if ($where==='receipt') $f[1][$key]=$value;
         if ($where==='payment') $f[3]['payment'][$key]=$value;
         if ($where==='relation') $f[3]['relations'][0][$key]=$value;
@@ -155,4 +159,4 @@ uc023Case('fiscal amount mismatch denied by existing preflight', static function
     return uc023Reject(static fn()=>uc023EvidenceRun($f));
 });
 echo "UC023 first manual trusted receipt: {$passed} passed / {$failed} failed\n";
-exit($failed===0 && $passed===22 ? 0 : 1);
+exit($failed===0 && $passed===24 ? 0 : 1);
