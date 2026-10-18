@@ -18,6 +18,8 @@ on:
       - 'sif/src/Service/SharedAtomicIntentConfirmationGate.php'
       - 'sif/src/Service/SharedReceiptCheckoutPayerResolver.php'
       - 'sif/src/Repository/LegacyGroupSnapshotRepository.php'
+      - 'sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php'
+      - 'sif/tests/run-uc016-group-responsible-cardinality-no-db.php'
       - 'web/inc/SifRedsysGroupIntentClient.php'
       - 'sif/scripts/process-redsys-callback-queue.php'
       - 'sif/tests/run-uc052-worker-cli-errors-no-db.php'
@@ -60,6 +62,8 @@ jobs:
           php -l sif/src/Service/SharedAtomicIntentConfirmationGate.php
           php -l sif/src/Service/SharedReceiptCheckoutPayerResolver.php
           php -l sif/src/Repository/LegacyGroupSnapshotRepository.php
+          php -l sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php
+          php -l sif/tests/run-uc016-group-responsible-cardinality-no-db.php
           php -l web/inc/SifRedsysGroupIntentClient.php
           php -l sif/scripts/process-redsys-callback-queue.php
           php -l sif/tests/run-uc052-worker-cli-errors-no-db.php
@@ -73,6 +77,8 @@ jobs:
           php -l web/tests/uc016_group_intent_curl_no_network.php
       - name: GRUP confirmed ledger and bank-intent replay money (no DB)
         run: php sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
+      - name: GRUP SIF single responsible and fail-closed legacy lookup (no DB)
+        run: php sif/tests/run-uc016-group-responsible-cardinality-no-db.php
       - name: Pure UC016 fiscal amounts and snapshot
         run: |
           php sif/tests/run-uc016-group-payload-money-no-db.php
