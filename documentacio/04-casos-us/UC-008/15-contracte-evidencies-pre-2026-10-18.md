@@ -49,3 +49,24 @@ NO EXECUTAT: suite global PHP/MySQL ni concurrència real, validador i productor
 Cal configurar i provar la revisió Git del productor PRE SIF ara adaptat i reconciliar el productor de menú/bridge PRE i timestamps amb l'esquema esperat, així com sessió real, menú/rols/assets, política de gate PRE, sortides redactades, anti-replay i lifecycle #920, UI #864 i projector #819. No promoure en bloc el general_v5.js ni els AJAX de codi-drive. Cal provar en entorns autoritzats el mateix SHA desplegat, els hosts, configuració HMAC, estat real de migracions, fixtures sintètiques, seqüència ASSIGN → ADD_EVIDENCE → RESOLVE, journal, i verificar correlació d'evidències.
 
 **SUPERADA PARCIALMENT PER AQUEST LOT** la idea que els tres JSON amb checks antics són suficients per declarar verificació UC-008; els requisits històrics i el dossier anterior continuen preservats. No es declara acabada la UC ni superats els gates fiscals o operatius.
+
+
+## Continuació del 18/10: bridge PRE sense BD ni duplicació del front de menú
+
+**Codi nou en aquesta mateixa candidata #1159, no integrat a main:** 
+- intranet/SifUc008BridgeEvidence.php: comprovació pura de dotze invariants del contracte, host PAY-PRE HTTPS i paths signats exactes, URL sense query/fragment/credencials ni ports alternatius, fortalesa de secrets sense retornar-ne el valor, constructors canònics del client HMAC i del launch, i inspecció read-only dels JS/PHP same-origin existents.
+- intranet/scripts/uc008-bridge-preflight.php: entrada exclusivament CLI, entorn preproduction obligatori abans de carregar cap dependència, output JSON de bridge amb errors redaccionats. No fa SQL, peticions HTTP ni signatura real; no genera una evidència de menú ni autoritza activació.
+- intranet/tests/test-uc008-bridge-evidence.php: 23 casos previstos sobre clients canònics i fitxers reals amb configuració sintètica. El workflow uc008-evidence-contract inclou lints, aquesta suite i comprovació de sortida bloquejada a production.
+
+**Contrast de procedència:** l'antic codi codi-drive/intranet-actual/preflight-sif-verifactu-bridge.php de #236 (blob 7c9fd37c367ce227c616501315ba161c7fef854d) contenia el contracte original, però no s'ha copiat literalment ni s'ha escrit a codi-drive. A main els clients canònics SifInternalIncidentClient.php (blob 4d5142da474e0d2cd839e19439d3197b49c740cb) i SifPanelLaunchToken.php (blob 69d9de368ee0aaa576abc360c503b7568e43c259) ja validen entorns/hosts i són reutilitzats com a constructors de verificació.
+
+**Proves noves efectivament executades en PHP 8.4.24 local**, amb el blob exacte de la classe de bridge 2a0dae1512902b18265d5b710df5086351224d52:
+- php -l de la classe: PASS.
+- Control pur amb factories simulades, fixtures JS/PHP locals, sense xarxa ni BD: **16 PASS / 0 FAIL** (URLs PROD, HTTP, query, port, credencials en URL, entorns no PRE, secrets febles, paths erronis, constructor que falla i absència del JS).
+- php -l del CLI blob b6cef947c6c263dfe3b17f49668b790d0275fb52: PASS.
+- Execució real d'aquest CLI amb SIF_ENV=production: exit 2 i UC008_PRE_BRIDGE_ENVIRONMENT_BLOCKED, sense carregar clients, BD ni secrets.
+- **NO EXECUTAT encara** el runner de 23 casos amb els dos constructors PHP canònics exactes en checkout complet, ni proves amb claus/configuració reals. Els 16 PASS de factories simulades no són 23 PASS ni certificació de bridge real.
+
+**Bloqueig real de menú PRE:** #1023 (UC081) és només un inventari DEV de apartats i continua en branca. ConnexioIntranet.php hereta InvoiceReadDatabaseConnection.php, que al main actual només permet development/test i comprova les BDs intra_dev/sif_test_uc001_identity_intra. Sense una decisió de connexió PRE de lectura restringida, no pot generar de forma segura la peça menu PRE de l'evidència. No s'ha creat cap lector competidor, SQL ni writer. El productor bridge nou es manté separat i no s'incrusta automàticament en cap JSON de menú fictici. Cal acordar amb el front propietari del menú com realitzar inventari de intra_pre només de lectura, i revalidar l'evidència abans del GO.
+
+**Estat independent:** contracte bridge implementat en branca, parcialment provat en entorn local sintètic, sense verificació PRE. Històric #236 preservat; SUPERADA PARCIALMENT només la manca de preflight bridge reutilitzable sense accés BD, no la manca de productor menu PRE. UC-008 continua oberta, sense merge ni desplegament.
