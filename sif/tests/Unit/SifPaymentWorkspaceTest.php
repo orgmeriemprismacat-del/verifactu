@@ -289,6 +289,65 @@ final class SifPaymentWorkspaceTest
         );
     }
 
+    public function testSpecialFiscalFamiliesNeverUseGenericPaymentWriter(): void
+    {
+        foreach ([
+            'PACK' => 'UC-15',
+            'GRUP' => 'UC-20',
+            'REGAL' => 'UC-17',
+            'USOC' => 'UC-13/UC-111',
+            'EMPRESA_RESPONSABLE' => 'UC-22/UC-50',
+        ] as $family => $route) {
+            $context = $this->context('10.00');
+            $context['flow_variant'] = $family;
+            $decision = \SifPaymentWorkspace::decide($context, [
+                'operation' => 'PAY',
+                'amount' => '40.00',
+                'method' => 'MANUAL',
+            ]);
+
+            Assert::same('ROUTE_SPECIAL_PAYMENT', $decision['action']);
+            Assert::same($route, $decision['route']);
+            Assert::same(false, $decision['mutation_allowed']);
+            Assert::throws(\LogicException::class, static fn (): array =>
+                \SifPaymentWorkspace::buildPaymentPayload($context, [
+                    'command_id' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+                    'amount' => '40.00',
+                    'movement_date' => '2026-10-01',
+                    'method' => 'MANUAL',
+                    'reference' => 'SPECIAL-RECEIPT-1',
+                ], 'test-actor')
+            );
+        }
+    }
+
+    public function testUnrecognizedFiscalFamilyRequiresReviewBeforeCharging(): void
+    {
+        $context = $this->context('50.00');
+        $context['flow_variant'] = 'UNKNOWN_SPECIAL_FAMILY';
+        $decision = \SifPaymentWorkspace::decide($context, [
+            'operation' => 'PAY',
+            'amount' => '10.00',
+            'method' => 'TRANSFERENCIA',
+        ]);
+        Assert::same('REVIEW_FISCAL_SOURCE', $decision['action']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
+    public function testClaimRoutePrecedesOrdinaryOverpaymentDecision(): void
+    {
+        $context = $this->context('5.00');
+        $context['flow_variant'] = 'RECLAMACIO';
+        $decision = \SifPaymentWorkspace::decide($context, [
+            'operation' => 'PAY',
+            'amount' => '40.00',
+            'method' => 'MANUAL',
+        ]);
+        Assert::same('ROUTE_CLAIM_PAYMENT', $decision['action']);
+        Assert::same('UC-24', $decision['route']);
+        Assert::same(false, $decision['mutation_allowed']);
+    }
+
     public function testLoadsCanonicalWorkspaceInsteadOfDriveSnapshot(): void
     {
         Assert::same(
