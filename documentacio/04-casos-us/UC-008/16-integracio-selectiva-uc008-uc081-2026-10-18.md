@@ -48,3 +48,10 @@
 **Estat final del desenvolupament d'aquesta candidata:** COMPOSICIÓ PUBLICADA EN BRANCA, verificació funcional conjunta pendent. **UC-008 NO TANCADA; NO-GO PRE/PROD.** Sense autorització expressa no es farà merge, FTP, flags, migració, AEAT ni desplegament.
 
 Històric i referències SUPERADA PARCIALMENT: els estats antics de «codi només en #864/#920/#1023/#1159, sense candidat conjunt» queden superats **només dins aquesta branca integradora**, no a main ni a producció. Es conserven tots els dossiers originals.
+
+## 5. Manifest i primer CI del candidat
+
+- [Manifest JSON dels 37 blobs font](16-manifest-blobs-integracio-2026-10-18.json): per cada path, PR, HEAD d'origen, estat added/modified i SHA blob exacte. És un inventari de procedència, no una afirmació de desplegament ni de codi integrat a main.
+- La PR d'integració és [#1176](https://github.com/orgmeriemprismacat-del/verifactu/pull/1176), DRAFT.
+- Primer workflow combinat de #1176: run [39152052579](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39152052579) completed/failure; job `integrated-offline` amb `steps=null`. No hi ha prova executable acreditada, ni FAIL funcional reproduït. Els workflows UC-081 `39152052513` i UC-008 evidence `39152052541` tenen el mateix patró. Cal executor CI operatiu o execució local **dels fitxers exactes d'aquest HEAD** per superar la barrera.
+- Els tests de PHP 24/24 del validador i 20/20 del bridge corresponen a l'extracció local exacta de #1159 (blobs preservats en el candidat); no s'han executat ni acreditat encara els runners conjunts UC-081 o UI SIF en aquesta branca. NO-GO.
