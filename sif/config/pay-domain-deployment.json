@@ -1304,6 +1304,7 @@
     "inc/PackBillingConfirmation.php",
     "inc/PackBillingScope.php",
     "inc/PackConfirmationToken.php",
+    "inc/PackPaymentConfirmationPost.php",
     "inc/PackPaymentGate.php",
     "inc/PersonalPromotionPreview.php",
     "inc/PublicAccreditationDetailPage.php",
