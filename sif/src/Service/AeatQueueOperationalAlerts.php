@@ -62,6 +62,11 @@ final class AeatQueueOperationalAlerts
             $headStatus = $head['status'];
         }
 
+        if (!array_key_exists('flow_control_hold', $metrics)
+            || !is_bool($metrics['flow_control_hold'])) {
+            throw new \InvalidArgumentException('Invalid AEAT flow-control state.');
+        }
+
         $alerts = [];
         $deadLetterCount = max((int) $counts['DEAD_LETTER'], $headStatus === 'DEAD_LETTER' ? 1 : 0);
         if ($deadLetterCount >= $deadLetterThreshold) {
@@ -82,6 +87,9 @@ final class AeatQueueOperationalAlerts
         }
         if ((int) ($metrics['stale_locks'] ?? 0) > 0) {
             $alerts[] = 'STALE_WORKER_LOCK';
+        }
+        if ($metrics['flow_control_hold']) {
+            $alerts[] = 'AEAT_FLOW_CONTROL_HOLD';
         }
 
         return $alerts;
