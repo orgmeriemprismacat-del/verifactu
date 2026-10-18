@@ -21,6 +21,29 @@ final class Uc002NoteFakeStatement extends PDOStatement
         if (str_contains($sql, 'FROM uc002_payment_note_command')) {
             $one = $this->db->commands[$args[0]] ?? null;
             $this->rows = $one === null ? [] : [$one];
+        } elseif (str_starts_with($sql, 'SELECT COMMAND_UUID FROM uc002_payment_note_outbox')) {
+            $this->rows = [];
+            foreach ($this->db->outbox as $commandId => $notice) {
+                if ((int) $notice['ID_INSC'] === (int) $args[0]
+                    && $notice['STATUS'] === 'HOLD_POLICY'
+                    && $notice['NOTES_SHA256'] === $args[1]) {
+                    $this->rows[] = $commandId;
+                }
+            }
+            sort($this->rows, SORT_STRING);
+            $this->rows = array_slice($this->rows, 0, 2);
+        } elseif (str_starts_with($sql, 'UPDATE uc002_payment_note_outbox')) {
+            if ($this->db->failCancel) {
+                throw new RuntimeException('Synthetic cancellation failed');
+            }
+            foreach ($this->db->outbox as &$notice) {
+                if ((int) $notice['ID_INSC'] === (int) $args[0]
+                    && $notice['STATUS'] === 'HOLD_POLICY'
+                    && $notice['NOTES_SHA256'] !== $args[1]) {
+                    $notice['STATUS'] = 'CANCELLED';
+                }
+            }
+            unset($notice);
         } elseif (str_contains($sql, 'FROM uc002_payment_note_outbox')) {
             $one = $this->db->outbox[$args[0]] ?? null;
             $this->rows = $one === null ? [] : [$one];
@@ -76,6 +99,7 @@ final class Uc002NoteFakePdo extends PDO
     public array $commands = [];
     public array $outbox = [];
     public bool $failOutbox = false;
+    public bool $failCancel = false;
     public bool $failCommit = false;
     public bool $tx = false;
     public int $updates = 0;
@@ -247,6 +271,54 @@ $tests = [
         $req['id_insc'] = 99;
         return uc002MustReject(fn() => $svc->apply($db, $req, 'editor.42'), 409)
             && $db->updates === 1;
+    },
+    'obsolete SAVE_SEND hold is cancelled after later SAVE edit' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $first = uc002NoteRequest($svc, $db, 'SAVE_SEND');
+        $svc->apply($db, $first, 'editor.42');
+        $second = uc002NoteRequest($svc, $db, 'SAVE', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+        $second['pagobs'] = 'Correcció de nota';
+        $reply = $svc->apply($db, $second, 'editor.42');
+        $replay = $svc->apply($db, $first, 'editor.42');
+        return $reply['persisted'] && $reply['notification_intent_saved'] === false
+            && $db->outbox[$first['command_id']]['STATUS'] === 'CANCELLED'
+            && $replay['notification_status'] === 'CANCELLED'
+            && $db->enrollment['pag_observacions'] === 'Correcció de nota'
+            && $replay['mail_sent'] === false;
+    },
+    'another SEND with unchanged notes persists CANCELLED instead of duplicate HOLD' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $first = uc002NoteRequest($svc, $db, 'SAVE_SEND');
+        $svc->apply($db, $first, 'editor.42');
+        $second = uc002NoteRequest($svc, $db, 'SAVE_SEND', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+        $reply = $svc->apply($db, $second, 'editor.42');
+        return $reply['notification_status'] === 'CANCELLED'
+            && $reply['notification_intent_saved'] === true
+            && $reply['notification_queued'] === false
+            && $db->outbox[$first['command_id']]['STATUS'] === 'HOLD_POLICY'
+            && $db->outbox[$second['command_id']]['STATUS'] === 'CANCELLED';
+    },
+    'historical duplicate holds block another SEND, not select arbitrary one' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $first = uc002NoteRequest($svc, $db, 'SAVE_SEND');
+        $svc->apply($db, $first, 'editor.42');
+        $second = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $db->outbox[$second] = $db->outbox[$first['command_id']];
+        $third = uc002NoteRequest($svc, $db, 'SAVE_SEND', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc');
+        return uc002MustReject(fn() => $svc->apply($db, $third, 'editor.42'), 409)
+            && count($db->outbox) === 2 && $db->rollbacks === 1;
+    },
+    'failed stale cancellation rolls back the edited note and new command' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $first = uc002NoteRequest($svc, $db, 'SAVE_SEND');
+        $svc->apply($db, $first, 'editor.42');
+        $second = uc002NoteRequest($svc, $db, 'SAVE', 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
+        $second['pagobs'] = 'Intent de correcció';
+        $db->failCancel = true;
+        return uc002MustReject(fn() => $svc->apply($db, $second, 'editor.42'), 0)
+            && $db->enrollment['pag_observacions'] === 'Nova observació'
+            && $db->outbox[$first['command_id']]['STATUS'] === 'HOLD_POLICY'
+            && count($db->commands) === 1 && $db->rollbacks === 1;
     },
     'unknown enrollment ID is rejected without mutation' => function (): bool {
         $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
