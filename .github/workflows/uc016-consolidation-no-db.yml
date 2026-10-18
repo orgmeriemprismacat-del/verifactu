@@ -10,6 +10,8 @@ on:
       - 'web/inc/GroupBillingHandoffPolicy.php'
       - 'web/inc/GroupBillingConfirmation.php'
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/src/Service/GroupInvoiceCommercialStager.php'
+      - 'sif/tests/run-uc016-group-commercial-stager-money-no-db.php'
       - 'sif/src/Repository/LegacyGroupSnapshotRepository.php'
       - 'sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php'
       - 'sif/tests/run-uc016-group-responsible-cardinality-no-db.php'
@@ -65,6 +67,8 @@ jobs:
           php -l web/tests/uc016_group_view_methods_no_db.php
           php -l sif/src/Service/RedsysGroupInvoiceService.php
           php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/src/Service/GroupInvoiceCommercialStager.php
+          php -l sif/tests/run-uc016-group-commercial-stager-money-no-db.php
           php -l sif/src/Repository/LegacyGroupSnapshotRepository.php
           php -l sif/tests/Unit/LegacyGroupSnapshotRepositoryTest.php
           php -l sif/tests/run-uc016-group-responsible-cardinality-no-db.php
@@ -103,6 +107,8 @@ jobs:
           node sif/tests/uc016_shared_consolidation_contract.test.cjs
       - name: GRUP legacy view rendering and name validation span (no DB)
         run: php web/tests/uc016_group_view_methods_no_db.php
+      - name: GRUP staging commercial exact EUR cents (no DB)
+        run: php sif/tests/run-uc016-group-commercial-stager-money-no-db.php
       - name: GRUP SIF responsible uniqueness before fiscal snapshot (no DB)
         run: php sif/tests/run-uc016-group-responsible-cardinality-no-db.php
       - name: GRUP immutable intent reuse and confirmed balance (no DB)

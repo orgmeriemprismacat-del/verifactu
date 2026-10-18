@@ -65,6 +65,7 @@ const builder = sourceFile('sif/scripts/build-pay-dev-overlay.cjs');
 const composer = sourceFile('sif/src/Service/NotificationMailComposer.php');
 const groupLedger = sourceFile('sif/src/Service/GroupReceiptMailPolicy.php');
 const groupIntent = sourceFile('sif/src/Service/RedsysGroupPaymentIntentService.php');
+const groupCommercialStager = sourceFile('sif/src/Service/GroupInvoiceCommercialStager.php');
 const groupSnapshotRepo = sourceFile('sif/src/Repository/LegacyGroupSnapshotRepository.php');
 const groupConfirmation = sourceFile('sif/src/Service/GroupBillingConfirmationPolicy.php');
 const groupReturn = sourceFile('web/inc/PayGroupReturnContext.php');
@@ -92,6 +93,11 @@ yes(groupBillingPage.includes('CourseBillingConfirmation::validationMessage($err
     && groupBillingPage.includes('FiscalRecipientIdentification::fieldsHtml($billing)')
     && groupBillingPage.includes('GroupBillingHandoffPolicy::declaredPayer($_POST,'),
   'GRUP preserves main recoverable billing errors and identity fields with WEB-to-PAY scope');
+yes(groupCommercialStager.includes('DecimalAmount::cents($left)')
+    && groupCommercialStager.includes('DecimalAmount::cents($value)')
+    && !groupCommercialStager.includes('number_format((float)')
+    && !groupCommercialStager.includes('if (!is_numeric($value))'),
+  'GRUP staging prevents precision loss on commercial gross/discount/net and fiscal replay');
 yes(groupSnapshotRepo.includes('ORDER BY ID LIMIT 2001')
     && groupSnapshotRepo.includes('count($rows) > 2000')
     && groupSnapshotRepo.includes('Group IDPAG has mixed active enrollment types'),
