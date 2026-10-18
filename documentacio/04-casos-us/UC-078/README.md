@@ -1,6 +1,6 @@
 # UC-078 · PDF fiscal amb QR, custòdia privada i recuperació
 
-> **ESTAT CANÒNIC 18/10/2026:** el **PDF amb QR i la custòdia del destinatari SÓN A MAIN per [#1170](https://github.com/orgmeriemprismacat-del/verifactu/pull/1170)**, merge `de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b`. La fotografia antiga «només branca #928» queda **SUPERADA PER #1170** quant al codi integrat, **NO** quant a proves/hosting. La lectura segura de bytes, metadades i descàrrega signada dels propietaris #876/#921/#923 està ara **PROMOGUDA EN LA CANDIDATA** `integration/uc087-uc078-document-download-secure-20261018` (pendent de merge). [Dossier 13 i 27 controls estàtics](13-integracio-segura-lectura-metadata-download-2026-10-18.md). **Proves completes/entorns NO EXECUTATS / AJORNATS.** Ni XML del destinatari ni PNG QR independent aprovats; IDOtro OFF i UC078/087 NO-GO d'operació/activació.
+> **ESTAT CANÒNIC 18/10/2026:** el **PDF amb QR i la custòdia del destinatari SÓN A MAIN per [#1170](https://github.com/orgmeriemprismacat-del/verifactu/pull/1170)**, merge `de7a8ff15cbea7c6d6f43dcd07510baee3ba7f2b`. La fotografia antiga «només branca #928» queda **SUPERADA PER #1170** quant al codi integrat, **NO** quant a proves/hosting. La lectura segura de bytes, metadades i descàrrega signada dels propietaris #876/#921/#923 està ara **PROMOGUDA EN LA CANDIDATA** `integration/uc087-uc078-document-download-secure-20261018` (pendent de merge). [Dossier 13, 27 controls estàtics i prova PHP pura executada 26/26](13-integracio-segura-lectura-metadata-download-2026-10-18.md). **Proves completes/entorns NO EXECUTATS / AJORNATS.** Ni XML del destinatari ni PNG QR independent aprovats; IDOtro OFF i UC078/087 NO-GO d'operació/activació.
 
 ## Contracte aprovat i arquitectura
 
@@ -20,7 +20,7 @@
 | `PrivateDocumentStore` i symlinks interns | **Candidat de promoció exacta #876**; encara NO main fins al merge |
 | `DocumentRepository` / `DocumentJobRepository` | **Candidat de promoció exacta #921**; encara NO main fins al merge |
 | `DocumentDownloadId` i ruta HMAC | **Candidat de promoció exacta #923**, manifest additiu sobre #1166, encara NO main |
-| Tests exactes, QR òptic PDF final i E2E | Runners preparats; **proves conjuntes/entorns ajornats** |
+| Tests de descàrrega segura i E2E | **26/26 PHP pur PASS** sobre blobs exactes amb autoload mínim; els runners de propietaris són presents però la suite completa/QR òptic i els entorns continuen **AJORNATS** |
 | Fiscalitat internacional, N receptors, tipus 07 | **PENDENT VALIDACIÓ FISCAL; IDOtro OFF** |
 
 **No reobrir `original/`, `codi-drive/` ni inventar un nou reader/writer.** La custòdia immutabilitza els bytes/hash; un error de document no emet una altra factura. **NO-GO d'operació/activació** fins que les dependències reals i les proves/postpujada es resolguin, sense FTP, SQL, DDL, secrets, flags ni desplegament.
