@@ -36,3 +36,10 @@ La prova nova és `sif/tests/run-uc020-discount-sqlstate-offline.php`: verifica 
 - **SUPERADA PARCIALMENT:** la descripció de l'evidència anterior segons la qual només `00000` acreditava una absència legítima de files. Es conserva l'històric i les proves anteriors.
 - **NO EXECUTAT/ajornat:** MySQL real, transaccions, dos processos, proves E2E del checkout, HTTP WEB/PAY, Redsys, PDF/QR, AEAT, DEV/PRE/PROD. GitHub Actions s'ha de verificar amb els passos del nou SHA; el resultat de CI d'un commit anterior no prova aquest codi.
 - **Dependències propietàries intactes:** #1060 (checkout/conciliació), #1156 (lectors WEB), #963 (preview 503), #1052 (PriceGuard), #973 (documental sensible). Cap decisió fiscal nova ni autorització de merge, DDL o flags.
+
+
+## Reexecució conjunta i resultat de GitHub Actions del nou HEAD
+
+**Commit amb el fix:** `b462e7c24ec22161f054025d50c77aa7469bda59`. Sobre els fitxers byte-idèntics de la branca, s'han executat una segona vegada les tres suites offline disponibles amb PHP 8.4.24: repositoris comercials **110/110 PASS**, persistència de `discount_validation` **24/24 PASS**, SQLSTATE **20/20 PASS**. **Total executat en aquest tall: 154/154 PASS**. Sintaxi de 8 fitxers PHP locals **8/8 PASS**. Ni aquesta reexecució ni els resultats històrics són una prova del checkout complet.
+
+[GitHub Actions run #39172122401](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39172122401) del mateix commit: `conclusion=failure`, job `ap-sif-pure` id `117807201849` amb **`steps=[]`**. Classificació estricta: **CI NO VERIFICABLE**, no hi ha cap pas PHP executat que acrediti PASS ni FAIL; no presentar el job com a prova funcional fallida. Els tests locals queden acreditats només pels seus hashes i les ordres reproduïbles. Continua NO-GO d'entorn, sense merge, DDL ni desplegament.

@@ -118,3 +118,8 @@ El canvi no substitueix el servei propietari de #1060 ni prova operacions de BD 
 ## Addenda SQLSTATE PDO a la validació AP (18/10/2026)
 
 **SUPERADA PARCIALMENT** la cobertura anterior que tractava `errorCode() === null` com a consulta correcta sense files i rebutjava `02000`. El repositori `DiscountValidationRepository.php` s'ha ajustat al mateix contracte `00000/02000` emprat pel lector comercial compartit; la resta d'estats i l'errorCode desconegut són **503**, mai nova operació assumida segura. Blobs corregits i proves: [evidència nativa SQLSTATE, 20/20 PASS](../../05-proves-i-evidencies/UC-020/2026-10-18-discount-sqlstate-20-pass.md). La regressió completa existent de 24 comprovacions continua PASS. No s'han tocat el checkout propietari #1060, WEB ni SIF factura; els E2E i MySQL romanen ajornats.
+
+
+## Tall postreproducció SQLSTATE — 18/10/2026
+
+La correcció final del lector `discount_validation` és `137fa459d1b941d248175d4ac183ea6815fef3b0` (PR #1162, commit `b462e7c24ec22161f054025d50c77aa7469bda59`). **SUPERADA PARCIALMENT** la versió intermèdia `eff5f15d...` quant a l'acceptació de `02000` com a absència legítima i el rebuig de SQLSTATE `null` com a indeterminat. La prova específica reprodueix quatre fallades originals (16/20 PASS), ara **20/20 PASS**; també es reexecuten els tests dels repositoris comercials (110/110) i de validació (24/24). Dossier d'evidències: [SQLSTATE i estat CI](../../05-proves-i-evidencies/UC-020/2026-10-18-discount-sqlstate-20-pass.md). Ni el codi ni la prova han estat desplegats ni fusionats; falta l'orquestració propietària #1060 i les verificacions d'entorn ajornades.
