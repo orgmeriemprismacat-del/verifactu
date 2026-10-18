@@ -209,5 +209,69 @@
     "deploy": false,
     "flags": false,
     "merge": false
+  },
+  "focused_correction": {
+    "identifier": "UC087-CANON-ID-TYPE-2026-10-18",
+    "description": "At the immutable freeze and final registration edge, reject noncanonical explicit id_type before a PDF mismatch can be persisted; no change in fiscal classification, IDOtro gate, F2 or recipient selection",
+    "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "before": {
+      "sif/src/Aeat/FiscalSnapshotFactory.php": "b64369875d11693a5a56f4b269a28a33b90bb892",
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "cd21fd33c7a719f6d72d6605bc800451f3eeca18"
+    },
+    "after": {
+      "sif/src/Aeat/FiscalSnapshotFactory.php": "ed7809a03ddb06269df90345c701a94fd9022380",
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "375d5624bca0f002fc27f68e08d769d7273284b5"
+    },
+    "static_checks": {
+      "executed": true,
+      "result": "9 PASS / 0 FAIL; source/sha inspections, not PHP execution",
+      "checks": [
+        "main lacks canonical guard before correction",
+        "branch contains canonical guard",
+        "guard before assertReadyToIssue",
+        "F2/R5 exception preserved",
+        "IDOtro flag unchanged",
+        "runner enumerates four noncanonical variants",
+        "runner adds freeze rejections",
+        "runner adds pre-PDO rejection cases",
+        "main original tests untouched and existing regression retained"
+      ]
+    },
+    "new_test_cases": {
+      "added": 8,
+      "variants": [
+        "nif",
+        " NIF",
+        "NIF ",
+        "nIf"
+      ],
+      "per_variant": [
+        "freeze must reject 422",
+        "registration must reject 422 before PDO"
+      ]
+    },
+    "native_execution": {
+      "php": "NO EXECUTAT · AJORNAT",
+      "unit": "NO EXECUTAT",
+      "mysql": "NO EXECUTAT",
+      "http": "NO EXECUTAT"
+    },
+    "scope_control": {
+      "no_pr_owner_overlap_confirmed": [
+        945,
+        856,
+        976,
+        928,
+        880,
+        1006,
+        1147
+      ],
+      "main_unchanged": true,
+      "merge": false,
+      "deploy": false,
+      "ftp": false,
+      "ddl": false,
+      "flags": false
+    }
   }
 }
