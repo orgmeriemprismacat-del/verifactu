@@ -77,5 +77,15 @@
     "DEV/PRE/PROD E2E"
   ],
   "runtime_multi_recipient_status": "NO_GO_UNIMPLEMENTED_N_F1_ONE_CHARGE",
-  "note": "Existing runtime SharedSingleRecipientWorkerBoundary rejects multi-recipient fiscal snapshots; pure UC088 guards are not an executable substitute."
+  "note": "Existing runtime SharedSingleRecipientWorkerBoundary rejects multi-recipient fiscal snapshots; pure UC088 guards are not an executable substitute.",
+  "php_lint_exact_repository_blob": {
+    "result": "PASS",
+    "php_version": "8.4.24",
+    "path": "web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+    "expected_git_blob": "15e032439b16389da7d2e976c63a226134a0ab77",
+    "actual_local_git_hash_object": "15e032439b16389da7d2e976c63a226134a0ab77",
+    "hash_exact": true,
+    "local_command": "php -l /mnt/data/uc015_local_verified/web/ajax/mostrar_pagina_pagament_grup_automatic.php",
+    "note": "Syntax only. Included files are not evaluated and no database connection, crypto or HTTP request occurred."
+  }
 }
