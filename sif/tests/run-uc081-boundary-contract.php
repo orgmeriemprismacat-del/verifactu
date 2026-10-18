@@ -18,6 +18,7 @@ $paths = [
     'service' => 'sif/src/Service/IncidentLifecycleService.php',
     'incident' => 'sif/src/Repository/IncidentRepository.php',
     'journal' => 'sif/src/Repository/IncidentActionRepository.php',
+    'recovery_tests' => 'sif/tests/Integration/IncidentLifecycleRecoveryTest.php',
     'internal' => 'sif/public/api/incidents/manage.php',
     'panel' => 'sif/public/sif/incidencies/actions.php',
     'intranet_read' => 'intranet/ajax/sif/sifIncidents.php',
@@ -67,6 +68,25 @@ $checks = [
         'function openDetailedWithJournal(', '$db->beginTransaction()',
         '$db->commit()', '$db->rollBack()', "if (!(\$result['reused'] ?? false))",
         "'action_type' => 'OPEN'",
+    ]),
+    'caller_open_savepoint_atomicity' => $has('incident', [
+        "'uc081_open_' . bin2hex(random_bytes(8))",
+        "ROLLBACK TO SAVEPOINT ' . \$savepoint",
+        "RELEASE SAVEPOINT ' . \$savepoint",
+    ]),
+    'caller_aeat_savepoint_isolation' => $has('incident', [
+        "'uc081_aeat_' . bin2hex(random_bytes(8))",
+        "ROLLBACK TO SAVEPOINT ' . \$savepoint",
+        "RELEASE SAVEPOINT ' . \$savepoint",
+    ]) && !str_contains($sources['incident'], "'SAVEPOINT uc081_aeat_close'"),
+    'caller_open_recovery_regressions_present' => $has('recovery_tests', [
+        'testOpenJournalFailureInsideCallerTransactionRollsBackOnlyNewIncident',
+        'testOpenJournalSuccessRespectsCallerTransactionRollback',
+        'testOpenJournalReplayWithinCallerTransactionIsStillIdempotent',
+    ]),
+    'caller_aeat_savepoint_collision_regression_present' => $has('recovery_tests', [
+        'testAeatReconciliationPreservesCallerNamedSavepoint',
+        'ROLLBACK TO SAVEPOINT uc081_aeat_close',
     ]),
     'append_only_journal' => $has('journal', ['function append(', 'INSERT INTO sif_incident_action'])
         && !preg_match('/\\b(?:UPDATE|DELETE\\s+FROM)\\s+sif_incident_action\\b/i', $sources['journal']),
