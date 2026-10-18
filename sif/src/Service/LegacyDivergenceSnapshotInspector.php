@@ -46,7 +46,7 @@ final class LegacyDivergenceSnapshotInspector
             $result['items'][] = ['source_type' => 'SIF_INVOICE', 'source_id' => null, 'uuid_factura' => $uuid,
                 'relation_type' => null, 'line_id' => null, 'diagnostic_code' => $code,
                 'comparison_codes' => [$code], 'checks_complete' => false, 'resolution_status' => 'NOT_VERIFIED'];
-            $counts[$code] = ($counts[$code] ?? 0) + 1;
+
         }
         foreach (($snapshot['web_relations'] ?? []) as $link) {
             $uuid = $this->uuid($link['uuid_factura'] ?? null);
@@ -56,7 +56,7 @@ final class LegacyDivergenceSnapshotInspector
                 'factura_relacionada' => $link['factura_relacionada'] ?? null,
                 'relation_type' => null, 'line_id' => null, 'diagnostic_code' => $code,
                 'comparison_codes' => [$code], 'checks_complete' => false, 'resolution_status' => 'NOT_VERIFIED'];
-            $counts[$code] = ($counts[$code] ?? 0) + 1;
+
         }
         foreach (($snapshot['requested_scope']['enrollment_ids'] ?? []) as $id) {
             $id = $this->id($id);
@@ -65,8 +65,10 @@ final class LegacyDivergenceSnapshotInspector
             $result['items'][] = ['source_type' => 'INSCRIPCIO', 'source_id' => $id, 'uuid_factura' => null,
                 'relation_type' => null, 'line_id' => null, 'diagnostic_code' => $code,
                 'comparison_codes' => [$code], 'checks_complete' => false, 'resolution_status' => 'NOT_VERIFIED'];
-            $counts[$code] = ($counts[$code] ?? 0) + 1;
+
         }
+        // Count each detailed diagnostic once, including orphan WEB rows and
+        // requested-scope absences. Identity-only counters remain untouched.
         foreach ($result['items'] as $item) $counts[$item['diagnostic_code']] = ($counts[$item['diagnostic_code']] ?? 0) + 1;
         ksort($counts); $result['summary'] = $counts;
         return $result;
