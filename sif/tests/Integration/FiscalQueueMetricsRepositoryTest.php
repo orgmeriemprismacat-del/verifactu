@@ -55,13 +55,13 @@ final class FiscalQueueMetricsRepositoryTest
         $db->prepare(
             "UPDATE fiscal_queue SET STATUS = 'PROCESSING',
                  LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND) WHERE ID = ?"
-        )->execute([901, $ids[0]]);
+        )->execute([3600, $ids[0]]);
         $db->prepare(
             "UPDATE fiscal_queue SET STATUS = 'PROCESSING',
                  LOCKED_AT = DATE_SUB(NOW(), INTERVAL ? SECOND) WHERE ID = ?"
-        )->execute([899, $ids[1]]);
+        )->execute([60, $ids[1]]);
 
-        $previousTimezone = date_default_timezone_get();
+        // Keep ample distance from the 900-second boundary to avoid CI clock\n        // jitter; this regression targets PHP-versus-MySQL timezone drift.\n        $previousTimezone = date_default_timezone_get();
         try {
             date_default_timezone_set('Pacific/Honolulu');
             $metrics = (new FiscalQueueMetricsRepository())->snapshot($db, 900);
