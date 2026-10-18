@@ -25,6 +25,7 @@ on:
       - 'sif/tests/Contract/group-receipt-outbox-wiring-no-db.php'
       - 'sif/tests/run-shared-payer-precharge-pure.php'
       - 'sif/tests/run-uc016-group-*.php'
+      - 'sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php'
       - 'web/tests/uc016_group_intent_curl_no_network.php'
       - '.github/workflows/uc016-grup-integracio-pura.yml'
   workflow_dispatch:
@@ -65,10 +66,13 @@ jobs:
           php -l sif/tests/run-group-receipt-outbox-pure.php
           php -l sif/tests/Contract/group-receipt-outbox-wiring-no-db.php
           php -l sif/tests/run-shared-payer-precharge-pure.php
+          php -l sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
           php -l sif/tests/run-uc016-group-payload-money-no-db.php
           php -l sif/tests/run-uc016-group-snapshot-money-no-db.php
           php -l sif/tests/run-uc016-group-callback-exact-money-no-db.php
           php -l web/tests/uc016_group_intent_curl_no_network.php
+      - name: GRUP confirmed ledger and bank-intent replay money (no DB)
+        run: php sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php
       - name: Pure UC016 fiscal amounts and snapshot
         run: |
           php sif/tests/run-uc016-group-payload-money-no-db.php
