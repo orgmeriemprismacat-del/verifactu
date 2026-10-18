@@ -22,3 +22,9 @@ La classe canònica `sif/src/Service/GroupInvoiceCommercialStager.php@e357026778
 - [Evidència JSON](../../05-proves-i-evidencies/UC-016/2026-10-19-stager-exact-money-no-db.json), amb SHA de les fonts i separació entre comprovacions aïllades i proves d'entorn.
 
 **Estat de la UC-016 global: PARCIAL / NO-GO.** La política de N factures legítimes, un CHARGE, ordenació d'inscripcions per ID i validació multireceptor no canvia amb aquest patch.
+
+## Actualització: identificadors comercials literals i prova ampliada
+
+El `GroupInvoiceCommercialStager::positiveInt()` també convertia identificadors a `int` després d'un `trim((string))`, sense comprovar que fossin la mateixa identitat. La correcció només accepta un enter PHP positiu o una representació ASCII decimal positiva sense zeros inicials, blancs ni overflow, i conserva intactes els valors d'ID ja legítims. Això protegeix `SOURCE_ID` d'inscripció, l'any i la materialització de cobertures abans d'un reús fiscal.
+
+**SUPERADA PARCIALMENT** la xifra anterior de 37 casos: el runner versionat s'amplia amb 4 identificadors vàlids i 14 denegats, per un total de **55 casos previstos**. S'han executat **55/55 PASS** en una reproducció aïllada dels mètodes amb PHP 8.4.24 normal i `php -n`, lint PASS. Continua sense executar-se el runner complet contra la classe real del repositori ni MySQL/Redsys/E2E. Font final `@da5a30513d842d2350706a592f1bfaa8a815f63b`, runner final `@5aec75398748451d9f7679c44cbfa07d71697cfd`.
