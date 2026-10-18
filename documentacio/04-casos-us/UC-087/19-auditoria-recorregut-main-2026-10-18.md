@@ -22,6 +22,14 @@ El receptor fiscal no s'infereix de l'alumne ni del pagador. Domicili amb valor 
 5. **Documents, cues, notificacions.** `VerifactuFiscalPdfRenderer.php@540bee6465e1182a5864c5152ca5361bd672eb5a` exigeix paritat de receptor AEAT i dades fiscals congelades, composa QR. `FiscalDocumentJobProcessor.php@9092da23fe326c2b617ee11e9736799e6a4df0f8` consumeix jobs, custòdia immutable/metadades i recuperació amb lease/reintents; lectura privada i descàrrega HMAC #1177. Cua AEAT, incidències i notificacions són consumidors posteriors: **no** converteixen un receptor incorrecte en legítim. No hi ha evidència d'enviament AEAT, transport SMTP o PDF físic d'aquest HEAD.
 6. **Errors i contingència.** `422` identificació/camps invàlids (editar i reconfirmar en sessió vàlida), `409` IDOtro OFF o divergència del receptor congelat (revisió humana, conciliació), `503` gate UC069 / dependència no operativa, `410` tombstone de callback llegat quan correspongui. Pagaments ja rebuts requereixen conciliació, sense nova factura ni devolució fictícia. Rectificació identificada amb receptor original a main per #1172; qualsevol substitució és explícita i no modifica original.
 
+## Rutes canòniques localitzades (font, no comprovació HTTP)
+
+**PAY browser:** `sif/config/pay-web-routes.php@4e671f343de20709d342178a87134da6e835fca5` és el contracte llegit per `sif/public/pay-web.php@6e902ab0ae3864f44e370366cd3707b4075a41fb` / `PayWebRouter`. Les rutes relatives de POST `confirmarFacturacioAuto`, `confirmarFacturacioGrup`, `confirmarFacturacioPack`, `confirmarFacturacioRegal` carreguen respectivament `web/pagina_confirmar_facturacio_{automatic,grup,pack,regal}.php`. Posteriorment `efectPagAuto`, `efectPagGrupsAuto`, `regal/efectuarPagamentSif` són entrades de preparació de pagament; el nom de ruta no acredita que el flag de cutover hi permeti arribar.
+
+**SIF API física:** `sif/public/api/redsys/{course-intent,group-intent,gift-intent,callback}.php` i endpoints d'estat corresponents; emissió `sif/public/api/factures/{issue,rectify}.php`; document privat `sif/public/api/documents/download.php`; altres API de registres/pagaments estan fora de l'abast d'aquesta frontera. La disponibilitat HTTP, HMAC real, permisos i migracions **NO s'han comprovat**. No confondre els noms PHP/paths al repo amb una URL públicament publicada.
+
+**Compatibilitat explícita:** `pay-web-routes.php` encara enumera callbacks històrics `realitzaPagamentAutomatic.php`, `realitzaPagamentGrupAutomatic.php`, `realitzaPagamentRegalAutomatic.php` (i TALLER). El de GRUP només verifica/custodia en revisió; CURS/REGAL contenen vies legacy condicionades per flags de tall/drenatge. La seva mera presència no acredita execució ni desactivació actual a l'host; verificar cutover abans de GO, sense restaurar aquestes escriptures al SIF.
+
 ## Inventari per fitxer i procedència (`original` / `codi-drive` / canònic)
 
 | Origen o fitxer canònic i blob | Classificació | Justificació / dependència |
