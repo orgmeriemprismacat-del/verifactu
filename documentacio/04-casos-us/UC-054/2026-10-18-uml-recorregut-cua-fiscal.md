@@ -227,3 +227,34 @@ sequenceDiagram
 **Dades visibles:** `queue.head` i `queue_head` només aporten `queue_id, status, attempts, next_retry_at, locked_at`; no s'hi inclou payload, identitat fiscal, XML, request hash ni rutes privades de custòdia. La pantalla `intranet/sif-registres-aeat.php` i el bridge continuen retornant 503; representar aquestes dades visualment és dependència UC-009 de #975/#995.
 
 **Llindar pendent:** `DEAD_LETTER` al capçal amb llindar 1 activa alerta encara que el primer recompte fos zero; si l'operació configura llindar superior a 1, el criteri de readiness davant un únic `DEAD_LETTER` continua pendent de decisió. No canviar-lo en silenci ni usar el preflight com a ordre d'activació o reenviament.
+
+
+## 8. Complement del diagnòstic operatiu — HOLD AEAT i DEAD_LETTER de capçal
+
+**Implementació candidata, només PR #924** (sense merge de codi a main). Veure [proposta operativa amb estats i exemples](2026-10-18-criteri-operatiu-capcal-i-flow-hold.md). El `FlowControlledTransport` ja inclòs a `main` escriu el sentinel de HOLD abans de SOAP i el `SerialWorker` es nega a enviar quan aquell sentinel persisteix.
+
+```mermaid
+flowchart TD
+    START["Preflight CLI o API autenticada"] --> METRICS["SELECT counts + due + stale + head"]
+    METRICS --> FLOW["SELECT aeat_worker_state.NEXT_SEND_AT"]
+    FLOW --> VALID{"Mètriques vàlides?"}
+    VALID -- No --> BLOCK["NO READY, error redaccionat"]
+    VALID -- Sí --> DL{"Capçal DEAD_LETTER?"}
+    DL -- Sí --> T{"Recompte DL arriba al llindar?"}
+    T -- Sí --> TH["DEAD_LETTER_THRESHOLD"]
+    T -- No --> HEAD["AEAT_DEAD_LETTER_HEAD_BLOCKED"]
+    DL -- No --> R{"REVIEW al capçal o recompte?"}
+    R -- Sí --> REVIEW["AEAT_REVIEW_REQUIRED"]
+    R -- No --> HOLD{"HOLD persistent AEAT?"}
+    HOLD -- Sí --> BH["AEAT_FLOW_CONTROL_HOLD"]
+    HOLD -- No --> OTHER["Comprovar alertes due/stale i altres prerequisits"]
+    TH --> BLOCK
+    HEAD --> BLOCK
+    REVIEW --> BLOCK
+    BH --> BLOCK
+    OTHER --> RESULT["Diagnòstic local, mai autorització d'enviament"]
+```
+
+El diagrama simplifica la **presentació** d'alertes: a codi, els bloquejos múltiples es poden retornar junts, inclòs `AEAT_FLOW_CONTROL_HOLD` quan també hi ha `REVIEW` o `DEAD_LETTER`. Tots els SELECT són de diagnòstic i poden observar instants diferents. Cap resposta d'aquest circuit crea un nou `aeat_submission_attempt`, modifica `fiscal_queue` o fa una consulta remota AEAT. La vista intranet roman 503 fins a qualificació al front #995 i el JS propietari de visualització és #975.
+
+**Regressions:** PHP exact-blob `13/13 PASS` a la política; runners totals de cua, PDO i source contract codificats però no reexecutats sobre el darrer HEAD; MySQL/HTTP/AEAT no verificats.
