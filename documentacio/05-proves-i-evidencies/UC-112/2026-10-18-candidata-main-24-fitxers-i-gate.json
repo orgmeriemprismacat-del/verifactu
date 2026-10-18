@@ -1,0 +1,49 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-18",
+  "kind": "reconciled_candidate_source_audit_not_runtime",
+  "baseline_main": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "owner_old_head": "f387f6e6c762837f5e7128b6513e3ca8e9b333d4",
+  "independent_audit_head": "5cf77b0a05ce028fbb7daa6ccf56ae2edda900bb",
+  "integrated_candidate_commit": "b38838b037d7659efc2e89dbd2c0549c640aa688",
+  "candidate_tree": "ed55e37b4eac94f1b40780d46c2c62dd4d528564",
+  "git_comparison": {
+    "base": "main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+    "files_changed": 24,
+    "production_files_modified": 2,
+    "owners_and_audit_diff_duplicated": false,
+    "UC063_UC116_preserved": true
+  },
+  "critical_blobs": {
+    "CourseIntentSnapshotValidator.php": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
+    "CoursePaymentCommercialStager.php": "38222f95354951cc766f6aae8e7e0d6de003ab4a",
+    "RedsysCoursePaymentIntentService.php": "f648618e9255a8a7a27aba44d4fe32b8328ff205",
+    "RedsysPaymentIntentService.php": "516fd963e7b4d9b43b50977a4219a53ed23cd01c",
+    "RedsysCoursePaymentStatusService.php": "9382c59182d32a516ba325e37f96e893ac961d36",
+    "run-uc112-pre-tpv-acceptance-source.cjs": "1ade6738cfde3dc6ae5d5fdc9e17011c358d0818"
+  },
+  "actual_checks": {
+    "GitHub_exact_blob_source_static": {
+      "PASS": 11,
+      "GAP": 0,
+      "NOT_EXECUTED": 0
+    },
+    "node_22_16_0": {
+      "node_check": "PASS",
+      "git_blob_matches_local": "PASS",
+      "synthetic_mainlike": "exit 1, 7 PASS + 4 GAP",
+      "synthetic_owner": "exit 0, 11 PASS + 0 GAP",
+      "synthetic_missing_checkout": "exit 2, 11 NOT_EXECUTED"
+    },
+    "php_8_4_24_available": true,
+    "PHP_full_checkout": "NOT_EXECUTED",
+    "mysql8_concurrency": "NOT_EXECUTED",
+    "redsys_bank_hmac": "NOT_EXECUTED",
+    "worker_charge_invoice_aeat_pdf_smtp": "NOT_EXECUTED",
+    "dev_pre_prod": "NOT_EXECUTED",
+    "fiscal_capacity_uc115": "PAUSADA"
+  },
+  "historical_claims": "No previous PHP pass results are counted as new execution for this reconciled commit.",
+  "side_effects": "No main merge, DB migration, FTP, flag or deployment in this audit commit.",
+  "decision": "DEC-UC112-RENEWAL-2026-10-16-01"
+}
