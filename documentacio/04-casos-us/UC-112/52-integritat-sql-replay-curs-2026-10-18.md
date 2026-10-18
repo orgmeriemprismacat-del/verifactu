@@ -7,7 +7,7 @@
 - Base revalidada abans del canvi: `main@2e896a69ed75921cf65d157b1264f8590341eec5`.
 - [PR #1096](https://github.com/orgmeriemprismacat-del/verifactu/pull/1096), única propietària del preparador CURS. El servei `sif/src/Service/CoursePaymentCommercialStager.php` passa del blob `38222f95354951cc766f6aae8e7e0d6de003ab4a` al **`b7d58ff9bd9b3bbcca5f0a5bef0b7b7cb3226adb`** (commit `b2e280d5a7a1dd439d5a896551af881e4b17b6e9`).
 - La regressió `sif/tests/run-uc112-course-staging-replay-fakepdo.php` passa de `2f5fda65454247a1657b3e359a79da63f3c3ef84` a **`581b06de8fa035747922e0fe2a8e49005450e32b`** (commits `b14a2007af74bd32ad952d244f234e06793d85c4` i `198f7d25de4b7b8e96baac7562c79cc37f48db22`).
-- La decisió [DEC-UC112-RENEWAL-2026-10-16-01](../../../../00-control/01-governanca/DEC-UC112-RENEWAL-2026-10-16-01.md) resta **ACORDADA** i intacta: no renovar una ordre perquè caduqui o no arribi un callback; només amb evidència bancària definitiva d'impagament. DEC-UC106 conserva la matrícula; UC-115 places continua **PAUSADA**. No és una nova decisió fiscal.
+- La decisió [DEC-UC112-RENEWAL-2026-10-16-01](../../../00-control/01-governanca/DEC-UC112-RENEWAL-2026-10-16-01.md) resta **ACORDADA** i intacta: no renovar una ordre perquè caduqui o no arribi un callback; només amb evidència bancària definitiva d'impagament. DEC-UC106 conserva la matrícula; UC-115 places continua **PAUSADA**. No és una nova decisió fiscal.
 
 ## Defecte i correcció funcional
 
