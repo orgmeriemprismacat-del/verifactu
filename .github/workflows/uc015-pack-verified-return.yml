@@ -26,6 +26,8 @@ on:
       - 'web/inc/PayPackReturnContext.php'
       - 'web/inc/PackPaymentGate.php'
       - 'web/inc/PackPaymentConfirmationPost.php'
+      - 'web/inc/PackIntentResponseGuard.php'
+      - 'web/tests/uc015_pack_intent_echo_no_db.php'
       - 'web/tests/uc015_pack_bounded_scope_no_db.php'
       - 'web/tests/uc015_pack_confirmation_post_no_db.php'
       - 'web/pagina_confirmar_facturacio_pack.php'
@@ -80,6 +82,8 @@ jobs:
           php -l web/inc/PayPackReturnContext.php
           php -l web/inc/PackPaymentGate.php
           php -l web/inc/PackPaymentConfirmationPost.php
+          php -l web/inc/PackIntentResponseGuard.php
+          php -l web/tests/uc015_pack_intent_echo_no_db.php
           php -l web/tests/uc015_pack_bounded_scope_no_db.php
           php -l web/tests/uc015_pack_confirmation_post_no_db.php
           php -l web/tests/uc015_pack_origin_before_intent_no_db.php
@@ -117,6 +121,7 @@ jobs:
         run: |
           php -n web/tests/uc015_pack_bounded_scope_no_db.php
           php web/tests/uc015_pack_confirmation_post_no_db.php
+          php web/tests/uc015_pack_intent_echo_no_db.php
       - name: PAY PACK server-authoritative scope and fractional guard (pure)
         run: php web/tests/uc015_pack_fraction_checkout_test.php
       - name: PAY PACK session and signed adapter (synthetic)
