@@ -25,6 +25,7 @@ on:
       - 'sif/tests/run-uc020-course-balance-pdo-offline.php'
       - 'sif/tests/run-uc020-payment-source-block-pdo-offline.php'
       - 'sif/tests/run-uc020-school-payer-guard-pdo-offline.php'
+      - 'sif/tests/run-uc020-pay-guards-composed-pdo-offline.php'
       - '.github/workflows/uc020-ap-sif-offline.yml'
   workflow_dispatch:
 permissions:
@@ -66,6 +67,7 @@ jobs:
           php -l sif/tests/run-uc020-course-balance-pdo-offline.php
           php -l sif/tests/run-uc020-payment-source-block-pdo-offline.php
           php -l sif/tests/run-uc020-school-payer-guard-pdo-offline.php
+          php -l sif/tests/run-uc020-pay-guards-composed-pdo-offline.php
           php -l sif/tests/Unit/PrismaStudentDiscountPolicyTest.php
       - name: Fail closed on simulated PDO prepare execute and fetch errors
         run: php sif/tests/run-uc020a-history-pdo-failclosed-offline.php
@@ -85,6 +87,8 @@ jobs:
         run: php sif/tests/run-uc020-payment-source-block-pdo-offline.php
       - name: Preserve immutable individual payer boundary after school takeover
         run: php sif/tests/run-uc020-school-payer-guard-pdo-offline.php
+      - name: Compose real school payer and source-block policies end to end without DB
+        run: php sif/tests/run-uc020-pay-guards-composed-pdo-offline.php
       - name: Preserve WEB SQL and SIF policy eligibility parity
         run: php -n sif/tests/run-uc020a-policy-sql-parity-offline.php
       - name: Execute canonical AP policy unit class without a database
