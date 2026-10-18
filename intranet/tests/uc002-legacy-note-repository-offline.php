@@ -52,13 +52,15 @@ final class Uc002NoteFakeStatement extends PDOStatement
                 && (int) $this->db->enrollment['ID'] === (int) $args[0]
                 ? [$this->db->enrollment] : [];
         } elseif (str_starts_with($sql, 'UPDATE inscripcions SET ')) {
+            if ($this->db->failUpdate) return false;
             preg_match_all('/\b(pag_observacions|forma_pagament) = \?/', $sql, $m);
             if (count($m[1]) + 1 !== count($args) || $this->db->enrollment === null
                 || (int) $args[count($args) - 1] !== (int) $this->db->enrollment['ID']) {
                 throw new RuntimeException('Unexpected note-only UPDATE');
             }
             foreach ($m[1] as $i => $column) {
-                $this->db->enrollment[$column] = $args[$i];
+                $this->db->enrollment[$column] = $this->db->alterNoteOnWrite
+                    && $column === 'pag_observacions' ? 'unexpected persisted value' : $args[$i];
             }
             ++$this->db->updates;
         } elseif (str_contains($sql, 'INSERT INTO uc002_payment_note_command')) {
@@ -100,6 +102,8 @@ final class Uc002NoteFakePdo extends PDO
     public array $outbox = [];
     public bool $failOutbox = false;
     public bool $failCancel = false;
+    public bool $failUpdate = false;
+    public bool $alterNoteOnWrite = false;
     public bool $failCommit = false;
     public bool $tx = false;
     public int $updates = 0;
@@ -319,6 +323,40 @@ $tests = [
             && $db->enrollment['pag_observacions'] === 'Nova observació'
             && $db->outbox[$first['command_id']]['STATUS'] === 'HOLD_POLICY'
             && count($db->commands) === 1 && $db->rollbacks === 1;
+    },
+    'replay with a different expected-note precondition is a conflict' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $first = uc002NoteRequest($svc, $db);
+        $svc->apply($db, $first, 'editor.42');
+        $first['expected_notes_sha256'] = hash('sha256', 'different source version');
+        return uc002MustReject(fn() => $svc->apply($db, $first, 'editor.42'), 409)
+            && $db->updates === 1 && $db->rollbacks === 1;
+    },
+    'silent WEB note normalization does not commit a false outbox snapshot' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $input = uc002NoteRequest($svc, $db, 'SAVE_SEND');
+        $db->alterNoteOnWrite = true;
+        return uc002MustReject(fn() => $svc->apply($db, $input, 'editor.42'), 409)
+            && $db->enrollment['pag_observacions'] === 'Anterior'
+            && $db->commands === [] && $db->outbox === []
+            && $db->rollbacks === 1 && $db->commits === 0;
+    },
+    'unconfirmed WEB UPDATE rolls back without command or HOLD' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $input = uc002NoteRequest($svc, $db, 'SAVE_SEND');
+        $db->failUpdate = true;
+        return uc002MustReject(fn() => $svc->apply($db, $input, 'editor.42'), 503)
+            && $db->enrollment['pag_observacions'] === 'Anterior'
+            && $db->commands === [] && $db->outbox === []
+            && $db->rollbacks === 1 && $db->commits === 0;
+    },
+    'corrupt recorded after-hash cannot replay an earlier successful command' => function (): bool {
+        $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
+        $input = uc002NoteRequest($svc, $db);
+        $svc->apply($db, $input, 'editor.42');
+        $db->commands[$input['command_id']]['AFTER_SHA256'] = 'corrupt';
+        return uc002MustReject(fn() => $svc->apply($db, $input, 'editor.42'), 409)
+            && $db->updates === 1 && $db->rollbacks === 1;
     },
     'unknown enrollment ID is rejected without mutation' => function (): bool {
         $db = new Uc002NoteFakePdo(); $svc = new Uc002LegacyPaymentNoteRepository();
