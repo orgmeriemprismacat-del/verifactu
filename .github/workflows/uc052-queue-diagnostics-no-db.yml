@@ -7,6 +7,14 @@ on:
       - 'sif/scripts/verify-redsys-callback-queue-health.php'
       - 'sif/scripts/inspect-redsys-callback-queue.php'
       - 'sif/scripts/preflight-redsys-callback-queue.php'
+      - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql'
+      - 'sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql'
+      - 'sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql'
+      - 'sif/database/migrations/2026_06_02_000001_create_sif_core.sql'
+      - 'sif/database/migrations/2026_06_19_000004_harden_redsys_notifications.sql'
+      - 'sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql'
       - 'sif/tests/run-uc052-*.php'
   workflow_dispatch:
 
@@ -41,6 +49,15 @@ jobs:
           php -l sif/tests/run-uc052-health-cli-no-db.php
           php -l sif/tests/run-uc052-inspect-cli-no-db.php
           php -l sif/tests/run-uc052-health-config-error-no-db.php
+          php -l sif/tests/run-uc052-release-manifest-contract.php
+          php -l sif/tests/run-uc052-release-manifest-no-db.php
+          php -l sif/tests/run-uc052-preflight-exact-tables-no-db.php
+      - name: Check UC-052 preflight exact-table identity (synthetic)
+        run: php sif/tests/run-uc052-preflight-exact-tables-no-db.php
+      - name: Check UC-052 PAY release files (read only)
+        run: |
+          php sif/tests/run-uc052-release-manifest-contract.php
+          php sif/tests/run-uc052-release-manifest-no-db.php
       - name: Run 48 cases with synthetic dependencies
         run: |
           set -eu
