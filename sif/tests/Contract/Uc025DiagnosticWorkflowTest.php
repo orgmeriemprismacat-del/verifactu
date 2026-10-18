@@ -145,6 +145,33 @@ final class Uc025DiagnosticWorkflowTest
         } finally { $this->clean($root); }
     }
 
+    public function testCustodyRejectsBroadenedPermissionsWithoutOverwriting(): void
+    {
+        $root = $this->temp();
+        $public = dirname(__DIR__, 3) . '/sif/public';
+        try {
+            $store = new \TpvStatementEvidenceStore($root, $public);
+            $bytes = $this->csv();
+            $hash = $store->put($bytes);
+            $target = $root . '/' . $hash . '.tpv';
+            chmod($target, 0644);
+            Assert::throws(\RuntimeException::class, fn () => $store->put($bytes), 503);
+            Assert::same($bytes, file_get_contents($target));
+            chmod($target, 0600);
+            Assert::same($hash, $store->put($bytes));
+
+            chmod($root, 0777);
+            Assert::throws(\RuntimeException::class,
+                fn () => new \TpvStatementEvidenceStore($root, $public), 503);
+            Assert::throws(\RuntimeException::class, fn () => $store->put($bytes), 503);
+            chmod($root, 0700);
+            Assert::same($hash, $store->put($bytes));
+        } finally {
+            @chmod($root, 0700);
+            $this->clean($root);
+        }
+    }
+
     public function testUploadToRealServicePersistsReplaysAndReevaluates(): void
     {
         $root = $this->temp();

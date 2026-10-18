@@ -17,10 +17,12 @@ final class TpvStatementEvidenceStore
             throw new RuntimeException('Custòdia TPV privada no configurada', 503);
         }
         $this->root = $resolved;
+        $this->assertPrivateRoot();
     }
 
     public function put(string $bytes): string
     {
+        $this->assertPrivateRoot();
         if ($bytes === '' || strlen($bytes) > TpvStatementParser::MAX_BYTES) {
             throw new InvalidArgumentException('Fitxer TPV fora de límits', 422);
         }
@@ -49,10 +51,25 @@ final class TpvStatementEvidenceStore
         return $hash;
     }
 
+    private function assertPrivateRoot(): void
+    {
+        clearstatcache(true, $this->root);
+        $mode = @fileperms($this->root);
+        // Existing custody files must never be placed in a directory another
+        // local user can replace. Group/world-writable roots fail closed.
+        if ($mode === false || ($mode & 0022) !== 0) {
+            throw new RuntimeException('Directori de custòdia TPV amb permisos insegurs', 503);
+        }
+    }
+
     private function verify(string $path, string $hash, int $size): void
     {
         clearstatcache(true, $path);
-        if (is_link($path) || !is_file($path) || filesize($path) !== $size
+        $mode = @fileperms($path);
+        // Created files are chmod 0600. Do not silently repair an existing
+        // artifact whose permissions were later broadened.
+        if (is_link($path) || !is_file($path) || $mode === false
+            || ($mode & 0077) !== 0 || filesize($path) !== $size
             || !hash_equals($hash, (string) hash_file('sha256', $path))) {
             throw new RuntimeException('La custòdia TPV no supera la verificació', 503);
         }
