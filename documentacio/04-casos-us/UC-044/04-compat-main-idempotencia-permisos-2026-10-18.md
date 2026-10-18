@@ -38,6 +38,10 @@ La taula SIF `fact_relation_maintenance_command` defineix `KEY_HASH` com a ident
 
 ## 4. Proves i límits
 
+**Evidència estàtica nova:** [10 comprovacions PASS sobre els blobs Git exactes de #930 i la branca de contrast](../../05-proves-i-evidencies/UC-044/2026-10-18-grant-main-compat-static.json). Comprova SQL d'upsert, GRANT documentat, revalidació del hash material, absència de solapaments de rutes i blobs iguals del store/runner. **No és un PASS PHP/MySQL**. El runner incorpora 41 casos, però l'execució nativa segueix pendent.
+
+
+
 | Comprovació | Estat |
 |---|---|
 | Comparació de trees i 29 paths, SHA de composició | **PASS, verificació estructural Git** |

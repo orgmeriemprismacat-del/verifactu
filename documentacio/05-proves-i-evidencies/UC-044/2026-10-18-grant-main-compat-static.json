@@ -1,0 +1,84 @@
+{
+  "evidence_id": "UC044_MAIN_COMPAT_COLUMN_GRANT_STATIC_2026-10-18",
+  "verification_method": "Static assertions over exact GitHub blob contents and recursive git trees; no PHP, DB, HTTP, browser or hosting execution",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 930,
+  "pr_head": "97e7bb1e794770f2b7873d6c9b9a37a305ab8cc3",
+  "main_baseline": "ae658a01e82964281ab362dd01c89dd441b589c4",
+  "snapshot_branch": "audit/uc044-main-compat-20261018-ae658a01e",
+  "store_blob": "4e1d22fbebeddd4117117b6b34c4103b202c9eea",
+  "runner_blob": "05ee6da6f6f5983ac0853217a3e85ec0f6fc851a",
+  "migration_blob": "ae77ba8453faba5ae76089ae0974c6dfd521d254",
+  "runner_case_count": 41,
+  "paths_checked": 30,
+  "checks": [
+    {
+      "id": "column_grant_does_not_cover_immutable_key",
+      "pass": true,
+      "note": "DDL preparation states per-column UPDATE; KEY_HASH excluded",
+      "result": "PASS"
+    },
+    {
+      "id": "upsert_uses_permitted_status_column",
+      "pass": true,
+      "note": "No-op remains restricted to mutable column",
+      "result": "PASS"
+    },
+    {
+      "id": "input_hash_still_compared_after_duplicate",
+      "pass": true,
+      "note": "Replay reads locked immutable intent and compares material hash",
+      "result": "PASS"
+    },
+    {
+      "id": "no_sql_schema_or_permissions_altered",
+      "pass": true,
+      "note": "Schema and GRANT guidance unchanged",
+      "result": "PASS"
+    },
+    {
+      "id": "dedicated_regression_exists",
+      "pass": true,
+      "note": "Test exercises idempotent retry and checks SQL contract",
+      "result": "PASS"
+    },
+    {
+      "id": "all_uc044_paths_absent_at_main_baseline",
+      "pass": true,
+      "note": "Main baseline contains no PR-owned paths",
+      "result": "PASS"
+    },
+    {
+      "id": "candidate_has_exact_pr_blob_contents",
+      "pass": true,
+      "note": "Snapshot contains paths; detailed equality checked for code/test below",
+      "result": "PASS"
+    },
+    {
+      "id": "store_blob_exact_in_candidate",
+      "pass": true,
+      "note": "Updated repository adapter in preview branch",
+      "result": "PASS"
+    },
+    {
+      "id": "test_blob_exact_in_candidate",
+      "pass": true,
+      "note": "Updated regression runner in preview branch",
+      "result": "PASS"
+    },
+    {
+      "id": "no_original_or_codi_drive_edits",
+      "pass": true,
+      "note": "Immutable sources untouched",
+      "result": "PASS"
+    }
+  ],
+  "summary": {
+    "pass": 10,
+    "fail": 0
+  },
+  "native_php_executed": false,
+  "mysql_executed": false,
+  "e2e_executed": false,
+  "deployments_or_flags_changed": false
+}
