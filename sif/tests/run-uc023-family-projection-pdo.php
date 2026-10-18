@@ -110,4 +110,5 @@ chk('refuse WEB A_PAGAR divergent from frozen SIF NET_AMOUNT',static function(){
 chk('refuse stale SIF commercial price',static function(){rejected(static function($s,$w){$s->operations[0]['NET_AMOUNT']='95.00';});});
 chk('refuse partial family without frozen commercial operation',static function(){rejected(static function($s,$w){$s->operations=[];});});
 chk('refuse mismatching CURS_PAYMENT commercial IDPAG',static function(){rejected(static function($s,$w){$s->operations[0]['SOURCE_TYPE']='CURS_PAYMENT';$s->operations[0]['SOURCE_ID']='ID_INSC:10|IDPAG:16|PAID_BEFORE:0';});});
+
 echo "UC023 projection PDO stubs: $pass PASS, $fail FAIL\n";exit($fail===0?0:1);
