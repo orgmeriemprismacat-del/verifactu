@@ -27,7 +27,7 @@
 **Propietària del canvi:** PR #1109, sense PR competidora ni merge.
 **Blobs publicats:**
 - `web/inc/Uc111JasomStageDispatchCoordinator.php` — `e85a4b3ab677c2885dedc1a55c41b359dda46225`.
-- `web/tests/uc111_jasom_stage_dispatcher_offline.php` — `04c3c5a1a664ff65489746ee027f18623e040e28`.
+- `web/tests/uc111_jasom_stage_dispatcher_offline.php` — `005964a40eacbe6f62a8860fe9d7533d6c0c0f62`.
 - `web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php` — `6c1dddebe6d698e827e5fcb3cf3084890c7f0416`.
 
 **Defecte revalidat:** el coordinador llegia la matrícula, el rebut/intent i l'autoritat de persona/preu abans de fer `stageCommitted()` a PAY, però després d'una resposta positiva podia confirmar `ACKNOWLEDGED` sense tornar a comprovar l'origen WEB. Una modificació de `inscripcions`, `recent_titulat`, `uc107_enrollment_receipt`, l'estat de claim o la prova d'identitat/preu durant el POST podia produir un ACK inconsistent amb la font ja canviada.
@@ -43,3 +43,36 @@
 **SUPERADA PARCIALMENT** per aquest increment la descripció anterior de només dues lectures d'autoritat i quatre lectures de font, així com la idea que un ACK podia seguir immediatament una resposta PAY vàlida sense un tercer contrast de WEB. Es conserva el text històric com a procedència.
 
 **Estat:** DOCUMENTAT i IMPLEMENTAT *en la PR #1109*, PROVAT només al perímetre natiu acotat indicat; VERIFICAT MySQL/WEB→PAY/E2E NO; DESPLEGAT NO; **UC-111 NO ACABADA**. No es fa merge, FTP, BD, SMTP ni activació de flags.
+
+### Proves natives del HEAD actual — actualització que SUPERA el «NO EXECUTAT» anterior
+
+**Codi executable i proves exactes de GitHub verificats amb `git hash-object`:**
+`Uc111JasomStageDispatchCoordinator.php` (`e85a4b3a...`),
+`Uc111JasomStageTrustedContext.php` (`1197bebb...`),
+`Uc111JasomStageTrustedContextSource.php` (`f8852b4c...`),
+`Uc111JasomStageOutbox.php` (`abd2dfc0...`),
+`Uc111JasomStageSourceInspector.php` (`7f72f5b0...`),
+`Uc111JasomStageOutboxDelivery.php` (`8a09d5aa...`),
+`uc111_jasom_stage_dispatcher_offline.php` (`005964a40...`) i
+`uc111_jasom_dispatch_integrated_fake_mysqli.php` (`6c1dddeb...`).
+Tots els **8 lints `php -n -l` PASS** (PHP CLI 8.4.24).
+
+- `php -n web/tests/uc111_jasom_stage_dispatcher_offline.php`:
+  **65 PASS / 0 FAIL**, amb tres noves regressions post-PAY.
+  S'ha reparat la fixture de canvi d'IDPAG: després de dos `array_shift()`,
+  la tercera observació pendent és índex `0`, no `2`.
+  El primer intent va reproduir el FAIL de fixture; la correcció està publicada,
+  els blobs coincideixen i la reexecució final és verda.
+- `php -n web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php`:
+  **32 PASS / 0 FAIL**, incloent els serveis reals d'inspector/CAS/ACK
+  i simulació de deriva de persona i estat de `recent_titulat`
+  després de resposta PAY.
+- Regressió local suplementària, coordinador remot byte-idèntic amb dobles
+  simplificats i verificació estricta dels errors/resultats: **24 PASS / 0 FAIL**;
+  no és part dels runners GitHub i no s'afegeix al seu recompte.
+
+**Continua NO EXECUTAT:** MySQL 8 real (dues connexions, aïllament i deadlocks),
+PHP amb xarxa WEB→PAY, HMAC/TLS d'entorn, permisos, captura de canvis durant
+HTTP real, SMTP, dades i factures reals, consum de worker autoritzat i E2E.
+Els tests offline acrediten **política i flux del codi**, no connexió a BD real
+ni desplegament. Cap flag, DDL, merge, SMTP, FTP o desplegament.
