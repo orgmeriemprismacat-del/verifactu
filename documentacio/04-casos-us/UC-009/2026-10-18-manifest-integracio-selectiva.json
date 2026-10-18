@@ -654,7 +654,7 @@
   ],
   "latest_candidate_notes": "Source PR owners are preserved, including #924. Composite 1147 is prepared, not merged. Source PR #924 notified about the mismatched nominal fixture.",
   "additional_integration_file_blobs": {
-    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "858cf26a15adc174d42cce8062471d74fc74a456",
+    "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "2798457114dcbabe9acc1aabfb372cc10c5d9bee",
     ".github/workflows/uc009-integration-offline.yml": "5af4919500b04ee635f9bac1e771fa619d6678df",
     "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "8de2c0cb32770a393d28a05936489221be68a759",
     "sif/config/pay-domain-deployment.json": "d6e6c55844d6f794e8126568e77a18984e52d45c",
@@ -676,5 +676,16 @@
     "pass": 27,
     "fail": 0,
     "scope": "17 queue/head/HOLD and 10 threshold tests on exact source class with isolated harness; not the complete owner runner nor an environment test."
+  },
+  "local_release_manifest_test": {
+    "node": "22.16.0",
+    "source_git_blob": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+    "syntax": "PASS",
+    "self_test": {
+      "pass": 5,
+      "fail": 0
+    },
+    "synthetic_check": "PASS",
+    "production_manifest_check": "NOT EXECUTED against full checkout; inspected by GitHub content listing."
   }
 }
