@@ -135,3 +135,30 @@ Els tres tests de deriva simulen una **anomalia sintètica deliberada** amb `Inc
 
 
 **Comprovació PHP local complementària del predicat nou (18/10):** PHP 8.4.24, `php -l` PASS i 7/7 execucions PASS sobre una **extracció aïllada** d'`assertEvidenceReplayInCurrentCycle` amb PDO fictici (mateix cicle, cicle superat, manca de journal i IDs invàlids). Aquesta comprovació exercita el predicat nou, però **no executa el fitxer complet del repositori**, el servei real, la classe d'integració, SQL MySQL ni CI. No substitueix les sis regressions preparades ni les seves verificacions pendents.
+
+
+## Addenda 18/10/2026 — atomicitat d'OPEN sota transacció externa i propietat dels savepoints
+
+**Nou increment al mateix front #920; no integrat a main.** El recorregut continua essent `errors_verifactu` + `sif_incident_action`, amb journal OPEN append-only i sense crear retroactivament accions d'obertura en expedients històrics. Les regles fiscals, els callers AEAT, Redsys/document, els flags, els canals `original/` i `codi-drive/`, el JS #864 i els projectors #819 no es modifiquen.
+
+### Defecte i canvi de codi
+
+`IncidentRepository::openDetailedWithJournal()` no controlava una fallada entre l'INSERT de capçalera i l'INSERT del journal si el caller **ja tenia transacció**. L'excepció es propagava, però si un worker la capturava i acabava fent COMMIT d'una altra feina, es podia conservar una capçalera sense OPEN. Aquest és un defecte d'atomicitat acotat a la transacció del caller, no una política de reparació automàtica ni una autorització per ignorar errors.
+
+Ara crea un `SAVEPOINT uc081_open_<identificador aleatori>` quan `PDO::inTransaction()` és true, abans de `openDetailed`. En acabar amb èxit el RELEASE preserva la transacció externa; en error fa ROLLBACK TO + RELEASE, elimina el nou incident sense OPEN i preserva les escriptures anteriors del caller. Quan el repositori és propietari de la transacció, conserva BEGIN/COMMIT/ROLLBACK. El nom és únic per no substituir checkpoints del caller.
+
+Igualment, `resolveAeatQueueReview()` substitueix el SAVEPOINT fix `uc081_aeat_close` per un de propi `uc081_aeat_<identificador aleatori>`: abans la funció podia substituir i alliberar el savepoint homònim creat per la transacció del caller. Manté els mateixos filtres per factura/cua/tipus/estat, l'actor SYSTEM, el journal RESOLVE, la decisió d'evidència terminal del servei caller i cap reenviaament. No canvia les condicions de tancament AEAT ni el transport.
+
+### Proves preparades en codi
+
+S'afegeixen **quatre mètodes d'integració** a `IncidentLifecycleRecoveryTest`, utilitzant el model offline `Uc081MemoryPdo` existent o `TestDatabase::fresh()` MySQL amb aïllament:
+1. Fallada sintètica de l'INSERT OPEN del journal dins la transacció del caller: desapareix la capçalera nova, es conserva la feina anterior i el caller pot acabar fent COMMIT. La prova MySQL utilitza un trigger temporal que afecta només el motiu `UC081_FAIL_OPEN`, creat abans de començar la transacció i retirat en finally.
+2. Alta OPEN amb journal correcta dins transacció externa: el repositori no fa COMMIT; ROLLBACK del caller desfà capçalera i acció.
+3. Replay amb la mateixa clau/payload en la mateixa transacció externa: només un OPEN, mateixa UUID, transacció del caller encara oberta.
+4. Un caller crea un savepoint literal `uc081_aeat_close`, executa resolució AEAT nested, i pot tornar al **seu** savepoint sense perdre'l. El journal RESOLVE i el tancament s'eliminen en aquest ROLLBACK del caller.
+
+Els escenaris estan preparats en la mateixa classe/runner existents, sense crear un segon framework o un segon escriptor d'incidències. La comprovació estructural feta després de publicar: **18/18 invariants PASS** en 4 blobs GitHub exactes (guard de SAVEPOINT, rollback, idempotència, SQL AEAT no relaxat, coexistència amb les correccions de replays anteriors i quatre nous tests).
+
+**PHP / MySQL del HEAD d'aquest increment: NO EXECUTATS.** Els mètodes són proves preparades però no PASS, i una validació de codi textual no acredita sintaxi, SQL MySQL, triggers, bloquejos o recuperació real. També continuen pendents CI executable, suite global, HTTP/HMAC/CSRF, navegador, SMTP, entorns i E2E, preservant les verificacions ajornades expressament.
+
+**Pendents específics:** comprovar el nou test amb `php sif/tests/run-uc081-recovery-no-db.php`, `php -l` sobre el HEAD publicat i la classe real en MySQL aïllat; revisar que el caller no converteixi un error d'obertura en èxit operatiu encara que la transacció pròpia es mantingui coherent. #733 continua oberta pels altres deltes; #864, #819 i #1023 conserven la seva propietat. UC-081 PARCIAL / NO-GO; sense merge, migració, flags, FTP o desplegament.
