@@ -3,12 +3,13 @@
 declare(strict_types=1);
 
 /**
- * Session-backed group confirmation. Read-only until Redsys intent is created
- * by the server-side signed PAY -> SIF client in a subsequent request.
+ * Session-backed GRUP fiscal confirmation. The signed PAY -> SIF intent is
+ * only created in the subsequent POST after this CSRF and nonce validation.
  */
 final class GroupBillingConfirmation
 {
     private const SESSION_KEY = 'uc014_group_billing_confirmation_v1';
+    private const MAX_SCOPES = 8;
 
     public static function begin(array $scope, string $token, array $payer): string
     {
@@ -16,12 +17,21 @@ final class GroupBillingConfirmation
         $validatedPayer = self::normalizePayer($payer);
         self::openSession();
         $csrf = bin2hex(random_bytes(32));
-        $_SESSION[self::SESSION_KEY] = [
+        // Two distinct GRUP IDPAGs must not cancel each other's browser tabs.
+        // Reopening the SAME IDPAG revokes its previous CSRF and fiscal nonce.
+        $entries = self::liveEntries();
+        $slot = self::scopeSlot($scope);
+        unset($entries[$slot]);
+        $entries[$slot] = [
             'key' => self::identity($scope, $token),
             'csrf' => $csrf,
             'expires_at' => GroupCheckoutToken::verify($token)['expires_at'],
             'payer' => $validatedPayer,
         ];
+        if (count($entries) > self::MAX_SCOPES) {
+            array_shift($entries);
+        }
+        $_SESSION[self::SESSION_KEY] = ['entries' => $entries];
         session_write_close();
         return $csrf;
     }
@@ -32,29 +42,47 @@ final class GroupBillingConfirmation
         string $csrf,
         array $billing,
         ?array $declaredPayer = null
-    ): array
-    {
+    ): array {
         self::assertToken($scope, $token);
-        $fiscal = CourseBillingConfirmation::normalize($billing);
-        // A payer distinct from the fiscal recipient is declared explicitly
-        // on the CSRF-protected confirmation screen, not inferred from NIF.
-        $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
         self::openSession();
-        $session = $_SESSION[self::SESSION_KEY] ?? null;
+        $session = self::currentEntry($scope);
         if (!self::entryMatches($session, $scope, $token)
             || !is_string($session['csrf'] ?? null)
             || !hash_equals($session['csrf'], $csrf)) {
             session_write_close();
             throw new RuntimeException('GROUP_BILLING_CONFIRMATION_STALE');
         }
+        // Validate consent and session BEFORE inspecting editable fiscal data.
+        // Keep the PAY session lock until the authorized confirmation is saved.
+        try {
+            $fiscal = CourseBillingConfirmation::normalize($billing);
+            $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
+        } catch (Throwable $error) {
+            session_write_close();
+            throw $error;
+        }
         $nonce = bin2hex(random_bytes(32));
-        $_SESSION[self::SESSION_KEY]['confirmed'] = [
+        $confirmed = [
             'billing' => $fiscal,
             'payer' => $checkedPayer ?? $session['payer'],
             'group_scope' => $scope['group_scope'],
             'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
             'nonce_hash' => hash('sha256', $nonce),
         ];
+        if (self::isLegacyEntry()) {
+            // Existing V1 single-slot sessions are readable until their token
+            // expires, but a new begin() converts them to bounded multi-scope.
+            $_SESSION[self::SESSION_KEY]['confirmed'] = $confirmed;
+        } else {
+            $entries = self::liveEntries();
+            $slot = self::scopeSlot($scope);
+            if (!isset($entries[$slot]) || !self::entryMatches($entries[$slot], $scope, $token)) {
+                session_write_close();
+                throw new RuntimeException('GROUP_BILLING_CONFIRMATION_STALE');
+            }
+            $entries[$slot]['confirmed'] = $confirmed;
+            $_SESSION[self::SESSION_KEY] = ['entries' => $entries];
+        }
         session_write_close();
         return [
             'nonce' => $nonce, 'billing' => $fiscal,
@@ -69,7 +97,7 @@ final class GroupBillingConfirmation
         }
         self::assertToken($scope, $token);
         self::openSession();
-        $session = $_SESSION[self::SESSION_KEY] ?? null;
+        $session = self::currentEntry($scope);
         $confirmed = is_array($session) ? ($session['confirmed'] ?? null) : null;
         $valid = self::entryMatches($session, $scope, $token)
             && is_array($confirmed)
@@ -86,10 +114,57 @@ final class GroupBillingConfirmation
         ];
     }
 
+    /** One active confirmation per GRUP IDPAG, with independent other groups. */
+    private static function scopeSlot(array $scope): string
+    {
+        return 'idpag:' . (string) $scope['group_scope']['idpag'];
+    }
+
+    /** @return array<string,array<string,mixed>> */
+    private static function liveEntries(): array
+    {
+        $stored = $_SESSION[self::SESSION_KEY] ?? null;
+        $entries = is_array($stored) ? ($stored['entries'] ?? null) : null;
+        if (!is_array($entries)) return [];
+        $live = [];
+        foreach ($entries as $slot => $entry) {
+            if (!is_string($slot) || !preg_match('/^idpag:[1-9][0-9]*$/D', $slot)
+                || !is_array($entry) || !is_string($entry['key'] ?? null)
+                || preg_match('/^[a-f0-9]{64}$/D', $entry['key']) !== 1
+                || (int) ($entry['expires_at'] ?? 0) <= time()) {
+                continue;
+            }
+            $live[$slot] = $entry;
+        }
+        return $live;
+    }
+
+    private static function isLegacyEntry(): bool
+    {
+        $stored = $_SESSION[self::SESSION_KEY] ?? null;
+        return is_array($stored) && isset($stored['key']) && !isset($stored['entries']);
+    }
+
+    private static function currentEntry(array $scope): ?array
+    {
+        $stored = $_SESSION[self::SESSION_KEY] ?? null;
+        if (!is_array($stored)) return null;
+        if (self::isLegacyEntry()) return $stored;
+        $entry = is_array($stored['entries'] ?? null)
+            ? ($stored['entries'][self::scopeSlot($scope)] ?? null)
+            : null;
+        return is_array($entry) ? $entry : null;
+    }
+
     private static function normalizePayer(array $payer): array
     {
-        $name = trim((string) ($payer['name'] ?? ''));
-        $document = strtoupper(trim((string) ($payer['document'] ?? '')));
+        // Browser form arrays must never be coerced to text on a PAY page.
+        if (!is_string($payer['name'] ?? null)
+            || !is_string($payer['document'] ?? null)) {
+            throw new RuntimeException('GROUP_DECLARED_PAYER_INVALID');
+        }
+        $name = trim($payer['name']);
+        $document = strtoupper(trim($payer['document']));
         if (strlen($name) < 2 || strlen($name) > 150
             || preg_match('/[\x00-\x1f\x7f<>]/', $name)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {

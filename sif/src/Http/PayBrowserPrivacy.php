@@ -46,20 +46,55 @@ final class PayBrowserPrivacy
     /** Returns true only after emitting a terminal response/redirect. */
     public static function exchange(array $route, string $uri, string $method): bool
     {
-        // Only a non-authorizing public selector survives on canonical CURS returns.
+        // UC-015: preserve only the opaque PACK read selector through the
+        // bank's cross-site return. The generic 'resposta*' fallback below
+        // otherwise strips ?view= and makes status recovery impossible.
+        // Always POST/Redirect/GET to discard Redsys form fields.
+        if (($route['file'] ?? null) === 'respostaPagamentPack.php'
+            && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+            $clean = '/respostaPagamentPack.php';
+            $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
+            $views = [];
+            foreach (explode('&', $query) as $part) {
+                if (str_starts_with($part, 'view=')) {
+                    $views[] = substr($part, 5);
+                }
+            }
+            $allowed = count($views) === 1
+                && preg_match('/^[a-f0-9]{32}$/D', $views[0]) === 1
+                ? 'view=' . $views[0] : '';
+            if ($method === 'POST' || $query !== $allowed) {
+                header('Location: ' . $clean . ($allowed === '' ? '' : '?' . $allowed), true, 303);
+                return true;
+            }
+            return false;
+        }
+        // The two generic return pages are shared by CURS and GRUP.
+        // Preserve one *non-authorizing* read selector of exactly one channel.
+        // Both selectors together or any bank query fields are stripped.
+        // UC-016 owns the GRUP reader; only the common privacy boundary lives
+        // here, avoiding a second competing implementation of that reader.
         if (in_array($route['file'] ?? '', ['respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php'], true)
             && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
             $clean = '/' . $route['file'];
             $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
-            $selectors = [];
+            $course = [];
+            $group = [];
             foreach (explode('&', $query) as $part) {
-                if (str_starts_with($part, 'view=')) $selectors[] = substr($part, 5);
+                if (str_starts_with($part, 'view=')) $course[] = substr($part, 5);
+                if (str_starts_with($part, 'groupview=')) $group[] = substr($part, 10);
             }
-            $allowed = count($selectors) === 1 && preg_match('/^[a-f0-9]{32}$/D', $selectors[0]) === 1
-                ? 'view=' . $selectors[0] : '';
-            if (($method === 'POST' && $allowed !== '') || $query !== $allowed) {
+            $allowed = '';
+            if (count($course) === 1 && $group === []
+                && preg_match('/^[a-f0-9]{32}$/D', $course[0]) === 1) {
+                $allowed = 'view=' . $course[0];
+            } elseif (count($group) === 1 && $course === []
+                && preg_match('/^[a-f0-9]{32}$/D', $group[0]) === 1) {
+                $allowed = 'groupview=' . $group[0];
+            }
+            if ($method === 'POST' || $query !== $allowed) {
                 header('Location: ' . $clean . ($allowed === '' ? '' : '?' . $allowed), true, 303);
-                return true; // Ignore all bank POST fields; refresh becomes a GET.
+                return true; // Never render Redsys POST parameters.
             }
             return false;
         }

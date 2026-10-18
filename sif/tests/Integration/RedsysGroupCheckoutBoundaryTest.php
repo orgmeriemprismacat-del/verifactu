@@ -27,18 +27,37 @@ final class RedsysGroupCheckoutBoundaryTest
             'SifRedsysGroupIntentClient.php',
             'new SifRedsysGroupIntentClient()',
             "\$groupOrder = trim((string) (\$validatedGroupIntent['ds_order'] ?? ''))",
-            "\$order = (string) \$groupOrder",
+            "\$order = \$hasPackIntent ? (string) \$packOrder : (string) \$groupOrder;",
             "\$url = \$groupCallbackUrl",
             "\$importAPagar = (string) \$validatedGroupIntent['total_amount']",
             "\$importPagare = (string) \$validatedGroupIntent['amount']",
             "\$importPagat = (string) \$validatedGroupIntent['paid_before']",
             'RedsysExactMoney::cents($importPagare)',
             'GROUP_INTENT_CONTRACT_MISMATCH',
+            'GroupBillingScopeReader::canonicalIdpag(',
+            'GroupBillingScopeReader::activePaymentType(',
+            'GroupBillingScopeReader::groupFormFields(',
+            'GroupBillingScopeReader::assertPreparedIntent(',
+            'GroupBillingScopeReader::groupIntentEchoMatches(',
+            'PrismaPayUrls::assertSignedRedsysCallbackUrl(',
         ] as $required) {
             Assert::stringContainsString($required, $source);
         }
         Assert::same(false, str_contains($source, "\$importPagare = (float) \$validatedGroupIntent['amount']"));
         Assert::same(false, str_contains($source, "\$importPagat = (float) \$validatedGroupIntent['paid_before']"));
+        // This route is now SIF-only: a POST preflight failure can never
+        // manufacture a time-based V1 bank order or leak buyer data in callback.
+        Assert::same(false, str_contains($source, '$id = time();'));
+        Assert::same(false, str_contains($source, 'realitzaPagamentGrupAutomatic.php?idPag='));
+        Assert::same(false, str_contains($source, '11250743'));
+        Assert::same(false, str_contains($source, 'SELECT c.NOM_CURS, c.CURS, i.TIPUS_INSC'));
+        Assert::same(false, str_contains($source, 'new ConnexioBBDDSTMT();') 
+            && substr_count($source, 'new ConnexioBBDDSTMT();') > 1);
+        Assert::same(false, str_contains($source, 'include("./Mail.php");'));
+        Assert::stringContainsString(
+            'name="rebut" value="<?php echo htmlspecialchars((string) $order',
+            $source
+        );
     }
 
     public function testGroupCheckoutEscapesCanonicalBillingOutput(): void

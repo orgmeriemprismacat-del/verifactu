@@ -1,0 +1,99 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "owner_pr": 1017,
+  "baseline_main_sha": "907d07c1ca3dad0d71f5679bde8fe27ccdd70424",
+  "integrated_from_other_fronts": {
+    "pr_1002": "MERGED",
+    "pr_1041": "MERGED",
+    "core_group_mail_in_main": true,
+    "group_mail_policy_in_main": false
+  },
+  "scope": "Narrow read-only persisted payment_allocation check inside the already canonical GROUP_RECEIPT_CONFIRMED composer. No second worker, mail template, legacy fiscal writer or new payment.",
+  "published_exact_blobs": {
+    "sif/src/Service/GroupReceiptMailPolicy.php": "4aee196c70728b3952a45e67ae83afeccdebe0b2",
+    "sif/tests/run-uc016-group-ledger-guard-no-db.php": "f0c172b597969dcffe495f4ea77f663cd25368c1",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Service/NotificationMailComposer.php": "f70b60915bf86fadad55d50eb6c55b0c5ff739db"
+  },
+  "tests_executed": {
+    "php_version": "8.4.24",
+    "environment": "local isolated fake-PDO PHP, no database connection, network or SMTP",
+    "command": "php sif/tests/run-uc016-group-ledger-guard-no-db.php",
+    "stdout": "UC-016 persisted GRUP ledger guard: PASS 32 / FAIL 0\n",
+    "passed": 32,
+    "failed": 0,
+    "exit_code": 0,
+    "cases": {
+      "allowed": 7,
+      "blocked": 25
+    },
+    "git_blob_identities_verified": [
+      "sif/src/Service/GroupReceiptMailPolicy.php",
+      "sif/tests/run-uc016-group-ledger-guard-no-db.php",
+      "sif/src/Domain/DecimalAmount.php"
+    ],
+    "php_lint": [
+      "GroupReceiptMailPolicy.php: PASS",
+      "DecimalAmount.php: PASS",
+      "run-uc016-group-ledger-guard-no-db.php: PASS"
+    ],
+    "test_runner_git_blob": "f0c172b597969dcffe495f4ea77f663cd25368c1",
+    "runner_file_sha256": "5fc0a432e18946498dbca18508dc0a153e8c2293d499408f552f50272bb2edbe",
+    "scenarios": "2 invoices, reordered physical rows, multiple allocations per invoice, 101 rows, one-cent receipt and errors (wrong allocation kind, UUID, missing/extra rows, subcents, floats, zero/negative, altered totals, SQL execute failure)"
+  },
+  "tests_not_executed": [
+    "full repository composer/worker fake-PDO runner since latest composer reconciliation",
+    "CI steps",
+    "real MySQL and two connections",
+    "real SMTP provider",
+    "Redsys sandbox",
+    "AEAT",
+    "PDF/QR",
+    "browser and end-to-end DEV/PRE/PROD"
+  ],
+  "release_gate": {
+    "pending_file": "src/Service/GroupReceiptMailPolicy.php",
+    "manifest": "sif/config/pay-domain-deployment.json",
+    "manifest_owner_pr": 976,
+    "latest_main_manifest_sha": "653a27df0fbd288f1c12b27bfcdd058890ea3c53",
+    "status": "NOT_DECLARED_IN_MAIN_MANIFEST; no activation"
+  },
+  "actions_executed": [
+    "commits to existing DRAFT PR #1017 only",
+    "local PHP syntax and fake-PDO tests"
+  ],
+  "actions_not_executed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "database migration",
+    "flag activation",
+    "real email sending"
+  ],
+  "result": "PASS_PURE_UNIT_TESTS; DRAFT_NOT_MERGED_OR_DEPLOYED; E2E_NO_GO",
+  "static_privacy_review": {
+    "baseline_main_composer_blob": "c8ad90a5baa7cc733ff46ea0107070e6fe56f980",
+    "candidate_composer_blob": "f70b60915bf86fadad55d50eb6c55b0c5ff739db",
+    "problem": "Canonical group branch lacked explicit prohibition of non-null UUID_FACTURA, while generic invoice attachment handling later appends that UUID.",
+    "fix": "For GROUP_RECEIPT_CONFIRMED, reject non-null UUID_FACTURA before recipient and generic PDF attachment logic.",
+    "checks": [
+      "Group scope explicitly checks UUID_FACTURA empty: PASS STATIC",
+      "Generic later invoiceIds append still present: PASS STATIC",
+      "Full PHP composer negative regression: NOT EXECUTED in this turn"
+    ],
+    "actual_data_leak_proven": false
+  },
+  "post_validation": {
+    "latest_main_sha": "8f3fcab39b89dcd67d9331b82b5fee90eb886b8e",
+    "group_main_composer_blob": "c8ad90a5baa7cc733ff46ea0107070e6fe56f980",
+    "group_main_worker_blob": "a8010159691ac8535b056471772ad7f711c0dd4f",
+    "group_producer_main_blob": "56b71c993914d16af7b48ed0678032002477866c",
+    "pr_1032": "MERGED independently",
+    "candidate_composer_blob": "f70b60915bf86fadad55d50eb6c55b0c5ff739db",
+    "policy_ledger_blob": "4aee196c70728b3952a45e67ae83afeccdebe0b2",
+    "manifest_current_sha": "653a27df0fbd288f1c12b27bfcdd058890ea3c53",
+    "new_policy_in_main_manifest": false,
+    "note": "Main runtime composer/worker/producer blobs unchanged after #1032. Branch work only; no merge/deployment. Full composer unit test not executed in this turn."
+  }
+}

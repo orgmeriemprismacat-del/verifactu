@@ -963,7 +963,12 @@
     "src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
     "src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
     "src/Service/InvoiceBeforePaymentProvinceInput.php",
-    "src/Service/InvoiceBeforePaymentRecipientInput.php"
+    "src/Service/InvoiceBeforePaymentRecipientInput.php",
+    "public/api/redsys/pack-status.php",
+    "src/Service/PackReturnFiscalProjectionPolicy.php",
+    "src/Service/PackReturnReceiptStatusPolicy.php",
+    "src/Service/RedsysPackPaymentStatusService.php",
+    "src/Service/GroupReceiptMailPolicy.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1764,7 +1769,8 @@
     "vendor/phpmailer/src/OAuthTokenProvider.php",
     "vendor/phpmailer/src/PHPMailer.php",
     "vendor/phpmailer/src/SMTP.php",
-    "uc116-acceptar-oferta.php"
+    "uc116-acceptar-oferta.php",
+    "inc/GroupBillingHandoffPolicy.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
