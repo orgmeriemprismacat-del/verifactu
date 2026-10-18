@@ -458,7 +458,9 @@
             if (currentIncidentId) detailConfirmed = await loadDetail(currentIncidentId);
             // After an ambiguous mutation, re-reading a different incident
             // (or no detail) cannot clear the review gate.
-            if (!mutationInFlight && pendingOperation) {
+            if (pendingStorageError) {
+                showAlert('No es pot accedir a l’estat de recuperació; les mutacions continuen bloquejades.');
+            } else if (!mutationInFlight && pendingOperation) {
                 const pendingIncidentId = pendingOperation.incident_id;
                 if (await reconcilePendingOperation()) {
                     showAlert('Operació pendent confirmada a l’historial de la incidència #'
@@ -548,8 +550,10 @@
 
     document.getElementById('logout').addEventListener('click', async () => {
         if (mutationInFlight || mutationNeedsReview || pendingOperation) {
-            showAlert('Hi ha una operació pendent de confirmar. Reviseu-la abans de sortir del panell.');
-            return;
+            // Logout must remain possible even if recovery is blocked. Warn
+            // that the pending operation is NOT cancelled by signing out.
+            const warning = 'Hi ha una operació sense confirmar. Sortir no la cancel·la i una sessió nova pot no recuperar-ne la referència. Voleu sortir igualment?';
+            if (typeof window.confirm === 'function' && !window.confirm(warning)) return;
         }
         try { await call({action: 'logout'}); } catch (_) {}
         window.location.href = intranetUrl('/sif-verifactu.php');
