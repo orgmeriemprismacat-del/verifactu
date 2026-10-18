@@ -1,5 +1,9 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+> **Classificació documental en quatre àmbits (17/10/2026):** [producte, compliment fiscal, desenvolupament i control](00-governanca-documental/README.md). Índex preparatori; cap promoció d'UML pendents, signatura, desplegament o revisió final abans de la validació funcional inicial WEB → PAY/SIF → compra.
+
+
+
 **UC-014 — documentació funcional i UML revisats (17/10/2026):** [fitxa funcional canònica](04-casos-us/UC-014/01-fitxa-funcional-vigent-2026-10-17.md), [UML de casos/classes/seqüències/activitats/estats](04-casos-us/UC-014/18-uml-vigent-2026-10-17.md), [activitats UML per pantalla](04-casos-us/UC-014/20-activitats-per-pagina-2026-10-17.md), [matriu de proves i pendents](04-casos-us/UC-014/19-matriu-documental-i-proves-2026-10-17.md). Estat de desenvolupament ordinari reconsultat a main; sense proves d'entorn, migracions aplicades ni GO acreditats. Les fitxes anteriors de 02/10 i 09/10 són històriques.
 
 **UC-116 · Justificants sensibles de descompte (revisió 17/10/2026):** [fitxa funcional postmerge](06-fitxes-funcionals/uc-116.md) · [UML vigent](07-uml-integrat/uc-116-custodiar-evidencies-descompte.md) · [activitats per pantalla](07-uml-integrat/uc-116-activitats-pagines-justificants-actual-final.md) · [dossier, decisions i evidències](04-casos-us/UC-116/README.md). Històric preservat a `documentacio-pendent-validacio/`; nucli de codi a main, consulta general Intranet parcial, proves i activació pendents.
