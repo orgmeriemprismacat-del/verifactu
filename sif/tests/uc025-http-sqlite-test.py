@@ -142,7 +142,7 @@ def main():
                 if AUDIT:
                     path = "/api/payments/reconcile.php"
                     payload = {"action": "reconcile_tpv_file", "input_hash": "a" * 64, "idempotency_key": "fixture-tpv",
-                        "correlation_id": "fixture-corr", "rows": [{"ds_order": "0001AB", "movement_type": "CHARGE", "amount": "23.40"}]}
+                        "correlation_id": "fixture-corr", "rows": [{"ds_order": "0001AB", "movement_type": "CHARGE", "amount": "23.40", "movement_date": "2026-10-16"}]}
                     code, first = request(payload, path=path)
                     check(code == 200 and first["status"] == "COMPLETED", "UC086 endpoint composes with UC025 service")
                     code, second = request(payload, path=path)

@@ -69,7 +69,8 @@ final class TpvReconciliationContractTest
 
     public function testSourceLineCannotBeSilentlyTruncated(): void
     {
-        $row = ['ds_order' => 'TEST025', 'movement_type' => 'CHARGE', 'amount' => '1.00'];
+        $row = ['ds_order' => 'TEST025', 'movement_type' => 'CHARGE', 'amount' => '1.00',
+            'movement_date' => '2026-10-16'];
         foreach ([1.5, '1.5', true, [], '1e2', '1foo', 0, -1] as $bad) {
             Assert::throws(SifException::class,
                 fn () => $this->invoke('normalizeRow', $row + ['source_line' => $bad], 0), 422);
@@ -84,6 +85,42 @@ final class TpvReconciliationContractTest
             ->newInstanceWithoutConstructor();
         return (new \ReflectionMethod(TpvReconciliationService::class, $method))
             ->invoke($service, ...$args);
+    }
+
+    public function testSignedTpvRowsRejectMalformedOrdersAndDates(): void
+    {
+        $base = ['ds_order' => '000123AB', 'movement_type' => 'charge', 'amount' => '23.4',
+            'source_line' => 2, 'movement_date' => '2024-02-29'];
+        $row = $this->invoke('normalizeRow', $base, 0);
+        Assert::same('000123AB', $row['ds_order']);
+        Assert::same('CHARGE', $row['movement_type']);
+        Assert::same('23.40', $row['amount']);
+        Assert::same('2024-02-29', $row['movement_date']);
+
+        foreach (['', ' ', 'AB-123', 'AB 123', '<script>', str_repeat('A', 41),
+            [], 1234, 1.5, null, true, 'É123'] as $bad) {
+            $changed = $base;
+            $changed['ds_order'] = $bad;
+            Assert::throws(SifException::class,
+                fn () => $this->invoke('normalizeRow', $changed, 0), 422);
+        }
+        foreach (['', '2026-02-29', '2026-13-01', '2026-10-32', '16/10/2026',
+            '2026-10-16T12:00:00', '2026-10-16 ', [], false, null] as $bad) {
+            $changed = $base;
+            $changed['movement_date'] = $bad;
+            Assert::throws(SifException::class,
+                fn () => $this->invoke('normalizeRow', $changed, 0), 422);
+        }
+        $missingDate = $base;
+        unset($missingDate['movement_date']);
+        Assert::throws(SifException::class,
+            fn () => $this->invoke('normalizeRow', $missingDate, 0), 422);
+        foreach (['CHARGED', [], 1, null] as $bad) {
+            $changed = $base;
+            $changed['movement_type'] = $bad;
+            Assert::throws(SifException::class,
+                fn () => $this->invoke('normalizeRow', $changed, 0), 422);
+        }
     }
 
     public function testNormalizesExactCentsWithoutFloatRounding(): void

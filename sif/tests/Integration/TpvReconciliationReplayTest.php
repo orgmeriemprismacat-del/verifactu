@@ -82,6 +82,7 @@ final class TpvReconciliationReplayTest
             'ds_order' => '1234TPV025B',
             'movement_type' => 'CHARGE',
             'amount' => '25.00',
+            'movement_date' => '2026-10-16',
         ]];
         $result = $service->reconcile(
             $fileHash, 'uc025-incomplete-fixture', 'operator', 'uc025-corr-2', $rows

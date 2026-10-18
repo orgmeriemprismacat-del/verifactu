@@ -472,18 +472,26 @@ final class TpvReconciliationService
 
     private function normalizeRow(array $row, int $index): array
     {
-        $order = trim((string) ($row['ds_order'] ?? ''));
-        if ($order === '' || mb_strlen($order, 'UTF-8') > 40) {
-            throw SifException::validation(
-                'Invalid DS_ORDER in TPV row ' . ($index + 1)
-            );
+        // The signed SIF endpoint is a second trust boundary. Validate each
+        // normalized field independently of the INTRANET CSV parser, so a
+        // privileged or malfunctioning caller cannot persist malformed
+        // immutable diagnostic rows.
+        $rawOrder = $row['ds_order'] ?? null;
+        if (!is_string($rawOrder)) {
+            throw SifException::validation('Invalid DS_ORDER in TPV row ' . ($index + 1));
+        }
+        $order = trim($rawOrder);
+        if (preg_match('/^[A-Za-z0-9]{1,40}$/D', $order) !== 1) {
+            throw SifException::validation('Invalid DS_ORDER in TPV row ' . ($index + 1));
         }
 
-        $movementType = strtoupper(trim((string) ($row['movement_type'] ?? '')));
+        $rawMovementType = $row['movement_type'] ?? null;
+        if (!is_string($rawMovementType)) {
+            throw SifException::validation('Invalid movement type in TPV row ' . ($index + 1));
+        }
+        $movementType = strtoupper(trim($rawMovementType));
         if (!in_array($movementType, ['CHARGE', 'REFUND'], true)) {
-            throw SifException::validation(
-                'Invalid movement type in TPV row ' . ($index + 1)
-            );
+            throw SifException::validation('Invalid movement type in TPV row ' . ($index + 1));
         }
 
         $amount = $this->money($row['amount'] ?? null);
@@ -495,12 +503,22 @@ final class TpvReconciliationService
         }
         $sourceLine = (int) $sourceLineValue;
 
+        $movementDate = $row['movement_date'] ?? null;
+        if (!is_string($movementDate)
+            || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $movementDate) !== 1) {
+            throw SifException::validation('Invalid movement date in TPV row ' . ($index + 1));
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $movementDate);
+        if ($date === false || $date->format('Y-m-d') !== $movementDate) {
+            throw SifException::validation('Invalid movement date in TPV row ' . ($index + 1));
+        }
+
         return [
             'source_line' => $sourceLine,
             'ds_order' => $order,
             'movement_type' => $movementType,
             'amount' => $amount,
-            'movement_date' => trim((string) ($row['movement_date'] ?? '')),
+            'movement_date' => $movementDate,
         ];
     }
 

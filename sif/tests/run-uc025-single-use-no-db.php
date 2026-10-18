@@ -101,7 +101,7 @@ foreach ($cases as [$vendorCode, $key, $expected, $httpCode]) {
                     new \Prisma\Sif\Domain\UuidGenerator()
                 )
             ))->reconcile(str_repeat('a', 64), 'same-review', 'synthetic', 'same-review', [
-                ['ds_order' => '000001', 'movement_type' => 'CHARGE', 'amount' => '1.00'],
+                ['ds_order' => '000001', 'movement_type' => 'CHARGE', 'amount' => '1.00', 'movement_date' => '2026-10-16'],
             ]);
         });
     } catch (Throwable $error) {

@@ -1,0 +1,52 @@
+{
+  "scope": "UC025 signed SIF reconciliation row validation before immutable run write",
+  "date": "2026-10-18",
+  "main_sha": "72f26c10384dd79ba25aebb4b1a819aaa8b26ae0",
+  "pr916_parent": "7a1399c3bdfdc9f7b008432c768893724fad8a7c",
+  "pr927_head": "1753c435c067dd1785e5679d4e4717f8e1a0bbf1",
+  "defect": "SIF normalizeRow accepted arbitrary DS_ORDER characters, wrong types and nonexistent/missing movement dates",
+  "modified_files": [
+    "sif/src/Service/TpvReconciliationService.php",
+    "sif/tests/Unit/TpvReconciliationContractTest.php",
+    "sif/tests/Contract/Uc025DiagnosticWorkflowTest.php",
+    "sif/tests/Contract/Uc025AuditCompositionTest.php",
+    "sif/tests/Integration/TpvReconciliationReplayTest.php",
+    "sif/tests/run-uc025-single-use-no-db.php",
+    "sif/tests/uc025-http-sqlite-test.py"
+  ],
+  "new_test": "sif/tests/run-uc025-sif-row-boundary-no-db.php",
+  "checks": {
+    "static_source_reconciliation": "PASS",
+    "php_no_db_runner": {
+      "status": "PASS_ISOLATED_METHOD",
+      "passed": 32,
+      "failed": 0,
+      "runtime": "PHP 8.4.24 (CLI)",
+      "lint": "PASS",
+      "production_candidate_blob": "b39847665cb70f8bc37011d3328a3881b2fa54c2",
+      "exact_method_chars": 2401,
+      "fnv32": "ad8d6439",
+      "runner_blob": "2f72765b1c27e53b7360abc472c09f9059428dbc",
+      "source_verification": "Method extracted from GitHub candidate blob; local method length+FNV32 equal. Runner bytes match git hash-object.",
+      "limitation": "Isolated method extraction with locally reconstructed SifException/DecimalAmount/money support; not complete canonical PHP class/autoload/DB"
+    },
+    "php_lint": {
+      "status": "PASS_ISOLATED",
+      "scope": "runner and extracted method wrapper, not the full production class"
+    },
+    "mysql_http_banking": {
+      "status": "NO EXECUTAT"
+    },
+    "full_runtime": {
+      "status": "NO EXECUTAT"
+    }
+  },
+  "effects": {
+    "merge": false,
+    "deployment": false,
+    "ftp": false,
+    "migration": false,
+    "flags": false,
+    "real_data": false
+  }
+}

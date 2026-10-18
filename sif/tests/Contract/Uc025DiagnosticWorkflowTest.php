@@ -229,7 +229,7 @@ final class Uc025DiagnosticWorkflowTest
     public function testRepeatedFileOrderCannotBecomeMatched(): void
     {
         $db = new Uc025MemoryPdo();
-        $row = ['ds_order' => '000123AB', 'movement_type' => 'CHARGE', 'amount' => '23.40'];
+        $row = ['ds_order' => '000123AB', 'movement_type' => 'CHARGE', 'amount' => '23.40', 'movement_date' => '2026-10-16'];
         $result = $this->service($db)->reconcile(str_repeat('a', 64), 'repeated', 'actor', 'corr', [$row, $row]);
         Assert::same(2, $result['summary']['conflicts']);
         Assert::same('MULTIPLE_FILE_MOVEMENTS_FOR_ORDER', $result['items'][0]['DIFFERENCE_CODE']);
@@ -240,7 +240,7 @@ final class Uc025DiagnosticWorkflowTest
         foreach ([1062, 1213, 1205] as $code) {
             $db = new Uc025MemoryPdo();
             $db->failureCode = $code;
-            $rows = [['ds_order' => '001', 'movement_type' => 'CHARGE', 'amount' => '1.00']];
+            $rows = [['ds_order' => '001', 'movement_type' => 'CHARGE', 'amount' => '1.00', 'movement_date' => '2026-10-16']];
             Assert::throws(SifException::class, fn () => $this->service($db)->reconcile(
                 str_repeat('a', 64), 'retry', 'actor', 'corr', $rows
             ), 503);
@@ -261,7 +261,7 @@ final class Uc025DiagnosticWorkflowTest
         $uncertainCommit = \Prisma\Sif\Exception\CommitOutcomeUnknownException::class;
         $expected = class_exists($uncertainCommit) ? $uncertainCommit : \PDOException::class;
         Assert::throws($expected, fn () => $this->service($db)->reconcile(str_repeat('a', 64), 'commit', 'actor', 'corr',
-            [['ds_order' => '001', 'movement_type' => 'CHARGE', 'amount' => '1.00']]));
+            [['ds_order' => '001', 'movement_type' => 'CHARGE', 'amount' => '1.00', 'movement_date' => '2026-10-16']]));
         Assert::same(1, $db->begins);
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM reconciliation_run')->fetchColumn());
     }
@@ -272,7 +272,7 @@ final class Uc025DiagnosticWorkflowTest
         $db->exec("INSERT INTO reconciliation_run(UUID_RUN,IDEMPOTENCY_KEY,INPUT_HASH,STATUS,RECONCILIATION_TYPE,SOURCE_SYSTEM)
             VALUES ('foreign','key','" . str_repeat('a', 64) . "','COMPLETED','OTHER','WEB')");
         Assert::throws(SifException::class, fn () => $this->service($db)->reconcile(str_repeat('a', 64), 'key', 'actor', 'corr',
-            [['ds_order' => '001', 'movement_type' => 'CHARGE', 'amount' => '1.00']]), 409);
+            [['ds_order' => '001', 'movement_type' => 'CHARGE', 'amount' => '1.00', 'movement_date' => '2026-10-16']]), 409);
     }
 
     public function testInspectorDoesNotCallSharedIdpagDoublePayment(): void

@@ -2,6 +2,7 @@
 
 Font de desenvolupament: PR [#916](https://github.com/orgmeriemprismacat-del/verifactu/pull/916), encara no integrada a main.
 
+- [Validació de files al servei SIF](10-validacio-files-tpv-sif-2026-10-18.md): validació independent d'ordre, moviment i data a l'API signada.
 - [Intents i cua Redsys a UC-025a](09-intents-i-cua-redsys-idpag-2026-10-18.md): intents no liquidats, estats dels jobs i evidència signada vinculada al mateix IDPAG.
 - [Validació de resposta COMPLETED](08-rebut-diagnostic-complet-2026-10-18.md): forma del UUID_RUN, identitat de files i totals de la resposta SIF.
 - [Recuperació de revisió TPV en sessió](07-recuperacio-review-id-sessio-2026-10-18.md): mateix review_id després de recàrrega o timeout, separat per actor.
