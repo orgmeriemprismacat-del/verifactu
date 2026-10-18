@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-16 · DEC-UC047-STATE-2026-10-16-01 — Resum de l'últim estat SIF
+
+**ACORDADA per Meriem**, resposta expressa «sí clar» a mostrar l'últim estat confirmat del SIF, conservar l'històric i impedir retrocessos causats per reintents antics. [Regla, motiu, alternatives i límits](DEC-UC047-STATE-2026-10-16-01.md). Substitueix la proposta UC047-STATE-01. Implementació en [PR #946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946), encara no integrada. No autoritza merge, DDL, flags ni desplegament.
+
 ## 2026-10-18 · DEC-UC128-MINIM-2026-10-16-01 · Fase mínima fiscal abans de snapshot
 
 **ACORDADA PARCIALMENT el 16/10/2026**, aprovació expressa recollida en [DEC-UC128-MINIM-2026-10-16-01](DEC-UC128-MINIM-2026-10-16-01.md). Prioritzar capturar i confirmar dades reals del receptor fiscal abans de congelar, amb país ES inicial modificable i província no buida quan el domicili és ES; **normalització postal avançada ajornada** sense suprimir guards obligatoris. Codi candidat **en branca d'integració des de #945**, WEB/PAY CURS/GRUP/REGAL i revalidació SIF; **no equival a codi integrat a main** ni autoritza l'activació. PACK manté la propietat #1006. #1146 SIF i #1125 UC069 ja integrades. **PENDENT VALIDACIÓ FISCAL:** IDOtro OFF, NIF censal, tipus 07, criteri CP no-ES i multireceptor. Proves del checkout i entorns expressament diferides, cap deploy/DDL/flags.
