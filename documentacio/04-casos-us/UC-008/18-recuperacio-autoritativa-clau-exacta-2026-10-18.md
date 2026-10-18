@@ -24,8 +24,8 @@ No es toca `IncidentLifecycleService.php`, `IncidentActionRepository.php`, `Inci
 **Execució PHP nativa 8.4.24 amb els blobs exactes copiats de GitHub i verificats mitjançant `git hash-object`:**
 
 - `IncidentOperationRecovery.php` blob `93c6fba5bc91a3d6fa61708765fcf6c53663dd32`: `php -l` **PASS**.
-- `run-uc008-server-recovery-no-db.php` blob `7d2472346dfe95ebbec56c506465815ed47754e5`: `php -l` **PASS**, execució **15 PASS / 0 FAIL**.
-- Casos: trobat per clau exacta, fila absent, actor/tipus/correlació/UUID incorrectes, permís no configurat, actor read-only, ID/tipus/clau/UUID de petició invàlids i no exposició de l'idempotency key.
+- `run-uc008-server-recovery-no-db.php` blob `40e4ecc75d2fa1abd2aa1072e1fcb7f6b9b6baa7`: `php -l` **PASS**, execució **19 PASS / 0 FAIL**.
+- Casos: els cinc tipus de comanda (ASSIGN, ADD_EVIDENCE, RESOLVE, DISMISS, REOPEN), trobat per clau exacta, fila absent, actor/tipus/correlació/UUID incorrectes, permís no configurat, actor read-only, ID/tipus/clau/UUID de petició invàlids i no exposició de l'idempotency key.
 - El stub rebutja SQL que no sigui `SELECT` sobre el journal. **No prova locks, aïllament, rendiment, concurrència ni un servidor MySQL.**
 
 **V8 sobre les funcions i els tests JS exactes de GitHub, amb mòduls Node simulats:** `run-uc008-pending-recovery.cjs`, **22 PASS / 0 FAIL**, inclou resposta `RECORDED` sense UUID i falsa autorització de retry. No és Node CLI natiu, ni navegador/HTTP/CSRF real. El runner original general del panell i els tests MySQL segueixen sense execució nativa acreditada.
