@@ -5,7 +5,10 @@
   "repository": "orgmeriemprismacat-del/verifactu",
   "branch": "audit/uc054-queue-review-preflight-20261015",
   "exact_input": {
-    "sif/src/Service/AeatQueueOperationalAlerts.php": "ff5a4bb05dc595a8d15009b721a23e9693e29487"
+    "sif/src/Service/AeatQueueOperationalAlerts.php": "ff5a4bb05dc595a8d15009b721a23e9693e29487",
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": "dc238160b92ff5ad92592bac650c758e9d8f6cc7",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/run-uc054-queue-head-no-db.php": "e5fd98de8e9e7126aadb295c21e615f1692fb508"
   },
   "verification": "git hash-object of reconstructed exact PHP source matches connected GitHub blob SHA",
   "executed": [
@@ -36,11 +39,31 @@
         "flow HOLD plus dead-letter head blocks",
         "missing flow-control metrics fail closed"
       ]
+    },
+    {
+      "type": "PHP lint, exact blobs",
+      "command": "php -l src/Repository/FiscalQueueMetricsRepository.php && php -l src/autoload.php && php -l tests/run-uc054-queue-head-no-db.php",
+      "status": "PASS",
+      "count": 3
+    },
+    {
+      "type": "PHP exact GitHub runner on PDO doubles",
+      "command": "php tests/run-uc054-queue-head-no-db.php",
+      "status": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "scenarios": [
+        "REVIEW head",
+        "RETRY head",
+        "PROCESSING head",
+        "empty head",
+        "flow HOLD + REVIEW head",
+        "flow HOLD without head"
+      ]
     }
   ],
   "not_executed": [
     "exact updated 14+22 scenario runner in GitHub",
-    "exact six-scenario PDO-double runner",
     "seven source contract methods on the updated HEAD",
     "MySQL 8 schema, transactions, concurrency, signed HTTP, intranet UI, AEAT TEST",
     "GitHub Actions functional jobs, PRE/PROD, flags, release or deployment"
