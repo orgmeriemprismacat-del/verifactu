@@ -55,6 +55,38 @@ final class LegacyGroupSnapshotRepositoryTest
         Assert::stringContainsString('FROM curs', $db->preparedSql[2]);
     }
 
+    public function testRejectsDuplicateResponsibleBeforeReadingCourseOrIssuingIntent(): void
+    {
+        $db = new LegacyGroupSpyPdo([
+            [$this->inscription(801, 'Anna', 'Participant', '80.00', 9101)],
+            [
+                ['NOM' => 'Responsable A', 'DNI' => '11111111H'],
+                ['NOM' => 'Responsable B', 'DNI' => '22222222J'],
+            ],
+        ]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '80.00');
+        }, 409);
+
+        Assert::same(2, count($db->preparedSql));
+        Assert::stringContainsString('LIMIT 2', $db->preparedSql[1]);
+    }
+
+    public function testMissingResponsibleStillRejectsWithoutCourseQuery(): void
+    {
+        $db = new LegacyGroupSpyPdo([
+            [$this->inscription(801, 'Anna', 'Participant', '80.00', 9101)],
+            false,
+        ]);
+
+        Assert::throws(SifException::class, function () use ($db): void {
+            (new LegacyGroupSnapshotRepository())->loadByIdpag($db, 950, '80.00');
+        }, 409);
+
+        Assert::same(2, count($db->preparedSql));
+    }
+
     public function testRejectsInvalidIdpagBeforeQueryingLegacy(): void
     {
         $db = new LegacyGroupSpyPdo([]);
