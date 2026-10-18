@@ -100,13 +100,14 @@
             return;
         }
         mutationInFlight = true;
+        const requestedIncidentId = currentIncidentId;
         hideAlert();
         try {
             const result = await task();
             // A successful HTTP envelope alone is not a committed journal
             // acknowledgement. UC-081 returns the action UUID and incident ID.
             if (!result || !Number.isSafeInteger(Number(result.incident_id))
-                || Number(result.incident_id) !== currentIncidentId
+                || Number(result.incident_id) !== requestedIncidentId
                 || typeof result.uuid_action !== 'string' || result.uuid_action.trim() === '') {
                 throw new Error('La resposta SIF no acredita l’acció registrada.');
             }
