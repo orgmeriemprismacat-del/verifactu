@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/Uc002LegacyPaymentNoteCommand.php';
+require_once __DIR__ . '/Uc002LegacyNoteHeldIntentPolicy.php';
 
 /**
  * WEB-only UC-002 note writer. No fiscal, economic or email mutation.
@@ -116,17 +117,23 @@ final class Uc002LegacyPaymentNoteRepository
                 $payloadHash, $beforeHash, $afterHash,
             ]);
 
-            $notice = null;
-            if ($plan['request_notification_after_commit'] === true) {
+            // The enrollment row is still locked. Cancel stale unsent
+            // note intents in this same COMMIT and prevent a second HOLD for
+            // an unchanged version (otherwise a later SMTP worker could
+            // deliver duplicate or obsolete observations).
+            $notice = (new Uc002LegacyNoteHeldIntentPolicy())->afterNoteWrite(
+                $web, $plan['id_insc'], $afterHash,
+                $plan['request_notification_after_commit'] === true
+            );
+            if ($notice !== null) {
                 $stmt = $web->prepare(
                     'INSERT INTO uc002_payment_note_outbox
                      (COMMAND_UUID, ID_INSC, NOTES_SHA256, STATUS, CREATED_AT)
                      VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6))'
                 );
                 $stmt->execute([
-                    $plan['command_id'], $plan['id_insc'], $afterHash, 'HOLD_POLICY',
+                    $plan['command_id'], $plan['id_insc'], $afterHash, $notice,
                 ]);
-                $notice = 'HOLD_POLICY';
             }
 
             if (!$web->commit()) {
