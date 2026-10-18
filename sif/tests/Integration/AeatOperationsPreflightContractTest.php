@@ -115,6 +115,36 @@ final class AeatOperationsPreflightContractTest
         }
     }
 
+    public function testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $policy = (string) file_get_contents($root . '/src/Service/AeatQueueOperationalAlerts.php');
+        Assert::stringContainsString('public static function positiveThreshold(', $policy);
+
+        foreach ([
+            $root . '/scripts/preflight-aeat-worker.php',
+            $root . '/public/api/aeat/operations.php',
+        ] as $path) {
+            $source = file_get_contents($path);
+            if (!is_string($source)) {
+                Assert::fail('Cannot inspect AEAT threshold consumer.');
+            }
+            foreach ([
+                'SIF_AEAT_STALE_LOCK_SECONDS' => 900,
+                'SIF_AEAT_DEAD_LETTER_ALERT' => 1,
+                'SIF_AEAT_DUE_ALERT' => 100,
+            ] as $name => $default) {
+                Assert::stringContainsString(
+                    "AeatQueueOperationalAlerts::positiveThreshold(getenv('" . $name . "'), " . $default . ")",
+                    $source
+                );
+                if (str_contains($source, "getenv('" . $name . "') ?:")) {
+                    Assert::fail('AEAT threshold must not silently default an explicit zero: ' . $name);
+                }
+            }
+        }
+    }
+
     public function testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets(): void
     {
         $src = (string) file_get_contents(dirname(__DIR__, 2) . '/public/api/aeat/operations.php');
