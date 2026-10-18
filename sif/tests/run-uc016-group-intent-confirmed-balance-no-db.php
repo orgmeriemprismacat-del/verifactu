@@ -55,6 +55,32 @@ $ref = new ReflectionClass(RedsysGroupPaymentIntentService::class);
 $service = $ref->newInstanceWithoutConstructor();
 $equals = $ref->getMethod('moneyEquals');
 $balance = $ref->getMethod('paidTotalForInvoice');
+
+$idpag = $ref->getMethod('positiveInt');
+foreach ([940, '940', 1, '1'] as $valid) {
+    $expected = (int) $valid;
+    $checkResult = $idpag->invoke($service, $valid, 'group IDPAG');
+    if ($checkResult !== $expected) {
+        throw new RuntimeException('Canonical GRUP IDPAG changed on ingress');
+    }
+    ++$passed;
+}
+foreach ([
+    0, '0', '-1', '0940', ' 940 ', '+940', '1e2',
+    true, false, 940.0, [], null, '9223372036854775808',
+    '9999999999999999999999999999'
+] as $invalid) {
+    try {
+        $idpag->invoke($service, $invalid, 'group IDPAG');
+        throw new RuntimeException('Noncanonical group IDPAG accepted');
+    } catch (SifException $error) {
+        if ($error->getCode() !== 422) {
+            throw new RuntimeException('Noncanonical group IDPAG returned wrong error');
+        }
+        ++$passed;
+    }
+}
+
 $passed = 0;
 $check = static function (bool $valid, string $label) use (&$passed): void {
     if (!$valid) throw new RuntimeException('UC016_INTENT_LEDGER_FAIL: ' . $label);
