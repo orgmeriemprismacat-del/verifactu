@@ -8,6 +8,11 @@ declare(strict_types=1);
  *
  * php -n web/tests/uc020a_history_lookup_failclosed_offline_test.php
  */
+// Under php -n the mysqli extension is absent; model its strict exception.
+if (!class_exists('mysqli_sql_exception')) {
+    class mysqli_sql_exception extends RuntimeException {}
+}
+
 final class Uc020HistoryStatement
 {
     public int $num_rows;
@@ -21,6 +26,9 @@ final class Uc020HistoryStatement
 
     public function bind_param(string $types, mixed &...$values): bool
     {
+        if ($this->failure === 'throw-bind') {
+            throw new mysqli_sql_exception('SYNTHETIC_SQL_BIND');
+        }
         $this->called[] = 'bind';
         $this->boundValues = [$types, ...$values];
         return $this->failure !== 'bind';
@@ -28,12 +36,20 @@ final class Uc020HistoryStatement
 
     public function execute(): bool
     {
+        if ($this->failure === 'throw-execute') {
+            $this->called[] = 'execute';
+            throw new mysqli_sql_exception('SYNTHETIC_SQL_EXECUTE');
+        }
         $this->called[] = 'execute';
         return $this->failure !== 'execute';
     }
 
     public function store_result(): bool
     {
+        if ($this->failure === 'throw-store') {
+            $this->called[] = 'store';
+            throw new mysqli_sql_exception('SYNTHETIC_SQL_STORE');
+        }
         $this->called[] = 'store';
         return $this->failure !== 'store';
     }
@@ -52,6 +68,9 @@ final class Uc020HistoryConnection
         $this->sql = $sql;
         if ($this->failure === 'prepare') {
             return false;
+        }
+        if ($this->failure === 'throw-prepare') {
+            throw new mysqli_sql_exception('SYNTHETIC_SQL_PREPARE');
         }
         $this->statement = new Uc020HistoryStatement($this->count, $this->failure);
         return $this->statement;
@@ -138,6 +157,22 @@ foreach (['ap', 'jornada'] as $which) {
         };
         $check($out['db']->statement?->called === $expectedSteps,
             "$which/$failure: stops at failed operation");
+    }
+    // PHP 8.1+ default mysqli mode throws instead of returning false.
+    foreach (['prepare', 'bind', 'execute', 'store'] as $stage) {
+        $out = uc020RunHistoryReader($which, 0, 'throw-' . $stage);
+        $code = $which === 'ap' ? 'COURSE_AP_HISTORY_QUERY_FAILED' : 'COURSE_JORNADA_HISTORY_QUERY_FAILED';
+        $check($out['value'] === null, "$which/throw-$stage: cannot be a denial");
+        $check($out['error'] instanceof RuntimeException
+            && $out['error']->getMessage() === $code
+            && $out['error']->getCode() === 503,
+            "$which/throw-$stage: normalized error code");
+        $check($out['error']?->getPrevious() instanceof mysqli_sql_exception,
+            "$which/throw-$stage: preserves SQL cause internally");
+        $check(!str_contains((string) $out['error']?->getMessage(), 'SYNTHETIC_SQL'),
+            "$which/throw-$stage: SQL details excluded from public message");
+        $check($out['db']->closes === ($stage === 'prepare' ? 0 : 1),
+            "$which/throw-$stage: prepared statement closes");
     }
 }
 
