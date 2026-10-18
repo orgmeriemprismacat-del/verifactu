@@ -64,6 +64,14 @@ Les comparacions d'aquest inventari són **blobs Git diferents o iguals**, no un
 
 [Fitxa funcional i UML revalidats del codi a aquest tall](20-fitxa-funcional-uml-revalidats-main-2026-10-18.md) — nou artefacte desenvolupat, amb alternatives i variants marcades com a pendents de validació, **no** una promoció literal del disseny vell.
 
+## Delimitació d'autoritat AEAT: dos mappers en el repositori
+
+La presència de `sif/src/Service/AeatFiscalMapper.php@1c769ff907145ff848d4c6047188dece4063126e` **no demostra** una segona via canònica d'emissió. El constructor de `sif/src/Service/InvoiceService.php@a00aad30f5e1f9768c989f8b39d1e9677742a80d` encara accepta `?AeatFiscalMapper $aeatFiscalMapper` (línia 46), però conté la nota explícita de compatibilitat: argument mantingut, no usat; registre oficial generat per `FiscalSnapshotFactory/RegistrationSnapshot` (línies 69–70). La ruta d'emissió examinada `InvoiceService` → `InvoiceRepository::createInvoiceGraph` → `FiscalSnapshotFactory::freeze` → `RegistrationSnapshot::invoice` → `sif/src/Aeat/FiscalMapper.php@bbed967d1d79c8f3505d347ff76003a1c5c2c558` és la via central auditada d'UC087.
+
+**Risc de confusió / pendent de determinar:** el mapper de compatibilitat `Service/AeatFiscalMapper` té un contracte antic (`sealAndMap`, accepta capçalera AEAT i conté lògica pròpia de detall de desglossament). No s'ha fet cerca exhaustiva de tots els usos fora de `InvoiceService`, i no es declara inutilitzable ni esborra. **No copiar-lo com a substitut, ni retirar-lo sense una auditoria de consumidors i proves de regressió separades.** Els punts d'entrada actuals revisats passen pel validador central que prohibeix `aeat_fields/aeat_header/aeat` aportats pel client. El punt principal continua sent el `FiscalMapper` immutable integrat per #1146.
+
+**F2:** el mapper vigent omet explícitament `Destinatarios` per factura simplificada i manté la forma anterior del camp NIF intern; `sif/tests/run-uc087-aeat-mapper-no-db.php` recull casos F2 i no autoritza alterar aquesta compatibilitat. No extrapolar-ne l'exempció a F1 ni a rectificatives.
+
 ## Proves, evidències i criteri d'estat
 
 - **Revisió estàtica executada en aquest tall:** **25 comprovacions**, **20 PASS / 5 FAIL ESTÀTICS** (5 contractes PACK: 3 de pantalla/POST i 2 de sessió a main). Paritat exacta de tres classes SIF/WEB, quatre fonts a manifest i inventari, disjunció de destins, guard IDOtro, F2, mapper/registre freeze pre-PDO, PDF immutable i senyals de recuperació WEB. Resultat estructurat a [l'evidència JSON](../../05-proves-i-evidencies/UC-087/2026-10-18-reauditoria-main-independent.json). No són assertions PHP.
