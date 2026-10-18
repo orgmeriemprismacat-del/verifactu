@@ -156,5 +156,61 @@
       "gp2 SQL failure -> HTTP503"
     ],
     "limitations": "Executes the exact production endpoint PHP file but with fake PayBrowserAccess, fake crypto decoding, fake mysqli reader and fake view/error rendering. Does not authenticate real gp2/V1 HMACs, execute full versioned regression, connect to MySQL, send a payment or verify browser and Redsys behavior."
+  },
+  "native_php_offline_enrollment_tests": {
+    "result": "PASS",
+    "runtime": "PHP 8.4.24 local, programmatically copied byte-exact source files from integrator PR #1099",
+    "runner_environment": "Isolated /mnt/data/uc015_local_verified/web, no DB/SMTP/Redsys/AEAT, no real fiscal state or external network",
+    "source_integrity": "6/6 PHP file hashes verified via git hash-object against GitHub blob SHA; 6/6 php -l PASS",
+    "totals": {
+      "assertions_or_cases": 12088,
+      "passed": 12088,
+      "failed": 0
+    },
+    "executed_tests": [
+      {
+        "path": "web/tests/uc015_pack_enrollment_money_no_db.php",
+        "sha": "5a6ad132e2b8d03136981aa0af1cc2d17f79dfe8",
+        "passed": 44,
+        "failed": 0,
+        "focus": "integer-cent allocation, commercial snapshot, tiny and large discounts, exact rounding"
+      },
+      {
+        "path": "web/tests/uc015_pack_enrollment_money_property_no_db.php",
+        "sha": "3a75914b762b3934a7ceff79e4eb89cf645d34b1",
+        "passed": 10000,
+        "failed": 0,
+        "focus": "deterministic conservation properties under many PACK sizes and prices"
+      },
+      {
+        "path": "web/tests/uc015_pack_request_fingerprint_no_db.php",
+        "sha": "80d80ee9c533f296f1a8d39c2c2fd794818d0141",
+        "passed": 2024,
+        "failed": 0,
+        "focus": "RID/RH1 request fingerprint scalar parity, invalid array and UTF-8 denial"
+      },
+      {
+        "path": "web/tests/uc015_pack_postcommit_mail_no_db.php",
+        "sha": "ce5044007eba4654a4beea2f6f1d1c3bb96b9423",
+        "passed": 20,
+        "failed": 0,
+        "focus": "do not send before commit, validation, isolated mock postcommit errors, order"
+      }
+    ],
+    "required_helper_blobs": [
+      {
+        "path": "web/inc/PackEnrollmentMoneyAllocator.php",
+        "sha": "0f03cffc5c9f12b969073a84ad841fbc7b1e3b32"
+      },
+      {
+        "path": "web/inc/PackEnrollmentRequestFingerprint.php",
+        "sha": "7752a841766dbedbe59a71321e6ffc7ad95a9de4"
+      },
+      {
+        "path": "web/inc/PackEnrollmentPostCommitMailer.php",
+        "sha": "0ded50f3ec02866a225011615ba5488b4166cb4c"
+      }
+    ],
+    "limitations": "Tested genuine versioned pure PHP runner files and exact source helpers, but no procedural web/ajax/enviarInscripcioPack.php HTTP entry point, DB transaction/COMMIT journal, native full checkout, SMTP, Redsys worker, AEAT, or multi-recipient fiscal executor."
   }
 }
