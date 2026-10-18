@@ -140,6 +140,7 @@ final class IncidentLifecycleRecoveryTest
         $this->assertState($db, $id, 'RESOLVED', 2);
     }
 
+    public function testEvidenceReplayWithinSameCycleRemainsIdempotent(): void
     {
         $db = $this->db(); $id = $this->open($db); $s = $this->service($db);
         $a = ['reason_code'=>'SOURCE_CHECK','idempotency_key'=>'UC081|evidence-a','evidence'=>['reference'=>'source-a']];
