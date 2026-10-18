@@ -8,11 +8,45 @@
 
 **Traçabilitat i estat independent:** [document DEC completa](DEC-UC128-MINIM-2026-10-16-01.md); [dossier UC-128/14](../../documentacio/04-casos-us/UC-128/14-tipat-pagador-coordinacio-pack-i-evidencia-2026-10-17.md); [extracte històric de l'antic registre de branca](../../documentacio/04-casos-us/UC-128/15-extracte-historic-registre-2026-10-17.md). **DOCUMENTAT / IMPLEMENTAT EN PR #945**, amb dependència del confirmador PACK #1006 i del codi PAY; UC069 ha arribat a main per #1125 i el nucli UC087 per #1146, però la confirmació PAY #945 encara no s'ha integrat; **NO INTEGRAT A MAIN, NO VERIFICAT E2E, NO DESPLEGAT**. Els 239 PASS purs de #945 tenen dependències sintètiques delimitades i no proven MySQL/HTTP/Redsys/XML/AEAT. La integració posterior requereix comparar de nou els SHA, les decisions de main i els tests abans de qualsevol GO.
 
+## 2026-10-18 · DEC-UC078-FORMATS-2026-10-16-01 · PDF amb QR per al receptor fiscal
+
+**ACORDADA EXPRESSAMENT 16/10/2026**: la factura del destinatari es lliura com a **PDF amb QR fiscal integrat**; el registre XML és per a la comunicació AEAT. **No** s'aprova XML Facturae per al destinatari ni PNG QR independent. [Decisió original i alternatives](DEC-UC078-FORMATS-2026-10-16.md), font propietària [#928](https://github.com/orgmeriemprismacat-del/verifactu/pull/928).
+
+**Lliurament d'aquest lot (18/10):** sis fitxers de worker/renderer/custòdia/descàrrega + proves del propietari #928, promocionats byte-identicament en la candidata `integration/uc087-uc078-pdf-custody-main-20261018`. La decisió **no autoritza** esborrar document_job, re-renderitzar documents publicats, ignorar hash SHA-256, relaxar l'òptica QR del PDF final, ampliar formats ni desplegar. Dependències independents #876 lectura privada/symlinks, #921 metadades DB i #923 descàrrega/parsing **segueixen en branques** i s'han de conciliar abans de l'operació. **NO EXECUTAT / AJORNAT:** prova conjunta de checkout, MySQL, HTTP/HMAC/ACL, QR llegible del PDF final, FTP/hosting i crash #696. IDOtro continua OFF; cap activació fiscal.
+
+## 2026-10-18 · DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02 — dues columnes iguals; malformats no vàlids
+
+**ACORDADA EXPRESSAMENT PER LA RESPONSABLE, 18/10/2026.** [Contracte funcional, casos i procedència](DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md). Confirma que `factures.factura_relacionada` té **el mateix significat** que `inscripcions.FACTURA_RELACIONADA`: `NULL`, `0` o `''` són absència legítima de factura relacionada i pagament al registre legacy (**NO 503**). Els valors reals `abc`, `-7`, fora de rang i altres valors no decimals són **invàlids i donen 503 fail-closed** (mai convertir-los en absència).
+
+**AMPLIA** [DEC-UC001-INSC-FACTREL-2026-10-18-01](DEC-UC001-INSC-FACTREL-2026-10-18-01.md) sense invalidar la regla de matrícula. **SUPERADA PER aquesta ampliació** la reserva d'aquella decisió que no s'estenia a factures i la classificació funcional pendent de #444. Els controls per origen `INSCRIPCIO` / `HISTORIC_WEB_FACTURES` continuen requerint una **primera consulta SIF** i el resultat del legacy no prova absència de cobrament SIF posterior. Una relació positiva requereix la segona consulta SIF.
+
+**Estats:** implementació i tests de regressió preparats en PR #1015, promoguts selectivament a #939; diagnòstic de dades real, execució MySQL, concurrència, HTTP i deploy **PENDENTS DE VERIFICACIÓ, no de decisió**. Cap merge/flag/DDL/FTP autoritzat.
+
+## 2026-10-18 · DEC-UC001-INSC-FACTREL-2026-10-18-01 — NULL/0/buit a inscripcions és absència legítima
+
+**ACORDADA EXPRESSAMENT PER LA RESPONSABLE (18/10/2026).** [Decisió canònica i procedència](DEC-UC001-INSC-FACTREL-2026-10-18-01.md).
+
+**Regla:** a `inscripcions.FACTURA_RELACIONADA`, SQL `NULL`, `0` numèric/textual o `''` signifiquen **sense factura relacionada i sense pagament al registre històric**. No són errors ni poden provocar `503` pel sol valor. El guard de UC-001/007 conserva la cerca SIF inicial per `INSCRIPCIO` abans de donar absència de relació; un estat legacy no substitueix la consulta al ledger SIF d'un cobrament confirmat posterior. El codi ja retorna `null` en aquests casos; s'afegeixen regressions per assegurar-ho.
+
+**SUPERADA PARCIALMENT PER aquesta decisió** l'afirmació dels dossiers UC-001 43/44 i de la issue #444 que faltava decidir si aquests tres valors de **la columna d'inscripcions** eren dades corruptes. **CONTINUA PENDENT** el tractament de `factures.factura_relacionada` i de valors realment malformats (p. ex. `abc`, `-7`) fins a evidència i decisió pròpia. No s'estén aquesta regla a altres columnes ni s'aproven noves classificacions fiscals.
+
+**Estats separats:** decisió documentada en candidata #1015/#939 fins a incorporació expressa a `main`; comportament preexistent en codi, regressions afegides però sense proves d'entorn. Cap merge, DDL, flag ni desplegament per aquesta anotació.
+
+## 2026-10-18 · DEC-UC128-MINIM-2026-10-16-01 · Fase mínima fiscal abans de snapshot
+
+**ACORDADA PARCIALMENT el 16/10/2026**, aprovació expressa recollida en [DEC-UC128-MINIM-2026-10-16-01](DEC-UC128-MINIM-2026-10-16-01.md). Capturar i confirmar dades reals del receptor fiscal abans del snapshot, país ES inicial modificable i província no buida quan domicili ES; normalització postal avançada **AJORNADA** sense relaxar guards. **Codi WEB/PAY CURS/GRUP/REGAL i revalidació SIF INTEGRATS A MAIN per #1160** (merge `f35fe72b16ed4fea7f6a94cd91a01baf1e0a17bc`), a més del nucli UC087 #1146 i UC069 #1125 amb 7 HTTP 503. La fotografia històrica «només en candidata de #945» queda **SUPERADA PER #1160**. Manifest de 4 dependències WEB/PAY de #976 **integrat selectivament a main per #1166** (merge `59ca8400f481ed4ab81b63da7b35fc209583ff14`), sense publicació a entorn; PACK segueix #1006. **PENDENT VALIDACIÓ FISCAL:** IDOtro OFF, NIF censal, tipus 07, CP no-ES i multireceptor. Proves natives completes/entorns **NO EXECUTATS / AJORNATS**, sense deploy/DDL/FTP/flags.
+
 ## 2026-10-18 · DEC-GOV-UC-DEV-2026-10-16-01 — estat de desenvolupament separat de les proves
 
 **ACORDADA segons aprovació explícita del 16/10/2026 registrada a la PR #966.** [Decisió canònica](DEC-GOV-UC-DEV-2026-10-16-01.md) i [fitxa històrica UC-003/16](../../documentacio/04-casos-us/UC-003/16-certificacio-desenvolupament-2026-10-16.md). Per una UC, determinar l'estat del **DESENVOLUPAMENT** sobre codi i dependències integrats a un SHA; no qualificar un defecte de codi com a simple manca de proves ni exigir E2E per declarar acabat només el desenvolupament dins d'un perímetre explícit. Les categories DOCUMENTAT, IMPLEMENTAT, PROVAT, VERIFICAT i DESPLEGAT continuen independents.
 
 **SUPERADA PARCIALMENT** la confusió de «desenvolupament pendent» amb «MySQL/CI/PRE pendents»; això **no** supera els gates de seguretat, fiscalitat, acceptació o desplegament. En el nucli UC-003, les correccions de codi #1112 (merge `8d22428c69ede6741a7ce582ea337619f1e5ade6`) i #1043 (merge `2d96380637cbbe4161d45033ea33ce8bbbc0ec27`) ja estan integrades. [Consolidació postmerge i estats revalidats](../../documentacio/04-casos-us/UC-003/23-consolidacio-postmerge-2026-10-18.md). L'afirmació històrica de «nucli acabat» del 16/10 va requerir les dues correccions posteriors; no es fa passar el SHA antic per l'actual.
+
+## 2026-10-17 · Classificació documental en quatre àmbits (sense moviments massius)
+
+- [DEC-DOC-QUATRE-AMBITS-2026-10-17-01](DEC-DOC-QUATRE-AMBITS-2026-10-17-01.md): **ACORDADA COM A CRITERI ORGANITZATIU**. Separar l'índex de producte, compliment fiscal, desenvolupament i control, preservant les fonts i les rutes; revisió final i paquet de lliurament després de la validació mínima WEB → PAY/SIF → compra, sense equiparar-la a validació global AEAT. **Classificació documentada en branca fins a merge; no renumeració, cap UML verificat automàticament ni signatura.**
+
+
 
 ## 2026-10-17 · DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02 · Resolució original Moodle→WEB
 
