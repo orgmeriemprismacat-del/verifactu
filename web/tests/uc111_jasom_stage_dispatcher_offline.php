@@ -4,8 +4,8 @@ declare(strict_types=1);
 /** Execute: php -n web/tests/uc111_jasom_stage_dispatcher_offline.php. No DB. */
 if (class_exists('mysqli',false)) { fwrite(STDERR,"Requires php -n; no tests executed\n"); exit(2); }
 if (!class_exists('mysqli',false)) { class mysqli {} }
-require dirname(__DIR__).'/inc/Uc111JasomStageDispatchCoordinator.php';
-
+// Coordinator is loaded only after both fakes are defined; otherwise its
+// conditional production includes trigger a fatal class redeclaration.
 final class Uc111JasomStageSourceInspector {
     public static array $events=[];
     public static array $values=[];
@@ -39,6 +39,8 @@ final class Uc111JasomStageOutboxDelivery {
         if(self::$denyReview)throw new RuntimeException('review failure');
     }
 }
+require dirname(__DIR__).'/inc/Uc111JasomStageDispatchCoordinator.php';
+
 final class TrustedStageFixture implements Uc111JasomStageTrustedContextSource {
     public int $calls=0;
     public bool $changed=false;
