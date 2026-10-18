@@ -22,6 +22,105 @@
     let mutationInFlight = false;
     let mutationNeedsReview = false;
     let reviewIncidentId = null;
+    // Only opaque command identity is stored, never notes, evidence or payload.
+    // This guard survives reloads within the same authenticated panel session.
+    const pendingScope = String(app.dataset.pendingScope || '');
+    const pendingKey = /^[a-f0-9]{32}$/.test(pendingScope)
+        ? 'sif:incident:pending:v1:' + pendingScope : null;
+    let pendingOperation = null;
+    let pendingStorageError = null;
+    const commandTypes = {
+        assign: 'ASSIGN', evidence: 'ADD_EVIDENCE',
+        resolve: 'RESOLVE', dismiss: 'DISMISS', reopen: 'REOPEN'
+    };
+
+    function readPendingOperation() {
+        if (!canManage) return null;
+        if (pendingKey === null) throw new Error('No es pot verificar la sessió de recuperació.');
+        let value;
+        try { value = sessionStorage.getItem(pendingKey); }
+        catch (_) { throw new Error('No es pot accedir a l’estat local de recuperació.'); }
+        if (value === null) return null;
+        let record;
+        try { record = JSON.parse(value); }
+        catch (_) { throw new Error('Estat de recuperació corrupte: cal revisió manual.'); }
+        if (!record || record.version !== 1
+            || !Number.isSafeInteger(record.incident_id) || record.incident_id < 1
+            || !Object.hasOwn(commandTypes, record.action)
+            || typeof record.correlation_id !== 'string'
+            || !/^[0-9a-f-]{36}$/i.test(record.correlation_id)
+            || typeof record.idempotency_key !== 'string'
+            || record.idempotency_key !==
+                'PANEL|' + record.action.toUpperCase() + '|' + record.incident_id
+                    + '|' + record.correlation_id) {
+            throw new Error('Estat de recuperació invàlid: no es pot repetir l’operació.');
+        }
+        return record;
+    }
+
+    function persistPendingOperation(operation) {
+        if (!pendingKey) throw new Error('La recuperació segura no està disponible per a aquesta sessió.');
+        const record = {
+            version: 1,
+            incident_id: operation.incident_id,
+            action: operation.action,
+            correlation_id: operation.correlation_id,
+            idempotency_key: operation.idempotency_key
+        };
+        const encoded = JSON.stringify(record);
+        try {
+            if (sessionStorage.getItem(pendingKey) !== null) {
+                throw new Error('Ja hi ha una operació pendent de revisió.');
+            }
+            sessionStorage.setItem(pendingKey, encoded);
+            if (sessionStorage.getItem(pendingKey) !== encoded) {
+                throw new Error('No es pot acreditar la persistència de la comanda.');
+            }
+        } catch (_) {
+            throw new Error('No s’ha desat la identitat de la comanda. No s’ha enviat cap mutació.');
+        }
+        pendingOperation = record;
+        mutationNeedsReview = true;
+        reviewIncidentId = record.incident_id;
+    }
+
+    function clearPendingOperation() {
+        if (!pendingOperation || !pendingKey) return false;
+        try {
+            sessionStorage.removeItem(pendingKey);
+            if (sessionStorage.getItem(pendingKey) !== null) return false;
+        } catch (_) { return false; }
+        pendingOperation = null;
+        mutationNeedsReview = false;
+        reviewIncidentId = null;
+        return true;
+    }
+
+    async function reconcilePendingOperation() {
+        if (!pendingOperation) return false;
+        const record = pendingOperation;
+        const view = await call({action: 'view', incident_id: record.incident_id});
+        const expectedType = commandTypes[record.action];
+        if (!view || !view.incident || Number(view.incident.ID) !== record.incident_id
+            || !Array.isArray(view.actions)) return false;
+        const matched = view.actions.some(action => action
+            && action.ACTION_TYPE === expectedType
+            && action.CORRELATION_ID === record.correlation_id);
+        return matched && clearPendingOperation();
+    }
+
+    if (canManage) {
+        try {
+            pendingOperation = readPendingOperation();
+            if (pendingOperation) {
+                mutationNeedsReview = true;
+                reviewIncidentId = pendingOperation.incident_id;
+            }
+        } catch (error) {
+            mutationNeedsReview = true;
+            pendingStorageError = error;
+        }
+    }
 
     const esc = value => {
         const div = document.createElement('div');
@@ -110,7 +209,9 @@
         // authoritative state before creating another command.
         if (mutationInFlight) return;
         if (mutationNeedsReview) {
-            showAlert('Hi ha una operació amb resultat pendent de comprovar. Actualitzeu el panell abans de tornar a actuar.');
+            showAlert(pendingStorageError
+                ? pendingStorageError.message
+                : 'Hi ha una operació amb resultat pendent de comprovar. Actualitzeu el panell; no genereu una clau nova.');
             return;
         }
         mutationInFlight = true;
@@ -130,6 +231,9 @@
             await verifyMutationReceipt(requestedIncidentId, result.uuid_action);
             if (await refreshAll()) {
                 if (resetForm) resetForm.reset();
+                if (pendingOperation && !clearPendingOperation()) {
+                    throw new Error('L’acció consta al journal, però no es pot alliberar el bloqueig de recuperació.');
+                }
                 mutationNeedsReview = false;
                 reviewIncidentId = null;
                 const notice = currentIncidentId !== requestedIncidentId
@@ -150,7 +254,9 @@
             // can safely bypass the mandatory review of the original incident.
             const definiteDenial = !writeAcknowledged
                 && [400, 401, 403, 404, 422].includes(error?.status);
-            if (!definiteDenial) {
+            if (definiteDenial && pendingOperation) {
+                if (!clearPendingOperation()) mutationNeedsReview = true;
+            } else if (!definiteDenial) {
                 mutationNeedsReview = true;
                 reviewIncidentId = requestedIncidentId;
             }
@@ -328,12 +434,15 @@
 
     function operationBase(action) {
         const operationId = uid();
-        return {
+        const command = {
             action,
             incident_id: currentIncidentId,
             correlation_id: operationId,
             idempotency_key: 'PANEL|' + action.toUpperCase() + '|' + currentIncidentId + '|' + operationId
         };
+        // Persist before fetch; if storage is unavailable, do not send.
+        persistPendingOperation(command);
+        return command;
     }
 
     async function refreshAll() {
@@ -344,11 +453,16 @@
             if (currentIncidentId) detailConfirmed = await loadDetail(currentIncidentId);
             // After an ambiguous mutation, re-reading a different incident
             // (or no detail) cannot clear the review gate.
-            if (!mutationInFlight && mutationNeedsReview
-                && reviewIncidentId === currentIncidentId && detailConfirmed === true) {
-                mutationNeedsReview = false;
-                reviewIncidentId = null;
+            if (!mutationInFlight && pendingOperation) {
+                if (await reconcilePendingOperation()) {
+                    showAlert('Operació pendent confirmada a l’historial de la incidència #'
+                        + reviewIncidentId + '. No s’ha repetit cap mutació.', 'success');
+                } else {
+                    showAlert('Encara no es pot confirmar l’operació pendent a l’expedient original. No repetiu-la.');
+                }
             }
+            // If persistent storage failed, a successful read alone never
+            // authorizes a new idempotency key.
             return true;
         } catch (error) {
             showAlert(error.message);
@@ -427,6 +541,10 @@
     }
 
     document.getElementById('logout').addEventListener('click', async () => {
+        if (mutationInFlight || mutationNeedsReview || pendingOperation) {
+            showAlert('Hi ha una operació pendent de confirmar. Reviseu-la abans de sortir del panell.');
+            return;
+        }
         try { await call({action: 'logout'}); } catch (_) {}
         window.location.href = intranetUrl('/sif-verifactu.php');
     });
