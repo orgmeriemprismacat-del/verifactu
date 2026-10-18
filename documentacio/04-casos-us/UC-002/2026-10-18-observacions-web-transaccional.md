@@ -33,7 +33,9 @@ El SQL WEB versionat acredita que les notes corresponen a les columnes **`inscri
 
 **PASS en aquesta continuació:** 15/15 inspeccions estàtiques del codi versionat (connexió segregada, camps de nota, locks, transacció única, intents `HOLD_POLICY`, API 503 abans de dependències, sense funcions de cobrament, shape del test, etc.). El resultat és només un contrast de codi; no acredita PHP runtime.
 
-**ESCRITES PERÒ PENDENTS D'EXECUCIÓ NATIVA contra el checkout:** 17 proves `php intranet/tests/uc002-legacy-note-repository-offline.php`. No atribuir-ne PASS fins a executar-les, ni sumar-les als 28 PASS previs del parser pur. PHP mbstring/PDO MySQL i servidor WEB no estan disponibles per a aquesta validació d'entorn; l'execució amb PDO simulat no substitueix MySQL8.
+**EXECUTAT PHP 8.4.24 sobre blobs Git idèntics:** 17/17 proves de `php intranet/tests/uc002-legacy-note-repository-offline.php` **PASS**, amb PDO simulat, idempotència/replay, actor/versió, 0 camps econòmics, `SAVE_SEND` HOLD i rollback de COMMIT/outbox. 28/28 PASS addicionals del parser pur i 5/5 PASS de l'adaptador JS original, reexecutats amb fonts exactes. Quatre fitxers PHP nous (writer, test, connexió, endpoint) passen `php -l`. Cinc mètodes HTTP de l'endpoint retornen 503, i cinc intents de connexió mal configurada són denegats amb codi 503 **abans** d'obrir PDO. **No s'ha executat MySQL8 real**: el PDO sintètic no prova locks entre processos, permisos o DDL.
+
+**Evidència detallada (SHA i sortides):** [2026-10-18-legacy-note-writer-native-php84.log](../../05-proves-i-evidencies/UC-002/2026-10-18-legacy-note-writer-native-php84.log). Els 15 PASS estàtics no es compten com a proves PHP addicionals.
 
 **NO EXECUTAT:** migració, connexions SQL, GRANT/SHOW GRANTS, HMAC, ACL navegador, token CSRF real, SMTP, concurrència en dues sessions, build ni desplegament. La UI antiga continua bloquejada i els endpoints canònics tenen 410/503. El token del workspace UC-002 encara ha de reconciliar-se amb els permisos de consulta d'alumne de #1130 abans del cutover. El compte SQL nou requereix verificació column-level real per DBA; una cadena DSN diferent no prova el mínim privilegi.
 
