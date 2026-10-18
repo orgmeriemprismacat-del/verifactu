@@ -70,3 +70,6 @@ jobs:
           php sif/tests/run-uc078-internal-role-download-no-db.php
           php sif/tests/run-uc078-pdf-backfill-lock-no-db.php
           php sif/tests/run-uc078-renderer-pure.php
+          php sif/tests/run-uc078-render-custody-no-db.php
+          php sif/tests/run-uc087-pdf-identity-no-db.php
+          php sif/tests/run-uc087-pdf-postal-xml-no-db.php
