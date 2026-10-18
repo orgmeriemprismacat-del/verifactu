@@ -164,7 +164,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     'billing_confirmation' => $packBillingConfirmation,
                 ]);
 
-                // The HMAC-authenticated SIF API response is untrusted JSON
+                // The HTTPS SIF response to our HMAC-authenticated request is untrusted JSON
                 // until every typed identity, UUID, amount and Redsys field
                 // matches the frozen WEB/PAY request. No PHP numeric aliases.
                 require_once __DIR__ . '/inc/PackIntentResponseGuard.php';
