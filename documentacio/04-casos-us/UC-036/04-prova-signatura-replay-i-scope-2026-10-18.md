@@ -1,3 +1,5 @@
+> **SUPERADA PER la consolidació del manifest en #923 el 18/10/2026**: la manca de `src/Service/DocumentDownloadId.php` a la allowlist **ja no és un defecte del codi de la branca #923**. Commit `01d52399212a9d56b83f3d996964b490d5c7efcf`; manifest blob `03f541eb363713aba9e9f49191e1a2a9f2150d96` (856 → 857 entrades, **només 1 alta**); parser existent `cf176e66eaf32766dbe02c658b9734b73e9cdc2e`. La comprovació estàtica de les dues rutes exigides pel runner és **PASS**; [evidència JSON](../../05-proves-i-evidencies/UC-036/2026-10-18-pay-manifest-document-id.json). **Aquest SUPERADA PER és només de branca**: falta integrar l'entrada contra el manifest més recent de main/#967/#976, executar el build real/CI, i verificar hosting. No s'ha fet merge ni desplegament; els avisos històrics inferiors es mantenen com a fotografia anterior.
+
 # UC-036 · Regressió integrada sense BD del límit HMAC → ID → FULL (18/10/2026)
 
 ## Propòsit i abast
