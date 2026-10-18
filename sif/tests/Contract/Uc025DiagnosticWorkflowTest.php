@@ -273,6 +273,30 @@ final class Uc025DiagnosticWorkflowTest
         Assert::same(200, count($result['snapshot']['enrollments']));
     }
 
+    public function testReviewIdentitySurvivesReloadAndCannotCrossActors(): void
+    {
+        $previous = $_SESSION ?? [];
+        try {
+            $_SESSION = [];
+            $initial = \PaymentReconciliationContext::reviewId('operator');
+            Assert::same(1, preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $initial));
+            Assert::same($initial, \PaymentReconciliationContext::reviewId('operator'));
+            $explicit = '00000000-0000-0000-0000-000000000002';
+            Assert::same($explicit, \PaymentReconciliationContext::reviewId('operator', $explicit));
+            Assert::same($explicit, \PaymentReconciliationContext::reviewId('operator'));
+            Assert::throws(\InvalidArgumentException::class,
+                fn () => \PaymentReconciliationContext::reviewId('operator', 'bad'), 422);
+            Assert::same($explicit, \PaymentReconciliationContext::reviewId('operator'));
+            $other = \PaymentReconciliationContext::reviewId('other-operator');
+            Assert::notSame($explicit, $other);
+            Assert::throws(\RuntimeException::class,
+                fn () => \PaymentReconciliationContext::reviewId('operator', $explicit), 403);
+            Assert::notSame($explicit, \PaymentReconciliationContext::reviewId('operator'));
+        } finally {
+            $_SESSION = $previous;
+        }
+    }
+
     public function testChannelGateAndCsrfFailClosed(): void
     {
         $keys = ['SIF_ENV', 'INTRANET_RECONCILIATION_ENABLED', 'INTRANET_RECONCILIATION_EXPECTED_HOST', 'INTRANET_ALLOWED_ORIGINS'];

@@ -16,7 +16,7 @@ const root = path.resolve(__dirname, '..');
     try {
         fs.copyFileSync(path.join(root, 'PaymentReconciliationPage.php'), path.join(temp, 'PaymentReconciliationPage.php'));
         fs.writeFileSync(path.join(temp, 'PaymentReconciliationContext.php'),
-            "<?php final class PaymentReconciliationContext {const TPV_ROUTE='/alumnes/pagaments/'; const IDPAG_ROUTE='/facturacio/comprovar-idpags/'; public static function actor(...$args){return ['fixture',['FINANCE']];} public static function csrf(){return 'fixture-csrf';}}");
+            "<?php final class PaymentReconciliationContext {const TPV_ROUTE='/alumnes/pagaments/'; const IDPAG_ROUTE='/facturacio/comprovar-idpags/'; public static function actor(...$args){return ['fixture',['FINANCE']];} public static function csrf(){return 'fixture-csrf';} public static function reviewId(string $actor){return '00000000-0000-0000-0000-000000000001';}}");
         const html = mode => execFileSync('php', ['-r',
             "$_SERVER['REQUEST_METHOD']='GET'; require " + JSON.stringify(path.join(temp, 'PaymentReconciliationPage.php')) + "; PaymentReconciliationPage::render('" + mode + "');"], {encoding:'utf8'});
         browser = await chromium.launch({headless:true});

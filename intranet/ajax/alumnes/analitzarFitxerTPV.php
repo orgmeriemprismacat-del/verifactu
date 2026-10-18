@@ -24,12 +24,17 @@ try {
     if (!is_string($bytes) || strlen($bytes) !== $file['size']) {
         throw new InvalidArgumentException('La mida del fitxer TPV no és coherent', 422);
     }
+    // Persist the same review identity before reaching the remote SIF.
+    // A reload after a transport timeout must not silently create a new run.
+    $reviewId = PaymentReconciliationContext::reviewId(
+        $actor, is_string($_POST['review_id'] ?? null) ? $_POST['review_id'] : ''
+    );
     $store = new TpvStatementEvidenceStore(
         (string) getenv('INTRANET_TPV_EVIDENCE_ROOT'), (string) ($_SERVER['DOCUMENT_ROOT'] ?? '')
     );
     $client = new SifReconciliationClient();
     $result = (new TpvReconciliationUpload(new TpvStatementParser(), $store))->process(
-        $bytes, is_string($_POST['review_id'] ?? null) ? $_POST['review_id'] : '',
+        $bytes, $reviewId,
         static fn (array $payload): array => $client->reconcile($actor, $roles, $payload)
     );
     echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

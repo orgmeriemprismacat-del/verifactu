@@ -16,8 +16,11 @@ final class PaymentReconciliationPage
         header('Content-Type: text/html; charset=utf-8');
         try {
             if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') throw new RuntimeException('Mètode no admès', 405);
-            PaymentReconciliationContext::actor($route, $isTpv);
+            [$actorId] = PaymentReconciliationContext::actor($route, $isTpv);
             $csrf = htmlspecialchars(PaymentReconciliationContext::csrf(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $reviewId = $isTpv
+                ? htmlspecialchars(PaymentReconciliationContext::reviewId($actorId), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                : null;
             $title = $isTpv ? 'Analitzar fitxer TPV' : 'Comprovar IDPAG compartits';
             echo '<!doctype html><html lang="ca"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
                 . '<title>' . $title . '</title><link rel="stylesheet" href="/css/payment-reconciliation.css">'
@@ -28,10 +31,11 @@ final class PaymentReconciliationPage
             if ($isTpv) {
                 echo '<p>Exportació TPV històrica de 13 columnes, separades per punt i coma; màxim 5 MB.</p>'
                     . '<label>Fitxer CSV <input type="file" name="fitxer-tpv" accept=".csv,text/csv" required></label>'
-                    . '<input type="hidden" name="review_id" value="' . self::uuid() . '">'
+                    . '<input type="hidden" name="review_id" value="' . $reviewId . '">'
                     . '<button type="submit">Analitzar i conservar la revisió</button>'
                     . '<button type="button" id="new-review">Nova revisió d’evidències</button>'
-                    . '<p>El reintent conserva la revisió. Inicia’n una de nova quan hagin canviat les evidències del SIF.</p>';
+                    . '<p>La revisió es conserva en aquesta sessió, fins i tot després de recarregar la pàgina. '
+                    . 'Inicia’n una de nova quan hagin canviat les evidències del SIF.</p>';
             } else {
                 echo '<p>Un IDPAG pot correspondre a diverses inscripcions o fraccions. Això no demostra un doble cobrament.</p>'
                     . '<input type="hidden" name="action" value="inspect_idpag">'
@@ -48,10 +52,4 @@ final class PaymentReconciliationPage
         }
     }
 
-    private static function uuid(): string
-    {
-        $hex = bin2hex(random_bytes(16));
-        return substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-' . substr($hex, 12, 4)
-            . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
-    }
 }

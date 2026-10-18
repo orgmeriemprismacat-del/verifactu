@@ -78,6 +78,46 @@ final class PaymentReconciliationContext
         return $_SESSION['uc025_csrf'];
     }
 
+    /**
+     * Keep a diagnostic review id across reloads of the SAME authenticated
+     * session and actor. It carries no banking or fiscal authority.
+     * A new explicit review id becomes durable in the PHP session before
+     * the network call; an actor switch cannot inherit the old review.
+     */
+    public static function reviewId(string $actorId, ?string $submitted = null): string
+    {
+        $actorId = trim($actorId);
+        if ($actorId === '' || strlen($actorId) > 120 || !isset($_SESSION) || !is_array($_SESSION)) {
+            throw new RuntimeException('Sessió de revisió no disponible', 401);
+        }
+        $owner = hash('sha256', (string) getenv('SIF_ENV') . "\0" . $actorId);
+        $priorOwner = $_SESSION['uc025_review_owner'] ?? null;
+        if (!is_string($priorOwner) || !hash_equals($priorOwner, $owner)) {
+            unset($_SESSION['uc025_review_id']);
+            $_SESSION['uc025_review_owner'] = $owner;
+            if (is_string($priorOwner) && $submitted !== null) {
+                throw new RuntimeException('Ha canviat la identitat; torna a obrir el formulari', 403);
+            }
+        }
+        $valid = static fn (mixed $id): bool => is_string($id)
+            && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $id) === 1;
+        if ($submitted !== null) {
+            if (!$valid($submitted)) {
+                throw new InvalidArgumentException('Identificador de revisió no vàlid', 422);
+            }
+            $_SESSION['uc025_review_id'] = $submitted;
+        }
+        if (!$valid($_SESSION['uc025_review_id'] ?? null)) {
+            $bytes = random_bytes(16);
+            $bytes[6] = chr((ord($bytes[6]) & 0x0f) | 0x40);
+            $bytes[8] = chr((ord($bytes[8]) & 0x3f) | 0x80);
+            $hex = bin2hex($bytes);
+            $_SESSION['uc025_review_id'] = substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-'
+                . substr($hex, 12, 4) . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
+        }
+        return $_SESSION['uc025_review_id'];
+    }
+
     public static function assertPost(array $input): void
     {
         require_once __DIR__ . '/LegacyInvoiceMutationAuthorization.php';
