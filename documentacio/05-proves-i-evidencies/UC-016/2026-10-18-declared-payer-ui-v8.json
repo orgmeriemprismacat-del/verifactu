@@ -1,0 +1,51 @@
+{
+  "id": "UC016-UI-DECLARED-PAYER-2026-10-18-V8",
+  "date": "2026-10-18",
+  "scope": "UC-016 ordinary GRUP, browser displayed fields only",
+  "main_revalidated_sha": "ad46034fa540eb50013149d2db46b833623e7eac",
+  "main_rebase_commit": "c260daf62e9f9b62634e8993f6ba8d5254ee3749",
+  "source": {
+    "path": "web/js1619773569/mostrarPagamentGrupAutomatic.min.js",
+    "blob_sha": "8f25a472f8c068541e34b9dd75a96c79c425613e"
+  },
+  "test": {
+    "path": "web/tests/uc016_group_declared_payer_document_ui_no_db.cjs",
+    "blob_sha": "3b2cc12e4a0d68720a1178bcc228036ccb3ed729"
+  },
+  "execution": {
+    "runtime": "V8 isolated JavaScript, imported exact GitHub blobs; Node APIs narrowly shimmed in memory for reading source, assertions, tests, and vm.runInNewContext",
+    "native_node_cli": false,
+    "php": false,
+    "mysql": false,
+    "browser_dom": false,
+    "redsys_http": false,
+    "environment": false,
+    "parser_results": {
+      "production_js": "PASS",
+      "regression_test_js": "PASS"
+    },
+    "suite_total": 8,
+    "suite_pass": 8,
+    "suite_fail": 0,
+    "suite_names": [
+      "NIF/NIE del pagador declarat i etiqueta historica es mantenen interpretables",
+      "Document alternatiu i passaport, nou i historic, no es confonen amb NIF",
+      "Selectors absents o malformats fallen tancats sense excepcio",
+      "El text de pagador nomes es reetiqueta per al token SIF del grup",
+      "El nom introduit es presenta com a pagador declarat, no com a titular bancari",
+      "La manca del selector no provoca TypeError ni inici del cobrament",
+      "Les etiquetes de camp NIF/CIF i document alternatiu no canvien CURS/PACK",
+      "El formulari no afirma comprovar titularitat real de la targeta"
+    ]
+  },
+  "remote_ci": {
+    "prior_run_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39085061140",
+    "prior_job_id": 117549763951,
+    "prior_job_status": "failure",
+    "prior_steps_executed": 0,
+    "logs": "404 BlobNotFound",
+    "conclusion": "No CI test execution evidence for this source HEAD"
+  },
+  "business_limits": "No authoritative fiscal identities, cardholder verification, amount calculation, charges, database writes, document release, flags or deployment were tested or changed",
+  "uc_status": "PARCIAL/NO-GO"
+}
