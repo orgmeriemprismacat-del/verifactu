@@ -50,6 +50,10 @@ final class CourseBillingConfirmation
             session_write_close();
             throw new RuntimeException('BILLING_CONFIRMATION_STALE');
         }
+        // Authenticated correction replaces the previous consent attempt.
+        // If fiscal validation now fails (422), the old nonce must not remain
+        // payable with an obsolete recipient. Never revoke on forged CSRF.
+        unset($_SESSION[self::SESSION_KEY]['confirmed']);
         // Validate fiscal fields only after the session CSRF, scope and expiry.
         // Otherwise malformed fiscal input could expose an editable 422 to a
         // request whose CSRF token has never been authorized.
