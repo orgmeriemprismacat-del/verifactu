@@ -50,11 +50,30 @@ function assertEntries(raw, label) {
 function compare(candidate, baseline) {
   const from = assertEntries(candidate, 'candidate');
   const to = assertEntries(baseline, 'main');
+  // The builder sends both WEB groups to the same PAY private checkout and
+  // WEB-DEV destinations (except special private-only paths). Duplicate
+  // declarations in the candidate would cause a duplicate-destination error.
+  const duplicateWebDestinations = [...from.webFiles.entries]
+    .filter(entry => from.webRuntimeFiles.entries.has(entry));
+  if (duplicateWebDestinations.length) {
+    throw new Error('candidate: duplicate WEB release destinations: '
+      + duplicateWebDestinations.join(', '));
+  }
   const missing = {};
   let count = 0;
   for (const section of Object.keys(sections)) {
-    missing[section] = [...to[section].entries]
-      .filter(entry => !from[section].entries.has(entry)).sort();
+    missing[section] = [...to[section].entries].filter(entry => {
+      if (from[section].entries.has(entry)) return false;
+      // main historically declared inc/PrismaPayUrls.php in BOTH WEB lists.
+      // webFiles already copies it to both destinations; removing the
+      // redundant webRuntimeFiles entry preserves the exact source/destinations.
+      // Only tolerate redundancy that was already in BOTH baseline lists.
+      if (section === 'webRuntimeFiles' && entry !== '.htaccess'
+        && to.webFiles.entries.has(entry) && from.webFiles.entries.has(entry)) {
+        return false;
+      }
+      return true;
+    }).sort();
     count += missing[section].length;
   }
   return { ok: count === 0, missing_count: count, missing };
@@ -120,6 +139,28 @@ function execute() {
       ['missing WEB runtime is enumerated',
         compare(incomplete, base).missing.webRuntimeFiles[0] === 'inc/B.php'],
       ['duplicate paths are rejected', throws(() => compare({ ...base, sifFiles: ['src/A.php', 'src/A.php'] }, base))],
+      ['candidate rejects two WEB declarations of one release destination',
+        throws(() => compare({ ...base, webRuntimeFiles: ['a.php', 'inc/B.php'] }, base))],
+      ['redundant main WEB-runtime entry may be removed when public WEB copy remains',
+        compare(
+          { ...base, webFiles: ['a.php', 'inc/PrismaPayUrls.php'] },
+          { ...base, webFiles: ['a.php', 'inc/PrismaPayUrls.php'],
+            webRuntimeFiles: ['inc/B.php', 'inc/PrismaPayUrls.php'] }
+        ).ok],
+      ['redundant main entry cannot be removed from BOTH groups',
+        !compare(
+          base,
+          { ...base, webFiles: ['a.php', 'inc/PrismaPayUrls.php'],
+            webRuntimeFiles: ['inc/B.php', 'inc/PrismaPayUrls.php'] }
+        ).ok],
+      ['main WEB-runtime-only dependencies may not be silently removed',
+        !compare({ ...base, webRuntimeFiles: [] }, base).ok],
+      ['a duplicate public dotfile does not count as a private runtime copy',
+        !compare(
+          { ...base, webFiles: ['a.php', '.htaccess'] },
+          { ...base, webFiles: ['a.php', '.htaccess'],
+            webRuntimeFiles: ['inc/B.php', '.htaccess'] }
+        ).ok],
       ['traversal paths are rejected', throws(() => compare({ ...base, sifFiles: ['../private/key'] }, base))],
       ['omitted manifest sections fail closed', throws(() => compare({ sifFiles: [], webFiles: [] }, base))],
       ['new PHP source missing from manifest fails closed',
