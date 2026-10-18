@@ -51,6 +51,8 @@ $mutate('stale bridge with fresh menu', static function (&$p, &$m) { $m['bridge'
 $mutate('bridge without timestamp', static function (&$p, &$m) { unset($m['bridge']['checked_at']); }, 'menu_bridge_evidence_fresh');
 $mutate('stale manager', static function (&$p, &$m, &$e) { $e['verified_at'] = '2026-10-16T00:00:00+02:00'; }, 'manager_evidence_fresh');
 $mutate('future timestamp', static function (&$p) { $p['executed_at'] = '2026-10-18T12:06:00+02:00'; }, 'preproduction_evidence_fresh');
+$mutate('normalized invalid second rejected', static function (&$p) { $p['executed_at'] = '2026-10-18T11:58:60+02:00'; }, 'preproduction_evidence_fresh');
+$mutate('normalized impossible day rejected', static function (&$p) { $p['executed_at'] = '2026-10-32T11:59:00+02:00'; }, 'preproduction_evidence_fresh');
 $mutate('natural language date rejected', static function (&$p) { $p['executed_at'] = 'tomorrow'; }, 'preproduction_evidence_fresh');
 $mutate('bad revision', static function (&$p) { $p['runtime_git_revision'] = str_repeat('b', 40); }, 'preproduction_revisions_match');
 $mutate('external expected revision mismatch', static function (&$p, &$m, &$e, &$expected) { $expected = str_repeat('b', 40); }, 'preproduction_revisions_match');
