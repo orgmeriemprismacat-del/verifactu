@@ -1,0 +1,37 @@
+name: UC-020 AP SIF history and SQL parity offline
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Domain/PrismaStudentDiscountPolicy.php'
+      - 'sif/src/Repository/LegacyPrismaStudentHistoryRepository.php'
+      - 'sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php'
+      - 'sif/tests/run-uc020a-history-pdo-failclosed-offline.php'
+      - 'sif/tests/run-uc020a-policy-sql-parity-offline.php'
+      - '.github/workflows/uc020-ap-sif-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ap-sif-pure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare PHP 8.4 without database credentials
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: pdo
+      - name: Syntax-check the exact source and regression tests
+        run: |
+          set -eu
+          php -l sif/src/Domain/PrismaStudentDiscountPolicy.php
+          php -l sif/src/Exception/SifException.php
+          php -l sif/src/Repository/LegacyPrismaStudentHistoryRepository.php
+          php -l sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php
+          php -l sif/tests/run-uc020a-history-pdo-failclosed-offline.php
+          php -l sif/tests/run-uc020a-policy-sql-parity-offline.php
+      - name: Fail closed on simulated PDO prepare execute and fetch errors
+        run: php sif/tests/run-uc020a-history-pdo-failclosed-offline.php
+      - name: Preserve WEB SQL and SIF policy eligibility parity
+        run: php -n sif/tests/run-uc020a-policy-sql-parity-offline.php

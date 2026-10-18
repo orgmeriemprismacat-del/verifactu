@@ -1,6 +1,6 @@
 # UC-020 — consolidació selectiva de consultes SIF Alumne PrisMa (18/10/2026)
 
-**Tall de codi:** main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919. **Abast d'aquesta PR:** només les consultes PDO d'historial i tarifa AP al SIF i una regressió offline. **Estat:** codi en branca DRAFT, no fusionat, NO-GO d'entorn. Cap merge, flags, migració, SMTP, cobrament, FTP, AEAT ni desplegament.
+**Tall de codi:** main@2d5d100555bb26e1e9e84a96ce5d5136bb31c919. **Abast d'aquesta PR:** consultes PDO SIF d'historial/tarifa AP, paritat de la política AP amb SQL WEB, dues regressions offline i un workflow de proves aïllat. **Estat:** codi en branca DRAFT, no fusionat, NO-GO d'entorn. Cap merge, flags, migració, SMTP, cobrament, FTP, AEAT ni desplegament.
 
 ## Decisions i regla vigent
 
@@ -23,8 +23,10 @@ AP V2: pagament positiu d'una inscripció amb A_PAGAR positiu, curs regal o GENE
 | sif/src/Repository/LegacyPrismaStudentHistoryRepository.php | 8df99cead0deba4b0dfdcf2df09ffed7135d8792 | ADAPTAT, nou b418a79e9117e2dc7e0f755541e42b98e5849788, comprovació strict de prepare/execute/fetchAll, mateixa SQL/parametres |
 | sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php | 3c2cd55b51ec10d9c0f28a24c8900071e4d6b561 | ADAPTAT, nou 18dd3c3e41153f4d53a299e855728198eb19e596, comprovació a base, descompte i font denegació USOC |
 | sif/src/Exception/SifException.php | 666b776e462322f5112b52908a178e9a026cc979 | JA CONSOLIDAT; reutilitzat SifException::unavailable(503), sense canvi |
-| sif/src/Domain/PrismaStudentDiscountPolicy.php | 23919c1fef8d3241b7a12611864f878bbc67005c | JA CONSOLIDAT; no altera V2 |
+| sif/src/Domain/PrismaStudentDiscountPolicy.php | 23919c1fef8d3241b7a12611864f878bbc67005c | ADAPTAT, nou a72aceebd29f68f9892ae95603147948897c6713: `GENERAT=1` estricte i `INSC_CURS=NULL` no elegible; versió V2 i resta d'ofertes intactes |
 | sif/tests/run-uc020a-history-pdo-failclosed-offline.php | nou | TEST NOU amb 20 casos PDO sintètics; no SQL MySQL real |
+| sif/tests/run-uc020a-policy-sql-parity-offline.php | nou | TEST NOU amb 29 casos de paritat de la regla de SQL WEB, PHP pur, sense BD |
+| .github/workflows/uc020-ap-sif-offline.yml | nou | CI PROPOSADA: lints i dues regressions, sense secrets ni dades reals; resultat d'Actions pendent |
 | web/inc/buscarAlumnePrisMa.php; web/inc/buscarAlumneJornada.php | e4daa463f1afaba259fe459237a0429c7205d1c6; 56b0519073b469a1e5aab221fd8178f13d861a8e | PENDENTS DE PROMOCIÓ de la correcció pròpia #1156; NO TOCAR |
 | web/ajax/calcularPreu.php; CourseRegistrationPriceGuard.php; web/js1619773569/mostrarInscripcions.min.js | 52702a7beecc9ce38b3e78281520047e7d711304; a93838b21c45f6adc4bb965477bf85d80811e935; compareu el fitxer WEB a main | JA ADAPTATS A MAIN; possibles deltes oberts #963/#1052, NO DUPLICAR |
 | web/ajax/enviarInscripcio.php; fitxa/UML/README UC-020 | 1268f890a1018eb9e694fc6420eb4a186c57c9d9; veure #1137/#973 | JA CONSOLIDATS PARCIALMENT; PENDENTS DE RECONCILIAR AMB FRONTS PROPIS |
@@ -48,4 +50,24 @@ Comandament: **php sif/tests/run-uc020a-history-pdo-failclosed-offline.php** (CL
 - #1060 propietari de PrismaStudentCourseCheckoutService.php (UC019); no modificar-lo ni substituir-lo amb aquest lot.
 - Pendent d'entorn final conjunt: esquema i permisos de WEB/PAY, dades històriques i índexs, decisions fiscals pendents d'altres UC, flags OFF i contractes autoritzats, prova de reconfirmació i idempotència, Redsys/PDF/QR/AEAT i reconciliació de notificacions. No autoritza cap migració ni activació.
 
-**Conclusió local:** defecte PDO específic corregit i provat en branca sense canviar criteris AP. UC-020 global segueix **PARCIAL / NO-GO**, no certificada ni desplegada.
+
+## Addenda de consolidació — paritat SQL WEB / política AP SIF (18/10/2026)
+
+**Reconsulta main:** `ad46034fa540eb50013149d2db46b833623e7eac` (115 commits després del tall anterior). Els dos blobs originals dels lectors PDO no han canviat. `PrismaStudentDiscountPolicy.php` continuava a `23919c1fef8d3241b7a12611864f878bbc67005c`; no hi ha cap front propietari obert identificat que en modifiqui directament el fitxer. El canvi s'ha afegit a la PR #1162 existent, sense crear un altre candidat competidor ni reobrir #1097.
+
+**Defecte reproduït sobre exactament el blob de main** (PHP 8.4.24, `git hash-object` verificat): el SQL llegat a `web/inc/buscarAlumnePrisMa.php` exigeix `GENERAT=1` i `UPPER(INSC CURS)!='D' AND !='M'`. Amb SQL, `INSC CURS=NULL` fa la condició UNKNOWN i NO passa el WHERE. En canvi, la política SIF original utilitzava `truthy()` (acceptava `GENERAT=2`, `-1`, `no`, `false`, etc.) i convertia `INSC_CURS=NULL` en cadena buida, acreditant un dret AP inexistent. També s'acceptava un resultat sense cap clau d'estat. **No s'ha canviat el significat aprovat de `ALUMNE_PRISMA_WEB_LEGACY_V2`**: se n'ha corregit la implementació per reproduir la condició SQL efectiva.
+
+**Correcció selectiva:** `sif/src/Domain/PrismaStudentDiscountPolicy.php` blob nou `a72aceebd29f68f9892ae95603147948897c6713`. `generatedEqualsOne` només accepta 1 com a valor numèric (o booleà cert); no interpreta com a dret qualsevol valor no buit. Una columna SQL d'estat `NULL` o absent es descarta sense atorgar AP; s'admet la cadena buida no nul·la, que SQL original no exclou per `D/M`. Es conserven pagament parcial positiu, curs regal, filtre D/M, import i identificador d'evidència; una factura només emesa continua sense acreditar el dret. Les decisions del registre de 16–17/10 i #1097 no queden substituïdes.
+
+**Prova nativa nova:** `php -n sif/tests/run-uc020a-policy-sql-parity-offline.php`, PHP 8.4.24, 29 escenaris amb dades sintètiques.
+- Baseline exacta `main`: **20 PASS / 9 FAIL**, exit 1; errors reproduïts per `GENERAT` no equivalent a 1, estat NULL/absent i precedència d'alias.
+- Amb la correcció: **29 PASS / 0 FAIL**, exit 0; `php -l` del codi i test **PASS**.
+- Blobs del **mateix** fitxer PHP i test executats localment, contrastats amb Git: `a72aceebd29f68f9892ae95603147948897c6713` i `08bf90566743a43db30259cd03eb529a7ef5bae6`.
+- Workflow nou `.github/workflows/uc020-ap-sif-offline.yml` blob `cbc5610315ecda085d1551b018c41af3e13e854e` programa lints i ambdues regressions sobre el checkout de la PR, sense MySQL, HMAC, SOAP, enviaments ni credencials.
+- **NO EXECUTAT:** PHP amb MySQL real / `GENERAT` físic, suite íntegra SIF, Actions sobre el nou HEAD, WEB HTTP, Redsys, SIF factura, AEAT, PRE/PROD, E2E conjunt.
+
+**Propietats conservades:** els lectors WEB mysqli pertanyen a #1156; `CourseRegistrationPriceGuard`/preview a #963 i #1052; UC020b documental a #973; UML/índex a #1137; `PrismaStudentCourseCheckoutService` a #1060. No s'han tocat. La paritat de la policy només corregeix el resultat intern de SIF quan rep una fila llegida, i no obre cap via fiscal ni desbloqueja P05. Si es revisen dades històriques atípiques en entorn real, distingir discrepàncies de qualitat de dades de decisions funcionals aprovades; cap normalització de registres s'ha executat.
+
+**Estat:** política i recuperació PDO implementades únicament a la branca #1162; verificació parcial offline, **NO-GO** de l'UC-020 completa. Les proves conjuntes segueixen expressament ajornades.
+
+**Conclusió local:** defectes de consulta PDO i paritat SQL/AP V2 corregits i provats offline en branca sense canviar les decisions de negoci. UC-020 global segueix **PARCIAL / NO-GO**, no certificada ni desplegada.
