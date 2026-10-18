@@ -197,7 +197,12 @@
         if (!view || !view.incident || Number(view.incident.ID) !== incidentId
             || !Array.isArray(view.actions) || !view.actions.some(action =>
                 action && typeof action.UUID_ACTION === 'string'
-                && action.UUID_ACTION.toLowerCase() === actionUuid.toLowerCase())) {
+                && action.UUID_ACTION.toLowerCase() === actionUuid.toLowerCase()
+                && (!pendingOperation || (
+                    pendingOperation.incident_id === incidentId
+                    && action.CORRELATION_ID === pendingOperation.correlation_id
+                    && action.ACTION_TYPE === commandTypes[pendingOperation.action]
+                )))) {
             throw new Error('L’acció no es pot confirmar a l’historial de la incidència original.');
         }
         return true;
