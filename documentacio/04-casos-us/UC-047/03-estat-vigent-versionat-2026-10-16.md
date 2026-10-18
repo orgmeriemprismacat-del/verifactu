@@ -232,3 +232,7 @@ La candidata resultant trasllada selectivament els fitxers UC047 sobre la base a
 **Prova de frontera EXECUTADA localment:** PHP 8.4.24, 14 PASS / 0 FAIL i 2 lint PASS sobre fitxers byte-identificats com a blobs Git `8a1e2a55...` i `6d8b0c54...`. Comprova OFF, credencial de compte diferent, DSN coherent, impossibilitat de copiar secrets de SIF/INTRA, entorns autoritzats, transacció lectora oberta i fallada abans de fer cap SQL. No comprova privilegis reals ni l'activació de flags en hosting.
 
 **Contracte complementari preparat, NO EXECUTAT:** quan un `UPDATE` de `inscripcions` o `regal` retorna `false` en PDO silenciós, el repositori ara genera 503 i el verificador ha de revertir el batch; proves `run-uc047-postcommit-no-db.php`. El bootstrap del callback Redsys i els escriptors de moviments comercials encara requereixen treball dels fronts propietaris, no s'ha modificat #976. El contracte de release espera 8 fitxers SIF + 1 lector WEB. No merge, ni DDL, ni SMTP, ni FTP, ni flags.
+
+## 18/10/2026 — UC047-GIFT-ACK-GATE
+
+Els CLI GIFT manual/Redsys optatius ara exigeixen explicitament `status=VERIFIED` i `projection_key` SHA256 vàlida abans de declarar `legacy_sync_executed=true`. Aquest guard no afegeix cap factura/cobrament ni activa l'opció; evita un fals èxit si un consumidor futur canvia el retorn del projector. Contracte CLI actualitzat. Proves PHP del nou HEAD **NO EXECUTADES**.

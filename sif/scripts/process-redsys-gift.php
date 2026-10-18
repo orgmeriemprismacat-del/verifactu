@@ -115,6 +115,11 @@ try {
             $sifDb,
             isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
         );
+        if (($result['legacy_summary_projection']['status'] ?? null) !== 'VERIFIED'
+            || !is_string($result['legacy_summary_projection']['projection_key'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $result['legacy_summary_projection']['projection_key']) !== 1) {
+            throw SifException::conflict('UC-047 REGAL summary has no verified durable checkpoint');
+        }
         $result['legacy_sync_executed'] = true;
     }
     unset($result['legacy_sync']);

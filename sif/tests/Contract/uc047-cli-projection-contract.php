@@ -104,8 +104,10 @@ foreach (['scripts/process-manual-gift.php', 'scripts/process-redsys-gift.php'] 
     $code = file_get_contents(dirname(__DIR__, 2) . '/' . $giftPath);
     uc047Check(is_string($code) && str_contains($code, "in_array('--sync-legacy'"),
         $giftPath . ': WEB projection remains opt-in');
-    uc047Check(is_string($code) && str_contains($code, "['legacy_sync_executed'] = true"),
-        $giftPath . ': success only after durable summary');
+    uc047Check(is_string($code) && str_contains($code, "['legacy_sync_executed'] = true")
+        && str_contains($code, "UC-047 REGAL summary has no verified durable checkpoint")
+        && str_contains($code, "['legacy_summary_projection']['status'] ?? null) !== 'VERIFIED'"),
+        $giftPath . ': VERIFIED journal checkpoint required before success');
     uc047Check(is_string($code) && str_contains($code, "'UC-047 REGAL requires committed SIF invoice and source relations'"),
         $giftPath . ': no WEB write without committed SIF result');
 }
