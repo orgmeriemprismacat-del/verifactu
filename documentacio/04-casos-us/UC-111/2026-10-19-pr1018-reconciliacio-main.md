@@ -64,3 +64,18 @@ La branca #1109 de productor/outbox/selector ja està separadament reconciliada,
 - Preservar els antecedents de 16–18/10. **SUPERADA PARCIALMENT PER AQUEST DOSSIER** només la fotografia de `main` i l'afirmació d'endarreriment de commits a la documentació anterior; no els contractes funcionals.
 
 **Estats separats:** DOCUMENTAT sí; IMPLEMENTAT en PR, no en main; PROVAT només allò reexecutat explícitament; VERIFICAT hosting/E2E no; DESPLEGAT no; **UC-111 no acabada**.
+
+## Evidència nativa posterior al rebase — 19/10/2026
+
+**PHP CLI 8.4.24, còpia local fidel de la font exacta de #1018:**
+- `sif/src/Service/NovicePromotionStageRecoveryReader.php` → `99f742adaba053cc5d3fb41dd18e26c5348dd2f7`.
+- `sif/tests/run-uc111-stage-recovery-pure.php` → `9337e94bab0c7480b5e569db8df7b88facb478fb`.
+- `git hash-object` dels dos arxius locals: **coincidència byte a byte amb els blobs remots**. `php -l` dels dos: **2 PASS**.
+- Execució literal `php sif/tests/run-uc111-stage-recovery-pure.php`: **65 PASS / 0 FAIL** amb fals `PDO`/sentències SQL. Cobreix un únic staging pendent, idempotència, operació absent i amb clau diferent, ambiguïtat, estats avançats, divergència participant, valors d'ID invàlids, errors de consulta i transacció heretada.
+- Intent `php -n` del mateix runner: **NO EXECUTABLE** en aquesta configuració, perquè `PDOStatement` no està disponible amb `-n` (error fatal de prerequisit abans dels tests). El runner documenta `php` sense `-n`; l'execució correcta anterior el supera. Aquest incident no prova cap fallada funcional.
+
+**Prova local separada, no runner oficial del repositori:** `NovicePromotionLegacyStatus.php` blob exacte `5efcfa7ed2715d83e19812fca07942fdc5855af6`, PHP 8.4.24 amb SifException mínima compatible: **28 comprovacions pures PASS** per 0/1/2 numèrics o textuals i 22 entrades corruptes; no confondre-les amb les 26 comprovacions històriques del test Unit. És una fixture independent i no acredita PDO/MySQL real.
+
+**CI del nou HEAD de la PR:** GitHub comunica checks `failure`, inclòs `uc111-tests`; consulta del job `117927090577` i de `pure` `117927074547` retorna `steps=[]`. Sense passos de test ni logs amb error funcional verificable, **CI NO ACREDITAT**, no es pot afirmar ni regressió PHP ni suite verda.
+
+**Continua NO EXECUTAT:** tests del receptor `stage.php` amb HMAC HTTP real, client `SifNoviceEnrollmentStageClient` amb TLS/cURL real, MySQL8, 2 sessions, persistència/journal, contingut fiscal autoritzat, SMTP, AEAT, hosting, E2E. No habilitar cap flag per superar-ho. Proveïdor persona/preu #1173 absent; #1109 i #915 segueixen en les seves branques. **UC-111 parcial, NO-GO operatiu**.
