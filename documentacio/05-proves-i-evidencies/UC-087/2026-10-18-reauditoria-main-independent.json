@@ -212,7 +212,7 @@
   },
   "focused_correction": {
     "identifier": "UC087-CANONICAL-IDENTITY-POSTAL-AEAT-NAME-2026-10-19",
-    "description": "In PR only: F1/full-recipient SIF validation of exact AEAT/PDF identifier, complete recipient postal fields and AEAT NombreRazon <=120 Unicode characters before ordinary invoice transaction, with same immutable freeze and pre-chain-PDO guards; F2 legacy exception preserved. WEB/PAY confirmation currently accepts 150, owner #945 notified for pre-Redsys correction.",
+    "description": "In PR only: F1/full-recipient SIF validation of exact AEAT/PDF identifier, complete recipient postal fields and AEAT NombreRazon <=120 Unicode characters before ordinary invoice transaction, with same immutable freeze and pre-chain-PDO guards; F2 legacy exception preserved. WEB/PAY confirmation currently accepts 150, owner #945 notified for pre-Redsys correction. Simplified F2 is also protected against an already-invalid AEAT NombreRazon >120 when the name is supplied, without changing the F2 postal/identification exception.",
     "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
     "before": {
       "sif/src/Aeat/FiscalSnapshotFactory.php": "b64369875d11693a5a56f4b269a28a33b90bb892",
@@ -220,9 +220,9 @@
       "sif/src/Service/InvoicePayloadValidator.php": "c49d163645327701a117341fae109233e5294a93"
     },
     "after": {
-      "sif/src/Aeat/FiscalSnapshotFactory.php": "ca406c3d5c97a08f8d927097b82011eaee9b6a34",
+      "sif/src/Aeat/FiscalSnapshotFactory.php": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
       "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
-      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "4265dfc24374b6d910ae889f13448f21bd1f4e25"
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "3f2269d02d76a68ee3e9d19ad23c088f1af2aaf2"
     },
     "static_checks": {
       "executed": true,
@@ -311,12 +311,31 @@
           "factory": "ca406c3d5c97a08f8d927097b82011eaee9b6a34",
           "runner": "4265dfc24374b6d910ae889f13448f21bd1f4e25"
         }
+      },
+      "f2_aeat_name_length": {
+        "count": 14,
+        "pass": 14,
+        "fail": 0,
+        "kind": "Static source inspections; not PHP execution",
+        "checked": [
+          "mapper name 120 also in F2",
+          "optional F2 supplied name validated prior to simplified return",
+          "no full postal demanded for F2",
+          "shared helper Unicode characters matches mapper",
+          "no F2 type/id classification added",
+          "F2 validator already invokes factory guard",
+          "RegistrationSnapshot now initialized before earlier 120/121 regression",
+          "8 negative F2 and 4 positive F2 assertions present",
+          "no runtime flag change"
+        ],
+        "factory_blob": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+        "runner_blob": "3f2269d02d76a68ee3e9d19ad23c088f1af2aaf2"
       }
     },
     "new_test_cases": {
-      "added_negative_assertions": 50,
-      "added_positive_assertions": 5,
-      "total_added_assertions": 55,
+      "added_negative_assertions": 58,
+      "added_positive_assertions": 9,
+      "total_added_assertions": 67,
       "scenarios": 9,
       "type_variants": [
         "nif",
@@ -385,10 +404,40 @@
         "owner_followup_pr": 945,
         "owner_comment_id": 6261695992,
         "limitations": "Central guard does not yet make WEB/PAY confirmation reject >120 before a Redsys intent; that must be fixed in #945 and coordinated with #1006. F2 was not modified."
+      },
+      "f2_aeat_name_length": {
+        "reason": "FiscalMapper::billing() validates NombreRazon length <=120 even when identifyRecipient=false for F2. Full postal/address and IDOtro choice checks remain exempt for simplified invoices.",
+        "runner_initialization_fix": "RegistrationSnapshot moved before earlier name-length assertions (prior runner used it before initialization); one instance only.",
+        "negative_cases": 8,
+        "positive_cases": 4,
+        "negative_variants": [
+          "F2 ASCII 121 chars",
+          "F2 Unicode É 121 chars"
+        ],
+        "negative_assertions_per_variant": [
+          "InvoicePayloadValidator 422",
+          "InvoiceService issueInvoice 422 before beginTransaction",
+          "FiscalSnapshotFactory freeze 422",
+          "RegistrationSnapshot invoice 422 before chain PDO"
+        ],
+        "positive_variants": [
+          "F2 ASCII 120 chars",
+          "F2 Unicode É 120 chars"
+        ],
+        "positive_assertions_per_variant": [
+          "InvoicePayloadValidator pass",
+          "FiscalSnapshotFactory freeze pass"
+        ],
+        "preserved": [
+          "F2 missing province exception",
+          "F2 lacks typed-id requirement",
+          "F2 direct-freeze empty postal test"
+        ],
+        "native_execution": "NOT EXECUTED / explicitly deferred"
       }
     },
     "native_execution": {
-      "php": "NO EXECUTAT · AJORNAT, including 8 new overlength rejections and 2 valid 120-character boundaries",
+      "php": "NO EXECUTAT · AJORNAT. All 67 added assertions are currently unexecuted.",
       "node": "NO EXECUTAT",
       "mysql": "NO EXECUTAT",
       "http": "NO EXECUTAT",
