@@ -53,6 +53,29 @@ final class Uc112BankProofStmt extends PDOStatement
             return true;
         }
 
+        if (str_contains($query, 'INNER JOIN REDSYS_VERIFIED_INTENT_RETIREMENT R')
+            && str_contains($query, 'FROM REDSYS_PAYMENT_INTENT I')) {
+            if ($this->db->sqlErrorSource === 'redsys_verified_intent_retirement') {
+                throw new PDOException('Synthetic retirement scope read failure');
+            }
+            if (($params[0] ?? null) === '7') {
+                $this->rows = array_map(
+                    static function (array $proof) use ($params): array {
+                        return [
+                            'UUID_OPERATION' => $proof['UUID_OPERATION'],
+                            'SOURCE_TYPE' => $proof['SOURCE_TYPE'],
+                            'INTENT_SOURCE_TYPE' => $proof['SOURCE_TYPE'],
+                        ];
+                    },
+                    array_values(array_filter(
+                        $this->db->retirements,
+                        static fn (array $proof): bool =>
+                            in_array($proof['SOURCE_TYPE'] ?? null, ['CURS', 'USOC_ALUMNE'], true)
+                    ))
+                );
+            }
+            return true;
+        }
         if (str_starts_with($query, 'SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_ID, SOURCE_TYPE, SNAPSHOT_SHA256, BANK_REFERENCE, BANK_EVIDENCE_SHA256, BANK_VERIFIED_AT, VERIFIED_BY FROM REDSYS_VERIFIED_INTENT_RETIREMENT')) {
             if ($this->db->sqlErrorSource === 'redsys_verified_intent_retirement') {
                 throw new PDOException('Synthetic retirement ledger read failure');
@@ -453,6 +476,50 @@ $renew('CURS retirement must bind original snapshot digest', 409, 'CURS');
 $pdo->retirements = [$curProof];
 $renew('verified retired CURS remains eligible after clean recheck', null, 'CURS');
 
+// This source-scoped verifier is required even if a price/offer change
+// stages a DIFFERENT operation UUID for the same enrollment. It also blocks
+// crossing CURS to USOC after a late callback on the retired order.
+$scopeGate = new ReflectionMethod(
+    \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class,
+    'assertRetiredEnrollmentOrdersStillUnpaid'
+);
+$scope = static function (string $label, int|string|null $expected) use (
+    $scopeGate, $courseService, $pdo, $check
+): void {
+    $actual = null;
+    try {
+        $scopeGate->invoke($courseService, $pdo, 42, 7);
+    } catch (SifException $error) {
+        $actual = $error->getCode();
+    } catch (PDOException $error) {
+        $actual = 'PDOException';
+    } catch (Throwable $error) {
+        $actual = get_class($error);
+    }
+    $check($label, $actual === $expected);
+};
+$pdo->retirements = [];
+$scope('new enrollment without historical retirement is allowed', null);
+$pdo->retirements = [$curProof];
+$scope('same enrollment with verified retired CURS order is allowed', null);
+$pdo->presentSource = 'payment_transaction';
+$scope('late CURS payment blocks different operation or USOC checkout', 409);
+$pdo->presentSource = null;
+$pdo->retirements = [$ledgerProof];
+$pdo->historicalIntents[$historical['UUID_INTENT']] = $historical;
+$scope('scope detects prior USOC retirement when checkout switches to CURS', null);
+$pdo->presentSource = 'redsys_callback_queue';
+$scope('USOC late queued callback prevents different CURS checkout', 409);
+$pdo->presentSource = null;
+$pdo->retirements = [$curProof, $curProof];
+$scope('multiple retirement records for same operation still safe', null);
+$pdo->sqlErrorSource = 'redsys_verified_intent_retirement';
+$scope('retirement scope SQL failure never means no previous attempt', 'PDOException');
+$pdo->sqlErrorSource = null;
+$pdo->tx = false;
+$scope('retirement source scan requires enrollment transaction', 409);
+$pdo->tx = true;
+
 $source = file_get_contents(__DIR__ . '/../src/Service/RedsysCoursePaymentIntentService.php');
 if (!is_string($source)) {
     $check('verified renewal source exists', false);
@@ -462,7 +529,7 @@ if (!is_string($source)) {
     $body = $usocStart === false ? '' : substr($source, $usocStart,
         $usocEnd === false ? null : $usocEnd - $usocStart);
     $statusAt = strpos($body, '$this->assertUsocCommercialUnsettled($operation);');
-    $ledgerAt = strpos($body, '$this->assertUsocVerifiedRetirementStillUnpaid(');
+    $ledgerAt = strpos($body, '$this->assertVerifiedIndividualRetirementStillUnpaid(');
     $reuseAt = strpos($body, '$existingIntentUuid =');
     $check('verified retirement checked after state and before bank reuse',
         $statusAt !== false && $ledgerAt !== false && $reuseAt !== false
@@ -479,6 +546,14 @@ if (!is_string($source)) {
     $check('CURS checks verified bank retirement before reuse or new order',
         $stageAt !== false && $checkAt !== false && $existingAt !== false
         && $stageAt < $checkAt && $checkAt < $existingAt);
+    $curEnrollmentAt = strpos($courseBody, '$this->assertRetiredEnrollmentOrdersStillUnpaid(');
+    $curStageAt = strpos($courseBody, '$staged = $this->commercialStager->stage(');
+    $check('CURS audits all retired enrollment orders before commercial staging',
+        $curEnrollmentAt !== false && $curStageAt !== false && $curEnrollmentAt < $curStageAt);
+    $usocEnrollmentAt = strpos($body, '$this->assertRetiredEnrollmentOrdersStillUnpaid(');
+    $usocStageAt = strpos($body, '$this->usocCommercialStager->stageStudent(');
+    $check('USOC audits all retired enrollment orders before commercial staging',
+        $usocEnrollmentAt !== false && $usocStageAt !== false && $usocEnrollmentAt < $usocStageAt);
 }
 
 echo "UC-112 specialized bank custody: {$passed} PASS / {$failed} FAIL (synthetic PDO only)" . PHP_EOL;

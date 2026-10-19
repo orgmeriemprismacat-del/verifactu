@@ -358,6 +358,12 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID'], true, $requestedCents);
+            // A newly staged payment event may differ from the operation
+            // previously retired for this enrollment. Recheck ALL retired
+            // bank orders before a fresh CURS checkout, not only this event.
+            $this->assertRetiredEnrollmentOrdersStillUnpaid(
+                $sifDb, $idpag, (int) $inscription['ID']
+            );
             // Repeat UC116 lineage under this owner-held SIF transaction and
             // enrollment payment lock. The earlier read-only preflight alone
             // must not authorize a new bank intent after a concurrent change.
@@ -881,6 +887,12 @@ final class RedsysCoursePaymentIntentService
 
         try {
             $this->lockAndAssertUnclaimed($sifDb, (int) $inscription['ID']);
+            // The same enrollment may have prior CURS or USOC_ALUMNE orders.
+            // Any late signed receipt on a bank-verified retirement blocks
+            // this USOC checkout, even with a newly staged commercial UUID.
+            $this->assertRetiredEnrollmentOrdersStillUnpaid(
+                $sifDb, $idpag, (int) $inscription['ID']
+            );
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $inscription['ID'], $idpag
             );
@@ -1038,6 +1050,62 @@ final class RedsysCoursePaymentIntentService
      * deny a NEW USOC Redsys order if a late bank receipt now exists.
      * Called after the commercial operation + enrollment coordination locks.
      */
+    /**
+     * Audit every retired CURS/USOC bank order for this enrollment, even
+     * if a commercial price change creates a different operation UUID.
+     * The source lock + canonical enrollment row must already be held.
+     *
+     * Select via the indexed (SOURCE_TYPE, SOURCE_ID) intent scope and
+     * the immutable retirement's UUID_INTENT PK. Never scan and lock the
+     * full retirement ledger or infer bank clearance from a missing row.
+     */
+    private function assertRetiredEnrollmentOrdersStillUnpaid(
+        \PDO $db,
+        int $idpag,
+        int $inscriptionId
+    ): void {
+        if (!$db->inTransaction() || $idpag <= 0 || $inscriptionId <= 0) {
+            throw SifException::conflict(
+                'Retired course bank scope requires a locked enrollment transaction'
+            );
+        }
+        $stmt = $db->prepare(
+            "SELECT r.UUID_OPERATION, r.SOURCE_TYPE,
+                    i.SOURCE_TYPE AS INTENT_SOURCE_TYPE
+             FROM redsys_payment_intent i
+             INNER JOIN redsys_verified_intent_retirement r
+                 ON r.UUID_INTENT = i.UUID_INTENT
+             WHERE i.SOURCE_TYPE IN ('CURS', 'USOC_ALUMNE')
+               AND i.SOURCE_ID = ?
+             ORDER BY r.UUID_OPERATION, r.UUID_INTENT FOR UPDATE"
+        );
+        $stmt->execute([(string) $inscriptionId]);
+        $retired = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($retired)) {
+            throw SifException::conflict('Retired course bank ledger could not be read');
+        }
+        $checked = [];
+        foreach ($retired as $item) {
+            $operationUuid = $item['UUID_OPERATION'] ?? null;
+            $sourceType = $item['SOURCE_TYPE'] ?? null;
+            if (!is_string($operationUuid) || $operationUuid === ''
+                || !is_string($sourceType)
+                || !in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)
+                || $sourceType !== ($item['INTENT_SOURCE_TYPE'] ?? null)) {
+                throw SifException::conflict('Retired course bank source has inconsistent ownership');
+            }
+            $key = $sourceType . '|' . $operationUuid;
+            if (isset($checked[$key])) {
+                continue;
+            }
+            $checked[$key] = true;
+            $this->assertVerifiedIndividualRetirementStillUnpaid(
+                $db, ['UUID_OPERATION' => $operationUuid],
+                $idpag, $inscriptionId, $sourceType
+            );
+        }
+    }
+
     private function assertVerifiedIndividualRetirementStillUnpaid(
         \PDO $db,
         array $operation,
