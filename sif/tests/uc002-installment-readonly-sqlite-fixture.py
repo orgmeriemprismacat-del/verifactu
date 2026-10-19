@@ -37,6 +37,8 @@ with sqlite3.connect(':memory:') as db:
         ('BAD_MOVEMENT', 'F5', 50, 'INSTALLMENT_PAYMENT', 'REFUND', 505, 505),
         ('PADDED', 'F6', 60, ' INSTALLMENT_PAYMENT ', 'CHARGE', 606, 606),
         ('NOT_INSTALLMENT', 'F7', 70, 'INVOICE_PAYMENT', 'CHARGE', None, None),
+        ('DUPLICATE_LOT', 'F8', 80, 'INSTALLMENT_PAYMENT', 'CHARGE', 808, 808),
+        ('MULTI_ALLOCATION', 'F9', 90, 'INSTALLMENT_PAYMENT', 'CHARGE', 909, 909),
     ]
     for payment, invoice, amount, kind, movement, funded, origin in cases:
         db.execute('INSERT INTO payment_transaction VALUES (?, ?, ?)', (payment, 'CONFIRMED', movement))
@@ -47,10 +49,16 @@ with sqlite3.connect(':memory:') as db:
         if origin is not None:
             db.execute('INSERT INTO fact_rels VALUES (?, ?, ?, ?)', (invoice, 'INSCRIPCIO', origin, 'ORIGIN'))
 
+    # Two invalid cardinalities that must not pass merely because one good lot exists.
+    db.execute('INSERT INTO enrollment_fund_movement VALUES (?, ?, ?, ?, ?)',
+               ('DUPLICATE_LOT', 'F8', 808, 80, 'EXTERNAL_ALLOCATION'))
+    db.execute('INSERT INTO payment_allocation VALUES (?, ?, ?, ?)',
+               ('MULTI_ALLOCATION', 'F10', 1, 'INVOICE_PAYMENT'))
+
     by_case = {row[0] for row in db.execute(statements[0])}
     by_fund = {row[0] for row in db.execute(statements[1])}
     expected_case = {'CASE_VARIANT', 'PADDED'}
-    expected_fund = {'BAD_OWNER', 'MISSING_LOT', 'BAD_MOVEMENT'}
+    expected_fund = {'BAD_OWNER', 'MISSING_LOT', 'BAD_MOVEMENT', 'DUPLICATE_LOT', 'MULTI_ALLOCATION'}
     assert by_case == expected_case, f'Case diagnostic: expected {expected_case}, got {by_case}'
     assert by_fund == expected_fund, f'Fund diagnostic: expected {expected_fund}, got {by_fund}'
     for check, condition in [
@@ -62,7 +70,9 @@ with sqlite3.connect(':memory:') as db:
         ('valid lowercase with ownership not falsely classified', 'CASE_VARIANT' not in by_fund),
         ('unrelated invoice payment ignored', 'NOT_INSTALLMENT' not in by_fund and 'NOT_INSTALLMENT' not in by_case),
         ('valid canonical installment ignored', 'CANONICAL' not in by_fund),
+        ('duplicate money lot flagged', 'DUPLICATE_LOT' in by_fund),
+        ('multiple invoice allocations flagged', 'MULTI_ALLOCATION' in by_fund),
     ]:
         print(f'{"PASS" if condition else "FAIL"} {check}')
         assert condition, check
-print('UC-002/023 read-only SQLite fixtures: 8/8 PASS; MySQL8 NOT EXECUTED')
+print('UC-002/023 read-only SQLite fixtures: 10/10 PASS; MySQL8 NOT EXECUTED')
