@@ -88,3 +88,12 @@ Quan el guard de `SharedReceiptWorkerBridge::settle()` retorna el 409 abans de `
 ## Dependències de titularitat aliena
 
 #856 (consentiment PACK i guards), #1099 (integració PACK/GRUP), #932 (regressió multiconcepte), #961 (dossier i abast, decisions ja a main), #948 (amics aparcat). Cap fitxer reservat d'aquestes PR s'edita; si s'integren canvis posteriors, confrontar aquests àlies amb el snapshot real congelat sense restaurar rutes antigues.
+
+
+## Reauditoria de la frontera amb PACK #1099 (19/10/2026)
+
+**Base canònica reconsultada:** main `2e896a69ed75921cf65d157b1264f8590341eec5`; **PACK #1099** `cc51988576d526605fc10dde8fe0c9c515742c47` (DRAFT, no fusionat). `RedsysPackPaymentIntentService::assertNoUntrustedFiscalRecipients()` en aquest HEAD ja denega `billing` i `recipient` injectats dins de `snapshot.items[*]` o `snapshot.items[*].inscription`, a més dels mapes plurals. El worker de #1144 no els enumerava, de manera que si un productor futur canviava el staging podria ignorar aquestes dades explícites abans de `settleSharedConfirmedReceipt()`. **Defecte de defensa en profunditat identificat estàticament, no vulneració d'entorn demostrada.**
+
+**Delta additiu en aquest mateix front propietari:** `SharedSingleRecipientWorkerBoundary::assertSupported()` incorpora exactament `billing` i `recipient` als camps vetats dels dos nivells de cada item. No els veta al `confirmed_billing` de l'arrel, que és la ruta monoreceptor autoritzada; tampoc interpreta aquests camps ni emet factures. `run-uc088-worker-recipient-aliases-no-db.php` afegeix **8 casos** (PACK i GRUP, camp singular `billing`/`recipient`, ubicació `item`/`inscription`) amb 409 esperat, a més dels 132 casos anteriors. Això no modifica el front #1099 ni inclou cap executor N F1/1 CHARGE.
+
+**Proves:** registrar el resultat de la nova versió per SHA, diferenciat dels 132/132 i 33/33 executats en el tall anterior. MySQL, Redsys, flags, AEAT, SMTP, PDF i hosting continuen expressament NO EXECUTATS/AJORNATS. **SUPERADA PARCIALMENT** la llista de camps item-level descrita més amunt. Cap merge, deploy, FTP, DDL, secrets ni canvi a codi-drive/original.
