@@ -31,6 +31,21 @@ final class ManualFirstFractionTrustedReceiptGate
     ) {
     }
 
+    /**
+     * Stage the FIRST fiscal draft from SIF-frozen amounts and discount
+     * components. The independent evidence reader and both canonical
+     * idempotency lookups are still mandatory in prepare().
+     *
+     * Not an invoice payload for issueInvoice(): fiscal tax/AEAT classification,
+     * numbering, chain and atomic payment/fund writer are intentionally absent.
+     */
+    public function prepareFromFrozenScope(PDO $sif, array $scope, array $receipt): array
+    {
+        $candidate = (new ManualFirstFractionFiscalDraftBuilder())->build($scope, $receipt);
+        $plan = $this->prepare($sif, $scope, $receipt, [], $candidate);
+        return $plan + ['candidate_invoice' => $candidate];
+    }
+
     public function prepare(
         PDO $sif,
         array $trustedScope,
