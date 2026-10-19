@@ -158,6 +158,6 @@ header('Content-Type: text/html; charset=utf-8');
             );
         ?>;
     </script>
-    <script src="/js/alumnes-factura.js?v=80f805aecb14823ff73788acb8626c626d9ab8ec"></script>
+    <script src="/js/alumnes-factura.js?v=daf5fe96eaaafc4fa964873181ef10512a23c21c"></script>
 </body>
 </html>
