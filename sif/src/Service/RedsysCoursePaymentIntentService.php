@@ -756,6 +756,10 @@ final class RedsysCoursePaymentIntentService
             );
         }
 
+        // UC-112: the generic locked five-source bank custody guard must
+        // also run for these two specialized idempotent return paths.
+        $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
+
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
             if (!$this->futureUtcExpiry($expiresAt)) {
@@ -1011,6 +1015,10 @@ final class RedsysCoursePaymentIntentService
                 'Existing USOC Redsys intent is not pending'
             );
         }
+
+        // UC-112: the generic locked five-source bank custody guard must
+        // also run for these two specialized idempotent return paths.
+        $this->intents->assertNoBankEvidenceForCourseReuse($db, $intent);
 
         $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
         if ($expiresAt !== '') {
