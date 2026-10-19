@@ -17,7 +17,7 @@
     "original/ and codi-drive/ are immutable references",
     "latest SerialWorker and UC054 head/HOLD prevail",
     "production remains disabled and intranet entrypoints 503",
-    "UC073 fiscal cancel/subsanation unresolved separately",
+    "Issue #723 fiscal cancellation/subsanation requirements remain unresolved in their owned scope",
     "historical issuer-placeholder test superseded by current environment-specific reference test"
   ],
   "status": "CODE_SOURCE_RECONCILED_IN_DRAFT; NOT_MERGED; NOT_RUNTIME_VERIFIED",
