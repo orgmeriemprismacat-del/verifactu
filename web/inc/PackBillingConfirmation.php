@@ -67,6 +67,15 @@ final class PackBillingConfirmation
         // Keep the lock until validated consent is written to this IDPAG.
         try {
             $fiscal = CourseBillingConfirmation::normalize($billing);
+            // The AEAT immutable NombreRazon is at most 120 Unicode chars.
+            // Check only the fiscal recipient AFTER CSRF and scope validation,
+            // so an authenticated invalid correction yields an editable 422
+            // with the previous nonce already revoked. The declared payer
+            // has its own independent 150-character limit.
+            $nameCharacters = preg_match_all('/./us', $fiscal['name']);
+            if (!is_int($nameCharacters) || $nameCharacters > 120) {
+                throw new RuntimeException('BILLING_FIELD_INVALID_name');
+            }
             // The declared payer remains distinct from the invoice recipient.
             $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
         } catch (\Throwable $error) {
