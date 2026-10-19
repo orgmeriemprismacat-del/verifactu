@@ -47,6 +47,30 @@ foreach (['PACK' => 'confirmed_pack_scope', 'GRUP' => 'confirmed_group_scope'] a
             throw new RuntimeException("{$type}/{$location}/{$alias}: explicit recipients accepted");
         }
     }
+    // Upstream PACK staging also forbids the singular untrusted fields
+    // 'billing' and 'recipient' inside an item or its inscription. The
+    // final worker must not silently discard them if staging changes.
+    foreach (['billing', 'recipient'] as $alias) {
+        foreach (['item', 'inscription'] as $location) {
+            $snapshot = $normal;
+            if ($location === 'item') {
+                $snapshot['items'][0][$alias] = ['nif' => 'B12345678'];
+            } else {
+                $snapshot['items'][0]['inscription'][$alias] = ['nif' => 'B12345678'];
+            }
+            try {
+                SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, $type);
+            } catch (SifException $e) {
+                if ($e->getCode() !== 409) {
+                    throw new RuntimeException("{$type}/{$location}/{$alias}: expected 409, got {$e->getCode()}");
+                }
+                ++$passed;
+                continue;
+            }
+            throw new RuntimeException("{$type}/{$location}/{$alias}: explicit singular recipient accepted");
+        }
+    }
+
     // An item-level fiscal map, including one buried in the WEB/PAY
     // inscription object, must never bypass the shared monorecipient worker.
     foreach (['item', 'inscription'] as $location) {
