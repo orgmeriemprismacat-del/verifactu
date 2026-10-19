@@ -397,7 +397,7 @@
       "source_head": "54c9980f68500bd334650874fa40d980b0b80212",
       "source_blob_sha": "172eb88569effeacece9cad8342bbf0e3f05fe6a",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "086d651d9e1fbebc8ccd8aabec20df9fb90871f6",
+      "candidate_blob_sha": "a129becf1ad4889437f68d02253c5e13d7ba01af",
       "adaptation_reason": "Supersede only the historical 14/10 index entry with 18/10 integration status; retain the old audit text below."
     },
     {
@@ -690,8 +690,7 @@
     "sif/src/Service/RedsysSignedCallbackReviewService.php": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
     "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
     "sif/tests/run-uc009-record-binding-pdo-no-db.php": "11e56ba35e3160ec4d7e44ed5f1448994eca9b44",
-    "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json": "4a9507b2cc8eca6c58488729b9e94765b2c50c07",
-    "documentacio/04-casos-us/UC-009/README.md": "a129becf1ad4889437f68d02253c5e13d7ba01af"
+    "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json": "4a9507b2cc8eca6c58488729b9e94765b2c50c07"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
