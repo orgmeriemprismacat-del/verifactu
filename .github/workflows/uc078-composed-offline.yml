@@ -1,0 +1,79 @@
+name: UC078 composed PDF custody and signed download
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/PrivateDocumentStore.php'
+      - 'sif/src/Repository/DocumentRepository.php'
+      - 'sif/src/Repository/DocumentJobRepository.php'
+      - 'sif/src/Service/DocumentDownloadId.php'
+      - 'sif/public/api/documents/download.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/tests/uc078-composed-runtime-preflight.test.cjs'
+      - 'sif/tests/run-uc078-download-composed-no-db.php'
+      - '.github/workflows/uc078-composed-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-source-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Composition, manifest, trust-boundary contract (no DB)
+        run: node sif/tests/uc078-composed-runtime-preflight.test.cjs
+      - name: Existing PAY manifest closure (no DB)
+        run: node sif/tests/uc036-manifest-coverage.test.cjs
+
+  php-offline-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax for composed runtime
+        run: |
+          php -l sif/src/Service/PrivateDocumentStore.php
+          php -l sif/src/Repository/DocumentRepository.php
+          php -l sif/src/Repository/DocumentJobRepository.php
+          php -l sif/src/Service/DocumentDownloadId.php
+          php -l sif/public/api/documents/download.php
+          php -l sif/src/Service/InvoiceDocumentAccessService.php
+          php -l sif/src/Service/PrivateDocumentWriter.php
+          php -l sif/src/Service/FiscalDocumentJobProcessor.php
+          php -l sif/src/Service/VerifactuFiscalPdfRenderer.php
+          php -l sif/tests/run-uc078-download-composed-no-db.php
+      - name: Composed strict document ID and real private custody (PHP -n, no DB)
+        run: php -n sif/tests/run-uc078-download-composed-no-db.php
+      - name: Private read and metadata (no DB)
+        run: |
+          php sif/tests/run-uc007-private-store-symlink-no-db.php
+          php sif/tests/run-uc055-document-metadata-no-db.php
+          php sif/tests/run-uc055-document-queue-no-db.php
+          php sif/tests/run-uc055-invoice-queue-no-db.php
+      - name: Signed document ID, replay and local HTTP fixture (no DB)
+        run: |
+          php sif/tests/run-uc036-document-id-pure.php
+          php sif/tests/run-uc036-signed-download-boundary-no-db.php
+          php sif/tests/run-uc036-download-body-http-no-db.php
+      - name: PDF recovery, private writer and object access (no DB)
+        run: |
+          php sif/tests/run-uc078-private-custody-pure.php
+          php sif/tests/run-uc078-worker-root-boundary-pure.php
+          php sif/tests/run-uc078-pdf-recovery-envelope-no-db.php
+          php sif/tests/run-uc078-download-scope-no-db.php
+          php sif/tests/run-uc078-internal-role-download-no-db.php
+          php sif/tests/run-uc078-pdf-backfill-lock-no-db.php
+          php sif/tests/run-uc078-renderer-pure.php
+          php sif/tests/run-uc078-render-custody-no-db.php
+          php sif/tests/run-uc087-pdf-identity-no-db.php
+          php sif/tests/run-uc087-pdf-postal-xml-no-db.php
