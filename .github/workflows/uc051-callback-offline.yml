@@ -1,0 +1,60 @@
+name: UC-051 Redsys signed callback offline regressions
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/uc051-callback-offline.yml'
+      - 'sif/public/api/redsys/callback.php'
+      - 'sif/public/api/redsys/intents/create.php'
+      - 'sif/src/Service/RedsysSignedCallbackReviewService.php'
+      - 'sif/src/Service/RedsysGenericIntentSourceGuard.php'
+      - 'sif/src/Service/RedsysSignatureValidator.php'
+      - 'sif/src/Service/RedsysCallbackService.php'
+      - 'sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php'
+      - 'sif/tests/run-uc051-*'
+      - 'sif/tests/Integration/RedsysSignedCallbackReviewServiceTest.php'
+      - 'sif/config/pay-domain-deployment.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc051-offline:
+    name: PHP ${{ matrix.php }} callback and REVIEW replay (no DB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - name: Checkout PR sources
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure PHP CLI
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo, openssl
+          coverage: none
+      - name: Syntax-check UC-051 executable boundary and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            sif/public/api/redsys/callback.php \
+            sif/public/api/redsys/intents/create.php \
+            sif/src/Service/RedsysSignedCallbackReviewService.php \
+            sif/src/Service/RedsysGenericIntentSourceGuard.php \
+            sif/src/Service/RedsysSignatureValidator.php \
+            sif/tests/Integration/RedsysSignedCallbackReviewServiceTest.php \
+            sif/tests/run-redsys-callback-review-tests.php \
+            sif/tests/run-uc051-*.php; do
+            php -l "$file"
+          done
+      - name: Execute isolated signed ingress and replay regressions
+        run: php sif/tests/run-uc051-offline.php
+      - name: Check UC-051 PAY release dependencies
+        run: php sif/tests/run-uc051-release-manifest-contract.php

@@ -9,9 +9,19 @@ final class GiftBillingConfirmation
     public static function begin(array $trusted, string $token, array $payer): string
     {
         self::assertGift($trusted, $token);
-        $name = trim((string) ($payer['name'] ?? ''));
-        $document = strtoupper(trim((string) ($payer['document'] ?? '')));
-        if (strlen($name) < 2 || strlen($name) > 150
+        // Never turn array-valued POST inputs into the literal word "Array".
+        if (!is_string($payer['name'] ?? null) || !is_string($payer['document'] ?? null)) {
+            throw new RuntimeException('GIFT_DECLARED_PAYER_INVALID');
+        }
+        $name = trim($payer['name']);
+        $document = strtoupper(trim($payer['document']));
+        $payerCharacters = preg_match_all('/./us', $name);
+        if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
+            || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
+            // Embedded bidi/zero-width controls and XML noncharacters are
+            // unsafe even if other visible letters are present.
+            || preg_match('/\p{Cf}/u', $name) === 1
+            || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/', $name)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
             throw new RuntimeException('GIFT_DECLARED_PAYER_INVALID');
@@ -35,7 +45,6 @@ final class GiftBillingConfirmation
     public static function confirm(array $trusted, string $token, string $csrf, array $input): array
     {
         self::assertGift($trusted, $token);
-        $billing = CourseBillingConfirmation::normalize($input);
         self::open();
         $entry = $_SESSION[self::KEY] ?? null;
         if (!self::matches($entry, $trusted, $token)
@@ -43,6 +52,14 @@ final class GiftBillingConfirmation
             || !hash_equals($entry['csrf'], $csrf)) {
             session_write_close();
             throw new RuntimeException('GIFT_BILLING_CSRF_INVALID');
+        }
+        // Do not classify a fiscal field error as correctable until the
+        // session CSRF, scope and expiry have all been verified.
+        try {
+            $billing = CourseBillingConfirmation::normalize($input);
+        } catch (\Throwable $error) {
+            session_write_close();
+            throw $error;
         }
         // Confirmation is single-use: a replay of the same CSRF must not
         // overwrite a fiscal recipient already confirmed in this checkout.

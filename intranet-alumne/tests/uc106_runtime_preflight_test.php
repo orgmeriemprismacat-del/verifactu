@@ -54,8 +54,8 @@ $audit = static fn (array $e, array $p, array $x): array => Uc106RuntimePrefligh
 $good = $audit($env,$paths,$extensions);
 $check($good['ok'] === true,'fully configured synthetic development');
 $check(count($good['checks']) === 34,'required checks counted');
-$check(in_array('uc106_verified_real_enrollment_bindings',$good['not_verified'],true),
-    'real Moodle↔WEB mappings explicitly unverified');
+$check(in_array('uc106_real_username_web_owner_correspondence_and_collisions',$good['not_verified'],true),
+    'live original Moodle username–WEB owner identity still unverified');
 $check(!str_contains(json_encode($good,JSON_THROW_ON_ERROR),$env['WEB_DB_PASSWORD']),
     'no DB password in result');
 $check(!str_contains(json_encode($good,JSON_THROW_ON_ERROR),$env['UC014_COURSE_CHECKOUT_HMAC_SECRET']),

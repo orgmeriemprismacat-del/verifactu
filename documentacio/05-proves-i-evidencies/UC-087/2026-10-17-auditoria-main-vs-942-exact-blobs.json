@@ -1,0 +1,108 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_first_read": "e61fb18b00840cf59219fb6d20077e73304e186c",
+  "main_refreshed": "ac3558285aa6c37c4125fd9b18f0358f644b980f",
+  "main_diff": {
+    "commits_ahead": 19,
+    "scope": "only UC-107 files; no path touched in observed UC-087 inspected runtime",
+    "basis": "GitHub compare_commits e61fb18...ac355828"
+  },
+  "candidate": {
+    "pr": 942,
+    "head": "6850eb349c9c1f521920d765205ebb3fbd6adce9",
+    "state": "OPEN/DRAFT/UNMERGED"
+  },
+  "execution_environment": "PHP 8.4.24 CLI (php -n), partial local reconstruction from GitHub fetch_file, git hash-object matching remote Git blob SHA",
+  "exact_sources": {
+    "main": {
+      "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sif/src/Service/FiscalTextXmlGuard.php": "c1ef7bff110ba6864bebb650fbf64ee992d69808",
+      "sif/src/Service/SpanishNifControlDiagnostic.php": "7c58ccee07ae73fe7e8cf7ee73f387bc2ee47113",
+      "sif/tests/run-uc087-xml-text-pure.php": "099d37fcc2adde301bd2cba5e727c953734f3b96",
+      "sif/tests/run-uc087-nif-control-diagnostic-no-db.php": "dfc859b3f90b541c55949e7b61a38bd48b84bc42"
+    },
+    "pr942": {
+      "sif/src/Service/FiscalTextXmlGuard.php": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+      "sif/tests/run-uc087-xml-text-pure.php": "3912793070469d7ad69f14ad0f2d30a0a9aaf316"
+    }
+  },
+  "tests": [
+    {
+      "case": "main native UC087 XML guard",
+      "command": "php -n sif/tests/run-uc087-xml-text-pure.php",
+      "passed": 32,
+      "failed": 0,
+      "exit": 0,
+      "result": "PASS"
+    },
+    {
+      "case": "main native NIF diagnostic",
+      "command": "php -n sif/tests/run-uc087-nif-control-diagnostic-no-db.php",
+      "passed": 28,
+      "failed": 0,
+      "exit": 0,
+      "result": "PASS; census NOT_CHECKED"
+    },
+    {
+      "case": "#942 native XML guard",
+      "command": "php -n sif/tests/run-uc087-xml-text-pure.php",
+      "passed": 35,
+      "failed": 0,
+      "exit": 0,
+      "result": "PASS; only owner candidate"
+    },
+    {
+      "case": "independent 11-case embedded format probe versus exact main class",
+      "command": "php -n test_xml_guard.php sif/src/autoload.php",
+      "passed": 7,
+      "failed": 4,
+      "exit": 1,
+      "result": "FAIL expected: 4 unsafe accepts in main"
+    },
+    {
+      "case": "same independent 11-case probe versus exact #942 class",
+      "command": "php -n test_xml_guard.php sif/src/autoload.php",
+      "passed": 11,
+      "failed": 0,
+      "exit": 0,
+      "result": "PASS in draft #942"
+    }
+  ],
+  "main_negative_cases": [
+    "billing.name embedded U+200B",
+    "billing.name embedded U+202E",
+    "billing.address embedded U+FEFF",
+    "optional foreign province embedded U+200B"
+  ],
+  "overlap_requirements": [
+    {
+      "file": "sif/src/Aeat/FiscalMapper.php",
+      "main_blob": "a57f89381445739618ade33587e5ef0b9ec21def",
+      "#942_blob": "fa439b16f6f47334600e64b434f3285e323334db",
+      "#1067_blob": "a0b56530be7573c3c60828609d4cdd7a4149fe36",
+      "requirement": "combine NIF/IDOtro choice with UTF8 textLength fallback; no whole-file replacement"
+    },
+    {
+      "file": "sif/src/Service/InvoicePayloadValidator.php",
+      "main_blob": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be",
+      "#942_blob": "5291d8e23962342192dd4bfdc43650e323e74e7f",
+      "#1067_blob": "bbab9fe1a2c88afec1203a556309fec4547df543",
+      "requirement": "combine UC087 guards with UC069 actor/role UTF8 handling"
+    }
+  ],
+  "not_executed": [
+    "full source checkout",
+    "whole SIF test suite",
+    "MySQL/PDO transaction",
+    "HTTP/HMAC/TLS",
+    "Redsys/notification",
+    "PDF/QR custody",
+    "AEAT XML full XSD integration",
+    "AEAT network/census",
+    "SMTP",
+    "DEV/PRE/PROD"
+  ],
+  "observations": "No modifications to source runtime; candidate correction already owned by #942; original and codi-drive left untouched; no merge, deployment, FTP, migrations or flags."
+}

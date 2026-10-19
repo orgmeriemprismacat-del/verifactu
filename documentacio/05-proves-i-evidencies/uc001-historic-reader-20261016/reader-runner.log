@@ -1,0 +1,114 @@
+No syntax errors detected in intranet/Uc001HistoricalDocumentReader.php
+No syntax errors detected in intranet/Uc001HistoricalDocumentRuntime.php
+No syntax errors detected in intranet/Uc001InvoicePageView.php
+No syntax errors detected in intranet/factures-historiques.php
+No syntax errors detected in intranet/ajax/alumnes/sifDocumentsHistorics.php
+No syntax errors detected in intranet/tests/test-uc001-historical-document-reader.php
+PASS normalize number, resolve invoice, retain actual document ID
+PASS download exact bytes through document service
+PASS missing PDF leaves history readable, no regeneration or download
+PASS available document state CREATED
+PASS available document state READY
+PASS available document state ARCHIVED
+PASS unavailable document state PENDING
+PASS unavailable document state ERROR
+PASS unavailable document state DELETED
+PASS XML is not offered as PDF
+PASS invalid invoice input 0
+PASS invalid invoice input 1
+PASS invalid invoice input 2
+PASS invalid invoice input 3
+PASS invalid invoice input 4
+PASS invalid invoice input 5
+PASS missing result is not an invented invoice
+PASS duplicate invoice number requires review
+PASS incomplete query count
+PASS incomplete query has_more
+PASS incomplete query ok
+PASS incomplete query _http_status
+PASS incomplete query results
+PASS partial search requires review, not first match
+PASS false ok cannot masquerade as empty search
+PASS historical evidence matches/is_historical
+PASS historical evidence view/is_historical
+PASS historical evidence matches/estat_factura
+PASS historical evidence view/estat_factura
+PASS historical evidence matches/estat_aeat
+PASS historical evidence view/estat_aeat
+PASS historical evidence matches/source_channel
+PASS historical evidence view/source_channel
+PASS view identity mismatch uuid_factura
+PASS view identity mismatch num_visible
+PASS invalid document metadata UUID_FACTURA
+PASS invalid document metadata ID
+PASS invalid document metadata TIPUS
+PASS duplicate document IDs rejected
+PASS invalid browser document ID 0
+PASS invalid browser document ID 1
+PASS invalid browser document ID 2
+PASS invalid browser document ID 3
+PASS invalid browser document ID 4
+PASS invalid browser document ID 5
+PASS foreign browser document ID never reaches downloader
+PASS download identity/type mismatch x-sif-document-id
+PASS download identity/type mismatch x-sif-invoice-uuid
+PASS download identity/type mismatch x-sif-document-type
+PASS download identity/type mismatch content-type
+PASS download identity/type mismatch content-length
+PASS invalid download bytes 0
+PASS invalid download bytes 1
+PASS invalid download bytes 2
+PASS invalid download bytes 3
+PASS central access/integrity/outage status 403
+PASS central access/integrity/outage status 404
+PASS central access/integrity/outage status 409
+PASS central access/integrity/outage status 503
+PASS re-resolve on click after metadata is removed
+Historical document reader: 60 PASS / 0 FAIL; no DB or external services
+PASS DOM exact read-only request and text-only results
+PASS DOM input change clears stale document buttons
+PASS DOM older search cannot overwrite a newer result
+PASS DOM double download click sends one request and releases object URL
+PASS DOM editing selection during download suppresses stale delivery
+PASS DOM missing PDF is explicit and cannot trigger regeneration
+PASS DOM network failure has a safe message and retry recovers
+PASS DOM JSON parse failure never exposes engine diagnostics
+PASS DOM malformed metadata does not create a download button
+PASS DOM malformed metadata does not create a download button
+PASS DOM malformed metadata does not create a download button
+PASS DOM malformed metadata does not create a download button
+PASS DOM malformed metadata does not create a download button
+PASS DOM untrusted message remains text, not HTML
+PASS DOM non-PDF response is not downloaded: text/html
+PASS DOM non-PDF response is not downloaded: application/json
+PASS DOM authorization error on download allows a safe retry
+Historical documents DOM: 17 PASS / 0 FAIL; DOM/transport fixtures, no browser layout
+PASS disabled page HTTP 503
+PASS disabled reader HTTP 503
+PASS authorized page HTTP 200
+PASS page POST forbidden HTTP 405
+PASS reader GET forbidden HTTP 405
+PASS missing actor HTTP 401
+PASS minimal role HTTP 403
+PASS wrong origin HTTP 403
+PASS no origin HTTP 403
+PASS no AJAX marker HTTP 403
+PASS exact-number metadata lookup HTTP 200
+PASS custodied PDF bytes via signed clients HTTP 200
+PASS arbitrary document ID rejected HTTP 404
+PASS array invoice number rejected HTTP 422
+PASS caller actor injection rejected HTTP 422
+PASS unknown action rejected HTTP 422
+PASS duplicate HTTP 409
+PASS partial HTTP 409
+PASS missing HTTP 404
+PASS outage HTTP 503
+PASS known history without PDF HTTP 200
+PASS missing PDF is not generated HTTP 404
+PASS wrong_doc HTTP 502
+PASS hash_conflict HTTP 409
+PASS changed session pin rejected HTTP 503
+PASS restored session pin HTTP 200
+PASS real-client HMAC, fresh nonces and read-only route allowlist: 23 requests
+Historical document HTTP: 26 PASS / 0 FAIL; fake session and fake SIF; no MySQL or external services
+UC-001 historical reader PASS; real session, MySQL, custody and hosting remain separate.

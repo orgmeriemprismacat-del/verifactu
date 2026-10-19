@@ -35,10 +35,6 @@ final class GroupBillingConfirmation
     ): array
     {
         self::assertToken($scope, $token);
-        $fiscal = CourseBillingConfirmation::normalize($billing);
-        // A payer distinct from the fiscal recipient is declared explicitly
-        // on the CSRF-protected confirmation screen, not inferred from NIF.
-        $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
         self::openSession();
         $session = $_SESSION[self::SESSION_KEY] ?? null;
         if (!self::entryMatches($session, $scope, $token)
@@ -46,6 +42,19 @@ final class GroupBillingConfirmation
             || !hash_equals($session['csrf'], $csrf)) {
             session_write_close();
             throw new RuntimeException('GROUP_BILLING_CONFIRMATION_STALE');
+        }
+        // Authenticated correction replaces the previous consent attempt.
+        // If fiscal validation now fails (422), the old nonce must not remain
+        // payable with an obsolete recipient. Never revoke on forged CSRF.
+        unset($_SESSION[self::SESSION_KEY]['confirmed']);
+        // A payer distinct from the fiscal recipient is explicitly declared;
+        // authenticate the session CSRF before any correctable field error.
+        try {
+            $fiscal = CourseBillingConfirmation::normalize($billing);
+            $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
+        } catch (\Throwable $error) {
+            session_write_close();
+            throw $error;
         }
         $nonce = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY]['confirmed'] = [
@@ -88,9 +97,19 @@ final class GroupBillingConfirmation
 
     private static function normalizePayer(array $payer): array
     {
-        $name = trim((string) ($payer['name'] ?? ''));
-        $document = strtoupper(trim((string) ($payer['document'] ?? '')));
-        if (strlen($name) < 2 || strlen($name) > 150
+        // Never turn array-valued POST inputs into the literal word "Array".
+        if (!is_string($payer['name'] ?? null) || !is_string($payer['document'] ?? null)) {
+            throw new RuntimeException('GROUP_DECLARED_PAYER_INVALID');
+        }
+        $name = trim($payer['name']);
+        $document = strtoupper(trim($payer['document']));
+        $payerCharacters = preg_match_all('/./us', $name);
+        if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
+            || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
+            // Embedded bidi/zero-width controls and XML noncharacters are
+            // unsafe even if other visible letters are present.
+            || preg_match('/\p{Cf}/u', $name) === 1
+            || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/', $name)
             || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
             throw new RuntimeException('GROUP_DECLARED_PAYER_INVALID');

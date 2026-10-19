@@ -1,0 +1,15 @@
+# UC-001 · Reconciliació #939 sobre main (18/10/2026)
+
+**Main revisat:** `2d5d100555bb26e1e9e84a96ce5d5136bb31c919` · **PR #939 abans:** `0fe68f86ed1b1204629ad957e4d3d918924844f1` · **ancestre comú:** `6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6`.
+
+**Abast i procedència:** es reconstitueix la mateixa candidata #939, sense implementar cap altra UC competidora. Els **117 fitxers** de la font (93 nous, 24 modificats) estan inventariats amb blob i mode Git al [manifest 48](48-manifest-reconciliacio-main-2026-10-18.json). No hi ha eliminacions ni modificacions d'`original/` o `codi-drive/`.
+
+**Rebase selectiu, no merge:** es crea un arbre sobre la totalitat del `main` indicat i s'hi aplica la candidata amb **116 blobs exactes**. L'únic solapament amb els canvis dels altres 97 commits de `main` és `00-control/01-governanca/registre-decisions.md`: la reconciliació conserva **byte per byte totes les entrades de main** i hi afegeix al començament només `DEC-UC001-INSC-FACTREL-2026-10-18-01` i `DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02`. Es preserven les anotacions `SUPERADA PER` i els antecedents. Les decisions queden documentades **en aquesta PR** i no es consideren integrades a main fins a un merge autoritzat.
+
+**Dependències compartides preservades:** el `InvoiceService.php`, `InvoicePayloadValidator.php`, `FiscalMapper.php` i `SifInternalApiClient.php` més recents de main no són sobreescrits. El client conserva `searchInvoices` i `viewInvoice` amb les signatures invocades pels consumidors UC-001; la política genèrica R/R1–R5 de #879 només s'aplica a `InternalInvoiceIssuePayloadPolicy.php`. Els endpoints legacy de mutació continuen amb HTTP 410. El lector `Uc001LegacyInvoiceLookup` de la correcció prèvia a #939 reutilitza `Uc001HistoricalFullReadGate` sense `sif/src` físic en INTRANET. L'existència i compatibilitat sintàctica dels contracts ha estat revisada estàticament, no E2E.
+
+**Estat de proves:** PASS inspecció estructural GitHub (SHA, modes, 117 paths, registre additiu, cap pèrdua ni duplicitat de fitxer). **NO EXECUTAT en el nou HEAD:** `bash sif/tests/run-uc001-code-complete-no-db.sh`, lint de tot el checkout, MySQL/concurrència, HTTP signat, sessió i permisos reals, navegador, PDF/QR, AEAT, Redsys, SMTP, DEV/PRE. Les proves d'altres SHAs no s'atribueixen a aquesta reconstrucció; el diagnòstic real #444 continua ajornat expressament.
+
+**Pendent abans del GO:** revisar el HEAD final de la mateixa PR, les decisions aprovades, els pins de sessió, el gate de pàgina, les proves no-DB i les condicions d'entorn. Si main torna a avançar, nova comparació abans d'autoritzar integració. **Sense merge a main, desplegament, FTP, DDL, dades reals ni flags. UC-001 no es declara tancada.**
+
+**SUPERADA PARCIALMENT** la fotografia dels antics dossiers que qualificava #939 com a divergent contra l'anterior `main`, només després de verificar que el nou HEAD és fill del SHA indicat. Els dossiers 35–46 i les PR #879/#936/#999/#1015 es conserven com a procedència i evidència històrica.

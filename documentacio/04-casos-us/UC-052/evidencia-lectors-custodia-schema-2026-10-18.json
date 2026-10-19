@@ -1,0 +1,73 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-18",
+  "main_reviewed": "3c5a869d487c6e66fc980ccf50a9700239af5a7f",
+  "scope": "Private read-only Redsys queue preflight: immutable payment intent, notification and signed evidence schema",
+  "source": {
+    "preflight": "sif/scripts/preflight-redsys-callback-queue.php",
+    "git_blob": "042f72af753172ec6f970c318c5d7adc14e89d1a"
+  },
+  "test": {
+    "runner": "sif/tests/run-uc052-preflight-exact-tables-no-db.php",
+    "git_blob": "02cb8d8462eaf64dd1de9945826a9684249a5741"
+  },
+  "static_contract_executed": {
+    "method": "Read exact repository blobs via connected GitHub, compare mandatory column names in PHP requiredColumns and synthetic fixture against canonical SQL migrations.",
+    "result": "PASS",
+    "mandatory_columns": 37,
+    "columns_compared": 37,
+    "discrepancies": 0,
+    "table_coverage": {
+      "redsys_payment_intent": 6,
+      "redsys_payment_intent_revocation": 1,
+      "redsys_notifications": 10,
+      "redsys_callback_queue": 15,
+      "redsys_signed_callback_evidence": 5
+    },
+    "new_negative_test_cases_declared": [
+      "missing intent SNAPSHOT_JSON",
+      "missing intent SOURCE_TYPE",
+      "missing signed evidence STATUS",
+      "missing signed evidence PAYLOAD_HASH",
+      "missing notification DS_ORDER",
+      "missing notification SIGNATURE_VALID",
+      "missing notification IMPORT"
+    ],
+    "all_seven_present": true,
+    "database_touched": false,
+    "secrets_accessed": false
+  },
+  "tests_not_reexecuted_on_this_head": {
+    "php_lint": "NO EXECUTAT (no PHP checkout of full PR files in current execution environment)",
+    "native_php_suite": "NO EXECUTAT (GitHub Actions infrastructure has historically reported failures with zero steps)",
+    "mysql8": "NO EXECUTAT",
+    "two_worker_concurrency": "NO EXECUTAT",
+    "redsys_e2e": "NO EXECUTAT"
+  },
+  "historical_pass_not_reused_as_new_execution": {
+    "previous_preflight_runner": {
+      "pass": 24,
+      "fail": 0,
+      "source_blob": "6e1b68476d5aa0aaf2e1ce2874ab6a1ac6a8e447",
+      "runner_blob": "4b27d8314c8fe03d8353d47c7d2a147f9ec05c42"
+    },
+    "previous_release_runner": {
+      "pass": 11,
+      "fail": 0,
+      "source_blob": "b8a59eff567453481ae1622c18020eab247964c1"
+    }
+  },
+  "dependencies": {
+    "worker_postterminal_release_lock": "#1043 merged to main; do not reimplement",
+    "callback_review": "#968 still draft in branch",
+    "group_composition": "#976 still draft in branch",
+    "environment_validation": "#1135 and #1085",
+    "manual_incident_replay": "Decision not approved; no replay executor added"
+  },
+  "status": {
+    "implemented": "In PR #1042, no merge",
+    "locally_tested": "Static schema contract only for new SHA",
+    "deployed": false,
+    "production_go": false
+  }
+}

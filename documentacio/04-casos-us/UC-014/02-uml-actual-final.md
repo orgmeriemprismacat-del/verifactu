@@ -1,5 +1,8 @@
 # UC-014 · UML auditat: ORIGINAL, desenvolupat MAIN i FINAL objectiu
 
+> **CONTROL DE VIGÈNCIA (17/10/2026):** aquest document és l'auditoria UML del tall `main@a3f576f8cd0b55eb55b566a14543aaab14440860` (09/10). Els apartats «MAIN» i «FINAL» següents reflecteixen **aquell tall històric**, no l'estat de `main` del 17/10. En particular, token WEB, worker amb fencing, liquidació de factura prèvia/rebut mixt i retorn consultable ja tenen peces integrades, i #959 va corregir el formulari de fraccionament. **Per al model vigent, consultar [UML revalidat 17/10](18-uml-vigent-2026-10-17.md)** i la [fitxa funcional](01-fitxa-funcional-vigent-2026-10-17.md). Els diagrames ORIGINAL es conserven per comparació, no descriuen producció comprovada. No s'han renderitzat els diagrames en aquesta revisió.
+
+
 **Font examinada:** `main@a3f576f8cd0b55eb55b566a14543aaab14440860`; originals `original/web/`, codi SIF `sif/` i PR #227 com a **CANDIDAT NO FUSIONAT**. Els diagrames ORIGINAL representen només el codi original conservat, **mai una afirmació de producció**. Els noms de classes dels diagrames MAIN provenen del codi identificat; les millores pendents de #227 es dibuixen només a FINAL.
 
 ## 1. Casos d'ús i actors — abast

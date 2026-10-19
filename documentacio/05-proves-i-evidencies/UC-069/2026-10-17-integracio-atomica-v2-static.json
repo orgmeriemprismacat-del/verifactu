@@ -1,0 +1,299 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-069",
+  "branch": "integration/uc069-atomic-v2-chain-20261017",
+  "main_baseline": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "validation_kind": "GitHub source-content assertions and blob equality only; not PHP, MySQL or HTTP execution",
+  "static_results": {
+    "unconditional_503": {
+      "passed": 6,
+      "failed": 0,
+      "entrypoints": [
+        "intranet/ajax/alumnes/sifFacturaAbansPagar.php",
+        "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php",
+        "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php",
+        "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php",
+        "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php",
+        "intranet/alumnes-genera-factura-abans-pagar.php"
+      ],
+      "criterion": "503 + unconditional return before authentication or other includes; no env release flag in prelude; staged code follows"
+    },
+    "cross_component_contract": {
+      "passed": 6,
+      "failed": 0,
+      "criteria": [
+        "client contains UC004-V2 and fiscal context including explicit confirmed_fiscal_snapshot",
+        "INTRANET dispatch calls signed preview and confirm methods",
+        "SIF validator checks raw JSON list shape, UC004-V2 and confirmed fiscal snapshot",
+        "command rebuilds acceptance from preview and supplies callback to issuer",
+        "UC004 issuer requires fiscal consent and asserts persisted evidence in the invoice transaction",
+        "repository refers to locked billing_profile_history plus unique sif_audit_event and rejects backfilled replay"
+      ]
+    }
+  },
+  "ci_observed": {
+    "run_id": 38990746937,
+    "workflow": "UC069 integrated atomic V2 offline",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "id": 117272395315,
+        "php": "8.2",
+        "steps": 0,
+        "result": "NO TEST EXECUTION ACCREDITED"
+      },
+      {
+        "id": 117272395538,
+        "php": "8.4",
+        "steps": 0,
+        "result": "NO TEST EXECUTION ACCREDITED"
+      }
+    ],
+    "assessment": "no runner steps; do not classify as passing tests or a reproduced functional defect"
+  },
+  "not_executed": [
+    "native PHP tests on complete checkout",
+    "MySQL8 schema / locks / commit / rollback",
+    "HTTP HMAC and CSRF sessions",
+    "concurrent replay and idempotency",
+    "AEAT/XML/PDF/QR/SMTP",
+    "Redsys",
+    "hosting DEV/PRE/PROD"
+  ],
+  "safe_changes": {
+    "merge_to_main": false,
+    "ddl": false,
+    "release_flag_enabled": false,
+    "deploy": false,
+    "legacy_sources_modified": false,
+    "international_idotro_enabled": false
+  },
+  "schema_static": {
+    "status": "DECLARATION_COMPATIBLE_NOT_DEPLOYED",
+    "migration": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+    "migration_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+    "checks": [
+      "billing_profile_history includes SNAPSHOT_HASH, VERSION_NO, BILLING_SNAPSHOT_JSON, SUBJECT_TYPE, SUBJECT_ID, UUID_PROFILE_VERSION, ACTOR_ID and CORRELATION_ID",
+      "billing_profile_history has UNIQUE (SUBJECT_TYPE,SUBJECT_ID,VERSION_NO) and InnoDB",
+      "sif_audit_event contains RESOURCE_TYPE/RESOURCE_ID, ACTION, RESULT, AFTER_HASH and actor/correlation fields",
+      "SifAuditEventRepository in main accepts same append event fields and writes corresponding columns"
+    ],
+    "verified_as": "source DDL/contract only; physical schema, applied migrations and transaction behavior not checked",
+    "audit_repository_main_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2"
+  },
+  "consent_domain_boundary": {
+    "status": "SOURCE_REVIEW_PASS_NATIVE_TESTS_PENDING",
+    "finding": "Signed HTTP validator previously required true but omitted it from command context; direct PHP callers could confirm by fingerprint alone.",
+    "validator_blob": "e9503f1bd8682a1260df65f8f9222e205f72ab86",
+    "command_blob": "9f5cf3a0155f7294c233af3d382ddf4128b77a7f",
+    "native_test_blob": "5a0846616fc92c50885a4b9fcd34861a7346d1de",
+    "fix": [
+      "forward verified literal true only after strict HTTP validation",
+      "re-check strict true at domain command before legacy DB reads",
+      "strip consent from immutable preparation context before fingerprint reconstruction",
+      "leave preview read-only and without implied acceptance",
+      "extend existing validator/MySQL fixtures and new native no-DB 9-case runner"
+    ],
+    "static_checks": {
+      "passed": 8,
+      "failed": 0,
+      "nature": "GitHub source inspection, not execution of PHP tests"
+    },
+    "native_runner": {
+      "expected_cases": 9,
+      "status": "NOT_EXECUTED",
+      "command": "php -n sif/tests/run-uc069-direct-command-consent-no-db.php"
+    },
+    "ci": {
+      "observed_run_id": 38991636215,
+      "php82_job": 117275094903,
+      "php84_job": 117275095003,
+      "steps_each": 0,
+      "result": "failure_without_steps",
+      "interpretation": "no PHP test execution accredited"
+    },
+    "no_merge_or_activation": true,
+    "test_double_fix": {
+      "finding": "Previous runner illegally extended final InvoiceBeforePaymentLegacyPreparationService and could not load.",
+      "fix": "Construct real production final preparation and intercept first SQL read with PDO subclass, without connecting.",
+      "checks_planned": 9,
+      "executed_on_github_checkout": false,
+      "blob": "5a0846616fc92c50885a4b9fcd34861a7346d1de",
+      "local_validation": "Standalone PDO subclass with overridden prepare method ran on PHP 8.4, not full repository tests."
+    }
+  },
+  "transaction_runner_regression": {
+    "status": "TEST_CODE_PUBLISHED_NOT_EXECUTED",
+    "runner": "sif/tests/run-uc069-persistence-no-db.php",
+    "source_blob": "5f74249f76f4d06d2508c64fe6c46c7718529134",
+    "cases_previous": 20,
+    "cases_current": 23,
+    "added": [
+      "TransactionRunner real: commit after profile insert, audit insert, and postcondition",
+      "TransactionRunner real: forced audit exception triggers rollback and discards profile",
+      "TransactionRunner real: replay missing audit conflicts and does not mutate historical evidence"
+    ],
+    "note": "Uses strict fake PDO and fake audit append, not physical MySQL, InvoiceService E2E, or real network."
+  },
+  "schema_transaction_static_check": {
+    "status": "11_OF_11_SOURCE_INSPECTION_PASS",
+    "runner": "sif/tests/uc069_atomic_sql_contract_static.cjs",
+    "runner_blob": "611fc40282c38fe6157f181166eade3596ca5cb1",
+    "checked": [
+      "billing_profile_history DDL",
+      "unique subject/version",
+      "sif_audit_event DDL",
+      "audit AFTER_HASH",
+      "profile row lock",
+      "exactly one audit",
+      "historical replay fail-closed",
+      "TransactionRunner rollback",
+      "callback inside InvoiceService transaction",
+      "23 tests incl TransactionRunner",
+      "strict PDO inTransaction"
+    ],
+    "executed_via": "Read exact current GitHub source and check 11 content invariants; not Node command execution on checkout.",
+    "schema_applied": "NOT VERIFIED"
+  },
+  "sif_http_release_gate": {
+    "status": "STAGED_UNCONDITIONAL_503",
+    "endpoint": "sif/public/api/factures/before-payment.php",
+    "endpoint_blob": "75e2fb5de70d97c3867edb17f00c8645185c9816",
+    "error_code": "UC069_SIF_HTTP_RELEASE_PENDING",
+    "additional_http_boundary_count": 1,
+    "combined_blocked_http_boundaries": 7,
+    "static_inspection": {
+      "passed": 7,
+      "failed": 0,
+      "nature": "direct GitHub source inspection, not endpoint execution"
+    },
+    "regression_runner": "sif/tests/run-uc069-sif-http-gate-no-db.php",
+    "runner_blob": "9e57eb7949e60d5f9fbc89c2f6e6199f47a89019",
+    "cases": [
+      "GET 503 before autoload",
+      "POST 503 before autoload",
+      "POST flag=1 still 503"
+    ],
+    "execution": "NOT_EXECUTED",
+    "activation": "no env switch can bypass unconditional return; dedicated separate reviewed code change needed"
+  },
+  "ci_pdo_bootstrap_fix": {
+    "finding": "php -n excludes dynamically loaded PDO on tested PHP 8.4 runtime, breaking five no-DB tests that still require PDO class.",
+    "fixed_workflow_blob": "680d0a3a6581b711adb0bb129fb095f6fade7e0a",
+    "tests_switched_to_default_php": 5,
+    "setup_php_extension": "pdo_mysql",
+    "kept_php_no_ini_for_independent_runners": true,
+    "full_matrix_executed": false
+  },
+  "schema_physical_diagnostic": {
+    "path": "sif/database/diagnostics/uc069_fiscal_confirmation_schema_readonly.sql",
+    "blob": "28eb5d154919783196cb049a3e9408ad6f57be48",
+    "invariants": 8,
+    "execution": "NOT EXECUTED",
+    "read_only": true,
+    "warning": "Metadata check cannot certify live transactions, applied migrations in target hosts, or production readiness."
+  },
+  "last_ci_observation": {
+    "run_id": 39009093387,
+    "head_at_check": "60c667d8fbce590603e8f819a74c3adaacd2d01a",
+    "status": "completed",
+    "conclusion": "failure",
+    "php84_job_id": 117327534760,
+    "php82_job_id": 117327535026,
+    "steps_each": 0,
+    "interpretation": "No PHP or Node test execution; jobs failed prior to steps; code changes alone cannot certify runner availability."
+  },
+  "ownership_runtime_completeness": {
+    "verified": "No remaining #944-owned runtime file absent from #1073 PR changed file list, at observed refs.",
+    "runtime_files_unpromoted": 0,
+    "exception": "Other owners #942/#945 and multirecipient #856 remain deliberately separate."
+  },
+  "preview_and_legacy_client_regressions": {
+    "imported": [
+      "intranet/tests/test-uc069-preview-boundary.cjs",
+      "intranet/tests/test-uc069-preview-runtime.cjs",
+      "intranet/tests/test-uc069-old-client-gate.php",
+      "intranet/tests/test-uc069-date-dependency-no-db.php",
+      "intranet/tests/test-uc069-v2-asset-revision-no-db.php",
+      "sif/tests/run-uc069-sapi-consent-no-db.php"
+    ],
+    "status": "CODE_PUBLISHED_UNEXECUTED",
+    "old_client_fixture": "Added declared ES country so capability gate 503 is reached before an invalid-input 422.",
+    "asset_gate": "Test adapted from owner flag-open logic to draft's unconditional 503."
+  },
+  "invoice_trace_unicode_fallback": {
+    "scope": "InvoicePayloadValidator::assertTraceMetadata (shared service), only one additive validation hunk",
+    "baseline_main_blob": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be",
+    "candidate_blob": "bbab9fe1a2c88afec1203a556309fec4547df543",
+    "runner": "sif/tests/run-uc069-trace-unicode-no-mbstring.php",
+    "runner_blob": "fe4a4670b494ec98f031852ad90d7987767997be",
+    "runner_cases_defined": 11,
+    "runner_execution": "NOT_EXECUTED",
+    "local_php84_no_ini_check": {
+      "mbstring_present": false,
+      "unicode80": 80,
+      "unicode81": 81,
+      "invalid_utf8": false,
+      "meaning": "Fallback expression only, not the complete shared validator or runner."
+    },
+    "shared_owner": "#942 must preserve this change during fiscal mapper integration."
+  },
+  "mbstring_free_end_to_end_dependencies": {
+    "scope": "HMAC signed actor, fiscal payload trace, invoice registry correlation and AEAT text mapper",
+    "files": [
+      {
+        "path": "sif/src/Service/InternalApiAuthenticator.php",
+        "blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada"
+      },
+      {
+        "path": "sif/src/Service/InvoicePayloadValidator.php",
+        "blob": "bbab9fe1a2c88afec1203a556309fec4547df543"
+      },
+      {
+        "path": "sif/src/Repository/InvoiceRepository.php",
+        "blob": "00638065ba0d4d29d428172a344ccf1dbe3d0232"
+      },
+      {
+        "path": "sif/src/Aeat/FiscalMapper.php",
+        "blob": "a0b56530be7573c3c60828609d4cdd7a4149fe36"
+      }
+    ],
+    "test_runners": [
+      {
+        "path": "sif/tests/run-uc069-trace-unicode-no-mbstring.php",
+        "cases_defined": 11,
+        "executed": false
+      },
+      {
+        "path": "sif/tests/run-uc069-aeat-unicode-no-mbstring.php",
+        "blob": "d5c5fd815fc0e67030b305135d721146c66602af",
+        "cases_defined": 6,
+        "executed": false
+      }
+    ],
+    "static_assertions_added": 4,
+    "local_php84_no_ini_expression_validation": {
+      "trace80": 80,
+      "trace81": 81,
+      "badUtf8": false,
+      "mb_substr_loaded": false,
+      "substringSource121": 121,
+      "substringResult120": 120,
+      "substringValidUtf8": true
+    },
+    "limits": "Tested fallback expressions in local PHP 8.4 without app classes; full runner/CI/DB/HTTP not executed.",
+    "fiscal_decision": "No change to international taxpayer identification, IDOtro OFF, and no tax treatment approval.",
+    "owner_coordination": "Preserve these narrowly scoped patches when merging #942."
+  },
+  "concurrent_main_recheck": {
+    "current_main": "013171efcc02ba0974211900107cf104375399a1",
+    "previous_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "new_commits": 15,
+    "new_main_changed_files": 48,
+    "changed_path_overlap_with_pr1073": 0,
+    "primary_other_front": "UC-019",
+    "mergeable_when_rechecked": true,
+    "code_level_warning": "No path overlap is not semantic regression proof; rerun shared Redsys/CURS/UC004 tests on combined checkout.",
+    "no_merge_or_rebase": true
+  }
+}

@@ -18,7 +18,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -159,7 +159,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -287,7 +287,7 @@ final class VerifactuFiscalPdfRendererTest
         $pdf = new class implements PdfEngineInterface {
             public function renderHtml(string $html): string
             {
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -346,7 +346,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -449,7 +449,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -510,7 +510,7 @@ final class VerifactuFiscalPdfRendererTest
             public function renderHtml(string $html): string
             {
                 $this->html = $html;
-                return '%PDF-1.4 synthetic';
+                return "%PDF-1.4 synthetic\n%%EOF\n";
             }
         };
         $qr = new class implements QrCodePngEncoderInterface {
@@ -590,6 +590,250 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Variació de quota IVA:</strong> 42.00', $pdf->html);
     }
 
+    public function testRejectsTruncatedEngineOutputBeforeCustody(): void
+    {
+        $pdf = new class implements PdfEngineInterface {
+            public string $bytes = '';
+            public function renderHtml(string $html): string
+            {
+                return $this->bytes;
+            }
+        };
+        $qr = new class implements QrCodePngEncoderInterface {
+            public function encode(string $payload, string $errorCorrection = 'M'): string
+            {
+                return "\x89PNG\r\n\x1a\nsynthetic";
+            }
+        };
+        $renderer = new VerifactuFiscalPdfRenderer(
+            $pdf, $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'G00000000', 'Associacio PrisMa'
+        );
+        $snapshot = $this->withFrozenAeat([
+            'invoice' => ['type' => 'F1', 'num_visible' => 'A-2026-EOF', 'issued_at' => '2026-10-16'],
+            'payload' => [
+                'type' => 'F1', 'billing' => ['name' => 'Client Sintètic', 'nif' => '12345678Z'],
+                'totals' => ['total' => '120.00', 'taxable_base' => '120.00', 'iva_import' => '0.00',
+                    'iva_regim' => 'EXEMPT', 'exemption_reason' => 'E1'],
+                'lines' => [['concept' => 'Curs sintètic', 'quantity' => '1.00', 'unit_price' => '120.00',
+                    'taxable_base' => '120.00', 'iva_import' => '0.00', 'iva_regim' => 'EXEMPT',
+                    'iva_pct' => '0.00', 'exemption_reason' => 'E1', 'total' => '120.00']],
+            ],
+        ]);
+        foreach (['', '<html>engine error</html>', '%PDF-1.4', "%PDF-1.7\ntruncated object", '%%EOF'] as $invalid) {
+            $pdf->bytes = $invalid;
+            Assert::throws(SifException::class, static function () use ($renderer, $snapshot): void {
+                $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+        }
+        // Minimal recognizability contract, not a PDF parser or optical check.
+        $pdf->bytes = "%PDF-1.4\nsynthetic complete output\n%%EOF\n";
+        $result = $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::same($pdf->bytes, $result['contents']);
+        Assert::same('pdf', $result['extension']);
+    }
+
+    public function testUc087PdfUsesOnlyImmutableAeatNifOrIdOtro(): void
+    {
+        $pdf = new class implements PdfEngineInterface {
+            public string $html = '';
+            public function renderHtml(string $html): string
+            {
+                $this->html = $html;
+                return "%PDF-1.4 synthetic\n%%EOF\n";
+            }
+        };
+        $qr = new class implements QrCodePngEncoderInterface {
+            public function encode(string $payload, string $errorCorrection = 'M'): string
+            {
+                return "\x89PNG\r\n\x1a\nsynthetic";
+            }
+        };
+        $renderer = new VerifactuFiscalPdfRenderer(
+            $pdf,
+            $qr,
+            new AeatInvoiceQrUrlBuilder('https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR'),
+            'G00000000',
+            'Associacio PrisMa'
+        );
+        $synthetic = [
+            'invoice' => [
+                'type' => 'F1',
+                'num_visible' => 'A-2026-0887',
+                'issued_at' => '2026-10-16 12:00:00',
+            ],
+            'payload' => [
+                'type' => 'F1',
+                'billing' => [
+                    'name' => 'Société Côte',
+                    'nif' => '12345678Z',
+                    'id_type' => 'NIF',
+                    'country' => 'FR',
+                    'address' => 'Rue Synthétique 1',
+                    'cp' => '75001',
+                    'city' => 'Paris',
+                    'province' => '',
+                ],
+                'totals' => [
+                    'total' => '100.00',
+                    'taxable_base' => '100.00',
+                    'iva_import' => '0.00',
+                    'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
+                ],
+                'lines' => [[
+                    'concept' => 'Formació sintètica',
+                    'quantity' => '1',
+                    'unit_price' => '100.00',
+                    'taxable_base' => '100.00',
+                    'iva_pct' => '0.00',
+                    'iva_import' => '0.00',
+                    'iva_regim' => 'EXEMPT',
+                    'exemption_reason' => 'E1',
+                    'total' => '100.00',
+                ]],
+            ],
+        ];
+        $nif = $this->withFrozenAeat($synthetic);
+        $nif['payload']['fiscal_snapshot']['invoice']['billing'] = $nif['payload']['billing'];
+        $previousGate = getenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+        putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED');
+        try {
+            $renderer->render($nif, ['DOCUMENT_TYPE' => 'PDF']);
+            Assert::stringContainsString('NIF: 12345678Z', $pdf->html);
+            Assert::stringContainsString('Société Côte', $pdf->html);
+
+            $other = $nif;
+            $other['payload']['billing']['nif'] = 'pA-1234/7';
+            $other['payload']['billing']['id_type'] = '03';
+            $other['payload']['billing']['id_country'] = 'DE';
+            $other['payload']['fiscal_snapshot']['invoice']['billing'] = $other['payload']['billing'];
+            $other['payload']['aeat']['record']['Destinatarios']['IDDestinatario'] = [[
+                'NombreRazon' => 'Société Côte',
+                'IDOtro' => ['CodigoPais' => 'DE', 'IDType' => '03', 'ID' => 'pA-1234/7'],
+            ]];
+            // A PDF of an ALREADY issued immutable document must not require
+            // today's gate to be ON. The identifier choice comes from AEAT.
+            $renderer->render($other, ['DOCUMENT_TYPE' => 'PDF']);
+            Assert::stringContainsString('IDOtro (03, DE): pA-1234/7', $pdf->html);
+            Assert::same(false, str_contains($pdf->html, 'NIF: pA-1234/7'));
+
+            $wrongNumber = $other;
+            $wrongNumber['payload']['billing']['nif'] = 'pA-OTHER';
+            $wrongNumber['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $wrongNumber['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $wrongNumber): void {
+                $renderer->render($wrongNumber, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $wrongCountry = $other;
+            $wrongCountry['payload']['billing']['id_country'] = 'FR';
+            $wrongCountry['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $wrongCountry['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $wrongCountry): void {
+                $renderer->render($wrongCountry, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $wrongName = $other;
+            $wrongName['payload']['aeat']['record']['Destinatarios']['IDDestinatario'][0]['NombreRazon'] =
+                'Other fiscal recipient';
+            Assert::throws(SifException::class, static function () use ($renderer, $wrongName): void {
+                $renderer->render($wrongName, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $wrongFrozen = $other;
+            $wrongFrozen['payload']['fiscal_snapshot']['invoice']['billing']['nif'] = 'SPOOF';
+            Assert::throws(SifException::class, static function () use ($renderer, $wrongFrozen): void {
+                $renderer->render($wrongFrozen, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $missingFrozen = $other;
+            unset($missingFrozen['payload']['fiscal_snapshot']['invoice']['billing']);
+            Assert::throws(SifException::class, static function () use ($renderer, $missingFrozen): void {
+                $renderer->render($missingFrozen, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+            $invalidFrozen = $other;
+            $invalidFrozen['payload']['fiscal_snapshot']['invoice']['billing'] = 'untrusted';
+            Assert::throws(SifException::class, static function () use ($renderer, $invalidFrozen): void {
+                $renderer->render($invalidFrozen, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $ambiguous = $other;
+            $ambiguous['payload']['aeat']['record']['Destinatarios']['IDDestinatario'][0]['NIF'] =
+                '12345678Z';
+            Assert::throws(SifException::class, static function () use ($renderer, $ambiguous): void {
+                $renderer->render($ambiguous, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $multirecipient = $other;
+            $multirecipient['payload']['aeat']['record']['Destinatarios']['IDDestinatario'][] =
+                $multirecipient['payload']['aeat']['record']['Destinatarios']['IDDestinatario'][0];
+            Assert::throws(SifException::class, static function () use ($renderer, $multirecipient): void {
+                $renderer->render($multirecipient, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            $missing = $other;
+            unset($missing['payload']['aeat']['record']['Destinatarios']);
+            Assert::throws(SifException::class, static function () use ($renderer, $missing): void {
+                $renderer->render($missing, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            // The PDF itself remains fail-closed for malformed historical
+            // postal data, even if a caller bypasses the SIF issuance guard.
+            foreach (['name', 'address', 'cp', 'city'] as $field) {
+                foreach (["\u{200B}", "\u{FEFF}", "\u{00A0}", "\xFF",
+                    "A\u{FFFE}B", "A\u{FFFF}B"] as $blank) {
+                    $invisible = $nif;
+                    $invisible['payload']['billing'][$field] = $blank;
+                    $invisible['payload']['fiscal_snapshot']['invoice']['billing'] =
+                        $invisible['payload']['billing'];
+                    Assert::throws(SifException::class, static function () use ($renderer, $invisible): void {
+                        $renderer->render($invisible, ['DOCUMENT_TYPE' => 'PDF']);
+                    }, 409);
+                }
+            }
+            $missingProvince = $nif;
+            $missingProvince['payload']['billing']['country'] = 'ES';
+            $missingProvince['payload']['billing']['province'] = "\u{200B}";
+            $missingProvince['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $missingProvince['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $missingProvince): void {
+                $renderer->render($missingProvince, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+
+            // ES province is required. Non-ES province is optional, but
+            // present invalid Unicode must not turn into replacement glyphs.
+            $badEsProvince = $nif;
+            $badEsProvince['payload']['billing']['country'] = 'ES';
+            $badEsProvince['payload']['billing']['province'] = "Bar\u{FFFE}celona";
+            $badEsProvince['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $badEsProvince['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $badEsProvince): void {
+                $renderer->render($badEsProvince, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+            $badForeignProvince = $nif;
+            $badForeignProvince['payload']['billing']['province'] = "Par\u{FFFF}is";
+            $badForeignProvince['payload']['fiscal_snapshot']['invoice']['billing'] =
+                $badForeignProvince['payload']['billing'];
+            Assert::throws(SifException::class, static function () use ($renderer, $badForeignProvince): void {
+                $renderer->render($badForeignProvince, ['DOCUMENT_TYPE' => 'PDF']);
+            }, 409);
+            // F2 contains no Destinatarios; retaining that exemption matters.
+            $simplified = $nif;
+            $simplified['invoice']['type'] = 'F2';
+            $simplified['payload']['type'] = 'F2';
+            $simplified['payload']['aeat']['record']['TipoFactura'] = 'F2';
+            unset($simplified['payload']['aeat']['record']['Destinatarios']);
+            $renderer->render($simplified, ['DOCUMENT_TYPE' => 'PDF']);
+            Assert::stringContainsString('Factura simplificada', $pdf->html);
+        } finally {
+            putenv($previousGate === false
+                ? 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED'
+                : 'SIF_UC087_IDOTRO_ISSUANCE_ENABLED=' . $previousGate);
+        }
+    }
+
     private function withFrozenAeat(array $snapshot): array
     {
         $invoice = $snapshot['invoice'];
@@ -604,6 +848,9 @@ final class VerifactuFiscalPdfRendererTest
             'country' => 'ES',
         ], (array) ($payload['billing'] ?? []));
         $snapshot['payload']['billing'] = $payload['billing'];
+        // The test fixture mirrors immutable issuance data. An intentionally
+        // divergent snapshot must be constructed in the individual test.
+        $snapshot['payload']['fiscal_snapshot']['invoice']['billing'] = $payload['billing'];
         $fiscalDay = substr((string) $invoice['issued_at'], 0, 10);
         $parts = explode('-', $fiscalDay);
         $details = [];
@@ -636,6 +883,15 @@ final class VerifactuFiscalPdfRendererTest
             'CuotaTotal' => (string) $payload['totals']['iva_import'],
             'Desglose' => ['DetalleDesglose' => $details],
         ];
+
+        // Synthetic official AEAT recipient mirrors the invoice selected at
+        // issuance; a full PDF must never silently reinterpret its NIF/IDOtro.
+        if (!in_array((string) $invoice['type'], ['F2', 'R5'], true)) {
+            $record['Destinatarios'] = ['IDDestinatario' => [[
+                'NombreRazon' => (string) ($payload['billing']['name'] ?? ''),
+                'NIF' => strtoupper((string) ($payload['billing']['nif'] ?? '')),
+            ]]];
+        }
 
         $snapshot['payload']['fiscal_snapshot']['issuer']['nif'] = 'G00000000';
         $snapshot['payload']['fiscal_snapshot']['issuer']['name'] = 'Associacio PrisMa';

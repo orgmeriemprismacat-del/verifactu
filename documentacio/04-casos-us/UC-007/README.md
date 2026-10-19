@@ -1,3 +1,23 @@
+> **POSTMERGE VIGENT (18/10/2026):** `PrivateDocumentStore::readVerified` reforçat contra symlinks del fitxer i ancestres **integrat a main per [#1177](https://github.com/orgmeriemprismacat-del/verifactu/pull/1177)**, merge `1a584036647f73aec9477973264df85e5ef63125`. La fotografia inferior «candidat/no main» queda **SUPERADA PER #1177** quant a codi. Proxy INTRANET idèntic a main; 17/17 PASS històrics del propietari #876, no reexecució de suite completa. E2E, MySQL, HMAC/ACL/hosting, permisos i crash #696 **NO EXECUTATS/AJORNATS**. Sense FTP, DDL, flags, desplegament ni GO.
+
+> **ESTAT DE LECTURA PRIVADA 18/10/2026:** el `PrivateDocumentStore::readVerified` reforçat contra symlinks interns i en directoris ancestres ha estat **PROMOGUT EN LA CANDIDATA** `integration/uc087-uc078-secure-download-20261018`, font propietària [#876](https://github.com/orgmeriemprismacat-del/verifactu/pull/876), blob `b07c8d0b7fc45966d037a384d6ce37fbcb5f462d`. El proxy `intranet/ajax/alumnes/sifFactures.php@fa0a317449b1de00a159991e89f029825be6790e` **ja era idèntic a main** i no s'ha copiat. [Recorregut i dependències UC078/13](../UC-078/13-integracio-descarrega-segura-2026-10-18.md) i [evidència](../../05-proves-i-evidencies/UC-078/2026-10-18-integracio-descarrega-segura-main.json). Els 17/17 PASS locals del runner propietari són sobre el mateix blob, **no reexecutats** en el conjunt. MySQL, HMAC/ACL HTTP, host, permisos/TOCTOU físic i crash #696 encara NO EXECUTATS / AJORNATS. **Codi no fusionat en aquest lot; no desplegat ni activat.** Aquesta nota SUPERA PARCIALMENT la fotografia de #876 sense deixar obsolet l'històric de UC007.
+
+# UC-007 · Auditoria i consolidació del 14/10/2026
+
+**Nou tall revisat:** `main@78e6878c15b86092f80fc294c69df74a97a77d6c`, comprovat de nou abans de publicar. **UC OBERTA / NO-GO d'activació i desplegament.**
+
+- [Auditoria del recorregut, tres correccions, procedència, dependències i límits](2026-10-14-auditoria-consolidacio-consulta-documents.md).
+- [Manifest de fitxers i SHA revisats](2026-10-14-auditoria-manifest.json).
+- [Resultats executats i reproduccions negatives](../../05-proves-i-evidencies/uc007-read-boundary-20261014/results.json).
+
+**Estat revalidat:** #822 està fusionada; les millores de família fiscal i lectura documental ja són a main. #219 està tancada sense fusió global; continua sent font de ports selectius. En aquest lot es recupera només el rebuig de documents buits i es corregeixen dues fronteres de cerca a l'adaptador canònic. Els canvis nous són de branca, no integrats ni desplegats per aquest lliurament.
+
+**Proves d'aquest tall:** 52/52 casos nous sense BD i 5/5 tests existents del resolver sobre blobs Git exactes. No equivalen a MySQL, HTTP autenticat, navegador, SMTP, AEAT ni crash PDF. El crash de #696 continua ajornat expressament.
+
+**SUPERADA PER l'auditoria del 14/10/2026:** només la fotografia d'integració i disponibilitat de consulta, paginació, família fiscal i proxies que figura als antecedents de 09–13/10. Es conserven els seus textos, SHAs i resultats datats; no s'hereten com a PASS d'aquest tall ni es revalida tot l'UML. Les restriccions operatives i els gates d'entorn no queden superats.
+
+## Antecedent conservat íntegrament (fotografia anterior)
+
 # UC-007 · Consultar factura, estat i document
 
 > **Port selectiu 11/10/2026:** aquest dossier prové de l'auditoria #301. Els resultats i SHAs que conté són històrics. La incorporació del guard de rols al `main` no equival a E2E, preproducció ni autorització de cutover. Cal verificar sempre el HEAD actual.

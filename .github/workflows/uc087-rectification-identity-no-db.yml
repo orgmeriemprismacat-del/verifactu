@@ -1,0 +1,33 @@
+name: UC087 immutable rectification recipient
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/ManualRectificationPayloadBuilder.php"
+      - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Aeat/AeatRecipientCountryCatalog.php"
+      - "intranet/ajax/alumnes/sifRectificarFactura.php"
+      - "sif/tests/run-uc087-rectification-identity-no-db.php"
+      - ".github/workflows/uc087-rectification-identity-no-db.yml"
+  workflow_dispatch:
+jobs:
+  recipient:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring
+          coverage: none
+      - name: Lint UC087 rectification and shared identification contract
+        run: |
+          php -l sif/src/Service/FiscalRecipientIdentificationBoundary.php
+          php -l sif/src/Service/ManualRectificationPayloadBuilder.php
+          php -l sif/tests/run-uc087-rectification-identity-no-db.php
+      - run: php sif/tests/run-uc087-rectification-identity-no-db.php
+      - run: php sif/tests/run-uc005-money-boundaries-no-db.php

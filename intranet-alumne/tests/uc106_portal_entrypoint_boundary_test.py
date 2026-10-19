@@ -132,7 +132,7 @@ require (string)getenv('FIXTURE_SCRIPT');
         check(status == 200, kind + " authorized GET status")
         check(has_session and has_private, kind + " loads approved private dependencies")
         if kind == "page":
-            check("No hi ha matrícules vinculades" in body, "safe empty verified listing")
+            check("No hi ha matrícules associades al teu compte del campus" in body, "safe empty verified listing")
         else:
             parsed = json.loads(body)
             check(parsed["ok"] is True, kind + " success")
@@ -194,6 +194,29 @@ require (string)getenv('FIXTURE_SCRIPT');
                   kind + " missing WEB URL helper denied")
         finally:
             private_url.write_bytes(original_url)
+
+    # A private *file* symlink into public student PHP is unsafe even when
+    # the private WEB root itself resolves outside DocumentRoot.
+    unsafe_file = portal / 'inc/unsafe-private-target.php'
+    sentinel = sandbox / 'unexpected-php-execution.txt'
+    unsafe_file.write_text(
+        "<?php file_put_contents(getenv('UC106_FIXTURE_SENTINEL'), 'EXECUTED');\n",
+        encoding='utf8',
+    )
+    private_url.unlink()
+    private_url.symlink_to(unsafe_file)
+    try:
+        for kind in targets:
+            status, has_session, has_private, body = run(
+                kind, {"UC106_FIXTURE_SENTINEL": str(sentinel)})
+            check(status == 503 and has_session and not has_private,
+                  kind + " rejects individual PHP symlink into public portal")
+            check(not sentinel.exists(), kind + " public PHP target not executed")
+            check("EXECUTED" not in body, kind + " no injected PHP output")
+    finally:
+        private_url.unlink()
+        private_url.write_bytes(original_url)
+        unsafe_file.unlink()
 
     for kind in targets:
         status, has_session, has_private, body = run(kind, {"FIXTURE_AUTH": "0"})

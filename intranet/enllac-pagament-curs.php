@@ -33,7 +33,13 @@ try {
     }
     foreach (['CourseCheckoutToken.php', 'inc/ExistingCoursePaymentAccess.php',
         'inc/PrismaPayUrls.php', 'inc/WebDatabaseConfig.php'] as $dependency) {
-        if (!is_file($codeRoot . '/' . $dependency) || !is_readable($codeRoot . '/' . $dependency)) {
+        // Even if codeRoot is private, an individual required PHP file may
+        // symlink back into the public intranet. Resolve each target before
+        // loading any of the shared payment bridge.
+        $target = realpath($codeRoot . '/' . $dependency);
+        if ($target === false || !is_file($target) || !is_readable($target)
+            || $target === $intranetRoot
+            || str_starts_with($target, $intranetRoot . '/')) {
             throw new RuntimeException('COURSE_ACCESS_UNAVAILABLE', 503);
         }
     }

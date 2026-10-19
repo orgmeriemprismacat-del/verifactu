@@ -1,0 +1,132 @@
+{
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "uc": "UC-051",
+  "candidate_pr": 968,
+  "candidate_head_tested": "369e7c0a49b721e7f99606f651c0620673b9be77",
+  "runtime": {
+    "php_version": "8.4.24",
+    "pdo": true,
+    "pdo_mysql": false,
+    "openssl": true,
+    "proc_open": true
+  },
+  "method": "Reconstructed selected repository sources byte-exact locally; confirmed each with git hash-object and compared to exact connected GitHub blob IDs before PHP CLI execution",
+  "checked_source_files": {
+    "sif/src/Service/RedsysSignatureValidator.php": "d61a1cbcd7d5dd35697ed7859f6b73cacb60b889",
+    "sif/src/Service/RedsysSignedCallbackReviewService.php": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
+    "sif/src/Service/RedsysGenericIntentSourceGuard.php": "5094e460c066267700684370f57664d29baa756e",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Http/JsonResponse.php": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+    "sif/public/api/redsys/callback.php": "9f9f95b3a0851f1847fb673dec18ba3057570de7",
+    "sif/public/api/redsys/intents/create.php": "1b64fdab5f1cc029dc0626d135e8c196148c97c2",
+    "sif/tests/run-uc051-signed-json-shapes-no-db.php": "46ae9d1259afdd693c175572bbb0590e291096fd",
+    "sif/tests/run-uc051-callback-boundary-no-db.php": "2779b24be0797d10e37356d5d49dd59124b2ae1d",
+    "sif/tests/run-uc051-canonical-review-replay-no-db.php": "5adc10318e1a41c340c0e9c7c70abf30395b8953",
+    "sif/tests/run-uc051-callback-recovery-no-db.php": "a875e8f87ab0af4c1c4bc662048d88f96bcac8af",
+    "sif/tests/run-uc051-generic-intent-source-no-db.php": "50d794a2c8d746849ffdba312e51391f107713e3",
+    "sif/tests/run-uc051-generic-endpoint-no-db.php": "8427ad58da6f659db8c854d257ff62a763d38cc4",
+    "sif/tests/run-uc051-generic-error-boundary-no-db.php": "d2894c7db138b0380c22c3bbdeea953c758a3364"
+  },
+  "blob_checks": {
+    "passed": 14,
+    "failed": 0
+  },
+  "execution": [
+    {
+      "command": "php sif/tests/run-uc051-signed-json-shapes-no-db.php",
+      "git_blob": "46ae9d1259afdd693c175572bbb0590e291096fd",
+      "exit": 0,
+      "passed": 13,
+      "failed": 0,
+      "simulated_dependencies": true
+    },
+    {
+      "command": "php sif/tests/run-uc051-callback-boundary-no-db.php",
+      "git_blob": "2779b24be0797d10e37356d5d49dd59124b2ae1d",
+      "exit": 0,
+      "passed": 20,
+      "failed": 0,
+      "simulated_dependencies": true
+    },
+    {
+      "command": "php sif/tests/run-uc051-canonical-review-replay-no-db.php",
+      "git_blob": "5adc10318e1a41c340c0e9c7c70abf30395b8953",
+      "exit": 0,
+      "passed": 15,
+      "failed": 0,
+      "simulated_dependencies": true
+    },
+    {
+      "command": "php sif/tests/run-uc051-callback-recovery-no-db.php",
+      "git_blob": "a875e8f87ab0af4c1c4bc662048d88f96bcac8af",
+      "exit": 0,
+      "passed": 13,
+      "failed": 0,
+      "simulated_dependencies": true
+    },
+    {
+      "command": "php sif/tests/run-uc051-generic-intent-source-no-db.php",
+      "git_blob": "50d794a2c8d746849ffdba312e51391f107713e3",
+      "exit": 0,
+      "passed": 10,
+      "failed": 0,
+      "simulated_dependencies": true
+    },
+    {
+      "command": "php sif/tests/run-uc051-generic-endpoint-no-db.php",
+      "git_blob": "8427ad58da6f659db8c854d257ff62a763d38cc4",
+      "exit": 0,
+      "passed": 19,
+      "failed": 0,
+      "simulated_dependencies": true
+    },
+    {
+      "command": "php sif/tests/run-uc051-generic-error-boundary-no-db.php",
+      "git_blob": "d2894c7db138b0380c22c3bbdeea953c758a3364",
+      "exit": 0,
+      "passed": 20,
+      "failed": 0,
+      "simulated_dependencies": true
+    }
+  ],
+  "summary": {
+    "exact_versioned_runners_executed": 7,
+    "pass_assertions": 110,
+    "fail_assertions": 0
+  },
+  "independent_smoke": {
+    "description": "Two synthetic HMAC_SHA512_V2 checks against exact production RedsysSignatureValidator; local ad hoc, not in GitHub runner count",
+    "passed": 2,
+    "failed": 0
+  },
+  "local_archive": {
+    "filename": "UC-051-proves-offline-executades-2026-10-17.zip",
+    "sha256": "d4805d133f786254f431d0eb1f9129d853638df64b6b3b0700750ba7a7f35b4a",
+    "accessible_in_conversation": true
+  },
+  "explicitly_not_executed": [
+    "whole nine-runner aggregate from complete repository (the signature unit and UC-063 dependent runner are not materialized and re-run here)",
+    "MySQL 8 real pdo_mysql and isolated test DB; TestDatabase::fresh() is destructive",
+    "production HTTP/TLS, Redsys external sandbox, real merchant HMAC or bank reconciliation",
+    "two parallel DB connections, two workers, multiple DS_ORDER, real settlement/invoice/allocations",
+    "PAY overlay build --require-complete of full WEB/SIF/manifest source tree",
+    "SMTP/outbox, PDF/QR, AEAT, PRE/PROD hosting, FTP and flag activation",
+    "GitHub Actions CI with observable executed steps"
+  ],
+  "release": {
+    "manifest_owner_pr": 976,
+    "owner_manifest_blob": "f0b8b476ca640453ebb51fa764f85fff8e6018dd",
+    "review_service_declared_on_branch": true,
+    "main_manifest_has_review": false,
+    "go_for_release": false
+  },
+  "states": {
+    "code_implemented_in_branches": true,
+    "all_code_merged_main": false,
+    "unit_offline_pass": true,
+    "environment_verified": false,
+    "deployed": false
+  },
+  "note": "Tests use synthetic PDO/auth/HTTP dependencies and cannot validate InnoDB durability or Redsys settlement. Individual checks overlap; they are not 110 distinct E2E tests."
+}

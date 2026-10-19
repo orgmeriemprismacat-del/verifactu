@@ -53,6 +53,11 @@ PHP);
     $row = ['SYNTHETIC-A','10','CURS',20,0,'2099-01-01 00:00:00','2099-02-01 00:00:00',0,'0.00','0.00',0,1];
     $cases = [
         ['POST valid', 'POST', $post, $row, 1, 200, '1|1|0||10|CURS|20|0|0.00|0.00|0'],
+        ['ACUM 1 percentage preview','POST',$post,array_replace($row,[10=>1]),1,200,'1|1|0||10|CURS|20|0|0.00|0.00|1'],
+        ['ACUM 1 amount preview','POST',$post,array_replace($row,[7=>1,8=>'5.25',10=>1]),1,200,'1|1|0||10|CURS|0|1|5.25|0.00|1'],
+        ['ACUM 1 final price preview','POST',$post,array_replace($row,[7=>2,9=>'50.00',10=>1]),1,200,'1|1|0||10|CURS|0|2|0.00|50.00|1'],
+        ['invalid ACUM 2 denied','POST',$post,array_replace($row,[10=>2]),1,200,'0'],
+        ['used ACUM 1 denied','POST',$post,array_replace($row,[4=>1,10=>1]),1,200,'0'],
         ['GET refused','GET', [], $row, 1, 400, '0'],
         ['wrong holder','POST',array_replace($post,['document'=>'SYNTHETIC-B']),$row,1,200,'0'],
         ['missing field','POST',array_diff_key($post,['hores'=>true]),$row,1,400,'0'],
