@@ -552,8 +552,14 @@
                 // by asking the SIF as the current authenticated actor.
                 // Never unlock an unrecorded or another actor's command.
                 if (await reconcilePreviousSessionPending()) {
-                    showAlert('Operacions de la sessió anterior confirmades al SIF. '
-                        + 'No s’ha repetit cap comanda.', 'success');
+                    if (pendingOperation) {
+                        showAlert('Les comandes de la sessió anterior consten al SIF, '
+                            + 'però encara hi ha una comanda pendent de la sessió actual. '
+                            + 'Continueu la conciliació abans d’actuar.');
+                    } else {
+                        showAlert('Operacions de la sessió anterior confirmades al SIF. '
+                            + 'No s’ha repetit cap comanda.', 'success');
+                    }
                 } else {
                     showAlert('No s’ha pogut confirmar la comanda de la sessió anterior. '
                         + 'Les mutacions continuen bloquejades.');
