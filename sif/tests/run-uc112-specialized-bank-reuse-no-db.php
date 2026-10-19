@@ -17,7 +17,11 @@ use Prisma\Sif\Service\RedsysPaymentIntentService;
 final class Uc112BankProofPdo extends PDO
 {
     public array $intent = [];
+    public array $retirements = [];
+    public array $historicalIntents = [];
+    public string $retiredOperationUuid = 'usoc-operation';
     public ?string $presentSource = null;
+    public ?string $presentOnOrder = null;
     public ?string $sqlErrorSource = null;
     public bool $tx = true;
     public array $queries = [];
@@ -49,6 +53,24 @@ final class Uc112BankProofStmt extends PDOStatement
             return true;
         }
 
+        if (str_starts_with($query, 'SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_ID, SOURCE_TYPE FROM REDSYS_VERIFIED_INTENT_RETIREMENT')) {
+            if ($this->db->sqlErrorSource === 'redsys_verified_intent_retirement') {
+                throw new PDOException('Synthetic retirement ledger read failure');
+            }
+            if (($params[0] ?? null) === $this->db->retiredOperationUuid) {
+                $this->rows = $this->db->retirements;
+            }
+            return true;
+        }
+        if (str_starts_with($query, 'SELECT * FROM REDSYS_PAYMENT_INTENT WHERE UUID_INTENT = ?')) {
+            $uuid = (string) ($params[0] ?? '');
+            if (isset($this->db->historicalIntents[$uuid])) {
+                $this->db->intent = $this->db->historicalIntents[$uuid];
+                $this->rows = [$this->db->intent];
+            }
+            return true;
+        }
+
         if (!preg_match('/^SELECT 1 FROM ([A-Z_]+)/', $query, $match)) {
             throw new LogicException('Unexpected bank SQL: ' . $query);
         }
@@ -63,6 +85,8 @@ final class Uc112BankProofStmt extends PDOStatement
             default => $this->db->intent['DS_ORDER'] ?? '',
         };
         if ($this->db->presentSource === $table
+            && ($this->db->presentOnOrder === null
+                || $this->db->presentOnOrder === ($this->db->intent['DS_ORDER'] ?? null))
             && ($params[0] ?? null) === $expected) {
             $this->rows = [[1]];
         }
@@ -71,6 +95,12 @@ final class Uc112BankProofStmt extends PDOStatement
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
         return array_shift($this->rows) ?: false;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        $rows = $this->rows;
+        $this->rows = [];
+        return $rows;
     }
     public function fetchColumn(int $column = 0): mixed
     {
@@ -272,6 +302,119 @@ if (!is_string($source)) {
     $reuseAt = strpos($usocBody, '$existingIntentUuid =');
     $check('USOC denies confirmed payment before any existing intent reuse',
         $guardAt !== false && $reuseAt !== false && $guardAt < $reuseAt);
+}
+
+// A READY_FOR_PAYMENT row alone never proves a verified unpaid retirement.
+// Re-read every immutable retired order under locks and reject late evidence.
+$courseProps = new ReflectionClass(\Prisma\Sif\Service\RedsysCoursePaymentIntentService::class);
+$courseProps->getProperty('intentRecords')->setValue(
+    $courseService, new RedsysPaymentIntentRepository()
+);
+$courseProps->getProperty('intents')->setValue($courseService, $guard);
+$renewalGate = new ReflectionMethod(
+    \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class,
+    'assertUsocVerifiedRetirementStillUnpaid'
+);
+$operation = ['UUID_OPERATION' => 'usoc-operation', 'STATUS' => 'READY_FOR_PAYMENT',
+    'UUID_INTENT' => null, 'UUID_PAYMENT' => null, 'UUID_FACTURA' => null];
+$historical = $base;
+$historical['SOURCE_TYPE'] = 'USOC_ALUMNE';
+$historical['STATUS'] = 'CANCELLED';
+$ledgerProof = [
+    'UUID_INTENT' => $historical['UUID_INTENT'],
+    'DS_ORDER' => $historical['DS_ORDER'],
+    'IDPAG' => 42,
+    'SOURCE_ID' => '7',
+    'SOURCE_TYPE' => 'USOC_ALUMNE',
+];
+$pdo->intent = $historical;
+$pdo->retirements = [$ledgerProof];
+$pdo->historicalIntents = [$historical['UUID_INTENT'] => $historical];
+$pdo->sqlErrorSource = null;
+$pdo->presentSource = null;
+$pdo->tx = true;
+$renew = static function (string $label, int|string|null $expected) use (
+    $renewalGate, $courseService, $pdo, $operation, $check
+): void {
+    $actual = null;
+    try {
+        $renewalGate->invoke($courseService, $pdo, $operation, 42, 7);
+    } catch (SifException $e) {
+        $actual = $e->getCode();
+    } catch (PDOException $e) {
+        $actual = 'PDOException';
+    } catch (Throwable $e) {
+        $actual = 'unexpected:' . get_class($e);
+    }
+    $check($label, $actual === $expected);
+};
+$renew('verified retired USOC with five empty bank sources can reopen', null);
+$pdo->retirements = [];
+$renew('READY_FOR_PAYMENT without verified retirement is denied', 409);
+$pdo->retirements = [$ledgerProof];
+foreach ([
+    'redsys_signed_callback_evidence', 'redsys_notifications',
+    'payment_transaction', 'payment_external_receipt_claim',
+    'redsys_callback_queue',
+] as $evidenceTable) {
+    $pdo->presentSource = $evidenceTable;
+    $renew('verified retired USOC denies late ' . $evidenceTable, 409);
+    $pdo->presentSource = null;
+}
+$pdo->sqlErrorSource = 'redsys_verified_intent_retirement';
+$renew('retirement ledger SQL failure propagates', 'PDOException');
+$pdo->sqlErrorSource = 'payment_transaction';
+$renew('historical bank payment read SQL failure propagates', 'PDOException');
+$pdo->sqlErrorSource = null;
+foreach ([
+    ['IDPAG', 43], ['SOURCE_ID', '8'], ['DS_ORDER', '5678WXYZ'],
+    ['SOURCE_TYPE', 'CURS'], ['UUID_INTENT', 'another-uuid'],
+] as [$field, $badValue]) {
+    $bad = $ledgerProof;
+    $bad[$field] = $badValue;
+    $pdo->retirements = [$bad];
+    $renew('retirement proof refuses mismatched ' . $field, 409);
+}
+$pdo->retirements = [$ledgerProof];
+$pdo->historicalIntents[$historical['UUID_INTENT']]['STATUS'] = 'PENDING';
+$renew('retired intent must still be CANCELLED', 409);
+$pdo->historicalIntents[$historical['UUID_INTENT']] = $historical;
+$pdo->tx = false;
+$renew('verified retired order requires transaction', 409);
+$pdo->tx = true;
+
+$historical2 = $historical;
+$historical2['UUID_INTENT'] = 'second-old-intent';
+$historical2['DS_ORDER'] = '5678WXYZ';
+$ledgerProof2 = $ledgerProof;
+$ledgerProof2['UUID_INTENT'] = $historical2['UUID_INTENT'];
+$ledgerProof2['DS_ORDER'] = $historical2['DS_ORDER'];
+$pdo->retirements = [$ledgerProof, $ledgerProof2];
+$pdo->historicalIntents[$historical2['UUID_INTENT']] = $historical2;
+$pdo->presentSource = 'payment_external_receipt_claim';
+$pdo->presentOnOrder = $historical2['DS_ORDER'];
+$renew('one late receipt claim in second retired order blocks all renewal', 409);
+$pdo->presentOnOrder = null;
+$pdo->presentSource = null;
+$pdo->retirements = [$ledgerProof];
+unset($pdo->historicalIntents[$historical2['UUID_INTENT']]);
+$pdo->intent = $historical;
+$renew('reconciled retired order remains eligible after clean replay', null);
+
+$source = file_get_contents(__DIR__ . '/../src/Service/RedsysCoursePaymentIntentService.php');
+if (!is_string($source)) {
+    $check('verified renewal source exists', false);
+} else {
+    $usocStart = strpos($source, 'private function createUsocIntent(');
+    $usocEnd = $usocStart === false ? false : strpos($source, "\n    private function ", $usocStart + 1);
+    $body = $usocStart === false ? '' : substr($source, $usocStart,
+        $usocEnd === false ? null : $usocEnd - $usocStart);
+    $statusAt = strpos($body, '$this->assertUsocCommercialUnsettled($operation);');
+    $ledgerAt = strpos($body, '$this->assertUsocVerifiedRetirementStillUnpaid(');
+    $reuseAt = strpos($body, '$existingIntentUuid =');
+    $check('verified retirement checked after state and before bank reuse',
+        $statusAt !== false && $ledgerAt !== false && $reuseAt !== false
+        && $statusAt < $ledgerAt && $ledgerAt < $reuseAt);
 }
 
 echo "UC-112 specialized bank custody: {$passed} PASS / {$failed} FAIL (synthetic PDO only)" . PHP_EOL;

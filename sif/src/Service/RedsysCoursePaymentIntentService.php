@@ -887,6 +887,14 @@ final class RedsysCoursePaymentIntentService
             // A confirmed USOC receipt can exist while its fiscal invoice is
             // still in REVIEW. An empty UUID_FACTURA is not proof of no charge.
             $this->assertUsocCommercialUnsettled($operation);
+            if ((string) ($operation['STATUS'] ?? '') === 'READY_FOR_PAYMENT') {
+                // A syntactically payable state is not proof of an unpaid
+                // retired bank order. Require the immutable bank-verification
+                // ledger and recheck EVERY retired DS_ORDER before renewal.
+                $this->assertUsocVerifiedRetirementStillUnpaid(
+                    $sifDb, $operation, $idpag, (int) $inscription['ID']
+                );
+            }
 
             $snapshot['operation'] = [
                 'uuid' => $uuidOperation,
@@ -1003,6 +1011,65 @@ final class RedsysCoursePaymentIntentService
             throw SifException::conflict(
                 'USOC commercial state and intent pointer require reconciliation'
             );
+        }
+    }
+
+    /**
+     * Require the original private proof of verified unpaid retirement and
+     * deny a NEW USOC Redsys order if a late bank receipt now exists.
+     * Called after the commercial operation + enrollment coordination locks.
+     */
+    private function assertUsocVerifiedRetirementStillUnpaid(
+        \PDO $db,
+        array $operation,
+        int $idpag,
+        int $inscriptionId
+    ): void {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('USOC renewal requires an active transaction');
+        }
+        $operationUuid = trim((string) ($operation['UUID_OPERATION'] ?? ''));
+        if ($operationUuid === '' || $idpag <= 0 || $inscriptionId <= 0) {
+            throw SifException::conflict('USOC renewal has no verified commercial identity');
+        }
+        $stmt = $db->prepare(
+            "SELECT UUID_INTENT, DS_ORDER, IDPAG, SOURCE_ID, SOURCE_TYPE
+             FROM redsys_verified_intent_retirement
+             WHERE UUID_OPERATION = ? AND SOURCE_TYPE = 'USOC_ALUMNE'
+             ORDER BY UUID_INTENT FOR UPDATE"
+        );
+        $stmt->execute([$operationUuid]);
+        $retired = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($retired) || $retired === []) {
+            throw SifException::conflict(
+                'USOC READY_FOR_PAYMENT requires verified unpaid bank retirement'
+            );
+        }
+
+        foreach ($retired as $proof) {
+            $oldUuid = $proof['UUID_INTENT'] ?? null;
+            $oldOrder = $proof['DS_ORDER'] ?? null;
+            if (!is_string($oldUuid) || $oldUuid === ''
+                || !is_string($oldOrder) || $oldOrder === ''
+                || (string) ($proof['IDPAG'] ?? '') !== (string) $idpag
+                || (string) ($proof['SOURCE_ID'] ?? '') !== (string) $inscriptionId
+                || ($proof['SOURCE_TYPE'] ?? null) !== 'USOC_ALUMNE') {
+                throw SifException::conflict('USOC verified retirement identity is inconsistent');
+            }
+            $oldIntent = $this->intentRecords->findByUuid($db, $oldUuid, true);
+            if ($oldIntent === null
+                || (string) ($oldIntent['DS_ORDER'] ?? '') !== $oldOrder
+                || (string) ($oldIntent['IDPAG'] ?? '') !== (string) $idpag
+                || (string) ($oldIntent['SOURCE_ID'] ?? '') !== (string) $inscriptionId
+                || ($oldIntent['SOURCE_TYPE'] ?? null) !== 'USOC_ALUMNE'
+                || ($oldIntent['STATUS'] ?? null) !== 'CANCELLED') {
+                throw SifException::conflict(
+                    'USOC retired order changed or is no longer terminal'
+                );
+            }
+            // One late signed callback, payment, claim or queue on ANY retired
+            // attempt requires reconciliation, not another payable order.
+            $this->intents->assertNoBankEvidenceForRetiredCourseOrder($db, $oldIntent);
         }
     }
 

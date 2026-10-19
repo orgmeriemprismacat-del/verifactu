@@ -26,6 +26,23 @@ final class RedsysPaymentIntentService
      */
     public function assertNoBankEvidenceForCourseReuse(\PDO $db, array $existing): void
     {
+        $this->assertSpecializedBankEvidenceForStatus($db, $existing, 'PENDING');
+    }
+
+    /**
+     * UC-112: after a verified unpaid retirement, the former CANCELLED
+     * Redsys order must STILL be clear of late signed callbacks or charges.
+     */
+    public function assertNoBankEvidenceForRetiredCourseOrder(\PDO $db, array $existing): void
+    {
+        $this->assertSpecializedBankEvidenceForStatus($db, $existing, 'CANCELLED');
+    }
+
+    private function assertSpecializedBankEvidenceForStatus(
+        \PDO $db,
+        array $existing,
+        string $expectedStatus
+    ): void {
         if (!$db->inTransaction()) {
             throw SifException::conflict('Course bank intent requires a locked transaction');
         }
@@ -54,7 +71,7 @@ final class RedsysPaymentIntentService
                 );
             }
         }
-        if ($locked['STATUS'] !== 'PENDING'
+        if ($locked['STATUS'] !== $expectedStatus
             || !in_array($locked['SOURCE_TYPE'], ['CURS', 'USOC_ALUMNE'], true)) {
             throw SifException::conflict('Course bank intent is not eligible for reuse');
         }
