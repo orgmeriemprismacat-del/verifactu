@@ -65,17 +65,6 @@
     }
 
     function parsePendingOperation(value) {
-        return parsePendingOperation(value);
-    }
-
-    function readPendingOperation() {
-        if (!canManage) return null;
-        if (pendingKey === null) throw new Error('No es pot verificar la sessió de recuperació.');
-        assertNoOtherSessionPending();
-        let value;
-        try { value = sessionStorage.getItem(pendingKey); }
-        catch (_) { throw new Error('No es pot accedir a l’estat local de recuperació.'); }
-        if (value === null) return null;
         let record;
         try { record = JSON.parse(value); }
         catch (_) { throw new Error('Estat de recuperació corrupte: cal revisió manual.'); }
@@ -91,6 +80,17 @@
             throw new Error('Estat de recuperació invàlid: no es pot repetir l’operació.');
         }
         return record;
+    }
+
+    function readPendingOperation() {
+        if (!canManage) return null;
+        if (pendingKey === null) throw new Error('No es pot verificar la sessió de recuperació.');
+        assertNoOtherSessionPending();
+        let value;
+        try { value = sessionStorage.getItem(pendingKey); }
+        catch (_) { throw new Error('No es pot accedir a l’estat local de recuperació.'); }
+        if (value === null) return null;
+        return parsePendingOperation(value);
     }
 
     function persistPendingOperation(operation) {
