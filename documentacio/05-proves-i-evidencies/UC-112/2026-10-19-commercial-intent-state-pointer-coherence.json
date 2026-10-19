@@ -116,6 +116,27 @@
         "extracted_methods_php_sha256": "4c08ae6c2d1f9a34c5e15f08a5c2149f78b1f548a60aad0a3c9f80beb141ccbb",
         "fixture_php_sha256": "95dcbb192833b4096061d350feee359ac3cd9b4e2fc5a5467492a2ff37267b89",
         "scope": "Local temporary isolated test files only; not new tracked repository files"
+      },
+      "second_mutation_red_green": {
+        "mutant": "INTENT_CREATED && linked !== null (reversed missing-link guard in a temporary local copy)",
+        "mutant_result": {
+          "pass": 4,
+          "fail": 4,
+          "exit": 1
+        },
+        "failed_fixture_names": [
+          "linked/nonempty-intent",
+          "orphan-intent-null",
+          "orphan-intent-empty",
+          "orphan-intent-whitespace"
+        ],
+        "restored_original": {
+          "pass": 8,
+          "fail": 0,
+          "exit": 0,
+          "with_no_extensions": true
+        },
+        "source_branch_unchanged_by_mutation": true
       }
     },
     "structural_js_gate": {
