@@ -88,8 +88,8 @@ try {
     $validName = $billing;
     $validName['name'] = str_repeat('É', 120);
     $okName = PackBillingConfirmation::confirm($scope, $token, $nameCsrf, $validName);
-    packCheck(PackBillingConfirmation::requireConfirmed($scope, $token, $okName['nonce'])
-        ['billing']['name'] === $validName['name'],
+    $confirmedName = PackBillingConfirmation::requireConfirmed($scope, $token, $okName['nonce']);
+    packCheck($confirmedName['billing']['name'] === $validName['name'],
         '120 Unicode recipient can be reconfirmed for the same IDPAG');
 
     $abroadNif = $billing;
@@ -98,8 +98,8 @@ try {
     $abroadNif['nif'] = 'B12345678';
     $abroadCsrf = PackBillingConfirmation::begin($scope, $token, $payer);
     $okAbroad = PackBillingConfirmation::confirm($scope, $token, $abroadCsrf, $abroadNif);
-    packCheck(PackBillingConfirmation::requireConfirmed($scope, $token, $okAbroad['nonce'])
-        ['billing']['id_type'] === 'NIF',
+    $confirmedAbroad = PackBillingConfirmation::requireConfirmed($scope, $token, $okAbroad['nonce']);
+    packCheck($confirmedAbroad['billing']['id_type'] === 'NIF',
         'foreign domicile with explicitly declared Spanish NIF remains representable');
 
     $international = $abroadNif;
