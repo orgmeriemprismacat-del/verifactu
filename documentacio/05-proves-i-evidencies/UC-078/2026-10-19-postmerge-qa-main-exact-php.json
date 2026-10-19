@@ -15,10 +15,14 @@
     "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php": "6a98804ccda22444475253631369e042809510ea",
     "sif/tests/run-uc078-download-composed-no-db.php": "17fd51bd816f9130144784a169685635b61fa33a",
     "sif/tests/run-uc036-document-id-pure.php": "9b593b38a2f146ca382f9f67c8782bafaf218e32",
-    "sif/tests/run-uc078-download-scope-no-db.php": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0"
+    "sif/tests/run-uc078-download-scope-no-db.php": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0",
+    "sif/src/Repository/DocumentRepository.php": "adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+    "sif/tests/run-uc055-document-metadata-no-db.php": "049a211e424cfbe2e384175511a8f13017bae3bd",
+    "sif/src/Service/InternalInvoiceScopeResolver.php": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+    "sif/tests/run-uc078-internal-role-download-no-db.php": "9d40800cfa31185bd376f0f26ed51bc293e76cb9"
   },
-  "runtime": "PHP 8.4.24 CLI Linux; php -n; temporary synthetic files only",
-  "autoload": "Local-only minimal bootstrap require of precisely 3 Git-verified production classes for composed runner (the full private repository is not checked out); the two existing pure runners use their own exact require paths.",
+  "runtime": "PHP 8.4.24 CLI Linux; php -n for 4 suites without PDO, normal php for one fake-PDO suite; temporary synthetic data, no database connections.",
+  "autoload": "Local-only selective bootstrap with exact class bytes for the composed runner and metadata runner; the other three existing pure runners use exact original require paths. Not a complete private repository checkout.",
   "source_integrity": "Local git hash-object of each of the 8 files matched current main SHA or exact source in PR #1175; no source code modifications.",
   "execution": [
     {
@@ -50,11 +54,32 @@
       "exit_code": 0,
       "output_sha256": "7a85de599006606d0e26c1e0e16ce136fcd4b31781ae7fcab9e05246a52ba550",
       "details": "FULL/MINIMAL per invoice, unrelated invoices, global scope and explicit scope precedence."
+    },
+    {
+      "runner": "sif/tests/run-uc055-document-metadata-no-db.php",
+      "runner_git_blob": "049a211e424cfbe2e384175511a8f13017bae3bd",
+      "command": "php sif/tests/run-uc055-document-metadata-no-db.php",
+      "pass": 15,
+      "fail": 0,
+      "exit_code": 0,
+      "output_sha256": "da0829a89752573a687716053b8807545f8e4601c6ea223ad17a50650b8bb289",
+      "details": "9 combinations of empty bytes x type/status rejected before SQL; valid READY registration through fake PDO; 5 false SQL/ID results rejected with 503.",
+      "bootstrap_note": "PDO class requires normal php runtime; `php -n` excludes PDO and cannot run the test. No database connection is attempted: driver subclass and statements are synthetic."
+    },
+    {
+      "runner": "sif/tests/run-uc078-internal-role-download-no-db.php",
+      "runner_git_blob": "9d40800cfa31185bd376f0f26ed51bc293e76cb9",
+      "command": "php -n sif/tests/run-uc078-internal-role-download-no-db.php",
+      "pass": 8,
+      "fail": 0,
+      "exit_code": 0,
+      "output_sha256": "89798bf2b51808acb737b145791b8a62b8936ed2a13344d635ef540e9b11f13e",
+      "details": "Trusted internal role projects FULL/MINIMAL; actor-forged FULL scope cannot upgrade MINIMAL; unauthorized, missing and ambiguous/overlong roles fail closed."
     }
   ],
   "totals": {
-    "cases": 68,
-    "passed": 68,
+    "cases": 91,
+    "passed": 91,
     "failed": 0
   },
   "new_files_preserved_exact": [
@@ -91,5 +116,6 @@
   },
   "decision": "Only PDF with embedded fiscal QR for recipient; XML reserved to AEAT, no separate Facturae/XML or PNG QR currently approved",
   "code_integrated": true,
-  "environment_verified": false
+  "environment_verified": false,
+  "note": "91 independently executed assertions across 5 original Git-blob-identical PHP suites; they do not constitute one full E2E test of PDF rendering, server HMAC or database."
 }
