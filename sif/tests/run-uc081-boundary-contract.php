@@ -98,6 +98,26 @@ $checks = [
         'testLegacyClosureEvidenceVersionMarkerDoesNotImpersonateV2Envelope',
         'testLegacyClosureFullV2LookingEvidenceMustUseStoredLegacyHash',
     ]),
+    'assignment_replay_header_coherence' => $has('service', [
+        "(\$incident['ASSIGNED_TO'] ?? null) !== \$assigneeId",
+        "(string) (\$incident['SEVERITY'] ?? '') !== \$severity",
+        "(\$incident['RESOLVED_AT'] ?? null) !== null",
+        "(\$incident['RESOLUTION_NOTES'] ?? null) !== null",
+        "(\$incident['CLOSURE_CRITERIA'] ?? null) !== null",
+    ]),
+    'reopen_replay_clears_closed_header' => $has('service', [
+        "Incident header changed since reopening",
+        "(\$incident['ASSIGNED_TO'] ?? null) !== null",
+        "(\$incident['RESOLVED_AT'] ?? null) !== null",
+        "(\$incident['RESOLUTION_NOTES'] ?? null) !== null",
+        "(\$incident['CLOSURE_CRITERIA'] ?? null) !== null",
+    ]),
+    'header_replay_drift_regressions' => $has('recovery_tests', [
+        'testAssignmentReplayRejectsSeverityDriftWithSameAssignee',
+        'testAssignmentReplayRejectsResidualClosureFields',
+        'testReopenReplayRejectsUnjournaledAssignee',
+        'testReopenReplayRejectsResidualClosureFields',
+    ]),
     'append_only_journal' => $has('journal', ['function append(', 'INSERT INTO sif_incident_action'])
         && !preg_match('/\\b(?:UPDATE|DELETE\\s+FROM)\\s+sif_incident_action\\b/i', $sources['journal']),
     'incident_idempotency_unique' => $has('migration', [
