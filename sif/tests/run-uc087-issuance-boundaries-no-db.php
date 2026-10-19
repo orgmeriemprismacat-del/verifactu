@@ -418,6 +418,34 @@ try {
             $frozenF2['invoice']['billing']['name'] === $validF2Name);
     }
 
+    // F2 permits a sparse recipient (no full Article 6 postal address).
+    // This positive compatibility must survive the AEAT 120-character name
+    // preflight. It is not permission to issue foreign IDOtro documents.
+    foreach ([
+        'F2 sparse ASCII' => 'A',
+        'F2 sparse Unicode' => 'É',
+    ] as $label => $letter) {
+        $sparseF2 = $payload;
+        $sparseF2['type'] = 'F2';
+        $sparseF2['billing'] = [
+            'name' => str_repeat($letter, 120),
+            'nif' => '12345678Z',
+        ];
+        uc087BoundaryPass($label . ' 120 Unicode passes validator without postal address',
+            $validator->validate($sparseF2)['billing']['name'] === $sparseF2['billing']['name']);
+        $sparseFrozen = $factory->freeze($sparseF2, 'A2026/000093', $date);
+        uc087BoundaryPass($label . ' 120 Unicode freezes without postal address',
+            $sparseFrozen['invoice']['billing'] === $sparseF2['billing']);
+
+        $sparseF2['billing']['name'] = str_repeat($letter, 121);
+        uc087BoundaryReject($label . ' 121 Unicode rejects at validator without postal address', 422,
+            static fn() => $validator->validate($sparseF2));
+        uc087BoundaryReject($label . ' 121 Unicode rejects before invoice transaction', 422,
+            static fn() => $service->issueInvoice($sparseF2));
+        uc087BoundaryReject($label . ' 121 Unicode rejects at fiscal freeze', 422,
+            static fn() => $factory->freeze($sparseF2, 'A2026/000092', $date));
+    }
+
     // This is the final official AEAT registration edge, not a call to the
     // factory. Caller-supplied/legacy snapshots must still fail BEFORE PDO.
     foreach (['name', 'address', 'cp', 'city', 'country'] as $field) {
