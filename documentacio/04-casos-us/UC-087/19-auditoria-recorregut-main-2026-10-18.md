@@ -2,6 +2,14 @@
 
 > **Tall de verificació:** `main@2e896a69ed75921cf65d157b1264f8590341eec5` (18/10/2026 18:12:52 UTC). Revalidació **nova**, no reutilització de l'auditoria de #942. **Estat:** nucli i consumidors CURS/GRUP/REGAL, PDF i rectificatives **a main**; PACK fiscal classificat **incomplet**; fiscalitat internacional i multireceptor NO-GO; cap evidència d'entorn/hosting. Les comprovacions descrites aquí són **inspeccions estàtiques** sobre GitHub, no una execució PHP.
 
+## Addenda 19/10/2026 — PACK passa de buit en branca a candidata de codi no integrada
+
+Aquesta addenda **no canvia** els 25 controls de main fixats abans (20 PASS/5 FAIL estàtics). En la nova branca propietària **#1006** s'ha reconciliat selectivament la pàgina PACK de procedència #945, amb POST de `billing_id_type/id_country`, `FiscalRecipientIdentification::fieldsHtml/summaryHtml` i 422 editable en sessió autenticada; la mateixa branca preserva els guards de CSRF/nonce per IDPAG ja propietaris. Fitxers rellevants: `web/pagina_confirmar_facturacio_pack.php@7509c012d0391acb295c96a947b8bbd811f8158d` i `web/inc/PackBillingConfirmation.php@7ae552373cf04f981f6d4a3782d21846d178e9d5`.
+
+S'han inclòs quatre helpers UC087 WEB en els dos manifests PAY, `web/inc/CourseBillingConfirmation.php` i `sif/src/Service/CourseBillingConfirmationPolicy.php` **byte-idèntics a main #1160** per transportar/revalidar classificació, i un guard propi del **SIF signat PACK** (`sif/src/Service/PackBillingConfirmationPolicy.php@6855ab924046afc4534f1f8bbf8898989e210b9a`) per `NombreRazon` >120 Unicode. El pagador declarat conserva límit i procedència independents; IDOtro continua OFF. S'han afegit tests de pantalla, confirmador i política SIF pura, tots **NO EXECUTATS**.
+
+**Controls ESTÀTICS executats sobre la branca #1006:** 19/19 del circuit pantalla/CSRF/helpers/manifests i 14/14 de la política signada/nous casos, sense PHP/Node/HTTP/E2E. GitHub indica **#1006 DRAFT, mergeable=false, 302 commits behind respecte de main al tall del 19/10**. Per tant, ni la pantalla ni la política són integrades, verificades o desplegades. Reconciliació requerida amb main abans de qualsevol promoció; no merge/FTP/DDL/flags. Dossier detallat de procedència: `documentacio/04-casos-us/UC-015/24-uc087-integracio-fiscal-pack-2026-10-19.md` **només a #1006**. Seguiment de proves a issue #1150, comentari 6262554747.
+
 ## Governança i fonts fixades
 
 - `AGENTS.md@8ece6077a291e927a528219a3fc70a4564fadaef`; `00-control/01-governanca/registre-decisions.md@fd9149ae82170c54cc174c7e6f7acbd4b96b0712`; `PROTOCOL-DECISIONS-2026-10-11.md@cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da`.
