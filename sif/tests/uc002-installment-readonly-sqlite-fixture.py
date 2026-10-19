@@ -16,11 +16,12 @@ raw = SQL.read_text(encoding='utf-8')
 # legitimately contain punctuation and must never become SQL statements.
 code = re.sub(r'(?m)^\s*--[^\n]*(?:\n|$)', '', raw)
 statements = [query.strip() for query in code.split(';') if query.strip()]
-assert len(statements) == 2, f'Expected two queries, got {len(statements)}'
+if len(statements) != 2:
+    raise SystemExit(f'Expected two queries, got {len(statements)}')
 for query in statements:
     statement = re.sub(r'--[^\n]*(?:\n|$)', '', query).strip()
-    assert re.match(r'(?is)^SELECT\s', statement), 'Unexpected non-SELECT statement'
-    assert statement.count(';') == 0
+    if not re.match(r'(?is)^SELECT\s', statement) or ';' in statement:
+        raise SystemExit('Unexpected non-SELECT statement')
 
 with sqlite3.connect(':memory:') as db:
     db.executescript('''
@@ -59,8 +60,10 @@ with sqlite3.connect(':memory:') as db:
     by_fund = {row[0] for row in db.execute(statements[1])}
     expected_case = {'CASE_VARIANT', 'PADDED'}
     expected_fund = {'BAD_OWNER', 'MISSING_LOT', 'BAD_MOVEMENT', 'DUPLICATE_LOT', 'MULTI_ALLOCATION'}
-    assert by_case == expected_case, f'Case diagnostic: expected {expected_case}, got {by_case}'
-    assert by_fund == expected_fund, f'Fund diagnostic: expected {expected_fund}, got {by_fund}'
+    if by_case != expected_case:
+        raise SystemExit(f'Case diagnostic: expected {expected_case}, got {by_case}')
+    if by_fund != expected_fund:
+        raise SystemExit(f'Fund diagnostic: expected {expected_fund}, got {by_fund}')
     for check, condition in [
         ('case variants flagged', 'CASE_VARIANT' in by_case and 'PADDED' in by_case),
         ('canonical case ignored', 'CANONICAL' not in by_case),
@@ -74,5 +77,6 @@ with sqlite3.connect(':memory:') as db:
         ('multiple invoice allocations flagged', 'MULTI_ALLOCATION' in by_fund),
     ]:
         print(f'{"PASS" if condition else "FAIL"} {check}')
-        assert condition, check
+        if not condition:
+            raise SystemExit(f'FAIL: {check}')
 print('UC-002/023 read-only SQLite fixtures: 10/10 PASS; MySQL8 NOT EXECUTED')
