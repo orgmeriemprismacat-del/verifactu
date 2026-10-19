@@ -218,6 +218,35 @@ test('owned pending marker remains blocked after clearing a recorded older sessi
     assert.equal(ui.state().mutationNeedsReview,true);
     assert.equal(ui.state().pendingOperation.incident_id,7);
 });
+test('server RECORDED without ok true never releases the pending command', async () => {
+    const store=storage();create(store).persistPendingOperation(command);
+    const ui=create(store,scopeA,async()=> {
+        const status=receipt();delete status.ok;return status;
+    });
+    assert.equal(await ui.reconcilePendingOperation(),false);
+    assert.equal(ui.state().mutationNeedsReview,true);
+    assert.equal(store.map.size,1);
+});
+test('prior-login RECORDED lacking ok true never clears old marker', async () => {
+    const store=storage();create(store,scopeA).persistPendingOperation(command);
+    const ui=create(store,scopeB,async()=>{
+        const status=receipt();delete status.ok;return status;
+    });
+    assert.equal(await ui.reconcilePreviousSessionPending(),false);
+    assert.equal(store.map.size,1);
+});
+test('foreign unconfirmed marker cannot erase own pending marker during clear', () => {
+    const store=storage();
+    const ui=create(store,scopeA);
+    ui.persistPendingOperation(command);
+    store.setItem('sif:incident:pending:v1:'+scopeB,JSON.stringify({
+        ...command,version:1
+    }));
+    assert.equal(ui.clearPendingOperation(),false);
+    assert.equal(store.map.size,2);
+    assert.ok(store.getItem('sif:incident:pending:v1:'+scopeA));
+    assert.equal(ui.state().mutationNeedsReview,true);
+});
 test('server REVIEW_REQUIRED keeps recovery locked', async () => {
     const store = storage();
     create(store).persistPendingOperation(command);
