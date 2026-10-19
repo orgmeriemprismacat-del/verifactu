@@ -111,6 +111,10 @@ foreach([
 foreach([
  ['found'=>false,'ack_eligible'=>true,'manual_review'=>false],
  ['found'=>true,'ack_eligible'=>true,'manual_review'=>false],
+ // A status that looks ACK-able may not claim a newly created/unknown
+ // operation as recovered; an exact reused=true marker is required.
+ ['found'=>true,'ack_eligible'=>true,'manual_review'=>false,
+  'operation'=>array_replace($op,['idempotency_reused'=>false])],
  ['found'=>true,'ack_eligible'=>false,'manual_review'=>false],
  ['found'=>true,'ack_eligible'=>false,'manual_review'=>true,'operation'=>$op],
  ['found'=>'true','ack_eligible'=>false,'manual_review'=>true],
