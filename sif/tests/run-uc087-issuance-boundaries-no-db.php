@@ -76,6 +76,7 @@ try {
     $factory = new FiscalSnapshotFactory();
     $date = new DateTimeImmutable('2026-10-16T12:00:00+02:00');
     $db = new Uc087NoDatabase();
+    $registration = new RegistrationSnapshot();
     // A full InvoiceService with real production collaborators but a strict
     // PDO beginTransaction tripwire. The synthetic invalid payload must
     // reach HTTP 422 validation BEFORE any attempt to start a transaction.
@@ -324,10 +325,7 @@ try {
             uc087BoundaryReject("validator {$type}: {$label}", $code,
                 static fn() => $validator->validate($candidate));
         }
-    }
-    $registration = new RegistrationSnapshot();
-
-
+    } 
     // The AEAT mapper is case-insensitive for the incoming document type,
     // but the PDF compares immutable billing.id_type with the mapped choice
     // exactly. A direct/manual or prebuilt fiscal snapshot must not persist
