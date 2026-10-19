@@ -312,6 +312,30 @@ uc023Case('frozen manual candidate cannot smuggle a Redsys order', static functi
     $f=uc023FirstFixture();$f[1]['DS_ORDER']='FAKE-REDSYS';
     return uc023Reject(static fn()=>uc023FrozenRun($f));
 });
+uc023Case('approved E1 fiscal payload retains one product, discounts and no issuer GO', static function():bool{
+    $result=uc023ApprovedRun(uc023FirstFixture(),uc023ApprovedFiscalFixture());
+    $payload=$result['invoice_payload'];
+    return $result['status']==='VALIDATED_FISCAL_PAYLOAD_NOT_ISSUED'
+        && $result['requires_atomic_issuer']===true
+        && ($payload['totals']['total']??null)==='40.00'
+        && ($payload['totals']['import_base']??null)==='44.44'
+        && ($payload['totals']['discount']??null)==='4.44'
+        && count($payload['lines'])===3
+        && ($payload['lines'][0]['source_id']??null)===10
+        && array_key_exists('course_receipt_existing_allocations',$payload);
+});
+uc023Case('fiscal tax change after receipt validation fails closed', static function():bool{
+    $f=uc023ApprovedFiscalFixture();$f['tax']['iva_regim']='GENERAL';
+    return uc023Reject(static fn()=>uc023ApprovedRun(uc023FirstFixture(),$f));
+});
+uc023Case('payer change after receipt validation fails closed', static function():bool{
+    $f=uc023ApprovedFiscalFixture();$f['billing']['nif']='B00000000';
+    return uc023Reject(static fn()=>uc023ApprovedRun(uc023FirstFixture(),$f));
+});
+uc023Case('unconfirmed bank evidence cannot be wrapped in approved fiscal data', static function():bool{
+    $f=uc023FirstFixture();$f[4]['status']='PENDING';
+    return uc023Reject(static fn()=>uc023ApprovedRun($f,uc023ApprovedFiscalFixture()));
+});
 uc023Case('null and blank DS_ORDER do not masquerade as bank evidence', static function (): bool {
     $f=uc023FirstFixture();
     $f[1]['ds_order']=null;
@@ -335,4 +359,4 @@ uc023Case('fiscal amount mismatch denied by existing preflight', static function
     return uc023Reject(static fn()=>uc023EvidenceRun($f));
 });
 echo "UC023 first manual trusted receipt: {$passed} passed / {$failed} failed\n";
-exit($failed===0 && $passed===33 ? 0 : 1);
+exit($failed===0 && $passed===37 ? 0 : 1);
