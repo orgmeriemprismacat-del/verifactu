@@ -40,3 +40,9 @@ Quatre nous tests d'integració preparats; **PHP i MySQL del HEAD actual NO EXEC
 [Addenda de correcció i proves](2026-10-16-implementacio-recuperacio.md): `IncidentActionRepository` reconeix el V2 per **embolcall més hash congelat**, no només per una clau de l'evidència aportada. Conserva replays legacy compatibles, amb ordre i criteri actual sota lock, i rebutja canvis de payload amb 409. Dos tests nous de col·lisió; 26 escenaris en el runner preparats.
 
 **Provat en aquesta continuació:** comprovació estàtica GitHub 11/11 PASS i harness PHP aïllat 8/8 PASS (`php -l` PASS); **NO executada** la classe/runner complet de #920 ni MySQL, CI funcional o E2E. Estat encara **OPEN/DRAFT en #920**, no `main`, no desplegat. El tancament del UC global segueix NO-GO fins resoldre proves i dependències, sense substituir decisions fiscals ni obrir un segon front.
+
+### 19/10/2026 — replay complet de capçalera en ASSIGN i REOPEN
+
+[Implementació i quatre regressions noves](2026-10-16-implementacio-recuperacio.md#addenda-19102026--coherència-material-de-replay-assignreopen): la candidata #920 rebutja un replay que conservi `ESTAT` correcte però mostri gravetat divergent, responsable indegut o camps de resolució encara emplenats sense journal. El replay equivalent només es valida contra la capçalera vigent sota lock. El nucli continua en **branca**, no integrat a `main`.
+
+Classe `IncidentLifecycleRecoveryTest`: **30 escenaris preparats** (26 anteriors + 4). **Executat ara:** 15/15 invariants estàtiques sobre blobs GitHub i 13/13 comprovacions PHP 8.4.24 de predicats aïllats, amb `php -l` del harness PASS; el predicat antic deixava passar vuit estats incoherents. **No executat:** runner de 30 escenaris complet, lints del HEAD complet, MySQL, dues connexions, HTTP/sessió/CSRF, navegació, SMTP, AEAT real i E2E. Sense nova regla fiscal, migració, flags, FTP ni desplegament. #864, #819, #1023 i #733 mantenen responsabilitats separades. UC global PARCIAL / NO-GO.
