@@ -23,7 +23,7 @@
   },
   "runtime": "PHP 8.4.24 CLI Linux; php -n for 4 suites without PDO, normal php for one fake-PDO suite; temporary synthetic data, no database connections.",
   "autoload": "Local-only selective bootstrap with exact class bytes for the composed runner and metadata runner; the other three existing pure runners use exact original require paths. Not a complete private repository checkout.",
-  "source_integrity": "Local git hash-object of each of the 8 files matched current main SHA or exact source in PR #1175; no source code modifications.",
+  "source_integrity": "Local git hash-object of all 12 exactly executed PHP files (5 test runners, 7 production/contract class files) matched current main blob SHAs or the exact PR #1175 runner blob; no source code modifications.",
   "execution": [
     {
       "runner": "sif/tests/run-uc078-download-composed-no-db.php",
@@ -97,7 +97,7 @@
     }
   ],
   "verification_not_executed": [
-    "Full 17-runner PHP workflow on an exact full repository checkout; no Actions PASS accredited",
+    "Full 18-runner PHP workflow on an exact full repository checkout; no Actions PASS accredited",
     "Preflight node on exact full checkout (the 34 checks in previous artifact were JS static checks on GitHub fetched source, not full checkout)",
     "Live PHP/MySQL test schemas, worker scheduler concurrency, crash recovery #696 explicitly deferred",
     "Real HTTP/TLS signed HMAC and role/revocation with database",
@@ -117,5 +117,10 @@
   "decision": "Only PDF with embedded fiscal QR for recipient; XML reserved to AEAT, no separate Facturae/XML or PNG QR currently approved",
   "code_integrated": true,
   "environment_verified": false,
-  "note": "91 independently executed assertions across 5 original Git-blob-identical PHP suites; they do not constitute one full E2E test of PDF rendering, server HMAC or database."
+  "note": "91 independently executed assertions across 5 original Git-blob-identical PHP suites; they do not constitute one full E2E test of PDF rendering, server HMAC or database. Note: the workflow contains 18 PHP runner commands: 1 new composed + 17 existing suites.",
+  "workflow_php_runner_count": 18,
+  "workflow_runner_count_breakdown": {
+    "new_composed": 1,
+    "existing_owner_suites": 17
+  }
 }
